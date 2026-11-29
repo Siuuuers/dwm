@@ -85,8 +85,7 @@ func capture() -> Dictionary:
 	var rounds_left: int = int(_game_state.minesweeper_rounds_left)
 	var round_floor: int = int(_game_state.minesweeper_round_floor)
 	var causal_day_instance: String = str(identity_context["causal_day_instance"])
-	var next_ordinal: int = int(_game_state.minesweeper_app_rounds_finished_today) + 1 \
-		if _desktop_identity_context is Callable else int(_starts_today.get(causal_day_instance, 0)) + 1
+	var next_ordinal := _next_app_round_ordinal(causal_day_instance)
 	var eligible: bool = rounds_left > round_floor and next_ordinal >= 1 and next_ordinal <= 5
 	return {"ok": true, "code": &"ok", "value": {
 		"run_id": str(identity_context["run_id"]),
@@ -119,15 +118,15 @@ func prepare_spec(difficulty_id: String, transaction_id: String,
 		return catalog_result
 	if typeof(transaction_issuer_receipt) != TYPE_DICTIONARY:
 		return _fail(&"invalid_transaction_issuer_receipt", "", {})
-	var captured := capture()
+	var captured := _capture_identity()
 	if not captured.get("ok", false):
 		return captured
-	var facts: Dictionary = captured["value"]
+	var source: Dictionary = captured.value
+	var day_instance := str(source.causal_day_instance)
 	var identity := {
-		"run_id": str(facts["run_id"]), "branch_id": str(facts["branch_id"]),
-		"desktop_timeline_generation": int(facts["desktop_timeline_generation"]),
-		"causal_day_instance": str(facts["causal_day_instance"]),
-		"app_round_ordinal": int(facts["next_app_round_ordinal"]),
+		"run_id": str(source.run_id), "branch_id": str(source.branch_id),
+		"desktop_timeline_generation": int(source.desktop_timeline_generation),
+		"causal_day_instance": day_instance, "app_round_ordinal": _next_app_round_ordinal(day_instance),
 	}
 	var dimensions: Dictionary = catalog_result["value"]
 	var owned := _CAPABILITY_RULES.resolve_owned(_game_state.inventory)
@@ -366,6 +365,12 @@ func _exact_keys(value: Dictionary, expected: Array, code: StringName) -> Dictio
 
 func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "details": details}
+
+
+func _next_app_round_ordinal(causal_day_instance: String) -> int:
+	if _desktop_identity_context is Callable:
+		return int(_game_state.minesweeper_app_rounds_finished_today) + 1
+	return int(_starts_today.get(causal_day_instance, 0)) + 1
 
 
 func _capture_identity() -> Dictionary:

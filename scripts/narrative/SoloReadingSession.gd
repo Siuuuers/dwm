@@ -166,9 +166,11 @@ func _matches_scene_live(retained: RefCounted) -> bool:
 
 func _retain_scene_live(reading: Dictionary) -> Dictionary:
 	var retained := _fork_scene_live()
-	var captured: Dictionary = retained.capture_view(reading.get("frontier", {}))
+	var frontier: Dictionary = retained.ledger.latest_frontier() if retained.boundary == "line" else {}
+	var captured: Dictionary = retained.capture_view(frontier)
 	if not captured.ok or not TRAVERSAL._same(captured.value, reading): return _fail(&"reading_session_changed")
-	return {"ok": true, "value": retained}
+	FROZEN._freeze(captured.value)
+	return {"ok": true, "value": retained, "reading": captured.value}
 
 func _fork_scene_transition(plan: Dictionary) -> Dictionary:
 	var sibling := _fork_scene_ledger()

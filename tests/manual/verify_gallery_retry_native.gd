@@ -102,7 +102,7 @@ func _run() -> void:
 			or not _check(_localization.initialize(_profile).get("ok", false), "real localization failed to initialize"):
 		_finish()
 		return
-	var candidate: Dictionary = _profile.get_profile_snapshot()
+	var candidate: Dictionary = _profile.make_profile_draft()
 	candidate.preferences.dark_mode.available = true
 	if not _check(_profile.commit_prepared_profile(candidate).get("ok", false), "Standard palette capability unavailable"):
 		_finish()

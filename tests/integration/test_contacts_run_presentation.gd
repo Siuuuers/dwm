@@ -119,7 +119,7 @@ func _fixture(dark: bool = false, day: int = 5, unread: bool = false,
 	var profile := PROFILE.new()
 	add_child_autofree(profile)
 	assert_true(profile.initialize(STORAGE.new("memory/contacts-run-presentation/profile", files)).ok)
-	var profile_document: Dictionary = profile.get_profile_snapshot()
+	var profile_document: Dictionary = profile.make_profile_draft()
 	profile_document.preferences.dark_mode.available = true
 	profile_document.preferences.dark_mode.next_run_enabled = not dark
 	assert_true(profile.commit_prepared_profile(profile_document).ok)

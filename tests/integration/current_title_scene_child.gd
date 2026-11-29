@@ -154,7 +154,7 @@ func create_current_title_scene() -> void:
 	if not _ok(profile.set_preference(&"preferences.reading.reveal_speed", "fast")): return
 	if not _ok(get_node("/root/LocalizationManager").set_locale("en")): return
 	assert_false(game.has_new_run_replacement(), "fresh boot has no installed unfinished run")
-	var initial_profile: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var initial_profile: Dictionary = profile.get_profile_snapshot()
 	assert_false(FileAccess.file_exists(AUTOSAVE))
 	var menu: Node = await _title_menu()
 	if not is_instance_valid(menu): return

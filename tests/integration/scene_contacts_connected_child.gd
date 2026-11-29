@@ -188,7 +188,7 @@ func load_contacts_scene() -> void:
 		"fresh Load restores full current Contacts caption from compact position")
 	assert_true(game.capture_run_snapshot_input().command_receipts.is_empty(), "Load restores no Scene command history")
 	await _screenshot("contacts-child-fresh-load")
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.make_profile_draft()
 	var run_before_flush: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	var checkpoint_before_flush: Dictionary = saves.get_latest_stable_checkpoint().duplicate(true)
 	var flushed: Dictionary = game._dating_restore_owner.flush_pending_attempt()
@@ -222,7 +222,7 @@ func load_contacts_scene() -> void:
 	assert_eq(bridge._runtime_adapter.current_line_id(), "line.scene.test.a.two")
 	assert_true(bridge._runtime_adapter.is_current_line_complete(), "returned caption is fully visible")
 	# The newly rendered resume caption adds exactly its ordinary Profile witness.
-	var profile_after: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_after: Dictionary = profile.make_profile_draft()
 	var expected_visits: Array = profile_before.visited_line_ids.duplicate()
 	expected_visits.append("line.scene.test.a.two")
 	assert_eq(profile_after.visited_line_ids, expected_visits)

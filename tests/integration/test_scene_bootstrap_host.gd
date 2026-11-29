@@ -88,7 +88,7 @@ func test_real_bootstrap_scene_text_and_selected_load_keep_owner_authority() -> 
 	var reading: Dictionary = selected.value.bundle.snapshot.narrative_checkpoint.reading_session.duplicate(true)
 	var source: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	var profile: Node = get_node("/root/ProfileManager")
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	if not _ok(await pause.request_pause()): return
 	assert_true(get_tree().paused)
 	var prepared: Dictionary = pause._backup_port.prepare_action("load", "slot:1")

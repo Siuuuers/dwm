@@ -37,8 +37,7 @@ func retain_scene_source(session: RefCounted) -> Dictionary:
 		return {"ok": true, "value": _scene_source_token} if checked.ok else checked
 	var retained: Dictionary = session._retain_scene_live(boundary.value.reading)
 	if not retained.ok: return retained
-	boundary.value.reading = boundary.value.reading.duplicate(true)
-	FrozenPresentationContext._freeze(boundary.value.reading)
+	boundary.value.reading = retained.reading
 	_scene_source_token = RefCounted.new()
 	_scene_source = {"session": session, "ledger": _caption_ledger,
 		"boundary": boundary.value, "state": retained.value,
@@ -293,11 +292,10 @@ func _install_scene_frontier(session: RefCounted, checkpoint: Dictionary, source
 	var saved: Dictionary = checkpoint.reading_session
 	if saved.boundary not in ["line", "control"]:
 		return _fail(&"scene_restore_boundary_unsupported", "only caption and held control positions are released")
-	var control_state: RefCounted
+	var retained: Dictionary = {}
 	if saved.boundary == "control":
-		var retained: Dictionary = session._retain_scene_live(saved)
+		retained = session._retain_scene_live(saved)
 		if not retained.ok: return retained
-		control_state = retained.value
 	var frame := NarrativeCaptionLedger._scene_frame_view(saved.ledger.entry_contexts, saved.occurrence_id, checkpoint.entry_id)
 	if not frame.ok or frame.value != checkpoint.get("frozen_context"):
 		return _fail(&"scene_restore_native_invalid", "saved context mismatch")
@@ -341,9 +339,7 @@ func _install_scene_frontier(session: RefCounted, checkpoint: Dictionary, source
 	if not frozen.ok: return frozen
 	_scene_control_restore = {}
 	if saved.boundary == "control":
-		var retained := saved.duplicate(true)
-		FrozenPresentationContext._freeze(retained)
-		_scene_control_restore = {"session": session, "state": control_state, "reading": retained,
+		_scene_control_restore = {"session": session, "state": retained.value, "reading": retained.reading,
 			"marker": control_marker, "native_index": int(compiled.value.native_indices[saved.program_index])}
 	_caption_restore_frontier = restore_frontier.duplicate()
 	_caption_restore_queued = false

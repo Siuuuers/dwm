@@ -146,9 +146,8 @@ func refresh() -> bool:
 		toolbar.position = Vector2(8, worksheet.size.y + 4)
 		toolbar.size = Vector2(PANEL_SIZE.x - 16, bar_height)
 		queue_redraw()
-	var publication: Dictionary = value.duplicate(true)
-	if not worksheet.present(publication.board): return _fail(&"scene_panel_invalid_view")
-	public_view = publication
+	if not worksheet.present(value.board): return _fail(&"scene_panel_invalid_view")
+	public_view = value
 	_failed = false
 	_apply_availability()
 	presentation_changed.emit()

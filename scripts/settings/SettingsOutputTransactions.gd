@@ -40,10 +40,9 @@ func commit_settings_window_preference(holder_id: Variant, value: Variant, path:
 	if not admitted.ok: return admitted
 	if not _window_available(): return _finish(_failure(&"settings_window_unavailable"))
 	var revision := _revision()
-	var baseline := _snapshot()
 	var prepared: Dictionary = _owner._profile.prepare_preferences({path: value})
 	if not prepared.get("ok", false): return _finish(prepared)
-	return _commit(prepared.value, baseline, revision)
+	return _commit(prepared.value, revision)
 
 func is_busy() -> bool:
 	return _busy
@@ -68,12 +67,11 @@ func preview_settings_volume(holder_id: Variant, path: Variant, value: Variant, 
 	if not admitted.ok: return admitted
 	var revision := _revision()
 	var generation := _generation
-	var baseline := _snapshot()
 	var prepared: Dictionary = _owner._profile.prepare_preferences({StringName(path): value})
 	if not prepared.get("ok", false): return _finish(prepared)
 	var applied: Dictionary = _owner._apply_settings_output(_candidate(prepared.value))
 	if not applied.get("ok", false): return _recover(applied)
-	if not _unchanged(revision, baseline, generation): return _recover(_failure(&"settings_audio_preview_conflict"))
+	if not _unchanged(revision, generation): return _recover(_failure(&"settings_audio_preview_conflict"))
 	if _drag.is_empty():
 		_drag = {"handle": RefCounted.new(), "holder": String(holder_id), "path": StringName(path)}
 	return _finish(_success({"preview_handle": _drag.handle}))
@@ -84,11 +82,10 @@ func commit_settings_audio_preference(holder_id: Variant, path: Variant, value: 
 	var admitted := _begin()
 	if not admitted.ok: return admitted
 	var revision := _revision()
-	var baseline := _snapshot()
 	var prepared: Dictionary = _owner._profile.prepare_preferences({StringName(path): value})
 	if not prepared.get("ok", false):
 		return _recover(prepared) if has_preview() else _finish(prepared)
-	return _commit(prepared.value, baseline, revision)
+	return _commit(prepared.value, revision)
 
 func commit_settings_profile_reset(holder_id: Variant, method: Variant, expected_revision: int = -1) -> Dictionary:
 	if (not _valid_path(holder_id, &"preferences.audio.master_volume")
@@ -101,11 +98,10 @@ func commit_settings_profile_reset(holder_id: Variant, method: Variant, expected
 	var revision := _revision()
 	if expected_revision != -1 and expected_revision != revision:
 		return _finish(_failure(&"profile_revision_changed"))
-	var baseline := _snapshot()
 	var preferences := String(method) == "reset_preferences"
 	var prepared: Dictionary = _owner._profile.call(&"_prepare_preferences_reset" if preferences else &"_prepare_entire_profile_reset")
 	if not prepared.get("ok", false): return _finish(prepared)
-	return _commit(prepared.value, baseline, revision, &"preferences" if preferences else &"entire_profile")
+	return _commit(prepared.value, revision, &"preferences" if preferences else &"entire_profile")
 
 func cancel_settings_volume_preview(preview_handle: Variant) -> Dictionary:
 	if _drag.is_empty() or preview_handle != _drag.handle:
@@ -117,29 +113,31 @@ func cancel_settings_volume_preview(preview_handle: Variant) -> Dictionary:
 	if not settled.ok: return _fatal(settled)
 	return _finish(_success({"cancelled": true}))
 
-func _commit(candidate: Dictionary, baseline: Dictionary, revision: int, section: StringName = &"") -> Dictionary:
+func _commit(candidate: Dictionary, revision: int, section: StringName = &"") -> Dictionary:
 	var generation := _generation
-	if not _unchanged(revision, baseline, generation):
+	if not _unchanged(revision, generation):
 		var conflict := _failure(&"settings_audio_commit_conflict")
 		return _recover(conflict) if has_preview() else _finish(conflict)
-	if _window_plan(candidate) != _window_plan(baseline) and not _window_available():
+	var window_baseline := _window_plan(_owner._profile.get_preference_group(&"display"))
+	var window_target := _window_plan(candidate.preferences.display)
+	if window_target != window_baseline and not _window_available():
 		return _finish(_failure(&"settings_window_unavailable"))
 	if _window_bound:
 		if not _window_identity_valid(): return _finish(_failure(&"settings_window_unavailable"))
-		if _window_plan(candidate) != _applied_window_plan():
+		if window_target != _applied_window_plan():
 			if not _window_available(): return _finish(_failure(&"settings_window_unavailable"))
 			var captured: Dictionary = _window.capture_restore_state()
 			if not captured.get("ok", false): return _finish(captured)
 			_window_backup = captured.value
-			_window_baseline = _window_plan(baseline)
-			if not _unchanged(revision, baseline, generation): return _recover(_failure(&"settings_audio_commit_conflict"))
+			_window_baseline = window_baseline
+			if not _unchanged(revision, generation): return _recover(_failure(&"settings_audio_commit_conflict"))
 	var settings := _candidate(candidate)
 	var applied: Dictionary = _owner._apply_settings_output(settings)
 	if not applied.get("ok", false): return _recover(applied)
-	if not _unchanged(revision, baseline, generation): return _recover(_failure(&"settings_audio_commit_conflict"))
-	var window_applied := _apply_window(candidate)
+	if not _unchanged(revision, generation): return _recover(_failure(&"settings_audio_commit_conflict"))
+	var window_applied := _apply_window(window_target)
 	if not window_applied.ok: return _recover(window_applied)
-	if not _unchanged(revision, baseline, generation): return _recover(_failure(&"settings_audio_commit_conflict"))
+	if not _unchanged(revision, generation): return _recover(_failure(&"settings_audio_commit_conflict"))
 	var committed: Dictionary
 	if section.is_empty():
 		committed = _owner._profile.commit_prepared_profile(candidate, true, revision)
@@ -158,19 +156,19 @@ func _settle_latest(restore_original_window: bool = false) -> Dictionary:
 		if _owner._fatal: return _failure(&"audio_runtime_indeterminate")
 		var revision := _revision()
 		var generation := _generation
-		var snapshot := _snapshot()
-		var settings := _candidate(snapshot)
+		var settings: Dictionary = _owner._settings_from_audio(_owner._profile.get_preference_group(&"audio"))
+		var window_plan := _window_plan(_owner._profile.get_preference_group(&"display"))
 		if restore_original_window:
-			var restored := _apply_window(snapshot, true)
+			var restored := _apply_window(window_plan, true)
 			if not restored.ok: return restored
-			if _generation != generation or _revision() != revision or _snapshot() != snapshot: continue
+			if _generation != generation or _revision() != revision: continue
 		var result: Dictionary = _owner._apply_settings_output(settings)
 		if not result.get("ok", false): return result
 		if not restore_original_window:
-			if _generation != generation or _revision() != revision or _snapshot() != snapshot: continue
-			var window_result := _apply_window(snapshot)
+			if _generation != generation or _revision() != revision: continue
+			var window_result := _apply_window(window_plan)
 			if not window_result.ok: return window_result
-		if _generation == generation and _revision() == revision and _snapshot() == snapshot:
+		if _generation == generation and _revision() == revision:
 			_owner._settings = settings
 			return _success({})
 	return _failure(&"settings_audio_settlement_conflict")
@@ -183,10 +181,9 @@ func _window_available() -> bool:
 	var capability: Dictionary = _window.get_settings_window_capability()
 	return capability.get("ok", false) and capability.get("value", {}).get("available", false)
 
-func _apply_window(profile: Dictionary, restore_original: bool = false) -> Dictionary:
+func _apply_window(plan: Dictionary, restore_original: bool = false) -> Dictionary:
 	if not _window_bound: return _success({})
 	if not _window_identity_valid(): return _failure(&"settings_window_unavailable")
-	var plan := _window_plan(profile)
 	if restore_original and not _window_backup.is_empty() and plan == _window_baseline:
 		return _window.rollback_restore_silent(_window_backup)
 	if _window._fatal: return _failure(&"settings_window_unavailable")
@@ -194,9 +191,8 @@ func _apply_window(profile: Dictionary, restore_original: bool = false) -> Dicti
 	if not _window_available(): return _failure(&"settings_window_unavailable")
 	return _window.apply_restore_silent(plan)
 
-func _window_plan(profile: Dictionary) -> Dictionary:
-	return {"window_mode": String(profile.preferences.display.window_mode),
-		"window_size": String(profile.preferences.display.get("window_size", "1280x720"))}
+func _window_plan(display: Dictionary) -> Dictionary:
+	return {"window_mode": String(display.window_mode), "window_size": String(display.get("window_size", "1280x720"))}
 
 func _applied_window_plan() -> Dictionary:
 	return {"window_mode": _window.get_applied_mode(), "window_size": _window.get_applied_size() if _window.has_method("get_applied_size") else "1280x720"}
@@ -229,14 +225,11 @@ func _begin(required_methods: Array[StringName] = []) -> Dictionary:
 	_busy = true
 	return _success({})
 
-func _unchanged(revision: int, baseline: Dictionary, generation: int) -> bool:
-	return not _owner._fatal and generation == _generation and _revision() == revision and _snapshot() == baseline
+func _unchanged(revision: int, generation: int) -> bool:
+	return not _owner._fatal and generation == _generation and _revision() == revision
 
 func _revision() -> int:
 	return _owner._profile.get_profile_revision()
-
-func _snapshot() -> Dictionary:
-	return _owner._profile.get_profile_snapshot()
 
 func _candidate(profile: Dictionary) -> Dictionary:
 	return _owner._settings_from_audio(profile.preferences.audio)

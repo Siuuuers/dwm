@@ -61,7 +61,7 @@ func before_each() -> void:
 	_fixture_layouts.clear()
 	_fixture_text_nodes.clear()
 	_fixture_tweens.clear()
-	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot().duplicate(true)
+	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot()
 	_had_persistent = Engine.has_meta("dialogic_persistent_style_info")
 	_persistent = Engine.get_meta("dialogic_persistent_style_info", {})
 	_style_directory = DialogicStylesUtil.style_directory.duplicate(true)

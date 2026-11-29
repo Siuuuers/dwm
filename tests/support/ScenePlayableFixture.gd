@@ -119,7 +119,7 @@ func begin_playable_source() -> Dictionary:
 		"ordinal": context.value.next_ordinal, "predecessor": context.value.predecessor,
 		"command_id": issued.value.token, "issuer_receipt": issued.value.issuer_receipt.duplicate(true),
 		"playback_token": context.value.playback_token}
-	before_profile = profile.get_profile_snapshot().duplicate(true)
+	before_profile = profile.get_profile_snapshot()
 	before_input = game.capture_run_snapshot_input().duplicate(true)
 	before_reading = context.value.checkpoint.duplicate(true)
 	before_publications = native_publications.size()

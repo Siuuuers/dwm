@@ -250,7 +250,7 @@ func load_and_complete_week(stop_after_load: bool = false, witness_save: bool = 
 	assert_eq(_autosave_sha256(), autosave_before, "ordinary Finish does not write a game save")
 	assert_eq(FileAccess.get_sha256("user://saves/slot_1.json"), proof.slot_sha256, "ending preserves source save")
 	await _screenshot("seven-day-completed-title")
-	var completed_profile: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var completed_profile: Dictionary = profile.get_profile_snapshot()
 	var gallery_id := "passage:%s:gallery:%s" % [str(proof.source_run), PASSAGE_ID]
 	assert_eq(completed_profile.gallery_transaction_receipts.get(gallery_id), {"ending_id": PASSAGE_ID, "unlocked": true})
 	assert_eq(completed_profile.gallery_transaction_receipts.size(), proof.profile.gallery_transaction_receipts.size() + 1)

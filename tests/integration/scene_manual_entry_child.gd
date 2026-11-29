@@ -19,7 +19,7 @@ func _start_playable() -> bool:
 	assert_true(caption.caption_text.is_visible_in_tree())
 	assert_true("B first." in caption.caption_text.text)
 	assert_false(game.capture_scene_challenge_command().get("ok", false))
-	var before_profile: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var before_profile: Dictionary = profile.get_profile_snapshot()
 	await _screenshot("manual-before-playable")
 	await _click(caption.caption_text)
 	var admitted: Dictionary = game.capture_scene_challenge_command()

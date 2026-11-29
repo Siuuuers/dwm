@@ -133,11 +133,13 @@ func test_composite_prepare_apply_capture_rollback_and_finalize_use_one_profile_
 	target.profile.preferences.display.window_mode = "windowed"
 	assert_eq(profile.get_preference(WINDOW_PATH), "borderless")
 	assert_true(participant.rollback_silent(captured.value).get("ok", false))
-	captured.value.profile.preferences.display.window_mode = "borderless"
+	assert_true(captured.value.profile.preferences.display.is_read_only())
 	assert_eq(profile.get_profile_snapshot(), profile_before)
 	assert_eq(window.mode, "windowed")
 	assert_true(participant.finalize().get("ok", false))
 	assert_eq(window.calls.slice(window.calls.size() - 2), [&"rollback", &"finalize"])
+	_set_mode(profile, "borderless")
+	assert_eq(captured.value.profile.preferences.display.window_mode, "windowed")
 
 func test_bound_participant_rejects_missing_window_plan_before_mutation() -> void:
 	var fixture := _bound("missing-plan")

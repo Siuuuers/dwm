@@ -28,7 +28,7 @@ func after_each() -> void:
 	f.dispose()
 
 func _close(outcome: String, target: String) -> void:
-	var before: Dictionary = f.profile.get_profile_snapshot().duplicate(true)
+	var before: Dictionary = f.profile.get_profile_snapshot()
 	var closed: Dictionary = f.owner.close_scene_challenge(f.token)
 	assert_true(closed.ok, str(closed))
 	if not closed.ok: return

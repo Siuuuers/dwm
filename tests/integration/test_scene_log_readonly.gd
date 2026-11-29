@@ -70,7 +70,7 @@ func before_all() -> void:
 	assert_true(BASE.configure().ok)
 
 func before_each() -> void:
-	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot().duplicate(true)
+	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot()
 	_challenge = CHALLENGE.new()
 	assert_true(_challenge.setup("TEST.scene.log.readonly").ok)
 	# Bare GUT autoloads do not execute Bootstrap initialization. Mount with a

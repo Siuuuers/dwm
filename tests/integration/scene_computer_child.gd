@@ -101,7 +101,7 @@ func create_computer_board() -> void:
 	if not _ok(checkpoint): return
 	var auto_before: bool = profile.get_preference(&"preferences.reading.auto_enabled", false)
 	assert_true(auto_before)
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	await _click(_controls(host, "CheckComputer"))
 	assert_true(host.is_computer_open())
 	if not host.is_computer_open(): return

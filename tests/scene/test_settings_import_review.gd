@@ -53,7 +53,7 @@ func _fixture(locale: String = "en", percent: int = 100, nondefault_pending: boo
 		&"preferences.accessibility.text_size": percent,
 		&"preferences.accessibility.large_targets": true,
 	}).ok)
-	var candidate: Dictionary = profile.get_profile_snapshot()
+	var candidate: Dictionary = profile.make_profile_draft()
 	candidate.input_mappings = OWNERS.SCHEMA._default_input_mappings()
 	candidate.input_mappings.game_quick_save.append(candidate.input_mappings.game_quick_save[0].duplicate(true))
 	candidate.input_mappings.game_quick_save.append({"kind": "joypad_button", "button_index": 7, "device": 3})

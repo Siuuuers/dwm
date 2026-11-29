@@ -167,7 +167,7 @@ func _load_authored(slot: int, proof: Dictionary) -> bool:
 	assert_eq(AUTHORED_MANIFEST.scene_registration_fingerprint(), proof.registration_sha256)
 	var path := "user://saves/slot_%d.json" % slot
 	assert_eq(FileAccess.get_sha256(path), proof.slot_sha256)
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	get_node("/root/SceneRouter").goto_menu()
 	if not await _wait_route(MENU): return false
 	var menu: Node = get_tree().current_scene
@@ -264,7 +264,7 @@ func replay_authored_ending() -> void:
 	if not _ok(parsed): return
 	var proof: Dictionary = parsed.value
 	if not _setup_authored(): return
-	var before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var before: Dictionary = profile.get_profile_snapshot()
 	var gallery_id := "passage:%s:gallery:passage.umbrella" % str(proof.snapshot.lifecycle.run_id)
 	assert_true(before.gallery_transaction_receipts.has(gallery_id), "previous process completed ending")
 	var day4_hash := FileAccess.get_sha256("user://saves/slot_1.json")

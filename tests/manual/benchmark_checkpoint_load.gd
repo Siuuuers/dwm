@@ -45,7 +45,7 @@ func _load_authored(slot: int, proof: Dictionary) -> bool:
 	assert_eq(AUTHORED_MANIFEST.scene_registration_fingerprint(), proof.registration_sha256)
 	var path := "user://saves/slot_%d.json" % slot
 	assert_eq(FileAccess.get_sha256(path), proof.slot_sha256)
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	var app: Control
 	if measured_loads == 0:
 		get_node("/root/SceneRouter").goto_menu()

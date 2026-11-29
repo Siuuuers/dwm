@@ -59,7 +59,7 @@ func create_apps_scene() -> void:
 	var before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	var reading: Dictionary = bridge.capture_reading_checkpoint(false).value.duplicate(true)
 	await _screenshot("apps-ordinary-caption")
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	# History uses the real Pause owner and returns to the same physical command.
 	var caption: Node = _caption()
 	var history_button: Control = caption.transport_rail.get_node("History")

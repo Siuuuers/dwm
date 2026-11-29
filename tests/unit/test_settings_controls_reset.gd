@@ -38,7 +38,7 @@ func _fixture() -> Dictionary:
 	return {"profile": profile, "input": input, "ops": ops, "storage": storage}
 
 func _customize(profile: Node) -> void:
-	var candidate: Dictionary = profile.get_profile_snapshot()
+	var candidate: Dictionary = profile.make_profile_draft()
 	candidate.controls_bindings.game_quick_save.keyboard.physical_keycode = KEY_F6
 	candidate.controls_bindings.game_quick_load.keyboard.physical_keycode = KEY_F10
 	candidate.controls_bindings.game_toggle_board_mode.controller.button_index = JOY_BUTTON_PADDLE1
@@ -179,7 +179,7 @@ func test_controller_rebind_matches_any_connected_device_without_changing_event(
 
 func test_pending_multi_event_import_cannot_be_activated_by_one_row_rebind() -> void:
 	var f := _fixture()
-	var candidate: Dictionary = f.profile.get_profile_snapshot()
+	var candidate: Dictionary = f.profile.make_profile_draft()
 	candidate.input_mappings = SCHEMA._default_input_mappings()
 	var first_key: Dictionary = candidate.input_mappings.game_quick_save[0].duplicate(true)
 	var second_key := first_key.duplicate(true)

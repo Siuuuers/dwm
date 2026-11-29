@@ -25,7 +25,7 @@ func load_saved_terminal_line() -> void:
 	if not _start_services(): return
 	# The preceding process completed this Run and started another. Load must not
 	# rewind global discovery or replay the passage's Finish.
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	var profile_hash := FileAccess.get_sha256("user://profile.json")
 	var slot1_hash := FileAccess.get_sha256("user://saves/slot_1.json")
 	var gallery_id := "passage:%s:gallery:%s" % [str(proof.snapshot.lifecycle.run_id), PASSAGE_ID]
@@ -91,7 +91,7 @@ func load_saved_terminal_line() -> void:
 	assert_eq(gallery._selected_id, PASSAGE_ID)
 	assert_false(gallery._replay_button.disabled)
 	var run_before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
-	var global_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var global_before: Dictionary = profile.get_profile_snapshot()
 	var autosave_hash := _autosave_sha256()
 	profile_hash = FileAccess.get_sha256("user://profile.json")
 	var owner: RefCounted = gallery._replay_owner

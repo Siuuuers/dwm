@@ -326,7 +326,7 @@ func _prepare_scene_new_run_plans(snapshot: Dictionary) -> Dictionary:
 func configure_new_run_profile_owner(owner: Object) -> Dictionary:
 	if owner == null or not is_instance_valid(owner):
 		return _fail(&"invalid_new_run_profile_owner", "")
-	for method: String in ["get_profile_snapshot", "get_preference_group", "flush_reading_history"]:
+	for method: String in ["get_preference_group", "flush_reading_history"]:
 		if not owner.has_method(method):
 			return _fail(&"invalid_new_run_profile_owner", method)
 	if _new_run_profile_owner != null and _new_run_profile_owner != owner:

@@ -58,7 +58,7 @@ func test_reduced_motion_retains_every_shake_choice_across_locales_and_sizes() -
 			await _settle()
 			for choice: String in ["off", "low", "normal"]:
 				assert_true((await controller.commit_preference(SHAKE, choice)).get("ok", false))
-				var expected: Dictionary = f.profile.get_profile_snapshot()
+				var expected: Dictionary = f.profile.make_profile_draft()
 				expected.preferences.accessibility.reduced_motion = true
 				assert_true((await controller.commit_preference(REDUCED, true)).get("ok", false))
 				assert_eq(f.profile.get_profile_snapshot(), expected, "Only Reduced Motion changes")

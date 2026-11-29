@@ -245,9 +245,8 @@ func _restore_focus() -> void:
 func _publish(key: String, condition: Dictionary, source: Dictionary) -> void:
 	if not is_instance_valid(edge): return
 	var captured := condition.duplicate()
-	var context := source.duplicate(true)
-	edge.publish_status(StringName(key), {"condition": captured, "source": context}, func() -> bool:
-		return is_instance_valid(_port) and _base_admitted() and _current_source() == context \
+	edge.publish_status(StringName(key), {"condition": captured, "source": source}, func() -> bool:
+		return is_instance_valid(_port) and _base_admitted() and edge.matches_source(_current_source()) \
 			and (captured.is_empty() or _port.is_quick_condition_current(captured)))
 
 func _process(delta: float) -> void:

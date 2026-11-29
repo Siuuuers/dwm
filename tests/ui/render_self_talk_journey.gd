@@ -109,7 +109,7 @@ func test_rendered_current_thought_clear_and_physical_save_load() -> void:
 	assert_eq(bridge.capture_self_talk_presentation().value.rows, thought_sources.rows)
 	var checkpoint: Dictionary = bridge.capture_reading_checkpoint(false)
 	if not _ok(checkpoint): return
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	await _wheel_thought(true)
 	assert_false(panel.is_reviewing(), "one-row current thought has no historical scrollback")
 	assert_eq(panel.get_projection().visible_rows[0].id, "line.scene.test.a.thought_four")

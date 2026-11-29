@@ -67,7 +67,7 @@ func interrupt_selected_load() -> void:
 	assert_eq(selected_plan.journal_seed.current.snapshot, snapshot)
 	var context := {"creator_operation_id": str(created.transaction_id), "autosave_sha256": str(bytes.value.revision),
 		"run_id": snapshot.run_id, "checkpoint_id": snapshot.checkpoint_id,
-		"profile": fixture.profile.get_profile_snapshot().duplicate(true), "snapshot": snapshot.duplicate(true),
+		"profile": fixture.profile.get_profile_snapshot(), "snapshot": snapshot.duplicate(true),
 		"scope": "test_selected_two_process_interruption_mount_native_integration",
 		"persistent_files": fixture.persistent_files()}
 	fixture.ready_count = 0
@@ -101,7 +101,7 @@ func resume_interrupted_load() -> void:
 	var operation_id: String = witness.operation_id
 	assert_true(witness.operation_absent)
 	assert_eq(fixture.ready_count, 0)
-	var profile_before: Dictionary = fixture.profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = fixture.profile.get_profile_snapshot()
 	assert_true(WRITER._deep_same(profile_before, witness.profile))
 	var prepared: Dictionary = fixture.manager.prepare_restore_autosave()
 	assert_true(prepared.ok, str(prepared))
