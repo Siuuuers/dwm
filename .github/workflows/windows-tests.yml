@@ -761,7 +761,6 @@ jobs:
                       'tests/integration/scene_contacts_connected_child.gd',
                       'tests/integration/scene_seven_day_connected_child.gd',
                       'tests/integration/test_scene_clock_layout.gd',
-                      'tests/integration/test_scene_ending_direct_return.gd',
                       'tests/ui/render_delivery_dialogue.gd',
                       'tests/ui/render_angela_overlay.gd',
                       'tests/unit/test_angela_stat_overlay.gd',

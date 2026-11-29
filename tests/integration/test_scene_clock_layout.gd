@@ -1,5 +1,5 @@
 extends "res://tests/integration/scene_seven_day_connected_child.gd"
-## Focused layout journey: real Title, registered Day7 and ending, not a full-week rerun.
+## Focused layout journey: real Title and registered Day7, not a full-week rerun.
 
 func _clock(clock: Label) -> void:
 	clock.configure_clock(func() -> Dictionary: return {"hour": 9, "minute": 7, "second": 13})
@@ -52,21 +52,3 @@ func test_title_clock_and_flat_scene_transport() -> void:
 	assert_eq(bridge._runtime_adapter.current_line_id(), "line.Day7.one")
 	await _accept()
 	if not await _wait_line("line.Day7.two"): return
-	await _accept()
-	if not await _wait_line("line.ending.alone.normal.one"): return
-	assert_true(get_tree().current_scene is EndingScene)
-	var rail: Control = _caption().transport_rail
-	assert_true(rail.ending_layout)
-	assert_false(rail.has_node("AudienceClock"))
-	assert_eq(rail.position, Vector2(0, 656))
-	assert_eq(rail.size, Vector2(1280, 64))
-	var previous_right := 0.0
-	for name: String in ["History", "Save", "Load", "Skip", "Auto", "Next"]:
-		var button: Control = rail.get_node(name)
-		assert_true(button.is_visible_in_tree())
-		assert_eq(button.position.y, 0.0)
-		assert_eq(button.position.x, previous_right)
-		assert_false(_caption().scroll.get_global_rect().intersects(button.get_global_rect()))
-		previous_right = button.get_rect().end.x
-	assert_eq(previous_right, 1280.0)
-	await _screenshot("ending-bottom-controls")

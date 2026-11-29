@@ -22,7 +22,6 @@ const CONTROL_RECTS := {
 	&"settings": Rect2(BAY_WIDTH * 6, 64, BAY_WIDTH, 64),
 }
 const CONTROL_TOP: float = RAIL_POSITION.y + CONTROL_RECTS[&"history"].position.y
-var ending_layout := false
 const PLATE_INSET := 4.0
 const CONTROL_IDS: Array[StringName] = [&"history", &"save", &"load", &"skip", &"auto", &"next", &"settings"]
 const LOCALES := ["en", "zh-CN", "zh-HK", "ja", "ko"]
@@ -268,22 +267,8 @@ func retire_input() -> void:
 		_settings_button.retire_input()
 
 
-func set_ending_layout(enabled: bool) -> void:
-	if ending_layout == enabled: return
-	retire_input()
-	ending_layout = enabled
-	_ensure_controls()
-	position = Vector2(0, 656) if enabled else RAIL_POSITION
-	custom_minimum_size = Vector2(1280, 64) if enabled else RAIL_SIZE
-	size = custom_minimum_size
-	for id: StringName in CONTROL_IDS:
-		var bay: Rect2 = CONTROL_RECTS[id]
-		_buttons[id].position = Vector2(bay.position.x, 0) if enabled else bay.position
-	queue_redraw()
-
-
 func _draw() -> void:
-	if not ending_layout and not _roles.is_empty():
+	if not _roles.is_empty():
 		draw_rect(Rect2(0, CONTROL_TOP - RAIL_POSITION.y, 1280, 720 - CONTROL_TOP), _roles[&"deep"])
 
 

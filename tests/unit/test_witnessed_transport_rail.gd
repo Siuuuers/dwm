@@ -82,25 +82,6 @@ func test_seven_commands_share_one_nonoverlapping_footer_row() -> void:
 				assert_lte(button.get_rect().intersection(rail.get_node(other).get_rect()).size.x, 0.001)
 
 
-func test_ending_layout_restores_ordinary_layout_without_replacing_controls() -> void:
-	var rail := _new_rail()
-	add_child_autofree(rail)
-	var original_next: Node = rail.get_node("Next")
-	rail.set_ending_layout(true)
-	assert_true(rail.ending_layout)
-	assert_eq(rail.position, Vector2(0, 656))
-	assert_eq(rail.size, Vector2(1280, 64))
-	for index: int in NAMES.size():
-		assert_lte(rail.get_node(NAMES[index]).position.distance_to(Vector2(LEFTS[index], 0)), 0.001)
-	rail.set_ending_layout(false)
-	assert_false(rail.ending_layout)
-	assert_eq(rail.position, Vector2(0, 592))
-	assert_eq(rail.size, Vector2(1280, 128))
-	assert_same(rail.get_node("Next"), original_next)
-	for index: int in NAMES.size():
-		assert_lte(rail.get_node(NAMES[index]).position.distance_to(Vector2(LEFTS[index], TOPS[index])), 0.001)
-
-
 func test_projection_keeps_placeholders_visible_disabled_and_modes_truthful() -> void:
 	var rail := _new_rail()
 	assert_true(rail.configure_presentation(CAPTION_THEME.build("en", 100, "AfterHours"), "en"))
