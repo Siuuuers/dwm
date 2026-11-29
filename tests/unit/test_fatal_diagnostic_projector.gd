@@ -108,6 +108,13 @@ func test_validate_failure_and_invariant_fallback() -> void:
 		"fallback returns a fresh copy")
 	assert_true(projector.validate_failure(projector.get_invariant_fallback())["ok"])
 
+func test_recovery_uses_invariant_failure_when_projected_details_exceed_the_latch_depth() -> void:
+	var nested := {"leaf": true}
+	for index in range(FatalDiagnosticProjector.DEPTH_BUDGET):
+		nested = {"next": nested}
+	var failure := FatalDiagnosticProjector.failure_for_recovery("save", "rollback", &"failed", nested, [])
+	assert_eq(failure, FatalDiagnosticProjector.get_invariant_fallback())
+
 func test_real_gate_accepts_every_projected_failure() -> void:
 	assert_true(_projector_exists(), "FatalDiagnosticProjector must exist")
 	if not _projector_exists():

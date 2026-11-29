@@ -140,12 +140,7 @@ func get_daily_contact_message_order(target_day: int = -1) -> Array[String]:
 
 
 func get_contact_message_order_or_fallback(target_day: int = -1) -> Array[String]:
-	var order := get_daily_contact_message_order(target_day)
-	if order.is_empty():
-		var fallback: Array[String] = []
-		fallback.assign(FRIEND_IDS)
-		return fallback
-	return order
+	return get_daily_contact_message_order(target_day)
 
 
 func get_invitation_days() -> Dictionary:

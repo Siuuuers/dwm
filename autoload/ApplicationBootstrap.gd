@@ -1116,13 +1116,8 @@ func _is_exact_eviction_command(command: Variant, new_day: int) -> bool:
 func _desktop_day_change_fatal(code: StringName, new_day: int, raw_diagnostics: Array) -> void:
 	if _application_gate == null or not _application_gate.has_method("latch_fatal"):
 		return
-	var projected: Dictionary = FATAL_DIAGNOSTIC_PROJECTOR.project_failure(
+	var failure: Dictionary = FATAL_DIAGNOSTIC_PROJECTOR.failure_for_recovery(
 		"desktop", "day_change_dispatch", code, {"day": new_day}, raw_diagnostics)
-	var failure: Dictionary = FATAL_DIAGNOSTIC_PROJECTOR.get_invariant_fallback()
-	if projected.get("ok", false):
-		var candidate: Dictionary = projected["value"]["failure"]
-		if FATAL_DIAGNOSTIC_PROJECTOR.validate_failure(candidate).get("ok", false):
-			failure = candidate
 	_application_gate.latch_fatal(failure)
 	_application_gate.guard_external(&"desktop_day_change_dispatch")
 
