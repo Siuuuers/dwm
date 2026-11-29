@@ -543,12 +543,6 @@ static func _scene_terminal_reading_owners() -> Array:
 	if not frozen.scene_validation_uses(_scene_issuer, _scene_creation_owner): return []
 	return [_scene_authority, _scene_issuer, _scene_creation_owner]
 
-static func is_scene_terminal(snapshot: Dictionary) -> bool:
-	var lifecycle: Variant = snapshot.get("lifecycle")
-	return lifecycle is Dictionary and lifecycle.get("ending_plan") is Dictionary \
-		and lifecycle.ending_plan.get("source_kind") == "scene" \
-		and lifecycle.get("state") in ["ENDING", "COMPLETED"]
-
 static func _validate_scene_reading(candidate: Dictionary) -> Dictionary:
 	if not candidate.get("narrative_checkpoint") is Dictionary:
 		return _fail(&"reading_checkpoint_invalid", "narrative checkpoint must be an object")
