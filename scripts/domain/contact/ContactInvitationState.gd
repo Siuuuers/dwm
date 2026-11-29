@@ -2167,7 +2167,7 @@ static func _ok(candidate: Dictionary, message_batch: Array, receipt: Dictionary
 	return {"ok": true, "code": &"ok", "value": {"candidate": candidate, "message_batch": message_batch}, "receipt": receipt}
 
 static func _fail(code: StringName, message: String, details: Dictionary = {}) -> Dictionary:
-	return {"ok": false, "code": code, "message": message, "details": details.duplicate(true)}
+	return {"ok": false, "code": code, "message": message, "details": details}
 
 
 static func _validate_condition_hospital_witness(record: Dictionary) -> Dictionary:
