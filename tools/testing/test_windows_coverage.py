@@ -767,7 +767,20 @@ class WindowsCoverageTests(unittest.TestCase):
         runner = (ROOT / 'tools/testing/Invoke-CloudTests.ps1').read_text()
         accepted = set(re.findall(r"'(scene_content_update_\w+)'", runner.split('[string]$Suite', 1)[0]))
         self.assertEqual(len(accepted), 12)
-        self.assertEqual(actual, accepted)
+        first = 'scene_content_update_invalid_choice'
+        second = first + '_missing_default'
+        self.assertIn(first, actual)
+        self.assertEqual(actual, accepted - {second})
+        matrix = next(line for line in WORKFLOW.splitlines() if '        suite: ${{ fromJSON(' in line)
+        full = json.loads(re.findall(r"'(\[[^']*\])'", matrix)[-1])
+        self.assertIn(first, full)
+        self.assertNotIn(second, matrix)
+        steps = WORKFLOW.split('      - name: Upload logs and test results', 1)[1].split('\n  startup-load-comparison:', 1)[0]
+        run, upload = steps.split('      - name: Upload missing-default recovery results')
+        self.assertIn(f"!cancelled() && matrix.suite == '{first}' && steps.focused_regression.outcome != 'skipped'", run)
+        self.assertIn("!cancelled() && steps.separate_choice_results.outcome == 'success'", run)
+        self.assertIn(f'./tools/testing/Invoke-CloudTests.ps1 -Suite {second}', run)
+        self.assertIn(f'name: windows-{second}-', upload)
         base = re.search(r"fromJSON\(\(needs.test-scope.outputs.dtl_content == 'true' \|\| needs.test-scope.outputs.dtl_first == 'true'\) && '([^']+)'", WORKFLOW)
         self.assertIsNotNone(base)
         self.assertEqual(len(json.loads(base[1])), 29)
