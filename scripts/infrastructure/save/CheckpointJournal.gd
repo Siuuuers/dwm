@@ -275,11 +275,9 @@ func restore_state(backup: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 func _validate_candidate(candidate: Dictionary) -> String:
-	var keys: Array = candidate.keys()
-	keys.sort()
-	var expected := CANDIDATE_KEYS.duplicate()
-	expected.sort()
-	if keys != Array(expected):
+	if candidate.size() != CANDIDATE_KEYS.size() or not candidate.has_all(CANDIDATE_KEYS):
+		var keys := candidate.keys()
+		keys.sort()
 		return "unexpected candidate keys: " + str(keys)
 	if str(candidate["candidate_kind"]) not in ["record", "reset", "seed"]:
 		return "unknown candidate kind: " + str(candidate["candidate_kind"])

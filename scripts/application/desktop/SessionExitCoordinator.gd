@@ -21,7 +21,7 @@ func configure(game_state: Object, router: Object, gate: Object) -> Dictionary:
 	_game_state = game_state
 	_router = router
 	_gate = gate
-	_handle = captured.value.duplicate(true)
+	_handle = captured.value
 	return {"ok": true}
 
 func configure_retirement(callback: Callable) -> Dictionary:

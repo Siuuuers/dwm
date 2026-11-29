@@ -861,7 +861,7 @@ func _configure_restore_participants() -> Dictionary:
 		if not configured_window.get("ok", false): return configured_window
 	var configured: Dictionary = save_manager.configure_scene_restore_participants(participants)
 	if configured.get("ok", false):
-		_retained_restore_participants = participants.duplicate()
+		_retained_restore_participants = participants
 		var scene_runtime := _configure_registered_scene_runtime()
 		if not scene_runtime.get("ok", false): return scene_runtime
 	return configured
@@ -1019,8 +1019,7 @@ func _configure_minesweeper_rounds(game_state: Object, save_manager: Object) -> 
 		return state_configured
 	if int(state_configured.get("value", {}).get("gate_instance_id", 0)) != _application_gate.get_instance_id():
 		return _failure(&"mutation_gate_identity_mismatch", "Minesweeper state port retained another gate")
-	var providers_configured: Dictionary = state_port.configure_checkpoint_providers(
-		_checkpoint_provider_bundle.duplicate())
+	var providers_configured: Dictionary = state_port.configure_checkpoint_providers(_checkpoint_provider_bundle)
 	if not providers_configured.get("ok", false):
 		return providers_configured
 	_retained_minesweeper_state_port = state_port

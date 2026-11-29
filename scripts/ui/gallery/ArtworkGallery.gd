@@ -7,7 +7,7 @@ const DEFAULT_COPY := {"title": "Picture {number}", "locked": "Locked",
 	"empty": "Artwork appears here after you encounter it in the story.",
 	"open": "{title} · Click to view", "unavailable": "Artwork unavailable",
 	"hints": "H — Hide · Esc — Exit"}
-var _copy: Dictionary = DEFAULT_COPY.duplicate()
+var _copy: Dictionary = DEFAULT_COPY
 var _profile: Object
 var _rows: Array[Button] = []
 var _preview: TextureButton
@@ -30,7 +30,7 @@ func configure(profile: Object) -> void:
 			profile.profile_restored.connect(_on_profile_restored)
 
 func configure_copy(copy: Dictionary) -> void:
-	_copy = copy.duplicate()
+	_copy = copy
 	if is_node_ready(): refresh()
 
 func _picture_title(id: String) -> String:

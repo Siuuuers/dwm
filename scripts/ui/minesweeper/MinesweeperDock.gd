@@ -88,13 +88,13 @@ func _configure_context(host: String = "desktop_app", locale: String = "en", per
 func present(next_mode: StringName, enabled_actions: Array, custody: bool = false, active_view: String = "board") -> bool:
 	if next_mode not in MODES or active_view not in ["board", "rules", "assignments"]: return false
 	var allowed := ["reveal","flag","drag","new_board","assignments","rules"] if _host == "desktop_app" else ["reveal","flag","drag","rules","pause"]
-	var seen: Array = []
+	var enabled: Array = []
 	for action: Variant in enabled_actions:
-		if typeof(action) != TYPE_STRING or action not in allowed or action in seen: return false
-		seen.append(action)
+		if typeof(action) != TYPE_STRING or action not in allowed or action in enabled: return false
+		enabled.append(action)
 	mode = next_mode
 	_view = active_view
-	_enabled = enabled_actions if enabled_actions.is_read_only() else enabled_actions.duplicate()
+	_enabled = enabled
 	_custody = custody
 	_apply_state()
 	return true

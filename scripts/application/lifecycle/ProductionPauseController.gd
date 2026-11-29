@@ -398,7 +398,7 @@ func capture_pause_source() -> Dictionary:
 	if not admitted.get("ok", false): return admitted
 	var source := capture_scene_projection(scene)
 	if source.is_empty(): return _failure(&"pause_source_unavailable")
-	source["session"] = session.value.duplicate()
+	source["session"] = session.value
 	var prelude := _capture_day7_projection()
 	if not prelude.get("ok", false): return prelude
 	if not prelude.value.is_empty() and route != "main": return _failure(&"pause_source_changed")

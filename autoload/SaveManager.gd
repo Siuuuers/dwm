@@ -1355,11 +1355,9 @@ func _parsed_document_view(text: String) -> Dictionary:
 	return _save_load_profile_finish(profile, parsed)
 
 func _validate_checkpoint_inputs(checkpoint_inputs: Dictionary) -> String:
-	var keys: Array = checkpoint_inputs.keys()
-	keys.sort()
-	var expected := _CHECKPOINT_INPUT_KEYS.duplicate()
-	expected.sort()
-	if keys != Array(expected):
+	if checkpoint_inputs.size() != _CHECKPOINT_INPUT_KEYS.size() or not checkpoint_inputs.has_all(_CHECKPOINT_INPUT_KEYS):
+		var keys := checkpoint_inputs.keys()
+		keys.sort()
 		return "unexpected checkpoint input keys: " + str(keys)
 	if typeof(checkpoint_inputs["snapshot_input"]) != TYPE_DICTIONARY \
 			or typeof(checkpoint_inputs["snapshot_input"].get("lifecycle")) != TYPE_DICTIONARY:
@@ -1554,11 +1552,10 @@ func _prepare_live_session_activation(journal_candidate: Dictionary, operation_i
 
 
 func configure_scene_restore_participants(participants: Dictionary) -> Dictionary:
-	var keys: Array = participants.keys()
+	if participants.size() != _SCENE_PARTICIPANT_ORDER.size() or not participants.has_all(_SCENE_PARTICIPANT_ORDER):
+		return _fail(&"invalid_restore_participants", "exactly eight scene participants required")
+	var keys := participants.keys()
 	keys.sort()
-	var expected: Array = _SCENE_PARTICIPANT_ORDER.duplicate()
-	expected.sort()
-	if keys != expected: return _fail(&"invalid_restore_participants", "exactly eight scene participants required")
 	for key: String in keys:
 		if not is_instance_valid(participants[key]): return _fail(&"invalid_restore_participants", key)
 		for method: String in ["prepare", "capture", "apply_silent", "rollback_silent", "finalize"]:
