@@ -2204,8 +2204,8 @@ func _record_line_presentation(expected_frontier: Dictionary) -> Dictionary:
 				var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
 				if bootstrap != null:
 					bootstrap.show_content_error.call_deferred(marked.duplicate(true))
-		var after := _line_presentation_context(expected_frontier)
 		if not _line_ack_fatal_failure.is_empty(): return _line_ack_fatal_failure.duplicate(true)
+		var after := _line_presentation_context(expected_frontier)
 		if not after.get("ok", false) or after.value != identity:
 			return _command_failure(&"presentation_frontier_changed")
 		if not marked.get("ok", false):
