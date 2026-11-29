@@ -303,16 +303,11 @@ func complete_active_stage(transaction_id: String, receipt: Dictionary) -> Dicti
 		completed = _plan.complete_stage(str(record["stage_id"]), transaction_id, receipt)
 	if not completed.get("ok", false) or not fresh_completion or record["kind"] != "stage":
 		return completed
-	match str(record["stage_id"]):
-		"increment_day":
-			_day += 1
-			if receipt.value.has("day_advance_identity_receipt"):
-				_causal_day_instance = str(receipt.value.target_causal_day_instance)
-				_causal_day_instance_issuer_receipt = receipt.value.target_causal_day_instance_issuer_receipt.duplicate(true)
-		"enter_ending":
-			_state = ENDING
-			_ending_plan = (receipt["value"]["ending_plan"] as Dictionary).duplicate(true)
-			_has_ending_plan = true
+	if record["stage_id"] == "increment_day":
+		_day += 1
+		if receipt.value.has("day_advance_identity_receipt"):
+			_causal_day_instance = str(receipt.value.target_causal_day_instance)
+			_causal_day_instance_issuer_receipt = receipt.value.target_causal_day_instance_issuer_receipt.duplicate(true)
 	return completed
 
 func prepare_terminal_handoff(request: Dictionary) -> Dictionary:
@@ -802,12 +797,6 @@ func _validate_owner_receipt(stage_id: String, receipt: Dictionary) -> Dictionar
 				target["causal_day_instance_issuer_receipt"] = value.target_causal_day_instance_issuer_receipt
 				var identity_error := _validate_desktop_identity(target)
 				if identity_error != "": return _fail(&"invalid_receipt", identity_error)
-		"resolve_ending_plan", "enter_ending":
-			if typeof(value.get("ending_plan")) != TYPE_DICTIONARY:
-				return _fail(&"invalid_receipt", stage_id + " receipt requires an ending_plan")
-			var error := _validate_ending_plan(value["ending_plan"])
-			if error != "":
-				return _fail(&"invalid_ending_plan", error)
 	return {"ok": true, "code": &"ok"}
 
 static func _fail(code: StringName, message: String) -> Dictionary:

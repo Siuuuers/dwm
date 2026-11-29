@@ -112,62 +112,6 @@ func evaluate_progression(input: Dictionary) -> Dictionary:
 		"advanced" if next_state != state else "held", event_id)
 
 
-func freeze_day7_ending_plan(input: Dictionary) -> Dictionary:
-	var error := _ending_input_error(input)
-	if error != "":
-		return _fail(&"invalid_day7_ending_input", error)
-	var invitation_read: Dictionary = input["invitation_read"]
-	var states: Dictionary = input["relationship_states"]
-	var destination := str(input["committed_destination"])
-	var hospital_required := bool(input["hospital_required"])
-	var steps: Array[Dictionary] = []
-
-	if hospital_required:
-		if bool(invitation_read.get("sylvia", false)):
-			steps.append(_step("ending.sylvia.special", "special_prefix"))
-			steps.append(_step("ending.sylvia.dark", "core"))
-		else:
-			steps.append(_step("ending.alone", "core"))
-	elif destination.is_empty():
-		steps.append(_step("ending.alone", "core"))
-	else:
-		if destination not in FRIEND_IDS or not bool(invitation_read.get(destination, false)) \
-				or str(states.get(destination, "friend")) not in ["ambiguous", "love"]:
-			return _fail(&"ineligible_committed_destination", destination)
-		var tone := "dark" if int(input["tone_points"]) >= DARK_TONE_THRESHOLD else "sweet"
-		steps.append(_step("ending.%s.%s" % [destination, tone], "core"))
-
-	var latest_observer_scope := ""
-	if bool(input["pair_ending_eligible"]):
-		var pair_form := str(input["pair_form"])
-		if pair_form not in PAIR_FORMS:
-			return _fail(&"invalid_pair_form", pair_form)
-		var pair_tone := "dark" if pair_form.ends_with("_dark") else "sweet"
-		var pair_step := _step("ending.priscilla_lavinia.%s" % pair_tone, "pair_coda")
-		pair_step["pair_form"] = pair_form
-		steps.append(pair_step)
-		latest_observer_scope = "priscilla_lavinia"
-	elif destination in ["priscilla", "lavinia"] and not hospital_required:
-		latest_observer_scope = destination
-
-	if latest_observer_scope != "":
-		var variants: Dictionary = input["observer_variant_by_scope"]
-		var variant := str(variants.get(latest_observer_scope, ""))
-		if variant != "":
-			if variant not in ["full", "residue"]:
-				return _fail(&"invalid_observer_variant", variant)
-			var observer_id := "ending.priscilla_lavinia.observer" if latest_observer_scope == "priscilla_lavinia" else "ending.%s.observation" % latest_observer_scope
-			var observer := _step(observer_id, "observer_coda")
-			observer["presentation_variant"] = variant
-			steps.append(observer)
-
-	return _ok({
-		"source_day": 7,
-		"steps": steps,
-		"eligibility_snapshot": input.duplicate(true),
-	})
-
-
 func _progression_input_error(input: Dictionary) -> String:
 	for key: String in ["window_id", "event_id", "friend_id", "attended", "hospital_superseded",
 			"current_state", "relational_momentum", "response_qualifies", "committed_event_ids"]:
@@ -189,26 +133,6 @@ func _progression_input_error(input: Dictionary) -> String:
 	return ""
 
 
-func _ending_input_error(input: Dictionary) -> String:
-	for key: String in ["day", "committed_destination", "relationship_states", "invitation_read",
-			"tone_points", "hospital_required", "pair_ending_eligible", "pair_form",
-			"observer_variant_by_scope"]:
-		if not input.has(key):
-			return "missing " + key
-	if typeof(input["day"]) != TYPE_INT or int(input["day"]) != 7:
-		return "ending plan requires day 7"
-	if typeof(input["committed_destination"]) != TYPE_STRING \
-			or typeof(input["relationship_states"]) != TYPE_DICTIONARY \
-			or typeof(input["invitation_read"]) != TYPE_DICTIONARY \
-			or typeof(input["tone_points"]) != TYPE_INT \
-			or typeof(input["hospital_required"]) != TYPE_BOOL \
-			or typeof(input["pair_ending_eligible"]) != TYPE_BOOL \
-			or typeof(input["pair_form"]) != TYPE_STRING \
-			or typeof(input["observer_variant_by_scope"]) != TYPE_DICTIONARY:
-		return "ending input types are invalid"
-	return ""
-
-
 func _progression_result(evaluated: bool, previous_state: String, state: String,
 		reason: String, commit_event_id: String) -> Dictionary:
 	return _ok({
@@ -218,10 +142,6 @@ func _progression_result(evaluated: bool, previous_state: String, state: String,
 		"reason": reason,
 		"commit_event_id": commit_event_id,
 	})
-
-
-static func _step(ending_id: String, role: String) -> Dictionary:
-	return {"ending_id": ending_id, "role": role}
 
 
 static func _ok(value: Dictionary) -> Dictionary:
