@@ -254,19 +254,11 @@ static func make_scene_context(registration: Dictionary, entry_id: String, admis
 		return checked
 	if not _scene_id(admission_receipt_id):
 		return _scene_failure(&"invalid_scene_audio_context")
-	var found: bool = false
-	var selection: Variant = null
 	for binding: Dictionary in checked.value.bindings:
-		if binding.entry_id != entry_id:
-			continue
-		found = true
-		if binding.plan_id != null:
-			for plan: Dictionary in checked.value.plans:
-				if plan.plan_id == binding.plan_id:
-					selection = _scene_selection(plan)
-	if not found:
-		return _scene_failure(&"invalid_scene_audio_context")
-	return _make_scene_selection_context(registration, checked, selection, admission_receipt_id)
+		if binding.entry_id == entry_id:
+			return _make_scene_selection_context(registration, checked, binding.plan_id, admission_receipt_id)
+	return _scene_failure(&"invalid_scene_audio_context")
+
 
 
 static func make_named_presentation_context(registration: Dictionary, plan_id: String,
@@ -274,8 +266,13 @@ static func make_named_presentation_context(registration: Dictionary, plan_id: S
 	var checked: Dictionary = _scene_registration(registration)
 	if not checked.ok: return checked
 	if not _scene_id(admission_receipt_id): return _scene_failure(&"invalid_scene_audio_context")
+	return _make_scene_selection_context(registration, checked, plan_id, admission_receipt_id)
+
+
+static func _make_scene_selection_context(registration: Dictionary, checked: Dictionary,
+		plan_id: Variant, admission_receipt_id: String) -> Dictionary:
 	var selection: Variant = null
-	if not plan_id.is_empty():
+	if plan_id != null and plan_id != "":
 		for plan: Dictionary in checked.value.plans:
 			if plan.plan_id == plan_id:
 				selection = _scene_selection(plan)
@@ -284,11 +281,6 @@ static func make_named_presentation_context(registration: Dictionary, plan_id: S
 			return {"ok": false, "code": &"reading_content_error",
 				"message": "Required presentation music plan is missing: " + plan_id,
 				"details": {"audio_plan_id": plan_id}}
-	return _make_scene_selection_context(registration, checked, selection, admission_receipt_id)
-
-
-static func _make_scene_selection_context(registration: Dictionary, checked: Dictionary,
-		selection: Variant, admission_receipt_id: String) -> Dictionary:
 	var fingerprint: String = checked.get("fingerprint", "")
 	if fingerprint.is_empty():
 		var encoded: Dictionary = SCENE_WRITER.stringify(registration)
