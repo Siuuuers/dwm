@@ -143,7 +143,6 @@ static func _begin_debug(spec: Dictionary, first_cell: Variant) -> Dictionary:
 	var drawn: Dictionary = debug_rng.sample_bounded(total_cells)
 	if not drawn.get("ok", false):
 		return drawn
-	# A selected square still consumes the draw recorded in the saved Debug stream.
 	var forced_cell: int = drawn.value.result if first_cell == null else first_cell
 	var debug_state: Dictionary = debug_rng.capture()["value"]
 

@@ -115,3 +115,5 @@ SceneArtHoldSurface intercepted return-only timelines to show a separate illustr
 ## Domain constants
 
 The Scene snapshot validator uses its Scene key lists directly. The checkpoint journal owns line retention. The Hospital plan validates its completed history records, and the desktop consequence owner checks recovery transitions by stage. Seven unused constants in these owners and the Scene event contract duplicated or described those rules. They had no callers and contributed no saved members.
+
+The shop registry also dropped its unused schema path constant. Tooling still checks the published shop schema directly.
