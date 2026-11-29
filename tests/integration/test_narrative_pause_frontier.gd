@@ -1,9 +1,9 @@
 extends "res://addons/gut/test.gd"
 ## Real installed Dialogic, Bridge, and runtime/physical adapters. All caption prose and
 ## command provenance below are synthetic fixtures, not authored content. Hospital Pause
-## and Ending Load use their own catalog-resolved native timelines via temporary resource-cache
-## overrides. No production content or manual Save/Load admission is bypassed.
+## and Ending Load use synthetic text on a test-owned timeline.
 
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const PHYSICAL_OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
@@ -19,7 +19,7 @@ const HOSPITAL_SCENE := preload("res://scripts/ui/HospitalScene.gd")
 const CAPTION_SCENE := preload("res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn")
 const LAYER := "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd"
 const TIMELINE_ID := "hospital.faint"
-const LOAD_TIMELINE_ID := "ending.alone"
+const LOAD_TIMELINE_ID := "fixture.ending"
 const HANDLE := {"generation": 1, "handle_id": "synthetic-pause-frontier", "holder": &"pause_fixture", "reason": &"universal_pause"}
 
 class PauseScene extends Control:
@@ -109,7 +109,6 @@ var _settings: Dictionary = {}
 var _persistent: Variant
 var _had_persistent := false
 var _style_directory: Dictionary = {}
-var _path := ""
 var _original_timeline: Resource
 var _synthetic: DialogicTimeline
 var _finished := 0
@@ -206,14 +205,11 @@ func before_each() -> void:
 	assert_true(_adapter.bind_runtime(_runtime).ok)
 	_bridge = BRIDGE.new()
 	add_child(_bridge)
-	assert_true(_bridge.initialize(null, _adapter).ok)
+	assert_true(_bridge.initialize(FIXTURE_CATALOG, _adapter).ok)
 	_owner = PHYSICAL_OWNER.new()
 	assert_true(_owner.configure(_bridge).ok)
 	_owner.physical_completion_ready.connect(func(receipt: Dictionary): _receipts.append(receipt.duplicate(true)))
-	var located: Dictionary = DialogicTimelineCatalog.get_path_for_id(TIMELINE_ID)
-	assert_true(located.ok)
-	_path = located.value.path
-	_original_timeline = load(_path)
+	_original_timeline = load(FIXTURE_CATALOG.MASTER)
 	assert_not_null(_original_timeline)
 
 func after_each() -> void:
@@ -254,7 +250,7 @@ func after_each() -> void:
 		get_tree().root.add_child(_original_localization)
 		get_tree().root.move_child(_original_localization, _original_localization_index)
 	_adapter = null
-	if _original_timeline != null: _original_timeline.take_over_path(_path)
+	if _original_timeline != null: _original_timeline.take_over_path(FIXTURE_CATALOG.MASTER)
 	_synthetic = null
 	_original_timeline = null
 	get_tree().remove_meta("dialogic_layout_node")
@@ -296,7 +292,7 @@ func _sylvia_hospital_context() -> Dictionary:
 func _fixture(copy: String) -> void:
 	_synthetic = DialogicTimeline.new()
 	_synthetic.from_text(copy)
-	_synthetic.take_over_path(_path)
+	_synthetic.take_over_path(FIXTURE_CATALOG.MASTER)
 
 func _settle() -> void:
 	for frame in 4: await get_tree().process_frame
@@ -504,13 +500,6 @@ func _start_combined_pause_fixture(isolated_reading_services: bool = false, load
 	get_tree().root.add_child(_pause_scene)
 	get_tree().current_scene = _pause_scene
 	if load_fixture:
-		# Generic Load remains lawful on Ending; Hospital has a separate manual-save policy.
-		# Override the actual Ending resource before starting its real native playback.
-		var located: Dictionary = DialogicTimelineCatalog.get_path_for_id(LOAD_TIMELINE_ID)
-		assert_true(located.get("ok", false))
-		if not located.get("ok", false): return false
-		_path = located.value.path
-		_original_timeline = load(_path)
 		_runtime.Styles.load_style("res://dialogic/styles/witnessed_caption_style.tres", null, true, false)
 	_fixture("Synthetic native Pause fixture preserves this overflowing current caption. ".repeat(30))
 	var context: Dictionary = {"kind": "ending", "ending_id": "alone"} if load_fixture else _sylvia_hospital_context()
