@@ -163,15 +163,6 @@ func test_three_supportz_caps_floor() -> void:
 
 
 # ---- Conditions ----
-func test_danger_penalty_and_reset() -> void:
-	GameState.set_stat("pressure", 12)
-	GameState.set_stat("health", -2)
-	GameState.resolve_pressure_health_condition_end_of_day()
-	assert_true(GameState.penalty_points_today <= 6, "daily penalty caps at 6")
-	assert_true(GameState.get_stat("pressure") <= 9, "pressure reset to <=9 after penalty")
-	assert_true(GameState.get_stat("health") >= 1, "health reset to >=1 after penalty")
-
-
 func test_hospital_recovery() -> void:
 	GameState.set_stat("health", -2)
 	GameState.set_stat("pressure", 12)
@@ -216,31 +207,6 @@ func test_rng_seed_round_trips_through_save() -> void:
 	GameState.reset_game()
 	GameState.apply_save_dict(d)
 	assert_eq(GameState.minesweeper_rng_seed, 123456789, "seed persists across save/load")
-
-
-# ---- check_immediate_faint ----
-func test_check_immediate_faint_requires_sequela_and_danger() -> void:
-	GameState.set_stat("pressure", 12)
-	GameState.set_stat("health", -2)
-	GameState.condition_effects_today = []
-	assert_false(GameState.check_immediate_faint(), "danger without sequela does not faint")
-	assert_false(GameState.pending_hospital)
-	GameState.condition_effects_today = ["sequela"]
-	assert_true(GameState.check_immediate_faint(), "sequela + pressure>=10 faints")
-	assert_true(GameState.pending_hospital)
-
-
-func test_check_immediate_faint_sequela_and_low_health() -> void:
-	GameState.set_stat("health", 0)
-	GameState.condition_effects_today = ["sequela"]
-	assert_true(GameState.check_immediate_faint(), "sequela + health<=0 faints")
-
-
-func test_check_immediate_faint_sequela_no_danger() -> void:
-	GameState.set_stat("pressure", 3)
-	GameState.set_stat("health", 6)
-	GameState.condition_effects_today = ["sequela"]
-	assert_false(GameState.check_immediate_faint(), "sequela without danger does not faint")
 
 
 # ---- should_route_sylvia_special_ending ----

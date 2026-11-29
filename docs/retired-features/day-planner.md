@@ -13,3 +13,5 @@ The retained hospital-state and desktop-continuation fixtures live under `tests/
 The Scene launcher once used separate registry methods to omit the day planner. Both desktop modes now list the same five workspaces through `get_ids()` and look them up with `get_record()`. The removed aliases stored no state.
 
 The retired Hospital planner sorted committed date slots, recorded missed dates and constructed Sylvia’s schedule witness. Authored Scene transitions replaced that schedule flow. Contacts still validates stored schedule and condition witnesses and consumes their care follow-ups. The care and invitation-closure suites share a fixture for the historical schedule receipt.
+
+The old schedule calculated penalties and emitted Hospital or fainting signals from its day-end and immediate-faint commands. Only test fixtures still called those writers. Current Scene passage and day transitions use their authored destinations. Restoring a retained Hospital resolution still reads its saved condition, recovery, and route values.

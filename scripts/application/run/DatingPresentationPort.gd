@@ -87,7 +87,7 @@ func begin(request: Dictionary) -> Dictionary:
 		if str(existing["command_sha256"]) != command_sha256:
 			return _fail(&"presentation_command_conflict",
 				"this completion transaction already carries different command bytes", {})
-		var resumed: Variant = _physical_owner.call(&"begin_physical", existing.duplicate(true))
+		var resumed: Variant = _physical_owner.call(&"begin_physical", existing)
 		if not resumed is Dictionary or not resumed.get("ok", false):
 			return resumed if resumed is Dictionary else _fail(
 				&"physical_presentation_unavailable", "the owner returned no result", {})
@@ -98,7 +98,7 @@ func begin(request: Dictionary) -> Dictionary:
 
 	var command := request.duplicate(true)
 	command["command_sha256"] = command_sha256
-	var started: Variant = _physical_owner.call(&"begin_physical", command.duplicate(true))
+	var started: Variant = _physical_owner.call(&"begin_physical", command)
 	if typeof(started) != TYPE_DICTIONARY or not (started as Dictionary).get("ok", false):
 		return started if typeof(started) == TYPE_DICTIONARY else _fail(
 			&"physical_presentation_unavailable", "the owner returned no result", {})
@@ -147,8 +147,8 @@ func complete(request: Dictionary) -> Dictionary:
 			"the physical receipt does not bind this exact command", {})
 
 	var proven: Variant = _physical_owner.call(&"validate_physical_completion", {
-		"presentation_command": command.duplicate(true),
-		"physical_completion_receipt": owner_receipt.duplicate(true),
+		"presentation_command": command,
+		"physical_completion_receipt": owner_receipt,
 	})
 	if typeof(proven) != TYPE_DICTIONARY or not (proven as Dictionary).get("ok", false):
 		return _fail(&"physical_completion_untrusted",
@@ -419,7 +419,7 @@ func _begin_scene(request: Dictionary) -> Dictionary:
 	var keys: Array = request.keys(); keys.sort()
 	if keys != ["command_sha256", "completion_transaction_id", "context"] or _context_error(request.context) != "":
 		return _fail(&"invalid_scene_challenge_command", "", {})
-	var admitted: Dictionary = _physical_owner.begin_physical(request.duplicate(true))
+	var admitted: Dictionary = _physical_owner.begin_physical(request)
 	if not admitted.get("ok", false): return admitted
 	var command := request.duplicate(true)
 	command["physical_token"] = admitted.value.physical_token
