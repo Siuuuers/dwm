@@ -199,11 +199,7 @@ static func _receipt_of(receipt_index: Dictionary, receipt_id: String, kind: Str
 
 
 static func _keys_match(value: Dictionary, expected: Array[String]) -> bool:
-	var keys: Array = value.keys()
-	keys.sort()
-	var want: Array = expected.duplicate()
-	want.sort()
-	return keys == want
+	return value.size() == expected.size() and value.has_all(expected)
 
 
 static func resolve_hospital_outcome(input: Dictionary) -> Dictionary:
@@ -238,12 +234,8 @@ static func resolve_hospital_outcome(input: Dictionary) -> Dictionary:
 
 
 static func _validate_hospital_input(input: Dictionary) -> String:
-	var keys: Array = input.keys()
-	keys.sort()
-	var expected: Array = HOSPITAL_INPUT_KEYS.duplicate()
-	expected.sort()
-	if keys != expected:
-		return "hospital input keys must be exactly " + str(expected)
+	if not _keys_match(input, HOSPITAL_INPUT_KEYS):
+		return "hospital input keys must be exactly " + str(HOSPITAL_INPUT_KEYS)
 	if typeof(input["day"]) != TYPE_INT:
 		return "day must be an integer"
 	if typeof(input["health"]) != TYPE_INT or typeof(input["pressure"]) != TYPE_INT:
@@ -258,12 +250,8 @@ static func _validate_hospital_input(input: Dictionary) -> String:
 		if typeof(raw) != TYPE_DICTIONARY:
 			return "each scheduled outcome must be an object"
 		var outcome := raw as Dictionary
-		var outcome_keys: Array = outcome.keys()
-		outcome_keys.sort()
-		var expected_outcome: Array = DATE_OUTCOME_KEYS.duplicate()
-		expected_outcome.sort()
-		if outcome_keys != expected_outcome:
-			return "scheduled outcome keys must be exactly " + str(expected_outcome)
+		if not _keys_match(outcome, DATE_OUTCOME_KEYS):
+			return "scheduled outcome keys must be exactly " + str(DATE_OUTCOME_KEYS)
 		if str(outcome["outcome"]) not in DATE_OUTCOMES:
 			return "unknown outcome: " + str(outcome["outcome"])
 		if typeof(outcome["friend_ids"]) != TYPE_ARRAY or (outcome["friend_ids"] as Array).is_empty():
