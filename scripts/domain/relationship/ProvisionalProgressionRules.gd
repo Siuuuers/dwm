@@ -39,8 +39,6 @@ const THIRD_VALVE_WINDOWS := ["dating.solo.priscilla.day4", "dating.solo.lavinia
 const AMBIGUOUS_MOMENTUM := 4
 const LOVE_MOMENTUM := 8
 const DARK_TONE_THRESHOLD := 2
-const HOSPITAL_PRESSURE_BOUNDARY := 10
-const HOSPITAL_HEALTH_BOUNDARY := 0
 const HOSPITAL_RECOVERY := {"pressure": 3, "health": 6}
 
 
@@ -112,28 +110,6 @@ func evaluate_progression(input: Dictionary) -> Dictionary:
 			next_state = "love"
 	return _progression_result(true, state, next_state,
 		"advanced" if next_state != state else "held", event_id)
-
-
-func resolve_hospital(input: Dictionary) -> Dictionary:
-	var error := _hospital_input_error(input)
-	if error != "":
-		return _fail(&"invalid_hospital_input", error)
-	var required := int(input["pressure"]) >= HOSPITAL_PRESSURE_BOUNDARY \
-		and int(input["health"]) <= HOSPITAL_HEALTH_BOUNDARY
-	if not required:
-		return _ok({"required": false, "branch": "none", "recovery": {}})
-	var day := int(input["day"])
-	if day == 7:
-		return _ok({
-			"required": true,
-			"branch": "ending_special" if bool(input["sylvia_invitation_read"]) else "ending_alone",
-			"recovery": {},
-		})
-	return _ok({
-		"required": true,
-		"branch": "sylvia_variant" if bool(input["sylvia_encounter_committed"]) else "code_only",
-		"recovery": HOSPITAL_RECOVERY.duplicate(),
-	})
 
 
 func freeze_day7_ending_plan(input: Dictionary) -> Dictionary:
@@ -210,20 +186,6 @@ func _progression_input_error(input: Dictionary) -> String:
 		return "relational_momentum must be an integer"
 	if typeof(input["committed_event_ids"]) != TYPE_ARRAY:
 		return "committed_event_ids must be an Array"
-	return ""
-
-
-func _hospital_input_error(input: Dictionary) -> String:
-	for key: String in ["day", "pressure", "health", "sylvia_encounter_committed", "sylvia_invitation_read"]:
-		if not input.has(key):
-			return "missing " + key
-	if typeof(input["day"]) != TYPE_INT or int(input["day"]) < 1 or int(input["day"]) > 7:
-		return "day must be 1 through 7"
-	if typeof(input["pressure"]) != TYPE_INT or typeof(input["health"]) != TYPE_INT:
-		return "condition values must be integers"
-	if typeof(input["sylvia_encounter_committed"]) != TYPE_BOOL \
-			or typeof(input["sylvia_invitation_read"]) != TYPE_BOOL:
-		return "Hospital facts must be Boolean"
 	return ""
 
 
