@@ -85,22 +85,22 @@ func test_alias_switch_commits_profile_before_signals_and_publishes_once() -> vo
 	assert_eq(_profile.get_preference(&"preferences.language.primary_locale_id"), "zh_HK")
 	assert_eq(observations, [[&"profile", &"preferences.language.primary_locale_id", "zh_HK", "zh_HK"], [&"locale", "zh_HK", "zh_HK"]])
 
-func test_lookup_uses_registered_fallback_and_exact_placeholder_sets() -> void:
+func test_lookup_uses_selected_locale_and_exact_placeholder_sets() -> void:
 	assert_true(_initialize().get("ok", false))
 	assert_true(_manager.set_locale("zh_CN").get("ok", false))
 	assert_eq(_manager.t("app.minesweeper"), "扫雷")
 	assert_eq(_manager.t("desktop.notification.new_message_from_friend", {"friend_name": "Priscilla"}), "Angela 收到了来自 Priscilla 的新消息。")
-	# Remove only this isolated manager's detached translation to exercise the registered fallback.
 	var catalog: Dictionary = _manager.get("_catalog_store")["catalogs"]["zh_CN"]
 	catalog.erase("desktop.notification.new_message_from_friend")
-	assert_eq(_manager.t("desktop.notification.new_message_from_friend", {"friend_name": "Priscilla"}), "Angela received a new message from Priscilla.")
+	assert_false(_manager.has_key("desktop.notification.new_message_from_friend"))
+	assert_eq(_manager.t("desktop.notification.new_message_from_friend", {"friend_name": "Priscilla"}), "[missing:desktop.notification.new_message_from_friend]")
 	assert_eq(_manager.t("hud.minesweeper_rounds", {"remaining": 1}), "[format_error:hud.minesweeper_rounds]")
 	assert_eq(_manager.t("hud.minesweeper_rounds", {"remaining": 1, "max": 2, "extra": 3}), "[format_error:hud.minesweeper_rounds]")
 	assert_eq(_manager.t("hud.minesweeper_rounds"), "[format_error:hud.minesweeper_rounds]")
 	assert_eq(_manager.t("app.minesweeper", {"extra": 1}), "[format_error:app.minesweeper]")
 	assert_eq(_manager.t("missing.key"), "[missing:missing.key]")
 	assert_eq(_manager.t("missing.key"), "[missing:missing.key]")
-	assert_push_warning_count(3)
+	assert_push_warning_count(4)
 
 func test_prepare_locale_is_detached_and_unknown_locale_mutates_nothing() -> void:
 	assert_true(_initialize().get("ok", false))

@@ -48,7 +48,7 @@ func _theme(locale: String, percent: int, font_style: String = "pixel") -> Theme
 
 
 func test_strict_catalogs_register_the_exact_failure_fact_in_all_locales() -> void:
-	var loaded: Dictionary = CATALOG.load_bundle("res://localization/manifest.json")
+	var loaded: Dictionary = CATALOG.load_bundle()
 	assert_true(loaded.get("ok", false), str(loaded))
 	if not loaded.get("ok", false):
 		return
