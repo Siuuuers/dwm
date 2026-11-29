@@ -102,7 +102,7 @@ static func initialize(path: String = MANIFEST_PATH) -> Dictionary:
 					{"item_id": item_id, "per_causal_day": per_causal_day})
 			if int(per_causal_day) > int(per_branch):
 				return _fail(&"invalid_cap", "a per-causal-day cap never exceeds its branch cap",
-					{"item_id": item_id, "cap": cap.duplicate()})
+					{"item_id": item_id, "cap": cap})
 		preload("res://scripts/domain/ReadOnlyData.gd").freeze(record)
 		by_id[item_id] = record
 	_records = by_id
