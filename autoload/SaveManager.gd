@@ -714,6 +714,9 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	if typeof(bundle) != TYPE_DICTIONARY or typeof(bundle.get("snapshot")) != TYPE_DICTIONARY:
 		record["reason"] = "unreadable"
 		return {"ok": true, "value": record}
+	record["reason"] = _player_save_format_reason(bundle.snapshot)
+	if not record["reason"].is_empty():
+		return {"ok": true, "value": record}
 	record["state"] = "occupied"
 	record["family"] = "scene"
 	var display_time := SAVE_DOCUMENT_SCHEMA.normalize_optional_saved_time(document.get("saved_time"))
