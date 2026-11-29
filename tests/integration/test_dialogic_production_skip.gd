@@ -2,14 +2,13 @@ extends "res://addons/gut/test.gd"
 
 ## Native Dialogic skip path: an authored #id on a physical Text event reaches the real
 ## runtime adapter, bridge, and memory-backed ProfileManager. Only the entry locator is a
-## test seam; the adapter, runtime, history writer, and policy are production objects.
+## test seam alongside the fixture IDs. Playback and history use the production owners.
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
-const IDS := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/production_skip.dtl"
 const ENTRY := "contact.ordinary.lavinia.day1"
 const LINE_A := "line.contact.ordinary.lavinia.day1.reply.a"
@@ -64,24 +63,35 @@ var _had_persistent := false
 var _style_directory: Dictionary = {}
 var _ready_fixture := false
 var _native_signals: Array = []
+var _fixture_registry := {}
+var _prior_entry_document: Dictionary
+var _prior_line_owners: Dictionary
+var _prior_witness_stages: Array
 var _profile_write_failures: Array[Dictionary] = []
 
 
 func before_each() -> void:
+	_prior_entry_document = BRIDGE._entry_document_cache
+	_prior_line_owners = BRIDGE._skip_line_owners
+	_prior_witness_stages = BRIDGE._line_witness_stages
 	_ready_fixture = false
 	_profile_write_failures.clear()
 	var wrapper := OS.get_environment("DWM_TEST_ROOT").strip_edges()
 	assert_false(wrapper.is_empty(), "DWM_TEST_ROOT is required before fixture I/O")
 	if wrapper.is_empty(): return
 	assert_true(FileAccess.file_exists(FIXTURE), "dedicated native skip fixture exists")
-	var loaded := IDS.load_ids_default()
-	assert_true(loaded.get("ok", false), str(loaded))
-	if not loaded.get("ok", false): return
+	BRIDGE._entry_document_cache = {"entries": [{"entry_id": ENTRY, "content_version": 1}]}
+	BRIDGE._skip_line_owners = {LINE_A: ENTRY, LINE_B: ENTRY, LINE_C: ENTRY,
+		"line.contact.ordinary.priscilla.day3.reply.a": "contact.ordinary.priscilla.day3"}
+	BRIDGE._line_witness_stages = ["current_entry"]
+	var lines := []
+	for id: String in BRIDGE._skip_line_owners: lines.append({"line_id": id})
+	_fixture_registry = {"reply_lines": lines}
 	_files = RetryableProfileWriteOps.new()
 	_profile = autofree(MANAGER.new())
 	_profile.profile_write_failed.connect(func(result: Dictionary) -> void:
 		_profile_write_failures.append(result.duplicate(true)))
-	var registered: Dictionary = _profile.configure_line_registry(loaded.value)
+	var registered: Dictionary = _profile.configure_line_registry(_fixture_registry)
 	assert_true(registered.get("ok", false), str(registered))
 	if not registered.get("ok", false): return
 	var storage := STORAGE.new(wrapper.path_join("dialogic-production-skip"), _files)
@@ -130,6 +140,9 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	BRIDGE._entry_document_cache = _prior_entry_document
+	BRIDGE._skip_line_owners = _prior_line_owners
+	BRIDGE._line_witness_stages = _prior_witness_stages
 	_restore_fixture_owners()
 	if is_instance_valid(_bridge): _bridge.free()
 	for text_node: Node in get_tree().get_nodes_in_group("dialogic_dialog_text"):
@@ -284,7 +297,7 @@ func test_mounted_text_started_durably_acknowledges_registered_line_without_skip
 	assert_true(_profile.is_line_visited(LINE_A),
 		"mounted text_started acknowledges the registered line without a Skip command")
 	var restarted: Node = autofree(MANAGER.new())
-	assert_true(restarted.configure_line_registry(IDS.load_ids_default().value).get("ok", false))
+	assert_true(restarted.configure_line_registry(_fixture_registry).get("ok", false))
 	assert_true(restarted.initialize(STORAGE.new(
 		OS.get_environment("DWM_TEST_ROOT").path_join("dialogic-production-skip"), _files)).get("ok", false))
 	assert_true(restarted.is_line_visited(LINE_A),
@@ -580,7 +593,7 @@ func test_read_only_reveals_persists_and_only_then_advances() -> void:
 	assert_eq(_runtime.current_event_idx, first_index)
 	assert_true(_profile.is_line_visited(LINE_A))
 	var restarted: Node = autofree(MANAGER.new())
-	assert_true(restarted.configure_line_registry(IDS.load_ids_default().value).get("ok", false))
+	assert_true(restarted.configure_line_registry(_fixture_registry).get("ok", false))
 	assert_true(restarted.initialize(STORAGE.new(
 		OS.get_environment("DWM_TEST_ROOT").path_join("dialogic-production-skip"), _files)).get("ok", false))
 	assert_true(restarted.is_line_visited(LINE_A), "fresh profile owner reads the durable visited line")
@@ -1029,7 +1042,7 @@ func test_mounted_auto_button_commits_on_without_borrowing_normal_accept_or_nati
 	for frame: int in 3: await get_tree().process_frame
 	var auto: Button = layer.transport_rail.get_node("Auto")
 	assert_false(auto.disabled)
-	assert_eq(auto.text, "Auto · Off")
+	assert_eq(auto.accessibility_name, "Auto · Off")
 	var index_before: int = _runtime.current_event_idx
 	var line_before := _current_text_key()
 	auto.grab_focus()
@@ -1038,7 +1051,7 @@ func test_mounted_auto_button_commits_on_without_borrowing_normal_accept_or_nati
 	assert_true(_profile.get_preference(&"preferences.reading.auto_enabled", false),
 		"the real Auto rail command commits the Profile-owned mode")
 	assert_true(owner.is_auto_enabled())
-	assert_eq(auto.text, "Auto · On", "the mounted rail projects the committed mode")
+	assert_eq(auto.accessibility_name, "Auto · On", "the mounted rail projects the committed mode")
 	assert_eq(_runtime.current_event_idx, index_before,
 		"activating Auto is not a normal caption Accept")
 	assert_eq(_current_text_key(), line_before)
@@ -1185,7 +1198,7 @@ func test_failed_auto_off_holds_the_caption_until_a_fresh_press() -> void:
 		"a second Auto press commits the new setting once")
 	assert_eq(_runtime.current_event_idx, index_before)
 	assert_eq(_current_text_key(), line_before, "a mode change keeps the caption")
-	assert_eq(auto.text, "Auto · Off")
+	assert_eq(auto.accessibility_name, "Auto · Off")
 
 
 func test_failed_skip_on_keeps_committed_modes_and_allows_a_fresh_command() -> void:
