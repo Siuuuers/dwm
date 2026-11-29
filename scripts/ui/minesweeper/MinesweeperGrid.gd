@@ -11,6 +11,7 @@ signal panning_changed(active: bool)
 signal focused_cell_changed(index: int)
 signal mode_changed(mode: StringName)
 
+const LONG_PRESS_USEC := 500_000
 const CELL := preload("res://scripts/ui/minesweeper/MinesweeperCell.gd")
 const TOP_KEYS := ["width","height","revision","mine_estimate","terminal","custody","cells"]
 const MODES := [&"reveal",&"flag",&"drag"]
@@ -43,7 +44,7 @@ var _mouse_drag_displacement := Vector2.ZERO
 var _touch_id := -1
 var _touch_index := -1
 var _touch_revision := -1
-var _touch_elapsed := 0.0
+var _long_press_at_usec := 0
 var _touch_displacement := Vector2.ZERO
 var _touch_long_pressed := false
 var _panning := false
@@ -217,11 +218,13 @@ func has_held_touch() -> bool:
 func has_held_action() -> bool:
 	return _held_index >= 0 or _mouse_dragging or has_held_touch() or _confirm_held
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	_process_trigger_zoom()
+	if _touch_id >= 0: _update_long_press(Time.get_ticks_usec())
+
+func _update_long_press(now_usec: int) -> void:
 	if _interaction_blocked or _touch_id < 0 or _panning or _touch_long_pressed or _touch_displacement.length() > 8.0: return
-	_touch_elapsed += delta
-	if _touch_elapsed < 0.5 or _touch_revision != projection.get("revision",-1): return
+	if now_usec < _long_press_at_usec or _touch_revision != projection.get("revision",-1): return
 	var action: StringName = _pointer_action(_touch_index,MOUSE_BUTTON_RIGHT)
 	_touch_long_pressed = true
 	_refresh_contacts()
@@ -267,7 +270,7 @@ func _repair_focus(prior: int) -> int:
 func _gui_input(event: InputEvent) -> void:
 	if _interaction_blocked or projection.is_empty() or projection.custody: return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		_handle_touch(event)
+		_handle_touch(event, Time.get_ticks_usec())
 	elif event is InputEventMouseMotion:
 		if event.device == -1: return
 		if _mouse_dragging:
@@ -450,7 +453,9 @@ func _move_focus(delta: Vector2i) -> void:
 	_refresh_contacts()
 	_refresh_accessibility()
 
-func _handle_touch(event: InputEvent) -> void:
+func _handle_touch(event: InputEvent, now_usec: int) -> void:
+	if _touch_id >= 0 and not event.is_canceled():
+		_update_long_press(now_usec)
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if event.double_tap or _held_index >= 0 or _mouse_dragging or _confirm_held: return
@@ -474,7 +479,7 @@ func _handle_touch(event: InputEvent) -> void:
 			_touch_id = event.index
 			_touch_index = _index_at(event.position)
 			_touch_revision = projection.revision
-			_touch_elapsed = 0.0
+			_long_press_at_usec = now_usec + LONG_PRESS_USEC
 			_touch_displacement = Vector2.ZERO
 			_touch_long_pressed = false
 			if _touch_index >= 0 and projection.cells[_touch_index].inspectable:
@@ -616,7 +621,6 @@ func _cancel_touch() -> void:
 	_touch_id = -1
 	_touch_index = -1
 	_touch_revision = -1
-	_touch_elapsed = 0.0
 	_touch_displacement = Vector2.ZERO
 	_touch_long_pressed = false
 	_set_panning(false)

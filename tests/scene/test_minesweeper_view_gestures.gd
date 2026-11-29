@@ -107,7 +107,7 @@ func test_second_touch_in_blank_well_cancels_cell_action_and_finishes_one_pinch_
 	_touch(1, first, true)
 	assert_true(worksheet.grid.has_held_touch())
 	_touch(2, second, true)
-	worksheet.grid._process(0.6)
+	worksheet.grid._update_long_press(worksheet.grid._long_press_at_usec + 100000)
 	assert_signal_emit_count(worksheet, "cell_action_requested", 0)
 	_drag(2, second + Vector2(40, 0), Vector2(40, 0))
 	assert_gt(worksheet.cell_size, 36)

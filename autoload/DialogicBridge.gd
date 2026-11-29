@@ -3837,11 +3837,12 @@ static func _adjacent_challenge_end(nodes: Array, markers: Array, index: int, pl
 			return {"ok": true, "value": marker}
 	return {"ok": false, "code": &"scene_marker_unavailable"}
 
-func capture_scene_pending_marker() -> Dictionary:
+func capture_scene_pending_marker(include_control: bool = true) -> Dictionary:
 	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in ["line", "control"] \
 			or is_computer_caption_held() or not _runtime_adapter.is_current_line_complete():
 		return _command_failure(&"scene_marker_unavailable")
 	if _reading_session.boundary == "control":
+		if not include_control: return _command_failure(&"scene_marker_unavailable")
 		var held := capture_scene_challenge_control()
 		if not held.ok: return held
 		return _scene_caption_challenge_end()

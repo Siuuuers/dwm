@@ -156,3 +156,7 @@ Backup capture now requires the playing lifecycle. The retired ending player was
 ## Accessibility tree walks
 
 At `9855403`, only a unit fixture invoked the tree-wide font scale, contrast, target size and reduced-motion methods. The font, contrast and motion walks wrote node metadata with no game readers. The target-size walk was the only game-code caller of its size query. The mounted Minesweeper panel reads its profile preferences when applying fonts, contrast and target sizes. DialogicBridge reads reduced motion from AccessibilityManager when starting a Scene transition. These walks wrote no profile or save fields.
+
+## Minesweeper round start time
+
+The transient app-round marker records the context and difficulty. Its former wall-clock field had no consumer in the game, and the save whitelist already excluded the entire marker. The board owns its seeded layout and moves. SaveManager records the slot timestamp separately.

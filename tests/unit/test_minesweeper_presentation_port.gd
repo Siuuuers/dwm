@@ -288,10 +288,10 @@ func test_real_worksheet_long_press_routes_one_public_flag_command_end_to_end() 
 	await get_tree().process_frame
 	assert_eq(worksheet.grid.get("_touch_id"),4)
 	assert_eq(worksheet.grid.get("_touch_index"),2)
-	worksheet.grid._process(0.499)
+	worksheet.grid._update_long_press(worksheet.grid._long_press_at_usec - 1000)
 	assert_eq(dispatched.size(),0)
 	assert_eq(root_store.next_counter,counter_before_touch)
-	worksheet.grid._process(0.001)
+	worksheet.grid._update_long_press(worksheet.grid._long_press_at_usec)
 	assert_eq(dispatched.size(),1)
 	if dispatched.size() != 1: return
 	assert_true(dispatched[0].ok,JSON.stringify(dispatched[0]))

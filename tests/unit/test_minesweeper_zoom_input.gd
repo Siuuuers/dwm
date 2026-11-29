@@ -99,9 +99,9 @@ func test_zoom_rejects_held_cell_action_without_canceling_its_release() -> void:
 func test_second_touch_cancels_tap_and_longpress_and_both_releases_stay_inert() -> void:
 	var grid := _grid()
 	_touch(grid,1,Vector2(10,10),true)
-	grid._process(0.3)
+	grid._update_long_press(grid._long_press_at_usec - 200000)
 	_touch(grid,2,Vector2(50,10),true)
-	grid._process(0.8)
+	grid._update_long_press(grid._long_press_at_usec + 300000)
 	_drag(grid,2,Vector2(70,10))
 	assert_signal_emitted_with_parameters(grid,"pinch_zoom_requested",[1.5,Vector2(40,10)])
 	assert_signal_emit_count(grid,"cell_action_requested",0)
