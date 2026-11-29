@@ -35,7 +35,7 @@ static func validate_manifest(manifest: Dictionary) -> Dictionary:
 		if not fonts.has(records[id]["font_profile"]): return _fail("unknown_font_profile")
 		if not _chain_terminates(id, records, "fallback_locale", manifest["source_locale"]): return _fail("locale_fallback_cycle")
 	for id in fonts:
-		if not _nullable_chain_terminates(id, fonts, "fallback_profile"): return _fail("font_fallback_cycle")
+		if not _chain_terminates(id, fonts, "fallback_profile"): return _fail("font_fallback_cycle")
 	return {"ok": true}
 
 static func _message_placeholders(catalog: Dictionary, expected_locale: String) -> Dictionary:
@@ -97,18 +97,13 @@ static func _safe_relative(path: Variant) -> bool:
 	if typeof(path) != TYPE_STRING or path.is_empty() or path.is_absolute_path() or ":" in path or "\\" in path: return false
 	var parts: PackedStringArray = (path as String).split("/", true)
 	return "" not in parts and "." not in parts and ".." not in parts and (path as String).simplify_path() == path
-static func _chain_terminates(start: String, records: Dictionary, key: String, expected: String) -> bool:
-	var seen := {}; var cursor: Variant = start
+static func _chain_terminates(start: String, records: Dictionary, key: String, required_terminal: Variant = null) -> bool:
+	var seen := {}
+	var cursor: Variant = start
 	while cursor != null:
 		if seen.has(cursor) or not records.has(cursor): return false
 		seen[cursor] = true
-		if cursor == expected: return records[cursor][key] == null
+		if cursor == required_terminal: return records[cursor][key] == null
 		cursor = records[cursor][key]
-	return false
-static func _nullable_chain_terminates(start: String, records: Dictionary, key: String) -> bool:
-	var seen := {}; var cursor: Variant = start
-	while cursor != null:
-		if seen.has(cursor) or not records.has(cursor): return false
-		seen[cursor] = true; cursor = records[cursor][key]
-	return true
+	return required_terminal == null
 static func _fail(code: StringName) -> Dictionary: return {"ok": false, "code": code, "message": String(code)}

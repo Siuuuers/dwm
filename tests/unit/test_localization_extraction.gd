@@ -50,6 +50,9 @@ func test_manifest_rejects_duplicates_paths_and_cycles() -> void:
 	assert_false(LOCALIZATION_SCHEMA.validate_manifest(escaped).get("ok", true))
 	var cycle := manifest.duplicate(true); cycle["locales"][1]["fallback_locale"] = "zh_HK"; cycle["locales"][2]["fallback_locale"] = "zh_CN"
 	assert_false(LOCALIZATION_SCHEMA.validate_manifest(cycle).get("ok", true))
+	manifest.locales[1].fallback_locale = null
+	assert_eq(LOCALIZATION_SCHEMA.validate_manifest(manifest).code, &"locale_fallback_cycle",
+		"a locale chain must reach the source locale before it ends")
 
 func test_placeholder_mismatch_rejects_bundle() -> void:
 	var manifest := _read("res://localization/manifest.json")
