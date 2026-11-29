@@ -121,3 +121,7 @@ The shop registry also dropped its unused schema path constant. Tooling still ch
 ## Profile witness lookup
 
 The unused receipt-map getter exposed a copy of the Profile’s pair-form witness ledger. Profile snapshots still carry those receipts across reloads, and the presentation code reads witnessed forms through its existing lookup.
+
+## Empty visual registry
+
+The provisional visual registry shipped empty. Its validation and fallback resolver served only fabricated test records. The game loads art from `data/manifests/art_placements.json`, and ArtManifest resolves saved checkpoint and overlay references through that catalogue. No save field used the provisional registry.
