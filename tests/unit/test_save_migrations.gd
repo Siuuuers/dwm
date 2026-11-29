@@ -52,6 +52,18 @@ func test_loading_current_snapshot_keeps_the_parsed_snapshot_untouched() -> void
 	assert_true(is_same(source, raw.current_snapshot.snapshot))
 	assert_false(source.gameplay.is_empty())
 
+func test_current_envelope_requires_current_run_version() -> void:
+	var raw := _document()
+	raw.current_snapshot.snapshot.schema_version = DOCUMENT.RUN_SNAPSHOT_SCHEMA.SCHEMA_VERSION - 1
+	assert_eq(DOCUMENT.load_current_document(raw).get("code"), &"unsupported_schema_version")
+	_assert_refused_unchanged(raw, {"kind": "slot", "slot_id": 1}, &"unsupported_schema_version")
+
+func test_run_writer_refuses_ending_route_with_complete_scene_inputs() -> void:
+	var inputs: Dictionary = fixture.checkpoint_inputs
+	var result := DOCUMENT.RUN_SNAPSHOT_SCHEMA.build_scene(inputs.snapshot_input, inputs.dialogic_checkpoint,
+		"ending", null, {}, inputs.content_version, 2)
+	assert_eq(result.get("code"), &"invalid_snapshot_input")
+
 func test_previous_formats_and_future_versions_are_refused_unchanged() -> void:
 	for version in range(DOCUMENT.SCENE_DOCUMENT_VERSION):
 		_assert_refused_unchanged({"schema_version": version}, {"kind": "slot", "slot_id": 1},
