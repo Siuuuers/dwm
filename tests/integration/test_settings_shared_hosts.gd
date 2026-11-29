@@ -551,8 +551,7 @@ func _assert_uncertainty_presentation(content: Control) -> void:
 	assert_true(recovery.is_visible_in_tree())
 	assert_true(recovery.is_presented())
 	assert_eq(recovery.message_label.text, _localization.t("settings.status.uncertain"))
-	assert_false(recovery.retry_button.visible, "no unproven live retry is offered")
-	assert_false(recovery.cancel_button.visible, "Back cannot claim a proven rollback")
+	assert_true(recovery.find_children("*", "BaseButton").is_empty())
 
 
 func _click_settings_toggle(content: Control, toggle: CheckBox) -> void:
