@@ -394,7 +394,7 @@ func test_scene_proof_resolves_exact_original_branch_revision_and_hash() -> void
 	changed.phase = "active"
 	assert_false(LEDGER.validate_record(changed), "terminal state is derived in the same physical boundary")
 
-func test_scene_preparing_prefix_replays_generator_and_freezes_only_entry_spec() -> void:
+func test_scene_preparing_prefix_preserves_generator_state_and_certified_layout() -> void:
 	var preparing := _scene_record(true)
 	assert_true(LEDGER.validate_record(preparing))
 	var slot: String = LEDGER.semantic_slot(preparing.context)
@@ -407,6 +407,10 @@ func test_scene_preparing_prefix_replays_generator_and_freezes_only_entry_spec()
 		assert_true(advanced.ok, str(advanced))
 		if not advanced.ok: return
 		current = SCENE_ENVELOPE.plain_frontier(advanced.value.preparation).value
+		if current.status == "searching" and current.slice_sequence == 1:
+			var saved := preparing.duplicate(true)
+			saved.envelope.preparation = current
+			assert_true(LEDGER.validate_record(saved), "partially searched boards resume from their saved RNG state")
 	assert_eq(str(current.status), "certified")
 	if str(current.status) != "certified": return
 	var ready := preparing.duplicate(true)
@@ -426,9 +430,9 @@ func test_scene_preparing_prefix_replays_generator_and_freezes_only_entry_spec()
 	if preview.ok: assert_eq(preview.value.attempt.record, preparing)
 	var forged := preparing.duplicate(true)
 	forged.envelope.preparation.operations_used += 1
-	assert_false(LEDGER.validate_record(forged), "structurally valid lower counters do not prove a generator prefix")
+	assert_false(LEDGER.validate_record(forged), "a search operation counter must agree with attempted candidates")
 	assert_false(LEDGER.prepare_continuation(finished.value.ledger, "scene-run", slot,
 		preparing.spec.board_token, "branch-a", "branch-c", forged).ok)
 	forged = ready.duplicate(true)
 	forged.envelope.prepared_layout.mine_indices.reverse()
-	assert_false(LEDGER.validate_record(forged), "a changed layout is not the certified deterministic result")
+	assert_false(LEDGER.validate_record(forged), "mine indices must keep their canonical order")

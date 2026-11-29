@@ -7,13 +7,9 @@ const _RNG := preload("res://scripts/domain/minesweeper/DeterministicRng32.gd")
 const _VERIFIER := preload("res://scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd")
 
 const MODE_CANDIDATE_SEARCH := &"candidate_search"
-const MODE_FALLBACK_CONSTRUCTION := &"fallback_construction"
-const MODES: Array[StringName] = [MODE_CANDIDATE_SEARCH, MODE_FALLBACK_CONSTRUCTION]
-
 const STATUS_SEARCHING := &"searching"
 const STATUS_CERTIFIED := &"certified"
-const STATUS_EXHAUSTED := &"exhausted"
-const STATUSES: Array[StringName] = [STATUS_SEARCHING, STATUS_CERTIFIED, STATUS_EXHAUSTED]
+const STATUSES: Array[StringName] = [STATUS_SEARCHING, STATUS_CERTIFIED]
 
 const _DISPOSITIONS: Array[String] = ["hatred", "upset", "amused"]
 
@@ -32,8 +28,8 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 	if not spec_check.get("ok", false):
 		return spec_check
 	var spec: Dictionary = (spec_check["value"] as Dictionary)["spec"]
-	if not MODES.has(mode):
-		return _fail(&"invalid_mode", "mode must be candidate_search or fallback_construction", {"mode": mode})
+	if mode != MODE_CANDIDATE_SEARCH:
+		return _fail(&"invalid_mode", "mode must be candidate_search", {"mode": mode})
 
 	var width: int = int(spec["width"])
 	var height: int = int(spec["height"])
@@ -90,8 +86,8 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 	if StringName(frontier.get("status", &"")) != STATUS_SEARCHING:
 		return _fail(&"frontier_not_searching", "advance() requires a frontier with status=searching",
 			{"status": frontier.get("status")})
-	if not (frontier["mode"] is StringName or frontier["mode"] is String) or not MODES.has(StringName(frontier["mode"])):
-		return _fail(&"invalid_mode", "frontier mode must be candidate_search or fallback_construction", {})
+	if not (frontier["mode"] is StringName or frontier["mode"] is String) or StringName(frontier["mode"]) != MODE_CANDIDATE_SEARCH:
+		return _fail(&"invalid_mode", "frontier mode must be candidate_search", {})
 	var mode: StringName = StringName(frontier["mode"])
 
 	var spec_check := validate_spec(frontier["spec"])

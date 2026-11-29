@@ -1,13 +1,5 @@
 extends "res://addons/gut/test.gd"
 
-# MinesweeperBoardGenerator / MinesweeperPreparationState suite (Plan 02 Task 4, dwm-p2r13).
-#
-# All four MinesweeperBoardGenerator functions are implemented. begin_debug()/run_debug_slice()
-# depend on the two generated manifests; while those are absent, both correctly return
-# generator_budget_unavailable before any runtime RNG draw (never a substituted default budget) --
-# see task-4-report.md for the Phase 1/Phase 2 history. Once the manifests exist, the corresponding
-# integration tests below exercise them against the real frozen data.
-
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const GENERATOR := preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd")
 const PREPARATION := preload("res://scripts/domain/minesweeper/MinesweeperPreparationState.gd")
@@ -99,138 +91,6 @@ func test_materialize_first_reveal_is_deterministic_for_the_same_spec_and_cell()
 	var a: Dictionary = GENERATOR.materialize_first_reveal(spec, 14)
 	var b: Dictionary = GENERATOR.materialize_first_reveal(spec, 14)
 	assert_eq(a, b)
-
-
-# ---- begin_debug() / run_debug_slice(): schema validators and absent-manifest law ----
-
-func _hex64(seed: String) -> String:
-	return seed.sha256_text()
-
-
-func _valid_budget_fixture() -> Dictionary:
-	return {
-		"schema_version": 1, "benchmark_corpus_sha256": _hex64("corpus"),
-		"device_evidence": {
-			"declaration": "lowest_target_windows_v1", "os_version": "Windows 11",
-			"cpu_model": "Test CPU", "logical_processor_count": 8, "godot_version": "4.6.3.stable.mono",
-		},
-		"source_sha256": {
-			"difficulty_manifest": _hex64("dm"), "rng": _hex64("rng"), "reducer": _hex64("reducer"),
-			"kernel": _hex64("kernel"), "verifier": _hex64("verifier"), "tooling_limits": _hex64("tl"),
-			"fallback_builder": _hex64("fb"), "fallback_manifest": _hex64("fm"),
-			"benchmark_tool": _hex64("bt"), "budget_schema": _hex64("bs"),
-		},
-		"rows": [{
-			"kind": "search", "case_id": "search:beginner:default:000", "difficulty_id": "beginner",
-			"capability_ids": ["first_cell_safe"], "nonce_ordinal": 0, "forced_cell": 0,
-			"first_cell_zero": false, "candidate_operations": 64, "search_operations": 64,
-			"fallback_validation_operations": 0,
-		}, {
-			"kind": "fallback", "case_id": "fallback:beginner:safe:0", "difficulty_id": "beginner",
-			"capability_ids": ["first_cell_safe", "forced_no_guess"], "nonce_ordinal": null,
-			"forced_cell": 0, "first_cell_zero": false, "candidate_operations": 0,
-			"search_operations": 0, "fallback_validation_operations": 5,
-		}],
-		"slice_operation_budget": 1024, "search_operation_budget": 2048,
-		"reserved_fallback_operation_budget": 512, "hard_operation_budget": 2560,
-	}
-
-
-func _valid_fallback_manifest_fixture() -> Dictionary:
-	return {
-		"schema_version": 1, "kind": "minesweeper_certified_fallbacks",
-		"registry_version": "minesweeper_certified_fallbacks_v1", "generator_version": "dwm_generator_v1",
-		"verifier_version": "visible_deduction_v1",
-		"records": [{"difficulty_id": "beginner", "forced_cell": 0, "first_cell_zero": false,
-			"mine_indices": [1, 2, 3], "mine_count": 3}],
-	}
-
-
-func test_validate_budget_schema_accepts_a_well_formed_fixture() -> void:
-	var result: Dictionary = GENERATOR.validate_budget_schema(_valid_budget_fixture())
-	assert_true(result.get("ok", false), JSON.stringify(result))
-
-
-func test_validate_budget_schema_rejects_hard_budget_not_matching_the_exact_sum() -> void:
-	var tampered := _valid_budget_fixture()
-	tampered["hard_operation_budget"] = 9999
-	var result: Dictionary = GENERATOR.validate_budget_schema(tampered)
-	assert_false(result.get("ok", true))
-	assert_eq(result.get("code"), &"budget_formula_invalid")
-
-
-func test_validate_budget_schema_rejects_a_non_sha256_source_hash() -> void:
-	var tampered := _valid_budget_fixture()
-	var sources: Dictionary = (tampered["source_sha256"] as Dictionary).duplicate(true)
-	sources["kernel"] = "not-a-hash"
-	tampered["source_sha256"] = sources
-	var result: Dictionary = GENERATOR.validate_budget_schema(tampered)
-	assert_false(result.get("ok", true))
-
-
-func test_validate_budget_schema_rejects_a_search_row_missing_nonce_ordinal() -> void:
-	var tampered := _valid_budget_fixture()
-	var rows: Array = (tampered["rows"] as Array).duplicate(true)
-	var row: Dictionary = (rows[0] as Dictionary).duplicate(true)
-	row["nonce_ordinal"] = null
-	rows[0] = row
-	tampered["rows"] = rows
-	var result: Dictionary = GENERATOR.validate_budget_schema(tampered)
-	assert_false(result.get("ok", true))
-
-
-func test_validate_budget_schema_rejects_an_extra_top_level_member() -> void:
-	var tampered := _valid_budget_fixture()
-	tampered["unexpected"] = 1
-	var result: Dictionary = GENERATOR.validate_budget_schema(tampered)
-	assert_false(result.get("ok", true))
-	assert_eq(result.get("code"), &"budget_member_set_invalid")
-
-
-func test_validate_fallback_schema_accepts_a_well_formed_fixture() -> void:
-	var result: Dictionary = GENERATOR.validate_fallback_schema(_valid_fallback_manifest_fixture())
-	assert_true(result.get("ok", false), JSON.stringify(result))
-
-
-func test_validate_fallback_schema_rejects_mine_count_mismatch() -> void:
-	var tampered := _valid_fallback_manifest_fixture()
-	var records: Array = (tampered["records"] as Array).duplicate(true)
-	var record: Dictionary = (records[0] as Dictionary).duplicate(true)
-	record["mine_count"] = 99
-	records[0] = record
-	tampered["records"] = records
-	var result: Dictionary = GENERATOR.validate_fallback_schema(tampered)
-	assert_false(result.get("ok", true))
-
-
-func test_validate_fallback_schema_rejects_wrong_kind() -> void:
-	var tampered := _valid_fallback_manifest_fixture()
-	tampered["kind"] = "something_else"
-	var result: Dictionary = GENERATOR.validate_fallback_schema(tampered)
-	assert_false(result.get("ok", true))
-
-
-func test_validate_budget_freshness_accepts_the_real_fallback_manifest_digest() -> void:
-	if not _both_generated_manifests_present():
-		pending("requires both generated manifests")
-		return
-	var budget: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GENERATOR.BUDGET_MANIFEST_PATH))
-	var result: Dictionary = GENERATOR._validate_budget_freshness(budget)
-	assert_true(result.get("ok", false), JSON.stringify(result))
-
-
-func test_validate_budget_freshness_rejects_a_drifted_fallback_manifest_digest() -> void:
-	if not _both_generated_manifests_present():
-		pending("requires both generated manifests")
-		return
-	var budget: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GENERATOR.BUDGET_MANIFEST_PATH))
-	var sources: Dictionary = (budget["source_sha256"] as Dictionary).duplicate(true)
-	sources["fallback_manifest"] = _hex64("drifted-fallback-manifest")
-	budget["source_sha256"] = sources
-	var result: Dictionary = GENERATOR._validate_budget_freshness(budget)
-	assert_false(result.get("ok", true))
-	assert_eq(result.get("code"), &"budget_source_stale")
-	assert_eq((result.get("details", {}) as Dictionary).get("field"), "fallback_manifest")
 
 
 # ---- MinesweeperPreparationState ----
@@ -325,13 +185,6 @@ func test_preparation_state_advance_rejects_a_slice_result_with_a_drifted_spec()
 	assert_eq(result.get("code"), &"preparation_spec_drifted")
 
 
-# ---- begin_debug() / run_debug_slice(): integration against the real frozen manifests ----
-# (Task-4 Step 4.6, Phase 2. These self-skip via pending() until both generated manifests exist.)
-
-func _both_generated_manifests_present() -> bool:
-	return FileAccess.file_exists(GENERATOR.BUDGET_MANIFEST_PATH) and FileAccess.file_exists(GENERATOR.FALLBACK_MANIFEST_PATH)
-
-
 func _real_debug_board_spec(nonce_suffix: String) -> Dictionary:
 	return {
 		"schema_version": 1, "board_kind": "solo_challenge", "board_token": "token-" + nonce_suffix,
@@ -350,16 +203,13 @@ func _real_debug_board_spec(nonce_suffix: String) -> Dictionary:
 
 
 func test_begin_debug_and_run_debug_slice_reach_certified_against_the_real_beginner_difficulty() -> void:
-	if not _both_generated_manifests_present():
-		pending("requires both generated manifests")
-		return
 	var spec := _real_debug_board_spec("reach-certified")
 	var begun: Dictionary = GENERATOR.begin_debug(spec)
 	assert_true(begun.get("ok", false), JSON.stringify(begun))
 	var preparation: Dictionary = (begun["value"] as Dictionary)["preparation"]
 	var forced_cell: int = int(preparation["forced_cell"])
 	var slices := 0
-	while preparation["status"] == KERNEL.STATUS_SEARCHING:
+	while preparation["status"] == KERNEL.STATUS_SEARCHING and slices < 5000:
 		var stepped: Dictionary = GENERATOR.run_debug_slice(preparation)
 		assert_true(stepped.get("ok", false), JSON.stringify(stepped))
 		var previous := preparation
@@ -369,65 +219,34 @@ func test_begin_debug_and_run_debug_slice_reach_certified_against_the_real_begin
 		assert_false(is_same(preparation.spec.capability_ids, previous.spec.capability_ids))
 		assert_eq(int(preparation["forced_cell"]), forced_cell, "forced_cell must never drift")
 		slices += 1
-		assert_lt(slices, 5000, "beginner difficulty must certify well within 5000 slices")
 	assert_eq(preparation["status"], KERNEL.STATUS_CERTIFIED)
+	if preparation["status"] != KERNEL.STATUS_CERTIFIED: return
 	var candidate: Dictionary = preparation["candidate_state"]
 	assert_eq(int(candidate["mine_count"]), 10)
 	assert_false((candidate["mine_indices"] as Array).has(forced_cell))
 
 
 
-func test_run_debug_slice_falls_back_once_the_search_budget_has_no_room_left() -> void:
-	if not _both_generated_manifests_present():
-		pending("requires both generated manifests")
-		return
-	var budget: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GENERATOR.BUDGET_MANIFEST_PATH))
-	var search_budget: int = int(budget["search_operation_budget"])
-	var spec := _real_debug_board_spec("force-fallback")
-	var begun: Dictionary = GENERATOR.begin_debug(spec)
-	assert_true(begun.get("ok", false), JSON.stringify(begun))
-	var preparation: Dictionary = (begun["value"] as Dictionary)["preparation"]
-	# Force the search budget to appear exhausted (fewer than total_cells operations of room left),
-	# regardless of how quickly this specific forced cell would otherwise certify, to deterministically
-	# exercise the fallback path.
-	var forced: Dictionary = preparation.duplicate(true)
-	forced["operations_used"] = search_budget - 1
-	var stepped: Dictionary = GENERATOR.run_debug_slice(forced)
-	assert_true(stepped.get("ok", false), JSON.stringify(stepped))
-	var next_preparation: Dictionary = (stepped["value"] as Dictionary)["preparation"]
-	assert_eq(next_preparation["status"], KERNEL.STATUS_CERTIFIED, "an exhausted search budget must adopt the certified fallback")
-	assert_eq(int(next_preparation["forced_cell"]), int(preparation["forced_cell"]))
-	var candidate: Dictionary = next_preparation["candidate_state"]
-	assert_eq(int(candidate["mine_count"]), 10)
-	assert_false((candidate["mine_indices"] as Array).has(int(preparation["forced_cell"])))
-	var expected: Array = candidate.mine_indices.duplicate()
-	candidate.mine_indices.clear()
-	var replay := GENERATOR.run_debug_slice(forced)
-	assert_true(replay.ok, str(replay))
-	if replay.ok: assert_eq(replay.value.preparation.candidate_state.mine_indices, expected)
-
-
-func test_run_debug_slice_rejects_once_the_hard_operation_budget_is_already_reached() -> void:
-	if not _both_generated_manifests_present():
-		pending("requires both generated manifests")
-		return
-	var budget: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GENERATOR.BUDGET_MANIFEST_PATH))
-	var hard_budget: int = int(budget["hard_operation_budget"])
-	var spec := _real_debug_board_spec("hard-budget-exceeded")
-	var begun: Dictionary = GENERATOR.begin_debug(spec)
-	assert_true(begun.get("ok", false), JSON.stringify(begun))
-	var preparation: Dictionary = (begun["value"] as Dictionary)["preparation"]
-	var forced: Dictionary = preparation.duplicate(true)
-	forced["operations_used"] = hard_budget
-	var result: Dictionary = GENERATOR.run_debug_slice(forced)
-	assert_false(result.get("ok", true))
-	assert_eq(result.get("code"), &"hard_operation_budget_exceeded")
+func test_saved_search_continues_past_the_former_limit_in_a_single_bounded_slice() -> void:
+	var begun := GENERATOR.begin_debug(_real_debug_board_spec("resume-late-search"))
+	assert_true(begun.ok)
+	if not begun.ok: return
+	var frontier: Dictionary = begun.value.preparation
+	frontier.operations_used = 1049088
+	frontier.candidate_ordinal = frontier.operations_used / (frontier.spec.width * frontier.spec.height)
+	var expected := KERNEL.advance(frontier, GENERATOR.SLICE_OPERATION_BUDGET)
+	var advanced := GENERATOR.run_debug_slice(frontier.duplicate(true))
+	assert_true(advanced.ok)
+	if not advanced.ok: return
+	assert_eq(advanced, expected)
+	var next: Dictionary = advanced.value.preparation
+	assert_gt(next.candidate_ordinal, frontier.candidate_ordinal)
+	assert_gt(next.operations_used, frontier.operations_used)
+	assert_lte(next.operations_used - frontier.operations_used, GENERATOR.SLICE_OPERATION_BUDGET)
+	assert_eq(next.slice_sequence, frontier.slice_sequence + 1)
 
 
 func test_begin_debug_and_run_debug_slice_are_deterministic_for_the_same_spec() -> void:
-	if not _both_generated_manifests_present():
-		pending("requires both generated manifests")
-		return
 	var spec := _real_debug_board_spec("determinism")
 	var a: Dictionary = GENERATOR.begin_debug(spec)
 	var b: Dictionary = GENERATOR.begin_debug(spec)

@@ -6,7 +6,8 @@ const PREPARATION := preload("res://scripts/domain/minesweeper/MinesweeperPrepar
 const CAPABILITIES := preload("res://scripts/domain/minesweeper/MinesweeperCapabilityRules.gd")
 const RNG := preload("res://scripts/domain/minesweeper/DeterministicRng32.gd")
 const GENERATOR := preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd")
-const SCENE_PHASES := ["preparing", "preparation_failed", "ready", "active", "terminal"]
+const VERIFIER := preload("res://scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd")
+const SCENE_PHASES := ["preparing", "ready", "active", "terminal"]
 const KEYS := ["forced_cell", "preparation", "prepared_layout", "shell", "special_cell"]
 
 static func make() -> Dictionary:
@@ -73,31 +74,22 @@ static func advances(before: Dictionary, after: Dictionary) -> bool:
 	return old.prepared_layout == current.prepared_layout and old.forced_cell == current.forced_cell \
 		and (old.special_cell < 0 or old.special_cell == current.special_cell)
 
-static func _scene_preparation_matches(spec: Dictionary, envelope: Dictionary) -> bool:
-	var forced_cell: int = int(envelope.forced_cell)
-	if envelope.preparation is Dictionary:
-		forced_cell = int(envelope.preparation.get("forced_cell", -1))
-	if forced_cell < 0: return false
-	var begun: Dictionary = GENERATOR.begin_debug(spec)
+static func _scene_frontier_matches(spec: Dictionary, frontier: Dictionary) -> bool:
+	var begun := GENERATOR.begin_debug_at_cell(spec, frontier.forced_cell)
 	if not begun.ok: return false
-	if int(begun.value.preparation.forced_cell) != forced_cell:
-		begun = GENERATOR.begin_debug_at_cell(spec, forced_cell)
-		if not begun.ok: return false
-	var current: Dictionary = begun.value.preparation
-	var sought: Variant = envelope.preparation
-	while true:
-		if sought != null and current.slice_sequence >= sought.slice_sequence:
-			return WRITER.normalize_engine_text(current) == sought
-		if str(current.status) != "searching":
-			if sought != null or str(current.status) != "certified": return false
-			var layout := {"schema_version": 1, "width": spec.width, "height": spec.height,
-				"mine_count": current.candidate_state.mine_count,
-				"mine_indices": current.candidate_state.mine_indices}
-			return envelope.prepared_layout == layout and envelope.forced_cell == current.forced_cell
-		var advanced: Dictionary = GENERATOR.run_debug_slice(current)
-		if not advanced.ok: return false
-		current = advanced.value.preparation
-	return false
+	var initial: Dictionary = begun.value.preparation
+	if frontier.candidate_ordinal == 0: return WRITER.normalize_engine_text(initial) == frontier
+	var cells: int = spec.width * spec.height
+	var attempts: int = frontier.candidate_ordinal
+	if frontier.candidate_state != null or frontier.last_failure_code != "guess_required" \
+			or frontier.spec != initial.spec or frontier.explosion_rng_state != initial.explosion_rng_state \
+			or frontier.debug_rng_state != initial.debug_rng_state or frontier.slice_sequence < 1 \
+			or frontier.slice_sequence > attempts or frontier.operations_used % cells != 0 \
+			or frontier.operations_used / cells != attempts \
+			or frontier.extra_tier != initial.extra_tier - attempts % (initial.extra_tier + 1): return false
+	var rng := RNG.new()
+	rng.seed(StringName(spec.placement_stream_id), spec.placement_nonce)
+	return rng.prepare_restore(frontier.placement_rng_state).ok and frontier.placement_rng_state.state != 0
 
 static func _validate_scene(record: Dictionary) -> bool:
 	if not record.get("spec") is Dictionary or not BOARD.check_spec(record.spec).ok: return false
@@ -112,18 +104,27 @@ static func _validate_scene(record: Dictionary) -> bool:
 	if not policy.ok or spec.raw_extra_mines != policy.value.raw_extra_mines \
 			or spec.requested_mine_count != spec.base_mine_count + policy.value.effective_extra_mines: return false
 	var debug: bool = spec.capability_ids.has("forced_no_guess")
-	if record.phase in ["preparing", "preparation_failed"]:
+	if record.phase == "preparing":
 		if not debug or record.board != null or not envelope.preparation is Dictionary \
 				or not PREPARATION.check(envelope.preparation).ok \
-				or str(envelope.preparation.status) != ("searching" if record.phase == "preparing" else "exhausted") \
+				or str(envelope.preparation.status) != "searching" \
 				or envelope.prepared_layout != null or envelope.special_cell != -1 \
 				or (envelope.forced_cell != -1 and envelope.forced_cell != int(envelope.preparation.forced_cell)) \
 				or envelope.shell != make().shell: return false
-		return _scene_preparation_matches(spec, envelope)
+		return _scene_frontier_matches(spec, envelope.preparation)
 	if record.phase not in ["ready", "active", "terminal"] or envelope.preparation != null: return false
 	if debug:
-		if not envelope.prepared_layout is Dictionary or not BOARD.validate_layout(envelope.prepared_layout, spec).ok \
-				or not _scene_preparation_matches(spec, envelope): return false
+		if not envelope.prepared_layout is Dictionary: return false
+		var layout: Dictionary = envelope.prepared_layout
+		var normalized := BOARD.validate_layout(layout, spec)
+		if not normalized.ok or normalized.value.layout != layout: return false
+		var cell: int = envelope.forced_cell
+		var cells: int = spec.width * spec.height
+		if cell < 0 or cell >= cells: return false
+		if spec.capability_ids.has("first_cell_zero"):
+			for neighbor: int in BOARD.neighbors(cell, spec.width, spec.height):
+				if layout.mine_indices.has(neighbor): return false
+		if not VERIFIER.verify(layout, cell, cells).ok: return false
 	elif envelope.prepared_layout != null or envelope.forced_cell != -1: return false
 	if record.board == null:
 		return record.phase == "ready" and envelope.special_cell == (special_cell(spec, envelope.prepared_layout) if debug else -1)
@@ -139,7 +140,7 @@ static func _scene_advances(before: Dictionary, after: Dictionary) -> bool:
 	if not _validate_scene(before) or not _validate_scene(after) or before.spec != after.spec: return false
 	for key: String in ["context", "host", "completion_transaction_id", "command_sha256", "physical_token"]:
 		if before[key] != after[key]: return false
-	if before.phase in ["preparation_failed", "terminal"]: return before == after
+	if before.phase == "terminal": return before == after
 	if SCENE_PHASES.find(after.phase) < SCENE_PHASES.find(before.phase): return false
 	var old: Dictionary = before.envelope
 	var current: Dictionary = after.envelope

@@ -485,7 +485,7 @@ static func _valid_scene_record(record: Dictionary) -> bool:
 			or (dimensions != geometry.value and dimensions != beginner.value): return false
 	if not ENVELOPE.validate(record): return false
 	if record.board == null:
-		return record.phase in ["preparing", "preparation_failed", "ready"] and record.state == "in_progress"
+		return record.phase in ["preparing", "ready"] and record.state == "in_progress"
 	var board: Dictionary = record.board
 	if board.width != record.spec.width or board.height != record.spec.height \
 			or board.mine_count < record.spec.base_mine_count or board.mine_count > record.spec.requested_mine_count: return false
@@ -499,7 +499,7 @@ static func _scene_terminal(record: Dictionary) -> Variant:
 
 static func _valid_fresh_scene_entry(record: Dictionary, first_cell: int) -> bool:
 	if record.board == null:
-		return first_cell == -1 and record.phase in ["ready", "preparing", "preparation_failed"]
+		return first_cell == -1 and record.phase in ["ready", "preparing"]
 	if first_cell < 0 or record.phase not in ["active", "terminal"]:
 		return false
 	if int(record.envelope.forced_cell) >= 0 and first_cell != int(record.envelope.forced_cell):

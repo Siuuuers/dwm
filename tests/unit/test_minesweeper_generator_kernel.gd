@@ -329,31 +329,12 @@ func test_certified_candidate_state_has_one_disposition_per_mine_from_allowed_vo
 		assert_true(["hatred", "upset", "amused"].has(String(entry)))
 
 
-# ---- fallback_construction mode works with both generated manifests absent ----
-
-## The kernel has no file I/O of any kind (see its class doc comment): fallback_construction mode
-## works identically whether or not either generated manifest exists on disk, because it never
-## reads them. Originally written while both were absent (Task-4 Phase 2 was still BLOCKED); now
-## that both exist and are frozen, the same assertion proves the same thing from the other side --
-## the kernel's behavior here is unaffected by their presence, exactly as its "no manifest loader,
-## no file I/O" law requires.
-func test_fallback_construction_mode_has_no_dependency_on_the_generated_manifests() -> void:
-	var record: Dictionary = (_fixture["tiny_boards"] as Array)[0]
-	var spec := _spec(int(record["width"]), int(record["height"]), int(record["base_mine_count"]), 0,
-		int(record["base_mine_count"]), ["first_cell_safe"], "fallback-construction-absent-manifests")
-	var begun := _begin(spec, int(record["forced_cell"]), KERNEL.MODE_FALLBACK_CONSTRUCTION)
-	assert_true(begun.get("ok", false), JSON.stringify(begun))
-	var frontier: Dictionary = (begun["value"] as Dictionary)["preparation"]
-	var final_state := _run_to_conclusion(frontier, int(record["width"]) * int(record["height"]), 2000)
-	assert_eq(final_state["status"], KERNEL.STATUS_CERTIFIED)
-
-
 # ---- is_legal_status() ----
 
-func test_is_legal_status_accepts_only_the_three_frozen_values() -> void:
+func test_is_legal_status_accepts_only_searching_and_certified() -> void:
 	assert_true(KERNEL.is_legal_status(&"searching"))
 	assert_true(KERNEL.is_legal_status(&"certified"))
-	assert_true(KERNEL.is_legal_status(&"exhausted"))
+	assert_false(KERNEL.is_legal_status(&"exhausted"))
 	assert_false(KERNEL.is_legal_status(&"pending"))
 	assert_false(KERNEL.is_legal_status(123))
 	assert_false(KERNEL.is_legal_status(null))

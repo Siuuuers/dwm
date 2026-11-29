@@ -1,7 +1,6 @@
 extends "res://addons/gut/test.gd"
 
 const PORT := preload("res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd")
-const GENERATOR := preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd")
 
 
 func test_materialize_returns_the_coordinator_shape_deterministically_and_keeps_first_cell_safe() -> void:
@@ -21,10 +20,6 @@ func test_materialize_returns_the_coordinator_shape_deterministically_and_keeps_
 
 
 func test_debug_search_projects_real_generator_progress_and_certification_into_exact_port_shapes() -> void:
-	if not FileAccess.file_exists(GENERATOR.BUDGET_MANIFEST_PATH) \
-			or not FileAccess.file_exists(GENERATOR.FALLBACK_MANIFEST_PATH):
-		pending("requires both frozen generator manifests")
-		return
 	var port := PORT.new()
 	var spec := _board_spec("debug", ["first_cell_safe", "forced_no_guess"])
 	var begun: Dictionary = port.begin_search(spec)
@@ -33,12 +28,10 @@ func test_debug_search_projects_real_generator_progress_and_certification_into_e
 	var frontier: Dictionary = begun["value"]["frontier"]
 	var forced_cell := int(frontier["forced_cell"])
 
-	# Leave too little search budget for another candidate so the real generator takes its
-	# deterministic, independently certified fallback on this one bounded call.
-	var budget: Dictionary = JSON.parse_string(
-		FileAccess.get_file_as_string(GENERATOR.BUDGET_MANIFEST_PATH))
-	frontier["operations_used"] = int(budget["search_operation_budget"]) - 1
-	var completed: Dictionary = port.run_search_slice(frontier)
+	var completed := port.run_search_slice(frontier)
+	for slice in range(200):
+		if not completed.ok or completed.value.done: break
+		completed = port.run_search_slice(completed.value.frontier)
 
 	assert_true(completed.get("ok", false), JSON.stringify(completed))
 	assert_eq((completed["value"] as Dictionary).keys(),
@@ -51,33 +44,24 @@ func test_debug_search_projects_real_generator_progress_and_certification_into_e
 
 
 func test_debug_search_keeps_a_searching_frontier_in_the_exact_progress_shape() -> void:
-	if not FileAccess.file_exists(GENERATOR.BUDGET_MANIFEST_PATH) \
-			or not FileAccess.file_exists(GENERATOR.FALLBACK_MANIFEST_PATH):
-		pending("requires both frozen generator manifests")
-		return
 	var port := PORT.new()
-	var begun: Dictionary = port.begin_search(
-		_board_spec("progress", ["first_cell_safe", "forced_no_guess"]))
-	assert_true(begun.get("ok", false), JSON.stringify(begun))
-	var frontier: Dictionary = begun["value"]["frontier"]
-
-	# A valid frontier with less than one board-candidate operation remaining in the current
-	# slice stays searching, which exercises the nonterminal projection without an expensive loop.
-	var budget: Dictionary = JSON.parse_string(
-		FileAccess.get_file_as_string(GENERATOR.BUDGET_MANIFEST_PATH))
-	var total_cells := int(frontier["spec"]["width"]) * int(frontier["spec"]["height"])
-	frontier["operations_used"] = int(budget["search_operation_budget"]) - total_cells
-	var progressed: Dictionary = port.run_search_slice(frontier)
-
-	assert_true(progressed.get("ok", false), JSON.stringify(progressed))
-	var value: Dictionary = progressed["value"]
-	if bool(value["done"]):
-		# The frozen candidate can certify on its first legal attempt; that is still a correct
-		# terminal port projection and is covered in detail by the prior test.
-		assert_eq(value.keys(), ["done", "layout", "forced_cell", "proof_sha256"])
-	else:
-		assert_eq(value.keys(), ["done", "frontier"])
-		assert_eq(int(value["frontier"]["forced_cell"]), int(frontier["forced_cell"]))
+	var spec := _board_spec("progress", ["first_cell_safe", "forced_no_guess"])
+	spec.width = 22
+	spec.height = 22
+	spec.base_mine_count = 99
+	spec.requested_mine_count = 99
+	var begun := port.begin_search(spec)
+	assert_true(begun.ok)
+	if not begun.ok: return
+	var frontier: Dictionary = begun.value.frontier
+	var progressed := port.run_search_slice(frontier)
+	assert_true(progressed.ok)
+	if not progressed.ok: return
+	assert_eq(progressed.value.keys(), ["done", "frontier"])
+	assert_false(progressed.value.done)
+	if progressed.value.done: return
+	assert_eq(progressed.value.frontier.forced_cell, frontier.forced_cell)
+	assert_eq(progressed.value.frontier.candidate_ordinal, 2)
 
 
 func _board_spec(nonce_suffix: String, capability_ids: Array[String]) -> Dictionary:
