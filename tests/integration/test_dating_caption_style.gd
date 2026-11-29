@@ -80,7 +80,7 @@ func before_each() -> void:
 		_original_parent.remove_child(_original_layout)
 	get_tree().remove_meta("dialogic_layout_node")
 	get_tree().root.remove_child(_original_runtime)
-	for key: String in ["dialogic/save/autosave", "dialogic/layout/end_behaviour"]:
+	for key: String in ["dialogic/save/autosave", "dialogic/layout/end_behaviour", "dialogic/text/letter_speed"]:
 		_settings[key] = {"exists": ProjectSettings.has_setting(key), "value": ProjectSettings.get_setting(key)}
 	ProjectSettings.set_setting("dialogic/save/autosave", false)
 	ProjectSettings.set_setting("dialogic/layout/end_behaviour", 0)
@@ -620,6 +620,8 @@ func test_dating_natural_end_restores_ordinary_default_style() -> void:
 	assert_eq(_text_events.size(), 1)
 
 func _mount_dating_captions(current: String = "Four still revealing.") -> Dictionary:
+	# Each of the first three lines advances explicitly. Keep the fourth mid-reveal across layout frames.
+	ProjectSettings.set_setting("dialogic/text/letter_speed", 60.0)
 	bridge.set("_ordinary_playback", {"timeline_id": DATING, "context": {}})
 	bridge.call("_prepare_scene_art")
 	var timeline := DialogicTimeline.new()
@@ -790,8 +792,6 @@ func test_dating_review_and_hospital_scope_reset_preserve_native_text_and_histor
 	assert_eq(_native_snapshot(caption), before)
 
 func _mount_root_split_fixture() -> Dictionary:
-	# Keep the fourth caption mid-reveal until the test delivers its ordinary click.
-	runtime.Settings.settings[&"text_speed"] = 1000.0
 	var mounted := await _mount_dating_captions("Four still revealing.\nFollowing guard caption.")
 	if mounted.is_empty(): return {}
 	if mounted.layout.get_parent() != get_tree().root: mounted.layout.reparent(get_tree().root)
