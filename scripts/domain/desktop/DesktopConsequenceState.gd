@@ -295,48 +295,6 @@ func prepare_action_handoff(action_receipt: Dictionary, expected_run_revision: i
 	}}, "receipt": {}}
 
 
-func prepare_schedule_recovery_transport(header: Dictionary, recovery_payload: Dictionary) -> Dictionary:
-	if _pending != null:
-		return _fail(&"consequence_transaction_already_pending", "a pending transaction already exists", {})
-	if typeof(header) != TYPE_DICTIONARY or header.is_empty():
-		return _fail(&"consequence_field_invalid", "header must be a nonempty object", {})
-	for required in ["transaction_id", "transaction_issuer_receipt", "source_commit_receipt_id",
-			"source_commit_receipt_provenance", "expected_run_revision"]:
-		if not header.has(required):
-			return _fail(&"consequence_field_invalid", "header missing " + required, {})
-	if int(header["expected_run_revision"]) != _run_revision:
-		return _fail(&"stale_run_revision", "header.expected_run_revision no longer matches live run_revision",
-			{"expected": header["expected_run_revision"], "live": _run_revision})
-	var payload_hash := _canonical_sha256(recovery_payload)
-	var payload_check := validate_recovery_payload(&"schedule_done", recovery_payload, payload_hash)
-	if not payload_check.get("ok", false):
-		return payload_check
-	var pending_after := {
-		"source_kind": "schedule_done",
-		"stage": STAGE_PREPARED_CHECKPOINTED,
-		"transaction_id": str(header["transaction_id"]),
-		"transaction_issuer_receipt": (header["transaction_issuer_receipt"] as Dictionary).duplicate(true),
-		"source_commit_receipt_id": str(header["source_commit_receipt_id"]),
-		"source_commit_receipt_provenance": (header["source_commit_receipt_provenance"] as Dictionary).duplicate(true),
-		"recovery_payload": payload_check.value.payload,
-		"recovery_payload_sha256": payload_hash,
-		"participant_receipts": {},
-		"publication_progress": null,
-		"destination_intent": null,
-		"notification_intent": null,
-		"admission_checkpoint_receipt": null,
-		"checkpoint_receipt": null,
-		"expected_run_revision": int(header["expected_run_revision"]),
-	}
-	var state_after := _live_state()
-	state_after["pending"] = pending_after
-	return {"ok": true, "code": &"ok", "value": {"candidate": {
-		"kind": &"schedule_recovery_transport", "pre_run_revision": _run_revision, "state_after": state_after,
-		"transaction_id": str(header["transaction_id"]),
-		"request_fingerprint": _canonical_sha256({"header": header, "recovery_payload": recovery_payload}),
-	}}, "receipt": {}}
-
-
 func prepare_recovery_advance(transaction_id: String, expected_stage: StringName, next_stage: Variant,
 		participant_receipts: Dictionary, destination_intent: Variant, notification_intent: Variant,
 		publication_progress: Variant) -> Dictionary:
@@ -538,7 +496,7 @@ func _durable_outbox_record(slot: String, intent: Dictionary, pending: Dictionar
 	if typeof(condition_receipt) != TYPE_DICTIONARY:
 		condition_receipt = {
 			"receipt_id": str(intent.get("source_condition_receipt_id", "")),
-			"receipt_provenance": (intent.get("source_condition_receipt_provenance", {}) as Dictionary).duplicate(true),
+			"receipt_provenance": intent.get("source_condition_receipt_provenance", {}) as Dictionary,
 		}
 	if str((condition_receipt as Dictionary).get("receipt_id", "")).strip_edges().is_empty():
 		return _fail(&"outbox_condition_receipt_missing", intent_id, {})
