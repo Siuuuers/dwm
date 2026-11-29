@@ -33,8 +33,7 @@ static func build(locale: String, text_percent: int, palette: String,
 	result.set_stylebox(&"focus", &"RichTextLabel", StyleBoxEmpty.new())
 	for variation: StringName in [&"WitnessedPrevious", &"WitnessedOldest"]:
 		result.set_type_variation(variation, &"RichTextLabel")
-		var retained_leaf: StyleBox = leaf.duplicate()
-		result.set_stylebox(&"normal", variation, retained_leaf)
+		result.set_stylebox(&"normal", variation, leaf)
 	result.set_stylebox(&"panel", &"ScrollContainer", StyleBoxEmpty.new())
 	var track := StyleBoxFlat.new()
 	var target_size := 64 if large_targets else 48

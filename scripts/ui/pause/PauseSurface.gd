@@ -332,7 +332,7 @@ func present_quick_confirmation(request: Dictionary, accept: Callable, cancel: C
 
 func _show_backup_confirmation(request: Dictionary, accept: Callable, cancel: Callable, quick: bool) -> Dictionary:
 	var sheet := HOST_CONFIRMATION.new()
-	sheet.request = request.duplicate()
+	sheet.request = request
 	sheet.theme = request.get("theme", theme)
 	_host_confirmation = sheet
 	_quick_confirmation = quick
