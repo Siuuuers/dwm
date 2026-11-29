@@ -195,7 +195,7 @@ func _activate(button: Button) -> void:
 func _scope_available(scope: Control) -> bool:
 	return is_instance_valid(scope) and scope.is_inside_tree() and scope.is_visible_in_tree() \
 		and scope.get_viewport() == get_viewport() and scope.can_process() \
-		and _focus_behavior_enabled(scope)
+		and focus_behavior_enabled(scope)
 
 
 func _contains(scope: Control, target: Control) -> bool:
@@ -211,7 +211,7 @@ func _eligible(control: Control) -> bool:
 	return not (control is BaseButton and (control as BaseButton).disabled)
 
 
-func _focus_behavior_enabled(control: Control) -> bool:
+static func focus_behavior_enabled(control: Control) -> bool:
 	var current: Control = control
 	while current != null:
 		if current.focus_behavior_recursive != Control.FOCUS_BEHAVIOR_INHERITED:

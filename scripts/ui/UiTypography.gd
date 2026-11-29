@@ -59,6 +59,20 @@ static func font(locale: String, percent: int, font_style: String = "pixel") -> 
 	return _loaded[path] as Font
 
 
+static func multilingual_font(locale: String, percent: int, font_style: String) -> FontVariation:
+	var primary: Font = font(locale, percent, font_style)
+	if primary == null: return null
+	var variation := FontVariation.new()
+	variation.base_font = primary
+	var fallbacks: Array[Font] = []
+	for companion_locale: String in ["en", "zh-CN", "zh-HK", "ja", "ko"]:
+		var companion := font(companion_locale, percent, font_style)
+		if companion != primary:
+			fallbacks.append(companion)
+	variation.fallbacks = fallbacks
+	return variation
+
+
 static func story_font(locale: String, percent: int, font_style: String = "pixel") -> Font:
 	var primary := font(locale, percent, font_style) as FontFile
 	if primary == null: return null

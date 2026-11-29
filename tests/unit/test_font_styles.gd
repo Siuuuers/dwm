@@ -29,7 +29,6 @@ func test_explicit_style_resolves_locale_correct_faces_and_size_contracts() -> v
 				var base := 24 if style == "pixel" else 20
 				assert_eq(TYPOGRAPHY.font_size(locale, percent, 20, style), int(base * percent / 100.0))
 				assert_eq(TYPOGRAPHY.font_size(locale, percent, 24, style), int(24 * percent / 100.0))
-				assert_eq(TYPOGRAPHY.gallery_font_size(percent), int(16 * percent / 100.0))
 				assert_true(font.fallbacks.is_empty(), "Primary faces do not acquire another theme's fallback list")
 				if style == "pixel":
 					pixel_paths[font.resource_path] = true

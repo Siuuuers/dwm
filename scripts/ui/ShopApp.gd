@@ -272,12 +272,7 @@ func _has_host_custody(require_visible: bool = true) -> bool:
 	if is_instance_valid(_supportz_confirmation): return false
 	if not _view_is_current(): return false
 	if (require_visible and not is_visible_in_tree()) or not can_process(): return false
-	var current: Control = self
-	while current != null:
-		if current.focus_behavior_recursive != Control.FOCUS_BEHAVIOR_INHERITED:
-			return current.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_ENABLED
-		current = current.get_parent_control()
-	return true
+	return DesktopTouchNavigation.focus_behavior_enabled(self)
 
 func _other_control_has_focus() -> bool:
 	if not _view_is_current(): return true

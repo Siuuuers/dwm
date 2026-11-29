@@ -5,19 +5,7 @@ const ENGLISH := preload("res://assets/ui/contacts/fonts/source-sans-3-regular.t
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
 const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
-const ROLES := {
-	"habitat": Color("0b0d13"), "face": Color("151b25"),
-	"paper": Color("c3baa3"), "paper_ink": Color("151b25"),
-	"secondary_ink": Color("2f2936"), "ink": Color("d8cfb7"),
-	"structure": Color("657d89"), "filed": Color("789083"),
-	"focus": Color("a9935f"), "paper_focus": Color("644000"),
-	"danger": Color("c9846e"), "destructive": Color("dd7a7f"),
-	"secondary_dark_ink": Color("9ea8a2"), "inward_preview": Color("2f2936"),
-}
-const MIDNIGHT_OVERRIDES := {
-	"habitat": Color("0d1514"), "face": Color("14201d"),
-	"paper_ink": Color("14201d"),
-}
+const ROLES := PALETTES.TUPLES["after_hours/standard/standard"]
 const SAMPLE_COPY := {
 	"ja": ["選択中","フォーカス","警告","利用不可"],
 	"ko": ["선택됨","포커스","경고","사용 불가"],
@@ -39,17 +27,8 @@ static func _build_context(locale: String, percent: int, palette_id: StringName 
 		return null
 	roles = WEEK_TINT.apply(roles, (0.0 if scene else WEEK_TINT.tint_for_day(day)), high_contrast, colour_preset)
 	var result := Theme.new()
-	var primary: Font = TYPOGRAPHY.font(locale, percent, font_style)
-	if primary == null: return null
-	var font := FontVariation.new()
-	font.base_font = primary
-	var fallbacks: Array[Font] = []
-	for companion_locale: String in ["en", "zh-CN", "zh-HK", "ja", "ko"]:
-		var companion := TYPOGRAPHY.font(companion_locale, percent, font_style)
-		if companion != primary:
-			fallbacks.append(companion)
-	font.fallbacks = fallbacks
-	result.default_font = font
+	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style)
+	if result.default_font == null: return null
 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 24, font_style)
 	for role: String in roles:
 		result.set_color(role, "Settings", roles[role])

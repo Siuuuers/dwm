@@ -103,3 +103,5 @@ ControlsBindingRules now prepares imports with the same slot checks used for reb
 GalleryTheme and Day7PreludeSurface now obtain their font and Gallery sizes
 from UiTypography. GalleryTypography’s baseline and line-height tables had
 only test callers. The Gallery tests measure those metrics on the selected font.
+
+GalleryTheme now owns its custom button StyleBox. It was the only caller of GalleryActionStyle.

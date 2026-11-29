@@ -2,7 +2,6 @@ extends RefCounted
 
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
-const ACTION_STYLE := preload("res://scripts/ui/gallery/GalleryActionStyle.gd")
 
 static func build(locale: String, percent: int, palette: StringName, font_style: String = "pixel") -> Theme:
 	var roles: Dictionary = PALETTES.resolve(palette, false, "standard")
@@ -25,8 +24,38 @@ static func build(locale: String, percent: int, palette: StringName, font_style:
 		var ink: Color = roles.paper_ink if target == "GalleryPaperAction" else roles.ink
 		var focus_ink: Color = roles.paper_focus if target == "GalleryPaperAction" else roles.focus
 		for state: String in ["hover", "pressed", "focus"]:
-			result.set_stylebox(state, target, ACTION_STYLE.new(StringName(state), ink, focus_ink))
+			result.set_stylebox(state, target, ActionStyle.new(StringName(state), ink, focus_ink))
 		result.set_stylebox("hover_pressed", target, result.get_stylebox("pressed", target))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color", "font_focus_color"]:
 		result.set_color(state, "Button", roles.ink)
 	return result
+
+class ActionStyle extends StyleBox:
+	var state: StringName
+	var ink: Color
+	var focus_ink: Color
+
+	func _init(kind: StringName = &"", primary := Color.WHITE, secondary := Color.WHITE) -> void:
+		state = kind
+		ink = primary
+		focus_ink = secondary
+		set_content_margin_all(0)
+
+	func _get_draw_rect(rect: Rect2) -> Rect2:
+		return rect.grow(8) if state == &"focus" else rect
+
+	func _draw(canvas: RID, rect: Rect2) -> void:
+		match state:
+			&"hover":
+				RenderingServer.canvas_item_add_rect(canvas, Rect2(rect.position, Vector2(2, rect.size.y)), ink)
+			&"pressed":
+				RenderingServer.canvas_item_add_rect(canvas, Rect2(rect.position, Vector2(rect.size.x, 2)), ink)
+			&"focus":
+				_ring(canvas, rect.grow(8), ink)
+				_ring(canvas, rect.grow(4), focus_ink)
+
+	func _ring(canvas: RID, rect: Rect2, color: Color) -> void:
+		RenderingServer.canvas_item_add_rect(canvas, Rect2(rect.position, Vector2(rect.size.x, 2)), color)
+		RenderingServer.canvas_item_add_rect(canvas, Rect2(rect.position + Vector2(0, rect.size.y - 2), Vector2(rect.size.x, 2)), color)
+		RenderingServer.canvas_item_add_rect(canvas, Rect2(rect.position + Vector2(0, 2), Vector2(2, rect.size.y - 4)), color)
+		RenderingServer.canvas_item_add_rect(canvas, Rect2(rect.position + Vector2(rect.size.x - 2, 2), Vector2(2, rect.size.y - 4)), color)

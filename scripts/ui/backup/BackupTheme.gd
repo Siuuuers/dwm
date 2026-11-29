@@ -20,10 +20,9 @@ static func _build_context(locale: String, percent: int, palette: StringName = &
 	if authored.is_empty():
 		return null
 	var tint: float = (0.0 if scene else WEEK_TINT.tint_for_day(day))
-	var result: Theme = DESKTOP.build(locale, percent, palette, tint, high_contrast, colour_preset, font_style)
-	if result == null:
-		return null
-	var roles: Dictionary = WEEK_TINT.apply(authored, tint, high_contrast, colour_preset)
+	var roles := WEEK_TINT.apply(authored, tint, high_contrast, colour_preset)
+	var result := DESKTOP.build_from_roles(locale, percent, roles, font_style)
+	if result == null: return null
 	for role: String in ROLES:
 		result.set_color(role, "Backup", roles[role])
 	return result

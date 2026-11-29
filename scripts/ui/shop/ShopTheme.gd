@@ -13,27 +13,18 @@ static func resolve_scene(palette: StringName, high_contrast: bool = false, colo
 	return _resolve_context(palette, null, high_contrast, colour_preset, true)
 
 static func _resolve_context(palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", scene: bool = false) -> Dictionary:
-	if not scene and (day < 1 or day > 7):
-		return {}
-	var authored: Dictionary = PALETTES.resolve(palette, high_contrast, colour_preset)
-	if authored.is_empty():
-		return {}
-	var tint: float = (0.0 if scene else WEEK_TINT.tint_for_day(day))
-	var room: Dictionary = WEEK_TINT.apply({
-		"habitat": authored.habitat,
-		"face": authored.controlled_face,
-		"paper": authored.paper,
-		"structure": authored.paper_structure,
-	}, tint, high_contrast, colour_preset)
+	var authored := PALETTES.resolve(palette, high_contrast, colour_preset) if scene else PALETTES.resolve_tinted(palette, high_contrast, colour_preset, day)
+	if authored.is_empty(): return {}
+	var tint: float = 0.0 if scene else WEEK_TINT.tint_for_day(day)
 	var laminate: Dictionary = WEEK_TINT.apply({"paper": authored.secondary_dark_copy},
 		tint, high_contrast, colour_preset)
 	return {
-		"habitat": room.habitat,
-		"controlled_face": room.face,
-		"paper": room.paper,
+		"habitat": authored.habitat,
+		"controlled_face": authored.controlled_face,
+		"paper": authored.paper,
 		"laminate": laminate.paper,
-		"structure": room.structure,
-		"scroll_track": room.structure,
+		"structure": authored.paper_structure,
+		"scroll_track": authored.paper_structure,
 		"primary_ink": authored.primary_paper_copy,
 		"secondary_ink": authored.secondary_paper_copy,
 		"primary_dark_copy": authored.primary_dark_copy,
@@ -60,21 +51,11 @@ static func build_scene(locale: String, percent: int, palette: StringName, high_
 
 static func _build_context(locale: String, percent: int, palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false) -> Theme:
 	var roles: Dictionary = _resolve_context(palette, day, high_contrast, colour_preset, scene)
-	if roles.is_empty() or not TYPOGRAPHY.supports(locale) \
-			or percent not in [100, 125, 150]:
+	if roles.is_empty():
 		return null
 	var result := Theme.new()
-	var primary: Font = TYPOGRAPHY.font(locale, percent, font_style)
-	if primary == null: return null
-	var font := FontVariation.new()
-	font.base_font = primary
-	var fallbacks: Array[Font] = []
-	for companion_locale: String in ["en", "zh-CN", "zh-HK", "ja", "ko"]:
-		var companion := TYPOGRAPHY.font(companion_locale, percent, font_style)
-		if companion != primary:
-			fallbacks.append(companion)
-	font.fallbacks = fallbacks
-	result.default_font = font
+	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style)
+	if result.default_font == null: return null
 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 20, font_style)
 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		result.set_stylebox(state, "Button", StyleBoxEmpty.new())
