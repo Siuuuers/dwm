@@ -147,11 +147,17 @@ func test_player_load_refuses_old_slot_quick_and_autosave_before_restoration() -
 	if not fixture_ready: return
 	for item: Dictionary in [{"locator": "slot:6", "path": "slot_6.json", "method": "prepare_restore_slot"},
 			{"locator": "quick", "path": "quicksave.json", "method": "prepare_restore_quick"},
+			{"locator": "slot:6", "path": "slot_6.json", "method": "prepare_restore_slot", "run_only": true},
 			{"locator": "autosave", "path": "autosave.json", "method": "prepare_restore_autosave"}]:
 		var existed: bool = fixture.storage.exists(item.path)
 		var original: Dictionary = fixture.storage.read_text(item.path) if existed else {}
-		# This is a version-boundary diagnostic, not a relabeled valid Run9.
 		var raw := '{"schema_version":8,"current_snapshot":{"snapshot":{"schema_version":8}}}'
+		if item.get("run_only", false):
+			var document: Dictionary = fixture.read_autosave().value
+			document.kind = "slot"
+			document.slot_id = 6
+			document.current_snapshot.snapshot.schema_version = 8
+			raw = JSON.stringify(document)
 		var written: Dictionary = fixture.storage.write_atomic(item.path, raw,
 			func(_text: String) -> Dictionary: return {"ok": true, "value": {}})
 		assert_true(written.ok, str(written))
@@ -166,7 +172,7 @@ func test_player_load_refuses_old_slot_quick_and_autosave_before_restoration() -
 		assert_eq(fixture.manager.prepare_backup_action("load", item.locator).get("code"), &"unsupported_save_format")
 		var direct: Dictionary = fixture.manager.call(item.method, 6) if item.locator == "slot:6" \
 			else fixture.manager.call(item.method)
-		assert_eq(direct.get("code"), &"unsupported_save_format", str(direct))
+		assert_eq(direct.get("code"), &"unsupported_schema_version" if item.get("run_only", false) else &"unsupported_save_format", str(direct))
 		assert_eq(fixture.storage.inspect_revision(item.path), physical)
 		assert_eq(_observed(), before, "refusal does not allocate, apply, publish or write")
 		assert_true(fixture.manager._backup_actions.is_empty())

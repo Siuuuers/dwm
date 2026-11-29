@@ -214,7 +214,7 @@ static func _primitive(value: Variant, depth: int = 0) -> bool:
 
 static func _freeze(value: Variant) -> void:
 	if value is Dictionary:
-		for child: Variant in value.values(): _freeze(child)
+		for key: Variant in value: _freeze(value[key])
 		value.make_read_only()
 	elif value is Array:
 		for child: Variant in value: _freeze(child)

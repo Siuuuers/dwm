@@ -230,14 +230,15 @@ static func _current_lifecycle_shape(lifecycle: Variant) -> bool:
 	return _scene_keys(lifecycle, SCENE_LIFECYCLE_KEYS + ["completed_registration_sha256"] if lifecycle.has("completed_registration_sha256") else SCENE_LIFECYCLE_KEYS)
 
 static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false) -> Dictionary:
+	if snapshot.get("schema_version") != SCENE_SCHEMA_VERSION:
+		return _fail(&"unsupported_schema_version", str(snapshot.get("schema_version")))
 	if not trusted:
 		var primitive := validate_primitive_tree(snapshot)
 		if not primitive.ok: return primitive
 	var candidate: Dictionary = _normalize_integral_floats(snapshot)
 	if not _current_lifecycle_shape(candidate.get("lifecycle")):
 		return _fail(&"invalid_lifecycle", "current Run9 lifecycle is required")
-	if not trusted and (candidate.get("schema_version") != SCENE_SCHEMA_VERSION \
-			or not candidate.get("scene") is Dictionary or not candidate.get("gameplay") is Dictionary \
+	if not trusted and (not candidate.get("scene") is Dictionary or not candidate.get("gameplay") is Dictionary \
 			or not candidate.get("narrative_checkpoint") is Dictionary):
 		return _fail(&"invalid_snapshot_shape", "content normalization requires Run9")
 	if trusted or candidate.scene.get("registration_sha256") != SCENE_MANIFEST.scene_registration_fingerprint():
@@ -331,8 +332,8 @@ static func configure_scene_validation(issuer: Object, authority: Object, creati
 
 static func build_scene(snapshot_input: Dictionary, dialogic_checkpoint: Dictionary, route_id: String,
 		_active_app_id: Variant, _audio_context: Dictionary, content_version: int, checkpoint_sequence: int) -> Dictionary:
-	if route_id not in ["scene", "ending"] or not _scene_keys(snapshot_input, SCENE_INPUT_KEYS) \
-			or not snapshot_input.lifecycle is Dictionary:
+	if route_id != "scene" or not _scene_keys(snapshot_input, SCENE_INPUT_KEYS) \
+			or not _current_lifecycle_shape(snapshot_input.lifecycle):
 		return _fail(&"invalid_snapshot_input", "scene input requires its exact complete owner shape")
 	var selected := SCENE_MANIFEST.scene_contract_tables()
 	if not selected.ok: return selected
@@ -349,15 +350,6 @@ static func build_scene(snapshot_input: Dictionary, dialogic_checkpoint: Diction
 		"lifecycle": snapshot_input.lifecycle, "gameplay": snapshot_input.gameplay,
 		"contacts": snapshot_input.contacts, "scene": snapshot_input.scene,
 		"desktop": {"board": player_board.value.snapshot, "consequence": snapshot_input.desktop.consequence}}
-	if is_scene_terminal(snapshot):
-		var ending: Dictionary = snapshot.lifecycle.ending_plan
-		if not ending.get("source_reading_checkpoint") is Dictionary:
-			return _fail(&"reading_checkpoint_invalid", "terminal source reading must be an object")
-		var source_reading: Dictionary = SCENE_READING.player_checkpoint_view(ending.source_reading_checkpoint)
-		if not source_reading.ok: return source_reading
-		snapshot.lifecycle = snapshot.lifecycle.duplicate()
-		snapshot.lifecycle.ending_plan = ending.duplicate()
-		snapshot.lifecycle.ending_plan.source_reading_checkpoint = source_reading.value
 	var checked := validate(snapshot)
 	if not checked.ok: return checked
 	return {"ok": true, "code": &"ok", "value": {"snapshot": checked.value.candidate}}
