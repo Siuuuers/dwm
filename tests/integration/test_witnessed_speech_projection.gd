@@ -194,26 +194,6 @@ func test_ordinary_hospital_projects_without_registered_line_or_visited_receipt(
 	assert_eq(result.value.identity.timeline_id, "hospital.faint")
 
 
-func test_ordered_ending_projects_from_active_playback_without_semantic_entry_receipt() -> void:
-	if not _has_projection_api(): return
-	bridge.set("_active_playback", {"token": "playback-4", "ending_id": "ending.sylvia.dark",
-		"timeline_id": "sylvia", "content_locale": "en", "suppress_first_speech": false,
-		"presentation_signature": {"entry_id": "ending.sylvia.dark"}})
-	runtime.generation = 12
-	runtime.current_event_idx = 5
-	_publish("The ordered ending continues.")
-
-	assert_false(bridge.requires_line_presentation_acknowledgement(),
-		"ending speech projection does not fabricate an active-entry visited receipt")
-	var result := _capture()
-	assert_true(result.get("ok", false), str(result))
-	if not result.get("ok", false): return
-	assert_eq(result.value.identity.owner_kind, &"ending")
-	assert_eq(result.value.identity.owner_token, "playback-4")
-	assert_eq(result.value.identity.timeline_id, "sylvia")
-	assert_eq(result.value.primary_text, "The ordered ending continues.")
-
-
 func test_about_to_show_and_native_or_owner_replacement_refuse_the_stale_publication() -> void:
 	if not _has_projection_api(): return
 	bridge.set("_active_entry", {"token": "playback-5", "entry_id": "echo.fallback.day7",

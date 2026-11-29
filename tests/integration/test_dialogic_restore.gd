@@ -337,7 +337,6 @@ func _semantic_rig() -> Node:
 	var adapter: RefCounted = ADAPTER.new()
 	assert_true(adapter.bind_runtime(runtime).get("ok", false), "the fake runtime binds")
 	assert_true(_bridge.initialize(FIXTURE_CATALOG, adapter).get("ok", false), "the bridge initializes")
-	_bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS
 	return runtime
 
 
@@ -733,7 +732,7 @@ func test_a_standing_playback_is_refused_at_apply_before_the_point_of_no_return(
 		"the standing playback is untouched and no second one began")
 
 
-func test_has_active_playback_reports_both_vocabularies() -> void:
+func test_semantic_playback_is_active_until_abort() -> void:
 	# BOTH operands of a two-operand predicate. A one-sided fixture would leave a guaranteed survivor.
 	_semantic_rig()
 	if not _bridge.has_method("has_active_playback"):
@@ -746,11 +745,6 @@ func test_has_active_playback_reports_both_vocabularies() -> void:
 	assert_true(bool(_bridge.call(&"has_active_playback")), "a live semantic ENTRY is standing")
 	assert_true(_bridge.abort_current_entry(&"probe_done").get("ok", false), "and can be aborted")
 	assert_false(bool(_bridge.call(&"has_active_playback")), "after which nothing is standing again")
-	var ending: Dictionary = _bridge.start_ending_id("ending.alone", {
-		"expected_stage": "PRIMARY_PENDING", "playback_id": "run:primary",
-		"role": "primary", "transaction_id": "run:primary:complete"})
-	assert_true(ending.get("ok", false), str(ending))
-	assert_true(bool(_bridge.call(&"has_active_playback")), "a live ENDING playback is standing too")
 
 
 func test_the_validator_admits_a_compatible_bundle_while_an_entry_is_active() -> void:

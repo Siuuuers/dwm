@@ -70,9 +70,6 @@ func _run() -> void:
 	if "--probe-ordinary-echo" in OS.get_cmdline_user_args():
 		if not _check("--probe-seven-days" in OS.get_cmdline_user_args(), "--probe-ordinary-echo requires --probe-seven-days"): return
 		if not _check(DisplayServer.get_name() != "headless", "ordinary reply witness probe requires real GPU rendering"): return
-	if "--probe-day7-condition" in OS.get_cmdline_user_args() and "--probe-seven-days" not in OS.get_cmdline_user_args():
-		_check(false, "--probe-day7-condition requires --probe-seven-days for public day progression")
-		return
 	await _frames()
 	var bootstrap: Node = root.get_node("ApplicationBootstrap")
 	var startup: Dictionary = bootstrap.get_startup_state()
@@ -326,12 +323,6 @@ func _seven_day_journey(game: Node) -> void:
 	print("PLAYABLE_SEVEN_DAY_PASS: public Schedule Done reaches Day 7 through every daily transition")
 	if "--probe-ordinary-echo" in OS.get_cmdline_user_args():
 		if not await _ordinary_day7_prelude_journey(game): return
-	if "--probe-day7-condition" in OS.get_cmdline_user_args():
-		await _day_seven_condition_journey(game)
-		return
-	if "--probe-ending" in OS.get_cmdline_user_args():
-		await _ending_journey(game)
-		return
 	quit(0)
 
 
@@ -633,75 +624,6 @@ func _observer_scene_journey(game: Node, dating: Node, friend_id: String) -> boo
 	return true
 
 
-func _ending_journey(game: Node) -> void:
-	var desktop: Node = current_scene.find_child("ComputerDesktop", true, false)
-	var opened: Dictionary = desktop.open_app(&"schedule")
-	if not _check(opened.get("ok", false), "Day 7 Schedule opens"): return
-	await _frames()
-	var ports: Dictionary = desktop.get_meta("gameplay_ports")
-	for attempt: int in 5:
-		var done: Dictionary = ports.commands.dispatch_done()
-		if not _check(done.get("ok", false), "final Done: " + JSON.stringify(done)): return
-		var warning: Variant = done.get("value", {}).get("warning")
-		if warning == null: break
-		var dismissed: Dictionary = ports.warning_commands.resolve_warning(str(warning.activation_id), &"dismiss")
-		if not _check(dismissed.get("ok", false), "final warning: " + JSON.stringify(dismissed)): return
-	for frame: int in 240:
-		await process_frame
-		if current_scene != null and current_scene.has_node("%NewAccButton"): break
-	if not _check(str(game._run_lifecycle.get_state()) == "COMPLETED", "ending completed: " +
-		JSON.stringify({"state":game._run_lifecycle.get_state(), "plan":game._run_lifecycle.to_dict().ending_plan})): return
-	if not _check(game.day == 7, "ending never creates Day 8"): return
-	if not _check(current_scene.has_node("%NewAccButton"), "ending returns to actual title"): return
-	if not _check(not game.capture_live_session().value.active, "completed ending retires live session"): return
-	var profile: Node = root.get_node("ProfileManager")
-	if not _check(profile.has_gallery_unlock("ending.alone"), "played Alone ending appears in Gallery"): return
-	print("PLAYABLE_ENDING_PASS: all seven days -> final Schedule -> physical Alone ending -> Gallery unlock -> title")
-	if "--probe-gallery" in OS.get_cmdline_user_args():
-		await _gallery_journey(game)
-		return
-	if "--probe-completed-load" in OS.get_cmdline_user_args():
-		await _completed_load_journey(game)
-		return
-	quit(0)
-
-
-func _gallery_journey(game: Node) -> void:
-	var profile: Node = root.get_node("ProfileManager")
-	var before_run: Dictionary = game.to_save_dict()
-	var before_profile: Dictionary = profile.get_profile_snapshot()
-	current_scene.get_node("%GalleryButton").pressed.emit()
-	await _frames()
-	var gallery: Node = current_scene.get("_gallery_instance")
-	if not _check(gallery != null and gallery.is_visible_in_tree(), "actual title opens Gallery"): return
-	var owner: Object = gallery.get("_replay_owner")
-	if not _check(owner != null, "actual Gallery has composed replay owner"): return
-	var selected := false
-	for tile: Button in gallery.get("_ending_tile_grid").get_children():
-		if str(tile.get_meta("gallery_record_id")) == "ending.alone":
-			tile.pressed.emit()
-			selected = true
-			break
-	if not _check(selected and not gallery.get("_replay_button").disabled,
-		"the physically reached Alone version is replayable"): return
-	await _capture_screen("09-gallery")
-	var completions: Array = []
-	root.get_node("DialogicBridge").reached_replay_finished.connect(func(result: Dictionary): completions.append(result.duplicate(true)))
-	gallery.get("_replay_button").pressed.emit()
-	for frame: int in 240:
-		await process_frame
-		if not owner.is_playing() and not completions.is_empty(): break
-	if not _check(completions.size() == 1 and completions[0].get("outcome") == "completed" and not owner.is_playing(),
-		"actual Gallery replay physically completes: " + JSON.stringify(completions)): return
-	if not _check(game.to_save_dict() == before_run and profile.get_profile_snapshot() == before_profile,
-		"Gallery replay preserves canonical Run and Profile"): return
-	gallery.get("_return_button").pressed.emit()
-	await _frames()
-	if not _check(current_scene.has_node("%NewAccButton") and not gallery.is_visible_in_tree(), "Gallery Return restores title"): return
-	print("PLAYABLE_GALLERY_PASS: public seven days -> exact ending completion -> title Gallery -> recorded replay -> unchanged Run/Profile -> Return")
-	quit(0)
-
-
 func _day_two_board_journey(bootstrap: Node, game: Node) -> void:
 	if not _check(game.day == 2, "second-day board begins on public Day 2"): return
 	var desktop: Node = current_scene.find_child("ComputerDesktop", true, false)
@@ -730,80 +652,6 @@ func _day_two_board_journey(bootstrap: Node, game: Node) -> void:
 	if not _check(game.minesweeper_app_rounds_finished_today == 0 and game.day == 2,
 		"new active board has no stale Day 1 completion"): return
 	print("PLAYABLE_DAY2_BOARD_PASS: public Day 2 -> fresh Minesweeper board -> first Reveal -> one round charged")
-	quit(0)
-
-
-func _day_seven_condition_journey(game: Node) -> void:
-	if not _check(game.day == 7 and str(game._run_lifecycle.get_state()) == "PLAYING",
-		"condition probe begins on public pre-Done Day 7"): return
-	if not _check(not bool(game._run_lifecycle.to_dict().get("dark_mode", false)), "fresh run uses normal mode"): return
-	if not _check(not bool(game.daily_opened_contacts.get("day:7:friend:sylvia", false)),
-		"this fixture has not read Sylvia's Day 7 invitation"): return
-	# Explicit isolated condition fixture; day progression and the triggering purchase stay real.
-	print("PLAYABLE_DAY7_CONDITION_FIXTURE: health=1 pressure=5 carried_sequela=true money=200; trigger via actual wine Buy")
-	game.money = 200
-	game.set_stat("health", 1)
-	game.set_stat("pressure", 5)
-	game.condition_effects_today.assign(["sequela"])
-	var physical_endings: Array[Dictionary] = []
-	var announced_days: Array[int] = []
-	var bridge: Node = root.get_node("DialogicBridge")
-	bridge.ending_playback_finished.connect(func(token: String, ending_id: String, receipt: Dictionary) -> void:
-		physical_endings.append({"token": token, "ending_id": ending_id, "receipt": receipt.duplicate(true)}))
-	game.day_changed.connect(func(day_value: int) -> void: announced_days.append(day_value))
-	var desktop: Node = current_scene.find_child("ComputerDesktop", true, false)
-	if not _check(desktop != null, "Day 7 desktop available for Shop"): return
-	var opened: Dictionary = desktop.open_app(&"shop")
-	if not _check(opened.get("ok", false), "Day 7 Shop opens: " + JSON.stringify(opened)): return
-	await _frames()
-	var shop: Node = desktop.get("_cached_app_windows")[&"shop"]
-	var wine: Button = shop.cards.get("wine")
-	if not _check(wine != null and wine.is_visible_in_tree(), "Day 7 wine card visible"): return
-	wine.pressed.emit()
-	var buy: Button = shop.get("_buy_button")
-	if not _check(not buy.disabled, "Day 7 wine Buy enabled"): return
-	buy.pressed.emit()
-	var purchase: Dictionary = shop.get("_purchase_result").duplicate(true)
-	if not _check(purchase.get("ok", false), "Day 7 actual wine purchase: " + JSON.stringify(purchase)): return
-	for frame: int in 240:
-		await process_frame
-		if current_scene != null and current_scene.has_node("%NewAccButton"): break
-	var lifecycle: Dictionary = game._run_lifecycle.to_dict()
-	var context: Dictionary = game.route_context
-	var cause: Dictionary = context.get("day7_condition_ending", {})
-	var diagnostic := {"lifecycle": lifecycle, "cause": cause,
-		"pump": root.get_node("ApplicationBootstrap").get("_last_condition_hospital_result")}
-	if not _check(str(lifecycle.state) == "COMPLETED", "condition ending completed: " + JSON.stringify(diagnostic)): return
-	if not _check(game.day == 7, "condition ending never creates Day 8"): return
-	for announced_day: int in announced_days:
-		if not _check(announced_day == 7, "condition ending never publishes a different day"): return
-	if not _check(cause.get("terminal_cause") == "hospital_alone" and cause.get("ending_form") == "normal",
-		"frozen pre-Done cause is Hospital Alone: " + JSON.stringify(cause)): return
-	if not _check(cause.get("sylvia_read_receipt_id") == null and not str(cause.get("destination_intent_id", "")).is_empty(),
-		"ending retains its condition destination and unread-Sylvia evidence"): return
-	var plan: Dictionary = lifecycle.ending_plan
-	var steps: Array = plan.get("steps", [])
-	if not _check(not steps.is_empty() and steps[0] == {"ending_id": "ending.alone", "role": "core"},
-		"ordered condition ending begins with Alone core: " + JSON.stringify(steps)): return
-	if not _check(steps == context.get("provisional_ending_plan", {}).get("steps"), "played order matches the frozen plan"): return
-	if not _check(int(plan.get("next_step_index", -1)) == steps.size() and plan.get("playback_stage") == "GALLERY_RECORDED",
-		"all frozen ending steps and Gallery stage completed"): return
-	if not _check(not physical_endings.is_empty() and physical_endings[0].ending_id == "ending.alone",
-		"actual Dialogic Alone timeline physically completed"): return
-	for index: int in steps.size():
-		var completion: Dictionary = plan.playback_receipts.get("step:%d" % index, {}).get("value", {})
-		if not _check(completion.get("outcome") == "completed" and not str(completion.get("timeline_completion_receipt_id", "")).is_empty(),
-			"frozen ending step %d has its physical completion receipt" % index): return
-	if not _check(game.money == 145, "Day 7 wine charged once through ending"): return
-	if not _check(lifecycle.get("active_condition_hospital_plan") == null, "Day 7 terminal route did not start next-day Hospital advancement"): return
-	if not _check(current_scene != null and current_scene.has_node("%NewAccButton"), "condition ending returns to actual title"): return
-	if not _check(not game.capture_live_session().value.active, "condition ending retires its live session"): return
-	var profile: Node = root.get_node("ProfileManager")
-	if not _check(profile.has_gallery_unlock("ending.alone") and profile.has_completed_ending(), "Profile records the played condition ending"): return
-	var transaction_id := "ending:%s:gallery:ending.alone" % str(lifecycle.run_id)
-	if not _check(profile.get_profile_snapshot().get("gallery_transaction_receipts", {}).has(transaction_id),
-		"Profile completion evidence belongs to this run"): return
-	print("PLAYABLE_DAY7_CONDITION_PASS: public Day 7 -> actual wine Buy -> frozen Hospital Alone -> physical ending -> Profile -> retired session -> title")
 	quit(0)
 
 
@@ -987,35 +835,6 @@ func _sylvia_care_journey(game: Node, before: Dictionary) -> void:
 func _hospital_relationship_snapshot(game: Node) -> Dictionary:
 	return {"friends": game.friends.duplicate(true), "affection": game.affection.duplicate(true),
 		"attitude": game.friend_attitude.duplicate(true), "dating": game.dating_route_state.duplicate(true)}
-
-
-func _completed_load_journey(game: Node) -> void:
-	var profile: Node = root.get_node("ProfileManager")
-	var before_profile: Dictionary = profile.get_profile_snapshot()
-	var before_plan: Dictionary = game._run_lifecycle.to_dict().ending_plan.duplicate(true)
-	var replays: Array = []
-	root.get_node("DialogicBridge").ending_playback_finished.connect(func(token: String, ending_id: String, receipt: Dictionary) -> void:
-		replays.append({"token": token, "ending": ending_id, "receipt": receipt}))
-	var login: Button = current_scene.get_node("%LogInButton")
-	if not _check(not login.disabled, "completed Autosave Login is enabled"): return
-	login.pressed.emit()
-	await _frames()
-	var picker: Node = current_scene.get("_backup_app_instance")
-	if not _check(picker != null and picker.is_visible_in_tree(), "completed Login opens real Backup"): return
-	picker.drawer_buttons["autosave"].pressed.emit()
-	if not _check(not picker.action_buttons["load"].disabled, "completed Autosave Load enabled"): return
-	picker.action_buttons["load"].pressed.emit()
-	if is_instance_valid(picker.confirmation): picker.confirmation.confirm_button.pressed.emit()
-	var loaded: Dictionary = picker.last_result.duplicate(true)
-	await _frames()
-	if not _check(current_scene.has_node("%NewAccButton") and not game.capture_live_session().value.active,
-		"completed Load returns to title with retired session: " + JSON.stringify(loaded)): return
-	if not _check(game.day == 7 and game._run_lifecycle.to_dict().ending_plan == before_plan,
-		"completed Load retains the exact final plan and never advances the day"): return
-	if not _check(replays.is_empty() and profile.get_profile_snapshot() == before_profile,
-		"completed Load neither replays the ending nor rewrites Profile"): return
-	print("PLAYABLE_COMPLETED_LOAD_PASS: actual title Login -> completed Autosave -> no replay -> retired title")
-	quit(0)
 
 
 func _pause_save_board(game: Node, route: String) -> Dictionary:

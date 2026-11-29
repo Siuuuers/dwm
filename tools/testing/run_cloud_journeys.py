@@ -36,28 +36,13 @@ CASES = (
         "fixture_scope": "Actual Shop condition faint; shared production placeholder DTL; injected single completion write refusal followed by technical Retry.",
     },
     {
-        "id": "seven-days-ending-gallery",
+        "id": "seven-days",
         "script": STARTUP_SCRIPT,
-        "flags": ("--probe-seven-days", "--probe-ending", "--probe-gallery"),
-        "markers": (
-            "PLAYABLE_STARTUP_PASS", "PLAYABLE_DAY_PASS", "PLAYABLE_SEVEN_DAY_PASS",
-            "PLAYABLE_ENDING_PASS", "PLAYABLE_GALLERY_PASS",
-        ),
-        "evidence_folder": "playable",
-        "captures": BASE_CAPTURES + ("09-gallery.png",),
-        "fixture_scope": "No prior ending or reached-presentation fixture.",
-    },
-    {
-        "id": "seven-days-condition-ending",
-        "script": STARTUP_SCRIPT,
-        "flags": ("--probe-seven-days", "--probe-day7-condition"),
-        "markers": (
-            "PLAYABLE_STARTUP_PASS", "PLAYABLE_DAY_PASS", "PLAYABLE_SEVEN_DAY_PASS",
-            "PLAYABLE_DAY7_CONDITION_PASS",
-        ),
+        "flags": ("--probe-seven-days",),
+        "markers": ("PLAYABLE_STARTUP_PASS", "PLAYABLE_DAY_PASS", "PLAYABLE_SEVEN_DAY_PASS"),
         "evidence_folder": "playable",
         "captures": BASE_CAPTURES,
-        "fixture_scope": "No prior ending or reached-presentation fixture.",
+        "fixture_scope": "Public Schedule Done reaches Day 7.",
     },
     {
         "id": "dating-reload",
