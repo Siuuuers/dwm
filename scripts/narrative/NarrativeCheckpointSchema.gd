@@ -71,10 +71,12 @@ static func validate(checkpoint: Dictionary, timeline_record: Dictionary) -> Dic
 	var event: Variant = checkpoint["event"]
 	if typeof(event) != TYPE_DICTIONARY or not _exact_keys(event, EVENT_KEYS):
 		return _fail(&"invalid_event", "event keys must be exactly " + str(EVENT_KEYS))
+	var registered: Dictionary = {}
 	if kind in EVENT_BEARING_KINDS:
 		var resolved := _resolve_event(event, timeline_record)
 		if not resolved.get("ok", false):
 			return resolved
+		registered = resolved.value
 	elif not _all_null_event(event):
 		return _fail(&"invalid_event", kind + " requires a null event")
 
@@ -87,24 +89,17 @@ static func validate(checkpoint: Dictionary, timeline_record: Dictionary) -> Dic
 	if position != _expected_position(kind):
 		return _fail(&"invalid_post_event", "%s requires position %s" % [kind, _expected_position(kind)])
 
-	var post_subset := _event_subset(post_event)
-	match position:
-		"revealed_event":
-			var pe := _resolve_event(post_subset, timeline_record)
-			if not pe.get("ok", false):
-				return pe
-			if not _same_event(post_subset, event):
+	if position in ["revealed_event", "before_event"]:
+		var resolved := _resolve_event(post_event, timeline_record)
+		if not resolved.ok: return resolved
+		if position == "revealed_event":
+			if post_event.event_id != event.event_id:
 				return _fail(&"invalid_post_event", "revealed_event must equal the completed event")
-		"before_event":
-			var pe := _resolve_event(post_subset, timeline_record)
-			if not pe.get("ok", false):
-				return pe
-			var successor := _check_successor(kind, event, post_subset, timeline_record)
-			if not successor.get("ok", false):
-				return successor
-		"external_route", "timeline_complete":
-			if not _all_null_event(post_subset):
-				return _fail(&"invalid_post_event", position + " requires null event fields")
+		else:
+			var successor := _check_successor(kind, registered, post_event)
+			if not successor.ok: return successor
+	elif not _all_null_event(post_event):
+		return _fail(&"invalid_post_event", position + " requires null event fields")
 
 	return {"ok": true, "code": &"ok", "value": checkpoint.duplicate(true)}
 
@@ -133,18 +128,11 @@ static func _resolve_event(event: Dictionary, timeline_record: Dictionary) -> Di
 	return _fail(&"unregistered_event", str(event["event_id"]))
 
 
-static func _check_successor(kind: String, event: Dictionary, post_event: Dictionary, timeline_record: Dictionary) -> Dictionary:
+static func _check_successor(kind: String, registered: Dictionary, post_event: Dictionary) -> Dictionary:
 	if kind == "timeline_start":
 		if int(post_event.get("event_index", -1)) != 0:
 			return _fail(&"illegal_successor", "timeline_start must stage the first event")
 		return {"ok": true}
-	var registered := {}
-	for candidate in timeline_record.get("events", []):
-		if typeof(candidate) == TYPE_DICTIONARY and str(candidate.get("event_id", "")) == str(event.get("event_id", "")):
-			registered = candidate
-			break
-	if registered.is_empty():
-		return _fail(&"unregistered_event", str(event.get("event_id", "")))
 	var legal: Array = []
 	if typeof(registered.get("choice_successors")) == TYPE_DICTIONARY:
 		for value in (registered["choice_successors"] as Dictionary).values():
@@ -152,7 +140,7 @@ static func _check_successor(kind: String, event: Dictionary, post_event: Dictio
 	elif registered.get("post_event_id") != null:
 		legal.append(str(registered["post_event_id"]))
 	if str(post_event.get("event_id", "")) not in legal:
-		return _fail(&"illegal_successor", "%s -> %s" % [str(event.get("event_id", "")), str(post_event.get("event_id", ""))])
+		return _fail(&"illegal_successor", "%s -> %s" % [registered.event_id, post_event.event_id])
 	return {"ok": true}
 
 
@@ -167,22 +155,6 @@ static func _expected_position(kind: String) -> String:
 		"timeline_complete":
 			return "timeline_complete"
 	return ""
-
-
-static func _event_subset(post_event: Dictionary) -> Dictionary:
-	return {
-		"event_id": post_event.get("event_id"),
-		"event_index": post_event.get("event_index"),
-		"event_kind": post_event.get("event_kind"),
-		"semantic_id": post_event.get("semantic_id"),
-	}
-
-
-static func _same_event(left: Dictionary, right: Dictionary) -> bool:
-	return str(left.get("event_id")) == str(right.get("event_id")) \
-		and left.get("event_index") == right.get("event_index") \
-		and str(left.get("event_kind")) == str(right.get("event_kind")) \
-		and str(left.get("semantic_id")) == str(right.get("semantic_id"))
 
 
 static func _all_null_event(event: Dictionary) -> bool:
