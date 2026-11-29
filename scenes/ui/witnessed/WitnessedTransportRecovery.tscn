@@ -1,7 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/witnessed/WitnessedTransportRecovery.gd" id="1_recovery"]
-[ext_resource type="Script" path="res://scripts/ui/witnessed/WitnessedTransportButton.gd" id="2_button"]
 
 [node name="Recovery" type="Control"]
 visible = false
@@ -45,35 +44,10 @@ theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 32
 theme_override_constants/margin_bottom = 24
 
-[node name="Content" type="VBoxContainer" parent="RecoveryCenter/RecoveryPanel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 24
-alignment = 1
-
-[node name="RecoveryBody" type="Label" parent="RecoveryCenter/RecoveryPanel/Margin/Content"]
+[node name="RecoveryBody" type="Label" parent="RecoveryCenter/RecoveryPanel/Margin"]
 unique_name_in_owner = true
 layout_mode = 2
 text = ""
 horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 2
-
-[node name="Actions" type="HBoxContainer" parent="RecoveryCenter/RecoveryPanel/Margin/Content"]
-layout_mode = 2
-theme_override_constants/separation = 24
-alignment = 1
-
-[node name="RetryButton" type="Button" parent="RecoveryCenter/RecoveryPanel/Margin/Content/Actions"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(240, 48)
-focus_mode = 0
-disabled = true
-script = ExtResource("2_button")
-
-[node name="CancelButton" type="Button" parent="RecoveryCenter/RecoveryPanel/Margin/Content/Actions"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(240, 48)
-focus_mode = 0
-disabled = true
-script = ExtResource("2_button")

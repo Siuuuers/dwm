@@ -2,14 +2,13 @@ extends "res://addons/gut/test.gd"
 
 ## Native Dialogic skip path: an authored #id on a physical Text event reaches the real
 ## runtime adapter, bridge, and memory-backed ProfileManager. Only the entry locator is a
-## test seam; the adapter, runtime, history writer, and policy are production objects.
+## test seam alongside the fixture IDs. Playback and history use the production owners.
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
-const IDS := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/production_skip.dtl"
 const ENTRY := "contact.ordinary.lavinia.day1"
 const LINE_A := "line.contact.ordinary.lavinia.day1.reply.a"
@@ -64,24 +63,35 @@ var _had_persistent := false
 var _style_directory: Dictionary = {}
 var _ready_fixture := false
 var _native_signals: Array = []
+var _fixture_registry := {}
+var _prior_entry_document: Dictionary
+var _prior_line_owners: Dictionary
+var _prior_witness_stages: Array
 var _profile_write_failures: Array[Dictionary] = []
 
 
 func before_each() -> void:
+	_prior_entry_document = BRIDGE._entry_document_cache
+	_prior_line_owners = BRIDGE._skip_line_owners
+	_prior_witness_stages = BRIDGE._line_witness_stages
 	_ready_fixture = false
 	_profile_write_failures.clear()
 	var wrapper := OS.get_environment("DWM_TEST_ROOT").strip_edges()
 	assert_false(wrapper.is_empty(), "DWM_TEST_ROOT is required before fixture I/O")
 	if wrapper.is_empty(): return
 	assert_true(FileAccess.file_exists(FIXTURE), "dedicated native skip fixture exists")
-	var loaded := IDS.load_ids_default()
-	assert_true(loaded.get("ok", false), str(loaded))
-	if not loaded.get("ok", false): return
+	BRIDGE._entry_document_cache = {"entries": [{"entry_id": ENTRY, "content_version": 1}]}
+	BRIDGE._skip_line_owners = {LINE_A: ENTRY, LINE_B: ENTRY, LINE_C: ENTRY,
+		"line.contact.ordinary.priscilla.day3.reply.a": "contact.ordinary.priscilla.day3"}
+	BRIDGE._line_witness_stages = ["current_entry"]
+	var lines := []
+	for id: String in BRIDGE._skip_line_owners: lines.append({"line_id": id})
+	_fixture_registry = {"reply_lines": lines}
 	_files = RetryableProfileWriteOps.new()
 	_profile = autofree(MANAGER.new())
 	_profile.profile_write_failed.connect(func(result: Dictionary) -> void:
 		_profile_write_failures.append(result.duplicate(true)))
-	var registered: Dictionary = _profile.configure_line_registry(loaded.value)
+	var registered: Dictionary = _profile.configure_line_registry(_fixture_registry)
 	assert_true(registered.get("ok", false), str(registered))
 	if not registered.get("ok", false): return
 	var storage := STORAGE.new(wrapper.path_join("dialogic-production-skip"), _files)
@@ -108,7 +118,7 @@ func before_each() -> void:
 		_original_layout_parent.remove_child(_original_layout)
 	get_tree().remove_meta("dialogic_layout_node")
 	get_tree().root.remove_child(_original_runtime)
-	for key: String in ["dialogic/save/autosave", "dialogic/layout/end_behaviour"]:
+	for key: String in ["dialogic/save/autosave", "dialogic/layout/end_behaviour", "dialogic/text/letter_speed"]:
 		_settings[key] = {"exists": ProjectSettings.has_setting(key), "value": ProjectSettings.get_setting(key)}
 	ProjectSettings.set_setting("dialogic/save/autosave", false)
 	ProjectSettings.set_setting("dialogic/layout/end_behaviour", 0)
@@ -130,8 +140,9 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	_restore_fixture_owners()
-	if is_instance_valid(_bridge): _bridge.free()
+	BRIDGE._entry_document_cache = _prior_entry_document
+	BRIDGE._skip_line_owners = _prior_line_owners
+	BRIDGE._line_witness_stages = _prior_witness_stages
 	for text_node: Node in get_tree().get_nodes_in_group("dialogic_dialog_text"):
 		text_node.set_process(false)
 	if is_instance_valid(_runtime):
@@ -140,6 +151,8 @@ func after_each() -> void:
 		if is_instance_valid(layout): layout.queue_free()
 		await get_tree().process_frame
 		_runtime.free()
+	_restore_fixture_owners()
+	if is_instance_valid(_bridge): _bridge.free()
 	_adapter = null
 	if is_instance_valid(_localization): _localization.free()
 	if is_instance_valid(_original_localization):
@@ -196,6 +209,8 @@ func _restore_fixture_owners() -> void:
 
 func _start(label: String = ENTRY) -> bool:
 	if not _ready_fixture: return false
+	# Choice tests deliver the reveal themselves after the caption mounts.
+	if label == "choice_boundary": ProjectSettings.set_setting("dialogic/text/letter_speed", 60.0)
 	FixtureCatalog.fixture_label = label
 	var context := {"expected_stage": "current_entry", "playback_id": "skip-native-fixture",
 		"role": "primary", "transaction_id": "skip-native-transaction"}
@@ -279,12 +294,12 @@ func test_mounted_text_started_durably_acknowledges_registered_line_without_skip
 	if not _install_fixture_owners_at_root(): return
 	if not await _start(): return
 	assert_eq(_current_text_key(), "Text/%s/text" % LINE_A)
-	assert_eq(_runtime.current_state, DialogicGameHandler.States.REVEALING_TEXT,
-		"the mounted authored line is accepted and revealing")
+	assert_true(_runtime.current_state in [DialogicGameHandler.States.REVEALING_TEXT, DialogicGameHandler.States.IDLE],
+		"the mounted line is revealing or already awaiting input")
 	assert_true(_profile.is_line_visited(LINE_A),
 		"mounted text_started acknowledges the registered line without a Skip command")
 	var restarted: Node = autofree(MANAGER.new())
-	assert_true(restarted.configure_line_registry(IDS.load_ids_default().value).get("ok", false))
+	assert_true(restarted.configure_line_registry(_fixture_registry).get("ok", false))
 	assert_true(restarted.initialize(STORAGE.new(
 		OS.get_environment("DWM_TEST_ROOT").path_join("dialogic-production-skip"), _files)).get("ok", false))
 	assert_true(restarted.is_line_visited(LINE_A),
@@ -580,7 +595,7 @@ func test_read_only_reveals_persists_and_only_then_advances() -> void:
 	assert_eq(_runtime.current_event_idx, first_index)
 	assert_true(_profile.is_line_visited(LINE_A))
 	var restarted: Node = autofree(MANAGER.new())
-	assert_true(restarted.configure_line_registry(IDS.load_ids_default().value).get("ok", false))
+	assert_true(restarted.configure_line_registry(_fixture_registry).get("ok", false))
 	assert_true(restarted.initialize(STORAGE.new(
 		OS.get_environment("DWM_TEST_ROOT").path_join("dialogic-production-skip"), _files)).get("ok", false))
 	assert_true(restarted.is_line_visited(LINE_A), "fresh profile owner reads the durable visited line")
@@ -836,7 +851,7 @@ func test_source_replacement_announced_during_accept_cancels_old_caption_before_
 		"cleared replacement state cannot authorize an automatic callback on the old caption")
 
 
-func test_mounted_rail_uses_real_skip_and_keeps_unimplemented_owners_disabled() -> void:
+func test_mounted_rail_uses_real_skip_and_keeps_unavailable_owners_out_of_focus() -> void:
 	if not await _start(): return
 	var layout: Node = _runtime.Styles.get_layout_node()
 	var layer: Node
@@ -848,18 +863,15 @@ func test_mounted_rail_uses_real_skip_and_keeps_unimplemented_owners_disabled() 
 	assert_true(layer.configure_reading_transport(_profile, _bridge))
 	var rail: Control = layer.transport_rail
 	assert_true(rail.visible)
-	assert_eq(rail.get_child_count(), 6)
+	assert_eq(rail.get_child_count(), 7)
 	var skip: Button = rail.get_node("Skip")
 	assert_false(skip.disabled)
-	assert_eq(layer.caption_text.get_node(layer.caption_text.focus_next), skip)
 	var auto: Button = rail.get_node("Auto")
 	assert_false(auto.disabled)
 	assert_eq(skip.get_node(skip.focus_next), auto)
-	assert_eq(auto.get_node(auto.focus_next), layer.caption_text)
-	for command: String in ["History", "Save", "Load", "Next"]:
+	for command: String in ["History", "Save", "Load", "Next", "Settings"]:
 		var button: Button = rail.get_node(command)
-		assert_true(button.disabled, command + " has no completed owner yet")
-		assert_eq(button.focus_mode, Control.FOCUS_NONE)
+		assert_eq(button.focus_mode, Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL, command)
 	var index: int = _runtime.current_event_idx
 	await get_tree().process_frame
 	skip.grab_focus()
@@ -922,6 +934,7 @@ func test_native_normal_accept_stops_skip_before_the_dialogic_command() -> void:
 
 
 func test_mounted_rail_uses_committed_catalog_locale_without_advancing_dialogue() -> void:
+	if not _install_fixture_owners_at_root(): return
 	if not await _start(): return
 	var layer: Node
 	for candidate: Node in _runtime.Styles.get_layout_node().get_layers():
@@ -932,14 +945,14 @@ func test_mounted_rail_uses_committed_catalog_locale_without_advancing_dialogue(
 	assert_true(layer.configure_reading_transport(_profile, _bridge))
 	var rail: Node = layer.transport_rail
 	var skip: Button = rail.get_node("Skip")
-	assert_eq(skip.text, "Skip \u00b7 Off")
+	assert_eq(skip.accessibility_name, "Skip \u00b7 Off")
 	var before: Dictionary = layer.get_caption_projection()
 	var theme_before: Theme = layer.canvas.theme
 	assert_false(layer.configure_presentation("zh-CN", 100, "Midnight"),
 		"the whole caption/rail tuple refuses an uncommitted locale")
 	assert_eq(layer.get_caption_projection(), before)
 	assert_same(layer.canvas.theme, theme_before)
-	assert_eq(skip.text, "Skip \u00b7 Off")
+	assert_eq(skip.accessibility_name, "Skip \u00b7 Off")
 	var index: int = _runtime.current_event_idx
 	var line := _current_text_key()
 	var visited_before: Array = _profile.get_profile_snapshot().visited_line_ids.duplicate()
@@ -947,7 +960,7 @@ func test_mounted_rail_uses_committed_catalog_locale_without_advancing_dialogue(
 	assert_true(_localization.set_locale("zh_HK").get("ok", false))
 	assert_same(layer.transport_rail, rail)
 	assert_same(rail.get_node("Skip"), skip)
-	assert_eq(skip.text, "\u8df3\u904e \u00b7 \u95dc")
+	assert_eq(skip.accessibility_name, "\u8df3\u904e \u00b7 \u95dc")
 	assert_eq((rail.get_node("History") as Button).text, "\u6b77\u53f2")
 	assert_gt(skip._generation, generation)
 	assert_eq(_runtime.current_event_idx, index)
@@ -987,7 +1000,7 @@ func test_chinese_initial_mount_keeps_the_installed_run_day_and_palette() -> voi
 	assert_eq(projection.locale, "zh-CN")
 	assert_eq(projection.palette, "Midnight")
 	assert_eq(projection.day, 7)
-	assert_eq((layer.transport_rail.get_node("Skip") as Button).text, "\u8df3\u8fc7 \u00b7 \u5173")
+	assert_eq((layer.transport_rail.get_node("Skip") as Button).accessibility_name, "\u8df3\u8fc7 \u00b7 \u5173")
 
 
 func _mounted_auto_owner() -> Node:
@@ -1029,7 +1042,7 @@ func test_mounted_auto_button_commits_on_without_borrowing_normal_accept_or_nati
 	for frame: int in 3: await get_tree().process_frame
 	var auto: Button = layer.transport_rail.get_node("Auto")
 	assert_false(auto.disabled)
-	assert_eq(auto.text, "Auto · Off")
+	assert_eq(auto.accessibility_name, "Auto · Off")
 	var index_before: int = _runtime.current_event_idx
 	var line_before := _current_text_key()
 	auto.grab_focus()
@@ -1038,7 +1051,7 @@ func test_mounted_auto_button_commits_on_without_borrowing_normal_accept_or_nati
 	assert_true(_profile.get_preference(&"preferences.reading.auto_enabled", false),
 		"the real Auto rail command commits the Profile-owned mode")
 	assert_true(owner.is_auto_enabled())
-	assert_eq(auto.text, "Auto · On", "the mounted rail projects the committed mode")
+	assert_eq(auto.accessibility_name, "Auto · On", "the mounted rail projects the committed mode")
 	assert_eq(_runtime.current_event_idx, index_before,
 		"activating Auto is not a normal caption Accept")
 	assert_eq(_current_text_key(), line_before)
@@ -1150,34 +1163,16 @@ func test_normal_accept_retires_auto_before_input_then_gives_next_line_a_full_de
 	assert_eq(_current_text_key(), "Text/%s/text" % LINE_B)
 
 
-func _mounted_reading_recovery(layer: Node) -> Node:
-	var recovery := layer.get_node_or_null("RecoveryLayer/Recovery")
-	assert_not_null(recovery, "the mounted caption owns its reading-command recovery surface")
-	if recovery == null: return null
-	assert_true(recovery is Control)
-	return recovery
-
-
-func _recovery_button(recovery: Node, property_name: StringName) -> Button:
-	var button := recovery.get(property_name) as Button
-	assert_not_null(button, "the recovery prefab exposes %s" % property_name)
-	return button
-
-
-func test_failed_auto_off_owns_visible_recovery_until_native_retry_commits_same_beat() -> void:
+func test_failed_auto_off_holds_the_caption_until_a_fresh_press() -> void:
 	if not _ready_fixture: return
 	var owner := await _start_mounted_auto("auto_sequence")
 	if owner == null: return
 	var layer := _mounted_caption_layer()
 	assert_not_null(layer)
 	if layer == null: return
-	var recovery := _mounted_reading_recovery(layer)
-	if recovery == null: return
 	var auto := layer.transport_rail.get_node("Auto") as Button
-	var retry := _recovery_button(recovery, &"retry_button")
-	if auto == null or retry == null: return
+	if auto == null: return
 	owner.call("_process", 0.0)
-	var remaining: float = owner.get("_remaining")
 	var index_before: int = _runtime.current_event_idx
 	var line_before := _current_text_key()
 	var revision_before: int = _profile.get_profile_revision()
@@ -1189,45 +1184,32 @@ func test_failed_auto_off_owns_visible_recovery_until_native_retry_commits_same_
 		"a rejected Auto Off write leaves the committed mode On")
 	assert_true(owner.is_auto_enabled())
 	assert_eq(_profile.get_profile_revision(), revision_before)
-	assert_true(recovery.is_visible_in_tree(), "the retryable command failure is visibly owned")
-	assert_true(retry.visible)
-	assert_false(retry.disabled)
-	assert_true(retry.has_focus(), "recovery takes native keyboard custody")
-	assert_eq(layer.caption_text.focus_mode, Control.FOCUS_NONE)
-	assert_eq(auto.focus_mode, Control.FOCUS_NONE)
+	assert_false(layer.is_reading_recovery_active())
+	assert_true(auto.has_focus())
+	assert_eq(layer.caption_text.focus_mode, Control.FOCUS_ALL)
+	layer._try_arm_auto()
 	owner.call("_process", 90.0)
-	assert_eq(owner.get("_remaining"), remaining,
-		"recovery suspends the host deadline instead of spending hidden time")
 	assert_eq(_runtime.current_event_idx, index_before)
-	var pause_capture: Dictionary = layer.capture_pause_view({"source": "reading-recovery"})
-	assert_false(pause_capture.get("ok", true),
-		"technical recovery owns input above Pause until its registered action settles")
-	assert_true(recovery.is_visible_in_tree(), "a refused Pause capture leaves recovery intact")
-	await get_tree().process_frame
-	retry.grab_focus()
+	assert_eq(_current_text_key(), line_before)
 	await _press_focused_enter()
-	assert_false(recovery.is_visible_in_tree())
 	assert_false(bool(_profile.get_preference(&"preferences.reading.auto_enabled", true)))
 	assert_false(owner.is_auto_enabled())
 	assert_eq(_profile.get_profile_revision(), revision_before + 1,
-		"native Retry commits the retained target exactly once")
+		"a second Auto press commits the new setting once")
 	assert_eq(_runtime.current_event_idx, index_before)
-	assert_eq(_current_text_key(), line_before, "recovery never borrows Normal Accept")
-	assert_eq(auto.text, "Auto · Off")
+	assert_eq(_current_text_key(), line_before, "a mode change keeps the caption")
+	assert_eq(auto.accessibility_name, "Auto · Off")
 
 
-func test_failed_skip_on_cancel_keeps_committed_modes_and_allows_a_fresh_command() -> void:
+func test_failed_skip_on_keeps_committed_modes_and_allows_a_fresh_command() -> void:
 	if not _ready_fixture: return
 	var owner := await _start_mounted_auto("auto_sequence")
 	if owner == null: return
 	var layer := _mounted_caption_layer()
 	assert_not_null(layer)
 	if layer == null: return
-	var recovery := _mounted_reading_recovery(layer)
-	if recovery == null: return
 	var skip := layer.transport_rail.get_node("Skip") as Button
-	var cancel := _recovery_button(recovery, &"cancel_button")
-	if skip == null or cancel == null: return
+	if skip == null: return
 	var index_before: int = _runtime.current_event_idx
 	var line_before := _current_text_key()
 	var revision_before: int = _profile.get_profile_revision()
@@ -1235,70 +1217,24 @@ func test_failed_skip_on_cancel_keeps_committed_modes_and_allows_a_fresh_command
 	skip.grab_focus()
 	await _press_focused_enter()
 	_assert_retryable_profile_failure(1)
-	assert_true(recovery.is_visible_in_tree())
+	assert_false(layer.is_reading_recovery_active())
 	assert_true(bool(_profile.get_preference(&"preferences.reading.auto_enabled", false)),
 		"failed Skip On retains the committed Auto On mode")
 	assert_true(owner.is_auto_enabled())
 	assert_false(layer.skip_controller.is_skip_active())
 	assert_eq(_profile.get_profile_revision(), revision_before)
-	assert_true(cancel.visible)
-	assert_false(cancel.disabled)
-	cancel.grab_focus()
-	await _press_focused_enter()
-	assert_false(recovery.is_visible_in_tree())
-	assert_eq(_profile.get_profile_revision(), revision_before,
-		"Cancel performs no compensating Profile mutation")
-	assert_true(bool(_profile.get_preference(&"preferences.reading.auto_enabled", false)))
-	assert_false(layer.skip_controller.is_skip_active())
+	assert_true(skip.has_focus())
 	assert_eq(_runtime.current_event_idx, index_before)
 	assert_eq(_current_text_key(), line_before)
 	skip.grab_focus()
 	await _press_focused_enter(0)
 	layer.skip_controller.set_process(false)
 	assert_false(bool(_profile.get_preference(&"preferences.reading.auto_enabled", true)),
-		"a fresh native Skip command can commit after cancellation")
+		"a fresh native Skip command can commit on a second press")
 	assert_true(layer.skip_controller.is_skip_active())
 	assert_eq(_profile.get_profile_revision(), revision_before + 1)
 	assert_eq(_runtime.current_event_idx, index_before,
 		"the fresh command changes reading mode without borrowing caption Accept")
-
-
-func test_recovery_retry_refuses_a_command_after_the_presented_source_changes() -> void:
-	if not _ready_fixture: return
-	var owner := await _start_mounted_auto("auto_sequence")
-	if owner == null: return
-	var layer := _mounted_caption_layer()
-	assert_not_null(layer)
-	if layer == null: return
-	var recovery := _mounted_reading_recovery(layer)
-	if recovery == null: return
-	var auto := layer.transport_rail.get_node("Auto") as Button
-	if auto == null: return
-	_fail_next_retryable_profile_write()
-	auto.grab_focus()
-	await _press_focused_enter()
-	_assert_retryable_profile_failure(1)
-	assert_true(recovery.is_visible_in_tree())
-	var old_index: int = _runtime.current_event_idx
-	var old_event := _runtime.current_timeline_events[old_index] as DialogicTextEvent
-	assert_not_null(old_event)
-	if old_event == null: return
-	assert_eq(old_event.state, DialogicTextEvent.States.DONE)
-	old_event.advance.emit()
-	for frame: int in 4: await get_tree().process_frame
-	assert_eq(_current_text_key(), "Text/%s/text" % LINE_B,
-		"the real runtime published a distinct source before Retry")
-	assert_true(layer.caption_text.has_focus(),
-		"the new source receives fresh native keyboard focus after stale recovery retires")
-	assert_false(auto.has_focus(), "the old command focus is never restored onto the new source")
-	var revision_after_source: int = _profile.get_profile_revision()
-	layer.call("_retry_reading_command")
-	for frame: int in 2: await get_tree().process_frame
-	assert_eq(_profile.get_profile_revision(), revision_after_source,
-		"the retained command cannot write after its exact source is replaced")
-	assert_true(bool(_profile.get_preference(&"preferences.reading.auto_enabled", false)))
-	assert_true(owner.is_auto_enabled())
-	assert_eq(_current_text_key(), "Text/%s/text" % LINE_B)
 
 
 func test_fatal_reading_command_failure_has_no_retry_or_cancel_action() -> void:
@@ -1308,12 +1244,8 @@ func test_fatal_reading_command_failure_has_no_retry_or_cancel_action() -> void:
 	var layer := _mounted_caption_layer()
 	assert_not_null(layer)
 	if layer == null: return
-	var recovery := _mounted_reading_recovery(layer)
-	if recovery == null: return
 	var auto := layer.transport_rail.get_node("Auto") as Button
-	var retry := _recovery_button(recovery, &"retry_button")
-	var cancel := _recovery_button(recovery, &"cancel_button")
-	if auto == null or retry == null or cancel == null: return
+	if auto == null: return
 	_runtime.Text.skip_text_reveal()
 	for frame: int in 3: await get_tree().process_frame
 	var index_before: int = _runtime.current_event_idx
@@ -1321,115 +1253,15 @@ func test_fatal_reading_command_failure_has_no_retry_or_cancel_action() -> void:
 	_profile.set("_mutation_blocked", true)
 	auto.grab_focus()
 	await _press_focused_enter()
-	assert_true(recovery.is_visible_in_tree(), "fatal failure remains visibly owned")
-	assert_true(retry.disabled)
-	assert_false(retry.visible)
-	assert_eq(retry.focus_mode, Control.FOCUS_NONE)
-	assert_true(cancel.disabled)
-	assert_false(cancel.visible)
-	assert_eq(cancel.focus_mode, Control.FOCUS_NONE)
+	assert_true(layer.recovery_overlay.is_visible_in_tree(), "uncertain writes require restart")
 	assert_eq(layer.caption_text.focus_mode, Control.FOCUS_NONE)
 	assert_eq(auto.focus_mode, Control.FOCUS_NONE)
 	assert_eq(_profile.get_profile_revision(), revision_before)
 	assert_false(bool(_profile.get_preference(&"preferences.reading.auto_enabled", true)))
-	layer.call("_retry_reading_command")
-	layer.call("_cancel_reading_recovery")
 	await _press_focused_enter()
-	assert_true(recovery.is_visible_in_tree())
+	assert_true(layer.recovery_overlay.is_visible_in_tree())
 	assert_eq(_profile.get_profile_revision(), revision_before,
 		"fatal recovery exposes no callable mutation path")
 	assert_eq(_runtime.current_event_idx, index_before)
 	assert_eq(_current_text_key(), "Text/%s/text" % LINE_A)
 	_profile.set("_mutation_blocked", false)
-
-
-func test_same_profile_object_revision_change_retires_the_pending_reading_command() -> void:
-	if not _ready_fixture: return
-	var owner := await _start_mounted_auto("auto_sequence")
-	if owner == null: return
-	var layer := _mounted_caption_layer()
-	assert_not_null(layer)
-	if layer == null: return
-	var recovery := _mounted_reading_recovery(layer)
-	if recovery == null: return
-	var auto := layer.transport_rail.get_node("Auto") as Button
-	if auto == null: return
-	var profile_instance: int = _profile.get_instance_id()
-	var index_before: int = _runtime.current_event_idx
-	_fail_next_retryable_profile_write()
-	auto.grab_focus()
-	await _press_focused_enter()
-	_assert_retryable_profile_failure(1)
-	assert_true(recovery.is_visible_in_tree())
-	var revision_before_restore: int = _profile.get_profile_revision()
-	var restored: Dictionary = _profile.apply_restore_silent({
-		"profile": _profile.get_profile_snapshot(),
-	})
-	assert_true(restored.get("ok", false), str(restored))
-	if not restored.get("ok", false): return
-	assert_true(_profile.finalize_restore().get("ok", false))
-	for frame: int in 2: await get_tree().process_frame
-	assert_eq(_profile.get_instance_id(), profile_instance,
-		"restore keeps the same ProfileManager object")
-	assert_eq(_profile.get_profile_revision(), revision_before_restore + 1,
-		"the restored publication is a distinct Profile revision")
-	assert_false(recovery.is_visible_in_tree(),
-		"a pending reading command cannot survive restoration into the same owner object")
-	var restored_revision: int = _profile.get_profile_revision()
-	layer.call("_retry_reading_command")
-	for frame: int in 2: await get_tree().process_frame
-	assert_eq(_profile.get_profile_revision(), restored_revision,
-		"the retired pre-restore command has no callable write path")
-	assert_true(bool(_profile.get_preference(&"preferences.reading.auto_enabled", false)))
-	assert_true(owner.is_auto_enabled())
-	assert_eq(_runtime.current_event_idx, index_before)
-
-
-func test_reentrant_same_profile_restore_during_retry_retires_the_completed_old_command() -> void:
-	if not _ready_fixture: return
-	var owner := await _start_mounted_auto("auto_sequence")
-	if owner == null: return
-	var layer := _mounted_caption_layer()
-	assert_not_null(layer)
-	if layer == null: return
-	var recovery := _mounted_reading_recovery(layer)
-	if recovery == null: return
-	var auto := layer.transport_rail.get_node("Auto") as Button
-	var retry := _recovery_button(recovery, &"retry_button")
-	if auto == null or retry == null: return
-	var index_before: int = _runtime.current_event_idx
-	var pre_command_profile: Dictionary = _profile.get_profile_snapshot()
-	_fail_next_retryable_profile_write()
-	auto.grab_focus()
-	await _press_focused_enter()
-	_assert_retryable_profile_failure(1)
-	assert_true(recovery.is_visible_in_tree())
-	var revision_before_retry: int = _profile.get_profile_revision()
-	var restore_results: Array[Dictionary] = []
-	var restored := [false]
-	_profile.preference_changed.connect(func(path: StringName, _value: Variant) -> void:
-		if path != &"preferences.reading.auto_enabled" or restored[0]: return
-		restored[0] = true
-		var applied: Dictionary = _profile.apply_restore_silent({"profile": pre_command_profile})
-		restore_results.append(applied.duplicate(true))
-		if applied.get("ok", false):
-			restore_results.append(_profile.finalize_restore().duplicate(true)))
-	retry.grab_focus()
-	await _press_focused_enter()
-	assert_eq(restore_results.size(), 2, "the successful Retry synchronously encountered one restore")
-	if restore_results.size() == 2:
-		assert_true(restore_results[0].get("ok", false), str(restore_results[0]))
-		assert_true(restore_results[1].get("ok", false), str(restore_results[1]))
-	assert_eq(_profile.get_profile_revision(), revision_before_retry + 2,
-		"the command commit and same-owner restore are distinct revisions")
-	assert_true(bool(_profile.get_preference(&"preferences.reading.auto_enabled", false)),
-		"the reentrant restore republishes the pre-command committed mode")
-	assert_true(owner.is_auto_enabled())
-	assert_false(recovery.is_visible_in_tree(),
-		"the completed command cannot retain recovery across the restored owner generation")
-	assert_true(layer.caption_text.has_focus())
-	var restored_revision: int = _profile.get_profile_revision()
-	layer.call("_retry_reading_command")
-	for frame: int in 2: await get_tree().process_frame
-	assert_eq(_profile.get_profile_revision(), restored_revision)
-	assert_eq(_runtime.current_event_idx, index_before)

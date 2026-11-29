@@ -1,9 +1,9 @@
 extends "res://addons/gut/test.gd"
 ## Real installed Dialogic, Bridge, and runtime/physical adapters. All caption prose and
 ## command provenance below are synthetic fixtures, not authored content. Hospital Pause
-## and Ending Load use their own catalog-resolved native timelines via temporary resource-cache
-## overrides. No production content or manual Save/Load admission is bypassed.
+## and Ending Load use synthetic text on a test-owned timeline.
 
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const PHYSICAL_OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
@@ -19,7 +19,7 @@ const HOSPITAL_SCENE := preload("res://scripts/ui/HospitalScene.gd")
 const CAPTION_SCENE := preload("res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn")
 const LAYER := "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd"
 const TIMELINE_ID := "hospital.faint"
-const LOAD_TIMELINE_ID := "ending.alone"
+const LOAD_TIMELINE_ID := "fixture.ending"
 const HANDLE := {"generation": 1, "handle_id": "synthetic-pause-frontier", "holder": &"pause_fixture", "reason": &"universal_pause"}
 
 class PauseScene extends Control:
@@ -109,7 +109,6 @@ var _settings: Dictionary = {}
 var _persistent: Variant
 var _had_persistent := false
 var _style_directory: Dictionary = {}
-var _path := ""
 var _original_timeline: Resource
 var _synthetic: DialogicTimeline
 var _finished := 0
@@ -206,14 +205,11 @@ func before_each() -> void:
 	assert_true(_adapter.bind_runtime(_runtime).ok)
 	_bridge = BRIDGE.new()
 	add_child(_bridge)
-	assert_true(_bridge.initialize(null, _adapter).ok)
+	assert_true(_bridge.initialize(FIXTURE_CATALOG, _adapter).ok)
 	_owner = PHYSICAL_OWNER.new()
 	assert_true(_owner.configure(_bridge).ok)
 	_owner.physical_completion_ready.connect(func(receipt: Dictionary): _receipts.append(receipt.duplicate(true)))
-	var located: Dictionary = DialogicTimelineCatalog.get_path_for_id(TIMELINE_ID)
-	assert_true(located.ok)
-	_path = located.value.path
-	_original_timeline = load(_path)
+	_original_timeline = load(FIXTURE_CATALOG.MASTER)
 	assert_not_null(_original_timeline)
 
 func after_each() -> void:
@@ -254,7 +250,7 @@ func after_each() -> void:
 		get_tree().root.add_child(_original_localization)
 		get_tree().root.move_child(_original_localization, _original_localization_index)
 	_adapter = null
-	if _original_timeline != null: _original_timeline.take_over_path(_path)
+	if _original_timeline != null: _original_timeline.take_over_path(FIXTURE_CATALOG.MASTER)
 	_synthetic = null
 	_original_timeline = null
 	get_tree().remove_meta("dialogic_layout_node")
@@ -296,7 +292,7 @@ func _sylvia_hospital_context() -> Dictionary:
 func _fixture(copy: String) -> void:
 	_synthetic = DialogicTimeline.new()
 	_synthetic.from_text(copy)
-	_synthetic.take_over_path(_path)
+	_synthetic.take_over_path(FIXTURE_CATALOG.MASTER)
 
 func _settle() -> void:
 	for frame in 4: await get_tree().process_frame
@@ -504,13 +500,6 @@ func _start_combined_pause_fixture(isolated_reading_services: bool = false, load
 	get_tree().root.add_child(_pause_scene)
 	get_tree().current_scene = _pause_scene
 	if load_fixture:
-		# Generic Load remains lawful on Ending; Hospital has a separate manual-save policy.
-		# Override the actual Ending resource before starting its real native playback.
-		var located: Dictionary = DialogicTimelineCatalog.get_path_for_id(LOAD_TIMELINE_ID)
-		assert_true(located.get("ok", false))
-		if not located.get("ok", false): return false
-		_path = located.value.path
-		_original_timeline = load(_path)
 		_runtime.Styles.load_style("res://dialogic/styles/witnessed_caption_style.tres", null, true, false)
 	_fixture("Synthetic native Pause fixture preserves this overflowing current caption. ".repeat(30))
 	var context: Dictionary = {"kind": "ending", "ending_id": "alone"} if load_fixture else _sylvia_hospital_context()
@@ -616,25 +605,22 @@ func test_witnessed_recovery_refuses_pause_and_backup_before_session_capture() -
 		"the same mounted narrative source admits Pause before recovery")
 	var reading := _reading_state()
 	var revision: int = _profile_owner.get_profile_revision()
-	for fatal: bool in [false, true]:
-		# Inject only the logical recovery owner here. The production Skip integration
-		# separately creates the same custody through a real failed Profile write.
-		_caption.set("_reading_recovery", {"fatal": fatal})
-		var captures: int = _load_run.session_captures
-		assert_false(_global_router.can_open_witnessed_backup_load(_caption),
-			"recovery has priority over direct Backup admission")
-		var paused: Dictionary = _load_controller.capture_pause_source()
-		assert_false(paused.get("ok", true), "determinate and fatal recovery both refuse Pause")
-		assert_eq(_load_run.session_captures, captures,
-			"a recovery refusal performs no session capture or suspension work")
-		assert_false(_caption.capture_pause_view({"source": "recovery-probe"}).get("ok", true))
-		if not paused.get("ok", true):
-			var requested: Dictionary = await _load_controller.request_pause()
-			assert_eq(requested.get("code"), &"pause_recovery_active")
-			assert_false(get_tree().paused)
-		assert_eq(_reading_state(), reading)
-		assert_eq(_profile_owner.get_profile_revision(), revision)
-		_caption.set("_reading_recovery", {})
+	_caption.set("_reading_recovery", {"fatal": true})
+	var captures: int = _load_run.session_captures
+	assert_false(_global_router.can_open_witnessed_backup_load(_caption),
+		"recovery has priority over direct Backup admission")
+	var paused: Dictionary = _load_controller.capture_pause_source()
+	assert_false(paused.get("ok", true), "restart-required state refuses Pause")
+	assert_eq(_load_run.session_captures, captures,
+		"a recovery refusal performs no session capture or suspension work")
+	assert_false(_caption.capture_pause_view({"source": "recovery-probe"}).get("ok", true))
+	if not paused.get("ok", true):
+		var requested: Dictionary = await _load_controller.request_pause()
+		assert_eq(requested.get("code"), &"pause_recovery_active")
+		assert_false(get_tree().paused)
+	assert_eq(_reading_state(), reading)
+	assert_eq(_profile_owner.get_profile_revision(), revision)
+	_caption.set("_reading_recovery", {})
 	assert_true(_load_controller.capture_pause_source().get("ok", false),
 		"the still-current source admits Pause after recovery custody is released")
 
@@ -646,7 +632,7 @@ func test_later_same_viewport_recovery_blocks_load_while_subviewport_recovery_do
 	get_tree().root.add_child(later_caption)
 	await get_tree().process_frame
 	later_caption.set_process(false)
-	later_caption.set("_reading_recovery", {"fatal": false})
+	later_caption.set("_reading_recovery", {"fatal": true})
 	assert_eq(_load_controller.call("_find_caption", get_tree().root), _caption,
 		"the installed normal source precedes the later recovery in the same viewport")
 	assert_true(_global_router.can_open_witnessed_backup_load(_caption),
@@ -670,7 +656,7 @@ func test_later_same_viewport_recovery_blocks_load_while_subviewport_recovery_do
 	foreign_viewport.add_child(foreign_caption)
 	await get_tree().process_frame
 	foreign_caption.set_process(false)
-	foreign_caption.set("_reading_recovery", {"fatal": false})
+	foreign_caption.set("_reading_recovery", {"fatal": true})
 	captures = _load_run.session_captures
 	var captured: Dictionary = _load_controller.capture_pause_source()
 	assert_true(captured.get("ok", false),

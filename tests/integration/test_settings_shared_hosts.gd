@@ -340,6 +340,7 @@ func test_title_caches_settings_and_shared_return_preserves_capture_then_restore
 	await _settle()
 	var row: Button = menu.get_node("%SettingButton")
 	await _click(row)
+	await wait_until(func(): return is_instance_valid(menu.get("_setting_instance")), 10.0)
 	var app: Control = menu.get("_setting_instance")
 	assert_not_null(app)
 	if app == null: return
@@ -453,6 +454,7 @@ func test_title_settings_uncertain_storage_refuses_home_and_cached_host_reactiva
 	_surface.add_child(menu)
 	await _settle()
 	await _click(menu.get_node("%SettingButton"))
+	await wait_until(func(): return is_instance_valid(menu.get("_setting_instance")), 10.0)
 	var app: Control = menu.get("_setting_instance")
 	assert_not_null(app)
 	if app == null: return
@@ -551,8 +553,7 @@ func _assert_uncertainty_presentation(content: Control) -> void:
 	assert_true(recovery.is_visible_in_tree())
 	assert_true(recovery.is_presented())
 	assert_eq(recovery.message_label.text, _localization.t("settings.status.uncertain"))
-	assert_false(recovery.retry_button.visible, "no unproven live retry is offered")
-	assert_false(recovery.cancel_button.visible, "Back cannot claim a proven rollback")
+	assert_true(recovery.find_children("*", "BaseButton").is_empty())
 
 
 func _click_settings_toggle(content: Control, toggle: CheckBox) -> void:

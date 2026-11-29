@@ -61,7 +61,7 @@ func _prepare_manifest_font(profile_id: String) -> Dictionary:
 	if _localization != null and _localization.has_method("get_font_paths"):
 		font_paths = _localization.get_font_paths(profile_id)
 	else:
-		var loaded: Dictionary = CATALOG.load_bundle("res://localization/manifest.json")
+		var loaded: Dictionary = CATALOG.load_bundle()
 		if not loaded.get("ok", false):
 			return loaded
 		font_paths = CATALOG.font_paths_for_profile(loaded["value"]["manifest"], profile_id)

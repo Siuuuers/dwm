@@ -5,6 +5,8 @@ on:
     paths:
       - '**/*.gd'
       - '**/*.py'
+      - 'localization/manifest.json'
+      - 'localization/ui/*.json'
       - '.github/workflows/*.yml'
       - '.github/workflows/*.yaml'
       - 'docs/agent/2026-11-03-ci-efficiency-handoff.md'
@@ -32,6 +34,12 @@ jobs:
         run: |
           git update-index --force-remove -- .claude/skills/godot-prompter/1.10.0 .claude/skills/superpowers/6.1.1
           git submodule foreach --recursive 'true'
+      - name: Validate changed UI catalogs
+        run: |
+          if ! git diff --quiet HEAD^ HEAD -- localization/manifest.json localization/ui tools/localization/validate_ui_catalogs.py; then
+            git sparse-checkout add localization/ui tools/localization
+            python3 tools/localization/validate_ui_catalogs.py
+          fi
       - name: Check lint rules
         run: python3 -m unittest discover -s tools/lint -p 'test_*.py'
       - name: Check History dependencies

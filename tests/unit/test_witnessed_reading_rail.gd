@@ -238,9 +238,8 @@ class NextHost extends "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd":
 	func _complete_next_presentation() -> void:
 		trace.append("release")
 		_next_pending = false
-	func _finish_reading_command(request: Dictionary, result: Dictionary, retry: bool) -> void:
-		completed.append({"request": request.duplicate(true), "result": result.duplicate(true), "retry": retry})
-		_reading_retry_in_progress = false
+	func _finish_reading_command(request: Dictionary, result: Dictionary) -> void:
+		completed.append({"request": request.duplicate(true), "result": result.duplicate(true)})
 
 class NextAuto extends Node:
 	var host: NextHost
@@ -289,7 +288,7 @@ func test_next_rechecks_source_after_auto_off_and_submits_only_its_exact_frontie
 	assert_eq(fixture.host.completed[0].result, fixture.bridge.result)
 	assert_eq(fixture.host.trace, ["auto_off", "custody", "request", "release"])
 	assert_eq(fixture.bridge.requested, expected)
-	assert_eq(fixture.request.profile_revision, 9, "storage Retry retains the committed Auto revision")
+	assert_eq(fixture.request.profile_revision, 9, "Next uses the committed Auto revision")
 	assert_eq(fixture.request.stage, &"next")
 	assert_false(fixture.host._next_pending, "one shot releases local custody after the Bridge settles")
 	assert_true(fixture.host._next_request.is_empty())
@@ -305,14 +304,13 @@ func test_next_completion_requires_exact_source_and_current_callback_generation(
 	assert_true(fixture.host.completed.is_empty())
 	fixture.host._retire_next_request()
 	assert_eq(fixture.bridge.get_signal_connection_list("next_request_finished").size(), 0)
-	assert_true(fixture.host._execute_reading_command(fixture.request, true).pending)
+	assert_true(fixture.host._execute_reading_command(fixture.request).pending)
 	old_callback.call(fixture.request.frontier, fixture.bridge.result)
 	assert_true(fixture.host._next_pending, "retired callback cannot settle a later retry of identical bytes")
 	assert_true(fixture.host.completed.is_empty())
 	fixture.bridge.next_request_finished.emit(fixture.request.frontier, fixture.bridge.result)
 	assert_false(fixture.host._next_pending)
 	assert_eq(fixture.host.completed.size(), 1)
-	assert_true(fixture.host.completed[0].retry)
 	fixture.bridge.next_request_finished.emit(fixture.request.frontier, fixture.bridge.result)
 	assert_eq(fixture.host.completed.size(), 1, "the terminal notification cannot be consumed twice")
 

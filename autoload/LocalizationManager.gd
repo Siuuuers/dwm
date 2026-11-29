@@ -37,7 +37,7 @@ func configure_mutation_gate(gate: Object) -> Dictionary:
 	return _success({"gate_instance_id": gate.get_instance_id(), "already_configured": already_configured})
 
 
-func initialize(profile: Node, manifest_path: String = "res://localization/manifest.json") -> Dictionary:
+func initialize(profile: Node) -> Dictionary:
 	if _readiness != &"uninitialized":
 		return _fail(&"already_initialized")
 	if profile == null or not profile.has_method("prepare_locale_preference"):
@@ -46,7 +46,7 @@ func initialize(profile: Node, manifest_path: String = "res://localization/manif
 
 	_readiness = &"initializing"
 	_profile = profile
-	var loaded: Dictionary = CATALOG.load_bundle(manifest_path)
+	var loaded: Dictionary = CATALOG.load_bundle()
 	if not loaded.get("ok", false):
 		_readiness = &"failed"
 		return loaded
@@ -477,14 +477,7 @@ func _warn_once(kind: StringName, key: String) -> void:
 func _lookup(key: String) -> Variant:
 	if _locale_id.is_empty():
 		return null
-	var catalogs: Dictionary = _catalog_store["catalogs"]
-	var cursor: Variant = _locale_id
-	while cursor != null:
-		var text: Variant = catalogs[cursor].get(key)
-		if text != null:
-			return text
-		cursor = _locale_record_in_bundle(_catalog_store, cursor)["fallback_locale"]
-	return null
+	return _catalog_store["catalogs"][_locale_id].get(key)
 
 
 func _resolve_locale_in_bundle(bundle: Dictionary, input: String) -> String:

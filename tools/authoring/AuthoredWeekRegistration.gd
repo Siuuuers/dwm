@@ -31,6 +31,7 @@ static func prepare(source_path: String = SOURCE_PATH) -> Dictionary:
 	bundle.caption_registry.entries = []
 	bundle.scene_programme.entries = []
 	bundle.scene_programme["story_days"] = {}
+	bundle.scene_programme["day_openers"] = source.day_openers
 	bundle.targets = []
 	bundle.challenges = source.challenges.duplicate(true)
 	bundle.board_profiles = [{"board_profile_id": "week.canonical_solo", "board_kind": "solo_challenge",
@@ -57,6 +58,8 @@ static func prepare(source_path: String = SOURCE_PATH) -> Dictionary:
 		var id: String = spec.entry_id
 		if typeof(spec.get("story_day")) != TYPE_INT or spec.story_day < 1 or spec.story_day > 7:
 			return {"ok": false, "code": "authored_story_day_invalid"}
+		if not source.day_openers.has(str(spec.story_day)):
+			return {"ok": false, "code": &"story_day_opener_missing", "path": spec.path, "reference": str(spec.story_day)}
 		bundle.scene_programme.story_days[id] = spec.story_day
 		var compiled: Dictionary = ADAPTER._compile_scene_programme_in_registration(spec.path, id, ids, spec.markers, parsed_sources)
 		if not compiled.ok: return compiled

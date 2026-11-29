@@ -73,6 +73,34 @@ func _click(index: int) -> void:
 	_pointer(index, true)
 	_pointer(index, false)
 
+func test_debug_first_reveal_prepares_only_while_the_panel_can_interact() -> void:
+	_fixture.state.inventory = {"debug_key": 1}
+	assert_true(_panel.worksheet.set_always_fit(true))
+	_click(200)
+	assert_eq(_panel.public_view.phase, "preparing")
+	if _panel.public_view.phase != "preparing": return
+	_panel.set_interaction_blocked(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_panel.close_panel()
+	_panel.set_interaction_blocked(false)
+	await get_tree().process_frame
+	assert_eq(_port.calls.size(), 1)
+	assert_true(_panel.open_panel())
+	get_tree().paused = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().paused = false
+	assert_eq(_port.calls.size(), 1)
+	for frame in 300:
+		var calls_before := _port.calls.size()
+		await get_tree().process_frame
+		assert_lte(_port.calls.size() - calls_before, 1)
+		if _panel.public_view.phase != "preparing": break
+	assert_true(_panel.public_view.phase in ["active", "terminal"])
+	assert_gt(_port.calls.size(), 1)
+	if _fixture.record().board != null: assert_has(_fixture.record().board.revealed_indices, 200)
+
 func test_opening_and_refreshing_present_unstarted_owner_board_without_start() -> void:
 	assert_eq(_panel.public_view.phase, "never_started")
 	assert_eq(_panel.public_view.actions, ["reveal"])

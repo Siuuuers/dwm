@@ -183,7 +183,7 @@ func _capture_failure(recovery: Control, state: String) -> bool:
 	await _frames()
 	var message: Label = recovery.message_label
 	if not _check(message.text == _localization.t("settings.status.uncertain")
-		and not recovery.retry_button.visible and not recovery.cancel_button.visible,
+		and recovery.find_children("*", "BaseButton").is_empty(),
 		"uncertainty copy or no-Retry presentation diverged"): return false
 	var measurements: Array[Dictionary] = []
 	if not _measure_text(recovery, 100, measurements): return false
@@ -192,8 +192,7 @@ func _capture_failure(recovery: Control, state: String) -> bool:
 	if not _check(_viewport.get_texture().get_image().save_png(_folder.path_join(name)) == OK, "cannot save uncertainty capture"): return false
 	_records.append({"file": name, "state": state, "message": message.text,
 		"text_metrics": measurements, "input_blocked": not _content.is_interaction_enabled(),
-		"departure_blocked": _content.is_departure_blocked(), "retry": recovery.retry_button.visible,
-		"cancel": recovery.cancel_button.visible, "file_operations": _files.operation_count()})
+		"departure_blocked": _content.is_departure_blocked(), "actions": recovery.find_children("*", "BaseButton").size(), "file_operations": _files.operation_count()})
 	return true
 
 func _mount(locale: String, percent: int, in_pause: bool) -> bool:

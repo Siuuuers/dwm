@@ -261,6 +261,7 @@ static func validate_scene_registration_passages(bundle: Dictionary) -> Dictiona
 	var programme: Dictionary = bundle.scene_programme
 	var programme_keys := ["kind", "schema_version", "entries"]
 	if programme.has("story_days"): programme_keys.append("story_days")
+	if programme.has("day_openers"): programme_keys.append("day_openers")
 	if not _scene_exact(programme, programme_keys) or programme.kind != "scene_programme" \
 			or typeof(programme.schema_version) != TYPE_INT or programme.schema_version != 1: return _scene_fail("programme shape")
 	var story_days := SCENE_EVENTS.validate_story_days(programme)

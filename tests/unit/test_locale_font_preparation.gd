@@ -23,7 +23,7 @@ func test_registered_root_uses_current_owner_font_evidence_and_propagates_refusa
 	owner.free()
 
 func test_font_paths_cover_real_fallbacks_and_are_detached() -> void:
-	var loaded: Dictionary = CATALOG.load_bundle("res://localization/manifest.json")
+	var loaded: Dictionary = CATALOG.load_bundle()
 	assert_true(loaded.get("ok", false))
 	var owner := MANAGER.new()
 	owner._catalog_store = loaded.value

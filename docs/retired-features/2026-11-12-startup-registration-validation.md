@@ -8,3 +8,7 @@ debug fixture checks, saved-data fields and recovery behavior remain.
 
 Caller audit, ownership tests and matched measurements:
 [direct registration evidence](../agent/2026-11-12-direct-registration.md).
+
+## UI catalogs
+
+All five shipped UI catalogs provide the full message set. Packaging verifies their keys and named placeholders. The game reads the bundled JSON and looks up each UI key in the selected locale. An unknown key reports the missing-key diagnostic, and formatting still checks the arguments supplied by the caller.

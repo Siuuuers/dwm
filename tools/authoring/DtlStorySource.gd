@@ -126,7 +126,9 @@ static func prepare_texts(source: Dictionary, texts: Dictionary) -> Dictionary:
 				thought_pending = false
 	if first.is_empty(): return _error("story_start_missing", str(source.get("timeline_root", "")), 1)
 	var targets := {}
-	for id: String in locations: targets["target." + id] = true
+	for entry: Dictionary in entries: targets["target." + entry.entry_id] = entry
+	var first_day: int = targets["target." + first].story_day
+	var day_openers := {str(first_day): first}
 	for entry: Dictionary in entries:
 		for marker: Dictionary in entry.markers:
 			var referenced: Array = []
@@ -134,19 +136,29 @@ static func prepare_texts(source: Dictionary, texts: Dictionary) -> Dictionary:
 				if key == "target_id" or key.ends_with("_target_id"): referenced.append(marker.payload[key])
 			for option: Dictionary in marker.payload.get("options", []): referenced.append(option.target_id)
 			for target: Variant in referenced:
-				if not targets.has(target):
-					var location: Dictionary = marker_locations[marker.marker_id]
-					return _error("story_target_missing", location.path, location.line, str(target))
+				var checked := _check_target(targets, target, entry.story_day, day_openers, marker_locations[marker.marker_id])
+				if not checked.ok: return checked
 	for challenge: Dictionary in challenges:
 		var location: Dictionary = challenge_locations[challenge.challenge_id]
 		for target: Variant in challenge.targets.values():
-			if not targets.has(target): return _error("story_target_missing", location.path, location.line, str(target))
+			var checked := _check_target(targets, target, targets["target." + challenge.entry_id].story_day, day_openers, location)
+			if not checked.ok: return checked
 		for marker_key: String in ["playable_marker_id", "end_marker_id"]:
 			if not marker_locations.has(challenge[marker_key]):
 				return _error("story_challenge_marker_missing", location.path, location.line, challenge[marker_key])
 	var result := source.duplicate(true)
-	result.merge({"entries": entries, "challenges": challenges, "first_entry_id": first, "library_memberships": memberships}, true)
+	result.merge({"entries": entries, "challenges": challenges, "first_entry_id": first, "day_openers": day_openers, "library_memberships": memberships}, true)
 	return {"ok": true, "value": result, "locations": locations}
+
+static func _check_target(targets: Dictionary, target: Variant, source_day: int, openers: Dictionary, location: Dictionary) -> Dictionary:
+	if not targets.has(target): return _error("story_target_missing", location.path, location.line, str(target))
+	var entry: Dictionary = targets[target]
+	if entry.story_day != source_day:
+		var day := str(entry.story_day)
+		if openers.has(day) and openers[day] != entry.entry_id:
+			return _error("story_day_opener_ambiguous", location.path, location.line, str(target))
+		openers[day] = entry.entry_id
+	return {"ok": true}
 
 static func _error(code: String, path: String, line: int, reference: String = "") -> Dictionary:
 	return {"ok": false, "code": code, "path": path, "line": line, "reference": reference}

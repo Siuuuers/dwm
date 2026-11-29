@@ -252,11 +252,14 @@ func load_content_update() -> void:
 		var expected := UPDATE.line("update.four" if case_id == "history" else "update.one",
 			"last" if case_id == "invalid_choice" else "middle")
 		if case_id == "deleted_line": expected = UPDATE.line("update.one", "anchor")
-		if case_id == "deleted_checkpoint": expected = UPDATE.line("Day1", "anchor")
+		if case_id == "deleted_checkpoint": expected = UPDATE.line("Day1", "new_opener")
 		if not await _wait_line(expected): return
 		if case_id == "wording": assert_eq(_native_observation().text, "TEST update.one middle revised.")
 		await _history_assertions(proof)
 		if case_id == "deleted_checkpoint":
+			for section: Dictionary in proof.reading.history_sections:
+				assert_false(bridge._reading_session._caption_variants_by_line.has(section.checkpoint_id))
+			assert_true(proof.snapshot.gameplay.scene_choices.has("TEST.choice.Day1"))
 			if not await _walk_to(UPDATE.line("update.one", "last")): return
 			_assert_gameplay_preserved(proof.snapshot.gameplay)
 		if case_id == "invalid_choice":

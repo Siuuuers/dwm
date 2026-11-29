@@ -8,7 +8,9 @@ Earlier development saves need no migration. Reject incompatible required state.
 
 If a shipped story registration removes the saved caption, Load resumes at the
 newest surviving checkpoint in the slot's retained reading history. If none
-survives, Load reports the missing caption. Moving the reading position keeps
+survives, Load resumes at the first caption of the saved day’s opening entry.
+The story export records that entry from the authored start or the transition
+into the day. Moving the reading position keeps
 the slot's gameplay, board, purchases, and claimed rewards.
 
 Start makes a Challenge available. Finish resolves never-started, unfinished,

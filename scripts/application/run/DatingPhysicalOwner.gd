@@ -1467,9 +1467,9 @@ func _scene_prepare() -> Dictionary:
 	var plain: Dictionary = ENVELOPE.plain_frontier(advanced.value.preparation)
 	if not plain.ok: return plain
 	var frontier: Dictionary = plain.value
-	if frontier.status in ["searching", "exhausted"]:
+	if frontier.status == "searching":
 		_record.envelope.preparation = frontier
-		_record.phase = "preparation_failed" if frontier.status == "exhausted" else "preparing"
+		_record.phase = "preparing"
 	elif frontier.status == "certified":
 		var layout := {"schema_version": 1, "width": int(_record.spec.width), "height": int(_record.spec.height),
 			"mine_indices": frontier.candidate_state.mine_indices, "mine_count": int(frontier.candidate_state.mine_count)}

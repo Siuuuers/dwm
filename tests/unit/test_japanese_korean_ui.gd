@@ -37,7 +37,7 @@ func test_real_registry_exposes_five_languages_with_two_selectable_drafts() -> v
 	assert_eq(manager.prepare_locale("xx-QA-unregistered").get("code"), &"unknown_locale")
 
 func test_both_catalogs_cover_all_source_ids_and_exact_placeholders() -> void:
-	var loaded: Dictionary = CATALOG.load_bundle("res://localization/manifest.json")
+	var loaded: Dictionary = CATALOG.load_bundle()
 	assert_true(loaded.get("ok", false), str(loaded))
 	if not loaded.get("ok", false): return
 	var source: Dictionary = _message_map(loaded.value.catalogs.en)
@@ -138,7 +138,7 @@ func test_five_language_round_trip_updates_real_presentation_without_losing_pref
 
 
 func test_fusion_fonts_contain_every_catalog_glyph_without_system_or_font_fallback() -> void:
-	var loaded: Dictionary = CATALOG.load_bundle("res://localization/manifest.json")
+	var loaded: Dictionary = CATALOG.load_bundle()
 	assert_true(loaded.get("ok", false))
 	if not loaded.get("ok", false): return
 	for language: String in ["ja", "ko"]:

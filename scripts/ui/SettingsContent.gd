@@ -670,14 +670,13 @@ func _present_profile_write_uncertainty() -> void:
 	add_child(_write_recovery)
 	_write_recovery.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var profile: Variant = _services.get("profile")
-	if not _write_recovery.bind_owners(_services.get("localization"), _services.get("input"), func() -> bool: return false): return
+	if not _write_recovery.bind_localization(_services.get("localization")): return
 	if not _write_recovery.configure_presentation(current_locale(),
 		int(profile.get_preference(&"preferences.accessibility.text_size", 100)), String(get_palette_id()),
 		bool(profile.get_preference(&"preferences.accessibility.high_contrast", false)),
 		String(profile.get_preference(&"preferences.accessibility.colour_differentiation", "standard")),
-		bool(profile.get_preference(&"preferences.accessibility.large_targets", false)),
 		String(profile.get_preference(&"preferences.accessibility.font_style", "pixel"))): return
-	_write_recovery.present(false, false, &"settings")
+	_write_recovery.present(&"settings")
 
 
 func select_category(category: String) -> void:

@@ -11,14 +11,14 @@ static func validate_manifest(manifest: Dictionary) -> Dictionary:
 	for record_value in manifest["locales"]:
 		if typeof(record_value) != TYPE_DICTIONARY: return _fail("invalid_locale_record")
 		var record: Dictionary = record_value
-		if not _exact_keys(record, ["id", "native_name", "fallback_locale", "release_status", "selectable", "ui_file", "font_profile", "layout_direction"]): return _fail("invalid_locale_record")
+		if not _exact_keys(record, ["id", "native_name", "release_status", "selectable", "ui_file", "font_profile", "layout_direction"]): return _fail("invalid_locale_record")
 		var id: String = record["id"]
 		if id.is_empty() or records.has(id): return _fail("duplicate_locale_id")
 		if not _safe_relative(record["ui_file"]): return _fail("invalid_locale_path")
 		if record["layout_direction"] not in ["ltr", "rtl"] or record["release_status"] not in ["source", "draft", "released"]: return _fail("invalid_locale_record")
 		records[id] = record
 		if record["release_status"] == "source": source_count += 1
-	if source_count != 1 or not records.has(manifest["source_locale"]) or records[manifest["source_locale"]]["release_status"] != "source" or records[manifest["source_locale"]]["fallback_locale"] != null: return _fail("invalid_source_locale")
+	if source_count != 1 or not records.has(manifest["source_locale"]) or records[manifest["source_locale"]]["release_status"] != "source": return _fail("invalid_source_locale")
 	var aliases := {}
 	for alias_value in manifest["aliases"]:
 		if typeof(alias_value) != TYPE_DICTIONARY or not _exact_keys(alias_value, ["input", "locale"]): return _fail("invalid_alias")
@@ -33,9 +33,13 @@ static func validate_manifest(manifest: Dictionary) -> Dictionary:
 		fonts[font_value["id"]] = font_value
 	for id in records:
 		if not fonts.has(records[id]["font_profile"]): return _fail("unknown_font_profile")
-		if not _chain_terminates(id, records, "fallback_locale", manifest["source_locale"]): return _fail("locale_fallback_cycle")
 	for id in fonts:
-		if not _chain_terminates(id, fonts, "fallback_profile"): return _fail("font_fallback_cycle")
+		var seen := {}
+		var cursor: Variant = id
+		while cursor != null:
+			if seen.has(cursor) or not fonts.has(cursor): return _fail("font_fallback_cycle")
+			seen[cursor] = true
+			cursor = fonts[cursor]["fallback_profile"]
 	return {"ok": true}
 
 static func _message_placeholders(catalog: Dictionary, expected_locale: String) -> Dictionary:
@@ -97,13 +101,4 @@ static func _safe_relative(path: Variant) -> bool:
 	if typeof(path) != TYPE_STRING or path.is_empty() or path.is_absolute_path() or ":" in path or "\\" in path: return false
 	var parts: PackedStringArray = (path as String).split("/", true)
 	return "" not in parts and "." not in parts and ".." not in parts and (path as String).simplify_path() == path
-static func _chain_terminates(start: String, records: Dictionary, key: String, required_terminal: Variant = null) -> bool:
-	var seen := {}
-	var cursor: Variant = start
-	while cursor != null:
-		if seen.has(cursor) or not records.has(cursor): return false
-		seen[cursor] = true
-		if cursor == required_terminal: return records[cursor][key] == null
-		cursor = records[cursor][key]
-	return required_terminal == null
 static func _fail(code: StringName) -> Dictionary: return {"ok": false, "code": code, "message": String(code)}

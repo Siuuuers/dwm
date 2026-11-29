@@ -18,12 +18,12 @@ static func check(state: Dictionary) -> Dictionary:
 	if not shape.get("ok", false):
 		return shape
 	if not _KERNEL.is_legal_status(state.get("status")):
-		return _fail(&"preparation_status_invalid", "status must be searching, certified, or exhausted",
+		return _fail(&"preparation_status_invalid", "status must be searching or certified",
 			{"status": state.get("status")})
 	var status: StringName = StringName(state["status"])
 
-	if not (state["mode"] is StringName or state["mode"] is String) or not _KERNEL.MODES.has(StringName(state["mode"])):
-		return _fail(&"preparation_mode_invalid", "mode must be candidate_search or fallback_construction", {})
+	if not (state["mode"] is StringName or state["mode"] is String) or StringName(state["mode"]) != _KERNEL.MODE_CANDIDATE_SEARCH:
+		return _fail(&"preparation_mode_invalid", "mode must be candidate_search", {})
 
 	var spec: Dictionary = state["spec"]
 	var spec_check := _BOARD_SCHEMA.check_spec(spec, true)
@@ -108,11 +108,6 @@ static func check_advance(current: Dictionary, slice_result: Dictionary) -> Dict
 	if int(next_state["operations_used"]) < int(current["operations_used"]):
 		return _fail(&"preparation_operations_used_regressed",
 			"operations_used must never decrease across a slice", {})
-	var next_status: StringName = StringName(next_state["status"])
-	if next_status != _KERNEL.STATUS_SEARCHING and next_status != _KERNEL.STATUS_CERTIFIED \
-			and next_status != _KERNEL.STATUS_EXHAUSTED:
-		return _fail(&"preparation_status_invalid", "illegal status transition", {})
-
 	return {"ok": true}
 
 

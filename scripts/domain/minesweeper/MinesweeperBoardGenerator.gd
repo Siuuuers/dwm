@@ -6,46 +6,9 @@ const _KERNEL := preload("res://scripts/domain/minesweeper/MinesweeperGeneratorK
 const _PREPARATION := preload("res://scripts/domain/minesweeper/MinesweeperPreparationState.gd")
 const _BOARD_SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const _REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
-const _VERIFIER := preload("res://scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd")
 const _RNG := preload("res://scripts/domain/minesweeper/DeterministicRng32.gd")
-const _STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
-
-static var _budget_manifest_bytes := PackedByteArray()
-static var _budget_manifest_cache: Dictionary = {}
-
-static var _fallback_manifest_bytes := PackedByteArray()
-static var _fallback_manifest_cache: Dictionary = {}
-
+const SLICE_OPERATION_BUDGET := 1024
 const _DISPOSITIONS: Array[String] = ["hatred", "upset", "amused"]
-
-const BUDGET_MANIFEST_PATH := "res://data/manifests/minesweeper_generator_budget.v1.json"
-const FALLBACK_MANIFEST_PATH := "res://data/manifests/minesweeper_certified_fallbacks.v1.json"
-const _DIFFICULTY_MANIFEST_PATH := "res://data/manifests/minesweeper_difficulties.v1.json"
-const _BUDGET_SCHEMA_PATH := "res://data/schemas/minesweeper-generator-budget.schema.json"
-const _RNG_SOURCE_PATH := "res://scripts/domain/minesweeper/DeterministicRng32.gd"
-
-const _BUDGET_KEYS := [
-	"schema_version", "benchmark_corpus_sha256", "device_evidence", "source_sha256", "rows",
-	"slice_operation_budget", "search_operation_budget", "reserved_fallback_operation_budget",
-	"hard_operation_budget",
-]
-const _DEVICE_EVIDENCE_KEYS := ["declaration", "os_version", "cpu_model", "logical_processor_count", "godot_version"]
-const _SOURCE_SHA256_KEYS := [
-	"difficulty_manifest", "rng", "reducer", "kernel", "verifier", "tooling_limits",
-	"fallback_builder", "fallback_manifest", "benchmark_tool", "budget_schema",
-]
-const _FRESHNESS_CHECKED_SOURCES := {
-	"rng": _RNG_SOURCE_PATH, "difficulty_manifest": _DIFFICULTY_MANIFEST_PATH,
-	"budget_schema": _BUDGET_SCHEMA_PATH, "fallback_manifest": FALLBACK_MANIFEST_PATH,
-}
-const _ROW_KEYS := [
-	"kind", "case_id", "difficulty_id", "capability_ids", "nonce_ordinal", "forced_cell",
-	"first_cell_zero", "candidate_operations", "search_operations", "fallback_validation_operations",
-]
-const _FALLBACK_MANIFEST_KEYS := [
-	"schema_version", "kind", "registry_version", "generator_version", "verifier_version", "records",
-]
-const _FALLBACK_RECORD_KEYS := ["difficulty_id", "forced_cell", "first_cell_zero", "mine_indices", "mine_count"]
 
 
 static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dictionary:
@@ -121,13 +84,6 @@ static func begin_debug_at_cell(spec: Dictionary, first_cell: int) -> Dictionary
 
 
 static func _begin_debug(spec: Dictionary, first_cell: Variant) -> Dictionary:
-	var budget_loaded := _load_budget_manifest()
-	if not budget_loaded.get("ok", false):
-		return budget_loaded
-	var fallback_loaded := _load_fallback_manifest()
-	if not fallback_loaded.get("ok", false):
-		return fallback_loaded
-
 	var spec_check: Dictionary = _BOARD_SCHEMA.check_spec(spec)
 	if not spec_check.get("ok", false):
 		return spec_check
@@ -162,290 +118,18 @@ static func _begin_debug(spec: Dictionary, first_cell: Variant) -> Dictionary:
 
 
 static func run_debug_slice(current: Dictionary) -> Dictionary:
-	var budget_loaded := _load_budget_manifest()
-	if not budget_loaded.get("ok", false):
-		return budget_loaded
-	var budget := _budget_manifest_cache
-
-	var preparation_check: Dictionary = _PREPARATION.check(current)
-	if not preparation_check.get("ok", false):
+	var preparation_check := _PREPARATION.check(current)
+	if not preparation_check.ok:
 		return preparation_check
-	if StringName(current["status"]) != _KERNEL.STATUS_SEARCHING:
+	if StringName(current.status) != _KERNEL.STATUS_SEARCHING:
 		return _fail(&"preparation_not_searching", "run_debug_slice requires a searching preparation", {})
 
-	var spec: Dictionary = current["spec"]
-	var total_cells: int = int(spec["width"]) * int(spec["height"])
-	var operations_used: int = int(current["operations_used"])
-	var search_budget: int = int(budget["search_operation_budget"])
-	var hard_budget: int = int(budget["hard_operation_budget"])
-	if operations_used >= hard_budget:
-		return _fail(&"hard_operation_budget_exceeded", "cumulative operations already reached the hard budget", {})
-
-	var remaining_search: int = search_budget - operations_used
-	if remaining_search >= total_cells:
-		var slice_budget: int = int(budget["slice_operation_budget"])
-		var call_limit: int = mini(slice_budget, remaining_search)
-		var advanced: Dictionary = _KERNEL.advance(current, call_limit)
-		if not advanced.get("ok", false):
-			return advanced
-		var checked := _PREPARATION.check_advance(current, advanced)
-		return advanced if checked.ok else checked
-
-	var fallback_loaded := _load_fallback_manifest()
-	if not fallback_loaded.get("ok", false):
-		return fallback_loaded
-	return _adopt_fallback(current, budget, _fallback_manifest_cache.records)
-
-
-static func _adopt_fallback(current: Dictionary, budget: Dictionary, fallback_records: Array) -> Dictionary:
-	var spec: Dictionary = current["spec"]
-	var difficulty_id: String = String(spec["difficulty_id"])
-	var forced_cell: int = int(current["forced_cell"])
-	var capability_ids: Array = spec["capability_ids"]
-	var first_cell_zero: bool = capability_ids.has("first_cell_zero")
-
-	var record: Variant = null
-	for entry: Variant in fallback_records:
-		var candidate_record: Dictionary = entry
-		if String(candidate_record["difficulty_id"]) == difficulty_id \
-				and int(candidate_record["forced_cell"]) == forced_cell \
-				and bool(candidate_record["first_cell_zero"]) == first_cell_zero:
-			record = candidate_record
-			break
-	if record == null:
-		return _fail(&"fallback_entry_missing", "no certified fallback entry matches this forced cell",
-			{"difficulty_id": difficulty_id, "forced_cell": forced_cell, "first_cell_zero": first_cell_zero})
-	var fallback_record: Dictionary = record
-
-	var reserved_budget: int = int(budget["reserved_fallback_operation_budget"])
-	var hard_budget: int = int(budget["hard_operation_budget"])
-	var operations_used: int = int(current["operations_used"])
-	if operations_used + reserved_budget > hard_budget:
-		return _fail(&"hard_operation_budget_exceeded",
-			"adopting the certified fallback would exceed the hard operation budget", {})
-
-	var width: int = int(spec["width"])
-	var height: int = int(spec["height"])
-	var mine_indices: Array = fallback_record["mine_indices"]
-	var layout := {"schema_version": 1, "width": width, "height": height,
-		"mine_indices": mine_indices, "mine_count": mine_indices.size()}
-	var revalidated: Dictionary = _VERIFIER.verify(layout, forced_cell, reserved_budget)
-	if not revalidated.get("ok", false):
-		return _fail(&"fallback_revalidation_failed",
-			"the certified fallback entry failed independent revalidation", {"cause": revalidated.get("code", &"")})
-	var operation_count: int = int((revalidated["value"] as Dictionary)["operation_count"])
-
-	var explosion_rng: RefCounted = _RNG.new()
-	var explosion_seed_result: Dictionary = explosion_rng.seed(
-		StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]))
-	if not explosion_seed_result.get("ok", false):
-		return explosion_seed_result
-	var explosion_restore: Dictionary = explosion_rng.prepare_restore(current["explosion_rng_state"])
-	if not explosion_restore.get("ok", false):
-		return explosion_restore
-	var dispositions: Array[String] = []
-	for _i in range(mine_indices.size()):
-		var sampled: Dictionary = explosion_rng.sample_bounded(_DISPOSITIONS.size())
-		if not sampled.get("ok", false):
-			return sampled
-		dispositions.append(_DISPOSITIONS[int((sampled["value"] as Dictionary)["result"])])
-
-	var owned_spec := spec.duplicate()
-	owned_spec.capability_ids = capability_ids.duplicate()
-	var certified_preparation := {
-		"status": _KERNEL.STATUS_CERTIFIED, "mode": current["mode"], "spec": owned_spec,
-		"forced_cell": forced_cell, "placement_rng_state": current["placement_rng_state"].duplicate(),
-		"debug_rng_state": current["debug_rng_state"].duplicate(),
-		"explosion_rng_state": explosion_rng.capture()["value"],
-		"extra_tier": current["extra_tier"], "candidate_ordinal": current["candidate_ordinal"],
-		"candidate_state": {
-			"mine_indices": mine_indices.duplicate(), "mine_count": mine_indices.size(), "mine_dispositions": dispositions,
-		},
-		"operations_used": operations_used + operation_count,
-		"slice_sequence": int(current["slice_sequence"]) + 1, "last_failure_code": current["last_failure_code"],
-	}
-	var wrapped := {"ok": true, "code": &"ok", "value": {"preparation": certified_preparation}, "receipt": {}}
-	var checked := _PREPARATION.check_advance(current, wrapped)
-	return wrapped if checked.ok else checked
-
-
-
-static func _load_budget_manifest() -> Dictionary:
-	if not FileAccess.file_exists(BUDGET_MANIFEST_PATH):
-		return _fail(&"generator_budget_unavailable", "the generator budget manifest is absent", {})
-	var bytes := FileAccess.get_file_as_bytes(BUDGET_MANIFEST_PATH)
-	var budget: Dictionary
-	if not _budget_manifest_cache.is_empty() and bytes == _budget_manifest_bytes:
-		budget = _budget_manifest_cache
-	else:
-		var parsed: Dictionary = _STRICT_JSON.parse_object(bytes.get_string_from_utf8())
-		if not parsed.get("ok", false):
-			return _fail(&"generator_budget_unavailable", "the generator budget manifest is not strict JSON", {})
-		budget = parsed["value"]
-		var schema_check := validate_budget_schema(budget)
-		if not schema_check.get("ok", false):
-			return _fail(&"generator_budget_unavailable", "the generator budget manifest failed schema validation",
-				{"cause": schema_check.get("code", &"")})
-	var freshness_check := _validate_budget_freshness(budget)
-	if not freshness_check.get("ok", false):
-		return _fail(&"generator_budget_unavailable", "the generator budget manifest is stale",
-			{"cause": freshness_check.get("code", &"")})
-	_budget_manifest_bytes = bytes
-	_budget_manifest_cache = budget
-	return {"ok": true}
-
-
-static func validate_budget_schema(budget: Dictionary) -> Dictionary:
-	var shape := _BOARD_SCHEMA.check_keys(budget, _BUDGET_KEYS, &"budget_member_set_invalid")
-	if not shape.get("ok", false):
-		return shape
-	if typeof(budget["schema_version"]) != TYPE_INT or int(budget["schema_version"]) != 1:
-		return _fail(&"budget_field_invalid", "schema_version must be exactly 1", {})
-	if not _is_sha256_hex(budget.get("benchmark_corpus_sha256")):
-		return _fail(&"budget_field_invalid", "benchmark_corpus_sha256 must be 64 lowercase hex characters", {})
-
-	var device: Variant = budget["device_evidence"]
-	if typeof(device) != TYPE_DICTIONARY:
-		return _fail(&"budget_field_invalid", "device_evidence must be an object", {})
-	var device_shape := _BOARD_SCHEMA.check_keys(device, _DEVICE_EVIDENCE_KEYS, &"budget_device_evidence_invalid")
-	if not device_shape.get("ok", false):
-		return device_shape
-	if String((device as Dictionary).get("declaration", "")) != "lowest_target_windows_v1":
-		return _fail(&"budget_field_invalid", "device_evidence.declaration is frozen", {})
-	if String((device as Dictionary).get("godot_version", "")) != "4.6.3.stable.mono":
-		return _fail(&"budget_field_invalid", "device_evidence.godot_version is frozen", {})
-	for text_field: String in ["os_version", "cpu_model"]:
-		if typeof((device as Dictionary)[text_field]) != TYPE_STRING or String((device as Dictionary)[text_field]).strip_edges().is_empty():
-			return _fail(&"budget_field_invalid", "device_evidence.%s must be nonblank" % text_field, {})
-	if typeof((device as Dictionary)["logical_processor_count"]) != TYPE_INT or int((device as Dictionary)["logical_processor_count"]) < 1:
-		return _fail(&"budget_field_invalid", "device_evidence.logical_processor_count must be >= 1", {})
-
-	var sources: Variant = budget["source_sha256"]
-	if typeof(sources) != TYPE_DICTIONARY:
-		return _fail(&"budget_field_invalid", "source_sha256 must be an object", {})
-	var sources_shape := _BOARD_SCHEMA.check_keys(sources, _SOURCE_SHA256_KEYS, &"budget_source_sha256_invalid")
-	if not sources_shape.get("ok", false):
-		return sources_shape
-	for key: String in _SOURCE_SHA256_KEYS:
-		if not _is_sha256_hex((sources as Dictionary)[key]):
-			return _fail(&"budget_field_invalid", "source_sha256.%s must be 64 lowercase hex characters" % key, {})
-
-	var rows: Variant = budget["rows"]
-	if typeof(rows) != TYPE_ARRAY:
-		return _fail(&"budget_field_invalid", "rows must be an array", {})
-	for entry: Variant in (rows as Array):
-		var row_check := _validate_row_shape(entry)
-		if not row_check.get("ok", false):
-			return row_check
-
-	for budget_field: String in ["slice_operation_budget", "search_operation_budget",
-			"reserved_fallback_operation_budget", "hard_operation_budget"]:
-		if typeof(budget[budget_field]) != TYPE_INT or int(budget[budget_field]) < 1:
-			return _fail(&"budget_field_invalid", "%s must be a positive integer" % budget_field, {})
-	if int(budget["hard_operation_budget"]) != int(budget["search_operation_budget"]) + int(budget["reserved_fallback_operation_budget"]):
-		return _fail(&"budget_formula_invalid", "hard_operation_budget must equal the exact sum", {})
-
-	return {"ok": true}
-
-
-static func _validate_row_shape(entry: Variant) -> Dictionary:
-	if typeof(entry) != TYPE_DICTIONARY:
-		return _fail(&"budget_row_invalid", "each row must be an object", {})
-	var row: Dictionary = entry
-	var shape := _BOARD_SCHEMA.check_keys(row, _ROW_KEYS, &"budget_row_member_set_invalid")
-	if not shape.get("ok", false):
-		return shape
-	if not (String(row["kind"]) == "search" or String(row["kind"]) == "fallback"):
-		return _fail(&"budget_row_invalid", "kind must be search or fallback", {})
-	if typeof(row["case_id"]) != TYPE_STRING or String(row["case_id"]).is_empty():
-		return _fail(&"budget_row_invalid", "case_id must be nonblank", {})
-	if typeof(row["capability_ids"]) != TYPE_ARRAY:
-		return _fail(&"budget_row_invalid", "capability_ids must be an array", {})
-	var nonce_ordinal: Variant = row["nonce_ordinal"]
-	if nonce_ordinal != null and (typeof(nonce_ordinal) != TYPE_INT or int(nonce_ordinal) < 0 or int(nonce_ordinal) > 255):
-		return _fail(&"budget_row_invalid", "nonce_ordinal must be null or 0..255", {})
-	if String(row["kind"]) == "search" and nonce_ordinal == null:
-		return _fail(&"budget_row_invalid", "a search row must carry a nonce_ordinal", {})
-	if String(row["kind"]) == "fallback" and nonce_ordinal != null:
-		return _fail(&"budget_row_invalid", "a fallback row must not carry a nonce_ordinal", {})
-	if typeof(row["forced_cell"]) != TYPE_INT or int(row["forced_cell"]) < 0:
-		return _fail(&"budget_row_invalid", "forced_cell must be a nonnegative integer", {})
-	if typeof(row["first_cell_zero"]) != TYPE_BOOL:
-		return _fail(&"budget_row_invalid", "first_cell_zero must be a boolean", {})
-	for op_field: String in ["candidate_operations", "search_operations", "fallback_validation_operations"]:
-		if typeof(row[op_field]) != TYPE_INT or int(row[op_field]) < 0:
-			return _fail(&"budget_row_invalid", "%s must be a nonnegative integer" % op_field, {})
-	return {"ok": true}
-
-
-static func _validate_budget_freshness(budget: Dictionary) -> Dictionary:
-	var sources: Dictionary = budget["source_sha256"]
-	for key: String in _FRESHNESS_CHECKED_SOURCES.keys():
-		var path: String = _FRESHNESS_CHECKED_SOURCES[key]
-		if not FileAccess.file_exists(path):
-			return _fail(&"budget_source_missing", "a source this budget was computed against is absent", {"path": path})
-		var actual: String = _digest_bytes(FileAccess.get_file_as_bytes(path))
-		if actual != String(sources[key]):
-			return _fail(&"budget_source_stale",
-				"a source this budget was computed against has changed", {"field": key})
-	return {"ok": true}
-
-
-static func _load_fallback_manifest() -> Dictionary:
-	if not FileAccess.file_exists(FALLBACK_MANIFEST_PATH):
-		return _fail(&"generator_budget_unavailable", "the certified fallback manifest is absent", {})
-	var bytes := FileAccess.get_file_as_bytes(FALLBACK_MANIFEST_PATH)
-	if not _fallback_manifest_cache.is_empty() and bytes == _fallback_manifest_bytes:
-		return {"ok": true}
-	var parsed: Dictionary = _STRICT_JSON.parse_object(bytes.get_string_from_utf8())
-	if not parsed.get("ok", false):
-		return _fail(&"generator_budget_unavailable", "the certified fallback manifest is not strict JSON", {})
-	var artifact: Dictionary = parsed["value"]
-	var schema_check := validate_fallback_schema(artifact)
-	if not schema_check.get("ok", false):
-		return _fail(&"generator_budget_unavailable", "the certified fallback manifest failed schema validation",
-			{"cause": schema_check.get("code", &"")})
-	_fallback_manifest_bytes = bytes
-	_fallback_manifest_cache = {"records": artifact.records}
-	return {"ok": true}
-
-
-static func validate_fallback_schema(artifact: Dictionary) -> Dictionary:
-	var shape := _BOARD_SCHEMA.check_keys(artifact, _FALLBACK_MANIFEST_KEYS, &"fallback_member_set_invalid")
-	if not shape.get("ok", false):
-		return shape
-	if typeof(artifact["schema_version"]) != TYPE_INT or int(artifact["schema_version"]) != 1:
-		return _fail(&"fallback_field_invalid", "schema_version must be exactly 1", {})
-	if String(artifact["kind"]) != "minesweeper_certified_fallbacks":
-		return _fail(&"fallback_field_invalid", "kind is frozen", {})
-	if String(artifact["registry_version"]) != "minesweeper_certified_fallbacks_v1":
-		return _fail(&"fallback_field_invalid", "registry_version is frozen", {})
-	if String(artifact["generator_version"]) != "dwm_generator_v1":
-		return _fail(&"fallback_field_invalid", "generator_version is frozen", {})
-	if String(artifact["verifier_version"]) != "visible_deduction_v1":
-		return _fail(&"fallback_field_invalid", "verifier_version is frozen", {})
-	var records: Variant = artifact["records"]
-	if typeof(records) != TYPE_ARRAY:
-		return _fail(&"fallback_field_invalid", "records must be an array", {})
-	for entry: Variant in (records as Array):
-		if typeof(entry) != TYPE_DICTIONARY:
-			return _fail(&"fallback_record_invalid", "each record must be an object", {})
-		var record: Dictionary = entry
-		var record_shape := _BOARD_SCHEMA.check_keys(record, _FALLBACK_RECORD_KEYS, &"fallback_record_member_set_invalid")
-		if not record_shape.get("ok", false):
-			return record_shape
-		if typeof(record["difficulty_id"]) != TYPE_STRING or String(record["difficulty_id"]).is_empty():
-			return _fail(&"fallback_record_invalid", "difficulty_id must be nonblank", {})
-		if typeof(record["forced_cell"]) != TYPE_INT or int(record["forced_cell"]) < 0:
-			return _fail(&"fallback_record_invalid", "forced_cell must be a nonnegative integer", {})
-		if typeof(record["first_cell_zero"]) != TYPE_BOOL:
-			return _fail(&"fallback_record_invalid", "first_cell_zero must be a boolean", {})
-		if typeof(record["mine_indices"]) != TYPE_ARRAY:
-			return _fail(&"fallback_record_invalid", "mine_indices must be an array", {})
-		if typeof(record["mine_count"]) != TYPE_INT or int(record["mine_count"]) != (record["mine_indices"] as Array).size():
-			return _fail(&"fallback_record_invalid", "mine_count must equal mine_indices.size()", {})
-	return {"ok": true}
-
+	var cells: int = current.spec.width * current.spec.height
+	var advanced := _KERNEL.advance(current, maxi(SLICE_OPERATION_BUDGET, cells))
+	if not advanced.ok:
+		return advanced
+	var checked := _PREPARATION.check_advance(current, advanced)
+	return advanced if checked.ok else checked
 
 
 static func _project_kernel_spec(board_spec: Dictionary) -> Dictionary:
@@ -461,28 +145,6 @@ static func _seed(stream_id: StringName, nonce: String) -> Dictionary:
 	if not seeded.get("ok", false):
 		return seeded
 	return {"ok": true, "value": rng}
-
-
-static func _digest_bytes(bytes: PackedByteArray) -> String:
-	var context := HashingContext.new()
-	context.start(HashingContext.HASH_SHA256)
-	context.update(bytes)
-	return context.finish().hex_encode()
-
-
-static func _is_sha256_hex(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING:
-		return false
-	var text: String = value
-	if text.length() != 64:
-		return false
-	for i in range(text.length()):
-		var c := text.unicode_at(i)
-		var is_digit: bool = c >= 0x30 and c <= 0x39
-		var is_lower_hex: bool = c >= 0x61 and c <= 0x66
-		if not (is_digit or is_lower_hex):
-			return false
-	return true
 
 
 static func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:

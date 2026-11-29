@@ -70,7 +70,6 @@ var _next_input_bound := false
 var _settings_input_bound := false
 var _next_pending := false
 var _next_request: Dictionary = {}
-var _next_request_retry := false
 var _next_request_generation := 0
 var _next_completion_callback: Callable
 var _next_canvas_state: Dictionary = {}
@@ -86,8 +85,6 @@ var _reading_input_owner: Node
 var _reading_profile: Object
 var _reading_owner_generation := 0
 var _reading_recovery: Dictionary = {}
-var _reading_retry_in_progress := false
-var _recovery_bound := false
 var _speech_profile: Object
 var _speech_bridge: Object
 var _speech_owner: Object
@@ -207,9 +204,7 @@ func _ready() -> void:
 	var input_owner := get_node_or_null("/root/InputManager")
 	_reading_input_owner = input_owner
 	_backup_load_router = get_node_or_null("/root/SceneRouter")
-	_recovery_bound = recovery_overlay.bind_owners(_localization, input_owner, _recovery_action_admitted)
-	recovery_overlay.retry_requested.connect(_retry_reading_command)
-	recovery_overlay.cancel_requested.connect(_cancel_reading_recovery)
+	recovery_overlay.bind_localization(_localization)
 	_transport_input_bound = transport_rail.bind_admission(_transport_admitted, input_owner)
 	_auto_input_bound = transport_rail.bind_auto_admission(_auto_button_admitted, input_owner)
 	_load_input_bound = transport_rail.bind_load_admission(_load_admitted, input_owner)
@@ -324,10 +319,10 @@ func configure_reading_transport(profile: Object, bridge: Object) -> bool:
 	if not is_node_ready() or not is_instance_valid(bridge) \
 			or not bridge.has_method("can_skip_current_line"):
 		return false
-	if not skip_controller.configure(profile, bridge, _skip_controller_admitted): return false
+	if not skip_controller.configure(profile, bridge, _transport_admitted): return false
 	var retiring_next := not _next_canvas_state.is_empty()
 	_retire_next_request()
-	_dismiss_reading_recovery(false, not retiring_next)
+	_dismiss_reading_recovery(not retiring_next)
 	if is_instance_valid(_reading_profile) and _reading_profile.has_signal("profile_restored") \
 			and _reading_profile.is_connected("profile_restored", _on_reading_profile_restored):
 		_reading_profile.disconnect("profile_restored", _on_reading_profile_restored)
@@ -347,7 +342,7 @@ func configure_reading_transport(profile: Object, bridge: Object) -> bool:
 	if bridge.has_signal("reading_session_changed"):
 		bridge.connect("reading_session_changed", _on_reading_session_changed)
 	_transport_configured = true
-	_auto_configured = auto_controller.configure(profile, bridge, _auto_controller_admitted)
+	_auto_configured = auto_controller.configure(profile, bridge, _auto_timer_admitted)
 	accept_input.bind_presentation_admission(_before_normal_accept, _automatic_line_admitted)
 	_capture_presented_line()
 	if retiring_next: _sync_next_presentation(false)
@@ -468,9 +463,7 @@ func _sync_next_presentation(allow_focus_grab: bool = true) -> void:
 	if not is_inside_tree(): return
 	var active := is_next_transport_active()
 	if active and _next_canvas_state.is_empty():
-		_next_canvas_state = {"focus": _reading_recovery.get("focus_behavior", canvas.focus_behavior_recursive),
-			"mouse": _reading_recovery.get("mouse_behavior", canvas.mouse_behavior_recursive)}
-		if not _reading_recovery.is_empty(): recovery_overlay.dismiss()
+		_next_canvas_state = {"focus": canvas.focus_behavior_recursive, "mouse": canvas.mouse_behavior_recursive}
 		accept_input.retire_input()
 		_retire_transport()
 		canvas.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
@@ -669,14 +662,6 @@ func _reading_profile_revision() -> int:
 	return int(_reading_profile.call("get_profile_revision")) \
 		if is_instance_valid(_reading_profile) and _reading_profile.has_method("get_profile_revision") else -1
 
-func _skip_controller_admitted() -> bool:
-	return _transport_admitted() or (_reading_retry_in_progress \
-		and _reading_recovery.get("kind") == &"skip" and _recovery_action_admitted())
-
-func _auto_controller_admitted() -> bool:
-	return _auto_timer_admitted() or (_reading_retry_in_progress \
-		and _reading_recovery.get("kind") in [&"auto", &"next"] and _recovery_action_admitted())
-
 func _auto_button_admitted() -> bool:
 	return _auto_input_bound and _presented_line_admitted()
 
@@ -714,7 +699,7 @@ func _on_normal_accept_requested() -> void:
 func _on_playback_ended() -> void:
 	if not is_inside_tree(): return
 	if not _ending_caption_handoff: reset_caption_stack()
-	_dismiss_reading_recovery(false)
+	_dismiss_reading_recovery()
 	auto_controller.retire_current()
 	_retire_transport()
 
@@ -765,18 +750,17 @@ func _on_skip_requested() -> void:
 		_request_reading_command(&"skip", not skip_controller.is_skip_active())
 
 func _request_reading_command(kind: StringName, target: bool) -> void:
-	if not _recovery_bound or not _reading_recovery.is_empty() or _next_pending: return
+	if not _reading_recovery.is_empty() or _next_pending: return
 	if kind != &"next": _cancel_speech()
-	var focused := get_viewport().gui_get_focus_owner()
 	var request := {"kind": kind, "target": target, "frontier": _presented_line,
 		"profile_id": _reading_profile.get_instance_id(), "bridge_id": _transport_bridge.get_instance_id(),
 		"profile_revision": _reading_profile_revision(), "owner_generation": _reading_owner_generation,
-		"runtime": _pause_runtime_identity(), "focus_id": focused.get_instance_id() if focused != null else 0,
+		"runtime": _pause_runtime_identity(),
 		"focus_behavior": canvas.focus_behavior_recursive, "mouse_behavior": canvas.mouse_behavior_recursive}
 	var result := _execute_reading_command(request)
-	if not result.get("pending", false): _finish_reading_command(request, result, false)
+	if not result.get("pending", false): _finish_reading_command(request, result)
 
-func _execute_reading_command(request: Dictionary, retry: bool = false) -> Dictionary:
+func _execute_reading_command(request: Dictionary) -> Dictionary:
 	if request.kind == &"auto": return auto_controller.set_auto_enabled(request.target)
 	if request.kind != &"next": return skip_controller.set_skip_active(request.target)
 	request["stage"] = &"preference"
@@ -792,7 +776,6 @@ func _execute_reading_command(request: Dictionary, retry: bool = false) -> Dicti
 		return {"ok": false, "code": &"next_source_retired"}
 	request.stage = &"next"
 	_next_request = request
-	_next_request_retry = retry
 	_next_request_generation += 1
 	_next_completion_callback = _on_next_request_finished.bind(_next_request_generation)
 	_transport_bridge.connect("next_request_finished", _next_completion_callback)
@@ -809,15 +792,12 @@ func _retire_next_request() -> void:
 		_transport_bridge.disconnect("next_request_finished", _next_completion_callback)
 	_next_completion_callback = Callable()
 	_next_request = {}
-	_next_request_retry = false
 	_next_pending = false
-	_reading_retry_in_progress = false
 
 func _on_next_request_finished(expected_frontier: Dictionary, result: Dictionary, generation: int) -> void:
 	if generation != _next_request_generation or _next_request.is_empty() \
 			or expected_frontier != _next_request.frontier: return
 	var request := _next_request
-	var retry := _next_request_retry
 	var owner_current := _reading_request_owner_matches(request)
 	if owner_current and result.get("scene_departure_profile_revision", -1) == _reading_profile_revision() \
 			and request.frontier == _transport_bridge.capture_current_line_presentation_frontier():
@@ -825,32 +805,23 @@ func _on_next_request_finished(expected_frontier: Dictionary, result: Dictionary
 	_retire_next_request()
 	if not owner_current:
 		if is_inside_tree():
-			if retry: _dismiss_reading_recovery(false, false)
 			_sync_next_presentation(false)
 			_sync_transport()
 		return
 	_complete_next_presentation()
-	_reading_retry_in_progress = retry
-	_finish_reading_command(request, result, retry)
+	_finish_reading_command(request, result)
 
-func _finish_reading_command(request: Dictionary, result: Dictionary, retry: bool) -> void:
-	if not is_inside_tree():
-		_reading_retry_in_progress = false
-		return
-	var still_current: bool = _reading_request_matches(request) \
-		or (result.get("fatal", false) and _reading_request_owner_matches(request))
-	_reading_retry_in_progress = false
-	if retry:
-		if not still_current:
-			_dismiss_reading_recovery(false)
-		else:
+func _finish_reading_command(request: Dictionary, result: Dictionary) -> void:
+	if not is_inside_tree(): return
+	if not result.get("ok", false):
+		var uncertain: bool = result.get("fatal", false) or String(result.get("code", "")) \
+			in ["indeterminate_commit", "indeterminate_transaction", "APPLICATION_FATAL"]
+		if uncertain and _reading_request_owner_matches(request):
 			_reading_recovery = request
-			_reading_recovery.profile_revision = _reading_profile_revision()
-			if result.get("ok", false): _dismiss_reading_recovery()
-			else: _show_reading_failure(result)
-	elif not result.get("ok", false) and still_current:
-		_reading_recovery = request
-		_show_reading_failure(result)
+			_show_reading_failure()
+		elif _reading_request_matches(request):
+			auto_controller.hold_frontier(request.frontier)
+			skip_controller.stop_skip()
 	if request.kind == &"next" and result.get("ok", false) and _reading_request_owner_matches(request):
 		_settle_next_publication()
 	_sync_transport()
@@ -867,26 +838,12 @@ func _reading_request_owner_matches(request: Dictionary) -> bool:
 
 func _reading_request_matches(request: Dictionary) -> bool:
 	if request.is_empty(): return false
-	if request.get("kind") == &"next" and request.get("fatal", false):
-		return _reading_request_owner_matches(request)
-	var revision := _reading_profile_revision()
-	var revision_matches: bool = revision == request.profile_revision or (_reading_retry_in_progress \
-		and request.profile_revision >= 0 and revision == request.profile_revision + 1)
-	return not request.is_empty() and is_instance_valid(_reading_profile) \
-		and revision_matches and request.owner_generation == _reading_owner_generation \
-		and is_instance_valid(_transport_bridge) and request.profile_id == _reading_profile.get_instance_id() \
-		and request.bridge_id == _transport_bridge.get_instance_id() and not _line_waiting_for_text \
+	return _reading_request_owner_matches(request) and _reading_profile_revision() == request.profile_revision \
+		and not _line_waiting_for_text \
 		and request.frontier == _presented_line and request.runtime == _pause_runtime_identity() \
 		and request.frontier == _transport_bridge.call("capture_current_line_presentation_frontier")
 
-func _recovery_action_admitted() -> bool:
-	return not _pause_covered and not get_tree().paused and _reading_request_matches(_reading_recovery) \
-		and not _reading_recovery.get("fatal", false) and is_instance_valid(_reading_input_owner) \
-		and _reading_input_owner.is_source_input_admitted()
-
-func _show_reading_failure(result: Dictionary) -> void:
-	_reading_recovery["fatal"] = bool(result.get("fatal", false)) or String(result.get("code", "")) \
-		in ["indeterminate_commit", "indeterminate_transaction", "APPLICATION_FATAL"]
+func _show_reading_failure() -> void:
 	accept_input.retire_input()
 	_retire_transport()
 	canvas.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
@@ -895,21 +852,9 @@ func _show_reading_failure(result: Dictionary) -> void:
 	_sync_native_processing()
 	_sync_focus()
 	_configure_recovery_presentation()
-	recovery_overlay.present(not _reading_recovery.fatal, not _reading_recovery.fatal, \
-		&"next" if _reading_recovery.get("stage") == &"next" else &"preference")
+	recovery_overlay.present(&"next" if _reading_recovery.get("stage") == &"next" else &"preference")
 
-func _retry_reading_command() -> void:
-	if _reading_retry_in_progress or not _recovery_action_admitted(): return
-	var retained := _reading_recovery.duplicate()
-	_reading_retry_in_progress = true
-	var result := _execute_reading_command(retained, true)
-	if not result.get("pending", false): _finish_reading_command(retained, result, true)
-
-func _cancel_reading_recovery() -> void:
-	if _reading_retry_in_progress or not _recovery_action_admitted(): return
-	_dismiss_reading_recovery()
-
-func _dismiss_reading_recovery(restore_focus: bool = true, allow_caption_focus: bool = true) -> void:
+func _dismiss_reading_recovery(allow_caption_focus: bool = true) -> void:
 	if _reading_recovery.is_empty(): return
 	var retained := _reading_recovery
 	_reading_recovery = {}
@@ -919,25 +864,19 @@ func _dismiss_reading_recovery(restore_focus: bool = true, allow_caption_focus: 
 	canvas.set("accessibility_withdrawn", false)
 	accept_input.retire_input()
 	transport_rail.retire_input()
-	if not restore_focus: _had_caption = false
+	_had_caption = false
 	_sync_native_processing()
 	_sync_focus(allow_caption_focus)
 	_sync_transport()
 	_auto_resume_pending = true
 	if is_instance_valid(_dating_split_surface):
 		_dating_split_surface.set_split_input_admission(is_dating_split_input_admitted)
-	if restore_focus and _reading_request_matches(retained):
-		var focused: Object = instance_from_id(int(retained.focus_id)) if int(retained.focus_id) != 0 else null
-		if focused is Control and _owns_caption_focus(focused) and focused.is_visible_in_tree() \
-				and focused.focus_mode != Control.FOCUS_NONE:
-			focused.grab_focus()
-		elif caption_text.focus_mode != Control.FOCUS_NONE: caption_text.grab_focus()
 
 func _configure_recovery_presentation() -> void:
 	if _reading_recovery.is_empty(): return
-	if is_instance_valid(recovery_overlay) and _recovery_bound:
+	if is_instance_valid(recovery_overlay):
 		recovery_overlay.configure_presentation(_locale, _text_percent, _palette,
-			_high_contrast, _colour_preset, _large_targets, _font_style)
+			_high_contrast, _colour_preset, _font_style)
 
 func _on_reading_input_custody_changed() -> void:
 	_retire_transport()
@@ -964,7 +903,7 @@ func configure_run_presentation(owner: Object) -> bool:
 	return true
 
 func _on_timeline_started() -> void:
-	_dismiss_reading_recovery(false)
+	_dismiss_reading_recovery()
 	_retire_transport()
 	var owner: Object = _run_owner if is_instance_valid(_run_owner) else get_node_or_null("/root/GameState")
 	configure_run_presentation(owner)
@@ -1032,8 +971,7 @@ func restore_pause_view(anchor: Dictionary) -> bool:
 	set_process(bool(_pause_view.layer_processing))
 	if not _reading_recovery.is_empty():
 		_sync_native_processing()
-		recovery_overlay.present(not _reading_recovery.fatal, not _reading_recovery.fatal, \
-			&"next" if _reading_recovery.get("stage") == &"next" else &"preference")
+		recovery_overlay.present(&"next" if _reading_recovery.get("stage") == &"next" else &"preference")
 	return true
 
 func complete_pause_reading_reveal(anchor: Dictionary, bridge: Object, handle: Dictionary) -> Dictionary:
@@ -1340,7 +1278,7 @@ func _on_about_to_show_text(_info: Dictionary) -> void:
 		if caption_text.visible_characters >= 0:
 			_current_copy = _current_copy.left(caption_text.visible_characters)
 	_cancel_speech()
-	_dismiss_reading_recovery(false)
+	_dismiss_reading_recovery()
 	auto_controller.retire_current()
 	_line_waiting_for_text = true
 	_presented_line = {}
@@ -1512,8 +1450,8 @@ func _process(_delta: float) -> void:
 	_sync_timed_hold_projection()
 	_sync_secondary_reveal()
 	if not _scene_transition_held() and (_speech_pending or not _speech_source.is_empty()) and not _speech_admitted(): _cancel_speech()
-	if not _reading_recovery.is_empty() and not _reading_request_matches(_reading_recovery):
-		_dismiss_reading_recovery(false)
+	if not _reading_recovery.is_empty() and not _reading_request_owner_matches(_reading_recovery):
+		_dismiss_reading_recovery()
 	_sync_transport()
 	_restore_load_focus()
 	if not auto_controller.is_auto_enabled() or not _auto_timer_admitted():

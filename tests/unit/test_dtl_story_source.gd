@@ -86,3 +86,12 @@ func test_passage_id_error_is_reported_at_the_authored_directive() -> void:
 	assert_eq(result.code, "story_passage_id_invalid")
 	assert_eq(result.path, PATH)
 	assert_eq(result.line, 4)
+
+func test_cross_day_branches_must_agree_on_the_day_opener() -> void:
+	var story := "label first\n# story entry day=1 start\n\\First. #id:line.first\nlabel next\n"
+	story += '# story marker {"kind":"thought.pass","payload":{"opportunity_id":"choice","yes_target_id":"target.left","pass_target_id":"target.right"}}\nreturn\n'
+	for id: String in ["left", "right"]:
+		story += "label %s\n# story entry day=2\n\\Second. #id:line.%s\nreturn\n" % [id, id]
+	var result := SOURCE.prepare_texts({}, {PATH: story})
+	assert_eq(result.code, "story_day_opener_ambiguous")
+	assert_eq(result.path, PATH)
