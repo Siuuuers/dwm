@@ -364,7 +364,7 @@ func _release_new_run_custody() -> Dictionary:
 
 func _new_run_failure(failure: Dictionary) -> Dictionary:
 	return {"ok": false, "code": &"NEW_RUN_RECOVERY_PENDING", "recovery_required": true,
-		"transaction_id": _new_run_transaction_id, "details": {"cause": failure.duplicate(true)}}
+		"transaction_id": _new_run_transaction_id, "details": {"cause": failure}}
 
 func prepare_new_run_action() -> Dictionary:
 	if _new_run_busy or not _scene_restore_activation.is_empty(): return _fail(&"new_run_busy", "")

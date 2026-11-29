@@ -137,7 +137,7 @@ func _require_window_output() -> Dictionary:
 
 func _fatal_recovery(phase: StringName, cause: Dictionary, recovery: Dictionary) -> Dictionary:
 	if is_instance_valid(_window_output):
-		_window_output.latch_output_failure(phase, recovery.duplicate(true))
+		_window_output.latch_output_failure(phase, recovery)
 	return {"ok": false, "code": &"profile_window_restore_indeterminate",
 		"message": "profile/window restore compensation could not be proven", "fatal": true,
 		"cause": cause.duplicate(true), "recovery": recovery.duplicate(true)}
