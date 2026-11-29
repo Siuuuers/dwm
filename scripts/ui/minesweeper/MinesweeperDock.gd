@@ -3,7 +3,6 @@ extends Control
 signal action_requested(action: StringName)
 
 const BUTTON := preload("res://scripts/ui/minesweeper/MinesweeperActionButton.gd")
-const FLAG_BUTTON := preload("res://scripts/ui/minesweeper/MinesweeperFlagButton.gd")
 const MS_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
 const COPY := preload("res://scripts/ui/minesweeper/MinesweeperChromeCopy.gd")
 const MODES := [&"reveal",&"flag",&"drag"]
@@ -52,7 +51,8 @@ func _configure_context(host: String = "desktop_app", locale: String = "en", per
 	var candidates: Dictionary = {}
 	var height := 64 if large else 48
 	for key: String in actions:
-		var button: Button = FLAG_BUTTON.new() if key == "flag" else BUTTON.new()
+		var button: Button = BUTTON.new()
+		button.toggle_mode = key == "flag"
 		if not button.configure(copy[key],next_theme,large,widths[key]):
 			button.free()
 			for prior: Button in candidates.values(): prior.free()
