@@ -55,7 +55,7 @@ func exercise_phase(phase: String) -> void:
 		assert_eq(snapshot.run_id, witness.value.run_id)
 		assert_eq(snapshot.checkpoint_id, witness.value.checkpoint_id)
 		assert_true(SAVE_SCHEMA.validate(document.value).ok, "fresh process proves saved creation authority")
-		previous_profile = fixture.profile.get_profile_snapshot().duplicate(true)
+		previous_profile = fixture.profile.get_profile_snapshot()
 		var reconciled: Dictionary = fixture.storage.reconcile("slot_1.json",
 			Callable(fixture.manager, "_document_text_validator"))
 		assert_true(reconciled.ok, str(reconciled))

@@ -62,7 +62,7 @@ func create_passage_scene() -> void:
 	var completed: Dictionary = final_caption.value.current_snapshot.snapshot.duplicate(true)
 	assert_eq(completed.lifecycle.state, "PLAYING", "last caption is playable until Finish commits")
 	completed.lifecycle.state = "COMPLETED"
-	var before_profile: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var before_profile: Dictionary = profile.get_profile_snapshot()
 	var before_run: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	assert_true(schema.validate(completed).get("ok", false), "final caption and lifecycle suffice for completion admission")
 	assert_eq(profile.get_profile_snapshot(), before_profile, "validation never unlocks Gallery")
@@ -105,7 +105,7 @@ func load_and_finish_passage_scene() -> void:
 	await _screenshot("passage-last-fresh-load")
 	var profile_files: RefCounted = profile._storage._file_ops
 	var profile_fault := ProfileWriteRefusal.new()
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	var profile_bytes := FileAccess.get_sha256("user://profile.json")
 	var run_bytes := _autosave_sha256()
 	profile._storage._file_ops = profile_fault
@@ -203,7 +203,6 @@ func replay_completed_passage_scene() -> void:
 	var run_before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	var autosave_before := _autosave_sha256()
 	if not _ok(profile.reset_visited_history()): return
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
 	if not _ok(owner.get_variants(PASSAGE_ID)): return
 	# A displayed card is read even when Replay closes before Next. Future cards
 	# remain unread, and the exact same revision is shared across locales.
@@ -230,7 +229,7 @@ func replay_completed_passage_scene() -> void:
 	if not _ok(localization.set_locale("en")): return
 	assert_eq(localization.get_locale(), "en")
 	if not _ok(profile.reset_visited_history()): return
-	profile_before = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.make_profile_draft()
 	var profile_bytes := FileAccess.get_sha256("user://profile.json")
 	var profile_files: RefCounted = profile._storage._file_ops
 	var read_fault := ProfileWriteRefusal.new()
@@ -263,7 +262,7 @@ func replay_completed_passage_scene() -> void:
 	assert_eq(finishes.size(), 1)
 	assert_true(bridge._reached_replay.is_empty())
 	assert_eq(game.capture_run_snapshot_input(), run_before)
-	var after: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var after: Dictionary = profile.make_profile_draft()
 	assert_true(profile.is_caption_variant_witnessed(first_beat))
 	assert_true(profile.is_caption_variant_witnessed(last_beat))
 	assert_eq(after.visited_line_ids.size(), 2, "Replay marks only its two displayed captions")

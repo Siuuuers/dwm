@@ -81,7 +81,7 @@ func get_settings_audio_capability() -> Dictionary:
 	var available := _initialized and not _fatal and is_instance_valid(_playback_port) and is_instance_valid(_profile)
 	for method: StringName in [&"capture_output", &"restore_output", &"output_matches", &"set_output_mode"]:
 		available = available and _playback_port.has_method(method)
-	for method: StringName in [&"prepare_preferences", &"commit_prepared_profile", &"get_profile_snapshot", &"get_profile_revision", &"publish_deferred_profile_signals"]:
+	for method: StringName in [&"prepare_preferences", &"commit_prepared_profile", &"get_preference_group", &"get_profile_revision", &"publish_deferred_profile_signals"]:
 		available = available and _profile.has_method(method)
 	return {"ok": true, "value": {"volume": available, "samples": false}}
 

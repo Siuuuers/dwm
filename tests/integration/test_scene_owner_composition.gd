@@ -38,7 +38,7 @@ func before_all() -> void:
 
 func before_each() -> void:
 	_results.clear()
-	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot().duplicate(true)
+	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot()
 	_had_persistent = Engine.has_meta("dialogic_persistent_style_info")
 	_persistent = Engine.get_meta("dialogic_persistent_style_info", {})
 	_style_directory = DialogicStylesUtil.style_directory.duplicate(true)

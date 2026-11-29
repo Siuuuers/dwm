@@ -283,7 +283,7 @@ func test_overflow_scroll_clamps_without_changing_selection_and_uses_standard_pa
 	assert_true(_rows().get_child(0).has_focus())
 	var registry := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
 	for midnight: bool in [false, true]:
-		var candidate: Dictionary = _profile.get_profile_snapshot()
+		var candidate: Dictionary = _profile.make_profile_draft()
 		candidate.preferences.dark_mode.available = true
 		candidate.preferences.dark_mode.next_run_enabled = midnight
 		assert_true(_profile.commit_prepared_profile(candidate).ok)
@@ -294,7 +294,7 @@ func test_overflow_scroll_clamps_without_changing_selection_and_uses_standard_pa
 
 func test_queued_layout_reveal_is_harmless_after_title_detaches() -> void:
 	await _mount()
-	var profile_before: Dictionary = _profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = _profile.get_profile_snapshot()
 	var selected: String = _scene.get("_selected_id")
 	_scene._relayout_rows()
 	var host: Node = _scene.get_parent()

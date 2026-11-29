@@ -182,13 +182,13 @@ func create_content_update() -> void:
 	var proof := {"creator_pid": OS.get_process_id(), "case": case_id, "locator": locator, "path": path,
 		"source_sha256": FileAccess.get_sha256(path), "snapshot": saved,
 		"reading": reading, "public_board": public_board, "record": saved.gameplay.route_context.get("active_dating_challenge", {}).duplicate(true),
-		"profile": profile.get_profile_snapshot().duplicate(true)}
+		"profile": profile.get_profile_snapshot()}
 	if not _write_json(PROOF, proof): return
 	_write_json("res://.godot/ci/content-update-create-proof.json", proof)
 	await _screenshot("content-update-" + case_id + "-old")
 
 func _history_assertions(proof: Dictionary) -> void:
-	var before_profile: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var before_profile: Dictionary = profile.get_profile_snapshot()
 	var before_bytes := FileAccess.get_sha256("user://profile.json")
 	var current: Dictionary = bridge.get_reading_history()
 	if not _ok(current): return
@@ -463,7 +463,7 @@ func _create_completed_update() -> void:
 	assert_true(UPDATE.FINISH in profile.get_profile_snapshot().gallery_unlocks)
 	var proof := {"creator_pid": OS.get_process_id(), "case": case_id, "locator": "slot:4", "path": path,
 		"source_sha256": FileAccess.get_sha256(path), "snapshot": snapshot,
-		"profile": profile.get_profile_snapshot().duplicate(true), "profile_sha256": FileAccess.get_sha256("user://profile.json")}
+		"profile": profile.get_profile_snapshot(), "profile_sha256": FileAccess.get_sha256("user://profile.json")}
 	if not _write_json(PROOF, proof): return
 	_write_json("res://.godot/ci/content-update-create-proof.json", proof)
 	await _screenshot("content-update-" + case_id + "-completed-title")

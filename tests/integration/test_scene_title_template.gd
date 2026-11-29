@@ -81,7 +81,7 @@ func test_title_template_cancel_then_confirm_replacement() -> void:
 	await _screenshot("title-template-opening")
 	menu = await _title()
 	if menu == null: return
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	var live_before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	if not await _press(menu._new_acc_button, "replacement New Acc"): return
 	if not await _wait_confirmation(menu): return

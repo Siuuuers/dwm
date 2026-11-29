@@ -466,8 +466,21 @@ func test_live_caption_history_stays_in_memory_until_one_flush() -> void:
 	var writes: int = f.storage.writes
 	var beats: Array[Dictionary] = [library.beat(), library.beat("read", true)]
 	assert_true(f.manager.stage_caption_history(beats, library.CHECKPOINT).ok)
+	var prior: Dictionary = f.manager.get_profile_snapshot()
+	assert_true(prior.witnessed_caption_variants.values()[0].presentation_signature.is_read_only())
+	assert_same(f.manager.capture_restore_state().value.profile, prior)
+	assert_true(f.manager.stage_caption_history(beats, library.CHECKPOINT).unchanged)
+	assert_same(f.manager.get_profile_snapshot(), prior)
 	var next_beats: Array[Dictionary] = [library.beat("unreached")]
+	assert_true(f.manager.stage_caption_history(next_beats, "").ok)
+	var witnessed: Dictionary = f.manager.get_profile_snapshot()
+	assert_same(witnessed.dialogue_library, prior.dialogue_library)
+	assert_same(witnessed.visited_line_ids, prior.visited_line_ids)
 	assert_true(f.manager.stage_caption_history(next_beats, library.UNREACHED).ok)
+	assert_same(witnessed.witnessed_caption_variants, f.manager.get_profile_snapshot().witnessed_caption_variants)
+	assert_eq(prior.dialogue_library.checkpoints, [library.CHECKPOINT])
+	assert_eq(prior.witnessed_caption_variants.size(), 2)
+	assert_same(prior.preferences, f.manager.get_profile_snapshot().preferences)
 	assert_eq(f.storage.writes, writes)
 	for beat: Dictionary in beats:
 		assert_true(f.manager.is_caption_variant_witnessed(beat))

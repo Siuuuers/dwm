@@ -37,8 +37,6 @@ class FakeOwner extends RefCounted:
 			"causal_day_instance": causal_day_instance,
 			"causal_day_instance_issuer_receipt": causal_day_instance_issuer_receipt,
 		}}}}
-	func get_profile_snapshot() -> Dictionary:
-		return preload("res://scripts/profile/ProfileSchema.gd").make_defaults()
 	func prepare_profile_document(candidate: Dictionary) -> Dictionary:
 		_r("prepare_profile_document")
 		var guarded := _guard("prepare_profile_document")
@@ -139,7 +137,7 @@ func test_profile_participant_validates_candidate_and_derives_locale() -> void:
 	if not _all_exist(): return
 	var owner := FakeOwner.new("profile", _log())
 	var participant: RefCounted = load(PROFILE_PATH).new(owner)
-	var prepared: Dictionary = participant.prepare(owner.get_profile_snapshot())
+	var prepared: Dictionary = participant.prepare(preload("res://scripts/profile/ProfileSchema.gd").make_defaults())
 	assert_true(prepared["ok"], JSON.stringify(prepared))
 	assert_eq(prepared["value"]["locale_id"], "en", "locale derives from the prepared profile language")
 	assert_false(participant.prepare({}).get("ok", true))

@@ -35,7 +35,7 @@ func _fixture(locale: String = "en", percent: int = 100, pending := false, mappe
 	assert_true(profile.set_preference(&"preferences.accessibility.text_size", percent).ok)
 	assert_true(profile.set_preference(&"preferences.accessibility.large_targets", true).ok)
 	if pending:
-		var candidate: Dictionary = profile.get_profile_snapshot()
+		var candidate: Dictionary = profile.make_profile_draft()
 		candidate.input_mappings = OWNERS.SCHEMA._default_input_mappings()
 		candidate.input_mappings.game_quick_save[0].physical_keycode = KEY_F
 		candidate.controls_import_pending = true

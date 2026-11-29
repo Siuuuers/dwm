@@ -144,7 +144,7 @@ func run_pointer_save_load() -> void:
 	assert_eq(bridge.capture_reading_checkpoint(false), checkpoint)
 	await _screenshot("unsaved-board")
 	var source_branch: String = game.capture_run_snapshot_input().lifecycle.branch_id
-	var before_load_profile: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var before_load_profile: Dictionary = profile.get_profile_snapshot()
 	backup = await _open_sheet("Load")
 	if backup == null: return
 	if not await _press(backup.action_buttons.load, "request selected Load"): return

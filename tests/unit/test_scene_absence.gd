@@ -12,7 +12,7 @@ func after_each() -> void:
 	f.dispose()
 
 func _retain_old_global_record(record: Dictionary) -> void:
-	var snapshot: Dictionary = f.profile.get_profile_snapshot()
+	var snapshot: Dictionary = f.profile.make_profile_draft()
 	var old: Dictionary = LEDGER.prepare_update(snapshot.dating_attempts, f.state.lifecycle.run_id,
 		LEDGER.semantic_slot(record.context), f.state.lifecycle.branch_id, record, 0, -1, {}, {"mode": "fresh"})
 	assert_true(old.ok, str(old))

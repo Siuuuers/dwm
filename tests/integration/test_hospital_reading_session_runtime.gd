@@ -104,7 +104,7 @@ func before_each() -> void:
 	_native_starts = 0
 	_native_ends = 0
 	_settings.clear()
-	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot().duplicate(true)
+	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot()
 	var parsed := STRICT_JSON.parse_object(FileAccess.get_file_as_string(SOLO_DOCUMENT))
 	assert_true(parsed.ok, str(parsed))
 	_solo_document = parsed.value

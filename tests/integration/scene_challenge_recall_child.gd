@@ -23,14 +23,14 @@ func _recall_and_assert(proof: Dictionary) -> bool:
 	detached.gameplay.scene_challenge_outcomes[occurrence].outcome = "won"
 	assert_eq(game.scene_challenge_outcomes, expected, "snapshot callers cannot mutate nested live outcomes")
 	var before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.make_profile_draft()
 	await _accept()
 	if not await _wait_line(SELECTED_LINE): return false
 	assert_eq(game.capture_run_snapshot_input().scene.entry_id, "scene.test.recall_a_day1",
 		"saved never_started outcome selects its registered later variation")
 	assert_eq(game.scene_challenge_outcomes, expected, "recall never closes or rewrites the earlier Challenge")
 	_assert_no_reward_change(before)
-	var profile_after: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_after: Dictionary = profile.make_profile_draft()
 	if SELECTED_LINE in profile_before.visited_line_ids:
 		assert_eq(profile_after, profile_before, "revisiting the recalled caption writes no Profile history")
 	else:
@@ -98,7 +98,7 @@ func create_recall() -> void:
 	if not await _save_partner(1): return
 	var proof := {"pid": OS.get_process_id(), "outcomes": outcomes,
 		"slot_sha256": FileAccess.get_sha256("user://saves/slot_1.json"),
-		"profile": profile.get_profile_snapshot().duplicate(true),
+		"profile": profile.get_profile_snapshot(),
 		"snapshot": game.capture_run_snapshot_input().duplicate(true)}
 	var saved: Dictionary = PARSER.parse_object(FileAccess.get_file_as_string("user://saves/slot_1.json"))
 	if not _ok(saved): return
@@ -116,7 +116,7 @@ func create_recall() -> void:
 	if not _write_json(RECALL_PROOF, proof): return
 	await _screenshot("challenge-recall-saved")
 	if not await _recall_and_assert(proof): return
-	proof.profile = profile.get_profile_snapshot().duplicate(true)
+	proof.profile = profile.get_profile_snapshot()
 	if not _write_json(RECALL_PROOF, proof): return
 	await _screenshot("challenge-recall-selected")
 	if not _ok(await get_node("/root/ApplicationBootstrap")._prepare_quit()): return

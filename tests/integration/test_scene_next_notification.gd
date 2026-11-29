@@ -242,7 +242,7 @@ func _mount_native() -> void:
 	_restored.clear()
 	_completion_at_publication.clear()
 	_seek_results.clear()
-	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot().duplicate(true)
+	_profile_before = get_node("/root/ProfileManager").get_profile_snapshot()
 	_native_session = FIXTURE.started(false)
 	assert_not_null(_native_session)
 	_ledger = _native_session.ledger

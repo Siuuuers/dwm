@@ -178,7 +178,7 @@ func load_completed_scene() -> void:
 	assert_false(get_tree().paused)
 	await _screenshot(_capture_label("completed-restored"))
 	# A restored completed scene can be saved again through the normal host.
-	var before_profile: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var before_profile: Dictionary = profile.get_profile_snapshot()
 	await _click(_controls(get_tree().current_scene, "Save"))
 	var sheet: Node = get_node("/root/SceneRouter")._production_pause
 	assert_true(sheet.can_save_backup(), str(sheet.last_result))

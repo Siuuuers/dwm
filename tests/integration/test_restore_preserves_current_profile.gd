@@ -14,7 +14,7 @@ func _fixture() -> Dictionary:
 	var profile := PROFILE.new()
 	add_child_autofree(profile)
 	assert_true(profile.initialize(STORAGE.new("restore-preserves-current-profile", files)).get("ok", false))
-	var candidate: Dictionary = profile.get_profile_snapshot()
+	var candidate: Dictionary = profile.make_profile_draft()
 	candidate.preferences.language.primary_locale_id = "zh_HK"
 	candidate.preferences.accessibility.text_size = 150
 	candidate.preferences.accessibility.font_style = "readable"
@@ -58,8 +58,8 @@ func test_profile_plan_preserves_first_process_current_document_without_import_o
 	assert_eq(profile.get_profile_revision(), revision)
 	assert_eq(fixture.files._persisted, disk)
 	assert_eq(publications, [])
-	prepared.value.profile_plan.profile.controls_bindings.clear()
-	assert_eq(profile.get_profile_snapshot(), before, "The prepared document is detached")
+	assert_same(prepared.value.profile_plan.profile, profile.get_profile_snapshot())
+	assert_true(prepared.value.profile_plan.profile.controls_bindings.is_read_only())
 
 func test_profile_plan_apply_and_finalize_preserve_all_current_fields_and_receipts() -> void:
 	var fixture := _fixture()

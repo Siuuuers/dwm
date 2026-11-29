@@ -29,9 +29,10 @@ class RestoreOwner:
 	var candidate: Dictionary = preload("res://scripts/profile/ProfileSchema.gd").make_defaults()
 	func _init() -> void:
 		candidate.preferences.language = {"primary_locale_id": "zh_CN", "secondary_locale_id": "en", "dual_enabled": true}
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(candidate)
 
 	func get_profile_snapshot() -> Dictionary:
-		return candidate.duplicate(true)
+		return candidate
 	func prepare_profile_document(document: Dictionary) -> Dictionary:
 		return preload("res://scripts/profile/ProfileSchema.gd").validate(document)
 class TextSink:

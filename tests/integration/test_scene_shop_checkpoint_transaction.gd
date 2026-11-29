@@ -47,7 +47,7 @@ func test_shop_live_purchase_custody_duplicate_and_manual_save() -> void:
 	game.change_money(200)
 	var before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	var reading: Dictionary = bridge.capture_reading_checkpoint(false)
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	var command: Callable = _shop_command("crystal_stutters")
 	if not command.is_valid(): return
 	var actual_port: Object = game._narrative_checkpoint_port

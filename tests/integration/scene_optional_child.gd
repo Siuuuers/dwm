@@ -72,7 +72,7 @@ func create_optional(mode: String) -> void:
 	if mode == "selected_absence":
 		future_record = board_before.duplicate(true)
 		assert_false(future_record.is_empty())
-		var prior_profile: Dictionary = profile.get_profile_snapshot().duplicate(true)
+		var prior_profile: Dictionary = profile.get_profile_snapshot()
 		assert_false(prior_profile.dating_attempts.is_empty())
 		var source_branch: String = game.capture_run_snapshot_input().lifecycle.branch_id
 		var pause: Node = get_node("/root/SceneRouter")._production_pause

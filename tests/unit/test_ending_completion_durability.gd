@@ -55,7 +55,7 @@ func test_legacy_gallery_only_discovery_keeps_its_milestone_when_gallery_is_clea
 	var gate: RefCounted = GATE.new()
 	var storage: RefCounted = STORAGE.new("ending-legacy/root", OPS.new())
 	var profile := _profile(storage, gate)
-	var legacy: Dictionary = profile.get_profile_snapshot()
+	var legacy: Dictionary = profile.make_profile_draft()
 	legacy.gallery_unlocks = ["ending.alone"]
 	assert_true(profile.commit_prepared_profile(legacy).ok)
 	assert_true(profile.has_completed_ending())

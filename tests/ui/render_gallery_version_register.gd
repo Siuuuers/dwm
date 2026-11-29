@@ -61,7 +61,7 @@ func _run() -> void:
 			or not _check(_localization.initialize(_profile).get("ok", false), "Localization initialization"):
 		_finish()
 		return
-	var candidate: Dictionary = _profile.get_profile_snapshot()
+	var candidate: Dictionary = _profile.make_profile_draft()
 	candidate.preferences.dark_mode.available = true
 	if not _check(_profile.commit_prepared_profile(candidate).get("ok", false), "palette capability") \
 			or not _check(_profile.unlock_ending("ending.alone", "gallery-version-register:TEST").get("ok", false), "fixture discovery"):

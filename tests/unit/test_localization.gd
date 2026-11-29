@@ -315,7 +315,7 @@ func test_restore_uses_candidate_font_and_size_with_silent_apply_rollback_and_pr
 	assert_true(_initialize().get("ok", false))
 	var root: FakePresentationRoot = autofree(FakePresentationRoot.new())
 	assert_true(_manager.register_presentation_root(root).get("ok", false))
-	var candidate: Dictionary = _profile.get_profile_snapshot()
+	var candidate: Dictionary = _profile.make_profile_draft()
 	candidate.preferences.accessibility.font_style = "readable"
 	candidate.preferences.accessibility.text_size = 150
 	var participant := preload("res://scripts/application/restore/ProfileRestoreParticipant.gd").new(_profile)

@@ -28,9 +28,6 @@ class MemoryProfile extends Node:
 			&"preferences.accessibility.colour_differentiation": return colour_preset
 			&"preferences.accessibility.large_targets": return false
 		return fallback
-	func get_profile_snapshot() -> Dictionary:
-		return {"preferences": {"reading": {"reveal_speed": "fast", "auto_delay": "short",
-			"auto_enabled": false, "skip_mode": "read_only"}}}
 	func set_colours(contrast: bool, preset: String) -> void:
 		high_contrast = contrast
 		colour_preset = preset

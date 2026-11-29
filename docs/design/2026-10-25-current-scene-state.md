@@ -28,7 +28,9 @@ and the installed reading catalogue own current-day History.
 
 A manual slot shows the day and save time. Loading it restores the Run as it
 stood at Save, including its balance and purchases. Global Profile discoveries
-continue across Loads.
+continue across Loads. Readers can retain the read-only dictionary returned by
+`get_profile_snapshot()` across later Profile changes. Callers that edit a full
+Profile before committing request a writable `make_profile_draft()`.
 
 Given the same starting Run, Profile, identity issuer state, authored content,
 seeded board streams and ordered gameplay commands, the player should reach the

@@ -81,3 +81,42 @@ The 1,006 explicit calls on this revision reconcile to the baseline ledger. Of t
 | Accessibility | The historical tree-wide settings pass had only fixture callers. Removing it eliminates four recursive workers. Mounted controls own presentation, and DialogicBridge still reads the reduced-motion preference. A rendered transition verifies the destination appears without a captured image or a tween. |
 
 The follow-up tree has 1,001 explicit calls, including 591 literal recursive copies. The count excludes work avoided inside the shared profile validator and on repeated Shop refresh. No new latency benchmark was run.
+
+## When sharing changes the result
+
+At `8f71f5e3`, first-party game scripts contained 1,000 explicit calls, including 590 literal recursive copies. We ran the same existing Profile test in three fresh Godot 4.6.3 processes. Only the body of `get_profile_snapshot()` varied between the three local runs.
+
+| Value returned by the getter | Live volume after the caller edits the returned snapshot to 0.1 | Assertions passed |
+| --- | ---: | ---: |
+| `_profile.duplicate(true)` | 0.8 | 13/13 |
+| `_profile.duplicate()` | 0.1 | 10/13 |
+| `_profile` | 0.1 | 10/13 |
+
+Both alternatives let the caller reach the live nested audio dictionary. Two more assertions detected edits to visited-line history through a returned result and a signal payload. These are changes in memory before any preference commit. The experiment did not measure on-disk corruption. [Original Profile test](https://github.com/Siuuuers/dwm/blob/8f71f5e39fa6add6e81cb2e324d234e115a5e65c/tests/unit/test_profile_manager.gd)
+
+A separate panel test passed 11 assertions. It changes the caller's board cell after publication and checks that the displayed cell keeps its previous mark. It also checks reference identity: the grid and its cells read the panel's one board projection directly. That establishes both where an independent value is needed and where it is safe to share. [Panel publication test](../../../../tests/unit/test_minesweeper_panel.gd)
+
+## Profile reads and game handoffs
+
+`get_profile_snapshot()` returns a recursively read-only dictionary. Repeated reads share the same object until the Profile changes. A caller retaining it across a purchase, restore or newly staged caption can still read the previous values. The same contract applies to the Profile in a restore notification or rollback capture. For a single preference, use `set_preference`. For edits to an entire document, request a writable `make_profile_draft()` and use the existing commit operation. The on-disk format stays the same.
+
+When a new caption arrives after publication, staging takes a shallow copy of the root and detaches only the history collections it will edit. A duplicate caption with no new discovery reuses the published root. The ownership tests cover a second variant on an already visited line, a library-only discovery, and an editable draft. [Caption tests](../../../../tests/unit/test_profile_caption_witnesses.gd) · [Profile tests](../../../../tests/unit/test_profile_manager.gd)
+
+Two reading capture and restore sites reuse the frozen reading from the retained Scene session. The Scene Challenge panel adopts the board projection built by the physical owner. Pause Quick status compares the current source with the snapshot already retained by the status label. Preparing a board spec reads the round identity and ordinal without capturing rollback state. Settings reads the necessary preference groups and compares revisions.
+
+The candidate has 998 explicit `.duplicate(` sites in first-party game scripts, including 585 literal `.duplicate(true)` sites. The baseline had 1,000 and 590 respectively. The totals include shallow copies that allow untouched branches to remain shared. They count source locations, regardless of how often players reach them.
+
+### Matched Linux measurements
+
+Four fresh Godot 4.6.3 processes per revision loaded the same 133,361-byte authored Day 4 Profile with 469 witnesses. Runs alternated in the order baseline, candidate, candidate, baseline, repeated twice. Each admitted 32 more real captions, retained the original snapshot and reloaded identical final Profile bytes. The table gives median elapsed milliseconds.
+
+| Operation | Baseline | Candidate |
+| --- | ---: | ---: |
+| Initialize and obtain first snapshot | 49.955 | 59.404 |
+| Read the same whole Profile 100 times | 75.151 | 0.032 |
+| Stage and look up 15 new captions | 0.943 | 1.059 |
+| Stage, look up and read a whole snapshot for each of 16 new captions | 14.072 | 6.901 |
+| Stage and look up the same caption 100 times | 4.901 | 6.991 |
+| Flush the Profile | 128.229 | 138.441 |
+
+The read-heavy operations improved. Initialization, staging without whole snapshots and flushing took longer in this sample. Median full process time rose from 1.394 to 1.423 seconds. These measurements cover Profile operations on Linux and do not establish a frame-rate improvement.

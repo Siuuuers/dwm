@@ -934,7 +934,7 @@ func _begin_observer(friend_id: String = "priscilla", label: String = "observer"
 func test_retired_observer_actions_have_no_source_and_cannot_write_evidence() -> void:
 	for friend_id: String in ["priscilla", "lavinia"]:
 		assert_true(_begin_observer(friend_id).ok)
-		var before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+		var before: Dictionary = profile.get_profile_snapshot()
 		var route_before: Dictionary = state.route_context.duplicate(true)
 		assert_eq(physical_owner.pull_observer(command.physical_token).value, {})
 		assert_eq(physical_owner.pull_observer("stale-token").code, &"stale_dating_physical_token")
@@ -954,7 +954,7 @@ func test_retired_observer_checkpoint_cannot_strand_restored_board_entry() -> vo
 		"comparison_shown": false, "elapsed_ms": 5000, "closed": false,
 		"capture_receipt_id": "", "intervened": false}
 	state.route_context["dating_observer_source"] = stale.duplicate(true)
-	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	var profile_before: Dictionary = profile.get_profile_snapshot()
 	assert_true(physical_owner.begin_physical(command).ok, "An older pending interaction may be loaded.")
 	assert_eq(state.route_context.dating_observer_source, stale, "Admission does not rewrite historical evidence.")
 	assert_eq(physical_owner.pull_observer(command.physical_token).value, {})

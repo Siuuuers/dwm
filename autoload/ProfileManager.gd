@@ -122,7 +122,7 @@ func prepare_preferences(changes: Dictionary) -> Dictionary:
 	if not _initialized:
 		return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if changes.is_empty():
-		return {"ok": true, "code": &"ok", "value": get_profile_snapshot(), "changed_paths": []}
+		return {"ok": true, "code": &"ok", "value": make_profile_draft(), "changed_paths": []}
 	var groups := {}
 	for path_value in changes:
 		if typeof(path_value) != TYPE_STRING_NAME:
@@ -268,8 +268,13 @@ func has_profile() -> bool:
 	return not _profile.is_empty()
 
 
-func get_profile_snapshot() -> Dictionary:
+func make_profile_draft() -> Dictionary:
 	return _profile.duplicate(true)
+
+
+func get_profile_snapshot() -> Dictionary:
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_profile)
+	return _profile
 
 
 func get_preference_group(group: StringName) -> Dictionary:
@@ -339,9 +344,7 @@ func mark_caption_variant_witnessed(beat: Dictionary, registry: Dictionary, chec
 	if not admitted.ok: return admitted
 	var witness_id: String = admitted.value.witness_id
 	var discovery: Dictionary = DIALOGUE_LIBRARY.discovery_for_witness(witness_id, checkpoint_id) if not checkpoint_id.is_empty() else {}
-	var library: Dictionary = _profile.dialogue_library
-	var discovered: bool = not discovery.is_empty() and (discovery.checkpoint_id not in library.checkpoints \
-		or (not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id)))
+	var discovered := _has_new_dialogue_discovery(_profile.dialogue_library, discovery)
 	if not discovered and _profile.witnessed_caption_variants.has(witness_id):
 		return {"ok": true, "code": &"ok", "value": {"witness_id": witness_id}, "unchanged": true}
 	var candidate := _caption_history_candidate(discovered)
@@ -368,11 +371,21 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 		var beat: Dictionary = beats[index]
 		var witness_id := witness_ids[index]
 		var discovery := DIALOGUE_LIBRARY.discovery_for_witness(witness_id, checkpoint_id)
-		library_changed = _discover_dialogue(_profile.dialogue_library, discovery) or library_changed
-		if _profile.witnessed_caption_variants.has(witness_id): continue
+		var discovered := _has_new_dialogue_discovery(_profile.dialogue_library, discovery)
+		var new_witness: bool = not _profile.witnessed_caption_variants.has(witness_id)
+		if not discovered and not new_witness: continue
+		if _profile.is_read_only(): _profile = _profile.duplicate()
+		if discovered:
+			if _profile.dialogue_library.is_read_only(): _profile.dialogue_library = get_dialogue_library()
+			_discover_dialogue(_profile.dialogue_library, discovery)
+			library_changed = true
+		if not new_witness: continue
+		if _profile.witnessed_caption_variants.is_read_only():
+			_profile.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
 		_profile.witnessed_caption_variants[witness_id] = beat.duplicate(true)
 		changes.append({"kind": &"caption_witness", "id": witness_id, "value": true})
 		if beat.line_id not in _profile.visited_line_ids:
+			if _profile.visited_line_ids.is_read_only(): _profile.visited_line_ids = _profile.visited_line_ids.duplicate()
 			_profile.visited_line_ids.append(beat.line_id)
 			changes.append({"kind": &"visited", "id": beat.line_id, "value": true})
 	if library_changed: changes.append({"kind": &"dialogue_library"})
@@ -430,6 +443,11 @@ func _caption_history_candidate(copy_library: bool) -> Dictionary:
 	candidate.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
 	candidate.visited_line_ids = _profile.visited_line_ids.duplicate()
 	return candidate
+
+
+static func _has_new_dialogue_discovery(library: Dictionary, discovery: Dictionary) -> bool:
+	return not discovery.is_empty() and (discovery.checkpoint_id not in library.checkpoints \
+		or (not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id)))
 
 
 static func _discover_dialogue(library: Dictionary, discovery: Dictionary) -> bool:
@@ -1085,7 +1103,7 @@ func _prepare_entire_profile_reset() -> Dictionary:
 
 
 func capture_restore_state() -> Dictionary:
-	return {"ok": true, "code": &"ok", "value": {"profile": _profile.duplicate(true)}}
+	return {"ok": true, "code": &"ok", "value": {"profile": get_profile_snapshot()}}
 
 
 func apply_restore_silent(plan: Dictionary) -> Dictionary:

@@ -106,7 +106,7 @@ func _run() -> void:
 	if not _check(profile.set_preferences({&"preferences.reading.read_aloud_enabled": true,
 		&"preferences.reading.reveal_speed": "slow", &"preferences.reading.auto_enabled": true}).get("ok", false),
 		"real Auto On and read-aloud preferences"): return
-	_profile_before = profile.get_profile_snapshot().duplicate(true)
+	_profile_before = profile.get_profile_snapshot()
 	_profile_bytes = FileAccess.get_file_as_string("user://profile.json")
 	if not _check(not _profile_bytes.is_empty() and _write("profile-before.json", _profile_bytes), "retain exact baseline Profile bytes"): return
 	_native_history_before = _runtime.History.simple_history_content.duplicate(true)
@@ -275,7 +275,7 @@ func _stage(name: String) -> void:
 		"native_visits": _runtime.History.visited_event_history_content.duplicate(true),
 		"reading_history": _bridge.get_reading_history(), "reading_checkpoint": _bridge.capture_reading_checkpoint(false),
 		"speech_publication": _bridge.capture_current_speech_presentation(),
-		"profile": root.get_node("ProfileManager").get_profile_snapshot().duplicate(true),
+		"profile": root.get_node("ProfileManager").get_profile_snapshot(),
 		"profile_bytes_equal": FileAccess.get_file_as_string("user://profile.json") == _profile_bytes}
 	_event("stage", {"name": name})
 
