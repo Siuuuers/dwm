@@ -1,7 +1,7 @@
 extends GutTest
 const GAME := preload("res://autoload/GameState.gd")
 const CONTACTS := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-const HOSPITAL := preload("res://scripts/domain/hospital/HospitalRules.gd")
+const WITNESS := preload("res://tests/support/retained/ScheduleHospitalWitness.gd")
 const CONDITION := preload("res://tests/support/retained/ConditionHospitalContactsAdapter.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ROOT := preload("res://scripts/infrastructure/identity/DesktopIssuerRootStore.gd")
@@ -84,13 +84,8 @@ func _witness(f: Dictionary, source_day: int, condition: bool = false) -> String
 		f.game.contacts = prepared.value.contacts
 		witness_id = prepared.value.output.sylvia_witness.receipt_id
 	else:
-		var planned: Dictionary = HOSPITAL.plan_resolution({"required": true, "source_day": source_day,
-			"committed_entries": [{"slot_index": 0, "action_kind": "solo", "participants": ["sylvia"],
-				"schedule_entry_id": "fixture-schedule-entry-" + str(source_day), "action_id": action, "source_receipt_id": source_id}]})
-		assert_true(planned.ok, str(planned))
-		if not planned.ok: return ""
 		witness_id = str(transaction.token) + ":hospital_if_triggered"
-		f.game.contacts.sylvia_hospital_witness_receipts[witness_id] = planned.value.witness
+		f.game.contacts.sylvia_hospital_witness_receipts[witness_id] = WITNESS.receipt(action, source_id, source_day)
 		var closed: Dictionary = CONTACTS.prepare_resolve_day_end(f.game.contacts, source_day, {}, str(transaction.token) + ":close")
 		assert_true(closed.ok, str(closed))
 		if not closed.ok: return ""

@@ -3,7 +3,6 @@ extends RefCounted
 
 
 const ORDINARY_REPLIES := preload("res://scripts/domain/contact/OrdinaryReplyEchoState.gd")
-const HOSPITAL_RULES := preload("res://scripts/domain/hospital/HospitalRules.gd")
 const CALENDAR := preload("res://scripts/domain/contact/SevenDayCalendar.gd")
 
 const FRIEND_IDS: Array[String] = ["priscilla", "lavinia", "sylvia"]
@@ -180,6 +179,12 @@ static func validate_state(state: Dictionary) -> Dictionary:
 	if not ordinary_check.ok: return ordinary_check
 	return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
 
+const WITNESS_KIND := "sylvia_hospital_witness"
+const WITNESS_RESOLUTION_KIND := "schedule_done"
+const WITNESS_AFFECTION_DELTA := 2
+const WITNESS_DARK_DELTA := 1
+const WITNESS_ATTITUDE := "fixated"
+const WITNESS_TIER_TRANSITION := "advance_one_or_stay_love"
 const SYLVIA_WITNESS_KEYS: Array[String] = [
 	"action_id", "affection_delta", "attitude", "care_followup_day", "care_followup_entry_id",
 	"dark_delta", "hospital_miss_ordinal", "kind", "resolution_kind", "schedule_entry_id",
@@ -194,11 +199,11 @@ static func _validate_sylvia_witness_shape(record: Variant) -> Dictionary:
 	if not _has_exact_keys(record as Dictionary, SYLVIA_WITNESS_KEYS):
 		return _fail(&"invalid_sylvia_witness", "the witness record is exact-key")
 	var witness := record as Dictionary
-	if str(witness["kind"]) != HOSPITAL_RULES.WITNESS_KIND:
-		return _fail(&"invalid_sylvia_witness", "kind must be " + HOSPITAL_RULES.WITNESS_KIND)
-	if str(witness["resolution_kind"]) != HOSPITAL_RULES.WITNESS_RESOLUTION_KIND:
+	if str(witness["kind"]) != WITNESS_KIND:
+		return _fail(&"invalid_sylvia_witness", "kind must be " + WITNESS_KIND)
+	if str(witness["resolution_kind"]) != WITNESS_RESOLUTION_KIND:
 		return _fail(&"invalid_sylvia_witness",
-			"Plan 01 persists only the " + HOSPITAL_RULES.WITNESS_RESOLUTION_KIND + " witness")
+			"Plan 01 persists only the " + WITNESS_RESOLUTION_KIND + " witness")
 	for text_field: String in [
 		"action_id", "care_followup_entry_id", "schedule_entry_id", "source_receipt_id",
 	]:
@@ -210,9 +215,11 @@ static func _validate_sylvia_witness_shape(record: Variant) -> Dictionary:
 	for delta_field: String in ["affection_delta", "dark_delta"]:
 		if typeof(witness[delta_field]) != TYPE_INT:
 			return _fail(&"invalid_sylvia_witness", delta_field + " must be a strict int")
-	if int(witness["affection_delta"]) != HOSPITAL_RULES.WITNESS_AFFECTION_DELTA 			or int(witness["dark_delta"]) != HOSPITAL_RULES.WITNESS_DARK_DELTA:
+	if int(witness["affection_delta"]) != WITNESS_AFFECTION_DELTA \
+			or int(witness["dark_delta"]) != WITNESS_DARK_DELTA:
 		return _fail(&"invalid_sylvia_witness", "the frozen witness deltas may not be rewritten")
-	if str(witness["attitude"]) != HOSPITAL_RULES.WITNESS_ATTITUDE 			or str(witness["tier_transition"]) != HOSPITAL_RULES.WITNESS_TIER_TRANSITION:
+	if str(witness["attitude"]) != WITNESS_ATTITUDE \
+			or str(witness["tier_transition"]) != WITNESS_TIER_TRANSITION:
 		return _fail(&"invalid_sylvia_witness", "the frozen witness outcome may not be rewritten")
 	return {"ok": true, "code": &"ok"}
 
@@ -2169,13 +2176,14 @@ static func _validate_condition_hospital_witness(record: Dictionary) -> Dictiona
 		"receipt_id", "receipt_provenance", "resolution_kind", "resolution_receipt_id",
 		"source_receipt_id", "tier_transition"]
 	if not _has_exact_keys(record, keys): return _fail(&"invalid_sylvia_witness", "condition Hospital witness is exact-key")
-	if record.kind != "sylvia_hospital_witness" or record.resolution_kind != "condition_hospital" \
-			or record.attitude != HOSPITAL_RULES.WITNESS_ATTITUDE \
-			or record.tier_transition != HOSPITAL_RULES.WITNESS_TIER_TRANSITION:
+	if record.kind != WITNESS_KIND or record.resolution_kind != "condition_hospital" \
+			or record.attitude != WITNESS_ATTITUDE \
+			or record.tier_transition != WITNESS_TIER_TRANSITION:
 		return _fail(&"invalid_sylvia_witness", "condition Hospital witness has changed fixed facts")
 	for key: String in ["affection_delta", "dark_delta", "care_followup_day"]:
 		if typeof(record[key]) != TYPE_INT: return _fail(&"invalid_sylvia_witness", "strict integers required")
-	if record.affection_delta != 2 or record.dark_delta != 1 or record.care_followup_day < 2 or record.care_followup_day > 7:
+	if record.affection_delta != WITNESS_AFFECTION_DELTA or record.dark_delta != WITNESS_DARK_DELTA \
+			or record.care_followup_day < 2 or record.care_followup_day > 7:
 		return _fail(&"invalid_sylvia_witness", "condition Hospital witness has changed fixed amounts")
 	for key: String in ["receipt_id", "resolution_receipt_id", "source_receipt_id", "hospital_miss_receipt_id", "action_id", "care_followup_entry_id"]:
 		if typeof(record[key]) != TYPE_STRING or str(record[key]).is_empty():
