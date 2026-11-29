@@ -351,7 +351,7 @@ func test_preferences_reset_restores_panel_width_inheritance() -> void:
 func test_every_reset_refuses_cleanly_before_initialization() -> void:
 	var manager: Node = autofree(_manager_script.new())
 	for method: StringName in [&"reset_preferences", &"reset_controls", &"reset_visited_history",
-			&"reset_gallery", &"reset_entire_profile"]:
+			&"reset_dialogue_library", &"reset_gallery", &"reset_entire_profile"]:
 		var result: Dictionary = manager.call(method)
 		assert_false(result.get("ok", true), String(method))
 		assert_eq(result.get("code"), &"not_initialized", String(method))
