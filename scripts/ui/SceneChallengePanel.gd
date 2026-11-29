@@ -31,6 +31,7 @@ var _colour_preset := "standard"
 var _font_style := "pixel"
 
 func _init() -> void:
+	set_process(false)
 	name = "SceneChallengePanel"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
@@ -159,6 +160,7 @@ func _can_interact() -> bool:
 
 func _apply_availability() -> void:
 	if worksheet == null or dock == null or not is_inside_tree(): return
+	set_process(not _failed and not _blocked and is_visible_in_tree() and "prepare" in public_view.get("actions", []))
 	var blocked := not _can_interact()
 	worksheet.set_interaction_blocked(blocked)
 	home_button.disabled = blocked
@@ -176,9 +178,16 @@ func _action(action: StringName) -> void:
 		&"rules": worksheet.open_rules(dock.buttons.get("rules"))
 	_apply_availability()
 
+func _process(_delta: float) -> void:
+	if _can_interact() and worksheet.information_sheet == null and not worksheet.grid.has_held_action():
+		_send_action(&"prepare", -1, public_view.revision)
+
 func _dispatch(action: StringName, index: int, revision: int) -> void:
 	if not _can_interact() or worksheet.information_sheet != null or action not in CELL_ACTIONS: return
 	if String(action) not in public_view.get("actions", []): return
+	_send_action(action, index, revision)
+
+func _send_action(action: StringName, index: int, revision: int) -> void:
 	_dispatching = true
 	var result: Variant = _port.call("dispatch_scene_panel_action", _command, String(action), index, revision)
 	_dispatching = false
