@@ -9,8 +9,9 @@ MODEL_PATHS = {
     'tools/verification/story_progression/check_witnesses.py',
     'tools/verification/story_progression/test_check_witnesses.py',
 }
+AUTHORED_FINISH = 'tests/integration/test_authored_passage_finish.gd'
 PATHS = {
-    BRIDGE, '.github/workflows/windows-tests.yml', '.github/workflows/dtl-first-preflight.yml',
+    AUTHORED_FINISH, BRIDGE, '.github/workflows/windows-tests.yml', '.github/workflows/dtl-first-preflight.yml',
     'tools/testing/progression_scope.py', 'tools/testing/run_progression_checks.py',
     'tools/testing/test_windows_coverage.py', 'tools/testing/test_progression_runner.py',
     '.github/workflows/source-lint.yml', 'tools/lint/check_python.py', 'tools/lint/test_python.py',
@@ -62,7 +63,7 @@ def is_progression(paths, base):
         return False
     if BRIDGE not in paths:
         if paths & (MODEL_PATHS | {
-            'tools/testing/run_progression_checks.py', 'tools/testing/test_progression_runner.py',
+            AUTHORED_FINISH, 'tools/testing/run_progression_checks.py', 'tools/testing/test_progression_runner.py',
         }):
             return True
         workflow = '.github/workflows/windows-tests.yml'

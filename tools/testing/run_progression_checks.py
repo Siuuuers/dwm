@@ -30,6 +30,8 @@ CASES = [
     ('auto-source', SKIP, 'test_auto_step_requires_acknowledged_complete_exact_source'),
 ]
 JOURNEYS = [
+    ('authored-finish', 'tests/integration/test_authored_passage_finish.gd',
+     'test_day7_passage_finishes_at_title_and_unlocks_gallery', 'authored-finish', ''),
     ('thought-create', 'tests/ui/render_self_talk_journey.gd',
      'test_rendered_current_thought_clear_and_physical_save_load', 'thought', 'SELF_TALK_JOURNEY_COMPLETED'),
     ('thought-load', 'tests/ui/render_self_talk_load.gd',

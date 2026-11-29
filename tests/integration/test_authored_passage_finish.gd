@@ -29,5 +29,15 @@ func test_day7_passage_finishes_at_title_and_unlocks_gallery() -> void:
 			await _click(tile)
 			assert_eq(gallery._selected_id, "passage.umbrella")
 			assert_false(gallery._replay_button.disabled)
+			await _click(gallery._replay_button)
+			assert_true(gallery._replay_owner.is_playing())
+			if not gallery._replay_owner.is_playing(): return
+			var first_line := "line.ending.alone.normal.001"
+			assert_eq(bridge._reached_replay.card.receipt.line_id, first_line)
+			assert_true(bridge._reached_replay.surface._current_body.is_visible_in_tree())
+			assert_eq(bridge._reached_replay.surface._current_body.text, _texts[first_line])
+			assert_eq(profile.get_profile_snapshot().gallery_transaction_receipts.get(receipt_id),
+				{"ending_id": "passage.umbrella", "unlocked": true})
+			assert_eq(game._run_lifecycle.to_dict(), finished)
 			return
 	fail_test("Gallery must show the passage completed on Day 7")
