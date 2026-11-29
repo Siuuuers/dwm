@@ -354,21 +354,29 @@ func _normalize_player_checkpoint(checkpoint: Dictionary, owns_reading: bool) ->
 	current.registration_sha256 = fingerprint
 	if fallback:
 		while not current.history_sections.is_empty():
-			var section: Dictionary = current.history_sections.back()
-			var beat: Dictionary = _caption_variants_by_line.get(section.checkpoint_id, {})
-			if beat.is_empty():
-				current.history_sections.pop_back()
-				continue
-			current.entry_id = beat.owning_entry_id
-			current.position_id = section.checkpoint_id
-			current.boundary = "line"
-			current.captions[0].line_id = current.position_id
-			current.recovery_anchor = {"entry_id": current.entry_id, "line_id": current.position_id}
-			section.last_line_id = current.position_id
-			break
+			var anchor: String = current.history_sections.back().checkpoint_id
+			if _caption_variants_by_line.has(anchor):
+				current.entry_id = _caption_variants_by_line[anchor].owning_entry_id
+				current.position_id = anchor
+				current.history_sections.back().last_line_id = anchor
+				break
+			current.history_sections.pop_back()
 		if current.history_sections.is_empty():
-			return _content_error("Missing dialogue ID: " + tail.line_id,
-				{"entry_id": saved.entry_id, "line_id": tail.line_id})
+			var opener: String = _scene_bundle.scene_programme.get("day_openers", {}).get(str(saved.story_day), "")
+			if opener.is_empty():
+				return _content_error("Missing opening for day %d" % saved.story_day,
+					{"story_day": saved.story_day, "line_id": tail.line_id})
+			var prepared := _ensure_scene_programme(opener)
+			if not prepared.ok: return prepared
+			var nodes: Array = _scene_nodes[opener]
+			if nodes.is_empty() or nodes[0].kind != "caption":
+				return _content_error("Missing opening caption: " + opener, {"entry_id": opener})
+			current.entry_id = opener
+			current.position_id = nodes[0].line_id
+			current.history_sections.append({"checkpoint_id": current.position_id, "last_line_id": current.position_id})
+		current.boundary = "line"
+		current.captions[0].line_id = current.position_id
+		current.recovery_anchor = {"entry_id": current.entry_id, "line_id": current.position_id}
 	var days: Dictionary = _scene_bundle.scene_programme.get("story_days", {})
 	current.story_day = maxi(int(saved.story_day), int(days.get(current.entry_id, saved.story_day)))
 	if current.boundary == "control":

@@ -16,7 +16,7 @@ func after_each() -> void:
 	DirAccess.remove_absolute(PATH)
 	ADAPTER._scene_compile_cache.erase(PATH)
 
-func _install(text: String, include_days: bool = true) -> void:
+func _install(text: String, include_days: bool = true, day_openers: Dictionary = {}) -> void:
 	if _scope != null: _scope.restore()
 	_scope = SCOPE.new()
 	_scope.install(true)
@@ -25,6 +25,10 @@ func _install(text: String, include_days: bool = true) -> void:
 	file.close()
 	var bundle: Dictionary = STRICT.parse_object(FileAccess.get_file_as_string(FIXTURE.REGISTRATION)).value
 	if include_days: bundle.scene_programme["story_days"] = {FIXTURE.A: 1, FIXTURE.B: 1, FIXTURE.CONTACT: 2}
+	if not day_openers.is_empty():
+		bundle.scene_programme["day_openers"] = day_openers
+		for day: String in day_openers:
+			bundle.scene_programme.story_days[day_openers[day]] = int(day)
 	var ids: Array = []
 	for entry: Dictionary in bundle.entry_manifest.entries:
 		ids.append(entry.entry_id)
@@ -34,6 +38,8 @@ func _install(text: String, include_days: bool = true) -> void:
 	for programme: Dictionary in bundle.scene_programme.entries:
 		if programme.entry_id == FIXTURE.B and "#id:line.scene.test.b.two" not in text:
 			programme.markers[0].after_line_id = "line.scene.test.b.one"
+		if programme.entry_id == FIXTURE.CONTACT and "#id:line.contact.revised" in text:
+			programme.markers[0].after_line_id = "line.contact.revised"
 		var compiled := ADAPTER.compile_scene_programme(PATH, programme.entry_id, ids, programme.markers)
 		assert_true(compiled.ok, str(compiled))
 		if not compiled.ok: return
@@ -67,7 +73,10 @@ func _saved_second(held: bool = false) -> Dictionary:
 		var captured: Dictionary = made.value.capture({})
 		assert_true(captured.ok, str(captured))
 		checkpoint.value.reading_session = captured.value
-	var saved := SESSION.project_player_checkpoint(checkpoint.value)
+	return _project_save(checkpoint.value)
+
+func _project_save(checkpoint: Dictionary) -> Dictionary:
+	var saved := SESSION.project_player_checkpoint(checkpoint)
 	assert_true(saved.ok, str(saved))
 	var expanded := SESSION.expand_player_checkpoint(saved.value)
 	assert_true(expanded.ok, str(expanded))
@@ -156,6 +165,53 @@ func test_deleted_saved_line_resumes_at_reached_checkpoint_without_mutating_save
 	var exhausted := SESSION.normalize_player_checkpoint(saved)
 	assert_false(exhausted.ok)
 	assert_eq(exhausted.details.line_id, "line.scene.test.b.two")
+
+func test_deleted_contact_anchor_restores_current_day_opening_and_leaves_contact() -> void:
+	var openers := {"1": FIXTURE.A, "2": FIXTURE.B}
+	_install(_source(), true, openers)
+	var made := FIXTURE.create_session()
+	assert_true(made.ok)
+	assert_true(FIXTURE.enter(made.value, FIXTURE.CONTACT, "test:contact").ok)
+	var saved := _project_save(FIXTURE.checkpoint(made.value).value)
+	var run := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+	var gameplay := preload("res://autoload/GameState.gd").make_scene_new_run_gameplay()
+	gameplay.coins = 23
+	gameplay.scene_choices = {"test.choice": "stay"}
+	gameplay.scene_challenge_outcomes = {"a".repeat(64): {"challenge_id": "test.challenge",
+		"outcome": "lost", "physical_slot": ""}}
+	var scene := {"active_occurrence_id": saved.transaction_id, "entry_id": FIXTURE.CONTACT,
+		"notification": {}, "active_challenge": {}, "registration_sha256": saved.manifest_fingerprint,
+		"return_to": {"target_id": "return_a", "contact_event_id": "contact_test",
+			"parent": {"active_occurrence_id": "test:parent", "entry_id": FIXTURE.A,
+				"notification": {}, "active_challenge": {}}}}
+	assert_true(run.validate_current_scene(scene, MANIFEST.scene_registration().value).ok)
+	var snapshot := {"schema_version": 9, "scene": scene, "gameplay": gameplay,
+		"content_version": 1, "narrative_checkpoint": saved, "lifecycle": {
+			"state": "PLAYING", "run_id": "test:run", "branch_id": "test:branch",
+			"desktop_timeline_generation": 1, "causal_day_instance": "test:day",
+			"causal_day_instance_issuer_receipt": {}, "restore_provenance": {}}}
+	var before := snapshot.duplicate(true)
+	var revised := _source().replace("line.contact.test.a.one", "line.contact.revised")
+	revised = revised.replace("line.scene.test.b.one", "line.replacement.day2.opening")
+	_install(revised, true, openers)
+	var normalized: Dictionary = run.normalize_scene_content(snapshot)
+	assert_true(normalized.ok, str(normalized))
+	if not normalized.ok: return
+	var result: Dictionary = normalized.value
+	var reading: Dictionary = result.narrative_checkpoint.reading_session
+	var line_id := "line.replacement.day2.opening"
+	assert_eq(reading.entry_id, FIXTURE.B)
+	assert_eq(reading.position_id, line_id)
+	assert_eq(reading.story_day, 2)
+	assert_eq(reading.history_sections, [{"checkpoint_id": line_id, "last_line_id": line_id}])
+	assert_eq(reading.recovery_anchor, {"entry_id": FIXTURE.B, "line_id": line_id})
+	assert_eq(reading.captions[0].publication_id, saved.reading_session.captions[0].publication_id)
+	assert_eq(result.scene.active_occurrence_id, scene.active_occurrence_id)
+	assert_null(result.scene.return_to)
+	assert_true(run.validate_current_scene(result.scene, MANIFEST.scene_registration().value).ok)
+	assert_true(SESSION.expand_player_checkpoint(result.narrative_checkpoint).ok)
+	assert_eq(result.gameplay, gameplay)
+	assert_eq(snapshot, before)
 
 func test_file_only_wording_edit_preserves_id_and_uses_current_text() -> void:
 	_install(_source())

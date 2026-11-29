@@ -293,9 +293,11 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		candidate.narrative_checkpoint = normalized.value.checkpoint
 		candidate.content_version = candidate.narrative_checkpoint.content_version
 		candidate.scene.registration_sha256 = candidate.narrative_checkpoint.manifest_fingerprint
-		candidate.scene.entry_id = candidate.narrative_checkpoint.entry_id
 		if normalized.value.fallback:
 			candidate.scene.notification = {}
+			if candidate.scene.entry_id != candidate.narrative_checkpoint.entry_id:
+				candidate.scene.return_to = null
+		candidate.scene.entry_id = candidate.narrative_checkpoint.entry_id
 	var record: Dictionary = gameplay.route_context.get("active_dating_challenge", {})
 	if record.is_empty() and candidate.scene.get("active_challenge") is Dictionary \
 			and not candidate.scene.active_challenge.is_empty():
