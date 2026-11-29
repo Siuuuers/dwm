@@ -437,11 +437,7 @@ static func _valid_record(record: Dictionary) -> bool:
 	return record.phase in ["post_challenge", "completed"] and not record.applied_result.is_empty()
 
 static func _keys(value: Dictionary, expected: Array) -> bool:
-	var keys := value.keys()
-	keys.sort()
-	var sorted := expected.duplicate()
-	sorted.sort()
-	return keys == sorted
+	return value.size() == expected.size() and value.has_all(expected)
 
 static func _ok(value: Variant) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": value}

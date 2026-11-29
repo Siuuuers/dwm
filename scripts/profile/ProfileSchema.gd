@@ -85,7 +85,7 @@ static func make_defaults() -> Dictionary:
 		preferences[group] = {}
 	for record in PREFERENCE_REGISTRY.RECORDS:
 		var parts := String(record["path"]).split(".")
-		preferences[parts[1]][parts[2]] = _duplicate_value(record["default_value"])
+		preferences[parts[1]][parts[2]] = record["default_value"]
 	return {
 		"schema_version": SCHEMA_VERSION,
 		"gallery_unlocks": [],
@@ -211,10 +211,10 @@ static func _validate_presentation_chronology(profile: Dictionary) -> Dictionary
 			seen[identity] = true
 	if seen.size() != profile.reached_presentations.size():
 		return _invalid(path, "Every reached signature requires chronology provenance")
-	var sorted_legacy: Array = chronology.legacy_unordered.duplicate()
-	sorted_legacy.sort()
-	if sorted_legacy != chronology.legacy_unordered:
-		return _invalid(path, "Legacy membership must use canonical identity order, not witness order")
+	var legacy: Array = chronology.legacy_unordered
+	for index in range(1, legacy.size()):
+		if legacy[index] < legacy[index - 1]:
+			return _invalid(path, "Legacy membership must use canonical identity order, not witness order")
 	return {"ok": true}
 
 
@@ -415,12 +415,6 @@ static func _require_keys(value: Dictionary, expected: Array, path: String) -> D
 		if not value.has(key):
 			return _invalid(path, "object has unknown or missing fields")
 	return {"ok": true}
-
-
-static func _duplicate_value(value: Variant) -> Variant:
-	if typeof(value) == TYPE_DICTIONARY or typeof(value) == TYPE_ARRAY:
-		return value.duplicate(true)
-	return value
 
 
 static func _invalid(path: String, message: String) -> Dictionary:
