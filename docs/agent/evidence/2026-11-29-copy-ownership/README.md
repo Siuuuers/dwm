@@ -66,3 +66,18 @@ All eight processes passed their gameplay, caption and on-disk assertions. Two p
 The current game writes Save9 with a Run9 snapshot and an ordinary Scene lifecycle. Backup checks both versions before offering Load. The authored Day 7 passage owns its last caption, Finish, and return to title. The approved retirement of the separate ending player removes its playback commands, caption handoff, Pause and restore plans, and terminal snapshot reconstruction. The original ledger above records the contracts that existed before that decision.
 
 At `12e252a`, the same first-party scan counts **1,006 explicit copies, including 591 literal recursive copies**. A rendered Linux check entered the shipped Day 7 route at Day7.A, read the 22 final passage captions, finished, selected the unlocked Gallery passage, and replayed its first caption. The completed Run and its discovery receipt survived replay. The current Pause → Load check separately exercised the saved caption handoff. These changes were checked on Godot 4.6.3. No new frame-time benchmark was run. [Day 7 and Gallery journey](../../../../tests/integration/test_authored_passage_finish.gd) · [Pause and Load](../../../../tests/integration/test_scene_pause_load.gd)
+
+## Follow-up on master 9855403
+
+The 1,006 explicit calls on this revision reconcile to the baseline ledger. Of these, 989 match their original source lines and 17 are rewrites with identifiable owners. The 591 literal recursive copies are included in the 1,006. A separate source scan found 74 direct self-call expressions in 38 functions. These counts describe source code, not execution frequency.
+
+| Owner | Change and evidence |
+| --- | --- |
+| Quick Save and Load | The candidate already owns the action. SaveManager retains the consent signature string while the UI receives the writable condition. Quick-action tests exercise cancellation, real writes and stale consent. The rendered Pause → Load test restores the caption and releases custody. |
+| Profile | Restore Controls supplies its changed fields to the shared reset commit. That commit validates and detaches the candidate before writing it. Reload and input-publication checks cover the public operation. |
+| Minesweeper | A subsequent accepted move constructs the two-field retry receipt directly. Extended restored records keep their extra fields. The board-state suite exercises both shapes. |
+| Day advance | Current Scene receipt validation reads a fixed field list. The older calendar shape adds its two fields only when needed. The identity-port suite exercises both forms and retries. |
+| Shop | A refresh projects the catalogue once. Availability and legal quantity are the variable purchase limits in that projection. The view compares them directly and keeps its detached row baseline across presentation changes. |
+| Accessibility | The historical tree-wide settings pass had only fixture callers. Removing it eliminates four recursive workers. Mounted controls own presentation, and DialogicBridge still reads the reduced-motion preference. A rendered transition verifies the destination appears without a captured image or a tween. |
+
+The follow-up tree has 1,001 explicit calls, including 591 literal recursive copies. The count excludes work avoided inside the shared profile validator and on repeated Shop refresh. No new latency benchmark was run.

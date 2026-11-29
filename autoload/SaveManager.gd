@@ -611,7 +611,7 @@ func prepare_quick_backup_action(action: String) -> Dictionary:
 	if not is_quick_condition_current(condition) or (action == "save" and not _quick_save_record_allowed(prepared["value"]["record"])):
 		cancel_backup_action(token)
 		return _quick_failure(action)
-	_backup_actions[token]["quick_condition"] = condition.duplicate()
+	_backup_actions[token]["quick_signature"] = condition.signature
 	prepared["value"]["condition"] = condition
 	return prepared
 
@@ -816,7 +816,7 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 	var guard := _backup_guard()
 	if not guard.get("ok", false):
 		return guard
-	if candidate.has("quick_condition") and not is_quick_condition_current(candidate["quick_condition"]):
+	if candidate.has("quick_signature") and candidate.quick_signature != _quick_condition(candidate.action).signature:
 		return _fail(&"stale_backup_source", "")
 	var locator: Dictionary = candidate["locator"]
 	var path := str(locator["relative_path"])
@@ -920,15 +920,12 @@ func _capture_backup_inputs() -> Dictionary:
 	var hospital: bool = inputs["route_id"] == "hospital" and narrative.get("reading_session") is Dictionary \
 		and narrative.reading_session.get("schema_version") == 3 and narrative.reading_session.get("family") == "hospital" \
 		and narrative.reading_session.get("boundary") == "line"
-	var ending: bool = inputs["route_id"] == "ending" and narrative.get("reading_session") is Dictionary \
-		and narrative.reading_session.get("schema_version") == 3 and narrative.reading_session.get("family") == "ending" \
-		and narrative.reading_session.get("boundary") == "line"
 	var scene: bool = inputs["route_id"] == "scene" and inputs["active_app_id"] == null \
 		and narrative.get("reading_session") is Dictionary \
 		and narrative.reading_session.get("schema_version") == 5 \
 		and narrative.reading_session.get("boundary") in ["line", "control"]
-	if not (desktop or dating or hospital or ending or scene) or (not narrative.is_empty() and (not (dating or hospital or ending or scene) or not narrative.has("reading_session"))) \
-			or inputs["snapshot_input"]["lifecycle"].get("state") != ("ENDING" if ending else "PLAYING"):
+	if not (desktop or dating or hospital or scene) or (not narrative.is_empty() and (not (dating or hospital or scene) or not narrative.has("reading_session"))) \
+			or inputs["snapshot_input"]["lifecycle"].get("state") != "PLAYING":
 		return _fail(&"backup_capture_unavailable", "A qualified desktop or admitted reading capture is required")
 	if not narrative.is_empty() and not inputs.snapshot_input.has("scene"):
 		var snapshot: Dictionary = inputs["snapshot_input"].duplicate()

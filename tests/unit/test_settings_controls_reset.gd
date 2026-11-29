@@ -95,7 +95,7 @@ func test_every_binding_listener_sees_complete_committed_multi_action_map() -> v
 	f.input.input_bindings_changed.connect(func() -> void:
 		observed.append(_live_map())
 		assert_eq(_live_map(), f.profile.get_input_mappings()))
-	assert_true(f.profile.reset_controls(f.profile.get_profile_revision()).get("ok", false))
+	assert_true(f.profile.reset_controls().get("ok", false))
 	assert_eq(observed.size(), 1, "One publication installs the complete multi-action map")
 	for snapshot: Dictionary in observed:
 		assert_eq(snapshot, _array_map(SCHEMA.make_defaults().controls_bindings))
@@ -134,20 +134,6 @@ func test_persistence_refusal_preserves_prior_live_input_and_revision() -> void:
 	assert_eq(_live_map(), live)
 	assert_eq(f.ops.snapshot_persisted(), disk)
 	assert_true(signals.is_empty())
-
-func test_detached_candidate_has_only_registered_defaults_and_does_not_commit() -> void:
-	var f := _fixture()
-	_customize(f.profile)
-	var before: Dictionary = f.profile.get_profile_snapshot()
-	var revision: int = f.profile.get_profile_revision()
-	var prepared: Dictionary = f.profile._prepare_controls_reset()
-	assert_true(prepared.get("ok", false))
-	assert_eq(prepared.value.controls_bindings, SCHEMA.make_defaults().controls_bindings)
-	assert_eq(prepared.value.input_mappings, before.input_mappings, "Legacy provenance is not a reset target")
-	prepared.value.controls_bindings.game_quick_save.clear()
-	assert_eq(f.profile.get_profile_snapshot(), before)
-	assert_eq(f.profile.get_profile_revision(), revision)
-	assert_true(f.profile.reset_controls().get("ok", false), "Unbound legacy-style calls remain supported")
 
 func _key(code: int) -> InputEventKey:
 	var event := InputEventKey.new()

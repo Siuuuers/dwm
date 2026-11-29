@@ -63,7 +63,7 @@ const DAY_ADVANCE_REQUEST_KEYS := [
 	"source_resolution_receipt_id",
 ]
 
-const DAY_ADVANCE_RECEIPT_KEYS := [
+const SCENE_DAY_ADVANCE_RECEIPT_KEYS := [
 	"allocation_key",
 	"branch_id",
 	"counter_end",
@@ -78,13 +78,11 @@ const DAY_ADVANCE_RECEIPT_KEYS := [
 	"source_causal_day_instance",
 	"source_causal_day_instance_issuer_receipt",
 	"source_causal_day_instance_receipt_id",
-	"source_day",
 	"source_resolution_receipt_id",
 	"source_resolution_receipt_provenance",
 	"source_resolution_receipt_sha256",
 	"target_causal_day_instance",
 	"target_causal_day_instance_issuer_receipt",
-	"target_day",
 ]
 
 const DAY_ADVANCE_RESOLUTION_KINDS := ["schedule_done", "condition_hospital", "scene_day_complete"]
@@ -1093,8 +1091,6 @@ func _failed(code: StringName, message: String) -> Dictionary:
 
 
 func _day_advance_receipt_keys(receipt: Dictionary) -> Array:
-	var keys: Array = DAY_ADVANCE_RECEIPT_KEYS.duplicate()
 	if receipt.get("resolution_kind", "") == "scene_day_complete":
-		keys.erase("source_day")
-		keys.erase("target_day")
-	return keys
+		return SCENE_DAY_ADVANCE_RECEIPT_KEYS
+	return SCENE_DAY_ADVANCE_RECEIPT_KEYS + ["source_day", "target_day"]

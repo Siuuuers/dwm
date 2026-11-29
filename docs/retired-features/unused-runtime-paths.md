@@ -150,3 +150,9 @@ The Run9 reader admits the Scene route with an ordinary passage lifecycle. The w
 The authored week finishes inside the current Scene passage. Its Finish records Gallery discovery, completes the Run, and returns to title. The separate ending route started an ordered playback plan and used a second player, recovery screen and checkpoint writer. The owner retired that player on 2026-11-29. Its scene, port, bootstrap wiring, fixture-specific checks and accessibility probe can be recovered from [the preceding master tree](https://github.com/Siuuuers/dwm/tree/0695f77a3f58c7983bbc1b0f7a23962edd944aa7). Current passage coverage lives in the connected create, Load and Gallery replay checks.
 
 Pause and Load no longer prepare an Ending player or reconstruct its ordered frames. Run9 reads its single Scene frame from the saved occurrence, entry and reading ledger. This removes the separate frozen ending seed, admission-ledger reconstruction, and issuer binding that authenticated that reconstruction. Current Scene registration, issuer checks and the ordinary passage completion path retain their owners.
+
+Backup capture now requires the playing lifecycle. The retired ending player was the only producer of an ending-route capture with an ending lifecycle. Saves during the final passage use ordinary Scene caption or control checkpoints.
+
+## Accessibility tree walks
+
+At `9855403`, only a unit fixture invoked the tree-wide font scale, contrast, target size and reduced-motion methods. The font, contrast and motion walks wrote node metadata with no game readers. The target-size walk was the only game-code caller of its size query. The mounted Minesweeper panel reads its profile preferences when applying fonts, contrast and target sizes. DialogicBridge reads reduced motion from AccessibilityManager when starting a Scene transition. These walks wrote no profile or save fields.
