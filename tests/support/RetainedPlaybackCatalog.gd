@@ -2,7 +2,7 @@ extends RefCounted
 
 const MASTER := "res://tests/fixtures/dialogic/retained_playback.dtl"
 const ENTRY_IDS := ["contact.ordinary.lavinia.day1", "dating.group.priscilla_lavinia.day2.post_challenge",
-	"hospital.faint.day3", "ending.alone.normal", "ending.alone.dark_mode"]
+	"hospital.faint.day3", "ending.alone.normal", "ending.alone.dark_mode", "ending.priscilla.observer.full"]
 const ENDING_RECORDS := {"ending.alone": {"ending_id": "ending.alone", "role": "primary",
 	"timeline_id": "fixture.ending", "label": "ending.alone.normal"}}
 

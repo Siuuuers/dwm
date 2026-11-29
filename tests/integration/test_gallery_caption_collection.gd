@@ -7,6 +7,7 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## Real Bridge admission, caption ledger and Profile; only the native playhead is
 ## replaced. Explicit TEST copy is noncanonical. This proves collection contracts,
 ## durable exit merging, not mounted visibility or production admission.
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
@@ -127,7 +128,7 @@ func before_each() -> void:
 	_native = NativeFrontier.new()
 	_bridge = BRIDGE.new()
 	add_child_autofree(_bridge)
-	assert_true(_bridge.initialize(null, _native).ok)
+	assert_true(_bridge.initialize(FIXTURE_CATALOG, _native).ok)
 	assert_true(_bridge.configure_reached_replay(_profile).ok)
 	assert_true(_bridge.configure_skip_context(_profile, &"read_only").ok)
 	_document = {"kind": "ending_reading_catalogue", "schema_version": 1, "entries": [
@@ -455,6 +456,7 @@ func test_new_exact_variant_of_existing_base_line_commits_without_added_notice()
 func test_proven_storage_refusal_retains_exact_batch_and_owner_until_fresh_close_succeeds() -> void:
 	_configure()
 	var owner := preload("res://scripts/application/ending/GalleryReplayOwner.gd").new()
+	owner._entry_catalog = FIXTURE_CATALOG
 	assert_true(owner.configure(_profile, _bridge).ok)
 	assert_true(owner.begin(_identity).ok)
 	assert_true(_native.publish(FIRST).ok)
@@ -480,6 +482,7 @@ func test_proven_storage_refusal_retains_exact_batch_and_owner_until_fresh_close
 func test_natural_exit_uncertainty_retains_batch_and_never_retries_or_reports_success() -> void:
 	_configure()
 	var owner := preload("res://scripts/application/ending/GalleryReplayOwner.gd").new()
+	owner._entry_catalog = FIXTURE_CATALOG
 	assert_true(owner.configure(_profile, _bridge).ok)
 	assert_true(owner.begin(_identity).ok)
 	assert_true(_native.publish(FIRST).ok)
@@ -541,6 +544,7 @@ func test_synchronous_failure_publication_cannot_clear_or_announce_for_replaced_
 func test_owner_close_cannot_clear_replacement_started_by_finish_listener() -> void:
 	_configure()
 	var owner := preload("res://scripts/application/ending/GalleryReplayOwner.gd").new()
+	owner._entry_catalog = FIXTURE_CATALOG
 	assert_true(owner.configure(_profile, _bridge).ok)
 	assert_true(owner.begin(_identity).ok)
 	owner.playback_finished.connect(func(_result: Dictionary): assert_true(owner.begin(_identity).ok), CONNECT_ONE_SHOT)
@@ -563,6 +567,7 @@ func test_physical_retirement_replacement_is_not_finished_as_the_old_exit() -> v
 func test_natural_completion_proven_refusal_can_retry_without_an_active_entry() -> void:
 	_configure()
 	var owner := preload("res://scripts/application/ending/GalleryReplayOwner.gd").new()
+	owner._entry_catalog = FIXTURE_CATALOG
 	assert_true(owner.configure(_profile, _bridge).ok)
 	assert_true(owner.begin(_identity).ok)
 	assert_true(_native.publish(FIRST).ok)

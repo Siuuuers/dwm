@@ -12,7 +12,7 @@ func install() -> Dictionary:
 	# Authenticate inputs before temporarily selecting the legacy loader path.
 	for source: Array in [
 		["res://data/manifests/dialogic_ids.json", "2ca187e4ca3fa33b1701c78aeb45e59b0d726f80650232fb6e25b15ca8d67375"],
-		["res://data/manifests/dialogic_entries.json", "410934868a736082daa4ff55bc7e25f550359b2f8b91ff956a7997788c334a3a"],
+		["res://data/manifests/dialogic_entries.json", "7daba4901aeab4ca9e29a02e56cf62d7c539a7a7f373567e9fae1643c8bf0a53"],
 	]:
 		var text := FileAccess.get_file_as_string(source[0]).replace("\r\n", "\n")
 		if text.sha256_text() != source[1]:
