@@ -238,6 +238,7 @@ $suites = @{
         'tests/unit/test_shop_app_purchase_bridge.gd'
         'tests/unit/test_shop_catalog_projection.gd'
         'tests/unit/test_shop_presentation_port.gd'
+        'tests/unit/test_scene_shop_presentation_port.gd'
         'tests/unit/test_scene_shop_purchase_rules.gd'
         'tests/unit/test_scene_shop_checkpoint_custody.gd'
         'tests/scene/test_shop_card.gd'
