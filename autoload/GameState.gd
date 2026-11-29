@@ -4775,7 +4775,7 @@ func commit_scene_shop_purchase(item_id: String, quantity: int, id: String, proo
 	if not guarded.get("ok", false): return guarded
 	var acquired: Dictionary = _mutation_gate.acquire(&"causal_transaction")
 	if not acquired.get("ok", false): return acquired
-	var result := _commit_scene_shop_owned(item_id, quantity, id, proof.duplicate(), source_context.duplicate(true), acquired.value.token)
+	var result := _commit_scene_shop_owned(item_id, quantity, id, proof, source_context, acquired.value.token)
 	_scene_shop_operation = {}
 	var released: Dictionary = _mutation_gate.release(&"causal_transaction", acquired.value.token)
 	if not released.get("ok", false):

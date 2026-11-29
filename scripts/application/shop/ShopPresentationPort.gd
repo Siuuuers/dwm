@@ -193,7 +193,7 @@ func can_purchase(item_id: String, quantity: int = 1) -> Dictionary:
 		return _fail(&"unregistered_shop_item")
 	if _scene_mode:
 		var preview: Variant = _game_state.call(&"preview_scene_shop_purchase", source_id, quantity)
-		return preview.duplicate(true) if preview is Dictionary \
+		return preview if preview is Dictionary \
 			else _fail(&"shop_preview_result_malformed")
 	var maximum := int(item.get("max_purchases", -1))
 	var checked := _validate_quantity(item_id, maximum, quantity)
@@ -232,7 +232,7 @@ func purchase(item_id: String, quantity: int) -> Dictionary:
 	if _scene_mode:
 		var source: Variant = _game_state.call(&"capture_scene_shop_context")
 		if not source is Dictionary or not source.get("ok", false):
-			return source.duplicate(true) if source is Dictionary else _fail(&"shop_source_context_malformed")
+			return source if source is Dictionary else _fail(&"shop_source_context_malformed")
 		if not source.get("value") is Dictionary:
 			return _fail(&"shop_source_context_malformed")
 		source_context = source.value
@@ -320,7 +320,7 @@ func _retry_purchase() -> Dictionary:
 			catalog_changed.emit()
 		elif committed.get("code") == &"scene_shop_source_changed":
 			_pending_purchase.clear()
-		return committed.duplicate(true)
+		return committed
 	var result: Variant = _consequence_coordinator.call(&"accept_prepared_action",
 		(_pending_purchase["accept_request"] as Dictionary).duplicate(true))
 	if typeof(result) != TYPE_DICTIONARY:
@@ -349,7 +349,7 @@ func _issue_transaction() -> Dictionary:
 	var verified: Variant = _identity_issuer.call(&"verify_issued", receipt, &"transaction_id")
 	if typeof(verified) != TYPE_DICTIONARY or not (verified as Dictionary).get("ok", false):
 		return _fail(&"shop_transaction_issue_unverified")
-	return _ok({"transaction_id": transaction_id, "issuer_receipt": receipt.duplicate()})
+	return _ok({"transaction_id": transaction_id, "issuer_receipt": receipt})
 
 
 func _supportz_eligibility() -> Dictionary:
