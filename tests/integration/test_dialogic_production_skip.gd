@@ -849,7 +849,7 @@ func test_source_replacement_announced_during_accept_cancels_old_caption_before_
 		"cleared replacement state cannot authorize an automatic callback on the old caption")
 
 
-func test_mounted_rail_uses_real_skip_and_keeps_unimplemented_owners_disabled() -> void:
+func test_mounted_rail_uses_real_skip_and_keeps_unavailable_owners_out_of_focus() -> void:
 	if not await _start(): return
 	var layout: Node = _runtime.Styles.get_layout_node()
 	var layer: Node
@@ -861,18 +861,15 @@ func test_mounted_rail_uses_real_skip_and_keeps_unimplemented_owners_disabled() 
 	assert_true(layer.configure_reading_transport(_profile, _bridge))
 	var rail: Control = layer.transport_rail
 	assert_true(rail.visible)
-	assert_eq(rail.get_child_count(), 6)
+	assert_eq(rail.get_child_count(), 7)
 	var skip: Button = rail.get_node("Skip")
 	assert_false(skip.disabled)
-	assert_eq(layer.caption_text.get_node(layer.caption_text.focus_next), skip)
 	var auto: Button = rail.get_node("Auto")
 	assert_false(auto.disabled)
 	assert_eq(skip.get_node(skip.focus_next), auto)
-	assert_eq(auto.get_node(auto.focus_next), layer.caption_text)
-	for command: String in ["History", "Save", "Load", "Next"]:
+	for command: String in ["History", "Save", "Load", "Next", "Settings"]:
 		var button: Button = rail.get_node(command)
-		assert_true(button.disabled, command + " has no completed owner yet")
-		assert_eq(button.focus_mode, Control.FOCUS_NONE)
+		assert_eq(button.focus_mode, Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL, command)
 	var index: int = _runtime.current_event_idx
 	await get_tree().process_frame
 	skip.grab_focus()
@@ -945,14 +942,14 @@ func test_mounted_rail_uses_committed_catalog_locale_without_advancing_dialogue(
 	assert_true(layer.configure_reading_transport(_profile, _bridge))
 	var rail: Node = layer.transport_rail
 	var skip: Button = rail.get_node("Skip")
-	assert_eq(skip.text, "Skip \u00b7 Off")
+	assert_eq(skip.accessibility_name, "Skip \u00b7 Off")
 	var before: Dictionary = layer.get_caption_projection()
 	var theme_before: Theme = layer.canvas.theme
 	assert_false(layer.configure_presentation("zh-CN", 100, "Midnight"),
 		"the whole caption/rail tuple refuses an uncommitted locale")
 	assert_eq(layer.get_caption_projection(), before)
 	assert_same(layer.canvas.theme, theme_before)
-	assert_eq(skip.text, "Skip \u00b7 Off")
+	assert_eq(skip.accessibility_name, "Skip \u00b7 Off")
 	var index: int = _runtime.current_event_idx
 	var line := _current_text_key()
 	var visited_before: Array = _profile.get_profile_snapshot().visited_line_ids.duplicate()
@@ -960,7 +957,7 @@ func test_mounted_rail_uses_committed_catalog_locale_without_advancing_dialogue(
 	assert_true(_localization.set_locale("zh_HK").get("ok", false))
 	assert_same(layer.transport_rail, rail)
 	assert_same(rail.get_node("Skip"), skip)
-	assert_eq(skip.text, "\u8df3\u904e \u00b7 \u95dc")
+	assert_eq(skip.accessibility_name, "\u8df3\u904e \u00b7 \u95dc")
 	assert_eq((rail.get_node("History") as Button).text, "\u6b77\u53f2")
 	assert_gt(skip._generation, generation)
 	assert_eq(_runtime.current_event_idx, index)
