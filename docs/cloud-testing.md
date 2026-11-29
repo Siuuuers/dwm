@@ -82,7 +82,7 @@ and logs are uploaded as `angela-overlay-render`.
 
 A fourth pass runs `tests/ui/render_japanese_korean_ui.gd`, again with separate
 user data, and requires 30 Japanese and Korean UI previews plus a successful
-report. Before rendering, `tools/localization/validate_japanese_korean_catalogs.py`
+report. Before rendering, `tools/localization/validate_ui_catalogs.py`
 checks catalog IDs, placeholders, and Unicode NFC normalization. The previews
 exercise the selectable UI drafts and their pixel fonts; story text continues
 to use the English fallback. The `japanese-korean-ui-render` artifact contains

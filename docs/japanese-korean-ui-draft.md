@@ -62,7 +62,7 @@ Enlarged-text samples cover Minesweeper, Settings, Backup, Gallery, and captions
 Any Japanese/Korean caption specimen in that harness is test copy rather than
 authored story. Headless layout checks do not count as rendered previews.
 
-`tools/localization/validate_japanese_korean_catalogs.py` checks catalog
+`tools/localization/validate_ui_catalogs.py` checks catalog
 completeness, placeholders, line breaks, and NFC. The focused localization
 suite covers language selection, profile persistence, transactions, font
 coverage, and retained English story fallback. System read-aloud selects a

@@ -103,6 +103,8 @@ function Invoke-CheckedProcess {
 try {
     if ([string]::IsNullOrWhiteSpace($env:GODOT_CONSOLE_PATH) -or
         -not (Test-Path -LiteralPath $env:GODOT_CONSOLE_PATH -PathType Leaf)) { throw 'Godot editor is missing.' }
+    & python (Join-Path $repositoryRoot 'tools/localization/validate_ui_catalogs.py')
+    if ($LASTEXITCODE -ne 0) { throw 'UI catalog validation failed.' }
     $version = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--version') 'version' $exportUser
     if ($version.Trim() -notmatch '^4\.6\.3\.stable\.official\.[a-f0-9]+$') { throw "Unexpected Godot editor: $version" }
     if ([string]::IsNullOrWhiteSpace($TemplatesArchive) -or
@@ -274,6 +276,11 @@ func _audit() -> void:
     # Players reuse prepared tables; this build gate owns the full content check.
     var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
     var parser: Script = load("res://scripts/validation/StrictJson.gd")
+    var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
+    if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
+        push_error("Pack UI localization manifest is invalid")
+        await _fail_audit()
+        return
     var registration_text := FileAccess.get_file_as_string("res://data/manifests/scene_story_registration.json")
     var registration: Dictionary = parser.parse_object(registration_text)
     if not registration.get("ok", false):

@@ -1706,10 +1706,10 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
-      - name: Validate Japanese and Korean catalogs
+      - name: Validate shipped UI catalogs
         id: desktop-catalogs
         if: ${{ !cancelled() && steps.desktop-import.outcome == 'success' }}
-        run: python3 tools/localization/validate_japanese_korean_catalogs.py
+        run: python3 tools/localization/validate_ui_catalogs.py
       - name: Render and verify Japanese and Korean UI
         if: ${{ !cancelled() && steps.desktop-import.outcome == 'success' && steps.desktop-catalogs.outcome == 'success' }}
         timeout-minutes: 5
