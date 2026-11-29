@@ -182,7 +182,7 @@ func complete_restore_handoff(handle: Dictionary, trusted_load: bool = false) ->
 		return _failure(&"pause_restore_not_activated")
 	if not _restore_destination.is_empty() and destination.value != _restore_destination:
 		return _failure(&"pause_source_changed")
-	_restore_destination = destination.value.duplicate(true)
+	_restore_destination = destination.value
 	_phase = &"RestoreCommitted"
 	var acquired: Dictionary = {}
 	if not trusted_load:

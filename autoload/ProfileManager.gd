@@ -740,7 +740,9 @@ func get_gallery_discovery_snapshot() -> Dictionary:
 func prepare_ending_unlock(ending_id: String, transaction_id: String) -> Dictionary:
 	if ending_id not in SCHEMA.ENDING_IDS or transaction_id.is_empty():
 		return _failure(&"invalid_gallery_transaction", "Ending and transaction IDs must be valid")
-	return _prepare_gallery_unlock(ending_id, transaction_id)
+	var prepared := _prepare_gallery_unlock(ending_id, transaction_id)
+	if prepared.ok: prepared.value.candidate = prepared.value.candidate.duplicate(true)
+	return prepared
 
 
 func _prepare_gallery_unlock(ending_id: String, transaction_id: String) -> Dictionary:
@@ -750,13 +752,13 @@ func _prepare_gallery_unlock(ending_id: String, transaction_id: String) -> Dicti
 		var prior: Dictionary = ledger[transaction_id]
 		if prior["ending_id"] != ending_id:
 			return _failure(&"gallery_transaction_conflict", "Transaction ID belongs to another ending")
-		return {"ok": true, "code": &"ok", "value": {"candidate": _profile.duplicate(true), "transaction_id": transaction_id, "gallery_receipt": prior.duplicate(), "requires_commit": false, "pending_publication_id": _pending_gallery_publications.get(transaction_id, "")}}
-	var candidate := _profile.duplicate(true)
+		return {"ok": true, "code": &"ok", "value": {"candidate": _profile, "transaction_id": transaction_id, "gallery_receipt": prior.duplicate(), "requires_commit": false, "pending_publication_id": _pending_gallery_publications.get(transaction_id, "")}}
+	var candidate := _profile.duplicate()
 	var unlocked := not has_gallery_unlock(ending_id)
 	var receipt := {"ending_id": ending_id, "unlocked": unlocked}
-	candidate["gallery_transaction_receipts"][transaction_id] = receipt.duplicate()
+	candidate.gallery_transaction_receipts = ledger.merged({transaction_id: receipt})
 	if unlocked:
-		candidate["gallery_unlocks"].append(ending_id)
+		candidate.gallery_unlocks = _profile.gallery_unlocks + [ending_id]
 	return {"ok": true, "code": &"ok", "value": {"candidate": candidate, "transaction_id": transaction_id, "gallery_receipt": receipt, "requires_commit": true, "pending_publication_id": ""}}
 
 
