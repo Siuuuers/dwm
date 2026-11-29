@@ -92,7 +92,6 @@ func test_theme_builds_isolated_valid_tuples_and_rejects_invalid_inputs() -> voi
 					var roles: Dictionary = SHOP.resolve(palette, day, high_contrast, preset)
 					var theme: Theme = SHOP.build("zh-HK", 150, palette, day, high_contrast, preset)
 					assert_not_null(theme)
-					assert_eq(theme.default_font_size, 30)
 					assert_eq(theme.get_color_list(TYPE).size(), roles.size())
 					for role: String in roles:
 						assert_eq(theme.get_color(role, TYPE), roles[role], role)

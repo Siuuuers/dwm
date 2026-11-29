@@ -97,17 +97,9 @@ func _source_snapshot() -> Dictionary:
 	if active != String(_desktop._active_id): return {}
 	return {"day": _desktop._day, "app": active, "desktop": _desktop.get_instance_id()}
 
-static func _focus_custody_enabled(control: Control) -> bool:
-	var current := control
-	while current != null:
-		if current.focus_behavior_recursive != Control.FOCUS_BEHAVIOR_INHERITED:
-			return current.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_ENABLED
-		current = current.get_parent_control()
-	return true
-
 func _base_admitted() -> bool:
 	return (_foreground and is_instance_valid(_desktop) and _desktop.is_inside_tree() and _desktop.is_visible_in_tree()
-		and _desktop.can_process() and _focus_custody_enabled(_desktop) and _desktop._foreground_eligible and not _desktop._restoration_failed
+		and _desktop.can_process() and DesktopTouchNavigation.focus_behavior_enabled(_desktop) and _desktop._foreground_eligible and not _desktop._restoration_failed
 		and is_instance_valid(_input_owner) and _input_owner.is_source_input_admitted()
 		and _admission.is_valid() and _admission.call() == true and not _source_snapshot().is_empty())
 
