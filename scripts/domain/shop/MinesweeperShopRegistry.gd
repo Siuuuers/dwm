@@ -79,13 +79,33 @@ static func initialize(path: String = MANIFEST_PATH) -> Dictionary:
 		return _fail(&"invalid_shop_manifest", str(shape.get("message", "schema rejected")),
 			{"path": path, "errors": shape.get("errors", [])})
 	var records: Array = manifest["records"]
-	var semantics := _validate_semantics(records)
-	if not semantics.is_empty():
-		return semantics
+	if records.is_empty():
+		return _fail(&"empty_registry", "the registry declares no items", {})
 	var by_id: Dictionary[String, Dictionary] = {}
 	for record: Dictionary in records:
+		var item_id: String = record["item_id"]
+		if by_id.has(item_id):
+			return _fail(&"duplicate_item_id", "an item id is declared twice",
+				{"item_id": item_id})
+		if int(record["price"]) < 0:
+			return _fail(&"invalid_price", "a price is never negative",
+				{"item_id": item_id, "price": record["price"]})
+
+		var cap: Dictionary = record["cap"]
+		var per_branch: Variant = cap["per_branch"]
+		if typeof(per_branch) != TYPE_INT or int(per_branch) < 1:
+			return _fail(&"invalid_cap", "per_branch is a positive integer",
+				{"item_id": item_id, "per_branch": per_branch})
+		var per_causal_day: Variant = cap["per_causal_day"]
+		if per_causal_day != null:
+			if typeof(per_causal_day) != TYPE_INT or int(per_causal_day) < 1:
+				return _fail(&"invalid_cap", "per_causal_day is null or a positive integer",
+					{"item_id": item_id, "per_causal_day": per_causal_day})
+			if int(per_causal_day) > int(per_branch):
+				return _fail(&"invalid_cap", "a per-causal-day cap never exceeds its branch cap",
+					{"item_id": item_id, "cap": cap.duplicate()})
 		preload("res://scripts/domain/ReadOnlyData.gd").freeze(record)
-		by_id[record.item_id] = record
+		by_id[item_id] = record
 	_records = by_id
 	return _ok({"registry_version": REGISTRY_VERSION, "record_count": _records.size()})
 
@@ -111,42 +131,7 @@ static func validate_all() -> Dictionary:
 	var ready := initialize()
 	if not ready.get("ok", false):
 		return ready
-	var semantics := _validate_semantics(_records.values())
-	if not semantics.is_empty():
-		return semantics
 	return _ok({"record_count": _records.size()})
-
-
-
-static func _validate_semantics(records: Array) -> Dictionary:
-	if records.is_empty():
-		return _fail(&"empty_registry", "the registry declares no items", {})
-	var seen: Dictionary = {}
-	for record: Dictionary in records:
-		var item_id := str(record["item_id"])
-		if seen.has(item_id):
-			return _fail(&"duplicate_item_id", "an item id is declared twice",
-				{"item_id": item_id})
-		seen[item_id] = true
-		if int(record["price"]) < 0:
-			return _fail(&"invalid_price", "a price is never negative",
-				{"item_id": item_id, "price": record["price"]})
-
-		var cap: Dictionary = record["cap"]
-		var per_branch: Variant = cap["per_branch"]
-		if typeof(per_branch) != TYPE_INT or int(per_branch) < 1:
-			return _fail(&"invalid_cap", "per_branch is a positive integer",
-				{"item_id": item_id, "per_branch": per_branch})
-		var per_causal_day: Variant = cap["per_causal_day"]
-		if per_causal_day != null:
-			if typeof(per_causal_day) != TYPE_INT or int(per_causal_day) < 1:
-				return _fail(&"invalid_cap", "per_causal_day is null or a positive integer",
-					{"item_id": item_id, "per_causal_day": per_causal_day})
-			if int(per_causal_day) > int(per_branch):
-				return _fail(&"invalid_cap", "a per-causal-day cap never exceeds its branch cap",
-					{"item_id": item_id, "cap": cap.duplicate()})
-	return {}
-
 
 
 static func _ok(value: Dictionary) -> Dictionary:
