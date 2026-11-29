@@ -101,9 +101,11 @@ func _notification(what: int) -> void:
 		cancel_input()
 
 func _on_view_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		cancel_input()
+		return
 	_retain_action_contacts()
-	if not is_visible_in_tree(): cancel_input()
-	else: _refresh_view_input_state()
+	_refresh_view_input_state()
 
 func configure(locale: String = "en", percent: int = 100, large: bool = false, palette: StringName = &"after_hours",
 		high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: int = 1) -> bool:
@@ -177,18 +179,15 @@ func present(value: Dictionary) -> bool:
 func set_mode(next_mode: StringName) -> bool:
 	if next_mode not in MODES: return false
 	if next_mode == mode: return true
-	_cancel_gestures()
+	cancel_pointer_gesture()
 	mode = next_mode
 	mode_changed.emit(mode)
 	return true
 
-func cancel_pointer_gesture() -> void:
-	_cancel_gestures()
-
 func cancel_input() -> void:
 	_disarm_trigger_zoom()
 	_retain_action_contacts()
-	_cancel_gestures()
+	cancel_pointer_gesture()
 	_confirm_held = false
 	_joy_direction = &""
 	_right_stick_direction = &""
@@ -204,12 +203,7 @@ func focus_cell(index: int) -> bool:
 func set_interaction_blocked(blocked: bool) -> void:
 	if _interaction_blocked == blocked: return
 	_interaction_blocked = blocked
-	_disarm_trigger_zoom()
-	_retain_action_contacts()
-	_cancel_gestures()
-	_confirm_held = false
-	_joy_direction = &""
-	_right_stick_direction = &""
+	cancel_input()
 	_update_focus_mode()
 	if blocked: release_focus()
 	_refresh_contacts()
@@ -628,7 +622,7 @@ func _cancel_touch() -> void:
 	_set_panning(false)
 	_refresh_contacts()
 
-func _cancel_gestures() -> void:
+func cancel_pointer_gesture() -> void:
 	_finish_pinch()
 	_touch_points.clear()
 	_touch_suppressed = false
