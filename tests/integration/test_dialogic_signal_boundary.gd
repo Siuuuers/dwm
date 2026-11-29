@@ -168,7 +168,7 @@ func test_start_entry_starts_the_master_at_the_exact_label() -> void:
 		return
 	var started := _start(rig, LAVINIA_ENTRY, "current_entry", "c1")
 	assert_true(started.get("ok", false), str(started))
-	assert_eq(str(started.get("code", "")), "started", "the success envelope follows _start_playback")
+	assert_eq(str(started.get("code", "")), "started")
 	var receipt: Dictionary = started.get("receipt", {})
 	var keys: Array = receipt.keys()
 	keys.sort()

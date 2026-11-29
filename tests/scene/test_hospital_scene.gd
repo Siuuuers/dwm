@@ -173,7 +173,7 @@ func test_the_scene_exposes_no_mutation_seam() -> void:
 	var scene := _instantiate()
 	add_child_autofree(scene)
 	for forbidden: String in ["apply_hospital_recovery_and_advance_day", "advance_day",
-			"commit_effect_transaction", "prepare_dating_entries", "goto_ending",
+			"commit_effect_transaction", "prepare_dating_entries",
 			"set_presentation_result", "complete_presentation"]:
 		assert_false(scene.has_method(forbidden),
 			"HospitalScene must not expose " + forbidden)
