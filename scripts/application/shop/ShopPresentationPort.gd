@@ -7,9 +7,6 @@ const ITEM_ART := preload("res://scripts/ui/shop/ShopItemArt.gd")
 signal catalog_changed
 
 const _COPY := preload("res://scripts/ui/shop/ShopCopy.gd")
-const _CAPABILITY_RULES := preload("res://scripts/domain/minesweeper/MinesweeperCapabilityRules.gd")
-
-const _SPECIAL_IDS: Array[String] = ["supportz", "lucky_charm", "debug_key"]
 const _PUBLIC_ORDER: Array[String] = [
 	"crystal_stutters", "inked_silk_string", "letter_with_wax_seal",
 	"metronome_keepsake", "pocket_calculator_keepsake", "bookend_keepsake",
@@ -27,70 +24,14 @@ const _PUBLIC_TO_SOURCE := {
 }
 const _BATCHABLE_IDS: Array[String] = []
 
-const _GAME_STATE_METHODS: Array[String] = [
-	"get_mutation_gate_instance_id", "capture_live_session", "validate_live_session",
-	"can_spend_money", "can_spend_coins",
-]
 const _CATALOG_METHODS: Array[String] = ["get_shop_items", "get_shop_item"]
-const _PARTICIPANT_METHODS: Array[String] = [
-	"capture", "quote", "prepare_purchase", "release_recovery_lease",
-]
-
-var _scene_mode := false
 var _game_state: Object
 var _data_catalog: Object
-var _purchase_participant: Object
-var _consequence_coordinator: Object
-var _round_coordinator: Object
 var _identity_issuer: Object
 var _mutation_gate: Object
 var _art: Dictionary = {}
 var _pending_purchase: Dictionary = {}
 var _session_handle: Dictionary = {}
-
-
-func configure(game_state: Object, data_catalog: Object, purchase_participant: Object,
-		consequence_coordinator: Object, round_coordinator: Object, identity_issuer: Object,
-		mutation_gate: Object) -> Dictionary:
-	if not _has_methods(game_state, _GAME_STATE_METHODS):
-		return _fail(&"invalid_shop_game_state")
-	if not _has_methods(data_catalog, _CATALOG_METHODS):
-		return _fail(&"invalid_shop_data_catalog")
-	if not _has_methods(purchase_participant, _PARTICIPANT_METHODS):
-		return _fail(&"invalid_shop_purchase_participant")
-	if not is_instance_valid(consequence_coordinator) \
-			or not consequence_coordinator.has_method("accept_prepared_action"):
-		return _fail(&"invalid_shop_consequence_coordinator")
-	if not is_instance_valid(round_coordinator) or not round_coordinator.has_method("get_state"):
-		return _fail(&"invalid_shop_round_coordinator")
-	if not _has_methods(identity_issuer, ["issue", "verify_issued"]):
-		return _fail(&"invalid_shop_identity_issuer")
-	if not is_instance_valid(mutation_gate) or not mutation_gate.has_method("guard_external"):
-		return _fail(&"invalid_shop_mutation_gate")
-	if int(game_state.call(&"get_mutation_gate_instance_id")) != mutation_gate.get_instance_id():
-		return _fail(&"shop_mutation_gate_mismatch")
-	if _game_state != null:
-		if _scene_mode or _game_state != game_state or _data_catalog != data_catalog \
-				or _purchase_participant != purchase_participant \
-				or _consequence_coordinator != consequence_coordinator \
-				or _round_coordinator != round_coordinator or _identity_issuer != identity_issuer \
-				or _mutation_gate != mutation_gate:
-			return _fail(&"shop_presentation_port_already_configured")
-		return _ok({"already_configured": true})
-	var captured: Dictionary = game_state.call(&"capture_live_session")
-	if not captured.get("ok", false) or not captured.get("value") is Dictionary:
-		return _fail(&"shop_session_capture_malformed")
-	var admitted: Dictionary = game_state.call(&"validate_live_session", captured.value)
-	if not admitted.get("ok", false): return admitted
-	_session_handle = captured.value
-	_game_state = game_state
-	_data_catalog = data_catalog
-	_purchase_participant = purchase_participant
-	_consequence_coordinator = consequence_coordinator
-	_round_coordinator = round_coordinator
-	_identity_issuer = identity_issuer
-	_mutation_gate = mutation_gate
-	return _ok({"already_configured": false})
 
 
 func configure_scene(game_state: Object, data_catalog: Object, identity_issuer: Object,
@@ -107,7 +48,7 @@ func configure_scene(game_state: Object, data_catalog: Object, identity_issuer: 
 	if int(game_state.call(&"get_mutation_gate_instance_id")) != mutation_gate.get_instance_id():
 		return _fail(&"shop_mutation_gate_mismatch")
 	if _game_state != null:
-		if not _scene_mode or _game_state != game_state or _data_catalog != data_catalog \
+		if _game_state != game_state or _data_catalog != data_catalog \
 				or _identity_issuer != identity_issuer or _mutation_gate != mutation_gate:
 			return _fail(&"shop_presentation_port_already_configured")
 		return _ok({"already_configured": true})
@@ -124,7 +65,6 @@ func configure_scene(game_state: Object, data_catalog: Object, identity_issuer: 
 	_data_catalog = data_catalog
 	_identity_issuer = identity_issuer
 	_mutation_gate = mutation_gate
-	_scene_mode = true
 	return _ok({"already_configured": false})
 
 
@@ -191,26 +131,8 @@ func can_purchase(item_id: String, quantity: int = 1) -> Dictionary:
 	var item: Variant = _data_catalog.call(&"get_shop_item", source_id)
 	if not item is Dictionary or item.is_empty():
 		return _fail(&"unregistered_shop_item")
-	if _scene_mode:
-		var preview: Variant = _game_state.call(&"preview_scene_shop_purchase", source_id, quantity)
-		return preview if preview is Dictionary \
-			else _fail(&"shop_preview_result_malformed")
-	var maximum := int(item.get("max_purchases", -1))
-	var checked := _validate_quantity(item_id, maximum, quantity)
-	if not checked.get("ok", false):
-		return checked
-	if _is_owned_nonrepeatable(maximum, item.get("effect_ids", [])):
-		return _fail(&"shop_item_already_owned")
-	if item_id == "supportz":
-		var supportz := _supportz_eligibility()
-		if not supportz.get("ok", false):
-			return supportz
-		if not bool((supportz["value"] as Dictionary)["eligible"]):
-			return _fail(&"supportz_not_eligible")
-	var total := int(item.get("price", 0)) * quantity
-	if not _can_afford(str(item.get("currency", "")), total):
-		return _fail(&"insufficient_funds")
-	return _ok({"eligible": true, "total": total})
+	var preview: Variant = _game_state.call(&"preview_scene_shop_purchase", source_id, quantity)
+	return preview if preview is Dictionary else _fail(&"shop_preview_result_malformed")
 
 
 func has_pending_purchase() -> bool:
@@ -218,9 +140,8 @@ func has_pending_purchase() -> bool:
 
 
 func purchase(item_id: String, quantity: int) -> Dictionary:
-	if _scene_mode:
-		var admitted := _admit_session()
-		if not admitted.get("ok", false): return admitted
+	var admitted := _admit_session()
+	if not admitted.get("ok", false): return admitted
 	if not _pending_purchase.is_empty():
 		if item_id != str(_pending_purchase.get("item_id", "")) or quantity != int(_pending_purchase.get("quantity", 1)):
 			return _fail(&"shop_purchase_pending")
@@ -228,110 +149,39 @@ func purchase(item_id: String, quantity: int) -> Dictionary:
 	var eligible := can_purchase(item_id, quantity)
 	if not eligible.get("ok", false):
 		return eligible
-	var source_context: Dictionary = {}
-	if _scene_mode:
-		var source: Variant = _game_state.call(&"capture_scene_shop_context")
-		if not source is Dictionary or not source.get("ok", false):
-			return source if source is Dictionary else _fail(&"shop_source_context_malformed")
-		if not source.get("value") is Dictionary:
-			return _fail(&"shop_source_context_malformed")
-		source_context = source.value
+	var source: Variant = _game_state.call(&"capture_scene_shop_context")
+	if not source is Dictionary or not source.get("ok", false):
+		return source if source is Dictionary else _fail(&"shop_source_context_malformed")
+	if not source.get("value") is Dictionary:
+		return _fail(&"shop_source_context_malformed")
 	var issued := _issue_transaction()
 	if not issued.get("ok", false):
 		return issued
-	var issue_value: Dictionary = issued["value"]
-	if _scene_mode:
-		_pending_purchase = {
-			"item_id": item_id, "quantity": quantity,
-			"source_id": str(_PUBLIC_TO_SOURCE.get(item_id, item_id)),
-			"source_context": source_context,
-			"transaction_id": issue_value.transaction_id,
-			"issuer_receipt": issue_value.issuer_receipt,
-		}
-		return _retry_purchase()
-	return _prepare_purchase(item_id, quantity, issue_value)
-
-
-func _prepare_purchase(item_id: String, quantity: int, issue_value: Dictionary) -> Dictionary:
-	var participant_capture: Variant = _purchase_participant.call(&"capture")
-	if typeof(participant_capture) != TYPE_DICTIONARY \
-			or not (participant_capture as Dictionary).get("ok", false):
-		return participant_capture if typeof(participant_capture) == TYPE_DICTIONARY \
-			else _fail(&"shop_participant_capture_malformed")
-	var consequence: Variant = (participant_capture as Dictionary).get("value", {}).get("state")
-	if typeof(consequence) != TYPE_DICTIONARY:
-		return _fail(&"shop_participant_capture_malformed")
-	var board_result: Variant = _round_coordinator.call(
-		&"read_state" if _round_coordinator.has_method(&"read_state") else &"get_state")
-	if typeof(board_result) != TYPE_DICTIONARY or not (board_result as Dictionary).get("ok", false) \
-			or typeof((board_result as Dictionary).get("value")) != TYPE_DICTIONARY:
-		return board_result if typeof(board_result) == TYPE_DICTIONARY \
-			else _fail(&"shop_board_capture_malformed")
-	var board: Dictionary = (board_result as Dictionary)["value"]
-	var transaction_id := str(issue_value["transaction_id"])
-	var issuer_receipt: Dictionary = issue_value["issuer_receipt"]
-	var source_id := str(_PUBLIC_TO_SOURCE.get(item_id, item_id))
-	var quoted: Variant = _purchase_participant.call(&"quote", source_id, transaction_id,
-		issuer_receipt.duplicate(), quantity)
-	if typeof(quoted) != TYPE_DICTIONARY or not (quoted as Dictionary).get("ok", false):
-		return quoted if typeof(quoted) == TYPE_DICTIONARY else _fail(&"shop_quote_result_malformed")
-	var quote_value: Variant = (quoted as Dictionary).get("value")
-	if typeof(quote_value) != TYPE_DICTIONARY or str((quote_value as Dictionary).get("quote_id", "")).is_empty():
-		return _fail(&"shop_quote_result_malformed")
-	var prepared: Variant = _purchase_participant.call(&"prepare_purchase", {
-		"transaction_id": transaction_id,
-		"transaction_issuer_receipt": issuer_receipt.duplicate(),
-		"item_id": source_id,
-		"quote_id": str((quote_value as Dictionary)["quote_id"]),
-		"expected_run_revision": int((consequence as Dictionary).get("run_revision", -1)),
-		"expected_causal_day_instance": str((consequence as Dictionary).get("causal_day_instance", "")),
-	})
-	if typeof(prepared) != TYPE_DICTIONARY or not (prepared as Dictionary).get("ok", false):
-		return prepared if typeof(prepared) == TYPE_DICTIONARY else _fail(&"shop_prepare_result_malformed")
-	var value: Variant = (prepared as Dictionary).get("value")
-	if typeof(value) != TYPE_DICTIONARY or typeof((value as Dictionary).get("action_receipt")) != TYPE_DICTIONARY \
-			or typeof((value as Dictionary).get("action_candidate")) != TYPE_DICTIONARY \
-			or typeof((value as Dictionary).get("prepared_checkpoint_receipt")) != TYPE_DICTIONARY:
-		return _fail(&"shop_prepare_result_malformed")
-	var accept_request := {
-		"action_receipt": ((value as Dictionary)["action_receipt"] as Dictionary).duplicate(true),
-		"action_candidate": ((value as Dictionary)["action_candidate"] as Dictionary).duplicate(true),
-		"prepared_checkpoint_receipt": ((value as Dictionary)["prepared_checkpoint_receipt"] as Dictionary).duplicate(true),
-		"expected_run_revision": int((consequence as Dictionary)["run_revision"]),
-		"expected_board_identity": _detached(board.get("identity")),
-		"expected_board_revision": int(board.get("revision", -1)),
+	_pending_purchase = {
+		"item_id": item_id, "quantity": quantity,
+		"source_id": str(_PUBLIC_TO_SOURCE.get(item_id, item_id)),
+		"source_context": source.value,
+		"transaction_id": issued.value.transaction_id,
+		"issuer_receipt": issued.value.issuer_receipt,
 	}
-	_pending_purchase = {"item_id": item_id, "quantity": quantity, "accept_request": accept_request}
 	return _retry_purchase()
 
 
 func _retry_purchase() -> Dictionary:
-	if _scene_mode:
-		var admitted := _admit_session()
-		if not admitted.get("ok", false): return admitted
-		var committed: Variant = _game_state.call(&"commit_scene_shop_purchase",
-			str(_pending_purchase.source_id), int(_pending_purchase.quantity),
-			str(_pending_purchase.transaction_id), _pending_purchase.issuer_receipt.duplicate(),
-			_pending_purchase.source_context.duplicate(true))
-		if not committed is Dictionary:
-			return _fail(&"shop_scene_commit_result_malformed")
-		if committed.get("ok", false):
-			_pending_purchase.clear()
-			catalog_changed.emit()
-		elif committed.get("code") == &"scene_shop_source_changed":
-			_pending_purchase.clear()
-		return committed
-	var result: Variant = _consequence_coordinator.call(&"accept_prepared_action",
-		(_pending_purchase["accept_request"] as Dictionary).duplicate(true))
-	if typeof(result) != TYPE_DICTIONARY:
-		return _fail(&"shop_consequence_result_malformed")
-	if bool((result as Dictionary).get("ok", false)):
+	var admitted := _admit_session()
+	if not admitted.get("ok", false): return admitted
+	var committed: Variant = _game_state.call(&"commit_scene_shop_purchase",
+		str(_pending_purchase.source_id), int(_pending_purchase.quantity),
+		str(_pending_purchase.transaction_id), _pending_purchase.issuer_receipt.duplicate(),
+		_pending_purchase.source_context.duplicate(true))
+	if not committed is Dictionary:
+		return _fail(&"shop_scene_commit_result_malformed")
+	if committed.get("ok", false):
 		_pending_purchase.clear()
 		catalog_changed.emit()
-	elif str((result as Dictionary).get("code", "")) == "condition_departure_ports_unconfigured":
-		_purchase_participant.call(&"release_recovery_lease")
+	elif committed.get("code") == &"scene_shop_source_changed":
 		_pending_purchase.clear()
-	return (result as Dictionary).duplicate(true)
+	return committed
 
 
 func _issue_transaction() -> Dictionary:
@@ -352,35 +202,6 @@ func _issue_transaction() -> Dictionary:
 	return _ok({"transaction_id": transaction_id, "issuer_receipt": receipt})
 
 
-func _supportz_eligibility() -> Dictionary:
-	var captured: Variant = _purchase_participant.call(&"capture")
-	if typeof(captured) != TYPE_DICTIONARY or not (captured as Dictionary).get("ok", false):
-		return captured if typeof(captured) == TYPE_DICTIONARY else _fail(&"shop_participant_capture_malformed")
-	var state: Variant = (captured as Dictionary).get("value", {}).get("state")
-	if typeof(state) != TYPE_DICTIONARY or typeof((state as Dictionary).get("shop_ledger")) != TYPE_DICTIONARY:
-		return _fail(&"shop_participant_capture_malformed")
-	var ledger: Dictionary = (state as Dictionary)["shop_ledger"]
-	return _CAPABILITY_RULES.supportz_eligible({
-		"causal_day_instance": str((state as Dictionary).get("causal_day_instance", "")),
-		"completion_receipts": ledger.get("base_completion_receipts", []),
-		"branch_purchase_count": int(ledger.get("supportz_branch_purchase_count", -1)),
-		"daily_purchase_done": str(ledger.get("supportz_last_purchase_causal_day_instance", "")) \
-			== str((state as Dictionary).get("causal_day_instance", "")),
-	})
-
-
-func _validate_quantity(public_id: String, maximum: int, quantity: int) -> Dictionary:
-	if quantity < 1:
-		return _fail(&"invalid_shop_quantity")
-	if public_id in _SPECIAL_IDS and quantity != 1:
-		return _fail(&"shop_quantity_exceeds_batch_cap")
-	if maximum > 0 and quantity > maximum:
-		return _fail(&"shop_quantity_exceeds_batch_cap")
-	if maximum == 0 and quantity != 1:
-		return _fail(&"shop_quantity_exceeds_batch_cap")
-	return _ok({})
-
-
 func _is_owned_nonrepeatable(maximum: int, effects: Array) -> bool:
 	if maximum != 1:
 		return false
@@ -389,14 +210,6 @@ func _is_owned_nonrepeatable(maximum: int, effects: Array) -> bool:
 		if effect.begins_with("inventory:add:"):
 			var inventory_id := effect.trim_prefix("inventory:add:")
 			return _owns(_game_state.get("inventory"), inventory_id)
-	return false
-
-
-func _can_afford(currency: String, total: int) -> bool:
-	if currency == "money":
-		return bool(_game_state.call(&"can_spend_money", total))
-	if currency == "minesweeper_coin":
-		return bool(_game_state.call(&"can_spend_coins", total))
 	return false
 
 
@@ -429,10 +242,6 @@ static func _owns(inventory_value: Variant, item_id: String) -> bool:
 	var value: Variant = (inventory_value as Dictionary)[item_id]
 	return bool(value) if typeof(value) == TYPE_BOOL else float(value) > 0.0 \
 		if typeof(value) in [TYPE_INT, TYPE_FLOAT] else false
-
-
-static func _detached(value: Variant) -> Variant:
-	return value.duplicate(true) if value is Dictionary or value is Array else value
 
 
 static func _has_methods(target: Object, methods: Array) -> bool:

@@ -1099,7 +1099,7 @@ func _prepare_day7_ending_plan(condition_source: Dictionary, attempt_reader: Cal
 		var persistence: bool = witnessed_forms.size() == 4
 		if not persistence and witnessed_forms.size() == 3 and pair_form not in witnessed_forms:
 			persistence = true
-			pair_observer_precondition = {"required_forms": _PROVISIONAL_RELATIONSHIP_RULES.PAIR_FORMS.duplicate(),
+			pair_observer_precondition = {"required_forms": _PROVISIONAL_RELATIONSHIP_RULES.PAIR_FORMS,
 				"supplied_by_ending": "ending.priscilla_lavinia.sweet", "form": pair_form}
 		if persistence:
 			observer_variants["priscilla_lavinia"] = "residue" if completed_posts.has("ending.priscilla_lavinia.observer") else "full"
@@ -1610,7 +1610,7 @@ func prepare_dating_challenge_effect(entry: Dictionary, terminal_fact: Dictionar
 		"attended": true, "hospital_superseded": false, "current_state": current_state,
 		"relational_momentum": clampi(int(affection.get(friend_id, 0)) + int(response.value.momentum_delta), AFFECTION_MIN, AFFECTION_MAX),
 		"response_qualifies": response.value.progression_qualifies,
-		"committed_event_ids": state.get("progression_event_ids", []).duplicate(),
+		"committed_event_ids": state.get("progression_event_ids", []),
 	})
 	if not progression.get("ok", false): return progression
 	var receipt := _provisional_dating_receipt(response.value, progression.value, terminal_fact)
@@ -1682,11 +1682,11 @@ func apply_dating_challenge_result(entry: Dictionary, terminal_fact: Dictionary)
 	if entry_type == "solo":
 		participants = [str(entry.get("friend_id", ""))]
 	elif entry_type == "group":
-		participants = (entry.get("friend_ids", []) as Array).duplicate()
+		participants = entry.get("friend_ids", [])
 	for participant: String in participants:
 		if participant not in FRIEND_IDS:
 			return _transaction_failure(&"invalid_dating_entry", "unknown participant")
-	var pair_state: Dictionary = inter_friend_route_state.get("priscilla_lavinia", {}).duplicate(true)
+	var pair_state: Dictionary = inter_friend_route_state.get("priscilla_lavinia", {})
 	if entry_type in ["group", "twofriends"] and not pair_state.has("frozen_form"):
 		return _transaction_failure(&"pair_form_unavailable", "new-run pair form was not frozen")
 
@@ -1726,6 +1726,7 @@ func apply_dating_challenge_result(entry: Dictionary, terminal_fact: Dictionary)
 		dating_route_state[participant] = state
 
 	if entry_type in ["group", "twofriends"]:
+		pair_state = pair_state.duplicate(true)
 		pair_state["date_count"] = int(pair_state.get("date_count", 0)) + 1
 		pair_state["dark_points"] = int(pair_state.get("dark_points", 0)) + int(response["tone_delta"])
 		pair_state["ending_eligible"] = int(pair_state["date_count"]) >= 2
@@ -2246,7 +2247,7 @@ func _admit_terminal_ending() -> Dictionary:
 				{"route_context": route_context, "missed_invitations": missed_invitations, "friend_attitude": friend_attitude}, 7)
 			if not frozen_contacts.ok: return _rollback_ending_admission(backup, {}, frozen_contacts)
 			route_context = frozen_contacts.value.route_context
-		contacts = closure.value.candidate.duplicate(true)
+		contacts = closure.value.candidate
 		var cause := str(condition_source.terminal_cause)
 		route_context["day7_condition_ending"] = {
 			"terminal_cause": cause, "destination_intent_id": condition_source.publication_request.key,
@@ -2663,14 +2664,14 @@ func activate_live_session(ticket: Variant) -> Dictionary:
 		_live_session_generation += 1
 		_live_session_active = true
 		_live_session_run_id = ticket.run_id
-		_live_session_activation_ticket = ticket.duplicate(true)
+		_live_session_activation_ticket = ticket.duplicate()
 	return {"ok": true, "code": &"ok", "value": _live_session_fact()}
 
 func activate_loaded_session(ticket: Dictionary) -> Dictionary:
 	_live_session_generation += 1
 	_live_session_active = true
 	_live_session_run_id = ticket.run_id
-	_live_session_activation_ticket = ticket.duplicate(true)
+	_live_session_activation_ticket = ticket.duplicate()
 	return {"ok": true, "value": _live_session_fact()}
 
 func retire_live_session(handle: Variant) -> Dictionary:
@@ -2685,7 +2686,7 @@ func retire_live_session(handle: Variant) -> Dictionary:
 		return _session_failure(&"stale_live_session")
 	_invalidate_live_session()
 	_run_configuration_installed = false
-	_retired_live_session_handle = handle.duplicate(true)
+	_retired_live_session_handle = handle.duplicate()
 	_retired_live_session_generation = _live_session_generation
 	return {"ok": true, "code": &"ok", "value": {"retired": true}}
 

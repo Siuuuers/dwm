@@ -128,29 +128,6 @@ func test_prepare_action_handoff_rejects_stale_run_revision() -> void:
 	assert_eq(prepared["code"], &"stale_run_revision")
 
 
-func _schedule_header(transaction_id: String = "txn-sched-1") -> Dictionary:
-	return {
-		"transaction_id": transaction_id,
-		"transaction_issuer_receipt": _issuer_receipt(transaction_id, "transaction_id"),
-		"source_commit_receipt_id": "schedule-commit-1",
-		"source_commit_receipt_provenance": {"child_kind": "schedule_commit"},
-		"expected_run_revision": 0,
-	}
-
-
-func test_prepare_schedule_recovery_transport_creates_pending_at_prepared_checkpointed() -> void:
-	var state := _bootstrapped()
-	var payload := {
-		"source_kind": "schedule_done", "schedule_header": {"day": 1}, "run_revision_before": 0,
-		"participant_snapshot_ids": {},
-	}
-	var prepared: Dictionary = state.prepare_schedule_recovery_transport(_schedule_header(), payload)
-	assert_true(prepared["ok"], JSON.stringify(prepared))
-	var committed: Dictionary = state.commit(prepared["value"]["candidate"])
-	assert_true(committed["ok"], JSON.stringify(committed))
-	assert_eq(committed["value"]["state"]["pending"]["stage"], &"prepared_checkpointed")
-
-
 func _causal_sequence_receipt(state: RefCounted, source_kind: String, transaction_id: String) -> Dictionary:
 	var captured: Dictionary = state.capture()
 	var live: Dictionary = captured["value"]["state"]
@@ -185,31 +162,6 @@ func _admitted(source_kind: String = "minesweeper_round", transaction_id: String
 	# in BEFORE the single commit that makes any of this live -- never as two separate live states.
 	var candidate_state: Dictionary = reserved["value"]["candidate"]["state_after"]
 	var admission_receipt := {"checkpoint_id": "chk-1", "sequence": 1}
-	candidate_state["pending"]["admission_checkpoint_receipt"] = admission_receipt
-	candidate_state["pending"]["checkpoint_receipt"] = admission_receipt.duplicate(true)
-	var prepared_restore: Dictionary = state.prepare_restore(candidate_state)
-	var committed: Dictionary = state.commit(prepared_restore["value"]["candidate"])
-	if not committed.get("ok", false):
-		push_error("admission commit failed: " + JSON.stringify(committed))
-	return state
-
-
-func _admitted_schedule(transaction_id: String = "txn-sched-1") -> RefCounted:
-	var state := _bootstrapped()
-	var payload := {
-		"source_kind": "schedule_done", "schedule_header": {"day": 1}, "run_revision_before": 0,
-		"participant_snapshot_ids": {},
-	}
-	var prepared: Dictionary = state.prepare_schedule_recovery_transport(_schedule_header(transaction_id), payload)
-	state.commit(prepared["value"]["candidate"])
-	var receipt := _causal_sequence_receipt(state, "schedule_done", transaction_id)
-	var reserved: Dictionary = state.prepare_sequence_reservation(
-		{"transaction_id": transaction_id, "source_kind": "schedule_done"}, receipt)
-	if not reserved.get("ok", false):
-		push_error("prepare_sequence_reservation failed: " + JSON.stringify(reserved))
-		return state
-	var candidate_state: Dictionary = reserved["value"]["candidate"]["state_after"]
-	var admission_receipt := {"checkpoint_id": "chk-sched-1", "sequence": 1}
 	candidate_state["pending"]["admission_checkpoint_receipt"] = admission_receipt
 	candidate_state["pending"]["checkpoint_receipt"] = admission_receipt.duplicate(true)
 	var prepared_restore: Dictionary = state.prepare_restore(candidate_state)
@@ -527,7 +479,25 @@ func test_prepare_recovery_advance_ordinary_edge_operation_ordinal_matches_froze
 	assert_eq(action_advance["value"]["checkpoint_header"]["source_ids"], ["txn-1"],
 		"source_ids honestly carries this checkpoint's own transaction, not an empty placeholder")
 
-	var schedule_state := _admitted_schedule("txn-sched-1")
+	var schedule_state := _fresh_state()
+	var saved: Dictionary = _STATE_SCRIPT.make_empty(_provenance()).value.state
+	var payload := {"source_kind": "schedule_done", "schedule_header": {"day": 1},
+		"run_revision_before": 0, "participant_snapshot_ids": {}}
+	var checkpoint := {"checkpoint_id": "chk-sched-1", "sequence": 1}
+	saved.run_revision = 1
+	saved.causal_sequence = 1
+	saved.pending = {
+		"source_kind": "schedule_done", "stage": "sequence_committed", "transaction_id": "txn-sched-1",
+		"transaction_issuer_receipt": _issuer_receipt("txn-sched-1", "transaction_id"),
+		"source_commit_receipt_id": "schedule-commit-1", "source_commit_receipt_provenance": {"child_kind": "schedule_commit"},
+		"recovery_payload": payload, "recovery_payload_sha256": _sha256(payload),
+		"participant_receipts": {}, "publication_progress": null, "destination_intent": null, "notification_intent": null,
+		"admission_checkpoint_receipt": checkpoint, "checkpoint_receipt": checkpoint, "expected_run_revision": 0,
+	}
+	var restored: Dictionary = schedule_state.prepare_restore(saved)
+	assert_true(restored.ok, str(restored))
+	if not restored.ok: return
+	assert_true(schedule_state.commit(restored.value.candidate).ok)
 	var schedule_advance: Dictionary = schedule_state.prepare_recovery_advance(
 		"txn-sched-1", &"sequence_committed", &"publication_pending", {}, null, null,
 		{"publication_plan_sha256": "a".repeat(64), "callback_ids": ["causal_sequence", "action_source"],

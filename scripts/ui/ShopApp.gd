@@ -205,7 +205,7 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 	if typeof(snapshot) != TYPE_DICTIONARY or typeof(snapshot.get("ok")) != TYPE_BOOL or not snapshot.ok or typeof(snapshot.get("value")) != TYPE_ARRAY:
 		_refresh_pending = false
 		return _catalog_failure("shop_catalog_unavailable")
-	_balances = snapshot.get("balances", {}).duplicate()
+	_balances = snapshot.get("balances", {})
 	if is_node_ready(): _refresh_balances()
 	var rows: Array = snapshot.value
 	var projected := PROJECTION.project(rows)

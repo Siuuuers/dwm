@@ -1,9 +1,23 @@
 extends "res://addons/gut/test.gd"
 
 const PORT := preload("res://scripts/application/shop/ShopPresentationPort.gd")
-const LEGACY_FIXTURES := preload("res://tests/unit/test_shop_presentation_port.gd")
 const CATALOG := preload("res://scripts/data/DataCatalog.gd")
 const GATE := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
+
+class Issuer extends RefCounted:
+	var next := 0
+
+	func issue(purpose: StringName) -> Dictionary:
+		next += 1
+		var token := "shop-transaction-%d" % next
+		var receipt := {"receipt_id": "receipt-%d" % next, "purpose": purpose, "token": token}
+		return {"ok": true, "code": &"ok", "value": {"token": token, "issuer_receipt": receipt}, "receipt": receipt}
+
+	func verify_issued(receipt: Dictionary, purpose: StringName) -> Dictionary:
+		if receipt.get("purpose") != purpose:
+			return {"ok": false, "code": &"wrong_purpose"}
+		return {"ok": true, "code": &"ok", "value": {"receipt": receipt.duplicate(true)}}
+
 
 class SceneOwner extends RefCounted:
 	var inventory: Dictionary = {}
@@ -19,12 +33,6 @@ class SceneOwner extends RefCounted:
 
 	func _init(value: RefCounted) -> void:
 		gate = value
-
-	func can_spend_money(_amount: int) -> bool:
-		return true
-
-	func can_spend_coins(_amount: int) -> bool:
-		return true
 
 	func get_mutation_gate_instance_id() -> int:
 		return gate.get_instance_id()
@@ -60,7 +68,7 @@ func test_scene_retry_keeps_issued_request_and_does_not_requote() -> void:
 	var gate := GATE.new()
 	var owner := SceneOwner.new(gate)
 	var catalog := CATALOG.new()
-	var issuer := LEGACY_FIXTURES.Issuer.new()
+	var issuer := Issuer.new()
 	var port := PORT.new()
 	assert_true(port.configure_scene(owner, catalog, issuer, gate).ok)
 	assert_false(port.purchase("bookend_keepsake", 1).ok)
@@ -83,7 +91,7 @@ func test_scene_pending_retry_cannot_cross_session() -> void:
 	var gate := GATE.new()
 	var owner := SceneOwner.new(gate)
 	var catalog := CATALOG.new()
-	var issuer := LEGACY_FIXTURES.Issuer.new()
+	var issuer := Issuer.new()
 	var port := PORT.new()
 	assert_true(port.configure_scene(owner, catalog, issuer, gate).ok)
 	assert_false(port.purchase("crystal_stutters", 1).ok)
@@ -94,50 +102,29 @@ func test_scene_pending_retry_cannot_cross_session() -> void:
 	assert_true(port.has_pending_purchase())
 
 
-func test_scene_configuration_requires_shared_gate_and_cannot_switch_mode() -> void:
+func test_scene_configuration_requires_shared_gate_and_stable_owners() -> void:
 	var gate := GATE.new()
 	var other_gate := GATE.new()
 	var owner := SceneOwner.new(gate)
 	var catalog := CATALOG.new()
-	var issuer := LEGACY_FIXTURES.Issuer.new()
+	var issuer := Issuer.new()
 	var port := PORT.new()
 	assert_eq(port.configure_scene(owner, catalog, issuer, other_gate).code, &"shop_mutation_gate_mismatch")
 	assert_true(port.configure_scene(owner, catalog, issuer, gate).ok)
 	assert_true(port.configure_scene(owner, catalog, issuer, gate).value.already_configured)
-	assert_eq(port.configure_scene(owner, catalog, LEGACY_FIXTURES.Issuer.new(), gate).code,
+	assert_eq(port.configure_scene(SceneOwner.new(gate), catalog, issuer, gate).code,
 		&"shop_presentation_port_already_configured")
-
-
-func test_configured_legacy_port_rejects_scene_reconfiguration() -> void:
-	var gate := GATE.new()
-	var owner := SceneOwner.new(gate)
-	var catalog := CATALOG.new()
-	var issuer := LEGACY_FIXTURES.Issuer.new()
-	var port := PORT.new()
-	assert_true(port.configure(owner, catalog, LEGACY_FIXTURES.PurchaseParticipant.new(),
-		LEGACY_FIXTURES.ConsequenceCoordinator.new(), LEGACY_FIXTURES.RoundCoordinator.new(),
-		issuer, gate).ok)
-	assert_eq(port.configure_scene(owner, catalog, issuer, gate).code,
+	assert_eq(port.configure_scene(owner, CATALOG.new(), issuer, gate).code,
 		&"shop_presentation_port_already_configured")
-
-
-func test_configured_scene_port_rejects_legacy_reconfiguration() -> void:
-	var gate := GATE.new()
-	var owner := SceneOwner.new(gate)
-	var catalog := CATALOG.new()
-	var issuer := LEGACY_FIXTURES.Issuer.new()
-	var port := PORT.new()
-	assert_true(port.configure_scene(owner, catalog, issuer, gate).ok)
-	assert_eq(port.configure(owner, catalog, LEGACY_FIXTURES.PurchaseParticipant.new(),
-		LEGACY_FIXTURES.ConsequenceCoordinator.new(), LEGACY_FIXTURES.RoundCoordinator.new(),
-		issuer, gate).code, &"shop_presentation_port_already_configured")
+	assert_eq(port.configure_scene(owner, catalog, Issuer.new(), gate).code,
+		&"shop_presentation_port_already_configured")
 
 
 func test_changed_source_releases_refused_pending_without_retargeting_it() -> void:
 	var gate := GATE.new()
 	var owner := SceneOwner.new(gate)
 	var catalog := CATALOG.new()
-	var issuer := LEGACY_FIXTURES.Issuer.new()
+	var issuer := Issuer.new()
 	var port := PORT.new()
 	assert_true(port.configure_scene(owner, catalog, issuer, gate).ok)
 	assert_false(port.purchase("crystal_stutters", 1).ok)
@@ -156,7 +143,7 @@ func test_catalog_projects_current_balances_with_session_admission() -> void:
 	var owner := SceneOwner.new(gate)
 	var catalog := CATALOG.new()
 	var port := PORT.new()
-	assert_true(port.configure_scene(owner, catalog, LEGACY_FIXTURES.Issuer.new(), gate).ok)
+	assert_true(port.configure_scene(owner, catalog, Issuer.new(), gate).ok)
 	assert_eq(port.get_catalog("en").balances, {"money": 123, "coins": 7})
 	owner.money = 78
 	assert_eq(port.get_catalog("en").balances.money, 78)
