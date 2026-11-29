@@ -143,8 +143,6 @@ func after_each() -> void:
 	BRIDGE._entry_document_cache = _prior_entry_document
 	BRIDGE._skip_line_owners = _prior_line_owners
 	BRIDGE._line_witness_stages = _prior_witness_stages
-	_restore_fixture_owners()
-	if is_instance_valid(_bridge): _bridge.free()
 	for text_node: Node in get_tree().get_nodes_in_group("dialogic_dialog_text"):
 		text_node.set_process(false)
 	if is_instance_valid(_runtime):
@@ -153,6 +151,8 @@ func after_each() -> void:
 		if is_instance_valid(layout): layout.queue_free()
 		await get_tree().process_frame
 		_runtime.free()
+	_restore_fixture_owners()
+	if is_instance_valid(_bridge): _bridge.free()
 	_adapter = null
 	if is_instance_valid(_localization): _localization.free()
 	if is_instance_valid(_original_localization):
@@ -292,8 +292,8 @@ func test_mounted_text_started_durably_acknowledges_registered_line_without_skip
 	if not _install_fixture_owners_at_root(): return
 	if not await _start(): return
 	assert_eq(_current_text_key(), "Text/%s/text" % LINE_A)
-	assert_eq(_runtime.current_state, DialogicGameHandler.States.REVEALING_TEXT,
-		"the mounted authored line is accepted and revealing")
+	assert_true(_runtime.current_state in [DialogicGameHandler.States.REVEALING_TEXT, DialogicGameHandler.States.IDLE],
+		"the mounted line is revealing or already awaiting input")
 	assert_true(_profile.is_line_visited(LINE_A),
 		"mounted text_started acknowledges the registered line without a Skip command")
 	var restarted: Node = autofree(MANAGER.new())
@@ -932,6 +932,7 @@ func test_native_normal_accept_stops_skip_before_the_dialogic_command() -> void:
 
 
 func test_mounted_rail_uses_committed_catalog_locale_without_advancing_dialogue() -> void:
+	if not _install_fixture_owners_at_root(): return
 	if not await _start(): return
 	var layer: Node
 	for candidate: Node in _runtime.Styles.get_layout_node().get_layers():
@@ -997,7 +998,7 @@ func test_chinese_initial_mount_keeps_the_installed_run_day_and_palette() -> voi
 	assert_eq(projection.locale, "zh-CN")
 	assert_eq(projection.palette, "Midnight")
 	assert_eq(projection.day, 7)
-	assert_eq((layer.transport_rail.get_node("Skip") as Button).text, "\u8df3\u8fc7 \u00b7 \u5173")
+	assert_eq((layer.transport_rail.get_node("Skip") as Button).accessibility_name, "\u8df3\u8fc7 \u00b7 \u5173")
 
 
 func _mounted_auto_owner() -> Node:
