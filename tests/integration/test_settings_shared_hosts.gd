@@ -340,6 +340,7 @@ func test_title_caches_settings_and_shared_return_preserves_capture_then_restore
 	await _settle()
 	var row: Button = menu.get_node("%SettingButton")
 	await _click(row)
+	await wait_until(func(): return is_instance_valid(menu.get("_setting_instance")), 10.0)
 	var app: Control = menu.get("_setting_instance")
 	assert_not_null(app)
 	if app == null: return
@@ -453,6 +454,7 @@ func test_title_settings_uncertain_storage_refuses_home_and_cached_host_reactiva
 	_surface.add_child(menu)
 	await _settle()
 	await _click(menu.get_node("%SettingButton"))
+	await wait_until(func(): return is_instance_valid(menu.get("_setting_instance")), 10.0)
 	var app: Control = menu.get("_setting_instance")
 	assert_not_null(app)
 	if app == null: return
