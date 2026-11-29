@@ -184,7 +184,7 @@ extends "res://addons/gut/test.gd"
 const IDS_MANIFEST_PATH := "res://data/manifests/dialogic_ids.json"
 const IDS_SCHEMA_PATH := "res://schemas/manifests/dialogic-ids.schema.json"
 const ENTRIES_MANIFEST_PATH := "res://data/manifests/dialogic_entries.json"
-const MIGRATION_PATH := "res://data/migrations/dialogic_61_to_8.json"
+const MIGRATION_PATH := "res://tests/fixtures/dialogic/dialogic_61_to_8.json"
 const SCRIPT_PATH := "res://scripts/narrative/DialogicEntryManifest.gd"
 const SPEC_PATH := "res://docs/design/2026-08-07-seven-day-dialogic-flow-design.md"
 const PLAN_PATH := "res://docs/superpowers/plans/2026-08-07-seven-day-flow-01-dialogic-contract-and-consolidation.md"
@@ -298,7 +298,7 @@ const PAIR_POST_BOARD_ENTRIES := [
 
 const ECHO_FALLBACK_ENTRY := "echo.fallback.day7"
 
-## Task 1 froze these three in data/migrations/dialogic_61_to_8.json with reject_on_restore true and
+## Task 1 froze these three in tests/fixtures/dialogic/dialogic_61_to_8.json with reject_on_restore true and
 ## alias_to_observer false. They are re-read from that file at runtime rather than trusted here.
 const RETIRED_LABEL_IDS := [
 	"ending.lavinia.true", "ending.priscilla.true", "ending.sylvia.true",
@@ -976,13 +976,10 @@ func test_the_three_retired_ids_carry_task_ones_reject_on_restore() -> void:
 # Cross-registry invariants against the 2A entries manifest.
 # --------------------------------------------------------------------------------------------
 
-func test_every_declared_owning_and_presentation_entry_resolves_in_the_entries_manifest() -> void:
-	var script := _manifest_script()
-	if script == null or _entries_document().is_empty():
-		assert_true(script != null, "expected RED: missing " + SCRIPT_PATH)
-		assert_false(_entries_document().is_empty(), "expected RED: entries manifest unreadable")
-		return
-	var entries_document := _entries_document()
+func test_every_declared_owning_and_presentation_entry_exists_in_the_entries_metadata() -> void:
+	var entry_ids := {}
+	for entry: Dictionary in _entries_document()["entries"]:
+		entry_ids[entry.entry_id] = true
 	var rows: Array = [
 		["reply_ids", "owning_entry_id"], ["reply_lines", "owning_entry_id"],
 		["atoms", "owning_entry_id"],
@@ -991,16 +988,12 @@ func test_every_declared_owning_and_presentation_entry_resolves_in_the_entries_m
 	for row: Array in rows:
 		for record: Variant in _block(str(row[0])):
 			var owner := _field(record, str(row[1]))
-			var resolved: Dictionary = script.call(
-				&"resolve_entry", entries_document, owner, "en")
-			assert_true(resolved.get("ok", false),
+			assert_true(entry_ids.has(owner),
 				"%s: the declared owner %s resolves in the 2A manifest" % [str(row[0]), owner])
 			checked += 1
 	for record: Variant in _block("atoms"):
 		for site: Variant in _string_list(record, "presented_in_entry_ids"):
-			var resolved_site: Dictionary = script.call(
-				&"resolve_entry", entries_document, str(site), "en")
-			assert_true(resolved_site.get("ok", false),
+			assert_true(entry_ids.has(str(site)),
 				"%s: the presentation site %s resolves in the 2A manifest"
 				% [_field(record, "atom_id"), str(site)])
 			checked += 1

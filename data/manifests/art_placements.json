@@ -789,7 +789,6 @@
   },
   "scenes": {
     "contact.ordinary.lavinia.day1": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day1.dtl",
       "day": 1,
       "background": "background.contacts.lavinia_day1",
       "portraits": [
@@ -798,7 +797,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day1.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day1.dtl",
       "day": 1,
       "background": "background.contacts.priscilla_day1",
       "portraits": [
@@ -807,7 +805,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day1.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day1.dtl",
       "day": 1,
       "background": "background.contacts.sylvia_day1",
       "portraits": [
@@ -816,7 +813,6 @@
       "cg": ""
     },
     "dating.solo.priscilla.day1.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/priscilla_day1_pre_challenge.dtl",
       "day": 1,
       "background": "background.dating.solo.priscilla_day1",
       "portraits": [
@@ -825,7 +821,6 @@
       "cg": ""
     },
     "dating.solo.priscilla.day1.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/priscilla_day1_post_challenge.dtl",
       "day": 1,
       "background": "background.dating.solo.priscilla_day1",
       "portraits": [
@@ -834,7 +829,6 @@
       "cg": ""
     },
     "dating.solo.sylvia.day1.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/sylvia_day1_pre_challenge.dtl",
       "day": 1,
       "background": "background.dating.solo.sylvia_day1",
       "portraits": [
@@ -843,7 +837,6 @@
       "cg": ""
     },
     "dating.solo.sylvia.day1.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/sylvia_day1_post_challenge.dtl",
       "day": 1,
       "background": "background.dating.solo.sylvia_day1",
       "portraits": [
@@ -852,7 +845,6 @@
       "cg": ""
     },
     "hospital.faint.day1": {
-      "timeline": "res://dialogic/timelines/en/core/hospital_faint.dtl",
       "day": 1,
       "background": "background.core.hospital_faint",
       "portraits": [
@@ -861,7 +853,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day1.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day2.dtl",
       "day": 2,
       "background": "background.contacts.priscilla_day2",
       "portraits": [
@@ -870,7 +861,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day1.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day2.dtl",
       "day": 2,
       "background": "background.contacts.priscilla_day2",
       "portraits": [
@@ -879,7 +869,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day1.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day2.dtl",
       "day": 2,
       "background": "background.contacts.sylvia_day2",
       "portraits": [
@@ -888,7 +877,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day1.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day2.dtl",
       "day": 2,
       "background": "background.contacts.sylvia_day2",
       "portraits": [
@@ -897,7 +885,6 @@
       "cg": ""
     },
     "contact.hospital_care.sylvia.day2": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day2.dtl",
       "day": 2,
       "background": "background.contacts.sylvia_day2",
       "portraits": [
@@ -906,7 +893,6 @@
       "cg": ""
     },
     "contact.ordinary.sylvia.day2": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day2.dtl",
       "day": 2,
       "background": "background.contacts.sylvia_day2",
       "portraits": [
@@ -915,7 +901,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day2.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day2.dtl",
       "day": 2,
       "background": "background.contacts.priscilla_day2",
       "portraits": [
@@ -924,7 +909,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day2.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day2.dtl",
       "day": 2,
       "background": "background.contacts.lavinia_day2",
       "portraits": [
@@ -933,7 +917,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.first_open_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 2,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -943,7 +926,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.first_open_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 2,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -953,7 +935,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.second_open_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 2,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -963,7 +944,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.second_open_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 2,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -973,7 +953,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.need_reply_priscilla_first": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 2,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -983,7 +962,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.need_reply_lavinia_first": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 2,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -993,7 +971,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 2,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1003,7 +980,6 @@
       "cg": ""
     },
     "dating.solo.priscilla.day2.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/priscilla_day2_pre_challenge.dtl",
       "day": 2,
       "background": "background.dating.solo.priscilla_day2",
       "portraits": [
@@ -1012,7 +988,6 @@
       "cg": ""
     },
     "dating.solo.priscilla.day2.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/priscilla_day2_post_challenge.dtl",
       "day": 2,
       "background": "background.dating.solo.priscilla_day2",
       "portraits": [
@@ -1021,7 +996,6 @@
       "cg": ""
     },
     "dating.solo.lavinia.day2.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/lavinia_day2_pre_challenge.dtl",
       "day": 2,
       "background": "background.dating.solo.lavinia_day2",
       "portraits": [
@@ -1030,7 +1004,6 @@
       "cg": ""
     },
     "dating.solo.lavinia.day2.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/lavinia_day2_post_challenge.dtl",
       "day": 2,
       "background": "background.dating.solo.lavinia_day2",
       "portraits": [
@@ -1039,7 +1012,6 @@
       "cg": ""
     },
     "dating.group.priscilla_lavinia.day2.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/group/priscilla_lavinia_day2_pre_challenge.dtl",
       "day": 2,
       "background": "background.dating.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1049,7 +1021,6 @@
       "cg": ""
     },
     "dating.group.priscilla_lavinia.day2.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/group/priscilla_lavinia_day2_post_challenge.dtl",
       "day": 2,
       "background": "background.dating.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1059,7 +1030,6 @@
       "cg": ""
     },
     "dating.twofriends.priscilla_lavinia.day2.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/twofriends/priscilla_lavinia_day2_pre_challenge.dtl",
       "day": 2,
       "background": "background.dating.twofriends.priscilla_lavinia_day2",
       "portraits": [
@@ -1069,7 +1039,6 @@
       "cg": ""
     },
     "dating.twofriends.priscilla_lavinia.day2.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/twofriends/priscilla_lavinia_day2_post_challenge.dtl",
       "day": 2,
       "background": "background.dating.twofriends.priscilla_lavinia_day2",
       "portraits": [
@@ -1079,7 +1048,6 @@
       "cg": ""
     },
     "hospital.faint.day2": {
-      "timeline": "res://dialogic/timelines/en/core/hospital_faint.dtl",
       "day": 2,
       "background": "background.core.hospital_faint",
       "portraits": [
@@ -1088,7 +1056,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day2.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day3.dtl",
       "day": 3,
       "background": "background.contacts.priscilla_day3",
       "portraits": [
@@ -1097,7 +1064,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day2.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day3.dtl",
       "day": 3,
       "background": "background.contacts.priscilla_day3",
       "portraits": [
@@ -1106,7 +1072,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day2.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day3.dtl",
       "day": 3,
       "background": "background.contacts.lavinia_day3",
       "portraits": [
@@ -1115,7 +1080,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day2.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day3.dtl",
       "day": 3,
       "background": "background.contacts.lavinia_day3",
       "portraits": [
@@ -1124,7 +1088,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.busy_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 3,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1134,7 +1097,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.busy_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 3,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1144,7 +1106,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.nevermind_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 3,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1154,7 +1115,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.nevermind_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 3,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1164,7 +1124,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.judge_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 3,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1174,7 +1133,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.judge_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 3,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1184,7 +1142,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.missed_question_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 3,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1194,7 +1151,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day2.missed_question_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day2.dtl",
       "day": 3,
       "background": "background.contacts.group.priscilla_lavinia_day2",
       "portraits": [
@@ -1204,7 +1160,6 @@
       "cg": ""
     },
     "contact.ordinary.priscilla.day3": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day3.dtl",
       "day": 3,
       "background": "background.contacts.priscilla_day3",
       "portraits": [
@@ -1213,7 +1168,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day3.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day3.dtl",
       "day": 3,
       "background": "background.contacts.lavinia_day3",
       "portraits": [
@@ -1222,7 +1176,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day3.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day3.dtl",
       "day": 3,
       "background": "background.contacts.sylvia_day3",
       "portraits": [
@@ -1231,7 +1184,6 @@
       "cg": ""
     },
     "dating.solo.lavinia.day3.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/lavinia_day3_pre_challenge.dtl",
       "day": 3,
       "background": "background.dating.solo.lavinia_day3",
       "portraits": [
@@ -1240,7 +1192,6 @@
       "cg": ""
     },
     "dating.solo.lavinia.day3.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/lavinia_day3_post_challenge.dtl",
       "day": 3,
       "background": "background.dating.solo.lavinia_day3",
       "portraits": [
@@ -1249,7 +1200,6 @@
       "cg": ""
     },
     "dating.solo.sylvia.day3.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/sylvia_day3_pre_challenge.dtl",
       "day": 3,
       "background": "background.dating.solo.sylvia_day3",
       "portraits": [
@@ -1258,7 +1208,6 @@
       "cg": ""
     },
     "dating.solo.sylvia.day3.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/sylvia_day3_post_challenge.dtl",
       "day": 3,
       "background": "background.dating.solo.sylvia_day3",
       "portraits": [
@@ -1267,7 +1216,6 @@
       "cg": ""
     },
     "hospital.faint.day3": {
-      "timeline": "res://dialogic/timelines/en/core/hospital_faint.dtl",
       "day": 3,
       "background": "background.core.hospital_faint",
       "portraits": [
@@ -1276,7 +1224,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day3.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day4.dtl",
       "day": 4,
       "background": "background.contacts.lavinia_day4",
       "portraits": [
@@ -1285,7 +1232,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day3.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day4.dtl",
       "day": 4,
       "background": "background.contacts.lavinia_day4",
       "portraits": [
@@ -1294,7 +1240,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day3.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day4.dtl",
       "day": 4,
       "background": "background.contacts.sylvia_day4",
       "portraits": [
@@ -1303,7 +1248,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day3.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day4.dtl",
       "day": 4,
       "background": "background.contacts.sylvia_day4",
       "portraits": [
@@ -1312,7 +1256,6 @@
       "cg": ""
     },
     "contact.hospital_care.sylvia.day4": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day4.dtl",
       "day": 4,
       "background": "background.contacts.sylvia_day4",
       "portraits": [
@@ -1321,7 +1264,6 @@
       "cg": ""
     },
     "contact.ordinary.lavinia.day4": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day4.dtl",
       "day": 4,
       "background": "background.contacts.lavinia_day4",
       "portraits": [
@@ -1330,7 +1272,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day4.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day4.dtl",
       "day": 4,
       "background": "background.contacts.priscilla_day4",
       "portraits": [
@@ -1339,7 +1280,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day4.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day4.dtl",
       "day": 4,
       "background": "background.contacts.sylvia_day4",
       "portraits": [
@@ -1348,7 +1288,6 @@
       "cg": ""
     },
     "dating.solo.priscilla.day4.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/priscilla_day4_pre_challenge.dtl",
       "day": 4,
       "background": "background.dating.solo.priscilla_day4",
       "portraits": [
@@ -1357,7 +1296,6 @@
       "cg": ""
     },
     "dating.solo.priscilla.day4.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/priscilla_day4_post_challenge.dtl",
       "day": 4,
       "background": "background.dating.solo.priscilla_day4",
       "portraits": [
@@ -1366,7 +1304,6 @@
       "cg": ""
     },
     "dating.solo.sylvia.day4.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/sylvia_day4_pre_challenge.dtl",
       "day": 4,
       "background": "background.dating.solo.sylvia_day4",
       "portraits": [
@@ -1375,7 +1312,6 @@
       "cg": ""
     },
     "dating.solo.sylvia.day4.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/sylvia_day4_post_challenge.dtl",
       "day": 4,
       "background": "background.dating.solo.sylvia_day4",
       "portraits": [
@@ -1384,7 +1320,6 @@
       "cg": ""
     },
     "hospital.faint.day4": {
-      "timeline": "res://dialogic/timelines/en/core/hospital_faint.dtl",
       "day": 4,
       "background": "background.core.hospital_faint",
       "portraits": [
@@ -1393,7 +1328,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day4.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day5.dtl",
       "day": 5,
       "background": "background.contacts.priscilla_day5",
       "portraits": [
@@ -1402,7 +1336,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day4.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day5.dtl",
       "day": 5,
       "background": "background.contacts.priscilla_day5",
       "portraits": [
@@ -1411,7 +1344,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day4.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day5.dtl",
       "day": 5,
       "background": "background.contacts.sylvia_day5",
       "portraits": [
@@ -1420,7 +1352,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day4.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day5.dtl",
       "day": 5,
       "background": "background.contacts.sylvia_day5",
       "portraits": [
@@ -1429,7 +1360,6 @@
       "cg": ""
     },
     "contact.hospital_care.sylvia.day5": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day5.dtl",
       "day": 5,
       "background": "background.contacts.sylvia_day5",
       "portraits": [
@@ -1438,7 +1368,6 @@
       "cg": ""
     },
     "contact.ordinary.priscilla.day5": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day5.dtl",
       "day": 5,
       "background": "background.contacts.priscilla_day5",
       "portraits": [
@@ -1447,7 +1376,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day5.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day5.dtl",
       "day": 5,
       "background": "background.contacts.lavinia_day5",
       "portraits": [
@@ -1456,7 +1384,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day5.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day5.dtl",
       "day": 5,
       "background": "background.contacts.sylvia_day5",
       "portraits": [
@@ -1465,7 +1392,6 @@
       "cg": ""
     },
     "dating.solo.lavinia.day5.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/lavinia_day5_pre_challenge.dtl",
       "day": 5,
       "background": "background.dating.solo.lavinia_day5",
       "portraits": [
@@ -1474,7 +1400,6 @@
       "cg": ""
     },
     "dating.solo.lavinia.day5.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/lavinia_day5_post_challenge.dtl",
       "day": 5,
       "background": "background.dating.solo.lavinia_day5",
       "portraits": [
@@ -1483,7 +1408,6 @@
       "cg": ""
     },
     "dating.solo.sylvia.day5.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/sylvia_day5_pre_challenge.dtl",
       "day": 5,
       "background": "background.dating.solo.sylvia_day5",
       "portraits": [
@@ -1492,7 +1416,6 @@
       "cg": ""
     },
     "dating.solo.sylvia.day5.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/sylvia_day5_post_challenge.dtl",
       "day": 5,
       "background": "background.dating.solo.sylvia_day5",
       "portraits": [
@@ -1501,7 +1424,6 @@
       "cg": ""
     },
     "hospital.faint.day5": {
-      "timeline": "res://dialogic/timelines/en/core/hospital_faint.dtl",
       "day": 5,
       "background": "background.core.hospital_faint",
       "portraits": [
@@ -1510,7 +1432,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day5.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.lavinia_day6",
       "portraits": [
@@ -1519,7 +1440,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day5.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.lavinia_day6",
       "portraits": [
@@ -1528,7 +1448,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day5.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day6.dtl",
       "day": 6,
       "background": "background.contacts.sylvia_day6",
       "portraits": [
@@ -1537,7 +1456,6 @@
       "cg": ""
     },
     "contact.invitation.solo.sylvia.day5.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day6.dtl",
       "day": 6,
       "background": "background.contacts.sylvia_day6",
       "portraits": [
@@ -1546,7 +1464,6 @@
       "cg": ""
     },
     "contact.hospital_care.sylvia.day6": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day6.dtl",
       "day": 6,
       "background": "background.contacts.sylvia_day6",
       "portraits": [
@@ -1555,7 +1472,6 @@
       "cg": ""
     },
     "contact.ordinary.sylvia.day6": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day6.dtl",
       "day": 6,
       "background": "background.contacts.sylvia_day6",
       "portraits": [
@@ -1564,7 +1480,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day6.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day6.dtl",
       "day": 6,
       "background": "background.contacts.priscilla_day6",
       "portraits": [
@@ -1573,7 +1488,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day6.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.lavinia_day6",
       "portraits": [
@@ -1582,7 +1496,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.first_open_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1592,7 +1505,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.first_open_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1602,7 +1514,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.second_open_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1612,7 +1523,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.second_open_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1622,7 +1532,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.need_reply_priscilla_first": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1632,7 +1541,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.need_reply_lavinia_first": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1642,7 +1550,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 6,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1652,7 +1559,6 @@
       "cg": ""
     },
     "dating.solo.priscilla.day6.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/priscilla_day6_pre_challenge.dtl",
       "day": 6,
       "background": "background.dating.solo.priscilla_day6",
       "portraits": [
@@ -1661,7 +1567,6 @@
       "cg": ""
     },
     "dating.solo.priscilla.day6.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/priscilla_day6_post_challenge.dtl",
       "day": 6,
       "background": "background.dating.solo.priscilla_day6",
       "portraits": [
@@ -1670,7 +1575,6 @@
       "cg": ""
     },
     "dating.solo.lavinia.day6.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/lavinia_day6_pre_challenge.dtl",
       "day": 6,
       "background": "background.dating.solo.lavinia_day6",
       "portraits": [
@@ -1679,7 +1583,6 @@
       "cg": ""
     },
     "dating.solo.lavinia.day6.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/solo/lavinia_day6_post_challenge.dtl",
       "day": 6,
       "background": "background.dating.solo.lavinia_day6",
       "portraits": [
@@ -1688,7 +1591,6 @@
       "cg": ""
     },
     "dating.group.priscilla_lavinia.day6.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/group/priscilla_lavinia_day6_pre_challenge.dtl",
       "day": 6,
       "background": "background.dating.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1698,7 +1600,6 @@
       "cg": ""
     },
     "dating.group.priscilla_lavinia.day6.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/group/priscilla_lavinia_day6_post_challenge.dtl",
       "day": 6,
       "background": "background.dating.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1708,7 +1609,6 @@
       "cg": ""
     },
     "dating.twofriends.priscilla_lavinia.day6.pre_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/twofriends/priscilla_lavinia_day6_pre_challenge.dtl",
       "day": 6,
       "background": "background.dating.twofriends.priscilla_lavinia_day6",
       "portraits": [
@@ -1718,7 +1618,6 @@
       "cg": ""
     },
     "dating.twofriends.priscilla_lavinia.day6.post_challenge": {
-      "timeline": "res://dialogic/timelines/en/dating/twofriends/priscilla_lavinia_day6_post_challenge.dtl",
       "day": 6,
       "background": "background.dating.twofriends.priscilla_lavinia_day6",
       "portraits": [
@@ -1728,7 +1627,6 @@
       "cg": ""
     },
     "hospital.faint.day6": {
-      "timeline": "res://dialogic/timelines/en/core/hospital_faint.dtl",
       "day": 6,
       "background": "background.core.hospital_faint",
       "portraits": [
@@ -1737,7 +1635,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day6.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day7.dtl",
       "day": 7,
       "background": "background.contacts.priscilla_day7",
       "portraits": [
@@ -1746,7 +1643,6 @@
       "cg": ""
     },
     "contact.invitation.solo.priscilla.day6.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day7.dtl",
       "day": 7,
       "background": "background.contacts.priscilla_day7",
       "portraits": [
@@ -1755,7 +1651,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day6.nevermind": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day7.dtl",
       "day": 7,
       "background": "background.contacts.lavinia_day7",
       "portraits": [
@@ -1764,7 +1659,6 @@
       "cg": ""
     },
     "contact.invitation.solo.lavinia.day6.missed_question": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day7.dtl",
       "day": 7,
       "background": "background.contacts.lavinia_day7",
       "portraits": [
@@ -1773,7 +1667,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.busy_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 7,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1783,7 +1676,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.busy_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 7,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1793,7 +1685,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.nevermind_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 7,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1803,7 +1694,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.nevermind_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 7,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1813,7 +1703,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.judge_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 7,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1823,7 +1712,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.judge_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 7,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1833,7 +1721,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.missed_question_priscilla": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 7,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1843,7 +1730,6 @@
       "cg": ""
     },
     "contact.invitation.group.priscilla_lavinia.day6.missed_question_lavinia": {
-      "timeline": "res://dialogic/timelines/en/contacts/group/priscilla_lavinia_day6.dtl",
       "day": 7,
       "background": "background.contacts.group.priscilla_lavinia_day6",
       "portraits": [
@@ -1853,7 +1739,6 @@
       "cg": ""
     },
     "contact.invitation.ending.priscilla.day7.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/priscilla_day7.dtl",
       "day": 7,
       "background": "background.contacts.priscilla_day7",
       "portraits": [
@@ -1862,7 +1747,6 @@
       "cg": ""
     },
     "contact.invitation.ending.lavinia.day7.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/lavinia_day7.dtl",
       "day": 7,
       "background": "background.contacts.lavinia_day7",
       "portraits": [
@@ -1871,7 +1755,6 @@
       "cg": ""
     },
     "contact.invitation.ending.sylvia.day7.offer": {
-      "timeline": "res://dialogic/timelines/en/contacts/sylvia_day7.dtl",
       "day": 7,
       "background": "background.contacts.sylvia_day7",
       "portraits": [
@@ -1880,14 +1763,12 @@
       "cg": ""
     },
     "echo.fallback.day7": {
-      "timeline": "res://dialogic/timelines/en/core/echo_fallback_day7.dtl",
       "day": 7,
       "background": "background.core.echo_fallback_day7",
       "portraits": [],
       "cg": ""
     },
     "hospital.faint.day7": {
-      "timeline": "res://dialogic/timelines/en/core/hospital_faint.dtl",
       "day": 7,
       "background": "background.core.hospital_faint",
       "portraits": [
@@ -1896,7 +1777,6 @@
       "cg": ""
     },
     "ending.priscilla.sweet": {
-      "timeline": "res://dialogic/timelines/en/ending/priscilla.dtl",
       "day": null,
       "background": "background.ending.priscilla",
       "portraits": [
@@ -1905,7 +1785,6 @@
       "cg": "cg.ending.priscilla.sweet"
     },
     "ending.priscilla.dark": {
-      "timeline": "res://dialogic/timelines/en/ending/priscilla.dtl",
       "day": null,
       "background": "background.ending.priscilla",
       "portraits": [
@@ -1914,7 +1793,6 @@
       "cg": "cg.ending.priscilla.dark"
     },
     "ending.priscilla.observer.full": {
-      "timeline": "res://dialogic/timelines/en/ending/priscilla.dtl",
       "day": null,
       "background": "background.ending.priscilla",
       "portraits": [
@@ -1923,7 +1801,6 @@
       "cg": "cg.ending.priscilla.observer.full"
     },
     "ending.priscilla.observer.residue": {
-      "timeline": "res://dialogic/timelines/en/ending/priscilla.dtl",
       "day": null,
       "background": "background.ending.priscilla",
       "portraits": [
@@ -1932,7 +1809,6 @@
       "cg": "cg.ending.priscilla.observer.residue"
     },
     "ending.lavinia.sweet": {
-      "timeline": "res://dialogic/timelines/en/ending/lavinia.dtl",
       "day": null,
       "background": "background.ending.lavinia",
       "portraits": [
@@ -1941,7 +1817,6 @@
       "cg": "cg.ending.lavinia.sweet"
     },
     "ending.lavinia.dark": {
-      "timeline": "res://dialogic/timelines/en/ending/lavinia.dtl",
       "day": null,
       "background": "background.ending.lavinia",
       "portraits": [
@@ -1950,7 +1825,6 @@
       "cg": "cg.ending.lavinia.dark"
     },
     "ending.lavinia.observer.full": {
-      "timeline": "res://dialogic/timelines/en/ending/lavinia.dtl",
       "day": null,
       "background": "background.ending.lavinia",
       "portraits": [
@@ -1959,7 +1833,6 @@
       "cg": "cg.ending.lavinia.observer.full"
     },
     "ending.lavinia.observer.residue": {
-      "timeline": "res://dialogic/timelines/en/ending/lavinia.dtl",
       "day": null,
       "background": "background.ending.lavinia",
       "portraits": [
@@ -1968,7 +1841,6 @@
       "cg": "cg.ending.lavinia.observer.residue"
     },
     "ending.sylvia.sweet": {
-      "timeline": "res://dialogic/timelines/en/ending/sylvia.dtl",
       "day": null,
       "background": "background.ending.sylvia",
       "portraits": [
@@ -1977,7 +1849,6 @@
       "cg": "cg.ending.sylvia.sweet"
     },
     "ending.sylvia.dark": {
-      "timeline": "res://dialogic/timelines/en/ending/sylvia.dtl",
       "day": null,
       "background": "background.ending.sylvia",
       "portraits": [
@@ -1986,7 +1857,6 @@
       "cg": "cg.ending.sylvia.dark"
     },
     "ending.sylvia.special.full": {
-      "timeline": "res://dialogic/timelines/en/ending/sylvia.dtl",
       "day": null,
       "background": "background.ending.sylvia",
       "portraits": [
@@ -1995,7 +1865,6 @@
       "cg": "cg.ending.sylvia.special.full"
     },
     "ending.sylvia.special.residue": {
-      "timeline": "res://dialogic/timelines/en/ending/sylvia.dtl",
       "day": null,
       "background": "background.ending.sylvia",
       "portraits": [
@@ -2004,7 +1873,6 @@
       "cg": "cg.ending.sylvia.special.residue"
     },
     "ending.priscilla_lavinia.sweet": {
-      "timeline": "res://dialogic/timelines/en/ending/priscilla_lavinia.dtl",
       "day": null,
       "background": "background.ending.priscilla_lavinia",
       "portraits": [
@@ -2014,7 +1882,6 @@
       "cg": "cg.ending.priscilla_lavinia.sweet"
     },
     "ending.priscilla_lavinia.dark": {
-      "timeline": "res://dialogic/timelines/en/ending/priscilla_lavinia.dtl",
       "day": null,
       "background": "background.ending.priscilla_lavinia",
       "portraits": [
@@ -2024,7 +1891,6 @@
       "cg": "cg.ending.priscilla_lavinia.dark"
     },
     "ending.priscilla_lavinia.observer.full": {
-      "timeline": "res://dialogic/timelines/en/ending/priscilla_lavinia.dtl",
       "day": null,
       "background": "background.ending.priscilla_lavinia",
       "portraits": [
@@ -2034,7 +1900,6 @@
       "cg": "cg.ending.priscilla_lavinia.observer.full"
     },
     "ending.priscilla_lavinia.observer.residue": {
-      "timeline": "res://dialogic/timelines/en/ending/priscilla_lavinia.dtl",
       "day": null,
       "background": "background.ending.priscilla_lavinia",
       "portraits": [
@@ -2044,21 +1909,18 @@
       "cg": "cg.ending.priscilla_lavinia.observer.residue"
     },
     "ending.alone.dark_mode": {
-      "timeline": "res://dialogic/timelines/en/ending/alone.dtl",
       "day": null,
       "background": "background.ending.alone",
       "portraits": [],
       "cg": "cg.ending.alone.dark_mode"
     },
     "opening.day1": {
-      "timeline": "res://dialogic/timelines/en/core/opening_day1.dtl",
       "day": 1,
       "background": "background.core.opening_day1",
       "portraits": [],
       "cg": ""
     },
     "tutorial.desktop_day1": {
-      "timeline": "res://dialogic/timelines/en/core/tutorial_desktop_day1.dtl",
       "day": 1,
       "background": "background.core.tutorial_desktop_day1",
       "portraits": [],

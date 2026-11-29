@@ -4,7 +4,7 @@ extends "res://addons/gut/test.gd"
 
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const ENTRIES := preload("res://scripts/narrative/DialogicEntryManifest.gd")
-const HISTORY := "res://data/migrations/dialogic_61_to_8.json"
+const HISTORY := "res://tests/fixtures/dialogic/dialogic_61_to_8.json"
 const SCHEMA := "res://schemas/manifests/dialogic-migration.schema.json"
 
 
@@ -21,7 +21,7 @@ func test_historical_migration_retains_its_source_provenance_and_original_schema
 
 
 func test_semantic_targets_survive_the_superseded_physical_migration() -> void:
-	var document: Dictionary = ENTRIES.load_default()["value"]
+	var document := _load("res://data/manifests/dialogic_entries.json")
 	var ids := {}
 	for entry: Dictionary in document["entries"]: ids[entry["entry_id"]] = true
 	for transformation: Dictionary in _load(HISTORY)["transformations"]:

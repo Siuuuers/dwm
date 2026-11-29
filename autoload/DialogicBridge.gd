@@ -434,8 +434,6 @@ static func _scene_digest(value: Dictionary) -> String:
 const _SCENE_ART := preload("res://scripts/data/ArtManifest.gd")
 const _HOSPITAL_ART := preload("res://scripts/ui/HospitalScene.gd")
 
-const _ENDINGS_MANIFEST_PATH := "res://data/manifests/endings.json"
-const _STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const _NARRATIVE_PORT_METHODS := ["commit_current_boundary", "preview_checkpoint_id", "capture", "prepare_candidate", "commit", "rollback"]
 const _RUNTIME_EVENT_KINDS := ["safe_marker", "effect_transaction", "variable_transaction", "scene_transition", "minesweeper_entry"]
 const _PLAYBACK_CONTEXT_KEYS := ["expected_stage", "playback_id", "role", "transaction_id"]
@@ -1336,9 +1334,6 @@ func _resume_pending_restore(token: String) -> void:
 
 func initialize(catalog: Script = null, runtime_adapter: RefCounted = null) -> Dictionary:
 	_catalog = catalog if catalog != null else preload("res://scripts/data/DialogicTimelineCatalog.gd")
-	var loaded := _load_ending_records()
-	if not loaded.get("ok", false):
-		return loaded
 	if runtime_adapter != null:
 		if _runtime_adapter != null and _runtime_adapter != runtime_adapter:
 			return _command_failure(&"runtime_adapter_already_bound")
@@ -1380,12 +1375,13 @@ func start_ending_presentation(ending_id: String, context: Dictionary, signature
 		return _command_failure(&"ending_presentation_mismatch")
 	var resolved := _resolve_entry_for_playback(signature.entry_id, -1)
 	if not resolved.ok: return resolved
-	if not _ending_records.has(ending_id): return _command_failure(&"unknown_ending_id")
+	if ending_id != entry.ending_id and ending_id != signature.entry_id:
+		return _command_failure(&"unknown_ending_id")
 	if _reading_catalogues.has("ending"):
 		var reading := _start_ending_reading(ending_id, context, signature, presentation)
 		if reading.get("code") != &"ending_reading_unregistered": return reading
 	if has_active_playback() or not _pause_handle.is_empty(): return _command_failure(&"narrative_playback_active")
-	var timeline_id := str(_ending_records[ending_id].timeline_id)
+	var timeline_id := str(signature.entry_id)
 	var locator: Dictionary = resolved.value
 	if not presentation.is_empty():
 		var frozen := preload("res://scripts/narrative/FrozenPresentationContext.gd").validated_view(signature.entry_id, presentation)
@@ -3923,25 +3919,6 @@ func _on_runtime_signal_event(argument: Variant) -> void:
 	var failure := {"ok": false, "code": &"invalid_runtime_event", "message": "unregistered signal payload", "details": {"argument": argument}}
 	_on_playback_start_failed(failure, true)
 	narrative_validation_failed.emit(failure.duplicate(true))
-
-
-func _load_ending_records() -> Dictionary:
-	var text := FileAccess.get_file_as_string(_ENDINGS_MANIFEST_PATH)
-	if text.is_empty():
-		return _command_failure(&"ending_manifest_missing")
-	var parsed: Dictionary = _STRICT_JSON.parse_object(text)
-	if not parsed.get("ok", false):
-		return parsed
-	var records: Variant = (parsed["value"] as Dictionary).get("records")
-	if typeof(records) != TYPE_ARRAY:
-		return _command_failure(&"ending_manifest_invalid")
-	var by_id := {}
-	for record in records:
-		if typeof(record) != TYPE_DICTIONARY:
-			return _command_failure(&"ending_manifest_invalid")
-		by_id[str(record.ending_id)] = record
-	_ending_records = by_id
-	return {"ok": true}
 
 
 func _exact_context_keys(context: Dictionary) -> bool:
