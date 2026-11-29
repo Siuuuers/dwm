@@ -111,3 +111,9 @@ The Minesweeper dock uses its action button in toggle mode for Flag. It owns the
 The former calendar bootstrap opened the Hospital completion retry dialog. The current Hospital scene has no caller for that dialog. Reading and Settings still use WitnessedTransportRecovery, and Ending uses its own completion message.
 
 SceneArtHoldSurface intercepted return-only timelines to show a separate illustration and Continue button. The bridge now starts those timelines directly, including Gallery replay. Authored dialogue still presents scene art through WitnessedArtLayer.
+
+## Domain constants
+
+The Scene snapshot validator uses its Scene key lists directly. The checkpoint journal owns line retention. The Hospital plan validates its completed history records, and the desktop consequence owner checks recovery transitions by stage. Seven unused constants in these owners and the Scene event contract duplicated or described those rules. They had no callers and contributed no saved members.
+
+The shop registry also dropped its unused schema path constant. Tooling still checks the published shop schema directly.

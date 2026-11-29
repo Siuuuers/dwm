@@ -43,10 +43,3 @@ func validate_all() -> Dictionary:
 			return {"ok": false, "code": &"duplicate_scene_path", "app_id": id}
 		seen_paths[scene] = true
 	return {"ok": true}
-
-
-func get_scene_ids() -> Array[StringName]:
-	return get_ids()
-
-func get_scene_record(app_id: StringName) -> Dictionary:
-	return get_record(app_id)

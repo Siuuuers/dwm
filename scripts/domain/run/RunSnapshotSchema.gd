@@ -3,7 +3,6 @@ extends RefCounted
 
 const SCHEMA_VERSION := 9
 const SCENE_SCHEMA_VERSION := SCHEMA_VERSION
-const RECOVERY_LINE_HISTORY_LIMIT := 32
 
 const NARRATIVE_VARIABLE_REGISTRY_PATH := "res://data/manifests/narrative_variables.json"
 const SCENE_VALIDATION_TIMING := preload("res://scripts/narrative/SceneValidationTiming.gd")
@@ -14,9 +13,7 @@ const DESKTOP_CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/Desktop
 const NOTE_PURCHASE_RULES := preload("res://scripts/domain/shop/RunNotePurchaseRules.gd")
 const SCENE_EVENT_CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 
-const TOP_KEYS := SCENE_TOP_KEYS
 const DESKTOP_KEYS: Array[String] = ["board", "consequence"]
-const LIFECYCLE_KEYS := SCENE_LIFECYCLE_KEYS
 const LIFECYCLE_STATES: Array[String] = ["PLAYING", "ENDING", "COMPLETED", "TERMINAL_PENDING"]
 const PLAYBACK_SEQUENCE: Array[String] = ["PRIMARY_PENDING", "PRIMARY_PLAYED", "EPILOGUE_PLAYED", "GALLERY_RECORDED"]
 

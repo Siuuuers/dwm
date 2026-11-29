@@ -15,8 +15,7 @@ func before_each() -> void:
 	assert_true(desktop.configure_scene_navigation(host, ports.read_phase, ports.dispatch, ports.prepare_app).ok)
 
 func test_scene_launcher_uses_ids_without_schedule() -> void:
-	assert_eq(REGISTRY.new().get_scene_ids(), [&"minesweeper", &"contacts", &"shop", &"backup", &"settings"])
-	assert_false(REGISTRY.new().get_scene_record(&"schedule").ok)
+	assert_eq(REGISTRY.new().get_ids(), [&"minesweeper", &"contacts", &"shop", &"backup", &"settings"])
 	assert_false(REGISTRY.new().get_record(&"schedule").ok)
 	assert_false(desktop.launcher_buttons.has(&"schedule"))
 	var expected := {&"minesweeper": "Minesweeper", &"contacts": "Contacts", &"shop": "Shop", &"backup": "Backup", &"settings": "Settings", &"logout": "Log out"}
@@ -156,7 +155,7 @@ func test_logout_launcher_dispatches_action_without_app_scene() -> void:
 	assert_eq(calls, [&"logout"])
 	assert_null(host.get_state().active_app_id)
 	assert_false(desktop._cached_app_windows.has(&"logout"))
-	assert_false(REGISTRY.new().get_scene_record(&"logout").ok)
+	assert_false(REGISTRY.new().get_record(&"logout").ok)
 
 func test_uncached_settings_configures_scene_before_ready_and_reuses_ready_theme() -> void:
 	var profile := preload("res://autoload/ProfileManager.gd").new()

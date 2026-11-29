@@ -432,3 +432,18 @@ func test_begin_debug_and_run_debug_slice_are_deterministic_for_the_same_spec() 
 	var a: Dictionary = GENERATOR.begin_debug(spec)
 	var b: Dictionary = GENERATOR.begin_debug(spec)
 	assert_eq(a, b)
+
+
+func test_selected_debug_cell_preserves_the_draw_and_rejects_out_of_range_cells() -> void:
+	var spec := _real_debug_board_spec("selected-cell")
+	var random_start: Dictionary = GENERATOR.begin_debug(spec)
+	assert_true(random_start.ok, str(random_start))
+	if not random_start.ok: return
+	var expected: Dictionary = random_start.value.preparation.duplicate(true)
+	var cell_count: int = spec.width * spec.height
+	expected.forced_cell = (int(expected.forced_cell) + 1) % cell_count
+	var selected: Dictionary = GENERATOR.begin_debug_at_cell(spec, expected.forced_cell)
+	assert_true(selected.ok, str(selected))
+	if selected.ok: assert_eq(selected.value.preparation, expected)
+	for outside: int in [-1, cell_count]:
+		assert_eq(GENERATOR.begin_debug_at_cell(spec, outside).code, &"cell_index_out_of_range")

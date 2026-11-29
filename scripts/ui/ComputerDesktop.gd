@@ -149,7 +149,7 @@ func _activate_launcher(app_id: StringName) -> void:
 	open_app(app_id)
 
 func _launcher_ids() -> Array[StringName]:
-	var ids: Array[StringName] = APP_REGISTRY.new().get_scene_ids() if _scene_navigation else APP_REGISTRY.new().get_ids()
+	var ids: Array[StringName] = APP_REGISTRY.new().get_ids()
 	ids.append(&"logout")
 	return ids
 

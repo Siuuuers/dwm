@@ -50,7 +50,6 @@ const TERMINAL_HANDOFF_REQUEST_KEYS: Array[String] = [
 	"completed_resolution_plan", "destination_outbox_record", "source_kind",
 	"source_transaction_id", "source_transaction_issuer_receipt", "terminal_intent",
 ]
-const CONDITION_HOSPITAL_HISTORY_RECORD_KEYS: Array[String] = ["completed_plan", "retirement_receipt"]
 
 const _ISSUER_RECEIPT_KEYS: Array[String] = ["counter", "namespace", "numeric_value", "purpose", "receipt_id", "token"]
 const RESTORE_PROVENANCE_KEYS: Array[String] = [

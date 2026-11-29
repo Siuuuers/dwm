@@ -113,6 +113,14 @@ static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dicti
 
 
 static func begin_debug(spec: Dictionary) -> Dictionary:
+	return _begin_debug(spec, null)
+
+
+static func begin_debug_at_cell(spec: Dictionary, first_cell: int) -> Dictionary:
+	return _begin_debug(spec, first_cell)
+
+
+static func _begin_debug(spec: Dictionary, first_cell: Variant) -> Dictionary:
 	var budget_loaded := _load_budget_manifest()
 	if not budget_loaded.get("ok", false):
 		return budget_loaded
@@ -125,6 +133,9 @@ static func begin_debug(spec: Dictionary) -> Dictionary:
 		return spec_check
 	var total_cells: int = int(spec["width"]) * int(spec["height"])
 
+	if first_cell != null and (first_cell < 0 or first_cell >= total_cells):
+		return _fail(&"cell_index_out_of_range", "first_cell is out of range", {"first_cell": first_cell})
+
 	var debug_seeded := _seed(StringName(spec["debug_stream_id"]), String(spec["debug_nonce"]))
 	if not debug_seeded.get("ok", false):
 		return debug_seeded
@@ -132,7 +143,7 @@ static func begin_debug(spec: Dictionary) -> Dictionary:
 	var drawn: Dictionary = debug_rng.sample_bounded(total_cells)
 	if not drawn.get("ok", false):
 		return drawn
-	var forced_cell: int = int((drawn["value"] as Dictionary)["result"])
+	var forced_cell: int = drawn.value.result if first_cell == null else first_cell
 	var debug_state: Dictionary = debug_rng.capture()["value"]
 
 	var placement_seeded := _seed(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]))
@@ -147,45 +158,6 @@ static func begin_debug(spec: Dictionary) -> Dictionary:
 
 	var kernel_spec := _project_kernel_spec(spec)
 	return _PREPARATION.make(kernel_spec, forced_cell, _KERNEL.MODE_CANDIDATE_SEARCH,
-		placement_state, debug_state, explosion_state)
-
-
-static func begin_debug_at_cell(spec: Dictionary, first_cell: int) -> Dictionary:
-	var budget_loaded := _load_budget_manifest()
-	if not budget_loaded.get("ok", false):
-		return budget_loaded
-	var fallback_loaded := _load_fallback_manifest()
-	if not fallback_loaded.get("ok", false):
-		return fallback_loaded
-
-	var spec_check: Dictionary = _BOARD_SCHEMA.check_spec(spec)
-	if not spec_check.get("ok", false):
-		return spec_check
-	var total_cells: int = int(spec["width"]) * int(spec["height"])
-	if typeof(first_cell) != TYPE_INT or first_cell < 0 or first_cell >= total_cells:
-		return _fail(&"cell_index_out_of_range", "first_cell is out of range", {"first_cell": first_cell})
-
-	var debug_seeded := _seed(StringName(spec["debug_stream_id"]), String(spec["debug_nonce"]))
-	if not debug_seeded.get("ok", false):
-		return debug_seeded
-	var debug_rng: RefCounted = debug_seeded["value"]
-	var burned: Dictionary = debug_rng.sample_bounded(total_cells)
-	if not burned.get("ok", false):
-		return burned
-	var debug_state: Dictionary = debug_rng.capture()["value"]
-
-	var placement_seeded := _seed(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]))
-	if not placement_seeded.get("ok", false):
-		return placement_seeded
-	var placement_state: Dictionary = (placement_seeded["value"] as RefCounted).capture()["value"]
-
-	var explosion_seeded := _seed(StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]))
-	if not explosion_seeded.get("ok", false):
-		return explosion_seeded
-	var explosion_state: Dictionary = (explosion_seeded["value"] as RefCounted).capture()["value"]
-
-	var kernel_spec := _project_kernel_spec(spec)
-	return _PREPARATION.make(kernel_spec, first_cell, _KERNEL.MODE_CANDIDATE_SEARCH,
 		placement_state, debug_state, explosion_state)
 
 
