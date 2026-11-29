@@ -259,7 +259,7 @@ func test_game_state_required_surface_reservations() -> void:
 		var record := entry as Dictionary
 		if str(record.get("availability", "")) == "planned_future":
 			found[str(record.get("symbol", ""))] = record
-	assert_eq(found.size(), 2, "Task 3 realizes two reservations; exactly two remain")
+	assert_eq(found.size(), RESERVED_SIGNATURES.size(), "only the listed reservations remain")
 	for symbol: String in RESERVED_SIGNATURES:
 		assert_true(found.has(symbol), "reservation missing: " + symbol)
 		if not found.has(symbol):
