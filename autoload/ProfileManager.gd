@@ -207,7 +207,7 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 			if not is_instance_valid(_storage) or not _storage.has_method(&"inspect_revision"): return _failure(&"invalid_storage", "Revision-aware storage is required")
 			var stored: Dictionary = _storage.inspect_revision("profile.json")
 			if not stored.ok: return stored
-			var stored_profile: Dictionary = _checked_profile_text(str(stored.value.get("text", "")))
+			var stored_profile: Dictionary = _profile_text_validator(str(stored.value.get("text", "")))
 			if not stored_profile.ok or _scene_assignment_records(stored_profile.value.pair_deck_draws) != scene_draws:
 				return _failure(&"scene_assignment_joint_new_run_required", "Silent adoption cannot persist an uncommitted assignment")
 	if not allow_library_reset and not _preserves_dialogue_library(_profile.dialogue_library, detached.dialogue_library):
@@ -600,7 +600,7 @@ func _prove_scene_assignment_observed_body(run_id: String, receipt: Dictionary) 
 	if typeof(disk.get("text")) != TYPE_STRING or typeof(disk.get("revision")) != TYPE_STRING \
 			or disk.text.sha256_text() != disk.revision:
 		return _failure(&"scene_assignment_unproven", "Current Profile bytes are unavailable")
-	var decoded: Dictionary = _checked_profile_text(disk.text)
+	var decoded: Dictionary = _profile_text_validator(disk.text)
 	if not decoded.ok: return decoded
 	var canonical: Dictionary = WRITER.stringify(decoded.value)
 	if not canonical.ok or canonical.value != disk.text:
@@ -1190,7 +1190,7 @@ func _persist_candidate(candidate: Dictionary) -> Dictionary:
 
 func _write_profile_text_validator(text: String, validated_texts: Dictionary) -> Dictionary:
 	if validated_texts.has(text): return {"ok": true, "code": &"ok", "value": {}}
-	var result := _checked_profile_text(text)
+	var result := _profile_text_validator(text)
 	if not result.ok: return result
 	validated_texts[text] = true
 	return {"ok": true, "code": &"ok", "value": {}}
@@ -1201,11 +1201,6 @@ var _profile_parsed_text := ""
 var _profile_parsed_document: Dictionary = {}
 
 func _profile_text_validator(text: String) -> Dictionary:
-	var checked := _checked_profile_text(text)
-	if not checked.ok: return checked
-	return {"ok": true, "code": &"ok", "value": checked.value.duplicate(true)}
-
-func _checked_profile_text(text: String) -> Dictionary:
 	var parsed: Dictionary
 	if not _profile_parsed_document.is_empty() and text == _profile_parsed_text:
 		parsed = _profile_parsed_document
@@ -1218,7 +1213,7 @@ func _checked_profile_text(text: String) -> Dictionary:
 			_profile_parsed_text = text
 			_profile_parsed_document = parsed
 	var checked := SCHEMA.check(parsed.value)
-	return parsed if checked.ok else checked
+	return {"ok": true, "code": &"ok", "value": parsed.value} if checked.ok else checked
 
 
 func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:

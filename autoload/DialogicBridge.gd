@@ -1449,8 +1449,7 @@ func _acknowledge_reached_caption(expected: Dictionary) -> Dictionary:
 				and not _reached_replay.collected_captions.has(identity.caption_variant):
 			_reached_replay.collected_captions.append(identity.caption_variant)
 	return {"ok": true, "code": &"acknowledged", "value": {}, "receipt": {
-		"line_id": identity.line_id, "entry_id": identity.entry_id, "playback_token": identity.token,
-		"frontier": identity.frontier.duplicate(true)}}
+		"line_id": identity.line_id, "entry_id": identity.entry_id, "playback_token": identity.token}}
 
 
 func configure_reached_replay(profile: Object) -> Dictionary:
@@ -2022,7 +2021,7 @@ func _record_line_presentation(expected_frontier: Dictionary) -> Dictionary:
 		_line_presentation.acknowledged = true
 	return {"ok": true, "code": &"acknowledged", "value": {}, "receipt": {
 		"line_id": identity.line_id, "entry_id": identity.entry_id,
-		"playback_token": identity.token, "frontier": identity.frontier.duplicate(true),
+		"playback_token": identity.token,
 		"was_visited_before_presentation": _line_presentation.was_visited}}
 
 

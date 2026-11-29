@@ -28,7 +28,6 @@ func test_rendered_cosmetic_purchases_and_physical_save() -> void:
 		assert_eq(row.legal_max, 1)
 		assert_false(row.batchable)
 		await _click(shop._buy_button)
-		if not _ok(shop._purchase_result): return
 		assert_eq(game.money, before.gameplay.money - 45 * (index + 1), "one debit per purchased cosmetic")
 		for owned_index: int in range(index + 1):
 			assert_eq(game.inventory.get(COSMETICS[owned_index], 0), 1, "previous decorations remain owned")

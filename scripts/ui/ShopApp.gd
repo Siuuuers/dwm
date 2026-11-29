@@ -31,7 +31,6 @@ var _buy_button: Button
 var _supportz_button: Button
 var _supportz_confirmation: Control
 var last_result := {"ok": false, "code": "shop_unconfigured"}
-var _purchase_result := {"ok": false, "code": "shop_purchase_unconfigured"}
 var _records: Array = []
 var _body: Control
 var _catalog: Control
@@ -61,7 +60,6 @@ var _roles: Dictionary = SHOP_THEME.resolve(&"after_hours")
 var _provider: Object
 var _localization: Object
 var _profile: Object
-var _catalog_rows: Array = []
 var _refresh_pending := false
 var _refreshing := false
 var _source_pending := false
@@ -212,7 +210,7 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 	if not projected.ok:
 		_refresh_pending = false
 		return _catalog_failure(str(projected.code))
-	var changed: bool = rows != _catalog_rows
+	var changed: bool = projected.value != _records
 	if not changed and last_result.ok and preferences.value.slice(0, 3) == [_locale,_percent,_large_targets] and preferences.value[5] == _font_style:
 		var colours_changed: bool = preferences.value.slice(3, 5) != [_high_contrast,_colour_preset]
 		_high_contrast = preferences.value[3]
@@ -225,7 +223,7 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		_refresh_pending = false
 		_source_pending = false
 		return {"ok":true,"code":"unchanged"}
-	var source_changed: bool = (changed and _source_pending) or (not _catalog_rows.is_empty() and _purchase_limits_changed(projected.value))
+	var source_changed: bool = (changed and _source_pending) or (not _records.is_empty() and _purchase_limits_changed(projected.value))
 	var prior_quantity := quantity
 	var prior_item_quantities := _item_quantities
 	if is_node_ready():
@@ -237,7 +235,6 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		_day,preferences.value[3],preferences.value[4],preferences.value[5], _scene_presentation)
 	_focus_after_layout = false
 	if result.ok:
-		if changed: _catalog_rows = rows.duplicate(true)
 		if not source_changed:
 			_item_quantities = prior_item_quantities
 			var maximum: int = _records[_index_of(selected_id)].legal_max
@@ -788,9 +785,7 @@ func _dispatch_purchase(item_id: String, requested_quantity: int) -> void:
 	if _provider == null or not _provider.has_method("purchase"):
 		return
 	var result: Variant = _provider.call(&"purchase", item_id, requested_quantity)
-	_purchase_result = (result as Dictionary).duplicate(true) if typeof(result) == TYPE_DICTIONARY \
-		else {"ok": false, "code": &"shop_purchase_result_malformed"}
-	if _purchase_result.get("ok", false):
+	if result is Dictionary and result.get("ok", false):
 		quantity = 1
 		_item_quantities.erase(item_id)
 		status_label.text = ""

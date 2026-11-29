@@ -248,10 +248,6 @@ func _append_entry(entry: Dictionary, locales: Array) -> Label:
 	var first_label: Label
 	var margin := MarginContainer.new()
 	margin.set_meta("entry_id", entry.id)
-	if entry.has("presentation"):
-		var presentation: Dictionary = entry.presentation.duplicate(true)
-		FROZEN._freeze(presentation)
-		margin.set_meta("frozen_presentation", presentation)
 	margin.add_theme_constant_override("margin_left", 56 if entry.outgoing else 24)
 	margin.add_theme_constant_override("margin_right", 24)
 	margin.add_theme_constant_override("margin_top", 24)

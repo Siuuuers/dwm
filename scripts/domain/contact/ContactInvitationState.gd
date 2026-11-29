@@ -2543,18 +2543,21 @@ static func _scene_reply_choices(state: Dictionary, friend_id: String, locale: S
 				"line_id": reply.line_id, "text": text})
 	return {"ok": true, "value": choices}
 
-static func scene_message_text(message: Dictionary, locale: String, definitions: Dictionary) -> Dictionary:
-	if not _s_json(message) or not _has_exact_keys(message, _SCENE_MESSAGE_KEYS) or locale not in _SCENE_LOCALES \
-			or not _s_id(message.definition_id) or message.direction not in ["incoming", "outgoing"] \
-			or not definitions.messages.has(message.definition_id): return _s_fail("scene_contact_message_invalid")
+static func scene_message_texts(message: Dictionary, primary: String, secondary: String, definitions: Dictionary) -> Dictionary:
+	if not definitions.messages.has(message.definition_id): return _s_fail("scene_contact_message_invalid")
 	var row: Dictionary = definitions.messages[message.definition_id]
 	if row.friend_id != message.friend_id: return _s_fail("scene_contact_message_invalid")
 	if message.direction == "outgoing":
 		if not _s_id(message.reply_id) or not definitions.replies.has(message.reply_id): return _s_fail("scene_contact_reply_invalid")
 		row = definitions.replies[message.reply_id]
 		if row.definition_id != message.definition_id: return _s_fail("scene_contact_reply_invalid")
-	var text := _s_localized(row.texts, locale)
-	return {"ok": true, "value": text} if not text.is_empty() else _s_fail("scene_contact_translation_unavailable")
+	var texts := {}
+	for locale: String in [primary, secondary]:
+		if locale.is_empty(): continue
+		var text := _s_localized(row.texts, locale)
+		if text.is_empty(): return _s_fail("scene_contact_translation_unavailable")
+		texts[locale] = text
+	return {"ok": true, "value": texts}
 
 static func _s_verify(context: Dictionary, command_id: String, proof: Dictionary, registration: String, issuer: Object) -> Dictionary:
 	if not _s_json(context) or not _has_exact_keys(context, _SCENE_CONTEXT_KEYS) \

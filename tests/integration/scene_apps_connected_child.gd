@@ -180,7 +180,6 @@ func create_apps_scene() -> void:
 	assert_false(shop._buy_button.disabled)
 	await _screenshot("apps-shop-before-buy")
 	await _click(shop._buy_button)
-	if not _ok(shop._purchase_result): return
 	var bought: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	assert_eq(bought.gameplay.money, before.gameplay.money - 45)
 	assert_eq(bought.gameplay.inventory.get("inked_silk_string", 0), before.gameplay.inventory.get("inked_silk_string", 0) + 1)

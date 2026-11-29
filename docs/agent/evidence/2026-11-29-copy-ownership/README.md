@@ -120,3 +120,15 @@ Four fresh Godot 4.6.3 processes per revision loaded the same 133,361-byte autho
 | Flush the Profile | 128.229 | 138.441 |
 
 The read-heavy operations improved. Initialization, staging without whole snapshots and flushing took longer in this sample. Median full process time rose from 1.394 to 1.423 seconds. These measurements cover Profile operations on Linux and do not establish a frame-rate improvement.
+
+## Copies during caption, board and Shop actions
+
+- Ordinary dialogue and Gallery replay validate the current caption against the bridge’s retained frontier before acknowledging it. Returning another copy of the frontier had no consumer. The bridge keeps the proof used to admit the next action.
+- A successful reveal, flag or chord changes the board of the current Minesweeper attempt. The board owner now keeps the same identity object across these moves. Committing an independently prepared candidate still detaches the supplied identity.
+- Shop refresh compares its new display rows with the rows already held by the mounted Shop. The projection constructs each row from the provider’s data, so a subsequent change to the catalogue cannot modify the previous display rows. The purchase button consumes the immediate success flag. Connected tests check the debit, inventory and recorded transaction after a click.
+
+Eight fresh Linux Godot 4.6.3 processes alternated the old and new Shop implementations, four per version. Each mounted the real Shop, bought one item for 45, checked its receipt and inventory, and waited for the sold-out display. Median open-to-painted time was 300.73 ms before and 288.32 ms after. Purchase-to-painted time was 48.08 ms before and 45.19 ms after. The synchronous changed-catalogue refresh measured 6.83 ms before and 7.20 ms after. The measured ranges overlap across versions. These results establish a smaller state representation and no demonstrated player-visible speedup.
+
+Contacts rows display localized text. They no longer retain a second frozen copy of each message’s full presentation in node metadata. The Contacts owner retains the saved context. On a disk-backed Profile startup, storage already detaches the validated document before handing it to ProfileManager. The Profile validator can return the checked parse result directly. ProfileManager publishes the received document read-only, and subsequent caption staging preserves its original values.
+
+The runtime inventory moved from 585 to 579 literal recursive-copy sites and from 998 to 992 explicit duplicate sites overall. The board improvement changes how often an existing copy runs and therefore does not appear in either reduction.
