@@ -174,11 +174,14 @@ func test_prepared_gallery_transaction_is_idempotent_and_conflicts_fail() -> voi
 	var prepared: Dictionary = manager.call(&"prepare_ending_unlock", "ending.alone", "run-1-ending")
 	assert_true(prepared.get("ok", false), str(prepared))
 	assert_true(prepared["value"]["requires_commit"])
+	assert_not_same(prepared.value.gallery_receipt, prepared.value.candidate.gallery_transaction_receipts["run-1-ending"])
 	var committed: Dictionary = manager.call(&"commit_prepared_profile", prepared["value"]["candidate"], true)
 	var publication_id: String = committed["value"]["publication_id"]
 	var repeat: Dictionary = manager.call(&"prepare_ending_unlock", "ending.alone", "run-1-ending")
 	assert_false(repeat["value"]["requires_commit"])
 	assert_eq(repeat["value"]["pending_publication_id"], publication_id)
+	repeat.value.candidate.gallery_unlocks.clear()
+	assert_true(manager.has_gallery_unlock("ending.alone"))
 	assert_eq(manager.call(&"prepare_ending_unlock", "ending.priscilla.dark", "run-1-ending").get("code"), &"gallery_transaction_conflict")
 
 func test_gallery_and_entire_reset_retain_internal_ledgers() -> void:
