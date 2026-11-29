@@ -14,7 +14,7 @@ extends "res://addons/gut/test.gd"
 # GameState, no coordinator: the closure law is domain law, and testing it here keeps it honest.
 
 const CONTACT_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-const HOSPITAL_RULES := preload("res://scripts/domain/hospital/HospitalRules.gd")
+const WITNESS := preload("res://tests/support/retained/ScheduleHospitalWitness.gd")
 const REGISTRY := preload("res://scripts/domain/schedule/ScheduleActionRegistry.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ROOT_STORE := preload("res://scripts/infrastructure/identity/DesktopIssuerRootStore.gd")
@@ -173,20 +173,7 @@ func _accepted_solo(state: Dictionary, friend: String, day: int) -> Dictionary:
 ## Writes the exact witness record the Hospital transaction would have committed.
 func _with_witness(state: Dictionary, action_id: String) -> Dictionary:
 	var detached: Dictionary = state.duplicate(true)
-	(detached[WITNESS_INDEX] as Dictionary)["witness." + action_id] = {
-		"kind": HOSPITAL_RULES.WITNESS_KIND,
-		"resolution_kind": HOSPITAL_RULES.WITNESS_RESOLUTION_KIND,
-		"schedule_entry_id": "schedule_entry." + action_id,
-		"action_id": action_id,
-		"source_receipt_id": "source." + action_id,
-		"hospital_miss_ordinal": 0,
-		"care_followup_day": FAINT_DAY + 1,
-		"care_followup_entry_id": "care.sylvia.day%d" % (FAINT_DAY + 1),
-		"affection_delta": HOSPITAL_RULES.WITNESS_AFFECTION_DELTA,
-		"dark_delta": HOSPITAL_RULES.WITNESS_DARK_DELTA,
-		"attitude": HOSPITAL_RULES.WITNESS_ATTITUDE,
-		"tier_transition": HOSPITAL_RULES.WITNESS_TIER_TRANSITION,
-	}
+	detached[WITNESS_INDEX]["witness." + action_id] = WITNESS.receipt(action_id, "source." + action_id, FAINT_DAY)
 	assert_true(CONTACT_STATE.validate_state(detached).get("ok", false),
 		"the seeded witness is a valid record")
 	return detached
