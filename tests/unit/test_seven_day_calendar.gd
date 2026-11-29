@@ -149,5 +149,7 @@ func test_invalid_calendar_queries_never_fabricate_an_invitation_or_ordinary_cho
 		if result.ok: assert_eq(result.value, {})
 	assert_eq(CALENDAR.solo_days_for("foreign"), [])
 	assert_eq(catalog.get_invitation_days_for_friend("foreign"), [])
+	for day: int in range(1, 8):
+		assert_eq(catalog.get_contact_message_order_or_fallback(day), CALENDAR.contact_round_order(day))
 	assert_eq(catalog.get_contact_message_order_or_fallback(8), ["priscilla", "sylvia"],
 		"the presentation facade also retains current-day fallback")
