@@ -9,6 +9,17 @@ const STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const GENERATION := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
 const CANONICAL := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 
+class FixturePort extends "res://scripts/application/run/DatingPresentationPort.gd":
+	const TIMELINE := "fixture.dating.pre_challenge"
+
+	# The physical owner needs a signed command, even when its timeline is test-only.
+	func _validate_request(request: Dictionary) -> Dictionary:
+		var checked := super._validate_request(request)
+		if checked.get("code") != &"unregistered_presentation_timeline": return checked
+		if request.timeline_id != TIMELINE: return checked
+		if _context_error(request.context) != "": return checked
+		return _PROVENANCE.validate(request, _identity_issuer)
+
 class State extends RefCounted:
 	var inventory: Dictionary = {}
 	var penalty_points_today := 0
@@ -74,7 +85,7 @@ func before_each() -> void:
 		"mine_indices": mines, "mine_count": 36})
 	physical_owner = OWNER.new()
 	assert_true(physical_owner.configure(issuer, state, profile, generation).ok)
-	port = PORT.new()
+	port = FixturePort.new()
 	assert_true(port.configure(issuer, physical_owner).ok)
 	completion_results = []
 	port.completion_ready.connect(func(receipt: Dictionary): completion_results.append(receipt.duplicate(true)))
@@ -309,14 +320,11 @@ func _begin(kind: String) -> void:
 	var context: Dictionary = {"kind": kind, "day": 3 if kind == "solo" else 2,
 		"schedule_entry_id": "entry." + kind,
 		"participants": ["sylvia"] if kind == "solo" else ["priscilla", "lavinia"]}
-	var timeline: String = "dating.solo.sylvia.day3.pre_challenge" if kind == "solo" else (
-		"dating.group.priscilla_lavinia.day2.pre_challenge" if kind == "group" else
-		"dating.twofriends.priscilla_lavinia.day2.pre_challenge")
 	var issued: Dictionary = issuer.issue(&"transaction_id")
 	var root_receipt: Dictionary = issued.value.issuer_receipt
 	var request: Dictionary = {"resolution_id": "resolution." + kind,
 		"resolution_issuer_receipt": root_receipt, "stage_id": "execute_dates",
-		"substage_id": "presentation." + kind, "route_id": "dating", "timeline_id": timeline,
+		"substage_id": "presentation." + kind, "route_id": "dating", "timeline_id": FixturePort.TIMELINE,
 		"context": context, "completion_transaction_id": "", "completion_transaction_provenance": {}}
 	var sources: Array = []
 	for key: String in ["resolution_id", "stage_id", "substage_id", "route_id", "timeline_id"]:
@@ -366,7 +374,7 @@ func test_routine_board_actions_defer_receipts_and_write_no_checkpoint() -> void
 	assert_true(issuer.configure(fake_root).ok)
 	physical_owner = OWNER.new()
 	assert_true(physical_owner.configure(issuer, state, profile, generation).ok)
-	port = PORT.new()
+	port = FixturePort.new()
 	assert_true(port.configure(issuer, physical_owner).ok)
 	var stored: Array = []
 	var writer: Callable = func(record: Dictionary) -> Dictionary:
