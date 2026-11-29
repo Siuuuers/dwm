@@ -4,7 +4,6 @@ const _SCENE_PATHS := {
 	"menu": "res://scenes/menu/MenuScene.tscn",
 	"gallery": "res://scenes/menu/GalleryScene.tscn",
 	"main": "res://scenes/main/MainGameScene.tscn",
-	"ending": "res://scenes/ending/EndingScene.tscn",
 }
 
 var _current_scene_id: String = ""
@@ -97,8 +96,7 @@ func publish_scene_activation(operation_id: String) -> Dictionary:
 	return release_restore_publication_hold(handle)
 
 func begin_scene_activation(operation_id: String) -> Dictionary:
-	if operation_id.is_empty() or _pending_restore_scene_id not in ["scene", "ending"] \
-			or (_pending_restore_scene_id == "scene" and _scene_host_path.is_empty()):
+	if operation_id.is_empty() or _pending_restore_scene_id != "scene" or _scene_host_path.is_empty():
 		return _startup_failure("scene_activation_unavailable")
 	if not _scene_activation.is_empty():
 		if _scene_activation.operation_id != operation_id:
@@ -108,18 +106,10 @@ func begin_scene_activation(operation_id: String) -> Dictionary:
 	var tree := get_tree()
 	if tree == null or _return_title_publishing or _startup_publishing:
 		return _startup_failure("scene_activation_unavailable")
-	var target_path: String = _SCENE_PATHS.ending if _pending_restore_scene_id == "ending" else _scene_host_path
-	var packed := ResourceLoader.load(target_path) as PackedScene
+	var packed := ResourceLoader.load(_scene_host_path) as PackedScene
 	if packed == null: return _startup_failure("scene_host_unavailable")
 	_scene_activation = {"operation_id": operation_id, "generation": _route_generation,
-		"path": target_path, "route_id": _pending_restore_scene_id, "node_id": 0, "revision": _route_custody_revision + 1}
-	if _pending_restore_scene_id == "ending":
-		var mounted := _change_to_ending(target_path)
-		if not mounted.get("ok", false):
-			_scene_activation.clear()
-			return mounted
-		_on_scene_activation_mounted()
-		return validate_scene_activation(operation_id)
+		"path": _scene_host_path, "route_id": _pending_restore_scene_id, "node_id": 0, "revision": _route_custody_revision + 1}
 	if not tree.scene_changed.is_connected(_on_scene_activation_mounted):
 		tree.scene_changed.connect(_on_scene_activation_mounted)
 	var changed := tree.change_scene_to_packed(packed)
@@ -271,7 +261,7 @@ func publish_restore_publication_hold(handle: Dictionary) -> Dictionary:
 			or _restore_publication_publishing:
 		return _startup_failure("stale_restore_publication_hold")
 	if _restore_publication_published: return {"ok": true, "value": {"already_published": true}}
-	if _restore_publication_scene_id == "scene" or (_restore_publication_scene_id == "ending" and not _scene_activation.is_empty()):
+	if _restore_publication_scene_id == "scene":
 		if not _scene_pause_publication.is_empty() and (not _scene_pause_publication.acknowledged \
 				or _scene_pause_publication.handle != handle):
 			return _startup_failure("scene_activation_unproven")
@@ -477,47 +467,8 @@ func configure_mutation_gate(gate: Object) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {"gate_instance_id": gate.get_instance_id(), "already_configured": already}, "receipt": {}}
 
 
-const _ENDING_STATE_PORT_METHODS := ["request_next_ending_command", "complete_ending_playback_stage"]
-const _ENDING_PLAYBACK_PORT_METHODS := ["start_ending_id", "is_ready"]
-
-var _ending_state_port: Object = null
-var _ending_playback_port: Object = null
-
-
-func configure_ending_ports(state_port: Object, playback_port: Object) -> Dictionary:
-	if state_port == null or not _has_ending_methods(state_port, _ENDING_STATE_PORT_METHODS):
-		return {"ok": false, "code": &"invalid_state_port", "message": "state port is missing required methods"}
-	if playback_port == null or not _has_ending_methods(playback_port, _ENDING_PLAYBACK_PORT_METHODS):
-		return {"ok": false, "code": &"invalid_playback_port", "message": "playback port is missing required methods"}
-	if _ending_state_port != null:
-		if _ending_state_port.get_instance_id() != state_port.get_instance_id() \
-				or _ending_playback_port.get_instance_id() != playback_port.get_instance_id():
-			return {"ok": false, "code": &"ending_ports_already_configured", "message": ""}
-		return {"ok": true, "code": &"ok", "value": {
-			"state_port_instance_id": state_port.get_instance_id(),
-			"playback_port_instance_id": playback_port.get_instance_id(),
-			"already_configured": true}, "receipt": {}}
-	_ending_state_port = state_port
-	_ending_playback_port = playback_port
-	return {"ok": true, "code": &"ok", "value": {
-		"state_port_instance_id": state_port.get_instance_id(),
-		"playback_port_instance_id": playback_port.get_instance_id(),
-		"already_configured": false}, "receipt": {}}
-
-
-func is_ending_ports_configured() -> bool:
-	return _ending_state_port != null and _ending_playback_port != null
-
-
 func get_current_route_id() -> String:
 	return _current_scene_id if _current_scene_id != "" else "menu"
-
-
-static func _has_ending_methods(target: Object, methods: Array) -> bool:
-	for method: String in methods:
-		if not target.has_method(method):
-			return false
-	return true
 
 
 func _gs() -> Node:
@@ -543,8 +494,6 @@ func _change_to(scene_id: String, startup_publish: bool = false) -> Dictionary:
 		_startup_requested_route = scene_id
 		_current_scene_id = scene_id
 		return {"ok": true, "code": &"ok", "value": {"route_id": scene_id, "deferred": true}}
-	if scene_id == "ending":
-		return _change_to_ending(path)
 	var changed := tree.change_scene_to_file(path)
 	if changed != OK:
 		return {"ok": false, "code": &"scene_change_failed", "message": str(changed)}
@@ -555,33 +504,6 @@ func _change_to(scene_id: String, startup_publish: bool = false) -> Dictionary:
 
 func goto_menu() -> void:
 	_change_to("menu")
-
-
-func goto_ending() -> void:
-	var result := _change_to("ending")
-	if not result.get("ok", false):
-		push_warning("SceneRouter: ending route refused: %s" % str(result))
-
-
-func _change_to_ending(path: String) -> Dictionary:
-	if not is_ending_ports_configured():
-		return {"ok": false, "code": &"ending_ports_not_configured"}
-	var packed: PackedScene = load(path) as PackedScene
-	if packed == null: return {"ok": false, "code": &"scene_missing"}
-	var scene: Node = packed.instantiate()
-	var configured: Dictionary = scene.configure_ending_ports(_ending_state_port, _ending_playback_port)
-	if configured.get("ok", false): configured = scene.configure_ending_navigation(self)
-	if not configured.get("ok", false):
-		scene.free()
-		return configured
-	var tree := get_tree()
-	var previous: Node = tree.current_scene
-	_route_custody_revision += 1
-	_current_scene_id = "ending"
-	tree.root.add_child(scene)
-	tree.current_scene = scene
-	if is_instance_valid(previous): previous.queue_free()
-	return {"ok": true, "code": &"ok"}
 
 
 var _route_generation: int = 0
@@ -665,7 +587,7 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 
 
 func finalize_restore() -> Dictionary:
-	if _pending_restore_scene_id == "scene" or (_pending_restore_scene_id == "ending" and _restore_publication_handle.has("scene_restore_operation_id")):
+	if _pending_restore_scene_id == "scene":
 		if is_restore_publication_held(): _restore_publication_scene_id = _pending_restore_scene_id
 		return {"ok": true, "value": {"deferred": true}}
 	if is_restore_publication_held():

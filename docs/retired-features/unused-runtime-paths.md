@@ -144,3 +144,7 @@ At `0695f77a`, no production script, authored timeline or scene called `SceneRou
 ## Terminal Run snapshot projection
 
 The Run9 reader admits the Scene route with an ordinary passage lifecycle. The writer now rejects an ending route or ending plan before projecting a snapshot. Projecting the terminal source reading and copying that plan could only produce a snapshot the reader would refuse.
+
+## Separate ending playback
+
+The authored week finishes inside the current Scene passage. Its Finish records Gallery discovery, completes the Run, and returns to title. The separate ending route started an ordered playback plan and used a second player, recovery screen and checkpoint writer. The owner retired that player on 2026-11-29. Its scene, port, bootstrap wiring, fixture-specific checks and accessibility probe can be recovered from [the preceding master tree](https://github.com/Siuuuers/dwm/tree/0695f77a3f58c7983bbc1b0f7a23962edd944aa7). Current passage coverage lives in the connected create, Load and Gallery replay checks.

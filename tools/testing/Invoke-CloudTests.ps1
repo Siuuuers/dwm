@@ -186,15 +186,9 @@ $suites = @{
         'tests/integration/test_gallery_record_metadata.gd'
         'tests/integration/test_gallery_art_placements.gd'
         'tests/unit/test_ending_frozen_context.gd'
-        'tests/unit/test_day7_condition_ending.gd'
         'tests/unit/test_ending_completion_durability.gd'
-        'tests/unit/test_ending_presentation_signature.gd'
-        'tests/unit/test_dialogic_ending_playback_port.gd'
         'tests/unit/test_run_lifecycle.gd'
         'tests/unit/test_dating_ending_rules.gd'
-        'tests/integration/test_ordered_ending_playback.gd'
-        'tests/integration/test_ending_dialogic_wiring.gd'
-        'tests/scenario/test_day7_endings.gd'
     )
     audio = @(
         'tests/unit/test_scene_audio_manifest.gd'
@@ -203,13 +197,11 @@ $suites = @{
     )
     dating = @(
         'tests/unit/test_frozen_presentation_context.gd'
-        'tests/unit/test_canonical_dating_mastery.gd'
         'tests/unit/test_dating_attempt_runtime.gd'
         'tests/unit/test_profile_evidence_v8.gd'
         'tests/unit/test_dating_physical_owner.gd'
         'tests/unit/test_dating_capability_envelope.gd'
         'tests/unit/test_dating_presentation_port.gd'
-        'tests/integration/test_ordered_ending_real_runtime.gd'
     )
     minesweeper = @(
         'tests/unit/test_minesweeper_theme.gd'
@@ -373,7 +365,6 @@ $suites = @{
         'tests/unit/test_backup_host_admission.gd'
         'tests/integration/test_scene_app_preparation.gd'
         'tests/integration/test_desktop_crash_recovery.gd'
-        'tests/scene/test_ending_recovery_localization.gd'
         'tests/unit/tooling/test_ui_literal_audit.gd'
     )
 }

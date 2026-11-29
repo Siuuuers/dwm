@@ -4,7 +4,6 @@ extends GutTest
 var _scene_validation_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
-const PORT := preload("res://scripts/application/ending/DialogicEndingPlaybackPort.gd")
 const REPLAY := preload("res://scripts/application/ending/GalleryReplayOwner.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 
@@ -39,11 +38,6 @@ class Runtime extends RefCounted:
 		release_frozen_presentation()
 		timeline_ended_signal.emit()
 
-class Reader extends RefCounted:
-	var signature: Dictionary
-	func capture(_ending: String, _context: Dictionary) -> Dictionary:
-		return {"ok":true,"value":signature.duplicate(true)}
-
 var profile: Node
 var bridge: Node
 var runtime: Runtime
@@ -59,7 +53,6 @@ func before_each() -> void:
 	bridge = BRIDGE.new()
 	add_child_autofree(bridge)
 	assert_true(bridge.initialize(FIXTURE_CATALOG,runtime).ok)
-	bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS.duplicate(true)
 	replay = REPLAY.new()
 	replay._entry_catalog = FIXTURE_CATALOG
 	assert_true(replay.configure(profile,bridge).ok)
@@ -77,29 +70,11 @@ func _record(signature: Dictionary) -> String:
 	assert_true(recorded.get("ok",false),str(recorded))
 	return str(recorded.get("value",{}).get("signature_id",""))
 
-func test_canonical_completion_records_the_exact_label_then_gallery_has_no_canonical_effects() -> void:
-	var reader := Reader.new()
-	reader.signature = _alone("alone_dark_mode")
-	var port := PORT.new()
-	assert_true(port.initialize(bridge).ok)
-	assert_true(port.configure_reached_presentations(profile,reader.capture).ok)
-	watch_signals(port)
-	var context := {"playback_id":"run:ending:0","transaction_id":"run:ending:0:complete","expected_stage":&"PRIMARY_PENDING","role":&"core"}
-	var started: Dictionary = port.start_ending_id("ending.alone",context)
-	assert_true(started.get("ok",false),str(started))
-	if not started.get("ok",false): return
-	assert_eq(runtime.starts.back().label,"ending.alone.dark_mode")
-	assert_eq(profile.get_reached_presentations().value.records,[],"start alone is not physical completion")
-	runtime.finish()
-	assert_signal_emit_count(port,"playback_completed",1)
-	var rows: Array = profile.get_reached_presentations().value.records
-	assert_eq(rows.size(),1)
-	if rows.is_empty(): return
-	assert_eq(rows[0].signature,reader.signature)
+func test_replaying_a_reached_ending_keeps_profile_progress() -> void:
+	var identity := _record(_alone("alone_dark_mode"))
 	assert_true(profile.unlock_ending("ending.alone","fixture:discovery").ok)
 	var before: Dictionary = profile.get_profile_snapshot()
-	var old_counter: int = bridge._playback_counter
-	assert_true(replay.begin(rows[0].signature_id).ok)
+	assert_true(replay.begin(identity).ok)
 	assert_eq(runtime.starts.back().label,"ending.alone.dark_mode")
 	assert_true(runtime.frozen_fields.is_read_only())
 	assert_eq(runtime.frozen_fields.execution_mode, "gallery_replay")
@@ -110,8 +85,6 @@ func test_canonical_completion_records_the_exact_label_then_gallery_has_no_canon
 	assert_false(replay.is_playing())
 	assert_true(runtime.frozen_fields.is_empty())
 	assert_eq(profile.get_profile_snapshot(),before)
-	assert_eq(bridge._playback_counter,old_counter,"Gallery has its own process-local token sequence")
-	assert_signal_emit_count(port,"playback_completed",1,"Gallery never enters canonical ending completion")
 
 func test_discovery_is_not_permission_for_an_unreached_signature() -> void:
 	var identity := _record(_alone())
