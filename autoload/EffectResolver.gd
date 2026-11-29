@@ -66,8 +66,6 @@ func are_effect_ids_known(effect_ids: Array) -> bool:
 
 
 func resolve_effects(effect_ids: Array) -> Dictionary:
-	if typeof(effect_ids) != TYPE_ARRAY:
-		return {"ok": false, "code": &"invalid_effect_ids", "message": "effect_ids must be an array", "details": {}}
 	var descriptors: Array = []
 	for raw in effect_ids:
 		if typeof(raw) != TYPE_STRING:
@@ -120,21 +118,12 @@ func _apply_single(gs: Node, id: String) -> void:
 	var parts := id.split(":")
 	match parts[0]:
 		"inventory":
-			if parts.size() == 3 and parts[1] == "add":
-				gs.add_inventory(parts[2], 1)
+			gs.add_inventory(parts[2], 1)
 		"affection":
-			if parts.size() == 3:
-				gs.change_affection(parts[1], _signed(parts[2]))
+			gs.change_affection(parts[1], int(parts[2]))
 		"friend_attitude":
-			if parts.size() == 3:
-				gs.set_friend_attitude(parts[1], parts[2])
+			gs.set_friend_attitude(parts[1], parts[2])
 		"inter_friend_affection":
-			if parts.size() == 4:
-				gs.change_inter_friend_affection(parts[1], parts[2], _signed(parts[3]))
+			gs.change_inter_friend_affection(parts[1], parts[2], int(parts[3]))
 		"minesweeper":
 			gs.change_minesweeper_round_floor(-1)
-
-
-func _signed(token: String) -> int:
-	return int(token)
-
