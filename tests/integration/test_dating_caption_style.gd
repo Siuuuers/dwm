@@ -98,7 +98,6 @@ func before_each() -> void:
 	bridge.name = "DialogicBridge"
 	get_tree().root.add_child(bridge)
 	assert_true(bridge.initialize(preload("res://tests/support/RetainedPlaybackCatalog.gd"), adapter).get("ok", false))
-	bridge._ending_records = {"ending.priscilla.sweet": {"timeline_id": "fixture.ending"}}
 	completion = Completion.new()
 	assert_true(bridge.configure_playback_completion_port(completion).get("ok", false))
 
