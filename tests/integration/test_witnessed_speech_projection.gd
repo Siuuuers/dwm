@@ -80,7 +80,7 @@ func before_each() -> void:
 
 	bridge = BRIDGE.new()
 	add_child(bridge)
-	assert_true(bridge.initialize(null, RuntimeAdapter.new()).get("ok", false))
+	assert_true(bridge.initialize(preload("res://tests/support/RetainedPlaybackCatalog.gd"), RuntimeAdapter.new()).get("ok", false))
 	assert_true(runtime.Text.about_to_show_text.is_connected(bridge._on_speech_about_to_show_text))
 	assert_true(runtime.Text.text_started.is_connected(bridge._on_speech_text_started))
 
@@ -115,11 +115,11 @@ func _capture() -> Dictionary:
 func test_semantic_entry_projects_native_primary_and_resolved_fallback_locale_without_read_identity() -> void:
 	if not _has_projection_api(): return
 	var resolved: Dictionary = bridge.call("_resolve_entry_for_playback",
-		"contact.invitation.ending.priscilla.day7.offer", -1)
+		"contact.ordinary.lavinia.day1", -1)
 	assert_true(resolved.get("ok", false), str(resolved))
 	assert_eq(str(resolved.get("value", {}).get("content_locale", "")), "en",
 		"the English catalog fallback is retained instead of the zh_CN UI locale")
-	bridge.set("_active_entry", {"token": "playback-1", "entry_id": "contact.invitation.ending.priscilla.day7.offer",
+	bridge.set("_active_entry", {"token": "playback-1", "entry_id": "contact.ordinary.lavinia.day1",
 		"content_locale": "en", "suppress_first_speech": false})
 	runtime.generation = 7
 	runtime.current_event_idx = 11

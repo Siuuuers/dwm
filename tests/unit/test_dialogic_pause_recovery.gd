@@ -3,6 +3,7 @@ extends "res://addons/gut/test.gd"
 # Isolate retained semantic fixture dependencies from the authored startup registry.
 var _retained_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const HANDLE := {
 	"generation": 1,
@@ -76,7 +77,7 @@ func before_each() -> void:
 	_runtime = RuntimeDouble.new()
 	_bridge = BRIDGE.new()
 	add_child_autofree(_bridge)
-	assert_true(_bridge.initialize(null, _runtime).get("ok", false))
+	assert_true(_bridge.initialize(FIXTURE_CATALOG, _runtime).get("ok", false))
 
 
 func _retain_hospital_owner() -> void:
@@ -238,6 +239,7 @@ func test_retired_ending_releases_retained_adapter_without_completion_and_can_st
 	_runtime.active = false
 	var context := {"expected_stage": &"PRIMARY_PENDING", "role": "primary",
 		"playback_id": "run-one:ending", "transaction_id": "run-one:ending:complete"}
+	_bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS.duplicate(true)
 	var first: Dictionary = playback.start_ending_id("ending.alone", context)
 	assert_true(first.get("ok", false), str(first))
 	if not first.get("ok", false): return
