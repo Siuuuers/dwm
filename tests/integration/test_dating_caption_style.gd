@@ -634,13 +634,14 @@ func _mount_dating_captions(current: String = "Four still revealing.") -> Dictio
 	assert_has(result, "art")
 	if not result.has("caption") or not result.has("art"): return {}
 	assert_true(result.art.bind_view_preferences(_width_profile))
+	# The fixture advances the first three captions explicitly and holds the fourth mid-reveal.
+	result.caption.caption_text.set_process(false)
 	for step in 3:
 		runtime.Text.skip_text_reveal()
 		await _settle()
 		runtime.Inputs.input_block_timer.stop()
 		runtime.Inputs.handle_input()
 		await _settle()
-	result.caption.caption_text.set_process(false)
 	result.caption.set_process(false)
 	return result
 
@@ -847,6 +848,7 @@ func test_dating_split_mouse_commits_on_release_without_advancing_caption() -> v
 	var handle: Control = art.get_split_handle()
 	assert_same(caption.get("_dating_split_surface"), art, "caption binds its sibling art layer")
 	assert_true(caption.is_dating_split_input_admitted())
+	assert_true(caption.caption_text.revealing, "the next ordinary click must finish this caption")
 	var before := _native_snapshot(caption)
 	var point := _root_control_point(handle, handle.size * 0.5)
 	_split_mouse(point, true)
