@@ -2,6 +2,7 @@ extends "res://addons/gut/test.gd"
 
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const GENERATOR := preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd")
+const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
 const PREPARATION := preload("res://scripts/domain/minesweeper/MinesweeperPreparationState.gd")
 const KERNEL := preload("res://scripts/domain/minesweeper/MinesweeperGeneratorKernel.gd")
 const RNG := preload("res://scripts/domain/minesweeper/DeterministicRng32.gd")
@@ -86,11 +87,29 @@ func test_materialize_first_reveal_reduces_extras_only_when_insufficient_capacit
 	assert_eq(layout["mine_count"], 12, "1 base + 11 available extra (12 available - 1 base)")
 
 
-func test_materialize_first_reveal_is_deterministic_for_the_same_spec_and_cell() -> void:
+func test_same_spec_and_ordered_moves_reproduce_the_terminal_board() -> void:
 	var spec := _board_spec(6, 6, 4, 0, 0, ["first_cell_safe"], "determinism")
-	var a: Dictionary = GENERATOR.materialize_first_reveal(spec, 14)
-	var b: Dictionary = GENERATOR.materialize_first_reveal(spec, 14)
-	assert_eq(a, b)
+	var first := GENERATOR.materialize_first_reveal(spec, 14)
+	var replay := GENERATOR.materialize_first_reveal(spec, 14)
+	assert_true(first.ok, str(first))
+	assert_eq(replay, first)
+	if not first.ok or not replay.ok: return
+	var flag_cell: int = first.value.layout.mine_indices[0]
+	var reveal_cell: int = first.value.layout.mine_indices[1]
+	var boards: Array[Dictionary] = []
+	for generated: Dictionary in [first, replay]:
+		var flagged := REDUCER.set_flag(generated.value.board, flag_cell, true, "flag-1")
+		assert_true(flagged.ok, str(flagged))
+		if not flagged.ok: return
+		var revealed := REDUCER.reveal(flagged.value.board, reveal_cell, "reveal-2")
+		assert_true(revealed.ok, str(revealed))
+		if not revealed.ok: return
+		boards.append(revealed.value.board)
+	assert_eq(boards[0].flagged_indices, [flag_cell])
+	assert_eq(boards[0].exploded_index, reveal_cell)
+	assert_eq(boards[0].outcome, &"exploded")
+	assert_eq(boards[0].revision, 2)
+	assert_eq(boards[1], boards[0])
 
 
 # ---- MinesweeperPreparationState ----

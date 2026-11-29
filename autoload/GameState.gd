@@ -228,7 +228,7 @@ func reset_game() -> void:
 	shop_purchase_counts = {}
 
 	minesweeper_round_floor = 0
-	minesweeper_rng_seed = randi()
+	minesweeper_rng_seed = 0
 	minesweeper_rounds_left = 2
 	minesweeper_app_rounds_finished_today = 0
 	minesweeper_selected_difficulty = "beginner"
