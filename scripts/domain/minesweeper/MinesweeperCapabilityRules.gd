@@ -2,6 +2,7 @@ class_name MinesweeperCapabilityRules
 extends RefCounted
 
 
+const _BOARD_SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const _SHOP_REGISTRY := preload("res://scripts/domain/shop/MinesweeperShopRegistry.gd")
 
 const _OWNED_KEYS := ["capability_ids"]
@@ -38,7 +39,7 @@ static func resolve_owned(inventory: Dictionary) -> Dictionary:
 
 
 static func build_spec_inputs(owned: Dictionary, pressure: int, penalty_points_today: int) -> Dictionary:
-	var shape := _exact_keys(owned, _OWNED_KEYS, &"owned_member_set_invalid")
+	var shape := _BOARD_SCHEMA.check_keys(owned, _OWNED_KEYS, &"owned_member_set_invalid")
 	if not shape.get("ok", false):
 		return shape
 	var capability_ids_value: Variant = owned["capability_ids"]
@@ -132,7 +133,7 @@ static func _owns(inventory: Dictionary, item_id: String) -> bool:
 
 
 static func _count_qualifying_base_completions(state: Dictionary) -> Dictionary:
-	var shape := _exact_keys(state, _SUPPORTZ_STATE_KEYS, &"supportz_state_member_set_invalid")
+	var shape := _BOARD_SCHEMA.check_keys(state, _SUPPORTZ_STATE_KEYS, &"supportz_state_member_set_invalid")
 	if not shape.get("ok", false):
 		return shape
 	var causal_day_instance: Variant = state["causal_day_instance"]
@@ -153,7 +154,7 @@ static func _count_qualifying_base_completions(state: Dictionary) -> Dictionary:
 	for entry: Variant in (receipts as Array):
 		if typeof(entry) != TYPE_DICTIONARY:
 			return _fail(&"malformed_completion_receipt", "every completion receipt must be a dictionary", {})
-		var receipt_shape := _exact_keys(entry, _COMPLETION_RECEIPT_KEYS, &"malformed_completion_receipt")
+		var receipt_shape := _BOARD_SCHEMA.check_keys(entry, _COMPLETION_RECEIPT_KEYS, &"malformed_completion_receipt")
 		if not receipt_shape.get("ok", false):
 			return receipt_shape
 		var receipt: Dictionary = entry
@@ -167,16 +168,6 @@ static func _count_qualifying_base_completions(state: Dictionary) -> Dictionary:
 		qualifying_ordinals[int(ordinal)] = true
 
 	return {"ok": true, "value": qualifying_ordinals.size() == _BASE_ORDINALS.size()}
-
-
-static func _exact_keys(value: Dictionary, expected: Array, code: StringName) -> Dictionary:
-	if value.size() != expected.size():
-		return _fail(code, "expected %d members, saw %d" % [expected.size(), value.size()],
-			{"size": value.size()})
-	for key: String in expected:
-		if not value.has(key):
-			return _fail(code, "missing member: %s" % key, {"missing": key})
-	return {"ok": true}
 
 
 static func _ok(value: Dictionary) -> Dictionary:
