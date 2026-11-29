@@ -31,19 +31,14 @@ static func first_reveal(layout: Dictionary, cell_index: int, shell: Dictionary 
 	var retained_shell: Dictionary = checked_shell.value.shell
 	if retained_shell.flagged_indices.has(cell_index):
 		return _fail(&"cell_is_flagged", "Unflag before the first Reveal", {})
-	var blocked: Dictionary = {}
-	var flagged: Array[int] = []
-	flagged.assign(retained_shell.flagged_indices)
-	for index: int in flagged: blocked[index] = true
+	var flagged_set: Dictionary = {}
+	for index: int in retained_shell.flagged_indices: flagged_set[index] = true
 	var adjacency := _SCHEMA.adjacency_counts(mine_set, width, height)
 	var revealed_set := {}
-	_flood_reveal([cell_index], revealed_set, mine_set, adjacency, width, height, blocked)
-	var revealed: Array[int] = []
-	revealed.assign(revealed_set.keys())
-	revealed.sort()
+	_flood_reveal([cell_index], revealed_set, mine_set, adjacency, width, height, flagged_set)
 
 	_READ_ONLY.freeze(retained_shell.actions)
-	var board := _build_board(width, height, mine_indices, revealed, flagged, adjacency, -1, retained_shell.actions)
+	var board := _build_board(width, height, mine_indices, revealed_set, flagged_set, adjacency, -1, retained_shell.actions)
 	return {"ok": true, "code": &"ok", "value": {"board": board}, "receipt": {}}
 
 
@@ -72,10 +67,6 @@ static func reveal(board: Dictionary, cell_index: int, transaction_id: String) -
 	if revealed_set.has(cell_index):
 		return _fail(&"cell_already_revealed", "cell is already revealed", {"cell_index": cell_index})
 
-	var flagged: Array[int] = []
-	flagged.assign(flagged_set.keys())
-	flagged.sort()
-
 	var exploded_index: int = -1
 	if mine_set.has(cell_index):
 		revealed_set[cell_index] = true
@@ -83,13 +74,10 @@ static func reveal(board: Dictionary, cell_index: int, transaction_id: String) -
 	else:
 		_flood_reveal([cell_index], revealed_set, mine_set, adjacency, width, height, flagged_set)
 
-	var revealed: Array[int] = []
-	revealed.assign(revealed_set.keys())
-	revealed.sort()
 	var actions := _append_action(parsed.actions, {"transaction_id": transaction_id, "kind": "reveal", "cell_index": cell_index,
 		"revision": parsed.actions.size() + 1})
 
-	var board_out := _build_board(width, height, mine_indices, revealed, flagged, adjacency,
+	var board_out := _build_board(width, height, mine_indices, revealed_set, flagged_set, adjacency,
 		exploded_index, actions)
 	return {"ok": true, "code": &"ok", "value": {"board": board_out}, "receipt": {}}
 
@@ -121,16 +109,10 @@ static func set_flag(board: Dictionary, cell_index: int, flagged: bool,
 	else:
 		flagged_set.erase(cell_index)
 
-	var revealed: Array[int] = []
-	revealed.assign(revealed_set.keys())
-	revealed.sort()
-	var flagged_list: Array[int] = []
-	flagged_list.assign(flagged_set.keys())
-	flagged_list.sort()
 	var actions := _append_action(parsed.actions, {"transaction_id": transaction_id, "kind": "set_flag", "cell_index": cell_index,
 		"flagged": flagged, "revision": parsed.actions.size() + 1})
 
-	var board_out := _build_board(width, height, mine_indices, revealed, flagged_list, adjacency,
+	var board_out := _build_board(width, height, mine_indices, revealed_set, flagged_set, adjacency,
 		int(parsed["exploded_index"]), actions)
 	return {"ok": true, "code": &"ok", "value": {"board": board_out}, "receipt": {}}
 
@@ -174,9 +156,6 @@ static func chord(board: Dictionary, cell_index: int, transaction_id: String) ->
 			"flagged neighbor count must exactly match the revealed cell's number",
 			{"cell_index": cell_index, "expected": count, "actual": flagged_neighbor_count})
 
-	var flagged: Array[int] = []
-	flagged.assign(flagged_set.keys())
-	flagged.sort()
 	var actions := _append_action(parsed.actions, {"transaction_id": transaction_id, "kind": "chord", "cell_index": cell_index,
 		"revision": parsed.actions.size() + 1})
 
@@ -189,10 +168,7 @@ static func chord(board: Dictionary, cell_index: int, transaction_id: String) ->
 	else:
 		for neighbor: int in hidden_unflagged: revealed_set[neighbor] = true
 
-	var revealed: Array[int] = []
-	revealed.assign(revealed_set.keys())
-	revealed.sort()
-	var board_out := _build_board(width, height, mine_indices, revealed, flagged, adjacency,
+	var board_out := _build_board(width, height, mine_indices, revealed_set, flagged_set, adjacency,
 		exploded_index, actions)
 	return {"ok": true, "code": &"ok", "value": {"board": board_out}, "receipt": {}}
 
@@ -330,8 +306,14 @@ static func _append_action(history: Array, entry: Dictionary) -> Array:
 	return actions
 
 
-static func _build_board(width: int, height: int, mine_indices: Array[int], revealed: Array[int],
-		flagged: Array[int], adjacency: Array[int], exploded_index: int, actions: Array) -> Dictionary:
+static func _build_board(width: int, height: int, mine_indices: Array[int], revealed_set: Dictionary,
+		flagged_set: Dictionary, adjacency: Array[int], exploded_index: int, actions: Array) -> Dictionary:
+	var revealed: Array[int] = []
+	revealed.assign(revealed_set.keys())
+	revealed.sort()
+	var flagged: Array[int] = []
+	flagged.assign(flagged_set.keys())
+	flagged.sort()
 	var total_cells: int = width * height
 	var mine_set: Dictionary = {}
 	for m: int in mine_indices:
