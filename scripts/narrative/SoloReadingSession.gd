@@ -5,6 +5,9 @@ const JSON_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const AUTHORED := preload("res://scripts/narrative/SoloReadingCatalogue.gd")
 const TRAVERSAL := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 
+const PLAYER_READING_KEYS := ["schema_version", "registration_sha256", "entry_id", "occurrence_id", "boundary",
+	"position_id", "session_token", "publication_serial", "captions", "story_day", "recovery_anchor", "history_sections"]
+
 var catalogue: Dictionary = {}
 var catalogue_schema_version := 1
 var family := "solo"
@@ -317,10 +320,8 @@ func _normalize_player_checkpoint(checkpoint: Dictionary, owns_reading: bool) ->
 			or checkpoint.manifest_fingerprint != saved.get("registration_sha256") \
 			or checkpoint.transaction_id != checkpoint.frozen_context.get("transaction_id"):
 		return _fail(&"reading_checkpoint_invalid")
-	var keys := ["schema_version", "registration_sha256", "entry_id", "occurrence_id", "boundary",
-		"position_id", "session_token", "publication_serial", "captions", "story_day", "recovery_anchor", "history_sections"]
-	if not FROZEN._exact(saved, keys) or saved.get("entry_id") != checkpoint.get("entry_id") \
-			or not saved.registration_sha256 is String or not TRAVERSAL._hash(saved.registration_sha256) \
+	if not FROZEN._exact(saved, PLAYER_READING_KEYS) or saved.get("entry_id") != checkpoint.get("entry_id") \
+			or not TRAVERSAL._hash(saved.registration_sha256) \
 			or not saved.entry_id is String or saved.entry_id.is_empty() \
 			or saved.boundary not in ["line", "control", "between_entries"] \
 			or not saved.position_id is String or saved.position_id.is_empty() \
@@ -465,12 +466,10 @@ func _project_player_reading(saved: Dictionary) -> Dictionary:
 func restore_player(saved: Dictionary, entry_id: String) -> Dictionary:
 	if not catalogue.has(entry_id):
 		return _content_error("Missing passage: " + entry_id, {"entry_id": entry_id, "position_id": saved.get("position_id", "")})
-	var keys := ["schema_version", "registration_sha256", "entry_id", "occurrence_id", "boundary",
-		"position_id", "session_token", "publication_serial", "captions", "story_day", "recovery_anchor", "history_sections"]
-	if family != "scene" or not FROZEN._exact(saved, keys) \
+	if family != "scene" or not FROZEN._exact(saved, PLAYER_READING_KEYS) \
 			or typeof(saved.schema_version) != TYPE_INT or saved.schema_version != 7 \
 			or saved.registration_sha256 != fingerprint or saved.entry_id != entry_id \
-			or not catalogue.has(entry_id) or saved.boundary not in ["line", "control", "between_entries"] \
+			or saved.boundary not in ["line", "control", "between_entries"] \
 			or not saved.position_id is String or saved.position_id.is_empty() \
 			or not saved.session_token is String or saved.session_token.strip_edges().is_empty() \
 			or not saved.occurrence_id is String or saved.occurrence_id.strip_edges().is_empty() \
