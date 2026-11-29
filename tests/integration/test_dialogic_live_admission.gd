@@ -142,21 +142,6 @@ func _sylvia_hospital_command() -> Dictionary:
 	assert_eq(HospitalScene.art_participants(_game_state.contacts, command.context), ["sylvia"])
 	return command
 
-func _continue_art_hold_if_present() -> bool:
-	var art_view: Node = bridge.get_art_hold_view()
-	if art_view == null: return true
-	var deadline := get_tree().create_timer(3.0)
-	while is_instance_valid(art_view) and (not art_view.has_drawn_art() or art_view.next_button.disabled) \
-			and deadline.time_left > 0.0:
-		await get_tree().process_frame
-	var ready: bool = is_instance_valid(art_view) and art_view.has_drawn_art() \
-		and not art_view.next_button.disabled
-	assert_true(ready, "installed art must draw and enable its real Continue")
-	if not ready: return false
-	art_view.next_button.pressed.emit()
-	assert_null(bridge.get_art_hold_view(), "real Continue retires the art hold")
-	return true
-
 func test_normal_faint_uses_native_playback_without_applying_gameplay_effects() -> void:
 	var owner: RefCounted = PHYSICAL_OWNER.new()
 	assert_true(owner.configure(bridge).get("ok",false))
@@ -248,7 +233,6 @@ func test_real_semantic_deferred_start_refuses_other_playback_vocabularies() -> 
 	assert_true(bridge.start_entry(ENTRY,_context()).get("ok",false))
 	assert_true(bridge.has_active_playback())
 	_assert_all_starts_refused()
-	if not await _continue_art_hold_if_present(): return
 	await _wait_for_natural_end()
 	assert_false(bridge.has_active_playback())
 	assert_eq(completion.intents.size(),1)
@@ -741,7 +725,6 @@ func test_deferred_semantic_start_failure_reports_exact_token_preserves_cache_an
 	var receipt: Dictionary = started.receipt
 	assert_false(str(receipt.playback_token).is_empty())
 	assert_eq(_native_starts,0)
-	if not await _continue_art_hold_if_present(): return
 	var pending_layout: Node = runtime.Styles.get_layout_node()
 	assert_not_null(pending_layout)
 	if pending_layout == null: return
@@ -769,7 +752,6 @@ func test_deferred_semantic_start_failure_reports_exact_token_preserves_cache_an
 	assert_true(retried.get("ok",false),str(retried))
 	if not retried.get("ok",false): return
 	assert_ne(retried.receipt.playback_token,receipt.playback_token,"retry receives a new live token")
-	if not await _continue_art_hold_if_present(): return
 	await _wait_for_natural_end()
 	assert_eq(_native_starts,1)
 	assert_eq(_native_ends,1)

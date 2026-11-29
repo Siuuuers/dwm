@@ -55,7 +55,6 @@ var _mouse_from_touch := false
 var _width_profile: RefCounted
 var _replaced_timeline: Resource
 var _replaced_timeline_path := ""
-var _replaced_timeline_source: PackedByteArray
 
 func before_each() -> void:
 	_scene_validation_scope.install(true)
@@ -115,17 +114,9 @@ func after_each() -> void:
 	await get_tree().process_frame
 	runtime.free()
 	if _replaced_timeline != null:
-		var source := FileAccess.open(_replaced_timeline_path, FileAccess.WRITE)
-		assert_not_null(source, "fixture source is restored after real DTL playback")
-		if source != null:
-			source.store_buffer(_replaced_timeline_source)
-			source.close()
-			assert_true(FileAccess.get_file_as_bytes(_replaced_timeline_path) == _replaced_timeline_source,
-				"fixture restores every original DTL byte")
 		_replaced_timeline.take_over_path(_replaced_timeline_path)
 		_replaced_timeline = null
 		_replaced_timeline_path = ""
-		_replaced_timeline_source = PackedByteArray()
 	get_tree().root.add_child(_original_bridge)
 	get_tree().root.move_child(_original_bridge, _original_bridge_index)
 	get_tree().remove_meta("dialogic_layout_node")
@@ -192,17 +183,7 @@ func _inject_frozen_context_body(entry_id: String, body: String) -> void:
 	injected.injected_path = str(located.value.path)
 	_replaced_timeline_path = injected.injected_path
 	_replaced_timeline = load(_replaced_timeline_path)
-	_replaced_timeline_source = FileAccess.get_file_as_bytes(_replaced_timeline_path)
 	var prose_source := "return\nlabel " + str(located.value.label) + "\n" + body + "\nreturn"
-	# The production art-only probe reads source bytes before Dialogic starts.
-	# Give it the same prose as the runtime, then restore the exact original bytes.
-	var source := FileAccess.open(_replaced_timeline_path, FileAccess.WRITE)
-	assert_not_null(source)
-	if source == null: return
-	source.store_string(prose_source)
-	source.close()
-	assert_false(BRIDGE.is_return_only_entry(_replaced_timeline_path, str(located.value.label)),
-		"the source probe and runtime must both observe the injected prose")
 	injected.injected_timeline = DialogicTimeline.new()
 	injected.injected_timeline.from_text(prose_source)
 	injected.injected_timeline.take_over_path(injected.injected_path)
@@ -497,7 +478,7 @@ func _text_publication_diagnostic() -> Dictionary:
 		"timeline": runtime.current_timeline.resource_path if runtime.current_timeline != null else "",
 		"style": layout.get_meta("style").resource_path if is_instance_valid(layout) else "",
 		"animating": runtime.Animations.is_animating(), "paused": runtime.paused,
-		"art_hold": bridge.get_art_hold_view() != null, "text_nodes": texts.size(),
+		"text_nodes": texts.size(),
 		"text": str(texts[0].get_parsed_text()).left(200) if texts.size() == 1 else ""}
 
 func _wait_for_published_text(expected: String, prior_events: int) -> bool:
@@ -518,7 +499,6 @@ func _wait_for_published_text(expected: String, prior_events: int) -> bool:
 	print("DWM_DTL_TEXT_PUBLICATION " + JSON.stringify({"expected": expected, "initial": initial,
 		"final": observed, "wait_ms": Time.get_ticks_msec() - started_at, "published": published}))
 	assert_true(published, "fresh native text must publish before input: " + str(observed))
-	assert_null(bridge.get_art_hold_view(), "authored fixture prose cannot be replaced by an artwork hold")
 	return published
 
 func _wait_for_completion(count: int) -> void:
@@ -539,7 +519,6 @@ func test_artless_solo_group_and_twofriends_pre_and_post_select_nameless_style()
 			var started: Dictionary = bridge.start_entry(entry_id, context)
 			assert_true(started.get("ok", false), str(started))
 			assert_true(STYLE in _selected, entry_id + " owns captions even without optional art")
-			assert_null(bridge.get_art_hold_view(), "unavailable art cannot substitute a hold card")
 			count += 1
 			await _wait_for_completion(count)
 			assert_eq(completion.calls[-1].entry_id, entry_id)
@@ -589,9 +568,7 @@ func test_return_only_date_with_available_art_completes_without_continue_hold() 
 	assert_not_null(ART.get_texture("fixture.portrait"), "art is available, so the old art-hold path would wait for Continue")
 	var started: Dictionary = bridge.start_entry(DATING, _context())
 	assert_true(started.get("ok", false), str(started))
-	assert_null(bridge.get_art_hold_view(), "empty dating prose must not manufacture a Continue screen")
 	await _wait_for_completion(1)
-	assert_null(bridge.get_art_hold_view())
 	assert_true(_text_events.is_empty(), "empty authored prose grants no displayed dialogue")
 	assert_false(bridge.has_active_playback())
 
@@ -603,7 +580,6 @@ func test_bridge_waits_for_both_real_dialogue_lines_and_natural_end() -> void:
 	injected.injected_path = str(located.value.path)
 	_replaced_timeline_path = injected.injected_path
 	_replaced_timeline = load(_replaced_timeline_path)
-	_replaced_timeline_source = FileAccess.get_file_as_bytes(_replaced_timeline_path)
 	injected.injected_timeline = DialogicTimeline.new()
 	injected.injected_timeline.from_text("return\nlabel " + str(located.value.label)
 		+ "\nNarrator: First dating fixture line.\nNarrator: Final dating fixture line.\nreturn")
