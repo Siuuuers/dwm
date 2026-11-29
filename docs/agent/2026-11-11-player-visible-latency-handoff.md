@@ -48,7 +48,7 @@ is a different workload.
    `tests/manual/benchmark_aged_scene_advance.gd`,
    `tools/testing/Invoke-ExportedGameplay.ps1`,
    `tools/testing/Probe-ExportedWindow.ps1`, and
-   `tools/testing/Invoke-StartupLoadComparison.ps1`.
+   `tools/player_latency/run_checkpoint_load.py`.
    Inspect their actual timing endpoints and supported environments first;
    none should be assumed to measure physical display latency.
 2. Use cloud Linux for source-level attribution and focused behavioral checks.

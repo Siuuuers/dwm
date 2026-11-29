@@ -11,7 +11,6 @@ import tempfile
 import textwrap
 import unittest
 from unittest.mock import patch
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = (ROOT / '.github/workflows/windows-tests.yml').read_text()
@@ -41,16 +40,6 @@ def select(paths, event_name='pull_request', sources=None, selector=SELECTOR, di
             return subprocess.CompletedProcess(args, 0, sources[args[2]].encode())
         if args[:2] == ['git', 'show'] and args[2].endswith(':.github/workflows/windows-tests.yml'):
             return subprocess.CompletedProcess(args, 1, b'')
-        # An unrelated runtime edit may invoke the existing archived benchmark
-        # compatibility check. Supply an intentionally incompatible old fixture.
-        if args[:2] == ['git', 'show'] and args[2].endswith('.zip'):
-            archive = io.BytesIO()
-            with zipfile.ZipFile(archive, 'w') as output:
-                output.writestr('terminal-root/saves/slot_2.json', json.dumps({
-                    'current_snapshot': {'snapshot': {'gameplay': {}}}}))
-            return subprocess.CompletedProcess(args, 0, archive.getvalue())
-        if args[:2] == ['git', 'show'] and args[2].endswith(':scripts/domain/run/RunSnapshotSchema.gd'):
-            return subprocess.CompletedProcess(args, 0, b'const SCENE_GAMEPLAY_KEYS := ["current"]')
         if args[:2] == ['git', 'show'] and args[2].endswith(':autoload/GameState.gd'):
             return subprocess.CompletedProcess(args, 1, b'')
         raise AssertionError('Unexpected selector command: ' + repr(args))
@@ -93,7 +82,6 @@ class WindowsCoverageTests(unittest.TestCase):
                 result = select(paths, sources=sources, event_name=event, event_data=data, commands=commands)
                 self.assertEqual(result['challenge_transition'], 'true')
                 self.assertEqual(result['inventory_tooling'], 'false')
-                self.assertEqual(result['comparison'], 'false')
                 self.assertFalse(any('b' * 40 in arg or '.zip' in arg for args in commands for arg in args))
             self.assertEqual(select(paths, sources=sources, selector=dtl_selector)['presentation_only'], 'true')
         paths = set(METHODS)
@@ -139,7 +127,6 @@ class WindowsCoverageTests(unittest.TestCase):
             result = select(paths, sources={'a' * 40 + ':' + workflow: before, 'HEAD:' + workflow: WORKFLOW})
             self.assertEqual(result['challenge_transition'], 'true')
             self.assertEqual(result['inventory_tooling'], 'false')
-            self.assertEqual(result['comparison'], 'false')
         for old, new in (('contents: read', 'contents: write'),
                          ('    name: Select current change coverage', '    name: Other selector'),
                          ('  windows-export:', '  windows-export: # changed'),
@@ -208,7 +195,6 @@ class WindowsCoverageTests(unittest.TestCase):
             result = select(paths, event_name=event, event_data=data, commands=commands)
             self.assertEqual(result['native_audio'], 'true')
             self.assertEqual(result['inventory_tooling'], 'false')
-            self.assertEqual(result['comparison'], 'false')
             self.assertFalse(any('b' * 40 in arg for args in commands for arg in args))
         self.assertEqual(select(paths | {'tools/audio_prototype/game_smoke.gd.uid'})['native_audio'], 'true')
         for unrelated in ('autoload/GameState.gd', 'autoload/SaveManager.gd',
@@ -279,7 +265,6 @@ class WindowsCoverageTests(unittest.TestCase):
                 self.assertEqual(result['inventory_tooling'], str('inventory-tooling' in names).lower())
                 self.assertEqual(result['self_talk_panel'], str('self-talk-panel' in names).lower())
                 self.assertEqual(result['progression'], str('progression' in names).lower())
-                self.assertEqual(result['comparison'], 'false')
                 self.assertFalse(any('b' * 40 in arg or '.zip' in arg for args in commands for arg in args))
 
     def test_ci_route_keeps_shared_workflow_changes_broad(self):
@@ -340,8 +325,17 @@ class WindowsCoverageTests(unittest.TestCase):
             result = select(paths, event_name=event, event_data=data, commands=commands)
             self.assertEqual(result['docs_only'], 'true')
             self.assertIn(['git', 'diff', '--check', base, 'HEAD', '--', *sorted(paths)], commands)
-            for key in ('inventory_tooling', 'self_talk_panel', 'progression', 'comparison'):
+            for key in ('inventory_tooling', 'self_talk_panel', 'progression'):
                 self.assertEqual(result[key], 'false', key)
+
+    def test_runtime_change_uses_current_coverage_without_fetching_the_previous_head(self):
+        commands = []
+        event = {'action': 'synchronize', 'before': 'b' * 40,
+                 'pull_request': {'base': {'sha': 'a' * 40}}}
+        result = select({'autoload/SaveManager.gd'}, event_data=event, commands=commands)
+        self.assertEqual(result['focused'], 'false')
+        self.assertEqual(result['ci_jobs'], '[]')
+        self.assertFalse(any('b' * 40 in arg or '.zip' in arg for args in commands for arg in args))
 
     def test_proven_narrow_scopes_ignore_superseded_runtime_changes(self):
         event = {'action': 'synchronize', 'before': 'b' * 40,
@@ -351,7 +345,6 @@ class WindowsCoverageTests(unittest.TestCase):
             commands = []
             result = select({path}, event_data=event, commands=commands)
             self.assertEqual(result[scope], 'true')
-            self.assertEqual(result['comparison'], 'false')
             self.assertFalse(any('b' * 40 in arg or '.zip' in arg for args in commands for arg in args))
 
     def test_docs_contracts_other_markdown_and_mixed_changes_retain_coverage(self):
@@ -429,7 +422,6 @@ class WindowsCoverageTests(unittest.TestCase):
                     result = select(paths)
                     self.assertEqual(result['inventory_tooling'], 'true')
                     self.assertEqual(result['inventory_only'], 'true')
-                    self.assertEqual(result['comparison'], 'false')
 
     def test_inventory_mixed_changes_preserve_runtime_coverage(self):
         source = 'tools/runtime/PublicSurfaceInventory.gd'
@@ -531,7 +523,6 @@ class WindowsCoverageTests(unittest.TestCase):
         }
         result = select(paths)
         self.assertEqual(result['audio_prototype'], 'true')
-        self.assertEqual(result['comparison'], 'false')
         self.assertEqual(select(paths, 'workflow_dispatch')['audio_prototype'], 'false')
         self.assertEqual(select({'.github/workflows/windows-tests.yml'})['audio_prototype'], 'false')
         for unrelated in ('autoload/AudioManager.gd', 'scripts/audio/AudioPlaybackPort.gd',
@@ -597,7 +588,6 @@ class WindowsCoverageTests(unittest.TestCase):
                  '\treturn _progression_phase != ProgressionPhase.NEXT_ACTIVE\n')
         sources = {'a' * 40 + ':' + path: before, 'HEAD:' + path: after}
         self.assertEqual(select(paths, sources=sources)['progression'], 'true')
-        self.assertEqual(select(paths, sources=sources)['comparison'], 'false')
         self.assertEqual(select(paths, 'workflow_dispatch', sources=sources)['progression'], 'false')
         self.assertEqual(select(paths | {'autoload/SaveManager.gd'}, sources=sources)['progression'], 'false')
         for addition in ('func unrelated():\n\tpass\n', 'var extra_owner := true\n'):
@@ -652,7 +642,6 @@ class WindowsCoverageTests(unittest.TestCase):
                  'tools/testing/run_progression_checks.py',
                  'tools/testing/test_progression_runner.py'}
         self.assertEqual(select(paths)['progression'], 'true')
-        self.assertEqual(select(paths)['comparison'], 'false')
         self.assertEqual(select(paths | {'autoload/SaveManager.gd'})['progression'], 'false')
         self.assertEqual(select({'tools/verification/story_progression/unreviewed.py'})['progression'], 'false')
         self.assertEqual(select({'tools/testing/progression_scope.py'})['progression'], 'false')
@@ -671,7 +660,6 @@ class WindowsCoverageTests(unittest.TestCase):
                  'tools/testing/test_windows_coverage.py',
                  'docs/agent/2026-11-03-ci-efficiency-handoff.md'}
         self.assertEqual(select(paths, sources=sources)['progression'], 'true')
-        self.assertEqual(select(paths, sources=sources)['comparison'], 'false')
         self.assertEqual(select(paths)['progression'], 'false')
         for companion in ('.github/workflows/dtl-first-preflight.yml', '.github/workflows/source-lint.yml',
                           'tests/integration/test_dialogic_skip.gd'):
@@ -710,7 +698,6 @@ class WindowsCoverageTests(unittest.TestCase):
                 result = select(paths)
                 self.assertEqual(result['dtl_content'], 'true')
                 self.assertEqual(result['dtl_first'], 'false')
-                self.assertEqual(result['comparison'], 'false')
 
     def test_new_nested_timeline_selects_content(self):
         self.assertEqual(select({'dialogic/timelines/authored_week/chapter/opening.dtl'})['dtl_content'], 'true')
@@ -775,7 +762,7 @@ class WindowsCoverageTests(unittest.TestCase):
         full = json.loads(re.findall(r"'(\[[^']*\])'", matrix)[-1])
         self.assertIn(first, full)
         self.assertNotIn(second, matrix)
-        steps = WORKFLOW.split('      - name: Upload logs and test results', 1)[1].split('\n  startup-load-comparison:', 1)[0]
+        steps = WORKFLOW.split('      - name: Upload logs and test results', 1)[1].split('\n  windows-export:', 1)[0]
         run, upload = steps.split('      - name: Upload missing-default recovery results')
         self.assertIn(f"!cancelled() && matrix.suite == '{first}' && steps.focused_regression.outcome != 'skipped'", run)
         self.assertIn("!cancelled() && steps.separate_choice_results.outcome == 'success'", run)
@@ -805,7 +792,6 @@ class ReadabilityCoverageTests(unittest.TestCase):
                 result = select(candidate)
                 self.assertEqual(result['readability'], 'true')
                 self.assertEqual(result['focused'], 'false')
-                self.assertEqual(result['comparison'], 'false')
 
     def test_complete_pr_includes_the_already_committed_measurement_harness(self):
         # PR 159 base a0e3bb4 -> head 73d6c2f. The first measurement commit
@@ -883,7 +869,6 @@ class ReadabilityCoverageTests(unittest.TestCase):
                  'tests/unit/test_witnessed_transport_rail.gd',
                  'tests/unit/test_witnessed_transport_button.gd'}
         self.assertEqual(select(paths)['readability'], 'true')
-        self.assertEqual(select(paths)['comparison'], 'false')
         paths |= {'evidence/phase_2r/runtime/game_state_surface.json',
                   'evidence/phase_2r/runtime/save_manager_surface.json'}
         self.assertEqual(select(paths)['readability'], 'true')
@@ -919,7 +904,7 @@ class ReadabilityCoverageTests(unittest.TestCase):
         self.assert_checkout_paths(checkout, keep, omit)
 
     def test_startup_load_and_content_update_checkout_preserves_inputs_without_historical_evidence(self):
-        job = WORKFLOW.split('\n  focused-tests:', 1)[1].split('\n  startup-load-comparison:', 1)[0]
+        job = WORKFLOW.split('\n  focused-tests:', 1)[1].split('\n  windows-export:', 1)[0]
         checkout = job.split('      - name: Check out startup, Load and content-update inputs\n', 1)[1].split('      - name:', 1)[0]
         suites = ['scene_current_frames', 'scene_current_creation', 'current_title', 'current_quick_load']
         selected = f"contains(fromJSON('{json.dumps(suites, separators=(',', ':'))}'), matrix.suite)"
@@ -938,14 +923,6 @@ class ReadabilityCoverageTests(unittest.TestCase):
         omit = {'evidence/archive.zip', 'evidence/phase_2r/old/results.json',
                 'evidence/phase_2r/old/nested/screenshot.png'}
         self.assert_checkout_paths(checkout, keep, omit)
-
-    def test_matched_startup_checkout_retains_the_comparison_workload(self):
-        job = WORKFLOW.split('\n  startup-load-comparison:', 1)[1].split('\n  windows-export:', 1)[0]
-        checkout = job.split('      - uses: actions/checkout@', 1)[1].split('      - name:', 1)[0]
-        folder = 'evidence/phase_2r/current_ci_20261023/final_retention/run39988834004/'
-        keep = {'project.godot', 'autoload/GameState.gd', 'tools/testing/Invoke-StartupLoadComparison.ps1',
-                'evidence/.gdignore', folder + 'original-12517208437.zip'}
-        self.assert_checkout_paths(checkout, keep, {folder + 'other.zip', 'evidence/old/archive.zip'})
 
     def test_public_surface_checkout_retains_contracts_and_complete_scan_roots(self):
         job = re.split(r'\n  [a-z][\w-]*:', WORKFLOW.split('\n  public-surfaces:', 1)[1])[0]
