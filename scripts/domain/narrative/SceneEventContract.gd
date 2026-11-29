@@ -308,6 +308,7 @@ static func _validate_bundle_structure_observed_body(bundle: Variant) -> Diction
 	var programme: Variant = bundle.scene_programme
 	var programme_keys := ["kind", "schema_version", "entries"]
 	if programme is Dictionary and programme.has("story_days"): programme_keys.append("story_days")
+	if programme is Dictionary and programme.has("day_openers"): programme_keys.append("day_openers")
 	if not _keys(programme, programme_keys) or programme.kind != "scene_programme" \
 			or typeof(programme.schema_version) != TYPE_INT or programme.schema_version != 1:
 		return _fail(&"scene_programme_invalid")

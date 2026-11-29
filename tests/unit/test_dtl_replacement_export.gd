@@ -83,6 +83,8 @@ func test_entire_replacement_story_exports_from_dtl_and_unchanged_catalogues() -
 	assert_eq(bundle.challenges[0].targets, targets, "all five result routes come from DTL")
 	var days: Array = bundle.scene_programme.story_days.values()
 	for day: int in range(1, 8): assert_has(days, day)
+	assert_eq(bundle.scene_programme.day_openers["1"], "replacement.opening")
+	for day: int in range(2, 8): assert_eq(bundle.scene_programme.day_openers[str(day)], "replacement.day%s" % day)
 	var entries := {}
 	for entry: Dictionary in bundle.scene_programme.entries: entries[entry.entry_id] = entry
 	assert_eq(entries["replacement.opening"].markers[0].payload.pass_target_id, "target.replacement.pass")
