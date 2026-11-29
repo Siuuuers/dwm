@@ -125,3 +125,5 @@ The unused receipt-map getter exposed a copy of the Profile’s pair-form witnes
 ## Empty visual registry
 
 The provisional visual registry shipped empty. Its validation and fallback resolver served only fabricated test records. The game loads art from `data/manifests/art_placements.json`, and ArtManifest resolves saved checkpoint and overlay references through that catalogue. No save field used the provisional registry.
+
+EndingScene previously stored a deep copy of the last playback failure for a timeout log in the seven-day test. The test reports the adapter phase, actual line and save activation when it times out. The recovery panel continues to offer Retry from the pending ending command or completion receipt.
