@@ -4,7 +4,6 @@ extends "res://scripts/infrastructure/storage/StorageAdapter.gd"
 const FILE_OPS := preload("res://scripts/infrastructure/storage/FileOps.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const CANONICAL_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
-const HASH_PATTERN := "^[0-9a-f]{64}$"
 
 var _root_dir: String
 var _file_ops: RefCounted
@@ -159,9 +158,9 @@ func _revision_family(relative_path: String, marker: Dictionary, require_marker:
 		if durable["state"] != &"valid" or durable["value"] != marker:
 			return _fatal(&"indeterminate_commit", "Durable transaction intent changed")
 	var family := {}
-	for key in ["final", "next", "prior", "backup"]:
-		var paths := {"final": _path(relative_path), "next": _next_path(relative_path),
-			"prior": _revision_prior_path(relative_path), "backup": _backup_path(relative_path)}
+	var paths := {"final": _path(relative_path), "next": _next_path(relative_path),
+		"prior": _revision_prior_path(relative_path), "backup": _backup_path(relative_path)}
+	for key: String in paths:
 		var raw := _raw_artifact(paths[key])
 		if not raw.get("ok", false):
 			return _fatal(&"indeterminate_commit", "Transaction artifact could not be inspected")
@@ -335,7 +334,7 @@ func _reconcile(relative_path: String, validator: Callable) -> Dictionary:
 	if marker["state"] == &"valid":
 		var document: Dictionary = marker["value"]
 		if document["operation"] == "delete":
-			return _finish_delete(relative_path, validator)
+			return _finish_delete(relative_path)
 		return _reconcile_write(relative_path, validator, family, document)
 	var final: Dictionary = family["final"]
 	var next: Dictionary = family["next"]
@@ -465,7 +464,7 @@ func remove(relative_path: String) -> Dictionary:
 	var marker_result := _write_marker(relative_path, marker)
 	if not marker_result.get("ok", false):
 		return _failure(&"write_not_committed", "Delete marker did not become durable")
-	return _finish_delete_without_validator(relative_path)
+	return _finish_delete(relative_path)
 
 func _reconcile_write(relative_path: String, validator: Callable, family: Dictionary, marker: Dictionary) -> Dictionary:
 	var final: Dictionary = family["final"]
@@ -562,10 +561,7 @@ func _recover_known_write(intent: Dictionary, validator: Callable) -> Dictionary
 		return _failure(&"write_not_committed", "Previous bytes remain the winner", false)
 	return _fatal(&"indeterminate_commit", "Injected failure left no provable winner")
 
-func _finish_delete(relative_path: String, _validator: Callable) -> Dictionary:
-	return _finish_delete_without_validator(relative_path)
-
-func _finish_delete_without_validator(relative_path: String) -> Dictionary:
+func _finish_delete(relative_path: String) -> Dictionary:
 	for artifact_path in [_path(relative_path), _next_path(relative_path), _backup_path(relative_path)]:
 		var removal: Dictionary = _file_ops.call(&"remove_path", artifact_path)
 		if not removal.get("ok", false):

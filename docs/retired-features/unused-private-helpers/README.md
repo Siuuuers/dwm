@@ -77,3 +77,7 @@ The October 26 Load decision assigns Challenge boards and attempt progress to th
 ## Effect application and physical contact IDs
 
 EffectResolver checks every effect before applying the batch. Its private dispatcher now uses the known token positions and converts signed amounts with `int()` directly. InputManager's physical contact ID method handles device exclusions and names each accepted contact. Both removed helpers were private and held no saved state.
+
+## Stored delete markers
+
+A newly marked delete and a reopened version 1 delete marker finish through the same cleanup method. The retired forwarding method discarded its validator argument. Marker admission and file cleanup order remain with JsonFileStorage, whose hash validator checks the lowercase hex bytes directly.
