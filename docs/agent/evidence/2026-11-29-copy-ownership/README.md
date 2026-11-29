@@ -60,3 +60,9 @@ The final combined code at local revision `46a20de4` went through the same eight
 | Fourth save | 62.3 and 59.7 ms | 58.9 and 56.4 ms |
 
 All eight processes passed their gameplay, caption and on-disk assertions. Two pairs per case on this software renderer give no basis for a player-latency claim on Windows.
+
+## Current-save and ending-player follow-up
+
+The current game writes Save9 with a Run9 snapshot and an ordinary Scene lifecycle. Backup checks both versions before offering Load. The authored Day 7 passage owns its last caption, Finish, and return to title. The approved retirement of the separate ending player removes its playback commands, caption handoff, Pause and restore plans, and terminal snapshot reconstruction. The original ledger above records the contracts that existed before that decision.
+
+At `12e252a`, the same first-party scan counts **1,006 explicit copies, including 591 literal recursive copies**. A rendered Linux check entered the shipped Day 7 route at Day7.A, read the 22 final passage captions, finished, selected the unlocked Gallery passage, and replayed its first caption. The completed Run and its discovery receipt survived replay. The current Pause → Load check separately exercised the saved caption handoff. These changes were checked on Godot 4.6.3. No new frame-time benchmark was run. [Day 7 and Gallery journey](../../../../tests/integration/test_authored_passage_finish.gd) · [Pause and Load](../../../../tests/integration/test_scene_pause_load.gd)
