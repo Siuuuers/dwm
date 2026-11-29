@@ -23,3 +23,17 @@ static func load_bundle(manifest_path: String) -> Dictionary:
 static func _read_object(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path): return {"ok": false, "code": &"localization_file_missing", "message": path}
 	return STRICT.parse_object(FileAccess.get_file_as_string(path))
+
+static func font_paths_for_profile(manifest: Dictionary, profile_id: String) -> Dictionary:
+	var profiles := {}
+	for record: Dictionary in manifest["font_profiles"]:
+		profiles[record["id"]] = record
+	if not profiles.has(profile_id):
+		return {"ok": false, "code": &"unknown_font_profile", "details": {}, "receipt": {}}
+	var paths: Array[String] = []
+	var cursor: Variant = profile_id
+	while cursor != null:
+		for path: String in profiles[cursor]["font_files"]:
+			paths.append(path)
+		cursor = profiles[cursor]["fallback_profile"]
+	return {"ok": true, "code": &"ok", "value": paths, "receipt": {}}

@@ -28,18 +28,31 @@ func test_font_paths_cover_real_fallbacks_and_are_detached() -> void:
 	var owner := MANAGER.new()
 	owner._catalog_store = loaded.value
 	owner._readiness = &"ready"
-	var root_view := ROOT.new()
-	for record: Dictionary in loaded.value.manifest.font_profiles:
-		var expected: Dictionary = root_view._font_paths_for_profile(loaded.value.manifest, record.id)
-		var actual: Dictionary = owner.get_font_paths(record.id)
-		assert_eq(actual.value, expected.value)
+	var expected := {"project_default": [], "ja_pixel": ["fonts/ja.tres"], "ko_pixel": ["fonts/ko.tres"]}
+	for id: String in expected:
+		var actual: Dictionary = owner.get_font_paths(id)
+		assert_eq(actual.value, expected[id])
 		actual.value.clear()
-		assert_eq(owner.get_font_paths(record.id).value, expected.value, "callers cannot mutate catalog paths")
+		assert_eq(owner.get_font_paths(id).value, expected[id], "callers cannot mutate catalog paths")
+	loaded.value.manifest.font_profiles.append({"id": "paired", "font_files": ["fonts/ja.tres"], "fallback_profile": "ko_pixel"})
+	assert_eq(owner.get_font_paths("paired").value, ["fonts/ja.tres", "fonts/ko.tres"])
 	assert_eq(owner.get_font_paths("missing").get("code"), &"unknown_font_profile")
 	owner._readiness = &"failed"
 	assert_eq(owner.get_font_paths("missing").get("code"), &"localization_not_ready")
-	root_view.free()
 	owner.free()
+
+
+func test_standalone_root_prepares_korean_font_from_shipped_manifest() -> void:
+	var presentation := ROOT.new()
+	var target := Control.new()
+	presentation._target = target
+	var plan: Dictionary = presentation.prepare_presentation({"locale_id": "ko", "font_profile": "ko_pixel", "layout_direction": "ltr"})
+	assert_true(plan.ok, str(plan))
+	if plan.ok:
+		var source := preload("res://localization/fonts/ko.tres") as FontVariation
+		assert_eq(plan.value.theme.default_font.base_font, source.base_font)
+	presentation.free()
+	target.free()
 
 
 func test_real_pending_root_can_prepare_fonts_during_initialization() -> void:

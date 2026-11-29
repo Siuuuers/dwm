@@ -701,10 +701,6 @@ func get_pair_form_witnesses() -> Dictionary:
 	return {"ok": true, "value": forms}
 
 
-func get_pair_form_witness_receipts() -> Dictionary:
-	return _profile.get("pair_form_witness_receipts", {}).duplicate()
-
-
 func has_displayed_artwork(asset_id: String) -> bool:
 	return asset_id in _profile.get("displayed_artwork_ids", [])
 
@@ -988,11 +984,15 @@ func commit_controls_change(proposal: Dictionary) -> Dictionary:
 	return commit_prepared_profile(candidate, false, proposal.revision)
 
 
-func reset_preferences(expected_revision: int = -1) -> Dictionary:
+func _check_reset_revision(expected_revision: int) -> Dictionary:
 	if not _initialized:
 		return _failure(&"not_initialized", "ProfileManager is not initialized")
-	var checked := _check_profile_revision(expected_revision)
-	if not checked.get("ok", false): return checked
+	return _check_profile_revision(expected_revision)
+
+
+func reset_preferences(expected_revision: int = -1) -> Dictionary:
+	var checked := _check_reset_revision(expected_revision)
+	if not checked.ok: return checked
 	var prepared := _prepare_preferences_reset()
 	return _commit_reset(prepared["value"], &"preferences", expected_revision) if prepared.get("ok", false) else prepared
 
@@ -1010,10 +1010,8 @@ func _prepare_preferences_reset() -> Dictionary:
 
 
 func reset_controls(expected_revision: int = -1) -> Dictionary:
-	if not _initialized:
-		return _failure(&"not_initialized", "ProfileManager is not initialized")
-	var checked := _check_profile_revision(expected_revision)
-	if not checked.get("ok", false): return checked
+	var checked := _check_reset_revision(expected_revision)
+	if not checked.ok: return checked
 	var prepared := _prepare_controls_reset()
 	return _commit_reset(prepared["value"], &"controls", expected_revision) if prepared.get("ok", false) else prepared
 
@@ -1026,10 +1024,8 @@ func _prepare_controls_reset() -> Dictionary:
 
 
 func reset_visited_history(expected_revision: int = -1) -> Dictionary:
-	if not _initialized:
-		return _failure(&"not_initialized", "ProfileManager is not initialized")
-	var checked := _check_profile_revision(expected_revision)
-	if not checked.get("ok", false): return checked
+	var checked := _check_reset_revision(expected_revision)
+	if not checked.ok: return checked
 	var candidate := _profile.duplicate()
 	candidate["visited_line_ids"] = []
 	candidate["witnessed_caption_variants"] = {}
@@ -1043,9 +1039,7 @@ func get_dialogue_library() -> Dictionary:
 
 
 func reset_dialogue_library(expected_revision: int = -1) -> Dictionary:
-	if not _initialized:
-		return _failure(&"not_initialized", "ProfileManager is not initialized")
-	var checked := _check_profile_revision(expected_revision)
+	var checked := _check_reset_revision(expected_revision)
 	if not checked.ok: return checked
 	var candidate := _profile.duplicate()
 	candidate.dialogue_library = {"checkpoints": [], "witnesses": {}}
@@ -1059,10 +1053,8 @@ static func _preserves_dialogue_library(before: Dictionary, after: Dictionary) -
 
 
 func reset_gallery(expected_revision: int = -1) -> Dictionary:
-	if not _initialized:
-		return _failure(&"not_initialized", "ProfileManager is not initialized")
-	var checked := _check_profile_revision(expected_revision)
-	if not checked.get("ok", false): return checked
+	var checked := _check_reset_revision(expected_revision)
+	if not checked.ok: return checked
 	var candidate := _profile.duplicate()
 	if not _has_ending_completion_evidence(_profile) and not _profile.gallery_unlocks.is_empty():
 		candidate.gallery_transaction_receipts = _profile.gallery_transaction_receipts.merged({
@@ -1078,10 +1070,8 @@ func reset_gallery(expected_revision: int = -1) -> Dictionary:
 
 
 func reset_entire_profile(expected_revision: int = -1) -> Dictionary:
-	if not _initialized:
-		return _failure(&"not_initialized", "ProfileManager is not initialized")
-	var checked := _check_profile_revision(expected_revision)
-	if not checked.get("ok", false): return checked
+	var checked := _check_reset_revision(expected_revision)
+	if not checked.ok: return checked
 	var prepared := _prepare_entire_profile_reset()
 	return _commit_reset(prepared["value"], &"entire_profile", expected_revision) if prepared.get("ok", false) else prepared
 

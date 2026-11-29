@@ -85,12 +85,6 @@ func get_physical_contacts() -> Dictionary:
 	return _physical_contacts.duplicate()
 
 
-func get_physical_contact_id(event: InputEvent) -> String:
-	if event == null or event.device == InputEvent.DEVICE_ID_EMULATION:
-		return ""
-	return _physical_contact(event)
-
-
 func _input(event: InputEvent) -> void:
 	observe_physical_contact(event)
 
@@ -109,7 +103,9 @@ func observe_physical_contact(event: InputEvent) -> void:
 		_resume_quarantine.erase(contact)
 
 
-func _physical_contact(event: InputEvent) -> String:
+func get_physical_contact_id(event: InputEvent) -> String:
+	if event == null or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return ""
 	if event is InputEventKey:
 		return "key:%s:%s" % [event.device, event.physical_keycode if event.physical_keycode else event.keycode]
 	if event is InputEventMouseButton:

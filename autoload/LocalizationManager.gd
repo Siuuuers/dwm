@@ -124,18 +124,7 @@ func get_selectable_locales() -> Array[Dictionary]:
 func get_font_paths(profile_id: String) -> Dictionary:
 	if _readiness not in [&"initializing", &"ready"]:
 		return _fail(&"localization_not_ready")
-	var profiles := {}
-	for record: Dictionary in _catalog_store["manifest"]["font_profiles"]:
-		profiles[record["id"]] = record
-	if not profiles.has(profile_id):
-		return _fail(&"unknown_font_profile")
-	var paths: Array[String] = []
-	var cursor: Variant = profile_id
-	while cursor != null:
-		for path: String in profiles[cursor]["font_files"]:
-			paths.append(path)
-		cursor = profiles[cursor]["fallback_profile"]
-	return _success(paths)
+	return CATALOG.font_paths_for_profile(_catalog_store.manifest, profile_id)
 
 
 func prepare_locale(locale_input: String, font_style: String = "", text_size: int = 0) -> Dictionary:

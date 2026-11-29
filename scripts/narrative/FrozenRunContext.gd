@@ -142,7 +142,14 @@ static func _validate_reading_checkpoint_body(checkpoint: Dictionary, snapshot: 
 		return _saved_run_failure(snapshot, "saved_owner_sections")
 	var reading: Variant = checkpoint.get("reading_session")
 	if reading is Dictionary and typeof(reading.get("schema_version")) == TYPE_INT and reading.schema_version == 3:
-		if reading.get("family") == "ending": return _ending_reading(checkpoint, snapshot, reading)
+		var family := "ending" if reading.get("family") == "ending" else "hospital"
+		if snapshot.get("route_id") != family: return _saved_run_failure(snapshot, family + "_route")
+		if not _exact(reading, ["schema_version", "family", "catalogue_fingerprint", "boundary", "ledger", "frontier"]) \
+				or reading.family != family or not FROZEN._field(reading.catalogue_fingerprint, "id") \
+				or reading.boundary not in ["line", "between_entries"] or not reading.frontier is Dictionary \
+				or not _valid_reading_ledger(reading.ledger):
+			return _fail(&"reading_session_invalid")
+		if family == "ending": return _ending_reading(checkpoint, snapshot, reading)
 		return _hospital_reading(checkpoint, snapshot, reading)
 	if snapshot.get("route_id") != "dating": return _saved_run_failure(snapshot, "dating_route")
 	if reading is Dictionary and typeof(reading.get("schema_version")) == TYPE_INT \
@@ -174,10 +181,7 @@ static func _validate_reading_checkpoint_body(checkpoint: Dictionary, snapshot: 
 			or reading.boundary not in ["line", "between_entries"] or not reading.frontier is Dictionary:
 		return _fail(&"reading_session_invalid")
 	var ledger: Variant = reading.ledger
-	if not ledger is Dictionary or not _exact(ledger, ["session_token", "frozen_context", "entry_contexts", "captions"]) \
-			or not FROZEN._field(ledger.session_token, "id") or not ledger.frozen_context is Dictionary \
-			or not ledger.entry_contexts is Dictionary or not ledger.captions is Array \
-			or not _exact(ledger.frozen_context, ["completion_transaction_id", "pre_entry_id"]):
+	if not _valid_reading_ledger(ledger) or not _exact(ledger.frozen_context, ["completion_transaction_id", "pre_entry_id"]):
 		return _fail(&"reading_session_invalid")
 	var route: Dictionary = snapshot.gameplay.route_context
 	var record: Variant = route.get("active_dating_challenge")
@@ -212,10 +216,7 @@ static func _validate_reading_checkpoint_body(checkpoint: Dictionary, snapshot: 
 			or (admitted.has(post_entry) and checkpoint.entry_id != post_entry):
 		return _fail(&"reading_entry_context_mismatch")
 	if reading.boundary == "line":
-		if not _exact(reading.frontier, ["line_id", "publication_id"]) \
-				or not FROZEN._field(reading.frontier.line_id, "id") \
-				or not FROZEN._field(reading.frontier.publication_id, "id"):
-			return _fail(&"reading_session_invalid")
+		if not _valid_line_frontier(reading.frontier): return _fail(&"reading_session_invalid")
 		if record.phase != checkpoint.stage:
 			return _fail(&"reading_physical_boundary_mismatch")
 	elif not reading.frontier.is_empty() \
@@ -225,16 +226,29 @@ static func _validate_reading_checkpoint_body(checkpoint: Dictionary, snapshot: 
 	var post_seen := false
 	var publications := {}
 	for row: Variant in ledger.captions:
-		if not row is Dictionary or not _exact(row, ["publication_id", "beat"]) \
-				or not FROZEN._field(row.publication_id, "id") or not CAPTION_REGISTRY.valid_beat(row.beat) \
-				or publications.has(row.publication_id):
+		if not _admit_reading_caption(row, publications):
 			return _fail(&"reading_caption_sequence_invalid")
-		publications[row.publication_id] = true
 		var entry: Variant = row.beat.get("owning_entry_id")
 		if not admitted.has(entry) or (post_seen and entry == pre_entry):
 			return _fail(&"reading_caption_sequence_invalid")
 		post_seen = post_seen or entry == post_entry
 	return {"ok": true, "value": {"entry_contexts": admitted}}
+
+static func _valid_reading_ledger(ledger: Variant) -> bool:
+	return ledger is Dictionary and _exact(ledger, ["session_token", "frozen_context", "entry_contexts", "captions"]) \
+		and FROZEN._field(ledger.session_token, "id") and ledger.frozen_context is Dictionary \
+		and ledger.entry_contexts is Dictionary and ledger.captions is Array
+
+static func _valid_line_frontier(frontier: Dictionary) -> bool:
+	return _exact(frontier, ["line_id", "publication_id"]) and FROZEN._field(frontier.line_id, "id") \
+		and FROZEN._field(frontier.publication_id, "id")
+
+static func _admit_reading_caption(row: Variant, publications: Dictionary) -> bool:
+	if not row is Dictionary or not _exact(row, ["publication_id", "beat"]) \
+			or not FROZEN._field(row.publication_id, "id") or not CAPTION_REGISTRY.valid_beat(row.beat) \
+			or publications.has(row.publication_id): return false
+	publications[row.publication_id] = true
+	return true
 
 static func _is_scene_checkpoint(checkpoint: Variant) -> bool:
 	if not checkpoint is Dictionary: return false
@@ -358,16 +372,7 @@ static func _scene_checkpoint_reference(value: Variant) -> bool:
 	return true
 
 static func _ending_reading(checkpoint: Dictionary, snapshot: Dictionary, reading: Dictionary) -> Dictionary:
-	if snapshot.get("route_id") != "ending": return _saved_run_failure(snapshot, "ending_route")
-	if not _exact(reading, ["schema_version", "family", "catalogue_fingerprint", "boundary", "ledger", "frontier"]) \
-			or reading.family != "ending" or not FROZEN._field(reading.catalogue_fingerprint, "id") \
-			or reading.boundary not in ["line", "between_entries"] or not reading.frontier is Dictionary:
-		return _fail(&"reading_session_invalid")
-	var ledger: Variant = reading.ledger
-	if not ledger is Dictionary or not _exact(ledger, ["session_token", "frozen_context", "entry_contexts", "captions"]) \
-			or not FROZEN._field(ledger.session_token, "id") or not ledger.frozen_context is Dictionary \
-			or not ledger.entry_contexts is Dictionary or not ledger.captions is Array:
-		return _fail(&"reading_session_invalid")
+	var ledger: Dictionary = reading.ledger
 	var lifecycle: Dictionary = snapshot.lifecycle
 	var plan: Variant = lifecycle.get("ending_plan")
 	if not FROZEN._field(lifecycle.get("run_id"), "id") or lifecycle.get("state") not in ["ENDING", "COMPLETED"] \
@@ -416,9 +421,7 @@ static func _ending_reading(checkpoint: Dictionary, snapshot: Dictionary, readin
 			or checkpoint.stage != "PRIMARY_PENDING" or checkpoint.transaction_id != admitted[checkpoint.entry_id].transaction_id:
 		return _fail(&"reading_entry_context_mismatch")
 	if reading.boundary == "line":
-		if not _exact(reading.frontier, ["line_id", "publication_id"]) \
-				or not FROZEN._field(reading.frontier.line_id, "id") or not FROZEN._field(reading.frontier.publication_id, "id"):
-			return _fail(&"reading_session_invalid")
+		if not _valid_line_frontier(reading.frontier): return _fail(&"reading_session_invalid")
 		if lifecycle.state != "ENDING" or plan.next_step_index != tail:
 			return _fail(&"reading_physical_boundary_mismatch")
 	elif not reading.frontier.is_empty() or plan.next_step_index not in [tail, tail + 1]:
@@ -427,16 +430,13 @@ static func _ending_reading(checkpoint: Dictionary, snapshot: Dictionary, readin
 	var seen := {}
 	var last_index := 0
 	for row: Variant in ledger.captions:
-		if not row is Dictionary or not _exact(row, ["publication_id", "beat"]) \
-				or not FROZEN._field(row.publication_id, "id") or not CAPTION_REGISTRY.valid_beat(row.beat) \
-				or publications.has(row.publication_id):
+		if not _admit_reading_caption(row, publications):
 			return _fail(&"reading_caption_sequence_invalid")
 		var entry: String = row.beat.owning_entry_id
 		if not admitted.has(entry) or indices[entry] < last_index or indices[entry] > last_index + 1:
 			return _fail(&"reading_caption_sequence_invalid")
 		last_index = indices[entry]
 		seen[entry] = true
-		publications[row.publication_id] = true
 	if seen.size() != admitted.size() or ledger.captions.is_empty(): return _fail(&"reading_caption_sequence_invalid")
 	if reading.boundary == "line" and (reading.frontier.line_id != ledger.captions.back().beat.line_id \
 			or reading.frontier.publication_id != ledger.captions.back().publication_id):
@@ -444,16 +444,7 @@ static func _ending_reading(checkpoint: Dictionary, snapshot: Dictionary, readin
 	return {"ok": true, "value": {"entry_contexts": admitted.duplicate(true)}}
 
 static func _hospital_reading(checkpoint: Dictionary, snapshot: Dictionary, reading: Dictionary) -> Dictionary:
-	if snapshot.get("route_id") != "hospital": return _saved_run_failure(snapshot, "hospital_route")
-	if not _exact(reading, ["schema_version", "family", "catalogue_fingerprint", "boundary", "ledger", "frontier"]) \
-			or reading.family != "hospital" or not FROZEN._field(reading.catalogue_fingerprint, "id") \
-			or reading.boundary not in ["line", "between_entries"] or not reading.frontier is Dictionary:
-		return _fail(&"reading_session_invalid")
-	var ledger: Variant = reading.ledger
-	if not ledger is Dictionary or not _exact(ledger, ["session_token", "frozen_context", "entry_contexts", "captions"]) \
-			or not FROZEN._field(ledger.session_token, "id") or not ledger.frozen_context is Dictionary \
-			or not ledger.entry_contexts is Dictionary or not ledger.captions is Array:
-		return _fail(&"reading_session_invalid")
+	var ledger: Dictionary = reading.ledger
 	var lifecycle: Dictionary = snapshot.lifecycle
 	var plan: Variant = lifecycle.get("active_resolution_plan")
 	if not plan is Dictionary or not plan.get("stages") is Array \
@@ -498,9 +489,7 @@ static func _hospital_reading(checkpoint: Dictionary, snapshot: Dictionary, read
 			or checkpoint.stage != "hospital" or checkpoint.transaction_id != frame.transaction_id:
 		return _fail(&"reading_entry_context_mismatch")
 	if reading.boundary == "line":
-		if not _exact(reading.frontier, ["line_id", "publication_id"]) \
-				or not FROZEN._field(reading.frontier.line_id, "id") or not FROZEN._field(reading.frontier.publication_id, "id"):
-			return _fail(&"reading_session_invalid")
+		if not _valid_line_frontier(reading.frontier): return _fail(&"reading_session_invalid")
 		if stage.get("state") != "active" or not snapshot.gameplay.pending_hospital:
 			return _fail(&"reading_physical_boundary_mismatch")
 	elif not reading.frontier.is_empty() or stage.get("state") != "completed" or snapshot.gameplay.pending_hospital \
@@ -508,11 +497,8 @@ static func _hospital_reading(checkpoint: Dictionary, snapshot: Dictionary, read
 		return _fail(&"reading_physical_boundary_mismatch")
 	var publications := {}
 	for row: Variant in ledger.captions:
-		if not row is Dictionary or not _exact(row, ["publication_id", "beat"]) \
-				or not FROZEN._field(row.publication_id, "id") or not CAPTION_REGISTRY.valid_beat(row.beat) \
-				or row.beat.owning_entry_id != entry or publications.has(row.publication_id):
+		if not _admit_reading_caption(row, publications) or row.beat.owning_entry_id != entry:
 			return _fail(&"reading_caption_sequence_invalid")
-		publications[row.publication_id] = true
 	if ledger.captions.is_empty(): return _fail(&"reading_caption_sequence_invalid")
 	if reading.boundary == "line" and (reading.frontier.line_id != ledger.captions.back().beat.line_id \
 			or reading.frontier.publication_id != ledger.captions.back().publication_id):

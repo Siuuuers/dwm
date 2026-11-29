@@ -67,6 +67,8 @@ func test_line_boundary_uses_revealed_event() -> void:
 	var boundary := {"kind": "line", "semantic_id": "T.line.1", "transaction_id": ""}
 	var built: Dictionary = _schema.build(_record(), boundary, _evt(3), _post("revealed_event", _evt(3)), "T.line.1", false)
 	assert_true(built.get("ok", false), str(built))
+	var different: Dictionary = _schema.build(_record(), boundary, _evt(3), _post("revealed_event", _evt(2)), "T.line.1", false)
+	assert_eq(different.code, &"invalid_post_event", "a revealed line must resume the same registered event")
 
 
 func test_choice_boundary_uses_before_event() -> void:

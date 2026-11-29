@@ -64,7 +64,7 @@ func _prepare_manifest_font(profile_id: String) -> Dictionary:
 		var loaded: Dictionary = CATALOG.load_bundle("res://localization/manifest.json")
 		if not loaded.get("ok", false):
 			return loaded
-		font_paths = _font_paths_for_profile(loaded["value"]["manifest"], profile_id)
+		font_paths = CATALOG.font_paths_for_profile(loaded["value"]["manifest"], profile_id)
 	if not font_paths.get("ok", false):
 		return font_paths
 	var fonts: Array[Font] = []
@@ -125,21 +125,6 @@ func _resolve_target() -> Dictionary:
 	if _target == null:
 		return _fail(&"invalid_presentation_target")
 	return _success()
-
-
-func _font_paths_for_profile(manifest: Dictionary, profile_id: String) -> Dictionary:
-	var records := {}
-	for record in manifest["font_profiles"]:
-		records[record["id"]] = record
-	if not records.has(profile_id):
-		return _fail(&"unknown_font_profile")
-	var output: Array[String] = []
-	var cursor: Variant = profile_id
-	while cursor != null:
-		for path in records[cursor]["font_files"]:
-			output.append(path)
-		cursor = records[cursor]["fallback_profile"]
-	return _success(output)
 
 
 func _success(value: Variant = {}) -> Dictionary:
