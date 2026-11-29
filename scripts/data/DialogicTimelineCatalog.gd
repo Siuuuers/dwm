@@ -99,22 +99,21 @@ static func get_required_timeline_paths(_locale: String = "en") -> Array[String]
 
 
 static func build_missing_timeline_report(locale: String = "en") -> Dictionary:
-	var required := get_required_timeline_paths(locale)
-	var existing: Array[String] = []
+	return _path_report(get_required_timeline_paths(locale), locale)
+
+
+static func _path_report(required: Array[String], locale: String) -> Dictionary:
 	var missing: Array[String] = []
 	for path in required:
-		if ResourceLoader.exists(path) or FileAccess.file_exists(path):
-			existing.append(path)
-		else:
+		if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
 			missing.append(path)
 	return {
 		"locale": locale,
 		"required_count": required.size(),
-		"existing_count": existing.size(),
+		"existing_count": required.size() - missing.size(),
 		"missing_count": missing.size(),
 		"missing": missing,
 	}
-
 
 
 static func _ensure_entries() -> Dictionary:
@@ -168,20 +167,6 @@ static func get_required_master_paths(locale: String = "en") -> Array[String]:
 
 
 static func build_validation_report(locale: String = "en") -> Dictionary:
-	var required := get_required_master_paths(locale)
-	var existing: Array[String] = []
-	var missing: Array[String] = []
-	for path in required:
-		if ResourceLoader.exists(path) or FileAccess.file_exists(path):
-			existing.append(path)
-		else:
-			missing.append(path)
-	return {
-		"locale": locale,
-		"entry_count": get_required_entry_ids().size(),
-		"required_count": required.size(),
-		"existing_count": existing.size(),
-		"missing_count": missing.size(),
-		"missing": missing,
-	}
-
+	var report := _path_report(get_required_master_paths(locale), locale)
+	report["entry_count"] = get_required_entry_ids().size()
+	return report
