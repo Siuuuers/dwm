@@ -1,11 +1,9 @@
 extends "res://tests/ui/render_witnessed_caption.gd"
-## Six native captures from installed Dialogic caption controls and the real art hold.
+## Five native captures from installed Dialogic caption controls.
 ## The inherited fixture mounts/restores the isolated Dialogic root and native layout.
 
 const PALETTES := preload("res://scripts/ui/witnessed/WitnessedPaletteRegistry.gd")
-const HOLD := preload("res://scripts/ui/witnessed/SceneArtHoldSurface.gd")
 const FOLDER := "res://.godot/phase2r_logs/witnessed_week_tint"
-const PINK := Color("e34db1")
 
 class RunOwner extends RefCounted:
 	var day := 1
@@ -45,16 +43,13 @@ func _run() -> void:
 		return
 	var caption_ok := await _capture_caption_five()
 	await _restore()
-	var art_ok := false
-	if caption_ok:
-		art_ok = await _capture_art_only()
-	var complete := caption_ok and art_ok and _records.size() == 6 and _failures.is_empty()
+	var complete := caption_ok and _records.size() == 5 and _failures.is_empty()
 	var report := FileAccess.open(_folder.path_join("measurements.json"), FileAccess.WRITE)
 	if _check(report != null, "cannot write measurements"):
 		report.store_string(JSON.stringify({
-			"scope": "Five synthetic three-leaf native Dialogic captions and one art-only hold; no authored story or assistive-technology acceptance",
+			"scope": "Five synthetic three-leaf native Dialogic captions; no authored story or assistive-technology acceptance",
 			"renderer": "native OpenGL3 1280x720; inherited isolated root mount and restore",
-			"pixel_tolerance": "Day 1 and High Contrast flat roles, focus, solid glyph interiors and art are exact RGB8; only computed week-tint flat roles allow one RGB8 channel level.",
+			"pixel_tolerance": "Day 1 and High Contrast flat roles, focus, solid glyph interiors are exact RGB8; only computed week-tint flat roles allow one RGB8 channel level.",
 			"captures": _records.size(), "checks": _checks,
 			"failures": _failures, "samples": _records,
 		}, "\t") + "\n")
@@ -176,84 +171,6 @@ func _caption_image(spec: Dictionary) -> Dictionary:
 		"focus": node.has_focus(), "role_points": points,
 		"glyph_interior_pixels": ink_positions.size()})
 	return {"ok": true, "ink_positions": ink_positions}
-
-
-func _capture_art_only() -> bool:
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(1280, 720)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root.add_child(viewport)
-	var hold := HOLD.new()
-	# This is a real registered scene ID. Its optional assets are replaced only
-	# within this view by a known synthetic image; no ArtManifest reloading.
-	hold.configure("hospital.faint.day1", "synthetic-art-token", 100, "en", false)
-	viewport.add_child(hold)
-	var pink := _pink_texture()
-	hold.art.configure_textures(pink, [])
-	await _frames()
-	var image_before: Image = viewport.get_texture().get_image()
-	var art_before: Color = image_before.get_pixel(640, 200)
-	var texture_before: Texture2D = hold.art._background.texture
-	var button: Button = hold.next_button
-	var token: String = hold._token
-	var neutral: bool = hold._await_neutral
-	hold.set_presentation_paused(true)
-	var owner := RunOwner.new()
-	owner.day = 7
-	owner.dark_mode = true
-	if not _check(hold.configure_run_presentation(owner),
-			"art hold rejected installed Midnight Day 7"):
-		viewport.queue_free()
-		return false
-	if not _check(hold.art._background.texture == texture_before
-			and hold.art.modulate == Color.WHITE and hold.art.self_modulate == Color.WHITE
-			and hold.next_button == button and hold._token == token
-			and hold._await_neutral == neutral and hold._paused and button.disabled,
-			"art texture or Continue custody changed with room material"):
-		viewport.queue_free()
-		return false
-	hold.set_presentation_paused(false)
-	await _frames()
-	var roles: Dictionary = PALETTES.resolve_tinted("Midnight", false, "standard", 7)
-	var image: Image = viewport.get_texture().get_image()
-	if not _check(not button.disabled and button.has_focus(),
-			"art Continue did not regain its native focus after Pause release"):
-		viewport.queue_free()
-		return false
-	if not _check(_exact_rgb8(image.get_pixel(640, 200), art_before)
-			and _exact_rgb8(art_before, PINK), "synthetic artwork changed under tint"):
-		viewport.queue_free()
-		return false
-	for sample: Dictionary in [
-		{"role": &"field", "point": Vector2i(100, 580)},
-		{"role": &"deep", "point": Vector2i(100, 680)},
-		{"role": &"current", "point": Vector2i(470, 675)},
-		{"role": &"focus_outer", "point": Vector2i(697, 707)},
-	]:
-		var actual: Color = image.get_pixelv(sample.point)
-		var exact: bool = sample.role == &"focus_outer"
-		if not _check(_exact_rgb8(actual, roles[sample.role]) if exact else
-				_within_one_rgb8(actual, roles[sample.role]),
-				"art hold " + str(sample.role) + " pixel mismatch"):
-			viewport.queue_free()
-			return false
-	var filename := "art-only-midnight-day7.png"
-	if not _check(image.save_png(_folder.path_join(filename)) == OK, "art-only PNG save failed"):
-		viewport.queue_free()
-		return false
-	_records.append({"file": filename, "palette": "Midnight", "day": 7,
-		"synthetic_art": PINK.to_html(false), "art_pixel_unchanged": true,
-		"texture_identity_unchanged": true, "token_unchanged": true,
-		"paused_custody_unchanged": true})
-	viewport.queue_free()
-	await process_frame
-	return true
-
-
-func _pink_texture() -> ImageTexture:
-	var pixels := Image.create(128, 128, false, Image.FORMAT_RGBA8)
-	pixels.fill(PINK)
-	return ImageTexture.create_from_image(pixels)
 
 
 func _caption_frame(pixels: Image, origin: Vector2i, width: int, height: int,

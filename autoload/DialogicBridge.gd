@@ -433,9 +433,6 @@ static func _scene_digest(value: Dictionary) -> String:
 
 const _SCENE_ART := preload("res://scripts/data/ArtManifest.gd")
 const _HOSPITAL_ART := preload("res://scripts/ui/HospitalScene.gd")
-const _ART_HOLD_VIEW := preload("res://scripts/ui/witnessed/SceneArtHoldSurface.gd")
-var _art_hold: Dictionary = {}
-var _art_hold_generation := 0
 
 const _ENDINGS_MANIFEST_PATH := "res://data/manifests/endings.json"
 const _STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
@@ -758,90 +755,14 @@ func get_current_scene_art() -> Dictionary:
 			if not presentation.is_empty(): source["presentation"] = presentation
 	return source
 
-static func is_return_only_entry(path: String, label_or_index: Variant) -> bool:
-	if not FileAccess.file_exists(path): return false
-	if label_or_index is int and label_or_index != 0: return false
-	var label := str(label_or_index) if label_or_index is String or label_or_index is StringName else ""
-	var selected := label.is_empty()
-	for raw_line: String in FileAccess.get_file_as_string(path).split("\n"):
-		var line := raw_line.strip_edges()
-		if not selected:
-			if line == "label " + label: selected = true
-			continue
-		if line.is_empty() or line.begins_with("#"): continue
-		return line == "return"
-	return selected
-
-func get_art_hold_view() -> Node:
-	var view: Variant = _art_hold.get("view")
-	return view if is_instance_valid(view) else null
-
-func _start_with_scene_art(path: String, label_or_index: Variant, allow_art_hold: bool = true) -> Dictionary:
-	if allow_art_hold and _try_begin_art_hold(path, label_or_index): return {"ok": true, "code": &"ok"}
+func _start_with_scene_art(path: String, label_or_index: Variant) -> Dictionary:
 	_prepare_scene_art()
 	return _runtime_adapter.start_timeline(path, label_or_index)
 
-func _try_begin_art_hold(path: String, label_or_index: Variant) -> bool:
-	if not is_inside_tree() or not _art_hold.is_empty() or not is_return_only_entry(path, label_or_index): return false
-	var runtime := get_node_or_null("/root/Dialogic")
-	if runtime == null or not _runtime_adapter.has_method("is_bound_to_runtime") \
-			or not _runtime_adapter.is_bound_to_runtime(runtime): return false
-	var source := get_current_scene_art()
-	if str(source.entry_id).is_empty(): return false
-	_art_hold_generation += 1
-	var token := "art-%d-%d" % [get_instance_id(), _art_hold_generation]
-	var percent := 100
-	var profile := get_node_or_null("/root/ProfileManager")
-	if profile != null and profile.has_method("get_preference"):
-		percent = int(profile.get_preference(&"preferences.accessibility.text_size", 100))
-	var view := _ART_HOLD_VIEW.new()
-	if not view.configure(source.entry_id, token, percent, _current_locale(), source.show_portraits, "pixel", source.get("presentation", {})):
-		view.free()
-		return false
-	var layer := CanvasLayer.new()
-	layer.layer = 20
-	layer.name = "SceneArtHold"
-	_art_hold = {"token": token, "generation": _art_hold_generation, "path": path,
-		"label": label_or_index, "paused": false, "view": view, "layer": layer}
-	view.continue_requested.connect(_continue_art_hold)
-	layer.add_child(view)
-	add_child(layer)
-	return true
-
-func _continue_art_hold(token: String) -> void:
-	if _art_hold.is_empty() or str(_art_hold.token) != token or _art_hold.paused \
-			or not _pause_handle.is_empty() or not _art_hold.view.has_drawn_art(): return
-	var retained := _art_hold.duplicate()
-	_close_art_hold()
-	_start_in_progress = true
-	_prepare_scene_art()
-	var started: Dictionary = _runtime_adapter.start_timeline(retained.path, retained.label)
-	_start_in_progress = false
-	if not started.get("ok", false): _on_playback_start_failed(started)
-
-func _close_art_hold() -> void:
-	if _art_hold.is_empty(): return
-	var retained := _art_hold.duplicate()
-	_art_hold.clear()
-	if is_instance_valid(retained.view): retained.view.retire()
-	if is_instance_valid(retained.layer):
-		if retained.layer.get_parent() != null: retained.layer.get_parent().remove_child(retained.layer)
-		retained.layer.queue_free()
-
 func _capture_presentation_frontier() -> Dictionary:
-	if not _art_hold.is_empty():
-		var view := get_art_hold_view()
-		if view == null or not view.is_inside_tree() or not view.has_drawn_art():
-			return _pause_failure(&"pause_frontier_unavailable")
-		return _pause_success({"generation": int(_art_hold.generation), "event_index": -1,
-			"request_id": str(_art_hold.token), "paused": bool(_art_hold.paused)})
 	return _runtime_adapter.capture_pause_frontier()
 
 func _set_presentation_paused(value: bool) -> Dictionary:
-	if not _art_hold.is_empty():
-		_art_hold.paused = value
-		_art_hold.view.set_presentation_paused(value)
-		return _pause_success({"paused": value})
 	return _runtime_adapter.set_paused(value)
 
 
@@ -921,7 +842,7 @@ func _start_at_path(timeline_id: String, path: String, context: Dictionary, labe
 		"suppress_first_speech": false}
 	scene_art_changed.emit()
 	preference_boundary_step.emit(&"clear")
-	var started: Dictionary = _start_with_scene_art(path, label, not witnessed_hospital)
+	var started: Dictionary = _start_with_scene_art(path, label)
 	_start_in_progress = false
 	if not started.get("ok", false):
 		if witnessed_hospital and context.has("presentation"): _runtime_adapter.release_frozen_presentation()
@@ -1196,7 +1117,6 @@ func _on_playback_start_failed(failure: Dictionary, halt_runtime: bool = false) 
 		_scene_stage["native_failure"] = failure.duplicate(true)
 		_clear_scene_transition()
 		return
-	_close_art_hold()
 	if _runtime_adapter != null and _runtime_adapter.has_method("release_frozen_presentation"):
 		_runtime_adapter.release_frozen_presentation()
 	var ordinary := _ordinary_playback
@@ -3471,7 +3391,6 @@ func _retire_suspended_playback(handle: Dictionary) -> Dictionary:
 		_current_timeline_id = ""
 		_current_timeline_context = {}
 		_retired_pause_handle = handle.duplicate()
-		_close_art_hold()
 		_runtime_adapter.halt_with_error({"code": &"session_abandoned"})
 		if had_hospital:
 			retire_reading_session()
@@ -3781,8 +3700,7 @@ func _start_semantic_playback(path: String, label: String) -> Dictionary:
 			_prepare_scene_art()
 			return _runtime_adapter.start_reading_frontier(path, _reading_resume_frontier, label)
 		var semantic_id := str(_active_entry.get("entry_id", ""))
-		var allow_art_hold := not semantic_id.begins_with("dating.") and not semantic_id.begins_with("hospital.faint.")
-		var result: Variant = _start_with_scene_art(path, label, allow_art_hold)
+		var result: Variant = _start_with_scene_art(path, label)
 		if typeof(result) != TYPE_DICTIONARY or not (result as Dictionary).get("ok", false):
 			return _playback_failure(&"runtime_start_failed", label)
 		return {"ok": true}
@@ -3862,7 +3780,6 @@ func abort_current_entry(code: StringName) -> Dictionary:
 	if not _hospital_reading_command.is_empty() and entry.get("token") == _hospital_reading_token:
 		retire_reading_session()
 		ordinary_playback_retired.emit("hospital.faint")
-	_close_art_hold()
 	scene_art_changed.emit()
 	if _runtime_adapter != null and _runtime_adapter.has_method("halt_with_error"):
 		_runtime_adapter.halt_with_error({"ok": false, "code": &"entry_aborted",

@@ -461,9 +461,7 @@ func capture_pause_view(source: Dictionary) -> Dictionary:
 		if not captured.get("ok", false): return captured
 		_prelude_anchor = captured.value
 	if not source.frontier.is_empty():
-		var bridge: Object = _services.get("bridge")
-		_caption = bridge.get_art_hold_view() if bridge != null and bridge.has_method("get_art_hold_view") else null
-		if _caption == null: _caption = _find_caption(get_tree().root)
+		_caption = _find_caption(get_tree().root)
 		if _caption == null: return _failure(&"pause_view_unavailable")
 		if _requested_caption != null and _caption != _requested_caption:
 			return _failure(&"pause_source_changed")

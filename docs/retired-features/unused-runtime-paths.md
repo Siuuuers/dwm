@@ -109,3 +109,5 @@ GalleryTheme now owns its custom button StyleBox. It was the only caller of Gall
 The Minesweeper dock uses its action button in toggle mode for Flag. It owns the flag glyph and fixed icon height formerly supplied by MinesweeperFlagButton.
 
 The former calendar bootstrap opened the Hospital completion retry dialog. The current Hospital scene has no caller for that dialog. Reading and Settings still use WitnessedTransportRecovery, and Ending uses its own completion message.
+
+SceneArtHoldSurface intercepted return-only timelines to show a separate illustration and Continue button. The bridge now starts those timelines directly, including Gallery replay. Authored dialogue still presents scene art through WitnessedArtLayer.

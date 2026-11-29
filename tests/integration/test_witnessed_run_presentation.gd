@@ -2,10 +2,8 @@ extends GutTest
 
 const STYLE := "res://dialogic/styles/witnessed_caption_style.tres"
 const CAPTION_PATH := "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd"
-const HOLD := preload("res://scripts/ui/witnessed/SceneArtHoldSurface.gd")
 const RUN_PRESENTATION := preload("res://scripts/ui/witnessed/WitnessedRunPresentation.gd")
 const PALETTES := preload("res://scripts/ui/witnessed/WitnessedPaletteRegistry.gd")
-const ART := preload("res://scripts/data/ArtManifest.gd")
 
 class RunOwner extends Node:
 	var day: Variant = 1
@@ -158,7 +156,6 @@ func after_each() -> void:
 	if _had_persistent: Engine.set_meta("dialogic_persistent_style_info", _persistent)
 	else: Engine.remove_meta("dialogic_persistent_style_info")
 	DialogicStylesUtil.style_directory = _style_directory
-	ART.reload_placements()
 	_original_layout_parent = null
 	get_tree().root.size = _window_size
 	get_tree().root.content_scale_size = _window_content_size
@@ -368,78 +365,3 @@ func test_colour_change_keeps_a_real_pending_caption_click_until_one_release() -
 	assert_eq(_finished, int(before.finished) + 1)
 	assert_eq(_runtime.current_event_idx, before.event)
 	assert_eq(_ended, 0)
-
-func test_art_hold_recolours_only_material_with_same_art_and_continue_custody() -> void:
-	var created: Dictionary = TemporaryStorage.create("witnessed-run-presentation-art")
-	assert_true(created.get("ok", false), "the art fixture requires isolated storage: " + str(created))
-	if not created.get("ok", false): return
-	var fixture_path: String = str(created["value"]).path_join("art.json")
-	var file := FileAccess.open(fixture_path, FileAccess.WRITE)
-	assert_not_null(file)
-	if file == null: return
-	file.store_string(JSON.stringify({"schema_version": 1,
-		"assets": {"fixture.portrait": {"path": "res://icon.svg", "size": [128, 128]}},
-		"scenes": {"opening.day1": {"background": "", "portraits": ["fixture.portrait"], "cg": ""}}}))
-	file.close()
-	assert_true(ART.reload_placements(fixture_path))
-	_run_owner.dark_mode = true
-	_run_owner.day = 6
-	var hold: Control = HOLD.new()
-	assert_true(hold.configure("opening.day1", "retained-art-token", 100, "en", true))
-	add_child_autofree(hold)
-	for frame: int in 8:
-		await get_tree().process_frame
-		if hold.has_drawn_art(): break
-	assert_true(hold.has_drawn_art(), "the real imported portrait was drawn")
-	var art: Control = hold.art
-	var texture: Texture2D = art._portraits[0].texture
-	assert_not_null(texture)
-	var art_modulate := art.modulate
-	var portrait_modulate: Color = art._portraits[0].modulate
-	var button: Button = hold.next_button
-	var token: String = hold._token
-	var disabled: bool = button.disabled
-	var focus_owner: Control = get_viewport().gui_get_focus_owner()
-	var pressed := [0]
-	button.pressed.connect(func(): pressed[0] += 1)
-	assert_eq(hold._palette, "Midnight", "art hold binds the installed run at ready")
-	assert_eq(hold._day, 6)
-	assert_eq(hold._background.color, PALETTES.resolve_tinted("Midnight", false, "standard", 6)[&"field"])
-	assert_eq(hold._footer.color, PALETTES.resolve_tinted("Midnight", false, "standard", 6)[&"deep"])
-	var reads := _run_owner.reads
-	_profile.set_colours(true, "tritan")
-	assert_eq(_run_owner.reads, reads, "art hold live accessibility does not repoll the run")
-	assert_eq(hold._palette, "Midnight")
-	assert_eq(hold._day, 6)
-	assert_eq(hold._background.color, PALETTES.resolve_tinted("Midnight", true, "tritan", 6)[&"field"])
-	assert_eq(art._portraits[0].texture, texture)
-	assert_eq(get_viewport().gui_get_focus_owner(), focus_owner, "colour-only change retains art action focus")
-	_profile.set_colours(false, "standard")
-	assert_true(hold.configure_run_presentation(_run_owner))
-	assert_eq(hold._palette, "Midnight")
-	assert_eq(hold._day, 6)
-	var source := {"frontier": {"art": true}}
-	var captured: Dictionary = hold.capture_pause_view(source)
-	assert_true(captured.get("ok", false), str(captured))
-	if not captured.get("ok", false): return
-	assert_true(hold.cover_pause_view(captured.value))
-	var covered_focus: Control = get_viewport().gui_get_focus_owner()
-	assert_true(hold.configure_presentation("en", 100, "AfterHours", true, "deutan", false, 7))
-	assert_eq(get_viewport().gui_get_focus_owner(), covered_focus, "covered material update cannot take focus")
-	var expected: Dictionary = PALETTES.resolve_tinted("AfterHours", true, "deutan", 7)
-	assert_eq(hold._background.color, expected[&"field"])
-	assert_eq(hold._footer.color, expected[&"deep"])
-	assert_eq(button.get_theme_color(&"font_color"), expected[&"text"])
-	var theme: Theme = hold.theme
-	_run_owner.day = 8
-	assert_false(hold.configure_run_presentation(_run_owner))
-	assert_eq(hold.theme, theme, "invalid run cannot replace art hold materials")
-	assert_true(hold.restore_pause_view(captured.value))
-	assert_eq(hold.art, art)
-	assert_eq(art._portraits[0].texture, texture)
-	assert_eq(art.modulate, art_modulate, "art container is not tinted")
-	assert_eq(art._portraits[0].modulate, portrait_modulate, "portrait pixels are not tinted")
-	assert_eq(hold.next_button, button)
-	assert_eq(hold._token, token)
-	assert_eq(button.disabled, disabled)
-	assert_eq(pressed[0], 0)

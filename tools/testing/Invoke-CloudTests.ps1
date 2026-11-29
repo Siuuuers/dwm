@@ -350,7 +350,6 @@ $suites = @{
         'tests/integration/test_witnessed_speech_projection.gd'
         'tests/integration/test_dating_caption_style.gd'
         'tests/unit/test_scene_art_bindings.gd'
-        'tests/unit/test_scene_art_hold.gd'
         'tests/unit/test_production_pause_controller.gd'
         'tests/scene/test_hospital_scene.gd'
         'tests/unit/test_day7_font_preferences.gd'

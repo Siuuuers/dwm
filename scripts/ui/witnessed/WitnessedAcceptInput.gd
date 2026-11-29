@@ -204,15 +204,16 @@ func _input(event: InputEvent) -> void:
 			return
 		_candidate = {"source": source, "generation": _caption.get_reveal_generation(),
 			"started": Time.get_ticks_msec(), "armed": false}
-		if _is_pointer(event): _candidate.origin = _pointer_position(event)
-		if not _is_pointer(event):
+		if _is_pointer(event):
+			_candidate.origin = event.position
+		else:
 			_fresh_key_event = event.get_instance_id()
 	else:
 		_contacts.erase(source)
 		if _contacts.is_empty() and not Input.is_action_pressed(_action()):
 			_await_initial_neutral = false
 		if not _candidate.is_empty() and _candidate.source == source:
-			if _is_double_or_canceled(event) or (_is_pointer(event) and not _inside_source(_pointer_position(event))):
+			if _is_double_or_canceled(event) or (_is_pointer(event) and not _inside_source(event.position)):
 				_candidate.clear()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -292,7 +293,7 @@ func handle_background_gui_input(event: InputEvent, source_control: Control) -> 
 	var source := _source(event)
 	if source.is_empty() or _candidate.is_empty() or _candidate.source != source:
 		return
-	var viewport_point: Vector2 = source_control.get_global_transform_with_canvas() * _pointer_position(event)
+	var viewport_point: Vector2 = source_control.get_global_transform_with_canvas() * event.position
 	if not _inside_source(viewport_point) or _is_double_or_canceled(event):
 		_candidate.clear()
 		return
@@ -342,33 +343,20 @@ func _release_hits_control(viewport_point: Vector2) -> bool:
 	for node: Node in controls:
 		if not node is Control or not node.is_visible_in_tree(): continue
 		var control := node as Control
-		if Rect2(Vector2.ZERO, control.size).has_point(
-				control.get_global_transform_with_canvas().affine_inverse() * viewport_point): return true
+		if _contains_point(control, viewport_point): return true
 	return false
 
 func _inside_source(viewport_point: Vector2) -> bool:
+	if not _admissible(): return false
 	if is_instance_valid(_scene_input):
-		return _admissible() and _scene_input.is_visible_in_tree() and Rect2(Vector2.ZERO, _scene_input.size).has_point(
-			_scene_input.get_global_transform_with_canvas().affine_inverse() * viewport_point)
-	return _inside_current(viewport_point)
+		return _scene_input.is_visible_in_tree() and _contains_point(_scene_input, viewport_point)
+	return is_instance_valid(_viewport_control) and _contains_point(_caption, viewport_point) and _contains_point(_viewport_control, viewport_point)
 
-func _inside_current(viewport_point: Vector2) -> bool:
-	if not _admissible() or not is_instance_valid(_viewport_control):
-		return false
-	var caption_point := _caption.get_global_transform_with_canvas().affine_inverse() * viewport_point
-	var clip_point := _viewport_control.get_global_transform_with_canvas().affine_inverse() * viewport_point
-	return Rect2(Vector2.ZERO, _caption.size).has_point(caption_point) \
-		and Rect2(Vector2.ZERO, _viewport_control.size).has_point(clip_point)
+func _contains_point(control: Control, viewport_point: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, control.size).has_point(control.get_global_transform_with_canvas().affine_inverse() * viewport_point)
 
 func _is_pointer(event: InputEvent) -> bool:
 	return event is InputEventMouseButton or event is InputEventScreenTouch
-
-func _pointer_position(event: InputEvent) -> Vector2:
-	if event is InputEventMouseButton:
-		return event.position
-	if event is InputEventScreenTouch:
-		return event.position
-	return Vector2.ZERO
 
 func _is_double_or_canceled(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:

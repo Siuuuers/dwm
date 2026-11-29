@@ -5,13 +5,6 @@ var _first_day_board_identity: Dictionary = {}
 var _ordinary_reply_receipt: Dictionary = {}
 
 
-func _continue_drawn_art_if_ready() -> void:
-	var view: Node = root.get_node("DialogicBridge").get_art_hold_view()
-	if view == null or not view.has_drawn_art() or view.next_button.disabled: return
-	# Ending artwork retains its own real Continue. Dating has no routine card.
-	view.next_button.pressed.emit()
-
-
 func _wait_for_dating_board(dating: Node) -> bool:
 	for frame: int in 180:
 		if not is_instance_valid(dating): return _check(false, "Dating scene vanished before its board")
@@ -654,7 +647,6 @@ func _ending_journey(game: Node) -> void:
 		var dismissed: Dictionary = ports.warning_commands.resolve_warning(str(warning.activation_id), &"dismiss")
 		if not _check(dismissed.get("ok", false), "final warning: " + JSON.stringify(dismissed)): return
 	for frame: int in 240:
-		_continue_drawn_art_if_ready()
 		await process_frame
 		if current_scene != null and current_scene.has_node("%NewAccButton"): break
 	if not _check(str(game._run_lifecycle.get_state()) == "COMPLETED", "ending completed: " +
@@ -697,7 +689,6 @@ func _gallery_journey(game: Node) -> void:
 	root.get_node("DialogicBridge").reached_replay_finished.connect(func(result: Dictionary): completions.append(result.duplicate(true)))
 	gallery.get("_replay_button").pressed.emit()
 	for frame: int in 240:
-		_continue_drawn_art_if_ready()
 		await process_frame
 		if not owner.is_playing() and not completions.is_empty(): break
 	if not _check(completions.size() == 1 and completions[0].get("outcome") == "completed" and not owner.is_playing(),
@@ -775,7 +766,6 @@ func _day_seven_condition_journey(game: Node) -> void:
 	var purchase: Dictionary = shop.get("_purchase_result").duplicate(true)
 	if not _check(purchase.get("ok", false), "Day 7 actual wine purchase: " + JSON.stringify(purchase)): return
 	for frame: int in 240:
-		_continue_drawn_art_if_ready()
 		await process_frame
 		if current_scene != null and current_scene.has_node("%NewAccButton"): break
 	var lifecycle: Dictionary = game._run_lifecycle.to_dict()
