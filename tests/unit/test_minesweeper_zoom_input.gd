@@ -147,7 +147,7 @@ func test_focus_and_custody_cancel_pinch_without_releasing_a_cell_action() -> vo
 		var grid := _grid()
 		_touch(grid,1,Vector2(10,10),true)
 		_touch(grid,2,Vector2(50,10),true)
-		if cancellation == "focus": grid._on_focus_exited()
+		if cancellation == "focus": grid.focus_exited.emit()
 		elif cancellation == "pause": grid._notification(Node.NOTIFICATION_PAUSED)
 		else:
 			grid._input_owner.admitted = false

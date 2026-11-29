@@ -106,6 +106,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ACCESSIBILITY_UPDATE:
 		var element := get_accessibility_element()
+		if not element.is_valid(): return
 		DisplayServer.accessibility_update_set_role(element, DisplayServer.ROLE_DIALOG)
 		DisplayServer.accessibility_update_set_flag(element, DisplayServer.FLAG_MODAL, true)
 

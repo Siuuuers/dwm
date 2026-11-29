@@ -12,12 +12,12 @@ extends "res://addons/gut/test.gd"
 
 const HOSPITAL_SCENE_PATH := "res://scenes/hospital/HospitalScene.tscn"
 const PORT := preload("res://tests/support/retained/HospitalPresentationPort.gd")
-const FAKE_DATING_OWNER := preload("res://tests/support/FakeDatingPresentationOwner.gd")
 
+@onready var _game_state := get_node("/root/GameState")
 var _port: RefCounted
 
 func before_each() -> void:
-	GameState.reset_game()
+	_game_state.reset_game()
 	_port = PORT.new()
 
 
@@ -46,15 +46,15 @@ func _command() -> Dictionary:
 ## Everything a Hospital scene must be incapable of moving.
 func _owner_snapshot() -> Dictionary:
 	return {
-		"day": int(GameState._run_lifecycle.get_day()),
-		"state": String(GameState._run_lifecycle.get_state()),
-		"lifecycle": GameState._run_lifecycle.to_dict(),
-		"contacts": (GameState.contacts as Dictionary).duplicate(true),
-		"schedule": GameState._canonical_committed_schedule(),
-		"route_context": (GameState.route_context as Dictionary).duplicate(true),
-		"money": GameState.money,
-		"health": GameState.get_stat("health"),
-		"pressure": GameState.get_stat("pressure"),
+		"day": int(_game_state._run_lifecycle.get_day()),
+		"state": String(_game_state._run_lifecycle.get_state()),
+		"lifecycle": _game_state._run_lifecycle.to_dict(),
+		"contacts": (_game_state.contacts as Dictionary).duplicate(true),
+		"schedule": _game_state._canonical_committed_schedule(),
+		"route_context": (_game_state.route_context as Dictionary).duplicate(true),
+		"money": _game_state.money,
+		"health": _game_state.get_stat("health"),
+		"pressure": _game_state.get_stat("pressure"),
 	}
 
 
@@ -154,7 +154,7 @@ func test_host_ignores_input_without_advancing_the_day_or_entering_an_ending() -
 	var scene := _instantiate()
 	assert_true(scene.configure_presentation(_port, _command()).get("ok", false))
 	add_child_autofree(scene)
-	var day_before := int(GameState._run_lifecycle.get_day())
+	var day_before := int(_game_state._run_lifecycle.get_day())
 
 	var accept := InputEventAction.new()
 	accept.action = &"ui_accept"
@@ -163,9 +163,9 @@ func test_host_ignores_input_without_advancing_the_day_or_entering_an_ending() -
 	assert_eq(scene.mouse_filter, Control.MOUSE_FILTER_IGNORE,
 		"the empty host does not intercept the live caption apparatus")
 
-	assert_eq(int(GameState._run_lifecycle.get_day()), day_before, "no day advance")
-	assert_eq(String(GameState._run_lifecycle.get_state()), "PLAYING", "no ENDING transition")
-	assert_eq(GameState.route_context.get("ending_id", ""), "", "no ending id was selected")
+	assert_eq(int(_game_state._run_lifecycle.get_day()), day_before, "no day advance")
+	assert_eq(String(_game_state._run_lifecycle.get_state()), "PLAYING", "no ENDING transition")
+	assert_eq(_game_state.route_context.get("ending_id", ""), "", "no ending id was selected")
 
 
 func test_the_scene_exposes_no_mutation_seam() -> void:
