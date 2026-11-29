@@ -5,11 +5,9 @@ const REQUIRED_PATH := "res://evidence/phase_2r/runtime/game_state_required_surf
 
 const RESERVED_SIGNATURES := {
 	"resolve_invitations_for_day": "func resolve_invitations_for_day(attendance: Dictionary, command_id: String) -> Dictionary",
-	"request_next_ending_command": "func request_next_ending_command() -> Dictionary",
 }
 const RESERVED_TASKS := {
 	"resolve_invitations_for_day": "Task 3",
-	"request_next_ending_command": "Task 6",
 }
 const TASK3_IMPLEMENTED_SIGNATURES := {
 	"configure_identity_issuer": "func configure_identity_issuer(identity_issuer: Object) -> Dictionary",

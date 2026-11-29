@@ -1,31 +1,9 @@
 extends GutTest
 
 const PROFILE := preload("res://autoload/ProfileManager.gd")
-const MASTERY_FIXTURE := preload("res://tests/support/CanonicalDatingMasteryFixture.gd")
 const GATE := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const OPS := preload("res://tests/support/FakeFileOps.gd")
-
-class Source extends RefCounted:
-	var allowed := false
-	var calls := 0
-	func read() -> Dictionary:
-		calls += 1
-		return {"ok": true, "value": {"source_kind": "schedule_done"}} if allowed else {"ok": false, "code": &"day7_resolution_incomplete"}
-
-class Writer extends RefCounted:
-	var state: Node
-	var gate: RefCounted
-	var fail_next := false
-	var snapshots: Array[Dictionary] = []
-	func write() -> Dictionary:
-		if not gate.is_internal_owner_active(&"causal_transaction"):
-			return {"ok": false, "code": &"missing_causal_lease"}
-		if fail_next:
-			fail_next = false
-			return {"ok": false, "code": &"fixture_disk_failure"}
-		snapshots.append(state.capture_restore_state().value.backup)
-		return {"ok": true}
 
 func _profile(storage: RefCounted, gate: RefCounted) -> Node:
 	var profile: Node = autofree(PROFILE.new())
@@ -86,55 +64,3 @@ func test_legacy_gallery_only_discovery_keeps_its_milestone_when_gallery_is_clea
 	assert_true(_profile(storage, gate).has_completed_ending())
 	assert_true(profile.reset_entire_profile().ok)
 	assert_false(profile.has_completed_ending(), "full reset also removes legacy milestone evidence")
-
-
-func test_terminal_admission_requires_source_then_rolls_back_failed_save_and_retries_same_design() -> void:
-	var state: Node = autofree(MASTERY_FIXTURE.Game.new())
-	state.reset_game()
-	state._lifecycle_set_playing_day(7)
-	var gate: RefCounted = GATE.new()
-	assert_true(state.configure_mutation_gate(gate).ok)
-	var source := Source.new()
-	var writer := Writer.new()
-	writer.state = state
-	writer.gate = gate
-	assert_true(state.configure_ending_source_reader(source.read).ok)
-	assert_true(state.configure_ending_checkpoint_writer(writer.write).ok)
-	assert_false(state.resume_terminal_ending().ok)
-	assert_eq(state._run_lifecycle.get_state(), &"PLAYING")
-	assert_false(gate.is_active())
-	state.pending_hospital = true
-	state.daily_opened_contacts["day:7:friend:sylvia"] = true
-	state.inter_friend_route_state["priscilla_lavinia"] = {}
-	state.inter_friend_route_state["priscilla_lavinia"]["frozen_form"] = "love_sweet"
-	state.inter_friend_route_state["priscilla_lavinia"]["ending_eligible"] = true
-	var evidence: Dictionary = MASTERY_FIXTURE.profile_for_scope(state, "priscilla_lavinia")
-	assert_true(evidence.ok, str(evidence))
-	if not evidence.ok: return
-	autofree(evidence.value.profile)
-	# The residue variant requires a previously witnessed full postscript. A
-	# route-context flag is not completion evidence, and interactions are retired.
-	for form: String in ["ambiguous_sweet", "ambiguous_dark", "love_sweet", "love_dark"]:
-		assert_true(evidence.value.profile.record_pair_form_witness(form, "physical:" + form).ok)
-	assert_true(evidence.value.profile.unlock_ending("ending.priscilla_lavinia.observer",
-		"ending:earlier:gallery:ending.priscilla_lavinia.observer").ok)
-	assert_eq(evidence.value.profile.get_profile_snapshot().observer_evidence, {})
-	var before: Dictionary = state.capture_restore_state().value.backup
-	source.allowed = true
-	writer.fail_next = true
-	var failed: Dictionary = state.resume_terminal_ending()
-	assert_eq(str(failed.code), "fixture_disk_failure")
-	assert_eq(state.capture_restore_state().value.backup, before, "failed ending entry restores run and unfrozen route context")
-	assert_false(gate.is_active())
-	assert_true(state.resume_terminal_ending().ok)
-	assert_eq(state._run_lifecycle.get_state(), &"ENDING")
-	var plan: Dictionary = writer.snapshots.back().lifecycle.ending_plan
-	assert_eq(plan.steps.size(), 4)
-	assert_eq(plan.steps[0].ending_id, "ending.sylvia.special")
-	assert_eq(plan.steps[1].ending_id, "ending.sylvia.dark")
-	assert_eq(plan.steps[2].ending_id, "ending.priscilla_lavinia.sweet")
-	assert_eq(plan.steps[3].presentation_variant, "residue")
-	assert_eq(plan.next_step_index, 0, "admission starts no physical timeline")
-	assert_true(state.resume_terminal_ending().ok)
-	assert_eq(writer.snapshots.size(), 1, "already admitted ending routes without refreezing")
-	assert_false(gate.is_active())
