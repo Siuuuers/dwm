@@ -262,12 +262,10 @@ func test_current_ordinary_freeze_is_durable_before_native_projection_and_failed
 	add_child_autofree(panel)
 	var font := ThemeDB.fallback_font
 	assert_true(panel.configure(font, font, font))
-	var entries: Array = projected.value.entries.duplicate(true)
-	assert_true(panel.set_projection(friend, entries, projected.value.unread))
-	entries[0].presentation.fields.phase = "changed by caller"
-	var displayed: Dictionary = panel.messages.get_child(0).get_meta("frozen_presentation")
-	assert_eq(displayed, frozen)
-	assert_true(displayed.fields.is_read_only())
+	assert_true(panel.set_projection(friend, projected.value.entries, projected.value.unread))
+	var labels := panel.messages.find_children("*", "Label", true, false)
+	assert_eq(labels.size(), 1)
+	if not labels.is_empty(): assert_eq(labels[0].text, projected.value.entries[0].texts.en)
 	game.dating_route_state[friend].relationship_state = "love"
 	game.friend_attitude[friend] = "hostile"
 	var restored := port.get_projection(friend)

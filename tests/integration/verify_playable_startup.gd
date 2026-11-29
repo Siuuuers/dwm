@@ -208,7 +208,7 @@ func _hospital_journey(bootstrap: Node, game: Node) -> void:
 	var buy: Button = shop.get("_buy_button")
 	if not _check(not buy.disabled, "wine purchase enabled"): return
 	buy.pressed.emit()
-	if not _check(shop.get("_purchase_result").get("ok", false), "Shop purchase: " + JSON.stringify(shop.get("_purchase_result"))): return
+	if not _check(game.money < 200, "wine purchase debited the player"): return
 	await _frames()
 	if not _check(current_scene != null and current_scene.scene_file_path == "res://scenes/hospital/HospitalScene.tscn", "ordinary Hospital host mounted"): return
 	var hospital: Node = current_scene

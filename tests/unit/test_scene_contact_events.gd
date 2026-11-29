@@ -37,6 +37,11 @@ func test_message_read_reply_resolve_only_actual_committed_receipts() -> void:
 	assert_false(STATE.validate_scene_facts(fixture.contacts, ["TEST.fact.reply"], fixture.registration, fixture.issuer).ok)
 	var command: Dictionary = prepared.value.command
 	assert_true(port.acknowledge_ordinary_reply(command, command.rendered_line).ok)
+	var presentation: RefCounted = fixture.make_presentation(port)
+	var projected: Dictionary = presentation.get_projection("lavinia", "en", "ja")
+	assert_true(projected.ok)
+	if projected.ok: assert_eq(projected.value.entries[1].texts, {"en": "TEST reply.", "ja": "TEST reply."})
+	assert_eq(presentation.get_projection("lavinia", "zh-CN").code, &"scene_contact_translation_unavailable")
 	var facts: Dictionary = STATE.validate_scene_facts(fixture.contacts,
 		["TEST.fact.message", "TEST.fact.read", "TEST.fact.reply"], fixture.registration, fixture.issuer)
 	assert_true(facts.ok)

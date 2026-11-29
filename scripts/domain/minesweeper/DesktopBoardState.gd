@@ -533,9 +533,13 @@ func _commit(candidate: Dictionary, owned_board: Variant) -> Dictionary:
 
 	_read_view = {}
 	_phase = String(candidate["phase_after"])
-	_identity = _dup_or_null(candidate.get("identity_after"))
+	if owned_board != null:
+		# An atomic move has already matched the live attempt and changes only its board.
+		_board = owned_board
+	else:
+		_identity = _dup_or_null(candidate.get("identity_after"))
+		_board = _prepare_board_slot(candidate.get("board_after"))
 	_candidate = _dup_or_null(candidate.get("candidate_after"))
-	_board = owned_board if owned_board != null else _prepare_board_slot(candidate.get("board_after"))
 	_settlement = _dup_or_null(candidate.get("settlement_after"))
 	_revision += 1
 	if _scene_snapshot_format:

@@ -160,3 +160,7 @@ At `9855403`, only a unit fixture invoked the tree-wide font scale, contrast, ta
 ## Minesweeper round start time
 
 The transient app-round marker records the context and difficulty. Its former wall-clock field had no consumer in the game, and the save whitelist already excluded the entire marker. The board owns its seeded layout and moves. SaveManager records the slot timestamp separately.
+
+## Contacts row presentation metadata
+
+At `8d508b7b`, ContactsPanel stored a second frozen presentation on each message margin. Only the Contacts fixture read that metadata. The panel validates the presentation on admission and displays the projected locale strings. Contacts keeps the frozen context used on reopening or restoring a message.

@@ -1198,6 +1198,7 @@ func test_atomic_move_adopts_the_fresh_reducer_board() -> void:
 		"kind": &"set_flag"}, next_board, true)
 	assert_true(applied.ok, str(applied))
 	if not applied.ok: return
+	assert_same(applied.value.identity, previous.identity)
 	assert_true(is_same(fixture.state.read_state().board.board, next_board))
 	assert_true(is_same(applied.value.board.board, next_board))
 	assert_true(next_board.flagged_indices.is_read_only())

@@ -350,13 +350,9 @@ func _scene_project(state: Dictionary, friend_id: String, primary: String, secon
 		for message: Dictionary in state.messages[friend]:
 			if message.direction == "incoming" and message.sequence > state.read_watermarks[friend]: unread[friend] = true
 			if friend != friend_id: continue
-			var texts := {}
-			for locale: String in [primary, secondary]:
-				if locale.is_empty(): continue
-				var resolved := CONTACT_STATE.scene_message_text(message, locale, definitions)
-				if not resolved.get("ok", false): return resolved
-				texts[locale] = resolved.value
-			entries.append({"id": message.message_id, "outgoing": message.direction == "outgoing", "texts": texts})
+			var texts := CONTACT_STATE.scene_message_texts(message, primary, secondary, definitions)
+			if not texts.ok: return texts
+			entries.append({"id": message.message_id, "outgoing": message.direction == "outgoing", "texts": texts.value})
 	var choices: Array = []
 	if friend_id != "":
 		var available := CONTACT_STATE._scene_reply_choices(state, friend_id, primary, definitions)

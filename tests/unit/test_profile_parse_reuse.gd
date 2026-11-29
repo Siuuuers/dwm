@@ -8,9 +8,9 @@ const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature
 
 class CountingProfile extends "res://autoload/ProfileManager.gd":
 	var validated_texts: Array[String] = []
-	func _checked_profile_text(text: String) -> Dictionary:
+	func _profile_text_validator(text: String) -> Dictionary:
 		validated_texts.append(text)
-		return super._checked_profile_text(text)
+		return super._profile_text_validator(text)
 
 var _entries_before: Dictionary
 
@@ -25,21 +25,28 @@ func _text(profile: Dictionary) -> String:
 	assert_true(encoded.ok, str(encoded))
 	return str(encoded.value)
 
-func test_repeated_profile_reads_are_detached_and_preserve_json_types() -> void:
+func test_reopened_profile_can_stage_captions_independently_of_cached_json() -> void:
 	var manager: Node = autofree(MANAGER.new())
 	var profile := SCHEMA.make_defaults()
 	var text := _text(profile)
-	var first: Dictionary = manager._profile_text_validator(text)
-	assert_true(first.ok, str(first))
-	if not first.ok: return
-	first.value.preferences.audio.music_volume = 0.25
-	first.value.visited_line_ids.append("caller-mutation")
-	var second: Dictionary = manager._profile_text_validator(text)
-	assert_true(second.ok, str(second))
-	assert_eq(second.value, profile)
-	assert_eq(typeof(second.value.preferences.audio.music_volume), TYPE_FLOAT)
-	second.value.preferences.clear()
-	assert_eq(manager._profile_text_validator(text).value, profile)
+	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new(
+		"profile-parse-reuse", preload("res://tests/support/FakeFileOps.gd").new({
+			"profile-parse-reuse/profile.json": text.to_utf8_buffer()}))
+	var loaded: Dictionary = manager.initialize(storage)
+	assert_true(loaded.ok, str(loaded))
+	if not loaded.ok: return
+	var checked: Dictionary = manager._profile_text_validator(text)
+	assert_eq(checked, {"ok": true, "code": &"ok", "value": profile})
+	var parsed: Dictionary = checked.value
+	assert_same(loaded.value, manager.get_profile_snapshot())
+	assert_true(loaded.value.visited_line_ids.is_read_only())
+	assert_eq(typeof(parsed.preferences.audio.music_volume), TYPE_FLOAT)
+	var beats: Array[Dictionary] = [preload("res://tests/support/DialogueLibraryFixture.gd").beat()]
+	assert_true(manager.stage_caption_history(beats, "").ok)
+	assert_true(manager.is_caption_variant_witnessed(beats[0]))
+	assert_eq(loaded.value, profile)
+	assert_eq(parsed, profile)
+	assert_same(manager._profile_text_validator(text).value, parsed)
 
 func test_atomic_write_validates_each_distinct_text_once_and_next_write_revalidates() -> void:
 	var manager: Node = autofree(CountingProfile.new())
@@ -56,7 +63,7 @@ func test_atomic_write_validates_each_distinct_text_once_and_next_write_revalida
 		assert_eq(manager.validated_texts.count(current), 1)
 		for text: String in manager.validated_texts:
 			assert_eq(manager.validated_texts.count(text), 1)
-		var admitted: Dictionary = manager._profile_text_validator(current)
+		var admitted: Dictionary = storage.reconcile("profile.json", manager._profile_text_validator)
 		assert_true(admitted.ok)
 		assert_eq(manager.validated_texts.count(current), 2)
 		assert_eq(admitted.value, manager.get_profile_snapshot())
