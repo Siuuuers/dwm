@@ -148,7 +148,7 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 	var root_request := {
 		"resolution_kind": resolution_kind,
 		"source_resolution_receipt_id": source_resolution_receipt_id,
-		"source_causal_day_instance_issuer_receipt": source_receipt.duplicate(true),
+		"source_causal_day_instance_issuer_receipt": source_receipt,
 	}
 
 	var prepared: Dictionary = _identity_issuer.call(&"prepare_causal_day_advance", root_request)
@@ -227,17 +227,14 @@ func commit_advance(candidate: Dictionary) -> Dictionary:
 	if not same_shape.get("ok", false):
 		return same_shape
 
-	var committed: Dictionary = _identity_issuer.call(
-		&"commit_causal_day_advance",
-		receipt.duplicate(true)
-	)
+	var committed: Dictionary = _identity_issuer.call(&"commit_causal_day_advance", receipt)
 	if not committed.get("ok", false):
 		return _map_commit_failure(committed)
 
 	return {
 		"ok": true,
 		"code": &"ok",
-		"value": {"day_advance_identity_receipt": (receipt as Dictionary).duplicate(true)},
+		"value": {"day_advance_identity_receipt": committed.value},
 	}
 
 

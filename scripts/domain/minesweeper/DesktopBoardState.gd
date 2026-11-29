@@ -35,10 +35,14 @@ const _PHASE_INVARIANTS := {
 	_PHASE_SETTLING: {"identity": true, "candidate": false, "board": true, "settlement": true},
 }
 
-const _CAPTURE_KEYS: Array[String] = [
+const _COMMON_CAPTURE_KEYS := [
 	"schema_version", "phase", "revision", "identity", "candidate", "board", "settlement",
-	"command_receipts", "terminal_receipts",
+	"command_receipts",
 ]
+const _TERMINAL_KEYS := ["terminal_receipts"]
+const _SCENE_PAYMENT_KEYS := ["settled_inspection", "round_paid"]
+const _CAPTURE_KEYS := _COMMON_CAPTURE_KEYS + _TERMINAL_KEYS
+const _SCENE_CAPTURE_KEYS := _COMMON_CAPTURE_KEYS + _SCENE_PAYMENT_KEYS
 
 var active_board_token: RefCounted
 var _phase: String = _PHASE_NONE
@@ -148,11 +152,7 @@ func _state_fields() -> Dictionary:
 
 
 func check_snapshot(snapshot: Dictionary) -> Dictionary:
-	var keys := _CAPTURE_KEYS.duplicate()
-	if _scene_payment_issuer != null or snapshot.has("settled_inspection"):
-		keys.erase("terminal_receipts")
-		keys.append("settled_inspection")
-		keys.append("round_paid")
+	var keys := _SCENE_CAPTURE_KEYS if _scene_payment_issuer != null or snapshot.has("settled_inspection") else _CAPTURE_KEYS
 	var shape := _BOARD_SCHEMA.check_keys(snapshot, keys, &"snapshot_member_set_invalid")
 	if not shape.get("ok", false):
 		return shape
@@ -183,7 +183,6 @@ func check_snapshot(snapshot: Dictionary) -> Dictionary:
 		if not payment_status.ok: return payment_status
 		var settled := _validate_scene_settlement(snapshot)
 		if not settled.ok: return settled
-	if snapshot.has("settled_inspection"):
 		var payments := _validate_current_scene_board(snapshot)
 		if not payments.ok: return payments
 	if not snapshot.has("settled_inspection") and phase in [_PHASE_PREPARING, _PHASE_PREPARED_UNSTARTED] \
@@ -597,13 +596,14 @@ func _compact_prior_command_results() -> void:
 
 
 
-func _validate_common(input: Dictionary) -> Dictionary:
+func _validate_common(input: Dictionary, allow_null_identity: bool = false) -> Dictionary:
 	if not input.has("transaction_id") or typeof(input["transaction_id"]) != TYPE_STRING \
 			or str(input["transaction_id"]).strip_edges().is_empty():
 		return _fail(&"invalid_transaction_id", "input.transaction_id must be a nonblank string", {})
 	if not input.has("expected_revision") or typeof(input["expected_revision"]) != TYPE_INT:
 		return _fail(&"invalid_expected_revision", "input.expected_revision must be an integer", {})
-	if not input.has("identity") or typeof(input["identity"]) != TYPE_DICTIONARY:
+	var identity: Variant = input.get("identity")
+	if not (identity is Dictionary or (allow_null_identity and identity == null)):
 		return _fail(&"invalid_identity", "input.identity is required", {})
 	if not input.has("request_fingerprint") or typeof(input["request_fingerprint"]) != TYPE_STRING \
 			or str(input["request_fingerprint"]).strip_edges().is_empty():
@@ -731,9 +731,9 @@ func prepare_paid_replacement(input: Dictionary, spec: Dictionary) -> Dictionary
 
 
 func prepare_shell_flag(input: Dictionary, shell: Dictionary) -> Dictionary:
+	if _phase == _PHASE_UNPAID: return prepare_unpaid_shell(input, str(_candidate.difficulty_id), shell)
 	var checked := _validate_shell_input(input)
 	if not checked.ok: return checked
-	if _phase == _PHASE_UNPAID: return prepare_unpaid_shell(input, str(_candidate.difficulty_id), shell)
 	if _phase != _PHASE_PAID: return _fail(&"shell_flag_requires_unstarted_phase", "", {})
 	var valid := _BOARD_SCHEMA.validate_shell(shell, int(_candidate.spec.width), int(_candidate.spec.height))
 	if not valid.ok: return valid
@@ -744,9 +744,7 @@ func prepare_shell_flag(input: Dictionary, shell: Dictionary) -> Dictionary:
 
 
 func _validate_shell_input(input: Dictionary) -> Dictionary:
-	var copy := input.duplicate()
-	if copy.get("identity") == null: copy["identity"] = {}
-	var checked := _validate_common(copy)
+	var checked := _validate_common(input, true)
 	if not checked.ok: return checked
 	checked = _check_revision(input)
 	if not checked.ok: return checked

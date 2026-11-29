@@ -363,12 +363,11 @@ func _commit_scene_entry(candidate: Dictionary) -> Dictionary:
 			_runtime_adapter.connect(signal_name, callback)
 	_scene_stage["installing"] = true
 	_scene_stage["install_in_call"] = true
-	var staged := _scene_stage.duplicate()
 	var installed: Dictionary
-	if staged.native_source != null:
-		installed = _runtime_adapter.install_scene_target(staged.candidate, candidate.narrative_checkpoint, staged.target, staged.native_source)
+	if _scene_stage.native_source != null:
+		installed = _runtime_adapter.install_scene_target(_scene_stage.candidate, candidate.narrative_checkpoint, _scene_stage.target, _scene_stage.native_source)
 	else:
-		installed = _runtime_adapter.install_scene_target(staged.candidate, candidate.narrative_checkpoint, staged.target)
+		installed = _runtime_adapter.install_scene_target(_scene_stage.candidate, candidate.narrative_checkpoint, _scene_stage.target)
 	_scene_stage["install_in_call"] = false
 	if not installed.ok:
 		if not _scene_stage.is_empty(): _scene_stage["native_failure"] = installed.duplicate(true)
@@ -442,6 +441,8 @@ const _ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const _EXECUTION_MODES: Array[StringName] = [&"canonical", &"rehearsal"]
 const _RESUME_CHECKPOINT_KEYS := ["content_version", "entry_id", "frozen_context", "stage", "transaction_id"]
+const _READING_CHECKPOINT_KEYS := ["content_version", "entry_id", "frozen_context", "stage", "transaction_id",
+	"manifest_fingerprint", "reading_session"]
 
 const _SAFE_MARKERS := [
 	"hospital_recovered",
@@ -2203,8 +2204,8 @@ func _record_line_presentation(expected_frontier: Dictionary) -> Dictionary:
 				var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
 				if bootstrap != null:
 					bootstrap.show_content_error.call_deferred(marked.duplicate(true))
-		var after := _line_presentation_context(expected_frontier)
 		if not _line_ack_fatal_failure.is_empty(): return _line_ack_fatal_failure.duplicate(true)
+		var after := _line_presentation_context(expected_frontier)
 		if not after.get("ok", false) or after.value != identity:
 			return _command_failure(&"presentation_frontier_changed")
 		if not marked.get("ok", false):
@@ -2831,10 +2832,7 @@ func _prepare_reading_checkpoint(checkpoint: Dictionary, entry_contexts: Diction
 		return prepare_scene_reading_candidate(expanded, entry_contexts)
 	var catalogue := _reading_catalogue_for_entry(str(checkpoint.get("entry_id", "")))
 	if catalogue == null: return _command_failure(&"reading_catalogue_unavailable")
-	var keys := _RESUME_CHECKPOINT_KEYS.duplicate()
-	keys.append("manifest_fingerprint")
-	keys.append("reading_session")
-	if not _exact_keys(checkpoint, keys) or not checkpoint.get("reading_session") is Dictionary \
+	if not _exact_keys(checkpoint, _READING_CHECKPOINT_KEYS) or not checkpoint.get("reading_session") is Dictionary \
 			or not checkpoint.get("entry_id") is String or not checkpoint.get("frozen_context") is Dictionary \
 			or typeof(checkpoint.get("content_version")) != TYPE_INT or checkpoint.content_version <= 0:
 		return _command_failure(&"reading_checkpoint_invalid")
@@ -2883,10 +2881,7 @@ func _validate_reading_entry(session: RefCounted, entry_id: String, context: Dic
 
 func prepare_scene_reading_candidate(expanded: Dictionary, entry_contexts: Dictionary = {}) -> Dictionary:
 	var checkpoint: Dictionary = expanded.value
-	var keys := _RESUME_CHECKPOINT_KEYS.duplicate()
-	keys.append("manifest_fingerprint")
-	keys.append("reading_session")
-	if not _exact_keys(checkpoint, keys) or not checkpoint.get("reading_session") is Dictionary \
+	if not _exact_keys(checkpoint, _READING_CHECKPOINT_KEYS) or not checkpoint.get("reading_session") is Dictionary \
 			or typeof(checkpoint.get("content_version")) != TYPE_INT or checkpoint.content_version <= 0 \
 			or not checkpoint.get("entry_id") is String or typeof(checkpoint.get("stage")) != TYPE_STRING \
 			or checkpoint.stage != "scene":

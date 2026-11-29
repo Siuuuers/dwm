@@ -6,7 +6,7 @@ const CATALOGUE := preload("res://scripts/narrative/DialogueLibraryCatalogue.gd"
 const DEFAULT_COPY := {"empty": "Dialogue appears here after you reach a passage in the story.",
 	"unread": "Unread dialogue", "thought": "Self-talk", "passage": "Passage dialogue"}
 var _profile: Object
-var _copy: Dictionary = DEFAULT_COPY.duplicate()
+var _copy: Dictionary = DEFAULT_COPY
 var _locale := "en"
 var _passages: Array = []
 var _selected := ""
@@ -27,7 +27,7 @@ func configure(profile: Object) -> void:
 			profile.preference_changed.connect(_on_preference_changed)
 
 func configure_copy(copy: Dictionary, locale: String) -> void:
-	_copy = copy.duplicate()
+	_copy = copy
 	_locale = locale
 	if is_node_ready(): refresh()
 

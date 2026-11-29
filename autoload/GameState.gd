@@ -4648,7 +4648,7 @@ func _prepare_scene_contact_read(friend_id: String, command_id: String, proof: D
 	if not prior.is_empty():
 		if prior.get("context", {}).get("identity") != context.value.identity or prior.context.scene_occurrence != context.value.scene_occurrence:
 			return _transaction_failure(&"scene_contact_command_conflict", "")
-		context.value = prior.context.duplicate(true)
+		context.value = prior.context
 	return _CONTACT_INVITATION_STATE.prepare_scene_read(contacts, friend_id, command_id,
 		proof, context.value, _identity_issuer)
 
@@ -4682,7 +4682,7 @@ func _commit_scene_contact_owned(kind: String, subject: String, id: String, proo
 		if not prior.is_empty():
 			if prior.get("context", {}).get("identity") != context.value.identity or prior.context.scene_occurrence != context.value.scene_occurrence:
 				return _transaction_failure(&"scene_contact_command_conflict", "")
-			context.value = prior.context.duplicate(true)
+			context.value = prior.context
 		prepared = _CONTACT_INVITATION_STATE.prepare_scene_message(contacts, subject, id, proof, context.value, _identity_issuer)
 	if not prepared.get("ok", false): return prepared
 	if contacts.transaction_receipts.has(id): return prepared

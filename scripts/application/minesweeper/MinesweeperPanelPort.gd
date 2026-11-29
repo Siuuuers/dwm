@@ -6,6 +6,7 @@ const BOARD_PORT := preload("res://scripts/application/minesweeper/MinesweeperPr
 const REGISTER := preload("res://scripts/application/minesweeper/MinesweeperRegisterQuery.gd")
 const ASSIGNMENTS := preload("res://scripts/application/minesweeper/MinesweeperAssignmentsQuery.gd")
 const PLAY_ACTIONS: Array[String] = ["reveal", "flag", "drag", "assignments", "rules"]
+const PLAY_ACTIONS_WITH_NEW_BOARD: Array[String] = ["reveal", "flag", "drag", "assignments", "rules", "new_board"]
 const SETTLED_ACTIONS: Array[String] = ["new_board", "assignments", "rules"]
 
 var _owner: Object = null
@@ -85,8 +86,7 @@ func pull() -> Dictionary:
 	if not configuration.get("ok", false): return _unavailable()
 	var actions: Array[String] = []
 	if not register.value.custody:
-		actions.assign(PLAY_ACTIONS)
-		if configuration.value.new_board_enabled: actions.append("new_board")
+		actions = PLAY_ACTIONS_WITH_NEW_BOARD if configuration.value.new_board_enabled else PLAY_ACTIONS
 		register.value.difficulty_enabled = configuration.value.difficulty_enabled
 	return _present_success({
 		"board": board.value, "register": register.value,
@@ -225,7 +225,7 @@ func _terminal_view(board: Dictionary, prior_register: Dictionary, assignments: 
 	return {
 		"board": board, "register": register,
 		"assignments": assignments,
-		"actions": SETTLED_ACTIONS.duplicate() if settled else [],
+		"actions": SETTLED_ACTIONS if settled else [],
 		"settled": settled,
 	}
 
@@ -263,9 +263,7 @@ func _routine_view(board: Dictionary, context: Dictionary, inputs: Dictionary,
 		"no_flag": context.no_flag, "custody": false,
 		"difficulty_enabled": configuration.difficulty_enabled,
 	}
-	var actions: Array[String] = []
-	actions.assign(PLAY_ACTIONS)
-	if configuration.new_board_enabled: actions.append("new_board")
+	var actions := PLAY_ACTIONS_WITH_NEW_BOARD if configuration.new_board_enabled else PLAY_ACTIONS
 	return {
 		"board": board, "register": register,
 		"assignments": inputs.assignments, "actions": actions, "settled": false,

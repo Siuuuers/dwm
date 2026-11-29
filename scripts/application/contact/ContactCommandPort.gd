@@ -198,7 +198,7 @@ func _scene_context() -> Dictionary:
 	if not _SCENE_STATE._has_exact_keys(context, _SCENE_STATE._SCENE_CONTEXT_KEYS) \
 			or not _SCENE_STATE._s_json(context) or context.contacts_sha256 != _SCENE_STATE._s_hash(_game_state.get("contacts")):
 		return _fail(&"scene_contact_context_invalid", "")
-	return {"ok": true, "value": context.duplicate(true)}
+	return captured
 
 func _scene_issue() -> Dictionary:
 	if _identity_issuer == null: return _fail(&"contact_command_port_unconfigured", "")

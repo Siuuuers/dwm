@@ -112,11 +112,9 @@ func prepare(checkpoint_inputs: Dictionary, checkpoint_kind: StringName, disk_wr
 	var readiness := _readiness()
 	if not readiness.is_empty():
 		return readiness
-	var keys: Array = checkpoint_inputs.keys()
-	keys.sort()
-	var expected := CHECKPOINT_INPUT_KEYS.duplicate()
-	expected.sort()
-	if keys != Array(expected):
+	if checkpoint_inputs.size() != CHECKPOINT_INPUT_KEYS.size() or not checkpoint_inputs.has_all(CHECKPOINT_INPUT_KEYS):
+		var keys := checkpoint_inputs.keys()
+		keys.sort()
 		return _fail(&"invalid_checkpoint_inputs", "unexpected input keys: " + str(keys))
 	if disk_write not in DISK_WRITES:
 		return _fail(&"invalid_disk_write", str(disk_write))

@@ -8,9 +8,6 @@ const WORKSHEET := preload("res://scripts/ui/minesweeper/MinesweeperWorksheet.gd
 const DOCK := preload("res://scripts/ui/minesweeper/MinesweeperDock.gd")
 const SHEET := preload("res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd")
 const LAYOUT := preload("res://scripts/ui/minesweeper/MinesweeperWorksheetLayout.gd")
-const PLAY_ACTIONS := ["reveal","flag","drag","assignments","rules"]
-const SETTLED_ACTIONS := ["new_board","assignments","rules"]
-const ACTIONS := PLAY_ACTIONS+SETTLED_ACTIONS
 
 var _scene_presentation := false
 var register: Control
@@ -152,24 +149,18 @@ func _valid(value: Dictionary) -> bool:
 	if value.assignments.size() != 9: return false
 	for claimed: Variant in value.assignments:
 		if typeof(claimed) != TYPE_BOOL: return false
-	var seen: Array = []
 	for action: Variant in value.actions:
-		if typeof(action) != TYPE_STRING or action not in ACTIONS or action in seen: return false
-		seen.append(action)
+		if typeof(action) != TYPE_STRING: return false
 	if value.settled:
-		return value.board.terminal and value.board.custody and seen == SETTLED_ACTIONS
+		return value.board.terminal and value.board.custody and value.actions == MinesweeperPanelPort.SETTLED_ACTIONS
 	if value.board.custody:
 		return value.actions.is_empty() and value.register.get("difficulty_enabled") == []
-	var expected: Array = PLAY_ACTIONS.duplicate()
-	if "new_board" in seen:
-		var touched := false
+	if value.board.terminal: return false
+	if value.actions == MinesweeperPanelPort.PLAY_ACTIONS: return true
+	if value.actions == MinesweeperPanelPort.PLAY_ACTIONS_WITH_NEW_BOARD:
 		for cell: Dictionary in value.board.cells:
-			if cell.face == "revealed":
-				touched = true
-				break
-		if not touched: return false
-		expected.append("new_board")
-	return not value.board.terminal and seen == expected
+			if cell.face == "revealed": return true
+	return false
 
 func _measure(value: Dictionary, locale: String, percent: int, large: bool, palette: StringName,
 		high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: Variant = 1, scene: bool = false) -> Dictionary:

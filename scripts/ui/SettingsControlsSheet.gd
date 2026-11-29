@@ -368,8 +368,8 @@ func _track(event: InputEvent) -> void:
 		return
 	if event.pressed:
 		if not event is InputEventKey or not event.echo:
-			_held[id] = event.duplicate()
 			_last_activation = event.duplicate()
+			_held[id] = _last_activation
 	else:
 		_held.erase(id)
 		_suppressed_events.erase(id)

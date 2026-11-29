@@ -160,11 +160,9 @@ static func create(
 	})
 
 static func from_dict(data: Dictionary) -> Dictionary:
-	var keys := data.keys()
-	keys.sort()
-	var expected_plan_keys := PLAN_KEYS.duplicate()
-	expected_plan_keys.sort()
-	if keys != expected_plan_keys:
+	if data.size() != PLAN_KEYS.size() or not data.has_all(PLAN_KEYS):
+		var keys := data.keys()
+		keys.sort()
 		return _fail(&"invalid_plan_shape", "unexpected top-level keys: " + str(keys))
 	if typeof(data["committed_schedule"]) != TYPE_DICTIONARY:
 		return _fail(&"invalid_committed_schedule", "committed_schedule must be an object")
@@ -200,11 +198,9 @@ static func from_dict(data: Dictionary) -> Dictionary:
 		if typeof(raw_stages[index]) != TYPE_DICTIONARY:
 			return _fail(&"invalid_stage_shape", "stage %d is not an object" % index)
 		var stage := (raw_stages[index] as Dictionary).duplicate(true)
-		var stage_keys := stage.keys()
-		stage_keys.sort()
-		var expected_stage_keys := STAGE_KEYS.duplicate()
-		expected_stage_keys.sort()
-		if stage_keys != expected_stage_keys:
+		if stage.size() != STAGE_KEYS.size() or not stage.has_all(STAGE_KEYS):
+			var stage_keys := stage.keys()
+			stage_keys.sort()
 			return _fail(&"invalid_stage_shape", "unexpected stage keys: " + str(stage_keys))
 		var stage_id := str(stage["stage_id"])
 		if stage_id != expected[index]:
@@ -230,11 +226,9 @@ static func from_dict(data: Dictionary) -> Dictionary:
 			if typeof(stage["substages"][sub_index]) != TYPE_DICTIONARY:
 				return _fail(&"invalid_substage_shape", "substage %d is not an object" % sub_index)
 			var substage := stage["substages"][sub_index] as Dictionary
-			var substage_keys := substage.keys()
-			substage_keys.sort()
-			var expected_substage_keys := SUBSTAGE_KEYS.duplicate()
-			expected_substage_keys.sort()
-			if substage_keys != expected_substage_keys:
+			if substage.size() != SUBSTAGE_KEYS.size() or not substage.has_all(SUBSTAGE_KEYS):
+				var substage_keys := substage.keys()
+				substage_keys.sort()
 				return _fail(&"invalid_substage_shape", "unexpected substage keys: " + str(substage_keys))
 			var substage_id := str(substage["substage_id"])
 			var parts := substage_id.split(":")

@@ -396,9 +396,8 @@ static func _canonical_key_order(keys: Array) -> Variant:
 			var codepoint := name.unicode_at(index)
 			if codepoint < 0x20 or codepoint > 0x7E:
 				return null
-	var ordered: Array = keys.duplicate()
-	ordered.sort()
-	return ordered
+	keys.sort()
+	return keys
 
 
 func _canonical_cache_entry(profile: Dictionary) -> Dictionary:
@@ -538,12 +537,8 @@ func _first_missing_capability(candidate: Object) -> String:
 
 
 func _mismatched_members(value: Dictionary, expected: Array) -> String:
-	var actual_keys: Array = value.keys()
-	actual_keys.sort()
-	var wanted_keys: Array = expected.duplicate()
-	wanted_keys.sort()
-	if actual_keys != wanted_keys:
-		return "member set must be exactly " + str(wanted_keys)
+	if value.size() != expected.size() or not value.has_all(expected):
+		return "member set must be exactly " + str(expected)
 	return ""
 
 

@@ -128,9 +128,7 @@ static func _validate_desktop_shape(snapshot_input: Dictionary) -> String:
 	var desktop: Dictionary = snapshot_input["desktop"]
 	var keys: Array = desktop.keys()
 	keys.sort()
-	var expected := _DESKTOP_KEYS.duplicate()
-	expected.sort()
-	if keys != expected:
+	if keys != _DESKTOP_KEYS:
 		return "snapshot_input.desktop must carry exactly {board,consequence}, saw: " + str(keys)
 	if typeof(desktop["board"]) != TYPE_DICTIONARY or typeof(desktop["consequence"]) != TYPE_DICTIONARY:
 		return "snapshot_input.desktop.board and .consequence must both be objects"

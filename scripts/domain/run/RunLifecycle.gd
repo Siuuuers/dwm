@@ -408,11 +408,9 @@ func complete_ending() -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 func prepare_terminal_handoff(request: Dictionary) -> Dictionary:
-	var keys := request.keys()
-	keys.sort()
-	var expected := TERMINAL_HANDOFF_REQUEST_KEYS.duplicate()
-	expected.sort()
-	if keys != expected:
+	if request.size() != TERMINAL_HANDOFF_REQUEST_KEYS.size() or not request.has_all(TERMINAL_HANDOFF_REQUEST_KEYS):
+		var keys := request.keys()
+		keys.sort()
 		return _fail(&"invalid_terminal_handoff_request",
 			"unexpected terminal handoff request keys: " + str(keys))
 	if typeof(request["source_kind"]) != TYPE_STRING \
@@ -584,11 +582,9 @@ func commit_restore(candidate: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 func _validate_lifecycle_dict(data: Dictionary) -> String:
-	var keys := data.keys()
-	keys.sort()
-	var expected := LIFECYCLE_KEYS.duplicate()
-	expected.sort()
-	if keys != expected:
+	if data.size() != LIFECYCLE_KEYS.size() or not data.has_all(LIFECYCLE_KEYS):
+		var keys := data.keys()
+		keys.sort()
 		return "unexpected lifecycle keys: " + str(keys)
 	if typeof(data["dark_mode"]) != TYPE_BOOL:
 		return "dark_mode must be a Boolean"
@@ -704,11 +700,7 @@ static func _validate_condition_lifecycle(data: Dictionary) -> String:
 	return ""
 
 static func _validate_terminal_intent_handoff(handoff: Dictionary) -> String:
-	var keys := handoff.keys()
-	keys.sort()
-	var expected := TERMINAL_INTENT_HANDOFF_KEYS.duplicate()
-	expected.sort()
-	if keys != expected:
+	if handoff.size() != TERMINAL_INTENT_HANDOFF_KEYS.size() or not handoff.has_all(TERMINAL_INTENT_HANDOFF_KEYS):
 		return "terminal_intent_handoff has an unexpected member set"
 	if typeof(handoff["schema_version"]) != TYPE_INT \
 			or int(handoff["schema_version"]) != TERMINAL_HANDOFF_SCHEMA_VERSION:
@@ -751,11 +743,7 @@ static func _validate_desktop_identity(data: Dictionary) -> String:
 	if typeof(data["causal_day_instance_issuer_receipt"]) != TYPE_DICTIONARY:
 		return "causal_day_instance_issuer_receipt must be an object"
 	var receipt: Dictionary = data["causal_day_instance_issuer_receipt"]
-	var receipt_keys: Array = receipt.keys()
-	receipt_keys.sort()
-	var expected_receipt_keys: Array = _ISSUER_RECEIPT_KEYS.duplicate()
-	expected_receipt_keys.sort()
-	if receipt_keys != expected_receipt_keys:
+	if receipt.size() != _ISSUER_RECEIPT_KEYS.size() or not receipt.has_all(_ISSUER_RECEIPT_KEYS):
 		return "causal_day_instance_issuer_receipt has an unexpected member set"
 	if str(receipt.get("purpose", "")) != "causal_day_instance":
 		return "causal_day_instance_issuer_receipt.purpose must be causal_day_instance"
@@ -765,23 +753,15 @@ static func _validate_desktop_identity(data: Dictionary) -> String:
 		if typeof(data["restore_provenance"]) != TYPE_DICTIONARY:
 			return "restore_provenance must be null or an object"
 		var provenance: Dictionary = data["restore_provenance"]
-		var provenance_keys: Array = provenance.keys()
-		provenance_keys.sort()
-		var expected_provenance_keys: Array = RESTORE_PROVENANCE_KEYS.duplicate()
-		expected_provenance_keys.sort()
-		if provenance_keys != expected_provenance_keys:
+		if provenance.size() != RESTORE_PROVENANCE_KEYS.size() or not provenance.has_all(RESTORE_PROVENANCE_KEYS):
 			return "restore_provenance has an unexpected member set"
 	return ""
 
 static func _validate_ending_plan(plan: Dictionary) -> String:
-	var keys := plan.keys()
-	keys.sort()
-	var legacy_keys := ENDING_PLAN_KEYS.duplicate()
-	legacy_keys.sort()
-	var ordered_keys := ORDERED_ENDING_PLAN_KEYS.duplicate()
-	ordered_keys.sort()
-	var ordered := keys == ordered_keys
-	if not ordered and keys != legacy_keys:
+	var ordered := plan.size() == ORDERED_ENDING_PLAN_KEYS.size() and plan.has_all(ORDERED_ENDING_PLAN_KEYS)
+	if not ordered and (plan.size() != ENDING_PLAN_KEYS.size() or not plan.has_all(ENDING_PLAN_KEYS)):
+		var keys := plan.keys()
+		keys.sort()
 		return "unexpected ending-plan keys: " + str(keys)
 	if typeof(plan["ending_id"]) != TYPE_STRING or str(plan["ending_id"]).is_empty():
 		return "ending_id must be a nonempty String"
