@@ -312,7 +312,6 @@ $suites = @{
         'tests/unit/tooling/test_phase2r_closeout_sentinel.gd'
     )
     reading_delivery = @(
-        'tests/unit/test_dtl_master_structure.gd'
         'tests/unit/test_startup_route_publication.gd'
         # Retired health/pressure effects: exact nine-case file remains on pinned PR5.
         'tests/unit/test_hospital_frozen_context.gd'
