@@ -4010,8 +4010,8 @@ func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = 
 		var issued: Dictionary = _identity_issuer.issue_deferred(&"transaction_id")
 		var resumed: Dictionary = issued
 		if issued.ok:
-			var trigger := {"scene_event": {"semantic": {"source": context.value.source.duplicate(true)},
-				"result": resolved.value.duplicate(true)}}
+			var trigger := {"scene_event": {"semantic": {"source": context.value.source},
+				"result": resolved.value}}
 			resumed = _admit_scene_target_owned(resolved.value.target_id, issued.value.token, lease, {}, trigger)
 		var released: Dictionary = _mutation_gate.release(&"causal_transaction", lease)
 		return resumed if released.ok else released
@@ -4042,7 +4042,7 @@ func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = 
 	else:
 		var issued: Dictionary = _identity_issuer.issue_deferred(&"transaction_id")
 		if not issued.get("ok", false): return issued
-		event = {"schema_version": 2, "source": current.value.source.duplicate(true),
+		event = {"schema_version": 2, "source": current.value.source,
 			"event_id": marker.value.marker_id, "kind": ("thought.select" if marker.value.kind == "thought.options" else "thought.accept") if accept_thought else marker.value.kind, "payload": marker.value.payload.duplicate(true),
 			"ordinal": current.value.next_ordinal, "predecessor": current.value.predecessor,
 			"command_id": issued.value.token, "issuer_receipt": issued.value.issuer_receipt,
