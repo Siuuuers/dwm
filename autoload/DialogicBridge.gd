@@ -1899,11 +1899,11 @@ func configure_skip_context(profile: Object, mode: StringName) -> Dictionary:
 				owners[atom.line_id] = entry.entry_id
 		for signal_record: Dictionary in ids.value.signals:
 			if not scene_registry and signal_record.signal_id == "history.line.witness":
-				_line_witness_stages = signal_record.allowed_source_stages.duplicate()
+				_line_witness_stages = signal_record.allowed_source_stages
 		_skip_line_owners = owners
 	if _skip_profile != profile:
 		_line_presentation.clear()
-		_line_ack_fatal_failure.clear()
+		_line_ack_fatal_failure = {}
 	_skip_profile = profile
 	_skip_mode = mode
 	return {"ok": true, "code": &"ok",
@@ -2203,7 +2203,7 @@ func _record_line_presentation(expected_frontier: Dictionary) -> Dictionary:
 			if is_inside_tree():
 				var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
 				if bootstrap != null:
-					bootstrap.show_content_error.call_deferred(marked.duplicate(true))
+					bootstrap.show_content_error.call_deferred(_line_ack_fatal_failure)
 		if not _line_ack_fatal_failure.is_empty(): return _line_ack_fatal_failure.duplicate(true)
 		var after := _line_presentation_context(expected_frontier)
 		if not after.get("ok", false) or after.value != identity:
@@ -3288,9 +3288,8 @@ func capture_pause_frontier(timeline_id: String = "") -> Dictionary:
 		if not guarded.get("ok", false): return guarded
 	var captured: Dictionary = _capture_presentation_frontier()
 	if not captured.get("ok", false): return captured
-	var frontier: Dictionary = captured.value.duplicate()
-	frontier.erase("paused")
-	return {"ok": true, "code": &"ok", "value": frontier}
+	captured.value.erase("paused")
+	return {"ok": true, "code": &"ok", "value": captured.value}
 
 
 func begin_suspend(handle: Dictionary) -> Dictionary:
@@ -3312,7 +3311,7 @@ func begin_suspend(handle: Dictionary) -> Dictionary:
 	var runtime_before: Dictionary = _capture_presentation_frontier()
 	if not runtime_before.get("ok", false): return _pause_failure(&"pause_frontier_unavailable")
 	_pause_handle = handle.duplicate()
-	_pause_frontier = runtime_before.value.duplicate()
+	_pause_frontier = runtime_before.value
 	_pause_changing = true
 	var paused: Dictionary = _set_presentation_paused(true)
 	var after := capture_pause_frontier()
@@ -4362,7 +4361,7 @@ func hold_computer_captions(host: Node) -> Dictionary:
 	if not before.get("ok", false): return before
 	_computer_hold_host = weakref(host)
 	_computer_hold_session = _reading_session
-	_computer_hold_frontier = before.value.duplicate()
+	_computer_hold_frontier = before.value
 	_computer_hold_changing = true
 	var held: Dictionary = _set_presentation_paused(true)
 	var exact := _computer_frontier_matches(true)

@@ -364,8 +364,8 @@ static func _validate_scene_plan_shape(plan: Dictionary) -> Dictionary:
 	elif target.caption != null: return _fail(&"reading_next_destination_invalid")
 	return {"ok": true}
 
-static func _scene_projection(plan: Dictionary, phase: String, detach: bool = true) -> Dictionary:
-	if phase == "source": return plan.source_reading.duplicate(true) if detach else plan.source_reading
+static func _scene_projection(plan: Dictionary, phase: String, detach_destination: bool = true) -> Dictionary:
+	if phase == "source": return plan.source_reading
 	var result: Dictionary = plan.source_reading.duplicate()
 	result.ledger = result.ledger.duplicate()
 	var captions: Array = result.ledger.captions if plan.traversed_captions.is_empty() else plan.traversed_captions
@@ -383,9 +383,9 @@ static func _scene_projection(plan: Dictionary, phase: String, detach: bool = tr
 			result.boundary = "between_entries"
 			result.frontier = {}
 	result.ledger.captions = [] if captions.is_empty() else [captions.back()]
-	if detach: result = result.duplicate(true)
+	if detach_destination: result = result.duplicate(true)
 	if result.has("player_progress") and (not plan.traversed_captions.is_empty() or plan.destination.kind == "line"):
-		if not detach: result.player_progress = result.player_progress.duplicate(true)
+		if not detach_destination: result.player_progress = result.player_progress.duplicate(true)
 		for row: Dictionary in plan.traversed_captions:
 			append_player_caption(result.player_progress, row.beat.owning_entry_id, row.beat.line_id,
 				result.player_progress.story_day)

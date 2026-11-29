@@ -268,8 +268,8 @@ static func _group_context(entry_id: String, variation: String, target: Variant,
 	var fields := _constants(entry_id)
 	if fields.get("entry_role") != "group_contact_offer": return _fail(&"contacts_frozen_entry_unavailable")
 	fields.merge({"group_action_state": group.get("state"), "inviter_id": group.get("inviter_id"),
-		"target_participant_id": target, "opened_ids": group.get("opened_ids", []).duplicate(),
-		"replied_ids": group.get("replied_ids", []).duplicate(), "contact_variation": variation})
+		"target_participant_id": target, "opened_ids": group.get("opened_ids", []),
+		"replied_ids": group.get("replied_ids", []), "contact_variation": variation})
 	return FROZEN.build(entry_id, fields)
 
 static func _followup(state: Dictionary, friend: String, message: Dictionary, entry_id: String, missed: Array) -> Dictionary:
