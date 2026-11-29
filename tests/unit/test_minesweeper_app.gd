@@ -259,7 +259,7 @@ func test_hide_cancels_pending_touch_without_a_delayed_flag_or_release_action() 
 	assert_true(_app.prepare_return_home().ok)
 	_app.hide_window()
 	assert_false(grid.has_held_touch())
-	grid._process(1.0)
+	grid._update_long_press(grid._long_press_at_usec + 500000)
 	touch.pressed = false
 	_viewport.push_input(touch,true)
 	assert_true(_port.commands.is_empty())
@@ -462,7 +462,7 @@ func test_focus_loss_clears_held_keyboard_confirmation_and_pending_touch() -> vo
 	assert_true(grid.has_held_touch())
 	_app._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	assert_false(grid.has_held_touch())
-	grid._process(1.0)
+	grid._update_long_press(grid._long_press_at_usec + 500000)
 	touch.pressed = false
 	_viewport.push_input(touch,true)
 	assert_eq(_port.commands.size(),2,"A touch canceled by focus loss cannot flag later or activate on release.")

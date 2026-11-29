@@ -436,7 +436,6 @@ func start_minesweeper_app_round(difficulty: String) -> Dictionary:
 	unfinished_minesweeper_result = {
 		"context": "app",
 		"difficulty": difficulty,
-		"started_at_unix": Time.get_unix_time_from_system(),
 	}
 	return unfinished_minesweeper_result
 
@@ -3099,11 +3098,11 @@ func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = 
 		var issued: Dictionary = _identity_issuer.issue_deferred(&"transaction_id")
 		if not issued.get("ok", false): return issued
 		event = {"schema_version": 2, "source": current.value.source,
-			"event_id": marker.value.marker_id, "kind": ("thought.select" if marker.value.kind == "thought.options" else "thought.accept") if accept_thought else marker.value.kind, "payload": marker.value.payload.duplicate(true),
+			"event_id": marker.value.marker_id, "kind": ("thought.select" if marker.value.kind == "thought.options" else "thought.accept") if accept_thought else marker.value.kind, "payload": marker.value.payload,
 			"ordinal": current.value.next_ordinal, "predecessor": current.value.predecessor,
 			"command_id": issued.value.token, "issuer_receipt": issued.value.issuer_receipt,
 			"playback_token": current.value.playback_token}
-		if event.kind == "thought.select": event.payload["choice_id"] = choice_id
+		if event.kind == "thought.select": event.payload = marker.value.payload.merged({"choice_id": choice_id})
 	var session := capture_live_session()
 	if not session.ok: return session
 	var accepted: Dictionary = _scene_event_bridge.dispatch_scene_event(session.value, event)

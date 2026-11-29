@@ -331,9 +331,9 @@ func test_synchronous_long_press_publication_retains_touch_gate_and_all_cell_nod
 	touch.pressed = true
 	panel.get_viewport().push_input(touch,true)
 	assert_true(panel.worksheet.grid.has_held_touch())
-	panel.worksheet.grid._process(0.499)
+	panel.worksheet.grid._update_long_press(panel.worksheet.grid._long_press_at_usec - 1000)
 	assert_true(port.calls.is_empty())
-	panel.worksheet.grid._process(0.001)
+	panel.worksheet.grid._update_long_press(panel.worksheet.grid._long_press_at_usec)
 	assert_eq(port.calls,[{"action":"flag","index":2,"revision":0}])
 	assert_eq(panel.public_view.board.cells[2].mark,"flag")
 	assert_eq(panel.public_view.register.no_flag,"lost")

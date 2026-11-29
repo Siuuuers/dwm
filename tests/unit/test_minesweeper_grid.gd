@@ -305,9 +305,9 @@ func test_touch_short_tap_long_press_and_pan_are_mutually_exclusive() -> void:
 	touch.pressed = true
 	grid._gui_input(touch)
 	assert_true(grid.cell_nodes[0].pressed,"A legal pending Reveal tap shows Press chrome.")
-	grid._process(0.49)
+	grid._update_long_press(grid._long_press_at_usec - 10000)
 	assert_signal_emit_count(grid,"cell_action_requested",0)
-	grid._process(0.011)
+	grid._update_long_press(grid._long_press_at_usec + 1000)
 	assert_signal_emitted_with_parameters(grid,"cell_action_requested",[&"flag",0,7])
 	touch.pressed = false
 	grid._gui_input(touch)
@@ -320,7 +320,7 @@ func test_touch_short_tap_long_press_and_pan_are_mutually_exclusive() -> void:
 	drag.relative = Vector2(9,0)
 	grid._gui_input(drag)
 	assert_false(grid.cell_nodes[0].pressed,"Crossing pan slop clears Press chrome.")
-	grid._process(1.0)
+	grid._update_long_press(grid._long_press_at_usec + 500000)
 	assert_signal_emitted_with_parameters(grid,"pan_requested",[Vector2(9,0)])
 	touch.position = Vector2(20,10)
 	touch.pressed = false
@@ -334,6 +334,24 @@ func test_touch_short_tap_long_press_and_pan_are_mutually_exclusive() -> void:
 	grid._gui_input(touch)
 	assert_signal_emitted_with_parameters(grid,"cell_action_requested",[&"reveal",0,7])
 	assert_signal_emit_count(grid,"cell_action_requested",2)
+
+func test_release_resolves_same_cell_command_with_or_without_a_frame_at_the_hold_deadline() -> void:
+	var grid := _grid()
+	assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+	var commands: Array = []
+	grid.cell_action_requested.connect(func(action: StringName, index: int, revision: int):
+		commands.append([action, index, revision]))
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(10, 10)
+	for duration: int in [499_999, 500_000, 510_000]:
+		for render_before_release: bool in [false, true]:
+			commands.clear()
+			touch.pressed = true
+			grid._handle_touch(touch, 1_000_000)
+			if render_before_release: grid._update_long_press(1_000_000 + duration)
+			touch.pressed = false
+			grid._handle_touch(touch, 1_000_000 + duration)
+			assert_eq(commands, [[&"reveal" if duration < 500_000 else &"flag", 0, 7]])
 
 func test_touch_press_chrome_requires_current_mode_primary_action() -> void:
 	var grid: Control = _grid()
@@ -423,7 +441,7 @@ func test_long_press_refresh_keeps_release_gate_until_same_finger_lifts() -> voi
 	touch.position = Vector2(10,10)
 	touch.pressed = true
 	grid._gui_input(touch)
-	grid._process(0.5)
+	grid._update_long_press(grid._long_press_at_usec)
 	assert_eq(grid._touch_id,4,"Synchronous projection replacement retains the release gate.")
 	var mouse: InputEventMouseButton = InputEventMouseButton.new()
 	mouse.device = 0
@@ -598,7 +616,7 @@ func test_interaction_block_cancels_real_touch_and_ignores_input_without_changin
 	assert_false(grid.has_held_touch())
 	assert_eq(grid.focus_mode,Control.FOCUS_NONE)
 	assert_false(grid.has_focus())
-	grid._process(1.0)
+	grid._update_long_press(grid._long_press_at_usec + 500000)
 	touch.pressed = false
 	viewport.push_input(touch,true)
 	var click := InputEventMouseButton.new()
