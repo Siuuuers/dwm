@@ -42,6 +42,19 @@ func test_font_paths_cover_real_fallbacks_and_are_detached() -> void:
 	owner.free()
 
 
+func test_standalone_root_prepares_korean_font_from_shipped_manifest() -> void:
+	var presentation := ROOT.new()
+	var target := Control.new()
+	presentation._target = target
+	var plan: Dictionary = presentation.prepare_presentation({"locale_id": "ko", "font_profile": "ko_pixel", "layout_direction": "ltr"})
+	assert_true(plan.ok, str(plan))
+	if plan.ok:
+		var source := preload("res://localization/fonts/ko.tres") as FontVariation
+		assert_eq(plan.value.theme.default_font.base_font, source.base_font)
+	presentation.free()
+	target.free()
+
+
 func test_real_pending_root_can_prepare_fonts_during_initialization() -> void:
 	var files := preload("res://tests/support/FakeFileOps.gd").new()
 	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new("font-test", files)
