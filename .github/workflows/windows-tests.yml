@@ -1081,6 +1081,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/evidence/*
+            /evidence/.gdignore
+            /evidence/phase_2r/current_ci_20261023/final_retention/run39988834004/original-12517208437.zip
           # Defer credential removal until the post-job cleanup, after the
           # malformed gitlinks are removed from this disposable runner's index.
           persist-credentials: true

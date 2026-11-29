@@ -939,6 +939,14 @@ class ReadabilityCoverageTests(unittest.TestCase):
                 'evidence/phase_2r/old/nested/screenshot.png'}
         self.assert_checkout_paths(checkout, keep, omit)
 
+    def test_matched_startup_checkout_retains_the_comparison_workload(self):
+        job = WORKFLOW.split('\n  startup-load-comparison:', 1)[1].split('\n  windows-export:', 1)[0]
+        checkout = job.split('      - uses: actions/checkout@', 1)[1].split('      - name:', 1)[0]
+        folder = 'evidence/phase_2r/current_ci_20261023/final_retention/run39988834004/'
+        keep = {'project.godot', 'autoload/GameState.gd', 'tools/testing/Invoke-StartupLoadComparison.ps1',
+                'evidence/.gdignore', folder + 'original-12517208437.zip'}
+        self.assert_checkout_paths(checkout, keep, {folder + 'other.zip', 'evidence/old/archive.zip'})
+
     def test_public_surface_checkout_retains_contracts_and_complete_scan_roots(self):
         job = re.split(r'\n  [a-z][\w-]*:', WORKFLOW.split('\n  public-surfaces:', 1)[1])[0]
         checkout = job.split('      - uses: actions/checkout@v7', 1)[1].split('      - name:', 1)[0]
