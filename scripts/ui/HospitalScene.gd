@@ -44,77 +44,12 @@ static func art_participants(contacts: Dictionary, context: Dictionary, committe
 
 var _presentation_port: Object = null
 var _presentation_command: Dictionary = {}
-var _completion_recovery: WitnessedTransportRecovery
-var _completion_retry: Callable
-var _completion_admission: Callable
-
-
-func show_completion_recovery(retry: Callable, admission: Callable) -> bool:
-	if not retry.is_valid() or not admission.is_valid() or admission.call() != true:
-		return false
-	_completion_retry = retry
-	_completion_admission = admission
-	if not is_instance_valid(_completion_recovery):
-		var layer := CanvasLayer.new()
-		layer.layer = 90
-		add_child(layer)
-		_completion_recovery = preload("res://scenes/ui/witnessed/WitnessedTransportRecovery.tscn").instantiate()
-		layer.add_child(_completion_recovery)
-		if not _completion_recovery.bind_owners(get_node_or_null("/root/LocalizationManager"),
-				get_node_or_null("/root/InputManager"), _completion_retry_admitted):
-			layer.queue_free()
-			_completion_recovery = null
-			return false
-		_completion_recovery.retry_requested.connect(_retry_completion)
-		var profile := get_node_or_null("/root/ProfileManager")
-		var localization := get_node_or_null("/root/LocalizationManager")
-		if profile != null: profile.preference_changed.connect(_on_recovery_preference_changed)
-		if localization != null: localization.locale_changed.connect(_refresh_completion_recovery)
-	return _refresh_completion_recovery()
-
-
-func dismiss_completion_recovery() -> void:
-	_completion_retry = Callable()
-	_completion_admission = Callable()
-	if is_instance_valid(_completion_recovery): _completion_recovery.dismiss()
-
-
-func _completion_retry_admitted() -> bool:
-	return is_inside_tree() and get_tree().current_scene == self and _completion_retry.is_valid() \
-		and _completion_admission.is_valid() and _completion_admission.call() == true
-
-
-func _retry_completion() -> void:
-	if not _completion_retry_admitted(): return
-	var retry := _completion_retry
-	dismiss_completion_recovery()
-	retry.call()
-
-
-func _on_recovery_preference_changed(_path: StringName, _value: Variant) -> void:
-	_refresh_completion_recovery()
-
-
-func _refresh_completion_recovery(_locale: String = "") -> bool:
-	if not is_instance_valid(_completion_recovery) or not _completion_retry_admitted(): return false
-	var profile := get_node_or_null("/root/ProfileManager")
-	var localization := get_node_or_null("/root/LocalizationManager")
-	if profile == null or localization == null: return false
-	var presentation := preload("res://scripts/ui/witnessed/WitnessedRunPresentation.gd").read(get_node_or_null("/root/GameState"))
-	if not _completion_recovery.configure_presentation(str(localization.get_locale()),
-		int(profile.get_preference("preferences.accessibility.text_size", 100)),
-		str(presentation.get("palette", "AfterHours")),
-		bool(profile.get_preference("preferences.accessibility.high_contrast", false)),
-		str(profile.get_preference("preferences.accessibility.colour_differentiation", "standard")),
-		bool(profile.get_preference("preferences.accessibility.large_targets", false)),
-		str(profile.get_preference("preferences.accessibility.font_style", "pixel"))): return false
-	return _completion_recovery.present(true, false, &"hospital")
 
 
 func configure_presentation(port: Object, presentation_command: Dictionary) -> Dictionary:
 	if port == null or not _has_methods(port, _PORT_METHODS):
 		return _fail(&"invalid_presentation_port", "the presentation port contract is incomplete")
-	if typeof(presentation_command) != TYPE_DICTIONARY or presentation_command.is_empty():
+	if presentation_command.is_empty():
 		return _fail(&"invalid_presentation_command", "a presentation command is required")
 	if presentation_command.get("context") is Dictionary and presentation_command.context.has("presentation"):
 		var frozen := _FROZEN_CONTEXT.validate(presentation_command.context)

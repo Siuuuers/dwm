@@ -11,7 +11,6 @@ const CONTROLLER := preload("res://scripts/ui/SettingsPanelController.gd")
 const REGISTRY := preload("res://scripts/settings/SettingsPreferenceRegistry.gd")
 const PRESENTATION := preload("res://scripts/ui/SettingsTheme.gd")
 const RESET_CONFIRMATION := preload("res://scripts/ui/SettingsResetConfirmation.gd")
-const INPUT_REGISTRY := preload("res://scripts/settings/ControlsActionRegistry.gd")
 const CONTROLS_SHEET := preload("res://scripts/ui/SettingsControlsSheet.gd")
 const FIRST_RUN_NOTES: Dictionary = {
 	"en": "Set a comfortable device volume. Stop and rest if sound feels uncomfortable.",

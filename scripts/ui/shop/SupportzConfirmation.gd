@@ -41,10 +41,3 @@ func _finish(accepted: bool) -> void:
 			invalidate_pending_input()
 			return
 	super._finish(accepted)
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_ACCESSIBILITY_UPDATE:
-		var element := get_accessibility_element()
-		if element.is_valid():
-			DisplayServer.accessibility_update_set_role(element, DisplayServer.ROLE_DIALOG)
-			DisplayServer.accessibility_update_set_flag(element, DisplayServer.FLAG_MODAL, true)

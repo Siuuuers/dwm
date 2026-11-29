@@ -13,7 +13,6 @@ const COPY_KEYS := {
 	"uncertain": "witnessed.recovery.preference_uncertain",
 	"next_failure": "witnessed.recovery.next_failed",
 	"next_uncertain": "witnessed.recovery.next_uncertain",
-	"step_failure": "witnessed.recovery.step_failed",
 	"retry": "witnessed.recovery.retry",
 	"cancel": "witnessed.recovery.cancel",
 }
@@ -91,8 +90,7 @@ func configure_presentation(locale: String, percent: int, palette: String,
 
 func present(can_retry: bool, can_cancel: bool, command_kind: StringName = &"preference") -> bool:
 	if not _configured or not _bound or (can_cancel and not can_retry) \
-			or command_kind not in [&"preference", &"next", &"hospital", &"settings"] \
-			or (command_kind == &"hospital" and (not can_retry or can_cancel)) \
+			or command_kind not in [&"preference", &"next", &"settings"] \
 			or (command_kind == &"settings" and (can_retry or can_cancel or not _localization.has_key("settings.status.uncertain"))):
 		return false
 	_command_kind = command_kind
@@ -158,8 +156,6 @@ func _publish() -> void:
 	var next_command := _command_kind == &"next"
 	if _command_kind == &"settings":
 		message_label.text = _localization.t("settings.status.uncertain")
-	elif _command_kind == &"hospital":
-		message_label.text = _copy["step_failure"]
 	elif _can_retry or _can_cancel:
 		message_label.text = _copy["next_failure"] if next_command else _copy["failure"]
 	else:

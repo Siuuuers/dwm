@@ -65,7 +65,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_update_focus_mode()
 	focus_entered.connect(_on_focus_entered)
-	focus_exited.connect(_on_focus_exited)
+	focus_exited.connect(cancel_input)
 	mouse_exited.connect(_cancel_contacts)
 	visibility_changed.connect(_on_view_visibility_changed)
 
@@ -662,15 +662,6 @@ func _on_focus_entered() -> void:
 	_retain_action_contacts()
 	_refresh_contacts()
 	if focused_index >= 0: focused_cell_changed.emit(focused_index)
-
-func _on_focus_exited() -> void:
-	_disarm_trigger_zoom()
-	_retain_action_contacts()
-	_cancel_gestures()
-	_confirm_held = false
-	_joy_direction = &""
-	_right_stick_direction = &""
-	_refresh_view_input_state()
 
 func _refresh_contacts() -> void:
 	for index in cell_nodes.size():
