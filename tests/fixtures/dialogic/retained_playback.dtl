@@ -17,3 +17,36 @@ return
 
 label ending.priscilla.observer.full
 return
+
+label ending.sylvia.special.full
+return
+
+label ending.sylvia.dark
+return
+
+label ending.priscilla_lavinia.sweet
+return
+
+label ending.priscilla_lavinia.observer.full
+return
+
+label ending.priscilla.sweet
+return
+
+label hospital.faint.day1
+return
+
+label dating.solo.priscilla.day1.pre_challenge
+return
+
+label dating.solo.priscilla.day1.post_challenge
+return
+
+label dating.group.priscilla_lavinia.day2.pre_challenge
+return
+
+label dating.twofriends.priscilla_lavinia.day2.pre_challenge
+return
+
+label dating.twofriends.priscilla_lavinia.day2.post_challenge
+return
