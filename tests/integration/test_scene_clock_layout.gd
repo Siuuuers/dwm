@@ -12,24 +12,23 @@ func _reading_layout() -> void:
 	var layer: Node = _caption()
 	var rail: Control = layer.transport_rail
 	assert_false(rail.has_node("AudienceClock"), "Scene rail no longer carries a clock")
-	assert_eq(layer.scroll.get_rect().end.y, 592.0, "caption window retains its established height")
-	assert_eq(layer.scroll.size.y, 208.0, "100% caption window keeps its reading height")
-	for name: String in ["Skip", "Auto", "Next"]:
+	assert_eq(layer.scroll.get_rect().end.y, 612.0)
+	assert_eq(layer.scroll.size.y, 228.0, "caption height at 100% text size")
+	var right := 0.0
+	for name: String in ["History", "Save", "Load", "Skip", "Auto", "Next", "Settings"]:
 		var button: Control = rail.get_node(name)
 		assert_true(button.is_visible_in_tree())
 		assert_eq(rail.position.y + button.position.y, 656.0)
-		assert_gte(button.position.x, 640.0)
+		assert_almost_eq(button.position.x, right, 0.01)
 		assert_false(layer.scroll.get_global_rect().intersects(button.get_global_rect()))
-	assert_eq(rail.get_node("Next").get_rect().end.x, 1280.0)
-	for name: String in ["History", "Save", "Load"]:
-		var button: Control = rail.get_node(name)
-		assert_true(button.is_visible_in_tree())
-		assert_eq(rail.position.y + button.position.y, 656.0)
+		right = button.get_rect().end.x
+	assert_almost_eq(right, 1280.0, 0.01)
 
 func test_title_clock_and_flat_scene_transport() -> void:
 	if not _start_services(): return
 	assert_eq(DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.godot/ci")), OK)
 	if not _ok(profile.set_preference(&"preferences.reading.auto_enabled", false)): return
+	if not _ok(profile.set_preference(&"preferences.accessibility.text_size", 100)): return
 	get_node("/root/SceneRouter").goto_menu()
 	if not await _wait_route(MENU): return
 	var menu: Node = get_tree().current_scene
@@ -45,10 +44,8 @@ func test_title_clock_and_flat_scene_transport() -> void:
 	if not await _wait_line("line.Day7.one"): return
 	_reading_layout()
 	await _screenshot("clock-ordinary")
-	# Ordinary schema-2 reading retains existing Next unavailability. A click must
-	# not fall through to background Accept after moving the control.
 	assert_true(_caption().transport_rail.get_node("Next").disabled)
 	await _click(_caption().transport_rail.get_node("Next"))
 	assert_eq(bridge._runtime_adapter.current_line_id(), "line.Day7.one")
 	await _accept()
-	if not await _wait_line("line.Day7.two"): return
+	if not await _wait_line("line.Day7.002"): return
