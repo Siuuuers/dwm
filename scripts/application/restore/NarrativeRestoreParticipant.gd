@@ -281,9 +281,7 @@ func _prepare_semantic(checkpoint: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {"narrative_plan": plan}}
 
 func _prepare_reading(checkpoint: Dictionary, snapshot: Variant) -> Dictionary:
-	var keys := _SEMANTIC_PLAN_KEYS.duplicate()
-	keys.append("reading_session")
-	if not _exact_keys(checkpoint, keys):
+	if checkpoint.size() != _SEMANTIC_PLAN_KEYS.size() + 1 or not checkpoint.has_all(_SEMANTIC_PLAN_KEYS):
 		return _fail(&"invalid_narrative_checkpoint", "reading checkpoint requires its versioned semantic envelope")
 	if not snapshot is Dictionary or snapshot.get("narrative_checkpoint") != checkpoint:
 		return _fail(&"invalid_narrative_input", "reading restoration requires the complete matching saved Run")

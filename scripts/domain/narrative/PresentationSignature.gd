@@ -14,28 +14,24 @@ static func semantic_ending_id(ending_id: String) -> String:
 		return ending_id.trim_suffix(".observation") + ".observer"
 	return ending_id
 
-static func schema_for_role(role: String) -> Dictionary:
-	var fields: Dictionary
+static func _field_types_for_role(role: String) -> Dictionary:
 	match role:
-		"solo_ending_step": fields = ENDING_SOLO.duplicate()
-		"pair_ending_step": fields = ENDING_PAIR.duplicate()
-		"alone_step": fields = ENDING_ALONE.duplicate()
+		"solo_ending_step": return ENDING_SOLO
+		"pair_ending_step": return ENDING_PAIR
+		"alone_step": return ENDING_ALONE
 		"pair_pre_challenge_scene", "group_contact_offer":
-			fields = {"pair_mode":"string", "pair_form":"string"}
+			return {"pair_mode":"string", "pair_form":"string"}
 		"pair_post_challenge_scene":
-			fields = {"pair_mode":"string", "pair_form":"string", "board_result":"string", "perfect_reasons":"strings"}
-		"hospital": fields = {"miss_reason":"string"}
-		"echo_fallback": fields = {"echo_ids":"strings"}
+			return {"pair_mode":"string", "pair_form":"string", "board_result":"string", "perfect_reasons":"strings"}
+		"hospital": return {"miss_reason":"string"}
+		"echo_fallback": return {"echo_ids":"strings"}
 		"solo_post_challenge":
-			fields = SOLO.duplicate()
-			fields.merge({"board_result":"string", "relationship_outcome":"string", "perfect_reasons":"strings", "special_mine_phase":"string", "promotion_result":"string"})
+			return SOLO.merged({"board_result":"string", "relationship_outcome":"string", "perfect_reasons":"strings", "special_mine_phase":"string", "promotion_result":"string"})
 		"consequence_followup":
-			fields = SOLO.duplicate()
-			fields["miss_reason"] = "string"
+			return SOLO.merged({"miss_reason": "string"})
 		"ordinary_message", "solo_invitation_offer", "solo_pre_challenge", "ending_invitation_offer":
-			fields = SOLO.duplicate()
+			return SOLO
 		_: return {}
-	return {"schema_version": 1, "fields": fields}
 
 static func from_dating_pre_challenge(record: Dictionary, fields: Dictionary) -> Dictionary:
 	if record.get("phase") != "pre_challenge": return _fail("dating_presentation_phase_unavailable")
@@ -135,16 +131,16 @@ static func signature_id(signature: Dictionary) -> Dictionary:
 	var located := entry_record_view(signature.entry_id)
 	if not located.ok: return located
 	var row: Dictionary = located.value
-	var schema := schema_for_role(str(row.role))
+	var field_types := _field_types_for_role(str(row.role))
 	var declared: Variant = row.get("presentation_signature_schema")
-	if schema.is_empty() or not declared is Dictionary or not _exact(declared, ["fields", "schema_version"]) \
+	if field_types.is_empty() or not declared is Dictionary or not _exact(declared, ["fields", "schema_version"]) \
 			or typeof(declared.schema_version) not in [TYPE_INT, TYPE_FLOAT] \
-			or float(declared.schema_version) != 1.0 or declared.fields != schema.fields:
+			or float(declared.schema_version) != 1.0 or declared.fields != field_types:
 		return _fail("presentation_schema_unavailable")
 	var fields: Dictionary = signature.fields
-	if not _exact(fields, schema.fields.keys()): return _fail("invalid_presentation_fields")
+	if not _exact(fields, field_types.keys()): return _fail("invalid_presentation_fields")
 	for field: String in fields:
-		match str(schema.fields[field]):
+		match str(field_types[field]):
 			"string":
 				if not fields[field] is String: return _fail("invalid_presentation_fields")
 			"bool":

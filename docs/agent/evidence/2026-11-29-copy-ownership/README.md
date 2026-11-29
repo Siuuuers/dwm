@@ -1,0 +1,62 @@
+# First-party runtime copy ownership
+
+The inventory anchors each occurrence to revision `a9e00c4bb3cf7e0c140853726ab8597ca837b766`. The source scan found 1,237 explicit `.duplicate(...)` calls across 141 of the 250 tracked GDScript files under `autoload/`, `scripts/` and `scenes/`. Of those calls, 718 requested recursive duplication. The occurrence column distinguishes calls on the same line. Tests, evidence, import products and third-party addons are outside this baseline. [Baseline tree](https://github.com/Siuuuers/dwm/tree/a9e00c4bb3cf7e0c140853726ab8597ca837b766)
+
+Every baseline occurrence has a disposition. The final column names the caller, owner, mutation, or contract that explains it. The seven-day story currently authors no Contact replies. The planned render, acknowledgement and commit functions remain supported.
+
+| Disposition | Baseline occurrences | Interpretation |
+| --- | ---: | --- |
+| Removed | 175 | The redundant call or the obsolete owner was removed. |
+| Narrowed or simplified | 14 | A smaller object or fewer branches now need a copy, or one operation builds the required result directly. |
+| Retained | 1,023 | The row identifies the owner or consumer that requires an independent value under the current contract. |
+| Retained for compatibility | 21 | Historical data or an explicitly retained integration still exercises this contract. |
+| Test-only | 4 | Debug marker fixtures use these copies to exercise notification and frontier behavior. Production uses the Scene reading schema. |
+
+At the code tree tested for the completed batch, the same search finds **1,060 explicit calls, including 620 recursive calls**. The ledger classifies what happened to each original occurrence. The final search also reflects changes in how the remaining copies are expressed. [Site inventory](runtime-copies.tsv)
+
+## Snapshot operations behind the call sites
+
+| Operation | Ownership in the game |
+| --- | --- |
+| Create, capture and restore a Run | GameState composes lifecycle, gameplay, Contacts, board and command receipts into a save input. SaveManager stages participant plans, supports rollback, then installs the journal and publishes readiness. A caller can keep its saved checkpoint while gameplay advances. |
+| Read or restore caption history | NarrativeCaptionLedger compares its own live view directly. Its public snapshot detaches the history for persistence. DialogicBridge and the narrative restore participant hold staged reading state across native activation. |
+| Prepare a board action | DesktopBoardState borrows already frozen fields and detaches mutable fields before retaining a restore snapshot. The older GameStateMinesweeperPort candidate clone runs start or settlement against a separate state owner before publishing its result. |
+| Confirm a Quick action | DesktopQuickCommands captures the current day, app and desktop instance. SaveManager retains a separate consent signature so the displayed offer can be cancelled or become stale without changing the owner's decision. |
+| Compare a saved checkpoint | SaveManagerNarrativeCheckpointPort reads a bundle's existing snapshot and constructs a reference from its ID, sequence and digest. These operations do not require another mutable snapshot. |
+| Change audio or window settings | SettingsOutputTransactions retains a profile baseline across output callbacks, checks revision and generation, and can restore the window after a failed output change. WindowModePort compares the observed native window state. |
+| Inspect profile, Gallery or controls | ProfileManager offers separate projections for discovery and bindings. A public full profile remains writable independently of future commits and profile reset. |
+| Measure validation or capture display text | SceneValidationTiming records phase durations. OrdinaryReplyEchoState.safe_snapshot escapes and bounds rendered text for a saved reply. The word “snapshot” also appears in validators that only read their input. |
+
+A source count does not establish player latency. The individual PRs record which Linux checks exercised each change and where matched master runs had existing failures.
+
+## Cases where sharing changes the game
+
+| Player operation | What breaks if the objects share storage | Simple alternative already used where possible |
+| --- | --- | --- |
+| Render a Contact reply, then acknowledge it | A live callback can edit the caller's command or rendered line between validation and commit. The Contacts owner needs the exact message the player acknowledged to match its pending receipt. | Borrow immutable registration and read-only context during lookups. Keep private copies of the two mutable arguments across the callback. [Acknowledgement check](../../../../tests/unit/test_scene_contact_events.gd) |
+| Retry a Shop purchase after a refusal | The first attempt can change the proof and occurrence supplied to it. Retrying those changed values would submit a different purchase or invalidate the original receipt. | The port retains the issued request, gives each attempt its own writable inputs, and reuses the original quote. GameState reads the handed-off inputs directly. [Purchase retry check](../../../../tests/unit/test_scene_shop_presentation_port.gd) |
+| Cancel or replace a Quick status message | The caller can update the original condition from revision 1 to 2, and another caller can edit a returned binding to 9. If either changes the stored 1, later expiry or announcement compares against the wrong status. | Keep only the condition and presentation facts. The backup port already returns SaveManager's fresh capability directly. [Binding check](../../../../tests/unit/test_quick_status_edge.gd) |
+| Inspect profile settings | A caller sets music volume to 0.1 in a returned snapshot. The profile must still read 0.8 until a preference commit succeeds. A shallow fork would still share the audio dictionary. | Read a single preference for a single-value query. Detach nested state when the caller receives the complete writable profile. [Profile snapshot check](../../../../tests/unit/test_profile_manager.gd) |
+| Open the Minesweeper panel | Every panel can share the same frozen list of available actions. A mutable board or receipt, on the other hand, cannot become durable just because the view displayed it. | The panel now borrows ordered immutable lists. Command preparation and restore still isolate state when it can diverge. [Panel ownership check](../../../../tests/unit/test_minesweeper_panel_port.gd#L219) |
+
+The claim for each retained site is limited to its current callers and data contract. A different API can sometimes remove a copy by returning a scalar, accepting ownership, or guaranteeing deep immutability. Those substitutions preserve behavior only when the caller actually needs the smaller result or accepts that ownership contract.
+
+## Matched Quick Save measurements
+
+The existing rendered F5 benchmark ran in eight fresh Godot 4.6.3 processes. Each used its own player data, the same X11 software renderer, and the same short reading position. Two pairs measured the first save and two measured the fourth save. Revision order reversed in the second pair. Each process verified the on-disk save and the current caption and gameplay state. The fourth-save case does not model a longer history. [Benchmark](../../../../tests/manual/benchmark_f5_save_latency.gd)
+
+| Input to the frame that displayed Saved | Baseline a9e00c4b | Interim batch 63287842 |
+| --- | --- | --- |
+| First save, two processes | 107.9 and 99.8 ms | 55.0 and 149.0 ms |
+| Fourth save, two processes | 61.4 and 66.2 ms | 221.6 and 93.0 ms |
+
+The fourth save was slower in both sampled pairs. Other suites were active on the cloud host, and the timings vary considerably across fresh processes. These samples establish neither a speedup nor a cause for the slower observations. They apply only to the two revisions shown. [Individual measurements](quick-save-timing.tsv)
+
+The final combined code at local revision `46a20de4` went through the same eight-process comparison.
+
+| Input to the frame that displayed Saved | Baseline repeat | Final combined code |
+| --- | --- | --- |
+| First save | 57.8 and 59.0 ms | 52.9 and 70.8 ms |
+| Fourth save | 62.3 and 59.7 ms | 58.9 and 56.4 ms |
+
+All eight processes passed their gameplay, caption and on-disk assertions. Two pairs per case on this software renderer give no basis for a player-latency claim on Windows.

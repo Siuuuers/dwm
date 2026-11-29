@@ -102,7 +102,7 @@ func commit_current_boundary(request: Dictionary) -> Dictionary:
 	var content := _call_provider("content_version", [])
 	if not content.get("ok", false):
 		return content
-	var inputs := _checkpoint_inputs(active["value"], audio["value"], content["value"], checkpoint.duplicate(true), route["value"], snapshot["value"])
+	var inputs := _checkpoint_inputs(active["value"], audio["value"], content["value"], checkpoint, route["value"], snapshot["value"])
 	var captured: Dictionary = _real_port.capture()
 	if not captured.get("ok", false):
 		return captured
@@ -155,7 +155,7 @@ func _commit_reading_next_autosave(checkpoint: Dictionary, operation_id: String,
 	if not audio.ok: return audio
 	var content := _call_provider("content_version", [])
 	if not content.ok: return content
-	var inputs := _checkpoint_inputs(active.value, audio.value, content.value, checkpoint.duplicate(true), route.value, snapshot.value)
+	var inputs := _checkpoint_inputs(active.value, audio.value, content.value, checkpoint, route.value, snapshot.value)
 	var captured: Dictionary = _real_port.capture()
 	if not captured.get("ok", false): return captured
 	if phase == "destination":
@@ -196,7 +196,7 @@ func commit_scene_presentation_checkpoint(snapshot_input: Dictionary, checkpoint
 			or not snapshot_input.get("scene", {}).has("presentation"):
 		return _fail(&"presentation_checkpoint_unavailable", "an authored live caption is required")
 	_next_commit_in_progress = true
-	var result := _commit_scene_event_autosave(snapshot_input.duplicate(true), checkpoint.duplicate(true))
+	var result := _commit_scene_event_autosave(snapshot_input, checkpoint)
 	_next_commit_in_progress = false
 	return result
 
@@ -505,9 +505,7 @@ func _commit_scene_event_autosave(snapshot_input: Dictionary, checkpoint: Dictio
 		var rolled: Dictionary = _real_port.rollback({"journal_backup": captured.value.backup,
 			"storage_backup": candidate.storage_backup})
 		if not rolled.get("ok", false): return rolled
-		var failure := committed.duplicate(true)
-		failure["rolled_back"] = true
-		return failure
+		return committed.merged({"rolled_back": true}, true)
 	var result := {"ok": true, "code": &"ok", "value": {"checkpoint_id": value.checkpoint_id, "committed": true}}
 	if checkpoint.get("stage") == "scene" and candidate.get("autosave_document") is Dictionary:
 		var reference := _scene_committed_reference(candidate, checkpoint)
@@ -736,7 +734,7 @@ func prepare_candidate(owner_id: StringName, snapshot_input: Dictionary, transac
 	var content := _call_provider("content_version", [])
 	if not content.get("ok", false):
 		return content
-	var inputs := _checkpoint_inputs(active["value"], audio["value"], content["value"], checkpoint, route["value"], snapshot_input.duplicate(true))
+	var inputs := _checkpoint_inputs(active["value"], audio["value"], content["value"], checkpoint, route["value"], snapshot_input)
 	var prepared: Dictionary = _real_port.prepare(inputs, checkpoint_kind, STAGE_DISK_WRITE)
 	if not prepared.get("ok", false):
 		return prepared

@@ -84,7 +84,7 @@ static func _build(context: Dictionary, cause: String, accepted: Array[String],
 	var entry_id := "hospital.faint.day%d" % int(context.day)
 	var built := FROZEN.build(entry_id, {"entry_id": entry_id, "entry_role": "hospital",
 		"day": int(context.day), "qualifying_cause": cause,
-		"accepted_record_ids": accepted, "unfulfilled_record_ids": accepted.duplicate(),
+		"accepted_record_ids": accepted, "unfulfilled_record_ids": accepted,
 		"sylvia_eligible": eligible, "sylvia_witness_receipt_id": witness_id})
 	if not built.ok: return built
 	var result := context.merged({"presentation": built.value}, true)

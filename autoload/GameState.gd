@@ -3188,7 +3188,7 @@ func validate_scene_event_snapshot(snapshot: Dictionary) -> Dictionary:
 		if group.source.run_id != snapshot.get("run_id"):
 			return _transaction_failure(&"event_source_mismatch", "")
 		for receipt: Dictionary in group.receipts:
-			var event: Dictionary = receipt.scene_event.semantic.duplicate(true)
+			var event: Dictionary = receipt.scene_event.semantic.duplicate()
 			event["playback_token"] = "restore.validation"
 			var registered := scene_event_registration(event)
 			if not registered.ok: return registered
@@ -3634,7 +3634,7 @@ func _accept_scene_runtime_event(event: Dictionary, digest: String, lease: Strin
 				if not target_id.is_empty(): return _transaction_failure(&"scene_contact_target_ambiguous", "")
 				target_id = id
 		if target_id.is_empty(): return _transaction_failure(&"scene_contact_target_missing", "")
-		result = {"kind": "contact_entry_accepted", "target_id": target_id, "source_fact_ids": contact.source_fact_ids.duplicate()}
+		result = {"kind": "contact_entry_accepted", "target_id": target_id, "source_fact_ids": contact.source_fact_ids}
 	elif event.kind == "contact.return":
 		var admission_id: String = _scene_snapshot_references.active_occurrence_id
 		var back: Variant = _scene_snapshot_references.get("return_to")
@@ -3681,10 +3681,10 @@ func _accept_scene_runtime_event(event: Dictionary, digest: String, lease: Strin
 	if not after.get("ok", false) or after.value != current.value or _command_receipts != prior \
 			or not _mutation_gate.is_lease_active(&"causal_transaction", lease):
 		return _scene_event_fatal(&"event_adoption_source_changed")
-	_command_receipts = candidate.command_receipts.duplicate(true)
-	_scene_snapshot_references = candidate.scene.duplicate(true)
-	scene_choices = candidate.gameplay.scene_choices.duplicate()
-	if result.kind == "passage_finished":
+	_command_receipts = candidate.command_receipts
+	if result.kind == "notification_updated":
+		_scene_snapshot_references = candidate.scene
+	else:
 		var completed: Dictionary = _run_lifecycle.commit_restore(candidate.lifecycle)
 		if not completed.get("ok", false): return _scene_event_fatal(&"scene_passage_adoption_failed")
 	return {"ok": true, "value": result, "duplicate": false}

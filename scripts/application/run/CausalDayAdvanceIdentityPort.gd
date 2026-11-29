@@ -9,18 +9,17 @@ const SCHEMA_VERSION := 1
 const SCENE_RECEIPT_VERSION := 2
 const SCENE_RESOLUTION_KIND := "scene_day_complete"
 
-const REQUEST_KEYS: Array[String] = [
+const SCENE_REQUEST_KEYS: Array[String] = [
 	"branch_id",
 	"desktop_timeline_generation",
 	"resolution_kind",
 	"run_id",
 	"source_causal_day_instance",
 	"source_causal_day_instance_issuer_receipt",
-	"source_day",
 	"source_resolution_receipt",
 ]
 
-const RECEIPT_KEYS: Array[String] = [
+const SCENE_RECEIPT_KEYS: Array[String] = [
 	"schema_version",
 	"allocation_key",
 	"resolution_kind",
@@ -30,8 +29,6 @@ const RECEIPT_KEYS: Array[String] = [
 	"run_id",
 	"branch_id",
 	"desktop_timeline_generation",
-	"source_day",
-	"target_day",
 	"source_causal_day_instance",
 	"source_causal_day_instance_receipt_id",
 	"source_causal_day_instance_issuer_receipt",
@@ -43,6 +40,9 @@ const RECEIPT_KEYS: Array[String] = [
 	"counter_end",
 	"disposition",
 ]
+
+static var _dated_request_keys := SCENE_REQUEST_KEYS + ["source_day"]
+static var _dated_receipt_keys := SCENE_RECEIPT_KEYS + ["source_day", "target_day"]
 
 const CANDIDATE_KEYS: Array[String] = ["day_advance_identity_receipt"]
 
@@ -359,7 +359,7 @@ func _sha256(value: Variant) -> Dictionary:
 	return {"ok": true, "value": String(emitted["value"]).sha256_text()}
 
 
-func _exact_keys(value: Dictionary, expected: Array[String]) -> Dictionary:
+func _exact_keys(value: Dictionary, expected: Array) -> Dictionary:
 	if value.size() != expected.size():
 		return _failed(&"causal_day_advance_request_member_set_invalid",
 			"expected %d members, saw %d" % [expected.size(), value.size()])
@@ -393,16 +393,9 @@ func _is_scene(value: Dictionary) -> bool:
 	return value.get("resolution_kind", "") == SCENE_RESOLUTION_KIND
 
 
-func _request_keys(request: Dictionary) -> Array[String]:
-	var keys: Array[String] = REQUEST_KEYS.duplicate()
-	if _is_scene(request):
-		keys.erase("source_day")
-	return keys
+func _request_keys(request: Dictionary) -> Array:
+	return SCENE_REQUEST_KEYS if _is_scene(request) else _dated_request_keys
 
 
-func _receipt_keys(receipt: Dictionary) -> Array[String]:
-	var keys: Array[String] = RECEIPT_KEYS.duplicate()
-	if _is_scene(receipt):
-		keys.erase("source_day")
-		keys.erase("target_day")
-	return keys
+func _receipt_keys(receipt: Dictionary) -> Array:
+	return SCENE_RECEIPT_KEYS if _is_scene(receipt) else _dated_receipt_keys

@@ -144,7 +144,7 @@ func begin_physical(command: Dictionary) -> Dictionary:
 			return _ok({"physical_token": token, "command_sha256": command_sha256})
 		_in_flight[completion_id].erase("semantic_command")
 	var started: Variant = _bridge.call(&"start_timeline_id", timeline_id,
-		(command["context"] as Dictionary).duplicate(true))
+		command["context"])
 	if typeof(started) != TYPE_DICTIONARY or not (started as Dictionary).get("ok", false):
 		_in_flight.erase(completion_id)
 		return _fail(&"narrative_presentation_unavailable",
@@ -164,7 +164,7 @@ func capture_pause_source() -> Dictionary:
 	if not frontier.get("ok", false): return frontier
 	var source := pending.duplicate(true)
 	source["completion_transaction_id"] = completion_id
-	source["frontier"] = frontier.value.duplicate(true)
+	source["frontier"] = frontier.value
 	return _ok(source)
 
 

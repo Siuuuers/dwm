@@ -76,22 +76,22 @@ func _issue_and_delegate(method: StringName, friend_id: String, before_commit: C
 		var prior_contacts: Dictionary = (_game_state.get("contacts") as Dictionary).duplicate(true)
 		var prior_day: int = int(_game_state.get("day"))
 		var preview: Variant = _game_state.call(&"preview_open_contact", friend_id,
-			command_id, receipt.duplicate(true))
+			command_id, receipt)
 		if typeof(preview) != TYPE_DICTIONARY:
 			return _fail(&"contact_preview_malformed", "owner returned no preview result")
 		if not (preview as Dictionary).get("ok", false):
 			return (preview as Dictionary).duplicate(true)
-		var admitted: Variant = before_commit.call((preview as Dictionary).duplicate(true))
+		var admitted: Variant = before_commit.call(preview)
 		if typeof(admitted) != TYPE_DICTIONARY:
 			return _fail(&"contact_content_guard_malformed", "content guard returned no result")
 		if not (admitted as Dictionary).get("ok", false):
 			return (admitted as Dictionary).duplicate(true)
 		if prior_day != int(_game_state.get("day")) or prior_contacts != _game_state.get("contacts"):
 			return _fail(&"contact_preview_stale", "owner changed during content preflight")
-	var delegated: Variant = _game_state.call(method, friend_id, command_id, receipt.duplicate(true))
+	var delegated: Variant = _game_state.call(method, friend_id, command_id, receipt)
 	if typeof(delegated) != TYPE_DICTIONARY:
 		return _fail(&"contact_command_result_malformed", "GameState returned no CommandResult")
-	return (delegated as Dictionary).duplicate(true)
+	return delegated if delegated.get("ok", false) else delegated.duplicate(true)
 
 
 static func _fail(code: StringName, message: String, details: Dictionary = {}) -> Dictionary:
@@ -145,7 +145,7 @@ func acknowledge_ordinary_reply(command: Dictionary, rendered_line: Dictionary) 
 	if _ordinary_pending.is_empty() or command != _ordinary_pending.command \
 			or rendered_line != command.get("rendered_line"):
 		return _fail(&"ordinary_render_identity_mismatch", "")
-	var committed: Dictionary = _game_state.commit_ordinary_reply(command.duplicate(true), rendered_line.duplicate(true))
+	var committed: Dictionary = _game_state.commit_ordinary_reply(_ordinary_pending.command, _ordinary_pending.command.rendered_line)
 	if committed.get("ok", false):
 		_ordinary_completed = {"command": command.duplicate(true), "result": committed.duplicate(true)}
 		_ordinary_pending = {}
@@ -237,7 +237,8 @@ func _scene_open_owned(method: StringName, friend_id: String, guard: Callable) -
 	var current := _scene_context()
 	if not current.ok or not _SCENE_STATE._s_equal(current.value, prior.value): return _fail(&"contact_preview_stale", "")
 	var result: Variant = _game_state.call(&"open_contact", friend_id, value.token, value.issuer_receipt)
-	return result.duplicate(true) if result is Dictionary else _fail(&"contact_command_result_malformed", "")
+	if not result is Dictionary: return _fail(&"contact_command_result_malformed", "")
+	return result if result.get("ok", false) else result.duplicate(true)
 
 func _prepare_scene_reply(friend_id: String, reply_id: String, locale: String) -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
@@ -282,7 +283,7 @@ func _prepare_scene_reply_owned(friend_id: String, reply_id: String, locale: Str
 	if not found: return _fail(&"scene_contact_reply_unavailable", "")
 	_ordinary_pending = material.duplicate(true)
 	_ordinary_completed = {}
-	return preview.duplicate(true)
+	return preview
 
 func _acknowledge_scene_reply(command: Dictionary, rendered_line: Dictionary) -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
@@ -304,11 +305,12 @@ func _acknowledge_scene_reply_owned(command: Dictionary, rendered_line: Dictiona
 		return _fail(&"ordinary_render_identity_mismatch", "")
 	if _ordinary_pending.is_empty() or not _scene_command_equal(command, _ordinary_pending.command):
 		return _fail(&"ordinary_render_identity_mismatch", "")
-	var result: Variant = _game_state.call(&"commit_scene_contact_reply", command.duplicate(true), rendered_line)
+	var result: Variant = _game_state.call(&"commit_scene_contact_reply", command, rendered_line)
 	if not result is Dictionary: return _fail(&"contact_command_result_malformed", "")
 	if result.get("ok", false):
 		_ordinary_completed = {"command": command, "result": result.duplicate(true)}
 		_ordinary_pending = {}
+		return result
 	return result.duplicate(true)
 
 func _scene_command_live(command: Dictionary) -> bool:

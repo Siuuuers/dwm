@@ -1674,10 +1674,8 @@ func replay_scene_passage(passage_id: String) -> Dictionary:
 	var prepared: Dictionary = reading.configure_scene()
 	if not prepared.ok: return prepared
 	_replay_counter += 1
-	var dialogic := get_node_or_null("/root/Dialogic")
-	var variables: Dictionary = dialogic.current_state_info.get("variables", {}).duplicate(true) if dialogic != null else {}
 	_reached_replay = {"signature_id": passage_id, "token": "passage-replay-%d" % _replay_counter,
-		"passage": passage.value, "passage_index": 0, "variables": variables, "passage_reading": reading}
+		"passage": passage.value, "passage_index": 0, "passage_reading": reading}
 	var card := _scene_passage_replay_card()
 	var surface := _REPLAY_CARD.new()
 	var configured: Dictionary = surface.configure(card, _acknowledge_reached_date_card, _current_locale())
@@ -1738,17 +1736,16 @@ func replay_reached_signature(signature_id: String) -> Dictionary:
 		return _command_failure(&"reached_replay_locked")
 	if str(signature.entry_id).ends_with(".residue"):
 		return _command_failure(&"gallery_requires_full_presentation")
-	var variables: Dictionary = {}
-	var dialogic := get_node_or_null("/root/Dialogic")
-	if dialogic != null:
-		variables = (dialogic.current_state_info.get("variables", {}) as Dictionary).duplicate(true)
 	_replay_counter += 1
 	_reached_replay = {"signature_id": signature_id, "signature": signature,
-		"variables": variables, "token": "gallery-%d" % _replay_counter}
+		"token": "gallery-%d" % _replay_counter}
 	if entry.role in ["solo_pre_challenge", "solo_post_challenge", "pair_pre_challenge_scene", "pair_post_challenge_scene"]:
 		var card_started: Dictionary = _begin_reached_date_card(signature)
 		if not card_started.get("ok", false): return _reached_start_failure(card_started, signature_id)
 		return card_started
+	var dialogic := get_node_or_null("/root/Dialogic")
+	if dialogic != null:
+		_reached_replay["variables"] = (dialogic.current_state_info.get("variables", {}) as Dictionary).duplicate(true)
 	var context := {"expected_stage":"gallery_replay", "playback_id":"gallery-%d" % _replay_counter,
 		"role":"gallery", "transaction_id":"gallery-%d" % _replay_counter,
 		"presentation_signature":signature}
@@ -1845,7 +1842,7 @@ func _finish_reached_replay(outcome: String, code: String = "", restore_variable
 			replay.surface.hide()
 			replay.surface.queue_free()
 		var dialogic := get_node_or_null("/root/Dialogic")
-		if dialogic != null and restore_variables: dialogic.current_state_info["variables"] = replay.variables
+		if restore_variables and replay.has("variables") and dialogic != null: dialogic.current_state_info["variables"] = replay.variables
 	var merged := {"ok": true, "value": {"history_added": false}}
 	if outcome in ["completed", "cancelled"] and replay.has("caption_ledger"):
 		_reached_replay["merge_busy"] = true
@@ -1899,11 +1896,11 @@ func configure_skip_context(profile: Object, mode: StringName) -> Dictionary:
 				owners[atom.line_id] = entry.entry_id
 		for signal_record: Dictionary in ids.value.signals:
 			if not scene_registry and signal_record.signal_id == "history.line.witness":
-				_line_witness_stages = signal_record.allowed_source_stages.duplicate()
+				_line_witness_stages = signal_record.allowed_source_stages
 		_skip_line_owners = owners
 	if _skip_profile != profile:
 		_line_presentation.clear()
-		_line_ack_fatal_failure.clear()
+		_line_ack_fatal_failure = {}
 	_skip_profile = profile
 	_skip_mode = mode
 	return {"ok": true, "code": &"ok",
@@ -2203,7 +2200,7 @@ func _record_line_presentation(expected_frontier: Dictionary) -> Dictionary:
 			if is_inside_tree():
 				var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
 				if bootstrap != null:
-					bootstrap.show_content_error.call_deferred(marked.duplicate(true))
+					bootstrap.show_content_error.call_deferred(_line_ack_fatal_failure)
 		if not _line_ack_fatal_failure.is_empty(): return _line_ack_fatal_failure.duplicate(true)
 		var after := _line_presentation_context(expected_frontier)
 		if not after.get("ok", false) or after.value != identity:
@@ -3288,9 +3285,8 @@ func capture_pause_frontier(timeline_id: String = "") -> Dictionary:
 		if not guarded.get("ok", false): return guarded
 	var captured: Dictionary = _capture_presentation_frontier()
 	if not captured.get("ok", false): return captured
-	var frontier: Dictionary = captured.value.duplicate()
-	frontier.erase("paused")
-	return {"ok": true, "code": &"ok", "value": frontier}
+	captured.value.erase("paused")
+	return {"ok": true, "code": &"ok", "value": captured.value}
 
 
 func begin_suspend(handle: Dictionary) -> Dictionary:
@@ -3312,7 +3308,7 @@ func begin_suspend(handle: Dictionary) -> Dictionary:
 	var runtime_before: Dictionary = _capture_presentation_frontier()
 	if not runtime_before.get("ok", false): return _pause_failure(&"pause_frontier_unavailable")
 	_pause_handle = handle.duplicate()
-	_pause_frontier = runtime_before.value.duplicate()
+	_pause_frontier = runtime_before.value
 	_pause_changing = true
 	var paused: Dictionary = _set_presentation_paused(true)
 	var after := capture_pause_frontier()
@@ -3740,7 +3736,7 @@ func acknowledge_signal(signal_id: String, payload: Dictionary) -> Dictionary:
 		return _playback_failure(&"signal_command_port_not_configured",
 			"configure_signal_command_port must install the state owner first")
 	var committed: Variant = _signal_command_port.call(&"commit_signal",
-		entry_id, stage, signal_id, payload.duplicate(true), _active_entry["execution_mode"])
+		entry_id, stage, signal_id, payload, _active_entry["execution_mode"])
 	if typeof(committed) != TYPE_DICTIONARY or not (committed as Dictionary).get("ok", false):
 		if _runtime_adapter != null and _runtime_adapter.has_method("set_paused"):
 			_runtime_adapter.set_paused(true)
@@ -4362,7 +4358,7 @@ func hold_computer_captions(host: Node) -> Dictionary:
 	if not before.get("ok", false): return before
 	_computer_hold_host = weakref(host)
 	_computer_hold_session = _reading_session
-	_computer_hold_frontier = before.value.duplicate()
+	_computer_hold_frontier = before.value
 	_computer_hold_changing = true
 	var held: Dictionary = _set_presentation_paused(true)
 	var exact := _computer_frontier_matches(true)

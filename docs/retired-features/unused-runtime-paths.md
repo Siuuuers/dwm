@@ -132,3 +132,7 @@ EndingScene previously stored a deep copy of the last playback failure for a tim
 ## Calendar schedule recovery preparation
 
 Only the desktop consequence unit fixture still constructed new calendar schedule handoffs. The Scene game owns day changes through scene transitions. DesktopConsequenceState still restores historical schedule records and verifies their recovery payload. The retained ordinal check starts from a saved, admitted schedule record and checks its next checkpoint.
+
+## Presentation signature role lookup
+
+At `2d3ec6cc`, only `PresentationSignature.signature_id` called `schema_for_role`. It compares the declared schema and reads field types. The private field lookup now supplies those types directly. Signature bytes and saved fields retain their existing format.

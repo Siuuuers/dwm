@@ -1555,7 +1555,7 @@ static func validate_scene_round_completion(receipt: Dictionary, issuer: Object)
 
 
 static func validate_story_days(programme: Dictionary) -> Dictionary:
-	if not programme.has("story_days"): return {"ok": true, "value": {}}
+	if not programme.has("story_days"): return {"ok": true}
 	var days: Variant = programme.story_days
 	if not days is Dictionary or not programme.get("entries") is Array or days.size() != programme.entries.size():
 		return _fail(&"scene_story_days_invalid")
@@ -1564,14 +1564,15 @@ static func validate_story_days(programme: Dictionary) -> Dictionary:
 			return _fail(&"scene_story_days_invalid")
 		var day: Variant = days[entry.entry_id]
 		if typeof(day) != TYPE_INT or day < 1 or day > 7: return _fail(&"scene_story_days_invalid")
-	return {"ok": true, "value": days.duplicate()}
+	return {"ok": true}
 
 static func scene_day_boundary(bundle: Dictionary, source_entry: String, target_entry: String) -> Dictionary:
-	var days := validate_story_days(bundle.scene_programme)
-	if not days.ok: return days
-	if days.value.is_empty(): return {"ok": true, "value": false}
-	if not days.value.has(source_entry) or not days.value.has(target_entry): return _fail(&"scene_story_days_invalid")
-	var difference: int = days.value[target_entry] - days.value[source_entry]
+	var checked := validate_story_days(bundle.scene_programme)
+	if not checked.ok: return checked
+	var days: Dictionary = bundle.scene_programme.get("story_days", {})
+	if days.is_empty(): return {"ok": true, "value": false}
+	if not days.has(source_entry) or not days.has(target_entry): return _fail(&"scene_story_days_invalid")
+	var difference: int = days[target_entry] - days[source_entry]
 	if difference not in [0, 1]: return _fail(&"scene_story_day_order_invalid")
 	return {"ok": true, "value": difference == 1}
 
