@@ -3661,7 +3661,7 @@ func _begin_entry_playback(entry_id: String, context: Dictionary, execution_mode
 			_active_entry = {}
 			return collection
 	_start_in_progress = true
-	var started := _start_semantic_playback(path, label)
+	var started := _start_through_runtime(path, label, true)
 	_start_in_progress = false
 	if not started.get("ok", false):
 		if str(_active_entry.get("token", "")) == token:
@@ -3678,28 +3678,6 @@ func _begin_entry_playback(entry_id: String, context: Dictionary, execution_mode
 		"label": label,
 		"used_fallback": bool(locator.get("used_fallback", false)),
 	}}
-
-
-func _start_semantic_playback(path: String, label: String) -> Dictionary:
-	if _runtime_adapter != null:
-		preference_boundary_step.emit(&"clear")
-		if not _reading_resume_frontier.is_empty():
-			_prepare_scene_art()
-			return _runtime_adapter.start_reading_frontier(path, _reading_resume_frontier, label)
-		var semantic_id := str(_active_entry.get("entry_id", ""))
-		var result: Variant = _start_with_scene_art(path, label)
-		if typeof(result) != TYPE_DICTIONARY or not (result as Dictionary).get("ok", false):
-			return _playback_failure(&"runtime_start_failed", label)
-		return {"ok": true}
-	var required := require_dialogic()
-	if not required.get("ok", false):
-		return _playback_failure(&"dialogic_missing", MISSING_DIALOGIC_MESSAGE)
-	var dialogic := get_node_or_null("/root/Dialogic")
-	if dialogic == null or not dialogic.has_method("start"):
-		return _playback_failure(&"dialogic_missing", MISSING_DIALOGIC_MESSAGE)
-	var bound := _ensure_runtime_adapter(dialogic)
-	if not bound.get("ok", false): return bound
-	return _start_semantic_playback(path, label)
 
 
 func acknowledge_signal(signal_id: String, payload: Dictionary) -> Dictionary:
@@ -3821,21 +3799,21 @@ func _start_playback(ending_id: String, expected_role: String) -> Dictionary:
 	}}
 
 
-func _start_through_runtime(path: String, label: String) -> Dictionary:
-	if _runtime_adapter != null:
-		var result: Variant = _start_with_scene_art(path, label)
-		if typeof(result) != TYPE_DICTIONARY or not (result as Dictionary).get("ok", false):
-			return _playback_failure(&"runtime_start_failed", label)
-		return {"ok": true}
-	var required := require_dialogic()
-	if not required.get("ok", false):
-		return _playback_failure(&"dialogic_missing", MISSING_DIALOGIC_MESSAGE)
-	var dialogic := get_node_or_null("/root/Dialogic")
-	if dialogic == null or not dialogic.has_method("start"):
-		return _playback_failure(&"dialogic_missing", MISSING_DIALOGIC_MESSAGE)
-	var bound := _ensure_runtime_adapter(dialogic)
-	if not bound.get("ok", false): return bound
-	return _start_through_runtime(path, label)
+func _start_through_runtime(path: String, label: String, semantic_entry: bool = false) -> Dictionary:
+	if _runtime_adapter == null:
+		var dialogic := get_node_or_null("/root/Dialogic")
+		if not require_dialogic().ok or dialogic == null or not dialogic.has_method("start"):
+			return _playback_failure(&"dialogic_missing", MISSING_DIALOGIC_MESSAGE)
+		var bound := _ensure_runtime_adapter(dialogic)
+		if not bound.get("ok", false): return bound
+	if semantic_entry:
+		preference_boundary_step.emit(&"clear")
+		if not _reading_resume_frontier.is_empty():
+			_prepare_scene_art()
+			return _runtime_adapter.start_reading_frontier(path, _reading_resume_frontier, label)
+	var result := _start_with_scene_art(path, label)
+	if not result.get("ok", false): return _playback_failure(&"runtime_start_failed", label)
+	return {"ok": true}
 
 
 func _on_runtime_timeline_ended() -> void:

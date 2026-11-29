@@ -742,20 +742,18 @@ func focus_rail() -> void:
 func focus_sheet() -> void:
 	if not interaction_enabled:
 		return
-	for control: Control in _sheet_focusables(_sheets[_selected]):
-		control.grab_focus()
-		return
+	_focus_first_in_sheet(_sheets[_selected])
 
 
-func _sheet_focusables(node: Node) -> Array[Control]:
-	var found: Array[Control] = []
+func _focus_first_in_sheet(node: Node) -> bool:
 	for child: Node in node.get_children():
 		if child is Control and child.is_visible_in_tree() and child.focus_mode == Control.FOCUS_ALL:
 			if (child is BaseButton and child.disabled) or (child is Slider and not child.editable):
 				continue
-			found.append(child)
-		found.append_array(_sheet_focusables(child))
-	return found
+			child.grab_focus()
+			return true
+		if _focus_first_in_sheet(child): return true
+	return false
 
 
 func sheet_has_focus() -> bool:
