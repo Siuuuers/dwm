@@ -237,7 +237,9 @@ func test_reopening_focuses_board_after_leaving_toolbar_and_retains_mode_and_pan
 	assert_false(_app.visible)
 	_show()
 	assert_eq(_app.panel.worksheet.grid.mode,&"flag")
-	assert_eq(_app.panel.worksheet.grid.focused_index,200)
+	var grid: Control = _app.panel.worksheet.grid
+	assert_ne(grid.focused_index,200)
+	assert_true(_app.panel.worksheet.well.get_global_rect().encloses(grid.cell_nodes[grid.focused_index].get_global_rect()))
 	assert_eq(_app.panel.worksheet.get_scroll(),retained_scroll)
 	assert_true(_app.panel.worksheet.grid.has_focus())
 	assert_true(_app.panel.dock.buttons.flag.selected)
@@ -421,7 +423,7 @@ func test_first_open_focuses_and_reveals_the_only_legal_prepared_cell() -> void:
 	assert_true(grid.has_focus())
 	assert_true(_port.commands.is_empty())
 
-func test_reopen_discards_illegal_cached_cell_and_pan_for_current_prepared_target() -> void:
+func test_reopen_reveals_required_first_cell_outside_parked_view() -> void:
 	_show()
 	var grid: Control = _app.panel.worksheet.grid
 	assert_true(grid.focus_cell(400))

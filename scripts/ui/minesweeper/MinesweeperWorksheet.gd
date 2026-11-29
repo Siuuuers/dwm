@@ -301,6 +301,17 @@ func _scroll_axis(value: int, vertical: bool) -> void:
 	next[1 if vertical else 0] = value
 	set_scroll(next)
 
+func focus_visible_cell() -> bool:
+	var index: int = grid.focused_index
+	if index < 0: return false
+	if not grid.projection.cells[index].bracketed:
+		var bounds := well.get_global_rect()
+		for cell: Dictionary in grid.projection.cells:
+			if cell.inspectable and bounds.encloses(grid.cell_nodes[cell.index].get_global_rect()):
+				index = cell.index
+				break
+	return grid.focus_cell(index)
+
 func reveal_focus(index: int) -> void:
 	if _interaction_blocked or information_sheet != null or _applying or grid.projection.is_empty() or grid.projection.custody or index < 0: return
 	var result := LAYOUT.reveal_view(grid.projection.width, grid.projection.height, index, _band, _large, cell_size, always_fit, _scroll)
