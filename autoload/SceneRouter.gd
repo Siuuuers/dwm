@@ -584,15 +584,6 @@ func _change_to_ending(path: String) -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 
-func goto_scene_id(scene_id: String, context: Dictionary = {}) -> void:
-	if _return_title_publishing: return
-	var gs := _gs()
-	if gs != null and not context.is_empty():
-		gs.route_context = context.duplicate(true)
-	_change_to(scene_id)
-
-
-
 var _route_generation: int = 0
 var _pending_restore_scene_id: String = ""
 

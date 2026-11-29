@@ -57,11 +57,6 @@ class SaveCounter extends Node:
 		calls += 1
 		return {"ok": false, "code": &"fixture_unavailable"}
 
-class RouteCounter extends Node:
-	var calls := 0
-	func goto_scene_id(_route: String) -> void:
-		calls += 1
-
 var failures: Array[String] = []
 var checks := 0
 var clock_reads := 0
@@ -114,9 +109,6 @@ func _run() -> void:
 	var saves := SaveCounter.new()
 	saves.name = "SaveManager"
 	root.add_child(saves)
-	var routes := RouteCounter.new()
-	routes.name = "SceneRouter"
-	root.add_child(routes)
 	var loader := ResourceOwner.new()
 	loader.name = "StartupLoader"
 	root.add_child(loader)
@@ -172,7 +164,7 @@ func _run() -> void:
 	check(ledger[-1].has_focus(), "Right cannot enter a hidden title host")
 	await key(KEY_TAB)
 	check(ledger[0].has_focus(), "Unhosted ledger Tab follows its declared cycle")
-	check(saves.calls == 0 and routes.calls == 0 and menu._backup_app_instance == null and menu._setting_instance == null, "Focus navigation does not activate apps, save or route commands")
+	check(saves.calls == 0 and menu.is_inside_tree() and menu._backup_app_instance == null and menu._setting_instance == null, "Focus navigation keeps the title open without opening an app or saving")
 	var welcome: Control = menu._title_welcome
 	welcome.set_busy("preparing")
 	var busy_started: int = welcome._dot_started_us
@@ -184,7 +176,7 @@ func _run() -> void:
 		check(menu.theme.default_font == expected and welcome.welcome.get_theme_font("font") == expected, "title consumes the explicit profile font style")
 		check(menu._title_welcome == welcome and welcome._dot_started_us == busy_started, "font switching retains the welcome and startup feedback cadence")
 		check(root.gui_get_focus_owner() == focused, "font switching keeps the selected title control")
-		check(saves.calls == 0 and routes.calls == 0, "font switching issues no account or route command")
+		check(saves.calls == 0 and menu.is_inside_tree(), "font switching keeps the title open without creating an account")
 	welcome.set_busy("")
 	for language in ["en", "zh-CN", "zh-HK"]:
 		locale.change(language)
@@ -216,7 +208,7 @@ func _run() -> void:
 			check_caption(sheet.confirm_button)
 			await key(KEY_ESCAPE)
 			check(not is_instance_valid(menu._confirmation) and ledger[-1].has_focus(), "Escape closes only shutdown confirmation and restores Shut down focus")
-			check(menu.quit_requests == 0 and saves.calls == 0 and routes.calls == 0, "Cancelling shutdown performs no quit, save or route mutation")
+			check(menu.quit_requests == 0 and saves.calls == 0 and menu.is_inside_tree(), "Cancelling shutdown keeps the title open without quitting or saving")
 	ledger[-1].pressed.emit()
 	await settle()
 	menu._confirmation.confirm_button.pressed.emit()
@@ -245,7 +237,7 @@ func _run() -> void:
 		menu._title_home.pressed.emit()
 		await settle()
 		check(not settings.is_visible_in_tree() and ledger[3].has_focus(), "title Return closes Settings and restores its ledger source")
-		check(saves.calls == 0 and routes.calls == 0, "Settings visit performs no save or route command")
+		check(saves.calls == 0 and menu.is_inside_tree(), "Settings visit keeps the title open without saving")
 	menu.queue_free()
 	await settle()
 	startup.title_ready = false
@@ -273,7 +265,6 @@ func _run() -> void:
 	locale.queue_free()
 	profile.queue_free()
 	saves.queue_free()
-	routes.queue_free()
 	await settle()
 	if failures.is_empty():
 		print(JSON.stringify({"checks": checks, "suite": "TitleShell"}))

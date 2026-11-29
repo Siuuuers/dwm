@@ -136,3 +136,7 @@ Only the desktop consequence unit fixture still constructed new calendar schedul
 ## Presentation signature role lookup
 
 At `2d3ec6cc`, only `PresentationSignature.signature_id` called `schema_for_role`. It compares the declared schema and reads field types. The private field lookup now supplies those types directly. Signature bytes and saved fields retain their existing format.
+
+## Generic scene jump
+
+At `0695f77a`, no production script, authored timeline or scene called `SceneRouter.goto_scene_id`. It could overwrite GameState route context before changing scene. Title actions and Scene restore have their own entry points. The title-shell fixture now checks that the title stays mounted.
