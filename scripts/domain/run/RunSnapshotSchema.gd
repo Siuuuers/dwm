@@ -287,6 +287,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 			and not candidate.lifecycle.has("completed_registration_sha256") \
 			and candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
 		candidate.lifecycle["completed_registration_sha256"] = candidate.scene.registration_sha256
+	var recovered_line := ""
 	if not trusted or candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
 		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint, true)
 		if not normalized.ok: return normalized
@@ -294,6 +295,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		candidate.content_version = candidate.narrative_checkpoint.content_version
 		candidate.scene.registration_sha256 = candidate.narrative_checkpoint.manifest_fingerprint
 		if normalized.value.fallback:
+			recovered_line = candidate.narrative_checkpoint.reading_session.position_id
 			candidate.scene.notification = {}
 			if candidate.scene.entry_id != candidate.narrative_checkpoint.entry_id:
 				candidate.scene.return_to = null
@@ -304,7 +306,10 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		var still_registered := false
 		for challenge: Dictionary in selected.bundle.challenges:
 			if challenge.challenge_id == candidate.scene.active_challenge.get("challenge_id") \
-					and challenge.entry_id == candidate.scene.entry_id: still_registered = true
+					and challenge.entry_id == candidate.scene.entry_id:
+				var playable: Dictionary = selected.value.markers[challenge.playable_marker_id].marker
+				still_registered = recovered_line.is_empty() or playable.after_line_id == recovered_line
+				break
 		if not still_registered: candidate.scene.active_challenge = {}
 	return {"ok": true, "value": candidate}
 

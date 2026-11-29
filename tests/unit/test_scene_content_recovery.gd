@@ -185,11 +185,7 @@ func test_deleted_contact_anchor_restores_current_day_opening_and_leaves_contact
 			"parent": {"active_occurrence_id": "test:parent", "entry_id": FIXTURE.A,
 				"notification": {}, "active_challenge": {}}}}
 	assert_true(run.validate_current_scene(scene, MANIFEST.scene_registration().value).ok)
-	var snapshot := {"schema_version": 9, "scene": scene, "gameplay": gameplay,
-		"content_version": 1, "narrative_checkpoint": saved, "lifecycle": {
-			"state": "PLAYING", "run_id": "test:run", "branch_id": "test:branch",
-			"desktop_timeline_generation": 1, "causal_day_instance": "test:day",
-			"causal_day_instance_issuer_receipt": {}, "restore_provenance": {}}}
+	var snapshot := _run_snapshot(saved, scene, gameplay)
 	var before := snapshot.duplicate(true)
 	var revised := _source().replace("line.contact.test.a.one", "line.contact.revised")
 	revised = revised.replace("line.scene.test.b.one", "line.replacement.day2.opening")
@@ -212,6 +208,38 @@ func test_deleted_contact_anchor_restores_current_day_opening_and_leaves_contact
 	assert_true(SESSION.expand_player_checkpoint(result.narrative_checkpoint).ok)
 	assert_eq(result.gameplay, gameplay)
 	assert_eq(snapshot, before)
+
+func _run_snapshot(saved: Dictionary, scene: Dictionary, gameplay: Dictionary) -> Dictionary:
+	return {"schema_version": 9, "scene": scene, "gameplay": gameplay,
+		"content_version": 1, "narrative_checkpoint": saved, "lifecycle": {
+			"state": "PLAYING", "run_id": "test:run", "branch_id": "test:branch",
+			"desktop_timeline_generation": 1, "causal_day_instance": "test:day",
+			"causal_day_instance_issuer_receipt": {}, "restore_provenance": {}}}
+
+func test_recovered_line_keeps_an_unstarted_challenge_only_at_its_current_cue() -> void:
+	_install(_source())
+	var saved := _saved_second()
+	_scope.restore()
+	_scope = SCOPE.new()
+	_scope.install(true)
+	var update := preload("res://tests/support/SceneContentUpdateFixture.gd")
+	var selected := update.install(false, "active_board")
+	assert_true(selected.ok, str(selected))
+	if not selected.ok: return
+	var run := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+	var descriptor := {"challenge_id": update.A, "playable_command_id": "test:playable"}
+	var scene := {"entry_id": saved.entry_id, "active_challenge": descriptor,
+		"registration_sha256": saved.manifest_fingerprint, "active_occurrence_id": saved.transaction_id,
+		"notification": {}, "return_to": null}
+	var gameplay := preload("res://autoload/GameState.gd").make_scene_new_run_gameplay()
+	for line_id: String in [update.line("update.a", "anchor"), update.line("update.a", "cue")]:
+		saved.reading_session.history_sections = [{"checkpoint_id": line_id, "last_line_id": saved.reading_session.position_id}]
+		var result: Dictionary = run.normalize_scene_content(_run_snapshot(saved, scene, gameplay))
+		assert_true(result.ok, str(result))
+		if result.ok:
+			assert_eq(result.value.scene.entry_id, "update.a")
+			assert_eq(result.value.scene.active_challenge, descriptor if line_id == update.line("update.a", "cue") else {})
+	DirAccess.remove_absolute(update.STORY)
 
 func test_file_only_wording_edit_preserves_id_and_uses_current_text() -> void:
 	_install(_source())
