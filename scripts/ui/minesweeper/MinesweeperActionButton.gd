@@ -17,7 +17,6 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
-	toggle_mode = false
 	for state: String in ["normal","hover","pressed","disabled","focus"]:
 		add_theme_stylebox_override(state,StyleBoxEmpty.new())
 
@@ -53,7 +52,8 @@ func configure(copy: String, next_theme: Theme, large: bool, width_logical: int 
 	_inset = inset
 	text = ""
 	accessibility_name = copy
-	custom_minimum_size = Vector2(width_logical,maxf(64 if large else 48,_text_height+inset*2+4))
+	var height := 64 if large else 48
+	custom_minimum_size = Vector2(width_logical, height if toggle_mode else maxf(height, _text_height + inset * 2 + 4))
 	update_minimum_size()
 	size = custom_minimum_size
 	queue_redraw()
@@ -62,6 +62,7 @@ func configure(copy: String, next_theme: Theme, large: bool, width_logical: int 
 
 func present_state(enabled: bool, next_selected: bool) -> void:
 	selected = next_selected
+	if toggle_mode: set_pressed_no_signal(selected)
 	disabled = not enabled
 	focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 	if not enabled and is_inside_tree(): release_focus()
@@ -95,7 +96,8 @@ func _draw() -> void:
 			draw_rect(Rect2(face.position+Vector2(4,4),Vector2(face.size.x-8,2)),structure)
 		elif is_hovered():
 			draw_rect(Rect2(face.position+Vector2(2,4),Vector2(2,face.size.y-8)),structure)
-	_draw_copy(ink)
+	if toggle_mode: _draw_flag(ink)
+	else: _draw_copy(ink)
 	if has_focus() and not disabled:
 		draw_rect(Rect2(Vector2.ONE,size-Vector2(2,2)),_role(&"filed_focus_outer" if selected else &"dark_focus_outer"),false,2)
 		draw_rect(Rect2(Vector2(4,4),size-Vector2(8,8)),_role(&"filed_focus_inner" if selected else &"dark_focus_inner"),false,2)
@@ -111,3 +113,15 @@ func _draw_copy(ink: Color) -> void:
 func _role(role: StringName) -> Color:
 	return get_theme_color(role,&"Minesweeper")
 
+
+
+func _draw_flag(ink: Color) -> void:
+	var origin := Vector2(floorf(size.x / 2.0) - 10, floorf(size.y / 2.0) - 12)
+	var flag := PackedVector2Array([origin, origin + Vector2(22, 0), origin + Vector2(16, 8), origin + Vector2(22, 16), origin + Vector2(0, 16)])
+	if selected:
+		draw_colored_polygon(flag, ink)
+	else:
+		flag.append(origin)
+		draw_polyline(flag, ink, 2.0, true)
+	draw_line(origin, origin + Vector2(0, 27), ink, 2.0, true)
+	draw_line(origin + Vector2(-5, 27), origin + Vector2(6, 27), ink, 2.0, true)

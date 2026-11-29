@@ -105,3 +105,5 @@ from UiTypography. GalleryTypography’s baseline and line-height tables had
 only test callers. The Gallery tests measure those metrics on the selected font.
 
 GalleryTheme now owns its custom button StyleBox. It was the only caller of GalleryActionStyle.
+
+The Minesweeper dock uses its action button in toggle mode for Flag. It owns the flag glyph and fixed icon height formerly supplied by MinesweeperFlagButton.
