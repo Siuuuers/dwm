@@ -1,4 +1,5 @@
 extends RefCounted
+const RULES := preload("res://scripts/settings/ControlsBindingRules.gd")
 const REGISTRY := preload("res://scripts/settings/ControlsActionRegistry.gd")
 
 var _active := false
@@ -53,7 +54,7 @@ func handle_event(event: InputEvent) -> Dictionary:
 		if _slot != "keyboard":
 			return _result(&"waiting", &"other_input_slot")
 		var code: int = event.physical_keycode
-		if code <= 0 or code & KEY_MODIFIER_MASK != 0 or OS.find_keycode_from_string(OS.get_keycode_string(code)) != code:
+		if RULES.key_name(code).is_empty():
 			return _result(&"waiting", &"unsupported_key")
 		return _capture({"kind": "key", "physical_keycode": code, "keycode": 0,
 			"shift": event.shift_pressed, "alt": event.alt_pressed,

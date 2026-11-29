@@ -111,13 +111,18 @@ static func propose_view(bindings: Variant, action: String, slot: String, bindin
 		"can_commit": checked.ok, "validation": checked,
 	}}
 
+static func key_name(code: int) -> String:
+	if code <= 0 or code & KEY_MODIFIER_MASK != 0: return ""
+	var name := OS.get_keycode_string(code)
+	return name if OS.find_keycode_from_string(name) == code else ""
+
 static func _validate_binding(binding: Variant, slot: String, contexts: Array) -> Dictionary:
 	if slot == "keyboard":
 		if not _exact_fields(binding, KEY_FIELDS): return _failure(&"invalid_keyboard_binding")
 		if binding.kind != "key" or typeof(binding.physical_keycode) != TYPE_INT or typeof(binding.keycode) != TYPE_INT or binding.keycode != 0:
 			return _failure(&"invalid_keyboard_binding")
 		var key: int = binding.physical_keycode
-		if key <= 0 or key & KEY_MODIFIER_MASK != 0 or OS.find_keycode_from_string(OS.get_keycode_string(key)) != key:
+		if key_name(key).is_empty():
 			return _failure(&"unsupported_key")
 		for modifier in ["shift", "alt", "ctrl", "meta"]:
 			if typeof(binding[modifier]) != TYPE_BOOL: return _failure(&"invalid_keyboard_binding")
