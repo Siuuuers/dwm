@@ -30,7 +30,7 @@ Shop filenames are listed in [asset-paths.csv](asset-paths.csv); these tables in
 
 ## Find a particular DTL scene
 
-[scene-map.csv](scene-map.csv) lists all 137 registered semantic entries plus Opening and Tutorial, with the original `.dtl` path, day, background, up to two fixed portraits, and optional ending CG. The game still uses the existing scene-based DTL organization. No eight-master conversion is needed.
+The [authored week](../dialogic/timelines/authored_week/) contains the seven current story files. The [historical scene map](https://github.com/Siuuuers/dwm/blob/ca164ba714f17498b3c1e62c994217f73a704236/art/scene-map.csv) records the original art placements.
 
 For example, the Priscilla Day 1 date uses `art/environments/dating/solo/priscilla_day1.png` and `art/characters/priscilla/scene.png`. Check the CSV for the exact background path before exporting. Its pre- and post-challenge entries share the same pictures. A pair scene uses the same two character files throughout, without expression or result variants. Solitude scenes have no companion portrait. Only a Hospital visit with proven Sylvia attendance uses the Hospital DTL, background, and portrait. Ordinary fainting shows a short "You fainted." notice with Continue; it needs no artwork or dialogue, and its recovery effects are unchanged. Merely adding Sylvia's portrait never creates attendance.
 
