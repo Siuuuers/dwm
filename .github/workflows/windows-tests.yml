@@ -549,7 +549,6 @@ jobs:
                   library_paths.update(path for path in paths if path.startswith('tests/unit/test_profile_'))
                   dialogue_library = bool(paths) and paths <= library_paths and 'scripts/narrative/DialogueLibraryCatalogue.gd' in paths
                   playtest_polish_paths = {
-                      '.github/workflows/save9-preflight.yml',
                       '.github/workflows/windows-tests.yml',
                       'autoload/ApplicationBootstrap.gd',
                       'data/manifests/authored_week_source.json',
