@@ -12,12 +12,6 @@ const STAGE_PREPARED_CHECKPOINTED := &"prepared_checkpointed"
 const STAGE_SEQUENCE_COMMITTED := &"sequence_committed"
 const STAGE_PUBLICATION_PENDING := &"publication_pending"
 
-const PRE_ADMISSION_STAGES: Array[StringName] = [STAGE_ACTION_PREPARED, STAGE_PREPARED_CHECKPOINTED]
-const ALL_STAGES: Array[StringName] = [
-	STAGE_ACTION_PREPARED, STAGE_PREPARED_CHECKPOINTED, STAGE_SEQUENCE_COMMITTED,
-	STAGE_PUBLICATION_PENDING,
-]
-
 const OUTBOX_KINDS: Array[String] = ["notification", "hospital"]
 
 const _STATE_KEYS: Array[String] = [

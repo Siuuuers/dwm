@@ -9,3 +9,5 @@ Saved state still carries information shared by Contacts, hospital and dating re
 The separate `SceneDayProgression` prototype mapped a synthetic seven-day document and `day.complete` events to a next-day or ending descriptor. Its only caller was its fixture suite. New Game uses the registered first target, and the game follows authored `scene.transition` markers through the final passage. The prototype contributed no saved fields.
 
 The retained hospital-state and desktop-continuation fixtures live under `tests/support/retained/`, which the game export excludes. Tests still use them to construct hospital resolution receipts, remapped boards and day identities for the real owners. Current selected Load restores the saved Scene branch, board and reading position directly.
+
+The Scene launcher once used separate registry methods to omit the day planner. Both desktop modes now list the same five workspaces through `get_ids()` and look them up with `get_record()`. The removed aliases stored no state.

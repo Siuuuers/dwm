@@ -69,7 +69,6 @@ static func match_registration(envelope: Dictionary, record: Variant) -> Diction
 const RECEIPT_KEYS := ["transaction_id", "request_fingerprint", "kind", "source_id", "scene_event"]
 const SAVED_EVENT_KEYS := ["schema_version", "semantic", "registration_fingerprint", "reading_anchor", "result"]
 const ANCHOR_KEYS := ["session_id", "entry_id", "content_version", "catalogue_fingerprint", "publication_id", "line_id"]
-const RESULT_KEYS := ["event_id", "ordinal", "notification"]
 
 static func occurrence_key(source: Dictionary) -> String:
 	return str(WRITER.stringify([source.scene_occurrence, source.entry_id]).value)
