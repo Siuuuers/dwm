@@ -2,6 +2,7 @@ extends SceneTree
 ## Noncanonical TEST catalogue cues; real Gallery/Profile owners and viewport keys.
 ## Run only in GitHub Actions with the standard Godot 4.6.3 renderer.
 
+const FIXTURE_ENTRY_CATALOG := preload("res://tests/support/GalleryEndingFixtureCatalog.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
@@ -110,29 +111,21 @@ func _run() -> void:
 	_check(fitting and overflowing, "missing fitting or overflowing rendered paper")
 	_finish()
 
-# Synthetic historical availability for layout only; never the production catalogue.
-class FixtureEntryCatalog extends RefCounted:
-	static func get_entry(entry_id: String, locale: String) -> Dictionary:
-		if locale != "en" or entry_id not in ["ending.alone.normal", "ending.alone.dark_mode"]:
-			return {"ok": false, "code": &"fixture_entry_unavailable"}
-		return {"ok": true, "value": {"path": "res://dialogic/timelines/en/ending/alone.dtl",
-			"label": entry_id}}
-
 var _setup_receipts: Array[Dictionary] = []
 
 func _configure_fixture_catalog() -> bool:
 	var owner: RefCounted = _gallery.get("_replay_owner")
 	if not _check(owner != null, "fixture replay owner missing"): return false
-	owner.set("_entry_catalog", FixtureEntryCatalog)
+	owner.set("_entry_catalog", FIXTURE_ENTRY_CATALOG)
 	for entry_id: String in ["ending.alone.normal", "ending.alone.dark_mode"]:
-		var resolved: Dictionary = FixtureEntryCatalog.get_entry(entry_id, "en")
+		var resolved: Dictionary = FIXTURE_ENTRY_CATALOG.get_entry(entry_id, "en")
 		_setup_receipts.append({"entry_id": entry_id, "locale": "en", "resolution": resolved})
 		if not _check(resolved.get("ok", false)
-				and resolved.value.path == "res://dialogic/timelines/en/ending/alone.dtl"
+				and resolved.value.path == "res://tests/fixtures/dialogic/retained_playback.dtl"
 				and resolved.value.label == entry_id, "fixture locator rejected"): return false
 	for probe: Array in [["ending.alone.unknown", "en"], ["ending.alone.normal", "zh_CN"],
 			["ending.alone.dark_mode", "zh_HK"], ["ending.alone.normal", ""]]:
-		var rejected: Dictionary = FixtureEntryCatalog.get_entry(str(probe[0]), str(probe[1]))
+		var rejected: Dictionary = FIXTURE_ENTRY_CATALOG.get_entry(str(probe[0]), str(probe[1]))
 		_setup_receipts.append({"entry_id": probe[0], "locale": probe[1], "resolution": rejected})
 		if not _check(not rejected.get("ok", true)
 				and rejected.get("code") == &"fixture_entry_unavailable", "unsupported fixture lookup admitted"):
