@@ -121,16 +121,3 @@ The shop registry also dropped its unused schema path constant. Tooling still ch
 ## Profile witness lookup
 
 The unused receipt-map getter exposed a copy of the Profile’s pair-form witness ledger. Profile snapshots still carry those receipts across reloads, and the presentation code reads witnessed forms through its existing lookup.
-
-## Prebuilt no-guess boards
-
-At `9ead385b`, a cumulative search limit selected a layout from a shipped
-catalog of certified boards. The game now keeps the player's first cell and
-random streams and advances the same search a slice at a time until the solver
-certifies a candidate. Saved searches keep their progress. The catalog, its
-builder, and the runtime budget manifests have been retired. The Windows
-calibration records remain available as historical measurements.
-
-On the declared target Windows device, set `DWM_LOWEST_TARGET_WINDOWS_DEVICE=1`
-and run `godot --headless -s res://tools/minesweeper/BenchmarkMinesweeperGenerator.gd -- --write=user://minesweeper-search.json`
-to record a new search calibration. Use `--check=user://minesweeper-search.json` to compare a repeat run.
