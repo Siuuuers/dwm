@@ -212,21 +212,6 @@ static func preserves(previous: Dictionary, candidate: Dictionary) -> bool:
 					if not _preserves_progress(before.progress_by_branch[branch_id], after.progress_by_branch[branch_id]): return false
 	return true
 
-static func upgrade_v6(ledger: Dictionary) -> Dictionary:
-	var checked := validate_v6(ledger)
-	if not checked.ok: return checked
-	var candidate := {}
-	for run_id: String in ledger:
-		candidate[run_id] = {}
-		for slot_id: String in ledger[run_id]:
-			var old: Dictionary = ledger[run_id][slot_id]
-			candidate[run_id][slot_id] = {"first_attempt_id": old.attempt_id, "attempts": {
-				old.attempt_id: {"generation": 1, "origin_branch_id": old.branch_id,
-					"entry_receipt": old.entry_receipt.duplicate(true),
-					"progress_by_branch": {old.branch_id: _progress(old)}}}}
-	var validated := validate(candidate)
-	return _ok(candidate) if validated.ok else validated
-
 static func _prepare_attempt(previous: Dictionary, run_id: String, slot_id: String, branch_id: String,
 		record: Dictionary, expected_revision: int, first_cell_index: int = -1,
 		frozen_effect: Dictionary = {}) -> Dictionary:
@@ -276,19 +261,6 @@ static func _prepare_attempt(previous: Dictionary, run_id: String, slot_id: Stri
 	var checked := validate_attempt(attempt)
 	if not checked.ok: return checked
 	return _ok({"attempt": attempt, "changed": true})
-
-static func validate_v6(ledger: Variant) -> Dictionary:
-	if not ledger is Dictionary: return _fail(&"invalid_dating_ledger")
-	for run_id: Variant in ledger:
-		if not run_id is String or run_id.strip_edges().is_empty() or not ledger[run_id] is Dictionary:
-			return _fail(&"invalid_dating_ledger")
-		for slot_id: Variant in ledger[run_id]:
-			var attempt: Variant = ledger[run_id][slot_id]
-			if not slot_id is String or not attempt is Dictionary or not _keys(attempt, ATTEMPT_KEYS): return _fail(&"invalid_dating_ledger")
-			var checked := validate_attempt(attempt)
-			if not checked.ok: return checked
-			if attempt.run_id != run_id or attempt.slot_id != slot_id: return _fail(&"invalid_dating_ledger")
-	return {"ok": true, "code": &"ok"}
 
 static func _preserves_progress(before: Dictionary, after: Dictionary) -> bool:
 	if before == after: return true

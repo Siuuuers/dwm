@@ -72,8 +72,12 @@ At `c1d72301`, window initialization and Load audio copied the entire Global pro
 
 ## Starting a Challenge absent from the selected save
 
-The October 26 Load decision assigns Challenge boards and attempt progress to the selected Run. It supersedes the October 9 proposal to reconstruct an absent board from a prior Global attempt. The unbound Profile validator and its transient `start_from_absence` command were removed. Version 5 Profile migration still initializes an empty Dating ledger. Version 6 migration retains recorded attempt progress and receipts. [October 26 decision and implemented behavior](../../../handoff/ai-direct-load-and-settings-back-20261026.md)
+The October 26 Load decision assigns Challenge boards and attempt progress to the selected Run. It supersedes the October 9 proposal to reconstruct an absent board from a prior Global attempt. The unbound Profile validator and its transient `start_from_absence` command were removed. At the time of that change, Profile upgrades carried earlier Dating progress forward. [PR #451](https://github.com/Siuuuers/dwm/pull/451) subsequently retired development Profile upgrades. The unused version 6 Dating ledger validator and converter were removed. [October 26 decision and implemented behavior](../../../handoff/ai-direct-load-and-settings-back-20261026.md)
 
 ## Effect application and physical contact IDs
 
 EffectResolver checks every effect before applying the batch. Its private dispatcher now uses the known token positions and converts signed amounts with `int()` directly. InputManager's physical contact ID method handles device exclusions and names each accepted contact. Both removed helpers were private and held no saved state.
+
+## Stored delete markers
+
+A newly marked delete and a reopened version 1 delete marker finish through the same cleanup method. The retired forwarding method discarded its validator argument. Marker admission and file cleanup order remain with JsonFileStorage, whose hash validator checks the lowercase hex bytes directly.

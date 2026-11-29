@@ -23,12 +23,13 @@ func test_every_stored_action_and_duplicate_record_is_visible_and_source_unchang
 	var source := SCHEMA._default_input_mappings()
 	source.game_quick_save.append(source.game_quick_save[0].duplicate(true))
 	var before := source.duplicate(true)
-	for locale in ["en", "zh_CN", "zh_HK"]:
+	for locale in ["en", "zh_CN", "zh_HK", "ja", "ko"]:
 		var records := PRESENTATION.rows(source, locale, _lookup(locale))
 		assert_eq(records.size(), source.size())
 		assert_eq(_row(records, "game_quick_save").bindings.size(), 2)
 		assert_eq(_row(records, "game_quick_save").bindings[0], _row(records, "game_quick_save").bindings[1])
 		assert_true(_row(records, "game_hint").retired, "Hint is not silently reinterpreted as Flag/Reveal")
+		assert_true(_row(records, "game_open_schedule").retired)
 		assert_false(_row(records, "game_new_board").retired)
 		assert_eq(_row(records, "game_new_board").bindings, [OS.get_keycode_string(KEY_N)])
 		for row in records:
