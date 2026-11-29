@@ -222,7 +222,6 @@ const SCENE_CHECKPOINT_KEYS := ["content_version", "entry_id", "frozen_context",
 	"transaction_id", "reading_session"]
 static var _scene_issuer: Object
 static var _scene_authority: Object
-static var _scene_creation_owner: Object
 static var _scene_semantic_busy := false
 
 static func _current_lifecycle_shape(lifecycle: Variant) -> bool:
@@ -312,22 +311,14 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		if not still_registered: candidate.scene.active_challenge = {}
 	return {"ok": true, "value": candidate}
 
-static func configure_scene_validation(issuer: Object, authority: Object, creation_owner: Object = null) -> Dictionary:
+static func configure_scene_validation(issuer: Object, authority: Object) -> Dictionary:
 	if not is_instance_valid(issuer) or not issuer.has_method("verify_issued") \
 			or not is_instance_valid(authority) or not authority.has_method("validate_scene_snapshot_semantics"):
 		return _fail(&"scene_validation_unavailable", "real issuer and semantic owner are required")
-	if creation_owner != null and (not is_instance_valid(creation_owner) \
-			or creation_owner.get_script() != load("res://autoload/SaveManager.gd")):
-		return _fail(&"scene_validation_unavailable", "creation authority must be the real SaveManager")
-	if _scene_issuer != null or _scene_authority != null:
-		if _scene_issuer != issuer or _scene_authority != authority \
-				or (_scene_creation_owner != null and creation_owner != null and _scene_creation_owner != creation_owner):
-			return _fail(&"scene_validation_already_configured", "owner replacement refused")
-		if creation_owner != null: _scene_creation_owner = creation_owner
-		return {"ok": true}
+	if _scene_issuer != null and (_scene_issuer != issuer or _scene_authority != authority):
+		return _fail(&"scene_validation_already_configured", "owner replacement refused")
 	_scene_issuer = issuer
 	_scene_authority = authority
-	_scene_creation_owner = creation_owner
 	return {"ok": true}
 
 static func build_scene(snapshot_input: Dictionary, dialogic_checkpoint: Dictionary, route_id: String,
@@ -529,19 +520,6 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not semantic is Dictionary or semantic.get("ok") != true:
 		return semantic if semantic is Dictionary else _fail(&"scene_validation_invalid_result", "semantic owner must return a result")
 	return {"ok": true, "code": &"ok", "value": {"candidate": candidate}}
-
-static func _scene_semantic_authenticates_receipts() -> bool:
-	if not is_instance_valid(_scene_authority) or _scene_authority.get_script() != load("res://autoload/GameState.gd"):
-		return false
-	var owner := _scene_authority as Node
-	return owner.get("_identity_issuer") == _scene_issuer \
-		and owner.get_node_or_null("/root/SaveManager") == _scene_creation_owner
-
-static func _scene_terminal_reading_owners() -> Array:
-	if not _scene_semantic_authenticates_receipts(): return []
-	var frozen := preload("res://scripts/narrative/FrozenRunContext.gd")
-	if not frozen.scene_validation_uses(_scene_issuer, _scene_creation_owner): return []
-	return [_scene_authority, _scene_issuer, _scene_creation_owner]
 
 static func _validate_scene_reading(candidate: Dictionary) -> Dictionary:
 	if not candidate.get("narrative_checkpoint") is Dictionary:

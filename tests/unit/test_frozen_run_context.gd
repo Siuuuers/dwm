@@ -2,7 +2,6 @@ extends "res://addons/gut/test.gd"
 
 const RUN := preload("res://scripts/narrative/FrozenRunContext.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
-const ENDING := preload("res://scripts/narrative/EndingFrozenContext.gd")
 const CONTACTS := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 const DECK := preload("res://scripts/domain/relationship/PairDeckDraw.gd")
 const READING_FIXTURE := preload("res://tests/unit/test_reading_restore_admission.gd")
@@ -20,8 +19,6 @@ func before_each() -> void:
 		"hospital.faint.day1",
 		"contact.invitation.solo.sylvia.day1.offer",
 		"hospital.faint.day2",
-		"ending.priscilla.sweet",
-		"ending.priscilla.observer.residue",
 	])
 	assert_true(installed.get("ok", false), str(installed))
 
@@ -33,7 +30,7 @@ func after_each() -> void:
 func _snapshot() -> Dictionary:
 	return {"lifecycle": {"run_id": "fixture:run", "branch_id": "restored:branch", "day": 2,
 		"state": "PLAYING", "active_resolution_plan": null, "active_condition_hospital_plan": null,
-		"condition_hospital_history": {}, "ending_plan": null},
+		"condition_hospital_history": {}},
 		"gameplay": {"route_context": {}, "pending_hospital": false, "missed_invitations": []},
 		"contacts": CONTACTS.make_defaults()}
 
@@ -207,30 +204,6 @@ func test_condition_hospital_binds_historical_prepared_request_after_identity_re
 	assert_true(RUN.validate(snapshot).ok, "legacy v6 missing frozen context is not reconstructed")
 	assert_eq(RUN.validate(snapshot, true).get("code"), &"hospital_frozen_context_required")
 
-func _ending() -> Dictionary:
-	var snapshot := _snapshot()
-	snapshot.lifecycle.day = 7
-	snapshot.lifecycle.state = "ENDING"
-	var inputs := {"dark_mode": false, "pair_form": "love_sweet", "special_variant": "full"}
-	for friend: String in ENDING.FRIENDS:
-		inputs[friend] = {"tier": "friend", "tone": "sweet", "attitude": "", "echo_ids": [], "miss_reasons": []}
-	var seed := ENDING.make_seed(inputs, {"priscilla": [], "lavinia": [], "sylvia": [], "priscilla_lavinia": []}, [], "empty_done")
-	snapshot.lifecycle.ending_plan = {"steps": [{"ending_id": "ending.alone", "role": "core"}], "next_step_index": 0, "playback_receipts": {}}
-	snapshot.gameplay.route_context[RUN.ENDING_KEY] = {"schema_version": 1, "seed": seed.value, "presentations": {}}
-	snapshot.gameplay.route_context["provisional_ending_plan"] = {"eligibility_snapshot": {"presentation_by_scope": inputs.duplicate(true), "hospital_required": false}}
-	return snapshot
-
-func test_ending_admission_seed_must_match_saved_eligibility_and_missing_seed_is_versioned() -> void:
-	var snapshot := _ending()
-	assert_true(RUN.validate(snapshot, true).ok, "admitted current step can capture its first snapshot")
-	var before := snapshot.duplicate(true)
-	snapshot.gameplay.route_context[RUN.ENDING_KEY].seed.presentation_by_scope.sylvia.tone = "dark"
-	assert_eq(RUN.validate(snapshot).get("code"), &"ending_frozen_seed_mismatch")
-	snapshot = before
-	snapshot.gameplay.route_context.erase(RUN.ENDING_KEY)
-	assert_true(RUN.validate(snapshot).ok)
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"ending_frozen_seed_required")
-
 func test_present_contact_cache_delegates_strict_shape_without_mutating_source() -> void:
 	var snapshot := _snapshot()
 	snapshot.gameplay.route_context["contacts_frozen_contexts_v1"] = {"schema_version": 1, "entries": {}, "invented": true}
@@ -319,17 +292,6 @@ func test_strict_prepared_condition_candidate_requires_its_generated_dating_cach
 	owner.gameplay.route_context.erase("active_dating_challenge")
 	assert_true(RUN.validate(snapshot, true).ok, "a candidate with no admitted challenge needs no Dating cache")
 
-func test_strict_historical_candidate_does_not_inherit_a_later_ending_requirement() -> void:
-	var snapshot := _ending()
-	var earlier := _snapshot()
-	var plan := {"source_day": 2, "stages": [{"stage_id": "advance_day", "prepared": {
-		"owner_candidate": {"contacts": earlier.contacts, "gameplay": earlier.gameplay}}}]}
-	var before := plan.duplicate(true)
-	assert_true(RUN.validate(snapshot, true).ok)
-	assert_true(RUN._condition_candidates(plan, snapshot.lifecycle, snapshot.contacts, true).ok,
-		"later ENDING state does not fabricate admission in an earlier prepared gameplay bag")
-	assert_eq(plan, before)
-
 func test_strict_prepared_pair_keeps_pending_projection_after_a_real_saved_rollover() -> void:
 	var earlier := _snapshot()
 	var deck: Dictionary = DECK.build_draw([], 0).value
@@ -383,92 +345,3 @@ func test_strict_semantic_checkpoint_requires_both_discriminators_and_preserves_
 		var before := snapshot.duplicate(true)
 		assert_true(RUN.validate(snapshot, true).ok, "generic restart transport has no semantic producer discriminator")
 		assert_eq(snapshot, before)
-
-## The saved plan, not History's copies, supplies each ordered ending frame.
-func _ending_reading_snapshot(tail: int = 1, boundary: String = "line") -> Dictionary:
-	var snapshot := _ending()
-	snapshot["route_id"] = "ending"
-	var plan: Dictionary = snapshot.lifecycle.ending_plan
-	plan.steps = [{"ending_id": "ending.priscilla.sweet", "role": "core"},
-		{"ending_id": "ending.priscilla.observation", "role": "observer_coda", "presentation_variant": "residue"}]
-	plan.next_step_index = tail
-	if tail > 0:
-		plan.playback_receipts["step:0"] = {"value": {"outcome": "completed", "timeline_completion_receipt_id": "actual:step:0:complete"}}
-	var cache: Dictionary = snapshot.gameplay.route_context[RUN.ENDING_KEY]
-	var frames := {}
-	var captions := []
-	var entry := ""
-	var first_entry := ""
-	var frame := {}
-	for index: int in range(tail + 1):
-		var playback_id := "fixture:run:ending:%d" % index
-		var frozen := ENDING.build(plan, index, cache.seed, playback_id)
-		assert_true(frozen.ok, str(frozen))
-		cache.presentations[playback_id] = frozen.value
-		entry = frozen.value.signature.entry_id
-		if index == 0: first_entry = entry
-		frame = {"expected_stage": "PRIMARY_PENDING", "playback_id": playback_id,
-			"role": plan.steps[index].role, "transaction_id": playback_id + ":complete", "presentation": frozen.value.presentation}
-		frames[entry] = frame
-		captions.append({"publication_id": "publication:%d" % index, "beat": {
-			"beat_id": "beat:%d" % index, "line_id": "line:%d" % index,
-			"owning_entry_id": entry, "presentation_signature": frozen.value.signature}})
-	var reading := {"schema_version": 3, "family": "ending", "catalogue_fingerprint": "fixture:catalogue",
-		"boundary": boundary, "frontier": {"line_id": "line:%d" % tail, "publication_id": "publication:%d" % tail} if boundary == "line" else {},
-		"ledger": {"session_token": "fixture:run:ending", "frozen_context": {
-			"family": "ending", "completion_transaction_id": "fixture:run:ending", "entry_id": first_entry},
-			"entry_contexts": frames, "captions": captions}}
-	snapshot["narrative_checkpoint"] = {"content_version": 1, "entry_id": entry, "frozen_context": frame,
-		"manifest_fingerprint": "fixture:manifest", "stage": frame.expected_stage,
-		"transaction_id": frame.transaction_id, "reading_session": reading}
-	return snapshot
-
-func test_ending_reading_restore_binds_old_and_current_frames_to_saved_plan() -> void:
-	var snapshot := _ending_reading_snapshot()
-	var before := snapshot.duplicate(true)
-	assert_true(RUN.validate(snapshot, true).ok)
-	assert_eq(snapshot, before, "validation is pure")
-	var checkpoint: Dictionary = snapshot.narrative_checkpoint
-	checkpoint.reading_session.ledger.entry_contexts["ending.priscilla.sweet"].transaction_id = "foreign:completed"
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_entry_context_mismatch",
-		"an older History frame must also match the saved physical plan")
-
-func test_ending_reading_between_steps_accepts_future_cache_without_fabricating_frame() -> void:
-	var snapshot := _ending_reading_snapshot(0, "between_entries")
-	var plan: Dictionary = snapshot.lifecycle.ending_plan
-	plan.next_step_index = 1
-	plan.playback_receipts["step:0"] = {"value": {"outcome": "completed", "timeline_completion_receipt_id": "actual:step:0:complete"}}
-	var cache: Dictionary = snapshot.gameplay.route_context[RUN.ENDING_KEY]
-	cache.presentations["fixture:run:ending:1"] = ENDING.build(plan, 1, cache.seed, "fixture:run:ending:1").value
-	var before := snapshot.duplicate(true)
-	assert_true(RUN.validate(snapshot, true).ok,
-		"completion advances durable cursor before the next semantic publication")
-	assert_eq(snapshot, before)
-	assert_eq(snapshot.narrative_checkpoint.reading_session.ledger.entry_contexts.size(), 1)
-	snapshot.narrative_checkpoint.reading_session.boundary = "line"
-	snapshot.narrative_checkpoint.reading_session.frontier = {"line_id": "line:0", "publication_id": "publication:0"}
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_physical_boundary_mismatch",
-		"the completed step cannot masquerade as an active line")
-
-func test_ending_reading_refuses_reordered_history_foreign_session_and_missing_prerequisite() -> void:
-	var snapshot := _ending_reading_snapshot()
-	snapshot.narrative_checkpoint.reading_session.ledger.captions.reverse()
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_caption_sequence_invalid")
-	snapshot = _ending_reading_snapshot()
-	snapshot.narrative_checkpoint.reading_session.ledger.session_token = "another:run:ending"
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_physical_owner_mismatch")
-	snapshot = _ending_reading_snapshot()
-	snapshot.lifecycle.ending_plan.playback_receipts.clear()
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"ending_frozen_prerequisite_missing")
-
-func test_ending_reading_completed_tail_remains_an_inert_history_anchor() -> void:
-	var snapshot := _ending_reading_snapshot(1, "between_entries")
-	assert_true(RUN.validate(snapshot, true).ok,
-		"a just-completed physical tail remains valid if its cursor save failed")
-	snapshot.lifecycle.ending_plan.next_step_index = 2
-	snapshot.lifecycle.ending_plan.playback_receipts["step:1"] = {"value": {
-		"outcome": "completed", "timeline_completion_receipt_id": "actual:step:1:complete"}}
-	snapshot.lifecycle.state = "COMPLETED"
-	assert_true(RUN.validate(snapshot, true).ok, "completed Run preserves chronological History without playable text")
-	snapshot.lifecycle.ending_plan.next_step_index = 1
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_physical_owner_mismatch")

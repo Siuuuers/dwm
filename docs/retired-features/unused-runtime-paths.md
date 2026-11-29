@@ -148,3 +148,5 @@ The Run9 reader admits the Scene route with an ordinary passage lifecycle. The w
 ## Separate ending playback
 
 The authored week finishes inside the current Scene passage. Its Finish records Gallery discovery, completes the Run, and returns to title. The separate ending route started an ordered playback plan and used a second player, recovery screen and checkpoint writer. The owner retired that player on 2026-11-29. Its scene, port, bootstrap wiring, fixture-specific checks and accessibility probe can be recovered from [the preceding master tree](https://github.com/Siuuuers/dwm/tree/0695f77a3f58c7983bbc1b0f7a23962edd944aa7). Current passage coverage lives in the connected create, Load and Gallery replay checks.
+
+Pause and Load no longer prepare an Ending player or reconstruct its ordered frames. Run9 reads its single Scene frame from the saved occurrence, entry and reading ledger. This removes the separate frozen ending seed, admission-ledger reconstruction, and issuer binding that authenticated that reconstruction. Current Scene registration, issuer checks and the ordinary passage completion path retain their owners.

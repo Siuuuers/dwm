@@ -3364,9 +3364,7 @@ func _rollback_scene_state(source: Dictionary) -> Dictionary:
 
 func configure_scene_runtime_validation() -> Dictionary:
 	if _identity_issuer == null: return _transaction_failure(&"scene_identity_issuer_required", "")
-	var lifecycle_binding: Dictionary = _run_lifecycle.configure_scene_issuer(_identity_issuer)
-	if not lifecycle_binding.get("ok", false): return lifecycle_binding
-	return _SCENE_FROZEN.configure_scene_validation(_identity_issuer, get_node_or_null("/root/SaveManager"))
+	return _run_lifecycle.configure_scene_issuer(_identity_issuer)
 
 func _scene_runtime_event_context() -> Dictionary:
 	if not is_instance_valid(_scene_event_bridge) or _identity_issuer == null:
