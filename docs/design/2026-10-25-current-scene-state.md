@@ -4,7 +4,8 @@
 
 Load restores the exact full caption, current board, selected choices, Challenge
 outcomes and gameplay values. It does not replay prior gameplay actions.
-Earlier development saves need no migration. Reject incompatible required state.
+Load accepts the current save document and Run snapshot formats. Slot inspection
+shows incompatible formats as unavailable and leaves the stored bytes intact.
 
 If a shipped story registration removes the saved caption, Load resumes at the
 newest surviving checkpoint in the slot's retained reading history. If none
@@ -69,7 +70,9 @@ ending or change other route rules.
 
 Completed lifecycle plus the registered final caption defines completion. No
 separate ending plan, retained source checkpoint or ending selector is needed.
-Profile-first Finish write and safe retry remain; Gallery replay is read-only.
+Scene owns caption playback, Pause and Load through the final line. The
+profile-first Finish write supports retry. Gallery replays the unlocked passage
+without changing the completed Run.
 
 ## Qualification
 
