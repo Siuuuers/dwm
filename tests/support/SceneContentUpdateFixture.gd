@@ -62,6 +62,7 @@ static func install(updated: bool, case_id: String) -> Dictionary:
 	bundle.caption_registry.entries = []
 	bundle.scene_programme.entries = []
 	bundle.scene_programme["story_days"] = {}
+	if updated and case_id == "deleted_checkpoint": bundle.scene_programme["day_openers"] = {"1": "Day1"}
 	bundle.targets = []
 	bundle.board_profiles = CHALLENGE.bundle().board_profiles
 	bundle.challenges = []
@@ -71,6 +72,7 @@ static func install(updated: bool, case_id: String) -> Dictionary:
 	var source := "return\n\n"
 	for id: String in entries:
 		var captions: Array = ["anchor", "middle", "last"]
+		if updated and id == "Day1" and case_id == "deleted_checkpoint": captions[0] = "new_opener"
 		if id in ["update.a", "update.b"]: captions = ["cue", "following"]
 		if case_id == "active_board" and id == "update.a":
 			captions.push_front("anchor")
