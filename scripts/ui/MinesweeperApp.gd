@@ -23,7 +23,6 @@ var _home: Button
 var _busy := false
 var _show_prepared := false
 var _hide_prepared := false
-var _pan_cell := -1
 var _parked_scroll := Vector2i.ZERO
 var _preparation_retry: Button
 var _preparation_retry_needed := false
@@ -178,7 +177,6 @@ func prepare_return_home() -> Dictionary:
 	if _hide_prepared: return {"ok":true}
 	if not can_return_home(): return {"ok":false,"code":&"desktop_modal_active"}
 	if not panel.worksheet.flush_view_preferences(): return {"ok":false,"code":&"minesweeper_view_preferences_unavailable"}
-	_pan_cell = panel.worksheet.grid.focused_index
 	_parked_scroll = panel.worksheet.get_scroll()
 	var result := _foreground(false)
 	if result.get("ok",false): panel.worksheet.close_information()
@@ -206,12 +204,9 @@ func show_window() -> void:
 	_hide_prepared = false
 	show()
 	panel.process_mode = Node.PROCESS_MODE_INHERIT
-	var grid: Control = panel.worksheet.grid
-	if grid.focus_cell(_pan_cell):
-		panel.worksheet.set_scroll(_parked_scroll)
-	elif not grid.focus_cell(grid.focused_index) and is_instance_valid(_home):
+	panel.worksheet.set_scroll(_parked_scroll)
+	if not panel.worksheet.focus_visible_cell() and is_instance_valid(_home):
 		_home.grab_focus()
-	_pan_cell = -1
 	_update_home()
 
 func hide_window() -> void:
