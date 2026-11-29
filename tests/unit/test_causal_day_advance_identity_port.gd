@@ -792,8 +792,14 @@ func test_scene_allocate_retry_and_legacy_coexist_without_calendar_members() -> 
 	actual.sort()
 	assert_eq(actual, expected, "scene receipt has exactly nineteen members")
 	assert_eq(receipt["schema_version"], 2)
-	if not _require_ok(port.commit_advance(_prepared_candidate(prepared)), "scene commit"):
+	var candidate := _prepared_candidate(prepared)
+	var allocation := port.commit_advance(candidate)
+	if not _require_ok(allocation, "scene commit"):
 		return
+	var allocated: Dictionary = allocation.value.day_advance_identity_receipt
+	assert_eq(allocated, candidate.day_advance_identity_receipt)
+	assert_not_same(allocated.target_causal_day_instance_issuer_receipt,
+		candidate.day_advance_identity_receipt.target_causal_day_instance_issuer_receipt)
 	var committed := _captured_document()
 	assert_eq(committed["schema_version"], 1, "root document stays v1")
 	assert_eq(committed["next_counter"], int(before["next_counter"]) + 1)
