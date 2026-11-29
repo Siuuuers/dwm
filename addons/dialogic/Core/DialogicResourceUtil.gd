@@ -375,8 +375,8 @@ static func get_character_resource(character_identifier:String) -> DialogicChara
 
 
 static func list_resources_of_type(extension:String) -> Array:
-	var all_resources := scan_folder('res://', extension)
-	return all_resources
+	var root := 'res://dialogic/timelines' if extension.trim_prefix('.') == 'dtl' else 'res://'
+	return scan_folder(root, extension)
 
 
 static func scan_folder(path:String, extension:String) -> Array:
