@@ -1014,15 +1014,9 @@ func _prepare_preferences_reset() -> Dictionary:
 func reset_controls(expected_revision: int = -1) -> Dictionary:
 	var checked := _check_reset_revision(expected_revision)
 	if not checked.ok: return checked
-	var prepared := _prepare_controls_reset()
-	return _commit_reset(prepared["value"], &"controls", expected_revision) if prepared.get("ok", false) else prepared
-
-
-func _prepare_controls_reset() -> Dictionary:
-	var candidate := _profile.duplicate()
-	candidate.controls_bindings = CONTROLS_RULES.defaults()
-	candidate.controls_import_pending = false
-	return SCHEMA.validate(candidate)
+	var candidate := _profile.merged({
+		"controls_bindings": CONTROLS_RULES.defaults(), "controls_import_pending": false}, true)
+	return _commit_reset(candidate, &"controls", expected_revision)
 
 
 func reset_visited_history(expected_revision: int = -1) -> Dictionary:

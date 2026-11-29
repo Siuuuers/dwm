@@ -213,7 +213,6 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		_refresh_pending = false
 		return _catalog_failure(str(projected.code))
 	var changed: bool = rows != _catalog_rows
-	var source_changed: bool = (changed and _source_pending) or (not _catalog_rows.is_empty() and _catalog_facts(projected.value) != _catalog_facts(_records))
 	if not changed and last_result.ok and preferences.value.slice(0, 3) == [_locale,_percent,_large_targets] and preferences.value[5] == _font_style:
 		var colours_changed: bool = preferences.value.slice(3, 5) != [_high_contrast,_colour_preset]
 		_high_contrast = preferences.value[3]
@@ -226,6 +225,7 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		_refresh_pending = false
 		_source_pending = false
 		return {"ok":true,"code":"unchanged"}
+	var source_changed: bool = (changed and _source_pending) or (not _catalog_rows.is_empty() and _purchase_limits_changed(projected.value))
 	var prior_quantity := quantity
 	var prior_item_quantities := _item_quantities
 	if is_node_ready():
@@ -233,11 +233,11 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		var focused := get_viewport().gui_get_focus_owner()
 		if on_open or (focused != null and is_ancestor_of(focused)):
 			_host_anchor = {"focus":_remembered_focus,"scroll":info_scroll.scroll_vertical}
-	var result := _configure_shop_context(rows,preferences.value[0],preferences.value[1],preferences.value[2],_palette,
+	var result := _configure_shop_context(projected,preferences.value[0],preferences.value[1],preferences.value[2],_palette,
 		_day,preferences.value[3],preferences.value[4],preferences.value[5], _scene_presentation)
 	_focus_after_layout = false
 	if result.ok:
-		_catalog_rows = rows.duplicate(true)
+		if changed: _catalog_rows = rows.duplicate(true)
 		if not source_changed:
 			_item_quantities = prior_item_quantities
 			var maximum: int = _records[_index_of(selected_id)].legal_max
@@ -247,13 +247,15 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 	_source_pending = false
 	return result
 
-func _catalog_facts(records: Array) -> Array:
-	var facts: Array = []
-	for record: Dictionary in records:
-		var fact := record.duplicate()
-		for key: String in ["name","description","card_art","inspector_art"]: fact.erase(key)
-		facts.append(fact)
-	return facts
+func _purchase_limits_changed(records: Array) -> bool:
+	if records.size() != _records.size(): return true
+	# The projection fixes item order, price, currency and batch policy.
+	for index in records.size():
+		var next: Dictionary = records[index]
+		var previous: Dictionary = _records[index]
+		if next.get("available") != previous.get("available") or next.get("legal_max") != previous.get("legal_max"):
+			return true
+	return false
 
 func _catalog_failure(code: String) -> Dictionary:
 	last_result = {"ok":false,"code":code}
@@ -319,9 +321,9 @@ func _restore_host_view(revision: int) -> void:
 	info_scroll.scroll_vertical = clampi(int(anchor.scroll),0,maxi(0,int(_document.size.y-info_scroll.size.y)))
 
 func configure_shop(items: Array, locale: String = "en", percent: int = 100, large_targets: bool = false, palette: StringName = &"after_hours", day: int = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel") -> Dictionary:
-	return _configure_shop_context(items, locale, percent, large_targets, palette, day, high_contrast, colour_preset, font_style, false)
+	return _configure_shop_context(PROJECTION.project(items), locale, percent, large_targets, palette, day, high_contrast, colour_preset, font_style, false)
 
-func _configure_shop_context(items: Array, locale: String = "en", percent: int = 100, large_targets: bool = false, palette: StringName = &"after_hours", day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false) -> Dictionary:
+func _configure_shop_context(projected: Dictionary, locale: String = "en", percent: int = 100, large_targets: bool = false, palette: StringName = &"after_hours", day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false) -> Dictionary:
 	if _scene_presentation and not scene: return {"ok": false, "code": &"scene_calendar_configuration_forbidden"}
 	if is_node_ready() and not _view_is_current(): return {"ok":false,"code":"shop_view_detached"}
 	var candidate_roles: Dictionary = SHOP_THEME._resolve_context(palette, day, high_contrast, colour_preset, scene)
@@ -330,7 +332,6 @@ func _configure_shop_context(items: Array, locale: String = "en", percent: int =
 	var normalized_locale := locale.replace("-","_")
 	if normalized_locale not in ["en","zh_CN","zh_HK", "ja", "ko"] or percent not in [100,125,150] or font_style not in ["pixel","readable"]:
 		return {"ok":false,"code":"invalid_shop_presentation"}
-	var projected := PROJECTION.project(items)
 	if not projected.ok: return {"ok":false,"code":projected.code}
 	if is_node_ready():
 		var focused := get_viewport().gui_get_focus_owner()

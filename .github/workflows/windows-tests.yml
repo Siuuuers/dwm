@@ -847,13 +847,13 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v7
-        if: ${{ !startsWith(matrix.suite, 'scene_content_update_') && !contains(fromJSON('["scene_current_frames","scene_current_creation","current_title","current_quick_load"]'), matrix.suite) }}
+        if: ${{ !startsWith(matrix.suite, 'scene_content_update_') && !contains(fromJSON('["scene_current_frames","scene_current_creation","current_title","current_quick_load","scene_desktop_first_reveal"]'), matrix.suite) }}
         with:
           # Defer credential removal until the post-job cleanup, after the
           # malformed gitlinks are removed from this disposable runner's index.
           persist-credentials: true
       - name: Check out startup, Load and content-update inputs
-        if: startsWith(matrix.suite, 'scene_content_update_') || contains(fromJSON('["scene_current_frames","scene_current_creation","current_title","current_quick_load"]'), matrix.suite)
+        if: startsWith(matrix.suite, 'scene_content_update_') || contains(fromJSON('["scene_current_frames","scene_current_creation","current_title","current_quick_load","scene_desktop_first_reveal"]'), matrix.suite)
         uses: actions/checkout@v7
         with:
           fetch-depth: 1

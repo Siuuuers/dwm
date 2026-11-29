@@ -581,18 +581,15 @@ func _compact_prior_command_results() -> void:
 		var entry: Variant = _command_receipts[key]
 		if not entry is Dictionary or str(entry.get("command_kind", "")) not in ["board_command", "visibility"]: continue
 		if not entry.get("result") is Dictionary or not entry.get("post_revision") is int: continue
-		if entry.is_read_only():
-			entry = entry.duplicate()
-			_command_receipts[key] = entry
-		var prior: Dictionary = entry.result
-		if str(prior.get("code", "")) != "board_command_already_applied":
-			entry["result"] = {"ok": true, "code": &"board_command_already_applied",
+		var result: Dictionary = entry.result
+		if str(result.get("code", "")) != "board_command_already_applied":
+			result = {"ok": true, "code": &"board_command_already_applied",
 				"value": {"already_applied": true, "revision": int(entry["post_revision"])}, "receipt": {}}
-		if entry.size() != 6 or not entry.has_all(["request_fingerprint", "identity_fingerprint", "pre_revision"]): continue
-		if typeof(entry.request_fingerprint) != TYPE_STRING or typeof(entry.identity_fingerprint) != TYPE_STRING \
-				or typeof(entry.pre_revision) != TYPE_INT: continue
-		for field: String in ["command_kind", "identity_fingerprint", "pre_revision", "post_revision"]:
-			entry.erase(field)
+		if entry.size() == 6 and typeof(entry.get("request_fingerprint")) == TYPE_STRING \
+				and typeof(entry.get("identity_fingerprint")) == TYPE_STRING and typeof(entry.get("pre_revision")) == TYPE_INT:
+			_command_receipts[key] = {"request_fingerprint": entry.request_fingerprint, "result": result}
+		elif not is_same(result, entry.result):
+			_command_receipts[key] = entry.merged({"result": result}, true)
 
 
 

@@ -906,7 +906,8 @@ class ReadabilityCoverageTests(unittest.TestCase):
     def test_startup_load_and_content_update_checkout_preserves_inputs_without_historical_evidence(self):
         job = WORKFLOW.split('\n  focused-tests:', 1)[1].split('\n  windows-export:', 1)[0]
         checkout = job.split('      - name: Check out startup, Load and content-update inputs\n', 1)[1].split('      - name:', 1)[0]
-        suites = ['scene_current_frames', 'scene_current_creation', 'current_title', 'current_quick_load']
+        suites = ['scene_current_frames', 'scene_current_creation', 'current_title', 'current_quick_load',
+                  'scene_desktop_first_reveal']
         selected = f"contains(fromJSON('{json.dumps(suites, separators=(',', ':'))}'), matrix.suite)"
         content = "startsWith(matrix.suite, 'scene_content_update_')"
         self.assertIn("if: ${{ !" + content + " && !" + selected + " }}", job.split('      - name:', 1)[0])
@@ -918,7 +919,10 @@ class ReadabilityCoverageTests(unittest.TestCase):
                 'tests/integration/test_scene_content_update_create.gd', 'tests/integration/test_scene_content_update_load.gd',
                 'tests/integration/test_scene_content_update_reload.gd',
                 'tests/integration/test_current_title_scene_create.gd', 'tests/integration/test_current_title_scene_load.gd',
-                'tests/integration/test_scene_pause_quick_load.gd', 'tests/support/ScenePauseLoadTestBase.gd'}
+                'tests/integration/test_scene_pause_quick_load.gd', 'tests/support/ScenePauseLoadTestBase.gd',
+                'tests/integration/test_scene_desktop_first_reveal_create.gd',
+                'tests/integration/test_scene_desktop_first_reveal_load.gd',
+                'tests/integration/scene_desktop_first_reveal_child.gd'}
         keep.update(root + '/nested/input.gd' for root in ('autoload', 'scripts', 'scenes', 'tests'))
         omit = {'evidence/archive.zip', 'evidence/phase_2r/old/results.json',
                 'evidence/phase_2r/old/nested/screenshot.png'}

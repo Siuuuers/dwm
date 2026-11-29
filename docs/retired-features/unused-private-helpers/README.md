@@ -81,3 +81,7 @@ EffectResolver checks every effect before applying the batch. Its private dispat
 ## Stored delete markers
 
 A newly marked delete and a reopened version 1 delete marker finish through the same cleanup method. The retired forwarding method discarded its validator argument. Marker admission and file cleanup order remain with JsonFileStorage, whose hash validator checks the lowercase hex bytes directly.
+
+## Restore Controls preparation
+
+At `9855403`, Settings called ProfileManager's public `reset_controls` and only a unit fixture requested its private detached candidate. Reset now passes the two replacement control fields to the existing commit path, which validates and detaches the complete profile before persistence. The saved fields and reset publication keep their existing formats.
