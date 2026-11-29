@@ -95,7 +95,7 @@ func _issue_and_delegate(method: StringName, friend_id: String, before_commit: C
 
 
 static func _fail(code: StringName, message: String, details: Dictionary = {}) -> Dictionary:
-	return {"ok": false, "code": code, "message": message, "details": details.duplicate(true)}
+	return {"ok": false, "code": code, "message": message, "details": details}
 
 
 var _ordinary_pending: Dictionary = {}
@@ -121,7 +121,7 @@ func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String 
 	var verified: Dictionary = _identity_issuer.verify_issued(value.issuer_receipt, &"transaction_id")
 	if not verified.get("ok", false): return verified
 	var preview: Dictionary = _game_state.preview_ordinary_reply(friend_id, reply_id, locale,
-		value.token, value.issuer_receipt.duplicate(true))
+		value.token, value.issuer_receipt)
 	if not preview.get("ok", false): return preview
 	var material: Variant = preview.get("value")
 	if not material is Dictionary or not material.get("command") is Dictionary \
@@ -209,9 +209,9 @@ func _scene_issue() -> Dictionary:
 	if not value.get("issuer_receipt") is Dictionary or typeof(value.get("token")) != TYPE_STRING \
 			or value.issuer_receipt.get("token") != value.token or not _SCENE_STATE._s_equal(issued.get("receipt"), value.issuer_receipt):
 		return _fail(&"contact_command_issue_malformed", "")
-	var verified: Variant = _identity_issuer.call(&"verify_issued", value.issuer_receipt.duplicate(true), &"transaction_id")
+	var verified: Variant = _identity_issuer.call(&"verify_issued", value.issuer_receipt, &"transaction_id")
 	if not verified is Dictionary or not verified.get("ok", false): return _fail(&"contact_command_issue_unverified", "")
-	return {"ok": true, "value": value.duplicate(true)}
+	return {"ok": true, "value": value}
 
 func _scene_issue_and_delegate(method: StringName, friend_id: String, guard: Callable) -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
@@ -227,16 +227,16 @@ func _scene_open_owned(method: StringName, friend_id: String, guard: Callable) -
 	var issued := _scene_issue()
 	if not issued.ok: return issued
 	var value: Dictionary = issued.value
-	var preview: Variant = _game_state.call(&"preview_open_contact", friend_id, value.token, value.issuer_receipt.duplicate(true))
+	var preview: Variant = _game_state.call(&"preview_open_contact", friend_id, value.token, value.issuer_receipt)
 	if not preview is Dictionary or not preview.get("ok", false):
 		return preview.duplicate(true) if preview is Dictionary else _fail(&"contact_preview_malformed", "")
 	if guard.is_valid():
-		var admitted: Variant = guard.call(preview.duplicate(true))
+		var admitted: Variant = guard.call(preview)
 		if not admitted is Dictionary or not admitted.get("ok", false):
 			return admitted.duplicate(true) if admitted is Dictionary else _fail(&"contact_content_guard_malformed", "")
 	var current := _scene_context()
 	if not current.ok or not _SCENE_STATE._s_equal(current.value, prior.value): return _fail(&"contact_preview_stale", "")
-	var result: Variant = _game_state.call(&"open_contact", friend_id, value.token, value.issuer_receipt.duplicate(true))
+	var result: Variant = _game_state.call(&"open_contact", friend_id, value.token, value.issuer_receipt)
 	return result.duplicate(true) if result is Dictionary else _fail(&"contact_command_result_malformed", "")
 
 func _prepare_scene_reply(friend_id: String, reply_id: String, locale: String) -> Dictionary:
@@ -260,7 +260,7 @@ func _prepare_scene_reply_owned(friend_id: String, reply_id: String, locale: Str
 	if not issued.ok: return issued
 	var value: Dictionary = issued.value
 	var preview: Variant = _game_state.call(&"preview_scene_contact_reply", friend_id, reply_id, locale,
-		value.token, value.issuer_receipt.duplicate(true))
+		value.token, value.issuer_receipt)
 	if not preview is Dictionary or not preview.get("ok", false):
 		return preview.duplicate(true) if preview is Dictionary else _fail(&"ordinary_preview_malformed", "")
 	var material: Variant = preview.get("value")

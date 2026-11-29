@@ -58,10 +58,10 @@ func get_day7_followup_cards(primary: String = "en", secondary: String = "") -> 
 		return _fail(&"invalid_contacts_projection_request")
 	var cards: Array[Dictionary] = []
 	if int(_game_state.get("day")) != 7: return _ok({"cards": cards})
-	var state: Dictionary = (_game_state.get("contacts") as Dictionary).duplicate(true)
-	var missed := _missed_history()
 	var cached := _projection_contexts()
 	if not cached.ok: return cached
+	var state: Dictionary = _game_state.get("contacts")
+	var missed := _missed_history()
 	for row: Dictionary in DAY7_FOLLOWUPS.pending_day7_followups(state):
 		var message: Dictionary = row.message
 		var friend: String = row.friend_id
@@ -292,7 +292,7 @@ func _resolve_entry(id: String, primary: String, secondary: String, hospital_rol
 
 func _missed_history() -> Array:
 	var missed: Variant = _game_state.get("missed_invitations")
-	return missed.duplicate(true) if missed is Array else []
+	return missed if missed is Array else []
 
 static func _has_hospital_miss(message: Dictionary, friend_id: String, missed: Array) -> bool:
 	if friend_id not in ["priscilla", "lavinia"] or message.get("type") != "missed_question": return false

@@ -13,14 +13,14 @@ static func validate(request: Dictionary, issuer: Object) -> Dictionary:
 			"the root receipt and child provenance must be dictionaries", {})
 
 	var root: Dictionary = request["resolution_issuer_receipt"]
-	var verified: Variant = issuer.call(&"verify_issued", root.duplicate(true),
+	var verified: Variant = issuer.call(&"verify_issued", root,
 		&"transaction_id")
 	if typeof(verified) != TYPE_DICTIONARY or not (verified as Dictionary).get("ok", false):
 		return _fail(&"presentation_root_unverified",
 			"the resolution issuer receipt did not verify", {})
 
 	var provenance: Dictionary = request["completion_transaction_provenance"]
-	var revalidated: Variant = issuer.call(&"validate_child", provenance.duplicate(true),
+	var revalidated: Variant = issuer.call(&"validate_child", provenance,
 		CHILD_KIND)
 	if typeof(revalidated) != TYPE_DICTIONARY or not (revalidated as Dictionary).get("ok", false):
 		return _fail(&"presentation_completion_unverified",
