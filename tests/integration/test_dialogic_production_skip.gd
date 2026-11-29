@@ -118,7 +118,7 @@ func before_each() -> void:
 		_original_layout_parent.remove_child(_original_layout)
 	get_tree().remove_meta("dialogic_layout_node")
 	get_tree().root.remove_child(_original_runtime)
-	for key: String in ["dialogic/save/autosave", "dialogic/layout/end_behaviour"]:
+	for key: String in ["dialogic/save/autosave", "dialogic/layout/end_behaviour", "dialogic/text/letter_speed"]:
 		_settings[key] = {"exists": ProjectSettings.has_setting(key), "value": ProjectSettings.get_setting(key)}
 	ProjectSettings.set_setting("dialogic/save/autosave", false)
 	ProjectSettings.set_setting("dialogic/layout/end_behaviour", 0)
@@ -209,6 +209,8 @@ func _restore_fixture_owners() -> void:
 
 func _start(label: String = ENTRY) -> bool:
 	if not _ready_fixture: return false
+	# Choice tests deliver the reveal themselves after the caption mounts.
+	if label == "choice_boundary": ProjectSettings.set_setting("dialogic/text/letter_speed", 60.0)
 	FixtureCatalog.fixture_label = label
 	var context := {"expected_stage": "current_entry", "playback_id": "skip-native-fixture",
 		"role": "primary", "transaction_id": "skip-native-transaction"}
