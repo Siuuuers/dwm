@@ -91,7 +91,7 @@ func _start_source(entry: String = BASE.B, index: int = 0, hold: bool = true) ->
 	if checked.ok: checked = _source.admit_scene(entry, BASE.frame(entry, "TEST.native.playable.occurrence"), index)
 	assert_true(checked.ok, str(checked))
 	if not checked.ok: return false
-	checked = _adapter.bind_caption_ledger(_source.ledger, _source.command_id, entry, false, _source.scene_occurrence)
+	checked = _adapter.bind_caption_ledger(_source.ledger, _source.command_id, entry, _source.scene_occurrence)
 	assert_true(checked.ok, str(checked))
 	if not checked.ok: return false
 	var bundle: Dictionary = BASE.MANIFEST.scene_registration().value

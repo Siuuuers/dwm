@@ -65,7 +65,6 @@ func before_each() -> void:
 	bridge = BRIDGE.new()
 	add_child(bridge)
 	assert_true(bridge.initialize(FIXTURE_CATALOG,adapter).get("ok",false))
-	bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS
 	bridge.timeline_finished.connect(func(id: String, result: Dictionary):
 		_finished.append({"timeline_id":id,"result":result.duplicate(true)}))
 
@@ -201,9 +200,6 @@ func _assert_all_starts_refused() -> void:
 	var semantic: Dictionary = bridge.start_entry(ENTRY,_context())
 	assert_false(semantic.get("ok",true),"a valid semantic entry cannot replace standing playback")
 	assert_eq(_snapshot(),before,"semantic refusal performs no runtime or cache mutation")
-	var ending: Dictionary = bridge.start_ending_id("ending.alone",_context())
-	assert_false(ending.get("ok",true),"a valid ending cannot replace standing playback")
-	assert_eq(_snapshot(),before,"ending refusal performs no runtime or cache mutation")
 
 func test_real_hospital_deferred_start_reserves_admission_until_one_physical_completion() -> void:
 	var owner: RefCounted = PHYSICAL_OWNER.new()
@@ -240,17 +236,6 @@ func test_real_semantic_deferred_start_refuses_other_playback_vocabularies() -> 
 	assert_false(bridge.has_active_playback())
 	assert_eq(completion.intents.size(),1)
 	assert_true(_finished.is_empty(),"semantic completion never becomes ordinary Hospital completion")
-
-func test_real_ending_deferred_start_refuses_other_playback_vocabularies() -> void:
-	var receipts: Array[Dictionary] = []
-	bridge.ending_playback_finished.connect(func(_token: String, _id: String, receipt: Dictionary): receipts.append(receipt.duplicate(true)))
-	assert_true(bridge.start_ending_id("ending.alone",_context()).get("ok",false))
-	assert_true(bridge.has_active_playback())
-	_assert_all_starts_refused()
-	await _wait_for_natural_end()
-	assert_false(bridge.has_active_playback())
-	assert_eq(receipts.size(),1)
-	assert_true(_finished.is_empty())
 
 func test_metadata_only_restore_cache_never_claims_live_activity_or_completion() -> void:
 	for position: String in ["external_route","timeline_complete"]:

@@ -97,12 +97,9 @@ func _run() -> void:
 					viewport.global_canvas_transform = Transform2D.IDENTITY
 					viewport.size = Vector2i(1280, 720)
 					_check(_caption.configure_presentation(language, percent, "AfterHours", false, "standard", false, 1, style), "restore ordinary caption tuple")
-					_caption.transport_rail.set_ending_layout(true)
-					await _capture(host, locale, language, style, percent, false, "ending")
-					_caption.transport_rail.set_ending_layout(false)
-	_check(_samples.size() == 80, "60 locale/style/size/open tuples, 10 scaled and 10 ending tuples")
+	_check(_samples.size() == 70, "60 locale/style/size/open tuples, 10 scaled tuples")
 	_check(_dispatches == 0, "presentation changes dispatch no game commands")
-	if DisplayServer.get_name() != "headless": _check(_captures == 80, "all 80 presentation screenshots")
+	if DisplayServer.get_name() != "headless": _check(_captures == 70, "all 70 presentation screenshots")
 	var report := {"ok": _failures.is_empty(), "renderer": DisplayServer.get_name(), "samples": _samples,
 		"captures": _captures, "failures": _failures, "fixture": "Production SceneHost, caption and seven-command rail; synthetic wrapped English display text and solid scene-art texture, isolated real locale/profile. No board or live reading session; command effects belong to connected journeys."}
 	var file := FileAccess.open(_folder.path_join("results.json"), FileAccess.WRITE)

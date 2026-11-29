@@ -80,7 +80,6 @@ func _make_bridge(catalog: Script = null, adapter: RefCounted = null) -> Node:
 	add_child_autofree(bridge)
 	var initialized: Dictionary = bridge.initialize(catalog if catalog != null else FIXTURE_CATALOG, adapter)
 	assert_true(initialized.get("ok", false), "bridge initializes: " + str(initialized))
-	bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS
 	return bridge
 
 
@@ -169,7 +168,7 @@ func test_start_entry_starts_the_master_at_the_exact_label() -> void:
 		return
 	var started := _start(rig, LAVINIA_ENTRY, "current_entry", "c1")
 	assert_true(started.get("ok", false), str(started))
-	assert_eq(str(started.get("code", "")), "started", "the success envelope follows _start_playback")
+	assert_eq(str(started.get("code", "")), "started")
 	var receipt: Dictionary = started.get("receipt", {})
 	var keys: Array = receipt.keys()
 	keys.sort()
@@ -658,42 +657,6 @@ func test_the_entry_surface_requires_initialization() -> void:
 	assert_eq(str(resumed.get("code", "")), "not_initialized", str(resumed))
 
 
-func test_an_active_ending_playback_also_blocks_a_semantic_start() -> void:
-	var rig := _rig()
-	var bridge: Node = rig["bridge"]
-	if not _requires_entry_api(bridge):
-		return
-	var ending: Dictionary = bridge.start_ending_id("ending.alone", {
-		"expected_stage": "PRIMARY_PENDING", "playback_id": "run:primary",
-		"role": "primary", "transaction_id": "run:primary:complete",
-	})
-	assert_true(ending.get("ok", false), str(ending))
-	var refused := _start(rig, LAVINIA_ENTRY, "current_entry", "ending-active")
-	assert_eq(str(refused.get("code", "")), "entry_already_active",
-		"the one-active-playback law spans both vocabularies: " + str(refused))
-
-
-func test_an_active_semantic_entry_blocks_an_ending_start() -> void:
-	# Reviewer I-1: the one-active law is BIDIRECTIONAL. The forward direction (ending blocks
-	# entry) is pinned above; this pins the reverse, so no ending can cancel a live semantic
-	# entry and later masquerade its completion through the entry branch.
-	var rig := _rig()
-	var bridge: Node = rig["bridge"]
-	if not _requires_entry_api(bridge):
-		return
-	var started := _start(rig, LAVINIA_ENTRY, "current_entry", "excl-a")
-	assert_true(started.get("ok", false), str(started))
-	var ending: Dictionary = bridge.start_ending_id("ending.alone", {
-		"expected_stage": "PRIMARY_PENDING", "playback_id": "run:primary",
-		"role": "primary", "transaction_id": "run:primary:complete",
-	})
-	assert_false(ending.get("ok", true), "an ending may not cancel a live semantic entry")
-	assert_eq(str(ending.get("code", "")), "entry_already_active", str(ending))
-	(rig["runtime"] as Node).timeline_ended.emit()
-	assert_eq((rig["completion_port"] as RefCounted).intents.size(), 1,
-		"the live semantic entry still completes normally after the refused ending")
-
-
 func test_an_active_semantic_entry_blocks_a_legacy_timeline_start() -> void:
 	# Reviewer I-1, second half: the legacy id surface remains on the presentation owner adapter,
 	# so it must refuse too - in its own
@@ -724,27 +687,15 @@ func test_an_active_semantic_entry_blocks_a_legacy_timeline_start() -> void:
 			"the completion belongs to the semantic entry, never the refused legacy start")
 
 
-func test_an_ending_completion_clears_the_retained_timeline_and_abort_stays_silent() -> void:
-	# Reviewer I-2: _start_playback retains its timeline id, and before this law the ending
-	# branch consumed the end signal WITHOUT clearing it - so a later semantic abort's halt
-	# provoked the generic branch into a phantom timeline_finished for a timeline that never
-	# finished. The completion an abort provokes must be silent everywhere.
+func test_aborting_a_semantic_entry_emits_no_generic_timeline_completion() -> void:
 	var rig := _rig()
 	var bridge: Node = rig["bridge"]
 	if not _requires_entry_api(bridge):
 		return
 	var finished: Array = []
 	bridge.timeline_finished.connect(func(timeline_id: String, _result: Dictionary) -> void: finished.append(timeline_id))
-	var ending: Dictionary = bridge.start_ending_id("ending.alone", {
-		"expected_stage": "PRIMARY_PENDING", "playback_id": "run:primary",
-		"role": "primary", "transaction_id": "run:primary:complete",
-	})
-	assert_true(ending.get("ok", false), str(ending))
-	(rig["runtime"] as Node).timeline_ended.emit()
-	assert_eq(bridge.get_current_timeline_id(), "",
-		"the ending branch clears the timeline it retained at start")
-	var started := _start(rig, LAVINIA_ENTRY, "current_entry", "post-ending")
-	assert_true(started.get("ok", false), "after a completed ending a semantic entry may start: " + str(started))
+	var started := _start(rig, LAVINIA_ENTRY, "current_entry", "abort")
+	assert_true(started.get("ok", false), str(started))
 	var aborted := _invoke(bridge, &"abort_current_entry", [&"player_quit"])
 	assert_true(aborted.get("ok", false), str(aborted))
 	assert_true(finished.is_empty(),

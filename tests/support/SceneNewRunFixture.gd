@@ -134,7 +134,7 @@ func setup(scene_tree: SceneTree, shared_root: String = "") -> Dictionary:
 	participants.narrative.narrative_preparer = NARRATIVE_PARTICIPANT.new(bridge)
 	checked = manager.configure_scene_restore_participants(participants)
 	if checked.ok: checked = manager.configure_scene_new_run(bridge)
-	if checked.ok: checked = RUN.configure_scene_validation(issuer, game, manager)
+	if checked.ok: checked = RUN.configure_scene_validation(issuer, game)
 	return checked
 
 func start(nonce: Variant = null) -> Dictionary:

@@ -35,18 +35,16 @@ class NativeFrontier extends RefCounted:
 	var reject_start := false
 	var reject_programme := false
 	var advances := 0
-	var retain_layout := false
 	var frozen_fields: Dictionary = {}
 	var validated_lines: Array = []
 	func validate_reading_entry(_path: String, _label: String, lines: Array) -> Dictionary:
 		validated_lines = lines.duplicate(true)
 		return {"ok": false, "code": &"fixture_programme_mismatch"} if reject_programme else {"ok": true}
-	func bind_caption_ledger(owner: RefCounted, session: String, entry_id: String, retain: bool = false) -> Dictionary:
+	func bind_caption_ledger(owner: RefCounted, session: String, entry_id: String) -> Dictionary:
 		if _caption_ledger != null: return {"ok": false, "code": &"fixture_binding_busy"}
 		_caption_ledger = owner
 		token = session
 		entry = entry_id
-		retain_layout = retain
 		return {"ok": true}
 	func _retire_caption_binding() -> void:
 		_caption_ledger = null
@@ -159,7 +157,6 @@ func _start() -> void:
 	var started: Dictionary = _bridge.replay_reached_signature(_identity)
 	assert_true(started.ok, str(started))
 	assert_not_null(_native._caption_ledger)
-	assert_false(_native.retain_layout, "Gallery does not retain a canonical ending handoff")
 
 func _proof() -> Dictionary:
 	var proof: Dictionary = _bridge.capture_current_line_presentation_frontier()

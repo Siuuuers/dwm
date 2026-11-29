@@ -202,14 +202,6 @@
       "contract_test": "test_game_state_signals_after_commit"
     },
     {
-      "symbol": "ending_route_selected",
-      "kind": "signal",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_signals_after_commit"
-    },
-    {
       "symbol": "chat_changed",
       "kind": "signal",
       "availability": "current",
@@ -962,38 +954,6 @@
       "contract_test": "test_contact_query_contracts"
     },
     {
-      "symbol": "get_day7_ending_candidates_from_schedule",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_ending_query_contracts"
-    },
-    {
-      "symbol": "resolve_day7_ending",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_day7_terminal_allowlist"
-    },
-    {
-      "symbol": "should_route_priscilla_lavinia_post_ending",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_pair_route_query_counts_canonical_distinct_windows_and_retains_legacy_eligibility"
-    },
-    {
-      "symbol": "should_route_sylvia_special_ending",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_ending_query_contracts"
-    },
-    {
       "symbol": "get_scheduled_date_friend_ids",
       "kind": "function",
       "availability": "current",
@@ -1230,28 +1190,12 @@
       "signature": "func commit_fainting_event(transaction_id: String, source_id: String, active_entry_id: String = \"\") -> Dictionary"
     },
     {
-      "symbol": "complete_ending_playback_stage",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_ending_playback_resumes_after_a_state_round_trip"
-    },
-    {
       "symbol": "resolve_invitations_for_day",
       "kind": "function",
       "availability": "planned_future",
       "signature": "func resolve_invitations_for_day(attendance: Dictionary, command_id: String) -> Dictionary",
       "owner_plan": "phase2r-04",
       "owner_task": "Task 3"
-    },
-    {
-      "symbol": "request_next_ending_command",
-      "kind": "function",
-      "availability": "planned_future",
-      "signature": "func request_next_ending_command() -> Dictionary",
-      "owner_plan": "phase2r-04",
-      "owner_task": "Task 6"
     },
     {
       "symbol": "configure_narrative_checkpoint_port",
@@ -1292,14 +1236,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_resolve_invitations_for_day_command_resolves_and_is_idempotent"
-    },
-    {
-      "symbol": "request_next_ending_command",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_ending_playback_resumes_after_a_state_round_trip"
     },
     {
       "symbol": "preview_open_contact",
@@ -1374,38 +1310,6 @@
       "contract_test": "test_current_ordinary_freeze_is_durable_before_native_projection_and_failed_write_rolls_back"
     },
     {
-      "symbol": "prepare_provisional_day7_ending_plan",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_uses_explicit_profile_heads_and_never_manufactures_observer_behavior"
-    },
-    {
-      "symbol": "capture_ending_presentation_signature",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_signature_uses_frozen_role_facts_and_refuses_changed_command"
-    },
-    {
-      "symbol": "capture_provisional_day7_ending_plan",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_day7_accessor_freezes_special_core_pair_and_refuses_unproven_observer"
-    },
-    {
-      "symbol": "get_counted_pair_window_count",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_pair_ending_counts_distinct_contacts_windows_including_offscreen_meetings"
-    },
-    {
       "symbol": "capture_new_day_gameplay",
       "kind": "function",
       "availability": "current",
@@ -1444,46 +1348,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_silent_restore_uses_final_route_and_current_day_before_overlaying_profile"
-    },
-    {
-      "symbol": "configure_ending_checkpoint_writer",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_terminal_admission_requires_source_then_rolls_back_failed_save_and_retries_same_design"
-    },
-    {
-      "symbol": "configure_ending_source_reader",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_terminal_admission_requires_source_then_rolls_back_failed_save_and_retries_same_design"
-    },
-    {
-      "symbol": "configure_ending_condition_source",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_failed_admission_rolls_back_outbox_contacts_and_run_then_saves_one_ordered_plan"
-    },
-    {
-      "symbol": "resume_terminal_ending",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_failed_admission_rolls_back_outbox_contacts_and_run_then_saves_one_ordered_plan"
-    },
-    {
-      "symbol": "get_frozen_ordered_ending_plan",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_resolve_day7_sylvia_special_highest_precedence"
     },
     {
       "symbol": "capture_live_session",
@@ -1582,28 +1446,12 @@
       "contract_test": "test_silent_restore_uses_final_route_and_current_day_before_overlaying_profile"
     },
     {
-      "symbol": "capture_ending_frozen_presentation",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_owner_freezes_admission_then_checkpoints_exact_current_step_and_refuses_missing_seed"
-    },
-    {
       "symbol": "configure_frozen_contacts_contexts",
       "kind": "function",
       "availability": "current",
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_current_ordinary_freeze_is_durable_before_native_projection_and_failed_write_rolls_back"
-    },
-    {
-      "symbol": "configure_frozen_ending_contexts",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_owner_freezes_admission_then_checkpoints_exact_current_step_and_refuses_missing_seed"
     },
     {
       "symbol": "ensure_contact_presentation_contexts",

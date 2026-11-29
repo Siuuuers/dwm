@@ -782,7 +782,7 @@ func configure(document: Dictionary) -> Dictionary:
 func begin(completion_transaction_id: String, pre_entry: String) -> Dictionary:
 	if ledger != null: return _fail(&"reading_session_already_initialized")
 	if completion_transaction_id.is_empty() or not catalogue.has(pre_entry) \
-			or (pre_entry != manifest.entries[0].entry_id if family == "ending" else (not _hospital_entry(pre_entry) if family == "hospital" else not pre_entry.ends_with(".pre_challenge"))):
+			or (not _hospital_entry(pre_entry) if family == "hospital" else not pre_entry.ends_with(".pre_challenge")):
 		return _fail(&"reading_session_invalid")
 	var candidate := LEDGER.new()
 	var context := _session_context(completion_transaction_id, pre_entry)
@@ -798,17 +798,6 @@ func admit(entry_id: String, context: Dictionary) -> Dictionary:
 	if ledger == null or not catalogue.has(entry_id): return _fail(&"reading_session_unavailable")
 	var checked := _validate_frame(entry_id, context, command_id)
 	if not checked.ok: return checked
-	if family == "ending":
-		var index := _entry_index(entry_id)
-		if latest_entry.is_empty():
-			if index != 0: return _fail(&"reading_context_invalid")
-		elif latest_entry == entry_id and boundary == "between_entries":
-			return _fail(&"reading_context_invalid")
-		elif latest_entry != entry_id:
-			if boundary != "between_entries" or index != _entry_index(latest_entry) + 1:
-				return _fail(&"reading_context_invalid")
-			var preceding := _validated_reading_view({})
-			if not preceding.ok: return preceding
 	if catalogue_schema_version == 2:
 		var selected := _admit_authored(entry_id, context)
 		if not selected.ok: return selected
@@ -860,7 +849,7 @@ func _validated_reading_view(frontier: Dictionary) -> Dictionary:
 		saved["marker_program_fingerprint"] = marker_fingerprint
 		if boundary == "notification": saved.frontier = marker_frontier
 		saved["next_operation"] = null if next_operation.is_empty() else next_operation
-	elif family in ["hospital", "ending"]:
+	elif family == "hospital":
 		if not next_operation.is_empty(): return _fail(&"reading_next_unavailable")
 		saved.schema_version = 3
 		saved["family"] = family
@@ -874,7 +863,7 @@ func validate_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	if family == "scene": return _validate_scene_saved(saved, entry_id)
 	if marker_entries.has(entry_id) or saved.get("schema_version") == 4:
 		return _validate_marker_saved(saved, entry_id)
-	if family in ["hospital", "ending"]: return _validate_base_saved(saved, entry_id)
+	if family == "hospital": return _validate_base_saved(saved, entry_id)
 	if typeof(saved.get("schema_version")) == TYPE_INT and saved.schema_version == 2:
 		var operation := TRAVERSAL.validated_operation_view(saved, entry_id)
 		if not operation.ok: return operation
@@ -887,10 +876,10 @@ func validate_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 
 func _validate_base_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	var fields := ["schema_version", "catalogue_fingerprint", "boundary", "ledger", "frontier"]
-	if family in ["hospital", "ending"]: fields.append("family")
+	if family == "hospital": fields.append("family")
 	if not FROZEN._exact(saved, fields) \
-			or typeof(saved.get("schema_version")) != TYPE_INT or saved.schema_version != (3 if family in ["hospital", "ending"] else 1) \
-			or (family in ["hospital", "ending"] and (not saved.get("family") is String or saved.family != family)) \
+			or typeof(saved.get("schema_version")) != TYPE_INT or saved.schema_version != (3 if family == "hospital" else 1) \
+			or (family == "hospital" and (not saved.get("family") is String or saved.family != family)) \
 			or not saved.get("catalogue_fingerprint") is String \
 			or not saved.get("boundary") is String or saved.boundary not in ["line", "between_entries"] \
 			or not saved.get("ledger") is Dictionary or not saved.get("frontier") is Dictionary:
@@ -902,18 +891,13 @@ func _validate_base_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 			or source.frozen_context.completion_transaction_id.is_empty() \
 			or not source.get("entry_contexts") is Dictionary or not catalogue.has(entry_id):
 		return _fail(&"reading_checkpoint_invalid")
-	var first: Variant = source.frozen_context.get("entry_id" if family in ["hospital", "ending"] else "pre_entry_id")
+	var first: Variant = source.frozen_context.get("entry_id" if family == "hospital" else "pre_entry_id")
 	if not first is String or not catalogue.has(first) \
-			or (first != manifest.entries[0].entry_id if family == "ending" else (not _hospital_entry(first) if family == "hospital" else not first.ends_with(".pre_challenge"))) \
+			or (not _hospital_entry(first) if family == "hospital" else not first.ends_with(".pre_challenge")) \
 			or source.frozen_context != _session_context(source.frozen_context.completion_transaction_id, first):
 		return _fail(&"reading_checkpoint_invalid")
 	if family == "hospital" and (first != entry_id or not FROZEN._exact(source.entry_contexts, [entry_id])):
 		return _fail(&"reading_context_invalid")
-	if family == "ending":
-		var expected_frames: Array = []
-		for index: int in range(_entry_index(entry_id) + 1):
-			expected_frames.append(manifest.entries[index].entry_id)
-		if not FROZEN._exact(source.entry_contexts, expected_frames): return _fail(&"reading_context_invalid")
 	var programs := _programs_for_frames(source.entry_contexts, source.frozen_context.completion_transaction_id)
 	if not programs.ok: return programs
 	if not source.entry_contexts.has(entry_id): return _fail(&"reading_context_invalid")
@@ -999,7 +983,7 @@ func restore(saved: Dictionary, entry_id: String) -> Dictionary:
 	ledger = checked.value
 	if catalogue_schema_version == 2: _install_programs(checked.programs, checked.registry)
 	command_id = saved.ledger.frozen_context.completion_transaction_id
-	pre_entry_id = saved.ledger.frozen_context.get("entry_id" if family in ["hospital", "ending"] else "pre_entry_id")
+	pre_entry_id = saved.ledger.frozen_context.get("entry_id" if family == "hospital" else "pre_entry_id")
 	latest_entry = entry_id
 	boundary = saved.boundary
 	next_operation = saved.next_operation.duplicate(true) if saved.get("next_operation") is Dictionary else {}
@@ -1146,24 +1130,11 @@ static func _context_shape(context: Dictionary) -> bool:
 		and not str(context.playback_id).is_empty() and context.get("presentation") is Dictionary
 
 func _session_context(completion_transaction_id: String, first_entry: String) -> Dictionary:
-	if family in ["hospital", "ending"]:
+	if family == "hospital":
 		return {"family": family, "completion_transaction_id": completion_transaction_id, "entry_id": first_entry}
 	return {"completion_transaction_id": completion_transaction_id, "pre_entry_id": first_entry}
 
 func _validate_frame(entry_id: String, context: Dictionary, completion_transaction_id: String) -> Dictionary:
-	if family == "ending":
-		if not FROZEN._exact(context, ["expected_stage", "playback_id", "role", "transaction_id", "presentation"]) \
-				or context.get("expected_stage") != "PRIMARY_PENDING" \
-				or context.get("role") not in ["special_prefix", "core", "pair_coda", "observer_coda"] \
-				or context.get("playback_id") != "%s:%d" % [completion_transaction_id, _entry_index(entry_id)] \
-				or context.get("transaction_id") != str(context.playback_id) + ":complete" \
-				or not context.get("presentation") is Dictionary:
-			return _fail(&"reading_context_invalid")
-		var ending := FROZEN.validated_view(entry_id, context.presentation)
-		if not ending.ok: return ending
-		if ending.value.fields.step_token != context.playback_id or ending.value.fields.ending_role != context.role:
-			return _fail(&"reading_context_invalid")
-		return {"ok": true}
 	if family == "hospital":
 		if not FROZEN._exact(context, ["expected_stage", "playback_id", "role", "transaction_id", "presentation"]) \
 				or context.get("role") != "hospital" or not context.get("playback_id") is String \
@@ -1181,11 +1152,6 @@ func _validate_frame(entry_id: String, context: Dictionary, completion_transacti
 	if family == "hospital" and checked.value.fields.qualifying_cause != "schedule_done":
 		return _fail(&"reading_context_invalid")
 	return {"ok": true}
-
-func _entry_index(entry_id: String) -> int:
-	for index: int in manifest.entries.size():
-		if manifest.entries[index].entry_id == entry_id: return index
-	return -1
 
 static func _ending_entry(entry_id: String) -> bool:
 	return entry_id.begins_with("ending.") and FROZEN.schema_view(entry_id).get("ok", false)

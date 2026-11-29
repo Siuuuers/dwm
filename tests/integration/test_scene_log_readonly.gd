@@ -164,7 +164,7 @@ func _start_story() -> bool:
 		if not advanced.ok: return false
 	var frame := BASE.frame(BASE.A, "log:current")
 	assert_true(_session.admit_scene(BASE.A, frame).ok)
-	assert_true(_adapter.bind_caption_ledger(_session.ledger, _session.command_id, BASE.A, false, "log:current").ok)
+	assert_true(_adapter.bind_caption_ledger(_session.ledger, _session.command_id, BASE.A, "log:current").ok)
 	assert_true(_adapter.start_timeline(PATH, "scene.test.a.loop").ok)
 	await _settle()
 	assert_true(_adapter.reveal_current_line(true).ok)

@@ -13,6 +13,6 @@ static func get_entry(entry_id: String, locale: String = "en") -> Dictionary:
 		"label": entry_id, "path": MASTER, "used_fallback": locale not in ["", "en"]}}
 
 static func get_path_for_id(timeline_id: String) -> Dictionary:
-	if timeline_id not in ["hospital.faint", "fixture.ending"]:
+	if timeline_id not in ["hospital.faint", "fixture.ending", "fixture.pause"]:
 		return {"ok": false, "code": &"unknown_timeline_id"}
 	return {"ok": true, "value": {"path": MASTER}}

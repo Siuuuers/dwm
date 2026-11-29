@@ -25,7 +25,6 @@ const RUNTIME_RESOURCES: Array[String] = [
 	"res://scripts/application/run/CausalDayAdvanceIdentityPort.gd",
 	"res://scripts/application/run/DatingPresentationPort.gd",
 	"res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd",
-	"res://scripts/application/ending/DialogicEndingPlaybackPort.gd",
 	"res://scripts/domain/desktop/DesktopAppHostState.gd",
 	"res://scripts/application/restore/RunRestoreParticipant.gd",
 	"res://scripts/application/restore/ProfileRestoreParticipant.gd",
@@ -131,7 +130,6 @@ var _contacts_presentation_port: RefCounted = null
 var _contacts_desktop_eviction_port: RefCounted = null
 var _retained_checkpoint_port: RefCounted = null
 var _narrative_checkpoint_adapter: Object = null
-var _ending_playback_port: Object = null
 var _desktop_host_state: RefCounted = null
 var _desktop_eviction_port: Object = null
 var _desktop_consequence_state: RefCounted = null
@@ -415,7 +413,7 @@ func _run_stage(stage_id: StringName, mode: StringName) -> Dictionary:
 				return bound
 			if _retained_checkpoint_port == null:
 				return bound
-			return _wire_narrative_and_ending_ports(bridge)
+			return _wire_narrative_checkpoint_port(bridge)
 		&"publish_application_ready":
 			var graph := _configure_desktop_production_graph()
 			if not graph.get("ok", false):
@@ -429,8 +427,6 @@ func _run_stage(stage_id: StringName, mode: StringName) -> Dictionary:
 			var scene_tree := get_tree()
 			if scene_tree != null and not scene_tree.scene_changed.is_connected(_queue_live_continuation):
 				scene_tree.scene_changed.connect(_queue_live_continuation)
-			if scene_tree != null and not scene_tree.scene_changed.is_connected(_retire_completed_ending_after_menu):
-				scene_tree.scene_changed.connect(_retire_completed_ending_after_menu)
 			return pause_router.configure_pause_services({
 				"game_state": _target(&"GameState"), "saves": _target(&"SaveManager"),
 				"bridge": _target(&"DialogicBridge"), "input": _target(&"InputManager"),
@@ -590,7 +586,7 @@ func _construct_identity_issuer_and_contact_commands() -> Dictionary:
 		"game_state_instance_id": game_state.get_instance_id(),
 	}, "receipt": {}}
 
-func _wire_narrative_and_ending_ports(bridge: Object) -> Dictionary:
+func _wire_narrative_checkpoint_port(bridge: Object) -> Dictionary:
 	var game_state := _target(&"GameState")
 	var router := _target(&"SceneRouter")
 	var audio := _target(&"AudioManager")
@@ -598,8 +594,8 @@ func _wire_narrative_and_ending_ports(bridge: Object) -> Dictionary:
 		return _failure(&"missing_stage_adapter", "Narrative wiring requires GameState, SceneRouter and AudioManager")
 	for requirement in [[bridge, "initialize"], [bridge, "configure_narrative_checkpoint_port"],
 			[bridge, "provide_transaction_narrative_checkpoint"], [game_state, "configure_narrative_checkpoint_port"],
-			[game_state, "capture_run_snapshot_input"], [router, "configure_ending_ports"],
-			[router, "is_ending_ports_configured"], [router, "get_current_route_id"],
+			[game_state, "capture_run_snapshot_input"],
+			[router, "get_current_route_id"],
 			[audio, "get_semantic_audio_context"]]:
 		if not (requirement[0] as Object).has_method(str(requirement[1])):
 			return _failure(&"missing_stage_adapter", "Narrative wiring target is missing " + str(requirement[1]))
@@ -635,30 +631,9 @@ func _wire_narrative_and_ending_ports(bridge: Object) -> Dictionary:
 	var adapter_id := _narrative_checkpoint_adapter.get_instance_id()
 	if int(bridge_port["value"]["port_instance_id"]) != adapter_id or int(state_port["value"]["port_instance_id"]) != adapter_id:
 		return _failure(&"narrative_checkpoint_identity_mismatch", "A consumer retained another narrative adapter")
-	if _ending_playback_port == null:
-		_ending_playback_port = load("res://scripts/application/ending/DialogicEndingPlaybackPort.gd").new()
-		var ending_initialized: Dictionary = _ending_playback_port.initialize(bridge)
-		if not ending_initialized.get("ok", false):
-			return ending_initialized
-	var frozen_endings: Dictionary = game_state.configure_frozen_ending_contexts()
-	if not frozen_endings.get("ok", false): return frozen_endings
-	var reached_bound: Dictionary = _ending_playback_port.configure_reached_presentations(
-		_target(&"ProfileManager"), game_state.capture_ending_presentation_signature,
-		game_state.capture_ending_frozen_presentation)
-	if not reached_bound.get("ok", false): return reached_bound
-	var ending_writer: Dictionary = game_state.call(&"configure_ending_checkpoint_writer",
-		Callable(self, "_commit_ending_checkpoint"))
-	if not ending_writer.get("ok", false):
-		return ending_writer
-	var routed: Dictionary = router.call(&"configure_ending_ports", game_state, _ending_playback_port)
-	if not routed.get("ok", false):
-		return routed
-	if not _ending_playback_port.is_ready() or not router.call(&"is_ending_ports_configured"):
-		return _failure(&"ending_ports_not_ready", "Ending ports did not report ready")
 	return {"ok": true, "code": &"ok", "value": {
 		"narrative_checkpoint_port_instance_id": adapter_id,
 		"checkpoint_port_instance_id": _retained_checkpoint_port.get_instance_id(),
-		"ending_playback_port_instance_id": _ending_playback_port.get_instance_id(),
 	}, "receipt": {}}
 
 
@@ -704,7 +679,7 @@ func _capture_paused_checkpoint_inputs() -> Dictionary:
 	if game == null or bridge == null or router == null:
 		return _failure(&"backup_capture_unavailable", "Paused gameplay owners are unavailable")
 	var route: String = router.get_current_route_id()
-	if route not in ["scene", "ending"] or not game._run_lifecycle.is_scene_run():
+	if route != "scene" or not game._run_lifecycle.is_scene_run():
 		return _failure(&"backup_capture_unavailable", "The paused source has no DTL gameplay capture")
 	var checkpoint: Dictionary = bridge.capture_reading_checkpoint(false)
 	if not checkpoint.get("ok", false): return checkpoint
@@ -880,16 +855,10 @@ func _configure_registered_scene_runtime() -> Dictionary:
 	if not first_target.is_empty() and selected.bundle.get("schema_version") == 3:
 		var title: Dictionary = saves.configure_scene_title_new_run(first_target)
 		if not title.ok: return title
-	if not first_target.is_empty() and FileAccess.file_exists("res://data/manifests/scene_ending_reading_catalogue.json") and OS.get_environment("DWM_SCENE_READING_FIXTURE") != "1" and not OS.get_cmdline_user_args().has(DIALOGIC_ENTRY_MANIFEST.SCENE_TEST_FLAG) and not OS.get_cmdline_args().has(DIALOGIC_ENTRY_MANIFEST.SCENE_TEST_FLAG):
-		var catalogue: Dictionary = preload("res://scripts/validation/StrictJson.gd").parse_object(
-			FileAccess.get_file_as_string("res://data/manifests/scene_ending_reading_catalogue.json"))
-		if not catalogue.get("ok", false): return catalogue
-		var configured: Dictionary = bridge.configure_reading_catalogue(catalogue.value)
-		if not configured.get("ok", false): return configured
 	var game := _target(&"GameState")
 	var router := _target(&"SceneRouter")
 	var proof: Dictionary = RUN_SNAPSHOT_SCHEMA_FOR_PROBE.configure_scene_validation(
-		_desktop_identity_nonce_issuer, game, saves)
+		_desktop_identity_nonce_issuer, game)
 	if not proof.get("ok", false): return proof
 	return router.configure_scene_host("res://scenes/narrative/SceneHost.tscn")
 
@@ -1195,32 +1164,6 @@ func _flush_before_run_save() -> Dictionary:
 	return {"ok": true}
 
 
-func _commit_ending_checkpoint() -> Dictionary:
-	var game := _target(&"GameState")
-	var lifecycle: Dictionary = game._run_lifecycle.to_dict()
-	if lifecycle.get("ending_plan") is Dictionary and lifecycle.ending_plan.get("source_kind") == "scene":
-		if _retained_checkpoint_port == null: return _failure(&"presentation_checkpoint_unavailable", "")
-		var bridge := _target(&"DialogicBridge")
-		var reading: Dictionary = bridge.capture_ending_physical_checkpoint()
-		if not reading.get("ok", false): return reading
-		var inputs := {"snapshot_input": game.capture_run_snapshot_input(), "route_id": "ending",
-			"dialogic_checkpoint": reading.value, "active_app_id": null,
-			"audio_context": _target(&"AudioManager").get_semantic_audio_context(),
-			"content_version": NARRATIVE_CONTENT_VERSION}
-		var backup: Dictionary = _retained_checkpoint_port.capture()
-		if not backup.get("ok", false): return backup
-		var prepared: Dictionary = _retained_checkpoint_port.prepare(inputs, &"safe_marker", {"kind": &"autosave", "reason": &"automatic"})
-		if not prepared.get("ok", false): return prepared
-		var committed: Dictionary = _retained_checkpoint_port.commit(prepared.value.candidate)
-		if not committed.get("ok", false) and not committed.get("committed", false) \
-				and not committed.get("checkpoint_untouched", false):
-			var rolled: Dictionary = _retained_checkpoint_port.rollback({"journal_backup": backup.value.backup,
-				"storage_backup": prepared.value.candidate.storage_backup})
-			if not rolled.get("ok", false): return rolled
-		return committed
-	return _failure(&"presentation_checkpoint_unavailable", "DTL ending required")
-
-
 func configure_gallery_replay_services(scene: Node) -> Dictionary:
 	if not _state.get("ready", false) or not is_inside_tree() or get_tree().current_scene != scene:
 		return _failure(&"gallery_replay_services_unavailable", "The current title is not ready")
@@ -1271,25 +1214,6 @@ func _resume_live_continuation() -> void:
 			game_state.return_completed_scene_passage.call_deferred()
 		return
 	_pending_live_continuation = {}
-
-func _retire_completed_ending_after_menu() -> void:
-	var scene := get_tree().current_scene
-	var router := _target(&"SceneRouter")
-	var game := _target(&"GameState")
-	var bridge := _target(&"DialogicBridge")
-	if scene == null or scene.scene_file_path != "res://scenes/menu/MenuScene.tscn" \
-			or router == null or router.get_current_route_id() != "menu" \
-			or router.is_restore_publication_held() or game == null or bridge == null \
-			or bridge.has_active_playback() or not bridge.has_reading_session(): return
-	var lifecycle: Dictionary = game._run_lifecycle.to_dict()
-	var session: Dictionary = game.capture_live_session()
-	if lifecycle.get("state") != "COMPLETED" or not session.get("ok", false) \
-			or session.value.get("active", true): return
-	var captured: Dictionary = bridge.capture_ending_physical_checkpoint()
-	if not captured.get("ok", false) or captured.value.is_empty(): return
-	if captured.value.reading_session.ledger.session_token != str(lifecycle.run_id) + ":ending": return
-	bridge.retire_reading_session()
-
 
 var _scene_staging_wired := false
 var _scene_event_command_port: RefCounted

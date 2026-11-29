@@ -53,11 +53,6 @@ func prepare(input: Dictionary) -> Dictionary:
 	if typeof(input.get("content_version")) != TYPE_INT:
 		return _fail(&"invalid_narrative_input", "narrative participant requires a content_version")
 	var checkpoint: Dictionary = input["narrative_checkpoint"]
-	var snapshot: Variant = input.get("snapshot")
-	if snapshot is Dictionary and preload("res://scripts/domain/run/RunSnapshotSchema.gd").is_scene_terminal(snapshot):
-		if snapshot.get("narrative_checkpoint") != checkpoint:
-			return _fail(&"invalid_narrative_input", "terminal checkpoint must match its complete Run")
-		return _fail(&"invalid_lifecycle", "current Scene uses ordinary passage lifecycle")
 	if checkpoint.has("reading_session"):
 		return _prepare_reading(checkpoint, input.get("snapshot"))
 	if checkpoint.has("entry_id"):
@@ -125,8 +120,6 @@ func prepare_scene_new_run(snapshot: Dictionary, bundle: Dictionary, creation_ow
 func apply_silent(plan: Dictionary) -> Dictionary:
 	if typeof(plan.get("route_ready_token")) != TYPE_DICTIONARY:
 		return _fail(&"missing_route_ready_token", "narrative apply requires the route-ready token")
-	if plan.has("scene_terminal_checkpoint"):
-		return _fail(&"scene_restore_plan_invalid", "current Scene requires a reading checkpoint")
 	if FROZEN_RUN._is_scene_checkpoint(plan):
 		var checkpoint := _projected(plan)
 		if _prepared_scene_checkpoint.is_empty() \

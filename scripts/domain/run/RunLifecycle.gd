@@ -5,7 +5,7 @@ extends RefCounted
 const DAY_RESOLUTION_PLAN := preload("res://scripts/domain/run/DayResolutionPlan.gd")
 const CONDITION_HOSPITAL_PLAN := preload("res://scripts/domain/run/ConditionHospitalPlan.gd")
 const DATING_ENDING_RULES := preload("res://scripts/domain/ending/DatingEndingRules.gd")
-const SCENE_TERMINAL_CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
+const SCENE_EVENT_CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const PLAYING := &"PLAYING"
@@ -239,15 +239,8 @@ func prepare_day_resolution(
 	}}
 
 
-func ending_context_view() -> Dictionary:
-	if not _has_ending_plan:
-		return {"run_id": _run_id, "ending_plan": null}
-	var plan := _ending_plan.duplicate()
-	plan.playback_receipts = _ending_plan.playback_receipts.duplicate()
-	return {"run_id": _run_id, "ending_plan": plan}
-
 func is_completed_scene_passage() -> bool:
-	return _scene_runtime and _state == &"COMPLETED" and not _has_ending_plan
+	return _scene_runtime and _state == &"COMPLETED"
 
 func capture_active_plan() -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {
@@ -310,102 +303,12 @@ func complete_active_stage(transaction_id: String, receipt: Dictionary) -> Dicti
 		completed = _plan.complete_stage(str(record["stage_id"]), transaction_id, receipt)
 	if not completed.get("ok", false) or not fresh_completion or record["kind"] != "stage":
 		return completed
-	match str(record["stage_id"]):
-		"increment_day":
-			_day += 1
-			if receipt.value.has("day_advance_identity_receipt"):
-				_causal_day_instance = str(receipt.value.target_causal_day_instance)
-				_causal_day_instance_issuer_receipt = receipt.value.target_causal_day_instance_issuer_receipt.duplicate(true)
-		"enter_ending":
-			_state = ENDING
-			_ending_plan = (receipt["value"]["ending_plan"] as Dictionary).duplicate(true)
-			_has_ending_plan = true
+	if record["stage_id"] == "increment_day":
+		_day += 1
+		if receipt.value.has("day_advance_identity_receipt"):
+			_causal_day_instance = str(receipt.value.target_causal_day_instance)
+			_causal_day_instance_issuer_receipt = receipt.value.target_causal_day_instance_issuer_receipt.duplicate(true)
 	return completed
-
-func enter_ending(ending_plan: Dictionary) -> Dictionary:
-	if _state != PLAYING:
-		return _fail(&"invalid_state", "enter_ending requires PLAYING")
-	if _day != 7:
-		return _fail(&"invalid_state", "enter_ending requires Day 7")
-	var error := _validate_ending_plan(ending_plan)
-	if error != "":
-		return _fail(&"invalid_ending_plan", error)
-	_state = ENDING
-	_ending_plan = ending_plan.duplicate(true)
-	_has_ending_plan = true
-	return {"ok": true, "code": &"ok"}
-
-func complete_ending_playback_stage(transaction_id: String, expected_stage: StringName, receipt: Dictionary) -> Dictionary:
-	if _state != ENDING:
-		return _fail(&"invalid_state", "playback requires ENDING")
-	var expected := String(expected_stage)
-	var receipt_keys := receipt.keys()
-	if receipt_keys != ["value"] or typeof(receipt["value"]) != TYPE_DICTIONARY:
-		return _fail(&"invalid_receipt", "receipt must be {\"value\": Dictionary}")
-	if _ending_plan.has("steps"):
-		if _ending_plan.get("source_kind") == "scene":
-			var trial := _ending_plan.duplicate()
-			trial.playback_receipts = _ending_plan.playback_receipts.duplicate()
-			if expected == "PRIMARY_PENDING":
-				trial.playback_receipts["step:0"] = receipt
-				trial.next_step_index = 1
-				trial.playback_stage = "EPILOGUE_PLAYED"
-			elif expected == "EPILOGUE_PLAYED":
-				trial.playback_receipts["gallery"] = receipt
-				trial.playback_stage = "GALLERY_RECORDED"
-			var valid := validate_scene_ending_plan(trial, _scene_issuer)
-			if not valid.ok: return valid
-		return _complete_ordered_ending_stage(transaction_id, expected, receipt)
-	if expected not in PLAYBACK_SEQUENCE:
-		return _fail(&"invalid_playback_stage", expected)
-	if str(_ending_plan["playback_stage"]) != expected:
-		return _fail(&"playback_stage_mismatch", "expected %s, current %s" % [expected, str(_ending_plan["playback_stage"])])
-	if expected == "GALLERY_RECORDED":
-		return _fail(&"invalid_playback_stage", "no edge beyond GALLERY_RECORDED")
-	if transaction_id != "ending:" + expected:
-		return _fail(&"transaction_mismatch", transaction_id)
-	var next := PLAYBACK_SEQUENCE[PLAYBACK_SEQUENCE.find(expected) + 1]
-	_ending_plan["playback_stage"] = next
-	(_ending_plan["playback_receipts"] as Dictionary)[expected] = receipt.duplicate(true)
-	return {"ok": true, "code": &"ok", "value": {"playback_stage": next}}
-
-
-func _complete_ordered_ending_stage(transaction_id: String, expected: String,
-		receipt: Dictionary) -> Dictionary:
-	if expected not in ORDERED_PLAYBACK_STAGES:
-		return _fail(&"invalid_playback_stage", expected)
-	if str(_ending_plan["playback_stage"]) != expected:
-		return _fail(&"playback_stage_mismatch", "expected %s, current %s" % [expected, str(_ending_plan["playback_stage"])])
-	if expected == "GALLERY_RECORDED":
-		return _fail(&"invalid_playback_stage", "no edge beyond GALLERY_RECORDED")
-	if expected == "EPILOGUE_PLAYED":
-		if transaction_id != "ending:EPILOGUE_PLAYED":
-			return _fail(&"transaction_mismatch", transaction_id)
-		_ending_plan["playback_stage"] = "GALLERY_RECORDED"
-		(_ending_plan["playback_receipts"] as Dictionary)["gallery"] = receipt.duplicate(true)
-		return {"ok": true, "code": &"ok", "value": {
-			"playback_stage": "GALLERY_RECORDED", "next_step_index": int(_ending_plan["next_step_index"])}}
-	var index := int(_ending_plan["next_step_index"])
-	if index >= (_ending_plan["steps"] as Array).size():
-		return _fail(&"playback_stage_mismatch", "all ordered presentations are already complete")
-	if transaction_id != "ending:step:%d" % index:
-		return _fail(&"transaction_mismatch", transaction_id)
-	(_ending_plan["playback_receipts"] as Dictionary)["step:%d" % index] = receipt.duplicate(true)
-	index += 1
-	_ending_plan["next_step_index"] = index
-	if index == (_ending_plan["steps"] as Array).size():
-		_ending_plan["playback_stage"] = "EPILOGUE_PLAYED"
-	return {"ok": true, "code": &"ok", "value": {
-		"playback_stage": str(_ending_plan["playback_stage"]), "next_step_index": index}}
-
-
-func complete_ending() -> Dictionary:
-	if _state != ENDING:
-		return _fail(&"invalid_state", "complete_ending requires ENDING")
-	if str(_ending_plan["playback_stage"]) != "GALLERY_RECORDED":
-		return _fail(&"playback_incomplete", "complete_ending requires GALLERY_RECORDED")
-	_state = COMPLETED
-	return {"ok": true, "code": &"ok"}
 
 func prepare_terminal_handoff(request: Dictionary) -> Dictionary:
 	if request.size() != TERMINAL_HANDOFF_REQUEST_KEYS.size() or not request.has_all(TERMINAL_HANDOFF_REQUEST_KEYS):
@@ -484,7 +387,6 @@ func to_dict() -> Dictionary:
 		scene["restore_provenance"] = _dup_or_null(_restore_provenance)
 		if not _completed_registration_sha256.is_empty():
 			scene["completed_registration_sha256"] = _completed_registration_sha256
-		if _has_ending_plan: scene["ending_plan"] = _ending_plan.duplicate(true)
 		return scene
 	return {
 		"run_id": _run_id,
@@ -547,8 +449,8 @@ func commit_restore(candidate: Dictionary) -> Dictionary:
 		_completed_registration_sha256 = candidate.get("completed_registration_sha256", "")
 		_state = StringName(candidate.state)
 		_plan = null
-		_has_ending_plan = candidate.has("ending_plan")
-		_ending_plan = candidate.ending_plan.duplicate(true) if _has_ending_plan else {}
+		_has_ending_plan = false
+		_ending_plan = {}
 		_active_condition_hospital_plan = null
 		_condition_hospital_history = {}
 		_terminal_intent_handoff = null
@@ -895,12 +797,6 @@ func _validate_owner_receipt(stage_id: String, receipt: Dictionary) -> Dictionar
 				target["causal_day_instance_issuer_receipt"] = value.target_causal_day_instance_issuer_receipt
 				var identity_error := _validate_desktop_identity(target)
 				if identity_error != "": return _fail(&"invalid_receipt", identity_error)
-		"resolve_ending_plan", "enter_ending":
-			if typeof(value.get("ending_plan")) != TYPE_DICTIONARY:
-				return _fail(&"invalid_receipt", stage_id + " receipt requires an ending_plan")
-			var error := _validate_ending_plan(value["ending_plan"])
-			if error != "":
-				return _fail(&"invalid_ending_plan", error)
 	return {"ok": true, "code": &"ok"}
 
 static func _fail(code: StringName, message: String) -> Dictionary:
@@ -922,25 +818,17 @@ static func validate_scene(data: Dictionary, issuer: Object) -> Dictionary:
 	keys.sort()
 	var expected := SCENE_LIFECYCLE_KEYS.duplicate()
 	if data.has("scene_assignment"): expected.append("scene_assignment")
-	var terminal: bool = data.get("state") == "ENDING" or (data.get("state") == "COMPLETED" and data.has("ending_plan"))
-	if terminal: expected.append("ending_plan")
 	if data.has("completed_registration_sha256"):
-		if terminal or data.get("state") != "COMPLETED" \
-				or not SCENE_TERMINAL_CONTRACT._hash(data.completed_registration_sha256):
+		if data.get("state") != "COMPLETED" \
+				or not SCENE_EVENT_CONTRACT._hash(data.completed_registration_sha256):
 			return _fail(&"invalid_scene_lifecycle", "completion registration requires ordinary completed passage")
 		expected.append("completed_registration_sha256")
 	expected.sort()
 	if keys != expected or typeof(data.get("run_id")) != TYPE_STRING or data.run_id.is_empty() \
-			or typeof(data.get("state")) != TYPE_STRING or data.state not in ["PLAYING", "ENDING", "COMPLETED"]:
+			or typeof(data.get("state")) != TYPE_STRING or data.state not in ["PLAYING", "COMPLETED"]:
 		return _fail(&"invalid_scene_lifecycle", "")
 	var identity_error := _validate_desktop_identity(data)
 	if not identity_error.is_empty(): return _fail(&"invalid_scene_lifecycle", identity_error)
-	if terminal:
-		var ending := validate_scene_ending_plan(data.ending_plan, issuer)
-		if not ending.ok: return ending
-		if data.ending_plan.admission.source_identity.run_id != data.run_id \
-				or (data.state == "COMPLETED" and data.ending_plan.playback_stage != "GALLERY_RECORDED"):
-			return _fail(&"invalid_scene_lifecycle", "terminal identity/state mismatch")
 	if not is_instance_valid(issuer): return _fail(&"scene_identity_issuer_required", "")
 	var proven: Dictionary = issuer.verify_issued(data.causal_day_instance_issuer_receipt, &"causal_day_instance")
 	if not proven.get("ok", false): return proven
@@ -960,56 +848,4 @@ static func validate_scene(data: Dictionary, issuer: Object) -> Dictionary:
 		if not child.get("ok", false): return child
 		if provenance.remap_receipt_provenance.get("child_id") != provenance.remap_receipt_id:
 			return _fail(&"invalid_scene_restore_provenance", "remap identity mismatch")
-	return {"ok": true}
-
-
-const SCENE_ENDING_PLAN_KEYS := ["schema_version", "source_kind", "admission", "ending_id", "epilogue_ending_id",
-	"steps", "next_step_index", "playback_stage", "playback_receipts", "source_reading_checkpoint"]
-
-func enter_scene_ending(plan: Dictionary) -> Dictionary:
-	if _state != PLAYING or not _scene_runtime:
-		return _fail(&"invalid_state", "scene ending requires a PLAYING scene run")
-	var checked := validate_scene_ending_plan(plan, _scene_issuer)
-	if not checked.ok: return checked
-	if plan.playback_stage != "PRIMARY_PENDING" or plan.next_step_index != 0 \
-			or not SCENE_TERMINAL_CONTRACT._equal(plan.admission.source_identity, get_desktop_identity_context()):
-		return _fail(&"scene_terminal_source_changed", "")
-	_state = ENDING
-	_ending_plan = plan.duplicate(true)
-	_has_ending_plan = true
-	return {"ok": true}
-
-static func validate_scene_ending_plan(plan: Variant, issuer: Object) -> Dictionary:
-	if not SCENE_TERMINAL_CONTRACT._keys(plan, SCENE_ENDING_PLAN_KEYS) \
-			or typeof(plan.schema_version) != TYPE_INT or plan.schema_version != 1 or plan.source_kind != "scene" \
-			or plan.ending_id != "ending.alone" or plan.epilogue_ending_id != "" \
-			or not SCENE_TERMINAL_CONTRACT._equal(plan.steps, [{"ending_id": "ending.alone", "role": "core"}]) \
-			or not plan.playback_receipts is Dictionary or not plan.source_reading_checkpoint is Dictionary:
-		return _fail(&"invalid_scene_ending_plan", "invalid scene terminal member set")
-	var checked := SCENE_TERMINAL_CONTRACT.validate_scene_terminal_admission_shape(plan.admission, issuer)
-	if not checked.get("ok", false): return checked
-	var ordered_error := _validate_ordered_ending_plan(plan)
-	if not ordered_error.is_empty(): return _fail(&"invalid_scene_ending_plan", ordered_error)
-	var source: Dictionary = plan.source_reading_checkpoint
-	if source.get("stage") != "scene" or not source.get("reading_session") is Dictionary \
-			or source.reading_session.get("occurrence_id") != plan.admission.source_occurrence_id:
-		return _fail(&"invalid_scene_ending_plan", "retained source reading mismatch")
-	var expected: Array = []
-	if plan.next_step_index == 1: expected.append("step:0")
-	if plan.playback_stage == "GALLERY_RECORDED": expected.append("gallery")
-	if not SCENE_TERMINAL_CONTRACT._keys(plan.playback_receipts, expected):
-		return _fail(&"invalid_scene_ending_plan", "completion receipts disagree with cursor")
-	if plan.next_step_index == 1:
-		var physical: Variant = plan.playback_receipts["step:0"]
-		if not SCENE_TERMINAL_CONTRACT._keys(physical, ["value"]) \
-				or not SCENE_TERMINAL_CONTRACT._keys(physical.value, ["outcome", "timeline_completion_receipt_id"]) \
-				or physical.value.outcome != "completed" \
-				or not SCENE_TERMINAL_CONTRACT._id(physical.value.timeline_completion_receipt_id):
-			return _fail(&"invalid_scene_ending_plan", "physical completion receipt invalid")
-	if plan.playback_stage == "GALLERY_RECORDED":
-		var gallery: Variant = plan.playback_receipts.gallery
-		if not SCENE_TERMINAL_CONTRACT._keys(gallery, ["value"]) \
-				or not SCENE_TERMINAL_CONTRACT._keys(gallery.value, ["step:0"]) \
-				or not gallery.value["step:0"] is Dictionary or gallery.value["step:0"].is_empty():
-			return _fail(&"invalid_scene_ending_plan", "gallery receipt invalid")
 	return {"ok": true}

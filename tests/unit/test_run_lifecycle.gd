@@ -176,37 +176,6 @@ func test_rollover_receipt_must_target_next_day() -> void:
 		assert_true(lifecycle.complete_active_stage(stage["transaction_id"],
 			receipts_script.call(&"for_stage", stage["stage_id"], 5))["ok"])
 
-func test_ending_playback_edges_and_terminal_completed() -> void:
-	assert_true(_lifecycle_exists(), "RunLifecycle must exist")
-	if not _lifecycle_exists():
-		return
-	var lifecycle := _fresh("run-ending", 7)
-	# Task 7 decoupled ENDING from the Day-7 stage walk, but the ENDING machinery itself is
-	# UNCHANGED and still owns playback (Task 8 Step 8.7 forbids editing it). Enter it directly so
-	# this suite keeps proving the playback edges without depending on a removed stage.
-	var entered: Dictionary = lifecycle.enter_ending(
-		load(RECEIPTS_PATH).call(&"ending_plan"))
-	assert_true(entered.get("ok", false), JSON.stringify(entered))
-	assert_eq(lifecycle.get_state(), &"ENDING")
-	assert_false(lifecycle.complete_ending().get("ok", true), "complete_ending requires GALLERY_RECORDED")
-	var receipts_script: Script = load(RECEIPTS_PATH)
-	for expected: String in ["PRIMARY_PENDING", "PRIMARY_PLAYED", "EPILOGUE_PLAYED"]:
-		var advanced: Dictionary = lifecycle.complete_ending_playback_stage(
-			"ending:" + expected, StringName(expected), receipts_script.call(&"playback_receipt", expected))
-		assert_true(advanced.get("ok", false), expected + ": " + JSON.stringify(advanced))
-	assert_false(lifecycle.complete_ending_playback_stage(
-		"ending:PRIMARY_PENDING", &"PRIMARY_PENDING",
-		receipts_script.call(&"playback_receipt", "PRIMARY_PENDING")).get("ok", true),
-		"stale playback edge rejects")
-	assert_true(lifecycle.complete_ending()["ok"])
-	assert_eq(lifecycle.get_state(), &"COMPLETED")
-	assert_eq(lifecycle.get_day(), 7, "COMPLETED retains day 7")
-	assert_false(lifecycle.begin_day_resolution("resolution-after", {"entries": []}).get("ok", true),
-		"COMPLETED cannot re-enter gameplay")
-	var snapshot: Dictionary = lifecycle.to_dict()
-	assert_eq(snapshot["state"], "COMPLETED")
-	assert_false(snapshot["ending_plan"] == null, "COMPLETED retains the ending plan")
-
 func test_to_dict_shape_is_exact() -> void:
 	assert_true(_lifecycle_exists(), "RunLifecycle must exist")
 	if not _lifecycle_exists():

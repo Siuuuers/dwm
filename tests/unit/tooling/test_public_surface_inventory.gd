@@ -5,11 +5,9 @@ const REQUIRED_PATH := "res://evidence/phase_2r/runtime/game_state_required_surf
 
 const RESERVED_SIGNATURES := {
 	"resolve_invitations_for_day": "func resolve_invitations_for_day(attendance: Dictionary, command_id: String) -> Dictionary",
-	"request_next_ending_command": "func request_next_ending_command() -> Dictionary",
 }
 const RESERVED_TASKS := {
 	"resolve_invitations_for_day": "Task 3",
-	"request_next_ending_command": "Task 6",
 }
 const TASK3_IMPLEMENTED_SIGNATURES := {
 	"configure_identity_issuer": "func configure_identity_issuer(identity_issuer: Object) -> Dictionary",
@@ -261,7 +259,7 @@ func test_game_state_required_surface_reservations() -> void:
 		var record := entry as Dictionary
 		if str(record.get("availability", "")) == "planned_future":
 			found[str(record.get("symbol", ""))] = record
-	assert_eq(found.size(), 2, "Task 3 realizes two reservations; exactly two remain")
+	assert_eq(found.size(), RESERVED_SIGNATURES.size(), "only the listed reservations remain")
 	for symbol: String in RESERVED_SIGNATURES:
 		assert_true(found.has(symbol), "reservation missing: " + symbol)
 		if not found.has(symbol):

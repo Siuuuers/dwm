@@ -185,7 +185,6 @@ func test_semantic_owner_does_not_reuse_another_issuers_frozen_proof() -> void:
 	var foreign := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd").new()
 	var root := preload("res://tests/support/FakeDesktopIssuerRootStore.gd").new("cd".repeat(32), 1)
 	assert_true(foreign.configure(root).ok)
-	assert_false(FROZEN_RUN.scene_validation_uses(foreign, null))
 	var original: Object = RUN._scene_issuer
 	RUN._scene_issuer = foreign
 	var refused: Dictionary = RUN.validate(fixture.snapshot)
@@ -197,29 +196,20 @@ func test_custom_semantic_authority_cannot_bypass_receipt_authentication() -> vo
 	if not _ready_fixture(): return
 	var before: Dictionary = fixture.observed_state()
 	var original_authority: Object = RUN._scene_authority
-	var original_creation_owner: Object = RUN._scene_creation_owner
-	# This older v2 fixture normally omits the schema's creation owner. Align it
-	# explicitly so the positive prerequisite exercises actual receipt deferral.
-	RUN._scene_creation_owner = fixture.game.get_node_or_null("/root/SaveManager")
-	var matched: bool = RUN._scene_semantic_authenticates_receipts()
 	var admitted: Dictionary = RUN.validate(fixture.snapshot)
 	var changed: Dictionary = fixture.snapshot.duplicate(true)
 	changed.scene.entry_id = "TEST.unregistered"
 	var real_refused: Dictionary = RUN.validate(changed)
 	var custom := PermissiveSceneAuthority.new()
 	RUN._scene_authority = custom
-	var custom_matched: bool = RUN._scene_semantic_authenticates_receipts()
 	var custom_admitted: Dictionary = RUN.validate(fixture.snapshot)
 	var calls_before_refusal: int = custom.calls
 	var refused_run: Dictionary = RUN.validate(changed)
 	var refused_save: Dictionary = SAVE.validate(fixture.document_for(changed))
 	var calls_after_refusal: int = custom.calls
 	RUN._scene_authority = original_authority
-	RUN._scene_creation_owner = original_creation_owner
-	assert_true(matched, "same actual owners are configured")
 	assert_true(admitted.ok, str(admitted))
 	assert_false(real_refused.ok, "current scene registration remains required")
-	assert_false(custom_matched, "a permissive callback is not the configured GameState")
 	assert_true(custom_admitted.ok, str(custom_admitted))
 	assert_eq(calls_before_refusal, 1, "valid input reaches the configured custom authority")
 	assert_false(refused_run.ok, "Run independently rejects unregistered state with a custom authority")

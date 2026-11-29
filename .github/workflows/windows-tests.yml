@@ -549,7 +549,6 @@ jobs:
                   library_paths.update(path for path in paths if path.startswith('tests/unit/test_profile_'))
                   dialogue_library = bool(paths) and paths <= library_paths and 'scripts/narrative/DialogueLibraryCatalogue.gd' in paths
                   playtest_polish_paths = {
-                      '.github/workflows/save9-preflight.yml',
                       '.github/workflows/windows-tests.yml',
                       'autoload/ApplicationBootstrap.gd',
                       'data/manifests/authored_week_source.json',
@@ -757,7 +756,6 @@ jobs:
                       'tests/integration/scene_contacts_connected_child.gd',
                       'tests/integration/scene_seven_day_connected_child.gd',
                       'tests/integration/test_scene_clock_layout.gd',
-                      'tests/integration/test_scene_ending_direct_return.gd',
                       'tests/ui/render_delivery_dialogue.gd',
                       'tests/ui/render_angela_overlay.gd',
                       'tests/unit/test_angela_stat_overlay.gd',

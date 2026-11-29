@@ -83,34 +83,6 @@ func test_pair_board_commit_preserves_run_frozen_form() -> void:
 	assert_eq(owner.inter_friend_route_state.priscilla_lavinia.dark_points, 1)
 
 
-func test_day7_accessor_freezes_special_core_pair_and_refuses_unproven_observer() -> void:
-	var owner := _owner()
-	owner._lifecycle_set_playing_day(7)
-	owner.set_stat(owner.STAT_PRESSURE, 10)
-	owner.set_stat(owner.STAT_HEALTH, 0)
-	owner.daily_opened_contacts["day:7:friend:sylvia"] = true
-	owner.inter_friend_route_state.priscilla_lavinia = {
-		"frozen_form": "love_sweet", "ending_eligible": true,
-		"form_ruleset_id": "provisional.relationship.2026-09-07.v1",
-	}
-	owner.route_context["observer_variant_by_scope"] = {"priscilla_lavinia": "full"}
-	owner.pending_hospital = true
-
-	var frozen: Dictionary = owner.capture_provisional_day7_ending_plan()
-	assert_true(frozen.get("ok", false), str(frozen))
-	assert_eq(frozen.value.steps.map(func(step: Dictionary) -> String: return step.ending_id), [
-		"ending.sylvia.special", "ending.sylvia.dark",
-		"ending.priscilla_lavinia.sweet",
-	])
-	assert_false(frozen.value.eligibility_snapshot.board_mastery_by_scope.priscilla_lavinia,
-		"an Observer variant request cannot substitute for both current completed pair boards")
-	assert_eq(owner.route_context.provisional_ending_plan, frozen.value)
-
-	owner.daily_opened_contacts.clear()
-	assert_eq(frozen.value.steps[0].ending_id, "ending.sylvia.special",
-		"the returned eligibility snapshot is detached from later GameState changes")
-
-
 func test_all_six_promised_relationship_outcomes_apply_exact_stats_and_attitudes() -> void:
 	var cases := [
 		["exploded", "hatred", [], -1, 0, "hostile"],
@@ -135,33 +107,6 @@ func test_all_six_promised_relationship_outcomes_apply_exact_stats_and_attitudes
 		var changed := fact.duplicate(true)
 		changed.relationship_outcome = "upset" if row[0] == "exploded" and row[1] != "upset" else "hatred"
 		assert_false(owner.apply_dating_challenge_result(entry, changed).get("ok", true), "one terminal ID never changes its relationship result")
-
-
-func test_pair_ending_counts_distinct_contacts_windows_including_offscreen_meetings() -> void:
-	var contacts_owner := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-	var owner := _owner()
-	for pair: Array in [[2, "window-two"], [2, "window-two-replay"], [6, "window-six"]]:
-		var resolved: Dictionary = contacts_owner.prepare_resolve_day_end(owner.contacts,
-			int(pair[0]), {}, str(pair[1]))
-		assert_true(resolved.get("ok", false), str(resolved))
-		owner.contacts = resolved.value.candidate
-		assert_eq(owner.get_counted_pair_window_count(), 2 if int(pair[0]) == 6 else 1)
-	assert_true(owner.should_route_priscilla_lavinia_post_ending())
-	assert_false(owner.inter_friend_route_state.get("priscilla_lavinia", {}).get("ending_eligible", false),
-		"eligibility reads existing receipts without a duplicate mutable counter")
-
-
-func test_attended_solo_window_does_not_count_toward_pair_ending() -> void:
-	var contacts_owner := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-	var owner := _owner()
-	for source_day: int in [2, 6]:
-		var attendance := {"solo_attended_action_ids": ["solo:priscilla:day2"]} if source_day == 2 else {}
-		var resolved: Dictionary = contacts_owner.prepare_resolve_day_end(owner.contacts,
-			source_day, attendance, "window-%d" % source_day)
-		assert_true(resolved.get("ok", false), str(resolved))
-		owner.contacts = resolved.value.candidate
-	assert_eq(owner.get_counted_pair_window_count(), 1)
-	assert_false(owner.should_route_priscilla_lavinia_post_ending())
 
 
 func test_frozen_held_promotion_does_not_recompute_against_a_different_loaded_branch() -> void:

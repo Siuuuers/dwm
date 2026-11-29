@@ -1,7 +1,7 @@
 extends "res://addons/gut/test.gd"
 ## Real installed Dialogic, Bridge, and runtime/physical adapters. All caption prose and
 ## command provenance below are synthetic fixtures, not authored content. Hospital Pause
-## and Ending Load use synthetic text on a test-owned timeline.
+## and mounted Load use synthetic text on a test-owned timeline.
 
 const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
@@ -19,7 +19,7 @@ const HOSPITAL_SCENE := preload("res://scripts/ui/HospitalScene.gd")
 const CAPTION_SCENE := preload("res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn")
 const LAYER := "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd"
 const TIMELINE_ID := "hospital.faint"
-const LOAD_TIMELINE_ID := "fixture.ending"
+const LOAD_TIMELINE_ID := "fixture.pause"
 const HANDLE := {"generation": 1, "handle_id": "synthetic-pause-frontier", "holder": &"pause_fixture", "reason": &"universal_pause"}
 
 class PauseScene extends Control:
@@ -502,9 +502,9 @@ func _start_combined_pause_fixture(isolated_reading_services: bool = false, load
 	if load_fixture:
 		_runtime.Styles.load_style("res://dialogic/styles/witnessed_caption_style.tres", null, true, false)
 	_fixture("Synthetic native Pause fixture preserves this overflowing current caption. ".repeat(30))
-	var context: Dictionary = {"kind": "ending", "ending_id": "alone"} if load_fixture else _sylvia_hospital_context()
+	var context: Dictionary = {} if load_fixture else _sylvia_hospital_context()
 	var command := {"resolution_id": "synthetic-resolution", "resolution_issuer_receipt": {"receipt_id": "synthetic-root"},
-		"stage_id": "synthetic-stage", "substage_id": "synthetic-substage", "route_id": "ending" if load_fixture else "hospital",
+		"stage_id": "synthetic-stage", "substage_id": "synthetic-substage", "route_id": "dating" if load_fixture else "hospital",
 		"timeline_id": LOAD_TIMELINE_ID if load_fixture else TIMELINE_ID,
 		"context": context, "completion_transaction_id": "synthetic-pause-completion", "completion_transaction_provenance": {},
 		"command_sha256": "d".repeat(64)}
@@ -548,7 +548,7 @@ func _mount_production_reading_load(hospital: bool = false) -> bool:
 	if is_instance_valid(_coordinator):
 		_coordinator.free()
 		_coordinator = null
-	_pause_scene.scene_file_path = "res://scenes/hospital/HospitalScene.tscn" if hospital else "res://scenes/ending/EndingScene.tscn"
+	_pause_scene.scene_file_path = "res://scenes/hospital/HospitalScene.tscn" if hospital else "res://scenes/dating/DatingScene.tscn"
 	_load_gate = MUTATION_GATE.new()
 	assert_true(_bridge.configure_mutation_gate(_load_gate).ok)
 	assert_true(_input_owner.configure_mutation_gate(_load_gate).ok)
@@ -556,7 +556,7 @@ func _mount_production_reading_load(hospital: bool = false) -> bool:
 	_load_saves = MountedSaves.new()
 	_load_route = RestoreRoute.new()
 	add_child(_load_route)
-	_load_route._current_scene_id = "hospital" if hospital else "ending"
+	_load_route._current_scene_id = "hospital" if hospital else "dating"
 	_load_controller = PRODUCTION_PAUSE.new()
 	add_child(_load_controller)
 	var configured: Dictionary = _load_controller.configure({
@@ -843,7 +843,7 @@ func test_mounted_witnessed_successful_changed_session_never_restores_old_reveal
 	# this cancellation signal is distinct from text completion or a physical receipt.
 	assert_eq(_ended, before.ended + 1)
 	assert_eq(_receipts, before.receipts,
-		"retiring the old source fabricates no Ending completion or acknowledgement")
+		"retiring the old source fabricates no completion or acknowledgement")
 	assert_false((await _load_controller.request_continue()).get("ok", false),
 		"the activated destination cannot resume old Pause custody")
 	var duplicate: Dictionary = await _global_router.open_witnessed_backup_load(_caption)

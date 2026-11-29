@@ -10,51 +10,13 @@ const NARRATIVE_OWNER := preload("res://scripts/application/narrative/DialogicPr
 const CONTACTS := preload("res://scripts/narrative/ContactsFrozenContext.gd")
 const CONTACT_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 const HOSPITAL := preload("res://scripts/narrative/HospitalFrozenContext.gd")
-const ENDING := preload("res://scripts/narrative/EndingFrozenContext.gd")
 const SCENE_ENTRIES := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const SCENE_LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
 const SCENE_READING := preload("res://scripts/narrative/SoloReadingSession.gd")
-const SCENE_CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
-static var _scene_issuer: Object
-static var _scene_creation_owner: Object
-
-static func configure_scene_validation(issuer: Object, creation_owner: Object = null) -> Dictionary:
-	if not is_instance_valid(issuer) or not issuer.has_method("verify_issued"):
-		return _fail(&"scene_identity_issuer_required")
-	if creation_owner != null and (not is_instance_valid(creation_owner) \
-			or creation_owner.get_script() != load("res://autoload/SaveManager.gd")):
-		return _fail(&"scene_creation_owner_required")
-	if _scene_issuer != null and _scene_issuer != issuer: return _fail(&"scene_identity_issuer_conflict")
-	if _scene_creation_owner != null and creation_owner != null and _scene_creation_owner != creation_owner:
-		return _fail(&"scene_creation_owner_conflict")
-	_scene_issuer = issuer
-	if creation_owner != null: _scene_creation_owner = creation_owner
-	return {"ok": true}
-
-static func scene_validation_uses(issuer: Object, creation_owner: Object) -> bool:
-	return is_instance_valid(issuer) and _scene_issuer == issuer and _scene_creation_owner == creation_owner
-
 const DATING_KEY := "dating_frozen_contexts_v1"
 const HOSPITAL_KEY := "hospital_frozen_contexts_v1"
-const ENDING_KEY := "ending_frozen_contexts_v1"
 
 static func validate(snapshot: Dictionary, require_complete: bool = false) -> Dictionary:
-	if _scene_terminal_plan(snapshot):
-		var terminal := _validate_scene_terminal(snapshot)
-		if not terminal.ok: return terminal
-		var checkpoint: Variant = snapshot.get("narrative_checkpoint")
-		var result: Dictionary
-		if checkpoint == {}:
-			var lifecycle: Dictionary = snapshot.lifecycle
-			if lifecycle.state != "ENDING" or lifecycle.ending_plan.next_step_index != 0 \
-					or lifecycle.ending_plan.playback_stage != "PRIMARY_PENDING":
-				return _fail(&"reading_physical_boundary_mismatch")
-			result = _ok()
-		else:
-			if not checkpoint is Dictionary: return _fail(&"reading_session_invalid")
-			result = _validate_reading_checkpoint_body(checkpoint, snapshot)
-		if result.ok: result["scene_commands"] = terminal.scene_commands
-		return result
 	var scene_checkpoint: Variant = snapshot.get("narrative_checkpoint")
 	if _is_scene_checkpoint(scene_checkpoint):
 		return validate_reading_checkpoint(scene_checkpoint, snapshot)
@@ -70,8 +32,6 @@ static func validate(snapshot: Dictionary, require_complete: bool = false) -> Di
 	if not dating.ok: return dating
 	var hospital := _hospital(route, lifecycle, snapshot.contacts, snapshot.gameplay, require_complete)
 	if not hospital.ok: return hospital
-	var ending := _ending(route, lifecycle, require_complete)
-	if not ending.ok: return ending
 	if route.has(CONTACTS.CACHE_KEY) or require_complete:
 		var missed: Variant = snapshot.gameplay.get("missed_invitations", [])
 		if not missed is Array: return _fail(&"contacts_frozen_hospital_miss_source_invalid")
@@ -88,16 +48,6 @@ static func validate(snapshot: Dictionary, require_complete: bool = false) -> Di
 	return narrative
 
 static func validate_reading_checkpoint(checkpoint: Dictionary, snapshot: Dictionary) -> Dictionary:
-	if _scene_terminal_plan(snapshot):
-		var terminal := _validate_scene_terminal(snapshot)
-		if not terminal.ok: return terminal
-		var result := _validate_reading_checkpoint_body(checkpoint, snapshot)
-		if result.ok: result["scene_commands"] = terminal.scene_commands
-		return result
-	return _validate_reading_checkpoint_body(checkpoint, snapshot)
-
-static func _validate_reading_checkpoint_body(checkpoint: Dictionary, snapshot: Dictionary,
-		scene_receipts: Dictionary = {}) -> Dictionary:
 	if not _exact(checkpoint, ["content_version", "entry_id", "frozen_context", "manifest_fingerprint",
 			"stage", "transaction_id", "reading_session"]) \
 			or typeof(checkpoint.get("content_version")) != TYPE_INT or checkpoint.content_version <= 0 \
@@ -106,20 +56,6 @@ static func _validate_reading_checkpoint_body(checkpoint: Dictionary, snapshot: 
 	for key: String in ["entry_id", "manifest_fingerprint", "stage", "transaction_id"]:
 		if not FROZEN._field(checkpoint[key], "id"): return _fail(&"reading_session_invalid")
 	if _is_scene_checkpoint(checkpoint):
-		if not scene_receipts.is_empty():
-			var legacy: Dictionary = SCENE_READING.expanded_checkpoint_view(checkpoint)
-			if not legacy.ok: return legacy
-			var envelope := _validate_scene_envelope(legacy.value)
-			if not envelope.ok: return envelope
-			if not snapshot.get("scene") is Dictionary: return _saved_run_failure(snapshot, "scene_envelope")
-			var reading: Dictionary = legacy.value.reading_session
-			if snapshot.scene.get("registration_sha256") != reading.registration_sha256 \
-					or snapshot.scene.get("active_occurrence_id") != reading.occurrence_id \
-					or snapshot.scene.get("active_admission_receipt_id") != reading.occurrence_id:
-				return _fail(&"reading_scene_admission_invalid")
-			var frames := derive_scene_frames(scene_receipts.admissions, reading)
-			if frames.ok: frames["scene_commands"] = scene_receipts.commands
-			return frames
 		var supplied_reading: Variant = checkpoint.get("reading_session")
 		if not supplied_reading is Dictionary: return _fail(&"reading_session_invalid")
 		if supplied_reading.get("schema_version") == 5:
@@ -138,18 +74,16 @@ static func _validate_reading_checkpoint_body(checkpoint: Dictionary, snapshot: 
 
 	if not snapshot.get("lifecycle") is Dictionary or not snapshot.get("gameplay") is Dictionary \
 			or not snapshot.get("contacts") is Dictionary \
-			or (not _scene_terminal_plan(snapshot) and not snapshot.gameplay.get("route_context") is Dictionary):
+			or not snapshot.gameplay.get("route_context") is Dictionary:
 		return _saved_run_failure(snapshot, "saved_owner_sections")
 	var reading: Variant = checkpoint.get("reading_session")
 	if reading is Dictionary and typeof(reading.get("schema_version")) == TYPE_INT and reading.schema_version == 3:
-		var family := "ending" if reading.get("family") == "ending" else "hospital"
-		if snapshot.get("route_id") != family: return _saved_run_failure(snapshot, family + "_route")
+		if snapshot.get("route_id") != "hospital": return _saved_run_failure(snapshot, "hospital_route")
 		if not _exact(reading, ["schema_version", "family", "catalogue_fingerprint", "boundary", "ledger", "frontier"]) \
-				or reading.family != family or not FROZEN._field(reading.catalogue_fingerprint, "id") \
+				or reading.family != "hospital" or not FROZEN._field(reading.catalogue_fingerprint, "id") \
 				or reading.boundary not in ["line", "between_entries"] or not reading.frontier is Dictionary \
 				or not _valid_reading_ledger(reading.ledger):
 			return _fail(&"reading_session_invalid")
-		if family == "ending": return _ending_reading(checkpoint, snapshot, reading)
 		return _hospital_reading(checkpoint, snapshot, reading)
 	if snapshot.get("route_id") != "dating": return _saved_run_failure(snapshot, "dating_route")
 	if reading is Dictionary and typeof(reading.get("schema_version")) == TYPE_INT \
@@ -302,146 +236,6 @@ static func _validate_scene_envelope(checkpoint: Dictionary) -> Dictionary:
 			or checkpoint.stage != "scene" or checkpoint.transaction_id != current.value.transaction_id:
 		return _fail(&"reading_entry_context_mismatch")
 	return {"ok": true, "value": {}}
-
-static func derive_scene_frames(admissions: Dictionary, reading: Dictionary) -> Dictionary:
-	if not READING_NEXT.valid_scene_reading_shape(reading): return _fail(&"reading_session_invalid")
-	var registered := SCENE_ENTRIES.scene_contract_tables()
-	if not registered.ok: return registered
-	if reading.registration_sha256 != SCENE_ENTRIES.scene_registration_fingerprint():
-		return _fail(&"reading_scene_registration_mismatch")
-	var targets := {}
-	for row: Dictionary in registered.bundle.targets: targets[row.target_id] = row.target
-	var frames := {}
-	for key: Variant in reading.ledger.entry_contexts:
-		if not key is String: return _fail(&"reading_entry_context_mismatch")
-		var pair := SCENE_LEDGER.decode_scene_frame_key(key)
-		if not pair.ok: return pair
-		var resolved := SCENE_LEDGER._scene_frame_view(reading.ledger.entry_contexts,
-			pair.value.occurrence_id, pair.value.entry_id)
-		if not resolved.ok: return resolved
-		var frame: Dictionary = resolved.value
-		var fields: Dictionary = frame.presentation.fields
-		var id: String = fields.admission_receipt_id
-		var admission: Variant = admissions.get(id)
-		if not admission is Dictionary: return _fail(&"reading_scene_admission_invalid")
-		var initial: bool = admission.get("kind") == "scene_initial_admitted"
-		if initial:
-			if not _exact(admission, ["kind", "occurrence_id", "entry_id", "target_id"]):
-				return _fail(&"reading_scene_admission_invalid")
-		else:
-			if not _exact(admission, ["kind", "occurrence_id", "entry_id", "target_id",
-					"source_checkpoint", "trigger_command_id", "return_to"]) \
-					or admission.kind != "scene_admitted" \
-					or not _scene_checkpoint_reference(admission.source_checkpoint) \
-					or (admission.trigger_command_id != null and not FROZEN._field(admission.trigger_command_id, "id")):
-				return _fail(&"reading_scene_admission_invalid")
-		if admission.occurrence_id != id or admission.occurrence_id != pair.value.occurrence_id \
-				or admission.entry_id != pair.value.entry_id \
-				or not admission.target_id is String or not targets.has(admission.target_id):
-			return _fail(&"reading_scene_admission_invalid")
-		var target: Dictionary = targets[admission.target_id]
-		if target.entry_id != admission.entry_id or target.kind not in ["scene", "contact", "ending"] \
-				or (initial and target.kind != "scene"):
-			return _fail(&"reading_scene_admission_invalid")
-		if target.kind == "contact":
-			var back: Variant = admission.return_to
-			if not back is Dictionary or not _exact(back, ["scene_occurrence", "admission_receipt_id",
-					"entry_id", "target_id", "source_checkpoint"]) \
-			or not _scene_checkpoint_reference(back.source_checkpoint):
-				return _fail(&"reading_scene_admission_invalid")
-			for field: String in ["scene_occurrence", "admission_receipt_id", "entry_id", "target_id"]:
-				if not FROZEN._field(back[field], "id"): return _fail(&"reading_scene_admission_invalid")
-			if not targets.has(back.target_id) or targets[back.target_id].kind != "return" \
-			or targets[back.target_id].entry_id != back.entry_id:
-				return _fail(&"reading_scene_admission_invalid")
-		elif not initial:
-			if admission.return_to != null: return _fail(&"reading_scene_admission_invalid")
-		var expected := FROZEN.build_scene_frame(admission.entry_id, id)
-		if not expected.ok: return expected
-		if frame != expected.value: return _fail(&"reading_entry_context_mismatch")
-		frames[key] = expected.value
-	return {"ok": true, "value": {"entry_contexts": frames}}
-
-static func _scene_checkpoint_reference(value: Variant) -> bool:
-	if not value is Dictionary or not _exact(value, ["checkpoint_id", "checkpoint_sequence", "snapshot_sha256"]) \
-			or not FROZEN._field(value.checkpoint_id, "id") \
-			or typeof(value.checkpoint_sequence) != TYPE_INT or value.checkpoint_sequence < 0 \
-			or not value.snapshot_sha256 is String or value.snapshot_sha256.length() != 64: return false
-	for character: String in value.snapshot_sha256:
-		if character not in "0123456789abcdef": return false
-	return true
-
-static func _ending_reading(checkpoint: Dictionary, snapshot: Dictionary, reading: Dictionary) -> Dictionary:
-	var ledger: Dictionary = reading.ledger
-	var lifecycle: Dictionary = snapshot.lifecycle
-	var plan: Variant = lifecycle.get("ending_plan")
-	if not FROZEN._field(lifecycle.get("run_id"), "id") or lifecycle.get("state") not in ["ENDING", "COMPLETED"] \
-			or not plan is Dictionary or not plan.get("steps") is Array or plan.steps.is_empty() \
-			or typeof(plan.get("next_step_index")) != TYPE_INT or plan.next_step_index < 0 \
-			or plan.next_step_index > plan.steps.size() or not plan.get("playback_receipts") is Dictionary \
-			or (lifecycle.state == "COMPLETED" and plan.next_step_index != plan.steps.size()):
-		return _fail(&"reading_physical_owner_mismatch")
-	for step: Variant in plan.steps:
-		if not step is Dictionary: return _fail(&"reading_physical_owner_mismatch")
-	var scene_terminal: bool = plan.get("source_kind") == "scene"
-	var route: Dictionary = {} if scene_terminal else snapshot.gameplay.route_context
-	var checked := _ending(route, lifecycle, true)
-	if not checked.ok: return checked
-	var cache: Dictionary = route.get(ENDING_KEY, {})
-	var admitted := {}
-	var indices := {}
-	var first_entry := ""
-	var tail := -1
-	for index: int in range(plan.steps.size()):
-		var playback_id := "%s:ending:%d" % [lifecycle.run_id, index]
-		var scene_frozen := ENDING.build_scene(plan, playback_id) if scene_terminal else {}
-		if scene_terminal and not scene_frozen.ok: return scene_frozen
-		var signature := {"ok": true, "value": scene_frozen.value.signature} if scene_terminal \
-			else ENDING.signature_for_step(plan, index, cache.seed)
-		if not signature.ok: return signature
-		var entry: String = signature.value.entry_id
-		if indices.has(entry): return _fail(&"reading_entry_context_mismatch")
-		indices[entry] = index
-		if index == 0: first_entry = entry
-		if not ledger.entry_contexts.has(entry): continue
-		if index != admitted.size(): return _fail(&"reading_entry_context_mismatch")
-		var retained: Variant = scene_frozen.value if scene_terminal else cache.presentations.get(playback_id)
-		if not retained is Dictionary: return _fail(&"reading_entry_context_mismatch")
-		var frame := {"expected_stage": "PRIMARY_PENDING", "playback_id": playback_id,
-			"role": plan.steps[index].role, "transaction_id": playback_id + ":complete",
-			"presentation": retained.presentation}
-		if ledger.entry_contexts[entry] != frame: return _fail(&"reading_entry_context_mismatch")
-		admitted[entry] = frame
-		if entry == checkpoint.entry_id: tail = index
-	if ledger.session_token != lifecycle.run_id + ":ending" \
-			or ledger.frozen_context != {"family": "ending", "completion_transaction_id": lifecycle.run_id + ":ending", "entry_id": first_entry}:
-		return _fail(&"reading_physical_owner_mismatch")
-	if tail < 0 or tail != admitted.size() - 1 or admitted != ledger.entry_contexts \
-			or checkpoint.frozen_context != admitted[checkpoint.entry_id] \
-			or checkpoint.stage != "PRIMARY_PENDING" or checkpoint.transaction_id != admitted[checkpoint.entry_id].transaction_id:
-		return _fail(&"reading_entry_context_mismatch")
-	if reading.boundary == "line":
-		if not _valid_line_frontier(reading.frontier): return _fail(&"reading_session_invalid")
-		if lifecycle.state != "ENDING" or plan.next_step_index != tail:
-			return _fail(&"reading_physical_boundary_mismatch")
-	elif not reading.frontier.is_empty() or plan.next_step_index not in [tail, tail + 1]:
-		return _fail(&"reading_physical_boundary_mismatch")
-	var publications := {}
-	var seen := {}
-	var last_index := 0
-	for row: Variant in ledger.captions:
-		if not _admit_reading_caption(row, publications):
-			return _fail(&"reading_caption_sequence_invalid")
-		var entry: String = row.beat.owning_entry_id
-		if not admitted.has(entry) or indices[entry] < last_index or indices[entry] > last_index + 1:
-			return _fail(&"reading_caption_sequence_invalid")
-		last_index = indices[entry]
-		seen[entry] = true
-	if seen.size() != admitted.size() or ledger.captions.is_empty(): return _fail(&"reading_caption_sequence_invalid")
-	if reading.boundary == "line" and (reading.frontier.line_id != ledger.captions.back().beat.line_id \
-			or reading.frontier.publication_id != ledger.captions.back().publication_id):
-		return _fail(&"reading_physical_boundary_mismatch")
-	return {"ok": true, "value": {"entry_contexts": admitted.duplicate(true)}}
 
 static func _hospital_reading(checkpoint: Dictionary, snapshot: Dictionary, reading: Dictionary) -> Dictionary:
 	var ledger: Dictionary = reading.ledger
@@ -683,8 +477,6 @@ static func _condition_candidates(plan: Dictionary, lifecycle: Dictionary, conta
 			dating_contacts.transaction_receipts[key] = receipt
 		var dating := _dating(route, lifecycle, dating_contacts, required)
 		if not dating.ok: return dating
-		var ending := _ending(route, lifecycle, false)
-		if not ending.ok: return ending
 		var saved_lifecycle := {"run_id": lifecycle.get("run_id"), "day": plan.get("source_day"),
 			"state": "PLAYING", "active_resolution_plan": null, "active_condition_hospital_plan": null,
 			"condition_hospital_history": {}}
@@ -767,9 +559,6 @@ static func _narrative_checkpoint(checkpoint: Variant, route: Dictionary, lifecy
 		"solo_pre_challenge", "solo_post_challenge", "pair_pre_challenge_scene", "pair_post_challenge_scene":
 			has_cache = route.has(DATING_KEY)
 			retained = route.get(DATING_KEY, {}).get("entries", {}).get(checkpoint.entry_id)
-		"solo_ending_step", "pair_ending_step", "alone_step":
-			has_cache = route.has(ENDING_KEY)
-			retained = _dictionary(route.get(ENDING_KEY, {}).get("presentations", {}).get(fields.step_token)).get("presentation")
 		"hospital":
 			has_cache = route.has(HOSPITAL_KEY)
 			for request: Dictionary in route.get(HOSPITAL_KEY, {}).get("requests", {}).values():
@@ -836,54 +625,6 @@ static func _condition_hospital(plan: Dictionary, contacts: Dictionary, required
 		return _fail(&"hospital_frozen_witness_mismatch")
 	return _hospital_sources(context, contacts)
 
-static func _ending(route: Dictionary, lifecycle: Dictionary, required: bool) -> Dictionary:
-	if _dictionary(lifecycle.get("ending_plan")).get("source_kind") == "scene":
-		if route.has(ENDING_KEY): return _fail(&"ending_scene_plan_invalid")
-		var checked := ENDING.build_scene(lifecycle.ending_plan, str(lifecycle.get("run_id", "")) + ":ending:0")
-		return _ok() if checked.ok else checked
-	if not route.has(ENDING_KEY):
-		return _fail(&"ending_frozen_seed_required") if required and lifecycle.get("state") in ["ENDING", "COMPLETED"] else _ok()
-	var checked := ENDING.validate_cache(route[ENDING_KEY], lifecycle)
-	if not checked.ok: return checked
-	var seed: Dictionary = route[ENDING_KEY].seed
-	var provisional: Variant = route.get("provisional_ending_plan")
-	var eligibility: Variant = provisional.get("eligibility_snapshot") if provisional is Dictionary else null
-	if not eligibility is Dictionary or seed.presentation_by_scope != eligibility.get("presentation_by_scope") \
-			or typeof(eligibility.get("hospital_required")) != TYPE_BOOL \
-			or seed.alone_cause != ("hospital_faint" if eligibility.hospital_required else "empty_done"):
-		return _fail(&"ending_frozen_seed_mismatch")
-	for step: Dictionary in lifecycle.ending_plan.steps:
-		if step.get("role") == "pair_coda" and step.get("pair_form") != seed.presentation_by_scope.pair_form:
-			return _fail(&"ending_frozen_seed_mismatch")
-	return _ok()
-
-static func _scene_terminal_plan(snapshot: Dictionary) -> bool:
-	return _dictionary(_dictionary(snapshot.get("lifecycle")).get("ending_plan")).get("source_kind") == "scene"
-
-static func _validate_scene_terminal(snapshot: Dictionary) -> Dictionary:
-	if snapshot.get("schema_version") != 9 or snapshot.get("route_id") != "ending" \
-			or not snapshot.get("command_receipts") is Dictionary or not snapshot.get("contacts") is Dictionary \
-			or not snapshot.get("scene") is Dictionary:
-		return _saved_run_failure(snapshot, "scene_terminal_envelope")
-	var plan: Dictionary = snapshot.lifecycle.ending_plan
-	var projected := ENDING.build_scene(plan, str(snapshot.lifecycle.get("run_id", "")) + ":ending:0")
-	if not projected.ok: return projected
-	if not plan.get("source_reading_checkpoint") is Dictionary or not plan.get("admission") is Dictionary:
-		return _fail(&"reading_scene_admission_invalid")
-	var registered := SCENE_ENTRIES.scene_contract_tables()
-	if not registered.ok: return registered
-	var authenticated: Dictionary = SCENE_CONTRACT._validate_selected_scene_terminal_with_ledger(plan.admission,
-		_scene_issuer, snapshot.command_receipts, _scene_creation_owner, snapshot.contacts)
-	if not authenticated.get("ok", false): return authenticated
-	if plan.admission.source_occurrence_id != snapshot.scene.get("active_occurrence_id") \
-			or plan.admission.source_admission_receipt_id != snapshot.scene.get("active_admission_receipt_id"):
-		return _fail(&"reading_scene_admission_invalid")
-	var source: Dictionary = snapshot.duplicate()
-	source.lifecycle = snapshot.lifecycle.duplicate()
-	source.route_id = "scene"
-	source.lifecycle.ending_plan = null
-	return _validate_reading_checkpoint_body(plan.source_reading_checkpoint, source, authenticated.value)
-
 static func _stage(plan: Dictionary, id: String) -> Dictionary:
 	for stage: Dictionary in plan.get("stages", []):
 		if stage.get("stage_id") == id: return stage
@@ -914,6 +655,6 @@ static func _fail(code: StringName) -> Dictionary:
 static func _saved_run_failure(snapshot: Dictionary, phase: String) -> Dictionary:
 	var result := _fail(&"reading_saved_run_required")
 	result["details"] = {"phase": phase, "schema_version": snapshot.get("schema_version"),
-		"route_id": snapshot.get("route_id"), "scene_terminal": _scene_terminal_plan(snapshot),
+		"route_id": snapshot.get("route_id"),
 		"sections": snapshot.keys()}
 	return result

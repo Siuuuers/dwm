@@ -205,7 +205,7 @@ func _can_open_witnessed_surface(caption: Node) -> bool:
 	if not is_instance_valid(canvas) or not canvas.is_visible_in_tree() \
 			or scene == null or scene.is_queued_for_deletion() or not scene.is_visible_in_tree():
 		return false
-	if _router.get_current_route_id() not in ["main", "dating", "hospital", "ending", "scene"] \
+	if _router.get_current_route_id() not in ["main", "dating", "hospital", "scene"] \
 			or not _services.bridge.has_active_playback() \
 			or not _services.input.is_source_input_admitted():
 		return false
@@ -263,12 +263,6 @@ func _reading_save_owner_available(route: String) -> bool:
 	if route == "scene":
 		return _router.has_method("capture_scene_host_projection") \
 			and _router.capture_scene_host_projection(get_tree().current_scene).get("ok", false)
-	if route == "ending":
-		var scene := get_tree().current_scene
-		return scene != null and scene.scene_file_path == "res://scenes/ending/EndingScene.tscn" \
-			and scene.has_method("get_presentation_projection") \
-			and _services.bridge.has_method("can_capture_ending_reading_checkpoint") \
-			and _services.bridge.can_capture_ending_reading_checkpoint(scene.get_presentation_projection())
 	return route == "dating" and is_instance_valid(_services.get("dating_presentation"))
 
 func open_witnessed_backup_save(caption: Node) -> Dictionary:
@@ -388,7 +382,7 @@ func capture_pause_source() -> Dictionary:
 	var scene := get_tree().current_scene as Control
 	if scene == null or scene.is_queued_for_deletion(): return _failure(&"pause_source_unavailable")
 	var route: String = _router.get_current_route_id()
-	if route not in ["main", "dating", "hospital", "ending", "scene"]: return _failure(&"pause_source_unavailable")
+	if route not in ["main", "dating", "hospital", "scene"]: return _failure(&"pause_source_unavailable")
 	if _find_caption(get_tree().root, true) != null: return _failure(&"pause_recovery_active")
 	var guarded: Dictionary = _services.gate.guard_external(&"universal_pause")
 	if not guarded.get("ok", false): return guarded
@@ -408,7 +402,7 @@ func capture_pause_source() -> Dictionary:
 		var frontier: Dictionary = _services.bridge.capture_pause_frontier(source.timeline_id if route == "hospital" else "")
 		if not frontier.get("ok", false): return frontier
 		source["frontier"] = frontier.value
-	elif route in ["hospital", "ending", "scene"]:
+	elif route in ["hospital", "scene"]:
 		return _failure(&"pause_frontier_unavailable")
 	else:
 		source["frontier"] = {}
@@ -431,7 +425,7 @@ func capture_scene_projection(scene: Object) -> Dictionary:
 	if not is_instance_valid(scene) or scene != get_tree().current_scene: return {}
 	var route: String = _router.get_current_route_id()
 	var paths := {"main": "res://scenes/main/MainGameScene.tscn", "dating": "res://scenes/dating/DatingScene.tscn",
-		"hospital": "res://scenes/hospital/HospitalScene.tscn", "ending": "res://scenes/ending/EndingScene.tscn"}
+		"hospital": "res://scenes/hospital/HospitalScene.tscn"}
 	if route == "scene":
 		if not _router.has_method("capture_scene_host_projection"): return {}
 		var host: Dictionary = _router.capture_scene_host_projection(scene)
@@ -633,7 +627,6 @@ func _capture_between_entry_reading_checkpoint() -> Dictionary:
 
 func _capture_reading_backup_inputs() -> Dictionary:
 	if _captured_source.route_id == "scene": return _capture_scene_reading_backup_inputs()
-	if _captured_source.route_id == "ending": return _capture_ending_reading_backup_inputs()
 	var command: Dictionary = _captured_source.command
 	var physical: Dictionary = _services.dating_presentation.pull_physical(command)
 	if not physical.get("ok", false): return physical
@@ -684,29 +677,6 @@ func _capture_scene_reading_backup_inputs() -> Dictionary:
 			or not _backup_admission().get("ok", false):
 		return _failure(&"pause_source_changed")
 	return {"ok": true, "value": inputs}
-
-func _capture_ending_reading_backup_inputs() -> Dictionary:
-	if not _reading_save_owner_available("ending"): return _failure(&"pause_save_unavailable")
-	var checkpoint: Dictionary = _services.bridge.capture_reading_checkpoint(false)
-	if not checkpoint.get("ok", false): return checkpoint
-	var captured: Variant = (_services.backup_capture as Callable).call()
-	if not captured is Dictionary or not captured.get("ok", false):
-		return captured if captured is Dictionary else _failure(&"invalid_backup_capture")
-	var inputs: Dictionary = captured.get("value", {})
-	var reading_matches: bool = _services.bridge.matches_reading_checkpoint(checkpoint.value)
-	if inputs.get("route_id") != "ending" \
-			or inputs.get("snapshot_input", {}).get("lifecycle", {}).get("run_id") != _captured_source.session.get("run_id") \
-			or inputs.get("dialogic_checkpoint") != checkpoint.value \
-			or not reading_matches \
-			or not _backup_admission().get("ok", false):
-		return _failure(&"pause_source_changed")
-	if not inputs.snapshot_input.has("scene"):
-		var snapshot: Dictionary = inputs.snapshot_input.duplicate()
-		snapshot["route_id"] = "ending"
-		var authority := preload("res://scripts/narrative/FrozenRunContext.gd").validate_reading_checkpoint(checkpoint.value, snapshot)
-		if not authority.get("ok", false): return authority
-	return {"ok": true, "value": inputs}
-
 
 func can_load_backup() -> bool:
 	return not _captured_source.is_empty() and _captured_source.get("route_id") != "hospital" \

@@ -111,7 +111,7 @@ func _start_source(target_id: String = "target_a", hold: bool = true) -> bool:
 	var frame := _frame(BASE.B, "b:held")
 	assert_true(_session.admit_scene(BASE.B, frame).ok)
 	assert_true(_adapter.bind_caption_ledger(_session.ledger, _session.command_id,
-		BASE.B, false, "b:held").ok)
+		BASE.B, "b:held").ok)
 	assert_true(_adapter.start_timeline(HELD.PATH, BASE.B).ok)
 	await _settle()
 	assert_true(BASE.checkpoint(_session).ok)

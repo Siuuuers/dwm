@@ -125,7 +125,7 @@ func test_advance_day_resets_and_ends() -> void:
 	GameState._lifecycle_set_playing_day(7)
 	assert_false(GameState.advance_day_or_end(), "advance after day 7 returns false")
 	assert_eq(GameState.day, 7, "Day 7 is terminal; no Day 8 exists")
-	assert_eq(GameState._run_lifecycle.get_state(), &"ENDING", "Day 7 advance enters ENDING")
+	assert_eq(GameState._run_lifecycle.get_state(), &"PLAYING", "the authored passage owns completion")
 
 
 # ---- Minesweeper round-floor ----
@@ -209,16 +209,6 @@ func test_rng_seed_round_trips_through_save() -> void:
 	assert_eq(GameState.minesweeper_rng_seed, 123456789, "seed persists across save/load")
 
 
-# ---- should_route_sylvia_special_ending ----
-func test_should_route_sylvia_special_ending_thresholds() -> void:
-	GameState.hospital_skipped_sylvia_solo_count = 0
-	assert_false(GameState.should_route_sylvia_special_ending())
-	GameState.hospital_skipped_sylvia_solo_count = 1
-	assert_false(GameState.should_route_sylvia_special_ending(), "1 skip is not enough")
-	GameState.hospital_skipped_sylvia_solo_count = 2
-	assert_true(GameState.should_route_sylvia_special_ending(), ">=2 skips enables Special Sylvia")
-
-
 ## Seeds the owner's canonical committed aggregate directly, exactly as these scenarios previously
 ## seeded the legacy Schedule array (Plan 01 Task 5, dwm-p2r.13). The identifiers are placeholders
 ## but the aggregate is FULLY schema-valid, receipt binding and child provenance included, because
@@ -294,50 +284,7 @@ func test_hospital_recovery_counts_sylvia_solo() -> void:
 	assert_eq(GameState.hospital_skipped_sylvia_solo_count, 1, "one skipped Sylvia solo counted")
 
 
-# ---- Day-7 ending resolution (precedence + epilogue) ----
-func test_resolve_day7_sylvia_special_highest_precedence() -> void:
-	GameState._lifecycle_set_playing_day(7)
-	GameState.hospital_skipped_sylvia_solo_count = 2
-	GameState.missed_group_date_counts = {"priscilla_lavinia": 2}  # priscilla_lavinia also true
-	_seed_committed_solo("priscilla", 7)
-	var r := GameState.resolve_day7_ending()
-	assert_eq(r["ending_id"], "ending.sylvia.special", "Special Sylvia wins over priscilla_lavinia")
-	assert_eq(r["epilogue_ending_id"], "ending.priscilla_lavinia", "priscilla_lavinia plays as epilogue")
-	assert_eq(GameState.route_context["ending_id"], "ending.sylvia.special")
-	assert_eq(GameState.route_context["epilogue_ending_id"], "ending.priscilla_lavinia")
-	assert_eq(GameState.day, 7, "Day 7 is terminal; no Day 8 sentinel")
-	assert_eq(GameState._run_lifecycle.get_state(), &"ENDING", "Day 7 resolution enters ENDING")
-
-
-func test_resolve_day7_priscilla_lavinia_primary_no_epilogue() -> void:
-	GameState._lifecycle_set_playing_day(7)
-	GameState.missed_group_date_counts = {"priscilla_lavinia": 2}
-	var r := GameState.resolve_day7_ending()
-	assert_eq(r["ending_id"], "ending.priscilla_lavinia")
-	assert_eq(r["epilogue_ending_id"], "", "no epilogue when priscilla_lavinia is the primary")
-
-
-func test_resolve_day7_candidate_binary_tone_sweet() -> void:
-	# story/05 §1: true-path retired as a destination; tone is binary. Low dark points now Sweet.
-	GameState._lifecycle_set_playing_day(7)
-	GameState.contact_message_unlocks = {"day:7:friend:priscilla": true}
-	_seed_committed_solo("priscilla", 7)
-	GameState.dating_route_state = {"priscilla": {"true_path_count": 4, "dark_points": 0}}
-	GameState.affection = {"priscilla": 10}
-	var r := GameState.resolve_day7_ending()
-	assert_eq(r["ending_id"], "ending.priscilla.sweet", "no dark points resolves Sweet")
-	assert_eq(r["epilogue_ending_id"], "", "no epilogue without priscilla_lavinia unlock")
-
-
-func test_resolve_day7_not_day7_returns_epilogue_key() -> void:
-	GameState._lifecycle_set_playing_day(3)
-	var r := GameState.resolve_day7_ending()
-	assert_false(r["ok"])
-	assert_eq(r["epilogue_ending_id"], "", "non-day7 returns epilogue key for schema stability")
-
-
 # ---- dwm-p2r.6 facade: contacts state-home + read delegation ----
-
 const _CONTACTS_MODULE := "res://scripts/domain/contact/ContactInvitationState.gd"
 
 func test_contacts_bag_resets_to_stateless_defaults() -> void:
@@ -631,198 +578,6 @@ func test_open_contact_rejects_empty_command_id() -> void:
 	GameState.reset_game()
 	assert_false(GameState.open_contact("priscilla", "", {}).get("ok", true), "full command proof is required")
 
-func test_request_next_ending_command_plays_primary_first() -> void:
-	# Realizes the reserved facade read: reads the live EndingPlan, asks the pure stage machine,
-	# and derives the playback ids from run id + role. story/05 §1: low dark points -> Sweet.
-	GameState._lifecycle_set_playing_day(7)
-	GameState.contact_message_unlocks = {"day:7:friend:priscilla": true}
-	_seed_committed_solo("priscilla", 7)
-	GameState.dating_route_state = {"priscilla": {"true_path_count": 4, "dark_points": 0}}
-	GameState.affection = {"priscilla": 10}
-	GameState.resolve_day7_ending()
-	assert_eq(GameState._run_lifecycle.get_state(), &"ENDING", "resolution enters ENDING")
-	var cmd: Dictionary = GameState.request_next_ending_command()
-	assert_true(cmd.get("ok", false), "a command is available in ENDING")
-	assert_eq(cmd["value"]["kind"], &"play_ending")
-	assert_eq(cmd["value"]["ending_id"], "ending.priscilla.sweet")
-	var ctx: Dictionary = cmd["value"]["playback_context"]
-	assert_eq(str(ctx["role"]), "primary")
-	assert_eq(str(ctx["expected_stage"]), "PRIMARY_PENDING")
-	assert_eq(str(ctx["playback_id"]), "run-local:primary", "playback id is run_id:role")
-	assert_eq(str(ctx["transaction_id"]), "run-local:primary:complete", "transaction id is run_id:role:complete")
-
-func test_request_next_ending_command_rejects_outside_ending() -> void:
-	GameState.reset_game()
-	assert_false(GameState.request_next_ending_command().get("ok", true), "no ending command while PLAYING")
-
-func _enter_priscilla_sweet_ending() -> void:
-	GameState._lifecycle_set_playing_day(7)
-	GameState.contact_message_unlocks = {"day:7:friend:priscilla": true}
-	_seed_committed_solo("priscilla", 7)
-	GameState.dating_route_state = {"priscilla": {"true_path_count": 4, "dark_points": 0}}
-	GameState.affection = {"priscilla": 10}
-	GameState.resolve_day7_ending()
-
-func test_complete_ending_playback_stage_advances_the_primary() -> void:
-	# The facade translates the run-scoped transaction id + flat receipt to the lifecycle's
-	# ending:<stage> / {value:...} contract and advances PRIMARY_PENDING -> PRIMARY_COMPLETED.
-	_enter_priscilla_sweet_ending()
-	var ctx: Dictionary = GameState.request_next_ending_command()["value"]["playback_context"]
-	var result: Dictionary = GameState.complete_ending_playback_stage(
-		str(ctx["transaction_id"]), ctx["expected_stage"],
-		{"timeline_completion_receipt_id": "timeline:priscilla.sweet:complete", "outcome": "completed"})
-	assert_true(result.get("ok", false), "a matching primary completion advances the stage")
-	assert_eq(str(GameState._run_lifecycle.to_dict()["ending_plan"]["playback_stage"]), "PRIMARY_PLAYED")
-
-func test_complete_ending_playback_stage_rejects_a_transaction_mismatch() -> void:
-	_enter_priscilla_sweet_ending()
-	var result: Dictionary = GameState.complete_ending_playback_stage(
-		"run-local:primary:WRONG", &"PRIMARY_PENDING", {"outcome": "completed"})
-	assert_false(result.get("ok", true), "a transaction id that is not run_id:role:complete is rejected")
-
-func test_complete_ending_playback_stage_rejects_outside_ending() -> void:
-	GameState.reset_game()
-	assert_false(GameState.complete_ending_playback_stage("run-local:primary:complete", &"PRIMARY_PENDING", {}).get("ok", true))
-
-func _advance_ending(expected_stage: StringName, receipt: Dictionary = {}) -> Dictionary:
-	# Drives one ending step: reads the next command's transaction id (for play_ending) then completes it.
-	var cmd: Dictionary = GameState.request_next_ending_command()
-	var txn := ""
-	if cmd.get("ok", false) and cmd["value"].has("playback_context"):
-		txn = str(cmd["value"]["playback_context"]["transaction_id"])
-	return GameState.complete_ending_playback_stage(txn, expected_stage, receipt)
-
-func test_record_gallery_unlocks_the_primary_and_reaches_gallery_recorded() -> void:
-	# Layer 2: a no-epilogue run plays the primary, then the record_gallery steps unlock the primary
-	# in the profile gallery (idempotently) and walk the frozen sequence to GALLERY_RECORDED.
-	var profile := get_tree().root.get_node_or_null("ProfileManager")
-	if profile == null:
-		return
-	# The autoload ProfileManager is not initialized in the test harness; give it in-memory storage.
-	var ops: RefCounted = load("res://tests/support/FakeFileOps.gd").new()
-	var storage: RefCounted = load("res://scripts/infrastructure/storage/JsonFileStorage.gd").new("gallery-test/root", ops)
-	profile.call(&"initialize", storage)  # ok, or already_initialized on a later run
-	profile.reset_gallery()
-	_enter_priscilla_sweet_ending()
-	assert_true(_advance_ending(&"PRIMARY_PENDING", {"outcome": "completed"}).get("ok", false), "primary plays")
-	assert_true(_advance_ending(&"PRIMARY_PLAYED").get("ok", false), "record gallery at PRIMARY_PLAYED")
-	assert_true(_advance_ending(&"EPILOGUE_PLAYED").get("ok", false), "record gallery at EPILOGUE_PLAYED")
-	assert_eq(str(GameState._run_lifecycle.to_dict()["ending_plan"]["playback_stage"]), "GALLERY_RECORDED")
-	assert_true(profile.has_gallery_unlock("ending.priscilla.sweet"), "the primary ending is unlocked in the gallery")
-	assert_false(profile.has_gallery_unlock("ending.priscilla_lavinia"), "no epilogue was recorded")
-
-func test_full_no_epilogue_ending_flow_completes_the_run_to_menu() -> void:
-	# End-to-end (layers 1-3): play primary -> record gallery (through the frozen sequence) ->
-	# complete_run. Lifecycle reaches COMPLETED, the route is menu, and day stays 7 (no Day 8).
-	var profile := get_tree().root.get_node_or_null("ProfileManager")
-	if profile == null:
-		return
-	var ops: RefCounted = load("res://tests/support/FakeFileOps.gd").new()
-	profile.call(&"initialize", load("res://scripts/infrastructure/storage/JsonFileStorage.gd").new("gallery-test/root2", ops))
-	profile.reset_gallery()
-	_enter_priscilla_sweet_ending()
-	assert_true(_advance_ending(&"PRIMARY_PENDING", {"outcome": "completed"}).get("ok", false))
-	assert_true(_advance_ending(&"PRIMARY_PLAYED").get("ok", false))
-	assert_true(_advance_ending(&"EPILOGUE_PLAYED").get("ok", false))
-	var finished: Dictionary = _advance_ending(&"GALLERY_RECORDED")
-	assert_true(finished.get("ok", false), "complete_run succeeds at GALLERY_RECORDED")
-	assert_eq(str(finished["value"]["route"]), "menu", "the run routes to the menu")
-	assert_eq(GameState._run_lifecycle.get_state(), &"COMPLETED", "the run is COMPLETED")
-	assert_eq(GameState.day, 7, "day stays 7; there is no Day 8")
-
-func test_full_with_epilogue_ending_flow_records_both_endings() -> void:
-	# The with-epilogue arc exercises the epilogue play_ending branch (at PRIMARY_PLAYED) and the
-	# epilogue gallery unlock: Sylvia Special primary + Priscilla-Lavinia epilogue.
-	var profile := get_tree().root.get_node_or_null("ProfileManager")
-	if profile == null:
-		return
-	var ops: RefCounted = load("res://tests/support/FakeFileOps.gd").new()
-	profile.call(&"initialize", load("res://scripts/infrastructure/storage/JsonFileStorage.gd").new("gallery-test/root3", ops))
-	profile.reset_gallery()
-	GameState._lifecycle_set_playing_day(7)
-	GameState.hospital_skipped_sylvia_solo_count = 2
-	GameState.missed_group_date_counts = {"priscilla_lavinia": 2}
-	_seed_committed_solo("priscilla", 7)
-	var r := GameState.resolve_day7_ending()
-	assert_eq(r["ending_id"], "ending.sylvia.special")
-	assert_eq(r["epilogue_ending_id"], "ending.priscilla_lavinia")
-	assert_true(_advance_ending(&"PRIMARY_PENDING", {"outcome": "completed"}).get("ok", false), "play primary")
-	assert_true(_advance_ending(&"PRIMARY_PLAYED", {"outcome": "completed"}).get("ok", false), "play epilogue")
-	assert_true(_advance_ending(&"EPILOGUE_PLAYED").get("ok", false), "record gallery (both)")
-	var finished: Dictionary = _advance_ending(&"GALLERY_RECORDED")
-	assert_eq(str(finished["value"]["route"]), "menu")
-	assert_eq(GameState._run_lifecycle.get_state(), &"COMPLETED")
-	assert_true(profile.has_gallery_unlock("ending.sylvia.special"), "primary unlocked")
-	assert_true(profile.has_gallery_unlock("ending.priscilla_lavinia"), "epilogue unlocked")
-
-func test_ending_playback_resumes_after_a_state_round_trip() -> void:
-	# req.ending.playback (resumable): a run in ENDING survives a capture/restore round-trip and
-	# resumes from its persisted playback stage -- not from the beginning.
-	_enter_priscilla_sweet_ending()
-	assert_true(_advance_ending(&"PRIMARY_PENDING", {"outcome": "completed"}).get("ok", false))
-	assert_eq(str(GameState._run_lifecycle.to_dict()["ending_plan"]["playback_stage"]), "PRIMARY_PLAYED")
-	var backup: Dictionary = GameState.capture_restore_state()["value"]["backup"]
-	# Advance past the captured point, then restore: the stage must return to PRIMARY_PLAYED.
-	assert_true(_advance_ending(&"PRIMARY_PLAYED").get("ok", false))
-	assert_eq(str(GameState._run_lifecycle.to_dict()["ending_plan"]["playback_stage"]), "EPILOGUE_PLAYED")
-	GameState.rollback_restore_silent(backup)
-	assert_eq(GameState._run_lifecycle.get_state(), &"ENDING", "restore brings back the ENDING state")
-	assert_eq(str(GameState._run_lifecycle.to_dict()["ending_plan"]["playback_stage"]), "PRIMARY_PLAYED", "and the persisted stage")
-	# Resuming asks for the correct next command from the restored stage.
-	var cmd: Dictionary = GameState.request_next_ending_command()
-	assert_true(cmd.get("ok", false))
-	assert_eq(str(cmd["value"]["expected_stage"]), "PRIMARY_PLAYED", "resumes at the persisted stage, not from the start")
-
-func test_gallery_record_recovers_forward_after_a_partial_profile_failure() -> void:
-	# req.ending.playback exactly-once forward recovery: when the epilogue gallery unlock fails after
-	# the primary was already recorded (a transient, determinate profile failure), the stage stays
-	# pending -- no partial advance -- and a retry records the epilogue and completes WITHOUT
-	# double-recording the primary. The injectable mutation gate is a clean, storage-free determinate
-	# failure: guard_external rejects the commit before any write and never latches _mutation_blocked.
-	var profile := get_tree().root.get_node_or_null("ProfileManager")
-	if profile == null:
-		return
-	var ops: RefCounted = load("res://tests/support/FakeFileOps.gd").new()
-	profile.call(&"initialize", load("res://scripts/infrastructure/storage/JsonFileStorage.gd").new("gallery-test/root-recovery", ops))
-	profile.reset_gallery()
-	# A collision-free run id: sibling tests reuse run-local and the gallery ledger is retained across
-	# reset_gallery, so a fresh id keeps this scenario's transactions isolated.
-	var recovery_receipt := {"receipt_id": "issuer_receipt.fixture-causal-day-recovery", "purpose": "causal_day_instance",
-		"namespace": "fixturenamespace", "counter": 1, "token": "causal-day-recovery", "numeric_value": null}
-	GameState._run_lifecycle.reset("recovery-run", "branch-recovery", 0, "causal-day-recovery",
-		{"causal_day_instance_issuer_receipt": recovery_receipt}, false)
-	GameState._lifecycle_set_playing_day(7)
-	GameState.hospital_skipped_sylvia_solo_count = 2
-	GameState.missed_group_date_counts = {"priscilla_lavinia": 2}
-	_seed_committed_solo("priscilla", 7)
-	assert_eq(GameState.resolve_day7_ending()["epilogue_ending_id"], "ending.priscilla_lavinia")
-	assert_true(_advance_ending(&"PRIMARY_PENDING", {"outcome": "completed"}).get("ok", false), "play primary")
-	assert_true(_advance_ending(&"PRIMARY_PLAYED", {"outcome": "completed"}).get("ok", false), "play epilogue")
-	# Simulate a crash after the primary was persisted but before the epilogue: pre-record only the
-	# primary under the exact transaction id the record step reuses.
-	var run_id: String = str(GameState._run_lifecycle.to_dict()["run_id"])
-	assert_true(profile.unlock_ending("ending.sylvia.special", "ending:%s:gallery:ending.sylvia.special" % run_id).get("ok", false), "primary pre-recorded")
-	# Block the next profile commit so the epilogue unlock fails determinately, before any write.
-	var gate: RefCounted = load("res://tests/support/FakeApplicationMutationGate.gd").new()
-	assert_true(profile.configure_mutation_gate(gate).get("ok", false), "gate installed")
-	var token: String = gate.acquire(&"restore")["value"]["token"]
-	var blocked: Dictionary = _advance_ending(&"EPILOGUE_PLAYED")
-	gate.release(&"restore", token)  # release at once so a later failed assert cannot leak a blocked gate
-	assert_false(blocked.get("ok", true), "the record step fails while the epilogue cannot be recorded")
-	assert_eq(str(blocked.get("code")), "profile_ahead_profile_batch_failed", "surfaces the partial-batch failure")
-	assert_eq(str(GameState._run_lifecycle.to_dict()["ending_plan"]["playback_stage"]), "EPILOGUE_PLAYED", "the stage stays pending -- no partial advance")
-	assert_false(profile.has_gallery_unlock("ending.priscilla_lavinia"), "the epilogue was not recorded")
-	# Retry: forward recovery. The primary unlock reuses its receipt (no double record); the epilogue
-	# records and the run advances to GALLERY_RECORDED.
-	var recovered: Dictionary = _advance_ending(&"EPILOGUE_PLAYED")
-	assert_true(recovered.get("ok", false), "the retry records the epilogue and advances")
-	assert_eq(str(GameState._run_lifecycle.to_dict()["ending_plan"]["playback_stage"]), "GALLERY_RECORDED")
-	assert_true(profile.has_gallery_unlock("ending.sylvia.special"), "primary still recorded")
-	assert_true(profile.has_gallery_unlock("ending.priscilla_lavinia"), "epilogue now recorded")
-	assert_eq((profile.get_profile_snapshot()["gallery_unlocks"] as Array).count("ending.sylvia.special"), 1, "primary recorded exactly once")
-
-
-# ---- Schedule action authority (Plan 01 Task 2, dwm-wks) ----
 # GameState held a second, private copy of the Schedule effect table. Route, effects, cost and kind
 # come only from the registry fingerprint, so that duplicate is retired here rather than ignored.
 

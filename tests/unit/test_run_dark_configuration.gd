@@ -58,7 +58,7 @@ func test_new_run_preparation_is_strict_detached_and_does_not_install_configurat
 		assert_false(owner.get_run_configuration().ok)
 	assert_eq(owner.capture_restore_state(), before)
 
-func test_identity_remap_and_ending_preserve_captured_dark() -> void:
+func test_identity_remap_preserves_captured_dark() -> void:
 	for dark: bool in [false, true]:
 		var lifecycle := _lifecycle(dark)
 		var remapped: Dictionary = lifecycle.prepare_continuation_remap("restore-test", {
@@ -73,12 +73,6 @@ func test_identity_remap_and_ending_preserve_captured_dark() -> void:
 			assert_true(lifecycle.commit_continuation_remap(remapped.value.candidate).ok)
 			assert_eq(lifecycle.to_dict().dark_mode, dark)
 			assert_eq(lifecycle.to_dict().branch_id, "branch-restored")
-		var day_seven: Dictionary = lifecycle.to_dict()
-		day_seven.day = 7
-		assert_true(lifecycle.commit_restore(day_seven).ok)
-		assert_true(lifecycle.enter_ending({"ending_id": "ending.alone", "epilogue_ending_id": "",
-			"source_day": 7, "playback_stage": "PRIMARY_PENDING", "playback_receipts": {}}).ok)
-		assert_eq(lifecycle.to_dict().dark_mode, dark)
 
 func test_raw_gameplay_load_does_not_create_a_captured_configuration() -> void:
 	var owner := _game_state()

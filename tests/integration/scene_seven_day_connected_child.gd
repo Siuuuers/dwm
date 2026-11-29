@@ -48,8 +48,6 @@ func _wait_line(line_id: String) -> bool:
 			return true
 		await get_tree().process_frame
 	await _screenshot("seven-day-line-timeout")
-	if get_tree().current_scene is EndingScene:
-		print("ENDING_HANDOFF_FAILURE adapter_phase=", bridge._runtime_adapter._activity_phase)
 	fail_test("Caption timeout: " + line_id + "; actual=" + bridge._runtime_adapter.current_line_id()
 		+ "; activation=" + str(saves._scene_restore_activation))
 	return false
@@ -385,7 +383,6 @@ func _record_witness_ending(prior_ref: WeakRef, prior_id: int, ending_ready: boo
 		"layout_id": active.get_instance_id() if is_instance_valid(active) else 0,
 		"style": style.resource_path if style != null else "",
 		"caption_script": caption.get_script().resource_path if is_instance_valid(caption) else "",
-		"ending_layout": caption.transport_rail.ending_layout if is_instance_valid(caption) else false,
 		"clock_present": caption.transport_rail.has_node("AudienceClock") if is_instance_valid(caption) else true,
 		"lifecycle": game._run_lifecycle.to_dict().duplicate(true),
 		"reading_checkpoint": bridge.capture_reading_checkpoint(false).duplicate(true)}
@@ -398,7 +395,6 @@ func _record_witness_ending(prior_ref: WeakRef, prior_id: int, ending_ready: boo
 	assert_eq(observation.style, "res://dialogic/styles/witnessed_caption_style.tres")
 	assert_eq(observation.caption_script, "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd")
 	assert_true(observation.layout_id != 0)
-	assert_false(observation.ending_layout)
 	assert_false(observation.clock_present, "Scene rail has no clock")
 
 func _save_ending_caption() -> bool:

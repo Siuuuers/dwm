@@ -4,7 +4,6 @@ extends RefCounted
 ## process. Retain the outer graph's exact references and restore them on exit;
 ## production configuration still rejects replacement while a graph is alive.
 const RUN := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
-const FROZEN := preload("res://scripts/narrative/FrozenRunContext.gd")
 const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 const PRESENTATION := preload("res://scripts/narrative/FrozenPresentationContext.gd")
@@ -12,8 +11,7 @@ var _saved: Dictionary = {}
 
 func install(select_registration: bool = false) -> void:
 	assert(_saved.is_empty())
-	_saved = {"run": [RUN._scene_issuer, RUN._scene_authority, RUN._scene_creation_owner, RUN._scene_semantic_busy],
-		"frozen": [FROZEN._scene_issuer, FROZEN._scene_creation_owner],
+	_saved = {"run": [RUN._scene_issuer, RUN._scene_authority, RUN._scene_semantic_busy],
 		"manifest": [MANIFEST._scene_bundle, MANIFEST._registration_used,
 			MANIFEST._startup_selection_checked, MANIFEST._startup_selection_error, MANIFEST._first_target_id],
 		"contract_tables": MANIFEST._scene_contract_tables,
@@ -38,19 +36,13 @@ func clear_validation_bindings() -> void:
 	assert(not _saved.is_empty())
 	RUN._scene_issuer = null
 	RUN._scene_authority = null
-	RUN._scene_creation_owner = null
 	RUN._scene_semantic_busy = false
-	FROZEN._scene_issuer = null
-	FROZEN._scene_creation_owner = null
 
 func restore() -> void:
 	if _saved.is_empty(): return
 	RUN._scene_issuer = _saved.run[0]
 	RUN._scene_authority = _saved.run[1]
-	RUN._scene_creation_owner = _saved.run[2]
-	RUN._scene_semantic_busy = _saved.run[3]
-	FROZEN._scene_issuer = _saved.frozen[0]
-	FROZEN._scene_creation_owner = _saved.frozen[1]
+	RUN._scene_semantic_busy = _saved.run[2]
 	MANIFEST._scene_bundle = _saved.manifest[0]
 	MANIFEST._scene_contract_tables = _saved.contract_tables
 	MANIFEST._registration_used = _saved.manifest[1]

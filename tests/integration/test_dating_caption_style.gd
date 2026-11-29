@@ -188,47 +188,6 @@ func _inject_frozen_context_body(entry_id: String, body: String) -> void:
 	injected.injected_timeline.from_text(prose_source)
 	injected.injected_timeline.take_over_path(injected.injected_path)
 
-func test_ending_frozen_prose_keeps_stable_completion_identity_across_runtime_counter_restart() -> void:
-	var helper := preload("res://scripts/narrative/EndingFrozenContext.gd")
-	var inputs := {"dark_mode": false, "pair_form": "", "special_variant": "full"}
-	for friend: String in helper.FRIENDS:
-		inputs[friend] = {"tier": "friend", "tone": "sweet", "attitude": "", "echo_ids": [], "miss_reasons": []}
-	var seed: Dictionary = helper.make_seed(inputs, {"priscilla": [], "lavinia": [], "sylvia": [], "priscilla_lavinia": []}, [], "empty_done").value
-	var plan := {"steps": [{"ending_id": "ending.priscilla.sweet", "role": "core"}], "playback_receipts": {}}
-	_inject_frozen_context_prose("ending.priscilla.sweet", "Stored tone {Frozen.stored_tone}.")
-	var receipts: Array = []
-	bridge.ending_playback_finished.connect(func(_token, _ending_id, receipt): receipts.append(receipt.duplicate(true)))
-	for index: int in range(2):
-		# A fresh process restarts this transient counter; the admitted step ID persists.
-		bridge.set("_playback_counter", 0)
-		runtime.current_state_info["variables"] = {"prior_fixture": "preserved"}
-		var playback_id := "saved:run:ending:%d" % index
-		var frozen: Dictionary = helper.build(plan, 0, seed, playback_id).value
-		var context := {"expected_stage": "PRIMARY_PENDING", "playback_id": playback_id, "role": "core", "transaction_id": "saved:transaction:%d" % index}
-		var prior_text_events := _text_events.size()
-		var started: Dictionary = bridge.start_ending_presentation("ending.priscilla.sweet", context, frozen.signature, frozen.presentation)
-		assert_true(started.get("ok", false), str(started))
-		if not started.get("ok", false): return
-		frozen.presentation.fields.stored_tone = "dark"
-		if not await _wait_for_published_text("Stored tone sweet.", prior_text_events): return
-		var texts := get_tree().get_nodes_in_group("dialogic_dialog_text")
-		assert_eq(texts.size(), 1)
-		if texts.size() != 1: return
-		assert_eq(texts[0].get_parsed_text(), "Stored tone sweet.")
-		assert_true(runtime.current_state_info.variables.Frozen.is_read_only())
-		runtime.Text.skip_text_reveal()
-		await _settle()
-		runtime.Inputs.input_block_timer.stop()
-		runtime.Inputs.handle_input()
-		for frame in 60:
-			if receipts.size() == index + 1 and not runtime.Styles.has_active_layout_node(): break
-			await get_tree().create_timer(0.05).timeout
-		assert_eq(receipts.size(), index + 1)
-		if receipts.size() != index + 1: return
-		assert_eq(receipts[index].receipt_id, playback_id + ":complete")
-		assert_eq(runtime.current_state_info.variables, {"prior_fixture": "preserved"})
-	assert_ne(receipts[0].receipt_id, receipts[1].receipt_id)
-
 func test_hospital_plays_exact_day_label_with_frozen_facts_and_keeps_physical_completion_owner() -> void:
 	_inject_frozen_context_prose("hospital.faint.day1", "Cause {Frozen.qualifying_cause}.")
 	runtime.current_state_info["variables"] = {"prior_fixture": "preserved"}
@@ -316,7 +275,7 @@ func test_gallery_real_dtl_reads_only_saved_signature_and_releases_frozen_variab
 		assert_eq(profile.get_profile_snapshot(), profile_before)
 		assert_eq(run.capture_restore_state().value.backup, run_before)
 
-func test_noncanon_conditional_dtl_keeps_canonical_and_saved_signature_branches_equal() -> void:
+func test_gallery_plays_the_branch_recorded_in_each_reached_signature() -> void:
 	# NON-CANON TEST ONLY: these mechanical lines test existing selectors, not story content.
 	# No new line identity, missing legacy fact, or translation format is implied.
 	var branch_a := "NON-CANON TEST ONLY branch A."
@@ -331,68 +290,48 @@ func test_noncanon_conditional_dtl_keeps_canonical_and_saved_signature_branches_
 		"frozen-branch-memory", preload("res://tests/support/FakeFileOps.gd").new())
 	assert_true(profile.initialize(storage).ok)
 	assert_true(profile.unlock_ending("ending.priscilla.sweet", "fixture:branch-discovery").ok)
-	var helper := preload("res://scripts/narrative/EndingFrozenContext.gd")
-	var plan := {"steps": [{"ending_id": "ending.priscilla.sweet", "role": "core"}], "playback_receipts": {}}
 	var fixtures: Array[Dictionary] = []
 	for tier: String in ["friend", "love"]:
-		var inputs := {"dark_mode": false, "pair_form": "", "special_variant": "full"}
-		for friend: String in helper.FRIENDS:
-			inputs[friend] = {"tier": "friend", "tone": "sweet", "attitude": "", "echo_ids": [], "miss_reasons": []}
-		inputs.priscilla.tier = tier
-		var seed: Dictionary = helper.make_seed(inputs,
-			{"priscilla": [], "lavinia": [], "sylvia": [], "priscilla_lavinia": []}, [], "empty_done")
-		assert_true(seed.ok, str(seed))
-		if not seed.ok: return
-		var playback_id := "fixture:branch:" + tier
-		var built: Dictionary = helper.build(plan, 0, seed.value, playback_id)
-		assert_true(built.ok, str(built))
-		if not built.ok: return
-		var recorded: Dictionary = profile.record_reached_presentation(built.value.signature)
+		var recorded: Dictionary = profile.record_reached_presentation({"entry_id": "ending.priscilla.sweet", "schema_version": 1, "fields": {
+			"tier": tier, "tone": "sweet", "attitude": "", "echo_ids": [], "miss_reasons": [],
+			"ending_role": "core", "ending_form": "derived_sweet", "residue": false}})
 		assert_true(recorded.ok, str(recorded))
 		if not recorded.ok: return
 		fixtures.append({"tier": tier, "branch": branch_a if tier == "friend" else branch_b,
-			"frozen": built.value, "signature_id": recorded.value.signature_id,
-			"context": {"expected_stage": "PRIMARY_PENDING", "playback_id": playback_id,
-				"role": "core", "transaction_id": playback_id + ":transaction"}})
+			"signature_id": recorded.value.signature_id})
 	assert_ne(fixtures[0].signature_id, fixtures[1].signature_id)
 	var replay := preload("res://scripts/application/ending/GalleryReplayOwner.gd").new()
 	assert_true(replay.configure(profile, bridge).ok)
-	var receipts: Array = []
-	bridge.ending_playback_finished.connect(func(_token, _ending_id, receipt): receipts.append(receipt.duplicate(true)))
 	var profile_before: Dictionary = profile.get_profile_snapshot()
 	var run: Node = get_node("/root/GameState")
 	var run_before: Dictionary = run.capture_restore_state().value.backup
 	for fixture: Dictionary in fixtures:
-		for mode: String in ["canonical", "gallery"]:
-			runtime.current_state_info["variables"] = {"prior_fixture": "preserved"}
-			var prior_events := _text_events.size()
-			var started: Dictionary = bridge.start_ending_presentation("ending.priscilla.sweet",
-				fixture.context, fixture.frozen.signature, fixture.frozen.presentation) if mode == "canonical" \
-				else replay.begin(fixture.signature_id)
-			assert_true(started.ok, str(started))
-			if not started.ok: return
-			var expected_lines: Array[String] = [str(fixture.branch), shared_line]
-			for index: int in range(expected_lines.size()):
-				if not await _wait_for_published_text(expected_lines[index], prior_events + index): return
-				assert_eq(runtime.current_state_info.variables.Frozen.tier, fixture.tier)
-				assert_true(runtime.current_state_info.variables.Frozen.is_read_only())
-				runtime.Text.skip_text_reveal()
-				await _settle()
-				runtime.Inputs.input_block_timer.stop()
-				runtime.Inputs.handle_input()
-			for frame in 60:
-				if not bridge.has_active_playback() and not runtime.Styles.has_active_layout_node(): break
-				await get_tree().create_timer(0.05).timeout
-			assert_false(bridge.has_active_playback(), mode + " completes naturally")
-			assert_false(replay.is_playing())
-			var published: Array[String] = []
-			for event: Dictionary in _text_events.slice(prior_events): published.append(str(event.text))
-			assert_eq(published, expected_lines, "the unselected branch never publishes in " + mode)
-			assert_eq(runtime.current_state_info.variables, {"prior_fixture": "preserved"})
-			assert_true(completion.calls.is_empty())
-			assert_eq(profile.get_profile_snapshot(), profile_before)
-			assert_eq(run.capture_restore_state().value.backup, run_before)
-	assert_eq(receipts.size(), 2, "only the two canonical plays report ending completion")
+		runtime.current_state_info["variables"] = {"prior_fixture": "preserved"}
+		var prior_events := _text_events.size()
+		var started: Dictionary = replay.begin(fixture.signature_id)
+		assert_true(started.ok, str(started))
+		if not started.ok: return
+		var expected_lines: Array[String] = [str(fixture.branch), shared_line]
+		for index: int in range(expected_lines.size()):
+			if not await _wait_for_published_text(expected_lines[index], prior_events + index): return
+			assert_eq(runtime.current_state_info.variables.Frozen.tier, fixture.tier)
+			assert_true(runtime.current_state_info.variables.Frozen.is_read_only())
+			runtime.Text.skip_text_reveal()
+			await _settle()
+			runtime.Inputs.input_block_timer.stop()
+			runtime.Inputs.handle_input()
+		for frame in 60:
+			if not bridge.has_active_playback() and not runtime.Styles.has_active_layout_node(): break
+			await get_tree().create_timer(0.05).timeout
+		assert_false(bridge.has_active_playback(), "Gallery completes naturally")
+		assert_false(replay.is_playing())
+		var published: Array[String] = []
+		for event: Dictionary in _text_events.slice(prior_events): published.append(str(event.text))
+		assert_eq(published, expected_lines, "the unselected branch never publishes")
+		assert_eq(runtime.current_state_info.variables, {"prior_fixture": "preserved"})
+		assert_true(completion.calls.is_empty())
+		assert_eq(profile.get_profile_snapshot(), profile_before)
+		assert_eq(run.capture_restore_state().value.backup, run_before)
 
 func test_frozen_context_drives_real_dtl_without_mutable_source_aliases() -> void:
 	_inject_frozen_context_prose()

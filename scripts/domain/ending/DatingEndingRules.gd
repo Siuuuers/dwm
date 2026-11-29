@@ -10,7 +10,6 @@ const CANONICAL_ENDING_IDS: Array[String] = [
 	"ending.sylvia.special", "ending.priscilla_lavinia",
 ]
 const POSTSCRIPT_IDS: Array[String] = ["ending.lavinia.observation", "ending.priscilla.observation"]
-const FRIEND_IDS: Array[String] = ["priscilla", "lavinia", "sylvia"]
 const HOSPITAL_INPUT_KEYS: Array[String] = [
 	"condition_effect_ids", "day", "health", "pressure",
 	"scheduled_date_outcomes", "transaction_id",
@@ -23,35 +22,6 @@ const FAINTING_LOST_OUTCOMES: Array[String] = ["prevented_by_fainting", "cancell
 const HOSPITAL_RECOVERED_HEALTH := 6
 const HOSPITAL_RECOVERED_PRESSURE := 3
 
-const PRIMARY_INPUT_KEYS: Array[String] = [
-	"completed_candidate", "dark_points", "day", "hospital_skipped_sylvia_solo_count", "receipt_index",
-]
-const CANDIDATE_KEYS: Array[String] = [
-	"action_id", "completion_receipt_id", "friend_id", "schedule_receipt_id", "unlock_receipt_id",
-]
-const UNLOCK_RECEIPT_KEYS: Array[String] = ["action_id", "day", "friend_id", "kind", "previous_receipt_id", "receipt_id"]
-const COMPLETION_RECEIPT_KEYS: Array[String] = ["action_id", "day", "friend_id", "kind", "outcome", "previous_receipt_id", "receipt_id"]
-
-static func resolve_primary_ending(input: Dictionary) -> Dictionary:
-	var shape_error := _validate_primary_input(input)
-	if shape_error != "":
-		return {"ok": false, "code": &"invalid_primary_input", "message": shape_error}
-	if int(input["hospital_skipped_sylvia_solo_count"]) >= 2:
-		return _primary_result("ending.sylvia.special", "sylvia_special")
-	var candidate: Variant = input["completed_candidate"]
-	if candidate == null:
-		return _primary_result("ending.alone", "alone")
-	var walk := _walk_completion_chain(candidate as Dictionary, input["receipt_index"])
-	if not str(walk.get("error", "")).is_empty():
-		return {"ok": false, "code": &"invalid_primary_input", "message": str(walk["error"])}
-	if not bool(walk["attended"]):
-		return _primary_result("ending.alone", "alone")
-	var friend_id := str((candidate as Dictionary)["friend_id"])
-	if int(input["dark_points"]) >= 2:
-		return _primary_result("ending.%s.dark" % friend_id, "dark")
-	return _primary_result("ending.%s.sweet" % friend_id, "sweet")
-
-
 const VALID_PRIMARY_IDS: Array[String] = [
 	"ending.alone",
 	"ending.priscilla.sweet", "ending.priscilla.dark",
@@ -60,23 +30,6 @@ const VALID_PRIMARY_IDS: Array[String] = [
 ]
 const ENDING_PLAN_KEYS: Array[String] = ["epilogue_id", "playback_stage", "primary_id"]
 const PLAYBACK_STAGES: Array[String] = ["PRIMARY_PENDING", "PRIMARY_PLAYED", "EPILOGUE_PLAYED", "GALLERY_RECORDED"]
-
-static func build_ending_plan(primary_input: Dictionary, epilogue_input: Dictionary) -> Dictionary:
-	var primary := resolve_primary_ending(primary_input)
-	if not primary.get("ok", false):
-		return primary
-	var epilogue := resolve_epilogue(epilogue_input)
-	if not epilogue.get("ok", false):
-		return epilogue
-	var plan := {
-		"primary_id": str(primary["value"]),
-		"epilogue_id": epilogue["value"],
-		"playback_stage": "PRIMARY_PENDING",
-	}
-	var validated := validate_ending_plan(plan)
-	if not validated.get("ok", false):
-		return validated
-	return {"ok": true, "code": &"ok", "value": {"ending_plan": plan}}
 
 static func validate_ending_plan(plan: Dictionary) -> Dictionary:
 	if not _keys_match(plan, ENDING_PLAN_KEYS):
@@ -89,39 +42,6 @@ static func validate_ending_plan(plan: Dictionary) -> Dictionary:
 	if str(plan["playback_stage"]) not in PLAYBACK_STAGES:
 		return {"ok": false, "code": &"invalid_ending_plan", "message": "unknown playback stage: " + str(plan["playback_stage"])}
 	return {"ok": true, "code": &"ok"}
-
-static func next_playback_command(plan: Dictionary) -> Dictionary:
-	var validated := validate_ending_plan(plan)
-	if not validated.get("ok", false):
-		return validated
-	var stage := str(plan["playback_stage"])
-	var has_epilogue: bool = plan["epilogue_id"] != null
-	var command: Dictionary
-	match stage:
-		"PRIMARY_PENDING":
-			command = {"kind": &"play_ending", "ending_id": str(plan["primary_id"]), "role": &"primary", "expected_stage": &"PRIMARY_PENDING"}
-		"PRIMARY_PLAYED":
-			if has_epilogue:
-				command = {"kind": &"play_ending", "ending_id": str(plan["epilogue_id"]), "role": &"epilogue", "expected_stage": &"PRIMARY_PLAYED"}
-			else:
-				command = {"kind": &"record_gallery", "expected_stage": &"PRIMARY_PLAYED"}
-		"EPILOGUE_PLAYED":
-			command = {"kind": &"record_gallery", "expected_stage": &"EPILOGUE_PLAYED"}
-		_:
-			command = {"kind": &"complete_run", "expected_stage": &"GALLERY_RECORDED"}
-	return {"ok": true, "code": &"ok", "value": command}
-
-
-const EPILOGUE_INPUT_KEYS: Array[String] = ["pl_window_count"]
-
-static func resolve_epilogue(input: Dictionary) -> Dictionary:
-	if not _keys_match(input, EPILOGUE_INPUT_KEYS):
-		return {"ok": false, "code": &"invalid_epilogue_input", "message": "epilogue input keys must be exactly " + str(EPILOGUE_INPUT_KEYS)}
-	if typeof(input["pl_window_count"]) != TYPE_INT:
-		return {"ok": false, "code": &"invalid_epilogue_input", "message": "pl_window_count must be an integer"}
-	var epilogue: Variant = "ending.priscilla_lavinia" if int(input["pl_window_count"]) >= 2 else null
-	return {"ok": true, "code": &"ok", "value": epilogue, "receipt": {"kind": "epilogue", "epilogue_id": epilogue}}
-
 
 static func resolve_postscript(input: Dictionary) -> Dictionary:
 	if not _keys_match(input, ["lavinia", "priscilla"]):
@@ -137,65 +57,6 @@ static func resolve_postscript(input: Dictionary) -> Dictionary:
 			unlocked.append("ending.%s.observation" % friend)
 	unlocked.sort()
 	return {"ok": true, "code": &"ok", "value": {"unlocked_ids": unlocked}}
-
-
-static func _primary_result(ending_id: String, rule: String) -> Dictionary:
-	return {"ok": true, "code": &"ok", "value": ending_id, "receipt": {"kind": "primary_ending", "ending_id": ending_id, "rule": rule}}
-
-
-static func _validate_primary_input(input: Dictionary) -> String:
-	if not _keys_match(input, PRIMARY_INPUT_KEYS):
-		return "primary input keys must be exactly " + str(PRIMARY_INPUT_KEYS)
-	if typeof(input["day"]) != TYPE_INT or int(input["day"]) != 7:
-		return "day must be 7"
-	if typeof(input["hospital_skipped_sylvia_solo_count"]) != TYPE_INT or typeof(input["dark_points"]) != TYPE_INT:
-		return "counters must be integers"
-	if typeof(input["receipt_index"]) != TYPE_DICTIONARY:
-		return "receipt_index must be a dictionary"
-	var candidate: Variant = input["completed_candidate"]
-	if candidate != null:
-		if typeof(candidate) != TYPE_DICTIONARY or not _keys_match(candidate as Dictionary, CANDIDATE_KEYS):
-			return "completed_candidate must be null or carry exactly " + str(CANDIDATE_KEYS)
-		if str((candidate as Dictionary)["friend_id"]) not in FRIEND_IDS:
-			return "candidate friend must be priscilla, lavinia, or sylvia"
-	return ""
-
-
-static func _walk_completion_chain(candidate: Dictionary, receipt_index: Dictionary) -> Dictionary:
-	var friend_id := str(candidate["friend_id"])
-	var action_id := str(candidate["action_id"])
-	var unlock := _receipt_of(receipt_index, str(candidate["unlock_receipt_id"]), "day7_unlock", UNLOCK_RECEIPT_KEYS, friend_id, action_id)
-	if not str(unlock.get("error", "")).is_empty():
-		return {"error": unlock["error"]}
-	if unlock["record"]["previous_receipt_id"] != null:
-		return {"error": "the unlock receipt must start the chain"}
-	var schedule := _receipt_of(receipt_index, str(candidate["schedule_receipt_id"]), "schedule_add", UNLOCK_RECEIPT_KEYS, friend_id, action_id)
-	if not str(schedule.get("error", "")).is_empty():
-		return {"error": schedule["error"]}
-	if str(schedule["record"]["previous_receipt_id"]) != str(candidate["unlock_receipt_id"]):
-		return {"error": "schedule_add must chain to the unlock receipt"}
-	var completion := _receipt_of(receipt_index, str(candidate["completion_receipt_id"]), "date_completed", COMPLETION_RECEIPT_KEYS, friend_id, action_id)
-	if not str(completion.get("error", "")).is_empty():
-		return {"error": completion["error"]}
-	if str(completion["record"]["previous_receipt_id"]) != str(candidate["schedule_receipt_id"]):
-		return {"error": "date_completed must chain to the schedule receipt"}
-	return {"error": "", "attended": str(completion["record"]["outcome"]) == "attended"}
-
-
-static func _receipt_of(receipt_index: Dictionary, receipt_id: String, kind: String, expected_keys: Array[String], friend_id: String, action_id: String) -> Dictionary:
-	if not receipt_index.has(receipt_id):
-		return {"error": "no receipt record for " + receipt_id}
-	var raw: Variant = receipt_index[receipt_id]
-	if typeof(raw) != TYPE_DICTIONARY or not _keys_match(raw as Dictionary, expected_keys):
-		return {"error": "malformed receipt record for " + receipt_id}
-	var record := raw as Dictionary
-	if str(record["receipt_id"]) != receipt_id:
-		return {"error": "receipt map key must equal receipt_id for " + receipt_id}
-	if str(record["kind"]) != kind:
-		return {"error": "%s must have kind %s" % [receipt_id, kind]}
-	if int(record["day"]) != 7 or str(record["friend_id"]) != friend_id or str(record["action_id"]) != action_id:
-		return {"error": "receipt %s does not match the candidate's day/friend/action" % receipt_id}
-	return {"error": "", "record": record}
 
 
 static func _keys_match(value: Dictionary, expected: Array[String]) -> bool:

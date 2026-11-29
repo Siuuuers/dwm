@@ -1,21 +1,13 @@
 extends "res://addons/gut/test.gd"
 
-# One shared narrative-checkpoint adapter identity + ending-port injection (dwm-p2r.8, Plan-05
-# Task 2 Step 2.2/2.3). Proves DialogicBridge and GameState retain the SAME instance, that the
-# adapter is configured from ONE real checkpoint port, and that SceneRouter injects the exact
-# ending ports.
-
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const GAME_STATE := preload("res://autoload/GameState.gd")
-const SCENE_ROUTER := preload("res://autoload/SceneRouter.gd")
 const NARRATIVE_PORT := preload("res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd")
-const ENDING_PLAYBACK_PORT := preload("res://scripts/application/ending/DialogicEndingPlaybackPort.gd")
 const CONTEXT := preload("res://tests/support/FakeNarrativeCheckpointContext.gd")
 const BOOTSTRAP := preload("res://autoload/ApplicationBootstrap.gd")
 
 var _bridge: Node
 var _game_state: Node
-var _router: Node
 
 
 class _FakeAdapter extends RefCounted:
@@ -33,10 +25,8 @@ class _FakeAdapter extends RefCounted:
 func before_each() -> void:
 	_bridge = BRIDGE.new()
 	_game_state = GAME_STATE.new()
-	_router = SCENE_ROUTER.new()
 	add_child_autofree(_bridge)
 	add_child_autofree(_game_state)
-	add_child_autofree(_router)
 	_bridge.initialize(null, _FakeAdapter.new())
 
 
@@ -92,33 +82,6 @@ func test_game_state_snapshot_input_provider_is_pure() -> void:
 	assert_false((_game_state.capture_run_snapshot_input()["gameplay"] as Dictionary)["narrative_variables"].has("injected"), "returns a detached copy")
 
 
-func test_scene_router_injects_exact_ending_ports() -> void:
-	var playback_port: Object = ENDING_PLAYBACK_PORT.new()
-	assert_true(playback_port.initialize(_bridge).get("ok", false), "production port initialized on the bridge")
-	assert_true(playback_port.is_ready(), "port ready")
-	assert_false(_router.is_ending_ports_configured(), "unconfigured before wiring")
-	var configured: Dictionary = _router.configure_ending_ports(_game_state, playback_port)
-	assert_true(configured.get("ok", false), str(configured))
-	assert_eq(int(configured["value"]["playback_port_instance_id"]), playback_port.get_instance_id(), "exact playback instance")
-	assert_eq(int(configured["value"]["state_port_instance_id"]), _game_state.get_instance_id(), "exact state instance")
-	assert_true(_router.is_ending_ports_configured(), "configured after wiring")
-	assert_true(_router.configure_ending_ports(_game_state, playback_port).get("ok", false), "idempotent for the same pair")
-
-
-func test_scene_router_rejects_replacement_and_bad_ports() -> void:
-	var playback_port: Object = ENDING_PLAYBACK_PORT.new()
-	playback_port.initialize(_bridge)
-	_router.configure_ending_ports(_game_state, playback_port)
-	var other: Object = ENDING_PLAYBACK_PORT.new()
-	other.initialize(_bridge)
-	assert_false(_router.configure_ending_ports(_game_state, other).get("ok", false), "replacement rejected")
-	var fresh: Node = SCENE_ROUTER.new()
-	add_child_autofree(fresh)
-	assert_false(fresh.configure_ending_ports(RefCounted.new(), playback_port).get("ok", false), "bad state port rejected")
-	assert_false(fresh.configure_ending_ports(_game_state, RefCounted.new()).get("ok", false), "bad playback port rejected")
-
-
-# ---- dwm-p2r.9 Plan 02 Task 1: the stable active-app Callable identity + null-before-host ----
 func test_active_app_id_callable_is_stable_and_null_before_host() -> void:
 	var bootstrap: Node = BOOTSTRAP.new()
 	assert_null(bootstrap._active_app_id_context(), "returns null before the desktop host is wired")

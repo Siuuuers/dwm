@@ -106,11 +106,11 @@ func test_only_retained_pause_handle_can_request_explicit_reading_completion() -
 	native.free()
 
 
-func _entry_context(role: String = "hospital") -> Dictionary:
+func _entry_context() -> Dictionary:
 	return {
 		"expected_stage": "fixture-stage",
 		"playback_id": "fixture-playback",
-		"role": role,
+		"role": "hospital",
 		"transaction_id": "fixture-transaction",
 	}
 
@@ -171,8 +171,6 @@ func test_changed_source_keeps_custody_blocks_all_starts_and_resumes_after_repai
 		"narrative_suspended")
 	assert_eq(_bridge.start_entry("hospital.faint", _entry_context()).get("code"),
 		&"narrative_suspended")
-	assert_eq(_bridge.start_ending_id("ending.alone", _entry_context("primary")).get("code"),
-		&"narrative_suspended")
 	assert_eq(_runtime.set_calls, [true],
 		"lost source identity cannot cause a replacement start or physical release")
 
@@ -196,86 +194,14 @@ func test_unowned_runtime_frontier_cannot_open_pause() -> void:
 	assert_eq(_bridge.get_state().value.state, &"Active")
 
 
-func test_semantic_and_ending_pause_require_the_owned_runtime_frontier() -> void:
-	for member: String in ["_active_entry", "_active_playback"]:
-		_bridge.set(member, {"entry_id": "hospital.faint", "timeline_id": "ending.alone", "token": "owned-pause"})
-		assert_true(_bridge.capture_pause_frontier().ok)
-		assert_true(_bridge.begin_suspend(HANDLE).ok)
-		assert_true(_runtime.frontier.paused)
-		assert_true(_bridge.resume(HANDLE).ok)
-		_bridge.set(member, {})
+func test_semantic_pause_requires_the_owned_runtime_frontier() -> void:
+	_bridge._active_entry = {"entry_id": TIMELINE_ID, "token": "owned-pause"}
+	assert_true(_bridge.capture_pause_frontier().ok)
+	assert_true(_bridge.begin_suspend(HANDLE).ok)
+	assert_true(_runtime.frontier.paused)
+	assert_true(_bridge.resume(HANDLE).ok)
+	_bridge._active_entry = {}
 	assert_false(_bridge.capture_pause_frontier().ok, "A runtime frontier with no owning playback stays refused")
-
-func test_retirement_cancels_native_ending_without_emitting_completion_and_can_retry_release() -> void:
-	var gate := preload("res://scripts/application/transaction/ApplicationMutationGate.gd").new()
-	assert_true(_bridge.configure_mutation_gate(gate).ok)
-	_bridge.set("_active_playback", {"ending_id": "ending.alone", "timeline_id": "ending.alone", "token": "ending-pause"})
-	_bridge.set("_current_timeline_id", "ending.alone")
-	watch_signals(_bridge)
-	assert_true(_bridge.begin_suspend(HANDLE).ok)
-	assert_false(_bridge.retire_suspended_source(HANDLE).ok, "Return needs real session-abandonment custody")
-	var acquired: Dictionary = gate.acquire(&"session_abandonment")
-	assert_true(acquired.ok)
-	_runtime.fail_next_set = true
-	assert_false(_bridge.retire_suspended_source(HANDLE).ok)
-	assert_eq(_runtime.halts, 1)
-	assert_true(_bridge.retire_suspended_source(HANDLE).ok)
-	assert_true(_bridge.retire_suspended_source(HANDLE).ok)
-	assert_eq(_runtime.halts, 1, "Retry never cancels a new runtime or repeats native end")
-	assert_eq(_bridge.get_current_narrative_checkpoint(), {})
-	assert_signal_not_emitted(_bridge, "ending_playback_finished")
-	assert_signal_not_emitted(_bridge, "timeline_finished")
-	assert_false(_runtime.frontier.paused)
-	assert_true(gate.release(&"session_abandonment", acquired.value.token).ok)
-
-
-func test_retired_ending_releases_retained_adapter_without_completion_and_can_start_next_run() -> void:
-	var gate := preload("res://scripts/application/transaction/ApplicationMutationGate.gd").new()
-	assert_true(_bridge.configure_mutation_gate(gate).ok)
-	var playback := preload("res://scripts/application/ending/DialogicEndingPlaybackPort.gd").new()
-	assert_true(playback.initialize(_bridge).ok)
-	watch_signals(_bridge)
-	watch_signals(playback)
-	_runtime.active = false
-	var context := {"expected_stage": &"PRIMARY_PENDING", "role": "primary",
-		"playback_id": "run-one:ending", "transaction_id": "run-one:ending:complete"}
-	_bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS.duplicate(true)
-	var first: Dictionary = playback.start_ending_id("ending.alone", context)
-	assert_true(first.get("ok", false), str(first))
-	if not first.get("ok", false): return
-	var first_token := str(first.receipt.playback_token)
-	# A foreign cancellation cannot release this binding.
-	_bridge.ending_playback_retired.emit(first_token, "ending.sylvia.dark")
-	assert_true(playback.start_ending_id("ending.alone", context).ok)
-	assert_eq(_runtime.start_calls, 1)
-	assert_true(_bridge.begin_suspend(HANDLE).ok)
-	var acquired: Dictionary = gate.acquire(&"session_abandonment")
-	assert_true(acquired.ok)
-	_runtime.fail_next_set = true
-	assert_false(_bridge.retire_suspended_source(HANDLE).ok)
-	assert_true(playback._active.is_empty(), "physical cancellation already released the outer owner")
-	assert_true(_bridge.retire_suspended_source(HANDLE).ok)
-	assert_true(_bridge.retire_suspended_source(HANDLE).ok)
-	assert_eq(_runtime.halts, 1)
-	assert_signal_emit_count(_bridge, "ending_playback_retired", 2,
-		"one foreign signal plus exactly one real retirement; release retries never re-notify")
-	assert_signal_not_emitted(playback, "playback_completed")
-	assert_signal_not_emitted(playback, "playback_failed")
-	assert_signal_not_emitted(_bridge, "ending_playback_finished")
-	assert_true(gate.release(&"session_abandonment", acquired.value.token).ok)
-	context.playback_id = "run-two:ending"
-	context.transaction_id = "run-two:ending:complete"
-	var second: Dictionary = playback.start_ending_id("ending.alone", context)
-	assert_true(second.get("ok", false), str(second))
-	if not second.get("ok", false): return
-	assert_ne(str(second.receipt.playback_token), first_token)
-	assert_eq(_runtime.start_calls, 2, "the same retained adapter starts the next run")
-	_bridge.ending_playback_finished.emit(first_token, "ending.alone", {"receipt_id": "late-old-completion"})
-	assert_signal_not_emitted(playback, "playback_completed", "a stale old token cannot advance the new run")
-	_runtime.active = false
-	_runtime.timeline_ended_signal.emit()
-	assert_signal_emit_count(playback, "playback_completed", 1, "only the second playback naturally completes")
-	assert_signal_not_emitted(playback, "playback_failed")
 
 
 class OrdinaryBridgeDouble extends RefCounted:

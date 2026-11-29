@@ -104,8 +104,7 @@ the other results. Each job has a 20-minute limit.
 
 The `localization` group includes scripts covering Japanese and Korean UI,
 catalog extraction, font preparation, Gallery typography, correspondence,
-speech and transport, control bindings, Backup resizing, desktop recovery,
-and ending recovery. Font tests check explicit style selection, regional glyph
+speech and transport, control bindings, Backup resizing, and desktop recovery. Font tests check explicit style selection, regional glyph
 coverage, shared resource isolation, and text measurement. Settings tests cover
 font migration, persistence, refused writes, and restoring a candidate font and
 size. The script arrays in `Invoke-CloudTests.ps1` are the authoritative inventory

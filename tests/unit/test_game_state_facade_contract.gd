@@ -95,16 +95,3 @@ func test_prepare_new_run_snapshot_input_is_pure() -> void:
 	assert_false(snapshot_input["gameplay"].has("day"), "day lives in the lifecycle, not the gameplay bag")
 	assert_eq(game_state.to_save_dict(), live_before, "live run state is untouched")
 	assert_eq(game_state.day, 4, "live day is untouched")
-
-func test_day7_terminal_via_facade_never_creates_day8() -> void:
-	var game_state := _fresh_game_state()
-	game_state._lifecycle_set_playing_day(7)
-	var resolved: Dictionary = game_state.resolve_day7_ending()
-	assert_true(resolved.get("ok", false), JSON.stringify(resolved))
-	assert_eq(game_state.day, 7, "no Day 8 exists on any runtime path")
-	assert_eq(game_state._run_lifecycle.get_state(), &"ENDING")
-	var legacy_eight: Dictionary = {"day": 8, "route_context": {"ending_id": "ending.alone", "epilogue_ending_id": ""}}
-	var applied: Dictionary = game_state.apply_save_dict(legacy_eight)
-	assert_true(applied.get("ok", false))
-	assert_eq(game_state.day, 7, "a legacy Day-8 sentinel migrates to the Day-7 terminal")
-	assert_eq(game_state._run_lifecycle.get_state(), &"ENDING")
