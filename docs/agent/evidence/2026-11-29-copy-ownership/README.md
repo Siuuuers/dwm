@@ -30,3 +30,14 @@ A source count does not establish player latency. The individual PRs record whic
 | Open the Minesweeper panel | Every panel can share the same frozen list of available actions. A mutable board or receipt, on the other hand, cannot become durable just because the view displayed it. | The panel now borrows ordered immutable lists. Command preparation and restore still isolate state when it can diverge. [Panel ownership check](../../../../tests/unit/test_minesweeper_panel_port.gd) |
 
 The claim for each retained site is limited to its current callers and data contract. A different API can sometimes remove a copy by returning a scalar, accepting ownership, or guaranteeing deep immutability. Those substitutions preserve behavior only when the caller actually needs the smaller result or accepts that ownership contract.
+
+## Matched Quick Save measurements
+
+The existing rendered F5 benchmark ran in eight fresh Godot 4.6.3 processes. Each used its own player data, the same X11 software renderer, and the same short reading position. Two pairs measured the first save and two measured the fourth save. Revision order reversed in the second pair. Each process verified the on-disk save and the current caption and gameplay state. The fourth-save case does not model a longer history. [Benchmark](../../../../tests/manual/benchmark_f5_save_latency.gd)
+
+| Input to the frame that displayed Saved | Baseline a9e00c4b | Interim batch 63287842 |
+| --- | --- | --- |
+| First save, two processes | 107.9 and 99.8 ms | 55.0 and 149.0 ms |
+| Fourth save, two processes | 61.4 and 66.2 ms | 221.6 and 93.0 ms |
+
+The fourth save was slower in both sampled pairs. Other suites were active on the cloud host, and the timings vary considerably across fresh processes. These samples establish neither a speedup nor a cause for the slower observations. They apply only to the two revisions shown. [Individual measurements](quick-save-timing.tsv)
