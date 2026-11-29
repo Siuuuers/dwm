@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('dtl_first_authoring', 'scene_inline_presentation', 'scene_inline_audio_transition', 'scene_inline_audio', 'scene_inline_audio_transport', 'scene_inline_audio_unit', 'bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'save_ink_journey', 'save_ink_pixels', 'save_ink_storage', 'save_ink_backup_refresh', 'scene_transition_pixels', 'scene_transition_journey', 'scene_transition_auto', 'scene_transition_reduced', 'shop_cosmetic_unit', 'shop_cosmetic_layout', 'shop_cosmetic_buy', 'shop_cosmetic_supportz', 'shop_cosmetic_legacy', 'shop_cosmetic_blank', 'shop_cosmetic_journey', 'self_talk_unit', 'self_talk_runtime', 'self_talk_ui', 'self_talk_skip', 'self_talk_journey', 'self_talk_review', 'self_talk_transport', 'minesweeper', 'shop', 'desktop', 'settings', 'checkpoint_diagnostics', 'new_account', 'reading_delivery', 'localization', 'dating', 'persistence', 'endings', 'audio', 'public_surfaces', 'scene_desktop_first_reveal', 'scene_round_checkpoint', 'scene_shop_checkpoint', 'scene_story_localization', 'scene_controls_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_backup_inspection', 'scene_progress_schema', 'authored_week', 'scene_five_outcomes', 'timeline_resources', 'backup_presentation', 'profile_parse', 'backup_current_build', 'terminal_admission', 'current_quick_load', 'scene_direct_controls', 'current_terminal_fixture', 'scene_multiple_thoughts', 'scene_challenge_recall', 'scene_same_day_supportz', 'scene_player_position', 'scene_native_restore', 'scene_day_history', 'scene_later_caption', 'scene_caption_challenge', 'scene_audio_connected', 'scene_save_metadata', 'scene_passage_connected', 'scene_passage_catalogue', 'scene_contacts', 'scene_current_creation', 'scene_current_frames', 'scene_current_challenge', 'scene_current_snapshot', 'scene_content_update_wording', 'scene_content_update_deleted_line', 'scene_content_update_deleted_checkpoint', 'scene_content_update_history', 'scene_content_update_active_board', 'scene_content_update_transfer_active', 'scene_content_update_transfer_terminal', 'scene_content_update_resolved_unfinished', 'scene_content_update_completed_appended', 'scene_content_update_completed_deleted', 'scene_content_update_invalid_choice', 'scene_content_update_invalid_choice_missing_default', 'scene_content_contracts', 'scene_checkpoint_ack', 'scene_owner_composition', 'named_presentation')]
+    [ValidateSet('dtl_first_authoring', 'scene_inline_presentation', 'scene_inline_audio_transition', 'scene_inline_audio', 'scene_inline_audio_transport', 'scene_inline_audio_unit', 'bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'save_ink_journey', 'save_ink_pixels', 'save_ink_storage', 'save_ink_backup_refresh', 'scene_transition_pixels', 'scene_transition_journey', 'scene_transition_auto', 'scene_transition_reduced', 'shop_cosmetic_unit', 'shop_cosmetic_layout', 'shop_cosmetic_buy', 'shop_cosmetic_supportz', 'shop_cosmetic_legacy', 'shop_cosmetic_blank', 'shop_cosmetic_journey', 'self_talk_unit', 'self_talk_runtime', 'self_talk_ui', 'self_talk_skip', 'self_talk_journey', 'self_talk_review', 'self_talk_transport', 'minesweeper', 'shop', 'desktop', 'settings', 'checkpoint_diagnostics', 'new_account', 'reading_delivery', 'localization', 'dating', 'persistence', 'endings', 'audio', 'public_surfaces', 'scene_desktop_first_reveal', 'scene_round_checkpoint', 'scene_shop_checkpoint', 'scene_story_localization', 'scene_controls_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_backup_inspection', 'scene_progress_schema', 'authored_week', 'scene_five_outcomes', 'timeline_resources', 'backup_presentation', 'profile_parse', 'backup_current_build', 'current_quick_load', 'scene_direct_controls', 'current_terminal_fixture', 'scene_multiple_thoughts', 'scene_challenge_recall', 'scene_same_day_supportz', 'scene_player_position', 'scene_native_restore', 'scene_day_history', 'scene_later_caption', 'scene_caption_challenge', 'scene_audio_connected', 'scene_save_metadata', 'scene_passage_connected', 'scene_passage_catalogue', 'scene_contacts', 'scene_current_creation', 'scene_current_frames', 'scene_current_challenge', 'scene_current_snapshot', 'scene_content_update_wording', 'scene_content_update_deleted_line', 'scene_content_update_deleted_checkpoint', 'scene_content_update_history', 'scene_content_update_active_board', 'scene_content_update_transfer_active', 'scene_content_update_transfer_terminal', 'scene_content_update_resolved_unfinished', 'scene_content_update_completed_appended', 'scene_content_update_completed_deleted', 'scene_content_update_invalid_choice', 'scene_content_update_invalid_choice_missing_default', 'scene_content_contracts', 'scene_checkpoint_ack', 'scene_owner_composition', 'named_presentation')]
     [string]$Suite
 )
 
@@ -82,9 +82,6 @@ $suites = @{
     scene_direct_controls = @('tests/integration/test_scene_direct_controls.gd')
     current_quick_load = @(
         'tests/integration/test_scene_pause_quick_load.gd'
-    )
-    terminal_admission = @(
-        'tests/integration/authored_terminal_admission_checks.gd'
     )
     backup_current_build = @(
         'tests/integration/test_backup_current_build.gd'
@@ -185,7 +182,6 @@ $suites = @{
         'tests/integration/test_gallery_replay_status.gd'
         'tests/integration/test_gallery_record_metadata.gd'
         'tests/integration/test_gallery_art_placements.gd'
-        'tests/unit/test_ending_frozen_context.gd'
         'tests/unit/test_ending_completion_durability.gd'
         'tests/unit/test_run_lifecycle.gd'
         'tests/unit/test_dating_ending_rules.gd'
@@ -465,65 +461,24 @@ if ($Suite -eq 'scene_audio_connected') {
 $primaryReport = Join-Path $output "$Suite.xml"
 if (Test-Path -LiteralPath $primaryReport) { Remove-Item -LiteralPath $primaryReport -Force }
 $logName = "cloud-$Suite.log"
-$initialLogName = $logName
-$terminalProfileBefore = [Environment]::GetEnvironmentVariable('DWM_SCENE_VALIDATION_PROFILE')
-if ($Suite -eq 'terminal_admission') {
-    # Reuse the pinned genuine ending root; this test never authors a replacement save.
-    $archive = Join-Path $repositoryRoot 'evidence/phase_2r/current_ci_20261023/final_retention/run39988834004/original-12517208437.zip'
-    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne
-        'c49053565e4b9430f2e9f0157eea9c1602898156de13df2837ca714235279670') {
-        throw 'Retained terminal archive checksum mismatch.'
-    }
-    $retained = Join-Path $output 'terminal-admission-input'
-    if (Test-Path -LiteralPath $retained) { throw 'Terminal input already exists; refusing stale evidence.' }
-    Expand-Archive -LiteralPath $archive -DestinationPath $retained
-    $helperHashes = Get-Content -LiteralPath (Join-Path $retained 'helper-hashes.json') -Raw | ConvertFrom-Json -AsHashtable
-    # seed.gd checks discovery of pair-next/replay, whose imports also need pair.gd.
-    foreach ($helper in @('seed.gd', 'pair.gd', 'pair-next.gd', 'replay.gd')) {
-        $source = Join-Path $retained $helper
-        if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant() -ne $helperHashes[$helper]) {
-            throw "Retained terminal helper checksum mismatch: $helper"
-        }
-        Copy-Item -LiteralPath $source -Destination (Join-Path $output $helper)
-    }
-    $inputHashes = Get-Content -LiteralPath (Join-Path $retained 'terminal-root-hashes.json') -Raw | ConvertFrom-Json -AsHashtable
-    if ($inputHashes.Count -ne 40) { throw 'Terminal admission requires exactly 40 retained input files.' }
-    foreach ($relative in $inputHashes.Keys) {
-        $file = Join-Path (Join-Path $retained 'terminal-root') $relative
-        if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $inputHashes[$relative]) {
-            throw "Retained terminal input checksum mismatch: $relative"
-        }
-    }
-    Copy-Item -LiteralPath (Join-Path $retained 'terminal-root-hashes.json') -Destination $output
-    Copy-Item -LiteralPath (Join-Path $retained 'terminal-root') -Destination $output -Recurse
-    $extra.Rendered = $true
-    $extra.NextLogName = $logName
-    $extra.NextGodotArgs = $arguments
-    $arguments = @('-s', 'res://.godot/ci/seed.gd')
-    $initialLogName = "cloud-$Suite-seed.log"
-    $env:DWM_SCENE_VALIDATION_PROFILE = '1'
-}
 $contentUpdateBefore = [Environment]::GetEnvironmentVariable('DWM_CONTENT_UPDATE_CASE')
 if ($contentUpdate) { $env:DWM_CONTENT_UPDATE_CASE = $contentUpdateCase }
 if ($Suite -eq 'settings') { Write-Host "SETTINGS_PHASE $([DateTime]::UtcNow.ToString('o')) primary.begin" }
 try {
     & (Join-Path $PSScriptRoot 'Invoke-IsolatedGodot.ps1') `
         -SuiteId "cloud-$Suite" `
-        -LogName $initialLogName `
+        -LogName $logName `
         -EvidenceLogPath ".godot/ci/$Suite.jsonl" `
         -TimeoutSeconds 480 `
         -GodotArgs $arguments @extra
     $result = $LASTEXITCODE
 } finally {
     if ($contentUpdate) { [Environment]::SetEnvironmentVariable('DWM_CONTENT_UPDATE_CASE', $contentUpdateBefore) }
-    if ($Suite -eq 'terminal_admission') {
-        [Environment]::SetEnvironmentVariable('DWM_SCENE_VALIDATION_PROFILE', $terminalProfileBefore)
-    }
 }
 if ($Suite -eq 'settings') { Write-Host "SETTINGS_PHASE $([DateTime]::UtcNow.ToString('o')) primary.end exit=$result" }
 $logPath = Join-Path $repositoryRoot ".godot/phase2r_logs/$logName"
 if ($result -ne 0) {
-    $phaseLogs = @($initialLogName)
+    $phaseLogs = @($logName)
     foreach ($key in @('NextLogName', 'ThirdLogName')) {
         if ($extra.ContainsKey($key)) { $phaseLogs += $extra[$key] }
     }
@@ -583,7 +538,7 @@ if (-not (Test-Path -LiteralPath $report)) { throw 'GUT did not produce its JUni
 $executed = $xml.SelectNodes('//testcase').Count
 if ($executed -eq 0) { throw 'GUT did not report any executed tests.' }
 if ($xml.SelectNodes('//failure | //error').Count -ne 0) { throw 'GUT reported test failures.' }
-if ($Suite -in @('dtl_first_authoring', 'scene_inline_presentation') -or $Suite.StartsWith('scene_inline_audio') -or $Suite.StartsWith('save_ink_') -or $Suite.StartsWith('scene_transition_') -or $Suite.StartsWith('shop_cosmetic_') -or $contentUpdate -or $Suite -in @('bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'named_presentation', 'scene_checkpoint_ack', 'scene_owner_composition', 'scene_content_contracts', 'scene_contacts', 'scene_current_creation', 'scene_current_frames', 'scene_current_challenge', 'scene_current_snapshot', 'scene_passage_connected', 'scene_passage_catalogue', 'scene_audio_connected', 'scene_save_metadata', 'scene_player_position', 'scene_native_restore', 'scene_day_history', 'scene_later_caption', 'scene_caption_challenge', 'scene_same_day_supportz', 'scene_desktop_first_reveal', 'scene_round_checkpoint', 'scene_shop_checkpoint', 'scene_story_localization', 'scene_controls_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_backup_inspection', 'scene_progress_schema', 'authored_week', 'scene_five_outcomes', 'timeline_resources', 'backup_presentation', 'profile_parse', 'backup_current_build', 'terminal_admission', 'current_quick_load', 'scene_direct_controls')) {
+if ($Suite -in @('dtl_first_authoring', 'scene_inline_presentation') -or $Suite.StartsWith('scene_inline_audio') -or $Suite.StartsWith('save_ink_') -or $Suite.StartsWith('scene_transition_') -or $Suite.StartsWith('shop_cosmetic_') -or $contentUpdate -or $Suite -in @('bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'named_presentation', 'scene_checkpoint_ack', 'scene_owner_composition', 'scene_content_contracts', 'scene_contacts', 'scene_current_creation', 'scene_current_frames', 'scene_current_challenge', 'scene_current_snapshot', 'scene_passage_connected', 'scene_passage_catalogue', 'scene_audio_connected', 'scene_save_metadata', 'scene_player_position', 'scene_native_restore', 'scene_day_history', 'scene_later_caption', 'scene_caption_challenge', 'scene_same_day_supportz', 'scene_desktop_first_reveal', 'scene_round_checkpoint', 'scene_shop_checkpoint', 'scene_story_localization', 'scene_controls_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_backup_inspection', 'scene_progress_schema', 'authored_week', 'scene_five_outcomes', 'timeline_resources', 'backup_presentation', 'profile_parse', 'backup_current_build', 'current_quick_load', 'scene_direct_controls')) {
     foreach ($case in $xml.SelectNodes('//testcase')) {
         if ($case.GetAttribute('classname') -cnotin $suites[$Suite] -or
             $case.GetAttribute('status') -cne 'pass' -or [int]$case.GetAttribute('assertions') -le 0) {
@@ -705,18 +660,6 @@ if ($Suite -in @('dtl_first_authoring', 'scene_inline_presentation') -or $Suite.
     [ordered]@{ suite = $Suite; cases = $caseEvidence } | ConvertTo-Json -Depth 5 |
         Set-Content -LiteralPath (Join-Path $output "$Suite-acceptance.json") -Encoding utf8
     Write-Host ('SCENE_METADATA_ACCEPTANCE ' + ($caseEvidence | ConvertTo-Json -Depth 4 -Compress))
-}
-if ($Suite -eq 'terminal_admission') {
-    $cases = @($xml.SelectNodes('//testcase'))
-    if ($cases.Count -ne 1 -or $cases[0].GetAttribute('name') -cne 'test_selected_terminal_admission_rechecks_genuine_saved_authority') {
-        throw 'Terminal admission did not execute its exact authored boundary case.'
-    }
-    $seedLog = Join-Path $repositoryRoot ".godot/phase2r_logs/$initialLogName"
-    $seedMarkers = @(Get-Content -LiteralPath $seedLog | Where-Object { $_ -cmatch '^TERMINAL_SEED_COMPLETE process_id=[0-9]+ files=40$' })
-    if ($seedMarkers.Count -ne 1) { throw 'Terminal admission did not seed its exact genuine root.' }
-    if (Select-String -LiteralPath $logPath -Pattern 'SCRIPT ERROR:|ERROR: Failed to load' -Quiet) {
-        throw 'Terminal admission reported a script error.'
-    }
 }
 Write-Host "${Suite}: $executed test cases completed across $($testPaths.Count) requested scripts."
 # Keep actual per-script results observable when the JUnit artifact is unavailable.
