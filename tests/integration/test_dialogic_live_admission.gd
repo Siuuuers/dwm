@@ -1,5 +1,7 @@
 extends GutTest
 
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
+
 # Retained semantic fixtures exercise current playback owners, not shipped story startup.
 var _scene_validation_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 ## Real installed Dialogic, with the application's runtime and layout restored after each test.
@@ -62,7 +64,8 @@ func before_each() -> void:
 	assert_true(adapter.bind_runtime(runtime).get("ok",false))
 	bridge = BRIDGE.new()
 	add_child(bridge)
-	assert_true(bridge.initialize(null,adapter).get("ok",false))
+	assert_true(bridge.initialize(FIXTURE_CATALOG,adapter).get("ok",false))
+	bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS
 	bridge.timeline_finished.connect(func(id: String, result: Dictionary):
 		_finished.append({"timeline_id":id,"result":result.duplicate(true)}))
 
@@ -176,7 +179,7 @@ func _wait_for_natural_end(previous_ends: int = 0) -> void:
 	for attempt in 100:
 		if _native_ends > previous_ends: return
 		await get_tree().create_timer(0.02).timeout
-	assert_gt(_native_ends,previous_ends,"the shipped return-only presentation naturally ends")
+	assert_gt(_native_ends,previous_ends,"the fixture presentation naturally ends")
 
 func _find_queued_native_start(layout: Node, path: String, label_or_index: Variant) -> Callable:
 	for connection: Dictionary in layout.ready.get_connections():
@@ -341,7 +344,7 @@ func _assert_before_event_restore_rollback(wait_until_live: bool, prior_paused :
 	var restore_checkpoint := {"timeline_id":"contact.ordinary.lavinia.day1","position":"before_event"}
 	var staged: Dictionary = bridge.apply_restore_silent({"route_ready_token":{"fixture":true},
 		"narrative_checkpoint":restore_checkpoint,"position":"before_event",
-		"timeline_path":"res://dialogic/timelines/en/contacts/lavinia_day1.dtl","resume_event_index":0})
+		"timeline_path":FIXTURE_CATALOG.MASTER,"resume_event_index":0})
 	assert_true(staged.get("ok",false),str(staged))
 	assert_true(bridge.has_active_playback())
 	assert_true(runtime.paused)
@@ -399,7 +402,7 @@ func test_invalid_runtime_event_halts_live_paused_restore_before_restoring_unpau
 	runtime.event_handled.connect(func(event: Variant): handled_events.append(event))
 	var staged: Dictionary = bridge.apply_restore_silent({"route_ready_token":{"fixture":true},
 		"narrative_checkpoint":{"timeline_id":"contact.ordinary.lavinia.day1","position":"before_event"},
-		"position":"before_event","timeline_path":"res://dialogic/timelines/en/contacts/lavinia_day1.dtl",
+		"position":"before_event","timeline_path":FIXTURE_CATALOG.MASTER,
 		"resume_event_index":0})
 	assert_true(staged.get("ok",false),str(staged))
 	for frame in 20:
@@ -448,7 +451,7 @@ func test_deferred_hospital_start_failure_releases_physical_owner_for_same_comma
 	assert_not_null(pending_layout)
 	if pending_layout == null: return
 	assert_false(pending_layout.is_node_ready())
-	var located: Dictionary = DialogicTimelineCatalog.get_path_for_id("hospital.faint")
+	var located: Dictionary = FIXTURE_CATALOG.get_path_for_id("hospital.faint")
 	assert_true(located.get("ok",false))
 	var native_start := _find_queued_native_start(pending_layout,str(located.value.path),"")
 	assert_true(native_start.is_valid(),"the fixture targets only the actual queued native start")
@@ -486,7 +489,7 @@ func test_deferred_hospital_start_failure_releases_physical_owner_for_same_comma
 func test_fresh_adapter_bound_during_real_cleanup_remains_busy_until_qualified_end() -> void:
 	var fresh_adapters: Array[RefCounted] = []
 	var forwarded_ends: Array[bool] = []
-	var located: Dictionary = DialogicTimelineCatalog.get_path_for_id("hospital.faint")
+	var located: Dictionary = FIXTURE_CATALOG.get_path_for_id("hospital.faint")
 	assert_true(located.get("ok",false))
 	runtime.state_changed.connect(func(state: int):
 		if state != DialogicGameHandler.States.IDLE or not runtime.is_ending_timeline() or not fresh_adapters.is_empty(): return
@@ -564,7 +567,7 @@ func test_direct_native_replacement_never_completes_the_old_physical_hospital() 
 	assert_eq(_native_starts,1)
 	assert_not_null(runtime.current_timeline)
 	var owned_generation := runtime.get_timeline_generation()
-	var located: Dictionary = DialogicTimelineCatalog.get_path_for_id("hospital.faint")
+	var located: Dictionary = FIXTURE_CATALOG.get_path_for_id("hospital.faint")
 	assert_true(located.get("ok",false))
 	# Same path is intentionally insufficient identity: this actual native API
 	# replaces the paused owner session with a distinct native generation.
@@ -592,7 +595,7 @@ func test_reentrant_same_path_native_start_during_preference_reapply_fails_the_o
 	var failures: Array[Dictionary] = []
 	owner.physical_completion_ready.connect(func(receipt: Dictionary): receipts.append(receipt.duplicate(true)))
 	owner.physical_completion_failed.connect(func(failure: Dictionary): failures.append(failure.duplicate(true)))
-	var located: Dictionary = DialogicTimelineCatalog.get_path_for_id("hospital.faint")
+	var located: Dictionary = FIXTURE_CATALOG.get_path_for_id("hospital.faint")
 	assert_true(located.get("ok",false))
 	if not located.get("ok",false): return
 	runtime.paused = true
@@ -631,7 +634,7 @@ func test_pending_same_path_native_start_cancels_the_queued_admitted_start() -> 
 	assert_not_null(pending_layout)
 	if pending_layout == null: return
 	assert_false(pending_layout.is_node_ready())
-	var located: Dictionary = DialogicTimelineCatalog.get_path_for_id("hospital.faint")
+	var located: Dictionary = FIXTURE_CATALOG.get_path_for_id("hospital.faint")
 	assert_true(located.get("ok",false))
 	if not located.get("ok",false): return
 	var native_start := _find_queued_native_start(pending_layout,str(located.value.path),"")
@@ -669,7 +672,7 @@ func test_failed_deferred_before_event_restore_preserves_cache_pause_and_cancels
 	for prior_paused: bool in [false,true]:
 		runtime.paused = prior_paused
 		var previous_failure_count := failures.size()
-		var path := "res://dialogic/timelines/en/contacts/lavinia_day1.dtl"
+		var path := FIXTURE_CATALOG.MASTER
 		var staged: Dictionary = bridge.apply_restore_silent({"route_ready_token":{"fixture":true},
 			"narrative_checkpoint":{"timeline_id":"contact.ordinary.lavinia.day1","position":"before_event"},
 			"position":"before_event","timeline_path":path,"resume_event_index":0})

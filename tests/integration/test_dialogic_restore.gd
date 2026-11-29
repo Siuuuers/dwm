@@ -1,5 +1,7 @@
 extends "res://addons/gut/test.gd"
 
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
+
 # Manifest-aware narrative restore (dwm-p2r.8, Plan-05 Task 2 Step 2.4). Covers the participant's
 # pure prepare() (fingerprint/content compatibility vs fail-closed malformed data) and the exact
 # post-event restore state machine: revealed_event reveals, before_event stages without executing,
@@ -11,6 +13,7 @@ const SCHEMA := preload("res://scripts/narrative/NarrativeCheckpointSchema.gd")
 
 const FINGERPRINT := "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
+var _retained_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 var _bridge: Node
 
 
@@ -21,7 +24,7 @@ class _FakeCatalog extends RefCounted:
 			return {"ok": false, "code": &"unknown_timeline_id", "message": timeline_id}
 		return {"ok": true, "value": record.duplicate(true)}
 	func get_timeline_path(_timeline_id: String, _locale: String = "en") -> String:
-		return "res://dialogic/timelines/en/contacts/lavinia_day1.dtl"
+		return FIXTURE_CATALOG.MASTER
 
 
 class _FakeAdapter extends RefCounted:
@@ -105,8 +108,13 @@ func _catalog() -> _FakeCatalog:
 
 
 func before_each() -> void:
+	_retained_scope.install(true)
 	_bridge = BRIDGE.new()
 	add_child_autofree(_bridge)
+
+
+func after_each() -> void:
+	_retained_scope.restore()
 
 
 func _init_bridge() -> _FakeAdapter:
@@ -178,7 +186,7 @@ func test_apply_requires_route_ready_token() -> void:
 
 func test_refused_before_event_start_restores_cache_and_prior_pause_without_a_resume() -> void:
 	var adapter := _RefusingAdapter.new()
-	assert_true(_bridge.initialize(null, adapter).get("ok", false))
+	assert_true(_bridge.initialize(FIXTURE_CATALOG, adapter).get("ok", false))
 	var old_checkpoint := {"timeline_id": "dormant", "position": "external_route"}
 	assert_true(_bridge.apply_restore_silent({"route_ready_token": {}, "position": "external_route",
 		"narrative_checkpoint": old_checkpoint}).get("ok", false))
@@ -280,7 +288,7 @@ const ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.g
 const FAKE_COMPLETION_PORT := preload("res://tests/support/FakeDialogicPlaybackCompletionPort.gd")
 
 const LAVINIA_ENTRY := "contact.ordinary.lavinia.day1"
-const LAVINIA_MASTER := "res://dialogic/timelines/en/contacts/lavinia_day1.dtl"
+const LAVINIA_MASTER := FIXTURE_CATALOG.MASTER
 const UNKNOWN_ENTRY := "contact.ordinary.nobody.day9"
 const RETIRED_ENTRY := "ending.lavinia.true"
 
@@ -305,7 +313,7 @@ class _MissingMasterCatalog:
 	static func get_entry(entry_id: String, _locale: String = "") -> Dictionary:
 		return {"ok": true, "value": {
 			"entry_id": entry_id, "locale": "en", "requested_locale": "en",
-			"path": "res://dialogic/timelines/en/fixture_missing_master.dtl", "label": entry_id,
+			"path": "res://tests/fixtures/dialogic/fixture_missing_master.dtl", "label": entry_id,
 			"used_fallback": false,
 		}}
 
@@ -314,7 +322,7 @@ class _GhostRecordCatalog:
 	static func get_entry(entry_id: String, _locale: String = "") -> Dictionary:
 		return {"ok": true, "value": {
 			"entry_id": entry_id, "locale": "en", "requested_locale": "en",
-			"path": "res://dialogic/timelines/en/contacts/lavinia_day1.dtl", "label": entry_id,
+			"path": FIXTURE_CATALOG.MASTER, "label": entry_id,
 			"used_fallback": false,
 		}}
 
@@ -328,7 +336,8 @@ func _semantic_rig() -> Node:
 	var runtime: Node = autofree(FAKE_RUNTIME.new())
 	var adapter: RefCounted = ADAPTER.new()
 	assert_true(adapter.bind_runtime(runtime).get("ok", false), "the fake runtime binds")
-	assert_true(_bridge.initialize(null, adapter).get("ok", false), "the bridge initializes")
+	assert_true(_bridge.initialize(FIXTURE_CATALOG, adapter).get("ok", false), "the bridge initializes")
+	_bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS
 	return runtime
 
 
@@ -737,7 +746,7 @@ func test_has_active_playback_reports_both_vocabularies() -> void:
 	assert_true(bool(_bridge.call(&"has_active_playback")), "a live semantic ENTRY is standing")
 	assert_true(_bridge.abort_current_entry(&"probe_done").get("ok", false), "and can be aborted")
 	assert_false(bool(_bridge.call(&"has_active_playback")), "after which nothing is standing again")
-	var ending: Dictionary = _bridge.start_ending_id("ending.sylvia.special", {
+	var ending: Dictionary = _bridge.start_ending_id("ending.alone", {
 		"expected_stage": "PRIMARY_PENDING", "playback_id": "run:primary",
 		"role": "primary", "transaction_id": "run:primary:complete"})
 	assert_true(ending.get("ok", false), str(ending))

@@ -1,4 +1,6 @@
 extends "res://addons/gut/test.gd"
+
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 # Physical Dialogic fixture contract (dwm-p2r.8, Plan-05 Task 5). RED-first on the physical files:
 # no assertion here may be unconditional, and none may mutate a gameplay autoload.
 
@@ -130,9 +132,10 @@ func test_the_runtime_end_signal_finalizes_the_retained_timeline_exactly_once() 
 	bridge.timeline_finished.connect(func(timeline_id: String, result: Dictionary) -> void:
 		finished.append({"timeline_id": timeline_id, "result": result.duplicate(true)}))
 
-	var started: Dictionary = bridge.start_timeline_id("hospital.faint", {"kind": "hospital"})
+	assert_true(bridge.initialize(FIXTURE_CATALOG).ok)
+	var started: Dictionary = bridge.start_timeline_id("hospital.faint")
+	assert_true(started.get("ok", false), str(started))
 	if not started.get("ok", false):
-		# No Dialogic runtime in this environment; the removal assertions above still stand.
 		return
 	assert_eq(bridge.get_current_timeline_id(), "hospital.faint")
 
@@ -146,6 +149,7 @@ func test_the_runtime_end_signal_finalizes_the_retained_timeline_exactly_once() 
 	# completion for the same presentation.
 	bridge.call(&"_on_runtime_timeline_ended")
 	assert_eq(finished.size(), 1, "a repeated runtime signal emits nothing new")
+	await get_node("/root/Dialogic").clear()
 
 
 func test_an_idle_bridge_emits_no_completion_at_all() -> void:
@@ -190,7 +194,7 @@ func test_start_timeline_path_is_retired_for_production() -> void:
 	var bridge := _fresh_bridge()
 	var failures: Array = []
 	bridge.timeline_failed.connect(func(result: Dictionary) -> void: failures.append(result.duplicate(true)))
-	var refused: Dictionary = bridge.start_timeline_path("res://dialogic/timelines/en/contacts/lavinia_day1.dtl")
+	var refused: Dictionary = bridge.start_timeline_path("res://tests/fixtures/dialogic/phase2r_contract_fixture.dtl")
 	if refused.get("ok", false):
 		# RED-phase tidy-up only: never leave a physically started timeline running behind a failure.
 		var dialogic := bridge.get_node_or_null("/root/Dialogic")
