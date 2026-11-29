@@ -14,11 +14,7 @@ const FRIEND_IDS := preload("res://scripts/domain/contact/ContactInvitationState
 const STAT_PRESSURE := "pressure"
 const STAT_HEALTH := "health"
 const STAT_MOTIVATION := "motivation"
-const CONDITION_NONE := ""
-const CONDITION_NAUSEA := "nausea"
-const CONDITION_DIZZY := "dizzy"
 const CONDITION_SEQUELA := "sequela"
-const CONDITION_FAINT := "faint"
 const AFFECTION_MIN := -4
 const AFFECTION_MAX := 10
 
@@ -87,8 +83,6 @@ signal invitation_reply_committed(result: Dictionary)
 signal minesweeper_rounds_changed(rounds_left: int, max_rounds: int)
 signal minesweeper_reward_changed(result: Dictionary)
 signal daily_state_reset()
-signal condition_effect_resolved(result: Dictionary)
-signal hospital_needed(result: Dictionary)
 signal save_relevant_state_changed()
 
 const _RUN_LIFECYCLE_SCRIPT := preload("res://scripts/domain/run/RunLifecycle.gd")
@@ -1391,89 +1385,8 @@ func get_missed_invitation_for_friend(friend_id: String, target_day: int = -1) -
 	return {}
 
 
-func resolve_pressure_health_condition_end_of_day() -> Dictionary:
-	if condition_resolved_day == day:
-		return {"ok": true, "needs_hospital": pending_hospital, "reason": "already_resolved"}
-
-	var pressure: int = get_stat(STAT_PRESSURE)
-	var health: int = get_stat(STAT_HEALTH)
-	var hospital: Dictionary = _PROVISIONAL_RELATIONSHIP_RULES.new().resolve_hospital(
-		_provisional_hospital_input(pressure, health))
-	if not hospital.get("ok", false):
-		return hospital
-	var danger: bool = pressure >= 10 or health <= 0
-	var condition: String = CONDITION_NONE
-	var daily_penalty: int = 0
-
-	if danger:
-		if pressure >= 10 and health <= 0:
-			condition = CONDITION_DIZZY
-		else:
-			condition = CONDITION_NAUSEA
-
-		var penalty_pressure: int = maxi(0, pressure - 9) if pressure > 9 else 0
-		var penalty_health: int = maxi(0, 1 - health) if health <= 0 else 0
-		daily_penalty = mini(penalty_pressure + penalty_health, 6)
-		penalty_points_today = daily_penalty
-		penalty_points_total = mini(penalty_points_total + daily_penalty, 42)
-
-		if pressure > 9:
-			set_stat(STAT_PRESSURE, 9)
-		if health < 1:
-			set_stat(STAT_HEALTH, 1)
-		condition_streak_days = 1
-
-	var faint := bool(hospital["value"]["required"])
-	if condition != CONDITION_NONE:
-		condition_effects_today.append(condition)
-		if faint:
-			condition_effects_today.append(CONDITION_FAINT)
-		pending_hospital = faint
-		emit_signal("condition_effect_resolved", {"condition": condition, "faint": faint})
-		if faint:
-			route_context["provisional_hospital_resolution"] = hospital["value"].duplicate(true)
-			emit_signal("hospital_needed", {"condition": condition})
-		else:
-			route_context.erase("provisional_hospital_resolution")
-
-	condition_resolved_day = day
-	emit_signal("save_relevant_state_changed")
-	return {"ok": true, "needs_hospital": pending_hospital, "condition": condition, "faint": faint,
-		"hospital_resolution": hospital["value"].duplicate(true)}
-
-func _provisional_hospital_input(pressure: int, health: int) -> Dictionary:
-	return {
-		"day": day,
-		"pressure": pressure,
-		"health": health,
-		"sylvia_encounter_committed": _has_committed_sylvia_solo(),
-		"sylvia_invitation_read": bool(
-			daily_opened_contacts.get("day:7:friend:sylvia", false)),
-	}
-
-
-func _has_committed_sylvia_solo() -> bool:
-	for entry: Dictionary in _committed_entries():
-		if str(entry.get("action_kind", "")) == "solo" and (entry.get("participants", []) as Array).has("sylvia"):
-			return true
-	return false
-
 func should_route_hospital() -> bool:
 	return pending_hospital
-
-func check_immediate_faint() -> bool:
-	var hospital: Dictionary = _PROVISIONAL_RELATIONSHIP_RULES.new().resolve_hospital(
-		_provisional_hospital_input(get_stat(STAT_PRESSURE), get_stat(STAT_HEALTH)))
-	if not hospital.get("ok", false) or not bool(hospital["value"]["required"]):
-		return false
-	pending_hospital = true
-	route_context["provisional_hospital_resolution"] = hospital["value"].duplicate(true)
-	if not condition_effects_today.has(CONDITION_FAINT):
-		condition_effects_today.append(CONDITION_FAINT)
-	emit_signal("condition_effect_resolved", {"condition": CONDITION_FAINT, "faint": true})
-	emit_signal("hospital_needed", {"condition": CONDITION_FAINT})
-	emit_signal("save_relevant_state_changed")
-	return true
 
 func apply_hospital_recovery_and_advance_day() -> bool:
 	if day >= 7:
@@ -3243,34 +3156,7 @@ func accept_scene_event(event: Dictionary, digest: String, lease: String) -> Dic
 	if current.source != event.source or current.playback_token != event.playback_token \
 			or current.next_ordinal != event.ordinal or current.predecessor != event.predecessor:
 		return _transaction_failure(&"event_frontier_mismatch", "")
-	var registered := scene_event_registration(event)
-	if not registered.ok: return registered
-	var proven: Dictionary = _identity_issuer.verify_issued(event.issuer_receipt, &"transaction_id")
-	if not proven.ok: return proven
-	var made: Dictionary = _SCENE_EVENT.make_receipt(event, current.anchor)
-	if not made.ok: return made
-	if made.value.request_fingerprint != digest: return _transaction_failure(&"event_digest_mismatch", "")
-	var prior := _command_receipts.duplicate(true)
-	var receipts := prior.duplicate(true)
-	if receipts.has(event.command_id): return _transaction_failure(&"duplicate_transaction_conflict", "")
-	receipts[event.command_id] = made.value
-	var checked: Dictionary = _SCENE_EVENT.validate_receipts(receipts)
-	if not checked.ok: return checked
-	var candidate := capture_run_snapshot_input()
-	candidate["command_receipts"] = receipts
-	var committed: Dictionary = _narrative_checkpoint_port.commit_scene_event(candidate, current.checkpoint)
-	if not committed.get("ok", false):
-		if committed.get("committed", false): return _scene_event_fatal(&"event_commit_ack_invalid")
-		return committed
-	if _scene_event_before_adoption.is_valid():
-		var observed: Variant = _scene_event_before_adoption.call()
-		if observed != true: return _scene_event_fatal(&"event_adoption_interrupted")
-	var after := scene_event_context()
-	if not after.get("ok", false) or after.value != current or _command_receipts != prior \
-			or not _mutation_gate.is_lease_active(&"causal_transaction", lease):
-		return _scene_event_fatal(&"event_adoption_source_changed")
-	_command_receipts = receipts.duplicate(true)
-	return {"ok": true, "duplicate": false, "value": made.value.scene_event.result.duplicate(true)}
+	return scene_event_registration(event)
 
 func _scene_event_fatal(code: StringName) -> Dictionary:
 	_mutation_gate.latch_fatal({"source": &"scene_event", "phase": &"committed_adoption",

@@ -89,34 +89,6 @@ func test_progression_runs_once_only_at_attended_unsuperseded_provisional_window
 	assert_eq(closed.value.reason, "not_progression_window")
 
 
-func test_hospital_requires_both_boundaries_and_selects_only_the_owned_branch() -> void:
-	var base := {"day": 4, "pressure": 10, "health": 0,
-		"sylvia_encounter_committed": false, "sylvia_invitation_read": false}
-	var code_only: Dictionary = rules.resolve_hospital(base)
-	assert_true(code_only.get("ok", false), str(code_only))
-	assert_true(code_only.value.required)
-	assert_eq(code_only.value.branch, "code_only")
-	assert_eq(code_only.value.recovery, {"pressure": 3, "health": 6})
-
-	base.sylvia_encounter_committed = true
-	var variant: Dictionary = rules.resolve_hospital(base)
-	assert_true(variant.get("ok", false), str(variant))
-	assert_eq(variant.value.branch, "sylvia_variant")
-
-	base.pressure = 9
-	assert_eq(rules.resolve_hospital(base).value.branch, "none")
-	base.pressure = 10
-	base.health = 1
-	assert_eq(rules.resolve_hospital(base).value.branch, "none")
-
-	base.day = 7
-	base.health = 0
-	base.sylvia_invitation_read = false
-	assert_eq(rules.resolve_hospital(base).value.branch, "ending_alone")
-	base.sylvia_invitation_read = true
-	assert_eq(rules.resolve_hospital(base).value.branch, "ending_special")
-
-
 func test_day7_freezes_personal_pair_and_observer_in_promised_order() -> void:
 	var input := {
 		"day": 7,

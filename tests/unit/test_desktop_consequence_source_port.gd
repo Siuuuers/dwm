@@ -238,9 +238,13 @@ func _condition_owner() -> Node:
 	var prepared: Dictionary = owner._run_lifecycle.prepare_restore(lifecycle)
 	assert_true(prepared.get("ok", false), str(prepared))
 	assert_true(owner._run_lifecycle.commit_restore(prepared["value"]["candidate"]).get("ok", false))
-	owner.set_stat(owner.STAT_PRESSURE, 10)
-	owner.set_stat(owner.STAT_HEALTH, 0)
-	assert_true(owner.resolve_pressure_health_condition_end_of_day().get("needs_hospital", false))
+	owner.set_stat(owner.STAT_PRESSURE, 9)
+	owner.set_stat(owner.STAT_HEALTH, 1)
+	owner.condition_resolved_day = 1
+	owner.pending_hospital = true
+	owner.condition_effects_today.assign(["dizzy", "faint"])
+	owner.route_context["provisional_hospital_resolution"] = {
+		"required": true, "branch": "code_only", "recovery": {"health": 6, "pressure": 3}}
 	return owner
 
 

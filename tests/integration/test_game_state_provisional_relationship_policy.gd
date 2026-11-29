@@ -83,26 +83,6 @@ func test_pair_board_commit_preserves_run_frozen_form() -> void:
 	assert_eq(owner.inter_friend_route_state.priscilla_lavinia.dark_points, 1)
 
 
-func test_hospital_uses_joint_boundary_and_recovery_does_not_accumulate_special() -> void:
-	var owner := _owner()
-	owner.set_stat(owner.STAT_PRESSURE, 10)
-	owner.set_stat(owner.STAT_HEALTH, 1)
-	assert_false(owner.resolve_pressure_health_condition_end_of_day().needs_hospital)
-
-	owner.condition_resolved_day = 0
-	owner.set_stat(owner.STAT_PRESSURE, 10)
-	owner.set_stat(owner.STAT_HEALTH, 0)
-	var hospital: Dictionary = owner.resolve_pressure_health_condition_end_of_day()
-	assert_true(hospital.needs_hospital)
-	assert_true(owner.should_route_hospital())
-	owner.hospital_skipped_sylvia_solo_count = 1
-	owner.apply_hospital_recovery_and_advance_day()
-	assert_eq(owner.get_stat(owner.STAT_PRESSURE), 3)
-	assert_eq(owner.get_stat(owner.STAT_HEALTH), 6)
-	assert_eq(owner.hospital_skipped_sylvia_solo_count, 1,
-		"earlier Hospital events never accumulate toward Sylvia Special")
-
-
 func test_day7_accessor_freezes_special_core_pair_and_refuses_unproven_observer() -> void:
 	var owner := _owner()
 	owner._lifecycle_set_playing_day(7)
@@ -114,7 +94,7 @@ func test_day7_accessor_freezes_special_core_pair_and_refuses_unproven_observer(
 		"form_ruleset_id": "provisional.relationship.2026-09-07.v1",
 	}
 	owner.route_context["observer_variant_by_scope"] = {"priscilla_lavinia": "full"}
-	assert_true(owner.resolve_pressure_health_condition_end_of_day().needs_hospital)
+	owner.pending_hospital = true
 
 	var frozen: Dictionary = owner.capture_provisional_day7_ending_plan()
 	assert_true(frozen.get("ok", false), str(frozen))

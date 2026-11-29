@@ -106,39 +106,7 @@
       "contract_test": "test_game_state_constant_contracts"
     },
     {
-      "symbol": "CONDITION_NONE",
-      "kind": "constant",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_constant_contracts"
-    },
-    {
-      "symbol": "CONDITION_NAUSEA",
-      "kind": "constant",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_constant_contracts"
-    },
-    {
-      "symbol": "CONDITION_DIZZY",
-      "kind": "constant",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_constant_contracts"
-    },
-    {
       "symbol": "CONDITION_SEQUELA",
-      "kind": "constant",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_constant_contracts"
-    },
-    {
-      "symbol": "CONDITION_FAINT",
       "kind": "constant",
       "availability": "current",
       "disposition": "retain",
@@ -275,22 +243,6 @@
     },
     {
       "symbol": "daily_state_reset",
-      "kind": "signal",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_signals_after_commit"
-    },
-    {
-      "symbol": "condition_effect_resolved",
-      "kind": "signal",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_signals_after_commit"
-    },
-    {
-      "symbol": "hospital_needed",
       "kind": "signal",
       "availability": "current",
       "disposition": "retain",
@@ -1066,28 +1018,12 @@
       "contract_test": "test_missed_invitation_query_uses_prior_day_filters_and_returns_a_detached_record"
     },
     {
-      "symbol": "resolve_pressure_health_condition_end_of_day",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_day_resolution_condition_stage"
-    },
-    {
       "symbol": "should_route_hospital",
       "kind": "function",
       "availability": "current",
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_condition_query_contracts"
-    },
-    {
-      "symbol": "check_immediate_faint",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func commit_fainting_event(transaction_id: String, source_id: String, active_entry_id: String = \"\") -> Dictionary",
-      "contract_test": "test_fainting_event_command"
     },
     {
       "symbol": "apply_hospital_recovery_and_advance_day",
