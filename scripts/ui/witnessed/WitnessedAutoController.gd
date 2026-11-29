@@ -115,6 +115,11 @@ func retire_current() -> void:
 	_last_frontier = {}
 
 
+func hold_frontier(frontier: Dictionary) -> void:
+	_retire_without_rearm()
+	_last_frontier = frontier
+
+
 func suspend_current() -> void:
 	_eligible_last_tick = false
 

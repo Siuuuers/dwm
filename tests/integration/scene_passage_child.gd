@@ -118,7 +118,7 @@ func load_and_finish_passage_scene() -> void:
 	assert_eq(game.capture_run_snapshot_input().lifecycle.state, "PLAYING")
 	assert_eq(get_tree().current_scene.scene_file_path, HOST)
 	assert_false(PASSAGE_ID in profile.get_profile_snapshot().gallery_unlocks)
-	assert_true(_caption().is_reading_recovery_active())
+	assert_false(_caption().is_reading_recovery_active())
 	await _screenshot("passage-profile-write-refused")
 	var files: RefCounted = saves._storage._file_ops
 	var fault := CONTENT.WriteRefusal.new()
@@ -132,7 +132,7 @@ func load_and_finish_passage_scene() -> void:
 		if result.get("ok", false):
 			completed_capture.merge(get_node("/root/ApplicationBootstrap")._capture_paused_checkpoint_inputs(), true), CONNECT_ONE_SHOT)
 	await _screenshot("passage-finish-retry")
-	await _click(_caption().recovery_overlay.retry_button)
+	await _click(_caption().transport_rail._next_button)
 	if not await _wait_menu():
 		saves._storage._file_ops = files
 		print("PASSAGE_FINISH_RESULTS " + JSON.stringify(finish_results))
