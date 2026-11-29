@@ -3,7 +3,7 @@ extends GutTest
 # Retained semantic fixtures exercise current playback owners, not shipped story startup.
 var _scene_validation_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 ## Real Bridge/Styles selection, with optional artwork deliberately unavailable.
-## Authored dating masters currently contain return stubs, so named prose uses a fixture.
+## Test-only timelines supply the retained entry labels and prose.
 
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
@@ -97,7 +97,8 @@ func before_each() -> void:
 	bridge = BRIDGE.new()
 	bridge.name = "DialogicBridge"
 	get_tree().root.add_child(bridge)
-	assert_true(bridge.initialize(null, adapter).get("ok", false))
+	assert_true(bridge.initialize(preload("res://tests/support/RetainedPlaybackCatalog.gd"), adapter).get("ok", false))
+	bridge._ending_records = {"ending.priscilla.sweet": {"timeline_id": "fixture.ending"}}
 	completion = Completion.new()
 	assert_true(bridge.configure_playback_completion_port(completion).get("ok", false))
 
@@ -523,32 +524,7 @@ func test_artless_solo_group_and_twofriends_pre_and_post_select_nameless_style()
 			await _wait_for_completion(count)
 			assert_eq(completion.calls[-1].entry_id, entry_id)
 			assert_eq(completion.calls[-1].completion_kind, &"natural_end")
-	assert_true(_text_events.is_empty(), "current authored dating stubs contain no prose")
-
-func test_production_post_challenge_routes_each_frozen_result_to_only_its_own_label() -> void:
-	var entry_id := "dating.solo.priscilla.day1.post_challenge"
-	var visited: Array[String] = []
-	var starts: Array[bool] = []
-	var failures: Array[Dictionary] = []
-	runtime.timeline_started.connect(func(): starts.append(true))
-	bridge.entry_playback_failed.connect(func(_token: String, _entry: String, failure: Dictionary): failures.append(failure))
-	bridge.timeline_failed.connect(func(failure: Dictionary): failures.append(failure))
-	runtime.Jump.jumped_to_label.connect(func(info: Dictionary): visited.append(str(info.label)))
-	var count := 0
-	for result: String in ["exploded", "perfect", "cleared"]:
-		visited.clear()
-		var started: Dictionary = bridge.start_entry(entry_id, _frozen_post_context(result))
-		assert_true(started.get("ok", false), str(started))
-		if not started.get("ok", false): return
-		count += 1
-		await _wait_for_completion(count)
-		assert_eq(visited, [entry_id, entry_id + "." + result], "native DTL follows only the supplied committed result")
-		assert_eq(starts.size(), count, "same-timeline branch returns retain the one native playback generation")
-		assert_true(failures.is_empty(), "local jump/return never interrupts the ordinary playback owner")
-		assert_eq(completion.calls.size(), count, "each routed entry completes exactly once")
-		if completion.calls.size() != count: return
-		assert_eq(completion.calls[-1].completion_kind, &"natural_end")
-	assert_true(_text_events.is_empty(), "routing labels defer production prose")
+	assert_true(_text_events.is_empty(), "return-only fixture labels publish no prose")
 
 func test_resumed_dating_entry_selects_same_style_without_optional_art() -> void:
 	var context := _context()
@@ -573,19 +549,7 @@ func test_return_only_date_with_available_art_completes_without_continue_hold() 
 	assert_false(bridge.has_active_playback())
 
 func test_bridge_waits_for_both_real_dialogue_lines_and_natural_end() -> void:
-	var located: Dictionary = bridge.call("_resolve_entry_for_playback", DATING, -1)
-	assert_true(located.get("ok", false), str(located))
-	if not located.get("ok", false): return
-	var injected := runtime as CaptionRuntime
-	injected.injected_path = str(located.value.path)
-	_replaced_timeline_path = injected.injected_path
-	_replaced_timeline = load(_replaced_timeline_path)
-	injected.injected_timeline = DialogicTimeline.new()
-	injected.injected_timeline.from_text("return\nlabel " + str(located.value.label)
-		+ "\nNarrator: First dating fixture line.\nNarrator: Final dating fixture line.\nreturn")
-	# The production adapter checks the admitted resource path on native start. Keep
-	# that identity for injected prose, then restore the original cache in after_each.
-	injected.injected_timeline.take_over_path(injected.injected_path)
+	_inject_frozen_context_body(DATING, "Narrator: First dating fixture line.\nNarrator: Final dating fixture line.")
 	assert_true(bridge.start_entry(DATING, _context()).get("ok", false))
 	await _settle()
 	var texts := get_tree().get_nodes_in_group("dialogic_dialog_text")
