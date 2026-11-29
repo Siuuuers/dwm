@@ -227,23 +227,6 @@ try {
             }
     }
     if ($expected.Count -eq 0) { throw 'No runtime data files were found to audit.' }
-    # These exact files are the active seven-file template revision.
-    # They are normal-story dependencies, not permission to package test tools.
-    $storyCompatibilityResources = @(
-        'res://tests/fixtures/dialogic/Day1.dtl'
-        'res://tests/fixtures/dialogic/Day2.dtl'
-        'res://tests/fixtures/dialogic/Day3.dtl'
-        'res://tests/fixtures/dialogic/Day4.dtl'
-        'res://tests/fixtures/dialogic/Day5.dtl'
-        'res://tests/fixtures/dialogic/Day6.dtl'
-        'res://tests/fixtures/dialogic/Day7.dtl'
-        'res://tests/templates/scene_sequence/seven_day_order.json'
-    )
-    foreach ($resource in $storyCompatibilityResources) {
-        $source = Join-Path $repositoryRoot $resource.Substring(6)
-        $expected[$resource] = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
-    }
-    $result.story_compatibility_resources = $storyCompatibilityResources
     foreach ($music in @('audio/bgm/menu_theme.nsf', 'audio/bgm/story_theme.nsf')) {
         $expected["res://$music"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $music) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
@@ -265,20 +248,7 @@ func _audit() -> void:
             push_error("Pack data missing or changed: " + path)
             await _fail_audit()
             return
-    # The expected map independently permits only seven DTL templates and their ordering JSON.
-    # Reject every other file recursively, including compiled test scripts.
-    var pending: Array[String] = ["res://tests"]
-    while not pending.is_empty():
-        var directory: String = pending.pop_back()
-        for file: String in DirAccess.get_files_at(directory):
-            var resource := directory.path_join(file)
-            if not expected.has(resource):
-                push_error("Unapproved test resource included in pack: " + resource)
-                await _fail_audit()
-                return
-        for child: String in DirAccess.get_directories_at(directory):
-            pending.append(directory.path_join(child))
-    for forbidden: String in ["tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut", "addons/story_export"]:
+    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
             await _fail_audit()
