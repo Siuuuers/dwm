@@ -24,6 +24,20 @@ progress after branches converge. Resolve a branch only when all its inputs are
 known; do not precompute a future Challenge result. Existing choices/outcomes
 and the installed reading catalogue own current-day History.
 
+## Reproducible gameplay
+
+A manual slot shows the day and save time. Loading it restores the Run as it
+stood at Save, including its balance and purchases. Global Profile discoveries
+continue across Loads.
+
+Given the same starting Run, Profile, identity issuer state, authored content,
+seeded board streams and ordered gameplay commands, the player should reach the
+same caption, choices, board, inventory and rewards. For example, flagging a
+cell and then revealing a mine on the same board must select the same flagged
+cell, explosion and payout. Compare accepted gameplay commands after the input
+handler distinguishes taps, holds and drags. The slot clock records when the
+player saved and can differ between otherwise identical playthroughs.
+
 ## Single current-state owner
 
 The Scene section contains registration identity, current occurrence, current

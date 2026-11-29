@@ -24,7 +24,6 @@ const _PUBLIC_TO_SOURCE := {
 }
 const _BATCHABLE_IDS: Array[String] = []
 
-const _CATALOG_METHODS: Array[String] = ["get_shop_items", "get_shop_item"]
 var _game_state: Object
 var _data_catalog: Object
 var _identity_issuer: Object
@@ -39,7 +38,7 @@ func configure_scene(game_state: Object, data_catalog: Object, identity_issuer: 
 	if not _has_methods(game_state, ["get_mutation_gate_instance_id", "capture_live_session",
 			"validate_live_session", "capture_scene_shop_context", "preview_scene_shop_purchase", "commit_scene_shop_purchase"]):
 		return _fail(&"invalid_shop_game_state")
-	if not _has_methods(data_catalog, _CATALOG_METHODS):
+	if not is_instance_valid(data_catalog) or not data_catalog.has_method("get_shop_items"):
 		return _fail(&"invalid_shop_data_catalog")
 	if not _has_methods(identity_issuer, ["issue", "verify_issued"]):
 		return _fail(&"invalid_shop_identity_issuer")
@@ -128,9 +127,6 @@ func can_purchase(item_id: String, quantity: int = 1) -> Dictionary:
 	if item_id not in _PUBLIC_ORDER and item_id != "supportz":
 		return _fail(&"unregistered_shop_item")
 	var source_id := str(_PUBLIC_TO_SOURCE.get(item_id, item_id))
-	var item: Variant = _data_catalog.call(&"get_shop_item", source_id)
-	if not item is Dictionary or item.is_empty():
-		return _fail(&"unregistered_shop_item")
 	var preview: Variant = _game_state.call(&"preview_scene_shop_purchase", source_id, quantity)
 	return preview if preview is Dictionary else _fail(&"shop_preview_result_malformed")
 
@@ -159,10 +155,8 @@ func purchase(item_id: String, quantity: int) -> Dictionary:
 		return issued
 	_pending_purchase = {
 		"item_id": item_id, "quantity": quantity,
-		"source_id": str(_PUBLIC_TO_SOURCE.get(item_id, item_id)),
 		"source_context": source.value,
-		"transaction_id": issued.value.transaction_id,
-		"issuer_receipt": issued.value.issuer_receipt,
+		"issuer_receipt": issued.value,
 	}
 	return _retry_purchase()
 
@@ -170,9 +164,11 @@ func purchase(item_id: String, quantity: int) -> Dictionary:
 func _retry_purchase() -> Dictionary:
 	var admitted := _admit_session()
 	if not admitted.get("ok", false): return admitted
+	var item_id: String = _pending_purchase.item_id
+	var receipt: Dictionary = _pending_purchase.issuer_receipt
 	var committed: Variant = _game_state.call(&"commit_scene_shop_purchase",
-		str(_pending_purchase.source_id), int(_pending_purchase.quantity),
-		str(_pending_purchase.transaction_id), _pending_purchase.issuer_receipt.duplicate(),
+		str(_PUBLIC_TO_SOURCE.get(item_id, item_id)), int(_pending_purchase.quantity),
+		str(receipt.token), receipt.duplicate(),
 		_pending_purchase.source_context.duplicate(true))
 	if not committed is Dictionary:
 		return _fail(&"shop_scene_commit_result_malformed")
@@ -199,7 +195,7 @@ func _issue_transaction() -> Dictionary:
 	var verified: Variant = _identity_issuer.call(&"verify_issued", receipt, &"transaction_id")
 	if typeof(verified) != TYPE_DICTIONARY or not (verified as Dictionary).get("ok", false):
 		return _fail(&"shop_transaction_issue_unverified")
-	return _ok({"transaction_id": transaction_id, "issuer_receipt": receipt})
+	return _ok(receipt)
 
 
 func _is_owned_nonrepeatable(maximum: int, effects: Array) -> bool:
