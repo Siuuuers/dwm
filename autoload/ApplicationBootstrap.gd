@@ -1367,6 +1367,11 @@ func _capture_desktop_board_scene_context(matches_projected: Callable) -> Dictio
 	return {"ok": true, "value": {"route_id": "scene", "active_app_id": active_app,
 		"content_version": NARRATIVE_CONTENT_VERSION, "dialogic_checkpoint": reading.value}}
 
+func _hold_scene_computer_captions(host: Control) -> Dictionary:
+	var held: Dictionary = _target(&"DialogicBridge").hold_computer_captions(host)
+	if held.get("recovery_required", false) and not held.get("ok", false): host.set_computer_open(true)
+	return held
+
 func open_scene_computer(host: Control) -> Dictionary:
 	if not _scene_host_admitted(host): return _failure(&"scene_host_unavailable", "")
 	var guarded: Dictionary = _application_gate.guard_external(&"scene_computer")
@@ -1395,10 +1400,8 @@ func open_scene_computer(host: Control) -> Dictionary:
 		panel.configure_input(_target(&"InputManager"))
 		panel.presentation_changed.connect(_scene_challenge_published.bind(host, panel))
 		panel.home_requested.connect(func(): host._invoke("apps"))
-	var held: Dictionary = _target(&"DialogicBridge").hold_computer_captions(host)
-	if not held.get("ok", false):
-		if held.get("recovery_required", false): host.set_computer_open(true)
-		return held
+	var held := _hold_scene_computer_captions(host)
+	if not held.get("ok", false): return held
 	host.set_computer_content_visible(false)
 	host.set_computer_open(true)
 	var profile := _target(&"ProfileManager")
@@ -1560,10 +1563,8 @@ func open_scene_apps(host: Control) -> Dictionary:
 	var prepared := _ensure_scene_desktop(host)
 	if not prepared.get("ok", false): return prepared
 	var desktop: Control = prepared.value
-	var held: Dictionary = _target(&"DialogicBridge").hold_computer_captions(host)
-	if not held.get("ok", false):
-		if held.get("recovery_required", false): host.set_computer_open(true)
-		return held
+	var held := _hold_scene_computer_captions(host)
+	if not held.get("ok", false): return held
 	host.set_computer_open(true)
 	var active: Variant = _desktop_host_state.get_active_app_id()
 	if active != null and active not in [&"settings", &"backup"] and desktop._active_id == &"":

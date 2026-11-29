@@ -23,11 +23,8 @@ var _home: Button
 var _busy := false
 var _show_prepared := false
 var _hide_prepared := false
-var _focus_key := "grid"
-var _cell := 0
-var _scroll := Vector2i.ZERO
-var _restoring_focus := false
-var _has_cached_navigation := false
+var _pan_cell := -1
+var _parked_scroll := Vector2i.ZERO
 var _preparation_retry: Button
 var _preparation_retry_needed := false
 var _preparation_foreground := false
@@ -54,7 +51,6 @@ func _ready() -> void:
 	panel.presentation_changed.connect(_on_presented)
 	panel.dock.action_requested.connect(func(_action: StringName): _update_home())
 	panel.worksheet.information_closed.connect(_update_home)
-	get_viewport().gui_focus_changed.connect(func(_control: Control): remember_focus())
 	visibility_changed.connect(_on_visibility_changed)
 	_on_visibility_changed()
 	if get_parent() is Control: get_parent().resized.connect(_fit_host)
@@ -182,10 +178,8 @@ func prepare_return_home() -> Dictionary:
 	if _hide_prepared: return {"ok":true}
 	if not can_return_home(): return {"ok":false,"code":&"desktop_modal_active"}
 	if not panel.worksheet.flush_view_preferences(): return {"ok":false,"code":&"minesweeper_view_preferences_unavailable"}
-	remember_focus()
-	_cell = maxi(0,panel.worksheet.grid.focused_index)
-	_scroll = panel.worksheet.get_scroll()
-	_has_cached_navigation = true
+	_pan_cell = panel.worksheet.grid.focused_index
+	_parked_scroll = panel.worksheet.get_scroll()
 	var result := _foreground(false)
 	if result.get("ok",false): panel.worksheet.close_information()
 	_hide_prepared = result.get("ok",false)
@@ -212,7 +206,12 @@ func show_window() -> void:
 	_hide_prepared = false
 	show()
 	panel.process_mode = Node.PROCESS_MODE_INHERIT
-	_restore_focus()
+	var grid: Control = panel.worksheet.grid
+	if grid.focus_cell(_pan_cell):
+		panel.worksheet.set_scroll(_parked_scroll)
+	elif not grid.focus_cell(grid.focused_index) and is_instance_valid(_home):
+		_home.grab_focus()
+	_pan_cell = -1
 	_update_home()
 
 func hide_window() -> void:
@@ -252,34 +251,6 @@ func _update_home() -> void:
 			if control.is_visible_in_tree() and control.focus_mode != Control.FOCUS_NONE:
 				_home.focus_previous = _home.get_path_to(control)
 	foreground_availability_changed.emit()
-
-func remember_focus() -> void:
-	if panel == null or not is_visible_in_tree() or _restoring_focus or _busy: return
-	var focused: Control = get_viewport().gui_get_focus_owner()
-	if focused == panel.worksheet.grid: _focus_key = "grid"
-	elif focused != null and focused == panel.worksheet.vertical_rail: _focus_key = "vertical"
-	elif focused != null and focused == panel.worksheet.horizontal_rail: _focus_key = "horizontal"
-	else:
-		for key: String in panel.dock.buttons:
-			if focused == panel.dock.buttons[key]: _focus_key = key
-		for key: String in panel.register.difficulties:
-			if focused == panel.register.difficulties[key]: _focus_key = "difficulty:"+key
-
-func _restore_focus() -> void:
-	_restoring_focus = true
-	var restore_scroll := _has_cached_navigation
-	var target: Control = panel.dock.buttons.get(_focus_key)
-	if _focus_key.begins_with("difficulty:"): target = panel.register.difficulties.get(_focus_key.trim_prefix("difficulty:"))
-	if _focus_key == "vertical": target = panel.worksheet.vertical_rail
-	elif _focus_key == "horizontal": target = panel.worksheet.horizontal_rail
-	if _focus_key == "grid" or target == null or target.focus_mode == Control.FOCUS_NONE:
-		var index: int = _cell if _has_cached_navigation else panel.worksheet.grid.focused_index
-		if not panel.worksheet.grid.focus_cell(index):
-			restore_scroll = false
-			if not panel.worksheet.grid.focus_cell(panel.worksheet.grid.focused_index) and is_instance_valid(_home): _home.grab_focus()
-	else: target.grab_focus()
-	if restore_scroll: panel.worksheet.set_scroll(_scroll)
-	_restoring_focus = false
 
 func _on_visibility_changed() -> void:
 	if panel == null: return

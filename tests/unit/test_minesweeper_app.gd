@@ -223,13 +223,14 @@ func test_rules_and_assignments_allow_home_and_escape_closes_only_the_sheet() ->
 	assert_true(_app.panel.worksheet.grid.is_visible_in_tree())
 	assert_true(_port.commands.is_empty())
 
-func test_reopening_retains_mode_semantic_cell_manual_pan_and_focus() -> void:
+func test_reopening_focuses_board_after_leaving_toolbar_and_retains_mode_and_pan() -> void:
 	_show()
 	_app.panel.dock.buttons.flag.pressed.emit()
 	_app.panel.worksheet.grid.grab_focus()
 	_app.panel.worksheet.grid._set_focused(200)
 	_app.panel.worksheet.set_scroll(Vector2i(80,140))
-	_app.remember_focus()
+	_app.panel.dock.buttons.flag.grab_focus()
+	assert_true(_app.panel.dock.buttons.flag.has_focus())
 	var retained_scroll: Vector2i = _app.panel.worksheet.get_scroll()
 	assert_true(_app.prepare_return_home().ok)
 	_app.hide_window()
