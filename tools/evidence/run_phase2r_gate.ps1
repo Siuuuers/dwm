@@ -605,7 +605,7 @@ $script:Phase2RDesktopAmendmentSuites = @(
     'res://tests/unit/test_desktop_board_fate_port.gd',
     'res://tests/unit/test_desktop_consequence_coordinator.gd',
     'res://tests/unit/test_desktop_accessibility_contract.gd',
-    'res://tests/unit/tooling/test_minesweeper_generator_artifacts.gd',
+    'res://tests/unit/tooling/test_minesweeper_search_benchmark.gd',
     'res://tests/unit/tooling/test_desktop_amendment_evidence.gd',
     'res://tests/integration/test_minesweeper_first_reveal_transaction.gd',
     'res://tests/integration/test_desktop_board_persistence.gd',
