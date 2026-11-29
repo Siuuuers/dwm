@@ -472,7 +472,7 @@ var _cached_preference_plan: Dictionary = {}
 var _preferences_bound := false
 
 var _runtime_adapter: RefCounted = null
-var _catalog: Script = null
+var _catalog: Script = preload("res://scripts/data/DialogicTimelineCatalog.gd")
 var _ending_records: Dictionary = {}
 var _active_playback: Dictionary = {}
 var _playback_counter := 0
@@ -698,11 +698,11 @@ func start_timeline_id(timeline_id: String, context: Dictionary = {}) -> Diction
 		var located := _resolve_entry_for_playback(semantic_id, -1)
 		if not located.get("ok", false): return located
 		return _start_at_path(timeline_id, str(located.value.path), context, str(located.value.label))
-	if not DialogicTimelineCatalog.has_timeline_id(timeline_id):
+	var located: Dictionary = _catalog.get_path_for_id(timeline_id)
+	if not located.get("ok", false):
 		var fail2 := {"ok": false, "reason": "unknown_timeline_id", "timeline_id": timeline_id}
 		emit_signal("timeline_failed", fail2)
 		return fail2
-	var located := DialogicTimelineCatalog.get_path_for_id(timeline_id)
 	var path := str((located.get("value", {}) as Dictionary).get("path", ""))
 	if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
 		var fail3 := {"ok": false, "reason": "timeline_file_missing", "timeline_id": timeline_id, "path": path}

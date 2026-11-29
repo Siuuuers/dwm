@@ -26,12 +26,8 @@ func test_fixture_manifest_is_strict_and_separate_from_production() -> void:
 		return
 	assert_eq(str(manifest.get("timeline_id", "")), "fixture.phase2r.contract", "the fixture owns its own timeline id")
 	assert_eq(int(manifest.get("schema_version", 0)), 1, "fixture manifest schema_version")
-	# It must NOT be one of the 59 production records.
-	var production := STRICT_JSON.parse_object(FileAccess.get_file_as_string("res://data/manifests/timelines.json"))
-	if production.get("ok", false):
-		for record in (production["value"] as Dictionary).get("records", []):
-			assert_false(str((record as Dictionary).get("id", "")) == "fixture.phase2r.contract",
-				"the test fixture must never enter the production manifest")
+	assert_false(DialogicTimelineCatalog.has_entry_id(str(manifest.timeline_id)),
+		"the bridge fixture must stay outside the installed story")
 
 
 func test_fixture_registers_every_declared_semantic_id() -> void:
