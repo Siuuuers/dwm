@@ -3,7 +3,6 @@ extends RefCounted
 
 
 const MANIFEST_PATH := "res://data/manifests/minesweeper_shop.v1.json"
-const SCHEMA_PATH := "res://data/schemas/minesweeper-shop.schema.json"
 
 const _STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const _SCHEMA_VALIDATOR := preload("res://scripts/validation/JsonSchemaValidator.gd")
