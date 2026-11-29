@@ -72,7 +72,7 @@ static func _stage_state(plan_data: Dictionary, stage_id: String) -> String:
 
 
 static func stage_allowlist(source_day: int) -> Array[String]:
-	return DAY_7_STAGES.duplicate() if source_day == 7 else DAY_1_6_STAGES.duplicate()
+	return DAY_7_STAGES if source_day == 7 else DAY_1_6_STAGES
 
 static func create(
 	resolution_id: String,

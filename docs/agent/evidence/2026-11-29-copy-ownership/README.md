@@ -2,7 +2,17 @@
 
 The inventory anchors each occurrence to revision `a9e00c4bb3cf7e0c140853726ab8597ca837b766`. The source scan found 1,237 explicit `.duplicate(...)` calls across 141 of the 250 tracked GDScript files under `autoload/`, `scripts/` and `scenes/`. Of those calls, 718 requested recursive duplication. The occurrence column distinguishes calls on the same line. Tests, evidence, import products and third-party addons are outside this baseline. [Baseline tree](https://github.com/Siuuuers/dwm/tree/a9e00c4bb3cf7e0c140853726ab8597ca837b766)
 
-Read the final column for the owner, consumer or remaining question. A retained copy can protect two writable results even when both initially have identical content. A compatibility case identifies an old path whose receipt, saved field or executable contract has its own consumer. A candidate still needs implementation and verification. An investigation or legacy review still needs evidence. These labels describe this review at publication. [Site inventory](runtime-copies.tsv)
+Every baseline occurrence has a disposition. The final column names the caller, owner, mutation, or contract that explains it. The seven-day story currently authors no Contact replies. The planned render, acknowledgement and commit functions remain supported.
+
+| Disposition | Baseline occurrences | Interpretation |
+| --- | ---: | --- |
+| Removed | 175 | The redundant call or the obsolete owner was removed. |
+| Narrowed or simplified | 14 | A smaller object or fewer branches now need a copy, or one operation builds the required result directly. |
+| Retained | 1,023 | The row identifies the owner or consumer that requires an independent value under the current contract. |
+| Retained for compatibility | 21 | Historical data or an explicitly retained integration still exercises this contract. |
+| Test-only | 4 | Debug marker fixtures use these copies to exercise notification and frontier behavior. Production uses the Scene reading schema. |
+
+At the code tree tested for the completed batch, the same search finds **1,060 explicit calls, including 620 recursive calls**. The ledger classifies what happened to each original occurrence. The final search also reflects changes in how the remaining copies are expressed. [Site inventory](runtime-copies.tsv)
 
 ## Snapshot operations behind the call sites
 
@@ -27,7 +37,7 @@ A source count does not establish player latency. The individual PRs record whic
 | Retry a Shop purchase after a refusal | The first attempt can change the proof and occurrence supplied to it. Retrying those changed values would submit a different purchase or invalidate the original receipt. | The port retains the issued request, gives each attempt its own writable inputs, and reuses the original quote. GameState reads the handed-off inputs directly. [Purchase retry check](../../../../tests/unit/test_scene_shop_presentation_port.gd) |
 | Cancel or replace a Quick status message | The caller can update the original condition from revision 1 to 2, and another caller can edit a returned binding to 9. If either changes the stored 1, later expiry or announcement compares against the wrong status. | Keep only the condition and presentation facts. The backup port already returns SaveManager's fresh capability directly. [Binding check](../../../../tests/unit/test_quick_status_edge.gd) |
 | Inspect profile settings | A caller sets music volume to 0.1 in a returned snapshot. The profile must still read 0.8 until a preference commit succeeds. A shallow fork would still share the audio dictionary. | Read a single preference for a single-value query. Detach nested state when the caller receives the complete writable profile. [Profile snapshot check](../../../../tests/unit/test_profile_manager.gd) |
-| Open the Minesweeper panel | Every panel can share the same frozen list of available actions. A mutable board or receipt, on the other hand, cannot become durable just because the view displayed it. | The panel now borrows ordered immutable lists. Command preparation and restore still isolate state when it can diverge. [Panel ownership check](../../../../tests/unit/test_minesweeper_panel_port.gd) |
+| Open the Minesweeper panel | Every panel can share the same frozen list of available actions. A mutable board or receipt, on the other hand, cannot become durable just because the view displayed it. | The panel now borrows ordered immutable lists. Command preparation and restore still isolate state when it can diverge. [Panel ownership check](../../../../tests/unit/test_minesweeper_panel_port.gd#L219) |
 
 The claim for each retained site is limited to its current callers and data contract. A different API can sometimes remove a copy by returning a scalar, accepting ownership, or guaranteeing deep immutability. Those substitutions preserve behavior only when the caller actually needs the smaller result or accepts that ownership contract.
 
@@ -41,3 +51,12 @@ The existing rendered F5 benchmark ran in eight fresh Godot 4.6.3 processes. Eac
 | Fourth save, two processes | 61.4 and 66.2 ms | 221.6 and 93.0 ms |
 
 The fourth save was slower in both sampled pairs. Other suites were active on the cloud host, and the timings vary considerably across fresh processes. These samples establish neither a speedup nor a cause for the slower observations. They apply only to the two revisions shown. [Individual measurements](quick-save-timing.tsv)
+
+The final combined code at local revision `46a20de4` went through the same eight-process comparison.
+
+| Input to the frame that displayed Saved | Baseline repeat | Final combined code |
+| --- | --- | --- |
+| First save | 57.8 and 59.0 ms | 52.9 and 70.8 ms |
+| Fourth save | 62.3 and 59.7 ms | 58.9 and 56.4 ms |
+
+All eight processes passed their gameplay, caption and on-disk assertions. Two pairs per case on this software renderer give no basis for a player-latency claim on Windows.

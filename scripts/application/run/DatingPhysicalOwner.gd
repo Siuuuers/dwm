@@ -331,7 +331,7 @@ func _with_checkpoint(operation: Callable, publish_completion: bool, commit_hist
 					var rollback: Dictionary = _rollback_run_preserving_retry(backup)
 					if not rollback.get("ok", false): return rollback
 					return reconciled
-			var saved: Dictionary = _checkpoint_writer.call(_record.duplicate(true))
+			var saved: Dictionary = _checkpoint_writer.call(_record)
 			if not saved.get("ok", false):
 				if _attempt_gate != null and _record.get("phase") not in ["pre_challenge", "preparing"]:
 					_pending_checkpoint = _record.duplicate(true)
@@ -531,7 +531,7 @@ func _commit_attempt() -> Dictionary:
 		expected_revision = int(first.value.get("revision", 0))
 		selection = {}
 	elif selection.get("mode") == "continue":
-		retained_record["context"] = selection.saved_record.context.duplicate(true)
+		retained_record["context"] = selection.saved_record.context
 	elif _history_committed:
 		branch_id = str(_history_reference.branch_id)
 		var current: Dictionary = _profile.get_dating_attempt(run_id, slot,
@@ -621,7 +621,7 @@ func _retry_checkpoint() -> Dictionary:
 	if not applied.get("ok", false):
 		_game_state.rollback_restore_silent(captured.value.backup)
 		return applied
-	var saved: Dictionary = _checkpoint_writer.call(_record.duplicate(true))
+	var saved: Dictionary = _checkpoint_writer.call(_record)
 	if not saved.get("ok", false):
 		_game_state.rollback_restore_silent(captured.value.backup)
 		return saved
@@ -647,7 +647,7 @@ func _advance_preparation() -> Dictionary:
 		_record.envelope.preparation = plain.value
 		return _ok({})
 	SCHEMA.clear_debug_flags(_record.envelope.shell)
-	_record.envelope.prepared_layout = advanced.value.layout.duplicate(true)
+	_record.envelope.prepared_layout = advanced.value.layout
 	_record.envelope.forced_cell = int(advanced.value.forced_cell)
 	_record.envelope.special_cell = ENVELOPE.special_cell(_record.spec, advanced.value.layout)
 	_record.envelope.preparation = null
@@ -761,7 +761,7 @@ func _entry() -> Dictionary:
 	var c: Dictionary=_record.context
 	if c.kind == "solo": return {"type":"solo","friend_id":c.participants[0],"day":c.day}
 	return {"type":"twofriends" if c.kind=="twofriends_if_deferred" else "group",
-		"friend_ids":c.participants.duplicate(),"day":c.day}
+		"friend_ids":c.participants,"day":c.day}
 
 func _freeze_pre_challenge_presentation() -> Dictionary:
 	if _record.phase != "pre_challenge" or not _profile.has_method("record_reached_presentation"):
@@ -786,7 +786,7 @@ func _freeze_pre_challenge_presentation() -> Dictionary:
 	if not current.ok: return current
 	_game_state.route_context["dating_pre_challenge_presentation"] = {
 		"board_token": str(_record.spec.board_token), "entry_id": str(current.value.signature.entry_id),
-		"fields": fields.duplicate(true)}
+		"fields": fields}
 	return _freeze_narrative_projection("pre_challenge", fields)
 
 func acknowledge_pre_challenge_render(physical_token: String) -> Dictionary:
@@ -854,7 +854,7 @@ func _freeze_post_challenge_presentation() -> Dictionary:
 	if not current.ok: return current
 	_game_state.route_context["dating_post_challenge_presentation"] = {
 		"board_token": str(_record.spec.board_token), "entry_id": str(current.value.signature.entry_id),
-		"fields": fields.duplicate(true)}
+		"fields": fields}
 	return _freeze_narrative_projection("post_challenge", fields)
 
 func _read_frozen_narrative(phase: String) -> Dictionary:
@@ -964,7 +964,7 @@ func _freeze_narrative_projection(phase: String, signature_fields: Dictionary) -
 			var effect: Variant = _record.applied_result.get("receipt")
 			if not effect is Dictionary or not effect.get("terminal_fact") is Dictionary:
 				return _fail(&"frozen_context_effect_receipt_required")
-			fields.merge({"board_result": _record.outcome, "perfect_reasons": _record.perfect_reasons.duplicate(),
+			fields.merge({"board_result": _record.outcome, "perfect_reasons": _record.perfect_reasons,
 				"relationship_outcome": _record.relationship_outcome, "effect_receipt_id": effect.terminal_fact.transaction_id})
 			if schema.value.fields.has("progression_window_result"):
 				fields.progression_window_result = {"evaluated": effect.progression_evaluated,
@@ -996,14 +996,14 @@ func _freeze_narrative_projection(phase: String, signature_fields: Dictionary) -
 		if _game_state.contacts.get("group_action", {}).get("day") == _record.context.day:
 			var group: Dictionary = _game_state.contacts.group_action
 			variation = {"action_state": group.state, "inviter_id": group.inviter_id,
-				"opened_ids": group.opened_ids.duplicate(), "replied_ids": group.replied_ids.duplicate(),
+				"opened_ids": group.opened_ids, "replied_ids": group.replied_ids,
 				"contact_variation": receipt.get("group_date_variation")}
 		fields.merge({"pair_id": "priscilla_lavinia", "window_day": int(_record.context.day),
 			"encounter_presentation": _record.context.kind, "group_variation": variation,
 			"pair_count_receipt": count, "pair_count_status": "pending_rollover" if count == null else "committed",
 			"stable_deck_state": pair.pair_deck_draw})
 		if phase == "post_challenge":
-			fields.merge({"board_result": _record.outcome, "perfect_reasons": _record.perfect_reasons.duplicate(),
+			fields.merge({"board_result": _record.outcome, "perfect_reasons": _record.perfect_reasons,
 				"observation_form": "truncated" if _record.outcome == "exploded" else "full",
 				"combination_witness_capability": _record.outcome != "exploded"})
 	var built := FROZEN_CONTEXT.build(entry_id, fields)
@@ -1554,7 +1554,7 @@ func _close_scene_locked() -> Dictionary:
 		if not hashed.ok: return hashed
 		proof = {"run_id": str(_game_state.capture_attempt_identity().run_id), "slot_id": ATTEMPTS.semantic_slot(_record.context), "attempt_id": _record.spec.board_token,
 			"branch_id": _history_reference.branch_id, "generation": _history_reference.generation, "revision": _revision() + 1,
-			"record_sha256": hashed.value.sha256, "publication": source.value.publication.duplicate(true)}
+			"record_sha256": hashed.value.sha256, "publication": source.value.publication}
 		outcome = "unfinished" if _record.state == "in_progress" else str(_record.state)
 	var binding := _scene_story_binding()
 	if not binding.ok: return binding
@@ -1569,7 +1569,7 @@ func _close_scene_locked() -> Dictionary:
 			"registration_sha256": _admitted_command.context.registration_sha256}).trim_prefix("scene.challenge."),
 		"playable_command_id": binding.value.playable_command_id, "attempt_proof": proof,
 		"outcome": outcome, "target_id": challenge.targets[outcome]}
-	var closed: Dictionary = _scene_authority.commit_scene_challenge_closure(_admitted_command.duplicate(true), result)
+	var closed: Dictionary = _scene_authority.commit_scene_challenge_closure(_admitted_command, result)
 	if not closed.get("ok", false):
 		_retain_scene_failure_custody(closed)
 		return closed

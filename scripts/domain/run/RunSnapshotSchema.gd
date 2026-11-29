@@ -125,11 +125,9 @@ static func derive_route_restore_context(snapshot: Dictionary) -> Dictionary:
 static func _validate_desktop(desktop: Variant) -> String:
 	if typeof(desktop) != TYPE_DICTIONARY:
 		return "desktop must be an object"
-	var keys: Array = (desktop as Dictionary).keys()
-	keys.sort()
-	var expected := DESKTOP_KEYS.duplicate()
-	expected.sort()
-	if keys != Array(expected):
+	if desktop.size() != DESKTOP_KEYS.size() or not desktop.has_all(DESKTOP_KEYS):
+		var keys: Array = desktop.keys()
+		keys.sort()
 		return "unexpected desktop keys: " + str(keys)
 	if typeof((desktop as Dictionary)["board"]) != TYPE_DICTIONARY:
 		return "desktop.board must be an object"

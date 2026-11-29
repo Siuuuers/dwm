@@ -944,7 +944,7 @@ static func _derive_source(identity_issuer: Object, command_issuer_receipt: Dict
 		return _fail(&"schedule_source_derivation_invalid", action_id)
 	var receipt := {
 		"receipt_id": child_id,
-		"receipt_provenance": provenance.duplicate(true),
+		"receipt_provenance": provenance,
 		"kind": source_kind,
 		"action_id": action_id,
 		"day": day,

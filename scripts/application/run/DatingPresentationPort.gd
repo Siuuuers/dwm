@@ -353,8 +353,8 @@ func _on_physical_completion_ready(receipt: Dictionary) -> void:
 		return
 	var already_settled := _settled.has(completion_id)
 	var result := complete({
-		"presentation_command": (_commands[completion_id] as Dictionary).duplicate(true),
-		"physical_completion_receipt": receipt.duplicate(true),
+		"presentation_command": _commands[completion_id],
+		"physical_completion_receipt": receipt,
 	})
 	if not result.get("ok", false):
 		completion_failed.emit(result)
