@@ -1,4 +1,6 @@
 extends "res://addons/gut/test.gd"
+
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 # Task 5 semantic playback boundary (Seven-Day Flow Plan 01 Task 5; dwm-oyo.2 DEVIATION-9,
 # rulings R-AA through R-KK). RED-first discipline, controller ruling (e) adapted to instance
 # methods: every new bridge method is reached DYNAMICALLY (has_method guard plus callv on the
@@ -18,7 +20,7 @@ const FAKE_COMPLETION_PORT := preload("res://tests/support/FakeDialogicPlaybackC
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const LAVINIA_ENTRY := "contact.ordinary.lavinia.day1"
-const LAVINIA_MASTER := "res://dialogic/timelines/en/contacts/lavinia_day1.dtl"
+const LAVINIA_MASTER := FIXTURE_CATALOG.MASTER
 const LAVINIA_LINE_A := "line.contact.ordinary.lavinia.day1.reply.a"
 const LAVINIA_LINE_B := "line.contact.ordinary.lavinia.day1.reply.b"
 const PAIR_ENTRY := "dating.group.priscilla_lavinia.day2.post_challenge"
@@ -34,7 +36,7 @@ class FallbackLocatorCatalog:
 	static func get_entry(entry_id: String, _locale: String = "") -> Dictionary:
 		return {"ok": true, "value": {
 			"entry_id": entry_id, "locale": "en", "requested_locale": "zh_HK",
-			"path": "res://dialogic/timelines/en/contacts/lavinia_day1.dtl", "label": entry_id, "used_fallback": true,
+			"path": FIXTURE_CATALOG.MASTER, "label": entry_id, "used_fallback": true,
 		}}
 
 
@@ -43,7 +45,7 @@ class MissingMasterCatalog:
 	static func get_entry(entry_id: String, _locale: String = "") -> Dictionary:
 		return {"ok": true, "value": {
 			"entry_id": entry_id, "locale": "en", "requested_locale": "en",
-			"path": "res://dialogic/timelines/en/fixture_missing_master.dtl", "label": entry_id,
+			"path": "res://tests/fixtures/dialogic/fixture_missing_master.dtl", "label": entry_id,
 			"used_fallback": false,
 		}}
 
@@ -54,7 +56,7 @@ class GhostRecordCatalog:
 	static func get_entry(entry_id: String, _locale: String = "") -> Dictionary:
 		return {"ok": true, "value": {
 			"entry_id": entry_id, "locale": "en", "requested_locale": "en",
-			"path": "res://dialogic/timelines/en/contacts/lavinia_day1.dtl", "label": entry_id, "used_fallback": false,
+			"path": FIXTURE_CATALOG.MASTER, "label": entry_id, "used_fallback": false,
 		}}
 
 
@@ -76,8 +78,9 @@ func after_all() -> void:
 func _make_bridge(catalog: Script = null, adapter: RefCounted = null) -> Node:
 	var bridge: Node = BRIDGE.new()
 	add_child_autofree(bridge)
-	var initialized: Dictionary = bridge.initialize(catalog, adapter)
+	var initialized: Dictionary = bridge.initialize(catalog if catalog != null else FIXTURE_CATALOG, adapter)
 	assert_true(initialized.get("ok", false), "bridge initializes: " + str(initialized))
+	bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS
 	return bridge
 
 
@@ -660,7 +663,7 @@ func test_an_active_ending_playback_also_blocks_a_semantic_start() -> void:
 	var bridge: Node = rig["bridge"]
 	if not _requires_entry_api(bridge):
 		return
-	var ending: Dictionary = bridge.start_ending_id("ending.sylvia.special", {
+	var ending: Dictionary = bridge.start_ending_id("ending.alone", {
 		"expected_stage": "PRIMARY_PENDING", "playback_id": "run:primary",
 		"role": "primary", "transaction_id": "run:primary:complete",
 	})
@@ -680,7 +683,7 @@ func test_an_active_semantic_entry_blocks_an_ending_start() -> void:
 		return
 	var started := _start(rig, LAVINIA_ENTRY, "current_entry", "excl-a")
 	assert_true(started.get("ok", false), str(started))
-	var ending: Dictionary = bridge.start_ending_id("ending.sylvia.special", {
+	var ending: Dictionary = bridge.start_ending_id("ending.alone", {
 		"expected_stage": "PRIMARY_PENDING", "playback_id": "run:primary",
 		"role": "primary", "transaction_id": "run:primary:complete",
 	})
@@ -732,7 +735,7 @@ func test_an_ending_completion_clears_the_retained_timeline_and_abort_stays_sile
 		return
 	var finished: Array = []
 	bridge.timeline_finished.connect(func(timeline_id: String, _result: Dictionary) -> void: finished.append(timeline_id))
-	var ending: Dictionary = bridge.start_ending_id("ending.sylvia.special", {
+	var ending: Dictionary = bridge.start_ending_id("ending.alone", {
 		"expected_stage": "PRIMARY_PENDING", "playback_id": "run:primary",
 		"role": "primary", "transaction_id": "run:primary:complete",
 	})

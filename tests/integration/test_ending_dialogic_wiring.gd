@@ -1,5 +1,7 @@
 extends "res://addons/gut/test.gd"
 
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
+
 # DialogicBridge ending/postscript playback (dwm-p2r.8, Plan-05 Task 2 Step 2.3). Exercises
 # manifest-resolved starts, tokenized completion/failure, and the frozen rejections. Uses an
 # injected fake runtime adapter so no real Dialogic timeline is started.
@@ -36,8 +38,12 @@ func before_each() -> void:
 
 func _init_bridge() -> _FakeAdapter:
 	var adapter := _FakeAdapter.new()
-	var result: Dictionary = _bridge.initialize(null, adapter)
+	var result: Dictionary = _bridge.initialize(FIXTURE_CATALOG, adapter)
 	assert_true(result.get("ok", false), str(result))
+	_bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS.duplicate(true)
+	for pair: Array in [["ending.priscilla_lavinia", "epilogue"], ["ending.priscilla.observation", "postscript"]]:
+		_bridge._ending_records[pair[0]] = {"ending_id": pair[0], "role": pair[1],
+			"timeline_id": "fixture.ending", "label": "ending.alone.normal"}
 	return adapter
 
 
@@ -49,7 +55,7 @@ func _epilogue_ctx() -> Dictionary:
 	return {"playback_id": "run:epilogue", "transaction_id": "run:epilogue:complete", "expected_stage": &"PRIMARY_PLAYED", "role": "epilogue"}
 
 
-func test_initialize_loads_ending_manifest() -> void:
+func test_initialize_exposes_ending_and_postscript_starts() -> void:
 	var adapter := _init_bridge()
 	assert_not_null(adapter, "adapter bound")
 	assert_true(_bridge.has_method("start_ending_id"), "bridge exposes start_ending_id")
@@ -58,23 +64,23 @@ func test_initialize_loads_ending_manifest() -> void:
 
 func test_start_primary_returns_six_field_receipt() -> void:
 	var adapter := _init_bridge()
-	var result: Dictionary = _bridge.start_ending_id("ending.sylvia.special", _primary_ctx())
+	var result: Dictionary = _bridge.start_ending_id("ending.alone", _primary_ctx())
 	assert_true(result.get("ok", false), str(result))
 	assert_eq(str(result["code"]), "started")
 	assert_eq(result["value"], {}, "value is exactly empty")
 	var receipt: Dictionary = result["receipt"]
 	assert_eq(receipt.keys().size(), 6, "exactly six receipt fields")
-	assert_eq(str(receipt["ending_id"]), "ending.sylvia.special")
+	assert_eq(str(receipt["ending_id"]), "ending.alone")
 	assert_eq(str(receipt["role"]), "primary")
-	assert_eq(str(receipt["timeline_id"]), "ending.sylvia")
-	assert_eq(str(receipt["label"]), "ending.sylvia.special")
+	assert_eq(str(receipt["timeline_id"]), "fixture.ending")
+	assert_eq(str(receipt["label"]), "ending.alone.normal")
 	assert_eq(receipt["started"], true)
 	assert_false(str(receipt["playback_token"]).is_empty(), "opaque token issued")
 	assert_eq(adapter.calls.size(), 1, "runtime started once")
-	assert_true(str(adapter.calls[0]).ends_with(":ending.sylvia.special"), "the resolved ending label reaches the runtime adapter")
+	assert_true(str(adapter.calls[0]).ends_with(":ending.alone.normal"), "the resolved ending label reaches the runtime adapter")
 
 
-func test_start_epilogue_resolves_manifest() -> void:
+func test_start_epilogue_resolves_its_registered_role() -> void:
 	_init_bridge()
 	var result: Dictionary = _bridge.start_ending_id("ending.priscilla_lavinia", _epilogue_ctx())
 	assert_true(result.get("ok", false), str(result))
@@ -135,10 +141,10 @@ func test_invalid_runtime_event_halts_and_fails_playback() -> void:
 
 func test_postscript_start_accepts_only_postscript_role() -> void:
 	var adapter := _init_bridge()
-	var result: Dictionary = _bridge.start_postscript_id("ending.lavinia.observation")
+	var result: Dictionary = _bridge.start_postscript_id("ending.priscilla.observation")
 	assert_true(result.get("ok", false), str(result))
 	assert_eq(str(result["receipt"]["role"]), "postscript")
-	assert_eq(str(result["receipt"]["timeline_id"]), "ending.lavinia")
+	assert_eq(str(result["receipt"]["timeline_id"]), "fixture.ending")
 	for bad_id in ["ending.alone", "ending.priscilla_lavinia", "ending.sylvia.true", "ending.nope"]:
 		assert_false(_bridge.start_postscript_id(bad_id).get("ok", false), bad_id + " must reject as postscript")
 

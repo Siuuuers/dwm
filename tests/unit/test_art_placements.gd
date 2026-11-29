@@ -65,11 +65,6 @@ func test_preview_overrides_do_not_write_catalog_and_reload_discards_them() -> v
 	assert_true(ART.reload_placements())
 	assert_ne(ART.get_asset_path("character.priscilla"), PORTRAIT)
 
-func test_legacy_intro_art_uses_runtime_ids_instead_of_editor_resource_aliases() -> void:
-	var timelines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/manifests/timelines.json"))
+func test_intro_art_presets_remain_available_by_id() -> void:
 	for id: String in ["opening.day1", "tutorial.desktop_day1"]:
-		var found := false
-		for record: Dictionary in timelines.records:
-			if record.id == id: found = true
-		assert_true(found)
 		assert_false(ART.get_scene_art(id).background.is_empty())

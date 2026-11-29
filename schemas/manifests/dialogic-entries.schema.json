@@ -131,9 +131,6 @@
           "locators": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "en"
-            ],
             "properties": {
               "en": {
                 "type": "object",

@@ -1,47 +1,7 @@
 extends "res://addons/gut/test.gd"
-## Closed entry vocabulary on the timeline catalog (Seven-Day Flow Plan 01 Task 4, dwm-oyo.2).
-##
-## WHAT THIS SUITE BINDS. Default entry queries follow the installed authored-week
-## bundle in scene_story_registration.json. Timeline queries retain timelines.json.
-## The historical 137-entry document remains an explicit fixture for resolver
-## mutation laws and its legacy vocabulary-overlap check. It is not the default
-## runtime catalogue. No registration is replaced or test cache injected here.
-##
-## ACCESS IDIOM. The five new methods are reached through a Script value loaded at runtime by
-## tests/support/DynamicScriptProbe.gd, then called by name. That is deliberate and it is the same
-## choice tests/unit/test_dialogic_entry_manifest.gd made: a statically resolved call to a method
-## the production source does not declare yet is a PARSE error, which reports as a load failure
-## and proves nothing, whereas the dynamic form lets this suite compile and report RED as an
-## ordinary named assertion. Note that a preload of a script declaring class_name resolves to the
-## CLASS and not to a Script object, so callv is unavailable on it; the probe is what supplies a
-## real Script value. _guard() reads the production source and refuses to reach any dynamic call
-## until all five signatures are declared, so a missing method is never an engine error. The
-## legacy timeline methods are called by static syntax, because they already exist and their
-## continued existence is itself a Ruling U law.
-##
-## Current enumeration is compared with the on-disk story bundle, fixed boundary
-## IDs and the seven explicit Day1–Day7 masters. Historical missing/duplicate-label
-## fixtures still use the document-taking resolver; they do not replace startup.
-##
-## SIBLING BRANCHES ASSERT THEIR OWN MESSAGE. ENTRY_MANIFEST_UNKNOWN_ENTRY and
-## ENTRY_MANIFEST_RETIRED_ENTRY are emitted by the same unregistered-entry branch, so a test that
-## asserted the code alone would still pass when one of them was deleted and the other refused the
-## same id. Each therefore asserts its own message fragment AND the absence of its sibling's.
-##
-## KNOWN UNTESTED PATHS IN THE PRODUCTION SOURCE, recorded rather than hidden. The four
-## failure-propagation guards in _ensure_entries, get_entry and get_required_entry_ids fire only
-## when data/manifests/dialogic_entries.json is absent, unparseable or invalid, and the
-## missing-master branch of build_validation_report fires only when a shipped master is deleted.
-## Reaching any of the five needs filesystem manipulation, so they are KNOWINGLY UNCOVERED on the
-## same ground the three load-time codes of test_dialogic_entry_manifest.gd are. The
-## validate_document CALL those guards sit around is a different case and is NOT uncovered: it is
-## invisible to behaviour but load-bearing for two unguarded indexes, so it is pinned as source
-## text by test_the_cached_entry_document_is_validated_before_it_is_cached.
-
 const CATALOG_SOURCE := "res://scripts/data/DialogicTimelineCatalog.gd"
 const STORY_BUNDLE_PATH := "res://data/manifests/scene_story_registration.json"
 const ENTRIES_MANIFEST_PATH := "res://data/manifests/dialogic_entries.json"
-const TIMELINES_MANIFEST_PATH := "res://data/manifests/timelines.json"
 const IDS_MANIFEST_PATH := "res://data/manifests/dialogic_ids.json"
 
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
@@ -50,10 +10,7 @@ const CATALOG := preload("res://scripts/data/DialogicTimelineCatalog.gd")
 const ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 
 const EXPECTED_ENTRY_COUNT := 92
-const HISTORICAL_ENTRY_COUNT := 137
 const EXPECTED_SCENE_COUNT := 7
-const EXPECTED_TIMELINE_COUNT := 64
-const EXPECTED_SHARED_ID_COUNT := 33
 
 const DEFAULT_LOCALE := "en"
 const FOREIGN_LOCALE := "zh_CN"
@@ -68,18 +25,6 @@ const REQUIRED_SIGNATURES := [
 	"static func build_validation_report(locale: String = \"en\") -> Dictionary:",
 ]
 
-## Ruling U in executable form: Task 4 ADDS, so every legacy timeline method is still declared.
-const PRESERVED_TIMELINE_SIGNATURES := [
-	"static func has_timeline_id(timeline_id: String) -> bool:",
-	"static func get_record(timeline_id: String) -> Dictionary:",
-	"static func get_path_for_id(timeline_id: String) -> Dictionary:",
-	"static func get_required_timeline_ids() -> Array[String]:",
-	"static func get_timeline_path(timeline_id: String, _locale: String = \"en\") -> String:",
-	"static func get_required_timeline_paths(_locale: String = \"en\") -> Array[String]:",
-	"static func build_missing_timeline_report(locale: String = \"en\") -> Dictionary:",
-]
-
-
 ## The call that licenses the unguarded ["value"] and ["entries"] indexes further down the
 ## catalog. Pinned as source text because deleting it changes nothing observable against the
 ## shipped manifest, so no behavioural test can reach it.
@@ -93,12 +38,7 @@ const ARBITRARY_SUFFIX_ID := "Day1.extra"
 
 const RETIRED_LABEL_IDS := ["ending.lavinia.true", "ending.priscilla.true", "ending.sylvia.true"]
 
-## Measured, not assumed: each of these resolves in exactly one of the two vocabularies.
-const TIMELINE_ONLY_IDS := ["hospital.faint", "contact.lavinia.day1", "ending.sylvia"]
-const ENTRY_ONLY_IDS := ["Day7", "ending.alone.normal", FIRST_SORTED_ENTRY_ID]
-
-const HOSPITAL_TIMELINE_ID := "hospital.faint"
-const HOSPITAL_TIMELINE_PATH := "res://dialogic/timelines/en/core/hospital_faint.dtl"
+const SAMPLE_ENTRIES := ["Day7", "ending.alone.normal", FIRST_SORTED_ENTRY_ID]
 
 
 const CODE_UNKNOWN_ENTRY := &"ENTRY_MANIFEST_UNKNOWN_ENTRY"
@@ -156,14 +96,6 @@ func _expected_scene_paths() -> Array:
 	for day: int in range(1, 8):
 		out.append("res://dialogic/timelines/authored_week/Day%d.dtl" % day)
 	out.sort()
-	return out
-
-
-func _timeline_ids() -> Array:
-	var out: Array = []
-	for record: Variant in _parse(TIMELINES_MANIFEST_PATH).get("records", []):
-		if record is Dictionary:
-			out.append(str((record as Dictionary).get("id", "")))
 	return out
 
 
@@ -254,14 +186,6 @@ func test_the_catalog_declares_the_five_entry_methods_the_plan_orders() -> void:
 			"the plan's compatibility surface is declared verbatim: " + signature)
 
 
-func test_the_fifty_nine_id_timeline_surface_survives_task_four() -> void:
-	var source := _catalog_source()
-	assert_false(source.is_empty(), "expected RED: missing " + CATALOG_SOURCE)
-	for signature: String in PRESERVED_TIMELINE_SIGNATURES:
-		assert_true(source.contains(signature),
-			"Task 4 adds and never removes the timeline surface: " + signature)
-
-
 ## get_required_master_paths and get_required_entry_ids both index the cached document with no ok
 ## check, and the only thing that makes that sound is that the document was validated before it
 ## was cached. Deleting the validation is invisible to every behavioural test, because the shipped
@@ -349,7 +273,7 @@ func test_get_entry_refuses_every_retired_true_ending_label() -> void:
 func test_has_entry_id_answers_only_for_registered_entries() -> void:
 	if not _guard():
 		return
-	for entry_id: String in ENTRY_ONLY_IDS:
+	for entry_id: String in SAMPLE_ENTRIES:
 		assert_true(_call(&"has_entry_id", [entry_id]),
 			"%s: a registered entry is callable" % entry_id)
 	assert_false(_call(&"has_entry_id", [ARBITRARY_SUFFIX_ID]),
@@ -466,82 +390,10 @@ func test_build_validation_report_echoes_the_requested_locale() -> void:
 
 
 # --------------------------------------------------------------------------------------------
-# DEVIATION-8 Ruling U. The two vocabularies coexist; neither is re-pointed at the other.
-# --------------------------------------------------------------------------------------------
-
-func test_historical_vocabularies_overlap_but_current_story_is_disjoint() -> void:
-	if not _guard():
-		return
-	var entry_ids: Array = []
-	for row: Dictionary in _parse(ENTRIES_MANIFEST_PATH).get("entries", []):
-		entry_ids.append(row.entry_id)
-	var timeline_ids := _timeline_ids()
-	assert_eq(entry_ids.size(), HISTORICAL_ENTRY_COUNT, "historical fixture retains 137 entry ids")
-	for entry_id: String in _document_entry_ids():
-		assert_false(entry_id in timeline_ids, "current story entries and legacy timeline IDs are disjoint")
-	assert_eq(timeline_ids.size(), EXPECTED_TIMELINE_COUNT, "64 timeline ids")
-	var shared: Array = []
-	for entry_id: Variant in entry_ids:
-		if str(entry_id) in timeline_ids:
-			shared.append(str(entry_id))
-	assert_eq(shared.size(), EXPECTED_SHARED_ID_COUNT,
-		"the vocabularies overlap in 33 ids, so neither can stand in for the other")
-
-
-func test_the_entry_and_timeline_vocabularies_stay_separate() -> void:
-	if not _guard():
-		return
-	assert_eq(CATALOG.get_required_timeline_ids().size(), EXPECTED_TIMELINE_COUNT,
-		"the timeline vocabulary is current at 64")
-	var entry_ids: Array = _call(&"get_required_entry_ids", [])
-	assert_eq(entry_ids.size(), EXPECTED_ENTRY_COUNT, "the entry vocabulary matches the installed story")
-	for timeline_id: String in TIMELINE_ONLY_IDS:
-		assert_true(CATALOG.has_timeline_id(timeline_id),
-			"%s: still resolves as a timeline id" % timeline_id)
-		assert_false(_call(&"has_entry_id", [timeline_id]),
-			"%s: and is not a semantic entry, so the two must not be merged" % timeline_id)
-	for entry_id: String in ENTRY_ONLY_IDS:
-		assert_true(_call(&"has_entry_id", [entry_id]),
-			"%s: resolves as a semantic entry" % entry_id)
-		assert_false(CATALOG.has_timeline_id(entry_id),
-			"%s: and is not a timeline id" % entry_id)
-
-
-func test_has_timeline_id_still_answers_for_the_hospital_locator() -> void:
-	if not _guard():
-		return
-	assert_true(CATALOG.has_timeline_id(HOSPITAL_TIMELINE_ID),
-		"GameStateDayResolutionPort returns hospital.faint only while this answers true")
-	assert_eq(CATALOG.get_timeline_path(HOSPITAL_TIMELINE_ID), HOSPITAL_TIMELINE_PATH,
-		"and get_timeline_path still resolves through timelines.json, never through get_entry")
-	var refused := _entry(HOSPITAL_TIMELINE_ID, DEFAULT_LOCALE)
-	assert_false(refused.get("ok", true),
-		"the entry vocabulary has no hospital.faint, which is exactly why nothing was re-pointed")
-	assert_eq(refused.get("code"), CODE_UNKNOWN_ENTRY, "and it fails closed by name")
-
-
-# --------------------------------------------------------------------------------------------
-# Fixture-driven English locator laws (DEVIATION-8 controller ruling (a), specification 14.1).
-# --------------------------------------------------------------------------------------------
-
-func test_the_historical_manifest_requires_mutation_to_drive_the_two_label_laws() -> void:
-	if not _guard():
-		return
-	var labels := {}
-	for record: Variant in _parse(ENTRIES_MANIFEST_PATH).get("entries", []):
-		var locator: Dictionary = ((record as Dictionary)["locators"] as Dictionary)[DEFAULT_LOCALE]
-		var label := str(locator.get("label", ""))
-		assert_false(label.is_empty(), "every shipped record carries an English label")
-		assert_false(labels.has(label), "and no label is shipped twice: " + label)
-		labels[label] = true
-	assert_eq(labels.size(), HISTORICAL_ENTRY_COUNT,
-		"so the missing-label and duplicated-label laws need a fabricated document, not this one")
-
-
 func test_a_missing_english_label_starts_nothing() -> void:
 	if not _guard():
 		return
-	var document := _parse(ENTRIES_MANIFEST_PATH)
+	var document := _entries_document()
 	var entry_id := str(((document["entries"] as Array)[0] as Dictionary)["entry_id"])
 	var result: Dictionary = ENTRY_MANIFEST.resolve_entry(
 		_with_missing_label(document), entry_id, DEFAULT_LOCALE)
@@ -554,7 +406,7 @@ func test_a_missing_english_label_starts_nothing() -> void:
 func test_a_duplicated_english_locator_starts_nothing() -> void:
 	if not _guard():
 		return
-	var document := _parse(ENTRIES_MANIFEST_PATH)
+	var document := _entries_document()
 	var entry_id := str(((document["entries"] as Array)[0] as Dictionary)["entry_id"])
 	var result: Dictionary = ENTRY_MANIFEST.resolve_entry(
 		_with_duplicated_label(document), entry_id, DEFAULT_LOCALE)

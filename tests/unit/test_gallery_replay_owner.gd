@@ -2,6 +2,7 @@ extends GutTest
 
 # Retained semantic fixtures exercise current playback owners, not shipped story startup.
 var _scene_validation_scope := preload("res://tests/support/SceneValidationScope.gd").new()
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const PORT := preload("res://scripts/application/ending/DialogicEndingPlaybackPort.gd")
 const REPLAY := preload("res://scripts/application/ending/GalleryReplayOwner.gd")
@@ -57,8 +58,10 @@ func before_each() -> void:
 	runtime = Runtime.new()
 	bridge = BRIDGE.new()
 	add_child_autofree(bridge)
-	assert_true(bridge.initialize(null,runtime).ok)
+	assert_true(bridge.initialize(FIXTURE_CATALOG,runtime).ok)
+	bridge._ending_records = FIXTURE_CATALOG.ENDING_RECORDS.duplicate(true)
 	replay = REPLAY.new()
+	replay._entry_catalog = FIXTURE_CATALOG
 	assert_true(replay.configure(profile,bridge).ok)
 
 func after_each() -> void:
@@ -180,6 +183,7 @@ func test_public_gallery_selects_only_reached_versions_and_return_cancels_its_pl
 	assert_true(gallery.configure_title_host(home,null,profile).ok)
 	assert_true(gallery.configure_replay(bridge).ok)
 	add_child_autofree(gallery)
+	gallery._replay_owner._entry_catalog = FIXTURE_CATALOG
 	gallery.open_in_title_host()
 	assert_eq(gallery.get_node("%EndingTileGrid").get_child_count(),1)
 	assert_eq(gallery.get_node("%EndingTileGrid").get_child(0).text,"A Quiet Morning")
@@ -268,6 +272,7 @@ func test_gallery_refresh_retains_selected_identity_when_a_newest_version_is_add
 	assert_true(gallery.configure_title_host(home, null, profile).ok)
 	assert_true(gallery.configure_replay(bridge).ok)
 	add_child_autofree(gallery)
+	gallery._replay_owner._entry_catalog = FIXTURE_CATALOG
 	gallery.open_in_title_host()
 	assert_eq(gallery._selected_signature_id(), selected)
 	var newest := _record(_alone("alone_dark_mode"))
@@ -351,6 +356,7 @@ func test_public_gallery_includes_reached_date_stages_without_new_ending_discove
 	assert_true(gallery.configure_title_host(home, null, profile).ok)
 	assert_true(gallery.configure_replay(bridge).ok)
 	add_child_autofree(gallery)
+	gallery._replay_owner._entry_catalog = FIXTURE_CATALOG
 	gallery.open_in_title_host()
 	var selected: Button
 	for tile: Button in gallery.get_node("%EndingTileGrid").get_children():

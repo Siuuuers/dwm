@@ -20,7 +20,7 @@ scope: [visual_source_files, runtime_art_exports, semantic_art_manifests, charac
 
 > **Implemented placement scope, 2026-09-09:** The current drop-in paths and
 > dimensions are in [art/README.md](../../art/README.md), with the complete
-> [scene map](../../art/scene-map.csv) and [asset list](../../art/asset-paths.csv).
+> [historical scene map](https://github.com/Siuuuers/dwm/blob/ca164ba714f17498b3c1e62c994217f73a704236/art/scene-map.csv) and [asset list](../../art/asset-paths.csv).
 > Optional art bindings now use the existing screens and scene-based DTL files.
 > The former no-op/scaffold statements and larger production roster below are
 > historical design context, superseded for this implementation. Missing art

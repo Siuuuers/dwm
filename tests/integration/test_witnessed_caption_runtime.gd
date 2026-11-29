@@ -1,4 +1,6 @@
 extends GutTest
+
+const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 ## Installed Dialogic runtime, isolated from the application's original runtime and saves.
 ## The temporary /root/Dialogic replacement is necessary for built-in DialogText lookups.
 
@@ -589,6 +591,7 @@ func test_actual_hospital_bridge_path_selects_caption_then_natural_end_restores_
 	runtime.Styles.style_changed.connect(func(info): selected.append(str(info.style)))
 	runtime.Text.text_started.connect(func(info): text_events.append(info.duplicate()))
 	var default_before: Variant = ProjectSettings.get_setting("dialogic/layout/default_style")
+	assert_true(bridge.initialize(FIXTURE_CATALOG).ok)
 	var result: Dictionary = bridge.start_timeline_id("hospital.faint")
 	assert_true(result.get("ok",false),str(result))
 	assert_true(STYLE in selected,"actual Bridge Hospital selector loaded the owned standalone style")
@@ -597,7 +600,7 @@ func test_actual_hospital_bridge_path_selects_caption_then_natural_end_restores_
 	assert_eq(_ended,1)
 	assert_false(runtime.Styles.has_active_layout_node(),"default end mode removes scoped Hospital layout")
 	assert_true(get_tree().get_nodes_in_group("dialogic_input_policy").is_empty(),"ending the scoped layout removes its input policy")
-	assert_true(text_events.is_empty(),"current authored Hospital timeline is comments + return; no prose acceptance claimed")
+	assert_true(text_events.is_empty(),"return-only fixture produces no caption")
 	assert_eq(ProjectSettings.get_setting("dialogic/layout/default_style"),default_before,"Hospital selection does not mutate global default")
 	layout = runtime.start(_timeline("Ordinary follow-up fixture."))
 	for frame in 60:
@@ -636,6 +639,7 @@ func test_hospital_missing_styles_refuses_before_clear_start_or_bridge_context()
 	var bridge: Node = BRIDGE.new()
 	add_child_autofree(bridge)
 	var before: String = bridge.get_current_timeline_id()
+	assert_true(bridge.initialize(FIXTURE_CATALOG).ok)
 	var result: Dictionary = bridge.start_timeline_id("hospital.faint")
 	assert_false(result.get("ok",true))
 	assert_eq(result.get("reason"),"dialogic_style_unavailable")

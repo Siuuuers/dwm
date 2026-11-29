@@ -1,9 +1,9 @@
 extends GutTest
-## Retained physical ending files, real Dialogic runtime, Bridge, ending port and GameState.
+## Inert test labels exercise the real Dialogic runtime, bridge, ending port and GameState.
 ## Only disk failure injection and the final navigation destination are recorded fixtures.
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
-const CATALOG := preload("res://scripts/data/DialogicTimelineCatalog.gd")
+const CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 
 class Navigation extends RefCounted:
@@ -46,8 +46,6 @@ var navigation: Navigation
 var checkpoint: Checkpoint
 var _retained_frozen: RefCounted
 var _retained_entries := false
-var _prior_catalog_document: Dictionary
-var _prior_catalog_ready := false
 var _prior_bridge_document: Dictionary
 
 func before_each() -> void:
@@ -82,7 +80,15 @@ func before_each() -> void:
 	assert_true(adapter.bind_runtime(runtime).get("ok",false))
 	bridge = BRIDGE.new()
 	add_child(bridge)
-	assert_true(bridge.initialize(null,adapter).get("ok",false))
+	assert_true(bridge.initialize(CATALOG, adapter).get("ok", false))
+	for mapping: Array in [
+		["ending.sylvia.special", "primary", "ending.sylvia.special.full"],
+		["ending.sylvia.dark", "primary", "ending.sylvia.dark"],
+		["ending.priscilla_lavinia.sweet", "epilogue", "ending.priscilla_lavinia.sweet"],
+		["ending.priscilla_lavinia.observer.full", "postscript", "ending.priscilla_lavinia.observer.full"],
+	]:
+		bridge._ending_records[mapping[0]] = {"role": mapping[1], "label": mapping[2],
+			"timeline_id": "fixture.ending"}
 	bridge.timeline_finished.connect(func(id: String, result: Dictionary):
 		_finished.append({"timeline_id":id,"result":result.duplicate(true)}))
 
@@ -147,8 +153,6 @@ func after_each() -> void:
 		_retained_frozen.restore()
 		_retained_frozen = null
 	if _retained_entries:
-		CATALOG._entry_document = _prior_catalog_document
-		CATALOG._entries_initialized = _prior_catalog_ready
 		BRIDGE._entry_document_cache = _prior_bridge_document
 		_retained_entries = false
 
@@ -224,7 +228,7 @@ func test_cursor_restore_resumes_next_exact_physical_branch() -> void:
 	assert_true(ending_scene.configure_ending_navigation(navigation).ok)
 	add_child(ending_scene)
 	await _wait_for_completion()
-	assert_eq(_native_starts, 3, "restore starts only the three remaining scene files")
+	assert_eq(_native_starts, 3, "restore starts only the three remaining ending steps")
 	assert_eq(state._run_lifecycle.to_dict().ending_plan.next_step_index, 4)
 
 
@@ -268,12 +272,8 @@ func _install_retained_ending_entries() -> bool:
 		if rows.size() != 1: return false
 		selected.append(rows[0].duplicate(true))
 	# Restore exact cache references and initialization bits after the case.
-	_prior_catalog_document = CATALOG._entry_document
-	_prior_catalog_ready = CATALOG._entries_initialized
 	_prior_bridge_document = BRIDGE._entry_document_cache
 	var fixture := {"default_locale": "en", "entries": selected}
-	CATALOG._entry_document = fixture
-	CATALOG._entries_initialized = true
 	BRIDGE._entry_document_cache = fixture
 	_retained_entries = true
 	return true
@@ -297,6 +297,7 @@ func test_exact_canonical_labels_record_then_native_gallery_replay_preserves_run
 	assert_false(selected.is_empty(),"Special's full semantic label physically played")
 	if selected.is_empty(): return
 	var replay := preload("res://scripts/application/ending/GalleryReplayOwner.gd").new()
+	replay._entry_catalog = CATALOG
 	assert_true(replay.configure(profile,bridge).ok)
 	var profile_before: Dictionary = profile.get_profile_snapshot()
 	var run_before: Dictionary = state.capture_restore_state().value.backup

@@ -9,9 +9,7 @@ extends "res://addons/gut/test.gd"
 ## same ordered entry list a second, independent way, so a defect in whatever generated the
 ## manifest cannot vouch for itself.
 ##
-## DECLARED PATHS, NOT FILES. The eight masters under res://dialogic/timelines/en/ do not exist
-## yet; Task 3 creates them. Every locator assertion below is about the declared path STRING and
-## never about a file existing, exactly as the Task 1 suite does for the same eight paths.
+## Historical entries retain discovery metadata without playable locators.
 ##
 ## day MEANS THE OWNING MASTER FILE. Specification 12.2 asks for "role and owning day/ending
 ## layer". A Day 1 carryover such as contact.invitation.solo.priscilla.day1.nevermind is authored
@@ -137,7 +135,6 @@ const OBSERVER_ENTRY_IDS := [
 	"dating.solo.lavinia.day2.pre_challenge",
 ]
 
-const LOCATOR_KEYS := ["label", "path"]
 const VISUAL_KEYS := ["optional", "required"]
 
 ## The ten keywords scripts/validation/JsonSchemaValidator.gd actually implements, plus the two
@@ -257,7 +254,7 @@ const EXPECTED_SIGNAL_SHAPES := [
 ## I-2 fixture host. No Chinese .dtl file is fabricated anywhere; the Global Constraint forbids
 ## fabricating FILES, and an in-memory Dictionary locator is not one.
 const CHINESE_MASTER := "res://dialogic/timelines/zh/day_1.dtl"
-const ENGLISH_DAY_ONE_MASTER := "res://dialogic/timelines/en/contacts/lavinia_day1.dtl"
+const ENGLISH_DAY_ONE_MASTER := "res://dialogic/timelines/authored_week/Day1.dtl"
 
 
 const CODE_DOCUMENT_SHAPE := &"ENTRY_MANIFEST_DOCUMENT_SHAPE"
@@ -710,68 +707,11 @@ func test_every_record_is_exact_key() -> void:
 			"%s: content_version is an int" % entry_id)
 
 
-func test_every_locator_declares_english_only_and_points_at_its_owning_master() -> void:
+func test_historical_metadata_has_no_playable_locators() -> void:
 	var records := _records()
-	assert_eq(records.size(), EXPECTED_ENTRY_COUNT, "expected RED: no records to inspect")
-	if records.size() != EXPECTED_ENTRY_COUNT:
-		return
+	assert_eq(records.size(), EXPECTED_ENTRY_COUNT)
 	for record: Dictionary in records:
-		var entry_id: String = str(record.get("entry_id", ""))
-		var locators: Variant = record.get("locators")
-		assert_eq(typeof(locators), TYPE_DICTIONARY, "%s: locators is an object" % entry_id)
-		if typeof(locators) != TYPE_DICTIONARY:
-			continue
-		assert_eq((locators as Dictionary).keys(), ["en"],
-			"%s: only English exists; a missing locale falls back to the same label" % entry_id)
-		var english: Variant = (locators as Dictionary).get("en")
-		assert_eq(typeof(english), TYPE_DICTIONARY,
-			"%s: the English locator is an object" % entry_id)
-		if typeof(english) != TYPE_DICTIONARY:
-			continue
-		var keys: Array = (english as Dictionary).keys()
-		keys.sort()
-		assert_eq(keys, LOCATOR_KEYS, "%s: exact locator keys" % entry_id)
-		var path: String = str((english as Dictionary).get("path", ""))
-		assert_true(path.begins_with("res://dialogic/timelines/en/"), entry_id)
-		assert_true(path.trim_prefix("res://dialogic/timelines/en/").contains("/"),
-			"%s: the locator names a scene, independently of its delivery day" % entry_id)
-
-
-func test_every_locator_label_equals_its_registered_entry_id() -> void:
-	var records := _records()
-	assert_eq(records.size(), EXPECTED_ENTRY_COUNT, "expected RED: no records to inspect")
-	if records.size() != EXPECTED_ENTRY_COUNT:
-		return
-	for record: Dictionary in records:
-		var entry_id: String = str(record.get("entry_id", ""))
-		var locators: Variant = record.get("locators", {})
-		if typeof(locators) != TYPE_DICTIONARY:
-			continue
-		for locale: Variant in (locators as Dictionary):
-			var locator: Variant = (locators as Dictionary)[locale]
-			if typeof(locator) != TYPE_DICTIONARY:
-				continue
-			assert_eq(str((locator as Dictionary).get("label", "")), entry_id,
-				"%s: the %s label equals the registered semantic entry" % [entry_id, str(locale)])
-
-
-func test_no_two_entries_share_a_locator_pair() -> void:
-	var records := _records()
-	assert_eq(records.size(), EXPECTED_ENTRY_COUNT, "expected RED: no records to inspect")
-	if records.size() != EXPECTED_ENTRY_COUNT:
-		return
-	var seen: Dictionary = {}
-	for record: Dictionary in records:
-		var locators: Variant = record.get("locators", {})
-		if typeof(locators) != TYPE_DICTIONARY:
-			continue
-		for locale: Variant in (locators as Dictionary):
-			var locator: Dictionary = (locators as Dictionary)[locale]
-			var key: String = "%s|%s|%s" % [
-				str(locale), str(locator.get("path", "")), str(locator.get("label", "")),
-			]
-			assert_false(seen.has(key), "%s: a locator pair is owned by exactly one entry" % key)
-			seen[key] = true
+		assert_eq(record.locators, {}, str(record.entry_id))
 
 
 func test_line_and_atom_namespaces_are_derived_from_the_entry_id() -> void:
@@ -1320,10 +1260,8 @@ func test_the_schema_owns_locale_closure() -> void:
 	locators["zh"] = {"label": "x", "path": "res://dialogic/timelines/zh/day_1.dtl"}
 	assert_false(JsonSchemaValidator.validate(fabricated, schema).get("ok", true),
 		"the Global Constraint forbids fabricating a Chinese locator")
-	var without_english: Dictionary = document.duplicate(true)
-	((without_english["entries"] as Array)[0] as Dictionary)["locators"] = {}
-	assert_false(JsonSchemaValidator.validate(without_english, schema).get("ok", true),
-		"every entry owns an English locator because English is the only legal fallback")
+	assert_true(JsonSchemaValidator.validate(document, schema).get("ok", false),
+		"historical metadata can omit playback locators")
 	var declared: Dictionary = document.duplicate(true)
 	declared["locales"] = ["en", "zh"]
 	assert_false(JsonSchemaValidator.validate(declared, schema).get("ok", true),
@@ -1375,21 +1313,22 @@ func _with_duplicate_locator_pair(document: Dictionary) -> Dictionary:
 	var entries: Array = mutated["entries"]
 	var first: Dictionary = (entries[0] as Dictionary)["locators"]
 	var second: Dictionary = (entries[1] as Dictionary)["locators"]
-	second["en"] = (first["en"] as Dictionary).duplicate(true)
+	first["en"] = {"label": entries[0].entry_id, "path": ENGLISH_DAY_ONE_MASTER}
+	second["en"] = first["en"].duplicate()
 	return mutated
 
 
 func _with_locator_path(document: Dictionary, path: String) -> Dictionary:
 	var mutated: Dictionary = document.duplicate(true)
 	var locators: Dictionary = ((mutated["entries"] as Array)[0] as Dictionary)["locators"]
-	(locators["en"] as Dictionary)["path"] = path
+	locators["en"] = {"label": mutated.entries[0].entry_id, "path": path}
 	return mutated
 
 
 func _with_locator_label(document: Dictionary, label: String) -> Dictionary:
 	var mutated: Dictionary = document.duplicate(true)
 	var locators: Dictionary = ((mutated["entries"] as Array)[0] as Dictionary)["locators"]
-	(locators["en"] as Dictionary)["label"] = label
+	locators["en"] = {"label": label, "path": ENGLISH_DAY_ONE_MASTER}
 	return mutated
 
 
@@ -1647,8 +1586,8 @@ func test_resolve_entry_returns_the_exact_english_locator() -> void:
 	if not _guard():
 		return
 	var script := _manifest_script()
-	var document := _document()
-	var entry_id: String = ORDINARY_ENTRIES[0]
+	var document: Dictionary = _parse("res://data/manifests/scene_story_registration.json").entry_manifest
+	var entry_id: String = "Day1"
 	var result: Dictionary = script.call(&"resolve_entry", document, entry_id, "en")
 	assert_true(result.get("ok", false), "English resolves: " + str(result.get("message", "")))
 	if not result.get("ok", false):
@@ -1665,8 +1604,8 @@ func test_resolve_entry_falls_back_to_english_and_changes_only_language() -> voi
 	if not _guard():
 		return
 	var script := _manifest_script()
-	var document := _document()
-	for entry_id: String in [ORDINARY_ENTRIES[0], "ending.alone.normal", ECHO_FALLBACK_ENTRY]:
+	var document: Dictionary = _parse("res://data/manifests/scene_story_registration.json").entry_manifest
+	for entry_id: String in ["Day1", "ending.alone.normal", "Day7"]:
 		var english: Dictionary = script.call(&"resolve_entry", document, entry_id, "en")
 		var chinese: Dictionary = script.call(&"resolve_entry", document, entry_id, "zh")
 		assert_true(chinese.get("ok", false),
@@ -1767,8 +1706,8 @@ func test_resolve_entry_never_falls_back_to_the_top_of_a_master() -> void:
 	if not _guard():
 		return
 	var script := _manifest_script()
-	var document := _document()
-	for record: Dictionary in _records():
+	var document: Dictionary = _parse("res://data/manifests/scene_story_registration.json").entry_manifest
+	for record: Dictionary in document.entries:
 		var entry_id: String = str(record.get("entry_id", ""))
 		var result: Dictionary = script.call(&"resolve_entry", document, entry_id, "zh")
 		if not result.get("ok", false):
@@ -1871,7 +1810,7 @@ func test_the_published_schema_pins_its_own_literals() -> void:
 	assert_eq((record.get("allowed_ending_forms", {}) as Dictionary).get("uniqueItems"), true,
 		"the schema owns duplicate detection for allowed_ending_forms")
 	var locators: Dictionary = record.get("locators", {})
-	assert_eq(locators.get("required"), ["en"], "every record must carry an English locator")
+	assert_false(locators.has("required"), "historical metadata has no required locator")
 	assert_eq(locators.get("additionalProperties"), false, "locators is closed at English")
 	var visual: Dictionary = record.get("visual_ids", {})
 	assert_eq(visual.get("additionalProperties"), false, "visual_ids is closed")
@@ -1903,9 +1842,9 @@ func test_the_schema_rejects_every_empty_identifier() -> void:
 			"entry_id", "context_schema_id", "line_namespace", "atom_namespace":
 				record[site] = ""
 			"locator_path":
-				((record["locators"] as Dictionary)["en"] as Dictionary)["path"] = ""
+				record.locators.en = {"label": record.entry_id, "path": ""}
 			"locator_label":
-				((record["locators"] as Dictionary)["en"] as Dictionary)["label"] = ""
+				record.locators.en = {"label": "", "path": ENGLISH_DAY_ONE_MASTER}
 			"visual_required":
 				(record["visual_ids"] as Dictionary)["required"] = [""]
 			"visual_optional":
@@ -1929,7 +1868,7 @@ func test_every_declared_failure_code_exists_in_the_production_source() -> void:
 # --------------------------------------------------------------------------------------------
 
 func _with_selected_locale(entry_id: String, path: String, label: String) -> Dictionary:
-	var mutated: Dictionary = _document().duplicate(true)
+	var mutated: Dictionary = _parse("res://data/manifests/scene_story_registration.json").entry_manifest
 	for record: Dictionary in (mutated["entries"] as Array):
 		if str(record.get("entry_id", "")) == entry_id:
 			(record["locators"] as Dictionary)["zh"] = {"label": label, "path": path}
@@ -1941,7 +1880,7 @@ func test_resolve_entry_returns_a_selected_locale_locator_that_validates() -> vo
 	if not _guard():
 		return
 	var script := _manifest_script()
-	var entry_id: String = ORDINARY_ENTRIES[0]
+	var entry_id: String = "Day1"
 	var document := _with_selected_locale(entry_id, CHINESE_MASTER, entry_id)
 	var result: Dictionary = script.call(&"resolve_entry", document, entry_id, "zh")
 	assert_true(result.get("ok", false),
@@ -1961,7 +1900,7 @@ func test_resolve_entry_refuses_a_selected_locale_locator_that_does_not_validate
 	if not _guard():
 		return
 	var script := _manifest_script()
-	var entry_id: String = ORDINARY_ENTRIES[0]
+	var entry_id: String = "Day1"
 	var rows: Array = [
 		["a label that is not the entry", CHINESE_MASTER, "daily_message"],
 		["a path outside res://", "user://dialogic/timelines/zh/day_1.dtl", entry_id],

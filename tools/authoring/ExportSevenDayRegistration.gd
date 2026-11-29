@@ -13,25 +13,26 @@ func _initialize() -> void:
 	if OS.get_cmdline_user_args().has("--validate-seven-day-export"):
 		_validate_export()
 		return
+	_export(false)
+
+func _export(check_only: bool) -> void:
 	var prepared: Dictionary = TEMPLATES.prepare()
 	if not prepared.get("ok", false):
 		push_error(str(prepared))
 		quit(1)
 		return
-	var registration: Dictionary = prepared.value.registration
-	if not _write(REGISTRATION_PATH, registration):
-		quit(1)
-		return
-	if not _write(LIBRARY_PATH, prepared.value.dialogue_library):
-		quit(1)
-		return
-	if not _write(START_PATH, {"target_id": prepared.value.first_target_id}):
-		quit(1)
-		return
-	if not _write(PASSAGES_PATH, prepared.value.passage_catalogue):
-		quit(1)
-		return
-	print("SEVEN_DAY_REGISTRATION_EXPORTED first_target_id=" + prepared.value.first_target_id)
+	var outputs := {
+		REGISTRATION_PATH: prepared.value.registration,
+		LIBRARY_PATH: prepared.value.dialogue_library,
+		START_PATH: {"target_id": prepared.value.first_target_id},
+		PASSAGES_PATH: prepared.value.passage_catalogue,
+	}
+	for path: String in outputs:
+		if not _check_or_write(path, outputs[path], check_only):
+			quit(1)
+			return
+	var status := "DIALOGIC_CONTRACT: PASS" if check_only else "SEVEN_DAY_REGISTRATION_EXPORTED"
+	print(status + " first_target_id=" + prepared.value.first_target_id)
 	quit(0)
 
 func _validate_export() -> void:
@@ -70,7 +71,7 @@ func _validate_export() -> void:
 	print("SEVEN_DAY_EXPORT_VALIDATED first_target_id=" + manifest.first_target_id())
 	quit(0)
 
-func _write(path: String, value: Dictionary) -> bool:
+func _check_or_write(path: String, value: Dictionary, check_only: bool) -> bool:
 	var encoded: Dictionary = WRITER.stringify(value)
 	if not encoded.ok:
 		push_error(str(encoded))
@@ -80,10 +81,16 @@ func _write(path: String, value: Dictionary) -> bool:
 		if not structural.ok:
 			push_error(str(structural))
 			return false
+	var contents := str(encoded.value) + "\n"
+	if check_only:
+		if FileAccess.get_file_as_string(path) != contents:
+			push_error("Authored week export differs from " + path)
+			return false
+		return true
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error("Cannot write " + path)
 		return false
-	file.store_string(str(encoded.value) + "\n")
+	file.store_string(contents)
 	file.close()
 	return true

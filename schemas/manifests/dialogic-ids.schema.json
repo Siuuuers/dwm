@@ -274,7 +274,7 @@
     "retired_ids": {
       "type": "array",
       "minItems": 3,
-      "description": "The three ending.<friend>.true labels data/migrations/dialogic_61_to_8.json retired, with Task 1's reject_on_restore flag carried through unchanged. Registering them lets DialogicEntryManifest.resolve_entry refuse a legacy label arriving from a save as ENTRY_MANIFEST_RETIRED_ENTRY rather than as a generic ENTRY_MANIFEST_UNKNOWN_ENTRY. A registered retired label whose flag is false would silently alias a dead ending, which validate_ids_document refuses as IDS_MANIFEST_RETIRED_ID_INVALID.",
+      "description": "The three ending.<friend>.true labels tests/fixtures/dialogic/dialogic_61_to_8.json retired, with Task 1's reject_on_restore flag carried through unchanged. Registering them lets DialogicEntryManifest.resolve_entry refuse a legacy label arriving from a save as ENTRY_MANIFEST_RETIRED_ENTRY rather than as a generic ENTRY_MANIFEST_UNKNOWN_ENTRY. A registered retired label whose flag is false would silently alias a dead ending, which validate_ids_document refuses as IDS_MANIFEST_RETIRED_ID_INVALID.",
       "items": {
         "type": "object",
         "additionalProperties": false,
