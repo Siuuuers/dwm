@@ -166,8 +166,8 @@ func _settle_latest(restore_original_window: bool = false) -> Dictionary:
 			if _generation != generation or _revision() != revision or _snapshot() != snapshot: continue
 		var result: Dictionary = _owner._apply_settings_output(settings)
 		if not result.get("ok", false): return result
-		if _generation != generation or _revision() != revision or _snapshot() != snapshot: continue
 		if not restore_original_window:
+			if _generation != generation or _revision() != revision or _snapshot() != snapshot: continue
 			var window_result := _apply_window(snapshot)
 			if not window_result.ok: return window_result
 		if _generation == generation and _revision() == revision and _snapshot() == snapshot:
