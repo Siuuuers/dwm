@@ -114,6 +114,7 @@ func select_passage(id: String) -> void:
 		return
 	_selected = id
 	_show_passage(false)
+	navigation_changed.emit()
 
 func _show_passage(retain_scroll: bool) -> void:
 	var offset := _scroll.scroll_vertical if retain_scroll else 0
@@ -145,7 +146,6 @@ func _show_passage(retain_scroll: bool) -> void:
 		row.focus_neighbor_right = _scroll.get_path()
 		if str(_passages[index].id) == _selected: _scroll.focus_neighbor_left = row.get_path()
 	_scroll.focus_neighbor_right = _scroll.get_path()
-	navigation_changed.emit()
 
 func _add_text(text: String, content_locale: String = "") -> void:
 	var label := Label.new()

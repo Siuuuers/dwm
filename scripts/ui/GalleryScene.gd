@@ -738,11 +738,11 @@ func _relayout_rows() -> void:
 
 func refresh_return_navigation() -> void:
 	if not is_node_ready() or not is_visible_in_tree() or not is_instance_valid(_return_button): return
+	var sequence: Array[Control] = []
+	if is_instance_valid(_gallery_tabs):
+		for tab: Button in _gallery_tabs.get_children(): sequence.append(tab)
 	if _active_tab == "dialogue" and is_instance_valid(_dialogue):
-		var dialogue_sequence: Array[Control] = []
-		for tab: Button in _gallery_tabs.get_children(): dialogue_sequence.append(tab)
-		dialogue_sequence.append_array(_dialogue.focus_controls())
-		dialogue_sequence.append(_return_button)
+		sequence.append_array(_dialogue.focus_controls())
 		var dialogue_tab: Button = _gallery_tabs.get_child(2)
 		var dialogue_selected_row: Control = _return_button
 		if not _dialogue._rows.is_empty():
@@ -754,28 +754,18 @@ func refresh_return_navigation() -> void:
 			_return_button.focus_neighbor_top = dialogue_tab.get_path()
 		for tab: Button in _gallery_tabs.get_children():
 			tab.focus_neighbor_bottom = dialogue_selected_row.get_path()
-		for index: int in dialogue_sequence.size():
-			dialogue_sequence[index].focus_previous = dialogue_sequence[posmod(index - 1, dialogue_sequence.size())].get_path()
-			dialogue_sequence[index].focus_next = dialogue_sequence[(index + 1) % dialogue_sequence.size()].get_path()
+		_link_return_navigation(sequence)
 		return
 	_return_button.focus_neighbor_top = NodePath()
 	if is_instance_valid(_gallery_tabs):
 		for tab: Button in _gallery_tabs.get_children(): tab.focus_neighbor_bottom = NodePath()
 	if _active_tab == "artwork" and is_instance_valid(_artwork):
-		var art_sequence: Array[Control] = []
-		for tab: Button in _gallery_tabs.get_children(): art_sequence.append(tab)
 		for row: Button in _artwork._rows:
-			if not row.disabled: art_sequence.append(row)
-		if not _artwork._preview.disabled: art_sequence.append(_artwork._preview)
-		art_sequence.append(_return_button)
-		for index: int in art_sequence.size():
-			art_sequence[index].focus_previous = art_sequence[posmod(index - 1, art_sequence.size())].get_path()
-			art_sequence[index].focus_next = art_sequence[(index + 1) % art_sequence.size()].get_path()
+			if not row.disabled: sequence.append(row)
+		if not _artwork._preview.disabled: sequence.append(_artwork._preview)
+		_link_return_navigation(sequence)
 		return
 	var rows := _ending_tile_grid.get_children()
-	var sequence: Array[Control] = []
-	if is_instance_valid(_gallery_tabs):
-		for tab: Button in _gallery_tabs.get_children(): sequence.append(tab)
 	var selected_row: Button = null
 	for row: Button in rows:
 		if str(row.get_meta(&"gallery_record_id")) == _selected_id: selected_row = row
@@ -796,15 +786,18 @@ func refresh_return_navigation() -> void:
 	if _focusable(_replay_button):
 		deeper.append(_replay_button)
 		sequence.append(_replay_button)
-	sequence.append(_return_button)
-	for index: int in range(sequence.size()):
-		sequence[index].focus_previous = sequence[posmod(index - 1, sequence.size())].get_path()
-		sequence[index].focus_next = sequence[(index + 1) % sequence.size()].get_path()
+	_link_return_navigation(sequence)
 	for row: Button in rows:
 		row.focus_neighbor_right = deeper[0].get_path() if not deeper.is_empty() else row.get_path()
 	for index: int in range(deeper.size()):
 		deeper[index].focus_neighbor_left = selected_row.get_path() if selected_row != null else deeper[index].get_path()
 		deeper[index].focus_neighbor_right = deeper[mini(index + 1, deeper.size() - 1)].get_path()
+
+func _link_return_navigation(sequence: Array[Control]) -> void:
+	sequence.append(_return_button)
+	for index: int in range(sequence.size()):
+		sequence[index].focus_previous = sequence[posmod(index - 1, sequence.size())].get_path()
+		sequence[index].focus_next = sequence[(index + 1) % sequence.size()].get_path()
 
 func _focusable(control: Control) -> bool:
 	return is_instance_valid(control) and control.is_visible_in_tree() and control.focus_mode != Control.FOCUS_NONE
