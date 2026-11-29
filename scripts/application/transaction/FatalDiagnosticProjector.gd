@@ -38,6 +38,13 @@ static func project_failure(
 		"receipt": {},
 	}
 
+static func failure_for_recovery(source: String, phase: String, code: StringName,
+		context: Dictionary, diagnostics: Array) -> Dictionary:
+	var projected := project_failure(source, phase, code, context, diagnostics)
+	if projected.ok and validate_failure(projected.value.failure).ok:
+		return projected.value.failure
+	return get_invariant_fallback()
+
 static func validate_failure(failure: Dictionary) -> Dictionary:
 	var keys := failure.keys()
 	var string_keys: Array[String] = []

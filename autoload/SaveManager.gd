@@ -489,12 +489,9 @@ func _fatal_transaction_recovery(source: String, raw_diagnostics: Array) -> Dict
 		if str((diagnostic.get("result", {}) as Dictionary).get("code", "")) == "APPLICATION_FATAL":
 			already_retained = true
 	if not already_retained and not _mutation_gate.is_fatal_latched():
-		var projected: Dictionary = PROJECTOR.project_failure(
+		var failure: Dictionary = PROJECTOR.failure_for_recovery(
 			source, "rollback", "fatal_rollback_failed", {"phase": source + "_recovery"}, diagnostics)
-		var candidate: Dictionary = PROJECTOR.get_invariant_fallback()
-		if projected.get("ok", false) and PROJECTOR.validate_failure(projected["value"]["failure"]).get("ok", false):
-			candidate = projected["value"]["failure"]
-		_mutation_gate.latch_fatal(candidate)
+		_mutation_gate.latch_fatal(failure)
 	return _mutation_gate.guard_external(StringName(source + "_recovery"))
 
 func delete_slot(slot_id: int) -> Dictionary:

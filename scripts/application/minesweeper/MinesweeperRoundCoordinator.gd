@@ -1181,13 +1181,9 @@ func _rollback_participants(phase: String, transaction_id: String,
 
 func _fatal_rollback(phase: String, transaction_id: String, raw_diagnostics: Array) -> Dictionary:
 	if _fatal_failure.is_empty():
-		var projected := _PROJECTOR.project_failure(
+		_fatal_failure = _PROJECTOR.failure_for_recovery(
 			"minesweeper_round_coordinator", phase, "fatal_rollback_failed",
 			{"transaction_id": transaction_id}, raw_diagnostics)
-		if projected.get("ok", false) and _PROJECTOR.validate_failure(projected.value.failure).ok:
-			_fatal_failure = projected.value.failure
-		else:
-			_fatal_failure = _PROJECTOR.get_invariant_fallback()
 	return _ensure_ready()
 
 

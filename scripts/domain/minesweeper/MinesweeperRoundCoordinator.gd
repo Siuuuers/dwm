@@ -93,14 +93,9 @@ func _recover_and_latch(phase: String, raw_diagnostics: Array,
 		context["round_id"] = round_id
 	if transaction_id != "":
 		context["transaction_id"] = transaction_id
-	var projected := PROJECTOR.project_failure("minesweeper", phase, &"ROLLBACK_FAILED",
+	var failure := PROJECTOR.failure_for_recovery("minesweeper", phase, &"ROLLBACK_FAILED",
 		context, raw_diagnostics)
-	var candidate: Dictionary = PROJECTOR.get_invariant_fallback()
-	if projected.get("ok", false):
-		var failure: Dictionary = projected["value"]["failure"]
-		if PROJECTOR.validate_failure(failure).get("ok", false):
-			candidate = failure
-	_state_port.latch_fatal(candidate)
+	_state_port.latch_fatal(failure)
 	return _state_port.guard_external(&"minesweeper_recovery")
 
 

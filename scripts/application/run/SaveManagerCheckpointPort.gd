@@ -706,16 +706,11 @@ func _fatal_rollback(phase: String, run_id: String, raw_diagnostics: Array) -> D
 		if str((diagnostic.get("result", {}) as Dictionary).get("code", "")) == "APPLICATION_FATAL":
 			already_retained = true
 	if not already_retained and not _gate.is_fatal_latched():
-		var projected: Dictionary = PROJECTOR.project_failure(
+		var failure: Dictionary = PROJECTOR.failure_for_recovery(
 			"save_checkpoint", phase, "fatal_rollback_failed",
 			{"run_id": run_id, "relative_path": AUTOSAVE_RELATIVE_PATH},
 			diagnostics)
-		var candidate: Dictionary = PROJECTOR.get_invariant_fallback()
-		if projected.get("ok", false):
-			var failure: Dictionary = projected["value"]["failure"]
-			if PROJECTOR.validate_failure(failure).get("ok", false):
-				candidate = failure
-		_gate.latch_fatal(candidate)
+		_gate.latch_fatal(failure)
 	return _gate.guard_external(&"save_checkpoint_recovery")
 
 func _capture_storage_backup(relative_path: String, validated_texts: Dictionary) -> Dictionary:
