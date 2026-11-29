@@ -634,14 +634,13 @@ func _mount_dating_captions(current: String = "Four still revealing.") -> Dictio
 	assert_has(result, "art")
 	if not result.has("caption") or not result.has("art"): return {}
 	assert_true(result.art.bind_view_preferences(_width_profile))
-	# The fixture advances the first three captions explicitly and holds the fourth mid-reveal.
-	result.caption.caption_text.set_process(false)
 	for step in 3:
 		runtime.Text.skip_text_reveal()
 		await _settle()
 		runtime.Inputs.input_block_timer.stop()
 		runtime.Inputs.handle_input()
 		await _settle()
+	result.caption.caption_text.set_process(false)
 	result.caption.set_process(false)
 	return result
 
@@ -791,6 +790,8 @@ func test_dating_review_and_hospital_scope_reset_preserve_native_text_and_histor
 	assert_eq(_native_snapshot(caption), before)
 
 func _mount_root_split_fixture() -> Dictionary:
+	# Keep the fourth caption mid-reveal until the test delivers its ordinary click.
+	runtime.Settings.settings[&"text_speed"] = 1000.0
 	var mounted := await _mount_dating_captions("Four still revealing.\nFollowing guard caption.")
 	if mounted.is_empty(): return {}
 	if mounted.layout.get_parent() != get_tree().root: mounted.layout.reparent(get_tree().root)
