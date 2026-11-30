@@ -37,7 +37,7 @@ func test_rendered_gallery_keeps_unread_shape_fixed_and_browsing_read_only() -> 
 	strip.position = Vector2(320, 656)
 	strip.size = Vector2(960, 64)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.theme = DESKTOP_THEME.build("en", 100, &"after_hours", 0.0, false, "standard", "pixel")
+	strip.theme = DESKTOP_THEME.build("en", 100, &"after_hours", false, "standard", "pixel")
 	viewport.add_child(strip)
 	strip.draw.connect(func():
 		strip.draw_rect(Rect2(0, 0, 960, 64), strip.get_theme_color("face", "Desktop"))
@@ -107,7 +107,7 @@ func test_rendered_gallery_keeps_unread_shape_fixed_and_browsing_read_only() -> 
 		for percent: int in [100, 150]:
 			assert_true(localization.set_locale(locale).ok)
 			assert_true(profile.set_preference(&"preferences.accessibility.text_size", percent).ok)
-			strip.theme = DESKTOP_THEME.build(locale.replace("_", "-"), percent, &"after_hours", 0.0, false, "standard", "pixel")
+			strip.theme = DESKTOP_THEME.build(locale.replace("_", "-"), percent, &"after_hours", false, "standard", "pixel")
 			title.text = localization.t("menu.gallery")
 			title.language = locale.replace("_", "-")
 			home.accessibility_name = "返回" if locale == "zh_HK" else "Return"

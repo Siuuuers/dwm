@@ -1,13 +1,11 @@
 extends RefCounted
 
 const CURVE := {1: 0.0, 2: 0.08, 3: 0.20, 4: 0.38, 5: 0.58, 6: 0.80, 7: 1.0}
-const ROOM_ROLES: Array[String] = ["habitat", "face", "paper", "structure", "secondary_ink", "inward_preview"]
 const COLD_DELTAS := {
 	"habitat": [-0.035, -0.015],
 	"face": [-0.05, -0.012],
 	"paper": [-0.05, -0.025],
 	"structure": [0.0, -0.016],
-	"secondary_ink": [-0.01, 0.0],
 	"inward_preview": [-0.01, 0.0],
 }
 
@@ -18,17 +16,6 @@ static func tint_for_day(day: int) -> float:
 	if day >= 7:
 		return 1.0
 	return float(CURVE[day])
-
-
-static func apply(roles: Dictionary, tint: float, high_contrast: bool = false, colour_preset: String = "standard") -> Dictionary:
-	if high_contrast or tint <= 0.0:
-		return roles
-	var result := roles.duplicate()
-	var amount := clampf(tint, 0.0, 1.0)
-	for role: String in ROOM_ROLES:
-		if roles.has(role) and roles[role] is Color:
-			result[role] = room_color(role, roles[role], amount, colour_preset)
-	return result
 
 
 static func room_color(role: String, source: Color, amount: float, colour_preset: String) -> Color:

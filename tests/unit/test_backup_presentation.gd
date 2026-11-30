@@ -138,7 +138,6 @@ func test_real_port_counts_each_invalidation_while_publication_is_queued() -> vo
 const BACKUP_THEME := preload("res://scripts/ui/backup/BackupTheme.gd")
 const DESKTOP_THEME := preload("res://scripts/ui/desktop/DesktopTheme.gd")
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
-const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
 const LOCATORS := ["autosave", "quick", "slot:1", "slot:2", "slot:3", "slot:4", "slot:5", "slot:6", "slot:7"]
 
 class FakeProfile extends RefCounted:
@@ -224,31 +223,23 @@ func test_slot_metadata_and_read_failure_display_without_restore_preparation() -
 	assert_eq(port.preparations, 0, "listing does not prepare restoration")
 	assert_eq(port.commits, 0)
 
-func test_all_authored_tuples_and_days_keep_contrast_and_protected_roles() -> void:
+func test_all_authored_tuples_keep_contrast_and_palette_roles() -> void:
 	var roles := ["habitat", "face", "paper", "paper_ink", "ink", "structure",
 		"filed", "focus", "paper_focus", "danger", "destructive"]
-	var protected := ["paper_ink", "ink", "filed", "focus", "paper_focus", "danger", "destructive"]
 	for palette: StringName in [&"after_hours", &"midnight"]:
 		for high_contrast: bool in [false, true]:
 			for preset: String in ["standard", "protan", "deutan", "tritan"]:
 				var authored: Dictionary = PALETTES.resolve(palette, high_contrast, preset)
-				for day: int in range(1, 8):
-					var backup: Theme = BACKUP_THEME.build("en", 100, palette, day, high_contrast, preset)
-					var desktop: Theme = DESKTOP_THEME.build("en", 100, palette,
-						WEEK_TINT.tint_for_day(day), high_contrast, preset)
-					assert_not_null(backup)
-					assert_eq(backup.get_color_list("Backup").size(), 11)
-					var expected: Dictionary = WEEK_TINT.apply(authored,
-						WEEK_TINT.tint_for_day(day), high_contrast, preset)
-					for role: String in roles:
-						assert_eq(backup.get_color(role, "Backup"), expected[role],
-							"%s/%s/%s/day%d/%s" % [palette, high_contrast, preset, day, role])
-						if day == 1 or high_contrast or role in protected:
-							assert_eq(backup.get_color(role, "Backup"), authored[role])
-					for role: String in ["habitat", "face", "ink", "structure", "focus"]:
-						assert_eq(backup.get_color(role, "Backup"), desktop.get_color(role, "Desktop"))
-					assert_gt(_contrast(backup.get_color("paper_ink", "Backup"), backup.get_color("paper", "Backup")), 4.5)
-					assert_gt(_contrast(backup.get_color("ink", "Backup"), backup.get_color("face", "Backup")), 4.5)
+				var backup: Theme = BACKUP_THEME.build_scene("en", 100, palette, high_contrast, preset)
+				var desktop: Theme = DESKTOP_THEME.build("en", 100, palette, high_contrast, preset)
+				assert_not_null(backup)
+				assert_eq(backup.get_color_list("Backup").size(), 11)
+				for role: String in roles:
+					assert_eq(backup.get_color(role, "Backup"), authored[role], role)
+				for role: String in ["habitat", "face", "ink", "structure", "focus"]:
+					assert_eq(backup.get_color(role, "Backup"), desktop.get_color(role, "Desktop"))
+				assert_gt(_contrast(backup.get_color("paper_ink", "Backup"), backup.get_color("paper", "Backup")), 4.5)
+				assert_gt(_contrast(backup.get_color("ink", "Backup"), backup.get_color("face", "Backup")), 4.5)
 	assert_null(BACKUP_THEME.build("en", 100, &"unknown"))
 	assert_null(BACKUP_THEME.build("en", 100, &"after_hours", 0))
 	assert_null(BACKUP_THEME.build("en", 100, &"after_hours", 8))
@@ -334,8 +325,7 @@ func test_live_preferences_and_day_change_keep_prepared_confirmation() -> void:
 	assert_eq(port.projections, after_commit_projections,
 		"deferred appearance at cancel boundary does not query records")
 	assert_eq(app.theme.get_color("face", "Backup"),
-		WEEK_TINT.apply(PALETTES.resolve(&"after_hours", false, "deutan"),
-			WEEK_TINT.tint_for_day(3), false, "deutan")["face"])
+		PALETTES.resolve(&"after_hours", false, "deutan").face)
 	assert_eq(app.selected_locator, "slot:2")
 	assert_eq(app.status_label.text, "Saved")
 

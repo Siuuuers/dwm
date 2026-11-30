@@ -19,91 +19,19 @@ func test_curve_is_zero_on_day_one_and_one_on_day_seven() -> void:
 		previous = tint
 
 
-func test_tint_zero_returns_identical_colours() -> void:
-	var roles: Dictionary = REGISTRY.resolve(&"after_hours", false, "standard")
-	var tinted: Dictionary = WEEK_TINT.apply(roles, 0.0)
-	assert_eq(tinted.size(), roles.size())
-	for role: String in roles:
-		assert_eq(tinted[role], roles[role], role)
-
-
-func test_tint_one_darkens_only_room_roles_and_keeps_hue() -> void:
-	var roles: Dictionary = REGISTRY.resolve(&"after_hours", false, "standard")
-	var tinted: Dictionary = WEEK_TINT.apply(roles, 1.0)
-	for role: String in ["face", "habitat", "paper"]:
-		assert_lt(tinted[role].ok_hsl_l, roles[role].ok_hsl_l, role + " lightness drops")
-		assert_almost_eq(tinted[role].ok_hsl_h, roles[role].ok_hsl_h, 0.02, role + " hue is kept")
-	assert_lt(tinted["structure"].ok_hsl_s, roles["structure"].ok_hsl_s, "structure loses saturation")
-	assert_almost_eq(tinted["face"].ok_hsl_l, roles["face"].ok_hsl_l - 0.05, 0.003, "face cold endpoint is L -0.05")
-	for role: String in ["ink", "paper_ink", "focus", "paper_focus", "danger", "destructive", "filed", "secondary_dark_ink"]:
-		assert_eq(tinted[role], roles[role], role + " is not a room role")
-
-
-func test_partial_tint_lands_between_the_endpoints() -> void:
-	var roles: Dictionary = REGISTRY.resolve(&"midnight", false, "standard")
-	var half: Dictionary = WEEK_TINT.apply(roles, 0.5)
-	var full: Dictionary = WEEK_TINT.apply(roles, 1.0)
-	assert_lt(half["face"].ok_hsl_l, roles["face"].ok_hsl_l)
-	assert_gt(half["face"].ok_hsl_l, full["face"].ok_hsl_l)
-
-
-func test_high_contrast_has_zero_amplitude() -> void:
+func test_room_colours_preserve_hue_and_age_monotonically() -> void:
 	for palette: StringName in [&"after_hours", &"midnight"]:
-		var roles: Dictionary = REGISTRY.resolve(palette, true, "standard")
-		var tinted: Dictionary = WEEK_TINT.apply(roles, 1.0, true, "standard")
-		for role: String in roles:
-			assert_eq(tinted[role], roles[role], "%s %s" % [palette, role])
-
-
-func test_cvd_presets_change_lightness_only() -> void:
-	for preset: String in ["protan", "deutan", "tritan"]:
-		var roles: Dictionary = REGISTRY.resolve(&"after_hours", false, preset)
-		var tinted: Dictionary = WEEK_TINT.apply(roles, 1.0, false, preset)
-		assert_lt(tinted["paper"].ok_hsl_l, roles["paper"].ok_hsl_l, preset + " paper darkens")
-		assert_almost_eq(tinted["paper"].ok_hsl_s, roles["paper"].ok_hsl_s, 0.01, preset + " paper keeps saturation")
-		assert_eq(tinted["structure"], roles["structure"], preset + " structure has only a saturation delta, so it stays exact")
-
-
-func test_apply_does_not_mutate_input_and_ignores_foreign_keys() -> void:
-	var roles := {"habitat": Color("0b0d13"), "current": Color("789083"), "label": "not a colour"}
-	var before: Color = roles["habitat"]
-	var tinted: Dictionary = WEEK_TINT.apply(roles, 0.5)
-	assert_eq(roles["habitat"], before, "input dictionary is untouched")
-	assert_ne(tinted["habitat"], before, "output habitat is tinted")
-	assert_eq(tinted["current"], Color("789083"), "non-room colour keys pass through")
-	assert_eq(tinted["label"], "not a colour", "non-colour values pass through")
-	assert_eq(tinted["habitat"].a, 1.0, "alpha is preserved")
-
-
-func test_text_contrast_holds_at_the_cold_endpoint() -> void:
-	for palette: StringName in [&"after_hours", &"midnight"]:
-		var roles: Dictionary = REGISTRY.resolve(palette, false, "standard")
-		var tinted: Dictionary = WEEK_TINT.apply(roles, 1.0)
-		assert_gt(_contrast(tinted["paper_ink"], tinted["paper"]), 4.5, str(palette) + " paper")
-		assert_gt(_contrast(tinted["ink"], tinted["face"]), 4.5, str(palette) + " face")
-
-
-func test_room_role_lightness_never_increases_across_the_week() -> void:
-	for palette: StringName in [&"after_hours", &"midnight"]:
-		var roles: Dictionary = REGISTRY.resolve(palette, false, "standard")
-		for role: String in WEEK_TINT.ROOM_ROLES:
-			var previous: float = roles[role].ok_hsl_l + 0.0001
-			for day: int in range(1, 8):
-				var tinted: Dictionary = WEEK_TINT.apply(roles, WEEK_TINT.tint_for_day(day))
-				var lightness: float = tinted[role].ok_hsl_l
-				assert_lte(lightness, previous, "%s %s day %d" % [palette, role, day])
-				previous = lightness + 0.0001
-
-
-func _contrast(a: Color, b: Color) -> float:
-	var la := _luminance(a)
-	var lb := _luminance(b)
-	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
-
-
-func _luminance(c: Color) -> float:
-	return 0.2126 * _channel(c.r) + 0.7152 * _channel(c.g) + 0.0722 * _channel(c.b)
-
-
-func _channel(v: float) -> float:
-	return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
+		for preset: String in ["standard", "protan", "deutan", "tritan"]:
+			var roles := REGISTRY.resolve(palette, false, preset)
+			for role: String in WEEK_TINT.COLD_DELTAS:
+				var source: Color = roles[role]
+				var previous := source.ok_hsl_l
+				for day: int in range(1, 8):
+					var value := WEEK_TINT.room_color(role, source, WEEK_TINT.tint_for_day(day), preset)
+					assert_lte(value.ok_hsl_l, previous + 0.0001)
+					assert_almost_eq(value.ok_hsl_h, source.ok_hsl_h, 0.02)
+					if preset != "standard":
+						assert_almost_eq(value.ok_hsl_s, source.ok_hsl_s, 0.01)
+					previous = value.ok_hsl_l
+			var face := WEEK_TINT.room_color("face", roles.face, 1.0, preset)
+			assert_almost_eq(face.ok_hsl_l, roles.face.ok_hsl_l - 0.05, 0.003)

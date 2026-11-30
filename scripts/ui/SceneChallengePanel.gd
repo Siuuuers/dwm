@@ -127,7 +127,7 @@ func refresh() -> bool:
 		dock.buttons.pause.hide()
 		for key: String in ["flag", "drag", "rules"]:
 			dock.buttons[key].reparent(toolbar, false)
-		home_button.theme = preload("res://scripts/ui/desktop/DesktopTheme.gd").build(_locale, _percent, &"midnight", 0.0, false, "standard", _font_style)
+		home_button.theme = preload("res://scripts/ui/desktop/DesktopTheme.gd").build(_locale, _percent, &"midnight", false, "standard", _font_style)
 		home_button.accessibility_name = {"en": "Home", "zh_CN": "主頁", "zh_HK": "主頁", "ja": "ホーム", "ko": "홈"}.get(_locale.replace("-", "_"), "Home")
 		home_button.tooltip_text = home_button.accessibility_name
 		worksheet.set_footer_host(toolbar)

@@ -168,8 +168,8 @@ func _request(action: String) -> Dictionary:
 	_condition = prepared.value.condition
 	if action == "load":
 		edge.clear_status()
-		var modal_theme := BACKUP_THEME.build(_surface._locale, _surface._percent,
-			&"midnight" if _surface._palette == "Midnight" else &"after_hours", _surface._day,
+		var modal_theme := BACKUP_THEME.build_scene(_surface._locale, _surface._percent,
+			&"midnight" if _surface._palette == "Midnight" else &"after_hours",
 			_surface._high_contrast, _surface._colour_preset, _surface._font_style)
 		var request := BackupApp.quick_load_confirmation(prepared.value.record, _surface._locale, modal_theme)
 		var shown: Dictionary = _surface.present_quick_confirmation(request, _confirm_load, _cancel_load)

@@ -41,7 +41,6 @@ var _percent := 100
 var _font_style := "pixel"
 var _palette := "AfterHours"
 var _colour_preset := "standard"
-var _day := 1
 var _copy := {"continue":"Continue","backup":"Backup","settings":"Settings","return":"Return to Title",
 	"title":"Pause","question":"Return to title?","warning":"No new save will be made. Unsaved progress will be left behind.","cancel":"Cancel","back":"Back"}
 
@@ -139,8 +138,8 @@ func _build_confirmation() -> void:
 	return_button.focus_neighbor_left = return_button.get_path()
 	return_button.focus_neighbor_right = return_button.get_path_to(cancel_button)
 
-func configure_presentation(locale: String, percent: int, palette: String = "AfterHours", high_contrast: bool = false, colour_preset: String = "standard", large_targets: bool = false, day: int = 1, font_style: String = "pixel") -> bool:
-	var candidate := PRESENTATION.build(locale,percent,palette,high_contrast,colour_preset,day,font_style)
+func configure_presentation(locale: String, percent: int, palette: String = "AfterHours", high_contrast: bool = false, colour_preset: String = "standard", large_targets: bool = false, font_style: String = "pixel") -> bool:
+	var candidate := PRESENTATION.build(locale,percent,palette,high_contrast,colour_preset,font_style)
 	if candidate == null or not _can_measure(_copy,candidate): return false
 	_locale = locale
 	_percent = percent
@@ -149,7 +148,6 @@ func configure_presentation(locale: String, percent: int, palette: String = "Aft
 	_high_contrast = high_contrast
 	_colour_preset = colour_preset
 	_large_targets = large_targets
-	_day = day
 	theme = candidate
 	for host: Control in _hosts.values():
 		_apply_host_presentation(host)
@@ -212,7 +210,7 @@ func _mount_host(id: StringName) -> void:
 
 func _apply_host_presentation(host: Control) -> void:
 	if host.has_method("configure_run_presentation"):
-		host.configure_run_presentation(&"midnight" if _palette == "Midnight" else &"after_hours", _day)
+		host.configure_run_presentation(&"midnight" if _palette == "Midnight" else &"after_hours", 1)
 
 func open_surface() -> void:
 	if not is_node_ready() or _opened: return

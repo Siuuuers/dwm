@@ -86,7 +86,7 @@ func set_presentation(locale: String, percent: int, font_style: String = "pixel"
 	if not COPY.has(normalized) or percent not in [100,125,150] or font_style not in ["pixel","readable"]: return
 	_locale = normalized
 	accessibility_live = DisplayServer.LIVE_OFF
-	theme = PRESENTATION.build(_locale,percent,&"after_hours",0.0,false,"standard",font_style)
+	theme = PRESENTATION.build(_locale,percent,&"after_hours",false,"standard",font_style)
 	if not key.is_empty() and _announced:
 		text = _status_text()
 		accessibility_name = text

@@ -1,7 +1,6 @@
 extends RefCounted
 
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
-const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
 
 
 static func resolve(palette: StringName, day: int = 1, high_contrast: bool = false,
@@ -17,17 +16,12 @@ static func _resolve_context(palette: StringName, day: Variant = 1, high_contras
 	var authored: Dictionary = PALETTES.resolve(palette, high_contrast, colour_preset)
 	if authored.is_empty():
 		return {}
-	var room: Dictionary = WEEK_TINT.apply({
-		"face": authored.face,
-		"paper": authored.paper,
-		"inward_preview": authored.inward_preview,
-	}, (0.0 if scene else WEEK_TINT.tint_for_day(day)), high_contrast, colour_preset)
 	return {
 		"ink": authored.paper_ink,
-		"instrument": room.face,
+		"instrument": authored.face,
 		"bone": authored.ink,
-		"paper": room.paper,
-		"plum": room.inward_preview,
+		"paper": authored.paper,
+		"plum": authored.inward_preview,
 		"filed": authored.filed,
 		"void": Color("0b0d13"),
 		"gold": authored.focus,
