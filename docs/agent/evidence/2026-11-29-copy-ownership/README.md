@@ -200,7 +200,7 @@ The first-party player scripts at c7404e7f contained 397 shallow duplicate sites
 
 The catalogues and UI still expose accessible palette and font choices. Save and restore still preserve Shop quantities, currency and historical receipts. Replacing the remaining sites mechanically would give some consumers a writable alias or move the copy into another operation.
 
-In a focused reading-fork comparison, seven alternating batches of 2,000 forks took a median 8.97 µs per fork before and 8.90 µs after. Board generation produced identical boards and receipts across the same 900 seeds. The three difficulty tiers had median generation times of 383/388, 997/1,004 and 1,788/1,807 µs before/after. Neither check showed a speedup worth claiming. Repeated input polling improved only in a synthetic case with 50 reads per state. At one or ten reads the candidate was slightly slower.
+In a focused reading-fork comparison, seven alternating batches of 2,000 forks took a median 8.97 µs per fork before and 8.90 µs after. Board generation produced identical boards and receipts across 900 timed cases. The harness reused 300 numbered inputs at each of three settings (8×8 with 10 mines, 16×16 with 40 mines and 22×22 with 99 mines), varying the first reveal as well. Each setting also had an untimed warmup. The three difficulty tiers had median generation times of 383/388, 997/1,004 and 1,788/1,807 µs before/after. Neither check showed a speedup worth claiming. Repeated input polling improved only in a synthetic case with 50 reads per state. At one or ten reads the candidate was slightly slower.
 
 ### Rendered Linux launch comparison for the shallow-copy pass
 
@@ -241,3 +241,5 @@ Ten additional fresh-profile pairs recorded elapsed time at nine points in the s
 The rendered authored-week create, load and replay checks passed 3,822, 3,054 and 297 assertions respectively. The rendered Shop and Challenge checks passed 211 and 46. The test revision and the timed revision have identical production scripts and scenes.
 
 To check the effect of checkout location, the uninstrumented revisions then swapped worktrees and reused the imported assets in each location. After one warmup per revision, eight alternating fresh-profile pairs gave median usable title times of 1,979/1,997 ms and full startup times of 3,827/3,884 ms (baseline/candidate). Each revision finished full startup sooner in four pairs. The original 209 ms gap did not repeat at the same size. Baseline still had the lower fresh-start median, and the measurements do not justify merging the batch for launch speed.
+
+The subsequent transport-button change removes one additional UI copy (215 remaining on the combined branch). The button holds the original contact generations until none are still pressed. Re-pressing a released control gets a new generation.
