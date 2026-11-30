@@ -217,7 +217,7 @@ func after_each() -> void:
 
 
 func test_pull_composes_read_only_public_facts_without_spending_or_allocating() -> void:
-	state.check_and_claim_minesweeper_task_rewards({"task_ids": ["complete_beginner"]})
+	state.minesweeper_task_rewards_claimed = {"complete_beginner": true}
 	var before: Dictionary = state.capture_run_gameplay()
 	var board_before: Dictionary = coordinator.get_state().value
 	var counter_before: int = root_store.next_counter

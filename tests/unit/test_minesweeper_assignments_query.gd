@@ -7,11 +7,6 @@ const UNAVAILABLE := {"ok": false, "code": &"minesweeper_assignments_unavailable
 
 class StateFixture extends RefCounted:
 	var minesweeper_task_rewards_claimed: Variant = {}
-	var mutation_calls := 0
-
-	func check_and_claim_minesweeper_task_rewards(_result: Dictionary) -> Array:
-		mutation_calls += 1
-		return []
 
 
 class CatalogFixture extends RefCounted:
@@ -24,15 +19,14 @@ class CatalogFixture extends RefCounted:
 func test_real_owner_receipts_project_in_registry_order_without_mutation() -> void:
 	var state := GAME_STATE.new()
 	state.reset_game()
-	state.check_and_claim_minesweeper_task_rewards({"task_ids": [
-		"complete_beginner", "complete_intermediate", "complete_expert", "foresight_finish",
-	]})
+	state.minesweeper_task_rewards_claimed = {"complete_beginner": true, "complete_intermediate": true,
+		"complete_expert": true, "foresight_finish": true, "win_win_win": true}
 	var before: Dictionary = state.capture_run_gameplay()
 	watch_signals(state)
 	var result: Dictionary = QUERY.from_sources(state, CATALOG.new())
 	assert_eq(result, {"ok": true, "value": [true, true, true, false, true, false, false, false, true]})
 	assert_eq(state.capture_run_gameplay(), before, "Inspection does not claim, award, or mutate gameplay.")
-	assert_signal_not_emitted(state, "minesweeper_reward_changed")
+	assert_signal_not_emitted(state, "coins_changed")
 	state.free()
 
 
@@ -58,7 +52,6 @@ func test_membership_is_owner_truth_and_all_tiers_is_never_inferred() -> void:
 		"ok": true, "value": [true, true, true, false, false, false, false, false, false],
 	})
 	assert_eq(state.minesweeper_task_rewards_claimed, before)
-	assert_eq(state.mutation_calls, 0, "The query never invokes a claim or save API.")
 
 
 func test_missing_sources_and_malformed_maps_fail_without_partial_truth() -> void:
@@ -71,7 +64,6 @@ func test_missing_sources_and_malformed_maps_fail_without_partial_truth() -> voi
 	for malformed: Variant in [null, [], "private receipt", 1]:
 		state.minesweeper_task_rewards_claimed = malformed
 		assert_eq(QUERY.from_sources(state, catalog), UNAVAILABLE)
-	assert_eq(state.mutation_calls, 0)
 
 
 func test_malformed_catalogs_fail_without_ids_or_partial_claims() -> void:
@@ -94,4 +86,3 @@ func test_malformed_catalogs_fail_without_ids_or_partial_claims() -> void:
 			"dictionary": rows[8] = {"id": "win_win_win"}
 		catalog.rows = rows
 		assert_eq(QUERY.from_sources(state, catalog), UNAVAILABLE, corruption)
-	assert_eq(state.mutation_calls, 0)

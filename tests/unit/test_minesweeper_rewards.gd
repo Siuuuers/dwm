@@ -24,22 +24,9 @@ func _fixtures() -> Array:
 	return (parsed as Dictionary).get("fixtures", []) as Array
 
 
-func test_app_finish_rewards_money() -> void:
-	game.start_minesweeper_app_round("beginner")
-	game.finish_minesweeper_app_round({"context": "app", "difficulty": "beginner", "outcome": "cleared"})
-	assert_eq(game.money, 6, "beginner cleared = +6")
-
-
-func test_exploded_still_rewards() -> void:
-	game.start_minesweeper_app_round("beginner")
-	game.finish_minesweeper_app_round({"context": "app", "difficulty": "beginner", "outcome": "exploded"})
-	assert_eq(game.money, 1, "beginner exploded = +1")
-
-
-func test_dating_context_no_app_money() -> void:
-	var before := game.money
-	game.finish_minesweeper_app_round({"context": "dating", "difficulty": "expert", "outcome": "perfect"})
-	assert_eq(game.money, before, "dating-context finish rewards no app money")
+func test_beginner_rewards_for_clear_and_explosion() -> void:
+	assert_eq(game.calculate_minesweeper_money_reward({"difficulty": "beginner", "outcome": "cleared"}).money, 6)
+	assert_eq(game.calculate_minesweeper_money_reward({"difficulty": "beginner", "outcome": "exploded"}).money, 1)
 
 
 func test_daily_cap_enforced() -> void:
@@ -54,22 +41,6 @@ func test_cap_grows_with_supportz() -> void:
 	game.minesweeper_money_earned_today = 108
 	var r := game.calculate_minesweeper_money_reward({"difficulty": "expert", "outcome": "perfect"})
 	assert_true(int(r["money"]) > 0, "extra playable round raises the daily cap above 108")
-
-
-func test_task_reward_once_only() -> void:
-	game.check_and_claim_minesweeper_task_rewards({"task_ids": ["complete_beginner"]})
-	assert_eq(game.coins, 1)
-	game.check_and_claim_minesweeper_task_rewards({"task_ids": ["complete_beginner"]})
-	assert_eq(game.coins, 1, "same task never awards a second coin")
-
-
-func test_win_win_win_claimable_once() -> void:
-	game.check_and_claim_minesweeper_task_rewards({"task_ids": ["complete_beginner"]})
-	game.check_and_claim_minesweeper_task_rewards({"task_ids": ["complete_intermediate"]})
-	game.check_and_claim_minesweeper_task_rewards({"task_ids": ["complete_expert"]})
-	assert_true(game.minesweeper_task_rewards_claimed.has("win_win_win"), "win_win_win auto-claims when all three completes achieved")
-	assert_eq(game.coins, 4, "3 completes + win_win_win = 4 coins")
-	assert_true(game.coins <= 9, "total coins never exceed the cap of 9")
 
 
 # ---- Task 2 fixture traversal (dwm-p2r.9 Plan 06) ----

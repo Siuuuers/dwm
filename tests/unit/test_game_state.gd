@@ -87,17 +87,6 @@ func test_round_floor_defaults() -> void:
 	assert_eq(GameState.get_minesweeper_total_playable_rounds(), 2)
 
 
-func test_two_app_rounds_without_supportz() -> void:
-	assert_true(GameState.can_start_minesweeper_app_round())
-	GameState.start_minesweeper_app_round("beginner")
-	assert_eq(GameState.get_minesweeper_display_rounds_left(), 1)
-	GameState.finish_minesweeper_app_round({"context": "app", "difficulty": "beginner", "outcome": "cleared"})
-	GameState.start_minesweeper_app_round("beginner")
-	assert_eq(GameState.get_minesweeper_display_rounds_left(), 0)
-	GameState.finish_minesweeper_app_round({"context": "app", "difficulty": "beginner", "outcome": "cleared"})
-	assert_false(GameState.can_start_minesweeper_app_round(), "cannot start a third without Supportz")
-
-
 func test_one_supportz_gives_three_rounds() -> void:
 	GameState.change_minesweeper_round_floor(-1)
 	assert_eq(GameState.minesweeper_round_floor, -1)

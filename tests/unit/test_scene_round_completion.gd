@@ -79,6 +79,18 @@ func test_perfect_task_claims_share_existing_once_only_rules() -> void:
 			assert_eq(game.coins, result.value.gameplay.coins)
 	game.free()
 
+func test_perfect_finishes_across_all_tiers_award_nine_coins_once() -> void:
+	var game := GAME.new()
+	game.reset_game()
+	var board := _terminal(true)
+	for difficulty: String in ["beginner", "intermediate", "expert", "expert"]:
+		var result := game._prepare_scene_round_reward(difficulty, board)
+		assert_true(result.ok, str(result))
+		if result.ok: game._apply_gameplay_silent(result.value.gameplay)
+	assert_true(game.minesweeper_task_rewards_claimed.has("win_win_win"))
+	assert_eq(game.coins, 9)
+	game.free()
+
 func test_completion_receipt_authenticates_board_and_reward_and_requires_admission() -> void:
 	var fixture := FIXTURE.new()
 	fixture.before_each()

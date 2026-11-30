@@ -18,11 +18,6 @@ const CONDITION_SEQUELA := "sequela"
 const AFFECTION_MIN := -4
 const AFFECTION_MAX := 10
 
-const _MINESWEEPER_TASK_IDS := [
-	"complete_beginner", "complete_intermediate", "complete_expert",
-	"no_flag_finish", "foresight_finish", "perfect_beginner",
-	"perfect_intermediate", "perfect_expert", "win_win_win",
-]
 const _MINESWEEPER_MONEY_REWARD := {
 	"beginner": {
 		"exploded": {"money": 1, "pressure": 0},
@@ -51,7 +46,6 @@ signal date_unlocks_changed()
 signal chat_changed(friend_id: String)
 signal unread_friend(result: Dictionary)
 signal minesweeper_rounds_changed(rounds_left: int, max_rounds: int)
-signal minesweeper_reward_changed(result: Dictionary)
 signal daily_state_reset()
 signal save_relevant_state_changed()
 
@@ -110,7 +104,6 @@ var minesweeper_rounds_left: int
 var minesweeper_rng_seed: int = 0
 var minesweeper_app_rounds_finished_today: int
 var minesweeper_selected_difficulty: String
-var unfinished_minesweeper_result: Dictionary
 var minesweeper_money_earned_today: int
 var minesweeper_task_rewards_claimed: Dictionary
 
@@ -196,7 +189,6 @@ func reset_game() -> void:
 	minesweeper_rounds_left = 2
 	minesweeper_app_rounds_finished_today = 0
 	minesweeper_selected_difficulty = "beginner"
-	unfinished_minesweeper_result = {}
 	minesweeper_money_earned_today = 0
 	minesweeper_task_rewards_claimed = {}
 
@@ -377,64 +369,10 @@ func change_minesweeper_round_floor(delta: int) -> bool:
 	return true
 
 
-func can_start_minesweeper_app_round() -> bool:
-	return get_stat(STAT_MOTIVATION) > 0 \
-		and minesweeper_rounds_left > minesweeper_round_floor \
-		and unfinished_minesweeper_result.is_empty()
-
-
-func consume_minesweeper_app_round() -> bool:
-	if not can_start_minesweeper_app_round():
-		return false
-	minesweeper_rounds_left -= 1
-	change_stat(STAT_MOTIVATION, -1)
-	emit_signal("minesweeper_rounds_changed", get_minesweeper_display_rounds_left(), get_minesweeper_display_rounds_max())
-	return true
-
-
-func start_minesweeper_app_round(difficulty: String) -> Dictionary:
-	if not can_start_minesweeper_app_round():
-		return {}
-	minesweeper_selected_difficulty = difficulty
-	consume_minesweeper_app_round()
-	unfinished_minesweeper_result = {
-		"context": "app",
-		"difficulty": difficulty,
-	}
-	return unfinished_minesweeper_result
-
-
-func finish_minesweeper_app_round(result: Dictionary) -> void:
-	if result.get("context", "") != "app":
-		return
-	unfinished_minesweeper_result = {}
-	minesweeper_app_rounds_finished_today += 1
-
-	var reward: Dictionary = apply_minesweeper_money_reward(result)
-	check_and_claim_minesweeper_task_rewards(result)
-
-	var effect_ids: Array = result.get("effect_ids", [])
-	if not effect_ids.is_empty():
-		_apply_effect_ids(effect_ids)
-
-
-	emit_signal("minesweeper_rounds_changed", get_minesweeper_display_rounds_left(), get_minesweeper_display_rounds_max())
-	emit_signal("minesweeper_reward_changed", reward)
-	emit_signal("save_relevant_state_changed")
-
-
-func clear_unfinished_minesweeper_round() -> void:
-	unfinished_minesweeper_result = {}
-
-
 func calculate_minesweeper_money_reward(result: Dictionary) -> Dictionary:
-	return _round_money_reward(result, minesweeper_round_floor, minesweeper_money_earned_today)
-
-
-static func _round_money_reward(result: Dictionary, floor_value: int, earned_today: int) -> Dictionary:
-	var extra_rounds := maxi(0, MINESWEEPER_BASE_ROUNDS - floor_value - 2)
+	var extra_rounds := maxi(0, -minesweeper_round_floor)
 	var cap := MINESWEEPER_MONEY_DAILY_CAP_BASE + MINESWEEPER_MONEY_DAILY_CAP_PER_EXTRA_ROUND * extra_rounds
-	var remaining := maxi(0, cap - earned_today)
+	var remaining := maxi(0, cap - minesweeper_money_earned_today)
 	var difficulty: String = result.get("difficulty", "")
 	var outcome: String = result.get("outcome", "")
 	if outcome == "no_flag" or outcome == "foresight":
@@ -449,37 +387,17 @@ static func _round_money_reward(result: Dictionary, floor_value: int, earned_tod
 	return {"money": money_amount, "pressure": pressure_delta, "capped": capped, "remaining_cap": remaining}
 
 
-func apply_minesweeper_money_reward(result: Dictionary) -> Dictionary:
-	var reward: Dictionary = calculate_minesweeper_money_reward(result)
-	var amount: int = int(reward.get("money", 0))
-	if amount > 0:
-		change_money(amount)
-		minesweeper_money_earned_today += amount
-	var pressure_delta: int = int(reward.get("pressure", 0))
-	if pressure_delta != 0:
-		change_stat(STAT_PRESSURE, pressure_delta)
-	return reward
-
-
 static func _new_round_task_claims(tasks: Array, existing: Dictionary) -> Dictionary:
 	var grants := {}
 	for task: Variant in tasks:
 		if existing.size() + grants.size() >= MINESWEEPER_TASK_COIN_TOTAL_CAP: break
-		if _MINESWEEPER_TASK_IDS.has(task) and not existing.has(task):
+		if not existing.has(task):
 			grants[task] = true
 	if existing.size() + grants.size() < MINESWEEPER_TASK_COIN_TOTAL_CAP and not existing.has("win_win_win"):
 		for task: String in ["complete_beginner", "complete_intermediate", "complete_expert"]:
 			if not existing.has(task) and not grants.has(task): return grants
 		grants["win_win_win"] = true
 	return grants
-
-
-func check_and_claim_minesweeper_task_rewards(result: Dictionary) -> Array:
-	var grants := _new_round_task_claims(result.get("task_ids", []), minesweeper_task_rewards_claimed)
-	for task: String in grants:
-		minesweeper_task_rewards_claimed[task] = true
-		change_coins(1)
-	return grants.keys()
 
 
 func _prepare_scene_round_reward(difficulty: String, board: Dictionary) -> Dictionary:
@@ -551,12 +469,6 @@ func store_dating_challenge_state(candidate: Dictionary) -> Dictionary:
 	_READ_ONLY.freeze(candidate)
 	route_context["active_dating_challenge"] = candidate
 	return {"ok": true, "code": &"ok", "value": {"stored": true}, "receipt": {}}
-
-
-func _apply_effect_ids(effect_ids: Array) -> void:
-	var er: Node = get_node_or_null("/root/EffectResolver")
-	if er != null and er.has_method("apply_effect_ids"):
-		er.apply_effect_ids(effect_ids, "GameState")
 
 
 func _sorted_pair_key(a: String, b: String) -> String:
@@ -2277,7 +2189,6 @@ func _commit_scene_target_owned() -> Dictionary:
 		if not adopted_lifecycle.get("ok", false): return _scene_event_fatal(&"scene_day_lifecycle_adoption_failed")
 		_READ_ONLY.freeze(candidate.desktop)
 		_desktop_snapshot = candidate.desktop
-		unfinished_minesweeper_result = {}
 		_apply_gameplay_silent(_SCENE_DAY_COUNTERS)
 	candidate.gameplay.scene_choices.make_read_only()
 	scene_choices = candidate.gameplay.scene_choices
