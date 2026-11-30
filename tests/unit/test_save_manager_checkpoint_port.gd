@@ -115,9 +115,7 @@ func test_restart_preserves_completed_post_result_autosave() -> void:
 ## law on real SaveManager + JsonFileStorage + CheckpointJournal wiring.
 
 const DOCUMENT_SCHEMA := preload("res://scripts/infrastructure/save/SaveDocumentSchema.gd")
-## The exact sentinel strings the port substitutes for the spliced bundles. Their canonical
-## emission is "\u0001dwm-splice-current\u0001" / "\u0001dwm-splice-journal-<i>\u0001" with the
-## control character escaped, so a snapshot string equal to a sentinel emits the same token.
+## Existing saves may contain strings matching the former writer placeholders.
 const SPLICE_SENTINELS := ["\u0001dwm-splice-current\u0001", "\u0001dwm-splice-journal-0\u0001",
 	"\u0001dwm-splice-journal-1\u0001"]
 

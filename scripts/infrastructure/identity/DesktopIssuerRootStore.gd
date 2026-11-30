@@ -184,11 +184,7 @@ func issue(purpose: StringName) -> Dictionary:
 		return _failed(&"unknown_purpose", String(purpose))
 	var counter := int(_document["next_counter"])
 	var receipt := _mint_receipt(str(_document["namespace"]), counter, String(purpose), null)
-	var document := _document.duplicate()
-	document.receipts = _document.receipts.duplicate()
-	document.receipts[receipt.receipt_id] = receipt
-	document.next_counter = counter + 1
-	var written := _write_issued_document(document, receipt)
+	var written := _write_issued_document(receipt)
 	if not written.get("ok", false):
 		return written
 	return _issued(receipt)
@@ -202,14 +198,19 @@ func issue_deferred(purpose: StringName) -> Dictionary:
 		return _failed(&"unknown_purpose", String(purpose))
 	var counter := int(_document["next_counter"])
 	var receipt := _mint_receipt(str(_document["namespace"]), counter, String(purpose), null)
-	if _document.is_read_only():
-		_document = _document.duplicate()
-		_document.receipts = _document.receipts.duplicate()
-	var receipts: Dictionary = _document["receipts"]
-	receipts[str(receipt["receipt_id"])] = receipt
-	_document["next_counter"] = counter + 1
+	_document = _with_issued_receipt(receipt)
 	_adopt_deferred(receipt)
 	return _issued(receipt)
+
+
+func _with_issued_receipt(receipt: Dictionary, stage_write: bool = false) -> Dictionary:
+	var document := _document
+	if stage_write or document.is_read_only():
+		document = document.duplicate()
+		document.receipts = document.receipts.duplicate()
+	document.receipts[receipt.receipt_id] = receipt
+	document.next_counter = int(receipt.counter) + 1
+	return document
 
 
 static func _issued(receipt: Dictionary) -> Dictionary:
@@ -395,27 +396,27 @@ func _write_document(document: Dictionary) -> Dictionary:
 	return {"ok": true}
 
 
-func _write_issued_document(document: Dictionary, receipt: Dictionary) -> Dictionary:
+func _write_issued_document(receipt: Dictionary) -> Dictionary:
 	if _canonical_field_values.is_empty():
-		return _write_document(document)
+		return _write_document(_with_issued_receipt(receipt, true))
 	var receipt_id := str(receipt["receipt_id"])
 	var encoded_id: Dictionary = _CANONICAL_WRITER.stringify(receipt_id)
 	var encoded_receipt: Dictionary = _CANONICAL_WRITER.stringify(receipt)
 	if not encoded_id.get("ok", false) or not encoded_receipt.get("ok", false):
 		return _failed(&"root_serialization_failed", "canonical receipt write refused")
 	var entry := str(encoded_id["value"]) + ":" + str(encoded_receipt["value"])
-	var text := _compose_issue_document(document, receipt_id, entry)
+	var text := _compose_issue_document(int(receipt.counter) + 1, receipt_id, entry)
 	if text.is_empty():
-		return _write_document(document)
+		return _write_document(_with_issued_receipt(receipt, true))
 	_remember_write_text(text)
 	var written: Dictionary = _storage.call(
 		&"write_atomic", ROOT_DOCUMENT_PATH, text, Callable(self, "_parse_known_write_document"), true
 	)
 	if not written.get("ok", false):
 		return _storage_failure(written, &"root_write_failed")
-	_document = document
+	_document = _with_issued_receipt(receipt)
 	_canonical_receipt_entries[receipt_id] = entry
-	_canonical_field_values["next_counter"] = str(int(document["next_counter"]))
+	_canonical_field_values["next_counter"] = str(_document.next_counter)
 	_pending_flush = false
 	return {"ok": true}
 
@@ -438,7 +439,7 @@ func _adopt_deferred(receipt: Dictionary) -> void:
 func _write_pending_document() -> Dictionary:
 	if _canonical_field_values.is_empty():
 		return _write_document(_document)
-	var text := _compose_issue_document(_document)
+	var text := _compose_issue_document(int(_document.next_counter))
 	if text.is_empty():
 		return _write_document(_document)
 	_remember_write_text(text)
@@ -451,14 +452,14 @@ func _write_pending_document() -> Dictionary:
 	return {"ok": true}
 
 
-func _compose_issue_document(document: Dictionary, new_id: String = "", new_entry: String = "") -> String:
+func _compose_issue_document(next_counter: int, new_id: String = "", new_entry: String = "") -> String:
 	var receipt_ids: Array = _canonical_receipt_entries.keys()
 	if not new_id.is_empty(): receipt_ids.append(new_id)
 	receipt_ids.sort()
 	var encoded_receipts := PackedStringArray()
 	for receipt_id: Variant in receipt_ids:
 		encoded_receipts.append(new_entry if receipt_id == new_id else str(_canonical_receipt_entries[receipt_id]))
-	var keys: Array = document.keys()
+	var keys: Array = _document.keys()
 	keys.sort()
 	var fields := PackedStringArray()
 	for key: Variant in keys:
@@ -470,7 +471,7 @@ func _compose_issue_document(document: Dictionary, new_id: String = "", new_entr
 		if name == "receipts":
 			encoded_value = "{" + ",".join(encoded_receipts) + "}"
 		elif name == "next_counter":
-			encoded_value = str(int(document[name]))
+			encoded_value = str(next_counter)
 		elif _canonical_field_values.has(name):
 			encoded_value = str(_canonical_field_values[name])
 		else:

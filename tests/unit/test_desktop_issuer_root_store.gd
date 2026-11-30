@@ -204,7 +204,7 @@ func test_day_advance_allocation_receipts_defaults_to_an_empty_map() -> void:
 		"the transaction-keyed map is independently empty on a fresh root")
 
 
-func test_capture_stays_read_only_across_deferred_issue() -> void:
+func test_captured_roots_stay_stable_across_deferred_and_durable_issue() -> void:
 	var document := _opened_document()
 	if document.is_empty():
 		return
@@ -214,7 +214,11 @@ func test_capture_stays_read_only_across_deferred_issue() -> void:
 	assert_true(_store.issue_deferred(&"run_id").ok)
 	assert_eq(document.next_counter, 1)
 	assert_eq(document.receipts, {})
-	assert_eq(_captured_document().next_counter, 2)
+	var deferred := _captured_document()
+	assert_true(_store.issue(&"transaction_id").ok)
+	assert_eq(deferred.next_counter, 2)
+	assert_eq(deferred.receipts.size(), 1)
+	assert_eq(_reloaded_document().next_counter, 3)
 
 
 # ---------------------------------------------------------------------------------------------

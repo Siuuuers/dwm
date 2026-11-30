@@ -24,8 +24,6 @@ const DISK_WRITES := [
 	{"kind": &"autosave", "reason": &"automatic"},
 ]
 const AUTOSAVE_RELATIVE_PATH := "autosave.json"
-const SPLICE_SENTINEL_CURRENT := "\u0001dwm-splice-current\u0001"
-const SPLICE_SENTINEL_JOURNAL := "\u0001dwm-splice-journal-%d\u0001"
 
 var _gate: Object = null
 var _save_manager: Object = null
@@ -352,10 +350,8 @@ func _splice_autosave_text(document: Dictionary, current_text: String,
 	var earlier: Variant = document.get("recovery_journal")
 	if typeof(earlier) != TYPE_ARRAY:
 		return ""
-	var replacements: Array = [[SPLICE_SENTINEL_CURRENT, current_text]]
-	var sentinels: Array = []
-	for index: int in range((earlier as Array).size()):
-		var bundle: Variant = (earlier as Array)[index]
+	var journal_text := PackedStringArray()
+	for bundle: Variant in earlier:
 		if typeof(bundle) != TYPE_DICTIONARY \
 				or typeof((bundle as Dictionary).get("snapshot")) != TYPE_DICTIONARY:
 			return ""
@@ -368,35 +364,24 @@ func _splice_autosave_text(document: Dictionary, current_text: String,
 			return ""
 		proven_journal.append(retained)
 		proven_documents.append(_journal().get_retained_bundle_document(checkpoint_id))
-		var sentinel: String = SPLICE_SENTINEL_JOURNAL % index
-		sentinels.append(sentinel)
-		replacements.append([sentinel, remembered])
-	var envelope := document.duplicate()
-	envelope["current_snapshot"] = SPLICE_SENTINEL_CURRENT
-	envelope["recovery_journal"] = sentinels
-	var emitted: Dictionary = CANONICAL_JSON.stringify(envelope)
-	if not emitted.get("ok", false):
-		return ""
-	var envelope_text := str(emitted["value"])
-	var spans: Array = []
-	for replacement: Array in replacements:
-		var token_emitted: Dictionary = CANONICAL_JSON.stringify(replacement[0])
-		if not token_emitted.get("ok", false):
-			return ""
-		var token := str(token_emitted["value"])
-		var at := envelope_text.find(token)
-		if at < 0 or envelope_text.find(token, at + 1) >= 0:
-			return ""
-		spans.append([at, at + token.length(), str(replacement[1])])
-	spans.sort_custom(func(left: Array, right: Array) -> bool: return int(left[0]) < int(right[0]))
-	var parts := PackedStringArray()
-	var cursor := 0
-	for span: Array in spans:
-		parts.append(envelope_text.substr(cursor, int(span[0]) - cursor))
-		parts.append(str(span[2]))
-		cursor = int(span[1])
-	parts.append(envelope_text.substr(cursor))
-	return "".join(parts)
+		journal_text.append(remembered)
+	var fields := PackedStringArray()
+	var keys := document.keys()
+	for key: Variant in keys:
+		if typeof(key) != TYPE_STRING: return ""
+	keys.sort()
+	for key: String in keys:
+		var text: String
+		match key:
+			"current_snapshot": text = current_text
+			"recovery_journal": text = "[" + ",".join(journal_text) + "]"
+			"kind", "saved_time", "schema_version", "slot_id":
+				var encoded := CANONICAL_JSON.stringify(document[key])
+				if not encoded.ok: return ""
+				text = encoded.value
+			_: return ""
+		fields.append('"%s":%s' % [key, text])
+	return "{" + ",".join(fields) + "}"
 
 
 static func _profile_phase(profile: Dictionary, phase: String, started_us: int) -> int:
