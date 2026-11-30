@@ -312,6 +312,7 @@ func prepare_causal_day_advance(request: Dictionary) -> Dictionary:
 		return _committed_record(recorded)
 	var counter := int(_document.next_counter)
 	return {"ok": true, "value": {"allocation_key": key, "root_next_counter": counter,
+		"root_before_fingerprint": _root_fingerprint(_document),
 		"target_causal_day_instance_issuer_receipt": _mint_receipt(
 			str(_document.namespace), counter, "causal_day_instance", null)}}
 

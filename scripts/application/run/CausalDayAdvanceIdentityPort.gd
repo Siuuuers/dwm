@@ -114,11 +114,11 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 			&"causal_day_advance_source_resolution_receipt_id_invalid",
 			"source_resolution_receipt.receipt_id")
 
-	var before: Dictionary = _identity_issuer.call(&"capture_root")
+	var before: Dictionary = _identity_issuer.capture_allocations()
 	if not before.get("ok", false):
 		return before
-	var before_root: Dictionary = before["value"]
-	var tuple_ok := _ensure_source_tuple_uniqueness(request, before_root)
+	var allocations: Dictionary = before.value
+	var tuple_ok := _ensure_source_tuple_uniqueness(request, allocations)
 	if not tuple_ok.get("ok", false):
 		return tuple_ok
 
@@ -133,7 +133,7 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 	if not request_sha256.get("ok", false):
 		return request_sha256
 	var allocation_key := _day_advance_key(resolution_kind, source_resolution_receipt_id)
-	var existing: Dictionary = before_root.get("day_advance_allocation_receipts", {})
+	var existing: Dictionary = allocations.day_advance_allocation_receipts
 	if existing.has(allocation_key):
 		var recorded: Dictionary = existing[allocation_key]
 		if str(recorded.get("request_sha256", "")) != str(request_sha256["value"]):
@@ -196,7 +196,7 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 		"target_causal_day_instance": str(target_receipt.get("token", "")),
 		"target_causal_day_instance_issuer_receipt": target_receipt,
 		"request_sha256": str(request_sha256["value"]),
-		"root_before_fingerprint": _sha256(before_root).get("value", ""),
+		"root_before_fingerprint": root_candidate.root_before_fingerprint,
 		"counter_start": counter_start,
 		"counter_end": counter_start + 1,
 		"disposition": DISPOSITION_ALLOCATED,
