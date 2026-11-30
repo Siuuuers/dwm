@@ -346,3 +346,9 @@ The compatibility checks included a visited-only line, two variants on the same 
 | Change and persist one preference in that file | 4.773 ms | 4.763 ms |
 
 Godot 4.6.3 ran both versions on Linux with local filesystem storage and alternating build order. Medians use five measured pairs following two warm-up pairs. The timing includes the real filesystem transaction. Repeating an already saved preference skipped the disk write in both builds (89 and 94 µs on the completed week). An independent JSON comparison reconstructed all witness hashes and matched every logical field in 32 pairs of files. This benchmark measured Profile operations only. [Individual samples in microseconds](profile-v12-timings.tsv)
+
+### Playable control and calendar event review
+
+Master b1ec1d5d had 59 explicit shallow-copy calls. Removing creation of version 1 event envelopes from live dispatch leaves 58. Historical notification receipts still reproduce their original canonical bytes. On the current Day 1 marker, timing distributions for the old and new event port overlapped across 2,600 calls per build.
+
+A separate matched comparison traced the handoff from a line of dialogue to a playable control. Both input and destination already had a checked reading shape. Checking that the live position belongs to the registered programme reduced median installation time from 637.5 to 420 microseconds in 40 matched pairs. The saved-file path retains full shape validation. In a separate three-way comparison the field-by-field replacement for the shallow snapshot measured 399 microseconds and the simpler snapshot measured 403 microseconds. The simpler implementation retains the earlier values while callbacks run.
