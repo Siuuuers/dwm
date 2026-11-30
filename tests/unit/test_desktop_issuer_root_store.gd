@@ -1065,12 +1065,18 @@ func test_an_identical_allocation_replay_returns_the_recorded_bundle() -> void:
 	if _opened_document().is_empty():
 		return
 	var request := _new_run_request(_issue_transaction_receipt())
+	var previous := _store.capture_allocations()
+	assert_true(previous.ok)
+	assert_true(previous.value.allocation_receipts.is_read_only())
+	assert_false(previous.value.has("receipts"))
 	var prepared := _store.prepare_allocation(request)
 	if not _require_ok(prepared, "prepare_allocation"):
 		return
 	var committed := _store.commit_allocation(prepared.get("value", {}))
 	if not _require_ok(committed, "commit_allocation"):
 		return
+	assert_eq(previous.value.allocation_receipts, {})
+	assert_eq(_store.capture_allocations().value.allocation_receipts[request.transaction_id], committed.value)
 	var replayed := _store.prepare_allocation(request.duplicate(true))
 	if not _require_ok(replayed, "identical replay of prepare_allocation"):
 		return

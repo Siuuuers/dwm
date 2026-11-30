@@ -347,6 +347,13 @@ static func _committed_record(record: Dictionary) -> Dictionary:
 	return {"ok": true, "value": record}
 
 
+func capture_allocations() -> Dictionary:
+	var ready := _require_loaded("capture_allocations")
+	if not ready.ok: return ready
+	return _committed_record({"allocation_receipts": _document.allocation_receipts,
+		"day_advance_allocation_receipts": _document.day_advance_allocation_receipts})
+
+
 func capture() -> Dictionary:
 	var ready := _require_loaded("capture")
 	if not ready.get("ok", false):

@@ -206,6 +206,11 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 	return committed
 
 
+func capture_allocations() -> Dictionary:
+	var ready := _require_configured("capture_allocations")
+	return _root.call(&"capture_allocations") if ready.ok else ready
+
+
 func capture_root() -> Dictionary:
 	var ready := _require_configured("capture_root")
 	if not ready.get("ok", false):

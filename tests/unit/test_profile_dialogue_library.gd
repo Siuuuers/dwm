@@ -22,7 +22,7 @@ func _fixture() -> Dictionary:
 
 func _read(profile: Node, beat: Dictionary = {}) -> Dictionary:
 	if beat.is_empty(): beat = FIXTURE.beat()
-	return profile.mark_caption_variant_witnessed(beat, FIXTURE.registry(beat), FIXTURE.CHECKPOINT)
+	return FIXTURE.read_checkpoint(profile, beat)
 
 func test_discovery_is_durable_and_queries_and_repeated_reads_do_not_write() -> void:
 	var f := _fixture()

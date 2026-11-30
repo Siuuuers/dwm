@@ -355,7 +355,7 @@ func is_caption_variant_witnessed(beat: Dictionary) -> bool:
 	return _initialized and CAPTION_WITNESSES.contains(_profile.witnessed_caption_variants, beat)
 
 
-func mark_caption_variant_witnessed(beat: Dictionary, registry: Dictionary, checkpoint_id: String = "") -> Dictionary:
+func mark_caption_variant_witnessed(beat: Dictionary, registry: Dictionary) -> Dictionary:
 	var guarded := _guard(&"profile_commit")
 	if not guarded.ok: return guarded
 	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
@@ -363,17 +363,11 @@ func mark_caption_variant_witnessed(beat: Dictionary, registry: Dictionary, chec
 	var admitted := CAPTION_WITNESSES.admit(beat, registry)
 	if not admitted.ok: return admitted
 	var witness_id: String = admitted.value.witness_id
-	var discovery: Dictionary = DIALOGUE_LIBRARY.discovery_for_witness(witness_id, checkpoint_id) if not checkpoint_id.is_empty() else {}
-	var discovered := _has_new_dialogue_discovery(_profile.dialogue_library, discovery)
-	if not discovered and _profile.witnessed_caption_variants.has(witness_id):
+	if _profile.witnessed_caption_variants.has(witness_id):
 		return {"ok": true, "code": &"ok", "value": {"witness_id": witness_id}, "unchanged": true}
 	var candidate := _profile.duplicate()
-	if discovered:
-		candidate.dialogue_library = _profile.dialogue_library.duplicate()
-		_discover_dialogue(candidate.dialogue_library, discovery, true)
-	if not candidate.witnessed_caption_variants.has(witness_id):
-		candidate.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
-		candidate.witnessed_caption_variants[witness_id] = beat
+	candidate.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
+	candidate.witnessed_caption_variants[witness_id] = beat
 	if beat.line_id not in candidate.visited_line_ids:
 		candidate.visited_line_ids = _profile.visited_line_ids.duplicate()
 		candidate.visited_line_ids.append(beat.line_id)
@@ -433,12 +427,12 @@ static func _has_new_dialogue_discovery(library: Dictionary, discovery: Dictiona
 		or (not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id)))
 
 
-static func _discover_dialogue(library: Dictionary, discovery: Dictionary, isolate: bool = false) -> void:
+static func _discover_dialogue(library: Dictionary, discovery: Dictionary) -> void:
 	if discovery.checkpoint_id not in library.checkpoints:
-		if isolate or library.checkpoints.is_read_only(): library.checkpoints = library.checkpoints.duplicate()
+		if library.checkpoints.is_read_only(): library.checkpoints = library.checkpoints.duplicate()
 		library.checkpoints.append(discovery.checkpoint_id)
 	if not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id):
-		if isolate or library.witnesses.is_read_only(): library.witnesses = library.witnesses.duplicate()
+		if library.witnesses.is_read_only(): library.witnesses = library.witnesses.duplicate()
 		library.witnesses[discovery.witness_id] = true
 
 
@@ -493,12 +487,7 @@ func _prove_scene_assignment_observed_body(run_id: String, receipt: Dictionary) 
 		return _failure(&"scene_assignment_unproven", "Current Profile is not canonical")
 	var retained: Dictionary = PAIR_DECK.validate_scene(decoded.value.pair_deck_draws.get(run_id))
 	if not retained.ok: return retained
-	for field: String in PAIR_DECK.SCENE_KEYS:
-		if typeof(receipt[field]) != typeof(retained.value[field]):
-			return _failure(&"scene_assignment_unproven", "Stored assignment types differ")
-	var retained_text: Dictionary = WRITER.stringify(retained.value)
-	var expected_text: Dictionary = WRITER.stringify(expected.value)
-	if not retained_text.ok or not expected_text.ok or retained_text.value != expected_text.value:
+	if retained.value != expected.value:
 		return _failure(&"scene_assignment_unproven", "Stored assignment differs from the creation")
 	return {"ok": true, "code": &"ok"}
 

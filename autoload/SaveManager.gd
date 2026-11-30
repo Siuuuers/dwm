@@ -1503,7 +1503,7 @@ func capture_committed_scene_creation(transaction_id: String) -> Dictionary:
 	if not found.get("ok", false): return found
 	var operation: Dictionary = found.value
 	var materials: Dictionary = operation.new_run_materials
-	var captured: Dictionary = _identity_issuer.capture_root()
+	var captured: Dictionary = _identity_issuer.capture_allocations()
 	if not captured.get("ok", false): return captured
 	var root: Dictionary = captured.value
 	if not CANONICAL_JSON._deep_same(root.get("allocation_receipts", {}).get(transaction_id), materials.allocation_candidate):
