@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DWM profile.json file v11",
+  "description": "ProfileFile writes version 11 for a nonempty caption witness ledger and version 10 for an empty ledger. The remaining fields retain their expanded version 10 representation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "gallery_unlocks",
+    "gallery_transaction_receipts",
+    "visited_line_ids",
+    "witnessed_caption_variants",
+    "dialogue_library",
+    "displayed_artwork_ids",
+    "preferences",
+    "input_mappings",
+    "controls_bindings",
+    "controls_import_pending",
+    "migration_receipts",
+    "legacy_preferences_v1",
+    "pair_form_witness_receipts",
+    "dating_attempts",
+    "observer_evidence",
+    "pair_deck_draws",
+    "reached_presentations",
+    "reached_presentation_chronology"
+  ],
+  "properties": {
+    "schema_version": {"const": 11},
+    "gallery_unlocks": {"$ref": "profile.schema.json#/properties/gallery_unlocks"},
+    "gallery_transaction_receipts": {"$ref": "profile.schema.json#/properties/gallery_transaction_receipts"},
+    "visited_line_ids": {"$ref": "profile.schema.json#/properties/visited_line_ids"},
+    "witnessed_caption_variants": {"$ref": "#/$defs/captionLedger"},
+    "dialogue_library": {"$ref": "profile.schema.json#/properties/dialogue_library"},
+    "displayed_artwork_ids": {"$ref": "profile.schema.json#/properties/displayed_artwork_ids"},
+    "preferences": {"$ref": "profile.schema.json#/properties/preferences"},
+    "input_mappings": {"$ref": "profile.schema.json#/properties/input_mappings"},
+    "controls_bindings": {"$ref": "profile.schema.json#/properties/controls_bindings"},
+    "controls_import_pending": {"$ref": "profile.schema.json#/properties/controls_import_pending"},
+    "migration_receipts": {"$ref": "profile.schema.json#/properties/migration_receipts"},
+    "legacy_preferences_v1": {"$ref": "profile.schema.json#/properties/legacy_preferences_v1"},
+    "pair_form_witness_receipts": {"$ref": "profile.schema.json#/properties/pair_form_witness_receipts"},
+    "dating_attempts": {"$ref": "profile.schema.json#/properties/dating_attempts"},
+    "observer_evidence": {"$ref": "profile.schema.json#/properties/observer_evidence"},
+    "pair_deck_draws": {"$ref": "profile.schema.json#/properties/pair_deck_draws"},
+    "reached_presentations": {"$ref": "profile.schema.json#/properties/reached_presentations"},
+    "reached_presentation_chronology": {"$ref": "profile.schema.json#/properties/reached_presentation_chronology"}
+  },
+  "$defs": {
+    "captionLedger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "sha256"],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Rows are sorted by ascending witness ID. ProfileFile reconstructs each complete beat, computes its ID and checks that IDs strictly increase.",
+          "items": {
+            "oneOf": [
+              {
+                "description": "Owning entry ID and line ID. The beat ID is beat. followed by the line ID. The signature uses that beat ID as variant_id and the string 1 as content_revision.",
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [{"$ref": "#/$defs/id"}, {"$ref": "#/$defs/id"}]
+              },
+              {
+                "description": "Owning entry ID, line ID, beat ID and complete presentation signature.",
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "prefixItems": [
+                  {"$ref": "#/$defs/id"}, {"$ref": "#/$defs/id"}, {"$ref": "#/$defs/id"},
+                  {"type": "object", "minProperties": 1}
+                ]
+              }
+            ]
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of the concatenated lowercase hexadecimal witness IDs in row order, encoded as ASCII with no separators."
+        }
+      }
+    },
+    "id": {"type": "string", "minLength": 1}
+  }
+}
