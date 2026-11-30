@@ -277,3 +277,31 @@ The existing title probe timed 32 processes per comparison on Godot 4.6.3, softw
 | df6aec69 | fresh | ready | 5,060 | 4,846 | 6/8 |
 | df6aec69 | returning | title | 2,474 | 2,403 | 6/8 |
 | df6aec69 | returning | ready | 5,027 | 4,793 | 7/8 |
+
+### Compact Profile size and timing
+
+The completed-week Profile contained 836 witnessed caption variants. Version 11 stores ordinary witnesses as an entry ID and a line ID. Rows for historical variants also carry their beat ID and original presentation signature. On open, the reader reconstructs each witness ID from the stored row and verifies the ordered IDs against a SHA-256 digest. The file is self-contained, including when the original dialogue changes. Empty ledgers retain the version 10 representation.
+
+| Recorded Profile | Previous bytes | Compact bytes |
+| --- | ---: | ---: |
+| Fresh | 2,826 | 2,826 |
+| Challenge | 4,554 | 3,399 |
+| Completed week | 230,493 | 47,976 |
+
+The Linux benchmark used Godot 4.6.3 and the game's JSON storage. Each paired run started fresh processes with isolated copies of the same recorded playthrough, alternating build order. Two warm-up pairs preceded ten timed pairs for each operation. A cold reopen measures the first ProfileManager open in the process with normal OS filesystem caching. The preference and flush timers include the filesystem transaction. After timing, the probe reopened the changed files and checked the expanded Profile and witness hashes.
+
+On the first compact revision (ef22bdd1 versus 47917b8d), the fresh Profile's median changed-preference write was 4.70 ms versus 4.68 ms previously. The Challenge Profile's changed write fell from 4.92 to 4.58 ms, while its repeated-value write rose from 3.79 to 4.25 ms. The largest gains came from the completed week.
+
+Existing valid version 10 files remain byte-identical on open. Their next normal write with a nonempty witness ledger creates a compact file and preserves the previous file as a backup. A version 10-only build cannot open the new format. The older Day 2 archive used for recovery comparison lacked two fields already required by both builds. Both refused it and preserved the ten original files. Current-format checks included an interrupted Day 4 playthrough, a fresh process opening Gallery and Settings after the ending, and exact reconstruction of all 836 witnesses.
+
+The final completed-week comparison used revisions 47917b8d and 351e35bb. The latter also reuses witness IDs already verified during decoding while the exact ledger remains immutable. Each cell gives median milliseconds with the middle half of observations in brackets.
+
+| Completed-week operation | Previous | Compact |
+| --- | ---: | ---: |
+| First Profile reopen | 172.22 [150.48, 319.72] | 88.20 [81.83, 99.00] |
+| Write repeated preference | 138.19 [121.05, 222.64] | 26.40 [22.82, 27.72] |
+| Write changed preference | 246.33 [199.30, 301.84] | 31.80 [30.57, 41.42] |
+| Stage 21 captions | 2.13 [1.91, 2.36] | 2.03 [1.85, 2.36] |
+| Flush those 21 captions to disk | 175.43 [156.68, 205.96] | 79.22 [70.07, 94.43] |
+
+The full-game launch timings above used earlier builds. This compact-format comparison isolates Profile work.
