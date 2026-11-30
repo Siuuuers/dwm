@@ -412,11 +412,9 @@ func project_scene_control_frontier(session: RefCounted, include_identity: bool 
 	if not native is DialogicLabelEvent or native.name != marker.label:
 		return _fail(&"scene_restore_control_changed", "")
 	if not include_identity: return {"ok": true}
-	var identity: Dictionary = _marker_hold.identity.duplicate()
-	identity["session_instance"] = session.get_instance_id()
-	identity["execution_generation"] = _marker_hold.execution_generation
 	return {"ok": true, "value": {"marker_id": marker.marker_id, "occurrence_id": session.scene_occurrence,
-		"program_index": index, "native": identity}}
+		"program_index": index, "native": _marker_hold.identity, "session_instance": session.get_instance_id(),
+		"execution_generation": _marker_hold.execution_generation}}
 
 func scene_control_position_view(session: RefCounted) -> Dictionary:
 	if _scene_control_restore.is_empty() or session != _scene_control_restore.session \
