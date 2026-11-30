@@ -36,6 +36,9 @@ func test_new_runs_preserve_disk_and_profile_then_normal_save_load_restores_prog
 	assert_eq(fixture.participants.narrative.publications, 0)
 	var initial: Dictionary = fixture.manager.get_latest_stable_checkpoint().value.bundle.snapshot
 	assert_eq(initial.schema_version, 9)
+	assert_true(initial.lifecycle.causal_day_instance_issuer_receipt.is_read_only())
+	assert_true(is_same(initial.lifecycle.causal_day_instance_issuer_receipt,
+		initial.desktop.consequence.causal_day_instance_issuer_receipt), "one allocation proves both day identities")
 	assert_eq(initial.checkpoint_sequence, 1)
 	assert_eq(initial.scene.entry_id, "scene.test.b")
 	assert_eq(initial.scene.active_occurrence_id, started.transaction_id)

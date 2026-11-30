@@ -1210,7 +1210,7 @@ func prepare_scene_new_run_snapshot_input(allocation_candidate: Dictionary, entr
 		if not arrival.ok: return arrival
 		scene["music_plan_id"] = arrival.value.music_plan_id
 	var lifecycle := {"state": "PLAYING", "restore_provenance": null,
-		"causal_day_instance_issuer_receipt": allocation_candidate.causal_day_instance_issuer_receipt.duplicate()}
+		"causal_day_instance_issuer_receipt": allocation_candidate.causal_day_instance_issuer_receipt}
 	for key: String in ["run_id", "branch_id", "desktop_timeline_generation", "causal_day_instance"]:
 		lifecycle[key] = allocation_candidate[key]
 	return {"ok": true, "value": {"snapshot_input": {
