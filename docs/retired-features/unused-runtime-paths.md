@@ -219,3 +219,5 @@ private storage fixtures had no game caller.
 Scene contact definitions own current message delivery. Removed the unused
 DataCatalog calendar order and invitation-list queries. Historical Dating
 attempt validation still checks solo and group dates through SevenDayCalendar.
+
+The calendar Gallery start-failure suite depended on the retired physical replay runtime and could no longer load its fixture. Historical dating and ending entries are records. The current bounded Scene passage replay still has Gallery owner, version-register and fresh-process ending-replay coverage.
