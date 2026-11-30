@@ -9,7 +9,7 @@ var _identity_issuer: Object = null
 func configure(game_state: Object, identity_issuer: Object) -> Dictionary:
 	if game_state == null or identity_issuer == null:
 		return _fail(&"invalid_contact_command_port_configuration", "both dependencies are required")
-	var required := ["configure_identity_issuer", "open_contact", "preview_open_contact", "capture_scene_contact_context"]
+	var required := ["configure_identity_issuer", "open_contact", "capture_scene_contact_context"]
 	for method: String in required:
 		if not game_state.has_method(method):
 			return _fail(&"invalid_contact_game_state", "missing " + method)
@@ -110,18 +110,18 @@ func _scene_open_owned(friend_id: String, guard: Callable) -> Dictionary:
 	var issued := _scene_issue()
 	if not issued.ok: return issued
 	var value: Dictionary = issued.value
-	var preview: Variant = _game_state.call(&"preview_open_contact", friend_id, value.token, value.issuer_receipt)
-	if not preview is Dictionary or not preview.get("ok", false):
-		return preview if preview is Dictionary else _fail(&"contact_preview_malformed", "")
+	var result: Variant = _game_state.open_contact(friend_id, value.token, value.issuer_receipt,
+		_admit_contact_read.bind(guard, prior.value))
+	return result if result is Dictionary else _fail(&"contact_command_result_malformed", "")
+
+func _admit_contact_read(preview: Dictionary, guard: Callable, source: Dictionary) -> Dictionary:
 	if guard.is_valid():
 		var admitted: Variant = guard.call(preview)
 		if not admitted is Dictionary or not admitted.get("ok", false):
 			return admitted if admitted is Dictionary else _fail(&"contact_content_guard_malformed", "")
 	var current := _scene_context()
-	if not current.ok or not _SCENE_STATE._s_equal(current.value, prior.value): return _fail(&"contact_preview_stale", "")
-	var result: Variant = _game_state.call(&"open_contact", friend_id, value.token, value.issuer_receipt)
-	if not result is Dictionary: return _fail(&"contact_command_result_malformed", "")
-	return result
+	if not current.ok or not _SCENE_STATE._s_equal(current.value, source): return _fail(&"contact_preview_stale", "")
+	return {"ok": true}
 
 func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String = "en") -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")

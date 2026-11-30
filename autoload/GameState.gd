@@ -552,11 +552,8 @@ func configure_identity_issuer(identity_issuer: Object) -> Dictionary:
 	}, "receipt": {}}
 
 
-func preview_open_contact(friend_id: String, command_id: String, command_issuer_receipt: Dictionary) -> Dictionary:
-	return _prepare_scene_contact_read(friend_id, command_id, command_issuer_receipt)
-
-func open_contact(friend_id: String, command_id: String, command_issuer_receipt: Dictionary) -> Dictionary:
-	return _commit_scene_contact_command("read", friend_id, command_id, command_issuer_receipt)
+func open_contact(friend_id: String, command_id: String, command_issuer_receipt: Dictionary, admit: Callable = Callable()) -> Dictionary:
+	return _commit_scene_contact_command("read", friend_id, command_id, command_issuer_receipt, {}, admit)
 
 func _reset_committed_schedule_for_day_end() -> void:
 	_committed_schedule = {}
@@ -2545,17 +2542,6 @@ func resolve_scene_contact_facts(source_fact_ids: Array) -> Dictionary:
 	return _CONTACT_INVITATION_STATE.validate_scene_facts(contacts, source_fact_ids,
 		context.value.registration_sha256, _identity_issuer)
 
-func _prepare_scene_contact_read(friend_id: String, command_id: String, proof: Dictionary) -> Dictionary:
-	var context := capture_scene_contact_context()
-	if not context.ok: return context
-	var prior: Dictionary = contacts.get("transaction_receipts", {}).get(command_id, {})
-	if not prior.is_empty():
-		if prior.get("context", {}).get("identity") != context.value.identity or prior.context.scene_occurrence != context.value.scene_occurrence:
-			return _transaction_failure(&"scene_contact_command_conflict", "")
-		context.value = prior.context
-	return _CONTACT_INVITATION_STATE.prepare_scene_read(contacts, friend_id, command_id,
-		proof, context.value, _identity_issuer)
-
 func preview_scene_contact_reply(friend: String, reply_id: String, locale: String, id: String, proof: Dictionary) -> Dictionary:
 	var context := capture_scene_contact_context()
 	if not context.ok: return context
@@ -2577,18 +2563,18 @@ func commit_scene_contact_reply(command: Dictionary, rendered: Dictionary) -> Di
 func emit_scene_contact_message(definition_id: String, command_id: String, command_issuer_receipt: Dictionary) -> Dictionary:
 	return _commit_scene_contact_command("message", definition_id, command_id, command_issuer_receipt)
 
-func _commit_scene_contact_command(kind: String, subject: String, id: String, proof: Dictionary, reply: Dictionary = {}) -> Dictionary:
+func _commit_scene_contact_command(kind: String, subject: String, id: String, proof: Dictionary, reply: Dictionary = {}, admit: Callable = Callable()) -> Dictionary:
 	if not _scene_contact_operation.is_empty() or not is_instance_valid(_mutation_gate) or not is_instance_valid(_narrative_checkpoint_port):
 		return _transaction_failure(&"scene_contact_unavailable", "")
 	var guarded: Dictionary = _mutation_gate.guard_external(&"scene_contact")
 	if not guarded.get("ok", false): return guarded
 	var acquired: Dictionary = _mutation_gate.acquire(&"causal_transaction")
 	if not acquired.get("ok", false): return acquired
-	var result := _commit_scene_contact_owned(kind, subject, id, proof, acquired.value.token, reply)
+	var result := _commit_scene_contact_owned(kind, subject, id, proof, acquired.value.token, reply, admit)
 	var released: Dictionary = _mutation_gate.release(&"causal_transaction", acquired.value.token)
 	return result if released.get("ok", false) else released
 
-func _commit_scene_contact_owned(kind: String, subject: String, id: String, proof: Dictionary, lease: String, reply: Dictionary) -> Dictionary:
+func _commit_scene_contact_owned(kind: String, subject: String, id: String, proof: Dictionary, lease: String, reply: Dictionary, admit: Callable) -> Dictionary:
 	var context := capture_scene_contact_context()
 	if not context.ok: return context
 	var session := capture_live_session()
@@ -2597,9 +2583,7 @@ func _commit_scene_contact_owned(kind: String, subject: String, id: String, proo
 	var boundary: Dictionary = _scene_event_bridge.capture_scene_event_boundary()
 	if not boundary.get("ok", false): return boundary
 	var prepared: Dictionary
-	if kind == "read":
-		prepared = _prepare_scene_contact_read(subject, id, proof)
-	elif kind == "reply":
+	if kind == "reply":
 		if reply.live_session != session.value or not _SCENE_EVENT._equal(reply.context, context.value):
 			return _transaction_failure(&"scene_contact_context_stale", "")
 		prepared = _CONTACT_INVITATION_STATE.prepare_scene_reply(contacts, subject, reply.incoming_message_id,
@@ -2610,8 +2594,15 @@ func _commit_scene_contact_owned(kind: String, subject: String, id: String, proo
 			if prior.get("context", {}).get("identity") != context.value.identity or prior.context.scene_occurrence != context.value.scene_occurrence:
 				return _transaction_failure(&"scene_contact_command_conflict", "")
 			context.value = prior.context
-		prepared = _CONTACT_INVITATION_STATE.prepare_scene_message(contacts, subject, id, proof, context.value, _identity_issuer)
+		if kind == "read":
+			prepared = _CONTACT_INVITATION_STATE.prepare_scene_read(contacts, subject, id, proof, context.value, _identity_issuer)
+		else:
+			prepared = _CONTACT_INVITATION_STATE.prepare_scene_message(contacts, subject, id, proof, context.value, _identity_issuer)
 	if not prepared.get("ok", false): return prepared
+	if admit.is_valid():
+		_READ_ONLY.freeze(prepared)
+		var admitted: Dictionary = admit.call(prepared)
+		if not admitted.ok: return admitted
 	if contacts.transaction_receipts.has(id): return prepared
 	var configured: Dictionary = _narrative_checkpoint_port.configure_scene_contact_authority(self, _validate_scene_contact_checkpoint)
 	if not configured.get("ok", false): return configured
