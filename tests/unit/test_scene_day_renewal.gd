@@ -51,8 +51,7 @@ func test_daily_renewal_preserves_cumulative_rewards_purchases_pressure_and_task
 	before.inventory = {"bookmark": 1}
 	before.shop_purchase_counts = {"supportz": 2}
 	before.minesweeper_task_rewards_claimed = {"beginner.no_flag": true}
-	var renewed := before.duplicate(true)
-	GAME._reset_scene_day_counters(renewed)
+	var renewed := before.merged(GAME._SCENE_DAY_COUNTERS, true)
 	assert_eq(renewed.minesweeper_rounds_left, 2)
 	assert_eq(renewed.minesweeper_app_rounds_finished_today, 0)
 	assert_eq(renewed.minesweeper_money_earned_today, 0)

@@ -91,9 +91,8 @@ var _run_configuration_installed := false
 var _live_session_generation := 0
 var _live_session_active := false
 var _live_session_run_id := ""
-var _live_session_activation_ticket: Dictionary = {}
+var _last_activation_operation_id := ""
 var _retired_live_session_handle: Dictionary = {}
-var _retired_live_session_generation := -1
 
 var _mutation_gate: Object = null
 var _identity_issuer: Object = null
@@ -839,7 +838,7 @@ func _transaction_identity(transaction_id: String, normalized: Dictionary) -> Di
 	if _command_receipts.has(transaction_id):
 		var stored: Dictionary = _command_receipts[transaction_id]
 		if str(stored["request_fingerprint"]) == fingerprint:
-			return {"result": {"ok": true, "code": &"ok", "value": {"duplicate": true}, "receipt": stored.duplicate()}}
+			return {"result": {"ok": true, "code": &"ok", "value": {"duplicate": true}, "receipt": stored}}
 		return {"result": _transaction_failure(&"duplicate_transaction_conflict", transaction_id)}
 	return {"fingerprint": fingerprint}
 
@@ -851,7 +850,7 @@ func _record_transaction_receipt(transaction_id: String, fingerprint: String, ki
 		"kind": kind,
 		"source_id": source_id,
 	}
-	_command_receipts = _command_receipts.merged({transaction_id: receipt.duplicate()})
+	_command_receipts = _command_receipts.merged({transaction_id: receipt})
 	_READ_ONLY.freeze(_command_receipts)
 	if kind == &"effect_transaction":
 		if transaction_id not in _applied_effect_transaction_ids:
@@ -899,8 +898,8 @@ func validate_live_session_activation(ticket: Variant) -> Dictionary:
 		return _session_failure(&"invalid_session_activation")
 	if not _run_configuration_installed or _run_lifecycle.get_run_id() != ticket.run_id:
 		return _session_failure(&"session_candidate_mismatch")
-	if not _live_session_activation_ticket.is_empty() 			and ticket.operation_id == _live_session_activation_ticket.operation_id:
-		if ticket == _live_session_activation_ticket and _live_session_active 				and _live_session_generation == ticket.expected_generation + 1 and _live_session_run_id == ticket.run_id:
+	if ticket.operation_id == _last_activation_operation_id:
+		if _live_session_active and _live_session_generation == ticket.expected_generation + 1 and _live_session_run_id == ticket.run_id:
 			return {"ok": true, "code": &"ok", "value": {"already_active": true}}
 		return _session_failure(&"stale_session_activation")
 	if ticket.expected_generation != _live_session_generation:
@@ -914,14 +913,14 @@ func activate_live_session(ticket: Variant) -> Dictionary:
 		_live_session_generation += 1
 		_live_session_active = true
 		_live_session_run_id = ticket.run_id
-		_live_session_activation_ticket = ticket.duplicate()
+		_last_activation_operation_id = ticket.operation_id
 	return {"ok": true, "code": &"ok", "value": _live_session_fact()}
 
 func activate_loaded_session(ticket: Dictionary) -> Dictionary:
 	_live_session_generation += 1
 	_live_session_active = true
 	_live_session_run_id = ticket.run_id
-	_live_session_activation_ticket = ticket.duplicate()
+	_last_activation_operation_id = ticket.operation_id
 	return {"ok": true, "value": _live_session_fact()}
 
 func retire_live_session(handle: Variant) -> Dictionary:
@@ -929,15 +928,15 @@ func retire_live_session(handle: Variant) -> Dictionary:
 		return _session_failure(&"session_abandonment_custody_required")
 	if not handle is Dictionary: return _session_failure(&"stale_live_session")
 	if not _live_session_active:
-		if not _retired_live_session_handle.is_empty() and handle == _retired_live_session_handle 				and _live_session_generation == _retired_live_session_generation:
+		if not _retired_live_session_handle.is_empty() and handle == _retired_live_session_handle:
 			return {"ok": true, "code": &"ok", "value": {"retired": true}}
 		return _session_failure(&"stale_live_session")
-	if handle != _live_session_fact() or not _run_configuration_installed 			or _run_lifecycle.get_run_id() != _live_session_run_id:
+	var current := _live_session_fact()
+	if handle != current or not _run_configuration_installed 			or _run_lifecycle.get_run_id() != _live_session_run_id:
 		return _session_failure(&"stale_live_session")
 	_invalidate_live_session()
 	_run_configuration_installed = false
-	_retired_live_session_handle = handle.duplicate()
-	_retired_live_session_generation = _live_session_generation
+	_retired_live_session_handle = current
 	return {"ok": true, "code": &"ok", "value": {"retired": true}}
 
 func _invalidate_live_session() -> void:
@@ -945,7 +944,6 @@ func _invalidate_live_session() -> void:
 	_live_session_active = false
 	_live_session_run_id = ""
 	_retired_live_session_handle.clear()
-	_retired_live_session_generation = -1
 
 func _live_session_fact() -> Dictionary:
 	return {"active": _live_session_active, "generation": _live_session_generation,
@@ -1653,7 +1651,8 @@ func _accept_scene_runtime_event(event: Dictionary, digest: String, lease: Strin
 	if receipt.value.request_fingerprint != digest: return _transaction_failure(&"event_digest_mismatch", "")
 	if _command_receipts.has(event.command_id): return lookup_scene_event(event.command_id, digest)
 	var changes_scene: bool = result.kind in ["scene_transition_accepted", "thought_resolved", "challenge_recalled", "contact_entry_accepted", "contact_returned"]
-	var candidate := capture_run_snapshot_input().duplicate()
+	var before := capture_run_snapshot_input()
+	var candidate := before.duplicate()
 	var prior: Dictionary = candidate.command_receipts
 	candidate.command_receipts = prior.merged({event.command_id: receipt.value}, true)
 	if result.kind == "thought_resolved":
@@ -1667,7 +1666,7 @@ func _accept_scene_runtime_event(event: Dictionary, digest: String, lease: Strin
 		preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
 		candidate.scene = candidate.scene.merged({"notification": result.notification}, true)
 	if changes_scene:
-		var advanced := _admit_scene_target_owned(result.target_id, event.command_id, lease, candidate)
+		var advanced := _admit_scene_target_owned(result.target_id, event.command_id, lease, before, candidate)
 		if not advanced.get("ok", false): return advanced
 		return {"ok": true, "value": result, "duplicate": false, "committed": true}
 	if result.kind == "passage_finished":
@@ -1911,7 +1910,7 @@ func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = 
 		if issued.ok:
 			var trigger := {"scene_event": {"semantic": {"source": context.value.source},
 				"result": resolved.value}}
-			resumed = _admit_scene_target_owned(resolved.value.target_id, issued.value.token, lease, {}, trigger)
+			resumed = _admit_scene_target_owned(resolved.value.target_id, issued.value.token, lease, capture_run_snapshot_input(), {}, trigger)
 		var released: Dictionary = _mutation_gate.release(&"causal_transaction", lease)
 		return resumed if released.ok else released
 	var marker: Dictionary = _scene_event_bridge.capture_scene_pending_marker()
@@ -2009,14 +2008,15 @@ func commit_scene_challenge_closure(command: Dictionary, result: Dictionary) -> 
 	var made := _SCENE_EVENT.make_scene_receipt(operation.event, current.value.anchor, result, registration.bundle)
 	if not made.ok: return made
 	if made.value.request_fingerprint != operation.digest: return _transaction_failure(&"event_digest_mismatch", "")
-	var candidate := capture_run_snapshot_input().duplicate()
+	var before := capture_run_snapshot_input()
+	var candidate := before.duplicate()
 	candidate.command_receipts = candidate.command_receipts.merged({operation.event.command_id: made.value})
 	var outcome := {
 		"challenge_id": operation.event.payload.challenge_id, "outcome": result.outcome,
 		"physical_slot": "" if result.attempt_proof == null else str(result.attempt_proof.slot_id)}
 	var outcomes: Dictionary = candidate.gameplay.scene_challenge_outcomes.merged({result.challenge_occurrence: outcome}, true)
 	candidate.gameplay = candidate.gameplay.merged({"scene_challenge_outcomes": outcomes}, true)
-	var committed := _admit_scene_target_owned(result.target_id, operation.event.command_id, operation.lease, candidate)
+	var committed := _admit_scene_target_owned(result.target_id, operation.event.command_id, operation.lease, before, candidate)
 	if not committed.get("ok", false): return committed
 	return {"ok": true, "committed": true, "duplicate": false, "value": result}
 
@@ -2204,7 +2204,7 @@ func admit_scene_target(target_id: String, trigger_command_id: String) -> Dictio
 			_scene_entry_operation.lease = lease
 			result = _commit_scene_target_owned()
 	else:
-		result = _admit_scene_target_owned(target_id, trigger_command_id, lease)
+		result = _admit_scene_target_owned(target_id, trigger_command_id, lease, capture_run_snapshot_input())
 	if not result.get("committed", false) and not _scene_entry_operation.has("candidate"):
 		_scene_entry_operation.clear()
 	var released: Dictionary = _mutation_gate.release(&"causal_transaction", lease)
@@ -2238,7 +2238,6 @@ func _on_scene_passage_retired(_token: String, session: Dictionary) -> void:
 	_invalidate_live_session()
 	_run_configuration_installed = false
 	_retired_live_session_handle = session
-	_retired_live_session_generation = _live_session_generation
 	var released: Dictionary = _mutation_gate.release(&"causal_transaction", str(lease.value.token))
 	if not released.get("ok", false): return
 	var router := get_node_or_null("/root/SceneRouter")
@@ -2265,11 +2264,12 @@ func configure_scene_day_runtime(allocator: Object, board: Object, consequence: 
 	_scene_day_consequence = consequence
 	return {"ok": true}
 
-static func _reset_scene_day_counters(renewed: Dictionary) -> void:
-	renewed.minesweeper_rounds_left = MINESWEEPER_BASE_ROUNDS
-	renewed.minesweeper_app_rounds_finished_today = 0
-	renewed.minesweeper_money_earned_today = 0
-	renewed.penalty_points_today = 0
+const _SCENE_DAY_COUNTERS := {
+	"minesweeper_rounds_left": MINESWEEPER_BASE_ROUNDS,
+	"minesweeper_app_rounds_finished_today": 0,
+	"minesweeper_money_earned_today": 0,
+	"penalty_points_today": 0,
+}
 
 func _prepare_scene_day_renewal(trigger: Dictionary, target_id: String, registration: Dictionary,
 		before: Dictionary) -> Dictionary:
@@ -2302,7 +2302,6 @@ func _prepare_scene_day_renewal(trigger: Dictionary, target_id: String, registra
 		"identity": null, "candidate": null, "board": null, "settlement": null}, true)
 	var desktop := source.merged({"board": next_board, "consequence": source.consequence.duplicate()}, true)
 	var lifecycle: Dictionary = before.lifecycle.duplicate()
-	var gameplay: Dictionary = before.gameplay.duplicate()
 	var identity: Dictionary = _run_lifecycle.get_desktop_identity_context()
 	var derived: Dictionary = _identity_issuer.derive_child(_SCENE_EVENT.scene_day_renewal_request(trigger, identity))
 	if not derived.get("ok", false): return derived
@@ -2325,20 +2324,18 @@ func _prepare_scene_day_renewal(trigger: Dictionary, target_id: String, registra
 	if not board_candidate.get("ok", false): return board_candidate
 	var consequence_candidate: Dictionary = _scene_day_consequence.prepare_restore(desktop.consequence)
 	if not consequence_candidate.get("ok", false): return consequence_candidate
-	_reset_scene_day_counters(gameplay)
 	return {"ok": true, "value": {"lifecycle": lifecycle,
-		"gameplay": gameplay, "desktop": desktop,
+		"gameplay": before.gameplay.merged(_SCENE_DAY_COUNTERS, true), "desktop": desktop,
 		"board_candidate": board_candidate.value.candidate, "consequence_candidate": consequence_candidate.value.candidate}}
 
 func _admit_scene_target_owned(target_id: String, trigger_command_id: String, lease: String,
-		prepared_input: Dictionary = {}, recovery_trigger: Dictionary = {}) -> Dictionary:
+		prior_input: Dictionary, prepared_input: Dictionary = {}, recovery_trigger: Dictionary = {}) -> Dictionary:
 	var session := capture_live_session()
 	if not session.ok: return session
 	var registration := _SCENE_MANIFEST.scene_contract_tables()
 	if not registration.ok: return registration
 	var tables := _SCENE_EVENT.validate_bundle_structure(registration.bundle)
 	if not tables.ok: return tables
-	var prior_input := capture_run_snapshot_input()
 	var candidate: Dictionary = prepared_input if not prepared_input.is_empty() else prior_input.duplicate()
 	var trigger: Variant = candidate.command_receipts.get(trigger_command_id) if recovery_trigger.is_empty() else recovery_trigger
 	if not recovery_trigger.is_empty():
@@ -2472,7 +2469,7 @@ func _commit_scene_target_owned() -> Dictionary:
 		_READ_ONLY.freeze(candidate.desktop)
 		_desktop_snapshot = candidate.desktop
 		unfinished_minesweeper_result = {}
-	_apply_gameplay_silent(candidate.gameplay)
+		_apply_gameplay_silent(_SCENE_DAY_COUNTERS)
 	candidate.gameplay.scene_choices.make_read_only()
 	scene_choices = candidate.gameplay.scene_choices
 	_READ_ONLY.freeze(candidate.gameplay.scene_challenge_outcomes)

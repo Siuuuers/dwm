@@ -23,8 +23,8 @@ const PAYLOAD_KEYS := {
 	"appointment.complete": ["appointment_id", "completion_receipt_id"],
 }
 
-static func inspect(envelope: Variant) -> Dictionary:
-	if not _keys(envelope, ENVELOPE_KEYS): return _fail(&"event_shape_invalid")
+static func inspect(envelope: Variant, saved_semantic: bool = false) -> Dictionary:
+	if not _keys(envelope, SEMANTIC_KEYS if saved_semantic else ENVELOPE_KEYS): return _fail(&"event_shape_invalid")
 	if typeof(envelope.schema_version) != TYPE_INT or envelope.schema_version != 1:
 		return _fail(&"event_version_invalid")
 	if not _keys(envelope.source, SOURCE_KEYS): return _fail(&"event_source_invalid")
@@ -33,7 +33,8 @@ static func inspect(envelope: Variant) -> Dictionary:
 			if typeof(envelope.source[key]) != TYPE_INT or envelope.source[key] < 1:
 				return _fail(&"event_source_invalid")
 		elif not _id(envelope.source[key]): return _fail(&"event_source_invalid")
-	for key: String in ["event_id", "kind", "command_id", "playback_token"]:
+	if not saved_semantic and not _id(envelope.playback_token): return _fail(&"event_identity_invalid")
+	for key: String in ["event_id", "kind", "command_id"]:
 		if not _id(envelope[key]): return _fail(&"event_identity_invalid")
 	if typeof(envelope.ordinal) != TYPE_INT or envelope.ordinal < 0:
 		return _fail(&"event_ordinal_invalid")
@@ -52,8 +53,10 @@ static func inspect(envelope: Variant) -> Dictionary:
 				if not _id(parameter) or typeof(value[parameter]) not in [TYPE_STRING, TYPE_INT, TYPE_BOOL]:
 					return _fail(&"event_payload_invalid")
 		elif not _id(value): return _fail(&"event_payload_invalid")
-	var semantic: Dictionary = envelope.duplicate()
-	semantic.erase("playback_token")
+	var semantic: Dictionary = envelope
+	if not saved_semantic:
+		semantic = envelope.duplicate()
+		semantic.erase("playback_token")
 	var encoded: Dictionary = WRITER.stringify(semantic)
 	if not encoded.get("ok", false): return _fail(&"event_not_canonical")
 	return {"ok": true, "value": {"semantic": semantic,
@@ -82,8 +85,8 @@ static func registration_fingerprint(record: Dictionary) -> Dictionary:
 	return {"ok": true, "value": str(encoded.value).sha256_text()}
 
 # Historical validation reads these fields in place. The source document owns them.
-static func inspect_notification_receipt(envelope: Dictionary, anchor: Dictionary) -> Dictionary:
-	var shaped: Dictionary = inspect(envelope)
+static func inspect_notification_receipt(envelope: Dictionary, anchor: Dictionary, saved_semantic: bool = false) -> Dictionary:
+	var shaped: Dictionary = inspect(envelope, saved_semantic)
 	if not shaped.ok: return shaped
 	if typeof(envelope.issuer_receipt.get("token")) != TYPE_STRING or envelope.issuer_receipt.get("token") != envelope.command_id:
 		return _fail(&"event_issuer_invalid")
@@ -98,7 +101,7 @@ static func inspect_notification_receipt(envelope: Dictionary, anchor: Dictionar
 		"request_fingerprint": shaped.value.digest, "kind": "scene_event",
 		"source_id": envelope.source.scene_occurrence, "scene_event": {
 			"schema_version": 1, "semantic": shaped.value.semantic,
-			"registration_fingerprint": fingerprint.value, "reading_anchor": anchor.duplicate(),
+			"registration_fingerprint": fingerprint.value, "reading_anchor": anchor,
 			"result": {"event_id": envelope.event_id, "ordinal": envelope.ordinal,
 				"notification": shaped.value.semantic.payload if envelope.kind == "notification.set" else {}}}}}
 
@@ -116,10 +119,9 @@ static func validate_receipts(receipts: Dictionary) -> Dictionary:
 			return _fail(&"event_receipt_invalid")
 		if not saved.semantic is Dictionary or saved.semantic.has("playback_token"):
 			return _fail(&"event_receipt_invalid")
-		var envelope: Dictionary = saved.semantic.duplicate()
-		envelope["playback_token"] = "receipt.validation"
+		var envelope: Dictionary = saved.semantic
 		if not saved.reading_anchor is Dictionary: return _fail(&"event_anchor_invalid")
-		var rebuilt: Dictionary = inspect_notification_receipt(envelope, saved.reading_anchor)
+		var rebuilt: Dictionary = inspect_notification_receipt(envelope, saved.reading_anchor, true)
 		if not rebuilt.ok: return rebuilt
 		var actual: Dictionary = WRITER.stringify(receipt)
 		var expected: Dictionary = WRITER.stringify(rebuilt.value)
@@ -1321,7 +1323,7 @@ static func make_scene_shop_purchase(identity: Dictionary, root_issuer_receipt: 
 	return {"ok": true, "value": {"transaction_id": root_issuer_receipt.token,
 		"request_fingerprint": fingerprint, "kind": "scene_shop_purchase", "source_id": source_id,
 		"scene_shop_purchase": {"schema_version": 1, "source_identity": identity.merged({"causal_day_instance_issuer_receipt": causal.value.receipt}, true),
-			"issuer_receipt": root_issuer_receipt.duplicate(), "purchase": purchase.merged({"effect_ids": purchase.effect_ids.duplicate()}, true),
+			"issuer_receipt": issued.value.receipt, "purchase": purchase.merged({"effect_ids": purchase.effect_ids.duplicate()}, true),
 			"provenance": child.value.provenance}}}
 
 static func validate_scene_shop_purchase(receipt: Dictionary, issuer: Object) -> Dictionary:
@@ -1387,7 +1389,7 @@ static func make_scene_round_completion(identity: Dictionary, root_issuer_receip
 	return {"ok": true, "value": {"transaction_id": root_issuer_receipt.token,
 		"request_fingerprint": fingerprint, "kind": "scene_round_completion", "source_id": source_id,
 		"scene_round_completion": {"schema_version": 1, "source_identity": identity.merged({"causal_day_instance_issuer_receipt": causal.value.receipt}, true),
-			"issuer_receipt": root_issuer_receipt.duplicate(), "completion": completion.merged({"board_identity": completion.board_identity.duplicate()}, true),
+			"issuer_receipt": issued.value.receipt, "completion": completion.merged({"board_identity": completion.board_identity.duplicate()}, true),
 			"provenance": child.value.provenance}}}
 
 static func validate_scene_round_completion(receipt: Dictionary, issuer: Object) -> Dictionary:
