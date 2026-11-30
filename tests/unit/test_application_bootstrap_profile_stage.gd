@@ -65,9 +65,8 @@ func test_profile_stage_validates_and_binds_shipped_visited_registry_before_init
 		"registry binding precedes initialize, which emits profile_restored")
 	assert_eq(profile.registry.get("kind"), "scene_ids_registry")
 	assert_has(profile.registry.get("lines", []), {"line_id": "line.Day1.002", "owning_entry_id": "Day1"})
-	var editable := preload("res://scripts/narrative/DialogicEntryManifest.gd").load_ids_default()
-	editable.value.lines.clear()
-	assert_false(profile.registry.lines.is_empty())
+	var shared := preload("res://scripts/narrative/DialogicEntryManifest.gd").load_ids_default()
+	assert_true(is_same(profile.registry, shared.value))
 	assert_true(profile.registry.lines.is_read_only())
 
 
