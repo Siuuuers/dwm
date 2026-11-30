@@ -1,8 +1,10 @@
 extends GutTest
 
+
 ## Fixture-only authored cues exercise the real Gallery/Profile/catalogue owners.
 ## Viewport key events are not native OS input or production-content acceptance.
 
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const GALLERY := preload("res://scenes/menu/GalleryScene.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
@@ -54,7 +56,7 @@ func before_each() -> void:
 	_host.position = Vector2(320, 64)
 	_host.size = Vector2(960, 656)
 	_surface.add_child(_host)
-	assert_true(_profile.unlock_ending("ending.alone", "version-register:fixture").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "version-register:fixture").get("ok", false))
 
 func after_each() -> void:
 	_surface.free()
@@ -345,7 +347,7 @@ func _id(signature: Dictionary) -> String:
 	return str(SIGNATURE.validate(signature).value.signature_id)
 
 func _record(signature: Dictionary) -> void:
-	assert_true(_profile.record_reached_presentation(signature).get("ok", false))
+	assert_true(ARCHIVE.presentation(_profile, signature).get("ok", false))
 
 func _register() -> Control: return _gallery.get("_version_register")
 func _replay() -> Button: return _gallery.get_node("%ReplayButton")

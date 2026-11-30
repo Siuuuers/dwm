@@ -1,7 +1,9 @@
 extends SceneTree
+
 ## Noncanonical TEST catalogue cues; real Gallery/Profile owners and viewport keys.
 ## Run only in GitHub Actions with the standard Godot 4.6.3 renderer.
 
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
@@ -63,7 +65,7 @@ func _run() -> void:
 	var candidate: Dictionary = _profile.get_profile_snapshot().duplicate(true)
 	candidate.preferences.dark_mode.available = true
 	if not _check(_profile.commit_prepared_profile(candidate).get("ok", false), "palette capability") \
-			or not _check(_profile.unlock_ending("ending.alone", "gallery-version-register:TEST").get("ok", false), "fixture discovery"):
+			or not _check(ARCHIVE.ending(_profile, "ending.alone", "gallery-version-register:TEST").get("ok", false), "fixture discovery"):
 		_finish()
 		return
 	var home := Button.new()
@@ -81,7 +83,7 @@ func _run() -> void:
 		_finish()
 		return
 	for dark: bool in [false, true]:
-		if not _check(_profile.record_reached_presentation(_alone(dark)).get("ok", false), "reached fixture"):
+		if not _check(ARCHIVE.presentation(_profile, _alone(dark)).get("ok", false), "reached fixture"):
 			_finish()
 			return
 		if not _owner_variants_receipt(2 if dark else 1):

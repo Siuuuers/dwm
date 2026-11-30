@@ -1,6 +1,8 @@
 extends GutTest
 
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const ART := preload("res://scripts/data/ArtManifest.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
@@ -38,7 +40,7 @@ func _alone(entry_id: String, form: String) -> Dictionary:
 		"fields": {"ending_role": "core", "ending_form": form}}
 
 func _record(signature: Dictionary) -> void:
-	assert_true(_profile.record_reached_presentation(signature).get("ok", false))
+	assert_true(ARCHIVE.presentation(_profile, signature).get("ok", false))
 
 func _version_index(gallery: Control, entry_id: String) -> int:
 	for index: int in range(gallery._versions.size()):
@@ -82,8 +84,8 @@ func test_exact_reached_version_selects_authored_title_without_scene_media_or_mu
 		"res://tests/fixtures/art/placement-background.svg", Vector2i(1280, 720), "fixture")
 	_record(_alone("ending.alone.normal", "alone_normal"))
 	_record(_alone("ending.alone.dark_mode", "alone_dark_mode"))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-art:alone").get("ok", false))
-	assert_true(_profile.unlock_ending("ending.priscilla.sweet", "gallery-art:unreached").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-art:alone").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.priscilla.sweet", "gallery-art:unreached").get("ok", false))
 	var discovery_before: Dictionary = _profile.get_gallery_discovery_snapshot()
 	var profile_before: Dictionary = _profile.get_profile_snapshot()
 	var mounted := _mount()
@@ -115,7 +117,7 @@ func test_exact_reached_version_selects_authored_title_without_scene_media_or_mu
 	assert_true(bridge.starts.is_empty())
 
 func test_unreached_and_empty_records_keep_inert_title_semantics() -> void:
-	assert_true(_profile.unlock_ending("ending.priscilla.sweet", "gallery-art:unreached").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.priscilla.sweet", "gallery-art:unreached").get("ok", false))
 	var mounted := _mount()
 	var gallery: Control = mounted.gallery
 	var title := _record_title(gallery)
@@ -153,7 +155,7 @@ func test_unreached_and_empty_records_keep_inert_title_semantics() -> void:
 
 func test_record_title_uses_active_locale_font_and_wraps_fully() -> void:
 	_record(_alone("ending.alone.normal", "alone_normal"))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-art:locale").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-art:locale").get("ok", false))
 	var localization := LOCALIZATION.new()
 	add_child_autofree(localization)
 	assert_true(localization.initialize(_profile).get("ok", false))

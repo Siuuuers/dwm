@@ -1,6 +1,8 @@
 extends SceneTree
+
 ## Real Windows UIA selection check; the isolated wrapper owns all file roots.
 
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
@@ -60,7 +62,7 @@ func _run() -> void:
 		_finish(false, "profile_initialization_failed")
 		return
 	for ending: String in ["ending.alone", "ending.sylvia.sweet"]:
-		if not _profile.unlock_ending(ending, "gallery-selection:" + ending).get("ok", false):
+		if not ARCHIVE.ending(_profile, ending, "gallery-selection:" + ending).get("ok", false):
 			_finish(false, "fixture_discovery_failed")
 			return
 	var localization := LOCALIZATION.new()

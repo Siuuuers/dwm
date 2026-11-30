@@ -17,9 +17,7 @@ signal profile_write_failed(result: Dictionary)
 const PROFILE_FILE := preload("res://scripts/profile/ProfileFile.gd")
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
 const DATING_ATTEMPTS := preload("res://scripts/profile/DatingAttemptLedger.gd")
-const OBSERVER_EVIDENCE := preload("res://scripts/profile/ObserverEvidence.gd")
 const PAIR_DECK := preload("res://scripts/domain/relationship/PairDeckDraw.gd")
-const PRESENTATION_SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 const CAPTION_WITNESSES := preload("res://scripts/profile/CaptionWitnessLedger.gd")
 const DIALOGUE_LIBRARY := preload("res://scripts/narrative/DialogueLibraryCatalogue.gd")
 const PREFERENCE_REGISTRY := preload("res://scripts/settings/SettingsPreferenceRegistry.gd")
@@ -436,29 +434,6 @@ static func _discover_dialogue(library: Dictionary, discovery: Dictionary) -> vo
 		library.witnesses[discovery.witness_id] = true
 
 
-func get_observer_evidence() -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	return {"ok": true, "value": {"by_scope": OBSERVER_EVIDENCE.evidence(_profile.observer_evidence),
-		"receipts": _read_only(_profile.observer_evidence)}}
-
-func record_observer_evidence(receipt: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	var custody := _evidence_custody()
-	if not custody.ok: return custody
-	var prepared := OBSERVER_EVIDENCE.prepare(_read_only(_profile.observer_evidence), receipt)
-	if not prepared.ok: return prepared
-	if prepared.already_recorded: return {"ok": true, "value": {"already_recorded": true}}
-	var candidate := _profile.duplicate()
-	candidate["observer_evidence"] = prepared.value
-	var committed := _commit_profile_candidate(candidate)
-	return {"ok": true, "value": {"already_recorded": false}} if committed.ok else committed
-
-func get_pair_deck_draw(run_id: String) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	if run_id.strip_edges().is_empty(): return _failure(&"invalid_pair_draw", "A run identity is required")
-	var receipt: Variant = _profile.pair_deck_draws.get(run_id)
-	return {"ok": true, "value": _read_only(receipt) if receipt is Dictionary else null}
-
 func prove_scene_assignment(run_id: String, receipt: Dictionary) -> Dictionary:
 	var started_us: int = _SCENE_VALIDATION_TIMING.start_sample()
 	var result: Dictionary = _prove_scene_assignment_observed_body(run_id, receipt)
@@ -492,33 +467,6 @@ func _prove_scene_assignment_observed_body(run_id: String, receipt: Dictionary) 
 	return {"ok": true, "code": &"ok"}
 
 
-func record_reached_presentation(signature: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	var checked := PRESENTATION_SIGNATURE.signature_id(signature)
-	if not checked.ok: return checked
-	var id: String = checked.value
-	if _profile.reached_presentations.has(id):
-		if _profile.reached_presentations[id] != signature:
-			return _failure(&"presentation_signature_conflict", "A signature digest has conflicting fields")
-		return {"ok": true, "value": {"signature_id": id, "already_reached": true}}
-	var candidate := _profile.duplicate()
-	candidate.reached_presentations = _profile.reached_presentations.merged({id: signature})
-	candidate.reached_presentation_chronology = _profile.reached_presentation_chronology.duplicate()
-	candidate.reached_presentation_chronology.first_witnessed = _profile.reached_presentation_chronology.first_witnessed + [id]
-	if _mutation_gate != null and not _mutation_gate.is_internal_owner_active(&"causal_transaction"):
-		var guarded := _guard(&"profile_commit")
-		if not guarded.get("ok", false): return guarded
-	var committed := _commit_profile_candidate(candidate)
-	return {"ok": true, "value": {"signature_id": id, "already_reached": false}} if committed.ok else committed
-
-func get_reached_presentation(signature_id: String) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	if not _profile.reached_presentations.has(signature_id): return _command_failure(&"presentation_not_reached")
-	var signature: Dictionary = _profile.reached_presentations[signature_id]
-	var checked := PRESENTATION_SIGNATURE.signature_id(signature)
-	if not checked.ok or checked.value != signature_id: return _command_failure(&"invalid_presentation_signature")
-	return {"ok": true, "value": _read_only(signature)}
-
 func get_reached_presentations(entry_id: String = "") -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
 	var chronology: Dictionary = _profile.reached_presentation_chronology
@@ -542,24 +490,10 @@ static func _preserves_presentation_chronology(before: Dictionary, after: Dictio
 		if next.first_witnessed[index] != prior.first_witnessed[index]: return false
 	return true
 
-func _evidence_custody() -> Dictionary:
-	if _mutation_gate != null and not _mutation_gate.is_internal_owner_active(&"causal_transaction"):
-		return _failure(&"evidence_custody_required", "Canonical evidence requires its causal lease")
-	return {"ok": true}
-
 static func _preserves_receipts(before: Dictionary, after: Dictionary) -> bool:
 	for key: Variant in before:
 		if not after.has(key) or after[key] != before[key]: return false
 	return true
-
-func get_pair_form_witnesses() -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	var forms: Array[String] = []
-	for form: String in _profile.pair_form_witness_receipts.values():
-		if form not in forms: forms.append(form)
-	forms.sort()
-	return {"ok": true, "value": forms}
-
 
 func has_displayed_artwork(asset_id: String) -> bool:
 	return asset_id in _profile.get("displayed_artwork_ids", [])
@@ -598,41 +532,6 @@ func get_gallery_discovery_snapshot() -> Dictionary:
 		"ending_ids": _profile["gallery_unlocks"]}}
 
 
-func _prepare_ending_unlock(ending_id: String, transaction_id: String) -> Dictionary:
-	if ending_id not in SCHEMA.ENDING_IDS or transaction_id.is_empty():
-		return _failure(&"invalid_gallery_transaction", "Ending and transaction IDs must be valid")
-	return _prepare_gallery_unlock(ending_id, transaction_id)
-
-
-func _prepare_gallery_unlock(ending_id: String, transaction_id: String) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	var ledger: Dictionary = _profile["gallery_transaction_receipts"]
-	if ledger.has(transaction_id):
-		var prior: Dictionary = ledger[transaction_id]
-		if prior["ending_id"] != ending_id:
-			return _failure(&"gallery_transaction_conflict", "Transaction ID belongs to another ending")
-		return {"ok": true, "code": &"ok", "value": {"candidate": _profile, "gallery_receipt": prior, "requires_commit": false}}
-	var candidate := _profile.duplicate()
-	var unlocked := not has_gallery_unlock(ending_id)
-	var receipt := {"ending_id": ending_id, "unlocked": unlocked}
-	candidate.gallery_transaction_receipts = ledger.merged({transaction_id: receipt})
-	if unlocked:
-		candidate.gallery_unlocks = _profile.gallery_unlocks + [ending_id]
-	return {"ok": true, "code": &"ok", "value": {"candidate": candidate, "gallery_receipt": receipt, "requires_commit": true}}
-
-
-func unlock_ending(ending_id: String, transaction_id: String) -> Dictionary:
-	var prepared := _prepare_ending_unlock(ending_id, transaction_id)
-	if not prepared.get("ok", false):
-		return prepared
-	var value: Dictionary = prepared["value"]
-	if value["requires_commit"]:
-		var committed := commit_prepared_profile(value["candidate"])
-		if not committed.get("ok", false):
-			return committed
-	return {"ok": true, "code": &"ok", "value": value["gallery_receipt"]}
-
-
 func record_scene_passage_completion(passage_id: String, transaction_id: String) -> Dictionary:
 	if not SCHEMA.is_scene_passage_id(passage_id) or not transaction_id.begins_with("passage:") \
 			or not transaction_id.ends_with(":gallery:" + passage_id) \
@@ -640,60 +539,20 @@ func record_scene_passage_completion(passage_id: String, transaction_id: String)
 		return _failure(&"invalid_passage_completion", "A run-scoped passage completion is required")
 	if _mutation_gate == null or not _mutation_gate.is_internal_owner_active(&"causal_transaction"):
 		return _failure(&"passage_completion_custody_required", "Passage completion requires its causal lease")
-	var prepared := _prepare_gallery_unlock(passage_id, transaction_id)
-	if not prepared.get("ok", false): return prepared
-	if prepared.value.requires_commit:
-		var committed := _commit_profile_candidate(prepared.value.candidate)
-		if not committed.get("ok", false): return committed
-	return {"ok": true, "value": prepared.value.gallery_receipt}
-
-
-func record_ending_completion(ending_id: String, transaction_id: String, pair_form: String = "") -> Dictionary:
-	if _mutation_gate != null and not _mutation_gate.is_internal_owner_active(&"causal_transaction"):
-		return _failure(&"ending_completion_custody_required", "Ending completion requires its causal lease")
-	if not transaction_id.begins_with("ending:") or not transaction_id.ends_with(":gallery:" + ending_id) \
-			or transaction_id.trim_prefix("ending:").trim_suffix(":gallery:" + ending_id).is_empty():
-		return _failure(&"invalid_ending_completion_transaction", "A run-scoped ending completion is required")
-	if ending_id in ["ending.priscilla_lavinia.sweet", "ending.priscilla_lavinia.dark"] and pair_form.is_empty():
-		return _failure(&"invalid_pair_form_witness", "A pair ending requires its witnessed frozen form")
-	if not pair_form.is_empty() and (pair_form not in SCHEMA.PAIR_FORMS \
-			or ending_id != "ending.priscilla_lavinia." + ("dark" if pair_form.ends_with("_dark") else "sweet")):
-		return _failure(&"invalid_pair_form_witness", "The completed pair ending must match its frozen form")
-	var prepared := _prepare_ending_unlock(ending_id, transaction_id)
-	if not prepared.get("ok", false): return prepared
-	var candidate: Dictionary = prepared.value.candidate
-	var requires_commit: bool = prepared.value.requires_commit
-	if not pair_form.is_empty():
-		var witness_id := transaction_id.trim_suffix(":gallery:" + ending_id) + ":pair-form:" + pair_form
-		var ledger: Dictionary = candidate.pair_form_witness_receipts
-		var witness_prefix := transaction_id.trim_suffix(":gallery:" + ending_id) + ":pair-form:"
-		for previous_id: String in ledger:
-			if previous_id.begins_with(witness_prefix) and str(ledger[previous_id]) != pair_form:
-				return _failure(&"pair_form_witness_conflict", "The run already completed another pair form")
-		if ledger.has(witness_id) and str(ledger[witness_id]) != pair_form:
-			return _failure(&"pair_form_witness_conflict", "The completion already recorded another form")
-		if not ledger.has(witness_id):
-			if not requires_commit: candidate = _profile.duplicate()
-			candidate.pair_form_witness_receipts = ledger.merged({witness_id: pair_form})
-			requires_commit = true
-	if _has_new_dark_mode(candidate):
-		if not requires_commit: candidate = _profile.duplicate()
-		candidate.preferences = candidate.preferences.merged({"dark_mode": candidate.preferences.dark_mode.merged({"available": true}, true)}, true)
-		requires_commit = true
-	if requires_commit:
-		var committed := _commit_profile_candidate(candidate)
-		if not committed.get("ok", false): return committed
-	return {"ok": true, "code": &"ok", "value": prepared.value.gallery_receipt}
-
-
-static func _has_new_dark_mode(candidate: Dictionary) -> bool:
-	if candidate.preferences.dark_mode.available: return false
-	var required: Array = ["ending.priscilla.dark", "ending.lavinia.dark", "ending.sylvia.dark", "ending.sylvia.special"]
-	for discovered: String in candidate.gallery_unlocks:
-		required.erase(discovered)
-	for receipt: Dictionary in candidate.gallery_transaction_receipts.values():
-		required.erase(str(receipt.ending_id))
-	return required.is_empty()
+	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
+	var ledger: Dictionary = _profile.gallery_transaction_receipts
+	if ledger.has(transaction_id):
+		var prior: Dictionary = ledger[transaction_id]
+		if prior.ending_id != passage_id:
+			return _failure(&"gallery_transaction_conflict", "Transaction ID belongs to another passage")
+		return {"ok": true, "value": prior}
+	var unlocked := not has_gallery_unlock(passage_id)
+	var receipt := {"ending_id": passage_id, "unlocked": unlocked}
+	var candidate := _profile.duplicate()
+	candidate.gallery_transaction_receipts = ledger.merged({transaction_id: receipt})
+	if unlocked: candidate.gallery_unlocks = _profile.gallery_unlocks + [passage_id]
+	var committed := _commit_profile_candidate(candidate)
+	return {"ok": true, "value": receipt} if committed.ok else committed
 
 
 func has_completed_ending() -> bool:

@@ -1,6 +1,8 @@
 extends "res://addons/gut/test.gd"
+
 ## Real storage, identity, Profile, GameState and save admission. Route/native
 ## readiness uses the existing diagnostic fixture; rendered coverage is separate.
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const FIXTURE := preload("res://tests/support/SceneNewRunFixture.gd")
 const ROOT_PATH := "desktop-issuer-root.json"
 const JOURNAL_PATH := "desktop-continuation-operations.json"
@@ -32,7 +34,7 @@ func test_selected_load_preserves_identity_disk_and_current_settings_then_allows
 	var selected: Dictionary = document.current_snapshot.snapshot
 	fixture.game.money = 21
 	assert_true(fixture.profile.set_preference(&"preferences.audio.master_volume", 0.25).ok)
-	assert_true(fixture.profile.unlock_ending("ending.alone", "TEST.direct.load.discovery").ok)
+	assert_true(ARCHIVE.ending(fixture.profile, "ending.alone", "TEST.direct.load.discovery").ok)
 	var profile_before: Dictionary = fixture.profile.get_profile_snapshot()
 	var revision_before: int = fixture.profile.get_profile_revision()
 	var root_before: Dictionary = fixture.root.capture()

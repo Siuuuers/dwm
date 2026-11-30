@@ -1,5 +1,7 @@
 extends "res://addons/gut/test.gd"
+
 ## Real first-process Profile ownership over isolated in-memory storage.
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const PARTICIPANT := preload("res://scripts/application/restore/ProfileRestoreParticipant.gd")
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
@@ -31,7 +33,7 @@ func _fixture() -> Dictionary:
 	assert_true(validated.get("ok", false), str(validated))
 	if not validated.get("ok", false): return {}
 	assert_true(profile.commit_prepared_profile(validated.value).get("ok", false))
-	assert_true(profile.unlock_ending(SCHEMA.ENDING_IDS[0], "fixture-gallery-transaction").get("ok", false))
+	assert_true(ARCHIVE.ending(profile, SCHEMA.ENDING_IDS[0], "fixture-gallery-transaction").get("ok", false))
 	assert_true(profile.mark_caption_variant_witnessed(CAPTION,
 		{"kind": "narrative_caption_registry", "schema_version": 1, "beats": [CAPTION]}).ok)
 	assert_false(profile.get_profile_snapshot().migration_receipts.legacy_game_state_profile_v1)

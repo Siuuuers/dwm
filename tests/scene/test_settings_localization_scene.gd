@@ -1,5 +1,7 @@
 extends "res://addons/gut/test.gd"
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FAKE_OPS := preload("res://tests/support/FakeFileOps.gd")
@@ -114,7 +116,7 @@ func test_each_reset_is_inert_until_its_own_confirmation() -> void:
 	_surface.add_child(instance)
 	var profile := get_node("/root/ProfileManager")
 	assert_true(profile.mark_line_visited(RESET_LINE_ID).get("ok", false))
-	assert_true(profile.unlock_ending("ending.alone", "settings-reset-gallery").get("ok", false))
+	assert_true(ARCHIVE.ending(profile, "ending.alone", "settings-reset-gallery").get("ok", false))
 	var window_mode: Dictionary = profile.set_preference(&"preferences.display.window_mode", "windowed")
 	assert_true(window_mode.get("ok", false), str(window_mode))
 	if not window_mode.get("ok", false):

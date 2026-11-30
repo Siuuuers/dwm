@@ -1,6 +1,8 @@
 extends GutTest
 
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const ART := preload("res://scripts/data/ArtManifest.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
@@ -43,7 +45,7 @@ func _alone(entry_id: String, form: String) -> Dictionary:
 		"fields": {"ending_role": "core", "ending_form": form}}
 
 func _record(signature: Dictionary) -> void:
-	assert_true(_profile.record_reached_presentation(signature).get("ok", false))
+	assert_true(ARCHIVE.presentation(_profile, signature).get("ok", false))
 
 func _version_index(gallery: Control, entry_id: String) -> int:
 	for index: int in range(gallery._versions.size()):
@@ -106,7 +108,7 @@ func test_exact_version_and_locale_republish_authored_details_without_side_effec
 	var dark := _alone("ending.alone.dark_mode", "alone_dark_mode")
 	_record(normal)
 	_record(dark)
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-metadata:alone").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-metadata:alone").get("ok", false))
 	var catalog := CATALOG.new({"ending.alone": {
 		"sentence": ["Default EN", "默认简", "預設繁"],
 		"media_asset_id": "fixture.gallery.default"}}, [
@@ -146,7 +148,7 @@ func test_wrong_sized_and_missing_media_collapse_media_space_but_keep_copy() -> 
 	var dark := _alone("ending.alone.dark_mode", "alone_dark_mode")
 	_record(normal)
 	_record(dark)
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-metadata:media").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-metadata:media").get("ok", false))
 	var catalog := CATALOG.new({}, [
 		{"signature": normal, "sentence": ["Wrong size", "尺寸错误", "尺寸錯誤"],
 			"media_asset_id": "fixture.gallery.wrong"},
@@ -170,8 +172,8 @@ func test_unreached_cross_record_empty_and_unavailable_never_leak_details() -> v
 	ART.set_overlay_info("", "fixture.gallery.leak", VALID_ART, Vector2i(258, 78), "fixture")
 	var alone := _alone("ending.alone.normal", "alone_normal")
 	_record(alone)
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-metadata:alone").get("ok", false))
-	assert_true(_profile.unlock_ending("ending.priscilla.sweet", "gallery-metadata:unreached").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-metadata:alone").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.priscilla.sweet", "gallery-metadata:unreached").get("ok", false))
 	var catalog := CATALOG.new({"ending.priscilla.sweet": {
 		"sentence": ["Unreached default", "未到达默认", "未到達預設"]}}, [
 		{"signature": alone, "sentence": ["Alone exact", "独处精确", "獨處精確"],

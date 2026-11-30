@@ -1,6 +1,8 @@
 extends GutTest
+
 ## Empty Gallery is announced once per visible entry, never by hidden setup or refresh.
 
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const GALLERY := preload("res://scenes/menu/GalleryScene.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
@@ -113,7 +115,7 @@ func test_empty_is_announced_once_per_visible_entry_across_locales() -> void:
 		"The fresh entry still owns exactly one announcement.")
 
 func test_populated_and_technical_failure_states_never_publish_empty_live_copy() -> void:
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-empty-announcement:populated").ok)
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-empty-announcement:populated").ok)
 	await _mount_hidden()
 	_gallery.open_in_title_host()
 	await _settle()

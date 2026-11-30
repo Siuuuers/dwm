@@ -1,5 +1,7 @@
 extends GutTest
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const REPLAY := preload("res://scripts/application/ending/GalleryReplayOwner.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 
@@ -29,9 +31,9 @@ func _alone(form: String = "alone_normal") -> Dictionary:
 		"schema_version":1,"fields":{"ending_role":"core","ending_form":form}}
 
 func _record(signature: Dictionary) -> String:
-	var recorded: Dictionary = profile.record_reached_presentation(signature)
+	var recorded: Dictionary = ARCHIVE.presentation(profile, signature)
 	assert_true(recorded.get("ok",false),str(recorded))
-	return str(recorded.get("value",{}).get("signature_id",""))
+	return ARCHIVE.SIGNATURE.signature_id(signature).value
 
 func test_gallery_exceptional_variants_are_full_and_pair_alone_reject_solo_fields() -> void:
 	var solo := {"tier":"ambiguous","tone":"sweet","attitude":"neutral","echo_ids":[],"miss_reasons":[],"ending_role":"observer_coda","ending_form":"observer_full","residue":false}
@@ -42,7 +44,7 @@ func test_gallery_exceptional_variants_are_full_and_pair_alone_reject_solo_field
 	residue.fields.residue = true
 	var full_id := _record(full)
 	var residue_id := _record(residue)
-	var discovered: Dictionary = profile.unlock_ending("ending.priscilla.observation","fixture:observer")
+	var discovered: Dictionary = ARCHIVE.ending(profile, "ending.priscilla.observation","fixture:observer")
 	assert_true(discovered.get("ok",false),str(discovered))
 	if not discovered.get("ok",false): return
 	var variants: Dictionary = replay.get_variants("ending.priscilla.observer")
@@ -71,7 +73,7 @@ func test_public_record_titles_preserve_chinese_characters() -> void:
 func test_public_gallery_displays_archived_versions_without_a_replay_action() -> void:
 	_record(_alone())
 	_record(_alone("alone_dark_mode"))
-	assert_true(profile.unlock_ending("ending.alone","fixture:discovery").ok)
+	assert_true(ARCHIVE.ending(profile, "ending.alone","fixture:discovery").ok)
 	var home := Button.new()
 	add_child_autofree(home)
 	var gallery: Control = preload("res://scenes/menu/GalleryScene.tscn").instantiate()
@@ -104,7 +106,7 @@ func _date(post: bool = false, pair: bool = false) -> Dictionary:
 func test_ending_versions_keep_first_witness_order_when_inspected() -> void:
 	var oldest := _record(_alone())
 	var newest := _record(_alone("alone_dark_mode"))
-	assert_true(profile.unlock_ending("ending.alone", "fixture:discovery").ok)
+	assert_true(ARCHIVE.ending(profile, "ending.alone", "fixture:discovery").ok)
 	var variants: Dictionary = replay.get_variants("ending.alone")
 	assert_eq(variants.value.records[0].signature_id, newest)
 	assert_eq(variants.value.records[1].signature_id, oldest)
@@ -124,7 +126,7 @@ func test_date_versions_preserve_owner_order_and_filter_chronology_by_exact_entr
 	var oldest := _record(signatures[0])
 	_record(_date(true, true))
 	var newest := _record(signatures[1])
-	assert_true(profile.unlock_ending("ending.alone", "fixture:discovery").ok)
+	assert_true(ARCHIVE.ending(profile, "ending.alone", "fixture:discovery").ok)
 	var variants: Dictionary = replay.get_reached_entry_variants(first.entry_id)
 	assert_eq(variants.value.records.size(), 2)
 	assert_eq(variants.value.records[0].signature_id, newest, "Gallery cannot re-sort authoritative chronology by hash")
@@ -135,7 +137,7 @@ func test_date_versions_preserve_owner_order_and_filter_chronology_by_exact_entr
 
 func test_gallery_refresh_retains_selected_identity_when_a_newest_version_is_added() -> void:
 	var selected := _record(_alone())
-	assert_true(profile.unlock_ending("ending.alone", "fixture:discovery").ok)
+	assert_true(ARCHIVE.ending(profile, "ending.alone", "fixture:discovery").ok)
 	var home := Button.new()
 	add_child_autofree(home)
 	var gallery: Control = preload("res://scenes/menu/GalleryScene.tscn").instantiate()
@@ -156,7 +158,7 @@ func test_public_gallery_includes_reached_date_stages_without_new_ending_discove
 	_record(_alone())
 	var date_id := _record(_date())
 	_record(_date(true))
-	assert_true(profile.unlock_ending("ending.alone", "fixture:discovery").ok)
+	assert_true(ARCHIVE.ending(profile, "ending.alone", "fixture:discovery").ok)
 	var home := Button.new()
 	add_child_autofree(home)
 	var gallery: Control = preload("res://scenes/menu/GalleryScene.tscn").instantiate()

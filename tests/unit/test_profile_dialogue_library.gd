@@ -1,4 +1,6 @@
 extends GutTest
+
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const FIXTURE := preload("res://tests/support/DialogueLibraryFixture.gd")
 const CATALOGUE := preload("res://scripts/narrative/DialogueLibraryCatalogue.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
@@ -45,7 +47,7 @@ func test_discovery_is_durable_and_queries_and_repeated_reads_do_not_write() -> 
 func test_reset_is_separate_and_old_read_history_never_refills_without_new_reading() -> void:
 	var f := _fixture()
 	assert_true(_read(f.profile).ok)
-	assert_true(f.profile.unlock_ending("ending.alone", "TEST.library:ending").ok)
+	assert_true(ARCHIVE.ending(f.profile, "ending.alone", "TEST.library:ending").ok)
 	var before: Dictionary = f.profile.get_profile_snapshot().duplicate()
 	watch_signals(f.profile)
 	assert_true(f.profile.reset_dialogue_library().ok)

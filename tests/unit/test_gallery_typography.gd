@@ -1,5 +1,7 @@
 extends GutTest
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const GALLERY_THEME := preload("res://scripts/ui/gallery/GalleryTheme.gd")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const RECORD_CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
@@ -108,7 +110,7 @@ func test_real_locale_transaction_reprojects_mounted_gallery_face_and_language_c
 	var profile := PROFILE.new()
 	add_child_autofree(profile)
 	assert_true(profile.initialize(STORAGE.new("gallery-typography.memory", FILES.new())).get("ok", false))
-	assert_true(profile.unlock_ending("ending.alone", "gallery-typography:fixture").get("ok", false))
+	assert_true(ARCHIVE.ending(profile, "ending.alone", "gallery-typography:fixture").get("ok", false))
 	var localization := LOCALIZATION.new()
 	add_child_autofree(localization)
 	assert_true(localization.initialize(profile).get("ok", false))

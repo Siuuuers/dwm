@@ -12,41 +12,25 @@ func _profile(storage: RefCounted, gate: RefCounted) -> Node:
 	return profile
 
 
-func test_causal_completion_commits_gallery_and_pair_witness_atomically_and_keeps_general_guard() -> void:
+func test_archived_pair_witness_and_milestone_survive_gallery_reset_and_reload() -> void:
 	var gate: RefCounted = GATE.new()
-	var storage: RefCounted = STORAGE.new("ending-profile/root", OPS.new())
-	var profile := _profile(storage, gate)
 	var token := "ending:run-one:gallery:ending.priscilla_lavinia.sweet"
-	assert_false(profile.has_completed_ending())
-	assert_false(profile.record_ending_completion("ending.priscilla_lavinia.sweet", token, "love_sweet").ok)
-	var lease: Dictionary = gate.acquire(&"causal_transaction")
-	assert_true(lease.ok)
-	assert_false(profile.set_preference(&"preferences.language.primary_locale_id", "zh-CN").ok,
-		"ordinary external Profile writes stay fenced")
-	assert_false(profile.record_ending_completion("ending.priscilla_lavinia.sweet", token, "love_dark").ok)
-	assert_false(profile.has_completed_ending())
-	assert_true(profile.record_ending_completion("ending.priscilla_lavinia.sweet", token, "love_sweet").ok)
+	var archived := PROFILE.SCHEMA.make_defaults()
+	archived.gallery_unlocks = ["ending.priscilla_lavinia.sweet"]
+	archived.gallery_transaction_receipts[token] = {"ending_id": archived.gallery_unlocks[0], "unlocked": true}
+	archived.pair_form_witness_receipts["ending:run-one:pair-form:love_sweet"] = "love_sweet"
+	var root := "ending-profile/root"
+	var storage := STORAGE.new(root, OPS.new({root + "/profile.json": JSON.stringify(archived).to_utf8_buffer()}))
+	var profile := _profile(storage, gate)
 	assert_true(profile.has_completed_ending())
-	assert_eq(profile.get_pair_form_witnesses().value, ["love_sweet"])
-	var revision: int = profile.get_profile_revision()
-	assert_true(profile.record_ending_completion("ending.priscilla_lavinia.sweet", token, "love_sweet").ok)
-	assert_eq(profile.get_profile_revision(), revision, "exact replay does not rewrite Profile")
-	assert_false(profile.record_ending_completion("ending.priscilla_lavinia.sweet", token, "ambiguous_sweet").ok)
-	assert_false(profile.record_ending_completion("ending.priscilla_lavinia.sweet", token).ok)
-	assert_eq(profile.get_profile_revision(), revision, "changed same-tone form is a refused replay")
-	assert_true(gate.release(&"causal_transaction", lease.value.token).ok)
+	assert_eq(profile.get_profile_snapshot().pair_form_witness_receipts.values(), ["love_sweet"])
 	assert_true(profile.reset_gallery().ok)
-	assert_eq(profile.get_profile_snapshot().gallery_unlocks, [])
-	assert_true(profile.has_completed_ending(), "Clear Gallery cannot rewind the first-ending milestone")
-	var restored := _profile(storage, gate)
-	assert_true(restored.has_completed_ending(), "the milestone survives actual storage reload")
-	assert_true(restored.reset_entire_profile().ok)
-	assert_false(restored.has_completed_ending(), "only full Profile reset removes the milestone")
-	assert_false(_profile(storage, gate).has_completed_ending(), "the full-reset exception is durable")
-	lease = gate.acquire(&"causal_transaction")
-	assert_true(restored.record_ending_completion("ending.alone", "ending:new-run:gallery:ending.alone").ok)
-	assert_true(gate.release(&"causal_transaction", lease.value.token).ok)
-	assert_true(restored.has_completed_ending(), "a later physical ending earns the milestone again")
+	var reopened := _profile(storage, gate)
+	assert_eq(reopened.get_gallery_discovery_snapshot().value.ending_ids, [])
+	assert_true(reopened.has_completed_ending())
+	assert_eq(reopened.get_profile_snapshot().pair_form_witness_receipts.values(), ["love_sweet"])
+	assert_true(reopened.reset_entire_profile().ok)
+	assert_false(_profile(storage, gate).has_completed_ending())
 
 
 func test_legacy_gallery_only_discovery_keeps_its_milestone_when_gallery_is_cleared() -> void:

@@ -1,5 +1,7 @@
 extends "res://addons/gut/test.gd"
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
@@ -87,7 +89,7 @@ func test_preference_reset_updates_every_plan02_consumer_in_same_frame() -> void
 	assert_false(dialogic.Inputs.auto_advance.enabled_until_user_input)
 	assert_true(profile.configure_line_registry({"reply_lines": [{"line_id": "line.reset-proof"}]}).get("ok", false))
 	assert_true(profile.mark_line_visited("line.reset-proof").get("ok", false))
-	assert_true(profile.unlock_ending("ending.alone", "reset-retained-receipt").get("ok", false))
+	assert_true(ARCHIVE.ending(profile, "ending.alone", "reset-retained-receipt").get("ok", false))
 	var preferences_before_nonpreference_resets: Dictionary = profile.get_profile_snapshot()["preferences"]
 	assert_true(profile.reset_visited_history().get("ok", false))
 	assert_eq(profile.get_profile_snapshot()["visited_line_ids"], [])

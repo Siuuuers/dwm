@@ -1,5 +1,7 @@
 extends "res://addons/gut/test.gd"
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const ROOT := "profile-tests/root"
 
@@ -172,21 +174,9 @@ func test_visited_publication_orders_only_added_and_removed_lines() -> void:
 	assert_true(manager.publish_deferred_profile_signals(committed.value.publication_id).ok)
 	assert_eq(events, [["Z", true], ["a", false], ["猫", true], ["留", false]])
 
-func test_gallery_unlock_retry_preserves_the_receipt_and_profile_revision() -> void:
-	var manager: Node = _new_manager().manager
-	var first: Dictionary = manager.unlock_ending("ending.alone", "run-1-ending")
-	assert_true(first.ok)
-	assert_true(manager.has_gallery_unlock("ending.alone"))
-	var revision: int = manager.get_profile_revision()
-	var repeat: Dictionary = manager.unlock_ending("ending.alone", "run-1-ending")
-	assert_eq(repeat, first)
-	assert_eq(manager.get_profile_revision(), revision)
-	assert_eq(manager.unlock_ending("ending.priscilla.dark", "run-1-ending").code, &"gallery_transaction_conflict")
-
-
 func test_gallery_and_entire_reset_retain_internal_ledgers() -> void:
 	var manager: Node = _new_manager()["manager"]
-	assert_true(manager.call(&"unlock_ending", "ending.alone", "transaction-retained").get("ok", false))
+	assert_true(ARCHIVE.ending(manager, "ending.alone", "transaction-retained").get("ok", false))
 	assert_true(manager.call(&"reset_gallery").get("ok", false))
 	var snapshot: Dictionary = manager.call(&"get_profile_snapshot")
 	assert_eq(snapshot["gallery_unlocks"], [])
