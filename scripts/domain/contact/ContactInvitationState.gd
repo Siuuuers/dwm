@@ -46,6 +46,8 @@ const _SCENE_RECEIPT_KEYS := ["kind", "transaction_id", "command_issuer_receipt"
 const _SCENE_MESSAGE_KEYS := ["message_id", "definition_id", "friend_id", "sequence", "transaction_id", "direction", "reply_id"]
 const _SCENE_LOCALES := ["en", "zh-CN", "zh-HK", "ja", "ko"]
 
+static var _registered_definitions: Dictionary = {}
+
 static func make_scene_defaults() -> Dictionary:
 	return {"schema_version": 2, "messages": {"priscilla": [], "lavinia": [], "sylvia": []},
 		"read_watermarks": {"priscilla": 0, "lavinia": 0, "sylvia": 0},
@@ -86,7 +88,11 @@ static func capture_scene_definitions(registration_sha256: String) -> Dictionary
 	if not bundle is Dictionary or typeof(bundle.get("schema_version")) != TYPE_INT or bundle.schema_version not in [2, 3] \
 			or not bundle.has("contact_definitions") or not _s_digest(registration_sha256) \
 			or loaded.value.fingerprint != registration_sha256: return _s_fail("scene_contact_registration_unbound")
-	return validate_scene_definitions(bundle.contact_definitions)
+	# The manifest selects and freezes one registration per process.
+	if _registered_definitions.is_empty():
+		_registered_definitions = validate_scene_definitions(bundle.contact_definitions)
+		READ_ONLY.freeze(_registered_definitions)
+	return _registered_definitions
 
 static func validate_scene_state(state: Dictionary, registration_sha256: String, identity_issuer: Object) -> Dictionary:
 	var selected := capture_scene_definitions(registration_sha256)
@@ -175,10 +181,6 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 	# Replay already selected this receipt by the current candidate's hash.
 	if not receipt.result is Dictionary or (preparing and receipt.context.contacts_sha256 != _s_hash(state)):
 		return _s_fail("scene_contact_context_stale")
-	var candidate := state
-	if preparing:
-		candidate = state.duplicate()
-		candidate.transaction_receipts = state.transaction_receipts.duplicate()
 	var result := {}
 	var source_facts: Array = []
 	var batch: Array = []
@@ -188,19 +190,20 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 		"scene_message":
 			if not _s_id(input.get("definition_id")) or not definitions.messages.has(input.definition_id): return _s_fail("scene_contact_definition_missing")
 			var row: Dictionary = definitions.messages[input.definition_id]
-			for prior: Dictionary in candidate.transaction_receipts.values():
+			for prior_id: String in state.transaction_receipts:
+				var prior: Dictionary = state.transaction_receipts[prior_id]
 				if prior.kind == "scene_message" and prior.result.definition_id == row.definition_id \
 						and prior.context.scene_occurrence == receipt.context.scene_occurrence: return _s_fail("scene_contact_message_already_emitted")
 			source_facts = row.message_fact_ids
-			result = {"definition_id": row.definition_id, "message_id": command, "sequence": candidate.next_sequence}
-			batch.append(_s_message(command, row, candidate.next_sequence, "incoming", null))
+			result = {"definition_id": row.definition_id, "message_id": command, "sequence": state.next_sequence}
+			batch.append(_s_message(command, row, state.next_sequence, "incoming", null))
 		"scene_read":
 			if input.get("friend_id") not in FRIEND_IDS: return _s_fail("unknown_friend")
 			var friend: String = input.friend_id
 			var ids: Array = []
-			var through: int = candidate.read_watermarks[friend]
-			for message: Dictionary in candidate.messages[friend]:
-				if message.sequence <= candidate.read_watermarks[friend]: continue
+			var through: int = state.read_watermarks[friend]
+			for message: Dictionary in state.messages[friend]:
+				if message.sequence <= state.read_watermarks[friend]: continue
 				through = maxi(through, message.sequence)
 				if message.direction == "incoming":
 					ids.append(message.message_id)
@@ -210,17 +213,15 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 			source_facts.sort()
 			if ids.is_empty(): return _s_fail("scene_contact_nothing_to_read")
 			result = {"friend_id": friend, "message_ids": ids, "through_sequence": through}
-			if preparing: candidate.read_watermarks = state.read_watermarks.duplicate()
-			candidate.read_watermarks[friend] = through
 		"scene_reply":
 			if not _s_id(input.get("reply_id")) or not definitions.replies.has(input.reply_id) \
 					or not _s_id(input.get("incoming_message_id")) or input.get("locale") not in _SCENE_LOCALES:
 				return _s_fail("scene_contact_reply_invalid")
 			var reply: Dictionary = definitions.replies[input.reply_id]
 			var row: Dictionary = definitions.messages[reply.definition_id]
-			var incoming := _s_find_message(candidate, input.incoming_message_id)
+			var incoming := _s_find_message(state, input.incoming_message_id)
 			if incoming.is_empty() or incoming.direction != "incoming" or incoming.definition_id != reply.definition_id \
-					or incoming.sequence > candidate.read_watermarks[row.friend_id] or _s_replied(candidate, incoming.message_id):
+					or incoming.sequence > state.read_watermarks[row.friend_id] or _s_replied(state, incoming.message_id):
 				return _s_fail("scene_contact_reply_unavailable")
 			var text := _s_localized(reply.texts, input.locale)
 			var rendered := {"view_token": command, "line_id": reply.line_id, "text": text}
@@ -229,17 +230,25 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 				return _s_fail("scene_contact_reply_not_acknowledged")
 			source_facts = reply.source_fact_ids
 			result = {"definition_id": reply.definition_id, "reply_id": reply.reply_id,
-				"incoming_message_id": incoming.message_id, "message_id": command, "sequence": candidate.next_sequence,
+				"incoming_message_id": incoming.message_id, "message_id": command, "sequence": state.next_sequence,
 				"locale": input.locale, "rendered_line": rendered}
-			batch.append(_s_message(command, row, candidate.next_sequence, "outgoing", reply.reply_id))
+			batch.append(_s_message(command, row, state.next_sequence, "outgoing", reply.reply_id))
 		_:
 			return _s_fail("scene_contact_kind_invalid")
-	for prior: Dictionary in candidate.transaction_receipts.values():
+	for prior_id: String in state.transaction_receipts:
+		var prior: Dictionary = state.transaction_receipts[prior_id]
 		for fact: String in source_facts:
 			if prior.source_fact_ids.has(fact): return _s_fail("scene_contact_fact_multiply_owned")
 	if not preparing and (not _s_equal(result, receipt.result) or not _s_equal(source_facts, receipt.source_fact_ids)):
 		return _s_fail("scene_contact_result_mismatch")
-	if preparing and not batch.is_empty():
+	var candidate := state
+	if preparing:
+		candidate = state.duplicate()
+		candidate.transaction_receipts = state.transaction_receipts.duplicate()
+	if receipt.kind == "scene_read":
+		if preparing: candidate.read_watermarks = state.read_watermarks.duplicate()
+		candidate.read_watermarks[result.friend_id] = result.through_sequence
+	elif preparing:
 		var friend: String = batch[0].friend_id
 		candidate.messages = state.messages.duplicate()
 		candidate.messages[friend] = state.messages[friend].duplicate()
@@ -399,7 +408,7 @@ static func _s_hash(value: Variant) -> String:
 	return str(encoded.value).sha256_text() if encoded.get("ok", false) else ""
 
 static func _s_equal(a: Variant, b: Variant) -> bool:
-	return _s_json(a) and _s_json(b) and _s_hash(a) == _s_hash(b)
+	return typeof(a) == typeof(b) and _s_json(a) and _s_json(b) and a == b
 
 static func _s_fail(code: String) -> Dictionary:
 	return _fail(StringName(code), "")

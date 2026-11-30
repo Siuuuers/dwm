@@ -13,6 +13,12 @@ func before_each() -> void:
 	assert_true(fixture.setup().ok)
 
 func test_exact_definition_fields_and_fact_ownership() -> void:
+	var registered: Dictionary = STATE.capture_scene_definitions(fixture.registration)
+	assert_true(registered.value.messages.is_read_only())
+	assert_true(is_same(registered, STATE.capture_scene_definitions(fixture.registration)))
+	assert_false(STATE.capture_scene_definitions("1".repeat(64)).ok)
+	assert_false(STATE._s_equal({"value": true}, {"value": 1}))
+	assert_false(STATE._s_equal({"value": 1}, {"value": 1.0}))
 	var good: Dictionary = FIXTURE.definitions()
 	assert_true(STATE.validate_scene_definitions(good).ok)
 	for key: String in ["messages", "replies"]:

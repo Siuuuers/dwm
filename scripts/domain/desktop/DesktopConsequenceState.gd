@@ -68,12 +68,13 @@ static func make_empty(issuer_provenance: Dictionary) -> Dictionary:
 	var provenance_check := _validate_issuer_provenance(issuer_provenance)
 	if not provenance_check.get("ok", false):
 		return provenance_check
+	var issuer_receipt: Dictionary = issuer_provenance.causal_day_instance_issuer_receipt
 	var state := {
 		"schema_version": 1,
 		"run_revision": 0,
 		"causal_sequence": 0,
 		"causal_day_instance": str(issuer_provenance["causal_day_instance"]),
-		"causal_day_instance_issuer_receipt": (issuer_provenance["causal_day_instance_issuer_receipt"] as Dictionary).duplicate(),
+		"causal_day_instance_issuer_receipt": issuer_receipt if issuer_receipt.is_read_only() else issuer_receipt.duplicate(),
 		"pending": null,
 		"outbox": {},
 		"shop_ledger": _empty_shop_ledger(),
@@ -140,11 +141,12 @@ func prepare_record_base_completion(receipt: Dictionary) -> Dictionary:
 		"kind": "complete", "app_round_ordinal": int(receipt["app_round_ordinal"]),
 		"causal_day_instance": str(receipt["causal_day_instance"]),
 	}
-	var state_after := _state_fields()
+	var state_after := _current_state
 	if not _shop_ledger.base_completion_receipts.has(normalized):
+		state_after = _state_fields()
 		state_after.shop_ledger = _shop_ledger.duplicate()
 		state_after.shop_ledger.base_completion_receipts = _shop_ledger.base_completion_receipts + [normalized]
-	READ_ONLY.freeze(state_after)
+		READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
 		"kind": &"shop_ledger_base_completion", "state_after": state_after,
 	}}, "receipt": {}}
