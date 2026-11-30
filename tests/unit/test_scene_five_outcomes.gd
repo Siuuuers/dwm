@@ -8,17 +8,18 @@ var f: RefCounted
 func before_each() -> void:
 	f = FIXTURE.new()
 	assert_true(f.setup().ok)
-	var registration: Dictionary = f.authority.bundle
+	var registration := FIXTURE.bundle()
 	var targets := {}
 	var rows: Array = []
 	for pair: Array in [["never_started", "a"], ["unfinished", "b"], ["won", "c"], ["lost", "d"], ["perfect", "e"]]:
 		var id: String = "echo_%s_day1" % pair[1]
 		targets[pair[0]] = id
-		var row: Dictionary = registration.targets[0].duplicate(true)
+		var row: Dictionary = registration.targets[0].duplicate()
 		row.target_id = id
 		rows.append(row)
 	registration.targets = rows
 	registration.challenges[0].targets = targets
+	f.authority.bundle = registration
 	f.command.context.registration_sha256 = FIXTURE.CANONICAL.canonical_sha256(registration).value.sha256
 	f.authority.command = f.command.duplicate(true)
 	assert_true(f.recreate_owner().ok)
