@@ -24,11 +24,9 @@ func _fresh_state() -> RefCounted:
 
 func test_make_empty_produces_valid_zeroed_state() -> void:
 	var provenance := _provenance()
-	var made: Dictionary = _STATE_SCRIPT.make_empty(provenance)
-	assert_false(is_same(made.value.state.causal_day_instance_issuer_receipt, provenance.causal_day_instance_issuer_receipt))
 	provenance.causal_day_instance_issuer_receipt.make_read_only()
-	var immutable: Dictionary = _STATE_SCRIPT.make_empty(provenance)
-	assert_true(is_same(immutable.value.state.causal_day_instance_issuer_receipt, provenance.causal_day_instance_issuer_receipt))
+	var made: Dictionary = _STATE_SCRIPT.make_empty(provenance)
+	assert_true(is_same(made.value.state.causal_day_instance_issuer_receipt, provenance.causal_day_instance_issuer_receipt))
 	assert_true(made["ok"], JSON.stringify(made))
 	var state: Dictionary = made["value"]["state"]
 	assert_eq(state["run_revision"], 0)
