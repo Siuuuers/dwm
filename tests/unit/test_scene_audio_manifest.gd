@@ -165,14 +165,15 @@ func test_context_contains_only_selection_and_full_registration_digest() -> void
 	assert_false(MANIFEST.make_scene_context(registration, "unknown", "receipt.1").ok)
 	assert_false(MANIFEST.make_scene_context(registration, "scene.test.b", "").ok)
 
-func test_resolve_positions_and_all_returned_values_detached() -> void:
+func test_resolve_shares_the_sealed_snapshot_and_isolates_a_mutable_asset() -> void:
 	var registration: Dictionary = _registration()
 	var context: Dictionary = MANIFEST.make_scene_context(registration, "scene.test.b", "receipt.1").value
 	var resolved: Dictionary = MANIFEST.resolve_scene_context(context, registration)
 	assert_true(resolved.ok)
 	assert_eq(resolved.value.entrance_seconds, 0.0)
 	assert_eq(resolved.value.load_seconds, 1.0)
-	resolved.value.snapshot.selection.anchor_id = "changed"
+	assert_same(resolved.value.snapshot, context)
+	assert_true(context.selection.is_read_only())
 	resolved.value.record.asset.path = "changed"
 	assert_eq(resolved.value.record.entrance_seconds, resolved.value.entrance_seconds)
 	assert_eq(context.selection.anchor_id, "load.01")
@@ -279,7 +280,8 @@ func test_selected_registration_matches_independent_audio_validation_and_detache
 		assert_eq(resolved, expected)
 		if resolved.ok:
 			assert_true(resolved.value.record.asset.is_read_only())
-			resolved.value.snapshot.selection.anchor_id = "changed"
+			assert_same(resolved.value.snapshot, made.value)
+			assert_true(made.value.is_read_only())
 			assert_eq(selected, detached, "playback data cannot mutate the prepared story")
 			assert_eq(MANIFEST.resolve_scene_context(made.value, selected), expected)
 		detached.audio_catalogue.plans[0].revision = 2

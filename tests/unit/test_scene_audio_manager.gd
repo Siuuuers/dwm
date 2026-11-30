@@ -156,7 +156,7 @@ func _assert_long_lived_silence() -> void:
 func test_prepare_loads_registered_asset_without_changing_playback_or_semantics() -> void:
 	var before: Dictionary = _manager.capture_restore_state().value
 	var start: int = _port.operations.size()
-	var context: Dictionary = _context()
+	var context: Dictionary = _context().duplicate(true)
 	var prepared: Dictionary = _manager.prepare_scene_admission(context)
 	assert_true(prepared.get("ok", false), str(prepared))
 	for operation: Dictionary in _port.operations.slice(start):
@@ -181,7 +181,7 @@ func test_forward_zero_is_idempotent_but_restore_uses_authored_one_second() -> v
 	watch_signals(_manager)
 	assert_true(_manager.apply_restore_silent(restored.value).get("ok", false))
 	assert_eq(_port.players[&"AmbienceA"].playback_position, 1.0)
-	restored.value.snapshot.selection.anchor_id = "edited-after-load"
+	assert_true(restored.value.snapshot.selection.is_read_only())
 	assert_eq(_manager.get_semantic_audio_context(), context)
 	assert_signal_not_emitted(_manager, "music_context_changed")
 	assert_signal_not_emitted(_manager, "ambience_context_changed")

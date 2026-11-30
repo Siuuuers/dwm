@@ -2088,12 +2088,14 @@ func prepare_scene_audio_arrival(scene: Dictionary, bundle: Dictionary, label: S
 	if not node.ok: return node
 	var cues: Array = node.value.get("audio_cues", [])
 	var base_context: Dictionary = context.value
-	var selected: String = "" if context.value.selection == null else context.value.selection.plan_id
+	var base_plan: String = "" if base_context.selection == null else base_context.selection.plan_id
+	var selected := base_plan
 	for cue: Dictionary in cues:
 		if cue.kind == "music":
 			selected = cue.id
-	context = audio_owner.make_named_presentation_context(bundle, selected, scene.active_occurrence_id)
-	if not context.ok: return context
+	if selected != base_plan:
+		context = audio_owner.make_named_presentation_context(bundle, selected, scene.active_occurrence_id)
+		if not context.ok: return context
 	return {"ok": true, "value": {"context": context.value, "base_context": base_context, "music_plan_id": selected,
 		"cues": cues}}
 
