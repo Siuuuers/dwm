@@ -325,8 +325,10 @@ static func resolve_scene_context(context: Dictionary, registration: Dictionary)
 				if not context.is_read_only() or not context.selection.is_read_only():
 					result.snapshot = _scene_snapshot(fingerprint, context.admission_receipt_id, _scene_selection(plan))
 				result.entrance_seconds = float(plan.entrance_ms) / 1000.0
-				result.record = {"asset": asset if asset.is_read_only() else asset.duplicate(),
+				result.record = {"asset_id": asset_id, "path": asset.path, "sha256": asset.sha256,
+					"duration_ms": asset.duration_ms, "gain_db": float(asset.get("gain_db", 0.0)),
 					"entrance_seconds": result.entrance_seconds}
+				result.record.make_read_only()
 				if plan.music != null: result["channel"] = &"music"
 				result.load_seconds = result.entrance_seconds if result.inline_audio else float(plan.load_anchor_ms) / 1000.0
 				return {"ok": true, "value": result}
