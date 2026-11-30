@@ -234,13 +234,15 @@ func _certify_payment_board(coordinator: RefCounted, paid: bool, remaining: int)
 	return board.read_state().phase == "PREPARED_UNSTARTED"
 
 
-func test_scene_new_day_gameplay_detaches_stats_and_inventory() -> void:
+func test_scene_day_renewal_keeps_captured_stats_and_inventory() -> void:
 	if not _setup(): return
-	game.stats.motivation = 2
+	game.stats.pressure = 2
 	game.inventory["bookmark"] = 1
-	var preview: Dictionary = game.capture_new_day_gameplay()
-	assert_eq(preview.stats.motivation, 7)
-	assert_eq(game.stats.motivation, 2)
+	var renewal: Dictionary = game._prepare_scene_day_renewal(trigger, "TEST.target", fixture.bundle, game.capture_run_snapshot_input())
+	if not _ok(renewal, "captured daily inventory"): return
+	var preview: Dictionary = renewal.value.gameplay
+	game.stats.pressure = 5
+	assert_eq(preview.stats.pressure, 2)
 	assert_eq(preview.minesweeper_rounds_left, 2)
 	assert_eq(game.minesweeper_rounds_left, 0)
 	assert_true(preview.inventory.is_read_only())

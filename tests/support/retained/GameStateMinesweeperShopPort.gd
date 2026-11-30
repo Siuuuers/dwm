@@ -139,7 +139,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 		var gameplay: Dictionary = candidate.ordinary_gameplay
 		if int(gameplay.get("day", -1)) != int(_game_state.day) or not candidate.get("ordinary_contacts") is Dictionary:
 			return _fail(&"invalid_ordinary_shop_candidate", "", {})
-		_game_state.call(&"_apply_gameplay_silent", gameplay)
+		CALENDAR.apply(_game_state, gameplay, false)
 		_game_state.contacts = candidate.ordinary_contacts.duplicate(true)
 		return {"ok": true}
 	var currency := str(candidate.get("currency", ""))

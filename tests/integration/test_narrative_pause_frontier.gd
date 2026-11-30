@@ -281,9 +281,6 @@ func _sylvia_hospital_context() -> Dictionary:
 	_game_state.contacts = contacts
 	assert_eq(HOSPITAL_SCENE.art_participants(_game_state.contacts, context), ["sylvia"],
 		"the saved condition-Hospital witness independently proves Sylvia attendance")
-	assert_eq(HOSPITAL_SCENE.art_participants(_game_state.contacts, context,
-		_game_state._canonical_committed_schedule()), ["sylvia"],
-		"receipt-proven Sylvia attendance admits the physical Hospital timeline")
 	return context
 
 func _fixture(copy: String) -> void:

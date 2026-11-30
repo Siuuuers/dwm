@@ -41,30 +41,6 @@ const _MINESWEEPER_MONEY_REWARD := {
 	},
 }
 
-const _SAVE_WHITELIST := [
-	"contact_message_unlocks", "contact_choice_state", "date_unlocks", "post_ending_queue",
-	"missed_invitations",
-	"day", "money", "coins", "stats", "friends", "affection", "friend_attitude",
-	"dating_route_state", "inter_friend_affection", "inter_friend_route_state",
-	"missed_group_date_counts", "daily_opened_contacts",
-	"daily_group_invitation_generated", "daily_group_invitation_pair",
-	"inventory", "chat_state", "shop_purchase_counts", 	"minesweeper_round_floor", "minesweeper_rng_seed",
-	"minesweeper_rounds_left", "minesweeper_app_rounds_finished_today", "minesweeper_selected_difficulty",
-	"minesweeper_money_earned_today", "minesweeper_task_rewards_claimed", "penalty_points_today",
-	"penalty_points_total", "condition_effects_today", "condition_streak_days", "last_condition_day",
-	"pending_hospital", "condition_resolved_day", "pending_date_friend_id",
-	"pending_date_entries", "pending_date_entry_index",
-	"pending_group_date_friend_ids", "pending_group_date_inviter_id",
-	"pending_date_advance_day_after_finish", "story_flags",
-	"route_context",
-	"hospital_skipped_sylvia_solo_count",
-]
-
-const _TYPED_STRING_ARRAY_KEYS := [
-	"daily_group_invitation_pair", "condition_effects_today",
-	"pending_group_date_friend_ids",
-]
-
 signal stat_changed(stat_id: String, value: int, min_value: int, max_value: int)
 signal money_changed(value: int)
 signal coins_changed(value: int)
@@ -83,7 +59,6 @@ const _RUN_LIFECYCLE_SCRIPT := preload("res://scripts/domain/run/RunLifecycle.gd
 const _DESKTOP_BOARD_STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const _DESKTOP_CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
 const _CONTACT_INVITATION_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-const HOSPITAL_RECOVERY := {"pressure": 3, "health": 6}
 const _NOTE_PURCHASE_RULES := preload("res://scripts/domain/shop/RunNotePurchaseRules.gd")
 
 var _run_lifecycle: RefCounted = _RUN_LIFECYCLE_SCRIPT.new()
@@ -212,7 +187,6 @@ func reset_game() -> void:
 	daily_group_invitation_generated = false
 	daily_group_invitation_pair = []
 
-	_committed_schedule = {}
 	inventory = {}
 	chat_state = {}
 	shop_purchase_counts = {}
@@ -557,72 +531,6 @@ func configure_identity_issuer(identity_issuer: Object) -> Dictionary:
 func open_contact(friend_id: String, command_id: String, command_issuer_receipt: Dictionary, admit: Callable = Callable()) -> Dictionary:
 	return _commit_scene_contact_command("read", friend_id, command_id, command_issuer_receipt, {}, admit)
 
-func _reset_committed_schedule_for_day_end() -> void:
-	_committed_schedule = {}
-	emit_signal("save_relevant_state_changed")
-
-
-func should_route_hospital() -> bool:
-	return pending_hospital
-
-func apply_hospital_recovery_and_advance_day() -> bool:
-	var resolution: Dictionary = route_context.get("provisional_hospital_resolution", {})
-	var recovery: Dictionary = resolution.get("recovery", {})
-	set_stat(STAT_HEALTH, int(recovery.get("health",
-		HOSPITAL_RECOVERY["health"])))
-	set_stat(STAT_PRESSURE, int(recovery.get("pressure",
-		HOSPITAL_RECOVERY["pressure"])))
-	pending_hospital = false
-	condition_streak_days = 0
-	condition_resolved_day = 0
-	condition_effects_today = []
-	_reset_committed_schedule_for_day_end()
-	pending_date_entries = []
-	pending_date_entry_index = 0
-	pending_date_friend_id = ""
-
-	if day >= 7:
-		emit_signal("day_changed", day)
-		emit_signal("save_relevant_state_changed")
-		_autosave_after_advance()
-		return false
-	_lifecycle_advance_day()
-	_begin_new_day()
-	emit_signal("day_changed", day)
-	emit_signal("save_relevant_state_changed")
-	_autosave_after_advance()
-	return true
-
-func capture_new_day_gameplay() -> Dictionary:
-	var gameplay := _scene_gameplay_view(SCENE_GAMEPLAY_KEYS, true)
-	gameplay.stats = gameplay.stats.duplicate()
-	_reset_day_fields(gameplay)
-	return gameplay
-
-
-func _reset_day_fields(gameplay: Dictionary) -> void:
-	gameplay.merge({
-		"minesweeper_rounds_left": 2,
-		"minesweeper_app_rounds_finished_today": 0,
-		"minesweeper_money_earned_today": 0, "penalty_points_today": 0,
-		"condition_effects_today": [CONDITION_SEQUELA] if condition_streak_days > 0 else [],
-		"condition_streak_days": 0, "condition_resolved_day": 0,
-		"daily_opened_contacts": {}, "daily_group_invitation_generated": false,
-		"daily_group_invitation_pair": [], "pending_date_entries": [],
-		"pending_date_entry_index": 0, "pending_date_friend_id": "",
-	}, true)
-	gameplay["stats"][STAT_MOTIVATION] = 7
-
-
-func _begin_new_day() -> void:
-	var changes := {"stats": stats.duplicate()}
-	_reset_day_fields(changes)
-	_apply_gameplay_silent(changes)
-	unfinished_minesweeper_result = {}
-	emit_signal("stat_changed", STAT_MOTIVATION, get_stat(STAT_MOTIVATION), _stat_min(STAT_MOTIVATION), _stat_max(STAT_MOTIVATION))
-	emit_signal("daily_state_reset")
-
-
 func matches_dating_challenge_state(record: Dictionary) -> bool:
 	var stored: Variant = route_context.get("active_dating_challenge", {})
 	return stored is Dictionary and stored == record
@@ -649,12 +557,6 @@ func _apply_effect_ids(effect_ids: Array) -> void:
 	var er: Node = get_node_or_null("/root/EffectResolver")
 	if er != null and er.has_method("apply_effect_ids"):
 		er.apply_effect_ids(effect_ids, "GameState")
-
-
-func _autosave_after_advance() -> void:
-	var sm: Node = get_node_or_null("/root/SaveManager")
-	if sm != null and sm.has_method("autosave"):
-		sm.autosave()
 
 
 func _sorted_pair_key(a: String, b: String) -> String:
@@ -705,14 +607,6 @@ func _empty_desktop_snapshot(causal_day_instance: String, causal_day_instance_is
 	}
 
 var _narrative_checkpoint_port: Object = null
-
-
-func _lifecycle_advance_day() -> void:
-	_lifecycle_set_playing_day(_run_lifecycle.get_day() + 1)
-
-
-func _lifecycle_set_playing_day(target_day: int) -> void:
-	_run_lifecycle.set_preview_day(target_day)
 
 
 func capture_restore_state() -> Dictionary:
@@ -1044,42 +938,13 @@ func finalize_restore() -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 
-const _SCHEDULE_STATE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
-
-var _committed_schedule: Dictionary = {}
-
-
-func _canonical_committed_schedule() -> Dictionary:
-	if _committed_schedule.is_empty() or int(_committed_schedule.get("day", -1)) != day:
-		return {
-			"schema_version": _SCHEDULE_STATE_SCHEMA.SCHEMA_VERSION,
-			"day": day,
-			"registry_fingerprint": null,
-			"entries": [],
-			"commit_receipt": null,
-		}
-	_READ_ONLY.freeze(_committed_schedule)
-	return _committed_schedule
-
-
 func _apply_gameplay_silent(gameplay: Dictionary) -> void:
-	for key in _SAVE_WHITELIST:
-		if key == "day" or not gameplay.has(key):
-			continue
-		var v = gameplay[key]
-		if v == null:
-			continue
-		if key in _TYPED_STRING_ARRAY_KEYS:
-			var typed: Array[String] = []
-			if v is Array:
-				for item in v:
-					typed.append(str(item))
-			self.set(key, typed)
-		elif v is Dictionary or v is Array:
-			self.set(key, v.duplicate())
-		else:
-			self.set(key, v)
-
+	for key: String in gameplay:
+		if key not in SCENE_GAMEPLAY_KEYS: continue
+		match key:
+			"narrative_variables", "scene_choices", "scene_challenge_outcomes": continue
+		var value: Variant = gameplay[key]
+		set(key, value.duplicate() if value is Dictionary else value)
 
 
 const _SCENE_EVENT := preload("res://scripts/domain/narrative/SceneEventContract.gd")

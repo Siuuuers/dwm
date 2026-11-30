@@ -866,22 +866,6 @@
       "contract_test": "test_identity_issuer_configuration_is_exact_and_replacement_fails"
     },
     {
-      "symbol": "should_route_hospital",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_condition_query_contracts"
-    },
-    {
-      "symbol": "apply_hospital_recovery_and_advance_day",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_hospital_recovery_resumes_day_resolution"
-    },
-    {
       "symbol": "configure_mutation_gate",
       "kind": "function",
       "availability": "current",
@@ -994,14 +978,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_contacts_bag_resets_to_stateless_defaults"
-    },
-    {
-      "symbol": "capture_new_day_gameplay",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_daily_renewal_preserves_cumulative_rewards_purchases_pressure_and_task_claims"
     },
     {
       "symbol": "capture_dating_challenge_state",
@@ -1529,7 +1505,7 @@
       "availability": "current",
       "disposition": "retain",
       "replacement": "",
-      "contract_test": "test_scene_new_day_gameplay_detaches_stats_and_inventory"
+      "contract_test": "test_run_snapshot_owns_nested_gameplay_at_capture"
     },
     {
       "symbol": "get_scene_presentation_checkpoint_id",
@@ -1546,14 +1522,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_paused_board_save_retains_earlier_reading_history_and_exact_board_without_reveal"
-    },
-    {
-      "symbol": "HOSPITAL_RECOVERY",
-      "kind": "constant",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_hospital_recovery"
     },
     {
       "symbol": "commit_scene_contact_reply",

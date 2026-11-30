@@ -112,17 +112,6 @@ func test_three_supportz_caps_floor() -> void:
 	assert_eq(GameState.get_minesweeper_total_playable_rounds(), 5)
 
 
-# ---- Conditions ----
-func test_hospital_recovery() -> void:
-	GameState.set_stat("health", -2)
-	GameState.set_stat("pressure", 12)
-	GameState.pending_hospital = true
-	GameState.apply_hospital_recovery_and_advance_day()
-	assert_eq(GameState.get_stat("health"), 6)
-	assert_eq(GameState.get_stat("pressure"), 3)
-	assert_false(GameState.pending_hospital)
-
-
 # ---- Save whitelist ----
 func test_save_dict_is_json_safe() -> void:
 	var d := GameState.capture_run_gameplay()

@@ -63,11 +63,6 @@ func get_day() -> int:
 func get_state() -> StringName:
 	return _state
 
-func set_preview_day(target_day: int) -> void:
-	if not _scene_runtime:
-		_day = clampi(target_day, 1, 7)
-
-
 func is_completed_scene_passage() -> bool:
 	return _scene_runtime and _state == &"COMPLETED"
 
