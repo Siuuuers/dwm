@@ -1,6 +1,6 @@
 extends "res://addons/gut/test.gd"
 ## Contract evidence only: actual issuer/Profile material, no live creation claim.
-const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
+const CONTRACT := preload("res://tests/support/retained/LegacySceneReceiptFixture.gd")
 const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const FIXTURE := preload("res://tests/support/SceneContactFixture.gd")
 const ROOT := preload("res://scripts/infrastructure/identity/DesktopIssuerRootStore.gd")

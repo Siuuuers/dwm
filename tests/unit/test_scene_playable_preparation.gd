@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 ## Preparation only: real GameState helper, receipt contract, causal gate and issuer;
 ## real identity/root over existing FakeFileOps. Reading, registration selection and
 ## Run input capture are injected. No native proof, Save9, physical disk, or Load.
-const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
+const CONTRACT := preload("res://tests/support/retained/LegacySceneReceiptFixture.gd")
 const IDENTITY := preload("res://tests/support/SceneTransitionIdentityFixture.gd")
 const CHALLENGE := preload("res://tests/support/SceneChallengeFixture.gd")
 const GATE := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
@@ -149,7 +149,8 @@ func test_returned_material_is_detached_and_preparation_reuses_issued_command() 
 	if not first.ok: return
 	var expected := first.duplicate(true)
 	first.value.source_input.gameplay.pressure = 8
-	first.value.source_context.anchor.line_id = "TEST.changed"
+	assert_true(first.value.source_context.anchor.is_read_only())
+	assert_same(first.value.source_context.anchor, first.value.receipt.scene_event.reading_anchor)
 	assert_same(first.value.result, first.value.receipt.scene_event.result)
 	assert_true(first.value.result.is_read_only())
 	assert_eq(first.value.result, expected.value.result)

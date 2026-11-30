@@ -168,7 +168,7 @@ func test_recall_receipt_binds_outcome_target_and_anchor_shape() -> void:
 	result["extra"] = true
 	assert_false(CONTRACT.make_scene_receipt(event, anchor, result, built.value).ok)
 	result.erase("extra")
-	anchor.line_id = "line." + FIXTURE.START + ".one"
+	anchor = anchor.merged({"line_id": "line." + FIXTURE.START + ".one"}, true)
 	assert_false(CONTRACT.make_scene_receipt(event, anchor, result, built.value).ok)
 	anchor.line_id = "line." + FIXTURE.LATER + ".one"
 	result["closure_command_id"] = "TEST.closed"

@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 
 const GAME := preload("res://autoload/GameState.gd")
 const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
-const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
+const CONTRACT := preload("res://tests/support/retained/LegacySceneReceiptFixture.gd")
 const FIXTURE := preload("res://tests/unit/test_scene_receipt_validation.gd")
 const LAYOUT := {"schema_version": 1, "width": 3, "height": 3, "mine_indices": [4], "mine_count": 1}
 

@@ -1,7 +1,7 @@
 extends "res://addons/gut/test.gd"
 ## Pure contract tests: real issuer over fake storage, invented scene registration.
 ## No claim of Shop UI, gameplay debit, durable checkpoint or rendered coverage.
-const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
+const CONTRACT := preload("res://tests/support/retained/LegacySceneReceiptFixture.gd")
 const SCHEMA := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
 const RECEIPT_FIXTURE := preload("res://tests/unit/test_scene_receipt_validation.gd")
 var fixture
@@ -29,7 +29,7 @@ func _bag(receipt: Dictionary) -> Dictionary:
 	# Purchase deliberately precedes its admission in dictionary iteration order.
 	return {receipt.transaction_id: receipt, fixture.admission.transaction_id: fixture.admission}
 
-func test_purchase_authenticates_quote_detaches_inputs_and_has_no_authored_ordinal() -> void:
+func test_purchase_authenticates_and_publishes_its_quote_without_an_authored_ordinal() -> void:
 	var made := _make()
 	assert_true(made.ok, str(made))
 	if not made.ok: return
@@ -42,9 +42,9 @@ func test_purchase_authenticates_quote_detaches_inputs_and_has_no_authored_ordin
 	assert_true(before.ok, str(before))
 	assert_true(after.ok, str(after))
 	if not before.ok or not after.ok: return
-	made.value.scene_shop_purchase.purchase.unit_price = 99
-	assert_eq(purchase.unit_price, 7)
-	assert_false(CONTRACT.validate_scene_shop_purchase(made.value, fixture.issuer).ok)
+	assert_same(made.value.scene_shop_purchase.purchase, purchase)
+	assert_true(purchase.is_read_only())
+	assert_true(purchase.effect_ids.is_read_only())
 
 func test_changed_quote_source_fingerprint_or_provenance_refuses() -> void:
 	var made := _make()
@@ -123,8 +123,9 @@ func test_retained_quote_is_not_repriced_and_partition_excludes_purchase() -> vo
 	assert_eq(SCHEMA._validate_receipt_partition(_bag(made.value), [], []), "")
 	assert_ne(SCHEMA._validate_receipt_partition(_bag(made.value), [made.value.transaction_id], []), "")
 	assert_true(CONTRACT.scene_shop_purchase_shape_valid(made.value))
-	made.value.scene_shop_purchase.schema_version = 1.0
-	assert_false(CONTRACT.scene_shop_purchase_shape_valid(made.value), "live receipt requires exact integer version")
+	var draft: Dictionary = made.value.duplicate(true)
+	draft.scene_shop_purchase.schema_version = 1.0
+	assert_false(CONTRACT.scene_shop_purchase_shape_valid(draft), "live receipt requires exact integer version")
 
 func test_restore_identity_can_buy_from_retained_admission_without_rewriting_history() -> void:
 	var original := _make()

@@ -492,8 +492,7 @@ func _prove_scene_assignment_observed_body(run_id: String, receipt: Dictionary) 
 	var expected_text: Dictionary = WRITER.stringify(expected.value)
 	if not retained_text.ok or not expected_text.ok or retained_text.value != expected_text.value:
 		return _failure(&"scene_assignment_unproven", "Stored assignment differs from the creation")
-	return {"ok": true, "code": &"ok", "value": {"run_id": run_id,
-		"receipt": retained.value, "source_revision": disk.revision}}
+	return {"ok": true, "code": &"ok"}
 
 
 func record_reached_presentation(signature: Dictionary) -> Dictionary:
