@@ -9,7 +9,7 @@ const PROTECTED_BUTTONS := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_DPAD_UP, JOY_
 static func defaults() -> Dictionary:
 	var result := {}
 	for record in REGISTRY.records():
-		result[String(record.id)] = {"keyboard": record.keyboard, "controller": record.controller}
+		result[String(record.id)] = {"keyboard": record.keyboard.duplicate(), "controller": record.controller.duplicate()}
 	return result
 
 static func prepare_import(legacy: Dictionary) -> Dictionary:
@@ -42,7 +42,7 @@ static func prepare_import(legacy: Dictionary) -> Dictionary:
 				supported.slot = slot
 				issues.append(supported)
 				continue
-			candidate[action][slot] = record.duplicate()
+			candidate[action][slot] = record if record.is_read_only() else record.duplicate()
 	var complete := validate(candidate)
 	if not complete.ok:
 		issues.append(complete)
@@ -90,15 +90,17 @@ static func propose(bindings: Variant, action: String, slot: String, binding: Va
 		checked.action = action
 		checked.slot = slot
 		return checked
-	var after: Dictionary = bindings.duplicate()
+	var after: Dictionary = bindings
 	var conflicts: Array[String] = []
-	for record in records:
-		var other := String(record.id)
-		if other != action and _contexts_overlap(source.contexts, record.contexts) and bindings[other][slot] == binding:
-			conflicts.append(other)
-			after[other] = bindings[other].merged({slot: bindings[action][slot]}, true)
-	after[action] = bindings[action].merged({slot: binding}, true)
-	checked = _validate(after, records)
+	if bindings[action][slot] != binding:
+		after = bindings.duplicate()
+		for record in records:
+			var other := String(record.id)
+			if other != action and _contexts_overlap(source.contexts, record.contexts) and bindings[other][slot] == binding:
+				conflicts.append(other)
+				after[other] = bindings[other].merged({slot: bindings[action][slot]}, true)
+		after[action] = bindings[action].merged({slot: binding}, true)
+		checked = _validate(after, records)
 	var proposal := {
 		"action": action, "slot": slot, "revision": revision,
 		"before": bindings, "after": after, "conflicts": conflicts,

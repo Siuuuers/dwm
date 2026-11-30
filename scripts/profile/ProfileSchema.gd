@@ -79,13 +79,17 @@ const _DEFAULT_INPUT_KEYCODES := {
 }
 
 
-static func make_defaults() -> Dictionary:
+static func default_preferences() -> Dictionary:
 	var preferences := {}
 	for group in PREFERENCE_GROUPS:
 		preferences[group] = {}
 	for record in PREFERENCE_REGISTRY.RECORDS:
 		var parts := String(record["path"]).split(".")
 		preferences[parts[1]][parts[2]] = record["default_value"]
+	return preferences
+
+
+static func make_defaults() -> Dictionary:
 	return {
 		"schema_version": SCHEMA_VERSION,
 		"gallery_unlocks": [],
@@ -98,7 +102,7 @@ static func make_defaults() -> Dictionary:
 		"witnessed_caption_variants": {},
 		"dialogue_library": {"checkpoints": [], "witnesses": {}},
 		"displayed_artwork_ids": [],
-		"preferences": preferences,
+		"preferences": default_preferences(),
 		"input_mappings": {},
 		"controls_bindings": CONTROLS_RULES.defaults(),
 		"controls_import_pending": false,

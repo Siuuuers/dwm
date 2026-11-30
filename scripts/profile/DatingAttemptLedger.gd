@@ -177,8 +177,9 @@ static func _board_advances(before: Variant, after: Variant) -> bool:
 	if after == null or _layout(before) != _layout(after): return false
 	if before.terminal: return before == after
 	if after.actions.size() < before.actions.size(): return false
-	if after.actions.slice(0, before.actions.size()) != before.actions: return false
 	if after.actions.size() == before.actions.size(): return before == after
+	for index: int in before.actions.size():
+		if after.actions[index] != before.actions[index]: return false
 	for index: int in before.revealed_indices:
 		if not after.revealed_indices.has(index): return false
 	return true

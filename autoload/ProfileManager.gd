@@ -137,12 +137,13 @@ func prepare_preferences(changes: Dictionary) -> Dictionary:
 		if not PREFERENCE_REGISTRY.is_player_writable(path):
 			return _failure(&"managed_preference", "Preference is capability-owned")
 		var parts := String(path).split(".")
+		if _profile.preferences[parts[1]][parts[2]] == validated.value: continue
 		if not groups.has(parts[1]): groups[parts[1]] = _profile.preferences[parts[1]].duplicate()
 		groups[parts[1]][parts[2]] = validated.value
 	var prepared := _validate_preference_groups(groups)
 	if prepared.ok:
 		var paths := changes.keys()
-		paths.sort_custom(_utf8_name_less)
+		paths.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 		prepared.changed_paths = paths
 	return prepared
 
@@ -154,22 +155,23 @@ func prepare_locale_preference(locale_id: String, font_style: String = "", text_
 	var validated := SCHEMA.validate_preference(PRIMARY_LOCALE_PATH, canonical_locale)
 	if not validated.get("ok", false):
 		return validated
-	var language: Dictionary = _profile.preferences.language.duplicate()
-	var previous_primary := str(language.primary_locale_id)
-	language.primary_locale_id = canonical_locale
-	if language.secondary_locale_id == canonical_locale:
-		language.secondary_locale_id = _fallback_secondary_locale(canonical_locale, previous_primary)
-	var groups := {"language": language}
+	var groups := {}
+	var language: Dictionary = _profile.preferences.language
+	if language.primary_locale_id != canonical_locale:
+		var secondary: String = language.secondary_locale_id
+		if secondary == canonical_locale:
+			secondary = _fallback_secondary_locale(canonical_locale, language.primary_locale_id)
+		groups.language = language.merged({"primary_locale_id": canonical_locale, "secondary_locale_id": secondary}, true)
 	var paths := [PRIMARY_LOCALE_PATH]
-	if not font_style.is_empty() or text_size != 0:
-		var accessibility: Dictionary = _profile.preferences.accessibility.duplicate()
-		if not font_style.is_empty():
-			accessibility.font_style = font_style
-			paths.append(FONT_STYLE_PATH)
-		if text_size != 0:
-			accessibility.text_size = text_size
-			paths.append(&"preferences.accessibility.text_size")
-		groups.accessibility = accessibility
+	var accessibility: Dictionary = _profile.preferences.accessibility
+	var updates := {}
+	if not font_style.is_empty():
+		paths.append(FONT_STYLE_PATH)
+		if font_style != accessibility.font_style: updates.font_style = font_style
+	if text_size != 0:
+		paths.append(&"preferences.accessibility.text_size")
+		if text_size != accessibility.text_size: updates.text_size = text_size
+	if not updates.is_empty(): groups.accessibility = accessibility.merged(updates, true)
 	var prepared := _validate_preference_groups(groups)
 	if prepared.ok: prepared.changed_paths = paths
 	return prepared
@@ -180,11 +182,13 @@ func prepare_font_style_preference(font_style: String) -> Dictionary:
 		return _failure(&"not_initialized", "ProfileManager is not initialized")
 	var validated := SCHEMA.validate_preference(FONT_STYLE_PATH, font_style)
 	if not validated.get("ok", false): return validated
+	if _profile.preferences.accessibility.font_style == font_style: return _validate_preference_groups({})
 	var accessibility: Dictionary = _profile.preferences.accessibility.merged({"font_style": font_style}, true)
 	return _validate_preference_groups({"accessibility": accessibility})
 
 
 func _validate_preference_groups(groups: Dictionary) -> Dictionary:
+	if groups.is_empty(): return {"ok": true, "code": &"ok", "value": get_profile_snapshot()}
 	var preferences: Dictionary = _profile.preferences.merged(groups, true)
 	return SCHEMA.validate(_profile.merged({"preferences": preferences}, true))
 
@@ -208,18 +212,23 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 	var validation := SCHEMA.check(candidate)
 	if not validation.get("ok", false):
 		return validation
-	var scene_draws: Dictionary = _scene_assignment_records(candidate.pair_deck_draws)
+	var draws: Dictionary = candidate.pair_deck_draws
+	var has_scene_draws := false
+	for run_id: String in draws:
+		if draws[run_id].ruleset_id == PAIR_DECK.SCENE_RULESET_ID:
+			has_scene_draws = true
+			break
 	if allow_dating_reset:
-		if not scene_draws.is_empty(): return _failure(&"scene_assignment_joint_new_run_required", "Full reset cannot seed assignments")
+		if has_scene_draws: return _failure(&"scene_assignment_joint_new_run_required", "Full reset cannot seed assignments")
 	else:
-		if scene_draws != _scene_assignment_records(_profile.pair_deck_draws):
+		if not _same_scene_assignments(draws, _profile.pair_deck_draws):
 			return _failure(&"scene_assignment_joint_new_run_required", "Only joint New Run persists scene assignments")
-		if not scene_draws.is_empty():
+		if has_scene_draws:
 			if not is_instance_valid(_storage) or not _storage.has_method(&"inspect_revision"): return _failure(&"invalid_storage", "Revision-aware storage is required")
 			var stored: Dictionary = _storage.inspect_revision("profile.json")
 			if not stored.ok: return stored
 			var stored_profile: Dictionary = _profile_text_validator(str(stored.value.get("text", "")))
-			if not stored_profile.ok or _scene_assignment_records(stored_profile.value.pair_deck_draws) != scene_draws:
+			if not stored_profile.ok or not _same_scene_assignments(draws, stored_profile.value.pair_deck_draws):
 				return _failure(&"scene_assignment_joint_new_run_required", "Silent adoption cannot persist an uncommitted assignment")
 	if not allow_library_reset and not _preserves_dialogue_library(_profile.dialogue_library, candidate.dialogue_library):
 		return _failure(&"dialogue_library_rewind", "Only Clear Dialogue Library or full Profile reset may remove discoveries")
@@ -606,7 +615,7 @@ func _prepare_gallery_unlock(ending_id: String, transaction_id: String) -> Dicti
 		var prior: Dictionary = ledger[transaction_id]
 		if prior["ending_id"] != ending_id:
 			return _failure(&"gallery_transaction_conflict", "Transaction ID belongs to another ending")
-		return {"ok": true, "code": &"ok", "value": {"candidate": _profile.duplicate(), "gallery_receipt": prior, "requires_commit": false}}
+		return {"ok": true, "code": &"ok", "value": {"candidate": _profile, "gallery_receipt": prior, "requires_commit": false}}
 	var candidate := _profile.duplicate()
 	var unlocked := not has_gallery_unlock(ending_id)
 	var receipt := {"ending_id": ending_id, "unlocked": unlocked}
@@ -668,9 +677,12 @@ func record_ending_completion(ending_id: String, transaction_id: String, pair_fo
 		if ledger.has(witness_id) and str(ledger[witness_id]) != pair_form:
 			return _failure(&"pair_form_witness_conflict", "The completion already recorded another form")
 		if not ledger.has(witness_id):
+			if not requires_commit: candidate = _profile.duplicate()
 			candidate.pair_form_witness_receipts = ledger.merged({witness_id: pair_form})
 			requires_commit = true
-	if _grant_discovered_dark_mode(candidate):
+	if _has_new_dark_mode(candidate):
+		if not requires_commit: candidate = _profile.duplicate()
+		candidate.preferences = candidate.preferences.merged({"dark_mode": candidate.preferences.dark_mode.merged({"available": true}, true)}, true)
 		requires_commit = true
 	if requires_commit:
 		var committed := _commit_profile_candidate(candidate)
@@ -678,16 +690,14 @@ func record_ending_completion(ending_id: String, transaction_id: String, pair_fo
 	return {"ok": true, "code": &"ok", "value": prepared.value.gallery_receipt}
 
 
-static func _grant_discovered_dark_mode(candidate: Dictionary) -> bool:
+static func _has_new_dark_mode(candidate: Dictionary) -> bool:
 	if candidate.preferences.dark_mode.available: return false
 	var required: Array = ["ending.priscilla.dark", "ending.lavinia.dark", "ending.sylvia.dark", "ending.sylvia.special"]
 	for discovered: String in candidate.gallery_unlocks:
 		required.erase(discovered)
 	for receipt: Dictionary in candidate.gallery_transaction_receipts.values():
 		required.erase(str(receipt.ending_id))
-	if not required.is_empty(): return false
-	candidate.preferences = candidate.preferences.merged({"dark_mode": candidate.preferences.dark_mode.merged({"available": true}, true)}, true)
-	return true
+	return required.is_empty()
 
 
 func has_completed_ending() -> bool:
@@ -833,7 +843,7 @@ func reset_preferences(expected_revision: int = -1) -> Dictionary:
 
 func _prepare_preferences_reset() -> Dictionary:
 	var candidate := _profile.duplicate()
-	var defaults: Dictionary = SCHEMA.make_defaults()["preferences"]
+	var defaults: Dictionary = SCHEMA.default_preferences()
 	defaults.language = _profile.preferences.language
 	defaults.exceptional_replay.available = _profile.preferences.exceptional_replay.available
 	defaults.dark_mode.available = _profile.preferences.dark_mode.available
@@ -889,9 +899,10 @@ func reset_gallery(expected_revision: int = -1) -> Dictionary:
 	candidate["displayed_artwork_ids"] = []
 	candidate["reached_presentations"] = {}
 	candidate["reached_presentation_chronology"] = {"first_witnessed": [], "legacy_unordered": []}
-	candidate.preferences = _profile.preferences.duplicate()
-	candidate.preferences.exceptional_replay = _profile.preferences.exceptional_replay.merged({
-		"available": false, "replay_full": false}, true)
+	var replay: Dictionary = _profile.preferences.exceptional_replay
+	if replay.available or replay.replay_full:
+		candidate.preferences = _profile.preferences.duplicate()
+		candidate.preferences.exceptional_replay = {"available": false, "replay_full": false}
 	return _commit_reset(candidate, &"gallery", expected_revision)
 
 
@@ -1036,12 +1047,18 @@ func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:
 			var after: Variant = _get_profile_path(current, path)
 			if before != after:
 				changes.append({"kind": &"preference", "id": path, "value": after})
-		changes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _utf8_less(String(a["id"]), String(b["id"])))
-	var old_actions: Dictionary = old["input_mappings"]
-	var new_actions: Dictionary = current["input_mappings"]
-	for action_id in _union_sorted(old_actions.keys(), new_actions.keys()):
-		if old_actions.get(action_id) != new_actions.get(action_id):
-			changes.append({"kind": &"input", "id": StringName(action_id)})
+		changes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["id"]) < String(b["id"]))
+	var old_actions: Dictionary = old.input_mappings
+	var new_actions: Dictionary = current.input_mappings
+	if old_actions != new_actions:
+		var changed_actions: Array[String] = []
+		for action: String in old_actions:
+			if old_actions[action] != new_actions.get(action): changed_actions.append(action)
+		for action: String in new_actions:
+			if not old_actions.has(action): changed_actions.append(action)
+		changed_actions.sort()
+		for action: String in changed_actions:
+			changes.append({"kind": &"input", "id": StringName(action)})
 	if old.controls_bindings != current.controls_bindings or old.controls_import_pending != current.controls_import_pending:
 		changes.append({"kind": &"controls"})
 	for ending_id in SCHEMA.ENDING_IDS:
@@ -1050,7 +1067,8 @@ func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:
 		if before != after:
 			changes.append({"kind": &"gallery", "id": ending_id, "value": after})
 	_append_membership_changes(changes, &"visited", old.visited_line_ids, current.visited_line_ids)
-	_append_membership_changes(changes, &"caption_witness", old.witnessed_caption_variants.keys(), current.witnessed_caption_variants.keys())
+	if not is_same(old.witnessed_caption_variants, current.witnessed_caption_variants):
+		_append_membership_changes(changes, &"caption_witness", old.witnessed_caption_variants, current.witnessed_caption_variants)
 	if old.displayed_artwork_ids != current.displayed_artwork_ids:
 		changes.append({"kind": &"artwork"})
 	if old.dialogue_library != current.dialogue_library:
@@ -1058,7 +1076,7 @@ func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:
 	return {"changes": changes}
 
 
-func _append_membership_changes(changes: Array[Dictionary], kind: StringName, before: Array, after: Array) -> void:
+func _append_membership_changes(changes: Array[Dictionary], kind: StringName, before: Variant, after: Variant) -> void:
 	if before == after: return
 	var changed := {}
 	for id: String in before:
@@ -1067,7 +1085,7 @@ func _append_membership_changes(changes: Array[Dictionary], kind: StringName, be
 		if not changed.erase(id):
 			changed[id] = true
 	var ids := changed.keys()
-	ids.sort_custom(_utf8_less)
+	ids.sort_custom(WRITER._utf8_less)
 	for id: String in ids:
 		changes.append({"kind": kind, "id": id, "value": changed[id]})
 
@@ -1128,28 +1146,6 @@ func _fallback_secondary_locale(primary_locale_id: String, previous_primary_loca
 	return primary_locale_id
 
 
-func _union_sorted(left: Array, right: Array) -> Array:
-	var union := {}
-	for value in left + right:
-		union[str(value)] = true
-	var output: Array = union.keys()
-	output.sort_custom(func(a: String, b: String) -> bool: return _utf8_less(a, b))
-	return output
-
-
-func _utf8_name_less(left: StringName, right: StringName) -> bool:
-	return _utf8_less(String(left), String(right))
-
-
-func _utf8_less(left: String, right: String) -> bool:
-	var left_bytes := left.to_utf8_buffer()
-	var right_bytes := right.to_utf8_buffer()
-	for index in range(mini(left_bytes.size(), right_bytes.size())):
-		if left_bytes[index] != right_bytes[index]:
-			return left_bytes[index] < right_bytes[index]
-	return left_bytes.size() < right_bytes.size()
-
-
 func _failure(code: StringName, message: String, fatal: bool = false) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "fatal": fatal}
 
@@ -1206,8 +1202,10 @@ func _line_registry_admits(line_id: String) -> bool:
 		return false
 	return _line_registry_index.has(line_id)
 
-static func _scene_assignment_records(ledger: Dictionary) -> Dictionary:
-	var records := {}
-	for run_id: String in ledger:
-		if ledger[run_id].ruleset_id == PAIR_DECK.SCENE_RULESET_ID: records[run_id] = ledger[run_id]
-	return records
+static func _same_scene_assignments(left: Dictionary, right: Dictionary) -> bool:
+	if left == right: return true
+	for run_id: String in left:
+		if left[run_id].ruleset_id == PAIR_DECK.SCENE_RULESET_ID and left[run_id] != right.get(run_id): return false
+	for run_id: String in right:
+		if right[run_id].ruleset_id == PAIR_DECK.SCENE_RULESET_ID and right[run_id] != left.get(run_id): return false
+	return true
