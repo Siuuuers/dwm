@@ -1,0 +1,26 @@
+return
+
+label scene.test.a
+# art scene template.scene
+# checkpoint template.checkpoint
+# audio music TEST.presentation.music
+A first. #id:line.scene.test.a.one
+label scene.test.a.contact
+label scene.test.a.loop
+# art hide portrait
+# checkpoint template.checkpoint
+A loop. #id:line.scene.test.a.two
+jump scene.test.a.loop
+
+label scene.test.b
+B first. #id:line.scene.test.b.one
+label scene.test.b.playable
+B second. #id:line.scene.test.b.two
+label scene.test.b.end
+return
+
+label contact.test.a
+# art show template.left slot=portrait
+Contact first. #id:line.contact.test.a.one
+label contact.test.a.end
+return

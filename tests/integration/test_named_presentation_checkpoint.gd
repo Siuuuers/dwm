@@ -15,7 +15,7 @@ class ObservedMusicPort extends "res://scripts/audio/AudioPlaybackPort.gd":
 	var starts: Array = []
 	func play(player_id: StringName, from_position: float = 0.0) -> Dictionary:
 		var result: Dictionary = super.play(player_id, from_position)
-		if player_id == &"MusicA":
+		if player_id in [&"MusicA", &"MusicB"]:
 			starts.append({"position_ms": int(round(from_position * 1000.0)), "ok": result.get("ok", false)})
 		return result
 
@@ -37,8 +37,8 @@ func _start_services() -> bool:
 func _assert_music(offsets: Array) -> void:
 	var expected: Array = []
 	for offset: int in offsets: expected.append({"position_ms": offset, "ok": true})
-	assert_eq(music_port.starts, expected, "native music starts only at authored entry/load anchors")
-	var player: AudioStreamPlayer = music_port._players[&"MusicA"]
+	assert_eq(music_port.starts, expected, "native music starts at its authored entrance only on selection and Load")
+	var player: AudioStreamPlayer = music_port._players[get_node("/root/AudioManager")._music_player]
 	assert_true(player.playing)
 	assert_false(player.stream_paused)
 	assert_true(player.has_stream_playback())
@@ -55,17 +55,10 @@ class ArrivalObserver extends RefCounted:
 		return result
 
 func _install_content_registration() -> Dictionary:
-	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-		"res://tests/fixtures/presentation/named_checkpoints.json"))
-	catalog.presentation_checkpoints["template.checkpoint"].audio_plan_id = "TEST.presentation.music"
-	catalog.presentation_entries = {
-		"scene.test.a": [{"kind": "checkpoint", "id": "template.checkpoint"}],
-		"contact.test.a": [{"kind": "show", "id": "template.left"},
-			{"kind": "show", "id": "template.right"}, {"kind": "show", "id": "template.left"},
-			{"kind": "remove", "id": "template.right"}, {"kind": "remove", "id": "template.right"}]}
-	if not _write_json("user://named-presentation-connected.json", catalog): return {"ok": false}
-	if not ART.reload_placements("user://named-presentation-connected.json"): return {"ok": false}
-	var built: Dictionary = CONTACT_CONTENT.new()._registration_bundle()
+	if not ART.reload_placements("res://tests/fixtures/presentation/named_checkpoints.json"): return {"ok": false}
+	var content := CONTACT_CONTENT.new()
+	content.contact_path = "res://tests/fixtures/dialogic/scene_named_presentation.dtl"
+	var built: Dictionary = content._registration_bundle()
 	if not built.ok: return built
 	var bundle: Dictionary = built.value
 	bundle.schema_version = 3
@@ -73,7 +66,7 @@ func _install_content_registration() -> Dictionary:
 	for entry: Dictionary in bundle.entry_manifest.entries:
 		bindings.append({"entry_id": entry.entry_id, "plan_id": null})
 	bindings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.entry_id < b.entry_id)
-	bundle["audio_catalogue"] = {"kind": "scene_audio_catalogue", "schema_version": 2,
+	bundle["audio_catalogue"] = {"kind": "scene_audio_catalogue", "schema_version": 3,
 		"assets": [{"asset_id": "TEST.presentation.asset", "path": "res://audio/bgm/story_theme.nsf",
 			"sha256": "cd59503c221ec4e5b7949008642aabd6f4a3f5df748452e2564e80909903eac8", "duration_ms": 0}],
 		"plans": [{"plan_id": "TEST.presentation.music", "revision": 1, "variant_id": "base",
@@ -93,7 +86,7 @@ func _install_content_registration() -> Dictionary:
 				if beat.line_id == line.line_id:
 					entries.append({"beat": beat, "kind": "caption", "text": {"en": line.text}, "requirements": {}})
 	return LIBRARY.configure([{"id": "template.checkpoint", "title": {"en": "Sample arrival"},
-		"entries": entries}], reading.registry.beats, catalog.presentation_checkpoints)
+		"entries": entries}], reading.registry.beats, ART._catalog().presentation_checkpoints)
 
 func _wait_library_count(expected: int) -> bool:
 	for frame: int in 240:
@@ -158,10 +151,13 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 	if not await _wait_line("scene.test.a", "line.scene.test.a.one"): return
 	if not await _wait_library_count(1): return
 	assert_eq(profile.get_dialogue_library().checkpoints, ["template.checkpoint"])
-	var initial := {"checkpoint_id": "template.checkpoint", "overlays": []}
-	assert_eq(game.capture_run_snapshot_input().scene.presentation, initial)
-	assert_eq(files.autosave_writes, 0, "New Account installs named presentation without saving")
-	assert_false(storage.exists("autosave.json"))
+	var initial: Dictionary = game.capture_run_snapshot_input().scene.presentation
+	assert_eq(initial.checkpoint_id, "template.checkpoint")
+	assert_eq(initial.background, "template.background")
+	assert_eq(initial.overlays, [])
+	assert_eq(files.autosave_writes, 1, "the opening caption authors a checkpoint")
+	var opening_hash := _autosave_sha256()
+	assert_eq(opening_hash.length(), 64)
 	_assert_mounted_overlays(0)
 	_assert_music([0])
 	# Normal owner actions establish the contact eligibility and a consequence
@@ -179,10 +175,11 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 	if not await _wait_library_count(2): return
 	var before_load: Dictionary = profile.get_dialogue_library()
 	var child: Dictionary = game.capture_run_snapshot_input().duplicate(true)
-	var expected := {"checkpoint_id": "template.checkpoint", "overlays": ["template.left"]}
+	var expected := initial.merged({"overlays": [{"slot": "portrait", "label": "template.left",
+		"asset_id": "template.art", "rect": [0, 0, 0.5, 1]}]}, true)
 	assert_eq(child.scene.presentation, expected)
-	assert_eq(files.autosave_writes, 0, "ordinary arrival and contact actions never prepare an Autosave")
-	assert_false(storage.exists("autosave.json"))
+	assert_eq(files.autosave_writes, 1, "ordinary arrival and contact actions preserve the opening Autosave")
+	assert_eq(_autosave_sha256(), opening_hash)
 	_assert_mounted_overlays(1)
 	_assert_music([0])
 	await _screenshot("named-presentation-overlay")
@@ -192,7 +189,7 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 	assert_eq(saved.value.current_snapshot.snapshot.scene.presentation, expected)
 	assert_eq(saved.value.current_snapshot.snapshot.gameplay.money, 37)
 	var slot_hash := FileAccess.get_sha256("user://saves/slot_1.json")
-	assert_eq(files.autosave_writes, 0)
+	assert_eq(files.autosave_writes, 1)
 	var pause: Node = get_node("/root/SceneRouter")._production_pause
 	if not _ok(await pause.request_pause()): return
 	var prepared: Dictionary = pause._backup_port.prepare_action("load", "slot:1")
@@ -208,10 +205,10 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 	assert_eq(game.capture_run_snapshot_input().scene.presentation, expected)
 	assert_eq(game.capture_run_snapshot_input().gameplay.money, 37)
 	assert_eq(game.contacts, child.contacts)
-	assert_eq(files.autosave_writes, 0, "Load resolves saved overlays without checkpoint entry or Autosave")
+	assert_eq(files.autosave_writes, 1, "Load resolves saved overlays without checkpoint entry or Autosave")
 	assert_eq(FileAccess.get_sha256("user://saves/slot_1.json"), slot_hash)
 	_assert_mounted_overlays(1)
-	_assert_music([0, 1000])
+	_assert_music([0, 0])
 	await _screenshot("named-presentation-loaded-overlay")
 	var observer := ArrivalObserver.new()
 	observer.delegate = bridge._scene_event_port
@@ -233,7 +230,7 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 		"input_admitted": get_node("/root/InputManager").is_source_input_admitted(),
 		"held_at_resume": get_node("/root/InputManager")._held_at_resume,
 		"input_state": get_node("/root/InputManager").get_state(),
-		"physical_contacts": get_node("/root/InputManager").get_physical_contacts(),
+		"physical_contacts": get_node("/root/InputManager").get_held_contact_count(),
 		"pause_loading": pause._loading, "pause_busy": pause._busy,
 		"bridge_state": bridge.get_state(),
 		"presented_line": loaded_caption._presented_line,
@@ -258,7 +255,7 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 	var after_arrival: Dictionary = profile.get_dialogue_library()
 	assert_true(observer.result.get("ok", false), str(observer.result))
 	assert_eq(game.capture_run_snapshot_input().scene.presentation, initial)
-	assert_eq(files.autosave_writes, 1, "one explicit named arrival writes exactly once")
+	assert_eq(files.autosave_writes, 2, "one explicit named return writes exactly once")
 	var autosave: Dictionary = PARSER.parse_object(FileAccess.get_file_as_string("user://saves/autosave.json"))
 	if not _ok(autosave): return
 	var persisted: Dictionary = autosave.value.current_snapshot.snapshot
@@ -269,10 +266,10 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 	assert_eq(persisted.contacts, child.contacts)
 	assert_null(persisted.scene.return_to)
 	var autosave_hash := _autosave_sha256()
-	assert_eq(_autosave_sha256(), autosave_hash)
+	assert_ne(autosave_hash, opening_hash)
 	assert_eq(FileAccess.get_sha256("user://saves/slot_1.json"), slot_hash)
 	_assert_mounted_overlays(0)
-	_assert_music([0, 1000, 0])
+	_assert_music([0, 0])
 	await _screenshot("named-presentation-checkpoint-arrival")
 	_write_json("res://.godot/ci/named-presentation-proof.json", {"autosave_writes": files.autosave_writes,
 		"manual_save_sha256": slot_hash, "autosave_sha256": autosave_hash,
@@ -289,7 +286,7 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 	assert_eq(game.capture_run_snapshot_input().gameplay.money, 37)
 	assert_eq(game.contacts, child.contacts, "Load never replays Contacts consequences")
 	_assert_mounted_overlays(0)
-	_assert_music([0, 1000, 0, 1000])
+	_assert_music([0, 0, 0])
 	await _screenshot("named-presentation-autosave-loaded")
 	_write_json("res://.godot/ci/named-presentation-autosave-load-proof.json", {
 		"autosave_writes": files.autosave_writes, "autosave_sha256": autosave_hash,

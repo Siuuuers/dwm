@@ -1,6 +1,6 @@
 extends "res://tests/support/ScenePlayableFixture.gd"
 ## TEST-only registration; immutable selection occurs before FINAL Bootstrap.
-const CONTACT_PATH := "res://tests/fixtures/dialogic/scene_contacts_connected.dtl"
+var contact_path := "res://tests/fixtures/dialogic/scene_contacts_connected.dtl"
 
 func _registration_bundle() -> Dictionary:
 	var built: Dictionary = super._registration_bundle()
@@ -11,7 +11,7 @@ func _registration_bundle() -> Dictionary:
 	var labels: Array = []
 	for entry: Dictionary in bundle.entry_manifest.entries:
 		labels.append(entry.entry_id)
-		entry.locators.en.path = CONTACT_PATH
+		entry.locators.en.path = contact_path
 		if entry.entry_id == BASE_READING.A:
 			entry.allowed_signals = ["contact.enter", "history.line.witness"]
 	var hashes := {}
@@ -20,7 +20,7 @@ func _registration_bundle() -> Dictionary:
 			programme.markers = [{"marker_id": "scene.test.a.contact", "label": "scene.test.a.contact",
 				"after_line_id": "line.scene.test.a.one", "kind": "contact.enter",
 				"payload": {"contact_event_id": "contact_test"}}]
-		var compiled: Dictionary = RUNTIME_ADAPTER.compile_scene_programme(CONTACT_PATH, programme.entry_id, labels, programme.markers)
+		var compiled: Dictionary = RUNTIME_ADAPTER.compile_scene_programme(contact_path, programme.entry_id, labels, programme.markers)
 		if not compiled.ok: return compiled
 		programme.content_sha256 = compiled.value.content_sha256
 		programme.program_sha256 = compiled.value.program_sha256

@@ -11,7 +11,6 @@ class ObservedFiles extends "res://scripts/infrastructure/storage/FileOps.gd":
 		return super.write_bytes(path, bytes)
 
 var before_commit: Array[Dictionary] = []
-var checkpoint_definitions: Dictionary = {}
 
 func _install_content_registration() -> Dictionary:
 	var registered: Dictionary = super._install_content_registration()
@@ -27,7 +26,7 @@ func _install_content_registration() -> Dictionary:
 				entries.append({"beat": beat, "kind": "caption", "text": {"en": line.text}, "requirements": {}})
 	return preload("res://scripts/narrative/DialogueLibraryCatalogue.gd").configure(
 		[{"id": "template.checkpoint", "title": {"en": "Audio arrival"}, "entries": entries}],
-		reading.registry.beats, checkpoint_definitions)
+		reading.registry.beats, ART._catalog().presentation_checkpoints)
 
 
 func _inline_path() -> String:
@@ -53,14 +52,7 @@ func _inline_bundle() -> Dictionary:
 		programme.program_sha256 = compiled.value.program_sha256
 		for target: Dictionary in bundle.targets:
 			if target.target.entry_id == programme.entry_id: target.target.program_sha256 = programme.program_sha256
-	# Checkpoint base selects A, while the arriving DTL deliberately selects B.
-	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-		"res://tests/fixtures/presentation/named_checkpoints.json"))
-	catalog.presentation_checkpoints["template.checkpoint"].audio_plan_id = "TEST.inline.a"
-	checkpoint_definitions = catalog.presentation_checkpoints
-	catalog.presentation_entries = {"scene.test.b": [{"kind": "checkpoint", "id": "template.checkpoint"}]}
-	if not _write_json("user://inline-presentation.json", catalog): return {"ok": false}
-	if not ART.reload_placements("user://inline-presentation.json"): return {"ok": false}
+	if not ART.reload_placements("res://tests/fixtures/presentation/named_checkpoints.json"): return {"ok": false}
 	return built
 
 func _observe_autosave(bytes: PackedByteArray) -> void:
@@ -98,7 +90,7 @@ func test_checkpoint_then_inline_selection_is_saved_before_destination_audio() -
 	assert_eq(staged.audio.selection.plan_id, "TEST.inline.a", "source playback remains active before commit")
 	assert_eq(staged.scene.entry_id, "scene.test.a")
 	assert_eq(staged.document.current_snapshot.snapshot.scene.music_plan_id, "TEST.inline.b",
-		"candidate saves inline selection after checkpoint base, before playback")
+		"candidate saves the destination music before playback")
 	var saved: Dictionary = PARSER.parse_object(FileAccess.get_file_as_string("user://saves/autosave.json"))
 	if not _ok(saved): return
 	assert_eq(saved.value.current_snapshot.snapshot.scene.music_plan_id, "TEST.inline.b")
