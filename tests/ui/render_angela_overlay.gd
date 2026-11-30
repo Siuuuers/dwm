@@ -122,8 +122,10 @@ func _show(fixture: Dictionary) -> void:
 	check(angela.size.x == before_width, fixture.name + ": live presentation changes preserve divider width")
 	if fixture.name in ["wide-en100", "narrow-en100", "wide-zh-HK150"]:
 		check(desktop.theme == before_theme, fixture.name + ": resizing or reapplying the same preferences reuses the theme")
-	if fixture.name in ["narrow-en150-high-contrast", "wide-en100-day7", "wide-en100-day7-high-contrast"]:
-		check(desktop.theme.get_color("face", "Desktop") != before_theme.get_color("face", "Desktop"), fixture.name + ": live palette/day change is observable at unchanged width")
+	if fixture.name in ["narrow-en150-high-contrast", "wide-en100-day7-high-contrast"]:
+		check(desktop.theme.get_color("face", "Desktop") != before_theme.get_color("face", "Desktop"), fixture.name + ": high contrast changes the desktop face at unchanged width")
+	if fixture.name == "wide-en100-day7":
+		check(desktop.theme.get_color("face", "Desktop") == before_theme.get_color("face", "Desktop"), fixture.name + ": the desktop face stays constant across calendar days")
 	_check_geometry(fixture)
 	var sample := fixture.duplicate()
 	sample["art_rect"] = str(art.get_global_rect())
