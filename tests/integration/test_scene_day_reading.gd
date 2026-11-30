@@ -3,7 +3,7 @@ extends "res://addons/gut/test.gd"
 ## reading component; they establish no SaveManager, issuer or native UI proof.
 const FIXTURE := preload("res://tests/support/SceneDayReadingFixture.gd")
 const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
-const OP := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const OP := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 const LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
 const RUN := preload("res://scripts/narrative/FrozenRunContext.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")

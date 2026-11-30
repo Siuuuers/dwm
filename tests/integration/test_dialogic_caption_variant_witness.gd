@@ -7,7 +7,7 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## Real registered Solo occurrences and Profile transactions, with only the native
 ## playhead replaced. Physical mounted/fresh-process evidence lives in the journey.
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
-const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
+const SESSION := preload("res://tests/support/retained/CalendarReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")

@@ -8,7 +8,7 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## fresh-process durability are proved by their separate cloud suites.
 
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
-const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
+const SESSION := preload("res://tests/support/retained/CalendarReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const MANAGER := preload("res://tests/support/retained/LegacyReadingProfile.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")

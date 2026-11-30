@@ -485,7 +485,6 @@ var _signal_command_port: Object = null
 var _playback_completion_port: Object = null
 var _active_entry: Dictionary = {}
 const _READING_SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
-var _reading_catalogues: Dictionary = {}
 var _hospital_reading_command: Dictionary = {}
 var _hospital_reading_token := ""
 var _hospital_reading_completed := false
@@ -1736,9 +1735,6 @@ func configure_playback_completion_port(port: Object) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {"port_instance_id": port.get_instance_id(), "already_configured": already}, "receipt": {}}
 
 
-func _reading_catalogue_for_entry(entry_id: String) -> _READING_SESSION:
-	return _reading_catalogues.get("hospital" if entry_id.begins_with("hospital.faint.day") else "solo")
-
 
 func _reading_command_entry(command: Dictionary) -> String:
 	if command.get("timeline_id") == "hospital.faint":
@@ -2855,34 +2851,7 @@ func validate_scene_event_anchors(anchors: Array[Dictionary], checkpoint: Dictio
 		return expanded.session.validate_scene_event_anchors(anchors)
 	if reading is Dictionary and typeof(reading.get("schema_version")) == TYPE_INT and reading.schema_version == 5:
 		return _validate_scene5_event_anchors(anchors, checkpoint)
-	for anchor: Dictionary in anchors:
-		var checked := _validate_solo_event_anchor(anchor, checkpoint)
-		if not checked.ok: return checked
-	return {"ok": true}
-
-func _validate_solo_event_anchor(anchor: Dictionary, checkpoint: Dictionary) -> Dictionary:
-	var catalogue := _reading_catalogue_for_entry(str(anchor.entry_id))
-	if catalogue == null or catalogue.family != "solo" \
-			or catalogue.fingerprint != anchor.catalogue_fingerprint \
-			or not catalogue.catalogue.has(anchor.entry_id) \
-			or catalogue.catalogue[anchor.entry_id].content_version != anchor.content_version:
-		return _command_failure(&"event_anchor_catalogue_mismatch")
-	if catalogue.catalogue_schema_version != 1: return _command_failure(&"event_anchor_catalogue_mismatch")
-	var known_line := false
-	for line: Dictionary in catalogue.catalogue[anchor.entry_id].lines:
-		if line.line_id == anchor.line_id: known_line = true
-	if not known_line: return _command_failure(&"event_anchor_invalid")
-	var ledger: Dictionary = checkpoint.get("reading_session", {}).get("ledger", {})
-	if ledger.get("session_token") == anchor.session_id:
-		if checkpoint.reading_session.get("catalogue_fingerprint") != anchor.catalogue_fingerprint:
-			return _command_failure(&"event_anchor_catalogue_mismatch")
-		for caption: Dictionary in ledger.get("captions", []):
-			if caption.get("publication_id") == anchor.publication_id \
-					and caption.get("beat", {}).get("owning_entry_id") == anchor.entry_id \
-					and caption.get("beat", {}).get("line_id") == anchor.line_id:
-				return {"ok": true}
-		return _command_failure(&"event_anchor_invalid")
-	return {"ok": true}
+	return {"ok": true} if anchors.is_empty() else _command_failure(&"event_anchor_catalogue_mismatch")
 
 func _validate_scene5_event_anchors(anchors: Array[Dictionary], checkpoint: Dictionary) -> Dictionary:
 	if anchors.is_empty(): return {"ok": true}

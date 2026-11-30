@@ -4,13 +4,13 @@ extends "res://addons/gut/test.gd"
 # of the shipped scene registry. Restore the exact outer graph after each case.
 var _retained_reading_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 
-const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
+const SESSION := preload("res://tests/support/retained/CalendarReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const PRE := "dating.solo.priscilla.day1.pre_challenge"
 const POST := "dating.solo.priscilla.day1.post_challenge"
 const TOKEN := "fixture:reading-command"
-const NEXT := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const NEXT := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 const HOSPITAL_FIXTURE := preload("res://tests/support/HospitalReadingFixture.gd")
 const HOSPITAL_ENTRY := "hospital.faint.day3"
 

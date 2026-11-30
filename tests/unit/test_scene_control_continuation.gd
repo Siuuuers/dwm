@@ -3,7 +3,7 @@ extends "res://addons/gut/test.gd"
 ## Run in a dedicated process because fixture registration is immutable.
 const FIXTURE := preload("res://tests/support/SceneDayReadingFixture.gd")
 const PLAYABLE := preload("res://tests/support/ScenePlayableFixture.gd")
-const OP := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const OP := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 
 func before_all() -> void:
 	var registration := PLAYABLE.new()

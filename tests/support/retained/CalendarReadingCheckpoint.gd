@@ -3,7 +3,7 @@ extends RefCounted
 const CURRENT := preload("res://scripts/narrative/FrozenRunContext.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const CAPTION_REGISTRY := preload("res://scripts/narrative/NarrativeCaptionRegistry.gd")
-const READING_NEXT := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const READING_NEXT := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 const SCHEDULE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 const CONTACT_STATE := preload("res://tests/support/retained/CalendarContactFixture.gd")
 const HOSPITAL := preload("res://tests/support/retained/HospitalFrozenContext.gd")

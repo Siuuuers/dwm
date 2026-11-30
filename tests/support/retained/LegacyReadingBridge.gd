@@ -1,7 +1,11 @@
 extends "res://autoload/DialogicBridge.gd"
 
+const SAVED_OPERATION := preload("res://tests/support/retained/ReadingOperationFixture.gd")
+const CALENDAR_SESSION := preload("res://tests/support/retained/CalendarReadingSession.gd")
 const HOSPITAL_CONTEXT := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 ## Exercises retained calendar reading programmes with the native presentation owner.
+
+var _reading_catalogues: Dictionary = {}
 
 signal next_traversal_changed
 signal _next_runtime_settled
@@ -16,7 +20,7 @@ func _ensure_runtime_adapter(dialogic: Node) -> Dictionary:
 	return bound
 
 func configure_catalogue(document: Dictionary) -> Dictionary:
-	var session := _READING_SESSION.new()
+	var session := CALENDAR_SESSION.new()
 	var admitted := session.configure(document)
 	if admitted.ok: _reading_catalogues[session.family] = session
 	return admitted
@@ -48,12 +52,12 @@ func _perform_caption_next(expected_frontier: Dictionary) -> Dictionary:
 		Callable(_skip_profile, "is_caption_variant_witnessed"))
 	if not planned.ok: return planned
 	var plan: Dictionary = planned.value
-	var target_reading := _READING_TRAVERSAL.project_view(plan, "destination")
-	var source_reading := _READING_TRAVERSAL.project_view(plan, "source")
+	var target_reading := SAVED_OPERATION.project_view(plan, "destination")
+	var source_reading := SAVED_OPERATION.project_view(plan, "source")
 	if not target_reading.ok: return target_reading
 	if not source_reading.ok: return source_reading
 	if not _reading_catalogues.has("solo"): return _READING_SESSION._fail(&"reading_catalogue_invalid")
-	var candidate: _READING_SESSION = _reading_catalogues["solo"].fork_catalogue()
+	var candidate: CALENDAR_SESSION = _reading_catalogues["solo"].fork_catalogue()
 	var restored: Dictionary = candidate.restore(target_reading.value, plan.entry_id)
 	if not restored.ok: return restored
 	var destination_line := "" if plan.destination.kind == "completion" else str(plan.destination.caption.beat.line_id)
@@ -142,7 +146,7 @@ func begin_hospital_reading(command: Dictionary) -> Dictionary:
 	var entry_id := _reading_command_entry(command)
 	if not _reading_catalogues.has("hospital"):
 		return {"ok": true, "value": {"enabled": false}}
-	var candidate: _READING_SESSION = _reading_catalogues["hospital"].fork_catalogue()
+	var candidate: CALENDAR_SESSION = _reading_catalogues["hospital"].fork_catalogue()
 	if not candidate.catalogue.has(entry_id): return {"ok": true, "value": {"enabled": false}}
 	if has_active_playback() and not is_hospital_reading_restore_for(command):
 		return _command_failure(&"narrative_playback_active")
@@ -197,7 +201,7 @@ func begin_reading_session(command: Dictionary) -> Dictionary:
 	var entry_id := _reading_command_entry(command)
 	var catalogue := _reading_catalogue_for_entry(entry_id)
 	if catalogue == null: return {"ok": true, "value": {"enabled": false}}
-	var candidate: _READING_SESSION = catalogue.fork_catalogue()
+	var candidate: CALENDAR_SESSION = catalogue.fork_catalogue()
 	if not candidate.catalogue.has(entry_id) or command.get("context", {}).get("kind") != candidate.family:
 		if not _reading_restore_pending.is_empty() or _reading_restore_adoption:
 			return _command_failure(&"reading_restore_command_mismatch")
@@ -457,7 +461,7 @@ func _resume_reading_checkpoint(checkpoint: Dictionary, execution_mode: StringNa
 	var checked := _prepare_reading_checkpoint(checkpoint)
 	if not checked.ok: return checked
 	if has_active_playback(): return _command_failure(&"narrative_playback_active")
-	var candidate: _READING_SESSION = checked.value.candidate
+	var candidate: CALENDAR_SESSION = checked.value.candidate
 	if candidate.family == "hospital" and not _hospital_reading_command.is_empty() \
 			and not _reading_command_matches(_hospital_reading_command, checkpoint):
 		return _command_failure(&"reading_restore_command_mismatch")
@@ -740,7 +744,7 @@ func _prepare_reading_checkpoint(checkpoint: Dictionary, entry_contexts: Diction
 	if not document.ok: return document
 	if checkpoint.manifest_fingerprint != _ENTRY_MANIFEST.fingerprint(document.value):
 		return _command_failure(&"reading_catalogue_mismatch")
-	var candidate: _READING_SESSION = catalogue.fork_catalogue()
+	var candidate: CALENDAR_SESSION = catalogue.fork_catalogue()
 	var reconstructed: Dictionary = candidate.restore(checkpoint.reading_session, checkpoint.entry_id)
 	if not reconstructed.ok: return reconstructed
 	var frames: Dictionary = checkpoint.reading_session.ledger.entry_contexts
@@ -878,3 +882,39 @@ func _capture_caption_identity(identity: Dictionary) -> Dictionary:
 	if not _skip_line_owners.has(identity.line_id): return _command_failure(&"unregistered_line_id")
 	if _skip_line_owners[identity.line_id] != _active_entry.entry_id: return _command_failure(&"line_not_owned_by_current_entry")
 	return {"ok": true, "value": identity}
+
+func _reading_catalogue_for_entry(entry_id: String) -> CALENDAR_SESSION:
+	return _reading_catalogues.get("hospital" if entry_id.begins_with("hospital.faint.day") else "solo")
+
+
+func validate_scene_event_anchors(anchors: Array[Dictionary], checkpoint: Dictionary) -> Dictionary:
+	if checkpoint.get("stage") == "scene" or checkpoint.get("reading_session", {}).get("schema_version") == 5:
+		return super.validate_scene_event_anchors(anchors, checkpoint)
+	for anchor: Dictionary in anchors:
+		var checked := _validate_solo_event_anchor(anchor, checkpoint)
+		if not checked.ok: return checked
+	return {"ok": true}
+
+func _validate_solo_event_anchor(anchor: Dictionary, checkpoint: Dictionary) -> Dictionary:
+	var catalogue := _reading_catalogue_for_entry(str(anchor.entry_id))
+	if catalogue == null or catalogue.family != "solo" \
+			or catalogue.fingerprint != anchor.catalogue_fingerprint \
+			or not catalogue.catalogue.has(anchor.entry_id) \
+			or catalogue.catalogue[anchor.entry_id].content_version != anchor.content_version:
+		return _command_failure(&"event_anchor_catalogue_mismatch")
+	if catalogue.catalogue_schema_version != 1: return _command_failure(&"event_anchor_catalogue_mismatch")
+	var known_line := false
+	for line: Dictionary in catalogue.catalogue[anchor.entry_id].lines:
+		if line.line_id == anchor.line_id: known_line = true
+	if not known_line: return _command_failure(&"event_anchor_invalid")
+	var ledger: Dictionary = checkpoint.get("reading_session", {}).get("ledger", {})
+	if ledger.get("session_token") == anchor.session_id:
+		if checkpoint.reading_session.get("catalogue_fingerprint") != anchor.catalogue_fingerprint:
+			return _command_failure(&"event_anchor_catalogue_mismatch")
+		for caption: Dictionary in ledger.get("captions", []):
+			if caption.get("publication_id") == anchor.publication_id \
+					and caption.get("beat", {}).get("owning_entry_id") == anchor.entry_id \
+					and caption.get("beat", {}).get("line_id") == anchor.line_id:
+				return {"ok": true}
+		return _command_failure(&"event_anchor_invalid")
+	return {"ok": true}

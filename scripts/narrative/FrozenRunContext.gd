@@ -61,7 +61,7 @@ static func _validate_scene_envelope(checkpoint: Dictionary) -> Dictionary:
 	if not reading is Dictionary or not READING_NEXT.valid_scene_reading_shape(reading):
 		return _fail(&"reading_session_invalid")
 	if reading.next_operation != null:
-		var operation := READING_NEXT.validated_operation_view(reading, checkpoint.entry_id)
+		var operation := READING_NEXT._validate_scene_operation(reading, checkpoint.entry_id)
 		if not operation.ok: return operation
 	var selected := SCENE_ENTRIES.scene_registration_fingerprint()
 	if selected.is_empty() or checkpoint.manifest_fingerprint != selected \

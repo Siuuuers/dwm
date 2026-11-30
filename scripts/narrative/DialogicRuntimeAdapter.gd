@@ -232,7 +232,8 @@ func _install_scene_control(session: RefCounted, reading: Dictionary,
 	var traversal := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 	if typeof(reading.get("schema_version")) != TYPE_INT or reading.schema_version != 5:
 		return _fail(&"scene_control_candidate_invalid", "Reading5 destination required")
-	var retained := traversal.without_operation_view(source)
+	var retained := source.duplicate()
+	retained.next_operation = null
 	retained.boundary = "control"
 	retained.program_index += 1
 	retained.frontier = {}
