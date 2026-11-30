@@ -819,17 +819,6 @@ static func _validate_scene_settlement(snapshot: Dictionary) -> Dictionary:
 	return {"ok": true}
 
 
-static func project_dismissed_inspection(snapshot: Dictionary) -> Dictionary:
-	var cleared := snapshot.duplicate()
-	if cleared.has("settled_inspection"):
-		cleared.settled_inspection = false
-		cleared.round_paid = false
-	cleared["phase"] = _PHASE_NONE
-	cleared["revision"] = int(snapshot.revision) + 1
-	for key: String in ["identity", "candidate", "board", "settlement"]: cleared[key] = null
-	return cleared
-
-
 func prepare_dismiss_inspection(input: Dictionary) -> Dictionary:
 	var common := _validate_common(input)
 	if not common.ok: return common

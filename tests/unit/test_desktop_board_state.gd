@@ -1027,9 +1027,6 @@ func test_scene_settled_board_restores_without_terminal_history_and_preserves_vi
 	assert_true(restored.has_settled_inspection())
 	assert_true(restored.read_state().is_read_only())
 	assert_true(restored.has_settled_inspection(), "captured fact is detached")
-	var cleared := STATE.project_dismissed_inspection(remapped)
-	assert_false(cleared.settled_inspection)
-	assert_eq(cleared.phase, "NONE")
 
 func test_scene_dismiss_and_reset_clear_settlement_without_terminal_history() -> void:
 	var fixture := _scene_fixture()
@@ -1068,7 +1065,7 @@ func test_scene_round_paid_is_required_boolean_and_agrees_with_active_phase() ->
 	var missing := saved.duplicate(true)
 	missing.erase("round_paid")
 	assert_false(STATE.new().prepare_restore_scene(missing, fixture.issuer).ok)
-	var cleared := STATE.project_dismissed_inspection(saved)
+	var cleared := STATE.empty_snapshot(true)
 	assert_false(cleared.round_paid)
 	assert_true(STATE.new().prepare_restore_scene(cleared, fixture.issuer).ok)
 	cleared = cleared.merged({"round_paid": true}, true)
@@ -1079,7 +1076,9 @@ func test_scene_new_unpaid_preparation_ignores_previous_day_matching_round_ordin
 	var fixture := _scene_fixture()
 	var saved := _scene_start(fixture)
 	if saved.is_empty(): return
-	var cleared := STATE.project_dismissed_inspection(saved)
+	var cleared := STATE.empty_snapshot(true)
+	cleared.revision = saved.revision + 1
+	cleared.command_receipts = saved.command_receipts
 	var restored := STATE.new()
 	var restore := restored.prepare_restore_scene(cleared, fixture.issuer)
 	assert_true(restore.ok, str(restore))
