@@ -102,14 +102,11 @@ func test_live_transition_fork_matches_cold_restore_and_preserves_source() -> vo
 	var source := _at_playable()
 	if source == null: return
 	var before: Dictionary = source.capture({})
-	var planned: Dictionary = source.scene_control_continuation_view()
+	var live: RefCounted = source._fork_scene_ledger()
+	var planned: Dictionary = source.scene_control_continuation_view(live.ledger)
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
-	var forked: Dictionary = source._fork_scene_transition(planned.value)
-	assert_true(forked.ok, str(forked))
-	if not forked.ok: return
-	var live: RefCounted = forked.value.candidate
-	var reading: Dictionary = forked.value.reading
+	var reading: Dictionary = live._apply_scene_transition(planned.value)
 	var cold: RefCounted = FIXTURE.SESSION.new()
 	assert_true(cold.configure_scene().ok)
 	assert_true(cold.restore(reading, FIXTURE.B).ok)

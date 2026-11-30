@@ -367,27 +367,25 @@ static func _validate_scene_plan_shape(plan: Dictionary) -> Dictionary:
 
 static func _scene_projection(plan: Dictionary, phase: String, published_ledger: Dictionary = {}) -> Dictionary:
 	if phase == "source": return plan.source_reading
-	var result: Dictionary = plan.source_reading.duplicate()
-	var captions: Array = result.ledger.captions if plan.traversed_captions.is_empty() else plan.traversed_captions
-	result.program_index = plan.destination.program_index
-	match plan.destination.kind:
-		"line":
-			var row: Dictionary = plan.destination.caption
-			captions = [row]
-			result.boundary = "line"
-			result.frontier = {"line_id": row.beat.line_id, "publication_id": row.publication_id}
-		"control":
-			result.boundary = "control"
-			result.frontier = {}
-		"completion":
-			result.boundary = "between_entries"
-			result.frontier = {}
-	if not published_ledger.is_empty():
-		result.ledger = published_ledger
-	elif not is_same(captions, result.ledger.captions) or captions.size() > 1:
-		result.ledger = result.ledger.duplicate()
-		result.ledger.captions = [] if captions.is_empty() else [captions.back()]
-	if result.has("player_progress") and (not plan.traversed_captions.is_empty() or plan.destination.kind == "line"):
+	var source: Dictionary = plan.source_reading
+	var target: Dictionary = plan.destination
+	var frontier := {}
+	var boundary := "control" if target.kind == "control" else "between_entries"
+	var ledger := published_ledger
+	if target.kind == "line":
+		boundary = "line"
+		frontier = {"line_id": target.caption.beat.line_id, "publication_id": target.caption.publication_id}
+	if ledger.is_empty():
+		ledger = source.ledger
+		if target.kind == "line" or not plan.traversed_captions.is_empty():
+			var last: Dictionary = target.caption if target.kind == "line" else plan.traversed_captions.back()
+			ledger = {"schema_version": ledger.schema_version, "session_token": ledger.session_token,
+				"frozen_context": ledger.frozen_context, "entry_contexts": ledger.entry_contexts, "captions": [last]}
+	var result := {"schema_version": source.schema_version, "registration_sha256": source.registration_sha256,
+		"entry_id": source.entry_id, "occurrence_id": source.occurrence_id, "program_index": target.program_index,
+		"boundary": boundary, "ledger": ledger, "frontier": frontier, "next_operation": source.next_operation}
+	if source.has("player_progress"): result["player_progress"] = source.player_progress
+	if result.has("player_progress") and (not plan.traversed_captions.is_empty() or target.kind == "line"):
 		result.player_progress = writable_player_progress(result.player_progress)
 		for row: Dictionary in plan.traversed_captions:
 			append_player_caption(result.player_progress, row.beat.owning_entry_id, row.beat.line_id,
@@ -463,18 +461,12 @@ static func validated_scene_opposite_view(reading: Dictionary, entry_id: String,
 	var phase := "destination" if operation.phase == "source" else "source"
 	return {"ok": true, "value": _scene_projection(plan, phase)}
 
-static func finish_scene_plan(plan: Dictionary, nodes: Array) -> Dictionary:
-	var checked := _validate_scene_plan_shape(plan)
-	if not checked.ok: return checked
-	var path := _validate_scene_path(plan, nodes, true)
-	return {"ok": true, "value": plan} if path.ok else path
-
 static func validate_scene_path(plan: Dictionary, nodes: Array) -> Dictionary:
 	var checked := _validate_scene_plan_shape(plan)
 	if not checked.ok: return checked
 	return _validate_scene_path(plan, nodes)
 
-static func _validate_scene_path(plan: Dictionary, nodes: Array, attach_pairs: bool = false) -> Dictionary:
+static func _validate_scene_path(plan: Dictionary, nodes: Array) -> Dictionary:
 	var source: Dictionary = plan.source_reading
 	if source.program_index >= nodes.size() or not nodes[source.program_index] is Dictionary:
 		return _fail(&"reading_next_source_invalid")
@@ -487,9 +479,7 @@ static func _validate_scene_path(plan: Dictionary, nodes: Array, attach_pairs: b
 	for edge: Dictionary in plan.path:
 		if edge.to < nodes.size() and nodes[edge.to].has("self_talk"):
 			pairs[nodes[edge.to].line_id] = nodes[edge.to].self_talk.line_id
-	if attach_pairs:
-		if not pairs.is_empty(): plan["paired_lines"] = pairs
-	elif plan.get("paired_lines", {}) != pairs:
+	if plan.get("paired_lines", {}) != pairs:
 		return _fail(&"reading_next_path_invalid")
 	var expected_lines: Array = []
 	var stopped := false

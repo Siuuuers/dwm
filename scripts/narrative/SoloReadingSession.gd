@@ -164,22 +164,15 @@ func _retain_scene_live(reading: Dictionary) -> Dictionary:
 	FROZEN._freeze(captured.value)
 	return {"ok": true, "value": retained, "reading": captured.value}
 
-func _fork_scene_transition(plan: Dictionary) -> Dictionary:
-	var sibling := _fork_scene_ledger()
-	var rows: Array = plan.traversed_captions
-	if plan.destination.kind == "line": rows = rows + [plan.destination.caption]
-	for row: Dictionary in rows:
-		var published: Dictionary = sibling.ledger.publish_caption(command_id, row.publication_id,
-			row.beat, row.occurrence_id)
-		if not published.ok: return published
-	var reading := TRAVERSAL._scene_projection(plan, "destination", sibling.ledger.snapshot())
+func _apply_scene_transition(plan: Dictionary) -> Dictionary:
+	var reading := TRAVERSAL._scene_projection(plan, "destination", ledger.snapshot())
 	READ_ONLY.freeze(reading)
-	sibling.scene_index = reading.program_index
-	sibling.boundary = reading.boundary
-	sibling.player_progress = reading.get("player_progress", {})
-	sibling._pending_checkpoint = sibling.player_progress.is_empty()
-	sibling._progress_publication = _scene_publication_high_water(reading.ledger.captions) if not sibling.player_progress.is_empty() else 0
-	return {"ok": true, "value": {"candidate": sibling, "reading": reading}}
+	scene_index = reading.program_index
+	boundary = reading.boundary
+	player_progress = reading.get("player_progress", {})
+	_pending_checkpoint = player_progress.is_empty()
+	_progress_publication = _scene_publication_high_water(reading.ledger.captions) if not player_progress.is_empty() else 0
+	return reading
 
 func begin_scene(session_token: String) -> Dictionary:
 	if family != "scene" or ledger != null or session_token.strip_edges().is_empty(): return _fail(&"reading_session_invalid")
@@ -582,7 +575,7 @@ func _validate_scene_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	if not endpoint.ok: return endpoint
 	return checked
 
-func scene_control_continuation_view() -> Dictionary:
+func scene_control_continuation_view(candidate: NarrativeCaptionLedger = null) -> Dictionary:
 	if family != "scene" or boundary != "control": return _fail(&"reading_next_unavailable")
 	var source := _capture_scene({})
 	if not source.ok: return source
@@ -592,7 +585,7 @@ func scene_control_continuation_view() -> Dictionary:
 	if node.kind != "control" or target >= nodes.size() or nodes[target].kind != "caption": return _content_error("Cannot continue dialogue in: " + latest_entry, {"entry_id": latest_entry, "program_index": scene_index})
 	var reading: Dictionary = source.value
 	READ_ONLY.freeze(reading)
-	var candidate := ledger.fork_live()
+	if candidate == null: candidate = ledger.fork_live()
 	if not _caption_variants_by_line.has(nodes[target].line_id):
 		return _content_error("Unregistered dialogue ID: " + nodes[target].line_id,
 			{"entry_id": latest_entry, "line_id": nodes[target].line_id})
@@ -606,19 +599,25 @@ func scene_control_continuation_view() -> Dictionary:
 		"path": [{"from": scene_index, "to": target}], "traversed_captions": [],
 		"destination": {"kind": "line", "program_index": target, "caption": {
 			"publication_id": allocation.value, "occurrence_id": scene_occurrence, "beat": beat}}}
-	return TRAVERSAL.finish_scene_plan(plan, nodes)
+	if nodes[target].has("self_talk"): plan["paired_lines"] = {nodes[target].line_id: nodes[target].self_talk.line_id}
+	return {"ok": true, "value": plan}
 
-func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:
+func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable, candidate: NarrativeCaptionLedger = null) -> Dictionary:
 	if family != "scene" or boundary != "line" or not is_witnessed.is_valid(): return _fail(&"reading_next_unavailable")
+	if ledger == null or not ledger.is_current_occurrence(command_id, latest_entry, frontier, scene_occurrence):
+		return _fail(&"reading_next_source_invalid")
 	var source := _capture_scene(frontier)
 	if not source.ok: return source
 	var reading: Dictionary = source.value
 	READ_ONLY.freeze(reading)
-	var candidate := ledger.fork_live()
+	if candidate == null: candidate = ledger.fork_live()
 	var nodes: Array = _scene_programmes[latest_entry].nodes
+	if nodes[scene_index].kind != "caption" or nodes[scene_index].line_id != frontier.line_id:
+		return _fail(&"reading_next_source_invalid")
 	var index: int = scene_index
 	var path: Array = []
 	var captions: Array = []
+	var pairs := {}
 	var destination := {}
 	var visited := {}
 	while destination.is_empty():
@@ -638,6 +637,7 @@ func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Diction
 			var witnessed: Variant = is_witnessed.call(beat)
 			if typeof(witnessed) != TYPE_BOOL: return _fail(&"reading_next_witness_invalid")
 			if next.has("self_talk"):
+				pairs[next.line_id] = next.self_talk.line_id
 				var thought_witnessed: Variant = is_witnessed.call(_caption_variants_by_line[next.self_talk.line_id])
 				if typeof(thought_witnessed) != TYPE_BOOL: return _fail(&"reading_next_witness_invalid")
 				witnessed = witnessed and thought_witnessed
@@ -654,7 +654,8 @@ func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Diction
 		index = target
 	var plan := {"schema_version": 3, "entry_id": latest_entry, "source_reading": reading,
 		"path": path, "traversed_captions": captions, "destination": destination}
-	return TRAVERSAL.finish_scene_plan(plan, nodes)
+	if not pairs.is_empty(): plan["paired_lines"] = pairs
+	return {"ok": true, "value": plan}
 
 func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 	if family != "scene": return _fail(&"reading_session_unavailable")

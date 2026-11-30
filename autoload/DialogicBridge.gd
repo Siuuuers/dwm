@@ -1517,9 +1517,9 @@ func _capture_caption_identity(identity: Dictionary) -> Dictionary:
 		return _command_failure(&"presentation_frontier_changed")
 	var registered: Dictionary = _reading_session.current_caption_variant_view(_active_entry.entry_id, publication.value)
 	if not registered.get("ok", false): return registered
-	identity.caption_variant = registered.value
-	identity.caption_publication = publication.value
-	identity.caption_session_id = _reading_session.command_id
+	identity["caption_variant"] = registered.value
+	identity["caption_publication"] = publication.value
+	identity["caption_session_id"] = _reading_session.command_id
 	return {"ok": true, "value": identity}
 
 
@@ -1550,7 +1550,7 @@ func _line_presentation_context(expected_frontier: Dictionary = {}, guard_mutati
 	var frontier: Dictionary = _runtime_adapter.capture_pause_frontier()
 	if not frontier.get("ok", false): return frontier
 	if frontier.value.get("paused", false): return _command_failure(&"narrative_suspended")
-	captured.value.frontier = frontier
+	captured.value["frontier"] = frontier
 	if not expected_frontier.is_empty() and captured != expected_frontier:
 		return _command_failure(&"presentation_frontier_changed")
 	return captured
@@ -2562,8 +2562,9 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 		if not held.ok: return held
 		var native: Dictionary = _runtime_adapter.retain_scene_source(_reading_session)
 		if not native.ok: return native
-		var planned: Dictionary = _reading_session.scene_control_continuation_view() if departing else \
-			_reading_session.prepare_scene_next(source.reading_session.frontier, func(_beat: Dictionary) -> bool: return false)
+		var candidate: RefCounted = _reading_session._fork_scene_ledger()
+		var planned: Dictionary = _reading_session.scene_control_continuation_view(candidate.ledger) if departing else \
+			_reading_session.prepare_scene_next(source.reading_session.frontier, func(_beat: Dictionary) -> bool: return false, candidate.ledger)
 		if not planned.ok: return planned
 		var plan: Dictionary = planned.value
 		if plan.path.size() != 1 or not plan.traversed_captions.is_empty() \
@@ -2573,9 +2574,7 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 		var node: Dictionary = _reading_session._scene_programmes[_reading_session.latest_entry].nodes[plan.destination.program_index]
 		if not departing and (node.get("marker_id") != event.get("event_id") or event.get("kind") != "challenge.playable"):
 			return _command_failure(&"scene_playable_edge_invalid")
-		var candidate: Dictionary = _reading_session._fork_scene_transition(plan)
-		if not candidate.ok: return candidate
-		var target_checkpoint := source.merged({"reading_session": candidate.value.reading}, true)
+		var target_checkpoint := source.merged({"reading_session": candidate._apply_scene_transition(plan)}, true)
 		var scene: Dictionary = {}
 		var presentation_autosave := false
 		if departing:
@@ -2597,7 +2596,7 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 		_scene_playable = {"native_token": native.value, "scene": scene, "checkpoint": target_checkpoint,
 			"event": event, "prepared": prepared, "source_session": _reading_session,
 			"source_entry": _active_entry, "runtime": _runtime_adapter,
-			"candidate": candidate.value.candidate, "lease": lease, "owner": owner,
+			"candidate": candidate, "lease": lease, "owner": owner,
 			"presentation_autosave": presentation_autosave}
 	else:
 		if not _READING_TRAVERSAL._same(_scene_playable.event, event) \
