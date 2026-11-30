@@ -191,11 +191,7 @@ func issue(purpose: StringName) -> Dictionary:
 	var written := _write_issued_document(document, receipt)
 	if not written.get("ok", false):
 		return written
-	return {
-		"ok": true,
-		"value": {"token": str(receipt["token"]), "issuer_receipt": receipt.duplicate()},
-		"receipt": receipt.duplicate(),
-	}
+	return _issued(receipt)
 
 
 func issue_deferred(purpose: StringName) -> Dictionary:
@@ -213,11 +209,12 @@ func issue_deferred(purpose: StringName) -> Dictionary:
 	receipts[str(receipt["receipt_id"])] = receipt
 	_document["next_counter"] = counter + 1
 	_adopt_deferred(receipt)
-	return {
-		"ok": true,
-		"value": {"token": str(receipt["token"]), "issuer_receipt": receipt.duplicate()},
-		"receipt": receipt.duplicate(),
-	}
+	return _issued(receipt)
+
+
+static func _issued(receipt: Dictionary) -> Dictionary:
+	receipt.make_read_only()
+	return {"ok": true, "value": {"token": receipt.token, "issuer_receipt": receipt}, "receipt": receipt}
 
 
 func flush() -> Dictionary:
@@ -238,7 +235,9 @@ func verify_receipt(receipt: Dictionary, expected_purpose: StringName) -> Dictio
 		return ready
 	var verified := _verify_receipt_in_document(receipt, expected_purpose, _document)
 	if not verified.ok: return verified
-	return {"ok": true, "value": {"receipt": receipt.duplicate()}}
+	var stored: Dictionary = _document.receipts[receipt.receipt_id]
+	stored.make_read_only()
+	return {"ok": true, "value": {"receipt": stored}}
 
 
 func resolve_child_parent(receipt_id: String) -> Dictionary:

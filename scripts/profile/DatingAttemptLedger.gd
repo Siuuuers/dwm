@@ -24,144 +24,12 @@ const SLOT_KEYS := ["first_attempt_id", "attempts"]
 const HISTORY_KEYS := ["generation", "origin_branch_id", "entry_receipt", "progress_by_branch"]
 const PROGRESS_KEYS := ["revision", "record", "materialization_receipt", "clear_receipt", "terminal_receipt", "effect_receipt", "completion_receipt"]
 
-static func read(ledger: Dictionary, run_id: String, slot_id: String,
-		attempt_id: String = "", branch_id: String = "") -> Dictionary:
-	var found := _read_view(ledger, run_id, slot_id, attempt_id, branch_id)
-	if found.ok: found.value = found.value.duplicate(true)
-	return found
-
-static func _read_view(ledger: Dictionary, run_id: String, slot_id: String,
-		attempt_id: String = "", branch_id: String = "") -> Dictionary:
-	var slot: Dictionary = ledger.get(run_id, {}).get(slot_id, {})
-	if slot.is_empty():
-		return _ok({}) if attempt_id.is_empty() and branch_id.is_empty() else _fail(&"dating_attempt_missing")
-	var selected: String = str(slot.first_attempt_id) if attempt_id.is_empty() else attempt_id
-	if not slot.attempts.has(selected): return _fail(&"dating_attempt_missing")
-	var history: Dictionary = slot.attempts[selected]
-	var branch: String = str(history.origin_branch_id) if branch_id.is_empty() else branch_id
-	if not history.progress_by_branch.has(branch): return _fail(&"dating_branch_missing")
-	return _ok(_flatten(run_id, slot_id, selected, branch, history))
-
-static func prepare_update(ledger: Dictionary, run_id: String, slot_id: String, branch_id: String,
-		record: Dictionary, expected_revision: int, first_cell_index: int = -1,
-		frozen_effect: Dictionary = {}, selection: Dictionary = {}) -> Dictionary:
-	if not _valid_record(record) or run_id.strip_edges().is_empty() or branch_id.strip_edges().is_empty() \
-			or slot_id != semantic_slot(record.context) or expected_revision < 0:
-		return _fail(&"invalid_dating_attempt")
-	var scene: bool = record.schema_version == 4
-	if scene and not frozen_effect.is_empty(): return _fail(&"invalid_dating_effect_receipt")
-	var mode: String = str(selection.get("mode", ""))
-	if not selection.is_empty():
-		if mode not in ["branch", "fresh", "continue"]: return _fail(&"invalid_dating_selection")
-		var fields: Array = ["mode", "source_branch_id", "saved_record"] if mode == "continue" else ["mode"]
-		if not _keys(selection, fields): return _fail(&"invalid_dating_selection")
-	var slot: Dictionary = ledger.get(run_id, {}).get(slot_id, {})
-	var attempt_id: String = str(record.spec.board_token)
-	if scene and not slot.is_empty() and slot.first_attempt_id != attempt_id:
-		return _fail(&"scene_challenge_attempt_already_started")
-	var previous := {}
-	var generation := 1
-	var effective_branch := branch_id
-	var copied := false
-	if mode.is_empty():
-		var found := _read_view(ledger, run_id, slot_id)
-		if not found.ok: return found
-		previous = found.value
-		if not previous.is_empty():
-			attempt_id = str(previous.attempt_id)
-			effective_branch = str(previous.branch_id)
-			generation = int(previous.generation)
-	elif mode == "fresh":
-		if scene:
-			if not _valid_fresh_scene_entry(record, first_cell_index):
-				return _fail(&"dating_fresh_entry_required")
-		elif record.board != null or record.phase != "challenge":
-			return _fail(&"dating_fresh_entry_required")
-		if not slot.is_empty() and slot.attempts.has(attempt_id):
-			var history: Dictionary = slot.attempts[attempt_id]
-			if history.origin_branch_id != branch_id: return _fail(&"dating_entry_conflict")
-			previous = _read_view(ledger, run_id, slot_id, attempt_id, branch_id).value
-			generation = int(history.generation)
-		elif not slot.is_empty(): generation = slot.attempts.size() + 1
-	else:
-		if slot.is_empty() or not slot.attempts.has(attempt_id): return _fail(&"dating_attempt_missing")
-		generation = int(slot.attempts[attempt_id].generation)
-		var found := _read_view(ledger, run_id, slot_id, attempt_id, branch_id)
-		if found.ok:
-			previous = found.value
-		elif mode == "branch": return found
-		else:
-			if not selection.source_branch_id is String or not selection.saved_record is Dictionary \
-					or selection.source_branch_id == branch_id: return _fail(&"invalid_dating_selection")
-			var source := _read_view(ledger, run_id, slot_id, attempt_id, selection.source_branch_id)
-			if not source.ok: return source
-			var restored := _copy_saved(source.value, selection.saved_record, branch_id)
-			if not restored.ok: return restored
-			previous = restored.value
-			copied = true
-	if copied and expected_revision != 0: return _fail(&"dating_revision_conflict")
-	var prepared := _prepare_attempt(previous, run_id, slot_id, effective_branch, record,
-		1 if copied else expected_revision, first_cell_index, frozen_effect)
-	if not prepared.ok: return prepared
-	var attempt: Dictionary = prepared.value.attempt.duplicate(true)
-	attempt["generation"] = generation
-	if copied: attempt.revision = 1
-	if not copied and not prepared.value.changed:
-		return _ok({"attempt": attempt, "changed": false})
-	var candidate := ledger.duplicate(true)
-	if not candidate.has(run_id): candidate[run_id] = {}
-	if slot.is_empty():
-		candidate[run_id][slot_id] = {"first_attempt_id": attempt_id, "attempts": {}}
-	var attempts: Dictionary = candidate[run_id][slot_id].attempts
-	if not attempts.has(attempt_id):
-		attempts[attempt_id] = {"generation": generation, "origin_branch_id": effective_branch,
-			"entry_receipt": attempt.entry_receipt.duplicate(true), "progress_by_branch": {}}
-	attempts[attempt_id].progress_by_branch[effective_branch] = _progress(attempt)
-	var checked := validate(candidate)
-	if not checked.ok: return checked
-	return _ok({"ledger": candidate, "attempt": attempt, "changed": true})
-
-static func prepare_continuation(ledger: Dictionary, run_id: String, slot_id: String,
-		attempt_id: String, source_branch_id: String, branch_id: String, saved_record: Dictionary) -> Dictionary:
-	if branch_id.strip_edges().is_empty() or branch_id == source_branch_id: return _fail(&"invalid_dating_selection")
-	var source := _read_view(ledger, run_id, slot_id, attempt_id, source_branch_id)
-	if not source.ok: return source
-	if _read_view(ledger, run_id, slot_id, attempt_id, branch_id).ok: return _fail(&"dating_branch_exists")
-	var copied := _copy_saved(source.value, saved_record, branch_id)
-	if not copied.ok: return copied
-	return _ok({"attempt": copied.value.duplicate(true), "expected_revision": 0,
-		"selection": {"mode": "continue", "source_branch_id": source_branch_id, "saved_record": saved_record.duplicate(true)}})
-
-static func _copy_saved(source: Dictionary, saved_record: Dictionary, branch_id: String) -> Dictionary:
-	if not _valid_record(saved_record) or _entry(saved_record) != source.entry_receipt:
-		return _fail(&"dating_entry_conflict")
-	var first_cell := -1
-	if saved_record.board != null:
-		if source.materialization_receipt == null: return _fail(&"dating_materialization_conflict")
-		first_cell = int(source.materialization_receipt.first_cell_index)
-	var saved_effect: Dictionary = saved_record.applied_result.get("receipt", {})
-	var copied := _prepare_attempt({}, source.run_id, source.slot_id, branch_id, saved_record, 0, first_cell, saved_effect)
-	if not copied.ok: return copied
-	var attempt: Dictionary = copied.value.attempt
-	var source_first: int = int(source.materialization_receipt.first_cell_index) if source.materialization_receipt != null else -1
-	var source_effect: Dictionary = source.effect_receipt.value if source.effect_receipt != null else {}
-	var checked := _prepare_attempt(attempt, source.run_id,
-		source.slot_id, branch_id, source.record, 1, source_first, source_effect)
-	if not checked.ok: return _fail(&"dating_saved_progress_conflict")
-	attempt["generation"] = source.generation
-	return _ok(attempt)
-
 static func _flatten(run_id: String, slot_id: String, attempt_id: String, branch_id: String,
 		history: Dictionary) -> Dictionary:
 	var attempt: Dictionary = history.progress_by_branch[branch_id].duplicate()
 	attempt.merge({"run_id": run_id, "slot_id": slot_id, "attempt_id": attempt_id, "branch_id": branch_id,
 		"entry_receipt": history.entry_receipt, "generation": history.generation})
 	return attempt
-
-static func _progress(attempt: Dictionary) -> Dictionary:
-	var result := {}
-	for key: String in PROGRESS_KEYS: result[key] = attempt[key]
-	return result.duplicate(true)
 
 static func validate(ledger: Variant) -> Dictionary:
 	if not ledger is Dictionary: return _fail(&"invalid_dating_ledger")
@@ -211,56 +79,6 @@ static func preserves(previous: Dictionary, candidate: Dictionary) -> bool:
 					if not after.progress_by_branch.has(branch_id): return false
 					if not _preserves_progress(before.progress_by_branch[branch_id], after.progress_by_branch[branch_id]): return false
 	return true
-
-static func _prepare_attempt(previous: Dictionary, run_id: String, slot_id: String, branch_id: String,
-		record: Dictionary, expected_revision: int, first_cell_index: int = -1,
-		frozen_effect: Dictionary = {}) -> Dictionary:
-	if run_id.strip_edges().is_empty() or branch_id.strip_edges().is_empty() or expected_revision < 0 \
-			or not _valid_record(record) or slot_id != semantic_slot(record.context):
-		return _fail(&"invalid_dating_attempt")
-	if record.schema_version == 4:
-		return _prepare_scene_attempt(previous, run_id, slot_id, branch_id, record, expected_revision, first_cell_index, frozen_effect)
-	if not previous.is_empty() and not validate_attempt(previous).ok: return _fail(&"invalid_dating_attempt")
-	var attempt: Dictionary
-	if previous.is_empty():
-		attempt = {"run_id": run_id, "slot_id": slot_id, "attempt_id": record.spec.board_token,
-			"branch_id": branch_id, "revision": 1, "record": record,
-			"entry_receipt": _entry(record), "materialization_receipt": null, "clear_receipt": null,
-			"terminal_receipt": null, "effect_receipt": null, "completion_receipt": null}
-	else:
-		attempt = previous.duplicate()
-		attempt.record = record
-		if attempt.entry_receipt != _entry(record): return _fail(&"dating_entry_conflict")
-		if PHASES.find(record.phase) < PHASES.find(previous.record.phase): return _fail(&"dating_attempt_rewind")
-		if not ENVELOPE.advances(previous.record, record) or not _board_advances(previous.record.board, record.board): return _fail(&"dating_attempt_rewind")
-	if record.board != null:
-		if attempt.materialization_receipt == null:
-			if first_cell_index < 0: return _fail(&"dating_first_cell_required")
-			attempt.materialization_receipt = {"first_cell_index": first_cell_index,
-				"layout": _layout(record.board), "mine_dispositions": record.mine_dispositions,
-				"shell": record.envelope.shell}
-		elif first_cell_index != -1 and first_cell_index != attempt.materialization_receipt.first_cell_index:
-			return _fail(&"dating_materialization_conflict")
-	elif first_cell_index != -1:
-		return _fail(&"dating_materialization_conflict")
-	if record.outcome in ["cleared", "perfect"]:
-		attempt.clear_receipt = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons}
-	if record.relationship_outcome != null or (record.host == "canonical_pair" and record.outcome != null):
-		attempt.terminal_receipt = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons,
-			"relationship_outcome": record.relationship_outcome}
-	if not frozen_effect.is_empty():
-		attempt.effect_receipt = {"receipt_id": str(attempt.attempt_id) + ":effect", "value": frozen_effect}
-	if record.phase == "completed":
-		attempt.completion_receipt = {"receipt_id": str(attempt.attempt_id) + ":complete", "outcome": record.outcome}
-	if not previous.is_empty():
-		for key: String in RECEIPTS:
-			if previous[key] != null and attempt[key] != previous[key]: return _fail(&"dating_receipt_conflict")
-		if attempt == previous: return _ok({"attempt": attempt, "changed": false})
-		attempt.revision = int(previous.revision) + 1
-	if expected_revision != int(previous.get("revision", 0)): return _fail(&"dating_revision_conflict")
-	var checked := validate_attempt(attempt)
-	if not checked.ok: return checked
-	return _ok({"attempt": attempt, "changed": true})
 
 static func _preserves_progress(before: Dictionary, after: Dictionary) -> bool:
 	if before == after: return true
@@ -434,29 +252,8 @@ static func _valid_record(record: Dictionary) -> bool:
 static func _keys(value: Dictionary, expected: Array) -> bool:
 	return value.size() == expected.size() and value.has_all(expected)
 
-static func _ok(value: Variant) -> Dictionary:
-	return {"ok": true, "code": &"ok", "value": value}
-
 static func _fail(code: StringName) -> Dictionary:
 	return {"ok": false, "code": code, "message": "Dating attempt commitment is invalid or would change history"}
-
-static func resolve_attempt_proof(ledger: Dictionary, proof: Dictionary) -> Dictionary:
-	if not _valid_proof_shape(proof): return _fail(&"invalid_scene_attempt_proof")
-	var found: Dictionary = read(ledger, proof.run_id, proof.slot_id, proof.attempt_id, proof.branch_id)
-	if not found.ok: return found
-	var checked := validate_attempt_proof(found.value, proof)
-	return found if checked.ok else checked
-
-static func validate_attempt_proof(attempt: Dictionary, proof: Dictionary) -> Dictionary:
-	if not _valid_proof_shape(proof): return _fail(&"invalid_scene_attempt_proof")
-	if not validate_attempt(attempt).ok or attempt.record.schema_version != 4 \
-			or not attempt.has("generation"): return _fail(&"invalid_scene_attempt_proof")
-	for key: String in ["run_id", "slot_id", "attempt_id", "branch_id", "generation", "revision"]:
-		if attempt[key] != proof.get(key): return _fail(&"scene_attempt_proof_conflict")
-	var hashed: Dictionary = CANONICAL.canonical_sha256(attempt.record)
-	if not hashed.ok or hashed.value.sha256 != proof.get("record_sha256"):
-		return _fail(&"scene_attempt_proof_conflict")
-	return {"ok": true, "code": &"ok"}
 
 static func _valid_scene_record(record: Dictionary) -> bool:
 	if not _keys(record, SCENE_RECORD_KEYS) or not _scene_json(record) \
@@ -487,53 +284,6 @@ static func _scene_terminal(record: Dictionary) -> Variant:
 	if record.state == "in_progress": return null
 	return {"state": record.state, "outcome": str(record.board.outcome),
 		"perfect_reasons": RULES.perfect_reasons(record.board)}
-
-static func _valid_fresh_scene_entry(record: Dictionary, first_cell: int) -> bool:
-	if record.board == null:
-		return first_cell == -1 and record.phase in ["ready", "preparing"]
-	if first_cell < 0 or record.phase not in ["active", "terminal"]:
-		return false
-	if int(record.envelope.forced_cell) >= 0 and first_cell != int(record.envelope.forced_cell):
-		return false
-	var initial: Dictionary = REDUCER.first_reveal(_layout(record.board), first_cell, record.envelope.shell)
-	if not initial.get("ok", false): return false
-	var plain: Dictionary = ENVELOPE.plain_frontier(initial.value.board)
-	return plain.get("ok", false) and plain.value == record.board
-
-static func _prepare_scene_attempt(previous: Dictionary, run_id: String, slot_id: String, branch_id: String,
-		record: Dictionary, expected_revision: int, first_cell: int, effect: Dictionary) -> Dictionary:
-	if not effect.is_empty(): return _fail(&"invalid_dating_effect_receipt")
-	if not previous.is_empty() and not validate_attempt(previous).ok: return _fail(&"invalid_dating_attempt")
-	var attempt: Dictionary
-	if previous.is_empty():
-		attempt = {"run_id": run_id, "slot_id": slot_id, "attempt_id": record.spec.board_token,
-			"branch_id": branch_id, "revision": 1, "record": record, "entry_receipt": _entry(record),
-			"materialization_receipt": null, "clear_receipt": null, "terminal_receipt": null,
-			"effect_receipt": null, "completion_receipt": null}
-	else:
-		if previous.entry_receipt != _entry(record): return _fail(&"dating_entry_conflict")
-		if not ENVELOPE.advances(previous.record, record) or not _board_advances(previous.record.board, record.board):
-			return _fail(&"dating_attempt_rewind")
-		attempt = previous.duplicate()
-		attempt.record = record
-	if record.board != null:
-		if attempt.materialization_receipt == null:
-			if first_cell < 0: return _fail(&"dating_first_cell_required")
-			attempt.materialization_receipt = {"first_cell_index": first_cell,
-				"layout": _layout(record.board), "shell": record.envelope.shell}
-		elif first_cell != -1 and first_cell != attempt.materialization_receipt.first_cell_index:
-			return _fail(&"dating_materialization_conflict")
-	elif first_cell != -1: return _fail(&"dating_materialization_conflict")
-	attempt.terminal_receipt = _scene_terminal(record)
-	attempt.clear_receipt = attempt.terminal_receipt if record.state == "won" else null
-	if not previous.is_empty():
-		for key: String in RECEIPTS:
-			if previous[key] != null and attempt[key] != previous[key]: return _fail(&"dating_receipt_conflict")
-		if attempt == previous: return _ok({"attempt": attempt, "changed": false})
-		attempt.revision = int(previous.revision) + 1
-	if expected_revision != int(previous.get("revision", 0)): return _fail(&"dating_revision_conflict")
-	if not validate_attempt(attempt).ok: return _fail(&"invalid_dating_attempt")
-	return _ok({"attempt": attempt, "changed": true})
 
 static func _validate_scene_attempt(attempt: Dictionary) -> Dictionary:
 	if not _scene_json(attempt): return _fail(&"invalid_dating_attempt")
@@ -575,18 +325,4 @@ static func _scene_json(value: Variant) -> bool:
 		for child: Variant in value:
 			if not _scene_json(child): return false
 	elif typeof(value) not in [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING]: return false
-	return true
-
-static func _valid_proof_shape(proof: Dictionary) -> bool:
-	if not _keys(proof, ["run_id", "slot_id", "attempt_id", "branch_id", "generation", "revision", "record_sha256", "checkpoint"]) \
-			or not _scene_json(proof): return false
-	for key: String in ["run_id", "slot_id", "attempt_id", "branch_id"]:
-		if not _id(proof[key]): return false
-	if typeof(proof.generation) != TYPE_INT or proof.generation < 1 \
-			or typeof(proof.revision) != TYPE_INT or proof.revision < 1 or not _hash(proof.record_sha256) \
-			or not proof.checkpoint is Dictionary \
-			or not _keys(proof.checkpoint, ["checkpoint_id", "checkpoint_sequence", "snapshot_sha256"]) \
-			or not _id(proof.checkpoint.checkpoint_id) or typeof(proof.checkpoint.checkpoint_sequence) != TYPE_INT \
-			or proof.checkpoint.checkpoint_sequence < 1 or not _hash(proof.checkpoint.snapshot_sha256):
-		return false
 	return true

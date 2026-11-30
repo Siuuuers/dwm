@@ -13,7 +13,7 @@ func test_first_reveal_live_checkpoint_and_explicit_save() -> void:
 	assert_eq(record.phase, "active")
 	assert_true(record.board.revealed_indices.has(323))
 	assert_eq(fixture.panel().value.phase, "active")
-	assert_eq(fixture.challenge_attempt().value, {})
+	assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
 	assert_eq(fixture.bridge.capture_reading_checkpoint(false).value, checkpoint.value)
 	assert_eq(fixture.files.autosave_writes, 0)
 	assert_false(fixture.storage.exists("autosave.json"))

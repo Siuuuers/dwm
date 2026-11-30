@@ -358,7 +358,7 @@ func _remembers_document_bundles(journal: RefCounted) -> bool:
 ## The retained document bundle shares ONE entry, one lifetime and one set of refusals with the
 ## text, so the port can never splice a bundle's remembered bytes while composing that same entry
 ## from a document the journal no longer holds.
-func test_remembered_document_bundle_is_a_private_deep_copy_served_by_reference() -> void:
+func test_remembered_document_bundle_is_immutable_and_served_by_reference() -> void:
 	var journal := _fresh("run-a")
 	if not _remembers_document_bundles(journal):
 		return

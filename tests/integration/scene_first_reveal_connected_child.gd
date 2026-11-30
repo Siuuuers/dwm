@@ -53,13 +53,13 @@ func create_connected(mode: String) -> void:
 	var attempt: Dictionary = {"record": pending.value.pending_checkpoint.duplicate(true)}
 	assert_eq(attempt.record.phase, "active")
 	assert_true(attempt.record.board.revealed_indices.has(323))
-	assert_eq(fixture.challenge_attempt().value, {}, "Run failure creates no global Challenge progress")
+	assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {}, "Run failure creates no global Challenge progress")
 	assert_eq(fixture.panel().value.phase, "checkpoint_retry")
 	if mode == "normal":
 		var retried: Dictionary = fixture.physical.dispatch_scene_panel_action(fixture.challenge_token,
 			"retry", -1, int(fixture.panel().value.revision))
 		if not _ok(retried): return
-		assert_eq(fixture.challenge_attempt().value, {})
+		assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
 		assert_eq(fixture.challenge_record(), attempt.record)
 		var durable_before: String = fixture.storage.read_text("autosave.json").value
 		var profile_before: Dictionary = fixture.profile_bytes()
@@ -68,7 +68,7 @@ func create_connected(mode: String) -> void:
 		assert_eq(fixture.files.autosave_writes, writes, "duplicate first Reveal is write-free")
 		assert_eq(fixture.profile_bytes(), profile_before)
 		assert_eq(fixture.storage.read_text("autosave.json").value, durable_before)
-		assert_eq(fixture.challenge_attempt().value, {})
+		assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
 	elif mode != "profile_ahead":
 		fail_test("unknown connected mode")
 		return
@@ -120,7 +120,7 @@ func load_connected() -> void:
 	if not _ok(admitted): return
 	if witness.mode == "profile_ahead": assert_eq(fixture.panel().value.phase, "never_started")
 	assert_eq(fixture.challenge_record(), witness.saved_record, "selected snapshot imports no future progress")
-	assert_eq(fixture.challenge_attempt().value, {})
+	assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
 	if witness.mode != "profile_ahead": assert_eq(fixture.panel().value.phase, "active")
 	assert_eq(fixture.profile_bytes(), witness.profile_files, "readmission is read-only")
 	assert_eq(fixture.files.autosave_writes, 0)
@@ -203,7 +203,7 @@ func create_selected_recovery() -> void:
 	if not _ok(fixture.physical.dispatch_scene_panel_action(fixture.challenge_token,
 		"retry", -1, int(fixture.panel().value.revision))): return
 	assert_eq(fixture.challenge_record(), destination)
-	assert_eq(fixture.challenge_attempt().value, {})
+	assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
 	assert_eq(fixture.profile_bytes(), profile_before)
 	assert_eq(fixture.game.capture_run_snapshot_input().lifecycle.branch_id, identity.branch_id)
 	var document: Dictionary = fixture.read_autosave()

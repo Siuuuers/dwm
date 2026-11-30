@@ -156,7 +156,6 @@ $suites = @{
         'tests/unit/test_frozen_run_context.gd'
         'tests/unit/test_profile_presentation_chronology.gd'
         'tests/unit/test_profile_dating_attempts.gd'
-        'tests/unit/test_profile_dating_branches.gd'
         'tests/unit/test_profile_pair_form_witness.gd'
         'tests/unit/test_contact_invitation_state.gd'
         'tests/unit/test_game_state_contact_commands.gd'

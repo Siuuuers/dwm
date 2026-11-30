@@ -13,11 +13,13 @@ func after_each() -> void:
 
 func _retain_old_global_record(record: Dictionary) -> void:
 	var snapshot: Dictionary = f.profile.get_profile_snapshot().duplicate()
-	var old: Dictionary = LEDGER.prepare_update(snapshot.dating_attempts, f.state.lifecycle.run_id,
-		LEDGER.semantic_slot(record.context), f.state.lifecycle.branch_id, record, 0, -1, {}, {"mode": "fresh"})
-	assert_true(old.ok, str(old))
+	var old := preload("res://scripts/validation/StrictJson.gd").parse_object(
+		FileAccess.get_file_as_string("res://tests/fixtures/saves/archived_dating_attempts.json"))
+	assert_true(old.ok)
 	if not old.ok: return
-	snapshot.dating_attempts = old.value.ledger
+	var slot: Dictionary = old.value[f.state.lifecycle.run_id][LEDGER.semantic_slot(record.context)]
+	assert_eq(slot.first_attempt_id, record.spec.board_token)
+	snapshot.dating_attempts = old.value
 	f.profile.set("_profile", snapshot)
 
 func test_saved_absence_ignores_old_global_attempt_on_same_branch() -> void:

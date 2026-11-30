@@ -470,53 +470,6 @@ func record_pair_form_witness(form: String, transaction_id: String) -> Dictionar
 	return commit_prepared_profile(candidate)
 
 
-func get_dating_attempt(run_id: String, slot_id: String, attempt_id: String = "", branch_id: String = "") -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	return DATING_ATTEMPTS.read(_profile.dating_attempts, run_id, slot_id, attempt_id, branch_id)
-
-
-func prepare_dating_continuation(run_id: String, slot_id: String, attempt_id: String,
-		source_branch_id: String, branch_id: String, saved_record: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	if saved_record.get("schema_version") != 4 and not has_completed_ending(): return _failure(&"dating_replacement_locked", "A completed ending is required")
-	return DATING_ATTEMPTS.prepare_continuation(_profile.dating_attempts, run_id, slot_id,
-		attempt_id, source_branch_id, branch_id, saved_record)
-
-
-func record_dating_attempt(run_id: String, slot_id: String, branch_id: String, record: Dictionary,
-		expected_revision: int, first_cell_index: int = -1, frozen_effect: Dictionary = {},
-		selection: Dictionary = {}) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	if _mutation_gate != null and not _mutation_gate.is_internal_owner_active(&"causal_transaction"):
-		return _failure(&"dating_attempt_custody_required", "Dating persistence requires its causal lease")
-	var revision := _profile_revision
-	if record.get("schema_version") != 4 and not selection.is_empty() and not has_completed_ending():
-		return _failure(&"dating_replacement_locked", "Branch continuations require a completed ending")
-	var prepared: Dictionary = DATING_ATTEMPTS.prepare_update(_profile.dating_attempts,
-		run_id, slot_id, branch_id, record, expected_revision, first_cell_index, frozen_effect, selection)
-	if not prepared.get("ok", false): return prepared
-	var attempt: Dictionary = prepared.value.attempt
-	var witness_id := ""
-	var requires_witness := false
-	if attempt.record.schema_version != 4 and attempt.record.host == "canonical_pair" and attempt.completion_receipt != null \
-			and attempt.record.outcome in ["perfect", "cleared"]:
-		witness_id = str(attempt.attempt_id) + ":complete"
-		var witnesses: Dictionary = _profile.pair_form_witness_receipts
-		if witnesses.has(witness_id) and witnesses[witness_id] != attempt.record.pair_form:
-			return _failure(&"pair_form_witness_conflict", "The completed attempt already witnessed another form")
-		requires_witness = not witnesses.has(witness_id)
-	if not prepared.value.changed and not requires_witness:
-		return {"ok": true, "code": &"ok", "value": {"attempt": attempt, "already_recorded": true}}
-	var candidate := _profile.duplicate()
-	if prepared.value.changed: candidate["dating_attempts"] = prepared.value.ledger
-	if requires_witness:
-		candidate["pair_form_witness_receipts"] = _profile.pair_form_witness_receipts.duplicate()
-		candidate["pair_form_witness_receipts"][witness_id] = attempt.record.pair_form
-	var committed := _commit_profile_candidate(candidate, false, revision)
-	if not committed.get("ok", false): return committed
-	return {"ok": true, "code": &"ok", "value": {"attempt": attempt, "already_recorded": false}}
-
-
 func get_observer_evidence() -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
 	return {"ok": true, "value": {"by_scope": OBSERVER_EVIDENCE.evidence(_profile.observer_evidence),

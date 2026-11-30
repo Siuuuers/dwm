@@ -59,7 +59,7 @@ func test_mutable_scene_registration_is_detached_once_and_published_read_only() 
 func test_never_started_is_validated_absence_and_closed_occurrence_cannot_reenter() -> void:
 	assert_true(f.begin().ok)
 	assert_eq(f.record(), {})
-	assert_eq(f.attempt().value, {})
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {})
 	assert_eq(f.owner.pull_physical(f.token).value.state, "never_started")
 	var closed: Dictionary = f.owner.close_scene_challenge(f.token)
 	assert_true(closed.ok, str(closed))
@@ -82,7 +82,7 @@ func test_terminal_state_is_recorded_at_reducer_boundary_without_dating_effects(
 	assert_eq(f.record().phase, "terminal")
 	assert_eq(f.record().state, "lost")
 	assert_eq(f.record().applied_result, {})
-	assert_eq(f.attempt().value, {}, "Challenge progress belongs to the Run")
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {}, "Challenge progress belongs to the Run")
 	assert_false(f.action("reveal", 37).ok)
 	assert_false(f.action("start").ok)
 	assert_eq(f.state.effects, 0)
@@ -319,7 +319,7 @@ func test_before_save_flush_with_no_started_board_needs_no_playable_admission() 
 	assert_true(flushed.ok, str(flushed))
 	assert_false(flushed.value.get("committed", true))
 	assert_eq(f.record(), {})
-	assert_eq(f.attempt().value, {})
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {})
 	assert_eq(f.authority.checkpoints.size(), 0)
 
 func test_before_save_flush_of_checkpointed_board_preserves_held_presentation() -> void:
@@ -327,7 +327,7 @@ func test_before_save_flush_of_checkpointed_board_preserves_held_presentation() 
 	assert_true(f.action("start").ok)
 	assert_true(f.action("reveal", 36).ok)
 	var record: Dictionary = f.record()
-	var attempt: Dictionary = f.attempt().value
+	var attempt: Dictionary = f.profile.get_profile_snapshot().dating_attempts
 	var checkpoints: int = f.authority.checkpoints.size()
 	f.authority.presentation_held = true
 	var flushed: Dictionary = f.owner.flush_pending_attempt()
@@ -335,7 +335,7 @@ func test_before_save_flush_of_checkpointed_board_preserves_held_presentation() 
 	assert_false(flushed.value.get("committed", true))
 	assert_true(f.authority.presentation_held)
 	assert_eq(f.record(), record)
-	assert_eq(f.attempt().value, attempt)
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, attempt)
 	assert_eq(f.authority.checkpoints.size(), checkpoints)
 
 func test_before_save_flush_of_pending_checkpoint_still_requires_source_admission() -> void:
@@ -345,7 +345,7 @@ func test_before_save_flush_of_pending_checkpoint_still_requires_source_admissio
 	assert_false(f.action("flag", 0).ok)
 	var owner_backup: Dictionary = f.owner.capture_reconciliation_state().value
 	var record: Dictionary = f.record()
-	var attempt: Dictionary = f.attempt().value
+	var attempt: Dictionary = f.profile.get_profile_snapshot().dating_attempts
 	var checkpoints: int = f.authority.checkpoints.size()
 	f.authority.reject_checkpoint = false
 	f.authority.presentation_held = true
@@ -354,13 +354,13 @@ func test_before_save_flush_of_pending_checkpoint_still_requires_source_admissio
 	assert_eq(str(refused.code), "event_presentation_held")
 	assert_eq(f.owner.capture_reconciliation_state().value, owner_backup)
 	assert_eq(f.record(), record)
-	assert_eq(f.attempt().value, attempt)
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, attempt)
 	assert_eq(f.authority.checkpoints.size(), checkpoints)
 	f.authority.presentation_held = false
 	var retried: Dictionary = f.owner.flush_pending_attempt()
 	assert_true(retried.ok, str(retried))
 	assert_true(retried.value.get("committed", false))
-	assert_eq(f.attempt().value, attempt)
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, attempt)
 	assert_eq(f.authority.checkpoints.size(), checkpoints + 1)
 
 func test_closed_current_outcome_without_proof_keeps_exact_board_read_only() -> void:
@@ -416,7 +416,7 @@ func test_failed_finish_retries_same_board_without_duplicate_profile_or_reward()
 	assert_true(f.action("reveal", 36).ok)
 	assert_true(f.action("reveal", 0).ok)
 	var selected: Dictionary = f.record()
-	var attempt: Dictionary = f.attempt().value
+	var attempt: Dictionary = f.profile.get_profile_snapshot().dating_attempts
 	var profile_before: Dictionary = f.profile.get_profile_snapshot()
 	var checkpoints: Array = f.authority.checkpoints.duplicate(true)
 	f.authority.reject_closure = true
@@ -424,7 +424,7 @@ func test_failed_finish_retries_same_board_without_duplicate_profile_or_reward()
 	assert_false(refused.ok)
 	assert_eq(f.authority.closures, {})
 	assert_eq(f.record(), selected)
-	assert_eq(f.attempt().value, attempt)
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, attempt)
 	f.authority.reject_closure = false
 	var retried: Dictionary = f.owner.close_scene_challenge(f.token)
 	assert_true(retried.ok, str(retried))
@@ -432,7 +432,7 @@ func test_failed_finish_retries_same_board_without_duplicate_profile_or_reward()
 	assert_false(f.owner.close_scene_challenge(f.token).ok)
 	assert_eq(f.authority.closures.size(), 1)
 	assert_eq(f.record(), selected)
-	assert_eq(f.attempt().value, attempt)
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, attempt)
 	assert_eq(f.profile.get_profile_snapshot(), profile_before)
 	assert_eq(f.authority.checkpoints.size(), checkpoints.size() + 2)
 	for checkpoint: Dictionary in f.authority.checkpoints.slice(checkpoints.size()):
@@ -448,7 +448,7 @@ func test_scene_actions_and_closure_do_not_write_global_profile() -> void:
 	assert_true(f.action("reveal", 0).ok)
 	assert_true(f.owner.close_scene_challenge(f.token).ok)
 	assert_eq(f.storage.read_text("profile.json"), before)
-	assert_eq(f.attempt().value, {})
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {})
 
 func test_failed_run_checkpoint_retries_in_memory_and_restart_uses_saved_run() -> void:
 	assert_true(f.begin().ok)
@@ -467,7 +467,7 @@ func test_failed_run_checkpoint_retries_in_memory_and_restart_uses_saved_run() -
 	assert_true(f.recreate_owner().ok)
 	assert_true(f.begin().ok)
 	assert_eq(f.record(), saved.route_context.active_dating_challenge)
-	assert_eq(f.attempt().value, {})
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {})
 
 func test_preparing_frontier_restores_exactly_from_saved_run() -> void:
 	f.state.inventory = {"debug_key": 1}
@@ -479,7 +479,7 @@ func test_preparing_frontier_restores_exactly_from_saved_run() -> void:
 	assert_true(f.recreate_owner().ok)
 	assert_true(f.begin().ok)
 	assert_eq(f.record(), saved)
-	assert_eq(f.attempt().value, {})
+	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {})
 
 func test_beginner_sized_scene_profile_generates_and_restores_its_own_geometry() -> void:
 	var profile: Dictionary = f.authority.bundle.board_profiles[0]

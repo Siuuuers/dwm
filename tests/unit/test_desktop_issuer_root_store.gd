@@ -354,7 +354,7 @@ func test_no_api_lowers_the_counter() -> void:
 # Clause 17 -- post-call mutation
 # ---------------------------------------------------------------------------------------------
 
-func test_mutating_a_returned_receipt_cannot_reach_the_store() -> void:
+func test_issued_and_verified_receipts_share_the_immutable_stored_record() -> void:
 	if _opened_document().is_empty():
 		return
 	var issued := _store.issue(&"transaction_id")
@@ -362,11 +362,12 @@ func test_mutating_a_returned_receipt_cannot_reach_the_store() -> void:
 		return
 	var receipt := _issuer_receipt(issued)
 	var receipt_id := str(receipt.get("receipt_id", ""))
-	receipt["counter"] = -1
-	receipt["token"] = "forged"
+	assert_true(receipt.is_read_only())
+	assert_same(issued.receipt, receipt)
+	assert_same(_store.verify_receipt(receipt.duplicate(), &"transaction_id").value.receipt, receipt)
 	var stored: Dictionary = (_captured_document().get("receipts", {}) as Dictionary).get(receipt_id, {})
-	assert_eq(stored.get("counter"), 1, "the ledger copy is unaffected by caller mutation")
-	assert_ne(stored.get("token"), "forged", "the ledger token is unaffected by caller mutation")
+	assert_same(stored, receipt)
+	assert_eq(stored.counter, 1)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1635,7 +1636,7 @@ func test_a_refused_deferred_mint_leaves_the_live_root_and_its_flushed_bytes_unt
 
 ## Minting in place must not hand the caller a live alias: neither the returned receipt nor the
 ## captured document may reach the bytes a later flush writes.
-func test_mutating_a_deferred_receipt_or_a_capture_cannot_reach_the_flushed_bytes() -> void:
+func test_deferred_receipt_and_capture_are_immutable_and_flush_the_issued_bytes() -> void:
 	if _opened_document().is_empty():
 		return
 	var twin := _opened_twin_stack()
@@ -1649,20 +1650,18 @@ func test_mutating_a_deferred_receipt_or_a_capture_cannot_reach_the_flushed_byte
 	if not _require_ok(twin_store.issue_deferred(&"transaction_id"), "twin issue_deferred"):
 		return
 	var issuer_receipt := _issuer_receipt(minted)
-	issuer_receipt["counter"] = 999
-	issuer_receipt["token"] = "tampered"
-	var outer_receipt: Dictionary = minted.get("receipt", {})
-	outer_receipt["purpose"] = "tampered"
+	assert_true(issuer_receipt.is_read_only())
+	assert_same(issuer_receipt, minted.receipt)
 	var captured := _captured_document()
 	assert_true(captured.is_read_only())
 	assert_true(captured.receipts.is_read_only())
 	assert_eq(captured.next_counter, 2)
-	if not _require_ok(_store.flush(), "flush after the mutations"):
+	if not _require_ok(_store.flush(), "flush after inspecting the receipt"):
 		return
 	if not _require_ok(twin_store.flush(), "twin flush"):
 		return
 	assert_eq(_persisted_root_bytes(_file_ops), _persisted_root_bytes(twin_ops),
-		"mutating a returned receipt or capture cannot reach the flushed bytes")
+		"inspecting the receipt and capture preserves the exact flushed bytes")
 
 
 ## The in-place mint composes with a canonical cache that a durable write has already seeded.

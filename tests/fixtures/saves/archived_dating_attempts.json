@@ -1,0 +1,243 @@
+{
+	"TEST.scene.run": {
+		"dating.solo.priscilla.day1": {
+			"attempts": {
+				"board_id.272866768d5631b80224b12d840682127ed40cb45af3e554ebd71dc625c0be6b": {
+					"entry_receipt": {
+						"context": {
+							"day": 1,
+							"kind": "solo",
+							"participants": [
+								"priscilla"
+							]
+						},
+						"forced_cell": -1,
+						"host": "canonical_solo",
+						"pair_form": "",
+						"prepared_layout": null,
+						"record_version": 3,
+						"spec": {
+							"base_mine_count": 36,
+							"board_kind": "solo_challenge",
+							"board_token": "board_id.272866768d5631b80224b12d840682127ed40cb45af3e554ebd71dc625c0be6b",
+							"board_token_receipt_id": "issuer_receipt.cb68fcb09566362500072a478d557171246ce0c3964a1ee0dd4d5ed87c6fe089",
+							"capability_ids": [
+								"first_cell_safe"
+							],
+							"debug_nonce": "debug_nonce.6f39c824dc212f8a2b3db15a333b7e4cc22396e09cb994c2ef7a8157686a9db5",
+							"debug_nonce_receipt_id": "issuer_receipt.326856d00246683a6f261520e458a43c5236df9d8491ffa80df7614511ac377c",
+							"debug_stream_id": "minesweeper_debug_v1",
+							"difficulty_id": "canonical_solo",
+							"explosion_nonce": "explosion_nonce.fde41cd5109f6cff23b4ae1c129bed997472c5dfed6312d7c4d1d1bfd742c3aa",
+							"explosion_nonce_receipt_id": "issuer_receipt.6b9ec8d3475af69a1ecf6a8051ded879f1e03282c63378e23066abfe512db84a",
+							"explosion_stream_id": "minesweeper_explosion_v1",
+							"generator_version": "dwm_generator_v1",
+							"height": 18,
+							"penalty_points_today": 0,
+							"placement_nonce": "placement_nonce.7451ed9ca66ca9c56ef891d259c5db0370b7877dfcc972c130be74cd25971461",
+							"placement_nonce_receipt_id": "issuer_receipt.e762a9d20e7b6dff9adb42f540833020f3a64e2170f2a67231062eb27e694b75",
+							"placement_stream_id": "minesweeper_placement_v1",
+							"pressure": 0,
+							"raw_extra_mines": 0,
+							"requested_mine_count": 36,
+							"schema_version": 1,
+							"verifier_version": "visible_deduction_v1",
+							"width": 18
+						}
+					},
+					"generation": 1,
+					"origin_branch_id": "TEST.scene.branch",
+					"progress_by_branch": {
+						"TEST.scene.branch": {
+							"clear_receipt": null,
+							"completion_receipt": null,
+							"effect_receipt": null,
+							"materialization_receipt": null,
+							"record": {
+								"applied_result": {
+
+								},
+								"board": null,
+								"command_sha256": "0eb5fe4eebb9f3ad4cbb0b412e7c0af8b66fe583a30c056dfc8e31934ce2d609",
+								"completion_transaction_id": "TEST.scene.playable",
+								"context": {
+									"day": 1,
+									"kind": "solo",
+									"participants": [
+										"priscilla"
+									]
+								},
+								"envelope": {
+									"forced_cell": -1,
+									"preparation": null,
+									"prepared_layout": null,
+									"shell": {
+										"actions": [],
+										"flagged_indices": []
+									},
+									"special_cell": -1
+								},
+								"host": "canonical_solo",
+								"mine_dispositions": [],
+								"outcome": null,
+								"pair_form": "",
+								"perfect_reasons": [],
+								"phase": "challenge",
+								"physical_token": "dating_challenge.8b9a87dbec886b458cc22ce98a8f3f2f57b5d96e301618b8ede3f46c43295c56",
+								"relationship_outcome": null,
+								"schema_version": 3,
+								"spec": {
+									"base_mine_count": 36,
+									"board_kind": "solo_challenge",
+									"board_token": "board_id.272866768d5631b80224b12d840682127ed40cb45af3e554ebd71dc625c0be6b",
+									"board_token_receipt_id": "issuer_receipt.cb68fcb09566362500072a478d557171246ce0c3964a1ee0dd4d5ed87c6fe089",
+									"capability_ids": [
+										"first_cell_safe"
+									],
+									"debug_nonce": "debug_nonce.6f39c824dc212f8a2b3db15a333b7e4cc22396e09cb994c2ef7a8157686a9db5",
+									"debug_nonce_receipt_id": "issuer_receipt.326856d00246683a6f261520e458a43c5236df9d8491ffa80df7614511ac377c",
+									"debug_stream_id": "minesweeper_debug_v1",
+									"difficulty_id": "canonical_solo",
+									"explosion_nonce": "explosion_nonce.fde41cd5109f6cff23b4ae1c129bed997472c5dfed6312d7c4d1d1bfd742c3aa",
+									"explosion_nonce_receipt_id": "issuer_receipt.6b9ec8d3475af69a1ecf6a8051ded879f1e03282c63378e23066abfe512db84a",
+									"explosion_stream_id": "minesweeper_explosion_v1",
+									"generator_version": "dwm_generator_v1",
+									"height": 18,
+									"penalty_points_today": 0,
+									"placement_nonce": "placement_nonce.7451ed9ca66ca9c56ef891d259c5db0370b7877dfcc972c130be74cd25971461",
+									"placement_nonce_receipt_id": "issuer_receipt.e762a9d20e7b6dff9adb42f540833020f3a64e2170f2a67231062eb27e694b75",
+									"placement_stream_id": "minesweeper_placement_v1",
+									"pressure": 0,
+									"raw_extra_mines": 0,
+									"requested_mine_count": 36,
+									"schema_version": 1,
+									"verifier_version": "visible_deduction_v1",
+									"width": 18
+								}
+							},
+							"revision": 1,
+							"terminal_receipt": null
+						}
+					}
+				}
+			},
+			"first_attempt_id": "board_id.272866768d5631b80224b12d840682127ed40cb45af3e554ebd71dc625c0be6b"
+		},
+		"scene.challenge.871f0c6e3463042eb930a2ddbb37dd606c2d2ccdbb7d5f9cd4936c067c2f0f10": {
+			"attempts": {
+				"board_id.272866768d5631b80224b12d840682127ed40cb45af3e554ebd71dc625c0be6b": {
+					"entry_receipt": {
+						"context": {
+							"challenge_id": "TEST.challenge",
+							"kind": "scene_challenge",
+							"playable_command_id": "TEST.scene.playable",
+							"registration_sha256": "e09608f8ca5b6b09530bcb8c95c66b0bbe6d48d3ab2972ed321c581a80426ae6",
+							"scene_occurrence": "TEST.scene.occurrence"
+						},
+						"host": "scene_challenge",
+						"record_version": 4,
+						"spec": {
+							"base_mine_count": 36,
+							"board_kind": "solo_challenge",
+							"board_token": "board_id.272866768d5631b80224b12d840682127ed40cb45af3e554ebd71dc625c0be6b",
+							"board_token_receipt_id": "issuer_receipt.cb68fcb09566362500072a478d557171246ce0c3964a1ee0dd4d5ed87c6fe089",
+							"capability_ids": [
+								"first_cell_safe"
+							],
+							"debug_nonce": "debug_nonce.6f39c824dc212f8a2b3db15a333b7e4cc22396e09cb994c2ef7a8157686a9db5",
+							"debug_nonce_receipt_id": "issuer_receipt.326856d00246683a6f261520e458a43c5236df9d8491ffa80df7614511ac377c",
+							"debug_stream_id": "minesweeper_debug_v1",
+							"difficulty_id": "canonical_solo",
+							"explosion_nonce": "explosion_nonce.fde41cd5109f6cff23b4ae1c129bed997472c5dfed6312d7c4d1d1bfd742c3aa",
+							"explosion_nonce_receipt_id": "issuer_receipt.6b9ec8d3475af69a1ecf6a8051ded879f1e03282c63378e23066abfe512db84a",
+							"explosion_stream_id": "minesweeper_explosion_v1",
+							"generator_version": "dwm_generator_v1",
+							"height": 18,
+							"penalty_points_today": 0,
+							"placement_nonce": "placement_nonce.7451ed9ca66ca9c56ef891d259c5db0370b7877dfcc972c130be74cd25971461",
+							"placement_nonce_receipt_id": "issuer_receipt.e762a9d20e7b6dff9adb42f540833020f3a64e2170f2a67231062eb27e694b75",
+							"placement_stream_id": "minesweeper_placement_v1",
+							"pressure": 0,
+							"raw_extra_mines": 0,
+							"requested_mine_count": 36,
+							"schema_version": 1,
+							"verifier_version": "visible_deduction_v1",
+							"width": 18
+						}
+					},
+					"generation": 1,
+					"origin_branch_id": "TEST.scene.branch",
+					"progress_by_branch": {
+						"TEST.scene.branch": {
+							"clear_receipt": null,
+							"completion_receipt": null,
+							"effect_receipt": null,
+							"materialization_receipt": null,
+							"record": {
+								"applied_result": {
+
+								},
+								"board": null,
+								"command_sha256": "0eb5fe4eebb9f3ad4cbb0b412e7c0af8b66fe583a30c056dfc8e31934ce2d609",
+								"completion_transaction_id": "TEST.scene.playable",
+								"context": {
+									"challenge_id": "TEST.challenge",
+									"kind": "scene_challenge",
+									"playable_command_id": "TEST.scene.playable",
+									"registration_sha256": "e09608f8ca5b6b09530bcb8c95c66b0bbe6d48d3ab2972ed321c581a80426ae6",
+									"scene_occurrence": "TEST.scene.occurrence"
+								},
+								"envelope": {
+									"forced_cell": -1,
+									"preparation": null,
+									"prepared_layout": null,
+									"shell": {
+										"actions": [],
+										"flagged_indices": []
+									},
+									"special_cell": -1
+								},
+								"host": "scene_challenge",
+								"phase": "ready",
+								"physical_token": "dating_challenge.8b9a87dbec886b458cc22ce98a8f3f2f57b5d96e301618b8ede3f46c43295c56",
+								"schema_version": 4,
+								"spec": {
+									"base_mine_count": 36,
+									"board_kind": "solo_challenge",
+									"board_token": "board_id.272866768d5631b80224b12d840682127ed40cb45af3e554ebd71dc625c0be6b",
+									"board_token_receipt_id": "issuer_receipt.cb68fcb09566362500072a478d557171246ce0c3964a1ee0dd4d5ed87c6fe089",
+									"capability_ids": [
+										"first_cell_safe"
+									],
+									"debug_nonce": "debug_nonce.6f39c824dc212f8a2b3db15a333b7e4cc22396e09cb994c2ef7a8157686a9db5",
+									"debug_nonce_receipt_id": "issuer_receipt.326856d00246683a6f261520e458a43c5236df9d8491ffa80df7614511ac377c",
+									"debug_stream_id": "minesweeper_debug_v1",
+									"difficulty_id": "canonical_solo",
+									"explosion_nonce": "explosion_nonce.fde41cd5109f6cff23b4ae1c129bed997472c5dfed6312d7c4d1d1bfd742c3aa",
+									"explosion_nonce_receipt_id": "issuer_receipt.6b9ec8d3475af69a1ecf6a8051ded879f1e03282c63378e23066abfe512db84a",
+									"explosion_stream_id": "minesweeper_explosion_v1",
+									"generator_version": "dwm_generator_v1",
+									"height": 18,
+									"penalty_points_today": 0,
+									"placement_nonce": "placement_nonce.7451ed9ca66ca9c56ef891d259c5db0370b7877dfcc972c130be74cd25971461",
+									"placement_nonce_receipt_id": "issuer_receipt.e762a9d20e7b6dff9adb42f540833020f3a64e2170f2a67231062eb27e694b75",
+									"placement_stream_id": "minesweeper_placement_v1",
+									"pressure": 0,
+									"raw_extra_mines": 0,
+									"requested_mine_count": 36,
+									"schema_version": 1,
+									"verifier_version": "visible_deduction_v1",
+									"width": 18
+								},
+								"state": "in_progress"
+							},
+							"revision": 1,
+							"terminal_receipt": null
+						}
+					}
+				}
+			},
+			"first_attempt_id": "board_id.272866768d5631b80224b12d840682127ed40cb45af3e554ebd71dc625c0be6b"
+		}
+	}
+}

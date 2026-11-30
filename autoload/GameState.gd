@@ -2508,7 +2508,7 @@ func _accept_scene_runtime_event(event: Dictionary, digest: String, lease: Strin
 	if changes_scene:
 		var advanced := _admit_scene_target_owned(result.target_id, event.command_id, lease, candidate)
 		if not advanced.get("ok", false): return advanced
-		return {"ok": true, "value": result.duplicate(true), "duplicate": false, "committed": true}
+		return {"ok": true, "value": result, "duplicate": false, "committed": true}
 	if result.kind == "passage_finished":
 		var profile := get_node_or_null("/root/ProfileManager")
 		if profile == null or not profile.has_method("record_scene_passage_completion"):
@@ -2629,7 +2629,10 @@ var _scene_live_closures: Dictionary = {}
 
 func capture_scene_challenge_closure(context: Dictionary) -> Dictionary:
 	var key := _SCENE_EVENT._sha(context)
-	if _scene_live_closures.has(key): return {"ok": true, "value": _scene_live_closures[key].duplicate(true)}
+	if _scene_live_closures.has(key):
+		var closure: Dictionary = _scene_live_closures[key]
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(closure)
+		return {"ok": true, "value": closure}
 	var occurrence := _SCENE_EVENT._sha([context.get("scene_occurrence"), context.get("challenge_id")])
 	var outcome: Dictionary = scene_challenge_outcomes.get(occurrence, {})
 	if outcome.is_empty():
@@ -2713,9 +2716,9 @@ func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = 
 	if _scene_entry_operation.has("candidate"):
 		if _scene_entry_operation.get("recovery", false):
 			return admit_scene_target(_scene_entry_operation.binding.target_id, _scene_entry_operation.binding.trigger_command_id)
-		var retained: Dictionary = _scene_entry_operation.result
+		var trigger: Dictionary = _scene_entry_operation.candidate.command_receipts[_scene_entry_operation.binding.trigger_command_id]
+		var retained: Dictionary = trigger.scene_event.result
 		if retained.get("kind") == "thought_resolved":
-			var trigger: Dictionary = _scene_entry_operation.candidate.command_receipts[_scene_entry_operation.binding.trigger_command_id]
 			var retained_kind: String = trigger.scene_event.semantic.kind
 			var retry_kind: String = ("thought.accept" if choice_id.is_empty() else "thought.select") if accept_thought else retained_kind
 			if accept_thought != (retained_kind in ["thought.accept", "thought.select"]) \
@@ -2768,7 +2771,7 @@ func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = 
 				or not _SCENE_EVENT._equal(retry_event.get("payload"), marker.value.payload) \
 				or not _SCENE_EVENT._equal(retry_event.get("source"), current.value.source):
 			return _transaction_failure(&"scene_playable_retry_mismatch", "")
-		event = retry_event.duplicate(true)
+		event = retry_event
 	else:
 		var issued: Dictionary = _identity_issuer.issue_deferred(&"transaction_id")
 		if not issued.get("ok", false): return issued
@@ -2849,8 +2852,7 @@ func commit_scene_challenge_closure(command: Dictionary, result: Dictionary) -> 
 		"physical_slot": "" if result.attempt_proof == null else str(result.attempt_proof.slot_id)}
 	var committed := _admit_scene_target_owned(result.target_id, operation.event.command_id, operation.lease, candidate)
 	if not committed.get("ok", false): return committed
-	_scene_live_closures[_SCENE_EVENT._sha(command.context)] = result.duplicate(true)
-	return {"ok": true, "committed": true, "duplicate": false, "value": result.duplicate(true)}
+	return {"ok": true, "committed": true, "duplicate": false, "value": result}
 
 func _scene_challenge_record_matches(record: Dictionary, reference: Dictionary) -> bool:
 	const ATTEMPTS = preload("res://scripts/profile/DatingAttemptLedger.gd")
@@ -2904,7 +2906,7 @@ func scene_entry_staging_context(entry_id: String, frame: Dictionary) -> Diction
 		return _transaction_failure(&"scene_staging_owner_refused", "")
 	var checked := validate_scene_entry_staging_source(_scene_entry_operation.binding)
 	if not checked.ok: return checked
-	return {"ok": true, "value": _scene_entry_operation.binding.duplicate(true)}
+	return {"ok": true, "value": _scene_entry_operation.binding}
 
 var _scene_presentation_checkpoint_pending := false
 
@@ -3228,6 +3230,7 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 		"trigger_command_id": trigger_command_id, "target_id": target_id,
 		"target_occurrence_id": occurrence, "admission_receipt_id": occurrence,
 		"registration_sha256": next_scene.registration_sha256}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(binding)
 	_scene_entry_operation = {"lease": lease, "live_session": session.value,
 		"entry_id": next_scene.entry_id, "frame": frame.value, "binding": binding,
 		"prior_input": prior_input,
@@ -3270,11 +3273,11 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 	var staged: Dictionary = _scene_event_bridge.prepare_day_entry(next_scene.entry_id, frame.value)
 	if not staged.get("ok", false): return staged
 	_scene_entry_operation["candidate"] = candidate
-	_scene_entry_operation["result"] = trigger.scene_event.result.duplicate(true)
 	if trigger.scene_event.result.kind == "challenge_closed":
 		var closed_command := _current_scene_challenge_command(_scene_snapshot_references)
 		if not closed_command.ok: return closed_command
 		_scene_entry_operation["closure_context"] = closed_command.value.context
+		_scene_entry_operation["closure_result"] = trigger.scene_event.result
 	_scene_entry_operation["staged"] = staged.value
 	_scene_entry_operation["admitted"] = {"kind": "scene_current", "occurrence_id": occurrence, "entry_id": next_scene.entry_id}
 	return _commit_scene_target_owned()
@@ -3306,7 +3309,9 @@ func _commit_scene_target_owned() -> Dictionary:
 	_command_receipts = candidate.command_receipts.duplicate(true)
 	_scene_snapshot_references = candidate.scene.duplicate(true)
 	if _scene_entry_operation.has("closure_context"):
-		_scene_live_closures[_SCENE_EVENT._sha(_scene_entry_operation.closure_context)] = _scene_entry_operation.result.duplicate(true)
+		var closure: Dictionary = _scene_entry_operation.closure_result
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(closure)
+		_scene_live_closures[_SCENE_EVENT._sha(_scene_entry_operation.closure_context)] = closure
 	if _scene_entry_operation.has("audio_plan"):
 		var audio := get_node_or_null("/root/AudioManager")
 		if audio == null or not audio.has_method("apply_scene_admission"):
