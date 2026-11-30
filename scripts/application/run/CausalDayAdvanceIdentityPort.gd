@@ -122,13 +122,9 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 	if not tuple_ok.get("ok", false):
 		return tuple_ok
 
-	var source_verification_receipt := source_receipt
-	if source_receipt.has("provenance"):
-		source_verification_receipt = source_receipt.duplicate()
-		source_verification_receipt.erase("provenance")
 	var verified_source: Dictionary = _identity_issuer.call(
 		&"verify_issued",
-		source_verification_receipt,
+		source_receipt,
 		&"causal_day_instance"
 	)
 	if not verified_source.get("ok", false):

@@ -19,7 +19,7 @@ const AUTOSAVE_REASONS: Array[String] = ["automatic", "day_start", "ending", "pr
 const MIN_SLOT := 1
 const MAX_SLOT := 7
 
-static func load_current_document(raw: Dictionary) -> Dictionary:
+static func load_current_bundle(raw: Dictionary) -> Dictionary:
 	var version: Variant = raw.get("schema_version")
 	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != SCENE_DOCUMENT_VERSION:
 		return _fail(&"unsupported_save_format", "Only current Save9 files can be loaded")
@@ -30,10 +30,8 @@ static func load_current_document(raw: Dictionary) -> Dictionary:
 		return _fail(&"unsupported_save_format", "Only the current Run9 fields can be loaded")
 	var normalized := RUN_SNAPSHOT_SCHEMA.normalize_scene_content(snapshot, true)
 	if not normalized.ok: return normalized
-	if is_same(normalized.value, snapshot): return {"ok": true, "value": raw}
-	var document := raw.duplicate()
-	document.current_snapshot = {"checkpoint_kind": raw.current_snapshot.checkpoint_kind, "snapshot": normalized.value}
-	return {"ok": true, "value": document}
+	if is_same(normalized.value, snapshot): return {"ok": true, "value": raw.current_snapshot}
+	return {"ok": true, "value": {"checkpoint_kind": raw.current_snapshot.checkpoint_kind, "snapshot": normalized.value}}
 
 static func _has_current_document_keys(document: Dictionary) -> bool:
 	return RUN_SNAPSHOT_SCHEMA._scene_keys(document, SCENE_DOCUMENT_KEYS + ["saved_time"] if document.has("saved_time") else SCENE_DOCUMENT_KEYS)
@@ -122,11 +120,7 @@ static func build(
 static func validate_scene_new_run_candidate(document: Dictionary, allocation_candidate: Dictionary,
 		profile_material: Dictionary, bundle: Dictionary, issuer: Object,
 		acknowledged_checkpoint: Dictionary) -> Dictionary:
-	if document.has("saved_time") and normalize_optional_saved_time(document.saved_time).is_empty():
-		document = document.duplicate()
-		document.erase("saved_time")
-	var primitive := RUN_SNAPSHOT_SCHEMA.validate_primitive_tree(document)
-	if not primitive.ok: return primitive
+	# NewRunMaterials has parsed strict JSON. Only the current bundle controls initial admission.
 	if not _has_current_document_keys(document) \
 			or typeof(document.schema_version) != TYPE_INT or document.schema_version != SCENE_DOCUMENT_VERSION \
 			or document.kind != "autosave" or document.slot_id != null \

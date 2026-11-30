@@ -84,8 +84,7 @@ func test_load_preparation_uses_current_audio_preferences() -> void:
 		"registration_sha256": manifest.scene_registration_fingerprint(),
 		"active_occurrence_id": "TEST.settings", "entry_id": "scene.test.b",
 		"notification": {}, "active_challenge": {}, "return_to": null}}
-	var document := {"current_snapshot": {"snapshot": snapshot}}
-	var result: Dictionary = preparation._prepare_restore_document({}, document)
+	var result: Dictionary = preparation._prepare_restore_bundle({}, {"snapshot": snapshot})
 	assert_eq(result.get("code"), &"audio_probe_reached", str(result))
 	assert_eq(audio.preferences, {"audio": current.profile.preferences.audio})
 	assert_eq(current.profile.gallery_unlocks, ["current"])

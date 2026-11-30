@@ -1151,16 +1151,16 @@ func _prepare_restore_content(locator: Dictionary, expected_revision: String) ->
 	if not parsed.get("ok", false):
 		return _fail(&"corrupt_save_document", relative_path)
 
-	var admitted: Dictionary = SAVE_DOCUMENT_SCHEMA.load_current_document(parsed["value"])
+	var admitted: Dictionary = SAVE_DOCUMENT_SCHEMA.load_current_bundle(parsed["value"])
 	if not admitted.get("ok", false):
 		return admitted
-	return _prepare_restore_document(locator, admitted.value)
+	return _prepare_restore_bundle(locator, admitted.value)
 
-func _prepare_restore_document(locator: Dictionary, document: Dictionary) -> Dictionary:
+func _prepare_restore_bundle(locator: Dictionary, bundle: Dictionary) -> Dictionary:
 	var profile := _save_load_profile_begin("restore_prepare", "", locator)
 	if _restore_participants.is_empty():
 		return _save_load_profile_finish(profile, _fail(&"TRANSACTION_PARTICIPANTS_NOT_CONFIGURED", ""))
-	var result := _prepare_bundle_with_all_participants(document.current_snapshot)
+	var result := _prepare_bundle_with_all_participants(bundle)
 	_save_load_profile_phase(profile, "participant_prepare_us")
 	if result.ok:
 		result = {"ok": true, "code": &"ok", "value": {"prepared": result.value}}
