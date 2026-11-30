@@ -79,8 +79,7 @@ func _wait_line(line_id: String) -> bool:
 				if event == null: return false
 				assert_eq(event.state, DialogicTextEvent.States.DONE, line_id)
 				assert_eq(float(caption.caption_text.visible_ratio), 1.0, line_id)
-				assert_true(_texts.has(line_id), "authored English caption exists")
-				assert_eq(caption.caption_text.get_parsed_text(), _texts.get(line_id, ""), line_id)
+				assert_eq(caption.caption_text.get_parsed_text(), _texts.get(line_id), line_id)
 				observed_lines.append(line_id)
 				return true
 		await get_tree().process_frame

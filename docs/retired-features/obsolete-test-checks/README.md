@@ -53,3 +53,9 @@ to setup for unvisited entries. Four retained artifact, freshness, generation an
 script/schema checks passed with 8/1/8/8 assertions. Independent diff review found
 no issues; `git diff --check` passed. These are focused Linux headless results,
 not Windows/rendered qualification or a measured speedup.
+
+## Fake Minesweeper checkpoint identity
+
+At `ffbe2c8d`, the first-reveal integration and round-coordinator unit suites each created `FakeMinesweeperCheckpointPort` and asserted that its constant `is_production()` result was false. The unit suite retains that check. The integration suite still executes a first reveal and checks the methods recorded by both participants.
+
+The authored-week journey compares every displayed caption with the selected English catalogue entry. A missing key yields null and fails the comparison against the rendered string, including an empty string. The separate presence assertion was redundant. The same three-process Create, Load and replay journey passed 7,173 assertions, down from 8,027, with the same content, inputs and Save/Load boundaries.

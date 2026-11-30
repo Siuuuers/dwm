@@ -160,3 +160,26 @@ At a3403274, the first-party runtime contains zero literal recursive duplicates,
 The checkpoint journal's focused suite now uses admitted Scene9 snapshots. Seven cases passed 257 assertions covering cursor order, refusal and retry, reset, restore, bounded history and proof expiry. The Shop rule and custody suites passed 318 assertions, including the repeatable batch quantity cap. The native controls retained existing accessibility checks. A matched Save9 admission comparison showed no reliable latency change.
 
 At 7a2e1b9a all 397 remaining ordinary duplicate calls in 227 runtime GDScript files use the default shallow depth. The two historical native timeline recreation paths are gone from production. The default authored week passed 4,288 Create, 3,419 fresh-process Load and 320 replay assertions at a3403274. The final code checkout passed the independent rendered connected app journey again, 211 Create and 46 cold Load assertions. The editor import and a historical test process emitted Godot shutdown resource warnings. The connected game processes finished cleanly. No Windows export, full CI matrix or game-wide frame-rate benchmark ran in this batch.
+
+## Did player startup change?
+
+The Linux player reached the drawn, enabled New Account button sooner after the three cleanup PRs. A fresh profile took a median 2.247 seconds before and 1.969 seconds after. With the same returning profile those medians were 2.357 and 1.924 seconds. The later full bootstrap milestone improved from 4.741 to 3.778 seconds fresh and from 5.003 to 3.771 seconds returning. The title improved in 23 of 24 matched pairs and full readiness improved in all 24. This comparison measures the complete revision change, including retirement of calendar startup paths. It cannot assign individual milliseconds to deep-copy removal.
+
+Compared revisions 8d5bce83 and ffbe2c8d using the identical `tests/manual/benchmark_player_startup.gd` script, Godot 4.6.3, a 1920×1080 X11 virtual display, Mesa software rendering, dummy audio and a 60 FPS cap. Both checkouts were imported before measurement. One unmeasured launch per revision warmed the environment. Each sample launched a new OS process with its own XDG data directory. Fresh directories started empty. Returning directories began as copies of the same profile created by a clean pre-change title launch. The OS file cache was warm. The probe uses engine elapsed time and waits for the rendering callback before recording title readiness.
+
+Each pair used consecutive launches. Odd-numbered pairs ran the older build first and tested fresh before returning. Even-numbered pairs reversed both orders. The table gives engine milliseconds rounded to the nearest millisecond. Within each cell the older build comes first.
+
+| Pair | Fresh title | Fresh fully ready | Returning title | Returning fully ready |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 2244 / 1879 | 4705 / 3652 | 2288 / 1879 | 5011 / 3727 |
+| 2 | 2274 / 1857 | 4792 / 3702 | 2880 / 2602 | 5791 / 4566 |
+| 3 | 2255 / 1985 | 4734 / 3911 | 2527 / 1779 | 4995 / 3549 |
+| 4 | 2167 / 2026 | 4695 / 3864 | 2263 / 1863 | 4686 / 3684 |
+| 5 | 2222 / 2094 | 4519 / 3933 | 2167 / 1870 | 4739 / 3787 |
+| 6 | 2270 / 2023 | 5051 / 3744 | 2272 / 2042 | 5072 / 3782 |
+| 7 | 2274 / 2106 | 4749 / 3961 | 2562 / 2464 | 5457 / 4558 |
+| 8 | 2185 / 2196 | 4828 / 4092 | 2425 / 2347 | 5363 / 4351 |
+| 9 | 2245 / 1841 | 4614 / 3630 | 2446 / 1825 | 4978 / 3760 |
+| 10 | 2250 / 1831 | 4794 / 3555 | 2657 / 2265 | 5345 / 4061 |
+| 11 | 2257 / 1954 | 4825 / 3763 | 2274 / 1916 | 4752 / 3759 |
+| 12 | 2229 / 1922 | 4653 / 3793 | 2266 / 1932 | 4779 / 3730 |
