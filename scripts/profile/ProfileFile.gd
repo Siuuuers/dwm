@@ -9,9 +9,13 @@ const PROFILE_VERSION := 10
 static func encode(profile: Dictionary) -> Dictionary:
 	if typeof(profile.get("schema_version")) != TYPE_INT or profile.schema_version != PROFILE_VERSION:
 		return {"ok": false, "code": &"unsupported_profile_schema", "path": "schema_version"}
-	var ledger: Variant = profile.get("witnessed_caption_variants")
-	var checked := LEDGER.validate(ledger)
+	var checked := LEDGER.validate(profile.get("witnessed_caption_variants"))
 	if not checked.ok: return checked
+	return _encode_validated(profile)
+
+
+static func _encode_validated(profile: Dictionary) -> Dictionary:
+	var ledger: Dictionary = profile.witnessed_caption_variants
 	if ledger.is_empty(): return {"ok": true, "value": profile}
 	var ids: Array = ledger.keys()
 	ids.sort()
