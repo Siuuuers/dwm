@@ -340,10 +340,7 @@ func _gui_input(event: InputEvent) -> void:
 	if _interaction_blocked or information_sheet != null: return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		if Rect2(Vector2.ZERO, well.size).has_point(event.position) or grid.has_held_touch():
-			var forwarded: InputEvent = event.duplicate()
-			forwarded.position = (event.position - grid.position) / grid.scale
-			if forwarded is InputEventScreenDrag: forwarded.relative /= grid.scale
-			grid._gui_input(forwarded)
+			grid.handle_touch(event, Time.get_ticks_usec(), grid.position, grid.scale)
 			accept_event()
 		return
 	if not event is InputEventMouseButton or not event.pressed or geometry.is_empty(): return

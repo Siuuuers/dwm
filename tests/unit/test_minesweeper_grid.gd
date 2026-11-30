@@ -347,10 +347,10 @@ func test_release_resolves_same_cell_command_with_or_without_a_frame_at_the_hold
 		for render_before_release: bool in [false, true]:
 			commands.clear()
 			touch.pressed = true
-			grid._handle_touch(touch, 1_000_000)
+			grid.handle_touch(touch, 1_000_000)
 			if render_before_release: grid._update_long_press(1_000_000 + duration)
 			touch.pressed = false
-			grid._handle_touch(touch, 1_000_000 + duration)
+			grid.handle_touch(touch, 1_000_000 + duration)
 			assert_eq(commands, [[&"reveal" if duration < 500_000 else &"flag", 0, 7]])
 
 func test_touch_press_chrome_requires_current_mode_primary_action() -> void:

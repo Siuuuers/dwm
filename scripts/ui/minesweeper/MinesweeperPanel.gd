@@ -181,8 +181,7 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 		if valid: valid = probe_sheet.present_assignments(claimed)
 		if valid: result = {"band":band,"register_height":probe_register.size.y}
 	if valid:
-		var claims_key := claimed if claimed.is_read_only() else claimed.duplicate()
-		_measured_key = [settings,probe_register.public_view,claims_key]
+		_measured_key = [settings,probe_register.public_view,probe_sheet._claims]
 	else:
 		_measured_key = []
 	probe_register.free()

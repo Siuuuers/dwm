@@ -240,7 +240,8 @@ static func sample_mine_indices(working: Array[int], mine_count: int, rng: RefCo
 		var tmp: int = working[i]
 		working[i] = working[j]
 		working[j] = tmp
-	return working.slice(0, mine_count)
+	working.resize(mine_count)
+	return working
 
 
 static func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:

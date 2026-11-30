@@ -235,19 +235,12 @@ static func resolve(palette: StringName, high_contrast: bool, colour_preset: Str
 	var key := "%s/%s/%s" % [String(palette), contrast, colour_preset]
 	return TUPLES.get(key, {})
 
-
-static func resolve_tinted(palette: StringName, high_contrast: bool, colour_preset: String, day: int) -> Dictionary:
-	var roles := resolve(palette, high_contrast, colour_preset)
-	if roles.is_empty() or day not in range(1, 8): return {}
-	if day == 1 or high_contrast: return roles
-	roles = roles.duplicate()
-	var room := WEEK_TINT.apply({
-		"habitat": roles[&"habitat"], "face": roles[&"controlled_face"],
-		"paper": roles[&"paper"], "structure": roles[&"paper_structure"],
-	}, WEEK_TINT.tint_for_day(day), high_contrast, colour_preset)
-	roles[&"habitat"] = room.habitat
-	roles[&"controlled_face"] = room.face
-	roles[&"paper"] = room.paper
-	roles[&"paper_structure"] = room.structure
-	roles[&"dark_separation"] = room.habitat
-	return roles
+static func room_surfaces(roles: Dictionary, tint: float, preset: String) -> Dictionary:
+	if tint == 0.0: return roles
+	var habitat := WEEK_TINT.room_color("habitat", roles.habitat, tint, preset)
+	return {
+		&"habitat": habitat, &"dark_separation": habitat,
+		&"controlled_face": WEEK_TINT.room_color("face", roles.controlled_face, tint, preset),
+		&"paper": WEEK_TINT.room_color("paper", roles.paper, tint, preset),
+		&"paper_structure": WEEK_TINT.room_color("structure", roles.paper_structure, tint, preset),
+	}

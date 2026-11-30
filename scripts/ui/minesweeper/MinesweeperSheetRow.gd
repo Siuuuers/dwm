@@ -48,21 +48,23 @@ func configure(copy: String, next_theme: Theme, width_logical: int, minimum_heig
 	return true
 
 
-static func measure_copy(copy: String, next_theme: Theme, width_logical: int) -> Dictionary:
+static func measure_copy(copy: String, next_theme: Theme, width_logical: int, font: Font = null) -> Dictionary:
+	if next_theme == null: return {}
+	if font == null: font = next_theme.default_font
 	var shaped_copy: String = CHROME_BREAKS.get(copy,copy)
-	var measured := _measure_text(shaped_copy,next_theme,width_logical)
+	var measured := _measure_text(shaped_copy,font,next_theme.default_font_size,width_logical)
 	if measured.is_empty() and shaped_copy != copy:
-		return _measure_text(copy,next_theme,width_logical)
+		return _measure_text(copy,font,next_theme.default_font_size,width_logical)
 	return measured
 
 
-static func _measure_text(copy: String, next_theme: Theme, width_logical: int) -> Dictionary:
-	if copy.strip_edges().is_empty() or next_theme == null or width_logical <= 0: return {}
-	if next_theme.default_font == null or next_theme.default_font_size not in [20,24,25,30,36]: return {}
+static func _measure_text(copy: String, font: Font, font_size: int, width_logical: int) -> Dictionary:
+	if copy.strip_edges().is_empty() or width_logical <= 0: return {}
+	if font == null or font_size not in [20,24,25,30,36]: return {}
 	var paragraph := TextParagraph.new()
 	paragraph.width = width_logical
 	paragraph.break_flags = BREAKS
-	if not paragraph.add_string(copy,next_theme.default_font,next_theme.default_font_size): return {}
+	if not paragraph.add_string(copy,font,font_size): return {}
 	var baselines := PackedFloat32Array()
 	var height := 0.0
 	for line: int in paragraph.get_line_count():

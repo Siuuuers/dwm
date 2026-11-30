@@ -23,12 +23,10 @@ class Metric extends Control:
 
 	func measure(label: String, value: String, next_theme: Theme, width: int) -> Dictionary:
 		var label_result: Dictionary = TEXT.measure_copy(label,next_theme,width-16)
-		var tabular := next_theme.duplicate() as Theme
 		var font := FontVariation.new()
 		font.base_font = next_theme.default_font
 		font.opentype_features = {"tnum":1}
-		tabular.default_font = font
-		var value_result: Dictionary = TEXT.measure_copy(value,tabular,width-16)
+		var value_result: Dictionary = TEXT.measure_copy(value,next_theme,width-16,font)
 		if label_result.is_empty() or value_result.is_empty(): return {}
 		return {"label":label,"value":value,"theme":next_theme,"width":width,
 			"label_shape":label_result,"value_shape":value_result,
