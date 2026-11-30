@@ -4,7 +4,7 @@ extends GutTest
 ## Fixture-only authored cues exercise the real Gallery/Profile/catalogue owners.
 ## Viewport key events are not native OS input or production-content acceptance.
 
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const GALLERY := preload("res://scenes/menu/GalleryScene.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")

@@ -1,7 +1,7 @@
 extends "res://addons/gut/test.gd"
 
 
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const ROOT := "profile-tests/root"
 
@@ -30,14 +30,6 @@ func _new_manager() -> Dictionary:
 	var initialized: Dictionary = manager.call(&"initialize", storage)
 	assert_true(initialized.get("ok", false), str(initialized))
 	return {"manager": manager, "ops": ops, "storage": storage}
-
-func _configure_lines(manager: Node, ids: Array[String]) -> void:
-	var lines: Array[Dictionary] = []
-	for line_id: String in ids:
-		lines.append({"line_id": line_id})
-	var configured: Dictionary = manager.call(&"configure_line_registry", {"reply_lines": lines})
-	assert_true(configured.get("ok", false), str(configured))
-
 
 func test_defaults_are_schema_valid_and_exact() -> void:
 	var profile: Dictionary = _schema.call(&"make_defaults")
@@ -223,22 +215,10 @@ func test_profile_schema_registers_observation_not_true() -> void:
 	assert_false("ending.sylvia.true" in schema.ENDING_IDS, "sylvia.true is retired")
 
 
-func test_visited_history_is_global_and_idempotent() -> void:
-	var manager: Node = _new_manager()["manager"]
-	_configure_lines(manager, ["line.contact.ordinary.lavinia.day1.reply.a"])
-	assert_false(manager.call(&"is_line_visited", "line.contact.ordinary.lavinia.day1.reply.a"), "unread by default")
-	var first: Dictionary = manager.call(&"mark_line_visited", "line.contact.ordinary.lavinia.day1.reply.a")
-	assert_true(first.get("ok", false), str(first))
-	assert_true(manager.call(&"is_line_visited", "line.contact.ordinary.lavinia.day1.reply.a"), "now visited")
-	var again: Dictionary = manager.call(&"mark_line_visited", "line.contact.ordinary.lavinia.day1.reply.a")
-	assert_true(again.get("ok", false), "re-marking is safe")
-	assert_true(again.get("unchanged", false), "and reports no change")
-
 func test_visited_history_survives_a_new_run_and_only_its_own_reset_clears_it() -> void:
 	var fixture := _new_manager()
 	var manager: Node = fixture["manager"]
-	_configure_lines(manager, ["dating.solo.sylvia.day3.line.1"])
-	manager.call(&"mark_line_visited", "dating.solo.sylvia.day3.line.1")
+	assert_true(ARCHIVE.visited_line(manager, "dating.solo.sylvia.day3.line.1").ok)
 	# A new run must NOT touch visited ids or skip mode (Plan-05 Task 4).
 	var snapshot: Dictionary = manager.call(&"get_profile_snapshot")
 	assert_true("dating.solo.sylvia.day3.line.1" in snapshot["visited_line_ids"], "persisted in the profile")
@@ -251,10 +231,9 @@ func test_visited_history_survives_a_new_run_and_only_its_own_reset_clears_it() 
 
 func test_visited_reset_leaves_other_profile_state_intact() -> void:
 	var manager: Node = _new_manager()["manager"]
-	_configure_lines(manager, ["line.contact.ordinary.lavinia.day1.reply.b"])
 	manager.call(&"prepare_preferences", {&"preferences.audio.music_volume": 0.42})
 	var volume_before: Variant = manager.call(&"get_preference", &"preferences.audio.music_volume")
-	manager.call(&"mark_line_visited", "line.contact.ordinary.lavinia.day1.reply.b")
+	assert_true(ARCHIVE.visited_line(manager, "line.contact.ordinary.lavinia.day1.reply.b").ok)
 	manager.call(&"reset_visited_history")
 	assert_eq(manager.call(&"get_preference", &"preferences.audio.music_volume"), volume_before,
 		"resetting visited history touches nothing else")

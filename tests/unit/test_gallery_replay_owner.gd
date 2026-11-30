@@ -1,7 +1,7 @@
 extends GutTest
 
 
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const REPLAY := preload("res://scripts/application/ending/GalleryReplayOwner.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 

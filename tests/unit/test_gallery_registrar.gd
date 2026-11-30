@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 
 ## Registrar cases adapted from pinned 26de279's tests/scene/test_gallery_registrar.
 ## Real Profile and localization; memory storage. No replay service is injected.
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const SCENE := preload("res://scenes/menu/GalleryScene.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")

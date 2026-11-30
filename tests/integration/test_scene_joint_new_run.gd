@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 
 ## Real filesystem, Profile, issuer, Run and SaveManager. Route/native activation
 ## use diagnostic participants; rendered and fresh-process Load have separate tests.
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const FIXTURE := preload("res://tests/support/SceneNewRunFixture.gd")
 const JOURNAL := preload("res://scripts/infrastructure/save/DesktopContinuationOperationJournal.gd")
 var fixture: RefCounted
@@ -22,8 +22,7 @@ func test_new_runs_preserve_disk_and_profile_then_normal_save_load_restores_prog
 	if not fixture_ready: return
 	assert_true(fixture.profile.set_preference(&"preferences.audio.master_volume", 0.5).ok)
 	assert_true(ARCHIVE.ending(fixture.profile, "ending.alone", "TEST.previous.discovery").ok)
-	assert_true(fixture.profile.configure_line_registry({"reply_lines": [{"line_id": "TEST.previous.line"}]}).ok)
-	assert_true(fixture.profile.mark_line_visited("TEST.previous.line").ok)
+	assert_true(ARCHIVE.visited_line(fixture.profile, "TEST.previous.line").ok)
 	var profile_before: Dictionary = fixture.profile.get_profile_snapshot()
 	var profile_bytes: Dictionary = fixture.storage.read_text("profile.json")
 	assert_false(fixture.read_autosave().ok, "fresh storage has no initial Autosave")

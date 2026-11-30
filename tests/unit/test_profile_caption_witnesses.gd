@@ -1,5 +1,6 @@
 extends "res://addons/gut/test.gd"
 
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
@@ -129,8 +130,7 @@ func test_second_variant_publishes_exact_change_after_atomic_profile_adoption() 
 
 func test_registry_and_descriptor_refusals_do_not_write_even_after_base_line_visit() -> void:
 	var f := _fixture()
-	assert_true(f.manager.configure_line_registry({"reply_lines": [{"line_id": _beat().line_id}]}).ok)
-	assert_true(f.manager.mark_line_visited(_beat().line_id).ok)
+	assert_true(ARCHIVE.visited_line(f.manager, _beat().line_id).ok)
 	assert_false(f.manager.is_caption_variant_witnessed(_beat()))
 	var before: Dictionary = f.manager.get_profile_snapshot()
 	var writes: int = f.storage.writes

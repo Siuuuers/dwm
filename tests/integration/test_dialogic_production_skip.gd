@@ -6,7 +6,7 @@ extends "res://addons/gut/test.gd"
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
-const MANAGER := preload("res://autoload/ProfileManager.gd")
+const MANAGER := preload("res://tests/support/retained/LegacyReadingProfile.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/production_skip.dtl"

@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 
 ## Real storage, identity, Profile, GameState and save admission. Route/native
 ## readiness uses the existing diagnostic fixture; rendered coverage is separate.
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const FIXTURE := preload("res://tests/support/SceneNewRunFixture.gd")
 const ROOT_PATH := "desktop-issuer-root.json"
 const JOURNAL_PATH := "desktop-continuation-operations.json"

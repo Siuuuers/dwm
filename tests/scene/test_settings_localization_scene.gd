@@ -1,11 +1,10 @@
 extends "res://addons/gut/test.gd"
 
 
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FAKE_OPS := preload("res://tests/support/FakeFileOps.gd")
-const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const REGISTRY_PATH := "res://scripts/settings/SettingsPreferenceRegistry.gd"
 const RESET_LINE_ID := "line.Day1.002"
 
@@ -21,13 +20,6 @@ func before_all() -> void:
 	var profile := get_node("/root/ProfileManager")
 	if not bool(profile.get("_initialized")):
 		assert_true(profile.initialize(STORAGE.new("settings-scene-tests", FAKE_OPS.new())).get("ok", false))
-	var entries: Dictionary = MANIFEST.load_default()
-	var ids: Dictionary = MANIFEST.load_ids_default()
-	assert_true(entries.get("ok", false) and ids.get("ok", false))
-	if not entries.get("ok", false) or not ids.get("ok", false): return
-	assert_true(MANIFEST.validate_document(entries.value).get("ok", false))
-	assert_true(MANIFEST.validate_ids_document(ids.value).get("ok", false))
-	assert_true(profile.configure_line_registry(ids.value).get("ok", false))
 	var localization := get_node("/root/LocalizationManager")
 	if localization.get_readiness() == &"uninitialized":
 		assert_true(localization.initialize(profile).get("ok", false))
@@ -115,7 +107,7 @@ func test_each_reset_is_inert_until_its_own_confirmation() -> void:
 	_configure_reset_test_sink(instance)
 	_surface.add_child(instance)
 	var profile := get_node("/root/ProfileManager")
-	assert_true(profile.mark_line_visited(RESET_LINE_ID).get("ok", false))
+	assert_true(ARCHIVE.visited_line(profile, RESET_LINE_ID).get("ok", false))
 	assert_true(ARCHIVE.ending(profile, "ending.alone", "settings-reset-gallery").get("ok", false))
 	var window_mode: Dictionary = profile.set_preference(&"preferences.display.window_mode", "windowed")
 	assert_true(window_mode.get("ok", false), str(window_mode))

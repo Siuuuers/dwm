@@ -332,23 +332,6 @@ func is_line_visited(line_id: String) -> bool:
 	return line_id in _profile.get("visited_line_ids", [])
 
 
-func mark_line_visited(line_id: String) -> Dictionary:
-	if line_id.is_empty():
-		return _failure(&"invalid_line_id", "Line ID must be nonempty")
-	if not _initialized:
-		return _failure(&"not_initialized", "ProfileManager is not initialized")
-	if _line_registry_fingerprint.is_empty():
-		return _failure(&"line_registry_not_configured", "Visited-line registry is not configured")
-	if not _line_registry_admits(line_id):
-		return _failure(&"unregistered_line_id", "Line ID is absent from the configured registry")
-	if is_line_visited(line_id):
-		return {"ok": true, "code": &"ok", "value": {"visited": true}, "unchanged": true}
-	var candidate := _profile.duplicate()
-	candidate.visited_line_ids = _profile.visited_line_ids.duplicate()
-	candidate.visited_line_ids.append(line_id)
-	return commit_prepared_profile(candidate)
-
-
 func is_caption_variant_witnessed(beat: Dictionary) -> bool:
 	return _initialized and CAPTION_WITNESSES.contains(_profile.witnessed_caption_variants, beat)
 
@@ -1030,54 +1013,6 @@ func _failure(code: StringName, message: String, fatal: bool = false) -> Diction
 func _command_failure(code: StringName) -> Dictionary:
 	return {"ok": false, "code": code, "details": {}, "receipt": {}}
 
-
-var _line_registry_index: Dictionary = {}
-var _line_registry_fingerprint := ""
-
-
-func configure_line_registry(registry: Dictionary) -> Dictionary:
-	var block: Variant = registry.get("reply_lines")
-	if registry.get("kind") == "scene_ids_registry":
-		block = registry.get("lines")
-	if not (block is Array):
-		return _command_failure(&"invalid_line_registry")
-	var index: Dictionary = {}
-	for record: Variant in (block as Array):
-		if not (record is Dictionary):
-			return _command_failure(&"invalid_line_record")
-		var line_id: Variant = (record as Dictionary).get("line_id")
-		if typeof(line_id) != TYPE_STRING or (line_id as String).is_empty():
-			return _command_failure(&"invalid_line_record_id")
-		index[line_id] = true
-	var atoms: Variant = registry.get("atoms", [])
-	if not (atoms is Array):
-		return _command_failure(&"invalid_line_registry")
-	for atom: Variant in (atoms as Array):
-		if not (atom is Dictionary):
-			return _command_failure(&"invalid_line_registry")
-		if (atom as Dictionary).get("kind") != "observer_presentation":
-			continue
-		var observer_line: Variant = (atom as Dictionary).get("associated_line_id")
-		if typeof(observer_line) != TYPE_STRING or (observer_line as String).is_empty():
-			return _command_failure(&"invalid_observer_line_id")
-		index[observer_line] = true
-	var emitted: Dictionary = WRITER.stringify(index)
-	if not emitted.get("ok", false):
-		return _command_failure(&"unfingerprintable_line_registry")
-	var fingerprint: String = str(emitted["value"]).sha256_text()
-	if not _line_registry_fingerprint.is_empty() and _line_registry_fingerprint != fingerprint:
-		return _command_failure(&"line_registry_already_configured")
-	var already := not _line_registry_fingerprint.is_empty()
-	_line_registry_index = index
-	_line_registry_fingerprint = fingerprint
-	return {"ok": true, "code": &"ok", "value": {"line_count": index.size(),
-		"registry_fingerprint": fingerprint, "already_configured": already}, "receipt": {}}
-
-
-func _line_registry_admits(line_id: String) -> bool:
-	if _line_registry_fingerprint.is_empty():
-		return false
-	return _line_registry_index.has(line_id)
 
 static func _same_scene_assignments(left: Dictionary, right: Dictionary) -> bool:
 	if left == right: return true

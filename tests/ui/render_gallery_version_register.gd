@@ -3,7 +3,7 @@ extends SceneTree
 ## Noncanonical TEST catalogue cues; real Gallery/Profile owners and viewport keys.
 ## Run only in GitHub Actions with the standard Godot 4.6.3 renderer.
 
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")

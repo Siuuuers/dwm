@@ -28,10 +28,6 @@ func _fixture() -> Dictionary:
 	var profile := PROFILE.new()
 	add_child_autofree(profile)
 	assert_true(profile.initialize(storage).get("ok", false))
-	assert_true(profile.configure_line_registry({"reply_lines": [
-		{"line_id": "line.contact.ordinary.lavinia.day1.reply.a"},
-		{"line_id": "line.contact.ordinary.lavinia.day1.reply.b"},
-	]}).get("ok", false))
 	var input := INPUT.new()
 	add_child_autofree(input)
 	assert_true(input.initialize(profile).get("ok", false))
@@ -104,7 +100,7 @@ func test_stale_reset_changes_neither_disk_profile_nor_live_input() -> void:
 	var f := _fixture()
 	_customize(f.profile)
 	var revision: int = f.profile.get_profile_revision()
-	assert_true(f.profile.mark_line_visited("line.contact.ordinary.lavinia.day1.reply.b").get("ok", false))
+	assert_true(f.profile.set_preference(&"preferences.audio.music_volume", 0.41).get("ok", false))
 	var before: Dictionary = f.profile.get_profile_snapshot()
 	var live := _live_map()
 	var disk: Dictionary = f.ops.snapshot_persisted()

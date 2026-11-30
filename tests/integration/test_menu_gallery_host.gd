@@ -3,7 +3,7 @@ extends "res://addons/gut/test.gd"
 ## Actual title Menu, Gallery, Settings and Backup views with real memory profile,
 ## localization, input and audio owners. No route or replay owner participates.
 
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const MENU := preload("res://scenes/menu/MenuScene.tscn")
 const BACKUP := preload("res://scenes/apps/BackupApp.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")

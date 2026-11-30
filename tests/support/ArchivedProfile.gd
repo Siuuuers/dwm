@@ -1,5 +1,5 @@
 extends RefCounted
-## Seed historical Gallery data in an isolated Profile store for display and restore checks.
+## Seed historical data in an isolated Profile store for display and restore checks.
 const FILE := preload("res://scripts/profile/ProfileFile.gd")
 const JSON_READER := preload("res://scripts/validation/StrictJson.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
@@ -7,6 +7,11 @@ const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature
 static func document(profile: Node) -> Dictionary:
 	var text: Dictionary = profile._storage.read_text("profile.json")
 	return FILE.decode(JSON_READER.parse_object(text.value).value).value
+
+static func visited_line(profile: Node, id: String) -> Dictionary:
+	var archived := document(profile)
+	archived.visited_line_ids.append(id)
+	return profile.commit_prepared_profile(archived)
 
 static func ending(profile: Node, id: String, transaction: String) -> Dictionary:
 	var archived := document(profile)

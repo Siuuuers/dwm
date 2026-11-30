@@ -41,44 +41,17 @@ class InjectableBootstrap:
 class RecordingProfile:
 	extends Node
 	var calls: Array[String] = []
-	var registry: Dictionary = {}
-	var refuse_registry := false
-
-	func configure_line_registry(value: Dictionary) -> Dictionary:
-		calls.append("configure")
-		registry = value
-		if refuse_registry:
-			return {"ok": false, "code": &"line_registry_refused", "details": {}, "receipt": {}}
-		return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
-
 	func initialize(_storage: RefCounted) -> Dictionary:
 		calls.append("initialize")
 		return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
 
-func test_profile_stage_validates_and_binds_shipped_visited_registry_before_initialize() -> void:
+func test_profile_stage_initializes_the_selected_profile() -> void:
 	var bootstrap: Node = autofree(InjectableBootstrap.new())
 	var profile: Node = autofree(RecordingProfile.new())
 	bootstrap.injected_targets = {&"ProfileManager": profile}
 	var result: Dictionary = bootstrap.call(&"_run_stage", &"initialize_profile", &"final")
 	assert_true(result.get("ok", false), str(result))
-	assert_eq(profile.calls, ["configure", "initialize"],
-		"registry binding precedes initialize, which emits profile_restored")
-	assert_eq(profile.registry.get("kind"), "scene_ids_registry")
-	assert_has(profile.registry.get("lines", []), {"line_id": "line.Day1.002", "owning_entry_id": "Day1"})
-	var shared := preload("res://scripts/narrative/DialogicEntryManifest.gd").load_ids_default()
-	assert_true(is_same(profile.registry, shared.value))
-	assert_true(profile.registry.lines.is_read_only())
-
-
-func test_profile_stage_stops_before_initialize_when_registry_binding_fails() -> void:
-	var bootstrap: Node = autofree(InjectableBootstrap.new())
-	var profile: Node = autofree(RecordingProfile.new())
-	profile.refuse_registry = true
-	bootstrap.injected_targets = {&"ProfileManager": profile}
-	var result: Dictionary = bootstrap.call(&"_run_stage", &"initialize_profile", &"final")
-	assert_false(result.get("ok", true), str(result))
-	assert_eq(result.get("code"), &"line_registry_refused")
-	assert_eq(profile.calls, ["configure"], "no profile_restored emission follows a failed bind")
+	assert_eq(profile.calls, ["initialize"])
 
 func test_application_bootstrap_contract_exists() -> void:
 	var result: Dictionary = PROBE.load_script("res://autoload/ApplicationBootstrap.gd")
@@ -153,17 +126,23 @@ func test_final_mode_constructs_production_gate_and_injects_before_profile() -> 
 		"the production gate factory was invoked exactly once")
 	assert_false(state["ready"])
 
-func test_ready_callbacks_are_side_effect_free_or_deferred_only() -> void:
-	for path in [
-		"res://autoload/ProfileManager.gd", "res://autoload/GameState.gd",
-		"res://autoload/LocalizationManager.gd", "res://autoload/InputManager.gd",
-		"res://autoload/AccessibilityManager.gd", "res://autoload/AudioManager.gd",
-		"res://autoload/DialogicBridge.gd",
-	]:
-		var source := FileAccess.get_file_as_string(path)
-		assert_true(source.contains("func _ready() -> void:\n\tpass"), path)
-	var bootstrap_source := FileAccess.get_file_as_string("res://autoload/ApplicationBootstrap.gd")
-	assert_true(bootstrap_source.contains("func _ready() -> void:\n\tcall_deferred(\"start\", _requested_mode_from_debug_args())"))
+class DeferredBootstrap extends "res://autoload/ApplicationBootstrap.gd":
+	var starts := 0
+	func start(_mode: StringName = MODE_FINAL) -> Dictionary:
+		starts += 1
+		return {"ok": true}
+
+func test_bootstrap_defers_automatic_start_and_keeps_staged_start_explicit() -> void:
+	var automatic := DeferredBootstrap.new()
+	var staged := DeferredBootstrap.new()
+	staged.staged_startup = true
+	add_child_autofree(automatic)
+	add_child_autofree(staged)
+	assert_eq(automatic.starts, 0)
+	assert_eq(staged.starts, 0)
+	await get_tree().process_frame
+	assert_eq(automatic.starts, 1)
+	assert_eq(staged.starts, 0)
 
 func test_task2_owned_managers_expose_common_gate_contract() -> void:
 	for path in ["res://autoload/InputManager.gd", "res://autoload/AccessibilityManager.gd", "res://autoload/LocalizationManager.gd", "res://autoload/AudioManager.gd"]:

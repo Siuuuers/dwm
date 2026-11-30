@@ -11,7 +11,6 @@ const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
-const IDS := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const PRE := "dating.solo.priscilla.day1.pre_challenge"
 const POST := "dating.solo.priscilla.day1.post_challenge"
@@ -70,9 +69,6 @@ func before_each() -> void:
 	assert_false(wrapper.is_empty(), "cloud wrapper owns the isolated storage root")
 	_files = RetryableFiles.new()
 	_profile = autofree(MANAGER.new())
-	var ids := IDS.load_ids_default()
-	assert_true(ids.ok, str(ids))
-	assert_true(_profile.configure_line_registry(ids.value).ok)
 	assert_true(_profile.initialize(STORAGE.new(wrapper.path_join("caption-variant-bridge"), _files)).ok)
 	_native = NativeFrontier.new()
 	_bridge = BRIDGE.new()

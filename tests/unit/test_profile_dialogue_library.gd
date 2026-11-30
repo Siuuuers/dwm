@@ -1,6 +1,6 @@
 extends GutTest
 
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const FIXTURE := preload("res://tests/support/DialogueLibraryFixture.gd")
 const CATALOGUE := preload("res://scripts/narrative/DialogueLibraryCatalogue.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")

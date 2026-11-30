@@ -1,7 +1,7 @@
 extends "res://addons/gut/test.gd"
 
 ## Real first-process Profile ownership over isolated in-memory storage.
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const PARTICIPANT := preload("res://scripts/application/restore/ProfileRestoreParticipant.gd")
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")

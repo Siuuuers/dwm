@@ -1,7 +1,7 @@
 extends "res://addons/gut/test.gd"
 
 
-const ARCHIVE := preload("res://tests/support/ArchivedGalleryProfile.gd")
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
