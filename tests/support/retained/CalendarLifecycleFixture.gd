@@ -13,5 +13,5 @@ func prepare_restore(candidate: Dictionary) -> Dictionary:
 
 func commit_restore(candidate: Dictionary) -> Dictionary:
 	records = candidate.duplicate(true)
-	set_preview_day(int(records.day))
+	_day = clampi(int(records.day), 1, 7)
 	return {"ok": true}

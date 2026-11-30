@@ -312,6 +312,7 @@ func prepare_causal_day_advance(request: Dictionary) -> Dictionary:
 		return _committed_record(recorded)
 	var counter := int(_document.next_counter)
 	return {"ok": true, "value": {"allocation_key": key, "root_next_counter": counter,
+		"root_before_fingerprint": _root_fingerprint(_document),
 		"target_causal_day_instance_issuer_receipt": _mint_receipt(
 			str(_document.namespace), counter, "causal_day_instance", null)}}
 
@@ -345,6 +346,13 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 static func _committed_record(record: Dictionary) -> Dictionary:
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(record)
 	return {"ok": true, "value": record}
+
+
+func capture_allocations() -> Dictionary:
+	var ready := _require_loaded("capture_allocations")
+	if not ready.ok: return ready
+	return _committed_record({"allocation_receipts": _document.allocation_receipts,
+		"day_advance_allocation_receipts": _document.day_advance_allocation_receipts})
 
 
 func capture() -> Dictionary:

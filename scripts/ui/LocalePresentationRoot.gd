@@ -2,15 +2,12 @@ class_name LocalePresentationRoot
 extends Node
 
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
-const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
 
 @export var target_path: NodePath = NodePath("..")
 
 var _localization: Node
 var _target: Control
 var _registration_result: Dictionary = {}
-var _project_font: Font
-var _locale_font_active := false
 
 
 func _ready() -> void:
@@ -30,61 +27,29 @@ func prepare_presentation(profile: Dictionary) -> Dictionary:
 	var target_result := _resolve_target()
 	if not target_result.get("ok", false):
 		return target_result
-	if not profile.has_all(["locale_id", "font_profile", "layout_direction"]):
+	if not profile.has_all(["locale_id", "font_style", "layout_direction"]):
 		return _fail(&"invalid_presentation_profile")
 	var direction: String = profile["layout_direction"]
 	if direction not in ["ltr", "rtl"]:
 		return _fail(&"invalid_layout_direction")
-	var theme := _target.theme.duplicate() as Theme if _target.theme != null else Theme.new()
-	var project_font := _project_font if _locale_font_active else theme.default_font
-	var face: Font
-	if profile.has("font_style"):
-		if profile["font_style"] not in ["pixel", "readable"]:
-			return _fail(&"invalid_font_style")
-		face = TYPOGRAPHY.font(str(profile["locale_id"]), int(profile.get("text_size", 100)), str(profile["font_style"]))
-		if face == null: return _fail(&"font_load_failed")
-	else:
-		var legacy := _prepare_manifest_font(str(profile["font_profile"]))
-		if not legacy.ok: return legacy
-		face = legacy.value
-	theme.default_font = face if face != null else project_font
+	if profile.font_style not in ["pixel", "readable"]: return _fail(&"invalid_font_style")
+	var face := TYPOGRAPHY.font(str(profile.locale_id), int(profile.get("text_size", 100)), str(profile.font_style))
+	if face == null: return _fail(&"font_load_failed")
+	var theme := _target.theme
+	if theme == null or theme.default_font != face:
+		theme = theme.duplicate() as Theme if theme != null else Theme.new()
+		theme.default_font = face
 	return _success({
-		"project_font": project_font,
-		"locale_font_active": face != null,
 		"theme": theme,
 		"layout_direction": Control.LAYOUT_DIRECTION_LTR if direction == "ltr" else Control.LAYOUT_DIRECTION_RTL,
 	})
-
-
-func _prepare_manifest_font(profile_id: String) -> Dictionary:
-	var font_paths: Dictionary
-	if _localization != null and _localization.has_method("get_font_paths"):
-		font_paths = _localization.get_font_paths(profile_id)
-	else:
-		var loaded: Dictionary = CATALOG.load_bundle()
-		if not loaded.get("ok", false):
-			return loaded
-		font_paths = CATALOG.font_paths_for_profile(loaded["value"]["manifest"], profile_id)
-	if not font_paths.get("ok", false):
-		return font_paths
-	var fonts: Array[Font] = []
-	for relative_path in font_paths["value"]:
-		var font: Font = load("res://localization/%s" % relative_path) as Font
-		if font == null: return _fail(&"font_load_failed")
-		fonts.append(font)
-	if fonts.is_empty(): return _success(null)
-	var primary := fonts.pop_front() as Font
-	var face := primary.duplicate() as Font
-	face.fallbacks = fonts
-	return _success(face)
 
 
 func capture_presentation_state() -> Dictionary:
 	var target_result := _resolve_target()
 	if not target_result.get("ok", false):
 		return target_result
-	return _success({"theme": _target.theme, "layout_direction": _target.layout_direction,
-		"project_font": _project_font, "locale_font_active": _locale_font_active})
+	return _success({"theme": _target.theme, "layout_direction": _target.layout_direction})
 
 
 func apply_presentation_silent(plan: Dictionary) -> Dictionary:
@@ -95,8 +60,6 @@ func apply_presentation_silent(plan: Dictionary) -> Dictionary:
 		return _fail(&"invalid_presentation_plan")
 	_target.theme = plan["theme"]
 	_target.layout_direction = int(plan["layout_direction"]) as Control.LayoutDirection
-	_project_font = plan.get("project_font")
-	_locale_font_active = bool(plan.get("locale_font_active", false))
 	return _success()
 
 
@@ -109,8 +72,6 @@ func rollback_presentation_silent(backup: Dictionary) -> Dictionary:
 		return _fail(&"invalid_presentation_backup")
 	_target.theme = value["theme"]
 	_target.layout_direction = int(value["layout_direction"]) as Control.LayoutDirection
-	_project_font = value.get("project_font")
-	_locale_font_active = bool(value.get("locale_font_active", false))
 	return _success()
 
 

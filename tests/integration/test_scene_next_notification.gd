@@ -3,7 +3,7 @@ extends "res://addons/gut/test.gd"
 ## below mounts Dialogic; these detached cases do not claim fresh-process proof.
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const FIXTURE := preload("res://tests/support/SceneNextNotificationFixture.gd")
-const OP := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const OP := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 const EVENT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 

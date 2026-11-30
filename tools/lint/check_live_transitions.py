@@ -9,7 +9,7 @@ GAME = 'autoload/GameState.gd'
 ADAPTER = 'scripts/narrative/DialogicRuntimeAdapter.gd'
 EVENT_PORT = 'scripts/application/narrative/SceneEventCommandPort.gd'
 LIVE_FUNCTIONS = (
-    '_fork_scene_live', '_fork_scene_transition',
+    '_fork_scene_live', '_fork_scene_ledger', '_apply_scene_transition',
     'prepare_scene_next', 'scene_control_continuation_view',
 )
 SAVE = 'autoload/SaveManager.gd'
@@ -92,7 +92,7 @@ RULES = (
      r'\b(?:scene_registration|_s_hash|canonical_sha256|sha256_text)\s*\(',
      'Reuse the immutable registration owner bundle and fingerprint'),
     (SESSION, LIVE_FUNCTIONS,
-     r'\b(?:restore|restore_player|restore_snapshot|_validate_scene_saved|_validate_scene_base)\s*\(',
+     r'\b(?:restore|restore_player|restore_snapshot|restore_scene_snapshot|_validate_scene_saved|_validate_scene_base)\s*\(',
      'Live planning must fork admitted state; serialized restoration belongs to Load'),
     (PROFILE, ('stage_caption_history',),
      r'\b(?:_persist_candidate|_commit_profile_candidate|flush_reading_history|write_text|write_revision|store_string|store_buffer)\s*\(|\bFileAccess\s*\.',

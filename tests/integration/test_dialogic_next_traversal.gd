@@ -8,9 +8,9 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## fresh-process durability are proved by their separate cloud suites.
 
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
-const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
+const SESSION := preload("res://tests/support/retained/CalendarReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
-const MANAGER := preload("res://autoload/ProfileManager.gd")
+const MANAGER := preload("res://tests/support/retained/LegacyReadingProfile.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const IDS := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
@@ -174,7 +174,7 @@ func _seed(lines: Array, document: Dictionary = {}) -> void:
 	assert_true(session.configure(_document if document.is_empty() else document).ok)
 	for beat: Dictionary in session.registry.beats:
 		if beat.line_id in lines:
-			assert_true(_profile.mark_caption_variant_witnessed(beat, session.registry).ok)
+			assert_true(_profile.mark_caption_variant_witnessed(beat).ok)
 
 func _proof() -> Dictionary:
 	var proof: Dictionary = _bridge.capture_current_line_presentation_frontier()

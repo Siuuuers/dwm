@@ -12,8 +12,7 @@ func create_older_save_then_discover_more_dialogue() -> void:
 	if not await _walk_authored(6, _entry_starts["Day2"] + 2): return
 	var library_fixture := preload("res://tests/support/DialogueLibraryFixture.gd")
 	assert_true(library_fixture.install().ok)
-	assert_true(profile.mark_caption_variant_witnessed(library_fixture.beat(),
-		library_fixture.registry(library_fixture.beat()), library_fixture.CHECKPOINT).ok)
+	assert_true(library_fixture.read_checkpoint(profile, library_fixture.beat()).ok)
 	var discoveries: Dictionary = profile.get_dialogue_library()
 	assert_gt(discoveries.witnesses.size(), older.witnesses.size())
 	proof["later_discoveries"] = discoveries
@@ -38,7 +37,6 @@ func _walk_authored(first: int, last: int) -> bool:
 	for index: int in range(first, last + 1):
 		if not await super._walk_authored(index, index): return false
 		assert_eq(bridge._reading_session.ledger._sequence.size(), 1)
-		assert_eq(bridge._reading_session.ledger._published.size(), 1)
 		assert_eq(bridge._reading_session.ledger._entry_contexts.size(), 1)
 		assert_lte(bridge._reading_session.player_progress.history_sections.size(), 3)
 		var before: Dictionary = profile.get_dialogue_library()

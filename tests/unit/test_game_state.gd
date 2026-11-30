@@ -87,17 +87,6 @@ func test_round_floor_defaults() -> void:
 	assert_eq(GameState.get_minesweeper_total_playable_rounds(), 2)
 
 
-func test_two_app_rounds_without_supportz() -> void:
-	assert_true(GameState.can_start_minesweeper_app_round())
-	GameState.start_minesweeper_app_round("beginner")
-	assert_eq(GameState.get_minesweeper_display_rounds_left(), 1)
-	GameState.finish_minesweeper_app_round({"context": "app", "difficulty": "beginner", "outcome": "cleared"})
-	GameState.start_minesweeper_app_round("beginner")
-	assert_eq(GameState.get_minesweeper_display_rounds_left(), 0)
-	GameState.finish_minesweeper_app_round({"context": "app", "difficulty": "beginner", "outcome": "cleared"})
-	assert_false(GameState.can_start_minesweeper_app_round(), "cannot start a third without Supportz")
-
-
 func test_one_supportz_gives_three_rounds() -> void:
 	GameState.change_minesweeper_round_floor(-1)
 	assert_eq(GameState.minesweeper_round_floor, -1)
@@ -110,17 +99,6 @@ func test_three_supportz_caps_floor() -> void:
 		GameState.change_minesweeper_round_floor(-1)
 	assert_eq(GameState.minesweeper_round_floor, -3, "floor never below -3")
 	assert_eq(GameState.get_minesweeper_total_playable_rounds(), 5)
-
-
-# ---- Conditions ----
-func test_hospital_recovery() -> void:
-	GameState.set_stat("health", -2)
-	GameState.set_stat("pressure", 12)
-	GameState.pending_hospital = true
-	GameState.apply_hospital_recovery_and_advance_day()
-	assert_eq(GameState.get_stat("health"), 6)
-	assert_eq(GameState.get_stat("pressure"), 3)
-	assert_false(GameState.pending_hospital)
 
 
 # ---- Save whitelist ----

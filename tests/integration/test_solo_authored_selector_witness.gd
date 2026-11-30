@@ -8,13 +8,12 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## Bridge acknowledgement and durable Profile transaction. Only native playback
 ## is replaced; this does not claim rendered or production-catalogue acceptance.
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
-const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
+const SESSION := preload("res://tests/support/retained/CalendarReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
-const IDS := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
-const NEXT := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const NEXT := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 const PRE := "dating.solo.priscilla.day1.pre_challenge"
 const POST := "dating.solo.priscilla.day1.post_challenge"
 const PRE_A := "fixture.selector.pre.a"
@@ -71,9 +70,6 @@ func before_each() -> void:
 	assert_false(wrapper.is_empty(), "cloud wrapper owns the isolated storage root")
 	_files = RetryableFiles.new()
 	_profile = autofree(MANAGER.new())
-	var ids := IDS.load_ids_default()
-	assert_true(ids.ok, str(ids))
-	assert_true(_profile.configure_line_registry(ids.value).ok)
 	assert_true(_profile.initialize(STORAGE.new(wrapper.path_join("authored-selector-witness"), _files)).ok)
 	_native = NativeFrontier.new()
 	_bridge = BRIDGE.new()
@@ -371,7 +367,7 @@ func test_reveal_callback_cannot_reclassify_the_selected_unseen_variant_as_previ
 	var dark := _activate("callback-dark", "dark")
 	var proof := _proof()
 	_native.reveal_callback = func() -> void:
-		assert_true(_profile.mark_caption_variant_witnessed(proof.value.caption_variant, dark.registry).ok)
+		assert_true(_profile.mark_caption_variant_witnessed(proof.value.caption_variant).ok)
 	var result: Dictionary = _bridge.request_skip_step()
 	assert_true(result.ok, str(result))
 	assert_false(result.value.advance)

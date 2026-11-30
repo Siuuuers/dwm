@@ -5,7 +5,6 @@ const APP_REGISTRY := preload("res://scripts/domain/desktop/DesktopAppRegistry.g
 const LAUNCHER_BUTTON := preload("res://scripts/ui/desktop/DesktopLauncherButton.gd")
 const ART_MANIFEST := preload("res://scripts/data/ArtManifest.gd")
 const DESKTOP_THEME := preload("res://scripts/ui/desktop/DesktopTheme.gd")
-const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
 const HOME_BUTTON := preload("res://scripts/ui/desktop/DesktopHomeButton.gd")
 const BACKUP_PORT := preload("res://scripts/application/backup/BackupPresentationPort.gd")
 const QUICK_COMMANDS := preload("res://scripts/ui/desktop/DesktopQuickCommands.gd")
@@ -868,11 +867,10 @@ func _refresh_launcher(refresh_contacts: bool = true) -> void:
 	touch_navigation.visible = bool(_profile.get_preference("preferences.accessibility.large_targets", false)) if _profile != null and _profile.has_method("get_preference") else false
 	_refresh_strip_layout()
 	_refresh_app_scroll()
-	var tint := 0.0 if _scene_navigation else WEEK_TINT.tint_for_day(_day)
-	var theme_inputs := [_locale, _percent, _run_palette, tint, high_contrast, colour_preset, _font_style]
+	var theme_inputs := [_locale, _percent, _run_palette, high_contrast, colour_preset, _font_style]
 	if theme == null or theme_inputs != _theme_inputs:
 		_theme_inputs = theme_inputs
-		theme = DESKTOP_THEME.build(_locale, _percent, _run_palette, tint, high_contrast, colour_preset, _font_style)
+		theme = DESKTOP_THEME.build(_locale, _percent, _run_palette, high_contrast, colour_preset, _font_style)
 		var notice_style := StyleBoxFlat.new()
 		notice_style.bg_color = theme.get_color("face", "Desktop")
 		notice_style.border_color = theme.get_color("structure", "Desktop")

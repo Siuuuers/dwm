@@ -231,8 +231,7 @@ func test_stale_or_failed_apply_never_activates_the_review() -> void:
 		if failure == "storage":
 			f.ops.reject_next_write = true
 		else:
-			assert_true(f.profile.configure_line_registry({"reply_lines": [{"line_id": "newer.review.revision"}]}).ok)
-			assert_true(f.profile.mark_line_visited("newer.review.revision").ok)
+			assert_true(f.profile.set_preference(&"preferences.audio.music_volume", 0.41).ok)
 		var before: Dictionary = f.profile.get_profile_snapshot()
 		var disk: Dictionary = f.ops.snapshot_persisted()
 		if failure == "before_confirmation":

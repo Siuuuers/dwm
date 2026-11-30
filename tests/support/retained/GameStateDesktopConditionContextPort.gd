@@ -14,6 +14,7 @@ const _SEQUENCE_RECEIPT_KEYS: Array[String] = [
 	"transaction_issuer_receipt",
 ]
 
+var committed_schedule: Dictionary = {}
 var _game_state: Object = null
 var _identity_issuer: Object = null
 
@@ -152,8 +153,7 @@ func _schedule_done_state() -> String:
 				break
 		if not complete:
 			return "resolving"
-	var aggregate: Dictionary = _game_state._canonical_committed_schedule()
-	if typeof(aggregate.get("commit_receipt")) == TYPE_DICTIONARY:
+	if committed_schedule.get("day") == _game_state.day and committed_schedule.get("commit_receipt") is Dictionary:
 		return "committed"
 	return "open"
 

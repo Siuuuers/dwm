@@ -70,12 +70,16 @@ func _configure_context(english: Font, simplified: Font, traditional: Font, text
 	if font_style not in ["pixel","readable"] or english == null or simplified == null or traditional == null or text_percent not in [100, 125, 150]:
 		return false
 	var palette: StringName = &"midnight" if midnight else &"after_hours"
-	var candidate := CONTACTS_THEME._build_context(english, 24 * text_percent / 100, palette, day, high_contrast, colour_preset, scene)
+	var presentation := [palette, day, high_contrast, colour_preset, scene]
+	var fonts := {"en": english, "zh-CN": simplified, "zh-HK": traditional,
+		"ja": TYPOGRAPHY.font("ja", text_percent, font_style), "ko": TYPOGRAPHY.font("ko", text_percent, font_style)}
+	var size_px := 24 * text_percent / 100
+	if _presentation == presentation and _fonts == fonts and font_size == size_px: return true
+	var candidate := CONTACTS_THEME._build_context(english, size_px, palette, day, high_contrast, colour_preset, scene)
 	if candidate == null: return false
 	var anchor := _scroll_anchor()
-	_fonts = {"en": english, "zh-CN": simplified, "zh-HK": traditional,
-		"ja": TYPOGRAPHY.font("ja", text_percent, font_style), "ko": TYPOGRAPHY.font("ko", text_percent, font_style)}
-	font_size = 24 * text_percent / 100
+	_fonts = fonts
+	font_size = size_px
 	_scene_presentation = scene
 	theme = candidate
 	_presentation = [palette, day, high_contrast, colour_preset, scene]

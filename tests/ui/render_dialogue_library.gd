@@ -37,7 +37,7 @@ func test_rendered_gallery_keeps_unread_shape_fixed_and_browsing_read_only() -> 
 	strip.position = Vector2(320, 656)
 	strip.size = Vector2(960, 64)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.theme = DESKTOP_THEME.build("en", 100, &"after_hours", 0.0, false, "standard", "pixel")
+	strip.theme = DESKTOP_THEME.build("en", 100, &"after_hours", false, "standard", "pixel")
 	viewport.add_child(strip)
 	strip.draw.connect(func():
 		strip.draw_rect(Rect2(0, 0, 960, 64), strip.get_theme_color("face", "Desktop"))
@@ -68,7 +68,7 @@ func test_rendered_gallery_keeps_unread_shape_fixed_and_browsing_read_only() -> 
 	assert_not_null(viewport.gui_get_focus_owner(), "empty library retains reachable navigation")
 	_assert_hidden(gallery)
 	var beat := FIXTURE.beat()
-	assert_true(profile.mark_caption_variant_witnessed(beat, FIXTURE.registry(beat), FIXTURE.CHECKPOINT).ok)
+	assert_true(FIXTURE.read_checkpoint(profile, beat).ok)
 	await _settle()
 	assert_eq(library._rows.size(), 1)
 	assert_eq(library._rows[0].text, "TEST reached passage")
@@ -107,7 +107,7 @@ func test_rendered_gallery_keeps_unread_shape_fixed_and_browsing_read_only() -> 
 		for percent: int in [100, 150]:
 			assert_true(localization.set_locale(locale).ok)
 			assert_true(profile.set_preference(&"preferences.accessibility.text_size", percent).ok)
-			strip.theme = DESKTOP_THEME.build(locale.replace("_", "-"), percent, &"after_hours", 0.0, false, "standard", "pixel")
+			strip.theme = DESKTOP_THEME.build(locale.replace("_", "-"), percent, &"after_hours", false, "standard", "pixel")
 			title.text = localization.t("menu.gallery")
 			title.language = locale.replace("_", "-")
 			home.accessibility_name = "返回" if locale == "zh_HK" else "Return"
@@ -185,9 +185,9 @@ func test_rendered_gallery_keeps_unread_shape_fixed_and_browsing_read_only() -> 
 		assert_ne(label.text, "測試已讀對白。", "turning dual off removes Secondary without changing discovery")
 	var second := FIXTURE.beat("unreached")
 	assert_true(gallery.close_for_title_host())
-	assert_true(profile.mark_caption_variant_witnessed(second, FIXTURE.registry(second), FIXTURE.UNREACHED).ok)
+	assert_true(FIXTURE.read_checkpoint(profile, second, FIXTURE.UNREACHED).ok)
 	var long_beat := FIXTURE.beat("long")
-	assert_true(profile.mark_caption_variant_witnessed(long_beat, FIXTURE.registry(long_beat), FIXTURE.CHECKPOINT).ok)
+	assert_true(FIXTURE.read_checkpoint(profile, long_beat).ok)
 	gallery.open_in_title_host()
 	assert_eq(library._rows.size(), 2)
 	var reopened_row: int = library._rows[0].get_instance_id()

@@ -2,17 +2,13 @@ extends RefCounted
 
 const ENGLISH := preload("res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
-const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
 
-static func build(locale: String, percent: int, palette: StringName = &"after_hours", week_tint: float = 0.0,
+static func build(locale: String, percent: int, palette: StringName = &"after_hours",
 		high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel") -> Theme:
-	if palette not in [&"after_hours", &"midnight"]: return null
-	var tuple: Dictionary = PALETTES.resolve(palette, high_contrast, colour_preset)
-	if tuple.is_empty(): return null
-	var roles := {"habitat": tuple.habitat, "face": tuple.face, "ink": tuple.ink,
-		"structure": tuple.structure, "focus": tuple.focus, "filed": tuple.filed}
-	return build_from_roles(locale, percent, WEEK_TINT.apply(roles, week_tint, high_contrast, colour_preset), font_style)
+	var roles: Dictionary = PALETTES.resolve(palette, high_contrast, colour_preset)
+	if roles.is_empty(): return null
+	return build_from_roles(locale, percent, roles, font_style)
 
 static func build_from_roles(locale: String, percent: int, roles: Dictionary, font_style: String) -> Theme:
 	var result := Theme.new()

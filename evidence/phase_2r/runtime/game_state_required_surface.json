@@ -210,14 +210,6 @@
       "contract_test": "test_game_state_signals_after_commit"
     },
     {
-      "symbol": "minesweeper_reward_changed",
-      "kind": "signal",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_signals_after_commit"
-    },
-    {
       "symbol": "daily_state_reset",
       "kind": "signal",
       "availability": "current",
@@ -443,14 +435,6 @@
     },
     {
       "symbol": "minesweeper_selected_difficulty",
-      "kind": "property",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_facade_reads_committed_state"
-    },
-    {
-      "symbol": "unfinished_minesweeper_result",
       "kind": "property",
       "availability": "current",
       "disposition": "retain",
@@ -786,68 +770,12 @@
       "contract_test": "test_supportz_purchase_decrements_the_real_round_floor_and_spends_real_money"
     },
     {
-      "symbol": "can_start_minesweeper_app_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_minesweeper_query_contracts"
-    },
-    {
-      "symbol": "consume_minesweeper_app_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func begin_minesweeper_round(request: Dictionary) -> Dictionary",
-      "contract_test": "test_minesweeper_round_commands"
-    },
-    {
-      "symbol": "start_minesweeper_app_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func begin_minesweeper_round(request: Dictionary) -> Dictionary",
-      "contract_test": "test_minesweeper_round_commands"
-    },
-    {
-      "symbol": "finish_minesweeper_app_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func complete_minesweeper_round(round_id: String, result: Dictionary, transaction_id: String) -> Dictionary",
-      "contract_test": "test_gameplay_mount_uses_real_ports_and_first_reveal_persists_one_charge"
-    },
-    {
-      "symbol": "clear_unfinished_minesweeper_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func complete_minesweeper_round(round_id: String, result: Dictionary, transaction_id: String) -> Dictionary",
-      "contract_test": "test_minesweeper_round_commands"
-    },
-    {
       "symbol": "calculate_minesweeper_money_reward",
       "kind": "function",
       "availability": "current",
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_minesweeper_query_contracts"
-    },
-    {
-      "symbol": "apply_minesweeper_money_reward",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func complete_minesweeper_round(round_id: String, result: Dictionary, transaction_id: String) -> Dictionary",
-      "contract_test": "test_gameplay_mount_uses_real_ports_and_first_reveal_persists_one_charge"
-    },
-    {
-      "symbol": "check_and_claim_minesweeper_task_rewards",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func complete_minesweeper_round(round_id: String, result: Dictionary, transaction_id: String) -> Dictionary",
-      "contract_test": "test_gameplay_mount_uses_real_ports_and_first_reveal_persists_one_charge"
     },
     {
       "symbol": "open_contact",
@@ -864,22 +792,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_identity_issuer_configuration_is_exact_and_replacement_fails"
-    },
-    {
-      "symbol": "should_route_hospital",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_condition_query_contracts"
-    },
-    {
-      "symbol": "apply_hospital_recovery_and_advance_day",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_hospital_recovery_resumes_day_resolution"
     },
     {
       "symbol": "configure_mutation_gate",
@@ -994,14 +906,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_contacts_bag_resets_to_stateless_defaults"
-    },
-    {
-      "symbol": "capture_new_day_gameplay",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_daily_renewal_preserves_cumulative_rewards_purchases_pressure_and_task_claims"
     },
     {
       "symbol": "capture_dating_challenge_state",
@@ -1529,7 +1433,7 @@
       "availability": "current",
       "disposition": "retain",
       "replacement": "",
-      "contract_test": "test_scene_new_day_gameplay_detaches_stats_and_inventory"
+      "contract_test": "test_run_snapshot_owns_nested_gameplay_at_capture"
     },
     {
       "symbol": "get_scene_presentation_checkpoint_id",
@@ -1546,14 +1450,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_paused_board_save_retains_earlier_reading_history_and_exact_board_without_reveal"
-    },
-    {
-      "symbol": "HOSPITAL_RECOVERY",
-      "kind": "constant",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_hospital_recovery"
     },
     {
       "symbol": "commit_scene_contact_reply",

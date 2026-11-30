@@ -9,7 +9,7 @@ func _start_services() -> bool:
 	# story registration and does not assign production checkpoint locations.
 	if not _ok(LIBRARY_FIXTURE.install()): return false
 	var beat: Dictionary = LIBRARY_FIXTURE.beat()
-	if not _ok(profile.mark_caption_variant_witnessed(beat, LIBRARY_FIXTURE.registry(beat), LIBRARY_FIXTURE.CHECKPOINT)):
+	if not _ok(LIBRARY_FIXTURE.read_checkpoint(profile, beat)):
 		return false
 	_library_before_new_run = profile.get_dialogue_library()
 	assert_eq(_library_before_new_run, LIBRARY_FIXTURE.discovery())

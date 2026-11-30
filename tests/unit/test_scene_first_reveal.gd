@@ -85,12 +85,6 @@ func test_debug_preparation_resumes_at_the_clicked_cell() -> void:
 
 func test_restored_prepared_debug_board_reveals_certified_cell() -> void:
 	f.state.inventory = {"debug_key": 1, "lucky_charm": 1}
-	var profile: Dictionary = f.authority.bundle.board_profiles[0]
-	profile.width = 8
-	profile.height = 8
-	profile.base_mine_count = 10
-	assert_true(f.recreate_owner().ok)
-	assert_true(f.begin().ok)
 	assert_true(f.action("start").ok)
 	for slice in 4096:
 		if f.record().phase != "preparing": break

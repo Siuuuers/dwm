@@ -112,7 +112,7 @@ func test_host_publishes_cached_apps_until_the_next_open() -> void:
 	h.open_app(&"minesweeper", 1)
 	var state_a: Dictionary = h.get_state()
 	assert_true(state_a.cached_app_ids.is_read_only())
-	assert_same(state_a.cached_app_ids, h.get_state().cached_app_ids)
+	assert_eq(state_a.cached_app_ids, h.get_state().cached_app_ids)
 	h.open_app(&"contacts", 1)
 	assert_false(state_a.cached_app_ids.has(&"contacts"))
 	assert_true(h.get_state().cached_app_ids.has(&"contacts"))

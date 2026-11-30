@@ -2,36 +2,26 @@ extends RefCounted
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
-const JSON_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
-const AUTHORED := preload("res://scripts/narrative/SoloReadingCatalogue.gd")
 const TRAVERSAL := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 
 const PLAYER_READING_KEYS := ["schema_version", "registration_sha256", "entry_id", "occurrence_id", "boundary",
 	"position_id", "session_token", "publication_serial", "captions", "story_day", "recovery_anchor", "history_sections"]
 
 var catalogue: Dictionary = {}
-var catalogue_schema_version := 1
-var family := "solo"
-var _selected_entries: Dictionary = {}
+var family := ""
 var fingerprint := ""
 var registry: Dictionary = {}
 var manifest: Dictionary = {}
 var ledger: NarrativeCaptionLedger
 var command_id := ""
-var pre_entry_id := ""
 var latest_entry := ""
 var boundary := "between_entries"
 var _caption_variants_by_line: Dictionary = {}
 var next_operation: Dictionary = {}
-var marker_fingerprint := ""
-var marker_entries: Dictionary = {}
-var marker_frontier: Dictionary = {}
 
 var scene_occurrence := ""
 var scene_index := 0
-var _scene_nodes: Dictionary = {}
-var _scene_text_by_entry: Dictionary = {}
-var _scene_thoughts: Dictionary = {}
+var _scene_programmes: Dictionary = {}
 var _scene_bundle: Dictionary = {}
 var _scene_tables: Dictionary = {}
 var _scene_registration: NarrativeCaptionLedger
@@ -64,9 +54,8 @@ func _configure_scene_observed_body() -> Dictionary:
 		var compiled_catalogue := {}
 		var beats: Array = []
 		for entry: Dictionary in bundle.caption_registry.entries:
-			var row: Dictionary = entry.duplicate()
-			row["label"] = entry.entry_id
-			row["content_version"] = entries[entry.entry_id].content_version
+			var row := {"entry_id": entry.entry_id, "label": entry.entry_id, "lines": entry.lines,
+				"content_version": entries[entry.entry_id].content_version}
 			row.make_read_only()
 			compiled_catalogue[entry.entry_id] = row
 			for line: Dictionary in entry.lines:
@@ -85,7 +74,6 @@ func _configure_scene_observed_body() -> Dictionary:
 		prepared.make_read_only()
 		if cacheable: _prepared_scene_configuration = prepared
 	family = "scene"
-	catalogue_schema_version = 5
 	fingerprint = selected.value.fingerprint
 	manifest = prepared.manifest
 	catalogue = prepared.catalogue
@@ -97,30 +85,21 @@ func _configure_scene_observed_body() -> Dictionary:
 	return {"ok": true}
 
 func _ensure_scene_programme(entry_id: String) -> Dictionary:
-	if _scene_nodes.has(entry_id): return {"ok": true}
+	if _scene_programmes.has(entry_id): return {"ok": true}
 	var programme: Dictionary = _scene_tables.entries.get(entry_id, {})
 	if programme.is_empty(): return _content_error("Missing passage: " + entry_id, {"entry_id": entry_id})
 	var path := DialogicEntryManifest.scene_timeline_path(manifest, entry_id)
 	var compiled := DialogicRuntimeAdapter.compile_runtime_scene_programme(path,
 		entry_id, programme.markers)
 	if not compiled.ok: return compiled
-	if not compiled.value.nodes.is_read_only(): FROZEN._freeze(compiled.value.nodes)
-	if _scene_nodes.is_read_only():
-		_scene_nodes = _scene_nodes.duplicate()
-		_scene_text_by_entry = _scene_text_by_entry.duplicate()
-	_scene_nodes[entry_id] = compiled.value.nodes
-	for node: Dictionary in compiled.value.nodes:
-		if node.has("self_talk"):
-			if _scene_thoughts.is_read_only(): _scene_thoughts = _scene_thoughts.duplicate()
-			_scene_thoughts[node.line_id] = node.self_talk
-	compiled.value.text_by_line.make_read_only()
-	_scene_text_by_entry[entry_id] = compiled.value.text_by_line
+	READ_ONLY.freeze(compiled.value)
+	if _scene_programmes.is_read_only(): _scene_programmes = _scene_programmes.duplicate()
+	_scene_programmes[entry_id] = compiled.value
 	return {"ok": true}
 
 func fork_catalogue() -> RefCounted:
 	var sibling: RefCounted = get_script().new()
 	sibling.family = family
-	sibling.catalogue_schema_version = catalogue_schema_version
 	sibling.fingerprint = fingerprint
 	sibling.manifest = manifest
 	sibling.catalogue = catalogue
@@ -130,12 +109,8 @@ func fork_catalogue() -> RefCounted:
 
 func _fork_scene_configuration() -> RefCounted:
 	var sibling := fork_catalogue()
-	_scene_nodes.make_read_only()
-	_scene_text_by_entry.make_read_only()
-	_scene_thoughts.make_read_only()
-	sibling._scene_nodes = _scene_nodes
-	sibling._scene_text_by_entry = _scene_text_by_entry
-	sibling._scene_thoughts = _scene_thoughts
+	_scene_programmes.make_read_only()
+	sibling._scene_programmes = _scene_programmes
 	sibling._scene_registration = _scene_registration
 	sibling._scene_bundle = _scene_bundle
 	sibling._scene_tables = _scene_tables
@@ -179,29 +154,22 @@ func _retain_scene_live(reading: Dictionary) -> Dictionary:
 	FROZEN._freeze(captured.value)
 	return {"ok": true, "value": retained, "reading": captured.value}
 
-func _fork_scene_transition(plan: Dictionary) -> Dictionary:
-	var sibling := _fork_scene_ledger()
-	var rows: Array = plan.traversed_captions
-	if plan.destination.kind == "line": rows = rows + [plan.destination.caption]
-	for row: Dictionary in rows:
-		var published: Dictionary = sibling.ledger.publish_caption(command_id, row.publication_id,
-			row.beat, row.occurrence_id)
-		if not published.ok: return published
-	var reading := TRAVERSAL._scene_projection(plan, "destination", sibling.ledger.snapshot())
+func _apply_scene_transition(plan: Dictionary) -> Dictionary:
+	var reading := TRAVERSAL._scene_projection(plan, "destination", ledger.snapshot())
 	READ_ONLY.freeze(reading)
-	sibling.scene_index = reading.program_index
-	sibling.boundary = reading.boundary
-	sibling.player_progress = reading.get("player_progress", {})
-	sibling._pending_checkpoint = sibling.player_progress.is_empty()
-	sibling._progress_publication = _scene_publication_high_water(reading.ledger.captions) if not sibling.player_progress.is_empty() else 0
-	return {"ok": true, "value": {"candidate": sibling, "reading": reading}}
+	scene_index = reading.program_index
+	boundary = reading.boundary
+	player_progress = reading.get("player_progress", {})
+	_pending_checkpoint = player_progress.is_empty()
+	_progress_publication = _scene_publication_high_water(reading.ledger.captions) if not player_progress.is_empty() else 0
+	return reading
 
 func begin_scene(session_token: String) -> Dictionary:
 	if family != "scene" or ledger != null or session_token.strip_edges().is_empty(): return _fail(&"reading_session_invalid")
 	var candidate := LEDGER.new()
 	var context := {"family": "scene", "session_token": session_token, "registration_sha256": fingerprint}
 	context.make_read_only()
-	var initialized := candidate.initialize(session_token, context, manifest, registry, true, true, _scene_registration)
+	var initialized := candidate.initialize_scene(session_token, context, _scene_registration)
 	if not initialized.ok: return initialized
 	ledger = candidate
 	command_id = session_token
@@ -213,15 +181,15 @@ func admit_scene(entry_id: String, context: Dictionary, index: int = 0) -> Dicti
 	if not prepared.ok: return prepared
 	var occurrence: String = str(context.get("playback_id", ""))
 	if not LEDGER.valid_scene_frame(context, occurrence, entry_id) or index < 0 \
-			or index >= _scene_nodes[entry_id].size() or _scene_nodes[entry_id][index].kind != "caption":
+			or index >= _scene_programmes[entry_id].nodes.size() or _scene_programmes[entry_id].nodes[index].kind != "caption":
 		return _fail(&"reading_context_invalid")
-	var line_id: String = _scene_nodes[entry_id][index].line_id
+	var line_id: String = _scene_programmes[entry_id].nodes[index].line_id
 	if not _caption_variants_by_line.has(line_id):
 		return _content_error("Unregistered dialogue ID: " + line_id, {"entry_id": entry_id, "line_id": line_id})
 	var admitted := ledger.admit_entry_context(command_id, entry_id, context, occurrence)
 	if not admitted.ok: return admitted
 	if not latest_entry.is_empty() and boundary == "control":
-		_pending_checkpoint = _pending_checkpoint or _is_major_marker(_scene_nodes[latest_entry][scene_index].marker_id)
+		_pending_checkpoint = _pending_checkpoint or _is_major_marker(_scene_programmes[latest_entry].nodes[scene_index].marker_id)
 	_pending_checkpoint = _pending_checkpoint or player_progress.is_empty() \
 		or _story_day(latest_entry if not latest_entry.is_empty() else player_progress.recovery_anchor.entry_id) != _story_day(entry_id)
 	latest_entry = entry_id
@@ -233,10 +201,10 @@ func admit_scene(entry_id: String, context: Dictionary, index: int = 0) -> Dicti
 
 func accept_scene_publication(index: int, frontier: Dictionary) -> Dictionary:
 	if family != "scene" or boundary != "line" or ledger == null \
-			or not _scene_nodes.has(latest_entry) \
+			or not _scene_programmes.has(latest_entry) \
 			or not ledger.is_current_occurrence(command_id, latest_entry, frontier, scene_occurrence):
 		return _fail(&"reading_frontier_invalid")
-	var nodes: Array = _scene_nodes[latest_entry]
+	var nodes: Array = _scene_programmes[latest_entry].nodes
 	if scene_index < 0 or scene_index >= nodes.size() or index < 0 or index >= nodes.size() \
 			or nodes[scene_index].kind != "caption" or nodes[index].kind != "caption" \
 			or nodes[index].line_id != frontier.line_id:
@@ -266,7 +234,7 @@ func _update_scene_progress() -> Dictionary:
 			if player_progress.is_read_only(): player_progress = TRAVERSAL.writable_player_progress(player_progress)
 			TRAVERSAL.append_player_caption(player_progress, latest_entry, row.beat.line_id,
 				_story_day(latest_entry), _pending_checkpoint)
-			var thought: Dictionary = _scene_thoughts.get(row.beat.line_id, {})
+			var thought: Dictionary = _scene_programmes[latest_entry].thoughts.get(row.beat.line_id, {})
 			if not thought.is_empty():
 				TRAVERSAL.append_player_caption(player_progress, latest_entry, thought.line_id, _story_day(latest_entry))
 			_pending_checkpoint = false
@@ -381,7 +349,7 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 					{"story_day": saved.story_day, "line_id": tail.line_id})
 			var prepared := _ensure_scene_programme(opener)
 			if not prepared.ok: return prepared
-			var nodes: Array = _scene_nodes[opener]
+			var nodes: Array = _scene_programmes[opener].nodes
 			if nodes.is_empty() or nodes[0].kind != "caption":
 				return _content_error("Missing opening caption: " + opener, {"entry_id": opener})
 			current.entry_id = opener
@@ -395,7 +363,7 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 	if current.boundary == "control":
 		var prepared: Dictionary = _ensure_scene_programme(current.entry_id)
 		if not prepared.ok: return prepared
-		var nodes: Array = _scene_nodes[current.entry_id]
+		var nodes: Array = _scene_programmes[current.entry_id].nodes
 		var saved_line: String = current.captions[0].line_id
 		var saved_line_found := false
 		for node: Dictionary in nodes:
@@ -421,12 +389,10 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 		current.boundary = "line"
 		restored = restore_player(current, current.entry_id)
 	if not restored.ok: return restored
-	var result := checkpoint.duplicate()
-	result.entry_id = current.entry_id
-	result.content_version = catalogue[current.entry_id].content_version
-	result.manifest_fingerprint = fingerprint
-	result.frozen_context = ledger.check_session_view(current.session_token, current.entry_id, current.occurrence_id).value
-	result.reading_session = current
+	var result := {"entry_id": current.entry_id, "content_version": catalogue[current.entry_id].content_version,
+		"manifest_fingerprint": fingerprint, "frozen_context": ledger.check_session_view(
+			current.session_token, current.entry_id, current.occurrence_id).value, "reading_session": current,
+		"stage": checkpoint.stage, "transaction_id": checkpoint.transaction_id}
 	return {"ok": true, "value": {"checkpoint": result, "story_day": current.story_day, "fallback": fallback}}
 
 static func expand_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
@@ -469,7 +435,7 @@ func _project_player_reading(saved: Dictionary) -> Dictionary:
 	if caption.is_empty(): return _fail(&"reading_frontier_invalid")
 	var position: String = caption.line_id
 	if saved.boundary == "control":
-		var nodes: Array = _scene_nodes[saved.entry_id]
+		var nodes: Array = _scene_programmes[saved.entry_id].nodes
 		if saved.program_index < 0 or saved.program_index >= nodes.size() or nodes[saved.program_index].kind != "control":
 			return _content_error("Missing dialogue control in passage: " + saved.entry_id, {"entry_id": saved.entry_id})
 		position = nodes[saved.program_index].marker_id
@@ -519,7 +485,7 @@ func restore_player(saved: Dictionary, entry_id: String) -> Dictionary:
 	if beat.owning_entry_id != entry_id:
 		return _content_error("Dialogue ID is not in this passage: " + caption.line_id,
 			{"entry_id": entry_id, "line_id": caption.line_id})
-	var nodes: Array = _scene_nodes[entry_id]
+	var nodes: Array = _scene_programmes[entry_id].nodes
 	var index := -1
 	for cursor: int in nodes.size():
 		var node: Dictionary = nodes[cursor]
@@ -578,7 +544,7 @@ func _validate_scene_base(saved: Dictionary, entry_id: String) -> Dictionary:
 		return _fail(&"reading_checkpoint_invalid")
 	var prepared := _ensure_scene_programme(entry_id)
 	if not prepared.ok: return prepared
-	var nodes: Array = _scene_nodes[entry_id]
+	var nodes: Array = _scene_programmes[entry_id].nodes
 	if saved.program_index >= nodes.size(): return _fail(&"reading_frontier_invalid")
 	var node: Dictionary = nodes[saved.program_index]
 	var expected_kind: String = "line" if node.kind == "caption" else ("between_entries" if node.kind == "completion" else node.kind)
@@ -593,23 +559,23 @@ func _validate_scene_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	var checked := _validate_scene_base(saved, entry_id)
 	if not checked.ok: return checked
 	if saved.next_operation == null: return checked
-	var operation := TRAVERSAL.validated_scene_opposite_view(saved, entry_id, _scene_nodes[entry_id])
+	var operation := TRAVERSAL.validated_scene_opposite_view(saved, entry_id, _scene_programmes[entry_id].nodes)
 	if not operation.ok: return operation
 	var endpoint := _validate_scene_base(operation.value, entry_id)
 	if not endpoint.ok: return endpoint
 	return checked
 
-func scene_control_continuation_view() -> Dictionary:
+func scene_control_continuation_view(candidate: NarrativeCaptionLedger = null) -> Dictionary:
 	if family != "scene" or boundary != "control": return _fail(&"reading_next_unavailable")
 	var source := _capture_scene({})
 	if not source.ok: return source
-	var nodes: Array = _scene_nodes[latest_entry]
+	var nodes: Array = _scene_programmes[latest_entry].nodes
 	var node: Dictionary = nodes[scene_index]
 	var target: int = scene_index + 1
 	if node.kind != "control" or target >= nodes.size() or nodes[target].kind != "caption": return _content_error("Cannot continue dialogue in: " + latest_entry, {"entry_id": latest_entry, "program_index": scene_index})
 	var reading: Dictionary = source.value
 	READ_ONLY.freeze(reading)
-	var candidate := ledger.fork_live()
+	if candidate == null: candidate = ledger.fork_live()
 	if not _caption_variants_by_line.has(nodes[target].line_id):
 		return _content_error("Unregistered dialogue ID: " + nodes[target].line_id,
 			{"entry_id": latest_entry, "line_id": nodes[target].line_id})
@@ -623,19 +589,25 @@ func scene_control_continuation_view() -> Dictionary:
 		"path": [{"from": scene_index, "to": target}], "traversed_captions": [],
 		"destination": {"kind": "line", "program_index": target, "caption": {
 			"publication_id": allocation.value, "occurrence_id": scene_occurrence, "beat": beat}}}
-	return TRAVERSAL.finish_scene_plan(plan, nodes)
+	if nodes[target].has("self_talk"): plan["paired_lines"] = {nodes[target].line_id: nodes[target].self_talk.line_id}
+	return {"ok": true, "value": plan}
 
-func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:
+func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable, candidate: NarrativeCaptionLedger = null) -> Dictionary:
 	if family != "scene" or boundary != "line" or not is_witnessed.is_valid(): return _fail(&"reading_next_unavailable")
+	if ledger == null or not ledger.is_current_occurrence(command_id, latest_entry, frontier, scene_occurrence):
+		return _fail(&"reading_next_source_invalid")
 	var source := _capture_scene(frontier)
 	if not source.ok: return source
 	var reading: Dictionary = source.value
 	READ_ONLY.freeze(reading)
-	var candidate := ledger.fork_live()
-	var nodes: Array = _scene_nodes[latest_entry]
+	if candidate == null: candidate = ledger.fork_live()
+	var nodes: Array = _scene_programmes[latest_entry].nodes
+	if nodes[scene_index].kind != "caption" or nodes[scene_index].line_id != frontier.line_id:
+		return _fail(&"reading_next_source_invalid")
 	var index: int = scene_index
 	var path: Array = []
 	var captions: Array = []
+	var pairs := {}
 	var destination := {}
 	var visited := {}
 	while destination.is_empty():
@@ -655,6 +627,7 @@ func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Diction
 			var witnessed: Variant = is_witnessed.call(beat)
 			if typeof(witnessed) != TYPE_BOOL: return _fail(&"reading_next_witness_invalid")
 			if next.has("self_talk"):
+				pairs[next.line_id] = next.self_talk.line_id
 				var thought_witnessed: Variant = is_witnessed.call(_caption_variants_by_line[next.self_talk.line_id])
 				if typeof(thought_witnessed) != TYPE_BOOL: return _fail(&"reading_next_witness_invalid")
 				witnessed = witnessed and thought_witnessed
@@ -671,7 +644,8 @@ func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Diction
 		index = target
 	var plan := {"schema_version": 3, "entry_id": latest_entry, "source_reading": reading,
 		"path": path, "traversed_captions": captions, "destination": destination}
-	return TRAVERSAL.finish_scene_plan(plan, nodes)
+	if not pairs.is_empty(): plan["paired_lines"] = pairs
+	return {"ok": true, "value": plan}
 
 func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 	if family != "scene": return _fail(&"reading_session_unavailable")
@@ -683,14 +657,14 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 		_scene_bundle, player_progress.get("history_sections", []), _history_programme)
 	if not projected.ok: return projected
 	var rows: Array = projected.value.captions
-	var thought: Dictionary = _scene_thoughts.get(tail.beat.line_id, {})
+	var thought: Dictionary = _scene_programmes[latest_entry].thoughts.get(tail.beat.line_id, {})
 	var expected_tail: String = tail.beat.line_id
 	if not thought.is_empty() and rows.any(func(row: Dictionary) -> bool: return row.line_id == thought.line_id):
 		expected_tail = thought.line_id
 	if rows.is_empty() or rows.back().line_id != expected_tail or rows.back().entry_id != latest_entry:
 		return _fail(&"reading_frontier_invalid")
 	for row: Dictionary in rows:
-		var texts: Dictionary = _scene_text_by_entry.get(row.entry_id, {})
+		var texts: Dictionary = _scene_programmes[row.entry_id].text_by_line
 		row.text = texts.get(row.line_id, row.text)
 		if row.line_id == tail.beat.line_id: row.publication_id = tail.publication_id
 	frontier.make_read_only()
@@ -700,12 +674,14 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 func _history_programme(entry_id: String) -> Dictionary:
 	var prepared := _ensure_scene_programme(entry_id)
 	if not prepared.ok: return prepared
-	return {"ok": true, "value": _scene_nodes[entry_id]}
+	return {"ok": true, "value": _scene_programmes[entry_id].nodes}
 
 func scene_pair_beats(line_id: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	if _caption_variants_by_line.has(line_id): result.append(_caption_variants_by_line[line_id])
-	var thought: Dictionary = _scene_thoughts.get(line_id, {})
+	if not _caption_variants_by_line.has(line_id): return result
+	var beat: Dictionary = _caption_variants_by_line[line_id]
+	result.append(beat)
+	var thought: Dictionary = _scene_programmes.get(beat.owning_entry_id, {}).get("thoughts", {}).get(line_id, {})
 	if not thought.is_empty(): result.append(_caption_variants_by_line[thought.line_id])
 	return result
 
@@ -713,7 +689,7 @@ func project_self_talk(frontier: Dictionary) -> Dictionary:
 	var updated := _update_scene_progress()
 	if not updated.ok: return updated
 	var rows: Array[Dictionary] = []
-	var thought: Dictionary = _scene_thoughts.get(frontier.get("line_id", ""), {})
+	var thought: Dictionary = _scene_programmes.get(latest_entry, {}).get("thoughts", {}).get(frontier.get("line_id", ""), {})
 	if not thought.is_empty():
 		var encountered: bool = player_progress.get("history_sections", []).any(
 			func(section: Dictionary) -> bool: return thought.line_id == section.last_line_id)
@@ -721,108 +697,6 @@ func project_self_talk(frontier: Dictionary) -> Dictionary:
 		else: thought = {}
 	return {"ok": true, "value": {"rows": rows, "live_start": 0,
 		"current_thought": thought.get("text", ""), "current_thought_id": thought.get("line_id", "")}}
-
-func configure(document: Dictionary) -> Dictionary:
-	if not catalogue.is_empty(): return _fail(&"reading_catalogue_already_configured")
-	if typeof(document.get("schema_version")) == TYPE_INT and document.schema_version == 2:
-		var authored := AUTHORED.compile(document)
-		if not authored.ok: return authored
-		var encoded := JSON_WRITER.stringify(document)
-		if not encoded.ok: return encoded
-		catalogue = authored.value.entries
-		catalogue_schema_version = 2
-		manifest = {"entries": []}
-		for entry: Dictionary in document.entries:
-			manifest.entries.append({"entry_id": entry.entry_id})
-		FROZEN._freeze(catalogue)
-		FROZEN._freeze(manifest)
-		registry.make_read_only()
-		_caption_variants_by_line.make_read_only()
-		fingerprint = str(encoded.value).sha256_text()
-		return {"ok": true}
-	var hospital: bool = document.get("kind") == "hospital_reading_catalogue"
-	var ending: bool = document.get("kind") == "ending_reading_catalogue"
-	if not FROZEN._exact(document, ["kind", "schema_version", "entries"]) \
-			or document.get("kind") not in ["solo_reading_catalogue", "hospital_reading_catalogue", "ending_reading_catalogue"] \
-			or typeof(document.get("schema_version")) != TYPE_INT or document.schema_version != 1 \
-			or not document.get("entries") is Array or document.entries.is_empty() \
-			or (not ending and document.entries.size() != (1 if hospital else 2)):
-		return _fail(&"reading_catalogue_invalid")
-	var compiled := {}
-	var beats: Array = []
-	var entries: Array = []
-	for row: Variant in document.entries:
-		if not row is Dictionary or not FROZEN._exact(row, ["entry_id", "content_version", "lines"]) \
-				or not row.get("entry_id") is String \
-				or (not _ending_entry(row.entry_id) if ending else (not _hospital_entry(row.entry_id) if hospital else not row.entry_id.begins_with("dating.solo."))) \
-				or typeof(row.get("content_version")) != TYPE_INT or row.content_version <= 0 \
-				or not row.get("lines") is Array or row.lines.is_empty() or compiled.has(row.entry_id):
-			return _fail(&"reading_catalogue_invalid")
-		for line: Variant in row.lines:
-			if not line is Dictionary or not FROZEN._exact(line, ["beat_id", "line_id", "text", "revision"]):
-				return _fail(&"reading_catalogue_invalid")
-			for field: String in ["beat_id", "line_id", "text", "revision"]:
-				if not line[field] is String or line[field].strip_edges().is_empty():
-					return _fail(&"reading_catalogue_invalid")
-			beats.append({"beat_id": line.beat_id, "line_id": line.line_id,
-				"owning_entry_id": row.entry_id, "presentation_signature": {
-					"content_revision": line.revision, "variant_id": line.beat_id}})
-		compiled[row.entry_id] = row
-		entries.append({"entry_id": row.entry_id})
-	var first: String = document.entries[0].entry_id
-	if not hospital and not ending and (not first.ends_with(".pre_challenge") \
-			or document.entries[1].entry_id != first.trim_suffix(".pre_challenge") + ".post_challenge"):
-		return _fail(&"reading_catalogue_invalid")
-	var registered := {"kind": "narrative_caption_registry", "schema_version": 1, "beats": beats}
-	var entry_manifest := {"entries": entries}
-	var checked := NarrativeCaptionRegistry.check_document(registered, compiled.keys())
-	if not checked.ok: return checked
-	var encoded := JSON_WRITER.stringify(document)
-	if not encoded.ok: return encoded
-	catalogue = compiled
-	FROZEN._freeze(catalogue)
-	family = "ending" if ending else ("hospital" if hospital else "solo")
-	registry = registered
-	FROZEN._freeze(registry)
-	for beat: Dictionary in registry.beats:
-		_caption_variants_by_line[beat.line_id] = beat
-	manifest = entry_manifest
-	FROZEN._freeze(manifest)
-	_caption_variants_by_line.make_read_only()
-	fingerprint = str(encoded.value).sha256_text()
-	return {"ok": true}
-
-func begin(completion_transaction_id: String, pre_entry: String) -> Dictionary:
-	if ledger != null: return _fail(&"reading_session_already_initialized")
-	if completion_transaction_id.is_empty() or not catalogue.has(pre_entry) \
-			or (not _hospital_entry(pre_entry) if family == "hospital" else not pre_entry.ends_with(".pre_challenge")):
-		return _fail(&"reading_session_invalid")
-	var candidate := LEDGER.new()
-	var context := _session_context(completion_transaction_id, pre_entry)
-	if catalogue_schema_version == 1:
-		var initialized := candidate.initialize(completion_transaction_id, context, manifest, registry, true)
-		if not initialized.ok: return initialized
-	command_id = completion_transaction_id
-	pre_entry_id = pre_entry
-	ledger = candidate
-	return {"ok": true}
-
-func admit(entry_id: String, context: Dictionary) -> Dictionary:
-	if ledger == null or not catalogue.has(entry_id): return _fail(&"reading_session_unavailable")
-	var checked := _validate_frame(entry_id, context, command_id)
-	if not checked.ok: return checked
-	if catalogue_schema_version == 2:
-		var selected := _admit_authored(entry_id, context)
-		if not selected.ok: return selected
-	else:
-		var admitted := ledger.admit_entry_context(command_id, entry_id, context)
-		if not admitted.ok: return admitted
-	if latest_entry != entry_id:
-		next_operation = {}
-		marker_frontier = {}
-	latest_entry = entry_id
-	boundary = "line"
-	return {"ok": true}
 
 func completed(entry_id: String) -> void:
 	if latest_entry == entry_id:
@@ -845,99 +719,10 @@ func capture(frontier: Dictionary) -> Dictionary:
 	return checked
 
 func capture_view(frontier: Dictionary) -> Dictionary:
-	if family == "scene": return _capture_scene(frontier, null if next_operation.is_empty() else next_operation)
-	return _validated_reading_view(frontier)
-
-func _validated_reading_view(frontier: Dictionary) -> Dictionary:
-	if ledger == null or latest_entry.is_empty(): return _fail(&"reading_session_unavailable")
-	var saved := {"schema_version": 1, "catalogue_fingerprint": fingerprint,
-		"boundary": boundary, "ledger": ledger.snapshot(), "frontier": frontier}
-	if marker_entries.has(latest_entry):
-		saved.schema_version = 4
-		saved["marker_program_fingerprint"] = marker_fingerprint
-		if boundary == "notification": saved.frontier = marker_frontier
-		saved["next_operation"] = null if next_operation.is_empty() else next_operation
-	elif family == "hospital":
-		if not next_operation.is_empty(): return _fail(&"reading_next_unavailable")
-		saved.schema_version = 3
-		saved["family"] = family
-	elif not next_operation.is_empty():
-		saved.schema_version = 2
-		saved["next_operation"] = next_operation
-	var checked := validate_saved(saved, latest_entry)
-	return {"ok": true, "value": saved} if checked.ok else checked
+	return _capture_scene(frontier, null if next_operation.is_empty() else next_operation)
 
 func validate_saved(saved: Dictionary, entry_id: String) -> Dictionary:
-	if family == "scene": return _validate_scene_saved(saved, entry_id)
-	if marker_entries.has(entry_id) or saved.get("schema_version") == 4:
-		return _validate_marker_saved(saved, entry_id)
-	if family == "hospital": return _validate_base_saved(saved, entry_id)
-	if typeof(saved.get("schema_version")) == TYPE_INT and saved.schema_version == 2:
-		var operation := TRAVERSAL.validated_operation_view(saved, entry_id)
-		if not operation.ok: return operation
-		for phase: String in ["source", "destination"]:
-			var projected := TRAVERSAL.solo_projection_view(operation.value.plan, phase)
-			var endpoint := _validate_base_saved(projected, entry_id)
-			if not endpoint.ok: return endpoint
-		return _validate_base_saved(TRAVERSAL.without_operation_view(saved), entry_id)
-	return _validate_base_saved(saved, entry_id)
-
-func _validate_base_saved(saved: Dictionary, entry_id: String) -> Dictionary:
-	var fields := ["schema_version", "catalogue_fingerprint", "boundary", "ledger", "frontier"]
-	if family == "hospital": fields.append("family")
-	if not FROZEN._exact(saved, fields) \
-			or typeof(saved.get("schema_version")) != TYPE_INT or saved.schema_version != (3 if family == "hospital" else 1) \
-			or (family == "hospital" and (not saved.get("family") is String or saved.family != family)) \
-			or not saved.get("catalogue_fingerprint") is String \
-			or not saved.get("boundary") is String or saved.boundary not in ["line", "between_entries"] \
-			or not saved.get("ledger") is Dictionary or not saved.get("frontier") is Dictionary:
-		return _fail(&"reading_checkpoint_invalid")
-	if saved.catalogue_fingerprint != fingerprint: return _fail(&"reading_catalogue_mismatch")
-	var source: Dictionary = saved.ledger
-	if not source.get("frozen_context") is Dictionary \
-			or not source.frozen_context.get("completion_transaction_id") is String \
-			or source.frozen_context.completion_transaction_id.is_empty() \
-			or not source.get("entry_contexts") is Dictionary or not catalogue.has(entry_id):
-		return _fail(&"reading_checkpoint_invalid")
-	var first: Variant = source.frozen_context.get("entry_id" if family == "hospital" else "pre_entry_id")
-	if not first is String or not catalogue.has(first) \
-			or (not _hospital_entry(first) if family == "hospital" else not first.ends_with(".pre_challenge")) \
-			or source.frozen_context != _session_context(source.frozen_context.completion_transaction_id, first):
-		return _fail(&"reading_checkpoint_invalid")
-	if family == "hospital" and (first != entry_id or not FROZEN._exact(source.entry_contexts, [entry_id])):
-		return _fail(&"reading_context_invalid")
-	var programs := _programs_for_frames(source.entry_contexts, source.frozen_context.completion_transaction_id)
-	if not programs.ok: return programs
-	if not source.entry_contexts.has(entry_id): return _fail(&"reading_context_invalid")
-	if catalogue_schema_version == 2:
-		var expected_frames := [pre_entry_for(entry_id)]
-		if entry_id.ends_with(".post_challenge"): expected_frames.append(entry_id)
-		if not FROZEN._exact(source.entry_contexts, expected_frames): return _fail(&"reading_context_invalid")
-	var candidate := LEDGER.new()
-	var restored := candidate.restore_snapshot(source.frozen_context.completion_transaction_id,
-		source.frozen_context, manifest, programs.value.registry, source, source.entry_contexts, true)
-	if not restored.ok: return restored
-	var expected: Array = []
-	for entry: Dictionary in manifest.entries:
-		if not programs.value.entries.has(entry.entry_id): continue
-		for line: Dictionary in programs.value.entries[entry.entry_id].lines:
-			expected.append({"entry_id": entry.entry_id, "line_id": line.line_id})
-	if source.captions.is_empty() or source.captions.size() > expected.size(): return _fail(&"reading_sequence_invalid")
-	for index: int in source.captions.size():
-		var beat: Dictionary = source.captions[index].beat
-		if beat.owning_entry_id != expected[index].entry_id or beat.line_id != expected[index].line_id:
-			return _fail(&"reading_sequence_invalid")
-	var tail: Dictionary = source.captions.back()
-	if tail.beat.owning_entry_id != entry_id: return _fail(&"reading_frontier_invalid")
-	if saved.boundary == "line":
-		if not FROZEN._exact(saved.frontier, ["line_id", "publication_id"]) \
-				or saved.frontier.get("line_id") != tail.beat.line_id \
-				or saved.frontier.get("publication_id") != tail.publication_id:
-			return _fail(&"reading_frontier_invalid")
-	else:
-		if not saved.frontier.is_empty() or tail.beat.line_id != programs.value.entries[entry_id].lines.back().line_id:
-			return _fail(&"reading_frontier_invalid")
-	return {"ok": true, "value": candidate, "programs": programs.value.entries, "registry": programs.value.registry}
+	return _validate_scene_saved(saved, entry_id)
 
 func validate_scene_event_anchors(anchors: Array[Dictionary]) -> Dictionary:
 	for anchor: Dictionary in anchors:
@@ -967,313 +752,48 @@ static func _scene_anchor_failure(code: StringName) -> Dictionary:
 	return {"ok": false, "code": code, "details": {}, "receipt": {}}
 
 func restore(saved: Dictionary, entry_id: String) -> Dictionary:
-	if family == "scene":
-		var scene_checked := _validate_scene_saved(saved, entry_id)
-		if not scene_checked.ok: return scene_checked
-		var retained: Dictionary = saved.ledger
-		var candidate := LEDGER.new()
-		var restored := candidate.restore_snapshot(retained.session_token, retained.frozen_context, manifest,
-			registry, retained, retained.entry_contexts, true, true, _scene_registration)
-		if not restored.ok: return restored
-		ledger = candidate
-		command_id = saved.ledger.session_token
-		latest_entry = entry_id
-		scene_occurrence = saved.occurrence_id
-		scene_index = saved.program_index
-		boundary = saved.boundary
-		next_operation = saved.next_operation if saved.next_operation is Dictionary else {}
-		READ_ONLY.freeze(next_operation)
-		player_progress = saved.get("player_progress", {})
-		READ_ONLY.freeze(player_progress)
-		_pending_checkpoint = player_progress.is_empty()
-		_progress_publication = _scene_publication_high_water(saved.ledger.captions) if not player_progress.is_empty() else 0
-		return {"ok": true}
-	var checked := validate_saved(saved, entry_id)
-	if not checked.ok: return checked
-	ledger = checked.value
-	if catalogue_schema_version == 2: _install_programs(checked.programs, checked.registry)
-	command_id = saved.ledger.frozen_context.completion_transaction_id
-	pre_entry_id = saved.ledger.frozen_context.get("entry_id" if family == "hospital" else "pre_entry_id")
+	var scene_checked := _validate_scene_saved(saved, entry_id)
+	if not scene_checked.ok: return scene_checked
+	var retained: Dictionary = saved.ledger
+	var candidate := LEDGER.new()
+	var restored := candidate.restore_scene_snapshot(retained.session_token, retained.frozen_context, retained, retained.entry_contexts, _scene_registration)
+	if not restored.ok: return restored
+	ledger = candidate
+	command_id = saved.ledger.session_token
 	latest_entry = entry_id
+	scene_occurrence = saved.occurrence_id
+	scene_index = saved.program_index
 	boundary = saved.boundary
-	next_operation = saved.next_operation if saved.get("next_operation") is Dictionary else {}
-	marker_frontier = saved.frontier if saved.boundary == "notification" else {}
+	next_operation = saved.next_operation if saved.next_operation is Dictionary else {}
 	READ_ONLY.freeze(next_operation)
-	READ_ONLY.freeze(marker_frontier)
+	player_progress = saved.get("player_progress", {})
+	READ_ONLY.freeze(player_progress)
+	_pending_checkpoint = player_progress.is_empty()
+	_progress_publication = _scene_publication_high_water(saved.ledger.captions) if not player_progress.is_empty() else 0
 	return {"ok": true}
 
 func prepare_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:
-	if family == "scene": return prepare_scene_next(frontier, is_witnessed)
-	if family != "solo" or not is_witnessed.is_valid() or boundary != "line": return _fail(&"reading_next_unavailable")
-	var source := _validated_reading_view(frontier)
-	if not source.ok: return source
-	var entries := catalogue if catalogue_schema_version == 1 else _selected_entries
-	var lines: Array = entries[latest_entry].lines
-	var index := -1
-	for ordinal: int in lines.size():
-		if lines[ordinal].line_id == frontier.line_id: index = ordinal
-	if index < 0: return _fail(&"reading_frontier_invalid")
-	var retained := ledger.snapshot()
-	frontier.make_read_only()
-	var candidate := ledger.fork_legacy_checkpoint()
-	var traversed: Array = []
-	var destination := {"kind": "completion", "caption": null}
-	for ordinal: int in range(index + 1, lines.size()):
-		var variant: Dictionary = _caption_variants_by_line[lines[ordinal].line_id]
-		var witnessed: Variant = is_witnessed.call(variant)
-		if typeof(witnessed) != TYPE_BOOL: return _fail(&"reading_next_witness_invalid")
-		var allocation := candidate.allocate_publication(command_id, latest_entry)
-		if not allocation.ok: return allocation
-		var published := candidate.publish_caption(command_id, allocation.value, variant)
-		if not published.ok: return published
-		var row := {"publication_id": allocation.value, "beat": variant}
-		if not witnessed:
-			destination = {"kind": "line", "caption": row}
-			break
-		traversed.append(row)
-	var plan := {"entry_id": latest_entry, "catalogue_fingerprint": fingerprint,
-		"source_ledger": retained, "source_frontier": frontier,
-		"traversed_captions": traversed, "destination": destination}
-	var checked := TRAVERSAL.encode_plan(plan, 1)
-	return {"ok": true, "value": plan} if checked.ok else checked
+	return prepare_scene_next(frontier, is_witnessed)
 
 func project(frontier: Dictionary) -> Dictionary:
-	if family == "scene": return project_scene_day_history(frontier)
-	var captured := _validated_reading_view(frontier)
-	if not captured.ok: return captured
-	var rows: Array[Dictionary] = []
-	var entries := catalogue if catalogue_schema_version == 1 else _selected_entries
-	for row: Dictionary in captured.value.ledger.captions:
-		for line: Dictionary in entries[row.beat.owning_entry_id].lines:
-			if line.line_id == row.beat.line_id:
-				rows.append({"publication_id": row.publication_id, "beat_id": row.beat.beat_id,
-					"line_id": line.line_id, "entry_id": row.beat.owning_entry_id, "text": line.text})
-	frontier.make_read_only()
-	return {"ok": true, "value": {"captions": rows, "frontier": frontier, "session_id": command_id}}
+	return project_scene_day_history(frontier)
 
 func entry_program(entry_id: String, context: Dictionary = {}) -> Dictionary:
-	if family == "scene":
-		if not catalogue.has(entry_id): return _fail(&"reading_entry_unavailable")
-		if not context.is_empty() and not LEDGER.valid_scene_frame(context, str(context.get("playback_id", "")), entry_id): return _fail(&"reading_context_invalid")
-		var programme: Dictionary = catalogue[entry_id]
-		var lines: Array = programme.lines
-		var texts: Dictionary = _scene_text_by_entry.get(entry_id, {})
-		for index: int in lines.size():
-			var line: Dictionary = lines[index]
-			if texts.has(line.line_id) and texts[line.line_id] != line.get("text"):
-				if is_same(lines, programme.lines): lines = lines.duplicate()
-				lines[index] = line.merged({"text": texts[line.line_id]}, true)
-		if not is_same(lines, programme.lines): programme = programme.merged({"lines": lines}, true)
-		return {"ok": true, "value": programme}
 	if not catalogue.has(entry_id): return _fail(&"reading_entry_unavailable")
-	if catalogue_schema_version == 1:
-		return {"ok": true, "value": catalogue[entry_id].merged({"label": entry_id})}
-	if not context.is_empty():
-		if not _context_shape(context): return _fail(&"reading_context_invalid")
-		return AUTHORED.select_view(catalogue[entry_id], context.presentation)
-	if not _selected_entries.has(entry_id): return _fail(&"reading_context_unavailable")
-	return {"ok": true, "value": _selected_entries[entry_id]}
-
-func _programs_for_frames(frames: Dictionary, transaction_id: String) -> Dictionary:
-	var selected := {}
-	var beats: Array = []
-	for key: Variant in frames:
-		if not key is String or not catalogue.has(key) or not frames[key] is Dictionary:
-			return _fail(&"reading_context_invalid")
-		var context: Dictionary = frames[key]
-		var checked := _validate_frame(key, context, transaction_id)
-		if not checked.ok: return checked
-		if catalogue_schema_version != 1:
-			var programme := entry_program(key, context)
-			if not programme.ok: return programme
-			selected[key] = programme.value
-	if catalogue_schema_version == 1:
-		for key: String in catalogue: selected[key] = entry_program(key).value
-		return {"ok": true, "value": {"entries": selected, "registry": registry}}
-	var entry_ids := []
-	for entry: Dictionary in manifest.entries:
-		entry_ids.append(entry.entry_id)
-		if selected.has(entry.entry_id): beats.append_array(selected[entry.entry_id].beats)
-	var registered := {"kind": "narrative_caption_registry", "schema_version": 1, "beats": beats}
-	var checked := NarrativeCaptionRegistry.check_document(registered, entry_ids)
-	if not checked.ok: return checked
-	return {"ok": true, "value": {"entries": selected, "registry": registered}}
-
-func _admit_authored(entry_id: String, context: Dictionary) -> Dictionary:
-	var source: Dictionary = ledger.snapshot()
-	if _selected_entries.is_empty():
-		if entry_id != pre_entry_id: return _fail(&"reading_context_invalid")
-		source = {"session_token": command_id, "frozen_context": {
-			"completion_transaction_id": command_id, "pre_entry_id": pre_entry_id},
-			"entry_contexts": {}, "captions": []}
-	elif source.entry_contexts.has(entry_id):
-		if latest_entry != entry_id: return _fail(&"reading_context_invalid")
-		return {"ok": true} if source.entry_contexts[entry_id] == context else _fail(&"caption_entry_context_conflict")
-	elif entry_id != pre_entry_id.trim_suffix(".pre_challenge") + ".post_challenge" \
-			or latest_entry != pre_entry_id or boundary != "between_entries":
-		return _fail(&"reading_context_invalid")
-	else:
-		var completed_source := _validated_reading_view({})
-		if not completed_source.ok: return completed_source
-	source = source.merged({"entry_contexts": source.entry_contexts.merged({entry_id: context})}, true)
-	var frames: Dictionary = source.entry_contexts
-	var programs := _programs_for_frames(frames, command_id)
-	if not programs.ok: return programs
-	var candidate := LEDGER.new()
-	var copied := candidate.restore_snapshot(command_id, source.frozen_context, manifest,
-		programs.value.registry, source, frames, true)
-	if not copied.ok: return copied
-	ledger = candidate
-	_install_programs(programs.value.entries, programs.value.registry)
-	return {"ok": true}
-
-func _install_programs(entries: Dictionary, registered: Dictionary) -> void:
-	_selected_entries = entries
-	registry = registered
-	FROZEN._freeze(_selected_entries)
-	FROZEN._freeze(registry)
-	_caption_variants_by_line = {}
-	for beat: Dictionary in registry.beats: _caption_variants_by_line[beat.line_id] = beat
-
-static func pre_entry_for(entry_id: String) -> String:
-	return entry_id.trim_suffix(".post_challenge") + ".pre_challenge" if entry_id.ends_with(".post_challenge") else entry_id
-
-static func _context_shape(context: Dictionary) -> bool:
-	return FROZEN._exact(context, ["expected_stage", "playback_id", "role", "transaction_id", "presentation"]) \
-		and context.get("role") == "dating_phase" and context.get("playback_id") is String \
-		and not str(context.playback_id).is_empty() and context.get("presentation") is Dictionary
-
-func _session_context(completion_transaction_id: String, first_entry: String) -> Dictionary:
-	if family == "hospital":
-		return {"family": family, "completion_transaction_id": completion_transaction_id, "entry_id": first_entry}
-	return {"completion_transaction_id": completion_transaction_id, "pre_entry_id": first_entry}
-
-func _validate_frame(entry_id: String, context: Dictionary, completion_transaction_id: String) -> Dictionary:
-	if family == "hospital":
-		if not FROZEN._exact(context, ["expected_stage", "playback_id", "role", "transaction_id", "presentation"]) \
-				or context.get("role") != "hospital" or not context.get("playback_id") is String \
-				or not str(context.playback_id).ends_with(":hospital") \
-				or str(context.playback_id).trim_suffix(":hospital").strip_edges().is_empty() \
-				or not context.get("presentation") is Dictionary:
-			return _fail(&"reading_context_invalid")
-	elif not _context_shape(context):
-		return _fail(&"reading_context_invalid")
-	var checked := FROZEN.validated_view(entry_id, context.presentation)
-	if not checked.ok: return checked
-	var stage := "hospital" if family == "hospital" else entry_id.get_slice(".", 4)
-	if context.get("expected_stage") != stage or context.get("transaction_id") != completion_transaction_id + ":" + stage:
-		return _fail(&"reading_context_invalid")
-	if family == "hospital" and checked.value.fields.qualifying_cause != "schedule_done":
-		return _fail(&"reading_context_invalid")
-	return {"ok": true}
-
-static func _ending_entry(entry_id: String) -> bool:
-	return entry_id.begins_with("ending.") and FROZEN.schema_view(entry_id).get("ok", false)
-
-static func _hospital_entry(entry_id: String) -> bool:
-	for day: int in range(1, 8):
-		if entry_id == "hospital.faint.day%d" % day: return true
-	return false
+	if not context.is_empty() and not LEDGER.valid_scene_frame(context, str(context.get("playback_id", "")), entry_id): return _fail(&"reading_context_invalid")
+	var programme: Dictionary = catalogue[entry_id]
+	var lines: Array = programme.lines
+	var texts: Dictionary = _scene_programmes.get(entry_id, {}).get("text_by_line", {})
+	for index: int in lines.size():
+		var line: Dictionary = lines[index]
+		if texts.has(line.line_id) and texts[line.line_id] != line.get("text"):
+			if is_same(lines, programme.lines): lines = lines.duplicate()
+			lines[index] = line.merged({"text": texts[line.line_id]}, true)
+	if not is_same(lines, programme.lines): programme = programme.merged({"lines": lines}, true)
+	return {"ok": true, "value": programme}
 
 static func _content_error(message: String, details: Dictionary) -> Dictionary:
 	return {"ok": false, "code": &"reading_content_error", "message": message, "details": details}
 
 static func _fail(code: StringName) -> Dictionary:
 	return {"ok": false, "code": code, "message": ""}
-
-
-func _validate_marker_saved(saved: Dictionary, entry_id: String) -> Dictionary:
-	if not marker_entries.has(entry_id) or not TRAVERSAL.valid_marker_reading_shape(saved) \
-			or saved.marker_program_fingerprint != marker_fingerprint: return _fail(&"reading_marker_checkpoint_invalid")
-	if saved.next_operation != null:
-		var checked := TRAVERSAL.validated_operation_view(saved, entry_id)
-		if not checked.ok: return checked
-		var plan: Dictionary = checked.value.plan
-		var destination := TRAVERSAL._marker_projection_view(plan, "destination")
-		var source := _validate_marker_base(plan.source_reading, entry_id)
-		if not source.ok: return source
-		var target := _validate_marker_base(destination, entry_id)
-		if not target.ok: return target
-		var route := _validate_marker_route(plan, destination)
-		if not route.ok: return route
-		return source if checked.value.phase == "source" else target
-	return _validate_marker_base(saved, entry_id)
-
-func _validate_marker_base(saved: Dictionary, entry_id: String) -> Dictionary:
-	var base := {"schema_version": 1, "catalogue_fingerprint": saved.catalogue_fingerprint,
-		"boundary": saved.boundary, "ledger": saved.ledger, "frontier": saved.frontier}
-	if saved.boundary == "notification":
-		var marker: Dictionary = marker_entries[entry_id]
-		var anchor: Dictionary = saved.frontier.anchor
-		if saved.frontier.event_id != marker.event_id or anchor.line_id != marker.after_line_id \
-				or anchor.content_version != catalogue[entry_id].content_version: return _fail(&"reading_marker_position_invalid")
-		base.boundary = "line"
-		base.frontier = {"line_id": anchor.line_id, "publication_id": anchor.publication_id}
-	return _validate_base_saved(base, entry_id)
-
-func _marker_crossed(reading: Dictionary, entry_id: String) -> bool:
-	var marker: Dictionary = marker_entries[entry_id]
-	for row: Dictionary in reading.ledger.captions:
-		if row.beat.owning_entry_id == entry_id and row.beat.line_id == marker.before_line_id: return true
-	return reading.ledger.captions.back().beat.owning_entry_id == entry_id \
-		and reading.boundary in ["notification", "between_entries"]
-
-func _validate_marker_route(plan: Dictionary, destination: Dictionary) -> Dictionary:
-	var source: Dictionary = plan.source_reading
-	var crossed_before := _marker_crossed(source, plan.entry_id)
-	var crossed_after := _marker_crossed(destination, plan.entry_id)
-	if not crossed_before and crossed_after and plan.destination.kind != "notification": return _fail(&"reading_marker_bypassed")
-	if crossed_before and plan.destination.kind == "notification": return _fail(&"reading_marker_repeated")
-	if plan.destination.kind == "notification":
-		var semantic: Dictionary = plan.destination.semantic
-		var marker: Dictionary = marker_entries[plan.entry_id]
-		for key: String in ["event_id", "ordinal", "predecessor", "kind", "payload"]:
-			if not TRAVERSAL.EVENT._same_types(semantic[key], marker[key]) or semantic[key] != marker[key]:
-				return _fail(&"reading_marker_registration_mismatch")
-	return {"ok": true}
-
-func validate_marker_receipts(saved: Dictionary, entry_id: String, receipts: Dictionary, run_id: String) -> Dictionary:
-	var admitted := validate_saved(saved, entry_id)
-	if not admitted.ok: return admitted
-	var checked := TRAVERSAL.EVENT.validate_receipts(receipts)
-	if not checked.ok: return checked
-	if saved.get("next_operation") is Dictionary and saved.next_operation.schema_version == 2:
-		var target: Dictionary = saved.next_operation.plan.destination
-		if target.kind == "notification" and target.semantic.source.run_id != run_id:
-			return _fail(&"reading_marker_receipt_conflict")
-	for marked: String in marker_entries:
-		var marker: Dictionary = marker_entries[marked]
-		var key: String = str(JSON_WRITER.stringify([saved.ledger.session_token, marked]).value)
-		var group: Dictionary = checked.value.occurrences.get(key, {})
-		var passed: bool = saved.ledger.entry_contexts.has(marked) and _marker_crossed(saved, marked)
-		if not passed:
-			if not group.is_empty(): return _fail(&"reading_marker_receipt_ahead")
-			continue
-		if group.is_empty() or group.receipts.size() != 1 or group.source.run_id != run_id \
-				or group.source.content_version != catalogue[marked].content_version: return _fail(&"reading_marker_receipt_missing")
-		var receipt: Dictionary = group.receipts[0]
-		var event: Dictionary = receipt.scene_event.semantic
-		for field: String in ["event_id", "ordinal", "predecessor", "kind", "payload"]:
-			if not TRAVERSAL.EVENT._same_types(event[field], marker[field]) or event[field] != marker[field]:
-				return _fail(&"reading_marker_receipt_conflict")
-		var anchor: Dictionary = receipt.scene_event.reading_anchor
-		var expected := {}
-		for row: Dictionary in saved.ledger.captions:
-			if row.beat.owning_entry_id == marked and row.beat.line_id == marker.after_line_id:
-				expected = {"session_id": saved.ledger.session_token, "entry_id": marked,
-					"content_version": catalogue[marked].content_version, "catalogue_fingerprint": fingerprint,
-					"publication_id": row.publication_id, "line_id": row.beat.line_id}
-		if expected.is_empty() or not TRAVERSAL.EVENT._same_types(anchor, expected) or anchor != expected:
-			return _fail(&"reading_marker_receipt_conflict")
-		if marked == entry_id:
-			var cursors: Array = [saved]
-			if saved.get("next_operation") is Dictionary and saved.next_operation.schema_version == 2:
-				cursors.append(saved.next_operation.plan.source_reading)
-			for cursor: Dictionary in cursors:
-				if cursor.boundary != "notification": continue
-				if cursor.frontier.command_id != receipt.transaction_id or cursor.frontier.event_digest != receipt.request_fingerprint \
-						or not TRAVERSAL.EVENT._same_types(cursor.frontier.anchor, anchor) or cursor.frontier.anchor != anchor:
-					return _fail(&"reading_marker_receipt_conflict")
-	return {"ok": true}
-
-

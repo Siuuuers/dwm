@@ -139,7 +139,7 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 	while operation_limit - operations_spent_this_call >= per_candidate_cost:
 		var mine_count: int = base_mine_count + extra_tier
 		var last_attempt := operation_limit - operations_spent_this_call < per_candidate_cost * 2
-		var mine_indices := sample_mine_indices(pool if last_attempt else pool.duplicate(), mine_count, placement_rng)
+		var mine_indices := sample_mine_indices(pool, mine_count, placement_rng, not last_attempt)
 		mine_indices.sort()
 		var layout := {
 			"schema_version": 1, "width": width, "height": height,
@@ -231,16 +231,25 @@ static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height
 	return excluded
 
 
-static func sample_mine_indices(working: Array[int], mine_count: int, rng: RefCounted) -> Array[int]:
-	var n: int = working.size()
-	var limit: int = mini(mine_count, n - 1)
+static func sample_mine_indices(pool: Array[int], mine_count: int, rng: RefCounted, restore_pool: bool = false) -> Array[int]:
+	var selected: Array[int] = []
+	selected.resize(mine_count)
+	var swaps: Array[int] = []
+	var limit := mini(mine_count, maxi(0, pool.size() - 1))
+	if restore_pool:
+		swaps.resize(limit)
 	for i in range(limit):
-		var drawn: Dictionary = rng.sample_bounded(n - i)
-		var j: int = i + int((drawn["value"] as Dictionary)["result"])
-		var tmp: int = working[i]
-		working[i] = working[j]
-		working[j] = tmp
-	return working.slice(0, mine_count)
+		var drawn: Dictionary = rng.sample_bounded(pool.size() - i)
+		var j: int = i + int(drawn.value.result)
+		selected[i] = pool[j]
+		pool[j] = pool[i]
+		if restore_pool:
+			swaps[i] = j
+	if limit < mine_count:
+		selected[limit] = pool[limit]
+	for i in range(swaps.size() - 1, -1, -1):
+		pool[swaps[i]] = selected[i]
+	return selected
 
 
 static func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:

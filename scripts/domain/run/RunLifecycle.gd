@@ -63,11 +63,6 @@ func get_day() -> int:
 func get_state() -> StringName:
 	return _state
 
-func set_preview_day(target_day: int) -> void:
-	if not _scene_runtime:
-		_day = clampi(target_day, 1, 7)
-
-
 func is_completed_scene_passage() -> bool:
 	return _scene_runtime and _state == &"COMPLETED"
 
@@ -119,16 +114,16 @@ func commit_restore(candidate: Dictionary) -> Dictionary:
 	_desktop_timeline_generation = candidate.desktop_timeline_generation
 	_causal_day_instance = candidate.causal_day_instance
 	_causal_day_instance_issuer_receipt = checked.value.receipt
-	_restore_provenance = null
-	if candidate.restore_provenance != null:
-		var provenance: Dictionary = candidate.restore_provenance.duplicate()
-		var child: Dictionary = provenance.remap_receipt_provenance.duplicate()
-		child.source_ids = child.source_ids.duplicate()
-		child.source_ids.make_read_only()
-		child.make_read_only()
-		provenance.remap_receipt_provenance = child
-		provenance.make_read_only()
-		_restore_provenance = provenance
+	_restore_provenance = candidate.restore_provenance
+	if _restore_provenance != null:
+		var child: Dictionary = _restore_provenance.remap_receipt_provenance
+		if not (_restore_provenance.is_read_only() and child.is_read_only() and child.source_ids.is_read_only()):
+			var sources: Array = child.source_ids.duplicate()
+			sources.make_read_only()
+			child = child.merged({"source_ids": sources}, true)
+			child.make_read_only()
+			_restore_provenance = _restore_provenance.merged({"remap_receipt_provenance": child}, true)
+			_restore_provenance.make_read_only()
 	_scene_runtime = true
 	_completed_registration_sha256 = candidate.get("completed_registration_sha256", "")
 	_state = StringName(candidate.state)

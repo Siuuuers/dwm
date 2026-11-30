@@ -591,7 +591,7 @@ func _refresh_login_shell(_value: String = "") -> void:
 	_locale = locale if SHUTDOWN_COPY.has(locale) else "en"
 	_percent = int(_profile.get_preference("preferences.accessibility.text_size", 100)) if _profile != null else 100
 	_font_style = str(_profile.get_preference("preferences.accessibility.font_style", "pixel")) if _profile != null else "pixel"
-	theme = DESKTOP_THEME.build(_locale, _percent, &"after_hours", 0.0, false, "standard", _font_style)
+	theme = DESKTOP_THEME.build(_locale, _percent, &"after_hours", false, "standard", _font_style)
 	_title_home.theme = theme
 	_title_home.accessibility_name = {"en": "Return", "zh-CN": "返回", "zh-HK": "返回", "ja": "戻る", "ko": "돌아가기"}.get(locale, "Return")
 	_title_status.text = {"en": "Unavailable", "zh-CN": "不可用", "zh-HK": "不可用", "ja": "利用不可", "ko": "사용 불가"}.get(locale, "Unavailable")

@@ -112,7 +112,8 @@ func test_canonical_rules_have_wide_band_but_no_assignment_surface() -> void:
 func test_real_run_receipts_reach_sheet_without_claiming_or_changing_save_state() -> void:
 	var state := GAME_STATE.new()
 	state.reset_game()
-	state.check_and_claim_minesweeper_task_rewards({"task_ids":["complete_beginner","complete_intermediate","complete_expert"]})
+	state.minesweeper_task_rewards_claimed = {"complete_beginner": true, "complete_intermediate": true,
+		"complete_expert": true, "win_win_win": true}
 	var before: Dictionary = state.capture_run_gameplay()
 	var sheet := _sheet()
 	sheet.set_scroll(999)
@@ -126,7 +127,10 @@ func test_real_run_receipts_reach_sheet_without_claiming_or_changing_save_state(
 
 func test_rail_focus_and_clamped_scroll_survive_locale_scale_and_claims_rebuilds() -> void:
 	var sheet := _sheet("zh-HK",150,true)
-	assert_true(sheet.present_assignments([false,false,false,false,false,false,false,false,false]))
+	var claims := [false,false,false,false,false,false,false,false,false]
+	assert_true(sheet.present_assignments(claims))
+	assert_same(sheet._claims, claims)
+	assert_true(claims.is_read_only())
 	sheet.set_scroll(99999)
 	sheet.rail.grab_focus()
 	var retained_scroll: int = sheet.get_scroll()

@@ -36,7 +36,7 @@ func set_presentation(dialog_theme: Theme, font_size: int) -> void:
 		button.add_theme_font_override("font", theme.default_font)
 		button.add_theme_font_size_override("font_size", font_size)
 		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var final_style := PRESENTATION.box(PRESENTATION.color_from_theme(theme, &"face"))
+	var final_style := PRESENTATION.box(PRESENTATION.color_for(get_ok_button(), &"face"))
 	final_style.content_margin_left = 40 if risk_class == "danger" else 16
 	final_style.content_margin_right = 16
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:

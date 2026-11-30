@@ -106,7 +106,6 @@ func test_finish_profile_write_is_gated_retryable_and_survives_reload_and_galler
 	var profile: Node = fixture.profile
 	assert_false(profile.has_gallery_unlock(ID))
 	assert_false(profile.record_scene_passage_completion(ID, TRANSACTION).ok)
-	assert_false(profile.unlock_ending(ID, TRANSACTION).ok, "legacy generic unlock is not passage Finish")
 	assert_true(_finish(fixture).ok)
 	assert_eq(profile.get_gallery_discovery_snapshot().value.ending_ids, [ID])
 	var revision: int = profile.get_profile_revision()

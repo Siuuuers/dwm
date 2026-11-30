@@ -81,7 +81,8 @@ func _present(next_kind: String, claimed: Array) -> bool:
 	if measured.is_empty(): return false
 	var new_sheet: bool = kind != next_kind
 	kind = next_kind
-	_claims = claimed if claimed.is_read_only() else claimed.duplicate()
+	claimed.make_read_only()
+	_claims = claimed
 	_install(measured,new_sheet)
 	return true
 
@@ -183,23 +184,20 @@ func _install(measured: Dictionary, reset: bool) -> void:
 	if measured.overflow:
 		rail = RAIL.new()
 		_content.add_child(rail)
-		var paper_theme := theme.duplicate() as Theme
+		rail.theme_type_variation = &"Minesweeper"
 		for pair: Array in [[&"controlled_face",&"paper"],[&"dark_registration",&"paper_structure"],[&"dark_scroll_thumb",&"paper_scroll_thumb"],[&"dark_separation",&"paper_structure"],[&"dark_focus_outer",&"paper_focus_outer"],[&"dark_focus_inner",&"paper_focus_inner"]]:
-			paper_theme.set_color(pair[0],&"Minesweeper",theme.get_color(pair[1],&"Minesweeper"))
-		rail.configure(true,_locale,paper_theme,_large)
+			rail.add_theme_color_override(pair[0], theme.get_color(pair[1], &"Minesweeper"))
+		rail.configure(true,_locale,theme,_large)
 		rail.scroll_requested.connect(set_scroll)
 	_update_scroll()
-	var focus_order: Array[Control] = rows.duplicate()
-	if rail != null: focus_order.append(rail)
-	focus_order.append(return_button)
-	for index in focus_order.size():
-		var control := focus_order[index]
-		control.focus_previous = control.get_path_to(focus_order[posmod(index-1,focus_order.size())])
-		control.focus_next = control.get_path_to(focus_order[(index+1)%focus_order.size()])
-		control.focus_neighbor_top = control.focus_previous
-		control.focus_neighbor_bottom = control.focus_next
-		control.focus_neighbor_left = control.get_path_to(control)
-		control.focus_neighbor_right = control.get_path_to(control)
+	var previous: Control = return_button
+	for row in rows:
+		_link_focus(previous, row)
+		previous = row
+	if rail != null:
+		_link_focus(previous, rail)
+		previous = rail
+	_link_focus(previous, return_button)
 	if is_inside_tree() and is_visible_in_tree():
 		_restoring_focus = not reset
 		if not reset and return_focused: return_button.grab_focus()
@@ -207,6 +205,15 @@ func _install(measured: Dictionary, reset: bool) -> void:
 		else: rows[maxi(0,focus_index) if not reset else 0].grab_focus()
 		_restoring_focus = false
 	queue_redraw()
+
+static func _link_focus(previous: Control, next: Control) -> void:
+	previous.focus_next = previous.get_path_to(next)
+	previous.focus_neighbor_bottom = previous.focus_next
+	next.focus_previous = next.get_path_to(previous)
+	next.focus_neighbor_top = next.focus_previous
+	next.focus_neighbor_left = next.get_path_to(next)
+	next.focus_neighbor_right = next.focus_neighbor_left
+
 
 func get_scroll() -> int:
 	return _scroll

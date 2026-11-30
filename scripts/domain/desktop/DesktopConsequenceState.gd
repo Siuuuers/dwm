@@ -51,15 +51,16 @@ var _causal_day_instance_issuer_receipt: Dictionary = {}
 var _pending: Variant = null
 var _outbox: Dictionary = {}
 var _command_receipts: Dictionary = {}
-var _shop_ledger: Dictionary = _empty_shop_ledger()
+var _shop_ledger: Dictionary = _make_shop_ledger(0, "", [])
 var _proven_pending_payload_sha256: String = ""
 var _current_state: Dictionary = {}
 
 
-static func _empty_shop_ledger() -> Dictionary:
+static func _make_shop_ledger(purchase_count: int, last_purchase_day: String, completions: Array) -> Dictionary:
 	return {
-		"supportz_branch_purchase_count": 0, "supportz_last_purchase_causal_day_instance": "",
-		"base_completion_receipts": [],
+		"supportz_branch_purchase_count": purchase_count,
+		"supportz_last_purchase_causal_day_instance": last_purchase_day,
+		"base_completion_receipts": completions,
 	}
 
 
@@ -73,10 +74,10 @@ static func make_empty(issuer_provenance: Dictionary) -> Dictionary:
 		"run_revision": 0,
 		"causal_sequence": 0,
 		"causal_day_instance": str(issuer_provenance["causal_day_instance"]),
-		"causal_day_instance_issuer_receipt": (issuer_provenance["causal_day_instance_issuer_receipt"] as Dictionary).duplicate(),
+		"causal_day_instance_issuer_receipt": issuer_provenance.causal_day_instance_issuer_receipt,
 		"pending": null,
 		"outbox": {},
-		"shop_ledger": _empty_shop_ledger(),
+		"shop_ledger": _make_shop_ledger(0, "", []),
 	}
 	return {"ok": true, "code": &"ok", "value": {"state": state}, "receipt": {}}
 
@@ -140,11 +141,12 @@ func prepare_record_base_completion(receipt: Dictionary) -> Dictionary:
 		"kind": "complete", "app_round_ordinal": int(receipt["app_round_ordinal"]),
 		"causal_day_instance": str(receipt["causal_day_instance"]),
 	}
-	var state_after := _state_fields()
+	var state_after := _current_state
 	if not _shop_ledger.base_completion_receipts.has(normalized):
-		state_after.shop_ledger = _shop_ledger.duplicate()
-		state_after.shop_ledger.base_completion_receipts = _shop_ledger.base_completion_receipts + [normalized]
-	READ_ONLY.freeze(state_after)
+		var ledger := _make_shop_ledger(_shop_ledger.supportz_branch_purchase_count,
+			_shop_ledger.supportz_last_purchase_causal_day_instance, _shop_ledger.base_completion_receipts + [normalized])
+		state_after = _state_fields(ledger)
+		READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
 		"kind": &"shop_ledger_base_completion", "state_after": state_after,
 	}}, "receipt": {}}
@@ -155,11 +157,9 @@ func prepare_record_supportz_purchase(transaction_id: String, causal_day_instanc
 		return _fail(&"invalid_transaction_id", "transaction_id must be nonblank", {})
 	if causal_day_instance.strip_edges().is_empty():
 		return _fail(&"invalid_causal_day_instance", "causal_day_instance must be nonblank", {})
-	var state_after := _state_fields()
-	var ledger := _shop_ledger.duplicate()
-	state_after.shop_ledger = ledger
-	ledger["supportz_branch_purchase_count"] = int(ledger["supportz_branch_purchase_count"]) + 1
-	ledger["supportz_last_purchase_causal_day_instance"] = causal_day_instance
+	var ledger := _make_shop_ledger(_shop_ledger.supportz_branch_purchase_count + 1,
+		causal_day_instance, _shop_ledger.base_completion_receipts)
+	var state_after := _state_fields(ledger)
 	READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
 		"kind": &"shop_ledger_supportz_purchase", "state_after": state_after,
@@ -252,12 +252,12 @@ func _adopt_state(state: Dictionary, proven_recovery_payload_sha256: String = ""
 
 
 
-func _state_fields() -> Dictionary:
+func _state_fields(shop_ledger: Dictionary = _shop_ledger) -> Dictionary:
 	return {
 		"schema_version": 1, "run_revision": _run_revision, "causal_sequence": _causal_sequence,
 		"causal_day_instance": _causal_day_instance,
 		"causal_day_instance_issuer_receipt": _causal_day_instance_issuer_receipt,
-		"pending": _pending, "outbox": _outbox, "shop_ledger": _shop_ledger,
+		"pending": _pending, "outbox": _outbox, "shop_ledger": shop_ledger,
 	}
 
 

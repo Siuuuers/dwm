@@ -9,7 +9,7 @@ var _held: Dictionary = {}
 var _device := -1
 
 
-func begin(action: String, slot: String, activation: InputEvent = null, held_events: Array[InputEvent] = []) -> Dictionary:
+func begin(action: String, slot: String, activation: String = "", held_contacts: Array = []) -> Dictionary:
 	if _active:
 		return _result(&"waiting", &"already_active")
 	_action = action
@@ -24,11 +24,12 @@ func begin(action: String, slot: String, activation: InputEvent = null, held_eve
 	if slot not in ["keyboard", "controller"]:
 		return _result(&"cancelled", &"invalid_slot")
 	_active = true
-	for event: InputEvent in held_events:
-		_remember_held(event)
-	_remember_held(activation)
-	if slot == "controller" and activation is InputEventJoypadButton and activation.device >= 0:
-		_device = activation.device
+	for contact: String in held_contacts:
+		_held[contact] = true
+	if not activation.is_empty():
+		_held[activation] = true
+		if slot == "controller" and activation.begins_with("joy:"):
+			_device = int(activation.get_slice(":", 1))
 	return _result(&"waiting", &"capture_started")
 
 
@@ -37,7 +38,7 @@ func handle_event(event: InputEvent) -> Dictionary:
 		return _result(&"cancelled", &"inactive")
 	if event == null:
 		return _result(&"waiting", &"unsupported_event")
-	var identity := _identity(event)
+	var identity := contact_id(event)
 	if not identity.is_empty() and _held.has(identity):
 		if not _pressed(event):
 			_held.erase(identity)
@@ -103,21 +104,14 @@ func _capture(binding: Dictionary) -> Dictionary:
 	return result
 
 
-func _remember_held(event: InputEvent) -> void:
-	if event != null and _pressed(event):
-		var identity := _identity(event)
-		if not identity.is_empty():
-			_held[identity] = true
-
-
-func _identity(event: InputEvent) -> String:
+static func contact_id(event: InputEvent) -> String:
 	if event is InputEventKey:
 		if event.physical_keycode != 0:
 			return "key:%d" % event.physical_keycode
 		if event.keycode != 0:
 			return "logical_key:%d" % event.keycode
 	elif event is InputEventJoypadButton:
-		return "controller:%d:%d" % [event.device, event.button_index]
+		return "joy:%d:%d" % [event.device, event.button_index]
 	elif event is InputEventMouseButton:
 		return "mouse:%d:%d" % [event.device, event.button_index]
 	return ""

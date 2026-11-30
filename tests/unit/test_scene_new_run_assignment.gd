@@ -98,7 +98,7 @@ func test_legacy_receipts_remain_exact_and_unresolved_boundary_refuses_new_polic
 	var candidate: Dictionary = SCHEMA.make_defaults()
 	candidate.pair_deck_draws = {"legacy-run": legacy}
 	assert_true(f.profile.commit_prepared_profile(candidate).ok)
-	assert_eq(f.profile.get_pair_deck_draw("legacy-run").value, legacy)
+	assert_eq(f.profile.get_profile_snapshot().pair_deck_draws["legacy-run"], legacy)
 	var boundary := DRAW.prepare_scene_assignment(f.profile.get_profile_snapshot().pair_deck_draws, "run-a", "create-a", 0)
 	assert_false(boundary.ok)
 	assert_eq(boundary.code, &"scene_assignment_legacy_boundary_required")

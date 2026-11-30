@@ -3,25 +3,6 @@ const MANAGER := preload("res://autoload/LocalizationManager.gd")
 const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
 const ROOT := preload("res://scripts/ui/LocalePresentationRoot.gd")
 
-class FontOwner extends Node:
-	var calls := 0
-	func get_font_paths(_profile_id: String) -> Dictionary:
-		calls += 1
-		return {"ok": false, "code": &"fixture_font_profile_unavailable"}
-
-func test_registered_root_uses_current_owner_font_evidence_and_propagates_refusal() -> void:
-	var owner := FontOwner.new()
-	var target := Control.new()
-	var presentation := ROOT.new()
-	presentation._target = target
-	presentation._localization = owner
-	var prepared: Dictionary = presentation.prepare_presentation({"locale_id": "en", "font_profile": "latin", "layout_direction": "ltr"})
-	assert_eq(prepared.get("code"), &"fixture_font_profile_unavailable")
-	assert_eq(owner.calls, 1, "the initialized catalog is authoritative; no second disk catalog")
-	presentation.free()
-	target.free()
-	owner.free()
-
 func test_font_paths_cover_real_fallbacks_and_are_detached() -> void:
 	var loaded: Dictionary = CATALOG.load_bundle()
 	assert_true(loaded.get("ok", false))
@@ -40,19 +21,6 @@ func test_font_paths_cover_real_fallbacks_and_are_detached() -> void:
 	owner._readiness = &"failed"
 	assert_eq(owner.get_font_paths("missing").get("code"), &"localization_not_ready")
 	owner.free()
-
-
-func test_standalone_root_prepares_korean_font_from_shipped_manifest() -> void:
-	var presentation := ROOT.new()
-	var target := Control.new()
-	presentation._target = target
-	var plan: Dictionary = presentation.prepare_presentation({"locale_id": "ko", "font_profile": "ko_pixel", "layout_direction": "ltr"})
-	assert_true(plan.ok, str(plan))
-	if plan.ok:
-		var source := preload("res://localization/fonts/ko.tres") as FontVariation
-		assert_eq(plan.value.theme.default_font.base_font, source.base_font)
-	presentation.free()
-	target.free()
 
 
 func test_real_pending_root_can_prepare_fonts_during_initialization() -> void:
@@ -90,6 +58,9 @@ func test_rollback_restores_the_prior_theme_after_switching_fonts() -> void:
 	if plan.ok:
 		assert_true(root.apply_presentation_silent(plan.value).ok)
 		assert_same(target.theme, plan.value.theme)
+		var same_face := root.prepare_presentation({"locale_id": "en", "layout_direction": "ltr",
+			"font_style": "pixel", "text_size": 100})
+		assert_same(same_face.value.theme, target.theme, "direction changes reuse the installed font")
 		assert_ne(target.theme, initial)
 		assert_null(initial.default_font)
 		assert_eq(target.layout_direction, Control.LAYOUT_DIRECTION_RTL)

@@ -18,7 +18,7 @@ func test_saved_witnesses_remain_readable_after_reload() -> void:
 	var candidate: Dictionary = SCHEMA.make_defaults()
 	candidate.pair_form_witness_receipts = {"presented-pair-event-1": "love_dark"}
 	assert_true(manager.commit_prepared_profile(candidate).ok)
-	assert_eq(_manager(storage).get_pair_form_witnesses().value, ["love_dark"])
+	assert_eq(_manager(storage).get_profile_snapshot().pair_form_witness_receipts.values(), ["love_dark"])
 
 func test_pair_witness_ledger_rejects_unknown_forms_and_empty_receipt_ids() -> void:
 	var candidate: Dictionary = SCHEMA.make_defaults()

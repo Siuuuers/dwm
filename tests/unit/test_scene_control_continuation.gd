@@ -3,7 +3,7 @@ extends "res://addons/gut/test.gd"
 ## Run in a dedicated process because fixture registration is immutable.
 const FIXTURE := preload("res://tests/support/SceneDayReadingFixture.gd")
 const PLAYABLE := preload("res://tests/support/ScenePlayableFixture.gd")
-const OP := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const OP := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 
 func before_all() -> void:
 	var registration := PLAYABLE.new()
@@ -55,9 +55,9 @@ func test_continuation_records_the_authored_thought_on_the_same_reading_step() -
 	var session := _at_playable()
 	if session == null: return
 	var target: int = session.scene_index + 1
-	var nodes: Array = session._scene_nodes[FIXTURE.B].duplicate(true)
+	var nodes: Array = session._scene_programmes[FIXTURE.B].nodes.duplicate(true)
 	nodes[target]["self_talk"] = {"line_id": "line.scene.test.b.thought"}
-	session._scene_nodes[FIXTURE.B] = nodes
+	session._scene_programmes[FIXTURE.B] = session._scene_programmes[FIXTURE.B].merged({"nodes": nodes}, true)
 	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
@@ -102,14 +102,11 @@ func test_live_transition_fork_matches_cold_restore_and_preserves_source() -> vo
 	var source := _at_playable()
 	if source == null: return
 	var before: Dictionary = source.capture({})
-	var planned: Dictionary = source.scene_control_continuation_view()
+	var live: RefCounted = source._fork_scene_ledger()
+	var planned: Dictionary = source.scene_control_continuation_view(live.ledger)
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
-	var forked: Dictionary = source._fork_scene_transition(planned.value)
-	assert_true(forked.ok, str(forked))
-	if not forked.ok: return
-	var live: RefCounted = forked.value.candidate
-	var reading: Dictionary = forked.value.reading
+	var reading: Dictionary = live._apply_scene_transition(planned.value)
 	var cold: RefCounted = FIXTURE.SESSION.new()
 	assert_true(cold.configure_scene().ok)
 	assert_true(cold.restore(reading, FIXTURE.B).ok)
@@ -133,7 +130,7 @@ func test_live_entry_fork_admission_keeps_source_progress_and_history_detached()
 	var fork: RefCounted = source._fork_scene_live()
 	assert_eq(fork.capture({}), before)
 	assert_same(fork.player_progress, source.player_progress)
-	assert_same(fork._scene_nodes, source._scene_nodes)
+	assert_same(fork._scene_programmes, source._scene_programmes)
 	assert_true(fork.player_progress.is_read_only())
 	assert_false(is_same(fork.ledger, source.ledger))
 	fork.mark_next_caption_as_checkpoint()
@@ -143,8 +140,8 @@ func test_live_entry_fork_admission_keeps_source_progress_and_history_detached()
 	var captured: Dictionary = fork.capture(FIXTURE.frontier(fork))
 	assert_true(captured.ok, str(captured))
 	assert_eq(fork.latest_entry, FIXTURE.A)
-	assert_true(fork._scene_nodes.has(FIXTURE.A))
-	assert_false(source._scene_nodes.has(FIXTURE.A))
+	assert_true(fork._scene_programmes.has(FIXTURE.A))
+	assert_false(source._scene_programmes.has(FIXTURE.A))
 	assert_eq(fork.scene_occurrence, "fork:next-entry")
 	assert_false(is_same(fork.player_progress, source.player_progress))
 	assert_eq(captured.value.player_progress.recovery_anchor.entry_id, FIXTURE.A)
@@ -178,7 +175,7 @@ func test_continuation_cannot_skip_second_caption_to_end_control() -> void:
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	var forged: Dictionary = planned.value.duplicate(true)
-	var nodes: Array = session._scene_nodes[FIXTURE.B]
+	var nodes: Array = session._scene_programmes[FIXTURE.B].nodes
 	var second: int = forged.destination.program_index
 	var end: int = nodes[second].next
 	assert_eq(nodes[end].kind, "control")

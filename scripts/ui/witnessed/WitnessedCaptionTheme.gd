@@ -26,25 +26,25 @@ static func build(locale: String, text_percent: int, palette: String,
 	result.set_color(&"font_shadow_color", &"RichTextLabel", Color.TRANSPARENT)
 	result.set_color(&"font_outline_color", &"RichTextLabel", Color(0.05, 0.05, 0.05, 0.9))
 	result.set_constant(&"outline_size", &"RichTextLabel", 2)
-	var leaf := StyleBoxEmpty.new()
-	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		leaf.set_content_margin(side, 16)
+	var leaf := caption_padding()
 	result.set_stylebox(&"normal", &"RichTextLabel", leaf)
 	result.set_stylebox(&"focus", &"RichTextLabel", StyleBoxEmpty.new())
 	for variation: StringName in [&"WitnessedPrevious", &"WitnessedOldest"]:
 		result.set_type_variation(variation, &"RichTextLabel")
 		result.set_stylebox(&"normal", variation, leaf)
 	result.set_stylebox(&"panel", &"ScrollContainer", StyleBoxEmpty.new())
-	var track := StyleBoxFlat.new()
 	var target_size := 64 if large_targets else 48
-	track.bg_color = roles[&"deep"]
-	track.border_color = roles[&"rule"]
-	track.set_border_width_all(2)
-	track.content_margin_left = target_size / 2.0
-	track.content_margin_right = target_size / 2.0
-	track.expand_margin_left = -(target_size - 12) / 2.0
-	track.expand_margin_right = -(target_size - 12) / 2.0
-	result.set_stylebox(&"scroll", &"VScrollBar", track)
+	result.set_type_variation(&"WitnessedHistoryScrollBar", &"VScrollBar")
+	for type: StringName in [&"VScrollBar", &"WitnessedHistoryScrollBar"]:
+		var track := StyleBoxFlat.new()
+		track.bg_color = roles[&"deep"] if type == &"VScrollBar" else roles[&"field"]
+		track.border_color = roles[&"rule"]
+		track.set_border_width_all(2)
+		track.content_margin_left = target_size / 2.0
+		track.content_margin_right = target_size / 2.0
+		track.expand_margin_left = -(target_size - 12) / 2.0
+		track.expand_margin_right = -(target_size - 12) / 2.0
+		result.set_stylebox(&"scroll", type, track)
 	var thumb := StyleBoxFlat.new()
 	thumb.bg_color = roles[&"text"]
 	thumb.expand_margin_left = -(target_size - 4) / 2.0
@@ -56,3 +56,8 @@ static func build(locale: String, text_percent: int, palette: String,
 	for state: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
 		result.set_stylebox(state, &"VScrollBar", thumb)
 	return result
+
+static func caption_padding() -> StyleBoxEmpty:
+	var padding := StyleBoxEmpty.new()
+	padding.set_content_margin_all(16)
+	return padding

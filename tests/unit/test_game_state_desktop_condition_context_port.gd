@@ -416,7 +416,7 @@ func test_snapshot_reports_committed_once_the_day_carries_a_commit_receipt() -> 
 
 
 func _install_committed_aggregate() -> void:
-	_game_state._committed_schedule = {
+	_port.committed_schedule = {
 		"schema_version": 1,
 		"day": int(_game_state.day),
 		"registry_fingerprint": null,

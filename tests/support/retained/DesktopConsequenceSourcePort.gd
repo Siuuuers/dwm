@@ -52,7 +52,7 @@ func configure(consequence_coordinator: Object, board_fate_port: Object,
 
 
 func configure_current_condition_owner(game_state: Object) -> Dictionary:
-	if game_state == null or not _has_methods(game_state, ["capture_run_snapshot_input", "should_route_hospital"]) \
+	if game_state == null or not _has_methods(game_state, ["capture_run_snapshot_input"]) \
 			or _identity_issuer == null or not _has_methods(_identity_issuer, ["derive_child", "validate_child", "verify_issued"]):
 		return {"ok": false, "code": &"invalid_current_condition_owner"}
 	if _current_condition_owner != null and _current_condition_owner != game_state:
@@ -193,7 +193,6 @@ func resolve_condition_receipt(request: Dictionary) -> Dictionary:
 	var outcome: Dictionary = gameplay.get("route_context", {}).get("provisional_hospital_resolution", {})
 	if int(gameplay.get("condition_resolved_day", -1)) != day \
 			or not bool(gameplay.get("pending_hospital", false)) \
-			or not bool(_current_condition_owner.call(&"should_route_hospital")) \
 			or outcome.get("required") != true:
 		return _condition_unavailable("the current resolution has no committed Hospital condition outcome")
 	var stats: Dictionary = gameplay.get("stats", {})

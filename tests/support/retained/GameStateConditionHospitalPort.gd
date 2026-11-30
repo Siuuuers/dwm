@@ -4,7 +4,6 @@ extends RefCounted
 const VIEW := preload("res://tests/support/retained/ScheduleViewState.gd")
 const CONSEQUENCE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
 const BOARD := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
-const GAME := preload("res://autoload/GameState.gd")
 
 var _game: Object
 var _issuer: Object
@@ -17,8 +16,7 @@ var _published_days: Dictionary = {}
 func configure(game_state: Object, identity_issuer: Object, causal_day_advance: Object,
 		schedule_view: Object, board_state: Object, consequence_state: Object,
 		checkpoint_inputs: Callable) -> Dictionary:
-	if game_state == null or not game_state.has_method("capture_run_gameplay") \
-			or not game_state.has_method("_apply_gameplay_silent"):
+	if game_state == null or not game_state.has_method("capture_run_gameplay"):
 		return _fail(&"invalid_game_state")
 	if identity_issuer == null or not identity_issuer.has_method("derive_child") \
 			or causal_day_advance == null or not causal_day_advance.has_method("commit_advance") \
@@ -61,7 +59,6 @@ func compose_checkpoint_inputs(lifecycle: Dictionary, owner_candidate: Variant,
 	return _ok({"checkpoint_inputs": inputs})
 
 func _prepare_day(plan: Dictionary) -> Dictionary:
-	if not _game.has_method("capture_new_day_gameplay"): return _fail(&"condition_hospital_day_reset_unavailable")
 	var resolution := {"receipt_id": str(plan.resolution_receipt.receipt_id),
 		"provenance": plan.resolution_receipt.receipt_provenance.duplicate(true)}
 	var request := {"resolution_kind": "condition_hospital", "source_resolution_receipt": resolution,
@@ -74,13 +71,16 @@ func _prepare_day(plan: Dictionary) -> Dictionary:
 	var committed: Dictionary = _day_advance.commit_advance(prepared.value.day_advance_identity_candidate)
 	if not committed.get("ok", false): return committed
 	var allocation: Dictionary = committed.value.day_advance_identity_receipt
-	var gameplay: Dictionary = _game.capture_new_day_gameplay()
-	gameplay.stats["health"] = GAME.HOSPITAL_RECOVERY.health
-	gameplay.stats["pressure"] = GAME.HOSPITAL_RECOVERY.pressure
-	gameplay["condition_effects_today"] = []
-	gameplay["condition_streak_days"] = 0
-	gameplay["condition_resolved_day"] = 0
-	gameplay["pending_hospital"] = false
+	var saved: Dictionary = _game.capture_run_gameplay()
+	var gameplay := saved.merged({
+		"stats": saved.stats.merged({"health": 6, "pressure": 3, "motivation": 7}, true),
+		"minesweeper_rounds_left": 2, "minesweeper_app_rounds_finished_today": 0,
+		"minesweeper_money_earned_today": 0, "penalty_points_today": 0,
+		"condition_effects_today": [], "condition_streak_days": 0, "condition_resolved_day": 0,
+		"daily_opened_contacts": {}, "daily_group_invitation_generated": false,
+		"daily_group_invitation_pair": [], "pending_date_entries": [],
+		"pending_date_entry_index": 0, "pending_date_friend_id": "", "pending_hospital": false,
+	}, true)
 	var target_day := int(allocation.target_day)
 	var causal := str(allocation.target_causal_day_instance)
 	var view: Dictionary = VIEW.make_empty(target_day, causal).value.view

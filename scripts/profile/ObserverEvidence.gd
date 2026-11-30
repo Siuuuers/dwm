@@ -57,26 +57,5 @@ static func validate_receipt(receipt: Dictionary) -> Dictionary:
 			return _fail("Restraint requires its completed unintervened window")
 	return {"ok": true}
 
-static func prepare(ledger: Dictionary, receipt: Dictionary) -> Dictionary:
-	var checked := validate_receipt(receipt)
-	if not checked.ok: return checked
-	var id: String = receipt.receipt_id
-	if ledger.has(id):
-		if ledger[id] != receipt: return _fail("Observer receipt conflict")
-		return {"ok": true, "already_recorded": true}
-	var retained := receipt.duplicate()
-	retained.make_read_only()
-	var candidate := ledger.merged({id: retained})
-	var valid := validate(candidate)
-	if not valid.ok: return valid
-	return {"ok": true, "value": candidate, "already_recorded": false}
-
-static func evidence(ledger: Dictionary) -> Dictionary:
-	var result := {"priscilla": false, "lavinia": false}
-	for receipt: Dictionary in ledger.values():
-		if receipt.kind == "verification": result["priscilla"] = true
-		elif receipt.kind == "restraint": result["lavinia"] = true
-	return result
-
 static func _fail(message: String) -> Dictionary:
 	return {"ok": false, "code": &"invalid_observer_evidence", "message": message}

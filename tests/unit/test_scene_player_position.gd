@@ -218,21 +218,19 @@ func test_compact_publication_requires_canonical_positive_unexhausted_counter() 
 		assert_false(session.restore_player(bad, session.latest_entry).ok, str(pair))
 		assert_eq(_checkpoint(session), before, "invalid counter preserves existing live reading")
 
-func test_publication_exhaustion_refuses_before_increment_or_collision_wrap() -> void:
+func test_publication_exhaustion_refuses_after_the_last_issued_id() -> void:
 	var session := _session()
 	if session == null: return
 	var maximum: int = 9223372036854775807
-	session.ledger._publication_serial = maximum
-	var result: Dictionary = session.ledger.allocate_publication(session.command_id, session.latest_entry, session.scene_occurrence)
-	assert_false(result.ok)
-	assert_eq(result.code, &"caption_publication_exhausted")
-	assert_eq(session.ledger._publication_serial, maximum)
 	var frontier := FIXTURE.frontier(session)
-	assert_true(session.ledger.publish_line(session.command_id, "caption:%d" % maximum,
+	assert_true(session.ledger.publish_line(session.command_id, "caption:%d" % (maximum - 1),
 		session.latest_entry, frontier.line_id, session.scene_occurrence).ok)
-	session.ledger._publication_serial = maximum - 1
-	result = session.ledger.allocate_publication(session.command_id, session.latest_entry, session.scene_occurrence)
-	assert_false(result.ok, "collision at maximum cannot wrap the allocator")
-	assert_eq(result.code, &"caption_publication_exhausted")
+	var last: Dictionary = session.ledger.allocate_publication(session.command_id, session.latest_entry, session.scene_occurrence)
+	assert_true(last.ok, str(last))
+	assert_eq(last.value, "caption:%d" % maximum)
+	assert_true(session.ledger.publish_line(session.command_id, last.value,
+		session.latest_entry, frontier.line_id, session.scene_occurrence).ok)
+	var exhausted: Dictionary = session.ledger.allocate_publication(session.command_id, session.latest_entry, session.scene_occurrence)
+	assert_false(exhausted.ok)
+	assert_eq(exhausted.code, &"caption_publication_exhausted")
 	assert_eq(session.ledger._publication_serial, maximum)
-

@@ -98,6 +98,7 @@ func _ready() -> void:
 	_rows.add_theme_constant_override(&"separation", 16)
 	reading_scroll.add_child(_rows)
 	reading_scroll.get_v_scroll_bar().focus_mode = Control.FOCUS_NONE
+	reading_scroll.get_v_scroll_bar().theme_type_variation = &"WitnessedHistoryScrollBar"
 	for control: Control in [reading_scroll, close_button]:
 		control.focus_entered.connect(control.queue_redraw)
 		control.focus_exited.connect(control.queue_redraw)
@@ -154,10 +155,6 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
 	close_button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_disabled_color"]:
 		close_button.add_theme_color_override(state, _roles[&"text"])
-	var track := theme.get_stylebox(&"scroll", &"VScrollBar").duplicate() as StyleBoxFlat
-	track.bg_color = _roles[&"field"]
-	track.border_color = _roles[&"rule"]
-	reading_scroll.get_v_scroll_bar().add_theme_stylebox_override(&"scroll", track)
 	queue_redraw()
 	return true
 

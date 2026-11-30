@@ -13,7 +13,6 @@ const GATE := preload("res://scripts/application/transaction/ApplicationMutation
 const SETTINGS_THEME := preload("res://scripts/ui/SettingsTheme.gd")
 
 class RunOwner extends RefCounted:
-	var day := 1
 	var dark_mode := false
 	var session_captures := 0
 	var gate: Object
@@ -304,18 +303,16 @@ func test_scene_pause_continue_preserves_scene_focus_and_real_input_custody() ->
 	assert_eq(input_owner.get_state().value.state, &"Active")
 	assert_eq(saves.writes, 0)
 
-func test_production_pause_reuses_hosts_with_current_day_and_appearance_cannot_touch_backup_action() -> void:
-	run_owner.day = 6
+func test_production_pause_reuses_hosts_and_appearance_cannot_touch_backup_action() -> void:
 	run_owner.dark_mode = true
 	saves.populated = true
 	if not await _open_pause(): return
 	var settings: Control = controller.surface.get("_hosts")[&"settings"]
 	var content: Control = settings.settings_content
 	var identity: int = settings.get_instance_id()
-	var expected: Theme = SETTINGS_THEME.build("en", 100, &"midnight", false, "standard", 6)
+	var expected: Theme = SETTINGS_THEME.build_scene("en", 100, &"midnight")
 	assert_eq(content.get_palette_id(), &"midnight")
 	assert_eq(content.theme.get_color("paper", "Settings"), expected.get_color("paper", "Settings"))
-	assert_eq(controller.surface.get("_day"), 6)
 	var prepared: Dictionary = controller._backup_port.prepare_action("delete", "slot:1")
 	assert_true(prepared.get("ok", false), str(prepared))
 	if not prepared.get("ok", false): return
@@ -331,23 +328,17 @@ func test_production_pause_reuses_hosts_with_current_day_and_appearance_cannot_t
 		assert_eq(saves.inspections, inspections)
 		assert_true(get_tree().paused)
 	assert_true(profile.set_preference(&"preferences.accessibility.high_contrast", true).get("ok", false))
-	run_owner.day = 7
 	controller._refresh_presentation()
-	var high: Theme = SETTINGS_THEME.build("en", 100, &"midnight", true, "standard", 7)
+	var high: Theme = SETTINGS_THEME.build_scene("en", 100, &"midnight", true)
 	assert_eq(content.theme.get_color("paper", "Settings"), high.get_color("paper", "Settings"))
-	assert_eq(content.get("_run_day"), 7)
-	assert_eq(controller.surface.get("_day"), 7)
 	assert_eq(saves.inspections, inspections, "appearance refresh does not re-inspect Backup records")
 	assert_eq(saves.pending, pending, "appearance refresh retains the prepared action")
 	assert_eq(saves.writes, 0, "appearance refresh cannot commit an action")
 	controller._backup_port.cancel_action(prepared.value.token)
 	assert_true((await controller.request_continue()).ok)
 	assert_true(focus.has_focus(), "source focus returns after appearance refresh")
-	run_owner.day = 3
 	if not await _open_pause(): return
 	assert_eq(controller.surface.get("_hosts")[&"settings"].get_instance_id(), identity)
-	assert_eq(content.get("_run_day"), 3, "cached Settings host receives the new day on reopen")
-	assert_eq(controller.surface.get("_day"), 3)
 	assert_true((await controller.request_continue()).ok)
 
 func test_return_route_failure_retains_paused_retry_and_never_saves_or_resumes_discarded_source() -> void:

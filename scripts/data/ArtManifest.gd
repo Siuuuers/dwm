@@ -130,7 +130,7 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary, e
 		for overlay: Dictionary in state.overlays:
 			if not overlay.has("slot"): overlay["slot"] = overlay.label
 	var changes := {}
-	var overlays: Array = state.overlays
+	var slots: Variant = null
 	var autosave := false
 	for command: Dictionary in commands:
 		match command.kind:
@@ -144,23 +144,19 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary, e
 				changes.checkpoint_id = command.id
 				autosave = true
 			"show", "hide":
-				var position := -1
-				for index: int in overlays.size():
-					if overlays[index].slot == command.slot:
-						position = index
-						break
-				var overlay := {}
-				if command.kind == "show":
+				if slots == null:
+					slots = {}
+					for item: Dictionary in state.overlays: slots[item.slot] = item
+				if command.kind == "hide":
+					slots.erase(command.slot)
+				else:
 					var preset: Dictionary = _catalog().get("overlay_labels", {}).get(command.id, {})
 					if preset.is_empty(): return _presentation_reference_error("overlay", command.id)
-					overlay = {"slot": command.slot, "label": command.id, "asset_id": preset.asset_id, "rect": preset.rect}
-					if position >= 0 and overlays[position] == overlay: continue
-				elif position < 0: continue
-				if is_same(state, previous) and is_same(overlays, state.overlays): overlays = overlays.duplicate()
-				if command.kind == "hide": overlays.remove_at(position)
-				elif position < 0: overlays.append(overlay)
-				else: overlays[position] = overlay
-	if not is_same(overlays, state.overlays): changes["overlays"] = overlays
+					slots[command.slot] = {"slot": command.slot, "label": command.id,
+						"asset_id": preset.asset_id, "rect": preset.rect}
+	if slots != null:
+		var overlays: Array = slots.values()
+		if overlays != state.overlays: changes["overlays"] = overlays
 	if not changes.is_empty():
 		if is_same(state, previous): state = state.merged(changes, true)
 		else: state.merge(changes, true)

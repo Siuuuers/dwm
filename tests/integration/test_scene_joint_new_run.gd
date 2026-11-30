@@ -1,6 +1,8 @@
 extends "res://addons/gut/test.gd"
+
 ## Real filesystem, Profile, issuer, Run and SaveManager. Route/native activation
 ## use diagnostic participants; rendered and fresh-process Load have separate tests.
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const FIXTURE := preload("res://tests/support/SceneNewRunFixture.gd")
 const JOURNAL := preload("res://scripts/infrastructure/save/DesktopContinuationOperationJournal.gd")
 var fixture: RefCounted
@@ -19,9 +21,8 @@ func test_new_runs_preserve_disk_and_profile_then_normal_save_load_restores_prog
 	assert_true(fixture_ready)
 	if not fixture_ready: return
 	assert_true(fixture.profile.set_preference(&"preferences.audio.master_volume", 0.5).ok)
-	assert_true(fixture.profile.unlock_ending("ending.alone", "TEST.previous.discovery").ok)
-	assert_true(fixture.profile.configure_line_registry({"reply_lines": [{"line_id": "TEST.previous.line"}]}).ok)
-	assert_true(fixture.profile.mark_line_visited("TEST.previous.line").ok)
+	assert_true(ARCHIVE.ending(fixture.profile, "ending.alone", "TEST.previous.discovery").ok)
+	assert_true(ARCHIVE.visited_line(fixture.profile, "TEST.previous.line").ok)
 	var profile_before: Dictionary = fixture.profile.get_profile_snapshot()
 	var profile_bytes: Dictionary = fixture.storage.read_text("profile.json")
 	assert_false(fixture.read_autosave().ok, "fresh storage has no initial Autosave")
@@ -36,6 +37,9 @@ func test_new_runs_preserve_disk_and_profile_then_normal_save_load_restores_prog
 	assert_eq(fixture.participants.narrative.publications, 0)
 	var initial: Dictionary = fixture.manager.get_latest_stable_checkpoint().value.bundle.snapshot
 	assert_eq(initial.schema_version, 9)
+	assert_true(initial.lifecycle.causal_day_instance_issuer_receipt.is_read_only())
+	assert_true(is_same(initial.lifecycle.causal_day_instance_issuer_receipt,
+		initial.desktop.consequence.causal_day_instance_issuer_receipt), "one allocation proves both day identities")
 	assert_eq(initial.checkpoint_sequence, 1)
 	assert_eq(initial.scene.entry_id, "scene.test.b")
 	assert_eq(initial.scene.active_occurrence_id, started.transaction_id)

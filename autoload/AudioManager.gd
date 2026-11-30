@@ -397,7 +397,7 @@ func _prepare_scene_output(prepared: Dictionary) -> Dictionary:
 	prepared["stream"] = null
 	prepared["missing_media"] = false
 	if prepared.record == null: return {"ok": true, "value": prepared}
-	var media := _prepare_scene_asset(prepared.record.asset)
+	var media := _prepare_scene_asset(prepared.record)
 	if not media.ok: return media
 	prepared.merge(media.value, true)
 	return {"ok": true, "value": prepared}
@@ -489,7 +489,7 @@ func _install_scene_output(prepared: Dictionary, restoring: bool, fade_seconds: 
 		var position: float = prepared.load_seconds if restoring else prepared.entrance_seconds
 		var target_player: StringName = MUSIC_PLAYERS[0] if channel == &"music" else AMBIENCE_PLAYERS[0]
 		operations.append([&"assign_stream", [target_player, prepared.stream]])
-		operations.append([&"set_player_db", [target_player, float(prepared.record.asset.get("gain_db", 0.0))]])
+		operations.append([&"set_player_db", [target_player, prepared.record.gain_db]])
 		operations.append([&"play", [target_player, position]])
 	for operation: Array in operations:
 		var result: Dictionary = _playback_port.callv(operation[0], operation[1])
@@ -499,7 +499,7 @@ func _install_scene_output(prepared: Dictionary, restoring: bool, fade_seconds: 
 	_music_player = MUSIC_PLAYERS[0]
 	_ambience_player = AMBIENCE_PLAYERS[0]
 	if prepared.missing_media:
-		_warn_missing(str(prepared.record.asset.asset_id))
+		_warn_missing(str(prepared.record.asset_id))
 	return {"ok": true}
 
 
@@ -511,7 +511,7 @@ func _transition_scene_music(prepared: Dictionary, fade_seconds: float) -> Dicti
 	var new_player: StringName = MUSIC_PLAYERS[1] if old_player == MUSIC_PLAYERS[0] else MUSIC_PLAYERS[0]
 	var tracks: Array[Dictionary] = []
 	if prepared.stream != null:
-		var gain_db := float(prepared.record.asset.get("gain_db", 0.0))
+		var gain_db: float = prepared.record.gain_db
 		operations.append([&"stop_and_clear", [new_player]])
 		operations.append([&"assign_stream", [new_player, prepared.stream]])
 		operations.append([&"set_player_db", [new_player, SILENCE_DB if fade_seconds > 0.0 else gain_db]])
@@ -531,7 +531,7 @@ func _transition_scene_music(prepared: Dictionary, fade_seconds: float) -> Dicti
 	_semantic = prepared.snapshot
 	_records = EMPTY_RECORDS if prepared.record == null else EMPTY_RECORDS.merged({&"music": prepared.record}, true)
 	if prepared.stream != null: _music_player = new_player
-	if prepared.missing_media: _warn_missing(str(prepared.record.asset.asset_id))
+	if prepared.missing_media: _warn_missing(str(prepared.record.asset_id))
 	return {"ok": true}
 
 
@@ -777,7 +777,7 @@ func _restart_music_in_backup(runtime: Dictionary) -> void:
 		var keep := player_id == selected and not record.is_empty()
 		player.playing = keep and player.stream != null
 		player.playback_position = float(record.get("entrance_seconds", 0.0)) if keep else 0.0
-		player.volume_db = float(record.get("asset", {}).get("gain_db", 0.0)) if keep else SILENCE_DB
+		player.volume_db = float(record.get("gain_db", 0.0)) if keep else SILENCE_DB
 		if not keep:
 			player.stream = null
 	runtime.transitions.erase(&"music")

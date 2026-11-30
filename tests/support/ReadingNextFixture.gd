@@ -3,7 +3,7 @@ extends RefCounted
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const RUN_CONTEXT := preload("res://tests/support/retained/CalendarReadingCheckpoint.gd")
 const RESTORE := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd")
-const OPERATION := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const OPERATION := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const ENTRY := "dating.solo.priscilla.day1.pre_challenge"
 

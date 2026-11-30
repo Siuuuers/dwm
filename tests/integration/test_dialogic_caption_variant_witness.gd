@@ -7,11 +7,10 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## Real registered Solo occurrences and Profile transactions, with only the native
 ## playhead replaced. Physical mounted/fresh-process evidence lives in the journey.
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
-const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
+const SESSION := preload("res://tests/support/retained/CalendarReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
-const IDS := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const PRE := "dating.solo.priscilla.day1.pre_challenge"
 const POST := "dating.solo.priscilla.day1.post_challenge"
@@ -70,9 +69,6 @@ func before_each() -> void:
 	assert_false(wrapper.is_empty(), "cloud wrapper owns the isolated storage root")
 	_files = RetryableFiles.new()
 	_profile = autofree(MANAGER.new())
-	var ids := IDS.load_ids_default()
-	assert_true(ids.ok, str(ids))
-	assert_true(_profile.configure_line_registry(ids.value).ok)
 	assert_true(_profile.initialize(STORAGE.new(wrapper.path_join("caption-variant-bridge"), _files)).ok)
 	_native = NativeFrontier.new()
 	_bridge = BRIDGE.new()
@@ -136,7 +132,6 @@ func test_registered_visible_acknowledgement_writes_exact_and_base_once_then_rea
 	assert_true(proof.ok, str(proof))
 	assert_true(_bridge.requires_line_presentation_acknowledgement())
 	assert_true(_bridge.can_skip_current_line())
-	assert_false(_bridge._skip_line_owners.has(LINE), "fixture IDs never enter the production coarse registry")
 	assert_eq(_profile.get_profile_snapshot(), before, "registration and frontier capture do not witness")
 	var acknowledged: Dictionary = _bridge.acknowledge_current_line_presentation(proof)
 	assert_true(acknowledged.ok, str(acknowledged))
@@ -257,7 +252,7 @@ func test_reveal_callback_cannot_turn_a_fresh_exact_variant_into_previously_seen
 	var session := _activate(_document, "before-reveal")
 	var proof: Dictionary = _bridge.capture_current_line_presentation_frontier()
 	_native.reveal_callback = func() -> void:
-		assert_true(_profile.mark_caption_variant_witnessed(proof.value.caption_variant, session.registry).ok)
+		assert_true(_profile.mark_caption_variant_witnessed(proof.value.caption_variant).ok)
 	var result: Dictionary = _bridge.request_skip_step()
 	assert_true(result.ok, str(result))
 	assert_false(result.value.advance)

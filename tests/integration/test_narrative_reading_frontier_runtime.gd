@@ -3,7 +3,7 @@ extends "res://tests/integration/dialogic_runtime_fixture.gd"
 ## catalogue are non-canon; this suite installs no Profile/Run writer.
 
 const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
-const LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
+const LEDGER := preload("res://tests/support/retained/CalendarCaptionLedger.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/non_canon_caption_ledger.dtl"
 const REGISTRY := "res://tests/fixtures/dialogic/non_canon_caption_registry.json"
@@ -20,7 +20,7 @@ class HeldRevealPort extends RefCounted:
 			return {"ok": false, "code": &"invalid_suspension_handle"}
 		return adapter.complete_paused_reading_frontier(node)
 
-var _ledger: NarrativeCaptionLedger
+var _ledger: LEDGER
 var _results: Array[Dictionary] = []
 var _completion_at_publication: Array[bool] = []
 var _restored: Array[Dictionary] = []

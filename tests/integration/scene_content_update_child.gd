@@ -146,7 +146,8 @@ func create_content_update() -> void:
 	if case_id in ["deleted_line", "deleted_checkpoint"]:
 		game.add_inventory("lucky_charm")
 		game.minesweeper_rounds_left = 1
-		assert_eq(game.check_and_claim_minesweeper_task_rewards({"task_ids": ["complete_beginner"]}), ["complete_beginner"])
+		game.minesweeper_task_rewards_claimed["complete_beginner"] = true
+		game.change_coins(1)
 	if terminal_capture.is_empty() and not await _save_partner(1): return
 	var path := "user://saves/autosave.json" if locator == "autosave" else "user://saves/slot_1.json"
 	var document: Dictionary = PARSER.parse_object(FileAccess.get_file_as_string(path))

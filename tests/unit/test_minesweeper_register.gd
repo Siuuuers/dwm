@@ -157,6 +157,8 @@ func test_repeated_present_retains_every_difficulty_button_and_metric_control() 
 	view.rounds = 1
 	view.mine_estimate = 8
 	assert_true(register.present(view))
+	assert_same(register.public_view, view)
+	assert_true(view.is_read_only() and view.difficulty_enabled.is_read_only())
 	assert_eq(register.get_child_count(),children)
 	for key: String in retained_buttons: assert_same(register.difficulties[key],retained_buttons[key],key)
 	for key: String in retained_metrics: assert_same(register.metrics[key],retained_metrics[key],key)

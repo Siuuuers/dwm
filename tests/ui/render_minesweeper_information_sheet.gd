@@ -14,7 +14,8 @@ func _render() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var state := STATE.new()
 	state.reset_game()
-	state.check_and_claim_minesweeper_task_rewards({"task_ids":["complete_beginner","complete_intermediate","complete_expert"]})
+	state.minesweeper_task_rewards_claimed = {"complete_beginner": true, "complete_intermediate": true,
+		"complete_expert": true, "win_win_win": true}
 	var claimed: Array = QUERY.from_sources(state,CATALOG.new()).value
 	state.free()
 	var samples := [

@@ -7,7 +7,7 @@ const SECOND := "fixture.next.b"
 const EVENT := "fixture.notice.set"
 const PATH := "res://tests/fixtures/dialogic/scene_next_notification.dtl"
 
-class MarkerSession extends "res://scripts/narrative/SoloReadingSession.gd":
+class MarkerSession extends "res://tests/support/retained/CalendarReadingSession.gd":
 	func install_marker(document: Dictionary) -> void:
 		marker_fingerprint = str(JSON_WRITER.stringify(document).value).sha256_text()
 		for row: Dictionary in document.entries: marker_entries[row.entry_id] = row.marker
@@ -26,7 +26,7 @@ class MarkerSession extends "res://scripts/narrative/SoloReadingSession.gd":
 		for ordinal: int in lines.size():
 			if lines[ordinal].line_id == tail.beat.line_id: index = ordinal
 		if index < 0: return _fail(&"reading_frontier_invalid")
-		var candidate := ledger.fork_legacy_checkpoint()
+		var candidate := (ledger as CALENDAR_LEDGER).fork_legacy_checkpoint()
 		var traversed: Array = []
 		var destination := {"kind": "completion"}
 		var crossed := _marker_crossed(source, latest_entry)
@@ -53,9 +53,9 @@ class MarkerSession extends "res://scripts/narrative/SoloReadingSession.gd":
 			traversed.append(row)
 		var plan := {"schema_version": 2, "entry_id": latest_entry, "source_reading": source,
 			"traversed_captions": traversed, "destination": destination}
-		var checked := TRAVERSAL.encode_plan(plan, 2)
+		var checked := SAVED_OPERATION.encode_plan(plan, 2)
 		if not checked.ok: return checked
-		var route := _validate_marker_route(plan, TRAVERSAL._marker_projection_view(plan, "destination"))
+		var route := _validate_marker_route(plan, SAVED_OPERATION._marker_projection_view(plan, "destination"))
 		return {"ok": true, "value": plan} if route.ok else route
 
 static func catalogue() -> Dictionary:

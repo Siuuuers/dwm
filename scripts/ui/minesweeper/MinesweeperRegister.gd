@@ -23,12 +23,10 @@ class Metric extends Control:
 
 	func measure(label: String, value: String, next_theme: Theme, width: int) -> Dictionary:
 		var label_result: Dictionary = TEXT.measure_copy(label,next_theme,width-16)
-		var tabular := next_theme.duplicate() as Theme
 		var font := FontVariation.new()
 		font.base_font = next_theme.default_font
 		font.opentype_features = {"tnum":1}
-		tabular.default_font = font
-		var value_result: Dictionary = TEXT.measure_copy(value,tabular,width-16)
+		var value_result: Dictionary = TEXT.measure_copy(value,next_theme,width-16,font)
 		if label_result.is_empty() or value_result.is_empty(): return {}
 		return {"label":label,"value":value,"theme":next_theme,"width":width,
 			"label_shape":label_result,"value_shape":value_result,
@@ -106,11 +104,9 @@ func present(view: Dictionary) -> bool:
 	if theme == null or not _valid(view): return false
 	var measured := _compose(view,theme,_host,_locale,_large)
 	if measured.is_empty(): return false
-	if view.is_read_only() and (_host != "desktop_app" or view.difficulty_enabled.is_read_only()):
-		public_view = view
-	else:
-		public_view = view.duplicate()
-		if _host == "desktop_app": public_view.difficulty_enabled = view.difficulty_enabled.duplicate()
+	if _host == "desktop_app": view.difficulty_enabled.make_read_only()
+	view.make_read_only()
+	public_view = view
 	_install(measured)
 	return true
 

@@ -15,8 +15,10 @@ static func beat(variant: String = "read", thought: bool = false) -> Dictionary:
 static func key(value: Dictionary) -> String:
 	return WITNESS.describe(value).value.witness_id
 
-static func registry(value: Dictionary) -> Dictionary:
-	return {"kind": "narrative_caption_registry", "schema_version": 1, "beats": [value]}
+static func read_checkpoint(profile: Node, value: Dictionary, checkpoint: String = CHECKPOINT) -> Dictionary:
+	var beats: Array[Dictionary] = [value]
+	var staged: Dictionary = profile.stage_caption_history(beats, checkpoint)
+	return profile.flush_reading_history() if staged.ok else staged
 
 static func passages() -> Array:
 	return [{"id": CHECKPOINT, "title": {"en": "TEST reached passage", "zh_HK": "測試已讀段落"}, "entries": [

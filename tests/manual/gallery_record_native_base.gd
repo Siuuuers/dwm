@@ -1,6 +1,8 @@
 extends SceneTree
+
 ## Mounted Gallery record rendering at the native half-size window used by release captures.
 
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
@@ -82,10 +84,10 @@ func _run() -> void:
 		return
 	for signature: Dictionary in [_alone("ending.alone.normal", "alone_normal"),
 			_alone("ending.alone.dark_mode", "alone_dark_mode")]:
-		if not _check(_profile.record_reached_presentation(signature).get("ok", false), "reached fixture rejected"):
+		if not _check(ARCHIVE.presentation(_profile, signature).get("ok", false), "reached fixture rejected"):
 			_finish()
 			return
-	if not _check(_profile.unlock_ending("ending.alone", "gallery-record-native:fixture").get("ok", false),
+	if not _check(ARCHIVE.ending(_profile, "ending.alone", "gallery-record-native:fixture").get("ok", false),
 			"discovery fixture rejected"):
 		_finish()
 		return

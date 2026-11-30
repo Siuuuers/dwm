@@ -1,4 +1,6 @@
 extends GutTest
+
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const FIXTURE := preload("res://tests/support/DialogueLibraryFixture.gd")
 const CATALOGUE := preload("res://scripts/narrative/DialogueLibraryCatalogue.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
@@ -22,7 +24,7 @@ func _fixture() -> Dictionary:
 
 func _read(profile: Node, beat: Dictionary = {}) -> Dictionary:
 	if beat.is_empty(): beat = FIXTURE.beat()
-	return profile.mark_caption_variant_witnessed(beat, FIXTURE.registry(beat), FIXTURE.CHECKPOINT)
+	return FIXTURE.read_checkpoint(profile, beat)
 
 func test_discovery_is_durable_and_queries_and_repeated_reads_do_not_write() -> void:
 	var f := _fixture()
@@ -45,7 +47,7 @@ func test_discovery_is_durable_and_queries_and_repeated_reads_do_not_write() -> 
 func test_reset_is_separate_and_old_read_history_never_refills_without_new_reading() -> void:
 	var f := _fixture()
 	assert_true(_read(f.profile).ok)
-	assert_true(f.profile.unlock_ending("ending.alone", "TEST.library:ending").ok)
+	assert_true(ARCHIVE.ending(f.profile, "ending.alone", "TEST.library:ending").ok)
 	var before: Dictionary = f.profile.get_profile_snapshot().duplicate()
 	watch_signals(f.profile)
 	assert_true(f.profile.reset_dialogue_library().ok)
@@ -83,7 +85,7 @@ func test_same_line_variant_and_thought_need_their_own_visible_read() -> void:
 func test_read_history_without_checkpoint_is_not_backfilled_and_restore_cannot_rewind() -> void:
 	var f := _fixture()
 	var beat := FIXTURE.beat()
-	assert_true(f.profile.mark_caption_variant_witnessed(beat, FIXTURE.registry(beat)).ok)
+	assert_true(f.profile.mark_caption_variant_witnessed(beat).ok)
 	var older: Dictionary = f.profile.get_profile_snapshot()
 	assert_eq(f.profile.get_dialogue_library(), {"checkpoints": [], "witnesses": {}})
 	assert_true(_read(f.profile).ok)

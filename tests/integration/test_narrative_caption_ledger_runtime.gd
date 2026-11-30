@@ -3,7 +3,7 @@ extends "res://tests/integration/dialogic_runtime_fixture.gd"
 ## is installed by this suite. The native publication ledger is not witnessing.
 
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
-const LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
+const LEDGER := preload("res://tests/support/retained/CalendarCaptionLedger.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/non_canon_caption_ledger.dtl"
 const REGISTRY := "res://tests/fixtures/dialogic/non_canon_caption_registry.json"
@@ -11,7 +11,7 @@ const STYLE := "res://dialogic/styles/witnessed_caption_style.tres"
 const ENTRY := "fixture.non_canon.caption_ledger"
 const TOKEN := "fixture:native-caption-session"
 
-var _ledger: NarrativeCaptionLedger
+var _ledger: LEDGER
 var _results: Array[Dictionary] = []
 var _completion_at_publication: Array[bool] = []
 

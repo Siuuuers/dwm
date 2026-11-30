@@ -62,11 +62,11 @@ func test_every_theme_uses_requested_style_and_all_caption_font_slots() -> void:
 		for percent: int in PERCENTS:
 			for style: String in STYLES:
 				var font: Font = TYPOGRAPHY.font(locale, percent, style)
-				var themes := [DESKTOP.build(locale, percent, &"after_hours", 0.0, false, "standard", style),
+				var themes := [DESKTOP.build(locale, percent, &"after_hours", false, "standard", style),
 					MINES.build(locale, percent, &"after_hours", false, "standard", style),
 					SHOP.build(locale, percent, &"after_hours", 1, false, "standard", style),
 					SETTINGS.build(locale, percent, &"after_hours", false, "standard", 1, style),
-					PAUSE.build(locale, percent, "AfterHours", false, "standard", 1, style),
+					PAUSE.build(locale, percent, "AfterHours", false, "standard", style),
 					GALLERY.build(locale, percent, &"after_hours", style),
 					CAPTION.build(locale, percent, "AfterHours", false, "standard", false, 1, true, style),
 					BACKUP.build(locale, percent, &"after_hours", 1, false, "standard", style)]
@@ -164,7 +164,7 @@ func test_invalid_font_tuple_is_refused_without_changing_default_selection() -> 
 	assert_null(TYPOGRAPHY.font("en", 110, "pixel"))
 	assert_null(TYPOGRAPHY.font("unknown", 100, "readable"))
 	assert_eq(TYPOGRAPHY.font_size("en", 100, 20, "unknown"), 0)
-	assert_null(DESKTOP.build("en", 100, &"after_hours", 0.0, false, "standard", "unknown"))
+	assert_null(DESKTOP.build("en", 100, &"after_hours", false, "standard", "unknown"))
 	assert_same(TYPOGRAPHY.font("en", 100), before)
 
 func _catalog_characters(locale: String) -> Dictionary:

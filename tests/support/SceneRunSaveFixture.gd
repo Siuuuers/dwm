@@ -86,8 +86,7 @@ func setup(scene_tree: SceneTree) -> Dictionary:
 	if not result.ok: return result
 	result = profile.initialize(storage)
 	if not result.ok: return result
-	var retained: Dictionary = profile.get_pair_deck_draw(identity.run_id)
-	if not retained.ok or retained.value != assignment.value:
+	if result.value.pair_deck_draws.get(identity.run_id) != assignment.value:
 		return {"ok": false, "code": &"TEST.profile_reload_mismatch"}
 	old_profile = tree.root.get_node("ProfileManager")
 	old_profile_index = old_profile.get_index()

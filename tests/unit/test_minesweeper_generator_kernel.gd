@@ -352,3 +352,17 @@ func _run_to_conclusion(frontier: Dictionary, operation_limit: int, max_slices: 
 		slices += 1
 		assert_lt(slices, max_slices, "bounded tiny-board search must terminate well under the slice cap")
 	return current
+
+
+func test_retry_sampling_restores_pool_and_draws_the_same_indices_as_a_final_attempt() -> void:
+	var pool: Array[int] = [2, 6, 8, 9]
+	for mine_count in [0, 1, 3, 4]:
+		var final_pool: Array[int] = [2, 6, 8, 9]
+		var retry_rng := RNG.new()
+		var final_rng := RNG.new()
+		retry_rng.seed(&"minesweeper_placement_v1", "retry-sampling")
+		final_rng.seed(&"minesweeper_placement_v1", "retry-sampling")
+		var sampled := KERNEL.sample_mine_indices(pool, mine_count, retry_rng, true)
+		assert_eq(sampled, KERNEL.sample_mine_indices(final_pool, mine_count, final_rng))
+		assert_eq(retry_rng.capture(), final_rng.capture())
+		assert_eq(pool, [2, 6, 8, 9])

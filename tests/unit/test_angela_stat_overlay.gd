@@ -2,7 +2,6 @@ extends GutTest
 
 const MAIN := preload("res://scenes/main/MainGameScene.tscn")
 const DESKTOP_THEME := preload("res://scripts/ui/desktop/DesktopTheme.gd")
-const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
 
 var _viewport: SubViewport
 var _main: Control
@@ -62,9 +61,8 @@ func test_live_theme_changes_refresh_handle_without_resize_or_recursive_reassign
 	_split.width_committed.connect(func(width: float): changes.append(width))
 	var variants: Array[Theme] = [
 		DESKTOP_THEME.build("zh-HK", 150),
-		DESKTOP_THEME.build("en", 100, &"after_hours", WEEK_TINT.tint_for_day(7)),
-		DESKTOP_THEME.build("en", 100, &"midnight", 0.0, true),
-		DESKTOP_THEME.build("en", 125, &"after_hours", 0.0, false, "standard", "readable"),
+		DESKTOP_THEME.build("en", 100, &"midnight", true),
+		DESKTOP_THEME.build("en", 125, &"after_hours", false, "standard", "readable"),
 	]
 	for variant: Theme in variants:
 		_desktop.theme = variant

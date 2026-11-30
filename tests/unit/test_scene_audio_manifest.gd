@@ -165,18 +165,20 @@ func test_context_contains_only_selection_and_full_registration_digest() -> void
 	assert_false(MANIFEST.make_scene_context(registration, "unknown", "receipt.1").ok)
 	assert_false(MANIFEST.make_scene_context(registration, "scene.test.b", "").ok)
 
-func test_resolve_positions_and_all_returned_values_detached() -> void:
+func test_resolve_shares_the_sealed_snapshot_and_isolates_a_mutable_asset() -> void:
 	var registration: Dictionary = _registration()
 	var context: Dictionary = MANIFEST.make_scene_context(registration, "scene.test.b", "receipt.1").value
 	var resolved: Dictionary = MANIFEST.resolve_scene_context(context, registration)
 	assert_true(resolved.ok)
 	assert_eq(resolved.value.entrance_seconds, 0.0)
 	assert_eq(resolved.value.load_seconds, 1.0)
-	resolved.value.snapshot.selection.anchor_id = "changed"
-	resolved.value.record.asset.path = "changed"
+	assert_same(resolved.value.snapshot, context)
+	assert_true(context.selection.is_read_only())
+	registration.audio_catalogue.assets[0].path = "changed"
+	assert_eq(resolved.value.record.path, _registration().audio_catalogue.assets[0].path)
 	assert_eq(resolved.value.record.entrance_seconds, resolved.value.entrance_seconds)
 	assert_eq(context.selection.anchor_id, "load.01")
-	assert_eq(registration, _registration())
+	assert_true(resolved.value.record.is_read_only())
 
 func test_explicit_silence_has_no_record_or_positions() -> void:
 	var registration: Dictionary = _registration()
@@ -247,7 +249,7 @@ func test_music_resolves_to_music_channel_without_new_saved_snapshot_fields() ->
 	var resolved: Dictionary = MANIFEST.resolve_scene_context(made.value, registration)
 	assert_true(resolved.ok)
 	assert_eq(resolved.value.channel, &"music")
-	assert_eq(resolved.value.record.asset.asset_id, "TEST.audio.asset.01")
+	assert_eq(resolved.value.record.asset_id, "TEST.audio.asset.01")
 	assert_eq(resolved.value.load_seconds, 1.0)
 	assert_eq(made.value.keys().size(), 5, "persistent snapshot shape is unchanged")
 	assert_eq(made.value.schema_version, 1)
@@ -278,8 +280,9 @@ func test_selected_registration_matches_independent_audio_validation_and_detache
 		assert_true(resolved.ok, str(resolved))
 		assert_eq(resolved, expected)
 		if resolved.ok:
-			assert_true(resolved.value.record.asset.is_read_only())
-			resolved.value.snapshot.selection.anchor_id = "changed"
+			assert_true(resolved.value.record.is_read_only())
+			assert_same(resolved.value.snapshot, made.value)
+			assert_true(made.value.is_read_only())
 			assert_eq(selected, detached, "playback data cannot mutate the prepared story")
 			assert_eq(MANIFEST.resolve_scene_context(made.value, selected), expected)
 		detached.audio_catalogue.plans[0].revision = 2
@@ -324,6 +327,6 @@ func test_inline_catalogue_supports_story_assets_gain_and_music_start_on_load() 
 	assert_true(resolved.ok)
 	assert_true(resolved.value.inline_audio)
 	assert_eq(resolved.value.load_seconds, resolved.value.entrance_seconds)
-	assert_eq(resolved.value.record.asset.gain_db, -4.0)
+	assert_eq(resolved.value.record.gain_db, -4.0)
 	catalogue.assets[0].gain_db = "loud"
 	assert_false(_valid(catalogue), "manually edited gain must be numeric")

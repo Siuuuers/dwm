@@ -1,7 +1,6 @@
 extends RefCounted
 
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
-const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
 
 
 static func resolve(palette: StringName, day: int = 1, high_contrast: bool = false,
@@ -17,17 +16,12 @@ static func _resolve_context(palette: StringName, day: Variant = 1, high_contras
 	var authored: Dictionary = PALETTES.resolve(palette, high_contrast, colour_preset)
 	if authored.is_empty():
 		return {}
-	var room: Dictionary = WEEK_TINT.apply({
-		"face": authored.face,
-		"paper": authored.paper,
-		"inward_preview": authored.inward_preview,
-	}, (0.0 if scene else WEEK_TINT.tint_for_day(day)), high_contrast, colour_preset)
 	return {
 		"ink": authored.paper_ink,
-		"instrument": room.face,
+		"instrument": authored.face,
 		"bone": authored.ink,
-		"paper": room.paper,
-		"plum": room.inward_preview,
+		"paper": authored.paper,
+		"plum": authored.inward_preview,
 		"filed": authored.filed,
 		"void": Color("0b0d13"),
 		"gold": authored.focus,
@@ -56,9 +50,13 @@ static func _build_context(font: Font, font_size: int, palette: StringName = &"a
 		result.set_color(role, "Contacts", roles[role])
 	result.set_font("font", "Label", font)
 	result.set_font_size("font_size", "Label", font_size)
+	result.set_stylebox("focus", "ScrollContainer", focus_ring(roles.ink))
+	return result
+
+static func focus_ring(color: Color, expansion: float = 0) -> StyleBoxFlat:
 	var focus := StyleBoxFlat.new()
 	focus.bg_color = Color.TRANSPARENT
-	focus.border_color = roles.ink
+	focus.border_color = color
 	focus.set_border_width_all(2)
-	result.set_stylebox("focus", "ScrollContainer", focus)
-	return result
+	focus.set_expand_margin_all(expansion)
+	return focus

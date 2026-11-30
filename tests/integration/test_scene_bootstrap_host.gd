@@ -52,17 +52,6 @@ func test_real_bootstrap_scene_text_and_selected_load_keep_owner_authority() -> 
 	assert_same(saves._restore_participants.run, bootstrap._retained_restore_participants.run)
 	assert_same(saves._restore_participants.desktop_board, bootstrap._retained_restore_participants.desktop_board)
 	assert_same(saves._restore_participants.narrative, bootstrap._retained_restore_participants.narrative)
-	var profile_registry: Node = get_node("/root/ProfileManager")
-	var installed: Dictionary = preload("res://scripts/narrative/DialogicEntryManifest.gd").load_ids_default()
-	if not _ok(installed): return
-	assert_true(profile_registry._line_registry_admits(installed.value.lines[0].line_id))
-	assert_false(profile_registry._line_registry_admits("TEST.unregistered.line"))
-	var fingerprint: String = profile_registry._line_registry_fingerprint
-	var forged: Dictionary = installed.value.duplicate(true)
-	forged.lines[0].line_id = "TEST.unregistered.line"
-	assert_false(profile_registry.configure_line_registry(forged).get("ok", false))
-	assert_eq(profile_registry._line_registry_fingerprint, fingerprint)
-
 	saves.live_session_ready.connect(func() -> void: ready_count += 1)
 	var audio: Node = get_node("/root/AudioManager")
 	var started: Dictionary = saves.start_scene_new_run("target_b", {

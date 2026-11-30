@@ -283,7 +283,9 @@ func _assert_component_roles(content: Control, palette: StringName) -> void:
 		var border: StyleBoxFlat = dialog.theme.get_stylebox("embedded_border", "Window")
 		assert_eq(panel.bg_color, SHARED.paper)
 		assert_eq(border.border_color, roles.paper_ink, "Reset native frame inherits the palette")
+		assert_eq(dialog.get_label().get_theme_color("font_color"), roles.paper_ink)
 		for button: Button in [dialog.get_cancel_button(), dialog.get_ok_button()]:
+			assert_eq(button.get_theme_color("face", &"Settings"), roles.face)
 			var normal: StyleBoxFlat = button.get_theme_stylebox("normal")
 			assert_eq(normal.bg_color, roles.face, "Reset action override stays on the selected controlled face")
 			assert_eq(button.get_theme_color("font_color"), SHARED.ink)

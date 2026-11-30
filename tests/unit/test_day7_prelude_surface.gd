@@ -208,7 +208,8 @@ func test_optional_scene_art_uses_exact_card_entry_and_keeps_acknowledgment_and_
 	var presentation_theme := Theme.new()
 	presentation_theme.default_font_size = 24
 	var surface := SURFACE.new()
-	assert_true(surface.configure(date_card, acknowledgment.accept, "en", presentation_theme).ok)
+	surface._presentation_theme = presentation_theme
+	assert_true(surface.configure(date_card, acknowledgment.accept, "en").ok)
 	add_child_autofree(surface)
 	await get_tree().process_frame
 	assert_true(surface._scene_art.visible)
@@ -326,8 +327,8 @@ func test_production_text_sizes_show_short_body_and_gate_long_card_until_its_lea
 		var first := _card("first-%d" % percent)
 		var surface := SURFACE.new()
 		acknowledgment.surface = surface
-		assert_true(surface.configure(first, acknowledgment.accept, "en",
-			GALLERY_THEME.build("en", percent, &"after_hours")).ok, context)
+		surface._presentation_theme = GALLERY_THEME.build("en", percent, &"after_hours")
+		assert_true(surface.configure(first, acknowledgment.accept, "en").ok, context)
 		assert_true(surface.use_presentation_receipts().ok, context)
 		add_child(surface)
 		for frame: int in 12:

@@ -34,8 +34,8 @@ func test_configure_mutation_gate_matrix_without_side_effects() -> void:
 func test_day_is_read_only_compatibility() -> void:
 	var game_state := _fresh_game_state()
 	assert_eq(game_state.day, 1, "day reads from the lifecycle")
-	game_state._lifecycle_set_playing_day(5)
-	assert_eq(game_state.day, 5, "day changes only through lifecycle commands")
+	preload("res://tests/support/retained/CalendarGameplayFixture.gd").apply(game_state, {"day": 5})
+	assert_eq(game_state.day, 5, "calendar inspection reads its saved day")
 	assert_true(FileAccess.file_exists(SURFACE_PATH), "surface inventory must exist")
 	if not FileAccess.file_exists(SURFACE_PATH):
 		return

@@ -793,6 +793,7 @@ func test_scene_allocate_retry_and_legacy_coexist_without_calendar_members() -> 
 	actual.sort()
 	assert_eq(actual, expected, "scene receipt has exactly nineteen members")
 	assert_eq(receipt["schema_version"], 2)
+	assert_eq(receipt.root_before_fingerprint, CanonicalJsonWriter.sha256(before), "the receipt hashes the entire pre-advance root")
 	var candidate := _prepared_candidate(prepared)
 	var allocation := port.commit_advance(candidate)
 	if not _require_ok(allocation, "scene commit"):

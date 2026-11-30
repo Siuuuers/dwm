@@ -1,6 +1,8 @@
 extends "res://addons/gut/test.gd"
+
 ## Registrar cases adapted from pinned 26de279's tests/scene/test_gallery_registrar.
 ## Real Profile and localization; memory storage. No replay service is injected.
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const SCENE := preload("res://scenes/menu/GalleryScene.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
@@ -44,8 +46,8 @@ func _settle() -> void:
 
 func _mount(owner: Object = null, seed: bool = true) -> void:
 	if seed:
-		assert_true(_profile.unlock_ending("ending.sylvia.sweet", "gallery-fixture-first").ok)
-		assert_true(_profile.unlock_ending("ending.alone", "gallery-fixture-second").ok)
+		assert_true(ARCHIVE.ending(_profile, "ending.sylvia.sweet", "gallery-fixture-first").ok)
+		assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-fixture-second").ok)
 	var host := Control.new()
 	host.position = Vector2(320, 64)
 	host.size = Vector2(960, 656)
@@ -199,7 +201,7 @@ func test_geometry_and_actual_wrapped_font_metrics_at_three_locales_and_sizes() 
 func test_refresh_preserves_selection_and_clear_gallery_has_true_empty_geometry() -> void:
 	await _mount()
 	_rows().get_child(1).grab_focus()
-	assert_true(_profile.unlock_ending("ending.lavinia.sweet", "gallery-fixture-third").ok)
+	assert_true(ARCHIVE.ending(_profile, "ending.lavinia.sweet", "gallery-fixture-third").ok)
 	await _settle()
 	assert_eq(_scene.get("_selected_id"), "ending.alone")
 	assert_true(_rows().get_child(1).has_focus())
@@ -266,7 +268,7 @@ func test_invalid_host_localization_refuses_atomically_and_rebinding_is_rejected
 func test_overflow_scroll_clamps_without_changing_selection_and_uses_standard_palettes() -> void:
 	await _mount()
 	for id: String in SCHEMA.ENDING_IDS:
-		assert_true(_profile.unlock_ending(id, "gallery-all-" + id).ok)
+		assert_true(ARCHIVE.ending(_profile, id, "gallery-all-" + id).ok)
 	await _settle()
 	_rows().get_child(0).grab_focus()
 	var selected: String = _scene.get("_selected_id")

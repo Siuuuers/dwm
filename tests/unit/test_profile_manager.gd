@@ -1,5 +1,7 @@
 extends "res://addons/gut/test.gd"
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const ROOT := "profile-tests/root"
 
@@ -28,14 +30,6 @@ func _new_manager() -> Dictionary:
 	var initialized: Dictionary = manager.call(&"initialize", storage)
 	assert_true(initialized.get("ok", false), str(initialized))
 	return {"manager": manager, "ops": ops, "storage": storage}
-
-func _configure_lines(manager: Node, ids: Array[String]) -> void:
-	var lines: Array[Dictionary] = []
-	for line_id: String in ids:
-		lines.append({"line_id": line_id})
-	var configured: Dictionary = manager.call(&"configure_line_registry", {"reply_lines": lines})
-	assert_true(configured.get("ok", false), str(configured))
-
 
 func test_defaults_are_schema_valid_and_exact() -> void:
 	var profile: Dictionary = _schema.call(&"make_defaults")
@@ -129,6 +123,39 @@ func test_manager_publishes_stable_immutable_snapshots() -> void:
 	assert_eq(committed.value.preferences.audio.music_volume, 0.4)
 
 
+func test_repeated_preferences_skip_only_an_already_durable_revision() -> void:
+	var f := _new_manager()
+	var manager: Node = f.manager
+	var path := &"preferences.audio.music_volume"
+	var gate: RefCounted = _gate_script.new()
+	assert_true(manager.configure_mutation_gate(gate).ok)
+	var revision: int = manager.get_profile_revision()
+	var operations: int = f.ops.operation_count()
+	watch_signals(manager)
+	assert_true(manager.set_preference(path, 0.8).unchanged)
+	assert_eq(manager.get_profile_revision(), revision)
+	assert_eq(f.ops.operation_count(), operations)
+	assert_signal_not_emitted(manager, "preference_changed")
+	var lease: Dictionary = gate.acquire(&"restore")
+	assert_eq(manager.set_preference(path, 0.8).code, &"MUTATION_ACTIVE")
+	assert_true(gate.release(&"restore", lease.value.token).ok)
+	var source: Dictionary = manager.get_profile_snapshot()
+	var staged := source.merged({"visited_line_ids": ["archived-visit"]}, true)
+	assert_true(manager.apply_restore_silent({"profile": staged}).ok)
+	assert_true(manager.set_preference(path, 0.8).ok)
+	var reopened: Node = autofree(_manager_script.new())
+	assert_eq(reopened.initialize(f.storage).value.visited_line_ids, ["archived-visit"])
+	var beats: Array[Dictionary] = [preload("res://tests/support/DialogueLibraryFixture.gd").beat()]
+	assert_true(manager.stage_caption_history(beats, "").ok)
+	assert_true(manager.set_preference(path, 0.8).ok)
+	var after: Node = autofree(_manager_script.new())
+	assert_true(after.initialize(f.storage).ok)
+	assert_true(after.is_caption_variant_witnessed(beats[0]))
+	assert_true(after.set_preference(path, 0.8).unchanged)
+	var mixed: Dictionary = manager.prepare_preferences({path: 0.8, &"preferences.audio.music_muted": true})
+	assert_eq(mixed.changed_paths, [&"preferences.audio.music_muted"])
+
+
 func test_flat_fully_qualified_preference_batch_is_atomic() -> void:
 	var manager: Node = _new_manager()["manager"]
 	var prepared: Dictionary = manager.call(&"prepare_preferences", {
@@ -172,21 +199,9 @@ func test_visited_publication_orders_only_added_and_removed_lines() -> void:
 	assert_true(manager.publish_deferred_profile_signals(committed.value.publication_id).ok)
 	assert_eq(events, [["Z", true], ["a", false], ["猫", true], ["留", false]])
 
-func test_gallery_unlock_retry_preserves_the_receipt_and_profile_revision() -> void:
-	var manager: Node = _new_manager().manager
-	var first: Dictionary = manager.unlock_ending("ending.alone", "run-1-ending")
-	assert_true(first.ok)
-	assert_true(manager.has_gallery_unlock("ending.alone"))
-	var revision: int = manager.get_profile_revision()
-	var repeat: Dictionary = manager.unlock_ending("ending.alone", "run-1-ending")
-	assert_eq(repeat, first)
-	assert_eq(manager.get_profile_revision(), revision)
-	assert_eq(manager.unlock_ending("ending.priscilla.dark", "run-1-ending").code, &"gallery_transaction_conflict")
-
-
 func test_gallery_and_entire_reset_retain_internal_ledgers() -> void:
 	var manager: Node = _new_manager()["manager"]
-	assert_true(manager.call(&"unlock_ending", "ending.alone", "transaction-retained").get("ok", false))
+	assert_true(ARCHIVE.ending(manager, "ending.alone", "transaction-retained").get("ok", false))
 	assert_true(manager.call(&"reset_gallery").get("ok", false))
 	var snapshot: Dictionary = manager.call(&"get_profile_snapshot")
 	assert_eq(snapshot["gallery_unlocks"], [])
@@ -233,22 +248,10 @@ func test_profile_schema_registers_observation_not_true() -> void:
 	assert_false("ending.sylvia.true" in schema.ENDING_IDS, "sylvia.true is retired")
 
 
-func test_visited_history_is_global_and_idempotent() -> void:
-	var manager: Node = _new_manager()["manager"]
-	_configure_lines(manager, ["line.contact.ordinary.lavinia.day1.reply.a"])
-	assert_false(manager.call(&"is_line_visited", "line.contact.ordinary.lavinia.day1.reply.a"), "unread by default")
-	var first: Dictionary = manager.call(&"mark_line_visited", "line.contact.ordinary.lavinia.day1.reply.a")
-	assert_true(first.get("ok", false), str(first))
-	assert_true(manager.call(&"is_line_visited", "line.contact.ordinary.lavinia.day1.reply.a"), "now visited")
-	var again: Dictionary = manager.call(&"mark_line_visited", "line.contact.ordinary.lavinia.day1.reply.a")
-	assert_true(again.get("ok", false), "re-marking is safe")
-	assert_true(again.get("unchanged", false), "and reports no change")
-
 func test_visited_history_survives_a_new_run_and_only_its_own_reset_clears_it() -> void:
 	var fixture := _new_manager()
 	var manager: Node = fixture["manager"]
-	_configure_lines(manager, ["dating.solo.sylvia.day3.line.1"])
-	manager.call(&"mark_line_visited", "dating.solo.sylvia.day3.line.1")
+	assert_true(ARCHIVE.visited_line(manager, "dating.solo.sylvia.day3.line.1").ok)
 	# A new run must NOT touch visited ids or skip mode (Plan-05 Task 4).
 	var snapshot: Dictionary = manager.call(&"get_profile_snapshot")
 	assert_true("dating.solo.sylvia.day3.line.1" in snapshot["visited_line_ids"], "persisted in the profile")
@@ -261,10 +264,9 @@ func test_visited_history_survives_a_new_run_and_only_its_own_reset_clears_it() 
 
 func test_visited_reset_leaves_other_profile_state_intact() -> void:
 	var manager: Node = _new_manager()["manager"]
-	_configure_lines(manager, ["line.contact.ordinary.lavinia.day1.reply.b"])
 	manager.call(&"prepare_preferences", {&"preferences.audio.music_volume": 0.42})
 	var volume_before: Variant = manager.call(&"get_preference", &"preferences.audio.music_volume")
-	manager.call(&"mark_line_visited", "line.contact.ordinary.lavinia.day1.reply.b")
+	assert_true(ARCHIVE.visited_line(manager, "line.contact.ordinary.lavinia.day1.reply.b").ok)
 	manager.call(&"reset_visited_history")
 	assert_eq(manager.call(&"get_preference", &"preferences.audio.music_volume"), volume_before,
 		"resetting visited history touches nothing else")

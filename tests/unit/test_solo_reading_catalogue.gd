@@ -4,7 +4,7 @@ extends "res://addons/gut/test.gd"
 # of the shipped scene registry. Restore the exact outer graph after each case.
 var _retained_reading_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 
-const CATALOGUE := preload("res://scripts/narrative/SoloReadingCatalogue.gd")
+const CATALOGUE := preload("res://tests/support/retained/SoloReadingCatalogue.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const PRE := CATALOGUE.PRE_ENTRY

@@ -1,7 +1,9 @@
 extends "res://addons/gut/test.gd"
+
 ## Actual title Menu, Gallery, Settings and Backup views with real memory profile,
 ## localization, input and audio owners. No route or replay owner participates.
 
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const MENU := preload("res://scenes/menu/MenuScene.tscn")
 const BACKUP := preload("res://scenes/apps/BackupApp.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
@@ -178,7 +180,7 @@ func _open_settings() -> Control:
 
 
 func test_entire_profile_reset_reopens_fresh_title_destinations() -> void:
-	assert_true(_profile.unlock_ending("ending.alone", "menu-gallery:reset").ok)
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "menu-gallery:reset").ok)
 	await _menu._on_gallery_pressed()
 	var gallery: Control = _menu._gallery_instance
 	assert_not_null(gallery)
@@ -208,7 +210,7 @@ func test_entire_profile_reset_reopens_fresh_title_destinations() -> void:
 
 
 func test_actual_entry_return_back_and_reopen_reuse_one_gallery() -> void:
-	assert_true(_profile.unlock_ending("ending.alone", "menu-gallery:first").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "menu-gallery:first").get("ok", false))
 	var gallery := await _open_gallery()
 	if gallery == null: return
 	var identity := gallery.get_instance_id()
@@ -218,7 +220,7 @@ func test_actual_entry_return_back_and_reopen_reuse_one_gallery() -> void:
 	await _click(_menu.get("_title_home"))
 	assert_false(_menu.get("_gallery_host").visible)
 	assert_true(_menu.get_node("%GalleryButton").has_focus())
-	assert_true(_profile.unlock_ending("ending.sylvia.sweet", "menu-gallery:second").ok)
+	assert_true(ARCHIVE.ending(_profile, "ending.sylvia.sweet", "menu-gallery:second").ok)
 	gallery = await _open_gallery()
 	assert_eq(gallery.get_instance_id(), identity)
 	var grid := gallery.get_node("%EndingTileGrid")
@@ -290,7 +292,7 @@ func test_backup_confirmation_is_exclusive_and_one_back_only_cancels_it() -> voi
 
 
 func test_visible_clear_restore_refreshes_and_hidden_publication_cannot_take_focus() -> void:
-	assert_true(_profile.unlock_ending("ending.alone", "menu-gallery:restore").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "menu-gallery:restore").get("ok", false))
 	var restored: Dictionary = _profile.get_profile_snapshot()
 	var gallery := await _open_gallery()
 	if gallery == null: return

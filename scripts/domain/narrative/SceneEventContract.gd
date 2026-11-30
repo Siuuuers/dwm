@@ -488,6 +488,10 @@ static func _scene_completion_request_inspected(envelope: Dictionary, anchor: Di
 static func make_scene_receipt(envelope: Dictionary, anchor: Dictionary, result: Dictionary, bundle: Dictionary) -> Dictionary:
 	var context := _inspect_scene_context(envelope, bundle)
 	if not context.ok: return context
+	return _make_scene_receipt_inspected(envelope, anchor, result, context)
+
+static func _make_scene_receipt_inspected(envelope: Dictionary, anchor: Dictionary, result: Dictionary,
+		context: Dictionary) -> Dictionary:
 	var validated := _validate_scene_receipt_material(envelope, anchor, result, context)
 	if not validated.ok: return validated
 	var checked: Dictionary = context.inspection.value
@@ -1125,7 +1129,7 @@ static func _validate_committed_initial_admission(receipt: Dictionary, registere
 	if not validated.ok: return validated
 	if not _equal(receipt, proof.initial_receipt):
 		return _fail(&"scene_initial_committed_receipt_mismatch")
-	var root: Dictionary = issuer.capture_root()
+	var root: Dictionary = issuer.capture_allocations()
 	if not root.get("ok", false): return root
 	if not _equal(root.value.get("allocation_receipts", {}).get(receipt.transaction_id), proof.allocation_candidate):
 		return _fail(&"scene_initial_allocation_uncommitted")
@@ -1133,7 +1137,7 @@ static func _validate_committed_initial_admission(receipt: Dictionary, registere
 
 
 static func _scene_admission_identity_proof(identity: Dictionary, issuer: Object) -> Dictionary:
-	var captured: Dictionary = issuer.capture_root()
+	var captured: Dictionary = issuer.capture_allocations()
 	if not captured.get("ok", false): return captured
 	var document: Dictionary = captured.value
 	for allocation: Dictionary in document.get("allocation_receipts", {}).values():
@@ -1402,7 +1406,7 @@ static func scene_day_renewal_request(trigger: Dictionary, identity: Dictionary)
 		"child_kind": "scene_day_completion", "ordinal": 1, "source_ids": source_ids}
 
 static func validate_scene_day_allocation(trigger: Dictionary, identity: Dictionary, issuer: Object) -> Dictionary:
-	var captured: Dictionary = issuer.capture_root()
+	var captured: Dictionary = issuer.capture_allocations()
 	if not captured.get("ok", false): return captured
 	for allocation: Dictionary in captured.value.get("day_advance_allocation_receipts", {}).values():
 		if allocation.get("resolution_kind") != "scene_day_complete" \

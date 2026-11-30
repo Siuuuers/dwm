@@ -1,6 +1,8 @@
 extends GutTest
 
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const GALLERY := preload("res://scenes/menu/GalleryScene.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
@@ -63,7 +65,7 @@ func after_each() -> void:
 
 func test_archived_record_tabs_directly_to_return() -> void:
 	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:single").ok)
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-navigation:single").ok)
 	await _mount()
 	assert_false(_replay().visible)
 	var row := _selected_row()
@@ -76,7 +78,7 @@ func test_archived_record_tabs_directly_to_return() -> void:
 func test_plural_versions_follow_record_selector_and_return_order() -> void:
 	_record(_alone(false))
 	_record(_alone(true))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:plural").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-navigation:plural").get("ok", false))
 	await _mount()
 	var row := _selected_row()
 	var selector := _selector()
@@ -117,7 +119,7 @@ func test_plural_versions_follow_record_selector_and_return_order() -> void:
 
 func test_temporarily_unavailable_replay_query_keeps_record_and_history_while_repairing_focus() -> void:
 	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:query").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-navigation:query").get("ok", false))
 	await _mount()
 	_selected_row().grab_focus()
 	var before: Dictionary = _profile.get_profile_snapshot()
@@ -141,8 +143,8 @@ func test_temporarily_unavailable_replay_query_keeps_record_and_history_while_re
 
 func test_removing_focused_record_selects_fallback_and_focuses_return() -> void:
 	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:reached").get("ok", false))
-	assert_true(_profile.unlock_ending("ending.sylvia.sweet", "gallery-navigation:fallback").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-navigation:reached").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.sylvia.sweet", "gallery-navigation:fallback").get("ok", false))
 	await _mount()
 	_selected_row().grab_focus()
 	var offset_before: float = _gallery.get("_index_offset")
@@ -165,7 +167,7 @@ func test_removing_focused_record_selects_fallback_and_focuses_return() -> void:
 func test_screen_drag_over_row_scrolls_owner_and_cancels_held_pointer_selection() -> void:
 	_record(_alone(false))
 	for ending_id: String in SCHEMA.ENDING_IDS:
-		assert_true(_profile.unlock_ending(ending_id, "gallery-navigation:overflow:" + ending_id).get("ok", false))
+		assert_true(ARCHIVE.ending(_profile, ending_id, "gallery-navigation:overflow:" + ending_id).get("ok", false))
 	await _mount()
 	assert_gt(float(_gallery.get("_index_extent")), 592.0)
 	var row := _selected_row()
@@ -191,7 +193,7 @@ func test_screen_drag_over_row_scrolls_owner_and_cancels_held_pointer_selection(
 func test_overflow_paper_owns_navigation_boundaries_and_retained_action_reveal() -> void:
 	_record(_alone(false))
 	_record(_alone(true))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-paper:inputs").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-paper:inputs").get("ok", false))
 	await _mount(true)
 	var paper: Control = _gallery._record_paper
 	var before: Dictionary = _profile.get_profile_snapshot()
@@ -229,8 +231,8 @@ func test_overflow_paper_owns_navigation_boundaries_and_retained_action_reveal()
 
 func test_same_record_refresh_and_locale_keep_paper_anchor_new_record_resets() -> void:
 	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-paper:anchor").get("ok", false))
-	assert_true(_profile.unlock_ending("ending.sylvia.sweet", "gallery-paper:other").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-paper:anchor").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.sylvia.sweet", "gallery-paper:other").get("ok", false))
 	await _mount(true)
 	var paper: Control = _gallery._record_paper
 	paper.scroll_to(180)
@@ -253,7 +255,7 @@ func test_same_record_refresh_and_locale_keep_paper_anchor_new_record_resets() -
 
 func test_overflow_loss_repairs_focus_and_pointer_selection_has_no_keyboard_ring() -> void:
 	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-paper:focus").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-paper:focus").get("ok", false))
 	await _mount(true)
 	var paper: Control = _gallery._record_paper
 	paper.grab_focus()
@@ -282,8 +284,8 @@ func test_overflow_loss_repairs_focus_and_pointer_selection_has_no_keyboard_ring
 
 func test_removed_overflow_record_returns_to_fallback_row_without_moving_its_paper() -> void:
 	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-paper:removed").get("ok", false))
-	assert_true(_profile.unlock_ending("ending.sylvia.sweet", "gallery-paper:survivor").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-paper:removed").get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.sylvia.sweet", "gallery-paper:survivor").get("ok", false))
 	await _mount(true)
 	_gallery.long_record_ids.append("ending.sylvia.sweet")
 	var paper: Control = _gallery._record_paper
@@ -315,7 +317,7 @@ func _mount(long_record := false) -> void:
 
 
 func _record(signature: Dictionary) -> void:
-	assert_true(_profile.record_reached_presentation(signature).get("ok", false))
+	assert_true(ARCHIVE.presentation(_profile, signature).get("ok", false))
 
 
 func _alone(dark: bool) -> Dictionary:

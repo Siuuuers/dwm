@@ -340,12 +340,6 @@ func _run_stage(stage_id: StringName, mode: StringName) -> Dictionary:
 		&"initialize_profile":
 			var manager := _target(&"ProfileManager")
 			if manager == null or not manager.has_method("initialize"): return _failure(&"missing_profile_manager", "ProfileManager initializer is unavailable")
-			var ids: Dictionary = DIALOGIC_ENTRY_MANIFEST.load_ids_default()
-			if not ids.get("ok", false): return ids
-			if not manager.has_method("configure_line_registry"):
-				return _failure(&"missing_line_registry_seam", "ProfileManager line registry is unavailable")
-			var configured: Dictionary = manager.call(&"configure_line_registry", ids["value"])
-			if not configured.get("ok", false): return configured
 			return manager.call(&"initialize", _profile_storage)
 		&"initialize_localization", &"initialize_input", &"initialize_accessibility", &"initialize_audio":
 			var target_name := _stage_target(stage_id)

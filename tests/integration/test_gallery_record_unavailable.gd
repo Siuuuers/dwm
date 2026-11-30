@@ -1,5 +1,7 @@
 extends GutTest
 
+
+const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
@@ -68,8 +70,8 @@ func before_each() -> void:
 	_profile = FaultProfile.new()
 	add_child_autofree(_profile)
 	assert_true(_profile.initialize(STORAGE.new("gallery-record-unavailable.memory", _files)).get("ok", false))
-	assert_true(_profile.record_reached_presentation(_alone()).get("ok", false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-unavailable:fixture").get("ok", false))
+	assert_true(ARCHIVE.presentation(_profile, _alone()).get("ok", false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-unavailable:fixture").get("ok", false))
 	_localization = LOCALIZATION.new()
 	add_child_autofree(_localization)
 	assert_true(_localization.initialize(_profile).get("ok", false))
@@ -203,8 +205,8 @@ func test_valid_no_versions_remains_a_genuine_unreached_record() -> void:
 	_assert_storage_unchanged(before)
 
 func test_mixed_corruption_is_scoped_to_the_known_invalid_date_and_recovers_in_place() -> void:
-	assert_true(_profile.record_reached_presentation(_date(GOOD_DATE_ID)).get("ok", false))
-	assert_true(_profile.record_reached_presentation(_date(BAD_DATE_ID)).get("ok", false))
+	assert_true(ARCHIVE.presentation(_profile, _date(GOOD_DATE_ID)).get("ok", false))
+	assert_true(ARCHIVE.presentation(_profile, _date(BAD_DATE_ID)).get("ok", false))
 	var before := _baseline()
 	await _mount("mixed")
 	var rows: GridContainer = _gallery.get_node("%EndingTileGrid")

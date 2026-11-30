@@ -6,7 +6,7 @@ extends "res://addons/gut/test.gd"
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
-const MANAGER := preload("res://autoload/ProfileManager.gd")
+const MANAGER := preload("res://tests/support/retained/LegacyReadingProfile.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/production_skip.dtl"
@@ -362,6 +362,7 @@ func test_explicit_presentation_acknowledgement_refuses_a_stale_frontier() -> vo
 	if not _bridge.has_method("acknowledge_current_line_presentation"): return
 	var stale: Dictionary = _bridge.call("capture_current_line_presentation_frontier")
 	assert_true(stale.get("ok", false), str(stale))
+	stale = stale.duplicate(true)
 	stale["value"]["frontier"]["value"]["event_index"] = \
 		int(stale["value"]["frontier"]["value"]["event_index"]) + 1
 	var operations: int = _files.operation_count()

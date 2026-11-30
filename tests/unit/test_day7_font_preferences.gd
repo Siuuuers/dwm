@@ -2,7 +2,6 @@ extends GutTest
 
 const SURFACE := preload("res://scripts/ui/Day7PreludeSurface.gd")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
-const GALLERY_THEME := preload("res://scripts/ui/gallery/GalleryTheme.gd")
 const STYLE := &"preferences.accessibility.font_style"
 const SIZE := &"preferences.accessibility.text_size"
 
@@ -22,13 +21,12 @@ func _card() -> Dictionary:
 	return {"title": "A remembered reply", "body": "One retained paragraph.",
 		"receipt": {"entry_id": "echo.fallback.day7", "view_token": "font-card"}}
 
-func test_live_typography_keeps_card_history_palette_and_auto_clock() -> void:
+func test_live_typography_keeps_card_history_and_auto_clock() -> void:
 	var profile := Profile.new()
 	add_child_autofree(profile)
-	var source: Theme = GALLERY_THEME.build("ja", 100, &"after_hours", "pixel")
 	var surface := SURFACE.new()
 	assert_true(surface.bind_reading_preferences(profile), "Binding may precede card configuration")
-	assert_true(surface.configure(_card(), _accept, "ja", source, true).ok)
+	assert_true(surface.configure(_card(), _accept, "ja", true).ok)
 	add_child_autofree(surface)
 	surface.set_process(false)
 	await get_tree().process_frame
@@ -46,9 +44,6 @@ func test_live_typography_keeps_card_history_palette_and_auto_clock() -> void:
 	assert_eq(surface._history_list.get_children(), history)
 	assert_eq(surface._auto_remaining, 0.75, "Font changes do not restart the reading delay")
 	assert_same(body.get_theme_font("font"), TYPOGRAPHY.font("ja", 125, "pixel"))
-	assert_same(source.default_font, TYPOGRAPHY.font("ja", 100, "pixel"), "Caller theme is unchanged")
-	assert_eq(surface._root.theme.get_color("paper_ink", "Gallery"), source.get_color("paper_ink", "Gallery"))
-	assert_same(surface._root.theme.get_stylebox("normal", "Button"), source.get_stylebox("normal", "Button"))
 	profile.publish(SIZE, 150)
 	assert_eq(body.get_theme_font_size("font_size"), 24)
 	assert_eq(surface._auto_remaining, 0.75)

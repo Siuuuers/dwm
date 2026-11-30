@@ -238,13 +238,3 @@ func test_launcher_theme_reuses_unchanged_inputs_and_refreshes_current_presentat
 	launcher._day = 7
 	launcher._refresh_launcher()
 	assert_same(launcher.theme, before, "Scene presentation remains dayless")
-	var calendar: Control = ports.make_desktop()
-	add_child_autofree(calendar)
-	calendar._refresh_launcher()
-	before = calendar.theme
-	calendar._day = 2
-	calendar._refresh_launcher()
-	assert_not_same(calendar.theme, before, "Calendar day tint changes rebuild presentation")
-	before = calendar.theme
-	calendar._refresh_launcher()
-	assert_same(calendar.theme, before)

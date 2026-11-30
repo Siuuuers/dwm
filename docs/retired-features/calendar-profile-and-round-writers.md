@@ -1,0 +1,12 @@
+# Calendar Profile and round writers
+
+The current Scene creates Gallery progress through passage completion, witnesses the exact caption variant shown, advances its day through Scene renewal, and pays and rewards a Minesweeper round through its first reveal and terminal board transaction. The former calendar commands could independently write those facts. A caller audit at master 89f271b5 found their remaining users in fixtures and historical diagnostics.
+
+| Retired runtime path | Retained behavior and check |
+| --- | --- |
+| Calendar Hospital and Schedule gameplay mutations and preview | Scene day renewal prepares the gameplay fields used by the current day transition. Historical Hospital and Schedule diagnostics hold their own fixture state. |
+| Calendar round start, motivation spend, unfinished result and direct reward commands | The live board pays at first reveal. A terminal round awards its three tiers through GameState. Repeating completion preserves the original reward. |
+| Historical Observer evidence, reached-presentation and ending writers | Profile validation and Gallery still read archived records. Gallery, dark-mode eligibility and restore checks load saved-format examples. Current Gallery passage completion uses its live admission and storage path. |
+| Calendar line-only caption publication | Scene reading records the line and exact presentation variant through its checkpoint. Existing coarse line IDs retain their meaning on load and reset. The historical Skip diagnostics supply the calendar signal in their retained fixture. |
+
+The retirements change runtime producers. Existing save fields, historical Profile interpretation, and the compact Profile format introduced in [PR 660](https://github.com/Siuuuers/dwm/pull/660) continue to apply.

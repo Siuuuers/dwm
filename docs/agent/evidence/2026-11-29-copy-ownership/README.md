@@ -305,3 +305,25 @@ The final completed-week comparison used revisions 47917b8d and 351e35bb. The la
 | Flush those 21 captions to disk | 175.43 [156.68, 205.96] | 79.22 [70.07, 94.43] |
 
 The full-game launch timings above used earlier builds. This compact-format comparison isolates Profile work.
+
+### Scene ownership after the compact Profile
+
+The base was 89f271b5. The first published candidate, 5e3ccd2d, reduced explicit shallow copies in first-party Godot scripts from 130 to 61. The count includes each call occurrence under `autoload/`, `scripts/` and `scenes/`. Tests and retained diagnostic fixtures are outside it. Independent state still has a cost when it is assembled from fields, merged, or constructed by the engine.
+
+| Linux Godot 4.6.3 operation | Before | Candidate | Measurement scope |
+| --- | ---: | ---: | --- |
+| Repeat a persisted preference, completed-week Profile | 20.87 ms | 0.083 ms | Median physical Profile operation with 836 witnesses. Dirty history, silent restore and v10 migration still write when required. |
+| Validate journaled New Run Profile material | 136.38 ms | 104.13 ms | Ten interleaved pairs validating the same old and new documents, assignment, outgoing bytes and hash. |
+| Registered transition from a control to its caption | 300.3 µs | 61.0 µs | Thirty alternating batches of 60 plan, projection and fork operations. Fresh-process native create and restore also passed. |
+| Open 24 mounted Contacts threads | 1.61 s | 0.57 s | Four alternating fresh process pairs with 12 message rows per thread. Excludes frame drawing. |
+| Open and close four desktop apps, capture and restore | 25.39 ms | 19.79 ms | Median of 12 alternating rounds of 400 sequences. Checks cache membership, earlier capture and restore order. |
+| Prepare audio arrival for all 92 shipped entries | 4.40 ms | 3.92 ms | Median of 12 alternating warm rounds. Matched the complete resulting plan at each entry. The separate tight audio-resolver benchmark had overlapping quartiles. |
+| Generate boards across 900 seeded first reveals | 234 / 428 / 917 µs | 231 / 426 / 906 µs | Median normal generation by board size, 300 matched seeds per size. Results and RNG state matched. |
+| Validate a saved Contacts conversation with three receipts | 2.874 ms | 1.408 ms | Ten retained rounds, 30 domain validations per round. |
+| Advance the issuer after an allocation read | 163 µs | 33 µs | Three paired processes over an actual seven-day issuer with 80 receipts. Flushed and reopened each file. |
+
+Full launch was measured separately at intermediate revision 6c519044. Each build ran eight fresh-profile and eight returning-profile launches on software X11, at 60 FPS with dummy audio. Build order alternated within pairs. Both builds used the same 2,826-byte returning Profile and warmed shader cache. The median paired change in full readiness was +88 ms fresh and −53 ms returning. The middle half of paired differences crossed zero for both readiness and first title draw in both conditions. These measurements do not establish a launch-speed improvement.
+
+The runtime retains saved data created by the retired producers. The compatibility checks cover an archived Gallery/Profile, current title creation and fresh-process Load, captured Contacts and Shop transactions, and interrupted loads with original autosave and issuer hashes. [Retired runtime writers](../../../retired-features/calendar-profile-and-round-writers.md)
+
+The integrated follow-up removed two more sites, leaving 59 explicit shallow calls and zero explicit deep calls. On a Linux player file with 125 receipts, preparing and committing the next Scene day fell from a median 6.708 ms to 3.880 ms over ten alternating pairs. Both implementations wrote the same 57,195 bytes and reopened each other's file. Gallery acknowledgment of the last of 1,666 registered captions fell from 51.21 to 4.97 ms on first write and from 44.17 to 0.063 ms on repeat across eight matched samples. Both improvements remove work from a real player operation. Two copies retained in the issuer preserve old diagnostic snapshots across writes. The normal startup and day-advance paths no longer request those snapshots.

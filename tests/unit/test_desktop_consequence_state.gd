@@ -23,7 +23,10 @@ func _fresh_state() -> RefCounted:
 
 
 func test_make_empty_produces_valid_zeroed_state() -> void:
-	var made: Dictionary = _STATE_SCRIPT.make_empty(_provenance())
+	var provenance := _provenance()
+	provenance.causal_day_instance_issuer_receipt.make_read_only()
+	var made: Dictionary = _STATE_SCRIPT.make_empty(provenance)
+	assert_true(is_same(made.value.state.causal_day_instance_issuer_receipt, provenance.causal_day_instance_issuer_receipt))
 	assert_true(made["ok"], JSON.stringify(made))
 	var state: Dictionary = made["value"]["state"]
 	assert_eq(state["run_revision"], 0)
@@ -661,6 +664,7 @@ func test_prepare_record_base_completion_appends_and_is_content_idempotent() -> 
 
 	# A byte-identical record is not appended twice.
 	var replay: Dictionary = state.prepare_record_base_completion(_completion(1, "causal-day-1"))
+	assert_true(is_same(replay.value.candidate.state_after, committed.value.state))
 	var replay_committed: Dictionary = state.commit((replay["value"] as Dictionary)["candidate"])
 	var replay_ledger: Dictionary = (replay_committed["value"] as Dictionary)["state"]["shop_ledger"]
 	assert_eq((replay_ledger["base_completion_receipts"] as Array).size(), 1, "duplicate content is not appended twice")

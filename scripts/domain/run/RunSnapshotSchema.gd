@@ -295,12 +295,6 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		if not binding.ok: return binding
 		var reading := SCENE_READING.expanded_checkpoint_view(candidate.narrative_checkpoint)
 		if not reading.ok: return reading
-	if candidate.get("lifecycle") is Dictionary and candidate.lifecycle.get("state") == "COMPLETED" \
-			and not candidate.lifecycle.has("ending_plan") \
-			and not candidate.lifecycle.has("completed_registration_sha256") \
-			and candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
-		candidate = candidate.merged({"lifecycle": candidate.lifecycle.merged({
-			"completed_registration_sha256": candidate.scene.registration_sha256}, true)}, true)
 	var recovered_line := ""
 	if not trusted or candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
 		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint)
@@ -316,8 +310,12 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 				if scene.entry_id != reading.entry_id: scene.return_to = null
 			scene.registration_sha256 = reading.manifest_fingerprint
 			scene.entry_id = reading.entry_id
+		var saved_registration: Variant = candidate.scene.registration_sha256
 		candidate = candidate.merged({"scene": scene, "narrative_checkpoint": reading,
 			"content_version": reading.content_version}, true)
+		if candidate.lifecycle.state == "COMPLETED" and not candidate.lifecycle.has("completed_registration_sha256") \
+				and saved_registration != SCENE_MANIFEST.scene_registration_fingerprint():
+			candidate.lifecycle = candidate.lifecycle.merged({"completed_registration_sha256": saved_registration}, true)
 	var record: Dictionary = gameplay.route_context.get("active_dating_challenge", {})
 	if record.is_empty() and candidate.scene.get("active_challenge") is Dictionary \
 			and not candidate.scene.active_challenge.is_empty():
@@ -417,9 +415,7 @@ static func validate_scene_new_run_candidate(candidate: Dictionary, allocation_c
 		"causal_day_instance_issuer_receipt": allocation_candidate.causal_day_instance_issuer_receipt})
 	if not consequence.ok: return consequence
 	var desktop := {"board": DESKTOP_BOARD_STATE.empty_snapshot(true), "consequence": consequence.value.state}
-	var player_board: Dictionary = DESKTOP_BOARD_STATE.project_player_state(desktop.board)
-	if not player_board.ok: return player_board
-	desktop.board = player_board.value.snapshot
+	desktop.board.erase("command_receipts")
 	if not _scene_exact_value(candidate.desktop, desktop):
 		return _fail(&"scene_initial_state_invalid", "initial desktop cannot contain prior attempts or consequences")
 	return {"ok": true, "code": &"ok"}
@@ -573,7 +569,7 @@ static func _validate_scene_reading(candidate: Dictionary) -> Dictionary:
 	if candidate.scene.active_challenge.is_empty() and saved.boundary == "control":
 		var selected := SCENE_MANIFEST.scene_contract_tables()
 		if not selected.ok: return selected
-		var node: Dictionary = session._scene_nodes[checkpoint.entry_id][saved.program_index]
+		var node: Dictionary = session._scene_programmes[checkpoint.entry_id].nodes[saved.program_index]
 		for challenge: Dictionary in selected.bundle.challenges:
 			if challenge.entry_id == checkpoint.entry_id and challenge.playable_marker_id == node.get("marker_id"):
 				return _fail(&"scene_challenge_position_invalid", "held playable requires its current Challenge")
@@ -583,7 +579,7 @@ static func _validate_scene_reading(candidate: Dictionary) -> Dictionary:
 		var challenge := {}
 		for row: Dictionary in selected.bundle.challenges:
 			if row.challenge_id == candidate.scene.active_challenge.challenge_id: challenge = row
-		var nodes: Array = session._scene_nodes.get(checkpoint.entry_id, [])
+		var nodes: Array = session._scene_programmes.get(checkpoint.entry_id, {}).get("nodes", [])
 		var playable_index := -1
 		var end_index := -1
 		for index: int in nodes.size():

@@ -4,7 +4,6 @@ extends RefCounted
 const ENGLISH := preload("res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
-const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
 const ROLES := PALETTES.TUPLES["after_hours/standard/standard"]
 const SAMPLE_COPY := {
 	"ja": ["選択中","フォーカス","警告","利用不可"],
@@ -25,7 +24,6 @@ static func _build_context(locale: String, percent: int, palette_id: StringName 
 	var roles: Dictionary = PALETTES.resolve(palette_id, high_contrast, colour_preset)
 	if roles.is_empty() or (not scene and (day < 1 or day > 7)):
 		return null
-	roles = WEEK_TINT.apply(roles, (0.0 if scene else WEEK_TINT.tint_for_day(day)), high_contrast, colour_preset)
 	var result := Theme.new()
 	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style)
 	if result.default_font == null: return null
@@ -86,7 +84,8 @@ static func confirmation_theme(source: Theme, font_size: int, large_targets: boo
 	var paper_color := color_from_theme(source, &"paper")
 	var paper_ink_color := color_from_theme(source, &"paper_ink")
 	var ink_color := color_from_theme(source, &"ink")
-	var result := source.duplicate() as Theme
+	var result := Theme.new()
+	result.default_font = source.default_font
 	result.default_font_size = font_size
 	var panel := box(paper_color, paper_ink_color, 2)
 	panel.content_margin_left = 24

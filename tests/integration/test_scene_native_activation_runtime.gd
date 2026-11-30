@@ -349,8 +349,8 @@ func _restore_counted_control() -> Dictionary:
 	assert_true(session.restore(checkpoint.reading_session, BASE.B).ok)
 	var ledger := CountingLedger.new()
 	var saved: Dictionary = checkpoint.reading_session.ledger
-	var restored: Dictionary = ledger.restore_snapshot(session.command_id, saved.frozen_context,
-		session.manifest, session.registry, saved, saved.entry_contexts, true, true)
+	var restored: Dictionary = ledger.restore_scene_snapshot(session.command_id, saved.frozen_context,
+		saved, saved.entry_contexts, session._scene_registration)
 	assert_true(restored.ok)
 	if not restored.ok: return {}
 	session.ledger = ledger

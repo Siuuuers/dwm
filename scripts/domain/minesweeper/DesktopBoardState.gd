@@ -722,9 +722,10 @@ func prepare_shell_flag(input: Dictionary, shell: Dictionary) -> Dictionary:
 	if _phase != _PHASE_PAID: return _fail(&"shell_flag_requires_unstarted_phase", "", {})
 	var valid := _BOARD_SCHEMA.validate_shell(shell, int(_candidate.spec.width), int(_candidate.spec.height))
 	if not valid.ok: return valid
-	var candidate: Dictionary = _candidate.duplicate()
-	candidate["flagged_indices"] = valid.value.shell.flagged_indices
-	candidate["actions"] = valid.value.shell.actions
+	var candidate: Dictionary = valid.value.shell
+	candidate["spec"] = _candidate.spec
+	if not _scene_snapshot_format:
+		candidate["paid_start_receipt"] = _candidate.paid_start_receipt
 	return _envelope(input, &"shell", _phase, _identity, candidate, null, null)
 
 

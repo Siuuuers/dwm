@@ -13,18 +13,20 @@ static func resolve_scene(palette: StringName, high_contrast: bool = false, colo
 	return _resolve_context(palette, null, high_contrast, colour_preset, true)
 
 static func _resolve_context(palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", scene: bool = false) -> Dictionary:
-	var authored := PALETTES.resolve(palette, high_contrast, colour_preset) if scene else PALETTES.resolve_tinted(palette, high_contrast, colour_preset, day)
+	if not scene and day not in range(1, 8): return {}
+	var authored := PALETTES.resolve(palette, high_contrast, colour_preset)
 	if authored.is_empty(): return {}
-	var tint: float = 0.0 if scene else WEEK_TINT.tint_for_day(day)
-	var laminate: Dictionary = WEEK_TINT.apply({"paper": authored.secondary_dark_copy},
-		tint, high_contrast, colour_preset)
+	var tint: float = 0.0 if scene or high_contrast else WEEK_TINT.tint_for_day(day)
+	var surfaces := PALETTES.room_surfaces(authored, tint, colour_preset)
+	var laminate: Color = authored.secondary_dark_copy
+	if tint > 0.0: laminate = WEEK_TINT.room_color("paper", laminate, tint, colour_preset)
 	return {
-		"habitat": authored.habitat,
-		"controlled_face": authored.controlled_face,
-		"paper": authored.paper,
-		"laminate": laminate.paper,
-		"structure": authored.paper_structure,
-		"scroll_track": authored.paper_structure,
+		"habitat": surfaces.habitat,
+		"controlled_face": surfaces.controlled_face,
+		"paper": surfaces.paper,
+		"laminate": laminate,
+		"structure": surfaces.paper_structure,
+		"scroll_track": surfaces.paper_structure,
 		"primary_ink": authored.primary_paper_copy,
 		"secondary_ink": authored.secondary_paper_copy,
 		"primary_dark_copy": authored.primary_dark_copy,

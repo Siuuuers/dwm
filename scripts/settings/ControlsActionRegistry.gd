@@ -24,6 +24,5 @@ static func _record(id: StringName, labels: Array, key: int, button: int, contex
 		"id": id,
 		"labels": {"en": labels[0], "zh-CN": labels[1], "zh-HK": labels[2], "ja": labels[3], "ko": labels[4]},
 		"contexts": contexts,
-		"keyboard": {"kind": "key", "physical_keycode": key, "keycode": 0, "shift": false, "alt": false, "ctrl": false, "meta": false},
-		"controller": {"kind": "joypad_button", "button_index": button, "device": -1},
+		"default_key": key, "default_button": button,
 	}

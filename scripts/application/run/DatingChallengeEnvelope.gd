@@ -71,8 +71,8 @@ static func advances(before: Dictionary, after: Dictionary) -> bool:
 static func _scene_frontier_matches(spec: Dictionary, frontier: Dictionary) -> bool:
 	var begun := GENERATOR.begin_debug_at_cell(spec, frontier.forced_cell)
 	if not begun.ok: return false
-	var initial: Dictionary = begun.value.preparation
-	if frontier.candidate_ordinal == 0: return WRITER.normalize_engine_values(initial) == frontier
+	var initial: Dictionary = WRITER.normalize_engine_values(begun.value.preparation)
+	if frontier.candidate_ordinal == 0: return initial == frontier
 	var cells: int = spec.width * spec.height
 	var attempts: int = frontier.candidate_ordinal
 	if frontier.candidate_state != null or frontier.last_failure_code != "guess_required" \

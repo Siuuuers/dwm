@@ -340,10 +340,7 @@ func _gui_input(event: InputEvent) -> void:
 	if _interaction_blocked or information_sheet != null: return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		if Rect2(Vector2.ZERO, well.size).has_point(event.position) or grid.has_held_touch():
-			var forwarded: InputEvent = event.duplicate()
-			forwarded.position = (event.position - grid.position) / grid.scale
-			if forwarded is InputEventScreenDrag: forwarded.relative /= grid.scale
-			grid._gui_input(forwarded)
+			grid.handle_touch(event, Time.get_ticks_usec(), grid.position, grid.scale)
 			accept_event()
 		return
 	if not event is InputEventMouseButton or not event.pressed or geometry.is_empty(): return
@@ -390,40 +387,41 @@ func _configure_view_controls() -> void:
 	for pixels in range(10, 61, 2): cell_size_menu.add_item(str(pixels) + " px", pixels)
 	cell_size_menu.custom_minimum_size = Vector2(0, 64 if _large else 48)
 	cell_size_menu.add_theme_color_override("font_color", theme.get_color(&"primary_dark_copy", &"Minesweeper"))
-	var face := StyleBoxFlat.new()
-	face.bg_color = theme.get_color(&"controlled_face", &"Minesweeper")
-	face.border_color = theme.get_color(&"dark_registration", &"Minesweeper")
-	face.set_border_width_all(2)
-	face.content_margin_left = 12
-	face.content_margin_right = 24
-	face.content_margin_top = 6
-	face.content_margin_bottom = 6
+	var fill := theme.get_color(&"controlled_face", &"Minesweeper")
+	var border := theme.get_color(&"dark_registration", &"Minesweeper")
+	var face := _cell_size_face(fill, border, 0)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		cell_size_menu.add_theme_stylebox_override(state, face)
 		if state != "normal":
 			cell_size_menu.add_theme_color_override("font_" + state + "_color", theme.get_color(&"secondary_dark_copy" if state == "disabled" else &"primary_dark_copy", &"Minesweeper"))
-	var popup_face: StyleBoxFlat = face.duplicate()
-	face.content_margin_top = 0
-	face.content_margin_bottom = 0
 	var padding := minf(6.0, floorf(maxf(0.0, view_controls_height(_locale, theme, _large) - cell_size_menu.get_minimum_size().y) / 2.0))
 	face.content_margin_top = padding
 	face.content_margin_bottom = padding
-	var focus_face: StyleBoxFlat = face.duplicate()
+	var focus_face := _cell_size_face(fill, theme.get_color(&"dark_focus_outer", &"Minesweeper"), padding)
 	focus_face.draw_center = false
-	focus_face.border_color = theme.get_color(&"dark_focus_outer", &"Minesweeper")
 	cell_size_menu.add_theme_stylebox_override("focus", focus_face)
 	var popup := cell_size_menu.get_popup()
 	popup.max_size = Vector2i(0, 360)
-	popup.add_theme_stylebox_override("panel", popup_face)
+	popup.add_theme_stylebox_override("panel", _cell_size_face(fill, border, 6))
 	popup.add_theme_color_override("font_color", theme.get_color(&"primary_dark_copy", &"Minesweeper"))
-	var selected_face: StyleBoxFlat = popup_face.duplicate()
-	selected_face.bg_color = theme.get_color(&"selected_plane", &"Minesweeper")
+	var selected_face := _cell_size_face(theme.get_color(&"selected_plane", &"Minesweeper"), border, 6)
 	popup.add_theme_stylebox_override("hover", selected_face)
 	popup.add_theme_color_override("font_hover_color", theme.get_color(&"selected_ink", &"Minesweeper"))
 	cell_size_menu.accessibility_name = VIEW_COPY[_locale][1] % str(cell_size)
 	_view_height = 0 if view_controls_external else view_controls_height(_locale, theme, _large)
 	_place_view_controls()
 	_refresh_view_controls()
+
+static func _cell_size_face(fill: Color, border: Color, vertical_margin: float) -> StyleBoxFlat:
+	var face := StyleBoxFlat.new()
+	face.bg_color = fill
+	face.border_color = border
+	face.set_border_width_all(2)
+	face.content_margin_left = 12
+	face.content_margin_right = 24
+	face.content_margin_top = vertical_margin
+	face.content_margin_bottom = vertical_margin
+	return face
 
 func _place_view_controls() -> void:
 	if not view_controls_external:

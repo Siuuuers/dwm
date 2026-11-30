@@ -1,51 +1,39 @@
 class_name NarrativeCaptionLedger
 extends RefCounted
 
-const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const REGISTRY := preload("res://scripts/narrative/NarrativeCaptionRegistry.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 
-var _scene := false
 
 var _session_token := ""
 var _frozen_context: Dictionary = {}
-var _entry_contexts_required := false
 var _entry_contexts: Dictionary = {}
 var _registered: Dictionary = {}
 var _registered_entries: Dictionary = {}
 var _by_line: Dictionary = {}
-var _published: Dictionary = {}
 var _sequence: Array[Dictionary] = []
 var _publication_serial := 0
 
 func fork_live() -> NarrativeCaptionLedger:
-	var candidate := NarrativeCaptionLedger.new()
-	candidate._scene = _scene
+	return _fork_into(NarrativeCaptionLedger.new())
+
+func _fork_into(candidate: NarrativeCaptionLedger) -> NarrativeCaptionLedger:
 	candidate._session_token = _session_token
 	candidate._frozen_context = _frozen_context
-	candidate._entry_contexts_required = _entry_contexts_required
 	_entry_contexts.make_read_only()
 	candidate._entry_contexts = _entry_contexts
 	candidate._registered = _registered
 	candidate._registered_entries = _registered_entries
 	candidate._by_line = _by_line
-	_published.make_read_only()
 	_sequence.make_read_only()
-	candidate._published = _published
 	candidate._sequence = _sequence
 	candidate._publication_serial = _publication_serial
 	return candidate
 
-func fork_legacy_checkpoint() -> NarrativeCaptionLedger:
-	var candidate := fork_live()
-	candidate._publication_serial = _sequence.size()
-	return candidate
-
 func matches_live_history(retained: NarrativeCaptionLedger) -> bool:
-	if retained == null or _scene != retained._scene or _session_token != retained._session_token \
-			or _entry_contexts_required != retained._entry_contexts_required \
+	if retained == null or _session_token != retained._session_token \
 			or not is_same(_frozen_context, retained._frozen_context) \
 			or _entry_contexts.size() != retained._entry_contexts.size() \
 			or _sequence.size() != retained._sequence.size(): return false
@@ -56,31 +44,18 @@ func matches_live_history(retained: NarrativeCaptionLedger) -> bool:
 		if not _sequence[index].is_read_only() or not is_same(_sequence[index], retained._sequence[index]): return false
 	return true
 
-func initialize(session_token: String, frozen_context: Dictionary,
-		entry_manifest: Dictionary, registry: Dictionary, entry_contexts_required: bool = false,
-		scene: bool = false, registration: NarrativeCaptionLedger = null) -> Dictionary:
+func initialize_scene(session_token: String, frozen_context: Dictionary, registration: NarrativeCaptionLedger) -> Dictionary:
 	if not _session_token.is_empty(): return _fail(&"caption_session_already_initialized")
 	if session_token.strip_edges().is_empty() or frozen_context.is_empty() \
 			or not FROZEN._primitive(frozen_context):
 		return _fail(&"caption_session_invalid")
-	if registration == null:
-		var checked := prepare_registration(entry_manifest, registry)
-		if not checked.ok: return checked
-		registration = checked.value
 	_session_token = session_token
 	_frozen_context = frozen_context
 	FROZEN._freeze(_frozen_context)
-	_scene = scene
-	_entry_contexts_required = entry_contexts_required or scene
 	_registered = registration._registered
 	_registered_entries = registration._registered_entries
 	_by_line = registration._by_line
 	return {"ok": true}
-
-static func prepare_registration(entry_manifest: Dictionary, registry: Dictionary) -> Dictionary:
-	var checked := MANIFEST.validate_caption_registry(entry_manifest, registry)
-	if not checked.ok: return checked
-	return {"ok": true, "value": _index_owned_beats(registry.beats)}
 
 static func _index_owned_beats(beats: Array) -> NarrativeCaptionLedger:
 	var registration := NarrativeCaptionLedger.new()
@@ -98,15 +73,11 @@ func admit_entry_context(session_token: String, entry_id: String, context: Dicti
 		occurrence_id: String = "") -> Dictionary:
 	if _session_token.is_empty(): return _fail(&"caption_session_uninitialized")
 	if session_token != _session_token: return _fail(&"caption_foreign_session")
-	if not _entry_contexts_required: return _fail(&"caption_entry_contexts_disabled")
 	if not _has_registered_entry(entry_id): return _fail(&"caption_entry_unregistered")
-	var key := entry_id
-	if _scene:
-		if not valid_scene_frame(context, occurrence_id, entry_id):
-			return _fail(&"caption_entry_context_invalid")
-		key = scene_frame_key(occurrence_id, entry_id)
-	elif not occurrence_id.is_empty() or context.is_empty() or not FROZEN._primitive(context):
-		return _fail(&"caption_entry_context_invalid")
+	if not valid_scene_frame(context, occurrence_id, entry_id): return _fail(&"caption_entry_context_invalid")
+	return _retain_entry_frame(scene_frame_key(occurrence_id, entry_id), context)
+
+func _retain_entry_frame(key: String, context: Dictionary) -> Dictionary:
 	if _entry_contexts.has(key):
 		if _entry_contexts[key] != context: return _fail(&"caption_entry_context_conflict")
 		return {"ok": true}
@@ -115,88 +86,26 @@ func admit_entry_context(session_token: String, entry_id: String, context: Dicti
 	_entry_contexts[key] = context
 	return {"ok": true}
 
-func restore_snapshot(session_token: String, frozen_context: Dictionary,
-		entry_manifest: Dictionary, registry: Dictionary, saved: Dictionary,
-		entry_contexts: Dictionary = {}, entry_contexts_required: bool = false,
-		scene: bool = false, registration: NarrativeCaptionLedger = null) -> Dictionary:
-	if not _session_token.is_empty(): return _fail(&"caption_session_already_initialized")
-	if scene or saved.has("schema_version"):
-		return _restore_scene_snapshot(session_token, frozen_context, entry_manifest, registry,
-			saved, entry_contexts, registration)
-	var framed := entry_contexts_required
-	if saved.has("entry_contexts") != framed: return _fail(&"caption_entry_context_mismatch")
-	var fields := ["session_token", "frozen_context", "captions"]
-	if framed: fields.append("entry_contexts")
-	if not _has_exact_fields(saved, fields) \
-			or not saved.session_token is String \
-			or not saved.frozen_context is Dictionary or not saved.captions is Array:
-		return _fail(&"caption_snapshot_invalid")
-	if not FROZEN._primitive(saved.frozen_context): return _fail(&"caption_snapshot_invalid")
-	if saved.session_token != session_token: return _fail(&"caption_foreign_session")
-	if saved.frozen_context != frozen_context: return _fail(&"caption_context_mismatch")
-	if framed:
-		if not saved.entry_contexts is Dictionary: return _fail(&"caption_snapshot_invalid")
-		for entry_id: Variant in saved.entry_contexts:
-			if not entry_id is String or not saved.entry_contexts[entry_id] is Dictionary \
-					or not FROZEN._primitive(saved.entry_contexts[entry_id]):
-				return _fail(&"caption_entry_context_invalid")
-		if saved.entry_contexts != entry_contexts: return _fail(&"caption_entry_context_mismatch")
-	elif not entry_contexts.is_empty():
-		return _fail(&"caption_entry_context_mismatch")
-	var candidate := NarrativeCaptionLedger.new()
-	var initialized := candidate.initialize(session_token, frozen_context, entry_manifest, registry, framed)
-	if not initialized.ok: return initialized
-	for entry_id: Variant in entry_contexts:
-		if not entry_id is String or not entry_contexts[entry_id] is Dictionary:
-			return _fail(&"caption_entry_context_invalid")
-		var admitted := candidate.admit_entry_context(session_token, entry_id, entry_contexts[entry_id])
-		if not admitted.ok: return admitted
-	for row: Variant in saved.captions:
-		if not row is Dictionary or not _has_exact_fields(row, ["publication_id", "beat"]) \
-				or not row.publication_id is String or not row.beat is Dictionary:
-			return _fail(&"caption_snapshot_invalid")
-		if not _has_exact_fields(row.beat, REGISTRY.FIELDS): return _fail(&"caption_registration_invalid")
-		var admitted := candidate.publish_caption(session_token, row.publication_id, row.beat)
-		if not admitted.ok: return admitted
-		if admitted.value["duplicate"]: return _fail(&"caption_snapshot_duplicate")
-	_session_token = candidate._session_token
-	_frozen_context = candidate._frozen_context
-	_entry_contexts_required = candidate._entry_contexts_required
-	_entry_contexts = candidate._entry_contexts
-	_registered = candidate._registered
-	_registered_entries = candidate._registered_entries
-	_by_line = candidate._by_line
-	_published = candidate._published
-	_sequence = candidate._sequence
-	_publication_serial = _sequence.size()
-	return {"ok": true}
-
 func allocate_publication(session_token: String, entry_id: String, occurrence_id: String = "") -> Dictionary:
 	var checked := check_session_view(session_token, entry_id, occurrence_id)
 	if not checked.ok: return checked
 	if _publication_serial == 9223372036854775807: return _fail(&"caption_publication_exhausted")
 	_publication_serial += 1
 	var publication_id := "caption:%d" % _publication_serial
-	while _published.has(publication_id):
-		if _publication_serial == 9223372036854775807: return _fail(&"caption_publication_exhausted")
-		_publication_serial += 1
-		publication_id = "caption:%d" % _publication_serial
 	return {"ok": true, "value": publication_id}
 
 func check_session_view(session_token: String, entry_id: String, occurrence_id: String = "") -> Dictionary:
 	if _session_token.is_empty(): return _fail(&"caption_session_uninitialized")
 	if session_token != _session_token: return _fail(&"caption_foreign_session")
 	if not _has_registered_entry(entry_id): return _fail(&"caption_entry_unregistered")
-	if _scene:
-		for key: String in _entry_contexts:
-			var frame: Dictionary = _entry_contexts[key]
-			if frame.playback_id == occurrence_id and frame.presentation.fields.entry_id == entry_id:
-				return {"ok": true, "value": frame}
-		return _fail(&"caption_entry_context_missing")
-	if not occurrence_id.is_empty(): return _fail(&"caption_entry_context_invalid")
-	if _entry_contexts_required and not _entry_contexts.has(entry_id):
-		return _fail(&"caption_entry_context_missing")
-	return {"ok": true}
+	return _current_entry_frame(entry_id, occurrence_id)
+
+func _current_entry_frame(entry_id: String, occurrence_id: String) -> Dictionary:
+	for key: String in _entry_contexts:
+		var frame: Dictionary = _entry_contexts[key]
+		if frame.playback_id == occurrence_id and frame.presentation.fields.entry_id == entry_id:
+			return {"ok": true, "value": frame}
+	return _fail(&"caption_entry_context_missing")
 
 func _has_registered_entry(entry_id: String) -> bool:
 	return _registered_entries.has(entry_id)
@@ -208,7 +117,8 @@ func publish_line(session_token: String, publication_id: String, entry_id: Strin
 	if not _by_line.has(line_id): return _fail(&"caption_line_unregistered")
 	var beat: Dictionary = _by_line[line_id]
 	if beat.owning_entry_id != entry_id: return _fail(&"caption_line_foreign_entry")
-	return publish_caption(session_token, publication_id, beat, occurrence_id)
+	if publication_id.strip_edges().is_empty(): return _fail(&"caption_publication_invalid")
+	return _publish(publication_id, beat, occurrence_id, beat, session)
 
 func publish_caption(session_token: String, publication_id: String, beat: Dictionary,
 		occurrence_id: String = "") -> Dictionary:
@@ -217,41 +127,40 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 	if publication_id.strip_edges().is_empty(): return _fail(&"caption_publication_invalid")
 	var admitted: Variant = _registered.get(beat.get("beat_id"))
 	if not is_same(admitted, beat) and not REGISTRY.valid_beat(beat): return _fail(&"caption_registration_invalid")
-	if _published.has(publication_id):
-		var previous: Dictionary = _published[publication_id]
-		if previous.beat != beat: return _fail(&"caption_publication_conflict")
-		if str(previous.get("occurrence_id", "")) != occurrence_id:
+	return _publish(publication_id, beat, occurrence_id, admitted, {})
+
+func _publish(publication_id: String, beat: Dictionary, occurrence_id: String, admitted: Variant, session: Dictionary) -> Dictionary:
+	var ordinal := _publication_ordinal(publication_id)
+	if ordinal >= 0:
+		var previous := _sequence[ordinal]
+		if previous.beat != beat or str(previous.get("occurrence_id", "")) != occurrence_id:
 			return _fail(&"caption_publication_conflict")
-		return {"ok": true, "value": {"duplicate": true, "ordinal": previous.ordinal}}
-	if _scene and not _sequence.is_empty() and publication_id.begins_with("caption:"):
+		return {"ok": true, "value": {"duplicate": true, "ordinal": ordinal}}
+	if not occurrence_id.is_empty() and not _sequence.is_empty() and publication_id.begins_with("caption:"):
 		var previous_id: String = _sequence.back().publication_id
 		if previous_id.begins_with("caption:") and publication_id.trim_prefix("caption:").is_valid_int() \
 				and previous_id.trim_prefix("caption:").is_valid_int() \
 				and int(publication_id.trim_prefix("caption:")) <= int(previous_id.trim_prefix("caption:")):
 			return _fail(&"caption_publication_expired")
-	if admitted == null: return _fail(&"caption_beat_unregistered")
-	if admitted != beat: return _fail(&"caption_registration_mismatch")
-	var session := check_session_view(session_token, beat.owning_entry_id, occurrence_id)
-	if not session.ok: return session
-	var row := {"publication_id": publication_id, "beat": admitted}
-	var publication := {"beat": admitted, "ordinal": 0 if _scene else _sequence.size()}
-	if _scene:
-		row["occurrence_id"] = occurrence_id
-		publication["occurrence_id"] = occurrence_id
+	if session.is_empty():
+		if admitted == null: return _fail(&"caption_beat_unregistered")
+		if admitted != beat: return _fail(&"caption_registration_mismatch")
+		session = check_session_view(_session_token, beat.owning_entry_id, occurrence_id)
+		if not session.ok: return session
+	return _record_caption(publication_id, admitted, occurrence_id, session)
+
+func _publication_ordinal(publication_id: String) -> int:
+	return 0 if not _sequence.is_empty() and _sequence[0].publication_id == publication_id else -1
+
+func _record_caption(publication_id: String, beat: Dictionary, occurrence_id: String, session: Dictionary) -> Dictionary:
+	var row := {"publication_id": publication_id, "beat": beat, "occurrence_id": occurrence_id}
 	row.make_read_only()
-	publication.make_read_only()
-	if _scene:
-		_sequence = []
-		_published = {}
-		if _entry_contexts.size() > 1:
-			_entry_contexts = {scene_frame_key(occurrence_id, beat.owning_entry_id): session.value}
-	if _scene and publication_id.begins_with("caption:") and publication_id.trim_prefix("caption:").is_valid_int():
+	_sequence = [row]
+	if _entry_contexts.size() > 1:
+		_entry_contexts = {scene_frame_key(occurrence_id, beat.owning_entry_id): session.value}
+	if publication_id.begins_with("caption:") and publication_id.trim_prefix("caption:").is_valid_int():
 		_publication_serial = maxi(_publication_serial, int(publication_id.trim_prefix("caption:")))
-	if _sequence.is_read_only(): _sequence = _sequence.duplicate()
-	_sequence.append(row)
-	if _published.is_read_only(): _published = _published.duplicate()
-	_published[publication_id] = publication
-	return {"ok": true, "value": {"duplicate": false, "ordinal": _sequence.size() - 1}}
+	return {"ok": true, "value": {"duplicate": false, "ordinal": 0}}
 
 func is_current_occurrence(session_token: String, entry_id: String, frontier: Dictionary,
 		occurrence_id: String = "") -> bool:
@@ -260,7 +169,6 @@ func is_current_occurrence(session_token: String, entry_id: String, frontier: Di
 			or not frontier.line_id is String or frontier.line_id.is_empty() \
 			or not frontier.publication_id is String or frontier.publication_id.is_empty():
 		return false
-	if not _scene and not occurrence_id.is_empty(): return false
 	var last: Dictionary = _sequence.back()
 	return last.publication_id == frontier.publication_id and last.beat.line_id == frontier.line_id \
 		and last.beat.owning_entry_id == entry_id and str(last.get("occurrence_id", "")) == occurrence_id
@@ -278,9 +186,7 @@ func snapshot() -> Dictionary:
 	_sequence.make_read_only()
 	_entry_contexts.make_read_only()
 	var result := {"session_token": _session_token, "frozen_context": _frozen_context,
-		"captions": _sequence}
-	if _entry_contexts_required: result["entry_contexts"] = _entry_contexts
-	if _scene: result["schema_version"] = 2
+		"captions": _sequence, "schema_version": 2, "entry_contexts": _entry_contexts}
 	result.make_read_only()
 	return result
 
@@ -326,9 +232,18 @@ static func _scene_frame_view(frames: Dictionary, occurrence_id: String, entry_i
 		return {"ok": false, "code": &"caption_entry_context_invalid"}
 	return {"ok": true, "value": frames[key]}
 
-func _restore_scene_snapshot(session_token: String, frozen_context: Dictionary,
-		entry_manifest: Dictionary, registry: Dictionary, saved: Dictionary,
+static func _has_exact_fields(value: Dictionary, fields: Array) -> bool:
+	if value.size() != fields.size(): return false
+	for key: Variant in value:
+		if not key is String or not fields.has(key): return false
+	return true
+
+func _fail(code: StringName) -> Dictionary:
+	return {"ok": false, "code": code}
+
+func restore_scene_snapshot(session_token: String, frozen_context: Dictionary, saved: Dictionary,
 		entry_contexts: Dictionary, registration: NarrativeCaptionLedger) -> Dictionary:
+	if not _session_token.is_empty(): return _fail(&"caption_session_already_initialized")
 	if not _has_exact_fields(saved, ["schema_version", "session_token", "frozen_context", "entry_contexts", "captions"]) \
 			or not saved.schema_version is int or saved.schema_version != 2 \
 			or not saved.session_token is String or not saved.frozen_context is Dictionary \
@@ -338,7 +253,7 @@ func _restore_scene_snapshot(session_token: String, frozen_context: Dictionary,
 	if saved.frozen_context != frozen_context: return _fail(&"caption_context_mismatch")
 	if saved.entry_contexts != entry_contexts: return _fail(&"caption_entry_context_mismatch")
 	var candidate := NarrativeCaptionLedger.new()
-	var initialized := candidate.initialize(session_token, frozen_context, entry_manifest, registry, true, true, registration)
+	var initialized := candidate.initialize_scene(session_token, frozen_context, registration)
 	if not initialized.ok: return initialized
 	for key: Variant in entry_contexts:
 		if not key is String or not entry_contexts[key] is Dictionary:
@@ -355,15 +270,12 @@ func _restore_scene_snapshot(session_token: String, frozen_context: Dictionary,
 		var published := candidate.publish_caption(session_token, row.publication_id, row.beat, row.occurrence_id)
 		if not published.ok: return published
 		if published.value["duplicate"]: return _fail(&"caption_snapshot_duplicate")
-	_scene = true
 	_session_token = candidate._session_token
 	_frozen_context = candidate._frozen_context
-	_entry_contexts_required = true
 	_entry_contexts = candidate._entry_contexts
 	_registered = candidate._registered
 	_registered_entries = candidate._registered_entries
 	_by_line = candidate._by_line
-	_published = candidate._published
 	_sequence = candidate._sequence
 	_publication_serial = _sequence.size()
 	for row: Dictionary in _sequence:
@@ -371,13 +283,3 @@ func _restore_scene_snapshot(session_token: String, frozen_context: Dictionary,
 		if publication.begins_with("caption:") and publication.trim_prefix("caption:").is_valid_int():
 			_publication_serial = maxi(_publication_serial, int(publication.trim_prefix("caption:")))
 	return {"ok": true}
-
-static func _has_exact_fields(value: Dictionary, fields: Array) -> bool:
-	if value.size() != fields.size(): return false
-	for key: Variant in value:
-		if not key is String or not fields.has(key): return false
-	return true
-
-func _fail(code: StringName) -> Dictionary:
-	return {"ok": false, "code": code}
-

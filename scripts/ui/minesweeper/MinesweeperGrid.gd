@@ -269,10 +269,11 @@ func _repair_focus(prior: int) -> int:
 	return -1
 
 func _gui_input(event: InputEvent) -> void:
-	if _interaction_blocked or projection.is_empty() or projection.custody: return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		_handle_touch(event, Time.get_ticks_usec())
-	elif event is InputEventMouseMotion:
+		handle_touch(event, Time.get_ticks_usec())
+		return
+	if _interaction_blocked or projection.is_empty() or projection.custody: return
+	if event is InputEventMouseMotion:
 		if event.device == -1: return
 		if _mouse_dragging:
 			_mouse_drag_displacement += event.relative
@@ -458,13 +459,15 @@ func _move_focus(delta: Vector2i) -> void:
 	_refresh_contacts()
 	_refresh_accessibility()
 
-func _handle_touch(event: InputEvent, now_usec: int) -> void:
+func handle_touch(event: InputEvent, now_usec: int, origin := Vector2.ZERO, zoom := Vector2.ONE) -> void:
+	if _interaction_blocked or projection.is_empty() or projection.custody: return
+	var point: Vector2 = (event.position - origin) / zoom
 	if _touch_id >= 0 and not event.is_canceled():
 		_update_long_press(now_usec)
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if event.double_tap or _held_index >= 0 or _mouse_dragging or _confirm_held: return
-			_touch_points[event.index] = get_global_transform_with_canvas()*event.position
+			_touch_points[event.index] = get_global_transform_with_canvas()*point
 			if _touch_suppressed: return
 			if _touch_points.size() >= 2:
 				_cancel_touch()
@@ -482,7 +485,7 @@ func _handle_touch(event: InputEvent, now_usec: int) -> void:
 				else: _touch_suppressed = true
 				return
 			_touch_id = event.index
-			_touch_index = _index_at(event.position)
+			_touch_index = _index_at(point)
 			_touch_revision = projection.revision
 			_long_press_at_usec = now_usec + LONG_PRESS_USEC
 			_touch_displacement = Vector2.ZERO
@@ -500,7 +503,7 @@ func _handle_touch(event: InputEvent, now_usec: int) -> void:
 				_refresh_view_input_state()
 				return
 			if event.index != _touch_id: return
-			var admitted: bool = not event.canceled and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0 and _touch_revision == projection.revision and _index_at(event.position) == _touch_index
+			var admitted: bool = not event.canceled and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0 and _touch_revision == projection.revision and _index_at(point) == _touch_index
 			var action: StringName = _mode_action(_touch_index) if admitted else &""
 			var index: int = _touch_index
 			var revision: int = _touch_revision
@@ -508,15 +511,16 @@ func _handle_touch(event: InputEvent, now_usec: int) -> void:
 			if action != &"": cell_action_requested.emit(action,index,revision)
 	elif event is InputEventScreenDrag:
 		if not _touch_points.has(event.index): return
-		_touch_points[event.index] = get_global_transform_with_canvas()*event.position
+		_touch_points[event.index] = get_global_transform_with_canvas()*point
 		if _pinch_active:
 			_emit_pinch()
 			return
 		if _touch_suppressed or event.index != _touch_id: return
-		_touch_displacement += event.relative
+		var delta: Vector2 = event.relative / zoom
+		_touch_displacement += delta
 		if _panning or _touch_displacement.length() > 8.0:
 			_set_panning(true)
-			pan_requested.emit(event.relative)
+			pan_requested.emit(delta)
 		_refresh_contacts()
 
 func _emit_pinch() -> void:

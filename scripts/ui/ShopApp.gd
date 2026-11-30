@@ -752,7 +752,7 @@ func _purchase_supportz() -> void:
 	_cancel_contacts()
 	_supportz_confirmation = SUPPORTZ_CONFIRMATION.new()
 	_supportz_confirmation.name = "ShopConfirmation"
-	_supportz_confirmation.theme = CONFIRMATION_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation)
+	_supportz_confirmation.theme = CONFIRMATION_THEME.build_scene(_locale, _percent, _palette, _high_contrast, _colour_preset, _font_style)
 	_supportz_confirmation.request = {"title": _price(45, "money"), "body": "", "warning": false,
 		"cancel": _t("no"), "confirm": _t("yes"), "risk": "neutral", "dialog_name": _t("confirmation")}
 	_supportz_confirmation.attempt_purchase = _attempt_supportz_purchase
