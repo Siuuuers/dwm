@@ -15,7 +15,7 @@ const HOSPITAL_CONTEXT := preload("res://tests/support/retained/HospitalFrozenCo
 # more.
 
 const ADAPTER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
-const BRIDGE_PATH := "res://autoload/DialogicBridge.gd"
+const BRIDGE_PATH := "res://tests/support/retained/LegacyReadingBridge.gd"
 const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 
 const TIMELINE_ID := "hospital.faint"

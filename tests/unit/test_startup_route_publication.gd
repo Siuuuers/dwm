@@ -49,7 +49,7 @@ func test_hold_is_idempotent_and_foreign_publication_cannot_remove_title() -> vo
 	assert_eq(router.begin_startup_route_hold().value.token, token)
 	assert_false(router.publish_startup_route_hold("foreign").ok)
 	assert_false(router.publish_startup_route_hold("").ok)
-	assert_true(_finalize("main").value.deferred)
+	assert_true(_finalize("gallery").value.deferred)
 	await _frames()
 	assert_eq(get_tree().current_scene, title, "A later startup stage failure leaves Title mounted")
 	assert_false(title.is_queued_for_deletion())
@@ -57,8 +57,8 @@ func test_hold_is_idempotent_and_foreign_publication_cannot_remove_title() -> vo
 
 func test_repeated_finalize_publishes_only_final_target_once() -> void:
 	_hold()
-	assert_true(_finalize("main").value.deferred)
-	assert_true(_finalize("main").value.deferred, "Retry after a completion-journal failure remains semantic")
+	assert_true(_finalize("gallery").value.deferred)
+	assert_true(_finalize("gallery").value.deferred, "Retry after a completion-journal failure remains semantic")
 	assert_true(_finalize("menu").value.deferred)
 	await _frames()
 	assert_eq(get_tree().current_scene, title)
@@ -85,7 +85,7 @@ func test_restore_rollback_recovers_prior_held_target_and_rejects_foreign_backup
 	assert_true(decoded.ok)
 	if not decoded.ok: return
 	assert_eq(decoded.value, baseline, "Hold backup contains only plain data with exact integers")
-	assert_true(_finalize("main").ok)
+	assert_true(_finalize("gallery").ok)
 	var foreign := baseline.duplicate(true)
 	foreign.backup.startup_route_hold.token = "foreign"
 	var before: Dictionary = router.capture_restore_state()
@@ -100,11 +100,11 @@ func test_restore_rollback_recovers_prior_held_target_and_rejects_foreign_backup
 
 func test_rollback_preserves_a_semantic_route_pending_before_finalize() -> void:
 	_hold()
-	assert_true(_finalize("main").ok)
+	assert_true(_finalize("gallery").ok)
 	var prepared: Dictionary = router.prepare_route_restore("menu", {})
 	assert_true(router.apply_route_restore_silent(prepared.value).ok)
 	var baseline: Dictionary = router.capture_restore_state().value
-	assert_true(_finalize("main").ok)
+	assert_true(_finalize("gallery").ok)
 	assert_true(router.rollback_restore_silent(baseline).ok)
 	assert_true(router.finalize_restore().value.deferred)
 	assert_eq(router.get_current_route_id(), "menu")
