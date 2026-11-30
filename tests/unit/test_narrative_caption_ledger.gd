@@ -27,6 +27,7 @@ func test_live_history_matches_only_the_retained_immutable_records() -> void:
 	assert_true(ledger._sequence.is_read_only())
 	assert_true(ledger.publish_line(TOKEN, "publication:2", ENTRY, "fixture.caption.alpha", "visit:1").ok)
 	assert_false(ledger.matches_live_history(retained))
+	assert_same(ledger.snapshot().entry_contexts, retained.snapshot().entry_contexts)
 	assert_eq(retained.snapshot().captions.size(), 1)
 
 func test_live_fork_preserves_allocations_and_isolates_publications_and_frames() -> void:

@@ -188,9 +188,11 @@ func check_session_view(session_token: String, entry_id: String, occurrence_id: 
 	if session_token != _session_token: return _fail(&"caption_foreign_session")
 	if not _has_registered_entry(entry_id): return _fail(&"caption_entry_unregistered")
 	if _scene:
-		var key := scene_frame_key(occurrence_id, entry_id)
-		if key.is_empty() or not _entry_contexts.has(key): return _fail(&"caption_entry_context_missing")
-		return {"ok": true, "value": _entry_contexts[key]}
+		for key: String in _entry_contexts:
+			var frame: Dictionary = _entry_contexts[key]
+			if frame.playback_id == occurrence_id and frame.presentation.fields.entry_id == entry_id:
+				return {"ok": true, "value": frame}
+		return _fail(&"caption_entry_context_missing")
 	if not occurrence_id.is_empty(): return _fail(&"caption_entry_context_invalid")
 	if _entry_contexts_required and not _entry_contexts.has(entry_id):
 		return _fail(&"caption_entry_context_missing")
@@ -213,7 +215,8 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 	if _session_token.is_empty(): return _fail(&"caption_session_uninitialized")
 	if session_token != _session_token: return _fail(&"caption_foreign_session")
 	if publication_id.strip_edges().is_empty(): return _fail(&"caption_publication_invalid")
-	if not REGISTRY.valid_beat(beat): return _fail(&"caption_registration_invalid")
+	var admitted: Variant = _registered.get(beat.get("beat_id"))
+	if not is_same(admitted, beat) and not REGISTRY.valid_beat(beat): return _fail(&"caption_registration_invalid")
 	if _published.has(publication_id):
 		var previous: Dictionary = _published[publication_id]
 		if previous.beat != beat: return _fail(&"caption_publication_conflict")
@@ -226,11 +229,10 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 				and previous_id.trim_prefix("caption:").is_valid_int() \
 				and int(publication_id.trim_prefix("caption:")) <= int(previous_id.trim_prefix("caption:")):
 			return _fail(&"caption_publication_expired")
-	if not _registered.has(beat.beat_id): return _fail(&"caption_beat_unregistered")
-	if _registered[beat.beat_id] != beat: return _fail(&"caption_registration_mismatch")
+	if admitted == null: return _fail(&"caption_beat_unregistered")
+	if admitted != beat: return _fail(&"caption_registration_mismatch")
 	var session := check_session_view(session_token, beat.owning_entry_id, occurrence_id)
 	if not session.ok: return session
-	var admitted: Dictionary = _registered[beat.beat_id]
 	var row := {"publication_id": publication_id, "beat": admitted}
 	var publication := {"beat": admitted, "ordinal": 0 if _scene else _sequence.size()}
 	if _scene:
@@ -241,9 +243,8 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 	if _scene:
 		_sequence = []
 		_published = {}
-		var frame_key := scene_frame_key(occurrence_id, beat.owning_entry_id)
-		var frame: Dictionary = _entry_contexts[frame_key]
-		_entry_contexts = {frame_key: frame}
+		if _entry_contexts.size() > 1:
+			_entry_contexts = {scene_frame_key(occurrence_id, beat.owning_entry_id): session.value}
 	if _scene and publication_id.begins_with("caption:") and publication_id.trim_prefix("caption:").is_valid_int():
 		_publication_serial = maxi(_publication_serial, int(publication_id.trim_prefix("caption:")))
 	if _sequence.is_read_only(): _sequence = _sequence.duplicate()
