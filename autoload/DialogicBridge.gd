@@ -2605,17 +2605,21 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 		var scene: Dictionary = {}
 		var presentation_autosave := false
 		if departing:
-			scene = prepared.source_input.scene.duplicate()
+			scene = prepared.source_input.scene
+			var changes := {}
 			var art_owner := preload("res://scripts/data/ArtManifest.gd")
 			var previous: Dictionary = scene.get("presentation", {})
 			if previous.is_empty() and not node.get("presentation_commands", []).is_empty():
 				previous = art_owner.make_scene_presentation(scene.entry_id)
 			var visual := art_owner.apply_presentation_commands(node.get("presentation_commands", []), previous)
 			if not visual.ok: return visual
-			if not visual.value.state.is_empty(): scene["presentation"] = visual.value.state
+			if not visual.value.state.is_empty() and not is_same(scene.get("presentation"), visual.value.state):
+				changes["presentation"] = visual.value.state
 			presentation_autosave = visual.value.autosave
 			for cue: Dictionary in node.get("audio_cues", []):
-				if cue.kind == "music": scene["music_plan_id"] = cue.id
+				if cue.kind == "music": changes["music_plan_id"] = cue.id
+			if changes.get("music_plan_id") == scene.get("music_plan_id"): changes.erase("music_plan_id")
+			if not changes.is_empty(): scene = scene.merged(changes, true)
 			READ_ONLY.freeze(scene)
 		_active_entry.make_read_only()
 		_scene_playable = {"native_token": native.value, "scene": scene, "checkpoint": target_checkpoint,

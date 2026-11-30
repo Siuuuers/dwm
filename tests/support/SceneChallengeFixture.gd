@@ -62,7 +62,7 @@ class Authority extends RefCounted:
 		if presentation_held: return {"ok": false, "code": &"event_presentation_held"}
 		var detached := candidate.duplicate(true)
 		detached.erase("physical_token")
-		return {"ok": detached == command and registration == bundle, "code": &"TEST.admission", "value": {}}
+		return {"ok": detached == command and registration == bundle, "code": &"TEST.admission", "value": command}
 	func validate_scene_challenge_end(_candidate: Dictionary) -> Dictionary:
 		return {"ok": held_end, "code": &"TEST.end_not_held", "value": {}}
 	func capture_scene_challenge_closure(_context: Dictionary) -> Dictionary:

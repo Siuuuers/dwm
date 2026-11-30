@@ -27,7 +27,7 @@ func begin(request: Dictionary) -> Dictionary:
 		return _fail(&"invalid_scene_challenge_command", "", {})
 	var admitted := _physical_owner.begin_physical(request)
 	if not admitted.ok: return admitted
-	var command := request.merged({"physical_token": admitted.value.physical_token}, true)
+	var command: Dictionary = admitted.value.command.merged({"physical_token": admitted.value.physical_token}, true)
 	READ_ONLY.freeze(command)
 	_commands[str(command.completion_transaction_id)] = command
 	return _ok({"presentation_command": command})

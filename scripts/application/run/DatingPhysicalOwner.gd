@@ -369,9 +369,10 @@ func _begin_scene(command: Dictionary) -> Dictionary:
 			return _fail(&"scene_challenge_record_conflict")
 		_record = stored
 		_scene_first_reveal_cell = -1
-	_admitted_command = command
+	_admitted_command = admitted.value
 	READ_ONLY.freeze(_admitted_command)
-	return _ok({"physical_token": _token(command.completion_transaction_id, command.command_sha256), "command_sha256": command.command_sha256})
+	return _ok({"physical_token": _token(command.completion_transaction_id, command.command_sha256), "command_sha256": command.command_sha256,
+		"command": _admitted_command})
 
 func _pull_scene(token: String) -> Dictionary:
 	if not _scene_command(): return _fail(&"scene_challenge_unadmitted")
