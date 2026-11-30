@@ -59,6 +59,8 @@ missing targets and malformed declarations with source locations.
 
 ## Artwork and checkpoints
 
+Place every artwork change and checkpoint arrival in the DTL timeline. The art catalogue supplies reusable assets and layout presets.
+
 ```text
 # art scene draft.reading.early
 # art background picture3
