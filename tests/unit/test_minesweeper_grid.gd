@@ -675,6 +675,19 @@ func test_mouse_press_submits_once_and_release_or_drag_off_submits_nothing_more(
 	grid._gui_input(right)
 	assert_signal_emitted_with_parameters(grid,"cell_action_requested",[&"flag",0,7])
 	assert_signal_emit_count(grid,"cell_action_requested",2)
+	var motion := InputEventMouseMotion.new()
+	motion.device = 0
+	motion.position = Vector2(60,10)
+	grid._gui_input(motion)
+	assert_false(grid.cell_nodes[0].pressed)
+	assert_true(grid.cell_nodes[1].hovered)
+	motion.position.x += 4
+	grid._gui_input(motion)
+	assert_true(grid.cell_nodes[1].hovered)
+	motion.position = Vector2(10,10)
+	grid._gui_input(motion)
+	assert_true(grid.cell_nodes[0].hovered)
+	assert_false(grid.cell_nodes[1].hovered)
 	right.pressed = false
 	grid._gui_input(right)
 	assert_signal_emit_count(grid,"cell_action_requested",2)
