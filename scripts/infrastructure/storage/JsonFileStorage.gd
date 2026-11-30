@@ -327,26 +327,27 @@ func _reconcile(relative_path: String, validator: Callable) -> Dictionary:
 		return _reconcile_revision(relative_path, validator, revision_marker["value"])
 	if _file_ops.call(&"exists", _revision_prior_path(relative_path)):
 		return _fatal(&"indeterminate_transaction", "Unowned opaque prior was preserved")
-	var family := _classify_family(relative_path, validator)
-	var marker: Dictionary = family["marker"]
-	if marker["state"] == &"invalid":
-		return _fatal(&"indeterminate_transaction", "Transaction marker is corrupt; artifacts were preserved")
-	if marker["state"] == &"valid":
-		var document: Dictionary = marker["value"]
-		if document["operation"] == "delete":
-			return _finish_delete(relative_path)
-		return _reconcile_write(relative_path, validator, family, document)
-	var final: Dictionary = family["final"]
-	var next: Dictionary = family["next"]
-	var backup: Dictionary = family["backup"]
-	if final["state"] == &"valid":
-		if next["state"] != &"absent":
+	var final := _classify_document(_path(relative_path), validator)
+	if revision_marker.state == &"valid" or _file_ops.call(&"exists", _marker_path(relative_path)):
+		var family := {"final": final, "next": _classify_document(_next_path(relative_path), validator),
+			"backup": _classify_document(_backup_path(relative_path), validator)}
+		var marker := _classify_marker(_marker_path(relative_path), relative_path)
+		if marker.state == &"invalid":
+			return _fatal(&"indeterminate_transaction", "Transaction marker is corrupt; artifacts were preserved")
+		if marker.state == &"valid":
+			var document: Dictionary = marker.value
+			if document.schema_version == 2: return _reconcile_revision(relative_path, validator, document)
+			if document.operation == "delete": return _finish_delete(relative_path)
+			return _reconcile_write(relative_path, validator, family, document)
+	var has_next: bool = _file_ops.call(&"exists", _next_path(relative_path))
+	if final.state == &"valid":
+		if has_next:
 			var remove_next: Dictionary = _file_ops.call(&"remove_path", _next_path(relative_path))
 			if not remove_next.get("ok", false):
 				return remove_next
 		_set_lease(relative_path, final)
 		return {"ok": true, "exists": true, "value": final["value"], "hash": final["hash"], "text": final["text"]}
-	if final["state"] == &"absent" and next["state"] == &"absent" and backup["state"] == &"absent":
+	if final.state == &"absent" and not has_next and not _file_ops.call(&"exists", _backup_path(relative_path)):
 		_set_absent_lease(relative_path)
 		return {"ok": true, "exists": false}
 	return _fatal(&"indeterminate_transaction", "Unowned or invalid transaction artifacts were preserved")
@@ -571,14 +572,6 @@ func _finish_delete(relative_path: String) -> Dictionary:
 		return _fatal(&"indeterminate_commit", "Delete won but marker cleanup must retry")
 	_set_absent_lease(relative_path)
 	return {"ok": true, "exists": false}
-
-func _classify_family(relative_path: String, validator: Callable) -> Dictionary:
-	return {
-		"final": _classify_document(_path(relative_path), validator),
-		"next": _classify_document(_next_path(relative_path), validator),
-		"backup": _classify_document(_backup_path(relative_path), validator),
-		"marker": _classify_marker(_marker_path(relative_path), relative_path),
-	}
 
 func _classify_document(path: String, validator: Callable) -> Dictionary:
 	if not _file_ops.call(&"exists", path):

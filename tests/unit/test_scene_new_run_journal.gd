@@ -27,8 +27,8 @@ func test_completed_creation_proof_reads_only_the_referenced_record() -> void:
 	var tx: String = started.transaction_id
 	var allocation: Dictionary = fixture.issuer.capture_root().value.allocation_receipts[tx]
 	var profile := FIXTURE.profile_material(fixture.profile.get_profile_snapshot(), allocation, 0)
-	var snapshot: Dictionary = fixture.manager.get_latest_stable_checkpoint().value.bundle.snapshot
-	snapshot.lifecycle["scene_assignment"] = profile.scene_assignment.receipt
+	var snapshot: Dictionary = fixture.manager.get_latest_stable_checkpoint().value.bundle.snapshot.duplicate()
+	snapshot.lifecycle = snapshot.lifecycle.merged({"scene_assignment": profile.scene_assignment.receipt}, true)
 	var bundle: Dictionary = fixture.manager._scene_new_run_bundle
 	var reading: Dictionary = fixture.bridge._build_current_scene_initial_checkpoint(snapshot.scene, bundle)
 	assert_true(reading.ok, str(reading))

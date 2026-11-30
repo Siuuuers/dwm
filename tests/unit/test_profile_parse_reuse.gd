@@ -48,10 +48,15 @@ func test_reopened_profile_can_stage_captions_independently_of_cached_json() -> 
 	assert_eq(parsed, profile)
 	assert_same(manager._profile_text_validator(text).value, parsed)
 
-func test_atomic_write_validates_each_distinct_text_once_and_next_write_revalidates() -> void:
+func test_atomic_write_reuses_admitted_output_and_revalidates_persisted_text() -> void:
 	var manager: Node = autofree(CountingProfile.new())
+	var profile := SCHEMA.make_defaults()
+	var draw := preload("res://scripts/domain/relationship/PairDeckDraw.gd").prepare_scene_assignment({}, "run.first", "creation.first", 0)
+	assert_true(draw.ok)
+	profile.pair_deck_draws["run.first"] = draw.value
 	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new(
-		"profile-write-reuse", preload("res://tests/support/FakeFileOps.gd").new())
+		"profile-write-reuse", preload("res://tests/support/FakeFileOps.gd").new({
+			"profile-write-reuse/profile.json": _text(profile).to_utf8_buffer()}))
 	assert_true(manager.initialize(storage).ok)
 	for volume: float in [0.25, 0.5]:
 		var previous: String = storage.read_text("profile.json").value
@@ -60,12 +65,12 @@ func test_atomic_write_validates_each_distinct_text_once_and_next_write_revalida
 		var current: String = storage.read_text("profile.json").value
 		assert_ne(current, previous)
 		assert_eq(manager.validated_texts.count(previous), 1)
-		assert_eq(manager.validated_texts.count(current), 1)
+		assert_eq(manager.validated_texts.count(current), 0, "the canonical output is already schema-checked")
 		for text: String in manager.validated_texts:
 			assert_eq(manager.validated_texts.count(text), 1)
 		var admitted: Dictionary = storage.reconcile("profile.json", manager._profile_text_validator)
 		assert_true(admitted.ok)
-		assert_eq(manager.validated_texts.count(current), 2)
+		assert_eq(manager.validated_texts.count(current), 1)
 		assert_eq(admitted.value, manager.get_profile_snapshot())
 		assert_true(admitted.value.preferences.audio.is_read_only())
 		assert_eq(manager.get_preference(&"preferences.audio.music_volume"), volume)

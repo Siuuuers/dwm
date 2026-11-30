@@ -212,6 +212,7 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 	var validation := SCHEMA.check(candidate)
 	if not validation.get("ok", false):
 		return validation
+	var validated_texts := {}
 	var draws: Dictionary = candidate.pair_deck_draws
 	var has_scene_draws := false
 	for run_id: String in draws:
@@ -230,6 +231,7 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 			var stored_profile: Dictionary = _profile_text_validator(str(stored.value.get("text", "")))
 			if not stored_profile.ok or not _same_scene_assignments(draws, stored_profile.value.pair_deck_draws):
 				return _failure(&"scene_assignment_joint_new_run_required", "Silent adoption cannot persist an uncommitted assignment")
+			validated_texts[stored.value.text] = true
 	if not allow_library_reset and not _preserves_dialogue_library(_profile.dialogue_library, candidate.dialogue_library):
 		return _failure(&"dialogue_library_rewind", "Only Clear Dialogue Library or full Profile reset may remove discoveries")
 	if not allow_visited_reset and not CAPTION_WITNESSES.preserves(_profile.witnessed_caption_variants, candidate.witnessed_caption_variants):
@@ -246,7 +248,7 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 			if not _preserves_presentation_chronology(_profile, candidate):
 				return _failure(&"presentation_chronology_rewrite", "First-witness order and unknown legacy provenance cannot be rewritten")
 	var old := _profile
-	var persisted := _persist_candidate(candidate)
+	var persisted := _persist_candidate(candidate, validated_texts, true)
 	if not persisted.get("ok", false):
 		if persisted.get("fatal", false) or persisted.get("code") == &"indeterminate_commit":
 			_mutation_blocked = true
@@ -999,11 +1001,13 @@ func _commit_prepared_reset(candidate: Dictionary, section: StringName, expected
 	return result
 
 
-func _persist_candidate(candidate: Dictionary) -> Dictionary:
+func _persist_candidate(candidate: Dictionary, validated_texts: Dictionary = {}, schema_checked: bool = false) -> Dictionary:
 	var emitted: Dictionary = WRITER.stringify(candidate)
 	if not emitted.get("ok", false):
 		return emitted
-	var validator := _write_profile_text_validator.bind({})
+	# Canonical encoding preserves the checked values and numeric types in these exact bytes.
+	if schema_checked or SCHEMA.check(candidate).ok: validated_texts[emitted.value] = true
+	var validator := _write_profile_text_validator.bind(validated_texts)
 	var written: Dictionary = _storage.call(&"write_atomic", "profile.json", emitted["value"], validator)
 	if written.ok: _reading_history_dirty = false
 	return written
