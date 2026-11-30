@@ -32,6 +32,21 @@ func test_exact_definition_fields_and_fact_ownership() -> void:
 	alias.messages[0].friend_id = &"lavinia"
 	assert_false(STATE.validate_scene_definitions(alias).ok)
 
+func test_nested_registration_selects_its_own_contact_text() -> void:
+	var manifest := preload("res://scripts/narrative/DialogicEntryManifest.gd")
+	var outer := STATE.capture_scene_definitions(fixture.registration)
+	var bundle: Dictionary = manifest.scene_registration().value.duplicate(true)
+	bundle.contact_definitions.messages[0].texts.en = "Another registered message."
+	var scope := preload("res://tests/support/SceneValidationScope.gd").new()
+	scope.install(true)
+	var selected := manifest.configure_test_scene_registration(bundle)
+	assert_true(selected.ok, str(selected))
+	if selected.ok:
+		var inner := STATE.capture_scene_definitions(selected.value)
+		assert_eq(inner.value.messages["TEST.message"].texts.en, "Another registered message.")
+	scope.restore()
+	assert_same(STATE.capture_scene_definitions(fixture.registration), outer)
+
 func test_message_read_reply_resolve_only_actual_committed_receipts() -> void:
 	assert_true(fixture.emit_message().ok)
 	assert_false(STATE.validate_scene_facts(fixture.contacts, ["TEST.fact.read"], fixture.registration, fixture.issuer).ok)
