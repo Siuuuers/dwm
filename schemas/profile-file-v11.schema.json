@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DWM profile.json file v11",
-  "description": "ProfileFile writes version 11 for a nonempty caption witness ledger and version 10 for an empty ledger. The remaining fields retain their expanded version 10 representation.",
+  "description": "Previous compact Profile files use version 11 for a nonempty caption witness ledger. The remaining fields retain their expanded version 10 representation.",
   "type": "object",
   "additionalProperties": false,
   "required": [

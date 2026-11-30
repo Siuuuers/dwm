@@ -327,3 +327,22 @@ Full launch was measured separately at intermediate revision 6c519044. Each buil
 The runtime retains saved data created by the retired producers. The compatibility checks cover an archived Gallery/Profile, current title creation and fresh-process Load, captured Contacts and Shop transactions, and interrupted loads with original autosave and issuer hashes. [Retired runtime writers](../../../retired-features/calendar-profile-and-round-writers.md)
 
 The integrated follow-up removed two more sites, leaving 59 explicit shallow calls and zero explicit deep calls. On a Linux player file with 125 receipts, preparing and committing the next Scene day fell from a median 6.708 ms to 3.880 ms over ten alternating pairs. Both implementations wrote the same 57,195 bytes and reopened each other's file. Gallery acknowledgment of the last of 1,666 registered captions fell from 51.21 to 4.97 ms on first write and from 44.17 to 0.063 ms on repeat across eight matched samples. Both improvements remove work from a real player operation. Two copies retained in the issuer preserve old diagnostic snapshots across writes. The normal startup and day-advance paths no longer request those snapshots.
+
+### Standalone Profile v12
+
+The recorded week includes 836 visited lines. Each line also has a witness for its ordinary caption. In version 12, the file stores the line ID once. The decoder derives the owner and beat from that ID and restores the recorded default revision. A shorter list identifies either the lines with ordinary witnesses or the exceptions, in visit order. Unusual owners, revisions and additional variants are stored explicitly. These rules work offline after the installed story changes.
+
+The runtime keeps the visit order and verifies a digest of the complete set of exact witness IDs. It can still read v10 and v11. An empty witness ledger keeps its v10 representation. A nonempty ledger uses v12 on the next physical Profile write. A v11-only build cannot load v12. Recovery still uses the original bytes of any in-flight transaction.
+
+The compatibility checks included a visited-only line, two variants on the same line, a historical-only line, and older slots reopened after later discoveries. Separate processes resumed interrupted writes on both sides of Profile publication. An additional probe started from a completed-week v12 file, applied the exact v10 bytes required by an existing New Run journal, then returned to v12 on a preference change. All 836 witnesses and the journaled assignment survived.
+
+| Linux physical Profile operation | Previous v11 | v12 |
+| --- | ---: | ---: |
+| Completed-week file with 836 witnesses | 47,976 B | 20,058 B |
+| First open of that file in a fresh process | 54.699 ms | 37.805 ms |
+| Change and persist one preference | 21.812 ms | 14.316 ms |
+| Flush 21 staged captions | 49.237 ms | 40.110 ms |
+| Small Challenge file with 5 witnesses | 3,399 B | 3,108 B |
+| Change and persist one preference in that file | 4.773 ms | 4.763 ms |
+
+Godot 4.6.3 ran both versions on Linux with local filesystem storage and alternating build order. Medians use five measured pairs following two warm-up pairs. The timing includes the real filesystem transaction. Repeating an already saved preference skipped the disk write in both builds (89 and 94 µs on the completed week). An independent JSON comparison reconstructed all witness hashes and matched every logical field in 32 pairs of files. This benchmark measured Profile operations only. [Individual samples in microseconds](profile-v12-timings.tsv)

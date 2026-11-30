@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DWM profile.json file v12",
+  "description": "ProfileFile writes version 12 for a nonempty caption witness ledger and version 10 for an empty ledger. A standard witness takes the entry ID between the line. prefix and the final dot in its visited line ID. Its beat ID is beat. followed by the whole line ID. Its signature contains variant_id equal to that beat ID and content_revision equal to the string 1. The remaining fields retain their expanded version 10 representation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "gallery_unlocks",
+    "gallery_transaction_receipts",
+    "visited_line_ids",
+    "witnessed_caption_variants",
+    "dialogue_library",
+    "displayed_artwork_ids",
+    "preferences",
+    "input_mappings",
+    "controls_bindings",
+    "controls_import_pending",
+    "migration_receipts",
+    "legacy_preferences_v1",
+    "pair_form_witness_receipts",
+    "dating_attempts",
+    "observer_evidence",
+    "pair_deck_draws",
+    "reached_presentations",
+    "reached_presentation_chronology"
+  ],
+  "properties": {
+    "schema_version": {"const": 12},
+    "gallery_unlocks": {"$ref": "profile.schema.json#/properties/gallery_unlocks"},
+    "gallery_transaction_receipts": {"$ref": "profile.schema.json#/properties/gallery_transaction_receipts"},
+    "visited_line_ids": {"$ref": "profile.schema.json#/properties/visited_line_ids"},
+    "witnessed_caption_variants": {"$ref": "#/$defs/captionLedger"},
+    "dialogue_library": {"$ref": "profile.schema.json#/properties/dialogue_library"},
+    "displayed_artwork_ids": {"$ref": "profile.schema.json#/properties/displayed_artwork_ids"},
+    "preferences": {"$ref": "profile.schema.json#/properties/preferences"},
+    "input_mappings": {"$ref": "profile.schema.json#/properties/input_mappings"},
+    "controls_bindings": {"$ref": "profile.schema.json#/properties/controls_bindings"},
+    "controls_import_pending": {"$ref": "profile.schema.json#/properties/controls_import_pending"},
+    "migration_receipts": {"$ref": "profile.schema.json#/properties/migration_receipts"},
+    "legacy_preferences_v1": {"$ref": "profile.schema.json#/properties/legacy_preferences_v1"},
+    "pair_form_witness_receipts": {"$ref": "profile.schema.json#/properties/pair_form_witness_receipts"},
+    "dating_attempts": {"$ref": "profile.schema.json#/properties/dating_attempts"},
+    "observer_evidence": {"$ref": "profile.schema.json#/properties/observer_evidence"},
+    "pair_deck_draws": {"$ref": "profile.schema.json#/properties/pair_deck_draws"},
+    "reached_presentations": {"$ref": "profile.schema.json#/properties/reached_presentations"},
+    "reached_presentation_chronology": {"$ref": "profile.schema.json#/properties/reached_presentation_chronology"}
+  },
+  "$defs": {
+    "captionLedger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extra", "sha256"],
+      "oneOf": [{"required": ["standard"]}, {"required": ["without_standard"]}],
+      "properties": {
+        "standard": {
+          "$ref": "profile.schema.json#/properties/visited_line_ids",
+          "description": "Visited lines with a standard witness, in visit order. The writer uses this list when fewer than half of the visited lines have a standard witness."
+        },
+        "without_standard": {
+          "$ref": "profile.schema.json#/properties/visited_line_ids",
+          "description": "Visited lines without a standard witness, in visit order. All other visited lines have a standard witness."
+        },
+        "extra": {
+          "type": "array",
+          "description": "Additional exact witnesses in ascending witness ID order. A line can have multiple witnesses.",
+          "items": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Line ID, owning entry ID, beat ID and complete presentation signature.",
+            "prefixItems": [
+              {"$ref": "#/$defs/id"}, {"$ref": "#/$defs/id"}, {"$ref": "#/$defs/id"},
+              {"type": "object", "minProperties": 1}
+            ]
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of all sorted lowercase hexadecimal witness IDs concatenated as ASCII with no separators."
+        }
+      }
+    },
+    "id": {"type": "string", "minLength": 1}
+  }
+}

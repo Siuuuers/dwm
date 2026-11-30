@@ -29,12 +29,12 @@ func test_legacy_reads_keep_the_original_document_and_empty_writes_stay_small() 
 func test_exact_witnesses_round_trip_in_canonical_order_independent_of_content_registry() -> void:
 	var profile := _profile([HISTORICAL, STANDARD])
 	var disk: Dictionary = FILE.encode(profile).value
-	assert_eq(disk.schema_version, 11)
+	assert_eq(disk.schema_version, FILE.DISK_VERSION)
 	assert_eq(profile.schema_version, 10)
 	assert_eq(disk, FILE.encode(_profile([STANDARD, HISTORICAL])).value)
-	var rows: Array = disk.witnessed_caption_variants.rows
-	assert_has(rows, [STANDARD.owning_entry_id, STANDARD.line_id])
-	assert_has(rows, [HISTORICAL.owning_entry_id, HISTORICAL.line_id, HISTORICAL.beat_id, HISTORICAL.presentation_signature])
+	var packed: Dictionary = disk.witnessed_caption_variants
+	assert_eq(packed.without_standard, ["unwitnessed-line"])
+	assert_eq(packed.extra, [[HISTORICAL.line_id, HISTORICAL.owning_entry_id, HISTORICAL.beat_id, HISTORICAL.presentation_signature]])
 	var restored := FILE.decode(disk)
 	assert_true(restored.ok, str(restored))
 	assert_eq(restored.value, profile)
@@ -45,31 +45,71 @@ func test_invalid_logical_key_is_never_replaced_by_derived_identity() -> void:
 	var profile := _profile([])
 	profile.witnessed_caption_variants["0".repeat(64)] = HISTORICAL
 	assert_false(FILE.encode(profile).ok)
+	var invalid_visit := _profile([STANDARD])
+	invalid_visit.visited_line_ids.clear()
+	assert_false(FILE.encode(invalid_visit).ok)
 
 
-func test_damaged_duplicated_and_noncanonical_rows_fail_without_replacing_witnesses() -> void:
-	var disk: Dictionary = FILE.encode(_profile([STANDARD])).value
+func test_visited_only_and_custom_only_lines_preserve_order_and_exact_evidence() -> void:
+	var custom := HISTORICAL.merged({"line_id": "line.Old.branch.last", "owning_entry_id": "other"}, true)
+	var profile := _profile([STANDARD, HISTORICAL, custom])
+	profile.visited_line_ids = [custom.line_id, "older visit", STANDARD.line_id]
+	var disk: Dictionary = FILE.encode(profile).value
+	assert_eq(disk.witnessed_caption_variants.standard, [STANDARD.line_id])
+	assert_eq(FILE.decode(disk).value, profile)
+	disk.visited_line_ids = ["older visit", STANDARD.line_id, custom.line_id]
+	var reordered: Dictionary = FILE.decode(disk).value
+	assert_eq(reordered.witnessed_caption_variants, profile.witnessed_caption_variants)
+	assert_eq(reordered.visited_line_ids, disk.visited_line_ids)
+
+
+func test_damaged_checksum_missing_visits_and_repeated_extra_variants_fail() -> void:
+	var disk: Dictionary = FILE.encode(_profile([STANDARD, HISTORICAL])).value
 	var packed: Dictionary = disk.witnessed_caption_variants
-	var original: Array = packed.rows[0]
-	for malformed: Variant in [[["Day2", STANDARD.line_id]], [original, original], [["Day1"]], [42],
-			[[STANDARD.owning_entry_id, STANDARD.line_id, STANDARD.beat_id, STANDARD.presentation_signature]]]:
-		packed.rows = malformed
+	var original: Array = packed.extra[0]
+	for malformed: Variant in [[original, original], [["line", "owner"]], [[42, "owner", "beat", {}]],
+			[[STANDARD.line_id, STANDARD.owning_entry_id, STANDARD.beat_id, STANDARD.presentation_signature]]]:
+		packed.extra = malformed
 		assert_false(FILE.decode(disk).ok, str(malformed))
-	packed.rows = [original]
+	packed.extra = [original]
+	for missing: Variant in [["unknown"], ["unwitnessed-line", "unwitnessed-line"], [], [7]]:
+		packed.without_standard = missing
+		assert_false(FILE.decode(disk).ok, str(missing))
+	packed.without_standard = ["unwitnessed-line"]
 	packed.sha256 = "0".repeat(64)
 	assert_false(FILE.decode(disk).ok)
-	var two: Dictionary = FILE.encode(_profile([STANDARD, HISTORICAL])).value
-	two.witnessed_caption_variants.rows.reverse()
-	assert_false(FILE.decode(two).ok)
 
-func test_first_ordinary_write_migrates_a_legacy_file_and_keeps_its_backup_restorable() -> void:
+
+func _v11(logical: Dictionary) -> Dictionary:
+	return logical.merged({"schema_version": 11, "witnessed_caption_variants": {
+		"rows": [["Day1", "line.Day1.one"], ["retired", "line.Day1.one", "release-1", HISTORICAL.presentation_signature]],
+		"sha256": "a62d33ec44db683fc3ad1f37502097d3d7773d77f9bc8ea892ce4adacbf1df18"}}, true)
+
+
+func test_previous_compact_file_requires_the_original_rows_order_and_checksum() -> void:
+	var logical := _profile([STANDARD, HISTORICAL])
+	var disk := _v11(logical)
+	assert_eq(FILE.decode(disk).value, logical)
+	disk.witnessed_caption_variants.rows.reverse()
+	assert_false(FILE.decode(disk).ok)
+	disk.witnessed_caption_variants.rows.reverse()
+	disk.witnessed_caption_variants.sha256 = "0".repeat(64)
+	assert_false(FILE.decode(disk).ok)
+
+
+func test_next_write_migrates_both_old_versions_and_keeps_backups_restorable() -> void:
+	var logical := _profile([STANDARD, HISTORICAL])
+	for prior in [logical, _v11(logical)]:
+		_check_migration(prior, logical)
+
+
+func _check_migration(prior: Dictionary, legacy: Dictionary) -> void:
 	var manager_script := preload("res://autoload/ProfileManager.gd")
 	var storage_script := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 	var files_script := preload("res://tests/support/FakeFileOps.gd")
 	var writer := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 	var reader := preload("res://scripts/validation/StrictJson.gd")
-	var legacy := _profile([STANDARD, HISTORICAL])
-	var original: PackedByteArray = writer.stringify(legacy).value.to_utf8_buffer()
+	var original: PackedByteArray = writer.stringify(prior).value.to_utf8_buffer()
 	var path := "migration/profile.json"
 	var files := files_script.new({path: original})
 	var storage := storage_script.new("migration", files)
@@ -79,13 +119,14 @@ func test_first_ordinary_write_migrates_a_legacy_file_and_keeps_its_backup_resto
 	if not loaded.ok: return
 	assert_eq(loaded.value, legacy)
 	assert_eq(files.read_bytes(path).value, original)
-	var saved: Dictionary = manager.set_preference(&"preferences.accessibility.high_contrast", legacy.preferences.accessibility.high_contrast)
+	var contrast: bool = legacy.preferences.accessibility.high_contrast
+	var saved: Dictionary = manager.set_preference(&"preferences.accessibility.high_contrast", contrast if prior.schema_version == 10 else not contrast)
 	assert_true(saved.ok, str(saved))
 	if not saved.ok: return
 	var bytes: PackedByteArray = files.read_bytes(path).value
 	var disk := reader.parse_object(bytes.get_string_from_utf8())
 	assert_eq(disk.value.schema_version, FILE.DISK_VERSION)
-	assert_lt(bytes.size(), original.size())
+	if prior.schema_version == 10: assert_lt(bytes.size(), original.size())
 	var backup: PackedByteArray = files.read_bytes(path + ".bak").value
 	assert_eq(backup, original)
 	var reopened: Node = autofree(manager_script.new())

@@ -1,14 +1,14 @@
 extends RefCounted
 
 const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
-const DISK_VERSION := 11
+const DISK_VERSION := 12
 const PROFILE_VERSION := 10
 
 
 static func encode(profile: Dictionary) -> Dictionary:
 	if typeof(profile.get("schema_version")) != TYPE_INT or profile.schema_version != PROFILE_VERSION:
 		return {"ok": false, "code": &"unsupported_profile_schema", "path": "schema_version"}
-	var checked := LEDGER.validate(profile.get("witnessed_caption_variants"))
+	var checked := preload("res://scripts/profile/ProfileSchema.gd").check(profile)
 	if not checked.ok: return checked
 	return _encode_validated(profile)
 
@@ -18,21 +18,72 @@ static func _encode_validated(profile: Dictionary) -> Dictionary:
 	if ledger.is_empty(): return {"ok": true, "value": profile}
 	var ids: Array = ledger.keys()
 	ids.sort()
-	var rows := []
+	var standard := {}
+	var extra := []
 	for id: String in ids:
 		var beat: Dictionary = ledger[id]
-		var row := [beat.owning_entry_id, beat.line_id]
-		if not _short_form(beat):
-			row.append(beat.beat_id)
-			row.append(beat.presentation_signature)
-		rows.append(row)
-	return {"ok": true, "value": profile.merged({"schema_version": DISK_VERSION,
-		"witnessed_caption_variants": {"rows": rows, "sha256": "".join(ids).sha256_text()}}, true)}
+		if _short_form(beat) and beat.owning_entry_id == _line_owner(beat.line_id):
+			standard[beat.line_id] = true
+		else:
+			extra.append([beat.line_id, beat.owning_entry_id, beat.beat_id, beat.presentation_signature])
+	var list_standard: bool = standard.size() * 2 < profile.visited_line_ids.size()
+	var listed := []
+	for line: String in profile.visited_line_ids:
+		if standard.has(line) == list_standard: listed.append(line)
+	var packed := {"extra": extra, "sha256": "".join(ids).sha256_text()}
+	packed["standard" if list_standard else "without_standard"] = listed
+	return {"ok": true, "value": profile.merged({"schema_version": DISK_VERSION, "witnessed_caption_variants": packed}, true)}
+
+
+static func _line_owner(line: String) -> String:
+	var end := line.rfind(".")
+	return line.substr(5, end - 5) if end > 5 and line.begins_with("line.") else ""
 
 
 static func decode(raw: Dictionary) -> Dictionary:
-	if typeof(raw.get("schema_version")) != TYPE_INT or raw.schema_version != DISK_VERSION:
-		return {"ok": true, "value": raw}
+	if typeof(raw.get("schema_version")) != TYPE_INT: return {"ok": true, "value": raw}
+	if raw.schema_version == 11: return _decode_v11(raw)
+	if raw.schema_version != DISK_VERSION: return {"ok": true, "value": raw}
+	var packed: Variant = raw.get("witnessed_caption_variants")
+	if not packed is Dictionary or packed.size() != 3 \
+			or not packed.get("extra") is Array or not packed.get("sha256") is String or not raw.get("visited_line_ids") is Array:
+		return _invalid()
+	var list_standard: bool = packed.has("standard")
+	var listed: Variant = packed.get("standard" if list_standard else "without_standard")
+	if not listed is Array: return _invalid()
+	var ledger := {}
+	var next_listed := 0
+	for line: Variant in raw.visited_line_ids:
+		if not line is String: return _invalid()
+		var marked: bool = next_listed < listed.size() and is_same(listed[next_listed], line)
+		if marked: next_listed += 1
+		if marked != list_standard: continue
+		var owner := _line_owner(line)
+		if owner.is_empty(): return _invalid()
+		var beat_id: String = "beat." + line
+		var beat := {"owning_entry_id": owner, "line_id": line, "beat_id": beat_id,
+			"presentation_signature": {"content_revision": "1", "variant_id": beat_id}}
+		var described := LEDGER.describe(beat)
+		if not described.ok: return _invalid()
+		ledger[described.value.witness_id] = beat
+	if next_listed != listed.size(): return _invalid()
+	var last_extra := ""
+	for row: Variant in packed.extra:
+		if not row is Array or row.size() != 4: return _invalid()
+		var beat := {"line_id": row[0], "owning_entry_id": row[1], "beat_id": row[2], "presentation_signature": row[3]}
+		var described := LEDGER.describe(beat)
+		if not described.ok or (_short_form(beat) and beat.owning_entry_id == _line_owner(beat.line_id)): return _invalid()
+		var id: String = described.value.witness_id
+		if id <= last_extra: return _invalid()
+		last_extra = id
+		ledger[id] = beat
+	var ids := ledger.keys()
+	ids.sort()
+	if ledger.is_empty() or "".join(ids).sha256_text() != packed.sha256: return _invalid()
+	return {"ok": true, "value": raw.merged({"schema_version": PROFILE_VERSION, "witnessed_caption_variants": ledger}, true)}
+
+
+static func _decode_v11(raw: Dictionary) -> Dictionary:
 	var packed: Variant = raw.get("witnessed_caption_variants")
 	if not packed is Dictionary or packed.size() != 2 or not packed.get("rows") is Array \
 			or packed.rows.is_empty() or not packed.get("sha256") is String:
