@@ -418,6 +418,7 @@ func test_skip_checks_mutation_custody_before_reveal_or_profile_write() -> void:
 
 func test_skip_checks_fatal_acknowledgement_latch_before_reveal() -> void:
 	var wired := _wired([[LINE_A, "text"]], POLICY.READ_ONLY)
+	remove_child(_bridge) # A simulated Profile failure must stay outside the application error UI.
 	wired.profile.failure_result = {"ok": false, "code": &"indeterminate_commit", "fatal": true}
 	var proof: Dictionary = _bridge.capture_current_line_presentation_frontier()
 	var failed: Dictionary = _bridge.acknowledge_current_line_presentation(proof)
@@ -430,6 +431,7 @@ func test_skip_checks_fatal_acknowledgement_latch_before_reveal() -> void:
 
 func test_fatal_acknowledgement_latch_survives_frontier_replacement_until_profile_rebind() -> void:
 	var wired := _wired([[LINE_A, "text"]], POLICY.READ_ONLY)
+	remove_child(_bridge) # A simulated Profile failure must stay outside the application error UI.
 	if not _has_presentation_acknowledgement_surface(): return
 	var adapter: RefCounted = wired["adapter"]
 	var profile: Node = wired["profile"]
