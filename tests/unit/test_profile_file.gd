@@ -61,3 +61,34 @@ func test_damaged_duplicated_and_noncanonical_rows_fail_without_replacing_witnes
 	var two: Dictionary = FILE.encode(_profile([STANDARD, HISTORICAL])).value
 	two.witnessed_caption_variants.rows.reverse()
 	assert_false(FILE.decode(two).ok)
+
+func test_first_ordinary_write_migrates_a_legacy_file_and_keeps_its_backup_restorable() -> void:
+	var manager_script := preload("res://autoload/ProfileManager.gd")
+	var storage_script := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
+	var files_script := preload("res://tests/support/FakeFileOps.gd")
+	var writer := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+	var reader := preload("res://scripts/validation/StrictJson.gd")
+	var legacy := _profile([STANDARD, HISTORICAL])
+	var original: PackedByteArray = writer.stringify(legacy).value.to_utf8_buffer()
+	var path := "migration/profile.json"
+	var files := files_script.new({path: original})
+	var storage := storage_script.new("migration", files)
+	var manager: Node = autofree(manager_script.new())
+	var loaded: Dictionary = manager.initialize(storage)
+	assert_true(loaded.ok, str(loaded))
+	if not loaded.ok: return
+	assert_eq(loaded.value, legacy)
+	assert_eq(files.read_bytes(path).value, original)
+	var saved: Dictionary = manager.set_preference(&"preferences.accessibility.high_contrast", true)
+	assert_true(saved.ok, str(saved))
+	if not saved.ok: return
+	var bytes: PackedByteArray = files.read_bytes(path).value
+	var disk := reader.parse_object(bytes.get_string_from_utf8())
+	assert_eq(disk.value.schema_version, FILE.DISK_VERSION)
+	assert_lt(bytes.size(), original.size())
+	var backup: PackedByteArray = files.read_bytes(path + ".bak").value
+	assert_eq(backup, original)
+	var reopened: Node = autofree(manager_script.new())
+	assert_eq(reopened.initialize(storage).value, manager.get_profile_snapshot())
+	var recovered: Node = autofree(manager_script.new())
+	assert_eq(recovered.initialize(storage_script.new("migration", files_script.new({path: backup}))).value, legacy)
