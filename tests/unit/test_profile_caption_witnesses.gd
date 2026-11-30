@@ -215,6 +215,7 @@ func test_duplicate_mark_still_obeys_mutation_custody_and_fatal_latch() -> void:
 	assert_eq(f.manager.mark_caption_variant_witnessed(_beat("b"), _registry(_beat("b"))).get("code"), &"indeterminate_commit")
 	f.storage.failure.clear()
 	writes = f.storage.writes
+	assert_eq(f.manager.set_preference(&"preferences.audio.music_volume", 0.8).code, &"indeterminate_commit")
 	assert_eq(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).get("code"), &"indeterminate_commit")
 	assert_eq(f.manager.mark_caption_variant_witnessed(_beat("b"), _registry(_beat("b"))).get("code"), &"indeterminate_commit")
 	assert_eq(f.storage.writes, writes)

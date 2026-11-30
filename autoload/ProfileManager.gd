@@ -35,6 +35,7 @@ const _AUDIO_MEMORY_SURFACES := [&"META_POST_ENDING_TITLE", &"META_BACKUP_LOAD",
 var _storage: RefCounted
 var _profile: Dictionary = {}
 var _profile_revision := 0
+var _durable_revision := -1
 var _reading_history_dirty := false
 var _initialized := false
 var _mutation_blocked := false
@@ -77,6 +78,10 @@ func initialize(storage: RefCounted = null) -> Dictionary:
 	else:
 		_profile = reconciled["value"]
 	_profile_revision += 1
+	# Expanded v10 history still needs its first ordinary write to migrate.
+	if _profile.witnessed_caption_variants.is_empty() or (_profile_parsed_document.get("compact", false) \
+			and is_same(_profile, _profile_parsed_document.expanded)):
+		_durable_revision = _profile_revision
 	_initialized = true
 	_notify_profile_restored()
 	return {"ok": true, "code": &"ok", "value": get_profile_snapshot()}
@@ -95,21 +100,28 @@ static func validate_scene_new_run_material(material: Dictionary) -> Dictionary:
 	if not before.ok: return before
 	var after: Dictionary = SCHEMA.check(material.candidate)
 	if not after.ok: return after
-	var original_after: Dictionary = WRITER.stringify(material.candidate)
-	if not original_after.ok: return original_after
+	var encoded: Dictionary = WRITER.stringify(material.candidate)
+	if not encoded.ok: return encoded
 	var receipt: Dictionary = PAIR_DECK.validate_scene(material.scene_assignment.receipt)
 	if not receipt.ok: return receipt
 	var selected: Dictionary = PAIR_DECK.prepare_scene_assignment(material.before.pair_deck_draws,
 		material.scene_assignment.run_id, receipt.value.creation_transaction_id, receipt.value.rng_nonce)
 	if not selected.ok: return selected
 	if selected.value != receipt.value: return {"ok": false, "code": &"scene_assignment_conflict"}
-	var candidate: Dictionary = material.before.duplicate()
-	candidate.pair_deck_draws = candidate.pair_deck_draws.duplicate()
-	candidate.pair_deck_draws[material.scene_assignment.run_id] = receipt.value
-	var expected: Dictionary = WRITER.stringify(candidate)
-	if not expected.ok or expected.value != original_after.value \
-			or material.outgoing_text != expected.value or material.outgoing_text.sha256_text() != material.outgoing_hash:
+	var run_id: String = material.scene_assignment.run_id
+	var prior_draws: Dictionary = material.before.pair_deck_draws
+	var draws: Dictionary = material.candidate.pair_deck_draws
+	if draws.size() != prior_draws.size() + int(not prior_draws.has(run_id)) or draws.get(run_id) != receipt.value \
+			or not _preserves_receipts(prior_draws, draws) or material.outgoing_text != encoded.value \
+			or material.outgoing_text.sha256_text() != material.outgoing_hash:
 		return {"ok": false, "code": &"invalid_scene_new_run_material"}
+	for field: String in SCHEMA.ROOT_KEYS:
+		if field == "pair_deck_draws": continue
+		var prior: Variant = material.before[field]
+		var next: Variant = material.candidate[field]
+		# Canonical JSON also treats StringName as a string for in-memory material.
+		if not WRITER._deep_same(prior, next) and WRITER.stringify(prior) != WRITER.stringify(next):
+			return {"ok": false, "code": &"invalid_scene_new_run_material"}
 	return {"ok": true, "code": &"ok"}
 
 func prepare_profile_document(raw: Dictionary) -> Dictionary:
@@ -124,6 +136,7 @@ func prepare_preferences(changes: Dictionary) -> Dictionary:
 	if changes.is_empty():
 		return {"ok": true, "code": &"ok", "value": get_profile_snapshot(), "changed_paths": []}
 	var groups := {}
+	var changed_paths: Array[StringName] = []
 	for path_value in changes:
 		if typeof(path_value) != TYPE_STRING_NAME:
 			return _failure(&"invalid_preference_path", "Preference batch keys must be StringName")
@@ -139,11 +152,11 @@ func prepare_preferences(changes: Dictionary) -> Dictionary:
 		if _profile.preferences[parts[1]][parts[2]] == validated.value: continue
 		if not groups.has(parts[1]): groups[parts[1]] = _profile.preferences[parts[1]].duplicate()
 		groups[parts[1]][parts[2]] = validated.value
+		changed_paths.append(path)
 	var prepared := _validate_preference_groups(groups)
 	if prepared.ok:
-		var paths := changes.keys()
-		paths.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-		prepared.changed_paths = paths
+		changed_paths.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+		prepared.changed_paths = changed_paths
 	return prepared
 
 
@@ -258,6 +271,7 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 		return persisted
 	_profile = _read_only(candidate)
 	_profile_revision += 1
+	_durable_revision = _profile_revision
 	var publication := _build_publication(old, _profile)
 	if defer_signals:
 		_publication_counter += 1
@@ -323,7 +337,10 @@ func set_preferences(changes: Dictionary) -> Dictionary:
 	var prepared := prepare_preferences(changes)
 	if not prepared.get("ok", false):
 		return prepared
-	if prepared["changed_paths"].is_empty():
+	if changes.is_empty() or (prepared.changed_paths.is_empty() and _durable_revision == _profile_revision and not _mutation_blocked):
+		if not changes.is_empty():
+			var guarded := _guard(&"profile_commit")
+			if not guarded.ok: return guarded
 		return {"ok": true, "code": &"ok", "value": prepared.value, "unchanged": true}
 	return commit_prepared_profile(prepared["value"])
 
@@ -399,7 +416,8 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 func flush_reading_history() -> Dictionary:
 	if not _reading_history_dirty: return {"ok": true, "unchanged": true}
 	var persisted := _persist_candidate(_profile)
-	if not persisted.ok: profile_write_failed.emit(_read_only(persisted))
+	if persisted.ok: _durable_revision = _profile_revision
+	else: profile_write_failed.emit(_read_only(persisted))
 	return persisted
 
 

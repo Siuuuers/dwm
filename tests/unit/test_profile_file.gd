@@ -79,7 +79,7 @@ func test_first_ordinary_write_migrates_a_legacy_file_and_keeps_its_backup_resto
 	if not loaded.ok: return
 	assert_eq(loaded.value, legacy)
 	assert_eq(files.read_bytes(path).value, original)
-	var saved: Dictionary = manager.set_preference(&"preferences.accessibility.high_contrast", true)
+	var saved: Dictionary = manager.set_preference(&"preferences.accessibility.high_contrast", legacy.preferences.accessibility.high_contrast)
 	assert_true(saved.ok, str(saved))
 	if not saved.ok: return
 	var bytes: PackedByteArray = files.read_bytes(path).value

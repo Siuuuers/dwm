@@ -123,6 +123,39 @@ func test_manager_publishes_stable_immutable_snapshots() -> void:
 	assert_eq(committed.value.preferences.audio.music_volume, 0.4)
 
 
+func test_repeated_preferences_skip_only_an_already_durable_revision() -> void:
+	var f := _new_manager()
+	var manager: Node = f.manager
+	var path := &"preferences.audio.music_volume"
+	var gate: RefCounted = _gate_script.new()
+	assert_true(manager.configure_mutation_gate(gate).ok)
+	var revision: int = manager.get_profile_revision()
+	var operations: int = f.ops.operation_count()
+	watch_signals(manager)
+	assert_true(manager.set_preference(path, 0.8).unchanged)
+	assert_eq(manager.get_profile_revision(), revision)
+	assert_eq(f.ops.operation_count(), operations)
+	assert_signal_not_emitted(manager, "preference_changed")
+	var lease: Dictionary = gate.acquire(&"restore")
+	assert_eq(manager.set_preference(path, 0.8).code, &"MUTATION_ACTIVE")
+	assert_true(gate.release(&"restore", lease.value.token).ok)
+	var source: Dictionary = manager.get_profile_snapshot()
+	var staged := source.merged({"visited_line_ids": ["archived-visit"]}, true)
+	assert_true(manager.apply_restore_silent({"profile": staged}).ok)
+	assert_true(manager.set_preference(path, 0.8).ok)
+	var reopened: Node = autofree(_manager_script.new())
+	assert_eq(reopened.initialize(f.storage).value.visited_line_ids, ["archived-visit"])
+	var beats: Array[Dictionary] = [preload("res://tests/support/DialogueLibraryFixture.gd").beat()]
+	assert_true(manager.stage_caption_history(beats, "").ok)
+	assert_true(manager.set_preference(path, 0.8).ok)
+	var after: Node = autofree(_manager_script.new())
+	assert_true(after.initialize(f.storage).ok)
+	assert_true(after.is_caption_variant_witnessed(beats[0]))
+	assert_true(after.set_preference(path, 0.8).unchanged)
+	var mixed: Dictionary = manager.prepare_preferences({path: 0.8, &"preferences.audio.music_muted": true})
+	assert_eq(mixed.changed_paths, [&"preferences.audio.music_muted"])
+
+
 func test_flat_fully_qualified_preference_batch_is_atomic() -> void:
 	var manager: Node = _new_manager()["manager"]
 	var prepared: Dictionary = manager.call(&"prepare_preferences", {

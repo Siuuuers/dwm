@@ -53,6 +53,20 @@ func test_scene_creation_binding_rejects_valid_assignment_for_other_transaction(
 	assert_false(checked.ok)
 	assert_eq(checked.code, &"new_run_profile_invalid")
 
+func test_material_accepts_an_exact_reused_draw_and_rejects_unrelated_profile_changes() -> void:
+	var material: Dictionary = _fixture().materials.profile
+	material.before = material.candidate.duplicate(true)
+	assert_true(PROFILE_OWNER.validate_scene_new_run_material(material).ok)
+	material.candidate.preferences.audio.music_volume = 0.25
+	material.outgoing_text = WRITER.stringify(material.candidate).value
+	material.outgoing_hash = material.outgoing_text.sha256_text()
+	assert_false(PROFILE_OWNER.validate_scene_new_run_material(material).ok)
+	material.candidate.preferences.audio.music_volume = material.before.preferences.audio.music_volume
+	material.candidate.pair_deck_draws.erase(material.scene_assignment.run_id)
+	material.outgoing_text = WRITER.stringify(material.candidate).value
+	material.outgoing_hash = material.outgoing_text.sha256_text()
+	assert_false(PROFILE_OWNER.validate_scene_new_run_material(material).ok)
+
 func test_scene_initial_context_cannot_downgrade_or_add_legacy_dark_selector() -> void:
 	var fixture := _fixture()
 	fixture.context["dark_mode"] = false
