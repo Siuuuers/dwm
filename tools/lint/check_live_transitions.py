@@ -9,7 +9,7 @@ GAME = 'autoload/GameState.gd'
 ADAPTER = 'scripts/narrative/DialogicRuntimeAdapter.gd'
 EVENT_PORT = 'scripts/application/narrative/SceneEventCommandPort.gd'
 LIVE_FUNCTIONS = (
-    '_fork_scene_live', '_fork_scene_transition',
+    '_fork_scene_live', '_fork_scene_ledger', '_apply_scene_transition',
     'prepare_scene_next', 'scene_control_continuation_view',
 )
 SAVE = 'autoload/SaveManager.gd'
