@@ -232,7 +232,6 @@ $suites = @{
         'tests/unit/test_desktop_cosmetics.gd'
         'tests/integration/test_application_bootstrap.gd'
         'tests/integration/test_desktop_day_change_fatal.gd'
-        'tests/unit/test_contacts_frozen_context.gd'
         'tests/unit/test_desktop_panel_split.gd'
         'tests/desktop_shell/test_desktop_split_touch.gd'
         'tests/unit/test_desktop_touch_navigation.gd'

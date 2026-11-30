@@ -196,5 +196,3 @@ static func _content_unavailable(message: String) -> Dictionary:
 
 static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message}
-
-
