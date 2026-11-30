@@ -1239,10 +1239,8 @@ func _accept_scene_playable_event(event: Dictionary, digest: String, lease: Stri
 	var receipt: Dictionary = material.receipt
 	var input: Dictionary = material.source_input
 	if scene_physical_consumed(input.gameplay.route_context.get("active_dating_challenge", {}), input.gameplay.scene_challenge_outcomes):
-		var route := route_context.duplicate()
-		route.erase("active_dating_challenge")
-		route.erase("dating_active_attempt_ref")
-		route_context = route
+		route_context.erase("active_dating_challenge")
+		route_context.erase("dating_active_attempt_ref")
 	_command_receipts = input.command_receipts.merged({receipt.transaction_id: receipt})
 	_READ_ONLY.freeze(_command_receipts)
 	_scene_snapshot_references = input.scene.merged({"active_challenge": {
@@ -2003,11 +2001,8 @@ const _SCENE_DAY_COUNTERS := {
 	"penalty_points_today": 0,
 }
 
-func _prepare_scene_day_renewal(trigger: Dictionary, target_id: String, registration: Dictionary,
+func _prepare_scene_day_renewal(trigger: Dictionary, target: Dictionary, registration: Dictionary,
 		before: Dictionary) -> Dictionary:
-	var tables := _SCENE_EVENT.validate_bundle_structure(registration)
-	if not tables.ok: return tables
-	var target: Dictionary = tables.value.targets[target_id].target
 	var boundary := _SCENE_EVENT.scene_day_boundary(registration, trigger.scene_event.semantic.source.entry_id, target.entry_id)
 	if not boundary.ok: return boundary
 	if not boundary.value: return {"ok": true, "value": {}}
@@ -2066,8 +2061,6 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 	if not session.ok: return session
 	var registration := _SCENE_MANIFEST.scene_contract_tables()
 	if not registration.ok: return registration
-	var tables := _SCENE_EVENT.validate_bundle_structure(registration.bundle)
-	if not tables.ok: return tables
 	var candidate: Dictionary = prepared_input if not prepared_input.is_empty() else prior_input.duplicate()
 	var trigger: Variant = candidate.command_receipts.get(trigger_command_id) if recovery_trigger.is_empty() else recovery_trigger
 	if not recovery_trigger.is_empty():
@@ -2080,15 +2073,15 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 	if not trigger is Dictionary or trigger.get("scene_event", {}).get("result", {}).get("target_id") != target_id \
 			or trigger.scene_event.semantic.source.scene_occurrence != _scene_snapshot_references.active_occurrence_id:
 		return _transaction_failure(&"scene_admission_trigger_mismatch", "")
-	if not tables.value.targets.has(target_id):
+	if not registration.value.targets.has(target_id):
 		return {"ok": false, "code": &"reading_content_error", "message": "The required route does not resolve: " + target_id,
 			"details": {"target_id": target_id}}
-	var target: Dictionary = tables.value.targets[target_id].target
+	var target: Dictionary = registration.value.targets[target_id].target
 	if target.kind == "ending": return _transaction_failure(&"scene_target_unavailable", "ordinary DTL Finish is required")
 	var source_ref := {"kind": "live", "state_sha256": _SCENE_EVENT._sha(prior_input)}
-	var day_plan := _prepare_scene_day_renewal(trigger, target_id, registration.bundle, prior_input)
+	var day_plan := _prepare_scene_day_renewal(trigger, target, registration.bundle, prior_input)
 	if not day_plan.ok: return day_plan
-	var next_scene := {"registration_sha256": _SCENE_MANIFEST.scene_registration_fingerprint(),
+	var next_scene := {"registration_sha256": registration.value.fingerprint,
 		"active_occurrence_id": "", "entry_id": target.entry_id, "notification": {}, "active_challenge": {}, "return_to": null}
 	if prior_input.scene.has("presentation"): next_scene["presentation"] = prior_input.scene.presentation
 	var physical: Dictionary = candidate.gameplay.route_context.get("active_dating_challenge", {})
@@ -2105,7 +2098,7 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 		next_scene.active_occurrence_id = issued.value.token
 		if trigger.scene_event.result.kind == "contact_entry_accepted":
 			var contact_id: String = trigger.scene_event.semantic.payload.contact_event_id
-			var contact: Dictionary = tables.value.contacts[contact_id]
+			var contact: Dictionary = registration.value.contacts[contact_id]
 			var parent := {"active_occurrence_id": candidate.scene.active_occurrence_id, "entry_id": candidate.scene.entry_id,
 				"notification": candidate.scene.notification, "active_challenge": candidate.scene.active_challenge}
 			next_scene.return_to = {"parent": parent, "target_id": contact.return_target_id, "contact_event_id": contact_id}
