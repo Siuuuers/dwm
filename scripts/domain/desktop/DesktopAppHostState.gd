@@ -13,14 +13,14 @@ const _PREPARED_UNSTARTED := &"PREPARED_UNSTARTED"
 var _scene_mode := false
 var _current_day: int = 0
 var _active_app_id: StringName = &""
-var _cached_app_ids: Array[StringName] = []
+var _cached_app_ids: Dictionary[StringName, bool] = {}
 
 
 func reset(current_day: int) -> void:
 	_scene_mode = false
 	_current_day = current_day
 	_active_app_id = &""
-	_cached_app_ids = []
+	_cached_app_ids.clear()
 
 
 func open_app(app_id: StringName, current_day: int, board_phase: StringName = &"NONE") -> Dictionary:
@@ -37,14 +37,12 @@ func open_app(app_id: StringName, current_day: int, board_phase: StringName = &"
 func _open_workspace(app_id: StringName, board_phase: StringName, focus_target: NodePath) -> Dictionary:
 	var previous := _active_app_id
 	var was_cached := _cached_app_ids.has(app_id)
-	if not was_cached:
-		if _cached_app_ids.is_read_only(): _cached_app_ids = _cached_app_ids.duplicate()
-		_cached_app_ids.append(app_id)
+	_cached_app_ids[app_id] = true
 	_active_app_id = app_id
 	return {"ok": true, "instantiate": not was_cached,
 		"hide_app_id": previous if previous != &"" else null, "show_app_id": app_id,
 		"focus_target": focus_target,
-		"value": {"state": get_state(), "commands": _open_app_commands(previous, app_id, board_phase)}}
+		"value": {"commands": _open_app_commands(previous, app_id, board_phase)}}
 
 
 
@@ -88,7 +86,7 @@ func change_day(new_day: int, board_phase: StringName = &"NONE") -> Dictionary:
 	}
 	var commands := _change_day_commands(board_phase)
 	_active_app_id = &""
-	_cached_app_ids = []
+	_cached_app_ids.clear()
 	_current_day = new_day
 	return {"ok": true, "code": &"ok",
 		"value": {
@@ -106,8 +104,9 @@ func get_state() -> Dictionary:
 	var state := {}
 	if not _scene_mode: state["current_day"] = _current_day
 	state["active_app_id"] = get_active_app_id()
-	_cached_app_ids.make_read_only()
-	state["cached_app_ids"] = _cached_app_ids
+	var cached := _cached_app_ids.keys()
+	cached.make_read_only()
+	state["cached_app_ids"] = cached
 	return state
 
 
@@ -163,11 +162,11 @@ func commit_restore(candidate: Dictionary) -> Dictionary:
 	var active: Variant = candidate["active_app_id"]
 	if active != null and (typeof(active) not in [TYPE_STRING, TYPE_STRING_NAME] or active == &"logout" or not REGISTRY.new().has_app(StringName(active))):
 		return {"ok": false, "code": &"invalid_desktop_restore", "message": "unknown active app"}
-	var cached: Array[StringName] = []
+	var cached: Dictionary[StringName, bool] = {}
 	for id: Variant in candidate["cached_app_ids"]:
 		if typeof(id) not in [TYPE_STRING, TYPE_STRING_NAME] or id == &"logout" or not REGISTRY.new().has_app(StringName(id)) or cached.has(StringName(id)):
 			return {"ok": false, "code": &"invalid_desktop_restore", "message": "invalid cached app"}
-		cached.append(StringName(id))
+		cached[StringName(id)] = true
 	if int(candidate["current_day"]) == 0 and (active != null or not cached.is_empty()):
 		return {"ok": false, "code": &"invalid_desktop_restore", "message": "uninitialized host cannot contain apps"}
 	_scene_mode = false
@@ -214,11 +213,11 @@ func _commit_scene_restore(candidate: Dictionary) -> Dictionary:
 	if not admitted.get("ok", false): return admitted
 	if typeof(candidate.cached_app_ids) != TYPE_ARRAY:
 		return {"ok": false, "code": &"invalid_scene_cached_apps"}
-	var cached: Array[StringName] = []
+	var cached: Dictionary[StringName, bool] = {}
 	for app_id: Variant in candidate.cached_app_ids:
 		if app_id == null or not prepare_scene_restore(app_id).get("ok", false) or cached.has(StringName(app_id)):
 			return {"ok": false, "code": &"invalid_scene_cached_apps"}
-		cached.append(StringName(app_id))
+		cached[StringName(app_id)] = true
 	_scene_mode = true
 	_current_day = 0
 	_active_app_id = StringName(candidate.active_app_id) if candidate.active_app_id != null else &""
@@ -239,4 +238,4 @@ func scene_go_home(board_phase: StringName = &"NONE") -> Dictionary:
 			commands.append({"kind": "suspend_board"})
 		commands.append({"kind": "hide_app", "app_id": String(_active_app_id)})
 	_active_app_id = &""
-	return {"ok": true, "value": {"state": get_state(), "commands": commands}}
+	return {"ok": true, "value": {"commands": commands}}
