@@ -764,7 +764,7 @@ func capture_restore_state() -> Dictionary:
 		var captured: Dictionary = _dating_restore_owner.capture_reconciliation_state()
 		if not captured.get("ok", false): return captured
 		dating_backup = captured.value
-	var backup := capture_run_snapshot_input().duplicate()
+	var backup := _scene_snapshot_view(capture_run_gameplay())
 	backup["dating_reconciliation"] = dating_backup
 	backup["scene_live_closures"] = _scene_live_closures
 	backup["run_configuration_installed"] = _run_configuration_installed
