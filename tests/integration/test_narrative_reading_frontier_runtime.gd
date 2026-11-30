@@ -2,7 +2,7 @@ extends "res://tests/integration/dialogic_runtime_fixture.gd"
 ## Semantic restore uses the real mounted Dialogic coroutine. Fixture text and
 ## catalogue are non-canon; this suite installs no Profile/Run writer.
 
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/non_canon_caption_ledger.dtl"
@@ -200,7 +200,7 @@ func test_restore_resolves_the_second_authored_line_and_reuses_its_publication()
 		parsed.value.entry_manifest, parsed.value.registry, saved).ok)
 	assert_not_null(_runtime.Styles.load_style(STYLE, _viewport))
 	assert_true(_adapter.bind_caption_ledger(_ledger, TOKEN, ENTRY).ok)
-	assert_true(_adapter.start_reading_frontier(FIXTURE, frontier.value, ENTRY).ok)
+	assert_true((_adapter as ADAPTER).start_reading_frontier(FIXTURE, frontier.value, ENTRY).ok)
 	assert_false(_adapter.capture_reading_frontier().ok,
 		"no semantic Save or History proof is exposed before the restore reveal settles")
 	await _settle()
@@ -228,19 +228,19 @@ func test_resume_rejects_nonfinal_occurrences_and_unowned_authored_lines_without
 	_adapter.halt_with_error({"code": &"fixture_retire"})
 	await _settle()
 	assert_true(_adapter.bind_caption_ledger(_ledger, TOKEN, ENTRY).ok)
-	var refused := _adapter.start_reading_frontier(FIXTURE, earlier.value, ENTRY)
+	var refused := (_adapter as ADAPTER).start_reading_frontier(FIXTURE, earlier.value, ENTRY)
 	assert_false(refused.ok)
 	assert_eq(refused.code, &"reading_frontier_invalid")
 	assert_false(_adapter.has_active_playback())
 	assert_eq(_ledger.snapshot(), before)
-	assert_true(_adapter.validate_reading_line(FIXTURE, ENTRY, "fixture.caption.alpha").ok)
-	assert_true(_adapter.validate_reading_line(FIXTURE, ENTRY, "fixture.caption.alpha",
+	assert_true((_adapter as ADAPTER).validate_reading_line(FIXTURE, ENTRY, "fixture.caption.alpha").ok)
+	assert_true((_adapter as ADAPTER).validate_reading_line(FIXTURE, ENTRY, "fixture.caption.alpha",
 		"NON-CANON TEST ONLY: an internal caption publication.").ok)
-	assert_eq(_adapter.validate_reading_line(FIXTURE, ENTRY, "fixture.caption.alpha",
+	assert_eq((_adapter as ADAPTER).validate_reading_line(FIXTURE, ENTRY, "fixture.caption.alpha",
 		"A catalogue revision that does not match native prose.").code, &"reading_line_content_mismatch")
-	assert_false(_adapter.validate_reading_line(FIXTURE, ENTRY, "fixture.caption.gamma").ok)
-	assert_false(_adapter.validate_reading_line(FIXTURE, ENTRY, "unregistered").ok)
-	assert_false(_adapter.validate_reading_line(FIXTURE, "fixture.non_canon.caption_split", "fixture.caption.alpha").ok)
+	assert_false((_adapter as ADAPTER).validate_reading_line(FIXTURE, ENTRY, "fixture.caption.gamma").ok)
+	assert_false((_adapter as ADAPTER).validate_reading_line(FIXTURE, ENTRY, "unregistered").ok)
+	assert_false((_adapter as ADAPTER).validate_reading_line(FIXTURE, "fixture.non_canon.caption_split", "fixture.caption.alpha").ok)
 	assert_eq(_ledger.snapshot(), before, "pure authored compatibility checks mutate no ledger state")
 
 func test_fixed_entry_preflight_rejects_extra_caption_and_early_return_despite_valid_line_lookups() -> void:
@@ -252,7 +252,7 @@ func test_fixed_entry_preflight_rejects_extra_caption_and_early_return_despite_v
 	assert_true(_adapter.validate_reading_entry(FIXTURE, ENTRY, lines).ok)
 	for label: String in ["fixture.reading.extra_caption", "fixture.reading.extra_return"]:
 		for line: Dictionary in lines:
-			assert_true(_adapter.validate_reading_line(invalid, label, line.line_id, line.text).ok,
+			assert_true((_adapter as ADAPTER).validate_reading_line(invalid, label, line.line_id, line.text).ok,
 				"each registered line exists, so individual lookups cannot prove the programme")
 		assert_eq(_adapter.validate_reading_entry(invalid, label, lines).code, &"reading_entry_mismatch")
 	assert_eq(_ledger.snapshot(), before)
@@ -288,10 +288,10 @@ func test_next_terminal_crosses_witnessed_tail_without_executing_or_publishing_i
 	_runtime.Text.about_to_show_text.connect(func(info: Dictionary) -> void: shown.append(info.text))
 	var native_events: Array[Resource] = []
 	_runtime.event_handled.connect(func(resource: Resource) -> void: native_events.append(resource))
-	var prepared := _adapter.prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines())
+	var prepared := (_adapter as ADAPTER).prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines())
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
-	var repeated := _adapter.prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines())
+	var repeated := (_adapter as ADAPTER).prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines())
 	assert_eq(repeated, prepared,
 		"identical preparation retains one source capability")
 	repeated.value.source.clear()
@@ -327,7 +327,7 @@ func test_next_unseen_destination_reuses_committed_occurrence_with_ordinary_part
 	if not await _start(): return
 	var source := _adapter.capture_reading_frontier()
 	var source_event: DialogicTextEvent = _runtime.current_timeline_events[_runtime.current_event_idx]
-	var prepared := _adapter.prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines(), "fixture.caption.alpha")
+	var prepared := (_adapter as ADAPTER).prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines(), "fixture.caption.alpha")
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	var target := _seek_candidate()
@@ -361,7 +361,7 @@ func test_next_rejects_changed_plan_missing_history_and_stale_source_before_nati
 	if not await _start(): return
 	var source := _adapter.capture_reading_frontier()
 	var before := _ledger.snapshot()
-	var prepared := _adapter.prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines())
+	var prepared := (_adapter as ADAPTER).prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines())
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	var changed: Dictionary = prepared.value.duplicate(true)
@@ -378,14 +378,14 @@ func test_next_rejects_changed_plan_missing_history_and_stale_source_before_nati
 	var after_advance := _adapter.capture_reading_frontier()
 	assert_eq(_adapter.apply_reading_seek(prepared.value, _seek_candidate(false)).code, &"reading_seek_stale")
 	assert_eq(_adapter.capture_reading_frontier(), after_advance)
-	assert_eq(_adapter.prepare_reading_seek(after_advance.value, ENTRY, _fixed_seek_lines(),
+	assert_eq((_adapter as ADAPTER).prepare_reading_seek(after_advance.value, ENTRY, _fixed_seek_lines(),
 		"fixture.caption.beta").code, &"reading_seek_changed", "Next cannot run backwards")
 
 
 func test_next_same_unseen_source_completes_once_without_restarting_its_publication() -> void:
 	if not await _start(): return
 	var source := _adapter.capture_reading_frontier()
-	var prepared := _adapter.prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines(), "fixture.caption.beta")
+	var prepared := (_adapter as ADAPTER).prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines(), "fixture.caption.beta")
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	var target := _seek_candidate(false)
@@ -405,7 +405,7 @@ func test_next_same_unseen_source_completes_once_without_restarting_its_publicat
 func test_next_rechecks_native_catalogue_and_source_finish_callbacks_before_installing_target() -> void:
 	if not await _start(): return
 	var source := _adapter.capture_reading_frontier()
-	var prepared := _adapter.prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines())
+	var prepared := (_adapter as ADAPTER).prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines())
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	var source_index := _runtime.current_event_idx
@@ -434,7 +434,7 @@ func test_next_rechecks_native_catalogue_and_source_finish_callbacks_before_inst
 func test_next_rejects_future_caption_mutated_by_source_finish_callback() -> void:
 	if not await _start(): return
 	var source := _adapter.capture_reading_frontier()
-	var prepared := _adapter.prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines(), "fixture.caption.alpha")
+	var prepared := (_adapter as ADAPTER).prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines(), "fixture.caption.alpha")
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	var source_index := _runtime.current_event_idx
@@ -474,7 +474,7 @@ func test_next_rejects_future_caption_mutated_by_source_finish_callback() -> voi
 func test_next_pending_publication_halt_reports_one_failure_instead_of_leaving_an_await() -> void:
 	if not await _start(): return
 	var source := _adapter.capture_reading_frontier()
-	var prepared := _adapter.prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines(), "fixture.caption.alpha")
+	var prepared := (_adapter as ADAPTER).prepare_reading_seek(source.value, ENTRY, _fixed_seek_lines(), "fixture.caption.alpha")
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	_adapter.caption_publication_recorded.connect(func(result: Dictionary) -> void:

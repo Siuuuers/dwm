@@ -289,7 +289,7 @@ func test_current_session_exit_replaces_unrestorable_autosave_without_retiring_s
 	if not board_plan.get("ok", false): return
 	assert_true(live_board.commit(board_plan.value.candidate).get("ok", false))
 	var configured: Dictionary = fixture.game.configure_desktop_snapshot_provider(func() -> Dictionary:
-		return {"board": live_board.capture(), "consequence": snapshot.desktop.consequence.duplicate(true)})
+		return {"board": live_board.read_state(), "consequence": snapshot.desktop.consequence.duplicate(true)})
 	assert_true(configured.get("ok", false), str(configured))
 	if not configured.get("ok", false): return
 	var inputs := {"snapshot_input": fixture.game.capture_run_snapshot_input(),

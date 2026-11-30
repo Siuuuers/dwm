@@ -3,7 +3,6 @@ extends RefCounted
 signal playback_finished(result: Dictionary)
 const PASSAGES := preload("res://scripts/narrative/ScenePassageCatalog.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
-var _entry_catalog: Script = preload("res://scripts/data/DialogicTimelineCatalog.gd")
 var _profile: Object
 var _bridge: Object
 var _active_signature := ""
@@ -50,7 +49,6 @@ func get_variants(ending_id: String) -> Dictionary:
 		var checked := SIGNATURE.signature_id(record.signature)
 		if not checked.ok or checked.value != record.signature_id:
 			return _fail(&"gallery_record_unavailable")
-		if not _entry_available(located.value): return _fail(&"gallery_record_unavailable")
 		variants.append(record)
 	return {"ok":true, "value":{"records":variants, "chronology": _variant_chronology(reached.value, variants)}}
 
@@ -104,26 +102,16 @@ func _is_date_record(entry: Dictionary) -> bool:
 	return parts.size() == 5 and parts[0] == "dating" and entry.ending_id == null \
 		and entry.role in ["solo_pre_challenge", "solo_post_challenge", "pair_pre_challenge_scene", "pair_post_challenge_scene"]
 
-func _entry_available(entry: Dictionary) -> bool:
-	if _is_date_record(entry): return true
-	var resolved: Dictionary = _entry_catalog.get_entry(str(entry.entry_id), "en")
-	if not resolved.get("ok", false): return false
-	var path := str(resolved.value.path)
-	return ResourceLoader.exists(path) or FileAccess.file_exists(path)
-
 func begin(signature_id: String) -> Dictionary:
 	if _bridge == null or not _active_signature.is_empty(): return _fail(&"gallery_replay_busy")
+	if not PASSAGES.valid_id(signature_id): return _fail(&"gallery_record_unavailable")
 	_active_signature = signature_id
 	_active_token = ""
 	_starting = true
 	_early.clear()
-	var started: Dictionary
-	if PASSAGES.valid_id(signature_id):
-		var available := get_variants(signature_id)
-		started = _bridge.replay_scene_passage(signature_id) if available.get("ok", false) \
-			and _bridge.has_method("replay_scene_passage") else _fail(&"gallery_record_unavailable")
-	else:
-		started = _bridge.replay_reached_signature(signature_id)
+	var available := get_variants(signature_id)
+	var started: Dictionary = _bridge.replay_scene_passage(signature_id) if available.get("ok", false) \
+		and _bridge.has_method("replay_scene_passage") else _fail(&"gallery_record_unavailable")
 	_starting = false
 	if not started.get("ok", false):
 		_active_signature = ""
@@ -154,9 +142,8 @@ func _on_finished(result: Dictionary) -> void:
 		return
 	if str(result.get("signature_id", "")) != _active_signature \
 			or str(result.get("playback_token", "")) != _active_token: return
-	if not result.get("retained", false):
-		_active_signature = ""
-		_active_token = ""
+	_active_signature = ""
+	_active_token = ""
 	playback_finished.emit(result)
 
 static func _fail(code: StringName) -> Dictionary:

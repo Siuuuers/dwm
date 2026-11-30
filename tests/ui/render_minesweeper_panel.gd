@@ -25,7 +25,7 @@ func _render() -> void:
 		var panel: Control = PANEL.new()
 		viewport.add_child(panel)
 		panel.position = Vector2(64,32)
-		var view := {"board":QUERY.desktop(STATE.new().capture(),"expert",true).value,
+		var view := {"board":QUERY.desktop(STATE.empty_snapshot(),"expert",true).value,
 			"register":{"difficulty":"expert","rounds":2,"mine_estimate":null,"foresight":null,
 				"no_flag":"intact","custody":false,"difficulty_enabled":[]},
 			"assignments":[true,false,false,false,false,false,false,false,false],

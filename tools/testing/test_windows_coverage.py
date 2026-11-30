@@ -943,11 +943,8 @@ class ReadabilityCoverageTests(unittest.TestCase):
 
     def test_reading_checkouts_retain_fixtures_without_historical_evidence(self):
         keep = {'project.godot', 'evidence/.gdignore', 'assets/nested/image.png',
-                'tests/fixtures/dialogic/gallery_collection_catalogue.json',
-                'tests/fixtures/dialogic/gallery_collection.dtl',
                 'data/manifests/art_placements.json',
                 'tests/ui/render_gallery_version_register.gd',
-                'tests/ui/render_gallery_caption_collection.gd',
                 'tests/ui/render_self_talk_load.gd', 'tools/testing/run_progression_checks.py',
                 'tools/verification/story_progression/StoryProgression.tla'}
         keep.update(root + '/nested/input.gd' for root in

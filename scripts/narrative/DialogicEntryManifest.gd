@@ -31,7 +31,7 @@ const SCENE_TEST_BUNDLE_PATH := "res://tests/fixtures/dialogic/scene_reading_reg
 
 static func _select_startup_fixture() -> Dictionary:
 	if _startup_selection_checked:
-		return {"ok": true} if _startup_selection_error.is_empty() else _startup_selection_error.duplicate(true)
+		return {"ok": true} if _startup_selection_error.is_empty() else _startup_selection_error
 	_startup_selection_checked = true
 	if not _scene_bundle.is_empty(): return {"ok": true}
 	var fixture: bool = OS.get_cmdline_user_args().has(SCENE_TEST_FLAG) or OS.get_cmdline_args().has(SCENE_TEST_FLAG) or OS.get_environment("DWM_SCENE_READING_FIXTURE") == "1"
@@ -64,7 +64,9 @@ static func _select_startup_fixture() -> Dictionary:
 				_first_target_id = order.value.target_id
 				var first_target: Dictionary = _scene_contract_tables.targets.get(_first_target_id, {})
 				if first_target.is_empty() or first_target.target.kind != "scene": selected = _scene_fail("story first target unavailable")
-	if not selected.ok: _startup_selection_error = selected.duplicate(true)
+	if not selected.ok:
+		FrozenPresentationContext._freeze(selected)
+		_startup_selection_error = selected
 	return selected
 
 static func first_target_id() -> String:
@@ -80,7 +82,7 @@ static func configure_test_scene_registration(bundle: Dictionary) -> Dictionary:
 	if not passages.ok: return passages
 	var structural := SCENE_EVENTS.validate_bundle_structure(bundle)
 	if not structural.ok: return structural
-	return _configure_scene_registration(bundle.duplicate(true), passages.value, structural.value.fingerprint)
+	return _configure_scene_registration(bundle, passages.value, structural.value.fingerprint)
 
 static func _configure_scene_registration(bundle: Dictionary, passages: Dictionary, fingerprint: String) -> Dictionary:
 	if _registration_used or not _scene_bundle.is_empty():
@@ -106,7 +108,7 @@ static func scene_registration() -> Dictionary:
 	if not startup.ok: return startup
 	_registration_used = true
 	if _scene_bundle.is_empty(): return _fail(&"scene_registration_absent", "no scene registration selected")
-	return {"ok": true, "value": _scene_bundle.duplicate(true)}
+	return {"ok": true, "value": _scene_bundle}
 
 static func scene_contract_tables() -> Dictionary:
 	var startup := _select_startup_fixture()
@@ -199,7 +201,7 @@ static func _validate_scene_manifest(document: Dictionary) -> Dictionary:
 
 static func validate_scene_registration(bundle: Dictionary) -> Dictionary:
 	var checked := validate_scene_registration_passages(bundle)
-	return {"ok": true, "value": bundle.duplicate(true)} if checked.ok else checked
+	return {"ok": true} if checked.ok else checked
 
 static func validate_scene_registration_passages(bundle: Dictionary) -> Dictionary:
 	var header := validate_scene_bundle_header(bundle)
@@ -550,12 +552,12 @@ const PAYLOAD_ENVELOPE := ["entry_id", "playback_token", "receipt_id"]
 const OPAQUE_PAYLOAD_FIELDS := ["combination_id", "evidence_id", "playback_token", "receipt_id"]
 
 
-static func load_default(detach_selected: bool = true) -> Dictionary:
+static func load_default() -> Dictionary:
 	var startup := _select_startup_fixture()
 	if not startup.ok: return startup
 	_registration_used = true
 	if not _scene_bundle.is_empty():
-		return {"ok": true, "value": _scene_bundle.entry_manifest.duplicate(true) if detach_selected else _scene_bundle.entry_manifest}
+		return {"ok": true, "value": _scene_bundle.entry_manifest}
 	return _load_legacy_entries()
 
 static func _load_legacy_entries() -> Dictionary:
@@ -821,12 +823,12 @@ static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message}
 
 
-static func load_ids_default(detach_selected: bool = true) -> Dictionary:
+static func load_ids_default() -> Dictionary:
 	var startup := _select_startup_fixture()
 	if not startup.ok: return startup
 	_registration_used = true
 	if not _scene_bundle.is_empty():
-		return {"ok": true, "value": _scene_bundle.ids_registry.duplicate(true) if detach_selected else _scene_bundle.ids_registry}
+		return {"ok": true, "value": _scene_bundle.ids_registry}
 	return load_legacy_ids()
 
 static func load_legacy_ids() -> Dictionary:
@@ -1011,7 +1013,7 @@ static func validate_line_id(document: Dictionary, entry_id: String, line_id: St
 			if row.line_id == line_id and row.owning_entry_id == entry_id:
 				return {"ok": true, "value": row}
 		return _fail(&"LINE_ID_UNREGISTERED", line_id)
-	var registry := load_ids_default(false)
+	var registry := load_ids_default()
 	if not registry.get("ok", false):
 		return registry
 	var entries := _entry_index(document)
@@ -1034,12 +1036,12 @@ static func validate_line_id(document: Dictionary, entry_id: String, line_id: St
 
 
 static func validate_caption_registry(document: Dictionary, registry: Dictionary) -> Dictionary:
-	return preload("res://scripts/narrative/NarrativeCaptionRegistry.gd").validate_document(
+	return preload("res://scripts/narrative/NarrativeCaptionRegistry.gd").check_document(
 		registry, _entry_index(document).keys())
 
 
 static func validate_atom_id(document: Dictionary, entry_id: String, atom_id: String) -> Dictionary:
-	var registry := load_ids_default(false)
+	var registry := load_ids_default()
 	if not registry.get("ok", false):
 		return registry
 	if not _entry_index(document).has(entry_id):
@@ -1065,7 +1067,7 @@ static func validate_signal(document: Dictionary, entry_id: String, stage: Strin
 	var index := _entry_index(document)
 	if not index.has(entry_id):
 		return _fail(&"SIGNAL_UNKNOWN_ENTRY", "%s is not a registered semantic entry" % entry_id)
-	var registry := load_ids_default(false)
+	var registry := load_ids_default()
 	if not registry.get("ok", false):
 		return registry
 	var record: Dictionary = _signal_record(registry["value"], signal_id)
@@ -1187,7 +1189,7 @@ static func _atom_resolved(record: Dictionary, match_kind: String) -> Dictionary
 static func _is_retired_label(entry_id: String, retired_registry: Variant = null) -> bool:
 	var registry: Dictionary = {}
 	if retired_registry == null:
-		var loaded := load_ids_default(false)
+		var loaded := load_ids_default()
 		if not loaded.get("ok", false):
 			return false
 		registry = loaded["value"]

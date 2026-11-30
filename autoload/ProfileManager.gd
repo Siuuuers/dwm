@@ -114,7 +114,9 @@ static func validate_scene_new_run_material(material: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 func prepare_profile_document(raw: Dictionary) -> Dictionary:
-	return SCHEMA.validate(raw)
+	var prepared := SCHEMA.validate(raw)
+	if prepared.ok: _read_only(raw)
+	return prepared
 
 
 func prepare_preferences(changes: Dictionary) -> Dictionary:
@@ -192,11 +194,10 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 		return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if _mutation_blocked:
 		return _failure(&"indeterminate_commit", "Profile mutation is blocked", true)
-	var validation := SCHEMA.validate(candidate)
+	var validation := SCHEMA.check(candidate)
 	if not validation.get("ok", false):
 		return validation
-	var detached: Dictionary = validation["value"]
-	var scene_draws: Dictionary = _scene_assignment_records(detached.pair_deck_draws)
+	var scene_draws: Dictionary = _scene_assignment_records(candidate.pair_deck_draws)
 	if allow_dating_reset:
 		if not scene_draws.is_empty(): return _failure(&"scene_assignment_joint_new_run_required", "Full reset cannot seed assignments")
 	else:
@@ -209,29 +210,29 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 			var stored_profile: Dictionary = _profile_text_validator(str(stored.value.get("text", "")))
 			if not stored_profile.ok or _scene_assignment_records(stored_profile.value.pair_deck_draws) != scene_draws:
 				return _failure(&"scene_assignment_joint_new_run_required", "Silent adoption cannot persist an uncommitted assignment")
-	if not allow_library_reset and not _preserves_dialogue_library(_profile.dialogue_library, detached.dialogue_library):
+	if not allow_library_reset and not _preserves_dialogue_library(_profile.dialogue_library, candidate.dialogue_library):
 		return _failure(&"dialogue_library_rewind", "Only Clear Dialogue Library or full Profile reset may remove discoveries")
-	if not allow_visited_reset and not CAPTION_WITNESSES.preserves(_profile.witnessed_caption_variants, detached.witnessed_caption_variants):
+	if not allow_visited_reset and not CAPTION_WITNESSES.preserves(_profile.witnessed_caption_variants, candidate.witnessed_caption_variants):
 		return _failure(&"caption_witness_rewind", "Only Clear Visited History or full Profile reset may remove exact caption witnesses")
-	if not allow_dating_reset and not DATING_ATTEMPTS.preserves(_profile.dating_attempts, detached.dating_attempts):
+	if not allow_dating_reset and not DATING_ATTEMPTS.preserves(_profile.dating_attempts, candidate.dating_attempts):
 		return _failure(&"dating_history_rewind", "Only full Profile reset may remove Dating commitments")
 	if not allow_dating_reset:
 		for key: String in ["observer_evidence", "pair_deck_draws"]:
-			if not _preserves_receipts(_profile[key], detached[key]):
+			if not _preserves_receipts(_profile[key], candidate[key]):
 				return _failure(&"profile_evidence_rewind", "Only full Profile reset may remove durable evidence")
 		if not allow_gallery_reset:
-			if not _preserves_receipts(_profile.reached_presentations, detached.reached_presentations):
+			if not _preserves_receipts(_profile.reached_presentations, candidate.reached_presentations):
 				return _failure(&"presentation_history_rewind", "Only Clear Gallery or full reset may remove reached presentations")
-			if not _preserves_presentation_chronology(_profile, detached):
+			if not _preserves_presentation_chronology(_profile, candidate):
 				return _failure(&"presentation_chronology_rewrite", "First-witness order and unknown legacy provenance cannot be rewritten")
 	var old := _profile
-	var persisted := _persist_candidate(detached)
+	var persisted := _persist_candidate(candidate)
 	if not persisted.get("ok", false):
 		if persisted.get("fatal", false) or persisted.get("code") == &"indeterminate_commit":
 			_mutation_blocked = true
 		profile_write_failed.emit(_read_only(persisted))
 		return persisted
-	_profile = detached
+	_profile = _read_only(candidate)
 	_profile_revision += 1
 	var publication := _build_publication(old, _profile)
 	if defer_signals:
@@ -881,7 +882,7 @@ func commit_controls_change(proposal: Dictionary) -> Dictionary:
 	var after: Variant = proposal.get("after")
 	if not after is Dictionary or not after.get(proposal.action) is Dictionary or not after[proposal.action].has(proposal.slot):
 		return _failure(&"invalid_binding_proposal", "Binding proposal is malformed")
-	var recomputed := CONTROLS_RULES.propose_view(_profile.controls_bindings, proposal.action, proposal.slot,
+	var recomputed := CONTROLS_RULES.propose(_profile.controls_bindings, proposal.action, proposal.slot,
 		after[proposal.action][proposal.slot], _profile_revision)
 	if not recomputed.get("ok", false): return recomputed
 	if recomputed.value != proposal or not recomputed.value.can_commit:
@@ -1014,7 +1015,7 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 	if not _preserves_presentation_chronology(_profile, validation.value):
 		return _failure(&"presentation_chronology_rewrite", "Run restoration cannot rewrite reached-presentation chronology")
 	_restore_backup = _profile
-	_profile = validation["value"]
+	_profile = _read_only(validation["value"])
 	_profile_revision += 1
 	return {"ok": true, "code": &"ok"}
 
@@ -1026,7 +1027,7 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	var validation := SCHEMA.validate(source)
 	if not validation.get("ok", false):
 		return validation
-	_profile = validation["value"]
+	_profile = _read_only(validation["value"])
 	_profile_revision += 1
 	_restore_backup = {}
 	return {"ok": true, "code": &"ok"}

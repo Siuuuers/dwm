@@ -3,8 +3,8 @@ extends "res://addons/gut/test.gd"
 ## Native Dialogic skip path: an authored #id on a physical Text event reaches the real
 ## runtime adapter, bridge, and memory-backed ProfileManager. Only the entry locator is a
 ## test seam alongside the fixture IDs. Playback and history use the production owners.
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")

@@ -20,10 +20,9 @@ signal scene_terminal_retired(admission_id: String)
 signal scene_activation_confirmed(operation_id: String)
 signal scene_activation_failed(operation_id: String, result: Dictionary)
 signal hospital_reading_finished(command: Dictionary, result: Dictionary)
-signal next_traversal_changed
 signal next_request_finished(expected_frontier: Dictionary, result: Dictionary)
-signal _next_runtime_settled
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const MISSING_DIALOGIC_MESSAGE := "Dialogic 2 addon file does not exist."
 
 var _scene_stage_port: Object
@@ -208,7 +207,7 @@ static func _build_current_scene_initial_checkpoint(scene: Dictionary, bundle: D
 	var line_id: String = compiled.value.nodes[index].line_id
 	var published: Dictionary = candidate.ledger.publish_line(occurrence, allocation.value, entry_id, line_id, occurrence)
 	if not published.ok: return published
-	var captured: Dictionary = candidate.capture({"line_id": line_id, "publication_id": allocation.value})
+	var captured: Dictionary = candidate.capture_view({"line_id": line_id, "publication_id": allocation.value})
 	if not captured.ok: return captured
 	var frames := FrozenRunContext.derive_current_scene_frames(scene, captured.value)
 	if not frames.ok: return frames
@@ -318,7 +317,7 @@ func _prepare_scene_entry(entry_id: String, context: Dictionary) -> Dictionary:
 	if not accepted is Dictionary or not accepted.get("ok", false):
 		_scene_stage.clear()
 		return _command_failure(&"scene_staging_owner_refused")
-	return {"ok": true, "value": transport.duplicate(true)}
+	return {"ok": true, "value": transport}
 
 func commit_day_entry(candidate: Dictionary) -> Dictionary:
 	if _scene_stage_busy: return _command_failure(&"scene_staging_busy")
@@ -372,15 +371,18 @@ func _commit_scene_entry(candidate: Dictionary) -> Dictionary:
 		installed = _runtime_adapter.install_scene_target(_scene_stage.candidate, candidate.narrative_checkpoint, _scene_stage.target)
 	_scene_stage["install_in_call"] = false
 	if not installed.ok:
-		if not _scene_stage.is_empty(): _scene_stage["native_failure"] = installed.duplicate(true)
+		if not _scene_stage.is_empty():
+			READ_ONLY.freeze(installed)
+			_scene_stage["native_failure"] = installed
 		return installed
 	if not _scene_stage.is_empty():
-		if _scene_stage.has("native_failure"): return _scene_stage.native_failure.duplicate(true)
+		if _scene_stage.has("native_failure"): return _scene_stage.native_failure
 		if installed.get("value", {}).get("pending", false) and not _scene_stage.get("frontier_restored", false):
 			return {"ok": true, "value": candidate.narrative_checkpoint, "pending": true}
 		var adopted := _adopt_scene_target()
 		if not adopted.ok:
-			_scene_stage["native_failure"] = adopted.duplicate(true)
+			READ_ONLY.freeze(adopted)
+			_scene_stage["native_failure"] = adopted
 			return adopted
 	return {"ok": true, "value": candidate.narrative_checkpoint}
 
@@ -433,7 +435,6 @@ static func _scene_digest(value: Dictionary) -> String:
 	return str(encoded.value).sha256_text() if encoded.ok else ""
 
 const _SCENE_ART := preload("res://scripts/data/ArtManifest.gd")
-const _HOSPITAL_ART := preload("res://scripts/ui/HospitalScene.gd")
 
 const _NARRATIVE_PORT_METHODS := ["commit_current_boundary", "preview_checkpoint_id", "capture", "prepare_candidate", "commit", "rollback"]
 const _RUNTIME_EVENT_KINDS := ["safe_marker", "effect_transaction", "variable_transaction", "scene_transition", "minesweeper_entry"]
@@ -498,8 +499,6 @@ var _scene_restore: Dictionary = {}
 const _READING_TRAVERSAL := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 enum ProgressionPhase { IDLE, NEXT_ADMITTING, NEXT_ACKNOWLEDGING, NEXT_ACTIVE, AUTO, SKIP, ACKNOWLEDGING }
 var _progression_phase := ProgressionPhase.IDLE
-var _next_runtime_result: Dictionary = {}
-var _next_generation := 0
 var _signal_receipts: Dictionary = {}
 
 
@@ -566,7 +565,6 @@ func _refresh_story_language(_locale: String) -> void:
 		node.visible_ratio = ratio
 		runtime.current_state_info["text_parsed"] = node.get_parsed_text()
 	reading_languages_changed.emit()
-
 
 
 func configure_mutation_gate(gate: Object) -> Dictionary:
@@ -666,56 +664,7 @@ func is_dialogic_available() -> bool:
 	return plugin_present and runtime != null
 
 
-func require_dialogic() -> Dictionary:
-	if is_dialogic_available():
-		return {"ok": true}
-	return {"ok": false, "reason": "dialogic_missing", "message": MISSING_DIALOGIC_MESSAGE}
-
-
-func start_timeline_id(timeline_id: String, context: Dictionary = {}) -> Dictionary:
-	if not _pause_handle.is_empty():
-		return {"ok": false, "reason": "narrative_suspended", "timeline_id": timeline_id}
-	if not _active_entry.is_empty():
-		var fail0 := {"ok": false, "reason": "semantic_entry_active", "timeline_id": timeline_id,
-			"message": "a semantic entry playback is active; abort or complete it first"}
-		emit_signal("timeline_failed", fail0)
-		return fail0
-	if has_active_playback():
-		var busy := {"ok": false, "reason": "narrative_playback_active", "timeline_id": timeline_id}
-		timeline_failed.emit(busy)
-		return busy
-	var req := require_dialogic()
-	if not req["ok"]:
-		var fail := {"ok": false, "reason": "dialogic_missing", "timeline_id": timeline_id, "message": MISSING_DIALOGIC_MESSAGE}
-		emit_signal("timeline_failed", fail)
-		return fail
-	if timeline_id == "hospital.faint" and context.has("presentation"):
-		var frozen := preload("res://scripts/narrative/HospitalFrozenContext.gd").validate(context)
-		if not frozen.get("ok", false): return frozen
-		var semantic_id: String = str(context.presentation.fields.entry_id)
-		var located := _resolve_entry_for_playback(semantic_id, -1)
-		if not located.get("ok", false): return located
-		return _start_at_path(timeline_id, str(located.value.path), context, str(located.value.label))
-	var located: Dictionary = _catalog.get_path_for_id(timeline_id)
-	if not located.get("ok", false):
-		var fail2 := {"ok": false, "reason": "unknown_timeline_id", "timeline_id": timeline_id}
-		emit_signal("timeline_failed", fail2)
-		return fail2
-	var path := str((located.get("value", {}) as Dictionary).get("path", ""))
-	if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
-		var fail3 := {"ok": false, "reason": "timeline_file_missing", "timeline_id": timeline_id, "path": path}
-		emit_signal("timeline_failed", fail3)
-		return fail3
-	return _start_at_path(timeline_id, path, context)
-
-
 @warning_ignore("unused_parameter")
-func start_timeline_path(path: String, context: Dictionary = {}) -> Dictionary:
-	var fail := {"ok": false, "reason": "start_timeline_path_retired", "path": path,
-		"message": "production path starts are retired; start_entry is the semantic surface"}
-	emit_signal("timeline_failed", fail)
-	return fail
-
 
 func get_current_scene_art() -> Dictionary:
 	var entry_id := ""
@@ -727,22 +676,6 @@ func get_current_scene_art() -> Dictionary:
 		context = _ordinary_playback.get("context", {})
 		entry_id = str(context.get("entry_id", _ordinary_playback.get("timeline_id", "")))
 	var show_portraits := not entry_id.is_empty()
-	if entry_id == "hospital.faint" and context.get("day") in range(1, 8):
-		entry_id += ".day%d" % int(context.day)
-	if entry_id == "hospital.faint" or entry_id.begins_with("hospital.faint."):
-		show_portraits = false
-		if not _active_entry.is_empty() and context.has("presentation"):
-			var frozen := preload("res://scripts/narrative/FrozenPresentationContext.gd").validated_view(entry_id, context.presentation)
-			show_portraits = frozen.get("ok", false) and bool(frozen.value.fields.sylvia_eligible)
-		elif context.has("presentation"):
-			show_portraits = _HOSPITAL_ART.art_participants({}, context) == ["sylvia"]
-		else:
-			var game := get_node_or_null("/root/GameState") if is_inside_tree() else null
-			if game != null:
-				var contacts: Variant = game.get("contacts")
-				if contacts is Dictionary:
-					var schedule: Dictionary = game._canonical_committed_schedule() if game.has_method("_canonical_committed_schedule") else {}
-					show_portraits = _HOSPITAL_ART.art_participants(contacts, context, schedule) == ["sylvia"]
 	var source := {"entry_id": entry_id, "show_portraits": show_portraits}
 	if _active_entry.get("stage") == "scene":
 		var game := get_node_or_null("/root/GameState") if is_inside_tree() else null
@@ -751,9 +684,6 @@ func get_current_scene_art() -> Dictionary:
 			if not presentation.is_empty(): source["presentation"] = presentation
 	return source
 
-func _start_with_scene_art(path: String, label_or_index: Variant) -> Dictionary:
-	_prepare_scene_art()
-	return _runtime_adapter.start_timeline(path, label_or_index)
 
 func _capture_presentation_frontier() -> Dictionary:
 	return _runtime_adapter.capture_pause_frontier()
@@ -766,9 +696,8 @@ func _prepare_scene_art() -> void:
 	scene_art_changed.emit()
 	var source := get_current_scene_art()
 	var art: Dictionary = source.presentation if source.has("presentation") else _SCENE_ART.get_scene_art(source.entry_id)
-	var hospital := str(source.entry_id) == "hospital.faint" or str(source.entry_id).begins_with("hospital.faint.")
 	var dating := str(source.entry_id).begins_with("dating.")
-	if not hospital and not dating and not _reached_replay.has("caption_ledger") and (str(source.entry_id).is_empty() or (str(art.get("background", "")).is_empty() \
+	if not dating and (str(source.entry_id).is_empty() or (str(art.get("background", "")).is_empty() \
 		and art.get("portraits", []).is_empty() and str(art.get("cg", "")).is_empty())): return
 	_prepare_witnessed_style()
 
@@ -798,59 +727,6 @@ func _prepare_witnessed_style() -> Dictionary:
 		if ancestor.is_queued_for_deletion(): return _command_failure(&"scene_caption_style_changed")
 		ancestor = ancestor.get_parent()
 	return {"ok": true}
-
-
-func _start_at_path(timeline_id: String, path: String, context: Dictionary, label: String = "") -> Dictionary:
-	var dialogic := get_node_or_null("/root/Dialogic")
-	if dialogic == null or not dialogic.has_method("start"):
-		var fail := {"ok": false, "reason": "dialogic_missing", "path": path, "message": MISSING_DIALOGIC_MESSAGE}
-		emit_signal("timeline_failed", fail)
-		return fail
-	var caption_styles: Object = null
-	var witnessed_hospital := timeline_id == "hospital.faint"
-	if witnessed_hospital:
-		if dialogic.has_method("get_subsystem"):
-			caption_styles = dialogic.get_subsystem("Styles")
-		if caption_styles == null or not caption_styles.has_method("load_style"):
-			var fail := {"ok": false, "reason": "dialogic_style_unavailable", "timeline_id": timeline_id}
-			emit_signal("timeline_failed", fail)
-			return fail
-	var bound := _ensure_runtime_adapter(dialogic)
-	if not bound.get("ok", false):
-		timeline_failed.emit(bound)
-		return bound
-	if _runtime_adapter.has_method("is_bound_to_runtime") and not _runtime_adapter.is_bound_to_runtime(dialogic):
-		return {"ok": false, "reason": "dialogic_runtime_mismatch", "timeline_id": timeline_id}
-	if has_active_playback():
-		return {"ok": false, "reason": "narrative_playback_active", "timeline_id": timeline_id}
-	if witnessed_hospital and context.has("presentation"):
-		var frozen := preload("res://scripts/narrative/HospitalFrozenContext.gd").validate(context)
-		if not frozen.get("ok", false): return frozen
-		var installed: Dictionary = _runtime_adapter.install_frozen_presentation(context.presentation)
-		if not installed.get("ok", false): return installed
-	var before := {"id": _current_timeline_id, "context": _current_timeline_context}
-	_ordinary_speech_counter += 1
-	_start_in_progress = true
-	_current_timeline_id = timeline_id
-	_current_timeline_context = context.duplicate(true)
-	_ordinary_playback = {"timeline_id": timeline_id, "context": _current_timeline_context, "cache_before": before,
-		"speech_token": "ordinary-%d" % _ordinary_speech_counter, "content_locale": "en",
-		"suppress_first_speech": false}
-	scene_art_changed.emit()
-	preference_boundary_step.emit(&"clear")
-	var started: Dictionary = _start_with_scene_art(path, label)
-	_start_in_progress = false
-	if not started.get("ok", false):
-		if witnessed_hospital and context.has("presentation"): _runtime_adapter.release_frozen_presentation()
-		_ordinary_playback = {}
-		scene_art_changed.emit()
-		_current_timeline_id = before.id
-		_current_timeline_context = before.context
-		var failed := {"ok": false, "reason": "runtime_start_failed", "timeline_id": timeline_id, "cause": started}
-		timeline_failed.emit(failed)
-		return failed
-	emit_signal("timeline_started", timeline_id, path)
-	return {"ok": true, "timeline_id": timeline_id, "path": path}
 
 
 func _ensure_runtime_adapter(dialogic: Node) -> Dictionary:
@@ -1102,7 +978,8 @@ func _on_playback_start_failed(failure: Dictionary, halt_runtime: bool = false) 
 		return
 	if _scene_stage.has("live_publication"):
 		_scene_stage_fatal = true
-		_scene_stage["native_failure"] = failure.duplicate(true)
+		READ_ONLY.freeze(failure)
+		_scene_stage["native_failure"] = failure
 		_clear_scene_transition()
 		return
 	if _runtime_adapter != null and _runtime_adapter.has_method("release_frozen_presentation"):
@@ -1120,24 +997,19 @@ func _on_playback_start_failed(failure: Dictionary, halt_runtime: bool = false) 
 	if ordinary.has("runtime_before"):
 		_restore_playback_started = false
 		_pending_resume_token = ""
-	var notice := failure.duplicate(true)
-	FrozenPresentationContext._freeze(notice)
+	READ_ONLY.freeze(failure)
 	if halt_runtime and _runtime_adapter != null:
-		_runtime_adapter.halt_with_error(notice)
+		_runtime_adapter.halt_with_error(failure)
 	if ordinary.has("runtime_before") and failure.get("code") != &"runtime_playback_replaced":
 		_runtime_adapter.restore_captured_state(ordinary.runtime_before)
-	if not _reached_replay.is_empty() and str(entry.get("token", "")) == str(_reached_replay.token):
-		var phase: StringName = &"start" if failure.get("code") == &"runtime_start_failed" else &""
-		_finish_reached_replay("failed", str(failure.get("code", "replay_failed")), phase)
-		return
 	if not ordinary_id.is_empty():
-		ordinary_playback_failed.emit(ordinary_id, notice)
+		ordinary_playback_failed.emit(ordinary_id, failure)
 	if not entry.is_empty():
 		if not _hospital_reading_command.is_empty() and entry.get("token") == _hospital_reading_token:
 			retire_reading_session()
-			ordinary_playback_failed.emit("hospital.faint", notice)
-		entry_playback_failed.emit(str(entry.token), str(entry.entry_id), notice)
-	timeline_failed.emit(notice)
+			ordinary_playback_failed.emit("hospital.faint", failure)
+		entry_playback_failed.emit(str(entry.token), str(entry.entry_id), failure)
+	timeline_failed.emit(failure)
 
 
 func get_current_timeline_id() -> String:
@@ -1150,7 +1022,7 @@ func get_current_narrative_checkpoint() -> Dictionary:
 		return captured.value if captured.ok else {"entry_id": "", "reading_capture_failure": str(captured.get("code", "unavailable"))}
 	if _current_timeline_id.is_empty():
 		return {}
-	return _current_timeline_context.duplicate(true)
+	return _current_timeline_context
 
 
 func timeline_marker(marker_id: String, payload: Dictionary = {}) -> void:
@@ -1176,12 +1048,11 @@ func _latch_preference_fatal(phase: StringName, result: Dictionary) -> void:
 		"source": "DialogicBridge",
 		"phase": String(phase),
 		"code": String(result.get("code", &"dialogic_preference_failure")),
-		"details": result.duplicate(true),
+		"details": result,
 	}
 	if _mutation_gate != null:
 		_mutation_gate.call(&"latch_fatal", failure)
 	timeline_failed.emit({"ok": false, "code": &"dialogic_preference_failure", "details": failure, "receipt": {}})
-
 
 
 var _pending_resume_token := ""
@@ -1196,57 +1067,8 @@ func capture_restore_state() -> Dictionary:
 		"reading_adoption_checkpoint": _reading_adoption_checkpoint, "reading_restore_token": _reading_restore_token,
 		"hospital_command": _hospital_reading_command, "hospital_token": _hospital_reading_token,
 		"hospital_completed": _hospital_reading_completed}
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(backup)
+	READ_ONLY.freeze(backup)
 	return {"ok": true, "code": &"ok", "value": {"backup": backup}}
-
-
-func apply_restore_silent(plan: Dictionary) -> Dictionary:
-	if typeof(plan.get("route_ready_token")) != TYPE_DICTIONARY:
-		return {"ok": false, "code": &"missing_route_ready_token", "message": "narrative apply requires the route-ready token"}
-	if has_active_playback():
-		return _playback_failure(&"narrative_playback_active", "restore cannot replace standing playback")
-	if has_reading_session(): retire_reading_session()
-	_reading_restore_pending = {}
-	var checkpoint: Dictionary = plan.get("narrative_checkpoint", {}) if typeof(plan.get("narrative_checkpoint")) == TYPE_DICTIONARY else {}
-	var position := str(plan.get("position", ""))
-	if _runtime_adapter != null and position != "":
-		var path := str(plan.get("timeline_path", ""))
-		var index := int(plan.get("resume_event_index", 0)) if plan.get("resume_event_index") != null else 0
-		match position:
-			"revealed_event", "before_event":
-				var captured: Dictionary = _runtime_adapter.capture_restore_state()
-				if not captured.get("ok", false): return captured
-				var before := {"id": _current_timeline_id, "context": _current_timeline_context}
-				_ordinary_speech_counter += 1
-				_current_timeline_id = str(checkpoint.get("timeline_id", ""))
-				_current_timeline_context = checkpoint.duplicate(true)
-				_ordinary_playback = {"timeline_id": _current_timeline_id,
-					"context": _current_timeline_context, "cache_before": before,
-					"runtime_before": captured.get("value", {}).get("backup", {}),
-					"speech_token": "ordinary-%d" % _ordinary_speech_counter, "content_locale": "en",
-					"suppress_first_speech": true}
-				_restore_playback_started = true
-				if position == "before_event": _runtime_adapter.set_paused(true)
-				_start_in_progress = true
-				_prepare_scene_art()
-				var started: Dictionary = _runtime_adapter.start_timeline(path, index)
-				_start_in_progress = false
-				if not started.get("ok", false):
-					_on_playback_start_failed(started)
-					return started
-				if position == "before_event":
-					_resume_counter += 1
-					_pending_resume_token = "resume-%d" % _resume_counter
-				else:
-					_runtime_adapter.reveal_current_line()
-				return {"ok": true, "code": &"ok"}
-			"external_route", "timeline_complete":
-				pass
-			_:
-				return {"ok": false, "code": &"invalid_restore_position", "message": position}
-	_current_timeline_id = str(checkpoint.get("timeline_id", ""))
-	_current_timeline_context = checkpoint.duplicate(true)
-	return {"ok": true, "code": &"ok"}
 
 
 func rollback_restore_silent(backup: Dictionary) -> Dictionary:
@@ -1256,9 +1078,7 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 			or reading_backup.scene_restore.get("operation_id") != _scene_restore.operation_id):
 		return _command_failure(&"scene_activation_forward_only")
 	if reading_backup is Dictionary:
-		if not reading_backup.is_read_only():
-			reading_backup = reading_backup.duplicate(true)
-			FrozenPresentationContext._freeze(reading_backup)
+		READ_ONLY.freeze(reading_backup)
 		_scene_restore = reading_backup.get("scene_restore", {}).duplicate()
 		if not _reading_restore_token.is_empty() and _active_entry.get("token") == _reading_restore_token:
 			abort_current_entry(&"reading_restore_rolled_back")
@@ -1293,23 +1113,6 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 
-func finalize_restore() -> Dictionary:
-	_restore_playback_started = false
-	if _pending_resume_token != "":
-		call_deferred("_resume_pending_restore", _pending_resume_token)
-	return {"ok": true, "code": &"ok"}
-
-
-func _resume_pending_restore(token: String) -> void:
-	if token.is_empty() or token != _pending_resume_token:
-		return
-	_pending_resume_token = ""
-	if _runtime_adapter != null and _runtime_adapter.has_method("set_paused"):
-		_runtime_adapter.set_paused(false)
-
-
-
-
 func initialize(catalog: Script = null, runtime_adapter: RefCounted = null) -> Dictionary:
 	_catalog = catalog if catalog != null else preload("res://scripts/data/DialogicTimelineCatalog.gd")
 	if runtime_adapter != null:
@@ -1334,125 +1137,12 @@ func configure_narrative_checkpoint_port(port: Object) -> Dictionary:
 
 
 signal reached_replay_finished(result: Dictionary)
-const _PRESENTATION_SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 var _replay_profile: Object
 var _reached_replay: Dictionary = {}
 const _REPLAY_CARD := preload("res://scripts/ui/Day7PreludeSurface.gd")
-const _RECORD_CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
 var _replay_counter := 0
-var _reached_caption_catalogue: RefCounted
-var _reached_caption_admissions: Dictionary = {}
-var _reached_caption_variants: Dictionary = {}
-
-func configure_reached_caption_collection(document: Dictionary, admissions: Array[Dictionary]) -> Dictionary:
-	if _reached_caption_catalogue != null: return _command_failure(&"replay_caption_already_configured")
-	if has_active_playback() or not _reached_replay.is_empty(): return _command_failure(&"narrative_playback_active")
-	if document.get("schema_version") != 1 or admissions.is_empty():
-		return _command_failure(&"replay_caption_admission_invalid")
-	var candidate := _READING_SESSION.new()
-	var compiled: Dictionary = candidate.configure(document)
-	if not compiled.ok: return compiled
-	var admitted := {}
-	for row: Dictionary in admissions:
-		if row.size() != 2 or not row.get("signature") is Dictionary or not row.get("collectable_line_ids") is Array:
-			return _command_failure(&"replay_caption_admission_invalid")
-		var checked: Dictionary = _PRESENTATION_SIGNATURE.signature_id(row.signature)
-		if not checked.ok: return checked
-		var signature_id: String = checked.value
-		var entry_id: String = row.signature.entry_id
-		var entry: Dictionary = _PRESENTATION_SIGNATURE.entry_record_view(entry_id).value
-		if admitted.has(signature_id) or not candidate.catalogue.has(entry_id) \
-				or entry.role in ["solo_pre_challenge", "solo_post_challenge", "pair_pre_challenge_scene", "pair_post_challenge_scene"] \
-				or entry_id.ends_with(".residue"):
-			return _command_failure(&"replay_caption_admission_invalid")
-		var owned := {}
-		for line: Dictionary in candidate.catalogue[entry_id].lines: owned[line.line_id] = true
-		var collectable := {}
-		for line_id: Variant in row.collectable_line_ids:
-			if not line_id is String or not owned.has(line_id) or collectable.has(line_id):
-				return _command_failure(&"replay_caption_admission_invalid")
-			collectable[line_id] = true
-		admitted[signature_id] = collectable
-	preload("res://scripts/narrative/FrozenPresentationContext.gd")._freeze(admitted)
-	var variants := {}
-	for beat: Dictionary in candidate.registry.beats: variants[beat.line_id] = beat
-	variants.make_read_only()
-	_reached_caption_variants = variants
-	_reached_caption_catalogue = candidate
-	_reached_caption_admissions = admitted
-	return {"ok": true}
-
-func _prepare_reached_caption_collection(entry_id: String) -> Dictionary:
-	var signature_id: String = _reached_replay.get("signature_id", "")
-	if not _reached_caption_admissions.has(signature_id): return {"ok": true}
-	var compatible := _validate_reading_entry(_reached_caption_catalogue, entry_id)
-	if not compatible.ok: return compatible
-	if not _runtime_adapter.has_method("bind_caption_ledger") or not _runtime_adapter.has_method("_retire_caption_binding"):
-		return _command_failure(&"replay_caption_runtime_unavailable")
-	var ledger := preload("res://scripts/narrative/NarrativeCaptionLedger.gd").new()
-	var frame := preload("res://scripts/narrative/FrozenReplayContext.gd").build(_reached_replay.signature)
-	if not frame.ok: return frame
-	var initialized: Dictionary = ledger.initialize(_reached_replay.token, frame.value,
-		_reached_caption_catalogue.manifest, _reached_caption_catalogue.registry, true)
-	if not initialized.ok: return initialized
-	var admitted: Dictionary = ledger.admit_entry_context(_reached_replay.token, entry_id, frame.value)
-	if not admitted.ok: return admitted
-	var bound: Dictionary = _runtime_adapter.bind_caption_ledger(ledger, _reached_replay.token, entry_id)
-	if not bound.ok: return bound
-	_reached_replay.merge({"caption_ledger": ledger,
-		"collectable_line_ids": _reached_caption_admissions[signature_id],
-		"collected_captions": [], "acknowledged_publications": {}})
-	return {"ok": true}
-
-func _reached_caption_frontier(expected: Dictionary = {}, guard_mutation: bool = true) -> Dictionary:
-	if not _reached_replay.has("caption_ledger") or _active_entry.is_empty() \
-			or _active_entry.get("token") != _reached_replay.token \
-			or _active_entry.get("entry_id") != _reached_replay.signature.entry_id \
-			or _active_entry.get("execution_mode") != &"rehearsal" or _active_entry.get("stage") != "gallery_replay":
-		return _command_failure(&"replay_caption_unavailable")
-	if not _pause_handle.is_empty() or _pause_changing or (is_inside_tree() and get_tree().paused):
-		return _command_failure(&"narrative_suspended")
-	if not _active_transaction.is_empty() or is_pause_restore_pending(): return _command_failure(&"presentation_transaction_active")
-	if guard_mutation and _mutation_gate != null:
-		var guarded: Dictionary = _mutation_gate.guard_external(&"line_presentation")
-		if not guarded.get("ok", false): return guarded
-	if _runtime_adapter == null or not _runtime_adapter.has_method("capture_reading_frontier"):
-		return _command_failure(&"reading_frontier_unavailable")
-	var publication: Dictionary = _runtime_adapter.capture_reading_frontier()
-	if not publication.get("ok", false): return publication
-	var line_id: String = str(_runtime_adapter.current_line_id())
-	var ledger: NarrativeCaptionLedger = _reached_replay.caption_ledger
-	if publication.value.get("line_id") != line_id or not ledger.is_current_occurrence(
-			_reached_replay.token, _active_entry.entry_id, publication.value):
-		return _command_failure(&"presentation_frontier_changed")
-	var frontier: Dictionary = _runtime_adapter.capture_pause_frontier()
-	if not frontier.get("ok", false): return frontier
-	if frontier.value.get("paused", false): return _command_failure(&"narrative_suspended")
-	var beat: Dictionary = _reached_caption_variants[line_id]
-	var captured := {"ok": true, "value": {"token": _reached_replay.token,
-		"signature_id": _reached_replay.signature_id, "entry_id": _active_entry.entry_id,
-		"line_id": line_id, "frontier": frontier,
-		"caption_publication": publication.value, "caption_variant": beat}}
-	if not expected.is_empty() and captured != expected: return _command_failure(&"presentation_frontier_changed")
-	return captured
-
-func _acknowledge_reached_caption(expected: Dictionary) -> Dictionary:
-	var current := _reached_caption_frontier(expected)
-	if not current.get("ok", false): return current
-	var identity: Dictionary = current.value
-	var publication_id: String = identity.caption_publication.publication_id
-	if not _reached_replay.acknowledged_publications.has(publication_id):
-		_reached_replay.acknowledged_publications[publication_id] = identity
-		if _reached_replay.collectable_line_ids.has(identity.line_id) \
-				and not _reached_replay.collected_captions.has(identity.caption_variant):
-			_reached_replay.collected_captions.append(identity.caption_variant)
-	return {"ok": true, "code": &"acknowledged", "value": {}, "receipt": {
-		"line_id": identity.line_id, "entry_id": identity.entry_id, "playback_token": identity.token}}
-
-
 func configure_reached_replay(profile: Object) -> Dictionary:
-	if profile == null or not profile.has_method("get_reached_presentation") \
-			or not profile.has_method("get_gallery_discovery_snapshot"):
+	if profile == null or not profile.has_method("get_gallery_discovery_snapshot"):
 		return _command_failure(&"invalid_replay_profile")
 	if _replay_profile != null and _replay_profile != profile:
 		return _command_failure(&"replay_profile_already_configured")
@@ -1485,7 +1175,7 @@ func replay_scene_passage(passage_id: String) -> Dictionary:
 		"passage": passage.value, "passage_index": 0, "passage_reading": reading}
 	var card := _scene_passage_replay_card()
 	var surface := _REPLAY_CARD.new()
-	var configured: Dictionary = surface.configure(card, _acknowledge_reached_date_card, _current_locale())
+	var configured: Dictionary = surface.configure(card, _acknowledge_passage_card, _current_locale())
 	if not configured.ok:
 		surface.free()
 		return _reached_start_failure(configured, passage_id)
@@ -1522,42 +1212,6 @@ func _on_scene_passage_advance_requested(receipt: Dictionary) -> void:
 	var shown: Dictionary = _reached_replay.surface.present_card(card)
 	if not shown.ok: _finish_reached_replay("failed", str(shown.get("code", "replay_failed")))
 
-func replay_reached_signature(signature_id: String) -> Dictionary:
-	if not _initialized or _replay_profile == null: return _command_failure(&"replay_unconfigured")
-	if has_active_playback() or not _reached_replay.is_empty(): return _command_failure(&"narrative_playback_active")
-	if _mutation_gate != null:
-		var guarded: Dictionary = _mutation_gate.guard_external(&"gallery_replay")
-		if not guarded.get("ok", false): return guarded
-	var reached: Dictionary = _replay_profile.get_reached_presentation(signature_id)
-	if not reached.ok: return reached
-	var signature: Dictionary = reached.value
-	var entry: Dictionary = _PRESENTATION_SIGNATURE.entry_record_view(signature.entry_id).value
-	if entry.ending_id != null:
-		var discovered: Dictionary = _replay_profile.get_gallery_discovery_snapshot()
-		if not discovered.get("ok", false): return discovered
-		var has_discovery := false
-		for identity: String in discovered.value.ending_ids:
-			if _PRESENTATION_SIGNATURE.semantic_ending_id(identity) == str(entry.ending_id): has_discovery = true
-		if not has_discovery: return _command_failure(&"ending_not_discovered")
-	elif not _replay_profile.has_method("has_completed_ending") or not _replay_profile.has_completed_ending():
-		return _command_failure(&"reached_replay_locked")
-	if str(signature.entry_id).ends_with(".residue"):
-		return _command_failure(&"gallery_requires_full_presentation")
-	_replay_counter += 1
-	_reached_replay = {"signature_id": signature_id, "signature": signature,
-		"token": "gallery-%d" % _replay_counter}
-	if entry.role in ["solo_pre_challenge", "solo_post_challenge", "pair_pre_challenge_scene", "pair_post_challenge_scene"]:
-		var card_started: Dictionary = _begin_reached_date_card(signature)
-		if not card_started.get("ok", false): return _reached_start_failure(card_started, signature_id)
-		return card_started
-	var context := {"expected_stage":"gallery_replay", "playback_id":"gallery-%d" % _replay_counter,
-		"role":"gallery", "transaction_id":"gallery-%d" % _replay_counter,
-		"presentation_signature":signature}
-	var started := _begin_entry_playback(signature.entry_id, context, &"rehearsal", "gallery")
-	if not started.get("ok", false):
-		return _reached_start_failure(started, signature_id)
-	return started
-
 func _reached_start_failure(failure: Dictionary, signature_id: String) -> Dictionary:
 	if str(_reached_replay.get("signature_id", "")) != signature_id:
 		return failure
@@ -1567,107 +1221,35 @@ func _reached_start_failure(failure: Dictionary, signature_id: String) -> Dictio
 	_finish_reached_replay("failed", str(failure.get("code", "replay_failed")), &"start")
 	return result
 
-func _begin_reached_date_card(signature: Dictionary) -> Dictionary:
-	var locale := "en"
-	var localization := get_node_or_null("/root/LocalizationManager")
-	if localization != null: locale = str(localization.get_locale())
-	if _replay_profile.has_method("get_preference"):
-		locale = str(_replay_profile.get_preference("preferences.language.primary_locale_id", locale))
-	var projected: Dictionary = _RECORD_CATALOG.reached_presentation_copy(signature, locale)
-	if not projected.get("ok", false): return projected
-	if not is_inside_tree(): return _command_failure(&"replay_surface_unavailable")
-	var receipt := {"entry_id": signature.entry_id, "signature_id": _reached_replay.signature_id,
-		"view_token": _reached_replay.token}
-	var card := {"receipt": receipt, "title": projected.value.title, "body": projected.value.body}
-	var surface := _REPLAY_CARD.new()
-	var configured: Dictionary = surface.configure(card, _acknowledge_reached_date_card, locale)
-	if not configured.get("ok", false):
-		surface.free()
-		return configured
-	if _replay_profile.has_method("get_preference") and not surface.bind_typography_preferences(_replay_profile):
-		surface.free()
-		return _command_failure(&"replay_typography_unavailable")
-	_reached_replay["surface"] = surface
-	_reached_replay["card"] = card
-	surface.card_acknowledged.connect(_on_reached_date_card_acknowledged)
-	add_child(surface)
-	return {"ok": true, "code": &"started", "value": {}, "receipt": {
-		"entry_id": signature.entry_id, "playback_token": _reached_replay.token}}
-
-func _acknowledge_reached_date_card(receipt: Dictionary) -> Dictionary:
+func _acknowledge_passage_card(receipt: Dictionary) -> Dictionary:
 	if _reached_replay.is_empty() or not _reached_replay.has("surface") \
 			or receipt != _reached_replay.card.receipt:
 		return _command_failure(&"replay_identity_mismatch")
 	var surface: Node = _reached_replay.surface
 	if not is_instance_valid(surface) or not surface.has_drawn_card(_reached_replay.card):
 		return _command_failure(&"replay_presentation_not_drawn")
-	if _reached_replay.has("passage_reading"):
-		var reading: RefCounted = _reached_replay.passage_reading
-		var beat: Dictionary = reading._caption_variants_by_line[receipt.line_id]
-		return _replay_profile.mark_caption_variant_witnessed(beat, reading.registry)
-	return {"ok": true}
-
-func _on_reached_date_card_acknowledged(receipt: Dictionary) -> void:
-	if _reached_replay.is_empty() or not _reached_replay.has("card") \
-			or receipt != _reached_replay.card.receipt: return
-	_finish_reached_replay("completed")
+	var reading: RefCounted = _reached_replay.passage_reading
+	var beat: Dictionary = reading._caption_variants_by_line[receipt.line_id]
+	return _replay_profile.mark_caption_variant_witnessed(beat, reading.registry)
 
 func cancel_reached_replay(signature_id: String) -> Dictionary:
 	if _reached_replay.is_empty(): return {"ok": true}
 	if str(_reached_replay.signature_id) != signature_id: return _command_failure(&"replay_identity_mismatch")
-	if _reached_replay.get("merge_busy", false): return _command_failure(&"replay_exit_in_progress")
-	if _reached_replay.has("exit_outcome"):
-		return _finish_reached_replay(str(_reached_replay.exit_outcome))
-	if not _reached_replay.has("surface"):
-		if str(_active_entry.get("token", "")) != str(_reached_replay.token):
-			return _command_failure(&"replay_identity_mismatch")
-		var token: String = _reached_replay.token
-		var cancelled := abort_current_entry(&"gallery_closed")
-		if not cancelled.get("ok", false): return cancelled
-		if _reached_replay.get("token") != token or _reached_replay.get("signature_id") != signature_id:
-			return _command_failure(&"replay_identity_mismatch")
 	return _finish_reached_replay("cancelled")
 
 func _finish_reached_replay(outcome: String, code: String = "", failure_phase: StringName = &"") -> Dictionary:
 	if _reached_replay.is_empty(): return {"ok": true}
-	if _reached_replay.get("merge_busy", false): return _command_failure(&"replay_exit_in_progress")
-	if _reached_replay.get("exit_uncertain", false):
-		return _reached_replay.exit_result.duplicate()
-	var replay := _reached_replay.duplicate()
-	var captions: Array[Dictionary] = []
-	if outcome in ["completed", "cancelled"] and replay.has("caption_ledger"):
-		captions.assign(replay.collected_captions)
-	if not replay.has("exit_outcome"):
-		_reached_replay["exit_outcome"] = outcome
-		if replay.has("caption_ledger") and _runtime_adapter != null \
-				and _runtime_adapter.get("_caption_ledger") == replay.caption_ledger:
-			_runtime_adapter._retire_caption_binding()
-		if replay.has("surface") and is_instance_valid(replay.surface):
-			replay.surface.hide()
-			replay.surface.queue_free()
-	var merged := {"ok": true, "value": {"history_added": false}}
-	if outcome in ["completed", "cancelled"] and replay.has("caption_ledger"):
-		_reached_replay["merge_busy"] = true
-		merged = _replay_profile.merge_caption_history(captions, _reached_caption_catalogue.registry)
-		if _reached_replay.get("token") != replay.token or _reached_replay.get("signature_id") != replay.signature_id:
-			return _command_failure(&"replay_identity_mismatch")
-		_reached_replay["merge_busy"] = false
-	var result := {"ok": merged.get("ok", false), "signature_id": replay.signature_id,
-		"playback_token": replay.token, "outcome": outcome, "code": code,
-		"history_added": merged.get("ok", false) and merged.get("value", {}).get("history_added", false)}
-	if not merged.get("ok", false):
-		result["code"] = merged.get("code", &"history_merge_failed")
-		result["history_status"] = "uncertain" if merged.get("fatal", false) or merged.get("code") == &"indeterminate_commit" else "failed"
-		result["retained"] = true
-		_reached_replay["exit_uncertain"] = result.history_status == "uncertain"
-		_reached_replay["exit_result"] = result.duplicate()
-	else:
-		_reached_replay.clear()
-	if outcome == "failed" and failure_phase != &"": result["failure_phase"] = failure_phase
-	reached_replay_finished.emit(result.duplicate())
+	var result := {"ok": true, "signature_id": _reached_replay.signature_id,
+		"playback_token": _reached_replay.token, "outcome": outcome, "code": code}
+	if failure_phase != &"": result["failure_phase"] = failure_phase
+	var surface: Node = _reached_replay.get("surface")
+	_reached_replay = {}
+	if is_instance_valid(surface):
+		surface.hide()
+		surface.queue_free()
+	result.make_read_only()
+	reached_replay_finished.emit(result)
 	return result
-
-
 
 const _SKIP_POLICY := preload("res://scripts/narrative/SkipPolicy.gd")
 
@@ -1686,7 +1268,7 @@ func configure_skip_context(profile: Object, mode: StringName) -> Dictionary:
 	if _skip_line_owners.is_empty():
 		var entries := _ensure_entry_document()
 		if not entries.get("ok", false): return entries
-		var ids := _ENTRY_MANIFEST.load_ids_default(false)
+		var ids := _ENTRY_MANIFEST.load_ids_default()
 		if not ids.get("ok", false): return ids
 		var owners := {}
 		var scene_registry: bool = ids.value.get("kind") == "scene_ids_registry"
@@ -1725,35 +1307,20 @@ func can_next_current_line() -> bool:
 
 
 func _can_prepare_next() -> bool:
-	if has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control":
-		return project_scene_optional_frontier().get("ok", false)
-	if has_reading_session() and _reading_session.family == "scene":
-		var marker := capture_scene_pending_marker()
-		return marker.get("ok", false) and _line_presentation_context().get("ok", false)
-	if not _has_exact_caption_source() or _mutation_gate == null \
-			or _reading_session.family != "solo" \
-			or _runtime_adapter == null \
-			or _narrative_checkpoint_port == null \
-			or not _narrative_checkpoint_port.has_method("commit_reading_next") \
-			or not _runtime_adapter.has_method("prepare_reading_seek") \
-			or not _runtime_adapter.has_method("apply_reading_seek") \
-			or not _runtime_adapter.has_signal("reading_seek_finished"):
-		return false
-	return _line_presentation_context().get("ok", false)
-
-
-func is_next_traversal_active() -> bool:
-	return _progression_phase == ProgressionPhase.NEXT_ACTIVE
+	if not has_reading_session() or _reading_session.family != "scene": return false
+	if _reading_session.boundary == "control": return project_scene_optional_frontier().get("ok", false)
+	return capture_scene_pending_marker().get("ok", false) and _line_presentation_context().get("ok", false)
 
 
 func request_next(expected_frontier: Dictionary) -> Dictionary:
-	var retained_frontier := expected_frontier.duplicate(true)
-	var result: Dictionary = await _perform_next(retained_frontier)
+	READ_ONLY.freeze(expected_frontier)
+	var result: Dictionary = await _perform_next(expected_frontier)
 	if result.get("code") == &"reading_content_error" and is_inside_tree():
 		var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
 		if bootstrap != null: bootstrap.show_content_error(result)
 	if result.get("code") != &"coalesced":
-		next_request_finished.emit(retained_frontier, result.duplicate(true))
+		READ_ONLY.freeze(result)
+		next_request_finished.emit(expected_frontier, result)
 	return result
 
 
@@ -1777,7 +1344,7 @@ func _perform_next(expected_frontier: Dictionary) -> Dictionary:
 	return result
 
 
-func _perform_caption_next(expected_frontier: Dictionary) -> Dictionary:
+func _prepare_caption_departure(expected_frontier: Dictionary) -> Dictionary:
 	if expected_frontier.is_empty() or not _can_prepare_next():
 		return _command_failure(&"reading_next_unavailable")
 	var current := _line_presentation_context(expected_frontier)
@@ -1792,107 +1359,16 @@ func _perform_caption_next(expected_frontier: Dictionary) -> Dictionary:
 			return _command_failure(&"presentation_frontier_changed")
 	var acknowledged := _acknowledge_next_source(expected_frontier)
 	if not acknowledged.get("ok", false): return acknowledged
-	var marker := capture_scene_pending_marker()
-	if marker.get("ok", false):
-		var finished := request_scene_marker_step(expected_frontier)
-		if not finished.get("ok", false) and _line_presentation_context(expected_frontier).get("ok", false):
-			finished = finished.merged({"scene_departure_profile_revision": _skip_profile.get_profile_revision()}, true)
-		return finished
-	var source := _reading_checkpoint_view()
-	if not source.ok: return source
-	var revision: int = _skip_profile.get_profile_revision()
-	var planned: Dictionary = _reading_session.prepare_next(current.value.caption_publication,
-		Callable(_skip_profile, "is_caption_variant_witnessed"))
-	if not planned.ok: return planned
-	var plan: Dictionary = planned.value
-	var target_reading := _READING_TRAVERSAL.project_view(plan, "destination")
-	var source_reading := _READING_TRAVERSAL.project_view(plan, "source")
-	if not target_reading.ok: return target_reading
-	if not source_reading.ok: return source_reading
-	if not _reading_catalogues.has("solo"): return _READING_SESSION._fail(&"reading_catalogue_invalid")
-	var candidate: _READING_SESSION = _reading_catalogues["solo"].fork_catalogue()
-	var restored: Dictionary = candidate.restore(target_reading.value, plan.entry_id)
-	if not restored.ok: return restored
-	var destination_line := "" if plan.destination.kind == "completion" else str(plan.destination.caption.beat.line_id)
-	var programme: Dictionary = _reading_session.entry_program(plan.entry_id)
-	if not programme.ok: return programme
-	var native: Dictionary = _runtime_adapter.prepare_reading_seek(current.value.caption_publication,
-		str(_active_entry.get("label", programme.value.label)), programme.value.lines, destination_line)
-	if not native.get("ok", false): return native
-	var before: Dictionary = _line_presentation_context(expected_frontier)
-	if not before.get("ok", false) or _skip_profile.get_profile_revision() != revision:
-		return _command_failure(&"presentation_frontier_changed")
-	var acquired: Dictionary = _mutation_gate.acquire(&"causal_transaction")
-	if not acquired.get("ok", false): return acquired
-	var lease: String = acquired.value.token
-	_progression_phase = ProgressionPhase.NEXT_ACTIVE
-	_next_generation += 1
-	_next_runtime_result = {}
-	next_traversal_changed.emit()
-	var operation_id: String = source_reading.value.next_operation.operation_id
-	var source_checkpoint: Dictionary = source.value.merged({"reading_session": source_reading.value}, true)
-	var saved_source: Dictionary = _narrative_checkpoint_port.commit_reading_next(source_checkpoint, operation_id, "source")
-	if not saved_source.get("ok", false): return _finish_next(lease, saved_source)
-	if not _next_source_matches(expected_frontier, revision):
-		return _finish_next(lease, _next_fatal(&"reading_next_source_replaced", false))
-	_reading_session.next_operation = source_reading.value.next_operation.duplicate(true)
-	var destination_checkpoint: Dictionary = source.value.merged({"reading_session": target_reading.value}, true)
-	var saved_target: Dictionary = _narrative_checkpoint_port.commit_reading_next(destination_checkpoint, operation_id, "destination")
-	if not saved_target.get("ok", false): return _finish_next(lease, saved_target)
-	if not _next_source_matches(expected_frontier, revision):
-		return _finish_next(lease, _next_fatal(&"reading_next_source_replaced"))
-	var settled := Callable(self, "_on_next_runtime_finished").bind(_next_generation)
-	_runtime_adapter.connect("reading_seek_finished", settled)
-	_reading_session = candidate
-	var applied: Dictionary = _runtime_adapter.apply_reading_seek(native.value, candidate.ledger, target_reading.value.frontier)
-	if applied.get("ok", false) and applied.get("value", {}).get("pending", false) and _next_runtime_result.is_empty():
-		await _next_runtime_settled
-	if _runtime_adapter.is_connected("reading_seek_finished", settled):
-		_runtime_adapter.disconnect("reading_seek_finished", settled)
-	var result := applied
-	if applied.get("ok", false) and not _next_runtime_result.is_empty(): result = _next_runtime_result
-	if not result.get("ok", false):
-		return _finish_next(lease, _next_fatal(StringName(result.get("code", "reading_next_projection_failed"))))
-	return _finish_next(lease, {"ok": true, "code": &"next_complete", "value": {
-		"destination": plan.destination.kind, "operation_id": operation_id}, "receipt": saved_target.get("receipt", {})})
+	return current
 
 
-func _next_source_matches(frontier: Dictionary, revision: int) -> bool:
-	return _line_presentation_context(frontier, false).get("ok", false) \
-		and _skip_profile.get_profile_revision() == revision
-
-
-func _on_next_runtime_finished(result: Dictionary, generation: int) -> void:
-	if _progression_phase != ProgressionPhase.NEXT_ACTIVE or generation != _next_generation or not _next_runtime_result.is_empty(): return
-	_next_runtime_result = {"ok": result.get("ok", false), "code": result.get("code", "reading_next_projection_failed")}
-	_next_runtime_settled.emit()
-
-
-func _next_fatal(code: StringName, destination_durable: bool = true) -> Dictionary:
-	_mutation_gate.latch_fatal({"source": "DialogicBridge", "phase": "reading_next",
-		"code": str(code), "details": {"destination_durable": destination_durable}})
-	return {"ok": false, "code": code, "fatal": true}
-
-
-func _finish_next(lease: String, result: Dictionary) -> Dictionary:
-	var returned := result.duplicate()
-	if _mutation_gate.is_fatal_latched():
-		returned["fatal"] = true
-	else:
-		var released: Dictionary = _mutation_gate.release(&"causal_transaction", lease)
-		if not released.get("ok", false): returned = _next_fatal(&"reading_next_lease_lost")
-	_progression_phase = ProgressionPhase.NEXT_ADMITTING
-	next_traversal_changed.emit()
-	reading_session_changed.emit()
-	return returned
-
-
-func capture_next_physical_checkpoint() -> Dictionary:
-	if not has_reading_session() or _reading_session.next_operation.is_empty():
-		return {"ok": true, "value": {}}
-	if _reading_session.boundary != "between_entries":
-		return _command_failure(&"reading_next_physical_boundary_invalid")
-	return capture_reading_checkpoint(false)
+func _perform_caption_next(expected_frontier: Dictionary) -> Dictionary:
+	var current := _prepare_caption_departure(expected_frontier)
+	if not current.ok: return current
+	var finished := request_scene_marker_step(expected_frontier)
+	if not finished.get("ok", false) and _line_presentation_context(expected_frontier).get("ok", false):
+		finished = finished.merged({"scene_departure_profile_revision": _skip_profile.get_profile_revision()}, true)
+	return finished
 
 
 func is_rehearsal_playback() -> bool:
@@ -1900,7 +1376,6 @@ func is_rehearsal_playback() -> bool:
 
 
 func requires_line_presentation_acknowledgement() -> bool:
-	if _reached_replay.has("caption_ledger"): return true
 	return not _active_entry.is_empty() and not is_rehearsal_playback() \
 		and _line_witness_stage_allowed() \
 		and _runtime_adapter != null and (_has_exact_caption_source() \
@@ -1908,10 +1383,6 @@ func requires_line_presentation_acknowledgement() -> bool:
 
 
 func is_current_line_presentation_acknowledged() -> bool:
-	if _reached_replay.has("caption_ledger"):
-		var replay_current := _reached_caption_frontier()
-		return replay_current.get("ok", false) and _reached_replay.acknowledged_publications.get(
-			replay_current.value.caption_publication.publication_id) == replay_current.value
 	var current := _line_presentation_context()
 	return current.get("ok", false) and _line_presentation.get("identity") == current.value \
 		and _line_presentation.get("acknowledged", false) \
@@ -1919,10 +1390,13 @@ func is_current_line_presentation_acknowledged() -> bool:
 
 
 func capture_current_line_presentation_frontier() -> Dictionary:
+	var current: Dictionary
 	if has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control":
-		return project_scene_optional_frontier(false)
-	if _reached_replay.has("caption_ledger"): return _detach_presentation_variant(_reached_caption_frontier({}, false))
-	return _detach_presentation_variant(_line_presentation_context({}, false))
+		current = project_scene_optional_frontier(false)
+	else:
+		current = _line_presentation_context({}, false)
+	if current.ok: READ_ONLY.freeze(current)
+	return current
 
 
 func can_auto_advance_current_line() -> bool:
@@ -1980,7 +1454,6 @@ func acknowledge_current_line_presentation(expected_frontier: Dictionary) -> Dic
 
 func _record_line_presentation(expected_frontier: Dictionary) -> Dictionary:
 	if expected_frontier.is_empty(): return _command_failure(&"presentation_frontier_changed")
-	if _reached_replay.has("caption_ledger"): return _acknowledge_reached_caption(expected_frontier)
 	var current := _line_presentation_context(expected_frontier)
 	if not current.get("ok", false): return current
 	var identity: Dictionary = current.value
@@ -1998,12 +1471,13 @@ func _record_line_presentation(expected_frontier: Dictionary) -> Dictionary:
 				if identity.has("caption_variant") else _skip_profile.mark_line_visited(str(identity.line_id))
 		if (marked.get("fatal", false) or marked.get("code") == &"indeterminate_commit") \
 				and is_instance_valid(_skip_profile) and _skip_profile.get_instance_id() == identity.profile_id:
-			_line_ack_fatal_failure = marked.duplicate(true)
+			READ_ONLY.freeze(marked)
+			_line_ack_fatal_failure = marked
 			if is_inside_tree():
 				var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
 				if bootstrap != null:
 					bootstrap.show_content_error.call_deferred(_line_ack_fatal_failure)
-		if not _line_ack_fatal_failure.is_empty(): return _line_ack_fatal_failure.duplicate(true)
+		if not _line_ack_fatal_failure.is_empty(): return _line_ack_fatal_failure
 		var after := _line_presentation_context(expected_frontier)
 		if not after.get("ok", false) or after.value != identity:
 			return _command_failure(&"presentation_frontier_changed")
@@ -2024,8 +1498,6 @@ func _has_exact_caption_source() -> bool:
 
 func _line_witness_stage_allowed() -> bool:
 	var stage := str(_active_entry.get("stage", ""))
-	if _has_exact_caption_source() and _reading_session.family == "hospital":
-		return stage == "hospital" and can_capture_hospital_reading_checkpoint(_hospital_reading_command)
 	if _has_exact_caption_source() and _reading_session.family == "scene":
 		return stage == "scene" and can_capture_reading_checkpoint()
 	return stage == str(_active_entry.get("entry_id", "")).get_slice(".", 4) \
@@ -2051,18 +1523,12 @@ func _retain_line_presentation(identity: Dictionary) -> void:
 				"token": identity.token, "caption_publication": identity.caption_publication}}
 
 
-func _detach_presentation_variant(current: Dictionary) -> Dictionary:
-	if current.ok and current.value.has("caption_variant"):
-		current.value.caption_variant = current.value.caption_variant.duplicate(true)
-	return current
-
-
 func _line_presentation_context(expected_frontier: Dictionary = {}, guard_mutation: bool = true) -> Dictionary:
 	if guard_mutation and _scene_transition_active: return _command_failure(&"scene_transition_active")
 	if guard_mutation and is_computer_caption_held(): return _command_failure(&"computer_caption_held")
 	if is_rehearsal_playback(): return _command_failure(&"rehearsal_commit_denied")
 	if _active_entry.is_empty(): return _command_failure(&"no_active_entry")
-	if guard_mutation and not _line_ack_fatal_failure.is_empty(): return _line_ack_fatal_failure.duplicate(true)
+	if guard_mutation and not _line_ack_fatal_failure.is_empty(): return _line_ack_fatal_failure
 	if not _pause_handle.is_empty() or _pause_changing or (is_inside_tree() and get_tree().paused):
 		return _command_failure(&"narrative_suspended")
 	if guard_mutation and (not _active_transaction.is_empty() or is_pause_restore_pending()):
@@ -2202,12 +1668,12 @@ func _handle_narrative_transaction(kind: String, payload: Dictionary) -> void:
 	if _mutation_gate != null:
 		var guarded: Variant = _mutation_gate.call(&"guard_external", &"dialogic_narrative_transaction")
 		if typeof(guarded) == TYPE_DICTIONARY and not (guarded as Dictionary).get("ok", true):
-			narrative_validation_failed.emit((guarded as Dictionary).duplicate(true))
+			narrative_validation_failed.emit(guarded)
 			return
 	var transaction_id := str(payload.get("transaction_id", ""))
 	var source_id := str(payload.get("source_id", ""))
 	if transaction_id.is_empty() or source_id.is_empty():
-		narrative_validation_failed.emit({"ok": false, "code": &"invalid_transaction_identity", "details": payload.duplicate(true)})
+		narrative_validation_failed.emit({"ok": false, "code": &"invalid_transaction_identity", "details": payload})
 		return
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state == null:
@@ -2222,13 +1688,13 @@ func _handle_narrative_transaction(kind: String, payload: Dictionary) -> void:
 		var raw_ids: Variant = payload.get("effect_ids", [])
 		if typeof(raw_ids) != TYPE_ARRAY:
 			_active_transaction = {}
-			narrative_validation_failed.emit({"ok": false, "code": &"invalid_effect_ids", "details": payload.duplicate(true)})
+			narrative_validation_failed.emit({"ok": false, "code": &"invalid_effect_ids", "details": payload})
 			return
 		var effect_ids: Array[String] = []
 		for raw: Variant in (raw_ids as Array):
 			if typeof(raw) != TYPE_STRING:
 				_active_transaction = {}
-				narrative_validation_failed.emit({"ok": false, "code": &"invalid_effect_ids", "details": payload.duplicate(true)})
+				narrative_validation_failed.emit({"ok": false, "code": &"invalid_effect_ids", "details": payload})
 				return
 			effect_ids.append(str(raw))
 		committed = game_state.commit_effect_transaction(transaction_id, effect_ids, source_id)
@@ -2236,13 +1702,11 @@ func _handle_narrative_transaction(kind: String, payload: Dictionary) -> void:
 		committed = game_state.commit_variable_transaction(transaction_id, str(payload.get("variable_id", "")), payload.get("value"), source_id)
 	_active_transaction = {}
 	if not committed.get("ok", false):
-		narrative_validation_failed.emit(committed.duplicate(true))
+		narrative_validation_failed.emit(committed)
 
 
 func restore_captured_state(backup: Dictionary) -> Dictionary:
 	return rollback_restore_silent(backup)
-
-
 
 
 static func _ensure_entry_document() -> Dictionary:
@@ -2305,97 +1769,6 @@ func _reading_command_entry(command: Dictionary) -> String:
 	return str(command.get("timeline_id", ""))
 
 
-func begin_hospital_reading(command: Dictionary) -> Dictionary:
-	var entry_id := _reading_command_entry(command)
-	if not _reading_catalogues.has("hospital"):
-		return {"ok": true, "value": {"enabled": false}}
-	var candidate: _READING_SESSION = _reading_catalogues["hospital"].fork_catalogue()
-	if not candidate.catalogue.has(entry_id): return {"ok": true, "value": {"enabled": false}}
-	if has_active_playback() and not is_hospital_reading_restore_for(command):
-		return _command_failure(&"narrative_playback_active")
-	var request := command.duplicate()
-	request.erase("physical_token")
-	request.erase("command_sha256")
-	var frozen := preload("res://scripts/narrative/HospitalFrozenContext.gd").validate_request(request)
-	if not frozen.ok: return frozen
-	var hashed := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd").canonical_sha256(request)
-	if not hashed.get("ok", false) or command.get("command_sha256") != hashed.value.sha256 \
-			or command.get("physical_token") != HospitalFrozenContext.derive_token(
-				str(command.completion_transaction_id), str(command.command_sha256)):
-		return _command_failure(&"reading_context_invalid")
-	var owned_command := command.duplicate(true)
-	var context := {"expected_stage": "hospital", "role": "hospital",
-		"transaction_id": str(command.completion_transaction_id) + ":hospital",
-		"playback_id": str(command.physical_token) + ":hospital",
-		"presentation": owned_command.context.presentation}
-	var begun: Dictionary = candidate.begin(str(command.completion_transaction_id), entry_id)
-	if not begun.ok: return begun
-	var admitted: Dictionary = candidate.admit(entry_id, context)
-	if not admitted.ok: return admitted
-	var reading := begin_reading_session(command)
-	if not reading.get("ok", false) or not reading.get("value", {}).get("enabled", false): return reading
-	_hospital_reading_command = owned_command
-	_hospital_reading_token = ""
-	_hospital_reading_completed = false
-	if reading.value.get("restoring", false): return reading
-	if reading.value.get("restored", false):
-		_hospital_reading_token = str(reading.value.receipt.get("playback_token", ""))
-		reading_session_changed.emit()
-		return reading
-	var started := start_entry(entry_id, context)
-	if not started.get("ok", false):
-		_hospital_reading_command = {}
-		_hospital_reading_token = ""
-		retire_reading_session()
-		return started
-	return {"ok": true, "value": {"enabled": true}, "receipt": started.receipt}
-
-
-func can_capture_hospital_reading_checkpoint(command: Dictionary) -> bool:
-	return not _hospital_reading_command.is_empty() and command == _hospital_reading_command \
-		and has_reading_session() and _reading_session.family == "hospital" \
-		and _reading_session.command_id == command.get("completion_transaction_id") \
-		and _reading_session.latest_entry == _reading_command_entry(command) \
-		and _active_entry.get("token", "") == _hospital_reading_token \
-		and not _hospital_reading_token.is_empty() and can_capture_reading_checkpoint()
-
-
-func begin_reading_session(command: Dictionary) -> Dictionary:
-	var entry_id := _reading_command_entry(command)
-	var catalogue := _reading_catalogue_for_entry(entry_id)
-	if catalogue == null: return {"ok": true, "value": {"enabled": false}}
-	var candidate: _READING_SESSION = catalogue.fork_catalogue()
-	if not candidate.catalogue.has(entry_id) or command.get("context", {}).get("kind") != candidate.family:
-		if not _reading_restore_pending.is_empty() or _reading_restore_adoption:
-			return _command_failure(&"reading_restore_command_mismatch")
-		retire_reading_session()
-		return {"ok": true, "value": {"enabled": false}}
-	if _reading_restore_adoption:
-		if _reading_session == null or _reading_session.pre_entry_id != entry_id \
-				or _reading_session.command_id != command.get("completion_transaction_id") \
-				or not _reading_command_matches(command, _reading_adoption_checkpoint):
-			return _command_failure(&"reading_restore_command_mismatch")
-		_reading_restore_adoption = false
-		var receipt := {}
-		if not _active_entry.is_empty():
-			receipt = {"entry_id": _active_entry.entry_id, "playback_token": _active_entry.token,
-				"context_fingerprint": _active_entry.context_fingerprint}
-		return {"ok": true, "value": {"enabled": true, "restored": true,
-			"checkpoint": _reading_adoption_checkpoint.duplicate(true), "receipt": receipt}}
-	if not _reading_restore_pending.is_empty():
-		if not _reading_command_matches(command, _reading_restore_pending):
-			return _command_failure(&"reading_restore_command_mismatch")
-		return {"ok": true, "value": {"enabled": true, "restoring": true}}
-	var begun: Dictionary = candidate.begin(str(command.get("completion_transaction_id", "")), entry_id)
-	if not begun.ok: return begun
-	_hospital_reading_command = {}
-	_hospital_reading_token = ""
-	_hospital_reading_completed = false
-	_reading_session = candidate
-	reading_session_changed.emit()
-	return {"ok": true, "value": {"enabled": true}}
-
-
 func _reading_command_matches(command: Dictionary, checkpoint: Dictionary) -> bool:
 	var saved: Dictionary = checkpoint.get("reading_session", {}).get("ledger", {})
 	var context: Dictionary = saved.get("frozen_context", {})
@@ -2406,25 +1779,6 @@ func _reading_command_matches(command: Dictionary, checkpoint: Dictionary) -> bo
 		if frame.get("playback_id") != str(command.get("physical_token", "")) + ":" + str(frame.get("expected_stage", "")):
 			return false
 	return true
-
-
-func retire_completed_hospital_reading(command: Dictionary) -> Dictionary:
-	if _hospital_reading_command.is_empty():
-		if not has_reading_session() or _reading_session.family != "hospital":
-			return {"ok": true, "value": {"retired": false}}
-		if _reading_restore_adoption and _hospital_reading_completed \
-				and _reading_session.boundary == "between_entries" and not has_active_playback() \
-				and (command.is_empty() or _reading_command_matches(command, _reading_adoption_checkpoint)):
-			retire_reading_session()
-			return {"ok": true, "value": {"retired": true}}
-		return _command_failure(&"hospital_reading_retirement_unavailable")
-	if command.is_empty() or command != _hospital_reading_command or not _hospital_reading_completed \
-			or not has_reading_session() or _reading_session.family != "hospital" \
-			or _reading_session.command_id != command.get("completion_transaction_id") \
-			or _reading_session.boundary != "between_entries" or has_active_playback():
-		return _command_failure(&"hospital_reading_retirement_unavailable")
-	retire_reading_session()
-	return {"ok": true}
 
 
 func retire_reading_session() -> void:
@@ -2471,7 +1825,8 @@ func can_capture_reading_checkpoint() -> bool:
 
 func capture_reading_checkpoint(complete_reveal: bool = false) -> Dictionary:
 	var checkpoint := _reading_checkpoint_view(complete_reveal)
-	if checkpoint.ok: checkpoint.value = checkpoint.value.duplicate(true)
+	if not checkpoint.ok: return checkpoint
+	READ_ONLY.freeze(checkpoint.value)
 	return checkpoint
 
 func matches_reading_checkpoint(expected: Dictionary) -> bool:
@@ -2532,7 +1887,7 @@ func get_scene_caption_memory(expected_presentation: Dictionary) -> Dictionary:
 	if expected_presentation.is_empty() or not has_reading_session() \
 			or _reading_session.family != "scene" or _reading_session.boundary != "line":
 		return _command_failure(&"reading_frontier_unavailable")
-	var current := _detach_presentation_variant(_line_presentation_context(expected_presentation))
+	var current := _line_presentation_context(expected_presentation)
 	if not current.ok: return current
 	var projected: Dictionary = _scene_day_history(current.value.caption_publication)
 	if not projected.ok: return projected
@@ -2589,66 +1944,6 @@ func _scene_day_history(frontier: Dictionary) -> Dictionary:
 	return _reading_session.project_scene_day_history(frontier)
 
 
-func validate_reading_checkpoint(checkpoint: Dictionary, entry_contexts: Dictionary = {}) -> Dictionary:
-	var prepared := _prepare_reading_checkpoint(checkpoint, entry_contexts)
-	return {"ok": true} if prepared.ok else prepared
-
-
-func _prepare_reading_checkpoint(checkpoint: Dictionary, entry_contexts: Dictionary = {}) -> Dictionary:
-	var expanded := _READING_SESSION.expanded_checkpoint_view(checkpoint)
-	if not expanded.ok: return expanded
-	checkpoint = expanded.value
-	if checkpoint.get("reading_session") is Dictionary and typeof(checkpoint.reading_session.get("schema_version")) == TYPE_INT and checkpoint.reading_session.schema_version == 5:
-		return prepare_scene_reading_candidate(expanded, entry_contexts)
-	var catalogue := _reading_catalogue_for_entry(str(checkpoint.get("entry_id", "")))
-	if catalogue == null: return _command_failure(&"reading_catalogue_unavailable")
-	if not _exact_keys(checkpoint, _READING_CHECKPOINT_KEYS) or not checkpoint.get("reading_session") is Dictionary \
-			or not checkpoint.get("entry_id") is String or not checkpoint.get("frozen_context") is Dictionary \
-			or typeof(checkpoint.get("content_version")) != TYPE_INT or checkpoint.content_version <= 0:
-		return _command_failure(&"reading_checkpoint_invalid")
-	var base := checkpoint.duplicate()
-	base.erase("manifest_fingerprint")
-	base.erase("reading_session")
-	var semantic := validate_resume_checkpoint(base)
-	if not semantic.ok: return semantic
-	var document := _ensure_entry_document()
-	if not document.ok: return document
-	if checkpoint.manifest_fingerprint != _ENTRY_MANIFEST.fingerprint(document.value):
-		return _command_failure(&"reading_catalogue_mismatch")
-	var candidate: _READING_SESSION = catalogue.fork_catalogue()
-	var reconstructed: Dictionary = candidate.restore(checkpoint.reading_session, checkpoint.entry_id)
-	if not reconstructed.ok: return reconstructed
-	var frames: Dictionary = checkpoint.reading_session.ledger.entry_contexts
-	if frames.get(checkpoint.entry_id) != checkpoint.frozen_context \
-			or (not entry_contexts.is_empty() and frames != entry_contexts):
-		return _command_failure(&"reading_context_invalid")
-	if candidate.catalogue[checkpoint.entry_id].content_version != checkpoint.content_version:
-		return _command_failure(&"reading_catalogue_mismatch")
-	for entry_id: String in frames:
-		var context: Dictionary = frames[entry_id]
-		if not _exact_context_keys(context): return _command_failure(&"reading_context_invalid")
-		var validated := _validate_reading_entry(candidate, entry_id)
-		if not validated.ok: return validated
-	return {"ok": true, "value": {"candidate": candidate}}
-
-
-func _validate_reading_entry(session: RefCounted, entry_id: String, context: Dictionary = {}) -> Dictionary:
-	if _runtime_adapter == null or not _runtime_adapter.has_method("validate_reading_entry"):
-		return _command_failure(&"reading_catalogue_unavailable")
-	var programme: Dictionary = session.entry_program(entry_id, context)
-	if not programme.ok: return programme
-	var row: Dictionary = programme.value
-	var resolved := _resolve_entry_for_playback(entry_id, row.content_version)
-	if not resolved.ok: return resolved
-	var label: String = row.label if session.catalogue_schema_version == 2 else resolved.value.label
-	var checked: Dictionary
-	if session.marker_entries.has(entry_id):
-		checked = _runtime_adapter.validate_reading_entry(resolved.value.path, label, row.lines, session.marker_entries[entry_id])
-	else:
-		checked = _runtime_adapter.validate_reading_entry(resolved.value.path, label, row.lines)
-	return {"ok": true, "label": label} if checked.ok else checked
-
-
 func prepare_scene_reading_candidate(expanded: Dictionary, entry_contexts: Dictionary = {}) -> Dictionary:
 	var checkpoint: Dictionary = expanded.value
 	if not _exact_keys(checkpoint, _READING_CHECKPOINT_KEYS) or not checkpoint.get("reading_session") is Dictionary \
@@ -2691,13 +1986,13 @@ func prepare_scene_reading_candidate(expanded: Dictionary, entry_contexts: Dicti
 	return {"ok": true, "value": {"candidate": candidate, "path": path}}
 
 func stage_scene_reading_restore(checkpoint: Dictionary, operation_id: String, read_only_restore: bool = false) -> Dictionary:
-	var expanded := _READING_SESSION.expand_player_checkpoint(checkpoint)
+	var expanded := _READING_SESSION.expanded_checkpoint_view(checkpoint)
 	if not expanded.ok: return expanded
 	checkpoint = expanded.value
 	if operation_id.strip_edges().is_empty() or not _scene_stage.is_empty() \
 			or (not _scene_restore.is_empty() and not _scene_restore.get("confirmed", false)):
 		return _command_failure(&"scene_restore_staging_invalid")
-	FrozenPresentationContext._freeze(checkpoint)
+	READ_ONLY.freeze(checkpoint)
 	var checked := prepare_scene_reading_candidate(expanded)
 	if not checked.ok: return checked
 	if checkpoint.reading_session.boundary == "control" and (_runtime_adapter == null \
@@ -2783,11 +2078,10 @@ func _scene_restore_current() -> bool:
 
 func _fail_scene_activation(failure: Dictionary) -> void:
 	if _scene_restore.is_empty() or _scene_restore.has("failure"): return
-	var notice := failure.duplicate(true)
-	FrozenPresentationContext._freeze(notice)
-	_scene_restore["failure"] = notice
+	READ_ONLY.freeze(failure)
+	_scene_restore["failure"] = failure
 	_scene_restore.confirmed = false
-	scene_activation_failed.emit(_scene_restore.operation_id, notice)
+	scene_activation_failed.emit(_scene_restore.operation_id, failure)
 
 func _confirm_scene_activation() -> void:
 	if _scene_restore.is_empty() or _scene_restore.has("failure") or _scene_restore.in_call \
@@ -2856,59 +2150,8 @@ func publish_scene_activation(operation_id: String) -> Dictionary:
 	return {"ok": true}
 
 
-func stage_reading_restore(checkpoint: Dictionary) -> Dictionary:
-	var checked := validate_reading_checkpoint(checkpoint)
-	if not checked.ok: return checked
-	_reading_restore_pending = checkpoint.duplicate(true)
-	_reading_restore_token = ""
-	return {"ok": true}
-
-
 func is_reading_restore_staged() -> bool:
 	return not _reading_restore_pending.is_empty()
-
-
-func is_hospital_reading_restore_for(command: Dictionary) -> bool:
-	var checkpoint := _reading_restore_pending if not _reading_restore_pending.is_empty() else _reading_adoption_checkpoint
-	if _reading_restore_pending.is_empty() and not _reading_restore_adoption: return false
-	if not _pause_handle.is_empty(): return false
-	if not _reading_restore_pending.is_empty():
-		if has_active_playback(): return false
-	elif _reading_restore_token.is_empty() or _active_entry.get("token", "") != _reading_restore_token:
-		return false
-	var reading: Dictionary = checkpoint.get("reading_session", {})
-	return reading.get("schema_version") == 3 and reading.get("family") == "hospital" \
-		and reading.get("boundary") == "line" and _reading_command_matches(command, checkpoint)
-
-
-func _resume_reading_checkpoint(checkpoint: Dictionary, execution_mode: StringName) -> Dictionary:
-	if checkpoint.get("reading_session") is Dictionary and typeof(checkpoint.reading_session.get("schema_version")) == TYPE_INT and checkpoint.reading_session.schema_version in [5, 6, 7]:
-		return _command_failure(&"scene_restore_owner_unavailable")
-	if execution_mode != &"canonical": return _command_failure(&"rehearsal_commit_denied")
-	var checked := _prepare_reading_checkpoint(checkpoint)
-	if not checked.ok: return checked
-	if has_active_playback(): return _command_failure(&"narrative_playback_active")
-	var candidate: _READING_SESSION = checked.value.candidate
-	if candidate.family == "hospital" and not _hospital_reading_command.is_empty() \
-			and not _reading_command_matches(_hospital_reading_command, checkpoint):
-		return _command_failure(&"reading_restore_command_mismatch")
-	_reading_session = candidate
-	_reading_restore_pending = {}
-	_reading_restore_adoption = candidate.family != "hospital" or _hospital_reading_command.is_empty()
-	_reading_adoption_checkpoint = checkpoint.duplicate(true)
-	if checkpoint.reading_session.boundary == "between_entries":
-		if candidate.family == "hospital": _hospital_reading_completed = true
-		reading_session_changed.emit()
-		return {"ok": true, "value": {}, "receipt": {}}
-	_reading_resume_frontier = _reading_adoption_checkpoint.reading_session.frontier
-	if candidate.boundary == "notification":
-		_reading_resume_frontier = {"line_id": candidate.marker_frontier.anchor.line_id,
-			"publication_id": candidate.marker_frontier.anchor.publication_id}
-	var started := _begin_entry_playback(checkpoint.entry_id, checkpoint.frozen_context,
-		execution_mode, "resume", checkpoint.content_version)
-	if started.get("ok", false): _reading_restore_token = str(started.get("receipt", {}).get("playback_token", ""))
-	_reading_resume_frontier = {}
-	return started
 
 
 func _on_reading_frontier_restored(result: Dictionary) -> void:
@@ -2952,9 +2195,6 @@ func _on_reading_publication(result: Dictionary) -> void:
 		if not result.get("ok", false) and _scene_stage.has("live_publication"):
 			_on_playback_start_failed(result, true)
 		return
-	if _reached_replay.has("caption_ledger") and not result.get("ok", false):
-		_on_playback_start_failed(result, true)
-		return
 	if has_reading_session() and not result.get("ok", false):
 		_on_playback_start_failed(result, true)
 	elif has_reading_session() and _progression_phase != ProgressionPhase.NEXT_ACTIVE and not result.get("value", {}).get("duplicate", false):
@@ -2969,52 +2209,6 @@ func _on_reading_publication(result: Dictionary) -> void:
 				if not saved.ok: _on_playback_start_failed(saved, true)
 			return
 		_reading_session.next_operation = {}
-
-
-func start_entry(entry_id: String, context: Dictionary, execution_mode: StringName = &"canonical") -> Dictionary:
-	if not _initialized:
-		return _playback_failure(&"not_initialized", "initialize the bridge first")
-	if not (execution_mode in _EXECUTION_MODES):
-		return _playback_failure(&"invalid_execution_mode",
-			"%s is not a declared execution mode (canonical or rehearsal)" % String(execution_mode))
-	if not _exact_context_keys(context):
-		return _playback_failure(&"invalid_playback_context",
-			"start_entry context keys must be exactly " + str(_PLAYBACK_CONTEXT_KEYS))
-	var presentation := _validate_frozen_projection(entry_id, context)
-	if not presentation.ok: return presentation
-	return _begin_entry_playback(entry_id, context, execution_mode, "playback")
-
-
-func resume_entry(checkpoint: Dictionary, execution_mode: StringName = &"canonical") -> Dictionary:
-	if checkpoint.has("reading_session"):
-		return _resume_reading_checkpoint(checkpoint, execution_mode)
-	var checked := _check_resume_checkpoint(checkpoint, execution_mode)
-	if not checked.get("ok", false):
-		return checked
-	return _begin_entry_playback(str(checkpoint["entry_id"]),
-		(checked["value"] as Dictionary)["frozen"], execution_mode,
-		"resume", int(checkpoint["content_version"]))
-
-
-func validate_resume_checkpoint(checkpoint: Dictionary,
-		execution_mode: StringName = &"canonical") -> Dictionary:
-	var checked := _check_resume_checkpoint(checkpoint, execution_mode)
-	if not checked.get("ok", false):
-		return checked
-	var resolved := _resolve_entry_for_playback(str(checkpoint["entry_id"]),
-		int(checkpoint["content_version"]))
-	if not resolved.get("ok", false):
-		return resolved
-	var fingerprinted := _context_fingerprint((checked["value"] as Dictionary)["frozen"])
-	if not fingerprinted.get("ok", false):
-		return fingerprinted
-	return {"ok": true, "code": &"validated", "value": {
-		"content_version": int((resolved["value"] as Dictionary)["content_version"]),
-		"context_fingerprint": str(fingerprinted.value),
-		"entry_id": str(checkpoint["entry_id"]),
-		"stage": str(checkpoint["stage"]),
-		"transaction_id": str(checkpoint["transaction_id"]),
-	}, "receipt": {}}
 
 
 func has_active_playback() -> bool:
@@ -3174,9 +2368,6 @@ func validate_scene_pause_restore_handle(handle: Dictionary) -> Dictionary:
 	return _pause_success({"suspended": true})
 
 
-func stage_pause_restore(plan: Dictionary, semantic: bool, trusted_load: bool = false) -> Dictionary:
-	return _stage_owned_pause_restore(plan.duplicate(true), semantic, trusted_load)
-
 func _stage_owned_pause_restore(plan: Dictionary, semantic: bool, trusted_load: bool) -> Dictionary:
 	if not is_pause_restore_pending() or _pause_restore.cancelled:
 		return _pause_failure(&"pause_restore_unavailable")
@@ -3195,13 +2386,6 @@ func _stage_owned_pause_restore(plan: Dictionary, semantic: bool, trusted_load: 
 	return _pause_success({"staged": true})
 
 
-func finalize_pause_restore() -> Dictionary:
-	if not is_pause_restore_pending() or not _pause_restore.staged or _pause_restore.cancelled:
-		return _pause_failure(&"pause_restore_unavailable")
-	_pause_restore.finalized = true
-	return _pause_success({"deferred": true})
-
-
 func cancel_pause_restore(handle: Dictionary) -> Dictionary:
 	if not is_pause_restore_pending() or _pause_restore.handle != handle or _pause_restore.cancelled \
 			or handle != _pause_handle or not get_state().get("ok", false):
@@ -3218,28 +2402,7 @@ func complete_pause_restore(handle: Dictionary) -> Dictionary:
 		var activated := validate_scene_activation(str(_scene_restore.operation_id))
 		if not activated.get("ok", false): return activated
 		return _pause_success({"restored": true})
-	if _pause_restore.get("handle") != handle or not _pause_restore.get("finalized", false) \
-			or _mutation_gate == null or not _mutation_gate.is_internal_owner_active(&"restore"):
-		return _pause_failure(&"pause_restore_unavailable")
-	if _pause_restore.applied: return _pause_success({"restored": true})
-	if not _pause_restore.cancelled:
-		var retired := _retire_suspended_playback(handle)
-		_pause_restore.cancelled = handle == _retired_pause_handle
-		if not retired.get("ok", false): return retired
-	elif not _pause_handle.is_empty():
-		var released := _retire_suspended_playback(handle)
-		if not released.get("ok", false): return released
-	if _runtime_adapter.has_active_playback():
-		await get_tree().process_frame
-	if _runtime_adapter.has_active_playback(): return _pause_failure(&"pause_restore_runtime_busy")
-	var applied: Dictionary = resume_entry(_pause_restore.plan) if _pause_restore.semantic \
-		else apply_restore_silent(_pause_restore.plan)
-	if not applied.get("ok", false): return applied
-	if not _pause_restore.semantic:
-		applied = finalize_restore()
-		if not applied.get("ok", false): return applied
-	_pause_restore.applied = true
-	return _pause_success({"restored": true})
+	return _pause_failure(&"pause_restore_unavailable")
 
 
 func _pause_frontier_id() -> String:
@@ -3262,174 +2425,6 @@ static func _pause_success(value: Dictionary) -> Dictionary:
 
 static func _pause_failure(code: StringName) -> Dictionary:
 	return {"ok": false, "code": code, "value": null}
-
-
-func _check_resume_checkpoint(checkpoint: Dictionary, execution_mode: StringName) -> Dictionary:
-	if not _initialized:
-		return _playback_failure(&"not_initialized", "initialize the bridge first")
-	if not (execution_mode in _EXECUTION_MODES):
-		return _playback_failure(&"invalid_execution_mode",
-			"%s is not a declared execution mode (canonical or rehearsal)" % String(execution_mode))
-	if not _exact_keys(checkpoint, _RESUME_CHECKPOINT_KEYS):
-		return _playback_failure(&"invalid_resume_checkpoint",
-			"resume checkpoint keys must be exactly " + str(_RESUME_CHECKPOINT_KEYS))
-	var frozen: Variant = checkpoint["frozen_context"]
-	if typeof(frozen) != TYPE_DICTIONARY or not _exact_context_keys(frozen as Dictionary):
-		return _playback_failure(&"invalid_playback_context",
-			"resume frozen_context keys must be exactly " + str(_PLAYBACK_CONTEXT_KEYS))
-	var presentation := _validate_frozen_projection(str(checkpoint["entry_id"]), frozen)
-	if not presentation.ok: return presentation
-	if str(checkpoint["stage"]) != str((frozen as Dictionary)["expected_stage"]):
-		return _playback_failure(&"resume_stage_mismatch",
-			"checkpoint stage %s != frozen expected_stage %s"
-			% [str(checkpoint["stage"]), str((frozen as Dictionary)["expected_stage"])])
-	if str(checkpoint["transaction_id"]) != str((frozen as Dictionary)["transaction_id"]):
-		return _playback_failure(&"resume_transaction_mismatch",
-			"checkpoint transaction %s != frozen transaction %s"
-			% [str(checkpoint["transaction_id"]), str((frozen as Dictionary)["transaction_id"])])
-	return {"ok": true, "value": {"frozen": frozen as Dictionary}}
-
-
-func _resolve_entry_for_playback(entry_id: String, expected_version: int) -> Dictionary:
-	var resolved: Variant = _catalog.get_entry(entry_id, _current_locale())
-	if typeof(resolved) != TYPE_DICTIONARY:
-		return _playback_failure(&"entry_resolution_failed", entry_id)
-	if not (resolved as Dictionary).get("ok", false):
-		return resolved
-	var locator: Dictionary = (resolved as Dictionary)["value"]
-	var path := str(locator.get("path", ""))
-	if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
-		return _playback_failure(&"entry_master_missing", path)
-	var record := _entry_record(entry_id)
-	if record.is_empty():
-		return _playback_failure(&"entry_record_missing",
-			"%s resolves through the catalog but has no record in the shipped entry document" % entry_id)
-	var content_version := int(record.get("content_version", 0))
-	if expected_version >= 0 and content_version != expected_version:
-		return _playback_failure(&"entry_content_version_mismatch",
-			"checkpoint content_version %d != record content_version %d"
-			% [expected_version, content_version])
-	return {"ok": true, "value": {
-		"content_version": content_version,
-		"content_locale": str(locator.get("locale", "")),
-		"label": str(locator.get("label", "")),
-		"path": path,
-		"used_fallback": bool(locator.get("used_fallback", false)),
-	}}
-
-
-func _context_fingerprint(context: Dictionary) -> Dictionary:
-	var emitted: Dictionary = _CANONICAL_JSON.stringify(context)
-	if not emitted.get("ok", false):
-		return _playback_failure(&"context_not_canonical", str(emitted.get("message", "")))
-	return {"ok": true, "value": str(emitted.value).sha256_text()}
-
-
-func _begin_entry_playback(entry_id: String, context: Dictionary, execution_mode: StringName,
-		token_kind: String, expected_version: int = -1) -> Dictionary:
-	var presentation := _validate_frozen_projection(entry_id, context)
-	if not presentation.ok: return presentation
-	if not _pause_handle.is_empty(): return _playback_failure(&"narrative_suspended", "Pause retains playback custody")
-	if has_active_playback():
-		var standing := str(_active_entry.get("token", ""))
-		return _playback_failure(&"entry_already_active", "%s is still active" % standing)
-	var resolved := _resolve_entry_for_playback(entry_id, expected_version)
-	if not resolved.get("ok", false):
-		return resolved
-	var locator: Dictionary = resolved["value"]
-	var path := str(locator["path"])
-	var label := str(locator["label"])
-	var content_version := int(locator["content_version"])
-	var fingerprinted := _context_fingerprint(context)
-	if not fingerprinted.get("ok", false):
-		return fingerprinted
-	var frozen := context.duplicate(true)
-	var fingerprint := str(fingerprinted.value)
-	var reading: bool = execution_mode == &"canonical" and has_reading_session() \
-		and (token_kind != "resume" or not _reading_resume_frontier.is_empty()) \
-		and _reading_session.catalogue.has(entry_id)
-	if reading:
-		var compatible := _validate_reading_entry(_reading_session, entry_id, frozen)
-		if not compatible.ok: return compatible
-		if _reading_session.catalogue_schema_version == 2: label = compatible.label
-		var retained_boundary: String = _reading_session.boundary
-		var frame: Dictionary = _reading_session.admit(entry_id, frozen)
-		if not frame.ok: return frame
-		if token_kind == "resume" and retained_boundary == "notification": _reading_session.boundary = retained_boundary
-		var bound: Dictionary = _runtime_adapter.bind_caption_ledger(_reading_session.ledger,
-			_reading_session.command_id, entry_id)
-		if not bound.ok: return bound
-		if _reading_session.marker_entries.has(entry_id):
-			var marker_bound: Dictionary = _runtime_adapter.bind_reading_marker(_reading_session.marker_entries[entry_id],
-				_reading_session.marker_frontier if _reading_session.boundary == "notification" else {})
-			if not marker_bound.ok: return marker_bound
-	elif has_reading_session():
-		retire_reading_session()
-	var has_frozen_variables := false
-	if frozen.has("presentation"):
-		if _runtime_adapter == null or not _runtime_adapter.has_method("install_frozen_presentation"):
-			return _playback_failure(&"frozen_context_runtime_unavailable", entry_id)
-		var installed: Dictionary = _runtime_adapter.install_frozen_presentation(frozen.presentation)
-		if not installed.get("ok", false): return installed
-		has_frozen_variables = true
-	elif execution_mode == &"rehearsal" and frozen.has("presentation_signature"):
-		if _runtime_adapter == null or not _runtime_adapter.has_method("install_frozen_replay"):
-			return _playback_failure(&"frozen_context_runtime_unavailable", entry_id)
-		var installed: Dictionary = _runtime_adapter.install_frozen_replay(frozen.presentation_signature, "gallery_replay")
-		if not installed.get("ok", false): return installed
-		has_frozen_variables = true
-	var token := ""
-	if token_kind == "gallery":
-		token = "gallery-%d" % _replay_counter
-	elif token_kind == "resume":
-		_resume_counter += 1
-		token = "resume-%d" % _resume_counter
-	else:
-		_playback_counter += 1
-		token = "playback-%d" % _playback_counter
-	_active_entry = {
-		"token": token,
-		"entry_id": entry_id,
-		"stage": str(frozen["expected_stage"]),
-		"transaction_id": str(frozen["transaction_id"]),
-		"context_fingerprint": fingerprint,
-		"execution_mode": execution_mode,
-		"content_version": content_version,
-		"path": path,
-		"label": label,
-		"used_fallback": bool(locator.get("used_fallback", false)),
-		"content_locale": str(locator.get("content_locale", "")),
-		"suppress_first_speech": token_kind == "resume",
-		"frozen_context": frozen,
-	}
-	if not _hospital_reading_command.is_empty() and entry_id == _reading_command_entry(_hospital_reading_command) \
-			and frozen.playback_id == str(_hospital_reading_command.physical_token) + ":hospital" \
-			and frozen.transaction_id == str(_hospital_reading_command.completion_transaction_id) + ":hospital":
-		_hospital_reading_token = token
-	if token_kind == "gallery" and _reached_caption_admissions.has(str(_reached_replay.get("signature_id", ""))):
-		var collection := _prepare_reached_caption_collection(entry_id)
-		if not collection.get("ok", false):
-			if has_frozen_variables: _runtime_adapter.release_frozen_presentation()
-			_active_entry = {}
-			return collection
-	_start_in_progress = true
-	var started := _start_semantic_playback(path, label)
-	_start_in_progress = false
-	if not started.get("ok", false):
-		if str(_active_entry.get("token", "")) == token:
-			if has_frozen_variables: _runtime_adapter.release_frozen_presentation()
-			_active_entry = {}
-			scene_art_changed.emit()
-		return started
-	return {"ok": true, "code": &"started", "value": {}, "receipt": {
-		"entry_id": entry_id,
-		"playback_token": token,
-		"content_version": content_version,
-		"context_fingerprint": fingerprint,
-		"path": path,
-		"label": label,
-		"used_fallback": bool(locator.get("used_fallback", false)),
-	}}
 
 
 func acknowledge_signal(signal_id: String, payload: Dictionary) -> Dictionary:
@@ -3505,22 +2500,6 @@ func abort_current_entry(code: StringName) -> Dictionary:
 	}}
 
 
-func _start_semantic_playback(path: String, label: String) -> Dictionary:
-	if _runtime_adapter == null:
-		var dialogic := get_node_or_null("/root/Dialogic")
-		if not require_dialogic().ok or dialogic == null or not dialogic.has_method("start"):
-			return _playback_failure(&"dialogic_missing", MISSING_DIALOGIC_MESSAGE)
-		var bound := _ensure_runtime_adapter(dialogic)
-		if not bound.get("ok", false): return bound
-	preference_boundary_step.emit(&"clear")
-	if not _reading_resume_frontier.is_empty():
-		_prepare_scene_art()
-		return _runtime_adapter.start_reading_frontier(path, _reading_resume_frontier, label)
-	var result := _start_with_scene_art(path, label)
-	if not result.get("ok", false): return _playback_failure(&"runtime_start_failed", label)
-	return {"ok": true}
-
-
 func _on_runtime_timeline_ended() -> void:
 	if not _active_entry.is_empty():
 		var entry := _active_entry
@@ -3529,9 +2508,6 @@ func _on_runtime_timeline_ended() -> void:
 			_reading_session.completed(entry.entry_id)
 			reading_session_changed.emit()
 		scene_art_changed.emit()
-		if not _reached_replay.is_empty() and entry.token == _reached_replay.token:
-			_finish_reached_replay("completed")
-			return
 		var intent := {
 			"entry_id": str(entry["entry_id"]),
 			"transaction_id": str(entry["transaction_id"]),
@@ -3546,10 +2522,11 @@ func _on_runtime_timeline_ended() -> void:
 					or entry.entry_id != _reading_command_entry(_hospital_reading_command):
 				narrative_validation_failed.emit(_command_failure(&"hospital_reading_completion_untrusted"))
 				return
-			var command := _hospital_reading_command.duplicate(true)
+			var command := _hospital_reading_command
+			READ_ONLY.freeze(command)
 			_hospital_reading_token = ""
 			_hospital_reading_completed = true
-			hospital_reading_finished.emit(command, {"timeline_id": "hospital.faint", "context": command.context.duplicate(true)})
+			hospital_reading_finished.emit(command, {"timeline_id": "hospital.faint", "context": command.context})
 		elif _playback_completion_port != null:
 			_playback_completion_port.call(&"complete_entry", intent)
 		else:
@@ -3579,29 +2556,7 @@ func _on_runtime_signal_event(argument: Variant) -> void:
 		return
 	var failure := {"ok": false, "code": &"invalid_runtime_event", "message": "unregistered signal payload", "details": {"argument": argument}}
 	_on_playback_start_failed(failure, true)
-	narrative_validation_failed.emit(failure.duplicate(true))
-
-
-func _exact_context_keys(context: Dictionary) -> bool:
-	if context.size() != _PLAYBACK_CONTEXT_KEYS.size() + (1 if context.has("presentation") else 0):
-		return false
-	for key in _PLAYBACK_CONTEXT_KEYS:
-		if not context.has(key):
-			return false
-	return true
-
-func _validate_frozen_projection(entry_id: String, context: Dictionary) -> Dictionary:
-	if not context.has("presentation"): return {"ok": true}
-	for key: String in _PLAYBACK_CONTEXT_KEYS:
-		if not context.get(key) is String or str(context[key]).strip_edges().is_empty():
-			return _playback_failure(&"invalid_playback_context", key)
-	var checked := preload("res://scripts/narrative/FrozenPresentationContext.gd").validated_view(entry_id, context.presentation)
-	if not checked.ok: return checked
-	var fields: Dictionary = checked.value.fields
-	if str(fields.entry_role) in ["solo_pre_challenge", "solo_post_challenge", "pair_pre_challenge_scene", "pair_post_challenge_scene"] \
-			and (context.role != "dating_phase" or context.expected_stage != fields.phase):
-		return _playback_failure(&"frozen_context_stage_mismatch", entry_id)
-	return checked
+	narrative_validation_failed.emit(failure)
 
 
 func _playback_failure(code: StringName, message: String) -> Dictionary:
@@ -3629,7 +2584,7 @@ func commit_scene_playable(event: Dictionary, prepared: Dictionary, lease: Strin
 func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease: String, owner: Object) -> Dictionary:
 	var departing: bool = event.is_empty()
 	if _scene_playable.is_empty():
-		preload("res://scripts/domain/ReadOnlyData.gd").freeze(prepared)
+		READ_ONLY.freeze(prepared)
 		if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary != ("control" if departing else "line") \
 				or not prepared.get("source_context") is Dictionary or not prepared.get("source_input") is Dictionary:
 			return _command_failure(&"scene_playable_source_invalid")
@@ -3669,7 +2624,7 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 			presentation_autosave = visual.value.autosave
 			for cue: Dictionary in node.get("audio_cues", []):
 				if cue.kind == "music": scene["music_plan_id"] = cue.id
-			preload("res://scripts/domain/ReadOnlyData.gd").freeze(scene)
+			READ_ONLY.freeze(scene)
 		_scene_playable = {"native_token": native.value, "scene": scene, "checkpoint": target_checkpoint,
 			"event": event, "prepared": prepared, "source_session": _reading_session,
 			"source_entry": _active_entry.duplicate(), "runtime": _runtime_adapter,

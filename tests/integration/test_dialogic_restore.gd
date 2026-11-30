@@ -8,8 +8,8 @@ const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd
 # finalize schedules one deferred resume, rollback cancels it.
 
 const PARTICIPANT := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd")
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
-const SCHEMA := preload("res://scripts/narrative/NarrativeCheckpointSchema.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
+const SCHEMA := preload("res://tests/support/retained/NarrativeCheckpointSchema.gd")
 
 const FINGERPRINT := "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
@@ -282,7 +282,7 @@ func test_rollback_cancels_pending_resume() -> void:
 #     the bridge exactly where it was. The law is stated in the production comment rather than
 #     pinned by a test that could not fail.
 
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const FAKE_RUNTIME := preload("res://tests/support/FakeDialogicRuntime.gd")
 const ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const FAKE_COMPLETION_PORT := preload("res://tests/support/FakeDialogicPlaybackCompletionPort.gd")

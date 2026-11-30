@@ -83,12 +83,9 @@ static func compile(document: Dictionary) -> Dictionary:
 				if descriptor_text.has(key.value) and descriptor_text[key.value] != line.text:
 					return _fail(&"reading_variant_text_conflict")
 				descriptor_text[key.value] = line.text
-		entries[expected] = row.duplicate(true)
+		entries[expected] = row
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(entries)
 	return {"ok": true, "value": {"entries": entries}}
-
-static func select(entry: Dictionary, presentation: Dictionary) -> Dictionary:
-	var selected := select_view(entry, presentation)
-	return {"ok": true, "value": selected.value.duplicate(true)} if selected.ok else selected
 
 static func select_view(entry: Dictionary, presentation: Dictionary) -> Dictionary:
 	var entry_id: Variant = entry.get("entry_id")

@@ -19,7 +19,7 @@ extends RefCounted
 ## established precedent, since Task 8 exercises repeated/duplicate checkpoint writes the Task-6
 ## suite never needed to.
 
-const _STATE_SCRIPT := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+const _STATE_SCRIPT := preload("res://tests/support/retained/CalendarConsequenceState.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 ## Keyed by "transaction_id:operation_ordinal" -> {"candidate":Dictionary,"receipt":Dictionary}.

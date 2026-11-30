@@ -9,6 +9,7 @@ const GROUP_WIDTH_PATH := &"preferences.display.dating_group_portrait_width"
 signal split_changed(right_rect: Rect2)
 signal split_drag_changed(active: bool)
 
+var card_layout := false
 var _artwork_observation_pending := false
 var _view_profile: Object
 var _view_preferences_bound := false
@@ -119,7 +120,7 @@ func configure_textures(background: Texture2D, portraits: Array[Texture2D], cg: 
 	var previous_count := _portrait_count
 	var previous_split := _dating_split
 	var previous_scope := _preference_scope
-	var height := 720 if challenge else (656 if dating_overlay or caption_overlay else int(APERTURE_HEIGHT.get(text_percent, 448)))
+	var height := 720 if challenge else (656 if (dating_overlay or caption_overlay) and not card_layout else int(APERTURE_HEIGHT.get(text_percent, 448)))
 	size = Vector2(1280, height)
 	_portrait_count = mini(portraits.size(), 2)
 	_preference_scope = preference_scope if not preference_scope.is_empty() else (&"group" if _portrait_count > 1 else &"solo")

@@ -49,7 +49,7 @@ func _settle() -> void:
 
 
 func _active_view(revision: int = 1) -> Dictionary:
-	var board: Dictionary = BOARD.desktop(STATE.new().capture(), "beginner", true).value
+	var board: Dictionary = BOARD.desktop(STATE.empty_snapshot(), "beginner", true).value
 	board.revision = revision
 	return {"board": board, "register": {"difficulty": "beginner", "rounds": 1,
 		"mine_estimate": board.mine_estimate, "foresight": null, "no_flag": "intact",

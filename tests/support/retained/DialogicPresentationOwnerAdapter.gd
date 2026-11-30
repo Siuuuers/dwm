@@ -1,7 +1,7 @@
 extends RefCounted
 
 
-const _FROZEN_CONTEXT := preload("res://scripts/narrative/HospitalFrozenContext.gd")
+const _FROZEN_CONTEXT := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 
 const OWNER_KIND := "narrative"
 const STATUS_COMPLETED := "completed"

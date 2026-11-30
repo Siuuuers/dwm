@@ -33,10 +33,10 @@ const FIELD_KEYS: Array[String] = [
 ## Every Plan-02 minesweeper/shop production file this amendment seals, sorted by UTF-8 path
 ## bytes.
 const SOURCE_BINDING_PATHS: Array[String] = [
-	"scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd",
+	"tests/support/retained/DesktopFirstRevealSnapshotComposer.gd",
 	"scripts/application/minesweeper/MinesweeperRoundCoordinator.gd",
 	"scripts/application/shop/MinesweeperShopPurchaseParticipant.gd",
-	"scripts/domain/desktop/DesktopActionReceipt.gd",
+	"tests/support/retained/DesktopActionReceipt.gd",
 	"scripts/domain/minesweeper/MinesweeperBoardGenerator.gd",
 	"scripts/domain/minesweeper/MinesweeperBoardSchema.gd",
 	"scripts/domain/minesweeper/MinesweeperCapabilityRules.gd",

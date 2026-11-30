@@ -34,14 +34,11 @@ const RUNTIME_RESOURCES: Array[String] = [
 	"res://scripts/application/restore/NarrativeRestoreParticipant.gd",
 	"res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd",
 	"res://scripts/application/restore/DesktopBoardRestoreParticipant.gd",
-	"res://scripts/application/minesweeper/GameStateMinesweeperPort.gd",
 	"res://scripts/infrastructure/save/DesktopPublicationLedger.gd",
 	"res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd",
 	"res://scripts/data/DataCatalog.gd",
 	"res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd",
 	"res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd",
-	"res://scripts/application/minesweeper/SaveManagerDesktopBoardPort.gd",
-	"res://scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd",
 	"res://scripts/application/run/DatingPhysicalOwner.gd",
 	"res://scripts/application/desktop/SessionExitCoordinator.gd",
 	"res://scripts/application/narrative/SceneEventCommandPort.gd",
@@ -130,14 +127,12 @@ var _desktop_eviction_port: Object = null
 var _desktop_consequence_state: RefCounted = null
 var _scene_shop_catalog: RefCounted = null
 var _desktop_board_state: RefCounted = null
-var _retained_minesweeper_state_port: RefCounted = null
 var _checkpoint_provider_bundle: Dictionary = {}
 var _retained_restore_participants: Dictionary = {}
 var _retained_desktop_publication_ledger: RefCounted = null
 var _retained_minesweeper_round_coordinator_app: RefCounted = null
 var _retained_minesweeper_generation_port: RefCounted = null
 var _retained_game_state_desktop_board_port: RefCounted = null
-var _retained_save_manager_desktop_board_port: RefCounted = null
 var _desktop_identity_provider := Callable()
 var title_ready: bool:
 	get: return _state.title_ready
@@ -251,17 +246,17 @@ func start(mode: StringName = MODE_FINAL) -> Dictionary:
 	var selected_stages: Array = STAGE_ORDER if mode == MODE_FINAL else DEVELOPMENT_STAGE_SETS[mode]
 	for stage_id: StringName in STAGE_ORDER:
 		if stage_id not in selected_stages:
-			_state["planned_blockers"].append({"stage": stage_id, "code": &"planned_blocker"})
+			_state.planned_blockers = _state.planned_blockers + [{"stage": stage_id, "code": &"planned_blocker"}]
 			continue
 		var stage_result := _run_stage(stage_id, mode)
 		if not stage_result.get("ok", false):
 			return _record_startup_stage_failure(stage_id, stage_result)
-		_state["completed_stages"].append(stage_id)
+		_state.completed_stages = _state.completed_stages + [stage_id]
 	_started = true
 	if mode == MODE_FINAL:
 		var published: Dictionary = _publish_startup_route_hold()
 		if not published.get("ok", false):
-			_state["completed_stages"].erase(&"publish_application_ready")
+			_state.completed_stages = _state.completed_stages.slice(0, -1)
 			return _record_startup_stage_failure(&"publish_application_ready", published)
 		_state["title_ready"] = true
 		_state["ready"] = true
@@ -279,7 +274,7 @@ func start_title() -> Dictionary:
 	for stage_id: StringName in STAGE_ORDER.slice(0, _runtime_stage_index):
 		var result := _run_stage(stage_id, MODE_FINAL)
 		if not result.get("ok", false): return _record_startup_stage_failure(stage_id, result)
-		_state["completed_stages"].append(stage_id)
+		_state.completed_stages = _state.completed_stages + [stage_id]
 	_state["title_ready"] = true
 	return {"ok": true}
 
@@ -298,12 +293,12 @@ func advance_runtime() -> Dictionary:
 		var stage_id: StringName = STAGE_ORDER[_runtime_stage_index]
 		var result := _run_stage(stage_id, MODE_FINAL)
 		if not result.get("ok", false): return _record_startup_stage_failure(stage_id, result)
-		_state["completed_stages"].append(stage_id)
+		_state.completed_stages = _state.completed_stages + [stage_id]
 		_runtime_stage_index += 1
 		if stage_id == &"initialize_dialogic_bridge": return {"ok": true, "ready": false}
 	var published := _publish_startup_route_hold()
 	if not published.get("ok", false):
-		_state["completed_stages"].erase(&"publish_application_ready")
+		_state.completed_stages = _state.completed_stages.slice(0, -1)
 		return _record_startup_stage_failure(&"publish_application_ready", published)
 	_started = true
 	_state["title_ready"] = true
@@ -313,7 +308,9 @@ func advance_runtime() -> Dictionary:
 
 
 func get_startup_state() -> Dictionary:
-	return _state.duplicate(true)
+	var observed := _state.duplicate()
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(observed)
+	return observed
 
 func is_profile_reset_admitted() -> bool:
 	if not _state.ready or _quitting or not _pending_live_continuation.is_empty():
@@ -330,7 +327,8 @@ func is_profile_reset_admitted() -> bool:
 
 func _record_startup_stage_failure(stage_id: StringName, result: Dictionary) -> Dictionary:
 	print("STARTUP_FAILED stage=%s code=%s" % [stage_id, str(result.get("code", "unknown"))])
-	_state["fatal_result"] = result.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
+	_state["fatal_result"] = result
 	_state["failed_stage"] = stage_id
 	_started = true
 	startup_failed.emit()
@@ -348,7 +346,7 @@ func _run_stage(stage_id: StringName, mode: StringName) -> Dictionary:
 		&"initialize_profile":
 			var manager := _target(&"ProfileManager")
 			if manager == null or not manager.has_method("initialize"): return _failure(&"missing_profile_manager", "ProfileManager initializer is unavailable")
-			var ids: Dictionary = DIALOGIC_ENTRY_MANIFEST.load_ids_default(false)
+			var ids: Dictionary = DIALOGIC_ENTRY_MANIFEST.load_ids_default()
 			if not ids.get("ok", false): return ids
 			if not manager.has_method("configure_line_registry"):
 				return _failure(&"missing_line_registry_seam", "ProfileManager line registry is unavailable")
@@ -380,8 +378,8 @@ func _run_stage(stage_id: StringName, mode: StringName) -> Dictionary:
 			var save_initialized: Dictionary = save_manager.call(&"initialize", _saves_storage)
 			if not save_initialized.get("ok", false):
 				return save_initialized
-			if save_manager.has_signal("live_session_ready") and not save_manager.is_connected("live_session_ready", _on_saved_session_activated):
-				save_manager.connect("live_session_ready", _on_saved_session_activated)
+			if save_manager.has_signal("live_session_ready") and not save_manager.is_connected("live_session_ready", _on_live_session_ready):
+				save_manager.connect("live_session_ready", _on_live_session_ready)
 			if _application_gate.has_signal("transaction_released") and not _application_gate.is_connected("transaction_released", _queue_live_continuation):
 				_application_gate.connect("transaction_released", _queue_live_continuation)
 			if _retained_checkpoint_port == null:
@@ -462,12 +460,12 @@ func _construct_and_inject_mutation_gate(mode: StringName) -> Dictionary:
 	var gate: Object
 	var targets: Array
 	if mode == MODE_FINAL:
-		_state["gate_injection"]["factory_invocation_count"] = 1
+		_state.gate_injection = _state.gate_injection.merged({"factory_invocation_count": 1}, true)
 		gate = _create_production_mutation_gate()
 		targets = FINAL_GATE_TARGETS
 	else:
 		if not _debug_gate_factory.is_valid(): return _failure(&"missing_debug_gate_factory", "Development mode requires its configured debug gate factory")
-		_state["gate_injection"]["factory_invocation_count"] = 1
+		_state.gate_injection = _state.gate_injection.merged({"factory_invocation_count": 1}, true)
 		var produced: Variant = _debug_gate_factory.call()
 		if typeof(produced) != TYPE_OBJECT or produced == null: return _failure(&"invalid_mutation_gate", "Factory did not return an Object")
 		gate = produced
@@ -479,17 +477,17 @@ func _construct_and_inject_mutation_gate(mode: StringName) -> Dictionary:
 
 func _inject_mutation_gate(targets: Array, mode: StringName) -> Dictionary:
 	var gate: Object = _application_gate
-	_state["gate_injection"]["gate_instance_id"] = gate.get_instance_id()
+	_state.gate_injection = _state.gate_injection.merged({"gate_instance_id": gate.get_instance_id()}, true)
 	for target_name: StringName in targets:
 		if _title_phase and target_name in [&"GameState", &"SceneRouter", &"DialogicBridge"]: continue
 		if target_name in _state["gate_injection"]["targets"]: continue
-		_state["gate_injection"]["targets"].append(target_name)
+		_state.gate_injection = _state.gate_injection.merged({"targets": _state.gate_injection.targets + [target_name]}, true)
 		var target := _target(target_name)
 		if target == null or not target.has_method("configure_mutation_gate"): return _failure(&"invalid_gate_target", "Gate target is missing or incompatible: %s" % target_name)
 		var configured: Dictionary = target.call(&"configure_mutation_gate", gate)
 		if not configured.get("ok", false): return configured
 		var retained_id: int = configured.get("value", {}).get("gate_instance_id", 0)
-		_state["gate_injection"]["target_instance_ids"].append(retained_id)
+		_state.gate_injection = _state.gate_injection.merged({"target_instance_ids": _state.gate_injection.target_instance_ids + [retained_id]}, true)
 		if retained_id != gate.get_instance_id(): return _failure(&"mutation_gate_identity_mismatch", "Target retained another gate")
 	_application_gate = gate
 	if mode == MODE_FINAL and not _title_phase:
@@ -714,7 +712,6 @@ func _desktop_amendment_probe_fields() -> Dictionary:
 		"admission_checkpoint_port_instance_id": _instance_id(_retained_checkpoint_port),
 		"minesweeper_round_source_port_instance_id": _instance_id(_retained_minesweeper_round_coordinator_app),
 		"game_state_desktop_board_port_instance_id": _instance_id(_retained_game_state_desktop_board_port),
-		"save_manager_desktop_board_port_instance_id": _instance_id(_retained_save_manager_desktop_board_port),
 		"snapshot_provider_instance_id": _instance_id(game_state),
 		"restore_order": _RESTORE_ORDER.duplicate(),
 		"restore_participant_instance_ids": restore_participant_ids,
@@ -838,11 +835,6 @@ func _configure_desktop_production_graph() -> Dictionary:
 
 	var reward_gate: Dictionary = game_state.configure_mutation_gate(_application_gate)
 	if not reward_gate.get("ok", false): return reward_gate
-	if _retained_minesweeper_state_port == null:
-		_retained_minesweeper_state_port = load("res://scripts/application/minesweeper/GameStateMinesweeperPort.gd").new(game_state)
-	var reward_configured: Dictionary = _retained_minesweeper_state_port.configure(_application_gate)
-	if not reward_configured.get("ok", false): return reward_configured
-
 	var snapshot_bound: Dictionary = game_state.configure_desktop_snapshot_provider(Callable(self, "_capture_live_desktop_snapshot"))
 	if not snapshot_bound.get("ok", false): return snapshot_bound
 	if _scene_shop_catalog == null: _scene_shop_catalog = load("res://scripts/data/DataCatalog.gd").new()
@@ -850,8 +842,6 @@ func _configure_desktop_production_graph() -> Dictionary:
 	if not shop_bound.get("ok", false): return shop_bound
 	var day_bound: Dictionary = game_state.configure_scene_day_runtime(_retained_causal_day_advance_identity_port, _desktop_board_state, _desktop_consequence_state)
 	if not day_bound.get("ok", false): return day_bound
-	var scene_round_bound: Dictionary = game_state.configure_scene_round_runtime(_desktop_board_state, _retained_minesweeper_state_port)
-	if not scene_round_bound.get("ok", false): return scene_round_bound
 
 	if _retained_desktop_publication_ledger == null:
 		var ledger: RefCounted = load("res://scripts/infrastructure/save/DesktopPublicationLedger.gd").new()
@@ -862,7 +852,6 @@ func _configure_desktop_production_graph() -> Dictionary:
 		if not ledger_loaded.get("ok", false):
 			return ledger_loaded
 		_retained_desktop_publication_ledger = ledger
-	var ledger: RefCounted = _retained_desktop_publication_ledger
 
 	if _desktop_identity_provider.is_null():
 		_desktop_identity_provider = Callable(game_state, "capture_desktop_identity_context")
@@ -876,38 +865,15 @@ func _configure_desktop_production_graph() -> Dictionary:
 		if not board_port_configured.get("ok", false):
 			return board_port_configured
 		_retained_game_state_desktop_board_port = board_port
-	var board_consequence: Dictionary = _retained_game_state_desktop_board_port.configure_consequence_state_port(_desktop_consequence_state)
-	if not board_consequence.get("ok", false): return board_consequence
 
 	if _retained_minesweeper_round_coordinator_app == null:
 		var round_coordinator: RefCounted = load("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd").new()
-		round_coordinator.set("_board_state", _desktop_board_state)
-		var round_ledger: Dictionary = round_coordinator.configure_publication_ledger(ledger)
-		if not round_ledger.get("ok", false):
-			return round_ledger
-		var save_board_port: RefCounted = load("res://scripts/application/minesweeper/SaveManagerDesktopBoardPort.gd").new(_retained_checkpoint_port)
-		var save_board_configured: Dictionary = save_board_port.configure(_retained_checkpoint_port)
-		if not save_board_configured.get("ok", false):
-			return save_board_configured
-		var save_audio: Dictionary = save_board_port.configure_audio_context_capture(
-			Callable(_target(&"AudioManager"), &"get_semantic_audio_context"))
-		if not save_audio.get("ok", false): return save_audio
-		var save_scene: Dictionary = save_board_port.configure_scene_context_capture(
-			Callable(self, "_capture_desktop_board_scene_context"))
-		if not save_scene.get("ok", false): return save_scene
-		_retained_save_manager_desktop_board_port = save_board_port
-		var durable: Dictionary = round_coordinator.configure_durable_checkpoint(
-			save_board_port, load("res://scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd"), _desktop_consequence_state)
-		if not durable.get("ok", false):
-			return durable
 		_retained_minesweeper_generation_port = load("res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd").new()
-		var playable: Dictionary = round_coordinator.configure(_retained_game_state_desktop_board_port,
-			save_board_port, _retained_minesweeper_generation_port, _desktop_identity_nonce_issuer)
+		var playable: Dictionary = round_coordinator.configure_scene(_desktop_board_state,
+			_retained_game_state_desktop_board_port, _retained_minesweeper_generation_port, _desktop_identity_nonce_issuer)
 		if not playable.get("ok", false): return playable
 		_retained_minesweeper_round_coordinator_app = round_coordinator
 
-	var rewards: Dictionary = _retained_minesweeper_round_coordinator_app.configure_reward_port(_retained_minesweeper_state_port)
-	if not rewards.get("ok", false): return rewards
 	var completion: Dictionary = _retained_minesweeper_round_coordinator_app.configure_scene_completion(game_state)
 	if not completion.get("ok", false): return completion
 	if _retained_dating_presentation_port == null:
@@ -1081,12 +1047,6 @@ func configure_gallery_replay_services(scene: Node) -> Dictionary:
 	return replay
 
 
-func _on_saved_session_activated() -> void:
-	if _retained_checkpoint_port != null:
-		_retained_checkpoint_port.clear_transient_consequence_checkpoints()
-	_on_live_session_ready()
-
-
 func _on_live_session_ready() -> void:
 	var game_state := _target(&"GameState")
 	if game_state == null: return
@@ -1162,35 +1122,6 @@ func _scene_host_admitted(host: Control) -> bool:
 	return is_instance_valid(host) and host == get_tree().current_scene \
 		and _state.get("ready", false) and _target(&"SceneRouter").get_current_route_id() == "scene" \
 		and not _target(&"SceneRouter").is_restore_publication_held()
-
-func _capture_desktop_board_scene_context(matches_projected: Callable) -> Dictionary:
-	var host: Node = get_tree().current_scene
-	if not host is Control or host.scene_file_path != "res://scenes/narrative/SceneHost.tscn" \
-			or not _scene_host_admitted(host):
-		return _failure(&"scene_host_unavailable", "")
-	var game := _target(&"GameState")
-	var bridge := _target(&"DialogicBridge")
-	var session: Dictionary = game.capture_live_session()
-	if not session.get("ok", false): return session
-	var internal: bool = _application_gate.is_internal_owner_active(&"causal_transaction")
-	var admitted: Dictionary = game.capture_desktop_identity_context() if internal else game.validate_live_session(session.value)
-	if not admitted.get("ok", false): return admitted
-	var live: Dictionary = game.capture_run_snapshot_input()
-	for key: String in ["lifecycle", "scene", "contacts", "command_receipts",
-			"applied_effect_transaction_ids", "applied_variable_transaction_ids"]:
-		if not matches_projected.call(key, live.get(key)):
-			return _failure(&"stale_scene_checkpoint_source", key)
-	var active_app: Variant = _active_app_id_context()
-	var reading: Dictionary = bridge.capture_reading_checkpoint(false)
-	if not reading.get("ok", false): return reading
-	admitted = game.capture_desktop_identity_context() if internal else game.validate_live_session(session.value)
-	if not admitted.get("ok", false): return admitted
-	if game.capture_live_session() != session or not game.matches_scene_snapshot_input(live) \
-			or internal != _application_gate.is_internal_owner_active(&"causal_transaction") \
-			or active_app != _active_app_id_context() or not _scene_host_admitted(host):
-		return _failure(&"stale_scene_checkpoint_source", "")
-	return {"ok": true, "value": {"route_id": "scene", "active_app_id": active_app,
-		"content_version": NARRATIVE_CONTENT_VERSION, "dialogic_checkpoint": reading.value}}
 
 func _hold_scene_computer_captions(host: Control) -> Dictionary:
 	var held: Dictionary = _target(&"DialogicBridge").hold_computer_captions(host)

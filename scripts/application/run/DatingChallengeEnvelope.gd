@@ -1,6 +1,5 @@
 extends RefCounted
 const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
-const JSON_READER := preload("res://scripts/validation/StrictJson.gd")
 const BOARD := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const PREPARATION := preload("res://scripts/domain/minesweeper/MinesweeperPreparationState.gd")
 const CAPABILITIES := preload("res://scripts/domain/minesweeper/MinesweeperCapabilityRules.gd")
@@ -13,11 +12,6 @@ const KEYS := ["forced_cell", "preparation", "prepared_layout", "shell", "specia
 static func make() -> Dictionary:
 	return {"shell": {"flagged_indices": [], "actions": []}, "preparation": null,
 		"prepared_layout": null, "forced_cell": -1, "special_cell": -1}
-
-static func plain_frontier(frontier: Dictionary) -> Dictionary:
-	var encoded: Dictionary = WRITER.stringify(frontier)
-	if not encoded.ok: return encoded
-	return JSON_READER.parse_object(str(encoded.value))
 
 static func special_cell(spec: Dictionary, layout: Dictionary) -> int:
 	if spec.board_kind != "solo_challenge" or layout.mine_indices.is_empty(): return -1
@@ -78,7 +72,7 @@ static func _scene_frontier_matches(spec: Dictionary, frontier: Dictionary) -> b
 	var begun := GENERATOR.begin_debug_at_cell(spec, frontier.forced_cell)
 	if not begun.ok: return false
 	var initial: Dictionary = begun.value.preparation
-	if frontier.candidate_ordinal == 0: return WRITER.normalize_engine_text(initial) == frontier
+	if frontier.candidate_ordinal == 0: return WRITER.normalize_engine_values(initial) == frontier
 	var cells: int = spec.width * spec.height
 	var attempts: int = frontier.candidate_ordinal
 	if frontier.candidate_state != null or frontier.last_failure_code != "guess_required" \

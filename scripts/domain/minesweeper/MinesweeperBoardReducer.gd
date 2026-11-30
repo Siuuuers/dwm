@@ -5,9 +5,9 @@ extends RefCounted
 const _READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const _SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 
-const _ACTIVE := &"active"
-const _EXPLODED := &"exploded"
-const _CLEARED := &"cleared"
+const _ACTIVE := "active"
+const _EXPLODED := "exploded"
+const _CLEARED := "cleared"
 
 
 static func first_reveal(layout: Dictionary, cell_index: int, shell: Dictionary = {}) -> Dictionary:
@@ -283,8 +283,9 @@ static func _check_transaction(parsed: Dictionary, transaction_id: String, kind:
 					matches = false
 					break
 		if matches:
+			_READ_ONLY.freeze(original_board)
 			return {"terminate": true, "result": {"ok": true, "code": &"ok",
-				"value": {"board": original_board.duplicate(true)}, "receipt": {}}}
+				"value": {"board": original_board}, "receipt": {}}}
 		return {"terminate": true, "result": _fail(&"transaction_id_reused",
 			"transaction_id was already used for a different action", {"transaction_id": transaction_id})}
 	return {"terminate": false}
@@ -323,12 +324,12 @@ static func _build_board(width: int, height: int, mine_indices: Array[int], reve
 		if not mine_set.has(r):
 			non_mine_revealed += 1
 	var terminal: bool = exploded_index != -1 or non_mine_revealed == total_cells - mine_indices.size()
-	var outcome: StringName = _ACTIVE
+	var outcome := _ACTIVE
 	if exploded_index != -1:
 		outcome = _EXPLODED
 	elif terminal:
 		outcome = _CLEARED
-	return {
+	var board := {
 		"schema_version": 1, "width": width, "height": height,
 		"mine_indices": mine_indices, "mine_count": mine_indices.size(),
 		"revealed_indices": revealed, "flagged_indices": flagged,
@@ -336,6 +337,8 @@ static func _build_board(width: int, height: int, mine_indices: Array[int], reve
 		"terminal": terminal, "outcome": outcome, "revision": actions.size(),
 		"actions": actions,
 	}
+	_READ_ONLY.freeze(board)
+	return board
 
 
 static func _flood_reveal(pending: Array[int], revealed: Dictionary, mine_set: Dictionary,

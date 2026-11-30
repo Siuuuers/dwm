@@ -1,13 +1,13 @@
 extends GutTest
 
-const PORT := preload("res://scripts/application/minesweeper/SaveManagerDesktopBoardPort.gd")
+const PORT := preload("res://tests/support/retained/SaveManagerDesktopBoardPort.gd")
 const BOARD := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const BOARD_RESTORE := preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd")
 const AUDIO_RESTORE := preload("res://scripts/application/restore/AudioRestoreParticipant.gd")
 const AUDIO_FIXTURE := preload("res://tests/unit/test_audio_manager.gd")
 const TERMINAL_FIXTURE := preload("res://tests/unit/test_desktop_terminal_inspection.gd")
 const PROFILE := preload("res://scripts/profile/ProfileSchema.gd")
-const COMPOSER := preload("res://scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd")
+const COMPOSER := preload("res://tests/support/retained/DesktopFirstRevealSnapshotComposer.gd")
 const CONSEQUENCE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
 
 class CheckpointRecorder extends RefCounted:
@@ -40,7 +40,7 @@ func _audio() -> Node:
 	return fixture
 
 func _snapshot_input() -> Dictionary:
-	return {"desktop": {"board": BOARD.new().capture(), "consequence": {}}}
+	return {"desktop": {"board": BOARD.empty_snapshot(), "consequence": {}}}
 
 func _prepare(port: RefCounted) -> Dictionary:
 	return port.prepare_checkpoint(_snapshot_input(), &"safe_marker", {"kind": &"autosave", "reason": &"automatic"})
@@ -115,7 +115,7 @@ func test_dismissal_checkpoint_keeps_audio_accepted_by_cold_real_audio_and_board
 	if not dismissed.ok: return
 	assert_eq(checkpoint.disk.desktop.board.phase, "NONE")
 	assert_eq(checkpoint.disk.audio_context, expected)
-	var parsed: Dictionary = BOARD._inspection_normalize(JSON.parse_string(JSON.stringify(checkpoint.disk)))
+	var parsed: Dictionary = CanonicalJsonWriter.normalize_engine_values(JSON.parse_string(JSON.stringify(checkpoint.disk)), true)
 	var cold_audio := _audio()
 	var audio_participant := AUDIO_RESTORE.new(cold_audio._manager)
 	var audio_plan: Dictionary = audio_participant.prepare({"preferences": PROFILE.make_defaults().preferences,
@@ -129,5 +129,5 @@ func test_dismissal_checkpoint_keeps_audio_accepted_by_cold_real_audio_and_board
 	var board_plan: Dictionary = board_participant.prepare({"state": parsed.desktop.board})
 	assert_true(board_plan.ok, str(board_plan))
 	assert_true(board_participant.apply_silent(board_plan.value.board_plan).ok)
-	assert_eq(board.capture().phase, "NONE")
+	assert_eq(board.read_state().phase, "NONE")
 	assert_false(board.has_settled_inspection())

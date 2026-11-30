@@ -98,15 +98,16 @@ func test_scene_requires_explicit_occurrence_and_immutable_exact_frame() -> void
 	var frame := _scene_frame("visit:1")
 	assert_true(ledger.admit_entry_context(TOKEN, ENTRY, frame, "visit:1").ok)
 	var admitted := ledger.snapshot()
+	frame = frame.duplicate()
 	frame.transaction_id = "different-operation"
 	assert_eq(ledger.admit_entry_context(TOKEN, ENTRY, frame, "visit:1").code,
 		&"caption_entry_context_conflict")
 	assert_false(ledger.publish_line(TOKEN, "new", ENTRY, "fixture.caption.alpha").ok)
 	assert_eq(ledger.snapshot(), admitted)
-	var owned := ledger.check_session(TOKEN, ENTRY, "visit:1")
+	var owned := ledger.check_session_view(TOKEN, ENTRY, "visit:1")
 	assert_true(owned.ok)
-	owned.value.presentation.fields.admission_receipt_id = "changed-owned-result"
-	assert_eq(ledger.check_session(TOKEN, ENTRY, "visit:1").value,
+	assert_true(owned.value.presentation.fields.is_read_only())
+	assert_eq(ledger.check_session_view(TOKEN, ENTRY, "visit:1").value,
 		admitted.entry_contexts[LEDGER.scene_frame_key("visit:1", ENTRY)])
 
 func test_scene_restore_rejects_duplicate_rows_and_noncanonical_keys_atomically() -> void:
@@ -140,11 +141,11 @@ func test_scene_restore_rejects_duplicate_rows_and_noncanonical_keys_atomically(
 	assert_eq(restored.allocate_publication(TOKEN, ENTRY, "visit:1").value, "caption:3",
 		"allocator skips retained publication even when count differs from suffix")
 	assert_true(restored.publish_caption(TOKEN, "caption:2", saved.captions[0].beat, "visit:1").value["duplicate"])
-	var owned := restored.check_session(TOKEN, ENTRY, "visit:1")
+	var owned := restored.check_session_view(TOKEN, ENTRY, "visit:1")
 	assert_true(owned.ok)
-	owned.value.presentation.fields.occurrence_id = "changed-return"
-	assert_eq(restored.check_session(TOKEN, ENTRY, "visit:1").value, saved.entry_contexts[key])
-	assert_eq(restored.check_session(TOKEN, ENTRY, "absent").code, &"caption_entry_context_missing")
+	assert_true(owned.value.presentation.fields.is_read_only())
+	assert_eq(restored.check_session_view(TOKEN, ENTRY, "visit:1").value, saved.entry_contexts[key])
+	assert_eq(restored.check_session_view(TOKEN, ENTRY, "absent").code, &"caption_entry_context_missing")
 
 func test_scene_snapshot_cannot_downgrade_or_accept_foreign_row_occurrence() -> void:
 	var fixture := _fixture()
@@ -236,24 +237,20 @@ func test_foreign_token_unknown_line_and_foreign_owner_apply_zero_mutation() -> 
 		&"caption_line_foreign_entry")
 	assert_eq(ledger.snapshot(), before)
 
-func test_inputs_and_returned_snapshots_are_recursively_detached() -> void:
+func test_published_context_and_registry_beats_remain_stable_across_publications() -> void:
 	var fixture := _fixture()
 	var ledger := _ledger(fixture)
 	var initialized := ledger.snapshot()
-	fixture.frozen_context.selectors.inputs.append("caller mutation")
-	fixture.registry.beats[0].presentation_signature.selectors.append("caller mutation")
-	fixture.registry.beats[0].line_id = "changed-by-caller"
-	assert_eq(ledger.snapshot(), initialized)
+	assert_true(initialized.frozen_context.selectors.inputs.is_read_only())
+	assert_true(fixture.registry.beats[0].presentation_signature.selectors.is_read_only())
 	assert_true(ledger.publish_line(TOKEN, "publication:one", ENTRY, "fixture.caption.alpha").ok)
-	var expected := ledger.snapshot()
-	var exposed := ledger.snapshot()
-	exposed.frozen_context.selectors.inputs.clear()
-	exposed.captions[0].beat.presentation_signature.selectors.append("snapshot mutation")
-	exposed.captions[0].beat.line_id = "changed-in-snapshot"
-	assert_false(ledger.matches_snapshot(exposed))
-	exposed.captions.clear()
-	assert_true(ledger.matches_snapshot(expected))
-	assert_eq(ledger.snapshot(), expected)
+	var published := ledger.snapshot()
+	assert_eq(initialized.captions.size(), 0)
+	assert_eq(published.captions.size(), 1)
+	assert_true(published.captions.is_read_only())
+	assert_same(published.captions[0].beat, fixture.registry.beats[0])
+	assert_true(ledger.matches_snapshot(published))
+	assert_false(ledger.matches_snapshot(initialized))
 
 func test_initialized_session_cannot_be_rebound_or_recaptured() -> void:
 	var fixture := _fixture()
@@ -327,12 +324,13 @@ func test_entry_context_admission_is_causal_immutable_and_detached() -> void:
 	conflicting.selectors.fixture_counter = true
 	assert_eq(ledger.admit_entry_context(TOKEN, ENTRY, conflicting).code,
 		&"caption_entry_context_conflict", "nested bool and int are distinct frozen facts")
+	fixture.entry_contexts[ENTRY] = original.duplicate(true)
 	fixture.entry_contexts[ENTRY].selectors.inputs.append("caller changed")
 	assert_eq(ledger.admit_entry_context(TOKEN, ENTRY, fixture.entry_contexts[ENTRY]).code,
 		&"caption_entry_context_conflict")
 	var exposed := ledger.snapshot()
-	exposed.entry_contexts[ENTRY].selectors.inputs.clear()
-	exposed.entry_contexts.clear()
+	assert_true(exposed.entry_contexts[ENTRY].selectors.inputs.is_read_only())
+	assert_true(exposed.entry_contexts.is_read_only())
 	assert_eq(ledger.snapshot(), before)
 	var second := "fixture.non_canon.foreign_entry"
 	assert_eq(ledger.publish_line(TOKEN, "second", second, "fixture.caption.gamma").code,
@@ -395,8 +393,8 @@ func test_framed_reconstruction_validates_all_contexts_and_occurrences_before_in
 	assert_true(restored.restore_snapshot(TOKEN, fixture.frozen_context, fixture.entry_manifest,
 		fixture.registry, saved, fixture.entry_contexts, true).ok)
 	var expected := saved.duplicate(true)
-	saved.entry_contexts[ENTRY].selectors.inputs.clear()
-	fixture.entry_contexts[second].selectors.inputs.clear()
+	assert_true(saved.entry_contexts[ENTRY].selectors.inputs.is_read_only())
+	assert_true(fixture.entry_contexts[second].selectors.inputs.is_read_only())
 	assert_eq(restored.snapshot(), expected, "saved and independently admitted inputs are detached")
 	assert_eq(source.snapshot(), expected)
 
@@ -441,7 +439,7 @@ func test_failed_restore_cannot_retain_membership_from_rejected_registry() -> vo
 	var fixture := _fixture()
 	var source := _ledger(fixture)
 	assert_true(source.publish_line(TOKEN, "first", ENTRY, "fixture.caption.alpha").ok)
-	var saved := source.snapshot()
+	var saved := source.snapshot().duplicate(true)
 	saved.captions.append(saved.captions[0].duplicate(true))
 	var restored := LEDGER.new()
 	assert_false(restored.restore_snapshot(TOKEN, fixture.frozen_context,
@@ -450,8 +448,8 @@ func test_failed_restore_cannot_retain_membership_from_rejected_registry() -> vo
 	fixture.registry.beats = [fixture.registry.beats[2]]
 	assert_true(restored.initialize(TOKEN, fixture.frozen_context,
 		fixture.entry_manifest, fixture.registry).ok)
-	assert_eq(restored.check_session(TOKEN, ENTRY).code, &"caption_entry_unregistered")
-	assert_true(restored.check_session(TOKEN, "fixture.non_canon.foreign_entry").ok)
+	assert_eq(restored.check_session_view(TOKEN, ENTRY).code, &"caption_entry_unregistered")
+	assert_true(restored.check_session_view(TOKEN, "fixture.non_canon.foreign_entry").ok)
 
 
 func test_prepared_registration_detaches_source_and_shares_only_immutable_indexes() -> void:
@@ -460,8 +458,8 @@ func test_prepared_registration_detaches_source_and_shares_only_immutable_indexe
 	assert_true(prepared.ok)
 	if not prepared.ok: return
 	var registration: NarrativeCaptionLedger = prepared.value
-	var original: Dictionary = fixture.registry.beats[0].duplicate(true)
-	fixture.registry.beats[0].presentation_signature["changed"] = true
+	var original: Dictionary = fixture.registry.beats[0]
+	assert_true(original.presentation_signature.is_read_only())
 	fixture.registry.beats.clear()
 	assert_eq(registration._registered[original.beat_id], original)
 	assert_eq(registration._session_token, "")

@@ -110,12 +110,16 @@ func _prepare(wired: Dictionary, money: int, disk_write := {"kind": &"autosave",
 	var restored: Dictionary = board.prepare_player_restore_scene(snapshot.desktop.board, _scene_fixture.issuer)
 	assert_true(restored.ok, str(restored))
 	assert_true(board.commit(restored.value.candidate).ok)
-	input.desktop.board = board.capture()
+	input.desktop.board = board.read_state()
 	var prepared: Dictionary = wired.port.prepare({"snapshot_input": input, "dialogic_checkpoint": snapshot.narrative_checkpoint,
 		"route_id": "scene", "active_app_id": null, "audio_context": {},
 		"content_version": snapshot.content_version}, &"post_result", disk_write)
 	assert_true(prepared.get("ok", false), str(prepared))
 	return prepared.get("value", {}).get("candidate", {})
+
+func _edit_outgoing_gameplay(document: Dictionary, edits: Dictionary) -> void:
+	var snapshot: Dictionary = document.current_snapshot.snapshot
+	document.current_snapshot.snapshot = snapshot.merged({"gameplay": snapshot.gameplay.merged(edits, true)}, true)
 
 func _validation_count(port: CountingPort) -> int:
 	var total := 0
@@ -179,7 +183,7 @@ func test_schema_invalid_and_canonical_invalid_candidates_preserve_reference_pre
 		var reference := _prepare(uncached, 131)
 		for value: Dictionary in [candidate, reference]:
 			if invalid_kind == "schema":
-				value["autosave_document"]["current_snapshot"]["snapshot"]["gameplay"]["narrative_variables"] = "invalid"
+				_edit_outgoing_gameplay(value.autosave_document, {"narrative_variables": "invalid"})
 			else:
 				# The value is also schema-invalid, but canonical emission owns this earlier failure.
 				value["autosave_document"]["kind"] = Vector2.ONE
@@ -380,7 +384,7 @@ func test_mutated_outgoing_document_fails_and_retry_revalidates_preimage() -> vo
 		var invalid: Dictionary = candidate.duplicate(true)
 		# This field is explicitly required to be an object by the save contract.
 		# Money is only checked as a primitive here, so changing its type was not invalid.
-		invalid["autosave_document"]["current_snapshot"]["snapshot"]["gameplay"]["narrative_variables"] = "invalid"
+		_edit_outgoing_gameplay(invalid.autosave_document, {"narrative_variables": "invalid"})
 		var before: Dictionary = wired.manager._journal.capture_state()
 		var rejected: Dictionary = wired.port.commit(invalid)
 		assert_false(rejected.get("ok", true), "schema-invalid outgoing data must fail; reuse=%s" % reuse)
@@ -489,9 +493,10 @@ func test_an_edited_current_bundle_is_written_but_never_remembered_for_a_later_s
 	var journal_current: Dictionary = candidate["journal_candidate"]["current"]
 	var edited_money := 987654
 
-	# The caller edits the outgoing current bundle in place after prepare. It stays schema-valid, so
+	# The caller supplies a new outgoing gameplay value after prepare. It stays schema-valid, so
 	# these bytes are written and accepted.
-	((document["current_snapshot"] as Dictionary)["snapshot"] as Dictionary)["gameplay"]["money"] = edited_money
+	assert_true(is_same(document.current_snapshot.snapshot, journal_current.snapshot))
+	_edit_outgoing_gameplay(document, {"money": edited_money})
 	assert_eq(int((journal_current["snapshot"] as Dictionary)["gameplay"]["money"]), 501,
 		"the journal candidate still holds the UNEDITED bundle: the document's is its own object")
 

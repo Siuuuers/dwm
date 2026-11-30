@@ -32,7 +32,7 @@ func _sample(locale: String, percent: int, palette: String) -> bool:
 	_check(status.accessibility_name == status.text and not status.text.is_empty(), "unavailable literal lacks assistive parity")
 	_check(paper._media.texture == null and not paper.sentence_label.visible and not _gallery._version_selector.visible,
 		"failed record exposes media, sentence or versions")
-	_check(replay.visible and replay.disabled and replay.focus_mode == Control.FOCUS_NONE,
+	_check(not replay.visible and replay.disabled and replay.focus_mode == Control.FOCUS_NONE,
 		"failed record Replay remains available")
 	_check(paper.focus_mode == Control.FOCUS_NONE and _gallery._canvas.paper_extent == 0,
 		"failed record retains a scroll target or witness")
@@ -57,5 +57,5 @@ func _sample(locale: String, percent: int, palette: String) -> bool:
 	_profile.fail_lookup = false
 	_gallery._refresh_tiles()
 	await _frames()
-	_check(not _gallery._canvas.unavailable_record and not replay.disabled, "valid refresh did not restore Replay")
+	_check(not _gallery._canvas.unavailable_record and not replay.visible, "valid archive refresh changed replay availability")
 	return _failures.is_empty()

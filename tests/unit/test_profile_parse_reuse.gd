@@ -67,7 +67,7 @@ func test_atomic_write_validates_each_distinct_text_once_and_next_write_revalida
 		assert_true(admitted.ok)
 		assert_eq(manager.validated_texts.count(current), 2)
 		assert_eq(admitted.value, manager.get_profile_snapshot())
-		admitted.value.preferences.audio.music_volume = 0.0
+		assert_true(admitted.value.preferences.audio.is_read_only())
 		assert_eq(manager.get_preference(&"preferences.audio.music_volume"), volume)
 
 func test_changed_and_malformed_text_cannot_reuse_another_profile() -> void:

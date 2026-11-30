@@ -32,7 +32,7 @@ func _render() -> void:
 		viewport.add_child(panel)
 		panel.position = Vector2(64, 32)
 		var tier: String = sample[1]
-		var view := {"board": QUERY.desktop(STATE.new().capture(), tier, true).value,
+		var view := {"board": QUERY.desktop(STATE.empty_snapshot(), tier, true).value,
 			"register": {"difficulty": tier, "rounds": 2, "mine_estimate": null,
 				"foresight": null, "no_flag": "intact", "custody": false, "difficulty_enabled": []},
 			"assignments": [true, false, false, false, false, false, false, false, false],

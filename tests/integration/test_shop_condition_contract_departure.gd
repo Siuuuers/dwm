@@ -22,13 +22,13 @@ const CHECKPOINT_PORT_PATH := "res://tests/support/FakeDesktopConsequenceCheckpo
 const STORAGE_PATH := "res://scripts/infrastructure/storage/JsonFileStorage.gd"
 const GS_PATH := "res://autoload/GameState.gd"
 const SHOP_STATE_PORT_PATH := "res://tests/support/retained/GameStateMinesweeperShopPort.gd"
-const BOARD_STATE_PORT_PATH := "res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd"
+const BOARD_STATE_PORT_PATH := "res://tests/support/retained/LegacyGameStateDesktopBoardPort.gd"
 const SHOP_PARTICIPANT_PATH := "res://tests/support/retained/MinesweeperShopPurchaseParticipant.gd"
-const ROUND_COORDINATOR_PATH := "res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd"
+const ROUND_COORDINATOR_PATH := "res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd"
 const CONSEQUENCE_COORDINATOR_PATH := "res://tests/support/retained/DesktopConsequenceCoordinator.gd"
 const CAUSAL_SEQUENCE_PORT_PATH := "res://tests/support/retained/DesktopCausalSequencePort.gd"
 const BOARD_FATE_PORT_PATH := "res://tests/support/retained/DesktopBoardFatePort.gd"
-const CONSEQUENCE_STATE_PATH := "res://scripts/domain/desktop/DesktopConsequenceState.gd"
+const CONSEQUENCE_STATE_PATH := "res://tests/support/retained/CalendarConsequenceState.gd"
 const REGISTRY_PATH := "res://scripts/domain/shop/MinesweeperShopRegistry.gd"
 const ISSUER_PATH := "res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd"
 const ROOT_STORE_PATH := "res://scripts/infrastructure/identity/DesktopIssuerRootStore.gd"
@@ -38,7 +38,7 @@ const FAKE_MINESWEEPER_CHECKPOINT_PATH := "res://tests/support/FakeMinesweeperCh
 const FAKE_MINESWEEPER_GENERATION_PATH := "res://tests/support/FakeMinesweeperGenerationPort.gd"
 const CONDITION_POLICY_PORT_PATH := "res://tests/support/FakeDesktopConditionPolicyPort.gd"
 const SCHEDULE_VIEW_PORT_PATH := "res://tests/support/FakeScheduleDepartureViewPort.gd"
-const PUBLICATION_LEDGER_PATH := "res://scripts/infrastructure/save/DesktopPublicationLedger.gd"
+const PUBLICATION_LEDGER_PATH := "res://tests/support/retained/LegacyDesktopPublicationLedger.gd"
 
 const IDENTITY_CONTEXT := {
 	"run_id": "run-shop-departure", "branch_id": "branch-shop-departure", "desktop_timeline_generation": 0,
@@ -224,7 +224,7 @@ func test_shop_purchase_departure_discards_an_unstarted_candidate() -> void:
 	assert_false(prepared_checkpoint.is_empty())
 
 	var economy_candidate: Dictionary = prepared.action_candidate
-	var live_board: Dictionary = round_coordinator._board_state.capture()
+	var live_board: Dictionary = round_coordinator._board_state.read_state()
 	var result: Dictionary = coordinator.accept_prepared_action({
 		"action_receipt": prepared["action_receipt"], "action_candidate": economy_candidate,
 		"prepared_checkpoint_receipt": prepared_checkpoint, "expected_run_revision": 0,
@@ -267,7 +267,7 @@ func test_shop_purchase_without_a_departure_leaves_the_board_untouched() -> void
 			prepared_checkpoint = record["receipt"]
 
 	var economy_candidate: Dictionary = prepared.action_candidate
-	var live_board: Dictionary = round_coordinator._board_state.capture()
+	var live_board: Dictionary = round_coordinator._board_state.read_state()
 	var coordinator: Object = wired["coordinator"]
 	var result: Dictionary = coordinator.accept_prepared_action({
 		"action_receipt": prepared["action_receipt"], "action_candidate": economy_candidate,

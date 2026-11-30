@@ -55,33 +55,12 @@ func prepare_record(snapshot: Dictionary, checkpoint_kind: StringName,
 	if int(candidate_snapshot["checkpoint_sequence"]) != _next_sequence:
 		return _fail(&"sequence_mismatch",
 			"expected %d, got %d" % [_next_sequence, int(candidate_snapshot["checkpoint_sequence"])])
+	READ_ONLY.freeze(candidate_snapshot)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
 		"candidate_kind": "record",
 		"run_id": _run_id,
 		"next_sequence": _next_sequence + 1,
 		"current": {"checkpoint_kind": kind, "snapshot": candidate_snapshot},
-		"earlier": [],
-	}}}
-
-func prepare_reset_with_initial(snapshot: Dictionary, checkpoint_kind: StringName) -> Dictionary:
-	if checkpoint_kind != &"day_start":
-		return _fail(&"invalid_reset_kind", String(checkpoint_kind))
-	var validated: Dictionary = RUN_SNAPSHOT_SCHEMA.validate(snapshot)
-	if not validated.get("ok", false):
-		return validated
-	var candidate_snapshot: Dictionary = validated["value"]["candidate"]
-	var lifecycle: Dictionary = candidate_snapshot["lifecycle"]
-	if int(lifecycle["day"]) != 1 or str(lifecycle["state"]) != "PLAYING":
-		return _fail(&"invalid_initial_snapshot", "reset requires Day 1 PLAYING")
-	if int(candidate_snapshot["checkpoint_sequence"]) != 1:
-		return _fail(&"invalid_initial_snapshot", "reset requires checkpoint_sequence 1")
-	if str(candidate_snapshot["checkpoint_id"]) != str(candidate_snapshot["run_id"]) + ":1":
-		return _fail(&"invalid_initial_snapshot", "reset requires checkpoint_id <run_id>:1")
-	return {"ok": true, "code": &"ok", "value": {"candidate": {
-		"candidate_kind": "reset",
-		"run_id": str(candidate_snapshot["run_id"]),
-		"next_sequence": 2,
-		"current": {"checkpoint_kind": "day_start", "snapshot": candidate_snapshot},
 		"earlier": [],
 	}}}
 
@@ -103,9 +82,10 @@ func commit_prepared(candidate: Dictionary) -> Dictionary:
 		"reset":
 			if str(candidate["run_id"]) == _run_id and int(candidate["next_sequence"]) == _next_sequence:
 				return {"ok": false, "code": &"duplicate_commit", "message": str(candidate["run_id"])}
-	return _install_prepared(candidate.duplicate(true))
+	return _install_prepared(candidate)
 
 func _install_prepared(owned_candidate: Dictionary) -> Dictionary:
+	READ_ONLY.freeze(owned_candidate)
 	var candidate_kind := str(owned_candidate["candidate_kind"])
 	_run_id = str(owned_candidate["run_id"])
 	_next_sequence = int(owned_candidate["next_sequence"])
@@ -246,6 +226,8 @@ func prepare_seed(document: Dictionary, selected_bundle: Dictionary) -> Dictiona
 	}}
 
 static func seed_candidate(owned_bundle: Dictionary, earlier: Array[Dictionary] = []) -> Dictionary:
+	READ_ONLY.freeze(owned_bundle)
+	READ_ONLY.freeze(earlier)
 	return {"candidate_kind": "seed", "run_id": str(owned_bundle.snapshot.run_id),
 		"next_sequence": int(owned_bundle.snapshot.checkpoint_sequence) + 1,
 		"current": owned_bundle, "earlier": earlier}
@@ -271,8 +253,7 @@ func restore_state(backup: Dictionary) -> Dictionary:
 	if typeof(backup["current"]) != TYPE_DICTIONARY or typeof(backup["earlier"]) != TYPE_ARRAY \
 			or typeof(backup["next_sequence"]) != TYPE_INT:
 		return _fail(&"invalid_backup", "malformed backup field types")
-	if not backup.is_read_only():
-		backup = backup.duplicate(true)
+	READ_ONLY.freeze(backup)
 	_run_id = str(backup["run_id"])
 	_next_sequence = int(backup["next_sequence"])
 	_current = backup["current"]

@@ -25,7 +25,7 @@ func before_each() -> void:
 	assert_true(f.setup().ok)
 func after_each() -> void: f.dispose()
 
-func test_game_state_shares_each_published_board_and_detaches_restored_json_once() -> void:
+func test_game_state_publishes_each_board_and_owns_mutable_input() -> void:
 	assert_true(f.begin().ok)
 	assert_true(f.action("start").ok)
 	var game := preload("res://autoload/GameState.gd").new()
@@ -37,11 +37,11 @@ func test_game_state_shares_each_published_board_and_detaches_restored_json_once
 	assert_true(game.store_dating_challenge_state(f.owner._record).ok)
 	assert_eq(ready.envelope.shell.flagged_indices, [])
 	var restored := ready.duplicate(true)
-	game.route_context = {"active_dating_challenge": restored}
+	assert_true(game.store_dating_challenge_state(restored).ok)
 	var shared: Dictionary = game.capture_dating_challenge_state().value
 	assert_true(is_same(shared, game.capture_dating_challenge_state().value))
 	assert_true(shared.envelope.shell.flagged_indices.is_read_only())
-	restored.envelope.shell.flagged_indices.append(2)
+	assert_same(shared, restored)
 	assert_eq(shared.envelope.shell.flagged_indices, [])
 
 func test_canonical_scene_registration_reuses_manifest_identity_through_authorization() -> void:
@@ -58,22 +58,17 @@ func test_canonical_scene_registration_reuses_manifest_identity_through_authoriz
 	assert_true(is_same(authority.received, selected.bundle))
 	assert_true(authority.received.is_read_only())
 
-func test_mutable_scene_registration_is_detached_once_and_published_read_only() -> void:
-	var original: Dictionary = f.authority.bundle.duplicate(true)
+func test_scene_registration_is_published_once_to_the_authority() -> void:
+	var supplied: Dictionary = f.authority.bundle.duplicate(true)
 	var authority := RegistrationAuthority.new()
 	authority.command = f.command.duplicate(true)
-	authority.bundle = original.duplicate(true)
+	authority.bundle = supplied
 	f.authority = authority
 	assert_true(f.recreate_owner().ok)
-	var supplied: Dictionary = authority.bundle
-	assert_false(is_same(f.owner._scene_bundle, supplied))
-	supplied.entry_manifest.TEST = "updated caller copy"
-	authority.bundle = original.duplicate(true)
 	assert_true(f.owner._scene_authorize(f.command).ok)
-	assert_eq(authority.received, original)
-	assert_true(is_same(authority.received, f.owner._scene_bundle))
-	assert_true(authority.received.is_read_only())
-	assert_true(authority.received.entry_manifest.is_read_only())
+	assert_same(authority.received, supplied)
+	assert_true(supplied.is_read_only())
+	assert_true(supplied.entry_manifest.is_read_only())
 
 func test_never_started_is_validated_absence_and_closed_occurrence_cannot_reenter() -> void:
 	assert_true(f.begin().ok)
@@ -503,6 +498,7 @@ func test_preparing_frontier_restores_exactly_from_saved_run() -> void:
 	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {})
 
 func test_beginner_sized_scene_profile_generates_and_restores_its_own_geometry() -> void:
+	f.authority.bundle = FIXTURE.bundle()
 	var profile: Dictionary = f.authority.bundle.board_profiles[0]
 	profile.width = 8
 	profile.height = 8

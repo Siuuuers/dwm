@@ -12,7 +12,7 @@ extends "res://addons/gut/test.gd"
 ## it returns still carries four ledger-verifiable identities. The rest of the port's Task-5/6
 ## contract stays owned by tests/integration/test_minesweeper_first_reveal_transaction.gd.
 
-const PORT := preload("res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd")
+const PORT := preload("res://tests/support/retained/LegacyGameStateDesktopBoardPort.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const FAKE_ROOT_STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const GAME_STATE_PATH := "res://autoload/GameState.gd"

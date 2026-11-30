@@ -409,4 +409,4 @@ static func _fail(code: StringName, message: String) -> Dictionary:
 
 
 static func _normalize_engine_text(value: Variant) -> Variant:
-	return CanonicalJsonWriter.normalize_engine_text(value)
+	return CanonicalJsonWriter.normalize_engine_values(value)

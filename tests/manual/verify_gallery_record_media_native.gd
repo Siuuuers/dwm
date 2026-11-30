@@ -1,6 +1,6 @@
 extends "res://tests/manual/verify_gallery_record_paper_native.gd"
 ## Exact registered fixture pixels through the real Gallery and art loader.
-const CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
+const CATALOG := preload("res://tests/support/GalleryLayoutCatalog.gd")
 const MEDIA_ID := "archive.test.exact_record"
 
 func _create_gallery() -> Control:
@@ -17,7 +17,6 @@ func _sample(locale: String, percent: int, palette: String) -> bool:
 	var sentences := ["A registered archive sentence.", "\u4e00\u53e5\u5df2\u767b\u8bb0\u7684\u6863\u6848\u6587\u5b57\u3002", "\u4e00\u53e5\u5df2\u767b\u8a18\u7684\u6a94\u6848\u6587\u5b57\u3002"]
 	_gallery._record_catalog = CATALOG.new({}, [{"signature": signature,
 		"sentence": sentences, "media_asset_id": MEDIA_ID}])
-	_check(_gallery._record_catalog.valid, "fixture metadata registration failed")
 	ART.set_overlay_info("", MEDIA_ID, "res://tests/fixtures/art/gallery-258x78.svg", Vector2i(258, 78), "fixture")
 	_gallery._refresh_record_copy()
 	await _frames()

@@ -50,7 +50,7 @@ static func inspect(envelope: Variant) -> Dictionary:
 				if not _id(parameter) or typeof(value[parameter]) not in [TYPE_STRING, TYPE_INT, TYPE_BOOL]:
 					return _fail(&"event_payload_invalid")
 		elif not _id(value): return _fail(&"event_payload_invalid")
-	var semantic: Dictionary = envelope.duplicate(true)
+	var semantic: Dictionary = envelope.duplicate()
 	semantic.erase("playback_token")
 	var encoded: Dictionary = WRITER.stringify(semantic)
 	if not encoded.get("ok", false): return _fail(&"event_not_canonical")
@@ -79,7 +79,8 @@ static func registration_fingerprint(record: Dictionary) -> Dictionary:
 	if not encoded.get("ok", false): return _fail(&"event_registration_invalid")
 	return {"ok": true, "value": str(encoded.value).sha256_text()}
 
-static func make_receipt(envelope: Dictionary, anchor: Dictionary) -> Dictionary:
+# Historical validation reads these fields in place. The source document owns them.
+static func inspect_notification_receipt(envelope: Dictionary, anchor: Dictionary) -> Dictionary:
 	var shaped: Dictionary = inspect(envelope)
 	if not shaped.ok: return shaped
 	if typeof(envelope.issuer_receipt.get("token")) != TYPE_STRING or envelope.issuer_receipt.get("token") != envelope.command_id:
@@ -97,7 +98,7 @@ static func make_receipt(envelope: Dictionary, anchor: Dictionary) -> Dictionary
 			"schema_version": 1, "semantic": shaped.value.semantic,
 			"registration_fingerprint": fingerprint.value, "reading_anchor": anchor.duplicate(),
 			"result": {"event_id": envelope.event_id, "ordinal": envelope.ordinal,
-				"notification": envelope.payload.duplicate(true) if envelope.kind == "notification.set" else {}}}}}
+				"notification": shaped.value.semantic.payload if envelope.kind == "notification.set" else {}}}}}
 
 static func validate_receipts(receipts: Dictionary) -> Dictionary:
 	var occurrences := {}
@@ -116,7 +117,7 @@ static func validate_receipts(receipts: Dictionary) -> Dictionary:
 		var envelope: Dictionary = saved.semantic.duplicate()
 		envelope["playback_token"] = "receipt.validation"
 		if not saved.reading_anchor is Dictionary: return _fail(&"event_anchor_invalid")
-		var rebuilt: Dictionary = make_receipt(envelope, saved.reading_anchor)
+		var rebuilt: Dictionary = inspect_notification_receipt(envelope, saved.reading_anchor)
 		if not rebuilt.ok: return rebuilt
 		var actual: Dictionary = WRITER.stringify(receipt)
 		var expected: Dictionary = WRITER.stringify(rebuilt.value)
@@ -132,7 +133,7 @@ static func validate_receipts(receipts: Dictionary) -> Dictionary:
 			var prior_anchor: Dictionary = group.receipts[0].scene_event.reading_anchor
 			for field: String in ["session_id", "entry_id", "content_version", "catalogue_fingerprint"]:
 				if prior_anchor[field] != saved.reading_anchor[field]: return _fail(&"event_anchor_changed")
-		group.receipts.append(rebuilt.value)
+		group.receipts.append(receipt)
 	for key: String in occurrences:
 		var group: Dictionary = occurrences[key]
 		group.receipts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -149,7 +150,7 @@ static func validate_receipts(receipts: Dictionary) -> Dictionary:
 			notification = receipt.scene_event.result.notification
 			group.next_ordinal += 1
 			group.predecessor = semantic.event_id
-		if not notification.is_empty(): group.notification = notification.duplicate(true)
+		group.notification = notification
 	return {"ok": true, "value": {"occurrences": occurrences}}
 
 static func _same_types(actual: Variant, expected: Variant) -> bool:
@@ -412,7 +413,8 @@ static func _validate_bundle_structure_observed_body(bundle: Variant) -> Diction
 
 	tables["markers"] = markers
 	tables["fingerprint"] = canonical.sha256_text()
-	return {"ok": true, "value": tables.duplicate(true)}
+	# Rows belong to the supplied registration. Editable authoring inputs are reindexed on every validation.
+	return {"ok": true, "value": tables}
 
 static func bundle_fingerprint(bundle: Variant) -> Dictionary:
 	var checked := validate_bundle_structure(bundle)
@@ -422,9 +424,8 @@ static func bundle_fingerprint(bundle: Variant) -> Dictionary:
 static func inspect_scene(envelope: Variant, bundle: Variant) -> Dictionary:
 	var context := _inspect_scene_context(envelope, bundle)
 	if not context.ok: return context
-	var inspection: Dictionary = context.inspection
-	inspection.value.semantic = inspection.value.semantic.duplicate(true)
-	return inspection
+	var checked: Dictionary = context.inspection.value
+	return {"ok": true, "value": {"digest": checked.digest, "registration_fingerprint": checked.registration_fingerprint}}
 
 static func _inspect_scene_context(envelope: Variant, bundle: Variant) -> Dictionary:
 	var shaped := _inspect_scene_versioned_shape(envelope)
@@ -482,16 +483,19 @@ static func _scene_completion_request_inspected(envelope: Dictionary, anchor: Di
 	return {"ok": true, "value": {"parent_receipt_id": envelope.issuer_receipt.receipt_id,
 		"child_kind": "scene_day_completion", "ordinal": 0, "source_ids": source_ids}}
 
+# Issuing a receipt transfers its event fields and accepted result into immutable history.
 static func make_scene_receipt(envelope: Dictionary, anchor: Dictionary, result: Dictionary, bundle: Dictionary) -> Dictionary:
 	var context := _inspect_scene_context(envelope, bundle)
 	if not context.ok: return context
 	var validated := _validate_scene_receipt_material(envelope, anchor, result, context)
 	if not validated.ok: return validated
 	var checked: Dictionary = context.inspection.value
-	return {"ok": true, "value": {"transaction_id": envelope.command_id, "request_fingerprint": checked.digest,
+	var receipt := {"transaction_id": envelope.command_id, "request_fingerprint": checked.digest,
 		"kind": "scene_event", "source_id": envelope.source.scene_occurrence, "scene_event": {
-			"schema_version": 2, "semantic": checked.semantic.duplicate(true), "registration_fingerprint": checked.registration_fingerprint,
-			"reading_anchor": anchor.duplicate(), "result": result.duplicate(true)}}}
+			"schema_version": 2, "semantic": checked.semantic, "registration_fingerprint": checked.registration_fingerprint,
+			"reading_anchor": anchor.duplicate(), "result": result}}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(receipt)
+	return {"ok": true, "value": receipt}
 
 static func _validate_scene_receipt_material(envelope: Dictionary, anchor: Dictionary,
 		result: Dictionary, context: Dictionary) -> Dictionary:

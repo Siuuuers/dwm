@@ -15,7 +15,7 @@ static func build(order: Array, source: Dictionary, bindings: Dictionary) -> Dic
 	var admitted: Dictionary = MANIFEST.validate_scene_registration(source)
 	if not admitted.get("ok", false):
 		return _fail("sequence_source_invalid", "Referenced content/registration refused: " + str(admitted))
-	var bundle: Dictionary = admitted.value
+	var bundle := source.duplicate(true)
 	var entries := {}
 	var programmes := {}
 	var targets := {}

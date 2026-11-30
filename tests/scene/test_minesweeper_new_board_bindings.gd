@@ -78,7 +78,7 @@ func after_each() -> void:
 	process_mode = _prior_process_mode
 
 func _view(settled: bool, new_board: bool = true) -> Dictionary:
-	var board: Dictionary = QUERY.desktop(STATE.new().capture(), "beginner", true).value
+	var board: Dictionary = QUERY.desktop(STATE.empty_snapshot(), "beginner", true).value
 	if settled:
 		board.terminal = true
 		board.custody = true

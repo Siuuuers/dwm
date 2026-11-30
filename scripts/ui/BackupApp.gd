@@ -40,7 +40,10 @@ var status_region: Control
 var status_label: Label
 var action_dock: Control
 var confirmation: Control
-var last_result: Dictionary = {}
+var last_result: Dictionary = {}:
+	set(value):
+		if not value.get("ok", true): preload("res://scripts/domain/ReadOnlyData.gd").freeze(value)
+		last_result = value
 var _info_text: Label
 var _info_margin: MarginContainer
 var _info_overlay: Control
@@ -560,7 +563,7 @@ func _action_pressed(action: String) -> void:
 		_source_action = action
 	_confirmation_kind = "none"
 	var prepared: Dictionary = _port.prepare_action(_source_action, selected_locator)
-	last_result = {"ok": true} if prepared.ok else prepared.duplicate(true)
+	last_result = {"ok": true} if prepared.ok else prepared
 	if not prepared.get("ok", false):
 		_operation_failed(prepared)
 		return
@@ -633,7 +636,7 @@ func _commit_pending() -> void:
 	_pending_token = null
 	var result: Dictionary = await _port.commit_action(token)
 	_in_operation = false
-	last_result = {"ok": true} if result.ok else result.duplicate(true)
+	last_result = {"ok": true} if result.ok else result
 	if is_queued_for_deletion() or not is_inside_tree():
 		return
 	if not result.get("ok", false):

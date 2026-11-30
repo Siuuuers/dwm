@@ -21,7 +21,7 @@ func _render() -> void:
 		"mine_indices":[1,7,20,25,36,44,50,57,60,63],"mine_count":10},0).value.board
 	board = REDUCER.set_flag(board,1,true,"fixture-flag").value.board
 	board = REDUCER.reveal(board,16,"fixture-reveal").value.board
-	var snapshot := STATE.new().capture()
+	var snapshot := STATE.empty_snapshot()
 	snapshot.phase = "ACTIVE_VISIBLE"
 	snapshot.revision = 3
 	snapshot.identity = {"run_id":"fixture","branch_id":"fixture","desktop_timeline_generation":0,"causal_day_instance":"fixture","app_round_ordinal":1}

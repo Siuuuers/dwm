@@ -590,7 +590,8 @@ func _classify_document(path: String, validator: Callable) -> Dictionary:
 	var decoded := _decode_utf8(bytes)
 	if not decoded.get("ok", false):
 		return {"state": &"invalid", "reason": decoded}
-	var validation := _call_validator(validator, decoded["value"]).duplicate(true)
+	var validation := _call_validator(validator, decoded["value"])
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(validation)
 	if not validation.get("ok", false) or typeof(validation.get("value")) != TYPE_DICTIONARY:
 		return {"state": &"invalid", "reason": validation}
 	return {

@@ -330,7 +330,7 @@ func begin_capture(action: String, slot: String, activation: InputEvent = null) 
 	_source = button
 	_action = action
 	_slot = slot
-	_proposal.clear()
+	_proposal = {}
 	_session = CAPTURE.new()
 	var held_events: Array[InputEvent] = []
 	for event: InputEvent in _held.values():
@@ -560,7 +560,7 @@ func depart(preserve_review: bool = false) -> void:
 		_suppressed_events[_identity(_release_event)] = true
 	_release_event = null
 	_release_result.clear()
-	_proposal.clear()
+	_proposal = {}
 	if is_instance_valid(capture_dialog):
 		capture_dialog.hide()
 	if is_instance_valid(conflict_dialog):
@@ -573,7 +573,7 @@ func depart(preserve_review: bool = false) -> void:
 	_original_source = {}
 	if not keep_review and is_reviewing_import():
 		_review.clear()
-		_review_draft.clear()
+		_review_draft = {}
 		if is_node_ready():
 			refresh()
 

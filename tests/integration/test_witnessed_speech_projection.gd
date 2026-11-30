@@ -5,7 +5,7 @@ var _scene_validation_scope := preload("res://tests/support/SceneValidationScope
 ## Transient speech presentation proof. These fixtures model Dialogic's native Text signals and
 ## current_state_info without creating a visited-line owner or a durable narrative receipt.
 
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 
 
 class TextSubsystem extends Node:

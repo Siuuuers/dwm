@@ -28,8 +28,7 @@ func dispatch(envelope: Variant) -> Dictionary:
 	var acquired: Dictionary = _gate.acquire(&"causal_transaction")
 	if not acquired.get("ok", false): return acquired
 	var lease: String = acquired.value.token
-	var event: Dictionary = shaped.value.semantic
-	event["playback_token"] = envelope.playback_token
+	var event: Dictionary = envelope
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(event)
 	var result: Dictionary = _dispatch_owned(event, shaped.value.digest, lease)
 	var released: Dictionary = _gate.release(&"causal_transaction", lease)

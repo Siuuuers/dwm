@@ -37,12 +37,8 @@ func test_malformed_unavailable_replacement_and_changed_capture_are_refused_atom
 class StartupFixture extends Node:
 	signal application_ready()
 	var available := false
-	var configured_hosts := 0
 	var runtime_ready: bool:
 		get: return available
-	func configure_contacts_desktop(_desktop: Control) -> Dictionary:
-		configured_hosts += 1
-		return {"ok":true}
 
 class InertQuickFixture extends Node:
 	func observe_input(_event: InputEvent) -> void: pass
@@ -71,7 +67,6 @@ func test_early_production_bootstrap_path_stays_hidden_until_captured_palette_is
 	add_child_autofree(desktop)
 	assert_false(desktop.visible,"The early production mount is masked synchronously before its first frame")
 	assert_true(desktop._run_configuration_masked)
-	assert_eq(startup.configured_hosts,0)
 	assert_false(desktop.open_app(&"shop").ok,"No route may be admitted during readiness masking")
 	await _settle()
 	assert_false(desktop.is_visible_in_tree())
@@ -81,7 +76,6 @@ func test_early_production_bootstrap_path_stays_hidden_until_captured_palette_is
 	assert_false(desktop._run_configuration_masked)
 	assert_eq(desktop.theme.get_color("face","Desktop"),Color("14201d"))
 	assert_eq(desktop.theme.get_color("habitat","Desktop"),Color("0d1514"))
-	assert_eq(startup.configured_hosts,1)
 	assert_true(desktop._cached_app_windows.is_empty())
 	await _settle()
 	assert_same(desktop.get_viewport().gui_get_focus_owner(), desktop.launcher_buttons[&"minesweeper"], "Delayed readiness gives the visible launcher its initial native focus")

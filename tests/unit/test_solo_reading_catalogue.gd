@@ -46,7 +46,7 @@ func _document() -> Dictionary:
 			"variants": [first, second]})
 	return {"kind": "solo_reading_catalogue", "schema_version": 2, "entries": entries}
 
-func test_exact_frame_selects_same_line_variant_and_detached_projection() -> void:
+func test_exact_frame_selects_same_line_variant_and_immutable_registered_lines() -> void:
 	var document := _document()
 	var compiled := CATALOGUE.compile(document)
 	assert_true(compiled.ok, str(compiled))
@@ -59,19 +59,19 @@ func test_exact_frame_selects_same_line_variant_and_detached_projection() -> voi
 		assert_true(is_same(view.value.selectors, entry.variants[0].selector_values))
 		frame.fields.due_echoes.append({"caller": true})
 		assert_true(view.value.selectors.due_echoes.is_empty())
-		var sweet := CATALOGUE.select(entry, _presentation(entry_id))
-		var dark := CATALOGUE.select(compiled.value.entries[entry_id], _presentation(entry_id, "dark"))
+		var sweet := CATALOGUE.select_view(entry, _presentation(entry_id))
+		var dark := CATALOGUE.select_view(compiled.value.entries[entry_id], _presentation(entry_id, "dark"))
 		assert_true(sweet.ok)
 		assert_true(dark.ok)
 		assert_eq(sweet.value.beats[0].line_id, dark.value.beats[0].line_id)
 		assert_eq(sweet.value.beats[0].beat_id, dark.value.beats[0].beat_id)
 		assert_ne(sweet.value.beats[0].presentation_signature, dark.value.beats[0].presentation_signature)
 		assert_ne(sweet.value.lines[0].text, dark.value.lines[0].text)
-		sweet.value.lines[0].text = "Caller mutation"
-		sweet.value.selectors.due_echoes.append({"caller": true})
-		assert_eq(CATALOGUE.select(compiled.value.entries[entry_id], _presentation(entry_id)).value.lines[0].text,
+		assert_true(sweet.value.lines[0].is_read_only())
+		assert_true(sweet.value.selectors.due_echoes.is_read_only())
+		assert_eq(CATALOGUE.select_view(compiled.value.entries[entry_id], _presentation(entry_id)).value.lines[0].text,
 			"A noncanonical quiet moment.")
-	document.entries[0].variants[0].lines[0].text = "Original mutation"
+	assert_true(document.entries[0].variants[0].lines[0].is_read_only())
 	assert_eq(compiled.value.entries[PRE].variants[0].lines[0].text, "A noncanonical quiet moment.")
 
 func test_causal_frame_changes_preserve_exact_caption_and_entry_selector_identity() -> void:
@@ -80,7 +80,7 @@ func test_causal_frame_changes_preserve_exact_caption_and_entry_selector_identit
 	var changed := first.duplicate(true)
 	for field: String in ["run_id", "branch_id", "attempt_id", "effect_receipt_id"]:
 		changed.fields[field] = "different:" + field
-	assert_eq(CATALOGUE.select(entry, first).value, CATALOGUE.select(entry, changed).value)
+	assert_eq(CATALOGUE.select_view(entry, first).value, CATALOGUE.select_view(entry, changed).value)
 
 func test_line_subset_does_not_turn_unrelated_entry_selector_into_caption_variant() -> void:
 	var document := _document()
@@ -93,8 +93,8 @@ func test_line_subset_does_not_turn_unrelated_entry_selector_into_caption_varian
 	var ordinary := _presentation(PRE)
 	var amused := ordinary.duplicate(true)
 	amused.fields.attitude = "amused"
-	var a := CATALOGUE.select(compiled.value.entries[PRE], ordinary)
-	var b := CATALOGUE.select(compiled.value.entries[PRE], amused)
+	var a := CATALOGUE.select_view(compiled.value.entries[PRE], ordinary)
+	var b := CATALOGUE.select_view(compiled.value.entries[PRE], amused)
 	assert_ne(a.value.selectors, b.value.selectors)
 	assert_eq(a.value.beats, b.value.beats, "whole-entry selection is separate from each caption's declared selectors")
 
@@ -120,14 +120,14 @@ func test_ambiguous_missing_and_malformed_selection_fail_closed() -> void:
 	var entry: Dictionary = CATALOGUE.compile(_document()).value.entries[PRE]
 	var absent := _presentation(PRE)
 	absent.fields.attitude = "amused"
-	assert_eq(CATALOGUE.select(entry, absent).code, &"reading_selector_unavailable")
+	assert_eq(CATALOGUE.select_view(entry, absent).code, &"reading_selector_unavailable")
 	var malformed := _presentation(PRE)
 	malformed.fields.erase("run_id")
-	assert_false(CATALOGUE.select(entry, malformed).ok, "selector projection cannot replace full canonical admission")
+	assert_false(CATALOGUE.select_view(entry, malformed).ok, "selector projection cannot replace full canonical admission")
 	malformed = _presentation(PRE)
 	malformed.fields.attempt_residue_id = "invented:residue"
-	assert_false(CATALOGUE.select(entry, malformed).ok)
-	assert_false(CATALOGUE.select(entry, _presentation(POST)).ok)
+	assert_false(CATALOGUE.select_view(entry, malformed).ok)
+	assert_false(CATALOGUE.select_view(entry, _presentation(POST)).ok)
 
 func test_compile_rejects_wrong_types_constants_outcomes_and_unregistered_echoes() -> void:
 	for changed: Dictionary in [{"day": 1.0}, {"friend_id": "lavinia"}, {"tone": "unknown"},
@@ -177,7 +177,7 @@ func test_physical_explosion_rows_use_committed_attitude_and_share_sweet_closing
 	assert_true(compiled.ok, str(compiled))
 	if not compiled.ok: return
 	var entry: Dictionary = compiled.value.entries[POST]
-	var ordinary := CATALOGUE.select(entry, _presentation(POST))
+	var ordinary := CATALOGUE.select_view(entry, _presentation(POST))
 	assert_true(ordinary.ok, str(ordinary))
 	if not ordinary.ok: return
 	for outcome: String in ["hatred", "upset", "amused"]:
@@ -188,7 +188,7 @@ func test_physical_explosion_rows_use_committed_attitude_and_share_sweet_closing
 		var frame := _presentation(POST)
 		frame.fields.merge({"board_result": "exploded", "relationship_outcome": outcome,
 			"attitude": response.value.attitude}, true)
-		var selected := CATALOGUE.select(entry, frame)
+		var selected := CATALOGUE.select_view(entry, frame)
 		assert_true(selected.ok, str(selected))
 		if not selected.ok: continue
 		assert_eq(selected.value.label, "fixture.selector.post.sweet.exploded." + outcome)
@@ -200,7 +200,7 @@ func test_physical_explosion_rows_use_committed_attitude_and_share_sweet_closing
 			"the unchanged sweet closing does not invent a new witnessed variant")
 		assert_eq(selected.value.lines[1], ordinary.value.lines[1])
 		frame.fields.attitude = ""
-		assert_eq(CATALOGUE.select(entry, frame).code, &"reading_selector_unavailable",
+		assert_eq(CATALOGUE.select_view(entry, frame).code, &"reading_selector_unavailable",
 			"physical terminal rows require the committed attitude, with no synthetic fallback")
 
 

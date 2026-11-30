@@ -62,7 +62,7 @@ static func advance_detached(session: RefCounted, witnessed: bool = false) -> Di
 	var plan: Dictionary = session.prepare_next(frontier(session),
 		func(_beat: Dictionary) -> bool: return witnessed)
 	if not plan.ok: return plan
-	var projected := OP.project(plan.value, "destination")
+	var projected := OP.project_view(plan.value, "destination")
 	if not projected.ok: return projected
 	var restored: Dictionary = session.restore(projected.value, session.latest_entry)
 	return projected if restored.ok else restored

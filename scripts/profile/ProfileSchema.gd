@@ -113,7 +113,7 @@ static func make_defaults() -> Dictionary:
 
 static func validate(source: Dictionary) -> Dictionary:
 	var checked := check(source)
-	if checked.ok: checked["value"] = source.duplicate(true)
+	if checked.ok: checked["value"] = source
 	return checked
 
 

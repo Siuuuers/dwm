@@ -42,7 +42,7 @@ class ViewProfile extends RefCounted:
 		return {"ok": false, "code": &"injected_view_write_failure"} if refuse else {"ok": true}
 
 func _view(difficulty: String = "beginner") -> Dictionary:
-	var board: Dictionary = BOARD_QUERY.desktop(STATE.new().capture(),difficulty,true).value
+	var board: Dictionary = BOARD_QUERY.desktop(STATE.empty_snapshot(),difficulty,true).value
 	return {"board":board,"register":{"difficulty":difficulty,"rounds":2,"mine_estimate":null,
 		"foresight":null,"no_flag":"intact","custody":false,"difficulty_enabled":[]},
 		"assignments":[true,false,false,false,false,false,false,false,false],
@@ -510,17 +510,12 @@ func test_measure_retains_one_result_per_configuration_and_every_input_invalidat
 		assert_not_same(panel._measure(altered,"en",100,false,&"after_hours",false,"standard"),retained,
 			"a changed register fact or assignment must measure again")
 
-func test_publication_keeps_one_detached_copy_shared_by_grid_and_cells() -> void:
+func test_grid_and_cells_consume_the_published_board() -> void:
 	var panel := _panel(_port())
 	var value := _view()
 	assert_true(panel.present(value))
-	value.board.cells[0].mark = "flag"
-	value.register.rounds = 99
-	value.assignments[8] = true
-	assert_eq(panel.public_view.board.cells[0].mark,"none","a caller cannot reach inside a published view")
-	assert_eq(panel.public_view.register.rounds,2)
-	assert_false(panel.public_view.assignments[8])
-	assert_same(panel.public_view.board,panel.worksheet.grid.projection,"the grid reads the panel's own copy")
+	assert_same(panel.public_view, value)
+	assert_same(value.board, panel.worksheet.grid.projection)
 	assert_same(panel.worksheet.grid.projection.cells[0],panel.worksheet.grid.cell_nodes[0].public_cell,
 		"each cell reads its own slice of that copy")
 	assert_eq(panel.worksheet.grid.cell_nodes[0].public_cell.index,0)

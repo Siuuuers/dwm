@@ -1,7 +1,6 @@
 extends "res://addons/gut/test.gd"
 
 const GAME := preload("res://autoload/GameState.gd")
-const REWARD := preload("res://scripts/application/minesweeper/GameStateMinesweeperPort.gd")
 const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
 const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const FIXTURE := preload("res://tests/unit/test_scene_receipt_validation.gd")
@@ -23,11 +22,10 @@ func test_scene_rewards_are_detached_pressure_only_and_retain_daily_cap() -> voi
 	game.scene_challenge_outcomes = {"earlier_round": {"outcome": "perfect"}}
 	var before: Dictionary = game.to_save_dict().duplicate(true)
 	var contacts: Dictionary = game.contacts.duplicate(true)
-	var port := REWARD.new(game)
-	var result: Dictionary = port.prepare_scene_complete("expert", _terminal(false))
+	var result: Dictionary = game._prepare_scene_round_reward("expert", _terminal(false))
 	assert_true(result.ok, str(result))
 	if result.ok:
-		var repeated: Dictionary = port.prepare_scene_complete("expert", _terminal(false))
+		var repeated: Dictionary = game._prepare_scene_round_reward("expert", _terminal(false))
 		assert_eq(repeated, result)
 		assert_false(result.value.gameplay.has("scene_choices"))
 		assert_false(result.value.gameplay.has("scene_challenge_outcomes"))
@@ -50,8 +48,7 @@ func test_perfect_task_claims_share_existing_once_only_rules() -> void:
 	var game := GAME.new()
 	game.reset_game()
 	game.stats = {"pressure": 3}
-	var port := REWARD.new(game)
-	var result: Dictionary = port.prepare_scene_complete("beginner", _terminal(true))
+	var result: Dictionary = game._prepare_scene_round_reward("beginner", _terminal(true))
 	assert_true(result.ok, str(result))
 	if result.ok:
 		assert_eq(result.value.outcome, "perfect")
@@ -59,7 +56,7 @@ func test_perfect_task_claims_share_existing_once_only_rules() -> void:
 		for id: String in ["complete_beginner", "perfect_beginner", "no_flag_finish", "foresight_finish"]:
 			assert_true(result.value.gameplay.minesweeper_task_rewards_claimed.has(id))
 		game._apply_gameplay_silent(result.value.gameplay)
-		var again: Dictionary = port.prepare_scene_complete("beginner", _terminal(true))
+		var again: Dictionary = game._prepare_scene_round_reward("beginner", _terminal(true))
 		assert_true(again.ok)
 		if again.ok:
 			assert_eq(again.value.claimed, [])

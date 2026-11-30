@@ -15,8 +15,12 @@ func after_all() -> void:
 
 func _document(kind: StringName = &"slot", slot_id: Variant = 1) -> Dictionary:
 	var reason: StringName = &"manual" if kind == &"slot" else (&"quick" if kind == &"quick" else &"day_start")
+	var snapshot: Dictionary = fixture.snapshot.duplicate()
+	snapshot.lifecycle = snapshot.lifecycle.duplicate()
+	snapshot.gameplay = snapshot.gameplay.duplicate()
+	snapshot.gameplay.scene_challenge_outcomes = snapshot.gameplay.scene_challenge_outcomes.duplicate()
 	var built := DOCUMENT.build(kind, slot_id, reason,
-		{"checkpoint_kind": "day_start", "snapshot": fixture.snapshot}, [])
+		{"checkpoint_kind": "day_start", "snapshot": snapshot}, [])
 	assert_true(built.ok, str(built))
 	return built.value
 
@@ -39,7 +43,7 @@ func test_current_documents_are_admitted_for_their_exact_locator() -> void:
 		assert_true(admitted.ok, str(admitted))
 		if not admitted.ok: continue
 		assert_eq(admitted.value, raw)
-		admitted.value.current_snapshot.snapshot.gameplay.coins += 1
+		assert_true(is_same(admitted.value.current_snapshot.snapshot.gameplay, raw.current_snapshot.snapshot.gameplay))
 		assert_eq(raw, before)
 
 func test_loading_current_snapshot_keeps_the_parsed_snapshot_untouched() -> void:
@@ -48,9 +52,8 @@ func test_loading_current_snapshot_keeps_the_parsed_snapshot_untouched() -> void
 	var loaded := DOCUMENT.load_current_document(raw)
 	assert_true(loaded.ok, str(loaded))
 	if not loaded.ok: return
-	loaded.value.current_snapshot.snapshot.gameplay.clear()
+	assert_true(is_same(loaded.value.current_snapshot.snapshot, source))
 	assert_true(is_same(source, raw.current_snapshot.snapshot))
-	assert_false(source.gameplay.is_empty())
 
 func test_current_envelope_requires_current_run_version() -> void:
 	var raw := _document()

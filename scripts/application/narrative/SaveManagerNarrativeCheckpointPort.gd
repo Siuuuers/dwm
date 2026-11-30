@@ -24,7 +24,6 @@ var _committed: Dictionary = {}
 var _active_owner: StringName = &""
 var _active_candidate: Dictionary = {}
 var _next_commit_in_progress := false
-var _next_source: Dictionary = {}
 
 
 func configure(checkpoint_port: Object, providers: Dictionary) -> Dictionary:
@@ -123,71 +122,6 @@ func commit_current_boundary(request: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {"checkpoint_id": checkpoint_id, "duplicate": false}, "receipt": receipt}
 
 
-func commit_reading_next(checkpoint: Dictionary, operation_id: String, phase: String) -> Dictionary:
-	if not _configured: return _fail(&"not_configured", "configure first")
-	if _next_commit_in_progress or _active_owner != &"" or _scene_callback_busy:
-		return _fail(&"transaction_in_progress", "another checkpoint command owns publication")
-	if not checkpoint.get("reading_session") is Dictionary or not checkpoint.get("entry_id") is String:
-		return _fail(&"reading_next_operation_invalid", "an exact semantic reading checkpoint is required")
-	var checked := READING_NEXT.validated_operation_view(checkpoint.reading_session, checkpoint.entry_id)
-	if not checked.ok: return checked
-	if checked.value.operation_id != operation_id or checked.value.phase != phase:
-		return _fail(&"reading_next_operation_mismatch", "the request differs from its frozen operation")
-	if phase == "source": _next_source = {}
-	if phase == "destination" and _next_source.get("operation_id") != operation_id:
-		return _fail(&"reading_next_source_not_committed", "the exact source must be durable first")
-	_next_commit_in_progress = true
-	var result := _commit_reading_next_autosave(checkpoint, operation_id, phase)
-	_next_commit_in_progress = false
-	if result.get("ok", false):
-		_next_source = {"operation_id": operation_id, "checkpoint": checkpoint.duplicate(true),
-			"checkpoint_id": result.value.checkpoint_id} if phase == "source" else {}
-	return result
-
-func _commit_reading_next_autosave(checkpoint: Dictionary, operation_id: String, phase: String) -> Dictionary:
-	var snapshot := _call_provider("snapshot_input", [])
-	if not snapshot.ok: return snapshot
-	var route := _call_provider("route_id", [])
-	if not route.ok: return route
-	if route.value != "dating": return _fail(&"reading_next_route_mismatch", "only the admitted Solo owner is supported")
-	var active := _call_provider("active_app_id", [])
-	if not active.ok: return active
-	var audio := _call_provider("audio_context", [])
-	if not audio.ok: return audio
-	var content := _call_provider("content_version", [])
-	if not content.ok: return content
-	var inputs := _checkpoint_inputs(active.value, audio.value, content.value, checkpoint, route.value, snapshot.value)
-	var captured: Dictionary = _real_port.capture()
-	if not captured.get("ok", false): return captured
-	if phase == "destination":
-		var current: Dictionary = captured.value.backup.get("current", {}).get("snapshot", {})
-		var header := checkpoint.duplicate()
-		header.erase("reading_session")
-		var source_header: Dictionary = _next_source.checkpoint.duplicate()
-		source_header.erase("reading_session")
-		if current.get("checkpoint_id") != _next_source.checkpoint_id \
-				or not _player_checkpoint_same(current.get("narrative_checkpoint"), _next_source.checkpoint) or header != source_header:
-			_next_source = {}
-			return _fail(&"reading_next_source_changed", "the durable source no longer owns the current journal")
-	var prepared: Dictionary = _real_port.prepare(inputs, &"safe_marker",
-		{"kind": &"autosave", "reason": &"automatic"})
-	if not prepared.get("ok", false): return prepared
-	var candidate: Dictionary = prepared.value.candidate
-	if not candidate.get("storage_backup") is Dictionary:
-		return _fail(&"reading_next_storage_backup_missing", "the real autosave preimage is required")
-	var committed: Dictionary = _real_port.commit(candidate)
-	if not committed.get("ok", false):
-		if committed.get("checkpoint_untouched", false): return committed
-		var rolled: Dictionary = _real_port.rollback({"journal_backup": captured.value.backup,
-			"storage_backup": candidate.storage_backup})
-		if not rolled.get("ok", false): return rolled
-		return committed
-	var checkpoint_id := str(committed.value.checkpoint_id)
-	return {"ok": true, "code": &"ok", "value": {"checkpoint_id": checkpoint_id, "duplicate": false},
-		"receipt": {"operation_id": operation_id, "phase": phase, "checkpoint_id": checkpoint_id,
-			"narrative_fingerprint": _fingerprint(checkpoint)}}
-
-
 func commit_scene_presentation_checkpoint(snapshot_input: Dictionary, checkpoint: Dictionary) -> Dictionary:
 	if not _configured: return _fail(&"not_configured", "configure first")
 	if _next_commit_in_progress or _active_owner != &"" or _scene_callback_busy \
@@ -214,8 +148,8 @@ func commit_scene_event(snapshot_input: Dictionary, checkpoint: Dictionary, name
 	var scene_entry := not _scene_entry.is_empty()
 	if not scene_entry and not named_autosave and checkpoint.get("stage") == "scene":
 		return _publish_scene_event(snapshot_input, checkpoint)
-	snapshot_input = snapshot_input.duplicate(true)
-	checkpoint = checkpoint.duplicate(true)
+	READ_ONLY.freeze(snapshot_input)
+	READ_ONLY.freeze(checkpoint)
 	if scene_entry:
 		if _scene_entry.state != "prepared" \
 				or not READING_NEXT._same(checkpoint, _scene_entry.checkpoint) \
@@ -349,15 +283,15 @@ func _commit_scene_mutation(snapshot_input: Dictionary, checkpoint: Dictionary, 
 			or not _scene_entry.is_empty() or not _scene_mutation.is_empty():
 		return {"ok": false, "code": StringName(prefix + "_checkpoint_busy"), "committed": false}
 
-	snapshot_input = snapshot_input.duplicate(true)
-	checkpoint = checkpoint.duplicate(true)
+	READ_ONLY.freeze(snapshot_input)
+	READ_ONLY.freeze(checkpoint)
 	if checkpoint.get("stage") != "scene" or not checkpoint.get("reading_session") is Dictionary \
 			or typeof(checkpoint.reading_session.get("schema_version")) != TYPE_INT \
 			or checkpoint.reading_session.schema_version != 5 or checkpoint.reading_session.get("boundary") not in ["control", "line"]:
 		return {"ok": false, "code": StringName(prefix + "_checkpoint_invalid"), "committed": false}
 	_next_commit_in_progress = true
 	_scene_mutation = {"input": snapshot_input, "checkpoint": checkpoint,
-		"input_hash": _fingerprint(snapshot_input), "checkpoint_hash": _fingerprint(checkpoint), "kind": kind, "authority": authority, "validator": validator}
+		"kind": kind, "authority": authority, "validator": validator}
 	var result: Dictionary
 	if not _scene_mutation_validate("before_prepare"):
 		result = _fail(StringName(prefix + "_custody_invalid"), "Run owner refused publication")
@@ -377,10 +311,7 @@ func _scene_mutation_validate(phase: String) -> bool:
 	_scene_callback_busy = true
 	var checked: Variant = _scene_mutation.validator.call(_scene_mutation.input, _scene_mutation.checkpoint, phase)
 	_scene_callback_busy = false
-	return typeof(checked) == TYPE_BOOL and checked == true \
-		and not _scene_mutation.input_hash.is_empty() and not _scene_mutation.checkpoint_hash.is_empty() \
-		and _fingerprint(_scene_mutation.input) == _scene_mutation.input_hash \
-		and _fingerprint(_scene_mutation.checkpoint) == _scene_mutation.checkpoint_hash
+	return typeof(checked) == TYPE_BOOL and checked == true
 
 func _publish_scene_event(snapshot_input: Dictionary, checkpoint: Dictionary) -> Dictionary:
 	if not _scene_route_input_valid(snapshot_input, checkpoint):
@@ -415,8 +346,6 @@ func _capture_scene_target_audio(audio: Dictionary) -> Dictionary:
 func _save_named_presentation(snapshot_input: Dictionary, checkpoint: Dictionary) -> Dictionary:
 	if _scene_entry.is_empty() or not snapshot_input.scene.has("presentation"):
 		return _fail(&"presentation_checkpoint_unavailable", "an authored arrival is required")
-	var input_hash := _fingerprint(snapshot_input)
-	var checkpoint_hash := _fingerprint(checkpoint)
 	var active := _call_provider("active_app_id", [])
 	if not active.ok: return active
 	var audio := _call_provider("audio_context", [])
@@ -437,7 +366,6 @@ func _save_named_presentation(snapshot_input: Dictionary, checkpoint: Dictionary
 			or not _scene_route_candidate_valid(candidate, snapshot_input, checkpoint):
 		return _fail(&"scene_entry_candidate_invalid", "named checkpoint differs from its live target")
 	if not _scene_validate(_scene_entry, "commit") \
-			or _fingerprint(snapshot_input) != input_hash or _fingerprint(checkpoint) != checkpoint_hash \
 			or _fingerprint(candidate) != candidate_hash:
 		return _fail(&"scene_entry_custody_invalid", "source changed before the named checkpoint write")
 	var committed: Dictionary = _real_port.commit(candidate)
@@ -455,7 +383,6 @@ func _save_named_presentation(snapshot_input: Dictionary, checkpoint: Dictionary
 	var checkpoint_id: Variant = committed.get("value", {}).get("checkpoint_id")
 	if not checkpoint_id is String or checkpoint_id.is_empty() or checkpoint_id != candidate.get("checkpoint_id") \
 			or not _scene_validate(_scene_entry, "commit") \
-			or _fingerprint(snapshot_input) != input_hash or _fingerprint(checkpoint) != checkpoint_hash \
 			or _fingerprint(candidate) != candidate_hash or _scene_committed_reference(candidate, checkpoint).is_empty():
 		return {"ok": false, "code": &"scene_entry_commit_uncertain", "committed": true}
 	return {"ok": true}
@@ -614,9 +541,9 @@ func retain_scene_entry(authority: Object, capability_id: String, binding: Dicti
 			or frame.get("playback_id") != binding.target_occurrence_id \
 			or frame.presentation.fields.get("admission_receipt_id") != binding.admission_receipt_id:
 		return _fail(&"scene_entry_binding_invalid", "target checkpoint differs")
-	var entry := {"capability_id": capability_id,
-		"binding": binding if READ_ONLY.is_frozen_tree(binding) else binding.duplicate(true),
-		"checkpoint": checkpoint if READ_ONLY.is_frozen_tree(checkpoint) else checkpoint.duplicate(true),
+	READ_ONLY.freeze(binding)
+	READ_ONLY.freeze(checkpoint)
+	var entry := {"capability_id": capability_id, "binding": binding, "checkpoint": checkpoint,
 		"binding_sha256": binding_hash,
 		"narrative_checkpoint_sha256": checkpoint_hash, "state": "prepared"}
 	if not _scene_validate(entry, "retain"): return _fail(&"scene_entry_custody_invalid", "Bridge refused retention")
@@ -862,12 +789,3 @@ func _exact_keys(target: Dictionary, keys: Array) -> bool:
 
 func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "details": {}}
-
-
-func _player_checkpoint_same(left: Variant, right: Variant) -> bool:
-	if not left is Dictionary or not right is Dictionary: return false
-	if left.get("stage") != "scene" and right.get("stage") != "scene": return READING_NEXT._same(left, right)
-	var owner := preload("res://scripts/narrative/SoloReadingSession.gd")
-	var a: Dictionary = owner.player_checkpoint_view(left)
-	var b: Dictionary = owner.player_checkpoint_view(right)
-	return a.ok and b.ok and READING_NEXT._same(a.value, b.value)

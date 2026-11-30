@@ -240,12 +240,6 @@ func _ready() -> void:
 	var state := get_node_or_null("/root/GameState")
 	if state != null and not state.daily_state_reset.is_connected(_on_daily_state_reset):
 		state.daily_state_reset.connect(_on_daily_state_reset)
-	if state != null:
-		if state.has_signal("contact_message_unlocked") and not state.is_connected("contact_message_unlocked", _on_contact_message_unlocked):
-			state.connect("contact_message_unlocked", _on_contact_message_unlocked)
-		for event in ["contact_choice_selected"]:
-			if state.has_signal(event) and not state.is_connected(event, _on_contacts_changed):
-				state.connect(event, _on_contacts_changed)
 	if _shop_port != null and _host_state != null and _host_active_app_id() == &"shop":
 		_restore_bound_app(&"shop")
 	elif _active_id == &"":

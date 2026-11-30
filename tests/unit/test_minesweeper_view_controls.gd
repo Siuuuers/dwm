@@ -27,7 +27,7 @@ func _worksheet(profile: Object = null, scope: String = "app_expert") -> Control
 	viewport.add_child(sheet)
 	assert_true(sheet.configure())
 	assert_true(sheet.bind_view_preferences(profile, scope))
-	assert_true(sheet.present(QUERY.desktop(STATE.new().capture(), "expert", true).value))
+	assert_true(sheet.present(QUERY.desktop(STATE.empty_snapshot(), "expert", true).value))
 	return sheet
 
 func test_default_manual_size_and_fit_restore_do_not_change_the_board() -> void:

@@ -7,7 +7,6 @@ const SAVE_DOCUMENT_SCHEMA := preload("res://scripts/infrastructure/save/SaveDoc
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
-const DESKTOP_CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
 
 const GATE_METHODS: Array[String] = [
 	"acquire", "release", "guard_external", "is_active", "get_active_owner",
@@ -38,9 +37,6 @@ var _prepared_validation_checkpoint := ""
 var _prepared_validation_frame := -1
 const PROVEN_DOCUMENT_LIMIT := 3
 var _proven_document_texts: Array[String] = []
-var _transient_consequence_document := {"records": {}, "abandoned": {}}
-var _issued_transient_records: Dictionary = {}
-var _issued_transient_order: Array[String] = []
 
 
 
@@ -459,172 +455,6 @@ func rollback(backup: Dictionary) -> Dictionary:
 		return {"ok": true, "code": &"ok"}
 	return _fatal_rollback("rollback", str((journal_backup as Dictionary).get("run_id", "")), attempts)
 
-func prepare_consequence_checkpoint(checkpoint_header: Dictionary, stage_candidate: Dictionary,
-		proven_recovery_payload_sha256: String = "") -> Dictionary:
-	var readiness := _readiness()
-	if not readiness.is_empty():
-		return readiness
-	var prepared := _build_consequence_checkpoint(checkpoint_header, stage_candidate,
-		proven_recovery_payload_sha256)
-	if not prepared.get("ok", false):
-		return prepared
-	var value: Dictionary = prepared["value"]
-	_remember_issued_transient_record(str(value["checkpoint_receipt"]["receipt_id"]), value["candidate"]["document"])
-	return prepared
-
-
-static func _build_consequence_checkpoint(checkpoint_header: Dictionary, stage_candidate: Dictionary,
-		proven_recovery_payload_sha256: String = "") -> Dictionary:
-	var preimage: Dictionary = DESKTOP_CONSEQUENCE_STATE.checkpoint_content_preimage(checkpoint_header,
-		stage_candidate, proven_recovery_payload_sha256)
-	if not preimage.get("ok", false):
-		return preimage
-	var preimage_value: Dictionary = (preimage["value"] as Dictionary)["preimage"]
-	var normalized_header: Dictionary = preimage_value["header"]
-	var pairing := DESKTOP_CONSEQUENCE_STATE.validate_checkpoint_ordinal_stage(
-		int(normalized_header["operation_ordinal"]), str(normalized_header["stage"]))
-	if not pairing.get("ok", false):
-		return pairing
-	var canonical: Dictionary = CANONICAL_JSON.stringify(preimage_value)
-	if not canonical.get("ok", false):
-		return _fail(&"canonical_serialization_failed", "consequence checkpoint preimage is not canonicalizable")
-	var normalized_preimage: Variant = _normalize_json_string_types(preimage_value)
-	normalized_header = (normalized_preimage as Dictionary)["header"]
-	var content_sha256 := str(canonical["value"]).sha256_text()
-	var checkpoint_receipt := {
-		"receipt_id": "consequence_checkpoint." + content_sha256,
-		"header": normalized_header,
-		"content_sha256": content_sha256,
-	}
-	var receipt_attached_candidate: Dictionary = (normalized_preimage as Dictionary)["stage_candidate"]
-	var pending: Variant = receipt_attached_candidate.get("pending")
-	if typeof(pending) == TYPE_DICTIONARY:
-		var pending_dict: Dictionary = pending
-		if str(pending_dict.get("stage", "")) not in ["action_prepared", "prepared_checkpointed"]:
-			pending_dict["checkpoint_receipt"] = checkpoint_receipt
-			if pending_dict.get("admission_checkpoint_receipt") == null:
-				pending_dict["admission_checkpoint_receipt"] = checkpoint_receipt
-			receipt_attached_candidate["pending"] = pending_dict
-	var key := str(checkpoint_header.get("transaction_id", "")) + ":" + str(normalized_header["operation_ordinal"])
-	var record := {
-		"key": key,
-		"header": (normalized_preimage as Dictionary)["header"],
-		"stage_candidate": receipt_attached_candidate,
-		"checkpoint_receipt": checkpoint_receipt,
-	}
-	return {"ok": true, "code": &"ok", "value": {
-		"candidate": {"document": record},
-		"checkpoint_receipt": checkpoint_receipt,
-	}}
-
-func commit_consequence_checkpoint(checkpoint_candidate: Dictionary, checkpoint_receipt: Dictionary) -> Dictionary:
-	var readiness := _readiness()
-	if not readiness.is_empty():
-		return readiness
-	if typeof(checkpoint_candidate.get("document")) != TYPE_DICTIONARY:
-		return _fail(&"invalid_candidate", "candidate was not issued by prepare_consequence_checkpoint")
-	var record: Dictionary = checkpoint_candidate["document"]
-	if record.get("checkpoint_receipt") != checkpoint_receipt:
-		return _fail(&"checkpoint_receipt_mismatch", "checkpoint_receipt does not match the prepared candidate")
-	var receipt_id := str(checkpoint_receipt.get("receipt_id", ""))
-	var validated: Dictionary
-	var issued: Dictionary = _issued_transient_records.get(receipt_id, {})
-	if not issued.is_empty() and record == issued:
-		validated = {"ok": true, "code": &"ok", "value": issued, "canonical_text": ""}
-		_touch_issued_transient_record(receipt_id)
-	else:
-		validated = _validate_transient_consequence_record(record)
-		if not validated.get("ok", false):
-			return validated
-		if not issued.is_empty() and not CANONICAL_JSON._deep_same(issued, validated["value"]):
-			return _fail(&"invalid_candidate", "checkpoint record differs from the issued candidate")
-	var normalized: Dictionary = validated["value"]
-	var key: String = normalized["key"]
-	var records: Dictionary = _transient_consequence_document["records"]
-	if records.has(key):
-		var existing: Dictionary = records[key]
-		var candidate_text := str(validated["canonical_text"])
-		if candidate_text.is_empty():
-			candidate_text = _canonical_text(normalized)
-		if candidate_text == _canonical_text(existing):
-			return {"ok": true, "code": &"ok", "value": {"checkpoint_receipt": checkpoint_receipt}}
-		return _fail(&"consequence_checkpoint_conflict",
-			"a different checkpoint is already retained at " + key)
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(normalized)
-	records[key] = normalized
-	return {"ok": true, "code": &"ok", "value": {"checkpoint_receipt": checkpoint_receipt}}
-
-func abandon_pending_consequence_checkpoint(transaction_id: String) -> Dictionary:
-	var readiness := _readiness()
-	if not readiness.is_empty():
-		return readiness
-	if transaction_id.strip_edges().is_empty():
-		return _fail(&"invalid_transaction_id", "transaction_id must be nonempty")
-	var abandoned: Dictionary = _transient_consequence_document["abandoned"]
-	if bool(abandoned.get(transaction_id, false)):
-		return {"ok": true, "code": &"ok", "value": {"abandoned": true, "already_abandoned": true}}
-	var records: Dictionary = _transient_consequence_document["records"]
-	var latest_ordinal := -1
-	var latest_stage := ""
-	for record_key: String in records.keys():
-		var record: Dictionary = records[record_key]
-		var header: Dictionary = record["header"]
-		if str(header["transaction_id"]) != transaction_id:
-			continue
-		var ordinal := int(header["operation_ordinal"])
-		if ordinal > latest_ordinal:
-			latest_ordinal = ordinal
-			latest_stage = str(header["stage"])
-	if latest_ordinal < 0:
-		return _fail(&"consequence_checkpoint_not_found", "no retained checkpoint exists for " + transaction_id)
-	if latest_stage not in ["action_prepared", "prepared_checkpointed"]:
-		return _fail(&"consequence_checkpoint_not_pre_admission", "abandonment requires an unpromoted pre-admission checkpoint")
-	abandoned[transaction_id] = true
-	return {"ok": true, "code": &"ok", "value": {"abandoned": true, "already_abandoned": false}}
-
-func clear_transient_consequence_checkpoints() -> Dictionary:
-	var records_cleared := (_transient_consequence_document["records"] as Dictionary).size()
-	var abandoned_cleared := (_transient_consequence_document["abandoned"] as Dictionary).size()
-	_transient_consequence_document = {"records": {}, "abandoned": {}}
-	_issued_transient_records = {}
-	_issued_transient_order = []
-	return {"ok": true, "code": &"ok", "value": {
-		"records_cleared": records_cleared, "abandoned_cleared": abandoned_cleared}}
-
-
-func read_pending_consequence_checkpoint() -> Dictionary:
-	var readiness := _readiness()
-	if not readiness.is_empty():
-		return readiness
-	var records: Dictionary = _transient_consequence_document["records"]
-	var abandoned: Dictionary = _transient_consequence_document["abandoned"]
-	var latest_by_transaction: Dictionary = {}
-	for record_key: String in records.keys():
-		var record: Dictionary = records[record_key]
-		var header: Dictionary = record["header"]
-		var transaction_id := str(header["transaction_id"])
-		var ordinal := int(header["operation_ordinal"])
-		if not latest_by_transaction.has(transaction_id) \
-				or ordinal > int((latest_by_transaction[transaction_id]["header"] as Dictionary)["operation_ordinal"]):
-			latest_by_transaction[transaction_id] = record
-	var pending_transaction_ids: Array[String] = []
-	for transaction_id: String in latest_by_transaction.keys():
-		if bool(abandoned.get(transaction_id, false)):
-			continue
-		var record: Dictionary = latest_by_transaction[transaction_id]
-		if (record["stage_candidate"] as Dictionary).get("pending") != null:
-			pending_transaction_ids.append(transaction_id)
-	if pending_transaction_ids.is_empty():
-		return {"ok": true, "code": &"ok", "value": {"found": false}}
-	if pending_transaction_ids.size() > 1:
-		return _fail(&"consequence_checkpoint_multiple_pending_transactions",
-			"more than one transaction_id has an unresolved transient checkpoint: " + str(pending_transaction_ids))
-	var chosen: String = pending_transaction_ids[0]
-	return {"ok": true, "code": &"ok", "value": {
-		"found": true,
-		"stage_candidate": latest_by_transaction[chosen]["stage_candidate"],
-	}}
-
 static func _normalize_outgoing_document(value: Variant, spliced: bool) -> Variant:
 	if spliced and value is Dictionary and value.get("schema_version") != SAVE_DOCUMENT_SCHEMA.SCENE_DOCUMENT_VERSION \
 			and value.get("recovery_journal") is Array:
@@ -635,64 +465,8 @@ static func _normalize_outgoing_document(value: Variant, spliced: bool) -> Varia
 
 
 static func _normalize_json_string_types(value: Variant) -> Variant:
-	return CANONICAL_JSON.normalize_engine_text(value)
+	return CANONICAL_JSON.normalize_engine_values(value)
 
-
-func _remember_issued_transient_record(receipt_id: String, record: Dictionary) -> void:
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(record)
-	_issued_transient_records[receipt_id] = record
-	_touch_issued_transient_record(receipt_id)
-	while _issued_transient_order.size() > 8:
-		_issued_transient_records.erase(_issued_transient_order.pop_front())
-
-
-func _touch_issued_transient_record(receipt_id: String) -> void:
-	_issued_transient_order.erase(receipt_id)
-	_issued_transient_order.append(receipt_id)
-
-
-func _canonical_text(value: Variant) -> String:
-	var canonical: Dictionary = CANONICAL_JSON.stringify(value)
-	if not canonical.get("ok", false):
-		return ""
-	return str(canonical["value"])
-
-func _validate_transient_consequence_record(record: Dictionary) -> Dictionary:
-	var canonical: Dictionary = CANONICAL_JSON.stringify(record)
-	if not canonical.get("ok", false):
-		return _fail(&"invalid_candidate", "checkpoint record is not canonicalizable")
-	var parsed: Dictionary = STRICT_JSON.parse_object(str(canonical["value"]))
-	if not parsed.get("ok", false) or typeof(parsed.get("value")) != TYPE_DICTIONARY:
-		return _fail(&"invalid_candidate", "checkpoint record failed canonical round-trip validation")
-	var normalized: Dictionary = parsed["value"]
-	var keys: Array = normalized.keys()
-	keys.sort()
-	if keys != ["checkpoint_receipt", "header", "key", "stage_candidate"]:
-		return _fail(&"invalid_candidate", "checkpoint record has unexpected keys")
-	if typeof(normalized["key"]) != TYPE_STRING or str(normalized["key"]).strip_edges().is_empty():
-		return _fail(&"invalid_candidate", "checkpoint record key must be a nonblank string")
-	if typeof(normalized["header"]) != TYPE_DICTIONARY \
-			or typeof(normalized["stage_candidate"]) != TYPE_DICTIONARY \
-			or typeof(normalized["checkpoint_receipt"]) != TYPE_DICTIONARY:
-		return _fail(&"invalid_candidate", "checkpoint record fields have invalid types")
-	var header: Dictionary = normalized["header"]
-	if str(normalized["key"]) != str(header.get("transaction_id", "")) + ":" + str(header.get("operation_ordinal", "")):
-		return _fail(&"invalid_candidate", "checkpoint record key does not match its header")
-	var rebuild_state: Dictionary = normalized["stage_candidate"]
-	var state_check: Dictionary = DESKTOP_CONSEQUENCE_STATE.check_state(rebuild_state)
-	if not state_check.get("ok", false):
-		return _fail(&"invalid_candidate", "checkpoint record contains an invalid consequence state")
-	var pending: Variant = rebuild_state["pending"]
-	if typeof(pending) == TYPE_DICTIONARY and str(pending["stage"]) == "sequence_committed" \
-			and pending["admission_checkpoint_receipt"] == normalized["checkpoint_receipt"]:
-		rebuild_state = rebuild_state.duplicate()
-		rebuild_state.pending = pending.merged({"admission_checkpoint_receipt": null, "checkpoint_receipt": null}, true)
-	var rebuilt := _build_consequence_checkpoint(header, rebuild_state)
-	if not rebuilt.get("ok", false) or not CANONICAL_JSON._deep_same(
-			rebuilt["value"]["candidate"]["document"], normalized):
-		return _fail(&"invalid_candidate", "checkpoint record does not reproduce its prepared content")
-	return {"ok": true, "code": &"ok", "value": normalized,
-		"canonical_text": str(canonical["value"])}
 
 func _fatal_rollback(phase: String, run_id: String, raw_diagnostics: Array) -> Dictionary:
 	var diagnostics: Array = []

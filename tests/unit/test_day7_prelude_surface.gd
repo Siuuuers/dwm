@@ -45,12 +45,12 @@ func test_only_drawn_current_card_can_acknowledge_and_failed_save_retries_exact_
 	var original := card.duplicate(true)
 	var surface := SURFACE.new()
 	assert_true(surface.configure(card, acknowledgment.accept).ok)
-	card.body = "changed by caller"
-	card.receipt.echo_id = "changed by caller"
+	assert_same(surface._card, card)
+	assert_true(card.receipt.is_read_only())
 	add_child_autofree(surface)
 	surface._next.pressed.emit()
 	assert_eq(acknowledgment.calls, [], "node creation and programmatic Next are not a physical witness")
-	assert_eq(surface._current_body.text, original.body, "staging is plain detached text")
+	assert_eq(surface._current_body.text, original.body, "staging keeps the original text")
 	surface._current_body.draw.emit()
 	assert_eq(surface.get_presentation_history(), [original])
 	assert_false(surface.present_card(_card("next", "b")).ok)

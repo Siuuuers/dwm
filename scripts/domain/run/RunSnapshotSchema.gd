@@ -183,17 +183,32 @@ static func _normalize_integral_floats(value: Variant) -> Variant:
 		TYPE_FLOAT:
 			if is_finite(value) and value == floorf(value):
 				return int(value)
-			return value
 		TYPE_ARRAY:
-			var normalized_array: Array = []
-			for element: Variant in (value as Array):
-				normalized_array.append(_normalize_integral_floats(element))
-			return normalized_array
+			var result: Array
+			var changed := false
+			for index: int in value.size():
+				var member: Variant = value[index]
+				if not (member is Dictionary or member is Array or member is float): continue
+				var normalized: Variant = _normalize_integral_floats(member)
+				if not is_same(member, normalized):
+					if not changed:
+						result.assign(value)
+						changed = true
+					result[index] = normalized
+			return result if changed else value
 		TYPE_DICTIONARY:
-			var normalized_dictionary := {}
-			for key: Variant in (value as Dictionary):
-				normalized_dictionary[key] = _normalize_integral_floats(value[key])
-			return normalized_dictionary
+			var result: Dictionary
+			var changed := false
+			for key: Variant in value:
+				var member: Variant = value[key]
+				if not (member is Dictionary or member is Array or member is float): continue
+				var normalized: Variant = _normalize_integral_floats(member)
+				if not is_same(member, normalized):
+					if not changed:
+						result.merge(value)
+						changed = true
+					result[key] = normalized
+			return result if changed else value
 	return value
 
 static func _fail(code: StringName, message: String) -> Dictionary:
@@ -284,20 +299,25 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 			and not candidate.lifecycle.has("ending_plan") \
 			and not candidate.lifecycle.has("completed_registration_sha256") \
 			and candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
-		candidate.lifecycle["completed_registration_sha256"] = candidate.scene.registration_sha256
+		candidate = candidate.merged({"lifecycle": candidate.lifecycle.merged({
+			"completed_registration_sha256": candidate.scene.registration_sha256}, true)}, true)
 	var recovered_line := ""
 	if not trusted or candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
-		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint, true)
+		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint)
 		if not normalized.ok: return normalized
-		candidate.narrative_checkpoint = normalized.value.checkpoint
-		candidate.content_version = candidate.narrative_checkpoint.content_version
-		candidate.scene.registration_sha256 = candidate.narrative_checkpoint.manifest_fingerprint
-		if normalized.value.fallback:
-			recovered_line = candidate.narrative_checkpoint.reading_session.position_id
-			candidate.scene.notification = {}
-			if candidate.scene.entry_id != candidate.narrative_checkpoint.entry_id:
-				candidate.scene.return_to = null
-		candidate.scene.entry_id = candidate.narrative_checkpoint.entry_id
+		var reading: Dictionary = normalized.value.checkpoint
+		var scene: Dictionary = candidate.scene
+		if normalized.value.fallback or scene.registration_sha256 != reading.manifest_fingerprint \
+				or scene.entry_id != reading.entry_id:
+			scene = scene.duplicate()
+			if normalized.value.fallback:
+				recovered_line = reading.reading_session.position_id
+				scene.notification = {}
+				if scene.entry_id != reading.entry_id: scene.return_to = null
+			scene.registration_sha256 = reading.manifest_fingerprint
+			scene.entry_id = reading.entry_id
+		candidate = candidate.merged({"scene": scene, "narrative_checkpoint": reading,
+			"content_version": reading.content_version}, true)
 	var record: Dictionary = gameplay.route_context.get("active_dating_challenge", {})
 	if record.is_empty() and candidate.scene.get("active_challenge") is Dictionary \
 			and not candidate.scene.active_challenge.is_empty():
@@ -308,7 +328,8 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 				var playable: Dictionary = selected.value.markers[challenge.playable_marker_id].marker
 				still_registered = recovered_line.is_empty() or playable.after_line_id == recovered_line
 				break
-		if not still_registered: candidate.scene.active_challenge = {}
+		if not still_registered:
+			candidate = candidate.merged({"scene": candidate.scene.merged({"active_challenge": {}}, true)}, true)
 	return {"ok": true, "value": candidate}
 
 static func configure_scene_validation(issuer: Object, authority: Object) -> Dictionary:
@@ -395,10 +416,7 @@ static func validate_scene_new_run_candidate(candidate: Dictionary, allocation_c
 		"causal_day_instance": allocation_candidate.causal_day_instance,
 		"causal_day_instance_issuer_receipt": allocation_candidate.causal_day_instance_issuer_receipt})
 	if not consequence.ok: return consequence
-	var desktop := {"board": DESKTOP_BOARD_STATE.new().capture(), "consequence": consequence.value.state}
-	desktop.board.erase("terminal_receipts")
-	desktop.board["settled_inspection"] = false
-	desktop.board["round_paid"] = false
+	var desktop := {"board": DESKTOP_BOARD_STATE.empty_snapshot(true), "consequence": consequence.value.state}
 	var player_board: Dictionary = DESKTOP_BOARD_STATE.project_player_state(desktop.board)
 	if not player_board.ok: return player_board
 	desktop.board = player_board.value.snapshot

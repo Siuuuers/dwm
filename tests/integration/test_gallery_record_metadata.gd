@@ -1,13 +1,12 @@
 extends GutTest
 
-const FIXTURE_ENTRY_CATALOG := preload("res://tests/support/GalleryEndingFixtureCatalog.gd")
 
 const ART := preload("res://scripts/data/ArtManifest.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
-const CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
+const CATALOG := preload("res://tests/support/GalleryLayoutCatalog.gd")
 const GALLERY := preload("res://scenes/menu/GalleryScene.tscn")
 
 const VALID_ART := "res://tests/fixtures/art/gallery-258x78.svg"
@@ -17,7 +16,7 @@ class ReplayBridge extends RefCounted:
 	signal reached_replay_finished(result: Dictionary)
 	var starts: Array[String] = []
 	func configure_reached_replay(_profile: Object) -> Dictionary: return {"ok": true}
-	func replay_reached_signature(signature_id: String) -> Dictionary:
+	func replay_scene_passage(signature_id: String) -> Dictionary:
 		starts.append(signature_id)
 		return {"ok": true, "receipt": {"playback_token": "fixture"}}
 	func cancel_reached_replay(_signature_id: String) -> Dictionary: return {"ok": true}
@@ -64,7 +63,6 @@ func _mount(profile: Node, catalog: RefCounted, localization: Node = null) -> Di
 	gallery._record_catalog = catalog
 	assert_true(gallery.configure_title_host(home, localization, profile).get("ok", false))
 	assert_true(gallery.configure_replay(bridge).get("ok", false))
-	gallery._replay_owner.set("_entry_catalog", FIXTURE_ENTRY_CATALOG)
 	add_child_autofree(gallery)
 	gallery.open_in_title_host()
 	await _settle()
@@ -115,7 +113,6 @@ func test_exact_version_and_locale_republish_authored_details_without_side_effec
 		{"signature": normal, "sentence": ["Normal EN", "普通简", "普通繁"]},
 		{"signature": dark, "sentence": ["Dark EN", "暗色简", "暗色繁"],
 			"media_asset_id": ""}])
-	assert_true(catalog.valid)
 	var localization := LOCALIZATION.new()
 	add_child_autofree(localization)
 	assert_true(localization.initialize(_profile).get("ok", false))

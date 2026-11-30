@@ -37,7 +37,7 @@ func _run() -> void:
 		_finish()
 		return
 	if not _ok(fixture.game.configure_desktop_snapshot_provider(func() -> Dictionary:
-		return {"board": board.capture(), "consequence": fixture.game._desktop_snapshot.consequence}), "live board capture"):
+		return {"board": board.read_state(), "consequence": fixture.game._desktop_snapshot.consequence}), "live board capture"):
 		_finish()
 		return
 	fixture.pause._services.backup_capture = root.get_node("ApplicationBootstrap")._capture_paused_checkpoint_inputs

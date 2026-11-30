@@ -94,16 +94,12 @@ func test_reply_and_witness_must_be_exact_registered_selection_pair() -> void:
 	fields.phase = "awaiting_reply"
 	assert_false(CONTEXT.build(id, fields).ok)
 
-func test_snapshot_and_recursive_projection_do_not_alias_mutable_sources() -> void:
+func test_install_publishes_the_validated_fields_as_immutable() -> void:
 	var fields := solo_fields()
 	var built := CONTEXT.build(SOLO, fields)
 	assert_true(built.ok)
 	var frozen := CONTEXT.immutable_fields(built.value)
-	fields.tier = "love"
-	fields.due_echoes.append({"echo_id": "not real"})
-	assert_eq(built.value.fields.tier, "friend")
-	assert_true(built.value.fields.due_echoes.is_empty())
-	built.value.fields.tone = "dark"
+	assert_same(fields, frozen)
 	assert_eq(frozen.tier, "friend")
 	assert_eq(frozen.tone, "sweet")
 	assert_true(frozen.due_echoes.is_empty())

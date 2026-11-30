@@ -1,0 +1,372 @@
+{
+	"accepted": {
+		"group_action": {
+			"action_id": null,
+			"day": null,
+			"history_generated": false,
+			"inviter_id": null,
+			"opened_ids": [],
+			"participant_ids": [
+				"priscilla",
+				"lavinia"
+			],
+			"replied_ids": [],
+			"state": "INACTIVE",
+			"transaction_id": null
+		},
+		"messages": {
+			"lavinia": [],
+			"priscilla": [],
+			"sylvia": [
+				{
+					"message_id": "solo:sylvia:day1",
+					"parameters": {
+
+					},
+					"sequence": 1,
+					"target_day": 1,
+					"transaction_id": "fixture:hospital:offer:message:0",
+					"type": "solo_offer",
+					"variant": "default",
+					"visibility": "visible"
+				}
+			]
+		},
+		"next_sequence": 2,
+		"read_watermarks": {
+			"lavinia": 0,
+			"priscilla": 0,
+			"sylvia": 1
+		},
+		"schedule_source_receipts": {
+			"contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30": {
+				"action_id": "solo:sylvia:day1",
+				"day": 1,
+				"kind": "solo_read_acceptance",
+				"participants": [
+					"sylvia"
+				],
+				"previous_receipt_id": "fixture:hospital:offer",
+				"receipt_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+				"receipt_provenance": {
+					"child_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+					"child_kind": "contact_source",
+					"ordinal": 0,
+					"parent_receipt_id": "issuer_receipt.381a0e97071e4bbec6e7239025871e3d88057ad60626ba145cd13519be34411b",
+					"schema_version": 1,
+					"source_ids": [
+						"action_id=\"solo:sylvia:day1\"",
+						"command_id=\"transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070\"",
+						"day=1",
+						"kind=\"solo_read_acceptance\"",
+						"participants=[\"sylvia\"]",
+						"previous_receipt_id=\"fixture:hospital:offer\"",
+						"role=\"contact_source.solo\""
+					]
+				}
+			}
+		},
+		"solo_actions": {
+			"solo:sylvia:day1": {
+				"action_id": "solo:sylvia:day1",
+				"day": 1,
+				"friend_id": "sylvia",
+				"offer_message_id": "solo:sylvia:day1",
+				"reply_transaction_id": "transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070",
+				"state": "ACCEPTED",
+				"transaction_id": "fixture:hospital:offer"
+			}
+		},
+		"sylvia_hospital_witness_receipts": {
+
+		},
+		"transaction_receipts": {
+			"fixture:hospital:offer": {
+				"action_id": "solo:sylvia:day1",
+				"child_transaction_ids": [
+					"fixture:hospital:offer:message:0"
+				],
+				"day": 1,
+				"friend_id": "sylvia",
+				"kind": "offer_solo",
+				"message_ids": [
+					"solo:sylvia:day1"
+				],
+				"message_sequences": [
+					1
+				],
+				"transaction_id": "fixture:hospital:offer"
+			},
+			"transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070": {
+				"action_id": "solo:sylvia:day1",
+				"command_issuer_receipt": {
+					"counter": 1,
+					"namespace": "9191919191919191919191919191919191919191919191919191919191919191",
+					"numeric_value": null,
+					"purpose": "transaction_id",
+					"receipt_id": "issuer_receipt.381a0e97071e4bbec6e7239025871e3d88057ad60626ba145cd13519be34411b",
+					"token": "transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070"
+				},
+				"day": 1,
+				"friend_id": "sylvia",
+				"kind": "open_solo_acceptance",
+				"new_watermark": 1,
+				"prior_watermark": 0,
+				"source_receipt_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+				"transaction_id": "transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070"
+			}
+		}
+	},
+	"closure": {
+		"contacts": {
+			"group_action": {
+				"action_id": null,
+				"day": null,
+				"history_generated": false,
+				"inviter_id": null,
+				"opened_ids": [],
+				"participant_ids": [
+					"priscilla",
+					"lavinia"
+				],
+				"replied_ids": [],
+				"state": "INACTIVE",
+				"transaction_id": null
+			},
+			"messages": {
+				"lavinia": [],
+				"priscilla": [],
+				"sylvia": [
+					{
+						"message_id": "solo:sylvia:day1",
+						"parameters": {
+
+						},
+						"sequence": 1,
+						"target_day": 1,
+						"transaction_id": "fixture:hospital:offer:message:0",
+						"type": "solo_offer",
+						"variant": "default",
+						"visibility": "visible"
+					}
+				]
+			},
+			"next_sequence": 2,
+			"read_watermarks": {
+				"lavinia": 0,
+				"priscilla": 0,
+				"sylvia": 1
+			},
+			"schedule_source_receipts": {
+				"contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30": {
+					"action_id": "solo:sylvia:day1",
+					"day": 1,
+					"kind": "solo_read_acceptance",
+					"participants": [
+						"sylvia"
+					],
+					"previous_receipt_id": "fixture:hospital:offer",
+					"receipt_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+					"receipt_provenance": {
+						"child_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+						"child_kind": "contact_source",
+						"ordinal": 0,
+						"parent_receipt_id": "issuer_receipt.381a0e97071e4bbec6e7239025871e3d88057ad60626ba145cd13519be34411b",
+						"schema_version": 1,
+						"source_ids": [
+							"action_id=\"solo:sylvia:day1\"",
+							"command_id=\"transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070\"",
+							"day=1",
+							"kind=\"solo_read_acceptance\"",
+							"participants=[\"sylvia\"]",
+							"previous_receipt_id=\"fixture:hospital:offer\"",
+							"role=\"contact_source.solo\""
+						]
+					}
+				}
+			},
+			"solo_actions": {
+				"solo:sylvia:day1": {
+					"action_id": "solo:sylvia:day1",
+					"day": 1,
+					"friend_id": "sylvia",
+					"offer_message_id": "solo:sylvia:day1",
+					"reply_transaction_id": "transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070",
+					"state": "RESOLVED_MISSED",
+					"transaction_id": "fixture:hospital:offer"
+				}
+			},
+			"sylvia_hospital_witness_receipts": {
+				"sylvia_hospital_witness.5d4a90c86d798145a0e8b28d0c4128a87848fb0d0bf593008bacb10ac32e427f": {
+					"action_id": "solo:sylvia:day1",
+					"affection_delta": 2,
+					"attitude": "fixated",
+					"care_followup_day": 2,
+					"care_followup_entry_id": "care.sylvia.day2",
+					"dark_delta": 1,
+					"hospital_miss_receipt_id": "hospital_miss.27c42af6a6b530367be54d37b146c769f0909e37c99a1a49b7c68b0efd6d0729",
+					"kind": "sylvia_hospital_witness",
+					"receipt_id": "sylvia_hospital_witness.5d4a90c86d798145a0e8b28d0c4128a87848fb0d0bf593008bacb10ac32e427f",
+					"receipt_provenance": {
+						"child_id": "sylvia_hospital_witness.5d4a90c86d798145a0e8b28d0c4128a87848fb0d0bf593008bacb10ac32e427f",
+						"child_kind": "sylvia_hospital_witness",
+						"ordinal": 0,
+						"parent_receipt_id": "issuer_receipt.a92e058ebefeb49b0a8ba152ba1d84c0e035c235a66f1abf7a55d8298c9b6bcd",
+						"schema_version": 1,
+						"source_ids": [
+							"contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+							"hospital_miss.27c42af6a6b530367be54d37b146c769f0909e37c99a1a49b7c68b0efd6d0729",
+							"hospital_resolution.14ca66d8d78cbe110eada8822da270279d3aa1655cc943f0df357e67ba8c829a"
+						]
+					},
+					"resolution_kind": "condition_hospital",
+					"resolution_receipt_id": "hospital_resolution.14ca66d8d78cbe110eada8822da270279d3aa1655cc943f0df357e67ba8c829a",
+					"source_receipt_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+					"tier_transition": "advance_one_or_stay_love"
+				}
+			},
+			"transaction_receipts": {
+				"fixture:hospital:offer": {
+					"action_id": "solo:sylvia:day1",
+					"child_transaction_ids": [
+						"fixture:hospital:offer:message:0"
+					],
+					"day": 1,
+					"friend_id": "sylvia",
+					"kind": "offer_solo",
+					"message_ids": [
+						"solo:sylvia:day1"
+					],
+					"message_sequences": [
+						1
+					],
+					"transaction_id": "fixture:hospital:offer"
+				},
+				"hospital_resolution.14ca66d8d78cbe110eada8822da270279d3aa1655cc943f0df357e67ba8c829a": {
+					"child_transaction_ids": [],
+					"counter_deltas": {
+
+					},
+					"date_outcome_ids": [],
+					"day": 1,
+					"deferred_twofriends": null,
+					"group_date_variation": null,
+					"kind": "resolve_day_end",
+					"message_ids": [],
+					"message_sequences": [],
+					"ordinary_expired_entry_id": "contact.ordinary.lavinia.day1",
+					"pl_window": null,
+					"state_transitions": [
+						{
+							"action_id": "solo:sylvia:day1",
+							"from_state": "ACCEPTED",
+							"to_state": "RESOLVED_MISSED"
+						}
+					],
+					"transaction_id": "hospital_resolution.14ca66d8d78cbe110eada8822da270279d3aa1655cc943f0df357e67ba8c829a"
+				},
+				"transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070": {
+					"action_id": "solo:sylvia:day1",
+					"command_issuer_receipt": {
+						"counter": 1,
+						"namespace": "9191919191919191919191919191919191919191919191919191919191919191",
+						"numeric_value": null,
+						"purpose": "transaction_id",
+						"receipt_id": "issuer_receipt.381a0e97071e4bbec6e7239025871e3d88057ad60626ba145cd13519be34411b",
+						"token": "transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070"
+					},
+					"day": 1,
+					"friend_id": "sylvia",
+					"kind": "open_solo_acceptance",
+					"new_watermark": 1,
+					"prior_watermark": 0,
+					"source_receipt_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+					"transaction_id": "transaction_id.d9326d96def9158c3f7daf9ce5099c56031b94713168d10b7e51f2edd5054070"
+				}
+			}
+		},
+		"output": {
+			"closure_receipt": {
+				"child_transaction_ids": [],
+				"counter_deltas": {
+
+				},
+				"date_outcome_ids": [],
+				"day": 1,
+				"deferred_twofriends": null,
+				"group_date_variation": null,
+				"kind": "resolve_day_end",
+				"message_ids": [],
+				"message_sequences": [],
+				"ordinary_expired_entry_id": "contact.ordinary.lavinia.day1",
+				"pl_window": null,
+				"state_transitions": [
+					{
+						"action_id": "solo:sylvia:day1",
+						"from_state": "ACCEPTED",
+						"to_state": "RESOLVED_MISSED"
+					}
+				],
+				"transaction_id": "hospital_resolution.14ca66d8d78cbe110eada8822da270279d3aa1655cc943f0df357e67ba8c829a"
+			},
+			"miss_receipt_ids": [
+				"hospital_miss.27c42af6a6b530367be54d37b146c769f0909e37c99a1a49b7c68b0efd6d0729"
+			],
+			"misses": [
+				{
+					"action_id": "solo:sylvia:day1",
+					"day": 1,
+					"missed_reason": "hospital",
+					"participants": [
+						"sylvia"
+					],
+					"receipt_id": "hospital_miss.27c42af6a6b530367be54d37b146c769f0909e37c99a1a49b7c68b0efd6d0729",
+					"receipt_provenance": {
+						"child_id": "hospital_miss.27c42af6a6b530367be54d37b146c769f0909e37c99a1a49b7c68b0efd6d0729",
+						"child_kind": "hospital_miss",
+						"ordinal": 0,
+						"parent_receipt_id": "issuer_receipt.a92e058ebefeb49b0a8ba152ba1d84c0e035c235a66f1abf7a55d8298c9b6bcd",
+						"schema_version": 1,
+						"source_ids": [
+							"contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+							"hospital_resolution.14ca66d8d78cbe110eada8822da270279d3aa1655cc943f0df357e67ba8c829a",
+							"solo:sylvia:day1"
+						]
+					},
+					"source_receipt_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30"
+				}
+			],
+			"pl_window": null,
+			"source_receipt_ids": [
+				"contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30"
+			],
+			"sylvia_witness": {
+				"action_id": "solo:sylvia:day1",
+				"affection_delta": 2,
+				"attitude": "fixated",
+				"care_followup_day": 2,
+				"care_followup_entry_id": "care.sylvia.day2",
+				"dark_delta": 1,
+				"hospital_miss_receipt_id": "hospital_miss.27c42af6a6b530367be54d37b146c769f0909e37c99a1a49b7c68b0efd6d0729",
+				"kind": "sylvia_hospital_witness",
+				"receipt_id": "sylvia_hospital_witness.5d4a90c86d798145a0e8b28d0c4128a87848fb0d0bf593008bacb10ac32e427f",
+				"receipt_provenance": {
+					"child_id": "sylvia_hospital_witness.5d4a90c86d798145a0e8b28d0c4128a87848fb0d0bf593008bacb10ac32e427f",
+					"child_kind": "sylvia_hospital_witness",
+					"ordinal": 0,
+					"parent_receipt_id": "issuer_receipt.a92e058ebefeb49b0a8ba152ba1d84c0e035c235a66f1abf7a55d8298c9b6bcd",
+					"schema_version": 1,
+					"source_ids": [
+						"contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+						"hospital_miss.27c42af6a6b530367be54d37b146c769f0909e37c99a1a49b7c68b0efd6d0729",
+						"hospital_resolution.14ca66d8d78cbe110eada8822da270279d3aa1655cc943f0df357e67ba8c829a"
+					]
+				},
+				"resolution_kind": "condition_hospital",
+				"resolution_receipt_id": "hospital_resolution.14ca66d8d78cbe110eada8822da270279d3aa1655cc943f0df357e67ba8c829a",
+				"source_receipt_id": "contact_source.8633076e29c1f4384848acb582b867875774a2dd16d0d10e3299e56e48362a30",
+				"tier_transition": "advance_one_or_stay_love"
+			}
+		}
+	}
+}

@@ -4,7 +4,7 @@ extends "res://addons/gut/test.gd"
 var _retained_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 
 const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const HANDLE := {
 	"generation": 1,
 	"handle_id": "pause.dialogic.fixture.1",

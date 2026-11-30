@@ -81,7 +81,7 @@ var _locale: LocaleFixture
 var _profile: ProfileFixture
 
 func _view() -> Dictionary:
-	var board: Dictionary = BOARD_QUERY.desktop(STATE.new().capture(),"expert",true).value
+	var board: Dictionary = BOARD_QUERY.desktop(STATE.empty_snapshot(),"expert",true).value
 	# The fixture supplies only public active-cell permissions; no layout is passed to the App.
 	for cell: Dictionary in board.cells: cell.actions = ["reveal","flag"]
 	board.mine_estimate = 99

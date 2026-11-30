@@ -119,7 +119,8 @@ func test_new_runs_preserve_disk_and_profile_then_normal_save_load_restores_prog
 	fixture.game.scene_challenge_outcomes = {occurrence: {"challenge_id": "challenge", "outcome": "won", "physical_slot": ""}}
 	var backup: Dictionary = fixture.game.capture_restore_state().value.backup
 	fixture.game.scene_choices.clear()
-	fixture.game.scene_challenge_outcomes[occurrence].outcome = "lost"
+	var lost: Dictionary = fixture.game.scene_challenge_outcomes[occurrence].merged({"outcome": "lost"}, true)
+	fixture.game.scene_challenge_outcomes = {occurrence: lost}
 	var rolled: Dictionary = fixture.game.rollback_restore_silent(backup)
 	assert_true(rolled.ok, str(rolled))
 	if not rolled.ok: return

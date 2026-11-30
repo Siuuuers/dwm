@@ -26,7 +26,7 @@ static func get_timeline_path(_timeline_id: String, _locale: String = "en") -> S
 static func _ensure_entries() -> Dictionary:
 	if _entries_initialized:
 		return {"ok": true}
-	var loaded := DialogicEntryManifest.load_default(false)
+	var loaded := DialogicEntryManifest.load_default()
 	if not loaded.get("ok", false):
 		return loaded
 	var validated := DialogicEntryManifest.validate_document(loaded["value"])

@@ -127,8 +127,10 @@ func preparation_header() -> Dictionary:
 	return header
 
 
-func capture() -> Dictionary:
-	return _state_fields().duplicate(true)
+static func empty_snapshot(scene: bool = false) -> Dictionary:
+	var owner := DesktopBoardState.new()
+	owner._scene_snapshot_format = scene
+	return owner._state_fields()
 
 
 func read_state() -> Dictionary:
@@ -206,15 +208,9 @@ func prepare_restore(snapshot: Dictionary) -> Dictionary:
 
 
 static func _read_only_restore_snapshot(snapshot: Dictionary) -> Dictionary:
-	if _READ_ONLY.is_frozen_tree(snapshot): return snapshot
-	var owned := snapshot.duplicate()
-	for key: String in owned:
-		var field: Variant = owned[key]
-		if field is Dictionary and not _READ_ONLY.is_frozen_tree(field):
-			owned[key] = field.duplicate(true)
-			_READ_ONLY.freeze(owned[key])
-	owned.make_read_only()
-	return owned
+	# A restore transfers the decoded record, including older Scene9 nested receipts.
+	_READ_ONLY.freeze(snapshot, true)
+	return snapshot
 
 
 func prepare_debug_candidate(input: Dictionary, generation: Dictionary) -> Dictionary:
@@ -668,12 +664,9 @@ func _validate_phase_invariants(phase: String, identity: Variant, candidate: Var
 
 
 func _owned_slot(value: Variant) -> Variant:
-	if value == null or is_same(value, _board) or is_same(value, _candidate) or is_same(value, _settlement) or is_same(value, _identity):
-		return value
-	if _READ_ONLY.is_frozen_tree(value): return value
-	var owned: Dictionary = value.duplicate(true)
-	_READ_ONLY.freeze(owned)
-	return owned
+	# Generators and reducers transfer their result when the board command is prepared.
+	_READ_ONLY.freeze(value)
+	return value
 
 
 func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:
@@ -787,7 +780,7 @@ func has_settled_inspection() -> bool:
 
 static func inspection_board_sha256(wrapper: Dictionary) -> String:
 	if not wrapper.get("board") is Dictionary or (not wrapper.get("spec") is Dictionary and not wrapper.get("paid_start_receipt") is Dictionary): return ""
-	var normalized: Dictionary = _inspection_normalize(wrapper)
+	var normalized: Dictionary = _INSPECTION_JSON.normalize_engine_values(wrapper, true)
 	var checked := _BOARD_SCHEMA.check_board(normalized.board)
 	if not checked.get("ok", false) or not bool(normalized.board.terminal): return ""
 	var emitted := _INSPECTION_JSON.stringify(normalized)
@@ -844,24 +837,6 @@ func prepare_dismiss_inspection(input: Dictionary) -> Dictionary:
 	if not identity.ok: return identity
 	if not _settled_inspection: return _fail(&"settled_inspection_required", "", {})
 	return _envelope(input, &"dismiss_inspection", _PHASE_NONE, null, null, null, null)
-
-
-static func _inspection_normalize(value: Variant) -> Variant:
-	match typeof(value):
-		TYPE_STRING_NAME:
-			return str(value)
-		TYPE_FLOAT:
-			if is_finite(value) and value == floorf(value): return int(value)
-		TYPE_ARRAY:
-			var items: Array = []
-			for item: Variant in value: items.append(_inspection_normalize(item))
-			return items
-		TYPE_DICTIONARY:
-			var fields: Dictionary = {}
-			for key: Variant in value: fields[key] = _inspection_normalize(value[key])
-			return fields
-	return value
-
 
 
 func _scene_candidate_snapshot(candidate: Dictionary) -> Dictionary:

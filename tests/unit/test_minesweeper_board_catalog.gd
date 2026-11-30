@@ -1,7 +1,7 @@
 extends GutTest
 
 const CATALOG := preload("res://scripts/domain/minesweeper/MinesweeperBoardCatalog.gd")
-const PORT := preload("res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd")
+const PORT := preload("res://tests/support/retained/LegacyGameStateDesktopBoardPort.gd")
 const BOARD_SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 
 class GameStateFixture extends RefCounted:

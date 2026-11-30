@@ -3,7 +3,6 @@ extends "res://addons/gut/test.gd"
 ## Isolated process; real issuer but fake root/in-memory checkpoint, no rendered proof.
 const STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 const FIXTURE := preload("res://tests/support/SceneContactFixture.gd")
-const ECHO := preload("res://scripts/domain/contact/OrdinaryReplyEchoState.gd")
 var fixture: RefCounted
 
 func before_all() -> void:
@@ -137,11 +136,18 @@ func test_same_command_replay_and_new_command_duplicate_facts() -> void:
 	fixture.occurrence = "TEST.another"
 	assert_false(fixture.emit_message().ok, "same authored fact cannot gain a second operation owner")
 
-func test_scene_rendered_line_requires_exact_strings_and_semantic_identity() -> void:
-	var line := {"view_token": "TEST.command", "line_id": "TEST.line", "text": "TEST"}
-	assert_true(ECHO.validate_scene_rendered_line("TEST.command", "TEST.line", "TEST", line).ok)
-	line.view_token = &"TEST.command"
-	assert_false(ECHO.validate_scene_rendered_line("TEST.command", "TEST.line", "TEST", line).ok)
+func test_reading_a_published_thread_keeps_its_messages_and_detaches_the_watermark() -> void:
+	assert_true(fixture.emit_message().ok)
+	var before: Dictionary = fixture.contacts
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(before)
+	var command: Dictionary = fixture.command()
+	var read := STATE.prepare_scene_read(before, "lavinia", command.command_id, command.proof, command.context, fixture.issuer)
+	assert_true(read.ok, str(read))
+	if not read.ok: return
+	assert_same(read.value.candidate.messages, before.messages)
+	assert_eq(before.read_watermarks.lavinia, 0)
+	assert_eq(read.value.candidate.read_watermarks.lavinia, 1)
+	assert_eq(before.transaction_receipts.size(), 1)
 
 func test_reply_ack_guard_precedes_owner_callbacks_and_checks_live_context_again() -> void:
 	assert_true(fixture.emit_message().ok)
@@ -177,18 +183,18 @@ func test_calendar_extra_wrong_registration_and_float_generation_refuse() -> voi
 	state.solo_actions = {}
 	assert_false(STATE.validate_scene_state(state, fixture.registration, fixture.issuer).ok)
 	var command: Dictionary = fixture.command()
-	command.context.identity.desktop_timeline_generation = 0.0
+	command.context = command.context.merged({"identity": command.context.identity.merged({"desktop_timeline_generation": 0.0}, true)}, true)
 	assert_false(STATE.prepare_scene_message(fixture.contacts, "TEST.message", command.command_id,
 		command.proof, command.context, fixture.issuer).ok)
 	assert_false(STATE.validate_scene_facts(fixture.contacts, [], "0".repeat(64), fixture.issuer).ok)
 
-func test_ack_detaches_public_command_and_line_before_live_callback() -> void:
+func test_ack_uses_the_held_command_when_a_caller_edits_its_own_copy() -> void:
 	assert_true(fixture.emit_message().ok)
 	var port: RefCounted = fixture.make_port()
 	assert_true(port.request_open_contact("lavinia").ok)
 	var prepared: Dictionary = port.prepare_ordinary_reply("lavinia", "TEST.reply")
 	assert_true(prepared.ok)
-	var command: Dictionary = prepared.value.command
+	var command: Dictionary = prepared.value.command.duplicate(true)
 	var line: Dictionary = command.rendered_line
 	var original_id: String = command.command_id
 	fixture.live_validation_hook = func() -> void:
@@ -212,6 +218,6 @@ func test_retained_contact_receipt_keeps_its_original_story_registration() -> vo
 	mismatched.transaction_receipts[command].context.registration_sha256 = "b".repeat(64)
 	assert_false(STATE.validate_scene_state(mismatched, fixture.registration, fixture.issuer).ok)
 	var current: Dictionary = fixture.command()
-	current.context.registration_sha256 = "a".repeat(64)
+	current.context = current.context.merged({"registration_sha256": "a".repeat(64)}, true)
 	assert_false(STATE.prepare_scene_message(fixture.contacts, "TEST.message", current.command_id,
 		current.proof, current.context, fixture.issuer).ok, "new commands still require installed content")

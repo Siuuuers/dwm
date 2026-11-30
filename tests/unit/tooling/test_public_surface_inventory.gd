@@ -12,7 +12,6 @@ const RESERVED_TASKS := {
 const TASK3_IMPLEMENTED_SIGNATURES := {
 	"configure_identity_issuer": "func configure_identity_issuer(identity_issuer: Object) -> Dictionary",
 	"open_contact": "func open_contact(friend_id: String, command_id: String, command_issuer_receipt: Dictionary) -> Dictionary",
-	"reply_invitation": "func reply_invitation(friend_id: String, command_id: String, command_issuer_receipt: Dictionary) -> Dictionary",
 }
 
 const FIXTURE_SCRIPT := """extends Node

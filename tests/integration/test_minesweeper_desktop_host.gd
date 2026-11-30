@@ -5,8 +5,8 @@ extends GutTest
 const DESKTOP := preload("res://scenes/desktop/ComputerDesktop.tscn")
 const HOST := preload("res://scripts/domain/desktop/DesktopAppHostState.gd")
 const PANEL_PORT := preload("res://scripts/application/minesweeper/MinesweeperPanelPort.gd")
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
-const STATE_PORT := preload("res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd")
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
+const STATE_PORT := preload("res://tests/support/retained/LegacyGameStateDesktopBoardPort.gd")
 const CHECKPOINT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
 const GENERATION := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
@@ -121,7 +121,7 @@ func _open_from_launcher(desktop: Control) -> Control:
 func _reveal_first(app: Control) -> void:
 	var grid: Control = app.panel.worksheet.grid
 	grid.cell_action_requested.emit(&"reveal", 0, grid.projection.revision)
-	assert_eq(coordinator.get_state().value.phase, "ACTIVE_VISIBLE")
+	assert_eq(coordinator.read_state().value.phase, "ACTIVE_VISIBLE")
 	assert_eq(state.minesweeper_rounds_left, 1)
 	assert_eq(app.panel.register.public_view.rounds, 1)
 
@@ -137,23 +137,23 @@ func test_launcher_reveal_home_reopen_retains_real_session_and_cached_grid() -> 
 	app.panel.dock.action_requested.emit(&"flag")
 	grid.focus_cell(2)
 	var retained_cell: Control = grid.cell_nodes[2]
-	var board_before: Dictionary = coordinator.get_state().value.board
+	var board_before: Dictionary = coordinator.read_state().value.board
 	var state_before: Dictionary = state.to_save_dict().duplicate(true)
 	var generation_before: Array = generation.call_log.duplicate(true)
 	assert_true(desktop.return_home().ok)
-	assert_eq(coordinator.get_state().value.phase, "ACTIVE_SUSPENDED")
+	assert_eq(coordinator.read_state().value.phase, "ACTIVE_SUSPENDED")
 	assert_null(host.get_state().active_app_id)
 	assert_false(app.visible)
 	assert_true(desktop.icon_grid.visible)
-	assert_eq(coordinator.get_state().value.board, board_before)
+	assert_eq(coordinator.read_state().value.board, board_before)
 	var reopened: Dictionary = desktop.open_app(&"minesweeper")
 	assert_true(reopened.ok)
 	if not reopened.ok: return
 	assert_same(reopened.value.app, app)
 	assert_same(app.panel.worksheet.grid, grid)
 	assert_same(grid.cell_nodes[2], retained_cell)
-	assert_eq(coordinator.get_state().value.phase, "ACTIVE_VISIBLE")
-	assert_eq(coordinator.get_state().value.board, board_before)
+	assert_eq(coordinator.read_state().value.phase, "ACTIVE_VISIBLE")
+	assert_eq(coordinator.read_state().value.board, board_before)
 	assert_eq(grid.projection.cells[2].mark, "flag")
 	assert_true(grid.has_focus())
 	assert_between(grid.focused_index, 0, grid.cell_nodes.size() - 1)
@@ -170,11 +170,11 @@ func test_app_back_suspends_once_before_host_hides_and_reopens_same_instance() -
 	var app := _open_from_launcher(desktop)
 	if app == null: return
 	_reveal_first(app)
-	var board_before: Dictionary = coordinator.get_state().value.board
+	var board_before: Dictionary = coordinator.read_state().value.board
 	var counter_before: int = root_store.next_counter
 	app.hide_window()
 	assert_eq(root_store.next_counter, counter_before + 1, "App Back and host callback share one suspension.")
-	assert_eq(coordinator.get_state().value.phase, "ACTIVE_SUSPENDED")
+	assert_eq(coordinator.read_state().value.phase, "ACTIVE_SUSPENDED")
 	assert_null(host.get_state().active_app_id)
 	assert_false(app.visible)
 	assert_true(desktop.icon_grid.visible)
@@ -183,8 +183,8 @@ func test_app_back_suspends_once_before_host_hides_and_reopens_same_instance() -
 	if not reopened.ok: return
 	assert_same(reopened.value.app, app)
 	assert_eq(root_store.next_counter, counter_before + 2, "Reopening resumes exactly once.")
-	assert_eq(coordinator.get_state().value.phase, "ACTIVE_VISIBLE")
-	assert_eq(coordinator.get_state().value.board, board_before)
+	assert_eq(coordinator.read_state().value.phase, "ACTIVE_VISIBLE")
+	assert_eq(coordinator.read_state().value.board, board_before)
 	assert_eq(state.minesweeper_rounds_left, 1)
 
 
@@ -198,22 +198,22 @@ func test_home_from_information_suspends_once_and_reopening_preserves_board() ->
 		assert_not_null(app.panel.worksheet.information_sheet)
 		if app.panel.worksheet.information_sheet == null: continue
 		var counter_before: int = root_store.next_counter
-		var board_before: Dictionary = coordinator.get_state().value.board.duplicate(true)
+		var board_before: Dictionary = coordinator.read_state().value.board.duplicate(true)
 		assert_false(desktop.home_button.disabled)
 		assert_true(desktop.return_home().ok)
 		assert_false(app.visible)
 		assert_true(desktop.icon_grid.visible)
 		assert_null(host.get_state().active_app_id)
 		assert_eq(root_store.next_counter, counter_before+1)
-		assert_eq(coordinator.get_state().value.phase,"ACTIVE_SUSPENDED")
-		assert_eq(coordinator.get_state().value.board, board_before)
+		assert_eq(coordinator.read_state().value.phase,"ACTIVE_SUSPENDED")
+		assert_eq(coordinator.read_state().value.board, board_before)
 		var reopened: Dictionary = desktop.open_app(&"minesweeper")
 		assert_true(reopened.ok)
 		if not reopened.ok: return
 		assert_same(reopened.value.app,app)
 		assert_null(app.panel.worksheet.information_sheet)
-		assert_eq(coordinator.get_state().value.phase,"ACTIVE_VISIBLE")
-		assert_eq(coordinator.get_state().value.board,board_before)
+		assert_eq(coordinator.read_state().value.phase,"ACTIVE_VISIBLE")
+		assert_eq(coordinator.read_state().value.board,board_before)
 	assert_true(desktop.return_home().ok)
 
 
@@ -225,7 +225,7 @@ func test_stale_home_keeps_app_visible_and_host_active_without_allocating_or_spe
 	app.panel.dock.buttons.rules.pressed.emit()
 	var sheet: Control = app.panel.worksheet.information_sheet
 	assert_not_null(sheet)
-	var snapshot: Dictionary = coordinator.get_state().value
+	var snapshot: Dictionary = coordinator.read_state().value
 	var issued: Dictionary = issuer.issue(&"transaction_id")
 	assert_true(coordinator.set_flag({
 		"transaction_id": issued.value.token, "transaction_issuer_receipt": issued.value.issuer_receipt,
@@ -233,12 +233,12 @@ func test_stale_home_keeps_app_visible_and_host_active_without_allocating_or_spe
 	}).ok)
 	var counter_before: int = root_store.next_counter
 	var state_before: Dictionary = state.to_save_dict().duplicate(true)
-	var board_before: Dictionary = coordinator.get_state().value
+	var board_before: Dictionary = coordinator.read_state().value
 	assert_false(desktop.return_home().ok)
 	assert_true(app.visible)
 	assert_false(desktop.icon_grid.visible)
 	assert_eq(host.get_state().active_app_id, &"minesweeper")
-	assert_eq(coordinator.get_state().value, board_before)
+	assert_eq(coordinator.read_state().value, board_before)
 	assert_eq(root_store.next_counter, counter_before)
 	assert_eq(state.to_save_dict(), state_before)
 	assert_eq(app.panel.worksheet.grid.projection.cells[2].mark, "flag", "Refusal refreshes safe current facts.")

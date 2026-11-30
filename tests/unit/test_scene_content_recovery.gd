@@ -80,9 +80,8 @@ func _project_save(checkpoint: Dictionary) -> Dictionary:
 	assert_true(saved.ok, str(saved))
 	var expanded := SESSION.expand_player_checkpoint(saved.value)
 	assert_true(expanded.ok, str(expanded))
-	saved.value.frozen_context = expanded.value.reading_session.ledger.entry_contexts.values()[0].duplicate(true)
-	saved.value.transaction_id = saved.value.reading_session.occurrence_id
-	return saved.value
+	return saved.value.merged({"frozen_context": expanded.value.reading_session.ledger.entry_contexts.values()[0],
+		"transaction_id": saved.value.reading_session.occurrence_id}, true).duplicate(true)
 
 func test_wording_and_insertion_keep_saved_moment_and_only_encountered_history() -> void:
 	_install(_source())
@@ -138,9 +137,9 @@ func test_compact_completion_projection_preserves_position_and_detaches_history(
 	assert_true(restored.restore_player(projected.value.reading_session, FIXTURE.A).ok)
 	assert_eq(restored.boundary, "between_entries")
 	assert_eq(restored.scene_index, session.scene_index)
-	projected.value.reading_session.captions[0].line_id = "changed.caption"
-	projected.value.reading_session.history_sections[0].last_line_id = "changed.history"
-	assert_eq(compact.value, before, "completion projection is detached")
+	assert_true(projected.value.reading_session.captions[0].is_read_only())
+	assert_true(projected.value.reading_session.history_sections[0].is_read_only())
+	assert_eq(compact.value, before)
 
 func test_deleted_saved_line_resumes_at_reached_checkpoint_without_mutating_save() -> void:
 	_install(_source())
@@ -154,12 +153,8 @@ func test_deleted_saved_line_resumes_at_reached_checkpoint_without_mutating_save
 	assert_eq(normalized.value.checkpoint.reading_session.position_id, "line.scene.test.b.one")
 	assert_true(SESSION.expand_player_checkpoint(normalized.value.checkpoint).ok)
 	assert_eq(saved, before)
-	var candidate := saved.duplicate(true)
-	var owned := SESSION.normalize_player_checkpoint(candidate, true)
-	assert_true(owned.ok, str(owned))
-	if not owned.ok: return
-	assert_eq(owned.value.checkpoint, normalized.value.checkpoint)
-	assert_true(is_same(owned.value.checkpoint.reading_session, candidate.reading_session))
+	assert_false(is_same(normalized.value.checkpoint.reading_session.captions, saved.reading_session.captions))
+	assert_false(is_same(normalized.value.checkpoint.reading_session.history_sections, saved.reading_session.history_sections))
 	saved.reading_session.history_sections = [{"checkpoint_id": "line.scene.test.b.two", "last_line_id": "line.scene.test.b.two"}]
 	saved.reading_session.recovery_anchor.line_id = "line.scene.test.b.two"
 	var exhausted := SESSION.normalize_player_checkpoint(saved)
@@ -306,8 +301,8 @@ func test_file_only_append_after_completed_caption_keeps_its_id() -> void:
 	var original_expansion: Dictionary = SESSION.expand_player_checkpoint(saved)
 	assert_true(original_expansion.ok, str(original_expansion))
 	if not original_expansion.ok: return
-	saved.frozen_context = original_expansion.value.reading_session.ledger.entry_contexts.values()[0].duplicate(true)
-	saved.transaction_id = saved.reading_session.occurrence_id
+	saved = saved.merged({"frozen_context": original_expansion.value.reading_session.ledger.entry_contexts.values()[0],
+		"transaction_id": saved.reading_session.occurrence_id}, true)
 	var before := saved.duplicate(true)
 	var fingerprint: String = MANIFEST.scene_registration_fingerprint()
 	_edit_file_only(original.replace("A loop. #id:line.scene.test.a.two", "A loop. #id:line.scene.test.a.two\nAppended prose. #id:line.manual.appended"))
@@ -442,8 +437,8 @@ func test_normalization_keeps_encountered_previous_day_sections() -> void:
 	var expanded := SESSION.expand_player_checkpoint(compact.value)
 	assert_true(expanded.ok, str(expanded))
 	if not expanded.ok: return
-	compact.value.frozen_context = expanded.value.reading_session.ledger.entry_contexts.values()[0].duplicate(true)
-	compact.value.transaction_id = compact.value.reading_session.occurrence_id
+	compact.value = compact.value.merged({"frozen_context": expanded.value.reading_session.ledger.entry_contexts.values()[0],
+		"transaction_id": compact.value.reading_session.occurrence_id}, true)
 	var normalized := SESSION.normalize_player_checkpoint(compact.value)
 	assert_true(normalized.ok, str(normalized))
 	if normalized.ok:

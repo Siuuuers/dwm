@@ -29,7 +29,7 @@ func _render() -> void:
 		viewport.add_child(worksheet)
 		worksheet.position = Vector2(64,100)
 		var public: Dictionary
-		if sample[1] == "desktop_app": public = QUERY.desktop(STATE.new().capture(),sample[2],true).value
+		if sample[1] == "desktop_app": public = QUERY.desktop(STATE.empty_snapshot(),sample[2],true).value
 		else: public = _canonical_fixture()
 		if not worksheet.configure(sample[1],sample[3],sample[4],sample[5],sample[6]) or not worksheet.present(public):
 			quit(1)

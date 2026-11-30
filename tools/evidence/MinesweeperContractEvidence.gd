@@ -46,7 +46,6 @@ const SOURCE_BINDING_PATHS: Array[String] = [
 	"autoload/ApplicationBootstrap.gd.uid",
 	"autoload/GameState.gd",
 	"project.godot",
-	"scripts/application/minesweeper/GameStateMinesweeperPort.gd",
 	"scripts/application/transaction/ApplicationMutationGate.gd",
 	"scripts/application/transaction/FatalDiagnosticProjector.gd",
 	"scripts/domain/minesweeper/MinesweeperRoundContract.gd",

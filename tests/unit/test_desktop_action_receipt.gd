@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 
 ## RED/GREEN coverage for DesktopActionReceipt (Plan 02 Task 7, dwm-p2r.32.7).
 
-const _RECEIPT_SCRIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const _RECEIPT_SCRIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 
 func _provenance(seed: String) -> Dictionary:
 	return {

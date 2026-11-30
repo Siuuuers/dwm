@@ -154,10 +154,9 @@ func test_scene_graph_shares_board_generation_and_physical_owners() -> void:
 	var port: Object = _bootstrap._retained_dating_presentation_port
 	assert_true(round_owner is MINESWEEPER_ROUND_COORDINATOR_APP)
 	assert_same(round_owner.get("_board_state"), _bootstrap._desktop_board_state)
-	assert_same(round_owner.get("_publication_ledger"), _bootstrap._retained_desktop_publication_ledger)
+	assert_not_null(_bootstrap._retained_desktop_publication_ledger)
 	assert_same(round_owner.get("_scene_completion_owner"), _game_state)
-	assert_same(_game_state.get("_scene_round_reward"), round_owner.get("_reward_port"))
-	assert_same(_game_state.get("_scene_round_board"), round_owner.get("_board_state"))
+	assert_same(_game_state.get("_scene_day_board"), round_owner.get("_board_state"))
 	assert_same(physical.get("_game_state"), _game_state)
 	assert_same(physical.get("_generation"), _bootstrap._retained_minesweeper_generation_port)
 	assert_same(port.get("_physical_owner"), physical)

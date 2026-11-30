@@ -14,7 +14,7 @@ func _receipt(event: Dictionary) -> Dictionary:
 	var anchor := {"session_id": event.source.scene_occurrence, "entry_id": event.source.entry_id,
 		"content_version": event.source.content_version, "catalogue_fingerprint": "ab".repeat(32),
 		"publication_id": "TEST.publication", "line_id": "TEST.line"}
-	return CONTRACT.make_receipt(event, anchor).value
+	return CONTRACT.inspect_notification_receipt(event, anchor).value.duplicate(true)
 
 func _map(items: Array) -> Dictionary:
 	var result := {}
@@ -34,7 +34,7 @@ func test_rebuilds_set_clear_chain_independent_of_dictionary_order() -> void:
 	assert_eq(state.predecessor, clear.event_id)
 	assert_eq(state.notification, {})
 	assert_false(first.scene_event.semantic.has("playback_token"))
-	state.receipts[0].scene_event.semantic.payload.parameters.count = 99
+	assert_same(state.receipts[0], first)
 	assert_eq(first.scene_event.semantic.payload.parameters.count, 1)
 
 func test_receipt_retains_issuer_but_does_not_retain_live_token() -> void:
@@ -115,10 +115,10 @@ func test_rejects_anchor_mismatch_and_unsupported_kinds() -> void:
 	for field: String in ["session_id", "entry_id", "content_version"]:
 		var wrong: Dictionary = anchor.duplicate(true)
 		wrong[field] = 2 if field == "content_version" else "TEST.other"
-		assert_false(CONTRACT.make_receipt(event, wrong).ok, field)
+		assert_false(CONTRACT.inspect_notification_receipt(event, wrong).ok, field)
 	event.kind = "background.set"
 	event.payload = {"art_id": "TEST.art"}
-	assert_false(CONTRACT.make_receipt(event, anchor).ok)
+	assert_false(CONTRACT.inspect_notification_receipt(event, anchor).ok)
 	assert_true(CONTRACT.validate_receipts({"legacy": {"kind": "existing_variant"}}).ok)
 
 func test_rejects_anchor_drift_and_unbound_issuer_token() -> void:
@@ -126,12 +126,12 @@ func test_rejects_anchor_drift_and_unbound_issuer_token() -> void:
 	var event: Dictionary = _event(1)
 	var anchor: Dictionary = _receipt(event).scene_event.reading_anchor
 	anchor.catalogue_fingerprint = "cd".repeat(32)
-	var second: Dictionary = CONTRACT.make_receipt(event, anchor).value
+	var second: Dictionary = CONTRACT.inspect_notification_receipt(event, anchor).value
 	assert_eq(CONTRACT.validate_receipts(_map([first, second])).get("code"), &"event_anchor_changed")
 	event.issuer_receipt.token = "TEST.other_command"
-	assert_false(CONTRACT.make_receipt(event, anchor).ok)
+	assert_false(CONTRACT.inspect_notification_receipt(event, anchor).ok)
 	event.issuer_receipt = {}
-	assert_false(CONTRACT.make_receipt(event, anchor).ok)
+	assert_false(CONTRACT.inspect_notification_receipt(event, anchor).ok)
 
 func test_later_publication_and_line_anchor_are_permitted_in_same_occurrence() -> void:
 	var first: Dictionary = _receipt(_event())
@@ -139,7 +139,7 @@ func test_later_publication_and_line_anchor_are_permitted_in_same_occurrence() -
 	var anchor: Dictionary = _receipt(event).scene_event.reading_anchor
 	anchor.publication_id = "TEST.later_publication"
 	anchor.line_id = "TEST.later_line"
-	var second: Dictionary = CONTRACT.make_receipt(event, anchor).value
+	var second: Dictionary = CONTRACT.inspect_notification_receipt(event, anchor).value
 	var result: Dictionary = CONTRACT.validate_receipts(_map([first, second]))
 	assert_true(result.ok, str(result))
 	if not result.ok: return

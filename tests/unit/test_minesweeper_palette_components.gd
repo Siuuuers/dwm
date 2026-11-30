@@ -6,7 +6,7 @@ const QUERY := preload("res://scripts/application/minesweeper/MinesweeperBoardPr
 const STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 
 func _view(difficulty: String = "expert") -> Dictionary:
-	return {"board":QUERY.desktop(STATE.new().capture(),difficulty,true).value,
+	return {"board":QUERY.desktop(STATE.empty_snapshot(),difficulty,true).value,
 		"register":{"difficulty":difficulty,"rounds":2,"mine_estimate":null,"foresight":null,
 			"no_flag":"intact","custody":false,"difficulty_enabled":[]},
 		"assignments":[false,false,false,false,false,false,false,false,false],

@@ -2,8 +2,6 @@ class_name DesktopConsequenceRestoreParticipant
 extends RefCounted
 
 
-const DESKTOP_CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
-
 var _state: Object = null
 
 func _init(state: Object) -> void:
@@ -12,23 +10,15 @@ func _init(state: Object) -> void:
 func prepare(input: Dictionary) -> Dictionary:
 	if typeof(input.get("state")) != TYPE_DICTIONARY:
 		return _fail(&"invalid_consequence_input", "consequence participant requires input.state")
-	var validated: Dictionary = DESKTOP_CONSEQUENCE_STATE.validate(input["state"])
-	if not validated.get("ok", false):
-		return validated
-	return {"ok": true, "code": &"ok", "value": {
-		"consequence_plan": {"state": (validated["value"] as Dictionary)["state"]},
-	}}
+	var prepared: Dictionary = _state.prepare_restore(input.state)
+	if not prepared.ok: return prepared
+	return {"ok": true, "code": &"ok", "value": {"consequence_plan": prepared.value.candidate}}
 
 func capture() -> Dictionary:
 	return _state.capture()
 
 func apply_silent(plan: Dictionary) -> Dictionary:
-	if typeof(plan.get("state")) != TYPE_DICTIONARY:
-		return _fail(&"invalid_consequence_plan", "apply_silent requires plan.state")
-	var restored: Dictionary = _state.prepare_restore(plan["state"])
-	if not restored.get("ok", false):
-		return restored
-	return _state.commit((restored["value"] as Dictionary)["candidate"])
+	return _state.commit(plan)
 
 func rollback_silent(backup: Dictionary) -> Dictionary:
 	if typeof(backup.get("state")) != TYPE_DICTIONARY:

@@ -5,8 +5,8 @@ const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const CAPTION_REGISTRY := preload("res://scripts/narrative/NarrativeCaptionRegistry.gd")
 const READING_NEXT := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 const SCHEDULE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
-const CONTACT_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-const HOSPITAL := preload("res://scripts/narrative/HospitalFrozenContext.gd")
+const CONTACT_STATE := preload("res://tests/support/retained/CalendarContactFixture.gd")
+const HOSPITAL := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 const DATING_KEY := "dating_frozen_contexts_v1"
 const HOSPITAL_KEY := "hospital_frozen_contexts_v1"
 
@@ -163,7 +163,7 @@ static func _hospital_reading(checkpoint: Dictionary, snapshot: Dictionary, read
 			stage = row
 	for entry: Variant in plan.committed_schedule.entries:
 		if not entry is Dictionary: return _fail(&"reading_physical_owner_mismatch")
-	var sources := _contact_sources(snapshot.contacts, true)
+	var sources := _contact_sources(snapshot.contacts)
 	if not sources.ok: return sources
 	var route: Dictionary = snapshot.gameplay.route_context
 	var hospital := _hospital(route, {"active_resolution_plan": plan}, snapshot.contacts, snapshot.gameplay, true)
@@ -174,7 +174,7 @@ static func _hospital_reading(checkpoint: Dictionary, snapshot: Dictionary, read
 	var hashed := SCHEDULE_SCHEMA.canonical_sha256(request)
 	if not hashed.ok: return _fail(&"reading_physical_owner_mismatch")
 	var command_hash: String = hashed.value.sha256
-	var token := HospitalFrozenContext.derive_token(request.completion_transaction_id, command_hash)
+	var token := HOSPITAL.derive_token(request.completion_transaction_id, command_hash)
 	if token.is_empty(): return _fail(&"reading_physical_owner_mismatch")
 	var entry: String = request.context.presentation.fields.entry_id
 	var frame := {"expected_stage": "hospital", "playback_id": token + ":hospital", "role": "hospital",
@@ -371,13 +371,13 @@ static func _stage(plan: Dictionary, id: String) -> Dictionary:
 		if stage.get("stage_id") == id: return stage
 	return {}
 
-static func _contact_sources(contacts: Dictionary, full: bool) -> Dictionary:
+static func _contact_sources(contacts: Dictionary) -> Dictionary:
 	for key: String in ["transaction_receipts", "schedule_source_receipts", "sylvia_hospital_witness_receipts"]:
 		var index: Variant = contacts.get(key, {})
 		if not index is Dictionary: return _fail(&"frozen_run_contact_sources_invalid")
 		for row: Variant in index.values():
 			if not row is Dictionary: return _fail(&"frozen_run_contact_sources_invalid")
-	return CONTACT_STATE.validate_state(contacts) if full else _ok()
+	return _ok()
 
 static func _exact(value: Dictionary, keys: Array) -> bool:
 	return FROZEN._exact(value, keys)

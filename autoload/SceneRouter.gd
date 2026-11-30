@@ -509,7 +509,7 @@ var _route_generation: int = 0
 var _pending_restore_scene_id: String = ""
 
 
-func prepare_route_restore(route_id: String, route_context: Dictionary) -> Dictionary:
+func prepare_route_restore(route_id: String, _route_context: Dictionary) -> Dictionary:
 	if _return_title_publishing: return _startup_failure("return_title_publication_busy")
 	if route_id.is_empty():
 		return {"ok": false, "code": &"invalid_route_id", "message": "route_id must be nonempty"}
@@ -526,8 +526,6 @@ func prepare_route_restore(route_id: String, route_context: Dictionary) -> Dicti
 			"generation": _route_generation + 1,
 		},
 	}
-	if route_id != "scene" and not route_context.has("scene"):
-		plan["route_context"] = route_context.duplicate(true)
 	return {"ok": true, "code": &"ok", "value": plan}
 
 
@@ -557,10 +555,6 @@ func apply_route_restore_silent(plan: Dictionary) -> Dictionary:
 	_route_custody_revision += 1
 	_route_generation = int(token["generation"])
 	_pending_restore_scene_id = route_id
-	var gs := _gs()
-	if route_id != "scene" and gs != null and typeof(plan.get("route_context")) == TYPE_DICTIONARY \
-			and not plan.route_context.has("scene"):
-		gs.route_context = gs.route_context.merged(plan.route_context, true).duplicate(true)
 	return {"ok": true, "code": &"ok", "value": {"route_ready_token": token}}
 
 

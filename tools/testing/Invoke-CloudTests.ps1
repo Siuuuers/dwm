@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('dtl_first_authoring', 'scene_inline_presentation', 'scene_inline_audio_transition', 'scene_inline_audio', 'scene_inline_audio_transport', 'scene_inline_audio_unit', 'bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'save_ink_journey', 'save_ink_pixels', 'save_ink_storage', 'save_ink_backup_refresh', 'scene_transition_pixels', 'scene_transition_journey', 'scene_transition_auto', 'scene_transition_reduced', 'shop_cosmetic_unit', 'shop_cosmetic_layout', 'shop_cosmetic_buy', 'shop_cosmetic_supportz', 'shop_cosmetic_legacy', 'shop_cosmetic_blank', 'shop_cosmetic_journey', 'self_talk_unit', 'self_talk_runtime', 'self_talk_ui', 'self_talk_skip', 'self_talk_journey', 'self_talk_review', 'self_talk_transport', 'minesweeper', 'shop', 'desktop', 'settings', 'checkpoint_diagnostics', 'new_account', 'reading_delivery', 'localization', 'dating', 'persistence', 'endings', 'audio', 'public_surfaces', 'scene_desktop_first_reveal', 'scene_round_checkpoint', 'scene_shop_checkpoint', 'scene_story_localization', 'scene_controls_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_backup_inspection', 'scene_progress_schema', 'authored_week', 'scene_five_outcomes', 'timeline_resources', 'backup_presentation', 'profile_parse', 'backup_current_build', 'current_quick_load', 'scene_direct_controls', 'current_terminal_fixture', 'scene_multiple_thoughts', 'scene_challenge_recall', 'scene_same_day_supportz', 'scene_player_position', 'scene_native_restore', 'scene_day_history', 'scene_later_caption', 'scene_caption_challenge', 'scene_audio_connected', 'scene_save_metadata', 'scene_passage_connected', 'scene_passage_catalogue', 'scene_contacts', 'scene_current_creation', 'scene_current_frames', 'scene_current_challenge', 'scene_current_snapshot', 'scene_content_update_wording', 'scene_content_update_deleted_line', 'scene_content_update_deleted_checkpoint', 'scene_content_update_history', 'scene_content_update_active_board', 'scene_content_update_transfer_active', 'scene_content_update_transfer_terminal', 'scene_content_update_resolved_unfinished', 'scene_content_update_completed_appended', 'scene_content_update_completed_deleted', 'scene_content_update_invalid_choice', 'scene_content_update_invalid_choice_missing_default', 'scene_content_contracts', 'scene_checkpoint_ack', 'scene_owner_composition', 'named_presentation')]
+    [ValidateSet('dtl_first_authoring', 'scene_inline_presentation', 'scene_inline_audio_transition', 'scene_inline_audio', 'scene_inline_audio_transport', 'scene_inline_audio_unit', 'bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'save_ink_journey', 'save_ink_pixels', 'save_ink_storage', 'save_ink_backup_refresh', 'scene_transition_pixels', 'scene_transition_journey', 'scene_transition_auto', 'scene_transition_reduced', 'shop_cosmetic_unit', 'shop_cosmetic_layout', 'shop_cosmetic_buy', 'shop_cosmetic_supportz', 'shop_cosmetic_blank', 'shop_cosmetic_journey', 'self_talk_unit', 'self_talk_runtime', 'self_talk_ui', 'self_talk_skip', 'self_talk_journey', 'self_talk_review', 'self_talk_transport', 'minesweeper', 'shop', 'desktop', 'settings', 'checkpoint_diagnostics', 'new_account', 'reading_delivery', 'localization', 'dating', 'persistence', 'endings', 'audio', 'public_surfaces', 'scene_desktop_first_reveal', 'scene_round_checkpoint', 'scene_shop_checkpoint', 'scene_story_localization', 'scene_controls_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_backup_inspection', 'scene_progress_schema', 'authored_week', 'scene_five_outcomes', 'timeline_resources', 'backup_presentation', 'profile_parse', 'backup_current_build', 'current_quick_load', 'scene_direct_controls', 'current_terminal_fixture', 'scene_multiple_thoughts', 'scene_challenge_recall', 'scene_same_day_supportz', 'scene_player_position', 'scene_native_restore', 'scene_day_history', 'scene_later_caption', 'scene_caption_challenge', 'scene_audio_connected', 'scene_save_metadata', 'scene_passage_connected', 'scene_passage_catalogue', 'scene_contacts', 'scene_current_creation', 'scene_current_frames', 'scene_current_challenge', 'scene_current_snapshot', 'scene_content_update_wording', 'scene_content_update_deleted_line', 'scene_content_update_deleted_checkpoint', 'scene_content_update_history', 'scene_content_update_active_board', 'scene_content_update_transfer_active', 'scene_content_update_transfer_terminal', 'scene_content_update_resolved_unfinished', 'scene_content_update_completed_appended', 'scene_content_update_completed_deleted', 'scene_content_update_invalid_choice', 'scene_content_update_invalid_choice_missing_default', 'scene_content_contracts', 'scene_checkpoint_ack', 'scene_owner_composition', 'named_presentation')]
     [string]$Suite
 )
 
@@ -39,7 +39,6 @@ $suites = @{
     shop_cosmetic_layout = @('tests/scene/test_shop_plate.gd')
     shop_cosmetic_buy = @('tests/unit/test_shop_app_purchase_bridge.gd')
     shop_cosmetic_supportz = @('tests/unit/test_shop_app_purchase_bridge.gd')
-    shop_cosmetic_legacy = @('tests/integration/test_minesweeper_shop_transaction.gd')
     shop_cosmetic_blank = @('tests/scene/test_shop_blank_rendered.gd')
     shop_cosmetic_journey = @('tests/ui/render_shop_cosmetics_create.gd')
 
@@ -156,7 +155,6 @@ $suites = @{
         'tests/unit/test_profile_presentation_chronology.gd'
         'tests/unit/test_profile_dating_attempts.gd'
         'tests/unit/test_profile_pair_form_witness.gd'
-        'tests/unit/test_contact_invitation_state.gd'
         'tests/unit/test_seven_day_calendar.gd'
         'tests/unit/test_pair_deck_draw.gd'
         'tests/unit/test_save_migrations.gd'
@@ -176,7 +174,6 @@ $suites = @{
         'tests/unit/test_gallery_record_paper.gd'
         'tests/integration/test_gallery_version_register.gd'
         'tests/integration/test_gallery_navigation.gd'
-        'tests/integration/test_gallery_replay_status.gd'
         'tests/integration/test_gallery_record_metadata.gd'
         'tests/integration/test_gallery_art_placements.gd'
         'tests/unit/test_ending_completion_durability.gd'
@@ -225,7 +222,6 @@ $suites = @{
         'tests/scene/test_shop_card.gd'
         'tests/scene/test_shop_plate.gd'
         'tests/integration/test_shop_desktop_host.gd'
-        'tests/integration/test_minesweeper_shop_transaction.gd'
         'tests/unit/test_minesweeper_shop_purchase_participant.gd'
     )
     desktop = @(
@@ -275,7 +271,6 @@ $suites = @{
         'tests/integration/test_restore_preserves_current_profile.gd'
         'tests/integration/test_restore_production_adapters.gd'
         # Retired motivation transactions remain in the original fixture; current scene create/Load has its own paired suite.
-        'tests/integration/test_desktop_first_reveal_adapter.gd'
         'tests/unit/test_save_manager_checkpoint_port.gd'
         'tests/unit/test_checkpoint_validation_reuse.gd'
         'tests/unit/test_checkpoint_preparation_retry.gd'
@@ -299,7 +294,6 @@ $suites = @{
         'tests/unit/test_hospital_presentation_port.gd'
         'tests/unit/test_dialogic_presentation_owner_adapter.gd'
         'tests/integration/test_hospital_reading_session_runtime.gd'
-        'tests/unit/test_frozen_replay_context.gd'
         'tests/unit/test_minesweeper_delivery_notice.gd'
         'tests/unit/test_narrative_caption_ledger.gd'
         'tests/unit/test_solo_reading_session.gd'
@@ -307,7 +301,6 @@ $suites = @{
         'tests/integration/test_solo_authored_selector_witness.gd'
         'tests/integration/test_solo_authored_selector_runtime.gd'
         'tests/integration/test_dialogic_caption_variant_witness.gd'
-        'tests/integration/test_gallery_caption_collection.gd'
         'tests/integration/test_dialogic_next_traversal.gd'
         'tests/integration/test_dialogic_skip.gd'
         'tests/integration/test_dialogic_live_admission.gd'
@@ -330,7 +323,6 @@ $suites = @{
         'tests/integration/test_dating_caption_style.gd'
         'tests/unit/test_scene_art_bindings.gd'
         'tests/unit/test_production_pause_controller.gd'
-        'tests/scene/test_hospital_scene.gd'
         'tests/unit/test_day7_font_preferences.gd'
         'tests/unit/test_gallery_replay_owner.gd'
     )
@@ -385,7 +377,6 @@ $methodFilters = @{
     shop_cosmetic_layout = 'test_every_locale_and_size_keeps_full_catalog_inside_the_plate'
     shop_cosmetic_buy = 'test_buy_control_dispatches_selected_quantity_and_refreshes_the_catalog'
     shop_cosmetic_supportz = 'test_supportz_activation_asks_price_only_and_yes_purchases_once'
-    shop_cosmetic_legacy = 'test_current_cosmetics_use_ordinary_inventory_without_a_note_catalogue'
 }
 if ($methodFilters.ContainsKey($Suite)) { $arguments += "-gunit_test_name=$($methodFilters[$Suite])" }
 # Creator and loader must share storage but never a process/registration registry.
@@ -422,7 +413,7 @@ if ($contentUpdate) {
         if (Test-Path -LiteralPath $proofPath) { Remove-Item -LiteralPath $proofPath -Force }
     }
 }
-if ($Suite -in @('reading_delivery', 'scene_shop_checkpoint', 'scene_inline_presentation', 'scene_inline_audio_transition', 'scene_inline_audio', 'scene_inline_audio_transport', 'bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'scene_controls_localization', 'save_ink_journey', 'save_ink_pixels', 'save_ink_backup_refresh', 'scene_transition_pixels', 'scene_transition_journey', 'scene_transition_auto', 'scene_transition_reduced', 'shop_cosmetic_unit', 'shop_cosmetic_layout', 'shop_cosmetic_buy', 'shop_cosmetic_supportz', 'shop_cosmetic_legacy', 'shop_cosmetic_blank', 'shop_cosmetic_journey', 'self_talk_runtime', 'self_talk_ui', 'self_talk_skip', 'self_talk_journey', 'self_talk_review', 'self_talk_transport', 'named_presentation', 'scene_content_contracts', 'scene_contacts', 'scene_passage_connected', 'scene_audio_connected', 'scene_native_restore', 'scene_owner_composition', 'scene_later_caption', 'scene_caption_challenge', 'scene_story_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_desktop_first_reveal', 'current_quick_load', 'scene_direct_controls', 'scene_multiple_thoughts', 'scene_challenge_recall', 'scene_same_day_supportz')) { $extra.Rendered = $true }
+if ($Suite -in @('reading_delivery', 'scene_shop_checkpoint', 'scene_inline_presentation', 'scene_inline_audio_transition', 'scene_inline_audio', 'scene_inline_audio_transport', 'bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'scene_controls_localization', 'save_ink_journey', 'save_ink_pixels', 'save_ink_backup_refresh', 'scene_transition_pixels', 'scene_transition_journey', 'scene_transition_auto', 'scene_transition_reduced', 'shop_cosmetic_unit', 'shop_cosmetic_layout', 'shop_cosmetic_buy', 'shop_cosmetic_supportz', 'shop_cosmetic_blank', 'shop_cosmetic_journey', 'self_talk_runtime', 'self_talk_ui', 'self_talk_skip', 'self_talk_journey', 'self_talk_review', 'self_talk_transport', 'named_presentation', 'scene_content_contracts', 'scene_contacts', 'scene_passage_connected', 'scene_audio_connected', 'scene_native_restore', 'scene_owner_composition', 'scene_later_caption', 'scene_caption_challenge', 'scene_story_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_desktop_first_reveal', 'current_quick_load', 'scene_direct_controls', 'scene_multiple_thoughts', 'scene_challenge_recall', 'scene_same_day_supportz')) { $extra.Rendered = $true }
 if ($loadScripts.ContainsKey($Suite)) {
     $loadScript = $loadScripts[$Suite]
     if (-not (Test-Path -LiteralPath (Join-Path $repositoryRoot $loadScript))) { throw "Requested test does not exist: $loadScript" }

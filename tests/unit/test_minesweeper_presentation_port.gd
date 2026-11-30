@@ -7,7 +7,7 @@ var _input_fixture: RefCounted
 const PORT := preload("res://scripts/application/minesweeper/MinesweeperPresentationPort.gd")
 const GRID := preload("res://scripts/ui/minesweeper/MinesweeperGrid.gd")
 const WORKSHEET := preload("res://scripts/ui/minesweeper/MinesweeperWorksheet.gd")
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
 const STATE_PORT := preload("res://tests/support/FakeDesktopBoardStatePort.gd")
 const CHECKPOINT_PORT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
 const GENERATION_PORT := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
@@ -653,7 +653,7 @@ func test_preparation_parking_refuses_owner_recovery_without_allocation() -> voi
 	state_port.latch_fatal_for_test({"code": &"injected_recovery"})
 	assert_false(port.can_park_preparation(started.value.revision))
 	assert_false(port.set_foreground(false, started.value.revision).ok)
-	assert_eq(coordinator._board_state.capture(), before)
+	assert_eq(coordinator._board_state.read_state(), before)
 	assert_eq(generation.call_log, calls)
 	assert_eq(root_store.next_counter, counter)
 

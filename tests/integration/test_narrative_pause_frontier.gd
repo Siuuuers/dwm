@@ -4,8 +4,8 @@ extends "res://addons/gut/test.gd"
 ## and mounted Load use synthetic text on a test-owned timeline.
 
 const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
-const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
+const RUNTIME_ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const PHYSICAL_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const COORDINATOR := preload("res://scripts/application/lifecycle/ApplicationLifecycleCoordinator.gd")
 const PRODUCTION_PAUSE := preload("res://scripts/application/lifecycle/ProductionPauseController.gd")
@@ -15,7 +15,7 @@ const PROFILE_OWNER := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION_OWNER := preload("res://autoload/LocalizationManager.gd")
 const MEMORY_STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FAKE_FILES := preload("res://tests/support/FakeFileOps.gd")
-const HOSPITAL_SCENE := preload("res://scripts/ui/HospitalScene.gd")
+const HOSPITAL_SCENE := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 const CAPTION_SCENE := preload("res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn")
 const LAYER := "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd"
 const TIMELINE_ID := "hospital.faint"

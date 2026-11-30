@@ -39,7 +39,7 @@ func test_current_discriminators_round_trip_with_matching_scene_versions() -> vo
 		assert_eq(built.value.slot_id, row[1])
 		assert_true(SCHEMA.validate(StrictJson.parse_object(JSON.stringify(built.value)).value).ok)
 
-func test_build_normalizes_engine_text_and_detaches_current_bundle() -> void:
+func test_build_normalizes_engine_text_and_shares_untouched_gameplay() -> void:
 	var current := _bundle()
 	current.snapshot.desktop.board.phase = &"NONE"
 	var built: Dictionary = SCHEMA.build(&"quick", null, &"quick", current, [])
@@ -48,8 +48,8 @@ func test_build_normalizes_engine_text_and_detaches_current_bundle() -> void:
 	assert_eq(typeof(built.value.current_snapshot.snapshot.schema_version), TYPE_INT)
 	assert_eq(typeof(built.value.current_snapshot.snapshot.desktop.board.phase), TYPE_STRING)
 	assert_eq(typeof(current.snapshot.desktop.board.phase), TYPE_STRING_NAME)
-	current.snapshot.gameplay.story_flags["TEST.after_build"] = true
-	assert_false(built.value.current_snapshot.snapshot.gameplay.story_flags.has("TEST.after_build"))
+	assert_true(is_same(built.value.current_snapshot.snapshot.gameplay, current.snapshot.gameplay))
+	assert_false(is_same(built.value.current_snapshot.snapshot.desktop.board, current.snapshot.desktop.board))
 
 func test_owned_snapshot_build_matches_independent_document_validation() -> void:
 	var current := _bundle()
@@ -67,10 +67,10 @@ func test_owned_snapshot_build_matches_independent_document_validation() -> void
 	assert_eq(encoded.value, WRITER.stringify(full.value).value)
 	assert_true(SCHEMA.validate(StrictJson.parse_object(encoded.value).value).ok)
 	assert_true(is_same(owned.value.current_snapshot.snapshot, checked.value.candidate))
-	source.gameplay.story_flags["TEST.after_build"] = true
-	assert_false(owned.value.current_snapshot.snapshot.gameplay.story_flags.has("TEST.after_build"))
+	assert_true(is_same(checked.value.candidate, source))
+	assert_true(is_same(owned.value.current_snapshot.snapshot.gameplay, source.gameplay))
 
-func test_scene_journal_remains_detached_and_supports_outgoing_validation() -> void:
+func test_scene_journal_shares_the_validated_snapshot_and_supports_outgoing_validation() -> void:
 	var first := _bundle(2)
 	var current := _bundle(3)
 	var built: Dictionary = SCHEMA.build(&"autosave", null, &"automatic", current, [first])
@@ -78,8 +78,19 @@ func test_scene_journal_remains_detached_and_supports_outgoing_validation() -> v
 	if not built.ok: return
 	assert_true(SCHEMA.validate(built.value).ok)
 	assert_true(SCHEMA.validate_outgoing(built.value, [first]).ok)
-	first.snapshot.gameplay.story_flags["TEST.after_build"] = true
-	assert_false(built.value.recovery_journal[0].snapshot.gameplay.story_flags.has("TEST.after_build"))
+	assert_true(is_same(built.value.recovery_journal[0].snapshot, first.snapshot))
+
+func test_integral_float_normalization_forks_only_changed_paths_and_preserves_float_array_types() -> void:
+	var run := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+	var decimals: Array[float] = [1.0, 2.5]
+	var source := {"dirty": [decimals], "pristine": {"numbers": [1, 2.5]}}
+	var result: Dictionary = run._normalize_integral_floats(source)
+	assert_true(is_same(result.pristine, source.pristine))
+	assert_true(is_same(run._normalize_integral_floats(result), result))
+	assert_false(is_same(result.dirty, source.dirty))
+	assert_eq(typeof(result.dirty[0][0]), TYPE_INT)
+	assert_eq(typeof(result.dirty[0][1]), TYPE_FLOAT)
+	assert_eq(typeof(decimals[0]), TYPE_FLOAT)
 
 func test_normalize_engine_text_returns_stringname_free_subtrees_by_identity() -> void:
 	# A3: _normalize_engine_text rebuilds the whole current bundle AND the whole recovery journal on

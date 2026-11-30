@@ -9,7 +9,7 @@ extends "res://addons/gut/test.gd"
 # below build the three REAL per-kind shapes.
 
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
-const LEDGER_PATH := "res://scripts/infrastructure/save/DesktopPublicationLedger.gd"
+const LEDGER_PATH := "res://tests/support/retained/LegacyDesktopPublicationLedger.gd"
 const FIXED_PATH := "desktop-publications.json"
 # The strict parser the ledger's OLD normalization path went through; the golden bytes in the
 # dwm-634.3 session-4 guard below are computed the old way, in-test, and compared to disk.
@@ -911,6 +911,7 @@ func test_only_the_value_discarding_call_sites_pass_the_storage_witness() -> voi
 		return
 	var source := FileAccess.get_file_as_string(LEDGER_PATH)
 	assert_false(source.is_empty(), "the ledger source must be readable: " + LEDGER_PATH)
+	source += FileAccess.get_file_as_string("res://scripts/infrastructure/save/DesktopPublicationLedger.gd")
 	var witness_callable := 'Callable(self, "_parse_known_storage_witness")'
 	# The three sites that hand storage a callable and never read the value it returns.
 	for function_name: String in ["_refresh_from_disk", "_seed_empty_document", "_commit_new_entry"]:

@@ -121,7 +121,7 @@ static func entry_record_view(entry_id: String) -> Dictionary:
 static func validate(signature: Dictionary) -> Dictionary:
 	var identity := signature_id(signature)
 	if not identity.ok: return identity
-	return _ok({"signature": signature.duplicate(true), "signature_id": identity.value})
+	return _ok({"signature": signature, "signature_id": identity.value})
 
 static func signature_id(signature: Dictionary) -> Dictionary:
 	if not _exact(signature, ["entry_id", "fields", "schema_version"]) \

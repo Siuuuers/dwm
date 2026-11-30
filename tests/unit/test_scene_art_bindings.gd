@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 
 const ART := preload("res://scripts/data/ArtManifest.gd")
 const VIEW := preload("res://scripts/ui/art/SceneArtView.gd")
-const HOSPITAL := preload("res://scripts/ui/HospitalScene.gd")
+const HOSPITAL := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 
 class ViewProfile extends RefCounted:
@@ -24,19 +24,6 @@ class ViewProfile extends RefCounted:
 		preference_changed.emit(path, value)
 
 var _profile: ViewProfile
-
-class PhysicalPort extends RefCounted:
-	func begin(_request: Dictionary) -> Dictionary: return {"ok": true}
-	func complete(_request: Dictionary) -> Dictionary: return {"ok": true}
-	func pull_physical(_command: Dictionary) -> Dictionary:
-		var cells: Array = []
-		for index: int in range(324):
-			cells.append({"index": index, "face": "covered", "mark": "none", "number": 0,
-				"bracketed": false, "inspectable": false, "pressable": false, "actions": []})
-		return {"ok": true, "value": {"phase": "pre_challenge", "host": "canonical_solo",
-			"board": {"width": 18, "height": 18, "revision": 0, "mine_estimate": null,
-				"terminal": false, "custody": true, "cells": cells},
-			"special_mine_visible": false, "special_mine_enabled": false}}
 
 func before_each() -> void:
 	_profile = ViewProfile.new()
@@ -283,20 +270,6 @@ func test_group_entry_with_one_portrait_uses_the_group_preference() -> void:
 	assert_eq(_profile.values[&"preferences.display.dating_solo_portrait_width"], 400)
 	view.configure_entry("dating.solo.priscilla.day1.pre_challenge")
 	assert_eq(view.get_portrait_width(), 400.0, "switching kind with the same portrait count rereads its own width")
-
-func test_ordinary_hospital_host_preserves_command_without_a_notice_button() -> void:
-	var port := PhysicalPort.new()
-	var scene: Control = load("res://scenes/hospital/HospitalScene.tscn").instantiate()
-	var command := {"context": {"kind": "hospital", "day": 2, "source_entry_ids": [], "miss_receipt_ids": []}}
-	assert_true(scene.configure_presentation(port, command).ok)
-	add_child_autofree(scene)
-	await get_tree().process_frame
-	assert_true(scene.is_presentation_configured())
-	assert_eq(scene.get_presentation_projection(), command)
-	assert_eq(HOSPITAL.art_participants({}, command.context), [])
-	assert_true(scene.find_children("*", "Button", true, false).is_empty(),
-		"shared Dialogic playback owns advance; Hospital adds no separate dismissal")
-
 
 func test_hospital_requires_this_days_exact_saved_witness_sources() -> void:
 	var context := {"kind": "hospital", "day": 2, "source_entry_ids": ["accepted.2"], "miss_receipt_ids": ["miss.2"]}

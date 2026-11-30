@@ -12,15 +12,11 @@ const DIALOGUE_LIBRARY := preload("res://scripts/ui/gallery/DialogueLibrary.gd")
 const REPLAY_OWNER := preload("res://scripts/application/ending/GalleryReplayOwner.gd")
 const RECORD_CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
 const STATUS_FALLBACK := {
-	"gallery.history.added": "New dialogue added to History",
-	"gallery.history.failed": "History could not be updated",
-	"gallery.history.uncertain": "History update could not be confirmed",
 	"gallery.replay.playing": "Playing this record. Return stops replay.",
 	"gallery.replay.failed": "This record could not play. Please try again.",
 	"gallery.replay.start_failed": "Replay did not begin",
 	"gallery.replay.unavailable": "This replay is unavailable.",
 	"gallery.retry": "Retry",
-	"gallery.replay.unreached": "No exact presentation is recorded for replay yet.",
 	"gallery.record.unavailable": "Unavailable record",
 	"gallery.archive.unavailable": "Gallery is unavailable.",
 	"gallery.empty": "No records are filed here yet.",
@@ -37,7 +33,6 @@ var _profile: Object
 var _router: Object
 var _localization: Node
 var _status_key := ""
-var _history_status := ""
 var _replay_return_context: Dictionary = {}
 var _profile_refresh_pending := false
 var _retry_signature_id := ""
@@ -225,7 +220,6 @@ func _reveal_paper_action(control: Control) -> void:
 
 func open_in_title_host() -> void:
 	if _replay_owner != null and _replay_owner.is_playing(): return
-	_history_status = ""
 	_replay_return_context = {}
 	show()
 	_announced_empty = false
@@ -243,7 +237,6 @@ func close_for_title_host() -> bool:
 		var closed: Dictionary = _replay_owner.close()
 		if not closed.get("ok", false) or not _selected_id.begins_with("dating."):
 			return false
-	_history_status = ""
 	_replay_return_context = {}
 	_retry_signature_id = ""
 	_set_replay_status("")
@@ -281,7 +274,6 @@ func _refresh_tiles() -> void:
 		_profile_refresh_pending = true
 		return
 	if not is_instance_valid(_ending_tile_grid): return
-	var retained_history_status := _history_status
 	var retained_return_context := _replay_return_context
 	var previous_id := _selected_id
 	var previous_offset := _index_offset
@@ -319,7 +311,6 @@ func _refresh_tiles() -> void:
 			for entry_id: String in reached.value.entry_ids:
 				if entry_id not in record_ids: record_ids.append(entry_id)
 	_set_replay_status("gallery.empty" if record_ids.is_empty() else "")
-	_replay_button.visible = not record_ids.is_empty()
 	for ending_id: String in record_ids:
 		var tile := RECORD.new()
 		tile.focus_mode = Control.FOCUS_ALL
@@ -367,9 +358,6 @@ func _refresh_tiles() -> void:
 				break
 
 	_replay_return_context = retained_return_context
-	if not retained_history_status.is_empty():
-		_history_status = retained_history_status
-		_set_replay_status(retained_history_status)
 
 func _focus_return() -> void:
 	if is_visible_in_tree() and _return_button.focus_mode != Control.FOCUS_NONE:
@@ -391,7 +379,6 @@ func _select_record(tile: Button, refresh_selected: bool = true, reveal: bool = 
 	if _replay_owner != null and _replay_owner.is_playing(): return
 	var changed := _selected_id != str(tile.get_meta(&"gallery_record_id"))
 	if not changed and not refresh_selected: return
-	_history_status = ""
 	_replay_return_context = {}
 	if changed: _retry_signature_id = ""
 	_selected_id = tile.get_meta(&"gallery_record_id")
@@ -461,8 +448,7 @@ func _refresh_replay_selection() -> void:
 		_set_replay_status("gallery.replay.start_failed")
 	else:
 		_retry_signature_id = ""
-		var key := "gallery.replay.playing" if _replay_owner != null and _replay_owner.is_playing() else ""
-		_set_replay_status(key if not _versions.is_empty() else ("gallery.replay.unreached" if _replay_owner != null else "gallery.record.unavailable"))
+		_set_replay_status("gallery.replay.playing" if _replay_owner.is_playing() else "")
 
 func _clear_replay_versions() -> void:
 	_retry_signature_id = ""
@@ -478,7 +464,8 @@ func _clear_replay_versions() -> void:
 
 func _sync_replay_controls() -> void:
 	var playing: bool = _replay_owner != null and _replay_owner.is_playing()
-	_replay_button.disabled = playing or _versions.is_empty() or _status_key in ["gallery.record.unavailable", "gallery.replay.unavailable"]
+	_replay_button.visible = REPLAY_OWNER.PASSAGES.valid_id(_selected_id)
+	_replay_button.disabled = not _replay_button.visible or playing or _versions.is_empty() or _status_key in ["gallery.record.unavailable", "gallery.replay.unavailable"]
 	_replay_button.focus_mode = Control.FOCUS_NONE if _replay_button.disabled else Control.FOCUS_ALL
 	_version_selector.disabled = playing
 	_version_selector.focus_mode = Control.FOCUS_ALL if _version_selector.visible and not playing else Control.FOCUS_NONE
@@ -491,10 +478,7 @@ func _sync_replay_controls() -> void:
 
 func _on_version_selected(index: int) -> void:
 	if index < 0 or index >= _versions.size() or (_replay_owner != null and _replay_owner.is_playing()): return
-	var clear_history := not _history_status.is_empty()
-	_history_status = ""
 	_replay_return_context = {}
-	if clear_history: _set_replay_status("")
 	if str(_versions[index].signature_id) == _selected_signature_id():
 		return
 	_retry_signature_id = ""
@@ -523,7 +507,6 @@ func _selected_signature_id() -> String:
 func _on_replay_pressed() -> void:
 	if _replay_button.disabled or _replay_owner == null or _replay_owner.is_playing() or _selected_signature_id().is_empty(): return
 	var signature_id := _selected_signature_id()
-	_history_status = ""
 	_replay_return_context = {"record": _selected_id, "signature": signature_id,
 		"index": _index_offset, "paper": _record_paper.scroll_offset}
 	_replay_return_hidden = _replay_button.has_focus() and not _replay_button.has_focus(true)
@@ -542,14 +525,9 @@ func _on_replay_pressed() -> void:
 func _on_replay_finished(result: Dictionary) -> void:
 	if not is_node_ready(): return
 	_retry_signature_id = ""
-	if result.get("retained", false):
-		_history_status = "gallery.history." + str(result.history_status)
-		_set_replay_status(_history_status)
-		return
 	if _profile_refresh_pending:
 		_profile_refresh_pending = false
 		_refresh_tiles()
-	_history_status = "gallery.history.added" if result.get("history_added", false) else ""
 	var start_failure: bool = result.get("outcome") == "failed" and result.get("failure_phase") == &"start" \
 		and str(result.get("signature_id", "")) == _selected_signature_id()
 	if start_failure: _retry_signature_id = _selected_signature_id()
@@ -596,11 +574,9 @@ func _valid_snapshot(snapshot: Variant) -> bool:
 func _set_replay_status(key: String) -> void:
 	var replay_had_focus := is_instance_valid(_replay_button) and _replay_button.has_focus()
 	var hide_focus := replay_had_focus and not _replay_button.has_focus(true)
-	if key in ["", "gallery.replay.playing"] and not _history_status.is_empty(): key = _history_status
-	var changed_status := _status_key != key
 	_status_key = key
 	if not is_instance_valid(_replay_status): return
-	_replay_status.accessibility_live = DisplayServer.LIVE_POLITE if changed_status and key.begins_with("gallery.history.") else DisplayServer.LIVE_OFF
+	_replay_status.accessibility_live = DisplayServer.LIVE_OFF
 	if key != "gallery.empty": _announced_empty = false
 	if key == "gallery.empty" and not _announced_empty and is_visible_in_tree():
 		_replay_status.text = ""
@@ -618,19 +594,17 @@ func _set_replay_status(key: String) -> void:
 	_refresh_replay_caption()
 	_canvas.replay_start_failed = key == "gallery.replay.start_failed"
 	_canvas.replay_unavailable = key == "gallery.replay.unavailable"
-	_canvas.history_notice = key == "gallery.history.added"
-	_canvas.history_failed = key in ["gallery.history.failed", "gallery.history.uncertain"]
 	_canvas.unavailable_record = key == "gallery.record.unavailable"
 	_sync_replay_controls()
 	_refresh_record_copy()
 	if replay_had_focus and _replay_button.disabled: _on_paper_focus_removed(hide_focus)
-	if key.begins_with("gallery.history.") or _canvas.replay_start_failed or _canvas.replay_unavailable or (not _selected_id.is_empty() and key.begins_with("gallery.replay.")):
+	if _canvas.replay_start_failed or _canvas.replay_unavailable or (not _selected_id.is_empty() and key.begins_with("gallery.replay.")):
 		_replay_status.size = Vector2(360, 0)
 		var status_height := maxf(64.0, ceilf(_replay_status.get_minimum_size().y / 4.0) * 4.0)
 		_replay_status.position = Vector2(408, 600 - status_height / 2.0)
 		_replay_status.size = Vector2(360, status_height)
 		_replay_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_replay_status.add_theme_color_override("font_color", theme.get_color("ink" if key == "gallery.history.added" else "error_ink", "Gallery"))
+		_replay_status.add_theme_color_override("font_color", theme.get_color("error_ink", "Gallery"))
 		_canvas.queue_redraw()
 		return
 	_replay_status.vertical_alignment = VERTICAL_ALIGNMENT_TOP

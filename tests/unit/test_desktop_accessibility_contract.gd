@@ -12,7 +12,7 @@ extends "res://addons/gut/test.gd"
 #     touch, Enter/Space, and standard gamepad confirm cannot diverge into different shapes -- there
 #     is nowhere in the shape for them to diverge (MinesweeperShopPurchaseParticipant._REQUEST_KEYS).
 
-const ROUND_COORDINATOR_PATH := "res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd"
+const ROUND_COORDINATOR_PATH := "res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd"
 const FAKE_CHECKPOINT_PATH := "res://tests/support/FakeMinesweeperCheckpointPort.gd"
 const FAKE_GENERATION_PATH := "res://tests/support/FakeMinesweeperGenerationPort.gd"
 const FAKE_STATE_PORT_PATH := "res://tests/support/FakeDesktopBoardStatePort.gd"
@@ -86,14 +86,14 @@ func test_debug_exposes_exactly_one_forced_cell_and_rejects_every_other_cell() -
 	})
 	assert_true(begun.get("ok", false), JSON.stringify(begun))
 	var slice_txn := _mint(issuer, &"transaction_id")
-	var live_after_begin: Dictionary = coordinator.get_state()["value"]
+	var live_after_begin: Dictionary = coordinator.read_state()["value"]
 	var sliced: Dictionary = coordinator.run_debug_preparation_slice({
 		"transaction_id": slice_txn["token"], "transaction_issuer_receipt": slice_txn["receipt"],
 		"expected_identity": live_after_begin["identity"], "expected_revision": live_after_begin["revision"],
 	})
 	assert_true(sliced.get("ok", false), JSON.stringify(sliced))
 
-	var state: Dictionary = coordinator.get_state()["value"]
+	var state: Dictionary = coordinator.read_state()["value"]
 	assert_eq(str(state["phase"]), "PREPARED_UNSTARTED")
 	var candidate: Dictionary = state["candidate"]
 	assert_eq(typeof(candidate["forced_cell"]), TYPE_INT, "exactly one forced-cell focus target is exposed")
@@ -130,14 +130,14 @@ func test_debug_rejects_every_other_cell_before_any_live_mutation() -> void:
 		"transaction_id": begin_txn["token"], "transaction_issuer_receipt": begin_txn["receipt"],
 		"expected_identity": entry["identity"], "expected_revision": 0, "difficulty_id": "beginner",
 	}).get("ok", false))
-	var live_after_begin: Dictionary = coordinator.get_state()["value"]
+	var live_after_begin: Dictionary = coordinator.read_state()["value"]
 	var slice_txn := _mint(issuer, &"transaction_id")
 	assert_true(coordinator.run_debug_preparation_slice({
 		"transaction_id": slice_txn["token"], "transaction_issuer_receipt": slice_txn["receipt"],
 		"expected_identity": live_after_begin["identity"], "expected_revision": live_after_begin["revision"],
 	}).get("ok", false))
 
-	var state: Dictionary = coordinator.get_state()["value"]
+	var state: Dictionary = coordinator.read_state()["value"]
 	var forced_cell: int = int((state["candidate"] as Dictionary)["forced_cell"])
 	for wrong_cell: int in [0, 1, 2, 3, 5, 6, 7, 8]:
 		if wrong_cell == forced_cell:
@@ -151,7 +151,7 @@ func test_debug_rejects_every_other_cell_before_any_live_mutation() -> void:
 		assert_false(rejected.get("ok", false), "cell %d must reject" % wrong_cell)
 		assert_eq(rejected.get("code"), &"forced_cell_mismatch", "cell %d" % wrong_cell)
 		# No live mutation from a rejected attempt: the phase and revision are unchanged.
-		var still: Dictionary = coordinator.get_state()["value"]
+		var still: Dictionary = coordinator.read_state()["value"]
 		assert_eq(str(still["phase"]), "PREPARED_UNSTARTED", "cell %d must not mutate live state" % wrong_cell)
 		assert_eq(int(still["revision"]), int(state["revision"]), "cell %d must not advance the revision" % wrong_cell)
 

@@ -51,6 +51,8 @@ func setup() -> Dictionary:
 	identity = {}
 	for key: String in ["run_id", "branch_id", "desktop_timeline_generation", "causal_day_instance", "causal_day_instance_issuer_receipt"]:
 		identity[key] = committed.value[key]
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(identity)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(contacts)
 	registration = MANIFEST.scene_registration_fingerprint()
 	return {"ok": true}
 
@@ -67,8 +69,10 @@ func configure_identity_issuer(value: Object) -> Dictionary:
 	return {"ok": value == issuer, "value": {"issuer_instance_id": issuer.get_instance_id()}}
 
 func capture_scene_contact_context() -> Dictionary:
-	return {"ok": true, "value": {"identity": identity.duplicate(true), "scene_occurrence": occurrence,
-		"registration_sha256": registration, "contacts_sha256": STATE._s_hash(contacts)}}
+	var context := {"identity": identity, "scene_occurrence": occurrence,
+		"registration_sha256": registration, "contacts_sha256": STATE._s_hash(contacts)}
+	context.make_read_only()
+	return {"ok": true, "value": context}
 
 func preview_open_contact(friend_id: String, id: String, proof: Dictionary) -> Dictionary:
 	return STATE.prepare_scene_read(contacts, friend_id, id, proof, capture_scene_contact_context().value, issuer)
@@ -107,7 +111,7 @@ func commit_candidate(prepared: Dictionary) -> Dictionary:
 	if not prepared.get("ok", false): return prepared
 	checkpoint_calls += 1
 	if refuse_checkpoint: return {"ok": false, "code": &"TEST.checkpoint_refused"}
-	contacts = prepared.value.candidate.duplicate(true)
+	contacts = prepared.value.candidate
 	return prepared
 
 func make_port() -> RefCounted:

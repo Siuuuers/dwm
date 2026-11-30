@@ -16,6 +16,7 @@ static func configure(passages: Array, registered_beats: Array, checkpoints: Dic
 		condition_labels: Dictionary = {}) -> Dictionary:
 	var prepared := prepare(passages, registered_beats, checkpoints, condition_labels)
 	if not prepared.ok: return prepared
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(prepared.value)
 	_passages = prepared.value.passages
 	_witnesses_by_checkpoint = prepared.value.index
 	_conditions = prepared.value.conditions
@@ -62,11 +63,11 @@ static func prepare(passages: Array, registered_beats: Array, checkpoints: Dicti
 				return {"ok": false, "code": &"library_thought_unpaired"}
 			membership[id] = true
 			entries.append({"witness_id": id, "line_id": entry.beat.line_id, "kind": entry.kind,
-				"text": entry.text.duplicate(), "requirements": entry.get("requirements", {}).duplicate(true)})
+				"text": entry.text, "requirements": entry.get("requirements", {})})
 		index[passage.id] = membership
-		prepared.append({"id": passage.id, "title": passage.title.duplicate(), "entries": entries})
+		prepared.append({"id": passage.id, "title": passage.title, "entries": entries})
 	return {"ok": true, "value": {"passages": prepared, "index": index,
-		"conditions": condition_labels.duplicate(true)}}
+		"conditions": condition_labels}}
 
 
 static func ensure_loaded() -> Dictionary:

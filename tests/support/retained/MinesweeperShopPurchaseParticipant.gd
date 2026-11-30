@@ -6,7 +6,7 @@ const _NOTE_RULES := preload("res://scripts/domain/shop/RunNotePurchaseRules.gd"
 
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const _CAPABILITY_RULES := preload("res://scripts/domain/minesweeper/MinesweeperCapabilityRules.gd")
-const _ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const _ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 
 const _GATE_OWNER := &"causal_transaction"
 const _ACTION_KIND := "shop_purchase"

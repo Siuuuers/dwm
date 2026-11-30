@@ -193,6 +193,8 @@ func _save(prepared: Dictionary) -> Dictionary:
 
 func _assert_real_ack(prepared: Dictionary, published: Dictionary) -> void:
 	var checkpoint: Dictionary = _bridge._scene_stage.transport.narrative_checkpoint
+	assert_same(checkpoint, prepared.value.narrative_checkpoint)
+	assert_true(prepared.value.is_read_only())
 	assert_same(checkpoint, _port._scene_entry.checkpoint)
 	assert_same(_bridge._scene_stage.binding, _port._scene_entry.binding)
 	assert_same(checkpoint.frozen_context, _bridge._scene_stage.candidate_state.ledger.check_session_view(
@@ -346,26 +348,6 @@ func test_real_authority_callbacks_cannot_reenter_acknowledgement_producer() -> 
 	assert_true(_bridge.commit_day_entry(prepared.value).ok)
 	await _settle()
 	_assert_target(prepared, "line.scene.test.a.one")
-	assert_true(_lower.calls.is_empty())
-
-func test_caller_checkpoint_mutation_does_not_change_detached_target() -> void:
-	if not await _start_source(): return
-	var prepared := _prepare()
-	assert_true(prepared.ok, str(prepared))
-	if not prepared.ok: return
-	var original: Dictionary = prepared.duplicate(true)
-	_authority_callback = func() -> void:
-		prepared.value.narrative_checkpoint.content_version = 777
-		prepared.value.narrative_checkpoint.transaction_id = "caller:callback"
-	var published := _save(prepared)
-	assert_true(published.ok, str(published))
-	_authority_callback = Callable()
-	if not published.ok: return
-	assert_ne(prepared.value.narrative_checkpoint, original.value.narrative_checkpoint)
-	_assert_real_ack(original, published)
-	assert_true(_bridge.commit_day_entry(original.value).ok)
-	await _settle()
-	_assert_target(original, "line.scene.test.a.one")
 	assert_true(_lower.calls.is_empty())
 
 func test_consumed_ack_then_native_failure_never_exposes_target_or_touches_disk() -> void:

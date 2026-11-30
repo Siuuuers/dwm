@@ -3,7 +3,7 @@ extends RefCounted
 
 const _STATE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 const _NARRATIVE_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
-const _FROZEN_CONTEXT := preload("res://scripts/narrative/HospitalFrozenContext.gd")
+const _FROZEN_CONTEXT := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 
 const ROUTE_ID := "hospital"
 const CONTEXT_KIND := "hospital"

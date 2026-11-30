@@ -3,7 +3,7 @@ extends "res://addons/gut/test.gd"
 # RED-first via dynamic load so a missing production script fails by assertion, not parse error
 # (dwm-p2r.8, Plan-05 Task 2 Step 2.1/2.2).
 
-const SCHEMA_PATH := "res://scripts/narrative/NarrativeCheckpointSchema.gd"
+const SCHEMA_PATH := "res://tests/support/retained/NarrativeCheckpointSchema.gd"
 const FINGERPRINT := "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 var _schema: GDScript

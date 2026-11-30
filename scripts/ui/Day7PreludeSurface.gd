@@ -84,7 +84,8 @@ func configure(card: Dictionary, acknowledge: Callable, locale: String = "en", p
 	var checked := _validate_card(card)
 	if not checked.ok: return checked
 	_configured = true
-	_card = _detach_card(card)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(card)
+	_card = card
 	_auto_allowed = allow_auto_advance
 	_reset_auto_delay()
 	_acknowledge = acknowledge
@@ -135,7 +136,8 @@ func present_card(card: Dictionary, allow_auto_advance: bool = false) -> Diction
 	if _busy or (not _card.is_empty() and not _accepted): return _fail("prelude_card_still_pending")
 	if not _card.is_empty() and card.receipt.view_token == _card.receipt.view_token: return _fail("prelude_card_identity_mismatch")
 	_retire_input()
-	_card = _detach_card(card)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(card)
+	_card = card
 	_auto_allowed = allow_auto_advance
 	_reset_auto_delay()
 	_advance_retry = Callable()
@@ -252,6 +254,7 @@ func _ready() -> void:
 	_root.add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scene_art = SCENE_ART.new()
+	_scene_art.card_layout = true
 	_scene_art.name = "SceneArt"
 	_root.add_child(_scene_art)
 	_scene_art.hide()
@@ -623,11 +626,6 @@ static func _validate_card(card: Dictionary) -> Dictionary:
 		if fields.entry_role == "echo_fallback" and fields.due_echoes != [{"echo_id": receipt.get("echo_id"),
 			"presentation_atom_id": receipt.get("presentation_atom_id")}]: return _fail("invalid_prelude_context")
 	return {"ok": true}
-
-static func _detach_card(card: Dictionary) -> Dictionary:
-	var detached := card.duplicate(true)
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(detached)
-	return detached
 
 static func _fail(code: String) -> Dictionary:
 	return {"ok": false, "code": StringName(code)}

@@ -126,7 +126,7 @@ static func _normalize_failure(failure: Dictionary) -> Dictionary:
 		return {}
 	if not _details_valid(failure["details"], DETAIL_DEPTH_BUDGET):
 		return {}
-	normalized["details"] = (failure["details"] as Dictionary).duplicate(true)
+	normalized["details"] = failure["details"]
 	return normalized
 
 static func _details_valid(value: Variant, depth: int) -> bool:

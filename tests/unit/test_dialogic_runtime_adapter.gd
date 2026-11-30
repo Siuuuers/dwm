@@ -151,15 +151,14 @@ func test_capture_and_restore_state_roundtrip() -> void:
 	assert_true(adapter.restore_captured_state(backup["value"]["backup"]).get("ok", false), "restore ok")
 
 
-func test_halt_ends_timeline_and_returns_error() -> void:
+func test_halt_ends_timeline() -> void:
 	if _adapter_script == null:
 		return
 	var fake: Node = autofree(FAKE.new())
 	var adapter: Object = _new_adapter()
 	adapter.bind_runtime(fake)
 	adapter.start_timeline("res://x.dtl", 0)
-	var result: Dictionary = adapter.halt_with_error({"reason": "bad_event"})
-	assert_false(result.get("ok", true), "halt returns an error result")
+	adapter.halt_with_error({"reason": "bad_event"})
 	assert_true("end_timeline:true" in fake.calls, "halt ends the timeline")
 
 

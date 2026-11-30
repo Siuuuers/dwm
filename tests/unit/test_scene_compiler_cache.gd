@@ -98,16 +98,16 @@ func test_resource_type_is_checked_once_per_physical_revision_across_entries() -
 	assert_eq(refused.code, &"scene_programme_unavailable")
 	assert_eq(_counting_loader.loads, 3, "a replacement of the wrong resource type is rejected")
 
-func test_compiled_values_are_detached_and_follow_physical_source_and_arguments() -> void:
+func test_compiled_values_are_read_only_and_follow_physical_source_and_arguments() -> void:
 	var original := "label cache\n\\TEST first. #id:line.cache.one\nreturn\n"
 	_write(original)
 	var first: Dictionary = ADAPTER.compile_scene_programme(PATH, "cache", ["cache"])
 	assert_true(first.ok)
 	if not first.ok: return
-	var pristine: Dictionary = first.duplicate(true)
-	first.value.nodes.clear()
+	var pristine := first
+	assert_true(first.value.nodes.is_read_only())
 	assert_eq(ADAPTER.compile_scene_programme(PATH, "cache", ["cache"]), pristine,
-		"caller mutation cannot poison a later proof")
+		"compiled nodes remain stable for the same source")
 	var changed_markers: Dictionary = ADAPTER.compile_scene_programme(PATH, "cache", ["cache"],
 		[{"label": "missing", "marker_id": "missing"}])
 	assert_false(changed_markers.ok, "marker arguments are not interchangeable")
@@ -334,11 +334,11 @@ func test_prepared_configuration_shares_frozen_data_but_not_reading_progress() -
 	var compiled := ADAPTER.compile_scene_programme(PATH, programme.entry_id, labels, programme.markers)
 	assert_true(compiled.ok)
 	if not compiled.ok: return
-	var pristine: Dictionary = compiled.duplicate(true)
-	compiled.value.nodes[0]["caller_mutation"] = true
-	compiled.value.nodes.clear()
+	var pristine := compiled
+	assert_true(compiled.value.nodes.is_read_only())
+	assert_true(compiled.value.nodes[0].is_read_only())
 	assert_eq(ADAPTER.compile_scene_programme(PATH, programme.entry_id, labels, programme.markers), pristine,
-		"freezing prepared data must not freeze or alias public compiler results")
+		"repeated queries return the same compiled programme")
 	assert_eq(first._scene_nodes[programme.entry_id], pristine.value.nodes)
 	assert_eq(second._scene_nodes[programme.entry_id], pristine.value.nodes)
 
@@ -387,10 +387,10 @@ func test_prepared_configuration_follows_selected_registration_identity() -> voi
 	assert_true(MANIFEST.configure_test_scene_registration(bundle).ok)
 	var replacement := SESSION.new()
 	assert_true(replacement.configure_scene().ok)
-	assert_eq(first.fingerprint, replacement.fingerprint, "equal content is not equal selected-registration lifetime")
-	assert_false(is_same(first._scene_bundle, replacement._scene_bundle))
-	assert_false(is_same(first._scene_registration, replacement._scene_registration))
-	assert_false(is_same(first._scene_nodes, replacement._scene_nodes))
+	assert_eq(first.fingerprint, replacement.fingerprint, "identical registered content has the same fingerprint")
+	assert_true(is_same(first._scene_bundle, replacement._scene_bundle))
+	assert_true(is_same(first._scene_registration, replacement._scene_registration))
+	assert_false(is_same(first._scene_nodes, replacement._scene_nodes), "each session owns its populated programme map")
 	inner.restore()
 	var restored := SESSION.new()
 	assert_true(restored.configure_scene().ok)
@@ -553,9 +553,10 @@ func test_lazy_runtime_entries_share_parse_until_registration_changes_and_bypass
 	assert_true(MANIFEST.configure_test_scene_registration(bundle).ok)
 	ADAPTER._scene_compile_cache.erase(PATH)
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, first.entry_id, first.markers).ok)
-	assert_false(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH].timeline),
-		"new selected registration cannot retain the prior native parse")
-	assert_eq(ADAPTER._scene_runtime_programmes.keys(), [first.entry_id])
+	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH].timeline),
+		"the same immutable registration retains its native parse")
+	assert_true(ADAPTER._scene_runtime_programmes.has(first.entry_id))
+	assert_true(ADAPTER._scene_runtime_programmes.has(second.entry_id))
 	inner.restore()
 
 func test_context_registry_shares_frozen_records() -> void:

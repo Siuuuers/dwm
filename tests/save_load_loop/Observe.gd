@@ -95,7 +95,7 @@ func _exercise_loop(menu: Node, bootstrap: Node) -> void:
 	var graph: Dictionary = bootstrap.get_desktop_contract_state()
 	var board: Object = instance_from_id(int(graph.board_state_instance_id))
 	var consequence: Object = instance_from_id(int(graph.consequence_state_instance_id))
-	_check(snapshot.desktop.board == board.capture() and snapshot.desktop.consequence == consequence.capture().value.state, "Saved desktop equals the actual retained board and consequence owners")
+	_check(snapshot.desktop.board == board.read_state() and snapshot.desktop.consequence == consequence.capture().value.state, "Saved desktop equals the actual retained board and consequence owners")
 	var issuer: Object = instance_from_id(int(graph.issuer_instance_id))
 	var issued: Dictionary = issuer.issue(&"transaction_id")
 	if not _check(issued.get("ok", false), "Production identity owner issues the test transaction ID"):

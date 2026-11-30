@@ -505,10 +505,9 @@ func _await_scene_backup_load(pending: Dictionary) -> Dictionary:
 		result = _services.saves.retry_scene_activation(operation_id)
 	_scene_load_waiting = false
 	if not result.get("ok", false):
-		result = result.duplicate(true)
-		result["recovery_required"] = true
-		result["transaction_id"] = operation_id
-		return result
+		var recovery := result.merged({"recovery_required": true, "transaction_id": operation_id}, true)
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(recovery)
+		return recovery
 	var acknowledged: Dictionary = _services.saves.capture_scene_restore_activation(operation_id)
 	var live: Dictionary = _services.game_state.capture_live_session()
 	if not acknowledged.get("ok", false) or not live.get("ok", false) \

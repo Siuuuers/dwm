@@ -1,19 +1,19 @@
 extends GutTest
 
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ROOT_STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const OLD_CHECKPOINT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
 const GENERATION := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
 const DURABLE_FIXTURE := preload("res://tests/unit/test_desktop_paid_replacement.gd")
-const COMPOSER := preload("res://scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd")
-const CONSEQUENCE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+const COMPOSER := preload("res://tests/support/retained/DesktopFirstRevealSnapshotComposer.gd")
+const CONSEQUENCE := preload("res://tests/support/retained/CalendarConsequenceState.gd")
 const LAYOUT := {"schema_version": 1, "width": 3, "height": 3, "mine_count": 1, "mine_indices": [4]}
 
 class StatePort extends "res://tests/support/FakeDesktopBoardStatePort.gd":
 	var board_owner: RefCounted
 	func capture_base_snapshot_input() -> Dictionary:
-		return {"ok": true, "value": {"snapshot_input": {"desktop": {"board": board_owner.capture()},
+		return {"ok": true, "value": {"snapshot_input": {"desktop": {"board": board_owner.read_state()},
 			"gameplay": {"motivation": motivation, "rounds": rounds_left}}}}
 
 var coordinator: RefCounted

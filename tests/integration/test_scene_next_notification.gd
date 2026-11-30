@@ -5,7 +5,7 @@ const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const FIXTURE := preload("res://tests/support/SceneNextNotificationFixture.gd")
 const OP := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 const EVENT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 
 var _retained_contexts: RefCounted
 
@@ -21,26 +21,26 @@ func _plan(session: RefCounted) -> Dictionary:
 func _receipt(plan: Dictionary) -> Dictionary:
 	var envelope: Dictionary = plan.destination.semantic.duplicate(true)
 	envelope["playback_token"] = "fixture.live"
-	return EVENT.make_receipt(envelope, plan.destination.anchor)
+	return EVENT.inspect_notification_receipt(envelope, plan.destination.anchor)
 
 func test_v4_physical_admission_preserves_owner_checks_and_saved_bytes() -> void:
 	var session: RefCounted = FIXTURE.started()
 	var plan := _plan(session)
 	assert_true(plan.ok, str(plan))
 	if not plan.ok: return
-	var source: Dictionary = OP.project(plan.value, "source").value
-	var marker: Dictionary = OP.project(plan.value, "destination").value
+	var source: Dictionary = OP.project_view(plan.value, "source").value
+	var marker: Dictionary = OP.project_view(plan.value, "destination").value
 	assert_true(session.restore(marker, FIXTURE.ENTRY).ok)
 	var next: Dictionary = session.prepare_marker_next(marker.frontier, func(_variant: Dictionary) -> bool: return false)
 	assert_true(next.ok, str(next))
 	if not next.ok: return
-	var later: Dictionary = OP.project(next.value, "destination").value
+	var later: Dictionary = OP.project_view(next.value, "destination").value
 	assert_true(session.restore(later, FIXTURE.ENTRY).ok)
 	var completed: Dictionary = session.prepare_marker_next(later.frontier, func(_variant: Dictionary) -> bool: return false)
 	assert_true(completed.ok, str(completed))
 	if not completed.ok: return
 	var states: Array = [OP.without_operation_view(source), source, marker,
-		OP.project(next.value, "source").value, later, OP.project(completed.value, "destination").value]
+		OP.project_view(next.value, "source").value, later, OP.project_view(completed.value, "destination").value]
 	for reading: Dictionary in states:
 		var snapshot: Dictionary = FIXTURE.BASE.snapshot()
 		snapshot.narrative_checkpoint.reading_session = reading.duplicate(true)
@@ -78,13 +78,12 @@ func test_first_marker_stops_before_any_later_witness_query_or_caption_publicati
 	assert_eq(plan.value.traversed_captions, [])
 	assert_eq(queried, [], "even a previously witnessed SECOND cannot cross this marker")
 	assert_eq(session.ledger.snapshot(), before, "planning is detached")
-	var projected: Dictionary = OP.project(plan.value, "destination")
+	var projected: Dictionary = OP.project_view(plan.value, "destination")
 	assert_true(projected.ok, str(projected))
 	assert_eq(projected.value.boundary, "notification")
 	assert_eq(projected.value.ledger, before, "the marker is not a History caption")
 	assert_true(session.validate_saved(projected.value, FIXTURE.ENTRY).ok)
-	projected.value.frontier.anchor.clear()
-	projected.value.ledger.captions.clear()
+	assert_same(projected.value.frontier.anchor, plan.value.destination.anchor)
 	assert_false(plan.value.destination.anchor.is_empty())
 	assert_eq(plan.value.source_reading.ledger, before)
 	assert_eq(projected.value.next_operation.plan, plan.value)
@@ -96,7 +95,7 @@ func test_notification_restore_requires_exact_receipt_then_next_reaches_second_o
 	var plan := _plan(session)
 	assert_true(plan.ok, str(plan))
 	if not plan.ok: return
-	var saved: Dictionary = OP.project(plan.value, "destination").value
+	var saved: Dictionary = OP.project_view(plan.value, "destination").value
 	var receipt := _receipt(plan.value)
 	assert_true(receipt.ok, str(receipt))
 	if not receipt.ok: return
@@ -113,7 +112,7 @@ func test_notification_restore_requires_exact_receipt_then_next_reaches_second_o
 	if not resumed.ok: return
 	assert_eq(resumed.value.destination.kind, "line")
 	assert_eq(resumed.value.destination.caption.beat.line_id, FIXTURE.SECOND)
-	var second: Dictionary = OP.project(resumed.value, "destination").value
+	var second: Dictionary = OP.project_view(resumed.value, "destination").value
 	assert_eq(second.ledger.captions.size(), 2)
 	assert_true(fresh.validate_marker_receipts(second, FIXTURE.ENTRY, receipts, run_id).ok)
 	assert_eq(fresh.validate_marker_receipts(second, FIXTURE.ENTRY, {}, run_id).code, &"reading_marker_receipt_missing",
@@ -133,8 +132,8 @@ func test_receipt_ahead_of_cursor_and_changed_run_refuse_before_installation() -
 	if not receipt.ok: return
 	var receipts := {receipt.value.transaction_id: receipt.value}
 	var before: Dictionary = session.ledger.snapshot()
-	var source: Dictionary = OP.project(plan.value, "source").value
-	var target: Dictionary = OP.project(plan.value, "destination").value
+	var source: Dictionary = OP.project_view(plan.value, "source").value
+	var target: Dictionary = OP.project_view(plan.value, "destination").value
 	assert_eq(session.validate_marker_receipts(source, FIXTURE.ENTRY, receipts,
 		plan.value.destination.semantic.source.run_id).code, &"reading_marker_receipt_ahead")
 	assert_false(session.validate_marker_receipts(target, FIXTURE.ENTRY, receipts, "different.run").ok)
@@ -147,7 +146,7 @@ func test_changed_plan_digest_extra_fields_and_projection_refuse() -> void:
 	var plan := _plan(session)
 	assert_true(plan.ok, str(plan))
 	if not plan.ok: return
-	var saved: Dictionary = OP.project(plan.value, "destination").value
+	var saved: Dictionary = OP.project_view(plan.value, "destination").value
 	var corruptions: Array[Dictionary] = []
 	var changed := saved.duplicate(true)
 	changed.next_operation.operation_id = "0".repeat(64)
@@ -177,13 +176,13 @@ func test_recomputed_plan_cannot_bypass_registered_marker_or_change_payload() ->
 	if not planned.ok: return
 	var bypass: Dictionary = planned.value.duplicate(true)
 	bypass.destination = {"kind": "line", "caption": FIXTURE.BASE.caption("b", 2)}
-	var forged: Dictionary = OP.project(bypass, "destination")
+	var forged: Dictionary = OP.project_view(bypass, "destination")
 	assert_true(forged.ok, "shape and digest are internally consistent: " + str(forged))
 	if forged.ok:
 		assert_eq(session.validate_saved(forged.value, FIXTURE.ENTRY).code, &"reading_marker_bypassed")
 	var changed: Dictionary = planned.value.duplicate(true)
 	changed.destination.semantic.payload.content_id = "fixture.forged"
-	forged = OP.project(changed, "destination")
+	forged = OP.project_view(changed, "destination")
 	assert_true(forged.ok, str(forged))
 	if forged.ok:
 		assert_eq(session.validate_saved(forged.value, FIXTURE.ENTRY).code, &"reading_marker_registration_mismatch")
@@ -204,7 +203,7 @@ func test_native_authored_locator_requires_explicit_matching_trusted_marker() ->
 const STYLE := "res://dialogic/styles/witnessed_caption_style.tres"
 var _native_session: RefCounted
 var _runtime: DialogicGameHandler
-var _adapter: DialogicRuntimeAdapter
+var _adapter: ADAPTER
 var _ledger: NarrativeCaptionLedger
 var _viewport: SubViewport
 var _original_runtime: Node
@@ -317,7 +316,7 @@ func test_mounted_partial_reveal_parks_without_second_then_resumes_original_coro
 	var planned := _plan(_native_session)
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
-	var target: Dictionary = OP.project(planned.value, "destination").value
+	var target: Dictionary = OP.project_view(planned.value, "destination").value
 	var prepared: Dictionary = _adapter.prepare_marker_seek(FIXTURE.ENTRY,
 		_native_session.catalogue[FIXTURE.ENTRY].lines, FIXTURE.FIRST)
 	assert_true(prepared.ok, str(prepared))
@@ -337,7 +336,7 @@ func test_mounted_partial_reveal_parks_without_second_then_resumes_original_coro
 		func(_variant: Dictionary) -> bool: return false)
 	assert_true(resumed.ok, str(resumed))
 	if not resumed.ok: return
-	var second: Dictionary = OP.project(resumed.value, "destination").value
+	var second: Dictionary = OP.project_view(resumed.value, "destination").value
 	prepared = _adapter.prepare_marker_seek(FIXTURE.ENTRY, candidate.catalogue[FIXTURE.ENTRY].lines, FIXTURE.SECOND)
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
@@ -377,7 +376,7 @@ func test_witnessed_intermediate_caption_is_retained_once_before_marker_stop() -
 	assert_eq(queries, [gap.line_id], "the later SECOND witness is not queried")
 	assert_eq(plan.value.traversed_captions.size(), 1)
 	assert_eq(plan.value.destination.anchor.line_id, gap.line_id)
-	var saved: Dictionary = OP.project(plan.value, "destination").value
+	var saved: Dictionary = OP.project_view(plan.value, "destination").value
 	assert_true(session.validate_saved(saved, FIXTURE.ENTRY).ok)
 	assert_eq(saved.ledger.captions.size(), 2)
 	var receipt := _receipt(plan.value)

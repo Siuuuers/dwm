@@ -1,8 +1,8 @@
 extends GutTest
 
 const PORT := preload("res://scripts/application/minesweeper/MinesweeperPanelPort.gd")
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
-const STATE_PORT := preload("res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd")
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
+const STATE_PORT := preload("res://tests/support/retained/LegacyGameStateDesktopBoardPort.gd")
 const CHECKPOINT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
 const GENERATION := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
@@ -721,8 +721,8 @@ func test_paid_replacement_and_paid_tier_change_keep_one_cost_and_accept_exact_r
 	# Replacement uses the full-snapshot seam, not the legacy first-Reveal fake.
 	var durable := ReplacementCheckpoint.new()
 	assert_true(coordinator.configure_durable_checkpoint(durable,
-		preload("res://scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd"),
-		preload("res://scripts/domain/desktop/DesktopConsequenceState.gd").new()).ok)
+		preload("res://tests/support/retained/DesktopFirstRevealSnapshotComposer.gd"),
+		preload("res://tests/support/retained/CalendarConsequenceState.gd").new()).ok)
 	var failed: Dictionary = port.dispatch("new_board",-1,active.value.board.revision)
 	assert_false(failed.ok)
 	var counter: int = root_store.next_counter

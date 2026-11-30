@@ -83,7 +83,7 @@ func test_held_control_keeps_authored_predecessor_without_traversal_proof() -> v
 	assert_eq(restored.scene_control_continuation_view(), session.scene_control_continuation_view(),
 		"transition control still requires route-owner departure")
 
-func test_compact_line_and_control_projection_is_idempotent_and_detached() -> void:
+func test_compact_line_and_control_projection_is_idempotent_and_read_only() -> void:
 	for held: bool in [false, true]:
 		var session := _session(FIXTURE.B)
 		if session == null: return
@@ -97,17 +97,16 @@ func test_compact_line_and_control_projection_is_idempotent_and_detached() -> vo
 		var projected := SESSION.project_player_checkpoint(player.value)
 		assert_eq(projected, player, "line and held control retain exact compact state")
 		if not projected.ok: return
-		projected.value.reading_session.captions[0].line_id = "changed.caption"
-		projected.value.reading_session.history_sections[0].last_line_id = "changed.history"
-		projected.value.reading_session.recovery_anchor.line_id = "changed.anchor"
-		projected.value.frozen_context.presentation.fields.entry_id = "changed.context"
-		assert_eq(player.value, before, "mutating a projected checkpoint cannot change its source")
+		assert_true(projected.value.reading_session.captions[0].is_read_only())
+		assert_true(projected.value.reading_session.history_sections[0].is_read_only())
+		assert_true(projected.value.reading_session.recovery_anchor.is_read_only())
+		assert_true(projected.value.frozen_context.presentation.fields.is_read_only())
+
 		var expanded := SESSION.expand_player_checkpoint(player.value)
 		assert_true(expanded.ok, str(expanded))
 		if not expanded.ok: return
-		expanded.value.frozen_context.presentation.fields.entry_id = "changed.expanded"
+		assert_true(expanded.value.frozen_context.presentation.fields.is_read_only())
 		assert_eq(player.value, before)
-		player.value.frozen_context.presentation.fields.entry_id = "changed.compact"
 		assert_eq(live.frozen_context, before.frozen_context)
 
 func test_live_projection_preserves_loop_history_and_multiple_occurrences() -> void:
@@ -154,7 +153,7 @@ func test_live_projection_preserves_loop_history_and_multiple_occurrences() -> v
 			assert_eq(restored.boundary, "control")
 			assert_eq(restored.scene_index, session.scene_index)
 		assert_eq(restored.scene_control_continuation_view(), session.scene_control_continuation_view())
-		projected.value.reading_session.history_sections[0].last_line_id = "changed.history"
+		assert_true(projected.value.reading_session.history_sections[0].is_read_only())
 		assert_eq(live, before, "compact History does not alias the live capture")
 
 func test_live_projection_keeps_wrapper_checks_and_restore_owns_reference_checks() -> void:

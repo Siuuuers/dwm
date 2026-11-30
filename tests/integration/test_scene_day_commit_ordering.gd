@@ -53,7 +53,7 @@ func _ok(result: Dictionary, context: String) -> bool:
 	return result.get("ok", false)
 
 func _desktop() -> Dictionary:
-	return {"board": board.capture(), "consequence": consequence.capture().value.state}
+	return {"board": board.read_state(), "consequence": consequence.capture().value.state}
 
 func _setup() -> bool:
 	fixture = FIXTURE.new()
@@ -152,8 +152,8 @@ func test_refused_checkpoint_retains_board_counters_and_identity_then_retry_adop
 	assert_eq(game.minesweeper_rounds_left, 2)
 	assert_eq(game.minesweeper_app_rounds_finished_today, 0)
 	assert_eq(game.minesweeper_money_earned_today, 0)
-	assert_eq(board.capture().phase, "NONE")
-	assert_eq(board.capture().revision, before.desktop.board.revision + 1)
+	assert_eq(board.read_state().phase, "NONE")
+	assert_eq(board.read_state().revision, before.desktop.board.revision + 1)
 	assert_eq(game._run_lifecycle.to_dict().causal_day_instance, day_plan.lifecycle.causal_day_instance)
 	assert_eq(consequence.capture().value.state.causal_day_instance, day_plan.lifecycle.causal_day_instance)
 	assert_eq(fixture.issuer.capture_root(), allocated_root)
@@ -188,7 +188,7 @@ func test_committed_checkpoint_native_failure_latches_fatal_and_retains_recovera
 	assert_true(recovered_consequence.commit(prepared.value.candidate).ok)
 	assert_eq(recovered_lifecycle.to_dict().causal_day_instance, day_plan.lifecycle.causal_day_instance)
 	assert_eq(recovered_consequence.capture().value.state.causal_day_instance, day_plan.lifecycle.causal_day_instance)
-	assert_eq(recovered_board.capture().phase, "NONE")
+	assert_eq(recovered_board.read_state().phase, "NONE")
 	assert_eq(saved.gameplay.minesweeper_rounds_left, 2)
 	assert_eq(saved.gameplay.minesweeper_money_earned_today, 0)
 	assert_eq(saved.gameplay.money, 12)
@@ -197,26 +197,19 @@ func test_committed_checkpoint_native_failure_latches_fatal_and_retains_recovera
 
 
 # Payment integration uses production generation and GameState allowance ownership.
-# Checkpoint transport remains the existing in-memory seam; this is not full Save9 E2E.
 func _payment_coordinator() -> RefCounted:
 	var port = preload("res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd").new()
 	if not _ok(port.configure(game, fixture.issuer, game.capture_desktop_identity_context), "live payment port"): return null
-	if not _ok(port.configure_consequence_state_port(consequence), "live consequence port"): return null
 	var coordinator = preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd").new()
-	coordinator._board_state = board
 	var generator = preload("res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd").new()
-	var checkpoint = preload("res://tests/support/FakeMinesweeperCheckpointPort.gd").new()
-	if not _ok(coordinator.configure(port, checkpoint, generator, fixture.issuer), "payment coordinator"): return null
-	var durable = preload("res://tests/unit/test_desktop_paid_replacement.gd").Durable.new()
-	if not _ok(coordinator.configure_durable_checkpoint(durable,
-		preload("res://scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd"), consequence), "payment checkpoint"): return null
+	if not _ok(coordinator.configure_scene(board, port, generator, fixture.issuer), "payment coordinator"): return null
 	return coordinator
 
 
 func _payment_request(coordinator: RefCounted, difficulty: String = "") -> Dictionary:
 	var issued: Dictionary = fixture.issuer.issue(&"transaction_id")
 	assert_true(issued.ok)
-	var state: Dictionary = board.capture()
+	var state: Dictionary = board.read_state()
 	var request := {"transaction_id": issued.value.token, "transaction_issuer_receipt": issued.value.issuer_receipt,
 		"expected_identity": state.identity, "expected_revision": state.revision}
 	if not difficulty.is_empty():
@@ -231,12 +224,12 @@ func _payment_request(coordinator: RefCounted, difficulty: String = "") -> Dicti
 func _certify_payment_board(coordinator: RefCounted, paid: bool, remaining: int) -> bool:
 	# The production operation budget bounds preparation; permit enough slices for fallback.
 	for _slice in 2048:
-		if board.capture().phase != "PREPARING": break
+		if board.read_state().phase != "PREPARING": break
 		if not _ok(coordinator.run_debug_preparation_slice(_payment_request(coordinator)), "production Debug slice"): return false
-		assert_eq(board.capture().round_paid, paid)
+		assert_eq(board.read_state().round_paid, paid)
 		assert_eq(game.minesweeper_rounds_left, remaining, "preparation never debits allowance")
-	assert_eq(board.capture().phase, "PREPARED_UNSTARTED")
-	return board.capture().phase == "PREPARED_UNSTARTED"
+	assert_eq(board.read_state().phase, "PREPARED_UNSTARTED")
+	return board.read_state().phase == "PREPARED_UNSTARTED"
 
 
 func test_scene_new_day_gameplay_detaches_stats_and_inventory() -> void:
@@ -263,9 +256,9 @@ func test_next_day_debug_round_one_does_not_inherit_yesterdays_payment() -> void
 	var first_identity: Dictionary = request.expected_identity.duplicate(true)
 	request["cell_index"] = 0
 	if not _ok(coordinator.reveal(request), "Day1 paid Reveal"): return
-	assert_true(board.capture().round_paid)
-	assert_false(board.capture().board.has("paid_start_receipt"))
-	assert_eq(board.capture().board.spec.difficulty_id, "beginner")
+	assert_true(board.read_state().round_paid)
+	assert_false(board.read_state().board.has("paid_start_receipt"))
+	assert_eq(board.read_state().board.spec.difficulty_id, "beginner")
 	assert_eq(game.minesweeper_rounds_left, 1)
 	before = game.capture_run_snapshot_input().duplicate(true)
 	var renewal: Dictionary = game._prepare_scene_day_renewal(trigger, "TEST.target", fixture.bundle, game.capture_run_snapshot_input())
@@ -276,8 +269,8 @@ func test_next_day_debug_round_one_does_not_inherit_yesterdays_payment() -> void
 	_stage(lease.value.token)
 	if not _ok(game._commit_scene_target_owned(), "actual day adoption"): return
 	if not _ok(gate.release(&"causal_transaction", lease.value.token), "release day lease"): return
-	assert_eq(board.capture().phase, "NONE")
-	assert_false(board.capture().round_paid, "discarding yesterday's board clears its payment")
+	assert_eq(board.read_state().phase, "NONE")
+	assert_false(board.read_state().round_paid, "discarding yesterday's board clears its payment")
 	assert_eq(game.minesweeper_rounds_left, 2)
 	game.inventory["debug_key"] = 1
 	request = _payment_request(coordinator, "beginner")
@@ -286,18 +279,18 @@ func test_next_day_debug_round_one_does_not_inherit_yesterdays_payment() -> void
 	assert_eq(request.expected_identity.app_round_ordinal, first_identity.app_round_ordinal)
 	assert_ne(request.expected_identity.causal_day_instance, first_identity.causal_day_instance)
 	if not _ok(coordinator.begin_debug_preparation(request), "unpaid next-day Debug preparation"): return
-	assert_false(board.capture().round_paid)
+	assert_false(board.read_state().round_paid)
 	assert_eq(game.minesweeper_rounds_left, 2)
 	if not _certify_payment_board(coordinator, false, 2): return
 	request = _payment_request(coordinator, "beginner")
-	request["cell_index"] = board.capture().candidate.forced_cell
+	request["cell_index"] = board.read_state().candidate.forced_cell
 	var revealed: Dictionary = coordinator.reveal(request)
 	if not _ok(revealed, "Day2 first Reveal"): return
-	assert_true(board.capture().round_paid)
+	assert_true(board.read_state().round_paid)
 	assert_eq(game.minesweeper_rounds_left, 1, "exactly one Day2 debit")
-	var after: Dictionary = board.capture()
+	var after: Dictionary = board.read_state()
 	assert_eq(coordinator.reveal(request), revealed, "acknowledged retry returns the same result")
-	assert_eq(board.capture(), after)
+	assert_eq(board.read_state(), after)
 	assert_eq(game.minesweeper_rounds_left, 1, "retry cannot debit twice")
 
 
@@ -314,7 +307,7 @@ func _restore_payment_board(saved: Dictionary) -> bool:
 	if not _ok(prepared, "prepare fresh payment owner"): return false
 	if not _ok(participant.apply_silent(prepared.value.board_plan), "adopt restored payment board"): return false
 	if not _ok(participant.finalize(), "finalize payment participant"): return false
-	var restored_live: Dictionary = restored.capture()
+	var restored_live: Dictionary = restored.read_state().duplicate()
 	assert_true(restored_live.command_receipts.is_empty(), "player restore starts a fresh live command session")
 	restored_live.erase("command_receipts")
 	assert_eq(WRITER.stringify(restored_live).value, encoded.value, "serialized current state stays byte-equal")
@@ -333,13 +326,13 @@ func test_paid_debug_preparing_and_certified_restore_preserve_spec_and_never_cha
 	var request := _payment_request(coordinator, "beginner")
 	request["cell_index"] = 0
 	if not _ok(coordinator.reveal(request), "original paid Reveal"): return
-	var original_identity: Dictionary = board.capture().identity.duplicate(true)
+	var original_identity: Dictionary = board.read_state().identity.duplicate(true)
 	game.inventory["debug_key"] = 1
 	if not _ok(coordinator.replace_board(_payment_request(coordinator, "beginner")), "paid F5 replacement"): return
-	assert_eq(board.capture().identity, original_identity)
-	assert_true(board.capture().round_paid)
+	assert_eq(board.read_state().identity, original_identity)
+	assert_true(board.read_state().round_paid)
 	if not _ok(coordinator.begin_debug_preparation(_payment_request(coordinator, "beginner")), "paid Debug preparation"): return
-	var preparing: Dictionary = board.capture()
+	var preparing: Dictionary = board.read_state()
 	assert_eq(preparing.phase, "PREPARING")
 	assert_true(preparing.round_paid)
 	assert_false(preparing.candidate.has("paid_start_receipt"))
@@ -350,11 +343,11 @@ func test_paid_debug_preparing_and_certified_restore_preserve_spec_and_never_cha
 	game.minesweeper_selected_difficulty = "expert"
 	coordinator = _payment_coordinator()
 	if coordinator == null: return
-	assert_eq(board.capture().candidate.spec, preparing.candidate.spec)
-	assert_eq(WRITER.stringify(board.capture().candidate.frontier).value,
+	assert_eq(board.read_state().candidate.spec, preparing.candidate.spec)
+	assert_eq(WRITER.stringify(board.read_state().candidate.frontier).value,
 		WRITER.stringify(preparing.candidate.frontier).value)
 	if not _certify_payment_board(coordinator, true, 1): return
-	var certified: Dictionary = board.capture()
+	var certified: Dictionary = board.read_state()
 	assert_false(certified.candidate.has("paid_start_receipt"))
 	if not _restore_payment_board(certified): return
 	coordinator = _payment_coordinator()
@@ -362,13 +355,13 @@ func test_paid_debug_preparing_and_certified_restore_preserve_spec_and_never_cha
 	request = _payment_request(coordinator, "beginner")
 	request["cell_index"] = certified.candidate.forced_cell
 	if not _ok(coordinator.reveal(request), "restored paid certified Reveal"): return
-	assert_true(board.capture().round_paid)
-	assert_eq(board.capture().board.spec, preparing.candidate.spec)
-	assert_eq(board.capture().identity, original_identity)
+	assert_true(board.read_state().round_paid)
+	assert_eq(board.read_state().board.spec, preparing.candidate.spec)
+	assert_eq(board.read_state().identity, original_identity)
 	assert_eq(game.minesweeper_rounds_left, 1, "restored paid Reveal consumes no further allowance")
 
 
-func test_scene_first_reveal_ignores_storage_failure_and_consumes_allowance_once() -> void:
+func test_scene_first_reveal_consumes_allowance_once_across_retry() -> void:
 	if not _setup(): return
 	game.minesweeper_rounds_left = 2
 	game.minesweeper_app_rounds_finished_today = 0
@@ -376,21 +369,12 @@ func test_scene_first_reveal_ignores_storage_failure_and_consumes_allowance_once
 	if coordinator == null: return
 	var request := _payment_request(coordinator, "beginner")
 	request["cell_index"] = 0
-	var durable: RefCounted = coordinator._durable_checkpoint_port
-	var prior_disk: Dictionary = durable.disk.duplicate(true)
-	var prior_journal: Dictionary = durable.journal.duplicate(true)
-	durable.fail_write = true
 	var retried: Dictionary = coordinator.reveal(request)
-	if not _ok(retried, "first Reveal publishes live despite unavailable storage"): return
-	assert_eq(durable.prepares, 0)
-	assert_eq(durable.writes, 0)
-	assert_eq(durable.disk, prior_disk)
-	assert_eq(durable.journal, prior_journal)
-	assert_true(durable.fail_write, "no write consumed the configured storage fault")
+	if not _ok(retried, "first Reveal publishes live"): return
 	assert_eq(retried, {"ok": true, "code": &"first_reveal_committed",
-		"value": {"revision": board.capture().revision}, "receipt": {}},
+		"value": {"revision": board.read_state().revision}, "receipt": {}},
 		"genuine live retry retains only its acknowledgement, not a board/payment/publication archive")
-	assert_true(board.capture().round_paid)
+	assert_true(board.read_state().round_paid)
 	assert_eq(game.minesweeper_rounds_left, 1)
 	assert_eq(coordinator.reveal(request), retried)
 	assert_eq(game.minesweeper_rounds_left, 1)
