@@ -141,7 +141,6 @@ func test_long_live_session_retains_one_caption_and_one_context() -> void:
 		assert_true(session.ledger.publish_line(session.command_id, allocated.value, "Day1", "line.Day1.one", session.scene_occurrence).ok)
 		assert_true(session.capture(_frontier(session)).ok)
 		assert_eq(session.ledger._sequence.size(), 1)
-		assert_true(session.ledger._published.is_empty())
 		assert_eq(session.ledger._entry_contexts.size(), 1)
 	var current: Dictionary = session.capture(_frontier(session)).value
 	assert_lte(JSON.stringify(current).length(), JSON.stringify(initial).length() + 20)

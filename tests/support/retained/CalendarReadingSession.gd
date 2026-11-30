@@ -1,6 +1,7 @@
 extends "res://scripts/narrative/SoloReadingSession.gd"
 ## Historical Solo, Ending and Hospital catalogue formats used by the retained reader tests.
 
+const CALENDAR_LEDGER := preload("res://tests/support/retained/CalendarCaptionLedger.gd")
 const SAVED_OPERATION := preload("res://tests/support/retained/ReadingOperationFixture.gd")
 const JSON_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const AUTHORED := preload("res://tests/support/retained/SoloReadingCatalogue.gd")
@@ -94,7 +95,7 @@ func begin(completion_transaction_id: String, pre_entry: String) -> Dictionary:
 	if completion_transaction_id.is_empty() or not catalogue.has(pre_entry) \
 			or (not _hospital_entry(pre_entry) if family == "hospital" else not pre_entry.ends_with(".pre_challenge")):
 		return _fail(&"reading_session_invalid")
-	var candidate := LEDGER.new()
+	var candidate := CALENDAR_LEDGER.new()
 	var context := _session_context(completion_transaction_id, pre_entry)
 	if catalogue_schema_version == 1:
 		var initialized := candidate.initialize(completion_transaction_id, context, manifest, registry, true)
@@ -171,7 +172,7 @@ func _validate_base_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 		var expected_frames := [pre_entry_for(entry_id)]
 		if entry_id.ends_with(".post_challenge"): expected_frames.append(entry_id)
 		if not FROZEN._exact(source.entry_contexts, expected_frames): return _fail(&"reading_context_invalid")
-	var candidate := LEDGER.new()
+	var candidate := CALENDAR_LEDGER.new()
 	var restored := candidate.restore_snapshot(source.frozen_context.completion_transaction_id,
 		source.frozen_context, manifest, programs.value.registry, source, source.entry_contexts, true)
 	if not restored.ok: return restored
@@ -242,7 +243,7 @@ func _admit_authored(entry_id: String, context: Dictionary) -> Dictionary:
 	var frames: Dictionary = source.entry_contexts
 	var programs := _programs_for_frames(frames, command_id)
 	if not programs.ok: return programs
-	var candidate := LEDGER.new()
+	var candidate := CALENDAR_LEDGER.new()
 	var copied := candidate.restore_snapshot(command_id, source.frozen_context, manifest,
 		programs.value.registry, source, frames, true)
 	if not copied.ok: return copied
@@ -426,7 +427,7 @@ func prepare_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:
 	if index < 0: return _fail(&"reading_frontier_invalid")
 	var retained := ledger.snapshot()
 	frontier.make_read_only()
-	var candidate := ledger.fork_legacy_checkpoint()
+	var candidate := (ledger as CALENDAR_LEDGER).fork_legacy_checkpoint()
 	var traversed: Array = []
 	var destination := {"kind": "completion", "caption": null}
 	for ordinal: int in range(index + 1, lines.size()):

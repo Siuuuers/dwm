@@ -26,7 +26,7 @@ class MarkerSession extends "res://tests/support/retained/CalendarReadingSession
 		for ordinal: int in lines.size():
 			if lines[ordinal].line_id == tail.beat.line_id: index = ordinal
 		if index < 0: return _fail(&"reading_frontier_invalid")
-		var candidate := ledger.fork_legacy_checkpoint()
+		var candidate := (ledger as CALENDAR_LEDGER).fork_legacy_checkpoint()
 		var traversed: Array = []
 		var destination := {"kind": "completion"}
 		var crossed := _marker_crossed(source, latest_entry)

@@ -169,7 +169,7 @@ func begin_scene(session_token: String) -> Dictionary:
 	var candidate := LEDGER.new()
 	var context := {"family": "scene", "session_token": session_token, "registration_sha256": fingerprint}
 	context.make_read_only()
-	var initialized := candidate.initialize(session_token, context, manifest, registry, true, true, _scene_registration)
+	var initialized := candidate.initialize_scene(session_token, context, _scene_registration)
 	if not initialized.ok: return initialized
 	ledger = candidate
 	command_id = session_token
@@ -756,8 +756,7 @@ func restore(saved: Dictionary, entry_id: String) -> Dictionary:
 	if not scene_checked.ok: return scene_checked
 	var retained: Dictionary = saved.ledger
 	var candidate := LEDGER.new()
-	var restored := candidate.restore_snapshot(retained.session_token, retained.frozen_context, manifest,
-		registry, retained, retained.entry_contexts, true, true, _scene_registration)
+	var restored := candidate.restore_scene_snapshot(retained.session_token, retained.frozen_context, retained, retained.entry_contexts, _scene_registration)
 	if not restored.ok: return restored
 	ledger = candidate
 	command_id = saved.ledger.session_token

@@ -12,8 +12,7 @@ func _scene_frame(occurrence_id: String, entry_id: String = ENTRY) -> Dictionary
 func _scene_ledger() -> NarrativeCaptionLedger:
 	var fixture := _fixture()
 	var ledger := LEDGER.new()
-	assert_true(ledger.initialize(TOKEN, fixture.frozen_context, fixture.entry_manifest,
-		fixture.registry, false, true).ok)
+	assert_true(ledger.initialize_scene(TOKEN, fixture.frozen_context, CALENDAR_LEDGER.prepare_registration(fixture.entry_manifest, fixture.registry).value).ok)
 	return ledger
 
 func test_live_history_matches_only_the_retained_immutable_records() -> void:
@@ -108,6 +107,7 @@ func test_scene_requires_explicit_occurrence_and_immutable_exact_frame() -> void
 
 func test_scene_restore_rejects_duplicate_rows_and_noncanonical_keys_atomically() -> void:
 	var fixture := _fixture()
+	var registration: NarrativeCaptionLedger = CALENDAR_LEDGER.prepare_registration(fixture.entry_manifest, fixture.registry).value
 	var ledger := _scene_ledger()
 	assert_true(ledger.admit_entry_context(TOKEN, ENTRY, _scene_frame("visit:1"), "visit:1").ok)
 	assert_true(ledger.publish_line(TOKEN, "caption:2", ENTRY, "fixture.caption.alpha", "visit:1").ok)
@@ -116,23 +116,19 @@ func test_scene_restore_rejects_duplicate_rows_and_noncanonical_keys_atomically(
 	damaged.captions.append(damaged.captions[0].duplicate(true))
 	var restored := LEDGER.new()
 	var empty := restored.snapshot()
-	assert_eq(restored.restore_snapshot(TOKEN, fixture.frozen_context, fixture.entry_manifest,
-		fixture.registry, damaged, damaged.entry_contexts, true).code, &"caption_snapshot_duplicate")
+	assert_eq(restored.restore_scene_snapshot(TOKEN, fixture.frozen_context, damaged, damaged.entry_contexts, registration).code, &"caption_snapshot_duplicate")
 	assert_eq(restored.snapshot(), empty)
 	damaged = saved.duplicate(true)
 	var key := LEDGER.scene_frame_key("visit:1", ENTRY)
 	damaged.entry_contexts[" " + key] = damaged.entry_contexts[key]
 	damaged.entry_contexts.erase(key)
-	assert_false(restored.restore_snapshot(TOKEN, fixture.frozen_context, fixture.entry_manifest,
-		fixture.registry, damaged, damaged.entry_contexts, true).ok)
+	assert_false(restored.restore_scene_snapshot(TOKEN, fixture.frozen_context, damaged, damaged.entry_contexts, registration).ok)
 	assert_eq(restored.snapshot(), empty)
 	damaged = saved.duplicate(true)
 	damaged.entry_contexts[key].presentation.fields.occurrence_id = "visit:2"
-	assert_false(restored.restore_snapshot(TOKEN, fixture.frozen_context, fixture.entry_manifest,
-		fixture.registry, damaged, damaged.entry_contexts, true).ok)
+	assert_false(restored.restore_scene_snapshot(TOKEN, fixture.frozen_context, damaged, damaged.entry_contexts, registration).ok)
 	assert_eq(restored.snapshot(), empty)
-	assert_true(restored.restore_snapshot(TOKEN, fixture.frozen_context, fixture.entry_manifest,
-		fixture.registry, saved, saved.entry_contexts, true).ok)
+	assert_true(restored.restore_scene_snapshot(TOKEN, fixture.frozen_context, saved, saved.entry_contexts, registration).ok)
 	assert_eq(restored.snapshot(), saved)
 	assert_eq(restored.allocate_publication(TOKEN, ENTRY, "visit:1").value, "caption:3",
 		"allocator skips retained publication even when count differs from suffix")
@@ -145,6 +141,7 @@ func test_scene_restore_rejects_duplicate_rows_and_noncanonical_keys_atomically(
 
 func test_scene_snapshot_cannot_downgrade_or_accept_foreign_row_occurrence() -> void:
 	var fixture := _fixture()
+	var registration: NarrativeCaptionLedger = CALENDAR_LEDGER.prepare_registration(fixture.entry_manifest, fixture.registry).value
 	var ledger := _scene_ledger()
 	assert_true(ledger.admit_entry_context(TOKEN, ENTRY, _scene_frame("visit:1"), "visit:1").ok)
 	assert_true(ledger.publish_line(TOKEN, "caption:1", ENTRY, "fixture.caption.alpha", "visit:1").ok)
@@ -157,11 +154,11 @@ func test_scene_snapshot_cannot_downgrade_or_accept_foreign_row_occurrence() -> 
 			"row": damaged.captions[0].occurrence_id = "visit:2"
 		var restored := LEDGER.new()
 		var empty := restored.snapshot()
-		assert_false(restored.restore_snapshot(TOKEN, fixture.frozen_context, fixture.entry_manifest,
-			fixture.registry, damaged, damaged.entry_contexts, true, true).ok, mutation)
+		assert_false(restored.restore_scene_snapshot(TOKEN, fixture.frozen_context, damaged, damaged.entry_contexts, registration).ok, mutation)
 		assert_eq(restored.snapshot(), empty, mutation)
 
 const LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
+const CALENDAR_LEDGER := preload("res://tests/support/retained/CalendarCaptionLedger.gd")
 const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/non_canon_caption_registry.json"
 const ENTRY := "fixture.non_canon.caption_ledger"
@@ -173,9 +170,9 @@ func _fixture() -> Dictionary:
 	assert_true(parsed.ok, str(parsed))
 	return parsed.value
 
-func _ledger(fixture: Dictionary = {}) -> NarrativeCaptionLedger:
+func _ledger(fixture: Dictionary = {}) -> CALENDAR_LEDGER:
 	if fixture.is_empty(): fixture = _fixture()
-	var ledger := LEDGER.new()
+	var ledger := CALENDAR_LEDGER.new()
 	var initialized := ledger.initialize(TOKEN, fixture.frozen_context,
 		fixture.entry_manifest, fixture.registry)
 	assert_true(initialized.ok, str(initialized))
@@ -274,7 +271,7 @@ func test_registry_requires_explicit_unique_identity_and_declared_entry_membersh
 func test_nonprimitive_context_and_signature_are_refused_before_any_session_install() -> void:
 	var fixture := _fixture()
 	var object := RefCounted.new()
-	var ledger := LEDGER.new()
+	var ledger := CALENDAR_LEDGER.new()
 	var context := {"nested": [object]}
 	assert_eq(ledger.initialize(TOKEN, context, fixture.entry_manifest, fixture.registry).code,
 		&"caption_session_invalid")
@@ -285,7 +282,7 @@ func test_nonprimitive_context_and_signature_are_refused_before_any_session_inst
 	assert_eq(ledger.snapshot().session_token, "")
 
 func test_uninitialized_ledger_and_empty_publication_identity_are_refused() -> void:
-	var ledger := LEDGER.new()
+	var ledger := CALENDAR_LEDGER.new()
 	assert_eq(ledger.publish_line(TOKEN, "publication:one", ENTRY, "fixture.caption.alpha").code,
 		&"caption_session_uninitialized")
 	ledger = _ledger()
@@ -296,7 +293,7 @@ func test_uninitialized_ledger_and_empty_publication_identity_are_refused() -> v
 func test_entry_context_admission_is_causal_immutable_and_detached() -> void:
 	var fixture := _fixture()
 	fixture.entry_contexts[ENTRY].selectors["fixture_counter"] = 1
-	var ledger := LEDGER.new()
+	var ledger := CALENDAR_LEDGER.new()
 	assert_true(ledger.initialize(TOKEN, fixture.frozen_context, fixture.entry_manifest,
 		fixture.registry, true).ok)
 	var empty := ledger.snapshot()
@@ -344,11 +341,11 @@ func test_entry_context_admission_is_causal_immutable_and_detached() -> void:
 
 func test_framed_reconstruction_validates_all_contexts_and_occurrences_before_installing() -> void:
 	var fixture := _fixture()
-	var source := LEDGER.new()
+	var source := CALENDAR_LEDGER.new()
 	assert_true(source.initialize(TOKEN, fixture.frozen_context, fixture.entry_manifest,
 		fixture.registry, true).ok)
 	var empty_framed := source.snapshot()
-	var empty_restored := LEDGER.new()
+	var empty_restored := CALENDAR_LEDGER.new()
 	var before_empty := empty_restored.snapshot()
 	var downgraded := empty_framed.duplicate(true)
 	downgraded.erase("entry_contexts")
@@ -366,7 +363,7 @@ func test_framed_reconstruction_validates_all_contexts_and_occurrences_before_in
 	assert_true(source.publish_caption(TOKEN, "first", fixture.registry.beats[0]).ok)
 	assert_true(source.publish_caption(TOKEN, "second", fixture.registry.beats[2]).ok)
 	var saved := source.snapshot()
-	var restored := LEDGER.new()
+	var restored := CALENDAR_LEDGER.new()
 	var empty := restored.snapshot()
 	var second := "fixture.non_canon.foreign_entry"
 	var damaged := saved.duplicate(true)
@@ -402,7 +399,7 @@ func test_original_unframed_snapshot_and_restore_contract_remains_available() ->
 	assert_false(saved.has("entry_contexts"))
 	assert_eq(ledger.admit_entry_context(TOKEN, ENTRY, fixture.entry_contexts[ENTRY]).code,
 		&"caption_entry_contexts_disabled", "an existing session cannot silently change its contract")
-	var restored := LEDGER.new()
+	var restored := CALENDAR_LEDGER.new()
 	assert_true(restored.restore_snapshot(TOKEN, fixture.frozen_context,
 		fixture.entry_manifest, fixture.registry, saved).ok)
 	assert_eq(restored.snapshot(), saved)
@@ -412,13 +409,16 @@ func test_entry_membership_survives_empty_restore_without_admitting_manifest_onl
 		var fixture := _fixture()
 		var absent := "fixture.non_canon.no_captions"
 		fixture.entry_manifest.entries.append({"entry_id": absent})
-		var source := LEDGER.new()
-		assert_true(source.initialize(TOKEN, fixture.frozen_context, fixture.entry_manifest,
-			fixture.registry, true, scene).ok)
-		var saved := source.snapshot()
-		var restored := LEDGER.new()
-		assert_true(restored.restore_snapshot(TOKEN, fixture.frozen_context, fixture.entry_manifest,
-			fixture.registry, saved, {}, true, scene).ok)
+		var source: NarrativeCaptionLedger = LEDGER.new() if scene else CALENDAR_LEDGER.new()
+		var restored: NarrativeCaptionLedger = LEDGER.new() if scene else CALENDAR_LEDGER.new()
+		if scene:
+			var registration: NarrativeCaptionLedger = CALENDAR_LEDGER.prepare_registration(fixture.entry_manifest, fixture.registry).value
+			assert_true(source.initialize_scene(TOKEN, fixture.frozen_context, registration).ok)
+			assert_true(restored.restore_scene_snapshot(TOKEN, fixture.frozen_context, source.snapshot(), {}, registration).ok)
+		else:
+			assert_true((source as CALENDAR_LEDGER).initialize(TOKEN, fixture.frozen_context, fixture.entry_manifest, fixture.registry, true).ok)
+			assert_true((restored as CALENDAR_LEDGER).restore_snapshot(TOKEN, fixture.frozen_context, fixture.entry_manifest,
+				fixture.registry, source.snapshot(), {}, true).ok)
 		# Neither source has published anything. Membership belongs to the registry,
 		# not the saved captions, the manifest alone, or mutable caller-owned data.
 		fixture.registry.beats.clear()
@@ -437,7 +437,7 @@ func test_failed_restore_cannot_retain_membership_from_rejected_registry() -> vo
 	assert_true(source.publish_line(TOKEN, "first", ENTRY, "fixture.caption.alpha").ok)
 	var saved := source.snapshot().duplicate(true)
 	saved.captions.append(saved.captions[0].duplicate(true))
-	var restored := LEDGER.new()
+	var restored := CALENDAR_LEDGER.new()
 	assert_false(restored.restore_snapshot(TOKEN, fixture.frozen_context,
 		fixture.entry_manifest, fixture.registry, saved).ok)
 	# Reuse the still-uninitialized receiver with only the other registered entry.
@@ -450,7 +450,7 @@ func test_failed_restore_cannot_retain_membership_from_rejected_registry() -> vo
 
 func test_prepared_registration_detaches_source_and_shares_only_immutable_indexes() -> void:
 	var fixture := _fixture()
-	var prepared := LEDGER.prepare_registration(fixture.entry_manifest, fixture.registry)
+	var prepared := CALENDAR_LEDGER.prepare_registration(fixture.entry_manifest, fixture.registry)
 	assert_true(prepared.ok)
 	if not prepared.ok: return
 	var registration: NarrativeCaptionLedger = prepared.value
@@ -462,8 +462,8 @@ func test_prepared_registration_detaches_source_and_shares_only_immutable_indexe
 	assert_true(registration._frozen_context.is_empty())
 	var first := LEDGER.new()
 	var second := LEDGER.new()
-	assert_true(first.initialize(TOKEN, fixture.frozen_context, {}, {}, true, true, registration).ok)
-	assert_true(second.initialize("other", {"session": "other"}, {}, {}, true, true, registration).ok)
+	assert_true(first.initialize_scene(TOKEN, fixture.frozen_context, registration).ok)
+	assert_true(second.initialize_scene("other", {"session": "other"}, registration).ok)
 	for field: String in ["_registered", "_registered_entries", "_by_line"]:
 		assert_true(is_same(first.get(field), second.get(field)))
 		assert_true(first.get(field).is_read_only())
@@ -475,10 +475,8 @@ func test_prepared_registration_detaches_source_and_shares_only_immutable_indexe
 	assert_eq(second._session_token, "other")
 	var saved := first.snapshot()
 	var restored := LEDGER.new()
-	assert_true(restored.restore_snapshot(TOKEN, fixture.frozen_context, {}, {}, saved,
-		saved.entry_contexts, true, true, registration).ok)
+	assert_true(restored.restore_scene_snapshot(TOKEN, fixture.frozen_context, saved, saved.entry_contexts, registration).ok)
 	assert_eq(restored.snapshot(), saved)
 	assert_true(is_same(restored._registered, first._registered))
 	assert_eq(restored.allocate_publication(TOKEN, ENTRY, "visit:1").value, "caption:9")
-	assert_true(registration._published.is_empty())
 	assert_true(registration._entry_contexts.is_empty())
