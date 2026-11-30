@@ -406,6 +406,10 @@ func test_held_control_projection_refuses_replaced_session_and_stale_native_sour
 	var frontier: Dictionary = _bridge.capture_current_line_presentation_frontier()
 	assert_true(frontier.ok)
 	if not frontier.ok: return
+	var active: Dictionary = _bridge._active_entry
+	_bridge._active_entry = active.merged({"frozen_context": active.frozen_context.duplicate(true)}, true)
+	assert_true(_bridge.can_capture_reading_checkpoint(), "a separately allocated matching frame is admitted")
+	_bridge._active_entry = active
 	var foreign: Dictionary = BASE.create_session()
 	assert_true(foreign.ok)
 	if not foreign.ok: return

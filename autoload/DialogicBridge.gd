@@ -1779,17 +1779,16 @@ func can_capture_reading_checkpoint() -> bool:
 				or _active_entry.get("entry_id") != _reading_session.latest_entry \
 				or _runtime_adapter == null or not _runtime_adapter.has_method("can_capture_reading_frontier"):
 			return false
-		if _reading_session.boundary == "control":
-			var control_frame: Dictionary = _reading_session.ledger.check_session_view(_reading_session.command_id,
-				_reading_session.latest_entry, _reading_session.scene_occurrence)
-			return control_frame.ok and _READING_TRAVERSAL._same(control_frame.value, _active_entry.get("frozen_context")) \
-				and _runtime_adapter.has_method("scene_control_position_view") \
-				and _runtime_adapter.has_method("project_scene_control_frontier") \
-				and _runtime_adapter.project_scene_control_frontier(_reading_session, false).get("ok", false)
 		var frame: Dictionary = _reading_session.ledger.check_session_view(_reading_session.command_id,
 			_reading_session.latest_entry, _reading_session.scene_occurrence)
-		if not frame.ok or not _READING_TRAVERSAL._same(frame.value, _active_entry.get("frozen_context")):
+		if not frame.ok: return false
+		var active: Variant = _active_entry.get("frozen_context")
+		if not is_same(frame.value, active) and not _READING_TRAVERSAL._same(frame.value, active):
 			return false
+		if _reading_session.boundary == "control":
+			return _runtime_adapter.has_method("scene_control_position_view") \
+				and _runtime_adapter.has_method("project_scene_control_frontier") \
+				and _runtime_adapter.project_scene_control_frontier(_reading_session, false).get("ok", false)
 		return _runtime_adapter.can_capture_reading_frontier()
 	if _progression_phase == ProgressionPhase.NEXT_ACTIVE or not has_reading_session() or _reading_session.latest_entry.is_empty() \
 			or not _reading_restore_pending.is_empty(): return false
