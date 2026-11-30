@@ -91,7 +91,7 @@ func _run() -> void:
 	if DisplayServer.get_name() != "headless": check(captures == EXPECTED_CAPTURES, "all expected screenshots saved")
 	var report := {"ok": failures.is_empty(), "renderer": DisplayServer.get_name(), "samples": samples.size(),
 		"captures": captures, "failures": failures, "evidence": samples,
-		"scope": "synthetic public board and dialogue fixtures; production Desktop, split dating artwork and challenge host, installed Dialogic"}
+		"scope": "synthetic public board and dialogue fixtures; production Desktop, split dating artwork, installed Dialogic"}
 	var file := FileAccess.open(folder.path_join("results.json"), FileAccess.WRITE)
 	check(file != null, "results file opened")
 	if file != null:
