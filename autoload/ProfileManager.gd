@@ -351,12 +351,12 @@ func is_caption_variant_witnessed(beat: Dictionary) -> bool:
 	return _initialized and CAPTION_WITNESSES.contains(_profile.witnessed_caption_variants, beat)
 
 
-func mark_caption_variant_witnessed(beat: Dictionary, registry: Dictionary) -> Dictionary:
+func mark_caption_variant_witnessed(beat: Dictionary) -> Dictionary:
 	var guarded := _guard(&"profile_commit")
 	if not guarded.ok: return guarded
 	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if _mutation_blocked: return _failure(&"indeterminate_commit", "Profile mutation is blocked", true)
-	var admitted := CAPTION_WITNESSES.admit(beat, registry)
+	var admitted := CAPTION_WITNESSES.describe(beat)
 	if not admitted.ok: return admitted
 	var witness_id: String = admitted.value.witness_id
 	if _profile.witnessed_caption_variants.has(witness_id):

@@ -8,20 +8,7 @@ static func describe(beat: Dictionary) -> Dictionary:
 	if not REGISTRY.valid_beat(beat): return _fail(&"invalid_caption_witness")
 	var encoded := WRITER.stringify(beat)
 	if not encoded.ok: return _fail(&"invalid_caption_witness")
-	return {"ok": true, "value": {"witness_id": str(encoded.value).sha256_text(),
-		"canonical_text": encoded.value}}
-
-
-static func admit(beat: Dictionary, registry: Dictionary) -> Dictionary:
-	var described := describe(beat)
-	if not described.ok: return described
-	var checked := REGISTRY.check_document(registry)
-	if not checked.ok: return _fail(&"invalid_caption_witness_registry")
-	for row: Dictionary in registry.beats:
-		var encoded := WRITER.stringify(row)
-		if not encoded.ok: return _fail(&"invalid_caption_witness_registry")
-		if encoded.value == described.value.canonical_text: return described
-	return _fail(&"unregistered_caption_variant")
+	return {"ok": true, "value": {"witness_id": str(encoded.value).sha256_text()}}
 
 
 static func validate(value: Variant) -> Dictionary:

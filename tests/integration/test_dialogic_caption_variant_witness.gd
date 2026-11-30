@@ -252,7 +252,7 @@ func test_reveal_callback_cannot_turn_a_fresh_exact_variant_into_previously_seen
 	var session := _activate(_document, "before-reveal")
 	var proof: Dictionary = _bridge.capture_current_line_presentation_frontier()
 	_native.reveal_callback = func() -> void:
-		assert_true(_profile.mark_caption_variant_witnessed(proof.value.caption_variant, session.registry).ok)
+		assert_true(_profile.mark_caption_variant_witnessed(proof.value.caption_variant).ok)
 	var result: Dictionary = _bridge.request_skip_step()
 	assert_true(result.ok, str(result))
 	assert_false(result.value.advance)

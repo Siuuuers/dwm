@@ -34,8 +34,7 @@ func _fixture() -> Dictionary:
 	if not validated.get("ok", false): return {}
 	assert_true(profile.commit_prepared_profile(validated.value).get("ok", false))
 	assert_true(ARCHIVE.ending(profile, SCHEMA.ENDING_IDS[0], "fixture-gallery-transaction").get("ok", false))
-	assert_true(profile.mark_caption_variant_witnessed(CAPTION,
-		{"kind": "narrative_caption_registry", "schema_version": 1, "beats": [CAPTION]}).ok)
+	assert_true(profile.mark_caption_variant_witnessed(CAPTION).ok)
 	assert_false(profile.get_profile_snapshot().migration_receipts.legacy_game_state_profile_v1)
 	return {"profile": profile, "files": files, "participant": PARTICIPANT.new(profile)}
 

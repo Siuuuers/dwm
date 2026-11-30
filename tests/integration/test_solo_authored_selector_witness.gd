@@ -367,7 +367,7 @@ func test_reveal_callback_cannot_reclassify_the_selected_unseen_variant_as_previ
 	var dark := _activate("callback-dark", "dark")
 	var proof := _proof()
 	_native.reveal_callback = func() -> void:
-		assert_true(_profile.mark_caption_variant_witnessed(proof.value.caption_variant, dark.registry).ok)
+		assert_true(_profile.mark_caption_variant_witnessed(proof.value.caption_variant).ok)
 	var result: Dictionary = _bridge.request_skip_step()
 	assert_true(result.ok, str(result))
 	assert_false(result.value.advance)

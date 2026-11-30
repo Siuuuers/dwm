@@ -25,9 +25,6 @@ func _beat(variant: String = "a", revision: String = "fixture-r1") -> Dictionary
 		"owning_entry_id": "fixture.caption.entry", "presentation_signature": {
 			"content_revision": revision, "variant_id": variant, "tone": "sweet"}}
 
-func _registry(beat: Dictionary) -> Dictionary:
-	return {"kind": "narrative_caption_registry", "schema_version": 1, "beats": [beat.duplicate(true)]}
-
 func _key(beat: Dictionary) -> String:
 	var described := LEDGER.describe(beat)
 	assert_true(described.ok, str(described))
@@ -51,7 +48,7 @@ func test_exact_descriptor_and_canonical_order_define_membership_without_occurre
 	var before: Dictionary = f.manager.get_profile_snapshot()
 	assert_false(f.manager.is_caption_variant_witnessed(beat))
 	assert_eq(f.manager.get_profile_snapshot(), before, "membership is a pure query")
-	assert_true(f.manager.mark_caption_variant_witnessed(beat, _registry(beat)).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(beat).ok)
 	assert_true(f.manager.is_line_visited(beat.line_id), "one commit retains base-line compatibility")
 	assert_false(f.manager.is_caption_variant_witnessed(_beat("b")), "same base line does not prove another variant")
 	assert_false(f.manager.is_caption_variant_witnessed(_beat("a", "fixture-r2")), "revised content is unseen")
@@ -69,13 +66,13 @@ func test_mark_is_durable_read_only_and_duplicate_is_write_and_signal_free() -> 
 	var beat := _beat()
 	watch_signals(f.manager)
 	var writes: int = f.storage.writes
-	assert_true(f.manager.mark_caption_variant_witnessed(beat, _registry(beat)).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(beat).ok)
 	assert_eq(f.storage.writes, writes + 1)
 	assert_signal_emit_count(f.manager, "visited_history_changed", 1)
 	assert_signal_emit_count(f.manager, "caption_variant_witness_changed", 1)
 	var saved: Dictionary = f.manager.get_profile_snapshot()
 	var revision: int = f.manager.get_profile_revision()
-	assert_true(f.manager.mark_caption_variant_witnessed(beat, _registry(beat)).unchanged)
+	assert_true(f.manager.mark_caption_variant_witnessed(beat).unchanged)
 	assert_eq(f.storage.writes, writes + 1)
 	assert_eq(f.manager.get_profile_revision(), revision)
 	assert_signal_emit_count(f.manager, "caption_variant_witness_changed", 1)
@@ -88,7 +85,7 @@ func test_mark_is_durable_read_only_and_duplicate_is_write_and_signal_free() -> 
 func test_compact_profile_keeps_exact_witnesses_across_a_preference_commit() -> void:
 	var f := _fixture()
 	var beat := _beat()
-	assert_true(f.manager.mark_caption_variant_witnessed(beat, _registry(beat)).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(beat).ok)
 	var reopened := _fixture(f.ops.snapshot_persisted())
 	var profile: Dictionary = reopened.manager.get_profile_snapshot()
 	var ledger: Dictionary = profile.witnessed_caption_variants
@@ -111,14 +108,14 @@ func test_compact_profile_keeps_exact_witnesses_across_a_preference_commit() -> 
 
 func test_second_variant_publishes_exact_change_after_atomic_profile_adoption() -> void:
 	var f := _fixture()
-	assert_true(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(_beat()).ok)
 	var signals: Array = []
 	f.manager.caption_variant_witness_changed.connect(func(id: String, witnessed: bool) -> void:
 		signals.append({"id": id, "witnessed": witnessed, "profile": f.manager.get_profile_snapshot(),
 			"disk": f.ops.snapshot_persisted()}))
 	watch_signals(f.manager)
 	var b := _beat("b")
-	assert_true(f.manager.mark_caption_variant_witnessed(b, _registry(b)).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(b).ok)
 	assert_eq(signals.size(), 1)
 	assert_eq(signals[0].id, _key(b))
 	assert_true(signals[0].witnessed)
@@ -128,23 +125,19 @@ func test_second_variant_publishes_exact_change_after_atomic_profile_adoption() 
 	assert_eq(f.manager.get_profile_snapshot().visited_line_ids, [b.line_id])
 	assert_eq(f.manager.get_profile_snapshot().witnessed_caption_variants.size(), 2)
 
-func test_registry_and_descriptor_refusals_do_not_write_even_after_base_line_visit() -> void:
+func test_descriptor_refusals_do_not_write_even_after_base_line_visit() -> void:
 	var f := _fixture()
 	assert_true(ARCHIVE.visited_line(f.manager, _beat().line_id).ok)
 	assert_false(f.manager.is_caption_variant_witnessed(_beat()))
 	var before: Dictionary = f.manager.get_profile_snapshot()
 	var writes: int = f.storage.writes
-	assert_eq(f.manager.mark_caption_variant_witnessed(_beat("b"), _registry(_beat())).get("code"), &"unregistered_caption_variant")
-	var invalid := _registry(_beat())
-	invalid.beats.append({"line_id": "incomplete"})
-	assert_eq(f.manager.mark_caption_variant_witnessed(_beat(), invalid).get("code"), &"invalid_caption_witness_registry")
-	assert_false(f.manager.mark_caption_variant_witnessed({}, _registry(_beat())).ok)
+	assert_false(f.manager.mark_caption_variant_witnessed({}).ok)
 	var integer := _beat()
 	integer.presentation_signature.number = 1
 	var floating := integer.duplicate(true)
 	floating.presentation_signature.number = 1.0
-	assert_false(f.manager.mark_caption_variant_witnessed(floating, _registry(integer)).ok,
-		"exact registered bytes retain scalar types")
+	assert_false(f.manager.mark_caption_variant_witnessed(floating).ok,
+		"floating-point values are outside the caption signature schema")
 	assert_eq(f.storage.writes, writes)
 	assert_eq(f.manager.get_profile_snapshot(), before)
 
@@ -168,9 +161,9 @@ func test_schema_checks_keys_descriptors_and_base_line_consistency() -> void:
 
 func test_generic_commits_and_restore_cannot_erase_exact_history() -> void:
 	var f := _fixture()
-	assert_true(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(_beat()).ok)
 	var older: Dictionary = f.manager.get_profile_snapshot()
-	assert_true(f.manager.mark_caption_variant_witnessed(_beat("b"), _registry(_beat("b"))).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(_beat("b")).ok)
 	var before: Dictionary = f.manager.get_profile_snapshot()
 	var writes: int = f.storage.writes
 	assert_true(SCHEMA.validate(older).ok)
@@ -184,40 +177,40 @@ func test_generic_commits_and_restore_cannot_erase_exact_history() -> void:
 
 func test_only_visited_or_entire_reset_clears_exact_history() -> void:
 	var f := _fixture()
-	assert_true(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(_beat()).ok)
 	for method: String in ["reset_preferences", "reset_controls", "reset_gallery"]:
 		assert_true(f.manager.call(method).ok)
 		assert_true(f.manager.is_caption_variant_witnessed(_beat()), method)
 	var stale: int = f.manager.get_profile_revision()
-	assert_true(f.manager.mark_caption_variant_witnessed(_beat("b"), _registry(_beat("b"))).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(_beat("b")).ok)
 	assert_false(f.manager.reset_visited_history(stale).ok)
 	watch_signals(f.manager)
 	assert_true(f.manager.reset_visited_history(f.manager.get_profile_revision()).ok)
 	assert_eq(f.manager.get_profile_snapshot().witnessed_caption_variants, {})
 	assert_eq(f.manager.get_profile_snapshot().visited_line_ids, [])
 	assert_signal_emit_count(f.manager, "caption_variant_witness_changed", 2)
-	assert_true(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(_beat()).ok)
 	assert_true(f.manager.reset_entire_profile().ok)
 	assert_false(f.manager.is_caption_variant_witnessed(_beat()))
 
 func test_duplicate_mark_still_obeys_mutation_custody_and_fatal_latch() -> void:
 	var f := _fixture()
-	assert_true(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok)
+	assert_true(f.manager.mark_caption_variant_witnessed(_beat()).ok)
 	var gate := GATE.new()
 	assert_true(f.manager.configure_mutation_gate(gate).ok)
 	var held: Dictionary = gate.acquire(&"restore")
 	assert_true(held.ok)
 	var writes: int = f.storage.writes
-	assert_eq(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).get("code"), &"MUTATION_ACTIVE")
+	assert_eq(f.manager.mark_caption_variant_witnessed(_beat()).get("code"), &"MUTATION_ACTIVE")
 	assert_eq(f.storage.writes, writes)
 	assert_true(gate.release(&"restore", held.value.token).ok)
 	f.storage.failure = {"ok": false, "code": &"indeterminate_commit", "fatal": true}
-	assert_eq(f.manager.mark_caption_variant_witnessed(_beat("b"), _registry(_beat("b"))).get("code"), &"indeterminate_commit")
+	assert_eq(f.manager.mark_caption_variant_witnessed(_beat("b")).get("code"), &"indeterminate_commit")
 	f.storage.failure.clear()
 	writes = f.storage.writes
 	assert_eq(f.manager.set_preference(&"preferences.audio.music_volume", 0.8).code, &"indeterminate_commit")
-	assert_eq(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).get("code"), &"indeterminate_commit")
-	assert_eq(f.manager.mark_caption_variant_witnessed(_beat("b"), _registry(_beat("b"))).get("code"), &"indeterminate_commit")
+	assert_eq(f.manager.mark_caption_variant_witnessed(_beat()).get("code"), &"indeterminate_commit")
+	assert_eq(f.manager.mark_caption_variant_witnessed(_beat("b")).get("code"), &"indeterminate_commit")
 	assert_eq(f.storage.writes, writes)
 	assert_false(f.manager.is_caption_variant_witnessed(_beat("b")))
 
@@ -227,7 +220,7 @@ func test_real_atomic_file_failures_recover_one_coherent_profile_and_allow_retry
 	var seed := {STORE_ROOT + "/profile.json": initial.value}
 	var baseline := _fixture(seed)
 	var start: int = baseline.ops.operation_count()
-	assert_true(baseline.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok)
+	assert_true(baseline.manager.mark_caption_variant_witnessed(_beat()).ok)
 	var operations: int = baseline.ops.operation_count() - start
 	assert_gt(operations, 0)
 	var recovered_failures := 0
@@ -236,20 +229,20 @@ func test_real_atomic_file_failures_recover_one_coherent_profile_and_allow_retry
 		var before: Dictionary = f.manager.get_profile_snapshot()
 		watch_signals(f.manager)
 		f.ops.fail_after(f.ops.operation_count() + offset)
-		var result: Dictionary = f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat()))
+		var result: Dictionary = f.manager.mark_caption_variant_witnessed(_beat())
 		if not result.ok:
 			recovered_failures += 1
 			assert_eq(f.manager.get_profile_snapshot(), before, "failed mutation has no live adoption")
 			assert_signal_emit_count(f.manager, "caption_variant_witness_changed", 0)
 			if not result.get("fatal", false):
-				assert_true(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok,
+				assert_true(f.manager.mark_caption_variant_witnessed(_beat()).ok,
 					"consumed single FileOps fault permits exact live retry")
 		var restarted := _manager(STORAGE.new(STORE_ROOT, OPS.new(f.ops.snapshot_persisted())))
 		assert_true(SCHEMA.validate(restarted.get_profile_snapshot()).ok)
 		assert_eq(restarted.is_caption_variant_witnessed(_beat()), restarted.is_line_visited(_beat().line_id),
 			"restart cannot split the exact witness and its base visit")
 		if result.ok: assert_true(restarted.is_caption_variant_witnessed(_beat()))
-		assert_true(restarted.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok)
+		assert_true(restarted.mark_caption_variant_witnessed(_beat()).ok)
 		assert_true(restarted.is_caption_variant_witnessed(_beat()))
 	assert_gt(recovered_failures, 0, "the sweep must actually exercise refused persistence")
 

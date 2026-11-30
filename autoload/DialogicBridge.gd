@@ -1235,7 +1235,7 @@ func _acknowledge_passage_card(receipt: Dictionary) -> Dictionary:
 		return _command_failure(&"replay_presentation_not_drawn")
 	var reading: RefCounted = _reached_replay.passage_reading
 	var beat: Dictionary = reading._caption_variants_by_line[receipt.line_id]
-	return _replay_profile.mark_caption_variant_witnessed(beat, reading.registry)
+	return _replay_profile.mark_caption_variant_witnessed(beat)
 
 func cancel_reached_replay(signature_id: String) -> Dictionary:
 	if _reached_replay.is_empty(): return {"ok": true}
@@ -1486,7 +1486,7 @@ func _mark_presentation_witnessed(identity: Dictionary) -> Dictionary:
 		var game := get_node_or_null("/root/GameState") if is_inside_tree() else null
 		var checkpoint_id: String = game.get_scene_presentation_checkpoint_id() if game != null else ""
 		return _skip_profile.stage_caption_history(beats, checkpoint_id)
-	return _skip_profile.mark_caption_variant_witnessed(identity.caption_variant, _reading_session.registry)
+	return _skip_profile.mark_caption_variant_witnessed(identity.caption_variant)
 
 
 func _is_presentation_witnessed(identity: Dictionary) -> bool:

@@ -20,9 +20,6 @@ static func read_checkpoint(profile: Node, value: Dictionary, checkpoint: String
 	var staged: Dictionary = profile.stage_caption_history(beats, checkpoint)
 	return profile.flush_reading_history() if staged.ok else staged
 
-static func registry(value: Dictionary) -> Dictionary:
-	return {"kind": "narrative_caption_registry", "schema_version": 1, "beats": [value]}
-
 static func passages() -> Array:
 	return [{"id": CHECKPOINT, "title": {"en": "TEST reached passage", "zh_HK": "測試已讀段落"}, "entries": [
 		{"beat": beat(), "kind": "caption", "text": {"en": "TEST read caption.", "zh_HK": "測試已讀對白。"}, "requirements": {}},

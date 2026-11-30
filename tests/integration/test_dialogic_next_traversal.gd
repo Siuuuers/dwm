@@ -174,7 +174,7 @@ func _seed(lines: Array, document: Dictionary = {}) -> void:
 	assert_true(session.configure(_document if document.is_empty() else document).ok)
 	for beat: Dictionary in session.registry.beats:
 		if beat.line_id in lines:
-			assert_true(_profile.mark_caption_variant_witnessed(beat, session.registry).ok)
+			assert_true(_profile.mark_caption_variant_witnessed(beat).ok)
 
 func _proof() -> Dictionary:
 	var proof: Dictionary = _bridge.capture_current_line_presentation_frontier()

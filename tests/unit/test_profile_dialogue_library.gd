@@ -85,7 +85,7 @@ func test_same_line_variant_and_thought_need_their_own_visible_read() -> void:
 func test_read_history_without_checkpoint_is_not_backfilled_and_restore_cannot_rewind() -> void:
 	var f := _fixture()
 	var beat := FIXTURE.beat()
-	assert_true(f.profile.mark_caption_variant_witnessed(beat, FIXTURE.registry(beat)).ok)
+	assert_true(f.profile.mark_caption_variant_witnessed(beat).ok)
 	var older: Dictionary = f.profile.get_profile_snapshot()
 	assert_eq(f.profile.get_dialogue_library(), {"checkpoints": [], "witnesses": {}})
 	assert_true(_read(f.profile).ok)
