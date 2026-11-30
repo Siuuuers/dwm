@@ -29,7 +29,7 @@ func test_legacy_reads_keep_the_original_document_and_empty_writes_stay_small() 
 func test_exact_witnesses_round_trip_in_canonical_order_independent_of_content_registry() -> void:
 	var profile := _profile([HISTORICAL, STANDARD])
 	var disk: Dictionary = FILE.encode(profile).value
-	assert_eq(disk.schema_version, FILE.DISK_VERSION)
+	assert_eq(disk.schema_version, 12)
 	assert_eq(profile.schema_version, 10)
 	assert_eq(disk, FILE.encode(_profile([STANDARD, HISTORICAL])).value)
 	var packed: Dictionary = disk.witnessed_caption_variants
@@ -97,13 +97,34 @@ func test_previous_compact_file_requires_the_original_rows_order_and_checksum() 
 	assert_false(FILE.decode(disk).ok)
 
 
-func test_next_write_migrates_both_old_versions_and_keeps_backups_restorable() -> void:
+func test_grouped_visits_round_trip_in_order_with_literal_and_historical_ids() -> void:
+	var logical := _profile([STANDARD, HISTORICAL])
+	logical.visited_line_ids = ["single", "line.Day1.one", "line.Day1.", "分岐.旧幕.😀", "分岐.旧幕.甲",
+		"分岐.旧幕.乙", "分岐.旧幕.丙", "x.a", "x.b", "line.Day1.two", "line.Day1.句", "line.Day1.a|b", "another"]
+	var disk: Dictionary = FILE.encode(logical).value
+	assert_eq(disk.schema_version, FILE.DISK_VERSION)
+	assert_eq(disk.visited_line_ids, ["single", ["line.Day1.", "one|"], ["分岐.旧幕.", "😀|甲|乙|丙"],
+		"x.a", "x.b", ["line.Day1.", "two|句"], "line.Day1.a|b", "another"])
+	assert_eq(FILE.decode(disk).value, logical)
+	for bad: Variant in [17, ["missing.dot", "a", "b"], ["ok."], ["ok.", {}, "b"]]:
+		disk.visited_line_ids = [bad]
+		assert_false(FILE.decode(disk).ok)
+
+
+func test_next_write_reads_previous_formats_and_keeps_backups_restorable() -> void:
 	var logical := _profile([STANDARD, HISTORICAL])
 	for prior in [logical, _v11(logical)]:
-		_check_migration(prior, logical)
+		_check_migration(prior, logical, 12)
+	logical.visited_line_ids.append("line.Day1.two")
+	var old_compact := _v11(logical)
+	old_compact.schema_version = 12
+	old_compact.witnessed_caption_variants = {"standard": [STANDARD.line_id], "extra": [
+		[HISTORICAL.line_id, HISTORICAL.owning_entry_id, HISTORICAL.beat_id, HISTORICAL.presentation_signature]],
+		"sha256": old_compact.witnessed_caption_variants.sha256}
+	_check_migration(old_compact, logical, 13)
 
 
-func _check_migration(prior: Dictionary, legacy: Dictionary) -> void:
+func _check_migration(prior: Dictionary, legacy: Dictionary, expected_version: int) -> void:
 	var manager_script := preload("res://autoload/ProfileManager.gd")
 	var storage_script := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 	var files_script := preload("res://tests/support/FakeFileOps.gd")
@@ -125,7 +146,7 @@ func _check_migration(prior: Dictionary, legacy: Dictionary) -> void:
 	if not saved.ok: return
 	var bytes: PackedByteArray = files.read_bytes(path).value
 	var disk := reader.parse_object(bytes.get_string_from_utf8())
-	assert_eq(disk.value.schema_version, FILE.DISK_VERSION)
+	assert_eq(disk.value.schema_version, expected_version)
 	if prior.schema_version == 10: assert_lt(bytes.size(), original.size())
 	var backup: PackedByteArray = files.read_bytes(path + ".bak").value
 	assert_eq(backup, original)

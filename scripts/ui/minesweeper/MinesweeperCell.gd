@@ -72,6 +72,9 @@ static func validate(cell: Dictionary) -> bool:
 	if cell.pressable and not cell.inspectable: return false
 	return _valid_content(cell)
 
+func set_hovered(value: bool) -> void:
+	set_contact(focused,value,pressed)
+
 func set_contact(next_focused: bool, next_hovered: bool, next_pressed: bool) -> void:
 	var inspectable: bool = public_cell.get("inspectable",false)
 	var pressable: bool = public_cell.get("pressable",false)

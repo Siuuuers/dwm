@@ -281,9 +281,13 @@ func _gui_input(event: InputEvent) -> void:
 				_set_panning(true)
 				pan_requested.emit(event.relative)
 			return
+		var previous_hover := _hovered_index
 		_hovered_index = _index_at(event.position)
-		if _held_index >= 0 and _hovered_index != _held_index: _clear_hold()
-		_refresh_contacts()
+		if _held_index >= 0 and _hovered_index != _held_index:
+			_clear_hold()
+		elif _hovered_index != previous_hover:
+			if previous_hover >= 0: cell_nodes[previous_hover].set_hovered(false)
+			if _hovered_index >= 0: cell_nodes[_hovered_index].set_hovered(true)
 	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 		if event.device == -1: return
 		var index: int = _index_at(event.position)
