@@ -97,7 +97,7 @@ func test_previous_compact_file_requires_the_original_rows_order_and_checksum() 
 	assert_false(FILE.decode(disk).ok)
 
 
-func test_first_changed_preference_migrates_both_old_versions_and_keeps_backups_restorable() -> void:
+func test_next_write_migrates_both_old_versions_and_keeps_backups_restorable() -> void:
 	var logical := _profile([STANDARD, HISTORICAL])
 	for prior in [logical, _v11(logical)]:
 		_check_migration(prior, logical)
@@ -119,7 +119,8 @@ func _check_migration(prior: Dictionary, legacy: Dictionary) -> void:
 	if not loaded.ok: return
 	assert_eq(loaded.value, legacy)
 	assert_eq(files.read_bytes(path).value, original)
-	var saved: Dictionary = manager.set_preference(&"preferences.accessibility.high_contrast", not legacy.preferences.accessibility.high_contrast)
+	var contrast: bool = legacy.preferences.accessibility.high_contrast
+	var saved: Dictionary = manager.set_preference(&"preferences.accessibility.high_contrast", contrast if prior.schema_version == 10 else not contrast)
 	assert_true(saved.ok, str(saved))
 	if not saved.ok: return
 	var bytes: PackedByteArray = files.read_bytes(path).value
