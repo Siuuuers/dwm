@@ -938,7 +938,6 @@ func _retire_caption_binding() -> void:
 	_marker_hold = {}
 	_marker_binding = {}
 	_marker_restore_line = ""
-	_scene_event_hold = {}
 	_caption_ledger = null
 	_caption_token = ""
 	_caption_entry = ""
@@ -1642,36 +1641,6 @@ func _on_signal_event(argument: Variant) -> void:
 
 func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "details": {}}
-
-
-var _scene_event_hold: Dictionary = {}
-var _scene_event_ack_active := false
-
-func dispatch_scene_event_acknowledged(envelope: Dictionary, dispatch: Callable) -> Dictionary:
-	if not dispatch.is_valid() or _scene_event_ack_active:
-		return _fail(&"event_handoff_unavailable", "")
-	var frontier := capture_reading_frontier()
-	if not frontier.ok: return frontier
-	var identity := {"frontier": frontier.value, "session": _caption_token, "entry": _caption_entry}
-	if _scene_event_hold.is_empty():
-		if _dialogic.paused: return _fail(&"event_presentation_held", "")
-		_scene_event_hold = identity
-	elif _scene_event_hold != identity:
-		return _fail(&"event_handoff_source_changed", "")
-	var held := set_paused(true)
-	if not held.ok: return held
-	_scene_event_ack_active = true
-	var result: Dictionary = dispatch.call(envelope)
-	_scene_event_ack_active = false
-	if not result.get("ok", false): return result
-	var after := capture_reading_frontier()
-	if not after.ok or after.value != _scene_event_hold.frontier \
-			or _caption_token != _scene_event_hold.session or _caption_entry != _scene_event_hold.entry:
-		return {"ok": false, "code": &"event_ack_source_changed", "committed": true}
-	var resumed := set_paused(false)
-	if not resumed.ok: return {"ok": false, "code": &"event_ack_resume_failed", "committed": true}
-	_scene_event_hold = {}
-	return result
 
 
 var _marker_binding: Dictionary = {}

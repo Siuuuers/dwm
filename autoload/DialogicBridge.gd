@@ -2666,17 +2666,11 @@ func dispatch_scene_event(live_session: Dictionary, envelope: Dictionary) -> Dic
 	if not context.get("ok", false): return context
 	if envelope.get("playback_token") != context.value.playback_token:
 		return _command_failure(&"event_stale_token")
-	var current_scene: bool = typeof(envelope.get("schema_version")) == TYPE_INT and envelope.schema_version == 2
-	if not current_scene and not _runtime_adapter.has_method("dispatch_scene_event_acknowledged"):
-		return _command_failure(&"event_dependency_invalid")
+	if typeof(envelope.get("schema_version")) != TYPE_INT or envelope.schema_version != 2:
+		return _command_failure(&"event_version_invalid")
 	_scene_event_dispatching = true
-	var transitioning: bool = current_scene and envelope.get("kind") == "scene.transition" and _begin_scene_transition()
-	var result: Dictionary
-	if current_scene:
-		result = _scene_event_port.dispatch(envelope)
-	else:
-		result = _runtime_adapter.dispatch_scene_event_acknowledged(
-			envelope, Callable(_scene_event_port, "dispatch"))
+	var transitioning: bool = envelope.get("kind") == "scene.transition" and _begin_scene_transition()
+	var result: Dictionary = _scene_event_port.dispatch(envelope)
 	_scene_event_dispatching = false
 	if result.get("ok", false) and envelope.get("kind") == "challenge.playable" \
 			and not result.get("duplicate", false) and not result.get("found", false):

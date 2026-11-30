@@ -882,31 +882,8 @@ func scene_event_registration(event: Dictionary) -> Dictionary:
 	return _transaction_failure(&"event_registration_invalid", "scene run required")
 
 func scene_event_context() -> Dictionary:
-	if _run_lifecycle.is_scene_run():
-		return _scene_runtime_event_context()
-	if not is_instance_valid(_scene_event_bridge) or _identity_issuer == null:
-		return _transaction_failure(&"event_dependency_invalid", "")
-	var live := capture_desktop_identity_context()
-	if not live.ok: return live
-	var boundary: Dictionary = _scene_event_bridge.capture_scene_event_boundary()
-	if not boundary.get("ok", false): return boundary
-	var source := {"run_id": live.value.run_id, "branch_id": live.value.branch_id,
-		"causal_day_instance": live.value.causal_day_instance,
-		"scene_occurrence": boundary.value.anchor.session_id, "entry_id": boundary.value.anchor.entry_id,
-		"content_version": boundary.value.anchor.content_version}
-	var checked: Dictionary = _SCENE_EVENT.validate_receipts(_command_receipts)
-	if not checked.ok: return checked
-	var group: Dictionary = checked.value.occurrences.get(_SCENE_EVENT.occurrence_key(source), {})
-	if not group.is_empty():
-		source = group.source
-		if source.run_id != live.value.run_id:
-			return _transaction_failure(&"event_source_mismatch", "")
-	return {"ok": true, "value": {"mode": "canonical", "suspended": false, "computer_held": false,
-		"source": source, "playback_token": str(boundary.value.playback_token) + "." + str(
-			_SCENE_EVENT.WRITER.stringify(live.value).value).sha256_text(),
-		"next_ordinal": group.get("next_ordinal", 0), "predecessor": group.get("predecessor", ""),
-		"notification": group.get("notification", {}), "anchor": boundary.value.anchor,
-		"checkpoint": boundary.value.checkpoint}}
+	if not _run_lifecycle.is_scene_run(): return _transaction_failure(&"event_registration_invalid", "scene run required")
+	return _scene_runtime_event_context()
 
 func lookup_scene_event(command_id: String, digest: String) -> Dictionary:
 	if not _command_receipts.has(command_id): return {"ok": true, "found": false}
@@ -918,19 +895,8 @@ func lookup_scene_event(command_id: String, digest: String) -> Dictionary:
 	return {"ok": true, "found": true, "duplicate": true, "value": result}
 
 func accept_scene_event(event: Dictionary, digest: String, lease: String) -> Dictionary:
-	if _run_lifecycle.is_scene_run():
-		return _accept_scene_runtime_event(event, digest, lease)
-	if not is_instance_valid(_mutation_gate) or not _mutation_gate.is_lease_active(&"causal_transaction", lease):
-		return _transaction_failure(&"event_lease_lost", "")
-	if _narrative_checkpoint_port == null or not _narrative_checkpoint_port.has_method("commit_scene_event"):
-		return _transaction_failure(&"event_dependency_invalid", "real checkpoint owner required")
-	var context := scene_event_context()
-	if not context.ok: return context
-	var current: Dictionary = context.value
-	if current.source != event.source or current.playback_token != event.playback_token \
-			or current.next_ordinal != event.ordinal or current.predecessor != event.predecessor:
-		return _transaction_failure(&"event_frontier_mismatch", "")
-	return scene_event_registration(event)
+	if not _run_lifecycle.is_scene_run(): return _transaction_failure(&"event_registration_invalid", "scene run required")
+	return _accept_scene_runtime_event(event, digest, lease)
 
 func _scene_event_fatal(code: StringName) -> Dictionary:
 	_mutation_gate.latch_fatal({"source": &"scene_event", "phase": &"committed_adoption",
