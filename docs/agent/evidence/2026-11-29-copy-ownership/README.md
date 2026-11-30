@@ -243,3 +243,37 @@ The rendered authored-week create, load and replay checks passed 3,822, 3,054 an
 To check the effect of checkout location, the uninstrumented revisions then swapped worktrees and reused the imported assets in each location. After one warmup per revision, eight alternating fresh-profile pairs gave median usable title times of 1,979/1,997 ms and full startup times of 3,827/3,884 ms (baseline/candidate). Each revision finished full startup sooner in four pairs. The original 209 ms gap did not repeat at the same size. Baseline still had the lower fresh-start median, and the measurements do not justify merging the batch for launch speed.
 
 The subsequent transport-button change removes one additional UI copy (215 remaining on the combined branch). The button holds the original contact generations until none are still pressed. Re-pressing a released control gets a new generation.
+
+## Whole-game ownership and timing follow-up
+
+The baseline for this pass was master a4371301 (396 shallow sites and zero recursive sites). Site counts are static occurrences of `.duplicate(` in `autoload`, `scripts` and `scenes`. Godot still allocates values when a transaction produces a different state or a UI control needs its own editable resource.
+
+The authored-week cross-process create, load and replay checks at revision 49dd11d7 passed 3,822, 3,054 and 297 assertions. They traversed 830 distinct English caption IDs in 28 entries on the default route. Shop and Challenge create/load passed 211 and 46 assertions. The two migrated art and audio suites passed 224 assertions. Both full authored-week exports produced identical hashes for all four shipped registration manifests.
+
+| Linux measurement | Before | After | Work measured |
+| --- | ---: | ---: | --- |
+| Beginner first reveal | 271 µs | 142 µs | Matched board generation, 300 inputs per tier |
+| Intermediate first reveal | 927 µs | 457 µs | Same |
+| Expert first reveal | 2,610 µs | 1,448 µs | Same |
+| Caption ledger for the default week | 38.23 ms | 12.35 ms | 830 recorded captions, 30 runs per implementation, excluding rendering |
+| Settings warm reopen | 86.9 ms | 58.6 ms | Click to draw, 12 observations per version on software X11 |
+| Settings first open | 311.9 ms | 322.3 ms | Three processes per version, overlapping ranges |
+
+The 900 board cases are the same 300 input numbers at three board settings. The largest is 22 × 22 (484 cells). Generation and receipts matched. The current Scene keeps one published caption in its ledger, while the Profile records witnessed variants. On a 230 KB completed-week Profile, a changed preference write took about 254 ms. Its three editable dictionary shells took about 4.2 µs. Moving those shells alone cannot account for the time spent on persistence.
+
+A prototype append-only journal retained all 830 captions at the end and showed no ledger timing advantage. Reusing the owned Scene frame and validated beat gave the measured improvement above. An additional scalar-only representation measured 12.06 ms for that same route, with overlapping timings.
+
+### Rendered Linux launch follow-up
+
+The existing title probe timed 32 processes per comparison on Godot 4.6.3, software X11, dummy audio, and a 60 FPS cap. Each comparison alternated both build and profile order, after one untimed launch per revision. The second comparison reversed the starting order and worktree locations. The two candidate revisions include different edits, so their samples are reported separately. Returning profiles were cloned from one warmed baseline profile for each comparison. Timings are milliseconds.
+
+| Candidate | Data | Stage | Master median | Candidate median | Candidate faster pairs |
+| --- | --- | --- | ---: | ---: | ---: |
+| 85d21f72 | fresh | title | 2,440 | 2,203 | 7/8 |
+| 85d21f72 | fresh | ready | 4,724 | 4,476 | 7/8 |
+| 85d21f72 | returning | title | 2,230 | 2,131 | 6/8 |
+| 85d21f72 | returning | ready | 4,425 | 4,293 | 4/8 |
+| df6aec69 | fresh | title | 2,391 | 2,493 | 3/8 |
+| df6aec69 | fresh | ready | 5,060 | 4,846 | 6/8 |
+| df6aec69 | returning | title | 2,474 | 2,403 | 6/8 |
+| df6aec69 | returning | ready | 5,027 | 4,793 | 7/8 |
