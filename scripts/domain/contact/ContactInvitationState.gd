@@ -88,7 +88,6 @@ static func capture_scene_definitions(registration_sha256: String) -> Dictionary
 	if not bundle is Dictionary or typeof(bundle.get("schema_version")) != TYPE_INT or bundle.schema_version not in [2, 3] \
 			or not bundle.has("contact_definitions") or not _s_digest(registration_sha256) \
 			or loaded.value.fingerprint != registration_sha256: return _s_fail("scene_contact_registration_unbound")
-	# The manifest selects and freezes one registration per process.
 	if _registered_definitions.is_empty():
 		_registered_definitions = validate_scene_definitions(bundle.contact_definitions)
 		READ_ONLY.freeze(_registered_definitions)

@@ -2347,7 +2347,6 @@ func _commit_scene_contact_owned(kind: String, subject: String, id: String, proo
 func _validate_scene_contact_checkpoint(candidate: Dictionary, checkpoint: Dictionary, _phase: String) -> bool:
 	return _validate_scene_mutation_checkpoint(_scene_contact_operation, candidate, checkpoint)
 
-# Live publication authenticates the current reading boundary before the command owner adopts its changes.
 func _validate_scene_mutation_checkpoint(op: Dictionary, source: Dictionary, checkpoint: Dictionary) -> bool:
 	if op.is_empty(): return false
 	var session := capture_live_session()

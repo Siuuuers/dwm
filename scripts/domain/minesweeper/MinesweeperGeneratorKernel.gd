@@ -235,7 +235,6 @@ static func sample_mine_indices(pool: Array[int], mine_count: int, rng: RefCount
 	var selected: Array[int] = []
 	selected.resize(mine_count)
 	var swaps: Array[int] = []
-	# Each draw reads only the remaining suffix. Keep its displaced value in selected for undo.
 	var limit := mini(mine_count, maxi(0, pool.size() - 1))
 	if restore_pool:
 		swaps.resize(limit)
