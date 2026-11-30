@@ -39,11 +39,11 @@ func _capture(fixture: RefCounted) -> void:
 	manager._journal.commit_prepared(seeded.value.candidate)
 	var adopted: Dictionary = fixture.game.apply_restore_silent({"snapshot": snapshot})
 	_check(adopted.ok, str(adopted))
+	fixture.game.change_money(200 - fixture.game.money)
 	var input: Dictionary = fixture.game.capture_run_snapshot_input().duplicate()
 	# This Run fixture has no Board participant to install its empty retry ledger.
 	var live_board: Dictionary = input.desktop.board.merged({"command_receipts": {}}, true)
 	input.desktop = input.desktop.merged({"board": live_board}, true)
-	input.gameplay = input.gameplay.merged({"money": 200}, true)
 	var expanded: Dictionary = preload("res://scripts/narrative/SoloReadingSession.gd").expand_player_checkpoint(snapshot.narrative_checkpoint)
 	_check(expanded.ok, str(expanded))
 	var inputs := {"snapshot_input": input, "route_id": "scene", "active_app_id": null,
@@ -63,7 +63,8 @@ func _capture(fixture: RefCounted) -> void:
 		var saved: Dictionary = manager.commit_backup_action(prepared.value.token)
 		_check(saved.ok, str(saved))
 		if saved.ok:
-			input.gameplay.money = 201
+			fixture.game.change_money(1)
+			_check(fixture.game.capture_run_snapshot_input().gameplay.money == 201, "live balance advances after the save")
 			var parsed: Dictionary = StrictJson.parse_object(storage.read_text("slot_1.json").value)
 			var checked: Dictionary = SCHEMA.validate(parsed.value)
 			_check(checked.ok, str(checked))
