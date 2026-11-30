@@ -1,6 +1,8 @@
 class_name GameStateMinesweeperShopPort
 extends RefCounted
 
+const CALENDAR := preload("res://tests/support/retained/CalendarGameplayFixture.gd")
+
 
 const _NOTE_RULES := preload("res://scripts/domain/shop/RunNotePurchaseRules.gd")
 
@@ -126,7 +128,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 	if candidate.has("ordinary_source_gameplay") and candidate.get("item_id", "") in _NOTE_RULES.ITEM_IDS:
 		var checked := validate_note_candidate(candidate)
 		if not checked.get("ok", false): return checked
-		var live: Dictionary = _game_state.to_save_dict()
+		var live: Dictionary = CALENDAR.capture(_game_state)
 		var source_matches: bool = _same_note_state(live, candidate.ordinary_source_gameplay) \
 			and _same_note_state(_game_state.contacts, candidate.ordinary_source_contacts)
 		var adopted_matches: bool = _same_note_state(live, candidate.ordinary_gameplay) \
@@ -184,7 +186,7 @@ func _prepare_ordinary(item: Dictionary, quote: Dictionary, transaction_id: Stri
 	if not resolved.get("ok", false): return resolved
 	var clone: Node = _game_state.get_script().new()
 	clone.reset_game()
-	clone.apply_save_dict(_game_state.to_save_dict())
+	CALENDAR.apply(clone, CALENDAR.capture(_game_state))
 	clone.contacts = _game_state.contacts.duplicate(true)
 	var spent: bool = clone.try_spend_money(price) if currency == "money" else clone.try_spend_coins(price)
 	if not spent:
@@ -195,7 +197,7 @@ func _prepare_ordinary(item: Dictionary, quote: Dictionary, transaction_id: Stri
 		clone.free()
 		return applied
 	var candidate := {"transaction_id": transaction_id, "item_id": item_id, "currency": currency,
-		"price": price, "ordinary_gameplay": clone.to_save_dict(), "ordinary_contacts": clone.contacts}
+		"price": price, "ordinary_gameplay": CALENDAR.capture(clone), "ordinary_contacts": clone.contacts}
 	var condition := {"pressure": int(clone.get_stat("pressure")),
 		"carried_sequela": (_game_state.condition_effects_today as Array).has("sequela")}
 	clone.free()

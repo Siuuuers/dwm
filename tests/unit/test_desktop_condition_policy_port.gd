@@ -1,4 +1,6 @@
 extends "res://addons/gut/test.gd"
+
+const CALENDAR := preload("res://tests/support/retained/CalendarGameplayFixture.gd")
 ## RED/GREEN coverage for the production DesktopConditionPolicyPort (Plan 03 Task 7 lines 874-878,
 ## dwm-oyo.3 slice authorized 2026-08-24 -- see the deviation notes on dwm-p2r.21 / dwm-oyo.3).
 ##
@@ -102,6 +104,7 @@ func before_each() -> void:
 	_game_state = load(GAME_STATE_PATH).new()
 	autofree(_game_state)
 	_game_state.reset_game()
+	_game_state.contacts = preload("res://tests/support/retained/CalendarContactFixture.gd").make_defaults()
 	_install_lifecycle_identity(1)
 	if _context_script != null:
 		_context_port = _context_script.new()
@@ -576,7 +579,7 @@ func test_prepared_round_loss_crossing_pressure_ten_departs_before_source_commit
 	request["action_receipt"]["action_kind"] = "minesweeper_round"
 	request["causal_sequence_receipt"]["source_kind"] = "minesweeper_round"
 	request["action_receipt"]["condition_after"]["pressure"] = 10
-	var before: Dictionary = _game_state.to_save_dict().duplicate(true)
+	var before: Dictionary = CALENDAR.capture(_game_state).duplicate(true)
 	var result: Dictionary = _port.evaluate(request)
 	assert_true(result.get("ok", false), str(result))
 	if not result.get("ok", false):
@@ -590,7 +593,7 @@ func test_prepared_round_loss_crossing_pressure_ten_departs_before_source_commit
 	assert_eq(condition["source_receipt_ids"], [source["receipt_id"]],
 		"preexisting Schedule sources still come from live Contacts")
 	assert_eq(result["value"]["notification_intent"], null)
-	assert_eq(_game_state.to_save_dict(), before, "condition evaluation cannot commit the action")
+	assert_eq(CALENDAR.capture(_game_state), before, "condition evaluation cannot commit the action")
 
 
 func test_prepared_relief_below_pressure_ten_does_not_depart_while_live_state_is_dangerous() -> void:
@@ -599,7 +602,7 @@ func test_prepared_relief_below_pressure_ten_does_not_depart_while_live_state_is
 	_set_condition(6, 10, true)
 	var request := _request()
 	request["action_receipt"]["condition_after"]["pressure"] = 9
-	var before: Dictionary = _game_state.to_save_dict().duplicate(true)
+	var before: Dictionary = CALENDAR.capture(_game_state).duplicate(true)
 	var result: Dictionary = _port.evaluate(request)
 	assert_true(result.get("ok", false), str(result))
 	if not result.get("ok", false):
@@ -612,4 +615,4 @@ func test_prepared_relief_below_pressure_ten_does_not_depart_while_live_state_is
 		"prepared relief leaves danger before the source changes live pressure")
 	assert_eq(result["value"]["destination_intent"], null)
 	assert_not_null(result["value"]["notification_intent"])
-	assert_eq(_game_state.to_save_dict(), before, "evaluation remains read-only at live pressure 10")
+	assert_eq(CALENDAR.capture(_game_state), before, "evaluation remains read-only at live pressure 10")

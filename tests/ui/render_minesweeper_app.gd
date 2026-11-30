@@ -94,7 +94,7 @@ func _render() -> void:
 
 	var retained_cell: Control = grid.cell_nodes[2]
 	var board_before: Dictionary = _coordinator.read_state().value.board.duplicate(true)
-	var state_before: Dictionary = _state.to_save_dict().duplicate(true)
+	var state_before: Dictionary = _state.capture_run_gameplay()
 	var generation_before: Array = _generation.call_log.duplicate(true)
 	if not _check(_desktop.return_home().ok,"Home refused the active fixture"):
 		quit(1)
@@ -111,7 +111,7 @@ func _render() -> void:
 	if not _check(_coordinator.read_state().value.phase == "ACTIVE_VISIBLE" and _coordinator.read_state().value.board == board_before,"reopen altered the retained board"):
 		quit(1)
 		return
-	if not _check(_state.to_save_dict() == state_before and _generation.call_log == generation_before,"reopen spent resources or generated another board"):
+	if not _check(_state.capture_run_gameplay() == state_before and _generation.call_log == generation_before,"reopen spent resources or generated another board"):
 		quit(1)
 		return
 	if not _check(grid.cell_nodes[2] == retained_cell and grid.mode == &"flag" and grid.projection.cells[2].mark == "flag","reopen lost cached cells, mode, or public Flag"):

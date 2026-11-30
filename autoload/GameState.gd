@@ -487,23 +487,25 @@ func apply_minesweeper_money_reward(result: Dictionary) -> Dictionary:
 	return reward
 
 
-static func _claim_round_tasks(tasks: Array, claims: Dictionary, add_coin: Callable) -> Array:
-	var claimed: Array = []
-	var grant := func(task: Variant) -> void:
-		if not _MINESWEEPER_TASK_IDS.has(task) or claims.has(task) or claims.size() >= MINESWEEPER_TASK_COIN_TOTAL_CAP:
-			return
-		claims[task] = true
-		add_coin.call(1)
-		claimed.append(task)
+static func _new_round_task_claims(tasks: Array, existing: Dictionary) -> Dictionary:
+	var grants := {}
 	for task: Variant in tasks:
-		grant.call(task)
-	if claims.has_all(["complete_beginner", "complete_intermediate", "complete_expert"]):
-		grant.call("win_win_win")
-	return claimed
+		if existing.size() + grants.size() >= MINESWEEPER_TASK_COIN_TOTAL_CAP: break
+		if _MINESWEEPER_TASK_IDS.has(task) and not existing.has(task):
+			grants[task] = true
+	if existing.size() + grants.size() < MINESWEEPER_TASK_COIN_TOTAL_CAP and not existing.has("win_win_win"):
+		for task: String in ["complete_beginner", "complete_intermediate", "complete_expert"]:
+			if not existing.has(task) and not grants.has(task): return grants
+		grants["win_win_win"] = true
+	return grants
 
 
 func check_and_claim_minesweeper_task_rewards(result: Dictionary) -> Array:
-	return _claim_round_tasks(result.get("task_ids", []), minesweeper_task_rewards_claimed, change_coins)
+	var grants := _new_round_task_claims(result.get("task_ids", []), minesweeper_task_rewards_claimed)
+	for task: String in grants:
+		minesweeper_task_rewards_claimed[task] = true
+		change_coins(1)
+	return grants.keys()
 
 
 func _prepare_scene_round_reward(difficulty: String, board: Dictionary) -> Dictionary:
@@ -518,20 +520,20 @@ func _prepare_scene_round_reward(difficulty: String, board: Dictionary) -> Dicti
 	if reasons.has("no_flag"): tasks.append("no_flag_finish")
 	if reasons.has("efficiency_gt_100") or reasons.has("efficiency_gte_100"): tasks.append("foresight_finish")
 	var result := {"difficulty": difficulty, "outcome": outcome, "task_ids": tasks}
-	var gameplay := {"money": money, "coins": coins, "stats": stats.duplicate(),
-		"minesweeper_money_earned_today": minesweeper_money_earned_today,
-		"minesweeper_task_rewards_claimed": minesweeper_task_rewards_claimed.duplicate(),
-		"minesweeper_app_rounds_finished_today": minesweeper_app_rounds_finished_today + 1}
+	var gameplay := {"minesweeper_app_rounds_finished_today": minesweeper_app_rounds_finished_today + 1}
 	var reward := calculate_minesweeper_money_reward(result)
 	if reward.money > 0:
-		gameplay.money = maxi(-30, gameplay.money + reward.money)
-		gameplay.minesweeper_money_earned_today += reward.money
+		gameplay.money = maxi(-30, money + reward.money)
+		gameplay.minesweeper_money_earned_today = minesweeper_money_earned_today + reward.money
 	if reward.pressure != 0:
-		gameplay.stats[STAT_PRESSURE] = clampi(int(gameplay.stats.get(STAT_PRESSURE, 0)) + int(reward.pressure),
-			_stat_min(STAT_PRESSURE), _stat_max(STAT_PRESSURE))
-	var claimed := _claim_round_tasks(result.task_ids, gameplay.minesweeper_task_rewards_claimed,
-		func(amount: int) -> void: gameplay.coins = maxi(0, gameplay.coins + amount))
-	return {"ok": true, "value": {"gameplay": gameplay, "reward": reward, "claimed": claimed, "outcome": result.outcome}}
+		var pressure := clampi(int(stats.get(STAT_PRESSURE, 0)) + int(reward.pressure), _stat_min(STAT_PRESSURE), _stat_max(STAT_PRESSURE))
+		if pressure != stats.get(STAT_PRESSURE):
+			gameplay.stats = stats.merged({STAT_PRESSURE: pressure}, true)
+	var grants := _new_round_task_claims(tasks, minesweeper_task_rewards_claimed)
+	if not grants.is_empty():
+		gameplay.minesweeper_task_rewards_claimed = minesweeper_task_rewards_claimed.merged(grants)
+		gameplay.coins = coins + grants.size()
+	return {"ok": true, "value": {"gameplay": gameplay, "reward": reward, "claimed": grants.keys(), "outcome": outcome}}
 
 
 func configure_identity_issuer(identity_issuer: Object) -> Dictionary:
@@ -641,48 +643,6 @@ func store_dating_challenge_state(candidate: Dictionary) -> Dictionary:
 	_READ_ONLY.freeze(candidate)
 	route_context["active_dating_challenge"] = candidate
 	return {"ok": true, "code": &"ok", "value": {"stored": true}, "receipt": {}}
-
-
-func to_save_dict() -> Dictionary:
-	var out: Dictionary = {}
-	for key in _SAVE_WHITELIST:
-		var v = self.get(key)
-		if v == null:
-			continue
-		if v is Dictionary or v is Array:
-			out[key] = v.duplicate()
-		else:
-			out[key] = v
-	return out
-
-
-func apply_save_dict(data: Dictionary) -> Dictionary:
-	for key in _SAVE_WHITELIST:
-		if not data.has(key):
-			continue
-		var v = data[key]
-		if v == null:
-			continue
-		if key == "day":
-			_lifecycle_set_playing_day(clampi(int(v), 1, 7))
-		elif key == "minesweeper_round_floor":
-			minesweeper_round_floor = clampi(int(v), MINESWEEPER_ROUND_FLOOR_MIN, MINESWEEPER_ROUND_FLOOR_MAX)
-		elif key == "minesweeper_rounds_left":
-			minesweeper_rounds_left = clampi(int(v), -3, MINESWEEPER_ROUND_CAP)
-		elif key in _TYPED_STRING_ARRAY_KEYS:
-			var typed: Array[String] = []
-			if v is Array:
-				for item in v:
-					typed.append(str(item))
-			self.set(key, typed)
-		elif v is Dictionary:
-			self.set(key, v.duplicate())
-		elif v is Array:
-			self.set(key, v.duplicate())
-		else:
-			self.set(key, v)
-	emit_signal("save_relevant_state_changed")
-	return {"ok": true}
 
 
 func _apply_effect_ids(effect_ids: Array) -> void:

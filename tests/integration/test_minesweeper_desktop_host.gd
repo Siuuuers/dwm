@@ -138,7 +138,7 @@ func test_launcher_reveal_home_reopen_retains_real_session_and_cached_grid() -> 
 	grid.focus_cell(2)
 	var retained_cell: Control = grid.cell_nodes[2]
 	var board_before: Dictionary = coordinator.read_state().value.board
-	var state_before: Dictionary = state.to_save_dict().duplicate(true)
+	var state_before: Dictionary = state.capture_run_gameplay()
 	var generation_before: Array = generation.call_log.duplicate(true)
 	assert_true(desktop.return_home().ok)
 	assert_eq(coordinator.read_state().value.phase, "ACTIVE_SUSPENDED")
@@ -161,7 +161,7 @@ func test_launcher_reveal_home_reopen_retains_real_session_and_cached_grid() -> 
 	assert_true(app.panel.worksheet.well.get_global_rect().encloses(grid.cell_nodes[grid.focused_index].get_global_rect()))
 	assert_eq(grid.mode, &"flag")
 	assert_eq(app.panel.register.public_view.no_flag, "lost")
-	assert_eq(state.to_save_dict(), state_before)
+	assert_eq(state.capture_run_gameplay(), state_before)
 	assert_eq(generation.call_log, generation_before)
 
 
@@ -232,7 +232,7 @@ func test_stale_home_keeps_app_visible_and_host_active_without_allocating_or_spe
 		"expected_identity": snapshot.identity, "expected_revision": snapshot.revision, "cell_index": 2, "flagged": true,
 	}).ok)
 	var counter_before: int = root_store.next_counter
-	var state_before: Dictionary = state.to_save_dict().duplicate(true)
+	var state_before: Dictionary = state.capture_run_gameplay()
 	var board_before: Dictionary = coordinator.read_state().value
 	assert_false(desktop.return_home().ok)
 	assert_true(app.visible)
@@ -240,7 +240,7 @@ func test_stale_home_keeps_app_visible_and_host_active_without_allocating_or_spe
 	assert_eq(host.get_state().active_app_id, &"minesweeper")
 	assert_eq(coordinator.read_state().value, board_before)
 	assert_eq(root_store.next_counter, counter_before)
-	assert_eq(state.to_save_dict(), state_before)
+	assert_eq(state.capture_run_gameplay(), state_before)
 	assert_eq(app.panel.worksheet.grid.projection.cells[2].mark, "flag", "Refusal refreshes safe current facts.")
 	assert_same(app.panel.worksheet.information_sheet, sheet)
 	assert_true(sheet.is_visible_in_tree())
@@ -258,25 +258,25 @@ func test_unsettled_terminal_cannot_hide_the_host_or_spend_another_round() -> vo
 	grid.cell_action_requested.emit(&"reveal", 1, grid.projection.revision)
 	assert_true(app.panel.public_view.board.custody)
 	var counter_before: int = root_store.next_counter
-	var state_before: Dictionary = state.to_save_dict().duplicate(true)
+	var state_before: Dictionary = state.capture_run_gameplay()
 	assert_false(desktop.return_home().ok)
 	app.hide_window()
 	assert_true(app.visible)
 	assert_eq(host.get_state().active_app_id, &"minesweeper")
 	assert_eq(root_store.next_counter, counter_before)
-	assert_eq(state.to_save_dict(), state_before)
+	assert_eq(state.capture_run_gameplay(), state_before)
 
 
 func test_unconfigured_production_route_remains_unavailable_without_an_injected_ready_port() -> void:
 	var desktop := _desktop(false)
 	var counter_before: int = root_store.next_counter
-	var state_before: Dictionary = state.to_save_dict().duplicate(true)
+	var state_before: Dictionary = state.capture_run_gameplay()
 	assert_eq(desktop.open_app(&"minesweeper"), {"ok": false, "code": &"desktop_app_unavailable"})
 	assert_eq(desktop.app_window_host.get_child_count(), 0)
 	assert_true(desktop.icon_grid.visible)
 	assert_null(host.get_state().active_app_id)
 	assert_eq(root_store.next_counter, counter_before)
-	assert_eq(state.to_save_dict(), state_before)
+	assert_eq(state.capture_run_gameplay(), state_before)
 
 
 func test_desktop_rejects_port_and_host_rebinding_without_replacing_working_owners() -> void:

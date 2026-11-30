@@ -1,4 +1,6 @@
 ﻿extends "res://addons/gut/test.gd"
+
+const CALENDAR := preload("res://tests/support/retained/CalendarGameplayFixture.gd")
 # EffectResolver unit tests (prompt_docs/requirements/verification.md). EffectResolver applies
 # whitelisted effects onto the real GameState singleton, so we reset before each test.
 
@@ -68,13 +70,13 @@ func test_minesweeper_floor_alias_and_clamp() -> void:
 # apply_resolved_descriptors() applies onto an EXPLICIT target and performs no discovery.
 
 func test_resolve_effects_normalizes_without_mutating() -> void:
-	var before: Dictionary = GameState.to_save_dict()
+	var before: Dictionary = CALENDAR.capture(GameState)
 	var resolved: Dictionary = EffectResolver.resolve_effects(["  PRESSURE:+2  ", "money:+5"])
 	assert_true(resolved.get("ok", false), str(resolved))
 	var descriptors: Array = resolved["value"]["descriptors"]
 	assert_eq(descriptors.size(), 2, "one descriptor per id")
 	assert_eq(str(descriptors[0]["effect_id"]), "pressure:+2", "ids are trimmed and lowercased")
-	assert_eq(GameState.to_save_dict(), before, "resolution never mutates GameState")
+	assert_eq(CALENDAR.capture(GameState), before, "resolution never mutates GameState")
 
 
 func test_resolve_effects_rejects_unknown_and_non_string_ids() -> void:
@@ -104,23 +106,23 @@ func test_apply_resolved_descriptors_applies_onto_the_given_target() -> void:
 
 
 func test_apply_resolved_descriptors_rejects_malformed_descriptors() -> void:
-	var before: Dictionary = GameState.to_save_dict()
+	var before: Dictionary = CALENDAR.capture(GameState)
 	assert_false(EffectResolver.apply_resolved_descriptors(GameState, [{"wrong_key": "x"}]).get("ok", false))
-	assert_eq(GameState.to_save_dict(), before, "a malformed descriptor applies nothing")
+	assert_eq(CALENDAR.capture(GameState), before, "a malformed descriptor applies nothing")
 
 
 func test_retired_effects_reject_entire_batch_on_every_entrypoint() -> void:
 	for retired: String in ["health:+1", "health:-4", "motivation:+1", "motivation:-1", " HEALTH:+2 "]:
-		var before: Dictionary = GameState.to_save_dict()
+		var before: Dictionary = CALENDAR.capture(GameState)
 		assert_false(EffectResolver.is_effect_known(retired))
 		assert_false(EffectResolver.resolve_effects(["money:+5", retired]).ok)
 		assert_false(EffectResolver.apply_effect_ids(["money:+5", retired]))
 		assert_false(EffectResolver.apply_resolved_descriptors(GameState,
 			[{"effect_id": "money:+5"}, {"effect_id": retired}]).ok)
-		assert_eq(GameState.to_save_dict(), before, "retired batch cannot partially credit money")
+		assert_eq(CALENDAR.capture(GameState), before, "retired batch cannot partially credit money")
 
 func test_malformed_descriptor_after_valid_prefix_is_atomic() -> void:
-	var before: Dictionary = GameState.to_save_dict()
+	var before: Dictionary = CALENDAR.capture(GameState)
 	assert_false(EffectResolver.apply_resolved_descriptors(GameState,
 		[{"effect_id": "money:+5"}, {"wrong_key": "x"}]).ok)
-	assert_eq(GameState.to_save_dict(), before)
+	assert_eq(CALENDAR.capture(GameState), before)

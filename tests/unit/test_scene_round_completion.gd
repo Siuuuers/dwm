@@ -20,7 +20,7 @@ func test_scene_rewards_are_detached_pressure_only_and_retain_daily_cap() -> voi
 	game.minesweeper_money_earned_today = 107
 	game.scene_choices = {"earlier_choice": "accepted"}
 	game.scene_challenge_outcomes = {"earlier_round": {"outcome": "perfect"}}
-	var before: Dictionary = game.to_save_dict().duplicate(true)
+	var before: Dictionary = game.capture_run_gameplay()
 	var contacts: Dictionary = game.contacts.duplicate(true)
 	var result: Dictionary = game._prepare_scene_round_reward("expert", _terminal(false))
 	assert_true(result.ok, str(result))
@@ -34,14 +34,27 @@ func test_scene_rewards_are_detached_pressure_only_and_retain_daily_cap() -> voi
 		assert_eq(result.value.gameplay.stats.pressure, before.stats.pressure + 2)
 		assert_eq(result.value.gameplay.minesweeper_app_rounds_finished_today, 1)
 		assert_false(result.value.gameplay.has("unfinished_minesweeper_result"))
-		assert_eq(result.value.gameplay.size(), 6)
+		assert_eq(result.value.gameplay.size(), 4)
+		assert_false(result.value.gameplay.has("minesweeper_task_rewards_claimed"))
+		assert_false(result.value.gameplay.has("coins"))
 		assert_eq(result.value.gameplay.stats.keys(), ["pressure"])
 		assert_false(result.value.gameplay.has("day"))
 		assert_false(result.value.gameplay.has("schedule"))
 		result.value.gameplay.stats.clear()
 		assert_eq(repeated.value.gameplay.stats.pressure, before.stats.pressure + 2)
-	assert_eq(game.to_save_dict(), before)
+	assert_eq(game.capture_run_gameplay(), before)
 	assert_eq(game.contacts, contacts)
+	game.free()
+
+func test_capped_explosion_changes_only_the_finished_round_count() -> void:
+	var game := GAME.new()
+	game.reset_game()
+	game.stats.pressure = 12
+	game.minesweeper_money_earned_today = GAME.MINESWEEPER_MONEY_DAILY_CAP_BASE
+	var result := game._prepare_scene_round_reward("expert", _terminal(false))
+	assert_true(result.ok, str(result))
+	if result.ok:
+		assert_eq(result.value.gameplay, {"minesweeper_app_rounds_finished_today": 1})
 	game.free()
 
 func test_perfect_task_claims_share_existing_once_only_rules() -> void:
@@ -60,7 +73,10 @@ func test_perfect_task_claims_share_existing_once_only_rules() -> void:
 		assert_true(again.ok)
 		if again.ok:
 			assert_eq(again.value.claimed, [])
-			assert_eq(again.value.gameplay.coins, result.value.gameplay.coins)
+			assert_false(again.value.gameplay.has("coins"))
+			assert_false(again.value.gameplay.has("minesweeper_task_rewards_claimed"))
+			assert_false(again.value.gameplay.has("stats"))
+			assert_eq(game.coins, result.value.gameplay.coins)
 	game.free()
 
 func test_completion_receipt_authenticates_board_and_reward_and_requires_admission() -> void:

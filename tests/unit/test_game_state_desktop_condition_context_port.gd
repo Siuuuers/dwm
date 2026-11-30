@@ -1,4 +1,6 @@
 extends "res://addons/gut/test.gd"
+
+const CALENDAR := preload("res://tests/support/retained/CalendarGameplayFixture.gd")
 ## RED/GREEN coverage for GameStateDesktopConditionContextPort (Plan 03 Task 7, dwm-oyo.3 slice
 ## authorized 2026-08-24 on dwm-p2r.21 / dwm-oyo.3 -- see both beads' deviation notes).
 ##
@@ -48,6 +50,7 @@ func before_each() -> void:
 	_game_state = load(GAME_STATE_PATH).new()
 	autofree(_game_state)
 	_game_state.reset_game()
+	_game_state.contacts = preload("res://tests/support/retained/CalendarContactFixture.gd").make_defaults()
 	_install_lifecycle_identity(1)
 	if _port_script != null:
 		_port = _port_script.new()
@@ -289,13 +292,13 @@ func test_snapshot_reads_the_detached_prepared_condition_without_mutating_live_s
 	_game_state.stats[_game_state.STAT_HEALTH] = 2
 	_game_state.condition_effects_today.append("sequela")
 	var request := _request()
-	var before: Dictionary = _game_state.to_save_dict().duplicate(true)
+	var before: Dictionary = CALENDAR.capture(_game_state).duplicate(true)
 	var result: Dictionary = _port.snapshot_for(request)
 	assert_true(result.get("ok", false), JSON.stringify(result))
 	var condition: Dictionary = result["value"]["context"]["condition_after"]
 	assert_eq(condition, {"health": 6, "pressure": 3, "carried_sequela": false},
 		"the prepared action result can differ from every live condition field")
-	assert_eq(_game_state.to_save_dict(), before)
+	assert_eq(CALENDAR.capture(_game_state), before)
 	condition["pressure"] = 99
 	assert_eq(request["action_receipt"]["condition_after"]["pressure"], 3,
 		"the returned context cannot mutate the admitted action's receipt")
@@ -361,10 +364,10 @@ func test_snapshot_is_read_only() -> void:
 	if not _require_port():
 		return
 	_install_source("solo:priscilla:day1", 1, ["priscilla"])
-	var before: Dictionary = (_game_state.to_save_dict() as Dictionary).duplicate(true)
+	var before: Dictionary = (CALENDAR.capture(_game_state) as Dictionary).duplicate(true)
 	var result: Dictionary = _port.snapshot_for(_request())
 	assert_true(result.get("ok", false), JSON.stringify(result))
-	assert_eq(_game_state.to_save_dict(), before, "snapshot_for must not mutate live state")
+	assert_eq(CALENDAR.capture(_game_state), before, "snapshot_for must not mutate live state")
 
 
 func test_snapshot_returns_detached_sources() -> void:

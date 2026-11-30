@@ -13,13 +13,6 @@ class StateFixture extends RefCounted:
 		mutation_calls += 1
 		return []
 
-	func to_save_dict() -> Dictionary:
-		mutation_calls += 1
-		return {}
-
-	func apply_save_dict(_data: Dictionary) -> Dictionary:
-		mutation_calls += 1
-		return {}
 
 class CatalogFixture extends RefCounted:
 	var rows: Variant = []
@@ -34,11 +27,11 @@ func test_real_owner_receipts_project_in_registry_order_without_mutation() -> vo
 	state.check_and_claim_minesweeper_task_rewards({"task_ids": [
 		"complete_beginner", "complete_intermediate", "complete_expert", "foresight_finish",
 	]})
-	var before: Dictionary = state.to_save_dict().duplicate(true)
+	var before: Dictionary = state.capture_run_gameplay()
 	watch_signals(state)
 	var result: Dictionary = QUERY.from_sources(state, CATALOG.new())
 	assert_eq(result, {"ok": true, "value": [true, true, true, false, true, false, false, false, true]})
-	assert_eq(state.to_save_dict(), before, "Inspection does not claim, award, or mutate gameplay.")
+	assert_eq(state.capture_run_gameplay(), before, "Inspection does not claim, award, or mutate gameplay.")
 	assert_signal_not_emitted(state, "minesweeper_reward_changed")
 	state.free()
 
@@ -46,11 +39,11 @@ func test_real_owner_receipts_project_in_registry_order_without_mutation() -> vo
 func test_empty_receipts_and_result_edits_do_not_create_claims() -> void:
 	var state := GAME_STATE.new()
 	state.reset_game()
-	var before: Dictionary = state.to_save_dict().duplicate(true)
+	var before: Dictionary = state.capture_run_gameplay()
 	var result: Dictionary = QUERY.from_sources(state, CATALOG.new())
 	assert_eq(result.value, [false, false, false, false, false, false, false, false, false])
 	result.value[0] = true
-	assert_eq(state.to_save_dict(), before)
+	assert_eq(state.capture_run_gameplay(), before)
 	assert_false(QUERY.from_sources(state, CATALOG.new()).value[0])
 	state.free()
 

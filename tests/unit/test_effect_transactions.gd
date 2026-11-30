@@ -22,7 +22,7 @@ func _ids(values: Array) -> Array[String]:
 
 
 func _snapshot() -> Dictionary:
-	return GameState.to_save_dict()
+	return GameState.capture_run_gameplay()
 
 
 func test_variable_transaction_api_is_required() -> void:

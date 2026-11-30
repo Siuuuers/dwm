@@ -190,7 +190,7 @@ func test_shop_owner_refuses_retired_items_before_detached_or_live_mutation() ->
 	var shop_port: RefCounted = preload("res://tests/support/retained/GameStateMinesweeperShopPort.gd").new()
 	assert_true(shop_port.configure(_game_state, IDENTITY_CONTEXT).ok)
 	_game_state.stats = {"pressure": 3}
-	var original: Dictionary = _game_state.to_save_dict().duplicate(true)
+	var original: Dictionary = _game_state.capture_run_gameplay()
 	var contacts: Dictionary = _game_state.contacts.duplicate(true)
 	for item_id: String in ["coffee", "pep_note", "bandage_pack", "healthy_meal", "protein_box"]:
 		# A forged retained ordinary candidate cannot bypass the presentation/catalogue guard.
@@ -201,5 +201,5 @@ func test_shop_owner_refuses_retired_items_before_detached_or_live_mutation() ->
 		assert_eq(shop_port.commit(candidate).code, &"retired_shop_item")
 		assert_eq(shop_port._prepare_ordinary({"item_id": item_id}, {}, "retired-transaction").code,
 			&"retired_shop_item")
-		assert_eq(_game_state.to_save_dict(), original)
+		assert_eq(_game_state.capture_run_gameplay(), original)
 		assert_eq(_game_state.contacts, contacts)
