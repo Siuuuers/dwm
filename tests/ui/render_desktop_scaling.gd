@@ -150,11 +150,14 @@ func _run() -> void:
 	if opened.get("ok",false):
 		opened.value.app.contacts_panel.open_requested.emit("lavinia")
 		await pair("contacts")
-		var reply: Control = opened.value.app._reply_button
-		opened.value.app.contacts_panel.transcript.ensure_control_visible(reply)
-		reply.grab_focus()
+		var panel: Control = opened.value.app.contacts_panel
+		var last_message: Control = panel.messages.get_child(-1)
+		panel.transcript.grab_focus()
+		panel.transcript.ensure_control_visible(last_message)
+		desktop.app_scroll.ensure_control_visible(last_message)
 		await capture("contacts-bottom",960)
-		check(desktop.app_scroll.get_global_rect().grow(0.01).encloses(reply.get_global_rect()), "Contacts reply remains reachable: %s in %s" % [reply.get_global_rect(),desktop.app_scroll.get_global_rect()])
+		var visible_area: Rect2 = desktop.app_scroll.get_global_rect().intersection(panel.transcript.get_global_rect())
+		check(visible_area.grow(0.01).encloses(last_message.get_global_rect()), "Last Contacts message remains reachable at enlarged desktop scale")
 	desktop.return_home()
 	check(desktop.configure_backup_port(QUICK.RecordsFixture.new()).get("ok",false),"backup configured")
 	opened = desktop.open_app(&"backup")
