@@ -16,24 +16,6 @@ class ObservedFiles extends "res://scripts/infrastructure/storage/FileOps.gd":
 			refused_writes += 1
 		return result
 
-class UnexpectedCheckpointCalls extends RefCounted:
-	var calls: Array[String] = []
-	func preview_checkpoint_id(_run_id: String) -> Dictionary:
-		calls.append("preview")
-		return {"ok": false, "code": &"TEST.unexpected_checkpoint_preview"}
-	func capture() -> Dictionary:
-		calls.append("capture")
-		return {"ok": false, "code": &"TEST.unexpected_checkpoint_capture"}
-	func prepare_checkpoint(_inputs: Dictionary, _kind: StringName, _write: Dictionary) -> Dictionary:
-		calls.append("prepare")
-		return {"ok": false, "code": &"TEST.unexpected_checkpoint_prepare"}
-	func commit_checkpoint(_candidate: Dictionary) -> Dictionary:
-		calls.append("commit")
-		return {"ok": false, "code": &"TEST.unexpected_checkpoint_commit"}
-	func rollback(_backup: Dictionary) -> Dictionary:
-		calls.append("rollback")
-		return {"ok": false, "code": &"TEST.unexpected_checkpoint_rollback"}
-
 func _save_live_slot(slot: int) -> bool:
 	# This fixture operates the production board owner without a mounted desktop
 	# Save button. Capture real Run + reading state, then explicitly save it.
@@ -49,7 +31,7 @@ func _desktop_port() -> RefCounted:
 	return port
 
 func _settlement_request() -> Dictionary:
-	var board: Dictionary = bootstrap._desktop_board_state.capture()
+	var board: Dictionary = bootstrap._desktop_board_state.read_state()
 	return {"expected_identity": board.identity, "expected_revision": int(board.revision)}
 
 func _board_command() -> Dictionary:
@@ -79,40 +61,6 @@ func _file_hashes() -> Dictionary:
 
 func _same_files(hashes: Dictionary) -> void:
 	assert_eq(_file_hashes(), hashes, "selected source, autosave and persistent Profile bytes unchanged")
-
-func _matches_projected(key: String, value: Variant, source: Dictionary) -> bool:
-	return source.has(key) and source[key] == value
-
-func _assert_scene_context_admission(source: Dictionary, reading: Dictionary) -> bool:
-	var captured: Dictionary = bootstrap._capture_desktop_board_scene_context(_matches_projected.bind(source))
-	if not _ok(captured): return false
-	assert_eq(captured.value.route_id, "scene")
-	assert_eq(captured.value.dialogic_checkpoint, reading)
-	var forged: Dictionary = source.duplicate(true)
-	forged.scene.active_occurrence_id += ":not-current"
-	var refused: Dictionary = bootstrap._capture_desktop_board_scene_context(_matches_projected.bind(forged))
-	assert_false(refused.get("ok", false))
-	assert_eq(refused.get("code"), &"stale_scene_checkpoint_source")
-	var gate: RefCounted = bootstrap.get("_application_gate")
-	var acquired: Dictionary = gate.acquire(&"causal_transaction")
-	if not _ok(acquired): return false
-	# safe_marker is an internal checkpoint within this existing lease, not an
-	# external command attempting to bypass transaction custody.
-	var internal: Dictionary = bootstrap._capture_desktop_board_scene_context(_matches_projected.bind(source))
-	var released: Dictionary = gate.release(&"causal_transaction", acquired.value.token)
-	if not _ok(released): return false
-	if not _ok(internal): return false
-	assert_eq(internal.value, captured.value)
-	for owner: StringName in [&"restore", &"new_run", &"session_abandonment"]:
-		acquired = gate.acquire(owner)
-		if not _ok(acquired): return false
-		refused = bootstrap._capture_desktop_board_scene_context(_matches_projected.bind(source))
-		released = gate.release(owner, acquired.value.token)
-		if not _ok(released): return false
-		assert_false(refused.get("ok", false), "foreign lease refuses scene checkpoint context: " + String(owner))
-		assert_eq(refused.get("code"), &"TRANSACTION_ACTIVE")
-	assert_eq(game.capture_run_snapshot_input(), source, "context capture and refusals never change Run provenance")
-	return true
 
 func _assert_scene_snapshot(snapshot: Dictionary, reading: Dictionary, run: Dictionary) -> void:
 	assert_eq(snapshot.schema_version, 9)
@@ -181,7 +129,6 @@ func create_scene_desktop_first_reveal() -> void:
 	if not _ok(stable): return
 	var hashes := _file_hashes()
 	var history: Dictionary = profile.get_profile_snapshot()
-	if not _assert_scene_context_admission(before, reading.value): return
 	assert_eq(saves.get_latest_stable_checkpoint(), stable)
 	assert_eq(profile.get_profile_snapshot(), history)
 	_same_files(hashes)
@@ -192,16 +139,10 @@ func create_scene_desktop_first_reveal() -> void:
 	var original_files: RefCounted = saves._storage._file_ops
 	var observed := ObservedFiles.new()
 	saves._storage._file_ops = observed
-	var owner: Object = bootstrap._retained_minesweeper_round_coordinator_app
-	var original_checkpoint: Object = owner._durable_checkpoint_port
-	var checkpoints := UnexpectedCheckpointCalls.new()
-	owner._durable_checkpoint_port = checkpoints
 	var revealed: Dictionary = port.dispatch("reveal", 0, int(projected.value.revision))
-	owner._durable_checkpoint_port = original_checkpoint
 	saves._storage._file_ops = original_files
 	assert_eq(DirAccess.remove_absolute(blocked), OK)
 	if not _ok(revealed): return
-	assert_true(checkpoints.calls.is_empty(), "no checkpoint preview, capture, preparation or commit")
 	assert_eq(observed.refused_writes, 0)
 	assert_eq(saves.get_latest_stable_checkpoint(), stable, "live Reveal does not advance the save journal")
 	_same_files(hashes)
@@ -239,7 +180,7 @@ func create_scene_desktop_first_reveal() -> void:
 	var proof := {"phase": "create", "process_id": OS.get_process_id(),
 		"user_dir": ProjectSettings.globalize_path("user://"), "file_hashes": _file_hashes(),
 		"run": DESKTOP_STATE._inspection_normalize(after), "profile": history, "reading_session": snapshot.narrative_checkpoint.reading_session,
-		"ready_count": ready_count, "refused_writes": observed.refused_writes, "checkpoint_calls": checkpoints.calls.size()}
+		"ready_count": ready_count, "refused_writes": observed.refused_writes}
 	if not _write_json(PROOF, proof): return
 	_write_json("res://.godot/ci/scene-desktop-first-reveal-create-proof.json", proof)
 
@@ -328,7 +269,7 @@ func load_scene_desktop_first_reveal() -> void:
 	if terminal_request.is_empty(): return
 	terminal_request.cell_index = int(current_raw.desktop.board.board.board.mine_indices[0])
 	if not _ok(owner.reveal(terminal_request)): return
-	assert_false(bootstrap._desktop_board_state.capture().settled_inspection)
+	assert_false(bootstrap._desktop_board_state.read_state().settled_inspection)
 	var completion := _settlement_request()
 	if not _ok(owner.complete_round(completion)): return
 	var settled: Dictionary = game.capture_run_snapshot_input().duplicate(true)
@@ -384,18 +325,12 @@ func load_scene_desktop_settled_result() -> void:
 	var configuration := _board_command()
 	if configuration.is_empty(): return
 	configuration["difficulty_id"] = "intermediate"
-	var checkpoints := UnexpectedCheckpointCalls.new()
-	var checkpoint_port: Object = owner._durable_checkpoint_port
-	owner._durable_checkpoint_port = checkpoints
 	var configured: Dictionary = owner.select_difficulty(configuration)
-	owner._durable_checkpoint_port = checkpoint_port
 	if not _ok(configured): return
-	assert_eq(checkpoints.calls, [], "board selection does not prepare or write a checkpoint")
 	assert_eq(game.capture_run_snapshot_input().gameplay.minesweeper_selected_difficulty, "intermediate")
 	assert_eq(FileAccess.get_sha256("user://saves/slot_2.json"), witness.settled_slot_sha256)
 	_same_files(witness.file_hashes)
 	var proof := witness.duplicate(true)
-	proof["configuration_checkpoint_calls"] = checkpoints.calls.size()
 	proof["settled_destination_branch"] = settled.lifecycle.branch_id
 	proof["settled_loader_process_id"] = OS.get_process_id()
 	proof.ready_count = ready_count

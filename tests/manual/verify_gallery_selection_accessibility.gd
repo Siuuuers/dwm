@@ -11,7 +11,7 @@ class ReplayBridge extends RefCounted:
 	signal reached_replay_finished(result: Dictionary)
 	var starts := 0
 	func configure_reached_replay(_profile: Object) -> Dictionary: return {"ok": true}
-	func replay_reached_signature(_signature: String) -> Dictionary:
+	func replay_scene_passage(_signature: String) -> Dictionary:
 		starts += 1
 		return {"ok": false}
 	func cancel_reached_replay(_signature: String) -> Dictionary: return {"ok": true}

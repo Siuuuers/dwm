@@ -21,7 +21,7 @@ func _plan(session: RefCounted) -> Dictionary:
 func _receipt(plan: Dictionary) -> Dictionary:
 	var envelope: Dictionary = plan.destination.semantic.duplicate(true)
 	envelope["playback_token"] = "fixture.live"
-	return EVENT.make_receipt(envelope, plan.destination.anchor)
+	return EVENT.inspect_notification_receipt(envelope, plan.destination.anchor)
 
 func test_v4_physical_admission_preserves_owner_checks_and_saved_bytes() -> void:
 	var session: RefCounted = FIXTURE.started()

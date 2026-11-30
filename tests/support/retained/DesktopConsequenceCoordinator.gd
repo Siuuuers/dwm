@@ -2,7 +2,7 @@ class_name DesktopConsequenceCoordinator
 extends RefCounted
 
 
-const _ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const _ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const _GATE_OWNER := &"causal_transaction"

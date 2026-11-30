@@ -79,7 +79,7 @@ func test_display_default_preserves_saved_choices_until_explicit_reset() -> void
 		assert_true(restarted.reset_entire_profile().get("ok", false))
 		assert_eq(restarted.get_preference(path), "borderless", "Entire-profile reset uses current defaults")
 
-func test_schema_rejects_unknown_nested_fields_bad_types_and_aliases() -> void:
+func test_schema_rejects_unknown_nested_fields_and_bad_types() -> void:
 	var profile: Dictionary = _schema.call(&"make_defaults")
 	profile["preferences"]["audio"]["unknown"] = true
 	assert_false(_schema.call(&"validate", profile).get("ok", true))
@@ -88,8 +88,7 @@ func test_schema_rejects_unknown_nested_fields_bad_types_and_aliases() -> void:
 	assert_false(_schema.call(&"validate", profile).get("ok", true), "volume must remain TYPE_FLOAT")
 	profile = _schema.call(&"make_defaults")
 	var validated: Dictionary = _schema.call(&"validate", profile)
-	profile["preferences"]["audio"]["music_volume"] = 0.1
-	assert_eq(validated["value"]["preferences"]["audio"]["music_volume"], 0.8)
+	assert_same(validated.value, profile)
 
 
 func test_previous_profile_documents_are_refused_without_rewriting_history() -> void:
@@ -151,7 +150,7 @@ func test_locale_candidate_commits_deferred_and_publishes_exactly_once() -> void
 	assert_true(prepared.get("ok", false), str(prepared))
 	var committed: Dictionary = manager.call(&"commit_prepared_profile", prepared["value"], true)
 	assert_true(committed.get("ok", false), str(committed))
-	prepared.value.preferences.language.primary_locale_id = "en"
+	assert_true(prepared.value.preferences.language.is_read_only())
 	assert_eq(manager.get_preference(&"preferences.language.primary_locale_id"), "zh_HK")
 	assert_eq(events, [])
 	var publication_id: String = committed["value"]["publication_id"]
@@ -166,7 +165,7 @@ func test_visited_publication_orders_only_added_and_removed_lines() -> void:
 	assert_true(manager.commit_prepared_profile(candidate).ok)
 	var events: Array = []
 	manager.visited_history_changed.connect(func(id: String, visited: bool) -> void: events.append([id, visited]))
-	candidate.visited_line_ids = ["猫", "é", "Z"]
+	candidate = candidate.merged({"visited_line_ids": ["猫", "é", "Z"]}, true)
 	var committed: Dictionary = manager.commit_prepared_profile(candidate, true)
 	assert_true(committed.ok)
 	assert_eq(events, [])

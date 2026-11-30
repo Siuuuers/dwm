@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 
 ## RED/GREEN coverage for DesktopConsequenceState (Plan 02 Task 6, dwm-p2r.32).
 
-const _STATE_SCRIPT := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+const _STATE_SCRIPT := preload("res://tests/support/retained/CalendarConsequenceState.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 func _issuer_receipt(token: String, purpose: String = "causal_day_instance") -> Dictionary:
@@ -582,22 +582,6 @@ func test_rollback_restores_the_captured_backup() -> void:
 	assert_eq(state.capture()["value"]["state"]["pending"], null)
 
 
-func test_validate_recovery_payload_rejects_hash_mismatch() -> void:
-	var payload := _action_recovery_payload("shop_purchase")
-	var wrong: Dictionary = _STATE_SCRIPT.validate_recovery_payload(&"shop_purchase", payload, "0".repeat(64))
-	assert_false(wrong.get("ok", true))
-	assert_eq(wrong["code"], &"recovery_payload_hash_mismatch")
-	var correct: Dictionary = _STATE_SCRIPT.validate_recovery_payload(&"shop_purchase", payload, _sha256(payload))
-	assert_true(correct["ok"], JSON.stringify(correct))
-
-
-func test_validate_recovery_payload_rejects_wrong_source_kind_shape() -> void:
-	var action_payload := _action_recovery_payload("minesweeper_round")
-	var wrong: Dictionary = _STATE_SCRIPT.validate_recovery_payload(
-		&"schedule_done", action_payload, _sha256(action_payload))
-	assert_false(wrong.get("ok", true), "an action-shaped payload cannot validate as schedule_done")
-
-
 func _admission_ready_payload(source_kind: String = "minesweeper_round") -> Dictionary:
 	return {
 		"schema_version": 1, "source_kind": source_kind, "payload_phase": "admission_ready",
@@ -612,41 +596,6 @@ func _admission_ready_payload(source_kind: String = "minesweeper_round") -> Dict
 		"destination_intent": null, "notification_intent": null,
 	}
 
-
-## dwm-p2r.35.7 remediation (finding 4): validate_recovery_payload() used to enforce ONLY the 4-key
-## pre-admission shape -- rejecting the 21-key admission_ready shape DesktopConsequenceCoordinator
-## ._build_admission_ready_payload() actually writes into pending.recovery_payload from ordinal 1
-## onward. Proves the fixed discriminated union accepts BOTH phases it must accept and still rejects
-## a genuine violation of either.
-func test_validate_recovery_payload_accepts_both_phases_and_rejects_violations() -> void:
-	var admission_ready := _admission_ready_payload("minesweeper_round")
-	var accepted: Dictionary = _STATE_SCRIPT.validate_recovery_payload(
-		&"minesweeper_round", admission_ready, _sha256(admission_ready))
-	assert_true(accepted["ok"], JSON.stringify(accepted))
-
-	var pre_admission := _action_recovery_payload("minesweeper_round")
-	var pre_admission_accepted: Dictionary = _STATE_SCRIPT.validate_recovery_payload(
-		&"minesweeper_round", pre_admission, _sha256(pre_admission))
-	assert_true(pre_admission_accepted["ok"], JSON.stringify(pre_admission_accepted))
-
-	var truncated: Dictionary = admission_ready.duplicate(true)
-	truncated.erase("board_candidate")
-	var rejected: Dictionary = _STATE_SCRIPT.validate_recovery_payload(
-		&"minesweeper_round", truncated, _sha256(truncated))
-	assert_false(rejected.get("ok", true), "a truncated admission-ready payload must still reject")
-	assert_eq(rejected["code"], &"recovery_payload_member_set_invalid")
-
-	var bad_schema: Dictionary = admission_ready.duplicate(true)
-	bad_schema["schema_version"] = 2
-	var bad_schema_rejected: Dictionary = _STATE_SCRIPT.validate_recovery_payload(
-		&"minesweeper_round", bad_schema, _sha256(bad_schema))
-	assert_false(bad_schema_rejected.get("ok", true), "schema_version must be exactly 1")
-
-
-# -------------------------------------------------------------------------------------------------
-# Task 7 (dwm-p2r.32.7): shop_ledger registration seam -- Supportz branch/day purchase record and
-# current-causal-day base-completion receipts (controller ruling, bead addendum 9).
-# -------------------------------------------------------------------------------------------------
 
 func _completion(ordinal: int, causal_day_instance: String) -> Dictionary:
 	return {"kind": "complete", "app_round_ordinal": ordinal, "causal_day_instance": causal_day_instance}
@@ -1084,8 +1033,8 @@ func _pending_notification_entry() -> Dictionary:
 
 
 func test_restore_commit_shares_only_immutable_records() -> void:
-	var state := _admitted()
-	var input: Dictionary = state.capture().value.state.duplicate(true)
+	var input: Dictionary = _admitted().capture().value.state.duplicate(true)
+	var state := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd").new()
 	input.outbox = {"notification": _pending_notification_entry()}
 	var prepared: Dictionary = state.prepare_restore(input)
 	assert_true(prepared.ok)
@@ -1094,7 +1043,7 @@ func test_restore_commit_shares_only_immutable_records() -> void:
 	assert_same(result.value.state.pending, prepared.value.candidate.state_after.pending)
 	assert_true(result.value.state.pending.recovery_payload.is_read_only())
 	assert_true(result.value.state.outbox.notification.is_read_only())
-	input.pending.recovery_payload.clear()
+	assert_same(input.pending.recovery_payload, result.value.state.pending.recovery_payload)
 	assert_false(result.value.state.pending.recovery_payload.is_empty())
 	var earlier: Dictionary = result.value.state
 	var purchase: Dictionary = state.prepare_record_supportz_purchase("txn-supportz", "causal-day-1")
@@ -1105,33 +1054,15 @@ func test_restore_commit_shares_only_immutable_records() -> void:
 	assert_eq(later.shop_ledger.supportz_branch_purchase_count, 1)
 
 
-func test_a_hand_built_restore_candidate_is_adopted_by_copy() -> void:
+func test_restore_seals_mutable_descendants_even_when_the_outer_state_is_read_only() -> void:
 	var state := _admitted()
-	var captured: Dictionary = state.capture().value.state.duplicate(true)
-	captured["outbox"] = {"notification": _pending_notification_entry()}
-	(captured["shop_ledger"] as Dictionary)["base_completion_receipts"] = [_completion(1, "causal-day-1")]
-
-	# The shape every caller outside this class builds: a restore candidate this class never prepared,
-	# whose state_after is a tree the caller owns and keeps.
-	var hand_built := {"kind": &"restore", "state_after": captured}
-	assert_true(state.commit(hand_built).get("ok", false))
-	var before: Dictionary = state.capture()["value"]["state"]
-	assert_eq(str((before["outbox"] as Dictionary)["notification"]["status"]), "pending")
-	assert_false(is_same(state.get("_pending"), captured["pending"]),
-		"the candidate is copied, so the live pending is this class's own record")
-
-	(captured["pending"] as Dictionary)["recovery_payload"]["participant_snapshot_ids"] = {"leak": 1}
-	(captured["outbox"] as Dictionary)["notification"]["status"] = "published"
-	(captured["shop_ledger"] as Dictionary)["supportz_branch_purchase_count"] = 9
-	((captured["shop_ledger"] as Dictionary)["base_completion_receipts"] as Array) \
-		.append(_completion(2, "causal-day-1"))
-
-	var after: Dictionary = state.capture()["value"]["state"]
-	assert_eq(after, before, "a candidate this class did not detach is still adopted by copy")
-	assert_eq((after["pending"] as Dictionary)["recovery_payload"]["participant_snapshot_ids"], {})
-	assert_eq(str((after["outbox"] as Dictionary)["notification"]["status"]), "pending")
-	assert_eq(int((after["shop_ledger"] as Dictionary)["supportz_branch_purchase_count"]), 0)
-	assert_eq(((after["shop_ledger"] as Dictionary)["base_completion_receipts"] as Array).size(), 1)
+	var loaded: Dictionary = state.capture().value.state.duplicate(true)
+	loaded.make_read_only()
+	var result: Dictionary = state.prepare_restore(loaded)
+	assert_true(result.ok)
+	assert_same(result.value.candidate.state_after, loaded)
+	assert_true(loaded.pending.recovery_payload.is_read_only())
+	assert_true(loaded.shop_ledger.base_completion_receipts.is_read_only())
 
 
 ## Reviewer finding: `rollback()` adopts a caller-supplied backup that NO seam validated -- unlike

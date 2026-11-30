@@ -3,7 +3,7 @@ extends RefCounted
 
 const _IDENTITY := preload("res://scripts/domain/desktop/DesktopIdentity.gd")
 const _CONSEQUENCE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
-const _ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const _ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const CHILD_SCHEMA_VERSION := 1

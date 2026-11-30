@@ -6,23 +6,10 @@ const INPUT_OWNER := preload("res://autoload/InputManager.gd")
 const AUDIO_OWNER := preload("res://autoload/AudioManager.gd")
 const LOCALIZATION_OWNER := preload("res://autoload/LocalizationManager.gd")
 const AUDIO_PARTICIPANT := preload("res://scripts/application/restore/AudioRestoreParticipant.gd")
-class RefuseNextWrite extends ProfileWriteRefusal:
-	var armed := false
-	var refusal_count := 0
-	var refused_path := ""
-	func write_bytes(path: String, bytes: PackedByteArray) -> Dictionary:
-		if armed and path.ends_with(".next"):
-			armed = false
-			refusal_count += 1
-			refused_path = path
-			return {"ok": false, "code": &"TEST.pause_load_write_refused", "message": path}
-		return super.write_bytes(path, bytes)
-
 var input_owner: Node
 var audio_owner: Node
 var localization_owner: Node
 var pause: Node
-var write_fault: RefuseNextWrite
 var pause_closed_count := 0
 var input_backup: Dictionary = {}
 var pending_observation: Dictionary = {}
@@ -123,9 +110,6 @@ func setup_pause(scene_tree: SceneTree) -> Dictionary:
 	if default_style_projection() != default_style_before:
 		return {"ok": false, "code": &"TEST.pause_default_style_changed"}
 	pause.coordinator.pause_closed.connect(func() -> void: pause_closed_count += 1)
-	write_fault = RefuseNextWrite.new()
-	files = write_fault
-	storage._file_ops = write_fault
 	diagnostic_phase = "setup_complete"
 	return {"ok": true}
 

@@ -2,26 +2,9 @@ extends GutTest
 
 const STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const PAID_FIXTURE := preload("res://tests/unit/test_desktop_paid_replacement.gd")
-const ROUND_FIXTURE := preload("res://tests/unit/test_minesweeper_round_coordinator.gd")
 const FATE_FIXTURE := preload("res://tests/unit/test_desktop_board_fate_port.gd")
-const GAME_STATE := preload("res://autoload/GameState.gd")
-const REWARD := preload("res://scripts/application/minesweeper/GameStateMinesweeperPort.gd")
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
 const CANONICAL := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const LAYOUT := {"schema_version": 1, "width": 3, "height": 3, "mine_indices": [4], "mine_count": 1}
-
-class CountingReward extends RefCounted:
-	var real: RefCounted
-	var preparations := 0
-	var commits := 0
-	func prepare_complete(active: Dictionary, result: Dictionary, transaction: String) -> Dictionary:
-		preparations += 1
-		return real.prepare_complete(active, result, transaction)
-	func commit_desktop_completion(candidate: Dictionary) -> Dictionary:
-		commits += 1
-		return real.commit_desktop_completion(candidate)
-	func publish_desktop_completion(receipt: Dictionary, events: Array) -> Dictionary:
-		return real.publish_desktop_completion(receipt, events)
 
 func _paid() -> Dictionary:
 	var fixture: Node = autofree(PAID_FIXTURE.new())
@@ -137,7 +120,7 @@ func test_dismissal_final_reread_failure_restores_inspection_and_exact_retry_is_
 	var cold := STATE.new()
 	assert_true(cold.commit(cold.prepare_restore(dismissed).value.candidate).ok)
 	assert_false(cold.has_settled_inspection())
-	assert_null(cold.capture().board)
+	assert_null(cold.read_state().board)
 
 func test_round_and_shop_preserve_inspection_but_schedule_retires_without_forfeit() -> void:
 	var setup := _paid()
@@ -169,58 +152,6 @@ func test_round_and_shop_preserve_inspection_but_schedule_retires_without_forfei
 	assert_true(port.commit(closing.value.board_candidate).ok)
 	assert_eq(fixture.coordinator.get_state().value.phase, "NONE")
 	assert_true(port.commit(closing.value.board_candidate).ok)
-
-func test_real_rewards_are_applied_once_then_cold_settled_completion_skips_preparation_and_commit() -> void:
-	var fixture: Node = autofree(ROUND_FIXTURE.new())
-	fixture.gut = gut
-	fixture.before_each()
-	fixture._generation_port.arm_materialize(LAYOUT)
-	var game: Node = autofree(GAME_STATE.new())
-	game.reset_game()
-	assert_true(game.configure_mutation_gate(fixture._consequence_gate).ok)
-	var counted := CountingReward.new()
-	counted.real = REWARD.new(game)
-	assert_true(counted.real.configure(fixture._consequence_gate).ok)
-	assert_true(fixture._coordinator.configure_reward_port(counted).ok)
-	assert_true(fixture._reveal_first(fixture._next_tx(), "beginner", 0).ok)
-	var paid: Dictionary = fixture._coordinator.get_state().value
-	paid.board.paid_start_receipt["difficulty_id"] = "beginner"
-	assert_true(fixture._coordinator._board_state.commit(fixture._coordinator._board_state.prepare_restore(paid).value.candidate).ok)
-	for cell: int in [4, 0, 1, 3, 5]:
-		var live: Dictionary = fixture._coordinator.get_state().value
-		var request: Dictionary = fixture._cell_request_with_real_transaction(live.identity, live.revision, cell)
-		if cell == 4: request["flagged"] = true
-		var played: Dictionary = fixture._coordinator.set_flag(request) if cell == 4 else fixture._coordinator.chord(request)
-		assert_true(played.ok, str(played))
-	assert_true(fixture._coordinator.complete_round(fixture._complete_round_request(fixture._next_tx())).ok)
-	var admitted: Dictionary = fixture._consequence_port.calls[0]
-	var committed: Dictionary = fixture._coordinator.commit_recovery_action(admitted.action_candidate, admitted.action_receipt)
-	assert_true(committed.ok, str(committed))
-	if not committed.ok: return
-	assert_gt(game.money, 0)
-	var paid_game: Dictionary = game.to_save_dict()
-	var completed_board: Dictionary = fixture._coordinator.get_state().value
-	assert_true(STATE.is_settled_inspection(completed_board))
-	assert_true(fixture._coordinator.release_recovery_lease().ok)
-	# A new process has no coordinator completion cache. Install the settled board with
-	# a drained consequence owner, as a successful final full checkpoint does.
-	var cold := COORDINATOR.new()
-	assert_true(cold.configure(fixture._state_port, fixture._checkpoint_port, fixture._generation_port, fixture._issuer).ok)
-	assert_true(cold.configure_consequence_port(fixture._consequence_port, fixture._consequence_gate).ok)
-	var drained: RefCounted = fixture._bootstrap_consequence_state("causal-day-1")
-	assert_true(cold.configure_consequence_checkpoint(drained, fixture._consequence_checkpoint_port).ok)
-	assert_true(cold.configure_reward_port(counted).ok)
-	var parsed: Dictionary = STATE._inspection_normalize(JSON.parse_string(JSON.stringify(completed_board)))
-	assert_true(cold._board_state.commit(cold._board_state.prepare_restore(parsed).value.candidate).ok)
-	fixture._coordinator = cold
-	var result: Dictionary = cold.complete_round(fixture._complete_round_request(fixture._next_tx()))
-	assert_true(result.ok, str(result))
-	assert_true(result.value.get("already_settled", false))
-	assert_eq(counted.preparations, 1)
-	assert_eq(counted.commits, 1)
-	assert_eq(game.to_save_dict(), paid_game)
-	assert_eq(cold.get_state().value, parsed)
-
 
 func _canonical(value: Variant) -> String:
 	var emitted := CANONICAL.stringify(STATE._inspection_normalize(value))

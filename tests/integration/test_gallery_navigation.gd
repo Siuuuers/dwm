@@ -1,6 +1,5 @@
 extends GutTest
 
-const FIXTURE_ENTRY_CATALOG := preload("res://tests/support/GalleryEndingFixtureCatalog.gd")
 
 const GALLERY := preload("res://scenes/menu/GalleryScene.tscn")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
@@ -16,7 +15,7 @@ class ReplayBridge extends RefCounted:
 	var starts: Array[String] = []
 	func configure_reached_replay(_profile: Object) -> Dictionary:
 		return {"ok": true}
-	func replay_reached_signature(_signature_id: String) -> Dictionary:
+	func replay_scene_passage(_signature_id: String) -> Dictionary:
 		starts.append(_signature_id)
 		return {"ok": true, "receipt": {"playback_token": "gallery-navigation"}}
 	func cancel_reached_replay(_signature_id: String) -> Dictionary:
@@ -62,41 +61,19 @@ func after_each() -> void:
 	_surface.free()
 
 
-func test_single_version_spatial_and_sequential_navigation_reaches_replay_and_return() -> void:
+func test_archived_record_tabs_directly_to_return() -> void:
 	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:single").get("ok", false))
+	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:single").ok)
 	await _mount()
+	assert_false(_replay().visible)
 	var row := _selected_row()
-	var replay := _replay()
-	assert_not_null(row)
-	assert_false(replay.disabled)
-	assert_false(_selector().visible)
-	var before: Dictionary = _profile.get_profile_snapshot()
-	var persisted: Dictionary = _files.snapshot_persisted()
-
-	row.grab_focus()
-	await _key(KEY_RIGHT)
-	assert_true(replay.has_focus(), "Right reaches the sole available Replay action")
-	row.grab_focus()
-	await _dpad(JOY_BUTTON_DPAD_RIGHT)
-	assert_true(replay.has_focus(), "controller Right reaches the sole available Replay action")
-	replay.grab_focus()
-	await _key(KEY_LEFT)
-	assert_true(row.has_focus(), "Left from Replay returns to the selected record")
-
 	row.grab_focus()
 	await _tab()
-	assert_true(replay.has_focus(), "Tab reaches enabled Replay")
-	await _tab()
-	assert_true(_home.has_focus(), "Tab reaches the shell-owned Return after Gallery actions")
+	assert_true(_home.has_focus())
 	await _tab(true)
-	assert_true(replay.has_focus(), "Shift-Tab reverses from Return to Replay")
-	assert_eq(_bridge.starts.size(), 0, "navigation never starts playback")
-	assert_eq(_profile.get_profile_snapshot(), before)
-	assert_eq(_files.snapshot_persisted(), persisted)
+	assert_true(row.has_focus())
 
-
-func test_plural_versions_follow_record_selector_replay_spatial_and_tab_order() -> void:
+func test_plural_versions_follow_record_selector_and_return_order() -> void:
 	_record(_alone(false))
 	_record(_alone(true))
 	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:plural").get("ok", false))
@@ -105,19 +82,13 @@ func test_plural_versions_follow_record_selector_replay_spatial_and_tab_order() 
 	var selector := _selector()
 	var replay := _replay()
 	assert_true(selector.visible)
-	assert_false(replay.disabled)
+	assert_false(replay.visible)
 	var before: Dictionary = _profile.get_profile_snapshot()
 	var version: int = _gallery.get("_selected_version")
 
 	row.grab_focus()
 	await _key(KEY_RIGHT)
 	assert_true(selector.has_focus(), "Right enters the current plural-version selector")
-	selector.grab_focus()
-	await _key(KEY_RIGHT)
-	assert_true(replay.has_focus(), "Right continues from the version selector to Replay")
-	replay.grab_focus()
-	await _key(KEY_LEFT)
-	assert_true(row.has_focus(), "Left from Replay returns directly to the selected record")
 	selector.grab_focus()
 	await _key(KEY_LEFT)
 	assert_true(row.has_focus(), "Left from the version selector returns to the selected record")
@@ -129,11 +100,7 @@ func test_plural_versions_follow_record_selector_replay_spatial_and_tab_order() 
 	await _tab()
 	assert_true(selector.has_focus())
 	await _tab()
-	assert_true(replay.has_focus())
-	await _tab()
 	assert_true(_home.has_focus())
-	await _tab(true)
-	assert_true(replay.has_focus())
 	await _tab(true)
 	assert_true(selector.has_focus())
 	assert_eq(_gallery.get("_selected_version"), version, "directional navigation retains the exact version")
@@ -145,14 +112,14 @@ func test_plural_versions_follow_record_selector_replay_spatial_and_tab_order() 
 	_gallery.refresh_return_navigation() # The title host republishes this shell edge.
 	_home.grab_focus()
 	await _tab(true)
-	assert_true(replay.has_focus(), "locale, size, and shell refresh retain the reverse action path")
+	assert_true(selector.has_focus(), "locale, size, and shell refresh retain the reverse action path")
 
 
 func test_temporarily_unavailable_replay_query_keeps_record_and_history_while_repairing_focus() -> void:
 	_record(_alone(false))
 	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:query").get("ok", false))
 	await _mount()
-	_replay().grab_focus()
+	_selected_row().grab_focus()
 	var before: Dictionary = _profile.get_profile_snapshot()
 	var persisted: Dictionary = _files.snapshot_persisted()
 	var offset: float = _gallery.get("_index_offset")
@@ -168,33 +135,16 @@ func test_temporarily_unavailable_replay_query_keeps_record_and_history_while_re
 	_profile.query_unavailable = false
 	_profile.publish_restore()
 	await _settle()
-	await _key(KEY_RIGHT)
-	assert_true(_replay().has_focus(), "a recovered public query restores the available action path")
+	assert_true(_selected_row().has_focus())
 	assert_eq(_bridge.starts.size(), 0)
 
 
-func test_replay_and_return_remain_reversible_without_practice() -> void:
-	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:reached").get("ok", false))
-	await _mount()
-	assert_null(_gallery.find_child("Practice", true, false))
-	_selected_row().grab_focus()
-	await _tab()
-	assert_true(_replay().has_focus())
-	await _tab()
-	assert_true(_home.has_focus())
-	await _tab(true)
-	assert_true(_replay().has_focus())
-	assert_eq(_bridge.starts.size(), 0)
-
-
-func test_authoritative_refresh_disabling_replay_repairs_focus_to_fallback_record() -> void:
+func test_removing_focused_record_selects_fallback_and_focuses_return() -> void:
 	_record(_alone(false))
 	assert_true(_profile.unlock_ending("ending.alone", "gallery-navigation:reached").get("ok", false))
 	assert_true(_profile.unlock_ending("ending.sylvia.sweet", "gallery-navigation:fallback").get("ok", false))
 	await _mount()
-	var replay := _replay()
-	replay.grab_focus()
+	_selected_row().grab_focus()
 	var offset_before: float = _gallery.get("_index_offset")
 
 	# A public Profile publication removes the focused record from discovery while
@@ -208,7 +158,7 @@ func test_authoritative_refresh_disabling_replay_repairs_focus_to_fallback_recor
 	assert_eq(fallback.get_meta(&"gallery_record_id"), "ending.sylvia.sweet")
 	assert_true(_replay().disabled)
 	assert_eq(_replay().focus_mode, Control.FOCUS_NONE)
-	assert_true(fallback.has_focus(), "disabled Replay repairs focus to the selected fallback record")
+	assert_true(_home.has_focus(), "removing a focused archive row restores the shell Return")
 	assert_eq(_gallery.get("_index_offset"), offset_before, "focus repair does not drift the valid index offset")
 
 
@@ -277,7 +227,7 @@ func test_overflow_paper_owns_navigation_boundaries_and_retained_action_reveal()
 	assert_eq(_profile.get_profile_snapshot(), before)
 	assert_eq(_bridge.starts.size(), 0)
 
-func test_same_record_refresh_locale_and_replay_keep_paper_anchor_new_record_resets() -> void:
+func test_same_record_refresh_and_locale_keep_paper_anchor_new_record_resets() -> void:
 	_record(_alone(false))
 	assert_true(_profile.unlock_ending("ending.alone", "gallery-paper:anchor").get("ok", false))
 	assert_true(_profile.unlock_ending("ending.sylvia.sweet", "gallery-paper:other").get("ok", false))
@@ -294,14 +244,6 @@ func test_same_record_refresh_locale_and_replay_keep_paper_anchor_new_record_res
 	await _settle()
 	assert_eq(paper.scroll_offset, 180.0)
 	assert_eq(paper.accessibility_name, "\u8a18\u9304\u8a73\u60c5")
-	var signature: String = _gallery._selected_signature_id()
-	_gallery._on_replay_pressed()
-	assert_eq(paper.scroll_offset, 180.0)
-	assert_eq(paper.focus_mode, Control.FOCUS_NONE, "replay retires paper input")
-	_bridge.reached_replay_finished.emit({"signature_id": signature, "playback_token": "gallery-navigation", "outcome": "completed"})
-	await _settle()
-	assert_eq(paper.scroll_offset, 180.0, "Replay roundtrip restores paper without moving it")
-	assert_true(_replay().has_focus())
 	for row: Button in _gallery.get_node("%EndingTileGrid").get_children():
 		if row.get_meta(&"gallery_record_id") == "ending.sylvia.sweet": row.grab_focus()
 	await _settle()
@@ -322,7 +264,7 @@ func test_overflow_loss_repairs_focus_and_pointer_selection_has_no_keyboard_ring
 	assert_false(paper.has_overflow())
 	assert_eq(paper.scroll_offset, 0.0)
 	assert_true(_selected_row().has_focus(), "loss of overflow repairs focus to its selected record")
-	_replay().grab_focus()
+	_selected_row().grab_focus()
 	# The long row remains taller than the clipped index after the paper shrinks.
 	# Its origin can be scrolled offscreen; click its actual visible intersection.
 	var index: Control = _gallery.get_node("%IndexViewport")
@@ -334,8 +276,8 @@ func test_overflow_loss_repairs_focus_and_pointer_selection_has_no_keyboard_ring
 	await _mouse(point, false)
 	assert_true(_selected_row().has_focus())
 	assert_false(_selected_row().has_focus(true), "pointer selection retains semantic focus without the keyboard ring")
-	await _key(KEY_RIGHT)
-	assert_true(_replay().has_focus(true))
+	await _tab()
+	assert_true(_home.has_focus(true))
 
 
 func test_removed_overflow_record_returns_to_fallback_row_without_moving_its_paper() -> void:
@@ -356,23 +298,6 @@ func test_removed_overflow_record_returns_to_fallback_row_without_moving_its_pap
 	assert_eq(paper.scroll_offset, 0.0)
 	assert_true(_selected_row().has_focus(), "removed details return to the surviving record, not its different paper")
 
-func test_pointer_replay_focus_stays_hidden_through_refresh_and_replay_return() -> void:
-	_record(_alone(false))
-	assert_true(_profile.unlock_ending("ending.alone", "gallery-paper:pointer-replay").get("ok", false))
-	await _mount()
-	_replay().grab_focus(true)
-	_profile.publish_restore()
-	await _settle()
-	assert_true(_replay().has_focus())
-	assert_false(_replay().has_focus(true))
-	var signature: String = _gallery._selected_signature_id()
-	_gallery._on_replay_pressed()
-	_bridge.reached_replay_finished.emit({"signature_id": signature, "playback_token": "gallery-navigation", "outcome": "completed"})
-	await _settle()
-	assert_true(_replay().has_focus())
-	assert_false(_replay().has_focus(true), "pointer replay returns without adding a keyboard ring")
-
-
 func _mount(long_record := false) -> void:
 	var host := Control.new()
 	host.position = Vector2(320, 64)
@@ -384,7 +309,6 @@ func _mount(long_record := false) -> void:
 	assert_true(_gallery.configure_title_host(_home, _localization, _profile).get("ok", false))
 	_bridge = ReplayBridge.new()
 	assert_true(_gallery.configure_replay(_bridge).get("ok", false))
-	_gallery._replay_owner.set("_entry_catalog", FIXTURE_ENTRY_CATALOG)
 	host.add_child(_gallery)
 	_gallery.open_in_title_host()
 	await _settle()

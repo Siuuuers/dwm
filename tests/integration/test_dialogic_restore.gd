@@ -8,7 +8,7 @@ const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd
 # finalize schedules one deferred resume, rollback cancels it.
 
 const PARTICIPANT := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd")
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const SCHEMA := preload("res://scripts/narrative/NarrativeCheckpointSchema.gd")
 
 const FINGERPRINT := "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"

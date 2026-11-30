@@ -253,7 +253,7 @@ func _install_scene_control(session: RefCounted, reading: Dictionary,
 			or session.fingerprint != source.registration_sha256 \
 			or session.scene_index != retained.program_index or session.boundary != "control" \
 			or not session.next_operation.is_empty() \
-			or not traversal._same(candidate_ledger.snapshot_view(), retained.ledger) \
+			or not traversal._same(candidate_ledger.snapshot(), retained.ledger) \
 			or not traversal._same(reading, retained):
 		return _fail(&"scene_control_candidate_changed", "candidate changed during preflight")
 	_scene_source_token = null
@@ -1113,7 +1113,7 @@ func prepare_reading_seek(source_frontier: Dictionary, entry_label: String,
 			return {"ok": true, "value": intent}
 	_reading_seek_serial += 1
 	intent["seek_id"] = "reading-seek:%d:%d" % [get_instance_id(), _reading_seek_serial]
-	var snapshot := _caption_ledger.snapshot_view()
+	var snapshot := _caption_ledger.snapshot()
 	snapshot.captions = snapshot.captions.duplicate()
 	if snapshot.has("entry_contexts"): snapshot.entry_contexts = snapshot.entry_contexts.duplicate()
 	# The reading catalogue freezes its ordered lines and every nested row at registration.
@@ -1192,7 +1192,7 @@ func _check_reading_seek_target(prepared: Dictionary, candidate: NarrativeCaptio
 		frontier: Dictionary) -> Dictionary:
 	if candidate == null or not candidate.check_session_view(_caption_token, _caption_entry, _scene_caption_occurrence).ok:
 		return _fail(&"reading_seek_target_invalid", "the destination requires the same admitted session")
-	var snapshot := candidate.snapshot_view()
+	var snapshot := candidate.snapshot()
 	var old: Dictionary = prepared.snapshot
 	var original_headers := old.duplicate()
 	var target_headers := snapshot.duplicate()
@@ -1468,13 +1468,6 @@ func install_frozen_presentation(presentation: Dictionary) -> Dictionary:
 	if not checked.ok: return checked
 	return _install_frozen_fields(FrozenPresentationContext.immutable_fields(checked.value))
 
-func install_frozen_replay(signature: Dictionary, mode: String = "gallery_replay") -> Dictionary:
-	if not _bound or has_active_playback() or _frozen_variables_installed:
-		return _fail(&"frozen_context_runtime_busy", "no idle presentation slot")
-	var checked := preload("res://scripts/narrative/FrozenReplayContext.gd").immutable_fields(signature, mode)
-	if not checked.ok: return checked
-	return _install_frozen_fields(checked.value)
-
 func _install_frozen_fields(fields: Dictionary) -> Dictionary:
 	if not _bound or has_active_playback() or _frozen_variables_installed:
 		return _fail(&"frozen_context_runtime_busy", "no idle presentation slot")
@@ -1592,7 +1585,7 @@ func restore_captured_state(backup: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {}}
 
 
-func halt_with_error(result: Dictionary) -> Dictionary:
+func halt_with_error(result: Dictionary) -> void:
 	var seeking := not _caption_seek_result.is_empty()
 	_retire_caption_binding()
 	release_frozen_presentation()
@@ -1605,10 +1598,9 @@ func halt_with_error(result: Dictionary) -> Dictionary:
 		_activity_phase = "stopping"
 		_dialogic.end_timeline(true)
 	if seeking:
-		var stopped := result.duplicate(true) if result.has("ok") and not result.ok else \
+		var stopped := result if result.has("ok") and not result.ok else \
 			_fail(&"reading_seek_cancelled", "the admitted seek was halted before publication")
 		reading_seek_finished.emit(stopped)
-	return {"ok": false, "code": &"runtime_halted", "message": "timeline halted", "details": result.duplicate(true)}
 
 
 func set_paused(value: bool) -> Dictionary:
@@ -1889,7 +1881,7 @@ func hold_marker_source(source: Dictionary) -> Dictionary:
 	if not identity.ok or identity.value.frontier != source: return _fail(&"reading_marker_source_changed", "")
 	var ledger := _caption_ledger
 	var history := ledger.fork_live()
-	var snapshot := history.snapshot_view()
+	var snapshot := history.snapshot()
 	var completed := complete_reading_frontier()
 	if not completed.ok: return completed
 	var after := marker_source_identity()
@@ -1967,7 +1959,7 @@ func install_marker_candidate(plan: Dictionary, candidate: NarrativeCaptionLedge
 	if frontier.has("anchor"):
 		var history := candidate.fork_live()
 		_marker_hold.ledger = candidate
-		_marker_hold.snapshot = history.snapshot_view()
+		_marker_hold.snapshot = history.snapshot()
 		_marker_hold.live_history = history
 		_marker_hold.source_line = frontier.anchor.line_id
 		return {"ok": true, "value": {"pending": false}}

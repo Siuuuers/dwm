@@ -1,6 +1,6 @@
 extends GutTest
 
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
 const STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
 const SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
@@ -10,8 +10,8 @@ const FATE := preload("res://tests/support/retained/DesktopBoardFatePort.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ROOT_STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const OLD_CHECKPOINT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
-const COMPOSER := preload("res://scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd")
-const CONSEQUENCE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+const COMPOSER := preload("res://tests/support/retained/DesktopFirstRevealSnapshotComposer.gd")
+const CONSEQUENCE := preload("res://tests/support/retained/CalendarConsequenceState.gd")
 
 class StatePort extends "res://tests/support/FakeDesktopBoardStatePort.gd":
 	var board_owner: RefCounted
@@ -34,7 +34,7 @@ class StatePort extends "res://tests/support/FakeDesktopBoardStatePort.gd":
 		return result
 	func capture_base_snapshot_input() -> Dictionary:
 		return {"ok": true, "value": {"snapshot_input": {
-			"desktop": {"board": board_owner.capture(), "consequence": {}},
+			"desktop": {"board": board_owner.read_state(), "consequence": {}},
 			"gameplay": {"minesweeper_selected_difficulty": selected, "money": 53},
 			"contacts": {"preserved": "contact"}, "route_context": {"preserved": "route"}}}}
 
@@ -274,7 +274,7 @@ func test_paid_shell_save_restore_keeps_layout_recipe_and_flags_without_second_c
 	var prepared: Dictionary = restored.prepare_restore(saved)
 	assert_true(prepared.ok, str(prepared))
 	assert_true(restored.commit(prepared.value.candidate).ok)
-	assert_eq(restored.capture(), saved)
+	assert_eq(restored.read_state(), saved)
 	coordinator._board_state = restored
 	port.board_owner = restored
 	assert_true(_reveal(40, "intermediate").ok)
@@ -289,7 +289,7 @@ func test_restore_to_new_identity_rejects_stale_replacement_retry_and_discards_l
 	var old_request := _request("expert")
 	durable.fail_prepare = true
 	assert_false(coordinator.select_difficulty(old_request).ok)
-	var fresh := STATE.new().capture()
+	var fresh := STATE.empty_snapshot()
 	fresh["revision"] = 13
 	var prepared: Dictionary = coordinator._board_state.prepare_restore(fresh)
 	coordinator._board_state.commit(prepared.value.candidate)

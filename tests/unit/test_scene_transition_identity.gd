@@ -73,6 +73,7 @@ func test_saved_plan_command_map_and_exact_five_member_source_identity_are_requi
 	fixture.lifecycle.active_resolution_plan.stages[1].state = "completed"
 	assert_false(fixture.source().get("ok", false), "completed allocation is not a new source")
 	fixture.lifecycle = original.duplicate(true)
+	fixture.command_receipts[fixture.event.command_id] = fixture.command_receipts[fixture.event.command_id].duplicate(true)
 	fixture.command_receipts[fixture.event.command_id].scene_event.result.resolution_receipt.receipt_id = "TEST.forged"
 	assert_false(fixture.source().get("ok", false), "unreproducible C0")
 
@@ -146,9 +147,11 @@ func test_changed_identity_requires_real_committed_restore_and_rejects_forged_pr
 	fixture.lifecycle.restore_provenance = proof
 	var captured: Dictionary = fixture.root.capture()
 	if not _ok(captured, "capture root"): return
-	captured.value.allocation_receipts.erase(proof.restore_transaction_id)
+	var root_draft: Dictionary = captured.value.duplicate()
+	root_draft.allocation_receipts = root_draft.allocation_receipts.duplicate()
+	root_draft.allocation_receipts.erase(proof.restore_transaction_id)
 	assert_false(REMAPPER.scene_day_advance_source(fixture.lifecycle, fixture.command_receipts,
-		fixture.bundle, captured.value, fixture.durable_source).get("ok", false), "uncommitted restore")
+		fixture.bundle, root_draft, fixture.durable_source).get("ok", false), "uncommitted restore")
 
 func test_same_scene_source_refuses_second_valid_completion_for_different_target() -> void:
 	if not _ready_fixture(): return

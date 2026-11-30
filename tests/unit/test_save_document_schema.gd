@@ -81,6 +81,18 @@ func test_scene_journal_remains_detached_and_supports_outgoing_validation() -> v
 	first.snapshot.gameplay.story_flags["TEST.after_build"] = true
 	assert_false(built.value.recovery_journal[0].snapshot.gameplay.story_flags.has("TEST.after_build"))
 
+func test_integral_float_normalization_forks_only_changed_paths_and_preserves_float_array_types() -> void:
+	var run := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+	var decimals: Array[float] = [1.0, 2.5]
+	var source := {"dirty": [decimals], "pristine": {"numbers": [1, 2.5]}}
+	var result: Dictionary = run._normalize_integral_floats(source)
+	assert_true(is_same(result.pristine, source.pristine))
+	assert_true(is_same(run._normalize_integral_floats(result), result))
+	assert_false(is_same(result.dirty, source.dirty))
+	assert_eq(typeof(result.dirty[0][0]), TYPE_INT)
+	assert_eq(typeof(result.dirty[0][1]), TYPE_FLOAT)
+	assert_eq(typeof(decimals[0]), TYPE_FLOAT)
+
 func test_normalize_engine_text_returns_stringname_free_subtrees_by_identity() -> void:
 	# A3: _normalize_engine_text rebuilds the whole current bundle AND the whole recovery journal on
 	# every build, even though a StringName is rare and the rebuild is the identity in that case.

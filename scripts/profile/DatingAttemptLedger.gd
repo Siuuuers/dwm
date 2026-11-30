@@ -114,10 +114,8 @@ static func validate_attempt(attempt: Dictionary) -> Dictionary:
 		if not initial.ok: return _fail(&"invalid_dating_materialization")
 		for cell: int in initial.value.board.revealed_indices:
 			if not record.board.revealed_indices.has(cell): return _fail(&"invalid_dating_materialization")
-		if record.board.actions.size() == material.shell.actions.size():
-			var initial_board: Dictionary = initial.value.board
-			initial_board.outcome = str(initial_board.outcome)
-			if initial_board != record.board: return _fail(&"invalid_dating_materialization")
+		if record.board.actions.size() == material.shell.actions.size() and initial.value.board != record.board:
+			return _fail(&"invalid_dating_materialization")
 	var clear: Variant = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons} \
 		if record.outcome in ["cleared", "perfect"] else null
 	var terminal: Variant = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons,
@@ -303,9 +301,8 @@ static func _validate_scene_attempt(attempt: Dictionary) -> Dictionary:
 	if not initial.ok: return _fail(&"invalid_dating_materialization")
 	for cell: int in initial.value.board.revealed_indices:
 		if cell not in record.board.revealed_indices: return _fail(&"invalid_dating_materialization")
-	if record.board.actions.size() == material.shell.actions.size():
-		var plain: Dictionary = ENVELOPE.plain_frontier(initial.value.board)
-		if not plain.ok or plain.value != record.board: return _fail(&"invalid_dating_materialization")
+	if record.board.actions.size() == material.shell.actions.size() and initial.value.board != record.board:
+		return _fail(&"invalid_dating_materialization")
 	return {"ok": true, "code": &"ok"}
 
 static func _id(value: Variant) -> bool:

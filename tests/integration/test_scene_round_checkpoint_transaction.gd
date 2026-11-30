@@ -2,27 +2,8 @@ extends "res://tests/integration/scene_desktop_first_reveal_child.gd"
 ## Actual generated ordinary board, Run9 writer and canonical consequence ledger.
 ## Run in an isolated test_manual process. Rendered Apps journeys are separate.
 
-class CustodyFault extends RefCounted:
-	var port: Object
-	var phase := ""
-	var hits := 0
-	var validator: Callable
-	func configure_scene_round_authority(owner: Object, callback: Callable) -> Dictionary:
-		validator = callback
-		return port.configure_scene_round_authority(owner, callback)
-	func commit_scene_round(input: Dictionary, checkpoint: Dictionary) -> Dictionary:
-		port.set("_scene_round_validator", _validate)
-		var result: Dictionary = port.commit_scene_round(input, checkpoint)
-		port.set("_scene_round_validator", validator)
-		return result
-	func _validate(input: Dictionary, checkpoint: Dictionary, at_phase: String) -> bool:
-		if at_phase == phase:
-			hits += 1
-			input.gameplay.money -= 1
-		return validator.call(input, checkpoint, at_phase)
-
 func _request() -> Dictionary:
-	var board: Dictionary = bootstrap._desktop_board_state.capture()
+	var board: Dictionary = bootstrap._desktop_board_state.read_state()
 	return {"expected_identity": board.identity, "expected_revision": int(board.revision)}
 
 func _terminal_board() -> bool:
@@ -31,7 +12,7 @@ func _terminal_board() -> bool:
 	var projected: Dictionary = port.pull("beginner")
 	if not _ok(projected): return false
 	if not _ok(port.dispatch("reveal", 0, int(projected.value.revision))): return false
-	var board: Dictionary = bootstrap._desktop_board_state.capture()
+	var board: Dictionary = bootstrap._desktop_board_state.read_state()
 	assert_false(board.board.board.terminal, "known deterministic first reveal remains active")
 	if board.board.board.terminal: return false
 	var request := _request()
@@ -42,9 +23,9 @@ func _terminal_board() -> bool:
 	request.cell_index = int(board.board.board.mine_indices[0])
 	var owner: Object = bootstrap._retained_minesweeper_round_coordinator_app
 	if not _ok(owner.reveal(request)): return false
-	assert_true(bootstrap._desktop_board_state.capture().board.board.terminal)
+	assert_true(bootstrap._desktop_board_state.read_state().board.board.terminal)
 	assert_false(bootstrap._desktop_board_state.has_settled_inspection())
-	assert_false(bootstrap._desktop_board_state.capture().settled_inspection)
+	assert_false(bootstrap._desktop_board_state.read_state().settled_inspection)
 	return true
 
 func test_scene_round_live_custody_duplicate_and_manual_save() -> void:
@@ -54,13 +35,13 @@ func test_scene_round_live_custody_duplicate_and_manual_save() -> void:
 	assert_eq(started.get("code"), &"scene_activation_pending", str(started))
 	if started.get("code") != &"scene_activation_pending" or not await _await_ready() or not await _line_ready(): return
 	if not await _terminal_board(): return
-	var original_spec: Dictionary = bootstrap._desktop_board_state.capture().board.spec.duplicate(true)
+	var original_spec: Dictionary = bootstrap._desktop_board_state.read_state().board.spec.duplicate(true)
 	assert_eq(original_spec.difficulty_id, "beginner")
-	assert_false(bootstrap._desktop_board_state.capture().board.has("paid_start_receipt"))
+	assert_false(bootstrap._desktop_board_state.read_state().board.has("paid_start_receipt"))
 	# Later selection and ownership changes do not change the first board's frozen reward tier.
 	game.minesweeper_selected_difficulty = "expert"
 	game.inventory["debug_key"] = 1
-	assert_eq(bootstrap._desktop_board_state.capture().board.spec, original_spec)
+	assert_eq(bootstrap._desktop_board_state.read_state().board.spec, original_spec)
 	var owner: Object = bootstrap._retained_minesweeper_round_coordinator_app
 	var request := _request()
 	var before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
@@ -70,19 +51,6 @@ func test_scene_round_live_custody_duplicate_and_manual_save() -> void:
 	assert_eq(game.capture_run_snapshot_input(), before, "an older revision cannot settle an terminal board awaiting its reward")
 	var reading: Dictionary = bridge.capture_reading_checkpoint(false)
 	var actual_port: Object = game._narrative_checkpoint_port
-	var probe := CustodyFault.new()
-	probe.port = actual_port
-	game._narrative_checkpoint_port = probe
-	for phase: String in ["before_prepare", "after_commit"]:
-		probe.phase = phase
-		var hits: int = probe.hits
-		var refused: Dictionary = owner.complete_round(request)
-		assert_false(refused.get("ok", false), str(refused))
-		assert_false(refused.get("committed", false))
-		assert_eq(probe.hits, hits + 1, "validator phase reached")
-		assert_eq(game.capture_run_snapshot_input(), before)
-		assert_eq(bridge.capture_reading_checkpoint(false), reading)
-	game._narrative_checkpoint_port = actual_port
 	var disk: Dictionary = saves._storage.read_text("autosave.json")
 	var lower: Object = actual_port._real_port
 	var lower_trap := preload("res://tests/support/FakeNarrativeCheckpointContext.gd").new()

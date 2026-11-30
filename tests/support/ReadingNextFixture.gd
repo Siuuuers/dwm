@@ -7,12 +7,6 @@ const OPERATION := preload("res://scripts/narrative/ReadingTraversalOperation.gd
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const ENTRY := "dating.solo.priscilla.day1.pre_challenge"
 
-static func configure_catalogue(bridge: Object, document: Dictionary) -> Dictionary:
-	var session := preload("res://scripts/narrative/SoloReadingSession.gd").new()
-	var admitted := session.configure(document)
-	if admitted.ok: bridge._reading_catalogues[session.family] = session
-	return admitted
-
 static func caption(suffix: String, publication: int) -> Dictionary:
 	return {"publication_id": "caption:%d" % publication, "beat": {
 		"owning_entry_id": ENTRY, "line_id": "fixture.next." + suffix,

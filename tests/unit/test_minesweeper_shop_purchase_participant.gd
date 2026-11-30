@@ -20,17 +20,17 @@ extends "res://addons/gut/test.gd"
 
 const _PARTICIPANT := preload("res://tests/support/retained/MinesweeperShopPurchaseParticipant.gd")
 const _STATE_PORT := preload("res://tests/support/FakeMinesweeperShopStatePort.gd")
-const _CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+const _CONSEQUENCE_STATE := preload("res://tests/support/retained/CalendarConsequenceState.gd")
 const _REGISTRY := preload("res://scripts/domain/shop/MinesweeperShopRegistry.gd")
 const _ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const _FAKE_ROOT_STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const _PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
-const _PUBLICATION_LEDGER := preload("res://scripts/infrastructure/save/DesktopPublicationLedger.gd")
+const _PUBLICATION_LEDGER := preload("res://tests/support/retained/LegacyDesktopPublicationLedger.gd")
 
 const _PARTICIPANT_PATH := "res://tests/support/retained/MinesweeperShopPurchaseParticipant.gd"
 const _STATE_PORT_PATH := "res://tests/support/FakeMinesweeperShopStatePort.gd"
-const _ACTION_RECEIPT_PATH := "res://scripts/domain/desktop/DesktopActionReceipt.gd"
+const _ACTION_RECEIPT_PATH := "res://tests/support/retained/DesktopActionReceipt.gd"
 
 
 class _FakeConsequenceCheckpointPort extends RefCounted:
@@ -690,7 +690,7 @@ func _reseed_causal_day(causal_day_instance: String) -> void:
 func _force_sequence_committed(transaction_id: String) -> void:
 	if not _gate.is_internal_owner_active(&"causal_transaction"):
 		assert_true(_gate.acquire(&"causal_transaction").get("ok", false))
-	var live := _live_consequence()
+	var live := _live_consequence().duplicate()
 	var pending: Dictionary = (live["pending"] as Dictionary).duplicate(true)
 	assert_eq(str(pending["transaction_id"]), transaction_id)
 	pending["stage"] = "sequence_committed"
@@ -713,7 +713,7 @@ func _force_sequence_committed(transaction_id: String) -> void:
 ## pending slot for the next transaction, exactly as Task 8's real admission/publication pipeline
 ## eventually would.
 func _force_terminal_cleanup() -> void:
-	var live := _live_consequence()
+	var live := _live_consequence().duplicate()
 	live["pending"] = null
 	var prepared: Dictionary = _consequence_state.prepare_restore(live)
 	assert_true(prepared.get("ok", false), JSON.stringify(prepared))

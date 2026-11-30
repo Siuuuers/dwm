@@ -4,10 +4,6 @@ extends RefCounted
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const FIELDS := ["beat_id", "line_id", "owning_entry_id", "presentation_signature"]
 
-static func validate_document(document: Dictionary, entry_ids: Array) -> Dictionary:
-	var checked := check_document(document, entry_ids)
-	return {"ok": true, "value": document.duplicate(true)} if checked.ok else checked
-
 static func check_document(document: Dictionary, entry_ids: Variant = null) -> Dictionary:
 	if not FROZEN._exact(document, ["kind", "schema_version", "beats"]) \
 			or document.get("kind") != "narrative_caption_registry" \

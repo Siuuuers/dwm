@@ -154,12 +154,8 @@ func test_deleted_saved_line_resumes_at_reached_checkpoint_without_mutating_save
 	assert_eq(normalized.value.checkpoint.reading_session.position_id, "line.scene.test.b.one")
 	assert_true(SESSION.expand_player_checkpoint(normalized.value.checkpoint).ok)
 	assert_eq(saved, before)
-	var candidate := saved.duplicate(true)
-	var owned := SESSION.normalize_player_checkpoint(candidate, true)
-	assert_true(owned.ok, str(owned))
-	if not owned.ok: return
-	assert_eq(owned.value.checkpoint, normalized.value.checkpoint)
-	assert_true(is_same(owned.value.checkpoint.reading_session, candidate.reading_session))
+	assert_false(is_same(normalized.value.checkpoint.reading_session.captions, saved.reading_session.captions))
+	assert_false(is_same(normalized.value.checkpoint.reading_session.history_sections, saved.reading_session.history_sections))
 	saved.reading_session.history_sections = [{"checkpoint_id": "line.scene.test.b.two", "last_line_id": "line.scene.test.b.two"}]
 	saved.reading_session.recovery_anchor.line_id = "line.scene.test.b.two"
 	var exhausted := SESSION.normalize_player_checkpoint(saved)

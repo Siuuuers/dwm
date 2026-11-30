@@ -5,8 +5,8 @@ extends SceneTree
 const DESKTOP := preload("res://scenes/desktop/ComputerDesktop.tscn")
 const HOST := preload("res://scripts/domain/desktop/DesktopAppHostState.gd")
 const PANEL_PORT := preload("res://scripts/application/minesweeper/MinesweeperPanelPort.gd")
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
-const STATE_PORT := preload("res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd")
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
+const STATE_PORT := preload("res://tests/support/retained/LegacyGameStateDesktopBoardPort.gd")
 const CHECKPOINT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
 const GENERATION := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
@@ -67,7 +67,7 @@ func _render() -> void:
 		return
 	var grid: Control = _app.panel.worksheet.grid
 	grid.cell_action_requested.emit(&"reveal",0,grid.projection.revision)
-	if not _check(_coordinator.get_state().value.phase == "ACTIVE_VISIBLE" and _state.minesweeper_rounds_left == 1,"first Reveal did not commit through the real owners"):
+	if not _check(_coordinator.read_state().value.phase == "ACTIVE_VISIBLE" and _state.minesweeper_rounds_left == 1,"first Reveal did not commit through the real owners"):
 		quit(1)
 		return
 	grid.cell_action_requested.emit(&"flag",2,grid.projection.revision)
@@ -93,13 +93,13 @@ func _render() -> void:
 	_app.panel.worksheet.information_sheet.return_requested.emit()
 
 	var retained_cell: Control = grid.cell_nodes[2]
-	var board_before: Dictionary = _coordinator.get_state().value.board.duplicate(true)
+	var board_before: Dictionary = _coordinator.read_state().value.board.duplicate(true)
 	var state_before: Dictionary = _state.to_save_dict().duplicate(true)
 	var generation_before: Array = _generation.call_log.duplicate(true)
 	if not _check(_desktop.return_home().ok,"Home refused the active fixture"):
 		quit(1)
 		return
-	if not _check(_coordinator.get_state().value.phase == "ACTIVE_SUSPENDED" and not _app.visible and _desktop.icon_grid.visible,"Home did not suspend before hiding the App"):
+	if not _check(_coordinator.read_state().value.phase == "ACTIVE_SUSPENDED" and not _app.visible and _desktop.icon_grid.visible,"Home did not suspend before hiding the App"):
 		quit(1)
 		return
 	print("APP_RENDER_LIFECYCLE phase=ACTIVE_SUSPENDED app_visible=false fixture_generation=memory checkpoint=memory")
@@ -108,7 +108,7 @@ func _render() -> void:
 	if not _check(reopened.get("ok",false) and reopened.value.app == _app,"reopen did not return the cached App"):
 		quit(1)
 		return
-	if not _check(_coordinator.get_state().value.phase == "ACTIVE_VISIBLE" and _coordinator.get_state().value.board == board_before,"reopen altered the retained board"):
+	if not _check(_coordinator.read_state().value.phase == "ACTIVE_VISIBLE" and _coordinator.read_state().value.board == board_before,"reopen altered the retained board"):
 		quit(1)
 		return
 	if not _check(_state.to_save_dict() == state_before and _generation.call_log == generation_before,"reopen spent resources or generated another board"):
@@ -177,7 +177,7 @@ func _capture(name: String, sheet_open: bool) -> bool:
 	var file := _folder.path_join(name+".png")
 	if not _check(pixels.save_png(file) == OK,"assembled screenshot could not be written"): return false
 	var public: Dictionary = _app.panel.public_view
-	print("APP_CAPTURE ",file," locale=",_locale.get_locale()," phase=",_coordinator.get_state().value.phase,
+	print("APP_CAPTURE ",file," locale=",_locale.get_locale()," phase=",_coordinator.read_state().value.phase,
 		" rounds=",public.register.rounds," mine_estimate=",public.register.mine_estimate,
 		" no_flag=",public.register.no_flag," mode=",_app.panel.worksheet.grid.mode," sheet_open=",sheet_open,
 		" body=(0,64,800,656) shared_strip=(0,0,800,64)")

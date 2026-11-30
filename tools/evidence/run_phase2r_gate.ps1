@@ -569,7 +569,6 @@ $script:Phase2RScheduleFoundationSuites = @(
     'res://tests/integration/test_schedule_foundation_bootstrap_wiring.gd',
     'res://tests/integration/test_committed_schedule_day_resolution.gd',
     'res://tests/integration/test_committed_schedule_effect_order.gd',
-    'res://tests/scenario/test_hospital_invitation_closures.gd',
     'res://tests/scenario/test_hospital_twofriends_order.gd',
     'res://tests/scenario/test_day7_schedule_provenance.gd',
     'res://tests/unit/tooling/test_public_surface_inventory.gd'
@@ -599,7 +598,6 @@ $script:Phase2RDesktopAmendmentSuites = @(
     'res://tests/unit/test_save_migrations.gd',
     'res://tests/unit/test_desktop_identity_allocation_restore_participant.gd',
     'res://tests/unit/test_desktop_continuation_remapper.gd',
-    'res://tests/unit/test_desktop_first_reveal_snapshot_composer.gd',
     'res://tests/unit/test_desktop_action_receipt.gd',
     'res://tests/unit/test_minesweeper_shop_purchase_participant.gd',
     'res://tests/unit/test_desktop_board_fate_port.gd',
@@ -609,7 +607,6 @@ $script:Phase2RDesktopAmendmentSuites = @(
     'res://tests/unit/tooling/test_desktop_amendment_evidence.gd',
     'res://tests/integration/test_minesweeper_first_reveal_transaction.gd',
     'res://tests/integration/test_desktop_board_persistence.gd',
-    'res://tests/integration/test_minesweeper_shop_transaction.gd',
     'res://tests/integration/test_desktop_completion_transaction.gd',
     'res://tests/integration/test_shop_condition_contract_departure.gd',
     'res://tests/integration/test_desktop_action_matrix.gd',

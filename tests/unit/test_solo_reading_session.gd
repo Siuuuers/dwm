@@ -193,8 +193,9 @@ func test_projection_and_capture_are_detached_and_rebinding_an_entry_is_refused(
 	captured.value.ledger.entry_contexts[PRE].presentation.fields.tone = "dark"
 	var history: Dictionary = session.project(frontier)
 	history.value.captions[0].text = "caller replacement"
-	context.presentation.fields.tone = "dark"
-	assert_false(session.admit(PRE, context).ok)
+	var different_context: Dictionary = context.duplicate(true)
+	different_context.presentation.fields.tone = "dark"
+	assert_false(session.admit(PRE, different_context).ok)
 	assert_eq(session.ledger.snapshot(), before)
 	assert_eq(session.project(frontier).value.captions[0].text, "Before the board, a quiet moment. This deliberately long noncanonical fixture line leaves time to open Pause, cancel, continue, and request Backup while the original semantic beat is still revealing.")
 

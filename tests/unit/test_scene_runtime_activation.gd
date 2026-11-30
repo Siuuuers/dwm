@@ -64,12 +64,12 @@ func test_native_cleanup_then_same_event_loop_publishes_fresh_occurrence() -> vo
 	assert_eq(rig.ledger.snapshot().captions.size(), 1)
 	_publish(rig)
 	var rows: Array = rig.ledger.snapshot().captions
-	assert_eq(rows.size(), 2)
-	assert_ne(rows[1].publication_id, first.publication_id)
-	assert_eq(rows[1].beat, first.beat)
-	assert_eq(rows[1].occurrence_id, first.occurrence_id)
+	assert_eq(rows.size(), 1)
+	assert_ne(rows[0].publication_id, first.publication_id)
+	assert_eq(rows[0].beat, first.beat)
+	assert_eq(rows[0].occurrence_id, first.occurrence_id)
 	_publish(rig)
-	assert_eq(rig.ledger.snapshot().captions.size(), 2)
+	assert_eq(rig.ledger.snapshot().captions.size(), 1)
 
 func test_restored_frontier_reuses_publication_then_later_loop_is_fresh() -> void:
 	var rig := _rig()
@@ -87,7 +87,8 @@ func test_restored_frontier_reuses_publication_then_later_loop_is_fresh() -> voi
 	assert_eq(rig.ledger.snapshot().captions.size(), 1)
 	rig.event._clear_state()
 	_publish(rig)
-	assert_eq(rig.ledger.snapshot().captions.size(), 2)
+	assert_eq(rig.ledger.snapshot().captions.size(), 1)
+	assert_ne(rig.adapter.capture_reading_frontier().value.publication_id, frontier.publication_id)
 
 func test_request_generation_and_retirement_fences_stale_callbacks() -> void:
 	var rig := _rig()

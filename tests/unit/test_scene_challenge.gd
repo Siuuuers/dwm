@@ -25,7 +25,7 @@ func before_each() -> void:
 	assert_true(f.setup().ok)
 func after_each() -> void: f.dispose()
 
-func test_game_state_shares_each_published_board_and_detaches_restored_json_once() -> void:
+func test_game_state_publishes_each_board_and_owns_mutable_input() -> void:
 	assert_true(f.begin().ok)
 	assert_true(f.action("start").ok)
 	var game := preload("res://autoload/GameState.gd").new()
@@ -37,11 +37,11 @@ func test_game_state_shares_each_published_board_and_detaches_restored_json_once
 	assert_true(game.store_dating_challenge_state(f.owner._record).ok)
 	assert_eq(ready.envelope.shell.flagged_indices, [])
 	var restored := ready.duplicate(true)
-	game.route_context = {"active_dating_challenge": restored}
+	assert_true(game.store_dating_challenge_state(restored).ok)
 	var shared: Dictionary = game.capture_dating_challenge_state().value
 	assert_true(is_same(shared, game.capture_dating_challenge_state().value))
 	assert_true(shared.envelope.shell.flagged_indices.is_read_only())
-	restored.envelope.shell.flagged_indices.append(2)
+	assert_same(shared, restored)
 	assert_eq(shared.envelope.shell.flagged_indices, [])
 
 func test_canonical_scene_registration_reuses_manifest_identity_through_authorization() -> void:

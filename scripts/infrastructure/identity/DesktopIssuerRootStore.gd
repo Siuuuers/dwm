@@ -262,8 +262,8 @@ func prepare_allocation(request: Dictionary) -> Dictionary:
 		if recorded.get("request") != request:
 			return _failed(&"allocation_transaction_conflict", transaction_id)
 		return _committed_record(recorded)
-	return {"ok": true, "value": _continuation_candidate_from(
-		request.duplicate(true), str(_document["namespace"]), int(_document["next_counter"]))}
+	return _committed_record(_continuation_candidate_from(
+		request, str(_document["namespace"]), int(_document["next_counter"])))
 
 
 func commit_allocation(candidate: Dictionary) -> Dictionary:
@@ -298,7 +298,7 @@ func commit_allocation(candidate: Dictionary) -> Dictionary:
 	for receipt: Dictionary in receipts:
 		document.receipts[receipt.receipt_id] = receipt
 	document.next_counter += receipts.size()
-	reproducible.request = request.duplicate(true)
+
 	document.allocation_receipts[transaction_id] = reproducible
 	var written := _write_document(document)
 	if not written.ok: return written
@@ -350,14 +350,13 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 	var document := _document.duplicate()
 	document.receipts = _document.receipts.duplicate()
 	document.day_advance_allocation_receipts = occupied.duplicate()
-	var stored := candidate if candidate.is_read_only() else candidate.duplicate(true)
-	document.receipts[target.receipt_id] = stored.target_causal_day_instance_issuer_receipt
-	document.day_advance_allocation_receipts[key] = stored
+	document.receipts[target.receipt_id] = target
+	document.day_advance_allocation_receipts[key] = candidate
 	document["next_counter"] = int(candidate["counter_end"])
 	var written := _write_document(document)
 	if not written.get("ok", false):
 		return written
-	return _committed_record(stored)
+	return _committed_record(candidate)
 
 
 static func _committed_record(record: Dictionary) -> Dictionary:

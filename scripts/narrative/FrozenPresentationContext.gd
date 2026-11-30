@@ -36,7 +36,7 @@ static func schema_view(entry_id: String) -> Dictionary:
 static func build(entry_id: String, fields: Dictionary) -> Dictionary:
 	var schema := schema_view(entry_id)
 	if not schema.ok: return schema
-	return validate(entry_id, {"schema_id": schema.value.schema_id, "schema_version": 1,
+	return validated_view(entry_id, {"schema_id": schema.value.schema_id, "schema_version": 1,
 		"fields": fields})
 
 static func build_scene_frame(entry_id: String, occurrence: String) -> Dictionary:
@@ -45,12 +45,10 @@ static func build_scene_frame(entry_id: String, occurrence: String) -> Dictionar
 	var presentation := validated_view(entry_id, {"schema_id": "context.scene.%s.v1" % entry_id,
 		"schema_version": 1, "fields": fields})
 	if not presentation.ok: return presentation
-	return _ok({"expected_stage": "scene", "playback_id": occurrence, "role": "scene",
-		"transaction_id": occurrence, "presentation": presentation.value})
-
-static func validate(entry_id: String, presentation: Variant) -> Dictionary:
-	var checked := validated_view(entry_id, presentation)
-	return _ok(checked.value.duplicate(true)) if checked.ok else checked
+	var frame := {"expected_stage": "scene", "playback_id": occurrence, "role": "scene",
+		"transaction_id": occurrence, "presentation": presentation.value}
+	_freeze(frame)
+	return _ok(frame)
 
 static func validated_view(entry_id: String, presentation: Variant) -> Dictionary:
 	var schema := schema_view(entry_id)
@@ -71,9 +69,8 @@ static func validated_view(entry_id: String, presentation: Variant) -> Dictionar
 	return _ok(presentation)
 
 static func immutable_fields(presentation: Dictionary) -> Dictionary:
-	var detached: Dictionary = presentation.fields.duplicate(true)
-	_freeze(detached)
-	return detached
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(presentation.fields)
+	return presentation.fields
 
 static func _field(value: Variant, descriptor: Variant) -> bool:
 	if descriptor is Dictionary:

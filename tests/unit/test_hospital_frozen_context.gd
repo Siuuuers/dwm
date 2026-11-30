@@ -3,16 +3,13 @@ extends "res://addons/gut/test.gd"
 # Isolate retained semantic fixture dependencies from the authored startup registry.
 var _retained_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 
-const FROZEN := preload("res://scripts/narrative/HospitalFrozenContext.gd")
+const FROZEN := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 const CONTEXT := preload("res://scripts/narrative/FrozenPresentationContext.gd")
-const CONTACTS := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-const CONDITION := preload("res://tests/support/retained/ConditionHospitalContactsAdapter.gd")
+const CONTACTS := preload("res://tests/support/retained/CalendarContactFixture.gd")
 const GAME := preload("res://autoload/GameState.gd")
-const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
-const ROOT := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const PORT := preload("res://tests/support/retained/HospitalPresentationPort.gd")
-const SCENE := preload("res://scripts/ui/HospitalScene.gd")
+const SCENE := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 const CANON := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 class Bridge extends Node:
 	signal timeline_finished(timeline_id: String, result: Dictionary)
@@ -25,22 +22,16 @@ class Bridge extends Node:
 func _accepted_sylvia() -> Dictionary:
 	var game: Node = autofree(GAME.new())
 	game.reset_game()
-	var issuer := ISSUER.new()
-	assert_true(issuer.configure(ROOT.new("91".repeat(32), 1)).ok)
 	var action := "solo:sylvia:day1"
-	var offered := CONTACTS.prepare_offer_solo(game.contacts, "sylvia", 1, action, "fixture:offer")
-	assert_true(offered.ok, str(offered))
-	if not offered.ok: return {}
-	var issued: Dictionary = issuer.issue(&"transaction_id").value
-	var accepted := CONTACTS._prepare_invitation_open(offered.value.candidate, "sylvia", 1,
-		issued.token, issued.issuer_receipt, issuer, game._schedule_action_record(action))
-	assert_true(accepted.ok, str(accepted))
-	if not accepted.ok: return {}
-	game.contacts = accepted.value.candidate
-	return {"game": game, "issuer": issuer, "source_id": str(accepted.receipt.receipt_id),
+	var archive: Dictionary = preload("res://scripts/validation/StrictJson.gd").parse_object(
+		FileAccess.get_file_as_string("res://tests/fixtures/saves/archived_sylvia_contact.json")).value
+	var contacts: Dictionary = archive.accepted
+	var source_id: String = contacts.schedule_source_receipts.keys()[0]
+	game.contacts = contacts
+	return {"game": game, "closure": archive.closure, "source_id": source_id,
 		"entry": {"slot_index": 0, "action_kind": "solo", "participants": ["sylvia"],
 			"schedule_entry_id": "fixture:schedule", "action_id": action,
-			"source_receipt_id": str(accepted.receipt.receipt_id)}}
+			"source_receipt_id": source_id}}
 
 func test_schedule_freezes_eligible_scene_without_claiming_a_future_witness() -> void:
 	var fixture := _accepted_sylvia()
@@ -66,28 +57,17 @@ func test_schedule_freezes_eligible_scene_without_claiming_a_future_witness() ->
 func test_condition_hospital_names_only_its_already_committed_witness() -> void:
 	var fixture := _accepted_sylvia()
 	if fixture.is_empty(): return
-	var issued: Dictionary = fixture.issuer.issue(&"transaction_id").value
-	var resolution: Dictionary = fixture.issuer.derive_child({"child_kind": "hospital_resolution",
-		"parent_receipt_id": issued.issuer_receipt.receipt_id, "ordinal": 0,
-		"source_ids": ["fixture:condition"]})
-	assert_true(resolution.ok, str(resolution))
-	if not resolution.ok: return
-	var plan := {"source_day": 1, "accepted_sources": [{"receipt_id": fixture.source_id,
-		"action_id": "solo:sylvia:day1"}], "resolution_receipt": {"receipt_id": resolution.value.child_id,
-		"receipt_provenance": resolution.value.provenance}}
-	var closed := CONDITION.prepare(fixture.game.contacts, plan, fixture.issuer)
-	assert_true(closed.ok, str(closed))
-	if not closed.ok: return
+	var closed: Dictionary = fixture.closure
 	var context := {"kind": "hospital", "day": 1,
-		"source_entry_ids": closed.value.output.source_receipt_ids,
-		"miss_receipt_ids": closed.value.output.miss_receipt_ids}
-	var frozen := FROZEN.from_condition(context, closed.value.contacts, closed.value.output)
+		"source_entry_ids": closed.output.source_receipt_ids,
+		"miss_receipt_ids": closed.output.miss_receipt_ids}
+	var frozen := FROZEN.from_condition(context, closed.contacts, closed.output)
 	assert_true(frozen.ok, str(frozen))
 	if not frozen.ok: return
 	assert_eq(frozen.value.presentation.fields.qualifying_cause, "condition_hospital")
 	assert_eq(frozen.value.presentation.fields.sylvia_witness_receipt_id,
-		closed.value.output.sylvia_witness.receipt_id)
-	assert_false(FROZEN.from_condition(context, fixture.game.contacts, closed.value.output).ok,
+		closed.output.sylvia_witness.receipt_id)
+	assert_false(FROZEN.from_condition(context, fixture.game.contacts, closed.output).ok,
 		"planned witness bytes cannot stand in for the committed Contacts witness")
 
 func _context(eligible: bool) -> Dictionary:

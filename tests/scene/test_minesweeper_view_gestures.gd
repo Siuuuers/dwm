@@ -39,7 +39,7 @@ func _worksheet(tier: String = "beginner") -> Control:
 	worksheet.position = Vector2(80, 40)
 	assert_true(_input_fixture.bind_grid(worksheet.grid, _surface))
 	assert_true(worksheet.configure())
-	assert_true(worksheet.present(QUERY.desktop(STATE.new().capture(), tier, true).value))
+	assert_true(worksheet.present(QUERY.desktop(STATE.empty_snapshot(), tier, true).value))
 	return worksheet
 
 
@@ -48,7 +48,7 @@ func _panel(tier: String = "expert") -> Control:
 	_surface.add_child(panel)
 	panel.position = Vector2(80, 20)
 	assert_true(_input_fixture.bind_grid(panel.worksheet.grid, _surface))
-	var view := {"board": QUERY.desktop(STATE.new().capture(), tier, true).value,
+	var view := {"board": QUERY.desktop(STATE.empty_snapshot(), tier, true).value,
 		"register": {"difficulty": tier, "rounds": 2, "mine_estimate": null,
 			"foresight": null, "no_flag": "intact", "custody": false, "difficulty_enabled": []},
 		"assignments": [true, false, false, false, false, false, false, false, false],

@@ -65,7 +65,7 @@ func initialize(session_token: String, frozen_context: Dictionary,
 		if not checked.ok: return checked
 		registration = checked.value
 	_session_token = session_token
-	_frozen_context = frozen_context.duplicate(true)
+	_frozen_context = frozen_context
 	FROZEN._freeze(_frozen_context)
 	_scene = scene
 	_entry_contexts_required = entry_contexts_required or scene
@@ -77,7 +77,7 @@ func initialize(session_token: String, frozen_context: Dictionary,
 static func prepare_registration(entry_manifest: Dictionary, registry: Dictionary) -> Dictionary:
 	var checked := MANIFEST.validate_caption_registry(entry_manifest, registry)
 	if not checked.ok: return checked
-	return {"ok": true, "value": _index_owned_beats(checked.value.beats)}
+	return {"ok": true, "value": _index_owned_beats(registry.beats)}
 
 static func _index_owned_beats(beats: Array) -> NarrativeCaptionLedger:
 	var registration := NarrativeCaptionLedger.new()
@@ -107,9 +107,9 @@ func admit_entry_context(session_token: String, entry_id: String, context: Dicti
 	if _entry_contexts.has(key):
 		if _entry_contexts[key] != context: return _fail(&"caption_entry_context_conflict")
 		return {"ok": true}
-	var detached := context.duplicate(true)
-	FROZEN._freeze(detached)
-	_entry_contexts[key] = detached
+	FROZEN._freeze(context)
+	if _entry_contexts.is_read_only(): _entry_contexts = _entry_contexts.duplicate()
+	_entry_contexts[key] = context
 	return {"ok": true}
 
 func restore_snapshot(session_token: String, frozen_context: Dictionary,
@@ -180,12 +180,7 @@ func allocate_publication(session_token: String, entry_id: String, occurrence_id
 		publication_id = "caption:%d" % _publication_serial
 	return {"ok": true, "value": publication_id}
 
-func check_session(session_token: String, entry_id: String, occurrence_id: String = "") -> Dictionary:
-	var checked := check_session_view(session_token, entry_id, occurrence_id)
-	if checked.ok and _scene: checked.value = checked.value.duplicate(true)
-	return checked
-
-func check_session_view(session_token: String, entry_id: String, occurrence_id: String) -> Dictionary:
+func check_session_view(session_token: String, entry_id: String, occurrence_id: String = "") -> Dictionary:
 	if _session_token.is_empty(): return _fail(&"caption_session_uninitialized")
 	if session_token != _session_token: return _fail(&"caption_foreign_session")
 	if not _has_registered_entry(entry_id): return _fail(&"caption_entry_unregistered")
@@ -241,13 +236,14 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 	row.make_read_only()
 	publication.make_read_only()
 	if _scene:
-		_sequence.clear()
+		_sequence = []
 		_published.clear()
 		var frame_key := scene_frame_key(occurrence_id, beat.owning_entry_id)
 		var frame: Dictionary = _entry_contexts[frame_key]
 		_entry_contexts = {frame_key: frame}
 	if _scene and publication_id.begins_with("caption:") and publication_id.trim_prefix("caption:").is_valid_int():
 		_publication_serial = maxi(_publication_serial, int(publication_id.trim_prefix("caption:")))
+	if _sequence.is_read_only(): _sequence = _sequence.duplicate()
 	_sequence.append(row)
 	_published[publication_id] = publication
 	return {"ok": true, "value": {"duplicate": false, "ordinal": _sequence.size() - 1}}
@@ -269,17 +265,18 @@ func latest_frontier() -> Dictionary:
 	var tail: Dictionary = _sequence.back()
 	return {"line_id": tail.beat.line_id, "publication_id": tail.publication_id}
 
-func snapshot() -> Dictionary:
-	return snapshot_view().duplicate(true)
-
 func matches_snapshot(saved: Dictionary) -> bool:
-	return snapshot_view() == saved
+	return snapshot() == saved
 
-func snapshot_view() -> Dictionary:
+func snapshot() -> Dictionary:
+	_frozen_context.make_read_only()
+	_sequence.make_read_only()
+	_entry_contexts.make_read_only()
 	var result := {"session_token": _session_token, "frozen_context": _frozen_context,
 		"captions": _sequence}
 	if _entry_contexts_required: result["entry_contexts"] = _entry_contexts
 	if _scene: result["schema_version"] = 2
+	result.make_read_only()
 	return result
 
 static func scene_frame_key(occurrence_id: String, entry_id: String) -> String:

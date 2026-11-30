@@ -1,12 +1,14 @@
 extends GutTest
 
+const HOSPITAL_CONTEXT := preload("res://tests/support/retained/HospitalFrozenContext.gd")
+
 const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 
 # Retained semantic fixtures exercise current playback owners, not shipped story startup.
 var _scene_validation_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 ## Real installed Dialogic, with the application's runtime and layout restored after each test.
 
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const PHYSICAL_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const ENTRY := "contact.ordinary.lavinia.day1"
@@ -141,7 +143,7 @@ func _sylvia_hospital_command() -> Dictionary:
 		"source_receipt_id":"accepted.3","hospital_miss_receipt_id":"miss.3"}
 	contacts["sylvia_hospital_witness_receipts"] = witnesses
 	_game_state.contacts = contacts
-	assert_eq(HospitalScene.art_participants(_game_state.contacts, command.context), ["sylvia"])
+	assert_eq(HOSPITAL_CONTEXT.art_participants(_game_state.contacts, command.context), ["sylvia"])
 	return command
 
 func test_normal_faint_uses_native_playback_without_applying_gameplay_effects() -> void:

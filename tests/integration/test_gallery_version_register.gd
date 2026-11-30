@@ -1,6 +1,5 @@
 extends GutTest
 
-const FIXTURE_ENTRY_CATALOG := preload("res://tests/support/GalleryEndingFixtureCatalog.gd")
 ## Fixture-only authored cues exercise the real Gallery/Profile/catalogue owners.
 ## Viewport key events are not native OS input or production-content acceptance.
 
@@ -9,7 +8,7 @@ const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
-const CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
+const CATALOG := preload("res://tests/support/GalleryLayoutCatalog.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 
 class ReplayBridge extends RefCounted:
@@ -17,7 +16,7 @@ class ReplayBridge extends RefCounted:
 	var starts: Array[String] = []
 	var fail_start := false
 	func configure_reached_replay(_profile: Object) -> Dictionary: return {"ok": true}
-	func replay_reached_signature(signature_id: String) -> Dictionary:
+	func replay_scene_passage(signature_id: String) -> Dictionary:
 		starts.append(signature_id)
 		var token := "version-register:%d" % starts.size()
 		if fail_start:
@@ -60,7 +59,7 @@ func before_each() -> void:
 func after_each() -> void:
 	_surface.free()
 
-func test_register_requires_plural_versions_and_complete_exact_cues_without_disabling_legacy_replay() -> void:
+func test_register_requires_plural_versions_and_complete_exact_cues_for_version_navigation() -> void:
 	var definitions := [_definition(_alone(false), "TEST first", "TEST first record."),
 		_definition(_alone(true), "TEST second", "TEST second record.")]
 	await _mount(definitions)
@@ -74,18 +73,18 @@ func test_register_requires_plural_versions_and_complete_exact_cues_without_disa
 	assert_true(_register().get_rows().is_empty())
 	assert_eq(_register().size, Vector2.ZERO)
 	assert_false(_gallery._version_selector.visible)
-	assert_false(_replay().disabled)
+	assert_false(_replay().visible)
 	_record(_alone(true))
 	await _mount([definitions[0]])
 	assert_false(_register().visible, "one missing exact cue retains the existing selector")
 	assert_true(_gallery._version_selector.visible)
 	assert_eq(_gallery._version_selector.item_count, 2)
-	assert_false(_replay().disabled, "missing authored cues cannot revoke existing Replay")
+	assert_false(_replay().visible, "archived records use the native version selector")
 	await _mount(definitions)
 	assert_true(_register().visible)
 	assert_eq(_register().get_rows().size(), 2)
 	assert_false(_gallery._version_selector.visible)
-	assert_false(_replay().disabled)
+	assert_false(_replay().visible)
 	assert_true(_bridge.starts.is_empty())
 
 func test_key_navigation_visits_every_row_but_right_enters_selected_version_only() -> void:
@@ -105,8 +104,6 @@ func test_key_navigation_visits_every_row_but_right_enters_selected_version_only
 	assert_true(_selected_record().has_focus())
 	await _right_to_version()
 	assert_true(_register().row_for_signature(oldest).has_focus(), "Right reenters the selected version, not the first row")
-	await _key(KEY_RIGHT)
-	assert_true(_replay().has_focus())
 	await _key(KEY_LEFT)
 	assert_true(_selected_record().has_focus())
 	await _key(KEY_TAB)
@@ -117,11 +114,7 @@ func test_key_navigation_visits_every_row_but_right_enters_selected_version_only
 	await _key(KEY_TAB)
 	assert_true(_register().row_for_signature(oldest).has_focus())
 	await _key(KEY_TAB)
-	assert_true(_replay().has_focus())
-	await _key(KEY_TAB)
 	assert_true(_home.has_focus())
-	await _key(KEY_TAB, true)
-	assert_true(_replay().has_focus())
 	await _key(KEY_TAB, true)
 	assert_true(_register().row_for_signature(oldest).has_focus())
 	await _key(KEY_TAB, true)
@@ -250,43 +243,9 @@ func test_missing_cue_reprojection_repairs_removed_version_focus_to_selected_rec
 	assert_false(_selected_record().has_focus(true), "metadata fallback does not invent keyboard focus paint")
 	assert_true(_gallery._version_selector.visible)
 	assert_eq(_gallery._version_selector.item_count, 2)
-	assert_false(_replay().disabled)
+	assert_false(_replay().visible)
 	await _key(KEY_RIGHT)
 	assert_true(_gallery._version_selector.has_focus(), "the existing available selector remains keyboard reachable")
-	_assert_unchanged(before)
-
-func test_retry_retains_exact_selected_identity_and_only_a_different_version_clears_it() -> void:
-	await _mount_pair()
-	_bridge.fail_start = true
-	var signature: String = _gallery._selected_signature_id()
-	_replay().grab_focus()
-	await _key(KEY_SPACE)
-	assert_eq(_bridge.starts, [signature])
-	assert_eq(_replay().text, _localization.t("gallery.retry"))
-	assert_eq(_gallery._retry_signature_id, signature)
-	_profile.publish_restore()
-	await _settle()
-	assert_eq(_gallery._selected_signature_id(), signature)
-	assert_eq(_gallery._retry_signature_id, signature)
-	var before := _baseline()
-	_register().row_for_signature(signature).grab_focus()
-	await _key(KEY_SPACE)
-	assert_eq(_gallery._retry_signature_id, signature, "same version is not a fresh target")
-	assert_eq(_replay().text, _localization.t("gallery.retry"))
-	await _key(KEY_RIGHT)
-	assert_true(_replay().has_focus())
-	await _key(KEY_SPACE)
-	assert_eq(_bridge.starts, [signature, signature], "Retry reuses the exact failed signature")
-	assert_eq(_gallery._retry_signature_id, signature)
-	# Replay attempts do not alter Profile; establish a new inspection-only baseline.
-	assert_eq(_profile.get_profile_snapshot(), before.profile)
-	assert_eq(_files.snapshot_persisted(), before.bytes)
-	before = _baseline()
-	_register().row_for_signature(signature).grab_focus()
-	await _key(KEY_DOWN)
-	assert_eq(_gallery._selected_signature_id(), _id(_alone(false)))
-	assert_eq(_gallery._retry_signature_id, "")
-	assert_eq(_replay().text, _localization.t("gallery.replay"))
 	_assert_unchanged(before)
 
 func test_newest_witness_insertion_retains_focused_signature_and_newest_first_rows() -> void:
@@ -364,11 +323,9 @@ func _mount(definitions: Array) -> void:
 	if is_instance_valid(_gallery): _gallery.free()
 	_gallery = GALLERY.instantiate()
 	_gallery._record_catalog = CATALOG.new({}, definitions)
-	assert_true(_gallery._record_catalog.valid)
 	_bridge = ReplayBridge.new()
 	assert_true(_gallery.configure_title_host(_home, _localization, _profile).get("ok", false))
 	assert_true(_gallery.configure_replay(_bridge).get("ok", false))
-	_gallery._replay_owner.set("_entry_catalog", FIXTURE_ENTRY_CATALOG)
 	_host.add_child(_gallery)
 	_gallery.open_in_title_host()
 	await _settle()

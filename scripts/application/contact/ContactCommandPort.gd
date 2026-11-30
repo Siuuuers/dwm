@@ -112,16 +112,16 @@ func _scene_open_owned(friend_id: String, guard: Callable) -> Dictionary:
 	var value: Dictionary = issued.value
 	var preview: Variant = _game_state.call(&"preview_open_contact", friend_id, value.token, value.issuer_receipt)
 	if not preview is Dictionary or not preview.get("ok", false):
-		return preview.duplicate(true) if preview is Dictionary else _fail(&"contact_preview_malformed", "")
+		return preview if preview is Dictionary else _fail(&"contact_preview_malformed", "")
 	if guard.is_valid():
 		var admitted: Variant = guard.call(preview)
 		if not admitted is Dictionary or not admitted.get("ok", false):
-			return admitted.duplicate(true) if admitted is Dictionary else _fail(&"contact_content_guard_malformed", "")
+			return admitted if admitted is Dictionary else _fail(&"contact_content_guard_malformed", "")
 	var current := _scene_context()
 	if not current.ok or not _SCENE_STATE._s_equal(current.value, prior.value): return _fail(&"contact_preview_stale", "")
 	var result: Variant = _game_state.call(&"open_contact", friend_id, value.token, value.issuer_receipt)
 	if not result is Dictionary: return _fail(&"contact_command_result_malformed", "")
-	return result if result.get("ok", false) else result.duplicate(true)
+	return result
 
 func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String = "en") -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
@@ -146,7 +146,7 @@ func _prepare_scene_reply_owned(friend_id: String, reply_id: String, locale: Str
 	var preview: Variant = _game_state.call(&"preview_scene_contact_reply", friend_id, reply_id, locale,
 		value.token, value.issuer_receipt)
 	if not preview is Dictionary or not preview.get("ok", false):
-		return preview.duplicate(true) if preview is Dictionary else _fail(&"ordinary_preview_malformed", "")
+		return preview if preview is Dictionary else _fail(&"ordinary_preview_malformed", "")
 	var material: Variant = preview.get("value")
 	if not _SCENE_STATE._has_exact_keys(material, ["command"]) or not material.get("command") is Dictionary: return _fail(&"ordinary_preview_malformed", "")
 	var command: Dictionary = material.command
@@ -164,7 +164,7 @@ func _prepare_scene_reply_owned(friend_id: String, reply_id: String, locale: Str
 		if choice.reply_id == reply_id and choice.incoming_message_id == command.incoming_message_id \
 				and _SCENE_STATE._s_equal(command.rendered_line, {"view_token": value.token, "line_id": choice.line_id, "text": choice.text}): found = true
 	if not found: return _fail(&"scene_contact_reply_unavailable", "")
-	_ordinary_pending = material.duplicate(true)
+	_ordinary_pending = material
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_ordinary_pending)
 	_ordinary_completed = {}
 	return preview
@@ -180,7 +180,7 @@ func _acknowledge_scene_reply_owned(command: Dictionary, rendered_line: Dictiona
 	if not _ordinary_completed.is_empty() and _scene_command_equal(_ordinary_completed.command, command) \
 			and _SCENE_STATE._s_equal(rendered_line, command.get("rendered_line")):
 		var live: Variant = _game_state.call(&"validate_live_session", command.live_session)
-		return _ordinary_completed.result.duplicate(true) if live is Dictionary and live.get("ok", false) else _fail(&"scene_contact_session_stale", "")
+		return _ordinary_completed.result if live is Dictionary and live.get("ok", false) else _fail(&"scene_contact_session_stale", "")
 	if _ordinary_pending.is_empty() or not _scene_command_equal(command, _ordinary_pending.command) \
 			or not _SCENE_STATE._s_equal(rendered_line, _ordinary_pending.command.rendered_line):
 		_discard_stale_ordinary_pending()
@@ -191,10 +191,11 @@ func _acknowledge_scene_reply_owned(command: Dictionary, rendered_line: Dictiona
 	var result: Variant = _game_state.call(&"commit_scene_contact_reply", held, held.rendered_line)
 	if not result is Dictionary: return _fail(&"contact_command_result_malformed", "")
 	if result.get("ok", false):
-		_ordinary_completed = {"command": held, "result": result.duplicate(true)}
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
+		_ordinary_completed = {"command": held, "result": result}
 		_ordinary_pending = NO_PENDING_REPLY
 		return result
-	return result.duplicate(true)
+	return result
 
 func _scene_command_live(command: Dictionary) -> bool:
 	if not command.get("context") is Dictionary or not command.has("live_session") \

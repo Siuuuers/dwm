@@ -74,7 +74,7 @@ func _prepare(wired: Dictionary, money: int, durable: bool = true,
 	var restored: Dictionary = board.prepare_player_restore_scene(snapshot.desktop.board, _scene_fixture.issuer)
 	assert_true(restored.ok, str(restored))
 	assert_true(board.commit(restored.value.candidate).ok)
-	input.desktop.board = board.capture()
+	input.desktop.board = board.read_state()
 	var disk_write := {"kind": &"autosave", "reason": &"automatic"} if durable \
 		else {"kind": &"none", "reason": &"stage"}
 	var result: Dictionary = wired.port.prepare({"snapshot_input": input, "dialogic_checkpoint": snapshot.narrative_checkpoint,

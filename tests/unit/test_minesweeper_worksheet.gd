@@ -5,7 +5,7 @@ const QUERY := preload("res://scripts/application/minesweeper/MinesweeperBoardPr
 const STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 
 func _projection(difficulty: String = "beginner") -> Dictionary:
-	return QUERY.desktop(STATE.new().capture(), difficulty, true).value
+	return QUERY.desktop(STATE.empty_snapshot(), difficulty, true).value
 
 func _worksheet(difficulty: String = "beginner", large: bool = false) -> Control:
 	var viewport := SubViewport.new()

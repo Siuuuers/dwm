@@ -8,11 +8,11 @@ extends "res://addons/gut/test.gd"
 ## on what is representative rather than exhaustive here.
 
 const COORDINATOR := preload("res://tests/support/retained/DesktopConsequenceCoordinator.gd")
-const CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+const CONSEQUENCE_STATE := preload("res://tests/support/retained/CalendarConsequenceState.gd")
 const CAUSAL_SEQUENCE_PORT := preload("res://tests/support/retained/DesktopCausalSequencePort.gd")
 const BOARD_FATE_PORT := preload("res://tests/support/retained/DesktopBoardFatePort.gd")
 const BOARD_STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
-const ROUND_COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
+const ROUND_COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
 const SHOP_PARTICIPANT := preload("res://tests/support/retained/MinesweeperShopPurchaseParticipant.gd")
 const SHOP_STATE_PORT := preload("res://tests/support/FakeDesktopBoardStatePort.gd")
 const SHOP_FAKE_STATE_PORT := preload("res://tests/support/FakeMinesweeperShopStatePort.gd")
@@ -24,7 +24,7 @@ const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceI
 const FAKE_ROOT_STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const CHECKPOINT_GENERATION_PORT := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
-const ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 
 ## Review-fix pass (dwm-p2r.32.8, CRITICAL 1): the frozen accept_prepared_action() success shapes,
 ## mirrored here (not read from production) so an accidental production regression back toward the
@@ -287,8 +287,8 @@ func _accept_request(prepared: Dictionary, expected_run_revision: int) -> Dictio
 	return {
 		"action_receipt": action_receipt, "action_candidate": prepared.action_candidate,
 		"prepared_checkpoint_receipt": prepared["prepared_checkpoint_receipt"],
-		"expected_run_revision": expected_run_revision, "expected_board_identity": _board_state.capture()["identity"],
-		"expected_board_revision": int(_board_state.capture()["revision"]),
+		"expected_run_revision": expected_run_revision, "expected_board_identity": _board_state.read_state()["identity"],
+		"expected_board_revision": int(_board_state.read_state()["revision"]),
 	}
 
 
@@ -532,7 +532,7 @@ func test_accept_prepared_action_departure_discards_the_preparing_board_and_comm
 		"expected_identity": board_identity, "expected_revision": 0, "difficulty_id": "beginner",
 	})
 	assert_true(begun.get("ok", false), JSON.stringify(begun))
-	assert_eq(_board_state.capture()["phase"], "PREPARING")
+	assert_eq(_board_state.read_state()["phase"], "PREPARING")
 
 	var prepared := _shop_prepared("debug_key")
 	var action_txn: String = str(prepared["action_receipt"]["transaction_id"])
@@ -545,7 +545,7 @@ func test_accept_prepared_action_departure_discards_the_preparing_board_and_comm
 	assert_true(result.get("ok", false), JSON.stringify(result))
 	assert_eq(str(result["receipt"]["disposition"]), "departure_committed")
 
-	assert_eq(_board_state.capture()["phase"], "NONE", "the departure discards the unstarted candidate")
+	assert_eq(_board_state.read_state()["phase"], "NONE", "the departure discards the unstarted candidate")
 	assert_eq(_schedule_view_port.commit_calls, 1)
 	assert_eq(_live_consequence()["pending"], null)
 
@@ -571,7 +571,7 @@ func test_accept_prepared_action_minesweeper_round_departure_uses_the_action_can
 		"expected_identity": identity, "expected_revision": 0, "difficulty_id": "beginner",
 	})
 	assert_true(begun.get("ok", false), JSON.stringify(begun))
-	var live: Dictionary = _board_state.capture()
+	var live: Dictionary = _board_state.read_state()
 	assert_eq(live["phase"], "PREPARING")
 
 	var prepared := _round_prepared("cleared")
@@ -610,7 +610,7 @@ func test_accept_prepared_action_departure_retains_the_gate_through_board_fate_p
 		"expected_identity": identity, "expected_revision": 0, "difficulty_id": "beginner",
 	})
 	assert_true(begun.get("ok", false), JSON.stringify(begun))
-	var live: Dictionary = _board_state.capture()
+	var live: Dictionary = _board_state.read_state()
 
 	var prepared := _round_prepared("cleared")
 	var action_txn: String = str(prepared["action_receipt"]["transaction_id"])
@@ -766,7 +766,7 @@ func test_accept_prepared_action_minesweeper_round_no_departure_returns_the_froz
 	var request := {
 		"action_receipt": prepared["action_receipt"], "action_candidate": prepared["action_candidate"],
 		"prepared_checkpoint_receipt": prepared["prepared_checkpoint_receipt"], "expected_run_revision": 0,
-		"expected_board_identity": _board_state.capture()["identity"], "expected_board_revision": int(_board_state.capture()["revision"]),
+		"expected_board_identity": _board_state.read_state()["identity"], "expected_board_revision": int(_board_state.read_state()["revision"]),
 	}
 	var result: Dictionary = _coordinator.accept_prepared_action(request)
 	_assert_frozen_accept_shape(result, "no_departure")
@@ -783,7 +783,7 @@ func test_accept_prepared_action_minesweeper_round_departure_returns_the_frozen_
 	var request := {
 		"action_receipt": prepared["action_receipt"], "action_candidate": prepared["action_candidate"],
 		"prepared_checkpoint_receipt": prepared["prepared_checkpoint_receipt"], "expected_run_revision": 0,
-		"expected_board_identity": _board_state.capture()["identity"], "expected_board_revision": int(_board_state.capture()["revision"]),
+		"expected_board_identity": _board_state.read_state()["identity"], "expected_board_revision": int(_board_state.read_state()["revision"]),
 	}
 	var result: Dictionary = _coordinator.accept_prepared_action(request)
 	_assert_frozen_accept_shape(result, "departure_committed")
@@ -843,7 +843,7 @@ func test_accept_prepared_action_departure_intent_lands_in_the_persisted_pending
 	var request := {
 		"action_receipt": prepared["action_receipt"], "action_candidate": prepared["action_candidate"],
 		"prepared_checkpoint_receipt": prepared["prepared_checkpoint_receipt"], "expected_run_revision": 0,
-		"expected_board_identity": _board_state.capture()["identity"], "expected_board_revision": int(_board_state.capture()["revision"]),
+		"expected_board_identity": _board_state.read_state()["identity"], "expected_board_revision": int(_board_state.read_state()["revision"]),
 	}
 	var first: Dictionary = _coordinator.accept_prepared_action(request)
 	assert_false(first.get("ok", false), "the injected action_source publish failure must surface")
@@ -923,7 +923,7 @@ func _admit_a_round_transaction_stuck_at_publication_pending() -> Dictionary:
 	var request := {
 		"action_receipt": prepared["action_receipt"], "action_candidate": prepared["action_candidate"],
 		"prepared_checkpoint_receipt": prepared["prepared_checkpoint_receipt"], "expected_run_revision": 0,
-		"expected_board_identity": _board_state.capture()["identity"], "expected_board_revision": int(_board_state.capture()["revision"]),
+		"expected_board_identity": _board_state.read_state()["identity"], "expected_board_revision": int(_board_state.read_state()["revision"]),
 	}
 	var first: Dictionary = _coordinator.accept_prepared_action(request)
 	assert_false(first.get("ok", false), "the injected publish failure must surface")
@@ -1119,8 +1119,8 @@ func test_restart_resumes_frozen_ordinal_one_without_repeating_policy_or_source_
 	(_checkpoint_port as AdmissionFailureCheckpointPort).fail_admission_once = true
 	var request := {"action_receipt": prepared["action_receipt"], "action_candidate": prepared["action_candidate"],
 		"prepared_checkpoint_receipt": prepared["prepared_checkpoint_receipt"], "expected_run_revision": 0,
-		"expected_board_identity": _board_state.capture()["identity"],
-		"expected_board_revision": int(_board_state.capture()["revision"])}
+		"expected_board_identity": _board_state.read_state()["identity"],
+		"expected_board_revision": int(_board_state.read_state()["revision"])}
 	var interrupted: Dictionary = _coordinator.accept_prepared_action(request)
 	assert_false(interrupted.get("ok", true))
 	assert_eq(interrupted.get("code"), &"injected_admission_write_failure")

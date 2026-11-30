@@ -23,8 +23,8 @@ class PreparationState:
 		var inspected := _SCENE_EVENT.inspect_scene(candidate, bundle)
 		return {"ok": true, "value": bundle.duplicate(true)} if inspected.ok else inspected
 	func capture_run_snapshot_input() -> Dictionary:
-		return _scene_snapshot_view({}, {}).duplicate(true)
-	func _scene_snapshot_view(_contacts: Dictionary, _gameplay: Dictionary) -> Dictionary:
+		return _scene_snapshot_view({}).duplicate(true)
+	func _scene_snapshot_view(_gameplay: Dictionary) -> Dictionary:
 		return input.merged({"command_receipts": _command_receipts}, true)
 
 class ReadingProof:
@@ -150,9 +150,9 @@ func test_returned_material_is_detached_and_preparation_reuses_issued_command() 
 	var expected := first.duplicate(true)
 	first.value.source_input.gameplay.pressure = 8
 	first.value.source_context.anchor.line_id = "TEST.changed"
-	first.value.receipt.scene_event.result.kind = "TEST.changed"
+	assert_same(first.value.result, first.value.receipt.scene_event.result)
+	assert_true(first.value.result.is_read_only())
 	assert_eq(first.value.result, expected.value.result)
-	first.value.result.kind = "TEST.other"
 	assert_eq(_prepare(), expected)
 	assert_eq(state._command_receipts.size(), 1, "preparation never installs its new receipt")
 

@@ -93,13 +93,14 @@ func test_registration_matches_whole_payload_identity_and_predecessor() -> void:
 		record[key] = "TEST.changed"
 		assert_false(CONTRACT.match_registration(event, record).ok, key)
 
-func test_digest_and_registration_results_are_detached() -> void:
+func test_event_inspection_leaves_source_and_registration_editable() -> void:
 	var fixture: RefCounted = FIXTURE.new()
 	var event: Dictionary = fixture.event_at(0)
 	var result: Dictionary = CONTRACT.inspect(event)
-	result.value.semantic.payload.scene_id = "TEST.changed"
+	var initial_digest: String = result.value.digest
 	assert_eq(event.payload.scene_id, "TEST.A")
 	event.payload.scene_id = "TEST.changed"
+	assert_ne(CONTRACT.inspect(event).value.digest, initial_digest)
 	assert_eq(fixture.registrations[event.event_id].payload.scene_id, "TEST.A")
 
 # These TEST-only nested registration placeholders exercise G's nonwired table
@@ -162,12 +163,12 @@ func test_scene_marker_binds_whole_source_payload_and_registered_version() -> vo
 	event.source.content_version = 2
 	assert_false(CONTRACT.inspect_scene(event, bundle).ok)
 	assert_false(CONTRACT.match_registration(_scene_event(), {}).ok, "scene2 cannot use legacy per-record registration")
-	assert_false(CONTRACT.make_receipt(_scene_event(), _scene_anchor()).ok)
+	assert_false(CONTRACT.inspect_notification_receipt(_scene_event(), _scene_anchor()).ok)
 	var fixture: RefCounted = FIXTURE.new()
 	var notification: Dictionary = fixture.event_at(6)
 	notification.schema_version = 2
 	assert_false(CONTRACT.inspect(notification).ok, "legacy application port cannot admit scene2")
-	assert_false(CONTRACT.make_receipt(notification, _scene_anchor()).ok)
+	assert_false(CONTRACT.inspect_notification_receipt(notification, _scene_anchor()).ok)
 	assert_false(CONTRACT.match_registration(notification, fixture.registrations[notification.event_id]).ok)
 
 func test_local_return_targets_are_structural_and_callable_targets_require_entry() -> void:
@@ -235,6 +236,8 @@ func test_transition_receipt_rederives_c0_instead_of_accepting_an_arbitrary_chil
 	var accepted: Dictionary = CONTRACT.make_scene_receipt(event, _scene_anchor(), result, bundle)
 	assert_true(accepted.ok)
 	assert_eq(accepted.value.scene_event.schema_version, 2)
+	assert_true(accepted.value.scene_event.result.resolution_receipt.provenance.source_ids.is_read_only())
+	result = result.duplicate(true)
 	result.resolution_receipt.provenance.source_ids[0] = 'command_id="TEST.forged"'
 	assert_false(CONTRACT.make_scene_receipt(event, _scene_anchor(), result, bundle).ok)
 	assert_ne(accepted.value.scene_event.result, result, "returned canonical receipt is detached")
@@ -460,7 +463,8 @@ func test_playable_receipt_requires_exact_predecessor_anchor_and_detaches_result
 	var first: Dictionary = CONTRACT.make_scene_receipt(event, anchor, result, bundle)
 	assert_true(first.ok)
 	if not first.ok: return
-	first.value.scene_event.result.challenge_occurrence = "0".repeat(64)
+	assert_true(first.value.scene_event.result.is_read_only())
+	assert_same(result, first.value.scene_event.result)
 	assert_eq(result, _playable_result())
 	assert_eq(event, original_event)
 	assert_eq(bundle, original_bundle)
@@ -492,15 +496,15 @@ func test_scene_public_entries_preserve_mixed_invalid_refusal_order() -> void:
 	assert_eq(CONTRACT.make_scene_receipt(event, _scene_anchor(), {}, bundle).code, &"scene_result_invalid")
 	assert_eq(CONTRACT.validate_scene_result(event, {}, bundle).code, &"scene_result_invalid")
 
-func test_scene_inspection_detaches_programme_and_revalidates_later_bundle() -> void:
+func test_scene_inspection_returns_fingerprints_and_revalidates_later_bundle() -> void:
 	var event := _scene_event()
 	var bundle := _scene_bundle()
 	var original: Dictionary = bundle.duplicate(true)
 	var checked: Dictionary = CONTRACT.inspect_scene(event, bundle)
 	assert_true(checked.ok)
 	if not checked.ok: return
-	checked.value.programme_entry.markers[0].payload.target_id = "TEST.changed"
-	checked.value.semantic.payload.target_id = "TEST.changed"
+	assert_eq(checked.value.size(), 2)
+	assert_eq(checked.value.digest.length(), 64)
 	assert_eq(bundle, original)
 	assert_eq(event.payload.target_id, "TEST.target")
 	bundle.entry_manifest.TEST = "changed"
@@ -626,18 +630,19 @@ func test_bundle_json_domain_refuses_before_nested_and_header_faults() -> void:
 		bundle.caption_registry.erase("opaque")
 		assert_eq(CONTRACT.validate_bundle_structure(bundle).code, &"scene_bundle_nested_invalid")
 
-func test_bundle_validation_detaches_entries_targets_and_markers() -> void:
+func test_bundle_validation_indexes_author_rows_and_revalidates_edits() -> void:
 	var bundle := _scene_bundle()
-	var before := bundle.duplicate(true)
 	var checked := _assert_whole_bundle_fingerprint(bundle)
 	if not checked.ok: return
-	checked.value.entries["TEST.scene"].markers[0].payload.target_id = "TEST.changed"
-	checked.value.targets["TEST.target"].target.label = "TEST.changed"
-	checked.value.markers["TEST.transition"].marker.label = "TEST.changed"
-	assert_eq(bundle, before)
+	var marker: Dictionary = bundle.scene_programme.entries[0].markers[0]
+	assert_same(checked.value.entries["TEST.scene"], bundle.scene_programme.entries[0])
+	assert_same(checked.value.targets["TEST.target"], bundle.targets[0])
+	assert_same(checked.value.markers["TEST.transition"].marker, marker)
+	marker.label = "TEST.changed"
 	var again := _assert_whole_bundle_fingerprint(bundle)
 	if again.ok:
-		assert_eq(again.value.markers["TEST.transition"].marker.label, "TEST.exit")
+		assert_eq(again.value.markers["TEST.transition"].marker.label, "TEST.changed")
+		assert_ne(again.value.fingerprint, checked.value.fingerprint)
 
 func test_shipped_structure_keeps_passage_compilation_in_authoring() -> void:
 	var adapter := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
@@ -695,9 +700,10 @@ func test_shipped_structure_keeps_passage_compilation_in_authoring() -> void:
 	scope.restore()
 	scope.install(true)
 	assert_true(manifest.configure_test_scene_registration(bundle).ok)
-	assert_false(bundle.is_read_only(), "Adoption must not freeze caller data")
-	assert_false(bundle.scene_programme.entries[0].is_read_only())
-	assert_false(bundle.caption_registry.entries[0].lines[0].is_read_only())
+	assert_same(manifest.scene_registration().value, bundle)
+	assert_true(bundle.is_read_only())
+	assert_true(bundle.scene_programme.entries[0].is_read_only())
+	assert_true(bundle.caption_registry.entries[0].lines[0].is_read_only())
 	scope.restore()
 	adapter._scene_compile_cache = prior_compiled
 	passages._display_by_programme = prior_display

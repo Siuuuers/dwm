@@ -1,6 +1,5 @@
 extends GutTest
 
-const FIXTURE_ENTRY_CATALOG := preload("res://tests/support/GalleryEndingFixtureCatalog.gd")
 
 const ART := preload("res://scripts/data/ArtManifest.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
@@ -13,7 +12,7 @@ class ReplayBridge extends RefCounted:
 	signal reached_replay_finished(result: Dictionary)
 	var starts: Array[String] = []
 	func configure_reached_replay(_profile: Object) -> Dictionary: return {"ok": true}
-	func replay_reached_signature(signature_id: String) -> Dictionary:
+	func replay_scene_passage(signature_id: String) -> Dictionary:
 		starts.append(signature_id)
 		return {"ok": true, "receipt": {"playback_token": "fixture"}}
 	func cancel_reached_replay(_signature_id: String) -> Dictionary: return {"ok": true}
@@ -57,7 +56,6 @@ func _mount(localization: Node = null) -> Dictionary:
 	var gallery: Control = GALLERY.instantiate()
 	assert_true(gallery.configure_title_host(home, localization, _profile).get("ok", false))
 	assert_true(gallery.configure_replay(bridge).get("ok", false))
-	gallery._replay_owner.set("_entry_catalog", FIXTURE_ENTRY_CATALOG)
 	add_child_autofree(gallery)
 	gallery.open_in_title_host()
 	return {"gallery": gallery, "bridge": bridge}
@@ -123,8 +121,7 @@ func test_unreached_and_empty_records_keep_inert_title_semantics() -> void:
 	_assert_written_archive(gallery, title)
 	assert_true(title.visible, "a discovered record keeps its authored written title")
 	assert_eq(title.text, _tile(gallery, "ending.priscilla.sweet").text)
-	assert_false(gallery.get_node("%ReplayStatus").text.is_empty())
-	assert_eq(gallery.get_node("%ReplayStatus").position, Vector2(408, 568))
+	assert_true(gallery.get_node("%ReplayStatus").text.is_empty())
 	assert_true((mounted.bridge as ReplayBridge).starts.is_empty())
 
 	var empty_profile := PROFILE.new()

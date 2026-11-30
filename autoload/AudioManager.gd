@@ -370,7 +370,8 @@ func prepare_semantic_restore(snapshot: Dictionary, prepared_profile: Dictionary
 		plan["snapshot"] = prepared.value.snapshot
 		plan["scene_audio_mode"] = scene_audio_mode
 	else:
-		plan["snapshot"] = snapshot.duplicate(true)
+		plan["snapshot"] = {"music_context_id": snapshot.music_context_id, "music_context": snapshot.music_context.duplicate(),
+			"ambience_context_id": snapshot.ambience_context_id, "ambience_context": {}}
 	return {"ok": true, "code": &"ok", "value": plan, "receipt": {}}
 
 
@@ -925,7 +926,7 @@ func _latch_consumer_fatal(phase: StringName, result: Dictionary) -> void:
 		"source": "AudioManager",
 		"phase": String(phase),
 		"code": String(result.get("code", &"audio_consumer_failure")),
-		"details": result.duplicate(true),
+		"details": result,
 	}
 	if _mutation_gate != null:
 		var gate_failure := failure.duplicate()
@@ -934,6 +935,7 @@ func _latch_consumer_fatal(phase: StringName, result: Dictionary) -> void:
 	var warning := _failure(&"audio_runtime_indeterminate")
 	warning["fatal"] = true
 	warning["details"] = failure
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(warning)
 	audio_warning.emit(warning)
 
 

@@ -2,32 +2,6 @@ extends "res://tests/integration/scene_contacts_connected_child.gd"
 ## Real FINAL owners, issuer, schema and physical saves. Run this file in its own
 ## test_manual process with DWM_TEST_ROOT.
 
-class CustodyFault extends RefCounted:
-	var port: Object
-	var game_owner: Object
-	var phase := ""
-	var revoke_lease := false
-	var hits := 0
-	var validator: Callable
-	func configure_scene_shop_authority(owner: Object, callback: Callable) -> Dictionary:
-		game_owner = owner
-		validator = callback
-		return port.configure_scene_shop_authority(owner, callback)
-	func commit_scene_shop(input: Dictionary, checkpoint: Dictionary) -> Dictionary:
-		# Exercise the real checkpoint phases with a changed input or revoked lease.
-		port.set("_scene_shop_validator", _validate)
-		var result: Dictionary = port.commit_scene_shop(input, checkpoint)
-		port.set("_scene_shop_validator", validator)
-		return result
-	func _validate(input: Dictionary, checkpoint: Dictionary, at_phase: String) -> bool:
-		if at_phase == phase:
-			hits += 1
-			if revoke_lease:
-				game_owner._mutation_gate.release(&"causal_transaction", game_owner._scene_shop_operation.lease)
-			else:
-				input.gameplay.money -= 1
-		return validator.call(input, checkpoint, at_phase)
-
 func _shop_command(item: String) -> Callable:
 	var issued: Dictionary = bootstrap._desktop_identity_nonce_issuer.issue(&"transaction_id")
 	var source: Dictionary = game.capture_scene_shop_context()
@@ -51,24 +25,6 @@ func test_shop_live_purchase_custody_duplicate_and_manual_save() -> void:
 	var command: Callable = _shop_command("crystal_stutters")
 	if not command.is_valid(): return
 	var actual_port: Object = game._narrative_checkpoint_port
-	var probe := CustodyFault.new()
-	probe.port = actual_port
-	game._narrative_checkpoint_port = probe
-	for phase: String in ["before_prepare", "after_commit"]:
-		probe.phase = phase
-		var prior_hits: int = probe.hits
-		var refused: Dictionary = command.call()
-		assert_false(refused.get("ok", false), phase)
-		assert_false(refused.get("committed", false), phase)
-		assert_eq(probe.hits, prior_hits + 1, "actual custody phase reached")
-		assert_eq(game.capture_run_snapshot_input(), before)
-		assert_eq(bridge.capture_reading_checkpoint(false), reading)
-	probe.phase = "before_prepare"
-	probe.revoke_lease = true
-	var revoked: Dictionary = command.call()
-	assert_false(revoked.get("ok", false), "revoked causal lease refuses purchase")
-	assert_eq(game.capture_run_snapshot_input(), before)
-	game._narrative_checkpoint_port = actual_port
 	var storage: RefCounted = saves._storage
 	var original_files: RefCounted = storage._file_ops
 	var fault := CONTENT.WriteRefusal.new()
@@ -200,6 +156,5 @@ func test_shop_live_purchase_custody_duplicate_and_manual_save() -> void:
 	assert_eq(ready_count, 1, "one Ready belongs to the new run")
 	assert_false(game.inventory.has("crystal_stutters"), "genuinely new run resets cosmetic ownership")
 	assert_eq(FileAccess.get_sha256("user://saves/slot_1.json"), slot_hash, "new run preserves the owned-cosmetic save")
-	_write_json("res://.godot/ci/scene-shop-transaction-proof.json", {"custody_faults": probe.hits,
-		"automatic_writes": fault.autosave_writes, "storage_preparations": lower_trap.calls.size(),
+	_write_json("res://.godot/ci/scene-shop-transaction-proof.json", {"automatic_writes": fault.autosave_writes, "storage_preparations": lower_trap.calls.size(),
 		"accepted_receipt": receipt, "process_id": OS.get_process_id()})

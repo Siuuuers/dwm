@@ -125,8 +125,7 @@ func _publish_scene_activation_confirmation() -> void:
 
 func _on_scene_activation_failed(operation_id: String, result: Dictionary) -> void:
 	if operation_id != _scene_operation or not _scene_activation_failure.is_empty(): return
-	_scene_activation_failure = result.duplicate(true)
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_scene_activation_failure)
+	_scene_activation_failure = result
 	_scene_activation_proof = false
 	scene_activation_failed.emit(operation_id, _scene_activation_failure)
 

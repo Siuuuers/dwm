@@ -7,7 +7,7 @@ const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd
 const STYLE := "res://dialogic/styles/witnessed_caption_style.tres"
 const LAYER := "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd"
 const TRANSPORT_RAIL := preload("res://scripts/ui/witnessed/WitnessedTransportRail.gd")
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 var runtime: DialogicGameHandler
 var viewport: SubViewport
 var layout: Node

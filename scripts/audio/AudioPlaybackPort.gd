@@ -123,10 +123,12 @@ func create_parallel_tween(channel_id: StringName, tracks: Array[Dictionary], du
 			retained["from_db"] = player.volume_db
 		else:
 			player.volume_db = float(track.get("from_db", player.volume_db))
+		retained.make_read_only()
 		retained_tracks.append(retained)
 		tween.tween_property(player, "volume_db", float(track["to_db"]), duration)
 	tween.chain().tween_callback(func() -> void: _complete_tween(channel_id))
 	_tweens[channel_id] = tween
+	retained_tracks.make_read_only()
 	_tween_specs[channel_id] = {"tracks": retained_tracks, "duration": duration}
 	return _ok({"duration": duration})
 
@@ -437,7 +439,7 @@ func capture_runtime() -> Dictionary:
 		var tween: Tween = _tweens.get(channel_id)
 		var specification: Dictionary = _tween_specs[channel_id]
 		transitions[channel_id] = {
-			"tracks": specification["tracks"].duplicate(true),
+			"tracks": specification["tracks"],
 			"remaining": maxf(0.0, float(specification["duration"]) - (tween.get_total_elapsed_time() if tween != null and tween.is_valid() else 0.0)),
 		}
 	return _ok({"players": players, "bus_states": _capture_bus_states(true), "transitions": transitions, "output_state":_capture_output_state()})

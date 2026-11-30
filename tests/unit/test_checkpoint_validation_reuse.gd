@@ -110,7 +110,7 @@ func _prepare(wired: Dictionary, money: int, disk_write := {"kind": &"autosave",
 	var restored: Dictionary = board.prepare_player_restore_scene(snapshot.desktop.board, _scene_fixture.issuer)
 	assert_true(restored.ok, str(restored))
 	assert_true(board.commit(restored.value.candidate).ok)
-	input.desktop.board = board.capture()
+	input.desktop.board = board.read_state()
 	var prepared: Dictionary = wired.port.prepare({"snapshot_input": input, "dialogic_checkpoint": snapshot.narrative_checkpoint,
 		"route_id": "scene", "active_app_id": null, "audio_context": {},
 		"content_version": snapshot.content_version}, &"post_result", disk_write)

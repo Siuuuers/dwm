@@ -79,10 +79,9 @@ func test_direct_proposal_preserves_other_slots_before_map_and_revision() -> voi
 	assert_eq(result.value.conflicts, [])
 	assert_eq(result.value.before, before)
 	assert_eq(result.value.after, expected)
-	result.value.before.game_quick_save.keyboard.physical_keycode = KEY_F7
-	result.value.after.game_quick_load.controller.device = 7
-	assert_eq(result.value.before.game_quick_load.controller.device, -1)
-	assert_eq(before, RULES.defaults(), "The proposal owns detached before/after snapshots")
+	assert_same(result.value.before, before)
+	assert_true(result.value.after.game_quick_save.keyboard.is_read_only())
+	assert_same(result.value.after.game_quick_load, before.game_quick_load)
 
 func test_single_conflict_swap_validates_entire_result() -> void:
 	var before := RULES.defaults()

@@ -62,7 +62,7 @@ func _fixture(retain: bool = true) -> Dictionary:
 	return {"port": port, "real": real, "authority": authority, "binding": binding, "checkpoint": checkpoint}
 
 func _scene_input(f: Dictionary) -> Dictionary:
-	var board: Dictionary = BOARD_STATE.new().capture()
+	var board: Dictionary = BOARD_STATE.empty_snapshot()
 	board.erase("terminal_receipts")
 	board["settled_inspection"] = false
 	board["round_paid"] = false
@@ -113,15 +113,6 @@ func test_changed_history_and_numeric_type_refuse_before_publication() -> void:
 		assert_true(f.real.calls.is_empty(), mode)
 		assert_true(f.port.commit_scene_event(_scene_input(f), f.checkpoint).ok, mode)
 		assert_true(f.port.consume_scene_entry_ack("cap:1").ok, mode)
-
-func test_publication_refuses_retained_target_changed_during_callback() -> void:
-	var f := _fixture()
-	f.authority.callback = func() -> void:
-		f.port._scene_entry.checkpoint.reading_session.ledger.captions[0].publication_id = "changed"
-	assert_false(f.port.commit_scene_event(_scene_input(f), f.checkpoint).ok)
-	assert_true(f.real.calls.is_empty())
-	f.authority.callback = Callable()
-	assert_false(f.port.consume_scene_entry_ack("cap:1").ok)
 
 func test_unpublished_candidate_cannot_be_confirmed_with_hash_knowledge() -> void:
 	var f := _fixture()
@@ -198,25 +189,6 @@ func test_malformed_nested_checkpoint_refuses_before_callback_or_write() -> void
 		assert_true(f.authority.phases.is_empty())
 		assert_true(f.real.calls.is_empty())
 
-func test_authority_callback_cannot_change_detached_publication() -> void:
-	var f := _fixture()
-	var original: Dictionary = f.checkpoint.duplicate(true)
-	var input := _scene_input(f)
-	var before: Dictionary = input.duplicate(true)
-	f.authority.callback = func() -> void:
-		f.checkpoint["altered"] = true
-		input.gameplay["altered"] = true
-	var published: Dictionary = f.port.commit_scene_event(input, f.checkpoint)
-	assert_true(published.ok, str(published))
-	assert_true(f.checkpoint.has("altered"))
-	assert_ne(input, before)
-	assert_eq(published.value.publication.state_sha256, _hash(original))
-	var ack: Dictionary = f.port.consume_scene_entry_ack("cap:1")
-	assert_true(ack.ok, str(ack))
-	assert_eq(ack.value.narrative_checkpoint_sha256, _hash(original))
-	f.authority.callback = Callable()
-	assert_true(f.real.calls.is_empty())
-
 func test_scene_publication_refuses_unbound_input_before_storage() -> void:
 	for mode: String in ["input", "registration", "occurrence", "admission", "authority"]:
 		var f := _fixture()
@@ -255,7 +227,7 @@ func test_candidate_reference_compact_persisted_matches_full_targets_without_mut
 		assert_false(f.real.calls.has("commit"), "reference lookup grants no write")
 
 func test_candidate_reference_refuses_independent_target_mismatch_and_malformed_persisted_checkpoint() -> void:
-	for mode: String in ["retained_rehashed", "supplied", "persisted", "null", "scalar", "incomplete"]:
+	for mode: String in ["supplied", "persisted", "null", "scalar", "incomplete"]:
 		var f := _fixture()
 		var projected: Dictionary = SESSION.project_player_checkpoint(f.checkpoint)
 		assert_true(projected.ok, str(projected))
@@ -263,9 +235,6 @@ func test_candidate_reference_refuses_independent_target_mismatch_and_malformed_
 		var supplied: Dictionary = f.checkpoint.duplicate(true)
 		var persisted: Variant = projected.value.duplicate(true)
 		match mode:
-			"retained_rehashed":
-				f.port._scene_entry.checkpoint.content_version += 1
-				f.port._scene_entry.narrative_checkpoint_sha256 = _hash(f.port._scene_entry.checkpoint)
 			"supplied": supplied.content_version += 1
 			"persisted": persisted.content_version += 1
 			"null": persisted = null

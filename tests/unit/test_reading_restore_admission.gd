@@ -3,15 +3,13 @@ extends "res://addons/gut/test.gd"
 const RUN := preload("res://tests/support/retained/CalendarReadingCheckpoint.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const PARTICIPANT := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd")
-const CONTACTS := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 const NEXT := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 const NEXT_FIXTURE := preload("res://tests/support/ReadingNextFixture.gd")
-const HOSPITAL := preload("res://scripts/narrative/HospitalFrozenContext.gd")
-const CONTACT_FROZEN := preload("res://scripts/narrative/ContactsFrozenContext.gd")
+const HOSPITAL := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 const HOSPITAL_FIXTURE := preload("res://tests/support/HospitalReadingFixture.gd")
 const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
 const CANON := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
-const GAME := preload("res://autoload/GameState.gd")
+const CONTACTS := preload("res://tests/support/retained/CalendarContactFixture.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ISSUER_ROOT := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const PRE := "dating.solo.priscilla.day2.pre_challenge"
@@ -355,22 +353,14 @@ func test_next_completion_record_survives_exact_physical_board_boundary() -> voi
 ## eligibility uses the real accepted-source owner; the small plan is deliberately
 ## not a complete Run or a substitute for the connected Schedule-Done journey.
 func _hospital_snapshot(completed: bool = false) -> Dictionary:
-	var game: Node = autofree(GAME.new())
-	game.reset_game()
 	var issuer := ISSUER.new()
 	assert_true(issuer.configure(ISSUER_ROOT.new("91".repeat(32), 1)).ok)
 	var action := "solo:sylvia:day1"
-	var offered := CONTACTS.prepare_offer_solo(game.contacts, "sylvia", 1, action, "fixture:hospital:offer")
-	assert_true(offered.ok, str(offered))
-	if not offered.ok: return {}
-	var issued: Dictionary = issuer.issue(&"transaction_id").value
-	var accepted := CONTACTS._prepare_invitation_open(offered.value.candidate, "sylvia", 1,
-		issued.token, issued.issuer_receipt, issuer, game._schedule_action_record(action))
-	assert_true(accepted.ok, str(accepted))
-	if not accepted.ok: return {}
-	var contacts: Dictionary = accepted.value.candidate
+	var contacts: Dictionary = preload("res://scripts/validation/StrictJson.gd").parse_object(
+		FileAccess.get_file_as_string("res://tests/fixtures/saves/archived_sylvia_contact.json")).value.accepted
+	var source_id: String = contacts.schedule_source_receipts.keys()[0]
 	var scheduled := {"slot_index": 0, "action_kind": "solo", "participants": ["sylvia"],
-		"schedule_entry_id": "fixture:hospital:schedule", "action_id": action, "source_receipt_id": accepted.receipt.receipt_id}
+		"schedule_entry_id": "fixture:hospital:schedule", "action_id": action, "source_receipt_id": source_id}
 	var context := HOSPITAL.from_schedule({"kind": "hospital", "day": 1,
 		"source_entry_ids": [scheduled.schedule_entry_id], "miss_receipt_ids": ["fixture:hospital:miss"]}, contacts, [scheduled])
 	assert_true(context.ok, str(context))
@@ -381,7 +371,7 @@ func _hospital_snapshot(completed: bool = false) -> Dictionary:
 		"timeline_id": "hospital.faint", "completion_transaction_id": "fixture:hospital:completion",
 		"completion_transaction_provenance": {}, "context": context.value}
 	var command_hash: String = CANON.canonical_sha256(request).value.sha256
-	var token := HospitalFrozenContext.derive_token(request.completion_transaction_id, command_hash)
+	var token := HOSPITAL.derive_token(request.completion_transaction_id, command_hash)
 	var entry: String = context.value.presentation.fields.entry_id
 	var frame := {"expected_stage": "hospital", "playback_id": token + ":hospital", "role": "hospital",
 		"transaction_id": request.completion_transaction_id + ":hospital", "presentation": context.value.presentation}
@@ -412,17 +402,13 @@ func _hospital_snapshot(completed: bool = false) -> Dictionary:
 		stage.receipt = {"value": {"required": true, "date_schedule_entry_ids": [scheduled.schedule_entry_id],
 			"superseded_entry_ids": [scheduled.schedule_entry_id], "witness_entry_id": scheduled.schedule_entry_id,
 			"presentation_completion_receipt": receipt}}
-	var gameplay := CONTACT_FROZEN.capture_candidate(game.contacts, contacts,
-		{"route_context": {RUN.HOSPITAL_KEY: {"schema_version": 1, "requests": {request.resolution_id: request}}},
-		"pending_hospital": not completed, "missed_invitations": []}, 1)
-	assert_true(gameplay.ok, str(gameplay))
-	if not gameplay.ok: return {}
 	return {"route_id": "hospital", "lifecycle": {"run_id": "fixture:run", "branch_id": "fixture:restored-branch",
 		"day": 1, "state": "PLAYING", "active_condition_hospital_plan": null, "condition_hospital_history": {},
 		"ending_plan": null, "active_resolution_plan": {"resolution_id": request.resolution_id,
 			"resolution_issuer_receipt": request.resolution_issuer_receipt, "source_day": 1,
 			"stages": [stage], "committed_schedule": {"entries": [scheduled]}}},
-		"gameplay": gameplay.value, "contacts": contacts,
+		"gameplay": {"route_context": {RUN.HOSPITAL_KEY: {"schema_version": 1, "requests": {request.resolution_id: request}}},
+			"pending_hospital": not completed, "missed_invitations": []}, "contacts": contacts,
 		"narrative_checkpoint": {"content_version": 1, "entry_id": entry, "frozen_context": frame,
 			"manifest_fingerprint": PARTICIPANT._entry_document_fingerprint(), "stage": "hospital",
 			"transaction_id": frame.transaction_id, "reading_session": captured.value}}
@@ -530,7 +516,7 @@ func test_hospital_saved_authority_refuses_other_cause_but_admits_coherent_ordin
 			request.context.presentation.fields.sylvia_eligible = false
 		var checkpoint: Dictionary = changed.narrative_checkpoint
 		checkpoint.frozen_context.presentation = request.context.presentation.duplicate(true)
-		checkpoint.frozen_context.playback_id = HospitalFrozenContext.derive_token(request.completion_transaction_id,
+		checkpoint.frozen_context.playback_id = HOSPITAL.derive_token(request.completion_transaction_id,
 			CANON.canonical_sha256(request).value.sha256) + ":hospital"
 		checkpoint.reading_session.ledger.entry_contexts[checkpoint.entry_id] = checkpoint.frozen_context.duplicate(true)
 		var before := changed.duplicate(true)

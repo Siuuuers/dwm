@@ -15,15 +15,15 @@ extends "res://addons/gut/test.gd"
 
 const PORT := preload("res://tests/support/retained/DesktopBoardFatePort.gd")
 const BOARD_STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
 const STATE_PORT := preload("res://tests/support/FakeDesktopBoardStatePort.gd")
 const CHECKPOINT_PORT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
 const GENERATION_PORT := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const FAKE_ROOT_STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
-const ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
-const PUBLICATION_LEDGER := preload("res://scripts/infrastructure/save/DesktopPublicationLedger.gd")
+const PUBLICATION_LEDGER := preload("res://tests/support/retained/LegacyDesktopPublicationLedger.gd")
 
 ## A pass-through call COUNTER wrapped around the REAL DesktopPublicationLedger. It decides
 ## nothing: every request is forwarded verbatim and the real ledger's verbatim result comes back,
@@ -263,7 +263,7 @@ func test_configure_rejects_an_invalid_board_state() -> void:
 func test_prepare_causal_departure_from_none_yields_fate_none() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	assert_eq(live["phase"], "NONE")
 	var result: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	assert_true(result.get("ok", false), JSON.stringify(result))
@@ -279,7 +279,7 @@ func test_prepare_causal_departure_from_preparing_yields_discarded_unstarted() -
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
 	_begin_debug(_next_tx(), "beginner")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	assert_eq(live["phase"], "PREPARING")
 	var result: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	assert_true(result.get("ok", false), JSON.stringify(result))
@@ -297,7 +297,7 @@ func test_prepare_causal_departure_from_active_visible_yields_forfeited_started(
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
 	_reveal_first(_next_tx(), "beginner", 0)
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	assert_eq(live["phase"], "ACTIVE_VISIBLE")
 	var result: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	assert_true(result.get("ok", false), JSON.stringify(result))
@@ -311,7 +311,7 @@ func test_prepare_causal_departure_from_active_visible_yields_forfeited_started(
 func test_prepare_causal_departure_rejects_a_non_schedule_reason() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var request := _schedule_request(_next_tx(), live)
 	request["reason"] = "bogus_reason"
 	var result: Dictionary = port.prepare_causal_departure(request)
@@ -322,7 +322,7 @@ func test_prepare_causal_departure_rejects_a_non_schedule_reason() -> void:
 func test_prepare_causal_departure_rejects_stale_revision() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var request := _schedule_request(_next_tx(), live)
 	request["expected_board_revision"] = int(live["revision"]) + 5
 	var result: Dictionary = port.prepare_causal_departure(request)
@@ -334,7 +334,7 @@ func test_prepare_causal_departure_rejects_identity_mismatch() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
 	_begin_debug(_next_tx(), "beginner")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var request := _schedule_request(_next_tx(), live)
 	request["expected_board_identity"] = {"run_id": "someone-else", "branch_id": "b", "desktop_timeline_generation": 0,
 		"causal_day_instance": "d", "app_round_ordinal": 1}
@@ -346,7 +346,7 @@ func test_prepare_causal_departure_rejects_identity_mismatch() -> void:
 func test_prepare_causal_departure_duplicate_replay_returns_identical_result() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var request := _schedule_request(_next_tx(), live)
 	var first: Dictionary = port.prepare_causal_departure(request)
 	var replay: Dictionary = port.prepare_causal_departure(request)
@@ -360,7 +360,7 @@ func test_prepare_causal_departure_duplicate_replay_returns_identical_result() -
 func test_prepare_causal_departure_changed_request_at_same_command_id_conflicts() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var command_id := _next_tx()
 	var request := _schedule_request(command_id, live)
 	port.prepare_causal_departure(request)
@@ -380,16 +380,16 @@ func test_prepare_causal_departure_from_settling_is_rejected() -> void:
 	var board_state = _coordinator._board_state
 	var settle_tx := _next_tx()
 	var reduced := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd").reveal(
-		((board_state.capture()["board"] as Dictionary)["board"] as Dictionary), 1, settle_tx)
+		((board_state.read_state()["board"] as Dictionary)["board"] as Dictionary), 1, settle_tx)
 	assert_true(reduced.get("ok", false), JSON.stringify(reduced))
-	var live_before: Dictionary = board_state.capture()
+	var live_before: Dictionary = board_state.read_state()
 	var prepared := board_state.prepare_board_command({
 		"transaction_id": settle_tx, "identity": live_before["identity"], "expected_revision": live_before["revision"],
 		"kind": &"reveal", "cell_index": 1, "request_fingerprint": "fp-settle",
 	}, reduced["value"]["board"])
 	assert_true(prepared.get("ok", false), JSON.stringify(prepared))
 	board_state.commit(prepared["value"]["candidate"])
-	var terminal_live: Dictionary = board_state.capture()
+	var terminal_live: Dictionary = board_state.read_state()
 	assert_true((terminal_live["board"] as Dictionary)["board"]["terminal"])
 
 	var settlement_tx := _next_tx()
@@ -399,9 +399,9 @@ func test_prepare_causal_departure_from_settling_is_rejected() -> void:
 	}, {"outcome": "exploded"})
 	assert_true(settlement_prepared.get("ok", false), JSON.stringify(settlement_prepared))
 	board_state.commit(settlement_prepared["value"]["candidate"])
-	assert_eq(board_state.capture()["phase"], "SETTLING")
+	assert_eq(board_state.read_state()["phase"], "SETTLING")
 
-	var settling_live: Dictionary = board_state.capture()
+	var settling_live: Dictionary = board_state.read_state()
 	var result: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), settling_live))
 	assert_false(result.get("ok", false))
 	assert_eq(result.get("code"), &"board_fate_settling_not_resumable")
@@ -414,10 +414,10 @@ func test_prepare_projected_departure_minesweeper_round_none_projection_yields_f
 	var port: RefCounted = wired["port"]
 	var command_id := _next_tx()
 	var action_receipt := _source_action_receipt(command_id, "minesweeper_round")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	assert_eq(live["phase"], "NONE")
 	# A minesweeper_round projection is exactly the source's own already-NONE post-completion board.
-	var request := _projected_request(command_id, action_receipt, live, live)
+	var request := _projected_request(command_id, action_receipt, live.duplicate(true), live)
 	var result: Dictionary = port.prepare_projected_causal_departure(request)
 	assert_true(result.get("ok", false), JSON.stringify(result))
 	var receipt: Dictionary = result["value"]["board_fate_receipt"]
@@ -440,9 +440,9 @@ func test_prepare_projected_departure_rejects_a_nonterminal_minesweeper_round_pr
 	var command_id := _next_tx()
 	var action_receipt := _source_action_receipt(command_id, "minesweeper_round")
 	_begin_debug(_next_tx(), "beginner")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	assert_eq(live["phase"], "PREPARING")
-	var request := _projected_request(command_id, action_receipt, live, live)
+	var request := _projected_request(command_id, action_receipt, live.duplicate(true), live)
 	var result: Dictionary = port.prepare_projected_causal_departure(request)
 	assert_false(result.get("ok", false))
 	assert_eq(result.get("code"), &"board_fate_projection_invalid")
@@ -454,10 +454,10 @@ func test_prepare_projected_departure_shop_purchase_applies_ordinary_current_boa
 	var command_id := _next_tx()
 	var action_receipt := _source_action_receipt(command_id, "shop_purchase")
 	_begin_debug(_next_tx(), "beginner")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	assert_eq(live["phase"], "PREPARING")
 	# Shop never touches the board: the projection is byte-equal to the current board.
-	var request := _projected_request(command_id, action_receipt, live, live)
+	var request := _projected_request(command_id, action_receipt, live.duplicate(true), live)
 	var result: Dictionary = port.prepare_projected_causal_departure(request)
 	assert_true(result.get("ok", false), JSON.stringify(result))
 	var receipt: Dictionary = result["value"]["board_fate_receipt"]
@@ -471,7 +471,7 @@ func test_prepare_projected_departure_rejects_a_shop_projection_that_diverges_fr
 	var command_id := _next_tx()
 	var action_receipt := _source_action_receipt(command_id, "shop_purchase")
 	_begin_debug(_next_tx(), "beginner")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var stale_projection: Dictionary = live.duplicate(true)
 	stale_projection["revision"] = int(live["revision"]) + 1
 	var request := _projected_request(command_id, action_receipt, stale_projection, live)
@@ -485,8 +485,8 @@ func test_prepare_projected_departure_rejects_a_changed_projection_hash() -> voi
 	var port: RefCounted = wired["port"]
 	var command_id := _next_tx()
 	var action_receipt := _source_action_receipt(command_id, "minesweeper_round")
-	var live: Dictionary = _coordinator._board_state.capture()
-	var request := _projected_request(command_id, action_receipt, live, live)
+	var live: Dictionary = _coordinator._board_state.read_state()
+	var request := _projected_request(command_id, action_receipt, live.duplicate(true), live)
 	request["projected_board_candidate_sha256"] = "0".repeat(64)
 	var result: Dictionary = port.prepare_projected_causal_departure(request)
 	assert_false(result.get("ok", false))
@@ -499,8 +499,8 @@ func test_prepare_projected_departure_rejects_an_action_receipt_transaction_mism
 	var command_id := _next_tx()
 	var other_command_id := _next_tx()
 	var action_receipt := _source_action_receipt(other_command_id, "minesweeper_round")
-	var live: Dictionary = _coordinator._board_state.capture()
-	var request := _projected_request(command_id, action_receipt, live, live)
+	var live: Dictionary = _coordinator._board_state.read_state()
+	var request := _projected_request(command_id, action_receipt, live.duplicate(true), live)
 	# command_issuer_receipt must be re-pinned to the (mismatched) action's own root for this probe;
 	# the transaction_id mismatch itself is the property under test.
 	request["command_issuer_receipt"] = action_receipt["transaction_issuer_receipt"]
@@ -514,8 +514,8 @@ func test_prepare_projected_departure_rejects_stale_pre_state() -> void:
 	var port: RefCounted = wired["port"]
 	var command_id := _next_tx()
 	var action_receipt := _source_action_receipt(command_id, "minesweeper_round")
-	var live: Dictionary = _coordinator._board_state.capture()
-	var request := _projected_request(command_id, action_receipt, live, live)
+	var live: Dictionary = _coordinator._board_state.read_state()
+	var request := _projected_request(command_id, action_receipt, live.duplicate(true), live)
 	request["expected_board_revision"] = int(live["revision"]) + 9
 	var result: Dictionary = port.prepare_projected_causal_departure(request)
 	assert_false(result.get("ok", false))
@@ -528,7 +528,7 @@ func test_commit_adopts_the_fate_none_candidate_and_publish_records_once() -> vo
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
 	var ledger: CountingPublicationLedger = wired["ledger"]
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var prepared: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	var board_candidate: Dictionary = prepared["value"]["board_candidate"]
 	var board_fate_receipt: Dictionary = prepared["value"]["board_fate_receipt"]
@@ -538,7 +538,7 @@ func test_commit_adopts_the_fate_none_candidate_and_publish_records_once() -> vo
 	assert_eq(committed["value"]["board_candidate"], board_candidate)
 	assert_eq(committed["receipt"], board_fate_receipt)
 	assert_eq(port.adopt(board_candidate), {"ok": true, "command_id": board_fate_receipt.command_id})
-	assert_eq(_coordinator._board_state.capture()["phase"], "NONE")
+	assert_eq(_coordinator._board_state.read_state()["phase"], "NONE")
 
 	var replay: Dictionary = port.commit(board_candidate)
 	assert_true(replay.get("ok", false), JSON.stringify(replay))
@@ -564,7 +564,7 @@ func test_commit_adopts_a_discard_after_capturing_the_current_board() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
 	_begin_debug(_next_tx(), "beginner")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var prepared: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	var board_candidate: Dictionary = prepared["value"]["board_candidate"]
 
@@ -573,15 +573,15 @@ func test_commit_adopts_a_discard_after_capturing_the_current_board() -> void:
 
 	var committed: Dictionary = port.commit(board_candidate)
 	assert_true(committed.get("ok", false), JSON.stringify(committed))
-	assert_eq(_coordinator._board_state.capture()["phase"], "NONE")
-	assert_eq(_coordinator._board_state.capture()["terminal_receipts"].size(), 1)
+	assert_eq(_coordinator._board_state.read_state()["phase"], "NONE")
+	assert_eq(_coordinator._board_state.read_state()["terminal_receipts"].size(), 1)
 
 
 func test_commit_rejects_a_wrapped_candidate() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
 	_begin_debug(_next_tx(), "beginner")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var prepared: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	var board_candidate: Dictionary = prepared["value"]["board_candidate"]
 	var wrapped := {"board_candidate": board_candidate}
@@ -593,7 +593,7 @@ func test_commit_rejects_a_wrapped_candidate() -> void:
 func test_publish_rejects_changed_receipt_bytes() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var prepared: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	var board_candidate: Dictionary = prepared["value"]["board_candidate"]
 	var board_fate_receipt: Dictionary = prepared["value"]["board_fate_receipt"]
@@ -608,7 +608,7 @@ func test_publish_rejects_changed_receipt_bytes() -> void:
 func test_publish_rejects_a_candidate_not_yet_committed() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var prepared: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	var result: Dictionary = port.publish({
 		"board_candidate": prepared["value"]["board_candidate"], "board_fate_receipt": prepared["value"]["board_fate_receipt"],
@@ -621,7 +621,7 @@ func test_board_fate_receipt_provenance_validates_against_the_issuer() -> void:
 	var wired := _wired()
 	var port: RefCounted = wired["port"]
 	_begin_debug(_next_tx(), "beginner")
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var result: Dictionary = port.prepare_causal_departure(_schedule_request(_next_tx(), live))
 	var receipt: Dictionary = result["value"]["board_fate_receipt"]
 	var validated := _issuer.validate_child(receipt["receipt_provenance"], &"board_fate")
@@ -648,7 +648,7 @@ func _fresh_recovery_port(source_board: Dictionary) -> Dictionary:
 func test_fresh_shop_departure_rebuilds_frozen_preparation_and_retries_after_commit() -> void:
 	var original := _wired()
 	assert_true(_reveal_first(_next_tx(), "beginner", 0).get("ok", false))
-	var source: Dictionary = _coordinator._board_state.capture()
+	var source: Dictionary = _coordinator._board_state.read_state()
 	var command_id := _next_tx()
 	var action := _source_action_receipt(command_id, "shop_purchase")
 	var prepared: Dictionary = original["port"].prepare_projected_causal_departure(
@@ -661,24 +661,24 @@ func test_fresh_shop_departure_rebuilds_frozen_preparation_and_retries_after_com
 		frozen["board_candidate"], frozen["board_fate_receipt"])
 	assert_true(restored.get("ok", false), str(restored))
 	assert_eq(restored.command_id, command_id)
-	assert_eq(fresh["board"].capture(), source, "repreparation never mutates the source board")
+	assert_eq(fresh["board"].read_state(), source, "repreparation never mutates the source board")
 	assert_true(fresh["port"].commit(frozen["board_candidate"]).get("ok", false))
 	assert_true(fresh["port"].publish(frozen).get("ok", false))
-	var after: Dictionary = fresh["board"].capture()
+	var after: Dictionary = fresh["board"].read_state()
 	assert_eq(after, frozen["board_candidate"])
 	var retried: Dictionary = fresh["port"].ensure_recovery_departure(action, after,
 		frozen["board_candidate"], frozen["board_fate_receipt"])
 	assert_true(retried.get("ok", false), str(retried))
 	assert_true(fresh["port"].commit(frozen["board_candidate"]).get("ok", false))
 	assert_true(fresh["port"].publish(frozen).get("ok", false))
-	assert_eq(fresh["board"].capture(), after, "retry does not advance the board again")
+	assert_eq(fresh["board"].read_state(), after, "retry does not advance the board again")
 	assert_eq(_ledger_records(fresh["ledger"]).size(), 1)
 
 
 func test_fresh_departure_refuses_changed_frozen_bytes_without_poisoning_valid_retry() -> void:
 	var original := _wired()
 	assert_true(_begin_debug(_next_tx(), "beginner").get("ok", false))
-	var source: Dictionary = _coordinator._board_state.capture()
+	var source: Dictionary = _coordinator._board_state.read_state()
 	var command_id := _next_tx()
 	var action := _source_action_receipt(command_id, "shop_purchase")
 	var prepared: Dictionary = original["port"].prepare_projected_causal_departure(
@@ -698,7 +698,7 @@ func test_fresh_departure_refuses_changed_frozen_bytes_without_poisoning_valid_r
 		altered_board, frozen["board_fate_receipt"])
 	assert_false(rejected.get("ok", true))
 	assert_eq(rejected.get("code"), &"board_fate_recovery_mismatch")
-	assert_eq(fresh["board"].capture(), source)
+	assert_eq(fresh["board"].read_state(), source)
 	assert_false(fresh["port"].commit(frozen["board_candidate"]).get("ok", true),
 		"a rejected preparation does not admit a candidate")
 	var accepted: Dictionary = fresh["port"].ensure_recovery_departure(action, source,
@@ -710,7 +710,7 @@ func test_fresh_departure_refuses_changed_frozen_bytes_without_poisoning_valid_r
 func test_fresh_round_departure_prepares_before_source_projection_then_commits_fate_none() -> void:
 	var original := _wired()
 	assert_true(_reveal_first(_next_tx(), "beginner", 0).get("ok", false))
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	var reveal_id := _next_tx()
 	var exploded: Dictionary = _coordinator.reveal({
 		"transaction_id": reveal_id, "transaction_issuer_receipt": _issue_transaction_receipt_for(reveal_id),
@@ -718,7 +718,7 @@ func test_fresh_round_departure_prepares_before_source_projection_then_commits_f
 		"cell_index": 1,
 	})
 	assert_true(exploded.get("ok", false), str(exploded))
-	var source: Dictionary = _coordinator._board_state.capture()
+	var source: Dictionary = _coordinator._board_state.read_state()
 	assert_true(source["board"]["board"]["terminal"])
 	var command_id := _next_tx()
 	var action := _source_action_receipt(command_id, "minesweeper_round")
@@ -732,7 +732,7 @@ func test_fresh_round_departure_prepares_before_source_projection_then_commits_f
 	var restored: Dictionary = fresh["port"].ensure_recovery_departure(action, projection,
 		frozen["board_candidate"], frozen["board_fate_receipt"])
 	assert_true(restored.get("ok", false), str(restored))
-	assert_eq(fresh["board"].capture(), source)
+	assert_eq(fresh["board"].read_state(), source)
 	assert_false(fresh["port"].commit(frozen["board_candidate"]).get("ok", true),
 		"the round source must commit its exact NONE projection first")
 	# Exercise the source's real board-owner adoption seam; reward replay is covered separately.
@@ -741,7 +741,7 @@ func test_fresh_round_departure_prepares_before_source_projection_then_commits_f
 	assert_true(fresh["board"].commit(source_commit["value"]["candidate"]).get("ok", false))
 	assert_true(fresh["port"].commit(frozen["board_candidate"]).get("ok", false))
 	assert_true(fresh["port"].publish(frozen).get("ok", false))
-	assert_eq(fresh["board"].capture(), projection)
+	assert_eq(fresh["board"].read_state(), projection)
 	assert_eq(_ledger_records(fresh["ledger"]).size(), 1)
 
 
@@ -769,7 +769,7 @@ func test_scene_departure_discards_preparation_without_adding_terminal_history()
 	var wired := _wired()
 	if wired.is_empty(): return
 	assert_true(_begin_debug(_next_tx(), "beginner").ok)
-	var live: Dictionary = _coordinator._board_state.capture()
+	var live: Dictionary = _coordinator._board_state.read_state()
 	assert_eq(live.phase, "PREPARING")
 	assert_false(live.has("terminal_receipts"))
 	var result: Dictionary = wired.port.prepare_causal_departure(_schedule_request(_next_tx(), live))
@@ -781,4 +781,4 @@ func test_scene_departure_discards_preparation_without_adding_terminal_history()
 	assert_false(candidate.settled_inspection)
 	assert_false(candidate.has("terminal_receipts"))
 	assert_true(wired.port.commit(candidate).ok)
-	assert_eq(_coordinator._board_state.capture(), candidate)
+	assert_eq(_coordinator._board_state.read_state(), candidate)

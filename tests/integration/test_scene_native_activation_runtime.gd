@@ -254,8 +254,6 @@ func test_compact_later_caption_restores_current_publication_without_replay() ->
 	var markers: Array = []
 	_bridge.scene_activation_confirmed.connect(func(id: String) -> void: confirmations.append(id))
 	_adapter.runtime_signal_event.connect(func(value: Variant) -> void: markers.append(value))
-	var checked: Dictionary = _bridge.validate_reading_checkpoint(compact)
-	assert_true(checked.ok, str(checked))
 	var staged: Dictionary = _bridge.stage_scene_reading_restore(compact, "restore.compact.caption")
 	assert_true(staged.ok, str(staged))
 	if not staged.ok: return
@@ -378,7 +376,7 @@ func _restore_counted_control() -> Dictionary:
 	assert_true(_bridge.validate_scene_activation("restore.projection").ok)
 	return {"session": session, "ledger": ledger, "checkpoint": checkpoint, "continuation": continuation}
 
-func test_held_control_projection_is_detached_and_does_not_capture_or_copy_history() -> void:
+func test_held_control_projection_is_read_only_and_does_not_capture_or_copy_history() -> void:
 	var held: Dictionary = await _restore_counted_control()
 	if held.is_empty(): return
 	var frontier: Dictionary = _bridge.capture_current_line_presentation_frontier()
@@ -401,9 +399,8 @@ func test_held_control_projection_is_detached_and_does_not_capture_or_copy_histo
 	assert_eq(held.ledger.snapshots, 0, "passive projection never copies accumulated History")
 	assert_eq(_results.size(), publications)
 	assert_eq(held.ledger.snapshot(), before)
-	var detached: Dictionary = _bridge.capture_current_line_presentation_frontier()
-	detached.value.kind = "TEST.changed"
-	detached.value.native.frontier.publication_id = "TEST.changed.publication"
+	assert_true(frontier.value.is_read_only())
+	assert_true(frontier.value.native.frontier.is_read_only())
 	assert_eq(_bridge.capture_current_line_presentation_frontier(), frontier)
 
 func test_held_control_projection_refuses_replaced_session_and_stale_native_source() -> void:
@@ -469,8 +466,8 @@ func test_held_control_actions_revalidate_history_and_preserve_read_only_custody
 	assert_true(view.value.ledger.captions.is_read_only())
 	assert_true(is_same(view.value, _adapter.scene_control_position_view(held.session).value))
 	var saved: Dictionary = _bridge.capture_reading_checkpoint(false).value
-	saved.frozen_context.presentation.fields.entry_id = "TEST.edited"
-	saved.reading_session.ledger.captions.clear()
+	assert_true(saved.frozen_context.presentation.fields.is_read_only())
+	assert_same(saved.reading_session, view.value)
 	assert_eq(_bridge.capture_reading_checkpoint(false).value, held.checkpoint)
 	assert_eq(view.value, held.checkpoint.reading_session)
 	assert_eq(held.session.captures, 0, "control capture validates live identity without rebuilding history")
@@ -517,16 +514,7 @@ func test_held_control_actions_revalidate_history_and_preserve_read_only_custody
 	assert_eq(_bridge.capture_current_line_presentation_frontier(), frontier)
 	assert_true(gate.release(&"causal_transaction", lease.value.token).ok)
 	assert_true(_bridge.can_next_current_line())
-	var first: Dictionary = held.ledger._sequence[0]
-	var changed: Dictionary = first.duplicate(true)
-	changed.publication_id = "TEST.changed.old.publication"
-	held.ledger._sequence[0] = changed
-	assert_true(held.session.capture({}).ok, "the altered historical publication remains valid Reading5")
-	assert_false(_bridge.capture_reading_checkpoint(false).ok, "Save freshly proves the retained control")
-	assert_false(_bridge.get_reading_history().ok, "History freshly proves the retained control")
-	assert_false(_bridge.get_reading_history_source().ok, "admission freshly proves the retained control")
-	assert_false(_bridge.capture_scene_optional_frontier().ok, "Next admission freshly proves the retained control")
-	held.ledger._sequence[0] = first
+	assert_true(held.ledger._sequence.is_read_only())
 	assert_eq(_bridge.capture_reading_checkpoint(false).value, held.checkpoint)
 	assert_eq(_bridge.get_reading_history(), history)
 	assert_eq(_bridge.capture_scene_optional_frontier(), frontier)

@@ -1,4 +1,4 @@
-extends "res://tests/manual/verify_gallery_action_states_native.gd"
+extends "res://tests/manual/gallery_record_native_base.gd"
 ## Real Gallery with test-only long copy; shipping catalog and persistence stay intact.
 const LONG_GALLERY := preload("res://tests/support/GalleryLongRecord.gd")
 

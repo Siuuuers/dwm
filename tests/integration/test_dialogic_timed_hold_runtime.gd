@@ -6,7 +6,7 @@ var _scene_validation_scope := preload("res://tests/support/SceneValidationScope
 ## completion recorder are test seams; durations are explicitly noncanonical.
 ## Adapter Pause tests the native timer, not production Pause admission/UI.
 
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const COMPLETIONS := preload("res://tests/support/FakeDialogicPlaybackCompletionPort.gd")
 const FIXTURE := "res://tests/fixtures/dialogic/timed_hold_runtime.dtl"

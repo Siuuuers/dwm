@@ -113,7 +113,7 @@ static func prepare(source_path: String = SOURCE_PATH) -> Dictionary:
 static func prepare_audio_catalogue(authored: Variant, fallback: Dictionary,
 		entry_ids: Array, first_entry_id: String) -> Dictionary:
 	var owner := preload("res://scripts/data/AudioManifest.gd")
-	var catalogue: Dictionary = fallback.duplicate(authored == null)
+	var catalogue: Dictionary = fallback.duplicate()
 	catalogue.schema_version = 3
 	catalogue.bindings = []
 	var initial_music: String = BASE.MUSIC_PLAN_ID

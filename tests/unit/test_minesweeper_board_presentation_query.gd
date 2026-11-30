@@ -29,7 +29,7 @@ func _snapshot(mines: Array = [1]) -> Dictionary:
 		{"layout":layout, "board":board}, {"checkpoint_id":"private-checkpoint"})
 	assert_true(prepared.ok, str(prepared))
 	assert_true(state.commit(prepared.value.candidate).ok)
-	return state.capture()
+	return state.read_state().duplicate(true)
 
 func _prepared(preparing: bool = false) -> Dictionary:
 	var state := STATE.new()
@@ -42,7 +42,7 @@ func _prepared(preparing: bool = false) -> Dictionary:
 			"request_fingerprint":"certify-fingerprint"}, {"done":true, "layout":_layout(), "forced_cell":0, "proof_sha256":"private-proof"})
 		assert_true(certified.ok, str(certified))
 		assert_true(state.commit(certified.value.candidate).ok)
-	return state.capture()
+	return state.read_state().duplicate(true)
 
 func _frozen_cell(index: int, face: String, mark: String, number: int, inspectable: bool, actions: Array) -> Dictionary:
 	return {"index":index, "face":face, "mark":mark, "number":number, "bracketed":false,
@@ -54,17 +54,17 @@ func _frozen(value: Dictionary) -> Dictionary:
 func test_unpaid_shell_uses_catalog_without_estimated_or_generated_mines() -> void:
 	var state := STATE.new()
 	for difficulty: String in ["beginner", "intermediate", "expert"]:
-		var result: Dictionary = QUERY.desktop(state.capture(),difficulty,true)
+		var result: Dictionary = QUERY.desktop(state.read_state(),difficulty,true)
 		assert_true(result.ok)
 		assert_eq(result.value.width,{"beginner":8,"intermediate":16,"expert":22}[difficulty])
 		assert_null(result.value.mine_estimate)
 		for cell: Dictionary in result.value.cells:
 			assert_eq(cell.mark,"none")
 			assert_eq(cell.number,0)
-	var unpaid := QUERY.desktop(state.capture(),"beginner")
+	var unpaid := QUERY.desktop(state.read_state(),"beginner")
 	assert_true(unpaid.value.cells[0].pressable)
 	assert_eq(unpaid.value.cells[0].actions, ["flag"])
-	assert_eq(state.capture().revision,0,"Projection never creates a shell or consumes a round.")
+	assert_eq(state.read_state().revision,0,"Projection never creates a shell or consumes a round.")
 
 func test_retained_dimensions_and_top_level_revision_are_literal() -> void:
 	var snapshot := _snapshot()
@@ -176,7 +176,7 @@ func test_all_projected_cells_are_accepted_by_the_inert_renderer() -> void:
 	var cell: Control = CELL.new()
 	add_child_autofree(cell)
 	assert_true(cell.configure())
-	for snapshot: Dictionary in [_snapshot(), _prepared(), _prepared(true), STATE.new().capture()]:
+	for snapshot: Dictionary in [_snapshot(), _prepared(), _prepared(true), STATE.empty_snapshot()]:
 		var projected := QUERY.desktop(snapshot,"beginner",true)
 		assert_true(projected.ok)
 		for public: Dictionary in projected.value.cells: assert_true(cell.present(public),str(public))
@@ -202,7 +202,7 @@ func test_corrupt_deep_owner_data_refuses_without_echoing_private_diagnostics() 
 	for snapshot: Dictionary in [corrupt_board,corrupt_wrapper,corrupt_candidate,corrupt_frontier,{"private-extra":true}]:
 		var result: Dictionary = QUERY.desktop(snapshot,"beginner")
 		assert_eq(result,{"ok":false,"code":&"invalid_minesweeper_presentation_source"})
-	assert_false(QUERY.desktop(STATE.new().capture(),"unknown").ok)
+	assert_false(QUERY.desktop(STATE.empty_snapshot(),"unknown").ok)
 
 func test_active_projection_bytes_are_frozen_without_a_per_cell_neighbor_walk() -> void:
 	var snapshot := _snapshot()
@@ -258,7 +258,7 @@ func test_terminal_projection_bytes_are_frozen_and_a_covered_read_skips_the_mine
 	assert_false(source.contains("_index_set(board.mine_indices)\n"),"A covered read must not build the mine set it never probes.")
 
 func test_shell_and_retained_spec_reads_build_no_discarded_action_list() -> void:
-	var shell: Dictionary = QUERY.desktop(STATE.new().capture(),"beginner",true)
+	var shell: Dictionary = QUERY.desktop(STATE.empty_snapshot(),"beginner",true)
 	assert_eq(shell.value.cells.size(),64)
 	assert_eq(shell.value.cells[0],_frozen_cell(0,"covered","none",0,true,["reveal","flag"]))
 	var specced := _snapshot()

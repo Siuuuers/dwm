@@ -22,7 +22,7 @@ func _source() -> Dictionary:
 			"return_to": {"parent": {"active_occurrence_id": "TEST.parent", "entry_id": "TEST.parent.entry",
 				"notification": {}, "active_challenge": {"challenge_id": "TEST.challenge", "playable_command_id": "TEST.playable"}},
 				"target_id": "TEST.parent.target", "contact_event_id": "TEST.contact.event"}},
-		"desktop": {"board": BOARD.new().capture(), "consequence": consequence},
+		"desktop": {"board": BOARD.empty_snapshot(), "consequence": consequence},
 		"contacts": {"TEST.historical": "TEST.old.branch"},
 		"narrative_checkpoint": {"TEST.logical_occurrence": "TEST.contact.occurrence"},
 		"gameplay": {"TEST.physical_history": {"branch_id": "TEST.old.branch", "preimage": "unchanged"}}}

@@ -1065,13 +1065,13 @@ func test_an_identical_allocation_replay_returns_the_recorded_bundle() -> void:
 		return
 	assert_eq(replayed.get("value"), committed.get("value"),
 		"plan line 535: identical replay of the same allocation transaction returns its recorded bundle")
-	prepared.value.request.transaction_issuer_receipt.clear()
-	prepared.value.branch_id_issuer_receipt.clear()
+	assert_true(prepared.value.request.transaction_issuer_receipt.is_read_only())
+	assert_true(prepared.value.branch_id_issuer_receipt.is_read_only())
 	assert_true(committed.value.is_read_only())
 	assert_true(committed.value.request.transaction_issuer_receipt.is_read_only())
 	assert_same(committed.value, _store.commit_allocation(replayed.value).value)
 	assert_eq(_store.prepare_allocation(request).value, replayed.value,
-		"editing returned bundles preserves the durable allocation for retry")
+		"retry returns the durable allocation")
 
 
 func test_a_changed_request_at_an_occupied_transaction_identity_conflicts() -> void:

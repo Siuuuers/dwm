@@ -6,7 +6,6 @@
 # so the fixture set below is checked for coverage and derivation only -- never for duplicated
 # authoritative reward values (dwm-p2r.9 Plan 06 Task 2).
 
-const STATE_PORT := preload("res://scripts/application/minesweeper/GameStateMinesweeperPort.gd")
 const CONTRACT := preload("res://scripts/domain/minesweeper/MinesweeperRoundContract.gd")
 const FIXTURE_PATH := "res://tests/fixtures/minesweeper/results.json"
 
@@ -127,98 +126,3 @@ func test_no_flag_and_foresight_keep_perfect_equivalent_rewards() -> void:
 				"%s %s money matches perfect" % [difficulty, equivalent])
 			assert_eq(int(actual["pressure"]), int(perfect["pressure"]),
 				"%s %s pressure matches perfect" % [difficulty, equivalent])
-
-
-func test_no_flag_and_foresight_record_their_own_distinct_task_ids() -> void:
-	var port: RefCounted = STATE_PORT.new(game)
-	for difficulty: StringName in CONTRACT.DIFFICULTIES:
-		var text := String(difficulty)
-		var perfect: Array = port.call(&"_task_ids_for", "perfect", text)
-		var no_flag: Array = port.call(&"_task_ids_for", "no_flag", text)
-		var foresight: Array = port.call(&"_task_ids_for", "foresight", text)
-		assert_true(no_flag.has("no_flag_finish"), text)
-		assert_true(foresight.has("foresight_finish"), text)
-		assert_false(no_flag.has("perfect_%s" % text),
-			"no_flag records its own task, never the perfect task")
-		assert_false(foresight.has("perfect_%s" % text),
-			"foresight records its own task, never the perfect task")
-		assert_true(perfect.has("perfect_%s" % text), text)
-		assert_ne(no_flag, foresight, "the two share a reward, not an identity")
-		for ids: Array in [perfect, no_flag, foresight]:
-			assert_true(ids.has("complete_%s" % text), "every finish completes the difficulty")
-		assert_eq(port.call(&"_task_ids_for", "exploded", text), [],
-			"an exploded round claims no task")
-
-
-# ---- dating context cannot spend or earn app state (Plan 06 Task 2, Step 2.5) ----
-
-func _dating_round(difficulty: String) -> Dictionary:
-	return {
-		"round_id": "run-1:day-3:round-1", "run_id": "run-1", "context": "dating",
-		"difficulty": difficulty, "day": 3, "ordinal": 1,
-		"dating_evidence": {
-			"entry_id": "entry-1", "route_transaction_id": "rtx-1",
-			"friend_ids": ["priscilla"],
-		},
-	}
-
-
-func test_dating_completion_awards_no_app_money_task_round_or_group_activation() -> void:
-	var port: RefCounted = STATE_PORT.new(game)
-	var prepared: Dictionary = port.call(
-		&"prepare_complete", _dating_round("expert"), {"outcome": "perfect"}, "tx-dating-1")
-	assert_true(prepared.get("ok", false))
-	var receipt: Dictionary = prepared["value"]["prepared_domain_receipt"]
-	var deltas: Dictionary = receipt["counter_deltas"]
-	assert_eq(int(deltas["money"]), 0, "dating never awards app money")
-	assert_false(deltas.has("motivation"), "motivation is outside round rewards")
-	assert_eq(int(deltas["app_rounds"]), 0, "dating never consumes an app round")
-	assert_eq(receipt["task_ids"], [], "dating claims no app task")
-	assert_eq(receipt["group_activation_transaction_id"], null,
-		"dating can never activate the group offer")
-	assert_eq(str(receipt["context"]), "dating")
-
-
-func test_dating_completion_records_a_nonempty_synchronized_outcome_id() -> void:
-	var port: RefCounted = STATE_PORT.new(game)
-	var prepared: Dictionary = port.call(
-		&"prepare_complete", _dating_round("beginner"), {"outcome": "cleared"}, "tx-dating-2")
-	assert_true(prepared.get("ok", false))
-	var receipt: Dictionary = prepared["value"]["prepared_domain_receipt"]
-	assert_ne(str(receipt["dating_outcome_id"]), "", "a dating completion carries its outcome id")
-	assert_true(str(receipt["dating_outcome_id"]).begins_with("run-1:day-3:round-1"),
-		"the outcome id is derived from the trusted active round")
-
-
-func test_app_completion_carries_no_dating_outcome_id() -> void:
-	var port: RefCounted = STATE_PORT.new(game)
-	game.start_minesweeper_app_round("beginner")
-	var app_round := {
-		"round_id": "run-1:day-1:round-1", "run_id": "run-1", "context": "app",
-		"difficulty": "beginner", "day": 1, "ordinal": 1, "dating_evidence": null,
-	}
-	var prepared: Dictionary = port.call(
-		&"prepare_complete", app_round, {"outcome": "cleared"}, "tx-app-1")
-	assert_true(prepared.get("ok", false))
-	var receipt: Dictionary = prepared.value.prepared_domain_receipt
-	assert_eq(receipt.dating_outcome_id, null)
-	watch_signals(game)
-	game.minesweeper_reward_changed.connect(func(published: Dictionary) -> void: published.counter_deltas.clear())
-	assert_true(port.publish(receipt, prepared.value.domain_events).ok)
-	assert_signal_emit_count(game, "minesweeper_reward_changed", 1)
-	assert_eq(receipt.counter_deltas.money, 6, "the listener receives its own reward receipt")
-
-
-func test_preparing_a_dating_completion_never_mutates_live_state() -> void:
-	var port: RefCounted = STATE_PORT.new(game)
-	var money_before: int = game.money
-	var rounds_before: int = game.minesweeper_app_rounds_finished_today
-	var motivation_before: int = game.get_stat("motivation")
-	var prepared: Dictionary = port.prepare_complete(_dating_round("intermediate"), {"outcome": "cleared"}, "tx-dating-3")
-	assert_true(prepared.ok)
-	if not prepared.ok: return
-	prepared.value.prepared_candidate.contacts.clear()
-	assert_false(game.contacts.is_empty(), "the caller owns the prepared contacts")
-	assert_eq(game.money, money_before, "preparation is free of live mutation")
-	assert_eq(game.minesweeper_app_rounds_finished_today, rounds_before)
-	assert_eq(game.get_stat("motivation"), motivation_before)

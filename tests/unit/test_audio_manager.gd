@@ -235,7 +235,7 @@ func test_async_old_player_stop_failure_latches_fatal() -> void:
 	assert_eq(_manager.set_music_context("hospital").get("code"), &"audio_runtime_indeterminate")
 
 
-func test_playback_warning_retains_independent_channel_details() -> void:
+func test_playback_warning_publishes_immutable_channel_details() -> void:
 	var gate := FAKE_GATE.new()
 	assert_true(_manager.configure_mutation_gate(gate).ok)
 	var report := {"code": &"audio_runtime_failure", "details": {"player": "MusicA"}}
@@ -246,7 +246,8 @@ func test_playback_warning_retains_independent_channel_details() -> void:
 	assert_eq(warning.details.details.channel_id, &"music")
 	var published: Dictionary = warning.details.details.details
 	assert_eq(published, report)
-	published.details.clear()
+	assert_true(published.is_read_only())
+	assert_true(published.details.is_read_only())
 	assert_eq(report.details, {"player": "MusicA"})
 	assert_true(gate.is_fatal_latched())
 

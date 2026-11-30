@@ -2,7 +2,7 @@ class_name GameStateDesktopConditionContextPort
 extends RefCounted
 
 
-const ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 
 const _ISSUER_METHODS: Array[String] = ["derive_child", "validate_child", "verify_issued"]
 const _GAME_STATE_METHODS: Array[String] = ["get_stat", "capture_run_snapshot_input"]

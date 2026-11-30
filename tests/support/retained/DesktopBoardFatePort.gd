@@ -2,7 +2,7 @@ class_name DesktopBoardFatePort
 extends RefCounted
 
 
-const _ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const _ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 const _BOARD_STATE_SCRIPT := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
@@ -39,7 +39,7 @@ func configure_publication_ledger(publication_ledger: Object) -> Dictionary:
 
 
 func configure(board_state: Object, identity_issuer: Object) -> Dictionary:
-	if board_state == null or not _has_all_methods(board_state, ["capture", "prepare_restore", "commit"]):
+	if board_state == null or not _has_all_methods(board_state, ["read_state", "prepare_restore", "commit"]):
 		return _fail(&"invalid_board_state", "an exact board-state capability is required", {})
 	if identity_issuer == null or not identity_issuer.has_method("derive_child"):
 		return _fail(&"invalid_identity_issuer", "an exact identity-issuer capability is required", {})
@@ -230,7 +230,7 @@ func ensure_recovery_departure(action_receipt: Dictionary, projected_board: Dict
 
 
 func _read_board() -> Dictionary:
-	return _board_state.call(&"read_state" if _board_state.has_method(&"read_state") else &"capture")
+	return _board_state.read_state()
 
 
 func capture() -> Dictionary:

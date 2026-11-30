@@ -11,7 +11,7 @@ extends "res://addons/gut/test.gd"
 # GLOBAL CLASS NAMES ARE NOT AVAILABLE for these fresh Task-5 scripts, so every dependency is
 # preloaded by path -- this repo's established answer (see test_desktop_identity_nonce_issuer.gd).
 
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
 const STATE_PORT := preload("res://tests/support/FakeDesktopBoardStatePort.gd")
 const CHECKPOINT_PORT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
 const GENERATION_PORT := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
@@ -117,7 +117,7 @@ func test_seal_failure_rolls_back_every_participant_leaving_bytes_unchanged() ->
 	assert_false(result.get("ok", false))
 	assert_eq(_state_port.motivation, motivation_before, "motivation bytes must be unchanged")
 	assert_eq(_state_port.rounds_left, rounds_before, "round-counter bytes must be unchanged")
-	assert_eq(_coordinator.get_state()["value"]["phase"], "NONE", "board bytes must be unchanged")
+	assert_eq(_coordinator.read_state()["value"]["phase"], "NONE", "board bytes must be unchanged")
 	assert_false(_checkpoint_port.is_committed("run-fake:1"), "fake-checkpoint bytes must be unchanged")
 
 

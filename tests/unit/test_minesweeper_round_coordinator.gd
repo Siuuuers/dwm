@@ -10,17 +10,17 @@ extends "res://addons/gut/test.gd"
 # configured over FakeDesktopIssuerRootStore (this repo's own established issuer test double,
 # reused per the task's instruction rather than inventing a fake issuer).
 
-const COORDINATOR := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd")
-const COORDINATOR_PATH := "res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd"
+const COORDINATOR := preload("res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd")
+const COORDINATOR_PATH := "res://tests/support/retained/LegacyMinesweeperRoundCoordinator.gd"
 const STATE_PORT := preload("res://tests/support/FakeDesktopBoardStatePort.gd")
 const CHECKPOINT_PORT := preload("res://tests/support/FakeMinesweeperCheckpointPort.gd")
 const GENERATION_PORT := preload("res://tests/support/FakeMinesweeperGenerationPort.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const FAKE_ROOT_STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
-const CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+const CONSEQUENCE_STATE := preload("res://tests/support/retained/CalendarConsequenceState.gd")
 const CONSEQUENCE_CHECKPOINT_PORT := preload("res://tests/support/FakeDesktopConsequenceCheckpointPort.gd")
-const ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
-const FIRST_REVEAL_COMPOSER := preload("res://scripts/application/minesweeper/DesktopFirstRevealSnapshotComposer.gd")
+const ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
+const FIRST_REVEAL_COMPOSER := preload("res://tests/support/retained/DesktopFirstRevealSnapshotComposer.gd")
 
 
 class DurableCheckpointWithoutSeal:
@@ -351,6 +351,7 @@ func test_commit_recovery_action_adopts_the_board_projection_and_rejects_without
 	assert_eq(_coordinator.commit_recovery_action(action_candidate, action_receipt).code, &"action_receipt_conflict")
 	action_receipt.condition_before.health = original_health
 	assert_eq(_coordinator.commit_recovery_action(action_candidate, action_receipt), {"ok": true})
+	action_candidate.board_projection = action_candidate.board_projection.duplicate()
 	action_candidate.board_projection.revision += 1
 	assert_eq(_coordinator.commit_recovery_action(action_candidate, action_receipt).code, &"action_receipt_conflict")
 

@@ -81,7 +81,7 @@ func test_retained_live_state_binds_history_cursor_progress_and_operation() -> v
 	assert_true(retained.reading.player_progress.is_read_only())
 	assert_true(retained.reading.ledger.captions.is_read_only())
 	assert_false(reading.frontier.is_read_only())
-	assert_false(session.ledger._sequence.is_read_only())
+	assert_true(session.ledger._sequence.is_read_only())
 	var changed := reading.duplicate(true)
 	changed.ledger.captions[0].publication_id = "changed"
 	assert_false(session._retain_scene_live(changed).ok)

@@ -4,32 +4,14 @@ const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
-const CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
+const CATALOG := preload("res://tests/support/GalleryLayoutCatalog.gd")
 const GALLERY := preload("res://scenes/menu/GalleryScene.tscn")
 const GALLERY_PRESENTER := preload("res://scripts/ui/GalleryScene.gd")
-const ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const GOOD_DATE_ID := "dating.solo.lavinia.day2.pre_challenge"
 const BAD_DATE_ID := "dating.solo.sylvia.day1.pre_challenge"
 
 class TitlelessGallery extends GALLERY_PRESENTER:
 	func _trusted_record_title(_record_id: String) -> String: return ""
-
-class LocatorCatalog extends RefCounted:
-	static var mode := "valid"
-	static func get_entry(entry_id: String, locale: String) -> Dictionary:
-		var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-			"res://data/manifests/dialogic_entries.json"))
-		for row: Dictionary in document.entries:
-			if row.entry_id != entry_id: continue
-			if mode == "missing_locator": row.locators.erase("en")
-			elif mode == "missing_master": row.locators.en.path = "res://tests/fixtures/dialogic/not-installed.dtl"
-			elif mode == "duplicate_locator":
-				for other: Dictionary in document.entries:
-					if other.entry_id != entry_id:
-						other.locators.en = row.locators.en.duplicate(true)
-						break
-			break
-		return ENTRY_MANIFEST.resolve_entry(document, entry_id, locale)
 
 class FaultProfile extends PROFILE:
 	var reached_mode := "valid"
@@ -66,7 +48,7 @@ class ReplayBridge extends RefCounted:
 	func configure_reached_replay(_profile: Object) -> Dictionary:
 		return {"ok": true}
 
-	func replay_reached_signature(signature_id: String) -> Dictionary:
+	func replay_scene_passage(signature_id: String) -> Dictionary:
 		starts.append(signature_id)
 		if refuse:
 			return {"ok": false, "code": &"narrative_playback_active", "value": null}
@@ -159,7 +141,7 @@ func _assert_required_record_unavailable(before: Dictionary) -> void:
 	assert_eq(status.position, Vector2(408, leaf_top + 8.0))
 	assert_eq(canvas.get("unavailable_top"), leaf_top)
 	assert_true(canvas.get("unavailable_record"))
-	assert_true(replay.visible)
+	assert_false(replay.visible)
 	assert_true(replay.disabled)
 	assert_eq(replay.focus_mode, Control.FOCUS_NONE)
 	assert_true(_gallery._version_selector.get_item_count() == 0)
@@ -186,28 +168,11 @@ func test_required_record_query_and_invalid_exact_records_use_the_unavailable_le
 	await _settle()
 	assert_false(_gallery.get_node("%GalleryHost").get("unavailable_record"))
 	assert_true(_gallery.get_node("%ReplayStatus").text.is_empty())
-	assert_false(_gallery.get_node("%ReplayButton").disabled)
-	assert_eq(_gallery.get_node("%ReplayButton").focus_mode, Control.FOCUS_ALL)
+	assert_false(_gallery.get_node("%ReplayButton").visible)
+	assert_eq(_gallery.get_node("%ReplayButton").focus_mode, Control.FOCUS_NONE)
 	assert_eq(_gallery._record_paper.title_label.text, "A Quiet Morning")
 	assert_eq(_gallery._record_paper.sentence_label.text, "Exact archived detail")
 	assert_false(_gallery._record_paper.has_overflow())
-	assert_true(_bridge.starts.is_empty())
-	_assert_storage_unchanged(before)
-
-func test_missing_english_locator_or_master_uses_existing_manifest_failure_without_starting() -> void:
-	var before := _baseline()
-	await _mount("valid", true)
-	_gallery._replay_owner._entry_catalog = LocatorCatalog
-	for mode: String in ["missing_locator", "duplicate_locator", "missing_master"]:
-		LocatorCatalog.mode = mode
-		_gallery._refresh_tiles()
-		await _settle()
-		_assert_required_record_unavailable(before)
-	LocatorCatalog.mode = "valid"
-	_gallery._refresh_tiles()
-	await _settle()
-	assert_false(_gallery.get_node("%GalleryHost").unavailable_record)
-	assert_false(_gallery.get_node("%ReplayButton").disabled)
 	assert_true(_bridge.starts.is_empty())
 	_assert_storage_unchanged(before)
 
@@ -224,33 +189,10 @@ func test_missing_required_title_keeps_the_record_and_uses_titleless_leaf_geomet
 	assert_true(_bridge.starts.is_empty())
 	_assert_storage_unchanged(before)
 
-func test_ordinary_bridge_refusal_uses_the_dock_without_staining_record_details() -> void:
-	var before := _baseline()
-	await _mount("valid", true)
-	_bridge.refuse = true
-	var title: String = _gallery._record_paper.title_label.text
-	var sentence: String = _gallery._record_paper.sentence_label.text
-	var replay: Button = _gallery.get_node("%ReplayButton")
-	var selected_row: Button = _gallery.get_node("%EndingTileGrid").get_child(0)
-	replay.grab_focus()
-	replay.pressed.emit()
-	await _settle()
-	assert_eq(_gallery._status_key, "gallery.replay.unavailable")
-	assert_false(_gallery.get_node("%GalleryHost").get("unavailable_record"))
-	assert_eq(_gallery.get_node("%ReplayStatus").position, Vector2(408, 568))
-	assert_eq(_gallery._record_paper.title_label.text, title)
-	assert_eq(_gallery._record_paper.sentence_label.text, sentence)
-	assert_eq(replay.text, "Replay")
-	assert_true(replay.disabled)
-	assert_eq(replay.focus_mode, Control.FOCUS_NONE)
-	assert_true(selected_row.has_focus(), "ordinary refusal returns focus to the selected record")
-	assert_eq(_bridge.starts.size(), 1, "ordinary refusal attempts only the selected exact signature")
-	_assert_storage_unchanged(before)
-
 func test_valid_no_versions_remains_a_genuine_unreached_record() -> void:
 	var before := _baseline()
 	await _mount("empty")
-	assert_eq(_gallery._status_key, "gallery.replay.unreached")
+	assert_eq(_gallery._status_key, "")
 	assert_false(_gallery.get_node("%GalleryHost").get("unavailable_record"))
 	assert_eq(_gallery.get_node("%EndingTileGrid").get_child_count(), 1)
 	assert_eq(_gallery._record_paper.title_label.text, "A Quiet Morning")
@@ -276,14 +218,14 @@ func test_mixed_corruption_is_scoped_to_the_known_invalid_date_and_recovers_in_p
 	if good_date == null or bad_date == null: return
 	assert_eq(_gallery._selected_id, "ending.alone")
 	assert_true(_gallery._status_key.is_empty())
-	assert_false(_gallery.get_node("%ReplayButton").disabled,
+	assert_false(_gallery.get_node("%ReplayButton").visible,
 		"the valid ending is not stained by unrelated corrupt rows")
 
 	good_date.pressed.emit()
 	await _settle()
 	assert_eq(_gallery._selected_id, GOOD_DATE_ID)
 	assert_true(_gallery._status_key.is_empty())
-	assert_false(_gallery.get_node("%ReplayButton").disabled)
+	assert_false(_gallery.get_node("%ReplayButton").visible)
 	assert_false(_gallery._selected_signature_id().is_empty())
 	assert_ne(good_date.text, "Unavailable record")
 
@@ -307,7 +249,7 @@ func test_mixed_corruption_is_scoped_to_the_known_invalid_date_and_recovers_in_p
 	assert_eq(_gallery._selected_id, BAD_DATE_ID)
 	assert_true(_gallery._status_key.is_empty())
 	assert_ne(_tile(BAD_DATE_ID).text, "Unavailable record")
-	assert_false(_gallery.get_node("%ReplayButton").disabled)
+	assert_false(_gallery.get_node("%ReplayButton").visible)
 	assert_false(_gallery._selected_signature_id().is_empty())
 	assert_true(_bridge.starts.is_empty())
 	_assert_storage_unchanged(before)

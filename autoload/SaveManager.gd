@@ -1212,37 +1212,6 @@ func _prepare_bundle_with_all_participants(bundle: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {"scene_preparation_token": token}}
 
 
-func load_context(locator: Dictionary) -> Dictionary:
-	if _storage == null:
-		return _fail(&"not_initialized", "")
-	var resolved := _resolve_locator_from_slot_id(str(locator.get("slot_id", "")))
-	if resolved.is_empty():
-		return _fail(&"invalid_source_locator", "unrecognized slot_id: " + str(locator.get("slot_id", "")))
-	var relative_path := str(resolved["relative_path"])
-	if not _storage.exists(relative_path):
-		return _fail(&"save_absent", relative_path)
-	var read: Dictionary = _storage.inspect_revision(relative_path)
-	if not read.get("ok", false):
-		return read
-	var parsed: Dictionary = _parsed_document_view(str(read["value"]["text"]))
-	if not parsed.get("ok", false):
-		return _fail(&"corrupt_save_document", relative_path)
-	var admitted: Dictionary = SAVE_DOCUMENT_SCHEMA.admit_document(parsed["value"],
-		{"kind": str(resolved["kind"]), "slot_id": resolved["slot_id"]})
-	if not admitted.get("ok", false):
-		return admitted
-	var document: Dictionary = admitted["value"]
-	var bundle := _find_bundle_by_checkpoint_id(document, str(locator.get("checkpoint_id", "")))
-	if bundle.is_empty():
-		return _fail(&"source_bundle_not_found", str(locator.get("checkpoint_id", "")))
-	var context: Dictionary = bundle["snapshot"]
-	var context_hash := CANONICAL_JSON.sha256(context)
-	if context_hash.is_empty():
-		return _fail(&"context_not_canonicalizable", "")
-	return {"ok": true, "code": &"ok", "value": {
-		"context": context, "context_sha256": context_hash,
-	}}
-
 func _resolve_locator_from_slot_id(slot_id_str: String) -> Dictionary:
 	if slot_id_str == "quick":
 		return _resolve_locator(&"quick", -1)
@@ -1253,18 +1222,6 @@ func _resolve_locator_from_slot_id(slot_id_str: String) -> Dictionary:
 		if suffix.is_valid_int():
 			return _resolve_locator(&"slot", int(suffix))
 	return {}
-
-func _find_bundle_by_checkpoint_id(document: Dictionary, checkpoint_id: String) -> Dictionary:
-	var current: Variant = document.get("current_snapshot")
-	if typeof(current) == TYPE_DICTIONARY \
-			and str(((current as Dictionary).get("snapshot", {}) as Dictionary).get("checkpoint_id", "")) == checkpoint_id:
-		return current
-	for entry: Variant in document.get("recovery_journal", []):
-		if typeof(entry) == TYPE_DICTIONARY \
-				and str(((entry as Dictionary).get("snapshot", {}) as Dictionary).get("checkpoint_id", "")) == checkpoint_id:
-			return entry
-	return {}
-
 
 func _delete(locator: Dictionary) -> Dictionary:
 	if locator.is_empty():
@@ -1325,6 +1282,7 @@ func _parsed_document_view(text: String) -> Dictionary:
 		or _document_parse_cache_text_bytes + text_bytes > _PARSE_CACHE_MAX_TEXT_BYTES):
 		var oldest: Dictionary = _document_parse_cache.pop_front()
 		_document_parse_cache_text_bytes -= int(oldest["text_bytes"])
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(parsed)
 	_document_parse_cache.append({"text": text, "text_bytes": text_bytes,
 		"parsed": parsed})
 	_document_parse_cache_text_bytes += text_bytes

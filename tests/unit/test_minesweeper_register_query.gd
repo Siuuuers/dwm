@@ -43,7 +43,7 @@ func _snapshot(mines: Array = [1], journal_receipt: bool = false) -> Dictionary:
 			"difficulty_id": "intermediate", "first_cell": 0, "board_revision": 0,
 		}}, "receipt": {}}
 	assert_true(state.commit(prepared.value.candidate).ok)
-	return state.capture()
+	return state.read_state().duplicate(true)
 
 
 func _prepared(preparing: bool = false) -> Dictionary:
@@ -57,7 +57,7 @@ func _prepared(preparing: bool = false) -> Dictionary:
 			"request_fingerprint": "certify-fingerprint"}, {"done": true, "layout": _layout(), "forced_cell": 0, "proof_sha256": "private-proof"})
 		assert_true(certified.ok)
 		assert_true(state.commit(certified.value.candidate).ok)
-	return state.capture()
+	return state.read_state().duplicate(true)
 
 
 func test_none_reads_selected_tier_and_raw_signed_rounds_without_mutating_real_owner() -> void:
@@ -65,7 +65,7 @@ func test_none_reads_selected_tier_and_raw_signed_rounds_without_mutating_real_o
 	state.reset_game()
 	state.minesweeper_selected_difficulty = "expert"
 	state.minesweeper_round_floor = -3
-	var snapshot := STATE.new().capture()
+	var snapshot := STATE.empty_snapshot()
 	for rounds: int in [-4, -3, -1, 0, 2, 3]:
 		state.minesweeper_rounds_left = rounds
 		var before: Dictionary = state.to_save_dict().duplicate(true)
@@ -163,7 +163,7 @@ func test_bad_sources_or_frozen_difficulty_never_expose_private_diagnostics() ->
 		assert_eq(QUERY.desktop(_snapshot(), state), UNAVAILABLE)
 	state.minesweeper_rounds_left = 2
 	state.minesweeper_selected_difficulty = "private unknown tier"
-	assert_eq(QUERY.desktop(STATE.new().capture(), state), UNAVAILABLE)
+	assert_eq(QUERY.desktop(STATE.empty_snapshot(), state), UNAVAILABLE)
 	var bad := _snapshot()
 	bad.board.paid_start_receipt.difficulty_id = "private unknown tier"
 	assert_eq(QUERY.desktop(bad, state), UNAVAILABLE)
@@ -213,7 +213,7 @@ func test_missing_ambiguous_or_mismatched_first_reveal_journal_fails_closed() ->
 
 func test_register_keeps_unmaterialized_shell_flag_history_and_has_no_foresight() -> void:
 	var state := StateFixture.new()
-	var snapshot: Dictionary = STATE.new().capture()
+	var snapshot: Dictionary = STATE.empty_snapshot()
 	snapshot.phase = "UNPAID_UNSTARTED"
 	snapshot.revision = 2
 	snapshot.candidate = {"difficulty_id":"beginner","width":8,"height":8,
@@ -264,7 +264,7 @@ func test_difficulty_of_resolves_exactly_what_desktop_reports_without_projecting
 	state.minesweeper_selected_difficulty = "expert"
 	for snapshot: Dictionary in [_snapshot(), _snapshot([1], true), _prepared(), _prepared(true)]:
 		assert_eq(QUERY.difficulty_of(snapshot, state), QUERY.desktop(snapshot, state).value.difficulty)
-	var shell := STATE.new().capture()
+	var shell := STATE.empty_snapshot()
 	assert_eq(QUERY.difficulty_of(shell, state), "expert")
 	assert_eq(QUERY.difficulty_of(shell, state), QUERY.desktop(shell, state).value.difficulty)
 	state.minesweeper_selected_difficulty = "not_a_tier"

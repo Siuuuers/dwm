@@ -57,7 +57,7 @@ func _seed_checkpoint(manager: Node) -> void:
 	var restored: Dictionary = board.prepare_player_restore_scene(snapshot.desktop.board, _scene_fixture.issuer)
 	assert_true(restored.ok, str(restored))
 	assert_true(board.commit(restored.value.candidate).ok)
-	input.desktop.board = board.capture()
+	input.desktop.board = board.read_state()
 	assert_true(manager._journal.reset(snapshot.run_id).ok)
 	var recorded: Dictionary = manager.record_stable_checkpoint({"snapshot_input": input,
 		"dialogic_checkpoint": snapshot.narrative_checkpoint, "route_id": "scene", "active_app_id": null,

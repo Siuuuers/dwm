@@ -78,6 +78,7 @@ func test_receipt_validation_rechecks_nested_bundle_and_issuer_after_success() -
 	assert_false(CONTRACT.validate_scene_receipts(bag, bundle, foreign).ok,
 		"structural reuse must not replace fresh issuer proof")
 	bundle.scene_programme.entries[0].markers[0].payload.target_id = "TEST.missing"
+	bag[event.command_id] = receipt.duplicate(true)
 	bag[event.command_id].scene_event.result = []
 	assert_eq(CONTRACT.validate_scene_receipts(bag, bundle, issuer).code, &"scene_target_unregistered",
 		"bundle refusal still precedes receipt reconstruction")
@@ -94,6 +95,7 @@ func test_receipt_validation_preserves_inputs_and_rechecks_later_changes() -> vo
 	assert_eq(bag, original_bag)
 	assert_eq(bundle, original_bundle)
 	assert_true(CONTRACT.validate_scene_receipts(bag, bundle, issuer).ok)
+	bag[event.command_id] = receipt.duplicate(true)
 	bag[event.command_id].scene_event.result.target.entry_id = "TEST.changed"
 	assert_false(CONTRACT.validate_scene_receipts(bag, bundle, issuer).ok)
 	bag = original_bag.duplicate(true)
@@ -106,6 +108,7 @@ func test_unissued_command_and_completion_child_forgery_refuse() -> void:
 	var foreign := ISSUER.new()
 	assert_true(foreign.configure(ROOT.new("cd".repeat(32), 1)).ok)
 	assert_false(CONTRACT.validate_scene_receipts(_bag(receipt), bundle, foreign).ok)
+	receipt = receipt.duplicate(true)
 	receipt.scene_event.result.resolution_receipt.provenance.source_ids[0] = 'command_id="TEST.forged"'
 	assert_false(CONTRACT.validate_scene_receipts(_bag(receipt), bundle, issuer).ok)
 
@@ -208,7 +211,8 @@ func test_notification_result_is_exact_and_clear_requires_retained_set() -> void
 	var made: Dictionary = CONTRACT.make_scene_receipt(event, anchor,
 		{"kind": "notification_updated", "notification": notice}, bundle)
 	assert_true(made.ok)
-	var bag := _bag(made.value)
+	var posted: Dictionary = made.value
+	var bag := _bag(posted)
 	assert_true(CONTRACT.validate_scene_receipts(bag, bundle, issuer).ok)
 	var issued: Dictionary = issuer.issue(&"transaction_id")
 	event.command_id = issued.value.token
@@ -221,6 +225,9 @@ func test_notification_result_is_exact_and_clear_requires_retained_set() -> void
 	made = CONTRACT.make_scene_receipt(event, anchor, {"kind": "notification_updated", "notification": {}}, bundle)
 	assert_true(made.ok)
 	bag[event.command_id] = made.value
+	assert_true(posted.scene_event.result.notification.is_read_only())
+	assert_eq(posted.scene_event.semantic.kind, "notification.set")
+	assert_eq(posted.scene_event.result.notification, notice)
 	var checked: Dictionary = CONTRACT.validate_scene_receipts(bag, bundle, issuer)
 	assert_true(checked.ok)
 	event.ordinal = 0

@@ -1,7 +1,7 @@
 extends "res://addons/gut/test.gd"
 
 const PARTICIPANT_PATH := "res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd"
-const CONSEQUENCE_STATE_PATH := "res://scripts/domain/desktop/DesktopConsequenceState.gd"
+const CONSEQUENCE_STATE_PATH := "res://tests/support/retained/CalendarConsequenceState.gd"
 
 func _exists() -> bool:
 	return ResourceLoader.exists(PARTICIPANT_PATH, "Script")

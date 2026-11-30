@@ -135,27 +135,18 @@ func test_cold_and_warm_reads_share_the_strict_parse_and_preserve_types() -> voi
 	assert_eq(typeof(parsed.value.integer), TYPE_INT)
 	assert_eq(typeof(parsed.value.decimal), TYPE_FLOAT)
 	assert_true(is_same(parsed, manager._parsed_document_view(text)))
+	assert_true(parsed.value.nested.items.is_read_only())
 
-func test_load_context_returns_an_independent_snapshot_on_a_cache_hit() -> void:
+func test_metadata_reads_reuse_the_strictly_parsed_source() -> void:
 	var f := _fixture()
 	if f.is_empty(): return
-	var locator := {"slot_id": "slot:1", "checkpoint_id": _snapshot.checkpoint_id}
 	var reconciled: Dictionary = f.storage.reconcile("slot_1.json", f.manager._document_text_validator)
 	assert_true(reconciled.ok, str(reconciled))
 	if not reconciled.ok: return
 	var metadata: Dictionary = f.manager.get_save_metadata(&"slot", 1)
 	assert_true(metadata.ok, str(metadata))
 	assert_eq(metadata.get("value", {}).get("checkpoint_id"), _snapshot.checkpoint_id)
-	var first: Dictionary = f.manager.load_context(locator)
-	assert_true(first.ok, str(first))
-	if not first.ok: return
-	var before: int = first.value.context.gameplay.money
-	first.value.context.gameplay.money += 1
-	var second: Dictionary = f.manager.load_context(locator)
-	assert_true(second.ok, str(second))
-	if not second.ok: return
-	assert_eq(second.value.context.gameplay.money, before)
-	assert_eq(second.value.context_sha256, first.value.context_sha256)
+	assert_eq(f.manager.get_save_metadata(&"slot", 1), metadata)
 	assert_eq(f.manager._document_parse_cache.size(), 1)
 
 func test_exact_text_changes_and_malformed_inputs_keep_strict_results() -> void:
@@ -293,7 +284,7 @@ func test_slot_and_quick_writes_reuse_the_prepared_document_proof() -> void:
 				assert_false(f.manager.commit_backup_action(prepared.value.token).get("ok", true),
 					"reuse never keeps consumed consent alive")
 
-func test_document_text_validator_returns_complete_detached_document() -> void:
+func test_document_text_validator_reuses_only_immutable_parsed_members() -> void:
 	var f := _fixture(true)
 	if f.is_empty(): return
 	var expected := SCHEMA.validate(STRICT.parse_object(f.text).value)
@@ -303,10 +294,11 @@ func test_document_text_validator_returns_complete_detached_document() -> void:
 	assert_true(first.get("ok", false), str(first))
 	if not first.get("ok", false): return
 	assert_true(CANONICAL._deep_same(first.value, expected.value.candidate))
-	first.value.current_snapshot.snapshot.gameplay.money = 99
+	assert_true(first.value.current_snapshot.snapshot.gameplay.is_read_only())
+	first.value.current_snapshot = {}
 	var second: Dictionary = f.manager._document_text_validator(f.text)
 	assert_true(CANONICAL._deep_same(second.value, expected.value.candidate))
-	second.value.recovery_journal.append({"caller": "edit"})
+	assert_true(second.value.recovery_journal.is_read_only())
 	assert_true(CANONICAL._deep_same(
 		f.manager._document_text_validator(f.text).value, expected.value.candidate))
 
@@ -317,7 +309,7 @@ func test_frozen_backup_write_validation_results_are_detached_and_refusals_are_n
 	var first: Dictionary = f.manager._write_document_text_validator(f.text, memo)
 	assert_true(first.get("ok", false), str(first))
 	if not first.get("ok", false): return
-	first.value.current_snapshot.snapshot.gameplay.money = 99
+	first.value.current_snapshot = {}
 	var second: Dictionary = f.manager._write_document_text_validator(f.text, memo)
 	assert_eq(second.value.current_snapshot.snapshot.gameplay.money, _snapshot.gameplay.money)
 	second.value.recovery_journal.append({"caller": "edit"})

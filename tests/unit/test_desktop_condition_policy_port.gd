@@ -23,7 +23,7 @@ const GAME_STATE_PATH := "res://autoload/GameState.gd"
 
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const FAKE_ROOT_STORE := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
-const ACTION_RECEIPT := preload("res://scripts/domain/desktop/DesktopActionReceipt.gd")
+const ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const RUN_ID := "run-policy"

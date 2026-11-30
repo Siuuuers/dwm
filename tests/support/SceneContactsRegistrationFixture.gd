@@ -6,7 +6,6 @@ func _registration_bundle() -> Dictionary:
 	var built: Dictionary = super._registration_bundle()
 	if not built.ok: return built
 	var bundle: Dictionary = built.value
-	bundle.contact_definitions.replies = []
 	bundle.ids_registry.signals.append({"signal_id": "contact.enter", "payload_fields": ["contact_event_id"]})
 	bundle.ids_registry.signals.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.signal_id < b.signal_id)
 	var labels: Array = []

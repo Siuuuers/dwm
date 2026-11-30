@@ -161,6 +161,7 @@ func test_recall_receipt_binds_outcome_target_and_anchor_shape() -> void:
 		"line_id": "line." + FIXTURE.LATER + ".one"}
 	var result := {"kind": "challenge_recalled", "outcome": "perfect", "target_id": "recall_e_day1"}
 	assert_true(CONTRACT.make_scene_receipt(event, anchor, result, built.value).ok)
+	result = result.duplicate()
 	result.target_id = "recall_c_day1"
 	assert_false(CONTRACT.make_scene_receipt(event, anchor, result, built.value).ok)
 	result.target_id = "recall_e_day1"

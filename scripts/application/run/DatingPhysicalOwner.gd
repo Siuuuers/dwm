@@ -180,7 +180,6 @@ func _board_action(action: String, index: int, projected: Dictionary) -> Diction
 			_: return _fail(&"dating_challenge_action_unavailable")
 	if not reduced.get("ok", false): return reduced
 	_record.board = reduced.value.board
-	_record.board.outcome = str(_record.board.outcome)
 	return _ok({})
 
 func _issue_board_transaction() -> Dictionary:

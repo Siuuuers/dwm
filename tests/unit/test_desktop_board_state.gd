@@ -38,7 +38,7 @@ func before_each() -> void:
 # ---- fresh/reset invariants ----
 
 func test_fresh_state_is_none_phase_with_zero_revision() -> void:
-	var captured := _state.capture()
+	var captured := _state.read_state()
 	assert_eq(captured["phase"], "NONE")
 	assert_eq(captured["revision"], 0)
 	assert_null(captured["identity"])
@@ -51,7 +51,7 @@ func test_fresh_state_is_none_phase_with_zero_revision() -> void:
 
 
 func test_capture_shape_is_exactly_nine_keys() -> void:
-	var keys: Array = _state.capture().keys()
+	var keys: Array = _state.read_state().keys()
 	keys.sort()
 	var expected: Array = [
 		"board", "candidate", "command_receipts", "identity", "phase",
@@ -63,21 +63,10 @@ func test_capture_shape_is_exactly_nine_keys() -> void:
 func test_reset_returns_to_fresh_state() -> void:
 	_begin_debug(_state, "tx-reset", IDENTITY_A, _spec_a())
 	_state.reset()
-	var captured := _state.capture()
+	var captured := _state.read_state()
 	assert_eq(captured["phase"], "NONE")
 	assert_eq(captured["revision"], 0)
 	assert_eq(captured["command_receipts"], {})
-
-
-# ---- capture() detachment ----
-
-func test_capture_is_detached_from_internal_state() -> void:
-	var first := _state.capture()
-	first["phase"] = "TAMPERED"
-	first["command_receipts"]["injected"] = {"tampered": true}
-	var second := _state.capture()
-	assert_eq(second["phase"], "NONE", "mutating a captured dictionary must not affect internal state")
-	assert_false(second["command_receipts"].has("injected"))
 
 
 # ---- prepare_debug_candidate: legal edge (NONE -> PREPARING) ----
@@ -85,7 +74,7 @@ func test_capture_is_detached_from_internal_state() -> void:
 func test_prepare_debug_candidate_from_none_transitions_to_preparing() -> void:
 	var result := _begin_debug(_state, "tx-1", IDENTITY_A, _spec_a())
 	assert_true(result.get("ok", false), JSON.stringify(result))
-	var captured := _state.capture()
+	var captured := _state.read_state()
 	assert_eq(captured["phase"], "PREPARING")
 	assert_eq(captured["revision"], 1)
 	assert_eq(captured["identity"], IDENTITY_A)
@@ -136,7 +125,7 @@ func test_prepare_debug_slice_certified_transitions_to_prepared_unstarted() -> v
 	_begin_debug(_state, "tx-1", IDENTITY_A, _spec_a())
 	var certified := _certify_debug(_state, "tx-2", IDENTITY_A, 1)
 	assert_true(certified.get("ok", false), JSON.stringify(certified))
-	var captured := _state.capture()
+	var captured := _state.read_state()
 	assert_eq(captured["phase"], "PREPARED_UNSTARTED")
 	assert_eq(captured["revision"], 2)
 	var candidate: Dictionary = captured["candidate"]
@@ -146,7 +135,7 @@ func test_prepare_debug_slice_certified_transitions_to_prepared_unstarted() -> v
 
 func test_certification_clears_marks_preserving_payment_and_no_flag_history() -> void:
 	_begin_debug(_state, "begin", IDENTITY_A, _spec_a())
-	var preparing := _state.capture()
+	var preparing := _state.read_state().duplicate(true)
 	var history := {"flagged_indices": [], "actions": []}
 	for index: int in [0, 2]:
 		history = REDUCER.set_shell_flag(history, _spec_a().width, _spec_a().height, index, true, "flag-%d" % index).value.shell
@@ -162,12 +151,12 @@ func test_certification_clears_marks_preserving_payment_and_no_flag_history() ->
 	assert_true(shell_view.is_read_only() and shell_view.actions.is_read_only())
 	assert_true(shell_view.actions[0].is_read_only())
 	assert_true(is_same(shell_view.actions, _state.read_state().candidate.actions))
-	var exposed: Dictionary = _state.capture().candidate
-	exposed.flagged_indices.clear()
-	exposed.actions[0].flagged = false
+	var exposed: Dictionary = _state.read_state().candidate
+	assert_true(exposed.flagged_indices.is_read_only())
+	assert_true(exposed.actions[0].is_read_only())
 	assert_eq(_state.read_shell(), history)
 	assert_true(_certify_debug(_state, "certify", IDENTITY_A, 1).ok)
-	var clean := _state.capture()
+	var clean := _state.read_state()
 	assert_eq(clean.candidate.flagged_indices, [])
 	assert_eq(clean.candidate.actions.slice(0, 2), history.actions)
 	assert_eq(clean.candidate.actions.size(), 4)
@@ -185,7 +174,7 @@ func test_debug_is_cost_free_through_prepared_unstarted() -> void:
 	# DesktopBoardState through PREPARED_UNSTARTED -- only identity/candidate/phase/revision.
 	_begin_debug(_state, "tx-1", IDENTITY_A, _spec_a())
 	_certify_debug(_state, "tx-2", IDENTITY_A, 1)
-	var captured := _state.capture()
+	var captured := _state.read_state()
 	assert_eq(captured["phase"], "PREPARED_UNSTARTED")
 	assert_null(captured["board"])
 	assert_null(captured["settlement"])
@@ -210,16 +199,16 @@ func test_prepare_debug_slice_rejects_identity_mismatch() -> void:
 
 func test_default_and_lucky_remain_none_until_reveal() -> void:
 	# Nothing but capture()/get_entry_context-style queries touches phase before first Reveal.
-	var captured := _state.capture()
+	var captured := _state.read_state()
 	assert_eq(captured["phase"], "NONE")
 	var result := _first_reveal_from_none(_state, "tx-1", IDENTITY_A, _spec_a(), 0)
 	assert_true(result.get("ok", false), JSON.stringify(result))
-	assert_eq(_state.capture()["phase"], "ACTIVE_VISIBLE")
+	assert_eq(_state.read_state()["phase"], "ACTIVE_VISIBLE")
 
 
 func test_prepare_first_reveal_from_none_populates_board_and_receipt() -> void:
 	_first_reveal_from_none(_state, "tx-1", IDENTITY_A, _spec_a(), 0)
-	var captured := _state.capture()
+	var captured := _state.read_state()
 	assert_eq(captured["phase"], "ACTIVE_VISIBLE")
 	assert_eq(captured["revision"], 1)
 	assert_null(captured["candidate"])
@@ -234,7 +223,7 @@ func test_prepare_first_reveal_from_none_populates_board_and_receipt() -> void:
 func test_prepare_first_reveal_from_prepared_unstarted_adopts_certified_layout() -> void:
 	_begin_debug(_state, "tx-1", IDENTITY_A, _spec_a())
 	_certify_debug(_state, "tx-2", IDENTITY_A, 1)
-	var layout: Dictionary = _state.capture()["candidate"]["layout"]
+	var layout: Dictionary = _state.read_state()["candidate"]["layout"]
 	var board: Dictionary = REDUCER.first_reveal(layout, 0)["value"]["board"]
 	var input := _with_fp({
 		"transaction_id": "tx-3", "identity": IDENTITY_A, "expected_revision": 2,
@@ -251,7 +240,7 @@ func test_prepare_first_reveal_from_prepared_unstarted_adopts_certified_layout()
 func test_prepare_first_reveal_rejects_forced_cell_mismatch_from_prepared_unstarted() -> void:
 	_begin_debug(_state, "tx-1", IDENTITY_A, _spec_a())
 	_certify_debug(_state, "tx-2", IDENTITY_A, 1)
-	var layout: Dictionary = _state.capture()["candidate"]["layout"]
+	var layout: Dictionary = _state.read_state()["candidate"]["layout"]
 	var board: Dictionary = REDUCER.first_reveal(layout, 2)["value"]["board"]
 	var input := _with_fp({
 		"transaction_id": "tx-3", "identity": IDENTITY_A, "expected_revision": 2,
@@ -280,7 +269,7 @@ func test_prepare_first_reveal_rejects_wrong_phase() -> void:
 
 func test_prepare_board_command_reveal_commits_new_revision() -> void:
 	_first_reveal_from_none(_state, "tx-1", IDENTITY_A, _spec_a(), 0)
-	var board_before: Dictionary = _state.capture()["board"]["board"]
+	var board_before: Dictionary = _state.read_state()["board"]["board"]
 	var reduced: Dictionary = REDUCER.reveal(board_before, 2, "tx-2")["value"]["board"]
 	var input := _with_fp({
 		"transaction_id": "tx-2", "identity": IDENTITY_A, "expected_revision": 1,
@@ -299,7 +288,7 @@ func test_prepare_board_command_reveal_commits_new_revision() -> void:
 func test_prepare_board_command_rejects_when_suspended() -> void:
 	_first_reveal_from_none(_state, "tx-1", IDENTITY_A, _spec_a(), 0)
 	_suspend(_state, "tx-2", IDENTITY_A, 1)
-	var board_before: Dictionary = _state.capture()["board"]["board"]
+	var board_before: Dictionary = _state.read_state()["board"]["board"]
 	var reduced: Dictionary = REDUCER.reveal(board_before, 2, "tx-3")["value"]["board"]
 	var input := _with_fp({
 		"transaction_id": "tx-3", "identity": IDENTITY_A, "expected_revision": 2,
@@ -316,10 +305,10 @@ func test_prepare_visibility_suspend_then_resume() -> void:
 	_first_reveal_from_none(_state, "tx-1", IDENTITY_A, _spec_a(), 0)
 	var suspended := _suspend(_state, "tx-2", IDENTITY_A, 1)
 	assert_true(suspended.get("ok", false), JSON.stringify(suspended))
-	assert_eq(_state.capture()["phase"], "ACTIVE_SUSPENDED")
+	assert_eq(_state.read_state()["phase"], "ACTIVE_SUSPENDED")
 	var resumed := _resume(_state, "tx-3", IDENTITY_A, 2)
 	assert_true(resumed.get("ok", false), JSON.stringify(resumed))
-	assert_eq(_state.capture()["phase"], "ACTIVE_VISIBLE")
+	assert_eq(_state.read_state()["phase"], "ACTIVE_VISIBLE")
 
 
 func test_prepare_visibility_rejects_from_none() -> void:
@@ -352,7 +341,7 @@ func test_prepare_settlement_on_terminal_board_transitions_to_settling() -> void
 		"schema_version": 1, "width": 1, "height": 1, "mine_indices": [], "mine_count": 0,
 	}
 	_first_reveal_from_none(_state, "tx-1", IDENTITY_A, trivial_spec, 0, trivial_layout)
-	var board_slot: Dictionary = _state.capture()["board"]
+	var board_slot: Dictionary = _state.read_state()["board"]
 	assert_true((board_slot["board"] as Dictionary)["terminal"])
 	var input := _with_fp({"transaction_id": "tx-2", "identity": IDENTITY_A, "expected_revision": 1})
 	var prepared := _state.prepare_settlement(input, {"outcome": &"cleared"})
@@ -379,21 +368,19 @@ func test_commit_duplicate_transaction_id_same_payload_replays_result() -> void:
 	assert_true(is_same(first, _state.lookup_command_receipt("tx-dup", _last_candidate.request_fingerprint).result))
 	assert_false(replay.value.candidate.spec.is_empty())
 	assert_eq(_state.commit(_last_candidate), replay, "the receipt owns its result")
-	assert_eq(_state.capture()["revision"], 1, "a duplicate commit must not advance revision again")
+	assert_eq(_state.read_state()["revision"], 1, "a duplicate commit must not advance revision again")
 
 
 func test_read_state_shares_one_board_and_keeps_old_receipts_across_commands() -> void:
 	var first := _first_reveal_from_none(_state, "start", IDENTITY_A, _spec_a(), 0)
 	var shown := _state.read_state()
-	assert_eq(shown, _state.capture())
+	assert_eq(shown, _state.read_state())
 	assert_true(is_same(shown, _state.read_state()))
 	assert_true(shown.is_read_only() and shown.board.is_read_only())
 	assert_true(shown.board.board.revealed_indices.is_read_only())
 	assert_true(is_same(shown.command_receipts.start.result.value.board, shown.board))
 	assert_true(is_same(first.value.board, shown.board))
 	assert_true(first.value.board.board.revealed_indices.is_read_only())
-	var editable := _state.capture()
-	editable.board.board.revealed_indices.clear()
 	assert_false(shown.board.board.revealed_indices.is_empty())
 	assert_true(_suspend(_state, "hide", IDENTITY_A, 1).ok)
 	var hidden := _state.read_state()
@@ -415,17 +402,17 @@ func test_read_state_shares_one_board_and_keeps_old_receipts_across_commands() -
 
 func test_routine_receipts_keep_latest_retry_but_compact_older_boards_after_acceptance() -> void:
 	_first_reveal_from_none(_state, "start", IDENTITY_A, _spec_a(), 0)
-	var first_receipt: Dictionary = _state.capture().command_receipts.start.duplicate(true)
+	var first_receipt: Dictionary = _state.read_state().command_receipts.start.duplicate(true)
 	var suspended := _suspend(_state, "older", IDENTITY_A, 1)
 	var older_candidate := _last_candidate.duplicate(true)
-	var legacy := _state.capture()
+	var legacy := _state.read_state()
 	assert_eq(legacy.command_receipts.older.result, suspended)
 	var fresh := STATE.new()
 	assert_true(fresh.commit(fresh.prepare_restore(legacy).value.candidate).ok)
-	assert_eq(fresh.capture(), legacy, "loading an older full receipt does not rewrite it")
+	assert_eq(fresh.read_state(), legacy, "loading an older full receipt does not rewrite it")
 	var resumed := _resume(fresh, "latest", IDENTITY_A, 2)
 	var latest_candidate := _last_candidate.duplicate(true)
-	var captured := fresh.capture()
+	var captured := fresh.read_state()
 	assert_eq(captured.command_receipts.start, first_receipt, "paid first-Reveal evidence stays exact")
 	assert_eq(captured.command_receipts.latest.result, resumed, "latest action retains exact retry")
 	assert_false(captured.command_receipts.older.result.value.has("board"), "old board copy is retired")
@@ -439,17 +426,17 @@ func test_routine_receipts_keep_latest_retry_but_compact_older_boards_after_acce
 	assert_true(old_retry.ok)
 	assert_eq(old_retry.code, &"board_command_already_applied")
 	assert_eq(old_retry.value.revision, 2)
-	assert_eq(fresh.capture(), captured, "old retry neither rolls back nor reapplies the board")
+	assert_eq(fresh.read_state(), captured, "old retry neither rolls back nor reapplies the board")
 	older_candidate.request_fingerprint = "changed-old-input"
 	assert_eq(fresh.commit(older_candidate).code, &"transaction_conflict")
-	assert_eq(fresh.capture(), captured)
+	assert_eq(fresh.read_state(), captured)
 
 
 func test_legacy_compacted_board_receipt_sheds_metadata_only_after_new_acceptance() -> void:
 	assert_true(_begin_debug(_state, "debug", IDENTITY_A, _spec_a()).ok)
 	assert_true(_certify_debug(_state, "certify", IDENTITY_A, 1).ok)
 	assert_true(_first_reveal_from_none(_state, "start", IDENTITY_A, _spec_a(), 0).ok)
-	var proof_snapshot := _state.capture()
+	var proof_snapshot := _state.read_state()
 	var board_before: Dictionary = proof_snapshot.board.board
 	var flagged: Dictionary = REDUCER.set_flag(board_before, 1, true, "older")
 	assert_true(flagged.get("ok", false), JSON.stringify(flagged))
@@ -460,9 +447,9 @@ func test_legacy_compacted_board_receipt_sheds_metadata_only_after_new_acceptanc
 	assert_true(prepared.get("ok", false), JSON.stringify(prepared))
 	var older_candidate: Dictionary = prepared.value.candidate
 	assert_true(_state.commit(older_candidate).ok)
-	var legacy_entry: Dictionary = _state.capture().command_receipts.older
+	var legacy_entry: Dictionary = _state.read_state().command_receipts.older.duplicate()
 	assert_true(_suspend(_state, "pause", IDENTITY_A, 4).ok)
-	var legacy := _state.capture()
+	var legacy := _state.read_state().duplicate(true)
 	var acknowledged := {"ok": true, "code": &"board_command_already_applied",
 		"value": {"already_applied": true, "revision": 4}, "receipt": {}}
 	# Recreate the previously shipped compact result WITH its four redundant metadata
@@ -472,14 +459,13 @@ func test_legacy_compacted_board_receipt_sheds_metadata_only_after_new_acceptanc
 	var frozen_legacy := legacy.duplicate(true)
 	var fresh := STATE.new()
 	assert_true(fresh.commit(fresh.prepare_restore(legacy).value.candidate).ok)
-	assert_eq(fresh.capture(), frozen_legacy, "loading legacy receipts alone never rewrites their shape")
-	legacy.command_receipts.older.result.value.revision = -1
-	legacy.command_receipts.older.request_fingerprint = "caller-mutated"
-	assert_eq(fresh.capture(), frozen_legacy, "the restored receipt is detached from caller-owned input")
+	assert_eq(fresh.read_state(), frozen_legacy, "loading legacy receipts alone never rewrites their shape")
+	assert_true(legacy.command_receipts.older.result.value.is_read_only())
+	assert_eq(fresh.read_state(), frozen_legacy, "the restored receipt remains frozen")
 	var latest := _resume(fresh, "latest", IDENTITY_A, 5)
 	assert_true(latest.get("ok", false), JSON.stringify(latest))
 	var latest_candidate := _last_candidate.duplicate(true)
-	var retained := fresh.capture()
+	var retained := fresh.read_state()
 	assert_eq(retained.command_receipts.older, {
 		"request_fingerprint": older_candidate.request_fingerprint, "result": acknowledged,
 	}, "the next accepted command compacts legacy metadata without changing its acknowledgement")
@@ -494,9 +480,9 @@ func test_legacy_compacted_board_receipt_sheds_metadata_only_after_new_acceptanc
 	var changed := older_candidate.duplicate(true)
 	changed.request_fingerprint = "changed-request"
 	assert_eq(fresh.commit(changed).code, &"transaction_conflict")
-	assert_eq(fresh.capture(), retained, "neither old retry nor conflict changes live state")
-	retained.command_receipts.older.result.value.revision = -2
-	assert_eq(fresh.commit(older_candidate), acknowledged, "captured compact results are also detached")
+	assert_eq(fresh.read_state(), retained, "neither old retry nor conflict changes live state")
+	assert_true(retained.command_receipts.older.result.value.is_read_only())
+	assert_eq(fresh.commit(older_candidate), acknowledged, "captured compact results remain immutable")
 	assert_eq(frozen_legacy.command_receipts.older, {
 		"request_fingerprint": older_candidate.request_fingerprint, "result": acknowledged,
 		"command_kind": "board_command", "identity_fingerprint": legacy_entry.identity_fingerprint,
@@ -507,7 +493,7 @@ func test_legacy_compacted_board_receipt_sheds_metadata_only_after_new_acceptanc
 func test_receipt_metadata_compaction_preserves_unknown_extended_and_minimal_records() -> void:
 	assert_true(_first_reveal_from_none(_state, "start", IDENTITY_A, _spec_a(), 0).ok)
 	assert_true(_suspend(_state, "older", IDENTITY_A, 1).ok)
-	var legacy := _state.capture()
+	var legacy := _state.read_state().duplicate(true)
 	var full: Dictionary = legacy.command_receipts.older
 	var unknown: Dictionary = full.duplicate(true)
 	unknown.command_kind = "extension_visibility"
@@ -533,7 +519,7 @@ func test_receipt_metadata_compaction_preserves_unknown_extended_and_minimal_rec
 	var fresh := STATE.new()
 	assert_true(fresh.commit(fresh.prepare_restore(legacy).value.candidate).ok)
 	assert_true(_resume(fresh, "latest", IDENTITY_A, 2).ok)
-	var retained: Dictionary = fresh.capture().command_receipts
+	var retained: Dictionary = fresh.read_state().command_receipts
 	assert_eq(retained.unknown, unknown, "an unknown command kind does not authorize compaction")
 	assert_eq(retained.extended.get("opaque"), extended.opaque, "eligible-looking extensions retain their opaque payload")
 	# Existing full-result compaction may still replace these rows' result. Metadata
@@ -574,7 +560,7 @@ func test_stale_revision_rejected_across_every_prepare_method() -> void:
 # ---- mutation-after-call/return detachment ----
 
 func test_prepare_candidate_mutation_before_commit_does_not_leak_into_a_prior_capture() -> void:
-	var before := _state.capture()
+	var before := _state.read_state()
 	var prepared := _state.prepare_debug_candidate(_debug_input("tx-1", IDENTITY_A, 0),
 		{"frontier": {"cursor": 0}})
 	var candidate: Dictionary = prepared["value"]["candidate"]
@@ -582,32 +568,22 @@ func test_prepare_candidate_mutation_before_commit_does_not_leak_into_a_prior_ca
 	candidate.identity_after = candidate.identity_after.merged({"run_id": "tampered"}, true)
 	_state.commit(candidate)
 	assert_eq(before["phase"], "NONE", "the earlier NONE-phase capture must stay frozen")
-	assert_eq(_state.capture()["identity"]["run_id"], "tampered",
+	assert_eq(_state.read_state()["identity"]["run_id"], "tampered",
 		"commit() applies exactly the candidate bytes it was handed")
-
-
-func test_captured_result_mutation_does_not_leak_into_internal_state() -> void:
-	_first_reveal_from_none(_state, "tx-1", IDENTITY_A, _spec_a(), 0)
-	var captured := _state.capture()
-	captured["board"]["board"]["revealed_indices"].append(999)
-	captured["command_receipts"]["tx-1"]["command_kind"] = "tampered"
-	var recaptured := _state.capture()
-	assert_false((recaptured["board"]["board"]["revealed_indices"] as Array).has(999))
-	assert_ne(recaptured["command_receipts"]["tx-1"]["command_kind"], "tampered")
 
 
 # ---- prepare_restore ----
 
 func test_prepare_restore_round_trips_a_captured_snapshot() -> void:
 	_first_reveal_from_none(_state, "tx-1", IDENTITY_A, _spec_a(), 0)
-	var snapshot := _state.capture()
+	var snapshot := _state.read_state()
 	var fresh := STATE.new()
 	var prepared := fresh.prepare_restore(snapshot)
 	assert_true(prepared.get("ok", false), JSON.stringify(prepared))
 	assert_true(prepared.value.candidate.is_read_only())
 	var prepared_board: Dictionary = prepared.value.candidate.snapshot_after.board
 	assert_true(prepared_board.board.revealed_indices.is_read_only())
-	snapshot.board.board.revealed_indices.clear()
+	assert_true(snapshot.board.board.revealed_indices.is_read_only())
 	var committed := fresh.commit(prepared["value"]["candidate"])
 	assert_true(committed.get("ok", false), JSON.stringify(committed))
 	# commit()'s result is a single flat CommandResult -- never a CommandResult wrapping another
@@ -617,7 +593,7 @@ func test_prepare_restore_round_trips_a_captured_snapshot() -> void:
 	assert_true(committed.is_read_only() and committed.value.board.board.revealed_indices.is_read_only())
 	assert_true(is_same(committed.value.board, prepared_board))
 	assert_true(is_same(committed.value.board, fresh.read_state().board))
-	assert_eq(fresh.capture(), _state.capture(), "editing the source cannot change a prepared restore")
+	assert_eq(fresh.read_state(), _state.read_state(), "editing the source cannot change a prepared restore")
 
 	assert_true(_suspend(fresh, "hide", IDENTITY_A, 1).ok)
 	assert_false(prepared.value.candidate.snapshot_after.command_receipts.has("hide"))
@@ -630,21 +606,21 @@ func test_restore_shares_the_frozen_board_when_only_the_receipt_table_is_mutable
 	snapshot.command_receipts = live.command_receipts.duplicate()
 	var fresh := STATE.new()
 	assert_true(fresh.restore_snapshot(snapshot).ok)
-	snapshot.command_receipts.clear()
+	assert_true(snapshot.command_receipts.is_read_only())
 	assert_same(fresh.read_state().board, live.board)
 	assert_eq(fresh.read_state().command_receipts, live.command_receipts)
 
 
 func test_raw_restore_detaches_mutable_children_of_read_only_snapshot() -> void:
 	_first_reveal_from_none(_state, "start", IDENTITY_A, _spec_a(), 0)
-	var snapshot := _state.capture()
+	var snapshot := _state.read_state().duplicate(true)
 	snapshot.make_read_only()
 	snapshot.board.make_read_only()
 	var fresh := STATE.new()
 	var committed := fresh.commit({"kind": &"restore", "snapshot_after": snapshot})
 	assert_true(committed.ok, str(committed))
-	snapshot.board.board.revealed_indices.clear()
-	snapshot.command_receipts.clear()
+	assert_true(snapshot.board.board.revealed_indices.is_read_only())
+	assert_true(snapshot.command_receipts.is_read_only())
 	assert_eq(fresh.read_state(), _state.read_state())
 
 
@@ -690,7 +666,7 @@ func _debug_input(transaction_id: String, identity: Dictionary, expected_revisio
 
 
 func _begin_debug(state: STATE, transaction_id: String, identity: Dictionary, spec: Dictionary) -> Dictionary:
-	var captured := state.capture()
+	var captured := state.read_state()
 	var input := _with_fp({
 		"transaction_id": transaction_id, "identity": identity,
 		"expected_revision": captured["revision"], "spec": spec,
@@ -717,7 +693,7 @@ func _certify_debug(state: STATE, transaction_id: String, identity: Dictionary, 
 
 func _first_reveal_from_none(state: STATE, transaction_id: String, identity: Dictionary,
 		spec: Dictionary, cell_index: int, layout_override: Dictionary = {}) -> Dictionary:
-	var captured := state.capture()
+	var captured := state.read_state()
 	var layout: Dictionary = layout_override if not layout_override.is_empty() else _layout_for(spec)
 	var board: Dictionary = REDUCER.first_reveal(layout, cell_index)["value"]["board"]
 	var input := _with_fp({
@@ -834,7 +810,7 @@ func _scene_start(fixture: Dictionary) -> Dictionary:
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return {}
 	assert_true(fixture.state.commit(prepared.value.candidate).ok)
-	return fixture.state.capture()
+	return fixture.state.read_state()
 
 
 func test_scene_first_board_preserves_frozen_spec_without_payment_proof_or_history_admission() -> void:
@@ -844,18 +820,18 @@ func test_scene_first_board_preserves_frozen_spec_without_payment_proof_or_histo
 	assert_eq(saved.board.keys().size(), 2)
 	assert_eq(saved.board.spec, fixture.input.spec)
 	assert_false(saved.board.has("paid_start_receipt"))
-	saved.command_receipts.clear()
+	saved = saved.merged({"command_receipts": {}}, true)
 	var restored := STATE.new()
 	var prepared := restored.prepare_restore_scene(saved, fixture.issuer)
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	assert_true(restored.commit(prepared.value.candidate).ok)
-	assert_eq(restored.capture(), saved)
-	assert_true(restored.capture().round_paid)
-	var before := restored.capture()
-	saved.board.spec.pressure += 1
+	assert_eq(restored.read_state(), saved)
+	assert_true(restored.read_state().round_paid)
+	var before := restored.read_state()
+	assert_true(saved.board.spec.is_read_only())
 	assert_true(prepared.value.candidate.snapshot_after.board.board.revealed_indices.is_read_only())
-	assert_eq(restored.capture(), before, "the committed board owns its spec and cells")
+	assert_eq(restored.read_state(), before, "the committed board owns its spec and cells")
 
 
 func test_scene_current_board_rejects_missing_spec_extra_proof_and_inconsistent_layout() -> void:
@@ -884,7 +860,7 @@ func test_scene_current_board_rejects_missing_spec_extra_proof_and_inconsistent_
 	variants.append(changed)
 	for invalid: Dictionary in variants:
 		assert_false(STATE.new().prepare_restore_scene(invalid, fixture.issuer).ok, str(invalid.board))
-	assert_eq(fixture.state.capture(), saved)
+	assert_eq(fixture.state.read_state(), saved)
 
 
 func test_scene_paid_replacement_and_debug_restore_current_facts_without_receipts() -> void:
@@ -897,7 +873,7 @@ func test_scene_paid_replacement_and_debug_restore_current_facts_without_receipt
 	assert_true(replacement.ok, str(replacement))
 	if not replacement.ok: return
 	assert_true(fixture.state.commit(replacement.value.candidate).ok)
-	var shell: Dictionary = fixture.state.capture()
+	var shell: Dictionary = fixture.state.read_state()
 	assert_true(shell.round_paid)
 	assert_false(shell.candidate.has("paid_start_receipt"))
 	assert_eq(shell.candidate.spec, spec)
@@ -907,7 +883,7 @@ func test_scene_paid_replacement_and_debug_restore_current_facts_without_receipt
 	assert_true(begun.ok, str(begun))
 	if not begun.ok: return
 	assert_true(fixture.state.commit(begun.value.candidate).ok)
-	var preparing: Dictionary = fixture.state.capture()
+	var preparing: Dictionary = fixture.state.read_state()
 	assert_true(preparing.round_paid)
 	assert_true(STATE.new().prepare_restore_scene(preparing, fixture.issuer).ok)
 	var malformed := preparing.duplicate(true)
@@ -926,28 +902,28 @@ func test_scene_paid_replacement_and_debug_restore_current_facts_without_receipt
 	assert_true(sliced.ok, str(sliced))
 	if not sliced.ok: return
 	assert_true(fixture.state.commit(sliced.value.candidate).ok)
-	var certified: Dictionary = fixture.state.capture()
+	var certified: Dictionary = fixture.state.read_state()
 	var player_save := STATE.project_player_state(certified)
 	var player_restore := STATE.new().prepare_player_restore_scene(player_save.value.snapshot, fixture.issuer)
 	assert_true(player_restore.ok, str(player_restore))
 	assert_eq(player_restore.value.candidate.snapshot_after.candidate, certified.candidate)
 
-	certified.command_receipts.clear()
+	certified = certified.merged({"command_receipts": {}}, true)
 	var restored := STATE.new()
 	var restore := restored.prepare_restore_scene(certified, fixture.issuer)
 	assert_true(restore.ok, str(restore))
 	if not restore.ok: return
 	assert_true(restored.commit(restore.value.candidate).ok)
-	assert_true(restored.capture().round_paid)
+	assert_true(restored.read_state().round_paid)
 	input = {"transaction_id": "paid-reveal", "request_fingerprint": "paid-reveal", "expected_revision": 4,
 		"identity": IDENTITY_A, "spec": spec, "cell_index": 0}
 	var reveal := restored.prepare_first_reveal(input, fixture.materialized)
 	assert_true(reveal.ok, str(reveal))
 	if not reveal.ok: return
 	assert_true(restored.commit(reveal.value.candidate).ok)
-	assert_eq(restored.capture().board.spec, spec)
-	assert_true(restored.capture().round_paid)
-	assert_false(restored.capture().board.has("paid_start_receipt"))
+	assert_eq(restored.read_state().board.spec, spec)
+	assert_true(restored.read_state().round_paid)
+	assert_false(restored.read_state().board.has("paid_start_receipt"))
 	for field: String in ["forced_cell", "proof_sha256"]:
 		malformed = certified.duplicate(true)
 		malformed.candidate[field] = -1 if field == "forced_cell" else "bad-proof"
@@ -959,12 +935,12 @@ func test_scene_commit_rechecks_mutated_detached_restore_and_live_candidates() -
 	var prepared: Dictionary = fixture.state.prepare_first_reveal(fixture.input, fixture.materialized)
 	assert_true(prepared.ok)
 	if not prepared.ok: return
-	var before: Dictionary = fixture.state.capture()
+	var before: Dictionary = fixture.state.read_state()
 	assert_true(prepared.value.candidate.board_after.spec.is_read_only())
 	prepared.value.candidate.board_after = prepared.value.candidate.board_after.duplicate(true)
 	prepared.value.candidate.board_after.spec.width += 1
 	assert_false(fixture.state.commit(prepared.value.candidate).ok)
-	assert_eq(fixture.state.capture(), before)
+	assert_eq(fixture.state.read_state(), before)
 	var snapshot := _scene_start(fixture)
 	if snapshot.is_empty(): return
 	var target := STATE.new()
@@ -974,7 +950,7 @@ func test_scene_commit_rechecks_mutated_detached_restore_and_live_candidates() -
 	var changed: Dictionary = restore.value.candidate.duplicate(true)
 	changed.snapshot_after.board.erase("spec")
 	assert_false(target.commit(changed).ok)
-	assert_eq(target.capture().phase, "NONE")
+	assert_eq(target.read_state().phase, "NONE")
 
 
 func test_scene_configuration_cannot_relabel_already_installed_legacy_state() -> void:
@@ -983,9 +959,9 @@ func test_scene_configuration_cannot_relabel_already_installed_legacy_state() ->
 	var prepared := legacy.prepare_first_reveal(fixture.input, fixture.materialized, {"checkpoint_id": "old:1"})
 	assert_true(prepared.ok)
 	assert_true(legacy.commit(prepared.value.candidate).ok)
-	var before := legacy.capture()
+	var before := legacy.read_state()
 	assert_false(legacy.configure_scene_payments(fixture.issuer).ok)
-	assert_eq(legacy.capture(), before)
+	assert_eq(legacy.read_state(), before)
 
 
 # Current Scene settlement is present board state; legacy history tests above remain separate.
@@ -995,7 +971,7 @@ func _scene_terminal_snapshot(fixture: Dictionary) -> Dictionary:
 	var reduced := REDUCER.reveal(saved.board.board, int(saved.board.board.mine_indices[0]), "TEST.terminal")
 	assert_true(reduced.ok, str(reduced))
 	if not reduced.ok: return {}
-	saved.board.board = reduced.value.board
+	saved = saved.merged({"board": saved.board.merged({"board": reduced.value.board}, true)}, true)
 	assert_true(saved.board.board.terminal)
 	saved.settled_inspection = true
 	return saved
@@ -1016,7 +992,7 @@ func test_scene_settled_flag_is_required_boolean_and_requires_terminal_board() -
 	var missing := saved.duplicate(true)
 	missing.erase("settled_inspection")
 	assert_false(STATE.new().prepare_restore_scene(missing, fixture.issuer).ok, "current-build fact is required")
-	assert_eq(fixture.state.capture(), saved, "refused restores do not mutate source")
+	assert_eq(fixture.state.read_state(), saved, "refused restores do not mutate source")
 
 func test_scene_settled_board_restores_without_terminal_history_and_preserves_visibility_and_remap() -> void:
 	var fixture := _scene_fixture()
@@ -1030,16 +1006,16 @@ func test_scene_settled_board_restores_without_terminal_history_and_preserves_vi
 	assert_true(state.commit(prepared.value.candidate).ok)
 	assert_true(state.has_settled_inspection(), "current fact alone identifies paid result inspection")
 	for visible: bool in [false, true]:
-		var live := state.capture()
+		var live := state.read_state()
 		var request := {"transaction_id": "visibility-" + str(visible), "request_fingerprint": "visibility-" + str(visible),
 			"identity": live.identity, "expected_revision": live.revision}
 		var changed := state.prepare_visibility(request, visible)
 		assert_true(changed.ok, str(changed))
 		if not changed.ok: return
 		assert_true(state.commit(changed.value.candidate).ok)
-		assert_true(state.capture().settled_inspection)
+		assert_true(state.read_state().settled_inspection)
 		assert_true(state.has_settled_inspection())
-	var remapped := state.capture()
+	var remapped := state.read_state().duplicate(true)
 	remapped.identity.branch_id = "restored-branch"
 	remapped.identity.desktop_timeline_generation = 2
 	var restored := STATE.new()
@@ -1047,10 +1023,9 @@ func test_scene_settled_board_restores_without_terminal_history_and_preserves_vi
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	assert_true(restored.commit(prepared.value.candidate).ok)
-	assert_eq(restored.capture(), remapped)
+	assert_eq(restored.read_state(), remapped)
 	assert_true(restored.has_settled_inspection())
-	var detached := restored.capture()
-	detached.settled_inspection = false
+	assert_true(restored.read_state().is_read_only())
 	assert_true(restored.has_settled_inspection(), "captured fact is detached")
 	var cleared := STATE.project_dismissed_inspection(remapped)
 	assert_false(cleared.settled_inspection)
@@ -1070,14 +1045,14 @@ func test_scene_dismiss_and_reset_clear_settlement_without_terminal_history() ->
 	assert_true(dismissed.ok, str(dismissed))
 	if not dismissed.ok: return
 	assert_true(state.commit(dismissed.value.candidate).ok)
-	assert_false(state.capture().settled_inspection)
+	assert_false(state.read_state().settled_inspection)
 	assert_false(state.has_settled_inspection())
-	assert_eq(state.capture().phase, "NONE")
+	assert_eq(state.read_state().phase, "NONE")
 	prepared = state.prepare_restore_scene(saved, fixture.issuer)
 	assert_true(prepared.ok)
 	assert_true(state.commit(prepared.value.candidate).ok)
 	state.reset()
-	assert_false(state.capture().settled_inspection)
+	assert_false(state.read_state().settled_inspection)
 	assert_false(state.has_settled_inspection())
 
 
@@ -1096,7 +1071,7 @@ func test_scene_round_paid_is_required_boolean_and_agrees_with_active_phase() ->
 	var cleared := STATE.project_dismissed_inspection(saved)
 	assert_false(cleared.round_paid)
 	assert_true(STATE.new().prepare_restore_scene(cleared, fixture.issuer).ok)
-	cleared.round_paid = true
+	cleared = cleared.merged({"round_paid": true}, true)
 	assert_false(STATE.new().prepare_restore_scene(cleared, fixture.issuer).ok)
 
 
@@ -1118,7 +1093,7 @@ func test_scene_new_unpaid_preparation_ignores_previous_day_matching_round_ordin
 	assert_true(begun.ok, str(begun))
 	if not begun.ok: return
 	assert_true(restored.commit(begun.value.candidate).ok)
-	var preparing := restored.capture()
+	var preparing := restored.read_state()
 	assert_false(preparing.round_paid)
 	assert_false(preparing.candidate.has("paid_start_receipt"))
 	assert_eq(preparing.identity.app_round_ordinal, saved.identity.app_round_ordinal)
@@ -1136,14 +1111,14 @@ func test_scene_player_projection_omits_retry_records_and_live_backup_keeps_exac
 	var player: Dictionary = projected.value.snapshot
 	assert_false(player.has("command_receipts"))
 	assert_false(live.command_receipts.is_empty())
-	assert_eq(fixture.state.capture(), live)
+	assert_eq(fixture.state.read_state(), live)
 	var restored := STATE.new()
 	var prepared := restored.prepare_player_restore_scene(player, fixture.issuer)
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
 	assert_true(restored.commit(prepared.value.candidate).ok)
-	assert_eq(restored.capture().command_receipts, {})
-	assert_eq(STATE.project_player_state(restored.capture()).value.snapshot, player)
+	assert_eq(restored.read_state().command_receipts, {})
+	assert_eq(STATE.project_player_state(restored.read_state()).value.snapshot, player)
 	assert_false(STATE.new().prepare_player_restore_scene(live, fixture.issuer).ok,
 		"player admission must not accept retry records")
 	assert_false(STATE.new().prepare_restore_scene(player, fixture.issuer).ok,
@@ -1152,7 +1127,7 @@ func test_scene_player_projection_omits_retry_records_and_live_backup_keeps_exac
 	assert_true(rolled.ok, str(rolled))
 	if not rolled.ok: return
 	assert_true(restored.commit(rolled.value.candidate).ok)
-	assert_eq(restored.capture(), live)
+	assert_eq(restored.read_state(), live)
 	var duplicate := restored.commit({"kind": &"first_reveal", "transaction_id": fixture.input.transaction_id,
 		"request_fingerprint": fixture.input.request_fingerprint})
 	assert_eq(duplicate, live.command_receipts[fixture.input.transaction_id].result,
@@ -1171,10 +1146,10 @@ func test_scene_board_command_and_visibility_preserve_frozen_spec() -> void:
 		"kind": &"set_flag"}, reduced.value.board)
 	assert_true(command.ok, str(command))
 	if not command.ok: return
-	reduced.value.board.flagged_indices.clear()
+	assert_same(reduced.value.board, command.value.board.board)
 	assert_true(command.value.board.board.flagged_indices.is_read_only())
 	assert_eq(saved.board.board.flagged_indices, [])
-	var flagged: Dictionary = fixture.state.capture()
+	var flagged: Dictionary = fixture.state.read_state()
 	assert_eq(flagged.board.spec, saved.board.spec)
 	assert_eq(flagged.board.board.flagged_indices, [63])
 	assert_true(flagged.round_paid)
@@ -1185,7 +1160,7 @@ func test_scene_board_command_and_visibility_preserve_frozen_spec() -> void:
 	assert_true(is_same(visibility.value.candidate.board_after, command.value.board))
 	assert_true(fixture.state.commit(visibility.value.candidate).ok)
 	assert_true(is_same(fixture.state.read_state().board, command.value.board))
-	var suspended: Dictionary = fixture.state.capture()
+	var suspended: Dictionary = fixture.state.read_state()
 	assert_eq(suspended.board, flagged.board)
 	assert_true(suspended.round_paid)
 	assert_true(STATE.new().prepare_restore_scene(suspended, fixture.issuer).ok)
@@ -1206,15 +1181,15 @@ func test_atomic_move_adopts_the_fresh_reducer_board() -> void:
 	assert_true(is_same(applied.value.board.board, next_board))
 	assert_true(next_board.flagged_indices.is_read_only())
 	assert_eq(previous.board.board.flagged_indices, [])
-	assert_eq(fixture.state.capture().board.board.flagged_indices, [63])
+	assert_eq(fixture.state.read_state().board.board.flagged_indices, [63])
 
 
 func test_scene_first_reveal_rejects_a_board_from_a_different_materialized_layout() -> void:
 	var fixture := _scene_fixture()
 	var materialized: Dictionary = fixture.materialized.duplicate(true)
 	materialized.layout.mine_indices[-1] = 11
-	var before: Dictionary = fixture.state.capture()
+	var before: Dictionary = fixture.state.read_state()
 	var prepared: Dictionary = fixture.state.prepare_first_reveal(fixture.input, materialized)
 	assert_false(prepared.ok)
 	assert_eq(prepared.code, &"materialized_board_layout_mismatch")
-	assert_eq(fixture.state.capture(), before)
+	assert_eq(fixture.state.read_state(), before)

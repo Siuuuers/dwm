@@ -6,9 +6,8 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## Real Bridge -> mounted Dialogic -> caption ledger, with explicitly noncanon
 ## selector prose. The isolated Profile uses FakeFileOps; no real save is written.
 
-const CALENDAR_READING := preload("res://tests/support/ReadingNextFixture.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const CATALOG := preload("res://tests/support/SoloAuthoredSelectorTimelineCatalog.gd")
 const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
@@ -152,7 +151,7 @@ func _new_bridge() -> void:
 	assert_true(_bridge.configure_skip_context(_profile, &"read_only").ok)
 	assert_true(_bridge.configure_narrative_checkpoint_port(_port).ok)
 	assert_true(_bridge.configure_playback_completion_port(_port).ok)
-	assert_true(CALENDAR_READING.configure_catalogue(_bridge, _document).ok)
+	assert_true(_bridge.configure_catalogue(_document).ok)
 
 func after_each() -> void:
 	if is_instance_valid(_adapter) and _adapter.can_capture_reading_frontier():

@@ -12,7 +12,7 @@ const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd
 # acknowledge_signal and the runtime signal seam - DEVIATION-9 item 10, the same
 # fixture-reachability discipline as controller ruling (a).
 
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const FAKE_RUNTIME := preload("res://tests/support/FakeDialogicRuntime.gd")
 const FAKE_SIGNAL_PORT := preload("res://tests/support/FakeDialogicSignalCommandPort.gd")

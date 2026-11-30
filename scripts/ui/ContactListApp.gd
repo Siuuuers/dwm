@@ -18,7 +18,10 @@ var _day: Variant = 1
 var _primary := "en"
 var _secondary := ""
 var _status_label: Label
-var last_result: Dictionary = {}
+var last_result: Dictionary = {}:
+	set(value):
+		if not value.get("ok", true): preload("res://scripts/domain/ReadOnlyData.gd").freeze(value)
+		last_result = value
 var _desktop_home: Button
 var _cached_focus_kind := ""
 var _cached_row_index := 0
@@ -193,7 +196,7 @@ func _apply_app_colours() -> void:
 
 
 func _present(result: Dictionary) -> Dictionary:
-	last_result = result if result.get("ok", false) else result.duplicate(true)
+	last_result = result
 	if not result.get("ok", false):
 		_status_label.text = {"en": "Conversation unavailable", "zh-CN": "会话暂不可用", "zh-HK": "對話暫不可用", "ja": "会話を表示できません", "ko": "대화를 볼 수 없어요"}[_primary]
 		_status_label.show()
@@ -350,8 +353,7 @@ func _ordinary_retry_copy() -> String:
 
 func _show_ordinary_failure(result: Dictionary, phase: StringName) -> void:
 	print("ORDINARY_REPLY_FAILURE: " + JSON.stringify({"phase": str(phase), "code": str(result.get("code", "unknown"))}))
-	last_result = result.duplicate(true)
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(last_result)
+	last_result = result
 	presentation_failed.emit(last_result)
 	_status_label.text = {"en": "Your reply could not be saved. Please try again.",
 		"zh-CN": "\u6682\u65f6\u65e0\u6cd5\u4fdd\u5b58\u56de\u590d\uff0c\u8bf7\u91cd\u8bd5\u3002", "zh-HK": "\u66ab\u6642\u7121\u6cd5\u5132\u5b58\u56de\u8986\uff0c\u8acb\u91cd\u8a66\u3002", "ja": "返信を保存できませんでした。もう一度お試しください。", "ko": "답장을 저장하지 못했어요. 다시 시도해 주세요."}[_primary]

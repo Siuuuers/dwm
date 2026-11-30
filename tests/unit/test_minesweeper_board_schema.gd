@@ -167,14 +167,14 @@ func test_validate_board_accepts_a_board_produced_by_first_reveal() -> void:
 
 
 func test_validate_board_rejects_revealed_flagged_overlap() -> void:
-	var board: Dictionary = _first_reveal_board()
+	var board: Dictionary = _first_reveal_board().duplicate()
 	board["flagged_indices"] = [6]
 	board["revealed_indices"] = (board["revealed_indices"] as Array) + [6]
 	assert_false(SCHEMA.check_board(board).get("ok", true), "a cell cannot be both revealed and flagged")
 
 
 func test_validate_board_recomputes_adjacency_rather_than_trusting_it() -> void:
-	var board: Dictionary = _first_reveal_board()
+	var board: Dictionary = _first_reveal_board().duplicate()
 	var tampered: Array = (board["adjacency_counts"] as Array).duplicate()
 	tampered[0] = 7
 	board["adjacency_counts"] = tampered
@@ -182,14 +182,14 @@ func test_validate_board_recomputes_adjacency_rather_than_trusting_it() -> void:
 
 
 func test_validate_board_recomputes_terminal_and_outcome_truth() -> void:
-	var board: Dictionary = _first_reveal_board()
+	var board: Dictionary = _first_reveal_board().duplicate()
 	board["terminal"] = true
 	board["outcome"] = &"cleared"
 	assert_false(SCHEMA.check_board(board).get("ok", true), "phase truth is recomputed, never trusted from the caller")
 
 
 func test_validate_board_rejects_a_non_sequential_action_ledger() -> void:
-	var board: Dictionary = _first_reveal_board()
+	var board: Dictionary = _first_reveal_board().duplicate()
 	board["actions"] = [{"transaction_id": "tx-a", "kind": &"reveal", "cell_index": 6, "revision": 5}]
 	board["revision"] = 1
 	assert_false(SCHEMA.check_board(board).get("ok", true), "action revisions must be sequential starting at 1")
@@ -371,7 +371,9 @@ func test_duplicate_transaction_id_with_the_same_action_is_idempotent() -> void:
 	var first_result: Dictionary = REDUCER.reveal(board, 14, "tx-dup")
 	var second_result: Dictionary = REDUCER.reveal(first_result["value"]["board"], 14, "tx-dup")
 	assert_true(second_result.get("ok", false), JSON.stringify(second_result))
-	assert_eq(second_result["value"]["board"], first_result["value"]["board"],
+	assert_true(first_result.value.board.is_read_only())
+	assert_true(first_result.value.board.revealed_indices.is_read_only())
+	assert_same(second_result["value"]["board"], first_result["value"]["board"],
 		"replaying the same transaction_id must return the unchanged board, never re-apply it")
 
 

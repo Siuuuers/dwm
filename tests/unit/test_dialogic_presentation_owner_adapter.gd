@@ -1,4 +1,6 @@
 extends "res://addons/gut/test.gd"
+
+const HOSPITAL_CONTEXT := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 # The ONE narrative physical-presentation owner (Plan 01 Task 8, dwm-p2r.14).
 #
 # WHAT THIS FILE OWNS. That a physical completion can come from exactly one place: the Dialogic
@@ -251,7 +253,7 @@ func test_begin_physical_starts_the_timeline_and_returns_the_derived_token() -> 
 	assert_true(begun.get("ok", false), str(begun))
 	assert_eq(str(begun["value"]["command_sha256"]), str(command["command_sha256"]))
 	assert_eq(str(begun["value"]["physical_token"]),
-		HospitalFrozenContext.derive_token(str(command["completion_transaction_id"]),
+		HOSPITAL_CONTEXT.derive_token(str(command["completion_transaction_id"]),
 			str(command["command_sha256"])),
 		"the token is DERIVED from the completion id plus command hash, never minted")
 	assert_eq(begun["receipt"], {}, "begin_physical carries no receipt")
@@ -393,7 +395,7 @@ func test_a_completion_that_never_happened_cannot_be_validated() -> void:
 	assert_true(_adapter.begin_physical(command).get("ok", false))
 	var fabricated := {
 		"owner_kind": "narrative",
-		"physical_token": HospitalFrozenContext.derive_token(str(command["completion_transaction_id"]),
+		"physical_token": HOSPITAL_CONTEXT.derive_token(str(command["completion_transaction_id"]),
 			str(command["command_sha256"])),
 		"command_sha256": str(command["command_sha256"]),
 		"completion_transaction_id": str(command["completion_transaction_id"]),
@@ -471,7 +473,7 @@ func _end_runtime_timeline() -> void:
 ## is what the port hands validate_physical_completion(), so the tests hand it the same shape.
 func _canonical(command: Dictionary) -> Dictionary:
 	var canonical := command.duplicate(true)
-	canonical["physical_token"] = HospitalFrozenContext.derive_token(
+	canonical["physical_token"] = HOSPITAL_CONTEXT.derive_token(
 		str(command["completion_transaction_id"]), str(command["command_sha256"]))
 	return canonical
 

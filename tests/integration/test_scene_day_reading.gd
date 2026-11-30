@@ -301,7 +301,7 @@ func test_selected_registration_rejects_late_or_changed_configuration() -> void:
 	if not selected.ok: return
 	var fingerprint: String = FIXTURE.MANIFEST.scene_registration_fingerprint()
 	assert_false(FIXTURE.MANIFEST.configure_test_scene_registration(selected.value).ok)
-	selected.value.caption_registry.entries[0].lines[0].text = "changed after admission"
+	assert_true(selected.value.caption_registry.entries[0].lines[0].is_read_only())
 	assert_false(FIXTURE.MANIFEST.configure_test_scene_registration(selected.value).ok)
 	assert_eq(FIXTURE.MANIFEST.scene_registration_fingerprint(), fingerprint)
 

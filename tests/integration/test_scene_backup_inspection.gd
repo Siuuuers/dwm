@@ -338,7 +338,10 @@ func test_scene_gameplay_adoption_and_recapture_preserve_progress_without_relati
 	restored.reset_game()
 	var configured: Dictionary = restored._run_lifecycle.configure_scene_issuer(fixture.issuer)
 	assert_true(configured.ok, str(configured))
-	var installed: Dictionary = restored._install_scene_snapshot_silent(admitted.value.candidate)
+	var incoming: Dictionary = admitted.value.candidate.duplicate(true)
+	incoming.gameplay.make_read_only()
+	assert_false(incoming.gameplay.inventory.is_read_only())
+	var installed: Dictionary = restored.apply_restore_silent({"snapshot": incoming})
 	assert_true(installed.ok, str(installed))
 	if installed.ok:
 		var captured: Dictionary = restored.capture_run_snapshot_input()
@@ -348,6 +351,8 @@ func test_scene_gameplay_adoption_and_recapture_preserve_progress_without_relati
 		assert_eq(captured.desktop, source.desktop, "board state is untouched")
 		assert_eq(captured.contacts, source.contacts, "contact progress is untouched")
 		assert_true(captured.gameplay.inventory.is_read_only())
+		assert_true(incoming.gameplay.inventory.is_read_only())
+		assert_same(captured.contacts, incoming.contacts)
 		restored.inventory.lucky_charm = 99
 		assert_eq(captured.gameplay.inventory.lucky_charm, 1, "future live inventory changes preserve the capture")
 	restored.free()
@@ -464,7 +469,7 @@ func test_old_content_autosave_backup_rolls_back_exact_bytes_and_allows_retry() 
 	assert_eq(descriptor.validated_text, old_text)
 	assert_eq(descriptor.sha256, old_text.sha256_text())
 	assert_eq(FileAccess.get_file_as_string(path), old_text, "admission does not migrate source bytes on disk")
-	var captured_input: Dictionary = fixture.game.capture_run_snapshot_input().duplicate(true)
+	var captured_input: Dictionary = fixture.game.capture_run_snapshot_input()
 	# This activation fixture uses a diagnostic desktop participant. Expand the
 	# player projection through the real board owner before testing a live producer.
 	var live_board := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd").new()
@@ -472,7 +477,7 @@ func test_old_content_autosave_backup_rolls_back_exact_bytes_and_allows_retry() 
 	assert_true(board_plan.ok, str(board_plan))
 	if not board_plan.ok: return
 	assert_true(live_board.commit(board_plan.value.candidate).ok)
-	captured_input = captured_input.merged({"desktop": captured_input.desktop.merged({"board": live_board.capture()}, true)}, true)
+	captured_input = captured_input.merged({"desktop": captured_input.desktop.merged({"board": live_board.read_state()}, true)}, true)
 	assert_eq(captured_input.scene, current_document.current_snapshot.snapshot.scene)
 	assert_eq(captured_input.lifecycle, current_document.current_snapshot.snapshot.lifecycle)
 	var inputs := {"snapshot_input": captured_input,

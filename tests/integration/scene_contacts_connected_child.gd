@@ -97,6 +97,8 @@ func create_contacts_scene() -> void:
 	var shell: Control = host.get_computer_mount().get_node_or_null("SceneComputerDesktop")
 	assert_not_null(shell, "computer navigation opens the current desktop")
 	if shell == null: return
+	assert_same(bootstrap._ensure_scene_desktop(host).value, shell, "the Scene host reuses its mounted desktop")
+	assert_same(shell._host_state, bootstrap._desktop_host_state)
 	assert_true(shell.is_visible_in_tree())
 	var launcher: Button = shell.launcher_buttons[&"contacts"]
 	assert_true(launcher.is_visible_in_tree())
@@ -117,6 +119,16 @@ func create_contacts_scene() -> void:
 	var projection: Dictionary = app._presentation_port.get_projection("lavinia")
 	assert_eq(projection.value.entries[0].texts.en, "TEST incoming.")
 	assert_eq(game.capture_run_snapshot_input().scene, parent.scene, "reading while Computer is held establishes eligibility without entering Contacts")
+	var reply: Button = app.contacts_panel.messages.find_child("OrdinaryReplyY", true, false)
+	assert_not_null(reply, "registered reply appears below its read message")
+	if reply == null: return
+	assert_false(game.resolve_scene_contact_facts(["TEST.fact.reply"]).ok)
+	await _click(reply)
+	var deadline := Time.get_ticks_msec() + 5000
+	while game.contacts.messages.lavinia.size() < 2 and Time.get_ticks_msec() < deadline:
+		await RenderingServer.frame_post_draw
+	if not _ok(game.resolve_scene_contact_facts(["TEST.fact.reply"])): return
+	assert_eq(game.contacts.messages.lavinia[1].direction, "outgoing")
 	var read_contacts: Dictionary = game.contacts.duplicate(true)
 	await _click(app.contacts_panel.rows[row_index])
 	assert_eq(game.contacts, read_contacts, "opening already read correspondence creates no new receipt")

@@ -6,7 +6,7 @@ extends "res://addons/gut/test.gd"
 ## DesktopConsequenceState.validate() (the "three exact key/record/publication unions" the brief
 ## requires -- here at the consequence-state layer, distinct from DesktopPublicationLedger's own).
 
-const _STATE_SCRIPT := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+const _STATE_SCRIPT := preload("res://tests/support/retained/CalendarConsequenceState.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 func _issuer_receipt(token: String) -> Dictionary:

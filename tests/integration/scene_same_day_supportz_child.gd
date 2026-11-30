@@ -106,7 +106,7 @@ func load_same_day_supportz() -> void:
 		"Load restores the current reading state without saved traversal history")
 	var disk: Dictionary = saves._storage.read_text("autosave.json")
 	var owner: Object = bootstrap._retained_minesweeper_round_coordinator_app
-	var board: Dictionary = bootstrap._desktop_board_state.capture()
+	var board: Dictionary = bootstrap._desktop_board_state.read_state()
 	var request := {"expected_identity": board.identity.duplicate(), "expected_revision": int(board.revision)}
 	for revision: int in [board.revision, board.revision - 1]:
 		request.expected_revision = revision

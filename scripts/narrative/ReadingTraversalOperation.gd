@@ -216,7 +216,7 @@ static func _validate_marker_plan(plan: Dictionary) -> Dictionary:
 					or not target.anchor is Dictionary: return _fail(&"reading_next_destination_invalid")
 			var envelope: Dictionary = target.semantic.duplicate()
 			envelope["playback_token"] = "marker.validation"
-			var receipt := EVENT.make_receipt(envelope, target.anchor)
+			var receipt := EVENT.inspect_notification_receipt(envelope, target.anchor)
 			if not receipt.ok or envelope.kind != "notification.set" or envelope.ordinal != 0 \
 					or envelope.predecessor != "" or envelope.source.scene_occurrence != source.ledger.session_token \
 					or envelope.source.entry_id != plan.entry_id: return _fail(&"reading_next_destination_invalid")
@@ -385,7 +385,7 @@ static func _scene_projection(plan: Dictionary, phase: String, detach_destinatio
 	result.ledger.captions = [] if captions.is_empty() else [captions.back()]
 	if detach_destination: result = result.duplicate(true)
 	if result.has("player_progress") and (not plan.traversed_captions.is_empty() or plan.destination.kind == "line"):
-		if not detach_destination: result.player_progress = result.player_progress.duplicate(true)
+		if not detach_destination: result.player_progress = writable_player_progress(result.player_progress)
 		for row: Dictionary in plan.traversed_captions:
 			append_player_caption(result.player_progress, row.beat.owning_entry_id, row.beat.line_id,
 				result.player_progress.story_day)
@@ -413,6 +413,13 @@ static func valid_player_progress(value: Variant) -> bool:
 		if not section is Dictionary or not FROZEN._exact(section, ["checkpoint_id", "last_line_id"]) \
 				or not _id(section.checkpoint_id) or not _id(section.last_line_id): return false
 	return true
+
+static func writable_player_progress(progress: Dictionary) -> Dictionary:
+	var result := progress.duplicate()
+	if not result.is_empty():
+		result.history_sections = progress.history_sections.duplicate()
+		result.history_sections[-1] = result.history_sections.back().duplicate()
+	return result
 
 static func append_player_caption(progress: Dictionary, entry_id: String, line_id: String,
 		day: int, major: bool = false) -> void:

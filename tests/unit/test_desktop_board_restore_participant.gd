@@ -49,14 +49,14 @@ func test_prepare_capture_apply_and_rollback_round_trip() -> void:
 
 	var applied: Dictionary = participant.apply_silent(plan)
 	assert_true(applied.get("ok", false), JSON.stringify(applied))
-	assert_eq(state.capture()["phase"], "NONE")
+	assert_eq(state.read_state()["phase"], "NONE")
 
 	var finalized: Dictionary = participant.finalize()
 	assert_true(finalized.get("ok", false))
 
 	var rolled: Dictionary = participant.rollback_silent(backup)
 	assert_true(rolled.get("ok", false), JSON.stringify(rolled))
-	assert_eq(state.capture(), (backup as Dictionary)["snapshot"], "rollback restores the exact captured snapshot")
+	assert_eq(state.read_state(), (backup as Dictionary)["snapshot"], "rollback restores the exact captured snapshot")
 
 func test_apply_silent_rejects_a_malformed_plan() -> void:
 	if not _exists(): return
@@ -83,7 +83,7 @@ func test_scene_player_restore_starts_empty_retry_session_and_rollback_recovers_
 	var original_candidate: Dictionary = prepared.value.candidate
 	var original_result: Dictionary = state.commit(original_candidate)
 	assert_true(original_result.ok, str(original_result))
-	var live: Dictionary = state.capture()
+	var live: Dictionary = state.read_state()
 	assert_true(live.command_receipts.has("original-shell"))
 	var participant: RefCounted = load(PARTICIPANT_PATH).new(state, issuer)
 	var backup: Dictionary = participant.capture().value
@@ -91,21 +91,21 @@ func test_scene_player_restore_starts_empty_retry_session_and_rollback_recovers_
 	assert_true(player.ok, str(player))
 	if not player.ok: return
 	assert_false(player.value.snapshot.has("command_receipts"))
-	assert_eq(state.capture(), live, "player projection cannot clear live retry records")
+	assert_eq(state.read_state(), live, "player projection cannot clear live retry records")
 	assert_eq(backup.snapshot, live, "temporary backup retains genuine retry records")
 	assert_false(participant.prepare({"schema_version": 9, "state": live}).ok,
 		"player admission refuses the full live-only ledger shape")
 	prepared = participant.prepare({"schema_version": 9, "state": player.value.snapshot})
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
-	assert_eq(state.capture(), live, "preparing Load leaves the old session intact")
+	assert_eq(state.read_state(), live, "preparing Load leaves the old session intact")
 	assert_true(participant.apply_silent(prepared.value.board_plan).ok)
-	assert_true(state.capture().command_receipts.is_empty(), "successful adoption starts a fresh retry session")
-	assert_eq(state.capture().candidate, live.candidate)
+	assert_true(state.read_state().command_receipts.is_empty(), "successful adoption starts a fresh retry session")
+	assert_eq(state.read_state().candidate, live.candidate)
 	assert_eq(state.commit(original_candidate).get("code"), &"stale_revision",
 		"the old acknowledged command is not replayed after player restoration")
 	assert_true(participant.rollback_silent(backup).ok)
-	assert_eq(state.capture(), live, "later participant failure restores the whole prior live board")
+	assert_eq(state.read_state(), live, "later participant failure restores the whole prior live board")
 	assert_eq(state.commit(original_candidate), original_result,
 		"rollback restores the genuine acknowledgement needed by the original retry")
-	assert_eq(state.capture(), live, "replayed acknowledgement does not mutate restored state")
+	assert_eq(state.read_state(), live, "replayed acknowledgement does not mutate restored state")

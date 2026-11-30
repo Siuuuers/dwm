@@ -106,7 +106,7 @@ func test_fixture_content_fingerprint_matches_the_physical_file() -> void:
 # generic timeline can be declared finished is the runtime's own end-of-timeline signal.
 # -------------------------------------------------------------------------------------------------
 
-const BRIDGE_SCRIPT_PATH := "res://autoload/DialogicBridge.gd"
+const BRIDGE_SCRIPT_PATH := "res://tests/support/retained/LegacyReadingBridge.gd"
 
 
 func _fresh_bridge() -> Node:

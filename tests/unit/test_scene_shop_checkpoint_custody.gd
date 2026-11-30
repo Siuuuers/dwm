@@ -55,7 +55,7 @@ func _fixture() -> Dictionary:
 	var checkpoint := {"stage": "scene", "manifest_fingerprint": session.fingerprint,
 		"entry_id": entry, "content_version": programme.content_version, "transaction_id": occurrence,
 		"reading_session": captured.value, "frozen_context": frame}
-	var board: Dictionary = BOARD_STATE.new().capture()
+	var board: Dictionary = BOARD_STATE.empty_snapshot()
 	board.erase("terminal_receipts")
 	board["settled_inspection"] = false
 	board["round_paid"] = false
@@ -81,6 +81,8 @@ func test_shop_and_contact_publish_live_state_without_touching_storage() -> void
 		assert_true(f.real.calls.is_empty(), "no capture, preparation, write or readback")
 		assert_eq(f.real.current, disk_before)
 		assert_eq(f.input, input_before)
+		assert_true(f.input.gameplay.is_read_only())
+		assert_true(f.checkpoint.reading_session.is_read_only())
 		assert_eq(result.value.publication, {"kind": "live", "state_sha256": str(JSON_WRITER.stringify(f.checkpoint).value).sha256_text()})
 
 func test_shop_requires_bound_owner_and_refuses_authority_replacement() -> void:
@@ -118,18 +120,6 @@ func test_older_or_unavailable_disk_does_not_gate_live_purchase() -> void:
 	var result := _commit(f)
 	assert_true(result.ok, str(result))
 	assert_false(result.get("durable", true))
-	assert_true(f.real.calls.is_empty())
-	f.owner.callback = Callable()
-
-func test_shop_detaches_public_inputs_before_owner_callback() -> void:
-	var f := _fixture()
-	var expected_checkpoint: Dictionary = f.checkpoint.duplicate(true)
-	f.owner.callback = func(_phase: String) -> void:
-		f.input.gameplay.money = -30
-		f.checkpoint.reading_session.boundary = "changed"
-	var result := _commit(f)
-	assert_true(result.ok, str(result))
-	assert_eq(result.value.publication.state_sha256, str(JSON_WRITER.stringify(expected_checkpoint).value).sha256_text())
 	assert_true(f.real.calls.is_empty())
 	f.owner.callback = Callable()
 

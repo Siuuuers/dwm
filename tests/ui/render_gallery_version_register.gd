@@ -2,13 +2,12 @@ extends SceneTree
 ## Noncanonical TEST catalogue cues; real Gallery/Profile owners and viewport keys.
 ## Run only in GitHub Actions with the standard Godot 4.6.3 renderer.
 
-const FIXTURE_ENTRY_CATALOG := preload("res://tests/support/GalleryEndingFixtureCatalog.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
 const LOCALIZATION := preload("res://autoload/LocalizationManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
 const GALLERY := preload("res://scenes/menu/GalleryScene.tscn")
-const CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
+const CATALOG := preload("res://tests/support/GalleryLayoutCatalog.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 
 class ReplayBridge extends RefCounted:
@@ -16,7 +15,7 @@ class ReplayBridge extends RefCounted:
 	var starts: Array[String] = []
 	func configure_reached_replay(_profile: Object) -> Dictionary:
 		return {"ok": true}
-	func replay_reached_signature(signature_id: String) -> Dictionary:
+	func replay_scene_passage(signature_id: String) -> Dictionary:
 		starts.append(signature_id)
 		return {"ok": false, "code": &"runtime_start_failed", "failure_phase": &"start"}
 	func cancel_reached_replay(_signature_id: String) -> Dictionary:
@@ -75,9 +74,6 @@ func _run() -> void:
 			or not _check(_gallery.configure_replay(_bridge).get("ok", false), "Replay owner"):
 		_finish()
 		return
-	if not _configure_fixture_catalog():
-		_finish()
-		return
 	_viewport.add_child(_gallery)
 	_gallery.open_in_title_host()
 	await _frames()
@@ -112,25 +108,6 @@ func _run() -> void:
 	_finish()
 
 var _setup_receipts: Array[Dictionary] = []
-
-func _configure_fixture_catalog() -> bool:
-	var owner: RefCounted = _gallery.get("_replay_owner")
-	if not _check(owner != null, "fixture replay owner missing"): return false
-	owner.set("_entry_catalog", FIXTURE_ENTRY_CATALOG)
-	for entry_id: String in ["ending.alone.normal", "ending.alone.dark_mode"]:
-		var resolved: Dictionary = FIXTURE_ENTRY_CATALOG.get_entry(entry_id, "en")
-		_setup_receipts.append({"entry_id": entry_id, "locale": "en", "resolution": resolved})
-		if not _check(resolved.get("ok", false)
-				and resolved.value.path == "res://tests/fixtures/dialogic/retained_playback.dtl"
-				and resolved.value.label == entry_id, "fixture locator rejected"): return false
-	for probe: Array in [["ending.alone.unknown", "en"], ["ending.alone.normal", "zh_CN"],
-			["ending.alone.dark_mode", "zh_HK"], ["ending.alone.normal", ""]]:
-		var rejected: Dictionary = FIXTURE_ENTRY_CATALOG.get_entry(str(probe[0]), str(probe[1]))
-		_setup_receipts.append({"entry_id": probe[0], "locale": probe[1], "resolution": rejected})
-		if not _check(not rejected.get("ok", true)
-				and rejected.get("code") == &"fixture_entry_unavailable", "unsupported fixture lookup admitted"):
-			return false
-	return true
 
 func _owner_variants_receipt(count: int) -> bool:
 	var owner: RefCounted = _gallery.get("_replay_owner")

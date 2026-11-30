@@ -5,7 +5,7 @@ var _capture_calls := 0
 var _desktop_board := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd").new()
 
 func _capture_desktop_inputs() -> Dictionary:
-	return {"board": _desktop_board.capture(), "consequence": fixture.game._desktop_snapshot.consequence.duplicate(true)}
+	return {"board": _desktop_board.read_state(), "consequence": fixture.game._desktop_snapshot.consequence.duplicate(true)}
 
 func _capture_scene_inputs() -> Dictionary:
 	_capture_calls += 1

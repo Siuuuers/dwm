@@ -66,15 +66,6 @@ func test_current_dormant_scene_copy_has_literal_specific_demonstrated_owners() 
 	assert_eq(body.get("key"), "desktop.notification.new_message_from_friend")
 	assert_false(str(body.get("reason", "")).is_empty())
 
-	var hospital_path := "res://scenes/hospital/HospitalScene.tscn"
-	var hospital := _scene(hospital_path, FileAccess.get_file_as_string(hospital_path))
-	assert_true(hospital.get("ok", false), JSON.stringify(hospital))
-	if not hospital.get("ok", false): return
-	var message := _record(hospital.value, "text", "\"You fainted.\"")
-	var continue_button := _record(hospital.value, "text", "\"Continue\"")
-	assert_true(message.is_empty(), "Hospital copy now belongs to its DTL, not a notice widget")
-	assert_true(continue_button.is_empty(), "normal Hospital progression has no separate Continue copy")
-
 
 func test_scene_owner_is_location_and_literal_specific() -> void:
 	var path := "res://scenes/desktop/ComputerDesktop.tscn"

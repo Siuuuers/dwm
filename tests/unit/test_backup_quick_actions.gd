@@ -419,13 +419,18 @@ func _commit_quick_with_proof(prepared: Dictionary) -> Dictionary:
 		"files": persisted, "journal": journal, "helper_calls": helper_delta,
 		"strict_calls": strict_delta}
 
+func _change_captured_money(capture: Capture) -> void:
+	var inputs: Dictionary = capture.result.value.snapshot_input
+	var gameplay := (inputs.gameplay as Dictionary).merged({"money": int(inputs.gameplay.money) + 1}, true)
+	capture.result.value.snapshot_input = inputs.merged({"gameplay": gameplay}, true)
+
 func test_production_modern_f5_fresh_and_replacement_match_frozen_baseline_bytes_and_journal() -> void:
 	var baseline: Array = []
 	for write_variant: String in ["baseline", "production"]:
 		var capture := _quick_equivalence_setup(write_variant)
 		var outcomes: Array = []
 		for replacement: bool in [false, true]:
-			if replacement: capture.result["value"]["snapshot_input"]["gameplay"]["money"] += 1
+			if replacement: _change_captured_money(capture)
 			var inputs: Dictionary = capture.result.duplicate(true)
 			var persisted: Dictionary = files.snapshot_persisted()
 			var journal: Dictionary = _manager._journal.capture_state()
@@ -492,7 +497,7 @@ func _quick_stale_receipt(write_variant: String, changed: String) -> Dictionary:
 	if not prepared.get("ok", false): return {}
 	match changed:
 		"stable": _advance_source()
-		"capture": capture.result["value"]["snapshot_input"]["gameplay"]["money"] += 1
+		"capture": _change_captured_money(capture)
 		"target": files._persisted["memory/quick-actions/quicksave.json"] = "external replacement".to_utf8_buffer()
 	var persisted: Dictionary = files.snapshot_persisted()
 	var journal: Dictionary = _manager._journal.capture_state()

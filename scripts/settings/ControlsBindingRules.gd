@@ -76,11 +76,6 @@ static func _validate(bindings: Variant, records: Array[Dictionary]) -> Dictiona
 	return {"ok": true, "code": &"ok"}
 
 static func propose(bindings: Variant, action: String, slot: String, binding: Variant, revision: Variant) -> Dictionary:
-	var proposed := propose_view(bindings, action, slot, binding, revision)
-	if proposed.ok: proposed.value = proposed.value.duplicate(true)
-	return proposed
-
-static func propose_view(bindings: Variant, action: String, slot: String, binding: Variant, revision: Variant) -> Dictionary:
 	var records := REGISTRY.records()
 	var checked := _validate(bindings, records)
 	if not checked.ok: return checked
@@ -104,12 +99,14 @@ static func propose_view(bindings: Variant, action: String, slot: String, bindin
 			after[other] = bindings[other].merged({slot: bindings[action][slot]}, true)
 	after[action] = bindings[action].merged({slot: binding}, true)
 	checked = _validate(after, records)
-	return {"ok": true, "code": &"ok", "value": {
+	var proposal := {
 		"action": action, "slot": slot, "revision": revision,
 		"before": bindings, "after": after, "conflicts": conflicts,
 		"operation": &"rebind" if conflicts.is_empty() else &"swap",
 		"can_commit": checked.ok, "validation": checked,
-	}}
+	}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(proposal)
+	return {"ok": true, "code": &"ok", "value": proposal}
 
 static func key_name(code: int) -> String:
 	if code <= 0 or code & KEY_MODIFIER_MASK != 0: return ""

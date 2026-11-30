@@ -103,9 +103,10 @@ func commit_prepared(candidate: Dictionary) -> Dictionary:
 		"reset":
 			if str(candidate["run_id"]) == _run_id and int(candidate["next_sequence"]) == _next_sequence:
 				return {"ok": false, "code": &"duplicate_commit", "message": str(candidate["run_id"])}
-	return _install_prepared(candidate.duplicate(true))
+	return _install_prepared(candidate)
 
 func _install_prepared(owned_candidate: Dictionary) -> Dictionary:
+	READ_ONLY.freeze(owned_candidate)
 	var candidate_kind := str(owned_candidate["candidate_kind"])
 	_run_id = str(owned_candidate["run_id"])
 	_next_sequence = int(owned_candidate["next_sequence"])
@@ -271,8 +272,7 @@ func restore_state(backup: Dictionary) -> Dictionary:
 	if typeof(backup["current"]) != TYPE_DICTIONARY or typeof(backup["earlier"]) != TYPE_ARRAY \
 			or typeof(backup["next_sequence"]) != TYPE_INT:
 		return _fail(&"invalid_backup", "malformed backup field types")
-	if not backup.is_read_only():
-		backup = backup.duplicate(true)
+	READ_ONLY.freeze(backup)
 	_run_id = str(backup["run_id"])
 	_next_sequence = int(backup["next_sequence"])
 	_current = backup["current"]
