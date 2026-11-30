@@ -78,7 +78,6 @@ func initialize(storage: RefCounted = null) -> Dictionary:
 	else:
 		_profile = reconciled["value"]
 	_profile_revision += 1
-	# Expanded v10 history still needs its first ordinary write to migrate.
 	if _profile.witnessed_caption_variants.is_empty() or (_profile_parsed_document.get("compact", false) \
 			and is_same(_profile, _profile_parsed_document.expanded)):
 		_durable_revision = _profile_revision
@@ -119,7 +118,6 @@ static func validate_scene_new_run_material(material: Dictionary) -> Dictionary:
 		if field == "pair_deck_draws": continue
 		var prior: Variant = material.before[field]
 		var next: Variant = material.candidate[field]
-		# Canonical JSON also treats StringName as a string for in-memory material.
 		if not WRITER._deep_same(prior, next) and WRITER.stringify(prior) != WRITER.stringify(next):
 			return {"ok": false, "code": &"invalid_scene_new_run_material"}
 	return {"ok": true, "code": &"ok"}

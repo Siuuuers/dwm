@@ -318,7 +318,7 @@ The base was 89f271b5. The first published candidate, 5e3ccd2d, reduced explicit
 | Open 24 mounted Contacts threads | 1.61 s | 0.57 s | Four alternating fresh process pairs with 12 message rows per thread. Excludes frame drawing. |
 | Open and close four desktop apps, capture and restore | 25.39 ms | 19.79 ms | Median of 12 alternating rounds of 400 sequences. Checks cache membership, earlier capture and restore order. |
 | Prepare audio arrival for all 92 shipped entries | 4.40 ms | 3.92 ms | Median of 12 alternating warm rounds. Matched the complete resulting plan at each entry. The separate tight audio-resolver benchmark had overlapping quartiles. |
-| Prepare and reopen a board through 900 seeded first reveals | 234 / 428 / 917 µs | 231 / 426 / 906 µs | Median normal generation by board size, 300 matched seeds per size. Results and RNG state matched. |
+| Generate boards across 900 seeded first reveals | 234 / 428 / 917 µs | 231 / 426 / 906 µs | Median normal generation by board size, 300 matched seeds per size. Results and RNG state matched. |
 | Validate a saved Contacts conversation with three receipts | 2.874 ms | 1.408 ms | Ten retained rounds, 30 domain validations per round. |
 | Advance the issuer after an allocation read | 163 µs | 33 µs | Three paired processes over an actual seven-day issuer with 80 receipts. Flushed and reopened each file. |
 
