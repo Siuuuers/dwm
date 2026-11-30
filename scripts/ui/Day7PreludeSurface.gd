@@ -76,7 +76,7 @@ var _auto_delay := 2.0
 var _auto_remaining := 2.0
 var _auto_fresh_tick := true
 
-func configure(card: Dictionary, acknowledge: Callable, locale: String = "en", presentation_theme: Theme = null,
+func configure(card: Dictionary, acknowledge: Callable, locale: String = "en",
 		allow_auto_advance: bool = false) -> Dictionary:
 	if is_node_ready() or _configured: return _fail("prelude_already_configured")
 	if not acknowledge.is_valid(): return _fail("prelude_acknowledgment_unavailable")
@@ -89,18 +89,16 @@ func configure(card: Dictionary, acknowledge: Callable, locale: String = "en", p
 	_reset_auto_delay()
 	_acknowledge = acknowledge
 	_locale = locale.replace("_", "-")
-	_presentation_theme = presentation_theme
 	_refresh_typography_preferences()
 	return {"ok": true}
 
-func configure_waiting(retry: Callable, acknowledge: Callable, locale: String = "en", presentation_theme: Theme = null) -> Dictionary:
+func configure_waiting(retry: Callable, acknowledge: Callable, locale: String = "en") -> Dictionary:
 	if is_node_ready() or _configured: return _fail("prelude_already_configured")
 	if not retry.is_valid() or not acknowledge.is_valid(): return _fail("prelude_acknowledgment_unavailable")
 	_configured = true
 	_advance_retry = retry
 	_acknowledge = acknowledge
 	_locale = locale.replace("_", "-")
-	_presentation_theme = presentation_theme
 	_refresh_typography_preferences()
 	return {"ok": true}
 
@@ -175,15 +173,13 @@ func _refresh_typography_preferences() -> void:
 	var face: Font = TYPOGRAPHY.font(_locale, int(percent), style)
 	var size: int = TYPOGRAPHY.gallery_font_size(int(percent))
 	if face == null or size == 0: return
-	if _presentation_theme != null and _presentation_theme.default_font == face \
-			and _presentation_theme.default_font_size == size: return
-	var updated: Theme = _presentation_theme.duplicate() if _presentation_theme != null else Theme.new()
-	updated.default_font = face
-	updated.default_font_size = size
-	_presentation_theme = updated
+	if _presentation_theme != null and _presentation_theme.default_font == face and _presentation_theme.default_font_size == size: return
+	_presentation_theme = Theme.new()
+	_presentation_theme.default_font = face
+	_presentation_theme.default_font_size = size
 	if is_instance_valid(_root):
 		_retire_input()
-		_root.theme = updated
+		_root.theme = _presentation_theme
 
 func bind_reading_preferences(profile: Object) -> bool:
 	if is_inside_tree() or not is_instance_valid(profile) or not profile.has_method("get_preference"):

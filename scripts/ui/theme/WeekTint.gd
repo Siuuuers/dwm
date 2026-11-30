@@ -25,17 +25,17 @@ static func apply(roles: Dictionary, tint: float, high_contrast: bool = false, c
 		return roles
 	var result := roles.duplicate()
 	var amount := clampf(tint, 0.0, 1.0)
-	var lightness_only := colour_preset != "standard"
 	for role: String in ROOM_ROLES:
-		if not result.has(role) or not result[role] is Color:
-			continue
-		var deltas: Array = COLD_DELTAS[role]
-		var lightness_delta := float(deltas[0]) * amount
-		var saturation_delta := 0.0 if lightness_only else float(deltas[1]) * amount
-		if is_zero_approx(lightness_delta) and is_zero_approx(saturation_delta):
-			continue
-		var source: Color = result[role]
-		var lightness := clampf(source.ok_hsl_l + lightness_delta, 0.0, 1.0)
-		var saturation := clampf(source.ok_hsl_s + saturation_delta, 0.0, 1.0)
-		result[role] = Color.from_ok_hsl(source.ok_hsl_h, saturation, lightness, source.a)
+		if roles.has(role) and roles[role] is Color:
+			result[role] = room_color(role, roles[role], amount, colour_preset)
 	return result
+
+
+static func room_color(role: String, source: Color, amount: float, colour_preset: String) -> Color:
+	var deltas: Array = COLD_DELTAS[role]
+	var lightness_delta := float(deltas[0]) * amount
+	var saturation_delta := float(deltas[1]) * amount if colour_preset == "standard" else 0.0
+	if is_zero_approx(lightness_delta) and is_zero_approx(saturation_delta): return source
+	var lightness := clampf(source.ok_hsl_l + lightness_delta, 0.0, 1.0)
+	var saturation := clampf(source.ok_hsl_s + saturation_delta, 0.0, 1.0)
+	return Color.from_ok_hsl(source.ok_hsl_h, saturation, lightness, source.a)

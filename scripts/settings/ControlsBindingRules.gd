@@ -9,7 +9,11 @@ const PROTECTED_BUTTONS := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_DPAD_UP, JOY_
 static func defaults() -> Dictionary:
 	var result := {}
 	for record in REGISTRY.records():
-		result[String(record.id)] = {"keyboard": record.keyboard.duplicate(), "controller": record.controller.duplicate()}
+		result[String(record.id)] = {
+			"keyboard": {"kind": "key", "physical_keycode": record.default_key, "keycode": 0,
+				"shift": false, "alt": false, "ctrl": false, "meta": false},
+			"controller": {"kind": "joypad_button", "button_index": record.default_button, "device": -1},
+		}
 	return result
 
 static func prepare_import(legacy: Dictionary) -> Dictionary:
@@ -42,7 +46,10 @@ static func prepare_import(legacy: Dictionary) -> Dictionary:
 				supported.slot = slot
 				issues.append(supported)
 				continue
-			candidate[action][slot] = record if record.is_read_only() else record.duplicate()
+			if slot == "keyboard":
+				candidate[action].keyboard.physical_keycode = record.physical_keycode
+			else:
+				candidate[action].controller.button_index = record.button_index
 	var complete := validate(candidate)
 	if not complete.ok:
 		issues.append(complete)
@@ -93,13 +100,16 @@ static func propose(bindings: Variant, action: String, slot: String, binding: Va
 	var after: Dictionary = bindings
 	var conflicts: Array[String] = []
 	if bindings[action][slot] != binding:
-		after = bindings.duplicate()
+		after = {}
 		for record in records:
-			var other := String(record.id)
-			if other != action and _contexts_overlap(source.contexts, record.contexts) and bindings[other][slot] == binding:
-				conflicts.append(other)
-				after[other] = bindings[other].merged({slot: bindings[action][slot]}, true)
-		after[action] = bindings[action].merged({slot: binding}, true)
+			var id := String(record.id)
+			var slots: Dictionary = bindings[id]
+			if id == action:
+				slots = slots.merged({slot: binding}, true)
+			elif slots[slot] == binding and _contexts_overlap(source.contexts, record.contexts):
+				conflicts.append(id)
+				slots = slots.merged({slot: bindings[action][slot]}, true)
+			after[id] = slots
 		checked = _validate(after, records)
 	var proposal := {
 		"action": action, "slot": slot, "revision": revision,

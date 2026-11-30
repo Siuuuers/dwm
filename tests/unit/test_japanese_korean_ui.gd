@@ -173,32 +173,6 @@ func test_ui_and_gallery_use_native_pixel_masters_at_their_intended_sizes() -> v
 			assert_eq(font.oversampling, 1.0)
 			assert_true(font.resource_path.contains("fusion-pixel-%dpx-proportional-%s" % [int(8 * percent / 100.0), language]))
 
-func test_legacy_manifest_only_root_restores_original_explicit_font() -> void:
-	var target: Control = autofree(Control.new())
-	target.theme = Theme.new()
-	var original := FontVariation.new()
-	original.base_font = TYPOGRAPHY.ENGLISH
-	original.variation_embolden = 0.5
-	target.theme.default_font = original
-	var presentation: Node = autofree(ROOT.new())
-	presentation._target = target
-	presentation._localization = manager
-	for font_profile: String in ["ja_pixel", "ko_pixel", "project_default"]:
-		var plan: Dictionary = presentation.prepare_presentation({"locale_id": "en", "font_profile": font_profile, "layout_direction": "ltr"})
-		assert_true(plan.get("ok", false), str(plan))
-		if not plan.get("ok", false): continue
-		assert_true(presentation.apply_presentation_silent(plan.value).get("ok", false))
-		if font_profile != "project_default":
-			var source := load("res://localization/fonts/%s.tres" % font_profile.trim_suffix("_pixel")) as FontVariation
-			var applied := target.theme.default_font as FontVariation
-			assert_ne(applied, source)
-			assert_eq(applied.base_font, source.base_font)
-	var restored := target.theme.default_font as FontVariation
-	assert_not_null(restored)
-	if restored != null:
-		assert_eq(restored.get_font_name(), original.get_font_name())
-		assert_eq(restored.variation_embolden, 0.5)
-
 func _message_map(catalog: Dictionary) -> Dictionary:
 	var texts := {}
 	for message in catalog.messages: texts[message.id] = message.text

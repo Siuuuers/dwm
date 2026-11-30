@@ -155,12 +155,12 @@ func _read_appearance() -> Dictionary:
 	if _profile != null and _profile.has_method("get_preference"):
 		high_contrast = _profile.get_preference("preferences.accessibility.high_contrast", false)
 		colour_preset = _profile.get_preference("preferences.accessibility.colour_differentiation", "standard")
-	if not high_contrast is bool or not colour_preset is String \
-			or CONTACTS_THEME._resolve_context(_palette, _day, high_contrast, colour_preset, _scene_presentation).is_empty(): return {}
+	if not high_contrast is bool or not colour_preset is String: return {}
 	return {"high_contrast": high_contrast, "colour_preset": colour_preset}
 
 
 func _apply_app_colours() -> void:
+	if theme == contacts_panel.theme: return
 	theme = contacts_panel.theme
 	var instrument := theme.get_color("instrument", "Contacts")
 	var bone := theme.get_color("bone", "Contacts")

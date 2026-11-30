@@ -88,7 +88,7 @@ func test_presentation_prepare_apply_rollback_and_manager_registration() -> void
 	root.target_path = NodePath("../Target")
 	root.set("_localization", localization)
 	host.add_child(root)
-	var profile := {"locale_id": "en", "font_profile": "project_default", "layout_direction": "ltr"}
+	var profile := {"locale_id": "en", "font_style": "pixel", "layout_direction": "ltr"}
 	var prepared: Dictionary = root.prepare_presentation(profile)
 	assert_true(prepared.get("ok", false), str(prepared))
 	assert_eq(target.layout_direction, Control.LAYOUT_DIRECTION_RTL)

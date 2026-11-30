@@ -98,6 +98,7 @@ func test_selected_outgoing_draw_commits_once_and_save_failure_keeps_exact_choic
 
 func test_changing_thread_or_hiding_cancels_only_the_unsaved_choice_and_stale_draw_does_not_send() -> void:
 	var f := _fixture()
+	var theme: Theme = f.app.theme
 	f.app._ordinary_choices[0].pressed.emit()
 	var first: Dictionary = f.port.pending.duplicate(true)
 	f.app._on_pending_ordinary_drawn(first.rendered_line)
@@ -105,6 +106,7 @@ func test_changing_thread_or_hiding_cancels_only_the_unsaved_choice_and_stale_dr
 	assert_eq(f.port.cancelled, [first])
 	assert_true(f.port.pending.is_empty())
 	assert_eq(f.app.contacts_panel.selected_friend, "sylvia")
+	assert_same(f.app.theme, theme, "Changing the thread keeps the same presentation resources")
 	await get_tree().process_frame
 	assert_eq(f.port.acknowledged, [])
 	f.app._on_open_requested("lavinia")

@@ -64,7 +64,7 @@ func _mount(enabled: bool = true, delay: String = "normal", allow_auto: bool = t
 	var surface := SURFACE.new()
 	if bind_preferences_first:
 		assert_true(surface.bind_reading_preferences(profile))
-	assert_true(surface.configure(_card(), acknowledgment.accept, locale, null, allow_auto).ok)
+	assert_true(surface.configure(_card(), acknowledgment.accept, locale, allow_auto).ok)
 	if not bind_preferences_first:
 		assert_true(surface.bind_reading_preferences(profile))
 	if presentation_receipts:
@@ -305,8 +305,8 @@ func test_native_auto_footer_preserves_the_art_card_reading_aperture_at_producti
 		add_child_autofree(input)
 		var surface := SURFACE.new()
 		assert_true(surface.bind_reading_preferences(profile), context)
-		assert_true(surface.configure(_card("auto-footer-%d" % percent), acknowledgment.accept, "en",
-			GALLERY_THEME.build("en", percent, &"after_hours"), true).ok, context)
+		surface._presentation_theme = GALLERY_THEME.build("en", percent, &"after_hours")
+		assert_true(surface.configure(_card("auto-footer-%d" % percent), acknowledgment.accept, "en", true).ok, context)
 		assert_true(surface.use_presentation_receipts().ok, context)
 		assert_true(surface.bind_input_custody(input), context)
 		add_child(surface)

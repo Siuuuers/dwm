@@ -29,7 +29,7 @@ func _mouse(button: int = MOUSE_BUTTON_LEFT, pressed: bool = true) -> InputEvent
 
 func test_activation_identity_waits_for_its_release_without_inventing_input() -> void:
 	var session := SESSION.new()
-	assert_eq(session.begin(ACTION, "keyboard", _key(KEY_ENTER)).state, &"waiting")
+	assert_eq(session.begin(ACTION, "keyboard", SESSION.contact_id(_key(KEY_ENTER))).state, &"waiting")
 	assert_eq(session.handle_event(_key(KEY_ENTER, true, true)).code, &"held_input")
 	assert_eq(session.handle_event(_key(KEY_F6, false)).code, &"release_ignored")
 	assert_eq(session.handle_event(_key(KEY_ENTER)).code, &"held_input")
@@ -46,8 +46,8 @@ func test_held_events_are_independent_and_snapshot_physical_identity() -> void:
 	var session := SESSION.new()
 	var held_key := _key(KEY_F6)
 	held_key.ctrl_pressed = true
-	var held: Array[InputEvent] = [held_key, _button(JOY_BUTTON_X, 3), _mouse()]
-	session.begin(ACTION, "keyboard", null, held)
+	var held := [SESSION.contact_id(held_key), SESSION.contact_id(_button(JOY_BUTTON_X, 3)), SESSION.contact_id(_mouse())]
+	session.begin(ACTION, "keyboard", "", held)
 	held.clear()
 	held_key.physical_keycode = KEY_F7
 	assert_eq(session.handle_event(_key(KEY_F6)).code, &"held_input")
@@ -98,7 +98,7 @@ func test_captured_result_is_single_use_and_detached_from_later_sessions() -> vo
 func test_back_requires_a_fresh_press_after_held_release() -> void:
 	for activation in [_key(KEY_ESCAPE), _button(JOY_BUTTON_B, 2)]:
 		var session := SESSION.new()
-		session.begin(ACTION, "keyboard", activation)
+		session.begin(ACTION, "keyboard", SESSION.contact_id(activation))
 		assert_eq(session.handle_event(activation).code, &"held_input")
 		var release: InputEvent = activation.duplicate()
 		release.set("pressed", false)
@@ -113,7 +113,7 @@ func test_back_requires_a_fresh_press_after_held_release() -> void:
 
 func test_controller_activation_pins_device_and_matching_disconnect_cancels() -> void:
 	var session := SESSION.new()
-	session.begin(ACTION, "controller", _button(JOY_BUTTON_A, 4))
+	session.begin(ACTION, "controller", SESSION.contact_id(_button(JOY_BUTTON_A, 4)))
 	assert_eq(session.handle_event(_button(JOY_BUTTON_B, 5)).code, &"other_controller")
 	assert_eq(session.handle_event(_button(JOY_BUTTON_X, 5)).code, &"other_controller")
 	assert_eq(session.disconnect_device(5).code, &"other_device")
@@ -128,7 +128,7 @@ func test_controller_activation_pins_device_and_matching_disconnect_cancels() ->
 func test_controller_capture_stores_semantic_button_without_physical_device() -> void:
 	for activation in [_key(KEY_ENTER), _mouse()]:
 		var session := SESSION.new()
-		session.begin(ACTION, "controller", activation)
+		session.begin(ACTION, "controller", SESSION.contact_id(activation))
 		assert_eq(session.disconnect_device(7).code, &"other_device")
 		var result := session.handle_event(_button(JOY_BUTTON_PADDLE4, 7))
 		assert_eq(result.state, &"captured")
@@ -176,7 +176,7 @@ func test_registration_and_overlapping_begin_cannot_replace_live_capture() -> vo
 	assert_false(session.is_active())
 	assert_eq(session.begin(ACTION, "mouse").code, &"invalid_slot")
 	assert_false(session.is_active())
-	session.begin(ACTION, "keyboard", _key(KEY_ENTER))
+	session.begin(ACTION, "keyboard", SESSION.contact_id(_key(KEY_ENTER)))
 	var overlap := session.begin("game_quick_load", "controller")
 	assert_eq(overlap.code, &"already_active")
 	assert_eq(overlap.action, ACTION)

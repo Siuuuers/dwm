@@ -45,9 +45,8 @@ var _proposal: Dictionary = {}
 var _release_id := ""
 var _release_result: Dictionary = {}
 var _held: Dictionary = {}
-var _last_activation: InputEvent
-var _opening_activation: InputEvent
-var _activation_released := false
+var _last_activation := ""
+var _opening_activation := ""
 var _own_depart_pending := false
 var _generation := 0
 var _font_size := 24
@@ -309,7 +308,7 @@ func _style_button(button: Button, text_width: int = 216) -> void:
 	button.custom_minimum_size.y = maxf(64 if _large_targets else 48, height + 16)
 
 
-func begin_capture(action: String, slot: String, activation: InputEvent = null) -> void:
+func begin_capture(action: String, slot: String) -> void:
 	var button := button_for(action, slot)
 	if not _lawful() or button == null or button.disabled or _content.get_controller().is_commit_pending() \
 			or _opening_capture or _session != null or _modal_visible():
@@ -318,8 +317,7 @@ func begin_capture(action: String, slot: String, activation: InputEvent = null) 
 	var generation := _generation
 	_source = button
 	_opening_capture = true
-	_opening_activation = activation if activation != null else (_last_activation if _held.has(_identity(_last_activation)) else null)
-	_activation_released = false
+	_opening_activation = _last_activation if _held.has(_last_activation) else ""
 	_own_depart_pending = true
 	await _content.get_controller().depart()
 	if generation != _generation or not _lawful():
@@ -331,11 +329,8 @@ func begin_capture(action: String, slot: String, activation: InputEvent = null) 
 	_slot = slot
 	_proposal = {}
 	_session = CAPTURE.new()
-	var held_events: Array[InputEvent] = []
-	for event: InputEvent in _held.values():
-		held_events.append(event)
-	_session.begin(action, slot, null if _activation_released else _opening_activation, held_events)
-	_opening_activation = null
+	_session.begin(action, slot, _opening_activation, _held.keys())
+	_opening_activation = ""
 	_refresh_capture_copy()
 	_popup_dialog(capture_dialog, Vector2i(720, 240))
 	capture_dialog.get_cancel_button().grab_focus()
@@ -353,7 +348,7 @@ func _refresh_capture_copy() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var suppress: bool = _suppressed_events.has(_identity(event))
+	var suppress: bool = _suppressed_events.has(CAPTURE.contact_id(event))
 	_track(event)
 	if suppress:
 		get_viewport().set_input_as_handled()
@@ -362,22 +357,22 @@ func _input(event: InputEvent) -> void:
 func _track(event: InputEvent) -> void:
 	if is_instance_valid(_input_owner) and _input_owner.has_method("observe_physical_contact"):
 		_input_owner.observe_physical_contact(event)
-	var id := _identity(event)
+	var id := CAPTURE.contact_id(event)
 	if id.is_empty():
 		return
 	if event.pressed:
 		if not event is InputEventKey or not event.echo:
-			_last_activation = event.duplicate()
-			_held[id] = _last_activation
+			_last_activation = id
+			_held[id] = true
 	else:
 		_held.erase(id)
 		_suppressed_events.erase(id)
-		if _opening_activation != null and id == _identity(_opening_activation):
-			_activation_released = true
+		if id == _opening_activation:
+			_opening_activation = ""
 
 
 func _capture_input(event: InputEvent) -> void:
-	var suppress: bool = _suppressed_events.has(_identity(event))
+	var suppress: bool = _suppressed_events.has(CAPTURE.contact_id(event))
 	_track(event)
 	if suppress:
 		capture_dialog.set_input_as_handled()
@@ -396,7 +391,7 @@ func _capture_input(event: InputEvent) -> void:
 		return
 	var result: Dictionary = _session.handle_event(event)
 	if result.state in [&"captured", &"cancelled"]:
-		_release_id = _identity(event)
+		_release_id = CAPTURE.contact_id(event)
 		_release_result = result
 		_refresh_capture_copy()
 	elif result.code in [&"unsupported_key", &"unsupported_button", &"invalid_capture_device"]:
@@ -404,7 +399,7 @@ func _capture_input(event: InputEvent) -> void:
 
 
 func _finish_release(event: InputEvent) -> void:
-	if _identity(event) != _release_id or event.pressed:
+	if CAPTURE.contact_id(event) != _release_id or event.pressed:
 		return
 	var result := _release_result
 	_release_id = ""
@@ -466,7 +461,7 @@ func _conflict_input(event: InputEvent) -> void:
 
 
 func _confirmation_input(event: InputEvent, dialog: ConfirmationDialog, accept_state: StringName) -> void:
-	var suppress: bool = _suppressed_events.has(_identity(event))
+	var suppress: bool = _suppressed_events.has(CAPTURE.contact_id(event))
 	_track(event)
 	if suppress:
 		dialog.set_input_as_handled()
@@ -486,7 +481,7 @@ func _confirmation_input(event: InputEvent, dialog: ConfirmationDialog, accept_s
 		if event is InputEventKey and event.echo:
 			return
 		var accept: bool = event.is_action_pressed("ui_accept") and dialog.gui_get_focus_owner() == dialog.get_ok_button() and not dialog.get_ok_button().disabled
-		_release_id = _identity(event)
+		_release_id = CAPTURE.contact_id(event)
 		_release_result = {"state": accept_state if accept else &"cancelled"}
 
 
@@ -514,7 +509,7 @@ func _scroll_review(event: InputEvent, dialog: ConfirmationDialog) -> bool:
 func _retire_on_back(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and (not event is InputEventKey or not event.echo):
 		_release_result = {"state": &"cancelled"}
-		_suppressed_events[_identity(event)] = true
+		_suppressed_events[CAPTURE.contact_id(event)] = true
 
 
 func _commit_proposal() -> void:
@@ -625,9 +620,8 @@ func _notification(what: int) -> void:
 		depart()
 		_held.clear()
 		_suppressed_events.clear()
-		_last_activation = null
-		_opening_activation = null
-		_activation_released = true
+		_last_activation = ""
+		_opening_activation = ""
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		call_deferred("restore_pending_focus")
 
@@ -635,23 +629,22 @@ func _notification(what: int) -> void:
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if connected:
 		return
-	if _opening_capture and _opening_activation is InputEventJoypadButton and _opening_activation.device == device:
+	var prefix := "joy:%d:" % device
+	if _opening_capture and _opening_activation.begins_with(prefix):
 		_cancel_and_restore()
 	elif _release_id.begins_with("joy:%d:" % device):
 		_cancel_and_restore()
 	elif _session != null and _session.is_active():
 		if _session.disconnect_device(device).state == &"cancelled":
 			_cancel_and_restore()
-	var prefix := "joy:%d:" % device
 	for identity: String in _held.keys():
 		if identity.begins_with(prefix): _held.erase(identity)
 	for identity: String in _suppressed_events.keys():
 		if identity.begins_with(prefix): _suppressed_events.erase(identity)
-	if _last_activation is InputEventJoypadButton and _last_activation.device == device:
-		_last_activation = null
-	if _opening_activation is InputEventJoypadButton and _opening_activation.device == device:
-		_opening_activation = null
-		_activation_released = true
+	if _last_activation.begins_with(prefix):
+		_last_activation = ""
+	if _opening_activation.begins_with(prefix):
+		_opening_activation = ""
 
 
 func is_reviewing_import() -> bool:
@@ -777,16 +770,6 @@ func _clear_rows(body: VBoxContainer) -> void:
 	for child: Node in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
-
-
-func _identity(event: InputEvent) -> String:
-	if event is InputEventKey:
-		return "key:%d" % (event.physical_keycode if event.physical_keycode != 0 else event.keycode)
-	if event is InputEventJoypadButton:
-		return "joy:%d:%d" % [event.device, event.button_index]
-	if event is InputEventMouseButton:
-		return "mouse:%d:%d" % [event.device, event.button_index]
-	return ""
 
 
 func _action_label(action: String) -> String:

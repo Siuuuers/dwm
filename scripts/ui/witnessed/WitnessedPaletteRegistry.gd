@@ -81,15 +81,11 @@ static func resolve_tinted(palette: String, high_contrast: bool,
 	var result: Dictionary = resolve(palette, high_contrast, colour_preset)
 	if result.is_empty() or day == 1 or high_contrast:
 		return result
-	result = result.duplicate()
-	var room: Dictionary = WEEK_TINT.apply({
-		"face": result[&"field"],
-		"habitat": result[&"deep"],
-		"inward_preview": result[&"current"],
-		"structure": result[&"rule"],
-	}, WEEK_TINT.tint_for_day(day), high_contrast, colour_preset)
-	result[&"field"] = room.face
-	result[&"deep"] = room.habitat
-	result[&"current"] = room.inward_preview
-	result[&"rule"] = room.structure
-	return result
+	var tint := WEEK_TINT.tint_for_day(day)
+	return {
+		&"field": WEEK_TINT.room_color("face", result.field, tint, colour_preset),
+		&"deep": WEEK_TINT.room_color("habitat", result.deep, tint, colour_preset),
+		&"current": WEEK_TINT.room_color("inward_preview", result.current, tint, colour_preset),
+		&"rule": WEEK_TINT.room_color("structure", result.rule, tint, colour_preset),
+		&"text": result.text, &"focus_outer": result.focus_outer, &"focus_inner": result.focus_inner,
+	}
