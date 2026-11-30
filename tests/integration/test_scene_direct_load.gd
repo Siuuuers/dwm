@@ -66,7 +66,7 @@ func test_selected_load_preserves_identity_disk_and_current_settings_then_allows
 	if not contact.ok: return
 	assert_eq(contact.value.identity.run_id, desktop.value.run_id)
 	assert_eq(contact.value.identity.causal_day_instance_issuer_receipt, selected.lifecycle.causal_day_instance_issuer_receipt)
-	contact.value.identity.causal_day_instance_issuer_receipt.clear()
+	assert_true(contact.value.identity.causal_day_instance_issuer_receipt.is_read_only())
 	assert_eq(fixture.game.money, selected.gameplay.money)
 	assert_eq(fixture.game.capture_run_snapshot_input().lifecycle, selected.lifecycle)
 	assert_eq(fixture.manager.get_latest_stable_checkpoint().value.bundle, document.current_snapshot)

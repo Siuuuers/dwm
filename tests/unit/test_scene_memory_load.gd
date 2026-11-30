@@ -18,7 +18,8 @@ func test_memory_load_waits_for_route_and_native_readiness() -> void:
 	assert_eq(captured, {"ok": true, "transaction_id": id,
 		"value": {"transaction_id": id, "checkpoint_id": "saved-caption", "route_id": "scene"}})
 	assert_eq(retried, captured)
-	assert_false(is_same(retried.value, captured.value))
+	assert_same(retried.value, captured.value)
+	assert_true(captured.value.is_read_only())
 	participants.narrative.confirm(id)
 	assert_eq(participants.run.activated, 1)
 	assert_eq(participants.route.published, 1)
