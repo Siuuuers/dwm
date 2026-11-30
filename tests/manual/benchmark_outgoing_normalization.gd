@@ -35,7 +35,7 @@ func _run() -> void:
 	for index: int in 7:
 		var started := Time.get_ticks_usec()
 		var normalized: Variant
-		if variant == "candidate":
+		if variant == "baseline":
 			normalized = _historical_splice_normalization(parsed.value)
 		else:
 			normalized = PORT._normalize_json_string_types(parsed.value)

@@ -112,31 +112,24 @@ func test_compact_admission_needs_no_historical_publication_callback() -> void:
 	assert_false(RUN.validate(changed).ok, "current caption references are checked afresh")
 	assert_true(RUN.validate(fixture.snapshot).ok)
 
-func test_run9_candidate_detaches_receipts_and_reading_from_caller() -> void:
+func test_run9_validation_shares_current_scene_and_reading_and_rechecks_edits() -> void:
 	if not _ready_fixture(): return
 	var source: Dictionary = fixture.snapshot.duplicate(true)
-	var original: Dictionary = source.duplicate(true)
 	var live_before: Dictionary = fixture.observed_state()
 	var admitted: Dictionary = RUN.validate(source)
 	assert_true(admitted.ok, str(admitted))
 	if not admitted.ok: return
-	assert_eq(source, original, "Run9 validation leaves the caller snapshot unchanged")
 	var candidate: Dictionary = admitted.value.candidate
-	assert_eq(candidate, original, "valid Run9 preserves exact current facts and reading")
-	candidate.scene.notification["TEST.detached"] = true
-	candidate.narrative_checkpoint.reading_session.captions.clear()
-	assert_eq(source, original, "returned nested scene facts and caption arrays do not alias the caller")
-	assert_eq(fixture.observed_state(), live_before, "returned candidate changes apply no gameplay consequences")
-	var fresh: Dictionary = RUN.validate(source)
-	assert_true(fresh.ok, str(fresh))
-	if not fresh.ok: return
-	assert_eq(fresh.value.candidate, original, "returned candidate changes cannot poison a later admission")
-	source.scene.entry_id = "TEST.source.changed"
-	source.narrative_checkpoint.reading_session.captions.clear()
-	assert_eq(fresh.value.candidate, original, "later caller changes cannot alter an admitted candidate")
-	assert_false(RUN.validate(source).ok, "changed reading and scene inputs are checked on the next public call")
-	assert_eq(fixture.snapshot, original, "the reusable fixture remains intact")
-	assert_eq(fixture.observed_state(), live_before, "refused admission applies no gameplay consequences")
+	assert_eq(candidate, fixture.snapshot, "admission preserves the saved facts")
+	assert_true(is_same(candidate.scene, source.scene))
+	assert_true(is_same(candidate.narrative_checkpoint, source.narrative_checkpoint))
+	var edited: Dictionary = source.duplicate(true)
+	edited.scene.notification["TEST.changed"] = true
+	edited.narrative_checkpoint.reading_session.captions.clear()
+	assert_false(RUN.validate(edited).ok, "changed reading and scene inputs are checked on the next call")
+	assert_eq(candidate, fixture.snapshot, "editing a separate draft preserves the admitted candidate")
+	assert_true(RUN.validate(source).ok)
+	assert_eq(fixture.observed_state(), live_before, "validation leaves live owners unchanged")
 
 func test_compact_player_save_retains_current_caption_and_bounded_encounters() -> void:
 	if not _ready_fixture(): return
@@ -286,6 +279,7 @@ func test_warm_scene_splice_preserves_history_and_admits_exact_document_proofs()
 	if document.is_empty(): return
 	var raw_proofs: Array = document.recovery_journal.duplicate(true)
 	var normalized_proofs: Array = document.recovery_journal.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(normalized_proofs)
 	var before := _scene_canonical(document)
 	var raw_before := _scene_canonical(raw_proofs)
 	var proofs_before := _scene_canonical(normalized_proofs)
@@ -305,6 +299,7 @@ func test_warm_scene_splice_preserves_history_and_admits_exact_document_proofs()
 	assert_eq(_scene_canonical(document), before, "normalization/admission leaves caller values unchanged")
 	assert_eq(_scene_canonical(raw_proofs), raw_before)
 	assert_eq(_scene_canonical(normalized_proofs), proofs_before)
+	assert_true(outgoing.value.candidate.recovery_journal[0].snapshot.gameplay.is_read_only())
 	assert_true(is_same(outgoing.value.candidate.recovery_journal[0], normalized_proofs[0]),
 		"warm saves retain the exact admitted journal proof")
 

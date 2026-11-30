@@ -38,7 +38,7 @@ foreach ($label in $documents.Keys) {
 }
 $report = [ordered]@{
     checkout_ref = $checkoutRef
-    ablation = 'Current port and strict schema for both variants; only complete-document versus proven-journal normalization differs. Five timed samples after two warmups reuse each identical document. No timing threshold.'
+    ablation = 'Historical splice normalization versus the current complete-document normalizer. Both preserve the journal on supported Save9. Five timed samples follow two warmups on identical documents. No timing threshold.'
     source_sha256 = [ordered]@{
         checkpoint_port = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot 'scripts/application/run/SaveManagerCheckpointPort.gd') -Algorithm SHA256).Hash.ToLowerInvariant()
         document_schema = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot 'scripts/infrastructure/save/SaveDocumentSchema.gd') -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -1,6 +1,5 @@
 extends "res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd"
 
-const PERFORMANCE := preload("res://scripts/domain/minesweeper/BoardPerformance.gd")
 const _PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
 const _ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
 const _GATE_OWNER := &"causal_transaction"

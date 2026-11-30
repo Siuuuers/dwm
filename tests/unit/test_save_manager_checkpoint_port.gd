@@ -246,8 +246,8 @@ func test_committed_autosave_remembers_the_document_bundle_under_the_texts_own_g
 	assert_true(prepared.get("ok", false), JSON.stringify(prepared))
 	var candidate: Dictionary = prepared["value"]["candidate"]
 	var second_id := str(candidate["checkpoint_id"])
-	var outgoing_bundle: Dictionary = (candidate["autosave_document"] as Dictionary)["current_snapshot"]
-	((outgoing_bundle["snapshot"] as Dictionary)["gameplay"] as Dictionary)["money"] = 999
+	candidate.autosave_document = candidate.autosave_document.duplicate(true)
+	candidate.autosave_document.current_snapshot.snapshot.gameplay.money = 999
 	assert_true(wired["port"].commit(candidate).get("ok", false))
 	assert_true(wired["gate"].release(&"causal_transaction", lease["value"]["token"]).get("ok", false))
 	var written_text := FileAccess.get_file_as_string(str(wired["root"]).path_join("autosave.json"))
