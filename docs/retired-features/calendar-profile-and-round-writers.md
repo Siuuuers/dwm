@@ -10,3 +10,7 @@ The current Scene creates Gallery progress through passage completion, witnesses
 | Calendar line-only caption publication | Scene reading records the line and exact presentation variant through its checkpoint. Existing coarse line IDs retain their meaning on load and reset. The historical Skip diagnostics supply the calendar signal in their retained fixture. |
 
 The retirements change runtime producers. Existing save fields, historical Profile interpretation, and the compact Profile format introduced in [PR 660](https://github.com/Siuuuers/dwm/pull/660) continue to apply.
+
+### Calendar event dispatch
+
+Current playable Scenes issue version 2 events. The old calendar dispatcher and its live version 1 registration fixtures have been removed. The save reader still validates historical version 1 notification set and clear receipts, including their fingerprints and predecessor order. Twenty chained historical receipts rebuilt byte for byte in a comparison against the previous reader. The command-owner tests now exercise real version 2 registration, including retry and release of the mutation gate.
