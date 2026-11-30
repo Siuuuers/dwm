@@ -49,10 +49,9 @@ static func prepare_purchase(gameplay: Dictionary, item_record: Dictionary, quan
 			changes.coins = gameplay.coins - total
 		_:
 			return _fail(&"invalid_shop_currency")
-	var seen: Dictionary = {}
+	var applied_effects: Array[String] = []
 	for raw: Variant in item_record.effect_ids:
-		if typeof(raw) != TYPE_STRING or seen.has(raw): return _fail(&"invalid_shop_effect")
-		seen[raw] = true
+		if typeof(raw) != TYPE_STRING or raw in applied_effects: return _fail(&"invalid_shop_effect")
 		var effect_id: String = raw
 		if effect_id in ["pressure:-1", "pressure:-2", "pressure:-3", "pressure:-4"]:
 			var reduction: int = int(effect_id.get_slice(":", 1))
@@ -69,12 +68,13 @@ static func prepare_purchase(gameplay: Dictionary, item_record: Dictionary, quan
 			changes.minesweeper_round_floor = supportz_effect.new_round_floor
 		else:
 			return _fail(&"invalid_shop_effect")
-	if item_id == "supportz" and item_record.effect_ids != ["minesweeper:round_floor:-1"]:
+		applied_effects.append(effect_id)
+	if item_id == "supportz" and applied_effects != ["minesweeper:round_floor:-1"]:
 		return _fail(&"invalid_supportz_effect")
 	if item_id != "supportz" and not supportz_effect.is_empty(): return _fail(&"invalid_supportz_effect")
 	return {"ok": true, "code": &"ok", "value": {"gameplay": changes,
 		"purchase": {"item_id": item_id, "quantity": quantity, "currency": item_record.currency,
-			"unit_price": item_record.price, "effect_ids": item_record.effect_ids.duplicate()}}}
+			"unit_price": item_record.price, "effect_ids": applied_effects}}}
 
 
 static func _supportz_effect_valid(effect: Dictionary, current_floor: int) -> bool:
