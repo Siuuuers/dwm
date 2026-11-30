@@ -1,57 +1,57 @@
 round	label	variant	cold_open_us	repeat_write_us	changed_write_us	stage_us	flush_us
-0	challenge	baseline	4557	60	6256		
-0	challenge	baseline				540	5652
-0	challenge	compact	4371	73	10241		
-0	challenge	compact				313	4291
-0	week	baseline	52962	79	23104		
-0	week	baseline				1526	64912
-0	week	compact	51506	94	33393		
-0	week	compact				1406	50462
-1	challenge	baseline	3350	39	4243		
-1	challenge	baseline				195	3397
-1	challenge	compact	2781	44	4350		
-1	challenge	compact				324	5405
-1	week	baseline	44906	72	18827		
-1	week	baseline				1701	47373
-1	week	compact	37326	309	16760		
-1	week	compact				1530	33653
-2	challenge	baseline	3517	42	4284		
-2	challenge	baseline				201	3905
-2	challenge	compact	4528	61	5159		
-2	challenge	compact				205	4981
-2	week	baseline	53338	85	21812		
-2	week	baseline				1603	45122
-2	week	compact	36395	119	12554		
-2	week	compact				2159	34858
-3	challenge	baseline	2998	38	9056		
-3	challenge	baseline				294	5669
-3	challenge	compact	2834	44	4462		
-3	challenge	compact				204	3950
-3	week	baseline	59549	89	32311		
-3	week	baseline				2137	46038
-3	week	compact	45537	79	18150		
-3	week	compact				1813	40110
-4	challenge	baseline	3860	39	4773		
-4	challenge	baseline				178	3801
-4	challenge	compact	3184	46	4763		
-4	challenge	compact				190	4354
-4	week	baseline	44139	84	18230		
-4	week	baseline				1590	49237
-4	week	compact	37279	97	14316		
-4	week	compact				1437	34496
-5	challenge	baseline	2925	41	4623		
-5	challenge	baseline				251	4596
-5	challenge	compact	3606	127	4609		
-5	challenge	compact				218	4138
-5	week	baseline	55566	1492	29801		
-5	week	baseline				2784	75871
-5	week	compact	42242	94	16699		
-5	week	compact				1543	40440
-6	challenge	baseline	3195	49	5204		
-6	challenge	baseline				218	4554
-6	challenge	compact	3108	51	5277		
-6	challenge	compact				219	3528
-6	week	baseline	54699	209	21042		
-6	week	baseline				1835	56936
-6	week	compact	37805	92	13567		
-6	week	compact				1920	47699
+0	challenge	baseline	4557	60	6256	NA	NA
+0	challenge	baseline	NA	NA	NA	540	5652
+0	challenge	compact	4371	73	10241	NA	NA
+0	challenge	compact	NA	NA	NA	313	4291
+0	week	baseline	52962	79	23104	NA	NA
+0	week	baseline	NA	NA	NA	1526	64912
+0	week	compact	51506	94	33393	NA	NA
+0	week	compact	NA	NA	NA	1406	50462
+1	challenge	baseline	3350	39	4243	NA	NA
+1	challenge	baseline	NA	NA	NA	195	3397
+1	challenge	compact	2781	44	4350	NA	NA
+1	challenge	compact	NA	NA	NA	324	5405
+1	week	baseline	44906	72	18827	NA	NA
+1	week	baseline	NA	NA	NA	1701	47373
+1	week	compact	37326	309	16760	NA	NA
+1	week	compact	NA	NA	NA	1530	33653
+2	challenge	baseline	3517	42	4284	NA	NA
+2	challenge	baseline	NA	NA	NA	201	3905
+2	challenge	compact	4528	61	5159	NA	NA
+2	challenge	compact	NA	NA	NA	205	4981
+2	week	baseline	53338	85	21812	NA	NA
+2	week	baseline	NA	NA	NA	1603	45122
+2	week	compact	36395	119	12554	NA	NA
+2	week	compact	NA	NA	NA	2159	34858
+3	challenge	baseline	2998	38	9056	NA	NA
+3	challenge	baseline	NA	NA	NA	294	5669
+3	challenge	compact	2834	44	4462	NA	NA
+3	challenge	compact	NA	NA	NA	204	3950
+3	week	baseline	59549	89	32311	NA	NA
+3	week	baseline	NA	NA	NA	2137	46038
+3	week	compact	45537	79	18150	NA	NA
+3	week	compact	NA	NA	NA	1813	40110
+4	challenge	baseline	3860	39	4773	NA	NA
+4	challenge	baseline	NA	NA	NA	178	3801
+4	challenge	compact	3184	46	4763	NA	NA
+4	challenge	compact	NA	NA	NA	190	4354
+4	week	baseline	44139	84	18230	NA	NA
+4	week	baseline	NA	NA	NA	1590	49237
+4	week	compact	37279	97	14316	NA	NA
+4	week	compact	NA	NA	NA	1437	34496
+5	challenge	baseline	2925	41	4623	NA	NA
+5	challenge	baseline	NA	NA	NA	251	4596
+5	challenge	compact	3606	127	4609	NA	NA
+5	challenge	compact	NA	NA	NA	218	4138
+5	week	baseline	55566	1492	29801	NA	NA
+5	week	baseline	NA	NA	NA	2784	75871
+5	week	compact	42242	94	16699	NA	NA
+5	week	compact	NA	NA	NA	1543	40440
+6	challenge	baseline	3195	49	5204	NA	NA
+6	challenge	baseline	NA	NA	NA	218	4554
+6	challenge	compact	3108	51	5277	NA	NA
+6	challenge	compact	NA	NA	NA	219	3528
+6	week	baseline	54699	209	21042	NA	NA
+6	week	baseline	NA	NA	NA	1835	56936
+6	week	compact	37805	92	13567	NA	NA
+6	week	compact	NA	NA	NA	1920	47699
