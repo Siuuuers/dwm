@@ -132,3 +132,13 @@ Eight fresh Linux Godot 4.6.3 processes alternated the old and new Shop implemen
 Contacts rows display localized text. They no longer retain a second frozen copy of each message’s full presentation in node metadata. The Contacts owner retains the saved context. On a disk-backed Profile startup, storage already detaches the validated document before handing it to ProfileManager. The Profile validator can return the checked parse result directly. ProfileManager publishes the received document read-only, and subsequent caption staging preserves its original values.
 
 The runtime inventory moved from 585 to 579 literal recursive-copy sites and from 998 to 992 explicit duplicate sites overall. The board improvement changes how often an existing copy runs and therefore does not appear in either reduction.
+
+## Scene owners and calendar retirement, November 30
+
+At code revision c9d12580, literal recursive container copies under autoload, scripts and scenes fell from 579 to 347. All explicit duplicate calls, including shallow copies, fell from 992 to 762. These are source occurrences. GameState.to_save_dict also still takes a dynamic depth flag. Count the literals with `git grep -o -F '.duplicate(true)' <revision> -- autoload scripts scenes | wc -l`.
+
+The registered Scene, Profile, board and checkpoint owners now share more read-only inputs. Drift checks compare live fields with the captured checkpoint in place. Calendar-only paths retired in this batch included board startup and dating effects. Save9 inspection and backup, registered Scene play, and Shop quantity rules retain their production entry points. A stored schema-3 and schema-4 Profile attempt fixture covers reading historical ledger data after removal of its calendar writer.
+
+On Linux Godot 4.6.3 the connected apps create and fresh-process load suites passed 211 and 46 assertions at c9d12580. They verified the physical save, caption, purchase and Challenge board. The real authored week in candidate testing passed 8,024 assertions across create, load and replay, displaying 830 distinct captions on the default route. Alternate story branches and Windows export were outside that run. The short terminal test uses a separately exported fixture registration.
+
+The unchanged baseline and candidate both exhibited an older Day 7 layout fixture failure at the reduced window height. The historical journal fixture group also had 17 failures on both versions. Two calendar schedule authoring checks still refer to health effects outside the current effects vocabulary. Full CI and a game-wide timing benchmark were not run.
