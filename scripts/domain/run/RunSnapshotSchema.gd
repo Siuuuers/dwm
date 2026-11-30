@@ -38,36 +38,6 @@ static func validate(snapshot: Dictionary, owned_normalized: bool = false) -> Di
 		return validate_scene(snapshot, selected.bundle, owned_normalized)
 	return _fail(&"unsupported_schema_version", str(version))
 
-const COMMAND_RECEIPT_KEYS: Array[String] = ["kind", "request_fingerprint", "source_id", "transaction_id"]
-const COMMAND_RECEIPT_KINDS: Array[String] = ["effect_transaction", "variable_transaction"]
-
-static func _validate_command_receipts(receipts: Variant, applied_effects: Variant, applied_variables: Variant) -> String:
-	if typeof(receipts) != TYPE_DICTIONARY:
-		return "command_receipts must be an object"
-	for key: Variant in (receipts as Dictionary):
-		if typeof(key) != TYPE_STRING or str(key).is_empty():
-			return "command_receipts keys must be nonempty strings"
-		var receipt: Variant = (receipts as Dictionary)[key]
-		if typeof(receipt) != TYPE_DICTIONARY:
-			return "command receipt must be an object: " + str(key)
-		if (receipt as Dictionary).get("kind") == "scene_event":
-			continue
-		var receipt_keys: Array = (receipt as Dictionary).keys()
-		receipt_keys.sort()
-		if receipt_keys != Array(COMMAND_RECEIPT_KEYS):
-			return "command receipt keys must be exactly " + str(COMMAND_RECEIPT_KEYS)
-		if str((receipt as Dictionary)["transaction_id"]) != str(key):
-			return "command receipt key must equal its transaction_id: " + str(key)
-		if str((receipt as Dictionary)["kind"]) not in COMMAND_RECEIPT_KINDS:
-			return "unregistered command receipt kind: " + str((receipt as Dictionary)["kind"])
-		var fingerprint := str((receipt as Dictionary)["request_fingerprint"])
-		if fingerprint.length() != 64 or not fingerprint.is_valid_hex_number():
-			return "command receipt fingerprint must be lowercase sha256 hex: " + str(key)
-	var scene_events: Dictionary = SCENE_EVENT_CONTRACT.validate_receipts(receipts as Dictionary)
-	if not scene_events.get("ok", false):
-		return str(scene_events.get("code", "invalid_scene_event_receipts"))
-	return _validate_receipt_partition(receipts as Dictionary, applied_effects, applied_variables)
-
 static func _validate_receipt_partition(receipts: Dictionary, applied_effects: Variant, applied_variables: Variant) -> String:
 	if typeof(applied_effects) != TYPE_ARRAY or typeof(applied_variables) != TYPE_ARRAY:
 		return "applied transaction id sets must be arrays"
@@ -121,35 +91,6 @@ static func derive_route_restore_context(snapshot: Dictionary) -> Dictionary:
 		return _fail(&"unsupported_schema_version", str(snapshot.get("schema_version")))
 	var app_id: Variant = "minesweeper" if snapshot.desktop.board.phase == "ACTIVE_VISIBLE" else null
 	return {"ok": true, "code": &"ok", "value": {"scene": true, "active_app_id": app_id}}
-
-static func _validate_desktop(desktop: Variant) -> String:
-	if typeof(desktop) != TYPE_DICTIONARY:
-		return "desktop must be an object"
-	if desktop.size() != DESKTOP_KEYS.size() or not desktop.has_all(DESKTOP_KEYS):
-		var keys: Array = desktop.keys()
-		keys.sort()
-		return "unexpected desktop keys: " + str(keys)
-	if typeof((desktop as Dictionary)["board"]) != TYPE_DICTIONARY:
-		return "desktop.board must be an object"
-	var board_check: Dictionary = DESKTOP_BOARD_STATE.new().check_snapshot((desktop as Dictionary)["board"])
-	if not board_check.get("ok", false):
-		return str(board_check.get("message", board_check.get("code", "invalid desktop.board")))
-	if typeof((desktop as Dictionary)["consequence"]) != TYPE_DICTIONARY:
-		return "desktop.consequence must be an object"
-	var consequence_check: Dictionary = DESKTOP_CONSEQUENCE_STATE.check_state((desktop as Dictionary)["consequence"])
-	if not consequence_check.get("ok", false):
-		return str(consequence_check.get("message", consequence_check.get("code", "invalid desktop.consequence")))
-	return ""
-
-static func _validate_narrative_variables(variables: Variant) -> String:
-	if not variables is Dictionary:
-		return "narrative_variables must be an object"
-	var registered := _registered_narrative_variables()
-	for variable_id: Variant in variables:
-		if typeof(variable_id) != TYPE_STRING or str(variable_id) not in registered:
-			return "unregistered narrative variable: " + str(variable_id)
-	var primitive := validate_primitive_tree(variables, "$.gameplay.narrative_variables")
-	return "" if primitive.ok else str(primitive.message)
 
 static func _validate_transaction_ids(value: Variant, member: String) -> String:
 	if typeof(value) != TYPE_ARRAY:
@@ -773,9 +714,10 @@ static func _validate_scene_gameplay(gameplay: Variant) -> String:
 		if task not in ["complete_beginner", "complete_intermediate", "complete_expert", "no_flag_finish", "foresight_finish",
 				"perfect_beginner", "perfect_intermediate", "perfect_expert", "win_win_win"] \
 				or typeof(gameplay.minesweeper_task_rewards_claimed[task]) != TYPE_BOOL: return "invalid task reward claim"
-	var registered := _registered_narrative_variables()
-	for variable: Variant in gameplay.narrative_variables:
-		if variable not in registered: return "unregistered narrative variable"
+	if not gameplay.narrative_variables.is_empty():
+		var registered := _registered_narrative_variables()
+		for variable: Variant in gameplay.narrative_variables:
+			if variable not in registered: return "unregistered narrative variable"
 	var progress_error := _validate_scene_progress(gameplay.scene_choices, gameplay.scene_challenge_outcomes)
 	if progress_error != "": return progress_error
 	return _validate_scene_route_context(gameplay.route_context)
