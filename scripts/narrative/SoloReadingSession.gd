@@ -539,8 +539,11 @@ static func _scene_publication_serial(publication: String) -> int:
 	return int(serial) if serial != publication and serial.is_valid_int() else 0
 
 func _validate_scene_base(saved: Dictionary, entry_id: String) -> Dictionary:
-	if not TRAVERSAL.valid_scene_reading_shape(saved) or saved.entry_id != entry_id \
-			or saved.registration_sha256 != fingerprint or not catalogue.has(entry_id):
+	if not TRAVERSAL.valid_scene_reading_shape(saved): return _fail(&"reading_checkpoint_invalid")
+	return _check_scene_position(saved, entry_id)
+
+func _check_scene_position(saved: Dictionary, entry_id: String) -> Dictionary:
+	if saved.entry_id != entry_id or saved.registration_sha256 != fingerprint or not catalogue.has(entry_id):
 		return _fail(&"reading_checkpoint_invalid")
 	var prepared := _ensure_scene_programme(entry_id)
 	if not prepared.ok: return prepared

@@ -242,7 +242,7 @@ func _install_scene_control(session: RefCounted, reading: Dictionary,
 	if not traversal._same(reading, retained):
 		return _fail(&"scene_control_candidate_invalid", "exact immediate destination required")
 	var candidate_ledger: NarrativeCaptionLedger = session.ledger
-	var checked: Dictionary = session.validate_saved(retained, source.entry_id)
+	var checked: Dictionary = session._check_scene_position(retained, source.entry_id)
 	if not checked.ok: return checked
 	var captured: Dictionary = session.capture_view({})
 	if not captured.ok or not traversal._same(captured.get("value"), retained):
