@@ -415,9 +415,7 @@ static func validate_scene_new_run_candidate(candidate: Dictionary, allocation_c
 		"causal_day_instance_issuer_receipt": allocation_candidate.causal_day_instance_issuer_receipt})
 	if not consequence.ok: return consequence
 	var desktop := {"board": DESKTOP_BOARD_STATE.empty_snapshot(true), "consequence": consequence.value.state}
-	var player_board: Dictionary = DESKTOP_BOARD_STATE.project_player_state(desktop.board)
-	if not player_board.ok: return player_board
-	desktop.board = player_board.value.snapshot
+	desktop.board.erase("command_receipts")
 	if not _scene_exact_value(candidate.desktop, desktop):
 		return _fail(&"scene_initial_state_invalid", "initial desktop cannot contain prior attempts or consequences")
 	return {"ok": true, "code": &"ok"}
