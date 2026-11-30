@@ -56,9 +56,13 @@ static func _build_context(font: Font, font_size: int, palette: StringName = &"a
 		result.set_color(role, "Contacts", roles[role])
 	result.set_font("font", "Label", font)
 	result.set_font_size("font_size", "Label", font_size)
+	result.set_stylebox("focus", "ScrollContainer", focus_ring(roles.ink))
+	return result
+
+static func focus_ring(color: Color, expansion: float = 0) -> StyleBoxFlat:
 	var focus := StyleBoxFlat.new()
 	focus.bg_color = Color.TRANSPARENT
-	focus.border_color = roles.ink
+	focus.border_color = color
 	focus.set_border_width_all(2)
-	result.set_stylebox("focus", "ScrollContainer", focus)
-	return result
+	focus.set_expand_margin_all(expansion)
+	return focus

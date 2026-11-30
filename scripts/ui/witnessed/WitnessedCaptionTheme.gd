@@ -26,9 +26,7 @@ static func build(locale: String, text_percent: int, palette: String,
 	result.set_color(&"font_shadow_color", &"RichTextLabel", Color.TRANSPARENT)
 	result.set_color(&"font_outline_color", &"RichTextLabel", Color(0.05, 0.05, 0.05, 0.9))
 	result.set_constant(&"outline_size", &"RichTextLabel", 2)
-	var leaf := StyleBoxEmpty.new()
-	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		leaf.set_content_margin(side, 16)
+	var leaf := caption_padding()
 	result.set_stylebox(&"normal", &"RichTextLabel", leaf)
 	result.set_stylebox(&"focus", &"RichTextLabel", StyleBoxEmpty.new())
 	for variation: StringName in [&"WitnessedPrevious", &"WitnessedOldest"]:
@@ -58,3 +56,8 @@ static func build(locale: String, text_percent: int, palette: String,
 	for state: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
 		result.set_stylebox(state, &"VScrollBar", thumb)
 	return result
+
+static func caption_padding() -> StyleBoxEmpty:
+	var padding := StyleBoxEmpty.new()
+	padding.set_content_margin_all(16)
+	return padding

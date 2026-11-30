@@ -173,18 +173,8 @@ func _apply_app_colours() -> void:
 		style.content_margin_left = 12
 		style.content_margin_right = 12
 		theme.set_stylebox(state, "Button", style)
-	var button_focus := StyleBoxFlat.new()
-	button_focus.bg_color = Color.TRANSPARENT
-	button_focus.border_color = theme.get_color("ink", "Contacts")
-	button_focus.set_border_width_all(2)
-	button_focus.expand_margin_left = 4
-	button_focus.expand_margin_right = 4
-	button_focus.expand_margin_top = 4
-	button_focus.expand_margin_bottom = 4
-	theme.set_stylebox("focus", "Button", button_focus)
-	var bar_focus := button_focus.duplicate() as StyleBoxFlat
-	bar_focus.border_color = gold
-	_hide_button.add_theme_stylebox_override("focus", bar_focus)
+	theme.set_stylebox("focus", "Button", CONTACTS_THEME.focus_ring(theme.get_color("ink", "Contacts"), 4))
+	_hide_button.add_theme_stylebox_override("focus", CONTACTS_THEME.focus_ring(gold, 4))
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 		theme.set_color(state, "Button", bone)
 	_title_label.add_theme_color_override("font_color", bone)

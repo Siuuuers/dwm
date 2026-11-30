@@ -86,7 +86,8 @@ static func confirmation_theme(source: Theme, font_size: int, large_targets: boo
 	var paper_color := color_from_theme(source, &"paper")
 	var paper_ink_color := color_from_theme(source, &"paper_ink")
 	var ink_color := color_from_theme(source, &"ink")
-	var result := source.duplicate() as Theme
+	var result := Theme.new()
+	result.default_font = source.default_font
 	result.default_font_size = font_size
 	var panel := box(paper_color, paper_ink_color, 2)
 	panel.content_margin_left = 24
