@@ -120,7 +120,8 @@ func _show(fixture: Dictionary) -> void:
 	check(desktop.configure_contacts(contact_port, locale, profile, host, day).get("ok", false), fixture.name + ": live day configured")
 	await settle()
 	check(angela.size.x == before_width, fixture.name + ": live presentation changes preserve divider width")
-	check(desktop.theme != before_theme, fixture.name + ": desktop replaced its live theme")
+	if fixture.name in ["wide-en100", "narrow-en100", "wide-zh-HK150"]:
+		check(desktop.theme == before_theme, fixture.name + ": resizing or reapplying the same preferences reuses the theme")
 	if fixture.name in ["narrow-en150-high-contrast", "wide-en100-day7", "wide-en100-day7-high-contrast"]:
 		check(desktop.theme.get_color("face", "Desktop") != before_theme.get_color("face", "Desktop"), fixture.name + ": live palette/day change is observable at unchanged width")
 	_check_geometry(fixture)
