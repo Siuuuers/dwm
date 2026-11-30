@@ -4,7 +4,7 @@ extends RefCounted
 const VIEW := preload("res://tests/support/retained/ScheduleViewState.gd")
 const CONSEQUENCE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
 const BOARD := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
-const RULES := preload("res://scripts/domain/relationship/ProvisionalProgressionRules.gd")
+const GAME := preload("res://autoload/GameState.gd")
 
 var _game: Object
 var _issuer: Object
@@ -75,8 +75,8 @@ func _prepare_day(plan: Dictionary) -> Dictionary:
 	if not committed.get("ok", false): return committed
 	var allocation: Dictionary = committed.value.day_advance_identity_receipt
 	var gameplay: Dictionary = _game.capture_new_day_gameplay()
-	gameplay.stats["health"] = RULES.HOSPITAL_RECOVERY.health
-	gameplay.stats["pressure"] = RULES.HOSPITAL_RECOVERY.pressure
+	gameplay.stats["health"] = GAME.HOSPITAL_RECOVERY.health
+	gameplay.stats["pressure"] = GAME.HOSPITAL_RECOVERY.pressure
 	gameplay["condition_effects_today"] = []
 	gameplay["condition_streak_days"] = 0
 	gameplay["condition_resolved_day"] = 0

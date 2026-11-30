@@ -83,7 +83,7 @@ const _RUN_LIFECYCLE_SCRIPT := preload("res://scripts/domain/run/RunLifecycle.gd
 const _DESKTOP_BOARD_STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const _DESKTOP_CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
 const _CONTACT_INVITATION_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-const _PROVISIONAL_RELATIONSHIP_RULES := preload("res://scripts/domain/relationship/ProvisionalProgressionRules.gd")
+const HOSPITAL_RECOVERY := {"pressure": 3, "health": 6}
 const _NOTE_PURCHASE_RULES := preload("res://scripts/domain/shop/RunNotePurchaseRules.gd")
 
 var _run_lifecycle: RefCounted = _RUN_LIFECYCLE_SCRIPT.new()
@@ -570,9 +570,9 @@ func apply_hospital_recovery_and_advance_day() -> bool:
 	var resolution: Dictionary = route_context.get("provisional_hospital_resolution", {})
 	var recovery: Dictionary = resolution.get("recovery", {})
 	set_stat(STAT_HEALTH, int(recovery.get("health",
-		_PROVISIONAL_RELATIONSHIP_RULES.HOSPITAL_RECOVERY["health"])))
+		HOSPITAL_RECOVERY["health"])))
 	set_stat(STAT_PRESSURE, int(recovery.get("pressure",
-		_PROVISIONAL_RELATIONSHIP_RULES.HOSPITAL_RECOVERY["pressure"])))
+		HOSPITAL_RECOVERY["pressure"])))
 	pending_hospital = false
 	condition_streak_days = 0
 	condition_resolved_day = 0
@@ -1788,7 +1788,7 @@ func validate_scene_challenge_command(command: Dictionary, bundle: Dictionary) -
 	if not _matches_scene_challenge_command(command, current.value.command) \
 			or (not is_same(bundle, current.value.bundle) and not _SCENE_EVENT._equal(bundle, current.value.bundle)):
 		return _transaction_failure(&"scene_challenge_command_refused", "")
-	return {"ok": true}
+	return {"ok": true, "value": current.value.command}
 
 var _scene_live_closures: Dictionary = {}
 

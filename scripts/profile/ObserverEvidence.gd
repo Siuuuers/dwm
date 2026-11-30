@@ -1,6 +1,19 @@
 extends RefCounted
 
-const RULES := preload("res://scripts/domain/relationship/ProvisionalProgressionRules.gd")
+const OBSERVER_WITHHOLDING_MS := 15000
+const OBSERVER_ATOMS := {
+	"priscilla": {"entry_id": "dating.solo.priscilla.day2.pre_challenge",
+		"presentation_atom_id": "atom.observer.priscilla.day2.verification",
+		"line_id": "line.observer.priscilla.day2.verification",
+		"comparison_key": "priscilla.day2.key_return",
+		"original_text": "Priscilla: I returned the key yesterday.",
+		"counterpart_text": "Priscilla: I have never returned that key."},
+	"lavinia": {"entry_id": "dating.solo.lavinia.day2.pre_challenge",
+		"presentation_atom_id": "atom.observer.lavinia.day2.restraint",
+		"line_id": "line.observer.lavinia.day2.restraint", "comparison_key": "",
+		"original_text": "Lavinia: Leave the cup. I can reach it."},
+}
+
 const COMMON := ["comparison_key", "entry_id", "kind", "line_id", "playback_token", "presentation_atom_id", "receipt_id", "run_id"]
 
 const KIND_FIELDS := {"capture": ["text_variant"], "verification": ["capture_receipt_id"],
@@ -31,7 +44,7 @@ static func validate_receipt(receipt: Dictionary) -> Dictionary:
 		if not receipt[key] is String or (receipt[key].is_empty() and key != "comparison_key"):
 			return _fail("Observer receipt identities must be Strings")
 	var scope := "lavinia" if kind == "restraint" else "priscilla"
-	var atom: Dictionary = RULES.OBSERVER_ATOMS[scope]
+	var atom: Dictionary = OBSERVER_ATOMS[scope]
 	for key: String in ["entry_id", "line_id", "presentation_atom_id", "comparison_key"]:
 		if receipt[key] != atom[key]: return _fail("Observer source is not registered")
 	if kind == "capture" and receipt.text_variant != "original": return _fail("Unknown captured line variant")
@@ -39,7 +52,7 @@ static func validate_receipt(receipt: Dictionary) -> Dictionary:
 		return _fail("Verification requires a capture receipt")
 	if kind == "restraint":
 		if not receipt.window_id is String or receipt.window_id.is_empty() \
-				or typeof(receipt.duration_ms) != TYPE_INT or receipt.duration_ms != RULES.OBSERVER_WITHHOLDING_MS \
+				or typeof(receipt.duration_ms) != TYPE_INT or receipt.duration_ms != OBSERVER_WITHHOLDING_MS \
 				or typeof(receipt.intervened) != TYPE_BOOL or receipt.intervened:
 			return _fail("Restraint requires its completed unintervened window")
 	return {"ok": true}

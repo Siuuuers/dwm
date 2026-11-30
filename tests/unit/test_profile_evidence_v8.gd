@@ -2,7 +2,6 @@ extends "res://addons/gut/test.gd"
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const OBSERVER := preload("res://scripts/profile/ObserverEvidence.gd")
-const RULES := preload("res://scripts/domain/relationship/ProvisionalProgressionRules.gd")
 const DECK := preload("res://scripts/domain/relationship/PairDeckDraw.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const OPS := preload("res://tests/support/FakeFileOps.gd")
@@ -15,7 +14,7 @@ class RejectingStorage extends "res://scripts/infrastructure/storage/JsonFileSto
 		return super.write_atomic(path, text, validator, keep_backup)
 
 func _receipt(kind: String, run_id: String = "run-a") -> Dictionary:
-	var atom: Dictionary = RULES.OBSERVER_ATOMS["lavinia" if kind == "restraint" else "priscilla"]
+	var atom: Dictionary = OBSERVER.OBSERVER_ATOMS["lavinia" if kind == "restraint" else "priscilla"]
 	var receipt := {"kind": kind, "run_id": run_id, "receipt_id": run_id + ":" + kind,
 		"entry_id": atom.entry_id, "line_id": atom.line_id, "presentation_atom_id": atom.presentation_atom_id,
 		"comparison_key": atom.comparison_key, "playback_token": "canonical-token"}
@@ -23,7 +22,7 @@ func _receipt(kind: String, run_id: String = "run-a") -> Dictionary:
 	elif kind == "verification": receipt["capture_receipt_id"] = "run-a:capture"
 	else:
 		receipt["window_id"] = run_id + ":window"
-		receipt["duration_ms"] = RULES.OBSERVER_WITHHOLDING_MS
+		receipt["duration_ms"] = OBSERVER.OBSERVER_WITHHOLDING_MS
 		receipt["intervened"] = false
 	return receipt
 
