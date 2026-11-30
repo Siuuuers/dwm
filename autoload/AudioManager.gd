@@ -935,12 +935,11 @@ func _latch_consumer_fatal(phase: StringName, result: Dictionary) -> void:
 		"source": "AudioManager",
 		"phase": String(phase),
 		"code": String(result.get("code", &"audio_consumer_failure")),
-		"details": result,
 	}
 	if _mutation_gate != null:
-		var gate_failure := failure.duplicate()
-		gate_failure["details"] = {"cause_code": String(failure.code)}
-		_mutation_gate.call(&"latch_fatal", gate_failure)
+		failure["details"] = {"cause_code": failure.code}
+		_mutation_gate.call(&"latch_fatal", failure)
+	failure["details"] = result
 	var warning := _failure(&"audio_runtime_indeterminate")
 	warning["fatal"] = true
 	warning["details"] = failure

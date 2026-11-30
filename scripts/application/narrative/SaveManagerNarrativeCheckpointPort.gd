@@ -4,7 +4,6 @@ extends RefCounted
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const READING_NEXT := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
-const BOARD_STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 
 const REAL_PORT_METHODS := ["preview_checkpoint_id", "capture", "prepare", "commit", "rollback"]
 const PROVIDER_KEYS := ["active_app_id", "audio_context", "content_version", "narrative_checkpoint", "route_id", "snapshot_input"]
@@ -474,14 +473,19 @@ func _scene_route_candidate_valid(candidate: Dictionary, input: Dictionary, chec
 	if typeof(snapshot.get("schema_version")) != TYPE_INT or snapshot.schema_version != 9 \
 			or snapshot.get("route_id") != "scene" or typeof(candidate.autosave_document.get("schema_version")) != TYPE_INT \
 			or candidate.autosave_document.schema_version != 9: return false
-	if not input.desktop.get("board") is Dictionary: return false
-	var player_board: Dictionary = BOARD_STATE.project_player_state(input.desktop.board)
-	if not player_board.ok: return false
-	var expected_desktop: Dictionary = input.desktop.duplicate()
-	expected_desktop.board = player_board.value.snapshot
-	for key: String in ["lifecycle", "gameplay", "contacts", "desktop", "scene"]:
-		var expected: Variant = expected_desktop if key == "desktop" else input[key]
-		if not snapshot.has(key) or _fingerprint(snapshot[key]) != _fingerprint(expected): return false
+	if not snapshot.get("desktop") is Dictionary or not _exact_keys(input.desktop, ["board", "consequence"]) \
+			or not _exact_keys(snapshot.desktop, ["board", "consequence"]):
+		return false
+	var live: Variant = input.desktop.board
+	var saved: Variant = snapshot.desktop.board
+	if not live is Dictionary or not live.get("settled_inspection") is bool or not live.get("command_receipts") is Dictionary \
+			or not saved is Dictionary or saved.size() != live.size() - 1 or saved.has("command_receipts"):
+		return false
+	for key: Variant in saved:
+		if not live.has(key) or not _same_checkpoint_value(saved[key], live[key]): return false
+	if not _same_checkpoint_value(snapshot.desktop.consequence, input.desktop.consequence): return false
+	for key: String in ["lifecycle", "gameplay", "contacts", "scene"]:
+		if not snapshot.has(key) or not _same_checkpoint_value(snapshot[key], input[key]): return false
 	for key: String in ["command_receipts", "applied_effect_transaction_ids", "applied_variable_transaction_ids"]:
 		if snapshot.has(key): return false
 	return not _scene_candidate_reference(candidate, checkpoint).is_empty()
@@ -771,6 +775,10 @@ func _call_narrative(transaction_id: String, source_id: String, checkpoint_kind:
 	if typeof(value) != TYPE_DICTIONARY or typeof((value as Dictionary).get("narrative_checkpoint")) != TYPE_DICTIONARY:
 		return _fail(&"narrative_provider_failed", "provider returned no narrative_checkpoint")
 	return {"ok": true, "value": {"narrative_checkpoint": value.narrative_checkpoint}}
+
+
+func _same_checkpoint_value(left: Variant, right: Variant) -> bool:
+	return is_same(left, right) or _fingerprint(left) == _fingerprint(right)
 
 
 func _fingerprint(value: Variant) -> String:
