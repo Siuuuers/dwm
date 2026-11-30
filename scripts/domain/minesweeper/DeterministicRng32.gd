@@ -59,10 +59,12 @@ func sample_bounded(exclusive_max: int) -> Dictionary:
 func capture() -> Dictionary:
 	if not _seeded:
 		return _fail(&"rng_not_seeded", "seed() must be called before capture()", {})
-	return {"ok": true, "code": &"ok", "value": {
+	var state := {
 		"algorithm": ALGORITHM, "stream_id": _stream_id, "nonce": _nonce,
 		"state": _state, "draw_count": _draw_count,
-	}, "receipt": {}}
+	}
+	state.make_read_only()
+	return {"ok": true, "code": &"ok", "value": state, "receipt": {}}
 
 
 func prepare_restore(state: Dictionary) -> Dictionary:

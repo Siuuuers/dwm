@@ -9,7 +9,7 @@ var _identity_issuer: Object = null
 func configure(game_state: Object, identity_issuer: Object) -> Dictionary:
 	if game_state == null or identity_issuer == null:
 		return _fail(&"invalid_contact_command_port_configuration", "both dependencies are required")
-	var required := ["configure_identity_issuer", "open_contact", "preview_open_contact", "capture_scene_contact_context"]
+	var required := ["configure_identity_issuer", "open_contact", "capture_scene_contact_context"]
 	for method: String in required:
 		if not game_state.has_method(method):
 			return _fail(&"invalid_contact_game_state", "missing " + method)
@@ -110,18 +110,18 @@ func _scene_open_owned(friend_id: String, guard: Callable) -> Dictionary:
 	var issued := _scene_issue()
 	if not issued.ok: return issued
 	var value: Dictionary = issued.value
-	var preview: Variant = _game_state.call(&"preview_open_contact", friend_id, value.token, value.issuer_receipt)
-	if not preview is Dictionary or not preview.get("ok", false):
-		return preview if preview is Dictionary else _fail(&"contact_preview_malformed", "")
+	var result: Variant = _game_state.open_contact(friend_id, value.token, value.issuer_receipt,
+		_admit_contact_read.bind(guard, prior.value))
+	return result if result is Dictionary else _fail(&"contact_command_result_malformed", "")
+
+func _admit_contact_read(preview: Dictionary, guard: Callable, source: Dictionary) -> Dictionary:
 	if guard.is_valid():
 		var admitted: Variant = guard.call(preview)
 		if not admitted is Dictionary or not admitted.get("ok", false):
 			return admitted if admitted is Dictionary else _fail(&"contact_content_guard_malformed", "")
 	var current := _scene_context()
-	if not current.ok or not _SCENE_STATE._s_equal(current.value, prior.value): return _fail(&"contact_preview_stale", "")
-	var result: Variant = _game_state.call(&"open_contact", friend_id, value.token, value.issuer_receipt)
-	if not result is Dictionary: return _fail(&"contact_command_result_malformed", "")
-	return result
+	if not current.ok or not _SCENE_STATE._s_equal(current.value, source): return _fail(&"contact_preview_stale", "")
+	return {"ok": true}
 
 func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String = "en") -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
@@ -154,7 +154,7 @@ func _prepare_scene_reply_owned(friend_id: String, reply_id: String, locale: Str
 			"incoming_message_id", "locale", "context", "rendered_line", "live_session"]) \
 			or command.command_id != value.token or not _SCENE_STATE._s_equal(command.command_issuer_receipt, value.issuer_receipt) \
 			or command.friend_id != friend_id or command.reply_id != reply_id or command.locale != locale \
-			or not command.rendered_line is Dictionary or not _scene_command_equal(command, command) \
+			or not command.rendered_line is Dictionary or not _scene_command_data_valid(command) \
 			or not _SCENE_STATE._s_equal(command.context, prior.value) \
 			or not _scene_command_live(command): return _fail(&"ordinary_preview_malformed", "")
 	var choices := _SCENE_STATE.scene_reply_choices(_game_state.get("contacts"), friend_id, locale, command.context.registration_sha256)
@@ -177,7 +177,7 @@ func acknowledge_ordinary_reply(command: Dictionary, rendered_line: Dictionary) 
 	return result
 
 func _acknowledge_scene_reply_owned(command: Dictionary, rendered_line: Dictionary) -> Dictionary:
-	if not _ordinary_completed.is_empty() and _scene_command_equal(_ordinary_completed.command, command) \
+	if not _ordinary_completed.is_empty() and _scene_command_equal(command, _ordinary_completed.command) \
 			and _SCENE_STATE._s_equal(rendered_line, command.get("rendered_line")):
 		var live: Variant = _game_state.call(&"validate_live_session", command.live_session)
 		return _ordinary_completed.result if live is Dictionary and live.get("ok", false) else _fail(&"scene_contact_session_stale", "")
@@ -205,10 +205,11 @@ func _scene_command_live(command: Dictionary) -> bool:
 	var context := _scene_context()
 	return context.get("ok", false) and _SCENE_STATE._s_equal(context.value, command.context)
 
-static func _scene_command_equal(a: Dictionary, b: Dictionary) -> bool:
-	if not a.has("live_session") or not b.has("live_session") or a.live_session != b.live_session: return false
-	var left: Dictionary = a.duplicate()
-	var right: Dictionary = b.duplicate()
-	left.erase("live_session")
-	right.erase("live_session")
-	return _SCENE_STATE._s_equal(left, right)
+static func _scene_command_equal(command: Dictionary, held: Dictionary) -> bool:
+	return _scene_command_data_valid(command) and command == held
+
+static func _scene_command_data_valid(command: Dictionary) -> bool:
+	for key: Variant in command:
+		if key == "live_session": continue
+		if typeof(key) != TYPE_STRING or not _SCENE_STATE._s_json(command[key], 1): return false
+	return command.has("live_session")

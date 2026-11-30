@@ -315,12 +315,12 @@ func test_old_capture_cleanup_cannot_clear_a_newer_opening_guard() -> void:
 	var controller: RefCounted = f.content.get_controller()
 	# These are issued-operation tokens in the real controller's settlement set;
 	# physical audio behavior is covered by the Menu lifecycle suites.
-	var first: RefCounted = controller._begin_preview_operation()
+	var first: int = controller._begin_preview_operation()
 	f.sheet.begin_capture("game_quick_save", "keyboard")
 	f.content.select_category("audio")
 	f.content.select_category("controls")
 	await _start(f)
-	var second: RefCounted = controller._begin_preview_operation()
+	var second: int = controller._begin_preview_operation()
 	f.sheet.begin_capture("game_quick_load", "keyboard")
 	controller._finish_preview_operation(first)
 	await _settle()

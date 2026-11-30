@@ -6,7 +6,7 @@ const CAPABILITY := preload("res://scripts/domain/minesweeper/MinesweeperCapabil
 
 func _prepare(gameplay: Dictionary, item_record: Dictionary, quantity: Variant,
 		supportz_effect: Dictionary = {}) -> Dictionary:
-	return RULES.apply_to_candidate(gameplay.duplicate(true), item_record, quantity, supportz_effect)
+	return RULES.prepare_purchase(gameplay, item_record, quantity, supportz_effect)
 
 func _gameplay() -> Dictionary:
 	return {"money": 100, "coins": 10, "stats": {"pressure": 3}, "inventory": {},
@@ -43,7 +43,8 @@ func test_pressure_purchase_is_detached_and_debits_the_catalogue_price() -> void
 	assert_eq(result.value.gameplay.stats.pressure, 0)
 	assert_eq(result.value.purchase, {"item_id": "wine", "quantity": 2, "currency": item.currency,
 		"unit_price": item.price, "effect_ids": item.effect_ids})
-	result.value.gameplay.untouched.append("changed")
+	assert_false(result.value.gameplay.has("untouched"))
+	result.value.gameplay.stats.pressure = 7
 	result.value.purchase.effect_ids.append("changed")
 	assert_eq(before, original)
 	assert_eq(item, original_item)
@@ -71,7 +72,7 @@ func test_coin_purchase_and_owned_capability() -> void:
 	assert_eq(accepted.value.gameplay.coins, 0)
 	assert_eq(accepted.value.gameplay.inventory.debug_key, 1)
 	accepted.value.gameplay.coins = 10
-	assert_false(_prepare(accepted.value.gameplay, item, 1).ok)
+	assert_false(_prepare(state.merged(accepted.value.gameplay, true), item, 1).ok)
 
 func test_repeatable_batch_cap_is_not_a_lifetime_counter() -> void:
 	var state: Dictionary = _gameplay()
@@ -80,7 +81,7 @@ func test_repeatable_batch_cap_is_not_a_lifetime_counter() -> void:
 	var item: Dictionary = _item("wine")
 	var result: Dictionary = _prepare(state, item, item.max_purchases)
 	assert_true(result.ok)
-	if result.ok: assert_eq(result.value.gameplay.shop_purchase_counts, state.shop_purchase_counts)
+	if result.ok: assert_false(result.value.gameplay.has("shop_purchase_counts"))
 	assert_false(_prepare(state, item, item.max_purchases + 1).ok)
 
 func test_invalid_quantities_and_overflow_refuse_without_mutation() -> void:
@@ -126,8 +127,8 @@ func test_supportz_uses_existing_prepared_effect_and_preserves_other_state() -> 
 	if not result.ok: return
 	assert_eq(result.value.gameplay.minesweeper_round_floor, -1)
 	assert_eq(result.value.gameplay.money, state.money - _item("supportz").price)
-	assert_eq(result.value.gameplay.inventory, state.inventory)
-	assert_eq(result.value.gameplay.shop_purchase_counts, state.shop_purchase_counts)
+	assert_false(result.value.gameplay.has("inventory"))
+	assert_false(result.value.gameplay.has("shop_purchase_counts"))
 	assert_eq(state, original)
 	assert_false(_prepare(state, _item("supportz"), 1).ok)
 	assert_false(_prepare(state, _item("supportz"), 2, effect).ok)
@@ -178,8 +179,8 @@ func test_cosmetic_ownership_is_once_per_run_and_does_not_unlock_notes() -> void
 		if not result.ok: continue
 		assert_eq(result.value.gameplay.money, 55)
 		assert_eq(result.value.gameplay.inventory, {item_id: 1})
-		assert_eq(result.value.gameplay.stats, state.stats)
-		assert_eq(result.value.gameplay.shop_purchase_counts, state.shop_purchase_counts)
-		assert_false(_prepare(result.value.gameplay, item, 1).ok, "second purchase refused")
+		assert_false(result.value.gameplay.has("stats"))
+		assert_false(result.value.gameplay.has("shop_purchase_counts"))
+		assert_false(_prepare(state.merged(result.value.gameplay, true), item, 1).ok, "second purchase refused")
 		assert_false(_prepare(state, item, 2).ok, "one item per purchase")
 		assert_true(_prepare(_gameplay(), item, 1).ok, "fresh run owns none")

@@ -146,11 +146,11 @@ func test_commit_current_boundary_duplicate_returns_stored_receipt() -> void:
 	var context: RefCounted = pair[1]
 	var request := {"boundary_id": "timeline:T:start", "checkpoint_kind": &"timeline_start", "narrative_checkpoint": _start_checkpoint()}
 	var first: Dictionary = port.commit_current_boundary(request)
-	first.receipt.boundary_id = "caller edit"
+	assert_true(first.receipt.is_read_only())
 	context.provider_order.clear()
 	var second: Dictionary = port.commit_current_boundary(request)
 	assert_eq(second.receipt.boundary_id, request.boundary_id)
-	second.receipt.clear()
+	assert_same(first.receipt, second.receipt)
 	assert_eq(port.commit_current_boundary(request).receipt.boundary_id, request.boundary_id)
 	assert_true(second.get("ok", false), str(second))
 	assert_true(second["value"]["duplicate"], "identical boundary is a duplicate")
@@ -362,8 +362,7 @@ func test_scene_event_autosaves_supplied_snapshot_without_provider_or_cache() ->
 	assert_eq(context.policy, {"kind": &"autosave", "reason": &"automatic"})
 	assert_eq(context.provider_order, ["route_id", "active_app_id", "audio_context", "content_version"])
 	assert_true(str(context.calls[1]).begins_with("prepare:safe_marker:"))
-	snapshot.command_receipts.clear()
-	assert_false(context.inputs.snapshot_input.command_receipts.is_empty(), "prepared input is detached")
+	assert_true(snapshot.command_receipts.is_read_only())
 	port.commit_scene_event(snapshot, _scene_checkpoint())
 	assert_eq(context.calls.count("commit"), 2, "receipt idempotence belongs to the caller, not a port cache")
 

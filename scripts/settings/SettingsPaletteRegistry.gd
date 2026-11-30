@@ -155,4 +155,4 @@ static func resolve(palette_id: StringName, high_contrast: bool, colour_preset: 
 	var key := "%s/%s/%s" % [String(palette_id), contrast, colour_preset]
 	if not TUPLES.has(key):
 		return {}
-	return TUPLES[key].duplicate()
+	return TUPLES[key]

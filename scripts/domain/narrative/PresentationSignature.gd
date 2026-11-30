@@ -72,14 +72,12 @@ static func _dating_signature(record: Dictionary, fields: Dictionary, post: bool
 		var reasons: Variant = record.get("perfect_reasons")
 		if outcome not in ["exploded", "cleared", "perfect"] or not reasons is Array:
 			return _fail("invalid_dating_presentation_result")
-		var ordered: Array = reasons.duplicate()
-		ordered.sort()
-		if ordered != reasons or (outcome == "perfect") != (not reasons.is_empty()) \
+		if (outcome == "perfect") != (not reasons.is_empty()) \
 				or (reasons.has("efficiency_gt_100") and reasons.has("efficiency_gte_100")):
 			return _fail("invalid_dating_presentation_result")
 		var previous := ""
 		for reason: Variant in reasons:
-			if reason not in ["efficiency_gt_100", "efficiency_gte_100", "no_flag"] or reason == previous:
+			if reason not in ["efficiency_gt_100", "efficiency_gte_100", "no_flag"] or str(reason) <= previous:
 				return _fail("invalid_dating_presentation_result")
 			previous = reason
 		projected["board_result"] = outcome

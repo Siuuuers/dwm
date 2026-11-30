@@ -50,7 +50,8 @@ var _records: Dictionary = EMPTY_RECORDS:
 	set(value):
 		preload("res://scripts/domain/ReadOnlyData.gd").freeze(value)
 		_records = value
-var _active_players := {&"music": &"MusicA", &"ambience": &"AmbienceA"}
+var _music_player := &"MusicA"
+var _ambience_player := &"AmbienceA"
 var _settings := EMPTY_SETTINGS
 var _scene_streams: Dictionary = {}
 var _pool_play_sequence := {&"SFX": {}, &"UI": {}, &"Voice": {}}
@@ -207,7 +208,8 @@ func begin_suspend(handle: Dictionary) -> Dictionary:
 			_latch_consumer_fatal(&"pause_begin", _failure(&"audio_runtime_indeterminate"))
 			return _lifecycle_failure(&"audio_runtime_indeterminate")
 		return _lifecycle_failure(_port_failure_code(suspended, &"audio_suspend_failed"))
-	_pause_handle = handle.duplicate()
+	handle.make_read_only()
+	_pause_handle = handle
 	_pause_frontier_id = "audio:%s:%d" % [handle.handle_id, int(handle.generation)]
 	return _lifecycle_success({"frontier_id": _pause_frontier_id})
 
@@ -296,8 +298,9 @@ func _play_cue(cue_id: String, record: Dictionary, stream: AudioStream = null) -
 	_play_sequence += 1
 	play_sequences[player_id] = _play_sequence
 	var receipt := {"cue_id": cue_id, "bus": bus, "player_slot": cursor}
-	sfx_requested.emit(cue_id, receipt.duplicate())
-	return {"ok": true, "code": &"ok", "value": receipt, "receipt": receipt.duplicate()}
+	receipt.make_read_only()
+	sfx_requested.emit(cue_id, receipt)
+	return {"ok": true, "code": &"ok", "value": receipt, "receipt": receipt}
 
 
 func get_music_context_id() -> String:
@@ -363,15 +366,16 @@ func prepare_semantic_restore(snapshot: Dictionary, prepared_profile: Dictionary
 	if not _valid_prepared_audio(audio):
 		return _failure(&"invalid_restore_plan")
 	if not _supports_output_mode(audio.output_mode): return _failure(&"unsupported_audio_output_mode")
-	var plan := {"audio": audio.duplicate()}
+	var plan := {"audio": audio}
 	if snapshot.get("kind") == "scene_audio":
 		var prepared: Dictionary = _prepare_scene_output(validated.value)
 		if not prepared.get("ok", false): return prepared
 		plan["snapshot"] = prepared.value.snapshot
 		plan["scene_audio_mode"] = scene_audio_mode
 	else:
-		plan["snapshot"] = {"music_context_id": snapshot.music_context_id, "music_context": snapshot.music_context.duplicate(),
-			"ambience_context_id": snapshot.ambience_context_id, "ambience_context": {}}
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(snapshot)
+		plan["snapshot"] = snapshot
+	audio.make_read_only()
 	return {"ok": true, "code": &"ok", "value": plan, "receipt": {}}
 
 
@@ -492,7 +496,8 @@ func _install_scene_output(prepared: Dictionary, restoring: bool, fade_seconds: 
 		if not result.get("ok", false): return result
 	_semantic = prepared.snapshot
 	_records = EMPTY_RECORDS if prepared.record == null else EMPTY_RECORDS.merged({channel: prepared.record}, true)
-	_active_players = {&"music": MUSIC_PLAYERS[0], &"ambience": AMBIENCE_PLAYERS[0]}
+	_music_player = MUSIC_PLAYERS[0]
+	_ambience_player = AMBIENCE_PLAYERS[0]
 	if prepared.missing_media:
 		_warn_missing(str(prepared.record.asset.asset_id))
 	return {"ok": true}
@@ -502,7 +507,7 @@ func _transition_scene_music(prepared: Dictionary, fade_seconds: float) -> Dicti
 	var operations: Array = [[&"kill_tween", [&"music"]], [&"kill_tween", [&"ambience"]]]
 	for player: StringName in AMBIENCE_PLAYERS:
 		operations.append([&"stop_and_clear", [player]])
-	var old_player: StringName = _active_players[&"music"]
+	var old_player: StringName = _music_player
 	var new_player: StringName = MUSIC_PLAYERS[1] if old_player == MUSIC_PLAYERS[0] else MUSIC_PLAYERS[0]
 	var tracks: Array[Dictionary] = []
 	if prepared.stream != null:
@@ -525,7 +530,7 @@ func _transition_scene_music(prepared: Dictionary, fade_seconds: float) -> Dicti
 		if not result.ok: return result
 	_semantic = prepared.snapshot
 	_records = EMPTY_RECORDS if prepared.record == null else EMPTY_RECORDS.merged({&"music": prepared.record}, true)
-	if prepared.stream != null: _active_players[&"music"] = new_player
+	if prepared.stream != null: _music_player = new_player
 	if prepared.missing_media: _warn_missing(str(prepared.record.asset.asset_id))
 	return {"ok": true}
 
@@ -543,7 +548,7 @@ func capture_restore_state() -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {
 		"snapshot": get_semantic_audio_context(), "settings": _settings,
 		"runtime": captured["value"],
-		"records": _records, "active_players": _active_players.duplicate(),
+		"records": _records, "music_player": _music_player, "ambience_player": _ambience_player,
 	}, "receipt": {}}
 
 
@@ -595,9 +600,11 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 
 func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	var source: Dictionary = backup if not backup.is_empty() else _restore_backup
-	for member: String in ["snapshot", "settings", "runtime", "records", "active_players"]:
+	for member: String in ["snapshot", "settings", "runtime", "records"]:
 		if typeof(source.get(member)) != TYPE_DICTIONARY:
 			return _failure(&"invalid_restore_backup")
+	if source.get("music_player") not in MUSIC_PLAYERS or source.get("ambience_player") not in AMBIENCE_PLAYERS:
+		return _failure(&"invalid_restore_backup")
 	var restored: Dictionary = _playback_port.call(&"restore_runtime", source["runtime"])
 	if not restored.get("ok", false):
 		_latch_consumer_fatal(&"restore_rollback", restored)
@@ -607,7 +614,8 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	_semantic = source["snapshot"]
 	_settings = source["settings"]
 	_records = source["records"]
-	_active_players = source["active_players"].duplicate()
+	_music_player = source.music_player
+	_ambience_player = source.ambience_player
 	_restore_backup = {}
 	return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
 
@@ -672,7 +680,7 @@ func _set_context(channel_id: StringName, context_id: String, context: Dictionar
 	if not captured.get("ok", false):
 		return captured
 	var prior_record: Dictionary = _records[channel_id]
-	var old_player: StringName = _active_players[channel_id]
+	var old_player: StringName = _music_player if channel_id == &"music" else _ambience_player
 	var players := MUSIC_PLAYERS if channel_id == &"music" else AMBIENCE_PLAYERS
 	var new_player: StringName = players[1] if old_player == players[0] else players[0]
 	var target_db := 0.0
@@ -706,14 +714,15 @@ func _set_context(channel_id: StringName, context_id: String, context: Dictionar
 		var tweened: Dictionary = _playback_port.call(&"create_parallel_tween", channel_id, tracks, duration)
 		if not tweened.get("ok", false):
 			return _rollback_failed_context(channel_id, captured["value"], tweened, not silent)
-	_active_players[channel_id] = new_player
+	if channel_id == &"music": _music_player = new_player
+	else: _ambience_player = new_player
 	_records = _records.merged({channel_id: record}, true)
-	_semantic = _semantic.merged({id_key: context_id, context_key: context.duplicate()}, true)
+	_semantic = _semantic.merged({id_key: context_id, context_key: context}, true)
 	if silent: return {"ok": true}
 	if channel_id == &"music":
-		music_context_changed.emit(context_id, context.duplicate())
+		music_context_changed.emit(context_id, context)
 	else:
-		ambience_context_changed.emit(context_id, context.duplicate())
+		ambience_context_changed.emit(context_id, context)
 	return {"ok": true, "code": &"ok", "value": get_semantic_audio_context(), "receipt": {}}
 
 
@@ -761,13 +770,13 @@ func _rollback_failed_context(channel_id: StringName, backup: Dictionary, cause:
 
 
 func _restart_music_in_backup(runtime: Dictionary) -> void:
-	var selected: StringName = _active_players[&"music"]
+	var selected: StringName = _music_player
 	var record: Dictionary = _records[&"music"]
 	for player_id: StringName in MUSIC_PLAYERS:
 		var player: Dictionary = runtime.players[player_id]
 		var keep := player_id == selected and not record.is_empty()
 		player.playing = keep and player.stream != null
-		player.playback_position = float(record.get("plan", {}).get("entrance_ms", 0)) / 1000.0 if keep else 0.0
+		player.playback_position = float(record.get("entrance_seconds", 0.0)) if keep else 0.0
 		player.volume_db = float(record.get("asset", {}).get("gain_db", 0.0)) if keep else SILENCE_DB
 		if not keep:
 			player.stream = null
@@ -926,12 +935,11 @@ func _latch_consumer_fatal(phase: StringName, result: Dictionary) -> void:
 		"source": "AudioManager",
 		"phase": String(phase),
 		"code": String(result.get("code", &"audio_consumer_failure")),
-		"details": result,
 	}
 	if _mutation_gate != null:
-		var gate_failure := failure.duplicate()
-		gate_failure["details"] = {"cause_code": String(failure.code)}
-		_mutation_gate.call(&"latch_fatal", gate_failure)
+		failure["details"] = {"cause_code": failure.code}
+		_mutation_gate.call(&"latch_fatal", failure)
+	failure["details"] = result
 	var warning := _failure(&"audio_runtime_indeterminate")
 	warning["fatal"] = true
 	warning["details"] = failure

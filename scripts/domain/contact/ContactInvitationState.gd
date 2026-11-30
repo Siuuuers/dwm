@@ -163,7 +163,7 @@ static func _s_prepare(state: Dictionary, kind: String, request: Dictionary, com
 		for key: String in request:
 			if not prior.result.has(key) or not _s_equal(prior.result[key], request[key]): return _s_fail("scene_contact_command_conflict")
 		return _ok(state, [], prior)
-	var receipt := {"kind": kind, "transaction_id": command_id, "command_issuer_receipt": proof.duplicate(),
+	var receipt := {"kind": kind, "transaction_id": command_id, "command_issuer_receipt": proof,
 		"context": context, "definitions_sha256": registered.value.definitions_sha256,
 		"registration_sha256": context.registration_sha256, "source_fact_ids": [], "result": request}
 	return _s_apply(state, receipt, registered.value, context.registration_sha256, issuer, true)
@@ -191,7 +191,7 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 			for prior: Dictionary in candidate.transaction_receipts.values():
 				if prior.kind == "scene_message" and prior.result.definition_id == row.definition_id \
 						and prior.context.scene_occurrence == receipt.context.scene_occurrence: return _s_fail("scene_contact_message_already_emitted")
-			source_facts = row.message_fact_ids.duplicate()
+			source_facts = row.message_fact_ids
 			result = {"definition_id": row.definition_id, "message_id": command, "sequence": candidate.next_sequence}
 			batch.append(_s_message(command, row, candidate.next_sequence, "incoming", null))
 		"scene_read":
@@ -207,6 +207,7 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 					for fact: String in definitions.messages[message.definition_id].read_fact_ids:
 						if source_facts.has(fact): return _s_fail("scene_contact_fact_multiply_owned")
 						source_facts.append(fact)
+			source_facts.sort()
 			if ids.is_empty(): return _s_fail("scene_contact_nothing_to_read")
 			result = {"friend_id": friend, "message_ids": ids, "through_sequence": through}
 			if preparing: candidate.read_watermarks = state.read_watermarks.duplicate()
@@ -226,14 +227,13 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 			if text.is_empty() or not input.get("rendered_line") is Dictionary \
 					or not _s_json(input.rendered_line) or input.rendered_line != rendered:
 				return _s_fail("scene_contact_reply_not_acknowledged")
-			source_facts = reply.source_fact_ids.duplicate()
+			source_facts = reply.source_fact_ids
 			result = {"definition_id": reply.definition_id, "reply_id": reply.reply_id,
 				"incoming_message_id": incoming.message_id, "message_id": command, "sequence": candidate.next_sequence,
 				"locale": input.locale, "rendered_line": rendered}
 			batch.append(_s_message(command, row, candidate.next_sequence, "outgoing", reply.reply_id))
 		_:
 			return _s_fail("scene_contact_kind_invalid")
-	source_facts.sort()
 	for prior: Dictionary in candidate.transaction_receipts.values():
 		for fact: String in source_facts:
 			if prior.source_fact_ids.has(fact): return _s_fail("scene_contact_fact_multiply_owned")

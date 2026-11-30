@@ -178,22 +178,6 @@
       "contract_test": "test_game_state_signals_after_commit"
     },
     {
-      "symbol": "contact_message_unlocked",
-      "kind": "signal",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_gameplay_mount_uses_real_ports_and_first_reveal_persists_one_charge"
-    },
-    {
-      "symbol": "contact_choice_selected",
-      "kind": "signal",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_state_signals_after_commit"
-    },
-    {
       "symbol": "date_unlocks_changed",
       "kind": "signal",
       "availability": "current",
@@ -248,22 +232,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_prepared_restore_plan_and_installed_owner_remain_independent_until_finalize"
-    },
-    {
-      "symbol": "contact_open_committed",
-      "kind": "signal",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_contact_commit_signals_emit_once_only_on_first_success"
-    },
-    {
-      "symbol": "invitation_reply_committed",
-      "kind": "signal",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_reply_invitation_command_applies_and_is_idempotent"
     },
     {
       "symbol": "day",
@@ -882,22 +850,6 @@
       "contract_test": "test_gameplay_mount_uses_real_ports_and_first_reveal_persists_one_charge"
     },
     {
-      "symbol": "is_invitation_day",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_is_invitation_day_covers_the_complete_explicit_and_active_day_contract"
-    },
-    {
-      "symbol": "is_group_invitation_day",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_is_group_invitation_day_covers_the_complete_explicit_and_active_day_contract"
-    },
-    {
       "symbol": "open_contact",
       "kind": "function",
       "availability": "current",
@@ -912,70 +864,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_identity_issuer_configuration_is_exact_and_replacement_fails"
-    },
-    {
-      "symbol": "get_daily_message_friend_for_finished_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_daily_message_query_covers_all_days_defaults_invalids_and_group_suppression"
-    },
-    {
-      "symbol": "unlock_contact_message_after_minesweeper_finished",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func complete_minesweeper_round(round_id: String, result: Dictionary, transaction_id: String) -> Dictionary",
-      "contract_test": "test_gameplay_mount_uses_real_ports_and_first_reveal_persists_one_charge"
-    },
-    {
-      "symbol": "is_contact_message_unlocked",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_gameplay_mount_uses_real_ports_and_first_reveal_persists_one_charge"
-    },
-    {
-      "symbol": "is_date_unlocked",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_sylvia_achieved_third_round_offer_uses_tier_without_granting_a_round"
-    },
-    {
-      "symbol": "is_group_date_unlocked",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_contact_query_contracts"
-    },
-    {
-      "symbol": "get_scheduled_date_friend_ids",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_schedule_query_contracts"
-    },
-    {
-      "symbol": "collect_unscheduled_accepted_invitations_for_day_end",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func resolve_invitations_for_day(attendance: Dictionary, command_id: String) -> Dictionary",
-      "contract_test": "test_invitation_day_resolution"
-    },
-    {
-      "symbol": "get_missed_invitation_for_friend",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_missed_invitation_query_uses_prior_day_filters_and_returns_a_detached_record"
     },
     {
       "symbol": "should_route_hospital",
@@ -994,38 +882,6 @@
       "contract_test": "test_hospital_recovery_resumes_day_resolution"
     },
     {
-      "symbol": "advance_day_or_end",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_advance_day_resets_and_ends"
-    },
-    {
-      "symbol": "apply_dating_challenge_result",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_dating_stage_receipts"
-    },
-    {
-      "symbol": "to_save_dict",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "replace",
-      "replacement": "func capture_run_snapshot_input() -> Dictionary",
-      "contract_test": "test_run_snapshot_capture"
-    },
-    {
-      "symbol": "apply_save_dict",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_apply_save_dict_preserves_state"
-    },
-    {
       "symbol": "configure_mutation_gate",
       "kind": "function",
       "availability": "current",
@@ -1040,38 +896,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_game_state_reports_only_its_gate_identity_never_the_gate"
-    },
-    {
-      "symbol": "prepare_new_run_snapshot_input",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_prepare_new_run_snapshot_input_is_pure"
-    },
-    {
-      "symbol": "begin_minesweeper_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_round_facade_fails_closed_before_the_coordinator_is_installed"
-    },
-    {
-      "symbol": "complete_minesweeper_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_round_facade_fails_closed_before_the_coordinator_is_installed"
-    },
-    {
-      "symbol": "get_active_minesweeper_round",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_minesweeper_stage_constructs_exactly_one_coordinator_over_production_adapters"
     },
     {
       "symbol": "capture_restore_state",
@@ -1106,14 +930,6 @@
       "contract_test": "test_prepared_restore_plan_and_installed_owner_remain_independent_until_finalize"
     },
     {
-      "symbol": "apply_continuation_remap_silent",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_run_participant_prepare_and_delegation"
-    },
-    {
       "symbol": "day",
       "kind": "property",
       "availability": "target",
@@ -1136,24 +952,10 @@
       "contract_test": "test_command_receipts_are_present_and_detached"
     },
     {
-      "symbol": "capture_run_snapshot_with_contacts",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_the_post_result_checkpoint_carries_the_candidate_contacts"
-    },
-    {
       "symbol": "configure_mutation_gate",
       "kind": "function",
       "availability": "target",
       "signature": "func configure_mutation_gate(gate: Object) -> Dictionary"
-    },
-    {
-      "symbol": "prepare_new_run_snapshot_input",
-      "kind": "function",
-      "availability": "target",
-      "signature": "func prepare_new_run_snapshot_input(run_id: String, branch_id: String, desktop_timeline_generation: int,"
     },
     {
       "symbol": "commit_effect_transaction",
@@ -1172,30 +974,10 @@
       "contract_test": "test_variable_transaction_api_is_required"
     },
     {
-      "symbol": "begin_minesweeper_round",
-      "kind": "function",
-      "availability": "target",
-      "signature": "func begin_minesweeper_round(request: Dictionary) -> Dictionary"
-    },
-    {
-      "symbol": "complete_minesweeper_round",
-      "kind": "function",
-      "availability": "target",
-      "signature": "func complete_minesweeper_round(round_id: String, result: Dictionary, transaction_id: String) -> Dictionary"
-    },
-    {
       "symbol": "commit_fainting_event",
       "kind": "function",
       "availability": "target",
       "signature": "func commit_fainting_event(transaction_id: String, source_id: String, active_entry_id: String = \"\") -> Dictionary"
-    },
-    {
-      "symbol": "resolve_invitations_for_day",
-      "kind": "function",
-      "availability": "planned_future",
-      "signature": "func resolve_invitations_for_day(attendance: Dictionary, command_id: String) -> Dictionary",
-      "owner_plan": "phase2r-04",
-      "owner_task": "Task 3"
     },
     {
       "symbol": "configure_narrative_checkpoint_port",
@@ -1214,124 +996,12 @@
       "contract_test": "test_contacts_bag_resets_to_stateless_defaults"
     },
     {
-      "symbol": "get_contact_view",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_get_contact_view_delegates_to_module"
-    },
-    {
-      "symbol": "reply_invitation",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_reply_invitation_command_applies_and_is_idempotent"
-    },
-    {
-      "symbol": "resolve_invitations_for_day",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_resolve_invitations_for_day_command_resolves_and_is_idempotent"
-    },
-    {
-      "symbol": "preview_open_contact",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_open_contact_command_is_idempotent"
-    },
-    {
-      "symbol": "preview_ordinary_reply",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_retained_reply_then_echo_commit_once_through_the_contact_owner"
-    },
-    {
-      "symbol": "commit_ordinary_reply",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_retained_reply_then_echo_commit_once_through_the_contact_owner"
-    },
-    {
-      "symbol": "get_pending_ordinary_echoes",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_retained_reply_then_echo_commit_once_through_the_contact_owner"
-    },
-    {
-      "symbol": "commit_ordinary_echo",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_retained_reply_then_echo_commit_once_through_the_contact_owner"
-    },
-    {
-      "symbol": "get_pending_day7_followups",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_retained_followup_commit_advances_only_its_read_watermark"
-    },
-    {
-      "symbol": "require_day7_presentations_complete",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_retained_reply_then_echo_commit_once_through_the_contact_owner"
-    },
-    {
-      "symbol": "commit_day7_followup",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_retained_followup_commit_advances_only_its_read_watermark"
-    },
-    {
-      "symbol": "configure_contact_checkpoint_writer",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_current_ordinary_freeze_is_durable_before_native_projection_and_failed_write_rolls_back"
-    },
-    {
       "symbol": "capture_new_day_gameplay",
       "kind": "function",
       "availability": "current",
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_daily_renewal_preserves_cumulative_rewards_purchases_pressure_and_task_claims"
-    },
-    {
-      "symbol": "prepare_dating_challenge_effect",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_frozen_held_promotion_does_not_recompute_against_a_different_loaded_branch"
-    },
-    {
-      "symbol": "apply_dating_challenge_effect_receipt",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_frozen_earned_promotion_survives_lower_momentum_and_save_reload_without_second_effect"
     },
     {
       "symbol": "capture_dating_challenge_state",
@@ -1446,60 +1116,12 @@
       "contract_test": "test_silent_restore_uses_final_route_and_current_day_before_overlaying_profile"
     },
     {
-      "symbol": "configure_frozen_contacts_contexts",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_current_ordinary_freeze_is_durable_before_native_projection_and_failed_write_rolls_back"
-    },
-    {
-      "symbol": "ensure_contact_presentation_contexts",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_current_ordinary_freeze_is_durable_before_native_projection_and_failed_write_rolls_back"
-    },
-    {
-      "symbol": "frozen_contacts_contexts_enabled",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_current_ordinary_freeze_is_durable_before_native_projection_and_failed_write_rolls_back"
-    },
-    {
-      "symbol": "read_hospital_presentation_request",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_owner_hospital_request_is_bound_durable_detached_and_idempotent"
-    },
-    {
-      "symbol": "retain_hospital_presentation_request",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_game_owner_hospital_request_is_bound_durable_detached_and_idempotent"
-    },
-    {
       "symbol": "configure_scene_event_owner",
       "kind": "function",
       "availability": "current",
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_new_runs_preserve_disk_and_profile_then_normal_save_load_restores_progress"
-    },
-    {
-      "symbol": "validate_scene_event_snapshot",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_run_participant_prepare_and_delegation"
     },
     {
       "symbol": "scene_event_registration",
@@ -1750,14 +1372,6 @@
       "contract_test": "test_refused_checkpoint_retains_board_counters_and_identity_then_retry_adopts_once"
     },
     {
-      "symbol": "renewed_scene_day_gameplay",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_daily_renewal_preserves_cumulative_rewards_purchases_pressure_and_task_claims"
-    },
-    {
       "symbol": "configure_scene_shop_runtime",
       "kind": "function",
       "availability": "current",
@@ -1788,14 +1402,6 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_shop_checkpoint_retry_custody_and_uncertain_commit"
-    },
-    {
-      "symbol": "configure_scene_round_runtime",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_scene_round_physical_refusal_retry_conflict_and_uncertain_acknowledgment"
     },
     {
       "symbol": "scene_round_completion_active",
@@ -1926,14 +1532,6 @@
       "contract_test": "test_scene_new_day_gameplay_detaches_stats_and_inventory"
     },
     {
-      "symbol": "contact_presentation_inputs",
-      "kind": "function",
-      "availability": "current",
-      "disposition": "retain",
-      "replacement": "",
-      "contract_test": "test_current_ordinary_freeze_is_durable_before_native_projection_and_failed_write_rolls_back"
-    },
-    {
       "symbol": "get_scene_presentation_checkpoint_id",
       "kind": "function",
       "availability": "current",
@@ -1948,6 +1546,38 @@
       "disposition": "retain",
       "replacement": "",
       "contract_test": "test_paused_board_save_retains_earlier_reading_history_and_exact_board_without_reveal"
+    },
+    {
+      "symbol": "HOSPITAL_RECOVERY",
+      "kind": "constant",
+      "availability": "current",
+      "disposition": "retain",
+      "replacement": "",
+      "contract_test": "test_hospital_recovery"
+    },
+    {
+      "symbol": "commit_scene_contact_reply",
+      "kind": "function",
+      "availability": "current",
+      "disposition": "retain",
+      "replacement": "",
+      "contract_test": "test_message_read_reply_resolve_only_actual_committed_receipts"
+    },
+    {
+      "symbol": "matches_scene_snapshot_input",
+      "kind": "function",
+      "availability": "current",
+      "disposition": "retain",
+      "replacement": "",
+      "contract_test": "test_refused_checkpoint_retains_board_counters_and_identity_then_retry_adopts_once"
+    },
+    {
+      "symbol": "preview_scene_contact_reply",
+      "kind": "function",
+      "availability": "current",
+      "disposition": "retain",
+      "replacement": "",
+      "contract_test": "test_preparation_wrong_draw_and_failed_checkpoint_create_no_reply_fact"
     }
   ]
 }

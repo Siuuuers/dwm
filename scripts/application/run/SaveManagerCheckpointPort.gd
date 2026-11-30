@@ -24,8 +24,6 @@ const DISK_WRITES := [
 	{"kind": &"autosave", "reason": &"automatic"},
 ]
 const AUTOSAVE_RELATIVE_PATH := "autosave.json"
-const SPLICE_SENTINEL_CURRENT := "\u0001dwm-splice-current\u0001"
-const SPLICE_SENTINEL_JOURNAL := "\u0001dwm-splice-journal-%d\u0001"
 
 var _gate: Object = null
 var _save_manager: Object = null
@@ -173,9 +171,10 @@ func commit(candidate: Dictionary) -> Dictionary:
 	var validated_texts := _take_prepared_text_validation(candidate)
 	var readiness := _readiness()
 	if not readiness.is_empty():
-		return readiness.merged({"checkpoint_untouched": true})
+		readiness["checkpoint_untouched"] = true
+		return readiness
 	if typeof(candidate.get("journal_candidate")) != TYPE_DICTIONARY:
-		return _fail(&"invalid_candidate", "candidate was not issued by this port").merged({"checkpoint_untouched": true})
+		return _untouched_failure(&"invalid_candidate", "candidate was not issued by this port")
 	var profile := {}
 	var tick := 0
 	if OS.get_environment("DWM_CHECKPOINT_PROFILE") == "1":
@@ -213,7 +212,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 			proven_documents.clear()
 			var canonical: Dictionary = CANONICAL_JSON.stringify(autosave_document)
 			if not canonical.get("ok", false):
-				return _profile_result(profile, _fail(&"canonical_serialization_failed", "").merged({"checkpoint_untouched": true}))
+				return _profile_result(profile, _untouched_failure(&"canonical_serialization_failed", ""))
 			document_text = str(canonical["value"])
 			if proven_current_text != "" and document_text.find(proven_current_text) < 0:
 				proven_current_text = ""
@@ -225,7 +224,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 		var outgoing_text := document_text + "\n"
 		var sub_tick := Time.get_ticks_usec() if not profile.is_empty() else 0
 		var outgoing_proven := false
-		var normalized: Variant = _normalize_outgoing_document(candidate["autosave_document"], spliced)
+		var normalized: Variant = _normalize_json_string_types(candidate["autosave_document"])
 		sub_tick = _profile_phase(profile, "outgoing_normalize_us", sub_tick)
 		if normalized is Dictionary:
 			var checked := {}
@@ -272,7 +271,8 @@ func commit(candidate: Dictionary) -> Dictionary:
 	var committed: Dictionary = _journal().commit_prepared(candidate["journal_candidate"])
 	tick = _profile_phase(profile, "journal_us", tick)
 	if not committed.get("ok", false):
-		return _profile_result(profile, committed if writes_autosave else committed.merged({"checkpoint_untouched": true}))
+		if not writes_autosave: committed["checkpoint_untouched"] = true
+		return _profile_result(profile, committed)
 	var proof_tick := Time.get_ticks_usec() if not profile.is_empty() else 0
 	var current_matches := proven_current_text != "" and CANONICAL_JSON._deep_same(
 			(candidate["journal_candidate"] as Dictionary)["current"],
@@ -350,10 +350,8 @@ func _splice_autosave_text(document: Dictionary, current_text: String,
 	var earlier: Variant = document.get("recovery_journal")
 	if typeof(earlier) != TYPE_ARRAY:
 		return ""
-	var replacements: Array = [[SPLICE_SENTINEL_CURRENT, current_text]]
-	var sentinels: Array = []
-	for index: int in range((earlier as Array).size()):
-		var bundle: Variant = (earlier as Array)[index]
+	var journal_text := PackedStringArray()
+	for bundle: Variant in earlier:
 		if typeof(bundle) != TYPE_DICTIONARY \
 				or typeof((bundle as Dictionary).get("snapshot")) != TYPE_DICTIONARY:
 			return ""
@@ -366,35 +364,24 @@ func _splice_autosave_text(document: Dictionary, current_text: String,
 			return ""
 		proven_journal.append(retained)
 		proven_documents.append(_journal().get_retained_bundle_document(checkpoint_id))
-		var sentinel: String = SPLICE_SENTINEL_JOURNAL % index
-		sentinels.append(sentinel)
-		replacements.append([sentinel, remembered])
-	var envelope := document.duplicate()
-	envelope["current_snapshot"] = SPLICE_SENTINEL_CURRENT
-	envelope["recovery_journal"] = sentinels
-	var emitted: Dictionary = CANONICAL_JSON.stringify(envelope)
-	if not emitted.get("ok", false):
-		return ""
-	var envelope_text := str(emitted["value"])
-	var spans: Array = []
-	for replacement: Array in replacements:
-		var token_emitted: Dictionary = CANONICAL_JSON.stringify(replacement[0])
-		if not token_emitted.get("ok", false):
-			return ""
-		var token := str(token_emitted["value"])
-		var at := envelope_text.find(token)
-		if at < 0 or envelope_text.find(token, at + 1) >= 0:
-			return ""
-		spans.append([at, at + token.length(), str(replacement[1])])
-	spans.sort_custom(func(left: Array, right: Array) -> bool: return int(left[0]) < int(right[0]))
-	var parts := PackedStringArray()
-	var cursor := 0
-	for span: Array in spans:
-		parts.append(envelope_text.substr(cursor, int(span[0]) - cursor))
-		parts.append(str(span[2]))
-		cursor = int(span[1])
-	parts.append(envelope_text.substr(cursor))
-	return "".join(parts)
+		journal_text.append(remembered)
+	var fields := PackedStringArray()
+	var keys := document.keys()
+	for key: Variant in keys:
+		if typeof(key) != TYPE_STRING: return ""
+	keys.sort()
+	for key: String in keys:
+		var text: String
+		match key:
+			"current_snapshot": text = current_text
+			"recovery_journal": text = "[" + ",".join(journal_text) + "]"
+			"kind", "saved_time", "schema_version", "slot_id":
+				var encoded := CANONICAL_JSON.stringify(document[key])
+				if not encoded.ok: return ""
+				text = encoded.value
+			_: return ""
+		fields.append('"%s":%s' % [key, text])
+	return "{" + ",".join(fields) + "}"
 
 
 static func _profile_phase(profile: Dictionary, phase: String, started_us: int) -> int:
@@ -455,15 +442,6 @@ func rollback(backup: Dictionary) -> Dictionary:
 		return {"ok": true, "code": &"ok"}
 	return _fatal_rollback("rollback", str((journal_backup as Dictionary).get("run_id", "")), attempts)
 
-static func _normalize_outgoing_document(value: Variant, spliced: bool) -> Variant:
-	if spliced and value is Dictionary and value.get("schema_version") != SAVE_DOCUMENT_SCHEMA.SCENE_DOCUMENT_VERSION \
-			and value.get("recovery_journal") is Array:
-		var envelope: Dictionary = value.duplicate()
-		envelope["recovery_journal"] = []
-		return _normalize_json_string_types(envelope)
-	return _normalize_json_string_types(value)
-
-
 static func _normalize_json_string_types(value: Variant) -> Variant:
 	return CANONICAL_JSON.normalize_engine_values(value)
 
@@ -472,7 +450,8 @@ func _fatal_rollback(phase: String, run_id: String, raw_diagnostics: Array) -> D
 	var diagnostics: Array = []
 	for diagnostic: Dictionary in raw_diagnostics:
 		var result: Variant = diagnostic.get("result")
-		if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL and not result.ok:
+		if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL and not result.ok \
+				and not result.has_all(["message", "details"]):
 			diagnostic = diagnostic.merged({"result": {"message": "", "details": {}}.merged(result, true)}, true)
 		diagnostics.append(diagnostic)
 	var already_retained := false
@@ -606,6 +585,9 @@ static func _has_all_methods(target: Object) -> bool:
 		if not target.has_method(method):
 			return false
 	return true
+
+static func _untouched_failure(code: StringName, message: String) -> Dictionary:
+	return {"ok": false, "code": code, "message": message, "details": {}, "checkpoint_untouched": true}
 
 static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "details": {}}

@@ -7,8 +7,6 @@ const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReduc
 const RULES := preload("res://scripts/application/run/DatingChallengeRules.gd")
 const CANONICAL := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 const PHASES := ["challenge", "cleared_awaiting_terminal_choice", "settlement_retry", "post_challenge", "completed"]
-const ATTEMPT_KEYS := ["attempt_id", "branch_id", "clear_receipt", "completion_receipt", "effect_receipt",
-	"entry_receipt", "materialization_receipt", "record", "revision", "run_id", "slot_id", "terminal_receipt"]
 const ENVELOPE := preload("res://scripts/application/run/DatingChallengeEnvelope.gd")
 const RECORD_KEYS := ["applied_result", "board", "command_sha256", "completion_transaction_id", "context", "envelope",
 	"host", "mine_dispositions", "outcome", "pair_form", "perfect_reasons", "phase", "physical_token",
@@ -23,13 +21,6 @@ const EFFECT_KEYS := ["attitude", "momentum_delta", "outcome", "perfect_reasons"
 const SLOT_KEYS := ["first_attempt_id", "attempts"]
 const HISTORY_KEYS := ["generation", "origin_branch_id", "entry_receipt", "progress_by_branch"]
 const PROGRESS_KEYS := ["revision", "record", "materialization_receipt", "clear_receipt", "terminal_receipt", "effect_receipt", "completion_receipt"]
-
-static func _flatten(run_id: String, slot_id: String, attempt_id: String, branch_id: String,
-		history: Dictionary) -> Dictionary:
-	var attempt: Dictionary = history.progress_by_branch[branch_id].duplicate()
-	attempt.merge({"run_id": run_id, "slot_id": slot_id, "attempt_id": attempt_id, "branch_id": branch_id,
-		"entry_receipt": history.entry_receipt, "generation": history.generation})
-	return attempt
 
 static func validate(ledger: Variant) -> Dictionary:
 	if not ledger is Dictionary: return _fail(&"invalid_dating_ledger")
@@ -56,7 +47,7 @@ static func validate(ledger: Variant) -> Dictionary:
 					var progress: Variant = history.progress_by_branch[branch_id]
 					if not branch_id is String or branch_id.strip_edges().is_empty() or not progress is Dictionary \
 							or not _keys(progress, PROGRESS_KEYS): return _fail(&"invalid_dating_ledger")
-					var checked := validate_attempt(_flatten(run_id, slot_id, attempt_id, branch_id, history))
+					var checked := _validate_progress(progress, slot_id, attempt_id, history.entry_receipt)
 					if not checked.ok: return checked
 					if progress.record.schema_version == 4 and slot.attempts.size() != 1: return _fail(&"scene_challenge_attempt_already_started")
 	return {"ok": true, "code": &"ok"}
@@ -89,19 +80,17 @@ static func _preserves_progress(before: Dictionary, after: Dictionary) -> bool:
 		if before[key] != null and after[key] != before[key]: return false
 	return true
 
-static func validate_attempt(attempt: Dictionary) -> Dictionary:
-	if not (_keys(attempt, ATTEMPT_KEYS) or _keys(attempt, ATTEMPT_KEYS + ["generation"])) or not attempt.record is Dictionary or not _valid_record(attempt.record):
-		return _fail(&"invalid_dating_attempt")
-	if attempt.has("generation") and (typeof(attempt.generation) != TYPE_INT or attempt.generation < 1):
-		return _fail(&"invalid_dating_attempt")
-	for key: String in ["run_id", "slot_id", "branch_id", "attempt_id"]:
-		if not attempt[key] is String or attempt[key].strip_edges().is_empty(): return _fail(&"invalid_dating_attempt")
-	var record: Dictionary = attempt.record
-	if typeof(attempt.revision) != TYPE_INT or attempt.revision < 1 \
-			or attempt.slot_id != semantic_slot(record.context) or attempt.attempt_id != record.spec.board_token \
-			or attempt.entry_receipt != _entry(record): return _fail(&"invalid_dating_attempt")
-	if record.schema_version == 4: return _validate_scene_attempt(attempt)
-	var material: Variant = attempt.materialization_receipt
+static func _validate_progress(progress: Dictionary, slot_id: String, attempt_id: String, entry: Dictionary) -> Dictionary:
+	if slot_id.strip_edges().is_empty() or attempt_id.strip_edges().is_empty() \
+			or not progress.record is Dictionary or not _valid_record(progress.record): return _fail(&"invalid_dating_attempt")
+	var record: Dictionary = progress.record
+	if typeof(progress.revision) != TYPE_INT or progress.revision < 1 \
+			or slot_id != semantic_slot(record.context) or attempt_id != record.spec.board_token \
+			or entry != _entry(record): return _fail(&"invalid_dating_attempt")
+	if record.schema_version == 4:
+		if not _scene_json(entry): return _fail(&"invalid_dating_attempt")
+		return _validate_scene_attempt(progress)
+	var material: Variant = progress.materialization_receipt
 	if record.board == null:
 		if material != null: return _fail(&"invalid_dating_materialization")
 	else:
@@ -121,23 +110,23 @@ static func validate_attempt(attempt: Dictionary) -> Dictionary:
 	var terminal: Variant = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons,
 		"relationship_outcome": record.relationship_outcome} if record.relationship_outcome != null \
 		or (record.host == "canonical_pair" and record.outcome != null) else null
-	if attempt.clear_receipt != clear or attempt.terminal_receipt != terminal: return _fail(&"invalid_dating_receipt")
-	if attempt.effect_receipt != null:
-		var effect: Variant = attempt.effect_receipt
+	if progress.clear_receipt != clear or progress.terminal_receipt != terminal: return _fail(&"invalid_dating_receipt")
+	if progress.effect_receipt != null:
+		var effect: Variant = progress.effect_receipt
 		if terminal == null or not effect is Dictionary or not _keys(effect, ["receipt_id", "value"]) \
-				or effect.receipt_id != str(attempt.attempt_id) + ":effect" or not effect.value is Dictionary \
-				or not _valid_effect(effect.value, record, str(attempt.slot_id)):
+				or effect.receipt_id != attempt_id + ":effect" or not effect.value is Dictionary \
+				or not _valid_effect(effect.value, record, slot_id):
 			return _fail(&"invalid_dating_effect_receipt")
 	if record.host == "canonical_solo" and record.phase in ["post_challenge", "completed"] \
-			and attempt.effect_receipt == null: return _fail(&"dating_effect_receipt_required")
+			and progress.effect_receipt == null: return _fail(&"dating_effect_receipt_required")
 	if record.host == "canonical_solo" and record.phase in ["post_challenge", "completed"]:
 		if not _keys(record.applied_result, ["receipt", "replayed"]) \
 				or typeof(record.applied_result.replayed) != TYPE_BOOL \
-				or record.applied_result.receipt != attempt.effect_receipt.value:
+				or record.applied_result.receipt != progress.effect_receipt.value:
 			return _fail(&"dating_effect_receipt_conflict")
-	var completion: Variant = {"receipt_id": str(attempt.attempt_id) + ":complete", "outcome": record.outcome} \
+	var completion: Variant = {"receipt_id": attempt_id + ":complete", "outcome": record.outcome} \
 		if record.phase == "completed" else null
-	if attempt.completion_receipt != completion: return _fail(&"invalid_dating_receipt")
+	if progress.completion_receipt != completion: return _fail(&"invalid_dating_receipt")
 	return {"ok": true, "code": &"ok"}
 
 static func _valid_effect(effect: Dictionary, record: Dictionary, slot_id: String) -> bool:
@@ -188,8 +177,9 @@ static func _board_advances(before: Variant, after: Variant) -> bool:
 	if after == null or _layout(before) != _layout(after): return false
 	if before.terminal: return before == after
 	if after.actions.size() < before.actions.size(): return false
-	if after.actions.slice(0, before.actions.size()) != before.actions: return false
 	if after.actions.size() == before.actions.size(): return before == after
+	for index: int in before.actions.size():
+		if after.actions[index] != before.actions[index]: return false
 	for index: int in before.revealed_indices:
 		if not after.revealed_indices.has(index): return false
 	return true

@@ -13,7 +13,7 @@ class CanonicalProfile:
 	func get_preference(path: StringName, fallback: Variant = null) -> Variant:
 		return primary if path == &"preferences.language.primary_locale_id" else fallback
 
-	func prepare_locale_preference(locale: String) -> Dictionary:
+	func prepare_locale_preference(locale: String, _font_style: String = "", _text_size: int = 0) -> Dictionary:
 		return {"ok": true, "value": {"primary": locale}}
 
 	func commit_prepared_profile(candidate: Dictionary, _defer_signals: bool) -> Dictionary:
@@ -142,5 +142,5 @@ func test_restore_participant_extracts_canonical_primary() -> void:
 	assert_true(result.get("ok", false))
 	assert_eq(result["value"]["locale_id"], "zh_CN")
 	assert_eq(result["value"]["profile_plan"]["profile"], owner.candidate)
-	result["value"]["profile_plan"]["profile"]["preferences"]["language"]["primary_locale_id"] = "en"
+	assert_true(result.value.profile_plan.profile.preferences.language.is_read_only())
 	assert_eq(owner.candidate["preferences"]["language"]["primary_locale_id"], "zh_CN")

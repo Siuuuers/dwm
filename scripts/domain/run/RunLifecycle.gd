@@ -21,7 +21,8 @@ var _state := &"PLAYING"
 var _branch_id := ""
 var _desktop_timeline_generation := 0
 var _causal_day_instance := ""
-var _causal_day_instance_issuer_receipt: Dictionary = {}
+const EMPTY_RECEIPT := {}
+var _causal_day_instance_issuer_receipt: Dictionary = EMPTY_RECEIPT
 var _restore_provenance: Variant = null
 
 func reset(run_id: String, branch_id: String, desktop_timeline_generation: int,
@@ -36,7 +37,8 @@ func reset(run_id: String, branch_id: String, desktop_timeline_generation: int,
 	_desktop_timeline_generation = desktop_timeline_generation
 	_causal_day_instance = causal_day_instance
 	var receipt: Variant = identity_allocation_receipt.get("causal_day_instance_issuer_receipt")
-	_causal_day_instance_issuer_receipt = (receipt as Dictionary).duplicate() if typeof(receipt) == TYPE_DICTIONARY else {}
+	_causal_day_instance_issuer_receipt = receipt if receipt is Dictionary else EMPTY_RECEIPT
+	_causal_day_instance_issuer_receipt.make_read_only()
 	_restore_provenance = null
 
 func get_desktop_identity_context(include_receipt: bool = true) -> Dictionary:
@@ -46,7 +48,7 @@ func get_desktop_identity_context(include_receipt: bool = true) -> Dictionary:
 		"causal_day_instance": _causal_day_instance,
 	}
 	if include_receipt:
-		identity["causal_day_instance_issuer_receipt"] = _causal_day_instance_issuer_receipt.duplicate()
+		identity["causal_day_instance_issuer_receipt"] = _causal_day_instance_issuer_receipt
 	return identity
 
 func get_run_id() -> String:
@@ -93,7 +95,7 @@ func to_dict() -> Dictionary:
 		"branch_id": _branch_id,
 		"desktop_timeline_generation": _desktop_timeline_generation,
 		"causal_day_instance": _causal_day_instance,
-		"causal_day_instance_issuer_receipt": _causal_day_instance_issuer_receipt.duplicate(),
+		"causal_day_instance_issuer_receipt": _causal_day_instance_issuer_receipt,
 		"restore_provenance": _restore_provenance,
 		"active_condition_hospital_plan": null,
 		"condition_hospital_history": {},
@@ -116,7 +118,7 @@ func commit_restore(candidate: Dictionary) -> Dictionary:
 	_branch_id = candidate.branch_id
 	_desktop_timeline_generation = candidate.desktop_timeline_generation
 	_causal_day_instance = candidate.causal_day_instance
-	_causal_day_instance_issuer_receipt = candidate.causal_day_instance_issuer_receipt.duplicate()
+	_causal_day_instance_issuer_receipt = checked.value.receipt
 	_restore_provenance = null
 	if candidate.restore_provenance != null:
 		var provenance: Dictionary = candidate.restore_provenance.duplicate()
@@ -172,17 +174,13 @@ func configure_scene_issuer(issuer: Object) -> Dictionary:
 	return {"ok": true}
 
 static func validate_scene(data: Dictionary, issuer: Object) -> Dictionary:
-	var keys := data.keys()
-	keys.sort()
-	var expected := SCENE_LIFECYCLE_KEYS.duplicate()
-	if data.has("scene_assignment"): expected.append("scene_assignment")
+	var expected_size := SCENE_LIFECYCLE_KEYS.size() + int(data.has("scene_assignment"))
 	if data.has("completed_registration_sha256"):
 		if data.get("state") != "COMPLETED" \
 				or not SCENE_EVENT_CONTRACT._hash(data.completed_registration_sha256):
 			return _fail(&"invalid_scene_lifecycle", "completion registration requires ordinary completed passage")
-		expected.append("completed_registration_sha256")
-	expected.sort()
-	if keys != expected or typeof(data.get("run_id")) != TYPE_STRING or data.run_id.is_empty() \
+		expected_size += 1
+	if data.size() != expected_size or not data.has_all(SCENE_LIFECYCLE_KEYS) or typeof(data.get("run_id")) != TYPE_STRING or data.run_id.is_empty() \
 			or typeof(data.get("state")) != TYPE_STRING or data.state not in ["PLAYING", "COMPLETED"]:
 		return _fail(&"invalid_scene_lifecycle", "")
 	var identity_error := _validate_desktop_identity(data)
@@ -206,4 +204,4 @@ static func validate_scene(data: Dictionary, issuer: Object) -> Dictionary:
 		if not child.get("ok", false): return child
 		if provenance.remap_receipt_provenance.get("child_id") != provenance.remap_receipt_id:
 			return _fail(&"invalid_scene_restore_provenance", "remap identity mismatch")
-	return {"ok": true}
+	return proven

@@ -77,7 +77,8 @@ func set_interactive(enabled: bool) -> void:
 		if not enabled: row.cancel_pointer_press()
 
 func get_rows() -> Array[Control]:
-	return _rows.duplicate()
+	_rows.make_read_only()
+	return _rows
 
 func row_for_signature(id: String) -> Control:
 	for row: Control in _rows:

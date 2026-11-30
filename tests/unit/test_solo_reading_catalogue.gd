@@ -7,7 +7,6 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 const CATALOGUE := preload("res://scripts/narrative/SoloReadingCatalogue.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
-const PROGRESSION := preload("res://scripts/domain/relationship/ProvisionalProgressionRules.gd")
 const PRE := CATALOGUE.PRE_ENTRY
 const POST := CATALOGUE.POST_ENTRY
 
@@ -180,14 +179,11 @@ func test_physical_explosion_rows_use_committed_attitude_and_share_sweet_closing
 	var ordinary := CATALOGUE.select_view(entry, _presentation(POST))
 	assert_true(ordinary.ok, str(ordinary))
 	if not ordinary.ok: return
-	for outcome: String in ["hatred", "upset", "amused"]:
-		var response: Dictionary = PROGRESSION.new().resolve_scene_response(
-			"dating.solo.priscilla.day1", "exploded", outcome, [])
-		assert_true(response.ok, str(response))
-		if not response.ok: continue
+	var attitudes := {"hatred": "hostile", "upset": "upset", "amused": "amused"}
+	for outcome: String in attitudes:
 		var frame := _presentation(POST)
 		frame.fields.merge({"board_result": "exploded", "relationship_outcome": outcome,
-			"attitude": response.value.attitude}, true)
+			"attitude": attitudes[outcome]}, true)
 		var selected := CATALOGUE.select_view(entry, frame)
 		assert_true(selected.ok, str(selected))
 		if not selected.ok: continue

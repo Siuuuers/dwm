@@ -112,31 +112,24 @@ func test_compact_admission_needs_no_historical_publication_callback() -> void:
 	assert_false(RUN.validate(changed).ok, "current caption references are checked afresh")
 	assert_true(RUN.validate(fixture.snapshot).ok)
 
-func test_run9_candidate_detaches_receipts_and_reading_from_caller() -> void:
+func test_run9_validation_shares_current_scene_and_reading_and_rechecks_edits() -> void:
 	if not _ready_fixture(): return
 	var source: Dictionary = fixture.snapshot.duplicate(true)
-	var original: Dictionary = source.duplicate(true)
 	var live_before: Dictionary = fixture.observed_state()
 	var admitted: Dictionary = RUN.validate(source)
 	assert_true(admitted.ok, str(admitted))
 	if not admitted.ok: return
-	assert_eq(source, original, "Run9 validation leaves the caller snapshot unchanged")
 	var candidate: Dictionary = admitted.value.candidate
-	assert_eq(candidate, original, "valid Run9 preserves exact current facts and reading")
-	candidate.scene.notification["TEST.detached"] = true
-	candidate.narrative_checkpoint.reading_session.captions.clear()
-	assert_eq(source, original, "returned nested scene facts and caption arrays do not alias the caller")
-	assert_eq(fixture.observed_state(), live_before, "returned candidate changes apply no gameplay consequences")
-	var fresh: Dictionary = RUN.validate(source)
-	assert_true(fresh.ok, str(fresh))
-	if not fresh.ok: return
-	assert_eq(fresh.value.candidate, original, "returned candidate changes cannot poison a later admission")
-	source.scene.entry_id = "TEST.source.changed"
-	source.narrative_checkpoint.reading_session.captions.clear()
-	assert_eq(fresh.value.candidate, original, "later caller changes cannot alter an admitted candidate")
-	assert_false(RUN.validate(source).ok, "changed reading and scene inputs are checked on the next public call")
-	assert_eq(fixture.snapshot, original, "the reusable fixture remains intact")
-	assert_eq(fixture.observed_state(), live_before, "refused admission applies no gameplay consequences")
+	assert_eq(candidate, fixture.snapshot, "admission preserves the saved facts")
+	assert_true(is_same(candidate.scene, source.scene))
+	assert_true(is_same(candidate.narrative_checkpoint, source.narrative_checkpoint))
+	var edited: Dictionary = source.duplicate(true)
+	edited.scene.notification["TEST.changed"] = true
+	edited.narrative_checkpoint.reading_session.captions.clear()
+	assert_false(RUN.validate(edited).ok, "changed reading and scene inputs are checked on the next call")
+	assert_eq(candidate, fixture.snapshot, "editing a separate draft preserves the admitted candidate")
+	assert_true(RUN.validate(source).ok)
+	assert_eq(fixture.observed_state(), live_before, "validation leaves live owners unchanged")
 
 func test_compact_player_save_retains_current_caption_and_bounded_encounters() -> void:
 	if not _ready_fixture(): return
@@ -286,10 +279,11 @@ func test_warm_scene_splice_preserves_history_and_admits_exact_document_proofs()
 	if document.is_empty(): return
 	var raw_proofs: Array = document.recovery_journal.duplicate(true)
 	var normalized_proofs: Array = document.recovery_journal.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(normalized_proofs)
 	var before := _scene_canonical(document)
 	var raw_before := _scene_canonical(raw_proofs)
 	var proofs_before := _scene_canonical(normalized_proofs)
-	var normalized: Dictionary = CHECKPOINT_PORT._normalize_outgoing_document(document, true)
+	var normalized: Dictionary = CHECKPOINT_PORT._normalize_json_string_types(document)
 	var outgoing: Dictionary = SAVE._validate_outgoing_document_proofs(normalized, raw_proofs, normalized_proofs)
 	# Baseline fails specifically with scene journal proof count mismatch because
 	# its shared splice normalizer replaces Save9's retained journal with [].
@@ -305,17 +299,16 @@ func test_warm_scene_splice_preserves_history_and_admits_exact_document_proofs()
 	assert_eq(_scene_canonical(document), before, "normalization/admission leaves caller values unchanged")
 	assert_eq(_scene_canonical(raw_proofs), raw_before)
 	assert_eq(_scene_canonical(normalized_proofs), proofs_before)
-	outgoing.value.candidate.recovery_journal[0].snapshot.gameplay.coins += 1
-	outgoing.value.candidate.current_snapshot.snapshot.gameplay.coins += 1
-	assert_eq(_scene_canonical(document), before, "returned current/history do not alias caller")
-	assert_eq(_scene_canonical(raw_proofs), raw_before, "returned history does not alias raw proof")
-	assert_eq(_scene_canonical(normalized_proofs), proofs_before, "returned history does not alias document proof")
+	assert_true(outgoing.value.candidate.recovery_journal[0].snapshot.gameplay.is_read_only())
+	assert_true(is_same(outgoing.value.candidate.recovery_journal[0], normalized_proofs[0]),
+		"warm saves retain the exact admitted journal proof")
+
 
 func test_scene_splice_still_refuses_missing_or_substituted_history_proofs() -> void:
 	var document := _scene_document_with_retained_history()
 	if document.is_empty(): return
 	var before := _scene_canonical(document)
-	var normalized: Dictionary = CHECKPOINT_PORT._normalize_outgoing_document(document, true)
+	var normalized: Dictionary = CHECKPOINT_PORT._normalize_json_string_types(document)
 	var missing: Dictionary = SAVE._validate_outgoing_document_proofs(normalized, [], [])
 	assert_false(missing.get("ok", false))
 	assert_eq(missing.get("code"), &"invalid_recovery_journal")
@@ -329,24 +322,6 @@ func test_scene_splice_still_refuses_missing_or_substituted_history_proofs() -> 
 	assert_eq(refused.get("message"), "scene journal proof does not match its bundle")
 	assert_eq(_scene_canonical(document), before)
 	assert_eq(_scene_canonical(substituted), substituted_before, "refusal never repairs a substituted proof")
-
-func test_legacy_splice_normalization_keeps_empty_history_shortcut_and_cold_path() -> void:
-	# A normalization-only wire value; full legacy schema/byte acceptance remains
-	# covered by test_save_manager_checkpoint_port's existing splice tests.
-	var document := {"schema_version": 8, "current_snapshot": {"marker": &"current"},
-		"recovery_journal": [{"marker": &"history"}]}
-	var before := document.duplicate(true)
-	var warm: Dictionary = CHECKPOINT_PORT._normalize_outgoing_document(document, true)
-	assert_eq(warm.recovery_journal, [])
-	assert_eq(typeof(warm.current_snapshot.marker), TYPE_STRING)
-	var cold: Dictionary = CHECKPOINT_PORT._normalize_outgoing_document(document, false)
-	assert_eq(cold, CHECKPOINT_PORT._normalize_json_string_types(document))
-	assert_eq(cold.recovery_journal.size(), 1)
-	assert_eq(typeof(cold.recovery_journal[0].marker), TYPE_STRING)
-	assert_eq(document, before)
-	assert_eq(typeof(document.current_snapshot.marker), TYPE_STRING_NAME)
-	assert_eq(typeof(document.recovery_journal[0].marker), TYPE_STRING_NAME)
-
 
 func test_restored_lifecycle_keeps_issued_continuation_sources_after_input_changes() -> void:
 	if not _ready_fixture(): return

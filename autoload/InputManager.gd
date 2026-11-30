@@ -21,7 +21,8 @@ var _mutation_gate: Object
 var _suspension_handle: Dictionary = {}
 var _physical_contacts: Dictionary = {}
 var _contact_generation := 0
-var _resume_quarantine: Dictionary = {}
+var _resume_generation := 0
+var _held_at_resume := 0
 var _resume_frame := -1
 var _retired_suspension_handle: Dictionary = {}
 var _retired_suspension_ids: Dictionary = {}
@@ -37,7 +38,8 @@ func begin_suspend(handle: Variant) -> Dictionary:
 	if not _suspension_handle.is_empty() and _suspension_handle != handle:
 		return _input_lifecycle_failure(&"input_already_suspended")
 	if _suspension_handle.is_empty():
-		_suspension_handle = handle.duplicate()
+		handle.make_read_only()
+		_suspension_handle = handle
 		source_input_custody_changed.emit()
 	return {"ok": true, "code": &"ok", "value": {"frontier_id": "input:%s" % handle.handle_id}}
 
@@ -45,8 +47,9 @@ func begin_suspend(handle: Variant) -> Dictionary:
 func resume(handle: Variant) -> Dictionary:
 	if not _valid_suspension_handle(handle) or _suspension_handle.is_empty() or _suspension_handle != handle:
 		return _input_lifecycle_failure(&"invalid_suspension_handle")
-	_suspension_handle.clear()
-	_resume_quarantine = _physical_contacts.duplicate()
+	_suspension_handle = {}
+	_resume_generation = _contact_generation
+	_held_at_resume = _physical_contacts.size()
 	_resume_frame = Engine.get_process_frames()
 	source_input_custody_changed.emit()
 	return {"ok": true, "code": &"ok", "value": {"resumed": true}}
@@ -66,7 +69,8 @@ func retire_suspended_source(handle: Variant) -> Dictionary:
 	_retired_suspension_handle = _suspension_handle
 	_retired_suspension_ids[handle.handle_id] = true
 	_suspension_handle = {}
-	_resume_quarantine = _physical_contacts.duplicate()
+	_resume_generation = _contact_generation
+	_held_at_resume = _physical_contacts.size()
 	_resume_frame = Engine.get_process_frames()
 	source_input_custody_changed.emit()
 	return {"ok": true, "code": &"ok", "value": {"retired": true}}
@@ -77,12 +81,33 @@ func get_state() -> Dictionary:
 
 
 func is_source_input_admitted() -> bool:
-	return _suspension_handle.is_empty() and _resume_quarantine.is_empty() \
+	return _suspension_handle.is_empty() and _held_at_resume == 0 \
 		and Engine.get_process_frames() != _resume_frame
 
 
-func get_physical_contacts() -> Dictionary:
-	return _physical_contacts.duplicate()
+func get_contact_generation() -> int:
+	return _contact_generation
+
+
+func get_held_contact_generation(id: String) -> int:
+	return _physical_contacts.get(id, 0)
+
+
+func get_held_contact_count() -> int:
+	return _physical_contacts.size()
+
+
+func has_held_contact_through(generation: int) -> bool:
+	for id: String in _physical_contacts:
+		if _physical_contacts[id] <= generation: return true
+	return false
+
+
+func get_held_touch_count() -> int:
+	var count := 0
+	for id: String in _physical_contacts:
+		if id.begins_with("touch:"): count += 1
+	return count
 
 
 func _input(event: InputEvent) -> void:
@@ -99,8 +124,13 @@ func observe_physical_contact(event: InputEvent) -> void:
 			_contact_generation += 1
 			_physical_contacts[contact] = _contact_generation
 	else:
-		_physical_contacts.erase(contact)
-		_resume_quarantine.erase(contact)
+		_release_contact(contact)
+
+
+func _release_contact(contact: String) -> void:
+	if not _physical_contacts.has(contact): return
+	if _physical_contacts[contact] <= _resume_generation: _held_at_resume -= 1
+	_physical_contacts.erase(contact)
 
 
 func get_physical_contact_id(event: InputEvent) -> String:
@@ -213,9 +243,7 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 	if connected: return
 	var prefix := "joy:%s:" % device_id
 	for contact: String in _physical_contacts.keys():
-		if contact.begins_with(prefix): _physical_contacts.erase(contact)
-	for contact: String in _resume_quarantine.keys():
-		if contact.begins_with(prefix): _resume_quarantine.erase(contact)
+		if contact.begins_with(prefix): _release_contact(contact)
 	emit_signal("controller_disconnected", device_id)
 
 

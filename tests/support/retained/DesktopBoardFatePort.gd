@@ -402,7 +402,7 @@ func _finish_prepare(request: Dictionary, command_id: String, base_snapshot: Dic
 	var board_candidate: Dictionary
 	if fate == &"none":
 		if source_action_receipt == null and _BOARD_STATE_SCRIPT.is_settled_inspection(base_snapshot):
-			board_candidate = _BOARD_STATE_SCRIPT.project_dismissed_inspection(base_snapshot)
+			board_candidate = _build_departed_snapshot(base_snapshot)
 		else:
 			board_candidate = base_snapshot
 	else:
@@ -419,7 +419,7 @@ func _finish_prepare(request: Dictionary, command_id: String, base_snapshot: Dic
 	return result
 
 
-func _build_departed_snapshot(base_snapshot: Dictionary, board_fate_receipt_id: String) -> Dictionary:
+static func _build_departed_snapshot(base_snapshot: Dictionary, board_fate_receipt_id: String = "") -> Dictionary:
 	var departed := {
 		"schema_version": 1, "phase": "NONE", "revision": int(base_snapshot["revision"]) + 1,
 		"identity": null, "candidate": null, "board": null, "settlement": null,
@@ -428,6 +428,8 @@ func _build_departed_snapshot(base_snapshot: Dictionary, board_fate_receipt_id: 
 	if base_snapshot.has("settled_inspection"):
 		departed["settled_inspection"] = false
 		departed["round_paid"] = false
+	elif board_fate_receipt_id.is_empty():
+		departed.terminal_receipts = base_snapshot.terminal_receipts
 	else:
 		var terminal_receipts: Dictionary = base_snapshot.terminal_receipts.duplicate()
 		terminal_receipts[board_fate_receipt_id] = {

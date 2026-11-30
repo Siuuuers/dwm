@@ -210,20 +210,19 @@ func _terminal_view(board: Dictionary, prior_register: Dictionary, assignments: 
 		return {}
 	var final_metric: Dictionary = _board_port.get_terminal_foresight(board)
 	if not final_metric.get("ok", false): return {}
-	var register := prior_register.duplicate()
-	register["foresight"] = final_metric.value
 	var rounds: Variant = _game_state.get("minesweeper_rounds_left")
 	if typeof(rounds) != TYPE_INT: return {}
-	register["rounds"] = rounds
-	register["mine_estimate"] = board.get("mine_estimate")
-	register["custody"] = true
-	register["difficulty_enabled"] = []
+	var enabled: Array = []
 	if settled:
 		var configuration: Dictionary = _board_port.get_configuration(board)
 		if not configuration.get("ok",false): return {}
-		register["difficulty_enabled"] = configuration.value.difficulty_enabled
+		enabled = configuration.value.difficulty_enabled
 	return {
-		"board": board, "register": register,
+		"board": board, "register": {
+			"difficulty": prior_register.difficulty, "no_flag": prior_register.no_flag,
+			"rounds": rounds, "mine_estimate": board.get("mine_estimate"), "foresight": final_metric.value,
+			"custody": true, "difficulty_enabled": enabled,
+		},
 		"assignments": assignments,
 		"actions": SETTLED_ACTIONS if settled else [],
 		"settled": settled,

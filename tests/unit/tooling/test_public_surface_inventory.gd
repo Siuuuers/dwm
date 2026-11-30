@@ -3,15 +3,9 @@ extends "res://addons/gut/test.gd"
 const TOOL_PATH := "res://tools/runtime/PublicSurfaceInventory.gd"
 const REQUIRED_PATH := "res://evidence/phase_2r/runtime/game_state_required_surface.json"
 
-const RESERVED_SIGNATURES := {
-	"resolve_invitations_for_day": "func resolve_invitations_for_day(attendance: Dictionary, command_id: String) -> Dictionary",
-}
-const RESERVED_TASKS := {
-	"resolve_invitations_for_day": "Task 3",
-}
 const TASK3_IMPLEMENTED_SIGNATURES := {
 	"configure_identity_issuer": "func configure_identity_issuer(identity_issuer: Object) -> Dictionary",
-	"open_contact": "func open_contact(friend_id: String, command_id: String, command_issuer_receipt: Dictionary) -> Dictionary",
+	"open_contact": "func open_contact(friend_id: String, command_id: String, command_issuer_receipt: Dictionary, admit: Callable = Callable()) -> Dictionary",
 }
 
 const FIXTURE_SCRIPT := """extends Node
@@ -242,34 +236,6 @@ func test_write_canonical_json_round_trip() -> void:
 	assert_true(canonical.get("ok", false))
 	assert_eq(text, str(canonical.get("value", "")) + "\n", "output must be canonical with trailing newline")
 
-func test_game_state_required_surface_reservations() -> void:
-	assert_true(FileAccess.file_exists(REQUIRED_PATH), "game_state_required_surface.json must exist")
-	if not FileAccess.file_exists(REQUIRED_PATH):
-		return
-	var parsed := StrictJson.parse_object(FileAccess.get_file_as_string(REQUIRED_PATH))
-	assert_true(parsed.get("ok", false), "required surface must strict-parse")
-	if not parsed.get("ok", false):
-		return
-	var manifest: Dictionary = parsed.get("value", {})
-	var found := {}
-	for entry: Variant in manifest.get("symbols", []):
-		if typeof(entry) != TYPE_DICTIONARY:
-			continue
-		var record := entry as Dictionary
-		if str(record.get("availability", "")) == "planned_future":
-			found[str(record.get("symbol", ""))] = record
-	assert_eq(found.size(), RESERVED_SIGNATURES.size(), "only the listed reservations remain")
-	for symbol: String in RESERVED_SIGNATURES:
-		assert_true(found.has(symbol), "reservation missing: " + symbol)
-		if not found.has(symbol):
-			continue
-		var record: Dictionary = found[symbol]
-		assert_eq(str(record.get("kind", "")), "function", symbol)
-		assert_eq(str(record.get("signature", "")), str(RESERVED_SIGNATURES[symbol]), symbol)
-		assert_eq(str(record.get("owner_plan", "")), "phase2r-04", symbol)
-		assert_eq(str(record.get("owner_task", "")), str(RESERVED_TASKS[symbol]), symbol)
-
-
 func test_task3_required_surface_realizes_authenticated_contacts_and_retires_legacy_reply() -> void:
 	var parsed := StrictJson.parse_object(FileAccess.get_file_as_string(REQUIRED_PATH))
 	assert_true(parsed.get("ok", false), "required surface must strict-parse")
@@ -278,6 +244,7 @@ func test_task3_required_surface_realizes_authenticated_contacts_and_retires_leg
 	var by_symbol := {}
 	for entry: Dictionary in parsed["value"].get("symbols", []):
 		var symbol := str(entry.get("symbol", ""))
+		assert_ne(entry.get("availability"), "planned_future", symbol)
 		if not by_symbol.has(symbol):
 			by_symbol[symbol] = []
 		(by_symbol[symbol] as Array).append(entry)

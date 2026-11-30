@@ -9,7 +9,7 @@ var _desktop: Control
 var _port: Object
 var _input_owner: Object
 var _admission: Callable
-var _contacts: Dictionary = {}
+var _contact_cutoff := 0
 var _pending_token := ""
 var _source: Dictionary = {}
 var _condition: Dictionary = {}
@@ -27,7 +27,7 @@ func configure(desktop: Control, port: Object, input_owner: Object, admission: C
 	if _desktop != null or not admission.is_valid() or admission.get_argument_count() != 0: return false
 	for method: String in ["get_quick_capability", "prepare_quick_action", "is_quick_condition_current", "commit_action", "cancel_action"]:
 		if not is_instance_valid(port) or not port.has_method(method): return false
-	for method: String in ["get_physical_contacts", "get_physical_contact_id", "observe_physical_contact", "is_source_input_admitted"]:
+	for method: String in ["get_contact_generation", "get_held_contact_generation", "get_held_contact_count", "get_physical_contact_id", "observe_physical_contact", "is_source_input_admitted"]:
 		if not is_instance_valid(input_owner) or not input_owner.has_method(method): return false
 	for event: String in ["input_bindings_changed", "source_input_custody_changed"]:
 		if not input_owner.has_signal(event): return false
@@ -52,7 +52,7 @@ func _exit_tree() -> void:
 	if is_instance_valid(edge): edge.queue_free()
 
 func retain_contacts() -> void:
-	if is_instance_valid(_input_owner): _contacts = _input_owner.get_physical_contacts()
+	if is_instance_valid(_input_owner): _contact_cutoff = _input_owner.get_contact_generation()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -76,13 +76,11 @@ func handle_input(event: InputEvent) -> bool:
 	for mapped: StringName in ACTIONS:
 		if InputMap.has_action(mapped) and event.is_action_pressed(mapped, false, true): action = ACTIONS[mapped]
 	if action.is_empty(): return false
-	var current: Dictionary = _input_owner.get_physical_contacts()
-	for contact: String in _contacts.keys():
-		if current.get(contact) != _contacts[contact]: _contacts.erase(contact)
 	var id: String = _input_owner.get_physical_contact_id(event)
-	if id.is_empty() or not current.has(id): return true
-	var fresh := _contacts.is_empty() and current.size() == 1
-	_contacts[id] = current[id]
+	var generation: int = _input_owner.get_held_contact_generation(id)
+	if generation == 0: return true
+	var fresh: bool = generation > _contact_cutoff and _input_owner.get_held_contact_count() == 1
+	_contact_cutoff = maxi(_contact_cutoff, generation)
 	if not fresh or not _admitted(): return true
 	if Input.is_action_pressed(&"ui_accept"): return true
 	_desktop.get_viewport().set_input_as_handled()
@@ -129,7 +127,8 @@ func _request(action: String) -> void:
 		return
 	var value: Dictionary = prepared.value
 	_pending_token = str(value.token)
-	_condition = value.condition.duplicate()
+	value.condition.make_read_only()
+	_condition = value.condition
 	if action == "load":
 		edge.clear_status()
 		var modal_theme := BACKUP_THEME.build(_desktop._locale, _desktop._percent, &"after_hours", 1, false, "standard", _desktop._font_style)
@@ -194,10 +193,10 @@ func _restore_focus() -> void:
 func _publish(key: String, condition: Dictionary, source: Dictionary) -> void:
 	if (condition.is_empty() and key != "saved") or not is_instance_valid(edge): return
 	_refresh_edge()
-	var captured := condition.duplicate()
-	edge.publish_status(StringName(key), {"condition": captured, "source": source}, func() -> bool:
+	condition.make_read_only()
+	edge.publish_status(StringName(key), {"condition": condition, "source": source}, func() -> bool:
 		return is_instance_valid(_port) and _source_snapshot() == source \
-			and (captured.is_empty() or _port.is_quick_condition_current(captured)))
+			and (condition.is_empty() or _port.is_quick_condition_current(condition)))
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(edge) or not edge.is_inside_tree(): return

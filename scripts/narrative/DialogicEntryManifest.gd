@@ -37,14 +37,16 @@ static func _select_startup_fixture() -> Dictionary:
 	var fixture: bool = OS.get_cmdline_user_args().has(SCENE_TEST_FLAG) or OS.get_cmdline_args().has(SCENE_TEST_FLAG) or OS.get_environment("DWM_SCENE_READING_FIXTURE") == "1"
 	if fixture and not OS.has_feature("debug"):
 		_startup_selection_error = _scene_fail("test_only")
-		return _startup_selection_error.duplicate()
+		_startup_selection_error.make_read_only()
+		return _startup_selection_error
 	var path: String = SCENE_TEST_BUNDLE_PATH if fixture else SCENE_STORY_BUNDLE_PATH
 	# shortcut: generated Variant-compatible JSON only, revisit decoding if registration parity fails.
 	var text := FileAccess.get_file_as_string(path)
 	var parsed: Variant = str_to_var(text)
 	if not parsed is Dictionary:
 		_startup_selection_error = _scene_fail("startup registration unavailable: " + path)
-		return _startup_selection_error.duplicate()
+		_startup_selection_error.make_read_only()
+		return _startup_selection_error
 	var selected: Dictionary
 	if fixture:
 		selected = configure_test_scene_registration(parsed)
@@ -181,10 +183,8 @@ static func _validate_scene_manifest(document: Dictionary) -> Dictionary:
 			return _scene_fail("namespace")
 		if row.role == "alone_step":
 			var canonical := _registered_alone_row("res://data/manifests/dialogic_entries.json", "entries")
-			var comparison: Dictionary = row.duplicate()
-			comparison.erase("locators")
-			canonical.erase("locators")
-			if canonical.is_empty() or comparison != canonical: return _scene_fail("ending presentation definition")
+			canonical["locators"] = row.locators
+			if row != canonical: return _scene_fail("ending presentation definition")
 		elif row.has("day") or row.has("ending_id") or row.has("allowed_ending_forms"):
 			return _scene_fail("scene ending metadata")
 		var locator: Dictionary = row.locators.en

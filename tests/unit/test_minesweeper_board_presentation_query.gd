@@ -267,6 +267,5 @@ func test_shell_and_retained_spec_reads_build_no_discarded_action_list() -> void
 		"A retained spec is validated, never projected.")
 	specced.board.spec.width = 0
 	assert_eq(QUERY.desktop(specced,"beginner"),{"ok":false,"code":&"invalid_minesweeper_presentation_source"})
-	var source := FileAccess.get_file_as_string(SOURCE_PATH)
-	assert_false(source.contains("if inspectable: cell.actions = [\"reveal\", \"flag\"]"),
-		"A revealed or flagged cell must not build an action list the same pass discards.")
+	assert_same(shell.value.cells[0].actions, shell.value.cells[1].actions)
+	assert_true(shell.value.cells[0].actions.is_read_only())

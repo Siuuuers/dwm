@@ -85,7 +85,7 @@ func test_profile_plan_apply_and_finalize_preserve_all_current_fields_and_receip
 	assert_eq(window.mode, "borderless")
 	assert_eq(fixture.files._persisted, disk, "Participant preparation/apply/finalize does not persist a profile import")
 
-func test_frozen_candidate_is_validated_detached_and_uses_the_same_locale_window_plan() -> void:
+func test_validated_candidate_is_frozen_and_uses_the_same_locale_window_plan() -> void:
 	var fixture := _fixture()
 	if fixture.is_empty(): return
 	var before: Dictionary = fixture.profile.get_profile_snapshot()
@@ -102,12 +102,11 @@ func test_frozen_candidate_is_validated_detached_and_uses_the_same_locale_window
 	assert_eq(prepared.value.font_style, "readable")
 	assert_eq(prepared.value.text_size, 150)
 	assert_eq(prepared.value.profile_plan.window_plan, {"window_mode": "borderless"})
-	candidate.preferences.audio.music_volume = 0.9
-	assert_eq(prepared.value.profile_plan.profile.preferences.audio.music_volume, 0.35)
+	assert_same(prepared.value.profile_plan.profile, candidate)
+	assert_true(candidate.preferences.audio.is_read_only())
 	assert_eq(fixture.profile.get_profile_snapshot(), before)
 	var calls := window.calls.duplicate()
-	candidate["unknown_root"] = true
-	var refused: Dictionary = fixture.participant.prepare(candidate)
+	var refused: Dictionary = fixture.participant.prepare(candidate.merged({"unknown_root": true}))
 	assert_false(refused.get("ok", true))
 	assert_false(refused.has("value"))
 	assert_eq(window.calls, calls, "Invalid Profile is rejected before window preparation")

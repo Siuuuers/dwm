@@ -35,7 +35,7 @@ func _run() -> void:
 		profile.percent = sample.percent
 		viewport.add_child(profile)
 		var menu: Control = MENU.instantiate()
-		menu.configure_settings_services({"profile": profile, "localization": locale})
+		preload("res://tests/support/TitleSettingsServices.gd").configure(menu, {"profile": profile, "localization": locale})
 		viewport.add_child(menu)
 		menu._title_welcome.set_busy(sample.stage)
 		for frame in 3: await RenderingServer.frame_post_draw

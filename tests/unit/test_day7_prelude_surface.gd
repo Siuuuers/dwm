@@ -52,7 +52,7 @@ func test_only_drawn_current_card_can_acknowledge_and_failed_save_retries_exact_
 	assert_eq(acknowledgment.calls, [], "node creation and programmatic Next are not a physical witness")
 	assert_eq(surface._current_body.text, original.body, "staging keeps the original text")
 	surface._current_body.draw.emit()
-	assert_eq(surface.get_presentation_history(), [original])
+	assert_true(surface.has_drawn_card(original))
 	assert_false(surface.present_card(_card("next", "b")).ok)
 	surface._next.pressed.emit()
 	await get_tree().process_frame
@@ -67,11 +67,11 @@ func test_only_drawn_current_card_can_acknowledge_and_failed_save_retries_exact_
 	assert_eq(acknowledgment.calls, [original.receipt, original.receipt])
 	assert_signal_emit_count(surface, "card_acknowledged", 1)
 	assert_true(surface._accepted)
-	assert_eq(surface.get_presentation_history(), [original], "save retries do not invent another presentation")
+	assert_eq(surface._history_list.get_child_count(), 2, "save retries keep one title and one body")
 	surface._next.pressed.emit()
 	assert_eq(acknowledgment.calls.size(), 2)
 
-func test_prior_draw_and_reused_token_cannot_admit_a_new_card_and_history_stays_detached() -> void:
+func test_prior_draw_and_reused_token_cannot_admit_a_new_card_and_prior_copy_remains_visible() -> void:
 	var acknowledgment := Acknowledgment.new()
 	var first := _card()
 	var surface := SURFACE.new()
@@ -91,11 +91,8 @@ func test_prior_draw_and_reused_token_cannot_admit_a_new_card_and_history_stays_
 	assert_true(surface._next.disabled, "an old label redraw cannot witness the current atom")
 	surface._current_body.draw.emit()
 	assert_true(surface.has_drawn_card(second))
-	assert_eq(surface.get_presentation_history(), [first, second])
-	var history := surface.get_presentation_history()
-	assert_true(history[0].receipt.is_read_only())
-	history.clear()
-	assert_eq(surface.get_presentation_history(), [first, second])
+	assert_eq(surface._history_list.get_child(1).text, first.body)
+	assert_eq(surface._current_body.text, second.body)
 	assert_eq(surface._history_list.get_child_count(), 4, "prior title and detail remain in visible scrollback")
 
 func test_retired_surface_does_not_publish_after_an_inflight_acknowledgment() -> void:
@@ -135,19 +132,19 @@ func test_initial_preparation_retry_has_no_fabricated_card_or_history_and_can_in
 	assert_true(surface.configure_waiting(preparation.retry, acknowledgment.accept).ok)
 	add_child_autofree(surface)
 	assert_true(surface._card.is_empty())
-	assert_eq(surface.get_presentation_history(), [])
+	assert_false(surface._drawn)
 	assert_eq(surface._next.text, "Retry")
 	surface._next.pressed.emit()
 	assert_eq(preparation.calls, 1)
 	assert_eq(acknowledgment.calls, [])
-	assert_eq(surface.get_presentation_history(), [])
+	assert_false(surface._drawn)
 	assert_false(surface._next.disabled)
 	preparation.succeed = true
 	surface._next.pressed.emit()
 	assert_eq(preparation.calls, 2)
 	assert_eq(surface._card, preparation.next_card)
 	assert_true(surface._next.disabled, "preparation is not a physical witness")
-	assert_eq(surface.get_presentation_history(), [])
+	assert_false(surface._drawn)
 	surface._current_body.draw.emit()
 	surface._next.pressed.emit()
 	assert_eq(acknowledgment.calls, [preparation.next_card.receipt])
@@ -168,7 +165,7 @@ func test_next_card_preparation_retry_never_reacknowledges_the_previous_card() -
 	surface._next.pressed.emit()
 	assert_eq(preparation.calls, 1)
 	assert_eq(acknowledgment.calls, [first.receipt])
-	assert_eq(surface.get_presentation_history(), [first])
+	assert_true(surface.has_drawn_card(first))
 	preparation.succeed = true
 	surface._next.pressed.emit()
 	assert_eq(acknowledgment.calls, [first.receipt])
@@ -176,7 +173,8 @@ func test_next_card_preparation_retry_never_reacknowledges_the_previous_card() -
 	surface._current_body.draw.emit()
 	surface._next.pressed.emit()
 	assert_eq(acknowledgment.calls, [first.receipt, preparation.next_card.receipt])
-	assert_eq(surface.get_presentation_history(), [first, preparation.next_card])
+	assert_eq(surface._history_list.get_child(1).text, first.body)
+	assert_true(surface.has_drawn_card(preparation.next_card))
 
 func test_free_during_acknowledgment_releases_callback_without_resuming_a_destroyed_instance() -> void:
 	var acknowledgment := Acknowledgment.new()
@@ -239,7 +237,8 @@ func test_optional_scene_art_uses_exact_card_entry_and_keeps_acknowledgment_and_
 	assert_false(surface._scene_art.visible)
 	assert_eq(surface._reading_margin.get_theme_constant("margin_top"), 48)
 	assert_eq(surface._current_body.text, missing.body)
-	assert_eq(surface.get_presentation_history(), [date_card, echo_card])
+	assert_eq(acknowledgment.calls, [date_card.receipt, echo_card.receipt])
+	assert_false(surface.has_drawn_card(missing))
 	ART.reload_placements()
 
 
@@ -299,7 +298,7 @@ func test_failed_presentation_save_retries_same_receipt_without_navigating() -> 
 	assert_true(surface.is_card_acknowledged(_card().receipt))
 	assert_eq(surface._next.text, "Next")
 	assert_signal_emit_count(surface, "advance_requested", 0)
-	assert_eq(surface.get_presentation_history(), [_card()])
+	assert_true(surface.has_drawn_card(_card()))
 	surface._next.pressed.emit()
 	assert_signal_emit_count(surface, "advance_requested", 1)
 
@@ -363,7 +362,7 @@ func test_production_text_sizes_show_short_body_and_gate_long_card_until_its_lea
 			context + ": the new card begins at the scroll and viewport aperture")
 		assert_eq(surface._current_body.text, long_card.body, context + ": exact long copy remains available")
 		assert_false(surface._current_body.clip_text, context)
-		assert_eq(surface.get_presentation_history(), [first, long_card], context + ": history retains full cards")
+		assert_eq(surface._history_list.get_child(1).text, first.body, context + ": scrollback retains the previous paragraph")
 		for frame: int in 4: await RenderingServer.frame_post_draw
 		assert_eq(acknowledgment.calls.size(), 2, context + ": layout and redraw acknowledge each card once")
 		surface.free()

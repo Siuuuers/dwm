@@ -186,10 +186,10 @@ func test_output_proof_observes_native_owned_effect_disable_and_parameter_tamper
 func test_fake_output_capsule_failure_ordinals_do_not_reconstruct_playback() -> void:
 	var port := FAKE.new()
 	assert_true(port.set_bus_state(&"Master", -4.0, false).get("ok", false))
-	port.players = {&"MusicA": {"stream": AudioStreamGenerator.new(), "playing": true, "paused": true}}
+	assert_true(port.ensure_player(&"MusicA", &"Master").ok)
+	port.players[&"MusicA"].merge({"stream": AudioStreamGenerator.new(), "playing": true, "stream_paused": true}, true)
 	port.active_tweens = {&"music": {"remaining": 3.0}}
-	var players := port.players.duplicate(true)
-	var tweens := port.active_tweens.duplicate(true)
+	var playback: Dictionary = port.capture_runtime().value
 	var snapshot: Dictionary = port.capture_output().value
 	assert_true(port.set_output_mode("mono").get("ok", false))
 	assert_true(port.set_bus_state(&"Master", -18.0, true).get("ok", false))
@@ -198,9 +198,8 @@ func test_fake_output_capsule_failure_ordinals_do_not_reconstruct_playback() -> 
 	assert_false(port.output_matches(snapshot.bus_states, "stereo"))
 	assert_true(port.restore_output(snapshot).get("ok", false))
 	assert_true(port.output_matches(snapshot.bus_states, "stereo"))
-	assert_eq(port.players, players)
-	assert_eq(port.active_tweens, tweens)
-	var runtime: Dictionary = port.capture_runtime().value
-	assert_eq(runtime.keys().size(), 3, "existing full-runtime fake capsule is unchanged")
+	var restored: Dictionary = port.capture_runtime().value
+	assert_eq(restored.players, playback.players)
+	assert_eq(restored.transitions, playback.transitions)
 	for operation: Dictionary in port.operations:
 		assert_false(operation.operation in [&"play", &"stop", &"assign_stream", &"kill_tween", &"create_parallel_tween", &"restore_runtime"])

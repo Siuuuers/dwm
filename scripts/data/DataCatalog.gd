@@ -3,10 +3,6 @@ extends RefCounted
 
 const _SHOP_REGISTRY := preload("res://scripts/domain/shop/MinesweeperShopRegistry.gd")
 
-const _CONTACT_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-const _SEVEN_DAY_CALENDAR := preload("res://scripts/domain/contact/SevenDayCalendar.gd")
-const FRIEND_IDS := _CONTACT_STATE.FRIEND_IDS
-
 const _SHOP_ROWS := [
 	{"id": "crystal_stutters", "currency": "money", "price": 45, "effects": ["inventory:add:crystal_stutters"], "max": 1},
 	{"id": "inked_silk_string", "currency": "money", "price": 45, "effects": ["inventory:add:inked_silk_string"], "max": 1},
@@ -121,38 +117,3 @@ func _make_task(task_id: String) -> MinesweeperTaskData:
 	t.reward_coins = 1
 	t.icon_path = "res://art/minesweeper/task_%s.png" % task_id
 	return t
-
-
-func _resolve_day(target_day: int) -> int:
-	if target_day >= 1 and target_day <= 7:
-		return target_day
-	var loop := Engine.get_main_loop()
-	if loop != null and loop is SceneTree:
-		var gs := (loop as SceneTree).root.get_node_or_null("/root/GameState")
-		if gs != null and typeof(gs.get("day")) == TYPE_INT:
-			return int(gs.day)
-	return 1
-
-
-func get_daily_contact_message_order(target_day: int = -1) -> Array[String]:
-	var day := _resolve_day(target_day)
-	return _SEVEN_DAY_CALENDAR.contact_round_order(day)
-
-
-func get_contact_message_order_or_fallback(target_day: int = -1) -> Array[String]:
-	return get_daily_contact_message_order(target_day)
-
-
-func get_invitation_days() -> Dictionary:
-	var out: Dictionary = {}
-	for friend in FRIEND_IDS:
-		out[friend] = _SEVEN_DAY_CALENDAR.solo_days_for(friend)
-	return out
-
-
-func get_invitation_days_for_friend(friend_id: String) -> Array[int]:
-	return _SEVEN_DAY_CALENDAR.solo_days_for(friend_id)
-
-
-func get_group_invitation_days() -> Array[int]:
-	return _SEVEN_DAY_CALENDAR.group_days()

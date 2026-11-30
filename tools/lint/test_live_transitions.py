@@ -25,7 +25,6 @@ class LiveTransitionDependencies(unittest.TestCase):
         self.insert(BOARD_PRESENTATION, '_published_projection', 'return _success(_projection)')
         self.insert(BOOTSTRAP, '_scene_desktop_dispatch', 'board = _desktop_board_state.read_state()')
         self.sources[BOOTSTRAP] += 'func prepare_editable_board():\n\treturn _desktop_board_state.capture()\n'
-        self.insert(BOOTSTRAP, '_run_stage', 'ids = MANIFEST.load_ids_default(false)')
         self.insert(GAME, '_prepare_scene_day_renewal', 'desktop = _capture_desktop_snapshot()')
         self.insert(GAME, 'validate_live_session', 'return _run_lifecycle.get_run_id()')
         self.insert(GAME, 'prepare_scene_audio_arrival', 'node = _scene_entry_node(scene, bundle, label)')
@@ -85,8 +84,6 @@ class LiveTransitionDependencies(unittest.TestCase):
             (BOARD_PRESENTATION, '_failure', 'result.value = projection.duplicate(true)'),
             (BOOTSTRAP, '_scene_desktop_phase', 'return _desktop_board_state.capture().phase'),
             (BOOTSTRAP, '_scene_desktop_dispatch', 'board = _desktop_board_state.capture()'),
-            (BOOTSTRAP, '_run_stage', 'MANIFEST.load_ids_default()'),
-            (BOOTSTRAP, '_run_stage', 'MANIFEST.load_ids_default(true)'),
             (GAME, '_prepare_scene_day_renewal', 'before = capture_run_snapshot_input().duplicate(true)'),
             (GAME, 'validate_live_session', 'run_id = _run_lifecycle.to_dict().run_id'),
             (GAME, 'prepare_scene_audio_arrival', 'adapter.compile_runtime_scene_programme(path, entry, markers)'),

@@ -184,11 +184,7 @@ func issue(purpose: StringName) -> Dictionary:
 		return _failed(&"unknown_purpose", String(purpose))
 	var counter := int(_document["next_counter"])
 	var receipt := _mint_receipt(str(_document["namespace"]), counter, String(purpose), null)
-	var document := _document.duplicate()
-	document.receipts = _document.receipts.duplicate()
-	document.receipts[receipt.receipt_id] = receipt
-	document.next_counter = counter + 1
-	var written := _write_issued_document(document, receipt)
+	var written := _write_appended_receipts([receipt])
 	if not written.get("ok", false):
 		return written
 	return _issued(receipt)
@@ -202,14 +198,17 @@ func issue_deferred(purpose: StringName) -> Dictionary:
 		return _failed(&"unknown_purpose", String(purpose))
 	var counter := int(_document["next_counter"])
 	var receipt := _mint_receipt(str(_document["namespace"]), counter, String(purpose), null)
+	_append_receipt(receipt)
+	_adopt_deferred(receipt)
+	return _issued(receipt)
+
+
+func _append_receipt(receipt: Dictionary) -> void:
 	if _document.is_read_only():
 		_document = _document.duplicate()
 		_document.receipts = _document.receipts.duplicate()
-	var receipts: Dictionary = _document["receipts"]
-	receipts[str(receipt["receipt_id"])] = receipt
-	_document["next_counter"] = counter + 1
-	_adopt_deferred(receipt)
-	return _issued(receipt)
+	_document.receipts[receipt.receipt_id] = receipt
+	_document.next_counter = int(receipt.counter) + 1
 
 
 static func _issued(receipt: Dictionary) -> Dictionary:
@@ -291,16 +290,8 @@ func commit_allocation(candidate: Dictionary) -> Dictionary:
 		return _failed(&"allocation_root_namespace_mismatch", transaction_id)
 	if int(candidate["root_next_counter"]) != int(_document["next_counter"]):
 		return _failed(&"allocation_counter_superseded", transaction_id)
-	var document := _document.duplicate()
-	document.receipts = _document.receipts.duplicate()
-	document.allocation_receipts = occupied.duplicate()
-	var receipts := _candidate_receipts(reproducible)
-	for receipt: Dictionary in receipts:
-		document.receipts[receipt.receipt_id] = receipt
-	document.next_counter += receipts.size()
-
-	document.allocation_receipts[transaction_id] = reproducible
-	var written := _write_document(document)
+	var written := _write_appended_receipts(_candidate_receipts(reproducible),
+		"allocation_receipts", transaction_id, reproducible)
 	if not written.ok: return written
 	return _committed_record(reproducible)
 
@@ -344,16 +335,8 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 		return validated
 	if int(candidate["counter_start"]) != int(_document["next_counter"]):
 		return _failed(&"allocation_counter_superseded", key)
-	if str(candidate["root_before_fingerprint"]) != _root_fingerprint(_document):
-		return _failed(&"allocation_candidate_not_reproducible", key)
-	var target: Dictionary = candidate["target_causal_day_instance_issuer_receipt"]
-	var document := _document.duplicate()
-	document.receipts = _document.receipts.duplicate()
-	document.day_advance_allocation_receipts = occupied.duplicate()
-	document.receipts[target.receipt_id] = target
-	document.day_advance_allocation_receipts[key] = candidate
-	document["next_counter"] = int(candidate["counter_end"])
-	var written := _write_document(document)
+	var written := _write_appended_receipts([candidate.target_causal_day_instance_issuer_receipt],
+		"day_advance_allocation_receipts", key, candidate)
 	if not written.get("ok", false):
 		return written
 	return _committed_record(candidate)
@@ -382,43 +365,55 @@ func _write_document(document: Dictionary) -> Dictionary:
 	var emitted: Dictionary = _CANONICAL_WRITER.stringify(document)
 	if not emitted.get("ok", false):
 		return _failed(&"root_serialization_failed", str(emitted.get("message", "canonical write refused")))
-	var text := str(emitted["value"])
-	_remember_write_text(text)
-	var written: Dictionary = _storage.call(
-		&"write_atomic", ROOT_DOCUMENT_PATH, text, Callable(self, "_parse_known_write_document"), true
-	)
-	if not written.get("ok", false):
-		return _storage_failure(written, &"root_write_failed")
+	var written := _write_canonical_text(emitted.value)
+	if not written.ok: return written
 	_document = document
 	_rebuild_issue_canonical_cache(_document)
 	_pending_flush = false
 	return {"ok": true}
 
 
-func _write_issued_document(document: Dictionary, receipt: Dictionary) -> Dictionary:
-	if _canonical_field_values.is_empty():
-		return _write_document(document)
-	var receipt_id := str(receipt["receipt_id"])
-	var encoded_id: Dictionary = _CANONICAL_WRITER.stringify(receipt_id)
-	var encoded_receipt: Dictionary = _CANONICAL_WRITER.stringify(receipt)
-	if not encoded_id.get("ok", false) or not encoded_receipt.get("ok", false):
-		return _failed(&"root_serialization_failed", "canonical receipt write refused")
-	var receipt_entries := _canonical_receipt_entries.duplicate()
-	receipt_entries[receipt_id] = str(encoded_id["value"]) + ":" + str(encoded_receipt["value"])
-	var text := _compose_issue_document(document, receipt_entries)
-	if text.is_empty():
-		return _write_document(document)
+func _write_appended_receipts(receipts: Array, allocation_field: String = "",
+		allocation_key: String = "", allocation: Dictionary = {}) -> Dictionary:
+	if _canonical_field_values.is_empty(): _rebuild_issue_canonical_cache(_document)
+	if _canonical_field_values.is_empty(): return _failed(&"root_serialization_failed", "cannot encode issuer root")
+	var entries := {}
+	for receipt: Dictionary in receipts:
+		var entry := _encode_receipt_entry(receipt.receipt_id, receipt)
+		if entry.is_empty(): return _failed(&"root_serialization_failed", "canonical receipt write refused")
+		entries[receipt.receipt_id] = entry
+	var records: Dictionary
+	var fields := {}
+	if not allocation_field.is_empty():
+		records = _document[allocation_field].merged({allocation_key: allocation})
+		var encoded := _CANONICAL_WRITER.stringify(records)
+		if not encoded.ok: return _failed(&"root_serialization_failed", str(encoded.get("message", "")))
+		fields[allocation_field] = encoded.value
+	var text := _compose_issue_document(int(_document.next_counter) + receipts.size(), entries, fields)
+	var written := _write_canonical_text(text)
+	if not written.ok: return written
+	for receipt: Dictionary in receipts: _append_receipt(receipt)
+	if not allocation_field.is_empty(): _document[allocation_field] = records
+	_canonical_receipt_entries.merge(entries)
+	_canonical_field_values.merge(fields, true)
+	_pending_flush = false
+	return {"ok": true}
+
+
+func _write_canonical_text(text: String) -> Dictionary:
+	if text.is_empty(): return _failed(&"root_serialization_failed", "canonical write refused")
 	_remember_write_text(text)
 	var written: Dictionary = _storage.call(
 		&"write_atomic", ROOT_DOCUMENT_PATH, text, Callable(self, "_parse_known_write_document"), true
 	)
-	if not written.get("ok", false):
-		return _storage_failure(written, &"root_write_failed")
-	_document = document
-	_canonical_receipt_entries = receipt_entries
-	_canonical_field_values["next_counter"] = str(int(document["next_counter"]))
-	_pending_flush = false
+	if not written.get("ok", false): return _storage_failure(written, &"root_write_failed")
 	return {"ok": true}
+
+
+static func _encode_receipt_entry(receipt_id: String, receipt: Dictionary) -> String:
+	var id := _CANONICAL_WRITER.stringify(receipt_id)
+	var value := _CANONICAL_WRITER.stringify(receipt)
+	return str(id.value) + ":" + str(value.value) if id.ok and value.ok else ""
 
 
 func _adopt_deferred(receipt: Dictionary) -> void:
@@ -426,39 +421,34 @@ func _adopt_deferred(receipt: Dictionary) -> void:
 	if _canonical_field_values.is_empty():
 		return
 	var receipt_id := str(receipt["receipt_id"])
-	var encoded_id: Dictionary = _CANONICAL_WRITER.stringify(receipt_id)
-	var encoded_receipt: Dictionary = _CANONICAL_WRITER.stringify(receipt)
-	if not encoded_id.get("ok", false) or not encoded_receipt.get("ok", false):
+	var entry := _encode_receipt_entry(receipt_id, receipt)
+	if entry.is_empty():
 		_canonical_field_values = {}
 		_canonical_receipt_entries = {}
 		return
-	_canonical_receipt_entries[receipt_id] = str(encoded_id["value"]) + ":" + str(encoded_receipt["value"])
-	_canonical_field_values["next_counter"] = str(int(_document["next_counter"]))
+	_canonical_receipt_entries[receipt_id] = entry
 
 
 func _write_pending_document() -> Dictionary:
 	if _canonical_field_values.is_empty():
 		return _write_document(_document)
-	var text := _compose_issue_document(_document, _canonical_receipt_entries)
+	var text := _compose_issue_document(int(_document.next_counter))
 	if text.is_empty():
 		return _write_document(_document)
-	_remember_write_text(text)
-	var written: Dictionary = _storage.call(
-		&"write_atomic", ROOT_DOCUMENT_PATH, text, Callable(self, "_parse_known_write_document"), true
-	)
-	if not written.get("ok", false):
-		return _storage_failure(written, &"root_write_failed")
+	var written := _write_canonical_text(text)
+	if not written.ok: return written
 	_pending_flush = false
 	return {"ok": true}
 
 
-func _compose_issue_document(document: Dictionary, receipt_entries: Dictionary) -> String:
-	var receipt_ids: Array = receipt_entries.keys()
+func _compose_issue_document(next_counter: int, entries: Dictionary = {}, overrides: Dictionary = {}) -> String:
+	var receipt_ids: Array = _canonical_receipt_entries.keys()
+	receipt_ids.append_array(entries.keys())
 	receipt_ids.sort()
 	var encoded_receipts := PackedStringArray()
 	for receipt_id: Variant in receipt_ids:
-		encoded_receipts.append(str(receipt_entries[receipt_id]))
-	var keys: Array = document.keys()
+		encoded_receipts.append(entries[receipt_id] if entries.has(receipt_id) else _canonical_receipt_entries[receipt_id])
+	var keys: Array = _document.keys()
 	keys.sort()
 	var fields := PackedStringArray()
 	for key: Variant in keys:
@@ -470,7 +460,9 @@ func _compose_issue_document(document: Dictionary, receipt_entries: Dictionary) 
 		if name == "receipts":
 			encoded_value = "{" + ",".join(encoded_receipts) + "}"
 		elif name == "next_counter":
-			encoded_value = str(int(document[name]))
+			encoded_value = str(next_counter)
+		elif overrides.has(name):
+			encoded_value = overrides[name]
 		elif _canonical_field_values.has(name):
 			encoded_value = str(_canonical_field_values[name])
 		else:
@@ -484,15 +476,15 @@ func _rebuild_issue_canonical_cache(document: Dictionary) -> void:
 	var receipts := {}
 	for key: Variant in document:
 		var name := str(key)
+		if name == "next_counter": continue
 		if name == "receipts":
 			for receipt_id: Variant in (document[name] as Dictionary):
-				var encoded_id: Dictionary = _CANONICAL_WRITER.stringify(str(receipt_id))
-				var encoded_receipt: Dictionary = _CANONICAL_WRITER.stringify(document[name][receipt_id])
-				if not encoded_id.get("ok", false) or not encoded_receipt.get("ok", false):
+				var entry := _encode_receipt_entry(str(receipt_id), document[name][receipt_id])
+				if entry.is_empty():
 					_canonical_field_values = {}
 					_canonical_receipt_entries = {}
 					return
-				receipts[str(receipt_id)] = str(encoded_id["value"]) + ":" + str(encoded_receipt["value"])
+				receipts[receipt_id] = entry
 			continue
 		var encoded: Dictionary = _CANONICAL_WRITER.stringify(document[name])
 		if not encoded.get("ok", false):
@@ -981,7 +973,7 @@ func _transaction_remap(remap_sources: Array, remap_receipts: Dictionary) -> Dic
 		transaction_remap[source_id] = {
 			"source_transaction_id": source_id,
 			"new_transaction_id": str(receipt["token"]),
-			"new_transaction_issuer_receipt": receipt.duplicate(),
+			"new_transaction_issuer_receipt": receipt,
 		}
 	return transaction_remap
 
@@ -1007,29 +999,22 @@ func _minimum_root_next_counter(allocation_receipts: Dictionary, day_advance_rec
 
 
 func _document_before_counter(document: Dictionary, counter_start: int) -> Dictionary:
-	var prior := document.duplicate()
-	for field in ["receipts", "allocation_receipts", "day_advance_allocation_receipts"]:
-		prior[field] = document[field].duplicate()
-	var receipts: Dictionary = prior.get("receipts", {})
-	for receipt_id in receipts.keys():
-		var receipt: Dictionary = receipts[receipt_id]
-		if int(receipt.get("counter", -1)) >= counter_start:
-			receipts.erase(receipt_id)
-	prior["next_counter"] = counter_start
-	var allocations: Dictionary = prior.get("allocation_receipts", {})
-	for allocation_key in allocations.keys():
-		var allocation: Dictionary = allocations[allocation_key]
-		if int(allocation.get("root_next_counter", -1)) >= counter_start:
-			allocations.erase(allocation_key)
-	var day_advances: Dictionary = prior.get("day_advance_allocation_receipts", {})
-	for day_key in day_advances.keys():
-		var day_advance: Dictionary = day_advances[day_key]
-		if int(day_advance.get("counter_start", -1)) >= counter_start:
-			day_advances.erase(day_key)
+	var prior := {"schema_version": document.schema_version, "namespace": document.namespace, "next_counter": counter_start}
+	const COUNTER_FIELDS := {"receipts": "counter", "allocation_receipts": "root_next_counter",
+		"day_advance_allocation_receipts": "counter_start"}
+	for field: String in COUNTER_FIELDS:
+		var records: Dictionary = document[field]
+		var counter_field: String = COUNTER_FIELDS[field]
+		var retained := {}
+		for key: String in records:
+			if int(records[key].get(counter_field, -1)) < counter_start: retained[key] = records[key]
+		prior[field] = retained
 	return prior
 
 
 func _root_fingerprint(document: Dictionary) -> String:
+	if is_same(document, _document) and not _canonical_field_values.is_empty():
+		return _compose_issue_document(int(document.next_counter)).sha256_text()
 	return _sha256_value(document)
 
 

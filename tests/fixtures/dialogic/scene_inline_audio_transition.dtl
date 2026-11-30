@@ -18,6 +18,7 @@ label scene.test.a.transition
 return
 
 label scene.test.b
+# checkpoint template.checkpoint
 # audio music TEST.inline.b fade=0.4
 # audio sfx TEST.inline.hit
 B first. #id:line.scene.test.b.one

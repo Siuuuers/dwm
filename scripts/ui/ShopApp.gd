@@ -256,13 +256,14 @@ func _purchase_limits_changed(records: Array) -> bool:
 
 func _catalog_failure(code: String) -> Dictionary:
 	last_result = {"ok":false,"code":code}
+	last_result.make_read_only()
 	_records = []
 	_host_anchor.clear()
 	if is_node_ready():
 		var focused := get_viewport().gui_get_focus_owner()
 		_focus_after_layout = focused != null and is_ancestor_of(focused)
 		_rebuild_catalog()
-	return last_result.duplicate()
+	return last_result
 
 func configure_desktop_home(home: Button) -> void:
 	configure_host(home)

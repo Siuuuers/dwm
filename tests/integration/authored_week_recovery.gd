@@ -1,6 +1,7 @@
 extends "res://tests/integration/authored_week_child.gd"
 ## Genuine interrupted Day2 root, staged by the isolated cloud wrapper.
 ## Restore its held control, then continue through one boundary and two captions.
+const PROFILE_FILE := preload("res://scripts/profile/ProfileFile.gd")
 const RECOVERY_TIMING := preload("res://scripts/narrative/SceneValidationTiming.gd")
 const RECOVERY_SEED := "res://.godot/ci/authored-recovery-seed.json"
 const RECOVERY_RESULT := "res://.godot/ci/authored-recovery.json"
@@ -84,7 +85,9 @@ func test_recover_interrupted_authored_day2() -> void:
 	assert_eq(reading.next_operation.plan.source_reading.frontier.line_id, RECOVERY_LINE)
 	var profile_file: Dictionary = PARSER.parse_object(FileAccess.get_file_as_string("user://profile.json"))
 	if not _ok(profile_file): return
-	var profile_before: Dictionary = profile_file.value
+	var decoded := PROFILE_FILE.decode(profile_file.value)
+	if not _ok(decoded): return
+	var profile_before: Dictionary = decoded.value
 	var started := _recovery_begin("boot")
 	var succeeded := _setup_authored()
 	_recovery_end("boot", started, succeeded)

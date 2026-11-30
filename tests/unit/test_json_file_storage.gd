@@ -300,7 +300,7 @@ func _hash_calls(trace: Array, from_index: int = 0) -> int:
 	return total
 
 
-func test_a_reconciled_write_reads_each_family_artifact_once_and_lands_the_same_bytes() -> void:
+func test_a_reconciled_write_reads_only_the_live_final_and_lands_the_same_bytes() -> void:
 	var seeded := _seed({FINAL_PATH: OLD_TEXT, BACKUP_PATH: OLD_TEXT})
 	var ops: RefCounted = _fake_ops_script.new(seeded)
 	var storage: RefCounted = _storage_script.new(ROOT, ops)
@@ -314,9 +314,9 @@ func test_a_reconciled_write_reads_each_family_artifact_once_and_lands_the_same_
 	assert_eq(written.get("hash"), _hash(NEW_TEXT))
 	assert_eq(written.get("text"), NEW_TEXT, "the one read-back that stays hands its own text back")
 	var trace: Array = ops.call(&"operation_trace")
-	assert_eq(_read_counts(trace), {FINAL_PATH: 2, BACKUP_PATH: 1},
-		"the final is classified once and read back once; the backup is classified once")
-	assert_eq(_hash_calls(trace), 4, "one hash per classified artifact, the outgoing bytes and the read-back")
+	assert_eq(_read_counts(trace), {FINAL_PATH: 2},
+		"an unmarked backup has no role in choosing the valid final")
+	assert_eq(_hash_calls(trace), 3, "hash the selected final, outgoing bytes and read-back")
 	assert_eq(_reads_after_first_write(trace), [FINAL_PATH], "the only read after writing starts is the promoted final")
 	# Byte for byte the untouched writer's own result over the same seed.
 	var twin_ops: RefCounted = _fake_ops_script.new(seeded)
@@ -348,9 +348,9 @@ func test_the_plain_write_keeps_its_own_full_reconcile_and_reread_trace() -> voi
 	var written: Dictionary = storage.call(&"write_atomic", RELATIVE_PATH, NEW_TEXT, _generation_validator)
 	assert_true(written.get("ok", false), str(written))
 	var trace: Array = ops.call(&"operation_trace")
-	assert_eq(_read_counts(trace, start), {FINAL_PATH: 2, BACKUP_PATH: 1},
-		"a caller that does not opt in still reconciles the whole family inside its own write")
-	assert_eq(_hash_calls(trace, start), 4, "and still hashes every artifact that reconcile reads")
+	assert_eq(_read_counts(trace, start), {FINAL_PATH: 2},
+		"a plain write classifies the authoritative final inside the write and rereads the promotion")
+	assert_eq(_hash_calls(trace, start), 3, "and still hashes every artifact that reconcile reads")
 	assert_true(storage.has_method(RECONCILED_WRITE),
 		"the deduped path must be a separate, opt-in entry point so this trace can never change")
 

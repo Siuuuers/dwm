@@ -162,7 +162,8 @@ func configure_copy(copy: Dictionary) -> bool:
 	for key: String in COPY_KEYS:
 		if typeof(copy.get(key)) != TYPE_STRING or str(copy[key]).strip_edges().is_empty(): return false
 	if not _can_measure(copy,theme): return false
-	_copy = copy.duplicate()
+	copy.make_read_only()
+	_copy = copy
 	accessibility_name = _copy.title
 	if is_node_ready(): _apply_copy()
 	return true

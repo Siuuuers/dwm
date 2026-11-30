@@ -35,8 +35,8 @@ func setup_restart(scene_tree: SceneTree) -> Dictionary:
 	tree.current_scene = null # Keep GUT alive when the real router replaces its host.
 	checked = router.configure_scene_host(HOST)
 	if not checked.ok: return checked
-	participants.route = ROUTE_PARTICIPANT.new(router)
-	participants.narrative = NARRATIVE_PARTICIPANT.new(bridge)
+	participants = participants.merged({"route": ROUTE_PARTICIPANT.new(router),
+		"narrative": NARRATIVE_PARTICIPANT.new(bridge)}, true)
 	checked = manager.configure_scene_restore_participants(participants)
 	if not checked.ok: return checked
 	for key: String in ["dialogic/save/autosave", "dialogic/layout/end_behaviour"]:
@@ -100,5 +100,5 @@ func close_restart() -> void:
 			tree.root.move_child(original, mini(original_owners[name].index, tree.root.get_child_count() - 1))
 	for key: String in settings:
 		ProjectSettings.set_setting(key, settings[key].value if settings[key].exists else null)
-	participants.clear()
+	participants = {}
 	adapter = null

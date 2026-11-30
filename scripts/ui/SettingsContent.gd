@@ -75,8 +75,24 @@ var _write_recovery: Control
 
 
 func configure_services(services: Dictionary) -> void:
-	if not is_node_ready():
-		_services = services.duplicate()
+	if not is_node_ready(): _resolve_services(services)
+
+
+func _resolve_services(services: Dictionary) -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var audio: Variant = services.get("audio", root.get_node_or_null("AudioManager"))
+	var application := root.get_node_or_null("ApplicationBootstrap")
+	_services = {
+		"profile": services.get("profile", root.get_node_or_null("ProfileManager")),
+		"localization": services.get("localization", root.get_node_or_null("LocalizationManager")),
+		"audio": audio, "volume": services.get("volume", audio),
+		"tts": services.get("tts", root.get_node_or_null("SystemTtsCoordinator")),
+		"input": services.get("input", root.get_node_or_null("InputManager")),
+		"window": services.get("window", root.get_node_or_null("WindowModeManager")),
+		"controller_mapped": services.get("controller_mapped", Callable()),
+		"profile_reset_admission": services.get("profile_reset_admission",
+			Callable(application, "is_profile_reset_admitted") if application != null else Callable()),
+	}
 
 
 func configure_run_presentation(palette: StringName, day: int) -> Dictionary:
@@ -140,15 +156,9 @@ func is_departure_blocked() -> bool:
 func _ready() -> void:
 	set_process(false)
 	set_interaction_enabled(interaction_enabled)
-	for entry: Array in [["profile", "ProfileManager"], ["localization", "LocalizationManager"], ["audio", "AudioManager"], ["tts", "SystemTtsCoordinator"], ["input", "InputManager"], ["window", "WindowModeManager"]]:
-		if not _services.has(entry[0]):
-			_services[entry[0]] = get_node_or_null("/root/" + entry[1])
-	if not _services.has("volume"):
-		_services["volume"] = _services["audio"]
-	if not _services.has("profile_reset_admission"):
-		var application := get_node_or_null("/root/ApplicationBootstrap")
-		_services["profile_reset_admission"] = Callable(application, "is_profile_reset_admitted") if application != null else Callable()
+	if _services.is_empty(): _resolve_services({})
 	_build_content()
+	_wrapped.make_read_only()
 	refresh_labels()
 	_controller = CONTROLLER.new()
 	_controller.bind(self, _services)
@@ -634,7 +644,7 @@ func get_category_ids() -> Array:
 
 
 func wrapping_labels() -> Array[Label]:
-	return _wrapped.duplicate()
+	return _wrapped
 
 
 func test_status(kind: String) -> String:
@@ -710,10 +720,10 @@ func _draw_selected_extension() -> void:
 	if bottom <= top:
 		return
 	var extension := Rect2(224, top, 16, bottom - top)
-	var roles := PRESENTATION.roles_for(self)
-	_selected_extension.draw_rect(extension, roles.filed)
-	_selected_extension.draw_line(Vector2(extension.position.x, top), Vector2(240, top), roles.paper_ink, 2)
-	_selected_extension.draw_line(Vector2(extension.position.x, bottom), Vector2(240, bottom), roles.paper_ink, 2)
+	var paper_ink_color := PRESENTATION.color_for(self, &"paper_ink")
+	_selected_extension.draw_rect(extension, PRESENTATION.color_for(self, &"filed"))
+	_selected_extension.draw_line(Vector2(extension.position.x, top), Vector2(240, top), paper_ink_color, 2)
+	_selected_extension.draw_line(Vector2(extension.position.x, bottom), Vector2(240, bottom), paper_ink_color, 2)
 
 
 func _on_presentation_resized() -> void:
@@ -722,14 +732,14 @@ func _on_presentation_resized() -> void:
 
 
 func _draw() -> void:
-	var roles := PRESENTATION.roles_for(self)
-	draw_rect(Rect2(Vector2.ZERO, size), roles.habitat)
-	draw_rect(Rect2(16, 16, 208, 624), roles.face)
-	draw_rect(Rect2(240, 16, size.x - 256, 624), roles.paper)
-	draw_line(Vector2(232, 24), Vector2(232, 632), roles.structure, 2)
-	draw_line(Vector2(256, 95), Vector2(size.x - 32, 95), roles.paper_ink, 2)
+	var paper_ink_color := PRESENTATION.color_for(self, &"paper_ink")
+	draw_rect(Rect2(Vector2.ZERO, size), PRESENTATION.color_for(self, &"habitat"))
+	draw_rect(Rect2(16, 16, 208, 624), PRESENTATION.color_for(self, &"face"))
+	draw_rect(Rect2(240, 16, size.x - 256, 624), PRESENTATION.color_for(self, &"paper"))
+	draw_line(Vector2(232, 24), Vector2(232, 632), PRESENTATION.color_for(self, &"structure"), 2)
+	draw_line(Vector2(256, 95), Vector2(size.x - 32, 95), paper_ink_color, 2)
 	if _selected == "accessibility":
-		draw_line(Vector2(256, 495), Vector2(size.x - 32, 495), roles.paper_ink, 2)
+		draw_line(Vector2(256, 495), Vector2(size.x - 32, 495), paper_ink_color, 2)
 
 
 func focus_rail() -> void:

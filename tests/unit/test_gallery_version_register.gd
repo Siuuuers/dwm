@@ -88,8 +88,7 @@ func test_exact_rows_and_focus_survive_reorder_locale_and_selection_reprojection
 	assert_eq(second.language, "zh-HK")
 	assert_eq(_register.get_node("VersionHeading").text, "其他見證版本")
 	assert_true(second.selected)
-	var detached: Array[Control] = _register.get_rows()
-	detached.clear()
+	assert_true(_register.get_rows().is_read_only())
 	assert_eq(_register.get_rows().size(), 2)
 
 func test_navigation_clamps_and_emits_selection_before_focus_without_owning_replay() -> void:

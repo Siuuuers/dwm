@@ -29,7 +29,7 @@ func test_reset_game_initial_values() -> void:
 
 
 func test_run_serializer_excludes_permanent_profile_keys() -> void:
-	var run_save: Dictionary = GameState.to_save_dict()
+	var run_save: Dictionary = GameState.capture_run_gameplay()
 	for key: String in PERMANENT_PROFILE_KEYS:
 		assert_false(run_save.has(key), "run serializer still owns %s" % key)
 
@@ -125,7 +125,7 @@ func test_hospital_recovery() -> void:
 
 # ---- Save whitelist ----
 func test_save_dict_is_json_safe() -> void:
-	var d := GameState.to_save_dict()
+	var d := GameState.capture_run_gameplay()
 	assert_true(d is Dictionary)
 	var json := JSON.stringify(d)
 	assert_true(json.length() > 0, "save dict stringifies as JSON")
@@ -133,12 +133,12 @@ func test_save_dict_is_json_safe() -> void:
 	assert_eq(reparsed.parse(json), OK, "save dict round-trips through JSON")
 
 
-func test_apply_save_dict_preserves_state() -> void:
+func test_restoring_scene_gameplay_preserves_money_and_round_floor() -> void:
 	GameState.change_money(45)
 	GameState.change_minesweeper_round_floor(-2)
-	var d := GameState.to_save_dict()
+	var d := GameState.capture_run_gameplay()
 	GameState.reset_game()
-	GameState.apply_save_dict(d)
+	GameState._apply_gameplay_silent(d)
 	assert_eq(GameState.money, 45)
 	assert_eq(GameState.minesweeper_round_floor, -2)
 
@@ -146,16 +146,16 @@ func test_apply_save_dict_preserves_state() -> void:
 # ---- minesweeper_rng_seed persistence (CONTRACTS §2 / §6) ----
 func test_save_whitelist_includes_rng_seed() -> void:
 	GameState.reset_game()
-	var d := GameState.to_save_dict()
+	var d := GameState.capture_run_gameplay()
 	assert_true(d.has("minesweeper_rng_seed"), "rng_seed is in the save whitelist")
 
 
 func test_rng_seed_round_trips_through_save() -> void:
 	GameState.reset_game()
 	GameState.minesweeper_rng_seed = 123456789
-	var d := GameState.to_save_dict()
+	var d := GameState.capture_run_gameplay()
 	GameState.reset_game()
-	GameState.apply_save_dict(d)
+	GameState._apply_gameplay_silent(d)
 	assert_eq(GameState.minesweeper_rng_seed, 123456789, "seed persists across save/load")
 
 

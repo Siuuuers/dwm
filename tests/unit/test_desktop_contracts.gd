@@ -106,14 +106,16 @@ func test_host_capture_persistent_state_never_carries_cached_app_ids() -> void:
 	assert_false(captured.has("cached_app_ids"), "cached app identities are runtime-only and never serialize")
 
 
-func test_host_get_state_returns_a_detached_copy() -> void:
+func test_host_publishes_cached_apps_until_the_next_open() -> void:
 	var h := _host()
 	h.reset(1)
 	h.open_app(&"minesweeper", 1)
 	var state_a: Dictionary = h.get_state()
-	state_a["cached_app_ids"].append(&"tampered")
-	var state_b: Dictionary = h.get_state()
-	assert_false(state_b["cached_app_ids"].has(&"tampered"), "get_state() returns a detached copy")
+	assert_true(state_a.cached_app_ids.is_read_only())
+	assert_same(state_a.cached_app_ids, h.get_state().cached_app_ids)
+	h.open_app(&"contacts", 1)
+	assert_false(state_a.cached_app_ids.has(&"contacts"))
+	assert_true(h.get_state().cached_app_ids.has(&"contacts"))
 
 
 # ---- Host: board-phase-driven command derivation (brief SS "Host success", amendment SS6.6/6.7/9.1) ----
@@ -344,42 +346,3 @@ func test_identity_fingerprint_rejects_a_malformed_identity() -> void:
 	var bad: Dictionary = VALID_IDENTITY.duplicate(true)
 	bad.erase("run_id")
 	assert_false(IDENTITY.fingerprint(bad).get("ok", true))
-
-
-func test_identity_remap_replaces_exactly_branch_generation_and_day() -> void:
-	var remapped: Dictionary = IDENTITY.remap(VALID_IDENTITY, "branch-2", 3, "day-9")
-	assert_true(remapped.get("ok", false), JSON.stringify(remapped))
-	var value: Dictionary = remapped["value"]["identity"]
-	assert_eq(value["run_id"], "run-1", "run_id and app_round_ordinal are carried, not replaced")
-	assert_eq(value["app_round_ordinal"], 1)
-	assert_eq(value["branch_id"], "branch-2")
-	assert_eq(value["desktop_timeline_generation"], 3)
-	assert_eq(value["causal_day_instance"], "day-9")
-
-
-func test_identity_remap_rejects_blank_replacement_fields() -> void:
-	assert_false(IDENTITY.remap(VALID_IDENTITY, "", 3, "day-9").get("ok", true), "blank branch_id rejects")
-	assert_false(IDENTITY.remap(VALID_IDENTITY, "branch-2", 3, "").get("ok", true), "blank causal_day_instance rejects")
-
-
-func test_identity_remap_rejects_negative_generation() -> void:
-	assert_false(IDENTITY.remap(VALID_IDENTITY, "branch-2", -1, "day-9").get("ok", true))
-
-
-func test_identity_remap_rejects_a_malformed_source_identity() -> void:
-	var bad: Dictionary = VALID_IDENTITY.duplicate(true)
-	bad["app_round_ordinal"] = 9
-	assert_false(IDENTITY.remap(bad, "branch-2", 3, "day-9").get("ok", true))
-
-
-func test_identity_validate_and_remap_never_mutate_the_caller_dictionary() -> void:
-	var source: Dictionary = VALID_IDENTITY.duplicate(true)
-	var validated: Dictionary = IDENTITY.validate(source)
-	validated["value"]["identity"]["run_id"] = "tampered"
-	assert_eq(source["run_id"], "run-1", "validate() result is detached from the input")
-
-	var remapped: Dictionary = IDENTITY.remap(source, "branch-2", 3, "day-9")
-	remapped["value"]["identity"]["branch_id"] = "tampered"
-	assert_eq(source["branch_id"], "branch-1", "remap() never mutates the source identity")
-	assert_eq(IDENTITY.remap(source, "branch-2", 3, "day-9")["value"]["identity"]["branch_id"], "branch-2",
-		"a fresh remap() call is unaffected by tampering with a previous result")

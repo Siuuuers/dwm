@@ -32,7 +32,7 @@ func _run() -> void:
 	caption.caption_text.set_process(false)
 	caption.caption_text.show()
 	caption.caption_text.visible_characters = -1
-	caption._retained.clear()
+	caption._scrollback.clear()
 	for language: String in STORY.LOCALES:
 		for style: String in ["pixel", "readable"]:
 			for percent: int in [125, 150]:

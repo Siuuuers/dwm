@@ -218,7 +218,7 @@ func after_each() -> void:
 
 func test_pull_composes_read_only_public_facts_without_spending_or_allocating() -> void:
 	state.check_and_claim_minesweeper_task_rewards({"task_ids": ["complete_beginner"]})
-	var before: Dictionary = state.to_save_dict().duplicate(true)
+	var before: Dictionary = state.capture_run_gameplay()
 	var board_before: Dictionary = coordinator.get_state().value
 	var counter_before: int = root_store.next_counter
 	var result: Dictionary = port.pull()
@@ -239,7 +239,7 @@ func test_pull_composes_read_only_public_facts_without_spending_or_allocating() 
 			result.value.register.difficulty_enabled, result.value.assignments, result.value.actions]:
 		assert_true(part.is_read_only())
 	assert_false(state.minesweeper_task_rewards_claimed.is_read_only())
-	assert_eq(state.to_save_dict(), before)
+	assert_eq(state.capture_run_gameplay(), before)
 	assert_eq(coordinator.get_state().value, board_before)
 	assert_eq(root_store.next_counter, counter_before)
 	assert_true(port.pull().value.assignments[0])
@@ -483,7 +483,7 @@ func test_changed_unpaid_tier_refuses_old_reveal_before_allocation_and_refreshes
 	var initial: Dictionary = port.pull()
 	assert_eq(initial.value.register.difficulty, "beginner")
 	state.minesweeper_selected_difficulty = "expert"
-	var before: Dictionary = state.to_save_dict().duplicate(true)
+	var before: Dictionary = state.capture_run_gameplay()
 	var board_before: Dictionary = coordinator.get_state().value
 	var counter_before: int = root_store.next_counter
 	var generation_calls_before: int = generation.call_log.size()
@@ -495,7 +495,7 @@ func test_changed_unpaid_tier_refuses_old_reveal_before_allocation_and_refreshes
 	assert_eq(refused.value.register.rounds, 2)
 	assert_eq(root_store.next_counter, counter_before, "Stale tier selection allocates no command or board identity.")
 	assert_eq(generation.call_log.size(), generation_calls_before)
-	assert_eq(state.to_save_dict(), before, "Stale Reveal spends neither a round nor Motivation.")
+	assert_eq(state.capture_run_gameplay(), before, "Stale Reveal spends neither a round nor Motivation.")
 	assert_eq(coordinator.get_state().value, board_before)
 	assert_eq(refused.value, port.pull().value)
 
@@ -571,7 +571,7 @@ func test_real_panel_routes_grid_intents_and_keeps_information_sheets_read_only(
 	assert_eq(panel.register.public_view.no_flag, "lost")
 	assert_same(grid.cell_nodes[2], retained_cell)
 	var counter_before: int = root_store.next_counter
-	var state_before: Dictionary = state.to_save_dict().duplicate(true)
+	var state_before: Dictionary = state.capture_run_gameplay()
 	var board_before: Dictionary = coordinator.get_state().value
 	for action: StringName in [&"rules", &"assignments"]:
 		panel.dock.action_requested.emit(action)
@@ -582,7 +582,7 @@ func test_real_panel_routes_grid_intents_and_keeps_information_sheets_read_only(
 		assert_null(panel.worksheet.information_sheet)
 		assert_same(grid.cell_nodes[2], retained_cell)
 	assert_eq(root_store.next_counter, counter_before, "Opening and returning from sheets allocates no command.")
-	assert_eq(state.to_save_dict(), state_before)
+	assert_eq(state.capture_run_gameplay(), state_before)
 	assert_eq(coordinator.get_state().value, board_before)
 	assert_signal_not_emitted(panel, "presentation_failed")
 
@@ -592,7 +592,7 @@ func test_panel_foreground_preserves_frozen_register_and_history_without_spendin
 	var active: Dictionary = port.dispatch("reveal", 0, initial.value.board.revision)
 	var flagged: Dictionary = port.dispatch("flag", 2, active.value.board.revision)
 	state.minesweeper_selected_difficulty = "expert"
-	var state_before: Dictionary = state.to_save_dict().duplicate(true)
+	var state_before: Dictionary = state.capture_run_gameplay()
 	var board_before: Dictionary = coordinator.get_state().value.board
 	var generation_before: Array = generation.call_log.duplicate(true)
 	var suspended: Dictionary = port.set_foreground(false, flagged.value.board.revision)
@@ -612,7 +612,7 @@ func test_panel_foreground_preserves_frozen_register_and_history_without_spendin
 	assert_eq(resumed.value.actions, ACTIONS + ["new_board"])
 	assert_eq(resumed.value.register, flagged.value.register)
 	assert_eq(coordinator.get_state().value.board, board_before)
-	assert_eq(state.to_save_dict(), state_before)
+	assert_eq(state.capture_run_gameplay(), state_before)
 	assert_eq(generation.call_log, generation_before)
 	counter_before = root_store.next_counter
 	assert_true(port.set_foreground(true, resumed.value.board.revision).ok)

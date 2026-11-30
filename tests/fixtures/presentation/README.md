@@ -6,11 +6,9 @@ Entries, artwork placement, checkpoint arrival and Gallery membership are author
 in DTL; export generates registrations. Reusable image/layout records stay in
 `data/manifests/art_placements.json`.
 
-`named_checkpoints.json` remains a legacy owner-test fixture. Its
-`presentation_entries` bindings and `{checkpoint_id, overlays}` saved shape test
-existing adapters; do not copy those duplicate entry lists into a new story.
-The fixture is not installed in the production catalogue and selects no final
-story location.
+`named_checkpoints.json` supplies named checkpoints and overlays for tests that
+resolve the saved `{checkpoint_id, overlays}` shape. New story placements use
+the DTL commands in the authoring guide.
 
 Reusable `overlay_labels` use an existing `asset_id` and `rect` of
 `[x, y, width, height]`, relative to the full scene art aperture. Values 0 and 1

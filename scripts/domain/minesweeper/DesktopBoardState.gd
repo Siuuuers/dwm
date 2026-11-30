@@ -35,14 +35,16 @@ const _PHASE_INVARIANTS := {
 	_PHASE_SETTLING: {"identity": true, "candidate": false, "board": true, "settlement": true},
 }
 
-const _COMMON_CAPTURE_KEYS := [
+const _BOARD_FIELDS := [
 	"schema_version", "phase", "revision", "identity", "candidate", "board", "settlement",
-	"command_receipts",
 ]
+const _RETRY_KEYS := ["command_receipts"]
+const _COMMON_CAPTURE_KEYS := _BOARD_FIELDS + _RETRY_KEYS
 const _TERMINAL_KEYS := ["terminal_receipts"]
 const _SCENE_PAYMENT_KEYS := ["settled_inspection", "round_paid"]
 const _CAPTURE_KEYS := _COMMON_CAPTURE_KEYS + _TERMINAL_KEYS
 const _SCENE_CAPTURE_KEYS := _COMMON_CAPTURE_KEYS + _SCENE_PAYMENT_KEYS
+const _PLAYER_CAPTURE_KEYS := _BOARD_FIELDS + _SCENE_PAYMENT_KEYS
 
 var active_board_token: RefCounted
 var _phase: String = _PHASE_NONE
@@ -94,9 +96,9 @@ static func project_player_state(snapshot: Dictionary) -> Dictionary:
 func prepare_player_restore_scene(snapshot: Dictionary, issuer: Object, check_only: bool = false) -> Dictionary:
 	if snapshot.has("command_receipts"):
 		return _fail(&"player_board_contains_retry_state", "", {})
-	var current := snapshot.duplicate()
-	current["command_receipts"] = {}
-	return prepare_restore_scene(current, issuer, check_only)
+	var configured := configure_scene_payments(issuer)
+	if not configured.ok: return configured
+	return check_snapshot(snapshot, true) if check_only else prepare_restore(snapshot, true)
 
 
 func reset() -> void:
@@ -153,9 +155,9 @@ func _state_fields() -> Dictionary:
 	return snapshot
 
 
-func check_snapshot(snapshot: Dictionary) -> Dictionary:
+func check_snapshot(snapshot: Dictionary, player_save: bool = false) -> Dictionary:
 	var keys := _SCENE_CAPTURE_KEYS if _scene_payment_issuer != null or snapshot.has("settled_inspection") else _CAPTURE_KEYS
-	var shape := _BOARD_SCHEMA.check_keys(snapshot, keys, &"snapshot_member_set_invalid")
+	var shape := _BOARD_SCHEMA.check_keys(snapshot, _PLAYER_CAPTURE_KEYS if player_save else keys, &"snapshot_member_set_invalid")
 	if not shape.get("ok", false):
 		return shape
 	if typeof(snapshot["schema_version"]) != TYPE_INT or int(snapshot["schema_version"]) != 1:
@@ -176,7 +178,7 @@ func check_snapshot(snapshot: Dictionary) -> Dictionary:
 		var identity_valid := _IDENTITY.validate(snapshot["identity"])
 		if not identity_valid.get("ok", false):
 			return identity_valid
-	if typeof(snapshot["command_receipts"]) != TYPE_DICTIONARY:
+	if not player_save and typeof(snapshot["command_receipts"]) != TYPE_DICTIONARY:
 		return _fail(&"snapshot_field_invalid", "command_receipts must be a dictionary", {"field": "command_receipts"})
 	if snapshot.has("terminal_receipts") and typeof(snapshot["terminal_receipts"]) != TYPE_DICTIONARY:
 		return _fail(&"snapshot_field_invalid", "terminal_receipts must be a dictionary", {"field": "terminal_receipts"})
@@ -199,10 +201,10 @@ func check_snapshot(snapshot: Dictionary) -> Dictionary:
 	return {"ok": true}
 
 
-func prepare_restore(snapshot: Dictionary) -> Dictionary:
-	var checked := check_snapshot(snapshot)
+func prepare_restore(snapshot: Dictionary, player_save: bool = false) -> Dictionary:
+	var checked := check_snapshot(snapshot, player_save)
 	if not checked.ok: return checked
-	var candidate := {"kind": &"restore", "snapshot_after": _read_only_restore_snapshot(snapshot)}
+	var candidate := {"kind": &"restore_player" if player_save else &"restore", "snapshot_after": _read_only_restore_snapshot(snapshot)}
 	candidate.make_read_only()
 	return {"ok": true, "code": &"ok", "value": {"candidate": candidate}, "receipt": {}}
 
@@ -463,8 +465,8 @@ func prepare_settlement(input: Dictionary, settlement: Dictionary) -> Dictionary
 
 
 
-func restore_snapshot(snapshot: Dictionary) -> Dictionary:
-	var checked := check_snapshot(snapshot)
+func restore_snapshot(snapshot: Dictionary, player_save: bool = false) -> Dictionary:
+	var checked := check_snapshot(snapshot, player_save)
 	if not checked.ok: return checked
 	snapshot = _read_only_restore_snapshot(snapshot)
 	_read_view = {}
@@ -474,7 +476,7 @@ func restore_snapshot(snapshot: Dictionary) -> Dictionary:
 	_candidate = snapshot["candidate"]
 	_board = snapshot["board"]
 	_settlement = snapshot["settlement"]
-	_command_receipts = snapshot["command_receipts"]
+	_command_receipts = {} if player_save else snapshot["command_receipts"]
 	_terminal_receipts = snapshot.get("terminal_receipts", {})
 	_scene_snapshot_format = snapshot.has("settled_inspection")
 	_settled_inspection = is_settled_inspection(snapshot)
@@ -491,10 +493,10 @@ func _commit(candidate: Dictionary, owned_board: Variant) -> Dictionary:
 		return _fail(&"invalid_candidate", "candidate.kind is required", {})
 	var kind: StringName = candidate["kind"]
 
-	if kind == &"restore":
+	if kind in [&"restore", &"restore_player"]:
 		if not candidate.has("snapshot_after") or typeof(candidate["snapshot_after"]) != TYPE_DICTIONARY:
 			return _fail(&"invalid_candidate", "restore candidate.snapshot_after is required", {})
-		return restore_snapshot(candidate["snapshot_after"])
+		return restore_snapshot(candidate["snapshot_after"], kind == &"restore_player")
 
 	var transaction_id := str(candidate.get("transaction_id", ""))
 	var request_fingerprint := str(candidate.get("request_fingerprint", ""))
@@ -620,7 +622,7 @@ func _envelope(input: Dictionary, kind: StringName, phase_after: String, identit
 	if identity_after != null:
 		var fp := _IDENTITY.fingerprint(identity_after)
 		if not fp.ok: return fp
-		prepared_identity = _identity if is_same(identity_after, _identity) else identity_after.duplicate()
+		prepared_identity = identity_after if identity_after.is_read_only() else identity_after.duplicate()
 		prepared_identity.make_read_only()
 		identity_fp = str(fp.value.fingerprint)
 	var prepared := {"ok": true, "code": &"ok", "value": {"candidate": {
@@ -815,17 +817,6 @@ static func _validate_scene_settlement(snapshot: Dictionary) -> Dictionary:
 			or not snapshot.board.get("board") is Dictionary or snapshot.board.board.get("terminal") != true):
 		return {"ok": false, "code": &"invalid_scene_settlement"}
 	return {"ok": true}
-
-
-static func project_dismissed_inspection(snapshot: Dictionary) -> Dictionary:
-	var cleared := snapshot.duplicate()
-	if cleared.has("settled_inspection"):
-		cleared.settled_inspection = false
-		cleared.round_paid = false
-	cleared["phase"] = _PHASE_NONE
-	cleared["revision"] = int(snapshot.revision) + 1
-	for key: String in ["identity", "candidate", "board", "settlement"]: cleared[key] = null
-	return cleared
 
 
 func prepare_dismiss_inspection(input: Dictionary) -> Dictionary:

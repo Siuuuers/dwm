@@ -204,7 +204,7 @@ func test_day_advance_allocation_receipts_defaults_to_an_empty_map() -> void:
 		"the transaction-keyed map is independently empty on a fresh root")
 
 
-func test_capture_stays_read_only_across_deferred_issue() -> void:
+func test_captured_roots_stay_stable_across_deferred_and_durable_issue() -> void:
 	var document := _opened_document()
 	if document.is_empty():
 		return
@@ -214,7 +214,11 @@ func test_capture_stays_read_only_across_deferred_issue() -> void:
 	assert_true(_store.issue_deferred(&"run_id").ok)
 	assert_eq(document.next_counter, 1)
 	assert_eq(document.receipts, {})
-	assert_eq(_captured_document().next_counter, 2)
+	var deferred := _captured_document()
+	assert_true(_store.issue(&"transaction_id").ok)
+	assert_eq(deferred.next_counter, 2)
+	assert_eq(deferred.receipts.size(), 1)
+	assert_eq(_reloaded_document().next_counter, 3)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -750,6 +754,13 @@ func test_each_append_only_root_member_rejects_deletion_and_replacement_but_exac
 	assert_eq(day_replay.get("value"), day_advance,
 		"the same day-advance key and byte-identical receipt replay its recorded bundle")
 	assert_eq(_captured_document(), before_replay, "an exact day-advance replay writes no new root state")
+	if not _require_ok(_store.issue(&"debug_nonce"), "ordinary issue after both allocations"):
+		return
+	var current := _captured_document()
+	assert_same(current.allocation_receipts, before_replay.allocation_receipts)
+	assert_same(current.day_advance_allocation_receipts, before_replay.day_advance_allocation_receipts)
+	assert_eq(_persisted_root_bytes(_file_ops).get_string_from_utf8(), CanonicalJsonWriter.stringify(current).value,
+		"ordinary issuance persists canonical bytes including both committed allocation maps")
 
 
 func test_source_and_target_receipt_members_must_be_present_and_byte_identical_without_writing() -> void:

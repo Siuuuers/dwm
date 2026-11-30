@@ -2,11 +2,9 @@ extends "res://addons/gut/test.gd"
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
 const OBSERVER := preload("res://scripts/profile/ObserverEvidence.gd")
-const RULES := preload("res://scripts/domain/relationship/ProvisionalProgressionRules.gd")
 const DECK := preload("res://scripts/domain/relationship/PairDeckDraw.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const OPS := preload("res://tests/support/FakeFileOps.gd")
-const GATE := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
 
 class RejectingStorage extends "res://scripts/infrastructure/storage/JsonFileStorage.gd":
 	var reject_write := false
@@ -16,7 +14,7 @@ class RejectingStorage extends "res://scripts/infrastructure/storage/JsonFileSto
 		return super.write_atomic(path, text, validator, keep_backup)
 
 func _receipt(kind: String, run_id: String = "run-a") -> Dictionary:
-	var atom: Dictionary = RULES.OBSERVER_ATOMS["lavinia" if kind == "restraint" else "priscilla"]
+	var atom: Dictionary = OBSERVER.OBSERVER_ATOMS["lavinia" if kind == "restraint" else "priscilla"]
 	var receipt := {"kind": kind, "run_id": run_id, "receipt_id": run_id + ":" + kind,
 		"entry_id": atom.entry_id, "line_id": atom.line_id, "presentation_atom_id": atom.presentation_atom_id,
 		"comparison_key": atom.comparison_key, "playback_token": "canonical-token"}
@@ -24,7 +22,7 @@ func _receipt(kind: String, run_id: String = "run-a") -> Dictionary:
 	elif kind == "verification": receipt["capture_receipt_id"] = "run-a:capture"
 	else:
 		receipt["window_id"] = run_id + ":window"
-		receipt["duration_ms"] = RULES.OBSERVER_WITHHOLDING_MS
+		receipt["duration_ms"] = OBSERVER.OBSERVER_WITHHOLDING_MS
 		receipt["intervened"] = false
 	return receipt
 
@@ -81,31 +79,12 @@ func test_profile_evidence_failed_write_retry_and_stable_reads() -> void:
 	assert_eq(receipts.size(), 1)
 	assert_eq(manager.get_observer_evidence().value.receipts.size(), 2)
 
-func test_pair_draw_requires_custody_and_reuses_profile_ahead_record() -> void:
-	var manager := _manager()
-	var gate := GATE.new()
-	assert_true(manager.configure_mutation_gate(gate).ok)
-	var draw := DECK.build_draw([], 7)
-	var prepared: Dictionary = manager.prepare_pair_deck_draw("run-a", draw.value)
-	assert_true(prepared.ok)
-	assert_false(manager.commit_pair_deck_draw(prepared.value).ok)
-	var lease := gate.acquire(&"causal_transaction")
-	assert_true(lease.ok)
-	var committed: Dictionary = manager.commit_pair_deck_draw(prepared.value)
-	assert_true(committed.ok)
-	committed.value.witnessed_forms.append("love_dark")
-	assert_eq(prepared.value.receipt, draw.value)
-	var revision: int = manager.get_profile_revision()
-	assert_true(manager.commit_pair_deck_draw(prepared.value).ok)
-	assert_eq(manager.get_profile_revision(), revision)
-	assert_eq(manager.get_pair_deck_draw("run-a").value, draw.value)
-	assert_false(manager.prepare_pair_deck_draw("run-a", DECK.build_draw([], 8).value).ok)
-	assert_true(gate.release(&"causal_transaction", lease.value.token).ok)
-
 func test_clear_gallery_preserves_observer_and_draw_but_clears_reached_signatures() -> void:
 	var manager := _manager()
+	var candidate: Dictionary = SCHEMA.make_defaults()
+	candidate.pair_deck_draws = {"run-a": DECK.build_legacy("love_sweet").value}
+	assert_true(manager.commit_prepared_profile(candidate).ok)
 	assert_true(manager.record_observer_evidence(_receipt("restraint")).ok)
-	assert_true(manager.commit_pair_deck_draw(manager.prepare_pair_deck_draw("run-a", DECK.build_legacy("love_sweet").value).value).ok)
 	var signature := {"schema_version": 1, "entry_id": "ending.alone.normal", "fields": {"ending_role": "core", "ending_form": "alone_normal"}}
 	var reached: Dictionary = manager.record_reached_presentation(signature)
 	assert_true(reached.ok, str(reached))

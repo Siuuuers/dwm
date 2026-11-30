@@ -174,8 +174,7 @@ func test_resolve_positions_and_all_returned_values_detached() -> void:
 	assert_eq(resolved.value.load_seconds, 1.0)
 	resolved.value.snapshot.selection.anchor_id = "changed"
 	resolved.value.record.asset.path = "changed"
-	resolved.value.record.plan.revision = 99
-	resolved.value.record.plan.cues.append("local cue")
+	assert_eq(resolved.value.record.entrance_seconds, resolved.value.entrance_seconds)
 	assert_eq(context.selection.anchor_id, "load.01")
 	assert_eq(registration, _registration())
 
@@ -279,8 +278,7 @@ func test_selected_registration_matches_independent_audio_validation_and_detache
 		assert_true(resolved.ok, str(resolved))
 		assert_eq(resolved, expected)
 		if resolved.ok:
-			resolved.value.record.asset.path = "changed"
-			resolved.value.record.plan.revision = 99
+			assert_true(resolved.value.record.asset.is_read_only())
 			resolved.value.snapshot.selection.anchor_id = "changed"
 			assert_eq(selected, detached, "playback data cannot mutate the prepared story")
 			assert_eq(MANIFEST.resolve_scene_context(made.value, selected), expected)
@@ -297,7 +295,7 @@ func test_named_presentation_selects_existing_plan_without_entry_binding() -> vo
 	var resolved := MANIFEST.resolve_scene_context(named.value, registration)
 	assert_true(resolved.ok)
 	assert_eq(resolved.value.load_seconds, 1.0)
-	assert_eq(resolved.value.record.plan.plan_id, "TEST.audio.01")
+	assert_eq(resolved.value.snapshot.selection.plan_id, "TEST.audio.01")
 	var silence := MANIFEST.make_named_presentation_context(registration, "", "receipt.1")
 	assert_true(silence.ok)
 	assert_null(silence.value.selection)

@@ -468,7 +468,9 @@ func test_playable_receipt_requires_exact_predecessor_anchor_and_detaches_result
 	assert_eq(result, _playable_result())
 	assert_eq(event, original_event)
 	assert_eq(bundle, original_bundle)
-	anchor.line_id = "TEST.other.line"
+	assert_same(first.value.scene_event.reading_anchor, anchor)
+	assert_true(anchor.is_read_only())
+	anchor = anchor.merged({"line_id": "TEST.other.line"}, true)
 	assert_false(CONTRACT.make_scene_receipt(event, anchor, result, bundle).ok)
 	anchor = _scene_anchor()
 	anchor.session_id = "TEST.other.occurrence"

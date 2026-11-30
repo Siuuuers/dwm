@@ -21,7 +21,7 @@ class InterruptingNarrative:
 func setup_restart(scene_tree: SceneTree) -> Dictionary:
 	var checked: Dictionary = await super.setup_restart(scene_tree)
 	if not checked.ok: return checked
-	participants.narrative = InterruptingNarrative.new(bridge)
+	participants = participants.merged({"narrative": InterruptingNarrative.new(bridge)}, true)
 	participants.narrative.scene_activation_confirmed.connect(func(id: String) -> void: narrative_confirmations.append(id))
 	return manager.configure_scene_restore_participants(participants)
 

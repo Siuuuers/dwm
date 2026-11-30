@@ -68,13 +68,13 @@ func test_none_reads_selected_tier_and_raw_signed_rounds_without_mutating_real_o
 	var snapshot := STATE.empty_snapshot()
 	for rounds: int in [-4, -3, -1, 0, 2, 3]:
 		state.minesweeper_rounds_left = rounds
-		var before: Dictionary = state.to_save_dict().duplicate(true)
+		var before: Dictionary = state.capture_run_gameplay()
 		var snapshot_before := snapshot.duplicate(true)
 		assert_eq(QUERY.desktop(snapshot, state), {"ok": true, "value": {
 			"difficulty": "expert", "rounds": rounds, "mine_estimate": null,
 			"foresight": null, "no_flag": "intact", "custody": false, "difficulty_enabled": [],
 		}})
-		assert_eq(state.to_save_dict(), before)
+		assert_eq(state.capture_run_gameplay(), before)
 		assert_eq(snapshot, snapshot_before)
 	state.free()
 
@@ -118,7 +118,7 @@ func test_committed_flag_then_unflag_keeps_no_flag_lost_and_estimate_signed() ->
 func test_hidden_layout_changes_cannot_change_register_or_modify_sources() -> void:
 	var state := GAME_STATE.new()
 	state.reset_game()
-	var before: Dictionary = state.to_save_dict().duplicate(true)
+	var before: Dictionary = state.capture_run_gameplay()
 	var first := _snapshot([1])
 	var second := _snapshot([3])
 	var first_before := first.duplicate(true)
@@ -127,7 +127,7 @@ func test_hidden_layout_changes_cannot_change_register_or_modify_sources() -> vo
 	assert_eq(QUERY.desktop(first, state), QUERY.desktop(second, state))
 	assert_eq(first, first_before)
 	assert_eq(second, second_before)
-	assert_eq(state.to_save_dict(), before)
+	assert_eq(state.capture_run_gameplay(), before)
 	state.free()
 
 

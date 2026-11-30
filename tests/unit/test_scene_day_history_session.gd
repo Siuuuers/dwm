@@ -32,7 +32,7 @@ func test_entry_program_shares_registered_lines_and_applies_session_text() -> vo
 	var original := session.entry_program("Day1")
 	assert_true(is_same(original.value, registered))
 	var line: Dictionary = registered.lines[0]
-	session._scene_text[line.line_id] = "Session text"
+	session._scene_text_by_entry["Day1"] = {line.line_id: "Session text"}
 	var changed := session.entry_program("Day1")
 	assert_eq(changed.value.lines[0].text, "Session text")
 	assert_ne(line.get("text"), "Session text")

@@ -115,9 +115,7 @@ func test_restart_preserves_completed_post_result_autosave() -> void:
 ## law on real SaveManager + JsonFileStorage + CheckpointJournal wiring.
 
 const DOCUMENT_SCHEMA := preload("res://scripts/infrastructure/save/SaveDocumentSchema.gd")
-## The exact sentinel strings the port substitutes for the spliced bundles. Their canonical
-## emission is "\u0001dwm-splice-current\u0001" / "\u0001dwm-splice-journal-<i>\u0001" with the
-## control character escaped, so a snapshot string equal to a sentinel emits the same token.
+## Existing saves may contain strings matching the former writer placeholders.
 const SPLICE_SENTINELS := ["\u0001dwm-splice-current\u0001", "\u0001dwm-splice-journal-0\u0001",
 	"\u0001dwm-splice-journal-1\u0001"]
 
@@ -246,8 +244,8 @@ func test_committed_autosave_remembers_the_document_bundle_under_the_texts_own_g
 	assert_true(prepared.get("ok", false), JSON.stringify(prepared))
 	var candidate: Dictionary = prepared["value"]["candidate"]
 	var second_id := str(candidate["checkpoint_id"])
-	var outgoing_bundle: Dictionary = (candidate["autosave_document"] as Dictionary)["current_snapshot"]
-	((outgoing_bundle["snapshot"] as Dictionary)["gameplay"] as Dictionary)["money"] = 999
+	candidate.autosave_document = candidate.autosave_document.duplicate(true)
+	candidate.autosave_document.current_snapshot.snapshot.gameplay.money = 999
 	assert_true(wired["port"].commit(candidate).get("ok", false))
 	assert_true(wired["gate"].release(&"causal_transaction", lease["value"]["token"]).get("ok", false))
 	var written_text := FileAccess.get_file_as_string(str(wired["root"]).path_join("autosave.json"))
@@ -343,15 +341,12 @@ func test_spliced_normalization_preserves_validation_and_refusal_results() -> vo
 			"wrong_journal_type": document.recovery_journal = 3
 		var before := _canonical_text(document)
 		var baseline: Dictionary = DOCUMENT_SCHEMA.validate_outgoing(
-			wired.port._normalize_json_string_types(document), proofs)
+			_as_json_string_types(document), proofs)
 		var candidate_result: Dictionary = DOCUMENT_SCHEMA.validate_outgoing(
-			wired.port._normalize_outgoing_document(document, true), proofs)
+			wired.port._normalize_json_string_types(document), proofs)
 		assert_true(preload("res://scripts/validation/CanonicalJsonWriter.gd")._deep_same(
 			candidate_result, _as_json_string_types(baseline)), "same exact normalized result/refusal: " + fault)
 		assert_eq(_canonical_text(document), before, "normalization never edits caller: " + fault)
-		assert_true(preload("res://scripts/validation/CanonicalJsonWriter.gd")._deep_same(
-			wired.port._normalize_outgoing_document(document, false),
-			wired.port._normalize_json_string_types(document)), "cold path is unchanged: " + fault)
 
 
 func test_storage_rollback_failure_retains_sparse_owner_diagnostic() -> void:

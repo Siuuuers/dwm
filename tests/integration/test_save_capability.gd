@@ -6,7 +6,6 @@ const SAVE_MANAGER_PATH := "res://autoload/SaveManager.gd"
 const STORAGE_PATH := "res://scripts/infrastructure/storage/JsonFileStorage.gd"
 const TEMP_PATH := "res://tests/support/TemporaryStorage.gd"
 const TEMPORARY_STORAGE := preload("res://tests/support/TemporaryStorage.gd")
-const VALID_FIXTURE := "res://tests/fixtures/snapshots/valid_day3.json"
 
 var _suite_counter := 0
 
@@ -30,57 +29,17 @@ func _isolated_manager(suite_id: String) -> Node:
 	assert_true(manager.initialize(storage)["ok"])
 	return manager
 
-## Test-authored current snapshot inputs explicitly choose Dark=false.
-## Historical payload reuse is not a production migration.
-func _issuer_receipt(token: String) -> Dictionary:
-	return {"receipt_id": "issuer_receipt.fixture-" + token, "purpose": "causal_day_instance",
-		"namespace": "fixturenamespace", "counter": 1, "token": token, "numeric_value": null}
+var scene_fixture := preload("res://tests/support/SceneRunSaveFixture.gd").new()
+var validation_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 
-func _empty_desktop() -> Dictionary:
-	return {
-		"board": {"schema_version": 1, "phase": "NONE", "revision": 0, "identity": null,
-			"candidate": null, "board": null, "settlement": null, "command_receipts": {}, "terminal_receipts": {}},
-		"consequence": {"schema_version": 1, "run_revision": 0, "causal_sequence": 0,
-			"causal_day_instance": "causal-day-1",
-			"causal_day_instance_issuer_receipt": _issuer_receipt("causal-day-1"),
-			"pending": null, "outbox": {}, "shop_ledger": {"supportz_branch_purchase_count": 0,
-				"supportz_last_purchase_causal_day_instance": "", "base_completion_receipts": []}},
-	}
+func before_all() -> void:
+	validation_scope.install(true)
+	var setup := scene_fixture.setup(get_tree())
+	assert_true(setup.ok, str(setup))
 
-func _seed(manager: Node, run_id: String) -> void:
-	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VALID_FIXTURE))
-	fixture["contacts"] = preload("res://tests/support/retained/CalendarContactFixture.gd").make_defaults()
-	fixture["gameplay"].erase("opening_seen")
-	fixture["gameplay"].erase("tutorial_seen")
-	var lifecycle: Dictionary = fixture["lifecycle"]
-	lifecycle["dark_mode"] = false
-	lifecycle["run_id"] = run_id
-	lifecycle["branch_id"] = "branch-1"
-	lifecycle["desktop_timeline_generation"] = 0
-	lifecycle["causal_day_instance"] = "causal-day-1"
-	lifecycle["causal_day_instance_issuer_receipt"] = _issuer_receipt("causal-day-1")
-	lifecycle["restore_provenance"] = null
-	lifecycle["active_condition_hospital_plan"] = null
-	lifecycle["condition_hospital_history"] = {}
-	lifecycle["terminal_intent_handoff"] = null
-	assert_true(manager._journal.reset(run_id)["ok"])
-	var seeded: Dictionary = manager.record_stable_checkpoint({
-		"snapshot_input": {
-			"lifecycle": lifecycle, "gameplay": fixture["gameplay"], "contacts": fixture["contacts"],
-			"committed_schedule": {
-				"schema_version": 1, "day": int(lifecycle["day"]),
-				"registry_fingerprint": null, "entries": [], "commit_receipt": null,
-			},
-			"desktop": _empty_desktop(),
-			"schedule_view": preload("res://tests/support/retained/ScheduleViewState.gd").make_empty(
-				int(lifecycle["day"]), str(lifecycle["causal_day_instance"])).value.view,
-			"dating": fixture["dating"],
-			"applied_effect_transaction_ids": [], "applied_variable_transaction_ids": [],
-		},
-		"dialogic_checkpoint": {}, "route_id": "main", "active_app_id": null,
-		"audio_context": {}, "content_version": 1,
-	}, &"day_start")
-	assert_true(seeded.get("ok", false), JSON.stringify(seeded))
+func after_all() -> void:
+	scene_fixture.close()
+	validation_scope.restore()
 
 func test_capability_values_per_owner() -> void:
 	assert_true(_artifacts_exist(), "artifacts must exist")
@@ -123,7 +82,10 @@ func test_board_lock_is_silent_and_transition_defers() -> void:
 	var manager := _isolated_manager("lock_behavior")
 	if manager == null:
 		return
-	_seed(manager, "run-lock")
+	var seed: Dictionary = manager._journal.prepare_seed(scene_fixture.document, scene_fixture.document.current_snapshot)
+	assert_true(seed.ok, str(seed))
+	if not seed.ok: return
+	assert_true(manager._journal.commit_prepared(seed.value.candidate).ok)
 	var emissions: Array[Dictionary] = []
 	manager.save_capability_changed.connect(func(c: Dictionary) -> void: emissions.append(c))
 

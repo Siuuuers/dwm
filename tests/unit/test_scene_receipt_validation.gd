@@ -1,7 +1,7 @@
 extends "res://addons/gut/test.gd"
 # Semantic receipt proof using the real issuer over the existing fake root store.
 # Installed DTL, Profile attempt proof, physical ledger anchoring and disk are separate.
-const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
+const CONTRACT := preload("res://tests/support/retained/LegacySceneReceiptFixture.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ROOT := preload("res://tests/support/FakeDesktopIssuerRootStore.gd")
 const STRUCTURAL_FIXTURE := preload("res://tests/unit/test_scene_event_contract.gd")
@@ -236,8 +236,7 @@ func test_notification_result_is_exact_and_clear_requires_retained_set() -> void
 	assert_false(CONTRACT.validate_scene_receipts(_bag(made.value), bundle, issuer).ok)
 
 
-# Exercise the live-issuer constructor, detached output and later public calls.
-func test_admission_constructor_detaches_and_revalidates_changed_inputs() -> void:
+func test_historical_admission_revalidates_changed_inputs() -> void:
 	var root: Dictionary = admission.scene_admission.issuer_receipt.duplicate(true)
 	var checkpoint: Dictionary = admission.scene_admission.result.source_checkpoint.duplicate(true)
 	var original_identity: Dictionary = identity.duplicate(true)
@@ -249,12 +248,6 @@ func test_admission_constructor_detaches_and_revalidates_changed_inputs() -> voi
 	assert_true(made.ok, str(made))
 	if not made.ok: return
 	assert_eq(made.value, admission, "same live identity reconstructs the exact receipt")
-	made.value.scene_admission.result.source_checkpoint.checkpoint_id = "TEST.changed"
-	made.value.scene_admission.source_identity.run_id = "TEST.changed"
-	made.value.scene_admission.issuer_receipt.token = "TEST.changed"
-	assert_eq(checkpoint, original_checkpoint)
-	assert_eq(identity, original_identity)
-	assert_eq(root, original_root)
 	assert_eq(bundle, original_bundle)
 	bundle.caption_registry.TEST = "changed installed bundle"
 	var changed: Dictionary = CONTRACT.make_scene_admission(identity, root,

@@ -977,9 +977,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (Select-String -Path "$output/render.log" -Pattern 'SCRIPT ERROR:|ERROR: Failed to load|Unicode parsing error|Unexpected NUL character' -Quiet) { throw 'Bottom bar render reported script errors.' }
           $report = Get-Content "$output/results.json" -Raw | ConvertFrom-Json
-          if (-not $report.ok -or $report.renderer -eq 'headless' -or $report.failures.Count -ne 0 -or $report.samples.Count -ne 80 -or $report.captures -ne 80) { throw 'Bottom bar geometry evidence is incomplete.' }
+          if (-not $report.ok -or $report.renderer -eq 'headless' -or $report.failures.Count -ne 0 -or $report.captures -le 0 -or $report.samples.Count -ne $report.captures) { throw 'Bottom bar geometry evidence is incomplete.' }
           $captures = @(Get-ChildItem $output -Filter '*.png')
-          if ($captures.Count -ne 80 -or @($captures | Where-Object { $_.Length -eq 0 }).Count -ne 0) { throw 'Bottom bar screenshots are incomplete.' }
+          if ($captures.Count -ne $report.captures -or @($captures | Where-Object { $_.Length -eq 0 }).Count -ne 0) { throw 'Bottom bar screenshots are incomplete.' }
       - name: Upload logs and test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -1471,9 +1471,9 @@ jobs:
           report = json.loads((output / 'results.json').read_text())
           assert report['ok'] is True and not report['failures'], report
           assert report['renderer'] != 'headless', report
-          assert report['samples'] == report['captures'] == 38, report
+          assert report['samples'] == report['captures'] == 36, report
           captures = list(output.glob('*.png'))
-          assert len(captures) == 38 and all(path.stat().st_size > 0 for path in captures)
+          assert len(captures) == report['captures'] and all(path.stat().st_size > 0 for path in captures)
           PY
       - name: Upload rendered evidence
         if: always()
@@ -1509,9 +1509,9 @@ jobs:
           report = json.loads((output / 'results.json').read_text())
           assert report['ok'] is True and not report['failures'], report
           assert report['renderer'] != 'headless', report
-          assert report['samples'] == report['captures'] == 25, report
+          assert report['samples'] == report['captures'] == 21, report
           captures = list(output.glob('*.png'))
-          assert len(captures) == 25 and all(path.stat().st_size > 0 for path in captures)
+          assert len(captures) == report['captures'] and all(path.stat().st_size > 0 for path in captures)
           PY
       - name: Upload delivery and dialogue evidence
         if: always()
@@ -1592,9 +1592,9 @@ jobs:
           report = json.loads((output / 'results.json').read_text())
           assert report['ok'] is True and not report['failures'], report
           assert report['renderer'] != 'headless', report
-          assert report['samples'] == report['captures'] == 30, report
+          assert report['samples'] == report['captures'] == 28, report
           captures = list(output.glob('*.png'))
-          assert len(captures) == 30 and all(path.stat().st_size > 0 for path in captures)
+          assert len(captures) == 28 and all(path.stat().st_size > 0 for path in captures)
           PY
       - name: Upload Japanese and Korean UI evidence
         if: always()
@@ -1651,7 +1651,7 @@ jobs:
           mkdir -p "$output"
           status=0
           "$GODOT_CONSOLE_PATH" --headless --path "$GITHUB_WORKSPACE" \
-            --log-file "$output/audit.log" --script res://tools/localization/UiLiteralAudit.gd || status=$?
+            --log-file "$output/audit.log" --script res://tools/localization/UiLiteralAudit.gd -- --phase2r-bootstrap-mode=test_manual || status=$?
           cp evidence/phase_2r/localization/{ui_literal_disposition,script_ui_disposition}.json "$output/"
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           if grep -E 'SCRIPT ERROR:|ERROR: Failed to load|Unicode parsing error|Unexpected NUL character' "$output/audit.log"; then

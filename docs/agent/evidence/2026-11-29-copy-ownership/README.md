@@ -183,3 +183,125 @@ Each pair used consecutive launches. Odd-numbered pairs ran the older build firs
 | 10 | 2250 / 1831 | 4794 / 3555 | 2657 / 2265 | 5345 / 4061 |
 | 11 | 2257 / 1954 | 4825 / 3763 | 2274 / 1916 | 4752 / 3759 |
 | 12 | 2229 / 1922 | 4653 / 3793 | 2266 / 1932 | 4779 / 3730 |
+
+## Shallow copies after the ownership review
+
+The first-party player scripts at c7404e7f contained 397 shallow duplicate sites and zero recursive ones. At 6f00b531 the shallow count is 216, a reduction of 181 sites (46%). Every remaining call uses the default depth. A site counts once whether a player visits it zero times or thousands of times. The source count is reproducible with `git grep -oF '.duplicate(' 6f00b531 -- autoload scripts scenes | wc -l`.
+
+| Owner | Remaining sites | Examples requiring an independent value |
+| --- | ---: | --- |
+| GameState and Scene rules | 60 | Pending transactions, editable receipts, and branch-specific state must preserve the current Run until a write commits. A Shop preview now builds a patch for only the fields the purchase changes. |
+| Profile, controls and Contacts | 38 | Staging a new caption detaches history only when a reader holds an earlier version. A proposed binding retains its before and after mappings. |
+| Narrative | 31 | Reading traversal, a fork that changes its own membership, and restore/rollback need separate destination values. Ordinary readers share published ledgers. |
+| Save, identity and Challenge | 19 | In-progress board edits, issued receipts and recovery documents have different lifetimes. |
+| Minesweeper and desktop | 14 | Mutating a candidate board, action history or deterministic retry pool must preserve the previous version or ordering. |
+| UI, input, localization and catalogues | 51 | Theme, font and style edits can require independent Godot resources. Capturing and restoring a finished locale theme now reuse that theme. |
+| Bootstrap, audio and lifecycle | 3 | A startup diagnostic can outlive a stage change, an audio rollback holds its selected players, and a fatal gate record reports different details from the audio warning. |
+
+The catalogues and UI still expose accessible palette and font choices. Save and restore still preserve Shop quantities, currency and historical receipts. Replacing the remaining sites mechanically would give some consumers a writable alias or move the copy into another operation.
+
+In a focused reading-fork comparison, seven alternating batches of 2,000 forks took a median 8.97 µs per fork before and 8.90 µs after. Board generation produced identical boards and receipts across 900 timed cases. The harness reused 300 numbered inputs at each of three settings (8×8 with 10 mines, 16×16 with 40 mines and 22×22 with 99 mines), varying the first reveal as well. Each setting also had an untimed warmup. The three difficulty tiers had median generation times of 383/388, 997/1,004 and 1,788/1,807 µs before/after. Neither check showed a speedup worth claiming. Repeated input polling improved only in a synthetic case with 50 reads per state. At one or ten reads the candidate was slightly slower.
+
+### Rendered Linux launch comparison for the shallow-copy pass
+
+Compared c7404e7f with 6f00b531 using the same title probe, fresh and returning profile setup, Godot 4.6.3, 60 FPS cap, X11 software renderer and dummy audio as the previous launch audit. Each batch began with an untimed launch per revision and then eight pairs per profile. The second batch reversed the initial revision and profile order. The table pools both batches (64 timed processes). Each improvement count compares two consecutive launches under the same profile condition.
+
+| Profile and milestone | Before median (ms) | After median (ms) | Matched pairs faster after |
+| --- | ---: | ---: | ---: |
+| Fresh, usable title | 1,968 | 1,990 | 9/16 |
+| Fresh, full startup | 3,757 | 3,966 | 4/16 |
+| Returning, usable title | 2,001 | 1,919 | 10/16 |
+| Returning, full startup | 3,866 | 3,773 | 11/16 |
+
+Individual measurements in milliseconds are listed before/after.
+
+| Batch / pair | Fresh title | Fresh fully ready | Returning title | Returning fully ready |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 / 1 | 2031 / 2209 | 4060 / 4118 | 1908 / 2138 | 3677 / 4019 |
+| 1 / 2 | 2191 / 2057 | 4021 / 4099 | 2009 / 1837 | 3901 / 3602 |
+| 1 / 3 | 1923 / 2293 | 3824 / 4662 | 2203 / 1835 | 4193 / 3593 |
+| 1 / 4 | 1928 / 2248 | 3652 / 4155 | 1858 / 2053 | 3828 / 3792 |
+| 1 / 5 | 1936 / 2188 | 3805 / 4036 | 2141 / 1899 | 4041 / 3750 |
+| 1 / 6 | 2022 / 1973 | 4236 / 3729 | 2070 / 1956 | 4080 / 3928 |
+| 1 / 7 | 2058 / 1987 | 3958 / 3676 | 2022 / 1830 | 3838 / 3554 |
+| 1 / 8 | 1983 / 1957 | 3755 / 3846 | 1783 / 1797 | 3556 / 3677 |
+| 2 / 1 | 1893 / 1855 | 3699 / 3849 | 1968 / 1966 | 3882 / 3753 |
+| 2 / 2 | 1981 / 1993 | 3754 / 3969 | 2120 / 1947 | 4009 / 3760 |
+| 2 / 3 | 1956 / 1866 | 3758 / 3655 | 2095 / 1872 | 3882 / 3787 |
+| 2 / 4 | 2280 / 1872 | 4293 / 3963 | 2036 / 1939 | 4015 / 3808 |
+| 2 / 5 | 1950 / 1883 | 3744 / 3756 | 1956 / 2214 | 3697 / 4092 |
+| 2 / 6 | 1792 / 2206 | 3675 / 4039 | 1993 / 2060 | 3851 / 3835 |
+| 2 / 7 | 1889 / 2393 | 3622 / 4225 | 1871 / 1890 | 3644 / 3859 |
+| 2 / 8 | 1994 / 1843 | 3738 / 3808 | 1847 / 1845 | 3590 / 3669 |
+
+Full startup took a median 209 ms longer with fresh user data and 93 ms less with returning user data. These runs do not establish an overall launch improvement. Returning data included the previously generated shader cache.
+
+Ten additional fresh-profile pairs recorded elapsed time at nine points in the same startup loader on both revisions. The largest median paired stage difference was 55 ms while waiting for runtime resources. The candidate completed that stage sooner in four of the ten pairs. The median paired difference for attaching the runtime owners was under 1 ms. These diagnostics do not identify a particular removed copy as the cause of the timing difference.
+
+The rendered authored-week create, load and replay checks passed 3,822, 3,054 and 297 assertions respectively. The rendered Shop and Challenge checks passed 211 and 46. The test revision and the timed revision have identical production scripts and scenes.
+
+To check the effect of checkout location, the uninstrumented revisions then swapped worktrees and reused the imported assets in each location. After one warmup per revision, eight alternating fresh-profile pairs gave median usable title times of 1,979/1,997 ms and full startup times of 3,827/3,884 ms (baseline/candidate). Each revision finished full startup sooner in four pairs. The original 209 ms gap did not repeat at the same size. Baseline still had the lower fresh-start median, and the measurements do not justify merging the batch for launch speed.
+
+The subsequent transport-button change removes one additional UI copy (215 remaining on the combined branch). The button holds the original contact generations until none are still pressed. Re-pressing a released control gets a new generation.
+
+## Whole-game ownership and timing follow-up
+
+The baseline for this pass was master a4371301 (396 shallow sites and zero recursive sites). Site counts are static occurrences of `.duplicate(` in `autoload`, `scripts` and `scenes`. Godot still allocates values when a transaction produces a different state or a UI control needs its own editable resource.
+
+The authored-week cross-process create, load and replay checks at revision 49dd11d7 passed 3,822, 3,054 and 297 assertions. They traversed 830 distinct English caption IDs in 28 entries on the default route. Shop and Challenge create/load passed 211 and 46 assertions. The two migrated art and audio suites passed 224 assertions. Both full authored-week exports produced identical hashes for all four shipped registration manifests.
+
+| Linux measurement | Before | After | Work measured |
+| --- | ---: | ---: | --- |
+| Beginner first reveal | 271 µs | 142 µs | Matched board generation, 300 inputs per tier |
+| Intermediate first reveal | 927 µs | 457 µs | Same |
+| Expert first reveal | 2,610 µs | 1,448 µs | Same |
+| Caption ledger for the default week | 38.23 ms | 12.35 ms | 830 recorded captions, 30 runs per implementation, excluding rendering |
+| Settings warm reopen | 86.9 ms | 58.6 ms | Click to draw, 12 observations per version on software X11 |
+| Settings first open | 311.9 ms | 322.3 ms | Three processes per version, overlapping ranges |
+
+The 900 board cases are the same 300 input numbers at three board settings. The largest is 22 × 22 (484 cells). Generation and receipts matched. The current Scene keeps one published caption in its ledger, while the Profile records witnessed variants. On a 230 KB completed-week Profile, a changed preference write took about 254 ms. Its three editable dictionary shells took about 4.2 µs. Moving those shells alone cannot account for the time spent on persistence.
+
+A prototype append-only journal retained all 830 captions at the end and showed no ledger timing advantage. Reusing the owned Scene frame and validated beat gave the measured improvement above. An additional scalar-only representation measured 12.06 ms for that same route, with overlapping timings.
+
+### Rendered Linux launch follow-up
+
+The existing title probe timed 32 processes per comparison on Godot 4.6.3, software X11, dummy audio, and a 60 FPS cap. Each comparison alternated both build and profile order, after one untimed launch per revision. The second comparison reversed the starting order and worktree locations. The two candidate revisions include different edits, so their samples are reported separately. Returning profiles were cloned from one warmed baseline profile for each comparison. Timings are milliseconds.
+
+| Candidate | Data | Stage | Master median | Candidate median | Candidate faster pairs |
+| --- | --- | --- | ---: | ---: | ---: |
+| 85d21f72 | fresh | title | 2,440 | 2,203 | 7/8 |
+| 85d21f72 | fresh | ready | 4,724 | 4,476 | 7/8 |
+| 85d21f72 | returning | title | 2,230 | 2,131 | 6/8 |
+| 85d21f72 | returning | ready | 4,425 | 4,293 | 4/8 |
+| df6aec69 | fresh | title | 2,391 | 2,493 | 3/8 |
+| df6aec69 | fresh | ready | 5,060 | 4,846 | 6/8 |
+| df6aec69 | returning | title | 2,474 | 2,403 | 6/8 |
+| df6aec69 | returning | ready | 5,027 | 4,793 | 7/8 |
+
+### Compact Profile size and timing
+
+The completed-week Profile contained 836 witnessed caption variants. Version 11 stores ordinary witnesses as an entry ID and a line ID. Rows for historical variants also carry their beat ID and original presentation signature. On open, the reader reconstructs each witness ID from the stored row and verifies the ordered IDs against a SHA-256 digest. The file is self-contained, including when the original dialogue changes. Empty ledgers retain the version 10 representation.
+
+| Recorded Profile | Previous bytes | Compact bytes |
+| --- | ---: | ---: |
+| Fresh | 2,826 | 2,826 |
+| Challenge | 4,554 | 3,399 |
+| Completed week | 230,493 | 47,976 |
+
+The Linux benchmark used Godot 4.6.3 and the game's JSON storage. Each paired run started fresh processes with isolated copies of the same recorded playthrough, alternating build order. Two warm-up pairs preceded ten timed pairs for each operation. A cold reopen measures the first ProfileManager open in the process with normal OS filesystem caching. The preference and flush timers include the filesystem transaction. After timing, the probe reopened the changed files and checked the expanded Profile and witness hashes.
+
+On the first compact revision (ef22bdd1 versus 47917b8d), the fresh Profile's median changed-preference write was 4.70 ms versus 4.68 ms previously. The Challenge Profile's changed write fell from 4.92 to 4.58 ms, while its repeated-value write rose from 3.79 to 4.25 ms. The largest gains came from the completed week.
+
+Existing valid version 10 files remain byte-identical on open. Their next normal write with a nonempty witness ledger creates a compact file and preserves the previous file as a backup. A version 10-only build cannot open the new format. The older Day 2 archive used for recovery comparison lacked two fields already required by both builds. Both refused it and preserved the ten original files. Current-format checks included an interrupted Day 4 playthrough, a fresh process opening Gallery and Settings after the ending, and exact reconstruction of all 836 witnesses.
+
+The final completed-week comparison used revisions 47917b8d and 351e35bb. The latter also reuses witness IDs already verified during decoding while the exact ledger remains immutable. Each cell gives median milliseconds with the middle half of observations in brackets.
+
+| Completed-week operation | Previous | Compact |
+| --- | ---: | ---: |
+| First Profile reopen | 172.22 [150.48, 319.72] | 88.20 [81.83, 99.00] |
+| Write repeated preference | 138.19 [121.05, 222.64] | 26.40 [22.82, 27.72] |
+| Write changed preference | 246.33 [199.30, 301.84] | 31.80 [30.57, 41.42] |
+| Stage 21 captions | 2.13 [1.91, 2.36] | 2.03 [1.85, 2.36] |
+| Flush those 21 captions to disk | 175.43 [156.68, 205.96] | 79.22 [70.07, 94.43] |
+
+The full-game launch timings above used earlier builds. This compact-format comparison isolates Profile work.

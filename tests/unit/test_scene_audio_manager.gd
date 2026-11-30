@@ -94,7 +94,7 @@ func test_native_scene_music_pause_sfx_and_shutdown_use_live_manager() -> void:
 	assert_true(music.playing, "the native music continues looping")
 	var title: Dictionary = manager.play_title_music()
 	assert_true(title.ok, str(title))
-	var menu_player: AudioStreamPlayer = port._players[manager._active_players[&"music"]]
+	var menu_player: AudioStreamPlayer = port._players[manager._music_player]
 	assert_true(menu_player.playing)
 	assert_eq(menu_player.stream, load("res://audio/bgm/menu_theme.nsf"))
 	var menu_playback: WeakRef = weakref(menu_player.get_stream_playback())
@@ -312,9 +312,8 @@ func test_legacy_restore_can_replace_scene_and_rollback_recovers_scene_playhead(
 	assert_true(plan.get("ok", false), str(plan))
 	assert_true(_manager.apply_restore_silent(plan.value).get("ok", false))
 	assert_eq(_manager.get_semantic_audio_context(), legacy)
-	var active: Dictionary = _manager.get("_active_players")
-	assert_eq(_port.players[active[&"music"]].playback_position, 0.0)
-	assert_eq(_port.players[active[&"ambience"]].playback_position, 0.0)
+	assert_eq(_port.players[_manager._music_player].playback_position, 0.0)
+	assert_eq(_port.players[_manager._ambience_player].playback_position, 0.0)
 	assert_true(_manager.rollback_restore_silent(before).get("ok", false))
 	assert_eq(_manager.capture_restore_state().value, before)
 

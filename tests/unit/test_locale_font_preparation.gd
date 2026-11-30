@@ -75,3 +75,26 @@ func test_real_pending_root_can_prepare_fonts_during_initialization() -> void:
 	target.free()
 	owner.free()
 	profile.free()
+
+func test_rollback_restores_the_prior_theme_after_switching_fonts() -> void:
+	var root := ROOT.new()
+	var target := Control.new()
+	root._target = target
+	var initial := Theme.new()
+	initial.default_font_size = 21
+	target.theme = initial
+	var backup := root.capture_presentation_state()
+	var plan := root.prepare_presentation({"locale_id": "en", "layout_direction": "rtl",
+		"font_profile": "latin", "font_style": "pixel", "text_size": 100})
+	assert_true(plan.ok, str(plan))
+	if plan.ok:
+		assert_true(root.apply_presentation_silent(plan.value).ok)
+		assert_same(target.theme, plan.value.theme)
+		assert_ne(target.theme, initial)
+		assert_null(initial.default_font)
+		assert_eq(target.layout_direction, Control.LAYOUT_DIRECTION_RTL)
+		assert_true(root.rollback_presentation_silent(backup).ok)
+		assert_same(target.theme, initial)
+		assert_eq(target.theme.default_font_size, 21)
+	root.free()
+	target.free()

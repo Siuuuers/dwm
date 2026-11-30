@@ -49,16 +49,27 @@ func test_current_documents_are_admitted_for_their_exact_locator() -> void:
 func test_loading_current_snapshot_keeps_the_parsed_snapshot_untouched() -> void:
 	var raw := _document()
 	var source: Dictionary = raw.current_snapshot.snapshot
-	var loaded := DOCUMENT.load_current_document(raw)
+	var loaded := DOCUMENT.load_current_bundle(raw)
 	assert_true(loaded.ok, str(loaded))
 	if not loaded.ok: return
-	assert_true(is_same(loaded.value.current_snapshot.snapshot, source))
+	assert_same(loaded.value, raw.current_snapshot)
 	assert_true(is_same(source, raw.current_snapshot.snapshot))
+
+func test_load_normalizes_an_integral_json_number_without_changing_the_slot() -> void:
+	var raw := _document()
+	var snapshot: Dictionary = raw.current_snapshot.snapshot
+	snapshot.checkpoint_sequence = float(snapshot.checkpoint_sequence)
+	var loaded := DOCUMENT.load_current_bundle(raw)
+	assert_true(loaded.ok, str(loaded))
+	if not loaded.ok: return
+	assert_eq(typeof(loaded.value.snapshot.checkpoint_sequence), TYPE_INT)
+	assert_eq(typeof(snapshot.checkpoint_sequence), TYPE_FLOAT)
+	assert_eq(loaded.value.checkpoint_kind, raw.current_snapshot.checkpoint_kind)
 
 func test_current_envelope_requires_current_run_version() -> void:
 	var raw := _document()
 	raw.current_snapshot.snapshot.schema_version = DOCUMENT.RUN_SNAPSHOT_SCHEMA.SCHEMA_VERSION - 1
-	assert_eq(DOCUMENT.load_current_document(raw).get("code"), &"unsupported_schema_version")
+	assert_eq(DOCUMENT.load_current_bundle(raw).get("code"), &"unsupported_schema_version")
 	_assert_refused_unchanged(raw, {"kind": "slot", "slot_id": 1}, &"unsupported_schema_version")
 
 func test_run_writer_refuses_ending_route_with_complete_scene_inputs() -> void:
@@ -107,16 +118,16 @@ func test_load_refuses_prior_fields_and_missing_outcome_without_touching_source(
 	for field: String in ["audio_context", "active_app_id"]:
 		snapshot[field] = null
 		_assert_refused_unchanged(raw, locator)
-		assert_eq(DOCUMENT.load_current_document(raw).code, &"unsupported_save_format")
+		assert_eq(DOCUMENT.load_current_bundle(raw).code, &"unsupported_save_format")
 		snapshot.erase(field)
 	snapshot.lifecycle["scene_assignment"] = {}
 	_assert_refused_unchanged(raw, locator)
-	assert_eq(DOCUMENT.load_current_document(raw).code, &"invalid_lifecycle")
+	assert_eq(DOCUMENT.load_current_bundle(raw).code, &"invalid_lifecycle")
 	snapshot.lifecycle.erase("scene_assignment")
 	var prior := {"challenge_id": "test.challenge", "outcome": "won"}
 	snapshot.gameplay.scene_challenge_outcomes["a".repeat(64)] = prior
 	_assert_refused_unchanged(raw, locator)
-	assert_eq(DOCUMENT.load_current_document(raw).code, &"invalid_gameplay")
+	assert_eq(DOCUMENT.load_current_bundle(raw).code, &"invalid_gameplay")
 	assert_false(prior.has("physical_slot"))
 
 func test_ordinary_load_refuses_unsupported_version_before_reading_runtime_state() -> void:
@@ -125,9 +136,9 @@ func test_ordinary_load_refuses_unsupported_version_before_reading_runtime_state
 	for version: Variant in [8, DOCUMENT.SCENE_DOCUMENT_VERSION + 1, "9", 9.5, null]:
 		var raw := {"schema_version": version}
 		var before := raw.duplicate(true)
-		var loaded: Dictionary = DOCUMENT.load_current_document(raw)
+		var loaded: Dictionary = DOCUMENT.load_current_bundle(raw)
 		assert_false(loaded.ok)
 		assert_eq(loaded.code, &"unsupported_save_format")
 		assert_false(loaded.has("value"))
 		assert_eq(raw, before)
-	assert_eq(DOCUMENT.load_current_document({}).code, &"unsupported_save_format")
+	assert_eq(DOCUMENT.load_current_bundle({}).code, &"unsupported_save_format")

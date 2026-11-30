@@ -173,7 +173,7 @@ func test_actual_final_gate_injection_retains_one_identity_in_real_window_and_ev
 	for target_name: StringName in bootstrap.FINAL_GATE_TARGETS:
 		if target_name != &"WindowModeManager":
 			assert_same(bootstrap.injected_targets[target_name].retained_gate, gate, String(target_name))
-	var record: Dictionary = bootstrap._state.gate_injection
+	var record: Dictionary = bootstrap.get_startup_state().gate_injection
 	assert_eq(record.factory_invocation_count, 1)
 	assert_eq(record.targets, bootstrap.FINAL_GATE_TARGETS)
 	assert_eq(record.target_instance_ids.size(), bootstrap.FINAL_GATE_TARGETS.size())

@@ -4,6 +4,13 @@ const STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const CATALOG := preload("res://scripts/domain/minesweeper/MinesweeperBoardCatalog.gd")
 
+const NO_ACTIONS := []
+const REVEAL := ["reveal"]
+const FLAG := ["flag"]
+const REVEAL_OR_FLAG := ["reveal", "flag"]
+const UNFLAG := ["unflag"]
+const CHORD := ["chord"]
+
 static func desktop(snapshot: Dictionary, difficulty: String, entry_eligible: bool = false) -> Dictionary:
 	if not STATE.new().check_snapshot(snapshot).ok: return _fail()
 	var phase: String = snapshot.phase
@@ -21,16 +28,14 @@ static func desktop(snapshot: Dictionary, difficulty: String, entry_eligible: bo
 	if phase in ["PREPARING", "PREPARED_UNSTARTED"]:
 		return _candidate(snapshot)
 	var wrapper: Dictionary = snapshot.board
-	if snapshot.has("round_paid"):
-		if not _keys(wrapper, ["board", "spec"]): return _fail()
-	else:
+	if not snapshot.has("round_paid"):
 		if not (_keys(wrapper, ["board", "paid_start_receipt"]) or _keys(wrapper, ["board", "paid_start_receipt", "spec"])) or not wrapper.board is Dictionary or not wrapper.paid_start_receipt is Dictionary:
 			return _fail()
 		if wrapper.paid_start_receipt.is_empty(): return _fail()
-	if wrapper.has("spec"):
-		if not wrapper.spec is Dictionary or not SCHEMA.check_spec(wrapper.spec).get("ok", false): return _fail()
+		if wrapper.has("spec") and (not wrapper.spec is Dictionary or not SCHEMA.check_spec(wrapper.spec).ok):
+			return _fail()
+		if not SCHEMA.check_board(wrapper.board).ok: return _fail()
 	var board: Dictionary = wrapper.board
-	if not SCHEMA.check_board(board).ok: return _fail()
 	if phase == "SETTLING" and (not board.terminal or snapshot.settlement.is_empty()): return _fail()
 	var cells: Array[Dictionary] = []
 	var terminal: bool = board.terminal
@@ -47,16 +52,16 @@ static func desktop(snapshot: Dictionary, difficulty: String, entry_eligible: bo
 		var face := "covered"
 		var mark := "none"
 		var number := 0
-		var actions: Array = []
+		var actions: Array = NO_ACTIONS
 		if revealed:
 			face = "revealed"
 			number = int(adjacency[index])
-			if inspectable and number > 0 and int(adjacent_flags.get(index, 0)) == number: actions = ["chord"]
+			if inspectable and number > 0 and int(adjacent_flags.get(index, 0)) == number: actions = CHORD
 		elif flagged:
 			mark = "flag"
-			if inspectable: actions = ["unflag"]
+			if inspectable: actions = UNFLAG
 		elif inspectable:
-			actions = ["reveal", "flag"]
+			actions = REVEAL_OR_FLAG
 		if terminal:
 			if flagged:
 				mark = "correct_flag" if mine_set.has(index) else "incorrect_flag"
@@ -99,7 +104,7 @@ static func _adjacent_flag_counts(board: Dictionary, flagged_set: Dictionary) ->
 	var width: int = int(board.width)
 	var height: int = int(board.height)
 	var counts := {}
-	for flag: int in flagged_set.keys():
+	for flag: int in flagged_set:
 		var column: int = flag % width
 		var row: int = flag / width
 		for y in range(maxi(0, row - 1), mini(height, row + 2)):
@@ -133,14 +138,14 @@ static func _shell(width: int, height: int, revision: int, flags: Array, reveal_
 		var actionable := not custody and (forced_cell < 0 or bracketed)
 		var flagged := flags.has(index)
 		var cell := {"index": index, "face": "covered", "mark": "flag" if flagged else "none", "number": 0,
-			"bracketed": bracketed, "inspectable": actionable, "pressable": actionable, "actions": []}
+			"bracketed": bracketed, "inspectable": actionable, "pressable": actionable, "actions": NO_ACTIONS}
 		if actionable:
 			if flagged:
-				cell.actions = ["unflag"]
+				cell.actions = UNFLAG
 			elif bracketed:
-				cell.actions = ["reveal"]
+				cell.actions = REVEAL
 			else:
-				cell.actions = ["reveal", "flag"] if reveal_eligible else ["flag"]
+				cell.actions = REVEAL_OR_FLAG if reveal_eligible else FLAG
 		cells.append(cell)
 	return _ok({"width": width, "height": height, "revision": revision, "mine_estimate": null,
 		"terminal": false, "custody": custody, "cells": cells})

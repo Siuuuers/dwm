@@ -5,10 +5,10 @@ const HANDLE := {"generation": 1, "handle_id": "transport-fixture-1",
 	"holder": &"transport_fixture", "reason": &"universal_pause"}
 
 class CountingInputManager extends "res://autoload/InputManager.gd":
-	var snapshots := 0
-	func get_physical_contacts() -> Dictionary:
-		snapshots += 1
-		return super.get_physical_contacts()
+	var count_reads := 0
+	func get_held_contact_count() -> int:
+		count_reads += 1
+		return super.get_held_contact_count()
 
 class Admission extends RefCounted:
 	var admitted := true
@@ -112,12 +112,12 @@ func _push(event: InputEvent) -> void:
 	_viewport.push_input(event, true)
 
 
-func test_idle_button_skips_contact_snapshot_and_motion_reads_it_once() -> void:
-	var before: int = _manager.snapshots
+func test_idle_button_skips_contact_count_and_motion_reads_it_once() -> void:
+	var before: int = _manager.count_reads
 	_button._process(0.016)
-	assert_eq(_manager.snapshots, before)
+	assert_eq(_manager.count_reads, before)
 	_button._input(InputEventMouseMotion.new())
-	assert_eq(_manager.snapshots, before + 1)
+	assert_eq(_manager.count_reads, before + 1)
 
 
 func test_frame_checks_run_while_a_candidate_or_retired_contact_needs_them() -> void:
@@ -133,7 +133,7 @@ func test_frame_checks_run_while_a_candidate_or_retired_contact_needs_them() -> 
 	assert_true(_button.is_processing())
 	_manager.observe_physical_contact(_key(false))
 	for frame in 3: await get_tree().process_frame
-	assert_true(_button._blocked_contacts.is_empty())
+	assert_true(_button._blocked_through == 0)
 	assert_false(_button.is_processing())
 	assert_eq(_activated, 0)
 

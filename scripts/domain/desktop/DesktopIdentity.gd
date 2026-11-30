@@ -34,7 +34,7 @@ static func validate(identity: Dictionary) -> Dictionary:
 	if typeof(ordinal) != TYPE_INT or int(ordinal) < _MIN_ORDINAL or int(ordinal) > _MAX_ORDINAL:
 		return _fail(&"identity_field_invalid", "app_round_ordinal must be an integer in 1..5",
 			{"field": "app_round_ordinal", "value": ordinal})
-	return {"ok": true, "code": &"ok", "value": {"identity": identity.duplicate()}, "receipt": {}}
+	return {"ok": true}
 
 
 static func fingerprint(identity: Dictionary) -> Dictionary:
@@ -47,27 +47,6 @@ static func fingerprint(identity: Dictionary) -> Dictionary:
 			{"cause": canonical.get("code", &"")})
 	var hex: String = String(canonical["value"]).sha256_text()
 	return {"ok": true, "code": &"ok", "value": {"fingerprint": hex}, "receipt": {}}
-
-
-static func remap(identity: Dictionary, branch_id: String, timeline_generation: int,
-		causal_day_instance: String) -> Dictionary:
-	var validated := validate(identity)
-	if not validated.get("ok", false):
-		return validated
-	if branch_id.strip_edges().is_empty():
-		return _fail(&"identity_field_invalid", "branch_id must be nonblank", {"field": "branch_id"})
-	if causal_day_instance.strip_edges().is_empty():
-		return _fail(&"identity_field_invalid", "causal_day_instance must be nonblank",
-			{"field": "causal_day_instance"})
-	if timeline_generation < 0:
-		return _fail(&"identity_field_invalid",
-			"desktop_timeline_generation must be a nonnegative integer",
-			{"field": "desktop_timeline_generation"})
-	var remapped: Dictionary = validated.value.identity
-	remapped["branch_id"] = branch_id
-	remapped["desktop_timeline_generation"] = timeline_generation
-	remapped["causal_day_instance"] = causal_day_instance
-	return validated
 
 
 static func _exact_keys(identity: Dictionary) -> Dictionary:

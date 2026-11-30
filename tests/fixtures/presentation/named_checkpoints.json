@@ -44,29 +44,5 @@
         1
       ]
     }
-  },
-  "presentation_entries": {
-    "template.entry.checkpoint": [
-      {
-        "kind": "checkpoint",
-        "id": "template.checkpoint"
-      }
-    ],
-    "template.entry.show": [
-      {
-        "kind": "show",
-        "id": "template.left"
-      },
-      {
-        "kind": "show",
-        "id": "template.right"
-      }
-    ],
-    "template.entry.remove": [
-      {
-        "kind": "remove",
-        "id": "template.left"
-      }
-    ]
   }
 }

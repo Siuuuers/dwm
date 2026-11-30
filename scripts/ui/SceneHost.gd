@@ -50,7 +50,8 @@ func _ready() -> void:
 	_update_controls()
 
 func configure_scene_controls(actions: Dictionary) -> void:
-	_actions = actions.duplicate()
+	actions.make_read_only()
+	_actions = actions
 	if is_node_ready(): _update_controls()
 
 func get_challenge_mount() -> Control:
@@ -132,9 +133,7 @@ func _refresh_presentation(_locale_id: String = "") -> void:
 	var controls: Control = $SceneControlsLayer/Surface/Controls
 	controls.theme = presentation
 	$SceneControlsLayer/Surface/ThoughtYes.theme = presentation
-	var story_presentation := presentation.duplicate() as Theme
-	story_presentation.default_font = TYPOGRAPHY.story_font(locale, percent, font_style)
-	$SceneControlsLayer/Surface/ThoughtOptions.theme = story_presentation
+	$SceneControlsLayer/Surface/ThoughtOptions.theme = presentation
 	$SceneControlsLayer/Surface/ThoughtYes.text = _localization.t("scene.thought.yes")
 	$SceneControlsLayer/Surface/ThoughtYes.accessibility_name = $SceneControlsLayer/Surface/ThoughtYes.text
 	var computer: Button = controls.get_node("CheckComputer")

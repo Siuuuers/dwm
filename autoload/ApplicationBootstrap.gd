@@ -100,7 +100,6 @@ const DEVELOPMENT_STAGE_SETS := {
 var staged_startup := false
 var _title_phase := false
 var _runtime_stage_index := STAGE_ORDER.find(&"initialize_dialogic_bridge")
-var _started := false
 var _quitting := false
 var _start_begun := false
 var _startup_route_owner: Object = null
@@ -134,18 +133,17 @@ var _retained_minesweeper_round_coordinator_app: RefCounted = null
 var _retained_minesweeper_generation_port: RefCounted = null
 var _retained_game_state_desktop_board_port: RefCounted = null
 var _desktop_identity_provider := Callable()
-var title_ready: bool:
-	get: return _state.title_ready
-var runtime_ready: bool:
-	get: return _state.ready
+var title_ready := false
+var runtime_ready := false
 var startup_has_failed: bool:
-	get: return not _state.fatal_result.is_empty()
+	get: return not _fatal_result.is_empty()
 
-var _state := {
-	"started": false, "ready": false, "title_ready": false, "mode": &"",
-	"completed_stages": [], "planned_blockers": [], "fatal_result": {}, "failed_stage": null,
-	"gate_injection": {"factory_invocation_count": 0, "gate_instance_id": 0, "targets": [], "target_instance_ids": []},
-}
+var _startup_mode := &""
+var _completed_stages: Array = []
+var _planned_blockers: Array = []
+var _fatal_result: Dictionary = {}
+var _failed_stage: Variant = null
+var _gate_injection := {"factory_invocation_count": 0, "gate_instance_id": 0, "targets": [], "target_instance_ids": []}
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -232,12 +230,10 @@ func configure_debug_mutation_gate_factory(factory: Callable) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {"configured": true}, "receipt": {}}
 
 func start(mode: StringName = MODE_FINAL) -> Dictionary:
-	if _started or _start_begun: return _failure(&"bootstrap_already_started", "ApplicationBootstrap starts exactly once")
+	if _start_begun: return _failure(&"bootstrap_already_started", "ApplicationBootstrap starts exactly once")
 	_start_begun = true
-	_state["started"] = true
-	_state["mode"] = mode
+	_startup_mode = mode
 	if mode == MODE_TEST_MANUAL:
-		_started = true
 		return {"ok": true, "value": get_startup_state()}
 	if mode != MODE_FINAL and mode not in DEVELOPMENT_STAGE_SETS:
 		return _latch_startup_fatal(&"unknown_bootstrap_mode", "Unknown bootstrap mode")
@@ -246,36 +242,34 @@ func start(mode: StringName = MODE_FINAL) -> Dictionary:
 	var selected_stages: Array = STAGE_ORDER if mode == MODE_FINAL else DEVELOPMENT_STAGE_SETS[mode]
 	for stage_id: StringName in STAGE_ORDER:
 		if stage_id not in selected_stages:
-			_state.planned_blockers = _state.planned_blockers + [{"stage": stage_id, "code": &"planned_blocker"}]
+			_planned_blockers = _planned_blockers + [{"stage": stage_id, "code": &"planned_blocker"}]
 			continue
 		var stage_result := _run_stage(stage_id, mode)
 		if not stage_result.get("ok", false):
 			return _record_startup_stage_failure(stage_id, stage_result)
-		_state.completed_stages = _state.completed_stages + [stage_id]
-	_started = true
+		_completed_stages = _completed_stages + [stage_id]
 	if mode == MODE_FINAL:
 		var published: Dictionary = _publish_startup_route_hold()
 		if not published.get("ok", false):
-			_state.completed_stages = _state.completed_stages.slice(0, -1)
+			_completed_stages = _completed_stages.slice(0, -1)
 			return _record_startup_stage_failure(&"publish_application_ready", published)
-		_state["title_ready"] = true
-		_state["ready"] = true
+		title_ready = true
+		runtime_ready = true
 		application_ready.emit()
 	else:
 		development_subset_ready.emit(mode)
 	return {"ok": true, "value": get_startup_state()}
 
 func start_title() -> Dictionary:
-	if _started or _start_begun: return _failure(&"bootstrap_already_started", "ApplicationBootstrap starts exactly once")
+	if _start_begun: return _failure(&"bootstrap_already_started", "ApplicationBootstrap starts exactly once")
 	_start_begun = true
 	_title_phase = true
-	_state["started"] = true
-	_state["mode"] = MODE_FINAL
+	_startup_mode = MODE_FINAL
 	for stage_id: StringName in STAGE_ORDER.slice(0, _runtime_stage_index):
 		var result := _run_stage(stage_id, MODE_FINAL)
 		if not result.get("ok", false): return _record_startup_stage_failure(stage_id, result)
-		_state.completed_stages = _state.completed_stages + [stage_id]
-	_state["title_ready"] = true
+		_completed_stages = _completed_stages + [stage_id]
+	title_ready = true
 	return {"ok": true}
 
 
@@ -293,27 +287,28 @@ func advance_runtime() -> Dictionary:
 		var stage_id: StringName = STAGE_ORDER[_runtime_stage_index]
 		var result := _run_stage(stage_id, MODE_FINAL)
 		if not result.get("ok", false): return _record_startup_stage_failure(stage_id, result)
-		_state.completed_stages = _state.completed_stages + [stage_id]
+		_completed_stages = _completed_stages + [stage_id]
 		_runtime_stage_index += 1
 		if stage_id == &"initialize_dialogic_bridge": return {"ok": true, "ready": false}
 	var published := _publish_startup_route_hold()
 	if not published.get("ok", false):
-		_state.completed_stages = _state.completed_stages.slice(0, -1)
+		_completed_stages = _completed_stages.slice(0, -1)
 		return _record_startup_stage_failure(&"publish_application_ready", published)
-	_started = true
-	_state["title_ready"] = true
-	_state["ready"] = true
+	title_ready = true
+	runtime_ready = true
 	application_ready.emit()
 	return {"ok": true, "ready": true}
 
 
 func get_startup_state() -> Dictionary:
-	var observed := _state.duplicate()
+	var observed := {"started": _start_begun, "ready": runtime_ready, "title_ready": title_ready,
+		"mode": _startup_mode, "completed_stages": _completed_stages, "planned_blockers": _planned_blockers,
+		"fatal_result": _fatal_result, "failed_stage": _failed_stage, "gate_injection": _gate_injection}
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(observed)
 	return observed
 
 func is_profile_reset_admitted() -> bool:
-	if not _state.ready or _quitting or not _pending_live_continuation.is_empty():
+	if not runtime_ready or _quitting or not _pending_live_continuation.is_empty():
 		return false
 	var title := get_tree().current_scene
 	if title == null or title.is_queued_for_deletion() or title.scene_file_path != "res://scenes/menu/MenuScene.tscn":
@@ -328,9 +323,8 @@ func is_profile_reset_admitted() -> bool:
 func _record_startup_stage_failure(stage_id: StringName, result: Dictionary) -> Dictionary:
 	print("STARTUP_FAILED stage=%s code=%s" % [stage_id, str(result.get("code", "unknown"))])
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
-	_state["fatal_result"] = result
-	_state["failed_stage"] = stage_id
-	_started = true
+	_fatal_result = result
+	_failed_stage = stage_id
 	startup_failed.emit()
 	return result
 
@@ -460,12 +454,12 @@ func _construct_and_inject_mutation_gate(mode: StringName) -> Dictionary:
 	var gate: Object
 	var targets: Array
 	if mode == MODE_FINAL:
-		_state.gate_injection = _state.gate_injection.merged({"factory_invocation_count": 1}, true)
+		_gate_injection = _gate_injection.merged({"factory_invocation_count": 1}, true)
 		gate = _create_production_mutation_gate()
 		targets = FINAL_GATE_TARGETS
 	else:
 		if not _debug_gate_factory.is_valid(): return _failure(&"missing_debug_gate_factory", "Development mode requires its configured debug gate factory")
-		_state.gate_injection = _state.gate_injection.merged({"factory_invocation_count": 1}, true)
+		_gate_injection = _gate_injection.merged({"factory_invocation_count": 1}, true)
 		var produced: Variant = _debug_gate_factory.call()
 		if typeof(produced) != TYPE_OBJECT or produced == null: return _failure(&"invalid_mutation_gate", "Factory did not return an Object")
 		gate = produced
@@ -477,17 +471,17 @@ func _construct_and_inject_mutation_gate(mode: StringName) -> Dictionary:
 
 func _inject_mutation_gate(targets: Array, mode: StringName) -> Dictionary:
 	var gate: Object = _application_gate
-	_state.gate_injection = _state.gate_injection.merged({"gate_instance_id": gate.get_instance_id()}, true)
+	_gate_injection = _gate_injection.merged({"gate_instance_id": gate.get_instance_id()}, true)
 	for target_name: StringName in targets:
 		if _title_phase and target_name in [&"GameState", &"SceneRouter", &"DialogicBridge"]: continue
-		if target_name in _state["gate_injection"]["targets"]: continue
-		_state.gate_injection = _state.gate_injection.merged({"targets": _state.gate_injection.targets + [target_name]}, true)
+		if target_name in _gate_injection["targets"]: continue
+		_gate_injection = _gate_injection.merged({"targets": _gate_injection.targets + [target_name]}, true)
 		var target := _target(target_name)
 		if target == null or not target.has_method("configure_mutation_gate"): return _failure(&"invalid_gate_target", "Gate target is missing or incompatible: %s" % target_name)
 		var configured: Dictionary = target.call(&"configure_mutation_gate", gate)
 		if not configured.get("ok", false): return configured
 		var retained_id: int = configured.get("value", {}).get("gate_instance_id", 0)
-		_state.gate_injection = _state.gate_injection.merged({"target_instance_ids": _state.gate_injection.target_instance_ids + [retained_id]}, true)
+		_gate_injection = _gate_injection.merged({"target_instance_ids": _gate_injection.target_instance_ids + [retained_id]}, true)
 		if retained_id != gate.get_instance_id(): return _failure(&"mutation_gate_identity_mismatch", "Target retained another gate")
 	_application_gate = gate
 	if mode == MODE_FINAL and not _title_phase:
@@ -631,7 +625,7 @@ func _active_app_id_context() -> Variant:
 	return String(active) if typeof(active) == TYPE_STRING_NAME else active
 
 func _can_capture_backup_checkpoint_inputs() -> bool:
-	if not _state.get("ready", false) or _application_gate == null or _checkpoint_provider_bundle.is_empty():
+	if not runtime_ready or _application_gate == null or _checkpoint_provider_bundle.is_empty():
 		return false
 	if not _application_gate.guard_external(&"backup_capture").get("ok", false): return false
 	var router := _target(&"SceneRouter")
@@ -641,7 +635,7 @@ func _can_capture_backup_checkpoint_inputs() -> bool:
 
 
 func _capture_backup_checkpoint_inputs() -> Dictionary:
-	if not _state.get("ready", false) or _application_gate == null or _checkpoint_provider_bundle.is_empty():
+	if not runtime_ready or _application_gate == null or _checkpoint_provider_bundle.is_empty():
 		return _failure(&"backup_capture_unavailable", "Application owners are not ready")
 	var guarded: Dictionary = _application_gate.guard_external(&"backup_capture")
 	if not guarded.get("ok", false):
@@ -713,7 +707,7 @@ func _desktop_amendment_probe_fields() -> Dictionary:
 		"minesweeper_round_source_port_instance_id": _instance_id(_retained_minesweeper_round_coordinator_app),
 		"game_state_desktop_board_port_instance_id": _instance_id(_retained_game_state_desktop_board_port),
 		"snapshot_provider_instance_id": _instance_id(game_state),
-		"restore_order": _RESTORE_ORDER.duplicate(),
+		"restore_order": _RESTORE_ORDER,
 		"restore_participant_instance_ids": restore_participant_ids,
 		"run_snapshot_schema_version": RUN_SNAPSHOT_SCHEMA_VERSION,
 		"save_document_schema_version": SAVE_DOCUMENT_SCHEMA_VERSION,
@@ -1002,8 +996,7 @@ func _has_proven_test_root() -> bool:
 func _latch_startup_fatal(code: StringName, message: String) -> Dictionary:
 	var result := _failure(code, message)
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
-	_state["fatal_result"] = result
-	_started = true
+	_fatal_result = result
 	return result
 
 func _failure(code: StringName, message: String) -> Dictionary:
@@ -1038,7 +1031,7 @@ func _flush_before_run_save() -> Dictionary:
 
 
 func configure_gallery_replay_services(scene: Node) -> Dictionary:
-	if not _state.get("ready", false) or not is_inside_tree() or get_tree().current_scene != scene:
+	if not runtime_ready or not is_inside_tree() or get_tree().current_scene != scene:
 		return _failure(&"gallery_replay_services_unavailable", "The current title is not ready")
 	if scene == null or not scene.has_method("configure_gallery_replay"):
 		return _failure(&"gallery_replay_services_unavailable", "The title cannot accept replay services")
@@ -1120,7 +1113,7 @@ func configure_scene_host_view(host: Control) -> void:
 
 func _scene_host_admitted(host: Control) -> bool:
 	return is_instance_valid(host) and host == get_tree().current_scene \
-		and _state.get("ready", false) and _target(&"SceneRouter").get_current_route_id() == "scene" \
+		and runtime_ready and _target(&"SceneRouter").get_current_route_id() == "scene" \
 		and not _target(&"SceneRouter").is_restore_publication_held()
 
 func _hold_scene_computer_captions(host: Control) -> Dictionary:
@@ -1154,7 +1147,7 @@ func open_scene_computer(host: Control) -> Dictionary:
 			return _failure(&"scene_panel_unbound", "")
 		panel.bind_view_preferences(_target(&"ProfileManager"))
 		panel.configure_input(_target(&"InputManager"))
-		panel.presentation_changed.connect(_scene_challenge_published.bind(host, panel))
+		panel.presentation_changed.connect(_scene_challenge_published.bind(host, panel, captured.value.command))
 		panel.home_requested.connect(func(): host._invoke("apps"))
 	var held := _hold_scene_computer_captions(host)
 	if not held.get("ok", false): return held
@@ -1174,19 +1167,17 @@ func open_scene_computer(host: Control) -> Dictionary:
 		return _failure(&"scene_panel_unavailable", "")
 	return {"ok": true}
 
-func _scene_challenge_published(host: Control, panel: Control) -> void:
+func _scene_challenge_published(host: Control, panel: Control, command: Dictionary) -> void:
 	if panel.public_view.get("phase") == "terminal":
-		_complete_scene_challenge.call_deferred(host, panel)
+		_complete_scene_challenge.call_deferred(host, panel, command)
 
-func _complete_scene_challenge(host: Control, panel: Control) -> void:
+func _complete_scene_challenge(host: Control, panel: Control, command: Dictionary) -> void:
 	if not is_instance_valid(panel) or not _scene_host_admitted(host) or not host.is_computer_open() \
 			or panel.public_view.get("phase") != "terminal": return
 	var game := _target(&"GameState")
 	var current: Dictionary = game.capture_scene_challenge_command()
 	if not current.get("ok", false): return
-	var presented: Dictionary = panel._command.duplicate()
-	presented.erase("physical_token")
-	if presented != current.value.command: return
+	if command != current.value.command: return
 	var released: Dictionary = close_scene_computer(host)
 	if not released.get("ok", false):
 		panel.presentation_failed.emit(StringName(released.get("code", "scene_continuation_refused")))

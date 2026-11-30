@@ -49,11 +49,11 @@ func before_each() -> void:
 	if not fixture_ready: return
 	observer = ObservedRunPreparation.new()
 	observer.delegate = manager._restore_participants.run
-	manager._restore_participants.run = observer
+	manager._restore_participants = manager._restore_participants.merged({"run": observer}, true)
 
 func after_each() -> void:
 	if observer == null: return
-	manager._restore_participants.run = observer.delegate
+	manager._restore_participants = manager._restore_participants.merged({"run": observer.delegate}, true)
 	observer = null
 
 func after_all() -> void:
@@ -232,13 +232,15 @@ func test_selected_load_prepares_current_state_once_without_older_substitution()
 	# state must be returned, never replaced with an earlier state.
 	observer.snapshots.clear()
 	observer.refuse = true
-	var current := {"snapshot": {"marker": "current"}}
-	var earlier := {"snapshot": {"marker": "earlier"}}
-	var refused: Dictionary = manager._prepare_restore_document({},
-		{"current_snapshot": current, "recovery_journal": [earlier]})
+	var document: Dictionary = source.value.duplicate()
+	document.recovery_journal = [{"snapshot": {"marker": "earlier"}}]
+	var current := preload("res://scripts/infrastructure/save/SaveDocumentSchema.gd").load_current_bundle(document)
+	assert_true(current.ok)
+	if not current.ok: return
+	var refused: Dictionary = manager._prepare_restore_bundle({}, current.value)
 	observer.refuse = false
 	assert_eq(refused.get("code"), &"fixture_selected_state_refused")
-	assert_eq(observer.snapshots, [current.snapshot], "only the explicitly selected current state is attempted")
+	assert_eq(observer.snapshots, [source.value.current_snapshot.snapshot], "only the explicitly selected current state is attempted")
 
 func test_refused_write_reports_failure_without_changing_live_state() -> void:
 	assert_true(fixture_ready)

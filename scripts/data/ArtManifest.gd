@@ -29,6 +29,7 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 					var component: Variant = preset.rect[index]
 					if component is float and is_finite(component) and component == floorf(component):
 						preset.rect[index] = int(component)
+				preset.rect.make_read_only()
 	return true
 
 static func _catalog() -> Dictionary:
@@ -80,55 +81,6 @@ static func get_scene_art(entry_id: String) -> Dictionary:
 	return {"background": str(value.get("background", "")), "portraits": portraits,
 		"cg": str(value.get("cg", ""))}
 
-static func _presentation_commands_view(entry_id: String) -> Dictionary:
-	var entries: Variant = _catalog().get("presentation_entries", {})
-	if entries is Dictionary:
-		var commands: Variant = entries.get(entry_id, [])
-		if commands is Array:
-			var valid := true
-			for command: Variant in commands:
-				if not command is Dictionary or command.get("kind") not in ["checkpoint", "show", "remove"] \
-						or not command.get("id") is String or command.id.is_empty():
-					valid = false
-					break
-			if valid: return {"ok": true, "value": commands}
-	return {"ok": false, "code": &"reading_content_error",
-		"message": "Invalid presentation commands at entry: " + entry_id,
-		"details": {"entry_id": entry_id}}
-
-static func apply_entry_presentation(entry_id: String, previous: Dictionary) -> Dictionary:
-	var commands := _presentation_commands_view(entry_id)
-	if not commands.ok: return commands
-	var state := previous
-	var autosave := false
-	for command: Dictionary in commands.value:
-		match command.get("kind", ""):
-			"checkpoint":
-				state = {"checkpoint_id": command.id, "overlays": []}
-				autosave = true
-			"show", "remove":
-				if state.is_empty():
-					return {"ok": false, "code": &"presentation_checkpoint_required", "reference": entry_id}
-				if state.has("background"):
-					var inline_command := {"kind": "show", "id": command.id, "slot": command.id} if command.kind == "show" else {"kind": "hide", "slot": command.id}
-					var applied := apply_presentation_commands([inline_command], state)
-					if not applied.ok: return applied
-					state = applied.value.state
-				else:
-					var show: bool = command.kind == "show"
-					if state.overlays.has(command.id) == show: continue
-					if is_same(state, previous):
-						state = state.duplicate()
-						state.overlays = state.overlays.duplicate()
-					if show: state.overlays.append(command.id)
-					else: state.overlays.erase(command.id)
-			_:
-				return {"ok": false, "code": &"presentation_command_invalid", "reference": entry_id}
-	if not state.is_empty():
-		var resolved := resolve_saved_presentation_view(state)
-		if not resolved.ok: return resolved
-	return {"ok": true, "value": {"state": state, "autosave": autosave}}
-
 static func validate_presentation_commands(commands: Array) -> Dictionary:
 	for command: Dictionary in commands:
 		if command.kind == "scene":
@@ -164,46 +116,54 @@ static func entry_base_presentation(commands: Array) -> Dictionary:
 		if command.kind == "scene": preset_id = command.id
 	return make_scene_presentation(preset_id) if not preset_id.is_empty() else {}
 
-static func apply_presentation_commands(commands: Array, previous: Dictionary) -> Dictionary:
+static func apply_presentation_commands(commands: Array, previous: Dictionary, entry_id: String = "") -> Dictionary:
 	if commands.is_empty(): return {"ok": true, "value": {"state": previous, "autosave": false}}
-	var state: Dictionary
-	if previous.is_empty():
-		state = {"checkpoint_id": "", "scene_entry_id": "", "background": "", "portraits": [],
+	var state := previous
+	if state.is_empty():
+		state = make_scene_presentation(entry_id) if not entry_id.is_empty() else {
+			"checkpoint_id": "", "scene_entry_id": "", "background": "", "portraits": [],
 			"cg": "", "split_panels": false, "audio_plan_id": "", "overlays": []}
-	elif previous.has("background"):
-		state = previous.duplicate()
-		state.overlays = previous.overlays.duplicate()
-	else:
+	elif not state.has("background"):
 		var resolved := resolve_saved_presentation_view(previous)
 		if not resolved.ok: return resolved
 		state = resolved.value
 		for overlay: Dictionary in state.overlays:
 			if not overlay.has("slot"): overlay["slot"] = overlay.label
+	var changes := {}
+	var overlays: Array = state.overlays
 	var autosave := false
 	for command: Dictionary in commands:
 		match command.kind:
 			"scene":
 				var preset := get_scene_art(command.id)
-				state.merge(preset, true)
-				state.scene_entry_id = command.id
-				state.split_panels = uses_split_panels(command.id)
-			"background": state.background = command.id
+				changes.merge(preset, true)
+				changes.scene_entry_id = command.id
+				changes.split_panels = uses_split_panels(command.id)
+			"background": changes.background = command.id
 			"checkpoint":
-				state.checkpoint_id = command.id
+				changes.checkpoint_id = command.id
 				autosave = true
-			"show":
-				var preset: Dictionary = _catalog().get("overlay_labels", {}).get(command.id, {})
-				if preset.is_empty(): return _presentation_reference_error("overlay", command.id)
-				var overlay := {"slot": command.slot, "label": command.id,
-					"asset_id": preset.asset_id, "rect": preset.rect.duplicate()}
+			"show", "hide":
 				var position := -1
-				for index: int in state.overlays.size():
-					if state.overlays[index].slot == command.slot: position = index
-				if position < 0: state.overlays.append(overlay)
-				else: state.overlays[position] = overlay
-			"hide":
-				for index: int in range(state.overlays.size() - 1, -1, -1):
-					if state.overlays[index].slot == command.slot: state.overlays.remove_at(index)
+				for index: int in overlays.size():
+					if overlays[index].slot == command.slot:
+						position = index
+						break
+				var overlay := {}
+				if command.kind == "show":
+					var preset: Dictionary = _catalog().get("overlay_labels", {}).get(command.id, {})
+					if preset.is_empty(): return _presentation_reference_error("overlay", command.id)
+					overlay = {"slot": command.slot, "label": command.id, "asset_id": preset.asset_id, "rect": preset.rect}
+					if position >= 0 and overlays[position] == overlay: continue
+				elif position < 0: continue
+				if is_same(state, previous) and is_same(overlays, state.overlays): overlays = overlays.duplicate()
+				if command.kind == "hide": overlays.remove_at(position)
+				elif position < 0: overlays.append(overlay)
+				else: overlays[position] = overlay
+	if not is_same(overlays, state.overlays): changes["overlays"] = overlays
+	if not changes.is_empty():
+		if is_same(state, previous): state = state.merged(changes, true)
+		else: state.merge(changes, true)
 	return {"ok": true, "value": {"state": state, "autosave": autosave}}
 
 static func resolve_saved_presentation_view(state: Dictionary) -> Dictionary:
@@ -261,7 +221,7 @@ static func resolve_presentation(checkpoint_id: String, overlay_labels: Array) -
 		if overlay.rect[2] <= 0 or overlay.rect[3] <= 0:
 			return {"ok": false, "code": &"presentation_overlay_invalid", "reference": label}
 		seen[label] = true
-		overlays.append({"label": label, "asset_id": overlay.asset_id, "rect": overlay.rect.duplicate()})
+		overlays.append({"label": label, "asset_id": overlay.asset_id, "rect": overlay.rect})
 	var presentation := get_scene_art(entry_id)
 	presentation.merge({"checkpoint_id": checkpoint_id, "scene_entry_id": entry_id,
 		"split_panels": uses_split_panels(entry_id), "audio_plan_id": checkpoint.audio_plan_id,

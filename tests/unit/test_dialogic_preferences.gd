@@ -198,7 +198,7 @@ func test_bootstrap_binding_applies_installed_dialogic_preferences_exactly_once(
 	add_child_autofree(bridge)
 	var bound: Dictionary = bridge.bind_profile_preferences(profile, adapter)
 	assert_true(bound.ok)
-	bound.value.text_delay_multiplier = 99.0
+	assert_true(bound.value.is_read_only())
 	assert_eq(adapter.apply_count, 1)
 	var dialogic := get_node("/root/Dialogic")
 	assert_almost_eq(float(dialogic.Settings.settings[&"text_speed"]), 0.5, 0.001)

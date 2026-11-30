@@ -62,21 +62,12 @@ static func _build_context(locale: String, percent: int, palette_id: StringName 
 	return result
 
 
-static func roles_from_theme(source: Theme) -> Dictionary:
-	var roles := ROLES.duplicate()
-	if source != null:
-		for role: String in roles:
-			if source.has_color(role, "Settings"):
-				roles[role] = source.get_color(role, "Settings")
-	return roles
+static func color_from_theme(source: Theme, role: StringName) -> Color:
+	return source.get_color(role, &"Settings") if source != null and source.has_color(role, &"Settings") else ROLES[role]
 
 
-static func roles_for(control: Control) -> Dictionary:
-	var roles := ROLES.duplicate()
-	for role: String in roles:
-		if control.has_theme_color(role, "Settings"):
-			roles[role] = control.get_theme_color(role, "Settings")
-	return roles
+static func color_for(control: Control, role: StringName) -> Color:
+	return control.get_theme_color(role, &"Settings") if control.has_theme_color(role, &"Settings") else ROLES[role]
 
 
 static func box(fill: Color, edge: Color = Color.TRANSPARENT, width: int = 0) -> StyleBoxFlat:
@@ -92,10 +83,12 @@ static func box(fill: Color, edge: Color = Color.TRANSPARENT, width: int = 0) ->
 
 
 static func confirmation_theme(source: Theme, font_size: int, large_targets: bool) -> Theme:
-	var roles := roles_from_theme(source)
+	var paper_color := color_from_theme(source, &"paper")
+	var paper_ink_color := color_from_theme(source, &"paper_ink")
+	var ink_color := color_from_theme(source, &"ink")
 	var result := source.duplicate() as Theme
 	result.default_font_size = font_size
-	var panel := box(roles.paper, roles.paper_ink, 2)
+	var panel := box(paper_color, paper_ink_color, 2)
 	panel.content_margin_left = 24
 	panel.content_margin_right = 24
 	panel.content_margin_top = 24
@@ -105,12 +98,12 @@ static func confirmation_theme(source: Theme, font_size: int, large_targets: boo
 	result.set_constant("buttons_min_height", "AcceptDialog", maxi(64 if large_targets else 48, font_size * 2))
 	result.set_constant("buttons_min_width", "AcceptDialog", 96)
 	result.set_constant("separation", "HBoxContainer", 24)
-	var button_face := box(roles.face)
+	var button_face := box(color_from_theme(source, &"face"))
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		result.set_stylebox(state, "Button", button_face)
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
-		result.set_color(state, "Button", roles.ink)
-	var border := box(roles.paper, roles.paper_ink, 2)
+		result.set_color(state, "Button", ink_color)
+	var border := box(paper_color, paper_ink_color, 2)
 	border.expand_margin_left = 2
 	border.expand_margin_right = 2
 	border.expand_margin_top = font_size + 24
@@ -120,14 +113,14 @@ static func confirmation_theme(source: Theme, font_size: int, large_targets: boo
 	result.set_font("title_font", "Window", result.default_font)
 	result.set_font_size("title_font_size", "Window", font_size)
 	result.set_constant("title_height", "Window", font_size + 24)
-	result.set_color("title_color", "Window", roles.paper_ink)
+	result.set_color("title_color", "Window", paper_ink_color)
 	result.set_constant("close_h_offset", "Window", 24)
 	result.set_constant("close_v_offset", "Window", (font_size + 24) / 2 + 8)
 	var close_image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	close_image.fill(Color.TRANSPARENT)
 	for point: int in range(3, 13):
-		close_image.fill_rect(Rect2i(point, point, 2, 2), roles.paper_ink)
-		close_image.fill_rect(Rect2i(15 - point, point, 2, 2), roles.paper_ink)
+		close_image.fill_rect(Rect2i(point, point, 2, 2), paper_ink_color)
+		close_image.fill_rect(Rect2i(15 - point, point, 2, 2), paper_ink_color)
 	var close_icon := ImageTexture.create_from_image(close_image)
 	for icon: String in ["close", "close_pressed"]:
 		result.set_icon(icon, "Window", close_icon)
@@ -135,9 +128,8 @@ static func confirmation_theme(source: Theme, font_size: int, large_targets: boo
 
 
 static func apply_scroll(scroll: ScrollContainer, paper: bool) -> void:
-	var roles := roles_for(scroll)
-	var fill: Color = roles.paper if paper else roles.face
-	var edge: Color = roles.paper_ink if paper else roles.structure
+	var fill: Color = color_for(scroll, &"paper" if paper else &"face")
+	var edge: Color = color_for(scroll, &"paper_ink" if paper else &"structure")
 	var panel := box(fill)
 	panel.content_margin_left = 16 if paper else 8
 	panel.content_margin_right = 16 if paper else 8
@@ -148,7 +140,7 @@ static func apply_scroll(scroll: ScrollContainer, paper: bool) -> void:
 	track.content_margin_right = 6
 	bar.add_theme_stylebox_override("scroll", track)
 	for state: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
-		var thumb := box(roles.paper_focus if paper else roles.ink)
+		var thumb := box(color_for(scroll, &"paper_focus" if paper else &"ink"))
 		thumb.content_margin_left = 6
 		thumb.content_margin_right = 6
 		bar.add_theme_stylebox_override(state, thumb)
@@ -157,25 +149,27 @@ static func apply_scroll(scroll: ScrollContainer, paper: bool) -> void:
 
 
 static func apply_category(button: Button, selected: bool) -> void:
-	var roles := roles_for(button)
+	var face_color := color_for(button, &"face")
+	var filed_color := color_for(button, &"filed")
+	var ink_color := color_for(button, &"ink")
+	var paper_ink_color := color_for(button, &"paper_ink")
 	for state: String in ["normal", "hover", "disabled"]:
-		button.add_theme_stylebox_override(state, box(roles.face))
+		button.add_theme_stylebox_override(state, box(face_color))
 	for state: String in ["pressed", "hover_pressed"]:
-		button.add_theme_stylebox_override(state, box(roles.filed))
+		button.add_theme_stylebox_override(state, box(filed_color))
 	for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_disabled_color"]:
-		button.add_theme_color_override(state, roles.ink)
+		button.add_theme_color_override(state, ink_color)
 	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(state, roles.paper_ink)
+		button.add_theme_color_override(state, paper_ink_color)
 	for child: Node in button.get_children():
 		if child is Label:
-			child.add_theme_color_override("font_color", roles.paper_ink if selected else roles.ink)
+			child.add_theme_color_override("font_color", paper_ink_color if selected else ink_color)
 	button.queue_redraw()
 
 
 static func apply_volume_value(label: Label, preview: bool) -> void:
-	var roles := roles_for(label)
-	label.add_theme_stylebox_override("normal", box(roles.inward_preview if preview else roles.paper, roles.structure if preview else Color.TRANSPARENT, 2))
-	label.add_theme_color_override("font_color", roles.ink if preview else roles.paper_ink)
+	label.add_theme_stylebox_override("normal", box(color_for(label, &"inward_preview" if preview else &"paper"), color_for(label, &"structure") if preview else Color.TRANSPARENT, 2))
+	label.add_theme_color_override("font_color", color_for(label, &"ink" if preview else &"paper_ink"))
 
 
 static func attach_state(control: Control, directory: bool = false) -> void:
@@ -195,59 +189,57 @@ static func attach_state(control: Control, directory: bool = false) -> void:
 
 
 static func draw_control(control: Control) -> void:
-	var roles := roles_for(control)
+	var paper_ink_color := color_for(control, &"paper_ink")
 	var directory: bool = control.get_meta("settings_directory", false)
 	var selected: bool = directory and control is BaseButton and control.button_pressed
 	var context := "filed" if selected else ("dark" if directory else "paper")
 	var rect := Rect2(Vector2.ZERO, control.size)
 	if control is HSlider:
 		var track := Rect2(12, floorf(control.size.y / 2.0) - 4, control.size.x - 24, 8)
-		control.draw_rect(track, roles.paper_ink)
-		control.draw_rect(track.grow(-2), roles.paper)
+		control.draw_rect(track, paper_ink_color)
+		control.draw_rect(track.grow(-2), color_for(control, &"paper"))
 		var fill := track.grow(-2)
 		var extent: float = maxf(control.max_value - control.min_value, 0.000001)
 		var committed := clampf((float(control.get_meta("settings_committed_value", control.value)) - control.min_value) / extent, 0.0, 1.0)
 		fill.size.x = floorf(fill.size.x * committed)
-		control.draw_rect(fill, roles.filed)
+		control.draw_rect(fill, color_for(control, &"filed"))
 		var thumb := Rect2(Vector2(track.position.x + (track.size.x - 16) * control.ratio, track.position.y - 8), Vector2(16, 24))
-		control.draw_rect(thumb, roles.face)
+		control.draw_rect(thumb, color_for(control, &"face"))
 	var disabled: bool = (control is BaseButton and control.disabled) or (control is Slider and not control.editable)
 	var unavailable: bool = disabled and control.get_meta("settings_unavailable", false)
 	if selected:
-		control.draw_line(Vector2(rect.size.x - 2, 2), Vector2(rect.size.x - 2, rect.size.y - 2), roles.paper_ink, 2)
+		control.draw_line(Vector2(rect.size.x - 2, 2), Vector2(rect.size.x - 2, rect.size.y - 2), paper_ink_color, 2)
 	if unavailable:
 		draw_unavailable(control, rect, context)
 	elif disabled:
-		var ink: Color = roles.structure if context == "dark" else roles.paper_ink
+		var ink: Color = color_for(control, &"structure" if context == "dark" else &"paper_ink")
 		control.draw_line(Vector2(rect.size.x - 8, 8), Vector2(rect.size.x - 8, rect.size.y - 8), ink, 2)
 		control.draw_line(Vector2(rect.size.x - 12, 8), Vector2(rect.size.x - 4, 8), ink, 2)
 		control.draw_line(Vector2(rect.size.x - 12, rect.size.y - 8), Vector2(rect.size.x - 4, rect.size.y - 8), ink, 2)
 	elif control.get_global_rect().has_point(control.get_global_mouse_position()):
-		var ink: Color = roles.structure if context == "dark" else roles.paper_ink
+		var ink: Color = color_for(control, &"structure" if context == "dark" else &"paper_ink")
 		for corner: Vector2 in [Vector2(2, 2), Vector2(rect.size.x - 2, rect.size.y - 2)]:
 			var direction := 1.0 if corner.x == 2 else -1.0
 			control.draw_line(corner, corner + Vector2(12 * direction, 0), ink, 2)
 			control.draw_line(corner, corner + Vector2(0, 12 * direction), ink, 2)
 	if not disabled and control.get_meta("settings_press", false):
-		var ink: Color = roles.structure if context == "dark" else roles.paper_ink
+		var ink: Color = color_for(control, &"structure" if context == "dark" else &"paper_ink")
 		control.draw_line(Vector2(4, rect.size.y - 6), Vector2(rect.size.x - 4, rect.size.y - 6), ink, 2)
 	if control.has_focus():
 		draw_focus(control, rect, context)
 
 
 static func draw_focus(control: Control, rect: Rect2, context: String) -> void:
-	var roles := roles_for(control)
-	var outer: Color = roles.ink if context == "dark" else roles.habitat
-	var gap: Color = roles.face if context == "dark" else (roles.filed if context == "filed" else roles.paper)
-	var inner: Color = roles.focus if context == "dark" else (roles.paper_ink if context == "filed" else roles.paper_focus)
+	var outer: Color = color_for(control, &"ink" if context == "dark" else &"habitat")
+	var gap: Color = color_for(control, &"face" if context == "dark" else (&"filed" if context == "filed" else &"paper"))
+	var inner: Color = color_for(control, &"focus" if context == "dark" else (&"paper_ink" if context == "filed" else &"paper_focus"))
 	control.draw_rect(rect.grow(7), outer, false, 2)
 	control.draw_rect(rect.grow(5), gap, false, 2)
 	control.draw_rect(rect.grow(3), inner, false, 2)
 
 
 static func draw_unavailable(control: Control, rect: Rect2, context: String) -> void:
-	var roles := roles_for(control)
-	var ink: Color = roles.structure if context == "dark" else roles.paper_ink
+	var ink: Color = color_for(control, &"structure" if context == "dark" else &"paper_ink")
 	control.draw_rect(rect.grow(-1), ink, false, 2)
 	for y: int in range(int(rect.position.y) + 8, int(rect.end.y) - 4, 8):
 		control.draw_line(Vector2(rect.end.x - 10, y), Vector2(rect.end.x - 4, y - 4), ink, 2)
@@ -293,18 +285,19 @@ class StateSpecimen extends Control:
 		caption.offset_right = -16
 
 	func _draw() -> void:
-		var roles := SettingsTheme.roles_for(self)
+		var filed_color := SettingsTheme.color_for(self, &"filed")
+		var paper_ink_color := SettingsTheme.color_for(self, &"paper_ink")
 		var rect := Rect2(Vector2(8, 8), size - Vector2(16, 16))
 		if state == "Selected":
-			draw_rect(rect, roles.filed)
-			draw_rect(rect.grow(-1), roles.paper_ink, false, 2)
-			draw_line(rect.position + Vector2(4, 2), Vector2(rect.position.x + 4, rect.end.y - 2), roles.paper_ink, 2)
+			draw_rect(rect, filed_color)
+			draw_rect(rect.grow(-1), paper_ink_color, false, 2)
+			draw_line(rect.position + Vector2(4, 2), Vector2(rect.position.x + 4, rect.end.y - 2), paper_ink_color, 2)
 		elif state == "Focus":
 			SettingsTheme.draw_focus(self, rect, "paper")
 		elif state == "Warning":
-			draw_line(rect.position, Vector2(rect.end.x, rect.position.y), roles.paper_ink, 2)
-			draw_line(rect.position + Vector2(0, 4), Vector2(rect.end.x, rect.position.y + 4), roles.paper_ink, 2)
+			draw_line(rect.position, Vector2(rect.end.x, rect.position.y), paper_ink_color, 2)
+			draw_line(rect.position + Vector2(0, 4), Vector2(rect.end.x, rect.position.y + 4), paper_ink_color, 2)
 			var p := rect.position + Vector2(8, 16)
-			draw_polyline(PackedVector2Array([p + Vector2(0, 12), p + Vector2(6, 0), p + Vector2(12, 12), p + Vector2(0, 12)]), roles.paper_ink, 2)
+			draw_polyline(PackedVector2Array([p + Vector2(0, 12), p + Vector2(6, 0), p + Vector2(12, 12), p + Vector2(0, 12)]), paper_ink_color, 2)
 		else:
 			SettingsTheme.draw_unavailable(self, rect, "paper")

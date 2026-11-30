@@ -53,7 +53,7 @@ func test_rendered_f5_latency() -> void:
 	assert_true(diagnostic or DisplayServer.get_name() != "headless", "canonical measurement requires a renderer")
 	if not diagnostic and DisplayServer.get_name() == "headless": return
 	OS.set_environment("DWM_SAVE_LOAD_PROFILE", "")
-	fixture.participants.desktop_board = preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(_desktop_board, fixture.issuer)
+	fixture.participants = fixture.participants.merged({"desktop_board": preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(_desktop_board, fixture.issuer)}, true)
 	if not _ok(fixture.manager.configure_scene_restore_participants(fixture.participants)): return
 	_test_stage = "activate_source"
 	var started: Dictionary = fixture.start()
@@ -61,7 +61,6 @@ func test_rendered_f5_latency() -> void:
 	if started.get("code") != &"scene_activation_pending": return
 	if not _ok(await fixture.await_activation()): return
 	if not _ok(fixture.game.configure_desktop_snapshot_provider(_capture_desktop_inputs)): return
-	fixture.pause._services["backup_capture"] = Callable(self, "_capture_scene_inputs")
 	if not _ok(fixture.manager.configure_backup_capture_provider(
 		Callable(fixture.pause, "capture_backup_checkpoint_inputs"),
 		Callable(fixture.pause, "can_save_backup"))): return

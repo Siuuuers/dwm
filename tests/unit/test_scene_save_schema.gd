@@ -24,7 +24,7 @@ func test_scene_recovery_requires_the_exact_proof_family() -> void:
 	var composed := []
 	assert_eq(SAVE._compose_proven_journal(raw, raw, composed), "")
 	assert_eq(composed, raw)
-	assert_false(is_same(composed[0].snapshot, raw[0].snapshot))
+	assert_true(is_same(composed[0].snapshot, raw[0].snapshot), "preserve the exact proven snapshot")
 	var substituted := raw.duplicate(true)
 	substituted[0].snapshot.checkpoint_id = "run:2"
 	assert_ne(SAVE._compose_proven_journal(raw, substituted, []), "")

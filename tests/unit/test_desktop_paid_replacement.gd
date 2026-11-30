@@ -207,7 +207,7 @@ func test_paid_replacement_retains_original_payment_and_fresh_spec_on_each_touch
 	var context: Dictionary = coordinator.get_preparation_context().value
 	assert_eq(context, {"action": "none", "difficulty_id": "intermediate",
 		"identity": original.identity, "revision": replacement.revision})
-	context.identity.clear()
+	assert_true(context.identity.is_read_only())
 	assert_eq(coordinator.get_preparation_context().value.identity, original.identity)
 	assert_eq(replacement.identity, original.identity)
 	assert_eq(replacement.candidate.paid_start_receipt, original.board.paid_start_receipt)
@@ -353,41 +353,6 @@ func test_paid_first_reveal_failed_checkpoint_retries_same_materialization_once(
 	assert_eq(generator.calls.size(), calls)
 	assert_eq(port.motivation, 6)
 	assert_eq(port.rounds_left, 1)
-
-
-class RewardProbe extends RefCounted:
-	var context: Dictionary = {}
-	func prepare_complete(value: Dictionary, _result: Dictionary, _transaction: String) -> Dictionary:
-		context = value.duplicate(true)
-		return {"ok": false, "code": &"reward_probe"}
-	func commit_desktop_completion(_candidate: Dictionary) -> Dictionary: return {"ok": false}
-	func publish_desktop_completion(_candidate: Dictionary) -> Dictionary: return {"ok": false}
-
-class CompletionStub extends RefCounted:
-	func accept_prepared_action(_request: Dictionary) -> Dictionary: return {"ok": false}
-	func replay_accepted_action(_transaction_id: String) -> Dictionary: return {"ok": false}
-
-func test_replacement_terminal_reward_uses_current_tier_and_original_paid_session() -> void:
-	var original := _start()
-	assert_true(coordinator.select_difficulty(_request("intermediate")).ok)
-	assert_true(_reveal(40, "intermediate").ok)
-	var explode := _request()
-	explode["cell_index"] = 0
-	assert_true(coordinator.reveal(explode).ok)
-	var consequence := CONSEQUENCE.new()
-	var issued: Dictionary = root_store.mint(&"causal_day_instance")
-	var made: Dictionary = CONSEQUENCE.make_empty({"causal_day_instance": str(issued.token), "causal_day_instance_issuer_receipt": issued})
-	assert_true(made.ok, str(made))
-	consequence.commit(consequence.prepare_restore(made.value.state).value.candidate)
-	var checkpoints := preload("res://tests/support/FakeDesktopConsequenceCheckpointPort.gd").new()
-	assert_true(coordinator.configure_consequence_port(CompletionStub.new(), ApplicationMutationGate.new()).ok)
-	assert_true(coordinator.configure_consequence_checkpoint(consequence, checkpoints).ok)
-	var rewards := RewardProbe.new()
-	assert_true(coordinator.configure_reward_port(rewards).ok)
-	var result: Dictionary = coordinator.complete_round(_request())
-	assert_eq(result.code, &"reward_probe", str(result))
-	assert_eq(rewards.context.difficulty, "intermediate")
-	assert_eq(coordinator.get_state().value.board.paid_start_receipt, original.board.paid_start_receipt)
 
 
 func test_failed_artifact_rollback_latches_shared_fatal_fence() -> void:

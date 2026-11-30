@@ -122,13 +122,9 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 	if not tuple_ok.get("ok", false):
 		return tuple_ok
 
-	var source_verification_receipt := source_receipt
-	if source_receipt.has("provenance"):
-		source_verification_receipt = source_receipt.duplicate()
-		source_verification_receipt.erase("provenance")
 	var verified_source: Dictionary = _identity_issuer.call(
 		&"verify_issued",
-		source_verification_receipt,
+		source_receipt,
 		&"causal_day_instance"
 	)
 	if not verified_source.get("ok", false):
@@ -177,9 +173,6 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 		return source_resolution_sha256
 
 	var provenance: Dictionary = source_resolution_receipt.provenance
-	if not provenance.is_read_only() or not provenance.source_ids.is_read_only():
-		provenance = provenance.duplicate()
-		provenance.source_ids = provenance.source_ids.duplicate()
 
 	var counter_start := int(root_candidate.get("root_next_counter", 0))
 	var requested_receipt := {

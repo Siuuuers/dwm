@@ -160,7 +160,8 @@ func _scene_navigate(app_id: StringName, home: bool = false) -> Dictionary:
 	var result: Dictionary = _host_state.scene_go_home(StringName(phase)) if home else _host_state.open_scene_app(app_id, StringName(phase))
 	if not result.get("ok", false): return result
 	for command: Dictionary in result.value.commands:
-		var applied: Variant = _scene_command_dispatch.call(command.duplicate())
+		command.make_read_only()
+		var applied: Variant = _scene_command_dispatch.call(command)
 		if typeof(applied) != TYPE_DICTIONARY or not applied.get("ok", false):
 			_scene_navigation_failed = true
 			_mask_run_configuration(&"scene_navigation_dispatch_failed")
@@ -599,12 +600,6 @@ func present_confirmation(request: Dictionary, accept: Callable, cancel: Callabl
 	desktop_canvas.move_child($DesktopCanvas/AppStrip, desktop_canvas.get_child_count() - 1)
 	return {"ok": true, "value": {"confirmation": _confirmation}}
 
-func _scene_confirmation_theme() -> Theme:
-	var result: Theme = theme.duplicate()
-	for role: String in CONFIRMATION_THEME.ROLES:
-		result.set_color(role, "Backup", theme.get_color(role, "Desktop"))
-	return result
-
 func _present_logout_confirmation(retry: bool = false, forward_only: bool = false) -> Dictionary:
 	var body: String = {
 		"en": "Log out could not finish. Please try again." if retry else "Log out without saving?",
@@ -619,7 +614,7 @@ func _present_logout_confirmation(retry: bool = false, forward_only: bool = fals
 	var colour_preset := str(_profile.get_preference("preferences.accessibility.colour_differentiation", "standard")) if _profile != null and _profile.has_method("get_preference") else "standard"
 	var shown := present_confirmation({"title": LABELS[_locale][&"logout"], "body": body,
 		"confirm": confirm, "cancel": cancel, "cancelable": not forward_only, "warning": false,
-		"theme": _scene_confirmation_theme() if _scene_navigation else CONFIRMATION_THEME.build(_locale, _percent, _run_palette, _day, high_contrast, colour_preset, _font_style)},
+		"theme": CONFIRMATION_THEME.build(_locale, _percent, _run_palette, _day, high_contrast, colour_preset, _font_style)},
 		_confirm_logout, _cancel_logout)
 	_refresh_launcher()
 	return shown
@@ -636,7 +631,7 @@ func _cancel_logout() -> void:
 func open_app(app_id: StringName) -> Dictionary:
 	if _scene_input_admission.is_valid() and not bool(_scene_input_admission.call()):
 		return {"ok": false, "code": &"scene_desktop_input_unavailable"}
-	if _scene_external_action.is_valid() and app_id in [&"backup", &"logout"]:
+	if (_scene_navigation and app_id == &"logout") or (_scene_external_action.is_valid() and app_id == &"backup"):
 		return {"ok": false, "code": &"scene_external_action_required"}
 	if _scene_navigation_failed: return _route_failure(&"scene_navigation_dispatch_failed")
 	if _run_configuration_required and (not _run_configuration_ready or _run_configuration_masked):

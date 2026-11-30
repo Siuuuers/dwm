@@ -134,7 +134,7 @@ func before_each() -> void:
 	_adapter.runtime_signal_event.connect(_bridge._on_runtime_signal_event)
 	_input = get_node("/root/InputManager")
 	assert_true(_input.is_source_input_admitted(), "real mounted input custody is neutral")
-	assert_eq(_input.get_physical_contacts(), {})
+	assert_eq(_input.get_held_contact_count(), 0)
 	_router = HistoryRouter.new()
 	_router.runtime = _runtime
 	_viewport.add_child(_router)

@@ -251,7 +251,8 @@ func _prepare_scene_entry(entry_id: String, context: Dictionary) -> Dictionary:
 	var candidate: RefCounted
 	var source_session: RefCounted = _reading_session
 	var native_source: RefCounted
-	var source_entry := _active_entry.duplicate()
+	_active_entry.make_read_only()
+	var source_entry := _active_entry
 	if has_reading_session():
 		if _runtime_adapter == null or not _runtime_adapter.has_method("retain_scene_source"):
 			return _command_failure(&"scene_staging_source_invalid")
@@ -305,15 +306,12 @@ func _prepare_scene_entry(entry_id: String, context: Dictionary) -> Dictionary:
 	var transport := {"capability_id": capability, "narrative_checkpoint": checkpoint}
 	checkpoint.make_read_only()
 	transport.make_read_only()
-	var retained_binding := binding.duplicate()
-	retained_binding.source_checkpoint = binding.source_checkpoint.duplicate()
-	retained_binding.source_checkpoint.make_read_only()
-	retained_binding.make_read_only()
-	_scene_stage = {"candidate": candidate, "candidate_state": retained.value, "transport": transport, "binding": retained_binding,
+	READ_ONLY.freeze(binding)
+	_scene_stage = {"candidate": candidate, "candidate_state": retained.value, "transport": transport, "binding": binding,
 		"target": target, "binding_sha256": _scene_digest(binding), "checkpoint_sha256": _scene_digest(checkpoint),
 		"source_session": source_session, "native_source": native_source,
 		"source_entry": source_entry, "runtime": _runtime_adapter, "path": path}
-	var accepted: Variant = _scene_stage_port.call("retain_scene_entry", self, capability, retained_binding, checkpoint)
+	var accepted: Variant = _scene_stage_port.call("retain_scene_entry", self, capability, binding, checkpoint)
 	if not accepted is Dictionary or not accepted.get("ok", false):
 		_scene_stage.clear()
 		return _command_failure(&"scene_staging_owner_refused")
@@ -350,7 +348,8 @@ func _commit_scene_entry(candidate: Dictionary) -> Dictionary:
 		_scene_stage_fatal = true
 		return _command_failure(&"scene_staging_ack_invalid")
 	_scene_stage_fatal = true
-	_scene_stage["live_publication"] = target_ref.duplicate()
+	target_ref.make_read_only()
+	_scene_stage["live_publication"] = target_ref
 	var confirmed_source: Variant = _scene_stage_source.call(_scene_stage.binding)
 	if not confirmed_source is Dictionary or not confirmed_source.get("ok", false):
 		return _command_failure(&"scene_staging_source_invalid")
@@ -464,6 +463,7 @@ var _speech_append_requested := false
 var _start_in_progress := false
 var _pause_handle: Dictionary = {}
 var _pause_frontier: Dictionary = {}
+var _pause_was_paused := false
 var _pause_changing := false
 var _retired_pause_handle: Dictionary = {}
 var _pause_restore: Dictionary = {}
@@ -550,7 +550,7 @@ func _translate_story_text(source: String) -> String:
 	return _STORY_LOCALE.display_markup(_STORY_LOCALE.text(_current_locale(), line.line_id, source))
 
 func _refresh_story_language(_locale: String) -> void:
-	_speech_publication.clear()
+	_speech_publication = {}
 	var line := _story_line()
 	if line.is_empty() or not _STORY_LOCALE.catalog("en").has(line.line_id):
 		reading_languages_changed.emit()
@@ -609,12 +609,13 @@ func bind_profile_preferences(profile: Node, preference_adapter: RefCounted = nu
 		return applied
 	_profile = profile
 	_cached_preference_plan = prepared["value"]
+	_cached_preference_plan.make_read_only()
 	_preferences_bound = true
 	if profile.has_signal("preference_changed") and not profile.preference_changed.is_connected(_on_profile_preference_changed):
 		profile.preference_changed.connect(_on_profile_preference_changed)
 	if dialogic.has_signal("timeline_started") and not dialogic.timeline_started.is_connected(_on_dialogic_timeline_started):
 		dialogic.timeline_started.connect(_on_dialogic_timeline_started)
-	return {"ok": true, "code": &"ok", "value": _cached_preference_plan.duplicate(), "receipt": {}}
+	return {"ok": true, "code": &"ok", "value": _cached_preference_plan, "receipt": {}}
 
 
 func apply_profile_preferences(changed_path: StringName = &"") -> Dictionary:
@@ -626,7 +627,7 @@ func apply_profile_preferences(changed_path: StringName = &"") -> Dictionary:
 		&"preferences.reading.auto_enabled",
 		&"preferences.reading.skip_mode",
 	]:
-		return {"ok": true, "code": &"ok", "value": _cached_preference_plan.duplicate(), "receipt": {}, "unchanged": true}
+		return {"ok": true, "code": &"ok", "value": _cached_preference_plan, "receipt": {}, "unchanged": true}
 	var prepared: Dictionary = _preference_adapter.call(&"prepare", {"reading": _profile.get_preference_group(&"reading")})
 	if not prepared.get("ok", false):
 		return prepared
@@ -634,8 +635,9 @@ func apply_profile_preferences(changed_path: StringName = &"") -> Dictionary:
 	if not applied.get("ok", false):
 		return applied
 	_cached_preference_plan = prepared["value"]
+	_cached_preference_plan.make_read_only()
 	set_skip_mode(_cached_preference_plan["skip_mode"])
-	return {"ok": true, "code": &"ok", "value": _cached_preference_plan.duplicate(), "receipt": {}}
+	return {"ok": true, "code": &"ok", "value": _cached_preference_plan, "receipt": {}}
 
 
 func reapply_cached_preferences_after_clear() -> Dictionary:
@@ -838,18 +840,18 @@ func _on_speech_text_started(_info: Dictionary) -> void:
 	var owner := _current_speech_owner()
 	var native := _current_native_speech_frontier()
 	if owner.is_empty() or native.is_empty():
-		_speech_append_base.clear()
+		_speech_append_base = {}
 		_speech_append_requested = false
-		_speech_publication.clear()
+		_speech_publication = {}
 		return
 	var content_locale := str(owner.get("content_locale", ""))
 	var dialogic := get_node_or_null("/root/Dialogic")
 	var state: Variant = dialogic.get("current_state_info") if dialogic != null else null
 	var display_text := str((state as Dictionary).get("text_parsed", "")) if state is Dictionary else ""
 	if content_locale.is_empty() or display_text.strip_edges().is_empty():
-		_speech_append_base.clear()
+		_speech_append_base = {}
 		_speech_append_requested = false
-		_speech_publication.clear()
+		_speech_publication = {}
 		return
 	var identity := {
 		"bridge_id": get_instance_id(),
@@ -881,13 +883,13 @@ func _on_speech_text_started(_info: Dictionary) -> void:
 		if not same_source or prior_display.is_empty() or not display_text.begins_with(prior_display) \
 				or display_text.length() == prior_display.length():
 			if not suppress_replay:
-				_speech_append_base.clear()
+				_speech_append_base = {}
 				_speech_append_requested = false
-				_speech_publication.clear()
+				_speech_publication = {}
 				return
 		else:
 			primary_text = display_text.substr(prior_display.length())
-	_speech_append_base.clear()
+	_speech_append_base = {}
 	_speech_append_requested = false
 	_speech_publication = {
 		"identity": identity,
@@ -896,6 +898,8 @@ func _on_speech_text_started(_info: Dictionary) -> void:
 		"content_locale": content_locale,
 		"suppress_replay": suppress_replay,
 	}
+	identity.make_read_only()
+	_speech_publication.make_read_only()
 
 
 func _current_native_speech_frontier() -> Dictionary:
@@ -941,7 +945,7 @@ func _consume_first_speech_suppression(owner: Dictionary) -> void:
 	match owner.kind:
 		&"entry":
 			if str(_active_entry.get("token", "")) == str(owner.token):
-				_active_entry["suppress_first_speech"] = false
+				_active_entry = _active_entry.merged({"suppress_first_speech": false}, true)
 		&"ordinary":
 			if str(_ordinary_playback.get("speech_token", "")) == str(owner.token):
 				_ordinary_playback["suppress_first_speech"] = false
@@ -964,11 +968,11 @@ func capture_current_speech_presentation() -> Dictionary:
 			or int(identity.get("publication_generation", -1)) != _speech_publication_generation \
 			or str(_speech_publication.get("content_locale", "")) != str(owner.get("content_locale", "")):
 		return _command_failure(&"speech_presentation_changed")
-	var publication := _speech_publication.duplicate()
-	publication.identity = identity.duplicate()
+	var publication := _speech_publication
 	var thoughts := capture_self_talk_presentation()
 	if thoughts.ok and not str(thoughts.value.current_thought).is_empty():
-		publication.primary_text += "\n" + str(thoughts.value.current_thought)
+		publication = publication.merged({"primary_text": publication.primary_text + "\n" + str(thoughts.value.current_thought)}, true)
+		publication.make_read_only()
 	return {"ok": true, "code": &"ok", "value": publication, "receipt": {}}
 
 
@@ -1215,11 +1219,10 @@ func _on_scene_passage_advance_requested(receipt: Dictionary) -> void:
 func _reached_start_failure(failure: Dictionary, signature_id: String) -> Dictionary:
 	if str(_reached_replay.get("signature_id", "")) != signature_id:
 		return failure
-	var result := failure.duplicate()
-	result["failure_phase"] = &"start"
-	result["signature_id"] = signature_id
+	failure["failure_phase"] = &"start"
+	failure["signature_id"] = signature_id
 	_finish_reached_replay("failed", str(failure.get("code", "replay_failed")), &"start")
-	return result
+	return failure
 
 func _acknowledge_passage_card(receipt: Dictionary) -> Dictionary:
 	if _reached_replay.is_empty() or not _reached_replay.has("surface") \
@@ -2007,7 +2010,7 @@ func stage_scene_reading_restore(checkpoint: Dictionary, operation_id: String, r
 		"path": checked.value.path, "runtime": _runtime_adapter, "started": false,
 		"in_call": false, "native_started": false, "proof": false, "confirmed": false}
 	if is_pause_restore_pending():
-		_scene_restore["pause_handle"] = _pause_restore.handle.duplicate()
+		_scene_restore["pause_handle"] = _pause_restore.handle
 	_reading_restore_pending = _scene_restore.checkpoint
 	return {"ok": true}
 
@@ -2251,17 +2254,18 @@ func begin_suspend(handle: Dictionary) -> Dictionary:
 		var state := get_state()
 		if not state.get("ok", false): return state
 		var live := capture_pause_frontier()
-		var expected := _pause_frontier.duplicate()
-		expected.erase("paused")
-		if not live.get("ok", false) or live.value != expected:
+		if not live.get("ok", false) or live.value != _pause_frontier:
 			return _pause_failure(&"pause_source_changed")
 		return _pause_success({"frontier_id": _pause_frontier_id()})
 	var captured := capture_pause_frontier()
 	if not captured.get("ok", false): return _pause_failure(captured.get("code", &"pause_frontier_unavailable"))
 	var runtime_before: Dictionary = _capture_presentation_frontier()
 	if not runtime_before.get("ok", false): return _pause_failure(&"pause_frontier_unavailable")
-	_pause_handle = handle.duplicate()
+	handle.make_read_only()
+	_pause_handle = handle
+	_pause_was_paused = runtime_before.value.paused
 	_pause_frontier = runtime_before.value
+	_pause_frontier.erase("paused")
 	_pause_changing = true
 	var paused: Dictionary = _set_presentation_paused(true)
 	var after := capture_pause_frontier()
@@ -2275,12 +2279,10 @@ func resume(handle: Dictionary) -> Dictionary:
 	if _pause_changing or _pause_handle.is_empty() or handle != _pause_handle:
 		return _pause_failure(&"invalid_suspension_handle")
 	var current := capture_pause_frontier()
-	var expected := _pause_frontier.duplicate()
-	expected.erase("paused")
-	if not current.get("ok", false) or current.value != expected:
+	if not current.get("ok", false) or current.value != _pause_frontier:
 		return _pause_failure(&"pause_source_changed")
 	_pause_changing = true
-	var restored: Dictionary = _set_presentation_paused(bool(_pause_frontier.paused))
+	var restored: Dictionary = _set_presentation_paused(_pause_was_paused)
 	_pause_changing = false
 	if not restored.get("ok", false): return _pause_failure(&"pause_resume_failed")
 	_pause_handle = {}
@@ -2292,9 +2294,7 @@ func get_state() -> Dictionary:
 	if _pause_handle.is_empty(): return _pause_success({"state": &"Active"})
 	if _pause_changing: return _pause_failure(&"narrative_runtime_indeterminate")
 	var current := capture_pause_frontier()
-	var expected := _pause_frontier.duplicate()
-	expected.erase("paused")
-	if not current.get("ok", false) or current.value != expected:
+	if not current.get("ok", false) or current.value != _pause_frontier:
 		return _pause_failure(&"narrative_runtime_indeterminate")
 	var physical: Dictionary = _capture_presentation_frontier()
 	if not physical.get("ok", false) or not physical.value.get("paused", false):
@@ -2313,19 +2313,16 @@ func _retire_suspended_playback(handle: Dictionary) -> Dictionary:
 	if _pause_handle.is_empty() or handle != _pause_handle or _pause_changing:
 		return _pause_failure(&"invalid_suspension_handle")
 	if handle != _retired_pause_handle:
-		var physical: Dictionary = _capture_presentation_frontier()
-		var expected := _pause_frontier.duplicate()
-		expected["paused"] = true
-		if not physical.get("ok", false) or physical.value != expected:
+		if not _physical_frontier_matches(_pause_frontier, true):
 			return _pause_failure(&"pause_source_changed")
 		var had_hospital := not _hospital_reading_command.is_empty()
 		var ordinary_id := str(_ordinary_playback.get("timeline_id", ""))
 		_ordinary_playback.clear()
-		_active_entry.clear()
+		_active_entry = {}
 		scene_art_changed.emit()
 		_current_timeline_id = ""
 		_current_timeline_context = {}
-		_retired_pause_handle = handle.duplicate()
+		_retired_pause_handle = _pause_handle
 		_runtime_adapter.halt_with_error({"code": &"session_abandoned"})
 		if had_hospital:
 			retire_reading_session()
@@ -2334,7 +2331,7 @@ func _retire_suspended_playback(handle: Dictionary) -> Dictionary:
 			ordinary_playback_retired.emit(ordinary_id)
 	var released: Dictionary = _set_presentation_paused(false)
 	if not released.get("ok", false): return released
-	_pause_handle.clear()
+	_pause_handle = {}
 	_pause_frontier.clear()
 	return _pause_success({"retired": true})
 
@@ -2347,7 +2344,7 @@ func begin_pause_restore(handle: Dictionary) -> Dictionary:
 		return _pause_failure(&"pause_source_changed")
 	if not _pause_restore.is_empty() and not _pause_restore.get("applied", false):
 		return _pause_failure(&"pause_restore_busy")
-	_pause_restore = {"handle": handle.duplicate(), "plan": {}, "semantic": false,
+	_pause_restore = {"handle": _pause_handle, "plan": {}, "semantic": false,
 		"staged": false, "finalized": false, "cancelled": false, "applied": false}
 	return _pause_success({"staged": true})
 
@@ -2360,10 +2357,7 @@ func validate_scene_pause_restore_handle(handle: Dictionary) -> Dictionary:
 	if not is_pause_restore_pending() or _pause_restore.get("cancelled", false) \
 			or handle.is_empty() or handle != _pause_restore.handle or handle != _pause_handle or _pause_changing:
 		return _pause_failure(&"pause_source_changed")
-	var physical := _capture_presentation_frontier()
-	var expected := _pause_frontier.duplicate()
-	expected["paused"] = true
-	if not physical.get("ok", false) or physical.value != expected:
+	if not _physical_frontier_matches(_pause_frontier, true):
 		return _pause_failure(&"pause_source_changed")
 	return _pause_success({"suspended": true})
 
@@ -2375,10 +2369,7 @@ func _stage_owned_pause_restore(plan: Dictionary, semantic: bool, trusted_load: 
 		return _pause_failure(&"pause_restore_unavailable")
 	if _pause_changing or _pause_handle != _pause_restore.handle:
 		return _pause_failure(&"pause_source_changed")
-	var physical: Dictionary = _capture_presentation_frontier()
-	var expected := _pause_frontier.duplicate()
-	expected["paused"] = true
-	if not physical.get("ok", false) or physical.value != expected:
+	if not _physical_frontier_matches(_pause_frontier, true):
 		return _pause_failure(&"pause_source_changed")
 	_pause_restore.plan = plan
 	_pause_restore.semantic = semantic
@@ -2455,7 +2446,7 @@ func acknowledge_signal(signal_id: String, payload: Dictionary) -> Dictionary:
 		var stored: Dictionary = _signal_receipts[receipt_id]
 		if str(stored["fingerprint"]) == fingerprint:
 			return {"ok": true, "code": &"acknowledged", "value": {"duplicate": true},
-				"receipt": (stored["receipt"] as Dictionary).duplicate()}
+				"receipt": stored.receipt}
 		return _playback_failure(&"duplicate_transaction_conflict", receipt_id)
 	if _signal_command_port == null:
 		return _playback_failure(&"signal_command_port_not_configured",
@@ -2475,7 +2466,8 @@ func acknowledge_signal(signal_id: String, payload: Dictionary) -> Dictionary:
 		"stage": str(stage),
 		"playback_token": token,
 	}
-	_signal_receipts[receipt_id] = {"fingerprint": fingerprint, "receipt": receipt.duplicate()}
+	receipt.make_read_only()
+	_signal_receipts[receipt_id] = {"fingerprint": fingerprint, "receipt": receipt}
 	return {"ok": true, "code": &"acknowledged", "value": {"duplicate": false}, "receipt": receipt}
 
 
@@ -2613,21 +2605,24 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 		var scene: Dictionary = {}
 		var presentation_autosave := false
 		if departing:
-			scene = prepared.source_input.scene.duplicate()
+			scene = prepared.source_input.scene
+			var changes := {}
 			var art_owner := preload("res://scripts/data/ArtManifest.gd")
 			var previous: Dictionary = scene.get("presentation", {})
-			if previous.is_empty() and not node.get("presentation_commands", []).is_empty():
-				previous = art_owner.make_scene_presentation(scene.entry_id)
-			var visual := art_owner.apply_presentation_commands(node.get("presentation_commands", []), previous)
+			var visual := art_owner.apply_presentation_commands(node.get("presentation_commands", []), previous, scene.entry_id)
 			if not visual.ok: return visual
-			if not visual.value.state.is_empty(): scene["presentation"] = visual.value.state
+			if not visual.value.state.is_empty() and not is_same(scene.get("presentation"), visual.value.state):
+				changes["presentation"] = visual.value.state
 			presentation_autosave = visual.value.autosave
 			for cue: Dictionary in node.get("audio_cues", []):
-				if cue.kind == "music": scene["music_plan_id"] = cue.id
+				if cue.kind == "music": changes["music_plan_id"] = cue.id
+			if changes.get("music_plan_id") == scene.get("music_plan_id"): changes.erase("music_plan_id")
+			if not changes.is_empty(): scene = scene.merged(changes, true)
 			READ_ONLY.freeze(scene)
+		_active_entry.make_read_only()
 		_scene_playable = {"native_token": native.value, "scene": scene, "checkpoint": target_checkpoint,
 			"event": event, "prepared": prepared, "source_session": _reading_session,
-			"source_entry": _active_entry.duplicate(), "runtime": _runtime_adapter,
+			"source_entry": _active_entry, "runtime": _runtime_adapter,
 			"candidate": candidate.value.candidate, "lease": lease, "owner": owner,
 			"presentation_autosave": presentation_autosave}
 	else:
@@ -2941,6 +2936,7 @@ func _acknowledge_next_source(frontier: Dictionary) -> Dictionary:
 var _computer_hold_host: WeakRef
 var _computer_hold_session: RefCounted
 var _computer_hold_frontier: Dictionary = {}
+var _computer_was_paused := false
 var _computer_hold_changing := false
 
 func is_computer_caption_held() -> bool:
@@ -2949,10 +2945,13 @@ func is_computer_caption_held() -> bool:
 
 func _computer_frontier_matches(paused: bool) -> bool:
 	if _computer_hold_frontier.is_empty() or not is_computer_caption_held(): return false
-	var expected := _computer_hold_frontier.duplicate()
-	expected.paused = paused
-	var current: Dictionary = _capture_presentation_frontier()
-	return current.get("ok", false) and current.value == expected
+	return _physical_frontier_matches(_computer_hold_frontier, paused)
+
+func _physical_frontier_matches(source: Dictionary, paused: bool) -> bool:
+	var current := _capture_presentation_frontier()
+	if not current.get("ok", false) or current.value.get("paused") != paused: return false
+	current.value.erase("paused")
+	return current.value == source
 
 func _clear_computer_hold() -> void:
 	_computer_hold_host = null
@@ -2977,7 +2976,9 @@ func hold_computer_captions(host: Node) -> Dictionary:
 	if not before.get("ok", false): return before
 	_computer_hold_host = weakref(host)
 	_computer_hold_session = _reading_session
+	_computer_was_paused = before.value.paused
 	_computer_hold_frontier = before.value
+	_computer_hold_frontier.erase("paused")
 	_computer_hold_changing = true
 	var held: Dictionary = _set_presentation_paused(true)
 	var exact := _computer_frontier_matches(true)
@@ -2986,9 +2987,9 @@ func hold_computer_captions(host: Node) -> Dictionary:
 		computer_hold_changed.emit()
 		return {"ok": true}
 	var recovered := false
-	if exact or _computer_frontier_matches(bool(_computer_hold_frontier.paused)):
-		var rolled_back: Dictionary = _set_presentation_paused(bool(_computer_hold_frontier.paused))
-		recovered = rolled_back.get("ok", false) and _computer_frontier_matches(bool(_computer_hold_frontier.paused))
+	if exact or _computer_frontier_matches(_computer_was_paused):
+		var rolled_back: Dictionary = _set_presentation_paused(_computer_was_paused)
+		recovered = rolled_back.get("ok", false) and _computer_frontier_matches(_computer_was_paused)
 	_computer_hold_changing = false
 	if recovered:
 		_clear_computer_hold()
@@ -3006,7 +3007,7 @@ func release_computer_captions(host: Node) -> Dictionary:
 	if _computer_hold_host.get_ref() != host or not _computer_frontier_matches(true):
 		return _command_failure(&"computer_source_changed")
 	_computer_hold_changing = true
-	var prior_paused := bool(_computer_hold_frontier.paused)
+	var prior_paused := _computer_was_paused
 	var released: Dictionary = _set_presentation_paused(prior_paused)
 	var exact := _computer_frontier_matches(prior_paused)
 	_computer_hold_changing = false

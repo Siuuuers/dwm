@@ -133,7 +133,7 @@ func before_each() -> void:
 	_runtime.timeline_ended.connect(func() -> void: _native_ends += 1)
 	_runtime_adapter = RUNTIME_ADAPTER.new()
 	assert_true(_runtime_adapter.bind_runtime(_runtime).get("ok", false))
-	_bridge = load("res://autoload/DialogicBridge.gd").new()
+	_bridge = load("res://tests/support/retained/LegacyReadingBridge.gd").new()
 	_bridge.name = "TestDialogicBridge"
 	add_child(_bridge)
 	assert_true(_bridge.initialize(preload("res://tests/support/RetainedPlaybackCatalog.gd"), _runtime_adapter).get("ok", false))

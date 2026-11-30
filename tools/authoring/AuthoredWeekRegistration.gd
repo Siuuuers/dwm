@@ -169,14 +169,10 @@ static func prepare_audio_catalogue(authored: Variant, fallback: Dictionary,
 static func prepare_dtl_library(source: Dictionary, registration: Dictionary,
 		compiled_entries: Dictionary) -> Dictionary:
 	var checkpoints := {}
-	var bindings := {}
 	for entry_id: String in compiled_entries:
 		for node: Dictionary in compiled_entries[entry_id].nodes:
 			for command: Dictionary in node.get("presentation_commands", []):
-				if command.kind != "checkpoint": continue
-				checkpoints[command.id] = true
-				if not bindings.has(entry_id): bindings[entry_id] = []
-				bindings[entry_id].append(command)
+				if command.kind == "checkpoint": checkpoints[command.id] = true
 	var passages: Array = []
 	var passage_indices := {}
 	var titles: Dictionary = source.get("library_titles", {})
@@ -198,33 +194,6 @@ static func prepare_dtl_library(source: Dictionary, registration: Dictionary,
 		for previous: Dictionary in passage.entries:
 			if previous.entry_id == membership.entry_id: return error
 		passage.entries.append({"entry_id": membership.entry_id, "requirements": data.get("requirements", {})})
-	return prepare_dialogue_library({"presentation_checkpoints": checkpoints,
-		"presentation_entries": bindings, "dialogue_library": {"passages": passages,
-			"condition_labels": source.get("condition_labels", {})}}, registration, compiled_entries)
-
-
-static func prepare_dialogue_library(placements: Dictionary, registration: Dictionary,
-		compiled_entries: Dictionary) -> Dictionary:
-	var authored: Variant = placements.get("dialogue_library", {})
-	var checkpoints: Variant = placements.get("presentation_checkpoints", {})
-	var bindings: Variant = placements.get("presentation_entries", {})
-	if not authored is Dictionary or not authored.get("passages", []) is Array \
-			or not authored.get("condition_labels", {}) is Dictionary \
-			or not checkpoints is Dictionary or not bindings is Dictionary:
-		return {"ok": false, "code": &"library_authoring_invalid"}
-	var bound_checkpoints := {}
-	for entry_id: Variant in bindings:
-		if not entry_id is String or not compiled_entries.has(entry_id):
-			return {"ok": false, "code": &"library_authoring_entry_unknown", "reference": str(entry_id)}
-		if not bindings[entry_id] is Array:
-			return {"ok": false, "code": &"library_authoring_invalid"}
-		for command: Variant in bindings[entry_id]:
-			if not command is Dictionary:
-				return {"ok": false, "code": &"library_authoring_invalid"}
-			if command.get("kind") == "checkpoint":
-				if not command.get("id") is String or not checkpoints.has(command.id):
-					return {"ok": false, "code": &"library_checkpoint_invalid"}
-				bound_checkpoints[command.id] = true
 	var lines_by_entry := {}
 	var registered_beats: Array = []
 	for entry: Dictionary in registration.caption_registry.entries:
@@ -236,32 +205,23 @@ static func prepare_dialogue_library(placements: Dictionary, registration: Dicti
 			lines[line.line_id] = {"beat": beat, "text": {"en": line.text}}
 			registered_beats.append(beat)
 		lines_by_entry[entry.entry_id] = lines
-	var passages: Array = []
-	for passage: Variant in authored.get("passages", []):
-		if not passage is Dictionary or not passage.get("entries") is Array:
-			return {"ok": false, "code": &"library_authoring_invalid"}
-		if not bound_checkpoints.has(passage.get("id")):
-			return {"ok": false, "code": &"library_checkpoint_unbound", "reference": str(passage.get("id"))}
-		var expanded := {"id": passage.get("id"), "title": passage.get("title"), "entries": []}
-		for selector: Variant in passage.entries:
-			if not selector is Dictionary or not selector.get("entry_id") is String \
-					or not lines_by_entry.has(selector.entry_id) or not compiled_entries.has(selector.entry_id):
-				return {"ok": false, "code": &"library_authoring_entry_unknown", "reference": str(selector)}
+	for passage: Dictionary in passages:
+		var expanded: Array = []
+		for selector: Dictionary in passage.entries:
 			var lines: Dictionary = lines_by_entry[selector.entry_id]
 			for node: Dictionary in compiled_entries[selector.entry_id].nodes:
 				if node.kind != "caption": continue
 				var ids: Array = [node.line_id]
 				if node.has("self_talk"): ids.append(node.self_talk.line_id)
 				for index: int in ids.size():
-					var row: Dictionary = lines[ids[index]].duplicate(true)
-					row["kind"] = "caption" if index == 0 else "thought"
-					row["requirements"] = selector.get("requirements", {})
-					expanded.entries.append(row)
-		passages.append(expanded)
-	var conditions: Dictionary = authored.get("condition_labels", {})
+					var line: Dictionary = lines[ids[index]]
+					expanded.append({"beat": line.beat, "text": line.text, "kind": "caption" if index == 0 else "thought",
+						"requirements": selector.requirements})
+		passage.entries = expanded
+	var conditions: Dictionary = source.get("condition_labels", {})
 	var checked: Dictionary = LIBRARY.prepare(passages, registered_beats, checkpoints, conditions)
 	if not checked.ok: return checked
-	return {"ok": true, "value": {"passages": passages, "condition_labels": conditions.duplicate(true)}}
+	return {"ok": true, "value": {"passages": passages, "condition_labels": conditions}}
 
 ## Native-compiled IDs and prose own the current text; the source adapter's old
 ## line list is provenance only. Unchanged captions retain legacy read marks.

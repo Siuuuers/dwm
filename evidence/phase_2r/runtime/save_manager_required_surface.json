@@ -56,7 +56,6 @@
     {"symbol": "release_save_lock", "kind": "function", "availability": "current", "disposition": "retain", "replacement": "", "contract_test": "test_lock_idempotence_and_cross_owner_release"},
     {"symbol": "is_save_locked", "kind": "function", "availability": "current", "disposition": "retain", "replacement": "", "contract_test": "test_lock_idempotence_and_cross_owner_release"},
     {"symbol": "get_save_capability", "kind": "function", "availability": "current", "disposition": "retain", "replacement": "", "contract_test": "test_capability_values_per_owner"},
-    {"symbol": "load_context", "kind": "function", "availability": "current", "disposition": "retain", "replacement": "", "contract_test": "test_load_context_reads_the_exact_current_snapshot_without_mutation"},
     {"symbol": "save_slot", "kind": "function", "availability": "current", "disposition": "deprecate", "replacement": "func save_latest_to_slot(slot_id: int) -> Dictionary", "contract_test": "test_deprecated_wrappers_delegate"},
     {"symbol": "load_slot", "kind": "function", "availability": "current", "disposition": "deprecate", "replacement": "func prepare_restore_slot(slot_id: int) -> Dictionary", "contract_test": "test_deprecated_wrappers_delegate"},
     {"symbol": "quick_save", "kind": "function", "availability": "current", "disposition": "deprecate", "replacement": "func quick_save_latest() -> Dictionary", "contract_test": "test_deprecated_wrappers_delegate"},

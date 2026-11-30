@@ -45,14 +45,14 @@ static func build(locale: String, text_percent: int, palette: String,
 	track.expand_margin_left = -(target_size - 12) / 2.0
 	track.expand_margin_right = -(target_size - 12) / 2.0
 	result.set_stylebox(&"scroll", &"VScrollBar", track)
+	var thumb := StyleBoxFlat.new()
+	thumb.bg_color = roles[&"text"]
+	thumb.expand_margin_left = -(target_size - 4) / 2.0
+	thumb.expand_margin_right = -(target_size - 4) / 2.0
+	thumb.expand_margin_top = -4
+	thumb.expand_margin_bottom = -4
+	thumb.content_margin_top = target_size / 2.0
+	thumb.content_margin_bottom = target_size / 2.0
 	for state: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
-		var thumb := StyleBoxFlat.new()
-		thumb.bg_color = roles[&"text"]
-		thumb.expand_margin_left = -(target_size - 4) / 2.0
-		thumb.expand_margin_right = -(target_size - 4) / 2.0
-		thumb.expand_margin_top = -4
-		thumb.expand_margin_bottom = -4
-		thumb.content_margin_top = target_size / 2.0
-		thumb.content_margin_bottom = target_size / 2.0
 		result.set_stylebox(state, &"VScrollBar", thumb)
 	return result

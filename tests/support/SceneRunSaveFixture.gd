@@ -5,7 +5,7 @@ extends RefCounted
 ## not prove production NewRun creation, connected SaveManager Load, or native activation.
 const RUN := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
 const SAVE := preload("res://scripts/infrastructure/save/SaveDocumentSchema.gd")
-const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
+const CONTRACT := preload("res://tests/support/retained/LegacySceneReceiptFixture.gd")
 const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const CONTACT_FIXTURE := preload("res://tests/support/SceneContactFixture.gd")
 const READING_FIXTURE := preload("res://tests/support/SceneDayReadingFixture.gd")

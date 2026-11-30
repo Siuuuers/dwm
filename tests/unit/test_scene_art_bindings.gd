@@ -296,18 +296,14 @@ func test_hospital_requires_this_days_exact_saved_witness_sources() -> void:
 func test_bridge_projects_only_retained_entry_and_style_mounts_art_below_captions() -> void:
 	var bridge: Node = autofree(BRIDGE.new())
 	assert_eq(bridge.get_current_scene_art(), {"entry_id": "", "show_portraits": false})
-	bridge._active_entry = {"entry_id": "dating.solo.priscilla.day1.pre_challenge", "frozen_context": {}}
+	bridge._active_entry = {"entry_id": "Day1", "stage": "scene"}
 	var retained: Dictionary = bridge._active_entry.duplicate(true)
 	assert_eq(bridge.get_current_scene_art().entry_id, retained.entry_id)
 	assert_eq(bridge._active_entry, retained)
-	bridge._active_entry = {"entry_id": "hospital.faint.day2", "frozen_context": {}}
-	assert_false(bridge.get_current_scene_art().show_portraits, "semantic Hospital cannot infer Sylvia")
 	bridge._active_entry.clear()
-	bridge._ordinary_playback = {"timeline_id": "hospital.faint", "context": {"kind": "hospital", "day": 2}}
-	assert_eq(bridge.get_current_scene_art(), {"entry_id": "hospital.faint.day2", "show_portraits": false})
-	bridge._ordinary_playback.clear()
-	bridge._current_timeline_id = "hospital.faint"
-	assert_eq(bridge.get_current_scene_art().entry_id, "", "old cache is not a live art owner")
+	bridge._current_timeline_id = "Day1"
+	assert_eq(bridge.get_current_scene_art(), {"entry_id": "", "show_portraits": false},
+		"the cached timeline cannot own art after the active Scene ends")
 	var style: Resource = load("res://dialogic/styles/witnessed_caption_style.tres")
 	assert_lt(style.layer_list.find("12"), style.layer_list.find("13"))
 	assert_eq(style.layer_info["12"].scene.resource_path, "res://scenes/ui/witnessed/WitnessedArtLayer.tscn")

@@ -79,7 +79,7 @@ func test_theme_projects_tinted_roles_without_changing_metrics_or_state_geometry
 					var theme: Theme = CAPTION_THEME.build("zh-HK", 150, palette,
 						high_contrast, preset, false, day)
 					assert_not_null(theme)
-					assert_eq(theme.default_font_size, 30)
+					assert_eq(theme.default_font_size, 36, "Hong Kong pixel font uses its 150% calibrated size")
 					assert_eq(theme.get_color_list(&"WitnessedCaption").size(), 7)
 					for role: StringName in roles:
 						assert_eq(theme.get_color(role, &"WitnessedCaption"), roles[role], str(role))

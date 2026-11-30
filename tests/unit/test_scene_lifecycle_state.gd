@@ -6,8 +6,11 @@ const LIFECYCLE := preload("res://scripts/domain/run/RunLifecycle.gd")
 # identity/Profile acceptance evidence.
 class IssuerProbe extends RefCounted:
 	var refuse := false
-	func verify_issued(_receipt: Dictionary, _purpose: StringName) -> Dictionary:
-		return {"ok": not refuse, "code": &"injected_issuer_refusal"}
+	func verify_issued(receipt: Dictionary, _purpose: StringName) -> Dictionary:
+		if refuse: return {"ok": false, "code": &"injected_issuer_refusal"}
+		var verified := receipt.duplicate()
+		verified.make_read_only()
+		return {"ok": true, "value": {"receipt": verified}}
 	func validate_child(_provenance: Dictionary, _kind: StringName) -> Dictionary:
 		return {"ok": false, "code": &"injected_child_refusal"}
 
@@ -28,7 +31,8 @@ func test_scene_restore_keeps_identity_and_detached_state() -> void:
 	source.causal_day_instance_issuer_receipt.counter = 2
 	var captured := owner.to_dict()
 	assert_eq(captured, _scene())
-	captured.causal_day_instance_issuer_receipt.counter = 3
+	assert_true(captured.causal_day_instance_issuer_receipt.is_read_only())
+	assert_true(is_same(captured.causal_day_instance_issuer_receipt, owner.get_desktop_identity_context().causal_day_instance_issuer_receipt))
 	assert_eq(owner.to_dict(), _scene())
 	assert_false(owner.to_dict().has("day"))
 	assert_false(owner.to_dict().has("dark_mode"))

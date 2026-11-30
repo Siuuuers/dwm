@@ -205,7 +205,7 @@ func _check_transport_labels() -> void:
 
 func _title_and_gallery(language: String) -> void:
 	var menu: Control = MENU.instantiate()
-	menu.configure_settings_services({"profile": profile, "localization": locale})
+	preload("res://tests/support/TitleSettingsServices.gd").configure(menu, {"profile": profile, "localization": locale})
 	viewport.add_child(menu)
 	await capture("title", language, 100, menu)
 	menu.queue_free()

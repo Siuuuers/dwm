@@ -39,7 +39,7 @@ func test_current_document_admits_only_unmarked_saves() -> void:
 	var checked: Dictionary = SCHEMA.validate(built.value)
 	assert_false(checked.ok)
 	assert_eq(checked.code, &"invalid_document_shape")
-	assert_eq(SCHEMA.load_current_document(built.value).code, &"unsupported_save_format")
+	assert_eq(SCHEMA.load_current_bundle(built.value).code, &"unsupported_save_format")
 	assert_eq(built.value.ink_marks, [17, 420, 9123], "refusal preserves the source")
 
 func test_refused_atomic_overwrite_preserves_progress_and_retry_omits_ink() -> void:
@@ -49,15 +49,10 @@ func test_refused_atomic_overwrite_preserves_progress_and_retry_omits_ink() -> v
 	add_child_autofree(manager)
 	assert_true(manager.initialize(storage).get("ok", false))
 	assert_true(manager.configure_mutation_gate(GATE.new()).get("ok", false))
-	var fixture: Dictionary = preload("res://scripts/domain/run/RunSnapshotSchema.gd").validate(scene_fixture.snapshot)
-	assert_true(fixture.get("ok", false), str(fixture))
-	if not fixture.get("ok", false): return
-	var snapshot: Dictionary = fixture.value.candidate
-	manager._journal.reset(snapshot.run_id)
-	var prepared: Dictionary = manager._journal.prepare_record(snapshot, &"day_start")
-	assert_true(prepared.get("ok", false), str(prepared))
-	if not prepared.get("ok", false): return
-	assert_true(manager._journal.commit_prepared(prepared.value.candidate).get("ok", false))
+	var prepared: Dictionary = manager._journal.prepare_seed(scene_fixture.document, scene_fixture.document.current_snapshot)
+	assert_true(prepared.ok, str(prepared))
+	if not prepared.ok: return
+	assert_true(manager._journal.commit_prepared(prepared.value.candidate).ok)
 	var first: Dictionary = manager.save_latest_to_slot(1)
 	assert_true(first.get("ok", false), str(first))
 	if not first.get("ok", false): return

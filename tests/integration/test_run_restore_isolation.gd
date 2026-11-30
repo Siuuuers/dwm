@@ -4,12 +4,14 @@ const FIXTURE := preload("res://tests/support/SceneNewRunFixture.gd")
 const PARTICIPANT := preload("res://scripts/application/restore/RunRestoreParticipant.gd")
 
 func test_scene_plan_backup_and_live_inventory_have_independent_lifetimes() -> void:
+	var scope := preload("res://tests/support/SceneValidationScope.gd").new()
+	scope.install(true)
 	var fixture := FIXTURE.new()
 	var setup: Dictionary = fixture.setup(get_tree())
 	assert_true(setup.ok, str(setup))
 	if setup.ok:
 		var board := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd").new()
-		fixture.participants.desktop_board = preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(board, fixture.issuer)
+		fixture.participants = fixture.participants.merged({"desktop_board": preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(board, fixture.issuer)}, true)
 		assert_true(fixture.manager.configure_scene_restore_participants(fixture.participants).ok)
 		var started: Dictionary = fixture.start()
 		assert_eq(started.get("code"), &"scene_activation_pending", str(started))
@@ -19,6 +21,7 @@ func test_scene_plan_backup_and_live_inventory_have_independent_lifetimes() -> v
 				return {"board": board.read_state(), "consequence": fixture.game._desktop_snapshot.consequence}).ok)
 			_check_installation(fixture)
 	fixture.close()
+	scope.restore()
 
 func _check_installation(fixture: RefCounted) -> void:
 	var owner: Node = fixture.game

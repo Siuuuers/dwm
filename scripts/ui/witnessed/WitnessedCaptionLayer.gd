@@ -34,7 +34,6 @@ var _last_content_height := -1
 var _had_caption := false
 var _profile: Node
 var _localization: Node
-var _retained: Array[String] = []
 var _scrollback: Array[String] = []
 var _review_offset := 0
 var _live_scroll := 0.0
@@ -671,7 +670,7 @@ func _presented_line_admitted() -> bool:
 
 func _auto_timer_admitted() -> bool:
 	return _auto_button_admitted() and is_instance_valid(_reading_input_owner) \
-		and _reading_input_owner.get_physical_contacts().is_empty()
+		and _reading_input_owner.get_held_contact_count() == 0
 
 func _try_arm_auto() -> void:
 	if _auto_configured and auto_controller.is_auto_enabled() and not caption_text.revealing and _auto_timer_admitted():
@@ -915,6 +914,7 @@ func capture_pause_view(source: Dictionary) -> Dictionary:
 		return {"ok":false,"code":&"pause_view_unavailable","value":{}}
 	_pause_capture_id += 1
 	_pause_anchor = {"view_id":get_instance_id(),"capture_id":_pause_capture_id}
+	_pause_anchor.make_read_only()
 	var focused := get_viewport().gui_get_focus_owner()
 	var focus_id := focused.get_instance_id() if focused != null and _owns_caption_focus(focused) else 0
 	if _load_pending or _history_pending: focus_id = _load_activation_focus_id
@@ -923,7 +923,7 @@ func capture_pause_view(source: Dictionary) -> Dictionary:
 		"runtime":_pause_runtime_identity(),"focus_id":focus_id,"scroll":get_scroll_bar().value,
 		"timed_hold_frontier":_timed_hold_frontier,
 		"canvas_visible":canvas.visible,"layer_processing":is_processing(),"caption_processing":caption_text.is_processing()}
-	return {"ok":true,"code":&"ok","value":_pause_anchor.duplicate()}
+	return {"ok":true,"code":&"ok","value":_pause_anchor}
 
 func cover_pause_view(anchor: Dictionary) -> bool:
 	if not _valid_pause_anchor(anchor): return false
@@ -1124,7 +1124,6 @@ func reset_caption_stack() -> void:
 	if is_instance_valid(auto_controller): auto_controller.retire_current()
 	_line_waiting_for_text = true
 	_presented_line = {}
-	_retained.clear()
 	_scrollback.clear()
 	_paired_scrollback.clear()
 	_review_offset = 0
@@ -1169,7 +1168,6 @@ func reproject_retained_captions(captions: Array, full_scrollback: bool = false)
 	if not matching_pairs: _paired_scrollback.clear()
 	if _review_offset > 0: _set_review_offset(0)
 	if not full_scrollback: _cancel_speech()
-	_retained.assign(captions.slice(maxi(0, captions.size() - 2)))
 	_scrollback.assign(captions)
 	_review_offset = 0
 	accept_input.set_review_caption(null)
@@ -1196,6 +1194,11 @@ func get_caption_projection() -> Dictionary:
 			var visible_rect := rect.intersection(_field_rect())
 			if visible_rect.has_area():
 				visible_leaves.append(visible_rect)
+	var current_text := caption_text.get_parsed_text() if mounted else ""
+	var window: Array[String] = []
+	for distance: int in [2, 1, 0]:
+		var line := _caption_at_distance(distance, current_text)
+		if not line.is_empty(): window.append(line)
 	var current_rect := _leaf_rect(caption_text) if mounted and not timed_hold else Rect2()
 	return {
 		"dual_enabled": _dual_enabled, "secondary_text": secondary_caption.get_parsed_text() if mounted else "",
@@ -1208,15 +1211,15 @@ func get_caption_projection() -> Dictionary:
 		"timed_hold": timed_hold,
 		"font_style": _font_style,
 		"font_size": _caption_theme.default_font_size if _caption_theme != null else 0,
-		"text": caption_text.get_parsed_text() if mounted else "",
+		"text": current_text,
 		"visible_characters": caption_text.visible_characters if mounted else 0,
 		"total_characters": caption_text.get_total_character_count() if mounted else 0,
 		"revealing": caption_text.revealing and _has_caption() if mounted else false,
 		"caption_visible": _has_caption() if mounted else false,
 		"field_rect": _field_rect(), "caption_rect": current_rect,
 		"caption_visible_rect": current_rect.intersection(_field_rect()) if mounted and _has_caption() else Rect2(),
-		"retained_captions": _retained.duplicate(), "leaf_rects": leaves,
-		"caption_window": _caption_window(), "review_offset": _review_offset,
+		"retained_captions": _scrollback.slice(maxi(0, _scrollback.size() - 2)), "leaf_rects": leaves,
+		"caption_window": window, "review_offset": _review_offset,
 		"visible_leaf_rects": visible_leaves,
 		"scroll_offset": bar.value if bar != null else 0.0,
 		"scroll_extent": maxf(0.0, bar.max_value - bar.page) if bar != null else 0.0,
@@ -1245,9 +1248,6 @@ func _on_text_started(info: Dictionary) -> void:
 		return
 	if not bool(info.get("append", false)) and not _current_copy.is_empty():
 		_scrollback.append(_current_copy)
-		_retained.append(_current_copy)
-		if _retained.size() > 2:
-			_retained.pop_front()
 	_current_copy = caption_text.get_parsed_text()
 	_refresh_bilingual_caption()
 	_review_offset = 0
@@ -1265,7 +1265,6 @@ func _on_caption_visibility_changed() -> void:
 	if is_instance_valid(transport_rail): transport_rail.retire_input()
 	_sync_native_processing()
 	if caption_text.get_parsed_text().is_empty():
-		_retained.clear()
 		_scrollback.clear()
 		_review_offset = 0
 		accept_input.set_review_caption(null)
@@ -1293,8 +1292,7 @@ func _sync_native_processing() -> void:
 		caption_text.revealing = false
 		caption_text.visible_characters = -1
 		caption_text.set_process(false)
-		if not _retained.is_empty() or not _current_copy.is_empty():
-			_retained.clear()
+		if not _scrollback.is_empty() or not _current_copy.is_empty():
 			_scrollback.clear()
 			_paired_scrollback.clear()
 			_review_offset = 0
@@ -1432,17 +1430,17 @@ func _layout_stack(publication: bool = false, desired_scroll: float = -1.0) -> v
 	var retained_scroll := get_scroll_bar().value if desired_scroll < 0 else desired_scroll
 	scroll.position = Vector2(16, FIELD_TOP[_text_percent])
 	scroll.size = Vector2(1248, FIELD_BOTTOM - FIELD_TOP[_text_percent])
-	var window := _caption_window()
+	var current_text := caption_text.get_parsed_text()
 	_apply_story_fonts()
 	for retained: RichTextLabel in [older, previous, review_current]:
 		retained.bbcode_enabled = true
-	older.text = window[0] if window.size() == 3 else ""
-	previous.text = window[window.size() - 2] if window.size() >= 2 else ""
-	review_current.text = window.back() if _review_offset > 0 and not window.is_empty() else ""
+	older.text = _caption_at_distance(2, current_text)
+	previous.text = _caption_at_distance(1, current_text)
+	review_current.text = _caption_at_distance(0, current_text) if _review_offset > 0 else ""
 	for retained: RichTextLabel in [older, previous, review_current]:
 		retained.text = preload("res://scripts/localization/StoryLocalization.gd").display_markup(retained.text)
-	older.visible = _has_caption() and window.size() == 3
-	previous.visible = _has_caption() and window.size() >= 2
+	older.visible = _has_caption() and not older.text.is_empty()
+	previous.visible = _has_caption() and not previous.text.is_empty()
 	review_current.visible = _has_caption() and _review_offset > 0
 	secondary_caption.visible = _has_caption() and _dual_enabled and not secondary_caption.text.is_empty()
 	_sync_secondary_reveal()
@@ -1584,21 +1582,16 @@ func _handle_input(event: InputEvent, current: bool, source_control: Control = n
 		return
 	scroll.accept_event()
 
-func _caption_window() -> Array[String]:
-	if _dual_enabled:
-		var pair: Array[String] = []
-		if _review_offset > 0:
-			pair.append(_scrollback[_scrollback.size() - _review_offset])
-		elif is_instance_valid(caption_text) and not caption_text.get_parsed_text().is_empty():
-			pair.append(caption_text.get_parsed_text())
-		return pair
+func _caption_at_distance(distance: int, current_text: String) -> String:
+	if _dual_enabled and distance > 0: return ""
+	var index := _scrollback.size() - _review_offset - distance
 	if _review_offset == 0:
-		var result := _retained.duplicate()
-		if is_instance_valid(caption_text) and not caption_text.get_parsed_text().is_empty():
-			result.append(caption_text.get_parsed_text())
-		return result
-	var end := _scrollback.size() - _review_offset
-	return _scrollback.slice(maxi(0, end - 2), end + 1)
+		if current_text.is_empty():
+			if _dual_enabled or distance == 2: return ""
+			index -= 1
+		elif distance == 0:
+			return current_text
+	return _scrollback[index] if index >= 0 else ""
 
 func _set_review_offset(value: int) -> void:
 	var next := clampi(value, 0, maxi(0, _scrollback.size() if _dual_enabled else _scrollback.size() - 2))

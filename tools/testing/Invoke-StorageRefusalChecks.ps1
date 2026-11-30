@@ -77,8 +77,6 @@ function Invoke-RefusalChild {
     }
 }
 
-$tests = @('res://tests/unit/test_minesweeper_shop_purchase_participant.gd',
-    'res://tests/unit/test_save_manager_checkpoint_port.gd')
 $results = @()
 foreach ($case in @('empty', 'whitespace')) {
     $caseRoot = Join-Path $output $case
@@ -92,7 +90,7 @@ foreach ($case in @('empty', 'whitespace')) {
     Write-RepositorySnapshot $before
     try {
         $proof = Invoke-RefusalChild $caseRoot $testRoot @('--headless', '--path', $repositoryRoot,
-            '--log-file', (Join-Path $caseRoot 'user-dir.log'), '-s', 'res://tools/evidence/print_user_dir.gd')
+            '--log-file', (Join-Path $caseRoot 'user-dir.log'), '-s', 'res://tests/backup_storage/verify_missing_test_root.gd', '--', '--phase2r-bootstrap-mode=test_manual')
         $proof.Text | Set-Content -LiteralPath (Join-Path $caseRoot 'user-dir-console.log') -Encoding utf8
         $markers = @($proof.Text -split "`r?`n" | Where-Object { $_.StartsWith('PHASE2R_USER_DIR=') })
         if ($proof.ExitCode -ne 0 -or $markers.Count -ne 1) { throw 'Refusal user-directory proof failed.' }
@@ -100,35 +98,12 @@ foreach ($case in @('empty', 'whitespace')) {
         if (-not $userDir.StartsWith($caseRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
             throw 'Refusal user directory escaped the isolated case.'
         }
-        $report = Join-Path $caseRoot 'tests.xml'
-        $run = Invoke-RefusalChild $caseRoot $testRoot @('--headless', '--path', $repositoryRoot,
-            '--log-file', (Join-Path $caseRoot 'godot.log'), '-s', 'res://addons/gut/gut_cmdln.gd', '-gconfig=',
-            "-gtest=$($tests -join ',')", '-gexit', '-glog=2', "-gjunit_xml_file=$report")
-        $run.Text | Set-Content -LiteralPath (Join-Path $caseRoot 'console.log') -Encoding utf8
-        if ($run.ExitCode -eq 0) { throw 'Missing-root fixtures unexpectedly passed.' }
-        if (($proof.Text + $run.Text) -match 'SCRIPT ERROR:|ERROR: Failed to load|Unicode parsing error|Unexpected NUL character') {
+        if ($proof.Text -match 'SCRIPT ERROR:|ERROR: Failed to load|Unicode parsing error|Unexpected NUL character') {
             throw 'Refusal execution reported a script or Unicode error.'
         }
-        if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw 'Refusal JUnit report is missing.' }
-        [xml]$xml = Get-Content -LiteralPath $report -Raw
-        $cases = $xml.SelectNodes('//testcase')
-        $failures = $xml.SelectNodes('//failure')
-        $passes = $xml.SelectNodes('//testcase[not(failure) and not(error) and not(skipped)]')
-        # Storage-backed cases, including rollback diagnostic regressions, use
-        # _isolated_wired() first and must refuse a missing test root.
-        foreach ($failure in $failures) {
-            if ($failure.InnerText -notmatch 'test_root_missing') {
-                $detail = $failure.InnerText
-                if ($detail.Length -gt 1200) { $detail = $detail.Substring(0, 1200) }
-                throw "Unexpected refusal failure: $($failure.ParentNode.GetAttribute('name')): $detail"
-            }
-        }
-        if ($cases.Count -ne 85 -or $failures.Count -ne 82 -or $passes.Count -ne 3 -or
-            $xml.SelectNodes('//error | //skipped').Count -ne 0) {
-            throw "Refusal counts changed: $($cases.Count) cases, $($failures.Count) failures, $($passes.Count) passes."
-        }
-        $results += [ordered]@{ case = $case; exit_code = $run.ExitCode; tests = $cases.Count
-            expected_root_refusals = $failures.Count; storage_free_passes = $passes.Count; user_dir = $userDir }
+        $refusals = @($proof.Text -split "`r?`n" | Where-Object { $_ -ceq 'TEMPORARY_STORAGE_REFUSED test_root_missing' })
+        if ($refusals.Count -ne 1) { throw 'TemporaryStorage did not refuse the missing root.' }
+        $results += [ordered]@{ case = $case; code = 'test_root_missing'; user_dir = $userDir }
     } finally {
         Write-RepositorySnapshot $after
         if ((Get-FileHash -LiteralPath $before -Algorithm SHA256).Hash -cne

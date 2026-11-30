@@ -38,7 +38,8 @@ func configure(services: Dictionary, router: Object) -> Dictionary:
 	if not _services.is_empty(): return _failure(&"pause_already_configured")
 	for key: String in ["game_state", "saves", "bridge", "input", "audio", "gate", "profile", "localization"]:
 		if not is_instance_valid(services.get(key)): return _failure(&"invalid_pause_dependency")
-	_services = services.duplicate()
+	services.make_read_only()
+	_services = services
 	_router = router
 	coordinator = COORDINATOR.new()
 	add_child(coordinator)
@@ -227,7 +228,7 @@ func request_pause(show_surface: bool = true) -> Dictionary:
 		if state.value.state != &"Recovery": return last_result
 		_handle = state.value.handle
 	else:
-		_handle = last_result.value.duplicate()
+		_handle = last_result.value
 	_ensure_hosts(show_surface or not last_result.get("ok", false))
 	_refresh_presentation()
 	if show_surface or not last_result.get("ok", false): surface.open_surface()
@@ -241,7 +242,7 @@ func request_continue() -> Dictionary:
 	_busy = false
 	if last_result.get("ok", false):
 		surface.close_surface()
-		_handle.clear()
+		_handle = {}
 		_captured_source = {}
 		_history_caption = null
 		_direct_quick_load = false
@@ -264,7 +265,7 @@ func request_return() -> Dictionary:
 		last_result = coordinator.finish_retirement(_handle)
 		if last_result.get("ok", false):
 			surface.close_surface()
-			_handle.clear()
+			_handle = {}
 			_captured_source = {}
 	elif coordinator.get_state().value.state in [&"Retiring", &"Retired"]:
 		surface.retain_return_retry()
@@ -360,9 +361,9 @@ func _ensure_hosts(include_settings: bool = true) -> void:
 func _ensure_settings_host() -> void:
 	if surface._hosts.has(&"settings"): return
 	var settings: Control = SETTINGS.instantiate()
-	var settings_services: Dictionary = _services.get("settings_services", {}).duplicate()
-	settings_services.merge({"profile": _services.profile, "localization": _services.localization,
-		"input": _services.input, "audio": _services.audio, "volume": _services.audio}, true)
+	var settings_services := {"profile": _services.profile, "localization": _services.localization,
+		"input": _services.input, "audio": _services.audio, "volume": _services.audio}
+	settings_services.merge(_services.get("settings_services", {}))
 	settings.get_node("SettingsContent").configure_services(settings_services)
 	surface.set_host(&"settings", settings)
 
@@ -462,7 +463,7 @@ func finish_backup_load(result: Dictionary) -> Dictionary:
 		var completed: Dictionary = await coordinator.complete_restore_handoff(_handle, trusted_load)
 		if completed.get("ok", false):
 			surface.close_surface()
-			_handle.clear()
+			_handle = {}
 			_captured_source = {}
 			_loading = false
 			_busy = false
@@ -492,7 +493,7 @@ func _await_scene_backup_load(pending: Dictionary) -> Dictionary:
 			or not _services.saves.has_method("capture_scene_restore_activation"):
 		return {"ok": false, "code": &"pause_scene_activation_unproven", "recovery_required": true,
 			"transaction_id": _pending_scene_load if not _pending_scene_load.is_empty() else operation_id}
-	var handle := _handle.duplicate()
+	var handle := _handle
 	var source := _captured_source
 	_pending_scene_load = operation_id
 	_scene_load_waiting = true

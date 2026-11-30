@@ -22,7 +22,7 @@ func _ids(values: Array) -> Array[String]:
 
 
 func _snapshot() -> Dictionary:
-	return GameState.to_save_dict()
+	return GameState.capture_run_gameplay()
 
 
 func test_variable_transaction_api_is_required() -> void:
@@ -72,7 +72,8 @@ func test_effect_transaction_applies_once_and_is_idempotent() -> void:
 	assert_true(second.get("ok", false), str(second))
 	assert_eq(_snapshot(), after_first, "a duplicate transaction id applies nothing further")
 	assert_eq(second.get("receipt"), first.get("receipt"), "the duplicate returns the stored receipt")
-	first.receipt.source_id = "edited"
+	assert_true(first.receipt.is_read_only())
+	assert_true(is_same(first.receipt, second.receipt))
 	assert_eq(GameState.capture_run_snapshot_input().command_receipts["run:effect:2"].source_id, "test_source")
 
 

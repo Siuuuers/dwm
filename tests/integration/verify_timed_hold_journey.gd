@@ -256,6 +256,7 @@ func _stage(name: String) -> void:
 		var button: Button = _caption.transport_rail.get("_buttons")[key]
 		rail.append({"key": key, "disabled": button.disabled, "focus_mode": button.focus_mode,
 			"focused": button.has_focus(), "rect": button.get_global_rect()})
+	var projection: Dictionary = _caption.get_caption_projection()
 	_stages[name] = {"tick_msec": Time.get_ticks_msec(), "frontier": _bridge.capture_pause_frontier().get("value", {}),
 		"elapsed_seconds": _tween.get_total_elapsed_time() if is_instance_valid(_tween) else -1.0,
 		"native_timer_identity_matches": is_instance_valid(_wait) and _wait.get("_tween") == _tween,
@@ -263,10 +264,10 @@ func _stage(name: String) -> void:
 		"tree_paused": paused, "native_paused": _runtime.paused,
 		"can_save_backup": _pause.can_save_backup(), "can_load_backup": _pause.can_load_backup(),
 		"can_capture_reading_checkpoint": _bridge.can_capture_reading_checkpoint(),
-		"pause_state": _pause.coordinator.get_state(), "projection": _caption.get_caption_projection(),
+		"pause_state": _pause.coordinator.get_state(), "projection": projection,
 		"caption_text": _caption.caption_text.get_parsed_text(), "caption_visible": _caption.caption_text.is_visible_in_tree(),
 		"caption_focus": _caption.caption_text.has_focus(), "caption_revealing": _caption.caption_text.revealing,
-		"retained": _caption.get("_retained").duplicate(), "scrollback": _caption.get("_scrollback").duplicate(),
+		"retained": projection.retained_captions, "scrollback": _caption.get("_scrollback").duplicate(),
 		"background_filter": _caption.background_input.mouse_filter, "rail": rail,
 		"text_counts": _text_counts.duplicate(true), "speech_admissions": _speech_admissions,
 		"native_ends": _native_ends, "wait_finishes": _wait_finishes,

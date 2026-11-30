@@ -136,6 +136,7 @@ func test_refused_checkpoint_retains_board_counters_and_identity_then_retry_adop
 	assert_eq(fixture.issuer.capture_root(), allocated_root, "no second allocation")
 	var lease: Dictionary = gate.acquire(&"causal_transaction")
 	if not _ok(lease, "lease"): return
+	var inventory_before: Dictionary = game.inventory
 	_stage(lease.value.token)
 	transport.refuse = true
 	var refused: Dictionary = game._commit_scene_target_owned()
@@ -149,6 +150,7 @@ func test_refused_checkpoint_retains_board_counters_and_identity_then_retry_adop
 	assert_eq(transport.writes, 1)
 	assert_eq(native.calls, 1)
 	assert_eq(game.money, 12, "abandonment pays nothing")
+	assert_true(is_same(game.inventory, inventory_before), "the day transition leaves the existing inventory in place")
 	assert_eq(game.minesweeper_rounds_left, 2)
 	assert_eq(game.minesweeper_app_rounds_finished_today, 0)
 	assert_eq(game.minesweeper_money_earned_today, 0)

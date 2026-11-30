@@ -12,7 +12,8 @@ var _source_scene: WeakRef
 var _source_view: WeakRef
 var _source: Dictionary = {}
 var _anchor: Dictionary = {}
-var _handle: Dictionary = {}
+const EMPTY_HANDLE := {}
+var _handle: Dictionary = EMPTY_HANDLE
 var _suspended: Array[Object] = []
 var _generation := 0
 var _phase := &"Active"
@@ -64,6 +65,7 @@ func request_pause(holder_id: StringName) -> Dictionary:
 	_generation += 1
 	_handle = {"generation": _generation, "handle_id": "pause:%d:%d" % [get_instance_id(), _generation],
 		"holder": holder_id, "reason": &"universal_pause"}
+	_handle.make_read_only()
 	_source = source
 	_anchor = anchor.value
 	_phase = &"Acquiring"
@@ -71,7 +73,7 @@ func request_pause(holder_id: StringName) -> Dictionary:
 		var prior: Dictionary = port.get_state()
 		if not prior.get("ok", false) or prior.get("value", {}).get("state") != &"Active":
 			return await _cancel_acquire(_failure(&"pause_port_unavailable"))
-		var begun: Dictionary = await port.begin_suspend(_handle.duplicate())
+		var begun: Dictionary = await port.begin_suspend(_handle)
 		var state: Dictionary = port.get_state()
 		var port_state: StringName = state.get("value", {}).get("state", &"") if state.get("ok", false) else &""
 		if port_state != &"Active":
@@ -91,7 +93,7 @@ func request_pause(holder_id: StringName) -> Dictionary:
 	_owns_tree_pause = true
 	_phase = &"Suspended"
 	pause_opened.emit()
-	return _success(_handle.duplicate())
+	return _success(_handle)
 
 func request_resume(handle: Dictionary) -> Dictionary:
 	if _phase not in [&"Suspended", &"Recovery"] or _handle.is_empty() or handle != _handle:
@@ -213,7 +215,7 @@ func request_lifecycle_command(command_id: StringName) -> Dictionary:
 	return _success({"admitted": true})
 
 func get_state() -> Dictionary:
-	return _success({"state": _phase, "handle": _handle.duplicate()})
+	return _success({"state": _phase, "handle": _handle})
 
 func is_foreground_admitted() -> bool:
 	return _phase == &"Active"
@@ -249,7 +251,7 @@ func _resume_ports() -> Dictionary:
 		var port: Object = _suspended.back()
 		var state: Dictionary = port.get_state()
 		if not state.get("ok", false) or state.get("value", {}).get("state") != &"Active":
-			var resumed: Dictionary = await port.resume(_handle.duplicate())
+			var resumed: Dictionary = await port.resume(_handle)
 			state = port.get_state()
 			if not resumed.get("ok", false) or not state.get("ok", false) \
 				or state.get("value", {}).get("state") != &"Active":
@@ -276,7 +278,7 @@ func _close_pause() -> void:
 	pause_closed.emit()
 
 func _reset_pause() -> void:
-	_handle = {}
+	_handle = EMPTY_HANDLE
 	_source = {}
 	_anchor = {}
 	_phase = &"Active"

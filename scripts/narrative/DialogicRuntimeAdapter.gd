@@ -196,7 +196,8 @@ func install_scene_target(session: RefCounted, checkpoint: Dictionary, target: D
 	if not bound.ok: return bound
 	var frozen := _install_frozen_fields(fields.value)
 	if not frozen.ok: return frozen
-	_caption_restore_frontier = checkpoint.reading_session.frontier.duplicate()
+	checkpoint.reading_session.frontier.make_read_only()
+	_caption_restore_frontier = checkpoint.reading_session.frontier
 	_caption_restore_queued = false
 	var native_index: int = compiled.value.native_indices[checkpoint.reading_session.program_index]
 	var started := _start_held_scene_target(path, native_index) if source_token != null else start_timeline(path, native_index)
@@ -341,7 +342,8 @@ func _install_scene_frontier(session: RefCounted, checkpoint: Dictionary, source
 	if saved.boundary == "control":
 		_scene_control_restore = {"session": session, "state": retained.value, "reading": retained.reading,
 			"marker": control_marker, "native_index": int(compiled.value.native_indices[saved.program_index])}
-	_caption_restore_frontier = restore_frontier.duplicate()
+	restore_frontier.make_read_only()
+	_caption_restore_frontier = restore_frontier
 	_caption_restore_queued = false
 	var started := _start_held_scene_target(path, int(compiled.value.native_indices[native_program_index])) if source_token != null \
 		else start_timeline(path, int(compiled.value.native_indices[native_program_index]))
@@ -410,11 +412,9 @@ func project_scene_control_frontier(session: RefCounted, include_identity: bool 
 	if not native is DialogicLabelEvent or native.name != marker.label:
 		return _fail(&"scene_restore_control_changed", "")
 	if not include_identity: return {"ok": true}
-	var identity := _held_marker_identity()
-	identity["session_instance"] = session.get_instance_id()
-	identity["execution_generation"] = _marker_hold.execution_generation
 	return {"ok": true, "value": {"marker_id": marker.marker_id, "occurrence_id": session.scene_occurrence,
-		"program_index": index, "native": identity}}
+		"program_index": index, "native": _marker_hold.identity, "session_instance": session.get_instance_id(),
+		"execution_generation": _marker_hold.execution_generation}}
 
 func scene_control_position_view(session: RefCounted) -> Dictionary:
 	if _scene_control_restore.is_empty() or session != _scene_control_restore.session \
@@ -1054,7 +1054,8 @@ func apply_reading_seek(plan: Dictionary, destination_ledger: NarrativeCaptionLe
 	if plan.destination_line_id == plan.source.line_id:
 		_caption_ledger = destination_ledger
 		_prepared_reading_seek = {}
-		var result := {"ok": true, "value": {"frontier": destination_frontier.duplicate(), "terminal": false}}
+		destination_frontier.make_read_only()
+		var result := {"ok": true, "value": {"frontier": destination_frontier, "terminal": false}}
 		reading_seek_finished.emit(result)
 		return result
 	var event: DialogicTextEvent = prepared.event
@@ -1077,7 +1078,8 @@ func apply_reading_seek(plan: Dictionary, destination_ledger: NarrativeCaptionLe
 	if not target.ok: return target
 	_caption_ledger = destination_ledger
 	_prepared_reading_seek = {}
-	_caption_seek_frontier = destination_frontier.duplicate()
+	destination_frontier.make_read_only()
+	_caption_seek_frontier = destination_frontier
 	_caption_seek_queued = false
 	_caption_seek_result = {"ok": true, "value": {"frontier": _caption_seek_frontier,
 		"terminal": bool(plan.terminal)}}
@@ -1100,11 +1102,9 @@ func _check_reading_seek_target(prepared: Dictionary, candidate: NarrativeCaptio
 		return _fail(&"reading_seek_target_invalid", "the destination requires the same admitted session")
 	var snapshot := candidate.snapshot()
 	var old: Dictionary = prepared.snapshot
-	var original_headers := old.duplicate()
-	var target_headers := snapshot.duplicate()
-	original_headers.erase("captions")
-	target_headers.erase("captions")
-	if original_headers != target_headers:
+	if old.session_token != snapshot.session_token or old.frozen_context != snapshot.frozen_context \
+			or old.get("entry_contexts") != snapshot.get("entry_contexts") \
+			or old.get("schema_version") != snapshot.get("schema_version"):
 		return _fail(&"reading_seek_target_invalid", "the destination changed its immutable session frame")
 	var crossed: Array = prepared.indices.crossed_lines
 	if snapshot.captions.size() != old.captions.size() + crossed.size():
@@ -1312,10 +1312,7 @@ var _frozen_variables_installed := false
 func _prepare_scene_fields(entry_id: String, presentation: Dictionary) -> Dictionary:
 	var checked := FrozenPresentationContext.validated_view(entry_id, presentation)
 	if not checked.ok: return checked
-	# The admitted scene frame contains four string fields.
-	var fields: Dictionary = presentation.fields.duplicate()
-	fields.make_read_only()
-	return {"ok": true, "value": fields}
+	return {"ok": true, "value": FrozenPresentationContext.immutable_fields(presentation)}
 
 func install_frozen_presentation(presentation: Dictionary) -> Dictionary:
 	if not _bound or has_active_playback() or _frozen_variables_installed:
@@ -1696,22 +1693,18 @@ func bind_reading_marker(marker: Dictionary, restore_frontier: Dictionary = {}) 
 			return _fail(&"reading_marker_binding_invalid", "the restore must retain its session anchor")
 		var occurrence := _check_reading_occurrence({"line_id": anchor.line_id, "publication_id": anchor.get("publication_id")})
 		if not occurrence.ok: return occurrence
-	_marker_binding = marker.duplicate()
+	marker.make_read_only()
+	_marker_binding = marker
 	_marker_restore_line = "" if restore_frontier.is_empty() else restore_frontier.anchor.line_id
 	return {"ok": true}
 
 func is_marker_source_held() -> bool:
 	return _marker_hold_current()
 
-func _held_marker_identity() -> Dictionary:
-	var identity: Dictionary = _marker_hold.identity.duplicate()
-	identity.frontier = identity.frontier.duplicate()
-	return identity
-
 func marker_source_identity() -> Dictionary:
 	if not _marker_hold.is_empty():
 		if not _marker_hold_current(): return _fail(&"reading_marker_source_changed", "")
-		return {"ok": true, "value": _held_marker_identity()}
+		return {"ok": true, "value": _marker_hold.identity}
 	var captured := capture_reading_frontier()
 	if not captured.ok: return captured
 	return {"ok": true, "value": {"request": _request_id, "generation": _runtime_generation,
@@ -1773,6 +1766,8 @@ func hold_marker_source(source: Dictionary) -> Dictionary:
 		var failed := _fail(&"reading_marker_source_changed", "source cleanup changed the admitted occurrence")
 		halt_with_error(failed)
 		return failed
+	identity.value.frontier.make_read_only()
+	identity.value.make_read_only()
 	_marker_hold = {"identity": identity.value, "source_line": source.line_id,
 		"ledger": ledger, "snapshot": snapshot,
 		"live_history": history,
@@ -1805,7 +1800,8 @@ func install_marker_candidate(plan: Dictionary, candidate: NarrativeCaptionLedge
 		_marker_hold.live_history = history
 		_marker_hold.source_line = frontier.anchor.line_id
 		return {"ok": true, "value": {"pending": false}}
-	_caption_seek_frontier = frontier.duplicate()
+	frontier.make_read_only()
+	_caption_seek_frontier = frontier
 	_caption_seek_result = {"ok": true, "value": {"frontier": _caption_seek_frontier, "terminal": frontier.is_empty()}}
 	_caption_seek_queued = false
 	_marker_hold = {}

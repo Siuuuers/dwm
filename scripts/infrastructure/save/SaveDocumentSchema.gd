@@ -19,7 +19,7 @@ const AUTOSAVE_REASONS: Array[String] = ["automatic", "day_start", "ending", "pr
 const MIN_SLOT := 1
 const MAX_SLOT := 7
 
-static func load_current_document(raw: Dictionary) -> Dictionary:
+static func load_current_bundle(raw: Dictionary) -> Dictionary:
 	var version: Variant = raw.get("schema_version")
 	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != SCENE_DOCUMENT_VERSION:
 		return _fail(&"unsupported_save_format", "Only current Save9 files can be loaded")
@@ -30,9 +30,8 @@ static func load_current_document(raw: Dictionary) -> Dictionary:
 		return _fail(&"unsupported_save_format", "Only the current Run9 fields can be loaded")
 	var normalized := RUN_SNAPSHOT_SCHEMA.normalize_scene_content(snapshot, true)
 	if not normalized.ok: return normalized
-	var document := raw.duplicate()
-	document.current_snapshot = {"checkpoint_kind": raw.current_snapshot.checkpoint_kind, "snapshot": normalized.value}
-	return {"ok": true, "value": document}
+	if is_same(normalized.value, snapshot): return {"ok": true, "value": raw.current_snapshot}
+	return {"ok": true, "value": {"checkpoint_kind": raw.current_snapshot.checkpoint_kind, "snapshot": normalized.value}}
 
 static func _has_current_document_keys(document: Dictionary) -> bool:
 	return RUN_SNAPSHOT_SCHEMA._scene_keys(document, SCENE_DOCUMENT_KEYS + ["saved_time"] if document.has("saved_time") else SCENE_DOCUMENT_KEYS)
@@ -59,13 +58,11 @@ static func admit_document(raw: Dictionary, expected_locator: Dictionary) -> Dic
 			return _fail(&"invalid_document_shape", "snapshot bundle must contain a snapshot")
 		var normalized := RUN_SNAPSHOT_SCHEMA.normalize_scene_content(bundle.snapshot)
 		if not normalized.ok: return normalized
-		var result: Dictionary = bundle.duplicate()
-		result.snapshot = normalized.value
-		bundles[index] = result
-	var admitted := raw.duplicate()
-	admitted.current_snapshot = bundles.pop_front()
-	admitted.recovery_journal = bundles
-	var validated := _validate_document(admitted, [], false, {}, true)
+		if not RUN_SNAPSHOT_SCHEMA._scene_keys(bundle, ["checkpoint_kind", "snapshot"]):
+			return _fail(&"invalid_bundle_shape", "bundle must have exactly checkpoint_kind and snapshot")
+		if not is_same(bundle.snapshot, normalized.value):
+			bundles[index] = {"checkpoint_kind": bundle.checkpoint_kind, "snapshot": normalized.value}
+	var validated := _validate_document(raw, [], false, {}, bundles)
 	if not validated.get("ok", false): return validated
 	var document: Dictionary = validated["value"]["candidate"]
 	if document.kind != expected_locator.kind or document.slot_id != expected_locator.slot_id:
@@ -123,12 +120,6 @@ static func build(
 static func validate_scene_new_run_candidate(document: Dictionary, allocation_candidate: Dictionary,
 		profile_material: Dictionary, bundle: Dictionary, issuer: Object,
 		acknowledged_checkpoint: Dictionary) -> Dictionary:
-	document = document.duplicate()
-	var display_time := normalize_optional_saved_time(document.get("saved_time"))
-	document.erase("saved_time")
-	if not display_time.is_empty(): document["saved_time"] = display_time
-	var primitive := RUN_SNAPSHOT_SCHEMA.validate_primitive_tree(document)
-	if not primitive.ok: return primitive
 	if not _has_current_document_keys(document) \
 			or typeof(document.schema_version) != TYPE_INT or document.schema_version != SCENE_DOCUMENT_VERSION \
 			or document.kind != "autosave" or document.slot_id != null \
@@ -155,8 +146,9 @@ static func _validate_outgoing_document_proofs(document: Dictionary, proven_jour
 	return validate_outgoing(document, proven_journal, profile)
 
 static func _validate_document(document: Dictionary, proven_journal: Array,
-		use_proven_journal: bool, profile: Dictionary = {}, owned_normalized: bool = false) -> Dictionary:
-	var type_guard := _validate_initial_types_before_normalization(document)
+		use_proven_journal: bool, profile: Dictionary = {}, admitted_bundles: Array = []) -> Dictionary:
+	var admitted := not admitted_bundles.is_empty()
+	var type_guard := _validate_initial_types_before_normalization(document, admitted_bundles)
 	if not type_guard.ok: return type_guard
 	if use_proven_journal:
 		for proof: Variant in proven_journal:
@@ -165,12 +157,17 @@ static func _validate_document(document: Dictionary, proven_journal: Array,
 			if not proof_guard.ok: return proof_guard
 	var tick := Time.get_ticks_usec() if not profile.is_empty() else 0
 	var candidate := {}
+	var admitted_current: Dictionary = admitted_bundles.pop_front() if admitted else {}
 	for key: Variant in document:
 		if key == "saved_time":
 			var display_time := normalize_optional_saved_time(document[key])
 			if not display_time.is_empty(): candidate[key] = display_time
 			continue
-		if key == "current_snapshot" or ((use_proven_journal or owned_normalized) and key == "recovery_journal"):
+		if admitted and key == "current_snapshot":
+			candidate[key] = admitted_current
+		elif admitted and key == "recovery_journal":
+			candidate[key] = admitted_bundles
+		elif key == "current_snapshot" or (use_proven_journal and key == "recovery_journal"):
 			candidate[key] = document[key]
 		else:
 			candidate[key] = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(document[key])
@@ -190,7 +187,7 @@ static func _validate_document(document: Dictionary, proven_journal: Array,
 		return _fail(&"invalid_document_shape", "current_snapshot must be an object")
 	tick = _profile_phase(profile, "outgoing_schema_shape_us", tick)
 	var current_bundle: Dictionary = candidate["current_snapshot"]
-	var bundle_result := _validate_bundle(current_bundle, {}, owned_normalized)
+	var bundle_result := _validate_bundle(current_bundle, {}, admitted)
 	tick = _profile_phase(profile, "outgoing_schema_validate_current_us", tick)
 	if not bundle_result.get("ok", false):
 		return bundle_result
@@ -225,9 +222,10 @@ static func _validate_document(document: Dictionary, proven_journal: Array,
 	if not scene_error.is_empty(): return _fail(&"invalid_recovery_journal", scene_error)
 	return {"ok": true, "code": &"ok", "value": {"candidate": candidate}}
 
-static func _validate_initial_types_before_normalization(document: Dictionary) -> Dictionary:
-	var bundles: Array = [document.get("current_snapshot")]
-	if document.get("recovery_journal") is Array: bundles.append_array(document.recovery_journal)
+static func _validate_initial_types_before_normalization(document: Dictionary, bundles: Array = []) -> Dictionary:
+	if bundles.is_empty():
+		bundles = [document.get("current_snapshot")]
+		if document.get("recovery_journal") is Array: bundles.append_array(document.recovery_journal)
 	for bundle: Variant in bundles:
 		if not bundle is Dictionary or not bundle.get("snapshot") is Dictionary: continue
 		if not RUN_SNAPSHOT_SCHEMA._scene_has_initial_admission(bundle.snapshot): continue

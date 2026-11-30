@@ -205,7 +205,7 @@ func _commit_prepared_scene_restore(prepared: Dictionary) -> Dictionary:
 	var plan: Dictionary = _scene_restore_preparations[token]
 	var operation_id := "scene_load:" + token
 	_scene_restore_preparations.erase(token)
-	_completed_scene_restore.clear()
+	_completed_scene_restore = {}
 	return _run_scene_restore_transaction(plan.participant_plans, plan.journal_seed,
 		str(plan.route_id), str(plan.checkpoint_id), operation_id, false)
 
@@ -296,11 +296,8 @@ func _prepare_scene_new_run_plans(snapshot: Dictionary) -> Dictionary:
 	var narrative: Dictionary = _restore_participants.narrative.prepare_scene_new_run(snapshot, _scene_new_run_bundle, self)
 	if not narrative.get("ok", false): return narrative
 	var plans := {"run": run.value.run_plan, "profile": profile.value.profile_plan, "narrative": narrative.value.narrative_plan}
-	var audio_snapshot := snapshot
-	if snapshot.scene.has("music_plan_id") and _scene_new_run_bundle.get("audio_catalogue", {}).get("schema_version") == 3:
-		audio_snapshot = {"scene": snapshot.scene.duplicate()}
-		audio_snapshot.scene.erase("music_plan_id")
-	var audio_context := RUN_SNAPSHOT_SCHEMA.derive_scene_audio_context(audio_snapshot, _scene_new_run_bundle)
+	var audio_context := RUN_SNAPSHOT_SCHEMA.derive_scene_audio_context(snapshot, _scene_new_run_bundle,
+		_scene_new_run_bundle.get("audio_catalogue", {}).get("schema_version") != 3)
 	if not audio_context.ok: return audio_context
 	var inputs := {"desktop_consequence": {"state": snapshot.desktop.consequence},
 		"desktop_board": {"state": snapshot.desktop.board, "schema_version": 9},
@@ -476,7 +473,8 @@ func _fatal_transaction_recovery(source: String, raw_diagnostics: Array) -> Dict
 	var diagnostics: Array = []
 	for diagnostic: Dictionary in raw_diagnostics:
 		var result: Variant = diagnostic.get("result")
-		if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL and not result.ok:
+		if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL and not result.ok \
+				and not result.has_all(["message", "details"]):
 			diagnostic = diagnostic.merged({"result": result.merged({"message": "", "details": {}})}, true)
 		diagnostics.append(diagnostic)
 	var already_retained := false
@@ -890,7 +888,7 @@ func _capture_backup_inputs() -> Dictionary:
 		return raw
 	if not raw.get("value") is Dictionary:
 		return _fail(&"invalid_backup_capture", "Capture inputs are required")
-	var inputs: Dictionary = raw["value"].duplicate()
+	var inputs: Dictionary = raw["value"]
 	var shape_error := _validate_checkpoint_inputs(inputs)
 	if shape_error != "":
 		return _fail(&"invalid_backup_capture", shape_error)
@@ -899,9 +897,6 @@ func _capture_backup_inputs() -> Dictionary:
 			or typeof(inputs["active_app_id"]) not in [TYPE_NIL, TYPE_STRING, TYPE_STRING_NAME] \
 			or not inputs["content_version"] is int:
 		return _fail(&"invalid_backup_capture", "Capture context types are invalid")
-	inputs["route_id"] = str(inputs["route_id"])
-	if inputs["active_app_id"] != null:
-		inputs["active_app_id"] = str(inputs["active_app_id"])
 	var narrative: Dictionary = inputs.dialogic_checkpoint
 	if inputs.route_id != "scene" or inputs.active_app_id != null or not inputs.snapshot_input.has("scene") \
 			or inputs.snapshot_input.lifecycle.get("state") != "PLAYING" \
@@ -1156,16 +1151,16 @@ func _prepare_restore_content(locator: Dictionary, expected_revision: String) ->
 	if not parsed.get("ok", false):
 		return _fail(&"corrupt_save_document", relative_path)
 
-	var admitted: Dictionary = SAVE_DOCUMENT_SCHEMA.load_current_document(parsed["value"])
+	var admitted: Dictionary = SAVE_DOCUMENT_SCHEMA.load_current_bundle(parsed["value"])
 	if not admitted.get("ok", false):
 		return admitted
-	return _prepare_restore_document(locator, admitted.value)
+	return _prepare_restore_bundle(locator, admitted.value)
 
-func _prepare_restore_document(locator: Dictionary, document: Dictionary) -> Dictionary:
+func _prepare_restore_bundle(locator: Dictionary, bundle: Dictionary) -> Dictionary:
 	var profile := _save_load_profile_begin("restore_prepare", "", locator)
 	if _restore_participants.is_empty():
 		return _save_load_profile_finish(profile, _fail(&"TRANSACTION_PARTICIPANTS_NOT_CONFIGURED", ""))
-	var result := _prepare_bundle_with_all_participants(document.current_snapshot)
+	var result := _prepare_bundle_with_all_participants(bundle)
 	_save_load_profile_phase(profile, "participant_prepare_us")
 	if result.ok:
 		result = {"ok": true, "code": &"ok", "value": {"prepared": result.value}}
@@ -1319,7 +1314,7 @@ func retry_scene_activation(transaction_id: String) -> Dictionary:
 func capture_scene_restore_activation(transaction_id: String) -> Dictionary:
 	if _completed_scene_restore.get("transaction_id") != transaction_id:
 		return _fail(&"scene_restore_not_activated", "Load has not reached live-session readiness")
-	return {"ok": true, "transaction_id": transaction_id, "value": _completed_scene_restore.duplicate()}
+	return {"ok": true, "transaction_id": transaction_id, "value": _completed_scene_restore}
 
 func _run_scene_restore_transaction(plans: Dictionary, journal_candidate: Dictionary,
 		route_id: String, checkpoint_id: String, operation_id: String, creating: bool) -> Dictionary:
@@ -1352,7 +1347,6 @@ func _run_scene_restore_transaction(plans: Dictionary, journal_candidate: Dictio
 	for key: String in participants:
 		var plan: Dictionary = plans[key]
 		if key == "narrative":
-			plan = plan.duplicate()
 			plan["route_ready_token"] = route_token
 			plan["scene_restore_operation_id"] = operation_id
 			plan["read_only_restore"] = not creating
@@ -1463,7 +1457,8 @@ func _drive_scene_restore_activation_owned() -> Dictionary:
 	var destination := {"transaction_id": operation_id, "checkpoint_id": completed.checkpoint_id,
 		"route_id": completed.route_id}
 	if activation_owner == &"restore":
-		_completed_scene_restore = destination.duplicate()
+		destination.make_read_only()
+		_completed_scene_restore = destination
 	else:
 		var released := _release_new_run_custody()
 		if not released.get("ok", false): return released
@@ -1496,7 +1491,8 @@ func configure_scene_restore_participants(participants: Dictionary) -> Dictionar
 		var prepare_method: String = {"run": "_prepare_admitted_snapshot", "narrative": "prepare_scene_load"}.get(key, "prepare")
 		for method: String in [prepare_method, "capture", "apply_silent", "rollback_silent", "finalize"]:
 			if not participants[key].has_method(method): return _fail(&"invalid_restore_participants", key + "." + method)
-	_restore_participants = participants.duplicate()
+	participants.make_read_only()
+	_restore_participants = participants
 	return {"ok": true}
 
 func capture_committed_scene_creation(transaction_id: String) -> Dictionary:

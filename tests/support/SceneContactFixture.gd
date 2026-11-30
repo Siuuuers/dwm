@@ -74,11 +74,11 @@ func capture_scene_contact_context() -> Dictionary:
 	context.make_read_only()
 	return {"ok": true, "value": context}
 
-func preview_open_contact(friend_id: String, id: String, proof: Dictionary) -> Dictionary:
-	return STATE.prepare_scene_read(contacts, friend_id, id, proof, capture_scene_contact_context().value, issuer)
-
-func open_contact(friend_id: String, id: String, proof: Dictionary) -> Dictionary:
-	return commit_candidate(preview_open_contact(friend_id, id, proof))
+func open_contact(friend_id: String, id: String, proof: Dictionary, admit: Callable) -> Dictionary:
+	var prepared := STATE.prepare_scene_read(contacts, friend_id, id, proof, capture_scene_contact_context().value, issuer)
+	if not prepared.ok: return prepared
+	var checked: Dictionary = admit.call(prepared)
+	return commit_candidate(prepared) if checked.ok else checked
 
 func validate_live_session(session: Variant) -> Dictionary:
 	if live_validation_hook.is_valid():

@@ -174,6 +174,14 @@ func test_duplicate_echo_and_simultaneous_sources_toggle_once_until_all_release(
 	_tap(KEY_F)
 	assert_eq(_modes, [&"flag", &"reveal"])
 
+func test_unmapped_key_held_after_focus_does_not_latch_toggle() -> void:
+	await _mount()
+	_key(KEY_G, true)
+	_tap(KEY_F)
+	_tap(KEY_F)
+	assert_eq(_modes, [&"flag", &"reveal"])
+	_key(KEY_G, false)
+
 func test_held_contact_rebound_to_toggle_requires_its_own_release() -> void:
 	await _mount()
 	_key(KEY_G, true)
@@ -208,7 +216,7 @@ func test_sheet_disabled_processing_cannot_replay_contact_on_return() -> void:
 	await _mount()
 	_grid.process_mode = Node.PROCESS_MODE_DISABLED
 	_key(KEY_F, true)
-	assert_false(_input.get_physical_contacts().is_empty(), "ALWAYS input owner observes the sheet-held key")
+	assert_gt(_input.get_held_contact_count(), 0, "ALWAYS input owner observes the sheet-held key")
 	assert_true(_modes.is_empty())
 	_grid.process_mode = Node.PROCESS_MODE_INHERIT
 	assert_true(_grid.focus_cell(2))

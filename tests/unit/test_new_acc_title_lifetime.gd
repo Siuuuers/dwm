@@ -76,7 +76,7 @@ func before_each() -> void:
 	source.add_child(profile)
 	save_owner = NewAccOwner.new()
 	menu = MENU.instantiate()
-	menu.configure_settings_services({"profile": profile, "localization": locale})
+	preload("res://tests/support/TitleSettingsServices.gd").configure(menu, {"profile": profile, "localization": locale})
 	menu.configure_new_acc_owner(save_owner)
 	source.add_child(menu)
 	for frame in 3: await get_tree().process_frame

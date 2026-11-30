@@ -52,7 +52,7 @@ var _foreground := true
 var _close_touch: Dictionary = {}
 var _touch_id := -1
 var _back_contact := ""
-var _blocked_contacts: Dictionary = {}
+var _blocked_through := 0
 var _input_owner: Node
 var _roles: Dictionary = {}
 var _text_percent := 100
@@ -115,7 +115,7 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
 			or not is_instance_valid(localization) or not is_instance_valid(input_owner): return false
 	for method: String in ["has_key", "t", "get_locale"]:
 		if not localization.has_method(method): return false
-	for method: String in ["get_physical_contacts", "get_physical_contact_id", "observe_physical_contact"]:
+	for method: String in ["get_contact_generation", "has_held_contact_through", "get_held_contact_count", "get_physical_contact_id", "observe_physical_contact"]:
 		if not input_owner.has_method(method): return false
 	for key: String in ["witnessed.transport.history", "button.close"]:
 		if localization.call("has_key", key) != true: return false
@@ -148,8 +148,9 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
 	var plane := _plate(_roles[&"current"], Color.TRANSPARENT)
 	plane.set_content_margin_all(16)
 	reading_scroll.add_theme_stylebox_override(&"panel", plane)
+	var close_plate := _plate(_roles[&"field"], _roles[&"rule"])
 	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
-		close_button.add_theme_stylebox_override(state, _plate(_roles[&"field"], _roles[&"rule"]))
+		close_button.add_theme_stylebox_override(state, close_plate)
 	close_button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_disabled_color"]:
 		close_button.add_theme_color_override(state, _roles[&"text"])
@@ -171,7 +172,7 @@ func present(captions: Array) -> bool:
 			rows.append({"text": caption.text, "content_locale": caption.get("content_locale", close_button.language),
 				"secondary_text": caption.get("secondary_text", ""), "secondary_locale": caption.get("secondary_locale", "")})
 		else: return false
-	_captions.clear()
+	_captions = []
 	for child: Node in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -221,7 +222,7 @@ func set_interactive(enabled: bool) -> void:
 	_back_contact = ""
 	_touch_id = -1
 	_close_touch.clear()
-	_blocked_contacts = _input_owner.get_physical_contacts() if is_instance_valid(_input_owner) else {}
+	_blocked_through = _input_owner.get_contact_generation() if is_instance_valid(_input_owner) and _input_owner.get_held_contact_count() > 0 else 0
 	if is_instance_valid(close_button):
 		close_button.disabled = not enabled
 		close_button.set_pressed_no_signal(false)
@@ -235,14 +236,15 @@ func dismiss() -> void:
 	_active = false
 	set_interactive(false)
 	hide()
-	_captions.clear()
+	_captions = []
 	queue_accessibility_update()
 
 func get_captions() -> Array[String]:
-	return _captions.duplicate()
+	_captions.make_read_only()
+	return _captions
 
 func _is_admitted() -> bool:
-	return _active and _interactive and _foreground and _blocked_contacts.is_empty() and is_visible_in_tree() and _admission.is_valid() and _admission.call() == true
+	return _active and _interactive and _foreground and _blocked_through == 0 and is_visible_in_tree() and _admission.is_valid() and _admission.call() == true
 
 func _request_close() -> void:
 	if _is_admitted(): close_requested.emit()
@@ -250,16 +252,18 @@ func _request_close() -> void:
 func _input(event: InputEvent) -> void:
 	if not _active or not is_visible_in_tree(): return
 	_input_owner.observe_physical_contact(event)
-	var contacts: Dictionary = _input_owner.get_physical_contacts()
-	for id: String in _blocked_contacts.keys():
-		if contacts.get(id) != _blocked_contacts[id]: _blocked_contacts.erase(id)
-	if not _is_admitted() or not _blocked_contacts.is_empty():
+	if _blocked_through > 0:
+		if _input_owner.has_held_contact_through(_blocked_through):
+			get_viewport().set_input_as_handled()
+			return
+		_blocked_through = 0
+	if not _is_admitted():
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
 		get_viewport().set_input_as_handled()
 		return
-	if contacts.size() > 1:
+	if _input_owner.get_held_contact_count() > 1:
 		_back_contact = ""
 		_close_touch.clear()
 		close_button.set_pressed_no_signal(false)
@@ -267,7 +271,7 @@ func _input(event: InputEvent) -> void:
 		var local: Vector2 = close_button.get_global_transform_with_canvas().affine_inverse() * event.position
 		var inside := Rect2(Vector2.ZERO, close_button.size).has_point(local)
 		if event.pressed and inside:
-			if contacts.size() == 1 and not event.canceled and not event.double_tap:
+			if _input_owner.get_held_contact_count() == 1 and not event.canceled and not event.double_tap:
 				_close_touch = {"index": event.index, "position": event.position, "started": Time.get_ticks_msec()}
 				close_button.set_pressed_no_signal(true)
 			get_viewport().set_input_as_handled()

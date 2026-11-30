@@ -14,23 +14,22 @@ class FailColdRereadFiles extends "res://tests/support/FakeFileOps.gd":
 			if final_reads == 2: fail_after(operation_count() + 1)
 		return super.read_bytes(path)
 
-func before_each() -> void:
-	fixture = autofree(FIXTURE.new())
+func before_all() -> void:
+	fixture = FIXTURE.new()
+	add_child(fixture)
 	fixture.gut = gut
+	fixture.before_all()
 
-func _inputs(wired: Dictionary, money: int) -> Dictionary:
-	var snapshot: Dictionary = wired.snapshot.duplicate(true)
-	snapshot["gameplay"]["money"] = money
-	var input := {}
-	for key: String in ["lifecycle", "gameplay", "contacts", "committed_schedule", "dating",
-		"applied_effect_transaction_ids", "applied_variable_transaction_ids", "desktop", "schedule_view", "command_receipts"]:
-		input[key] = snapshot[key]
-	return {"snapshot_input": input, "dialogic_checkpoint": {}, "route_id": "main",
-		"active_app_id": snapshot.active_app_id, "audio_context": snapshot.audio_context,
-		"content_version": snapshot.content_version}
+func after_all() -> void:
+	fixture.after_all()
+	fixture.free()
 
 func _prepare(wired: Dictionary, money: int) -> Dictionary:
-	return wired.port.prepare(_inputs(wired, money), &"post_result", {"kind": &"autosave", "reason": &"automatic"})
+	var inputs: Dictionary = fixture._scene_fixture.checkpoint_inputs
+	var snapshot: Dictionary = inputs.snapshot_input
+	var changed := snapshot.merged({"gameplay": snapshot.gameplay.merged({"money": money}, true)}, true)
+	return wired.port.prepare(inputs.merged({"snapshot_input": changed}, true), &"post_result",
+		{"kind": &"autosave", "reason": &"automatic"})
 
 func _saved() -> Dictionary:
 	var wired: Dictionary = fixture._wired()

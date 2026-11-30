@@ -85,13 +85,18 @@ func test_committed_typography_refresh_is_scoped_and_keeps_controls_live() -> vo
 			assert_true(_profile.set_preference(&"preferences.accessibility.text_size", percent).get("ok", false))
 			assert_same(computer.get_theme_font("font"), TYPOGRAPHY.font("ja", percent, style))
 			assert_eq(computer.get_theme_font_size("font_size"), TYPOGRAPHY.font_size("ja", percent, 24, style))
-			assert_same(_host.get_node("SceneControlsLayer/Surface/ThoughtOptions").theme.default_font, TYPOGRAPHY.story_font("ja", percent, style))
+			_host._refresh_thought_options({"opportunity_id": "Day2.threshold",
+				"options": [{"choice_id": "stay", "text": "Go back to the table and ask her to stay."}]})
+			var choice: Button = _host.get_node("SceneControlsLayer/Surface/ThoughtOptions/Options").get_child(0)
+			assert_same(choice.get_theme_font("font"), TYPOGRAPHY.story_font("ja", percent, style))
+			assert_eq(choice.get_theme_font_size("font_size"), computer.get_theme_font_size("font_size"))
 			assert_eq(mount.theme, mount_theme, "chrome does not install a Challenge theme")
 			assert_true(computer.has_focus())
 			assert_false(computer.disabled)
 	assert_eq(_calls, [], "font changes dispatch no action")
 	_button("CheckComputer").pressed.emit()
 	assert_eq(_calls, ["computer_open"], "action routing still works")
+	await get_tree().process_frame
 
 func test_freed_host_drops_subscriptions_and_replacement_projects_current_preferences() -> void:
 	var locale_connections: int = _locale.locale_changed.get_connections().size()

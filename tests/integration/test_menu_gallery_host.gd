@@ -99,7 +99,7 @@ func before_each() -> void:
 	_surface.gui_embed_subwindows = true
 	add_child(_surface)
 	_menu = MENU.instantiate()
-	_menu.configure_settings_services(_services())
+	preload("res://tests/support/TitleSettingsServices.gd").configure(_menu, _services())
 	_surface.add_child(_menu)
 	await _settle()
 

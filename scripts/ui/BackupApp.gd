@@ -63,7 +63,11 @@ var _run_palette: StringName = &"after_hours"
 var _day: Variant = 1
 var _scene_presentation := false
 var _pending_presentation := false
-var _ready_result := {"ok": false, "code": &"backup_unconfigured"}
+const UNCONFIGURED := {"ok": false, "code": &"backup_unconfigured"}
+var _ready_result := UNCONFIGURED:
+	set(value):
+		value.make_read_only()
+		_ready_result = value
 var _pending_token: Variant
 var _source_action := ""
 var _confirmation_kind := "none"
@@ -223,7 +227,7 @@ func configure_scene_backup(port: Object, localization: Object = null,
 		_font_style = candidate.font_style
 		theme = candidate.theme
 	_ready_result = {"ok": true}
-	return _ready_result.duplicate()
+	return _ready_result
 
 func configure_backup(port: Object, localization: Object = null, profile: Object = null,
 		palette: StringName = &"after_hours", day: int = 1,
@@ -268,7 +272,7 @@ func configure_run_presentation(palette: StringName, day: int) -> Dictionary:
 	return {"ok": true}
 
 func get_desktop_ready_result() -> Dictionary:
-	return _ready_result.duplicate()
+	return _ready_result
 
 func configure_desktop_home(home: Button) -> void:
 	_home = home
@@ -326,7 +330,7 @@ func refresh_view() -> Dictionary:
 	if next.is_empty():
 		_projection_failure()
 		last_result = {"ok": false, "code": &"invalid_backup_projection"}
-		return last_result.duplicate()
+		return last_result
 	_adopt_projection(next, revision)
 	last_result = {"ok": true}
 	if _recovering:

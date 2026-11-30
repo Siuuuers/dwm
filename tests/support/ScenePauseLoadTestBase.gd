@@ -40,7 +40,7 @@ func before_each() -> void:
 		return
 	OS.set_environment("DWM_TEST_ROOT", prior_root.path_join("scene_pause_%d" % sequence))
 	fixture = FIXTURE.new()
-	var checked: Dictionary = await fixture.setup_pause(get_tree())
+	var checked: Dictionary = await fixture.setup_pause(get_tree(), Callable(self, "_capture_scene_inputs"))
 	fixture_ready = checked.get("ok", false)
 	assert_true(fixture_ready, str(checked))
 	if fixture_ready:

@@ -302,7 +302,7 @@ func test_semantic_restore_is_silent_and_rollback_preserves_exact_runtime() -> v
 		"The restored semantic record agrees with the restored stream")
 	assert_eq(_port.operations.size(), operations, "An unchanged context never restarts the old stream")
 	assert_true(_manager.set_music_context("hospital").get("ok", false))
-	assert_eq(_manager._active_players[&"music"], &"MusicA",
+	assert_eq(_manager._music_player, &"MusicA",
 		"The next fade selects the player opposite the original MusicB")
 	assert_same(_port.players[&"MusicB"].stream, backup.runtime.players[&"MusicB"].stream)
 	assert_eq(_port.players[&"MusicB"].playback_position, 37.25)
@@ -410,4 +410,4 @@ func test_restore_rejects_non_json_context_and_malformed_audio_preferences() -> 
 func test_runtime_audio_context_is_not_run_save_state() -> void:
 	var game: Node = autofree(preload("res://autoload/GameState.gd").new())
 	game.reset_game()
-	assert_false(game.to_save_dict().has("audio_state"))
+	assert_false(game.capture_run_gameplay().has("audio_state"))

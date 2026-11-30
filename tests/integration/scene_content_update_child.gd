@@ -45,24 +45,10 @@ func _assert_gameplay_preserved(before: Dictionary) -> void:
 		else:
 			assert_eq(after[key], before[key], "preserved saved gameplay: " + key)
 
-func _click_open_computer(host: Control) -> Array:
-	var action: Callable = host._actions.computer_open
-	var observed: Array = []
-	# Observe the real callback result; the native click and actual Bootstrap
-	# owner still perform the entire action and return their own acknowledgement.
-	host._actions.computer_open = func() -> Dictionary:
-		var result: Dictionary = await action.call()
-		observed.append(result.duplicate(true))
-		return result
-	await _click(_controls(host, "CheckComputer"))
-	host._actions.computer_open = action
-	return observed
-
 func _open_board() -> Control:
 	var host: Control = get_tree().current_scene
-	var observed: Array = await _click_open_computer(host)
-	assert_true(host.is_computer_open(), "native CheckComputer opens restored board; action=" + str(observed)
-		+ "; busy=" + str(host._busy) + "; command=" + str(game.capture_scene_challenge_command()))
+	await _click(_controls(host, "CheckComputer"))
+	assert_true(host.is_computer_open(), "native CheckComputer opens restored board; busy=" + str(host._busy) + "; command=" + str(game.capture_scene_challenge_command()))
 	if not host.is_computer_open():
 		await _screenshot("content-update-board-open-refused")
 		return null
@@ -350,10 +336,10 @@ func _verify_board_continuation(proof: Dictionary) -> bool:
 		host.get_challenge_mount().child_entered_tree.connect(func(child: Node):
 			if child.has_signal("presentation_failed"):
 				child.presentation_failed.connect(func(code: StringName): failures.append(String(code))))
-		var opened: Array = await _click_open_computer(host)
+		await _click(_controls(host, "CheckComputer"))
 		if not await _wait_line(UPDATE.line("update.b", "following")):
 			var panel: Node = host.get_challenge_mount().get_node_or_null("SceneChallengePanel")
-			var diagnostic := {"open_result": opened, "presentation_failures": failures, "computer_open": host.is_computer_open(),
+			var diagnostic := {"presentation_failures": failures, "computer_open": host.is_computer_open(),
 				"caption_held": bridge.is_computer_caption_held(), "current_command": game.capture_scene_challenge_command(),
 				"panel_phase": panel.public_view.get("phase") if panel != null else null,
 				"panel_command": panel._command if panel != null else {},

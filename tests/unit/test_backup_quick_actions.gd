@@ -18,12 +18,10 @@ class RestoreFixture extends "res://autoload/SaveManager.gd":
 		if not read.get("ok", false): return read
 		var parsed: Dictionary = STRICT_JSON.parse_object(str(read["value"]))
 		if not parsed.get("ok", false): return parsed
-		return _prepare_restore_document(locator, parsed["value"])
-	func _prepare_restore_document(_locator: Dictionary, document: Dictionary) -> Dictionary:
 		restore_prepares += 1
 		if restore_unavailable:
 			return {"ok": false, "code": restore_failure_code}
-		var bundle: Dictionary = document["current_snapshot"].duplicate(true)
+		var bundle: Dictionary = parsed.value.current_snapshot
 		return {"ok": true, "value": {"prepared": {
 			"bundle": bundle, "checkpoint_id": bundle["snapshot"]["checkpoint_id"]}}}
 	func commit_prepared_restore(_prepared: Dictionary) -> Dictionary:
@@ -54,9 +52,7 @@ class QuickWriteProbe extends "res://tests/support/ManualSaveWitnessPort.gd":
 		if not read.get("ok", false): return read
 		var parsed: Dictionary = STRICT_JSON.parse_object(str(read["value"]))
 		if not parsed.get("ok", false): return parsed
-		return _prepare_restore_document(locator, parsed["value"])
-	func _prepare_restore_document(_locator: Dictionary, document: Dictionary) -> Dictionary:
-		var bundle: Dictionary = document["current_snapshot"].duplicate(true)
+		var bundle: Dictionary = parsed.value.current_snapshot
 		return {"ok": true, "value": {"prepared": {
 			"bundle": bundle, "checkpoint_id": bundle["snapshot"]["checkpoint_id"]}}}
 	func commit_prepared_restore(_prepared: Dictionary) -> Dictionary:

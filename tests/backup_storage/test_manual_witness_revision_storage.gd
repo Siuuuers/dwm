@@ -36,6 +36,7 @@ func _check(condition: bool, label: String) -> bool:
 	return condition
 
 func _run() -> void:
+	await process_frame
 	scope.install(true)
 	scene_fixture = preload("res://tests/support/SceneRunSaveFixture.gd").new()
 	var setup: Dictionary = scene_fixture.setup(self)

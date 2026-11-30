@@ -75,7 +75,7 @@ func _configure_target() -> void:
 	var profile := FIXTURE.Profile.new()
 	add_child(locale)
 	add_child(profile)
-	prepared_node.configure_settings_services({"localization": locale, "profile": profile})
+	preload("res://tests/support/TitleSettingsServices.gd").configure(prepared_node, {"localization": locale, "profile": profile})
 	# Service lifetimes extend past the prepared Menu; tests own them.
 	services.assign([locale, profile])
 

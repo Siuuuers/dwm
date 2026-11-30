@@ -69,7 +69,7 @@ func _run() -> void:
 	_check(_locale.present("en"), "real locale catalog")
 	_owner = NewAccOwner.new()
 	_menu = MENU.instantiate()
-	_menu.configure_settings_services({"profile":_profile,"localization":_locale})
+	preload("res://tests/support/TitleSettingsServices.gd").configure(_menu, {"profile":_profile,"localization":_locale})
 	_menu.configure_new_acc_owner(_owner)
 	_view.add_child(_menu)
 	await _frames()
@@ -180,7 +180,7 @@ func _startup_sample(language: String, percent: int) -> void:
 	_view.add_child(startup)
 	_menu = MENU.instantiate()
 	_menu.set_script(SAFE_MENU)
-	_menu.configure_settings_services({"profile":_profile,"localization":_locale})
+	preload("res://tests/support/TitleSettingsServices.gd").configure(_menu, {"profile":_profile,"localization":_locale})
 	_menu.startup_owner = startup
 	_menu.configure_new_acc_owner(_owner)
 	_view.add_child(_menu)

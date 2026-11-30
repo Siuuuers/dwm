@@ -83,8 +83,7 @@ func capture_presentation_state() -> Dictionary:
 	var target_result := _resolve_target()
 	if not target_result.get("ok", false):
 		return target_result
-	var theme_copy: Theme = _target.theme.duplicate() as Theme if _target.theme != null else null
-	return _success({"theme": theme_copy, "layout_direction": _target.layout_direction,
+	return _success({"theme": _target.theme, "layout_direction": _target.layout_direction,
 		"project_font": _project_font, "locale_font_active": _locale_font_active})
 
 
@@ -94,7 +93,7 @@ func apply_presentation_silent(plan: Dictionary) -> Dictionary:
 		return target_result
 	if not plan.has_all(["theme", "layout_direction"]) or not plan["theme"] is Theme:
 		return _fail(&"invalid_presentation_plan")
-	_target.theme = (plan["theme"] as Theme).duplicate()
+	_target.theme = plan["theme"]
 	_target.layout_direction = int(plan["layout_direction"]) as Control.LayoutDirection
 	_project_font = plan.get("project_font")
 	_locale_font_active = bool(plan.get("locale_font_active", false))
@@ -108,7 +107,7 @@ func rollback_presentation_silent(backup: Dictionary) -> Dictionary:
 	var value: Dictionary = backup.get("value", backup)
 	if not value.has_all(["theme", "layout_direction"]):
 		return _fail(&"invalid_presentation_backup")
-	_target.theme = (value["theme"] as Theme).duplicate() if value["theme"] != null else null
+	_target.theme = value["theme"]
 	_target.layout_direction = int(value["layout_direction"]) as Control.LayoutDirection
 	_project_font = value.get("project_font")
 	_locale_font_active = bool(value.get("locale_font_active", false))

@@ -118,12 +118,12 @@ func create_parallel_tween(channel_id: StringName, tracks: Array[Dictionary], du
 		var player: AudioStreamPlayer = _players.get(track["player_id"])
 		if player == null:
 			return _failure(&"invalid_audio_runtime")
-		var retained := track.duplicate()
+		var retained := track
 		if resume_from_current:
-			retained["from_db"] = player.volume_db
+			retained = track.merged({"from_db": player.volume_db}, true)
 		else:
 			player.volume_db = float(track.get("from_db", player.volume_db))
-		retained.make_read_only()
+		if not retained.is_read_only(): retained.make_read_only()
 		retained_tracks.append(retained)
 		tween.tween_property(player, "volume_db", float(track["to_db"]), duration)
 	tween.chain().tween_callback(func() -> void: _complete_tween(channel_id))

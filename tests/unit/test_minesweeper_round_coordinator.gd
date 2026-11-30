@@ -470,7 +470,7 @@ func test_debug_preparation_retry_uses_the_original_request_after_a_busy_gate() 
 	assert_eq(_coordinator.begin_debug_preparation(request).code, &"TRANSACTION_ACTIVE")
 	_consequence_gate.release(&"causal_transaction", held.value.token)
 	var context := _coordinator.get_preparation_context()
-	context.value.identity.app_round_ordinal += 1
+	assert_true(context.value.identity.is_read_only())
 	assert_eq(_coordinator.get_preparation_context().value.identity, identity)
 	request.expected_revision = 1
 	assert_eq(_coordinator.begin_debug_preparation(request).code, &"debug_retry_required")

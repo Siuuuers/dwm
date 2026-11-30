@@ -113,7 +113,7 @@ func test_real_run_receipts_reach_sheet_without_claiming_or_changing_save_state(
 	var state := GAME_STATE.new()
 	state.reset_game()
 	state.check_and_claim_minesweeper_task_rewards({"task_ids":["complete_beginner","complete_intermediate","complete_expert"]})
-	var before: Dictionary = state.to_save_dict().duplicate(true)
+	var before: Dictionary = state.capture_run_gameplay()
 	var sheet := _sheet()
 	sheet.set_scroll(999)
 	var query: Dictionary = ASSIGNMENTS.from_sources(state,CATALOG.new())
@@ -121,7 +121,7 @@ func test_real_run_receipts_reach_sheet_without_claiming_or_changing_save_state(
 	assert_true(sheet.present_assignments(query.value))
 	assert_eq(sheet.rows[8].accessibility_name,"Complete all three tiers — Claimed")
 	sheet.rows[8].grab_focus()
-	assert_eq(state.to_save_dict(),before)
+	assert_eq(state.capture_run_gameplay(),before)
 	state.free()
 
 func test_rail_focus_and_clamped_scroll_survive_locale_scale_and_claims_rebuilds() -> void:

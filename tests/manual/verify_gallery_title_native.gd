@@ -77,7 +77,7 @@ func _run() -> void:
 		_finish()
 		return
 	_menu = MENU.instantiate()
-	_menu.configure_settings_services({"profile":_profile,"localization":_locale})
+	preload("res://tests/support/TitleSettingsServices.gd").configure(_menu, {"profile":_profile,"localization":_locale})
 	_view.add_child(_menu)
 	await _frames()
 	for locale: String in ["en","zh_CN","zh_HK"]:

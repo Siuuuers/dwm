@@ -4,60 +4,41 @@ const WEEK := preload("res://tools/authoring/AuthoredWeekRegistration.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const LIBRARY := preload("res://scripts/narrative/DialogueLibraryCatalogue.gd")
 const WITNESS := preload("res://scripts/profile/CaptionWitnessLedger.gd")
-const ART := preload("res://scripts/data/ArtManifest.gd")
+const SOURCE := preload("res://tools/authoring/DtlStorySource.gd")
 const STORY_TEXT := preload("res://scripts/localization/StoryLocalization.gd")
 const FIRST := "draft.first"
 const SECOND := "draft.second"
 const CHECKPOINT := "draft.checkpoint"
-const PLACEMENTS_PATH := "user://dialogue-library-authoring.json"
-const DTL := "label draft.first\nDraft caption. #id:draft.caption\n# self-talk\nDraft thought. #id:draft.thought\nRetained caption. #id:draft.retained\nreturn\nlabel draft.second\nLater draft. #id:draft.later\nreturn\n"
+const FIRST_GROUP := '# story passage {"id":"draft.checkpoint","title_key":"draft","requirements":{"all":[{"label":"choice"},{"any":[{"label":"won"},{"label":"clean"}]}]}}'
+const SECOND_GROUP := '# story passage {"id":"draft.checkpoint","title_key":"draft"}'
+const DTL := "label draft.first\n# story entry day=1 start\n" + FIRST_GROUP + "\n# checkpoint draft.checkpoint\nDraft caption. #id:draft.caption\n# self-talk\nDraft thought. #id:draft.thought\nRetained caption. #id:draft.retained\nreturn\nlabel draft.second\n# story entry day=1\n" + SECOND_GROUP + "\nLater draft. #id:draft.later\nreturn\n"
 
 func after_each() -> void:
 	assert_true(LIBRARY.configure([], [], {}).ok)
-	ART.reload_placements()
-	if FileAccess.file_exists(PLACEMENTS_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PLACEMENTS_PATH))
 
-func _compile(source: String = DTL, previous: Dictionary = {}) -> Dictionary:
+func _compile(text: String = DTL, previous: Dictionary = {}) -> Dictionary:
+	var discovered := SOURCE.prepare_texts({"library_titles": {"draft": {"en": "Replaceable draft"}, "later": {"en": "Later draft section"}},
+		"condition_labels": {"choice": {"en": "Choose to stay"}, "won": {"en": "Win the Challenge"},
+			"clean": {"en": "Finish without a mistake"}}}, {"res://draft.dtl": text})
+	assert_true(discovered.ok, str(discovered))
+	if not discovered.ok: return {}
 	var bundle := {"caption_registry": {"entries": []}}
 	var compiled := {}
 	for id: String in [FIRST, SECOND]:
-		var result: Dictionary = ADAPTER._compile_scene_programme_source(source, id, [FIRST, SECOND], [])
+		var result: Dictionary = ADAPTER._compile_scene_programme_source(text, id, [FIRST, SECOND], [])
 		assert_true(result.ok, str(result))
 		if not result.ok: return {}
 		compiled[id] = result.value
 		bundle.caption_registry.entries.append({"entry_id": id,
 			"lines": WEEK.caption_lines(result.value.events, previous)})
-	return {"bundle": bundle, "compiled": compiled}
-
-func _placements() -> Dictionary:
-	return {"schema_version": 1, "assets": {}, "scenes": {"draft.art": {}},
-		"presentation_checkpoints": {CHECKPOINT: {"scene_entry_id": "draft.art", "audio_plan_id": ""}},
-		"presentation_entries": {FIRST: [{"kind": "checkpoint", "id": CHECKPOINT}]},
-		"dialogue_library": {"condition_labels": {"choice": {"en": "Choose to stay"},
-			"won": {"en": "Win the Challenge"}, "clean": {"en": "Finish without a mistake"}},
-			"passages": [{"id": CHECKPOINT, "title": {"en": "Replaceable draft"}, "entries": [
-				{"entry_id": FIRST, "requirements": {"all": [{"label": "choice"},
-					{"any": [{"label": "won"}, {"label": "clean"}]}]}},
-				{"entry_id": SECOND}]}]}}
-
-func _load_placements(value: Dictionary) -> void:
-	var file := FileAccess.open(PLACEMENTS_PATH, FileAccess.WRITE)
-	assert_not_null(file)
-	if file == null: return
-	file.store_string(JSON.stringify(value))
-	file.close()
-	assert_true(ART.reload_placements(PLACEMENTS_PATH))
+	return {"source": discovered.value, "bundle": bundle, "compiled": compiled}
 
 func test_native_draft_expands_pairs_and_conditions_without_authoring_prose() -> void:
 	var native := _compile()
 	if native.is_empty(): return
-	var placements := _placements()
-	var before := placements.duplicate(true)
-	var generated: Dictionary = WEEK.prepare_dialogue_library(placements, native.bundle, native.compiled)
+	var generated: Dictionary = WEEK.prepare_dtl_library(native.source, native.bundle, native.compiled)
 	assert_true(generated.ok, str(generated))
 	if not generated.ok: return
-	assert_eq(placements, before, "export does not write text or identities into the author's grouping")
 	var rows: Array = generated.value.passages[0].entries
 	assert_eq(rows.map(func(row: Dictionary) -> String: return row.beat.line_id),
 		["draft.caption", "draft.thought", "draft.retained", "draft.later"])
@@ -77,8 +58,7 @@ func test_native_draft_expands_pairs_and_conditions_without_authoring_prose() ->
 func test_replacing_dtl_rebuilds_prose_and_exact_identity_without_changing_grouping() -> void:
 	var first := _compile()
 	if first.is_empty(): return
-	var placements := _placements()
-	var old: Dictionary = WEEK.prepare_dialogue_library(placements, first.bundle, first.compiled)
+	var old: Dictionary = WEEK.prepare_dtl_library(first.source, first.bundle, first.compiled)
 	assert_true(old.ok, str(old))
 	if not old.ok: return
 	var previous := {}
@@ -88,7 +68,7 @@ func test_replacing_dtl_rebuilds_prose_and_exact_identity_without_changing_group
 		"# self-talk\nDraft thought. #id:draft.thought\n", "Inserted draft. #id:draft.inserted\n")
 	var replacement := _compile(edited, previous)
 	if replacement.is_empty(): return
-	var generated: Dictionary = WEEK.prepare_dialogue_library(placements, replacement.bundle, replacement.compiled)
+	var generated: Dictionary = WEEK.prepare_dtl_library(replacement.source, replacement.bundle, replacement.compiled)
 	assert_true(generated.ok, str(generated))
 	if not generated.ok: return
 	var old_rows: Array = old.value.passages[0].entries
@@ -103,67 +83,34 @@ func test_replacing_dtl_rebuilds_prose_and_exact_identity_without_changing_group
 	assert_true(LIBRARY.configure_generated(generated.value, replacement.bundle).ok)
 	var old_key: String = WITNESS.describe(old_rows[0].beat).value.witness_id
 	assert_false(LIBRARY.reached_passages({"checkpoints": [CHECKPOINT], "witnesses": {old_key: true}})[0].entries[0].read)
-	var repeated: Dictionary = WEEK.prepare_dialogue_library(placements, replacement.bundle, replacement.compiled)
+	var repeated: Dictionary = WEEK.prepare_dtl_library(replacement.source, replacement.bundle, replacement.compiled)
 	assert_eq(repeated, generated, "repeat export is deterministic")
 
-func test_checkpoint_location_title_and_group_can_be_moved_then_removed_as_data() -> void:
-	var native := _compile()
+func test_checkpoint_location_title_and_group_can_be_moved_then_removed_in_dtl() -> void:
+	var moved_text := DTL.replace(FIRST_GROUP + "\n# checkpoint draft.checkpoint\n", "").replace(
+		SECOND_GROUP, SECOND_GROUP.replace('"draft"', '"later"') + "\n# checkpoint draft.checkpoint")
+	var native := _compile(moved_text)
 	if native.is_empty(): return
-	var placements := _placements()
-	_load_placements(placements)
-	assert_true(ART.apply_entry_presentation(FIRST, {}).value.autosave)
-	assert_false(ART.apply_entry_presentation(SECOND, {}).value.autosave)
-	placements.presentation_entries.erase(FIRST)
-	placements.presentation_entries[SECOND] = [{"kind": "checkpoint", "id": CHECKPOINT}]
-	placements.dialogue_library.passages[0].title.en = "Later draft section"
-	placements.dialogue_library.passages[0].entries = [{"entry_id": SECOND}]
-	_load_placements(placements)
-	assert_false(ART.apply_entry_presentation(FIRST, {}).value.autosave)
-	assert_true(ART.apply_entry_presentation(SECOND, {}).value.autosave)
-	var generated: Dictionary = WEEK.prepare_dialogue_library(placements, native.bundle, native.compiled)
+	var first: Dictionary = native.compiled[FIRST]
+	var second: Dictionary = native.compiled[SECOND]
+	assert_eq(first.nodes[first.label_nodes[FIRST]].get("presentation_commands", []), [])
+	assert_eq(second.nodes[second.label_nodes[SECOND]].presentation_commands, [{"kind": "checkpoint", "id": CHECKPOINT}])
+	var generated := WEEK.prepare_dtl_library(native.source, native.bundle, native.compiled)
 	assert_true(generated.ok, str(generated))
 	if not generated.ok: return
 	assert_eq(generated.value.passages[0].title.en, "Later draft section")
 	assert_eq(generated.value.passages[0].entries.size(), 1)
 	assert_eq(generated.value.passages[0].entries[0].beat.line_id, "draft.later")
-	placements.presentation_entries.clear()
-	placements.presentation_checkpoints.clear()
-	placements.erase("dialogue_library")
-	_load_placements(placements)
-	assert_false(ART.apply_entry_presentation(SECOND, {}).value.autosave)
-	generated = WEEK.prepare_dialogue_library(placements, native.bundle, native.compiled)
-	assert_eq(generated, {"ok": true, "value": {"passages": [], "condition_labels": {}}})
-	assert_true(LIBRARY.configure_generated(generated.value, native.bundle).ok)
-	assert_eq(LIBRARY.reached_passages({"checkpoints": [CHECKPOINT], "witnesses": {}}), [])
-
-func test_manual_reference_edits_report_missing_entry_checkpoint_and_condition() -> void:
-	var native := _compile()
+	native = _compile(DTL.replace(FIRST_GROUP, "").replace(SECOND_GROUP, "").replace("# checkpoint draft.checkpoint\n", ""))
 	if native.is_empty(): return
-	var placements := _placements()
-	placements.dialogue_library.passages[0].entries[0].entry_id = "draft.renamed"
-	var result: Dictionary = WEEK.prepare_dialogue_library(placements, native.bundle, native.compiled)
-	assert_false(result.ok)
-	assert_eq(result.code, &"library_authoring_entry_unknown")
-	placements = _placements()
-	placements.presentation_checkpoints.clear()
-	result = WEEK.prepare_dialogue_library(placements, native.bundle, native.compiled)
-	assert_false(result.ok)
-	assert_eq(result.code, &"library_checkpoint_invalid")
-	placements = _placements()
-	placements.dialogue_library.condition_labels.erase("choice")
-	result = WEEK.prepare_dialogue_library(placements, native.bundle, native.compiled)
-	assert_false(result.ok)
-	assert_eq(result.code, &"library_entry_invalid")
-	placements = _placements()
-	placements.presentation_entries.clear()
-	result = WEEK.prepare_dialogue_library(placements, native.bundle, native.compiled)
-	assert_false(result.ok)
-	assert_eq(result.code, &"library_checkpoint_unbound")
+	generated = WEEK.prepare_dtl_library(native.source, native.bundle, native.compiled)
+	assert_true(generated.ok, str(generated))
+	if generated.ok: assert_eq(generated.value.passages, [])
 
 func test_generated_rows_use_current_story_translations_and_mask_unread_text() -> void:
 	var native := _compile()
 	if native.is_empty(): return
-	var generated: Dictionary = WEEK.prepare_dialogue_library(_placements(), native.bundle, native.compiled)
+	var generated: Dictionary = WEEK.prepare_dtl_library(native.source, native.bundle, native.compiled)
 	assert_true(generated.ok, str(generated))
 	if not generated.ok: return
 	assert_true(LIBRARY.configure_generated(generated.value, native.bundle).ok)
@@ -177,7 +124,7 @@ func test_generated_rows_use_current_story_translations_and_mask_unread_text() -
 	assert_eq(rows[0].entries[1].text, "", "an available thought translation is still hidden until witnessed")
 	var replacement := _compile(DTL.replace("Draft caption.", "New current draft."))
 	if not replacement.is_empty():
-		generated = WEEK.prepare_dialogue_library(_placements(), replacement.bundle, replacement.compiled)
+		generated = WEEK.prepare_dtl_library(replacement.source, replacement.bundle, replacement.compiled)
 		assert_true(generated.ok, str(generated))
 		if generated.ok:
 			assert_true(LIBRARY.configure_generated(generated.value, replacement.bundle).ok)

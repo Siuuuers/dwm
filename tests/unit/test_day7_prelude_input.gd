@@ -261,7 +261,7 @@ func test_preparation_retry_does_not_create_a_receipt() -> void:
 	_push("mouse", false)
 	assert_eq(_owner.preparations, 1)
 	assert_eq(_owner.calls, [])
-	assert_eq(_surface.get_presentation_history(), [])
+	assert_false(_surface._drawn)
 
 func test_page_keys_and_shoulders_expose_long_body_without_consuming_next() -> void:
 	await _mount(false, true)
