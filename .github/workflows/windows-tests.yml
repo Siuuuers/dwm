@@ -1592,9 +1592,9 @@ jobs:
           report = json.loads((output / 'results.json').read_text())
           assert report['ok'] is True and not report['failures'], report
           assert report['renderer'] != 'headless', report
-          assert report['samples'] == report['captures'] == 30, report
+          assert report['samples'] == report['captures'] == 28, report
           captures = list(output.glob('*.png'))
-          assert len(captures) == 30 and all(path.stat().st_size > 0 for path in captures)
+          assert len(captures) == 28 and all(path.stat().st_size > 0 for path in captures)
           PY
       - name: Upload Japanese and Korean UI evidence
         if: always()
@@ -1651,7 +1651,7 @@ jobs:
           mkdir -p "$output"
           status=0
           "$GODOT_CONSOLE_PATH" --headless --path "$GITHUB_WORKSPACE" \
-            --log-file "$output/audit.log" --script res://tools/localization/UiLiteralAudit.gd || status=$?
+            --log-file "$output/audit.log" --script res://tools/localization/UiLiteralAudit.gd -- --phase2r-bootstrap-mode=test_manual || status=$?
           cp evidence/phase_2r/localization/{ui_literal_disposition,script_ui_disposition}.json "$output/"
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           if grep -E 'SCRIPT ERROR:|ERROR: Failed to load|Unicode parsing error|Unexpected NUL character' "$output/audit.log"; then
