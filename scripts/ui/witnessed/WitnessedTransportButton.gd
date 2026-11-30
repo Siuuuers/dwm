@@ -54,7 +54,7 @@ func retire_input() -> void:
 	_retired_frame = Engine.get_process_frames()
 	if is_instance_valid(_input_owner):
 		_contacts = _input_owner.get_physical_contacts()
-		_blocked_contacts = _contacts.duplicate()
+		_blocked_contacts = _contacts
 		set_process(not _blocked_contacts.is_empty())
 	if is_inside_tree(): queue_accessibility_update()
 
@@ -81,7 +81,7 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		return
 	if not is_instance_valid(_input_owner): return
-	if not _blocked_contacts.is_empty(): _prune_blocked_contacts(_input_owner.get_physical_contacts())
+	if not _blocked_contacts.is_empty(): _check_blocked_contacts(_input_owner.get_physical_contacts())
 	if not _candidate.is_empty() and not _admitted(): _candidate = {}
 
 
@@ -91,7 +91,7 @@ func _input(event: InputEvent) -> void:
 	_input_owner.observe_physical_contact(event)
 	var id: String = _input_owner.get_physical_contact_id(event)
 	var current: Dictionary = _input_owner.get_physical_contacts()
-	if not _blocked_contacts.is_empty(): _prune_blocked_contacts(current)
+	if not _blocked_contacts.is_empty(): _check_blocked_contacts(current)
 	_fresh_contact = ""
 	if not id.is_empty() and event.is_pressed() and current.get(id) != _contacts.get(id):
 		_fresh_contact = id
@@ -182,9 +182,10 @@ func _one_contact(id: String) -> bool:
 	return current.size() == 1 and current.has(id)
 
 
-func _prune_blocked_contacts(current: Dictionary) -> void:
-	for id: String in _blocked_contacts.keys():
-		if current.get(id) != _blocked_contacts[id]: _blocked_contacts.erase(id)
+func _check_blocked_contacts(current: Dictionary) -> void:
+	for id: String in current:
+		if current[id] == _blocked_contacts.get(id): return
+	_blocked_contacts = {}
 
 
 func _cancel_moved_pointer(id: String, viewport_point: Vector2) -> void:
