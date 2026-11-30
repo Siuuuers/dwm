@@ -167,7 +167,7 @@ func test_entire_profile_reset_requires_idle_title_without_live_session() -> voi
 	title.scene_file_path = "res://scenes/menu/MenuScene.tscn"
 	get_tree().current_scene = title
 	assert_false(app.is_profile_reset_admitted(), "runtime reconciliation is still pending")
-	app._state.ready = true
+	app.runtime_ready = true
 	assert_true(app.is_profile_reset_admitted())
 	var lease := gate.acquire(&"restore")
 	assert_false(app.is_profile_reset_admitted(), "a restore owns this title")

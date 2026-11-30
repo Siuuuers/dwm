@@ -302,7 +302,7 @@ func test_semantic_restore_is_silent_and_rollback_preserves_exact_runtime() -> v
 		"The restored semantic record agrees with the restored stream")
 	assert_eq(_port.operations.size(), operations, "An unchanged context never restarts the old stream")
 	assert_true(_manager.set_music_context("hospital").get("ok", false))
-	assert_eq(_manager._active_players[&"music"], &"MusicA",
+	assert_eq(_manager._music_player, &"MusicA",
 		"The next fade selects the player opposite the original MusicB")
 	assert_same(_port.players[&"MusicB"].stream, backup.runtime.players[&"MusicB"].stream)
 	assert_eq(_port.players[&"MusicB"].playback_position, 37.25)

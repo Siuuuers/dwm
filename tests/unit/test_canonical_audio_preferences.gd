@@ -53,7 +53,7 @@ func test_music_and_ambience_use_profile_gain_once_at_the_bus() -> void:
 		var tween: Dictionary = f.port.active_tweens[channel]
 		assert_eq(tween.tracks[0].to_db, 0.0, "crossfade destination does not apply profile volume again")
 		assert_true(f.port.complete_tween(channel).ok)
-		var player: StringName = f.manager._active_players[channel]
+		var player: StringName = f.manager._music_player if channel == &"music" else f.manager._ambience_player
 		assert_eq(f.port.players[player].db, 0.0)
 	assert_almost_eq(f.port.bus_states[&"Music"].db, linear_to_db(0.5), 0.0001)
 	assert_almost_eq(f.port.bus_states[&"Ambience"].db, linear_to_db(0.25), 0.0001)

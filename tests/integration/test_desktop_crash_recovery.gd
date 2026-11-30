@@ -143,7 +143,7 @@ func _open_scene_new_run() -> Dictionary:
 	var localization: Node = load("res://autoload/LocalizationManager.gd").new()
 	add_child_autofree(localization)
 	assert_true(localization.initialize(_new_run_fixture.profile).ok)
-	_new_run_fixture.participants.localization = LOCALIZATION_PARTICIPANT.new(localization)
+	_new_run_fixture.participants = _new_run_fixture.participants.merged({"localization": LOCALIZATION_PARTICIPANT.new(localization)}, true)
 	assert_true(_new_run_fixture.manager.configure_scene_restore_participants(_new_run_fixture.participants).ok)
 	return {"fixture": _new_run_fixture, "localization": localization}
 

@@ -1491,7 +1491,8 @@ func configure_scene_restore_participants(participants: Dictionary) -> Dictionar
 		var prepare_method: String = {"run": "_prepare_admitted_snapshot", "narrative": "prepare_scene_load"}.get(key, "prepare")
 		for method: String in [prepare_method, "capture", "apply_silent", "rollback_silent", "finalize"]:
 			if not participants[key].has_method(method): return _fail(&"invalid_restore_participants", key + "." + method)
-	_restore_participants = participants.duplicate()
+	participants.make_read_only()
+	_restore_participants = participants
 	return {"ok": true}
 
 func capture_committed_scene_creation(transaction_id: String) -> Dictionary:

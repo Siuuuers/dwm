@@ -50,7 +50,8 @@ var _records: Dictionary = EMPTY_RECORDS:
 	set(value):
 		preload("res://scripts/domain/ReadOnlyData.gd").freeze(value)
 		_records = value
-var _active_players := {&"music": &"MusicA", &"ambience": &"AmbienceA"}
+var _music_player := &"MusicA"
+var _ambience_player := &"AmbienceA"
 var _settings := EMPTY_SETTINGS
 var _scene_streams: Dictionary = {}
 var _pool_play_sequence := {&"SFX": {}, &"UI": {}, &"Voice": {}}
@@ -495,7 +496,8 @@ func _install_scene_output(prepared: Dictionary, restoring: bool, fade_seconds: 
 		if not result.get("ok", false): return result
 	_semantic = prepared.snapshot
 	_records = EMPTY_RECORDS if prepared.record == null else EMPTY_RECORDS.merged({channel: prepared.record}, true)
-	_active_players = {&"music": MUSIC_PLAYERS[0], &"ambience": AMBIENCE_PLAYERS[0]}
+	_music_player = MUSIC_PLAYERS[0]
+	_ambience_player = AMBIENCE_PLAYERS[0]
 	if prepared.missing_media:
 		_warn_missing(str(prepared.record.asset.asset_id))
 	return {"ok": true}
@@ -505,7 +507,7 @@ func _transition_scene_music(prepared: Dictionary, fade_seconds: float) -> Dicti
 	var operations: Array = [[&"kill_tween", [&"music"]], [&"kill_tween", [&"ambience"]]]
 	for player: StringName in AMBIENCE_PLAYERS:
 		operations.append([&"stop_and_clear", [player]])
-	var old_player: StringName = _active_players[&"music"]
+	var old_player: StringName = _music_player
 	var new_player: StringName = MUSIC_PLAYERS[1] if old_player == MUSIC_PLAYERS[0] else MUSIC_PLAYERS[0]
 	var tracks: Array[Dictionary] = []
 	if prepared.stream != null:
@@ -528,14 +530,9 @@ func _transition_scene_music(prepared: Dictionary, fade_seconds: float) -> Dicti
 		if not result.ok: return result
 	_semantic = prepared.snapshot
 	_records = EMPTY_RECORDS if prepared.record == null else EMPTY_RECORDS.merged({&"music": prepared.record}, true)
-	if prepared.stream != null: _select_active_player(&"music", new_player)
+	if prepared.stream != null: _music_player = new_player
 	if prepared.missing_media: _warn_missing(str(prepared.record.asset.asset_id))
 	return {"ok": true}
-
-
-func _select_active_player(channel_id: StringName, player: StringName) -> void:
-	if _active_players.is_read_only(): _active_players = _active_players.duplicate()
-	_active_players[channel_id] = player
 
 
 func capture_restore_state() -> Dictionary:
@@ -548,11 +545,10 @@ func capture_restore_state() -> Dictionary:
 	var captured: Dictionary = _playback_port.call(&"capture_runtime")
 	if not captured.get("ok", false):
 		return captured
-	_active_players.make_read_only()
 	return {"ok": true, "code": &"ok", "value": {
 		"snapshot": get_semantic_audio_context(), "settings": _settings,
 		"runtime": captured["value"],
-		"records": _records, "active_players": _active_players,
+		"records": _records, "music_player": _music_player, "ambience_player": _ambience_player,
 	}, "receipt": {}}
 
 
@@ -604,9 +600,11 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 
 func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	var source: Dictionary = backup if not backup.is_empty() else _restore_backup
-	for member: String in ["snapshot", "settings", "runtime", "records", "active_players"]:
+	for member: String in ["snapshot", "settings", "runtime", "records"]:
 		if typeof(source.get(member)) != TYPE_DICTIONARY:
 			return _failure(&"invalid_restore_backup")
+	if source.get("music_player") not in MUSIC_PLAYERS or source.get("ambience_player") not in AMBIENCE_PLAYERS:
+		return _failure(&"invalid_restore_backup")
 	var restored: Dictionary = _playback_port.call(&"restore_runtime", source["runtime"])
 	if not restored.get("ok", false):
 		_latch_consumer_fatal(&"restore_rollback", restored)
@@ -616,8 +614,8 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	_semantic = source["snapshot"]
 	_settings = source["settings"]
 	_records = source["records"]
-	_active_players = source.active_players
-	_active_players.make_read_only()
+	_music_player = source.music_player
+	_ambience_player = source.ambience_player
 	_restore_backup = {}
 	return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
 
@@ -682,7 +680,7 @@ func _set_context(channel_id: StringName, context_id: String, context: Dictionar
 	if not captured.get("ok", false):
 		return captured
 	var prior_record: Dictionary = _records[channel_id]
-	var old_player: StringName = _active_players[channel_id]
+	var old_player: StringName = _music_player if channel_id == &"music" else _ambience_player
 	var players := MUSIC_PLAYERS if channel_id == &"music" else AMBIENCE_PLAYERS
 	var new_player: StringName = players[1] if old_player == players[0] else players[0]
 	var target_db := 0.0
@@ -716,7 +714,8 @@ func _set_context(channel_id: StringName, context_id: String, context: Dictionar
 		var tweened: Dictionary = _playback_port.call(&"create_parallel_tween", channel_id, tracks, duration)
 		if not tweened.get("ok", false):
 			return _rollback_failed_context(channel_id, captured["value"], tweened, not silent)
-	_select_active_player(channel_id, new_player)
+	if channel_id == &"music": _music_player = new_player
+	else: _ambience_player = new_player
 	_records = _records.merged({channel_id: record}, true)
 	_semantic = _semantic.merged({id_key: context_id, context_key: context}, true)
 	if silent: return {"ok": true}
@@ -771,7 +770,7 @@ func _rollback_failed_context(channel_id: StringName, backup: Dictionary, cause:
 
 
 func _restart_music_in_backup(runtime: Dictionary) -> void:
-	var selected: StringName = _active_players[&"music"]
+	var selected: StringName = _music_player
 	var record: Dictionary = _records[&"music"]
 	for player_id: StringName in MUSIC_PLAYERS:
 		var player: Dictionary = runtime.players[player_id]

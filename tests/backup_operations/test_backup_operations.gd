@@ -29,7 +29,7 @@ func _run() -> void:
 		var record: Dictionary = empty.value.records[index]
 		_check(record.locator == PORT.LOCATORS[index] and record.state == "empty", "exact empty locator")
 	var board := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd").new()
-	fixture.participants.desktop_board = preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(board, fixture.issuer)
+	fixture.participants = fixture.participants.merged({"desktop_board": preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(board, fixture.issuer)}, true)
 	if not _ok(manager.configure_scene_restore_participants(fixture.participants), "live board restore owner"):
 		_finish()
 		return

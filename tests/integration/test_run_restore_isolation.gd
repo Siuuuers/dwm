@@ -9,7 +9,7 @@ func test_scene_plan_backup_and_live_inventory_have_independent_lifetimes() -> v
 	assert_true(setup.ok, str(setup))
 	if setup.ok:
 		var board := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd").new()
-		fixture.participants.desktop_board = preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(board, fixture.issuer)
+		fixture.participants = fixture.participants.merged({"desktop_board": preload("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(board, fixture.issuer)}, true)
 		assert_true(fixture.manager.configure_scene_restore_participants(fixture.participants).ok)
 		var started: Dictionary = fixture.start()
 		assert_eq(started.get("code"), &"scene_activation_pending", str(started))

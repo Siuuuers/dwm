@@ -78,7 +78,7 @@ func setup_pause(scene_tree: SceneTree, backup_capture: Callable = Callable()) -
 	if checked.get("ok", false): checked = audio_owner.configure_mutation_gate(gate)
 	if checked.get("ok", false): checked = localization_owner.initialize(profile)
 	if not checked.get("ok", false): return checked
-	participants.audio = AUDIO_PARTICIPANT.new(audio_owner)
+	participants = participants.merged({"audio": AUDIO_PARTICIPANT.new(audio_owner)}, true)
 	checked = manager.configure_scene_restore_participants(participants)
 	if not checked.get("ok", false): return checked
 	checked = router.configure_mutation_gate(gate)

@@ -49,11 +49,11 @@ func before_each() -> void:
 	if not fixture_ready: return
 	observer = ObservedRunPreparation.new()
 	observer.delegate = manager._restore_participants.run
-	manager._restore_participants.run = observer
+	manager._restore_participants = manager._restore_participants.merged({"run": observer}, true)
 
 func after_each() -> void:
 	if observer == null: return
-	manager._restore_participants.run = observer.delegate
+	manager._restore_participants = manager._restore_participants.merged({"run": observer.delegate}, true)
 	observer = null
 
 func after_all() -> void:

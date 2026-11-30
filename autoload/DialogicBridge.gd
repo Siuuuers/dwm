@@ -1219,11 +1219,10 @@ func _on_scene_passage_advance_requested(receipt: Dictionary) -> void:
 func _reached_start_failure(failure: Dictionary, signature_id: String) -> Dictionary:
 	if str(_reached_replay.get("signature_id", "")) != signature_id:
 		return failure
-	var result := failure.duplicate()
-	result["failure_phase"] = &"start"
-	result["signature_id"] = signature_id
+	failure["failure_phase"] = &"start"
+	failure["signature_id"] = signature_id
 	_finish_reached_replay("failed", str(failure.get("code", "replay_failed")), &"start")
-	return result
+	return failure
 
 func _acknowledge_passage_card(receipt: Dictionary) -> Dictionary:
 	if _reached_replay.is_empty() or not _reached_replay.has("surface") \

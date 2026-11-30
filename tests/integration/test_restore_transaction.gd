@@ -44,7 +44,7 @@ func test_failed_rollback_preserves_sparse_owner_and_original_refusals() -> void
 	var manager: Node = autofree(preload("res://autoload/SaveManager.gd").new())
 	var gate := preload("res://scripts/application/transaction/ApplicationMutationGate.gd").new()
 	assert_true(manager.configure_mutation_gate(gate).ok)
-	manager._restore_participants["run"] = SparseRollbackFailure.new()
+	manager._restore_participants = manager._restore_participants.merged({"run": SparseRollbackFailure.new()}, true)
 	var acquired: Dictionary = gate.acquire(&"restore")
 	assert_true(acquired.ok, str(acquired))
 	if not acquired.ok: return
