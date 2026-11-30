@@ -33,10 +33,9 @@ func configure_presentation(locale: String, percent: int, palette: String,
 	var next_theme := PRESENTATION.build(normalized, percent, palette_id, high_contrast, colour, 1, font_style)
 	if next_theme == null: return false
 	theme = next_theme
-	var roles := PRESENTATION.roles_for(self)
-	_matte.color = Color(roles.habitat, 0.78)
-	_panel.add_theme_stylebox_override(&"panel", PRESENTATION.box(roles.face, roles.structure, 2))
-	message_label.add_theme_color_override(&"font_color", roles.ink)
+	_matte.color = Color(PRESENTATION.color_for(self, &"habitat"), 0.78)
+	_panel.add_theme_stylebox_override(&"panel", PRESENTATION.box(PRESENTATION.color_for(self, &"face"), PRESENTATION.color_for(self, &"structure"), 2))
+	message_label.add_theme_color_override(&"font_color", PRESENTATION.color_for(self, &"ink"))
 	message_label.language = normalized
 	if not _command_kind.is_empty(): present(_command_kind)
 	return true

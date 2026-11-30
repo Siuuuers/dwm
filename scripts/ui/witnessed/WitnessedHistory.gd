@@ -221,7 +221,7 @@ func set_interactive(enabled: bool) -> void:
 	_back_contact = ""
 	_touch_id = -1
 	_close_touch.clear()
-	_blocked_contacts = _input_owner.get_physical_contacts().duplicate() if is_instance_valid(_input_owner) else {}
+	_blocked_contacts = _input_owner.get_physical_contacts() if is_instance_valid(_input_owner) else {}
 	if is_instance_valid(close_button):
 		close_button.disabled = not enabled
 		close_button.set_pressed_no_signal(false)
@@ -252,9 +252,13 @@ func _input(event: InputEvent) -> void:
 	if not _active or not is_visible_in_tree(): return
 	_input_owner.observe_physical_contact(event)
 	var contacts: Dictionary = _input_owner.get_physical_contacts()
-	for id: String in _blocked_contacts.keys():
-		if contacts.get(id) != _blocked_contacts[id]: _blocked_contacts.erase(id)
-	if not _is_admitted() or not _blocked_contacts.is_empty():
+	if not _blocked_contacts.is_empty():
+		for id: String in contacts:
+			if contacts[id] == _blocked_contacts.get(id):
+				get_viewport().set_input_as_handled()
+				return
+		_blocked_contacts = {}
+	if not _is_admitted():
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:

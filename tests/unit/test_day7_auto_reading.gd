@@ -203,7 +203,7 @@ func test_delay_presets_count_exact_foreground_seconds_once_without_clicking() -
 		assert_eq(button_presses[0], 0, delay + ": Auto does not fabricate a Button press")
 
 
-func test_focus_pause_cover_and_held_input_suspend_the_remaining_delay() -> void:
+func test_focus_tree_pause_and_held_input_suspend_the_remaining_delay() -> void:
 	var f := _mount(true, "short")
 	await _witness(f)
 	f.surface._process(0.2)
@@ -218,14 +218,6 @@ func test_focus_pause_cover_and_held_input_suspend_the_remaining_delay() -> void
 	f.surface._process(5.0)
 	get_tree().paused = false
 	assert_eq(f.advances, [])
-	await get_tree().process_frame
-
-	var captured: Dictionary = f.surface.capture_pause_view({"source": "fixture"})
-	assert_true(captured.ok)
-	assert_true(f.surface.cover_pause_view(captured.value))
-	f.surface._process(5.0)
-	assert_eq(f.advances, [])
-	assert_true(f.surface.restore_pause_view(captured.value))
 	await get_tree().process_frame
 
 	f.input.observe_physical_contact(_key(true))
@@ -325,7 +317,7 @@ func test_native_auto_footer_preserves_the_art_card_reading_aperture_at_producti
 				break
 		assert_eq(acknowledgment.calls, [surface._card.receipt], context + ": real body draw acknowledges")
 		assert_true(surface.is_card_acknowledged(surface._card.receipt), context)
-		assert_eq(surface.get_presentation_history(), [surface._card], context)
+		assert_true(surface.has_drawn_card(surface._card), context)
 		assert_true(surface._scene_art.visible, context)
 		assert_not_null(surface._scene_art._background.texture, context)
 		var indicator := surface.find_child("AutoReadingState", true, false) as Label

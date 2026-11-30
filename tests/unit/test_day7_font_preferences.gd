@@ -35,15 +35,15 @@ func test_live_typography_keeps_card_history_palette_and_auto_clock() -> void:
 	surface._current_body.draw.emit()
 	await get_tree().process_frame
 	var body: Label = surface._current_body
-	var history: Array[Dictionary] = surface.get_presentation_history()
-	assert_eq(history.size(), 1)
+	var history := surface._history_list.get_children()
+	assert_true(surface.has_drawn_card(_card()))
 	assert_same(body.get_theme_font("font"), TYPOGRAPHY.font("ja", 125, "readable"))
 	assert_eq(body.get_theme_font_size("font_size"), 20)
 	assert_true(surface._auto_enabled)
 	surface._auto_remaining = 0.75
 	profile.publish(STYLE, "pixel")
 	assert_same(surface._current_body, body)
-	assert_eq(surface.get_presentation_history(), history)
+	assert_eq(surface._history_list.get_children(), history)
 	assert_eq(surface._auto_remaining, 0.75, "Font changes do not restart the reading delay")
 	assert_same(body.get_theme_font("font"), TYPOGRAPHY.font("ja", 125, "pixel"))
 	assert_same(source.default_font, TYPOGRAPHY.font("ja", 100, "pixel"), "Caller theme is unchanged")
@@ -52,7 +52,7 @@ func test_live_typography_keeps_card_history_palette_and_auto_clock() -> void:
 	profile.publish(SIZE, 150)
 	assert_eq(body.get_theme_font_size("font_size"), 24)
 	assert_eq(surface._auto_remaining, 0.75)
-	assert_eq(surface.get_presentation_history(), history)
+	assert_eq(surface._history_list.get_children(), history)
 
 func test_typography_only_binding_is_profile_scoped_and_restore_observed() -> void:
 	var first := Profile.new()

@@ -300,11 +300,10 @@ func set_presentation(source_theme: Theme, dialog_theme: Theme, font_size: int, 
 
 
 func _style_button(button: Button, text_width: int = 216) -> void:
-	var roles := PRESENTATION.roles_for(button)
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
 		button.add_theme_color_override(state, Color.TRANSPARENT)
 	var caption: Label = button.get_node("BindingCaption")
-	caption.add_theme_color_override("font_color", roles.paper_ink)
+	caption.add_theme_color_override("font_color", PRESENTATION.color_for(button, &"paper_ink"))
 	caption.add_theme_font_size_override("font_size", _font_size)
 	var height := theme.default_font.get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, text_width, _font_size).y
 	button.custom_minimum_size.y = maxf(64 if _large_targets else 48, height + 16)

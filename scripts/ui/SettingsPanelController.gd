@@ -26,7 +26,8 @@ var _generation: int = 0
 var _busy: bool = false
 var _drag: Dictionary = {}
 var _pointer_path: StringName = &""
-var _preview_operations: Array[RefCounted] = []
+var _preview_operations: Array[int] = []
+var _latest_preview_operation := 0
 var _test_kind: String = ""
 var _audio_handle: Variant = null
 var _tts_token: int = -1
@@ -353,13 +354,13 @@ func cancel_volume_drag() -> void:
 	refresh()
 
 
-func _begin_preview_operation() -> RefCounted:
-	var operation := RefCounted.new()
-	_preview_operations.append(operation)
-	return operation
+func _begin_preview_operation() -> int:
+	_latest_preview_operation += 1
+	_preview_operations.append(_latest_preview_operation)
+	return _latest_preview_operation
 
 
-func _finish_preview_operation(operation: RefCounted) -> void:
+func _finish_preview_operation(operation: int) -> void:
 	_preview_operations.erase(operation)
 	_preview_operation_finished.emit()
 
@@ -368,12 +369,6 @@ func _cancel_volume_preview(handle: Variant) -> void:
 	var operation := _begin_preview_operation()
 	await _volume.cancel_settings_volume_preview(handle)
 	_finish_preview_operation(operation)
-
-
-func _await_preview_operations(operations: Array[RefCounted]) -> void:
-	for operation: RefCounted in operations:
-		while operation in _preview_operations:
-			await _preview_operation_finished
 
 
 func toggle_test(kind: String) -> void:
@@ -494,7 +489,7 @@ func back() -> bool:
 func depart() -> void:
 	var handle: Variant = _detach_volume_drag()
 	var test := _detach_test()
-	var pending_previews: Array[RefCounted] = _preview_operations.duplicate()
+	var last_preview := _latest_preview_operation
 	if is_instance_valid(_content):
 		if _content._controls_sheet != null:
 			_content._controls_sheet.depart()
@@ -506,7 +501,8 @@ func depart() -> void:
 	await _stop_detached_test(test)
 	if handle != null and _has_audio_sink():
 		await _cancel_volume_preview(handle)
-	await _await_preview_operations(pending_previews)
+	while not _preview_operations.is_empty() and _preview_operations[0] <= last_preview:
+		await _preview_operation_finished
 	if is_instance_valid(_content) and _content.is_visible_in_tree(): refresh()
 
 

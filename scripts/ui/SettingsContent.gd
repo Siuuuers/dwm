@@ -711,10 +711,10 @@ func _draw_selected_extension() -> void:
 	if bottom <= top:
 		return
 	var extension := Rect2(224, top, 16, bottom - top)
-	var roles := PRESENTATION.roles_for(self)
-	_selected_extension.draw_rect(extension, roles.filed)
-	_selected_extension.draw_line(Vector2(extension.position.x, top), Vector2(240, top), roles.paper_ink, 2)
-	_selected_extension.draw_line(Vector2(extension.position.x, bottom), Vector2(240, bottom), roles.paper_ink, 2)
+	var paper_ink_color := PRESENTATION.color_for(self, &"paper_ink")
+	_selected_extension.draw_rect(extension, PRESENTATION.color_for(self, &"filed"))
+	_selected_extension.draw_line(Vector2(extension.position.x, top), Vector2(240, top), paper_ink_color, 2)
+	_selected_extension.draw_line(Vector2(extension.position.x, bottom), Vector2(240, bottom), paper_ink_color, 2)
 
 
 func _on_presentation_resized() -> void:
@@ -723,14 +723,14 @@ func _on_presentation_resized() -> void:
 
 
 func _draw() -> void:
-	var roles := PRESENTATION.roles_for(self)
-	draw_rect(Rect2(Vector2.ZERO, size), roles.habitat)
-	draw_rect(Rect2(16, 16, 208, 624), roles.face)
-	draw_rect(Rect2(240, 16, size.x - 256, 624), roles.paper)
-	draw_line(Vector2(232, 24), Vector2(232, 632), roles.structure, 2)
-	draw_line(Vector2(256, 95), Vector2(size.x - 32, 95), roles.paper_ink, 2)
+	var paper_ink_color := PRESENTATION.color_for(self, &"paper_ink")
+	draw_rect(Rect2(Vector2.ZERO, size), PRESENTATION.color_for(self, &"habitat"))
+	draw_rect(Rect2(16, 16, 208, 624), PRESENTATION.color_for(self, &"face"))
+	draw_rect(Rect2(240, 16, size.x - 256, 624), PRESENTATION.color_for(self, &"paper"))
+	draw_line(Vector2(232, 24), Vector2(232, 632), PRESENTATION.color_for(self, &"structure"), 2)
+	draw_line(Vector2(256, 95), Vector2(size.x - 32, 95), paper_ink_color, 2)
 	if _selected == "accessibility":
-		draw_line(Vector2(256, 495), Vector2(size.x - 32, 495), roles.paper_ink, 2)
+		draw_line(Vector2(256, 495), Vector2(size.x - 32, 495), paper_ink_color, 2)
 
 
 func focus_rail() -> void:

@@ -45,7 +45,6 @@ var _accepted := false
 var _busy := false
 var _presentation_receipts := false
 var _navigation_requested := false
-var _history: Array[Dictionary] = []
 var _root: Control
 var _scene_art: SCENE_ART
 var _reading_margin: MarginContainer
@@ -149,9 +148,6 @@ func present_card(card: Dictionary, allow_auto_advance: bool = false) -> Diction
 
 func has_drawn_card(card: Dictionary) -> bool:
 	return _drawn and _card == card
-
-func get_presentation_history() -> Array[Dictionary]:
-	return _history.duplicate()
 
 func bind_typography_preferences(profile: Object) -> bool:
 	if is_inside_tree() or not is_instance_valid(profile) or not profile.has_method("get_preference"):
@@ -359,7 +355,6 @@ func _on_body_drawn(receipt: Dictionary) -> void:
 	if _presentation_receipts and not _beginning_is_visible(): return
 	_drawn = true
 	_reset_auto_delay()
-	_history.append(_card)
 	if _presentation_receipts:
 		_acknowledgment_pending = true
 		_acknowledge_drawn_card.call_deferred(receipt)
@@ -497,7 +492,7 @@ func _retire_input() -> void:
 	_retired_frame = Engine.get_process_frames()
 	if is_instance_valid(_input_owner):
 		_contacts = _input_owner.get_physical_contacts()
-		_blocked_contacts = _contacts.duplicate()
+		_blocked_contacts = _contacts
 
 func _input_admitted() -> bool:
 	return is_inside_tree() and not is_queued_for_deletion() and visible \
@@ -518,24 +513,24 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(_input_owner): return
-	_prune_contacts()
+	if not _blocked_contacts.is_empty(): _check_blocked_contacts(_input_owner.get_physical_contacts())
 	if is_instance_valid(_focus_pending) and _input_admitted() and _input_owner.get_physical_contacts().is_empty():
 		var target := _focus_pending
 		_focus_pending = null
 		if target.is_visible_in_tree(): target.grab_focus()
 	_advance_auto(delta)
 
-func _prune_contacts() -> void:
-	var current: Dictionary = _input_owner.get_physical_contacts()
-	for id: String in _blocked_contacts.keys():
-		if current.get(id) != _blocked_contacts[id]: _blocked_contacts.erase(id)
+func _check_blocked_contacts(current: Dictionary) -> void:
+	for id: String in current:
+		if current[id] == _blocked_contacts.get(id): return
+	_blocked_contacts = {}
 
 func _input(event: InputEvent) -> void:
 	if not is_instance_valid(_input_owner) or event.device == InputEvent.DEVICE_ID_EMULATION: return
 	_input_owner.observe_physical_contact(event)
-	_prune_contacts()
 	var id: String = _input_owner.get_physical_contact_id(event)
 	var current: Dictionary = _input_owner.get_physical_contacts()
+	if not _blocked_contacts.is_empty(): _check_blocked_contacts(current)
 	_fresh_contact = ""
 	if not id.is_empty() and event.is_pressed() and current.get(id) != _contacts.get(id):
 		_fresh_contact = id
