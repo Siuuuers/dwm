@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DWM profile.json file v12",
-  "description": "ProfileFile writes version 12 for a nonempty caption witness ledger and version 10 for an empty ledger. A standard witness takes the entry ID between the line. prefix and the final dot in its visited line ID. Its beat ID is beat. followed by the whole line ID. Its signature contains variant_id equal to that beat ID and content_revision equal to the string 1. The remaining fields retain their expanded version 10 representation.",
+  "description": "Version 12 stores visited lines as individual strings and compactly represents a nonempty caption witness ledger. A standard witness takes the entry ID between the line. prefix and the final dot in its visited line ID. Its beat ID is beat. followed by the whole line ID. Its signature contains variant_id equal to that beat ID and content_revision equal to the string 1. The remaining fields retain their expanded version 10 representation.",
   "type": "object",
   "additionalProperties": false,
   "required": [

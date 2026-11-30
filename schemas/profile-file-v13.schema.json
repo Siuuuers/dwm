@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DWM profile.json file v13",
+  "description": "Self-contained compact Profile with consecutive visited line IDs grouped by a shared prefix. Traverse items and suffixes in order to recover the exact visit sequence. Witness evidence uses the version 12 rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "gallery_unlocks",
+    "gallery_transaction_receipts",
+    "visited_line_ids",
+    "witnessed_caption_variants",
+    "dialogue_library",
+    "displayed_artwork_ids",
+    "preferences",
+    "input_mappings",
+    "controls_bindings",
+    "controls_import_pending",
+    "migration_receipts",
+    "legacy_preferences_v1",
+    "pair_form_witness_receipts",
+    "dating_attempts",
+    "observer_evidence",
+    "pair_deck_draws",
+    "reached_presentations",
+    "reached_presentation_chronology"
+  ],
+  "properties": {
+    "schema_version": {"const": 13},
+    "gallery_unlocks": {"$ref": "profile.schema.json#/properties/gallery_unlocks"},
+    "gallery_transaction_receipts": {"$ref": "profile.schema.json#/properties/gallery_transaction_receipts"},
+    "visited_line_ids": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {"type": "string", "minLength": 1},
+          {
+            "type": "array",
+            "description": "Shared prefix including its final dot and a string of suffixes separated by a vertical bar. Empty suffixes denote the prefix itself. The writer keeps IDs containing a vertical bar literal.",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [{"type": "string", "pattern": "\\.$"}, {"type": "string", "pattern": "[|]"}]
+          }
+        ]
+      }
+    },
+    "witnessed_caption_variants": {"$ref": "profile-file-v12.schema.json#/$defs/captionLedger"},
+    "dialogue_library": {"$ref": "profile.schema.json#/properties/dialogue_library"},
+    "displayed_artwork_ids": {"$ref": "profile.schema.json#/properties/displayed_artwork_ids"},
+    "preferences": {"$ref": "profile.schema.json#/properties/preferences"},
+    "input_mappings": {"$ref": "profile.schema.json#/properties/input_mappings"},
+    "controls_bindings": {"$ref": "profile.schema.json#/properties/controls_bindings"},
+    "controls_import_pending": {"$ref": "profile.schema.json#/properties/controls_import_pending"},
+    "migration_receipts": {"$ref": "profile.schema.json#/properties/migration_receipts"},
+    "legacy_preferences_v1": {"$ref": "profile.schema.json#/properties/legacy_preferences_v1"},
+    "pair_form_witness_receipts": {"$ref": "profile.schema.json#/properties/pair_form_witness_receipts"},
+    "dating_attempts": {"$ref": "profile.schema.json#/properties/dating_attempts"},
+    "observer_evidence": {"$ref": "profile.schema.json#/properties/observer_evidence"},
+    "pair_deck_draws": {"$ref": "profile.schema.json#/properties/pair_deck_draws"},
+    "reached_presentations": {"$ref": "profile.schema.json#/properties/reached_presentations"},
+    "reached_presentation_chronology": {"$ref": "profile.schema.json#/properties/reached_presentation_chronology"}
+  }
+}

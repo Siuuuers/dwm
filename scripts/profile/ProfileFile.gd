@@ -1,7 +1,7 @@
 extends RefCounted
 
 const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
-const DISK_VERSION := 12
+const DISK_VERSION := 13
 const PROFILE_VERSION := 10
 
 
@@ -32,7 +32,33 @@ static func _encode_validated(profile: Dictionary) -> Dictionary:
 		if standard.has(line) == list_standard: listed.append(line)
 	var packed := {"extra": extra, "sha256": "".join(ids).sha256_text()}
 	packed["standard" if list_standard else "without_standard"] = listed
-	return {"ok": true, "value": profile.merged({"schema_version": DISK_VERSION, "witnessed_caption_variants": packed}, true)}
+	var visits: Array = profile.visited_line_ids
+	var grouped := _group_visits(visits)
+	return {"ok": true, "value": profile.merged({"schema_version": 12 if is_same(grouped, visits) else DISK_VERSION,
+		"visited_line_ids": grouped, "witnessed_caption_variants": packed}, true)}
+
+
+static func _group_visits(visits: Array) -> Array:
+	var result := []
+	var start := 0
+	while start < visits.size():
+		var first: String = visits[start]
+		var prefix := first.left(first.rfind(".") + 1)
+		var end := start + 1
+		if not prefix.is_empty() and not first.contains("|"):
+			while end < visits.size():
+				var line: String = visits[end]
+				if not line.begins_with(prefix) or line.rfind(".") != prefix.length() - 1 or line.contains("|"): break
+				end += 1
+		if (end - start - 1) * prefix.length() > 5:
+			if result.is_empty() and start > 0: result = visits.slice(0, start)
+			var suffixes := PackedStringArray()
+			for i in range(start, end): suffixes.append(visits[i].substr(prefix.length()))
+			result.append([prefix, "|".join(suffixes)])
+		elif not result.is_empty():
+			for i in range(start, end): result.append(visits[i])
+		start = end
+	return visits if result.is_empty() else result
 
 
 static func _line_owner(line: String) -> String:
@@ -43,17 +69,29 @@ static func _line_owner(line: String) -> String:
 static func decode(raw: Dictionary) -> Dictionary:
 	if typeof(raw.get("schema_version")) != TYPE_INT: return {"ok": true, "value": raw}
 	if raw.schema_version == 11: return _decode_v11(raw)
-	if raw.schema_version != DISK_VERSION: return {"ok": true, "value": raw}
+	if raw.schema_version not in [12, DISK_VERSION]: return {"ok": true, "value": raw}
 	var packed: Variant = raw.get("witnessed_caption_variants")
 	if not packed is Dictionary or packed.size() != 3 \
 			or not packed.get("extra") is Array or not packed.get("sha256") is String or not raw.get("visited_line_ids") is Array:
 		return _invalid()
+	var visits: Array = raw.visited_line_ids
+	if raw.schema_version == DISK_VERSION:
+		visits = []
+		for item: Variant in raw.visited_line_ids:
+			if item is String:
+				visits.append(item)
+				continue
+			if not item is Array or item.size() != 2 or not item[0] is String or not item[0].ends_with(".") \
+					or not item[1] is String or not item[1].contains("|"):
+				return _invalid()
+			for suffix: String in item[1].split("|"):
+				visits.append(item[0] + suffix)
 	var list_standard: bool = packed.has("standard")
 	var listed: Variant = packed.get("standard" if list_standard else "without_standard")
 	if not listed is Array: return _invalid()
 	var ledger := {}
 	var next_listed := 0
-	for line: Variant in raw.visited_line_ids:
+	for line: Variant in visits:
 		if not line is String: return _invalid()
 		var marked: bool = next_listed < listed.size() and is_same(listed[next_listed], line)
 		if marked: next_listed += 1
@@ -80,7 +118,7 @@ static func decode(raw: Dictionary) -> Dictionary:
 	var ids := ledger.keys()
 	ids.sort()
 	if ledger.is_empty() or "".join(ids).sha256_text() != packed.sha256: return _invalid()
-	return {"ok": true, "value": raw.merged({"schema_version": PROFILE_VERSION, "witnessed_caption_variants": ledger}, true)}
+	return {"ok": true, "value": raw.merged({"schema_version": PROFILE_VERSION, "visited_line_ids": visits, "witnessed_caption_variants": ledger}, true)}
 
 
 static func _decode_v11(raw: Dictionary) -> Dictionary:
