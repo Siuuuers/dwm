@@ -1,7 +1,7 @@
 extends "res://addons/gut/test.gd"
 
 const GATE := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 
 class FailedProfile extends RefCounted:
 	var writes := 0

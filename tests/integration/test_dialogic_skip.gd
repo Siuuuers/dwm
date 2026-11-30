@@ -6,7 +6,7 @@ var _scene_validation_scope := preload("res://tests/support/SceneValidationScope
 # Repeated request_skip_step() must reveal each line, mark it globally visited BEFORE deciding,
 # and stop before every boundary WITHOUT consuming it.
 
-const BRIDGE := preload("res://autoload/DialogicBridge.gd")
+const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const POLICY := preload("res://scripts/narrative/SkipPolicy.gd")
 const ENTRY_ID := "contact.ordinary.lavinia.day1"
 const LINE_A := "line.contact.ordinary.lavinia.day1.reply.a"

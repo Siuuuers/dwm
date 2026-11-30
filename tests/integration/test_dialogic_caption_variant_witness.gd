@@ -136,7 +136,6 @@ func test_registered_visible_acknowledgement_writes_exact_and_base_once_then_rea
 	assert_true(proof.ok, str(proof))
 	assert_true(_bridge.requires_line_presentation_acknowledgement())
 	assert_true(_bridge.can_skip_current_line())
-	assert_false(_bridge._skip_line_owners.has(LINE), "fixture IDs never enter the production coarse registry")
 	assert_eq(_profile.get_profile_snapshot(), before, "registration and frontier capture do not witness")
 	var acknowledged: Dictionary = _bridge.acknowledge_current_line_presentation(proof)
 	assert_true(acknowledged.ok, str(acknowledged))

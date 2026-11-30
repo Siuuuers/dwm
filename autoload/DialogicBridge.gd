@@ -1259,32 +1259,12 @@ const _SKIP_POLICY := preload("res://scripts/narrative/SkipPolicy.gd")
 var _skip_profile: Object = null
 var _skip_mode: StringName = _SKIP_POLICY.READ_ONLY
 var _skip_audio_pending := false
-static var _skip_line_owners: Dictionary = {}
-static var _line_witness_stages: Array = []
 var _line_presentation: Dictionary = {}
 var _line_ack_fatal_failure: Dictionary = {}
 
 
 func configure_skip_context(profile: Object, mode: StringName) -> Dictionary:
-	if profile == null or not profile.has_method("is_line_visited") or not profile.has_method("mark_line_visited"):
-		return _command_failure(&"invalid_visited_history_provider")
-	if _skip_line_owners.is_empty():
-		var entries := _ensure_entry_document()
-		if not entries.get("ok", false): return entries
-		var ids := _ENTRY_MANIFEST.load_ids_default()
-		if not ids.get("ok", false): return ids
-		var owners := {}
-		var scene_registry: bool = ids.value.get("kind") == "scene_ids_registry"
-		var registered_lines: Array = ids.value.lines if scene_registry else ids.value.reply_lines
-		for line: Dictionary in registered_lines:
-			owners[line.line_id] = line.owning_entry_id
-		for entry: Dictionary in entries.value.entries:
-			for atom: Dictionary in entry.get("observer_atoms", []):
-				owners[atom.line_id] = entry.entry_id
-		for signal_record: Dictionary in ids.value.signals:
-			if not scene_registry and signal_record.signal_id == "history.line.witness":
-				_line_witness_stages = signal_record.allowed_source_stages
-		_skip_line_owners = owners
+	if profile == null: return _command_failure(&"invalid_caption_witness_provider")
 	if _skip_profile != profile:
 		_line_presentation.clear()
 		_line_ack_fatal_failure = {}
@@ -1381,8 +1361,7 @@ func is_rehearsal_playback() -> bool:
 func requires_line_presentation_acknowledgement() -> bool:
 	return not _active_entry.is_empty() and not is_rehearsal_playback() \
 		and _line_witness_stage_allowed() \
-		and _runtime_adapter != null and (_has_exact_caption_source() \
-			or _skip_line_owners.has(str(_runtime_adapter.current_line_id())))
+		and _runtime_adapter != null
 
 
 func is_current_line_presentation_acknowledged() -> bool:
@@ -1463,15 +1442,7 @@ func _record_line_presentation(expected_frontier: Dictionary) -> Dictionary:
 	_retain_line_presentation(identity)
 	if _line_presentation.get("restored", false): _line_presentation.acknowledged = true
 	if not _line_presentation.acknowledged:
-		var marked: Dictionary
-		if identity.has("caption_variant") and _reading_session.family == "scene":
-			var beats: Array[Dictionary] = _reading_session.scene_pair_beats(identity.line_id)
-			var game := get_node_or_null("/root/GameState") if is_inside_tree() else null
-			var checkpoint_id: String = game.get_scene_presentation_checkpoint_id() if game != null else ""
-			marked = _skip_profile.stage_caption_history(beats, checkpoint_id)
-		else:
-			marked = _skip_profile.mark_caption_variant_witnessed(identity.caption_variant, _reading_session.registry) \
-				if identity.has("caption_variant") else _skip_profile.mark_line_visited(str(identity.line_id))
+		var marked := _mark_presentation_witnessed(identity)
 		if (marked.get("fatal", false) or marked.get("code") == &"indeterminate_commit") \
 				and is_instance_valid(_skip_profile) and _skip_profile.get_instance_id() == identity.profile_id:
 			READ_ONLY.freeze(marked)
@@ -1501,19 +1472,27 @@ func _has_exact_caption_source() -> bool:
 
 func _line_witness_stage_allowed() -> bool:
 	var stage := str(_active_entry.get("stage", ""))
-	if _has_exact_caption_source() and _reading_session.family == "scene":
+	if not _has_exact_caption_source(): return false
+	if _reading_session.family == "scene":
 		return stage == "scene" and can_capture_reading_checkpoint()
-	return stage == str(_active_entry.get("entry_id", "")).get_slice(".", 4) \
-		if _has_exact_caption_source() else stage in _line_witness_stages
+	return stage == str(_active_entry.get("entry_id", "")).get_slice(".", 4)
+
+
+func _mark_presentation_witnessed(identity: Dictionary) -> Dictionary:
+	if _reading_session.family == "scene":
+		var beats: Array[Dictionary] = _reading_session.scene_pair_beats(identity.line_id)
+		var game := get_node_or_null("/root/GameState") if is_inside_tree() else null
+		var checkpoint_id: String = game.get_scene_presentation_checkpoint_id() if game != null else ""
+		return _skip_profile.stage_caption_history(beats, checkpoint_id)
+	return _skip_profile.mark_caption_variant_witnessed(identity.caption_variant, _reading_session.registry)
 
 
 func _is_presentation_witnessed(identity: Dictionary) -> bool:
-	if identity.has("caption_variant") and has_reading_session() and _reading_session.family == "scene":
+	if _reading_session.family == "scene":
 		for beat: Dictionary in _reading_session.scene_pair_beats(identity.line_id):
 			if not _skip_profile.is_caption_variant_witnessed(beat): return false
 		return true
-	return _skip_profile.is_caption_variant_witnessed(identity.caption_variant) \
-		if identity.has("caption_variant") else _skip_profile.is_line_visited(str(identity.line_id))
+	return _skip_profile.is_caption_variant_witnessed(identity.caption_variant)
 
 
 func _retain_line_presentation(identity: Dictionary) -> void:
@@ -1524,6 +1503,24 @@ func _retain_line_presentation(identity: Dictionary) -> void:
 			"was_visited": visited, "acknowledged": false, "unseen_stop_delivered": false,
 			"restored": identity.has("caption_publication") and _scene_restore.get("restored_caption", {}) == {
 				"token": identity.token, "caption_publication": identity.caption_publication}}
+
+
+func _capture_caption_identity(identity: Dictionary) -> Dictionary:
+	if not _skip_profile.has_method("is_caption_variant_witnessed") \
+			or not _skip_profile.has_method("mark_caption_variant_witnessed"):
+		return _command_failure(&"invalid_caption_witness_provider")
+	if not _runtime_adapter.has_method("capture_reading_frontier"):
+		return _command_failure(&"reading_frontier_unavailable")
+	var publication: Dictionary = _runtime_adapter.capture_reading_frontier()
+	if not publication.get("ok", false): return publication
+	if publication.value.get("line_id") != identity.line_id:
+		return _command_failure(&"presentation_frontier_changed")
+	var registered: Dictionary = _reading_session.current_caption_variant_view(_active_entry.entry_id, publication.value)
+	if not registered.get("ok", false): return registered
+	identity.caption_variant = registered.value
+	identity.caption_publication = publication.value
+	identity.caption_session_id = _reading_session.command_id
+	return {"ok": true, "value": identity}
 
 
 func _line_presentation_context(expected_frontier: Dictionary = {}, guard_mutation: bool = true) -> Dictionary:
@@ -1547,36 +1544,13 @@ func _line_presentation_context(expected_frontier: Dictionary = {}, guard_mutati
 	if not _line_witness_stage_allowed(): return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
 	var line_id: String = str(_runtime_adapter.current_line_id())
 	if line_id.is_empty(): return _command_failure(&"no_current_line")
-	var caption_variant := {}
-	var caption_publication := {}
-	if _has_exact_caption_source():
-		if not _skip_profile.has_method("is_caption_variant_witnessed") \
-				or not _skip_profile.has_method("mark_caption_variant_witnessed"):
-			return _command_failure(&"invalid_caption_witness_provider")
-		if not _runtime_adapter.has_method("capture_reading_frontier"):
-			return _command_failure(&"reading_frontier_unavailable")
-		var publication: Dictionary = _runtime_adapter.capture_reading_frontier()
-		if not publication.get("ok", false): return publication
-		if publication.value.get("line_id") != line_id:
-			return _command_failure(&"presentation_frontier_changed")
-		var registered: Dictionary = _reading_session.current_caption_variant_view(_active_entry.entry_id, publication.value)
-		if not registered.get("ok", false): return registered
-		caption_variant = registered.value
-		caption_publication = publication.value
-	else:
-		if not _skip_line_owners.has(line_id): return _command_failure(&"unregistered_line_id")
-		if _skip_line_owners[line_id] != _active_entry.get("entry_id"):
-			return _command_failure(&"line_not_owned_by_current_entry")
+	var captured := _capture_caption_identity({"token": token, "stage": stage,
+		"entry_id": _active_entry.entry_id, "line_id": line_id, "profile_id": _skip_profile.get_instance_id()})
+	if not captured.ok: return captured
 	var frontier: Dictionary = _runtime_adapter.capture_pause_frontier()
 	if not frontier.get("ok", false): return frontier
 	if frontier.value.get("paused", false): return _command_failure(&"narrative_suspended")
-	var captured := {"ok": true, "value": {"token": token, "stage": stage,
-		"entry_id": _active_entry.entry_id, "line_id": line_id, "frontier": frontier,
-		"profile_id": _skip_profile.get_instance_id()}}
-	if not caption_variant.is_empty():
-		captured.value["caption_variant"] = caption_variant
-		captured.value["caption_publication"] = caption_publication
-		captured.value["caption_session_id"] = _reading_session.command_id
+	captured.value.frontier = frontier
 	if not expected_frontier.is_empty() and captured != expected_frontier:
 		return _command_failure(&"presentation_frontier_changed")
 	return captured

@@ -264,7 +264,7 @@ func is_hospital_reading_restore_for(command: Dictionary) -> bool:
 func _line_witness_stage_allowed() -> bool:
 	if _has_exact_caption_source() and _reading_session.family == "hospital":
 		return _active_entry.get("stage") == "hospital" and can_capture_hospital_reading_checkpoint(_hospital_reading_command)
-	return super._line_witness_stage_allowed()
+	return super._line_witness_stage_allowed() if _has_exact_caption_source() else _active_entry.get("stage", "") in _line_witness_stages
 
 
 func require_dialogic() -> Dictionary:
@@ -832,3 +832,49 @@ func _prepare_scene_art() -> void:
 		_prepare_witnessed_style()
 	else:
 		super._prepare_scene_art()
+
+static var _skip_line_owners: Dictionary = {}
+static var _line_witness_stages: Array = []
+
+func configure_skip_context(profile: Object, mode: StringName) -> Dictionary:
+	if profile == null or not profile.has_method("is_line_visited") or not profile.has_method("mark_line_visited"):
+		return _command_failure(&"invalid_visited_history_provider")
+	if _skip_line_owners.is_empty():
+		var entries := _ensure_entry_document()
+		if not entries.get("ok", false): return entries
+		var ids := _ENTRY_MANIFEST.load_ids_default()
+		if not ids.get("ok", false): return ids
+		var owners := {}
+		var scene_registry: bool = ids.value.get("kind") == "scene_ids_registry"
+		var registered_lines: Array = ids.value.lines if scene_registry else ids.value.reply_lines
+		for line: Dictionary in registered_lines:
+			owners[line.line_id] = line.owning_entry_id
+		for entry: Dictionary in entries.value.entries:
+			for atom: Dictionary in entry.get("observer_atoms", []):
+				owners[atom.line_id] = entry.entry_id
+		for signal_record: Dictionary in ids.value.signals:
+			if not scene_registry and signal_record.signal_id == "history.line.witness":
+				_line_witness_stages = signal_record.allowed_source_stages
+		_skip_line_owners = owners
+	return super.configure_skip_context(profile, mode)
+
+func requires_line_presentation_acknowledgement() -> bool:
+	return not _active_entry.is_empty() and not is_rehearsal_playback() \
+		and _line_witness_stage_allowed() \
+		and _runtime_adapter != null and (_has_exact_caption_source() \
+			or _skip_line_owners.has(str(_runtime_adapter.current_line_id())))
+
+
+func _mark_presentation_witnessed(identity: Dictionary) -> Dictionary:
+	if identity.has("caption_variant"): return super._mark_presentation_witnessed(identity)
+	return _skip_profile.mark_line_visited(identity.line_id)
+
+func _is_presentation_witnessed(identity: Dictionary) -> bool:
+	if identity.has("caption_variant"): return super._is_presentation_witnessed(identity)
+	return _skip_profile.is_line_visited(identity.line_id)
+
+func _capture_caption_identity(identity: Dictionary) -> Dictionary:
+	if _has_exact_caption_source(): return super._capture_caption_identity(identity)
+	if not _skip_line_owners.has(identity.line_id): return _command_failure(&"unregistered_line_id")
+	if _skip_line_owners[identity.line_id] != _active_entry.entry_id: return _command_failure(&"line_not_owned_by_current_entry")
+	return {"ok": true, "value": identity}

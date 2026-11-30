@@ -362,6 +362,7 @@ func test_explicit_presentation_acknowledgement_refuses_a_stale_frontier() -> vo
 	if not _bridge.has_method("acknowledge_current_line_presentation"): return
 	var stale: Dictionary = _bridge.call("capture_current_line_presentation_frontier")
 	assert_true(stale.get("ok", false), str(stale))
+	stale = stale.duplicate(true)
 	stale["value"]["frontier"]["value"]["event_index"] = \
 		int(stale["value"]["frontier"]["value"]["event_index"]) + 1
 	var operations: int = _files.operation_count()
