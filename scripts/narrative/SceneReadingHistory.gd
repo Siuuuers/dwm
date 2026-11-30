@@ -33,8 +33,10 @@ static func project_blocks(bundle: Dictionary, sections: Array, programme: Calla
 				for line_id: String in ids:
 					if not lines.has(line_id): continue
 					var line: Dictionary = lines[line_id].line
-					captions.append({"line_id": line_id, "entry_id": entry_id, "beat_id": line.beat_id,
-						"text": line.text, "publication_id": "history:" + line_id})
+					var caption := {"line_id": line_id, "entry_id": entry_id, "beat_id": line.beat_id,
+						"text": line.text, "publication_id": "history:" + line_id}
+					if line_id != node.line_id: caption["self_talk"] = true
+					captions.append(caption)
 					if line_id == section.last_line_id: reached = true; break
 				if reached: break
 				index = node.next

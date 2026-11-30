@@ -31,7 +31,7 @@ func test_pair_identity_does_not_replace_primary_identity() -> void:
 	var caption := {"line_id": "a"}
 	var thought := {"line_id": "thought"}
 	session._caption_variants_by_line = {"a": caption, "thought": thought}
-	session._scene_display = {"a": {"self_talk": {"line_id": "thought"}}}
+	session._scene_thoughts = {"a": {"line_id": "thought"}}
 	assert_eq(session.scene_pair_beats("a"), [caption, thought])
 
 func test_existing_passage_card_keeps_attached_thought_in_same_step() -> void:
@@ -78,8 +78,8 @@ func test_current_thought_projection_does_not_change_encountered_history() -> vo
 	var session := SESSION.new()
 	session.latest_entry = "fixture"
 	session.ledger = NarrativeCaptionLedger.new()
-	session._scene_display = {"a": {"self_talk": {"line_id": "thought_a", "text": "Thought A."}},
-		"c": {"self_talk": {"line_id": "thought_c", "text": "Thought C."}}}
+	session._scene_thoughts = {"a": {"line_id": "thought_a", "text": "Thought A."},
+		"c": {"line_id": "thought_c", "text": "Thought C."}}
 	session.player_progress = {"history_sections": [{"checkpoint_id": "a", "last_line_id": "thought_a"}, {"checkpoint_id": "c", "last_line_id": "thought_c"}]}
 	var history: Dictionary = session.player_progress.duplicate(true)
 	var first: Dictionary = session.project_self_talk({"line_id": "a"})

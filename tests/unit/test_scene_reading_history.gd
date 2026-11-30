@@ -6,6 +6,7 @@ const TRAVERSAL := preload("res://scripts/narrative/ReadingTraversalOperation.gd
 func _bundle() -> Dictionary:
 	return {"caption_registry": {"entries": [
 		{"entry_id": "selected", "lines": [{"line_id": "a", "beat_id": "a", "text": "A"},
+			{"line_id": "thought", "beat_id": "thought", "text": "Thought"},
 			{"line_id": "b", "beat_id": "b", "text": "B"}, {"line_id": "c", "beat_id": "c", "text": "C"}]},
 		{"entry_id": "other", "lines": [{"line_id": "unread", "beat_id": "unread", "text": "Other branch"}]},
 		{"entry_id": "ending", "lines": [{"line_id": "end", "beat_id": "end", "text": "End"}]}]},
@@ -16,7 +17,7 @@ func _bundle() -> Dictionary:
 func _programme(entry_id: String) -> Dictionary:
 	var nodes := [{"kind": "caption", "line_id": "end", "next": 1}, {"kind": "completion"}]
 	if entry_id == "selected":
-		nodes = [{"kind": "caption", "line_id": "a", "next": 1},
+		nodes = [{"kind": "caption", "line_id": "a", "next": 1, "self_talk": {"line_id": "thought"}},
 			{"kind": "caption", "line_id": "b", "next": 2},
 			{"kind": "caption", "line_id": "c", "next": 3},
 			{"kind": "control", "marker_id": "leave"}]
@@ -27,7 +28,9 @@ func test_mid_block_endpoint_reconstructs_only_the_selected_prefix() -> void:
 	var before := bundle.duplicate(true)
 	var result := HISTORY.project_blocks(bundle, [{"checkpoint_id": "a", "last_line_id": "b"}], _programme)
 	assert_true(result.ok)
-	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["a", "b"])
+	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["a", "thought", "b"])
+	assert_false(result.value.captions[0].has("self_talk"))
+	assert_true(result.value.captions[1].self_talk)
 	result.value.captions[0].text = "mutation"
 	assert_eq(bundle, before)
 
