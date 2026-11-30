@@ -87,7 +87,7 @@ func _prepare_target(profile: Node, participant: RefCounted, mode: String) -> Di
 	_set_mode(profile, mode)
 	var prepared: Dictionary = participant.prepare(profile.get_profile_snapshot())
 	assert_true(prepared.get("ok", false), str(prepared))
-	return prepared.get("value", {}).get("profile_plan", {}).duplicate(true)
+	return prepared.get("value", {}).get("profile_plan", {})
 
 func _bound(suffix: String) -> Dictionary:
 	var profile := _make_profile(suffix)
@@ -130,11 +130,11 @@ func test_composite_prepare_apply_capture_rollback_and_finalize_use_one_profile_
 	assert_eq(applied.get("value"), {}, "the durable participant receipt remains primitive and empty")
 	assert_eq(profile.get_preference(WINDOW_PATH), "borderless")
 	assert_eq(window.mode, "borderless")
-	target.profile.preferences.display.window_mode = "windowed"
-	assert_eq(profile.get_preference(WINDOW_PATH), "borderless")
+	assert_true(target.profile.preferences.display.is_read_only())
 	assert_true(participant.rollback_silent(captured.value).get("ok", false))
 	assert_true(captured.value.profile.preferences.display.is_read_only())
 	assert_eq(profile.get_profile_snapshot(), profile_before)
+	assert_eq(target.profile.preferences.display.window_mode, "borderless")
 	assert_eq(window.mode, "windowed")
 	assert_true(participant.finalize().get("ok", false))
 	assert_eq(window.calls.slice(window.calls.size() - 2), [&"rollback", &"finalize"])

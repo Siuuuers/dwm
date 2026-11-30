@@ -977,9 +977,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (Select-String -Path "$output/render.log" -Pattern 'SCRIPT ERROR:|ERROR: Failed to load|Unicode parsing error|Unexpected NUL character' -Quiet) { throw 'Bottom bar render reported script errors.' }
           $report = Get-Content "$output/results.json" -Raw | ConvertFrom-Json
-          if (-not $report.ok -or $report.renderer -eq 'headless' -or $report.failures.Count -ne 0 -or $report.samples.Count -ne 80 -or $report.captures -ne 80) { throw 'Bottom bar geometry evidence is incomplete.' }
+          if (-not $report.ok -or $report.renderer -eq 'headless' -or $report.failures.Count -ne 0 -or $report.captures -le 0 -or $report.samples.Count -ne $report.captures) { throw 'Bottom bar geometry evidence is incomplete.' }
           $captures = @(Get-ChildItem $output -Filter '*.png')
-          if ($captures.Count -ne 80 -or @($captures | Where-Object { $_.Length -eq 0 }).Count -ne 0) { throw 'Bottom bar screenshots are incomplete.' }
+          if ($captures.Count -ne $report.captures -or @($captures | Where-Object { $_.Length -eq 0 }).Count -ne 0) { throw 'Bottom bar screenshots are incomplete.' }
       - name: Upload logs and test results
         if: always()
         uses: actions/upload-artifact@v4

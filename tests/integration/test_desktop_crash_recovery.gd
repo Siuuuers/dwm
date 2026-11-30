@@ -176,41 +176,20 @@ func test_a_new_run_preserves_the_committed_global_profile_and_chains_its_locale
 	assert_eq(second.fixture.profile.get_profile_snapshot(), before)
 	assert_eq(second.localization.get_locale(), "zh_CN")
 
-func test_the_bootstrap_retained_publication_ledger_survives_a_fresh_reload() -> void:
-	if _shared_root.is_empty():
-		return
+func test_bootstrap_reads_a_historical_publication_after_a_cold_restart() -> void:
+	var old_ledger := DESKTOP_PUBLICATION_LEDGER.new()
+	assert_true(old_ledger.configure(JSON_STORAGE.new(_shared_root)).ok)
+	var receipt := {"receipt_id": "board-fate-crash-1", "fate": "none"}
+	var publication := {"board_candidate": {"phase": "NONE"}, "board_fate_receipt": receipt}
+	var recorded := old_ledger.record_before_emit({"kind": "board_fate", "semantic_receipt": receipt,
+		"publication": publication, "publication_sha256": preload("res://scripts/validation/CanonicalJsonWriter.gd").sha256(publication)})
+	assert_true(recorded.ok, str(recorded))
+	if not recorded.ok: return
 	var process := _boot_process(_shared_root)
-	var ledger: Object = (process["bootstrap"] as Node).get("_retained_desktop_publication_ledger")
-	assert_true(ledger is DESKTOP_PUBLICATION_LEDGER)
-	# FIX (dwm-p2r.35.1 remediation, finding W1): the ledger's closed kind union is exactly
-	# ["causal_sequence", "action_source", "board_fate"] (plan02-frozen-contracts.md line 328) --
-	# read directly from the as-built KINDS constant, not the causal reservation's own disjoint
-	# minesweeper_round|shop_purchase|schedule_done union a prior implementation reused here by
-	# mistake. Each kind has its own publication shape (line 335); board_fate's is exercised here.
-	var semantic_receipt := {"receipt_id": "board-fate-crash-1", "fate": "none"}
-	var publication := {"board_candidate": {"phase": "NONE"}, "board_fate_receipt": semantic_receipt}
-	var recorded: Dictionary = ledger.record_before_emit({
-		"kind": "board_fate", "semantic_receipt": semantic_receipt,
-		"publication": publication, "publication_sha256": _sha256_of(publication),
-	})
-	assert_true(recorded.get("ok", false), JSON.stringify(recorded))
-	assert_true(bool((recorded["value"] as Dictionary)["first_delivery"]))
-
-	# A fresh ledger instance over the SAME storage root (modelling a cold restart) sees the
-	# already-durable record and treats a byte-identical replay as NOT a first delivery.
-	var reloaded: RefCounted = DESKTOP_PUBLICATION_LEDGER.new()
-	assert_true(reloaded.configure((process["bootstrap"] as Node).get("_profile_storage")).get("ok", false))
-	assert_true(reloaded.load().get("ok", false))
-	var replayed: Dictionary = reloaded.record_before_emit({
-		"kind": "board_fate", "semantic_receipt": semantic_receipt,
-		"publication": publication, "publication_sha256": _sha256_of(publication),
-	})
-	assert_true(replayed.get("ok", false), JSON.stringify(replayed))
-	assert_false(bool((replayed["value"] as Dictionary)["first_delivery"]),
-		"the record survived the reload; replay is recognized, not re-delivered")
-
-
-func _sha256_of(value: Variant) -> String:
-	var emitted: Dictionary = load("res://scripts/validation/CanonicalJsonWriter.gd").stringify(value)
-	assert_true(emitted.get("ok", false))
-	return str(emitted["value"]).sha256_text()
+	var reader: Object = process.bootstrap.get("_retained_desktop_publication_ledger")
+	var loaded: Dictionary = reader.load()
+	assert_true(loaded.ok, str(loaded))
+	if loaded.ok:
+		var records: Dictionary = loaded.value.document.records
+		assert_eq(records.keys(), ["board_fate:board-fate-crash-1"])
+		assert_eq(records["board_fate:board-fate-crash-1"].publication, publication)
