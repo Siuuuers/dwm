@@ -134,6 +134,16 @@ static func check_state(state: Dictionary, allow_pending_admission: bool = false
 
 static func validate_recovery_payload(source_kind: StringName, payload: Dictionary,
 		expected_sha256: String) -> Dictionary:
+	var checked := _recovery_payload_digest(source_kind, payload)
+	if not checked.ok: return checked
+	if not _is_lowercase_sha256(expected_sha256):
+		return _fail(&"recovery_payload_hash_invalid", "expected_sha256 must be lowercase sha256 hex", {})
+	if checked.value != expected_sha256:
+		return _fail(&"recovery_payload_hash_mismatch", expected_sha256, {})
+	return {"ok": true, "code": &"ok", "value": {"payload": payload.duplicate(true)}, "receipt": {}}
+
+
+static func _recovery_payload_digest(source_kind: StringName, payload: Dictionary) -> Dictionary:
 	if not SOURCE_KINDS.has(String(source_kind)):
 		return _fail(&"consequence_source_kind_invalid", String(source_kind), {})
 	var is_admission_ready := String(source_kind) in ACTION_SOURCE_KINDS \
@@ -164,11 +174,9 @@ static func validate_recovery_payload(source_kind: StringName, payload: Dictiona
 		else:
 			if typeof(payload["action_receipt"]) != TYPE_DICTIONARY:
 				return _fail(&"recovery_payload_field_invalid", "action_receipt must be an object", {})
-	if not _is_lowercase_sha256(expected_sha256):
-		return _fail(&"recovery_payload_hash_invalid", "expected_sha256 must be lowercase sha256 hex", {})
-	if _canonical_sha256(payload) != expected_sha256:
-		return _fail(&"recovery_payload_hash_mismatch", expected_sha256, {})
-	return {"ok": true, "code": &"ok", "value": {"payload": payload.duplicate(true)}, "receipt": {}}
+	var digest := _canonical_sha256(payload)
+	if digest.is_empty(): return _fail(&"recovery_payload_hash_invalid", "payload must be canonicalizable", {})
+	return {"ok": true, "value": digest}
 
 
 static func checkpoint_content_preimage(checkpoint_header: Dictionary, stage_candidate: Dictionary,
@@ -208,7 +216,7 @@ static func checkpoint_content_preimage(checkpoint_header: Dictionary, stage_can
 
 
 func capture() -> Dictionary:
-	return {"ok": true, "code": &"ok", "value": {"state": _live_state()}, "receipt": {}}
+	return _capture_result(_state_fields())
 
 
 func prepare_restore(state: Dictionary, proven_recovery_payload_sha256: String = "") -> Dictionary:
@@ -262,19 +270,20 @@ func prepare_action_handoff(action_receipt: Dictionary, expected_run_revision: i
 			"source_commit_receipt_provenance"]:
 		if not action_receipt.has(required):
 			return _fail(&"consequence_field_invalid", "action_receipt missing " + required, {})
-	var payload_hash := _canonical_sha256(recovery_payload)
-	var payload_check := validate_recovery_payload(StringName(source_kind), recovery_payload, payload_hash)
+	if not action_receipt.transaction_issuer_receipt is Dictionary or not action_receipt.source_commit_receipt_provenance is Dictionary:
+		return _fail(&"consequence_field_invalid", "action receipt proofs must be objects", {})
+	var payload_check := _recovery_payload_digest(StringName(source_kind), recovery_payload)
 	if not payload_check.get("ok", false):
 		return payload_check
 	var pending_after := {
 		"source_kind": source_kind,
 		"stage": STAGE_ACTION_PREPARED,
 		"transaction_id": str(action_receipt["transaction_id"]),
-		"transaction_issuer_receipt": (action_receipt["transaction_issuer_receipt"] as Dictionary).duplicate(true),
+		"transaction_issuer_receipt": action_receipt["transaction_issuer_receipt"],
 		"source_commit_receipt_id": str(action_receipt["source_commit_receipt_id"]),
-		"source_commit_receipt_provenance": (action_receipt["source_commit_receipt_provenance"] as Dictionary).duplicate(true),
-		"recovery_payload": payload_check.value.payload,
-		"recovery_payload_sha256": payload_hash,
+		"source_commit_receipt_provenance": action_receipt["source_commit_receipt_provenance"],
+		"recovery_payload": recovery_payload,
+		"recovery_payload_sha256": payload_check.value,
 		"participant_receipts": {},
 		"publication_progress": null,
 		"destination_intent": null,
@@ -283,10 +292,10 @@ func prepare_action_handoff(action_receipt: Dictionary, expected_run_revision: i
 		"checkpoint_receipt": null,
 		"expected_run_revision": int(expected_run_revision),
 	}
-	var state_after := _live_state()
+	var state_after := _state_fields()
 	state_after["pending"] = pending_after
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
-		"kind": &"action_handoff", "pre_run_revision": _run_revision, "state_after": state_after,
+		"kind": &"action_handoff", "pre_run_revision": _run_revision, "state_after": state_after.duplicate(true),
 		"transaction_id": str(action_receipt["transaction_id"]),
 		"request_fingerprint": _canonical_sha256({
 			"action_receipt": action_receipt, "expected_run_revision": expected_run_revision,
@@ -312,9 +321,10 @@ func prepare_recovery_advance(transaction_id: String, expected_stage: StringName
 	if next_stage != null and typeof(next_stage) != TYPE_STRING and not (next_stage is StringName):
 		return _fail(&"consequence_next_stage_invalid", "next_stage must be a StringName or null", {})
 
-	var state_after := _live_state()
-	var pending_after: Dictionary = state_after.pending
-	pending_after["participant_receipts"] = participant_receipts.duplicate(true)
+	var state_after := _state_fields()
+	var pending_after := pending.duplicate()
+	state_after.pending = pending_after
+	pending_after["participant_receipts"] = participant_receipts
 	if destination_intent != null:
 		pending_after["destination_intent"] = destination_intent
 	if notification_intent != null:
@@ -347,36 +357,26 @@ func prepare_recovery_advance(transaction_id: String, expected_stage: StringName
 		if not is_complete:
 			return _fail(&"consequence_publication_cursor_incomplete",
 				"terminal cleanup requires a complete publication cursor", {})
+		state_after.outbox = _outbox.duplicate()
 		var retained := _retain_pending_intents(pending, state_after.outbox)
 		if not retained.get("ok", false):
 			return retained
 		state_after["pending"] = null
-		return {"ok": true, "code": &"ok", "value": {
-			"checkpoint_header": {
-				"kind": &"consequence_cleanup", "transaction_id": transaction_id,
-				"stage": String(STAGE_PUBLICATION_PENDING),
-				"operation_ordinal": 12,
-				"run_id": "",
-				"source_ids": [transaction_id],
-			},
-			"proven_recovery_payload_sha256": _proven_pending_payload_sha256,
-			"stage_candidate": state_after,
-		}, "receipt": {}}
 	else:
 		return _fail(&"consequence_advance_edge_invalid",
 			"no legal edge from %s with next_stage %s" % [String(expected_stage), str(next_stage)], {})
 
 	return {"ok": true, "code": &"ok", "value": {
 		"checkpoint_header": {
-			"kind": &"consequence_advance", "transaction_id": transaction_id,
+			"kind": &"consequence_cleanup" if next_stage == null else &"consequence_advance", "transaction_id": transaction_id,
 			"stage": String(pending_after["stage"]),
-			"operation_ordinal": _operation_ordinal(
+			"operation_ordinal": 12 if next_stage == null else _operation_ordinal(
 				str(pending["source_kind"]), expected_stage, next_stage, publication_progress),
 			"run_id": "",
 			"source_ids": [transaction_id],
 		},
 		"proven_recovery_payload_sha256": _proven_pending_payload_sha256,
-		"stage_candidate": state_after,
+		"stage_candidate": state_after.duplicate(true),
 	}, "receipt": {}}
 
 
@@ -505,14 +505,14 @@ func _durable_outbox_record(slot: String, intent: Dictionary, pending: Dictionar
 		consumer = "condition_hospital" if str(intent.get("kind", "")) == "hospital_day" \
 			else "day7_terminal"
 	var record := {
-		"action_receipt": (action_receipt as Dictionary).duplicate(true),
+		"action_receipt": action_receipt,
 		"causal_sequence": _causal_sequence,
-		"condition_receipt": (condition_receipt as Dictionary).duplicate(true),
+		"condition_receipt": condition_receipt,
 		"consumer": consumer,
 		"key": intent_id,
-		"payload": intent.duplicate(true),
+		"payload": intent,
 		"payload_hash": _canonical_sha256(intent),
-		"provenance": (provenance as Dictionary).duplicate(true),
+		"provenance": provenance,
 		"status": "pending",
 	}
 	return {"ok": true, "code": &"ok", "value": {"record": record}, "receipt": {}}
@@ -578,7 +578,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 		if typeof(candidate.get("state_after")) != TYPE_DICTIONARY:
 			return _fail(&"invalid_candidate", "restore candidate.state_after is required", {})
 		_adopt_state(candidate["state_after"], str(candidate.get("proven_recovery_payload_sha256", "")))
-		return _live_view()
+		return capture()
 	if typeof(candidate.get("state_after")) != TYPE_DICTIONARY:
 		return _fail(&"invalid_candidate", "candidate.state_after is required", {})
 
@@ -588,7 +588,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 		if _command_receipts.has(ledger_key):
 			var recorded: Dictionary = _command_receipts[ledger_key]
 			if str(recorded["request_fingerprint"]) == request_fingerprint:
-				return (recorded["result"] as Dictionary).duplicate(true)
+				return _capture_result(recorded.state)
 			return _fail(&"consequence_command_conflict",
 				"this transaction's operation was already committed with different bytes", {"key": ledger_key})
 
@@ -597,13 +597,14 @@ func commit(candidate: Dictionary) -> Dictionary:
 			"the candidate was prepared against a different run_revision than the current one",
 			{"expected": _run_revision, "candidate_pre_run_revision": candidate["pre_run_revision"]})
 	_adopt_state(candidate["state_after"], str(candidate.get("proven_recovery_payload_sha256", "")))
-	var result := _live_view()
+	var state := _state_fields()
 	if not ledger_key.is_empty():
+		# Adoption replaces the owned fields, so a retry can retain this revision.
 		_command_receipts[ledger_key] = {
 			"request_fingerprint": str(candidate.get("request_fingerprint", "")),
-			"result": result.duplicate(true),
+			"state": state,
 		}
-	return result
+	return _capture_result(state)
 
 
 static func _ledger_key(candidate: Dictionary) -> String:
@@ -639,17 +640,20 @@ func _adopt_state(state: Dictionary, proven_recovery_payload_sha256: String = ""
 
 
 func _live_state() -> Dictionary:
+	return _state_fields().duplicate(true)
+
+
+func _state_fields() -> Dictionary:
 	return {
 		"schema_version": 1, "run_revision": _run_revision, "causal_sequence": _causal_sequence,
 		"causal_day_instance": _causal_day_instance,
-		"causal_day_instance_issuer_receipt": _causal_day_instance_issuer_receipt.duplicate(true),
-		"pending": _dup_or_null(_pending), "outbox": _outbox.duplicate(true),
-		"shop_ledger": _shop_ledger.duplicate(true),
+		"causal_day_instance_issuer_receipt": _causal_day_instance_issuer_receipt,
+		"pending": _pending, "outbox": _outbox, "shop_ledger": _shop_ledger,
 	}
 
 
-func _live_view() -> Dictionary:
-	return {"ok": true, "code": &"ok", "value": {"state": _live_state()}, "receipt": {}}
+static func _capture_result(state: Dictionary) -> Dictionary:
+	return {"ok": true, "code": &"ok", "value": {"state": state.duplicate(true)}, "receipt": {}}
 
 
 func _validate_causal_sequence_receipt(receipt: Dictionary, request: Dictionary, pending: Dictionary) -> Dictionary:
@@ -694,7 +698,7 @@ func _validate_publication_progress_shape(progress: Variant) -> Variant:
 		return null
 	if typeof(value["callback_receipts"]) != TYPE_DICTIONARY:
 		return null
-	return value.duplicate(true)
+	return value
 
 
 static func _validate_issuer_provenance(provenance: Dictionary) -> Dictionary:

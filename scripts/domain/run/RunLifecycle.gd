@@ -46,11 +46,6 @@ const TERMINAL_INTENT_HANDOFF_KEYS: Array[String] = [
 const TERMINAL_HANDOFF_SOURCE_KINDS: Array[String] = ["schedule_done", "condition_action"]
 const TERMINAL_HANDOFF_STATUS := "pending_oyo6"
 const TERMINAL_HANDOFF_SCHEMA_VERSION := 1
-const TERMINAL_HANDOFF_REQUEST_KEYS: Array[String] = [
-	"completed_resolution_plan", "destination_outbox_record", "source_kind",
-	"source_transaction_id", "source_transaction_issuer_receipt", "terminal_intent",
-]
-
 const _ISSUER_RECEIPT_KEYS: Array[String] = ["counter", "namespace", "numeric_value", "purpose", "receipt_id", "token"]
 const RESTORE_PROVENANCE_KEYS: Array[String] = [
 	"identity_allocation_receipt_id", "remap_receipt_id", "remap_receipt_provenance",
@@ -92,7 +87,7 @@ func reset(run_id: String, branch_id: String, desktop_timeline_generation: int,
 	_desktop_timeline_generation = desktop_timeline_generation
 	_causal_day_instance = causal_day_instance
 	var receipt: Variant = identity_allocation_receipt.get("causal_day_instance_issuer_receipt")
-	_causal_day_instance_issuer_receipt = (receipt as Dictionary).duplicate(true) if typeof(receipt) == TYPE_DICTIONARY else {}
+	_causal_day_instance_issuer_receipt = (receipt as Dictionary).duplicate() if typeof(receipt) == TYPE_DICTIONARY else {}
 	_restore_provenance = null
 	_active_condition_hospital_plan = null
 	_condition_hospital_history = {}
@@ -105,7 +100,7 @@ func get_desktop_identity_context(include_receipt: bool = true) -> Dictionary:
 		"causal_day_instance": _causal_day_instance,
 	}
 	if include_receipt:
-		identity["causal_day_instance_issuer_receipt"] = _causal_day_instance_issuer_receipt.duplicate(true)
+		identity["causal_day_instance_issuer_receipt"] = _causal_day_instance_issuer_receipt.duplicate()
 	return identity
 
 const _IDENTITY_ALLOCATION_BUNDLE_KEYS: Array[String] = [
@@ -152,7 +147,7 @@ func prepare_continuation_remap(restore_transaction_id: String, identity_allocat
 	candidate["branch_id"] = str(identity_allocation_bundle["branch_id"])
 	candidate["desktop_timeline_generation"] = int(identity_allocation_bundle["desktop_timeline_generation"])
 	candidate["causal_day_instance"] = str(identity_allocation_bundle["causal_day_instance"])
-	candidate["causal_day_instance_issuer_receipt"] = (receipt as Dictionary).duplicate(true) if typeof(receipt) == TYPE_DICTIONARY else {}
+	candidate["causal_day_instance_issuer_receipt"] = receipt if typeof(receipt) == TYPE_DICTIONARY else {}
 	candidate["restore_provenance"] = {
 		"source_branch_id": str(source_identity["branch_id"]),
 		"source_desktop_timeline_generation": int(source_identity["desktop_timeline_generation"]),
@@ -162,7 +157,7 @@ func prepare_continuation_remap(restore_transaction_id: String, identity_allocat
 		"identity_allocation_receipt_id": str(identity_allocation_bundle["allocation_receipt_id"]),
 		"transaction_remap_sha256": remap_hash,
 		"remap_receipt_id": str(identity_allocation_bundle["remap_receipt_id"]),
-		"remap_receipt_provenance": (identity_allocation_bundle["remap_receipt_provenance"] as Dictionary).duplicate(true),
+		"remap_receipt_provenance": identity_allocation_bundle["remap_receipt_provenance"],
 	}
 	return prepare_restore(candidate)
 
@@ -208,37 +203,6 @@ func begin_day_resolution(
 	return {"ok": true, "code": &"ok", "value": {"plan": _plan.to_dict()}}
 
 
-func prepare_day_resolution(
-	resolution_id: String,
-	committed_schedule: Dictionary,
-	route_plan: Array = [],
-	schedule_commit_receipt_id: Variant = null,
-	board_fate_receipt_id: Variant = null,
-	resolution_start: Dictionary = {},
-) -> Dictionary:
-	if _state != PLAYING:
-		return _fail(&"invalid_state", "prepare_day_resolution requires PLAYING")
-	if _has_ending_plan:
-		return _fail(&"invalid_state", "prepare_day_resolution requires no ending plan")
-	var command_id := str(resolution_start.get("command_id", resolution_id))
-	if _plan != null:
-		if _plan.get_command_id() == command_id:
-			return {"ok": true, "code": &"ok",
-				"value": {"candidate": _plan.to_dict(), "already_active": true}}
-		if not _plan.is_complete():
-			return {"ok": false, "code": &"resolution_conflict",
-				"message": _plan.get_resolution_id()}
-	var created: Dictionary = DAY_RESOLUTION_PLAN.create(
-		resolution_id, _day, committed_schedule, route_plan,
-		schedule_commit_receipt_id, board_fate_receipt_id, resolution_start)
-	if not created.get("ok", false):
-		return created
-	return {"ok": true, "code": &"ok", "value": {
-		"candidate": (created["value"]["plan"] as RefCounted).to_dict(),
-		"already_active": false,
-	}}
-
-
 func is_completed_scene_passage() -> bool:
 	return _scene_runtime and _state == &"COMPLETED"
 
@@ -246,19 +210,6 @@ func capture_active_plan() -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {
 		"active_resolution_plan": _plan.to_dict() if _plan != null else null,
 	}}
-
-
-func commit_active_plan(candidate: Dictionary) -> Dictionary:
-	var restored: Dictionary = DAY_RESOLUTION_PLAN.from_dict(candidate)
-	if not restored.get("ok", false):
-		return restored
-	var plan: RefCounted = restored["value"]["plan"]
-	var window_error: String = DAY_RESOLUTION_PLAN.active_source_day_error(
-		int(plan.get_source_day()), _day, candidate)
-	if window_error != "":
-		return _fail(&"invalid_candidate", window_error)
-	_plan = plan
-	return {"ok": true, "code": &"ok", "value": {"plan": _plan.to_dict()}}
 
 
 func resume_resolution() -> Dictionary:
@@ -307,72 +258,8 @@ func complete_active_stage(transaction_id: String, receipt: Dictionary) -> Dicti
 		_day += 1
 		if receipt.value.has("day_advance_identity_receipt"):
 			_causal_day_instance = str(receipt.value.target_causal_day_instance)
-			_causal_day_instance_issuer_receipt = receipt.value.target_causal_day_instance_issuer_receipt.duplicate(true)
+			_causal_day_instance_issuer_receipt = receipt.value.target_causal_day_instance_issuer_receipt.duplicate()
 	return completed
-
-func prepare_terminal_handoff(request: Dictionary) -> Dictionary:
-	if request.size() != TERMINAL_HANDOFF_REQUEST_KEYS.size() or not request.has_all(TERMINAL_HANDOFF_REQUEST_KEYS):
-		var keys := request.keys()
-		keys.sort()
-		return _fail(&"invalid_terminal_handoff_request",
-			"unexpected terminal handoff request keys: " + str(keys))
-	if typeof(request["source_kind"]) != TYPE_STRING \
-			or str(request["source_kind"]) not in TERMINAL_HANDOFF_SOURCE_KINDS:
-		return _fail(&"invalid_terminal_handoff_request",
-			"source_kind must be schedule_done or condition_action")
-	var source_kind := str(request["source_kind"])
-	if _state == TERMINAL_PENDING or _terminal_intent_handoff != null:
-		return _fail(&"terminal_handoff_conflict", "a terminal intent handoff already exists")
-	if _state != PLAYING:
-		return _fail(&"invalid_state", "prepare_terminal_handoff requires PLAYING")
-	if _day != 7:
-		return _fail(&"invalid_state", "prepare_terminal_handoff requires Day 7")
-	if _active_condition_hospital_plan != null:
-		return _fail(&"invalid_terminal_handoff_request",
-			"prepare_terminal_handoff requires a null active_condition_hospital_plan")
-	var completed: Variant = request["completed_resolution_plan"]
-	if source_kind == "condition_action":
-		if completed != null:
-			return _fail(&"invalid_terminal_handoff_request",
-				"condition_action requires a null completed_resolution_plan")
-		if _plan != null:
-			return _fail(&"invalid_terminal_handoff_request",
-				"condition_action requires a null active_resolution_plan")
-	else:
-		if _plan == null or not _plan.is_complete() or int(_plan.get_source_day()) != 7:
-			return _fail(&"invalid_terminal_handoff_request",
-				"schedule_done requires the completed Day-7 resolution plan")
-		if typeof(completed) != TYPE_DICTIONARY:
-			return _fail(&"invalid_terminal_handoff_request",
-				"schedule_done requires a completed_resolution_plan object")
-		var live_hash := _canonical_sha256(_plan.to_dict())
-		if live_hash.is_empty() or live_hash != _canonical_sha256(completed):
-			return _fail(&"invalid_terminal_handoff_request",
-				"completed_resolution_plan must be byte-equal to the active Day-7 resolution plan")
-	var handoff := {
-		"destination_outbox_record": request["destination_outbox_record"],
-		"schema_version": TERMINAL_HANDOFF_SCHEMA_VERSION,
-		"source_kind": source_kind,
-		"source_transaction_id": request["source_transaction_id"],
-		"source_transaction_issuer_receipt": request["source_transaction_issuer_receipt"],
-		"status": TERMINAL_HANDOFF_STATUS,
-		"terminal_intent": request["terminal_intent"],
-	}
-	var handoff_error := _validate_terminal_intent_handoff(handoff)
-	if handoff_error != "":
-		return _fail(&"invalid_terminal_handoff_request", handoff_error)
-	var candidate := to_dict()
-	candidate["state"] = String(TERMINAL_PENDING)
-	candidate["terminal_intent_handoff"] = handoff.duplicate(true)
-	if source_kind == "schedule_done":
-		candidate["active_resolution_plan"] = null
-	var candidate_error := _validate_lifecycle_dict(candidate)
-	if candidate_error != "":
-		return _fail(&"invalid_terminal_handoff_candidate", candidate_error)
-	return {"ok": true, "code": &"ok", "receipt": {}, "value": {
-		"before_fingerprint": _canonical_sha256(to_dict()),
-		"lifecycle_candidate": candidate,
-	}}
 
 static func is_scene(data: Dictionary) -> bool:
 	return not data.has("day")
@@ -398,7 +285,7 @@ func to_dict() -> Dictionary:
 		"branch_id": _branch_id,
 		"desktop_timeline_generation": _desktop_timeline_generation,
 		"causal_day_instance": _causal_day_instance,
-		"causal_day_instance_issuer_receipt": _causal_day_instance_issuer_receipt.duplicate(true),
+		"causal_day_instance_issuer_receipt": _causal_day_instance_issuer_receipt.duplicate(),
 		"restore_provenance": _dup_or_null(_restore_provenance),
 		"active_condition_hospital_plan": _dup_or_null(_active_condition_hospital_plan),
 		"condition_hospital_history": _condition_hospital_history.duplicate(true),
@@ -443,7 +330,7 @@ func commit_restore(candidate: Dictionary) -> Dictionary:
 		_branch_id = candidate.branch_id
 		_desktop_timeline_generation = candidate.desktop_timeline_generation
 		_causal_day_instance = candidate.causal_day_instance
-		_causal_day_instance_issuer_receipt = candidate.causal_day_instance_issuer_receipt.duplicate(true)
+		_causal_day_instance_issuer_receipt = candidate.causal_day_instance_issuer_receipt.duplicate()
 		_restore_provenance = _dup_or_null(candidate.restore_provenance)
 		_scene_runtime = true
 		_completed_registration_sha256 = candidate.get("completed_registration_sha256", "")
@@ -476,7 +363,7 @@ func commit_restore(candidate: Dictionary) -> Dictionary:
 	_branch_id = str(candidate["branch_id"])
 	_desktop_timeline_generation = int(candidate["desktop_timeline_generation"])
 	_causal_day_instance = str(candidate["causal_day_instance"])
-	_causal_day_instance_issuer_receipt = (candidate["causal_day_instance_issuer_receipt"] as Dictionary).duplicate(true)
+	_causal_day_instance_issuer_receipt = (candidate["causal_day_instance_issuer_receipt"] as Dictionary).duplicate()
 	_restore_provenance = _dup_or_null(candidate["restore_provenance"])
 	_active_condition_hospital_plan = _dup_or_null(candidate["active_condition_hospital_plan"])
 	_condition_hospital_history = (candidate["condition_hospital_history"] as Dictionary).duplicate(true)
@@ -506,11 +393,11 @@ func _validate_lifecycle_dict(data: Dictionary) -> String:
 	if data["active_resolution_plan"] != null:
 		if typeof(data["active_resolution_plan"]) != TYPE_DICTIONARY:
 			return "active_resolution_plan must be null or an object"
-		var restored: Dictionary = DAY_RESOLUTION_PLAN.from_dict(data["active_resolution_plan"])
-		if not restored.get("ok", false):
-			return "invalid active_resolution_plan: " + str(restored.get("message", restored.get("code", "")))
+		var checked: Dictionary = DAY_RESOLUTION_PLAN.check(data["active_resolution_plan"])
+		if not checked.ok:
+			return "invalid active_resolution_plan: " + str(checked.get("message", checked.get("code", "")))
 		var window_error := DAY_RESOLUTION_PLAN.active_source_day_error(
-			int((restored["value"]["plan"] as RefCounted).get_source_day()), int(data["day"]),
+			int(data.active_resolution_plan.source_day), int(data["day"]),
 			data["active_resolution_plan"] as Dictionary)
 		if window_error != "":
 			return window_error
@@ -782,7 +669,7 @@ func _validate_owner_receipt(stage_id: String, receipt: Dictionary) -> Dictionar
 				return _fail(&"invalid_receipt", "increment_day permitted only from days 1..6")
 			if typeof(value.get("day")) != TYPE_INT or int(value["day"]) != _day + 1:
 				return _fail(&"invalid_receipt", "increment_day receipt must carry day = source + 1")
-			if _plan.get_day_resolution_start_receipt() != null and not value.has("day_advance_identity_receipt"):
+			if _plan.has_day_resolution_start_receipt() and not value.has("day_advance_identity_receipt"):
 				return _fail(&"invalid_receipt", "minted Schedule resolution requires its durable day allocation")
 			if value.has("day_advance_identity_receipt"):
 				var allocation: Dictionary = value.get("day_advance_identity_receipt", {})

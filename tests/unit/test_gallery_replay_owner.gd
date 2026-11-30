@@ -266,7 +266,7 @@ func test_nonending_replay_requires_milestone_and_exact_reached_signature() -> v
 	assert_true(profile.unlock_ending("ending.alone", "fixture:discovery").ok)
 	var variants: Dictionary = replay.get_reached_entry_variants(signature.entry_id)
 	assert_eq(variants.value.records, [{"signature_id":identity, "signature":signature}])
-	variants.value.records[0].signature.fields.tone = "dark"
+	assert_true(variants.value.records[0].signature.fields.is_read_only())
 	assert_eq(replay.get_reached_entry_variants(signature.entry_id).value.records[0].signature, signature)
 	var unseen := signature.duplicate(true)
 	unseen.fields.tone = "dark"
@@ -311,7 +311,7 @@ func test_pair_post_replay_is_readonly_and_old_card_cannot_finish_replacement() 
 	assert_true(replay.begin(identity).ok)
 	assert_ne(bridge._reached_replay.card.receipt.view_token, old.view_token)
 	assert_eq(bridge._acknowledge_reached_date_card(old).get("code"), &"replay_identity_mismatch")
-	bridge._on_reached_date_card_acknowledged(old, {"ok":true})
+	bridge._on_reached_date_card_acknowledged(old)
 	assert_true(replay.is_playing())
 	runtime.finish()
 	assert_true(replay.is_playing(), "an unrelated timeline return cannot complete this native card")

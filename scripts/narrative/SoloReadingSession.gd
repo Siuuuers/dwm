@@ -22,7 +22,6 @@ var latest_entry := ""
 var boundary := "between_entries"
 var _caption_variants_by_line: Dictionary = {}
 var next_operation: Dictionary = {}
-var marker_document: Dictionary = {}
 var marker_fingerprint := ""
 var marker_entries: Dictionary = {}
 var marker_frontier: Dictionary = {}
@@ -586,11 +585,6 @@ func _validate_scene_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	if not endpoint.ok: return endpoint
 	return checked
 
-func prepare_scene_control_continuation() -> Dictionary:
-	var planned := scene_control_continuation_view()
-	if planned.ok: planned.value = planned.value.duplicate(true)
-	return planned
-
 func scene_control_continuation_view() -> Dictionary:
 	if family != "scene" or boundary != "control": return _fail(&"reading_next_unavailable")
 	var source := _capture_scene({}, null, false)
@@ -819,11 +813,6 @@ func completed(entry_id: String) -> void:
 				or next_operation.plan.destination.kind != "completion"):
 			next_operation = {}
 		boundary = "between_entries"
-
-func current_caption_variant(entry_id: String, frontier: Dictionary) -> Dictionary:
-	var current := current_caption_variant_view(entry_id, frontier)
-	if current.ok: current.value = current.value.duplicate(true)
-	return current
 
 func current_caption_variant_view(entry_id: String, frontier: Dictionary) -> Dictionary:
 	if ledger == null or boundary != "line" or latest_entry != entry_id \
@@ -1170,52 +1159,6 @@ static func _fail(code: StringName) -> Dictionary:
 	return {"ok": false, "code": code, "message": ""}
 
 
-func configure_markers(document: Dictionary) -> Dictionary:
-	if document.is_empty(): return {"ok": true}
-	if not marker_document.is_empty():
-		return {"ok": true} if TRAVERSAL.EVENT._same_types(marker_document, document) and marker_document == document else _fail(&"reading_markers_already_configured")
-	if not OS.has_feature("debug") or OS.get_environment("DWM_TEST_ROOT").strip_edges().is_empty() \
-			or ledger != null or family != "solo" or catalogue_schema_version != 1 \
-			or not FROZEN._exact(document, ["kind", "schema_version", "entries"]) \
-			or document.get("kind") != "reading_notification_markers" \
-			or typeof(document.get("schema_version")) != TYPE_INT or document.schema_version != 1 \
-			or not document.get("entries") is Array or document.entries.is_empty(): return _fail(&"reading_markers_invalid")
-	var selected := {}
-	var ids := {}
-	var owned := document.duplicate(true)
-	for raw: Variant in owned.entries:
-		if not raw is Dictionary or not FROZEN._exact(raw, ["entry_id", "content_version", "catalogue_fingerprint", "marker"]) \
-				or not raw.entry_id is String or not catalogue.has(raw.entry_id) or selected.has(raw.entry_id) \
-				or typeof(raw.content_version) != TYPE_INT or raw.content_version != catalogue[raw.entry_id].content_version \
-				or raw.catalogue_fingerprint != fingerprint or not raw.marker is Dictionary: return _fail(&"reading_markers_invalid")
-		var marker: Dictionary = raw.marker
-		if not FROZEN._exact(marker, ["event_id", "ordinal", "predecessor", "kind", "payload", "after_line_id", "before_line_id", "label"]) \
-				or not TRAVERSAL.EVENT._id(marker.event_id) or ids.has(marker.event_id) \
-				or typeof(marker.ordinal) != TYPE_INT or marker.ordinal != 0 or marker.predecessor != "" \
-				or marker.kind != "notification.set" or marker.label != "scene.marker." + marker.event_id \
-				or not TRAVERSAL.EVENT._id(marker.label) or not marker.payload is Dictionary \
-				or not FROZEN._exact(marker.payload, ["notification_id", "content_id", "parameters"]) \
-				or not TRAVERSAL.EVENT._id(marker.payload.notification_id) or not TRAVERSAL.EVENT._id(marker.payload.content_id) \
-				or not marker.payload.parameters is Dictionary: return _fail(&"reading_markers_invalid")
-		for key: Variant in marker.payload.parameters:
-			if not TRAVERSAL.EVENT._id(key) or typeof(marker.payload.parameters[key]) not in [TYPE_STRING, TYPE_INT, TYPE_BOOL]:
-				return _fail(&"reading_markers_invalid")
-		var lines: Array = catalogue[raw.entry_id].lines
-		var gap := -1
-		for index: int in range(lines.size() - 1):
-			if lines[index].line_id == marker.after_line_id and lines[index + 1].line_id == marker.before_line_id: gap = index
-		if gap < 0: return _fail(&"reading_marker_position_invalid")
-		selected[raw.entry_id] = marker
-		ids[marker.event_id] = true
-	var encoded := JSON_WRITER.stringify(document)
-	if not encoded.ok: return encoded
-	marker_document = owned
-	marker_entries = selected
-	marker_fingerprint = str(encoded.value).sha256_text()
-	FROZEN._freeze(marker_document)
-	marker_entries.make_read_only()
-	return {"ok": true}
-
 func _validate_marker_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	if not marker_entries.has(entry_id) or not TRAVERSAL.valid_marker_reading_shape(saved) \
 			or saved.marker_program_fingerprint != marker_fingerprint: return _fail(&"reading_marker_checkpoint_invalid")
@@ -1265,55 +1208,6 @@ func _validate_marker_route(plan: Dictionary, destination: Dictionary) -> Dictio
 			if not TRAVERSAL.EVENT._same_types(semantic[key], marker[key]) or semantic[key] != marker[key]:
 				return _fail(&"reading_marker_registration_mismatch")
 	return {"ok": true}
-
-func prepare_marker_next(frontier: Dictionary, is_witnessed: Callable, semantic: Dictionary = {}) -> Dictionary:
-	if family == "scene":
-		if not semantic.is_empty(): return _fail(&"reading_next_unavailable")
-		return prepare_scene_next(frontier, is_witnessed)
-	if not marker_entries.has(latest_entry) or not is_witnessed.is_valid() \
-			or boundary not in ["line", "notification"]: return _fail(&"reading_next_unavailable")
-	var captured := capture(frontier)
-	if not captured.ok: return captured
-	var source: Dictionary = captured.value
-	source.next_operation = null
-	var marker: Dictionary = marker_entries[latest_entry]
-	var lines: Array = catalogue[latest_entry].lines
-	var tail: Dictionary = source.ledger.captions.back()
-	var index := -1
-	for ordinal: int in lines.size():
-		if lines[ordinal].line_id == tail.beat.line_id: index = ordinal
-	if index < 0: return _fail(&"reading_frontier_invalid")
-	var candidate := ledger.fork_legacy_checkpoint()
-	var traversed: Array = []
-	var destination := {"kind": "completion"}
-	var crossed := _marker_crossed(source, latest_entry)
-	for ordinal: int in range(index, lines.size()):
-		if not crossed and lines[ordinal].line_id == marker.after_line_id:
-			if semantic.is_empty(): return {"ok": true, "needs_event": true}
-			var anchor_frontier := candidate.latest_frontier()
-			destination = {"kind": "notification", "semantic": semantic.duplicate(true), "anchor": {
-				"session_id": command_id, "entry_id": latest_entry, "content_version": catalogue[latest_entry].content_version,
-				"catalogue_fingerprint": fingerprint, "line_id": anchor_frontier.line_id, "publication_id": anchor_frontier.publication_id}}
-			break
-		if ordinal + 1 >= lines.size(): break
-		var variant: Dictionary = _caption_variants_by_line[lines[ordinal + 1].line_id]
-		var witnessed: Variant = is_witnessed.call(variant)
-		if typeof(witnessed) != TYPE_BOOL: return _fail(&"reading_next_witness_invalid")
-		var allocation := candidate.allocate_publication(command_id, latest_entry)
-		if not allocation.ok: return allocation
-		var published := candidate.publish_caption(command_id, allocation.value, variant)
-		if not published.ok: return published
-		var row := {"publication_id": allocation.value, "beat": variant.duplicate(true)}
-		if not witnessed:
-			destination = {"kind": "line", "caption": row}
-			break
-		traversed.append(row)
-	var plan := {"schema_version": 2, "entry_id": latest_entry, "source_reading": source,
-		"traversed_captions": traversed, "destination": destination}
-	var checked := TRAVERSAL.encode_plan(plan, 2)
-	if not checked.ok: return checked
-	var route := _validate_marker_route(plan, TRAVERSAL._marker_projection_view(plan, "destination"))
-	return {"ok": true, "value": plan} if route.ok else route
 
 func validate_marker_receipts(saved: Dictionary, entry_id: String, receipts: Dictionary, run_id: String) -> Dictionary:
 	var admitted := validate_saved(saved, entry_id)

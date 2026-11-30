@@ -39,6 +39,8 @@ class FaultProfile extends PROFILE:
 			return {"ok": false, "code": &"reached_presentations_unavailable", "value": null}
 		if reached_mode == "empty": return {"ok": true, "value": {"records": []}}
 		var result: Dictionary = super.get_reached_presentations(entry_id)
+		if reached_mode == "valid" or not result.get("ok", false): return result
+		result = result.duplicate(true)
 		if reached_mode in ["mixed", "mixed_repaired"]:
 			for record: Dictionary in result.value.records:
 				if reached_mode == "mixed" \
@@ -49,7 +51,6 @@ class FaultProfile extends PROFILE:
 			result.value.records.append({"signature_id": "corrupt-unknown", "signature": {
 				"entry_id": "unknown.gallery.fixture", "schema_version": 1, "fields": {}}})
 			return result
-		if reached_mode == "valid" or not result.get("ok", false): return result
 		for record: Dictionary in result.value.records:
 			match reached_mode:
 				"schema": record.signature.schema_version = 2

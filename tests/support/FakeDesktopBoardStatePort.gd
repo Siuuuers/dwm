@@ -1,11 +1,6 @@
 class_name FakeDesktopBoardStatePort
 extends RefCounted
 
-## Contract fake for the Task-5 GameState-facing state port (Plan 02 Task 5, dwm-p2r.32),
-## delivered under this renamed path per the controller's coexistence ruling. The EXISTING
-## `tests/support/FakeMinesweeperStatePort.gd` belongs to the retained .9-era round transaction and
-## is never read or edited by this file.
-##
 ## Tracks a small in-memory GameState-shaped slice (motivation, rounds_left, next ordinal) so
 ## coordinator tests can exercise capacity/motivation gating, the exact first-Reveal receipt shape,
 ## and full prepare/commit/rollback/publish transactional round-trips without touching real

@@ -122,7 +122,7 @@ func configure(storage: Object, namespace_source: Object) -> Dictionary:
 
 func load_or_create() -> Dictionary:
 	_log(&"load_or_create", null)
-	return {"ok": true, "value": _document(true)}
+	return {"ok": true, "value": _document()}
 
 
 ## Mints the next receipt and advances the counter before returning, per plan line 535: "Issuance
@@ -177,15 +177,16 @@ func verify_receipt(receipt: Dictionary, expected_purpose: StringName) -> Dictio
 	var receipt_id := str(receipt["receipt_id"])
 	if not receipts.has(receipt_id):
 		return _failed(&"fake_receipt_absent", receipt_id)
-	var canonical_receipt: Dictionary = receipts[receipt_id].duplicate(true)
-	var presented_receipt: Dictionary = receipt.duplicate(true)
-	canonical_receipt.erase("provenance")
-	presented_receipt.erase("provenance")
-	if canonical_receipt != presented_receipt:
+	var canonical_receipt: Dictionary = receipts[receipt_id]
+	if canonical_receipt.has("provenance"):
+		canonical_receipt = canonical_receipt.duplicate()
+		canonical_receipt.erase("provenance")
+	if canonical_receipt != receipt:
 		return _failed(&"fake_receipt_not_byte_equal", receipt_id)
 	if str(receipt["purpose"]) != String(expected_purpose):
 		return _failed(&"fake_receipt_wrong_purpose", str(receipt["purpose"]))
-	return {"ok": true, "value": {"receipt": (receipt as Dictionary).duplicate(true)}}
+	canonical_receipt.make_read_only()
+	return {"ok": true, "value": {"receipt": canonical_receipt}}
 
 
 ## Mutation-free. Plan line 729: an identical replay of the same allocation transaction returns its
@@ -237,7 +238,7 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 ## detachment").
 func capture() -> Dictionary:
 	_log(&"capture", null)
-	return {"ok": true, "value": _document(true)}
+	return {"ok": true, "value": _document()}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -261,9 +262,10 @@ func mint(purpose: StringName, numeric_value: Variant = null) -> Dictionary:
 		"token": token,
 		"numeric_value": numeric_value if purpose == NUMERIC_PURPOSE else null,
 	}
-	receipts[str(receipt["receipt_id"])] = receipt.duplicate(true)
+	receipt.make_read_only()
+	receipts[str(receipt["receipt_id"])] = receipt
 	next_counter = counter + 1
-	last_committed_receipt = receipt.duplicate(true)
+	last_committed_receipt = receipt
 	return receipt
 
 
@@ -320,7 +322,7 @@ static func sha256_hex(text: String) -> String:
 # Internals
 # ---------------------------------------------------------------------------------------------
 
-func _document(detached: bool) -> Dictionary:
+func _document() -> Dictionary:
 	var document := {
 		"schema_version": ROOT_SCHEMA_VERSION,
 		"namespace": namespace_hex,
@@ -329,7 +331,9 @@ func _document(detached: bool) -> Dictionary:
 		"allocation_receipts": allocation_receipts,
 		"day_advance_allocation_receipts": day_advance_allocation_receipts,
 	}
-	return document.duplicate(true) if detached else document
+	var snapshot := document.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(snapshot)
+	return snapshot
 
 
 func _armed_or_unarmed(method: StringName, argument: Dictionary) -> Dictionary:
@@ -511,10 +515,11 @@ func _commit_candidate(candidate: Dictionary, key: String) -> Dictionary:
 			return _failed(&"allocation_candidate_not_reproducible", key)
 	for receipt in replayed:
 		var entry: Dictionary = receipt
-		receipts[str(entry["receipt_id"])] = entry.duplicate(true)
+		entry.make_read_only()
+		receipts[str(entry["receipt_id"])] = entry
 	next_counter = int(minted["next_counter"])
 	if not replayed.is_empty():
-		last_committed_receipt = (replayed[replayed.size() - 1] as Dictionary).duplicate(true)
+		last_committed_receipt = replayed.back()
 	allocation_receipts[key] = candidate.duplicate(true)
 	return {"ok": true, "value": candidate.duplicate(true)}
 

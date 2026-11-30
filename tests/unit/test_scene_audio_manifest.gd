@@ -16,7 +16,7 @@ func _registration() -> Dictionary:
 		"audio_catalogue": _catalogue()}
 
 func _valid(catalogue: Variant) -> bool:
-	return MANIFEST.validate_scene_catalogue(catalogue, ["scene.test.a", "scene.test.b"]).ok
+	return MANIFEST.scene_catalogue_view(catalogue, ["scene.test.a", "scene.test.b"]).ok
 
 func test_native_music_preserves_unbounded_duration_and_authored_entrance() -> void:
 	var registration := _registration()
@@ -71,11 +71,11 @@ func test_finite_native_sfx_requires_duration_and_cannot_be_looping_music() -> v
 	catalogue.plans[0].ambience_asset_id = null
 	assert_false(_valid(catalogue), "finite native cues cannot be looping music plans")
 
-func test_catalogue_is_pure_and_returns_detached_value() -> void:
+func test_catalogue_view_preserves_authored_definitions() -> void:
 	var catalogue: Dictionary = _catalogue()
-	var checked: Dictionary = MANIFEST.validate_scene_catalogue(catalogue, ["scene.test.b", "scene.test.a"])
+	var checked: Dictionary = MANIFEST.scene_catalogue_view(catalogue, ["scene.test.b", "scene.test.a"])
 	assert_true(checked.ok, "Missing media does not invalidate definitions")
-	checked.value.assets[0].path = "changed"
+	assert_same(checked.value, catalogue)
 	assert_eq(catalogue, _catalogue())
 
 func test_exact_keys_at_all_catalogue_levels() -> void:
@@ -153,7 +153,7 @@ func test_binding_coverage_and_duplicate_entry_ids() -> void:
 	catalogue = _catalogue()
 	catalogue.bindings[1].entry_id = "unknown"
 	assert_false(_valid(catalogue))
-	assert_false(MANIFEST.validate_scene_catalogue(_catalogue(), ["scene.test.a", "scene.test.a"]).ok)
+	assert_false(MANIFEST.scene_catalogue_view(_catalogue(), ["scene.test.a", "scene.test.a"]).ok)
 
 func test_context_contains_only_selection_and_full_registration_digest() -> void:
 	var registration: Dictionary = _registration()

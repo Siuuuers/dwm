@@ -16,7 +16,7 @@ func test_historical_migration_retains_its_source_provenance_and_original_schema
 	var history := _load(HISTORY)
 	assert_eq(history["source_commit"], "4551f7c51b01baa21de3a080978920e951b42d60")
 	assert_eq(history["master_timeline_count"], 8, "historical claim, not a current layout requirement")
-	var result: Dictionary = JsonSchemaValidator.validate(history, _load(SCHEMA))
+	var result: Dictionary = JsonSchemaValidator.check(history, _load(SCHEMA))
 	assert_true(result.get("ok", false), str(result))
 
 

@@ -53,12 +53,13 @@ func _fixture(locale: String = "en", percent: int = 100, nondefault_pending: boo
 		&"preferences.accessibility.text_size": percent,
 		&"preferences.accessibility.large_targets": true,
 	}).ok)
-	var candidate: Dictionary = profile.make_profile_draft()
+	var candidate: Dictionary = profile.get_profile_snapshot().duplicate()
 	candidate.input_mappings = OWNERS.SCHEMA._default_input_mappings()
 	candidate.input_mappings.game_quick_save.append(candidate.input_mappings.game_quick_save[0].duplicate(true))
 	candidate.input_mappings.game_quick_save.append({"kind": "joypad_button", "button_index": 7, "device": 3})
 	candidate.controls_import_pending = true
 	if nondefault_pending:
+		candidate.controls_bindings = RULES.defaults()
 		candidate.controls_bindings.game_quick_save.keyboard.physical_keycode = KEY_F8
 	assert_true(profile.commit_prepared_profile(candidate).ok)
 	var input := OWNERS.INPUT.new()
@@ -94,7 +95,7 @@ func _start(f: Dictionary) -> void:
 	f.sheet.review_button.pressed.emit()
 	await _settle()
 	assert_true(f.sheet.is_reviewing_import())
-	assert_eq(f.sheet.get_review_draft(), RULES.defaults())
+	assert_eq(f.sheet._review_draft, RULES.defaults())
 
 
 func _capture(f: Dictionary, code: int, action: String = "game_quick_save") -> void:
@@ -122,13 +123,10 @@ func test_custom_draft_is_local_until_whole_map_confirmation_and_publishes_once(
 	await _start(f)
 	await _capture(f, KEY_F6)
 	assert_true(f.sheet.is_reviewing_import(), "Closing capture preserves the review")
-	assert_eq(f.sheet.get_review_draft().game_quick_save.keyboard.physical_keycode, KEY_F6)
+	assert_eq(f.sheet._review_draft.game_quick_save.keyboard.physical_keycode, KEY_F6)
 	assert_eq(f.profile.get_profile_snapshot(), before)
 	assert_eq(f.ops.snapshot_persisted(), disk)
 	assert_eq(_surface.gui_get_focus_owner(), f.sheet.button_for("game_quick_save", "keyboard"))
-	var copy: Dictionary = f.sheet.get_review_draft()
-	copy.game_quick_save.keyboard.physical_keycode = KEY_F7
-	assert_eq(f.sheet.get_review_draft().game_quick_save.keyboard.physical_keycode, KEY_F6)
 	await _confirm(f)
 	await _press(f.sheet.import_dialog, KEY_ENTER)
 	assert_true(f.sheet.is_reviewing_import(), "Initial Cancel declines activation but keeps the draft")
@@ -162,12 +160,12 @@ func test_local_swap_and_capture_cancel_preserve_draft_without_publishing() -> v
 	await _capture(f, KEY_F9)
 	assert_true(f.sheet.conflict_dialog.visible)
 	await _press(f.sheet.conflict_dialog, KEY_ENTER)
-	assert_eq(f.sheet.get_review_draft(), RULES.defaults())
+	assert_eq(f.sheet._review_draft, RULES.defaults())
 	assert_true(f.sheet.is_reviewing_import())
 	await _capture(f, KEY_F9)
 	f.sheet.conflict_dialog.get_ok_button().grab_focus()
 	await _press(f.sheet.conflict_dialog, KEY_ENTER)
-	var draft: Dictionary = f.sheet.get_review_draft()
+	var draft: Dictionary = f.sheet._review_draft
 	assert_eq(draft.game_quick_save.keyboard.physical_keycode, KEY_F9)
 	assert_eq(draft.game_quick_load.keyboard.physical_keycode, KEY_F5)
 	assert_eq(f.profile.get_profile_snapshot(), before)
@@ -175,7 +173,7 @@ func test_local_swap_and_capture_cancel_preserve_draft_without_publishing() -> v
 	f.sheet.cancel_review_button.pressed.emit()
 	await _settle()
 	assert_false(f.sheet.is_reviewing_import())
-	assert_eq(f.sheet.get_review_draft(), {})
+	assert_eq(f.sheet._review_draft, {})
 	assert_eq(_surface.gui_get_focus_owner(), f.sheet.review_button)
 
 
@@ -213,7 +211,7 @@ func test_external_departures_discard_custom_review_without_any_write() -> void:
 			"focus": f.sheet.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 		await _settle()
 		assert_false(f.sheet.is_reviewing_import(), departure)
-		assert_eq(f.sheet.get_review_draft(), {}, departure)
+		assert_eq(f.sheet._review_draft, {}, departure)
 		assert_eq(f.profile.get_profile_snapshot(), before, departure)
 		assert_eq(f.ops.snapshot_persisted(), disk, departure)
 		assert_false(f.sheet.capture_dialog.visible)
@@ -251,7 +249,7 @@ func test_stale_or_failed_apply_never_activates_the_review() -> void:
 		var expected: String = f.content.text("settings.controls.failed" if failure == "storage" else "settings.controls.stale")
 		assert_true(f.sheet.get_node("ControlsStatus").text.contains(expected), failure)
 		if failure == "storage":
-			assert_eq(f.sheet.get_review_draft().game_quick_save.keyboard.physical_keycode, KEY_F6)
+			assert_eq(f.sheet._review_draft.game_quick_save.keyboard.physical_keycode, KEY_F6)
 			assert_eq(_surface.gui_get_focus_owner(), f.sheet.apply_review_button)
 			await _settle()
 			assert_eq(f.ops.snapshot_persisted(), disk, "Keeping the draft cannot automatically retry")
@@ -416,7 +414,7 @@ func test_keyboard_and_controller_draft_edits_activate_together_after_final_appl
 		f.sheet.capture_dialog.push_input(event)
 		await _settle()
 	assert_false(f.sheet.capture_dialog.visible)
-	assert_eq(f.sheet.get_review_draft().game_quick_load.controller, {"kind": "joypad_button", "button_index": JOY_BUTTON_PADDLE1, "device": -1})
+	assert_eq(f.sheet._review_draft.game_quick_load.controller, {"kind": "joypad_button", "button_index": JOY_BUTTON_PADDLE1, "device": -1})
 	assert_eq(f.profile.get_profile_snapshot(), before)
 	assert_eq(f.ops.snapshot_persisted(), disk)
 	await _confirm(f)

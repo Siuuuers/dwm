@@ -358,7 +358,7 @@ func _remembers_document_bundles(journal: RefCounted) -> bool:
 ## The retained document bundle shares ONE entry, one lifetime and one set of refusals with the
 ## text, so the port can never splice a bundle's remembered bytes while composing that same entry
 ## from a document the journal no longer holds.
-func test_remembered_document_bundle_is_a_private_deep_copy_served_by_reference() -> void:
+func test_remembered_document_bundle_is_immutable_and_served_by_reference() -> void:
 	var journal := _fresh("run-a")
 	if not _remembers_document_bundles(journal):
 		return
@@ -381,13 +381,10 @@ func test_remembered_document_bundle_is_a_private_deep_copy_served_by_reference(
 	assert_eq(str(served.get("checkpoint_kind", "")), "post_result",
 		"the remembered document bundle is served back")
 	assert_eq(int(((served["snapshot"] as Dictionary)["probe"] as Dictionary)["sequence"]), 1)
-	assert_false(is_same(served, offered), "...as the journal's own deep copy, never the caller's object")
-	assert_false(is_same(served["snapshot"], offered["snapshot"]), "...at depth")
-	((offered["snapshot"] as Dictionary)["probe"] as Dictionary)["sequence"] = 99
-	assert_eq(int(((served["snapshot"] as Dictionary)["probe"] as Dictionary)["sequence"]), 1,
-		"mutating the offered bundle after remembering cannot reach the retained copy")
-	assert_true(is_same(served, journal.get_retained_bundle_document("run-a:1")),
-		"two reads serve the SAME object: the one caller hands it to build(), which duplicates it")
+	assert_same(served, offered)
+	assert_true(served.is_read_only())
+	assert_true(served.snapshot.probe.is_read_only())
+	assert_same(served, journal.get_retained_bundle_document("run-a:1"))
 
 	# One entry, one lifetime: a caller with no document to offer leaves the entry holding none.
 	assert_true(journal.remember_committed_bundle_text("run-a:1", "text-1b"))

@@ -39,7 +39,6 @@ const ACCESSIBILITY_MANAGER := preload("res://autoload/AccessibilityManager.gd")
 const DIALOGIC_BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const JSON_STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FAKE_AUDIO_PORT := preload("res://tests/support/FakeAudioPlaybackPort.gd")
-const MINESWEEPER_COORDINATOR := preload("res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd")
 const FAKE_GATE := preload("res://tests/support/FakeApplicationMutationGate.gd")
 const FAKE_EVICTION := preload("res://tests/support/FakeDesktopEvictionPort.gd")
 const DAY_IDENTITY_PORT := preload("res://scripts/application/run/CausalDayAdvanceIdentityPort.gd")
@@ -60,7 +59,6 @@ const EXPECTED_STAGE_ORDER: Array[StringName] = [
 	&"initialize_dialogic_bridge",
 	&"configure_restore_participants",
 	&"configure_scene_gameplay",
-	&"configure_minesweeper_rounds",
 	&"publish_application_ready",
 ]
 
@@ -315,30 +313,6 @@ func test_the_stable_active_app_callable_keeps_its_identity_and_returns_raw_json
 	assert_false(typeof(after) == TYPE_DICTIONARY, "never a CommandResult wrapper")
 
 
-func test_minesweeper_retains_the_scene_checkpoint_port_and_gate() -> void:
-	var made := _make_graph("scene-checkpoint")
-	if made.is_empty():
-		return
-	var bootstrap: Node = made["bootstrap"]
-	var game_state: Node = made["targets"][&"GameState"]
-	assert_true(bootstrap.call(&"_configure_restore_participants").get("ok", false))
-	var configured: Dictionary = bootstrap.call(&"_run_stage", &"configure_scene_gameplay", &"final")
-	assert_true(configured.get("ok", false), str(configured))
-	assert_same(bootstrap.get("_retained_checkpoint_port"), made["checkpoint_port"])
-	var minesweeper: Dictionary = bootstrap.call(&"_configure_minesweeper_rounds", game_state,
-		made["targets"][&"SaveManager"])
-	assert_true(minesweeper.get("ok", false), str(minesweeper))
-	var round_coordinator: Object = bootstrap.get("_retained_minesweeper_coordinator")
-	assert_true(round_coordinator is MINESWEEPER_COORDINATOR)
-	# The round adapters retain the scene checkpoint port and shared fatal fence.
-	var gate: Object = bootstrap.get("_application_gate")
-	assert_eq(int(minesweeper["value"]["gate_instance_id"]), gate.get_instance_id())
-	assert_same(bootstrap.get("_retained_minesweeper_state_port").get("_gate"), gate)
-	assert_same(bootstrap.get("_retained_minesweeper_save_port").get("_checkpoint_port"),
-		made["checkpoint_port"])
-	assert_same(game_state.get("_minesweeper_round_coordinator"), round_coordinator)
-
-
 func test_scene_gameplay_installs_route_independent_eviction_before_desktop_mount() -> void:
 	var made := _make_graph("route-independent-eviction")
 	if made.is_empty():
@@ -520,7 +494,6 @@ func test_each_stage_failure_returns_one_fatal_result_and_never_reaches_readines
 		&"initialize_window_mode": &"WindowModeManager",
 		&"initialize_saves": &"SaveManager",
 		&"configure_restore_participants": &"SaveManager",
-		&"configure_minesweeper_rounds": &"SaveManager",
 	}
 	for stage_id: StringName in failures:
 		var made := _make_graph("stage-fail-%s" % stage_id)
@@ -536,8 +509,6 @@ func test_each_stage_failure_returns_one_fatal_result_and_never_reaches_readines
 		var state: Dictionary = bootstrap.call(&"get_startup_state")
 		assert_false(bool(state["ready"]), "%s never publishes readiness" % stage_id)
 		assert_false(&"publish_application_ready" in (state["completed_stages"] as Array))
-		assert_null(bootstrap.get("_retained_minesweeper_coordinator"),
-			"%s leaves no partially configured round graph" % stage_id)
 
 
 class TitleBootstrap extends InjectableBootstrap:

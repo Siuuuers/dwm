@@ -59,6 +59,7 @@ func configure_presentation(port: Object, presentation_command: Dictionary) -> D
 			"a configured scene never adopts a replacement port")
 	_presentation_port = port
 	_presentation_command = presentation_command.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_presentation_command)
 	return {"ok": true, "code": &"ok",
 		"value": {"port_instance_id": port.get_instance_id()}, "receipt": {}}
 
@@ -68,7 +69,7 @@ func is_presentation_configured() -> bool:
 
 
 func get_presentation_projection() -> Dictionary:
-	return _presentation_command.duplicate(true)
+	return _presentation_command if not _presentation_command.is_empty() else {}
 
 
 static func _has_methods(target: Object, methods: Array[String]) -> bool:

@@ -160,7 +160,7 @@ func _scene_navigate(app_id: StringName, home: bool = false) -> Dictionary:
 	var result: Dictionary = _host_state.scene_go_home(StringName(phase)) if home else _host_state.open_scene_app(app_id, StringName(phase))
 	if not result.get("ok", false): return result
 	for command: Dictionary in result.value.commands:
-		var applied: Variant = _scene_command_dispatch.call(command.duplicate(true))
+		var applied: Variant = _scene_command_dispatch.call(command.duplicate())
 		if typeof(applied) != TYPE_DICTIONARY or not applied.get("ok", false):
 			_scene_navigation_failed = true
 			_mask_run_configuration(&"scene_navigation_dispatch_failed")

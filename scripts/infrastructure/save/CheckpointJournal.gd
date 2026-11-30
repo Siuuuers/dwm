@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const RUN_SNAPSHOT_SCHEMA := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const LINE_RETENTION := 32
@@ -109,7 +110,7 @@ func _install_prepared(owned_candidate: Dictionary) -> Dictionary:
 	_run_id = str(owned_candidate["run_id"])
 	_next_sequence = int(owned_candidate["next_sequence"])
 	_current = owned_candidate["current"]
-	_earlier.assign(owned_candidate["earlier"])
+	_earlier = Array(owned_candidate["earlier"], TYPE_DICTIONARY, &"", null)
 	if candidate_kind == "record":
 		_forget_unretained_bundle_proofs()
 	else:
@@ -118,12 +119,13 @@ func _install_prepared(owned_candidate: Dictionary) -> Dictionary:
 		"value": {"checkpoint_id": str(_current["snapshot"]["checkpoint_id"])}}
 
 func remember_committed_bundle_text(checkpoint_id: String, text: String,
-		document_bundle: Dictionary = {}) -> bool:
+		owned_document_bundle: Dictionary = {}) -> bool:
 	if text.is_empty() or _current.is_empty():
 		return false
 	if str((_current["snapshot"] as Dictionary)["checkpoint_id"]) != checkpoint_id:
 		return false
-	_bundle_proofs[checkpoint_id] = {"text": text, "document_bundle": document_bundle.duplicate(true)}
+	READ_ONLY.freeze(owned_document_bundle)
+	_bundle_proofs[checkpoint_id] = {"text": text, "document_bundle": owned_document_bundle}
 	return true
 
 func remember_written_retained_bundle(checkpoint_id: String, text: String,
@@ -144,9 +146,8 @@ func remember_written_retained_bundle(checkpoint_id: String, text: String,
 	if not validated.get("ok", false) or not CANONICAL_JSON._deep_same(
 			document_bundle["snapshot"], validated["value"]["candidate"]):
 		return false
-	_bundle_proofs[checkpoint_id] = {"text": text, "document_bundle": {
-		"checkpoint_kind": kind, "snapshot": validated["value"]["candidate"],
-	}}
+	READ_ONLY.freeze(retained)
+	_bundle_proofs[checkpoint_id] = {"text": text, "document_bundle": retained}
 	return true
 
 func get_retained_bundle_text(checkpoint_id: String) -> String:
@@ -188,7 +189,8 @@ func current_bundle_for_save() -> Dictionary:
 func get_current_bundle() -> Dictionary:
 	if _current.is_empty():
 		return _fail(&"empty_journal", _run_id)
-	return {"ok": true, "code": &"ok", "value": {"bundle": _current.duplicate(true)}}
+	READ_ONLY.freeze(_current)
+	return {"ok": true, "code": &"ok", "value": {"bundle": _current}}
 
 func get_bundles_for_disk() -> Array[Dictionary]:
 	if _current.get("snapshot", {}).get("schema_version") == RUN_SNAPSHOT_SCHEMA.SCENE_SCHEMA_VERSION:
@@ -258,7 +260,9 @@ func state_hash() -> String:
 	return CANONICAL_JSON.sha256(_state_fields())
 
 func capture_state() -> Dictionary:
-	return {"ok": true, "code": &"ok", "value": {"backup": _state_fields().duplicate(true)}}
+	var backup := _state_fields()
+	READ_ONLY.freeze(backup)
+	return {"ok": true, "code": &"ok", "value": {"backup": backup}}
 
 func restore_state(backup: Dictionary) -> Dictionary:
 	for key: String in ["run_id", "next_sequence", "current", "earlier"]:
@@ -267,10 +271,12 @@ func restore_state(backup: Dictionary) -> Dictionary:
 	if typeof(backup["current"]) != TYPE_DICTIONARY or typeof(backup["earlier"]) != TYPE_ARRAY \
 			or typeof(backup["next_sequence"]) != TYPE_INT:
 		return _fail(&"invalid_backup", "malformed backup field types")
+	if not backup.is_read_only():
+		backup = backup.duplicate(true)
 	_run_id = str(backup["run_id"])
 	_next_sequence = int(backup["next_sequence"])
-	_current = (backup["current"] as Dictionary).duplicate(true)
-	_earlier.assign((backup["earlier"] as Array).duplicate(true))
+	_current = backup["current"]
+	_earlier = Array(backup["earlier"], TYPE_DICTIONARY, &"", null)
 	_bundle_proofs = {}
 	return {"ok": true, "code": &"ok"}
 

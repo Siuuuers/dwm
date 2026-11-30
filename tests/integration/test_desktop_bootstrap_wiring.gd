@@ -156,6 +156,8 @@ func test_scene_graph_shares_board_generation_and_physical_owners() -> void:
 	assert_same(round_owner.get("_board_state"), _bootstrap._desktop_board_state)
 	assert_same(round_owner.get("_publication_ledger"), _bootstrap._retained_desktop_publication_ledger)
 	assert_same(round_owner.get("_scene_completion_owner"), _game_state)
+	assert_same(_game_state.get("_scene_round_reward"), round_owner.get("_reward_port"))
+	assert_same(_game_state.get("_scene_round_board"), round_owner.get("_board_state"))
 	assert_same(physical.get("_game_state"), _game_state)
 	assert_same(physical.get("_generation"), _bootstrap._retained_minesweeper_generation_port)
 	assert_same(port.get("_physical_owner"), physical)

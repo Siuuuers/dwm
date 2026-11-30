@@ -27,10 +27,6 @@ const ENUMS := {
 static var _schemas: Dictionary = {}
 static var _ids: Dictionary = {}
 
-static func schema_for_entry(entry_id: String) -> Dictionary:
-	var schema := schema_view(entry_id)
-	return _ok(schema.value.duplicate(true)) if schema.ok else schema
-
 static func schema_view(entry_id: String) -> Dictionary:
 	var loaded := _load_registry()
 	if not loaded.ok: return loaded

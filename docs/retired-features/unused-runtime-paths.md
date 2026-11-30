@@ -164,3 +164,19 @@ The transient app-round marker records the context and difficulty. Its former wa
 ## Contacts row presentation metadata
 
 At `8d508b7b`, ContactsPanel stored a second frozen presentation on each message margin. Only the Contacts fixture read that metadata. The panel validates the presentation on admission and displays the projected locale strings. Contacts keeps the frozen context used on reopening or restoring a message.
+
+## Day 7 follow-up cards
+
+The calendar prototype projected a second list of localized invitation cards and derived timeline entry IDs for their acknowledgement. At `8d5bce83` the card builder had only fixture callers. The authored Day 7 passage uses Scene playback. The retained calendar guard queries unread follow-ups directly. Neither the card projection nor the entry-ID lookup wrote save fields.
+
+## Calendar Minesweeper round coordinator
+
+Only the retired calendar simulator used its begin, complete and active-round facade. Bootstrap now connects the Scene board and its reward owner directly at readiness. The coordinator, calendar adapters and dedicated lock fixtures were removed. The board-to-Contacts integration now commits directly through the shared reward port. This retirement changes no persisted fields.
+
+## Calendar commands and unused projections
+
+The current Scene starts its day through Scene admission and restores Contacts and Shop through their Scene owners. The calendar Hospital presentation request, Day 7 follow-up writer and paused main-desktop backup admission had no callers in those paths. The backup controller still captures the current Scene, validates the selected slot and delegates the write to SaveManager. The removed methods introduced no on-disk fields. Schedule tooling checks the manifest directly, while runtime users read registered action records. The unused mutable registry snapshot and AudioManifest catalogue wrapper had no gameplay callers.
+
+## Calendar dating challenge effects
+
+The current story opens Scene Challenge through a registered playable command. Run snapshots accept only version 4 physical records. Removed the older calendar begin, settlement, provisional relationship effect and timeline completion paths. Scene Challenge keeps its board, checkpoint retries, selected-load restoration and registered outcome targets. Profile ledger tests still cover their saved records independently.

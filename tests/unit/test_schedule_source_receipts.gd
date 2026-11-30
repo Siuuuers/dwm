@@ -467,7 +467,7 @@ func test_solo_and_group_sources_enforce_every_plan01_projection_and_child_membe
 	assert_true(group_state["schedule_source_receipts"].is_empty(),
 		"superseded solo offers expose no usable Schedule source")
 	group_state = _open(script, group_state, "priscilla", 2, "matrix-group-open")["value"]["candidate"]
-	var reversed_record := _record("group:priscilla_lavinia:day2")
+	var reversed_record := _record("group:priscilla_lavinia:day2").duplicate()
 	reversed_record["participants"] = ["lavinia", "priscilla"]
 	var reversed_command := _command("matrix-group-reversed-record")
 	var group_before_rejection: Dictionary = group_state.duplicate(true)

@@ -167,7 +167,7 @@ func test_three_exact_kind_unions_accepted_and_extra_kind_rejected() -> void:
 	for kind: String in ["causal_sequence", "action_source", "board_fate"]:
 		var recorded: Dictionary = ledger.record_before_emit(_request_for(kind, "receipt-" + kind))
 		assert_true(recorded.get("ok", false), str(recorded))
-		assert_eq(recorded["value"]["record"]["kind"], kind)
+		assert_eq(ledger.load().value.document.records[kind + ":receipt-" + kind].kind, kind)
 		assert_true(recorded["value"]["first_delivery"])
 	# The causal reservation's OWN source_kind union is a closed but DISJOINT set: the ledger must
 	# reject it exactly as it rejects any other out-of-union kind (finding W1's own root cause).
@@ -185,12 +185,12 @@ func test_document_and_record_union_is_exact_after_one_publication() -> void:
 	var ledger := _loaded()
 	var recorded: Dictionary = ledger.record_before_emit(_causal_request("receipt-1"))
 	assert_true(recorded.get("ok", false), str(recorded))
-	var record: Dictionary = recorded["value"]["record"]
+	var loaded: Dictionary = ledger.load()
+	var record: Dictionary = loaded.value.document.records["causal_sequence:receipt-1"]
 	var keys: Array = record.keys()
 	keys.sort()
 	assert_eq(keys, RECORD_KEYS)
 	assert_eq(record["key"], "causal_sequence:receipt-1")
-	var loaded: Dictionary = ledger.load()
 	var document_keys: Array = (loaded["value"]["document"] as Dictionary).keys()
 	document_keys.sort()
 	assert_eq(document_keys, ["records", "schema_version"])
@@ -212,11 +212,11 @@ func test_causal_sequence_keys_are_nonblank_and_distinct_per_transaction() -> vo
 	assert_true(first.get("ok", false), str(first))
 	var second: Dictionary = ledger.record_before_emit(_causal_request("txn-b-receipt"))
 	assert_true(second.get("ok", false), str(second))
-	var first_key: String = first["value"]["record"]["key"]
-	var second_key: String = second["value"]["record"]["key"]
-	assert_false(first_key.trim_prefix("causal_sequence:").is_empty(), "the first key's id suffix must be nonblank")
-	assert_false(second_key.trim_prefix("causal_sequence:").is_empty(), "the second key's id suffix must be nonblank")
-	assert_ne(first_key, second_key, "two distinct transactions must never collide on the same ledger key")
+	var records: Dictionary = ledger.load().value.document.records
+	assert_eq(records.size(), 2)
+	for key in ["causal_sequence:txn-a-receipt", "causal_sequence:txn-b-receipt"]:
+		assert_true(records.has(key))
+		assert_eq(records[key].key, key)
 
 
 func test_action_source_key_derives_from_commit_receipt_id_not_receipt_id() -> void:
@@ -227,8 +227,9 @@ func test_action_source_key_derives_from_commit_receipt_id_not_receipt_id() -> v
 	var ledger := _loaded()
 	var recorded: Dictionary = ledger.record_before_emit(_action_request("commit-1"))
 	assert_true(recorded.get("ok", false), str(recorded))
-	assert_eq(recorded["value"]["record"]["key"], "action_source:commit-1")
-	assert_false((recorded["value"]["record"]["semantic_receipt"] as Dictionary).has("receipt_id"))
+	var record: Dictionary = ledger.load().value.document.records["action_source:commit-1"]
+	assert_eq(record.key, "action_source:commit-1")
+	assert_false((record.semantic_receipt as Dictionary).has("receipt_id"))
 
 
 func test_board_fate_key_derives_from_ordinary_receipt_id() -> void:
@@ -237,7 +238,7 @@ func test_board_fate_key_derives_from_ordinary_receipt_id() -> void:
 	var ledger := _loaded()
 	var recorded: Dictionary = ledger.record_before_emit(_board_fate_request("board-fate-1"))
 	assert_true(recorded.get("ok", false), str(recorded))
-	assert_eq(recorded["value"]["record"]["key"], "board_fate:board-fate-1")
+	assert_eq(ledger.load().value.document.records["board_fate:board-fate-1"].key, "board_fate:board-fate-1")
 
 
 func test_causal_sequence_semantic_receipt_equals_publication_in_its_entirety() -> void:
@@ -268,11 +269,12 @@ func test_first_delivery_then_byte_identical_replay_across_a_cold_restart() -> v
 	assert_true(first["value"]["first_delivery"])
 
 	# Cold restart: a fresh ledger instance over the same storage bytes.
+	var before := FileAccess.get_file_as_bytes(_root.path_join(FIXED_PATH))
 	var second_ledger := _loaded()
 	var second: Dictionary = second_ledger.record_before_emit(request)
 	assert_true(second.get("ok", false), str(second))
 	assert_false(second["value"]["first_delivery"], "a cold instance must re-read and answer false")
-	assert_eq(second["value"]["record"], first["value"]["record"])
+	assert_eq(FileAccess.get_file_as_bytes(_root.path_join(FIXED_PATH)), before)
 
 
 func test_occupied_key_with_changed_bytes_conflicts_without_rewriting_storage() -> void:
@@ -385,7 +387,7 @@ func test_exact_text_validation_cache_is_bounded_and_changed_bytes_fail_closed()
 	assert_false(ledger._parse_known_document(changed).get("ok", true),
 		"changed bytes must take the strict parser and fail closed")
 	var schema_invalid := '{"records":[],"schema_version":1}'
-	assert_true(ledger._parse_known_storage_text(schema_invalid).get("ok", false),
+	assert_true(ledger._parse_known_storage_witness(schema_invalid).get("ok", false),
 		"storage validation may retain a strictly parsed document")
 	var rejected_schema: Dictionary = ledger._parse_known_document(schema_invalid)
 	assert_false(rejected_schema.get("ok", true),
@@ -789,7 +791,9 @@ func test_a_refused_write_leaves_the_cached_document_and_its_canonical_cache_int
 	assert_true(ledger.record_before_emit(kept).get("ok", false), "the first record must commit")
 	var expected_records := {kept_key: _old_path_record(kept_key, kept)}
 	var before_bytes := FileAccess.get_file_as_string(path)
-	var before_document: Dictionary = (ledger.load()["value"]["document"] as Dictionary).duplicate(true)
+	var before_document: Dictionary = ledger.load().value.document
+	assert_same(before_document, ledger.load().value.document)
+	assert_true(before_document.records[kept_key].publication.is_read_only())
 	var before_cache: Dictionary = _canonical_cache_of(ledger).duplicate()
 
 	failing.fail_write = true
@@ -811,44 +815,7 @@ func test_a_refused_write_leaves_the_cached_document_and_its_canonical_cache_int
 		"the write after a refusal emits exactly what a fresh instance would")
 
 
-func test_the_whole_document_deep_copies_this_change_removed_are_gone_from_the_source() -> void:
-	if not _require_ledger():
-		return
-	var source := FileAccess.get_file_as_string(LEDGER_PATH)
-	assert_false(source.is_empty(), "the ledger source must be readable: " + LEDGER_PATH)
-	# Allocation-only, so each removed whole-document deep copy is pinned by its exact former source
-	# line, the way this repo pins every allocation-only change.
-	assert_false(source.contains('_cached_document = (parsed["value"] as Dictionary).duplicate(true)'),
-		"_refresh_from_disk must not re-copy the document _parse_known_document already owns")
-	assert_false(source.contains("var candidate_document := _cached_document.duplicate(true)"),
-		"the candidate must copy only the envelope and the records map, not the whole document")
-	assert_false(source.contains('"document": document.duplicate(true), "schema_validated": schema_validated,'),
-		"an already-owned document must be memoized as it is")
-	assert_false(source.contains('"value": document.duplicate(true)}'),
-		"_parse_known_document must hand the memoized document out by reference")
-	# The two copies that MUST remain: storage is handed a document of its own, and so is load()'s
-	# caller. Neither may ever share a reference with the cached document.
-	assert_true(source.contains('"value": (known["document"] as Dictionary).duplicate(true)}'),
-		"_parse_known_storage_text must still hand storage a document of its own")
-	assert_true(source.contains('return _accepted({"document": _cached_document.duplicate(true)})'),
-		"load() must still return a caller-owned deep copy")
-
-
-# ---- dwm-634.3 session 6: a storage-only validity witness on the value-discarding call sites ----
-#
-# `JsonFileStorage` classifies the final artifact, its `.next` and its `.bak` before every write, and
-# each classification calls the OWNER's validator, deep-copies the validator result, and deep-copies
-# `validation["value"]` again; `reconcile()` and `write_atomic()` then copy the winner's value a third
-# time. For this ledger's `_parse_known_storage_text()` that `value` is the whole ~800 KB document --
-# and the ledger never reads it: `_refresh_from_disk()` re-reads with `read_text` and parses through
-# `_parse_known_document()`, `_commit_new_entry()` confirms from its own memoized document, and
-# `_seed_empty_document()` checks only `ok`. Session 6 follows the issuer root's own precedent
-# (`DesktopIssuerRootStore._parse_known_write_document()`): a `_parse_known_storage_witness()` that
-# answers an already-validated text with an EMPTY value and delegates every unknown or changed text
-# to `_parse_known_storage_text()` unchanged. Storage law is untouched -- no change to
-# `JsonFileStorage.gd`, the same bytes, the same pre-write reread, the same exact read-back, the same
-# refusals in the same order -- so the rows below pin the witness's two answers, the three call sites
-# that may use it, and the document laws that must not move.
+	assert_eq(before_document.records.keys(), [kept_key], "a subsequent commit preserves the previous snapshot")
 
 
 ## RED-safe probe: on a tree without the witness the method does not exist, so a row that needs it
@@ -898,16 +865,9 @@ func test_storage_witness_answers_a_known_text_with_an_empty_value() -> void:
 	assert_true((value as Dictionary).is_empty(),
 		"a known text needs only a witness; the whole document must not be copied for a caller that discards it")
 
-	# The full reader is untouched and still hands the WHOLE validated document to anyone who asks.
-	var parsed: Dictionary = ledger._parse_known_storage_text(current_text)
-	assert_true(parsed.get("ok", false), str(parsed))
-	var full: Dictionary = parsed["value"]
-	assert_false(full.is_empty(), "_parse_known_storage_text must still return the full validated document")
-	assert_true((full["records"] as Dictionary).has("board_fate:witness-known"),
-		"the full reader's document must carry the durable record")
 
 
-func test_storage_witness_delegates_unknown_and_corrupt_text_to_the_full_reader() -> void:
+func test_storage_witness_caches_unknown_bytes_and_rejects_corrupt_text() -> void:
 	if not _require_ledger():
 		return
 	var ledger := _loaded()
@@ -928,18 +888,16 @@ func test_storage_witness_delegates_unknown_and_corrupt_text_to_the_full_reader(
 	assert_true(strict.get("ok", false), str(strict))
 	var witnessed: Dictionary = ledger._parse_known_storage_witness(unknown_text)
 	assert_true(witnessed.get("ok", false), str(witnessed))
-	var value: Dictionary = witnessed["value"]
-	assert_false(value.is_empty(),
-		"an unknown text must still come back as the full parsed document, exactly as storage expects")
-	assert_eq(_canonical(value), _canonical(strict["value"]),
-		"the cold path must return exactly what the strict parser returns")
+	assert_eq(witnessed.value, {})
+	var value: Dictionary = ledger._parse_known_document(unknown_text).value
+	assert_eq(value, strict.value, "a cold witness retains the exact parsed bytes for the ledger")
 	assert_true((value["records"] as Dictionary).has(unknown_key),
 		"the delegated document must carry the second root's record")
 
 	# Corrupt text refuses with exactly the refusal the untouched reader gives it.
 	var corrupt := "{ not actually json ]"
 	var delegated: Dictionary = ledger._parse_known_storage_witness(corrupt)
-	var direct: Dictionary = ledger._parse_known_storage_text(corrupt)
+	var direct: Dictionary = STRICT_JSON.parse_object(corrupt)
 	assert_false(delegated.get("ok", true), "corrupt text must refuse through the witness")
 	assert_false(direct.get("ok", true), "corrupt text must refuse through the full reader")
 	assert_eq(str(delegated.get("code", "")), str(direct.get("code", "")),
@@ -954,22 +912,11 @@ func test_only_the_value_discarding_call_sites_pass_the_storage_witness() -> voi
 	var source := FileAccess.get_file_as_string(LEDGER_PATH)
 	assert_false(source.is_empty(), "the ledger source must be readable: " + LEDGER_PATH)
 	var witness_callable := 'Callable(self, "_parse_known_storage_witness")'
-	var reader_callable := 'Callable(self, "_parse_known_storage_text")'
 	# The three sites that hand storage a callable and never read the value it returns.
 	for function_name: String in ["_refresh_from_disk", "_seed_empty_document", "_commit_new_entry"]:
 		var body := _ledger_function_body(source, function_name)
 		assert_true(body.contains(witness_callable),
 			function_name + " discards the value storage returns and must pass the witness")
-		assert_false(body.contains(reader_callable),
-			function_name + " must not make storage deep-copy a document it never reads")
-	# The full reader survives as the witness's cold path and keeps its own laws.
-	assert_true(source.contains("func _parse_known_storage_text(text: String) -> Dictionary:"),
-		"the full storage reader must survive unchanged")
-	var witness_body := _ledger_function_body(source, "_parse_known_storage_witness")
-	assert_true(witness_body.contains("return _parse_known_storage_text(text)"),
-		"an unknown or changed text must still take the full reader unchanged")
-	assert_true(witness_body.contains("_touch_validated_text(text)"),
-		"the witness must touch the memo exactly as the full reader does")
 	# Storage law is not this change's to move: it still decides an artifact's validity from the
 	# validator's `ok` plus a Dictionary `value`, which is exactly what the witness answers with.
 	var storage_path := "res://scripts/infrastructure/storage/JsonFileStorage.gd"

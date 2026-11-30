@@ -18,8 +18,6 @@ func test_causal_completion_commits_gallery_and_pair_witness_atomically_and_keep
 	var profile := _profile(storage, gate)
 	var token := "ending:run-one:gallery:ending.priscilla_lavinia.sweet"
 	assert_false(profile.has_completed_ending())
-	assert_true(profile.prepare_ending_unlock("ending.priscilla_lavinia.sweet", token).ok)
-	assert_false(profile.has_completed_ending(), "preparation has no achievement")
 	assert_false(profile.record_ending_completion("ending.priscilla_lavinia.sweet", token, "love_sweet").ok)
 	var lease: Dictionary = gate.acquire(&"causal_transaction")
 	assert_true(lease.ok)
@@ -55,7 +53,7 @@ func test_legacy_gallery_only_discovery_keeps_its_milestone_when_gallery_is_clea
 	var gate: RefCounted = GATE.new()
 	var storage: RefCounted = STORAGE.new("ending-legacy/root", OPS.new())
 	var profile := _profile(storage, gate)
-	var legacy: Dictionary = profile.make_profile_draft()
+	var legacy: Dictionary = profile.get_profile_snapshot().duplicate(true)
 	legacy.gallery_unlocks = ["ending.alone"]
 	assert_true(profile.commit_prepared_profile(legacy).ok)
 	assert_true(profile.has_completed_ending())

@@ -192,6 +192,11 @@ func _save(prepared: Dictionary) -> Dictionary:
 	return _port.commit_scene_event(input, checkpoint)
 
 func _assert_real_ack(prepared: Dictionary, published: Dictionary) -> void:
+	var checkpoint: Dictionary = _bridge._scene_stage.transport.narrative_checkpoint
+	assert_same(checkpoint.frozen_context, _bridge._scene_stage.candidate_state.ledger.check_session_view(
+		_bridge._scene_stage.candidate_state.command_id, checkpoint.entry_id, checkpoint.frozen_context.playback_id).value)
+	assert_true(checkpoint.frozen_context.presentation.fields.is_read_only())
+	assert_true(checkpoint.reading_session.player_progress.history_sections.is_read_only())
 	var ack: Dictionary = _port._scene_entry.ack
 	assert_eq(ack.capability_id, prepared.value.capability_id)
 	assert_eq(ack.operation_id, _binding.operation_id)

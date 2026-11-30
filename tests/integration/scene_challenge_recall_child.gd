@@ -23,14 +23,14 @@ func _recall_and_assert(proof: Dictionary) -> bool:
 	detached.gameplay.scene_challenge_outcomes[occurrence].outcome = "won"
 	assert_eq(game.scene_challenge_outcomes, expected, "snapshot callers cannot mutate nested live outcomes")
 	var before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
-	var profile_before: Dictionary = profile.make_profile_draft()
+	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate()
 	await _accept()
 	if not await _wait_line(SELECTED_LINE): return false
 	assert_eq(game.capture_run_snapshot_input().scene.entry_id, "scene.test.recall_a_day1",
 		"saved never_started outcome selects its registered later variation")
 	assert_eq(game.scene_challenge_outcomes, expected, "recall never closes or rewrites the earlier Challenge")
 	_assert_no_reward_change(before)
-	var profile_after: Dictionary = profile.make_profile_draft()
+	var profile_after: Dictionary = profile.get_profile_snapshot().duplicate()
 	if SELECTED_LINE in profile_before.visited_line_ids:
 		assert_eq(profile_after, profile_before, "revisiting the recalled caption writes no Profile history")
 	else:

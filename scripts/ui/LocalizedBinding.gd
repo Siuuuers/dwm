@@ -14,7 +14,6 @@ var _target: Object
 
 
 func _ready() -> void:
-	parameters = parameters.duplicate(true)
 	if _localization == null:
 		_localization = get_node_or_null("/root/LocalizationManager")
 	_target = get_node_or_null(target_path)
@@ -24,18 +23,6 @@ func _ready() -> void:
 	var refreshed := refresh()
 	if not refreshed.get("ok", false) and _localization != null and _localization.has_method("get_readiness"):
 		call_deferred("_refresh_after_bootstrap")
-
-
-func set_parameters(value: Dictionary) -> Dictionary:
-	var validated := _validate_contract()
-	if not validated.get("ok", false):
-		return validated
-	var translated: String = _localization.t(key, value)
-	if translated == "[format_error:%s]" % key:
-		return _fail(&"parameter_mismatch")
-	parameters = value.duplicate(true)
-	_target.set(target_property, translated)
-	return _success()
 
 
 func refresh() -> Dictionary:

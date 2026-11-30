@@ -247,7 +247,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 				if CANONICAL_JSON._deep_same(normalized["current_snapshot"], checked_current):
 					proven_current_document = checked_current
 				if not spliced:
-					written_history = (normalized["recovery_journal"] as Array).duplicate(true)
+					written_history = checked["value"]["candidate"]["recovery_journal"]
 					written_document_text = document_text
 			_profile_phase(profile, "outgoing_history_capture_us", sub_tick)
 		if not outgoing_proven:
@@ -493,7 +493,7 @@ static func _build_consequence_checkpoint(checkpoint_header: Dictionary, stage_c
 	var content_sha256 := str(canonical["value"]).sha256_text()
 	var checkpoint_receipt := {
 		"receipt_id": "consequence_checkpoint." + content_sha256,
-		"header": normalized_header.duplicate(true),
+		"header": normalized_header,
 		"content_sha256": content_sha256,
 	}
 	var receipt_attached_candidate: Dictionary = (normalized_preimage as Dictionary)["stage_candidate"]
@@ -501,9 +501,9 @@ static func _build_consequence_checkpoint(checkpoint_header: Dictionary, stage_c
 	if typeof(pending) == TYPE_DICTIONARY:
 		var pending_dict: Dictionary = pending
 		if str(pending_dict.get("stage", "")) not in ["action_prepared", "prepared_checkpointed"]:
-			pending_dict["checkpoint_receipt"] = checkpoint_receipt.duplicate(true)
+			pending_dict["checkpoint_receipt"] = checkpoint_receipt
 			if pending_dict.get("admission_checkpoint_receipt") == null:
-				pending_dict["admission_checkpoint_receipt"] = checkpoint_receipt.duplicate(true)
+				pending_dict["admission_checkpoint_receipt"] = checkpoint_receipt
 			receipt_attached_candidate["pending"] = pending_dict
 	var key := str(checkpoint_header.get("transaction_id", "")) + ":" + str(normalized_header["operation_ordinal"])
 	var record := {
@@ -550,6 +550,7 @@ func commit_consequence_checkpoint(checkpoint_candidate: Dictionary, checkpoint_
 			return {"ok": true, "code": &"ok", "value": {"checkpoint_receipt": checkpoint_receipt}}
 		return _fail(&"consequence_checkpoint_conflict",
 			"a different checkpoint is already retained at " + key)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(normalized)
 	records[key] = normalized
 	return {"ok": true, "code": &"ok", "value": {"checkpoint_receipt": checkpoint_receipt}}
 
@@ -621,7 +622,7 @@ func read_pending_consequence_checkpoint() -> Dictionary:
 	var chosen: String = pending_transaction_ids[0]
 	return {"ok": true, "code": &"ok", "value": {
 		"found": true,
-		"stage_candidate": ((latest_by_transaction[chosen] as Dictionary)["stage_candidate"] as Dictionary).duplicate(true),
+		"stage_candidate": latest_by_transaction[chosen]["stage_candidate"],
 	}}
 
 static func _normalize_outgoing_document(value: Variant, spliced: bool) -> Variant:
@@ -638,7 +639,8 @@ static func _normalize_json_string_types(value: Variant) -> Variant:
 
 
 func _remember_issued_transient_record(receipt_id: String, record: Dictionary) -> void:
-	_issued_transient_records[receipt_id] = record.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(record)
+	_issued_transient_records[receipt_id] = record
 	_touch_issued_transient_record(receipt_id)
 	while _issued_transient_order.size() > 8:
 		_issued_transient_records.erase(_issued_transient_order.pop_front())
@@ -693,12 +695,12 @@ func _validate_transient_consequence_record(record: Dictionary) -> Dictionary:
 		"canonical_text": str(canonical["value"])}
 
 func _fatal_rollback(phase: String, run_id: String, raw_diagnostics: Array) -> Dictionary:
-	var diagnostics: Array = raw_diagnostics.duplicate(true)
-	for diagnostic: Dictionary in diagnostics:
+	var diagnostics: Array = []
+	for diagnostic: Dictionary in raw_diagnostics:
 		var result: Variant = diagnostic.get("result")
 		if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL and not result.ok:
-			if not result.has("message"): result["message"] = ""
-			if not result.has("details"): result["details"] = {}
+			diagnostic = diagnostic.merged({"result": {"message": "", "details": {}}.merged(result, true)}, true)
+		diagnostics.append(diagnostic)
 	var already_retained := false
 	for diagnostic: Dictionary in diagnostics:
 		if str((diagnostic.get("result", {}) as Dictionary).get("code", "")) == "APPLICATION_FATAL":

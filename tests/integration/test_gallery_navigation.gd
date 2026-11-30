@@ -199,7 +199,7 @@ func test_authoritative_refresh_disabling_replay_repairs_focus_to_fallback_recor
 
 	# A public Profile publication removes the focused record from discovery while
 	# retaining its immutable reached receipt. The surviving record has no Replay.
-	var candidate: Dictionary = _profile.make_profile_draft()
+	var candidate: Dictionary = _profile.get_profile_snapshot().duplicate(true)
 	candidate.gallery_unlocks.erase("ending.alone")
 	assert_true(_profile.commit_prepared_profile(candidate).get("ok", false))
 	await _settle()
@@ -347,7 +347,7 @@ func test_removed_overflow_record_returns_to_fallback_row_without_moving_its_pap
 	var paper: Control = _gallery._record_paper
 	paper.scroll_to(200)
 	paper.grab_focus()
-	var candidate: Dictionary = _profile.make_profile_draft()
+	var candidate: Dictionary = _profile.get_profile_snapshot().duplicate(true)
 	candidate.gallery_unlocks.erase("ending.alone")
 	assert_true(_profile.commit_prepared_profile(candidate).get("ok", false))
 	await _settle()

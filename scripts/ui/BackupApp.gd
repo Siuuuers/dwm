@@ -205,7 +205,7 @@ func configure_scene_backup(port: Object, localization: Object = null,
 	_scene_presentation = true
 	_adopt_projection(next, revision)
 	_status_key = ""
-	last_result = result.duplicate(true)
+	last_result = {"ok": true}
 	for binding in [[_port, "projection_changed", _on_projection_changed],
 			[_localization, "locale_changed", _on_locale_changed],
 			[_profile, "preference_changed", _on_preference_changed]]:
@@ -244,8 +244,9 @@ func configure_backup(port: Object, localization: Object = null, profile: Object
 		profile.connect("preference_changed", _on_preference_changed)
 	if port.has_signal("projection_changed") and not port.is_connected("projection_changed", _on_projection_changed):
 		port.connect("projection_changed", _on_projection_changed)
-	_ready_result = refresh_view() if is_node_ready() and refresh_on_configure else {"ok": true}
-	return _ready_result
+	var result := refresh_view() if is_node_ready() and refresh_on_configure else {"ok": true}
+	_ready_result = {"ok": true} if result.ok else {"ok": false, "code": result.get("code", &"invalid_backup_projection")}
+	return result
 
 func configure_run_presentation(palette: StringName, day: int) -> Dictionary:
 	if _scene_presentation:
@@ -264,7 +265,7 @@ func configure_run_presentation(palette: StringName, day: int) -> Dictionary:
 	return {"ok": true}
 
 func get_desktop_ready_result() -> Dictionary:
-	return _ready_result.duplicate(true)
+	return _ready_result.duplicate()
 
 func configure_desktop_home(home: Button) -> void:
 	_home = home
@@ -314,15 +315,17 @@ func refresh_view() -> Dictionary:
 	if not result is Dictionary:
 		_projection_failure()
 		return {"ok": false, "code": &"invalid_backup_projection"}
-	last_result = result.duplicate(true)
 	if not result.get("ok", false):
+		last_result = {"ok": false, "code": result.get("code", &"invalid_backup_projection")}
 		_projection_failure()
 		return result
 	var next := _projection_records(result, _scene_presentation)
 	if next.is_empty():
 		_projection_failure()
-		return {"ok": false, "code": &"invalid_backup_projection"}
+		last_result = {"ok": false, "code": &"invalid_backup_projection"}
+		return last_result.duplicate()
 	_adopt_projection(next, revision)
+	last_result = {"ok": true}
 	if _recovering:
 		_retry_enabled = bool(_records[selected_locator].actions.get(_source_action, false))
 	_apply_typography()
@@ -349,7 +352,8 @@ func _projection_records(result: Variant, require_family: bool) -> Dictionary:
 	return next
 
 func _adopt_projection(records: Dictionary, revision: int) -> void:
-	_records = records.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(records)
+	_records = records
 	_displayed_projection_revision = revision
 	_projection_valid = true
 
@@ -556,7 +560,7 @@ func _action_pressed(action: String) -> void:
 		_source_action = action
 	_confirmation_kind = "none"
 	var prepared: Dictionary = _port.prepare_action(_source_action, selected_locator)
-	last_result = prepared.duplicate(true)
+	last_result = {"ok": true} if prepared.ok else prepared.duplicate(true)
 	if not prepared.get("ok", false):
 		_operation_failed(prepared)
 		return
@@ -629,7 +633,7 @@ func _commit_pending() -> void:
 	_pending_token = null
 	var result: Dictionary = await _port.commit_action(token)
 	_in_operation = false
-	last_result = result.duplicate(true)
+	last_result = {"ok": true} if result.ok else result.duplicate(true)
 	if is_queued_for_deletion() or not is_inside_tree():
 		return
 	if not result.get("ok", false):

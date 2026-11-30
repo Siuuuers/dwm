@@ -68,17 +68,6 @@ class Capture extends RefCounted:
 	func capture() -> Dictionary:
 		return result.duplicate(true)
 
-class PausedDesktopAdmission extends RefCounted:
-	var expected: Dictionary = {}
-	var allowed: Variant = true
-	var calls: Array[Dictionary] = []
-	var mutate_argument := false
-	func admit(inputs: Dictionary) -> Variant:
-		calls.append(inputs.duplicate(true))
-		var exact: bool = inputs == expected
-		if mutate_argument: inputs["active_app_id"] = "backup"
-		return allowed if exact else false
-
 class Admission extends RefCounted:
 	var allowed := true
 	func guard() -> Dictionary:
@@ -347,16 +336,12 @@ func _scene_capture() -> Capture:
 func test_capture_provider_and_guard_are_immutable_and_guard_arity_is_checked() -> void:
 	var capture := _scene_capture()
 	var other := _scene_capture()
-	var admission := PausedDesktopAdmission.new()
-	admission.expected = capture.result.value.duplicate(true)
-	var replacement := PausedDesktopAdmission.new()
-	replacement.expected = admission.expected.duplicate(true)
-	assert_eq(_manager.configure_backup_capture_provider(capture.capture, capture.capture).code,
-		&"invalid_backup_capture_provider", "zero-argument capture is not an exact-input admission")
-	assert_true(_manager.configure_backup_capture_provider(capture.capture, admission.admit).ok)
-	assert_true(_manager.configure_backup_capture_provider(capture.capture, admission.admit).ok)
-	assert_eq(_manager.configure_backup_capture_provider(other.capture, admission.admit).code, &"backup_capture_already_configured")
-	assert_eq(_manager.configure_backup_capture_provider(capture.capture, replacement.admit).code, &"backup_capture_already_configured")
+	var available := func() -> bool: return true
+	var wrong_arity := func(_value: Variant) -> bool: return true
+	assert_eq(_manager.configure_backup_capture_provider(capture.capture, wrong_arity).code, &"invalid_backup_capture_provider")
+	assert_true(_manager.configure_backup_capture_provider(capture.capture, available).ok)
+	assert_true(_manager.configure_backup_capture_provider(capture.capture, available).ok)
+	assert_eq(_manager.configure_backup_capture_provider(other.capture, available).code, &"backup_capture_already_configured")
 	assert_eq(_manager.configure_backup_capture_provider(capture.capture).code, &"backup_capture_already_configured")
 	assert_true(_manager._capture_backup_inputs().ok, "refused replacement leaves the original binding usable")
 

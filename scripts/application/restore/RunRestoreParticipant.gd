@@ -31,7 +31,8 @@ func prepare(input: Dictionary) -> Dictionary:
 	if input.snapshot.get("schema_version") == 9:
 		var scene: Dictionary = RUN_SCHEMA.validate(input.snapshot)
 		if not scene.get("ok", false): return scene
-	elif _owner.has_method("validate_scene_event_snapshot"):
+		return _prepare_admitted_snapshot(scene.value.candidate)
+	if _owner.has_method("validate_scene_event_snapshot"):
 		var events: Dictionary = _owner.validate_scene_event_snapshot(input["snapshot"])
 		if not events.get("ok", false): return events
 	return _prepare_admitted_snapshot(input.snapshot.duplicate(true))
@@ -50,23 +51,6 @@ func prepare_scene_new_run(snapshot: Dictionary, issuer: Object, creation_owner:
 	if not prepared.get("ok", false): return prepared
 	_scene_creation_owner = creation_owner
 	return prepared
-
-func prepare_new_run(run_id: String, branch_id: String, desktop_timeline_generation: int,
-		causal_day_instance: String, causal_day_instance_issuer_receipt: Dictionary, dark_mode: Variant,
-		pair_witnessed_forms: Array = []) -> Dictionary:
-	if typeof(dark_mode) != TYPE_BOOL:
-		return _fail(&"invalid_run_configuration", "dark_mode must be a Boolean")
-	if run_id.is_empty():
-		return _fail(&"invalid_run_id", "run_id must be nonempty")
-	var prepared: Dictionary = _owner.prepare_new_run_snapshot_input(run_id, branch_id,
-		desktop_timeline_generation, causal_day_instance, causal_day_instance_issuer_receipt, dark_mode, pair_witnessed_forms)
-	if not prepared.get("ok", false):
-		return prepared
-	var snapshot_input: Dictionary = prepared["value"]["snapshot_input"]
-	return {"ok": true, "code": &"ok", "value": {
-		"snapshot_input": snapshot_input,
-		"run_plan": {"snapshot_input": snapshot_input.duplicate(true)},
-	}}
 
 func apply_continuation_remap(restore_transaction_id: String, identity_allocation_bundle: Dictionary,
 		source_identity: Dictionary) -> Dictionary:

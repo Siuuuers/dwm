@@ -140,7 +140,7 @@ func _fatal_recovery(phase: StringName, cause: Dictionary, recovery: Dictionary)
 		_window_output.latch_output_failure(phase, recovery)
 	return {"ok": false, "code": &"profile_window_restore_indeterminate",
 		"message": "profile/window restore compensation could not be proven", "fatal": true,
-		"cause": cause.duplicate(true), "recovery": recovery.duplicate(true)}
+		"cause": cause, "recovery": recovery}
 
 static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message}

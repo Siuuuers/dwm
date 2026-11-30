@@ -172,7 +172,7 @@ func _snapshot() -> Dictionary:
 	return {"timeline":runtime.current_timeline,"event":runtime.current_event_idx,
 		"layout":runtime.Styles.get_layout_node(),"starts":_native_starts,"ends":_native_ends,
 		"history":runtime.History.simple_history_content.duplicate(true),
-		"timeline_id":bridge.get_current_timeline_id(),"context":bridge.get_current_timeline_context()}
+		"timeline_id":bridge.get_current_timeline_id(),"context":bridge.get_current_narrative_checkpoint()}
 
 func _wait_for_natural_end(previous_ends: int = 0) -> void:
 	for attempt in 100:
@@ -244,7 +244,7 @@ func test_metadata_only_restore_cache_never_claims_live_activity_or_completion()
 			"narrative_checkpoint":checkpoint,"position":position})
 		assert_true(restored.get("ok",false),str(restored))
 		assert_eq(bridge.get_current_timeline_id(),"hospital.faint","restore retains its checkpoint cache")
-		assert_eq(bridge.get_current_timeline_context(),checkpoint)
+		assert_eq(bridge.get_current_narrative_checkpoint(),checkpoint)
 		assert_false(bridge.has_active_playback(),"dormant checkpoint identity is not live activity")
 		assert_null(runtime.current_timeline)
 		assert_eq(_native_starts,0)
@@ -345,7 +345,7 @@ func _assert_before_event_restore_rollback(wait_until_live: bool, prior_paused :
 	var rolled_back: Dictionary = bridge.rollback_restore_silent(captured.value)
 	assert_true(rolled_back.get("ok",false),str(rolled_back))
 	assert_eq(bridge.get_current_timeline_id(),previous_checkpoint.timeline_id)
-	assert_eq(bridge.get_current_timeline_context(),previous_checkpoint)
+	assert_eq(bridge.get_current_narrative_checkpoint(),previous_checkpoint)
 	# The rollback can unpause native state; an old handle_event coroutine must not
 	# resume into its canceled timeline while end_timeline drains timeline.clean().
 	for frame in 8: await get_tree().process_frame
@@ -357,7 +357,7 @@ func _assert_before_event_restore_rollback(wait_until_live: bool, prior_paused :
 	assert_true(handled_events.is_empty(),"canceled before-event coroutine never executes its return event")
 	assert_true(_finished.is_empty(),"restore rollback cannot mint ordinary completion")
 	assert_eq(bridge.get_current_timeline_id(),previous_checkpoint.timeline_id)
-	assert_eq(bridge.get_current_timeline_context(),previous_checkpoint)
+	assert_eq(bridge.get_current_narrative_checkpoint(),previous_checkpoint)
 	var previous_ends := _native_ends
 	# Also release a deliberately restored paused state. Any old before-event
 	# coroutine resumed here must already have been invalidated by rollback.
@@ -414,7 +414,7 @@ func test_invalid_runtime_event_halts_live_paused_restore_before_restoring_unpau
 	assert_eq(_native_ends,1)
 	assert_true(_finished.is_empty(),"the canceled restore never becomes ordinary completion")
 	assert_eq(bridge.get_current_timeline_id(),previous_checkpoint.timeline_id)
-	assert_eq(bridge.get_current_timeline_context(),previous_checkpoint)
+	assert_eq(bridge.get_current_narrative_checkpoint(),previous_checkpoint)
 	assert_false(bridge.has_active_playback())
 
 func test_deferred_hospital_start_failure_releases_physical_owner_for_same_command_retry() -> void:
@@ -454,7 +454,7 @@ func test_deferred_hospital_start_failure_releases_physical_owner_for_same_comma
 	assert_eq(_native_ends,0)
 	assert_false(bridge.has_active_playback())
 	assert_eq(bridge.get_current_timeline_id(),previous_checkpoint.timeline_id)
-	assert_eq(bridge.get_current_timeline_context(),previous_checkpoint,"failed startup restores the prior metadata-only checkpoint")
+	assert_eq(bridge.get_current_narrative_checkpoint(),previous_checkpoint,"failed startup restores the prior metadata-only checkpoint")
 	for frame in 4: await get_tree().process_frame
 	assert_false(is_instance_valid(pending_layout),"the failed real layout is freed after its deferred mount settles")
 	assert_null(runtime.Styles.get_layout_node())
@@ -682,7 +682,7 @@ func test_failed_deferred_before_event_restore_preserves_cache_pause_and_cancels
 		assert_true(finalizations.back().get("ok",false))
 		assert_eq(runtime.paused,prior_paused,"failure restores the exact prior pause state despite queued resume")
 		assert_eq(bridge.get_current_timeline_id(),previous_checkpoint.timeline_id)
-		assert_eq(bridge.get_current_timeline_context(),previous_checkpoint)
+		assert_eq(bridge.get_current_narrative_checkpoint(),previous_checkpoint)
 		assert_false(is_instance_valid(pending_layout))
 		assert_null(runtime.Styles.get_layout_node())
 		assert_null(runtime.current_timeline)
@@ -694,7 +694,7 @@ func test_failed_deferred_before_event_restore_preserves_cache_pause_and_cancels
 		assert_true(bridge.finalize_restore().get("ok",false))
 		for frame in 2: await get_tree().process_frame
 		assert_eq(runtime.paused,prior_paused,"finalizing again cannot revive the canceled resume")
-		assert_eq(bridge.get_current_timeline_context(),previous_checkpoint)
+		assert_eq(bridge.get_current_narrative_checkpoint(),previous_checkpoint)
 		assert_false(bridge.has_active_playback())
 
 
@@ -732,7 +732,7 @@ func test_deferred_semantic_start_failure_reports_exact_token_preserves_cache_an
 	assert_true(completion.intents.is_empty(),"failed startup sends no natural completion intent")
 	assert_true(_finished.is_empty())
 	assert_eq(bridge.get_current_timeline_id(),previous_checkpoint.timeline_id)
-	assert_eq(bridge.get_current_timeline_context(),previous_checkpoint)
+	assert_eq(bridge.get_current_narrative_checkpoint(),previous_checkpoint)
 	assert_false(is_instance_valid(pending_layout))
 	assert_null(runtime.Styles.get_layout_node())
 	assert_false(bridge.has_active_playback())

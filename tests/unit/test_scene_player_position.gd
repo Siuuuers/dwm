@@ -80,7 +80,7 @@ func test_held_control_keeps_authored_predecessor_without_traversal_proof() -> v
 	assert_eq(restored.boundary, "control")
 	assert_eq(restored.scene_index, session.scene_index)
 	assert_true(restored.next_operation.is_empty(), "player Load carries no past traversal proof")
-	assert_eq(restored.prepare_scene_control_continuation(), session.prepare_scene_control_continuation(),
+	assert_eq(restored.scene_control_continuation_view(), session.scene_control_continuation_view(),
 		"transition control still requires route-owner departure")
 
 func test_compact_line_and_control_projection_is_idempotent_and_detached() -> void:
@@ -153,7 +153,7 @@ func test_live_projection_preserves_loop_history_and_multiple_occurrences() -> v
 			assert_true(FIXTURE.advance_detached(restored).ok)
 			assert_eq(restored.boundary, "control")
 			assert_eq(restored.scene_index, session.scene_index)
-		assert_eq(restored.prepare_scene_control_continuation(), session.prepare_scene_control_continuation())
+		assert_eq(restored.scene_control_continuation_view(), session.scene_control_continuation_view())
 		projected.value.reading_session.history_sections[0].last_line_id = "changed.history"
 		assert_eq(live, before, "compact History does not alias the live capture")
 

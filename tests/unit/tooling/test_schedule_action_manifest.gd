@@ -213,7 +213,7 @@ func test_the_published_schema_accepts_the_manifest() -> void:
 	if schema.is_empty() or manifest.is_empty():
 		assert_false(schema.is_empty(), "expected RED: schema absent or unparseable")
 		return
-	var result: Dictionary = JsonSchemaValidator.validate(manifest, schema)
+	var result: Dictionary = JsonSchemaValidator.check(manifest, schema)
 	assert_true(result.get("ok", false),
 		"the published schema accepts the frozen manifest: " + str(result.get("message", "")))
 

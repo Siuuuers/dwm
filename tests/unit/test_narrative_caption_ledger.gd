@@ -103,10 +103,6 @@ func test_scene_requires_explicit_occurrence_and_immutable_exact_frame() -> void
 		&"caption_entry_context_conflict")
 	assert_false(ledger.publish_line(TOKEN, "new", ENTRY, "fixture.caption.alpha").ok)
 	assert_eq(ledger.snapshot(), admitted)
-	var resolved := LEDGER.resolve_scene_frame(admitted.entry_contexts, "visit:1", ENTRY)
-	assert_true(resolved.ok)
-	resolved.value.presentation.fields.admission_receipt_id = "changed"
-	assert_eq(ledger.snapshot(), admitted)
 	var owned := ledger.check_session(TOKEN, ENTRY, "visit:1")
 	assert_true(owned.ok)
 	owned.value.presentation.fields.admission_receipt_id = "changed-owned-result"

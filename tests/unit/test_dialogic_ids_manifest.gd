@@ -1113,7 +1113,7 @@ func test_the_published_ids_schema_accepts_the_manifest() -> void:
 		assert_false(schema.is_empty(), "expected RED: " + _parse_diagnostic(IDS_SCHEMA_PATH))
 		assert_false(document.is_empty(), "expected RED: " + _parse_diagnostic(IDS_MANIFEST_PATH))
 		return
-	var result: Dictionary = JsonSchemaValidator.validate(document, schema)
+	var result: Dictionary = JsonSchemaValidator.check(document, schema)
 	assert_true(result.get("ok", false),
 		"the published schema accepts the shipped registry: " + str(result.get("message", "")))
 
@@ -1323,7 +1323,7 @@ func test_the_ids_schema_rejects_every_empty_identifier() -> void:
 				# allowed_source_stages.items.minLength refuses an empty stage FIRST and deleting it
 				# changes the observed failure code. It is a live law, so it gets a fixture.
 				((mutated["signals"] as Array)[0] as Dictionary)["allowed_source_stages"] = [""]
-		assert_false(JsonSchemaValidator.validate(mutated, schema).get("ok", true),
+		assert_false(JsonSchemaValidator.check(mutated, schema).get("ok", true),
 			"%s: an empty identifier is rejected by the published schema" % site)
 
 
@@ -1359,7 +1359,7 @@ func test_the_ids_schema_rejects_every_unknown_vocabulary_value() -> void:
 				mutated["notes"] = "free text"
 			"record_key":
 				((mutated["atoms"] as Array)[0] as Dictionary)["stage"] = "current_entry"
-		assert_false(JsonSchemaValidator.validate(mutated, schema).get("ok", true),
+		assert_false(JsonSchemaValidator.check(mutated, schema).get("ok", true),
 			"%s: the published schema owns this closed vocabulary" % site)
 
 
@@ -1490,7 +1490,7 @@ func test_the_schema_alone_catches_none_of_the_code_only_ids_laws() -> void:
 	for row: Array in CODE_ONLY_LAW_SITES:
 		var site: String = str(row[0])
 		var mutated := _mutate(site)
-		assert_true(JsonSchemaValidator.validate(mutated, schema).get("ok", false),
+		assert_true(JsonSchemaValidator.check(mutated, schema).get("ok", false),
 			"%s: the published schema alone accepts it, which is why a code law exists" % site)
 		var result: Dictionary = script.call(&"validate_ids_document", mutated)
 		assert_false(result.get("ok", true), "%s: the code law rejects it" % site)

@@ -229,7 +229,7 @@ func replay_completed_passage_scene() -> void:
 	if not _ok(localization.set_locale("en")): return
 	assert_eq(localization.get_locale(), "en")
 	if not _ok(profile.reset_visited_history()): return
-	var profile_before: Dictionary = profile.make_profile_draft()
+	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate()
 	var profile_bytes := FileAccess.get_sha256("user://profile.json")
 	var profile_files: RefCounted = profile._storage._file_ops
 	var read_fault := ProfileWriteRefusal.new()
@@ -262,7 +262,7 @@ func replay_completed_passage_scene() -> void:
 	assert_eq(finishes.size(), 1)
 	assert_true(bridge._reached_replay.is_empty())
 	assert_eq(game.capture_run_snapshot_input(), run_before)
-	var after: Dictionary = profile.make_profile_draft()
+	var after: Dictionary = profile.get_profile_snapshot().duplicate()
 	assert_true(profile.is_caption_variant_witnessed(first_beat))
 	assert_true(profile.is_caption_variant_witnessed(last_beat))
 	assert_eq(after.visited_line_ids.size(), 2, "Replay marks only its two displayed captions")

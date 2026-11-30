@@ -35,7 +35,7 @@ func _fixture(locale: String = "en", percent: int = 100, pending := false, mappe
 	assert_true(profile.set_preference(&"preferences.accessibility.text_size", percent).ok)
 	assert_true(profile.set_preference(&"preferences.accessibility.large_targets", true).ok)
 	if pending:
-		var candidate: Dictionary = profile.make_profile_draft()
+		var candidate: Dictionary = profile.get_profile_snapshot().duplicate()
 		candidate.input_mappings = OWNERS.SCHEMA._default_input_mappings()
 		candidate.input_mappings.game_quick_save[0].physical_keycode = KEY_F
 		candidate.controls_import_pending = true
@@ -299,7 +299,10 @@ func test_pending_import_keeps_cells_disabled_until_confirmed_restore() -> void:
 	await _settle()
 	for action in OWNERS.SCHEMA.make_defaults().controls_bindings:
 		for slot in ["keyboard", "controller"]: assert_true(f.sheet.button_for(action, slot).disabled)
-	var before: Dictionary = f.profile.get_profile_snapshot().input_mappings
+	var review: Dictionary = f.profile.get_controls_import_review().value
+	var before: Dictionary = review.legacy_bindings
+	assert_true(before.is_read_only())
+	assert_same(review.bindings, f.profile.get_controls_binding_snapshot().value.bindings)
 	f.content.find_child("ControlsResetButton", true, false).pressed.emit()
 	await _settle()
 	var dialog: ConfirmationDialog = f.content.confirmations.controls

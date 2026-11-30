@@ -1153,7 +1153,7 @@ func test_the_success_envelope_conforms_to_the_committed_schema() -> void:
 	var value: Dictionary = _accept(result)
 	if value.is_empty():
 		return
-	var validated: Dictionary = JSON_SCHEMA_VALIDATOR.validate(value, _read_strict_object(SCHEMA_PATH))
+	var validated: Dictionary = JSON_SCHEMA_VALIDATOR.check(value, _read_strict_object(SCHEMA_PATH))
 	assert_true(validated.get("ok", false), str(validated))
 
 
@@ -1162,7 +1162,7 @@ func test_the_populated_post_close_envelope_conforms_to_the_committed_schema() -
 		"POST_CLOSE"))
 	if value.is_empty():
 		return
-	var validated: Dictionary = JSON_SCHEMA_VALIDATOR.validate(value, _read_strict_object(SCHEMA_PATH))
+	var validated: Dictionary = JSON_SCHEMA_VALIDATOR.check(value, _read_strict_object(SCHEMA_PATH))
 	assert_true(validated.get("ok", false), str(validated))
 	assert_false((value["requirement_evidence"] as Dictionary).is_empty(),
 		"the populated envelope must actually carry a requirement mapping")

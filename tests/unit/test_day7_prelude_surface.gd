@@ -93,7 +93,8 @@ func test_prior_draw_and_reused_token_cannot_admit_a_new_card_and_history_stays_
 	assert_true(surface.has_drawn_card(second))
 	assert_eq(surface.get_presentation_history(), [first, second])
 	var history := surface.get_presentation_history()
-	history[0].receipt.echo_id = "caller change"
+	assert_true(history[0].receipt.is_read_only())
+	history.clear()
 	assert_eq(surface.get_presentation_history(), [first, second])
 	assert_eq(surface._history_list.get_child_count(), 4, "prior title and detail remain in visible scrollback")
 

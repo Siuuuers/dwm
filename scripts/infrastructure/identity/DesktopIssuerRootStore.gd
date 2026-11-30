@@ -191,11 +191,7 @@ func issue(purpose: StringName) -> Dictionary:
 	var written := _write_issued_document(document, receipt)
 	if not written.get("ok", false):
 		return written
-	return {
-		"ok": true,
-		"value": {"token": str(receipt["token"]), "issuer_receipt": receipt.duplicate()},
-		"receipt": receipt.duplicate(),
-	}
+	return _issued(receipt)
 
 
 func issue_deferred(purpose: StringName) -> Dictionary:
@@ -206,15 +202,19 @@ func issue_deferred(purpose: StringName) -> Dictionary:
 		return _failed(&"unknown_purpose", String(purpose))
 	var counter := int(_document["next_counter"])
 	var receipt := _mint_receipt(str(_document["namespace"]), counter, String(purpose), null)
+	if _document.is_read_only():
+		_document = _document.duplicate()
+		_document.receipts = _document.receipts.duplicate()
 	var receipts: Dictionary = _document["receipts"]
 	receipts[str(receipt["receipt_id"])] = receipt
 	_document["next_counter"] = counter + 1
 	_adopt_deferred(receipt)
-	return {
-		"ok": true,
-		"value": {"token": str(receipt["token"]), "issuer_receipt": receipt.duplicate()},
-		"receipt": receipt.duplicate(),
-	}
+	return _issued(receipt)
+
+
+static func _issued(receipt: Dictionary) -> Dictionary:
+	receipt.make_read_only()
+	return {"ok": true, "value": {"token": receipt.token, "issuer_receipt": receipt}, "receipt": receipt}
 
 
 func flush() -> Dictionary:
@@ -235,7 +235,9 @@ func verify_receipt(receipt: Dictionary, expected_purpose: StringName) -> Dictio
 		return ready
 	var verified := _verify_receipt_in_document(receipt, expected_purpose, _document)
 	if not verified.ok: return verified
-	return {"ok": true, "value": {"receipt": receipt.duplicate()}}
+	var stored: Dictionary = _document.receipts[receipt.receipt_id]
+	stored.make_read_only()
+	return {"ok": true, "value": {"receipt": stored}}
 
 
 func resolve_child_parent(receipt_id: String) -> Dictionary:
@@ -259,7 +261,7 @@ func prepare_allocation(request: Dictionary) -> Dictionary:
 		var recorded: Dictionary = occupied[transaction_id]
 		if recorded.get("request") != request:
 			return _failed(&"allocation_transaction_conflict", transaction_id)
-		return {"ok": true, "value": recorded.duplicate(true)}
+		return _committed_record(recorded)
 	return {"ok": true, "value": _continuation_candidate_from(
 		request.duplicate(true), str(_document["namespace"]), int(_document["next_counter"]))}
 
@@ -284,7 +286,7 @@ func commit_allocation(candidate: Dictionary) -> Dictionary:
 	if occupied.has(transaction_id):
 		if occupied[transaction_id] != candidate:
 			return _failed(&"allocation_transaction_conflict", transaction_id)
-		return {"ok": true, "value": candidate.duplicate(true)}
+		return _committed_record(occupied[transaction_id])
 	if str(candidate["root_namespace"]) != str(_document["namespace"]):
 		return _failed(&"allocation_root_namespace_mismatch", transaction_id)
 	if int(candidate["root_next_counter"]) != int(_document["next_counter"]):
@@ -300,7 +302,7 @@ func commit_allocation(candidate: Dictionary) -> Dictionary:
 	document.allocation_receipts[transaction_id] = reproducible
 	var written := _write_document(document)
 	if not written.ok: return written
-	return {"ok": true, "value": candidate.duplicate(true)}
+	return _committed_record(reproducible)
 
 
 func prepare_causal_day_advance(request: Dictionary) -> Dictionary:
@@ -316,8 +318,11 @@ func prepare_causal_day_advance(request: Dictionary) -> Dictionary:
 		var recorded: Dictionary = occupied[key]
 		if not _day_advance_record_matches_root_request(recorded, request):
 			return _failed(&"causal_day_advance_conflict", key)
-		return {"ok": true, "value": recorded.duplicate(true)}
-	return {"ok": true, "value": _day_advance_candidate(request, key)}
+		return _committed_record(recorded)
+	var counter := int(_document.next_counter)
+	return {"ok": true, "value": {"allocation_key": key, "root_next_counter": counter,
+		"target_causal_day_instance_issuer_receipt": _mint_receipt(
+			str(_document.namespace), counter, "causal_day_instance", null)}}
 
 
 func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
@@ -333,7 +338,7 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 	if occupied.has(key):
 		if occupied[key] != candidate:
 			return _failed(&"causal_day_advance_conflict", key)
-		return {"ok": true, "value": candidate.duplicate(true)}
+		return _committed_record(occupied[key])
 	var validated := _validate_day_advance_receipt(candidate, _document, false)
 	if not validated.get("ok", false):
 		return validated
@@ -352,14 +357,19 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 	var written := _write_document(document)
 	if not written.get("ok", false):
 		return written
-	return {"ok": true, "value": candidate.duplicate(true)}
+	return _committed_record(stored)
+
+
+static func _committed_record(record: Dictionary) -> Dictionary:
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(record)
+	return {"ok": true, "value": record}
 
 
 func capture() -> Dictionary:
 	var ready := _require_loaded("capture")
 	if not ready.get("ok", false):
 		return ready
-	return {"ok": true, "value": _document.duplicate(true)}
+	return _committed_record(_document)
 
 
 
@@ -536,21 +546,6 @@ static func token_for(namespace_value: String, counter: int, purpose: String) ->
 static func receipt_id_for(namespace_value: String, counter: int, purpose: String, token: String) -> String:
 	var input := "desktop_issuer_receipt_v1\n%s\n%d\n%s\n%s" % [namespace_value, counter, purpose, token]
 	return "issuer_receipt." + input.sha256_text()
-
-
-func _day_advance_candidate(request: Dictionary, key: String) -> Dictionary:
-	var target := _mint_receipt(str(_document.namespace), int(_document.next_counter), "causal_day_instance", null)
-	return {
-		"schema_version": SCHEMA_VERSION,
-		"allocation_key": key,
-		"request": request.duplicate(true),
-		"root_namespace": str(_document["namespace"]),
-		"root_next_counter": int(_document["next_counter"]),
-		"resolution_kind": str(request["resolution_kind"]),
-		"source_resolution_receipt_id": str(request["source_resolution_receipt_id"]),
-		"source_causal_day_instance_issuer_receipt": (request["source_causal_day_instance_issuer_receipt"] as Dictionary).duplicate(),
-		"target_causal_day_instance_issuer_receipt": target,
-	}
 
 
 func _candidate_receipts(candidate: Dictionary) -> Array:

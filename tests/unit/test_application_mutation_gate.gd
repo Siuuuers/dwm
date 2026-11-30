@@ -116,6 +116,8 @@ func test_first_latch_repeat_and_conflict() -> void:
 	assert_eq(_signals[0]["enabled"], false)
 	assert_eq(_signals[0]["code"], &"APPLICATION_FATAL")
 	assert_eq(_signals[0]["fatal_latched"], true)
+	assert_same(first.receipt.failure, _signals[0].failure)
+	assert_true(first.receipt.failure.details.is_read_only())
 	failure["details"]["transaction_id"] = "mutated-after-latch"
 	var repeat: Dictionary = gate.latch_fatal(_valid_failure())
 	assert_true(repeat["ok"], "byte-identical repeat is idempotent")

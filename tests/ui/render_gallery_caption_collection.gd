@@ -153,7 +153,7 @@ func _run() -> void:
 	if not await _start_and_wait(FIRST):
 		_finish()
 		return
-	var first: Dictionary = _bridge.capture_reached_caption_collection()
+	var first: Dictionary = FIXTURE.collection(_bridge)
 	var old_frontier: Dictionary = _bridge.capture_current_line_presentation_frontier()
 	if not _check(first.get("ok", false) and _line_ids(first) == [FIRST], "visible first caption not collected exactly") \
 			or not _check(old_frontier.get("ok", false) and _bridge.is_current_line_presentation_acknowledged(), "visible source acknowledgement missing") \
@@ -161,11 +161,7 @@ func _run() -> void:
 			or not _unchanged("first visible acknowledgement"):
 		_finish()
 		return
-	# Returned collections are detached. This edit must not replace the owner proof.
-	var detached: Dictionary = _bridge.capture_reached_caption_collection()
-	detached.value.captions[0].line_id = "TEST forged detached copy"
-	if not _check(_line_ids(_bridge.capture_reached_caption_collection()) == [FIRST], "collection query leaked mutable storage") \
-			or not await _capture("first-visible", first):
+	if not await _capture("first-visible", first):
 		_finish()
 		return
 	var next: Dictionary = await _bridge.request_next(old_frontier)
@@ -182,7 +178,7 @@ func _run() -> void:
 	if not await _wait_visible(SECOND):
 		_finish()
 		return
-	var second: Dictionary = _bridge.capture_reached_caption_collection()
+	var second: Dictionary = FIXTURE.collection(_bridge)
 	if not _check(_bridge.is_current_line_presentation_acknowledged(), "visible noncollectable source was not acknowledged") \
 			or not _check(_line_ids(second) == [FIRST], "noncollectable or unseen caption entered candidate") \
 			or not _check(not _published(UNSEEN), "fixture advanced into unseen final caption") \
@@ -193,7 +189,7 @@ func _run() -> void:
 	_profile.publish_restore() # Separate refresh while replay owns the exact return address.
 	_menu.call("_return_from_title_host")
 	await _frames()
-	if not _check(not _bridge.capture_reached_caption_collection().get("ok", false), "closed candidate remained accessible") \
+	if not _check(not FIXTURE.collection(_bridge).get("ok", false), "closed candidate remained accessible") \
 			or not _check(_gallery.is_visible_in_tree() and _context() == _return_context, "exit did not restore exact Gallery context") \
 			or not _check(_gallery.get_node("%ReplayButton").has_focus(), "exit did not restore Replay focus") \
 			or not _check(_gallery.get("_status_key") == "gallery.history.added", "new durable History notice missing") \
@@ -222,12 +218,12 @@ func _run() -> void:
 	if not await _start_and_wait(FIRST):
 		_finish()
 		return
-	var restarted: Dictionary = _bridge.capture_reached_caption_collection()
+	var restarted: Dictionary = FIXTURE.collection(_bridge)
 	var refused: Dictionary = _bridge.acknowledge_current_line_presentation(old_frontier)
 	if not _check(restarted.get("ok", false) and restarted.value.playback_token != first.value.playback_token, "restart did not acquire a new replay token") \
 			or not _check(_empty_first_publication(2), "restart retained collection before its new visible acknowledgement") \
 			or not _check(not refused.get("ok", false), "old replay frontier accepted after restart") \
-			or not _check(_bridge.capture_reached_caption_collection() == restarted, "stale frontier changed the new collection") \
+			or not _check(FIXTURE.collection(_bridge) == restarted, "stale frontier changed the new collection") \
 			or not _unchanged("restart and stale acknowledgement") \
 			or not await _capture("restarted-visible", restarted):
 		_finish()
@@ -241,7 +237,7 @@ func _run() -> void:
 			row.pressed.emit()
 	await _frames()
 	_check(is_instance_valid(commanded_row) and commanded_row.has_focus(), "deferred replay restoration stole later record-command focus")
-	_check(not _bridge.capture_reached_caption_collection().get("ok", false), "second close retained candidate")
+	_check(not FIXTURE.collection(_bridge).get("ok", false), "second close retained candidate")
 	_check(_gallery.get("_status_key") == "", "duplicate-only replay announced additions")
 	_unchanged("duplicate-only exit")
 	# A fresh actual batch exercises proven FileOps refusal, blocked destinations,
@@ -251,13 +247,13 @@ func _run() -> void:
 	if not await _start_and_wait(FIRST):
 		_finish()
 		return
-	var held: Dictionary = _bridge.capture_reached_caption_collection()
+	var held: Dictionary = FIXTURE.collection(_bridge)
 	_exit_files.refuse_writes = true
 	_menu.call("_on_setting_pressed")
 	await _frames()
 	_check(_gallery.is_visible_in_tree() and not _menu.get("_setting_host").visible, "Settings opened over retained exit")
 	_check(_gallery.get("_status_key") == "gallery.history.failed", "proven failure copy missing")
-	_check(_bridge.capture_reached_caption_collection() == held, "refused exit lost exact batch")
+	_check(FIXTURE.collection(_bridge) == held, "refused exit lost exact batch")
 	await _status_capture("failed-real")
 	_menu.call("_on_log_in_pressed")
 	await _frames()
@@ -268,7 +264,7 @@ func _run() -> void:
 	_menu.call("_on_shut_down_pressed")
 	_check(not is_instance_valid(_menu.get("_confirmation")), "Shutdown confirmation bypassed retained exit")
 	_menu.call("_on_gallery_pressed")
-	_check(_bridge.capture_reached_caption_collection() == held, "same Gallery command discarded custody")
+	_check(FIXTURE.collection(_bridge) == held, "same Gallery command discarded custody")
 	_exit_files.refuse_writes = false
 	_menu.call("_return_from_title_host")
 	await _frames()
@@ -289,12 +285,12 @@ func _run() -> void:
 	if not await _start_and_wait(FIRST):
 		_finish()
 		return
-	held = _bridge.capture_reached_caption_collection()
+	held = FIXTURE.collection(_bridge)
 	_exit_files.refuse_cleanup = true
 	_menu.call("_return_from_title_host")
 	await _frames()
 	_check(_gallery.get("_status_key") == "gallery.history.uncertain", "uncertain durability copy missing")
-	_check(_bridge.capture_reached_caption_collection() == held and _gallery.is_visible_in_tree(), "uncertain exit discarded custody")
+	_check(FIXTURE.collection(_bridge) == held and _gallery.is_visible_in_tree(), "uncertain exit discarded custody")
 	await _status_capture("uncertain-real")
 	_menu.call("_on_setting_pressed")
 	_menu.call("_on_log_in_pressed")
@@ -370,7 +366,7 @@ func _wait_visible(line_id: String) -> bool:
 	return _check(false, "visible acknowledged fixture caption did not arrive: " + line_id)
 
 func _on_publication(result: Dictionary) -> void:
-	var collection: Dictionary = _bridge.capture_reached_caption_collection()
+	var collection: Dictionary = FIXTURE.collection(_bridge)
 	_publications.append({"attempt": _active_attempt, "publication": result.duplicate(true),
 		"line_id": str(_adapter.current_line_id()), "collected_line_ids": _line_ids(collection)})
 
@@ -423,7 +419,7 @@ func _capture(name: String, collection: Dictionary) -> bool:
 	var expected_line: String = _adapter.current_line_id()
 	if not _check(_adapter.reveal_current_line(true).get("ok", false), "native current-line reveal refused"): return false
 	await _frames()
-	if not _check(_adapter.current_line_id() == expected_line and _bridge.capture_reached_caption_collection() == collection, "capture reveal advanced or changed collected records"): return false
+	if not _check(_adapter.current_line_id() == expected_line and FIXTURE.collection(_bridge) == collection, "capture reveal advanced or changed collected records"): return false
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if not _check(image != null and not image.is_empty() and image.save_png(_folder.path_join(name + ".png")) == OK, "render capture failed"): return false

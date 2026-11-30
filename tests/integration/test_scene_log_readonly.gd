@@ -195,7 +195,7 @@ func _snapshot() -> Dictionary:
 		"live_run": get_node("/root/GameState").capture_run_snapshot_input().duplicate(true),
 		"live_balances": {"money": get_node("/root/GameState").money,
 			"coins": get_node("/root/GameState").coins, "pressure": get_node("/root/GameState").get_stat("pressure")},
-		"record": _challenge.record(), "attempt": _challenge.attempt(),
+		"record": _challenge.record(), "attempt": _challenge.profile.get_profile_snapshot().dating_attempts,
 		"profile": _challenge.profile.get_profile_snapshot(),
 		"route": _challenge.state.route_context.duplicate(true),
 		"branch": _challenge.state.lifecycle.duplicate(true),
@@ -274,7 +274,7 @@ func test_mounted_log_is_read_only_across_real_challenge_owner_boundaries() -> v
 	assert_true(_challenge.action("reveal", 36).ok)
 	assert_eq(_challenge.owner.pull_physical(_challenge.token).value.state, "in_progress")
 	assert_not_null(_challenge.owner.pull_physical(_challenge.token).value.board)
-	assert_false(_challenge.attempt().value.is_empty(), "real Profile attempt exists")
+	assert_true(_challenge.profile.get_profile_snapshot().dating_attempts.is_empty(), "Scene Challenge progress belongs to the Run")
 	await _browse_without_mutation("in_progress")
 	# Challenge boundary admission/closure is explicitly injected by fixture;
 	# physical closure/result and retained Profile attempt remain real owners.

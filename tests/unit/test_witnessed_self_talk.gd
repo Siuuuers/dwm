@@ -19,6 +19,7 @@ func test_current_thought_starts_at_top_and_long_text_remains_scrollable() -> vo
 	var full := panel.get_projection()
 	assert_eq(full.visible_rows.size(), 3)
 	assert_eq(full.visible_rows[0].line, 0)
+	assert_true(full.visible_rows[0].is_read_only())
 	var frame_size := panel.size
 	panel.review_rows(-1)
 	assert_true(panel.is_reviewing())

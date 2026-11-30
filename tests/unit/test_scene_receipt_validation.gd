@@ -62,11 +62,6 @@ func test_registered_issuer_receipt_and_completion_child_rebuild_exactly() -> vo
 	if receipt.is_empty(): return
 	var result: Dictionary = CONTRACT.validate_scene_receipts(_bag(receipt), bundle, issuer)
 	assert_true(result.ok, str(result))
-	if not result.ok: return
-	assert_eq(result.value.commands[event.command_id], receipt)
-	assert_eq(result.value.occurrences.values()[0].next_ordinal, 1)
-	result.value.commands[event.command_id].scene_event.result.target_id = "TEST.changed"
-	assert_eq(receipt.scene_event.result.target_id, "TEST.target")
 
 func test_receipt_validation_rechecks_nested_bundle_and_issuer_after_success() -> void:
 	var receipt := _receipt()
@@ -87,7 +82,7 @@ func test_receipt_validation_rechecks_nested_bundle_and_issuer_after_success() -
 	assert_eq(CONTRACT.validate_scene_receipts(bag, bundle, issuer).code, &"scene_target_unregistered",
 		"bundle refusal still precedes receipt reconstruction")
 
-func test_receipt_validation_outputs_cannot_mutate_inputs_or_later_proof() -> void:
+func test_receipt_validation_preserves_inputs_and_rechecks_later_changes() -> void:
 	var receipt := _receipt()
 	if receipt.is_empty(): return
 	var bag := _bag(receipt)
@@ -96,9 +91,6 @@ func test_receipt_validation_outputs_cannot_mutate_inputs_or_later_proof() -> vo
 	var checked: Dictionary = CONTRACT.validate_scene_receipts(bag, bundle, issuer)
 	assert_true(checked.ok, str(checked))
 	if not checked.ok: return
-	checked.value.commands[event.command_id].scene_event.semantic.payload.target_id = "TEST.changed"
-	checked.value.admissions[admission.transaction_id].source_checkpoint.checkpoint_id = "TEST.changed"
-	checked.value.occurrences.values()[0].receipts[0].scene_event.result.target.entry_id = "TEST.changed"
 	assert_eq(bag, original_bag)
 	assert_eq(bundle, original_bundle)
 	assert_true(CONTRACT.validate_scene_receipts(bag, bundle, issuer).ok)
@@ -159,7 +151,6 @@ func test_admission_has_real_root_and_exact_child_bound_request() -> void:
 	var checked: Dictionary = CONTRACT.validate_scene_receipts({admission.transaction_id: admission}, bundle, issuer)
 	assert_true(checked.ok, str(checked))
 	if not checked.ok: return
-	assert_eq(checked.value.admissions[admission.transaction_id], admission.scene_admission.result)
 	assert_eq(admission.source_id, admission.transaction_id)
 	assert_eq(admission.scene_admission.result.occurrence_id, admission.transaction_id)
 	assert_eq(admission.scene_admission.provenance.child_kind, "continuation_operation")
@@ -226,7 +217,6 @@ func test_notification_result_is_exact_and_clear_requires_retained_set() -> void
 	bag[event.command_id] = made.value
 	var checked: Dictionary = CONTRACT.validate_scene_receipts(bag, bundle, issuer)
 	assert_true(checked.ok)
-	assert_eq(checked.value.occurrences.values()[0].notification, {})
 	event.ordinal = 0
 	event.predecessor = ""
 	made = CONTRACT.make_scene_receipt(event, anchor, {"kind": "notification_updated", "notification": {}}, bundle)

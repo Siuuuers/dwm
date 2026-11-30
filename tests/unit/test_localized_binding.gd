@@ -55,17 +55,10 @@ func test_ready_refreshes_each_supported_property_once() -> void:
 	var accessible_result := _make_binding(Button.new(), "accessibility_name", "test.plain")
 	assert_eq((accessible_result[0].get_node("../Target") as Button).accessibility_name, "Plain")
 
-func test_parameters_are_recursive_copies_and_refresh_only_after_valid_commit() -> void:
-	var source := {"name": "Iris", "nested": {"value": 1}}
+func test_exported_parameters_format_the_bound_property() -> void:
 	var result := _make_binding(Label.new(), "text", "test.greeting", {"name": "Iris"})
-	var binding: Node = result[0]
-	assert_eq(binding.set_parameters({"name": "Rose"}).get("ok"), true)
-	assert_eq((binding.get_node("../Target") as Label).text, "Hello, Rose")
-	var before_calls: int = result[1].calls
-	assert_eq(binding.set_parameters(source).get("code"), &"parameter_mismatch")
-	source["nested"]["value"] = 2
-	assert_eq(result[1].calls, before_calls + 1)
-	assert_eq(binding.parameters, {"name": "Rose"})
+	assert_eq((result[0].get_node("../Target") as Label).text, "Hello, Iris")
+
 
 func test_locale_signal_refreshes_exactly_once_and_invalid_contracts_reject() -> void:
 	var result := _make_binding(Label.new(), "text", "test.plain")

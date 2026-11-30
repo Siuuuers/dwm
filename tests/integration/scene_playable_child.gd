@@ -31,7 +31,7 @@ func create_playable() -> void:
 	assert_false(result.get("duplicate", true))
 	assert_eq(result.value.kind, "challenge_playable")
 	assert_eq(fixture.bridge._reading_session.boundary, "control")
-	var native: Dictionary = fixture.adapter.capture_scene_control_position(fixture.bridge._reading_session)
+	var native: Dictionary = fixture.adapter.scene_control_position_view(fixture.bridge._reading_session)
 	assert_true(native.ok, str(native))
 	if not native.ok: return
 	assert_null(native.value.next_operation)
@@ -118,7 +118,7 @@ func load_playable() -> void:
 	if not activated.ok: return
 	assert_eq(fixture.ready_count, 1)
 	assert_eq(fixture.bridge._reading_session.boundary, "control")
-	var control: Dictionary = fixture.adapter.capture_scene_control_position(fixture.bridge._reading_session)
+	var control: Dictionary = fixture.adapter.scene_control_position_view(fixture.bridge._reading_session)
 	assert_true(control.ok, str(control))
 	if not control.ok: return
 	assert_eq(fixture.adapter.current_line_id(), "line.scene.test.b.one")

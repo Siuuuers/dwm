@@ -1098,7 +1098,7 @@ func test_the_published_schema_accepts_the_manifest() -> void:
 		assert_false(schema.is_empty(), "expected RED: schema absent or unparseable")
 		assert_false(document.is_empty(), "expected RED: manifest absent or unparseable")
 		return
-	var result: Dictionary = JsonSchemaValidator.validate(document, schema)
+	var result: Dictionary = JsonSchemaValidator.check(document, schema)
 	assert_true(result.get("ok", false),
 		"the published schema accepts the shipped manifest: " + str(result.get("message", "")))
 
@@ -1177,11 +1177,11 @@ func test_the_schema_rejects_an_unknown_record_property() -> void:
 		return
 	var mutated: Dictionary = document.duplicate(true)
 	((mutated["entries"] as Array)[0] as Dictionary)["unexpected"] = true
-	assert_false(JsonSchemaValidator.validate(mutated, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(mutated, schema).get("ok", true),
 		"an unknown record property is rejected")
 	var top_level: Dictionary = document.duplicate(true)
 	top_level["unexpected"] = true
-	assert_false(JsonSchemaValidator.validate(top_level, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(top_level, schema).get("ok", true),
 		"an unknown top-level property is rejected")
 
 
@@ -1193,7 +1193,7 @@ func test_the_schema_rejects_an_unknown_role() -> void:
 		return
 	var mutated: Dictionary = document.duplicate(true)
 	((mutated["entries"] as Array)[0] as Dictionary)["role"] = "narrator_aside"
-	assert_false(JsonSchemaValidator.validate(mutated, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(mutated, schema).get("ok", true),
 		"a role outside the closed 12.3 vocabulary is rejected")
 
 
@@ -1208,11 +1208,11 @@ func test_the_schema_rejects_an_unknown_ending_form_and_an_unknown_signal() -> v
 		if record.get("ending_id") != null:
 			record["allowed_ending_forms"] = ["derived_bittersweet"]
 			break
-	assert_false(JsonSchemaValidator.validate(bad_form, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(bad_form, schema).get("ok", true),
 		"an ending form outside the closed eleven-value union is rejected")
 	var bad_signal: Dictionary = document.duplicate(true)
 	((bad_signal["entries"] as Array)[0] as Dictionary)["allowed_signals"] = ["state.mutate.now"]
-	assert_false(JsonSchemaValidator.validate(bad_signal, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(bad_signal, schema).get("ok", true),
 		"a signal outside the closed 12.8 allowlist is rejected")
 
 
@@ -1232,20 +1232,20 @@ func test_the_schema_owns_duplicate_detection_inside_a_record_list() -> void:
 	((repeated_signal["entries"] as Array)[0] as Dictionary)["allowed_signals"] = [
 		"history.line.witness", "history.line.witness",
 	]
-	assert_false(JsonSchemaValidator.validate(repeated_signal, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(repeated_signal, schema).get("ok", true),
 		"a repeated signal id is rejected by the schema, which now solely owns that law")
 	var repeated_form: Dictionary = document.duplicate(true)
 	for record: Dictionary in (repeated_form["entries"] as Array):
 		if record.get("ending_id") != null:
 			record["allowed_ending_forms"] = ["derived_sweet", "derived_sweet"]
 			break
-	assert_false(JsonSchemaValidator.validate(repeated_form, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(repeated_form, schema).get("ok", true),
 		"a repeated ending form is rejected the same way")
 	var repeated_visual: Dictionary = document.duplicate(true)
 	((repeated_visual["entries"] as Array)[0] as Dictionary)["visual_ids"] = {
 		"optional": [], "required": ["visual.x", "visual.x"],
 	}
-	assert_false(JsonSchemaValidator.validate(repeated_visual, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(repeated_visual, schema).get("ok", true),
 		"and a repeated visual id is too")
 
 
@@ -1258,13 +1258,13 @@ func test_the_schema_owns_locale_closure() -> void:
 	var fabricated: Dictionary = document.duplicate(true)
 	var locators: Dictionary = ((fabricated["entries"] as Array)[0] as Dictionary)["locators"]
 	locators["zh"] = {"label": "x", "path": "res://dialogic/timelines/zh/day_1.dtl"}
-	assert_false(JsonSchemaValidator.validate(fabricated, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(fabricated, schema).get("ok", true),
 		"the Global Constraint forbids fabricating a Chinese locator")
-	assert_true(JsonSchemaValidator.validate(document, schema).get("ok", false),
+	assert_true(JsonSchemaValidator.check(document, schema).get("ok", false),
 		"historical metadata can omit playback locators")
 	var declared: Dictionary = document.duplicate(true)
 	declared["locales"] = ["en", "zh"]
-	assert_false(JsonSchemaValidator.validate(declared, schema).get("ok", true),
+	assert_false(JsonSchemaValidator.check(declared, schema).get("ok", true),
 		"the declared locale list is closed at English too")
 
 
@@ -1293,7 +1293,7 @@ func test_the_schema_alone_catches_none_of_the_four_code_laws() -> void:
 	for row: Array in rows:
 		var label: String = str(row[0])
 		var mutated: Dictionary = row[1]
-		assert_true(JsonSchemaValidator.validate(mutated, schema).get("ok", false),
+		assert_true(JsonSchemaValidator.check(mutated, schema).get("ok", false),
 			"%s: the published schema alone accepts it, which is exactly why a code law exists"
 			% label)
 		var result: Dictionary = script.call(&"validate_document", mutated)
@@ -1849,7 +1849,7 @@ func test_the_schema_rejects_every_empty_identifier() -> void:
 				(record["visual_ids"] as Dictionary)["required"] = [""]
 			"visual_optional":
 				(record["visual_ids"] as Dictionary)["optional"] = [""]
-		assert_false(JsonSchemaValidator.validate(mutated, schema).get("ok", true),
+		assert_false(JsonSchemaValidator.check(mutated, schema).get("ok", true),
 			"%s: an empty identifier is rejected by the published schema" % site)
 
 

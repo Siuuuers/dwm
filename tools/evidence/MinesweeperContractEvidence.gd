@@ -4,14 +4,7 @@ extends RefCounted
 ## Builder and validator for evidence/phase_2r/handoff/minesweeper_contract.json
 ## (dwm-p2r.9 Plan 06 Task 3 Step 3.1).
 ##
-## WHAT THIS ARTIFACT IS FOR. Phase 3 drives real Minesweeper rounds through GameState's begin and
-## complete methods without reading Phase 2R source. The artifact states the frozen vocabularies,
-## port signatures, prepared/receipt/pending schemas, failure codes, transaction orderings, and the
-## fatal-latch delegation, and BINDS the exact bytes of every source that defines them.
-##
-## WHY THE VOCABULARIES ARE IMPORTED. DIFFICULTIES, OUTCOMES and the failure-code set are read from
-## the production contract and coordinator rather than retyped, so a vocabulary change breaks the
-## artifact instead of silently certifying a stale one.
+## This historical handoff preserves the vocabulary of the retired Phase 2R calendar simulator.
 ##
 ## PARSE NOTE: a pure RefCounted with static members only; the CLI wrappers extend SceneTree.
 
@@ -20,7 +13,15 @@ const _STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const _SCHEMA_VALIDATOR := preload("res://scripts/validation/JsonSchemaValidator.gd")
 
 const _CONTRACT := preload("res://scripts/domain/minesweeper/MinesweeperRoundContract.gd")
-const _COORDINATOR := preload("res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd")
+const FAILURE_CODES: Array[String] = [
+	"NOT_CONFIGURED", "INVALID_REQUEST", "ROUND_ALREADY_ACTIVE", "NO_APP_ROUND_AVAILABLE",
+	"INSUFFICIENT_MOTIVATION", "DATING_ROUTE_NOT_ACTIVE", "ROUND_ID_MISMATCH",
+	"INVALID_RESULT", "INVALID_TRANSACTION_ID", "TRANSACTION_ID_CONFLICT",
+	"PRE_BOARD_CHECKPOINT_FAILED", "PRE_BOARD_AUTOSAVE_FAILED", "SAVE_LOCK_FAILED",
+	"STATE_PREPARE_FAILED", "CHECKPOINT_PREPARE_FAILED", "STATE_COMMIT_FAILED",
+	"CHECKPOINT_COMMIT_FAILED", "ROUND_START_PUBLICATION_FAILED",
+	"COMPLETION_COMMITTED_UNPUBLISHED", "LOCK_RELEASE_PENDING", "ABORT_FAILED",
+]
 const _PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
 
 const ARTIFACT_PATH := "res://evidence/phase_2r/handoff/minesweeper_contract.json"
@@ -46,20 +47,14 @@ const SOURCE_BINDING_PATHS: Array[String] = [
 	"autoload/GameState.gd",
 	"project.godot",
 	"scripts/application/minesweeper/GameStateMinesweeperPort.gd",
-	"scripts/application/minesweeper/SaveManagerMinesweeperPort.gd",
 	"scripts/application/transaction/ApplicationMutationGate.gd",
 	"scripts/application/transaction/FatalDiagnosticProjector.gd",
 	"scripts/domain/minesweeper/MinesweeperRoundContract.gd",
-	"scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd",
 	"tests/fixtures/minesweeper/results.json",
 	"tests/integration/test_application_bootstrap.gd",
 	"tests/integration/test_application_bootstrap.gd.uid",
-	"tests/integration/test_minesweeper_round_coordinator.gd",
-	"tests/integration/test_minesweeper_save_lock.gd",
 	"tests/integration/test_restore_mutation_gate.gd",
 	"tests/support/FakeApplicationMutationGate.gd",
-	"tests/support/FakeMinesweeperSavePort.gd",
-	"tests/support/FakeMinesweeperStatePort.gd",
 	"tests/unit/test_application_bootstrap.gd",
 	"tests/unit/test_application_bootstrap.gd.uid",
 	"tests/unit/test_fatal_diagnostic_projector.gd",
@@ -89,7 +84,7 @@ static func build() -> Dictionary:
 		"completion_receipt_schema": _completion_receipt_schema(),
 		"pending_record_schema": _pending_record_schema(),
 		"fatal_latch_contract": _fatal_latch_contract(),
-		"failure_codes": _failure_codes(),
+		"failure_codes": FAILURE_CODES,
 		"start_order": _start_order(),
 		"completion_order": _completion_order(),
 		"fixture_ids": (fixtures.get("value", {}) as Dictionary).get("fixture_ids", []),
@@ -138,7 +133,7 @@ static func validate_law(artifact: Dictionary) -> Dictionary:
 		["completion_receipt_schema", _completion_receipt_schema()],
 		["pending_record_schema", _pending_record_schema()],
 		["fatal_latch_contract", _fatal_latch_contract()],
-		["failure_codes", _failure_codes()],
+		["failure_codes", FAILURE_CODES],
 		["start_order", _start_order()],
 		["completion_order", _completion_order()],
 		["fixture_ids", (fixtures.get("value", {}) as Dictionary).get("fixture_ids", [])],
@@ -247,13 +242,6 @@ static func _difficulties() -> Array:
 static func _outcomes() -> Array:
 	var out: Array = []
 	for value: StringName in _CONTRACT.OUTCOMES:
-		out.append(String(value))
-	return out
-
-
-static func _failure_codes() -> Array:
-	var out: Array = []
-	for value: StringName in _COORDINATOR.FAILURE_CODES:
 		out.append(String(value))
 	return out
 

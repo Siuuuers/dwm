@@ -3,7 +3,6 @@ extends RefCounted
 ## checkpoint and closure seams. This is not a Save8 or native story integration.
 const OWNER := preload("res://scripts/application/run/DatingPhysicalOwner.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
-const LEDGER := preload("res://scripts/profile/DatingAttemptLedger.gd")
 const CANONICAL := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 
 class State extends RefCounted:
@@ -127,9 +126,7 @@ func setup(root: String = "TEST.scene.challenge", disk: bool = false) -> Diction
 
 func recreate_owner() -> Dictionary:
 	owner = OWNER.new()
-	var configured: Dictionary = owner.configure(issuer, state, profile, generation)
-	if not configured.ok: return configured
-	configured = owner.configure_attempt_history(gate)
+	var configured: Dictionary = owner.configure(issuer, state, gate, generation)
 	if not configured.ok: return configured
 	configured = owner.configure_scene_challenges(authority.bundle, authority)
 	if not configured.ok: return configured
@@ -142,8 +139,6 @@ func action(kind: String, index: int = -1) -> Dictionary:
 	if not view.ok: return view
 	return owner.dispatch_physical(token, kind, index, int(view.value.get("revision", 0)))
 func record() -> Dictionary: return state.capture_dating_challenge_state().value
-func attempt(branch: String = "") -> Dictionary:
-	return profile.get_dating_attempt(state.lifecycle.run_id, LEDGER.semantic_slot(command.context), "", branch)
 func dispose() -> void:
 	if is_instance_valid(profile): profile.free()
 

@@ -53,8 +53,9 @@ static func prepare(ledger: Dictionary, receipt: Dictionary) -> Dictionary:
 	if ledger.has(id):
 		if ledger[id] != receipt: return _fail("Observer receipt conflict")
 		return {"ok": true, "already_recorded": true}
-	var candidate := ledger.duplicate(true)
-	candidate[id] = receipt.duplicate()
+	var retained := receipt.duplicate()
+	retained.make_read_only()
+	var candidate := ledger.merged({id: retained})
 	var valid := validate(candidate)
 	if not valid.ok: return valid
 	return {"ok": true, "value": candidate, "already_recorded": false}

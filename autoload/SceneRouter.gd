@@ -43,7 +43,7 @@ func begin_scene_publication_hold(operation_id: String) -> Dictionary:
 				or current.get_instance_id() != _restore_publication_source_id \
 				or not _scene_pause_restore_validator.is_valid():
 			return _startup_failure("restore_publication_busy")
-		var retained := _restore_publication_handle.duplicate(true)
+		var retained := _restore_publication_handle.duplicate()
 		var suspended: Dictionary = _scene_pause_restore_validator.call(retained)
 		if not suspended.get("ok", false): return suspended
 		if retained != _restore_publication_handle or get_tree().current_scene != current:
@@ -228,7 +228,7 @@ func begin_restore_publication_hold(handle: Dictionary) -> Dictionary:
 	if is_restore_publication_held() or _startup_hold_active or _return_title_publishing \
 			or get_tree().current_scene == null or handle.is_empty():
 		return _startup_failure("restore_publication_busy")
-	_restore_publication_handle = handle.duplicate(true)
+	_restore_publication_handle = handle.duplicate()
 	_restore_publication_source_id = get_tree().current_scene.get_instance_id()
 	_restore_publication_published = false
 	_restore_publication_scene_id = ""
@@ -519,15 +519,17 @@ func prepare_route_restore(route_id: String, route_context: Dictionary) -> Dicti
 	var path: String = _scene_host_path if route_id == "scene" else _SCENE_PATHS[route_id]
 	if not ResourceLoader.exists(path) or not ResourceLoader.load(path) is PackedScene:
 		return {"ok": false, "code": &"scene_missing", "message": path}
-	return {"ok": true, "code": &"ok", "value": {
+	var plan := {
 		"route_id": route_id,
-		"route_context": route_context.duplicate(true),
 		"route_ready_token": {
 			"route_id": route_id,
 			"layout_id": route_id + "_layout",
 			"generation": _route_generation + 1,
 		},
-	}}
+	}
+	if route_id != "scene" and not route_context.has("scene"):
+		plan["route_context"] = route_context.duplicate(true)
+	return {"ok": true, "code": &"ok", "value": plan}
 
 
 func capture_restore_state() -> Dictionary:

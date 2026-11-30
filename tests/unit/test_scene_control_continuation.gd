@@ -34,7 +34,7 @@ func test_continuation_plans_one_visible_caption_without_mutating_held_custody()
 	if session == null: return
 	var before: Dictionary = session.capture({})
 	assert_true(before.ok, str(before))
-	var planned: Dictionary = session.prepare_scene_control_continuation()
+	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	var plan: Dictionary = planned.value
@@ -50,10 +50,6 @@ func test_continuation_plans_one_visible_caption_without_mutating_held_custody()
 	if not projected.ok: return
 	assert_eq(projected.value.ledger.captions.size(), 1)
 	assert_eq(session.capture({}), before, "Projection grants no commit or native installation authority.")
-	plan.destination.caption.beat.line_id = "TEST.changed.detached.copy"
-	plan.source_reading.ledger.captions.clear()
-	assert_eq(session.capture({}), before)
-	assert_eq(session.scene_control_continuation_view().value.destination.caption.beat.line_id, "line.scene.test.b.two")
 
 func test_continuation_records_the_authored_thought_on_the_same_reading_step() -> void:
 	var session := _at_playable()
@@ -62,7 +58,7 @@ func test_continuation_records_the_authored_thought_on_the_same_reading_step() -
 	var nodes: Array = session._scene_nodes[FIXTURE.B].duplicate(true)
 	nodes[target]["self_talk"] = {"line_id": "line.scene.test.b.thought"}
 	session._scene_nodes[FIXTURE.B] = nodes
-	var planned: Dictionary = session.prepare_scene_control_continuation()
+	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	assert_eq(planned.value.paired_lines, {nodes[target].line_id: "line.scene.test.b.thought"})
@@ -105,7 +101,7 @@ func test_live_transition_fork_matches_cold_restore_and_preserves_source() -> vo
 	var source := _at_playable()
 	if source == null: return
 	var before: Dictionary = source.capture({})
-	var planned: Dictionary = source.prepare_scene_control_continuation()
+	var planned: Dictionary = source.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	var forked: Dictionary = source._fork_scene_transition(planned.value)
@@ -155,7 +151,7 @@ func test_ordinary_next_cannot_release_control_and_continuation_refuses_caption_
 	var before: Dictionary = session.capture({})
 	assert_false(session.prepare_scene_next({}, func(_beat: Dictionary) -> bool: return false).ok)
 	assert_eq(session.capture({}), before)
-	var planned: Dictionary = session.prepare_scene_control_continuation()
+	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	var projected: Dictionary = OP.project(planned.value, "destination")
@@ -165,13 +161,13 @@ func test_ordinary_next_cannot_release_control_and_continuation_refuses_caption_
 	assert_true(restored.ok, str(restored))
 	if not restored.ok: return
 	var caption_before: Dictionary = session.capture(FIXTURE.frontier(session))
-	assert_false(session.prepare_scene_control_continuation().ok, "A caption must use ordinary caption admission.")
+	assert_false(session.scene_control_continuation_view().ok, "A caption must use ordinary caption admission.")
 	assert_eq(session.capture(FIXTURE.frontier(session)), caption_before)
 
 func test_continuation_cannot_skip_second_caption_to_end_control() -> void:
 	var session := _at_playable()
 	if session == null: return
-	var planned: Dictionary = session.prepare_scene_control_continuation()
+	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	var forged: Dictionary = planned.value.duplicate(true)
@@ -189,7 +185,7 @@ func test_continuation_cannot_skip_second_caption_to_end_control() -> void:
 func test_continuation_refuses_end_control_without_following_caption() -> void:
 	var session := _at_playable()
 	if session == null: return
-	var planned: Dictionary = session.prepare_scene_control_continuation()
+	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	var caption: Dictionary = OP.project(planned.value, "destination")
@@ -205,6 +201,6 @@ func test_continuation_refuses_end_control_without_following_caption() -> void:
 	if not end.ok: return
 	assert_true(session.restore(end.value, FIXTURE.B).ok)
 	var before: Dictionary = session.capture({})
-	assert_false(session.prepare_scene_control_continuation().ok,
+	assert_false(session.scene_control_continuation_view().ok,
 		"End belongs to its registered marker owner, never generic continuation.")
 	assert_eq(session.capture({}), before)

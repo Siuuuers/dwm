@@ -116,7 +116,7 @@ func test_binding_publication_during_pause_preserves_physical_release_quarantine
 
 func test_pending_import_removes_all_live_canonical_bindings_without_inventing_defaults() -> void:
 	var f := _fixture()
-	var candidate: Dictionary = f.profile.make_profile_draft()
+	var candidate: Dictionary = f.profile.get_profile_snapshot().duplicate()
 	candidate.input_mappings = SCHEMA._default_input_mappings()
 	candidate.input_mappings.game_quick_save[0].physical_keycode = 0
 	candidate.input_mappings.game_quick_save[0].keycode = KEY_F6

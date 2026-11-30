@@ -23,7 +23,7 @@ const _SCHEMA_VALIDATOR := preload("res://scripts/validation/JsonSchemaValidator
 
 ## Full gate over an in-memory manifest. Returns the registry fingerprint on success.
 static func validate_manifest(manifest: Dictionary) -> Dictionary:
-	var built: Dictionary = _REGISTRY.from_manifest(manifest)
+	var built: Dictionary = _REGISTRY.check_manifest(manifest)
 	if not built.get("ok", false):
 		return built
 
@@ -44,7 +44,7 @@ static func validate_manifest(manifest: Dictionary) -> Dictionary:
 					"an action declares an effect outside the effects vocabulary",
 					{"action_id": str(record["action_id"]), "effect_id": str(effect_id)})
 
-	var fingerprint: String = (built["value"] as Dictionary)["registry_fingerprint"]
+	var fingerprint: String = built.value
 	return {
 		"ok": true,
 		"code": &"ok",

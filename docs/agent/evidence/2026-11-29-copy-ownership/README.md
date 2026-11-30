@@ -98,9 +98,9 @@ A separate panel test passed 11 assertions. It changes the caller's board cell a
 
 ## Profile reads and game handoffs
 
-`get_profile_snapshot()` returns a recursively read-only dictionary. Repeated reads share the same object until the Profile changes. A caller retaining it across a purchase, restore or newly staged caption can still read the previous values. The same contract applies to the Profile in a restore notification or rollback capture. For a single preference, use `set_preference`. For edits to an entire document, request a writable `make_profile_draft()` and use the existing commit operation. The on-disk format stays the same.
+`get_profile_snapshot()` returns a recursively read-only dictionary. Repeated reads share the same object until the Profile changes. A caller retaining it across a purchase, restore or newly staged caption can still read the previous values. The same contract applies to the Profile in a restore notification or rollback capture. For a single preference, use `set_preference`. An empty preference batch returns the current immutable snapshot. The on-disk format stays the same.
 
-When a new caption arrives after publication, staging takes a shallow copy of the root and detaches only the history collections it will edit. A duplicate caption with no new discovery reuses the published root. The ownership tests cover a second variant on an already visited line, a library-only discovery, and an editable draft. [Caption tests](../../../../tests/unit/test_profile_caption_witnesses.gd) · [Profile tests](../../../../tests/unit/test_profile_manager.gd)
+When a new caption arrives after publication, staging takes a shallow copy of the root and detaches only the history collections it will edit. A duplicate caption with no new discovery reuses the published root. The ownership tests cover a second variant on an already visited line, a library-only discovery, and an empty preference batch. [Caption tests](../../../../tests/unit/test_profile_caption_witnesses.gd) · [Profile tests](../../../../tests/unit/test_profile_manager.gd)
 
 Two reading capture and restore sites reuse the frozen reading from the retained Scene session. The Scene Challenge panel adopts the board projection built by the physical owner. Pause Quick status compares the current source with the snapshot already retained by the status label. Preparing a board spec reads the round identity and ordinal without capturing rollback state. Settings reads the necessary preference groups and compares revisions.
 
@@ -132,3 +132,13 @@ Eight fresh Linux Godot 4.6.3 processes alternated the old and new Shop implemen
 Contacts rows display localized text. They no longer retain a second frozen copy of each message’s full presentation in node metadata. The Contacts owner retains the saved context. On a disk-backed Profile startup, storage already detaches the validated document before handing it to ProfileManager. The Profile validator can return the checked parse result directly. ProfileManager publishes the received document read-only, and subsequent caption staging preserves its original values.
 
 The runtime inventory moved from 585 to 579 literal recursive-copy sites and from 998 to 992 explicit duplicate sites overall. The board improvement changes how often an existing copy runs and therefore does not appear in either reduction.
+
+## Scene owners and calendar retirement, November 30
+
+At code revision c9d12580, literal recursive container copies under autoload, scripts and scenes fell from 579 to 347. All explicit duplicate calls, including shallow copies, fell from 992 to 762. These are source occurrences. GameState.to_save_dict also still takes a dynamic depth flag. Count the literals with `git grep -o -F '.duplicate(true)' <revision> -- autoload scripts scenes | wc -l`.
+
+The registered Scene, Profile, board and checkpoint owners now share more read-only inputs. Drift checks compare live fields with the captured checkpoint in place. Calendar-only paths retired in this batch included board startup and dating effects. Save9 inspection and backup, registered Scene play, and Shop quantity rules retain their production entry points. A stored schema-3 and schema-4 Profile attempt fixture covers reading historical ledger data after removal of its calendar writer.
+
+On Linux Godot 4.6.3 the connected apps create and fresh-process load suites passed 211 and 46 assertions at c9d12580. They verified the physical save, caption, purchase and Challenge board. The real authored week in candidate testing passed 8,024 assertions across create, load and replay, displaying 830 distinct captions on the default route. Alternate story branches and Windows export were outside that run. The short terminal test uses a separately exported fixture registration.
+
+The unchanged baseline and candidate both exhibited an older Day 7 layout fixture failure at the reduced window height. The historical journal fixture group also had 17 failures on both versions. Two calendar schedule authoring checks still refer to health effects outside the current effects vocabulary. Full CI and a game-wide timing benchmark were not run.

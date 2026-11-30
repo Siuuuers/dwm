@@ -16,7 +16,6 @@ extends "res://addons/gut/test.gd"
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const EVIDENCE := preload("res://tools/evidence/MinesweeperContractEvidence.gd")
 const CONTRACT := preload("res://scripts/domain/minesweeper/MinesweeperRoundContract.gd")
-const COORDINATOR := preload("res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 
 const ARTIFACT_PATH := "res://evidence/phase_2r/handoff/minesweeper_contract.json"
@@ -66,12 +65,9 @@ func test_vocabularies_are_transcribed_from_the_production_contract() -> void:
 	var outcomes: Array = []
 	for value: StringName in CONTRACT.OUTCOMES:
 		outcomes.append(String(value))
-	var codes: Array = []
-	for value: StringName in COORDINATOR.FAILURE_CODES:
-		codes.append(String(value))
 	assert_eq(artifact["difficulties"], difficulties, "difficulties come from production")
 	assert_eq(artifact["outcomes"], outcomes, "outcomes come from production")
-	assert_eq(artifact["failure_codes"], codes, "failure codes come from production")
+	assert_eq(artifact["failure_codes"], EVIDENCE.FAILURE_CODES, "the archived failure vocabulary is stable")
 	assert_eq((artifact["fixture_ids"] as Array).size(), 15, "all fifteen fixtures are named")
 
 

@@ -139,7 +139,7 @@ func _visited(manager: Node) -> Array:
 	return (manager.call(&"get_profile_snapshot") as Dictionary)["visited_line_ids"]
 
 func _seed_historical_visit(manager: Node) -> void:
-	var candidate: Dictionary = manager.make_profile_draft()
+	var candidate: Dictionary = manager.get_profile_snapshot().duplicate(true)
 	candidate["visited_line_ids"] = [LEGACY_LINE]
 	var seeded: Dictionary = manager.call(&"commit_prepared_profile", candidate)
 	assert_true(seeded.get("ok", false), "historical profile fixture is committed: " + str(seeded))

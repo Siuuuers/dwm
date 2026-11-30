@@ -3,7 +3,6 @@ extends "res://addons/gut/test.gd"
 ## below mounts Dialogic; these detached cases do not claim fresh-process proof.
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const FIXTURE := preload("res://tests/support/SceneNextNotificationFixture.gd")
-const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
 const OP := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 const EVENT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
@@ -189,20 +188,6 @@ func test_recomputed_plan_cannot_bypass_registered_marker_or_change_payload() ->
 	if forged.ok:
 		assert_eq(session.validate_saved(forged.value, FIXTURE.ENTRY).code, &"reading_marker_registration_mismatch")
 
-func test_trusted_registration_refuses_terminal_nonadjacent_and_unknown_markers() -> void:
-	for mode: String in ["terminal", "nonadjacent", "unknown", "duplicate", "float"]:
-		var session := SESSION.new()
-		assert_true(session.configure(FIXTURE.catalogue()).ok)
-		var document: Dictionary = FIXTURE.markers(session.fingerprint)
-		match mode:
-			"terminal": document.entries[0].marker.before_line_id = ""
-			"nonadjacent": document.entries[0].marker.after_line_id = FIXTURE.SECOND
-			"unknown": document.entries[0].marker.after_line_id = "fixture.unknown"
-			"duplicate": document.entries.append(document.entries[0].duplicate(true))
-			"float": document.entries[0].marker.ordinal = 0.0
-		assert_false(session.configure_markers(document).ok, mode)
-		assert_true(session.marker_entries.is_empty(), "rejected registration cannot partially install")
-
 func test_native_authored_locator_requires_explicit_matching_trusted_marker() -> void:
 	var session: RefCounted = FIXTURE.configured()
 	assert_not_null(session)
@@ -368,7 +353,7 @@ func test_mounted_partial_reveal_parks_without_second_then_resumes_original_coro
 		"consumed held capability cannot replay physical publication")
 
 func test_witnessed_intermediate_caption_is_retained_once_before_marker_stop() -> void:
-	var session := SESSION.new()
+	var session := FIXTURE.MarkerSession.new()
 	var document: Dictionary = FIXTURE.catalogue()
 	var gap := {"beat_id": "fixture.next.beat.gap", "line_id": "fixture.next.gap",
 		"text": "An already witnessed intermediate caption.", "revision": "fixture-v1"}
@@ -376,7 +361,7 @@ func test_witnessed_intermediate_caption_is_retained_once_before_marker_stop() -
 	assert_true(session.configure(document).ok)
 	var markers: Dictionary = FIXTURE.markers(session.fingerprint)
 	markers.entries[0].marker.after_line_id = gap.line_id
-	assert_true(session.configure_markers(markers).ok)
+	session.install_marker(markers)
 	var checkpoint: Dictionary = FIXTURE.BASE.snapshot().narrative_checkpoint
 	assert_true(session.begin(checkpoint.reading_session.ledger.session_token, FIXTURE.ENTRY).ok)
 	assert_true(session.admit(FIXTURE.ENTRY, checkpoint.frozen_context).ok)

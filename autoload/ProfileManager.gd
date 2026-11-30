@@ -42,7 +42,6 @@ var _mutation_blocked := false
 var _mutation_gate: Object
 var _deferred_publications: Dictionary = {}
 var _publication_counter := 0
-var _pending_gallery_publications: Dictionary = {}
 var _restore_backup: Dictionary = {}
 
 
@@ -122,7 +121,7 @@ func prepare_preferences(changes: Dictionary) -> Dictionary:
 	if not _initialized:
 		return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if changes.is_empty():
-		return {"ok": true, "code": &"ok", "value": make_profile_draft(), "changed_paths": []}
+		return {"ok": true, "code": &"ok", "value": get_profile_snapshot(), "changed_paths": []}
 	var groups := {}
 	for path_value in changes:
 		if typeof(path_value) != TYPE_STRING_NAME:
@@ -230,7 +229,7 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 	if not persisted.get("ok", false):
 		if persisted.get("fatal", false) or persisted.get("code") == &"indeterminate_commit":
 			_mutation_blocked = true
-		profile_write_failed.emit(persisted.duplicate(true))
+		profile_write_failed.emit(_read_only(persisted))
 		return persisted
 	_profile = detached
 	_profile_revision += 1
@@ -239,9 +238,6 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 		_publication_counter += 1
 		var publication_id := "profile-publication-%d" % _publication_counter
 		_deferred_publications[publication_id] = publication
-		for transaction_id in _profile["gallery_transaction_receipts"]:
-			if not old["gallery_transaction_receipts"].has(transaction_id):
-				_pending_gallery_publications[transaction_id] = publication_id
 		return {"ok": true, "code": &"ok", "value": {"publication_id": publication_id}}
 	_publish(publication)
 	return {"ok": true, "code": &"ok"}
@@ -258,9 +254,6 @@ func publish_deferred_profile_signals(publication_id: String) -> Dictionary:
 	var publication: Dictionary = _deferred_publications[publication_id]
 	_deferred_publications.erase(publication_id)
 	_publish(publication)
-	for transaction_id in _pending_gallery_publications.keys():
-		if _pending_gallery_publications[transaction_id] == publication_id:
-			_pending_gallery_publications.erase(transaction_id)
 	return {"ok": true, "code": &"ok", "value": {"publication_id": publication_id}}
 
 
@@ -268,13 +261,13 @@ func has_profile() -> bool:
 	return not _profile.is_empty()
 
 
-func make_profile_draft() -> Dictionary:
-	return _profile.duplicate(true)
+static func _read_only(value: Dictionary) -> Dictionary:
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(value)
+	return value
 
 
 func get_profile_snapshot() -> Dictionary:
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_profile)
-	return _profile
+	return _read_only(_profile)
 
 
 func get_preference_group(group: StringName) -> Dictionary:
@@ -382,7 +375,7 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 		if not new_witness: continue
 		if _profile.witnessed_caption_variants.is_read_only():
 			_profile.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
-		_profile.witnessed_caption_variants[witness_id] = beat.duplicate(true)
+		_profile.witnessed_caption_variants[witness_id] = _read_only(beat)
 		changes.append({"kind": &"caption_witness", "id": witness_id, "value": true})
 		if beat.line_id not in _profile.visited_line_ids:
 			if _profile.visited_line_ids.is_read_only(): _profile.visited_line_ids = _profile.visited_line_ids.duplicate()
@@ -399,7 +392,7 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 func flush_reading_history() -> Dictionary:
 	if not _reading_history_dirty: return {"ok": true, "unchanged": true}
 	var persisted := _persist_candidate(_profile)
-	if not persisted.ok: profile_write_failed.emit(persisted.duplicate(true))
+	if not persisted.ok: profile_write_failed.emit(_read_only(persisted))
 	return persisted
 
 
@@ -477,97 +470,16 @@ func record_pair_form_witness(form: String, transaction_id: String) -> Dictionar
 	return commit_prepared_profile(candidate)
 
 
-func get_dating_attempt(run_id: String, slot_id: String, attempt_id: String = "", branch_id: String = "") -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	return DATING_ATTEMPTS.read(_profile.dating_attempts, run_id, slot_id, attempt_id, branch_id)
-
-
-func prepare_dating_continuation(run_id: String, slot_id: String, attempt_id: String,
-		source_branch_id: String, branch_id: String, saved_record: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	if saved_record.get("schema_version") != 4 and not has_completed_ending(): return _failure(&"dating_replacement_locked", "A completed ending is required")
-	return DATING_ATTEMPTS.prepare_continuation(_profile.dating_attempts, run_id, slot_id,
-		attempt_id, source_branch_id, branch_id, saved_record)
-
-
-func prepare_dating_attempt(run_id: String, slot_id: String, branch_id: String, record: Dictionary,
-		expected_revision: int, first_cell_index: int = -1, frozen_effect: Dictionary = {},
-		selection: Dictionary = {}) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	if record.get("schema_version") != 4 and not selection.is_empty() and not has_completed_ending():
-		return _failure(&"dating_replacement_locked", "Branch continuations require a completed ending")
-	var prepared: Dictionary = DATING_ATTEMPTS.prepare_update(_profile.dating_attempts,
-		run_id, slot_id, branch_id, record, expected_revision, first_cell_index, frozen_effect, selection)
-	if not prepared.get("ok", false): return prepared
-	var material := {
-		"profile_revision": _profile_revision, "attempt": prepared.value.attempt,
-		"changed": prepared.value.changed, "request": {"run_id": run_id, "slot_id": slot_id,
-			"branch_id": branch_id, "record": record.duplicate(true), "expected_revision": expected_revision,
-			"first_cell_index": first_cell_index, "frozen_effect": frozen_effect.duplicate(true),
-			"selection": selection.duplicate(true)}}
-	return {"ok": true, "code": &"ok", "value": material}
-
-
-func commit_dating_attempt(material: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	if _mutation_gate != null and not _mutation_gate.is_internal_owner_active(&"causal_transaction"):
-		return _failure(&"dating_attempt_custody_required", "Dating persistence requires its causal lease")
-	var keys: Array = material.keys()
-	keys.sort()
-	if keys != ["attempt", "changed", "profile_revision", "request"] \
-			or typeof(material.profile_revision) != TYPE_INT or typeof(material.changed) != TYPE_BOOL \
-			or not material.request is Dictionary or not material.attempt is Dictionary:
-		return _failure(&"invalid_dating_preparation", "A detached Dating preparation is required")
-	var request: Dictionary = material.request
-	keys = request.keys()
-	keys.sort()
-	if keys != ["branch_id", "expected_revision", "first_cell_index", "frozen_effect", "record", "run_id", "selection", "slot_id"]:
-		return _failure(&"invalid_dating_preparation", "Unexpected Dating request fields")
-	for key: String in ["run_id", "slot_id", "branch_id"]:
-		if not request[key] is String: return _failure(&"invalid_dating_preparation", "Expected identity String")
-	if typeof(request.expected_revision) != TYPE_INT or typeof(request.first_cell_index) != TYPE_INT \
-			or not request.record is Dictionary or not request.frozen_effect is Dictionary or not request.selection is Dictionary:
-		return _failure(&"invalid_dating_preparation", "Unexpected Dating request types")
-	if request.record.get("schema_version") != 4 and not request.selection.is_empty() and not has_completed_ending():
-		return _failure(&"dating_replacement_locked", "Branch continuations require a completed ending")
-	var prepared: Dictionary = DATING_ATTEMPTS.prepare_update(_profile.dating_attempts,
-		request.run_id, request.slot_id, request.branch_id, request.record, request.expected_revision,
-		request.first_cell_index, request.frozen_effect, request.selection)
-	if not prepared.get("ok", false): return prepared
-	if prepared.value.attempt != material.attempt:
-		return _failure(&"dating_preparation_conflict", "The prepared commitment changed")
-	var attempt: Dictionary = prepared.value.attempt
-	var witness_id := ""
-	var requires_witness := false
-	if attempt.record.schema_version != 4 and attempt.record.host == "canonical_pair" and attempt.completion_receipt != null \
-			and attempt.record.outcome in ["perfect", "cleared"]:
-		witness_id = str(attempt.attempt_id) + ":complete"
-		var witnesses: Dictionary = _profile.pair_form_witness_receipts
-		if witnesses.has(witness_id) and witnesses[witness_id] != attempt.record.pair_form:
-			return _failure(&"pair_form_witness_conflict", "The completed attempt already witnessed another form")
-		requires_witness = not witnesses.has(witness_id)
-	if not prepared.value.changed and not requires_witness:
-		return {"ok": true, "code": &"ok", "value": {"attempt": attempt, "already_recorded": true}}
-	var candidate := _profile.duplicate()
-	if prepared.value.changed: candidate["dating_attempts"] = prepared.value.ledger
-	if requires_witness:
-		candidate["pair_form_witness_receipts"] = _profile.pair_form_witness_receipts.duplicate()
-		candidate["pair_form_witness_receipts"][witness_id] = attempt.record.pair_form
-	var committed := _commit_profile_candidate(candidate, false, material.profile_revision)
-	if not committed.get("ok", false): return committed
-	return {"ok": true, "code": &"ok", "value": {"attempt": attempt, "already_recorded": false}}
-
-
 func get_observer_evidence() -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
 	return {"ok": true, "value": {"by_scope": OBSERVER_EVIDENCE.evidence(_profile.observer_evidence),
-		"receipts": _profile.observer_evidence.duplicate(true)}}
+		"receipts": _read_only(_profile.observer_evidence)}}
 
 func record_observer_evidence(receipt: Dictionary) -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
 	var custody := _evidence_custody()
 	if not custody.ok: return custody
-	var prepared := OBSERVER_EVIDENCE.prepare(_profile.observer_evidence, receipt)
+	var prepared := OBSERVER_EVIDENCE.prepare(_read_only(_profile.observer_evidence), receipt)
 	if not prepared.ok: return prepared
 	if prepared.already_recorded: return {"ok": true, "value": {"already_recorded": true}}
 	var candidate := _profile.duplicate()
@@ -579,7 +491,7 @@ func get_pair_deck_draw(run_id: String) -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
 	if run_id.strip_edges().is_empty(): return _failure(&"invalid_pair_draw", "A run identity is required")
 	var receipt: Variant = _profile.pair_deck_draws.get(run_id)
-	return {"ok": true, "value": receipt.duplicate(true) if receipt is Dictionary else null}
+	return {"ok": true, "value": _read_only(receipt) if receipt is Dictionary else null}
 
 func prove_scene_assignment(run_id: String, receipt: Dictionary) -> Dictionary:
 	var started_us: int = _SCENE_VALIDATION_TIMING.start_sample()
@@ -673,9 +585,10 @@ func record_reached_presentation(signature: Dictionary) -> Dictionary:
 func get_reached_presentation(signature_id: String) -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
 	if not _profile.reached_presentations.has(signature_id): return _command_failure(&"presentation_not_reached")
-	var checked := PRESENTATION_SIGNATURE.validate(_profile.reached_presentations[signature_id])
-	if not checked.ok or checked.value.signature_id != signature_id: return _command_failure(&"invalid_presentation_signature")
-	return {"ok": true, "value": checked.value.signature}
+	var signature: Dictionary = _profile.reached_presentations[signature_id]
+	var checked := PRESENTATION_SIGNATURE.signature_id(signature)
+	if not checked.ok or checked.value != signature_id: return _command_failure(&"invalid_presentation_signature")
+	return {"ok": true, "value": _read_only(signature)}
 
 func get_reached_presentations(entry_id: String = "") -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
@@ -687,7 +600,7 @@ func get_reached_presentations(entry_id: String = "") -> Dictionary:
 			var signature: Dictionary = _profile.reached_presentations[id]
 			if entry_id.is_empty() or signature.entry_id == entry_id:
 				projected[partition].append(id)
-				records.append({"signature_id": id, "signature": signature.duplicate(true)})
+				records.append({"signature_id": id, "signature": _read_only(signature)})
 		if partition == "first_witnessed": records.reverse()
 	return {"ok": true, "value": {"records": records, "chronology": projected}}
 
@@ -755,12 +668,10 @@ func get_gallery_discovery_snapshot() -> Dictionary:
 		"ending_ids": _profile["gallery_unlocks"].duplicate()}}
 
 
-func prepare_ending_unlock(ending_id: String, transaction_id: String) -> Dictionary:
+func _prepare_ending_unlock(ending_id: String, transaction_id: String) -> Dictionary:
 	if ending_id not in SCHEMA.ENDING_IDS or transaction_id.is_empty():
 		return _failure(&"invalid_gallery_transaction", "Ending and transaction IDs must be valid")
-	var prepared := _prepare_gallery_unlock(ending_id, transaction_id)
-	if prepared.ok: prepared.value.candidate = prepared.value.candidate.duplicate(true)
-	return prepared
+	return _prepare_gallery_unlock(ending_id, transaction_id)
 
 
 func _prepare_gallery_unlock(ending_id: String, transaction_id: String) -> Dictionary:
@@ -770,18 +681,18 @@ func _prepare_gallery_unlock(ending_id: String, transaction_id: String) -> Dicti
 		var prior: Dictionary = ledger[transaction_id]
 		if prior["ending_id"] != ending_id:
 			return _failure(&"gallery_transaction_conflict", "Transaction ID belongs to another ending")
-		return {"ok": true, "code": &"ok", "value": {"candidate": _profile, "transaction_id": transaction_id, "gallery_receipt": prior.duplicate(), "requires_commit": false, "pending_publication_id": _pending_gallery_publications.get(transaction_id, "")}}
+		return {"ok": true, "code": &"ok", "value": {"candidate": _profile.duplicate(), "gallery_receipt": prior.duplicate(), "requires_commit": false}}
 	var candidate := _profile.duplicate()
 	var unlocked := not has_gallery_unlock(ending_id)
 	var receipt := {"ending_id": ending_id, "unlocked": unlocked}
 	candidate.gallery_transaction_receipts = ledger.merged({transaction_id: receipt})
 	if unlocked:
 		candidate.gallery_unlocks = _profile.gallery_unlocks + [ending_id]
-	return {"ok": true, "code": &"ok", "value": {"candidate": candidate, "transaction_id": transaction_id, "gallery_receipt": receipt, "requires_commit": true, "pending_publication_id": ""}}
+	return {"ok": true, "code": &"ok", "value": {"candidate": candidate, "gallery_receipt": receipt, "requires_commit": true}}
 
 
 func unlock_ending(ending_id: String, transaction_id: String) -> Dictionary:
-	var prepared := prepare_ending_unlock(ending_id, transaction_id)
+	var prepared := _prepare_ending_unlock(ending_id, transaction_id)
 	if not prepared.get("ok", false):
 		return prepared
 	var value: Dictionary = prepared["value"]
@@ -818,7 +729,7 @@ func record_ending_completion(ending_id: String, transaction_id: String, pair_fo
 	if not pair_form.is_empty() and (pair_form not in SCHEMA.PAIR_FORMS \
 			or ending_id != "ending.priscilla_lavinia." + ("dark" if pair_form.ends_with("_dark") else "sweet")):
 		return _failure(&"invalid_pair_form_witness", "The completed pair ending must match its frozen form")
-	var prepared := prepare_ending_unlock(ending_id, transaction_id)
+	var prepared := _prepare_ending_unlock(ending_id, transaction_id)
 	if not prepared.get("ok", false): return prepared
 	var candidate: Dictionary = prepared.value.candidate
 	var requires_commit: bool = prepared.value.requires_commit
@@ -832,7 +743,7 @@ func record_ending_completion(ending_id: String, transaction_id: String, pair_fo
 		if ledger.has(witness_id) and str(ledger[witness_id]) != pair_form:
 			return _failure(&"pair_form_witness_conflict", "The completion already recorded another form")
 		if not ledger.has(witness_id):
-			ledger[witness_id] = pair_form
+			candidate.pair_form_witness_receipts = ledger.merged({witness_id: pair_form})
 			requires_commit = true
 	if _grant_discovered_dark_mode(candidate):
 		requires_commit = true
@@ -850,7 +761,7 @@ static func _grant_discovered_dark_mode(candidate: Dictionary) -> bool:
 	for receipt: Dictionary in candidate.gallery_transaction_receipts.values():
 		required.erase(str(receipt.ending_id))
 	if not required.is_empty(): return false
-	candidate.preferences.dark_mode.available = true
+	candidate.preferences = candidate.preferences.merged({"dark_mode": candidate.preferences.dark_mode.merged({"available": true}, true)}, true)
 	return true
 
 
@@ -906,7 +817,7 @@ func get_controls_binding_snapshot() -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
 	var pending: bool = _profile.controls_import_pending
 	return {"ok": true, "code": &"ok", "value": {
-		"bindings": _profile.controls_bindings.duplicate(true),
+		"bindings": _read_only(_profile.controls_bindings),
 		"revision": _profile_revision, "import_pending": pending,
 		"import_issues": CONTROLS_RULES.prepare_import(_profile.input_mappings).issues if pending else [],
 	}}
@@ -925,26 +836,15 @@ func get_controls_import_review() -> Dictionary:
 	if not pending.ok: return pending
 	return {"ok": true, "code": &"ok", "value": {
 		"revision": _profile_revision,
-		"bindings": _profile.controls_bindings.duplicate(true),
-		"legacy_bindings": _profile.input_mappings.duplicate(true),
+		"bindings": _read_only(_profile.controls_bindings),
+		"legacy_bindings": _read_only(_profile.input_mappings),
 		"issues": CONTROLS_RULES.prepare_import(_profile.input_mappings).issues,
 	}}
 
 
-func prepare_controls_import(bindings: Variant, expected_revision: Variant) -> Dictionary:
+func check_controls_import(bindings: Variant, expected_revision: Variant) -> Dictionary:
 	var pending := _check_controls_import_pending()
 	if not pending.ok: return pending
-	var validation := _validate_controls_import(bindings, expected_revision)
-	if not validation.ok: return validation
-	return {"ok": true, "code": &"ok", "value": {
-		"revision": _profile_revision,
-		"before": _profile.controls_bindings.duplicate(true),
-		"legacy_bindings": _profile.input_mappings.duplicate(true),
-		"after": bindings.duplicate(true),
-	}}
-
-
-func _validate_controls_import(bindings: Variant, expected_revision: Variant) -> Dictionary:
 	if typeof(expected_revision) != TYPE_INT or expected_revision < 0:
 		return _failure(&"invalid_profile_revision", "Import review requires an exact profile revision")
 	if expected_revision != _profile_revision:
@@ -952,24 +852,13 @@ func _validate_controls_import(bindings: Variant, expected_revision: Variant) ->
 	return CONTROLS_RULES.validate(bindings)
 
 
-func commit_controls_import(proposal: Dictionary) -> Dictionary:
-	var pending := _check_controls_import_pending()
-	if not pending.ok: return pending
-	if proposal.size() != 4:
-		return _failure(&"invalid_binding_proposal", "Import proposal is malformed")
-	for field: String in ["revision", "before", "legacy_bindings", "after"]:
-		if not proposal.has(field):
-			return _failure(&"invalid_binding_proposal", "Import proposal is malformed")
-	if not SCHEMA.validate_input_mappings(proposal.legacy_bindings).ok or not CONTROLS_RULES.validate(proposal.before).ok:
-		return _failure(&"invalid_binding_proposal", "Import source metadata is malformed")
-	var validation := _validate_controls_import(proposal.after, proposal.revision)
-	if not validation.ok: return validation
-	if proposal.before != _profile.controls_bindings or proposal.legacy_bindings != _profile.input_mappings:
-		return _failure(&"invalid_binding_proposal", "Import proposal no longer matches the complete source")
+func commit_controls_import(bindings: Dictionary, expected_revision: int) -> Dictionary:
+	var checked := check_controls_import(bindings, expected_revision)
+	if not checked.ok: return checked
 	var candidate := _profile.duplicate()
-	candidate.controls_bindings = proposal.after
+	candidate.controls_bindings = bindings
 	candidate.controls_import_pending = false
-	return commit_prepared_profile(candidate, false, proposal.revision)
+	return commit_prepared_profile(candidate, false, expected_revision)
 
 
 func prepare_controls_change(action: String, slot: String, binding: Variant) -> Dictionary:

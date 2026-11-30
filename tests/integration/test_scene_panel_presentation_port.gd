@@ -13,7 +13,7 @@ func before_each() -> void:
 	_fixture = FIXTURE.new()
 	assert_true(_fixture.setup("TEST.scene.panel.port").ok)
 	_port = PORT.new()
-	assert_true(_port.configure(_fixture.issuer, _fixture.owner).ok)
+	assert_true(_port.configure(_fixture.owner).ok)
 	var admitted: Dictionary = _port.begin(_fixture.command)
 	assert_true(admitted.ok)
 	_command = admitted.value.presentation_command

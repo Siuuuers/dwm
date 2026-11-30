@@ -627,7 +627,7 @@ func test_no_issuer_api_lowers_the_root_counter() -> void:
 		"plan line 1682: no API lowers the counter, and none of these advances it either")
 
 
-func test_capture_root_is_detached_and_never_restores_root_state() -> void:
+func test_capture_root_returns_read_only_identity_state() -> void:
 	var issuer := _issuer_with_namespace(NAMESPACE, 1)
 	if not _require_ok(issuer.issue(&"run_id"), "issue(run_id)"):
 		return
@@ -635,11 +635,11 @@ func test_capture_root_is_detached_and_never_restores_root_state() -> void:
 	if not _require_ok(captured, "capture_root"):
 		return
 	var document: Dictionary = captured.get("value", {})
-	document["next_counter"] = 1
-	(document.get("receipts", {}) as Dictionary).clear()
+	assert_true(document.is_read_only())
+	assert_true(document.receipts.is_read_only())
 	assert_eq(_issuer_root.next_counter, 2,
 		"plan line 729: a captured root can never lower, replace, or restore root state")
-	assert_eq(_issuer_root.receipts.size(), 1, "the ledger is unaffected by caller mutation")
+	assert_eq(_issuer_root.receipts.size(), 1, "the captured record is still issued")
 
 
 # ---------------------------------------------------------------------------------------------

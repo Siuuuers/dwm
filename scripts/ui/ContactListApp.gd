@@ -10,7 +10,6 @@ signal presentation_failed(result: Dictionary)
 var _scene_presentation := false
 @onready var contacts_panel: Control = %ContactsPanel
 
-var _command_port: Object = null
 var _presentation_port: Object = null
 var _localization: Object = null
 var _profile: Object = null
@@ -196,7 +195,7 @@ func _apply_app_colours() -> void:
 
 func _present(result: Dictionary) -> Dictionary:
 	var restore_reply_focus := is_instance_valid(_reply_button) and _reply_button.has_focus() and is_visible_in_tree()
-	last_result = result.duplicate(true)
+	last_result = result if result.get("ok", false) else result.duplicate(true)
 	if not result.get("ok", false):
 		_status_label.text = {"en": "Conversation unavailable", "zh-CN": "会话暂不可用", "zh-HK": "對話暫不可用", "ja": "会話を表示できません", "ko": "대화를 볼 수 없어요"}[_primary]
 		_status_label.show()
@@ -383,7 +382,8 @@ func _ordinary_retry_copy() -> String:
 func _show_ordinary_failure(result: Dictionary, phase: StringName) -> void:
 	print("ORDINARY_REPLY_FAILURE: " + JSON.stringify({"phase": str(phase), "code": str(result.get("code", "unknown"))}))
 	last_result = result.duplicate(true)
-	presentation_failed.emit(last_result.duplicate(true))
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(last_result)
+	presentation_failed.emit(last_result)
 	_status_label.text = {"en": "Your reply could not be saved. Please try again.",
 		"zh-CN": "\u6682\u65f6\u65e0\u6cd5\u4fdd\u5b58\u56de\u590d\uff0c\u8bf7\u91cd\u8bd5\u3002", "zh-HK": "\u66ab\u6642\u7121\u6cd5\u5132\u5b58\u56de\u8986\uff0c\u8acb\u91cd\u8a66\u3002", "ja": "返信を保存できませんでした。もう一度お試しください。", "ko": "답장을 저장하지 못했어요. 다시 시도해 주세요."}[_primary]
 	_status_label.show()
@@ -452,42 +452,6 @@ func configure_desktop_home(home: Button) -> void:
 	first.focus_neighbor_top = first.get_path_to(home)
 	home.focus_next = home.get_path_to(first)
 	home.focus_neighbor_bottom = home.get_path_to(first)
-
-
-func configure_command_port(command_port: Object) -> Dictionary:
-	if command_port == null or not command_port.has_method("request_open_contact") \
-			or not command_port.has_method("request_reply_invitation"):
-		return _failure(&"invalid_contact_command_port", "command port contract incomplete")
-	if _command_port != null:
-		if _command_port != command_port:
-			return _failure(&"contact_command_port_already_configured", "replacement refused")
-		return {"ok": true, "code": &"ok", "value": {
-			"port_instance_id": _command_port.get_instance_id(), "already_configured": true,
-		}, "receipt": {}}
-	_command_port = command_port
-	return {"ok": true, "code": &"ok", "value": {
-		"port_instance_id": _command_port.get_instance_id(), "already_configured": false,
-	}, "receipt": {}}
-
-
-func open_friend(friend_id: String) -> Dictionary:
-	if _command_port == null:
-		return _failure(&"contact_command_port_unconfigured", "command port injection is required")
-	var result: Variant = _command_port.call(&"request_open_contact", friend_id)
-	return _as_command_result(result)
-
-
-func reply_to_group(friend_id: String) -> Dictionary:
-	if _command_port == null:
-		return _failure(&"contact_command_port_unconfigured", "command port injection is required")
-	var result: Variant = _command_port.call(&"request_reply_invitation", friend_id)
-	return _as_command_result(result)
-
-
-func _as_command_result(result: Variant) -> Dictionary:
-	if typeof(result) != TYPE_DICTIONARY:
-		return _failure(&"contact_command_result_malformed", "command port returned no result")
-	return (result as Dictionary).duplicate(true)
 
 
 func _failure(code: StringName, message: String) -> Dictionary:

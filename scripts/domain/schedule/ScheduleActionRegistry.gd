@@ -84,14 +84,18 @@ static func load_current() -> Dictionary:
 		return _fail(&"malformed_registry_manifest",
 			"the Schedule action manifest is not strict JSON",
 			{"path": MANIFEST_PATH, "cause": parsed.get("code", &"")})
-	var built := from_manifest(parsed["value"])
-	if not built.get("ok", false):
-		return built
-	_current = (built["value"] as Dictionary)["registry"]
-	return built
+	var manifest: Dictionary = parsed.value
+	var checked := check_manifest(manifest)
+	if not checked.ok: return checked
+	var records := {}
+	for record: Dictionary in manifest.records:
+		records[record.action_id] = record
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(records)
+	_current = ScheduleActionRegistry.new(records, checked.value)
+	return _loaded(_current)
 
 
-static func from_manifest(manifest: Dictionary) -> Dictionary:
+static func check_manifest(manifest: Dictionary) -> Dictionary:
 	var shape: Dictionary = _SCHEMA_VALIDATOR.check(manifest, _SCHEMA)
 	if not shape.get("ok", false):
 		return _fail(&"invalid_registry_manifest", str(shape.get("message", "schema rejected")),
@@ -104,12 +108,7 @@ static func from_manifest(manifest: Dictionary) -> Dictionary:
 		return _fail(&"noncanonical_registry_manifest",
 			"the Schedule action manifest is not canonicalizable",
 			{"cause": canonical.get("code", &"")})
-	var records: Dictionary = {}
-	for record: Dictionary in manifest["records"]:
-		records[str(record["action_id"])] = record.duplicate(true)
-	var registry := ScheduleActionRegistry.new(records, _digest(str(canonical["value"])))
-	return _loaded(registry)
-
+	return {"ok": true, "value": _digest(str(canonical.value))}
 
 
 func fingerprint() -> String:
@@ -123,43 +122,9 @@ func find_record(action_id: String) -> Dictionary:
 	return {
 		"ok": true,
 		"code": &"ok",
-		"value": {"record": (_records[action_id] as Dictionary).duplicate(true)},
+		"value": {"record": _records[action_id]},
 		"receipt": {},
 	}
-
-
-
-
-func lookup(action_id: String, expected_fingerprint: Variant) -> Dictionary:
-	var guard := _expected_fingerprint_error(expected_fingerprint)
-	if not guard.is_empty():
-		return guard
-	return find_record(action_id)
-
-
-func snapshot(expected_fingerprint: Variant) -> Dictionary:
-	var guard := _expected_fingerprint_error(expected_fingerprint)
-	if not guard.is_empty():
-		return guard
-	return {
-		"ok": true,
-		"code": &"ok",
-		"value": {"records": _records.duplicate(true), "registry_fingerprint": _fingerprint},
-		"receipt": {},
-	}
-
-
-func _expected_fingerprint_error(expected_fingerprint: Variant) -> Dictionary:
-	if typeof(expected_fingerprint) != TYPE_STRING or str(expected_fingerprint).is_empty():
-		return _fail(&"invalid_expected_fingerprint",
-			"an expected registry fingerprint must be a nonempty String",
-			{"expected": expected_fingerprint})
-	if str(expected_fingerprint) != _fingerprint:
-		return _fail(&"stale_registry_fingerprint",
-			"the registry no longer matches the expected fingerprint",
-			{"expected": str(expected_fingerprint), "actual": _fingerprint})
-	return {}
-
 
 
 static func _validate_semantics(records: Array) -> Dictionary:

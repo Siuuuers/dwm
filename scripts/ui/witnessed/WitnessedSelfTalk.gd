@@ -140,10 +140,12 @@ func _shape() -> void:
 			_paragraphs.append(paragraph)
 			for line: int in paragraph.get_line_count():
 				var span := paragraph.get_line_range(line)
-				_lines.append({"id":_rows[index].id, "start":span.x, "end":span.y,
+				var row := {"id":_rows[index].id, "start":span.x, "end":span.y,
 					"entry":index, "paragraph":paragraph_index, "secondary":projection.secondary,
 					"locale":projection.locale, "text":projection.text,
-					"line":line, "height":ceilf(paragraph.get_line_ascent(line) + paragraph.get_line_descent(line))})
+					"line":line, "height":ceilf(paragraph.get_line_ascent(line) + paragraph.get_line_descent(line))}
+				row.make_read_only()
+				_lines.append(row)
 	if _live_start >= _rows.size(): first_live_line = _lines.size()
 	_live_line_start = first_live_line
 	if not anchor.is_empty():
@@ -204,7 +206,7 @@ func _visible_rows() -> Array[Dictionary]:
 	return result
 
 func get_projection() -> Dictionary:
-	return {"visible_rows":_visible_rows().duplicate(true), "reviewing":is_reviewing(),
+	return {"visible_rows":_visible_rows(), "reviewing":is_reviewing(),
 		"dual_enabled":_dual, "history_count":_rows.size(), "live_start":_live_start, "row_count":_lines.size()}
 
 func _draw() -> void:

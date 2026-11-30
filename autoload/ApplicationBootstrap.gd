@@ -34,9 +34,7 @@ const RUNTIME_RESOURCES: Array[String] = [
 	"res://scripts/application/restore/NarrativeRestoreParticipant.gd",
 	"res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd",
 	"res://scripts/application/restore/DesktopBoardRestoreParticipant.gd",
-	"res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd",
 	"res://scripts/application/minesweeper/GameStateMinesweeperPort.gd",
-	"res://scripts/application/minesweeper/SaveManagerMinesweeperPort.gd",
 	"res://scripts/infrastructure/save/DesktopPublicationLedger.gd",
 	"res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd",
 	"res://scripts/data/DataCatalog.gd",
@@ -85,7 +83,6 @@ const STAGE_ORDER: Array[StringName] = [
 	&"initialize_dialogic_bridge",
 	&"configure_restore_participants",
 	&"configure_scene_gameplay",
-	&"configure_minesweeper_rounds",
 	&"publish_application_ready",
 ]
 
@@ -136,8 +133,6 @@ var _desktop_consequence_state: RefCounted = null
 var _scene_shop_catalog: RefCounted = null
 var _desktop_board_state: RefCounted = null
 var _retained_minesweeper_state_port: RefCounted = null
-var _retained_minesweeper_save_port: RefCounted = null
-var _retained_minesweeper_coordinator: RefCounted = null
 var _checkpoint_provider_bundle: Dictionary = {}
 var _retained_restore_participants: Dictionary = {}
 var _retained_desktop_publication_ledger: RefCounted = null
@@ -419,7 +414,7 @@ func _run_stage(stage_id: StringName, mode: StringName) -> Dictionary:
 			if not graph.get("ok", false):
 				return graph
 			var capture_bound: Dictionary = _target(&"SaveManager").configure_backup_capture_provider(
-				_capture_backup_checkpoint_inputs, _admit_paused_desktop_backup, _can_capture_backup_checkpoint_inputs)
+				_capture_backup_checkpoint_inputs, _can_capture_backup_checkpoint_inputs)
 			if not capture_bound.get("ok", false): return capture_bound
 			var pause_router := _target(&"SceneRouter")
 			if pause_router.has_signal("restore_publication_released") and not pause_router.is_connected("restore_publication_released", _queue_live_continuation):
@@ -446,8 +441,6 @@ func _run_stage(stage_id: StringName, mode: StringName) -> Dictionary:
 			if not eviction.get("ok", false): return eviction
 			_connect_desktop_day_change(_target(&"GameState"))
 			return {"ok": true}
-		&"configure_minesweeper_rounds":
-			return _configure_minesweeper_rounds(_target(&"GameState"), _target(&"SaveManager"))
 		_:
 			var target_name := _stage_target(stage_id)
 			if target_name == &"": return _failure(&"missing_stage_adapter", "Stage adapter is not installed")
@@ -663,13 +656,6 @@ func _capture_backup_checkpoint_inputs() -> Dictionary:
 	if router != null and get_tree().paused:
 		return router.capture_pause_backup_checkpoint_inputs()
 	return _failure(&"backup_capture_unavailable", "The paused scene desktop is not ready")
-
-
-func _admit_paused_desktop_backup(inputs: Dictionary) -> bool:
-	var router := _target(&"SceneRouter")
-	if router == null or inputs.get("route_id") != "main" or not get_tree().paused: return false
-	var paused: Dictionary = router.capture_pause_backup_checkpoint_inputs()
-	return paused.get("ok", false) and paused.value == inputs
 
 
 func _capture_paused_checkpoint_inputs() -> Dictionary:
@@ -955,69 +941,15 @@ func _configure_desktop_production_graph() -> Dictionary:
 	if _retained_dating_physical_owner == null:
 		var owner: RefCounted = load("res://scripts/application/run/DatingPhysicalOwner.gd").new()
 		var configured: Dictionary = owner.configure(_desktop_identity_nonce_issuer,
-			game_state, _target(&"ProfileManager"), _retained_minesweeper_generation_port)
+			game_state, _application_gate, _retained_minesweeper_generation_port)
 		if not configured.get("ok", false): return configured
 		_retained_dating_physical_owner = owner
-	var history: Dictionary = _retained_dating_physical_owner.configure_attempt_history(_application_gate)
-	if not history.get("ok", false): return history
 	var restored: Dictionary = game_state.configure_dating_restore_reconciler(
 		Callable(_retained_dating_physical_owner, "reconcile_restore_silent"))
 	if not restored.get("ok", false): return restored
-	var challenge: Dictionary = _retained_dating_presentation_port.configure(
-		_desktop_identity_nonce_issuer, _retained_dating_physical_owner)
+	var challenge: Dictionary = _retained_dating_presentation_port.configure(_retained_dating_physical_owner)
 	if not challenge.get("ok", false): return challenge
 	return {"ok": true}
-
-
-func _configure_minesweeper_rounds(game_state: Object, save_manager: Object) -> Dictionary:
-	if _application_gate == null:
-		return _failure(&"mutation_gate_not_configured", "Bootstrap has not constructed the application gate")
-	if game_state == null or save_manager == null:
-		return _failure(&"missing_stage_adapter", "Minesweeper rounds require GameState and SaveManager")
-	if _retained_checkpoint_port == null:
-		return _failure(&"missing_stage_adapter", "Minesweeper rounds require the retained checkpoint port")
-	if _checkpoint_provider_bundle.is_empty():
-		return _failure(&"missing_stage_adapter", "Minesweeper rounds require the configured checkpoint providers")
-	if not game_state.has_method("_install_minesweeper_round_coordinator"):
-		return _failure(&"missing_stage_adapter", "GameState Minesweeper seam is unavailable")
-	var state_port: RefCounted = _retained_minesweeper_state_port
-	if state_port == null:
-		state_port = load("res://scripts/application/minesweeper/GameStateMinesweeperPort.gd").new(game_state)
-	var state_configured: Dictionary = state_port.configure(_application_gate)
-	if not state_configured.get("ok", false):
-		return state_configured
-	if int(state_configured.get("value", {}).get("gate_instance_id", 0)) != _application_gate.get_instance_id():
-		return _failure(&"mutation_gate_identity_mismatch", "Minesweeper state port retained another gate")
-	var providers_configured: Dictionary = state_port.configure_checkpoint_providers(_checkpoint_provider_bundle)
-	if not providers_configured.get("ok", false):
-		return providers_configured
-	_retained_minesweeper_state_port = state_port
-	var save_port: RefCounted = _retained_minesweeper_save_port
-	if save_port == null:
-		save_port = load("res://scripts/application/minesweeper/SaveManagerMinesweeperPort.gd").new()
-	var save_configured: Dictionary = save_port.configure(_retained_checkpoint_port, save_manager)
-	if not save_configured.get("ok", false):
-		return save_configured
-	if int(save_configured.get("value", {}).get("checkpoint_port_instance_id", 0)) \
-			!= _retained_checkpoint_port.get_instance_id():
-		return _failure(&"checkpoint_port_identity_mismatch", "Minesweeper save port retained another checkpoint port")
-	_retained_minesweeper_save_port = save_port
-	var coordinator: RefCounted = _retained_minesweeper_coordinator
-	if coordinator == null:
-		coordinator = load("res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd").new()
-	var coordinator_configured: Dictionary = coordinator.configure(save_port, state_port)
-	if not coordinator_configured.get("ok", false):
-		return coordinator_configured
-	_retained_minesweeper_coordinator = coordinator
-	var installed: Dictionary = game_state.call(&"_install_minesweeper_round_coordinator", coordinator)
-	if not installed.get("ok", false):
-		return installed
-	return {"ok": true, "code": &"ok", "value": {
-		"coordinator_instance_id": coordinator.get_instance_id(),
-		"state_port_instance_id": state_port.get_instance_id(),
-		"save_port_instance_id": save_port.get_instance_id(),
-		"gate_instance_id": _application_gate.get_instance_id(),
-	}, "receipt": {}}
 
 
 func _connect_desktop_day_change(game_state: Object) -> void:
@@ -1129,7 +1061,8 @@ func _has_proven_test_root() -> bool:
 
 func _latch_startup_fatal(code: StringName, message: String) -> Dictionary:
 	var result := _failure(code, message)
-	_state["fatal_result"] = result.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
+	_state["fatal_result"] = result
 	_started = true
 	return result
 
@@ -1278,7 +1211,7 @@ func _capture_desktop_board_scene_context(matches_projected: Callable) -> Dictio
 	if not reading.get("ok", false): return reading
 	admitted = game.capture_desktop_identity_context() if internal else game.validate_live_session(session.value)
 	if not admitted.get("ok", false): return admitted
-	if game.capture_live_session() != session or game.capture_run_snapshot_input() != live \
+	if game.capture_live_session() != session or not game.matches_scene_snapshot_input(live) \
 			or internal != _application_gate.is_internal_owner_active(&"causal_transaction") \
 			or active_app != _active_app_id_context() or not _scene_host_admitted(host):
 		return _failure(&"stale_scene_checkpoint_source", "")

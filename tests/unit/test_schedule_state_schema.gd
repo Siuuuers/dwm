@@ -4,7 +4,7 @@ const REGISTRY := preload("res://scripts/domain/schedule/ScheduleActionRegistry.
 const SCHEMA_PATH := "res://scripts/domain/schedule/ScheduleStateSchema.gd"
 
 const ACCEPTED_INTERFACE: Array[String] = [
-	"empty_aggregate", "validate_aggregate", "validate_commit_receipt", "canonical_json",
+	"empty_aggregate", "validate_aggregate", "canonical_json",
 	"canonical_sha256",
 ]
 
@@ -405,28 +405,29 @@ func test_validation_detaches_every_nested_value_and_defeats_aliases() -> void:
 	assert_eq(int(revalidated["value"]["committed_schedule"]["entries"][0]["slot_index"]), 0)
 
 
-func test_commit_receipt_validates_independently_of_its_aggregate() -> void:
+func test_aggregate_admits_its_exact_commit_receipt() -> void:
 	if _missing_interface():
 		return
-	var receipt := _commit_receipt(_two_entries())
-	var validated: Dictionary = _schema.validate_commit_receipt(receipt)
+	var aggregate := _aggregate(_two_entries())
+	var receipt: Dictionary = aggregate.commit_receipt
+	var validated: Dictionary = _schema.validate_aggregate(aggregate)
 	assert_true(validated.get("ok", false), str(validated))
 	if not validated.get("ok", false):
 		return
-	assert_eq(validated["value"]["commit_receipt"], receipt)
+	assert_eq(validated.value.committed_schedule.commit_receipt, receipt)
 	var mutated: Dictionary = receipt.duplicate(true)
 	mutated["motivation_charged"] = 3
-	assert_false(_schema.validate_commit_receipt(mutated).get("ok", true),
+	assert_false(_schema.validate_aggregate(aggregate.merged({"commit_receipt": mutated}, true)).get("ok", true),
 		"motivation_charged equals the committed ID count")
 	var mutated_ordinal: Dictionary = receipt.duplicate(true)
 	mutated_ordinal["receipt_provenance"]["ordinal"] = 1
-	assert_false(_schema.validate_commit_receipt(mutated_ordinal).get("ok", true),
+	assert_false(_schema.validate_aggregate(aggregate.merged({"commit_receipt": mutated_ordinal}, true)).get("ok", true),
 		"the aggregate row uses ordinal zero")
 	var mutated_child: Dictionary = receipt.duplicate(true)
 	mutated_child["receipt_provenance"]["child_id"] = "schedule_commit.other"
-	assert_false(_schema.validate_commit_receipt(mutated_child).get("ok", true),
+	assert_false(_schema.validate_aggregate(aggregate.merged({"commit_receipt": mutated_child}, true)).get("ok", true),
 		"provenance child_id equals receipt_id")
-	assert_false(_schema.validate_commit_receipt({}).get("ok", true), "an empty receipt is invalid")
+	assert_false(_schema.validate_aggregate(aggregate.merged({"commit_receipt": {}}, true)).get("ok", true), "an empty receipt is invalid")
 
 
 func test_canonical_projection_is_lowercase_sha256_over_canonical_bytes() -> void:

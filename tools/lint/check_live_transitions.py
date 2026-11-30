@@ -10,7 +10,7 @@ ADAPTER = 'scripts/narrative/DialogicRuntimeAdapter.gd'
 EVENT_PORT = 'scripts/application/narrative/SceneEventCommandPort.gd'
 LIVE_FUNCTIONS = (
     '_fork_scene_live', '_fork_scene_transition',
-    'prepare_scene_next', 'prepare_scene_control_continuation',
+    'prepare_scene_next', 'scene_control_continuation_view',
 )
 SAVE = 'autoload/SaveManager.gd'
 CONTACTS = 'scripts/domain/contact/ContactInvitationState.gd'

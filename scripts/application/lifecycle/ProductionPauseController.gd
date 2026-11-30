@@ -249,7 +249,7 @@ func _direct_quick_cancelled() -> void:
 	_direct_quick_load = false
 	await request_continue()
 
-func _direct_quick_finished(_result: Dictionary) -> void:
+func _direct_quick_finished() -> void:
 	_direct_quick_load = false
 
 func can_open_witnessed_backup_save(caption: Node) -> bool:
@@ -440,7 +440,7 @@ func capture_scene_projection(scene: Object) -> Dictionary:
 func capture_pause_view(source: Dictionary) -> Dictionary:
 	if source != _captured_source or not is_instance_valid(_scene): return _failure(&"pause_source_changed")
 	var focused := get_viewport().gui_get_focus_owner()
-	_view_anchor = {"scene_id": _scene.get_instance_id(), "source": source.duplicate(true), "visible": _scene.visible,
+	_view_anchor = {"scene_id": _scene.get_instance_id(), "visible": _scene.visible,
 		"focus_id": focused.get_instance_id() if focused != null and (_scene == focused or _scene.is_ancestor_of(focused)) else 0}
 	_caption = null
 	_caption_anchor.clear()
@@ -464,7 +464,8 @@ func capture_pause_view(source: Dictionary) -> Dictionary:
 		_caption_anchor = captured.value
 	elif _requested_caption != null:
 		return _failure(&"pause_source_changed")
-	return {"ok": true, "value": _view_anchor.duplicate(true)}
+	_view_anchor.make_read_only()
+	return {"ok": true, "value": _view_anchor}
 
 func cover_pause_view(anchor: Dictionary) -> bool:
 	if not _valid_anchor(anchor): return false
@@ -486,7 +487,7 @@ func restore_pause_view(anchor: Dictionary) -> bool:
 	return true
 
 func _valid_anchor(anchor: Dictionary) -> bool:
-	return anchor == _view_anchor and is_instance_valid(_scene) and _scene == get_tree().current_scene \
+	return is_same(anchor, _view_anchor) and is_instance_valid(_scene) and _scene == get_tree().current_scene \
 		and not _scene.is_queued_for_deletion() and _scene.get_instance_id() == anchor.get("scene_id")
 
 func _find_caption(node: Node, recovery_only: bool = false) -> Node:

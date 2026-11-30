@@ -73,6 +73,8 @@ func test_inactive_muting_defaults_true_and_preference_change_while_inactive_is_
 func test_canonical_restore_is_silent_and_rollback_preserves_profile_revision() -> void:
 	var f := _fixture()
 	var before: Dictionary = f.manager.capture_restore_state().value
+	assert_true(before.settings.is_read_only())
+	assert_true(before.settings.master.is_read_only())
 	var profile_before: Dictionary = f.profile.get_profile_snapshot()
 	var revision: int = f.profile.get_profile_revision()
 	var prepared := profile_before.duplicate(true)
@@ -97,8 +99,8 @@ func test_invalid_canonical_restore_is_rejected_before_any_playback_mutation() -
 	for patch in [{"voice_volume":0.5},{"output_mode":"surround"},{"master_volume":2.0}]:
 		var audio: Dictionary = SCHEMA.make_defaults().preferences.audio.duplicate(true)
 		audio.merge(patch,true)
-		var operations: int = f.port.operations.size()
 		var before: Dictionary = f.manager.capture_restore_state().value
+		var operations: int = f.port.operations.size()
 		assert_false(f.manager.prepare_semantic_restore(EMPTY,{"audio":audio}).ok)
 		assert_false(f.manager.apply_restore_silent({"snapshot":EMPTY,"audio":audio}).ok)
 		assert_eq(f.port.operations.size(),operations)

@@ -215,7 +215,8 @@ func test_pause_preserves_exact_card_scroll_focus_and_quarantines_held_confirm()
 	get_tree().paused = true
 	assert_false(_surface.visible)
 	var inspected: Dictionary = _surface.get_pause_projection()
-	inspected.receipt.view_token = "edited"
+	assert_true(inspected.is_read_only())
+	assert_true(inspected.receipt.is_read_only())
 	assert_eq(_surface.get_pause_projection(), projection, "covered projection retains exact witnessed identity")
 	assert_true(_surface.restore_pause_view(captured.value))
 	get_tree().paused = false

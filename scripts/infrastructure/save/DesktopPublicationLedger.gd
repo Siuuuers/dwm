@@ -103,7 +103,8 @@ func load(include_document: bool = true) -> Dictionary:
 	var refreshed := _refresh_from_disk()
 	if not refreshed.get("ok", false) or not include_document:
 		return refreshed
-	return _accepted({"document": _cached_document.duplicate(true)})
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_cached_document)
+	return _accepted({"document": _cached_document})
 
 
 func record_before_emit(request: Dictionary) -> Dictionary:
@@ -135,7 +136,7 @@ func record_before_emit(request: Dictionary) -> Dictionary:
 		if _digest_source(stored) == _digest_source(entry):
 			_profile_phase(profile, "replay_compare_us", tick)
 			return _profile_result(profile,
-				_accepted({"record": stored.duplicate(true), "first_delivery": false}))
+				_accepted({"first_delivery": false}))
 		_profile_phase(profile, "replay_compare_us", tick)
 		return _profile_result(profile,
 			_rejected(&"publication_record_conflict", str(entry["key"])))
@@ -202,7 +203,7 @@ func _commit_new_entry(entry: Dictionary, profile: Dictionary = {}) -> Dictionar
 	if body.is_empty():
 		return _rejected(&"publication_ledger_serialization_failed", "candidate document is not canonicalizable")
 	var payload := body + "\n"
-	_remember_validated_text(payload, candidate_document, true, true)
+	_remember_validated_text(payload, candidate_document)
 	tick = _profile_phase(profile, "cache_seed_us", tick)
 	var write_result: Dictionary = _storage.call(
 		&"write_atomic_reconciled", FIXED_PATH, payload, Callable(self, "_parse_known_storage_witness"), true)
@@ -216,7 +217,7 @@ func _commit_new_entry(entry: Dictionary, profile: Dictionary = {}) -> Dictionar
 	_cached_text = payload
 	_has_cached_document = true
 	_adopt_canonical_texts(payload, composed)
-	return _accepted({"record": entry.duplicate(true), "first_delivery": true})
+	return _accepted({"first_delivery": true})
 
 
 func _confirm_written_entry(expected_payload: String, durable_text: String, entry: Dictionary,
@@ -287,22 +288,14 @@ func _seed_empty_document() -> Dictionary:
 	return {}
 
 
-func _parse_known_storage_text(text: String) -> Dictionary:
-	if _validated_text_documents.has(text):
-		_touch_validated_text(text)
-		var known: Dictionary = _validated_text_documents[text]
-		return {"ok": true, "code": &"ok", "value": (known["document"] as Dictionary).duplicate(true)}
-	var parsed: Dictionary = _JSON.parse_object(text)
-	if parsed.get("ok", false):
-		_remember_validated_text(text, parsed["value"], false)
-	return parsed
-
-
 func _parse_known_storage_witness(text: String) -> Dictionary:
 	if _validated_text_documents.has(text):
 		_touch_validated_text(text)
-		return {"ok": true, "code": &"ok", "value": {}}
-	return _parse_known_storage_text(text)
+	else:
+		var parsed: Dictionary = _JSON.parse_object(text)
+		if not parsed.ok: return parsed
+		_remember_validated_text(text, parsed.value, false)
+	return {"ok": true, "code": &"ok", "value": {}}
 
 
 func _parse_known_document(text: String) -> Dictionary:
@@ -321,14 +314,13 @@ func _parse_known_document(text: String) -> Dictionary:
 	var shape_error := _document_shape_error(document)
 	if not shape_error.is_empty():
 		return _rejected(&"publication_ledger_schema_invalid", shape_error)
-	_remember_validated_text(text, document, true, true)
+	_remember_validated_text(text, document)
 	return {"ok": true, "code": &"ok", "value": document}
 
 
-func _remember_validated_text(text: String, document: Dictionary, schema_validated: bool = true,
-		already_owned: bool = false) -> void:
+func _remember_validated_text(text: String, document: Dictionary, schema_validated: bool = true) -> void:
 	_validated_text_documents[text] = {
-		"document": document if already_owned else document.duplicate(true),
+		"document": document,
 		"schema_validated": schema_validated,
 	}
 	_touch_validated_text(text)

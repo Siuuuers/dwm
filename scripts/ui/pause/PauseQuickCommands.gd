@@ -1,6 +1,6 @@
 extends Node
 signal load_cancelled
-signal load_finished(result: Dictionary)
+signal load_finished
 const EDGE := preload("res://scripts/ui/desktop/QuickStatusEdge.gd")
 const BACKUP_THEME := preload("res://scripts/ui/backup/BackupTheme.gd")
 const ACTIONS := {&"game_quick_save": "save", &"game_quick_load": "load"}
@@ -136,13 +136,13 @@ func handle_input(event: InputEvent) -> bool:
 
 func request_load() -> Dictionary:
 	if not _admitted("load"): return {"ok": false, "code": &"pause_load_unavailable"}
-	_request("load")
+	var prepared := _request("load")
 	if not _pending_token.is_empty() and is_instance_valid(_confirmation):
 		return {"ok": true, "value": {"opened": true}}
-	return last_result.duplicate(true) if not last_result.get("ok", false) \
+	return prepared if not prepared.get("ok", false) \
 		else {"ok": false, "code": &"pause_load_unavailable"}
 
-func _request(action: String) -> void:
+func _request(action: String) -> Dictionary:
 	_source = _current_source().duplicate(true)
 	var focus := _surface.get_viewport().gui_get_focus_owner()
 	_return_focus = weakref(focus) if focus != null else null
@@ -158,13 +158,13 @@ func _request(action: String) -> void:
 	_in_operation = true
 	var prepared: Dictionary = _port.prepare_quick_action(action)
 	_in_operation = false
-	last_result = prepared.duplicate(true)
+	last_result = EDGE.action_outcome(prepared)
 	if not _admitted(action) or _current_source() != _source:
 		if prepared.get("ok", false): _port.cancel_action(str(prepared.value.token))
-		return
+		return prepared
 	if not prepared.get("ok", false):
 		_publish(str(prepared.get("status_key", "unavailable")), prepared.get("condition", {}), _source)
-		return
+		return prepared
 	_pending_token = str(prepared.value.token)
 	_condition = prepared.value.condition.duplicate()
 	if action == "load":
@@ -176,8 +176,9 @@ func _request(action: String) -> void:
 		var shown: Dictionary = _surface.present_quick_confirmation(request, _confirm_load, _cancel_load)
 		if shown.get("ok", false): _confirmation = shown.value.confirmation
 		else: _cancel_load()
-		return
+		return prepared
 	_commit("save")
+	return prepared
 
 func _confirm_load() -> void:
 	_confirmation = null
@@ -193,8 +194,8 @@ func _commit(action: String) -> void:
 	_in_operation = true
 	var result: Dictionary = await _port.commit_action(token)
 	_in_operation = false
-	last_result = result.duplicate(true)
-	if action == "load": load_finished.emit(result.duplicate(true))
+	last_result = EDGE.action_outcome(result)
+	if action == "load": load_finished.emit()
 	if action == "load" and result.get("ok", false): return
 	if not is_inside_tree() or not _source_owned(): return
 	if action == "save" and _current_source() != _source: return

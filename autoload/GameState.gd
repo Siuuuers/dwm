@@ -108,7 +108,6 @@ var _mutation_gate: Object = null
 var _identity_issuer: Object = null
 var _desktop_snapshot: Dictionary = {}
 var _desktop_snapshot_provider := Callable()
-var _minesweeper_round_coordinator: RefCounted = null
 
 var day: int:
 	get:
@@ -704,34 +703,6 @@ func require_day7_presentations_complete() -> Dictionary:
 		return _transaction_failure(&"day7_presentations_pending", "")
 	return {"ok": true}
 
-func commit_day7_followup(command: Dictionary, presentation_receipt: Dictionary) -> Dictionary:
-	if not _ordinary_command_has_keys(command, ["command_id", "command_issuer_receipt", "live_session",
-		"source_contacts_sha256", "friend_id", "message_id", "sequence"]) \
-			or not command.friend_id is String or not command.message_id is String or typeof(command.sequence) != TYPE_INT:
-		return _transaction_failure(&"invalid_day7_followup_command", "")
-	if contacts.get("transaction_receipts", {}).has(command.command_id):
-		return _transaction_failure(&"day7_followup_command_reused", "")
-	var admitted := _admit_ordinary_command(command)
-	if not admitted.get("ok", false): return admitted
-	var pending: Array[Dictionary] = get_pending_day7_followups()
-	if day != 7 or pending.is_empty(): return _transaction_failure(&"day7_followup_unavailable", "")
-	var first: Dictionary = pending[0]
-	var entry_id: String = _DAY7_FOLLOWUPS.entry_id_for(contacts, first)
-	if entry_id.is_empty(): return _transaction_failure(&"day7_followup_source_mismatch", "")
-	var expected := {"entry_id": entry_id,
-		"kind": "day7_followup", "view_token": command.command_id,
-		"friend_id": first.friend_id, "message_id": first.message.message_id, "sequence": first.message.sequence}
-	if command.friend_id != first.friend_id or command.message_id != first.message.message_id \
-			or command.sequence != first.message.sequence or presentation_receipt != expected:
-		return _transaction_failure(&"day7_followup_source_mismatch", "")
-	var candidate := contacts.duplicate(true)
-	candidate.read_watermarks[command.friend_id] = command.sequence
-	var checked: Dictionary = _CONTACT_INVITATION_STATE.validate_state(candidate)
-	if not checked.get("ok", false): return checked
-	return _commit_ordinary_candidate({"ok": true, "value": {"candidate": candidate},
-		"receipt": expected}, command.friend_id, command.command_id)
-
-
 var _contact_checkpoint_writer: Callable
 
 func configure_contact_checkpoint_writer(writer: Callable) -> Dictionary:
@@ -763,7 +734,7 @@ func open_contact(friend_id: String, command_id: String, command_issuer_receipt:
 		if not _contact_checkpoint_writer.is_valid():
 			return _transaction_failure(&"contact_checkpoint_writer_unconfigured", "Contacts must be saved before publication")
 		if has_care:
-			care_route = dating_route_state.get("sylvia", {}).duplicate(true)
+			care_route = dating_route_state.get("sylvia", {}).duplicate()
 			var tier: String = str(care_route.get("relationship_state", "friend"))
 			if tier not in ["friend", "ambiguous", "love"]:
 				return _transaction_failure(&"invalid_care_relationship_state", tier)
@@ -1122,212 +1093,6 @@ func _begin_new_day() -> void:
 	emit_signal("daily_state_reset")
 
 
-func _validate_dating_terminal_fact(terminal_fact: Dictionary) -> Dictionary:
-	var fact_keys: Array = terminal_fact.keys()
-	fact_keys.sort()
-	if fact_keys != ["outcome", "perfect_reasons", "relationship_outcome", "transaction_id"] \
-			or typeof(terminal_fact.get("transaction_id")) != TYPE_STRING \
-			or str(terminal_fact["transaction_id"]).strip_edges().is_empty() \
-			or typeof(terminal_fact.get("outcome")) != TYPE_STRING \
-			or typeof(terminal_fact.get("relationship_outcome")) != TYPE_STRING \
-			or not terminal_fact.get("perfect_reasons") is Array:
-		return _transaction_failure(&"invalid_dating_terminal_fact",
-			"a trusted board outcome, relationship outcome and qualification reasons are required")
-	return {"ok": true}
-
-
-func prepare_dating_challenge_effect(entry: Dictionary, terminal_fact: Dictionary) -> Dictionary:
-	var valid := _validate_dating_terminal_fact(terminal_fact)
-	if not valid.get("ok", false): return valid
-	var scene_id := _provisional_dating_scene_id(entry)
-	if str(entry.get("type", "")) != "solo" or scene_id.is_empty():
-		return _transaction_failure(&"invalid_dating_entry", "canonical solo effect required")
-	var friend_id := str(entry.friend_id)
-	var state: Dictionary = dating_route_state.get(friend_id, {})
-	var prior: Variant = state.get("provisional_receipts", {}).get(str(terminal_fact.transaction_id))
-	if prior is Dictionary:
-		if prior.get("terminal_fact") != terminal_fact:
-			return _transaction_failure(&"dating_terminal_receipt_conflict", "terminal outcome cannot change")
-		return {"ok": true, "value": {"receipt": prior.duplicate(true)}}
-	var rules: RefCounted = _PROVISIONAL_RELATIONSHIP_RULES.new()
-	var response: Dictionary = rules.resolve_scene_response(scene_id, str(terminal_fact.outcome),
-		str(terminal_fact.relationship_outcome), terminal_fact.perfect_reasons)
-	if not response.get("ok", false): return response
-	var current_state := str(state.get("relationship_state", "friend"))
-	var progression: Dictionary = rules.evaluate_progression({
-		"window_id": scene_id, "event_id": str(terminal_fact.transaction_id), "friend_id": friend_id,
-		"attended": true, "hospital_superseded": false, "current_state": current_state,
-		"relational_momentum": clampi(int(affection.get(friend_id, 0)) + int(response.value.momentum_delta), AFFECTION_MIN, AFFECTION_MAX),
-		"response_qualifies": response.value.progression_qualifies,
-		"committed_event_ids": state.get("progression_event_ids", []),
-	})
-	if not progression.get("ok", false): return progression
-	var receipt := _provisional_dating_receipt(response.value, progression.value, terminal_fact)
-	receipt["promotion_applied"] = str(progression.value.state) != current_state
-	return {"ok": true, "value": {"receipt": receipt}}
-
-
-func apply_dating_challenge_effect_receipt(entry: Dictionary, receipt: Dictionary, emit_changes: bool = true) -> Dictionary:
-	var scene_id := _provisional_dating_scene_id(entry)
-	if str(entry.get("type", "")) != "solo" or scene_id.is_empty() or receipt.get("scene_id") != scene_id:
-		return _transaction_failure(&"invalid_dating_entry", "effect belongs to another slot")
-	if not receipt.get("terminal_fact") is Dictionary:
-		return _transaction_failure(&"invalid_dating_effect", "terminal fact required")
-	var valid := _validate_dating_terminal_fact(receipt.terminal_fact)
-	if not valid.get("ok", false): return valid
-	for key: String in ["momentum_delta", "tone_delta"]:
-		if typeof(receipt.get(key)) != TYPE_INT: return _transaction_failure(&"invalid_dating_effect", key)
-	for key: String in ["progression_evaluated", "promotion_applied"]:
-		if typeof(receipt.get(key)) != TYPE_BOOL: return _transaction_failure(&"invalid_dating_effect", key)
-	if not receipt.get("attitude") is String or str(receipt.attitude).is_empty() 			or str(receipt.get("relationship_state", "")) not in ["friend", "ambiguous", "love"]:
-		return _transaction_failure(&"invalid_dating_effect", "frozen attitude and tier required")
-	for key: String in ["outcome", "relationship_outcome", "perfect_reasons"]:
-		if receipt.get(key) != receipt.terminal_fact.get(key): return _transaction_failure(&"invalid_dating_effect", key)
-	var friend_id := str(entry.friend_id)
-	var event_id := str(receipt.terminal_fact.transaction_id)
-	var state: Dictionary = dating_route_state.get(friend_id, {}).duplicate(true)
-	var receipts: Dictionary = state.get("provisional_receipts", {})
-	if receipts.has(event_id):
-		if receipts[event_id] != receipt:
-			return _transaction_failure(&"dating_terminal_receipt_conflict", "committed effect cannot change")
-		return {"ok": true, "value": {"replayed": true, "receipt": receipt.duplicate(true)}}
-	state["date_count"] = int(state.get("date_count", 0)) + 1
-	state["dark_points"] = mini(4, int(state.get("dark_points", 0)) + int(receipt.tone_delta))
-	var current_state := str(state.get("relationship_state", "friend"))
-	state["relationship_state"] = current_state
-	if receipt.promotion_applied and ["friend", "ambiguous", "love"].find(str(receipt.relationship_state)) > ["friend", "ambiguous", "love"].find(current_state):
-		state["relationship_state"] = str(receipt.relationship_state)
-	var events: Array = state.get("progression_event_ids", [])
-	if receipt.progression_evaluated and event_id not in events: events.append(event_id)
-	state["progression_event_ids"] = events
-	receipts[event_id] = receipt.duplicate(true)
-	state["provisional_receipts"] = receipts
-	affection[friend_id] = clampi(int(affection.get(friend_id, 0)) + int(receipt.momentum_delta), AFFECTION_MIN, AFFECTION_MAX)
-	friend_attitude[friend_id] = str(receipt.attitude)
-	dating_route_state[friend_id] = state
-	if emit_changes:
-		emit_signal("friends_changed")
-		emit_signal("save_relevant_state_changed")
-	return {"ok": true, "value": {"replayed": false, "receipt": receipt.duplicate(true)}}
-
-
-func apply_dating_challenge_result(entry: Dictionary, terminal_fact: Dictionary) -> Dictionary:
-	var valid := _validate_dating_terminal_fact(terminal_fact)
-	if not valid.get("ok", false): return valid
-	var entry_type := str(entry.get("type", ""))
-	var event_id := str(terminal_fact["transaction_id"])
-	var outcome := str(terminal_fact["outcome"])
-	var scene_id := _provisional_dating_scene_id(entry)
-	if scene_id.is_empty():
-		return _transaction_failure(&"invalid_dating_entry", "a supported dated entry is required")
-	var rules: RefCounted = _PROVISIONAL_RELATIONSHIP_RULES.new()
-	var resolved: Dictionary = rules.resolve_scene_response(scene_id, outcome,
-		str(terminal_fact.relationship_outcome), terminal_fact.perfect_reasons)
-	if not resolved.get("ok", false):
-		return resolved
-	var response: Dictionary = resolved["value"]
-
-	var participants: Array = []
-	if entry_type == "solo":
-		participants = [str(entry.get("friend_id", ""))]
-	elif entry_type == "group":
-		participants = entry.get("friend_ids", [])
-	for participant: String in participants:
-		if participant not in FRIEND_IDS:
-			return _transaction_failure(&"invalid_dating_entry", "unknown participant")
-	var pair_state: Dictionary = inter_friend_route_state.get("priscilla_lavinia", {})
-	if entry_type in ["group", "twofriends"] and not pair_state.has("frozen_form"):
-		return _transaction_failure(&"pair_form_unavailable", "new-run pair form was not frozen")
-
-	var receipt_owner: Dictionary = pair_state if entry_type == "twofriends" else 		(dating_route_state.get(str(participants[0]), {}) if not participants.is_empty() else pair_state)
-	var prior_receipts: Dictionary = receipt_owner.get("provisional_receipts", {})
-	if prior_receipts.has(event_id):
-		if prior_receipts[event_id].get("terminal_fact", {}) != terminal_fact:
-			return _transaction_failure(&"dating_terminal_receipt_conflict", "the recorded terminal outcome cannot change")
-		return {"ok": true, "code": &"ok", "value": {
-			"replayed": true, "receipt": prior_receipts[event_id].duplicate(true)}}
-
-	for participant: String in participants:
-		var state: Dictionary = dating_route_state.get(participant, {}).duplicate(true)
-		state["date_count"] = int(state.get("date_count", 0)) + 1
-		state["dark_points"] = mini(4, int(state.get("dark_points", 0)) + int(response["tone_delta"]))
-		state["relationship_state"] = str(state.get("relationship_state", "friend"))
-		state["progression_event_ids"] = state.get("progression_event_ids", [])
-		state["provisional_receipts"] = state.get("provisional_receipts", {})
-		affection[participant] = clampi(int(affection.get(participant, 0))
-			+ int(response["momentum_delta"]), AFFECTION_MIN, AFFECTION_MAX)
-		var progression: Dictionary = rules.evaluate_progression({
-			"window_id": scene_id, "event_id": event_id, "friend_id": participant,
-			"attended": true, "hospital_superseded": false,
-			"current_state": state["relationship_state"],
-			"relational_momentum": affection[participant],
-			"response_qualifies": response["progression_qualifies"],
-			"committed_event_ids": state["progression_event_ids"],
-		})
-		if not progression.get("ok", false):
-			return progression
-		state["relationship_state"] = progression["value"]["state"]
-		if progression["value"]["evaluated"]:
-			(state["progression_event_ids"] as Array).append(event_id)
-		state["provisional_receipts"][event_id] = _provisional_dating_receipt(
-			response, progression["value"], terminal_fact)
-		friend_attitude[participant] = str(response["attitude"])
-		dating_route_state[participant] = state
-
-	if entry_type in ["group", "twofriends"]:
-		pair_state = pair_state.duplicate(true)
-		pair_state["date_count"] = int(pair_state.get("date_count", 0)) + 1
-		pair_state["dark_points"] = int(pair_state.get("dark_points", 0)) + int(response["tone_delta"])
-		pair_state["ending_eligible"] = int(pair_state["date_count"]) >= 2
-		pair_state["provisional_receipts"] = pair_state.get("provisional_receipts", {})
-		pair_state["provisional_receipts"][event_id] = _provisional_dating_receipt(response, {}, terminal_fact)
-		inter_friend_route_state["priscilla_lavinia"] = pair_state
-		if entry_type == "twofriends":
-			inter_friend_affection["lavinia_priscilla"] = int(
-				inter_friend_affection.get("lavinia_priscilla", 0)) + int(response["momentum_delta"])
-
-	emit_signal("friends_changed")
-	emit_signal("save_relevant_state_changed")
-	var stored: Dictionary = pair_state if entry_type == "twofriends" else 		dating_route_state[str(participants[0])]
-	return {"ok": true, "code": &"ok", "value": {
-		"replayed": false,
-		"receipt": (stored["provisional_receipts"] as Dictionary)[event_id].duplicate(true),
-	}}
-
-func _provisional_dating_scene_id(entry: Dictionary) -> String:
-	var day_value: Variant = entry.get("day", day)
-	if typeof(day_value) != TYPE_INT or int(day_value) < 1 or int(day_value) > 7:
-		return ""
-	var entry_type := str(entry.get("type", ""))
-	if entry_type == "solo":
-		var friend_id := str(entry.get("friend_id", ""))
-		if friend_id not in FRIEND_IDS:
-			return ""
-		return "dating.solo.%s.day%d" % [friend_id, int(day_value)]
-	if entry_type in ["group", "twofriends"]:
-		var friend_ids: Variant = entry.get("friend_ids")
-		if typeof(friend_ids) != TYPE_ARRAY or (friend_ids as Array).size() != 2 				or not (friend_ids as Array).has("priscilla") 				or not (friend_ids as Array).has("lavinia"):
-			return ""
-		return "dating.%s.priscilla_lavinia.day%d" % [entry_type, int(day_value)]
-	return ""
-
-
-func _provisional_dating_receipt(response: Dictionary, progression: Dictionary, terminal_fact: Dictionary) -> Dictionary:
-	return {
-		"terminal_fact": terminal_fact.duplicate(true),
-		"relationship_outcome": response["relationship_outcome"],
-		"perfect_reasons": response["perfect_reasons"].duplicate(),
-		"attitude": response["attitude"],
-		"outcome": response["outcome"],
-		"scene_id": response["scene_id"],
-		"momentum_delta": response["momentum_delta"],
-		"tone_delta": response["tone_delta"],
-		"progression_evaluated": bool(progression.get("evaluated", false)),
-		"relationship_state": str(progression.get("state", "")),
-		"ruleset_id": response["ruleset_id"],
-		"ruleset_status": response["ruleset_status"],
-	}
-
 func matches_dating_challenge_state(record: Dictionary) -> bool:
 	var stored: Variant = route_context.get("active_dating_challenge", {})
 	return stored is Dictionary and stored == record
@@ -1497,7 +1262,7 @@ func prepare_new_run_snapshot_input(run_id: String, branch_id: String, desktop_t
 			"branch_id": branch_id,
 			"desktop_timeline_generation": desktop_timeline_generation,
 			"causal_day_instance": causal_day_instance,
-			"causal_day_instance_issuer_receipt": causal_day_instance_issuer_receipt.duplicate(true),
+			"causal_day_instance_issuer_receipt": causal_day_instance_issuer_receipt.duplicate(),
 			"restore_provenance": null,
 			"active_condition_hospital_plan": null,
 			"condition_hospital_history": {},
@@ -1520,38 +1285,6 @@ func prepare_new_run_snapshot_input(run_id: String, branch_id: String, desktop_t
 
 
 var _narrative_checkpoint_port: Object = null
-
-
-func _install_minesweeper_round_coordinator(coordinator: Object) -> Dictionary:
-	if coordinator == null:
-		return {"ok": false, "code": &"invalid_minesweeper_coordinator", "message": ""}
-	for method in ["configure", "begin_round", "complete_round", "abort_round", "get_active_round"]:
-		if not coordinator.has_method(method):
-			return {"ok": false, "code": &"invalid_minesweeper_coordinator", "message": "missing " + method}
-	if _minesweeper_round_coordinator != null:
-		if _minesweeper_round_coordinator != coordinator:
-			return {"ok": false, "code": &"minesweeper_coordinator_already_installed", "message": ""}
-		return {"ok": true, "code": &"ok", "value": {"installed": true, "already_installed": true}, "receipt": {}}
-	_minesweeper_round_coordinator = coordinator
-	return {"ok": true, "code": &"ok", "value": {"installed": true, "already_installed": false}, "receipt": {}}
-
-
-func begin_minesweeper_round(request: Dictionary) -> Dictionary:
-	if _minesweeper_round_coordinator == null:
-		return {"ok": false, "code": &"NOT_CONFIGURED", "message": "no Minesweeper coordinator is installed"}
-	return _minesweeper_round_coordinator.call(&"begin_round", request)
-
-
-func complete_minesweeper_round(round_id: String, result: Dictionary, transaction_id: String) -> Dictionary:
-	if _minesweeper_round_coordinator == null:
-		return {"ok": false, "code": &"NOT_CONFIGURED", "message": "no Minesweeper coordinator is installed"}
-	return _minesweeper_round_coordinator.call(&"complete_round", round_id, result, transaction_id)
-
-
-func get_active_minesweeper_round() -> Dictionary:
-	if _minesweeper_round_coordinator == null:
-		return {"ok": false, "code": &"NOT_CONFIGURED", "message": "no Minesweeper coordinator is installed"}
-	return _minesweeper_round_coordinator.call(&"get_active_round")
 
 
 func _lifecycle_advance_day() -> void:
@@ -1825,11 +1558,10 @@ func capture_run_lifecycle() -> Dictionary:
 	return _run_lifecycle.to_dict()
 
 
-func _capture_scene_gameplay(keys: Array = SCENE_GAMEPLAY_KEYS) -> Dictionary:
+func _scene_gameplay_view(keys: Array = SCENE_GAMEPLAY_KEYS) -> Dictionary:
 	var gameplay := {}
 	for key: String in keys:
-		var value: Variant = _narrative_variables if key == "narrative_variables" else get(key)
-		gameplay[key] = value.duplicate(true) if value is Dictionary or value is Array else value
+		gameplay[key] = _narrative_variables if key == "narrative_variables" else get(key)
 	return gameplay
 
 
@@ -1846,21 +1578,32 @@ func _capture_legacy_gameplay() -> Dictionary:
 
 
 func capture_run_gameplay() -> Dictionary:
-	return _capture_scene_gameplay() if _run_lifecycle.is_scene_run() else _capture_legacy_gameplay()
+	return _scene_gameplay_view().duplicate(true) if _run_lifecycle.is_scene_run() else _capture_legacy_gameplay()
 
 
 func capture_run_snapshot_input() -> Dictionary:
 	return capture_run_snapshot_with_contacts(contacts)
 
 
+func _scene_snapshot_view(snapshot_contacts: Dictionary) -> Dictionary:
+	return {"lifecycle": _run_lifecycle.to_dict(), "gameplay": _scene_gameplay_view(),
+		"contacts": snapshot_contacts, "desktop": _desktop_snapshot_view(),
+		"scene": _scene_snapshot_references, "applied_effect_transaction_ids": _applied_effect_transaction_ids,
+		"applied_variable_transaction_ids": _applied_variable_transaction_ids, "command_receipts": _command_receipts}
+
+
+func matches_scene_snapshot_input(snapshot: Dictionary) -> bool:
+	return _SCENE_EVENT._equal(_scene_snapshot_view(contacts), snapshot)
+
+
 func capture_run_snapshot_with_contacts(snapshot_contacts: Dictionary) -> Dictionary:
 	if _run_lifecycle.is_scene_run():
-		return {"lifecycle": _run_lifecycle.to_dict(), "gameplay": _capture_scene_gameplay(),
-			"contacts": snapshot_contacts.duplicate(true), "desktop": _capture_desktop_snapshot(),
-			"scene": _scene_snapshot_references.duplicate(true),
-			"applied_effect_transaction_ids": _applied_effect_transaction_ids.duplicate(),
-			"applied_variable_transaction_ids": _applied_variable_transaction_ids.duplicate(),
-			"command_receipts": _command_receipts.duplicate(true)}
+		var snapshot := _scene_snapshot_view(snapshot_contacts)
+		for field: String in ["gameplay", "contacts", "desktop", "scene", "command_receipts"]:
+			snapshot[field] = snapshot[field].duplicate(true)
+		snapshot.applied_effect_transaction_ids = _applied_effect_transaction_ids.duplicate()
+		snapshot.applied_variable_transaction_ids = _applied_variable_transaction_ids.duplicate()
+		return snapshot
 	return {
 		"lifecycle": _run_lifecycle.to_dict(),
 		"gameplay": _capture_legacy_gameplay(),
@@ -2147,70 +1890,6 @@ func _apply_gameplay_silent(gameplay: Dictionary) -> void:
 
 
 
-func read_hospital_presentation_request(resolution_id: String) -> Dictionary:
-	const HOSPITAL_FROZEN := preload("res://scripts/narrative/HospitalFrozenContext.gd")
-	var cache: Variant = route_context.get("hospital_frozen_contexts_v1")
-	if cache == null: return {"ok": true, "value": {}}
-	if not cache is Dictionary or cache.size() != 2 or cache.get("schema_version") != 1 \
-			or not cache.get("requests") is Dictionary:
-		return _transaction_failure(&"hospital_frozen_context_invalid", "")
-	for key: Variant in cache.requests:
-		if not key is String: return _transaction_failure(&"hospital_frozen_context_invalid", "")
-		var checked: Dictionary = HOSPITAL_FROZEN.validate_request(cache.requests[key])
-		if not checked.get("ok", false): return checked
-		if cache.requests[key].resolution_id != key:
-			return _transaction_failure(&"hospital_frozen_request_mismatch", key)
-	var saved: Dictionary = cache.requests.get(resolution_id, {})
-	if saved.is_empty(): return {"ok": true, "value": {}}
-	var plan: Variant = _run_lifecycle.capture_active_plan().value.active_resolution_plan
-	if not plan is Dictionary or plan.get("resolution_id") != resolution_id \
-			or saved.context.day != plan.get("source_day") \
-			or saved.resolution_issuer_receipt != plan.get("resolution_issuer_receipt"):
-		return _transaction_failure(&"hospital_frozen_request_mismatch", resolution_id)
-	var stage_id := ""
-	for stage: Dictionary in plan.get("stages", []):
-		if stage.get("stage_id") == "hospital_if_triggered": stage_id = str(stage.transaction_id)
-	if saved.stage_id != stage_id:
-		return _transaction_failure(&"hospital_frozen_request_mismatch", resolution_id)
-	return {"ok": true, "value": saved.duplicate(true)}
-
-func retain_hospital_presentation_request(request: Dictionary) -> Dictionary:
-	const HOSPITAL_FROZEN := preload("res://scripts/narrative/HospitalFrozenContext.gd")
-	var checked: Dictionary = HOSPITAL_FROZEN.validate_request(request)
-	if not checked.get("ok", false): return checked
-	var prior := read_hospital_presentation_request(str(request.resolution_id))
-	if not prior.get("ok", false): return prior
-	if not prior.value.is_empty():
-		return prior if prior.value == request else _transaction_failure(&"hospital_frozen_request_conflict", request.resolution_id)
-	if not _contact_checkpoint_writer.is_valid() or _mutation_gate == null:
-		return _transaction_failure(&"hospital_frozen_store_unavailable", "")
-	var lease := {}
-	if _mutation_gate.is_active():
-		if _mutation_gate.get_active_owner() != &"causal_transaction":
-			return _transaction_failure(&"hospital_frozen_store_busy", "")
-	else:
-		lease = _mutation_gate.acquire(&"causal_transaction")
-		if not lease.get("ok", false): return lease
-	const CACHE_KEY := "hospital_frozen_contexts_v1"
-	var had_cache := route_context.has(CACHE_KEY)
-	var previous_cache: Variant = route_context.get(CACHE_KEY)
-	var requests: Dictionary = previous_cache.requests if previous_cache != null else {}
-	route_context[CACHE_KEY] = {"schema_version": 1, "requests": requests.merged({request.resolution_id: request.duplicate(true)})}
-	var bound := read_hospital_presentation_request(str(request.resolution_id))
-	var saved: Dictionary = _contact_checkpoint_writer.call() if bound.get("ok", false) else bound
-	if not saved.get("ok", false):
-		if had_cache: route_context[CACHE_KEY] = previous_cache
-		else: route_context.erase(CACHE_KEY)
-		if not lease.is_empty():
-			var released: Dictionary = _mutation_gate.release(&"causal_transaction", str(lease.value.token))
-			if not released.get("ok", false): return released
-		return saved
-	if not lease.is_empty():
-		var released: Dictionary = _mutation_gate.release(&"causal_transaction", str(lease.value.token))
-		if not released.get("ok", false): return released
-	return bound
-
-
 const _CONTACTS_FROZEN := preload("res://scripts/narrative/ContactsFrozenContext.gd")
 var _frozen_contacts_contexts_enabled := false
 
@@ -2399,7 +2078,9 @@ func get_scene_presentation_checkpoint_id() -> String:
 func get_scene_presentation() -> Dictionary:
 	var state: Dictionary = _scene_snapshot_references.get("presentation", {})
 	if state.is_empty(): return {}
-	if state.has("background"): return state.duplicate(true)
+	if state.has("background"):
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(state)
+		return state
 	var resolved := _PRESENTATION_ART.resolve_saved_presentation_view(state)
 	return resolved.value if resolved.ok else {}
 
@@ -2420,16 +2101,14 @@ func prepare_scene_new_run_snapshot_input(allocation_candidate: Dictionary, entr
 		var arrival := prepare_scene_audio_arrival(scene, registration.bundle, "", not scene.get("presentation", {}).has("background"))
 		if not arrival.ok: return arrival
 		scene["music_plan_id"] = arrival.value.music_plan_id
-	var identity := {}
-	for key: String in ["run_id", "branch_id", "desktop_timeline_generation", "causal_day_instance",
-			"causal_day_instance_issuer_receipt"]:
-		identity[key] = allocation_candidate[key]
-	var lifecycle: Dictionary = identity.duplicate(true)
-	lifecycle.merge({"state": "PLAYING", "restore_provenance": null})
+	var lifecycle := {"state": "PLAYING", "restore_provenance": null,
+		"causal_day_instance_issuer_receipt": allocation_candidate.causal_day_instance_issuer_receipt.duplicate()}
+	for key: String in ["run_id", "branch_id", "desktop_timeline_generation", "causal_day_instance"]:
+		lifecycle[key] = allocation_candidate[key]
 	return {"ok": true, "value": {"snapshot_input": {
 		"lifecycle": lifecycle, "gameplay": make_scene_new_run_gameplay(),
 		"contacts": _CONTACT_INVITATION_STATE.make_scene_defaults(),
-		"desktop": _empty_desktop_snapshot(identity.causal_day_instance, identity.causal_day_instance_issuer_receipt, true),
+		"desktop": _empty_desktop_snapshot(lifecycle.causal_day_instance, lifecycle.causal_day_instance_issuer_receipt, true),
 		"scene": scene,
 		"applied_effect_transaction_ids": [], "applied_variable_transaction_ids": [],
 		"command_receipts": {}}}}
@@ -2576,11 +2255,8 @@ func _prepare_scene_playable_event(event: Dictionary, digest: String, lease: Str
 		return _transaction_failure(&"scene_playable_event_required", "")
 	var shaped := _SCENE_EVENT._inspect_scene_shape(event)
 	if not shaped.ok: return shaped
-	event = event.duplicate(true)
-	var prior := _command_receipts.duplicate(true)
+	event = shaped.value.semantic.merged({"playback_token": event.playback_token})
 	var source_input := capture_run_snapshot_input()
-	if not _SCENE_EVENT._equal(source_input.get("command_receipts"), prior):
-		return _transaction_failure(&"event_adoption_source_changed", "")
 	var captured := _scene_runtime_event_context()
 	if not captured.ok: return captured
 	var current: Dictionary = captured.value
@@ -2626,8 +2302,7 @@ func _prepare_scene_playable_event(event: Dictionary, digest: String, lease: Str
 		material = {"source_context": current, "source_input": source_input, "receipt": made.value, "result": result}
 	var after := _scene_runtime_event_context()
 	if not after.get("ok", false) or not _SCENE_EVENT._equal(after.get("value"), current) \
-			or not _SCENE_EVENT._equal(_command_receipts, prior) \
-			or not _SCENE_EVENT._equal(capture_run_snapshot_input(), source_input):
+			or not matches_scene_snapshot_input(source_input):
 		return _transaction_failure(&"event_adoption_source_changed", "")
 	if not _mutation_gate.is_lease_active(&"causal_transaction", lease):
 		return _transaction_failure(&"event_lease_lost", "")
@@ -2643,7 +2318,7 @@ func _validate_scene_playable_source() -> Dictionary:
 	var material: Dictionary = _scene_playable_operation.material
 	var current := _scene_runtime_event_context()
 	if not current.ok or not _SCENE_EVENT._equal(current.value, material.source_context) \
-			or not _SCENE_EVENT._equal(capture_run_snapshot_input(), material.source_input):
+			or not matches_scene_snapshot_input(material.source_input):
 		return _transaction_failure(&"event_adoption_source_changed", "")
 	return {"ok": true}
 
@@ -2664,7 +2339,7 @@ func _accept_scene_playable_event(event: Dictionary, digest: String, lease: Stri
 		return _scene_event_fatal(&"event_adoption_interrupted")
 	var boundary: Dictionary = _scene_event_bridge.capture_scene_event_boundary()
 	if not _mutation_gate.is_lease_active(&"causal_transaction", lease) \
-			or not _SCENE_EVENT._equal(capture_run_snapshot_input(), material.source_input) \
+			or not matches_scene_snapshot_input(material.source_input) \
 			or not boundary.get("ok", false) \
 			or not _SCENE_EVENT._equal(boundary.value.checkpoint, committed.value.checkpoint) \
 			or not _SCENE_EVENT._equal(boundary.value.anchor, material.source_context.anchor):
@@ -2820,9 +2495,9 @@ func _accept_scene_runtime_event(event: Dictionary, digest: String, lease: Strin
 	if receipt.value.request_fingerprint != digest: return _transaction_failure(&"event_digest_mismatch", "")
 	if _command_receipts.has(event.command_id): return lookup_scene_event(event.command_id, digest)
 	var changes_scene: bool = result.kind in ["scene_transition_accepted", "thought_resolved", "challenge_recalled", "contact_entry_accepted", "contact_returned"]
-	var prior := {} if changes_scene else _command_receipts.duplicate(true)
 	var candidate := capture_run_snapshot_input()
-	candidate.command_receipts[event.command_id] = receipt.value
+	var prior: Dictionary = candidate.command_receipts
+	candidate.command_receipts = prior.merged({event.command_id: receipt.value}, true)
 	if result.kind == "thought_resolved":
 		candidate.gameplay.scene_choices[result.opportunity_id] = result.choice
 	elif result.kind == "passage_finished":
@@ -2833,7 +2508,7 @@ func _accept_scene_runtime_event(event: Dictionary, digest: String, lease: Strin
 	if changes_scene:
 		var advanced := _admit_scene_target_owned(result.target_id, event.command_id, lease, candidate)
 		if not advanced.get("ok", false): return advanced
-		return {"ok": true, "value": result.duplicate(true), "duplicate": false, "committed": true}
+		return {"ok": true, "value": result, "duplicate": false, "committed": true}
 	if result.kind == "passage_finished":
 		var profile := get_node_or_null("/root/ProfileManager")
 		if profile == null or not profile.has_method("record_scene_passage_completion"):
@@ -2898,7 +2573,7 @@ func _current_scene_challenge_command(scene: Dictionary) -> Dictionary:
 		if reference.get("attempt_id") != stored.spec.board_token:
 			return _transaction_failure(&"scene_challenge_profile_mismatch", "")
 		return {"ok": true, "value": {"completion_transaction_id": stored.completion_transaction_id,
-			"command_sha256": stored.command_sha256, "context": stored.context.duplicate(true)}}
+			"command_sha256": stored.command_sha256, "context": stored.context.duplicate()}}
 	var context := {"kind": "scene_challenge", "scene_occurrence": scene.active_occurrence_id,
 		"challenge_id": active.challenge_id, "playable_command_id": active.playable_command_id,
 		"registration_sha256": scene.registration_sha256}
@@ -2954,7 +2629,10 @@ var _scene_live_closures: Dictionary = {}
 
 func capture_scene_challenge_closure(context: Dictionary) -> Dictionary:
 	var key := _SCENE_EVENT._sha(context)
-	if _scene_live_closures.has(key): return {"ok": true, "value": _scene_live_closures[key].duplicate(true)}
+	if _scene_live_closures.has(key):
+		var closure: Dictionary = _scene_live_closures[key]
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(closure)
+		return {"ok": true, "value": closure}
 	var occurrence := _SCENE_EVENT._sha([context.get("scene_occurrence"), context.get("challenge_id")])
 	var outcome: Dictionary = scene_challenge_outcomes.get(occurrence, {})
 	if outcome.is_empty():
@@ -3038,9 +2716,9 @@ func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = 
 	if _scene_entry_operation.has("candidate"):
 		if _scene_entry_operation.get("recovery", false):
 			return admit_scene_target(_scene_entry_operation.binding.target_id, _scene_entry_operation.binding.trigger_command_id)
-		var retained: Dictionary = _scene_entry_operation.result
+		var trigger: Dictionary = _scene_entry_operation.candidate.command_receipts[_scene_entry_operation.binding.trigger_command_id]
+		var retained: Dictionary = trigger.scene_event.result
 		if retained.get("kind") == "thought_resolved":
-			var trigger: Dictionary = _scene_entry_operation.candidate.command_receipts[_scene_entry_operation.binding.trigger_command_id]
 			var retained_kind: String = trigger.scene_event.semantic.kind
 			var retry_kind: String = ("thought.accept" if choice_id.is_empty() else "thought.select") if accept_thought else retained_kind
 			if accept_thought != (retained_kind in ["thought.accept", "thought.select"]) \
@@ -3093,7 +2771,7 @@ func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = 
 				or not _SCENE_EVENT._equal(retry_event.get("payload"), marker.value.payload) \
 				or not _SCENE_EVENT._equal(retry_event.get("source"), current.value.source):
 			return _transaction_failure(&"scene_playable_retry_mismatch", "")
-		event = retry_event.duplicate(true)
+		event = retry_event
 	else:
 		var issued: Dictionary = _identity_issuer.issue_deferred(&"transaction_id")
 		if not issued.get("ok", false): return issued
@@ -3174,8 +2852,7 @@ func commit_scene_challenge_closure(command: Dictionary, result: Dictionary) -> 
 		"physical_slot": "" if result.attempt_proof == null else str(result.attempt_proof.slot_id)}
 	var committed := _admit_scene_target_owned(result.target_id, operation.event.command_id, operation.lease, candidate)
 	if not committed.get("ok", false): return committed
-	_scene_live_closures[_SCENE_EVENT._sha(command.context)] = result.duplicate(true)
-	return {"ok": true, "committed": true, "duplicate": false, "value": result.duplicate(true)}
+	return {"ok": true, "committed": true, "duplicate": false, "value": result}
 
 func _scene_challenge_record_matches(record: Dictionary, reference: Dictionary) -> bool:
 	const ATTEMPTS = preload("res://scripts/profile/DatingAttemptLedger.gd")
@@ -3229,7 +2906,7 @@ func scene_entry_staging_context(entry_id: String, frame: Dictionary) -> Diction
 		return _transaction_failure(&"scene_staging_owner_refused", "")
 	var checked := validate_scene_entry_staging_source(_scene_entry_operation.binding)
 	if not checked.ok: return checked
-	return {"ok": true, "value": _scene_entry_operation.binding.duplicate(true)}
+	return {"ok": true, "value": _scene_entry_operation.binding}
 
 var _scene_presentation_checkpoint_pending := false
 
@@ -3336,7 +3013,7 @@ func validate_scene_entry_staging_source(binding: Dictionary) -> Dictionary:
 			or not _SCENE_EVENT._equal(_command_receipts, _scene_entry_operation.candidate.command_receipts if _scene_entry_operation.get("live_published", false) else _scene_entry_operation.prior_input.command_receipts):
 		return _transaction_failure(&"scene_staging_source_invalid", "")
 	if _scene_entry_operation.has("prior_input") and not _scene_entry_operation.get("live_published", false) \
-			and not _SCENE_EVENT._equal(capture_run_snapshot_input(), _scene_entry_operation.prior_input):
+			and not matches_scene_snapshot_input(_scene_entry_operation.prior_input):
 		return _transaction_failure(&"scene_day_source_changed", "")
 	if not _live_session_active or _scene_entry_operation.live_session != _live_session_fact():
 		return _session_failure(&"stale_live_session")
@@ -3421,11 +3098,6 @@ func configure_scene_day_runtime(allocator: Object, board: Object, consequence: 
 	_scene_day_consequence = consequence
 	return {"ok": true}
 
-static func renewed_scene_day_gameplay(gameplay: Dictionary) -> Dictionary:
-	var renewed := gameplay.duplicate(true)
-	_reset_scene_day_counters(renewed)
-	return renewed
-
 static func _reset_scene_day_counters(renewed: Dictionary) -> void:
 	renewed.minesweeper_rounds_left = MINESWEEPER_BASE_ROUNDS
 	renewed.minesweeper_app_rounds_finished_today = 0
@@ -3462,7 +3134,7 @@ func _prepare_scene_day_renewal(trigger: Dictionary, target_id: String, registra
 		"identity": null, "candidate": null, "board": null, "settlement": null}, true)
 	var desktop := source.merged({"board": next_board}, true).duplicate(true)
 	var lifecycle: Dictionary = capture_run_lifecycle()
-	var gameplay := _capture_scene_gameplay()
+	var gameplay := _scene_gameplay_view().duplicate(true)
 	var identity: Dictionary = _run_lifecycle.get_desktop_identity_context()
 	var derived: Dictionary = _identity_issuer.derive_child(_SCENE_EVENT.scene_day_renewal_request(trigger, identity))
 	if not derived.get("ok", false): return derived
@@ -3479,7 +3151,7 @@ func _prepare_scene_day_renewal(trigger: Dictionary, target_id: String, registra
 	lifecycle.causal_day_instance = receipt.target_causal_day_instance
 	lifecycle.causal_day_instance_issuer_receipt = receipt.target_causal_day_instance_issuer_receipt
 	desktop.consequence.causal_day_instance = receipt.target_causal_day_instance
-	desktop.consequence.causal_day_instance_issuer_receipt = receipt.target_causal_day_instance_issuer_receipt.duplicate(true)
+	desktop.consequence.causal_day_instance_issuer_receipt = receipt.target_causal_day_instance_issuer_receipt.duplicate()
 	desktop.consequence.run_revision += 1
 	var board_candidate: Dictionary = _scene_day_board.prepare_restore_scene(desktop.board, _identity_issuer)
 	if not board_candidate.get("ok", false): return board_candidate
@@ -3558,6 +3230,7 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 		"trigger_command_id": trigger_command_id, "target_id": target_id,
 		"target_occurrence_id": occurrence, "admission_receipt_id": occurrence,
 		"registration_sha256": next_scene.registration_sha256}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(binding)
 	_scene_entry_operation = {"lease": lease, "live_session": session.value,
 		"entry_id": next_scene.entry_id, "frame": frame.value, "binding": binding,
 		"prior_input": prior_input,
@@ -3600,11 +3273,11 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 	var staged: Dictionary = _scene_event_bridge.prepare_day_entry(next_scene.entry_id, frame.value)
 	if not staged.get("ok", false): return staged
 	_scene_entry_operation["candidate"] = candidate
-	_scene_entry_operation["result"] = trigger.scene_event.result.duplicate(true)
 	if trigger.scene_event.result.kind == "challenge_closed":
 		var closed_command := _current_scene_challenge_command(_scene_snapshot_references)
 		if not closed_command.ok: return closed_command
 		_scene_entry_operation["closure_context"] = closed_command.value.context
+		_scene_entry_operation["closure_result"] = trigger.scene_event.result
 	_scene_entry_operation["staged"] = staged.value
 	_scene_entry_operation["admitted"] = {"kind": "scene_current", "occurrence_id": occurrence, "entry_id": next_scene.entry_id}
 	return _commit_scene_target_owned()
@@ -3636,7 +3309,9 @@ func _commit_scene_target_owned() -> Dictionary:
 	_command_receipts = candidate.command_receipts.duplicate(true)
 	_scene_snapshot_references = candidate.scene.duplicate(true)
 	if _scene_entry_operation.has("closure_context"):
-		_scene_live_closures[_SCENE_EVENT._sha(_scene_entry_operation.closure_context)] = _scene_entry_operation.result.duplicate(true)
+		var closure: Dictionary = _scene_entry_operation.closure_result
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(closure)
+		_scene_live_closures[_SCENE_EVENT._sha(_scene_entry_operation.closure_context)] = closure
 	if _scene_entry_operation.has("audio_plan"):
 		var audio := get_node_or_null("/root/AudioManager")
 		if audio == null or not audio.has_method("apply_scene_admission"):
@@ -3720,7 +3395,7 @@ func _commit_scene_contact_command(kind: String, subject: String, id: String, pr
 	if not guarded.get("ok", false): return guarded
 	var acquired: Dictionary = _mutation_gate.acquire(&"causal_transaction")
 	if not acquired.get("ok", false): return acquired
-	var result := _commit_scene_contact_owned(kind, subject, id, proof.duplicate(true), acquired.value.token)
+	var result := _commit_scene_contact_owned(kind, subject, id, proof.duplicate(), acquired.value.token)
 	var released: Dictionary = _mutation_gate.release(&"causal_transaction", acquired.value.token)
 	return result if released.get("ok", false) else released
 
@@ -3747,8 +3422,9 @@ func _commit_scene_contact_owned(kind: String, subject: String, id: String, proo
 	var configured: Dictionary = _narrative_checkpoint_port.configure_scene_contact_authority(self, _validate_scene_contact_checkpoint)
 	if not configured.get("ok", false): return configured
 	var candidate := before.merged({"contacts": prepared.value.candidate}, true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(boundary.value.checkpoint)
 	_scene_contact_operation = {"lease": lease, "session": session.value, "before": before,
-		"candidate": candidate, "checkpoint": boundary.value.checkpoint.duplicate(true)}
+		"candidate": candidate, "checkpoint": boundary.value.checkpoint}
 	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_contact(candidate, boundary.value.checkpoint)
 	if saved.get("ok", false):
 		if not _validate_scene_contact_checkpoint(candidate, boundary.value.checkpoint, "after_commit"):
@@ -3770,7 +3446,7 @@ func _validate_scene_mutation_checkpoint(op: Dictionary, candidate: Dictionary, 
 	return session.get("ok", false) and reading_matches \
 		and _mutation_gate.is_lease_active(&"causal_transaction", op.lease) \
 		and _SCENE_EVENT._equal(session.value, op.session) \
-		and _SCENE_EVENT._equal(capture_run_snapshot_input(), op.before) \
+		and matches_scene_snapshot_input(op.before) \
 		and _SCENE_EVENT._equal(candidate, op.candidate) \
 		and _SCENE_EVENT._equal(checkpoint, op.checkpoint)
 
@@ -3811,7 +3487,9 @@ func _prepare_scene_shop_gameplay(item_id: String, quantity: int, id: String, id
 	if not raw is Dictionary or raw.is_empty(): return _transaction_failure(&"unregistered_shop_item", "")
 	var captured: Dictionary = _scene_shop_consequence.capture()
 	if not captured.get("ok", false): return captured
-	var gameplay := _capture_scene_gameplay(_SCENE_SHOP_RULES.GAMEPLAY_KEYS)
+	var gameplay := _scene_gameplay_view(_SCENE_SHOP_RULES.GAMEPLAY_KEYS)
+	gameplay.stats = gameplay.stats.duplicate()
+	gameplay.inventory = gameplay.inventory.duplicate()
 	if not _SCENE_EVENT._equal(_desktop_snapshot_view().get("consequence"), captured.value.state) \
 			or captured.value.state.get("pending") != null \
 			or captured.value.state.get("causal_day_instance") != identity.causal_day_instance:
@@ -3885,8 +3563,9 @@ func _commit_scene_shop_owned(item_id: String, quantity: int, id: String, proof:
 		consequence_candidate = restored.value.candidate
 	var configured: Dictionary = _narrative_checkpoint_port.configure_scene_shop_authority(self, _validate_scene_shop_checkpoint)
 	if not configured.get("ok", false): return configured
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(boundary.value.checkpoint)
 	_scene_shop_operation = {"lease": lease, "session": session.value, "before": before,
-		"candidate": candidate, "checkpoint": boundary.value.checkpoint.duplicate(true)}
+		"candidate": candidate, "checkpoint": boundary.value.checkpoint}
 	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_shop(candidate, boundary.value.checkpoint)
 	if not saved.get("ok", false):
 		return _scene_event_fatal(saved.get("code", &"scene_shop_commit_uncertain")) if saved.get("committed", false) else saved
@@ -4008,8 +3687,9 @@ func _commit_scene_round_owned(request: Dictionary, lease: String) -> Dictionary
 		if not prepared_consequence.get("ok", false): return prepared_consequence
 	var configured: Dictionary = _narrative_checkpoint_port.configure_scene_round_authority(self, _validate_scene_round_checkpoint)
 	if not configured.get("ok", false): return configured
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(boundary.value.checkpoint)
 	_scene_round_operation = {"lease": lease, "session": session.value, "before": before,
-		"candidate": candidate, "checkpoint": boundary.value.checkpoint.duplicate(true)}
+		"candidate": candidate, "checkpoint": boundary.value.checkpoint}
 	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_round(candidate, boundary.value.checkpoint)
 	if not saved.get("ok", false):
 		return _scene_event_fatal(saved.get("code", &"scene_round_commit_uncertain")) if saved.get("committed", false) else saved

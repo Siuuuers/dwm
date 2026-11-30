@@ -45,7 +45,7 @@ func _close(outcome: String, target: String) -> void:
 		assert_eq(closed.value.attempt_proof.record_sha256, FIXTURE.CANONICAL.canonical_sha256(f.record()).value.sha256)
 		assert_eq(closed.value.attempt_proof.attempt_id, f.record().spec.board_token)
 		assert_eq(closed.value.attempt_proof.branch_id, f.state.lifecycle.branch_id)
-		assert_eq(f.attempt().value, {}, "Challenge progress does not enter global Profile")
+		assert_eq(f.profile.get_profile_snapshot().dating_attempts, {}, "Challenge progress does not enter global Profile")
 
 func test_not_started_view_and_refused_pre_reveal_flag_select_a() -> void:
 	assert_eq(f.owner.pull_scene_panel(f.token).value.phase, "never_started")
