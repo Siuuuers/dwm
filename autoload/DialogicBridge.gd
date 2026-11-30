@@ -494,7 +494,8 @@ var _reading_restore_adoption := false
 var _reading_adoption_checkpoint: Dictionary = {}
 var _reading_restore_token := ""
 var _reading_resume_frontier: Dictionary = {}
-var _scene_restore: Dictionary = {}
+const NO_SCENE_RESTORE := {}
+var _scene_restore: Dictionary = NO_SCENE_RESTORE
 const _READING_TRAVERSAL := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 enum ProgressionPhase { IDLE, NEXT_ADMITTING, NEXT_ACKNOWLEDGING, NEXT_ACTIVE, AUTO, SKIP, ACKNOWLEDGING }
 var _progression_phase := ProgressionPhase.IDLE
@@ -1066,7 +1067,8 @@ var _restore_playback_started := false
 func capture_restore_state() -> Dictionary:
 	var backup := {"timeline_id": _current_timeline_id, "timeline_context": _current_timeline_context,
 		"reading_owner": _reading_session, "reading_pending": _reading_restore_pending,
-		"scene_restore": _scene_restore.duplicate(), "reading_adoption": _reading_restore_adoption,
+		"scene_restore": _scene_restore if _scene_restore.is_read_only() else _scene_restore.duplicate(),
+		"reading_adoption": _reading_restore_adoption,
 		"reading_adoption_checkpoint": _reading_adoption_checkpoint, "reading_restore_token": _reading_restore_token,
 		"hospital_command": _hospital_reading_command, "hospital_token": _hospital_reading_token,
 		"hospital_completed": _hospital_reading_completed}
@@ -1076,13 +1078,14 @@ func capture_restore_state() -> Dictionary:
 
 func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	var reading_backup: Variant = backup.get("backup", backup)
-	if not _scene_restore.is_empty() and _scene_restore.get("started", false) \
-			and (not reading_backup is Dictionary or not reading_backup.get("scene_restore") is Dictionary \
-			or reading_backup.scene_restore.get("operation_id") != _scene_restore.operation_id):
+	if _scene_restore.get("started", false) and (not reading_backup is Dictionary \
+			or reading_backup.get("scene_restore") != _scene_restore):
 		return _command_failure(&"scene_activation_forward_only")
 	if reading_backup is Dictionary:
 		READ_ONLY.freeze(reading_backup)
-		_scene_restore = reading_backup.get("scene_restore", {}).duplicate()
+		if not _scene_restore.get("started", false):
+			var previous: Dictionary = reading_backup.get("scene_restore", NO_SCENE_RESTORE)
+			_scene_restore = previous if previous.is_empty() or previous.get("published", false) else previous.duplicate()
 		if not _reading_restore_token.is_empty() and _active_entry.get("token") == _reading_restore_token:
 			abort_current_entry(&"reading_restore_rolled_back")
 		_reading_session = reading_backup.get("reading_owner")
@@ -2118,6 +2121,7 @@ func publish_scene_activation(operation_id: String) -> Dictionary:
 		if restored_caption.get("ok", false):
 			_scene_restore["restored_caption"] = {"token": _active_entry.get("token", ""),
 				"caption_publication": restored_caption.value}
+	READ_ONLY.freeze(_scene_restore)
 	scene_art_changed.emit()
 	reading_session_changed.emit()
 	return {"ok": true}

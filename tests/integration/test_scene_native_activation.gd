@@ -66,12 +66,15 @@ func test_async_native_proof_requires_exact_operation_and_actual_frontier() -> v
 	assert_same(backup.reading_pending, bridge._scene_restore.checkpoint)
 	assert_same(backup.scene_restore.checkpoint, backup.reading_pending)
 	assert_true(backup.is_read_only())
+	assert_true(bridge.rollback_restore_silent(backup).ok)
 	assert_eq(bridge._scene_restore.checkpoint.reading_session.frontier, checkpoint.reading_session.frontier)
 	assert_eq(native.starts, 0)
 	assert_false(bridge.validate_scene_activation("restore.current").ok)
 	assert_false(bridge.begin_scene_activation("restore.foreign").ok)
 	assert_true(bridge.begin_scene_activation("restore.current").ok)
 	assert_eq(native.starts, 1)
+	assert_false(backup.scene_restore.started, "the captured staged operation stays stable during native activation")
+	assert_eq(bridge.rollback_restore_silent(backup).get("code"), &"scene_activation_forward_only")
 	bridge.reading_session_changed.emit()
 	assert_eq(confirmations, [], "generic session change is not native proof")
 	assert_false(bridge.validate_scene_activation("restore.current").ok)
@@ -83,6 +86,22 @@ func test_async_native_proof_requires_exact_operation_and_actual_frontier() -> v
 	assert_eq(native.starts, 1)
 	native.frontier.publication_id = "TEST.wrong"
 	assert_false(bridge.validate_scene_activation("restore.current").ok)
+
+func test_completed_operation_is_shared_across_capture_and_rollback_of_new_stage() -> void:
+	assert_true(bridge.stage_scene_reading_restore(checkpoint, "restore.first").ok)
+	native.mode = "sync"
+	assert_true(bridge.begin_scene_activation("restore.first").ok)
+	assert_true(bridge.publish_scene_activation("restore.first").ok)
+	var receipt: Dictionary = bridge.capture_restore_state().value.backup
+	assert_same(receipt.scene_restore, bridge._scene_restore)
+	assert_true(receipt.scene_restore.is_read_only())
+	assert_true(bridge.validate_scene_activation("restore.first").ok)
+	assert_true(bridge.abort_current_entry(&"TEST.source_retired").ok)
+	assert_true(bridge.stage_scene_reading_restore(checkpoint, "restore.next").ok)
+	assert_true(bridge.rollback_restore_silent(receipt).ok)
+	assert_same(bridge._scene_restore, receipt.scene_restore)
+	assert_false(bridge.begin_scene_activation("restore.next").ok)
+	assert_eq(native.starts, 1)
 
 func test_wrong_native_callback_fences_target_and_never_retries() -> void:
 	assert_true(bridge.stage_scene_reading_restore(checkpoint, "restore.current").ok)
@@ -112,6 +131,7 @@ func test_synchronous_success_then_failure_never_confirms() -> void:
 
 func test_silent_rollback_removes_activation_permission() -> void:
 	var backup: Dictionary = bridge.capture_restore_state()
+	assert_same(backup.value.backup.scene_restore, bridge._scene_restore)
 	assert_true(bridge.stage_scene_reading_restore(checkpoint, "restore.current").ok)
 	assert_true(bridge.rollback_restore_silent(backup.value).ok)
 	assert_eq(native.starts, 0)
