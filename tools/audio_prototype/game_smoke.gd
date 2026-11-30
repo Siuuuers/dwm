@@ -41,7 +41,7 @@ func _run() -> void:
 
 
 func _check_playing(manager: Node, path: String) -> bool:
-	var player: AudioStreamPlayer = manager._playback_port._players[manager._active_players[&"music"]]
+	var player: AudioStreamPlayer = manager._playback_port._players[manager._music_player]
 	if not player.playing or player.stream == null or not player.stream.is_class("VGMStream") or player.stream != load(path):
 		push_error("Expected active VRC6 music: " + path)
 		return false
