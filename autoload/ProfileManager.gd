@@ -14,6 +14,7 @@ signal controls_bindings_changed()
 signal profile_reset(section: StringName)
 signal profile_write_failed(result: Dictionary)
 
+const PROFILE_FILE := preload("res://scripts/profile/ProfileFile.gd")
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
 const DATING_ATTEMPTS := preload("res://scripts/profile/DatingAttemptLedger.gd")
 const OBSERVER_EVIDENCE := preload("res://scripts/profile/ObserverEvidence.gd")
@@ -480,9 +481,11 @@ func _prove_scene_assignment_observed_body(run_id: String, receipt: Dictionary) 
 	if typeof(disk.get("text")) != TYPE_STRING or typeof(disk.get("revision")) != TYPE_STRING \
 			or disk.text.sha256_text() != disk.revision:
 		return _failure(&"scene_assignment_unproven", "Current Profile bytes are unavailable")
-	var decoded: Dictionary = _profile_text_validator(disk.text)
+	var document := _parse_profile_file(disk.text)
+	if not document.ok: return document
+	var decoded := _admit_profile_file(document)
 	if not decoded.ok: return decoded
-	var canonical: Dictionary = WRITER.stringify(decoded.value)
+	var canonical: Dictionary = WRITER.stringify(document.disk)
 	if not canonical.ok or canonical.value != disk.text:
 		return _failure(&"scene_assignment_unproven", "Current Profile is not canonical")
 	var retained: Dictionary = PAIR_DECK.validate_scene(decoded.value.pair_deck_draws.get(run_id))
@@ -1002,11 +1005,13 @@ func _commit_prepared_reset(candidate: Dictionary, section: StringName, expected
 
 
 func _persist_candidate(candidate: Dictionary, validated_texts: Dictionary = {}, schema_checked: bool = false) -> Dictionary:
-	var emitted: Dictionary = WRITER.stringify(candidate)
-	if not emitted.get("ok", false):
-		return emitted
-	# Canonical encoding preserves the checked values and numeric types in these exact bytes.
-	if schema_checked or SCHEMA.check(candidate).ok: validated_texts[emitted.value] = true
+	if not schema_checked:
+		var checked := SCHEMA.check(candidate)
+		if not checked.ok: return checked
+	var disk := PROFILE_FILE._encode_validated(candidate)
+	var emitted: Dictionary = WRITER.stringify(disk.value)
+	if not emitted.ok: return emitted
+	validated_texts[emitted.value] = true
 	var validator := _write_profile_text_validator.bind(validated_texts)
 	var written: Dictionary = _storage.call(&"write_atomic", "profile.json", emitted["value"], validator)
 	if written.ok: _reading_history_dirty = false
@@ -1026,19 +1031,31 @@ var _profile_parsed_text := ""
 var _profile_parsed_document: Dictionary = {}
 
 func _profile_text_validator(text: String) -> Dictionary:
-	var parsed: Dictionary
+	var document := _parse_profile_file(text)
+	return _admit_profile_file(document) if document.ok else document
+
+
+func _parse_profile_file(text: String) -> Dictionary:
 	if not _profile_parsed_document.is_empty() and text == _profile_parsed_text:
-		parsed = _profile_parsed_document
-	else:
-		parsed = STRICT_JSON.parse_object(text)
-		if not parsed.get("ok", false): return parsed
-		_profile_parsed_text = ""
-		_profile_parsed_document = {}
-		if text.to_utf8_buffer().size() <= _PROFILE_PARSE_MAX_BYTES:
-			_profile_parsed_text = text
-			_profile_parsed_document = parsed
-	var checked := SCHEMA.check(parsed.value)
-	return {"ok": true, "code": &"ok", "value": parsed.value} if checked.ok else checked
+		return _profile_parsed_document
+	var parsed := STRICT_JSON.parse_object(text)
+	if not parsed.ok: return parsed
+	var decoded := PROFILE_FILE.decode(parsed.value)
+	if not decoded.ok: return decoded
+	var compact := not is_same(decoded.value, parsed.value)
+	if compact: _read_only(decoded.value)
+	var document := {"ok": true, "disk": parsed.value, "expanded": decoded.value, "compact": compact}
+	_profile_parsed_text = ""
+	_profile_parsed_document = {}
+	if text.to_utf8_buffer().size() <= _PROFILE_PARSE_MAX_BYTES:
+		_profile_parsed_text = text
+		_profile_parsed_document = document
+	return document
+
+
+func _admit_profile_file(document: Dictionary) -> Dictionary:
+	var checked := SCHEMA._check(document.expanded, document.compact)
+	return {"ok": true, "code": &"ok", "value": document.expanded} if checked.ok else checked
 
 
 func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:

@@ -122,6 +122,10 @@ static func validate(source: Dictionary) -> Dictionary:
 
 
 static func check(profile: Dictionary) -> Dictionary:
+	return _check(profile, false)
+
+
+static func _check(profile: Dictionary, witnessed_identities_checked: bool) -> Dictionary:
 	if not profile.has("schema_version") or typeof(profile["schema_version"]) != TYPE_INT:
 		return _invalid("schema_version", "schema_version must be an integer")
 	if profile["schema_version"] != SCHEMA_VERSION:
@@ -174,10 +178,11 @@ static func check(profile: Dictionary) -> Dictionary:
 	if not chronology.ok: return chronology
 	var library := _validate_dialogue_library(profile.dialogue_library)
 	if not library.ok: return library
-	var captions := CAPTION_WITNESSES.validate(profile["witnessed_caption_variants"])
-	if not captions.ok: return captions
+	if not witnessed_identities_checked:
+		var captions := CAPTION_WITNESSES.validate(profile["witnessed_caption_variants"])
+		if not captions.ok: return captions
 	for beat: Dictionary in profile.witnessed_caption_variants.values():
-		if beat.line_id not in profile.visited_line_ids:
+		if not visited.values_by_id.has(beat.line_id):
 			return _invalid("witnessed_caption_variants", "An exact caption witness also retains its base-line visit")
 	return {"ok": true, "code": &"ok"}
 
@@ -390,7 +395,7 @@ static func _validate_unique_strings(value: Variant, path: String, allowlist: Ar
 				and not (path == "gallery_unlocks" and is_scene_passage_id(item)):
 			return _invalid(path, "unknown ending ID")
 		seen[item] = true
-	return {"ok": true}
+	return {"ok": true, "values_by_id": seen}
 
 
 static func _default_input_mappings() -> Dictionary:
