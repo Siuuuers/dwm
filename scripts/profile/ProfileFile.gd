@@ -26,7 +26,6 @@ static func _encode_validated(profile: Dictionary) -> Dictionary:
 			standard[beat.line_id] = true
 		else:
 			extra.append([beat.line_id, beat.owning_entry_id, beat.beat_id, beat.presentation_signature])
-	# List whichever set is smaller, including old profiles with many visits and few exact witnesses.
 	var list_standard: bool = standard.size() * 2 < profile.visited_line_ids.size()
 	var listed := []
 	for line: String in profile.visited_line_ids:
