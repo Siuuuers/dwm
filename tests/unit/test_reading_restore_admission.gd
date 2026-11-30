@@ -306,8 +306,8 @@ func test_next_source_and_destination_validate_and_restore_their_exact_own_front
 func test_next_checkpoint_rejects_changed_operation_and_sequence_without_staging() -> void:
 	var initial := NEXT_FIXTURE.snapshot()
 	var base: Dictionary = initial.narrative_checkpoint
-	var plan := NEXT_FIXTURE.plan(base)
 	for change: String in ["id", "source", "phase", "sequence", "missing", "downgrade"]:
+		var plan := NEXT_FIXTURE.plan(base)
 		var snapshot := initial.duplicate(true)
 		snapshot.narrative_checkpoint = NEXT_FIXTURE.checkpoint_for(base, plan, "destination")
 		var reading: Dictionary = snapshot.narrative_checkpoint.reading_session

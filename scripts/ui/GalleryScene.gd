@@ -17,7 +17,6 @@ const STATUS_FALLBACK := {
 	"gallery.replay.start_failed": "Replay did not begin",
 	"gallery.replay.unavailable": "This replay is unavailable.",
 	"gallery.retry": "Retry",
-	"gallery.replay.unreached": "No exact presentation is recorded for replay yet.",
 	"gallery.record.unavailable": "Unavailable record",
 	"gallery.archive.unavailable": "Gallery is unavailable.",
 	"gallery.empty": "No records are filed here yet.",
@@ -449,8 +448,7 @@ func _refresh_replay_selection() -> void:
 		_set_replay_status("gallery.replay.start_failed")
 	else:
 		_retry_signature_id = ""
-		var key := "gallery.replay.playing" if _replay_owner != null and _replay_owner.is_playing() else ""
-		_set_replay_status(key if not _versions.is_empty() or not _replay_button.visible else ("gallery.replay.unreached" if _replay_owner != null else "gallery.record.unavailable"))
+		_set_replay_status("gallery.replay.playing" if _replay_owner.is_playing() else "")
 
 func _clear_replay_versions() -> void:
 	_retry_signature_id = ""

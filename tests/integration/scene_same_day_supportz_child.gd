@@ -38,15 +38,15 @@ func create_same_day_supportz() -> void:
 	await _click(_controls(host, "CheckComputer"))
 	assert_false(host.is_computer_open())
 	var before_save: Dictionary = game.capture_run_snapshot_input().duplicate(true)
-	assert_eq(typeof(before_save.desktop.board.board.board.outcome), TYPE_STRING_NAME,
-		"real reducer retains its native enum before serialization")
+	assert_eq(typeof(before_save.desktop.board.board.board.outcome), TYPE_STRING,
+		"real reducer publishes the persisted outcome before serialization")
 	var before_encoded: Dictionary = WRITER.stringify(before_save)
 	if not _ok(before_encoded): return
 	if not await _save_slot(1): return
 	var after_save: Dictionary = game.capture_run_snapshot_input()
 	assert_eq(after_save, before_save, "manual Save never mutates board, receipts or gameplay")
-	assert_eq(typeof(after_save.desktop.board.board.board.outcome), TYPE_STRING_NAME)
-	var run: Dictionary = BOARD_STATE._inspection_normalize(after_save)
+	assert_eq(typeof(after_save.desktop.board.board.board.outcome), TYPE_STRING)
+	var run: Dictionary = CanonicalJsonWriter.normalize_engine_values(after_save, true)
 	var after_encoded: Dictionary = WRITER.stringify(run)
 	if not _ok(after_encoded): return
 	assert_eq(after_encoded.value.sha256_text(), before_encoded.value.sha256_text(),
@@ -86,7 +86,7 @@ func load_same_day_supportz() -> void:
 	assert_eq(loaded.get("code"), &"scene_activation_pending", str(loaded))
 	if loaded.get("code") != &"scene_activation_pending" or not await _await_ready(): return
 	if not await _wait_line("scene.test.b", "line.scene.test.b.one"): return
-	var restored: Dictionary = BOARD_STATE._inspection_normalize(game.capture_run_snapshot_input())
+	var restored: Dictionary = CanonicalJsonWriter.normalize_engine_values(game.capture_run_snapshot_input(), true)
 	assert_eq(restored.gameplay, proof.run.gameplay, "Load preserves rewards and daily completion count")
 	assert_true(restored.command_receipts.is_empty(), "Load starts a fresh command session")
 	assert_eq(restored.desktop.consequence.shop_ledger, proof.run.desktop.consequence.shop_ledger,
@@ -118,7 +118,7 @@ func load_same_day_supportz() -> void:
 	request.expected_revision = board.revision
 	request.expected_identity.app_round_ordinal -= 1
 	assert_eq(owner.complete_round(request).get("code"), &"scene_round_source_changed", "earlier board cannot settle")
-	assert_eq(BOARD_STATE._inspection_normalize(game.capture_run_snapshot_input()), restored)
+	assert_eq(CanonicalJsonWriter.normalize_engine_values(game.capture_run_snapshot_input(), true), restored)
 	assert_eq(saves._storage.read_text("autosave.json"), disk)
 	var host: Control = get_tree().current_scene
 	var shell: Control = await _open_apps(host)

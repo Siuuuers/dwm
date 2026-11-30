@@ -68,7 +68,7 @@ func test_cold_remapped_terminal_keeps_exact_inspection_and_rejects_old_action_w
 	var saved := _settled(fixture)
 	var old_action: Dictionary = fixture._request()
 	old_action["cell_index"] = 15
-	var parsed: Dictionary = STATE._inspection_normalize(JSON.parse_string(JSON.stringify(saved)))
+	var parsed: Dictionary = CanonicalJsonWriter.normalize_engine_values(JSON.parse_string(JSON.stringify(saved)), true)
 	var mapped: Dictionary = fixture._cold_restore_paid_board(parsed, setup.day_receipt)
 	assert_false(mapped.is_empty())
 	if mapped.is_empty(): return
@@ -154,7 +154,7 @@ func test_round_and_shop_preserve_inspection_but_schedule_retires_without_forfei
 	assert_true(port.commit(closing.value.board_candidate).ok)
 
 func _canonical(value: Variant) -> String:
-	var emitted := CANONICAL.stringify(STATE._inspection_normalize(value))
+	var emitted := CANONICAL.stringify(CanonicalJsonWriter.normalize_engine_values(value, true))
 	assert_true(emitted.ok, str(emitted))
 	return str(emitted.get("value", ""))
 

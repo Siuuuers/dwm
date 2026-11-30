@@ -53,7 +53,7 @@ static func plan(checkpoint: Dictionary, completion: bool = false) -> Dictionary
 
 static func checkpoint_for(checkpoint: Dictionary, frozen_plan: Dictionary, phase: String) -> Dictionary:
 	var result := checkpoint.duplicate(true)
-	result["reading_session"] = OPERATION.project(frozen_plan, phase).value
+	result["reading_session"] = OPERATION.project_view(frozen_plan, phase).value
 	return result
 
 static func snapshot_input(snapshot_value: Dictionary) -> Dictionary:

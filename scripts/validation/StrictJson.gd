@@ -1,8 +1,8 @@
 class_name StrictJson
 extends RefCounted
 
-static func parse_object(text: String) -> Dictionary:
-	var result := _parse_value_document(text)
+static func parse_object(text: String, read_only: bool = false) -> Dictionary:
+	var result := _Parser.new(text, read_only).parse_document()
 	if not result.get("ok", false):
 		return result
 	if typeof(result["value"]) != TYPE_DICTIONARY:
@@ -13,6 +13,7 @@ static func parse_object(text: String) -> Dictionary:
 			"line": 1,
 			"column": 1,
 		}
+	if read_only: result.make_read_only()
 	return result
 
 static func _parse_value_document(text: String) -> Dictionary:
@@ -22,14 +23,16 @@ class _Parser:
 	extends RefCounted
 
 	var _text: String
+	var _read_only: bool
 	var _index := 0
 	var _line := 1
 	var _column := 1
 	var _ordinary_ascii := RegEx.create_from_string("\\G[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]+")
 	var _ascii_string_token := RegEx.create_from_string("\\G\"(?:[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]++|\\\\[\"\\\\/bfnrt])*+\"")
 
-	func _init(text: String) -> void:
+	func _init(text: String, read_only: bool = false) -> void:
 		_text = text
+		_read_only = read_only
 
 	func parse_document() -> Dictionary:
 		_skip_whitespace()
@@ -70,6 +73,7 @@ class _Parser:
 		_skip_whitespace()
 		var output := {}
 		if _consume_if(0x7D):
+			if _read_only: output.make_read_only()
 			return {"ok": true, "value": output}
 		while true:
 			if _peek() != 0x22:
@@ -90,6 +94,7 @@ class _Parser:
 			output[key] = value_result["value"]
 			_skip_whitespace()
 			if _consume_if(0x7D):
+				if _read_only: output.make_read_only()
 				return {"ok": true, "value": output}
 			if not _consume_if(0x2C):
 				return _error(&"comma_or_end_required", "Expected ',' or '}'")
@@ -101,6 +106,7 @@ class _Parser:
 		_skip_whitespace()
 		var output := []
 		if _consume_if(0x5D):
+			if _read_only: output.make_read_only()
 			return {"ok": true, "value": output}
 		while true:
 			var value_result := _parse_value()
@@ -109,6 +115,7 @@ class _Parser:
 			output.append(value_result["value"])
 			_skip_whitespace()
 			if _consume_if(0x5D):
+				if _read_only: output.make_read_only()
 				return {"ok": true, "value": output}
 			if not _consume_if(0x2C):
 				return _error(&"comma_or_end_required", "Expected ',' or ']'")

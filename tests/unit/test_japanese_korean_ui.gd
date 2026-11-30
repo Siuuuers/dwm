@@ -41,7 +41,7 @@ func test_both_catalogs_cover_all_source_ids_and_exact_placeholders() -> void:
 	assert_true(loaded.get("ok", false), str(loaded))
 	if not loaded.get("ok", false): return
 	var source: Dictionary = _message_map(loaded.value.catalogs.en)
-	for id: String in ["gallery.history.added", "gallery.history.failed", "gallery.history.uncertain", "scene.controls.apps", "scene.controls.check_computer", "scene.controls.close_computer", "scene.thought.yes", "gallery.artwork.hints", "gallery.tab.artwork", "ui.pause.back", "witnessed.self_talk.name",
+	for id: String in ["scene.controls.apps", "scene.controls.check_computer", "scene.controls.close_computer", "scene.thought.yes", "gallery.artwork.hints", "gallery.tab.artwork", "ui.pause.back", "witnessed.self_talk.name",
 		"gallery.tab.dialogue", "gallery.dialogue.empty", "gallery.dialogue.unread", "gallery.dialogue.thought",
 		"gallery.dialogue.passage", "settings.reset.dialogue_library", "settings.confirm.dialogue_library"]:
 		assert_true(source.has(id), "source catalogue includes " + id)

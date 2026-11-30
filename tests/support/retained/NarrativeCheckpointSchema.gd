@@ -1,4 +1,3 @@
-class_name NarrativeCheckpointSchema
 extends RefCounted
 
 const SCHEMA_VERSION := 1

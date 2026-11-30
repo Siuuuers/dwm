@@ -75,7 +75,7 @@ func _assert_scene_snapshot(snapshot: Dictionary, reading: Dictionary, run: Dict
 	assert_eq(snapshot.narrative_checkpoint.reading_session.position_id, reading.frontier.line_id)
 	assert_false(snapshot.narrative_checkpoint.reading_session.has("ledger"))
 	assert_eq(snapshot.narrative_checkpoint.reading_session.boundary, "line")
-	var normalized: Dictionary = DESKTOP_STATE._inspection_normalize(run)
+	var normalized: Dictionary = CanonicalJsonWriter.normalize_engine_values(run, true)
 	normalized.desktop.board.erase("command_receipts")
 	assert_false(snapshot.desktop.board.has("command_receipts"), "player snapshot omits live retry state")
 	for field: String in ["command_receipts", "applied_effect_transaction_ids", "applied_variable_transaction_ids"]:
@@ -84,11 +84,11 @@ func _assert_scene_snapshot(snapshot: Dictionary, reading: Dictionary, run: Dict
 	for key: String in normalized:
 		assert_eq(snapshot[key], normalized[key], "durable candidate matches complete live owner input: " + key)
 	assert_eq(typeof(snapshot.desktop.board.board.board.outcome), TYPE_STRING, "saved reducer outcome is JSON primitive text")
-	assert_eq(typeof(run.desktop.board.board.board.outcome), TYPE_STRING_NAME, "serialization never mutates the live reducer outcome")
+	assert_eq(typeof(run.desktop.board.board.board.outcome), TYPE_STRING, "serialization never mutates the live reducer outcome")
 
 func _assert_board_identity_admission(snapshot: Dictionary, live: Dictionary) -> void:
 	# Input admission takes primitive owner data, retaining the full live ledger.
-	var live_input: Dictionary = DESKTOP_STATE._inspection_normalize(live)
+	var live_input: Dictionary = CanonicalJsonWriter.normalize_engine_values(live, true)
 	var selected: Dictionary = SCENE_MANIFEST.scene_registration()
 	if not _ok(selected): return
 	if not _ok(RUN_SCHEMA.validate_scene(snapshot, selected.value)): return
@@ -147,7 +147,7 @@ func create_scene_desktop_first_reveal() -> void:
 	assert_eq(saves.get_latest_stable_checkpoint(), stable, "live Reveal does not advance the save journal")
 	_same_files(hashes)
 	var after: Dictionary = game.capture_run_snapshot_input()
-	assert_eq(typeof(after.desktop.board.board.board.outcome), TYPE_STRING_NAME)
+	assert_eq(typeof(after.desktop.board.board.board.outcome), TYPE_STRING)
 	assert_eq(after.gameplay.minesweeper_rounds_left, before.gameplay.minesweeper_rounds_left - 1)
 	assert_eq(after.desktop.board.phase, "ACTIVE_VISIBLE")
 	assert_false(after.desktop.board.board.board.terminal, "beginner first Reveal stays playable")
@@ -176,10 +176,10 @@ func create_scene_desktop_first_reveal() -> void:
 	assert_eq(disk.value.schema_version, 9)
 	assert_eq(disk.value.current_snapshot.snapshot, snapshot, "manual Save9 carries the complete current Run9")
 	assert_eq(game.capture_run_snapshot_input(), after, "manual serialization leaves live state untouched")
-	assert_eq(typeof(game.capture_run_snapshot_input().desktop.board.board.board.outcome), TYPE_STRING_NAME)
+	assert_eq(typeof(game.capture_run_snapshot_input().desktop.board.board.board.outcome), TYPE_STRING)
 	var proof := {"phase": "create", "process_id": OS.get_process_id(),
 		"user_dir": ProjectSettings.globalize_path("user://"), "file_hashes": _file_hashes(),
-		"run": DESKTOP_STATE._inspection_normalize(after), "profile": history, "reading_session": snapshot.narrative_checkpoint.reading_session,
+		"run": CanonicalJsonWriter.normalize_engine_values(after, true), "profile": history, "reading_session": snapshot.narrative_checkpoint.reading_session,
 		"ready_count": ready_count, "refused_writes": observed.refused_writes}
 	if not _write_json(PROOF, proof): return
 	_write_json("res://.godot/ci/scene-desktop-first-reveal-create-proof.json", proof)
@@ -225,7 +225,7 @@ func load_scene_desktop_first_reveal() -> void:
 	assert_eq(ready_count, 1)
 	assert_eq(get_tree().current_scene.scene_file_path, HOST)
 	var current_raw: Dictionary = game.capture_run_snapshot_input()
-	var current: Dictionary = DESKTOP_STATE._inspection_normalize(current_raw)
+	var current: Dictionary = CanonicalJsonWriter.normalize_engine_values(current_raw, true)
 	assert_eq(current.lifecycle.run_id, witness.run.lifecycle.run_id)
 	assert_eq(current.lifecycle.branch_id, witness.run.lifecycle.branch_id)
 	assert_eq(current.gameplay, witness.run.gameplay, "Load never charges another round")
@@ -280,7 +280,7 @@ func load_scene_desktop_first_reveal() -> void:
 	assert_eq(settled.gameplay.minesweeper_app_rounds_finished_today, 1)
 	_same_files(witness.file_hashes)
 	if not _save_live_slot(2): return
-	proof["settled"] = DESKTOP_STATE._inspection_normalize(settled)
+	proof["settled"] = CanonicalJsonWriter.normalize_engine_values(settled, true)
 	proof["settled_slot_sha256"] = FileAccess.get_sha256("user://saves/slot_2.json")
 	proof.file_hashes = _file_hashes()
 	if not _write_json(PROOF, proof): return
@@ -304,7 +304,7 @@ func load_scene_desktop_settled_result() -> void:
 	if loaded.get("code") != &"scene_activation_pending": return
 	if not await _await_ready() or not await _line_ready(): return
 	var settled_raw: Dictionary = game.capture_run_snapshot_input().duplicate(true)
-	var settled: Dictionary = DESKTOP_STATE._inspection_normalize(settled_raw)
+	var settled: Dictionary = CanonicalJsonWriter.normalize_engine_values(settled_raw, true)
 	assert_true(settled.desktop.board.settled_inspection)
 	assert_true(settled.desktop.board.command_receipts.is_empty())
 	assert_true(bootstrap._desktop_board_state.has_settled_inspection())

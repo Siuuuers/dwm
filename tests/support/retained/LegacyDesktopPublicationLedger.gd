@@ -262,4 +262,4 @@ func _adopt_canonical_texts(text: String, composed: Dictionary) -> void:
 
 
 static func _normalize_engine_text(value: Variant) -> Variant:
-	return _CANON.normalize_engine_text(value)
+	return _CANON.normalize_engine_values(value)

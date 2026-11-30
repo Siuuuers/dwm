@@ -1,6 +1,5 @@
 extends GutTest
 
-# Retained semantic fixtures exercise current playback owners, not shipped story startup.
 const REPLAY := preload("res://scripts/application/ending/GalleryReplayOwner.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 
@@ -21,6 +20,9 @@ func before_each() -> void:
 	add_child_autofree(bridge)
 	replay = REPLAY.new()
 	assert_true(replay.configure(profile,bridge).ok)
+
+func after_each() -> void:
+	await get_tree().process_frame
 
 func _alone(form: String = "alone_normal") -> Dictionary:
 	return {"entry_id":"ending.alone.normal" if form == "alone_normal" else "ending.alone.dark_mode",
@@ -176,4 +178,3 @@ func test_public_gallery_includes_reached_date_stages_without_new_ending_discove
 	assert_true(gallery.close_for_title_host())
 	assert_false(replay.is_playing())
 	assert_eq(profile.get_gallery_discovery_snapshot().value.ending_ids, ["ending.alone"])
-

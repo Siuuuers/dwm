@@ -1826,7 +1826,6 @@ func can_capture_reading_checkpoint() -> bool:
 func capture_reading_checkpoint(complete_reveal: bool = false) -> Dictionary:
 	var checkpoint := _reading_checkpoint_view(complete_reveal)
 	if not checkpoint.ok: return checkpoint
-	checkpoint.value.reading_session = _READING_SESSION.retain_scene_reading(checkpoint.value.reading_session)
 	READ_ONLY.freeze(checkpoint.value)
 	return checkpoint
 
@@ -1987,15 +1986,12 @@ func prepare_scene_reading_candidate(expanded: Dictionary, entry_contexts: Dicti
 	return {"ok": true, "value": {"candidate": candidate, "path": path}}
 
 func stage_scene_reading_restore(checkpoint: Dictionary, operation_id: String, read_only_restore: bool = false) -> Dictionary:
-	var expanded := _READING_SESSION.expanded_checkpoint_view(checkpoint) if checkpoint.is_read_only() \
-		else _READING_SESSION.expand_player_checkpoint(checkpoint)
+	var expanded := _READING_SESSION.expanded_checkpoint_view(checkpoint)
 	if not expanded.ok: return expanded
 	checkpoint = expanded.value
 	if operation_id.strip_edges().is_empty() or not _scene_stage.is_empty() \
 			or (not _scene_restore.is_empty() and not _scene_restore.get("confirmed", false)):
 		return _command_failure(&"scene_restore_staging_invalid")
-	if expanded.has("session"):
-		checkpoint.reading_session = _READING_SESSION.retain_scene_reading(checkpoint.reading_session)
 	READ_ONLY.freeze(checkpoint)
 	var checked := prepare_scene_reading_candidate(expanded)
 	if not checked.ok: return checked

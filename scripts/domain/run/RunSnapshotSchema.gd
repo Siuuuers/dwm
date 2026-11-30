@@ -189,6 +189,7 @@ static func _normalize_integral_floats(value: Variant, detach_mutable: bool = fa
 			if changed: result.assign(value)
 			for index: int in value.size():
 				var member: Variant = value[index]
+				if not (member is Dictionary or member is Array or member is float): continue
 				var normalized: Variant = _normalize_integral_floats(member, detach_mutable)
 				if not is_same(member, normalized):
 					if not changed:
@@ -202,6 +203,7 @@ static func _normalize_integral_floats(value: Variant, detach_mutable: bool = fa
 			if changed: result.merge(value)
 			for key: Variant in value:
 				var member: Variant = value[key]
+				if not (member is Dictionary or member is Array or member is float): continue
 				var normalized: Variant = _normalize_integral_floats(member, detach_mutable)
 				if not is_same(member, normalized):
 					if not changed:

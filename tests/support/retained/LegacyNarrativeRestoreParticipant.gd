@@ -1,7 +1,7 @@
 extends RefCounted
 ## Historical non-Scene checkpoints used by retained dialogue and reading diagnostics.
 
-const SCHEMA := preload("res://scripts/narrative/NarrativeCheckpointSchema.gd")
+const SCHEMA := preload("res://tests/support/retained/NarrativeCheckpointSchema.gd")
 const ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const FROZEN_RUN := preload("res://tests/support/retained/CalendarReadingCheckpoint.gd")
 

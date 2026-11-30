@@ -205,6 +205,7 @@ func reset_game() -> void:
 	contact_message_unlocks = {}
 	contact_choice_state = {}
 	contacts = _CONTACT_INVITATION_STATE.make_scene_defaults()
+	_READ_ONLY.freeze(contacts)
 	date_unlocks = {}
 	post_ending_queue = []
 	missed_invitations = []
@@ -2534,6 +2535,7 @@ func capture_scene_contact_context() -> Dictionary:
 	if not context.ok: return context
 	context.value["registration_sha256"] = _scene_snapshot_references.registration_sha256
 	context.value["contacts_sha256"] = _CONTACT_INVITATION_STATE._s_hash(contacts)
+	_READ_ONLY.freeze(context.value)
 	return context
 
 func resolve_scene_contact_facts(source_fact_ids: Array) -> Dictionary:
@@ -2621,7 +2623,6 @@ func _commit_scene_contact_owned(kind: String, subject: String, id: String, proo
 		if not _validate_scene_contact_checkpoint(candidate, boundary.value.checkpoint, "after_commit"):
 			saved = _scene_event_fatal(&"scene_contact_adoption_changed")
 		else:
-			_READ_ONLY.freeze(candidate.contacts)
 			contacts = candidate.contacts
 	_scene_contact_operation = {}
 	if not saved.get("ok", false):

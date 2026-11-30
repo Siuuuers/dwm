@@ -279,7 +279,7 @@ func install_scene_continuation(session: RefCounted, checkpoint: Dictionary, sou
 	var traversal := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 	var planned: Dictionary = source_session.scene_control_continuation_view()
 	if not planned.ok: return planned
-	var expected := traversal._scene_projection(planned.value, "destination", false)
+	var expected := traversal._scene_projection(planned.value, "destination")
 	if not traversal._same(checkpoint.get("reading_session", {}), expected):
 		return _fail(&"scene_control_candidate_invalid", "exact control departure required")
 	return _install_scene_frontier(session, checkpoint, source_token)
@@ -443,8 +443,7 @@ func _start_held_scene_target(path: String, native_index: int) -> Dictionary:
 
 static func compile_scene_programme(path: String, entry_label: String,
 		callable_labels: Array, markers: Array = []) -> Dictionary:
-	var result := _compile_scene_programme_in_registration(path, entry_label, callable_labels, markers, {})
-	return result.duplicate(true) if result.is_read_only() else result
+	return _compile_scene_programme_in_registration(path, entry_label, callable_labels, markers, {})
 
 static var _scene_runtime_programmes: Dictionary = {}
 static var _scene_runtime_bundle: Dictionary = {}
@@ -1114,8 +1113,6 @@ func prepare_reading_seek(source_frontier: Dictionary, entry_label: String,
 	_reading_seek_serial += 1
 	intent["seek_id"] = "reading-seek:%d:%d" % [get_instance_id(), _reading_seek_serial]
 	var snapshot := _caption_ledger.snapshot()
-	snapshot.captions = snapshot.captions.duplicate()
-	if snapshot.has("entry_contexts"): snapshot.entry_contexts = snapshot.entry_contexts.duplicate()
 	# The reading catalogue freezes its ordered lines and every nested row at registration.
 	_prepared_reading_seek = {"plan": intent.merged({"source": source.value.duplicate()}, true), "lines": ordered_lines,
 		"entry_label": entry_label, "indices": indices.value, "event": _caption_event,

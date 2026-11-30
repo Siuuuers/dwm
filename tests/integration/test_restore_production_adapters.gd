@@ -16,7 +16,7 @@ class Owner extends RefCounted:
 	func prepare_semantic_restore(ctx: Dictionary, _p: Dictionary) -> Dictionary:
 		return {"ok": true, "value": {"snapshot": ctx.duplicate(true)}}
 
-const NARRATIVE_SCHEMA := preload("res://scripts/narrative/NarrativeCheckpointSchema.gd")
+const NARRATIVE_SCHEMA := preload("res://tests/support/retained/NarrativeCheckpointSchema.gd")
 const NARRATIVE_FINGERPRINT := "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 

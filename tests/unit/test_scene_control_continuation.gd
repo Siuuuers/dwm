@@ -22,7 +22,7 @@ func _at_playable() -> RefCounted:
 		func(_beat: Dictionary) -> bool: return false)
 	assert_true(incoming.ok, str(incoming))
 	if not incoming.ok: return null
-	var held: Dictionary = OP.project(incoming.value, "destination")
+	var held: Dictionary = OP.project_view(incoming.value, "destination")
 	assert_true(held.ok, str(held))
 	if not held.ok: return null
 	var restored: Dictionary = session.restore(held.value, FIXTURE.B)
@@ -45,7 +45,7 @@ func test_continuation_plans_one_visible_caption_without_mutating_held_custody()
 	assert_eq(plan.destination.kind, "line")
 	assert_eq(plan.destination.caption.beat.line_id, "line.scene.test.b.two")
 	assert_eq(session.capture({}), before, "Planning cannot release control or publish into the live ledger.")
-	var projected: Dictionary = OP.project(plan, "destination")
+	var projected: Dictionary = OP.project_view(plan, "destination")
 	assert_true(projected.ok, str(projected))
 	if not projected.ok: return
 	assert_eq(projected.value.ledger.captions.size(), 1)
@@ -62,7 +62,7 @@ func test_continuation_records_the_authored_thought_on_the_same_reading_step() -
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	assert_eq(planned.value.paired_lines, {nodes[target].line_id: "line.scene.test.b.thought"})
-	var projected := OP.project(planned.value, "destination")
+	var projected := OP.project_view(planned.value, "destination")
 	assert_true(projected.ok, str(projected))
 	if not projected.ok: return
 	assert_eq(projected.value.frontier.line_id, nodes[target].line_id)
@@ -158,7 +158,7 @@ func test_ordinary_next_cannot_release_control_and_continuation_refuses_caption_
 	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
-	var projected: Dictionary = OP.project(planned.value, "destination")
+	var projected: Dictionary = OP.project_view(planned.value, "destination")
 	assert_true(projected.ok, str(projected))
 	if not projected.ok: return
 	var restored: Dictionary = session.restore(projected.value, FIXTURE.B)
@@ -192,7 +192,7 @@ func test_continuation_refuses_end_control_without_following_caption() -> void:
 	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
-	var caption: Dictionary = OP.project(planned.value, "destination")
+	var caption: Dictionary = OP.project_view(planned.value, "destination")
 	assert_true(caption.ok, str(caption))
 	if not caption.ok: return
 	assert_true(session.restore(caption.value, FIXTURE.B).ok)
@@ -200,7 +200,7 @@ func test_continuation_refuses_end_control_without_following_caption() -> void:
 		func(_beat: Dictionary) -> bool: return false)
 	assert_true(to_end.ok, str(to_end))
 	if not to_end.ok: return
-	var end: Dictionary = OP.project(to_end.value, "destination")
+	var end: Dictionary = OP.project_view(to_end.value, "destination")
 	assert_true(end.ok, str(end))
 	if not end.ok: return
 	assert_true(session.restore(end.value, FIXTURE.B).ok)

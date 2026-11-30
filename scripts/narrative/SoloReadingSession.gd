@@ -182,7 +182,7 @@ func _fork_scene_transition(plan: Dictionary) -> Dictionary:
 		var published: Dictionary = sibling.ledger.publish_caption(command_id, row.publication_id,
 			row.beat, row.occurrence_id)
 		if not published.ok: return published
-	var reading := TRAVERSAL._scene_projection(plan, "destination", false)
+	var reading := TRAVERSAL._scene_projection(plan, "destination")
 	reading.ledger.entry_contexts = sibling.ledger._entry_contexts.duplicate()
 	READ_ONLY.freeze(reading)
 	sibling.scene_index = reading.program_index
@@ -278,15 +278,6 @@ func _capture_scene(frontier: Dictionary, operation: Variant = null, detach: boo
 		"next_operation": operation}
 	return {"ok": true, "value": saved.duplicate(true) if detach else saved}
 
-static func retain_scene_reading(reading: Dictionary) -> Dictionary:
-	if reading.is_read_only(): return reading
-	var retained := reading.duplicate()
-	retained.ledger = reading.ledger.duplicate()
-	retained.ledger.captions = reading.ledger.captions.duplicate()
-	retained.ledger.entry_contexts = reading.ledger.entry_contexts.duplicate()
-	READ_ONLY.freeze(retained)
-	return retained
-
 func _story_day(entry_id: String) -> int:
 	return int(_scene_bundle.get("scene_programme", {}).get("story_days", {}).get(entry_id,
 		player_progress.get("story_day", 1)))
@@ -300,7 +291,7 @@ func mark_next_caption_as_checkpoint() -> void:
 
 static func project_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 	var projected := player_checkpoint_view(checkpoint)
-	if projected.ok: projected.value = projected.value.duplicate(true)
+	if projected.ok: READ_ONLY.freeze(projected.value)
 	return projected
 
 static func player_checkpoint_view(checkpoint: Dictionary) -> Dictionary:
@@ -436,7 +427,7 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 
 static func expand_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 	var expanded := expanded_checkpoint_view(checkpoint)
-	if expanded.ok: expanded.value = expanded.value.duplicate(true)
+	if expanded.ok: READ_ONLY.freeze(expanded.value)
 	return expanded
 
 static func expanded_checkpoint_view(checkpoint: Dictionary) -> Dictionary:
@@ -612,7 +603,8 @@ func scene_control_continuation_view() -> Dictionary:
 	var node: Dictionary = nodes[scene_index]
 	var target: int = scene_index + 1
 	if node.kind != "control" or target >= nodes.size() or nodes[target].kind != "caption": return _content_error("Cannot continue dialogue in: " + latest_entry, {"entry_id": latest_entry, "program_index": scene_index})
-	var reading := retain_scene_reading(source.value)
+	var reading: Dictionary = source.value
+	READ_ONLY.freeze(reading)
 	var candidate := ledger.fork_live()
 	if not _caption_variants_by_line.has(nodes[target].line_id):
 		return _content_error("Unregistered dialogue ID: " + nodes[target].line_id,
@@ -633,7 +625,8 @@ func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Diction
 	if family != "scene" or boundary != "line" or not is_witnessed.is_valid(): return _fail(&"reading_next_unavailable")
 	var source := _capture_scene(frontier, null, false)
 	if not source.ok: return source
-	var reading := retain_scene_reading(source.value)
+	var reading: Dictionary = source.value
+	READ_ONLY.freeze(reading)
 	var candidate := ledger.fork_live()
 	var nodes: Array = _scene_nodes[latest_entry]
 	var index: int = scene_index
@@ -769,7 +762,7 @@ func configure(document: Dictionary) -> Dictionary:
 			beats.append({"beat_id": line.beat_id, "line_id": line.line_id,
 				"owning_entry_id": row.entry_id, "presentation_signature": {
 					"content_revision": line.revision, "variant_id": line.beat_id}})
-		compiled[row.entry_id] = row.duplicate(true)
+		compiled[row.entry_id] = row
 		entries.append({"entry_id": row.entry_id})
 	var first: String = document.entries[0].entry_id
 	if not hospital and not ending and (not first.ends_with(".pre_challenge") \
@@ -984,9 +977,9 @@ func restore(saved: Dictionary, entry_id: String) -> Dictionary:
 		scene_index = saved.program_index
 		boundary = saved.boundary
 		next_operation = saved.next_operation if saved.next_operation is Dictionary else {}
-		if not next_operation.is_empty() and not next_operation.is_read_only(): next_operation = next_operation.duplicate(true)
+		READ_ONLY.freeze(next_operation)
 		player_progress = saved.get("player_progress", {})
-		if not player_progress.is_empty() and not player_progress.is_read_only(): player_progress = player_progress.duplicate(true)
+		READ_ONLY.freeze(player_progress)
 		_pending_checkpoint = player_progress.is_empty()
 		_progress_publication = _scene_publication_high_water(saved.ledger.captions) if not player_progress.is_empty() else 0
 		return {"ok": true}
@@ -998,8 +991,10 @@ func restore(saved: Dictionary, entry_id: String) -> Dictionary:
 	pre_entry_id = saved.ledger.frozen_context.get("entry_id" if family == "hospital" else "pre_entry_id")
 	latest_entry = entry_id
 	boundary = saved.boundary
-	next_operation = saved.next_operation.duplicate(true) if saved.get("next_operation") is Dictionary else {}
-	marker_frontier = saved.frontier.duplicate(true) if saved.boundary == "notification" else {}
+	next_operation = saved.next_operation if saved.get("next_operation") is Dictionary else {}
+	marker_frontier = saved.frontier if saved.boundary == "notification" else {}
+	READ_ONLY.freeze(next_operation)
+	READ_ONLY.freeze(marker_frontier)
 	return {"ok": true}
 
 func prepare_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:

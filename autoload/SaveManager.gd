@@ -1262,7 +1262,7 @@ func _parsed_document_view(text: String) -> Dictionary:
 		profile["cache_enabled"] = not disabled
 		profile["cache_hit"] = false
 	if disabled:
-		return _save_load_profile_finish(profile, STRICT_JSON.parse_object(text))
+		return _save_load_profile_finish(profile, STRICT_JSON.parse_object(text, true))
 	for index: int in _document_parse_cache.size():
 		var entry: Dictionary = _document_parse_cache[index]
 		if entry["text"] == text:
@@ -1271,7 +1271,7 @@ func _parsed_document_view(text: String) -> Dictionary:
 			if not profile.is_empty(): profile["cache_hit"] = true
 			var cached: Dictionary = entry["parsed"]
 			return _save_load_profile_finish(profile, cached)
-	var parsed := STRICT_JSON.parse_object(text)
+	var parsed := STRICT_JSON.parse_object(text, true)
 	if not parsed.get("ok", false):
 		return _save_load_profile_finish(profile, parsed)
 	var text_bytes := text.to_utf8_buffer().size()
@@ -1282,7 +1282,6 @@ func _parsed_document_view(text: String) -> Dictionary:
 		or _document_parse_cache_text_bytes + text_bytes > _PARSE_CACHE_MAX_TEXT_BYTES):
 		var oldest: Dictionary = _document_parse_cache.pop_front()
 		_document_parse_cache_text_bytes -= int(oldest["text_bytes"])
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(parsed)
 	_document_parse_cache.append({"text": text, "text_bytes": text_bytes,
 		"parsed": parsed})
 	_document_parse_cache_text_bytes += text_bytes

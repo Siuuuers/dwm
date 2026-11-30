@@ -465,7 +465,7 @@ static func _normalize_outgoing_document(value: Variant, spliced: bool) -> Varia
 
 
 static func _normalize_json_string_types(value: Variant) -> Variant:
-	return CANONICAL_JSON.normalize_engine_text(value)
+	return CANONICAL_JSON.normalize_engine_values(value)
 
 
 func _fatal_rollback(phase: String, run_id: String, raw_diagnostics: Array) -> Dictionary:

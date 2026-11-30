@@ -198,3 +198,7 @@ The production title routes New and Load into Scene. Save9 accepts `scene` as it
 GameState settles terminal board rewards from the same board it uses for Scene day renewal. The removed reward port previously cloned GameState and scanned Contacts for calendar offers. Archive readers still recognize the former signed Sylvia source receipt and its Hospital witness. The archived Sylvia fixture was captured from those former writers with the historical test issuer.
 
 The Scene writes checkpoints through SaveManager. The retired calendar consequence checkpoint backend and its transaction tests exercised the former main desktop. Current Save9 restoration still accepts and validates older pending and outbox records, including their payload hashes. The board and consequence owners publish those restored records read-only.
+
+## Older witnessed Gallery entries
+
+The Gallery still reads witnessed dating and ending entries from Profile, including their version and presentation metadata. Opening an older entry shows its record. Its former Dialogic playback and transport have been retired. The current authored Scene passage has its own registered replay and still opens from Gallery. The change preserves the stored Profile evidence and Save9 slot bytes.

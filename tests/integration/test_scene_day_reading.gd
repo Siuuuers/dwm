@@ -372,7 +372,7 @@ func test_fully_witnessed_next_stops_at_revisited_backward_caption() -> void:
 	assert_ne(plan.traversed_captions[0].publication_id, plan.destination.caption.publication_id)
 	assert_eq(session.capture(FIXTURE.frontier(session)).value, before,
 		"planning allocates only on the detached ledger and retains the live cursor")
-	var projected := OP.project(plan, "destination")
+	var projected := OP.project_view(plan, "destination")
 	assert_true(projected.ok, str(projected))
 	if not projected.ok: return
 	var restored := SESSION.new()
@@ -389,7 +389,7 @@ func test_fully_witnessed_next_stops_at_revisited_backward_caption() -> void:
 	var extended: Dictionary = plan.duplicate(true)
 	extended.path.append({"from": 1, "to": 2})
 	extended.path.append({"from": 2, "to": 1})
-	var invalid_projection := OP.project(extended, "destination")
+	var invalid_projection := OP.project_view(extended, "destination")
 	assert_true(invalid_projection.ok, "shape alone does not authorize programme traversal")
 	if invalid_projection.ok:
 		var retained: Dictionary = restored.ledger.snapshot()
@@ -411,7 +411,7 @@ func test_next_planning_is_detached_and_stops_at_registered_control() -> void:
 	assert_eq(session.ledger.snapshot(), before)
 	assert_eq(plan.value.destination.kind, "control")
 	assert_eq(plan.value.traversed_captions.size(), 1)
-	var destination := OP.project(plan.value, "destination")
+	var destination := OP.project_view(plan.value, "destination")
 	assert_true(destination.ok, str(destination))
 	if not destination.ok: return
 	assert_true(session.restore(destination.value, FIXTURE.B).ok)
@@ -430,7 +430,7 @@ func test_scene_operation_validates_the_opposite_position_for_both_phases() -> v
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	for phase: String in ["source", "destination"]:
-		var selected := OP.project(planned.value, phase)
+		var selected := OP.project_view(planned.value, phase)
 		assert_true(selected.ok, str(selected))
 		if not selected.ok: return
 		var before: Dictionary = selected.value.duplicate(true)
@@ -438,7 +438,7 @@ func test_scene_operation_validates_the_opposite_position_for_both_phases() -> v
 		assert_true(view.ok)
 		if not view.ok: return
 		assert_true(is_same(view.value.plan, selected.value.next_operation.plan))
-		var expected := OP.project(planned.value, "destination" if phase == "source" else "source")
+		var expected := OP.project_view(planned.value, "destination" if phase == "source" else "source")
 		assert_true(expected.ok, str(expected))
 		var checked := OP.validated_scene_opposite_view(selected.value, FIXTURE.A, session._scene_nodes[FIXTURE.A])
 		assert_true(checked.ok, str(checked))
@@ -465,7 +465,7 @@ func test_scene_validation_leaves_live_ledger_and_restore_installs_detached_sele
 	var original_ledger: RefCounted = session.ledger
 	var before: Dictionary = session.ledger.snapshot()
 	for phase: String in ["source", "destination"]:
-		var selected := OP.project(planned.value, phase)
+		var selected := OP.project_view(planned.value, phase)
 		assert_true(selected.ok, str(selected))
 		if not selected.ok: return
 		assert_eq(session.validate_saved(selected.value, FIXTURE.A), {"ok": true})
@@ -477,7 +477,8 @@ func test_scene_validation_leaves_live_ledger_and_restore_installs_detached_sele
 		assert_eq(restored.ledger.snapshot(), selected.value.ledger)
 		assert_eq(restored.scene_index, selected.value.program_index)
 		var installed: Dictionary = restored.ledger.snapshot()
-		selected.value.ledger.captions.clear()
+		selected.value.ledger = selected.value.ledger.duplicate()
+		selected.value.ledger.captions = []
 		assert_eq(restored.ledger.snapshot(), installed, "restore owns its detached history")
 		var allocated := restored.ledger.allocate_publication(FIXTURE.TOKEN, FIXTURE.A, "a:1")
 		assert_true(allocated.ok, str(allocated))
@@ -496,7 +497,7 @@ func test_scene_shape_rechecks_frames_and_keeps_source_suffix_publications_uniqu
 	if not planned.ok: return
 	var plan: Dictionary = planned.value
 	assert_eq(plan.traversed_captions.size(), 1)
-	assert_true(OP.project(plan, "destination").ok)
+	assert_true(OP.project_view(plan, "destination").ok)
 	var source: Dictionary = plan.source_reading.duplicate(true)
 	assert_true(OP.valid_scene_reading_shape(source))
 	var key := LEDGER.scene_frame_key("a:1", FIXTURE.A)
@@ -504,7 +505,7 @@ func test_scene_shape_rechecks_frames_and_keeps_source_suffix_publications_uniqu
 	assert_false(OP.valid_scene_reading_shape(source), "a prior call never lends frame proof to changed input")
 	var changed: Dictionary = plan.duplicate(true)
 	changed.source_reading = source
-	assert_eq(OP.project(changed, "source").code, &"reading_next_source_invalid")
+	assert_eq(OP.project_view(changed, "source").code, &"reading_next_source_invalid")
 	for location: String in ["source", "suffix", "destination"]:
 		changed = plan.duplicate(true)
 		match location:
@@ -513,8 +514,8 @@ func test_scene_shape_rechecks_frames_and_keeps_source_suffix_publications_uniqu
 			"destination": changed.destination.caption.publication_id = changed.traversed_captions[0].publication_id
 		var code := &"reading_next_source_invalid" if location == "source" else (
 			&"reading_next_sequence_invalid" if location == "suffix" else &"reading_next_destination_invalid")
-		assert_eq(OP.project(changed, "destination").code, code, location)
-	assert_true(OP.project(plan, "destination").ok, "failed calls cannot contaminate the next validation")
+		assert_eq(OP.project_view(changed, "destination").code, code, location)
+	assert_true(OP.project_view(plan, "destination").ok, "failed calls cannot contaminate the next validation")
 
 func test_forged_path_and_historical_frame_refuse_without_installation() -> void:
 	var created := FIXTURE.create_session()
@@ -528,7 +529,7 @@ func test_forged_path_and_historical_frame_refuse_without_installation() -> void
 	if not plan.ok: return
 	var forged: Dictionary = plan.value.duplicate(true)
 	forged.path[0].to = 0
-	var projected := OP.project(forged, "destination")
+	var projected := OP.project_view(forged, "destination")
 	if projected.ok: assert_false(session.validate_saved(projected.value, FIXTURE.A).ok)
 	else: assert_false(projected.ok)
 	var saved: Dictionary = session.capture(FIXTURE.frontier(session)).value

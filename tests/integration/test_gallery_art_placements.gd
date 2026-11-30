@@ -31,6 +31,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	ART.reload_placements()
+	await get_tree().process_frame
 
 func _alone(entry_id: String, form: String) -> Dictionary:
 	return {"entry_id": entry_id, "schema_version": 1,

@@ -78,8 +78,12 @@ func dispatch_physical(physical_token: String, action: String, cell_index: int,
 	return _dispatch_scene(physical_token, action, cell_index, expected_revision)
 
 func capture_reconciliation_state() -> Dictionary:
-	# An in-flight action may be assembling a new record when reconciliation starts.
-	var record := _record if _record.is_read_only() else _record.duplicate(true)
+	var record := _record
+	if not record.is_empty() and not record.is_read_only():
+		# Reconciliation restores the published board, even during preparation of the next action.
+		var published: Dictionary = _game_state.capture_dating_challenge_state()
+		if not published.ok: return published
+		record = published.value
 	var backup := {"owner_id": get_instance_id(), "record": record,
 		"admitted_command": _admitted_command, "pending_checkpoint": _pending_checkpoint,
 		"first_reveal_cell": _scene_first_reveal_cell, "reference": _history_reference.duplicate()}
@@ -94,9 +98,7 @@ func rollback_reconciliation_silent(backup: Dictionary) -> Dictionary:
 	for candidate: Dictionary in [backup.record, backup.pending_checkpoint]:
 		if not candidate.is_empty() and not _valid_record(candidate, {}):
 			return _fail(&"invalid_dating_reconciliation_backup")
-	if not READ_ONLY.is_frozen_tree(backup):
-		backup = backup.duplicate(true)
-		READ_ONLY.freeze(backup)
+	READ_ONLY.freeze(backup, true)
 	_record = backup.record
 	_admitted_command = backup.admitted_command
 	_pending_checkpoint = backup.pending_checkpoint
@@ -292,9 +294,8 @@ func configure_scene_challenges(bundle: Dictionary, authority: Object) -> Dictio
 		return _fail(&"scene_challenge_registration_invalid")
 	if _scene_authority != null:
 		return _ok({}) if _scene_authority == authority and _scene_bundle == bundle else _fail(&"scene_challenge_already_configured")
-	var prepared: Dictionary = preload("res://scripts/narrative/DialogicEntryManifest.gd").prepared_scene_contract(bundle)
-	_scene_bundle = bundle if not prepared.is_empty() else bundle.duplicate(true)
-	READ_ONLY.freeze(_scene_bundle)
+	READ_ONLY.freeze(bundle, true)
+	_scene_bundle = bundle
 	_scene_authority = authority
 	return _ok({})
 
@@ -472,10 +473,6 @@ func _scene_action(action: String, index: int, view: Dictionary) -> Dictionary:
 	if changed.ok and _record.board != null:
 		_record.phase = "terminal" if _record.board.terminal else "active"
 		_record.state = ("lost" if str(_record.board.outcome) == "exploded" else "won") if _record.board.terminal else "in_progress"
-	if changed.ok:
-		var plain: Dictionary = ENVELOPE.plain_frontier(_record)
-		if plain.ok: _record = plain.value
-		else: changed = plain
 	if not changed.ok or not _valid_record(_record, _admitted_command):
 		_record = prior
 		_first_cell_index = -1
@@ -503,9 +500,7 @@ func _scene_start(first_reveal_index: int = -1) -> Dictionary:
 		var begun: Dictionary = _generation.begin_search_at_cell(_record.spec, first_reveal_index) \
 			if first_reveal_index >= 0 and _generation.has_method("begin_search_at_cell") else _generation.begin_search(_record.spec)
 		if not begun.ok: return begun
-		var plain: Dictionary = ENVELOPE.plain_frontier(begun.value.frontier)
-		if not plain.ok: return plain
-		_record.envelope.preparation = plain.value
+		_record.envelope.preparation = CanonicalJsonWriter.normalize_engine_values(begun.value.frontier)
 		_record.envelope.forced_cell = first_reveal_index
 		_record.phase = "preparing"
 	return _ok({})
@@ -514,9 +509,7 @@ func _scene_prepare() -> Dictionary:
 	var accepted_reveal: int = int(_record.envelope.forced_cell)
 	var advanced: Dictionary = preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd").run_debug_slice(_record.envelope.preparation)
 	if not advanced.ok: return advanced
-	var plain: Dictionary = ENVELOPE.plain_frontier(advanced.value.preparation)
-	if not plain.ok: return plain
-	var frontier: Dictionary = plain.value
+	var frontier: Dictionary = CanonicalJsonWriter.normalize_engine_values(advanced.value.preparation)
 	if frontier.status == "searching":
 		_record.envelope.preparation = frontier
 		_record.phase = "preparing"

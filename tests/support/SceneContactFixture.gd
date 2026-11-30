@@ -107,7 +107,7 @@ func commit_candidate(prepared: Dictionary) -> Dictionary:
 	if not prepared.get("ok", false): return prepared
 	checkpoint_calls += 1
 	if refuse_checkpoint: return {"ok": false, "code": &"TEST.checkpoint_refused"}
-	contacts = prepared.value.candidate.duplicate(true)
+	contacts = prepared.value.candidate
 	return prepared
 
 func make_port() -> RefCounted:

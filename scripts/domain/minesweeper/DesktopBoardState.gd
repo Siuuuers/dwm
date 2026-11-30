@@ -780,7 +780,7 @@ func has_settled_inspection() -> bool:
 
 static func inspection_board_sha256(wrapper: Dictionary) -> String:
 	if not wrapper.get("board") is Dictionary or (not wrapper.get("spec") is Dictionary and not wrapper.get("paid_start_receipt") is Dictionary): return ""
-	var normalized: Dictionary = _inspection_normalize(wrapper)
+	var normalized: Dictionary = _INSPECTION_JSON.normalize_engine_values(wrapper, true)
 	var checked := _BOARD_SCHEMA.check_board(normalized.board)
 	if not checked.get("ok", false) or not bool(normalized.board.terminal): return ""
 	var emitted := _INSPECTION_JSON.stringify(normalized)
@@ -837,24 +837,6 @@ func prepare_dismiss_inspection(input: Dictionary) -> Dictionary:
 	if not identity.ok: return identity
 	if not _settled_inspection: return _fail(&"settled_inspection_required", "", {})
 	return _envelope(input, &"dismiss_inspection", _PHASE_NONE, null, null, null, null)
-
-
-static func _inspection_normalize(value: Variant) -> Variant:
-	match typeof(value):
-		TYPE_STRING_NAME:
-			return str(value)
-		TYPE_FLOAT:
-			if is_finite(value) and value == floorf(value): return int(value)
-		TYPE_ARRAY:
-			var items: Array = []
-			for item: Variant in value: items.append(_inspection_normalize(item))
-			return items
-		TYPE_DICTIONARY:
-			var fields: Dictionary = {}
-			for key: Variant in value: fields[key] = _inspection_normalize(value[key])
-			return fields
-	return value
-
 
 
 func _scene_candidate_snapshot(candidate: Dictionary) -> Dictionary:

@@ -58,22 +58,17 @@ func test_canonical_scene_registration_reuses_manifest_identity_through_authoriz
 	assert_true(is_same(authority.received, selected.bundle))
 	assert_true(authority.received.is_read_only())
 
-func test_mutable_scene_registration_is_detached_once_and_published_read_only() -> void:
-	var original: Dictionary = f.authority.bundle.duplicate(true)
+func test_scene_registration_is_published_once_to_the_authority() -> void:
+	var supplied: Dictionary = f.authority.bundle.duplicate(true)
 	var authority := RegistrationAuthority.new()
 	authority.command = f.command.duplicate(true)
-	authority.bundle = original.duplicate(true)
+	authority.bundle = supplied
 	f.authority = authority
 	assert_true(f.recreate_owner().ok)
-	var supplied: Dictionary = authority.bundle
-	assert_false(is_same(f.owner._scene_bundle, supplied))
-	supplied.entry_manifest.TEST = "updated caller copy"
-	authority.bundle = original.duplicate(true)
 	assert_true(f.owner._scene_authorize(f.command).ok)
-	assert_eq(authority.received, original)
-	assert_true(is_same(authority.received, f.owner._scene_bundle))
-	assert_true(authority.received.is_read_only())
-	assert_true(authority.received.entry_manifest.is_read_only())
+	assert_same(authority.received, supplied)
+	assert_true(supplied.is_read_only())
+	assert_true(supplied.entry_manifest.is_read_only())
 
 func test_never_started_is_validated_absence_and_closed_occurrence_cannot_reenter() -> void:
 	assert_true(f.begin().ok)

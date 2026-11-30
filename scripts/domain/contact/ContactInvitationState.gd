@@ -1,6 +1,8 @@
 class_name ContactInvitationState
 extends RefCounted
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
+
 
 const FRIEND_IDS: Array[String] = ["priscilla", "lavinia", "sylvia"]
 const _CANONICAL_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
@@ -152,6 +154,9 @@ static func _s_prepare(state: Dictionary, kind: String, request: Dictionary, com
 	if not registered.get("ok", false): return registered
 	var valid := _s_validate_state(state, context.registration_sha256, issuer, registered.value)
 	if not valid.get("ok", false): return valid
+	if not READ_ONLY.is_frozen_tree(state):
+		state = state.duplicate(true)
+		READ_ONLY.freeze(state)
 	if state.transaction_receipts.has(command_id):
 		var verified := _s_verify(context, command_id, proof, context.registration_sha256, issuer)
 		if not verified.get("ok", false): return verified
@@ -160,9 +165,9 @@ static func _s_prepare(state: Dictionary, kind: String, request: Dictionary, com
 			return _s_fail("scene_contact_command_conflict")
 		for key: String in request:
 			if not prior.result.has(key) or not _s_equal(prior.result[key], request[key]): return _s_fail("scene_contact_command_conflict")
-		return _ok(state.duplicate(true), [], prior.duplicate(true))
-	var receipt := {"kind": kind, "transaction_id": command_id, "command_issuer_receipt": proof.duplicate(true),
-		"context": context.duplicate(true), "definitions_sha256": registered.value.definitions_sha256,
+		return _ok(state, [], prior)
+	var receipt := {"kind": kind, "transaction_id": command_id, "command_issuer_receipt": proof.duplicate(),
+		"context": context if READ_ONLY.is_frozen_tree(context) else context.duplicate(true), "definitions_sha256": registered.value.definitions_sha256,
 		"registration_sha256": context.registration_sha256, "source_fact_ids": [], "result": request}
 	return _s_apply(state, receipt, registered.value, context.registration_sha256, issuer, true)
 
@@ -174,12 +179,9 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 	if not receipt.result is Dictionary or (preparing and receipt.context.contacts_sha256 != _s_hash(state)):
 		return _s_fail("scene_contact_context_stale")
 	var candidate := state
-	var share_history := preparing and preload("res://scripts/domain/ReadOnlyData.gd").is_frozen_tree(state)
-	if share_history:
+	if preparing:
 		candidate = state.duplicate()
 		candidate.transaction_receipts = state.transaction_receipts.duplicate()
-	elif preparing:
-		candidate = state.duplicate(true)
 	var result := {}
 	var source_facts: Array = []
 	var batch: Array = []
@@ -210,7 +212,7 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 						source_facts.append(fact)
 			if ids.is_empty(): return _s_fail("scene_contact_nothing_to_read")
 			result = {"friend_id": friend, "message_ids": ids, "through_sequence": through}
-			if share_history: candidate.read_watermarks = state.read_watermarks.duplicate()
+			if preparing: candidate.read_watermarks = state.read_watermarks.duplicate()
 			candidate.read_watermarks[friend] = through
 		"scene_reply":
 			if not _s_id(input.get("reply_id")) or not definitions.replies.has(input.reply_id) \
@@ -240,7 +242,7 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 			if prior.source_fact_ids.has(fact): return _s_fail("scene_contact_fact_multiply_owned")
 	if not preparing and (not _s_equal(result, receipt.result) or not _s_equal(source_facts, receipt.source_fact_ids)):
 		return _s_fail("scene_contact_result_mismatch")
-	if share_history and not batch.is_empty():
+	if preparing and not batch.is_empty():
 		var friend: String = batch[0].friend_id
 		candidate.messages = state.messages.duplicate()
 		candidate.messages[friend] = state.messages[friend].duplicate()
@@ -251,7 +253,9 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 		receipt.result = result
 		receipt.source_fact_ids = source_facts
 	candidate.transaction_receipts[command] = receipt
-	return _ok(candidate, batch, receipt.duplicate(true)) if preparing else {"ok": true}
+	if not preparing: return {"ok": true}
+	READ_ONLY.freeze(candidate)
+	return _ok(candidate, batch, receipt)
 
 static func validate_scene_facts(state: Dictionary, source_fact_ids: Array,
 		registration_sha256: String, identity_issuer: Object) -> Dictionary:

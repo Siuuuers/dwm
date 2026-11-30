@@ -115,7 +115,7 @@ func test_dismissal_checkpoint_keeps_audio_accepted_by_cold_real_audio_and_board
 	if not dismissed.ok: return
 	assert_eq(checkpoint.disk.desktop.board.phase, "NONE")
 	assert_eq(checkpoint.disk.audio_context, expected)
-	var parsed: Dictionary = BOARD._inspection_normalize(JSON.parse_string(JSON.stringify(checkpoint.disk)))
+	var parsed: Dictionary = CanonicalJsonWriter.normalize_engine_values(JSON.parse_string(JSON.stringify(checkpoint.disk)), true)
 	var cold_audio := _audio()
 	var audio_participant := AUDIO_RESTORE.new(cold_audio._manager)
 	var audio_plan: Dictionary = audio_participant.prepare({"preferences": PROFILE.make_defaults().preferences,

@@ -28,17 +28,12 @@ static func encode_plan(plan: Dictionary, version: int) -> Dictionary:
 	var encoded := JSON_WRITER.stringify(plan)
 	return encoded if encoded.ok else _fail(&"reading_next_plan_invalid")
 
-static func project(plan: Dictionary, phase: String) -> Dictionary:
-	var projected := project_view(plan, phase)
-	if projected.ok: projected.value = projected.value.duplicate(true)
-	return projected
-
 static func project_view(plan: Dictionary, phase: String) -> Dictionary:
 	var made := _operation_view(plan, phase)
 	if not made.ok: return made
 	var reading: Dictionary
 	match made.value.schema_version:
-		3: reading = _scene_projection(plan, phase, false)
+		3: reading = _scene_projection(plan, phase)
 		2: reading = _marker_projection_view(plan, phase)
 		_:
 			reading = solo_projection_view(plan, phase)
@@ -364,7 +359,7 @@ static func _validate_scene_plan_shape(plan: Dictionary) -> Dictionary:
 	elif target.caption != null: return _fail(&"reading_next_destination_invalid")
 	return {"ok": true}
 
-static func _scene_projection(plan: Dictionary, phase: String, detach_destination: bool = true) -> Dictionary:
+static func _scene_projection(plan: Dictionary, phase: String) -> Dictionary:
 	if phase == "source": return plan.source_reading
 	var result: Dictionary = plan.source_reading.duplicate()
 	result.ledger = result.ledger.duplicate()
@@ -383,9 +378,8 @@ static func _scene_projection(plan: Dictionary, phase: String, detach_destinatio
 			result.boundary = "between_entries"
 			result.frontier = {}
 	result.ledger.captions = [] if captions.is_empty() else [captions.back()]
-	if detach_destination: result = result.duplicate(true)
 	if result.has("player_progress") and (not plan.traversed_captions.is_empty() or plan.destination.kind == "line"):
-		if not detach_destination: result.player_progress = writable_player_progress(result.player_progress)
+		result.player_progress = writable_player_progress(result.player_progress)
 		for row: Dictionary in plan.traversed_captions:
 			append_player_caption(result.player_progress, row.beat.owning_entry_id, row.beat.line_id,
 				result.player_progress.story_day)
@@ -443,7 +437,7 @@ static func _validate_scene_operation(reading: Dictionary, entry_id: String) -> 
 	var made := _operation_view(operation.plan, operation.phase, 3)
 	if not made.ok: return made
 	if not operation.operation_id is String or operation.operation_id != made.value.operation_id or operation.plan.entry_id != entry_id: return _fail(&"reading_next_operation_mismatch")
-	var expected: Dictionary = _scene_projection(operation.plan, operation.phase, false)
+	var expected: Dictionary = _scene_projection(operation.plan, operation.phase)
 	if not _same(without_operation_view(reading), expected): return _fail(&"reading_next_projection_mismatch")
 	return made
 
@@ -455,7 +449,7 @@ static func validated_scene_opposite_view(reading: Dictionary, entry_id: String,
 	var path := _validate_scene_path(plan, nodes)
 	if not path.ok: return path
 	var phase := "destination" if operation.phase == "source" else "source"
-	return {"ok": true, "value": _scene_projection(plan, phase, false)}
+	return {"ok": true, "value": _scene_projection(plan, phase)}
 
 static func finish_scene_plan(plan: Dictionary, nodes: Array) -> Dictionary:
 	var checked := _validate_scene_plan_shape(plan)

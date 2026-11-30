@@ -9,7 +9,7 @@ const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd
 
 const PARTICIPANT := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd")
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
-const SCHEMA := preload("res://scripts/narrative/NarrativeCheckpointSchema.gd")
+const SCHEMA := preload("res://tests/support/retained/NarrativeCheckpointSchema.gd")
 
 const FINGERPRINT := "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 

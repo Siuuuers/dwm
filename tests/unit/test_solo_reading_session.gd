@@ -39,12 +39,13 @@ func test_next_plan_is_pure_and_stops_before_first_exact_unseen_variant() -> voi
 	assert_true(source_view.ok)
 	assert_same(source_view.value.next_operation.plan, planned.value)
 	assert_same(source_view.value.ledger, planned.value.source_ledger)
-	var projected: Dictionary = NEXT.project(planned.value, "destination")
+	var projected: Dictionary = NEXT.project_view(planned.value, "destination")
 	var restored := _session()
 	assert_true(restored.restore(projected.value, PRE).ok)
 	assert_eq(restored.project(projected.value.frontier).value.captions.size(), 2)
 	assert_eq(restored.capture(projected.value.frontier).value, projected.value)
-	projected.value.ledger.captions.back().beat.presentation_signature.clear()
+	assert_same(projected.value.ledger.captions.back().beat, planned.value.destination.caption.beat)
+	assert_true(projected.value.ledger.captions.back().beat.presentation_signature.is_read_only())
 	assert_false(planned.value.destination.caption.beat.presentation_signature.is_empty())
 	assert_eq(projected.value.next_operation.plan, planned.value)
 
@@ -58,12 +59,12 @@ func test_next_completion_retains_exact_source_and_destination_then_retires_at_n
 	assert_eq(planned.value.destination, {"kind": "completion", "caption": null})
 	assert_eq(planned.value.traversed_captions.size(), 1)
 	for phase: String in ["source", "destination"]:
-		var projected: Dictionary = NEXT.project(planned.value, phase)
+		var projected: Dictionary = NEXT.project_view(planned.value, phase)
 		var restored := _session()
 		assert_true(restored.restore(projected.value, PRE).ok, phase)
 		assert_eq(restored.capture(projected.value.frontier).value, projected.value)
 		assert_eq(restored.ledger.snapshot().captions.size(), 1 if phase == "source" else 2)
-	var destination: Dictionary = NEXT.project(planned.value, "destination").value
+	var destination: Dictionary = NEXT.project_view(planned.value, "destination").value
 	var completed := _session()
 	assert_true(completed.restore(destination, PRE).ok)
 	completed.completed(PRE)
@@ -81,7 +82,7 @@ func test_next_source_record_rejects_future_variant_tampering_even_with_recomput
 	var planned: Dictionary = session.prepare_next(frontier, func(_variant: Dictionary) -> bool: return true)
 	var plan: Dictionary = planned.value.duplicate(true)
 	plan.traversed_captions[0].beat.presentation_signature.content_revision = "forged"
-	var changed: Dictionary = NEXT.project(plan, "source")
+	var changed: Dictionary = NEXT.project_view(plan, "source")
 	assert_true(changed.ok, "structural schema cannot substitute for actual authored registration")
 	var before: Dictionary = session.capture(frontier).value
 	assert_false(session.restore(changed.value, PRE).ok)

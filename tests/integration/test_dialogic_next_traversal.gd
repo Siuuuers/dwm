@@ -142,9 +142,7 @@ func test_catalogue_registration_keeps_authored_order_and_owns_its_lines() -> vo
 	assert_eq(registered.catalogue.values(), _document.entries)
 	assert_true(session.begin("independent", PRE).ok)
 	assert_null(registered.ledger)
-	var original: String = registered.catalogue[PRE].lines[0].text
-	_document.entries[0].lines[0].text = original + " edited"
-	assert_eq(registered.catalogue[PRE].lines[0].text, original)
+	assert_true(registered.catalogue[PRE].lines[0].is_read_only())
 
 func _activate(document: Dictionary = {}) -> RefCounted:
 	var selected := _document if document.is_empty() else document

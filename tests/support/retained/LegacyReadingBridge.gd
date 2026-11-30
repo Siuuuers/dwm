@@ -283,6 +283,13 @@ func start_timeline_id(timeline_id: String, context: Dictionary = {}) -> Diction
 		var fail := {"ok": false, "reason": "dialogic_missing", "timeline_id": timeline_id, "message": MISSING_DIALOGIC_MESSAGE}
 		emit_signal("timeline_failed", fail)
 		return fail
+	if timeline_id == "hospital.faint" and context.has("presentation"):
+		var frozen := HOSPITAL_CONTEXT.validate(context)
+		if not frozen.get("ok", false): return frozen
+		var semantic_id: String = str(context.presentation.fields.entry_id)
+		var located := _resolve_entry_for_playback(semantic_id, -1)
+		if not located.get("ok", false): return located
+		return _start_at_path(timeline_id, str(located.value.path), context, str(located.value.label))
 	var located: Dictionary = _catalog.get_path_for_id(timeline_id)
 	if not located.get("ok", false):
 		var fail2 := {"ok": false, "reason": "unknown_timeline_id", "timeline_id": timeline_id}
@@ -309,6 +316,15 @@ func _start_at_path(timeline_id: String, path: String, context: Dictionary, labe
 		var fail := {"ok": false, "reason": "dialogic_missing", "path": path, "message": MISSING_DIALOGIC_MESSAGE}
 		emit_signal("timeline_failed", fail)
 		return fail
+	var caption_styles: Object = null
+	var witnessed_hospital := timeline_id == "hospital.faint"
+	if witnessed_hospital:
+		if dialogic.has_method("get_subsystem"):
+			caption_styles = dialogic.get_subsystem("Styles")
+		if caption_styles == null or not caption_styles.has_method("load_style"):
+			var fail := {"ok": false, "reason": "dialogic_style_unavailable", "timeline_id": timeline_id}
+			emit_signal("timeline_failed", fail)
+			return fail
 	var bound := _ensure_runtime_adapter(dialogic)
 	if not bound.get("ok", false):
 		timeline_failed.emit(bound)
@@ -317,6 +333,11 @@ func _start_at_path(timeline_id: String, path: String, context: Dictionary, labe
 		return {"ok": false, "reason": "dialogic_runtime_mismatch", "timeline_id": timeline_id}
 	if has_active_playback():
 		return {"ok": false, "reason": "narrative_playback_active", "timeline_id": timeline_id}
+	if witnessed_hospital and context.has("presentation"):
+		var frozen := HOSPITAL_CONTEXT.validate(context)
+		if not frozen.get("ok", false): return frozen
+		var installed: Dictionary = _runtime_adapter.install_frozen_presentation(context.presentation)
+		if not installed.get("ok", false): return installed
 	var before := {"id": _current_timeline_id, "context": _current_timeline_context}
 	_ordinary_speech_counter += 1
 	_start_in_progress = true
@@ -331,6 +352,7 @@ func _start_at_path(timeline_id: String, path: String, context: Dictionary, labe
 	var started: Dictionary = _start_with_scene_art(path, label)
 	_start_in_progress = false
 	if not started.get("ok", false):
+		if witnessed_hospital and context.has("presentation"): _runtime_adapter.release_frozen_presentation()
 		_ordinary_playback = {}
 		scene_art_changed.emit()
 		_current_timeline_id = before.id
@@ -794,3 +816,12 @@ func capture_reading_checkpoint(complete_reveal: bool = false) -> Dictionary:
 	var captured := _reading_checkpoint_view(complete_reveal)
 	if captured.ok: captured.value = captured.value.duplicate(true)
 	return captured
+
+
+func _prepare_scene_art() -> void:
+	var entry_id: String = get_current_scene_art().entry_id
+	if entry_id == "hospital.faint" or entry_id.begins_with("hospital.faint."):
+		scene_art_changed.emit()
+		_prepare_witnessed_style()
+	else:
+		super._prepare_scene_art()

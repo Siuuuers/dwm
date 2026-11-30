@@ -180,15 +180,17 @@ static func _utf8_less(left: String, right: String) -> bool:
 			return left_bytes[index] < right_bytes[index]
 	return left_bytes.size() < right_bytes.size()
 
-static func normalize_engine_text(value: Variant) -> Variant:
+static func normalize_engine_values(value: Variant, integral_floats: bool = false) -> Variant:
 	match typeof(value):
 		TYPE_STRING_NAME: return String(value)
+		TYPE_FLOAT:
+			if integral_floats and is_finite(value) and value == floorf(value): return int(value)
 		TYPE_ARRAY:
 			var source_array: Array = value
 			var array: Variant = null
 			for index: int in source_array.size():
 				var element: Variant = source_array[index]
-				var normalized_element: Variant = normalize_engine_text(element)
+				var normalized_element: Variant = normalize_engine_values(element, integral_floats)
 				if array == null and not is_same(normalized_element, element):
 					array = []
 					for prior: int in index:
@@ -202,7 +204,7 @@ static func normalize_engine_text(value: Variant) -> Variant:
 			for raw_key: Variant in source_dictionary:
 				var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
 				var member: Variant = source_dictionary[raw_key]
-				var normalized_member: Variant = normalize_engine_text(member)
+				var normalized_member: Variant = normalize_engine_values(member, integral_floats)
 				if dictionary == null and (not is_same(key, raw_key) or not is_same(normalized_member, member)):
 					dictionary = {}
 					var copied := 0

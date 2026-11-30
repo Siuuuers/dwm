@@ -138,9 +138,9 @@ func test_compact_completion_projection_preserves_position_and_detaches_history(
 	assert_true(restored.restore_player(projected.value.reading_session, FIXTURE.A).ok)
 	assert_eq(restored.boundary, "between_entries")
 	assert_eq(restored.scene_index, session.scene_index)
-	projected.value.reading_session.captions[0].line_id = "changed.caption"
-	projected.value.reading_session.history_sections[0].last_line_id = "changed.history"
-	assert_eq(compact.value, before, "completion projection is detached")
+	assert_true(projected.value.reading_session.captions[0].is_read_only())
+	assert_true(projected.value.reading_session.history_sections[0].is_read_only())
+	assert_eq(compact.value, before)
 
 func test_deleted_saved_line_resumes_at_reached_checkpoint_without_mutating_save() -> void:
 	_install(_source())
