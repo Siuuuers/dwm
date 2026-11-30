@@ -58,7 +58,7 @@ static func validated_operation_view(reading: Dictionary, entry_id: String) -> D
 	if not made.ok: return made
 	if operation != made.value or operation.plan.entry_id != entry_id:
 		return _fail(&"reading_next_operation_mismatch")
-	if without_operation_view(reading) != solo_projection_view(operation.plan, operation.phase):
+	if not _same(without_operation_view(reading), solo_projection_view(operation.plan, operation.phase)):
 		return _fail(&"reading_next_projection_mismatch")
 	return made
 
@@ -223,9 +223,10 @@ static func _validate_marker_plan(plan: Dictionary) -> Dictionary:
 static func _marker_projection_view(plan: Dictionary, phase: String) -> Dictionary:
 	if phase == "source": return plan.source_reading
 	var result: Dictionary = plan.source_reading.duplicate()
-	result.ledger = result.ledger.duplicate()
-	result.ledger.captions = result.ledger.captions + plan.traversed_captions
 	var target: Dictionary = plan.destination
+	if target.kind == "line" or not plan.traversed_captions.is_empty():
+		result.ledger = result.ledger.duplicate()
+		result.ledger.captions = result.ledger.captions + plan.traversed_captions
 	match target.kind:
 		"line":
 			result.ledger.captions.append(target.caption)
@@ -420,21 +421,24 @@ static func writable_player_progress(progress: Dictionary) -> Dictionary:
 	var result := progress.duplicate()
 	if not result.is_empty():
 		result.history_sections = progress.history_sections.duplicate()
-		result.history_sections[-1] = result.history_sections.back().duplicate()
 	return result
 
 static func append_player_caption(progress: Dictionary, entry_id: String, line_id: String,
 		day: int, major: bool = false) -> void:
-	var anchor := {"entry_id": entry_id, "line_id": line_id}
-	var block := {"checkpoint_id": line_id, "last_line_id": line_id}
 	if progress.is_empty():
-		progress.merge({"story_day": day, "recovery_anchor": anchor, "history_sections": [block]})
-	elif (major or day > progress.story_day) and progress.recovery_anchor != anchor:
-		progress.recovery_anchor = anchor
-		progress.history_sections.append(block)
-		if progress.history_sections.size() > 3: progress.history_sections.pop_front()
+		progress.merge({"story_day": day, "recovery_anchor": {"entry_id": entry_id, "line_id": line_id},
+			"history_sections": [{"checkpoint_id": line_id, "last_line_id": line_id}]})
+		return
+	if major or day > progress.story_day:
+		var anchor := {"entry_id": entry_id, "line_id": line_id}
+		if progress.recovery_anchor != anchor:
+			progress.recovery_anchor = anchor
+			progress.history_sections.append({"checkpoint_id": line_id, "last_line_id": line_id})
+			if progress.history_sections.size() > 3: progress.history_sections.pop_front()
 	progress.story_day = maxi(progress.story_day, day)
-	progress.history_sections.back().last_line_id = line_id
+	var tail: Dictionary = progress.history_sections.back()
+	if tail.last_line_id != line_id:
+		progress.history_sections[-1] = {"checkpoint_id": tail.checkpoint_id, "last_line_id": line_id}
 
 static func _validate_scene_operation(reading: Dictionary, entry_id: String) -> Dictionary:
 	if not valid_scene_reading_shape(reading) or not reading.next_operation is Dictionary: return _fail(&"reading_next_operation_invalid")

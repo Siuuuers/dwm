@@ -32,7 +32,7 @@ func test_entry_program_shares_registered_lines_and_applies_session_text() -> vo
 	var original := session.entry_program("Day1")
 	assert_true(is_same(original.value, registered))
 	var line: Dictionary = registered.lines[0]
-	session._scene_text_by_entry["Day1"] = {line.line_id: "Session text"}
+	session._scene_programmes["Day1"] = {"text_by_line": {line.line_id: "Session text"}}
 	var changed := session.entry_program("Day1")
 	assert_eq(changed.value.lines[0].text, "Session text")
 	assert_ne(line.get("text"), "Session text")
@@ -141,7 +141,7 @@ func test_long_live_session_retains_one_caption_and_one_context() -> void:
 		assert_true(session.ledger.publish_line(session.command_id, allocated.value, "Day1", "line.Day1.one", session.scene_occurrence).ok)
 		assert_true(session.capture(_frontier(session)).ok)
 		assert_eq(session.ledger._sequence.size(), 1)
-		assert_eq(session.ledger._published.size(), 1)
+		assert_true(session.ledger._published.is_empty())
 		assert_eq(session.ledger._entry_contexts.size(), 1)
 	var current: Dictionary = session.capture(_frontier(session)).value
 	assert_lte(JSON.stringify(current).length(), JSON.stringify(initial).length() + 20)

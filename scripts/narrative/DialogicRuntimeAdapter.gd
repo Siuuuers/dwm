@@ -393,7 +393,7 @@ func project_scene_control_frontier(session: RefCounted, include_identity: bool 
 			or not can_capture_reading_frontier() \
 			or _dialogic.Inputs.auto_skip.enabled or _dialogic.Inputs.auto_advance.is_enabled():
 		return _fail(&"scene_restore_control_changed", "")
-	var nodes: Array = session._scene_nodes.get(session.latest_entry, [])
+	var nodes: Array = session._scene_programmes.get(session.latest_entry, {}).get("nodes", [])
 	var index: int = session.scene_index
 	var marker: Dictionary = _scene_control_restore.marker
 	if index < 1 or index >= nodes.size() or nodes[index].kind != "control" \
@@ -547,6 +547,7 @@ static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: 
 	var label_nodes := {}
 	var marker_labels := {}
 	var text_by_line := {}
+	var thoughts := {}
 	var thought_pending := false
 	var pair_caption_index := -1
 	var clear_pending := false
@@ -623,6 +624,7 @@ static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: 
 				if pair_caption_index < 0 or pair_caption_index != nodes.size() - 1 or nodes.back().kind != "caption" or nodes.back().has("self_talk") or clear_pending:
 					return {"ok": false, "code": &"scene_self_talk_without_caption", "line": source_line}
 				nodes.back()["self_talk"] = {"line_id": line_id, "text": prose, "native_index": index}
+				thoughts[nodes.back().line_id] = nodes.back().self_talk
 				thought_pending = false
 				pair_caption_index = -1
 				continue
@@ -697,7 +699,7 @@ static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: 
 	var encoded := SCENE_JSON.stringify(events)
 	if not encoded.ok: return encoded
 	return {"ok": true, "value": {"events": events, "nodes": nodes, "label_nodes": label_nodes, "text_by_line": text_by_line,
-		"native_indices": native_indices, "content_sha256": text.sha256_text(),
+		"native_indices": native_indices, "thoughts": thoughts, "content_sha256": text.sha256_text(),
 		"program_sha256": str(encoded.value).sha256_text()}}
 
 static func _parse_scene_presentation_command(comment: String) -> Dictionary:

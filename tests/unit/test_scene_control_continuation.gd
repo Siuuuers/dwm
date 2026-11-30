@@ -55,9 +55,9 @@ func test_continuation_records_the_authored_thought_on_the_same_reading_step() -
 	var session := _at_playable()
 	if session == null: return
 	var target: int = session.scene_index + 1
-	var nodes: Array = session._scene_nodes[FIXTURE.B].duplicate(true)
+	var nodes: Array = session._scene_programmes[FIXTURE.B].nodes.duplicate(true)
 	nodes[target]["self_talk"] = {"line_id": "line.scene.test.b.thought"}
-	session._scene_nodes[FIXTURE.B] = nodes
+	session._scene_programmes[FIXTURE.B] = session._scene_programmes[FIXTURE.B].merged({"nodes": nodes}, true)
 	var planned: Dictionary = session.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
@@ -133,7 +133,7 @@ func test_live_entry_fork_admission_keeps_source_progress_and_history_detached()
 	var fork: RefCounted = source._fork_scene_live()
 	assert_eq(fork.capture({}), before)
 	assert_same(fork.player_progress, source.player_progress)
-	assert_same(fork._scene_nodes, source._scene_nodes)
+	assert_same(fork._scene_programmes, source._scene_programmes)
 	assert_true(fork.player_progress.is_read_only())
 	assert_false(is_same(fork.ledger, source.ledger))
 	fork.mark_next_caption_as_checkpoint()
@@ -143,8 +143,8 @@ func test_live_entry_fork_admission_keeps_source_progress_and_history_detached()
 	var captured: Dictionary = fork.capture(FIXTURE.frontier(fork))
 	assert_true(captured.ok, str(captured))
 	assert_eq(fork.latest_entry, FIXTURE.A)
-	assert_true(fork._scene_nodes.has(FIXTURE.A))
-	assert_false(source._scene_nodes.has(FIXTURE.A))
+	assert_true(fork._scene_programmes.has(FIXTURE.A))
+	assert_false(source._scene_programmes.has(FIXTURE.A))
 	assert_eq(fork.scene_occurrence, "fork:next-entry")
 	assert_false(is_same(fork.player_progress, source.player_progress))
 	assert_eq(captured.value.player_progress.recovery_anchor.entry_id, FIXTURE.A)
@@ -178,7 +178,7 @@ func test_continuation_cannot_skip_second_caption_to_end_control() -> void:
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	var forged: Dictionary = planned.value.duplicate(true)
-	var nodes: Array = session._scene_nodes[FIXTURE.B]
+	var nodes: Array = session._scene_programmes[FIXTURE.B].nodes
 	var second: int = forged.destination.program_index
 	var end: int = nodes[second].next
 	assert_eq(nodes[end].kind, "control")

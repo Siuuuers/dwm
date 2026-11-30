@@ -177,7 +177,7 @@ func allocate_publication(session_token: String, entry_id: String, occurrence_id
 	if _publication_serial == 9223372036854775807: return _fail(&"caption_publication_exhausted")
 	_publication_serial += 1
 	var publication_id := "caption:%d" % _publication_serial
-	while _published.has(publication_id):
+	while not _scene and _published.has(publication_id):
 		if _publication_serial == 9223372036854775807: return _fail(&"caption_publication_exhausted")
 		_publication_serial += 1
 		publication_id = "caption:%d" % _publication_serial
@@ -217,12 +217,16 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 	if publication_id.strip_edges().is_empty(): return _fail(&"caption_publication_invalid")
 	var admitted: Variant = _registered.get(beat.get("beat_id"))
 	if not is_same(admitted, beat) and not REGISTRY.valid_beat(beat): return _fail(&"caption_registration_invalid")
-	if _published.has(publication_id):
-		var previous: Dictionary = _published[publication_id]
-		if previous.beat != beat: return _fail(&"caption_publication_conflict")
-		if str(previous.get("occurrence_id", "")) != occurrence_id:
+	var ordinal: int = -1
+	if _scene:
+		if not _sequence.is_empty() and _sequence[0].publication_id == publication_id: ordinal = 0
+	else:
+		ordinal = _published.get(publication_id, -1)
+	if ordinal >= 0:
+		var previous := _sequence[ordinal]
+		if previous.beat != beat or str(previous.get("occurrence_id", "")) != occurrence_id:
 			return _fail(&"caption_publication_conflict")
-		return {"ok": true, "value": {"duplicate": true, "ordinal": previous.ordinal}}
+		return {"ok": true, "value": {"duplicate": true, "ordinal": ordinal}}
 	if _scene and not _sequence.is_empty() and publication_id.begins_with("caption:"):
 		var previous_id: String = _sequence.back().publication_id
 		if previous_id.begins_with("caption:") and publication_id.trim_prefix("caption:").is_valid_int() \
@@ -234,23 +238,19 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 	var session := check_session_view(session_token, beat.owning_entry_id, occurrence_id)
 	if not session.ok: return session
 	var row := {"publication_id": publication_id, "beat": admitted}
-	var publication := {"beat": admitted, "ordinal": 0 if _scene else _sequence.size()}
-	if _scene:
-		row["occurrence_id"] = occurrence_id
-		publication["occurrence_id"] = occurrence_id
+	if _scene: row["occurrence_id"] = occurrence_id
 	row.make_read_only()
-	publication.make_read_only()
 	if _scene:
-		_sequence = []
-		_published = {}
+		_sequence = [row]
 		if _entry_contexts.size() > 1:
 			_entry_contexts = {scene_frame_key(occurrence_id, beat.owning_entry_id): session.value}
-	if _scene and publication_id.begins_with("caption:") and publication_id.trim_prefix("caption:").is_valid_int():
-		_publication_serial = maxi(_publication_serial, int(publication_id.trim_prefix("caption:")))
-	if _sequence.is_read_only(): _sequence = _sequence.duplicate()
-	_sequence.append(row)
-	if _published.is_read_only(): _published = _published.duplicate()
-	_published[publication_id] = publication
+		if publication_id.begins_with("caption:") and publication_id.trim_prefix("caption:").is_valid_int():
+			_publication_serial = maxi(_publication_serial, int(publication_id.trim_prefix("caption:")))
+	else:
+		if _published.is_read_only(): _published = _published.duplicate()
+		_published[publication_id] = _sequence.size()
+		if _sequence.is_read_only(): _sequence = _sequence.duplicate()
+		_sequence.append(row)
 	return {"ok": true, "value": {"duplicate": false, "ordinal": _sequence.size() - 1}}
 
 func is_current_occurrence(session_token: String, entry_id: String, frontier: Dictionary,

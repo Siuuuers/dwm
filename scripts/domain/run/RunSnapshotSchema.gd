@@ -571,7 +571,7 @@ static func _validate_scene_reading(candidate: Dictionary) -> Dictionary:
 	if candidate.scene.active_challenge.is_empty() and saved.boundary == "control":
 		var selected := SCENE_MANIFEST.scene_contract_tables()
 		if not selected.ok: return selected
-		var node: Dictionary = session._scene_nodes[checkpoint.entry_id][saved.program_index]
+		var node: Dictionary = session._scene_programmes[checkpoint.entry_id].nodes[saved.program_index]
 		for challenge: Dictionary in selected.bundle.challenges:
 			if challenge.entry_id == checkpoint.entry_id and challenge.playable_marker_id == node.get("marker_id"):
 				return _fail(&"scene_challenge_position_invalid", "held playable requires its current Challenge")
@@ -581,7 +581,7 @@ static func _validate_scene_reading(candidate: Dictionary) -> Dictionary:
 		var challenge := {}
 		for row: Dictionary in selected.bundle.challenges:
 			if row.challenge_id == candidate.scene.active_challenge.challenge_id: challenge = row
-		var nodes: Array = session._scene_nodes.get(checkpoint.entry_id, [])
+		var nodes: Array = session._scene_programmes.get(checkpoint.entry_id, {}).get("nodes", [])
 		var playable_index := -1
 		var end_index := -1
 		for index: int in nodes.size():

@@ -440,7 +440,7 @@ func test_scene_operation_validates_the_opposite_position_for_both_phases() -> v
 		assert_true(is_same(view.value.plan, selected.value.next_operation.plan))
 		var expected := OP.project_view(planned.value, "destination" if phase == "source" else "source")
 		assert_true(expected.ok, str(expected))
-		var checked := OP.validated_scene_opposite_view(selected.value, FIXTURE.A, session._scene_nodes[FIXTURE.A])
+		var checked := OP.validated_scene_opposite_view(selected.value, FIXTURE.A, session._scene_programmes[FIXTURE.A].nodes)
 		assert_true(checked.ok, str(checked))
 		if not checked.ok: return
 		assert_eq(checked.value, OP.without_operation_view(expected.value))

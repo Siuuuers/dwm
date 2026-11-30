@@ -768,7 +768,7 @@ func apply_scene_arrival_audio(cues: Array) -> Dictionary:
 func apply_scene_control_audio(marker_id: String) -> Dictionary:
 	if not has_reading_session() or _reading_session.family != "scene": return {"ok": true}
 	var index: int = _reading_session.scene_index + (1 if _reading_session.boundary == "line" else 0)
-	var nodes: Array = _reading_session._scene_nodes[_reading_session.latest_entry]
+	var nodes: Array = _reading_session._scene_programmes[_reading_session.latest_entry].nodes
 	if _reading_session.boundary == "control" and nodes[index].get("marker_id") == marker_id:
 		return {"ok": true}
 	while index < nodes.size() and nodes[index].kind == "control":
@@ -2596,7 +2596,7 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 				or plan.destination.kind != ("line" if departing else "control") \
 				or plan.destination.program_index != source.reading_session.program_index + 1:
 			return _command_failure(&"scene_playable_edge_invalid")
-		var node: Dictionary = _reading_session._scene_nodes[_reading_session.latest_entry][plan.destination.program_index]
+		var node: Dictionary = _reading_session._scene_programmes[_reading_session.latest_entry].nodes[plan.destination.program_index]
 		if not departing and (node.get("marker_id") != event.get("event_id") or event.get("kind") != "challenge.playable"):
 			return _command_failure(&"scene_playable_edge_invalid")
 		var candidate: Dictionary = _reading_session._fork_scene_transition(plan)
@@ -2635,7 +2635,7 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 	if departing:
 		var candidate: RefCounted = _scene_playable.candidate
 		var source_token: RefCounted = _scene_playable.native_token
-		var arrival_cues: Array = candidate._scene_nodes[candidate.latest_entry][checkpoint.reading_session.program_index].get("audio_cues", [])
+		var arrival_cues: Array = candidate._scene_programmes[candidate.latest_entry].nodes[checkpoint.reading_session.program_index].get("audio_cues", [])
 		var audio: Dictionary = apply_scene_arrival_audio(arrival_cues)
 		if not audio.ok: return {"ok": false, "code": audio.code, "committed": true}
 		_reading_session = candidate
@@ -2752,7 +2752,7 @@ func _scene_caption_challenge_end() -> Dictionary:
 	var reading: Dictionary = source.value.reading
 	var index: int = int(reading.program_index) + (1 if reading.boundary == "line" else 0)
 	var programme: Dictionary = _reading_session._scene_tables.entries[reading.entry_id]
-	return _adjacent_challenge_end(_reading_session._scene_nodes[reading.entry_id], programme.markers, index, source.value.marker)
+	return _adjacent_challenge_end(_reading_session._scene_programmes[reading.entry_id].nodes, programme.markers, index, source.value.marker)
 
 static func _adjacent_challenge_end(nodes: Array, markers: Array, index: int, playable: Dictionary) -> Dictionary:
 	if playable.get("kind") != "challenge.playable" or index < 1 or index + 1 >= nodes.size() \
@@ -2819,7 +2819,7 @@ func capture_scene_challenge_control() -> Dictionary:
 	if not can_capture_reading_checkpoint(): return _command_failure(&"reading_frontier_unavailable")
 	var held: Dictionary = _runtime_adapter.scene_control_position_view(_reading_session)
 	if not held.ok: return held
-	var nodes: Array = _reading_session._scene_nodes.get(_reading_session.latest_entry, [])
+	var nodes: Array = _reading_session._scene_programmes.get(_reading_session.latest_entry, {}).get("nodes", [])
 	var index: int = _reading_session.scene_index
 	if index < 0 or index >= nodes.size() or not nodes[index].get("marker_id") is String:
 		return _command_failure(&"scene_challenge_control_required")

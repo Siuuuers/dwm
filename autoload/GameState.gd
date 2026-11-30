@@ -1234,7 +1234,7 @@ func _prepare_scene_playable_event(event: Dictionary, digest: String, lease: Str
 		return _transaction_failure(&"scene_playable_event_required", "")
 	var shaped := _SCENE_EVENT._inspect_scene_shape(event, false)
 	if not shaped.ok: return shaped
-	event = shaped.value.semantic.merged({"playback_token": event.playback_token})
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(event, true)
 	var source_input := capture_run_snapshot_input()
 	var captured := _scene_runtime_event_context()
 	if not captured.ok: return captured
@@ -1250,8 +1250,9 @@ func _prepare_scene_playable_event(event: Dictionary, digest: String, lease: Str
 	if not proven.ok: return proven
 	var registered := scene_event_registration(event)
 	if not registered.ok: return registered
-	var bundle: Dictionary = registered.value
-	var inspected := _SCENE_EVENT._inspect_scene_context(event, bundle)
+	var tables := _SCENE_EVENT.validate_bundle_structure(registered.value)
+	if not tables.ok: return tables
+	var inspected := _SCENE_EVENT._bind_scene_context(event, shaped, tables)
 	if not inspected.ok: return inspected
 	if inspected.inspection.value.digest != digest: return _transaction_failure(&"event_digest_mismatch", "")
 	var retained := lookup_scene_event(event.command_id, digest)
@@ -1276,7 +1277,7 @@ func _prepare_scene_playable_event(event: Dictionary, digest: String, lease: Str
 		if not anchored.get("ok", false): return anchored
 		var result := {"kind": "challenge_playable", "challenge_occurrence":
 			_SCENE_EVENT._sha([event.source.scene_occurrence, event.payload.challenge_id])}
-		var made := _SCENE_EVENT.make_scene_receipt(event, current.anchor, result, bundle)
+		var made := _SCENE_EVENT._make_scene_receipt_inspected(event, current.anchor, result, inspected)
 		if not made.ok: return made
 		material = {"source_context": current, "source_input": source_input, "receipt": made.value, "result": result}
 	var after := _scene_runtime_event_context()

@@ -29,9 +29,7 @@ var marker_frontier: Dictionary = {}
 
 var scene_occurrence := ""
 var scene_index := 0
-var _scene_nodes: Dictionary = {}
-var _scene_text_by_entry: Dictionary = {}
-var _scene_thoughts: Dictionary = {}
+var _scene_programmes: Dictionary = {}
 var _scene_bundle: Dictionary = {}
 var _scene_tables: Dictionary = {}
 var _scene_registration: NarrativeCaptionLedger
@@ -64,9 +62,8 @@ func _configure_scene_observed_body() -> Dictionary:
 		var compiled_catalogue := {}
 		var beats: Array = []
 		for entry: Dictionary in bundle.caption_registry.entries:
-			var row: Dictionary = entry.duplicate()
-			row["label"] = entry.entry_id
-			row["content_version"] = entries[entry.entry_id].content_version
+			var row := {"entry_id": entry.entry_id, "label": entry.entry_id, "lines": entry.lines,
+				"content_version": entries[entry.entry_id].content_version}
 			row.make_read_only()
 			compiled_catalogue[entry.entry_id] = row
 			for line: Dictionary in entry.lines:
@@ -97,24 +94,16 @@ func _configure_scene_observed_body() -> Dictionary:
 	return {"ok": true}
 
 func _ensure_scene_programme(entry_id: String) -> Dictionary:
-	if _scene_nodes.has(entry_id): return {"ok": true}
+	if _scene_programmes.has(entry_id): return {"ok": true}
 	var programme: Dictionary = _scene_tables.entries.get(entry_id, {})
 	if programme.is_empty(): return _content_error("Missing passage: " + entry_id, {"entry_id": entry_id})
 	var path := DialogicEntryManifest.scene_timeline_path(manifest, entry_id)
 	var compiled := DialogicRuntimeAdapter.compile_runtime_scene_programme(path,
 		entry_id, programme.markers)
 	if not compiled.ok: return compiled
-	if not compiled.value.nodes.is_read_only(): FROZEN._freeze(compiled.value.nodes)
-	if _scene_nodes.is_read_only():
-		_scene_nodes = _scene_nodes.duplicate()
-		_scene_text_by_entry = _scene_text_by_entry.duplicate()
-	_scene_nodes[entry_id] = compiled.value.nodes
-	for node: Dictionary in compiled.value.nodes:
-		if node.has("self_talk"):
-			if _scene_thoughts.is_read_only(): _scene_thoughts = _scene_thoughts.duplicate()
-			_scene_thoughts[node.line_id] = node.self_talk
-	compiled.value.text_by_line.make_read_only()
-	_scene_text_by_entry[entry_id] = compiled.value.text_by_line
+	READ_ONLY.freeze(compiled.value)
+	if _scene_programmes.is_read_only(): _scene_programmes = _scene_programmes.duplicate()
+	_scene_programmes[entry_id] = compiled.value
 	return {"ok": true}
 
 func fork_catalogue() -> RefCounted:
@@ -130,12 +119,8 @@ func fork_catalogue() -> RefCounted:
 
 func _fork_scene_configuration() -> RefCounted:
 	var sibling := fork_catalogue()
-	_scene_nodes.make_read_only()
-	_scene_text_by_entry.make_read_only()
-	_scene_thoughts.make_read_only()
-	sibling._scene_nodes = _scene_nodes
-	sibling._scene_text_by_entry = _scene_text_by_entry
-	sibling._scene_thoughts = _scene_thoughts
+	_scene_programmes.make_read_only()
+	sibling._scene_programmes = _scene_programmes
 	sibling._scene_registration = _scene_registration
 	sibling._scene_bundle = _scene_bundle
 	sibling._scene_tables = _scene_tables
@@ -213,15 +198,15 @@ func admit_scene(entry_id: String, context: Dictionary, index: int = 0) -> Dicti
 	if not prepared.ok: return prepared
 	var occurrence: String = str(context.get("playback_id", ""))
 	if not LEDGER.valid_scene_frame(context, occurrence, entry_id) or index < 0 \
-			or index >= _scene_nodes[entry_id].size() or _scene_nodes[entry_id][index].kind != "caption":
+			or index >= _scene_programmes[entry_id].nodes.size() or _scene_programmes[entry_id].nodes[index].kind != "caption":
 		return _fail(&"reading_context_invalid")
-	var line_id: String = _scene_nodes[entry_id][index].line_id
+	var line_id: String = _scene_programmes[entry_id].nodes[index].line_id
 	if not _caption_variants_by_line.has(line_id):
 		return _content_error("Unregistered dialogue ID: " + line_id, {"entry_id": entry_id, "line_id": line_id})
 	var admitted := ledger.admit_entry_context(command_id, entry_id, context, occurrence)
 	if not admitted.ok: return admitted
 	if not latest_entry.is_empty() and boundary == "control":
-		_pending_checkpoint = _pending_checkpoint or _is_major_marker(_scene_nodes[latest_entry][scene_index].marker_id)
+		_pending_checkpoint = _pending_checkpoint or _is_major_marker(_scene_programmes[latest_entry].nodes[scene_index].marker_id)
 	_pending_checkpoint = _pending_checkpoint or player_progress.is_empty() \
 		or _story_day(latest_entry if not latest_entry.is_empty() else player_progress.recovery_anchor.entry_id) != _story_day(entry_id)
 	latest_entry = entry_id
@@ -233,10 +218,10 @@ func admit_scene(entry_id: String, context: Dictionary, index: int = 0) -> Dicti
 
 func accept_scene_publication(index: int, frontier: Dictionary) -> Dictionary:
 	if family != "scene" or boundary != "line" or ledger == null \
-			or not _scene_nodes.has(latest_entry) \
+			or not _scene_programmes.has(latest_entry) \
 			or not ledger.is_current_occurrence(command_id, latest_entry, frontier, scene_occurrence):
 		return _fail(&"reading_frontier_invalid")
-	var nodes: Array = _scene_nodes[latest_entry]
+	var nodes: Array = _scene_programmes[latest_entry].nodes
 	if scene_index < 0 or scene_index >= nodes.size() or index < 0 or index >= nodes.size() \
 			or nodes[scene_index].kind != "caption" or nodes[index].kind != "caption" \
 			or nodes[index].line_id != frontier.line_id:
@@ -266,7 +251,7 @@ func _update_scene_progress() -> Dictionary:
 			if player_progress.is_read_only(): player_progress = TRAVERSAL.writable_player_progress(player_progress)
 			TRAVERSAL.append_player_caption(player_progress, latest_entry, row.beat.line_id,
 				_story_day(latest_entry), _pending_checkpoint)
-			var thought: Dictionary = _scene_thoughts.get(row.beat.line_id, {})
+			var thought: Dictionary = _scene_programmes[latest_entry].thoughts.get(row.beat.line_id, {})
 			if not thought.is_empty():
 				TRAVERSAL.append_player_caption(player_progress, latest_entry, thought.line_id, _story_day(latest_entry))
 			_pending_checkpoint = false
@@ -381,7 +366,7 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 					{"story_day": saved.story_day, "line_id": tail.line_id})
 			var prepared := _ensure_scene_programme(opener)
 			if not prepared.ok: return prepared
-			var nodes: Array = _scene_nodes[opener]
+			var nodes: Array = _scene_programmes[opener].nodes
 			if nodes.is_empty() or nodes[0].kind != "caption":
 				return _content_error("Missing opening caption: " + opener, {"entry_id": opener})
 			current.entry_id = opener
@@ -395,7 +380,7 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 	if current.boundary == "control":
 		var prepared: Dictionary = _ensure_scene_programme(current.entry_id)
 		if not prepared.ok: return prepared
-		var nodes: Array = _scene_nodes[current.entry_id]
+		var nodes: Array = _scene_programmes[current.entry_id].nodes
 		var saved_line: String = current.captions[0].line_id
 		var saved_line_found := false
 		for node: Dictionary in nodes:
@@ -421,12 +406,10 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 		current.boundary = "line"
 		restored = restore_player(current, current.entry_id)
 	if not restored.ok: return restored
-	var result := checkpoint.duplicate()
-	result.entry_id = current.entry_id
-	result.content_version = catalogue[current.entry_id].content_version
-	result.manifest_fingerprint = fingerprint
-	result.frozen_context = ledger.check_session_view(current.session_token, current.entry_id, current.occurrence_id).value
-	result.reading_session = current
+	var result := {"entry_id": current.entry_id, "content_version": catalogue[current.entry_id].content_version,
+		"manifest_fingerprint": fingerprint, "frozen_context": ledger.check_session_view(
+			current.session_token, current.entry_id, current.occurrence_id).value, "reading_session": current,
+		"stage": checkpoint.stage, "transaction_id": checkpoint.transaction_id}
 	return {"ok": true, "value": {"checkpoint": result, "story_day": current.story_day, "fallback": fallback}}
 
 static func expand_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
@@ -469,7 +452,7 @@ func _project_player_reading(saved: Dictionary) -> Dictionary:
 	if caption.is_empty(): return _fail(&"reading_frontier_invalid")
 	var position: String = caption.line_id
 	if saved.boundary == "control":
-		var nodes: Array = _scene_nodes[saved.entry_id]
+		var nodes: Array = _scene_programmes[saved.entry_id].nodes
 		if saved.program_index < 0 or saved.program_index >= nodes.size() or nodes[saved.program_index].kind != "control":
 			return _content_error("Missing dialogue control in passage: " + saved.entry_id, {"entry_id": saved.entry_id})
 		position = nodes[saved.program_index].marker_id
@@ -519,7 +502,7 @@ func restore_player(saved: Dictionary, entry_id: String) -> Dictionary:
 	if beat.owning_entry_id != entry_id:
 		return _content_error("Dialogue ID is not in this passage: " + caption.line_id,
 			{"entry_id": entry_id, "line_id": caption.line_id})
-	var nodes: Array = _scene_nodes[entry_id]
+	var nodes: Array = _scene_programmes[entry_id].nodes
 	var index := -1
 	for cursor: int in nodes.size():
 		var node: Dictionary = nodes[cursor]
@@ -578,7 +561,7 @@ func _validate_scene_base(saved: Dictionary, entry_id: String) -> Dictionary:
 		return _fail(&"reading_checkpoint_invalid")
 	var prepared := _ensure_scene_programme(entry_id)
 	if not prepared.ok: return prepared
-	var nodes: Array = _scene_nodes[entry_id]
+	var nodes: Array = _scene_programmes[entry_id].nodes
 	if saved.program_index >= nodes.size(): return _fail(&"reading_frontier_invalid")
 	var node: Dictionary = nodes[saved.program_index]
 	var expected_kind: String = "line" if node.kind == "caption" else ("between_entries" if node.kind == "completion" else node.kind)
@@ -593,7 +576,7 @@ func _validate_scene_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	var checked := _validate_scene_base(saved, entry_id)
 	if not checked.ok: return checked
 	if saved.next_operation == null: return checked
-	var operation := TRAVERSAL.validated_scene_opposite_view(saved, entry_id, _scene_nodes[entry_id])
+	var operation := TRAVERSAL.validated_scene_opposite_view(saved, entry_id, _scene_programmes[entry_id].nodes)
 	if not operation.ok: return operation
 	var endpoint := _validate_scene_base(operation.value, entry_id)
 	if not endpoint.ok: return endpoint
@@ -603,7 +586,7 @@ func scene_control_continuation_view() -> Dictionary:
 	if family != "scene" or boundary != "control": return _fail(&"reading_next_unavailable")
 	var source := _capture_scene({})
 	if not source.ok: return source
-	var nodes: Array = _scene_nodes[latest_entry]
+	var nodes: Array = _scene_programmes[latest_entry].nodes
 	var node: Dictionary = nodes[scene_index]
 	var target: int = scene_index + 1
 	if node.kind != "control" or target >= nodes.size() or nodes[target].kind != "caption": return _content_error("Cannot continue dialogue in: " + latest_entry, {"entry_id": latest_entry, "program_index": scene_index})
@@ -632,7 +615,7 @@ func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Diction
 	var reading: Dictionary = source.value
 	READ_ONLY.freeze(reading)
 	var candidate := ledger.fork_live()
-	var nodes: Array = _scene_nodes[latest_entry]
+	var nodes: Array = _scene_programmes[latest_entry].nodes
 	var index: int = scene_index
 	var path: Array = []
 	var captions: Array = []
@@ -683,14 +666,14 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 		_scene_bundle, player_progress.get("history_sections", []), _history_programme)
 	if not projected.ok: return projected
 	var rows: Array = projected.value.captions
-	var thought: Dictionary = _scene_thoughts.get(tail.beat.line_id, {})
+	var thought: Dictionary = _scene_programmes[latest_entry].thoughts.get(tail.beat.line_id, {})
 	var expected_tail: String = tail.beat.line_id
 	if not thought.is_empty() and rows.any(func(row: Dictionary) -> bool: return row.line_id == thought.line_id):
 		expected_tail = thought.line_id
 	if rows.is_empty() or rows.back().line_id != expected_tail or rows.back().entry_id != latest_entry:
 		return _fail(&"reading_frontier_invalid")
 	for row: Dictionary in rows:
-		var texts: Dictionary = _scene_text_by_entry.get(row.entry_id, {})
+		var texts: Dictionary = _scene_programmes[row.entry_id].text_by_line
 		row.text = texts.get(row.line_id, row.text)
 		if row.line_id == tail.beat.line_id: row.publication_id = tail.publication_id
 	frontier.make_read_only()
@@ -700,12 +683,14 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 func _history_programme(entry_id: String) -> Dictionary:
 	var prepared := _ensure_scene_programme(entry_id)
 	if not prepared.ok: return prepared
-	return {"ok": true, "value": _scene_nodes[entry_id]}
+	return {"ok": true, "value": _scene_programmes[entry_id].nodes}
 
 func scene_pair_beats(line_id: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	if _caption_variants_by_line.has(line_id): result.append(_caption_variants_by_line[line_id])
-	var thought: Dictionary = _scene_thoughts.get(line_id, {})
+	if not _caption_variants_by_line.has(line_id): return result
+	var beat: Dictionary = _caption_variants_by_line[line_id]
+	result.append(beat)
+	var thought: Dictionary = _scene_programmes.get(beat.owning_entry_id, {}).get("thoughts", {}).get(line_id, {})
 	if not thought.is_empty(): result.append(_caption_variants_by_line[thought.line_id])
 	return result
 
@@ -713,7 +698,7 @@ func project_self_talk(frontier: Dictionary) -> Dictionary:
 	var updated := _update_scene_progress()
 	if not updated.ok: return updated
 	var rows: Array[Dictionary] = []
-	var thought: Dictionary = _scene_thoughts.get(frontier.get("line_id", ""), {})
+	var thought: Dictionary = _scene_programmes.get(latest_entry, {}).get("thoughts", {}).get(frontier.get("line_id", ""), {})
 	if not thought.is_empty():
 		var encountered: bool = player_progress.get("history_sections", []).any(
 			func(section: Dictionary) -> bool: return thought.line_id == section.last_line_id)
@@ -875,11 +860,13 @@ func validate_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	if typeof(saved.get("schema_version")) == TYPE_INT and saved.schema_version == 2:
 		var operation := TRAVERSAL.validated_operation_view(saved, entry_id)
 		if not operation.ok: return operation
+		var admitted := {}
 		for phase: String in ["source", "destination"]:
 			var projected := TRAVERSAL.solo_projection_view(operation.value.plan, phase)
 			var endpoint := _validate_base_saved(projected, entry_id)
 			if not endpoint.ok: return endpoint
-		return _validate_base_saved(TRAVERSAL.without_operation_view(saved), entry_id)
+			if phase == operation.value.phase: admitted = endpoint
+		return admitted
 	return _validate_base_saved(saved, entry_id)
 
 func _validate_base_saved(saved: Dictionary, entry_id: String) -> Dictionary:
@@ -1057,7 +1044,7 @@ func entry_program(entry_id: String, context: Dictionary = {}) -> Dictionary:
 		if not context.is_empty() and not LEDGER.valid_scene_frame(context, str(context.get("playback_id", "")), entry_id): return _fail(&"reading_context_invalid")
 		var programme: Dictionary = catalogue[entry_id]
 		var lines: Array = programme.lines
-		var texts: Dictionary = _scene_text_by_entry.get(entry_id, {})
+		var texts: Dictionary = _scene_programmes.get(entry_id, {}).get("text_by_line", {})
 		for index: int in lines.size():
 			var line: Dictionary = lines[index]
 			if texts.has(line.line_id) and texts[line.line_id] != line.get("text"):

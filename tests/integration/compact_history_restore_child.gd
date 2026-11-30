@@ -37,7 +37,7 @@ func _walk_authored(first: int, last: int) -> bool:
 	for index: int in range(first, last + 1):
 		if not await super._walk_authored(index, index): return false
 		assert_eq(bridge._reading_session.ledger._sequence.size(), 1)
-		assert_eq(bridge._reading_session.ledger._published.size(), 1)
+		assert_true(bridge._reading_session.ledger._published.is_empty())
 		assert_eq(bridge._reading_session.ledger._entry_contexts.size(), 1)
 		assert_lte(bridge._reading_session.player_progress.history_sections.size(), 3)
 		var before: Dictionary = profile.get_dialogue_library()

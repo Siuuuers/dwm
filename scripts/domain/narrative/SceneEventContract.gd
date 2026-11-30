@@ -488,6 +488,10 @@ static func _scene_completion_request_inspected(envelope: Dictionary, anchor: Di
 static func make_scene_receipt(envelope: Dictionary, anchor: Dictionary, result: Dictionary, bundle: Dictionary) -> Dictionary:
 	var context := _inspect_scene_context(envelope, bundle)
 	if not context.ok: return context
+	return _make_scene_receipt_inspected(envelope, anchor, result, context)
+
+static func _make_scene_receipt_inspected(envelope: Dictionary, anchor: Dictionary, result: Dictionary,
+		context: Dictionary) -> Dictionary:
 	var validated := _validate_scene_receipt_material(envelope, anchor, result, context)
 	if not validated.ok: return validated
 	var checked: Dictionary = context.inspection.value
