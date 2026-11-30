@@ -116,9 +116,7 @@ func _input(event: InputEvent) -> void:
 		or (_touch_index >= 0 and ((event is InputEventScreenTouch or event is InputEventScreenDrag) and event.index == _touch_index))
 	if captured:
 		_observe_consumed_contact(event)
-		var local_event: InputEvent = event.duplicate()
-		local_event.position = _handle.get_global_transform_with_canvas().affine_inverse() * event.position
-		_on_handle_gui_input(local_event)
+		handle_input(event, event.position)
 		get_viewport().set_input_as_handled()
 		return
 	if is_dragging():
@@ -223,6 +221,13 @@ func _layout_children() -> void:
 
 
 func _on_handle_gui_input(event: InputEvent) -> void:
+	var canvas_point := Vector2.ZERO
+	if event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag:
+		canvas_point = _handle.get_global_transform_with_canvas() * event.position
+	handle_input(event, canvas_point)
+
+
+func handle_input(event: InputEvent, canvas_point: Vector2) -> void:
 	if not _input_admitted():
 		_retire_drag()
 		_handle.accept_event()
@@ -230,13 +235,14 @@ func _on_handle_gui_input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton or event is InputEventMouseMotion) and event.device == -1:
 		_handle.accept_event()
 		return
+	var pointer_x := (get_global_transform_with_canvas().affine_inverse() * canvas_point).x
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_begin_drag(_handle_point_to_split_x(event.position))
+			_begin_drag(pointer_x)
 			_restore_pointer_focus.call_deferred()
 		else:
 			if _mouse_dragging:
-				_update_drag(_handle_point_to_split_x(event.position))
+				_update_drag(pointer_x)
 				_finish_drag()
 		_handle.accept_event()
 		return
@@ -244,25 +250,25 @@ func _on_handle_gui_input(event: InputEvent) -> void:
 		if (event.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
 			_retire_drag()
 			return
-		_update_drag(_handle_point_to_split_x(event.position))
+		_update_drag(pointer_x)
 		_handle.accept_event()
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch_index < 0:
 			_touch_index = event.index
-			_begin_drag(_handle_point_to_split_x(event.position), false)
+			_begin_drag(pointer_x, false)
 			_restore_pointer_focus.call_deferred()
 			_handle.accept_event()
 		elif not event.pressed and event.index == _touch_index:
 			if event.canceled:
 				_retire_drag()
 			else:
-				_update_drag(_handle_point_to_split_x(event.position))
+				_update_drag(pointer_x)
 				_finish_drag()
 			_handle.accept_event()
 		return
 	if event is InputEventScreenDrag and event.index == _touch_index:
-		_update_drag(_handle_point_to_split_x(event.position))
+		_update_drag(pointer_x)
 		_handle.accept_event()
 		return
 	if event is InputEventKey and event.pressed:
@@ -320,11 +326,6 @@ func _retire_drag() -> void:
 		_handle.preview_offset = 0.0
 		_handle.queue_redraw()
 	drag_changed.emit(false)
-
-
-func _handle_point_to_split_x(point: Vector2) -> float:
-	var canvas_point := _handle.get_global_transform_with_canvas() * point
-	return (get_global_transform_with_canvas().affine_inverse() * canvas_point).x
 
 
 func _restore_pointer_focus() -> void:

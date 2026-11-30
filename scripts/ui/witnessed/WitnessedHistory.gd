@@ -148,8 +148,9 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
 	var plane := _plate(_roles[&"current"], Color.TRANSPARENT)
 	plane.set_content_margin_all(16)
 	reading_scroll.add_theme_stylebox_override(&"panel", plane)
+	var close_plate := _plate(_roles[&"field"], _roles[&"rule"])
 	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
-		close_button.add_theme_stylebox_override(state, _plate(_roles[&"field"], _roles[&"rule"]))
+		close_button.add_theme_stylebox_override(state, close_plate)
 	close_button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_disabled_color"]:
 		close_button.add_theme_color_override(state, _roles[&"text"])

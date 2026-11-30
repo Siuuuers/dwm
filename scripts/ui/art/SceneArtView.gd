@@ -222,9 +222,7 @@ func handle_split_input(event: InputEvent, source_control: Control) -> bool:
 	var point: Vector2 = source_control.get_global_transform_with_canvas() * event.position
 	var handle_point := handle.get_global_transform_with_canvas().affine_inverse() * point
 	if not is_split_dragging() and not Rect2(Vector2.ZERO, handle.size).has_point(handle_point): return false
-	var local_event: InputEvent = event.duplicate()
-	local_event.position = handle_point
-	_split._on_handle_gui_input(local_event)
+	_split.handle_input(event, point)
 	get_viewport().set_input_as_handled()
 	return true
 

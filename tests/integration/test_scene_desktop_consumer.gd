@@ -145,6 +145,7 @@ func test_restored_external_sheet_home_refusal_preserves_host_and_commands() -> 
 		ports.phase = &"NONE"
 
 func test_logout_launcher_dispatches_action_without_app_scene() -> void:
+	assert_eq(desktop.open_app(&"logout").code, &"scene_external_action_required")
 	var calls: Array[StringName] = []
 	var dispatch := func(id: StringName) -> Dictionary:
 		calls.append(id)
