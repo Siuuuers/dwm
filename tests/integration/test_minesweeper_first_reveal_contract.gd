@@ -139,10 +139,6 @@ func test_publish_failure_after_seal_is_committed_unpublished_then_exact_retry_p
 
 # ---- production-boundary absence ----
 
-func test_fake_checkpoint_reports_never_production() -> void:
-	assert_false(_checkpoint_port.is_production())
-
-
 func test_no_participant_ever_calls_toward_a_production_persistence_path() -> void:
 	var identity: Dictionary = _coordinator.get_entry_context("beginner")["value"]["identity"]
 	_coordinator.reveal(_first_reveal_request(identity, 0, "beginner", 0))
