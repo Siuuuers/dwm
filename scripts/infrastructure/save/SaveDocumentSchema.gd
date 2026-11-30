@@ -110,7 +110,7 @@ static func build(
 			"checkpoint_kind": str(current_bundle["checkpoint_kind"]),
 			"snapshot": bundle_error["value"]["candidate"],
 		},
-		"recovery_journal": RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(journal, true),
+		"recovery_journal": RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(journal),
 	}
 	tick = _profile_phase(profile, "document_schema_compose_us", tick)
 	var scene_error := _profile_scene_journal_error(document.current_snapshot, document.recovery_journal, profile, "document_schema")
@@ -173,7 +173,7 @@ static func _validate_document(document: Dictionary, proven_journal: Array,
 		if key == "current_snapshot" or ((use_proven_journal or owned_normalized) and key == "recovery_journal"):
 			candidate[key] = document[key]
 		else:
-			candidate[key] = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(document[key], true)
+			candidate[key] = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(document[key])
 	tick = _profile_phase(profile, "outgoing_schema_envelope_normalize_us", tick)
 	if not _has_current_document_keys(candidate):
 		return _fail(&"invalid_document_shape", "unexpected document keys: " + str(candidate.keys()))
@@ -261,7 +261,7 @@ static func _compose_proven_journal(journal: Array, proofs: Array, composed: Arr
 	if journal.size() != proofs.size(): return "scene journal proof count mismatch"
 	for index: int in journal.size():
 		var entry: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(_normalize_engine_text(journal[index]))
-		var proof: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(_normalize_engine_text(proofs[index]), true)
+		var proof: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(_normalize_engine_text(proofs[index]))
 		if not entry is Dictionary or not proof is Dictionary or entry != proof:
 			return "scene journal proof does not match its bundle"
 		composed.append(proof)
@@ -326,7 +326,7 @@ static func prepare_candidate(document: Dictionary) -> Dictionary:
 	return validate(document)
 
 static func normalize_optional_saved_time(value: Variant) -> Dictionary:
-	var normalized: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(value, true)
+	var normalized: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(value)
 	return normalized if validate_saved_time(normalized) else {}
 
 static func validate_saved_time(value: Variant) -> bool:

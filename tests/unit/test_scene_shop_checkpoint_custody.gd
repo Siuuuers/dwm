@@ -144,7 +144,7 @@ func test_shop_reentrant_publication_and_configuration_are_excluded() -> void:
 
 func test_shop_requires_live_reading_boundary() -> void:
 	var f := _fixture()
-	f.checkpoint.reading_session.boundary = "unsupported"
+	f.checkpoint = f.checkpoint.merged({"reading_session": f.checkpoint.reading_session.merged({"boundary": "unsupported"}, true)}, true)
 	var result := _commit(f)
 	assert_false(result.ok)
 	assert_false(result.get("committed", false))

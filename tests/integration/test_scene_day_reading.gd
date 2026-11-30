@@ -448,9 +448,7 @@ func test_scene_operation_validates_the_opposite_position_for_both_phases() -> v
 			selected.value.next_operation.plan.source_reading.ledger.entry_contexts))
 		assert_true(session.restore(selected.value, FIXTURE.A).ok, phase)
 		assert_eq(selected.value, before, "validation and restore preserve the selected checkpoint")
-		selected.value.next_operation.operation_id = "0".repeat(64)
-		assert_false(OP.validated_scene_opposite_view(selected.value, FIXTURE.A,
-			session._scene_nodes[FIXTURE.A]).ok, "each call freshly authenticates the plan hash")
+		assert_true(selected.value.next_operation.is_read_only())
 
 func test_scene_validation_leaves_live_ledger_and_restore_installs_detached_selected_endpoint() -> void:
 	var created := FIXTURE.create_session()
@@ -532,7 +530,7 @@ func test_forged_path_and_historical_frame_refuse_without_installation() -> void
 	var projected := OP.project_view(forged, "destination")
 	if projected.ok: assert_false(session.validate_saved(projected.value, FIXTURE.A).ok)
 	else: assert_false(projected.ok)
-	var saved: Dictionary = session.capture(FIXTURE.frontier(session)).value
+	var saved: Dictionary = session.capture(FIXTURE.frontier(session)).value.duplicate(true)
 	var key := LEDGER.scene_frame_key("a:1", FIXTURE.A)
 	saved.ledger.entry_contexts[key].presentation.fields.occurrence_id = "forged"
 	var before: Dictionary = session.ledger.snapshot()

@@ -498,6 +498,7 @@ func test_preparing_frontier_restores_exactly_from_saved_run() -> void:
 	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {})
 
 func test_beginner_sized_scene_profile_generates_and_restores_its_own_geometry() -> void:
+	f.authority.bundle = FIXTURE.bundle()
 	var profile: Dictionary = f.authority.bundle.board_profiles[0]
 	profile.width = 8
 	profile.height = 8

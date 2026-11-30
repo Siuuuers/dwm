@@ -18,8 +18,7 @@ class MarkerSession extends "res://scripts/narrative/SoloReadingSession.gd":
 				or boundary not in ["line", "notification"]: return _fail(&"reading_next_unavailable")
 		var captured := capture(frontier)
 		if not captured.ok: return captured
-		var source: Dictionary = captured.value
-		source.next_operation = null
+		var source: Dictionary = captured.value.merged({"next_operation": null}, true)
 		var marker: Dictionary = marker_entries[latest_entry]
 		var lines: Array = catalogue[latest_entry].lines
 		var tail: Dictionary = source.ledger.captions.back()

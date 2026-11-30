@@ -21,9 +21,9 @@ class NativeBridge extends "res://autoload/DialogicBridge.gd":
 
 class CountingSession extends "res://scripts/narrative/SoloReadingSession.gd":
 	var captures := 0
-	func _capture_scene(frontier: Dictionary, operation: Variant = null, detach: bool = true) -> Dictionary:
+	func _capture_scene(frontier: Dictionary, operation: Variant = null) -> Dictionary:
 		captures += 1
-		return super._capture_scene(frontier, operation, detach)
+		return super._capture_scene(frontier, operation)
 
 class CountingLedger extends "res://scripts/narrative/NarrativeCaptionLedger.gd":
 	var snapshots := 0
@@ -342,10 +342,7 @@ func _restore_counted_control() -> Dictionary:
 	assert_true(control.ok)
 	if not control.ok: return {}
 	var checkpoint: Dictionary = caption.value.duplicate(true)
-	checkpoint.reading_session = control.value
-	# An idle control is valid without a pending traversal. A later altered old
-	# publication can therefore remain valid Reading5 while losing native custody.
-	checkpoint.reading_session.next_operation = null
+	checkpoint.reading_session = control.value.merged({"next_operation": null}, true)
 	assert_true(_bridge.stage_scene_reading_restore(checkpoint, "restore.projection").ok)
 	var session := CountingSession.new()
 	assert_true(session.configure_scene().ok)

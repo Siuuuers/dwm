@@ -70,7 +70,7 @@ func test_day_two_passage_starts_at_day_two() -> void:
 		assert_eq(history.value.captions[0].entry_id, "Day2")
 
 
-func test_fresh_capture_records_encounters_once_and_returns_detached_checkpoint() -> void:
+func test_fresh_capture_records_encounters_once_and_returns_stable_checkpoint() -> void:
 	var session := _position("Day1", 0)
 	if session == null: return
 	var first := _frontier(session)
@@ -85,11 +85,11 @@ func test_fresh_capture_records_encounters_once_and_returns_detached_checkpoint(
 	assert_eq(expected.player_progress.history_sections, [{"checkpoint_id": first.line_id, "last_line_id": first.line_id}])
 	assert_eq(expected.player_progress.recovery_anchor, {"entry_id": "Day1", "line_id": first.line_id})
 	assert_eq(session.ledger.snapshot(), published, "capture records progress without allocating a publication")
-	captured.value.ledger.captions.clear()
-	captured.value.frontier.line_id = "TEST.changed-copy"
-	captured.value.player_progress.history_sections[0].clear()
-	captured.value.player_progress.recovery_anchor.line_id = "TEST.changed-copy"
-	assert_eq(session.capture(first).value, expected, "returned nested state is detached from all live owners")
+	assert_true(captured.value.ledger.captions.is_read_only())
+	assert_true(captured.value.frontier.is_read_only())
+	assert_true(captured.value.player_progress.history_sections[0].is_read_only())
+	assert_true(captured.value.player_progress.recovery_anchor.is_read_only())
+	assert_eq(session.capture(first).value, expected)
 	for repeat: int in 2:
 		var history: Dictionary = session.project_scene_day_history(first)
 		assert_true(history.ok, str(history))

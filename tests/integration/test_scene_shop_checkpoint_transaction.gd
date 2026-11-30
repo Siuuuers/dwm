@@ -19,7 +19,7 @@ func test_shop_live_purchase_custody_duplicate_and_manual_save() -> void:
 	# Economy fixture through the existing owner, not invented completion/claim
 	# receipts. Manual Save later persists the funding and purchase together.
 	game.change_money(200)
-	var before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
+	var before: Dictionary = game.capture_run_snapshot_input()
 	var reading: Dictionary = bridge.capture_reading_checkpoint(false)
 	var profile_before: Dictionary = profile.get_profile_snapshot()
 	var command: Callable = _shop_command("crystal_stutters")
@@ -40,7 +40,7 @@ func test_shop_live_purchase_custody_duplicate_and_manual_save() -> void:
 	if not _ok(accepted):
 		storage._file_ops = original_files
 		return
-	var after: Dictionary = game.capture_run_snapshot_input().duplicate(true)
+	var after: Dictionary = game.capture_run_snapshot_input()
 	var catalogue: Variant = preload("res://scripts/data/DataCatalog.gd").new()
 	assert_eq(after.gameplay.money, before.gameplay.money - catalogue.get_shop_item("crystal_stutters").price)
 	assert_eq(after.gameplay.stats, before.gameplay.stats)
@@ -64,8 +64,9 @@ func test_shop_live_purchase_custody_duplicate_and_manual_save() -> void:
 	if not _ok(projected): return
 	var saved: Dictionary = projected.value.snapshot
 	assert_false(saved.has("command_receipts"))
-	saved.gameplay.inventory.clear()
-	assert_eq(after.gameplay.inventory.get("crystal_stutters"), 1, "editing the save leaves purchase history intact")
+	assert_true(is_same(saved.gameplay.inventory, after.gameplay.inventory))
+	assert_true(saved.gameplay.inventory.is_read_only())
+	assert_eq(after.gameplay.inventory.get("crystal_stutters"), 1, "the saved inventory is the purchased inventory")
 	var invalid_input: Dictionary = after.duplicate(true)
 	invalid_input.scene.entry_id = "missing.entry"
 	var invalid_build: Dictionary = preload("res://scripts/domain/run/RunSnapshotSchema.gd").build_scene(

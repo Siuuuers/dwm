@@ -106,6 +106,11 @@ func _ensure_scene_programme(entry_id: String) -> Dictionary:
 		entry_id, programme.markers)
 	if not compiled.ok: return compiled
 	if not compiled.value.nodes.is_read_only(): FROZEN._freeze(compiled.value.nodes)
+	if _scene_nodes.is_read_only():
+		_scene_nodes = _scene_nodes.duplicate()
+		_scene_text = _scene_text.duplicate()
+		_scene_display = _scene_display.duplicate()
+		_scene_thought_ids = _scene_thought_ids.duplicate()
 	_scene_nodes[entry_id] = compiled.value.nodes
 	for node: Dictionary in compiled.value.nodes:
 		if node.kind != "caption": continue
@@ -127,10 +132,14 @@ func fork_catalogue() -> RefCounted:
 
 func _fork_scene_configuration() -> RefCounted:
 	var sibling := fork_catalogue()
-	sibling._scene_nodes = _scene_nodes.duplicate()
-	sibling._scene_text = _scene_text.duplicate()
-	sibling._scene_display = _scene_display.duplicate()
-	sibling._scene_thought_ids = _scene_thought_ids.duplicate()
+	_scene_nodes.make_read_only()
+	_scene_text.make_read_only()
+	_scene_display.make_read_only()
+	_scene_thought_ids.make_read_only()
+	sibling._scene_nodes = _scene_nodes
+	sibling._scene_text = _scene_text
+	sibling._scene_display = _scene_display
+	sibling._scene_thought_ids = _scene_thought_ids
 	sibling._scene_registration = _scene_registration
 	sibling._scene_bundle = _scene_bundle
 	sibling._scene_tables = _scene_tables
@@ -269,14 +278,14 @@ func _update_scene_progress() -> Dictionary:
 	_progress_publication = highest
 	return {"ok": true}
 
-func _capture_scene(frontier: Dictionary, operation: Variant = null, detach: bool = true) -> Dictionary:
+func _capture_scene(frontier: Dictionary, operation: Variant = null) -> Dictionary:
 	var updated := _update_scene_progress()
 	if not updated.ok: return updated
 	var saved := {"schema_version": 5, "registration_sha256": fingerprint, "entry_id": latest_entry,
 		"occurrence_id": scene_occurrence, "program_index": scene_index, "boundary": boundary,
 		"ledger": ledger.snapshot(), "frontier": frontier, "player_progress": player_progress,
 		"next_operation": operation}
-	return {"ok": true, "value": saved.duplicate(true) if detach else saved}
+	return {"ok": true, "value": saved}
 
 func _story_day(entry_id: String) -> int:
 	return int(_scene_bundle.get("scene_programme", {}).get("story_days", {}).get(entry_id,
@@ -597,7 +606,7 @@ func _validate_scene_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 
 func scene_control_continuation_view() -> Dictionary:
 	if family != "scene" or boundary != "control": return _fail(&"reading_next_unavailable")
-	var source := _capture_scene({}, null, false)
+	var source := _capture_scene({})
 	if not source.ok: return source
 	var nodes: Array = _scene_nodes[latest_entry]
 	var node: Dictionary = nodes[scene_index]
@@ -623,7 +632,7 @@ func scene_control_continuation_view() -> Dictionary:
 
 func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:
 	if family != "scene" or boundary != "line" or not is_witnessed.is_valid(): return _fail(&"reading_next_unavailable")
-	var source := _capture_scene(frontier, null, false)
+	var source := _capture_scene(frontier)
 	if not source.ok: return source
 	var reading: Dictionary = source.value
 	READ_ONLY.freeze(reading)
@@ -835,12 +844,12 @@ func current_caption_variant_view(entry_id: String, frontier: Dictionary) -> Dic
 	return {"ok": true, "value": beat}
 
 func capture(frontier: Dictionary) -> Dictionary:
-	if family == "scene": return _capture_scene(frontier, null if next_operation.is_empty() else next_operation)
-	var checked := _validated_reading_view(frontier)
-	return {"ok": true, "value": checked.value.duplicate(true)} if checked.ok else checked
+	var checked := capture_view(frontier)
+	if checked.ok: READ_ONLY.freeze(checked.value)
+	return checked
 
 func capture_view(frontier: Dictionary) -> Dictionary:
-	if family == "scene": return _capture_scene(frontier, null if next_operation.is_empty() else next_operation, false)
+	if family == "scene": return _capture_scene(frontier, null if next_operation.is_empty() else next_operation)
 	return _validated_reading_view(frontier)
 
 func _validated_reading_view(frontier: Dictionary) -> Dictionary:

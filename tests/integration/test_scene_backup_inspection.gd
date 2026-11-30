@@ -266,15 +266,15 @@ func test_new_scene_writes_omit_fallback_snapshots_without_changing_admitted_his
 	var admitted: Dictionary = ADMISSION.admit_document(source, {"kind": "autosave", "slot_id": null})
 	assert_true(admitted.ok, str(admitted))
 	if not admitted.ok: return
-	assert_not_same(admitted.value.current_snapshot.snapshot.gameplay, source.current_snapshot.snapshot.gameplay)
-	assert_not_same(admitted.value.recovery_journal[0].snapshot.gameplay, original.snapshot.gameplay)
+	assert_same(admitted.value.current_snapshot.snapshot.gameplay, source.current_snapshot.snapshot.gameplay)
+	assert_same(admitted.value.recovery_journal[0].snapshot.gameplay, original.snapshot.gameplay)
 	var unchanged: Dictionary = admitted.value.duplicate(true)
 	var journal := preload("res://scripts/infrastructure/save/CheckpointJournal.gd").new()
 	var seeded: Dictionary = journal.prepare_seed(admitted.value, admitted.value.current_snapshot)
 	assert_true(seeded.ok, str(seeded))
 	if not seeded.ok: return
-	assert_false(is_same(seeded.value.candidate.current.snapshot.gameplay, admitted.value.current_snapshot.snapshot.gameplay),
-		"prepared gameplay is independent of the input document")
+	assert_same(seeded.value.candidate.current.snapshot.gameplay, admitted.value.current_snapshot.snapshot.gameplay)
+	assert_true(seeded.value.candidate.current.snapshot.gameplay.is_read_only())
 	assert_true(journal.commit_prepared(seeded.value.candidate).ok)
 	var rollback: Dictionary = journal.capture_state().value.backup
 	var owned_proof: Dictionary = rollback.current.duplicate(true)

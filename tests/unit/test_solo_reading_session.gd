@@ -191,7 +191,7 @@ func test_projection_and_capture_are_detached_and_rebinding_an_entry_is_refused(
 	var captured: Dictionary = session.capture(frontier)
 	assert_true(captured.ok)
 	var before: Dictionary = session.ledger.snapshot()
-	captured.value.ledger.entry_contexts[PRE].presentation.fields.tone = "dark"
+	assert_true(captured.value.ledger.entry_contexts[PRE].presentation.fields.is_read_only())
 	var history: Dictionary = session.project(frontier)
 	history.value.captions[0].text = "caller replacement"
 	var different_context: Dictionary = context.duplicate(true)

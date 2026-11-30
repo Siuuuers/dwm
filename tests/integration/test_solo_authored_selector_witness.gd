@@ -233,7 +233,7 @@ func test_phase_admission_freezes_only_available_facts_and_restores_one_ordered_
 	assert_true(board.ok, str(board))
 	assert_false(board.value.ledger.entry_contexts.has(POST), "no post-board frame exists before the committed result")
 	assert_false(session.entry_program(POST).ok, "a future frame cannot choose an implicit programme")
-	pre_context.presentation.fields.tone = "dark"
+	assert_true(pre_context.presentation.fields.is_read_only())
 	var restored := _session()
 	assert_true(restored.restore(board.value, PRE).ok)
 	var post_context := _context(POST, "phase-facts", "dark", true)
@@ -247,7 +247,7 @@ func test_phase_admission_freezes_only_available_facts_and_restores_one_ordered_
 	assert_eq(previous_ledger.snapshot(), board.value.ledger)
 	var post_frontier := _publish(restored, POST, POST_A)
 	var original_post_text := _text(restored, post_frontier)
-	post_context.presentation.fields.tone = "sweet"
+	assert_true(post_context.presentation.fields.is_read_only())
 	var history: Dictionary = restored.project(post_frontier)
 	assert_true(history.ok, str(history))
 	assert_eq(history.value.captions.size(), 3)
@@ -259,7 +259,7 @@ func test_phase_admission_freezes_only_available_facts_and_restores_one_ordered_
 	assert_eq(restored.ledger.snapshot().entry_contexts[PRE].presentation.fields.tone, "sweet")
 	assert_eq(restored.ledger.snapshot().entry_contexts[POST].presentation.fields.tone, "dark")
 	assert_eq(restored.ledger.snapshot().entry_contexts[POST].presentation.fields.board_result, "perfect")
-	assert_false(restored.admit(POST, post_context).ok, "later caller mutation cannot rebind the selected frame")
+	assert_true(restored.admit(POST, post_context).ok, "re-admission retains the selected frame")
 	var checkpoint: Dictionary = restored.capture(post_frontier).value
 	assert_false(restored.admit(PRE, _context(PRE, "phase-facts")).ok, "a completed prior phase cannot replace the live post frame")
 	assert_eq(restored.capture(post_frontier).value, checkpoint)

@@ -80,9 +80,8 @@ func _project_save(checkpoint: Dictionary) -> Dictionary:
 	assert_true(saved.ok, str(saved))
 	var expanded := SESSION.expand_player_checkpoint(saved.value)
 	assert_true(expanded.ok, str(expanded))
-	saved.value.frozen_context = expanded.value.reading_session.ledger.entry_contexts.values()[0].duplicate(true)
-	saved.value.transaction_id = saved.value.reading_session.occurrence_id
-	return saved.value
+	return saved.value.merged({"frozen_context": expanded.value.reading_session.ledger.entry_contexts.values()[0],
+		"transaction_id": saved.value.reading_session.occurrence_id}, true).duplicate(true)
 
 func test_wording_and_insertion_keep_saved_moment_and_only_encountered_history() -> void:
 	_install(_source())
@@ -302,8 +301,8 @@ func test_file_only_append_after_completed_caption_keeps_its_id() -> void:
 	var original_expansion: Dictionary = SESSION.expand_player_checkpoint(saved)
 	assert_true(original_expansion.ok, str(original_expansion))
 	if not original_expansion.ok: return
-	saved.frozen_context = original_expansion.value.reading_session.ledger.entry_contexts.values()[0].duplicate(true)
-	saved.transaction_id = saved.reading_session.occurrence_id
+	saved = saved.merged({"frozen_context": original_expansion.value.reading_session.ledger.entry_contexts.values()[0],
+		"transaction_id": saved.reading_session.occurrence_id}, true)
 	var before := saved.duplicate(true)
 	var fingerprint: String = MANIFEST.scene_registration_fingerprint()
 	_edit_file_only(original.replace("A loop. #id:line.scene.test.a.two", "A loop. #id:line.scene.test.a.two\nAppended prose. #id:line.manual.appended"))
@@ -438,8 +437,8 @@ func test_normalization_keeps_encountered_previous_day_sections() -> void:
 	var expanded := SESSION.expand_player_checkpoint(compact.value)
 	assert_true(expanded.ok, str(expanded))
 	if not expanded.ok: return
-	compact.value.frozen_context = expanded.value.reading_session.ledger.entry_contexts.values()[0].duplicate(true)
-	compact.value.transaction_id = compact.value.reading_session.occurrence_id
+	compact.value = compact.value.merged({"frozen_context": expanded.value.reading_session.ledger.entry_contexts.values()[0],
+		"transaction_id": compact.value.reading_session.occurrence_id}, true)
 	var normalized := SESSION.normalize_player_checkpoint(compact.value)
 	assert_true(normalized.ok, str(normalized))
 	if normalized.ok:

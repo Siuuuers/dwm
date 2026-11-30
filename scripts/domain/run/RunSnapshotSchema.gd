@@ -178,19 +178,18 @@ static func _registered_narrative_variables() -> Array[String]:
 			registered.append(str(entry))
 	return registered
 
-static func _normalize_integral_floats(value: Variant, detach_mutable: bool = false) -> Variant:
+static func _normalize_integral_floats(value: Variant) -> Variant:
 	match typeof(value):
 		TYPE_FLOAT:
 			if is_finite(value) and value == floorf(value):
 				return int(value)
 		TYPE_ARRAY:
 			var result: Array
-			var changed: bool = detach_mutable and not value.is_read_only()
-			if changed: result.assign(value)
+			var changed := false
 			for index: int in value.size():
 				var member: Variant = value[index]
 				if not (member is Dictionary or member is Array or member is float): continue
-				var normalized: Variant = _normalize_integral_floats(member, detach_mutable)
+				var normalized: Variant = _normalize_integral_floats(member)
 				if not is_same(member, normalized):
 					if not changed:
 						result.assign(value)
@@ -199,12 +198,11 @@ static func _normalize_integral_floats(value: Variant, detach_mutable: bool = fa
 			return result if changed else value
 		TYPE_DICTIONARY:
 			var result: Dictionary
-			var changed: bool = detach_mutable and not value.is_read_only()
-			if changed: result.merge(value)
+			var changed := false
 			for key: Variant in value:
 				var member: Variant = value[key]
 				if not (member is Dictionary or member is Array or member is float): continue
-				var normalized: Variant = _normalize_integral_floats(member, detach_mutable)
+				var normalized: Variant = _normalize_integral_floats(member)
 				if not is_same(member, normalized):
 					if not changed:
 						result.merge(value)
@@ -251,7 +249,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 	if not trusted:
 		var primitive := validate_primitive_tree(snapshot)
 		if not primitive.ok: return primitive
-	var candidate: Dictionary = _normalize_integral_floats(snapshot, true)
+	var candidate: Dictionary = _normalize_integral_floats(snapshot)
 	if not _current_lifecycle_shape(candidate.get("lifecycle")):
 		return _fail(&"invalid_lifecycle", "current Run9 lifecycle is required")
 	if not trusted and (not candidate.get("scene") is Dictionary or not candidate.get("gameplay") is Dictionary \
@@ -301,24 +299,25 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 			and not candidate.lifecycle.has("ending_plan") \
 			and not candidate.lifecycle.has("completed_registration_sha256") \
 			and candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
-		if candidate.is_read_only(): candidate = candidate.duplicate()
-		if candidate.lifecycle.is_read_only(): candidate.lifecycle = candidate.lifecycle.duplicate()
-		candidate.lifecycle["completed_registration_sha256"] = candidate.scene.registration_sha256
+		candidate = candidate.merged({"lifecycle": candidate.lifecycle.merged({
+			"completed_registration_sha256": candidate.scene.registration_sha256}, true)}, true)
 	var recovered_line := ""
 	if not trusted or candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
 		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint)
 		if not normalized.ok: return normalized
-		if candidate.is_read_only(): candidate = candidate.duplicate()
-		if candidate.scene.is_read_only(): candidate.scene = candidate.scene.duplicate()
-		candidate.narrative_checkpoint = normalized.value.checkpoint
-		candidate.content_version = candidate.narrative_checkpoint.content_version
-		candidate.scene.registration_sha256 = candidate.narrative_checkpoint.manifest_fingerprint
-		if normalized.value.fallback:
-			recovered_line = candidate.narrative_checkpoint.reading_session.position_id
-			candidate.scene.notification = {}
-			if candidate.scene.entry_id != candidate.narrative_checkpoint.entry_id:
-				candidate.scene.return_to = null
-		candidate.scene.entry_id = candidate.narrative_checkpoint.entry_id
+		var reading: Dictionary = normalized.value.checkpoint
+		var scene: Dictionary = candidate.scene
+		if normalized.value.fallback or scene.registration_sha256 != reading.manifest_fingerprint \
+				or scene.entry_id != reading.entry_id:
+			scene = scene.duplicate()
+			if normalized.value.fallback:
+				recovered_line = reading.reading_session.position_id
+				scene.notification = {}
+				if scene.entry_id != reading.entry_id: scene.return_to = null
+			scene.registration_sha256 = reading.manifest_fingerprint
+			scene.entry_id = reading.entry_id
+		candidate = candidate.merged({"scene": scene, "narrative_checkpoint": reading,
+			"content_version": reading.content_version}, true)
 	var record: Dictionary = gameplay.route_context.get("active_dating_challenge", {})
 	if record.is_empty() and candidate.scene.get("active_challenge") is Dictionary \
 			and not candidate.scene.active_challenge.is_empty():
@@ -330,9 +329,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 				still_registered = recovered_line.is_empty() or playable.after_line_id == recovered_line
 				break
 		if not still_registered:
-			if candidate.is_read_only(): candidate = candidate.duplicate()
-			if candidate.scene.is_read_only(): candidate.scene = candidate.scene.duplicate()
-			candidate.scene.active_challenge = {}
+			candidate = candidate.merged({"scene": candidate.scene.merged({"active_challenge": {}}, true)}, true)
 	return {"ok": true, "value": candidate}
 
 static func configure_scene_validation(issuer: Object, authority: Object) -> Dictionary:
@@ -488,7 +485,7 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not is_same(bundle, selected.bundle) and not _scene_exact_value(selected.bundle, bundle):
 		return _fail(&"scene_registration_mismatch", "saved data cannot select a registration")
 	bundle = selected.bundle
-	var candidate: Dictionary = snapshot if owned_normalized else _normalize_integral_floats(snapshot, true)
+	var candidate: Dictionary = snapshot if owned_normalized else _normalize_integral_floats(snapshot)
 	var primitive := validate_primitive_tree(candidate)
 	if not primitive.ok: return primitive
 	if not _scene_keys(candidate, SCENE_TOP_KEYS) or typeof(candidate.schema_version) != TYPE_INT \

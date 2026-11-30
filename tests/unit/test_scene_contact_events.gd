@@ -183,7 +183,7 @@ func test_calendar_extra_wrong_registration_and_float_generation_refuse() -> voi
 	state.solo_actions = {}
 	assert_false(STATE.validate_scene_state(state, fixture.registration, fixture.issuer).ok)
 	var command: Dictionary = fixture.command()
-	command.context.identity.desktop_timeline_generation = 0.0
+	command.context = command.context.merged({"identity": command.context.identity.merged({"desktop_timeline_generation": 0.0}, true)}, true)
 	assert_false(STATE.prepare_scene_message(fixture.contacts, "TEST.message", command.command_id,
 		command.proof, command.context, fixture.issuer).ok)
 	assert_false(STATE.validate_scene_facts(fixture.contacts, [], "0".repeat(64), fixture.issuer).ok)
@@ -218,6 +218,6 @@ func test_retained_contact_receipt_keeps_its_original_story_registration() -> vo
 	mismatched.transaction_receipts[command].context.registration_sha256 = "b".repeat(64)
 	assert_false(STATE.validate_scene_state(mismatched, fixture.registration, fixture.issuer).ok)
 	var current: Dictionary = fixture.command()
-	current.context.registration_sha256 = "a".repeat(64)
+	current.context = current.context.merged({"registration_sha256": "a".repeat(64)}, true)
 	assert_false(STATE.prepare_scene_message(fixture.contacts, "TEST.message", current.command_id,
 		current.proof, current.context, fixture.issuer).ok, "new commands still require installed content")

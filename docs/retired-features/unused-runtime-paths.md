@@ -195,7 +195,9 @@ The standalone calendar startup, Hospital retry, seven-day Schedule and dating-r
 
 The production title routes New and Load into Scene. Save9 accepts `scene` as its route and Settings runs inside its host. The former `main` desktop, calendar invitation buttons, Minesweeper-to-invitation delivery, and Day 7 follow-up writers had no player entry. Scene owns Contacts message, read and reply receipts. A successful command publishes its frozen state and shares its unchanged message history with the next version.
 
-GameState settles terminal board rewards from the same board it uses for Scene day renewal. The removed reward port previously cloned GameState and scanned Contacts for calendar offers. Archive readers still recognize the former signed Sylvia source receipt and its Hospital witness. The archived Sylvia fixture was captured from those former writers with the historical test issuer.
+The shipped story registration currently declares zero Contacts messages and zero replies. The registered-content interface accepts authored definitions. Its connected fixture selects one message and one reply, clicks both in the production desktop, waits for the displayed reply to commit, then saves and reloads the outgoing message in a fresh process.
+
+GameState settles terminal board rewards from the same board it uses for Scene day renewal. The removed reward port previously cloned GameState and scanned Contacts for calendar offers. Historical reader fixtures still recognize the former signed Sylvia source receipt and its Hospital witness. The archived Sylvia fixture was captured from those former writers with the historical test issuer.
 
 The Scene writes checkpoints through SaveManager. The retired calendar consequence checkpoint backend and its transaction tests exercised the former main desktop. Current Save9 restoration still accepts and validates older pending and outbox records, including their payload hashes. The board and consequence owners publish those restored records read-only.
 

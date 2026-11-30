@@ -203,7 +203,7 @@ func test_hospital_plays_exact_day_label_with_frozen_facts_and_keeps_physical_co
 	var started: Dictionary = bridge.start_timeline_id("hospital.faint", context)
 	assert_true(started.get("ok", false), str(started))
 	if not started.get("ok", false): return
-	context.presentation.fields.qualifying_cause = "condition_hospital"
+	assert_true(context.presentation.fields.is_read_only())
 	await _settle()
 	var texts := get_tree().get_nodes_in_group("dialogic_dialog_text")
 	assert_eq(texts.size(), 1)

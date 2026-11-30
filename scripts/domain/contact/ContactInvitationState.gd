@@ -154,9 +154,6 @@ static func _s_prepare(state: Dictionary, kind: String, request: Dictionary, com
 	if not registered.get("ok", false): return registered
 	var valid := _s_validate_state(state, context.registration_sha256, issuer, registered.value)
 	if not valid.get("ok", false): return valid
-	if not READ_ONLY.is_frozen_tree(state):
-		state = state.duplicate(true)
-		READ_ONLY.freeze(state)
 	if state.transaction_receipts.has(command_id):
 		var verified := _s_verify(context, command_id, proof, context.registration_sha256, issuer)
 		if not verified.get("ok", false): return verified
@@ -167,7 +164,7 @@ static func _s_prepare(state: Dictionary, kind: String, request: Dictionary, com
 			if not prior.result.has(key) or not _s_equal(prior.result[key], request[key]): return _s_fail("scene_contact_command_conflict")
 		return _ok(state, [], prior)
 	var receipt := {"kind": kind, "transaction_id": command_id, "command_issuer_receipt": proof.duplicate(),
-		"context": context if READ_ONLY.is_frozen_tree(context) else context.duplicate(true), "definitions_sha256": registered.value.definitions_sha256,
+		"context": context, "definitions_sha256": registered.value.definitions_sha256,
 		"registration_sha256": context.registration_sha256, "source_fact_ids": [], "result": request}
 	return _s_apply(state, receipt, registered.value, context.registration_sha256, issuer, true)
 

@@ -75,8 +75,10 @@ func _assert_scene_snapshot(snapshot: Dictionary, reading: Dictionary, run: Dict
 	assert_eq(snapshot.narrative_checkpoint.reading_session.position_id, reading.frontier.line_id)
 	assert_false(snapshot.narrative_checkpoint.reading_session.has("ledger"))
 	assert_eq(snapshot.narrative_checkpoint.reading_session.boundary, "line")
-	var normalized: Dictionary = CanonicalJsonWriter.normalize_engine_values(run, true)
-	normalized.desktop.board.erase("command_receipts")
+	var normalized: Dictionary = CanonicalJsonWriter.normalize_engine_values(run, true).duplicate()
+	var expected_board: Dictionary = normalized.desktop.board.duplicate()
+	expected_board.erase("command_receipts")
+	normalized.desktop = normalized.desktop.merged({"board": expected_board}, true)
 	assert_false(snapshot.desktop.board.has("command_receipts"), "player snapshot omits live retry state")
 	for field: String in ["command_receipts", "applied_effect_transaction_ids", "applied_variable_transaction_ids"]:
 		assert_false(snapshot.has(field), "player snapshot omits live retry state: " + field)
