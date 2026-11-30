@@ -1,8 +1,5 @@
 extends RefCounted
-## TEST ONLY: invented registrations and in-memory retained outcome owner.
-## No production story, actual History/DTL runtime, storage or crash simulation.
 ## The production issuer is backed by the existing explicitly fake root store.
-const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const PORT := preload("res://scripts/application/narrative/SceneEventCommandPort.gd")
 const GATE := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
@@ -16,46 +13,56 @@ var playback_token := "TEST.playback.1"
 var mode := "canonical"
 var suspended := false
 var computer_held := false
-var events: Array[Dictionary] = []
-var registrations := {}
+var issued_event: Dictionary = {}
+var bundle := {}
 var receipts := {}
 var pending_command := ""
 var next_ordinal := 0
 var predecessor := ""
 var effect_calls := 0
-var publications: Array[String] = []
 var uncertain_next := false
 var refuse_next := false
 
-func _init(with_self_talk: bool = true) -> void:
+func _init() -> void:
 	issuer.configure(issuer_root)
-	_append("scene.enter", {"scene_id": "TEST.A", "entry_id": "TEST.A", "context_id": "TEST.context"})
-	if with_self_talk:
-		_append("self_talk.trigger", {"entry_id": "TEST.selftalk.A", "segment_id": "TEST.segment.A"})
-	_append("scene.enter", {"scene_id": "TEST.B", "entry_id": "TEST.B", "context_id": "TEST.context"})
-	_append("day.begin", {"source_phase": "TEST.opening", "target_day": 1})
-	_append("day.complete", {"source_day": 1, "successor_id": "TEST.day2"})
-	_append("background.set", {"art_id": "TEST.art"})
-	_append("notification.set", {"notification_id": "TEST.notice", "content_id": "TEST.copy", "parameters": {"count": 1}})
-	_append("notification.clear", {"notification_id": "TEST.notice"})
-	_append("appointment.admit", {"appointment_id": "TEST.appointment", "invitation_receipt_id": "TEST.invitation"})
-	_append("appointment.complete", {"appointment_id": "TEST.appointment", "completion_receipt_id": "TEST.completion"})
+
+func sample_event() -> Dictionary:
+	var issued: Dictionary = issuer.issue(&"transaction_id")
+	return {"schema_version": 2, "source": source.duplicate(), "event_id": "TEST.event",
+		"ordinal": 0, "predecessor": "", "kind": "scene.transition", "payload": {"target_id": "TEST.target"},
+		"command_id": issued.value.token, "issuer_receipt": issued.value.issuer_receipt.duplicate(), "playback_token": playback_token}
+
+func configure_marker() -> void:
+	bundle = preload("res://scripts/narrative/DialogicEntryManifest.gd").scene_contract_tables().bundle
+	for entry: Dictionary in bundle.scene_programme.entries:
+		if entry.markers.is_empty(): continue
+		var marker: Dictionary = entry.markers[0]
+		source.entry_id = entry.entry_id
+		source.content_version = entry.content_version
+		var event := sample_event()
+		event.event_id = marker.marker_id
+		event.kind = marker.kind
+		event.payload = marker.payload
+		issued_event = event
+		return
+
+func scene_event_registration(_event: Dictionary) -> Dictionary:
+	return {"ok": true, "value": bundle}
 
 func make_port() -> RefCounted:
 	var port: RefCounted = PORT.new()
 	port.configure(self, gate, issuer)
 	return port
 
-func event_at(index: int) -> Dictionary:
-	var event: Dictionary = events[index].duplicate(true)
+func command() -> Dictionary:
+	var event := issued_event.duplicate(true)
 	event.playback_token = playback_token
 	return event
 
 func scene_event_context() -> Dictionary:
-	return {"ok": true, "value": {"source": source.duplicate(true), "playback_token": playback_token,
+	return {"ok": true, "value": {"family": "scene", "source": source, "playback_token": playback_token,
 		"mode": mode, "suspended": suspended, "computer_held": computer_held,
-		"next_ordinal": next_ordinal, "predecessor": predecessor,
-		"registrations": registrations.duplicate(true)}}
+		"next_ordinal": next_ordinal, "predecessor": predecessor}}
 
 func lookup_scene_event(command_id: String, digest: String) -> Dictionary:
 	if receipts.has(command_id):
@@ -73,8 +80,6 @@ func accept_scene_event(event: Dictionary, digest: String, lease: String) -> Dic
 	if event.source != source or event.playback_token != playback_token or event.ordinal != next_ordinal \
 			or event.predecessor != predecessor or mode != "canonical" or suspended or computer_held:
 		return {"ok": false, "code": &"TEST.source_changed"}
-	var registered: Dictionary = CONTRACT.match_registration(event, registrations.get(event.event_id))
-	if not registered.ok: return registered
 	if refuse_next:
 		refuse_next = false
 		return {"ok": false, "code": &"TEST.proven_refusal"}
@@ -95,26 +100,13 @@ func resolve_committed() -> void:
 
 func observable_state() -> Dictionary:
 	return {"frontier": next_ordinal, "predecessor": predecessor, "effects": effect_calls,
-		"publications": publications.duplicate(), "receipts": receipts.duplicate(true), "pending": pending_command}
+		"receipts": receipts.duplicate(true), "pending": pending_command}
 
 func _finish_committed(command_id: String) -> void:
 	var event: Dictionary = receipts[command_id].event
-	if event.kind == "scene.enter" or event.kind == "self_talk.trigger":
-		publications.append(event.payload.entry_id)
 	next_ordinal = event.ordinal + 1
 	predecessor = event.event_id
 	receipts[command_id].state = "committed"
 	receipts[command_id].outcome = {"command_id": command_id, "event_id": event.event_id,
 		"digest": receipts[command_id].digest, "next_ordinal": next_ordinal}
 	pending_command = ""
-
-func _append(kind: String, payload: Dictionary) -> void:
-	var issued: Dictionary = issuer.issue(&"transaction_id")
-	var event := {"schema_version": 1, "source": source.duplicate(true), "event_id": "TEST.event.%d" % events.size(),
-		"ordinal": events.size(), "predecessor": "" if events.is_empty() else events.back().event_id,
-		"kind": kind, "payload": payload.duplicate(true), "command_id": issued.value.token,
-		"issuer_receipt": issued.value.issuer_receipt.duplicate(true), "playback_token": playback_token}
-	var record := {}
-	for key: String in CONTRACT.RECORD_KEYS: record[key] = event[key]
-	registrations[event.event_id] = record.duplicate(true)
-	events.append(event)

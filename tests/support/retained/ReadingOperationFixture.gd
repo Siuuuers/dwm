@@ -198,7 +198,7 @@ static func _validate_marker_plan(plan: Dictionary) -> Dictionary:
 					or not target.semantic is Dictionary or target.semantic.has("playback_token") \
 					or not target.anchor is Dictionary: return _fail(&"reading_next_destination_invalid")
 			var semantic: Dictionary = target.semantic
-			var receipt := EVENT.inspect_notification_receipt(semantic, target.anchor, true)
+			var receipt := EVENT.inspect_notification_receipt(semantic, target.anchor)
 			if not receipt.ok or semantic.kind != "notification.set" or semantic.ordinal != 0 \
 					or semantic.predecessor != "" or semantic.source.scene_occurrence != source.ledger.session_token \
 					or semantic.source.entry_id != plan.entry_id: return _fail(&"reading_next_destination_invalid")

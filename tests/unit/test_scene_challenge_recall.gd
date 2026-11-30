@@ -7,7 +7,7 @@ const CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd"
 const EVENTS := preload("res://tests/support/SceneEventFixture.gd")
 
 func _event() -> Dictionary:
-	var event: Dictionary = EVENTS.new().event_at(0)
+	var event: Dictionary = EVENTS.new().sample_event()
 	event.schema_version = 2
 	event.source.entry_id = FIXTURE.LATER
 	event.event_id = FIXTURE.LATER + ".recall"

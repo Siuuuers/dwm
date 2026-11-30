@@ -8,7 +8,7 @@ func _event(ordinal: int = 0, occurrence: String = "TEST.session") -> Dictionary
 		"ordinal": ordinal, "predecessor": "" if ordinal == 0 else "TEST.event.%d" % (ordinal - 1),
 		"kind": "notification.set", "payload": {"notification_id": "TEST.notice",
 			"content_id": "TEST.copy", "parameters": {"count": 1}},
-		"command_id": occurrence + ".command.%d" % ordinal, "issuer_receipt": {"token": occurrence + ".command.%d" % ordinal}, "playback_token": "TEST.live"}
+		"command_id": occurrence + ".command.%d" % ordinal, "issuer_receipt": {"token": occurrence + ".command.%d" % ordinal}}
 
 func _receipt(event: Dictionary) -> Dictionary:
 	var anchor := {"session_id": event.source.scene_occurrence, "entry_id": event.source.entry_id,
@@ -42,7 +42,8 @@ func test_receipt_retains_issuer_but_does_not_retain_live_token() -> void:
 	event.issuer_receipt["epoch"] = 1
 	var first: Dictionary = _receipt(event)
 	event.playback_token = "TEST.new_process"
-	assert_eq(_receipt(event), first)
+	assert_false(CONTRACT.inspect_notification_receipt(event, first.scene_event.reading_anchor).ok)
+	event.erase("playback_token")
 	event.issuer_receipt.epoch = 2
 	assert_ne(_receipt(event).request_fingerprint, first.request_fingerprint)
 

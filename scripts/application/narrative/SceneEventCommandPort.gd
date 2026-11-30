@@ -12,7 +12,7 @@ func configure(owner: Object, gate: RefCounted, issuer: RefCounted) -> Dictionar
 	if _owner != null: return _fail(&"event_port_already_configured")
 	if owner == null or gate == null or gate.get_script() != GATE or issuer == null or issuer.get_script() != ISSUER:
 		return _fail(&"event_dependency_invalid")
-	for method: String in ["scene_event_context", "lookup_scene_event", "accept_scene_event"]:
+	for method: String in ["scene_event_context", "lookup_scene_event", "scene_event_registration", "accept_scene_event"]:
 		if not owner.has_method(method): return _fail(&"event_dependency_invalid")
 	_owner = owner
 	_gate = gate
@@ -21,7 +21,9 @@ func configure(owner: Object, gate: RefCounted, issuer: RefCounted) -> Dictionar
 
 func dispatch(envelope: Variant) -> Dictionary:
 	if not is_instance_valid(_owner): return _fail(&"event_port_unconfigured")
-	var shaped: Dictionary = _inspect_event(envelope)
+	var installed := _installed_scene_registration()
+	if not installed.ok: return installed
+	var shaped := CONTRACT.inspect_scene(envelope, installed.value)
 	if not shaped.get("ok", false): return shaped
 	var guarded: Dictionary = _gate.guard_external(&"scene_event")
 	if not guarded.get("ok", false): return guarded
@@ -30,19 +32,18 @@ func dispatch(envelope: Variant) -> Dictionary:
 	var lease: String = acquired.value.token
 	var event: Dictionary = envelope
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(event)
-	var result: Dictionary = _dispatch_owned(event, shaped.value, lease)
+	var result: Dictionary = _dispatch_owned(event, shaped.value.digest, installed.value, lease)
 	var released: Dictionary = _gate.release(&"causal_transaction", lease)
 	if not released.get("ok", false): return released
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
 	return result
 
-func _dispatch_owned(event: Dictionary, inspection: Dictionary, lease: String) -> Dictionary:
-	var digest: String = inspection.digest
+func _dispatch_owned(event: Dictionary, digest: String, bundle: Dictionary, lease: String) -> Dictionary:
 	var raw: Variant = _owner.call(&"scene_event_context")
 	if not raw is Dictionary or not raw.get("ok", false) or not raw.get("value") is Dictionary:
 		return _fail(&"event_context_unavailable")
 	var context: Dictionary = raw.value
-	if event.get("schema_version") == 2 and context.get("family") != "scene":
+	if context.get("family") != "scene":
 		return _fail(&"event_context_family_mismatch")
 	if context.get("mode") != "canonical" or context.get("suspended") != false or context.get("computer_held") != false:
 		return _fail(&"event_presentation_held")
@@ -57,20 +58,10 @@ func _dispatch_owned(event: Dictionary, inspection: Dictionary, lease: String) -
 	if not retained.ok: return retained
 	if typeof(retained.get("found")) != TYPE_BOOL: return _fail(&"event_owner_result_invalid")
 	if retained.found: return retained
-	var record: Variant
-	if _owner.has_method("scene_event_registration"):
-		var registration: Dictionary = _owner.call(&"scene_event_registration", event)
-		if not registration.get("ok", false): return registration
-		record = registration.value
-	else:
-		if not context.get("registrations") is Dictionary: return _fail(&"event_registration_invalid")
-		record = context.registrations.get(event.event_id)
-	if event.get("schema_version") == 2:
-		if not is_same(record, inspection.bundle) and not CONTRACT._equal(record, inspection.bundle):
-			return _fail(&"event_registration_mismatch")
-	else:
-		var registered := CONTRACT.match_registration(event, record)
-		if not registered.ok: return registered
+	var registration: Dictionary = _owner.call(&"scene_event_registration", event)
+	if not registration.get("ok", false): return registration
+	if not is_same(registration.value, bundle) and not CONTRACT._equal(registration.value, bundle):
+		return _fail(&"event_registration_mismatch")
 	if typeof(context.get("next_ordinal")) != TYPE_INT or context.next_ordinal != event.ordinal \
 			or context.get("predecessor") != event.predecessor:
 		return _fail(&"event_frontier_mismatch")
@@ -90,15 +81,3 @@ func _installed_scene_registration() -> Dictionary:
 	var selected: Dictionary = manifest.scene_contract_tables()
 	if not selected.get("ok", false): return selected
 	return {"ok": true, "value": selected.bundle}
-
-
-func _inspect_event(envelope: Variant) -> Dictionary:
-	if envelope is Dictionary and typeof(envelope.get("schema_version")) == TYPE_INT \
-			and envelope.schema_version == 2:
-		var installed := _installed_scene_registration()
-		if not installed.get("ok", false): return installed
-		var inspected := CONTRACT.inspect_scene(envelope, installed.value)
-		if inspected.ok: inspected.value.bundle = installed.value
-		return inspected
-	return CONTRACT.inspect(envelope)
-
