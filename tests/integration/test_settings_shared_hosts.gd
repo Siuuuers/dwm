@@ -332,7 +332,7 @@ func test_actual_audio_output_capability_does_not_invent_sample_assets() -> void
 
 func test_title_caches_settings_and_shared_return_preserves_capture_then_restores_row() -> void:
 	var menu: Control = TITLE.instantiate()
-	menu.configure_settings_services(_services())
+	preload("res://tests/support/TitleSettingsServices.gd").configure(menu, _services())
 	for child: Node in menu.get_children():
 		if child.get_script() != null and child.get_script().resource_path in ["res://scripts/ui/LocalePresentationRoot.gd", "res://scripts/ui/LocalizedBinding.gd"]:
 			child.set("_localization", _localization)
@@ -447,7 +447,7 @@ func test_paused_settings_uncertain_storage_keeps_custody_and_blocks_repeated_in
 
 func test_title_settings_uncertain_storage_refuses_home_and_cached_host_reactivation() -> void:
 	var menu: Control = TITLE.instantiate()
-	menu.configure_settings_services(_services())
+	preload("res://tests/support/TitleSettingsServices.gd").configure(menu, _services())
 	for child: Node in menu.get_children():
 		if child.get_script() != null and child.get_script().resource_path in ["res://scripts/ui/LocalePresentationRoot.gd", "res://scripts/ui/LocalizedBinding.gd"]:
 			child.set("_localization", _localization)

@@ -223,7 +223,7 @@ func _run() -> void:
 	root.add_child(settings_locale)
 	check(settings_locale.configure_mutation_gate(settings_gate).get("ok",false), "title Settings locale gate")
 	check(settings_locale.initialize(settings_profile).get("ok",false), "title Settings uses real catalogs")
-	menu.configure_settings_services({"profile":settings_profile,"localization":settings_locale,"audio":null,"volume":null,"tts":null,"input":null})
+	preload("res://tests/support/TitleSettingsServices.gd").configure(menu, {"profile":settings_profile,"localization":settings_locale,"audio":null,"volume":null,"tts":null,"input":null})
 	ledger[3].pressed.emit()
 	await settle()
 	var settings: Control = menu._setting_instance

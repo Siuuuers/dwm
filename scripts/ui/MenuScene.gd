@@ -71,7 +71,6 @@ var _clock_label: Label
 var _locale := "en"
 var _percent := 100
 var _font_style := "pixel"
-var _settings_services: Dictionary = {}
 var _gallery_host: Control
 var _gallery_instance: Control
 var _gallery_replay_profile: Object
@@ -84,21 +83,12 @@ var _new_acc_source_id := -1
 var startup_owner: Object
 var _startup_unavailable := false
 var _pending_destination := ""
-
-func configure_settings_services(services: Dictionary) -> void:
-	_settings_services = services.duplicate()
-	if not is_node_ready() and services.get("localization") != null:
-		for child: Node in get_children():
-			if child.name == &"LocalePresentationRoot" or String(child.name).begins_with("L10n"):
-				child.set("_localization", services.localization)
-
-func _menu_profile() -> Object:
-	return _settings_services.get("profile", get_node_or_null("/root/ProfileManager"))
-
-func _menu_localization() -> Node:
-	return _settings_services.get("localization", get_node_or_null("/root/LocalizationManager"))
+var _profile: Object
+var _localization: Node
 
 func _ready() -> void:
+	if _profile == null: _profile = get_node_or_null("/root/ProfileManager")
+	if _localization == null: _localization = get_node_or_null("/root/LocalizationManager")
 	_mount_title_art()
 	_build_login_shell()
 	for button in _ledger_buttons():
@@ -411,7 +401,7 @@ func _on_gallery_pressed() -> void:
 			if bootstrap != null and bootstrap.has_method("configure_gallery_replay_services"):
 				bootstrap.configure_gallery_replay_services(self)
 		_gallery_instance = (get_node("/root/StartupLoader").loaded_resource(TITLE_DESTINATIONS.gallery[0]) as PackedScene).instantiate()
-		var configured: Dictionary = _gallery_instance.configure_title_host(_title_home, _menu_localization(), _menu_profile())
+		var configured: Dictionary = _gallery_instance.configure_title_host(_title_home, _localization, _profile)
 		if not configured.get("ok", false):
 			_gallery_instance.free()
 			_gallery_instance = null
@@ -438,7 +428,6 @@ func _on_setting_pressed() -> void:
 		_update_title_destination()
 		return
 	_setting_instance = (get_node("/root/StartupLoader").loaded_resource(TITLE_DESTINATIONS.settings[0]) as PackedScene).instantiate()
-	_setting_instance.get_node("SettingsContent").configure_services(_settings_services)
 	_setting_host.add_child(_setting_instance)
 	_setting_instance.window_hidden.connect(_setting_closed)
 	_setting_host.visible = true
@@ -581,14 +570,12 @@ func _build_login_shell() -> void:
 	_title_welcome.position = Vector2(320, 0)
 	_title_welcome.size = Vector2(960, 656)
 	add_child(_title_welcome)
-	var locale := _menu_localization()
-	var profile := _menu_profile()
-	if locale != null:
-		locale.locale_changed.connect(_refresh_login_shell)
-	if profile != null:
-		profile.preference_changed.connect(_on_title_preference_changed)
-		if profile.has_signal("profile_reset"):
-			profile.profile_reset.connect(_on_profile_reset, CONNECT_DEFERRED)
+	if _localization != null:
+		_localization.locale_changed.connect(_refresh_login_shell)
+	if _profile != null:
+		_profile.preference_changed.connect(_on_title_preference_changed)
+		if _profile.has_signal("profile_reset"):
+			_profile.profile_reset.connect(_on_profile_reset, CONNECT_DEFERRED)
 	var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
 	if bootstrap != null and not bootstrap.title_ready:
 		bootstrap.application_ready.connect(_refresh_login_shell)
@@ -600,12 +587,10 @@ func _on_title_preference_changed(path: StringName, _value: Variant) -> void:
 
 func _refresh_login_shell(_value: String = "") -> void:
 	if not _title_source_alive(): return
-	var localization := _menu_localization()
-	var locale := str(localization.get_locale()).replace("_", "-") if localization != null else "en"
+	var locale := str(_localization.get_locale()).replace("_", "-") if _localization != null else "en"
 	_locale = locale if SHUTDOWN_COPY.has(locale) else "en"
-	var profile := _menu_profile()
-	_percent = int(profile.get_preference("preferences.accessibility.text_size", 100)) if profile != null else 100
-	_font_style = str(profile.get_preference("preferences.accessibility.font_style", "pixel")) if profile != null else "pixel"
+	_percent = int(_profile.get_preference("preferences.accessibility.text_size", 100)) if _profile != null else 100
+	_font_style = str(_profile.get_preference("preferences.accessibility.font_style", "pixel")) if _profile != null else "pixel"
 	theme = DESKTOP_THEME.build(_locale, _percent, &"after_hours", 0.0, false, "standard", _font_style)
 	_title_home.theme = theme
 	_title_home.accessibility_name = {"en": "Return", "zh-CN": "返回", "zh-HK": "返回", "ja": "戻る", "ko": "돌아가기"}.get(locale, "Return")
@@ -625,8 +610,7 @@ func _update_title_destination() -> void:
 	_title_home.focus_mode = Control.FOCUS_ALL if hosted and _can_leave_login() else Control.FOCUS_NONE
 	_title_label.visible = hosted
 	var key := "menu.login" if _backup_app_host.visible else ("menu.gallery" if _gallery_host.visible else "menu.setting")
-	var localization := _menu_localization()
-	_title_label.text = localization.t(key) if localization != null and localization.has_key(key) else ("Log in" if _backup_app_host.visible else ("Gallery" if _gallery_host.visible else "Setting"))
+	_title_label.text = _localization.t(key) if _localization != null and _localization.has_key(key) else ("Log in" if _backup_app_host.visible else ("Gallery" if _gallery_host.visible else "Setting"))
 	_update_ledger_navigation()
 
 func _return_from_title_host() -> void:

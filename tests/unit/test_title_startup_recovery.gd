@@ -67,7 +67,7 @@ func _mount() -> void:
 	viewport.add_child(profile)
 	menu = MENU.instantiate()
 	menu.set_script(SAFE_MENU)
-	menu.configure_settings_services({"profile": profile, "localization": locale})
+	preload("res://tests/support/TitleSettingsServices.gd").configure(menu, {"profile": profile, "localization": locale})
 	menu.configure_new_acc_owner(save_counter)
 	menu.startup_owner = startup
 	viewport.add_child(menu)
@@ -104,7 +104,7 @@ func test_no_retained_operation_keeps_normal_title_and_initial_focus() -> void:
 
 func test_title_refreshes_its_theme_for_text_size_and_preserves_focus() -> void:
 	await _mount()
-	var profile: Profile = menu._menu_profile()
+	var profile: Profile = menu._profile
 	var original_theme: Theme = menu.theme
 	profile.preference_changed.emit(&"preferences.audio.master_volume", 0.25)
 	assert_same(menu.theme, original_theme)

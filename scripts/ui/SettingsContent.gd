@@ -75,8 +75,24 @@ var _write_recovery: Control
 
 
 func configure_services(services: Dictionary) -> void:
-	if not is_node_ready():
-		_services = services.duplicate()
+	if not is_node_ready(): _resolve_services(services)
+
+
+func _resolve_services(services: Dictionary) -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var audio: Variant = services.get("audio", root.get_node_or_null("AudioManager"))
+	var application := root.get_node_or_null("ApplicationBootstrap")
+	_services = {
+		"profile": services.get("profile", root.get_node_or_null("ProfileManager")),
+		"localization": services.get("localization", root.get_node_or_null("LocalizationManager")),
+		"audio": audio, "volume": services.get("volume", audio),
+		"tts": services.get("tts", root.get_node_or_null("SystemTtsCoordinator")),
+		"input": services.get("input", root.get_node_or_null("InputManager")),
+		"window": services.get("window", root.get_node_or_null("WindowModeManager")),
+		"controller_mapped": services.get("controller_mapped", Callable()),
+		"profile_reset_admission": services.get("profile_reset_admission",
+			Callable(application, "is_profile_reset_admitted") if application != null else Callable()),
+	}
 
 
 func configure_run_presentation(palette: StringName, day: int) -> Dictionary:
@@ -140,14 +156,7 @@ func is_departure_blocked() -> bool:
 func _ready() -> void:
 	set_process(false)
 	set_interaction_enabled(interaction_enabled)
-	for entry: Array in [["profile", "ProfileManager"], ["localization", "LocalizationManager"], ["audio", "AudioManager"], ["tts", "SystemTtsCoordinator"], ["input", "InputManager"], ["window", "WindowModeManager"]]:
-		if not _services.has(entry[0]):
-			_services[entry[0]] = get_node_or_null("/root/" + entry[1])
-	if not _services.has("volume"):
-		_services["volume"] = _services["audio"]
-	if not _services.has("profile_reset_admission"):
-		var application := get_node_or_null("/root/ApplicationBootstrap")
-		_services["profile_reset_admission"] = Callable(application, "is_profile_reset_admitted") if application != null else Callable()
+	if _services.is_empty(): _resolve_services({})
 	_build_content()
 	_wrapped.make_read_only()
 	refresh_labels()
