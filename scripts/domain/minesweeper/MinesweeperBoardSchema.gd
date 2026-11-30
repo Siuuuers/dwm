@@ -138,11 +138,13 @@ static func validate_layout(layout: Dictionary, spec: Dictionary) -> Dictionary:
 	var height: int = int(height_v)
 	var total_cells: int = width * height
 
-	var indices := _sorted_unique_indices(layout.get("mine_indices"), total_cells)
+	var indices := _index_set(layout.get("mine_indices"), total_cells)
 	if not indices.get("ok", false):
 		return _fail(&"layout_field_invalid", "mine_indices invalid: %s" % indices.get("message", ""),
 			{"field": "mine_indices"})
-	var mine_indices: Array[int] = indices["value"]
+	var mine_indices: Array[int] = []
+	mine_indices.assign(indices.value.keys())
+	mine_indices.sort()
 	var actual_mine_count: int = mine_indices.size()
 	if actual_mine_count < int(spec["base_mine_count"]) or actual_mine_count > int(spec["requested_mine_count"]):
 		return _fail(&"layout_mine_count_mismatch",
@@ -178,35 +180,30 @@ static func check_board(board: Dictionary) -> Dictionary:
 	var height: int = int(height_v)
 	var total_cells: int = width * height
 
-	var mine_check := _sorted_unique_indices(board.get("mine_indices"), total_cells)
+	var mine_check := _index_set(board.get("mine_indices"), total_cells)
 	if not mine_check.get("ok", false):
 		return _fail(&"board_field_invalid", "mine_indices invalid: %s" % mine_check.get("message", ""),
 			{"field": "mine_indices"})
-	var mines: Array[int] = mine_check["value"]
-	var mine_set: Dictionary = {}
-	for m: int in mines:
-		mine_set[m] = true
-	if not _is_int_like(board["mine_count"]) or int(board["mine_count"]) != mines.size():
+	var mine_set: Dictionary = mine_check.value
+	if not _is_int_like(board["mine_count"]) or int(board["mine_count"]) != mine_set.size():
 		return _fail(&"board_mine_count_mismatch", "mine_count does not match mine_indices", {})
 
-	var revealed_check := _sorted_unique_indices(board.get("revealed_indices"), total_cells)
+	var revealed_check := _index_set(board.get("revealed_indices"), total_cells)
 	if not revealed_check.get("ok", false):
 		return _fail(&"board_field_invalid", "revealed_indices invalid: %s" % revealed_check.get("message", ""),
 			{"field": "revealed_indices"})
-	var revealed: Array[int] = revealed_check["value"]
-	var revealed_set: Dictionary = {}
-	for r: int in revealed:
-		revealed_set[r] = true
+	var revealed_set: Dictionary = revealed_check.value
 
-	var flagged_check := _sorted_unique_indices(board.get("flagged_indices"), total_cells)
+	var flagged_check := _index_set(board.get("flagged_indices"), total_cells)
 	if not flagged_check.get("ok", false):
 		return _fail(&"board_field_invalid", "flagged_indices invalid: %s" % flagged_check.get("message", ""),
 			{"field": "flagged_indices"})
-	var flagged: Array[int] = flagged_check["value"]
-	for f: int in flagged:
-		if revealed_set.has(f):
-			return _fail(&"board_revealed_flagged_overlap",
-				"a cell cannot be both revealed and flagged", {"cell_index": f})
+	var overlap := total_cells
+	for f: int in flagged_check.value:
+		if revealed_set.has(f): overlap = mini(overlap, f)
+	if overlap < total_cells:
+		return _fail(&"board_revealed_flagged_overlap",
+			"a cell cannot be both revealed and flagged", {"cell_index": overlap})
 
 	var adjacency_v: Variant = board["adjacency_counts"]
 	if typeof(adjacency_v) != TYPE_ARRAY or (adjacency_v as Array).size() != total_cells:
@@ -226,9 +223,9 @@ static func check_board(board: Dictionary) -> Dictionary:
 	if exploded_index != -1 and not (revealed_set.has(exploded_index) and mine_set.has(exploded_index)):
 		return _fail(&"board_field_invalid", "exploded_index must be a revealed mine cell", {"field": "exploded_index"})
 
-	var safe_cells_total: int = total_cells - mines.size()
+	var safe_cells_total: int = total_cells - mine_set.size()
 	var non_mine_revealed_count := 0
-	for r: int in revealed:
+	for r: int in revealed_set:
 		if not mine_set.has(r):
 			non_mine_revealed_count += 1
 	var expected_terminal: bool
@@ -289,11 +286,10 @@ static func _is_int_like(value: Variant) -> bool:
 	return typeof(value) == TYPE_FLOAT and float(value) == floor(float(value))
 
 
-static func _sorted_unique_indices(value: Variant, total_cells: int) -> Dictionary:
+static func _index_set(value: Variant, total_cells: int) -> Dictionary:
 	if typeof(value) != TYPE_ARRAY:
 		return {"ok": false, "message": "must be an array"}
 	var seen: Dictionary = {}
-	var indices: Array[int] = []
 	for entry: Variant in (value as Array):
 		if not _is_int_like(entry):
 			return {"ok": false, "message": "must contain only integers"}
@@ -303,23 +299,16 @@ static func _sorted_unique_indices(value: Variant, total_cells: int) -> Dictiona
 		if seen.has(index):
 			return {"ok": false, "message": "duplicate index: %d" % index}
 		seen[index] = true
-		indices.append(index)
-	indices.sort()
-	return {"ok": true, "value": indices}
+	return {"ok": true, "value": seen}
 
 
 static func adjacency_counts(mine_set: Dictionary, width: int, height: int) -> Array[int]:
 	var counts: Array[int] = []
 	counts.resize(width * height)
-	for index in range(width * height):
-		if mine_set.has(index):
-			counts[index] = 0
-			continue
-		var count := 0
-		for neighbor: int in neighbors(index, width, height):
-			if mine_set.has(neighbor):
-				count += 1
-		counts[index] = count
+	for mine: int in mine_set:
+		for neighbor: int in neighbors(mine, width, height):
+			if not mine_set.has(neighbor):
+				counts[neighbor] += 1
 	return counts
 
 

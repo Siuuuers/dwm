@@ -1116,6 +1116,7 @@ func test_scene_player_projection_omits_retry_records_and_live_backup_keeps_exac
 	var prepared := restored.prepare_player_restore_scene(player, fixture.issuer)
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
+	assert_same(prepared.value.candidate.snapshot_after, player)
 	assert_true(restored.commit(prepared.value.candidate).ok)
 	assert_eq(restored.read_state().command_receipts, {})
 	assert_eq(STATE.project_player_state(restored.read_state()).value.snapshot, player)

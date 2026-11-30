@@ -48,9 +48,6 @@ static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dicti
 
 	var layout := {"schema_version": 1, "width": width, "height": height,
 		"mine_indices": mine_indices, "mine_count": mine_indices.size()}
-	var layout_check: Dictionary = _BOARD_SCHEMA.validate_layout(layout, spec)
-	if not layout_check.get("ok", false):
-		return layout_check
 
 	var explosion_seeded := _seed(StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]))
 	if not explosion_seeded.get("ok", false):
