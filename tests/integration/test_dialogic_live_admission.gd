@@ -9,7 +9,7 @@ var _scene_validation_scope := preload("res://tests/support/SceneValidationScope
 ## Real installed Dialogic, with the application's runtime and layout restored after each test.
 
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const PHYSICAL_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const ENTRY := "contact.ordinary.lavinia.day1"
 

@@ -13,7 +13,7 @@ const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd
 # fixture-reachability discipline as controller ruling (a).
 
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const FAKE_RUNTIME := preload("res://tests/support/FakeDialogicRuntime.gd")
 const FAKE_SIGNAL_PORT := preload("res://tests/support/FakeDialogicSignalCommandPort.gd")
 const FAKE_COMPLETION_PORT := preload("res://tests/support/FakeDialogicPlaybackCompletionPort.gd")

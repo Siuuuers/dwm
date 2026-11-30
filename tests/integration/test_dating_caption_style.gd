@@ -6,7 +6,7 @@ var _scene_validation_scope := preload("res://tests/support/SceneValidationScope
 ## Test-only timelines supply the retained entry labels and prose.
 
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const ART := preload("res://scripts/data/ArtManifest.gd")
 const STYLE := "res://dialogic/styles/witnessed_caption_style.tres"
 const LAYER := "res://scripts/ui/witnessed/WitnessedCaptionLayer.gd"

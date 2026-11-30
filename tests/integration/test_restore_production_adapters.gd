@@ -99,7 +99,7 @@ func test_checkpoint_port_configures_desktop_context_provider() -> void:
 # the restore-consumer baseline, so Task 7's share of it stays small.
 
 const SEMANTIC_BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
-const SEMANTIC_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const SEMANTIC_ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const SEMANTIC_RUNTIME := preload("res://tests/support/FakeDialogicRuntime.gd")
 const SEMANTIC_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const SEMANTIC_ENTRY := "contact.ordinary.lavinia.day1"

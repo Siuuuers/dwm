@@ -5,7 +5,7 @@ const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const FIXTURE := preload("res://tests/support/SceneNextNotificationFixture.gd")
 const OP := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 const EVENT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 
 var _retained_contexts: RefCounted
 
@@ -203,7 +203,7 @@ func test_native_authored_locator_requires_explicit_matching_trusted_marker() ->
 const STYLE := "res://dialogic/styles/witnessed_caption_style.tres"
 var _native_session: RefCounted
 var _runtime: DialogicGameHandler
-var _adapter: DialogicRuntimeAdapter
+var _adapter: ADAPTER
 var _ledger: NarrativeCaptionLedger
 var _viewport: SubViewport
 var _original_runtime: Node

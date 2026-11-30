@@ -10,7 +10,7 @@ func _receipt(purpose: String, token: String) -> Dictionary:
 		"purpose": purpose, "receipt_id": "TEST.receipt." + token, "token": token}
 
 func _source() -> Dictionary:
-	var consequence: Dictionary = CONSEQUENCE.new().capture().value.state
+	var consequence: Dictionary = CONSEQUENCE.new().capture().value.state.duplicate(true)
 	consequence.causal_day_instance = "TEST.old.causal"
 	consequence.causal_day_instance_issuer_receipt = _receipt("causal_day_instance", "TEST.old.causal")
 	return {"schema_version": 9, "route_id": "scene", "run_id": "TEST.run",

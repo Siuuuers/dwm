@@ -5,7 +5,7 @@ extends "res://addons/gut/test.gd"
 
 const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
-const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const RUNTIME_ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const PHYSICAL_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const COORDINATOR := preload("res://scripts/application/lifecycle/ApplicationLifecycleCoordinator.gd")
 const PRODUCTION_PAUSE := preload("res://scripts/application/lifecycle/ProductionPauseController.gd")

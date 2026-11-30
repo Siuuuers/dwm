@@ -7,7 +7,7 @@ var _retained_scope := preload("res://tests/support/SceneValidationScope.gd").ne
 ## the native family/owner seam, not receipt-proven Contacts/Schedule ingress or
 ## independent saved-Run authority; the separate connected/persistence proofs own those.
 
-const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const RUNTIME_ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const PHYSICAL_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const HOSPITAL_PORT := preload("res://tests/support/retained/HospitalPresentationPort.gd")

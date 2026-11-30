@@ -6,7 +6,7 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## Real Bridge -> mounted Dialogic -> caption ledger, with explicitly noncanon
 ## selector prose. The isolated Profile uses FakeFileOps; no real save is written.
 
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const BRIDGE := preload("res://tests/support/retained/LegacyReadingBridge.gd")
 const CATALOG := preload("res://tests/support/SoloAuthoredSelectorTimelineCatalog.gd")
 const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
@@ -56,7 +56,7 @@ class SpeechRecorder extends Node:
 		return not active_source.is_empty() and (source.is_empty() or source == active_source)
 
 var _runtime: DialogicGameHandler
-var _adapter: DialogicRuntimeAdapter
+var _adapter: ADAPTER
 var _bridge: Node
 var _profile: Node
 var _gate: ApplicationMutationGate

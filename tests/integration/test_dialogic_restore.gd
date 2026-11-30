@@ -282,7 +282,7 @@ func test_rollback_cancels_pending_resume() -> void:
 #     the bridge exactly where it was. The law is stated in the production comment rather than
 #     pinned by a test that could not fail.
 
-const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd")
 const FAKE_RUNTIME := preload("res://tests/support/FakeDialogicRuntime.gd")
 const ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const FAKE_COMPLETION_PORT := preload("res://tests/support/FakeDialogicPlaybackCompletionPort.gd")

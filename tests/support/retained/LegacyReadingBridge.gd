@@ -8,6 +8,13 @@ signal _next_runtime_settled
 var _next_runtime_result: Dictionary = {}
 var _next_generation := 0
 
+func _ensure_runtime_adapter(dialogic: Node) -> Dictionary:
+	if _runtime_adapter != null: return {"ok": true}
+	var adapter := preload("res://tests/support/retained/LegacyReadingRuntimeAdapter.gd").new()
+	var bound := adapter.bind_runtime(dialogic)
+	if bound.ok: _connect_runtime_adapter(adapter)
+	return bound
+
 func configure_catalogue(document: Dictionary) -> Dictionary:
 	var session := _READING_SESSION.new()
 	var admitted := session.configure(document)
