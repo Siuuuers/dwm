@@ -2329,16 +2329,16 @@ func _commit_scene_contact_owned(kind: String, subject: String, id: String, proo
 	if contacts.transaction_receipts.has(id): return prepared
 	var configured: Dictionary = _narrative_checkpoint_port.configure_scene_contact_authority(self, _validate_scene_contact_checkpoint)
 	if not configured.get("ok", false): return configured
-	var candidate := before.merged({"contacts": prepared.value.candidate}, true)
+	_READ_ONLY.freeze(prepared.value.candidate)
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(boundary.value.checkpoint)
 	_scene_contact_operation = {"lease": lease, "session": session.value, "before": before,
-		"candidate": candidate, "checkpoint": boundary.value.checkpoint}
-	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_contact(candidate, boundary.value.checkpoint)
+		"checkpoint": boundary.value.checkpoint}
+	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_contact(before, boundary.value.checkpoint)
 	if saved.get("ok", false):
-		if not _validate_scene_contact_checkpoint(candidate, boundary.value.checkpoint, "after_commit"):
+		if not _validate_scene_contact_checkpoint(before, boundary.value.checkpoint, "after_commit"):
 			saved = _scene_event_fatal(&"scene_contact_adoption_changed")
 		else:
-			contacts = candidate.contacts
+			contacts = prepared.value.candidate
 	_scene_contact_operation = {}
 	if not saved.get("ok", false):
 		return _scene_event_fatal(saved.get("code", &"scene_contact_commit_uncertain")) if saved.get("committed", false) else saved
@@ -2347,7 +2347,8 @@ func _commit_scene_contact_owned(kind: String, subject: String, id: String, proo
 func _validate_scene_contact_checkpoint(candidate: Dictionary, checkpoint: Dictionary, _phase: String) -> bool:
 	return _validate_scene_mutation_checkpoint(_scene_contact_operation, candidate, checkpoint)
 
-func _validate_scene_mutation_checkpoint(op: Dictionary, candidate: Dictionary, checkpoint: Dictionary) -> bool:
+# Live publication authenticates the current reading boundary before the command owner adopts its changes.
+func _validate_scene_mutation_checkpoint(op: Dictionary, source: Dictionary, checkpoint: Dictionary) -> bool:
 	if op.is_empty(): return false
 	var session := capture_live_session()
 	var reading_matches: bool = _scene_event_bridge.matches_scene_event_checkpoint(op.checkpoint)
@@ -2355,8 +2356,8 @@ func _validate_scene_mutation_checkpoint(op: Dictionary, candidate: Dictionary, 
 		and _mutation_gate.is_lease_active(&"causal_transaction", op.lease) \
 		and _SCENE_EVENT._equal(session.value, op.session) \
 		and matches_scene_snapshot_input(op.before) \
-		and _SCENE_EVENT._equal(candidate, op.candidate) \
-		and _SCENE_EVENT._equal(checkpoint, op.checkpoint)
+		and is_same(source, op.before) \
+		and is_same(checkpoint, op.checkpoint)
 
 
 var _scene_shop_catalog: Object
@@ -2454,34 +2455,28 @@ func _commit_scene_shop_owned(item_id: String, quantity: int, id: String, proof:
 	var receipt := _SCENE_EVENT.make_scene_shop_purchase(context.value.identity, proof,
 		context.value.scene_occurrence, prepared.value.purchase, _identity_issuer)
 	if not receipt.ok: return receipt
-	var candidate := before.duplicate()
-	candidate.gameplay = before.gameplay.merged(prepared.value.gameplay, true)
-	candidate.command_receipts = before.command_receipts.duplicate()
-	candidate.command_receipts[id] = receipt.value
 	var consequence_candidate := {}
 	if item_id == "supportz":
 		var recorded: Dictionary = _scene_shop_consequence.prepare_record_supportz_purchase(id, context.value.identity.causal_day_instance)
 		if not recorded.get("ok", false): return recorded
-		candidate.desktop = before.desktop.duplicate()
-		candidate.desktop.consequence = recorded.value.candidate.state_after
-		var restored: Dictionary = _scene_shop_consequence.prepare_restore(candidate.desktop.consequence)
+		var restored: Dictionary = _scene_shop_consequence.prepare_restore(recorded.value.candidate.state_after)
 		if not restored.get("ok", false): return restored
 		consequence_candidate = restored.value.candidate
 	var configured: Dictionary = _narrative_checkpoint_port.configure_scene_shop_authority(self, _validate_scene_shop_checkpoint)
 	if not configured.get("ok", false): return configured
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(boundary.value.checkpoint)
 	_scene_shop_operation = {"lease": lease, "session": session.value, "before": before,
-		"candidate": candidate, "checkpoint": boundary.value.checkpoint}
-	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_shop(candidate, boundary.value.checkpoint)
+		"checkpoint": boundary.value.checkpoint}
+	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_shop(before, boundary.value.checkpoint)
 	if not saved.get("ok", false):
 		return _scene_event_fatal(saved.get("code", &"scene_shop_commit_uncertain")) if saved.get("committed", false) else saved
-	if not _validate_scene_shop_checkpoint(candidate, boundary.value.checkpoint, "after_commit"):
+	if not _validate_scene_shop_checkpoint(before, boundary.value.checkpoint, "after_commit"):
 		return _scene_event_fatal(&"scene_shop_adoption_changed")
 	if not consequence_candidate.is_empty():
 		var adopted: Dictionary = _scene_shop_consequence.commit(consequence_candidate)
 		if not adopted.get("ok", false): return _scene_event_fatal(&"scene_shop_adoption_failed")
 	_apply_gameplay_silent(prepared.value.gameplay)
-	_command_receipts = candidate.command_receipts
+	_command_receipts = before.command_receipts.merged({id: receipt.value})
 	_READ_ONLY.freeze(_command_receipts)
 	return _scene_shop_result(receipt.value)
 
@@ -2558,15 +2553,11 @@ func _commit_scene_round_owned(request: Dictionary, lease: String) -> Dictionary
 	var difficulty: String = str(captured.board.spec.difficulty_id)
 	var reward: Dictionary = _prepare_scene_round_reward(difficulty, captured.board.board)
 	if not reward.get("ok", false): return reward
-	var candidate := before.duplicate()
-	candidate.desktop = before.desktop.duplicate()
-	candidate.gameplay = before.gameplay.merged(reward.value.gameplay, true)
 	var board_after := captured.merged({"revision": captured.revision + 1, "settled_inspection": true}, true)
 	var prepared_board: Dictionary = _scene_day_board.prepare_restore(board_after)
 	if not prepared_board.get("ok", false): return prepared_board
 	if not _scene_day_board.is_settled_inspection(board_after):
 		return _transaction_failure(&"scene_round_inspection_invalid", "")
-	candidate.desktop.board = board_after
 	var consequence: Dictionary = _scene_shop_consequence.capture()
 	if not consequence.get("ok", false): return consequence
 	if not _SCENE_EVENT._equal(consequence.value.state, before.desktop.consequence) \
@@ -2578,21 +2569,19 @@ func _commit_scene_round_owned(request: Dictionary, lease: String) -> Dictionary
 		var recorded: Dictionary = _scene_shop_consequence.prepare_record_base_completion({"kind": "complete",
 			"app_round_ordinal": ordinal, "causal_day_instance": context.value.identity.causal_day_instance})
 		if not recorded.get("ok", false): return recorded
-		candidate.desktop.consequence = recorded.value.candidate.state_after
-		prepared_consequence = _scene_shop_consequence.prepare_restore(candidate.desktop.consequence)
-		if not prepared_consequence.get("ok", false): return prepared_consequence
+		prepared_consequence = recorded.value.candidate
 	var configured: Dictionary = _narrative_checkpoint_port.configure_scene_round_authority(self, _validate_scene_round_checkpoint)
 	if not configured.get("ok", false): return configured
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(boundary.value.checkpoint)
 	_scene_round_operation = {"lease": lease, "session": session.value, "before": before,
-		"candidate": candidate, "checkpoint": boundary.value.checkpoint}
-	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_round(candidate, boundary.value.checkpoint)
+		"checkpoint": boundary.value.checkpoint}
+	var saved: Dictionary = _narrative_checkpoint_port.commit_scene_round(before, boundary.value.checkpoint)
 	if not saved.get("ok", false):
 		return _scene_event_fatal(saved.get("code", &"scene_round_commit_uncertain")) if saved.get("committed", false) else saved
-	if not _validate_scene_round_checkpoint(candidate, boundary.value.checkpoint, "after_commit"):
+	if not _validate_scene_round_checkpoint(before, boundary.value.checkpoint, "after_commit"):
 		return _scene_event_fatal(&"scene_round_adoption_changed")
 	if not prepared_consequence.is_empty():
-		var adopted: Dictionary = _scene_shop_consequence.commit(prepared_consequence.value.candidate)
+		var adopted: Dictionary = _scene_shop_consequence.commit(prepared_consequence)
 		if not adopted.get("ok", false): return _scene_event_fatal(&"scene_round_consequence_adoption_failed")
 	var board_adopted: Dictionary = _scene_day_board.commit(prepared_board.value.candidate)
 	if not board_adopted.get("ok", false): return _scene_event_fatal(&"scene_round_board_adoption_failed")
