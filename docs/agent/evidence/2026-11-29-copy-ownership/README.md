@@ -183,3 +183,61 @@ Each pair used consecutive launches. Odd-numbered pairs ran the older build firs
 | 10 | 2250 / 1831 | 4794 / 3555 | 2657 / 2265 | 5345 / 4061 |
 | 11 | 2257 / 1954 | 4825 / 3763 | 2274 / 1916 | 4752 / 3759 |
 | 12 | 2229 / 1922 | 4653 / 3793 | 2266 / 1932 | 4779 / 3730 |
+
+## Shallow copies after the ownership review
+
+The first-party player scripts at c7404e7f contained 397 shallow duplicate sites and zero recursive ones. At 6f00b531 the shallow count is 216, a reduction of 181 sites (46%). Every remaining call uses the default depth. A site counts once whether a player visits it zero times or thousands of times. The source count is reproducible with `git grep -oF '.duplicate(' 6f00b531 -- autoload scripts scenes | wc -l`.
+
+| Owner | Remaining sites | Examples requiring an independent value |
+| --- | ---: | --- |
+| GameState and Scene rules | 60 | Pending transactions, editable receipts, and branch-specific state must preserve the current Run until a write commits. A Shop preview now builds a patch for only the fields the purchase changes. |
+| Profile, controls and Contacts | 38 | Staging a new caption detaches history only when a reader holds an earlier version. A proposed binding retains its before and after mappings. |
+| Narrative | 31 | Reading traversal, a fork that changes its own membership, and restore/rollback need separate destination values. Ordinary readers share published ledgers. |
+| Save, identity and Challenge | 19 | In-progress board edits, issued receipts and recovery documents have different lifetimes. |
+| Minesweeper and desktop | 14 | Mutating a candidate board, action history or deterministic retry pool must preserve the previous version or ordering. |
+| UI, input, localization and catalogues | 51 | Theme, font and style edits can require independent Godot resources. Capturing and restoring a finished locale theme now reuse that theme. |
+| Bootstrap, audio and lifecycle | 3 | A startup diagnostic can outlive a stage change, an audio rollback holds its selected players, and a fatal gate record reports different details from the audio warning. |
+
+The catalogues and UI still expose accessible palette and font choices. Save and restore still preserve Shop quantities, currency and historical receipts. Replacing the remaining sites mechanically would give some consumers a writable alias or move the copy into another operation.
+
+In a focused reading-fork comparison, seven alternating batches of 2,000 forks took a median 8.97 µs per fork before and 8.90 µs after. Board generation produced identical boards and receipts across the same 900 seeds. The three difficulty tiers had median generation times of 383/388, 997/1,004 and 1,788/1,807 µs before/after. Neither check showed a speedup worth claiming. Repeated input polling improved only in a synthetic case with 50 reads per state. At one or ten reads the candidate was slightly slower.
+
+### Rendered Linux launch comparison for the shallow-copy pass
+
+Compared c7404e7f with 6f00b531 using the same title probe, fresh and returning profile setup, Godot 4.6.3, 60 FPS cap, X11 software renderer and dummy audio as the previous launch audit. Each batch began with an untimed launch per revision and then eight pairs per profile. The second batch reversed the initial revision and profile order. The table pools both batches (64 timed processes). Each improvement count compares two consecutive launches under the same profile condition.
+
+| Profile and milestone | Before median (ms) | After median (ms) | Matched pairs faster after |
+| --- | ---: | ---: | ---: |
+| Fresh, usable title | 1,968 | 1,990 | 9/16 |
+| Fresh, full startup | 3,757 | 3,966 | 4/16 |
+| Returning, usable title | 2,001 | 1,919 | 10/16 |
+| Returning, full startup | 3,866 | 3,773 | 11/16 |
+
+Individual measurements in milliseconds are listed before/after.
+
+| Batch / pair | Fresh title | Fresh fully ready | Returning title | Returning fully ready |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 / 1 | 2031 / 2209 | 4060 / 4118 | 1908 / 2138 | 3677 / 4019 |
+| 1 / 2 | 2191 / 2057 | 4021 / 4099 | 2009 / 1837 | 3901 / 3602 |
+| 1 / 3 | 1923 / 2293 | 3824 / 4662 | 2203 / 1835 | 4193 / 3593 |
+| 1 / 4 | 1928 / 2248 | 3652 / 4155 | 1858 / 2053 | 3828 / 3792 |
+| 1 / 5 | 1936 / 2188 | 3805 / 4036 | 2141 / 1899 | 4041 / 3750 |
+| 1 / 6 | 2022 / 1973 | 4236 / 3729 | 2070 / 1956 | 4080 / 3928 |
+| 1 / 7 | 2058 / 1987 | 3958 / 3676 | 2022 / 1830 | 3838 / 3554 |
+| 1 / 8 | 1983 / 1957 | 3755 / 3846 | 1783 / 1797 | 3556 / 3677 |
+| 2 / 1 | 1893 / 1855 | 3699 / 3849 | 1968 / 1966 | 3882 / 3753 |
+| 2 / 2 | 1981 / 1993 | 3754 / 3969 | 2120 / 1947 | 4009 / 3760 |
+| 2 / 3 | 1956 / 1866 | 3758 / 3655 | 2095 / 1872 | 3882 / 3787 |
+| 2 / 4 | 2280 / 1872 | 4293 / 3963 | 2036 / 1939 | 4015 / 3808 |
+| 2 / 5 | 1950 / 1883 | 3744 / 3756 | 1956 / 2214 | 3697 / 4092 |
+| 2 / 6 | 1792 / 2206 | 3675 / 4039 | 1993 / 2060 | 3851 / 3835 |
+| 2 / 7 | 1889 / 2393 | 3622 / 4225 | 1871 / 1890 | 3644 / 3859 |
+| 2 / 8 | 1994 / 1843 | 3738 / 3808 | 1847 / 1845 | 3590 / 3669 |
+
+Full startup took a median 209 ms longer with fresh user data and 93 ms less with returning user data. These runs do not establish an overall launch improvement. Returning data included the previously generated shader cache.
+
+Ten additional fresh-profile pairs recorded elapsed time at nine points in the same startup loader on both revisions. The largest median paired stage difference was 55 ms while waiting for runtime resources. The candidate completed that stage sooner in four of the ten pairs. The median paired difference for attaching the runtime owners was under 1 ms. These diagnostics do not identify a particular removed copy as the cause of the timing difference.
+
+The rendered authored-week create, load and replay checks passed 3,822, 3,054 and 297 assertions respectively. The rendered Shop and Challenge checks passed 211 and 46. The test revision and the timed revision have identical production scripts and scenes.
+
+To check the effect of checkout location, the uninstrumented revisions then swapped worktrees and reused the imported assets in each location. After one warmup per revision, eight alternating fresh-profile pairs gave median usable title times of 1,979/1,997 ms and full startup times of 3,827/3,884 ms (baseline/candidate). Each revision finished full startup sooner in four pairs. The original 209 ms gap did not repeat at the same size. Baseline still had the lower fresh-start median, and the measurements do not justify merging the batch for launch speed.
