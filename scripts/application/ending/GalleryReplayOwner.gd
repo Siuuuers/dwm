@@ -148,15 +148,16 @@ func is_playing() -> bool:
 	return not _active_signature.is_empty()
 
 func _on_finished(result: Dictionary) -> void:
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
 	if _starting:
-		_early.append(result.duplicate(true))
+		_early.append(result)
 		return
 	if str(result.get("signature_id", "")) != _active_signature \
 			or str(result.get("playback_token", "")) != _active_token: return
 	if not result.get("retained", false):
 		_active_signature = ""
 		_active_token = ""
-	playback_finished.emit(result.duplicate(true))
+	playback_finished.emit(result)
 
 static func _fail(code: StringName) -> Dictionary:
 	return {"ok":false, "code":code, "value":null}

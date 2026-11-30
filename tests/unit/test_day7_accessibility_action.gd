@@ -110,7 +110,7 @@ func test_current_action_advances_once_and_cannot_cross_a_replacement_generation
 	_accessibility_click(_surface._next._generation)
 	assert_eq(_owner.advances, [receipt, replacement.receipt], "a current callback advances only the replacement")
 
-func test_focus_pause_cover_and_held_contacts_reject_actions_until_a_fresh_admitted_call() -> void:
+func test_focus_pause_and_held_contacts_reject_actions_until_a_fresh_admitted_call() -> void:
 	await _mount()
 	_surface.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	await _frames()
@@ -124,18 +124,10 @@ func test_focus_pause_cover_and_held_contacts_reject_actions_until_a_fresh_admit
 	var paused_card := _card("after-pause")
 	assert_true(_surface.present_card(paused_card).ok)
 	await _settle_card()
-	var projection: Dictionary = _surface.get_pause_projection()
-	var captured: Dictionary = _surface.capture_pause_view({"day7_prelude": projection})
-	assert_true(captured.ok)
-	assert_true(_surface.cover_pause_view(captured.value))
-	await _frames()
-	_accessibility_click(_surface._next._generation)
-	assert_eq(_owner.advances.size(), 1, "a covered view rejects its current callback")
 	get_tree().paused = true
-	assert_true(_surface.restore_pause_view(captured.value))
 	await _frames()
 	_accessibility_click(_surface._next._generation)
-	assert_eq(_owner.advances.size(), 1, "a restored view remains inert while the tree is paused")
+	assert_eq(_owner.advances.size(), 1, "the view remains inert while the tree is paused")
 	get_tree().paused = false
 	assert_true(_manager.begin_suspend(PAUSE_HANDLE).ok)
 	await _frames()

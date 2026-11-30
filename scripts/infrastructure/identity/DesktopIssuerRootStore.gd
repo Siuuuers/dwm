@@ -350,7 +350,7 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 	var document := _document.duplicate()
 	document.receipts = _document.receipts.duplicate()
 	document.day_advance_allocation_receipts = occupied.duplicate()
-	var stored := candidate.duplicate(true)
+	var stored := candidate if candidate.is_read_only() else candidate.duplicate(true)
 	document.receipts[target.receipt_id] = stored.target_causal_day_instance_issuer_receipt
 	document.day_advance_allocation_receipts[key] = stored
 	document["next_counter"] = int(candidate["counter_end"])

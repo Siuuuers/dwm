@@ -18,15 +18,15 @@ func _choose(state: Dictionary, day: int, choice: String = "a", locale: String =
 	if not row.get("ok", false): return row
 	var issued: Dictionary = _issuer.issue(&"transaction_id")
 	var line := {"view_token": issued.value.token, "line_id": row.value.line_id, "text": row.value.text}
-	return CONTACTS.prepare_reply_ordinary(state, day, reply_id, locale,
-		issued.value.token, issued.receipt, line, _issuer)
+	return REPLIES.prepare_reply(state, day, reply_id, locale,
+		issued.value.token, issued.receipt, line)
 
 func _present(state: Dictionary, pending: Dictionary) -> Dictionary:
 	var issued: Dictionary = _issuer.issue(&"transaction_id")
 	var receipt := {"entry_id": "echo.fallback.day7", "view_token": issued.value.token,
 		"echo_id": pending.echo_id, "presentation_atom_id": pending.presentation_atom_id}
-	return CONTACTS.prepare_satisfy_ordinary_echo(state, pending.echo_id, pending.presentation_atom_id,
-		issued.value.token, issued.receipt, receipt, _issuer)
+	return REPLIES.prepare_echo_presented(state, pending.echo_id, pending.presentation_atom_id,
+		issued.value.token, issued.receipt, receipt)
 
 func test_all_six_days_offer_three_registered_neutral_choices_without_query_side_effects() -> void:
 	var state := CONTACTS.make_defaults()
@@ -80,8 +80,8 @@ func test_one_witness_owns_three_history_rows_and_exact_retry_does_not_duplicate
 	assert_true(CONTACTS.validate_state(candidate).ok)
 	assert_eq(REPLIES.available(candidate, 1, "lavinia").value, {})
 	var receipt: Dictionary = chosen.receipt
-	var replay: Dictionary = CONTACTS.prepare_reply_ordinary(candidate, 1, receipt.reply_id, receipt.locale,
-		receipt.transaction_id, receipt.command_issuer_receipt, receipt.rendered_line, _issuer)
+	var replay: Dictionary = REPLIES.prepare_reply(candidate, 1, receipt.reply_id, receipt.locale,
+		receipt.transaction_id, receipt.command_issuer_receipt, receipt.rendered_line)
 	assert_true(replay.ok, str(replay))
 	assert_eq(replay.value.candidate, candidate)
 	assert_eq(replay.value.message_batch, [])
@@ -178,21 +178,18 @@ func test_expiry_rejects_wrong_binding_extra_text_duplicate_and_replied_source()
 		assert_false(REPLIES.validate_state(changed).ok)
 	assert_false(_choose(state, 1).ok, "even an authentic stale reply cannot answer an erased entry")
 
-func test_registered_line_full_literal_and_actual_issued_root_are_required() -> void:
+func test_registered_line_and_full_literal_are_required() -> void:
 	var state := CONTACTS.make_defaults()
 	var row: Dictionary = REPLIES.reply_definition("reply.ordinary.lavinia.day1.a").value
 	var issued: Dictionary = _issuer.issue(&"transaction_id")
 	var line := {"view_token": issued.value.token, "line_id": row.line_id, "text": row.text}
 	var forged := line.duplicate(true)
 	forged.text = "A different visible choice."
-	assert_false(CONTACTS.prepare_reply_ordinary(state, 1, row.reply_id, "en", issued.value.token, issued.receipt, forged, _issuer).ok)
+	assert_false(REPLIES.prepare_reply(state, 1, row.reply_id, "en", issued.value.token, issued.receipt, forged).ok)
 	forged = line.duplicate(true)
 	forged.line_id = "line.contact.ordinary.lavinia.day1.reply.b"
-	assert_false(CONTACTS.prepare_reply_ordinary(state, 1, row.reply_id, "en", issued.value.token, issued.receipt, forged, _issuer).ok)
-	assert_false(CONTACTS.prepare_reply_ordinary(state, 2, row.reply_id, "en", issued.value.token, issued.receipt, line, _issuer).ok)
-	var foreign: RefCounted = ISSUER.new()
-	assert_true(foreign.configure(FAKE_ROOT.new("32".repeat(32), 1)).ok)
-	assert_false(CONTACTS.prepare_reply_ordinary(state, 1, row.reply_id, "en", issued.value.token, issued.receipt, line, foreign).ok)
+	assert_false(REPLIES.prepare_reply(state, 1, row.reply_id, "en", issued.value.token, issued.receipt, forged).ok)
+	assert_false(REPLIES.prepare_reply(state, 2, row.reply_id, "en", issued.value.token, issued.receipt, line).ok)
 	assert_eq(state, CONTACTS.make_defaults())
 
 func test_echoes_drain_oldest_first_only_from_exact_registered_actual_presentation_and_retry() -> void:
@@ -213,9 +210,9 @@ func test_echoes_drain_oldest_first_only_from_exact_registered_actual_presentati
 		if not presented.ok: return
 		state = presented.value.candidate
 		var receipt: Dictionary = presented.receipt
-		var retry: Dictionary = CONTACTS.prepare_satisfy_ordinary_echo(state, receipt.echo_id,
+		var retry: Dictionary = REPLIES.prepare_echo_presented(state, receipt.echo_id,
 			receipt.presentation_atom_id, receipt.transaction_id, receipt.command_issuer_receipt,
-			receipt.presentation_receipt, _issuer)
+			receipt.presentation_receipt)
 		assert_true(retry.ok, str(retry))
 		assert_eq(retry.value.candidate, state)
 	assert_eq(REPLIES.pending_echoes_oldest_first(state), [])

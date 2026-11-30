@@ -20,9 +20,10 @@ func after_each() -> void:
 
 func _inputs() -> Dictionary:
 	var snapshot: Dictionary = fixture.manager.get_latest_stable_checkpoint().value.bundle.snapshot
-	var input: Dictionary = fixture.game.capture_run_snapshot_input()
+	var input: Dictionary = fixture.game.capture_run_snapshot_input().duplicate()
 	# The diagnostic board participant does not install an empty live retry ledger.
-	input.desktop.board["command_receipts"] = {}
+	var live_board: Dictionary = input.desktop.board.merged({"command_receipts": {}}, true)
+	input.desktop = input.desktop.merged({"board": live_board}, true)
 	return {"snapshot_input": input, "dialogic_checkpoint": snapshot.narrative_checkpoint,
 		"route_id": "scene", "active_app_id": null, "audio_context": {},
 		"content_version": snapshot.content_version}

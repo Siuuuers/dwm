@@ -7,9 +7,10 @@ var _retained_scope := preload("res://tests/support/SceneValidationScope.gd").ne
 ## the native family/owner seam, not receipt-proven Contacts/Schedule ingress or
 ## independent saved-Run authority; the separate connected/persistence proofs own those.
 
+const CALENDAR_READING := preload("res://tests/support/ReadingNextFixture.gd")
 const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
-const PHYSICAL_OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
+const PHYSICAL_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const HOSPITAL_PORT := preload("res://tests/support/retained/HospitalPresentationPort.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ROOT_STORE := preload("res://scripts/infrastructure/identity/DesktopIssuerRootStore.gd")
@@ -165,8 +166,8 @@ func _new_bridge() -> void:
 	assert_true(_bridge.configure_skip_context(_profile, &"read_only").ok)
 	assert_true(_bridge.configure_narrative_checkpoint_port(_port).ok)
 	assert_true(_bridge.configure_playback_completion_port(_port).ok)
-	assert_true(_bridge.configure_reading_catalogue(_solo_document).ok)
-	assert_true(_bridge.configure_reading_catalogue(HOSPITAL_FIXTURE.catalogue()).ok)
+	assert_true(CALENDAR_READING.configure_catalogue(_bridge, _solo_document).ok)
+	assert_true(CALENDAR_READING.configure_catalogue(_bridge, HOSPITAL_FIXTURE.catalogue()).ok)
 	_owner = PHYSICAL_OWNER.new()
 	assert_true(_owner.configure_frozen_hospital_contexts().ok)
 	assert_true(_owner.configure(_bridge).ok)
@@ -313,7 +314,7 @@ func _command(suffix: String = "one") -> Dictionary:
 
 func _canonical(command: Dictionary) -> Dictionary:
 	var value := command.duplicate(true)
-	value["physical_token"] = PHYSICAL_OWNER.derive_token(command.completion_transaction_id, command.command_sha256)
+	value["physical_token"] = HospitalFrozenContext.derive_token(command.completion_transaction_id, command.command_sha256)
 	return value
 
 func _issued_request(issuer: RefCounted) -> Dictionary:

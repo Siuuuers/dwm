@@ -127,6 +127,7 @@ func _require_port() -> bool:
 func _install_lifecycle_identity(day: int, dark_mode: bool = false) -> void:
 	var receipt: Dictionary = _root_store.mint(&"causal_day_instance").duplicate(true)
 	receipt["token"] = CAUSAL_DAY
+	_game_state._run_lifecycle = preload("res://tests/support/retained/CalendarLifecycleFixture.gd").new()
 	_game_state._run_lifecycle.reset(RUN_ID, BRANCH_ID, GENERATION, CAUSAL_DAY,
 		{"causal_day_instance_issuer_receipt": receipt}, dark_mode)
 	if day != 1:
@@ -407,21 +408,6 @@ func test_a_day7_trigger_alone_yields_day7_hospital_alone() -> void:
 	assert_eq(str((value["condition_receipt"] as Dictionary)["decision"]), "day7_hospital_alone")
 	assert_eq(str((value["destination_intent"] as Dictionary)["terminal_cause"]), "hospital_alone")
 
-
-func test_a_resolving_schedule_rejects_a_new_action() -> void:
-	if not _require_port():
-		return
-	_set_condition(0, 3, true)
-	var begun: Dictionary = _game_state._run_lifecycle.begin_day_resolution(
-		"post-done-resolution", {"schema_version": 1, "day": 1, "registry_fingerprint": null,
-			"entries": [], "commit_receipt": null}, [], null, null, {})
-	assert_true(begun.get("ok", false), JSON.stringify(begun))
-	var result: Dictionary = _port.evaluate(_request())
-	assert_false(result.get("ok", true))
-	assert_eq(result.get("code"), &"condition_post_done_action")
-
-
-# ---- child identity derivation (the P03.condition.* rows) ----
 
 func test_the_condition_receipt_is_the_exact_p03_condition_decision_child() -> void:
 	if not _require_port():

@@ -54,10 +54,11 @@ func test_new_runs_preserve_disk_and_profile_then_normal_save_load_restores_prog
 	fixture.game.inventory["debug_key"] = 1
 	fixture.game.story_flags["TEST.first.run"] = true
 	var first_inventory: Dictionary = fixture.game.inventory
-	var checkpoint_input: Dictionary = fixture.game.capture_run_snapshot_input()
+	var checkpoint_input: Dictionary = fixture.game.capture_run_snapshot_input().duplicate()
 	# Diagnostic board activation does not reconstruct live retry containers.
 	# No board was started; match the real board restore owner's empty live ledger.
-	checkpoint_input.desktop.board["command_receipts"] = {}
+	var live_board: Dictionary = checkpoint_input.desktop.board.merged({"command_receipts": {}}, true)
+	checkpoint_input.desktop = checkpoint_input.desktop.merged({"board": live_board}, true)
 	var recorded: Dictionary = fixture.manager.record_stable_checkpoint({
 		"snapshot_input": checkpoint_input,
 		"dialogic_checkpoint": initial.narrative_checkpoint, "route_id": "scene",
@@ -111,7 +112,8 @@ func test_new_runs_preserve_disk_and_profile_then_normal_save_load_restores_prog
 	assert_eq(fixture.profile.get_profile_snapshot(), profile_before)
 
 	# The diagnostic board participant leaves the compact board in place after Load.
-	fixture.game._desktop_snapshot.board["command_receipts"] = {}
+	var board: Dictionary = fixture.game._desktop_snapshot.board.merged({"command_receipts": {}}, true)
+	fixture.game._desktop_snapshot = fixture.game._desktop_snapshot.merged({"board": board}, true)
 	var occurrence := "a".repeat(64)
 	fixture.game.scene_choices = {"opportunity": "choice"}
 	fixture.game.scene_challenge_outcomes = {occurrence: {"challenge_id": "challenge", "outcome": "won", "physical_slot": ""}}

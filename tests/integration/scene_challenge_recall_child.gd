@@ -20,7 +20,7 @@ func _recall_and_assert(proof: Dictionary) -> bool:
 	assert_eq(game.scene_challenge_outcomes, expected, "saved outcome is explicit before recall")
 	var occurrence: String = expected.keys()[0]
 	var detached: Dictionary = game.capture_run_snapshot_input()
-	detached.gameplay.scene_challenge_outcomes[occurrence].outcome = "won"
+	assert_true(detached.gameplay.scene_challenge_outcomes[occurrence].is_read_only())
 	assert_eq(game.scene_challenge_outcomes, expected, "snapshot callers cannot mutate nested live outcomes")
 	var before: Dictionary = game.capture_run_snapshot_input().duplicate(true)
 	var profile_before: Dictionary = profile.get_profile_snapshot().duplicate()
@@ -71,7 +71,7 @@ func create_recall() -> void:
 	var held: Dictionary = bridge.capture_reading_checkpoint(false)
 	if not _ok(held): return
 	assert_eq(held.value.reading_session.boundary, "control")
-	reading_candidate.scene = game.capture_run_snapshot_input().scene
+	reading_candidate.scene = game.capture_run_snapshot_input().scene.duplicate()
 	reading_candidate.narrative_checkpoint = held.value
 	assert_true(reading_schema._validate_scene_reading(reading_candidate).ok, "genuine held playable is valid")
 	reading_candidate.scene.active_challenge = {}

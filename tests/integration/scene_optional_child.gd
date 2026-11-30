@@ -71,11 +71,11 @@ func create_optional(mode: String) -> void:
 		var prior_profile: Dictionary = profile.get_profile_snapshot()
 		assert_true(prior_profile.dating_attempts.is_empty())
 		var source_branch: String = game.capture_run_snapshot_input().lifecycle.branch_id
-		var pause: Node = get_node("/root/SceneRouter")._production_pause
-		if not _ok(await pause.request_pause()): return
-		var prepared: Dictionary = pause._backup_port.prepare_action("load", "slot:3")
+		var sheet: Node = get_node("/root/SceneRouter")._production_pause
+		if not _ok(await sheet.open_scene_backup("load")): return
+		var prepared: Dictionary = sheet._backup_port.prepare_action("load", "slot:3")
 		if not _ok(prepared): return
-		if not _ok(await pause._backup_port.commit_action(prepared.value.token)): return
+		if not _ok(await sheet._backup_port.commit_action(prepared.value.token)): return
 		var deadline := Time.get_ticks_msec() + 20000
 		while ready_count < 2 and Time.get_ticks_msec() < deadline:
 			await get_tree().process_frame
@@ -117,12 +117,25 @@ func create_optional(mode: String) -> void:
 	if closure.is_empty(): return
 	assert_eq(ready_count, 2 if mode == "selected_absence" else 1)
 	assert_eq(profile.get_profile_snapshot().dating_attempts, attempts_before, "End preserves physical history.")
-	if not _ok(saves.save_latest_to_slot(1)): return
+	var save_button: Control = _controls(get_tree().current_scene, "Save")
+	var deadline := Time.get_ticks_msec() + 10000
+	while not save_button._admitted() and Time.get_ticks_msec() < deadline:
+		await RenderingServer.frame_post_draw
+	assert_true(save_button._admitted())
+	if not save_button._admitted(): return
+	await _click(save_button)
+	var sheet: Node = get_node("/root/SceneRouter")._production_pause
+	var save: Dictionary = sheet._backup_port.prepare_action("save", "slot:1")
+	if not _ok(save): return
+	if not _ok(await sheet._backup_port.commit_action(save.value.token)): return
+	sheet.surface.leave_host()
 	var saved: Dictionary = PARSER.parse_object(FileAccess.get_file_as_string("user://saves/slot_1.json"))
 	if not _ok(saved): return
-	assert_eq(saved.value.current_snapshot.snapshot.gameplay.scene_challenge_outcomes, game.scene_challenge_outcomes)
+	var current: Dictionary = saved.value.current_snapshot.snapshot
+	assert_false(current.has("command_receipts"))
+	assert_eq(current.gameplay.scene_challenge_outcomes, game.scene_challenge_outcomes)
 	var proof := {"mode": mode, "outcome": outcome, "creator_process_id": OS.get_process_id(),
-		"outcomes": game.scene_challenge_outcomes, "profile": profile.get_profile_snapshot(), "record": board_before,
+		"outcomes": current.gameplay.scene_challenge_outcomes, "profile": profile.get_profile_snapshot(), "record": current.gameplay.route_context.get("active_dating_challenge", {}),
 		"slot_sha256": FileAccess.get_sha256("user://saves/slot_1.json"),
 		"selected_slot_sha256": selected_sha, "future_record": future_record, "creator_ready_count": ready_count}
 	assert_eq(str(proof.slot_sha256).length(), 64)

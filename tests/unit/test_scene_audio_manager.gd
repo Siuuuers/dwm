@@ -186,9 +186,10 @@ func test_forward_zero_is_idempotent_but_restore_uses_authored_one_second() -> v
 	assert_signal_not_emitted(_manager, "music_context_changed")
 	assert_signal_not_emitted(_manager, "ambience_context_changed")
 	assert_true(_manager.finalize_restore().get("ok", false))
-	var detached: Dictionary = _manager.get_semantic_audio_context()
-	detached.selection.anchor_id = "tampered"
-	assert_eq(_manager.get_semantic_audio_context(), context)
+	var current: Dictionary = _manager.get_semantic_audio_context()
+	assert_true(current.is_read_only())
+	assert_true(current.selection.is_read_only())
+	assert_same(current, _manager.get_semantic_audio_context())
 
 
 func test_new_admission_receipt_restarts_same_plan_at_entrance() -> void:

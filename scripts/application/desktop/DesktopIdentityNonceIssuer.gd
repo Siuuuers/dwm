@@ -137,10 +137,12 @@ func derive_child(request: Dictionary) -> Dictionary:
 		"source_ids": (request["source_ids"] as Array).duplicate(),
 		"child_id": str(derived["value"]),
 	}
+	provenance.source_ids.make_read_only()
+	provenance.make_read_only()
 	return {
 		"ok": true,
 		"value": {"child_id": str(derived["value"]), "provenance": provenance},
-		"receipt": provenance.duplicate(true),
+		"receipt": provenance,
 	}
 
 
@@ -168,7 +170,7 @@ func validate_child(provenance: Dictionary, expected_kind: StringName) -> Dictio
 		return derived
 	if str(provenance["child_id"]) != str(derived["value"]):
 		return _failed(&"child_id_not_reproducible", str(provenance["child_id"]))
-	return {"ok": true, "value": {"provenance": provenance.duplicate(true)}}
+	return {"ok": true}
 
 
 func prepare_continuation_allocation(request: Dictionary) -> Dictionary:

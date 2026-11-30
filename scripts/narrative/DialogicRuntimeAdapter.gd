@@ -1480,9 +1480,8 @@ func _install_frozen_fields(fields: Dictionary) -> Dictionary:
 		return _fail(&"frozen_context_runtime_busy", "no idle presentation slot")
 	var prior: Variant = _dialogic.current_state_info.get("variables", {})
 	if not prior is Dictionary: return _fail(&"frozen_context_variables_invalid", "variables must be a dictionary")
-	var projected: Dictionary = prior.duplicate(true)
-	_frozen_variables_before = prior.duplicate(true)
-	projected["Frozen"] = fields
+	var projected := {"Frozen": fields}
+	_frozen_variables_before = prior
 	projected.make_read_only()
 	_dialogic.current_state_info["variables"] = projected
 	_frozen_variables_installed = true

@@ -19,7 +19,7 @@ extends "res://addons/gut/test.gd"
 
 const PORT := preload("res://tests/support/retained/HospitalPresentationPort.gd")
 const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
-const OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
+const OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ROOT_STORE := preload("res://scripts/infrastructure/identity/DesktopIssuerRootStore.gd")
 const NAMESPACE_SOURCE := preload("res://scripts/infrastructure/identity/CryptoDesktopNamespaceSource.gd")
@@ -136,7 +136,7 @@ func before_each() -> void:
 	_bridge = load("res://autoload/DialogicBridge.gd").new()
 	_bridge.name = "TestDialogicBridge"
 	add_child(_bridge)
-	assert_true(_bridge.initialize(null, _runtime_adapter).get("ok", false))
+	assert_true(_bridge.initialize(preload("res://tests/support/RetainedPlaybackCatalog.gd"), _runtime_adapter).get("ok", false))
 	_game = get_node("/root/GameState")
 	_saved_global_contacts = _game.contacts.duplicate(true)
 	# Physical playback fixture uses the real attendance projection, not an owner subclass.
@@ -419,7 +419,6 @@ func test_every_projected_field_binds_the_completion_child() -> void:
 		{"resolution_id": "resolution.other"},
 		{"stage_id": "resolution.day3:some_other_stage"},
 		{"substage_id": "presentation.intent.other"},
-		{"timeline_id": "contact.lavinia.day1"},
 	]:
 		var begun: Dictionary = _port.begin(_request(mutation))
 		assert_false(begun.get("ok", true), str(mutation))
@@ -679,15 +678,15 @@ func test_an_emission_for_an_unknown_command_fails_rather_than_completing() -> v
 # helpers
 # -------------------------------------------------------------------------------------------------
 
-## Waits for the shipped return-only Hospital timeline to reach Dialogic's own natural end. The
+## Waits for the retained return-only Hospital timeline to reach Dialogic's own natural end. The
 ## native signal count proves this completion came from the isolated runtime, not a bridge callback.
 func _end_runtime_timeline() -> void:
 	for attempt in 100:
 		if _native_ends > 0:
 			break
 		await get_tree().create_timer(0.02).timeout
-	assert_eq(_native_starts, 1, "the shipped Hospital timeline physically started exactly once")
-	assert_eq(_native_ends, 1, "the shipped return-only Hospital timeline naturally ended exactly once")
+	assert_eq(_native_starts, 1, "the retained Hospital timeline physically started exactly once")
+	assert_eq(_native_ends, 1, "the retained return-only Hospital timeline naturally ended exactly once")
 
 
 ## Returns detached bytes captured from the real configured owner's completion signal.

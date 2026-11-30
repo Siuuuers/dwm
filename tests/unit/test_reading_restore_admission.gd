@@ -1,8 +1,8 @@
 extends "res://addons/gut/test.gd"
 
-const RUN := preload("res://scripts/narrative/FrozenRunContext.gd")
+const RUN := preload("res://tests/support/retained/CalendarReadingCheckpoint.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
-const PARTICIPANT := preload("res://scripts/application/restore/NarrativeRestoreParticipant.gd")
+const PARTICIPANT := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd")
 const CONTACTS := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 const NEXT := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 const NEXT_FIXTURE := preload("res://tests/support/ReadingNextFixture.gd")
@@ -10,7 +10,6 @@ const HOSPITAL := preload("res://scripts/narrative/HospitalFrozenContext.gd")
 const CONTACT_FROZEN := preload("res://scripts/narrative/ContactsFrozenContext.gd")
 const HOSPITAL_FIXTURE := preload("res://tests/support/HospitalReadingFixture.gd")
 const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
-const NARRATIVE_OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
 const CANON := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 const GAME := preload("res://autoload/GameState.gd")
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
@@ -127,12 +126,12 @@ func _apply(participant: Object, prepared: Dictionary) -> Dictionary:
 func test_all_history_frames_bind_independently_to_saved_canonical_facts() -> void:
 	var snapshot := _snapshot()
 	var before := snapshot.duplicate(true)
-	assert_true(RUN.validate(snapshot, true).ok)
+	assert_true(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).ok)
 	assert_eq(snapshot, before)
 	# The current post line is still valid. Only the earlier pre History frame is
 	# forged, so checking the top-level frozen_context cannot detect this change.
 	snapshot.narrative_checkpoint.reading_session.ledger.entry_contexts[PRE].presentation.fields.attitude = "fixated"
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_entry_context_mismatch")
+	assert_eq(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).get("code"), &"reading_entry_context_mismatch")
 	var owner := ReadingOwner.new()
 	var participant := PARTICIPANT.new(owner)
 	assert_eq(_prepare(participant, snapshot).get("code"), &"invalid_narrative_checkpoint")
@@ -144,18 +143,18 @@ func test_session_and_each_phase_identity_belong_to_the_saved_physical_command()
 	for field: String in ["completion_transaction_id", "pre_entry_id"]:
 		var snapshot := _snapshot()
 		snapshot.narrative_checkpoint.reading_session.ledger.frozen_context[field] = "foreign:owner"
-		assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_physical_owner_mismatch")
+		assert_eq(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).get("code"), &"reading_physical_owner_mismatch")
 	for field: String in ["playback_id", "transaction_id", "expected_stage", "role"]:
 		var snapshot := _snapshot()
 		snapshot.narrative_checkpoint.reading_session.ledger.entry_contexts[PRE][field] = "foreign:phase"
-		assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_entry_context_mismatch")
+		assert_eq(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).get("code"), &"reading_entry_context_mismatch")
 	var foreign_route := _snapshot()
 	foreign_route.route_id = "main"
-	assert_eq(RUN.validate(foreign_route, true).get("code"), &"reading_saved_run_required",
+	assert_eq(RUN.validate_reading_checkpoint(foreign_route.narrative_checkpoint, foreign_route).get("code"), &"reading_saved_run_required",
 		"retained Dating facts cannot qualify a reading session on a different saved route")
 	var foreign_session := _snapshot()
 	foreign_session.narrative_checkpoint.reading_session.ledger.session_token = "foreign:session"
-	assert_eq(RUN.validate(foreign_session, true).get("code"), &"reading_physical_owner_mismatch")
+	assert_eq(RUN.validate_reading_checkpoint(foreign_session.narrative_checkpoint, foreign_session).get("code"), &"reading_physical_owner_mismatch")
 
 func test_board_boundary_retains_only_reached_frames_without_starting_future_prose() -> void:
 	var snapshot := _snapshot(false)
@@ -164,30 +163,30 @@ func test_board_boundary_retains_only_reached_frames_without_starting_future_pro
 	checkpoint.reading_session.boundary = "between_entries"
 	checkpoint.reading_session.frontier = {}
 	snapshot.gameplay.route_context.active_dating_challenge.phase = "challenge"
-	assert_true(RUN.validate(snapshot, true).ok)
+	assert_true(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).ok)
 	# A committed board can freeze post facts before its first caption. Restoring
 	# this exact boundary must retain pre History without fabricating post rows.
 	var later := _snapshot()
 	snapshot.gameplay.route_context = later.gameplay.route_context.duplicate(true)
-	assert_true(RUN.validate(snapshot, true).ok)
+	assert_true(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).ok)
 	assert_false(checkpoint.reading_session.ledger.entry_contexts.has(POST))
 	snapshot.gameplay.route_context.active_dating_challenge.phase = "completed"
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_physical_boundary_mismatch",
+	assert_eq(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).get("code"), &"reading_physical_boundary_mismatch",
 		"a fully completed date cannot retain only its pre-challenge History")
 	snapshot.gameplay.route_context.active_dating_challenge.phase = "post_challenge"
 	checkpoint.reading_session.boundary = "line"
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_session_invalid",
+	assert_eq(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).get("code"), &"reading_session_invalid",
 		"line boundary requires its semantic frontier before physical binding is checked")
 	checkpoint.reading_session.frontier = line_frontier
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_physical_boundary_mismatch")
+	assert_eq(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).get("code"), &"reading_physical_boundary_mismatch")
 
 func test_causal_entry_order_and_unknown_history_owners_refuse() -> void:
 	var snapshot := _snapshot()
 	snapshot.narrative_checkpoint.reading_session.ledger.captions.reverse()
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_caption_sequence_invalid")
+	assert_eq(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).get("code"), &"reading_caption_sequence_invalid")
 	snapshot = _snapshot()
 	snapshot.narrative_checkpoint.reading_session.ledger.captions[-1].beat.owning_entry_id = "foreign:entry"
-	assert_eq(RUN.validate(snapshot, true).get("code"), &"reading_caption_sequence_invalid")
+	assert_eq(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).get("code"), &"reading_caption_sequence_invalid")
 
 func test_reading_discriminator_cannot_downgrade_to_legacy_empty_playhead() -> void:
 	var owner := ReadingOwner.new()
@@ -382,7 +381,7 @@ func _hospital_snapshot(completed: bool = false) -> Dictionary:
 		"timeline_id": "hospital.faint", "completion_transaction_id": "fixture:hospital:completion",
 		"completion_transaction_provenance": {}, "context": context.value}
 	var command_hash: String = CANON.canonical_sha256(request).value.sha256
-	var token := NARRATIVE_OWNER.derive_token(request.completion_transaction_id, command_hash)
+	var token := HospitalFrozenContext.derive_token(request.completion_transaction_id, command_hash)
 	var entry: String = context.value.presentation.fields.entry_id
 	var frame := {"expected_stage": "hospital", "playback_id": token + ":hospital", "role": "hospital",
 		"transaction_id": request.completion_transaction_id + ":hospital", "presentation": context.value.presentation}
@@ -439,7 +438,7 @@ func test_hospital_v3_prepares_exact_saved_frames_without_starting_or_changing_s
 	assert_true(owner.staged.is_empty())
 	assert_true(owner.resumed.is_empty())
 	assert_eq(snapshot, before)
-	assert_true(RUN.validate(snapshot).ok)
+	assert_true(RUN.validate_reading_checkpoint(snapshot.narrative_checkpoint, snapshot).ok)
 
 func test_hospital_single_frame_forgery_cannot_rewrite_current_and_history_authority_together() -> void:
 	var source := _hospital_snapshot()
@@ -531,7 +530,7 @@ func test_hospital_saved_authority_refuses_other_cause_but_admits_coherent_ordin
 			request.context.presentation.fields.sylvia_eligible = false
 		var checkpoint: Dictionary = changed.narrative_checkpoint
 		checkpoint.frozen_context.presentation = request.context.presentation.duplicate(true)
-		checkpoint.frozen_context.playback_id = NARRATIVE_OWNER.derive_token(request.completion_transaction_id,
+		checkpoint.frozen_context.playback_id = HospitalFrozenContext.derive_token(request.completion_transaction_id,
 			CANON.canonical_sha256(request).value.sha256) + ":hospital"
 		checkpoint.reading_session.ledger.entry_contexts[checkpoint.entry_id] = checkpoint.frozen_context.duplicate(true)
 		var before := changed.duplicate(true)

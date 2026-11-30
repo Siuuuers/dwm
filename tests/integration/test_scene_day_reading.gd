@@ -566,7 +566,7 @@ func test_compact_position_does_not_supply_its_own_run_admission() -> void:
 	assert_eq(projected.value.reading_session.schema_version, 7)
 	var snapshot := {"narrative_checkpoint": projected.value}
 	var before := var_to_bytes(snapshot)
-	var checked := RUN.validate(snapshot, true)
+	var checked := RUN.validate(snapshot)
 	assert_false(checked.ok)
 	assert_eq(checked.code, &"reading_saved_run_required")
 	assert_eq(checked.details.phase, "scene_envelope")

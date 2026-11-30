@@ -288,12 +288,12 @@ func test_live_accessibility_recolours_existing_transcript_without_owner_or_focu
 
 
 func test_installed_reply_focus_uses_paper_ink_while_header_stays_bone() -> void:
-	var f := _fixture(false, 5, false, true)
+	var f := _fixture(false, 5)
 	var app := _open(f)
 	if app == null: return
 	_open_lavinia(app)
 	await _settle()
-	var reply: Button = app._reply_button
+	var reply: Button = app._ordinary_choices[0]
 	assert_not_null(reply)
 	if reply == null: return
 	reply.grab_focus()
@@ -306,7 +306,7 @@ func test_installed_reply_focus_uses_paper_ink_while_header_stays_bone() -> void
 	await _settle()
 	var roles: Dictionary = CONTACTS_THEME.resolve(&"after_hours",5,true,"tritan")
 	assert_eq(f.port.call_counts(),calls_before)
-	assert_same(app._reply_button,reply)
+	assert_same(app._ordinary_choices[0],reply)
 	assert_true(reply.has_focus())
 	_assert_paper_button_colours(reply,roles)
 	assert_eq(app.contacts_panel._header.get_theme_color("font_color"),roles.bone)

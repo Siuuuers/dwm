@@ -2,7 +2,7 @@ extends "res://addons/gut/test.gd"
 
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const HOSPITAL := preload("res://tests/support/retained/ConditionHospitalState.gd")
-const LIFECYCLE := preload("res://scripts/domain/run/RunLifecycle.gd")
+const LIFECYCLE := preload("res://tests/support/retained/CalendarLifecycleFixture.gd")
 
 
 class IdentityPort extends RefCounted:

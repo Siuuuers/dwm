@@ -8,7 +8,7 @@ var _scene_validation_scope := preload("res://tests/support/SceneValidationScope
 
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
-const PHYSICAL_OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
+const PHYSICAL_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const ENTRY := "contact.ordinary.lavinia.day1"
 
 var runtime: DialogicGameHandler

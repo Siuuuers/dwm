@@ -1,6 +1,8 @@
 ﻿class_name DesktopConsequenceState
 extends RefCounted
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
+
 
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
@@ -66,6 +68,7 @@ var _outbox: Dictionary = {}
 var _command_receipts: Dictionary = {}
 var _shop_ledger: Dictionary = _empty_shop_ledger()
 var _proven_pending_payload_sha256: String = ""
+var _current_state: Dictionary = {}
 
 
 static func _empty_shop_ledger() -> Dictionary:
@@ -96,7 +99,10 @@ static func make_empty(issuer_provenance: Dictionary) -> Dictionary:
 static func validate(state: Dictionary, proven_recovery_payload_sha256: String = "") -> Dictionary:
 	var checked := check_state(state, false, proven_recovery_payload_sha256)
 	if not checked.ok: return checked
-	return {"ok": true, "code": &"ok", "value": {"state": state.duplicate(true)}, "receipt": {}}
+	if not READ_ONLY.is_frozen_tree(state):
+		state = state.duplicate(true)
+		READ_ONLY.freeze(state)
+	return {"ok": true, "code": &"ok", "value": {"state": state}, "receipt": {}}
 
 
 static func check_state(state: Dictionary, allow_pending_admission: bool = false,
@@ -216,7 +222,10 @@ static func checkpoint_content_preimage(checkpoint_header: Dictionary, stage_can
 
 
 func capture() -> Dictionary:
-	return _capture_result(_state_fields())
+	if _current_state.is_empty():
+		_current_state = _state_fields()
+		READ_ONLY.freeze(_current_state)
+	return _capture_result(_current_state)
 
 
 func prepare_restore(state: Dictionary, proven_recovery_payload_sha256: String = "") -> Dictionary:
@@ -243,7 +252,8 @@ func prepare_sequence_reservation(request: Dictionary, causal_sequence_receipt: 
 	var receipt_check := _validate_causal_sequence_receipt(causal_sequence_receipt, request, pending)
 	if not receipt_check.get("ok", false):
 		return receipt_check
-	var state_after := _live_state()
+	var state_after := _state_fields()
+	state_after.pending = pending.duplicate()
 	state_after.pending.stage = STAGE_SEQUENCE_COMMITTED
 	state_after["run_revision"] = int(causal_sequence_receipt["run_revision"])
 	state_after["causal_sequence"] = int(causal_sequence_receipt["causal_sequence"])
@@ -293,9 +303,10 @@ func prepare_action_handoff(action_receipt: Dictionary, expected_run_revision: i
 		"expected_run_revision": int(expected_run_revision),
 	}
 	var state_after := _state_fields()
-	state_after["pending"] = pending_after
+	state_after["pending"] = pending_after.duplicate(true)
+	READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
-		"kind": &"action_handoff", "pre_run_revision": _run_revision, "state_after": state_after.duplicate(true),
+		"kind": &"action_handoff", "pre_run_revision": _run_revision, "state_after": state_after,
 		"transaction_id": str(action_receipt["transaction_id"]),
 		"request_fingerprint": _canonical_sha256({
 			"action_receipt": action_receipt, "expected_run_revision": expected_run_revision,
@@ -324,18 +335,16 @@ func prepare_recovery_advance(transaction_id: String, expected_stage: StringName
 	var state_after := _state_fields()
 	var pending_after := pending.duplicate()
 	state_after.pending = pending_after
-	pending_after["participant_receipts"] = participant_receipts
-	if destination_intent != null:
-		pending_after["destination_intent"] = destination_intent
-	if notification_intent != null:
-		pending_after["notification_intent"] = notification_intent
+	var updated := {"participant_receipts": participant_receipts}
+	if destination_intent != null: updated["destination_intent"] = destination_intent
+	if notification_intent != null: updated["notification_intent"] = notification_intent
 
 	if String(expected_stage) == String(STAGE_SEQUENCE_COMMITTED) and String(next_stage) == String(STAGE_PUBLICATION_PENDING):
 		pending_after["stage"] = STAGE_PUBLICATION_PENDING
-		pending_after["publication_progress"] = _validate_publication_progress_shape(publication_progress)
-		if pending_after["publication_progress"] == null:
+		updated["publication_progress"] = _validate_publication_progress_shape(publication_progress)
+		if updated["publication_progress"] == null:
 			return _fail(&"consequence_publication_progress_invalid", "publication_progress is required at this edge", {})
-		var plan_hash_check := _check_publication_plan_hash(pending, pending_after["publication_progress"])
+		var plan_hash_check := _check_publication_plan_hash(pending, updated["publication_progress"])
 		if not plan_hash_check.get("ok", false):
 			return plan_hash_check
 	elif String(expected_stage) == String(STAGE_PUBLICATION_PENDING) and next_stage != null \
@@ -346,7 +355,7 @@ func prepare_recovery_advance(transaction_id: String, expected_stage: StringName
 		var plan_hash_check2 := _check_publication_plan_hash(pending, progress_check)
 		if not plan_hash_check2.get("ok", false):
 			return plan_hash_check2
-		pending_after["publication_progress"] = progress_check
+		updated["publication_progress"] = progress_check
 	elif String(expected_stage) == String(STAGE_PUBLICATION_PENDING) and next_stage == null:
 		var complete_progress: Variant = pending["publication_progress"]
 		if typeof(complete_progress) != TYPE_DICTIONARY:
@@ -366,6 +375,8 @@ func prepare_recovery_advance(transaction_id: String, expected_stage: StringName
 		return _fail(&"consequence_advance_edge_invalid",
 			"no legal edge from %s with next_stage %s" % [String(expected_stage), str(next_stage)], {})
 
+	if state_after.pending != null: pending_after.merge(updated.duplicate(true), true)
+	READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {
 		"checkpoint_header": {
 			"kind": &"consequence_cleanup" if next_stage == null else &"consequence_advance", "transaction_id": transaction_id,
@@ -376,7 +387,7 @@ func prepare_recovery_advance(transaction_id: String, expected_stage: StringName
 			"source_ids": [transaction_id],
 		},
 		"proven_recovery_payload_sha256": _proven_pending_payload_sha256,
-		"stage_candidate": state_after.duplicate(true),
+		"stage_candidate": state_after,
 	}, "receipt": {}}
 
 
@@ -444,8 +455,10 @@ func prepare_outbox_publication(request: Dictionary) -> Dictionary:
 		return _fail(&"outbox_consumer_mismatch", str(request["consumer"]), {})
 	if str(live_entry["status"]) != "pending":
 		return _fail(&"outbox_already_published", kind, {})
-	var state_after := _live_state()
-	state_after.outbox[kind].status = "published"
+	var state_after := _state_fields()
+	state_after.outbox = _outbox.duplicate()
+	state_after.outbox[kind] = live_entry.merged({"status": "published"}, true)
+	READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
 		"kind": &"outbox_publication", "outbox_kind": kind, "state_after": state_after,
 	}}, "receipt": {}}
@@ -526,10 +539,13 @@ func prepare_record_base_completion(receipt: Dictionary) -> Dictionary:
 		"kind": "complete", "app_round_ordinal": int(receipt["app_round_ordinal"]),
 		"causal_day_instance": str(receipt["causal_day_instance"]),
 	}
-	var state_after := _live_state()
-	var existing: Array = state_after.shop_ledger.base_completion_receipts
+	var state_after := _state_fields()
+	state_after.shop_ledger = _shop_ledger.duplicate()
+	var existing: Array = _shop_ledger.base_completion_receipts.duplicate()
+	state_after.shop_ledger.base_completion_receipts = existing
 	if not existing.has(normalized):
 		existing.append(normalized)
+	READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
 		"kind": &"shop_ledger_base_completion", "state_after": state_after,
 	}}, "receipt": {}}
@@ -540,10 +556,12 @@ func prepare_record_supportz_purchase(transaction_id: String, causal_day_instanc
 		return _fail(&"invalid_transaction_id", "transaction_id must be nonblank", {})
 	if causal_day_instance.strip_edges().is_empty():
 		return _fail(&"invalid_causal_day_instance", "causal_day_instance must be nonblank", {})
-	var state_after := _live_state()
-	var ledger: Dictionary = state_after["shop_ledger"]
+	var state_after := _state_fields()
+	var ledger := _shop_ledger.duplicate()
+	state_after.shop_ledger = ledger
 	ledger["supportz_branch_purchase_count"] = int(ledger["supportz_branch_purchase_count"]) + 1
 	ledger["supportz_last_purchase_causal_day_instance"] = causal_day_instance
+	READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
 		"kind": &"shop_ledger_supportz_purchase", "state_after": state_after,
 		"transaction_id": transaction_id,
@@ -597,7 +615,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 			"the candidate was prepared against a different run_revision than the current one",
 			{"expected": _run_revision, "candidate_pre_run_revision": candidate["pre_run_revision"]})
 	_adopt_state(candidate["state_after"], str(candidate.get("proven_recovery_payload_sha256", "")))
-	var state := _state_fields()
+	var state := _current_state
 	if not ledger_key.is_empty():
 		# Adoption replaces the owned fields, so a retry can retain this revision.
 		_command_receipts[ledger_key] = {
@@ -623,13 +641,18 @@ func rollback(backup: Dictionary) -> Dictionary:
 
 
 func _adopt_state(state: Dictionary, proven_recovery_payload_sha256: String = "") -> void:
+	# Hand-built candidates and rollback inputs may still be writable outside this owner.
+	if not READ_ONLY.is_frozen_tree(state):
+		state = state.duplicate(true)
+		READ_ONLY.freeze(state)
+	_current_state = state
 	_run_revision = int(state["run_revision"])
 	_causal_sequence = int(state["causal_sequence"])
 	_causal_day_instance = str(state["causal_day_instance"])
-	_causal_day_instance_issuer_receipt = (state["causal_day_instance_issuer_receipt"] as Dictionary).duplicate(true)
-	_pending = _dup_or_null(state["pending"])
-	_outbox = (state["outbox"] as Dictionary).duplicate(true)
-	_shop_ledger = (state["shop_ledger"] as Dictionary).duplicate(true)
+	_causal_day_instance_issuer_receipt = state.causal_day_instance_issuer_receipt
+	_pending = state.pending
+	_outbox = state.outbox
+	_shop_ledger = state.shop_ledger
 	if _pending == null:
 		_proven_pending_payload_sha256 = ""
 	elif not proven_recovery_payload_sha256.is_empty():
@@ -637,10 +660,6 @@ func _adopt_state(state: Dictionary, proven_recovery_payload_sha256: String = ""
 	elif str((_pending as Dictionary).get("recovery_payload_sha256", "")) != _proven_pending_payload_sha256:
 		_proven_pending_payload_sha256 = ""
 
-
-
-func _live_state() -> Dictionary:
-	return _state_fields().duplicate(true)
 
 
 func _state_fields() -> Dictionary:
@@ -653,7 +672,7 @@ func _state_fields() -> Dictionary:
 
 
 static func _capture_result(state: Dictionary) -> Dictionary:
-	return {"ok": true, "code": &"ok", "value": {"state": state.duplicate(true)}, "receipt": {}}
+	return {"ok": true, "code": &"ok", "value": {"state": state}, "receipt": {}}
 
 
 func _validate_causal_sequence_receipt(receipt: Dictionary, request: Dictionary, pending: Dictionary) -> Dictionary:
@@ -847,12 +866,6 @@ static func _validate_base_completion_receipt(entry: Variant) -> Dictionary:
 			or str(receipt["causal_day_instance"]).strip_edges().is_empty():
 		return _fail(&"base_completion_receipt_invalid", "causal_day_instance must be nonblank", {})
 	return {"ok": true}
-
-
-static func _dup_or_null(value: Variant) -> Variant:
-	if value == null:
-		return null
-	return (value as Dictionary).duplicate(true)
 
 
 static func _exact_keys(value: Dictionary, expected: Array, code: StringName) -> Dictionary:

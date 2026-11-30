@@ -193,7 +193,7 @@ func test_command_proof_rejections_and_conflicts_preserve_contacts() -> void:
 	assert_eq(occupied, accepted["value"]["candidate"])
 
 
-func test_source_query_is_detached_and_registry_bound_including_day7() -> void:
+func test_day7_source_query_is_detached() -> void:
 	var script := _state_script()
 	for friend_id: String in ["priscilla", "lavinia", "sylvia"]:
 		var state := _offered_solo(script, friend_id, 7)
@@ -202,15 +202,10 @@ func test_source_query_is_detached_and_registry_bound_including_day7() -> void:
 		if not opened.get("ok", false):
 			continue
 		var receipt: Dictionary = opened["receipt"]
-		var action_id := "solo:%s:day7" % friend_id
-		var validated: Dictionary = script.validate_schedule_source_receipt(
-			opened["value"]["candidate"], receipt["receipt_id"], _record(action_id), 7)
+		var validated: Dictionary = script.get_schedule_source_receipt(opened.value.candidate, receipt.receipt_id)
 		assert_true(validated.get("ok", false), str(validated))
 		validated["value"]["receipt"]["participants"].append("forged")
 		assert_eq(opened["value"]["candidate"]["schedule_source_receipts"][receipt["receipt_id"]]["participants"], [friend_id])
-		var wrong_day: Dictionary = script.validate_schedule_source_receipt(
-			opened["value"]["candidate"], receipt["receipt_id"], _record(action_id), 6)
-		assert_false(wrong_day.get("ok", true), "a stale-day source cannot validate")
 
 
 func test_contacts_and_source_receipts_reject_widened_or_loosely_typed_state() -> void:
@@ -304,8 +299,7 @@ func test_source_validation_requires_exact_contacts_local_operation_and_predeces
 
 	for entry: Dictionary in cases:
 		var before: Dictionary = entry["state"].duplicate(true)
-		var checked: Dictionary = script.validate_schedule_source_receipt(
-			entry["state"], entry["receipt_id"], _record("solo:priscilla:day1"), 1)
+		var checked: Dictionary = script.validate_state(entry["state"])
 		assert_false(checked.get("ok", true), "RED local linkage: %s" % entry["name"])
 		assert_eq(entry["state"], before, "validation is pure: %s" % entry["name"])
 
@@ -445,7 +439,7 @@ func test_solo_and_group_sources_enforce_every_plan01_projection_and_child_membe
 	var solo_state: Dictionary = solo_opened["value"]["candidate"]
 	var solo_id := str(solo_opened["receipt"]["receipt_id"])
 	_assert_source_matrix_rejections(script, solo_state, solo_id,
-		_record("solo:priscilla:day1"), 1, {
+		{
 			"role=": 'role="contact_source.group"',
 			"command_id=": 'command_id="transaction_id.%s"' % "aa".repeat(32),
 			"kind=": 'kind="group_reply_acceptance"',
@@ -497,7 +491,7 @@ func test_solo_and_group_sources_enforce_every_plan01_projection_and_child_membe
 	assert_eq(group_replied["receipt"]["receipt_provenance"]["source_ids"],
 		expected_group_sources, "the group positive vector binds the exact P01.group row")
 	_assert_source_matrix_rejections(script, group_candidate, group_id,
-		_record("group:priscilla_lavinia:day2"), 2, {
+		{
 			"role=": 'role="contact_source.solo"',
 			"command_id=": 'command_id="transaction_id.%s"' % "bb".repeat(32),
 			"kind=": 'kind="solo_read_acceptance"',
@@ -544,7 +538,7 @@ func test_source_creation_rejects_id_only_wrong_purpose_and_mismatched_full_proo
 	assert_eq(state, before)
 
 
-func test_day7_source_ancestry_rejects_offer_watermark_stale_participant_and_caller_id() -> void:
+func test_day7_source_ancestry_rejects_offer_watermark_wrong_participant_and_caller_id() -> void:
 	var script := _state_script()
 	for friend_id: String in ["priscilla", "lavinia", "sylvia"]:
 		var offered := _offered_solo(script, friend_id, 7)
@@ -559,22 +553,16 @@ func test_day7_source_ancestry_rejects_offer_watermark_stale_participant_and_cal
 		assert_true(opened.get("ok", false), str(opened))
 		var receipt_id := str(opened["receipt"]["receipt_id"])
 		var candidate: Dictionary = opened["value"]["candidate"]
-		assert_true(script.validate_schedule_source_receipt(candidate, receipt_id,
-			_record("solo:%s:day7" % friend_id), 7).get("ok", false))
-		assert_false(script.validate_schedule_source_receipt(candidate, receipt_id,
-			_record("solo:%s:day7" % friend_id), 6).get("ok", true), "stale day fails")
+		assert_true(script.validate_state(candidate).ok)
 		var wrong_participant: Dictionary = candidate.duplicate(true)
 		wrong_participant["schedule_source_receipts"][receipt_id]["participants"] = [
 			"sylvia" if friend_id != "sylvia" else "lavinia"]
-		assert_false(script.validate_schedule_source_receipt(wrong_participant, receipt_id,
-			_record("solo:%s:day7" % friend_id), 7).get("ok", true), "wrong participant fails")
-		var caller_id := "contact_source.%s" % "12".repeat(32)
-		assert_false(script.validate_schedule_source_receipt(candidate, caller_id,
-			_record("solo:%s:day7" % friend_id), 7).get("ok", true), "caller ID alone fails")
+		assert_false(script.validate_state(wrong_participant).ok)
+		assert_false(script.get_schedule_source_receipt(candidate, "contact_source.%s" % "12".repeat(32)).ok)
 
 
 func _assert_source_matrix_rejections(script: Script, state: Dictionary, receipt_id: String,
-		action_record: Dictionary, day: int, replacements: Dictionary, label: String) -> void:
+		replacements: Dictionary, label: String) -> void:
 	var cases: Array[Dictionary] = []
 	for prefix: Variant in replacements:
 		cases.append({"name": "%s projection" % prefix, "state": _replace_source_projection(
@@ -603,8 +591,7 @@ func _assert_source_matrix_rejections(script: Script, state: Dictionary, receipt
 	cases.append({"name": "source addition", "state": added})
 	for entry: Dictionary in cases:
 		var before: Dictionary = entry["state"].duplicate(true)
-		var checked: Dictionary = script.validate_schedule_source_receipt(
-			entry["state"], receipt_id, action_record, day)
+		var checked: Dictionary = script.validate_state(entry["state"])
 		assert_false(checked.get("ok", true),
 			"Plan P01.%s rejects changed %s" % [label, entry["name"]])
 		assert_eq(entry["state"], before, "matrix rejection preserves Contacts")
@@ -650,9 +637,6 @@ func test_solo_source_rejects_valid_typed_local_ancestry_tampers_at_every_seam()
 		var before: Dictionary = entry["state"].duplicate(true)
 		assert_false(script.validate_state(entry["state"]).get("ok", true),
 			"RED fix2 validate_state: %s" % entry["name"])
-		assert_false(script.validate_schedule_source_receipt(
-			entry["state"], source_id, _record("solo:priscilla:day1"), 1).get("ok", true),
-			"RED fix2 source validation: %s" % entry["name"])
 		var replayed: Dictionary = script.prepare_open_contact(
 			entry["state"], "priscilla", 1, command["id"], command["receipt"],
 			_identity_issuer, _record("solo:priscilla:day1"))
@@ -702,9 +686,6 @@ func test_group_source_rejects_open_tuple_and_group_lineage_tampers_at_every_sea
 		var before: Dictionary = entry["state"].duplicate(true)
 		assert_false(script.validate_state(entry["state"]).get("ok", true),
 			"RED fix2 group state: %s" % entry["name"])
-		assert_false(script.validate_schedule_source_receipt(
-			entry["state"], source_id, _record("group:priscilla_lavinia:day2"), 2).get("ok", true),
-			"RED fix2 group source: %s" % entry["name"])
 		var reply_replay: Dictionary = script.prepare_reply(
 			entry["state"], "lavinia", 2, reply_command["id"], reply_command["receipt"],
 			_identity_issuer, _record("group:priscilla_lavinia:day2"))

@@ -7,17 +7,11 @@ const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.g
 const FILES := preload("res://tests/support/FakeFileOps.gd")
 
 
-class Runtime extends RefCounted:
-	signal timeline_started_signal
-	signal timeline_ended_signal
-	signal event_handled_signal(resource)
-	signal runtime_signal_event(argument)
-	signal preference_reapply_requested
-	signal playback_start_failed(failure: Dictionary)
+const REPLAY_FIXTURE := preload("res://tests/unit/test_gallery_replay_owner.gd")
 
+class Runtime extends REPLAY_FIXTURE.Runtime:
 	var admit_start := true
 	var replace_during_start := false
-	var active := false
 
 	func start_timeline(_path: String, _label: Variant = 0) -> Dictionary:
 		if replace_during_start:
@@ -27,13 +21,6 @@ class Runtime extends RefCounted:
 		if not admit_start:
 			return {"ok": false, "code": &"fixture_start_refused"}
 		active = true
-		return {"ok": true}
-
-	func has_active_playback() -> bool:
-		return active
-
-	func halt_with_error(_failure: Dictionary) -> Dictionary:
-		active = false
 		return {"ok": true}
 
 
@@ -61,7 +48,7 @@ func before_each() -> void:
 	_runtime = Runtime.new()
 	_bridge = BRIDGE.new()
 	add_child_autofree(_bridge)
-	assert_true(_bridge.initialize(null, _runtime).get("ok", false))
+	assert_true(_bridge.initialize(preload("res://tests/support/RetainedPlaybackCatalog.gd"), _runtime).get("ok", false))
 	_replay = REPLAY.new()
 	assert_true(_replay.configure(_profile, _bridge).get("ok", false))
 	_bridge_finishes.clear()

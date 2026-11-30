@@ -175,9 +175,8 @@ func commit_action(token: String) -> Dictionary:
 		if not result.get("ok", false):
 			return _quick_refusal(get_quick_capability(pending["action"]))
 	if result.get("ok", false):
-		var value: Dictionary = result.get("value", {}).duplicate(true)
-		value.merge(pending, true)
-		result["value"] = value
+		var value: Dictionary = result.get("value", {})
+		return result.merged({"value": value.merged(pending, true)}, true)
 	return result
 
 func cancel_action(token: String) -> void:

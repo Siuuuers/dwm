@@ -49,12 +49,6 @@ class FakeOwner extends RefCounted:
 		var g := _guard("apply_route_restore_silent")
 		if not g.is_empty(): return g
 		return {"ok": true, "value": {"route_ready_token": plan.get("route_ready_token", {"route_id": "main", "layout_id": "main_layout", "generation": 1})}}
-	func apply_continuation_remap_silent(transaction: String, allocation: Dictionary, source: Dictionary) -> Dictionary:
-		_r("apply_continuation_remap_silent")
-		return {"ok": true, "value": {"transaction": transaction, "allocation": allocation, "source": source}}
-	func validate_scene_event_snapshot(snapshot: Dictionary) -> Dictionary:
-		_r("validate_scene_event_snapshot")
-		return {"ok": snapshot == {"run_id": "r", "gameplay": {"money": 10}}}
 	func capture_restore_state() -> Dictionary:
 		_r("capture_restore_state")
 		return {"ok": true, "value": {"backup": id}}
@@ -88,21 +82,16 @@ func test_run_participant_prepare_and_delegation() -> void:
 	var owner := FakeOwner.new("run", log)
 	var participant: RefCounted = load(RUN_PATH).new(owner)
 	var snapshot := {"run_id": "r", "gameplay": {"money": 10}}
-	var prepared: Dictionary = participant.prepare({"snapshot": snapshot})
-	assert_true(prepared["ok"])
-	assert_eq(prepared.value.run_plan.snapshot, snapshot)
-	snapshot.gameplay.money = 20
-	assert_eq(prepared.value.run_plan.snapshot.gameplay.money, 10)
-	assert_false(participant.prepare({}).get("ok", true), "missing snapshot rejects")
-	assert_eq(participant.apply_continuation_remap("tx", {"branch": "next"}, {"branch": "prior"}),
-		{"ok": true, "value": {"transaction": "tx", "allocation": {"branch": "next"}, "source": {"branch": "prior"}}})
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(snapshot)
+	var prepared: Dictionary = participant._prepare_admitted_snapshot(snapshot)
+	assert_true(prepared.ok)
+	assert_same(prepared.value.run_plan.snapshot, snapshot)
 	assert_true(participant.capture()["ok"])
 	assert_true(participant.apply_silent({})["ok"])
 	assert_true(participant.rollback_silent({})["ok"])
 	assert_true(participant.finalize()["ok"])
 	assert_eq(log.for_participant("run"), [
-		"validate_scene_event_snapshot",
-		"apply_continuation_remap_silent", "capture_restore_state",
+		"capture_restore_state",
 		"apply_restore_silent", "rollback_restore_silent", "finalize_restore",
 	])
 
@@ -150,20 +139,12 @@ func test_route_participant_returns_ready_token() -> void:
 	assert_eq(applied["value"]["route_ready_token"]["layout_id"], "main_layout",
 		"apply returns the route-ready token narrative validates")
 
-func test_narrative_participant_unavailable_for_nonempty_playhead() -> void:
-	if not _all_exist(): return
+func test_narrative_scene_plan_shares_the_admitted_checkpoint_and_requires_the_route() -> void:
 	var participant: RefCounted = load(NARRATIVE_PATH).new(FakeOwner.new("narrative", _log()))
-	# Empty checkpoint is testable and succeeds at .5.
-	var empty: Dictionary = participant.prepare({"narrative_checkpoint": {}, "content_version": 1})
-	assert_true(empty["ok"], JSON.stringify(empty))
-	# A nonempty playhead is recoverably unavailable until Plan 05 manifests exist.
-	var nonempty: Dictionary = participant.prepare({
-		"narrative_checkpoint": {"timeline_id": "priscilla_day1"}, "content_version": 1})
-	assert_false(nonempty.get("ok", true))
-	assert_eq(nonempty["code"], &"NARRATIVE_CONTENT_UNAVAILABLE")
-	# apply requires the route-ready token and cannot run early.
-	assert_false(participant.apply_silent({}).get("ok", true), "narrative apply needs the route token")
-	assert_true(participant.apply_silent({"route_ready_token": {"route_id": "main", "layout_id": "m", "generation": 1}})["ok"])
+	var checkpoint := {"entry_id": "scene.test"}
+	var prepared: Dictionary = participant.prepare_scene_load({"narrative_checkpoint": checkpoint})
+	assert_same(prepared.value.narrative_plan.checkpoint, checkpoint)
+	assert_eq(participant.apply_silent(checkpoint).code, &"missing_route_ready_token")
 
 func test_participant_owner_failures_propagate() -> void:
 	if not _all_exist(): return

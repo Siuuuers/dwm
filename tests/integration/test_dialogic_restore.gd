@@ -7,7 +7,7 @@ const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd
 # post-event restore state machine: revealed_event reveals, before_event stages without executing,
 # finalize schedules one deferred resume, rollback cancels it.
 
-const PARTICIPANT := preload("res://scripts/application/restore/NarrativeRestoreParticipant.gd")
+const PARTICIPANT := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const SCHEMA := preload("res://scripts/narrative/NarrativeCheckpointSchema.gd")
 

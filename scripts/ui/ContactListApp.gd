@@ -17,7 +17,6 @@ var _palette: StringName = &"after_hours"
 var _day: Variant = 1
 var _primary := "en"
 var _secondary := ""
-var _reply_button: Button
 var _status_label: Label
 var last_result: Dictionary = {}
 var _desktop_home: Button
@@ -85,7 +84,7 @@ func _configure_presentation_context(port: Object, localization: Object = null, 
 		return _failure(&"invalid_contacts_presentation", "invalid palette or day")
 	if port == null:
 		return _failure(&"invalid_contacts_presentation_port", "presentation port required")
-	for method in ["get_projection", "open_friend", "reply_to_group"]:
+	for method in ["get_projection", "open_friend"]:
 		if not port.has_method(method):
 			return _failure(&"invalid_contacts_presentation_port", "missing " + method)
 	if _presentation_port != null and _presentation_port != port:
@@ -194,7 +193,6 @@ func _apply_app_colours() -> void:
 
 
 func _present(result: Dictionary) -> Dictionary:
-	var restore_reply_focus := is_instance_valid(_reply_button) and _reply_button.has_focus() and is_visible_in_tree()
 	last_result = result if result.get("ok", false) else result.duplicate(true)
 	if not result.get("ok", false):
 		_status_label.text = {"en": "Conversation unavailable", "zh-CN": "会话暂不可用", "zh-HK": "對話暫不可用", "ja": "会話を表示できません", "ko": "대화를 볼 수 없어요"}[_primary]
@@ -210,29 +208,7 @@ func _present(result: Dictionary) -> Dictionary:
 		presentation_failed.emit(last_result)
 		return last_result
 	_status_label.hide()
-	_reply_button = null
-	if value.get("reply_required", false) and contacts_panel.messages != null:
-		_reply_button = Button.new()
-		_reply_button.name = "ReplyButton"
-		_reply_button.text = {"en": "Reply", "zh-CN": "回复", "zh-HK": "回覆", "ja": "返信", "ko": "답장"}[_primary]
-		_reply_button.add_theme_font_override("font", contacts_panel._fonts[_primary])
-		_reply_button.custom_minimum_size.y = 48
-		_reply_button.focus_mode = Control.FOCUS_ALL
-		_reply_button.pressed.connect(_on_reply_requested)
-		var reply_margin := MarginContainer.new()
-		reply_margin.set_meta("entry_id", "ui:reply")
-		for edge in ["left", "right", "top", "bottom"]:
-			reply_margin.add_theme_constant_override("margin_" + edge, 4)
-		contacts_panel.messages.add_child(reply_margin)
-		reply_margin.add_child(_reply_button)
-		contacts_panel.transcript.focus_neighbor_bottom = contacts_panel.transcript.get_path_to(_reply_button)
-		_reply_button.focus_neighbor_top = _reply_button.get_path_to(contacts_panel.transcript)
 	_present_ordinary_controls(value)
-	if restore_reply_focus:
-		if _reply_button != null:
-			_reply_button.grab_focus()
-		elif contacts_panel.transcript != null:
-			contacts_panel.transcript.grab_focus()
 	return last_result
 
 
@@ -241,12 +217,6 @@ func _on_open_requested(friend_id: String) -> void:
 	if not _cancel_ordinary_pending(): return
 	if _presentation_port != null:
 		_present(_presentation_port.open_friend(friend_id, _primary, _secondary))
-
-
-func _on_reply_requested() -> void:
-	if not _ordinary_pending.is_empty() or _ordinary_busy: return
-	if _presentation_port != null:
-		_present(_presentation_port.reply_to_group(contacts_panel.selected_friend, _primary, _secondary))
 
 
 func _ordinary_available() -> bool:
@@ -270,7 +240,6 @@ func _present_ordinary_controls(value: Dictionary) -> void:
 	var command: Variant = pending.get("value", {}).get("command", {})
 	if command is Dictionary and not command.is_empty():
 		_ordinary_pending = command
-		if is_instance_valid(_reply_button): _reply_button.disabled = true
 		if command.get("friend_id") != value.friend_id: return
 		if not command.get("rendered_line") is Dictionary or not contacts_panel.present_pending_reply(command.rendered_line, str(command.get("locale", _primary))):
 			_show_ordinary_failure(_failure(&"ordinary_pending_view_unavailable", "Pending reply could not be presented"), &"presentation")
@@ -408,10 +377,7 @@ func show_window() -> void:
 	show()
 	if _presentation_port != null:
 		refresh_view()
-	if focus_kind == "reply" and is_instance_valid(_reply_button):
-		_reply_button.grab_focus()
-		return
-	if focus_kind in ["transcript", "reply"] and is_instance_valid(contacts_panel.transcript):
+	if focus_kind == "transcript" and is_instance_valid(contacts_panel.transcript):
 		contacts_panel.transcript.grab_focus()
 		return
 	if focus_kind == "row":
@@ -441,8 +407,6 @@ func _remember_control(focused: Control) -> void:
 		_cached_row_index = contacts_panel.rows.find(focused)
 	elif focused == contacts_panel.transcript:
 		_cached_focus_kind = "transcript"
-	elif focused == _reply_button:
-		_cached_focus_kind = "reply"
 
 
 func configure_desktop_home(home: Button) -> void:

@@ -74,6 +74,8 @@ class Participant extends RefCounted:
 		preparations += 1
 		if unavailable: return {"ok": false, "code": &"NARRATIVE_CONTENT_UNAVAILABLE"}
 		return {"ok": true, "value": {plan_key: {}, "locale_id": "en"}}
+	func _prepare_admitted_snapshot(input: Dictionary) -> Dictionary: return prepare(input)
+	func prepare_scene_load(input: Dictionary) -> Dictionary: return prepare(input)
 	func capture() -> Dictionary: return {"ok": true, "value": {}}
 	func apply_silent(_plan: Dictionary) -> Dictionary: return {"ok": true}
 	func rollback_silent(_backup: Dictionary) -> Dictionary: return {"ok": true}
@@ -266,7 +268,7 @@ func test_warm_inspection_skips_participants_and_keeps_current_guard() -> void:
 	assert_false(f.manager.inspect_backup("slot:1").value.operation_allowed)
 	assert_true(f.manager.release_save_lock(&"restore").get("ok", false))
 
-func test_backup_write_validates_exact_text_once_but_separate_writes_start_fresh() -> void:
+func test_slot_and_quick_writes_reuse_the_prepared_document_proof() -> void:
 	for baseline: bool in [false, true]:
 		for locator: String in ["slot:1", "quick"]:
 			var f := _write_fixture(baseline)
@@ -286,9 +288,8 @@ func test_backup_write_validates_exact_text_once_but_separate_writes_start_fresh
 				if index == 0: first_text = read.value
 				assert_eq(read.value, first_text, "both writes use identical bytes, including saved_time")
 				assert_eq(f.storage.inspect_revision(path).value.revision, first_text.sha256_text())
-				assert_eq(f.manager.validation_texts.size(), index + 1,
-					"each write validates once; promoted reread reuses only its own proof")
-				assert_eq(f.manager.validation_texts[index], first_text)
+				assert_true(f.manager.validation_texts.is_empty(),
+					"the exact prepared bytes retain their proof through atomic write and reread")
 				assert_false(f.manager.commit_backup_action(prepared.value.token).get("ok", true),
 					"reuse never keeps consumed consent alive")
 
@@ -354,7 +355,7 @@ func test_backup_write_revalidates_changed_or_corrupt_promoted_bytes_and_preserv
 			assert_false(committed.get("ok", true), str(committed))
 			assert_eq(committed.get("code"), &"indeterminate_commit")
 			assert_true(f.ops.promotion_changed, "fault occurs after actual final promotion")
-			assert_eq(f.manager.validation_texts, [outgoing, replacement],
+			assert_eq(f.manager.validation_texts, [replacement],
 				"changed physical text cannot inherit the outgoing proof")
 			var persisted: Dictionary = f.ops.snapshot_persisted()
 			assert_eq(persisted["parse-cache/slot_1.json"].get_string_from_utf8(), replacement,
@@ -366,22 +367,23 @@ func test_backup_write_revalidates_changed_or_corrupt_promoted_bytes_and_preserv
 			assert_eq(f.manager._journal.capture_state(), before_journal)
 			assert_false(f.manager._backup_actions.has(prepared.value.token))
 
-func test_backup_write_invalid_outgoing_document_keeps_prior_bytes_without_starting_transaction() -> void:
-	for baseline: bool in [false, true]:
-		var f := _write_fixture(baseline)
-		if f.is_empty(): return
-		var prepared: Dictionary = f.manager.prepare_backup_action("save", "slot:1")
-		assert_true(prepared.get("ok", false), str(prepared))
-		if not prepared.get("ok", false): return
-		# Fault injection proves the memo is not seeded from a prepared in-memory document.
-		f.manager._backup_actions[prepared.value.token].document.schema_version = 999
-		var before: Dictionary = f.ops.snapshot_persisted()
-		var committed: Dictionary = f.manager.commit_backup_action(prepared.value.token)
-		assert_false(committed.get("ok", true), str(committed))
-		assert_eq(committed.get("code"), &"outgoing_validation_failed")
-		assert_eq(f.manager.validation_texts.size(), 1)
-		assert_eq(f.ops.snapshot_persisted(), before)
-		assert_false(f.manager._backup_actions.has(prepared.value.token))
+func test_invalid_live_gameplay_refuses_preparation_and_preserves_the_prior_slot() -> void:
+	var f := _write_fixture()
+	if f.is_empty(): return
+	var inputs: Dictionary = _scene_fixture.game.capture_run_snapshot_input()
+	inputs = inputs.merged({"gameplay": inputs.gameplay.merged({"money": "invalid"}, true)}, true)
+	var expanded := preload("res://scripts/narrative/SoloReadingSession.gd").expanded_checkpoint_view(_snapshot.narrative_checkpoint)
+	assert_true(expanded.ok, str(expanded))
+	if not expanded.ok: return
+	var capture := {"snapshot_input": inputs, "dialogic_checkpoint": expanded.value,
+		"route_id": "scene", "active_app_id": null, "audio_context": {}, "content_version": 1}
+	assert_true(f.manager.configure_backup_capture_provider(func() -> Dictionary:
+		return {"ok": true, "value": capture}).ok)
+	var before: Dictionary = f.ops.snapshot_persisted()
+	var prepared: Dictionary = f.manager.prepare_backup_action("save", "slot:1")
+	assert_eq(prepared.get("code"), &"invalid_gameplay", str(prepared))
+	assert_eq(f.ops.snapshot_persisted(), before)
+	assert_true(f.manager._backup_actions.is_empty())
 
 func test_backup_write_witness_is_detached_and_requires_each_new_exact_text_admission() -> void:
 	var f := _fixture(true)
@@ -418,9 +420,6 @@ func test_backup_write_preserves_malformed_success_and_storage_refuses_before_mu
 		for forced: Dictionary in results:
 			var f := _write_fixture(baseline)
 			if f.is_empty(): return
-			var prepared: Dictionary = f.manager.prepare_backup_action("save", "slot:1")
-			assert_true(prepared.get("ok", false), str(prepared))
-			if not prepared.get("ok", false): return
 			f.manager.validation_override = forced.duplicate(true)
 			var memo := {}
 			assert_eq(f.manager._write_document_text_validator(f.text, memo), forced,
@@ -429,15 +428,15 @@ func test_backup_write_preserves_malformed_success_and_storage_refuses_before_mu
 			var before: Dictionary = f.ops.snapshot_persisted()
 			var journal: Dictionary = f.manager._journal.capture_state()
 			var validation_count: int = f.manager.validation_texts.size()
-			var committed: Dictionary = f.manager.commit_backup_action(prepared.value.token)
-			assert_eq(committed.get("code"), &"outgoing_validation_failed", str(committed))
-			assert_false(committed.get("ok", true))
-			assert_eq(f.manager.validation_texts.size(), validation_count + 1,
-				"the public write starts its own memo even after a direct helper call")
+			var revision: String = f.storage.inspect_revision("slot_1.json").value.revision
+			var written: Dictionary = f.storage.write_atomic_if_revision("slot_1.json", f.text,
+				f.manager._write_document_text_validator.bind({}), revision)
+			assert_eq(written.get("code"), &"outgoing_validation_failed", str(written))
+			assert_eq(f.manager.validation_texts.size(), validation_count + 1)
 			assert_eq(f.ops.snapshot_persisted(), before)
 			assert_eq(f.manager._journal.capture_state(), journal)
 			assert_false(f.storage._leases.has("slot_1.json"))
-			assert_false(f.manager._backup_actions.has(prepared.value.token))
+
 
 func test_backup_write_rechecks_exact_revision_after_validation_and_retry_starts_fresh() -> void:
 	for baseline: bool in [false, true]:
@@ -461,7 +460,7 @@ func test_backup_write_rechecks_exact_revision_after_validation_and_retry_starts
 		var committed: Dictionary = f.manager.commit_backup_action(prepared.value.token)
 		assert_eq(committed.get("code"), &"revision_changed", str(committed))
 		assert_false(committed.get("ok", true))
-		assert_eq(f.manager.validation_texts.size(), 1, "fault follows full outgoing admission")
+		assert_true(f.manager.validation_texts.is_empty(), "changed revision refuses an already-admitted save")
 		assert_eq(f.ops.snapshot_persisted(), {"parse-cache/slot_1.json": changed.to_utf8_buffer()})
 		assert_eq(f.storage.inspect_revision("slot_1.json").value.revision, changed.sha256_text())
 		assert_eq(f.manager._journal.capture_state(), before_journal)
@@ -472,6 +471,11 @@ func test_backup_write_rechecks_exact_revision_after_validation_and_retry_starts
 		if not retry.get("ok", false): return
 		assert_true(f.manager.commit_backup_action(retry.value.token).get("ok", false))
 		assert_eq(hook_calls[0], 2)
-		assert_eq(f.manager.validation_texts.size(), 2, "a refused write cannot seed its retry")
-		assert_eq(f.manager.validation_texts[0], f.manager.validation_texts[1], "identical outgoing retry bytes")
-		assert_eq(f.storage.read_text("slot_1.json").value, f.manager.validation_texts[1])
+		assert_true(f.manager.validation_texts.is_empty(), "the retry admits its own prepared bytes")
+		var retried: Dictionary = f.storage.read_text("slot_1.json")
+		assert_true(retried.ok, str(retried))
+		if not retried.ok: return
+		var stored := STRICT.parse_object(retried.value)
+		assert_true(stored.ok, str(stored))
+		if stored.ok:
+			assert_eq(stored.value.current_snapshot.snapshot, _snapshot)

@@ -1,17 +1,13 @@
-extends "res://scripts/data/DialogicTimelineCatalog.gd"
-## Test-only physical locator substitution. All vocabulary/version admission is
-## still delegated to the production catalogue; only this exact pair has prose.
+extends "res://tests/support/RetainedPlaybackCatalog.gd"
 
-const PRODUCTION := preload("res://scripts/data/DialogicTimelineCatalog.gd")
-const FIXTURE_PATH := "res://tests/fixtures/dialogic/solo_reading_rail.dtl"
-const FIXTURE_ENTRIES := [
+const PRIOR := preload("res://tests/support/RetainedPlaybackCatalog.gd")
+const PATH := "res://tests/fixtures/dialogic/solo_reading_rail.dtl"
+const ENTRIES := [
 	"dating.solo.priscilla.day1.pre_challenge",
 	"dating.solo.priscilla.day1.post_challenge",
 ]
 
 static func get_entry(entry_id: String, locale: String = "") -> Dictionary:
-	var result: Dictionary = PRODUCTION.get_entry(entry_id, locale)
-	if result.get("ok", false) and entry_id in FIXTURE_ENTRIES:
-		result.value.path = FIXTURE_PATH
-		result.value.label = entry_id
-	return result
+	if entry_id not in ENTRIES: return PRIOR.get_entry(entry_id, locale)
+	return {"ok": true, "value": {"entry_id": entry_id, "locale": "en", "requested_locale": locale,
+		"path": PATH, "label": entry_id, "used_fallback": locale not in ["", "en"]}}

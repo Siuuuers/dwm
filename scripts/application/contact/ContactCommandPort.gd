@@ -9,8 +9,7 @@ var _identity_issuer: Object = null
 func configure(game_state: Object, identity_issuer: Object) -> Dictionary:
 	if game_state == null or identity_issuer == null:
 		return _fail(&"invalid_contact_command_port_configuration", "both dependencies are required")
-	var required := ["configure_identity_issuer", "open_contact", "reply_invitation"]
-	if _scene_owner(game_state): required = ["configure_identity_issuer", "open_contact", "preview_open_contact", "capture_scene_contact_context"]
+	var required := ["configure_identity_issuer", "open_contact", "preview_open_contact", "capture_scene_contact_context"]
 	for method: String in required:
 		if not game_state.has_method(method):
 			return _fail(&"invalid_contact_game_state", "missing " + method)
@@ -40,60 +39,6 @@ func configure(game_state: Object, identity_issuer: Object) -> Dictionary:
 	}, "receipt": {}}
 
 
-func request_open_contact(friend_id: String, before_commit: Callable = Callable()) -> Dictionary:
-	return _issue_and_delegate(&"open_contact", friend_id, before_commit)
-
-
-func request_reply_invitation(friend_id: String) -> Dictionary:
-	return _issue_and_delegate(&"reply_invitation", friend_id)
-
-
-func _issue_and_delegate(method: StringName, friend_id: String, before_commit: Callable = Callable()) -> Dictionary:
-	if _scene_owner(_game_state): return _scene_issue_and_delegate(method, friend_id, before_commit)
-	if _game_state == null or _identity_issuer == null:
-		return _fail(&"contact_command_port_unconfigured", "configure must succeed first")
-	if friend_id.strip_edges().is_empty():
-		return _fail(&"invalid_contact_friend", "friend_id must be nonblank")
-	if before_commit.is_valid() and not _game_state.has_method("preview_open_contact"):
-		return _fail(&"contact_preview_unavailable", "content preflight requires owner preview")
-	var issued: Variant = _identity_issuer.call(&"issue", &"transaction_id")
-	if typeof(issued) != TYPE_DICTIONARY or not (issued as Dictionary).get("ok", false):
-		return _fail(&"contact_command_issue_failed", "durable transaction issuance failed",
-			{"cause": (issued as Dictionary).get("code", &"") if typeof(issued) == TYPE_DICTIONARY else &"invalid_result"})
-	var value: Variant = (issued as Dictionary).get("value")
-	if typeof(value) != TYPE_DICTIONARY \
-			or typeof((value as Dictionary).get("issuer_receipt")) != TYPE_DICTIONARY:
-		return _fail(&"contact_command_issue_malformed", "issuer returned no full proof")
-	var command_id := str((value as Dictionary).get("token", ""))
-	var receipt: Dictionary = (value as Dictionary)["issuer_receipt"]
-	if command_id.strip_edges().is_empty() or receipt.get("token") != command_id \
-			or (issued as Dictionary).get("receipt") != receipt:
-		return _fail(&"contact_command_issue_malformed", "issuer result disagrees with its receipt")
-	var verified: Variant = _identity_issuer.call(&"verify_issued", receipt, &"transaction_id")
-	if typeof(verified) != TYPE_DICTIONARY or not (verified as Dictionary).get("ok", false):
-		return _fail(&"contact_command_issue_unverified", "issued proof did not verify")
-	if before_commit.is_valid():
-		var prior_contacts: Dictionary = (_game_state.get("contacts") as Dictionary).duplicate(true)
-		var prior_day: int = int(_game_state.get("day"))
-		var preview: Variant = _game_state.call(&"preview_open_contact", friend_id,
-			command_id, receipt)
-		if typeof(preview) != TYPE_DICTIONARY:
-			return _fail(&"contact_preview_malformed", "owner returned no preview result")
-		if not (preview as Dictionary).get("ok", false):
-			return (preview as Dictionary).duplicate(true)
-		var admitted: Variant = before_commit.call(preview)
-		if typeof(admitted) != TYPE_DICTIONARY:
-			return _fail(&"contact_content_guard_malformed", "content guard returned no result")
-		if not (admitted as Dictionary).get("ok", false):
-			return (admitted as Dictionary).duplicate(true)
-		if prior_day != int(_game_state.get("day")) or prior_contacts != _game_state.get("contacts"):
-			return _fail(&"contact_preview_stale", "owner changed during content preflight")
-	var delegated: Variant = _game_state.call(method, friend_id, command_id, receipt)
-	if typeof(delegated) != TYPE_DICTIONARY:
-		return _fail(&"contact_command_result_malformed", "GameState returned no CommandResult")
-	return delegated if delegated.get("ok", false) else delegated.duplicate(true)
-
-
 static func _fail(code: StringName, message: String, details: Dictionary = {}) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "details": details}
 
@@ -102,64 +47,13 @@ const NO_PENDING_REPLY := {}
 var _ordinary_pending: Dictionary = NO_PENDING_REPLY
 var _ordinary_completed: Dictionary = {}
 
-func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String = "en") -> Dictionary:
-	if _scene_owner(_game_state): return _prepare_scene_reply(friend_id, reply_id, locale)
-	if _game_state == null or not _game_state.has_method("preview_ordinary_reply") \
-			or not _game_state.has_method("commit_ordinary_reply"):
-		return _fail(&"ordinary_reply_unconfigured", "")
-	_discard_stale_ordinary_pending()
-	if not _ordinary_pending.is_empty():
-		var command: Dictionary = _ordinary_pending.command
-		if command.friend_id == friend_id and command.reply_id == reply_id and command.locale == locale:
-			return {"ok": true, "value": _ordinary_pending}
-		return _fail(&"ordinary_reply_still_pending", "")
-	var issued: Dictionary = _identity_issuer.issue(&"transaction_id")
-	if not issued.get("ok", false): return issued
-	var value: Variant = issued.get("value")
-	if not value is Dictionary or not value.get("issuer_receipt") is Dictionary \
-			or not value.get("token") is String or issued.get("receipt") != value.issuer_receipt:
-		return _fail(&"ordinary_command_issue_malformed", "")
-	var verified: Dictionary = _identity_issuer.verify_issued(value.issuer_receipt, &"transaction_id")
-	if not verified.get("ok", false): return verified
-	var preview: Dictionary = _game_state.preview_ordinary_reply(friend_id, reply_id, locale,
-		value.token, value.issuer_receipt)
-	if not preview.get("ok", false): return preview
-	var material: Variant = preview.get("value")
-	if not material is Dictionary or not material.get("command") is Dictionary \
-			or material.command.get("command_id") != value.token \
-			or material.command.get("command_issuer_receipt") != value.issuer_receipt \
-			or material.command.get("friend_id") != friend_id or material.command.get("reply_id") != reply_id \
-			or material.command.get("locale") != locale or not material.command.get("rendered_line") is Dictionary:
-		return _fail(&"ordinary_preview_malformed", "")
-	_ordinary_pending = material.duplicate(true)
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_ordinary_pending)
-	_ordinary_completed = {}
-	return preview
-
-func acknowledge_ordinary_reply(command: Dictionary, rendered_line: Dictionary) -> Dictionary:
-	if _scene_owner(_game_state): return _acknowledge_scene_reply(command, rendered_line)
-	if _game_state == null: return _fail(&"ordinary_reply_unconfigured", "")
-	_discard_stale_ordinary_pending()
-	if not _ordinary_completed.is_empty() and _ordinary_completed.command == command \
-			and rendered_line == command.get("rendered_line"):
-		var admitted: Dictionary = _game_state.validate_live_session(command.live_session)
-		return _ordinary_completed.result.duplicate(true) if admitted.get("ok", false) else admitted
-	if _ordinary_pending.is_empty() or command != _ordinary_pending.command \
-			or rendered_line != command.get("rendered_line"):
-		return _fail(&"ordinary_render_identity_mismatch", "")
-	var committed: Dictionary = _game_state.commit_ordinary_reply(_ordinary_pending.command, _ordinary_pending.command.rendered_line)
-	if committed.get("ok", false):
-		_ordinary_completed = {"command": _ordinary_pending.command, "result": committed.duplicate(true)}
-		_ordinary_pending = NO_PENDING_REPLY
-	return committed
-
 func get_pending_ordinary_reply() -> Dictionary:
-	if _scene_owner(_game_state) and _scene_busy: return _fail(&"scene_contact_reentrant", "")
+	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
 	_discard_stale_ordinary_pending()
 	return {"ok": true, "value": _ordinary_pending}
 
 func cancel_pending_ordinary_reply(command: Dictionary) -> Dictionary:
-	if _scene_owner(_game_state) and _scene_busy: return _fail(&"scene_contact_reentrant", "")
+	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
 	if command.is_empty() or not command.get("command_id") is String:
 		return _fail(&"ordinary_render_identity_mismatch", "")
 	if _ordinary_pending.is_empty():
@@ -170,25 +64,12 @@ func cancel_pending_ordinary_reply(command: Dictionary) -> Dictionary:
 	return {"ok": true, "value": {"cancelled": true}}
 
 func _discard_stale_ordinary_pending() -> void:
-	if _scene_owner(_game_state):
-		if not _ordinary_pending.is_empty() and not _scene_command_live(_ordinary_pending.command):
-			_ordinary_pending = NO_PENDING_REPLY
-			_ordinary_completed = {}
-		return
-	if _ordinary_pending.is_empty() or _game_state == null: return
-	var command: Dictionary = _ordinary_pending.command
-	var admitted: Dictionary = _game_state.validate_live_session(command.live_session)
-	if not admitted.get("ok", false) or int(_game_state.day) != int(command.source_day):
+	if not _ordinary_pending.is_empty() and not _scene_command_live(_ordinary_pending.command):
 		_ordinary_pending = NO_PENDING_REPLY
 		_ordinary_completed = {}
 
 const _SCENE_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 var _scene_busy := false
-
-static func _scene_owner(owner: Object) -> bool:
-	if owner == null: return false
-	var state: Variant = owner.get("contacts")
-	return state is Dictionary and typeof(state.get("schema_version")) == TYPE_INT and state.schema_version == 2
 
 func _scene_context() -> Dictionary:
 	if _game_state == null or not _game_state.has_method("capture_scene_contact_context"):
@@ -215,15 +96,15 @@ func _scene_issue() -> Dictionary:
 	if not verified is Dictionary or not verified.get("ok", false): return _fail(&"contact_command_issue_unverified", "")
 	return {"ok": true, "value": value}
 
-func _scene_issue_and_delegate(method: StringName, friend_id: String, guard: Callable) -> Dictionary:
+func request_open_contact(friend_id: String, guard: Callable = Callable()) -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
 	_scene_busy = true
-	var result := _scene_open_owned(method, friend_id, guard)
+	var result := _scene_open_owned(friend_id, guard)
 	_scene_busy = false
 	return result
 
-func _scene_open_owned(method: StringName, friend_id: String, guard: Callable) -> Dictionary:
-	if method != &"open_contact" or friend_id not in _SCENE_STATE.FRIEND_IDS: return _fail(&"scene_contact_command_unavailable", "")
+func _scene_open_owned(friend_id: String, guard: Callable) -> Dictionary:
+	if friend_id not in _SCENE_STATE.FRIEND_IDS: return _fail(&"scene_contact_command_unavailable", "")
 	var prior := _scene_context()
 	if not prior.ok: return prior
 	var issued := _scene_issue()
@@ -242,7 +123,7 @@ func _scene_open_owned(method: StringName, friend_id: String, guard: Callable) -
 	if not result is Dictionary: return _fail(&"contact_command_result_malformed", "")
 	return result if result.get("ok", false) else result.duplicate(true)
 
-func _prepare_scene_reply(friend_id: String, reply_id: String, locale: String) -> Dictionary:
+func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String = "en") -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
 	_scene_busy = true
 	var result := _prepare_scene_reply_owned(friend_id, reply_id, locale)
@@ -288,7 +169,7 @@ func _prepare_scene_reply_owned(friend_id: String, reply_id: String, locale: Str
 	_ordinary_completed = {}
 	return preview
 
-func _acknowledge_scene_reply(command: Dictionary, rendered_line: Dictionary) -> Dictionary:
+func acknowledge_ordinary_reply(command: Dictionary, rendered_line: Dictionary) -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
 	_scene_busy = true
 	var result := _acknowledge_scene_reply_owned(command, rendered_line)

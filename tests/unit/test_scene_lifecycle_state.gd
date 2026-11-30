@@ -24,9 +24,7 @@ func test_scene_restore_keeps_identity_and_detached_state() -> void:
 	var issuer := IssuerProbe.new()
 	assert_true(owner.configure_scene_issuer(issuer).ok)
 	var source := _scene()
-	var prepared := owner.prepare_restore(source)
-	assert_true(prepared.ok)
-	assert_true(owner.commit_restore(prepared.value.candidate).ok)
+	assert_true(owner.commit_restore(source).ok)
 	source.causal_day_instance_issuer_receipt.counter = 2
 	var captured := owner.to_dict()
 	assert_eq(captured, _scene())

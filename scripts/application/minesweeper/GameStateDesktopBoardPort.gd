@@ -69,9 +69,6 @@ func guard_external(_operation_id: StringName) -> Dictionary:
 	if _desktop_identity_context is Callable:
 		var session: Dictionary = _game_state.validate_live_session(_game_state.capture_live_session().value)
 		if not session.get("ok", false): return session
-	if _operation_id not in [&"resume", &"suspend"] and _game_state.has_method("require_day7_presentations_complete"):
-		var presentations: Dictionary = _game_state.require_day7_presentations_complete()
-		if not presentations.get("ok", false): return presentations
 	return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
 
 

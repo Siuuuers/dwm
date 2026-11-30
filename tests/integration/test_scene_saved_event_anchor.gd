@@ -162,7 +162,7 @@ func test_frozen_commands_are_authenticated_detached_and_rechecked_on_next_call(
 	if not _ready_fixture(): return
 	var original: Dictionary = fixture.snapshot.duplicate(true)
 	var before: Dictionary = fixture.observed_state()
-	var result: Dictionary = FROZEN_RUN.validate(fixture.snapshot, true)
+	var result: Dictionary = FROZEN_RUN.validate(fixture.snapshot)
 	assert_true(result.ok, str(result))
 	if not result.ok: return
 	assert_false(result.has("scene_commands"), "Frozen current frame does not reconstruct historical commands")
@@ -175,9 +175,9 @@ func test_frozen_commands_are_authenticated_detached_and_rechecked_on_next_call(
 	assert_true(RUN.validate(fixture.snapshot).ok, "returned frames cannot corrupt later admission")
 	var changed: Dictionary = fixture.snapshot.duplicate(true)
 	changed.scene.active_occurrence_id = "TEST.changed"
-	assert_false(FROZEN_RUN.validate(changed, true).ok, "current frame identity is rechecked")
+	assert_false(FROZEN_RUN.validate(changed).ok, "current frame identity is rechecked")
 	assert_false(RUN.validate(changed).ok)
-	assert_true(FROZEN_RUN.validate(fixture.snapshot, true).ok)
+	assert_true(FROZEN_RUN.validate(fixture.snapshot).ok)
 	assert_eq(fixture.observed_state(), before)
 
 func test_semantic_owner_does_not_reuse_another_issuers_frozen_proof() -> void:
@@ -345,3 +345,34 @@ func test_legacy_splice_normalization_keeps_empty_history_shortcut_and_cold_path
 	assert_eq(document, before)
 	assert_eq(typeof(document.current_snapshot.marker), TYPE_STRING_NAME)
 	assert_eq(typeof(document.recovery_journal[0].marker), TYPE_STRING_NAME)
+
+
+func test_restored_lifecycle_keeps_issued_continuation_sources_after_input_changes() -> void:
+	if not _ready_fixture(): return
+	var transaction: Dictionary = fixture.issuer.issue(&"transaction_id")
+	assert_true(transaction.ok, str(transaction))
+	if not transaction.ok: return
+	var child: Dictionary = fixture.issuer.derive_child({"parent_receipt_id": transaction.value.issuer_receipt.receipt_id,
+		"child_kind": "continuation_operation", "ordinal": 0, "source_ids": [fixture.identity.run_id]})
+	assert_true(child.ok, str(child))
+	if not child.ok: return
+	var record: Dictionary = fixture.snapshot.lifecycle.duplicate()
+	var original_source: String = fixture.identity.run_id
+	var lineage: Dictionary = child.value.provenance.duplicate()
+	lineage.source_ids = [original_source]
+	record.restore_provenance = {"identity_allocation_receipt_id": transaction.value.issuer_receipt.receipt_id,
+		"remap_receipt_id": child.value.child_id, "remap_receipt_provenance": lineage,
+		"restore_transaction_id": transaction.value.token, "source_branch_id": fixture.identity.branch_id,
+		"source_causal_day_instance": fixture.identity.causal_day_instance,
+		"source_desktop_timeline_generation": fixture.identity.desktop_timeline_generation,
+		"source_issuer_observed_counter": fixture.identity.causal_day_instance_issuer_receipt.counter,
+		"transaction_remap_sha256": "{}".sha256_text()}
+	var lifecycle := preload("res://scripts/domain/run/RunLifecycle.gd").new()
+	assert_true(lifecycle.configure_scene_issuer(fixture.issuer).ok)
+	assert_true(lifecycle.commit_restore(record).ok)
+	lineage.source_ids.clear()
+	record.restore_provenance.clear()
+	var retained: Dictionary = lifecycle.to_dict().restore_provenance
+	assert_eq(retained.remap_receipt_provenance.source_ids, [original_source])
+	assert_true(retained.is_read_only())
+	assert_true(retained.remap_receipt_provenance.source_ids.is_read_only())

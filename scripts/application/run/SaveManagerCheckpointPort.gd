@@ -678,15 +678,15 @@ func _validate_transient_consequence_record(record: Dictionary) -> Dictionary:
 	var header: Dictionary = normalized["header"]
 	if str(normalized["key"]) != str(header.get("transaction_id", "")) + ":" + str(header.get("operation_ordinal", "")):
 		return _fail(&"invalid_candidate", "checkpoint record key does not match its header")
-	var state_check: Dictionary = DESKTOP_CONSEQUENCE_STATE.validate(normalized["stage_candidate"])
+	var rebuild_state: Dictionary = normalized["stage_candidate"]
+	var state_check: Dictionary = DESKTOP_CONSEQUENCE_STATE.check_state(rebuild_state)
 	if not state_check.get("ok", false):
 		return _fail(&"invalid_candidate", "checkpoint record contains an invalid consequence state")
-	var rebuild_state: Dictionary = state_check["value"]["state"]
 	var pending: Variant = rebuild_state["pending"]
 	if typeof(pending) == TYPE_DICTIONARY and str(pending["stage"]) == "sequence_committed" \
 			and pending["admission_checkpoint_receipt"] == normalized["checkpoint_receipt"]:
-		pending["admission_checkpoint_receipt"] = null
-		pending["checkpoint_receipt"] = null
+		rebuild_state = rebuild_state.duplicate()
+		rebuild_state.pending = pending.merged({"admission_checkpoint_receipt": null, "checkpoint_receipt": null}, true)
 	var rebuilt := _build_consequence_checkpoint(header, rebuild_state)
 	if not rebuilt.get("ok", false) or not CANONICAL_JSON._deep_same(
 			rebuilt["value"]["candidate"]["document"], normalized):

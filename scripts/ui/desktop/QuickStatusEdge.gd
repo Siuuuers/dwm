@@ -48,7 +48,8 @@ func publish_status(next_key: StringName, binding: Dictionary, validator: Callab
 		return
 	clear_status()
 	key = next_key
-	_binding = binding.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(binding)
+	_binding = binding
 	_validator = validator
 	remaining_seconds = 2.0 if key == &"saved" else (0.0 if key == &"saving" else 4.0)
 	if _eligible: _show_current()
@@ -60,7 +61,7 @@ func clear_status() -> void:
 	set_process(false)
 	_generation += 1
 	key = &""
-	_binding.clear()
+	_binding = {}
 	_validator = Callable()
 	_announced = false
 	_validation_elapsed = 0.0

@@ -308,7 +308,9 @@ func test_every_registered_child_kind_derives_the_frozen_child_id() -> void:
 		if not _require_ok(issuer.validate_child(provenance, child_kind),
 				"validate_child(%s)" % String(child_kind)):
 			return
-		provenance.source_ids.clear()
+		assert_true(provenance.is_read_only())
+		assert_true(provenance.source_ids.is_read_only())
+		assert_true(is_same(derived.receipt, provenance))
 		assert_eq(derived.receipt.source_ids, ["source.a", "source.b"])
 		assert_eq(source_ids, ["source.a", "source.b"])
 	assert_eq(_issuer_root.calls_to(&"capture").size(), 0, "child lookup reads only the named receipt")

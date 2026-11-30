@@ -804,7 +804,7 @@ func _checkpoint_inputs(snapshot: Dictionary) -> Dictionary:
 
 
 func _write_pending_for_snapshot(port: RefCounted, snapshot: Dictionary) -> void:
-	var state := _admitted_state_candidate("completed-round")
+	var state := _admitted_state_candidate("completed-round").duplicate(true)
 	state["causal_day_instance"] = snapshot["lifecycle"]["causal_day_instance"]
 	state["causal_day_instance_issuer_receipt"] = _scene_fixture.identity.causal_day_instance_issuer_receipt
 	state["pending"]["recovery_payload"]["action_receipt"] = snapshot["lifecycle"].duplicate(true)
@@ -1077,7 +1077,7 @@ func test_normalized_preimage_is_deep_equal_and_never_aliases_the_callers_stage_
 	assert_eq(typeof((deep_converted["inner"] as Dictionary)["named"]), TYPE_STRING)
 
 	# 2. Deep equality on a REAL consequence preimage, against the independent oracle above.
-	var candidate_state := _admitted_state_candidate()
+	var candidate_state := _admitted_state_candidate().duplicate(true)
 	var preimage: Dictionary = CONSEQUENCE_STATE.checkpoint_content_preimage(_header(), candidate_state)
 	assert_true(preimage.get("ok", false), JSON.stringify(preimage))
 	var preimage_value: Dictionary = (preimage["value"] as Dictionary)["preimage"]

@@ -180,3 +180,13 @@ The current Scene starts its day through Scene admission and restores Contacts a
 ## Calendar dating challenge effects
 
 The current story opens Scene Challenge through a registered playable command. Run snapshots accept only version 4 physical records. Removed the older calendar begin, settlement, provisional relationship effect and timeline completion paths. Scene Challenge keeps its board, checkpoint retries, selected-load restoration and registered outcome targets. Profile ledger tests still cover their saved records independently.
+
+### Profile Dating attempt writes
+
+Scene Challenge stores each board action in its Run. The old calendar physical owner was the last caller that prepared and committed global Dating attempts to Profile. Its writers, branch continuation builders and Profile-ahead restart probe retired with that owner. Profile still validates both archived record formats and retains their history across preference changes, Gallery reset and restart. The archived ledger fixture was produced by the retiring writer. Connected optional Challenge journeys now save the visible checkpoint and verify the selected board and outcome in a fresh process.
+
+## Calendar day resolution and run restoration
+
+New Run and Load install Save9 Scene identity, and compensation accepts the exact pristine lifecycle captured before installation. Slot inspection reads the format and display metadata before deciding availability. None of those paths executes the old Schedule day stages, hospital plans, ending playback stages, or calendar continuation remapper. The calendar stage executor and lifecycle restore validators were removed. Isolated historical dialogue and hospital fixtures still exercise their own reader and condition rules under test support.
+
+The standalone calendar startup, Hospital retry, seven-day Schedule and dating-reload probes depended on entering the former main desktop. The calendar checkout also contained the corresponding Minesweeper latency, synthetic history and manual-save witness performance drivers. Their scripts and original results remain available in Git at ce66c439. The current authored-week, connected Challenge, Shop, Gallery and real Save9 journeys run on Scene. The Linux process/capture helpers still serve the timed-hold probe, and the isolated New Account animation probe retains its own title startup check.

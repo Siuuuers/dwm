@@ -578,7 +578,8 @@ func test_prepare_candidate_mutation_before_commit_does_not_leak_into_a_prior_ca
 	var prepared := _state.prepare_debug_candidate(_debug_input("tx-1", IDENTITY_A, 0),
 		{"frontier": {"cursor": 0}})
 	var candidate: Dictionary = prepared["value"]["candidate"]
-	candidate["identity_after"]["run_id"] = "tampered"
+	assert_true(candidate.identity_after.is_read_only())
+	candidate.identity_after = candidate.identity_after.merged({"run_id": "tampered"}, true)
 	_state.commit(candidate)
 	assert_eq(before["phase"], "NONE", "the earlier NONE-phase capture must stay frozen")
 	assert_eq(_state.capture()["identity"]["run_id"], "tampered",
@@ -959,6 +960,8 @@ func test_scene_commit_rechecks_mutated_detached_restore_and_live_candidates() -
 	assert_true(prepared.ok)
 	if not prepared.ok: return
 	var before: Dictionary = fixture.state.capture()
+	assert_true(prepared.value.candidate.board_after.spec.is_read_only())
+	prepared.value.candidate.board_after = prepared.value.candidate.board_after.duplicate(true)
 	prepared.value.candidate.board_after.spec.width += 1
 	assert_false(fixture.state.commit(prepared.value.candidate).ok)
 	assert_eq(fixture.state.capture(), before)

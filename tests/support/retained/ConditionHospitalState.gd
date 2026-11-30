@@ -1,7 +1,7 @@
 extends RefCounted
 
 
-const CONDITION_HOSPITAL_PLAN := preload("res://scripts/domain/run/ConditionHospitalPlan.gd")
+const CONDITION_HOSPITAL_PLAN := preload("res://tests/support/retained/ConditionHospitalPlan.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const _ACCEPT_REQUEST_KEYS: Array[String] = [

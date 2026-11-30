@@ -2,6 +2,7 @@ class_name GameStateMinesweeperPort
 extends RefCounted
 
 
+const ROUND_CONTRACT := preload("res://scripts/domain/minesweeper/MinesweeperRoundContract.gd")
 const GAME_STATE_SCRIPT_PATH := "res://autoload/GameState.gd"
 const COUNTER_KEYS: Array[String] = ["money", "app_rounds", "pressure"]
 
@@ -67,7 +68,7 @@ func prepare_complete(active_round: Dictionary, result: Dictionary, transaction_
 	var task_ids := _task_ids_for(outcome, difficulty)
 	if reasons.has("no_flag"): task_ids.append("no_flag_finish")
 	if reasons.has("efficiency_gt_100") or reasons.has("efficiency_gte_100"): task_ids.append("foresight_finish")
-	var clone: Object = _detached_clone()
+	var clone: Object = _preview_game_state()
 	if clone == null:
 		return _fail(&"invalid_minesweeper_state_port", "could not build a detached candidate")
 	var before := _counters(clone)
@@ -92,17 +93,11 @@ func prepare_complete(active_round: Dictionary, result: Dictionary, transaction_
 		elif kind == "offer_solo":
 			message_ids.append(str(tid))
 	message_ids.sort()
+	var contacts: Dictionary = clone.contacts
 	var candidate := {
 		"gameplay": clone.call(&"to_save_dict"),
-		"contacts": clone.get("contacts"),
+		"contacts": contacts.duplicate(true) if is_same(contacts, _game_state.contacts) else contacts,
 	}
-	if _game_state.has_method("frozen_contacts_contexts_enabled") and _game_state.frozen_contacts_contexts_enabled():
-		var frozen := preload("res://scripts/narrative/ContactsFrozenContext.gd").capture_candidate(
-			_game_state.contacts, candidate.contacts, candidate.gameplay, int(_game_state.day))
-		if not frozen.ok:
-			clone.free()
-			return frozen
-		candidate.gameplay = frozen.value
 	var claimed: Array = []
 	for tid: Variant in task_ids:
 		if (clone.get("minesweeper_task_rewards_claimed") as Dictionary).has(str(tid)):
@@ -192,18 +187,18 @@ func publish(receipt: Dictionary, domain_events: Array) -> Dictionary:
 					int(_game_state.call(&"get_minesweeper_display_rounds_left")),
 					int(_game_state.call(&"get_minesweeper_display_rounds_max")))
 				if _game_state.minesweeper_reward_changed.has_connections():
-					_game_state.emit_signal("minesweeper_reward_changed", receipt.duplicate(true))
+					_game_state.emit_signal("minesweeper_reward_changed", ROUND_CONTRACT.copy_completion_receipt(receipt))
 	_game_state.emit_signal("save_relevant_state_changed")
 	return {"ok": true, "code": &"ok", "value": {"published": true}}
 
 
-func _detached_clone() -> Object:
+func _preview_game_state() -> Object:
 	var clone: Object = load(GAME_STATE_SCRIPT_PATH).new()
 	if clone == null:
 		return null
 	clone.call(&"reset_game")
 	clone.call(&"apply_save_dict", _game_state.call(&"to_save_dict"))
-	clone.set("contacts", (_game_state.get("contacts") as Dictionary).duplicate(true))
+	clone.set("contacts", _game_state.contacts)
 	return clone
 
 

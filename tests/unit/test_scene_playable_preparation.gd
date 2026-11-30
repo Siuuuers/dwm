@@ -23,8 +23,8 @@ class PreparationState:
 		var inspected := _SCENE_EVENT.inspect_scene(candidate, bundle)
 		return {"ok": true, "value": bundle.duplicate(true)} if inspected.ok else inspected
 	func capture_run_snapshot_input() -> Dictionary:
-		return _scene_snapshot_view({}).duplicate(true)
-	func _scene_snapshot_view(_contacts: Dictionary) -> Dictionary:
+		return _scene_snapshot_view({}, {}).duplicate(true)
+	func _scene_snapshot_view(_contacts: Dictionary, _gameplay: Dictionary) -> Dictionary:
 		return input.merged({"command_receipts": _command_receipts}, true)
 
 class ReadingProof:

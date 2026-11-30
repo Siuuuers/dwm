@@ -143,7 +143,7 @@ func request_load() -> Dictionary:
 		else {"ok": false, "code": &"pause_load_unavailable"}
 
 func _request(action: String) -> Dictionary:
-	_source = _current_source().duplicate(true)
+	_source = _current_source()
 	var focus := _surface.get_viewport().gui_get_focus_owner()
 	_return_focus = weakref(focus) if focus != null else null
 	_return_host = _surface.entered_action
@@ -202,7 +202,7 @@ func _commit(action: String) -> void:
 	if action == "load":
 		var restored := _current_source()
 		if restored.get("scene_id") != _source.get("scene_id") or restored.get("source") != _source.get("source"): return
-		_source = restored.duplicate(true)
+		_source = restored
 	if action == "save" and result.get("ok", false):
 		edge.clear_status()
 		_publish("saved", {}, _source)
@@ -255,7 +255,7 @@ func _process(delta: float) -> void:
 	if _focus_restore_pending and _foreground: _restore_focus()
 	var source := _current_source()
 	if source != _observed_source:
-		_observed_source = source.duplicate(true)
+		_observed_source = source
 		retain_contacts()
 		if not edge.matches_source(source): edge.clear_status()
 	var admitted := _admitted("save")

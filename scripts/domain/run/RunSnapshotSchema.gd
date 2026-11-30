@@ -29,13 +29,13 @@ static func build(
 	return build_scene(snapshot_input, dialogic_checkpoint, route_id, active_app_id,
 		audio_context, content_version, checkpoint_sequence)
 
-static func validate(snapshot: Dictionary) -> Dictionary:
+static func validate(snapshot: Dictionary, owned_normalized: bool = false) -> Dictionary:
 	var version: Variant = snapshot.get("schema_version")
 	if typeof(version) == TYPE_FLOAT and is_finite(version) and version == floorf(version): version = int(version)
 	if version == SCENE_SCHEMA_VERSION:
 		var selected: Dictionary = SCENE_MANIFEST.scene_contract_tables()
 		if not selected.ok: return selected
-		return validate_scene(snapshot, selected.bundle)
+		return validate_scene(snapshot, selected.bundle, owned_normalized)
 	return _fail(&"unsupported_schema_version", str(version))
 
 const COMMAND_RECEIPT_KEYS: Array[String] = ["kind", "request_fingerprint", "source_id", "transaction_id"]
@@ -433,9 +433,9 @@ static func _lifecycle_types_preserved(value: Variant) -> bool:
 static func _scene_exact_value(left: Variant, right: Variant) -> bool:
 	return SCENE_EVENT_CONTRACT._same_types(left, right) and _scene_equal(left, right)
 
-static func validate_scene(snapshot: Dictionary, bundle: Dictionary) -> Dictionary:
+static func validate_scene(snapshot: Dictionary, bundle: Dictionary, owned_normalized: bool = false) -> Dictionary:
 	var started_us: int = SCENE_VALIDATION_TIMING.start_sample()
-	if started_us < 0: return _validate_scene_observed_body(snapshot, bundle)
+	if started_us < 0: return _validate_scene_observed_body(snapshot, bundle, owned_normalized)
 	var observation: Dictionary = {}
 	var sequence: Variant = snapshot.get("checkpoint_sequence")
 	if typeof(sequence) == TYPE_INT: observation["checkpoint_sequence"] = sequence
@@ -450,12 +450,12 @@ static func validate_scene(snapshot: Dictionary, bundle: Dictionary) -> Dictiona
 			if typeof(stage_label) in [TYPE_STRING, TYPE_STRING_NAME] and String(stage_label) in PLAYBACK_SEQUENCE:
 				observation["playback_stage"] = String(stage_label)
 	observation["inclusive_nested"] = true
-	var result: Dictionary = _validate_scene_observed_body(snapshot, bundle, observation)
+	var result: Dictionary = _validate_scene_observed_body(snapshot, bundle, owned_normalized, observation)
 	SCENE_VALIDATION_TIMING.finish_snapshot(started_us, observation, bool(result.get("ok", false)))
 	return result
 
 
-static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictionary,
+static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictionary, owned_normalized: bool,
 		observation: Dictionary = {}) -> Dictionary:
 	var phase_tick: int = Time.get_ticks_usec() if not observation.is_empty() else 0
 	var type_error := _scene_initial_types_error(snapshot)
@@ -467,7 +467,7 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not is_same(bundle, selected.bundle) and not _scene_exact_value(selected.bundle, bundle):
 		return _fail(&"scene_registration_mismatch", "saved data cannot select a registration")
 	bundle = selected.bundle
-	var candidate: Dictionary = _normalize_integral_floats(snapshot)
+	var candidate: Dictionary = snapshot if owned_normalized else _normalize_integral_floats(snapshot)
 	var primitive := validate_primitive_tree(candidate)
 	if not primitive.ok: return primitive
 	if not _scene_keys(candidate, SCENE_TOP_KEYS) or typeof(candidate.schema_version) != TYPE_INT \

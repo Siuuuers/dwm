@@ -51,7 +51,7 @@ func create_multiple_thoughts() -> void:
 	assert_eq(game.capture_run_snapshot_input().scene.entry_id, "scene.test.partner.lavinia")
 	assert_eq(game.scene_choices, {"TEST.partner": "second"})
 	var detached: Dictionary = game.capture_run_snapshot_input()
-	detached.gameplay.scene_choices["TEST.partner"] = "first"
+	assert_true(detached.gameplay.scene_choices.is_read_only())
 	assert_eq(game.scene_choices["TEST.partner"], "second", "snapshot callers cannot mutate live choices")
 	assert_false(game.accept_scene_thought(stale, "first").ok)
 	if not await _save_partner(2): return

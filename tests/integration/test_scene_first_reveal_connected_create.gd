@@ -21,8 +21,9 @@ func test_first_reveal_live_checkpoint_and_explicit_save() -> void:
 	assert_eq(fixture.challenge_record(), record)
 	assert_eq(fixture.profile_bytes(), profile_before)
 	assert_eq(fixture.files.autosave_writes, 0)
-	var snapshot_input: Dictionary = fixture.game.capture_run_snapshot_input()
-	snapshot_input.desktop.board["command_receipts"] = {}
+	var snapshot_input: Dictionary = fixture.game.capture_run_snapshot_input().duplicate()
+	var live_board: Dictionary = snapshot_input.desktop.board.merged({"command_receipts": {}}, true)
+	snapshot_input.desktop = snapshot_input.desktop.merged({"board": live_board}, true)
 	var recorded: Dictionary = fixture.manager.record_stable_checkpoint({
 		"snapshot_input": snapshot_input, "route_id": "scene",
 		"active_app_id": null, "audio_context": {}, "content_version": 1,

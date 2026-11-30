@@ -112,7 +112,7 @@ func test_unissued_command_and_completion_child_forgery_refuse() -> void:
 func test_shape_scalar_version_registration_and_result_tampering_refuse() -> void:
 	var receipt := _receipt()
 	if receipt.is_empty(): return
-	for mutation: String in ["float_version", "foreign_registration", "wrong_map_key", "result_array", "extra"]:
+	for mutation: String in ["float_version", "foreign_registration", "wrong_map_key", "wrong_command", "wrong_source", "wrong_digest", "result_array", "extra"]:
 		var bad := receipt.duplicate(true)
 		var bag := _bag(bad)
 		match mutation:
@@ -120,6 +120,12 @@ func test_shape_scalar_version_registration_and_result_tampering_refuse() -> voi
 			"foreign_registration": bad.scene_event.registration_fingerprint = "0".repeat(64)
 			"wrong_map_key":
 				bag = {"TEST.other": bad}
+			"wrong_command":
+				bag.erase(bad.transaction_id)
+				bad.transaction_id = "TEST.other"
+				bag[bad.transaction_id] = bad
+			"wrong_source": bad.source_id = "TEST.other"
+			"wrong_digest": bad.request_fingerprint = "0".repeat(64)
 			"result_array": bad.scene_event.result = []
 			"extra": bad.extra = true
 		assert_false(CONTRACT.validate_scene_receipts(bag, bundle, issuer).ok, mutation)
