@@ -84,6 +84,30 @@ func test_mark_is_durable_read_only_and_duplicate_is_write_and_signal_free() -> 
 	assert_eq(restarted.get_profile_snapshot(), saved)
 	assert_true(restarted.is_caption_variant_witnessed(_beat()))
 
+func test_compact_profile_keeps_exact_witnesses_across_a_preference_commit() -> void:
+	var f := _fixture()
+	var beat := _beat()
+	assert_true(f.manager.mark_caption_variant_witnessed(beat, _registry(beat)).ok)
+	var reopened := _fixture(f.ops.snapshot_persisted())
+	var profile: Dictionary = reopened.manager.get_profile_snapshot()
+	var ledger: Dictionary = profile.witnessed_caption_variants
+	assert_true(ledger[_key(beat)].presentation_signature.is_read_only())
+	var prepared: Dictionary = reopened.manager.prepare_preferences({&"preferences.audio.music_volume": 0.25})
+	assert_true(prepared.ok)
+	assert_same(prepared.value.witnessed_caption_variants, ledger)
+	assert_true(reopened.manager.commit_prepared_profile(prepared.value).ok)
+	assert_true(reopened.manager.is_caption_variant_witnessed(beat))
+	assert_eq(reopened.manager.get_preference(&"preferences.audio.music_volume"), 0.25)
+
+	var changed: Dictionary = prepared.value.duplicate()
+	changed.visited_line_ids = []
+	assert_false(reopened.manager.commit_prepared_profile(changed).ok, "the shared witness still requires a base-line visit")
+	changed.visited_line_ids = profile.visited_line_ids
+	changed.witnessed_caption_variants = {_key(beat): _beat("b")}
+	changed.witnessed_caption_variants.make_read_only()
+	assert_eq(reopened.manager.commit_prepared_profile(changed).code, &"invalid_caption_witness_ledger")
+
+
 func test_second_variant_publishes_exact_change_after_atomic_profile_adoption() -> void:
 	var f := _fixture()
 	assert_true(f.manager.mark_caption_variant_witnessed(_beat(), _registry(_beat())).ok)

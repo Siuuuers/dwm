@@ -191,7 +191,10 @@ func prepare_font_style_preference(font_style: String) -> Dictionary:
 func _validate_preference_groups(groups: Dictionary) -> Dictionary:
 	if groups.is_empty(): return {"ok": true, "code": &"ok", "value": get_profile_snapshot()}
 	var preferences: Dictionary = _profile.preferences.merged(groups, true)
-	return SCHEMA.validate(_profile.merged({"preferences": preferences}, true))
+	var candidate := _profile.merged({"preferences": preferences}, true)
+	var checked := _check_candidate(candidate)
+	if checked.ok: checked.value = candidate
+	return checked
 
 
 func commit_prepared_profile(candidate: Dictionary, defer_signals: bool = false, expected_revision: int = -1) -> Dictionary:
@@ -210,7 +213,7 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 		return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if _mutation_blocked:
 		return _failure(&"indeterminate_commit", "Profile mutation is blocked", true)
-	var validation := SCHEMA.check(candidate)
+	var validation := _check_candidate(candidate)
 	if not validation.get("ok", false):
 		return validation
 	var validated_texts := {}
@@ -1056,6 +1059,12 @@ func _parse_profile_file(text: String) -> Dictionary:
 func _admit_profile_file(document: Dictionary) -> Dictionary:
 	var checked := SCHEMA._check(document.expanded, document.compact)
 	return {"ok": true, "code": &"ok", "value": document.expanded} if checked.ok else checked
+
+
+func _check_candidate(candidate: Dictionary) -> Dictionary:
+	var same_ledger: bool = _profile_parsed_document.get("compact", false) and is_same(
+		candidate.get("witnessed_caption_variants"), _profile_parsed_document.expanded.witnessed_caption_variants)
+	return SCHEMA._check(candidate, same_ledger)
 
 
 func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:
