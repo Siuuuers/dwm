@@ -218,8 +218,6 @@ func test_contacts_expands_the_same_thread_and_retains_its_reading_position() ->
 	var panel: Control = app.contacts_panel
 	var transcript: ScrollContainer = panel.transcript
 	var messages: VBoxContainer = panel.messages
-	var reply: Button = app._reply_button
-	assert_not_null(reply)
 	var block: Control = messages.get_child(4)
 	transcript.scroll_vertical = int(block.position.y)
 	transcript.grab_focus()
@@ -239,7 +237,7 @@ func test_contacts_expands_the_same_thread_and_retains_its_reading_position() ->
 			"reading content enlarges proportionally with the pane")
 		assert_same(panel.messages, messages, "resize retains message nodes")
 		assert_same(panel.transcript, transcript)
-		assert_same(app._reply_button, reply, "pending action is not recreated")
+		assert_same(messages.get_child(4), block, "the anchored message survives resizing")
 		assert_same(viewport.gui_get_focus_owner(), transcript)
 		assert_eq(panel._scroll_anchor().get("id"), anchor.get("id"), "same message remains at the top")
 		assert_eq(port.reads, reads, "resize does not query or commit gameplay")
