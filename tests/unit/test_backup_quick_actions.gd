@@ -321,9 +321,10 @@ func test_title_and_refused_source_cannot_prepare_or_commit_quick() -> void:
 
 
 func _scene_capture() -> Capture:
-	var snapshot_input: Dictionary = _scene_fixture.game.capture_run_snapshot_input()
+	var snapshot_input: Dictionary = _scene_fixture.game.capture_run_snapshot_input().duplicate()
 	# This Run-only fixture has no Board restore participant to install its empty retry ledger.
-	snapshot_input.desktop.board["command_receipts"] = {}
+	var live_board: Dictionary = snapshot_input.desktop.board.merged({"command_receipts": {}}, true)
+	snapshot_input.desktop = snapshot_input.desktop.merged({"board": live_board}, true)
 	var expanded: Dictionary = preload("res://scripts/narrative/SoloReadingSession.gd").expand_player_checkpoint(_snapshot.narrative_checkpoint)
 	assert_true(expanded.get("ok", false), str(expanded))
 	var capture := Capture.new()

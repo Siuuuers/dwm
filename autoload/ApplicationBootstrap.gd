@@ -50,7 +50,6 @@ const BACKGROUND_RESOURCES: Array[String] = [
 	"res://scenes/desktop/ComputerDesktop.tscn",
 	"res://scripts/application/contact/ContactsPresentationPort.gd",
 	"res://scripts/application/minesweeper/MinesweeperPanelPort.gd",
-	"res://scripts/application/contact/ProvisionalCorrespondenceCatalog.gd",
 	"res://scripts/ui/SceneChallengePanel.gd",
 	"res://scripts/application/shop/ShopPresentationPort.gd",
 ]
@@ -123,7 +122,6 @@ var _retained_dating_physical_owner: RefCounted = null
 var _pending_live_continuation: Dictionary = {}
 var _live_continuation_queued := false
 var _contact_command_port: RefCounted = null
-var _contacts_presentation_port: RefCounted = null
 var _contacts_desktop_eviction_port: RefCounted = null
 var _retained_checkpoint_port: RefCounted = null
 var _narrative_checkpoint_adapter: Object = null
@@ -558,8 +556,6 @@ func _construct_identity_issuer_and_contact_commands() -> Dictionary:
 	if not scene_runtime.get("ok", false): return scene_runtime
 	var scene_schema: Dictionary = RUN_SNAPSHOT_SCHEMA_FOR_PROBE.configure_scene_validation(_desktop_identity_nonce_issuer, game_state)
 	if not scene_schema.get("ok", false): return scene_schema
-	var frozen_contacts: Dictionary = game_state.configure_frozen_contacts_contexts()
-	if not frozen_contacts.get("ok", false): return frozen_contacts
 	if int(injected.get("value", {}).get("issuer_instance_id", 0)) \
 			!= _desktop_identity_nonce_issuer.get_instance_id():
 		return _failure(&"identity_issuer_mismatch", "GameState retained another issuer")
@@ -673,28 +669,6 @@ func _capture_paused_checkpoint_inputs() -> Dictionary:
 		"dialogic_checkpoint": checkpoint.value, "route_id": route, "active_app_id": null,
 		"audio_context": _target(&"AudioManager").get_semantic_audio_context(),
 		"content_version": NARRATIVE_CONTENT_VERSION}}
-
-func configure_contacts_desktop(desktop: Node) -> Dictionary:
-	if not _state.get("ready", false) or _contact_command_port == null or _desktop_host_state == null:
-		return _failure(&"contacts_owners_not_ready", "application owners are not ready")
-	if desktop == null or not desktop.has_method("configure_contacts"):
-		return _failure(&"invalid_contacts_desktop", "desktop presentation seam required")
-	var game_state := _target(&"GameState")
-	if _contacts_presentation_port == null:
-		_contacts_presentation_port = load("res://scripts/application/contact/ContactsPresentationPort.gd").new()
-		var configured: Dictionary = _contacts_presentation_port.configure(game_state, _contact_command_port, load("res://scripts/application/contact/ProvisionalCorrespondenceCatalog.gd").build())
-		if not configured.get("ok", false):
-			_contacts_presentation_port = null
-			return configured
-	var registered := _ensure_desktop_eviction_port()
-	if not registered.get("ok", false):
-		return registered
-	_contacts_desktop_eviction_port.view = weakref(desktop)
-	var mounted: Dictionary = desktop.configure_contacts(_contacts_presentation_port,
-		_target(&"LocalizationManager"), _target(&"ProfileManager"),
-		_desktop_host_state, int(game_state.day))
-	return mounted
-
 
 func _configure_checkpoint_providers() -> void:
 	_checkpoint_provider_bundle = {

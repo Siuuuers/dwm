@@ -1,11 +1,9 @@
 extends RefCounted
 
 
-const _STATE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 const _FROZEN_CONTEXT := preload("res://scripts/narrative/HospitalFrozenContext.gd")
 
 const OWNER_KIND := "narrative"
-const TOKEN_PREFIX := "narrative_presentation."
 const STATUS_COMPLETED := "completed"
 
 const COMMAND_KEYS: Array[String] = [
@@ -109,7 +107,7 @@ func begin_physical(command: Dictionary) -> Dictionary:
 	if timeline_id == "hospital.faint" and (_frozen_contexts_required or (context is Dictionary and context.has("presentation"))):
 		var frozen := _FROZEN_CONTEXT.validate(context)
 		if not frozen.get("ok", false): return frozen
-	var token := derive_token(completion_id, command_sha256)
+	var token := _FROZEN_CONTEXT.derive_token(completion_id, command_sha256)
 
 	if _completed.has(completion_id):
 		var settled: Dictionary = _completed[completion_id]
@@ -199,7 +197,7 @@ func validate_physical_completion(request: Dictionary) -> Dictionary:
 		&"invalid_presentation_command")
 	if not command_shape.is_empty():
 		return command_shape
-	if str(command["physical_token"]) != derive_token(str(command["completion_transaction_id"]),
+	if str(command["physical_token"]) != _FROZEN_CONTEXT.derive_token(str(command["completion_transaction_id"]),
 			str(command["command_sha256"])):
 		return _fail(&"physical_completion_untrusted",
 			"the canonical command carries a token this owner did not derive", {})
@@ -218,14 +216,6 @@ func validate_physical_completion(request: Dictionary) -> Dictionary:
 		return _fail(&"physical_completion_untrusted",
 			"the receipt does not belong to this command", {})
 	return _ok({"validated": true, "owner_kind": OWNER_KIND})
-
-
-static func derive_token(completion_transaction_id: String, command_sha256: String) -> String:
-	var hashed: Dictionary = _STATE_SCHEMA.canonical_sha256(
-		completion_transaction_id + "|" + command_sha256)
-	if not hashed.get("ok", false):
-		return ""
-	return TOKEN_PREFIX + str((hashed["value"] as Dictionary)["sha256"])
 
 
 func _on_timeline_finished(timeline_id: String, result: Dictionary) -> void:

@@ -305,7 +305,7 @@ func test_condition_witness_cannot_be_retagged_as_schedule_done() -> void:
 func test_condition_hospital_stage_presentation_and_retirement_use_real_root_ancestry() -> void:
 	if not _require_fixture():
 		return
-	var lifecycle := preload("res://scripts/domain/run/RunLifecycle.gd").new()
+	var lifecycle := preload("res://tests/support/retained/CalendarLifecycleFixture.gd").new()
 	var causal := {"receipt_id": "issuer.causal.source", "purpose": "causal_day_instance",
 		"namespace": "fixture", "counter": 1, "numeric_value": null, "token": "causal.source"}
 	lifecycle.reset("run", "branch", 0, "causal.source", {"causal_day_instance_issuer_receipt": causal}, false)

@@ -5,16 +5,10 @@ extends "res://addons/gut/test.gd"
 const COORDINATOR := preload("res://scripts/application/lifecycle/ApplicationLifecycleCoordinator.gd")
 
 class SourceOwner extends RefCounted:
-	var source := {"route_id": "hospital", "timeline_id": "hospital.faint", "physical_token": "fixture-token",
-		"command_sha256": "c".repeat(64), "completion_transaction_id": "fixture-completion", "revision": 1,
+	var source := {"route_id": "scene", "scene_id": 0, "revision": 1,
 		"frontier": {"generation": 1, "event_index": 0, "request_id": "fixture-request"}}
 	func capture_pause_source() -> Dictionary:
 		return {"ok": true, "code": &"ok", "value": source.duplicate(true)}
-
-class SourceScene extends Control:
-	var projection: Dictionary
-	func get_presentation_projection() -> Dictionary:
-		return projection.duplicate(true)
 
 class SourceView extends Node:
 	var calls: Array = []
@@ -46,7 +40,7 @@ class Gate extends RefCounted:
 		return {"ok": allowed, "code": &"ok" if allowed else &"gate_busy", "value": {}}
 
 class Router extends RefCounted:
-	var route := "hospital"
+	var route := "scene"
 	func get_current_route_id() -> String:
 		return route
 
@@ -86,7 +80,7 @@ class Port extends RefCounted:
 
 var _coordinator: Node
 var _owner: SourceOwner
-var _scene: SourceScene
+var _scene: Control
 var _view: SourceView
 var _gate: Gate
 var _router: Router
@@ -107,8 +101,8 @@ func before_each() -> void:
 	_owner = SourceOwner.new()
 	_gate = Gate.new()
 	_router = Router.new()
-	_scene = SourceScene.new()
-	_scene.projection = _owner.source.duplicate(true)
+	_scene = Control.new()
+	_owner.source.scene_id = _scene.get_instance_id()
 	get_tree().root.add_child(_scene)
 	get_tree().current_scene = _scene
 	_view = SourceView.new()
@@ -145,10 +139,10 @@ func _resume_async(handle: Dictionary) -> void:
 func test_source_qualification_refuses_wrong_scene_route_projection_and_gate_without_port_calls() -> void:
 	_router.route = "desktop"
 	assert_false((await _coordinator.request_pause(&"pause_fixture")).ok)
-	_router.route = "hospital"
-	_scene.projection.physical_token = "foreign"
+	_router.route = "scene"
+	_owner.source.scene_id = 0
 	assert_false((await _coordinator.request_pause(&"pause_fixture")).ok)
-	_scene.projection = _owner.source.duplicate(true)
+	_owner.source.scene_id = _scene.get_instance_id()
 	_gate.allowed = false
 	assert_false((await _coordinator.request_pause(&"pause_fixture")).ok)
 	_gate.allowed = true

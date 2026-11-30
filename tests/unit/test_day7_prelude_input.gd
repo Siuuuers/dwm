@@ -197,42 +197,6 @@ func test_emulated_mouse_does_not_duplicate_touch_or_revive_canceled_touch() -> 
 		_viewport.push_input(emulated, true)
 	assert_eq(_owner.advances.size(), 1, "one physical tap has one navigation effect")
 
-func test_pause_preserves_exact_card_scroll_focus_and_quarantines_held_confirm() -> void:
-	await _mount(false, true)
-	_surface._scroll.scroll_vertical = 120
-	var projection: Dictionary = _surface.get_pause_projection()
-	var history: Array = _surface.get_presentation_history()
-	var calls := _owner.calls.size()
-	_push("joy", true)
-	var captured: Dictionary = _surface.capture_pause_view({"day7_prelude": projection})
-	assert_true(captured.ok)
-	assert_true(_manager.begin_suspend(HANDLE).ok)
-	assert_true(_surface.cover_pause_view(captured.value))
-	assert_true(_surface.cover_pause_view(captured.value.duplicate(true)), "retrying the exact cover is idempotent")
-	var altered: Dictionary = captured.value.duplicate(true)
-	altered.capture_id += 1
-	assert_false(_surface.cover_pause_view(altered), "a different anchor cannot cover an already covered source")
-	get_tree().paused = true
-	assert_false(_surface.visible)
-	var inspected: Dictionary = _surface.get_pause_projection()
-	assert_true(inspected.is_read_only())
-	assert_true(inspected.receipt.is_read_only())
-	assert_eq(_surface.get_pause_projection(), projection, "covered projection retains exact witnessed identity")
-	assert_true(_surface.restore_pause_view(captured.value))
-	get_tree().paused = false
-	assert_true(_manager.resume(HANDLE).ok)
-	_push("joy", false)
-	assert_eq(_owner.advances.size(), 0, "same-frame Continue release never advances the underlying card")
-	await _frames(4)
-	assert_true(_surface._next.has_focus(), "focus returns after source admission and physical neutral")
-	assert_eq(_surface._scroll.scroll_vertical, 120)
-	assert_eq(_surface.get_presentation_history(), history)
-	assert_eq(_owner.calls.size(), calls, "Pause restore does not redraw a new semantic receipt or save")
-	assert_false(_surface.restore_pause_view(captured.value), "an anchor cannot restore twice")
-	_push("joy", true)
-	_push("joy", false)
-	assert_eq(_owner.advances.size(), 1)
-
 func test_focus_visibility_binding_changes_and_foreground_loss_retire_pending_input() -> void:
 	await _mount()
 	for boundary: String in ["focus", "visibility", "bindings", "foreground"]:
@@ -278,7 +242,7 @@ func test_save_retry_uses_exact_receipt_then_next_requires_another_fresh_input()
 	_owner.succeed = false
 	await _mount()
 	assert_eq(_owner.calls, [_card().receipt])
-	assert_false(_surface.get_pause_projection().acknowledged)
+	assert_false(_surface.is_card_acknowledged(_card().receipt))
 	_owner.succeed = true
 	_push("touch", true)
 	_push("touch", false)
@@ -291,16 +255,8 @@ func test_save_retry_uses_exact_receipt_then_next_requires_another_fresh_input()
 	_push("key", false)
 	assert_eq(_owner.advances.size(), 1)
 
-func test_preparation_retry_has_pause_projection_without_fabricated_receipt() -> void:
+func test_preparation_retry_does_not_create_a_receipt() -> void:
 	await _mount(true)
-	var projection: Dictionary = _surface.get_pause_projection()
-	assert_eq(projection.receipt, {})
-	assert_false(projection.acknowledged)
-	var captured: Dictionary = _surface.capture_pause_view({"day7_prelude": projection})
-	assert_true(captured.ok)
-	assert_true(_surface.cover_pause_view(captured.value))
-	assert_true(_surface.restore_pause_view(captured.value))
-	await _frames()
 	_push("mouse", true)
 	_push("mouse", false)
 	assert_eq(_owner.preparations, 1)
@@ -338,40 +294,3 @@ func test_lost_bound_input_owner_stays_fail_closed_for_native_buttons() -> void:
 	assert_eq(_owner.advances, [], "loss of the explicit dependency cannot re-enable standalone Button admission")
 	assert_eq(_owner.calls.size(), calls)
 	assert_true(_surface.is_card_acknowledged(_card().receipt), "the already witnessed card remains intact")
-
-func test_pause_with_no_captured_focus_discards_pending_initial_auto_focus() -> void:
-	# A physical contact predates this mount. The rendered card queues initial Next
-	# focus, but the real InputManager's held-contact ledger keeps it unassigned.
-	_push("key", true)
-	_surface = SURFACE.new()
-	assert_true(_surface.configure(_card(), _owner.acknowledge).ok)
-	assert_true(_surface.use_presentation_receipts().ok)
-	assert_true(_surface.bind_input_custody(_manager))
-	_surface.advance_requested.connect(_owner.advance)
-	_viewport.add_child(_surface)
-	await _frames(4)
-	await _wait_for_draw()
-	await _frames(3)
-	assert_null(_viewport.gui_get_focus_owner(), "there is genuinely no focus at capture")
-	assert_eq(_surface._focus_pending, _surface._next, "the initial deferred Next focus is actually pending")
-	var projection: Dictionary = _surface.get_pause_projection()
-	var captured: Dictionary = _surface.capture_pause_view({"day7_prelude": projection})
-	assert_true(captured.ok)
-	assert_eq(captured.value.focus, NodePath())
-	var history: Array = _surface.get_presentation_history()
-	var calls := _owner.calls.size()
-	assert_true(_manager.begin_suspend(HANDLE).ok)
-	assert_true(_surface.cover_pause_view(captured.value))
-	get_tree().paused = true
-	_push("key", false)
-	assert_null(_surface._focus_pending, "cover discards the old automatic focus intent")
-	assert_true(_surface.restore_pause_view(captured.value))
-	get_tree().paused = false
-	assert_true(_manager.resume(HANDLE).ok)
-	await _frames(4)
-	assert_null(_viewport.gui_get_focus_owner(), "Continue restores the captured absence of focus")
-	assert_null(_surface._focus_pending)
-	assert_eq(_surface.get_pause_projection(), projection)
-	assert_eq(_surface.get_presentation_history(), history)
-	assert_eq(_owner.calls.size(), calls)
-	assert_eq(_owner.advances, [])

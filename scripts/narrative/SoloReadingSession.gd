@@ -1,4 +1,5 @@
 extends RefCounted
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const JSON_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
@@ -147,8 +148,10 @@ func _fork_scene_live() -> RefCounted:
 	var sibling := _fork_scene_ledger()
 	sibling.scene_index = scene_index
 	sibling.boundary = boundary
-	sibling.next_operation = next_operation.duplicate(true)
-	sibling.player_progress = player_progress.duplicate(true)
+	READ_ONLY.freeze(next_operation)
+	READ_ONLY.freeze(player_progress)
+	sibling.next_operation = next_operation
+	sibling.player_progress = player_progress
 	sibling._progress_publication = _progress_publication
 	sibling._pending_checkpoint = _pending_checkpoint
 	return sibling
@@ -179,10 +182,12 @@ func _fork_scene_transition(plan: Dictionary) -> Dictionary:
 		var published: Dictionary = sibling.ledger.publish_caption(command_id, row.publication_id,
 			row.beat, row.occurrence_id)
 		if not published.ok: return published
-	var reading := TRAVERSAL._scene_projection(plan, "destination")
+	var reading := TRAVERSAL._scene_projection(plan, "destination", false)
+	reading.ledger.entry_contexts = sibling.ledger._entry_contexts.duplicate()
+	READ_ONLY.freeze(reading)
 	sibling.scene_index = reading.program_index
 	sibling.boundary = reading.boundary
-	sibling.player_progress = reading.get("player_progress", {}).duplicate(true)
+	sibling.player_progress = reading.get("player_progress", {})
 	sibling._pending_checkpoint = sibling.player_progress.is_empty()
 	sibling._progress_publication = _scene_publication_high_water(reading.ledger.captions) if not sibling.player_progress.is_empty() else 0
 	return {"ok": true, "value": {"candidate": sibling, "reading": reading}}
@@ -253,6 +258,7 @@ func _update_scene_progress() -> Dictionary:
 		if serial <= _progress_publication: continue
 		highest = maxi(highest, serial)
 		if row.occurrence_id == scene_occurrence and row.beat.owning_entry_id == latest_entry:
+			if player_progress.is_read_only(): player_progress = player_progress.duplicate(true)
 			TRAVERSAL.append_player_caption(player_progress, latest_entry, row.beat.line_id,
 				_story_day(latest_entry), _pending_checkpoint)
 			var thought: Dictionary = _scene_display.get(row.beat.line_id, {}).get("self_talk", {})
@@ -646,7 +652,7 @@ func prepare_scene_next(frontier: Dictionary, is_witnessed: Callable) -> Diction
 			if not allocation.ok: return allocation
 			var publication := candidate.publish_caption(command_id, allocation.value, beat, scene_occurrence)
 			if not publication.ok: return publication
-			var row := {"publication_id": allocation.value, "occurrence_id": scene_occurrence, "beat": beat.duplicate(true)}
+			var row := {"publication_id": allocation.value, "occurrence_id": scene_occurrence, "beat": beat}
 			if backward or not witnessed: destination = {"kind": "line", "program_index": target, "caption": row}
 			else: captions.append(row)
 		elif next.kind in ["control", "completion"]:
@@ -1005,7 +1011,7 @@ func prepare_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:
 		if not allocation.ok: return allocation
 		var published := candidate.publish_caption(command_id, allocation.value, variant)
 		if not published.ok: return published
-		var row := {"publication_id": allocation.value, "beat": variant.duplicate(true)}
+		var row := {"publication_id": allocation.value, "beat": variant}
 		if not witnessed:
 			destination = {"kind": "line", "caption": row}
 			break

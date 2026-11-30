@@ -1,6 +1,6 @@
 extends "res://addons/gut/test.gd"
 
-const NARR_P := "res://scripts/application/restore/NarrativeRestoreParticipant.gd"
+const NARR_P := "res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd"
 const SAVE_CHECKPOINT_PORT := "res://scripts/application/run/SaveManagerCheckpointPort.gd"
 const DESKTOP_HOST := "res://scripts/domain/desktop/DesktopAppHostState.gd"
 
@@ -93,7 +93,7 @@ func test_checkpoint_port_configures_desktop_context_provider() -> void:
 	var nullp: Dictionary = port.configure_desktop_context_provider(null)
 	assert_false(nullp.get("ok", true), "a null provider is rejected")
 # ---- Seven-Day Flow Plan 01 Task 7 (dwm-oyo.2): the SEMANTIC narrative participant ----
-# The same real class over the REAL DialogicBridge and its REAL entry catalog, so the semantic
+# The retained participant over DialogicBridge and its historical test catalogue, so the semantic
 # branch is exercised against production wiring rather than a duck-typed owner. Deliberately only
 # two tests: this file is sha256-bound in evidence/phase_2r/handoff/desktop_contract.json and moves
 # the restore-consumer baseline, so Task 7's share of it stays small.
@@ -113,7 +113,7 @@ func _semantic_bridge() -> Node:
 	assert_true(adapter.bind_runtime(runtime).get("ok", false), "the fake runtime binds")
 	var bridge: Node = SEMANTIC_BRIDGE.new()
 	add_child_autofree(bridge)
-	assert_true(bridge.initialize(null, adapter).get("ok", false), "the real bridge initializes")
+	assert_true(bridge.initialize(preload("res://tests/support/RetainedPlaybackCatalog.gd"), adapter).get("ok", false), "the real bridge initializes")
 	return bridge
 
 
@@ -153,7 +153,7 @@ func test_semantic_narrative_participant_prepares_the_six_field_plan_over_the_re
 	var keys: Array = _semantic_plan_of(prepared).keys()
 	keys.sort()
 	assert_eq(keys, SEMANTIC_PLAN_FIELDS,
-		"the production participant prepares exactly the six declared fields: " + str(keys))
+		"the retained participant prepares exactly the six declared fields: " + str(keys))
 	assert_false(keys.has("timeline_path"),
 		"specification 14.4: a prepared plan never carries a physical path")
 

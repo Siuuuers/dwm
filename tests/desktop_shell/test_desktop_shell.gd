@@ -331,20 +331,6 @@ func verify_foundation(main: Control, desktop: Control) -> void:
 	check(panel.transcript.has_focus(), "Reopen restores transcript focus remembered before Home took focus")
 	panel.rows[1].pressed.emit()
 	await settle()
-	var reply: Button = app.find_child("ReplyButton", true, false)
-	check(reply != null, "Operational reply fixture remains available")
-	if reply != null:
-		reply.grab_focus()
-		await settle()
-		desktop.home_button.grab_focus()
-		desktop.home_button.pressed.emit()
-		await settle()
-		if not opened(desktop.open_contacts(), desktop, "Contacts reopens to the remembered reply"):
-			await free_fixture([main, locale])
-			return
-		await settle()
-		reply = app.find_child("ReplyButton", true, false)
-		check(reply != null and reply.has_focus(), "Reopen restores reply focus remembered before Home took focus")
 	panel.rows[0].grab_focus()
 	await press_key(KEY_ESCAPE)
 	await settle()

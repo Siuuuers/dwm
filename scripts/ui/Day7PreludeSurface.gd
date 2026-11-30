@@ -67,9 +67,6 @@ var _retired_frame := -1
 var _foreground := true
 var _input_activation := false
 var _focus_pending: Control
-var _covered := false
-var _pause_anchor: Dictionary = {}
-var _capture_id := 0
 var _acknowledgment_pending := false
 var _typography_profile: Object
 var _reading_profile: Object
@@ -138,7 +135,6 @@ func present_card(card: Dictionary, allow_auto_advance: bool = false) -> Diction
 	if _busy or (not _card.is_empty() and not _accepted): return _fail("prelude_card_still_pending")
 	if not _card.is_empty() and card.receipt.view_token == _card.receipt.view_token: return _fail("prelude_card_identity_mismatch")
 	_retire_input()
-	_pause_anchor = {}
 	_card = _detach_card(card)
 	_auto_allowed = allow_auto_advance
 	_reset_auto_delay()
@@ -244,7 +240,6 @@ func _request_advance() -> void:
 
 func _ready() -> void:
 	layer = 30
-	if _presentation_receipts: add_to_group("day7_prelude_surface")
 	visibility_changed.connect(_retire_input)
 	_root = Control.new()
 	_root.name = "Day7Prelude"
@@ -383,7 +378,7 @@ func _on_accessibility_next(generation: int) -> void:
 	_input_activation = false
 
 func _on_next() -> void:
-	if _retrying or not is_inside_tree() or is_queued_for_deletion() or _covered: return
+	if _retrying or not is_inside_tree() or is_queued_for_deletion(): return
 	if _custody_bound and (not _input_activation or not _input_admitted()): return
 	_reset_auto_delay()
 	_retire_input()
@@ -444,7 +439,6 @@ func _complete_advance_retry(retry: Callable, result: Variant) -> void:
 func _focus_next() -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(_next) \
 		or not _next.is_visible_in_tree() or _next.disabled: return
-	if _covered: return
 	if _custody_bound and (not _input_admitted() or not _input_owner.get_physical_contacts().is_empty()):
 		_focus_pending = _next
 		return
@@ -503,7 +497,7 @@ func _retire_input() -> void:
 		_blocked_contacts = _contacts.duplicate()
 
 func _input_admitted() -> bool:
-	return is_inside_tree() and not is_queued_for_deletion() and visible and not _covered \
+	return is_inside_tree() and not is_queued_for_deletion() and visible \
 		and _foreground and not get_tree().paused and is_instance_valid(_next) \
 		and _next.is_visible_in_tree() and not _next.disabled \
 		and Engine.get_process_frames() != _retired_frame and _blocked_contacts.is_empty() \
@@ -556,7 +550,7 @@ func _input(event: InputEvent) -> void:
 		_candidate.clear()
 		return
 	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventAction): return
-	if not is_instance_valid(_next) or not _next.has_focus() or not visible or _covered or get_tree().paused: return
+	if not is_instance_valid(_next) or not _next.has_focus() or not visible or get_tree().paused: return
 	var direction := _page_direction(event)
 	if direction != 0:
 		get_viewport().set_input_as_handled()
@@ -566,7 +560,7 @@ func _input(event: InputEvent) -> void:
 			bar.value += bar.page * direction
 		return
 	if not event.is_action("ui_accept"): return
-	if not visible or _covered or get_tree().paused: return
+	if not visible or get_tree().paused: return
 	get_viewport().set_input_as_handled()
 	if event.is_pressed():
 		if (not event is InputEventKey or not event.echo) and _fresh_contact == id and _input_admitted():
@@ -611,48 +605,6 @@ func _activate_candidate() -> void:
 	_input_activation = true
 	_on_next()
 	_input_activation = false
-
-func get_pause_projection() -> Dictionary:
-	if not _presentation_receipts or not is_inside_tree() or is_queued_for_deletion(): return {}
-	if _covered: return _pause_anchor.get("projection", {})
-	if not visible or _busy or _retrying or _acknowledgment_pending or _navigation_requested: return {}
-	if not _drawn and not _advance_retry.is_valid(): return {}
-	var projection := {"view_id": get_instance_id(), "receipt": _card.get("receipt", {}), "acknowledged": _accepted}
-	projection.make_read_only()
-	return projection
-
-func capture_pause_view(_source: Dictionary) -> Dictionary:
-	var projection := get_pause_projection()
-	if _covered or projection.is_empty(): return {"ok": false, "code": &"pause_view_unavailable"}
-	_capture_id += 1
-	var focus := get_viewport().gui_get_focus_owner()
-	_pause_anchor = {"view_id": get_instance_id(), "capture_id": _capture_id,
-		"projection": projection, "scroll": _scroll.scroll_vertical,
-		"focus": _root.get_path_to(focus) if is_instance_valid(focus) and _root.is_ancestor_of(focus) else NodePath()}
-	_pause_anchor.make_read_only()
-	return {"ok": true, "value": _pause_anchor}
-
-func cover_pause_view(anchor: Dictionary) -> bool:
-	if anchor.is_empty() or anchor != _pause_anchor or get_pause_projection() != anchor.projection: return false
-	if _covered: return true
-	_focus_pending = null
-	_covered = true
-	_retire_input()
-	hide()
-	return true
-
-func restore_pause_view(anchor: Dictionary) -> bool:
-	if not _covered or anchor.is_empty() or anchor != _pause_anchor or get_pause_projection() != anchor.projection: return false
-	_focus_pending = null
-	_covered = false
-	show()
-	_scroll.scroll_vertical = int(anchor.scroll)
-	_retire_input()
-	var focus: Control = _root.get_node_or_null(anchor.focus) if not anchor.focus.is_empty() else null
-	if is_instance_valid(focus):
-		if _custody_bound: _focus_pending = focus
-		else: focus.grab_focus.call_deferred()
-	return true
 
 func _copy(index: int) -> String:
 	return COPY.get(_locale, COPY.en)[index]

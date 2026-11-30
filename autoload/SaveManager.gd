@@ -902,29 +902,12 @@ func _capture_backup_inputs() -> Dictionary:
 	inputs["route_id"] = str(inputs["route_id"])
 	if inputs["active_app_id"] != null:
 		inputs["active_app_id"] = str(inputs["active_app_id"])
-	var desktop: bool = inputs["route_id"] == "main" and inputs["active_app_id"] == "backup"
-	var gameplay: Variant = inputs["snapshot_input"].get("gameplay")
-	var route_context: Variant = gameplay.get("route_context") if gameplay is Dictionary else null
-	var dating_record: Variant = route_context.get("active_dating_challenge") if route_context is Dictionary else null
-	var dating: bool = inputs["route_id"] == "dating" and dating_record is Dictionary \
-		and not dating_record.is_empty() and dating_record.get("phase") in ["pre_challenge", "preparing", "challenge", "cleared_awaiting_terminal_choice", "post_challenge"]
-	var narrative: Dictionary = inputs["dialogic_checkpoint"]
-	var hospital: bool = inputs["route_id"] == "hospital" and narrative.get("reading_session") is Dictionary \
-		and narrative.reading_session.get("schema_version") == 3 and narrative.reading_session.get("family") == "hospital" \
-		and narrative.reading_session.get("boundary") == "line"
-	var scene: bool = inputs["route_id"] == "scene" and inputs["active_app_id"] == null \
-		and narrative.get("reading_session") is Dictionary \
-		and narrative.reading_session.get("schema_version") == 5 \
-		and narrative.reading_session.get("boundary") in ["line", "control"]
-	if not (desktop or dating or hospital or scene) or (not narrative.is_empty() and (not (dating or hospital or scene) or not narrative.has("reading_session"))) \
-			or inputs["snapshot_input"]["lifecycle"].get("state") != "PLAYING":
-		return _fail(&"backup_capture_unavailable", "A qualified desktop or admitted reading capture is required")
-	if not narrative.is_empty() and not inputs.snapshot_input.has("scene"):
-		var snapshot: Dictionary = inputs["snapshot_input"].duplicate()
-		snapshot["route_id"] = inputs["route_id"]
-		snapshot["narrative_checkpoint"] = narrative
-		var reading: Dictionary = preload("res://scripts/narrative/FrozenRunContext.gd").validate_reading_checkpoint(narrative, snapshot)
-		if not reading.get("ok", false): return reading
+	var narrative: Dictionary = inputs.dialogic_checkpoint
+	if inputs.route_id != "scene" or inputs.active_app_id != null or not inputs.snapshot_input.has("scene") \
+			or inputs.snapshot_input.lifecycle.get("state") != "PLAYING" \
+			or not narrative.get("reading_session") is Dictionary or narrative.reading_session.get("schema_version") != 5 \
+			or narrative.reading_session.get("boundary") not in ["line", "control"]:
+		return _fail(&"backup_capture_unavailable", "An active Scene reading checkpoint is required")
 	return {"ok": true, "value": inputs}
 
 
@@ -1471,7 +1454,9 @@ func _on_scene_restore_failed(operation_id: String, result: Dictionary) -> void:
 		_scene_restore_activation_failure(result)
 
 func _scene_restore_activation_failure(failure: Dictionary) -> Dictionary:
-	if not _scene_restore_activation.is_empty(): _scene_restore_activation.failure = failure.duplicate(true)
+	if not _scene_restore_activation.is_empty():
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(failure)
+		_scene_restore_activation.failure = failure
 	var fatal := _fatal_transaction_recovery("scene_restore", [{"owner_id": "restore", "operation": "activate", "result": failure}])
 	if failure.get("code") == &"reading_content_error": return _content_result(failure)
 	return fatal
@@ -1551,7 +1536,8 @@ func configure_scene_restore_participants(participants: Dictionary) -> Dictionar
 	keys.sort()
 	for key: String in keys:
 		if not is_instance_valid(participants[key]): return _fail(&"invalid_restore_participants", key)
-		for method: String in ["prepare", "capture", "apply_silent", "rollback_silent", "finalize"]:
+		var prepare_method: String = {"run": "_prepare_admitted_snapshot", "narrative": "prepare_scene_load"}.get(key, "prepare")
+		for method: String in [prepare_method, "capture", "apply_silent", "rollback_silent", "finalize"]:
 			if not participants[key].has_method(method): return _fail(&"invalid_restore_participants", key + "." + method)
 	_restore_participants = participants.duplicate()
 	return {"ok": true}

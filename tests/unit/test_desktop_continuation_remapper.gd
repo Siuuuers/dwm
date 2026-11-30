@@ -826,7 +826,7 @@ func _hospital_stage(index: int, state: String, resolution_receipt_id: String,
 	var identity := _child_provenance(parent_receipt, "day_resolution_stage", index,
 		[_p("stage_id", stage_id)])
 	# The shipped producer's envelope (ConditionHospitalState.prepare_stage_identity) and the
-	# shipped validator's law (ConditionHospitalPlan._stage_member_error): RULING T4-AD item 1.
+	# historical validator's law (ConditionHospitalPlan._stage_member_error): RULING T4-AD item 1.
 	stage["stage_identity"] = {
 		"child_id": str(identity["child_id"]), "input_receipt_ids": [],
 		"provenance": identity,

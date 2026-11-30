@@ -78,9 +78,13 @@ func dispatch_physical(physical_token: String, action: String, cell_index: int,
 	return _dispatch_scene(physical_token, action, cell_index, expected_revision)
 
 func capture_reconciliation_state() -> Dictionary:
-	return _ok({"owner_id": get_instance_id(), "record": _record.duplicate(true),
-		"admitted_command": _admitted_command.duplicate(true), "pending_checkpoint": _pending_checkpoint.duplicate(true),
-		"first_reveal_cell": _scene_first_reveal_cell, "reference": _history_reference.duplicate()})
+	# An in-flight action may be assembling a new record when reconciliation starts.
+	var record := _record if _record.is_read_only() else _record.duplicate(true)
+	var backup := {"owner_id": get_instance_id(), "record": record,
+		"admitted_command": _admitted_command, "pending_checkpoint": _pending_checkpoint,
+		"first_reveal_cell": _scene_first_reveal_cell, "reference": _history_reference.duplicate()}
+	READ_ONLY.freeze(backup)
+	return _ok(backup)
 
 func rollback_reconciliation_silent(backup: Dictionary) -> Dictionary:
 	if backup.get("owner_id") != get_instance_id() or not backup.get("record") is Dictionary \
@@ -90,10 +94,13 @@ func rollback_reconciliation_silent(backup: Dictionary) -> Dictionary:
 	for candidate: Dictionary in [backup.record, backup.pending_checkpoint]:
 		if not candidate.is_empty() and not _valid_record(candidate, {}):
 			return _fail(&"invalid_dating_reconciliation_backup")
-	_record = backup.record.duplicate(true)
-	_admitted_command = backup.admitted_command.duplicate(true)
-	_pending_checkpoint = backup.pending_checkpoint.duplicate(true)
-	_history_reference = backup.reference.duplicate()
+	if not READ_ONLY.is_frozen_tree(backup):
+		backup = backup.duplicate(true)
+		READ_ONLY.freeze(backup)
+	_record = backup.record
+	_admitted_command = backup.admitted_command
+	_pending_checkpoint = backup.pending_checkpoint
+	_history_reference = backup.reference
 	_scene_first_reveal_cell = backup.first_reveal_cell
 	return _ok({})
 
@@ -133,7 +140,7 @@ func _store_scene_record() -> Dictionary:
 	_history_reference = {"attempt_id": _record.spec.board_token,
 		"branch_id": str(_game_state.capture_attempt_identity().branch_id), "generation": 1}
 	_game_state.route_context["dating_active_attempt_ref"] = _history_reference.duplicate()
-	return _game_state.store_dating_challenge_state(_record, false)
+	return _game_state.store_dating_challenge_state(_record)
 
 func _board_action(action: String, index: int, projected: Dictionary) -> Dictionary:
 	if index < 0 or index >= projected.cells.size() or action not in projected.cells[index].actions:
@@ -355,18 +362,18 @@ func _begin_scene(command: Dictionary) -> Dictionary:
 	if not closed.value.is_empty(): return _fail(&"scene_challenge_closed")
 	if not _pending_checkpoint.is_empty():
 		if not _valid_record(_pending_checkpoint, command): return _fail(&"scene_checkpoint_retry_required")
-		_admitted_command = command.duplicate(true)
-		return _ok({"physical_token": _pending_checkpoint.physical_token, "command_sha256": command.command_sha256})
-	_first_cell_index = -1
-	var captured: Dictionary = _game_state.capture_dating_challenge_state()
-	if not captured.ok: return captured
-	var stored: Dictionary = captured.value
-	if not stored.is_empty() and not _valid_record(stored, command):
-		return _fail(&"scene_challenge_record_conflict")
-	_record = stored
-	_history_reference = _game_state.route_context.get("dating_active_attempt_ref", {}).duplicate()
-	_scene_first_reveal_cell = -1
-	_admitted_command = command.duplicate(true)
+	else:
+		_first_cell_index = -1
+		var captured: Dictionary = _game_state.capture_dating_challenge_state()
+		if not captured.ok: return captured
+		var stored: Dictionary = captured.value
+		if not stored.is_empty() and not _valid_record(stored, command):
+			return _fail(&"scene_challenge_record_conflict")
+		_record = stored
+		_history_reference = _game_state.route_context.get("dating_active_attempt_ref", {}).duplicate()
+		_scene_first_reveal_cell = -1
+	_admitted_command = command.merged({"context": command.context.duplicate()}, true)
+	READ_ONLY.freeze(_admitted_command)
 	return _ok({"physical_token": _token(command.completion_transaction_id, command.command_sha256), "command_sha256": command.command_sha256})
 
 func _pull_scene(token: String) -> Dictionary:

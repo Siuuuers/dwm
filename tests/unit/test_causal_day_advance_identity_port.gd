@@ -231,8 +231,9 @@ func test_prepare_advance_returns_the_exact_frozen_result_shape() -> void:
 	assert_eq(candidate.get("day_advance_identity_receipt"),
 		value.get("day_advance_identity_receipt"),
 		"plan line 748: the candidate's receipt is byte-equal to the returned receipt")
-	value.day_advance_identity_receipt.target_causal_day_instance_issuer_receipt.token = "edited"
-	assert_ne(candidate.day_advance_identity_receipt.target_causal_day_instance_issuer_receipt.token, "edited")
+	assert_same(candidate.day_advance_identity_receipt, value.day_advance_identity_receipt)
+	assert_true(value.day_advance_identity_receipt.is_read_only())
+	assert_true(value.day_advance_identity_receipt.target_causal_day_instance_issuer_receipt.is_read_only())
 
 
 func test_the_day_advance_receipt_carries_exactly_the_frozen_member_set() -> void:
@@ -798,8 +799,8 @@ func test_scene_allocate_retry_and_legacy_coexist_without_calendar_members() -> 
 		return
 	var allocated: Dictionary = allocation.value.day_advance_identity_receipt
 	assert_eq(allocated, candidate.day_advance_identity_receipt)
-	assert_not_same(allocated.target_causal_day_instance_issuer_receipt,
-		candidate.day_advance_identity_receipt.target_causal_day_instance_issuer_receipt)
+	assert_same(allocated, candidate.day_advance_identity_receipt)
+	assert_true(allocated.source_resolution_receipt_provenance.source_ids.is_read_only())
 	var committed := _captured_document()
 	assert_eq(committed["schema_version"], 1, "root document stays v1")
 	assert_eq(committed["next_counter"], int(before["next_counter"]) + 1)

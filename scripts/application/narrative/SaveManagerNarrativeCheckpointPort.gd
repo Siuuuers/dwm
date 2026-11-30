@@ -3,6 +3,7 @@ extends RefCounted
 
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const READING_NEXT := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const BOARD_STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 
 const REAL_PORT_METHODS := ["preview_checkpoint_id", "capture", "prepare", "commit", "rollback"]
@@ -613,8 +614,10 @@ func retain_scene_entry(authority: Object, capability_id: String, binding: Dicti
 			or frame.get("playback_id") != binding.target_occurrence_id \
 			or frame.presentation.fields.get("admission_receipt_id") != binding.admission_receipt_id:
 		return _fail(&"scene_entry_binding_invalid", "target checkpoint differs")
-	var entry := {"capability_id": capability_id, "binding": binding.duplicate(true),
-		"checkpoint": checkpoint.duplicate(true), "binding_sha256": binding_hash,
+	var entry := {"capability_id": capability_id,
+		"binding": binding if READ_ONLY.is_frozen_tree(binding) else binding.duplicate(true),
+		"checkpoint": checkpoint if READ_ONLY.is_frozen_tree(checkpoint) else checkpoint.duplicate(true),
+		"binding_sha256": binding_hash,
 		"narrative_checkpoint_sha256": checkpoint_hash, "state": "prepared"}
 	if not _scene_validate(entry, "retain"): return _fail(&"scene_entry_custody_invalid", "Bridge refused retention")
 	_scene_entry = entry

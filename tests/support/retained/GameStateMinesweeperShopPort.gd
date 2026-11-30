@@ -79,9 +79,6 @@ func prepare_purchase(item: Dictionary, quote: Dictionary, transaction_id: Strin
 	var ready := _require_configured()
 	if not ready.get("ok", false):
 		return ready
-	if _game_state.has_method("require_day7_presentations_complete"):
-		var presentations: Dictionary = _game_state.require_day7_presentations_complete()
-		if not presentations.get("ok", false): return presentations
 	if typeof(transaction_issuer_receipt) != TYPE_DICTIONARY or transaction_issuer_receipt.is_empty():
 		return _fail(&"invalid_transaction_issuer_receipt", "the transaction issuer receipt is required", {})
 	if transaction_id.strip_edges().is_empty():

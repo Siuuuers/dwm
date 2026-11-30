@@ -38,13 +38,5 @@ func test_scene_restore_keeps_gameplay_context_owned_by_run() -> void:
 	assert_false(prepared.value.has("route_context"), "Run owns scene gameplay, the router only stages its host")
 	if applied.ok: assert_eq(applied.value.route_ready_token, prepared.value.route_ready_token)
 
-func test_legacy_restore_still_merges_safe_context_without_losing_gameplay() -> void:
-	state.route_context = {"active_dating_challenge": {"TEST": ["retained"]}, "ending_id": "old"}
-	var host := {"ending_id": "new", "day": 3}
-	var prepared: Dictionary = router.prepare_route_restore("main", host)
-	assert_true(prepared.ok, str(prepared))
-	if not prepared.ok: return
-	var applied: Dictionary = router.apply_route_restore_silent(prepared.value)
-	assert_true(applied.ok, str(applied))
-	assert_eq(state.route_context, {"active_dating_challenge": {"TEST": ["retained"]}, "ending_id": "new", "day": 3})
-	assert_eq(host, {"ending_id": "new", "day": 3})
+func test_retired_main_is_not_a_load_destination() -> void:
+	assert_eq(router.prepare_route_restore("main", {}).code, &"unknown_scene_id")

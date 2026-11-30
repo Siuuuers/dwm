@@ -7,6 +7,11 @@ const CONTEXT_KEYS := ["day", "kind", "miss_receipt_ids", "presentation", "sourc
 const REQUEST_KEYS := ["completion_transaction_id", "completion_transaction_provenance", "context",
 	"resolution_id", "resolution_issuer_receipt", "route_id", "stage_id", "substage_id", "timeline_id"]
 
+static func derive_token(completion_transaction_id: String, command_sha256: String) -> String:
+	var hashed := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd").canonical_sha256(
+		completion_transaction_id + "|" + command_sha256)
+	return "narrative_presentation." + str(hashed.value.sha256) if hashed.ok else ""
+
 static func validate_request(request: Variant) -> Dictionary:
 	if not request is Dictionary or request.size() != REQUEST_KEYS.size():
 		return _fail(&"hospital_frozen_request_invalid")

@@ -1,9 +1,31 @@
-extends "res://tests/integration/verify_complete_action_recovery.gd"
+extends SceneTree
 ## Native, isolated proof of frame latency throughout preparation and commit.
 var _phase := ""
 var _previous_frame_us := 0
 var _frame_gaps: Dictionary = {}
 var _frame_samples: Array = []
+
+func _initialize() -> void:
+	var root_dir := OS.get_environment("DWM_TEST_ROOT").replace("\\", "/").simplify_path()
+	var user_dir := ProjectSettings.globalize_path("user://").replace("\\", "/").simplify_path()
+	if not _check(not root_dir.is_empty() and root_dir.get_file() == "dwm_test_root"
+			and user_dir.to_lower().begins_with(root_dir.get_base_dir().path_join("appdata").to_lower() + "/"),
+			"animation probe requires isolated user data"): return
+	_run.call_deferred()
+	_watchdog.call_deferred()
+
+func _watchdog() -> void:
+	await create_timer(120.0).timeout
+	_check(false, "animation probe exceeded its deadline")
+
+func _frames() -> void:
+	for frame in 12: await process_frame
+
+func _check(value: bool, detail: String) -> bool:
+	if not value:
+		printerr("NEW_ACCOUNT_ANIMATION_FAIL: " + detail)
+		quit(1)
+	return value
 
 func _sample_frame() -> void:
 	var now := Time.get_ticks_usec()

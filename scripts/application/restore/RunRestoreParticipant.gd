@@ -2,7 +2,6 @@ class_name RunRestoreParticipant
 extends RefCounted
 
 
-const RUN_SCHEMA := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
 var _owner: Object = null
 var _scene_creation_owner: Object
 
@@ -24,19 +23,6 @@ func activate_live_session(ticket: Dictionary) -> Dictionary:
 func activate_loaded_session(ticket: Dictionary) -> Dictionary:
 	return _owner.activate_loaded_session(ticket)
 
-func prepare(input: Dictionary) -> Dictionary:
-	_scene_creation_owner = null
-	if typeof(input.get("snapshot")) != TYPE_DICTIONARY:
-		return _fail(&"invalid_run_input", "run participant requires a snapshot")
-	if input.snapshot.get("schema_version") == 9:
-		var scene: Dictionary = RUN_SCHEMA.validate(input.snapshot)
-		if not scene.get("ok", false): return scene
-		return _prepare_admitted_snapshot(scene.value.candidate)
-	if _owner.has_method("validate_scene_event_snapshot"):
-		var events: Dictionary = _owner.validate_scene_event_snapshot(input["snapshot"])
-		if not events.get("ok", false): return events
-	return _prepare_admitted_snapshot(input.snapshot.duplicate(true))
-
 func _prepare_admitted_snapshot(snapshot: Dictionary) -> Dictionary:
 	_scene_creation_owner = null
 	return {"ok": true, "code": &"ok", "value": {"run_plan": {"snapshot": snapshot}}}
@@ -51,10 +37,6 @@ func prepare_scene_new_run(snapshot: Dictionary, issuer: Object, creation_owner:
 	if not prepared.get("ok", false): return prepared
 	_scene_creation_owner = creation_owner
 	return prepared
-
-func apply_continuation_remap(restore_transaction_id: String, identity_allocation_bundle: Dictionary,
-		source_identity: Dictionary) -> Dictionary:
-	return _owner.apply_continuation_remap_silent(restore_transaction_id, identity_allocation_bundle, source_identity)
 
 func capture() -> Dictionary:
 	return _owner.capture_restore_state()
@@ -72,7 +54,3 @@ func rollback_silent(backup: Dictionary) -> Dictionary:
 
 func finalize() -> Dictionary:
 	return _owner.finalize_restore()
-
-static func _fail(code: StringName, message: String) -> Dictionary:
-	return {"ok": false, "code": code, "message": message}
-

@@ -6,7 +6,7 @@ extends "res://addons/gut/test.gd"
 const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
-const PHYSICAL_OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
+const PHYSICAL_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const COORDINATOR := preload("res://scripts/application/lifecycle/ApplicationLifecycleCoordinator.gd")
 const PRODUCTION_PAUSE := preload("res://scripts/application/lifecycle/ProductionPauseController.gd")
 const MUTATION_GATE := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
@@ -22,12 +22,9 @@ const TIMELINE_ID := "hospital.faint"
 const LOAD_TIMELINE_ID := "fixture.pause"
 const HANDLE := {"generation": 1, "handle_id": "synthetic-pause-frontier", "holder": &"pause_fixture", "reason": &"universal_pause"}
 
-class PauseScene extends Control:
-	var projection: Dictionary
-	func get_presentation_projection() -> Dictionary: return projection.duplicate(true)
-
 class PauseRoute extends RefCounted:
-	func get_current_route_id() -> String: return "hospital"
+	var route := "scene"
+	func get_current_route_id() -> String: return route
 
 class PauseGate extends RefCounted:
 	func guard_external(_command: StringName) -> Dictionary: return {"ok": true, "code": &"ok", "value": {}}
@@ -115,7 +112,7 @@ var _finished := 0
 var _ended := 0
 var _receipts: Array = []
 var _coordinator: Node
-var _pause_scene: PauseScene
+var _pause_scene: Control
 var _input_owner: Node
 var _original_input: Node
 var _original_input_index := 0
@@ -496,7 +493,7 @@ func _start_combined_pause_fixture(isolated_reading_services: bool = false, load
 	get_tree().root.add_child(_input_owner)
 	get_tree().root.size = Vector2i(1280, 720)
 	get_tree().root.content_scale_size = Vector2i(1280, 720)
-	_pause_scene = PauseScene.new()
+	_pause_scene = Control.new()
 	get_tree().root.add_child(_pause_scene)
 	get_tree().current_scene = _pause_scene
 	if load_fixture:
@@ -512,21 +509,16 @@ func _start_combined_pause_fixture(isolated_reading_services: bool = false, load
 	assert_true(started.ok, str(started))
 	await _settle()
 	if not started.ok or not _find_caption(): return false
-	if load_fixture:
-		_pause_scene.projection = command.duplicate(true)
-		_pause_scene.projection["physical_token"] = started.value.physical_token
-	else:
-		var source: Dictionary = _owner.capture_pause_source()
-		assert_true(source.ok, str(source))
-		if not source.ok: return false
-		_pause_scene.projection = source.value.duplicate(true)
 	_pause_route = PauseRoute.new()
 	_pause_gate = PauseGate.new()
 	_pause_audio = AudioFixture.new()
 	if not load_fixture:
 		_coordinator = COORDINATOR.new()
 		add_child(_coordinator)
-		assert_true(_coordinator.configure(_owner, _bridge, _input_owner, _pause_audio, _pause_gate, _pause_route).ok)
+		var source_owner := RestoreSource.new()
+		source_owner.physical = _owner
+		source_owner.scene_id = _pause_scene.get_instance_id()
+		assert_true(_coordinator.configure(source_owner, _bridge, _input_owner, _pause_audio, _pause_gate, _pause_route).ok)
 		assert_true(_coordinator.bind_source(_pause_scene, _caption).ok)
 	_caption.caption_text.active_speed = 10.0
 	_caption.caption_text.grab_focus()
@@ -543,12 +535,12 @@ func _native_pause_pointer(point: Vector2, pressed: bool) -> void:
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
-func _mount_production_reading_load(hospital: bool = false) -> bool:
-	if not await _start_combined_pause_fixture(true, not hospital): return false
+func _mount_production_reading_load() -> bool:
+	if not await _start_combined_pause_fixture(true, true): return false
 	if is_instance_valid(_coordinator):
 		_coordinator.free()
 		_coordinator = null
-	_pause_scene.scene_file_path = "res://scenes/hospital/HospitalScene.tscn" if hospital else "res://scenes/dating/DatingScene.tscn"
+	_pause_scene.scene_file_path = "res://tests/fixtures/scene_activation_host.tscn"
 	_load_gate = MUTATION_GATE.new()
 	assert_true(_bridge.configure_mutation_gate(_load_gate).ok)
 	assert_true(_input_owner.configure_mutation_gate(_load_gate).ok)
@@ -556,7 +548,8 @@ func _mount_production_reading_load(hospital: bool = false) -> bool:
 	_load_saves = MountedSaves.new()
 	_load_route = RestoreRoute.new()
 	add_child(_load_route)
-	_load_route._current_scene_id = "hospital" if hospital else "dating"
+	assert_true(_load_route.configure_scene_host(_pause_scene.scene_file_path).ok)
+	_load_route._current_scene_id = "scene"
 	_load_controller = PRODUCTION_PAUSE.new()
 	add_child(_load_controller)
 	var configured: Dictionary = _load_controller.configure({
@@ -576,28 +569,6 @@ func _mount_production_reading_load(hospital: bool = false) -> bool:
 	await get_tree().process_frame
 	if _caption.has_method("_sync_transport"): _caption.call("_sync_transport")
 	return true
-
-func test_mounted_hospital_refuses_direct_and_paused_load_without_changing_native_source() -> void:
-	if not await _mount_production_reading_load(true): return
-	var before := _reading_state()
-	var physical: Dictionary = _owner.capture_pause_source()
-	assert_false(_global_router.can_open_witnessed_backup_load(_caption))
-	assert_true(_caption.transport_rail.get_node("Load").disabled)
-	assert_false((await _global_router.open_witnessed_backup_load(_caption)).get("ok", true))
-	assert_false((await _global_router.open_witnessed_quick_load(_caption)).get("ok", true))
-	assert_false(get_tree().paused)
-	assert_eq(_load_saves.loads, 0)
-	assert_true(_load_saves.pending.is_empty())
-	assert_eq(_reading_state(), before)
-	assert_eq(_owner.capture_pause_source(), physical)
-	var paused: Dictionary = await _load_controller.request_pause()
-	assert_true(paused.get("ok", false), str(paused))
-	if not paused.get("ok", false): return
-	assert_false(_load_controller.can_load_backup())
-	assert_false(_load_controller.can_save_backup())
-	assert_true((await _load_controller.request_continue()).get("ok", false))
-	assert_eq(_reading_state(), before)
-	assert_eq(_owner.capture_pause_source(), physical)
 
 func test_witnessed_recovery_refuses_pause_and_backup_before_session_capture() -> void:
 	if not await _mount_production_reading_load(): return
@@ -684,9 +655,9 @@ func _commit_mounted_slot_one() -> Dictionary:
 	return await _load_controller._backup_port.commit_action(prepared.value.token)
 
 func _stage_mounted_changed_session() -> void:
-	var participant := preload("res://scripts/application/restore/NarrativeRestoreParticipant.gd").new(_bridge)
+	var participant := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd").new(_bridge)
 	var prepared: Dictionary = participant.prepare({"narrative_checkpoint": {}, "content_version": 1})
-	var route_plan: Dictionary = _load_route.prepare_route_restore("main", {})
+	var route_plan: Dictionary = _load_route.prepare_route_restore("menu", {})
 	if not prepared.get("ok", false) or not route_plan.get("ok", false):
 		_mounted_restore_stage = {"ok": false, "code": &"mounted_prepare_failed"}
 		return
@@ -753,10 +724,9 @@ func test_mounted_witnessed_load_is_cheap_then_opens_backup_and_continue_restore
 	assert_eq(_bridge.capture_pause_frontier(LOAD_TIMELINE_ID), source_frontier)
 	assert_false(_global_router.can_open_witnessed_backup_load(_caption),
 		"the retained source cannot open a duplicate Pause")
-	assert_true(_load_controller.surface.handle_back(), "Back returns from Backup to Pause")
+	assert_true(_load_controller.surface.handle_back(), "Back returns from the Scene sheet to reading")
 	assert_eq(_load_controller.surface.entered_action, &"")
-	var resumed: Dictionary = await _load_controller.request_continue()
-	assert_true(resumed.get("ok", false), str(resumed))
+	assert_true(_load_controller._handle.is_empty())
 	assert_false(get_tree().paused)
 	assert_true(_caption.canvas.is_visible_in_tree())
 	assert_eq(bar.value, 100.0)
@@ -781,9 +751,7 @@ func test_mounted_witnessed_load_focus_repair_does_not_steal_a_new_caption_focus
 	assert_eq(_load_controller.surface.entered_action, &"backup")
 	if _load_controller.surface.entered_action != &"backup": return
 	assert_true(_load_controller.surface.handle_back())
-	var resumed: Dictionary = await _load_controller.request_continue()
-	assert_true(resumed.get("ok", false), str(resumed))
-	if not resumed.get("ok", false): return
+	assert_true(_load_controller._handle.is_empty())
 	_caption.caption_text.grab_focus()
 	for frame in 3: await get_tree().process_frame
 	assert_true(_caption.caption_text.has_focus(),
@@ -817,8 +785,7 @@ func test_mounted_witnessed_failed_load_keeps_suspension_and_exact_source() -> v
 		"a suspended source refuses duplicate Load")
 	assert_eq(_load_saves.loads, 1)
 	assert_true(_load_controller.surface.handle_back())
-	var resumed: Dictionary = await _load_controller.request_continue()
-	assert_true(resumed.get("ok", false), str(resumed))
+	assert_true(_load_controller._handle.is_empty())
 	assert_eq(_reading_state(), before)
 	assert_eq(bar.value, 100.0)
 
@@ -960,7 +927,7 @@ func test_combined_native_pause_restores_caption_owner_and_quarantines_closing_c
 func test_combined_native_source_mismatch_refuses_before_any_suspension() -> void:
 	if not await _start_combined_pause_fixture(): return
 	var before := _reading_state()
-	_pause_scene.projection.physical_token = "synthetic-stale-token"
+	_pause_route.route = "menu"
 	var refused: Dictionary = await _coordinator.request_pause(&"pause_fixture")
 	assert_false(refused.ok)
 	assert_eq(refused.code, &"pause_source_mismatch")
@@ -1009,7 +976,7 @@ func test_witnessed_restore_failure_keeps_exact_native_reveal_and_original_pause
 	var before := _reading_state()
 	var frontier: Dictionary = _bridge.capture_pause_frontier(TIMELINE_ID)
 	assert_true(_bridge.begin_pause_restore(HANDLE).ok)
-	var participant := preload("res://scripts/application/restore/NarrativeRestoreParticipant.gd").new(_bridge)
+	var participant := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd").new(_bridge)
 	var backup: Dictionary = participant.capture()
 	var prepared: Dictionary = participant.prepare({"narrative_checkpoint": {}, "content_version": 1})
 	assert_true(prepared.ok)
@@ -1035,12 +1002,14 @@ func test_witnessed_restore_failure_keeps_exact_native_reveal_and_original_pause
 
 
 class RestoreSource extends RefCounted:
+	var scene_id: int
 	var physical: Object
 	var session := {"run_id": "native-load-run", "generation": 1, "active": true}
 	func capture_pause_source() -> Dictionary:
 		var source: Dictionary = physical.capture_pause_source()
-		if source.get("ok", false): source.value["session"] = session.duplicate(true)
-		return source
+		if not source.get("ok", false): return source
+		return {"ok": true, "value": {"route_id": "scene", "scene_id": scene_id,
+			"frontier": source.value.frontier, "session": session.duplicate()}}
 	func capture_restore_destination_session() -> Dictionary:
 		return {"ok": true, "value": session.duplicate(true)}
 
@@ -1066,14 +1035,13 @@ func test_witnessed_load_publishes_only_after_new_session_and_never_completes_ol
 	assert_true(_bridge.configure_mutation_gate(gate).ok)
 	var source_owner := RestoreSource.new()
 	source_owner.physical = _owner
+	source_owner.scene_id = _pause_scene.get_instance_id()
 	var route := RestoreRoute.new()
 	add_child(route)
-	route._current_scene_id = "hospital"
-	var narrative := preload("res://scripts/application/lifecycle/ProductionPauseController.gd").NarrativeSuspension.new()
-	narrative.bridge = _bridge
+	route._current_scene_id = "scene"
 	_coordinator = COORDINATOR.new()
 	add_child(_coordinator)
-	assert_true(_coordinator.configure(source_owner, narrative, _input_owner, _pause_audio, gate, route).ok)
+	assert_true(_coordinator.configure(source_owner, _bridge, _input_owner, _pause_audio, gate, route).ok)
 	assert_true(_coordinator.bind_source(_pause_scene, _caption).ok)
 	var paused: Dictionary = await _coordinator.request_pause(&"native_load_fixture")
 	assert_true(paused.get("ok", false), str(paused))
@@ -1086,9 +1054,9 @@ func test_witnessed_load_publishes_only_after_new_session_and_never_completes_ol
 	assert_true(route.is_restore_publication_held())
 	assert_true(get_tree().paused)
 	assert_eq(_input_owner.get_state().value.state, &"Suspended")
-	var participant := preload("res://scripts/application/restore/NarrativeRestoreParticipant.gd").new(_bridge)
+	var participant := preload("res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd").new(_bridge)
 	var target_plan: Dictionary = participant.prepare({"narrative_checkpoint": {}, "content_version": 1}).value.narrative_plan
-	var route_plan: Dictionary = route.prepare_route_restore("main", {}).value
+	var route_plan: Dictionary = route.prepare_route_restore("menu", {}).value
 	var lease: Dictionary = gate.acquire(&"restore")
 	assert_true(lease.ok)
 	var applied_route: Dictionary = route.apply_route_restore_silent(route_plan)

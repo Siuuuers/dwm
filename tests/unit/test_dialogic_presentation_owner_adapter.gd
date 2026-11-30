@@ -12,7 +12,7 @@ extends "res://addons/gut/test.gd"
 # production adapter actually drives. Nothing here calls a "finish" method, because none exists any
 # more.
 
-const ADAPTER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
+const ADAPTER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const BRIDGE_PATH := "res://autoload/DialogicBridge.gd"
 const RUNTIME_ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 
@@ -94,7 +94,7 @@ func before_each() -> void:
 	_bridge = load(BRIDGE_PATH).new()
 	_bridge.name = "TestDialogicBridge"
 	add_child(_bridge)
-	assert_true(_bridge.initialize(null, _runtime_adapter).get("ok", false))
+	assert_true(_bridge.initialize(preload("res://tests/support/RetainedPlaybackCatalog.gd"), _runtime_adapter).get("ok", false))
 	_bridge.timeline_started.connect(func(timeline_id: String, _path: String) -> void:
 		_started_timelines.append(timeline_id))
 	_adapter = ADAPTER.new()
@@ -251,7 +251,7 @@ func test_begin_physical_starts_the_timeline_and_returns_the_derived_token() -> 
 	assert_true(begun.get("ok", false), str(begun))
 	assert_eq(str(begun["value"]["command_sha256"]), str(command["command_sha256"]))
 	assert_eq(str(begun["value"]["physical_token"]),
-		ADAPTER.derive_token(str(command["completion_transaction_id"]),
+		HospitalFrozenContext.derive_token(str(command["completion_transaction_id"]),
 			str(command["command_sha256"])),
 		"the token is DERIVED from the completion id plus command hash, never minted")
 	assert_eq(begun["receipt"], {}, "begin_physical carries no receipt")
@@ -393,7 +393,7 @@ func test_a_completion_that_never_happened_cannot_be_validated() -> void:
 	assert_true(_adapter.begin_physical(command).get("ok", false))
 	var fabricated := {
 		"owner_kind": "narrative",
-		"physical_token": ADAPTER.derive_token(str(command["completion_transaction_id"]),
+		"physical_token": HospitalFrozenContext.derive_token(str(command["completion_transaction_id"]),
 			str(command["command_sha256"])),
 		"command_sha256": str(command["command_sha256"]),
 		"completion_transaction_id": str(command["completion_transaction_id"]),
@@ -456,22 +456,22 @@ func test_the_validate_request_and_receipt_member_sets_are_exact() -> void:
 # helpers
 # -------------------------------------------------------------------------------------------------
 
-## Waits for the shipped return-only Hospital timeline to reach Dialogic's own natural end. The
+## Waits for the retained return-only Hospital timeline to reach Dialogic's own natural end. The
 ## native signal count proves this completion came from the isolated runtime, not a bridge callback.
 func _end_runtime_timeline() -> void:
 	for attempt in 100:
 		if _native_ends > 0:
 			break
 		await get_tree().create_timer(0.02).timeout
-	assert_eq(_native_starts, 1, "the shipped Hospital timeline physically started exactly once")
-	assert_eq(_native_ends, 1, "the shipped return-only Hospital timeline naturally ended exactly once")
+	assert_eq(_native_starts, 1, "the retained Hospital timeline physically started exactly once")
+	assert_eq(_native_ends, 1, "the retained return-only Hospital timeline naturally ended exactly once")
 
 
 ## The canonical command: begin_physical()'s command plus the token this owner derived for it. This
 ## is what the port hands validate_physical_completion(), so the tests hand it the same shape.
 func _canonical(command: Dictionary) -> Dictionary:
 	var canonical := command.duplicate(true)
-	canonical["physical_token"] = ADAPTER.derive_token(
+	canonical["physical_token"] = HospitalFrozenContext.derive_token(
 		str(command["completion_transaction_id"]), str(command["command_sha256"]))
 	return canonical
 
@@ -504,7 +504,7 @@ func test_failure_observer_can_immediately_retry_without_reusing_the_retired_lay
 	assert_false(old_layout.is_node_ready())
 	assert_eq(_native_starts, 0)
 	var queued_start := Callable()
-	var located: Dictionary = DialogicTimelineCatalog.get_path_for_id(TIMELINE_ID)
+	var located: Dictionary = preload("res://tests/support/RetainedPlaybackCatalog.gd").get_path_for_id(TIMELINE_ID)
 	assert_true(located.get("ok", false))
 	for connection: Dictionary in old_layout.ready.get_connections():
 		var callback: Callable = connection.callable

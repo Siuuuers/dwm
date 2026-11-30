@@ -266,6 +266,8 @@ func test_new_scene_writes_omit_fallback_snapshots_without_changing_admitted_his
 	var admitted: Dictionary = ADMISSION.admit_document(source, {"kind": "autosave", "slot_id": null})
 	assert_true(admitted.ok, str(admitted))
 	if not admitted.ok: return
+	assert_not_same(admitted.value.current_snapshot.snapshot.gameplay, source.current_snapshot.snapshot.gameplay)
+	assert_not_same(admitted.value.recovery_journal[0].snapshot.gameplay, original.snapshot.gameplay)
 	var unchanged: Dictionary = admitted.value.duplicate(true)
 	var journal := preload("res://scripts/infrastructure/save/CheckpointJournal.gd").new()
 	var seeded: Dictionary = journal.prepare_seed(admitted.value, admitted.value.current_snapshot)
@@ -345,8 +347,9 @@ func test_scene_gameplay_adoption_and_recapture_preserve_progress_without_relati
 			assert_false(captured.gameplay.has(key), "scene capture cannot reintroduce " + key)
 		assert_eq(captured.desktop, source.desktop, "board state is untouched")
 		assert_eq(captured.contacts, source.contacts, "contact progress is untouched")
-		captured.gameplay.inventory.lucky_charm = 99
-		assert_eq(restored.inventory.lucky_charm, 1, "captured inventory stays detached")
+		assert_true(captured.gameplay.inventory.is_read_only())
+		restored.inventory.lucky_charm = 99
+		assert_eq(captured.gameplay.inventory.lucky_charm, 1, "future live inventory changes preserve the capture")
 	restored.free()
 
 func test_retired_scene_progress_is_preserved_but_malformed_facts_and_controls_are_refused() -> void:
@@ -461,7 +464,7 @@ func test_old_content_autosave_backup_rolls_back_exact_bytes_and_allows_retry() 
 	assert_eq(descriptor.validated_text, old_text)
 	assert_eq(descriptor.sha256, old_text.sha256_text())
 	assert_eq(FileAccess.get_file_as_string(path), old_text, "admission does not migrate source bytes on disk")
-	var captured_input: Dictionary = fixture.game.capture_run_snapshot_input()
+	var captured_input: Dictionary = fixture.game.capture_run_snapshot_input().duplicate(true)
 	# This activation fixture uses a diagnostic desktop participant. Expand the
 	# player projection through the real board owner before testing a live producer.
 	var live_board := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd").new()
@@ -469,7 +472,7 @@ func test_old_content_autosave_backup_rolls_back_exact_bytes_and_allows_retry() 
 	assert_true(board_plan.ok, str(board_plan))
 	if not board_plan.ok: return
 	assert_true(live_board.commit(board_plan.value.candidate).ok)
-	captured_input.desktop.board = live_board.capture()
+	captured_input = captured_input.merged({"desktop": captured_input.desktop.merged({"board": live_board.capture()}, true)}, true)
 	assert_eq(captured_input.scene, current_document.current_snapshot.snapshot.scene)
 	assert_eq(captured_input.lifecycle, current_document.current_snapshot.snapshot.lifecycle)
 	var inputs := {"snapshot_input": captured_input,

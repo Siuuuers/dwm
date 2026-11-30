@@ -122,8 +122,10 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 	if not tuple_ok.get("ok", false):
 		return tuple_ok
 
-	var source_verification_receipt := source_receipt.duplicate()
-	source_verification_receipt.erase("provenance")
+	var source_verification_receipt := source_receipt
+	if source_receipt.has("provenance"):
+		source_verification_receipt = source_receipt.duplicate()
+		source_verification_receipt.erase("provenance")
 	var verified_source: Dictionary = _identity_issuer.call(
 		&"verify_issued",
 		source_verification_receipt,
@@ -174,10 +176,10 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 	if not source_resolution_sha256.get("ok", false):
 		return source_resolution_sha256
 
-	var source_resolution_provenance: Dictionary = (source_resolution_receipt.get("provenance", {}) as Dictionary)
-	if typeof(source_resolution_provenance) != TYPE_DICTIONARY:
-		return _failed(&"causal_day_advance_source_resolution_invalid",
-			"source_resolution_receipt.provenance")
+	var provenance: Dictionary = source_resolution_receipt.provenance
+	if not provenance.is_read_only() or not provenance.source_ids.is_read_only():
+		provenance = provenance.duplicate()
+		provenance.source_ids = provenance.source_ids.duplicate()
 
 	var counter_start := int(root_candidate.get("root_next_counter", 0))
 	var requested_receipt := {
@@ -190,14 +192,14 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 		),
 		"resolution_kind": resolution_kind,
 		"source_resolution_receipt_id": source_resolution_receipt_id,
-		"source_resolution_receipt_provenance": (source_resolution_provenance as Dictionary).duplicate(true),
+		"source_resolution_receipt_provenance": provenance,
 		"source_resolution_receipt_sha256": str(source_resolution_sha256["value"]),
 		"run_id": str(request["run_id"]),
 		"branch_id": str(request["branch_id"]),
 		"desktop_timeline_generation": int(request["desktop_timeline_generation"]),
 		"source_causal_day_instance": source_day_parent_id,
 		"source_causal_day_instance_receipt_id": source_receipt_id,
-		"source_causal_day_instance_issuer_receipt": source_receipt.duplicate(true),
+		"source_causal_day_instance_issuer_receipt": verified_source.value.receipt,
 		"target_causal_day_instance": str(target_receipt.get("token", "")),
 		"target_causal_day_instance_issuer_receipt": target_receipt,
 		"request_sha256": str(request_sha256["value"]),
@@ -340,12 +342,13 @@ func _map_commit_failure(committed: Dictionary) -> Dictionary:
 
 
 func _prepared_result(receipt: Dictionary) -> Dictionary:
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(receipt)
 	return {
 		"ok": true,
 		"code": &"ok",
 		"value": {
 			"day_advance_identity_candidate": {
-				"day_advance_identity_receipt": receipt.duplicate(true),
+				"day_advance_identity_receipt": receipt,
 			},
 			"day_advance_identity_receipt": receipt,
 		},

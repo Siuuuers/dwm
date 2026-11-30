@@ -30,10 +30,12 @@ func dispatch(envelope: Variant) -> Dictionary:
 	var lease: String = acquired.value.token
 	var event: Dictionary = shaped.value.semantic
 	event["playback_token"] = envelope.playback_token
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(event)
 	var result: Dictionary = _dispatch_owned(event, shaped.value.digest, lease)
 	var released: Dictionary = _gate.release(&"causal_transaction", lease)
 	if not released.get("ok", false): return released
-	return result.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
+	return result
 
 func _dispatch_owned(event: Dictionary, digest: String, lease: String) -> Dictionary:
 	var raw: Variant = _owner.call(&"scene_event_context")
@@ -68,7 +70,7 @@ func _dispatch_owned(event: Dictionary, digest: String, lease: String) -> Dictio
 		var installed := _installed_scene_registration()
 		if not installed.get("ok", false): return installed
 		if not is_same(record, installed.value) and not CONTRACT._equal(record, installed.value): return _fail(&"event_registration_mismatch")
-		registered = CONTRACT.inspect_scene(event, installed.value)
+		registered = CONTRACT._inspect_scene_context(event, installed.value)
 	else:
 		registered = CONTRACT.match_registration(event, record)
 	if not registered.get("ok", false): return registered

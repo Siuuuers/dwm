@@ -4,7 +4,6 @@ const CALENDAR := preload("res://scripts/domain/contact/SevenDayCalendar.gd")
 const CATALOG := preload("res://scripts/data/DataCatalog.gd")
 const CONTACTS := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 const ORDINARY := preload("res://scripts/domain/contact/OrdinaryReplyEchoState.gd")
-const COPY := preload("res://scripts/application/contact/ProvisionalCorrespondenceCatalog.gd")
 
 # Independently transcribed from approved fixed-calendar and ending rules.
 const ORDINARY_FRIENDS := ["lavinia", "sylvia", "priscilla", "lavinia", "priscilla", "sylvia"]
@@ -95,7 +94,6 @@ func test_day7_ending_delivery_remains_separate_from_ordinary_and_dating_windows
 				"already achieved round%d, floor%d" % [index + 1, floor_value])
 	for friend: String in ending_order:
 		assert_false(GameState.is_invitation_day(friend, 7), "ending offers are not Days1–6 dating slots")
-		assert_true(COPY.build().has("solo:%s:day7" % friend), "ending offer copy remains reachable")
 	assert_eq(GameState.get_daily_message_friend_for_finished_round(4, 7), "")
 
 func test_sylvia_achieved_third_round_offer_uses_tier_without_granting_a_round() -> void:

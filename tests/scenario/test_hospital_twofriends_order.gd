@@ -144,10 +144,9 @@ func test_hospital_rejects_three_friends_in_one_outcome() -> void:
 # byte-for-byte unchanged. dwm-oyo.6 owns the final ordered plan and its forms.
 # -------------------------------------------------------------------------------------------------
 
-const PLAN_PATH := "res://scripts/domain/run/DayResolutionPlan.gd"
 const HOSPITAL_PORT_PATH := "res://tests/support/retained/HospitalPresentationPort.gd"
 const DATING_PORT_PATH := "res://scripts/application/run/DatingPresentationPort.gd"
-const OWNER_ADAPTER_PATH := "res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd"
+const OWNER_ADAPTER_PATH := "res://tests/support/retained/DialogicPresentationOwnerAdapter.gd"
 
 
 func test_no_plan_01_presentation_component_reaches_dating_ending_rules() -> void:
@@ -159,15 +158,3 @@ func test_no_plan_01_presentation_component_reaches_dating_ending_rules() -> voi
 			path + " must not reference DatingEndingRules")
 		assert_false(source.contains("ending_plan"),
 			path + " must not construct or carry an ending plan")
-
-
-func test_the_day7_branch_owns_no_ending_stage() -> void:
-	# Task 7 removed resolve_ending_plan / enter_ending / ending_autosave from the frozen Day-7
-	# array; Task 8 pins that they did not quietly return alongside the provenance handoff.
-	var plan: Script = load(PLAN_PATH)
-	var day7: Array = plan.DAY_7_STAGES
-	for forbidden: String in ["resolve_ending_plan", "enter_ending", "ending_autosave",
-			"increment_day", "reset_day_scope", "execute_schedule_dates"]:
-		assert_false(day7.has(forbidden), "Day 7 must not carry " + forbidden)
-	assert_eq(day7[day7.size() - 1], "checkpoint_day7_provenance",
-		"Day 7 ends AT the provenance handoff")

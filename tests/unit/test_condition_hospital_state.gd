@@ -1,6 +1,6 @@
 extends "res://addons/gut/test.gd"
 
-const LIFECYCLE := preload("res://scripts/domain/run/RunLifecycle.gd")
+const LIFECYCLE := preload("res://tests/support/retained/CalendarLifecycleFixture.gd")
 const HOSPITAL := preload("res://tests/support/retained/ConditionHospitalState.gd")
 
 class FakeIdentityPort extends RefCounted:
@@ -62,7 +62,7 @@ class PriorResolutionLifecycle extends RefCounted:
 	func get_day() -> int: return int(value.day)
 	func to_dict() -> Dictionary: return value.duplicate(true)
 	func prepare_restore(candidate: Dictionary) -> Dictionary:
-		return preload("res://scripts/domain/run/RunLifecycle.gd").new().prepare_restore(candidate)
+		return preload("res://tests/support/retained/CalendarLifecycleFixture.gd").new().prepare_restore(candidate)
 	func commit_restore(candidate: Dictionary) -> Dictionary:
 		value = candidate.duplicate(true)
 		return {"ok": true}

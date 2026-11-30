@@ -1,40 +1,17 @@
 extends GutTest
 
-# Isolate retained semantic fixture dependencies from the authored startup registry.
-var _retained_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 ## Manual checkpoint admission/composition: the native suspension/resume contract remains
 ## covered by test_narrative_pause_frontier. This fixture never writes a player record.
 const CONTROLLER := preload("res://scripts/application/lifecycle/ProductionPauseController.gd")
 const CAPTION := preload("res://scripts/ui/witnessed/WitnessedCaptionLayer.gd")
 const SURFACE := preload("res://scenes/overlay/PauseSurface.tscn")
 const BACKUP_PORT := preload("res://scripts/application/lifecycle/PauseBackupPresentationPort.gd")
-const HOSPITAL_FIXTURE := preload("res://tests/unit/test_reading_restore_admission.gd")
-const CANON := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
-const HOSPITAL_OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
-
 class BackupCommitOwner extends RefCounted:
 	var calls: Array[String] = []
 	func commit_backup_action(token: String) -> Dictionary:
 		calls.append("commit:" + token)
 		return {"ok": true}
 	func cancel_backup_action(token: String) -> void: calls.append("cancel:" + token)
-
-# Capability double only; the real Pause/Backup port owns route admission and tokens.
-class QuickCapabilityOwner extends BackupCommitOwner:
-	var prepares := 0
-	func inspect_backup(_locator: String) -> Dictionary: return {"ok": true, "value": _record()}
-	func get_backup_save_capability() -> Dictionary: return {"enabled": true}
-	func prepare_backup_action(_action: String, _locator: String) -> Dictionary: return {"ok": true}
-	func get_backup_quick_capability(action: String) -> Dictionary:
-		return {"ok": true, "value": {"enabled": true, "condition": {"action": action}}}
-	func is_quick_condition_current(_condition: Dictionary) -> bool: return true
-	func prepare_quick_backup_action(action: String) -> Dictionary:
-		prepares += 1
-		return {"ok": true, "value": {"token": "quick:" + action, "record": _record(), "condition": {"action": action}}}
-	func _record() -> Dictionary:
-		return {"locator": "quick", "state": "valid", "day": 1, "saved_time": "fixture",
-			"fallback": false, "load_day": 1, "load_saved_time": "fixture", "reason": "",
-			"revision": "fixture-revision", "operation_allowed": true, "loadable": true}
 
 class PausePreparation extends RefCounted:
 	var owner: BackupCommitOwner
@@ -82,31 +59,16 @@ class BackupHost extends Control:
 		entry.grab_focus()
 		return true
 
-class DatingOwner extends RefCounted:
+class ChallengeOwner extends RefCounted:
 	var record := {"physical_token": "reading-physical", "command_sha256": "reading-command",
 		"completion_transaction_id": "reading-completion", "context": {"kind": "solo"}, "phase": "pre_challenge"}
 	func capture_dating_challenge_state() -> Dictionary: return {"ok": true, "value": record.duplicate(true)}
 	func matches_dating_challenge_state(expected: Dictionary) -> bool: return record == expected
-	func pull_physical(_command: Dictionary) -> Dictionary: return {"ok": true, "value": {"phase": record.phase}}
 
-class HospitalOwner extends RefCounted:
-	var physical: Dictionary = {}
-	var snapshot: Dictionary = {}
-	var session: Dictionary = {}
-	var queries := 0
-	func capture_pause_source() -> Dictionary:
-		queries += 1
-		return {"ok": true, "value": physical.duplicate(true)}
-	func capture_run_snapshot_input() -> Dictionary: return snapshot.duplicate(true)
-	func capture_live_session() -> Dictionary: return {"ok": true, "value": session.duplicate(true)}
-	func validate_live_session(expected: Dictionary) -> Dictionary: return {"ok": expected == session}
-
-class RailController extends "res://scripts/application/lifecycle/ProductionPauseController.gd":
-	func _can_open_witnessed_surface(_caption: Node) -> bool: return true
-
-class HospitalRouter extends Node:
-	var route := "hospital"
+class Router extends Node:
+	var route := "scene"
 	func get_current_route_id() -> String: return route
+	func capture_scene_host_projection(_scene: Node) -> Dictionary: return {"ok": route == "scene"}
 
 class SceneLifecycle extends RefCounted:
 	var state := "PLAYING"
@@ -129,7 +91,7 @@ var _coordinator: Coordinator
 var _bridge: Bridge
 var _caption: Node
 var _native: DialogicNode_DialogText
-var _dating: DatingOwner
+var _challenge: ChallengeOwner
 var _inputs: Dictionary
 var _provider_calls := 0
 var _provider_effect := Callable()
@@ -137,32 +99,31 @@ var _prior_scene: Node
 var _prior_tree_paused := false
 
 func before_each() -> void:
-	_retained_scope.install(true)
+	_controller = CONTROLLER.new()
 	_prior_scene = get_tree().current_scene
 	_prior_tree_paused = get_tree().paused
 	_provider_calls = 0
 	_provider_effect = Callable()
-	_controller = CONTROLLER.new()
 	add_child(_controller)
 	_coordinator = Coordinator.new()
 	_controller.add_child(_coordinator)
 	_controller.coordinator = _coordinator
+	_controller._router = autofree(Router.new())
 	_bridge = autofree(Bridge.new())
-	_dating = DatingOwner.new()
+	_challenge = ChallengeOwner.new()
 	_caption = CAPTION.new()
 	_native = DialogicNode_DialogText.new()
 	_caption.caption_text = _native
 	_native.revealing = false
 	_controller._caption = _caption
 	_controller._handle = {"handle_id": "retained-reading-handle"}
-	_controller._captured_source = {"route_id": "dating", "session": {"run_id": "retained-run"},
-		"command": _dating.record.duplicate(true),
+	_controller._captured_source = {"route_id": "scene", "session": {"run_id": "retained-run"},
 		"frontier": {"event_index": 7, "generation": 1, "request_id": "retained-request"}}
 	_controller._services = {"bridge": _bridge, "backup_capture": _capture,
-		"dating_presentation": _dating, "game_state": _dating}
+		"game_state": _challenge}
 	_inputs = {"snapshot_input": {"lifecycle": {"run_id": "retained-run"},
-		"gameplay": {"route_context": {"active_dating_challenge": _dating.record.duplicate(true)}}},
-		"route_id": "dating", "dialogic_checkpoint": _bridge.checkpoint.duplicate(true)}
+		"gameplay": {"route_context": {"active_dating_challenge": _challenge.record.duplicate(true)}}},
+		"route_id": "scene", "dialogic_checkpoint": _bridge.checkpoint.duplicate(true)}
 
 func after_each() -> void:
 	get_tree().paused = _prior_tree_paused
@@ -170,7 +131,6 @@ func after_each() -> void:
 	_controller.free()
 	_caption.free()
 	_native.free()
-	_retained_scope.restore()
 
 
 func _capture() -> Dictionary:
@@ -178,138 +138,11 @@ func _capture() -> Dictionary:
 	if _provider_effect.is_valid(): _provider_effect.call()
 	return {"ok": true, "value": _inputs.duplicate(true)}
 
-func _use_hospital() -> HospitalOwner:
-	var fixture: Node = autofree(HOSPITAL_FIXTURE.new())
-	fixture.gut = gut
-	var snapshot: Dictionary = fixture._hospital_snapshot()
-	var owner := HospitalOwner.new()
-	owner.snapshot = snapshot.duplicate(true)
-	owner.session = {"active": true, "run_id": snapshot.lifecycle.run_id, "generation": 1}
-	var request: Dictionary = snapshot.gameplay.route_context.hospital_frozen_contexts_v1.requests[snapshot.lifecycle.active_resolution_plan.resolution_id]
-	var command := request.duplicate(true)
-	command["command_sha256"] = CANON.canonical_sha256(request).value.sha256
-	command["physical_token"] = HOSPITAL_OWNER.derive_token(command.completion_transaction_id, command.command_sha256)
-	_bridge.checkpoint = snapshot.narrative_checkpoint.duplicate(true)
-	_controller._captured_source = {"route_id": "hospital", "command": command,
-		"session": owner.session.duplicate(true), "frontier": {"event_index": 1, "generation": 1, "request_id": "hospital-native"}}
-	owner.physical = {}
-	for key: String in ["physical_token", "command_sha256", "completion_transaction_id", "timeline_id", "route_id"]:
-		owner.physical[key] = command[key]
-	owner.physical["frontier"] = _controller._captured_source.frontier.duplicate(true)
-	_controller._services["game_state"] = owner
-	_controller._services["hospital_physical"] = owner
-	_inputs = {"route_id": "hospital", "dialogic_checkpoint": _bridge.checkpoint.duplicate(true),
-		"snapshot_input": snapshot.duplicate(true), "active_app_id": null, "audio_context": {}, "content_version": 1}
-	return owner
-
-func test_hospital_manual_save_and_load_refuse_without_capture_or_reveal() -> void:
-	var owner := _use_hospital()
-	_native.revealing = true
-	_native.visible_characters = 3
-	var before: Dictionary = _inputs.duplicate(true)
-	var source: Dictionary = _controller._captured_source.duplicate(true)
-	assert_false(_controller.can_save_backup())
-	assert_false(_controller.can_load_backup())
-	assert_eq(_controller.capture_backup_checkpoint_inputs().get("code"), &"pause_save_unavailable")
-	var load_result: Dictionary = await _controller.release_for_backup_load()
-	assert_eq(load_result.get("code"), &"pause_load_unavailable")
-	assert_true(_controller.prepare_backup_save().get("ok", false), "inspection-only Backup remains available")
-	assert_eq(_provider_calls, 0)
-	assert_eq(owner.queries, 0)
-	assert_eq(_bridge.captures, [])
-	assert_true(_native.revealing)
-	assert_eq(_native.visible_characters, 3)
-	assert_eq(_controller._captured_source, source)
-	assert_eq(_inputs, before)
-
-func test_hospital_live_rail_disables_save_load_but_preserves_history() -> void:
-	_use_hospital()
-	var rail: Node = autofree(RailController.new())
-	add_child(rail)
-	var router: Node = autofree(HospitalRouter.new())
-	rail._router = router
-	rail._services = _controller._services
-	assert_false(rail.can_open_witnessed_backup_save(_caption))
-	assert_false(rail.can_open_witnessed_backup_load(_caption))
-	assert_true(rail.can_open_witnessed_history(_caption))
-	assert_eq(_bridge.captures, [])
-	assert_eq(_provider_calls, 0)
-	# The restriction belongs to Hospital, not the shared rail or History.
-	router.route = "dating"
-	assert_true(rail.can_open_witnessed_backup_save(_caption))
-	assert_true(rail.can_open_witnessed_backup_load(_caption))
-	assert_true(rail.can_open_witnessed_history(_caption))
-
-func test_hospital_pause_quick_commands_share_manual_restriction() -> void:
-	var dating_source: Dictionary = _controller._captured_source.duplicate(true)
-	_use_hospital()
-	var owner := QuickCapabilityOwner.new()
-	var port := BACKUP_PORT.new()
-	assert_true(port.configure_pause(owner, _controller).get("ok", false))
-	for action: String in ["save", "load"]:
-		assert_false(port._quick_available(action), action)
-		assert_false(port.get_quick_capability(action).get("value", {}).get("enabled", true), action)
-		assert_false(port.prepare_quick_action(action).get("ok", true), action)
-	assert_eq(owner.prepares, 0, "Hospital refuses before reaching the enabled SaveManager double")
-	assert_eq(_bridge.captures, [])
-	assert_eq(_provider_calls, 0)
-	# The same configured port and dependencies admit both commands for ordinary Dating.
-	_controller._captured_source = dating_source
-	for action: String in ["save", "load"]:
-		assert_true(port._quick_available(action), action)
-		assert_true(port.get_quick_capability(action).get("value", {}).get("enabled", false), action)
-		var prepared: Dictionary = port.prepare_quick_action(action)
-		assert_true(prepared.get("ok", false), action)
-		if prepared.get("ok", false): port.cancel_action(prepared.value.token)
-	assert_eq(owner.prepares, 2)
-
-func test_hospital_restriction_also_applies_without_a_reading_frontier() -> void:
-	_use_hospital()
-	_controller._captured_source.frontier = {}
-	assert_false(_controller.can_save_backup())
-	assert_false(_controller.can_load_backup())
-	assert_eq(_controller.capture_backup_checkpoint_inputs().get("code"), &"pause_save_unavailable")
-	assert_eq(_bridge.captures, [])
-	assert_eq(_provider_calls, 0)
-
-func test_hospital_save_manager_capture_accepts_only_qualified_line_without_mutation() -> void:
-	_use_hospital()
-	var manager: Node = autofree(preload("res://autoload/SaveManager.gd").new())
-	var files := preload("res://tests/support/FakeFileOps.gd").new()
-	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new("memory/hospital-reading-save", files)
-	assert_true(manager.initialize(storage).get("ok", false))
-	assert_true(manager.configure_backup_capture_provider(_capture).get("ok", false))
-	var persisted: Dictionary = files.snapshot_persisted()
-	var journal: Dictionary = manager._journal.capture_state()
-	var qualified: Dictionary = _inputs.duplicate(true)
-	var captured: Dictionary = manager._capture_backup_inputs()
-	assert_true(captured.get("ok", false), str(captured))
-	if not captured.get("ok", false): return
-	assert_eq(captured.value, qualified)
-	for field: String in ["empty", "downgraded", "foreign_family", "condition", "wrong_authority", "completed_boundary"]:
-		_inputs = qualified.duplicate(true)
-		if field == "empty": _inputs.dialogic_checkpoint = {}
-		elif field == "downgraded": _inputs.dialogic_checkpoint.reading_session.schema_version = 1
-		elif field == "foreign_family": _inputs.dialogic_checkpoint.reading_session.family = "solo"
-		elif field == "condition":
-			var checkpoint: Dictionary = _inputs.dialogic_checkpoint
-			checkpoint.frozen_context.presentation.fields.qualifying_cause = "condition_hospital"
-			checkpoint.reading_session.ledger.entry_contexts[checkpoint.entry_id] = checkpoint.frozen_context.duplicate(true)
-		elif field == "wrong_authority": _inputs.snapshot_input.contacts.clear()
-		else:
-			_inputs.dialogic_checkpoint.reading_session.boundary = "between_entries"
-			_inputs.dialogic_checkpoint.reading_session.frontier = {}
-		assert_false(manager._capture_backup_inputs().get("ok", true), field)
-		assert_eq(files.snapshot_persisted(), persisted, field)
-		assert_eq(manager._journal.capture_state(), journal, field)
-		assert_true(manager._backup_actions.is_empty(), field)
-		assert_eq(manager._backup_action_sequence, 0, field)
-		assert_false(manager._pending_deferred_save, field)
-
 func test_bootstrap_paused_checkpoint_provider_refuses_hospital_route() -> void:
 	var bootstrap: Node = BootstrapProbe.new()
 	add_child_autofree(bootstrap)
-	var router: Node = autofree(HospitalRouter.new())
+	var router: Node = autofree(Router.new())
+	router.route = "hospital"
 	var game: SceneGame = autofree(SceneGame.new())
 	bootstrap.targets = {&"GameState": game, &"DialogicBridge": _bridge, &"SceneRouter": router,
 		&"AudioManager": get_node("/root/AudioManager")}
@@ -380,7 +213,7 @@ func test_reading_capture_rejects_changed_route_run_checkpoint_or_semantic_sourc
 	for field: String in ["route", "run", "checkpoint", "record", "live_record", "live", "admission"]:
 		_inputs = initial.duplicate(true)
 		_bridge.checkpoint = initial.dialogic_checkpoint.duplicate(true)
-		_dating.record = initial.snapshot_input.gameplay.route_context.active_dating_challenge.duplicate(true)
+		_challenge.record = initial.snapshot_input.gameplay.route_context.active_dating_challenge.duplicate(true)
 		_coordinator.admitted = true
 		_provider_effect = Callable()
 		if field == "route": _inputs.route_id = "main"
@@ -388,7 +221,7 @@ func test_reading_capture_rejects_changed_route_run_checkpoint_or_semantic_sourc
 		elif field == "checkpoint": _inputs.dialogic_checkpoint.line_id = "foreign-line"
 		elif field == "record": _inputs.snapshot_input.gameplay.route_context.active_dating_challenge.physical_token = "foreign-command"
 		elif field == "live_record":
-			_provider_effect = func() -> void: _dating.record.physical_token = "foreign-command"
+			_provider_effect = func() -> void: _challenge.record.physical_token = "foreign-command"
 		elif field == "live":
 			_provider_effect = func() -> void: _bridge.checkpoint.line_id = "foreign-line"
 		else:
@@ -410,47 +243,6 @@ func test_history_custody_blocks_backup_and_quick_without_discarding_pause_handl
 	assert_eq(_provider_calls, 0)
 	_controller._history_caption = null
 	assert_true(_controller.can_save_backup())
-
-func _use_paused_board() -> void:
-	_controller._captured_source.frontier = {}
-	_controller._caption = null
-	_dating.record.phase = "challenge"
-	_dating.record["board"] = {"revision": 9, "flags": [2, 7], "revealed": [0, 1]}
-	_bridge.checkpoint.reading_session["boundary"] = "between_entries"
-	_bridge.checkpoint.reading_session["frontier"] = {}
-	_inputs.dialogic_checkpoint = _bridge.checkpoint.duplicate(true)
-	_inputs.snapshot_input.gameplay.route_context.active_dating_challenge = _dating.record.duplicate(true)
-
-func test_paused_board_save_retains_earlier_reading_history_and_exact_board_without_reveal() -> void:
-	_use_paused_board()
-	var held: Dictionary = _controller._handle.duplicate(true)
-	var record: Dictionary = _dating.record.duplicate(true)
-	assert_true(_controller.prepare_backup_save().get("ok", false))
-	assert_eq(_bridge.captures, [], "explicit Backup preparation leaves an exact board alone")
-	assert_true(_controller.can_save_backup())
-	var saved: Dictionary = _controller.capture_backup_checkpoint_inputs()
-	assert_true(saved.get("ok", false), str(saved))
-	if not saved.get("ok", false): return
-	assert_eq(saved.value.dialogic_checkpoint, _bridge.checkpoint)
-	assert_eq(saved.value.dialogic_checkpoint.reading_session.history, ["first"])
-	assert_eq(saved.value.snapshot_input.gameplay.route_context.active_dating_challenge, record)
-	assert_eq(_dating.record, record)
-	assert_eq(_controller._handle, held)
-	assert_eq(_bridge.captures, [false, false])
-
-func test_paused_board_refuses_reading_history_drift_or_a_live_line_boundary() -> void:
-	_use_paused_board()
-	var held: Dictionary = _controller._handle.duplicate(true)
-	_provider_effect = func() -> void: _bridge.checkpoint.reading_session.history.append("foreign")
-	var refused: Dictionary = _controller.capture_backup_checkpoint_inputs()
-	assert_eq(refused.get("code"), &"pause_source_changed")
-	assert_eq(_controller._handle, held)
-	_provider_calls = 0
-	_provider_effect = Callable()
-	_bridge.checkpoint.reading_session.boundary = "line"
-	refused = _controller.capture_backup_checkpoint_inputs()
-	assert_eq(refused.get("code"), &"pause_source_changed")
-	assert_eq(_provider_calls, 0, "a retained live line cannot masquerade as an idle board checkpoint")
 
 func test_router_reading_facades_refuse_without_a_production_owner() -> void:
 	var router: Node = preload("res://autoload/SceneRouter.gd").new()

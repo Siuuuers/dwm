@@ -78,7 +78,7 @@ func test_game_state_snapshot_input_provider_is_pure() -> void:
 	assert_true(before.has("lifecycle"), "carries lifecycle for the checkpoint input")
 	assert_true(before.has("gameplay"), "carries the gameplay bag")
 	assert_true((before["gameplay"] as Dictionary).has("narrative_variables"), "gameplay carries narrative_variables")
-	before["gameplay"]["narrative_variables"]["injected"] = true
+	assert_true(before.gameplay.narrative_variables.is_read_only())
 	assert_false((_game_state.capture_run_snapshot_input()["gameplay"] as Dictionary)["narrative_variables"].has("injected"), "returns a detached copy")
 
 

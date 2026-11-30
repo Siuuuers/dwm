@@ -88,11 +88,12 @@ func test_retained_live_state_binds_history_cursor_progress_and_operation() -> v
 	session.scene_index += 1
 	assert_false(session._matches_scene_live(retained.value))
 	session.scene_index -= 1
-	session.player_progress["changed"] = true
+	var progress: Dictionary = session.player_progress
+	session.player_progress = progress.merged({"story_day": progress.story_day + 1}, true)
 	assert_false(session._matches_scene_live(retained.value))
-	session.player_progress.erase("changed")
-	var operation: Dictionary = session.next_operation.duplicate(true)
-	session.next_operation["changed"] = true
+	session.player_progress = progress
+	var operation: Dictionary = session.next_operation
+	session.next_operation = {"changed": true}
 	assert_false(session._matches_scene_live(retained.value))
 	session.next_operation = operation
 	assert_true(session._matches_scene_live(retained.value))
@@ -115,7 +116,8 @@ func test_live_transition_fork_matches_cold_restore_and_preserves_source() -> vo
 	assert_eq(live.capture(reading.frontier), cold.capture(reading.frontier))
 	assert_eq(live.capture(reading.frontier).value, reading)
 	assert_eq(live._progress_publication, 2)
-	assert_eq(live.player_progress, reading.player_progress)
+	assert_same(live.player_progress, reading.player_progress)
+	assert_true(reading.is_read_only())
 	assert_eq(live.ledger.snapshot().captions.size(), 1)
 	assert_eq(live.ledger.snapshot().captions.back(), planned.value.destination.caption)
 	assert_true(live.next_operation.is_empty())
@@ -130,7 +132,8 @@ func test_live_entry_fork_admission_keeps_source_progress_and_history_detached()
 	var before: Dictionary = source.capture({})
 	var fork: RefCounted = source._fork_scene_live()
 	assert_eq(fork.capture({}), before)
-	assert_false(is_same(fork.player_progress, source.player_progress))
+	assert_same(fork.player_progress, source.player_progress)
+	assert_true(fork.player_progress.is_read_only())
 	assert_false(is_same(fork.ledger, source.ledger))
 	fork.mark_next_caption_as_checkpoint()
 	var entered: Dictionary = FIXTURE.enter(fork, FIXTURE.A, "fork:next-entry")
@@ -140,6 +143,7 @@ func test_live_entry_fork_admission_keeps_source_progress_and_history_detached()
 	assert_true(captured.ok, str(captured))
 	assert_eq(fork.latest_entry, FIXTURE.A)
 	assert_eq(fork.scene_occurrence, "fork:next-entry")
+	assert_false(is_same(fork.player_progress, source.player_progress))
 	assert_eq(captured.value.player_progress.recovery_anchor.entry_id, FIXTURE.A)
 	assert_eq(captured.value.ledger.captions.size(), 1)
 	assert_eq(source.capture({}), before)

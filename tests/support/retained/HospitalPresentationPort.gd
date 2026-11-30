@@ -2,7 +2,7 @@ extends RefCounted
 
 
 const _STATE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
-const _NARRATIVE_OWNER := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd")
+const _NARRATIVE_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const _FROZEN_CONTEXT := preload("res://scripts/narrative/HospitalFrozenContext.gd")
 
 const ROUTE_ID := "hospital"
@@ -203,7 +203,7 @@ func _validate_request(request: Dictionary) -> Dictionary:
 	if str(request["route_id"]) != ROUTE_ID:
 		return _fail(&"presentation_route_mismatch",
 			"this port routes only " + ROUTE_ID, {"route_id": request["route_id"]})
-	if not DialogicTimelineCatalog.has_timeline_id(str(request["timeline_id"])):
+	if request["timeline_id"] != "hospital.faint":
 		return _fail(&"unregistered_presentation_timeline",
 			"the locator is not registered in DialogicTimelineCatalog",
 			{"timeline_id": request["timeline_id"]})

@@ -243,7 +243,7 @@ func _ready() -> void:
 	if state != null:
 		if state.has_signal("contact_message_unlocked") and not state.is_connected("contact_message_unlocked", _on_contact_message_unlocked):
 			state.connect("contact_message_unlocked", _on_contact_message_unlocked)
-		for event in ["contact_open_committed", "contact_choice_selected", "invitation_reply_committed"]:
+		for event in ["contact_choice_selected"]:
 			if state.has_signal(event) and not state.is_connected(event, _on_contacts_changed):
 				state.connect(event, _on_contacts_changed)
 	if _shop_port != null and _host_state != null and _host_active_app_id() == &"shop":
@@ -859,8 +859,6 @@ func _configure_from_bootstrap() -> void:
 			var port := BACKUP_PORT.new()
 			if port.configure(save_manager).get("ok", false):
 				configure_backup_port(port)
-	if _bootstrap.has_method("configure_contacts_desktop"):
-		_bootstrap.configure_contacts_desktop(self)
 	if _bootstrap.has_method("configure_session_exit_desktop"):
 		_bootstrap.configure_session_exit_desktop(self)
 	if _quick_commands == null and _backup_port != null:

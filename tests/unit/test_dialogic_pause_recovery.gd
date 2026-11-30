@@ -216,7 +216,7 @@ class OrdinaryBridgeDouble extends RefCounted:
 
 func test_ordinary_retirement_releases_only_matching_pending_owner_without_failure() -> void:
 	var bridge := OrdinaryBridgeDouble.new()
-	var narrative := preload("res://scripts/application/narrative/DialogicPresentationOwnerAdapter.gd").new()
+	var narrative := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd").new()
 	assert_true(narrative.configure(bridge).ok)
 	assert_true(narrative.configure_frozen_hospital_contexts().ok)
 	watch_signals(narrative)

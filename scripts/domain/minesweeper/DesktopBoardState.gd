@@ -206,23 +206,15 @@ func prepare_restore(snapshot: Dictionary) -> Dictionary:
 
 
 static func _read_only_restore_snapshot(snapshot: Dictionary) -> Dictionary:
-	if _is_read_only_tree(snapshot): return snapshot
+	if _READ_ONLY.is_frozen_tree(snapshot): return snapshot
 	var owned := snapshot.duplicate()
 	for key: String in owned:
 		var field: Variant = owned[key]
-		if field is Dictionary and not _is_read_only_tree(field):
+		if field is Dictionary and not _READ_ONLY.is_frozen_tree(field):
 			owned[key] = field.duplicate(true)
 			_READ_ONLY.freeze(owned[key])
 	owned.make_read_only()
 	return owned
-
-
-static func _is_read_only_tree(container: Variant) -> bool:
-	if not container.is_read_only(): return false
-	for item: Variant in container:
-		var child: Variant = container[item] if container is Dictionary else item
-		if (child is Dictionary or child is Array) and not _is_read_only_tree(child): return false
-	return true
 
 
 func prepare_debug_candidate(input: Dictionary, generation: Dictionary) -> Dictionary:
@@ -314,11 +306,11 @@ func prepare_debug_slice(input: Dictionary, generation: Dictionary) -> Dictionar
 		"proof_sha256": proof_sha256,
 	}
 	_copy_preparation_shell(certified_candidate)
-	var prepared := _envelope(input, &"debug_slice_certified", _PHASE_PREPARED_UNSTARTED, _identity,
+	if not certified_candidate.get("flagged_indices", []).is_empty():
+		certified_candidate.actions = certified_candidate.actions.duplicate()
+		_BOARD_SCHEMA.clear_debug_flags(certified_candidate)
+	return _envelope(input, &"debug_slice_certified", _PHASE_PREPARED_UNSTARTED, _identity,
 		certified_candidate, null, null)
-	if prepared.ok and certified_candidate.has("actions"):
-		_BOARD_SCHEMA.clear_debug_flags(prepared.value.candidate.candidate_after)
-	return prepared
 
 
 func prepare_first_reveal(input: Dictionary, materialized: Dictionary,
@@ -394,7 +386,7 @@ func prepare_first_reveal(input: Dictionary, materialized: Dictionary,
 		board_after["paid_start_receipt"] = paid_start_receipt
 		if _phase != _PHASE_PAID and not (_candidate is Dictionary and _candidate.has("paid_start_receipt")):
 			board_after.erase("spec")
-	return _envelope(input, &"first_reveal", _PHASE_ACTIVE_VISIBLE, identity, null, _prepare_board_slot(board_after), null)
+	return _envelope(input, &"first_reveal", _PHASE_ACTIVE_VISIBLE, identity, null, _owned_slot(board_after), null)
 
 
 func apply_board_command(input: Dictionary, reduced_board: Dictionary, adopt_board: bool = false) -> Dictionary:
@@ -432,7 +424,7 @@ func _prepare_board_command(input: Dictionary, reduced_board: Dictionary, adopt_
 	if not _scene_snapshot_format: board_after["paid_start_receipt"] = live_board.paid_start_receipt
 	if live_board.has("spec"): board_after["spec"] = live_board.spec
 	return _envelope(input, &"board_command", _PHASE_ACTIVE_VISIBLE, _identity, null,
-		board_after if adopt_board else _prepare_board_slot(board_after), null)
+		board_after if adopt_board else _owned_slot(board_after), null)
 
 
 func prepare_visibility(input: Dictionary, visible: bool) -> Dictionary:
@@ -450,7 +442,7 @@ func prepare_visibility(input: Dictionary, visible: bool) -> Dictionary:
 	if not identity_check.get("ok", false):
 		return identity_check
 	var phase_after := _PHASE_ACTIVE_VISIBLE if visible else _PHASE_ACTIVE_SUSPENDED
-	return _envelope(input, &"visibility", phase_after, _identity, null, _prepare_board_slot(_board), null)
+	return _envelope(input, &"visibility", phase_after, _identity, null, _board, null)
 
 
 func prepare_settlement(input: Dictionary, settlement: Dictionary) -> Dictionary:
@@ -471,7 +463,7 @@ func prepare_settlement(input: Dictionary, settlement: Dictionary) -> Dictionary
 		return identity_check
 	if typeof(settlement) != TYPE_DICTIONARY or settlement.is_empty():
 		return _fail(&"invalid_settlement", "settlement must be a nonempty dictionary", {})
-	return _envelope(input, &"settlement", _PHASE_SETTLING, _identity, null, _prepare_board_slot(live_board), settlement)
+	return _envelope(input, &"settlement", _PHASE_SETTLING, _identity, null, live_board, settlement)
 
 
 
@@ -537,10 +529,10 @@ func _commit(candidate: Dictionary, owned_board: Variant) -> Dictionary:
 		# An atomic move has already matched the live attempt and changes only its board.
 		_board = owned_board
 	else:
-		_identity = _dup_or_null(candidate.get("identity_after"))
-		_board = _prepare_board_slot(candidate.get("board_after"))
-	_candidate = _dup_or_null(candidate.get("candidate_after"))
-	_settlement = _dup_or_null(candidate.get("settlement_after"))
+		_identity = _owned_slot(candidate.get("identity_after"))
+		_board = _owned_slot(candidate.get("board_after"))
+	_candidate = _owned_slot(candidate.get("candidate_after"))
+	_settlement = _owned_slot(candidate.get("settlement_after"))
 	_revision += 1
 	if _scene_snapshot_format:
 		_settled_inspection = projected.settled_inspection
@@ -632,14 +624,15 @@ func _envelope(input: Dictionary, kind: StringName, phase_after: String, identit
 	if identity_after != null:
 		var fp := _IDENTITY.fingerprint(identity_after)
 		if not fp.ok: return fp
-		prepared_identity = identity_after.duplicate()
+		prepared_identity = _identity if is_same(identity_after, _identity) else identity_after.duplicate()
+		prepared_identity.make_read_only()
 		identity_fp = str(fp.value.fingerprint)
 	var prepared := {"ok": true, "code": &"ok", "value": {"candidate": {
 		"kind": kind, "transaction_id": str(input["transaction_id"]),
 		"request_fingerprint": str(input["request_fingerprint"]),
 		"identity_fingerprint": identity_fp, "pre_revision": _revision, "phase_after": phase_after,
-		"identity_after": prepared_identity, "candidate_after": _dup_or_null(candidate_after),
-		"board_after": board_after, "settlement_after": _dup_or_null(settlement_after),
+		"identity_after": prepared_identity, "candidate_after": _owned_slot(candidate_after),
+		"board_after": board_after, "settlement_after": _owned_slot(settlement_after),
 	}}, "receipt": {}}
 	if _scene_snapshot_format:
 		var checked := _validate_current_scene_board(_scene_candidate_snapshot(prepared.value.candidate))
@@ -650,7 +643,7 @@ func _envelope(input: Dictionary, kind: StringName, phase_after: String, identit
 func _committed_state_view(candidate: Dictionary = {}) -> Dictionary:
 	active_board_token = RefCounted.new() if _phase == _PHASE_ACTIVE_VISIBLE else null
 	if candidate.has("result_override"):
-		return (candidate["result_override"] as Dictionary).duplicate(true)
+		return _owned_slot(candidate.result_override)
 	return {"ok": true, "code": &"ok", "value": {
 		"phase": _phase, "revision": _revision, "identity": _identity,
 		"candidate": _candidate, "board": _board, "settlement": _settlement,
@@ -674,17 +667,13 @@ func _validate_phase_invariants(phase: String, identity: Variant, candidate: Var
 	return {"ok": true}
 
 
-func _prepare_board_slot(board: Variant) -> Variant:
-	if board != null and is_same(board, _board):
-		_READ_ONLY.freeze(board)
-		return board
-	return _dup_or_null(board)
-
-
-func _dup_or_null(value: Variant) -> Variant:
-	if value == null:
-		return null
-	return (value as Dictionary).duplicate(true)
+func _owned_slot(value: Variant) -> Variant:
+	if value == null or is_same(value, _board) or is_same(value, _candidate) or is_same(value, _settlement) or is_same(value, _identity):
+		return value
+	if _READ_ONLY.is_frozen_tree(value): return value
+	var owned: Dictionary = value.duplicate(true)
+	_READ_ONLY.freeze(owned)
+	return owned
 
 
 func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:

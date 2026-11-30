@@ -39,6 +39,7 @@ func _wired(real_issuer: Object = null, real_day: Object = null, source: Diction
 	var root := {"receipt_id": "issuer.source", "purpose": "causal_day_instance",
 		"namespace": "fixture", "counter": 1, "numeric_value": null, "token": "causal.source"}
 	if not source.is_empty(): root = source.duplicate(true)
+	game._run_lifecycle = preload("res://tests/support/retained/CalendarLifecycleFixture.gd").new()
 	game._run_lifecycle.reset("run", "branch", 0, str(root.token), {"causal_day_instance_issuer_receipt": root}, false)
 	var state := STATE.new()
 	assert_true(state.configure(game._run_lifecycle, issuer).get("ok", false))

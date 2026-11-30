@@ -31,7 +31,8 @@ func test_fresh_load_restores_composition_and_music_without_story_commands() -> 
 		"autosave_sha256": _autosave_sha256(), "renderer": DisplayServer.get_name()})
 	# Earlier compatible saves omitted presentation. Keep the stable caption and
 	# saved BGM, resolving only its entry's declared base without replaying cues.
-	var legacy_input: Dictionary = game.capture_run_snapshot_input()
+	var legacy_input: Dictionary = game.capture_run_snapshot_input().duplicate()
+	legacy_input.scene = legacy_input.scene.duplicate()
 	legacy_input.scene.erase("presentation")
 	var legacy_checkpoint: Dictionary = bridge.capture_reading_checkpoint()
 	if not _ok(legacy_checkpoint): return

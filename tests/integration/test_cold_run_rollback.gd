@@ -2,38 +2,16 @@ extends "res://addons/gut/test.gd"
 
 var _scene_validation_scope := preload("res://tests/support/SceneValidationScope.gd").new()
 
-const GAME_STATE := preload("res://autoload/GameState.gd")
+const FIXTURE := preload("res://tests/support/SceneRunSaveFixture.gd")
 const PARTICIPANT := preload("res://scripts/application/restore/RunRestoreParticipant.gd")
 
-func _installed_plan() -> Dictionary:
-	var template: Node = autofree(GAME_STATE.new())
-	template.reset_game()
-	return {"snapshot": template.capture_run_snapshot_input()}
-
-func test_cold_compensation_restores_exact_baseline_and_allows_retry() -> void:
-	var owner: Node = autofree(GAME_STATE.new())
-	var participant := PARTICIPANT.new(owner)
-	var captured: Dictionary = participant.capture()
-	assert_true(captured.ok)
-	var baseline: Dictionary = captured.value.duplicate(true)
-	assert_false(baseline.backup.run_configuration_installed)
-	assert_eq(baseline.backup.lifecycle.run_id, "")
-	var plan := _installed_plan()
-	watch_signals(owner)
-	for attempt: int in 2:
-		assert_true(participant.apply_silent(plan).get("ok", false), "retry can install a validated run")
-		assert_true(owner.capture_restore_state().value.backup.run_configuration_installed)
-		var rolled: Dictionary = participant.rollback_silent(captured.value)
-		assert_true(rolled.get("ok", false), str(rolled))
-		assert_eq(owner.capture_restore_state().value, baseline, "all captured owner state returns exactly")
-		assert_true(participant.rollback_silent(captured.value).get("ok", false), "compensation is retryable")
-	assert_eq(captured.value, baseline, "retained backup remains detached")
-	assert_signal_not_emitted(owner, "save_relevant_state_changed")
-
 func test_cold_backup_cannot_bypass_installed_or_session_validation() -> void:
-	var owner: Node = autofree(GAME_STATE.new())
+	var fixture := FIXTURE.new()
+	var started: Dictionary = fixture.setup(get_tree())
+	assert_true(started.ok, str(started))
+	var owner: Node = fixture.game
 	var captured: Dictionary = owner.capture_restore_state().value
-	assert_true(owner.apply_restore_silent(_installed_plan()).get("ok", false))
+	assert_true(owner.apply_restore_silent({"snapshot": fixture.snapshot}).get("ok", false))
 	var installed: Dictionary = owner.capture_restore_state().value
 	var forged := captured.duplicate(true)
 	forged.backup.run_configuration_installed = true
@@ -47,10 +25,12 @@ func test_cold_backup_cannot_bypass_installed_or_session_validation() -> void:
 	forged.backup.session_generation += 1
 	assert_eq(owner.rollback_restore_silent(forged).get("code"), &"stale_run_backup")
 	assert_eq(owner.capture_restore_state().value, installed)
-	assert_false(owner._run_lifecycle.prepare_restore(captured.backup.lifecycle).get("ok", false), "persisted run validation stays strict")
+	assert_false(owner._run_lifecycle.commit_restore(captured.backup.lifecycle).get("ok", false), "persisted run validation stays strict")
+
+	fixture.close()
 
 func test_scene_install_compensation_preserves_cold_state_and_configured_owners() -> void:
-	var fixture := preload("res://tests/support/SceneRunSaveFixture.gd").new()
+	var fixture := FIXTURE.new()
 	var setup: Dictionary = fixture.setup(get_tree())
 	assert_true(setup.get("ok", false), str(setup))
 	if not setup.get("ok", false):
@@ -77,6 +57,7 @@ func test_scene_install_compensation_preserves_cold_state_and_configured_owners(
 			"challenge_id": "test.challenge", "outcome": "perfect", "physical_slot": "scene.challenge." + "test.occurrence".sha256_text()}}
 		var rolled: Dictionary = participant.rollback_silent(captured.value)
 		assert_true(rolled.get("ok", false), str(rolled))
+		assert_true(participant.rollback_silent(captured.value).ok, "cold compensation is retryable")
 		assert_eq(owner.capture_restore_state().value, captured.value, "scene identity, references, receipts and contacts return exactly")
 		assert_true(owner.scene_choices.is_empty(), "cold compensation clears partially installed choices")
 		assert_true(owner.scene_challenge_outcomes.is_empty(), "cold compensation clears partially installed outcomes")

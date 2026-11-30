@@ -1,6 +1,6 @@
 extends "res://addons/gut/test.gd"
 
-const NARRATIVE_PARTICIPANT := "res://scripts/application/restore/NarrativeRestoreParticipant.gd"
+const NARRATIVE_PARTICIPANT := "res://tests/support/retained/LegacyNarrativeRestoreParticipant.gd"
 
 
 class IncompatibleCatalog extends RefCounted:

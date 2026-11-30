@@ -11,7 +11,6 @@ const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.g
 const FILES := preload("res://tests/support/FakeFileOps.gd")
 const GATE := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
 const SETTINGS_THEME := preload("res://scripts/ui/SettingsTheme.gd")
-const PRELUDE := preload("res://scripts/ui/Day7PreludeSurface.gd")
 
 class RunOwner extends RefCounted:
 	var day := 1
@@ -31,14 +30,10 @@ class RunOwner extends RefCounted:
 		handle.generation += 1
 		return {"ok": true}
 
-class SourceScene extends Control:
-	var command: Dictionary = {}
-	func get_presentation_projection() -> Dictionary: return command.duplicate(true)
-
 class Router extends RefCounted:
 	var tree: SceneTree
 	var gate: Object
-	var route := "main"
+	var route := "scene"
 	var source: Control
 	var title: Control
 	var fail_publication_once := false
@@ -51,6 +46,13 @@ class Router extends RefCounted:
 	func cancel_restore_publication_hold(handle: Dictionary) -> Dictionary:
 		if handle != restore_hold or tree.current_scene != source: return {"ok": false}
 		restore_hold.clear()
+		return {"ok": true}
+	func capture_scene_host_projection(scene: Object) -> Dictionary:
+		return {"ok": true, "value": {"route_id": route, "scene_id": scene.get_instance_id()}} if route == "scene" and scene == source else {"ok": false}
+	func publish_restore_publication_hold(handle: Dictionary) -> Dictionary: return {"ok": handle == restore_hold}
+	func release_restore_publication_hold(handle: Dictionary) -> Dictionary:
+		if handle != restore_hold: return {"ok": false}
+		restore_hold = {}
 		return {"ok": true}
 	func get_current_route_id() -> String: return route
 	func prepare_return_to_title() -> Dictionary:
@@ -114,10 +116,27 @@ class Saves extends RefCounted:
 		writes += 1
 		return {"ok": true}
 
-class IdleBridge extends RefCounted:
-	var foreign_live := false
-	func has_active_playback() -> bool: return foreign_live
-	func capture_pause_frontier(_timeline_id: String = "") -> Dictionary: return {"ok": false, "code": &"pause_frontier_unavailable"}
+class SceneBridge extends RefCounted:
+	var frontier := {"event_index": 1, "generation": 1, "request_id": "fixture-reading"}
+	var suspended := false
+	var available := true
+	func has_active_playback() -> bool: return available
+	func capture_pause_frontier() -> Dictionary:
+		return {"ok": true, "value": frontier.duplicate()} if available else {"ok": false, "code": &"pause_frontier_unavailable"}
+	func get_state() -> Dictionary: return {"ok": true, "value": {"state": &"Suspended" if suspended else &"Active"}}
+	func begin_suspend(_handle: Dictionary) -> Dictionary:
+		suspended = true
+		return {"ok": true}
+	func resume(_handle: Dictionary) -> Dictionary:
+		suspended = false
+		return {"ok": true}
+	func begin_pause_restore(_handle: Dictionary) -> Dictionary: return {"ok": suspended}
+	func cancel_pause_restore(_handle: Dictionary) -> Dictionary: return {"ok": suspended}
+	func complete_pause_restore(handle: Dictionary) -> Dictionary: return resume(handle)
+	func retire_suspended_source(handle: Dictionary) -> Dictionary: return resume(handle)
+	func can_capture_reading_checkpoint() -> bool: return available
+	func capture_reading_checkpoint(_complete_reveal: bool) -> Dictionary:
+		return {"ok": true, "value": {"reading_session": {"boundary": "control"}}}
 
 class DeferredSettingsPreview extends RefCounted:
 	signal completed()
@@ -149,9 +168,9 @@ var audio_owner: Node
 var run_owner: RunOwner
 var router: Router
 var saves: Saves
-var bridge: IdleBridge
+var bridge: SceneBridge
 var gate: RefCounted
-var source: SourceScene
+var source: Control
 var focus: Button
 var original: Node
 var input_backup: Dictionary = {}
@@ -190,12 +209,12 @@ func before_each() -> void:
 	run_owner = RunOwner.new()
 	run_owner.gate = gate
 	saves = Saves.new()
-	bridge = IdleBridge.new()
-	source = SourceScene.new()
-	source.scene_file_path = "res://scenes/main/MainGameScene.tscn"
+	bridge = SceneBridge.new()
+	source = Control.new()
 	source.size = Vector2(1280, 720)
 	get_tree().root.add_child(source)
 	get_tree().current_scene = source
+	_mount_caption(source)
 	focus = Button.new()
 	focus.text = "Fixture action"
 	source.add_child(focus)
@@ -210,6 +229,13 @@ func before_each() -> void:
 		"input": input_owner, "audio": audio_owner, "gate": gate, "profile": profile,
 		"localization": localization, "settings_services": {"tts": null, "window": null,
 			"profile_reset_admission": func() -> bool: return false}}, router).ok)
+
+func _mount_caption(scene: Control) -> void:
+	var caption: Node = preload("res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn").instantiate()
+	scene.add_child(caption)
+	caption.canvas.show()
+	caption.caption_text.show()
+	caption.caption_text.text = "Fixture caption"
 
 func after_each() -> void:
 	get_tree().paused = false
@@ -265,7 +291,7 @@ func test_router_witnessed_load_facade_refuses_when_pause_owner_is_absent() -> v
 	assert_false(refused.get("ok", true))
 	assert_false(get_tree().paused)
 
-func test_desktop_pause_continue_preserves_scene_focus_and_real_input_custody() -> void:
+func test_scene_pause_continue_preserves_scene_focus_and_real_input_custody() -> void:
 	if not await _open_pause(): return
 	assert_true(get_tree().paused)
 	assert_false(source.visible)
@@ -277,130 +303,6 @@ func test_desktop_pause_continue_preserves_scene_focus_and_real_input_custody() 
 	assert_true(focus.has_focus())
 	assert_eq(input_owner.get_state().value.state, &"Active")
 	assert_eq(saves.writes, 0)
-
-func test_day7_overlay_is_covered_and_continue_restores_its_card_and_focus() -> void:
-	var prelude := PRELUDE.new()
-	var card := {"title": "Priscilla", "body": "No worries. Maybe another day.",
-		"receipt": {"entry_id": "day7.followup", "view_token": "day7-pause-card"}}
-	assert_true(prelude.configure(card, func(_receipt: Dictionary) -> Dictionary: return {"ok": true}).ok)
-	assert_true(prelude.use_presentation_receipts().ok)
-	add_child_autofree(prelude)
-	prelude._current_body.draw.emit()
-	await get_tree().process_frame
-	prelude._next.grab_focus()
-	assert_true(prelude.is_card_acknowledged(card.receipt))
-	var history := prelude.get_presentation_history()
-	watch_signals(prelude)
-	if not await _open_pause(): return
-	assert_false(prelude.visible, "the Day 7 layer outside current_scene is covered too")
-	assert_true(controller.surface.rows[&"continue"].has_focus())
-	assert_true((await controller.request_continue()).ok)
-	await get_tree().process_frame
-	assert_true(prelude.visible)
-	assert_true(prelude._next.has_focus(), "Continue restores the actual Day 7 focus, not the hidden desktop")
-	assert_eq(prelude.get_presentation_history(), history)
-	assert_true(prelude.is_card_acknowledged(card.receipt))
-	assert_signal_emit_count(prelude, "advance_requested", 0)
-	assert_signal_emit_count(prelude, "card_acknowledged", 0)
-	assert_eq(saves.writes, 0)
-
-func test_day7_preparation_retry_survives_pause_without_preparing_or_acknowledging() -> void:
-	var calls := []
-	var prelude := PRELUDE.new()
-	assert_true(prelude.configure_waiting(
-		func() -> Dictionary:
-			calls.append("prepare")
-			return {"ok": false},
-		func(_receipt: Dictionary) -> Dictionary:
-			calls.append("acknowledge")
-			return {"ok": false}).ok)
-	assert_true(prelude.use_presentation_receipts().ok)
-	add_child_autofree(prelude)
-	prelude._next.grab_focus()
-	if not await _open_pause(): return
-	assert_false(prelude.visible)
-	assert_true((await controller.request_continue()).ok)
-	await get_tree().process_frame
-	assert_true(prelude._next.has_focus())
-	assert_eq(prelude._next.text, "Retry")
-	assert_true(prelude._card.is_empty())
-	assert_eq(prelude.get_presentation_history(), [])
-	assert_eq(calls, [])
-
-func test_retired_day7_overlay_cannot_restore_focus_into_the_same_desktop() -> void:
-	var prelude := PRELUDE.new()
-	assert_true(prelude.configure_waiting(func() -> Dictionary: return {"ok": false},
-		func(_receipt: Dictionary) -> Dictionary: return {"ok": false}).ok)
-	assert_true(prelude.use_presentation_receipts().ok)
-	add_child_autofree(prelude)
-	if not await _open_pause(): return
-	prelude.queue_free()
-	await get_tree().process_frame
-	var resumed: Dictionary = await controller.request_continue()
-	assert_false(resumed.ok)
-	assert_eq(resumed.code, &"pause_source_changed")
-	assert_true(get_tree().paused)
-	assert_false(source.visible)
-	assert_false(focus.has_focus())
-
-func test_day7_lost_view_anchor_keeps_desktop_hidden_during_recovery() -> void:
-	var prelude := PRELUDE.new()
-	assert_true(prelude.configure_waiting(func() -> Dictionary: return {"ok": false},
-		func(_receipt: Dictionary) -> Dictionary: return {"ok": false}).ok)
-	assert_true(prelude.use_presentation_receipts().ok)
-	add_child_autofree(prelude)
-	if not await _open_pause(): return
-	var captured: Dictionary = controller.capture_pause_source()
-	# The semantic source is unchanged, but its retained physical anchor is lost.
-	# Failure discovered by the view must not publish the desktop behind it.
-	prelude._pause_anchor = prelude._pause_anchor.merged({"capture_id": prelude._pause_anchor.capture_id + 1}, true)
-	assert_eq(controller.capture_pause_source(), captured)
-	var resumed: Dictionary = await controller.request_continue()
-	assert_false(resumed.ok)
-	assert_eq(resumed.code, &"pause_view_unavailable")
-	assert_eq(controller.coordinator.get_state().value.state, &"Recovery")
-	assert_true(get_tree().paused)
-	assert_false(source.visible)
-	assert_false(prelude.visible)
-	assert_eq(input_owner.get_state().value.state, &"Suspended")
-	assert_eq(saves.writes, 0)
-
-func test_failed_day7_load_keeps_view_input_and_tree_suspended_through_restore_handoff() -> void:
-	var calls := []
-	var prelude := PRELUDE.new()
-	assert_true(prelude.configure_waiting(func() -> Dictionary:
-		calls.append("prepare")
-		return {"ok": false}, func(_receipt: Dictionary) -> Dictionary:
-		calls.append("acknowledge")
-		return {"ok": false}).ok)
-	assert_true(prelude.use_presentation_receipts().ok)
-	add_child_autofree(prelude)
-	prelude._next.grab_focus()
-	if not await _open_pause(): return
-	var captured: Dictionary = controller.capture_pause_source()
-	var handle: Dictionary = controller._handle.duplicate(true)
-	assert_true((await controller.release_for_backup_load()).ok)
-	assert_eq(controller.coordinator.get_state().value.state, &"Restoring")
-	assert_eq(router.restore_hold, handle)
-	assert_true(get_tree().paused)
-	assert_false(prelude.visible)
-	assert_false(source.visible)
-	assert_eq(input_owner.get_state().value.state, &"Suspended")
-	assert_false(input_owner.is_source_input_admitted())
-	var failed := {"ok": false, "code": &"fixture_restore_failed"}
-	assert_eq(await controller.finish_backup_load(failed), failed)
-	assert_eq(controller.coordinator.get_state().value.state, &"Suspended")
-	assert_true(router.restore_hold.is_empty())
-	assert_true(get_tree().paused)
-	assert_false(prelude.visible)
-	assert_eq(controller.capture_pause_source(), captured)
-	assert_eq(input_owner.get_state().value.state, &"Suspended")
-	assert_eq(calls, [])
-	assert_eq(saves.writes, 0)
-	assert_true((await controller.request_continue()).ok)
-	await get_tree().process_frame
-	assert_true(prelude._next.has_focus())
-
 
 func test_production_pause_reuses_hosts_with_current_day_and_appearance_cannot_touch_backup_action() -> void:
 	run_owner.day = 6
@@ -448,20 +350,6 @@ func test_production_pause_reuses_hosts_with_current_day_and_appearance_cannot_t
 	assert_eq(controller.surface.get("_day"), 3)
 	assert_true((await controller.request_continue()).ok)
 
-func test_physical_dating_source_resumes_exact_command_and_changed_command_refuses() -> void:
-	router.route = "dating"
-	source.scene_file_path = "res://scenes/dating/DatingScene.tscn"
-	source.command = {"route_id": "dating", "physical_token": "date-1", "command_sha256": "exact",
-		"completion_transaction_id": "complete-date-1", "timeline_id": "dating.priscilla.day1.pre_challenge"}
-	if not await _open_pause(): return
-	source.command.physical_token = "foreign-date"
-	assert_false((await controller.request_continue()).ok)
-	assert_true(get_tree().paused)
-	assert_eq(input_owner.get_state().value.state, &"Suspended")
-	source.command.physical_token = "date-1"
-	assert_true((await controller.request_continue()).ok)
-	assert_eq(saves.writes, 0)
-
 func test_return_route_failure_retains_paused_retry_and_never_saves_or_resumes_discarded_source() -> void:
 	if not await _open_pause(): return
 	router.fail_publication_once = true
@@ -482,10 +370,10 @@ func test_return_route_failure_retains_paused_retry_and_never_saves_or_resumes_d
 	assert_eq(input_owner.get_state().value.state, &"Active")
 
 func test_foreign_runtime_and_title_cannot_be_admitted_as_idle_playback() -> void:
-	bridge.foreign_live = true
+	bridge.available = false
 	assert_eq((await controller.request_pause()).get("code"), &"pause_frontier_unavailable")
 	assert_false(get_tree().paused)
-	bridge.foreign_live = false
+	bridge.available = true
 	router.route = "menu"
 	assert_false((await controller.request_pause()).ok)
 	assert_eq(input_owner.get_state().value.state, &"Active")
@@ -530,7 +418,7 @@ func test_pause_delete_keeps_exact_suspension_and_never_saves_the_source() -> vo
 	assert_eq(saves.loaded, 0)
 	assert_true((await controller.request_continue()).ok)
 
-func test_idle_pause_load_failure_reacquires_exact_source_then_retry_follows_new_session() -> void:
+func test_pause_load_failure_retains_exact_source_then_retry_follows_new_session() -> void:
 	saves.populated = true
 	saves.fail_load = true
 	if not await _open_pause(): return
@@ -545,13 +433,12 @@ func test_idle_pause_load_failure_reacquires_exact_source_then_retry_follows_new
 	assert_true(get_tree().paused)
 	assert_false(source.visible)
 	assert_eq(controller.capture_pause_source(), before)
-	assert_ne(controller._handle, old_handle, "Reversible rollback acquires a fresh suspension of the same exact source")
+	assert_eq(controller._handle, old_handle, "Failure retains the suspended source until the next choice")
 	assert_eq(input_owner.get_state().value.state, &"Suspended")
 	saves.fail_load = false
 	saves.on_load = func() -> void:
 		run_owner.handle.generation += 1
 		router.title = Control.new()
-		router.title.scene_file_path = "res://scenes/main/MainGameScene.tscn"
 		get_tree().root.add_child(router.title)
 		get_tree().current_scene = router.title
 		source.hide()
@@ -601,8 +488,9 @@ func _scene_save_fixture() -> Dictionary:
 	assert_true(seeded.get("ok", false), str(seeded))
 	if not seeded.get("ok", false): return {}
 	assert_true(manager._journal.commit_prepared(seeded.value.candidate).ok)
-	var snapshot_input: Dictionary = _scene_fixture.game.capture_run_snapshot_input()
-	snapshot_input.desktop.board["command_receipts"] = {}
+	var snapshot_input: Dictionary = _scene_fixture.game.capture_run_snapshot_input().duplicate()
+	var live_board: Dictionary = snapshot_input.desktop.board.merged({"command_receipts": {}}, true)
+	snapshot_input.desktop = snapshot_input.desktop.merged({"board": live_board}, true)
 	var expanded: Dictionary = preload("res://scripts/narrative/SoloReadingSession.gd").expand_player_checkpoint(snapshot.narrative_checkpoint)
 	assert_true(expanded.get("ok", false), str(expanded))
 	if not expanded.get("ok", false): return {}
@@ -619,45 +507,6 @@ func _scene_save_fixture() -> Dictionary:
 		"settings_services": {"tts": null, "window": null, "profile_reset_admission": func() -> bool: return false}}, router).ok)
 	assert_true(manager.configure_backup_capture_provider(capture.capture).ok)
 	return {"manager": manager, "files": files, "storage": storage, "capture": capture}
-
-
-func test_desktop_pause_capture_preserves_the_covered_app_and_suspension() -> void:
-	var capture := func() -> Dictionary:
-		return {"ok": true, "value": {"snapshot_input": {"lifecycle": {"run_id": run_owner.handle.run_id},
-			"desktop": {"board": {"fixture_identity": "same-board"}}},
-			"route_id": "main", "active_app_id": "minesweeper", "dialogic_checkpoint": {}}}
-	controller._services["backup_capture"] = capture
-	assert_false(controller.can_save_backup(), "a provider cannot create Pause custody")
-	if not await _open_pause(): return
-	var handle: Dictionary = controller._handle.duplicate(true)
-	var captured: Dictionary = controller.capture_backup_checkpoint_inputs()
-	assert_true(captured.ok, str(captured))
-	if not captured.ok: return
-	assert_eq(captured.value, capture.call().value)
-	captured.value.snapshot_input.desktop.board.fixture_identity = "changed-copy"
-	var next: Dictionary = controller.capture_backup_checkpoint_inputs()
-	assert_eq(next.value.snapshot_input.desktop.board.fixture_identity, "same-board")
-	assert_eq(controller._handle, handle)
-	assert_true(get_tree().paused)
-	assert_false(source.visible)
-	assert_eq(saves.writes, 0, "capturing never writes or resumes")
-
-func test_desktop_pause_capture_refuses_route_session_and_narrative_drift() -> void:
-	var inputs := {"snapshot_input": {"lifecycle": {"run_id": run_owner.handle.run_id}},
-		"route_id": "main", "active_app_id": "contacts", "dialogic_checkpoint": {}}
-	controller._services["backup_capture"] = func() -> Dictionary: return {"ok": true, "value": inputs}
-	if not await _open_pause(): return
-	for field: String in ["route", "run", "narrative"]:
-		var prior: Dictionary = inputs.duplicate(true)
-		if field == "route": inputs.route_id = "dating"
-		elif field == "run": inputs.snapshot_input.lifecycle.run_id = "another-run"
-		else: inputs.dialogic_checkpoint = {"timeline": "unowned"}
-		var refused: Dictionary = controller.capture_backup_checkpoint_inputs()
-		assert_eq(refused.code, &"pause_source_changed", field)
-		inputs.clear()
-		inputs.merge(prior)
-	assert_true(get_tree().paused)
-	assert_eq(saves.writes, 0)
 
 
 func _quick_native_key(code: Key, pressed: bool, echo: bool = false, shift_pressed: bool = false) -> void:
@@ -822,7 +671,7 @@ func test_paused_controller_quick_load_uses_saved_binding_and_compensates_failur
 	assert_eq(saves.loaded, 1)
 	assert_true(get_tree().paused)
 	assert_false(source.visible)
-	assert_ne(controller._handle, old_handle)
+	assert_eq(controller._handle, old_handle)
 	assert_eq(input_owner.get_state().value.state, &"Suspended")
 	assert_eq(controller._quick_commands.edge.key, &"unavailable")
 	assert_true(saves.pending.is_empty())
@@ -1120,7 +969,6 @@ func test_paused_quick_load_success_releases_only_through_the_existing_restore_o
 	saves.on_load = func() -> void:
 		run_owner.handle.generation += 1
 		router.title = Control.new()
-		router.title.scene_file_path = "res://scenes/main/MainGameScene.tscn"
 		get_tree().root.add_child(router.title)
 		get_tree().current_scene = router.title
 		source.hide()
@@ -1210,7 +1058,7 @@ func test_failed_quick_load_while_backgrounded_restores_origin_on_focus_return()
 	sheet._finish(true)
 	for frame in 4: await get_tree().process_frame
 	assert_eq(saves.loaded, 1)
-	assert_ne(controller._handle, old_handle)
+	assert_eq(controller._handle, old_handle)
 	assert_true(get_tree().paused)
 	controller._quick_commands._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
 	controller._quick_commands._process(0.0)
@@ -1243,7 +1091,7 @@ func test_paused_settings_load_failure_retains_source_palette_profile_and_focus(
 	assert_eq(saves.loaded, 1)
 	assert_eq(saves.writes, 0)
 	assert_true(saves.pending.is_empty())
-	assert_ne(controller._handle, old_handle, "Compensation reacquires the suspension through its owner")
+	assert_eq(controller._handle, old_handle, "Failure keeps the original suspension")
 	assert_eq(controller._captured_source, old_source)
 	assert_same(get_tree().current_scene, source)
 	assert_true(get_tree().paused)
@@ -1264,7 +1112,6 @@ func test_paused_settings_load_success_uses_destination_palette_without_changing
 		run_owner.handle.generation += 1
 		run_owner.dark_mode = false
 		router.title = Control.new()
-		router.title.scene_file_path = "res://scenes/main/MainGameScene.tscn"
 		get_tree().root.add_child(router.title)
 		get_tree().current_scene = router.title
 		source.hide()
@@ -1294,6 +1141,7 @@ func test_paused_settings_load_success_uses_destination_palette_without_changing
 	# Reopen at the new canonical session to prove projection reads its Dark fact,
 	# while the pending menu choice and persistent Profile remain unchanged.
 	router.source = router.title
+	_mount_caption(router.source)
 	if not await _open_pause(): return
 	controller.surface._activate(&"settings")
 	assert_eq(settings.get_content_host().get_palette_id(), &"after_hours")
@@ -1306,8 +1154,9 @@ func test_paused_quick_load_rejects_changes_inside_the_captured_source() -> void
 	var sheet: Control = controller.surface._host_confirmation
 	assert_not_null(sheet)
 	if sheet == null: return
-	controller._captured_source.session.run_id = "replacement"
-	controller._quick_commands._process(0.0)
+	assert_true(controller._captured_source.session.is_read_only())
+	run_owner.handle.run_id = "replacement"
+	controller._quick_commands._process(0.25)
 	assert_null(controller.surface._host_confirmation)
 	assert_true(saves.pending.is_empty())
 	assert_eq(saves.loaded, 0)

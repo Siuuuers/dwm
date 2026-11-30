@@ -3,18 +3,10 @@ extends "res://addons/gut/test.gd"
 const FIXTURE := preload("res://tests/support/RetainedFrozenContextFixture.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
-const RUN_TEST := preload("res://tests/unit/test_frozen_run_context.gd")
 const ENTRY := "dating.solo.priscilla.day2.pre_challenge"
 var _saved_schemas: Dictionary
 var _saved_ids: Dictionary
 var _fixture: RefCounted
-
-# Exercise the real _dating early-return path, followed by its real after_each.
-# No deliberate failed assertion is needed to simulate a refused context build.
-class RefusedDatingBuild:
-	extends "res://tests/unit/test_frozen_run_context.gd"
-	func _solo_fields(_phase: String) -> Dictionary:
-		return {}
 
 func before_each() -> void:
 	_saved_schemas = FROZEN._schemas
@@ -103,34 +95,3 @@ func test_failed_setup_and_reinstall_leave_cache_owner_unchanged() -> void:
 		_fixture.restore()
 		_assert_same_cache(schemas, ids)
 		_assert_current_scene_build()
-
-func test_dating_early_return_uses_real_suite_teardown() -> void:
-	FROZEN._schemas = {}
-	FROZEN._ids = {}
-	_assert_current_scene_build()
-	var schemas := FROZEN._schemas
-	var ids := FROZEN._ids
-	var suite: Node = autofree(RefusedDatingBuild.new())
-	suite.gut = gut
-	suite.before_each()
-	assert_true(suite._dating().is_empty(), "refused field build returns early")
-	assert_false(is_same(FROZEN._schemas, schemas), "fixture was installed before early return")
-	suite.after_each()
-	assert_null(suite._retained_contexts)
-	_assert_same_cache(schemas, ids)
-	_assert_current_scene_build()
-
-func test_historical_run_suite_restores_before_current_scene_in_same_process() -> void:
-	FROZEN._schemas = {}
-	FROZEN._ids = {}
-	_assert_current_scene_build()
-	var schemas := FROZEN._schemas
-	var ids := FROZEN._ids
-	var suite: Node = autofree(RUN_TEST.new())
-	suite.gut = gut
-	suite.before_each()
-	suite.test_saved_dating_binds_run_board_and_effect_but_keeps_original_branch_and_tier()
-	suite.after_each()
-	assert_null(suite._retained_contexts)
-	_assert_same_cache(schemas, ids)
-	_assert_current_scene_build()

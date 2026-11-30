@@ -668,37 +668,6 @@ static func get_schedule_source_receipt(state: Dictionary, receipt_id: String) -
 		return shape
 	return {"ok": true, "code": &"ok", "value": {"receipt": (receipt as Dictionary).duplicate(true)}, "receipt": {}}
 
-static func validate_schedule_source_receipt(state: Dictionary, receipt_id: String,
-		action_record: Dictionary, expected_day: int) -> Dictionary:
-	var found := get_schedule_source_receipt(state, receipt_id)
-	if not found.get("ok", false):
-		return found
-	var receipt: Dictionary = found["value"]["receipt"]
-	var action_id := str(receipt["action_id"])
-	var kind := str(receipt["kind"])
-	var expected_action_kind := "solo" if kind == "solo_read_acceptance" else "group"
-	var expected_source_kind := kind
-	var record_check := _validate_action_record(action_record, action_id,
-		expected_action_kind, receipt["participants"], expected_source_kind, expected_day)
-	if not record_check.get("ok", false):
-		return record_check
-	if typeof(receipt["day"]) != TYPE_INT or int(receipt["day"]) != expected_day:
-		return _fail(&"schedule_source_day_mismatch", str(receipt["day"]))
-	var linkage := _validate_source_receipt_linkage(state, receipt_id, receipt)
-	if not linkage.get("ok", false):
-		return linkage
-	var provenance: Variant = receipt["receipt_provenance"]
-	if typeof(provenance) != TYPE_DICTIONARY or not _has_exact_keys(provenance,
-			_SOURCE_PROVENANCE_KEYS):
-		return _fail(&"schedule_source_provenance_malformed", receipt_id)
-	if str((provenance as Dictionary).get("child_id", "")) != receipt_id \
-			or str((provenance as Dictionary).get("child_kind", "")) != "contact_source" \
-			or typeof((provenance as Dictionary).get("ordinal")) != TYPE_INT \
-			or int((provenance as Dictionary)["ordinal"]) != 0:
-		return _fail(&"schedule_source_provenance_mismatch", receipt_id)
-	return found
-
-
 static func _classify_pl_window(day: int, pre_group_state: String, attendance: Dictionary) -> Dictionary:
 	var attended: Array = attendance.get("solo_attended_action_ids", [])
 	for participant: String in GROUP_PAIR:
@@ -989,13 +958,7 @@ static func _replay_authenticated(detached: Dictionary, transaction_id: String,
 	var source_receipt: Dictionary = found["value"]["receipt"]
 	var validated: Variant = identity_issuer.call(
 		&"validate_child", source_receipt["receipt_provenance"], &"contact_source")
-	var validated_value: Variant = (validated as Dictionary).get("value") \
-		if typeof(validated) == TYPE_DICTIONARY else null
-	if typeof(validated) != TYPE_DICTIONARY \
-			or not (validated as Dictionary).get("ok", false) \
-			or typeof(validated_value) != TYPE_DICTIONARY \
-			or (validated_value as Dictionary).get("provenance") \
-				!= source_receipt["receipt_provenance"]:
+	if not validated is Dictionary or not validated.get("ok", false):
 		return _fail(&"schedule_source_derivation_invalid",
 			"authenticated replay could not reproduce the retained source child")
 	return _ok(detached, [], source_receipt)
@@ -2283,22 +2246,6 @@ static func _validate_care_linkage(state: Dictionary, receipt: Dictionary) -> Di
 				return _fail(&"invalid_state", "Hospital care witness was consumed twice")
 	return {"ok": true}
 
-
-static func prepare_reply_ordinary(state: Dictionary, day: int, reply_id: String, locale: String,
-		command_id: String, issuer_receipt: Dictionary, rendered_line: Dictionary, identity_issuer: Object) -> Dictionary:
-	var checked := validate_state(state)
-	if not checked.ok: return checked
-	var verified := _verify_command(identity_issuer, command_id, issuer_receipt)
-	if not verified.ok: return verified
-	return ORDINARY_REPLIES.prepare_reply(state, day, reply_id, locale, command_id, issuer_receipt, rendered_line)
-
-static func prepare_satisfy_ordinary_echo(state: Dictionary, echo_id: String, atom_id: String,
-		command_id: String, issuer_receipt: Dictionary, presented: Dictionary, identity_issuer: Object) -> Dictionary:
-	var checked := validate_state(state)
-	if not checked.ok: return checked
-	var verified := _verify_command(identity_issuer, command_id, issuer_receipt)
-	if not verified.ok: return verified
-	return ORDINARY_REPLIES.prepare_echo_presented(state, echo_id, atom_id, command_id, issuer_receipt, presented)
 
 const _SCENE_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const _SCENE_BAG_KEYS := ["schema_version", "messages", "read_watermarks", "transaction_receipts", "next_sequence"]

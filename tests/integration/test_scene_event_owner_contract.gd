@@ -133,7 +133,7 @@ func test_fatal_gate_blocks_even_previously_committed_duplicate() -> void:
 	assert_eq(port.dispatch(fixture.event_at(0)).code, &"APPLICATION_FATAL")
 	assert_eq(fixture.observable_state(), state)
 
-func test_proven_refusal_can_retry_without_prior_effect_and_outputs_are_detached() -> void:
+func test_proven_refusal_can_retry_without_prior_effect_and_publishes_read_only_result() -> void:
 	var fixture: RefCounted = FIXTURE.new()
 	fixture.refuse_next = true
 	var port: RefCounted = fixture.make_port()
@@ -142,7 +142,7 @@ func test_proven_refusal_can_retry_without_prior_effect_and_outputs_are_detached
 	assert_eq(fixture.observable_state(), state)
 	var outcome: Dictionary = port.dispatch(fixture.event_at(0))
 	assert_true(outcome.ok)
-	outcome.value.event_id = "TEST.corrupted.result"
+	assert_true(outcome.value.is_read_only())
 	assert_eq(port.dispatch(fixture.event_at(0)).value.event_id, "TEST.event.0")
 	assert_eq(fixture.effect_calls, 1)
 

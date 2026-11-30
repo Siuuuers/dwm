@@ -1,6 +1,6 @@
 extends "res://addons/gut/test.gd"
 
-const PLAN := preload("res://scripts/domain/run/ConditionHospitalPlan.gd")
+const PLAN := preload("res://tests/support/retained/ConditionHospitalPlan.gd")
 const RECEIPT_ID := "condition_hospital_resolution.fixture-1"
 const TX_ID := "transaction.condition-1"
 const CAUSAL_DAY := "causal-day-3"

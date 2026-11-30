@@ -158,6 +158,7 @@ func purchase(item_id: String, quantity: int) -> Dictionary:
 		"source_context": source.value,
 		"issuer_receipt": issued.value,
 	}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_pending_purchase)
 	return _retry_purchase()
 
 
@@ -168,15 +169,14 @@ func _retry_purchase() -> Dictionary:
 	var receipt: Dictionary = _pending_purchase.issuer_receipt
 	var committed: Variant = _game_state.call(&"commit_scene_shop_purchase",
 		str(_PUBLIC_TO_SOURCE.get(item_id, item_id)), int(_pending_purchase.quantity),
-		str(receipt.token), receipt.duplicate(),
-		_pending_purchase.source_context.duplicate(true))
+		str(receipt.token), receipt, _pending_purchase.source_context)
 	if not committed is Dictionary:
 		return _fail(&"shop_scene_commit_result_malformed")
 	if committed.get("ok", false):
-		_pending_purchase.clear()
+		_pending_purchase = {}
 		catalog_changed.emit()
 	elif committed.get("code") == &"scene_shop_source_changed":
-		_pending_purchase.clear()
+		_pending_purchase = {}
 	return committed
 
 

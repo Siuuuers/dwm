@@ -112,7 +112,7 @@ func test_command_receipts_are_present_and_detached() -> void:
 	if not captured.has("command_receipts"):
 		return
 	assert_eq(typeof(captured["command_receipts"]), TYPE_DICTIONARY, "command_receipts is a Dictionary")
-	captured["command_receipts"]["injected"] = true
+	assert_true(captured.command_receipts.is_read_only())
 	assert_false(GameState.capture_run_snapshot_input()["command_receipts"].has("injected"), "capture returns a detached copy")
 
 

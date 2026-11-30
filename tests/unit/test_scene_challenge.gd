@@ -25,6 +25,25 @@ func before_each() -> void:
 	assert_true(f.setup().ok)
 func after_each() -> void: f.dispose()
 
+func test_game_state_shares_each_published_board_and_detaches_restored_json_once() -> void:
+	assert_true(f.begin().ok)
+	assert_true(f.action("start").ok)
+	var game := preload("res://autoload/GameState.gd").new()
+	autofree(game)
+	var ready: Dictionary = f.owner._record
+	assert_true(game.store_dating_challenge_state(ready).ok)
+	assert_true(is_same(ready, game.capture_dating_challenge_state().value))
+	assert_true(f.action("flag", 0).ok)
+	assert_true(game.store_dating_challenge_state(f.owner._record).ok)
+	assert_eq(ready.envelope.shell.flagged_indices, [])
+	var restored := ready.duplicate(true)
+	game.route_context = {"active_dating_challenge": restored}
+	var shared: Dictionary = game.capture_dating_challenge_state().value
+	assert_true(is_same(shared, game.capture_dating_challenge_state().value))
+	assert_true(shared.envelope.shell.flagged_indices.is_read_only())
+	restored.envelope.shell.flagged_indices.append(2)
+	assert_eq(shared.envelope.shell.flagged_indices, [])
+
 func test_canonical_scene_registration_reuses_manifest_identity_through_authorization() -> void:
 	var selected: Dictionary = preload("res://scripts/narrative/DialogicEntryManifest.gd").scene_contract_tables()
 	assert_true(selected.ok, str(selected))
@@ -270,6 +289,8 @@ func test_same_owner_selected_absence_revokes_future_scene_and_restore_rollback_
 	var original: Dictionary = f.profile.get_profile_snapshot()
 	var run_backup: Dictionary = f.state.capture_restore_state().value.backup
 	var owner_backup: Dictionary = f.owner.capture_reconciliation_state().value
+	assert_true(owner_backup.is_read_only())
+	assert_same(owner_backup.record, f.owner.capture_reconciliation_state().value.record)
 	var checkpoints: int = f.authority.checkpoints.size()
 	selected.lifecycle.branch_id = "TEST.absent.same.owner"
 	assert_true(f.state.rollback_restore_silent(selected).ok)

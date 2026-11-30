@@ -55,12 +55,9 @@ class SceneOwner extends RefCounted:
 
 	func commit_scene_shop_purchase(source_id: String, quantity: int,
 			transaction_id: String, issuer_receipt: Dictionary, source_context: Dictionary) -> Dictionary:
-		commits.append([source_id, quantity, transaction_id, issuer_receipt.duplicate(true), source_context.duplicate(true)])
+		commits.append([source_id, quantity, transaction_id, issuer_receipt, source_context])
 		if source_context.scene_occurrence != occurrence:
 			return {"ok": false, "code": &"scene_shop_source_changed"}
-		source_context.scene_occurrence = "mutated-by-owner"
-		# Deliberately mutate the supplied receipt: the port must retain detached retry bytes.
-		issuer_receipt["token"] = "mutated-by-owner"
 		return {"ok": commit_ok, "code": &"ok" if commit_ok else &"checkpoint_write_failed"}
 
 
@@ -81,6 +78,9 @@ func test_scene_retry_keeps_issued_request_and_does_not_requote() -> void:
 	owner.commit_ok = true
 	assert_true(port.purchase("bookend_keepsake", 1).ok)
 	assert_eq(owner.commits[1], owner.commits[0])
+	assert_true(is_same(owner.commits[1][4], owner.commits[0][4]))
+	assert_true(owner.commits[0][4].identity.is_read_only())
+	assert_true(owner.commits[0][3].is_read_only())
 	assert_eq(owner.previews.size(), 1)
 	assert_eq(owner.source_captures, 1)
 	assert_eq(issuer.next, 1)

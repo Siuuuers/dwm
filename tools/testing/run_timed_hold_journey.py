@@ -19,7 +19,7 @@ import subprocess
 import sys
 from uuid import uuid4
 
-import run_cloud_journeys as cloud
+import cloud_journey_helpers as cloud
 
 
 SCRIPT = "res://tests/integration/verify_timed_hold_journey.gd"
@@ -201,7 +201,7 @@ def run() -> int:
         result["workflow"] = {key: os.environ.get(key, "") for key in
                               ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB", "GITHUB_SHA")}
         result["source_identity"] = {str(path.relative_to(repository)): identity(path) for path in (
-            Path(__file__).resolve(), repository / "tools/testing/run_cloud_journeys.py", repository / FIXTURE,
+            Path(__file__).resolve(), repository / "tools/testing/cloud_journey_helpers.py", repository / FIXTURE,
             repository / SCRIPT.removeprefix("res://"), repository / "addons/dialogic/Modules/Wait/event_wait.gd",
             repository / "scripts/narrative/DialogicRuntimeAdapter.gd",
             repository / "scripts/ui/witnessed/WitnessedCaptionLayer.gd")}

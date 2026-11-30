@@ -284,6 +284,8 @@ func test_semantic_restore_is_silent_and_rollback_preserves_exact_runtime() -> v
 	var plan: Dictionary = _manager.prepare_semantic_restore(snapshot, prepared_profile)
 	assert_true(plan.get("ok", false), str(plan))
 	var backup: Dictionary = _manager.capture_restore_state()["value"]
+	assert_true(backup.records.is_read_only())
+	assert_true(backup.records.music.is_read_only())
 	assert_true(_manager.apply_restore_silent(plan["value"]).get("ok", false))
 	assert_eq(_manager.get_semantic_audio_context(), snapshot)
 	assert_signal_not_emitted(_manager, "music_context_changed")

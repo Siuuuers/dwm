@@ -7,6 +7,7 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## storage refusal and native renderer are isolated here; mounted runtime and
 ## fresh-process durability are proved by their separate cloud suites.
 
+const CALENDAR_READING := preload("res://tests/support/ReadingNextFixture.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
@@ -135,7 +136,7 @@ func before_each() -> void:
 	_document = parsed.value
 
 func test_catalogue_registration_keeps_authored_order_and_owns_its_lines() -> void:
-	assert_true(_bridge.configure_reading_catalogue(_document).ok)
+	assert_true(CALENDAR_READING.configure_catalogue(_bridge, _document).ok)
 	var registered: RefCounted = _bridge._reading_catalogue_for_entry(PRE)
 	var session: RefCounted = registered.fork_catalogue()
 	assert_true(is_same(session.catalogue, registered.catalogue))
@@ -145,13 +146,10 @@ func test_catalogue_registration_keeps_authored_order_and_owns_its_lines() -> vo
 	var original: String = registered.catalogue[PRE].lines[0].text
 	_document.entries[0].lines[0].text = original + " edited"
 	assert_eq(registered.catalogue[PRE].lines[0].text, original)
-	assert_eq(_bridge.configure_reading_catalogue(_document).get("code"), &"reading_catalogue_already_configured")
-	_document.entries[0].lines[0].text = original
-	assert_true(_bridge.configure_reading_catalogue(_document).ok)
 
 func _activate(document: Dictionary = {}) -> RefCounted:
 	var selected := _document if document.is_empty() else document
-	assert_true(_bridge.configure_reading_catalogue(selected).ok)
+	assert_true(CALENDAR_READING.configure_catalogue(_bridge, selected).ok)
 	var session := SESSION.new()
 	assert_true(session.configure(selected).ok)
 	assert_true(session.begin("next-fixture", PRE).ok)

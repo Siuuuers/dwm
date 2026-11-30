@@ -63,7 +63,8 @@ func create_playable() -> void:
 	assert_true(board_plan.ok, str(board_plan))
 	if not board_plan.ok: return
 	assert_true(live_board.commit(board_plan.value.candidate).ok)
-	current.desktop.board = live_board.capture()
+	var desktop: Dictionary = current.desktop.merged({"board": live_board.capture()}, true)
+	current = current.merged({"desktop": desktop}, true)
 	var recorded: Dictionary = fixture.manager.record_stable_checkpoint({"active_app_id": null,
 		"audio_context": {}, "content_version": 1, "dialogic_checkpoint": checkpoint.value,
 		"route_id": "scene", "snapshot_input": current}, &"safe_marker")

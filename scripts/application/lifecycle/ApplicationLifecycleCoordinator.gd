@@ -42,8 +42,7 @@ func configure(source_owner: Object, dialogic: Object, input: Object, audio: Obj
 
 func bind_source(scene: Control, view: Node) -> Dictionary:
 	if _phase != &"Active": return _failure(&"pause_busy")
-	if scene == null or view == null or (not scene.has_method("get_presentation_projection") \
-		and not _source_owner.has_method("capture_scene_projection")):
+	if scene == null or view == null:
 		return _failure(&"invalid_pause_source")
 	for method: String in ["capture_pause_view", "cover_pause_view", "restore_pause_view"]:
 		if not view.has_method(method): return _failure(&"invalid_pause_source")
@@ -59,7 +58,7 @@ func request_pause(holder_id: StringName) -> Dictionary:
 	var captured := _capture_source()
 	if not captured.get("ok", false): return captured
 	var view: Object = _source_view.get_ref()
-	var source: Dictionary = captured.value.duplicate(true)
+	var source: Dictionary = captured.value
 	var anchor: Dictionary = view.capture_pause_view(source)
 	if not anchor.get("ok", false): return anchor
 	_generation += 1
@@ -138,18 +137,18 @@ func begin_restore_handoff(handle: Dictionary) -> Dictionary:
 	if _phase != &"Suspended" or handle != _handle: return _failure(&"invalid_suspension_handle")
 	if not _source_is_current(): return _failure(&"pause_source_changed")
 	var narrative: Object = _ports[1]
-	for method: String in ["begin_restore", "cancel_restore", "complete_restore"]:
+	for method: String in ["begin_pause_restore", "cancel_pause_restore", "complete_pause_restore"]:
 		if not narrative.has_method(method): return _failure(&"pause_load_unavailable")
 	var held: Dictionary = _router.begin_restore_publication_hold(handle)
 	if not held.get("ok", false): return held
-	var staged: Dictionary = narrative.begin_restore(handle)
+	var staged: Dictionary = narrative.begin_pause_restore(handle)
 	if not staged.get("ok", false):
 		_router.cancel_restore_publication_hold(handle)
 		return staged
 	var audio: Object = _ports[2]
 	var released: Dictionary = audio.resume(handle)
 	if not released.get("ok", false):
-		narrative.cancel_restore(handle)
+		narrative.cancel_pause_restore(handle)
 		_router.cancel_restore_publication_hold(handle)
 		return _recover(released)
 	_suspended.erase(audio)
@@ -162,7 +161,7 @@ func begin_restore_handoff(handle: Dictionary) -> Dictionary:
 func cancel_restore_handoff(handle: Dictionary) -> Dictionary:
 	if _phase != &"Restoring" or handle != _handle: return _failure(&"invalid_suspension_handle")
 	if not _source_is_current(): return _failure(&"pause_source_changed")
-	var cancelled: Dictionary = _ports[1].cancel_restore(handle)
+	var cancelled: Dictionary = _ports[1].cancel_pause_restore(handle)
 	if not cancelled.get("ok", false): return cancelled
 	cancelled = _router.cancel_restore_publication_hold(handle)
 	if not cancelled.get("ok", false): return _recover(cancelled)
@@ -188,7 +187,7 @@ func complete_restore_handoff(handle: Dictionary, trusted_load: bool = false) ->
 	if not trusted_load:
 		acquired = _gate.acquire(&"restore")
 		if not acquired.get("ok", false): return acquired
-	var restored: Dictionary = await _ports[1].complete_restore(handle)
+	var restored: Dictionary = await _ports[1].complete_pause_restore(handle)
 	if restored.get("ok", false):
 		destination = _source_owner.capture_restore_destination_session()
 		if not destination.get("ok", false) or destination.value != _restore_destination:
@@ -235,10 +234,7 @@ func _capture_source() -> Dictionary:
 	if not guarded.get("ok", false): return guarded
 	var source: Dictionary = _source_owner.capture_pause_source()
 	if not source.get("ok", false): return source
-	var command: Dictionary = _source_owner.capture_scene_projection(scene) if _source_owner.has_method("capture_scene_projection") else scene.get_presentation_projection()
-	for key: String in ["route_id", "timeline_id", "physical_token", "command_sha256", "completion_transaction_id"]:
-		if command.get(key) != source.value.get(key): return _failure(&"pause_source_mismatch")
-	if _router.get_current_route_id() != source.value.route_id:
+	if source.value.get("scene_id") != scene.get_instance_id() or source.value.route_id != _router.get_current_route_id():
 		return _failure(&"pause_source_mismatch")
 	return source
 

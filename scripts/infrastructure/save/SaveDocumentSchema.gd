@@ -65,7 +65,7 @@ static func admit_document(raw: Dictionary, expected_locator: Dictionary) -> Dic
 	var admitted := raw.duplicate()
 	admitted.current_snapshot = bundles.pop_front()
 	admitted.recovery_journal = bundles
-	var validated := validate(admitted)
+	var validated := _validate_document(admitted, [], false, {}, true)
 	if not validated.get("ok", false): return validated
 	var document: Dictionary = validated["value"]["candidate"]
 	if document.kind != expected_locator.kind or document.slot_id != expected_locator.slot_id:
@@ -155,7 +155,7 @@ static func _validate_outgoing_document_proofs(document: Dictionary, proven_jour
 	return validate_outgoing(document, proven_journal, profile)
 
 static func _validate_document(document: Dictionary, proven_journal: Array,
-		use_proven_journal: bool, profile: Dictionary = {}) -> Dictionary:
+		use_proven_journal: bool, profile: Dictionary = {}, owned_normalized: bool = false) -> Dictionary:
 	var type_guard := _validate_initial_types_before_normalization(document)
 	if not type_guard.ok: return type_guard
 	if use_proven_journal:
@@ -170,7 +170,7 @@ static func _validate_document(document: Dictionary, proven_journal: Array,
 			var display_time := normalize_optional_saved_time(document[key])
 			if not display_time.is_empty(): candidate[key] = display_time
 			continue
-		if key == "current_snapshot" or (use_proven_journal and key == "recovery_journal"):
+		if key == "current_snapshot" or ((use_proven_journal or owned_normalized) and key == "recovery_journal"):
 			candidate[key] = document[key]
 		else:
 			candidate[key] = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(document[key])
@@ -190,7 +190,7 @@ static func _validate_document(document: Dictionary, proven_journal: Array,
 		return _fail(&"invalid_document_shape", "current_snapshot must be an object")
 	tick = _profile_phase(profile, "outgoing_schema_shape_us", tick)
 	var current_bundle: Dictionary = candidate["current_snapshot"]
-	var bundle_result := _validate_bundle(current_bundle)
+	var bundle_result := _validate_bundle(current_bundle, {}, owned_normalized)
 	tick = _profile_phase(profile, "outgoing_schema_validate_current_us", tick)
 	if not bundle_result.get("ok", false):
 		return bundle_result
@@ -285,9 +285,9 @@ static func _profile_scene_journal_error(current: Dictionary, journal: Array,
 
 static func _profile_validate_scene_journal_bundle(raw: Dictionary,
 		profile: Dictionary, phase: String) -> Dictionary:
-	if profile.is_empty(): return _validate_bundle(raw)
+	if profile.is_empty(): return _validate_bundle(raw, {}, true)
 	var started := Time.get_ticks_usec()
-	var checked := _validate_bundle(raw)
+	var checked := _validate_bundle(raw, {}, true)
 	var elapsed := Time.get_ticks_usec() - started
 	var records: Array = profile[phase + "_journal_entries"]
 	var record := _profile_bundle_labels(raw)
@@ -370,7 +370,7 @@ static func _validate_discriminators(kind: String, slot_id: Variant, save_reason
 			if save_reason not in AUTOSAVE_REASONS: return "unknown autosave reason: " + save_reason
 	return ""
 
-static func _validate_bundle(bundle: Dictionary, proven_snapshot: Dictionary = {}) -> Dictionary:
+static func _validate_bundle(bundle: Dictionary, proven_snapshot: Dictionary = {}, owned_normalized: bool = false) -> Dictionary:
 	var keys: Array = bundle.keys()
 	keys.sort()
 	if keys != ["checkpoint_kind", "snapshot"]:
@@ -381,7 +381,7 @@ static func _validate_bundle(bundle: Dictionary, proven_snapshot: Dictionary = {
 		return _fail(&"invalid_bundle_shape", "snapshot must be an object")
 	if not proven_snapshot.is_empty() and is_same(bundle.snapshot, proven_snapshot):
 		return {"ok": true, "code": &"ok", "value": {"candidate": proven_snapshot}}
-	var snapshot := RUN_SNAPSHOT_SCHEMA.validate(bundle["snapshot"])
+	var snapshot := RUN_SNAPSHOT_SCHEMA.validate(bundle["snapshot"], owned_normalized)
 	if not snapshot.get("ok", false):
 		return snapshot
 	return {"ok": true, "code": &"ok", "value": {"candidate": snapshot["value"]["candidate"]}}

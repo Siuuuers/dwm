@@ -61,8 +61,11 @@ func before_each() -> void:
 
 func test_async_native_proof_requires_exact_operation_and_actual_frontier() -> void:
 	assert_true(bridge.stage_scene_reading_restore(checkpoint, "restore.current").ok)
+	assert_true(bridge._scene_restore.checkpoint.reading_session.frontier.is_read_only())
 	var backup: Dictionary = bridge.capture_restore_state().value.backup
-	backup.reading_pending.reading_session.frontier.line_id = "edited backup"
+	assert_same(backup.reading_pending, bridge._scene_restore.checkpoint)
+	assert_same(backup.scene_restore.checkpoint, backup.reading_pending)
+	assert_true(backup.is_read_only())
 	assert_eq(bridge._scene_restore.checkpoint.reading_session.frontier, checkpoint.reading_session.frontier)
 	assert_eq(native.starts, 0)
 	assert_false(bridge.validate_scene_activation("restore.current").ok)
@@ -116,9 +119,7 @@ func test_silent_rollback_removes_activation_permission() -> void:
 
 func test_participant_holds_native_until_completion_and_subscribes_before_sync_start() -> void:
 	var participant := PARTICIPANT.new(bridge)
-	# Explicit protocol injection only: complete saved-Run admission has separate tests.
-	participant._prepared_scene_checkpoint = checkpoint.duplicate(true)
-	var plan := checkpoint.duplicate(true)
+	var plan: Dictionary = participant.prepare_scene_load({"narrative_checkpoint": checkpoint}).value.narrative_plan
 	plan["route_ready_token"] = {"TEST": true}
 	plan["scene_restore_operation_id"] = "restore.current"
 	assert_true(participant.apply_silent(plan).ok)
@@ -148,12 +149,11 @@ func test_participant_holds_native_until_completion_and_subscribes_before_sync_s
 
 func test_participant_rejects_changed_checkpoint_or_missing_private_operation() -> void:
 	var participant := PARTICIPANT.new(bridge)
-	participant._prepared_scene_checkpoint = checkpoint.duplicate(true)
-	var plan := checkpoint.duplicate(true)
+	var plan: Dictionary = participant.prepare_scene_load({"narrative_checkpoint": checkpoint}).value.narrative_plan
 	plan["route_ready_token"] = {}
 	assert_false(participant.apply_silent(plan).ok)
 	plan["scene_restore_operation_id"] = "restore.current"
-	plan.transaction_id = "TEST.forged"
+	plan.checkpoint = checkpoint.merged({"transaction_id": "TEST.forged"}, true)
 	assert_false(participant.apply_silent(plan).ok)
 	assert_eq(native.starts, 0)
 

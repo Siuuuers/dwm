@@ -3,7 +3,6 @@ extends Node
 const _SCENE_PATHS := {
 	"menu": "res://scenes/menu/MenuScene.tscn",
 	"gallery": "res://scenes/menu/GalleryScene.tscn",
-	"main": "res://scenes/main/MainGameScene.tscn",
 }
 
 var _current_scene_id: String = ""

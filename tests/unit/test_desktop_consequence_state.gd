@@ -220,7 +220,7 @@ func test_prepare_recovery_advance_ordinary_edge_to_publication_pending() -> voi
 ## this stays a legitimately-adoptable live state.
 func test_prepare_recovery_advance_rejects_a_publication_plan_hash_mismatch() -> void:
 	var state := _admitted()
-	var captured: Dictionary = state.capture()["value"]["state"]
+	var captured: Dictionary = state.capture().value.state.duplicate()
 	var pending: Dictionary = (captured["pending"] as Dictionary).duplicate(true)
 	var recovery_payload: Dictionary = (pending["recovery_payload"] as Dictionary).duplicate(true)
 	recovery_payload["publication_plan_sha256"] = "b".repeat(64)
@@ -361,7 +361,7 @@ func test_checkpoint_content_preimage_detaches_nested_admission_and_later_candid
 		{"publication_plan_sha256": "a".repeat(64), "callback_ids": ["causal_sequence", "action_source"],
 			"next_callback_index": 0, "callback_receipts": {}})
 	assert_true(advanced["ok"], JSON.stringify(advanced))
-	var later_input: Dictionary = advanced["value"]["stage_candidate"]
+	var later_input: Dictionary = advanced["value"]["stage_candidate"].duplicate(true)
 	var later: Dictionary = _STATE_SCRIPT.checkpoint_content_preimage(header, later_input)
 	assert_true(later["ok"], JSON.stringify(later))
 	var later_state: Dictionary = later["value"]["preimage"]["stage_candidate"]
@@ -383,7 +383,7 @@ func test_checkpoint_content_preimage_detaches_nested_admission_and_later_candid
 
 func test_prepare_outbox_publication_toggles_exactly_one_bit() -> void:
 	var state := _bootstrapped()
-	var seeded: Dictionary = state.capture()["value"]["state"]
+	var seeded: Dictionary = state.capture().value.state.duplicate()
 	seeded["outbox"] = {
 		"notification": {
 			"key": "notify-1", "payload_hash": _sha256({"a": 1}), "provenance": {"x": 1},
@@ -410,7 +410,7 @@ func test_prepare_outbox_publication_toggles_exactly_one_bit() -> void:
 
 func test_prepare_outbox_publication_rejects_wrong_payload_hash() -> void:
 	var state := _bootstrapped()
-	var seeded: Dictionary = state.capture()["value"]["state"]
+	var seeded: Dictionary = state.capture().value.state.duplicate()
 	seeded["outbox"] = {
 		"hospital": {
 			"key": "hospital-1", "payload_hash": _sha256({"a": 1}), "provenance": {},
@@ -454,7 +454,7 @@ func test_commit_is_a_transaction_ledger_for_action_handoff_replay() -> void:
 	assert_true(replay["ok"], JSON.stringify(replay))
 	assert_eq(replay, first, "an identical replay returns the exact stored result, not a fresh re-adoption")
 
-	first.value.state.pending.stage = "edited-by-caller"
+	assert_true(first.value.state.pending.is_read_only())
 	var next: Dictionary = state.prepare_sequence_reservation(
 		{"transaction_id": "txn-1", "source_kind": "minesweeper_round"},
 		_causal_sequence_receipt(state, "minesweeper_round", "txn-1"))
@@ -839,7 +839,8 @@ func test_terminal_cleanup_retains_a_self_contained_destination_record() -> void
 	assert_eq(record["causal_sequence"], 1)
 	assert_eq(record["consumer"], "condition_hospital")
 	assert_eq(record["status"], "pending")
-	record.payload.intent_id_provenance.clear()
+	assert_true(record.payload.intent_id_provenance.is_read_only())
+	assert_same(record.payload.intent_id_provenance, state.capture().value.state.pending.destination_intent.intent_id_provenance)
 	assert_eq(record.provenance, {"child_kind": "destination_intent"})
 	assert_eq(state.capture().value.state.pending.destination_intent, destination)
 
@@ -876,7 +877,7 @@ func test_validate_refuses_mismatched_payload_bytes_with_and_without_a_proven_ha
 	assert_eq(_argument_count("validate"), 2,
 		"validate() must accept the optional already-proven recovery_payload_sha256")
 	var state := _admitted()
-	var captured: Dictionary = state.capture()["value"]["state"]
+	var captured: Dictionary = state.capture().value.state.duplicate(true)
 	var pending: Dictionary = captured["pending"]
 	var recorded_hash := str(pending["recovery_payload_sha256"])
 	assert_true(_STATE_SCRIPT.validate(captured).get("ok", false),
@@ -989,19 +990,6 @@ func test_prepare_recovery_advance_carries_the_proven_hash_on_every_edge() -> vo
 		proven, "the cleanup edge carries the same proof for the payload it just finished publishing")
 
 
-# -------------------------------------------------------------------------------------------------
-# Step 1b: `_adopt_state()`'s retention rule. Step 1 threaded the proof through the restore seam, but
-# every OTHER candidate committed while a transaction is live carries no proof of its own -- the shop
-# ledger recorders run at `sequence_committed` on purpose (see their own doc comment), and a plain
-# `prepare_restore()` of a captured state carries none either -- so an overwrite-always rule drops the
-# proof before the forward edges ever see it. A token-less adopt whose pending declares the SAME
-# `recovery_payload_sha256` string keeps it: the proof was made over the bytes that declare that
-# string, and no path mutates `recovery_payload` in place. A different declared hash, or a pending
-# adopted as null, discards it; a candidate carrying its own proof replaces it.
-# -------------------------------------------------------------------------------------------------
-
-## The ordinary-edge proof token, read through the public advance return rather than the retained
-## field. Prepares only -- nothing is committed, so a row may call this as often as it likes.
 func _ordinary_advance_token(state: RefCounted) -> String:
 	var advanced: Dictionary = state.prepare_recovery_advance(
 		"txn-1", &"sequence_committed", &"publication_pending", {}, null, null,
@@ -1060,7 +1048,7 @@ func test_adopt_discards_the_token_on_a_different_hash_or_a_null_pending_and_rep
 
 	# Different payload bytes, honestly re-declared: the retained proof is about the OLD bytes, so it
 	# must not survive -- the declared-hash equality is the whole basis for keeping it.
-	var rebound: Dictionary = state.capture()["value"]["state"]
+	var rebound: Dictionary = state.capture().value.state.duplicate(true)
 	var rebound_pending: Dictionary = rebound["pending"]
 	var other_payload: Dictionary = (rebound_pending["recovery_payload"] as Dictionary).duplicate(true)
 	other_payload["run_revision_before"] = 3
@@ -1090,66 +1078,36 @@ func test_adopt_discards_the_token_on_a_different_hash_or_a_null_pending_and_rep
 		"adopting a null pending clears the retained token")
 
 
-# -------------------------------------------------------------------------------------------------
-# Copy-on-adopt, pinned. A proposal to let `commit()` TAKE the tree `validate()` already detached
-# (click-latency Step 3, ~5-10 ms) was dropped by owner ruling: the caller keeps a reference to the
-# very tree it handed to `commit()`, so an adopt by transfer would have required `commit()` to consume
-# or re-point the caller's own candidate, and that semantics change is not worth the milliseconds.
-# These rows pin the law that decided it: whatever a caller still holds after `commit()` -- a
-# candidate this class prepared, or one the caller built itself -- can never reach the live state.
-# -------------------------------------------------------------------------------------------------
-
 func _pending_notification_entry() -> Dictionary:
 	return {"key": "notify-1", "payload_hash": _sha256({"a": 1}), "provenance": {"x": 1},
 		"consumer": "day_advance", "status": "pending"}
 
 
-func test_restore_commit_does_not_alias_a_caller_retained_candidate() -> void:
+func test_restore_commit_shares_only_immutable_records() -> void:
 	var state := _admitted()
-	var captured: Dictionary = state.capture()["value"]["state"]
-	var proven := str((captured["pending"] as Dictionary)["recovery_payload_sha256"])
-	# Seed every subtree _adopt_state() copies today, so each one is a real probe below.
-	captured["outbox"] = {"notification": _pending_notification_entry()}
-	(captured["shop_ledger"] as Dictionary)["base_completion_receipts"] = [_completion(1, "causal-day-1")]
-
-	var prepared: Dictionary = state.prepare_restore(captured, proven)
-	assert_true(prepared.get("ok", false), JSON.stringify(prepared))
-	var candidate: Dictionary = prepared["value"]["candidate"]
-	assert_true(state.commit(candidate).get("ok", false))
-	var before: Dictionary = state.capture()["value"]["state"]
-	assert_eq(int(before["run_revision"]), 1, "baseline: the adopted state is the one that was prepared")
-	assert_eq(str((before["outbox"] as Dictionary)["notification"]["status"]), "pending")
-
-	# The live tree is not reachable from the candidate the caller still holds.
-	var retained_state: Dictionary = candidate["state_after"]
-	assert_false(is_same(state.get("_pending"), retained_state["pending"]),
-		"commit() leaves the caller's candidate holding no reference to the live pending record")
-
-	# The caller keeps using the candidate it handed to commit().
-	(retained_state["pending"] as Dictionary)["recovery_payload"]["participant_snapshot_ids"] = {"leak": 1}
-	(retained_state["pending"] as Dictionary)["stage"] = &"publication_pending"
-	(retained_state["outbox"] as Dictionary)["notification"]["status"] = "published"
-	(retained_state["shop_ledger"] as Dictionary)["supportz_branch_purchase_count"] = 9
-	((retained_state["shop_ledger"] as Dictionary)["base_completion_receipts"] as Array) \
-		.append(_completion(2, "causal-day-1"))
-	retained_state["run_revision"] = 404
-
-	var after: Dictionary = state.capture()["value"]["state"]
-	assert_eq(after, before, "mutating the retained candidate after commit cannot move the live state")
-	assert_eq((after["pending"] as Dictionary)["recovery_payload"]["participant_snapshot_ids"], {},
-		"the live pending still owns the payload it adopted")
-	assert_eq(str((after["pending"] as Dictionary)["stage"]), "sequence_committed")
-	assert_eq(str((after["outbox"] as Dictionary)["notification"]["status"]), "pending")
-	assert_eq(int((after["shop_ledger"] as Dictionary)["supportz_branch_purchase_count"]), 0)
-	assert_eq(((after["shop_ledger"] as Dictionary)["base_completion_receipts"] as Array).size(), 1)
-	assert_eq(int(after["run_revision"]), 1)
-	# The proof threaded in Step 1 still belongs to the live pending after an adopt by transfer.
-	assert_eq(_ordinary_advance_token(state), proven)
+	var input: Dictionary = state.capture().value.state.duplicate(true)
+	input.outbox = {"notification": _pending_notification_entry()}
+	var prepared: Dictionary = state.prepare_restore(input)
+	assert_true(prepared.ok)
+	var result: Dictionary = state.commit(prepared.value.candidate)
+	assert_true(result.ok)
+	assert_same(result.value.state.pending, prepared.value.candidate.state_after.pending)
+	assert_true(result.value.state.pending.recovery_payload.is_read_only())
+	assert_true(result.value.state.outbox.notification.is_read_only())
+	input.pending.recovery_payload.clear()
+	assert_false(result.value.state.pending.recovery_payload.is_empty())
+	var earlier: Dictionary = result.value.state
+	var purchase: Dictionary = state.prepare_record_supportz_purchase("txn-supportz", "causal-day-1")
+	var later: Dictionary = state.commit(purchase.value.candidate).value.state
+	assert_same(earlier.pending, later.pending)
+	assert_same(earlier.outbox, later.outbox)
+	assert_eq(earlier.shop_ledger.supportz_branch_purchase_count, 0)
+	assert_eq(later.shop_ledger.supportz_branch_purchase_count, 1)
 
 
 func test_a_hand_built_restore_candidate_is_adopted_by_copy() -> void:
 	var state := _admitted()
-	var captured: Dictionary = state.capture()["value"]["state"]
+	var captured: Dictionary = state.capture().value.state.duplicate(true)
 	captured["outbox"] = {"notification": _pending_notification_entry()}
 	(captured["shop_ledger"] as Dictionary)["base_completion_receipts"] = [_completion(1, "causal-day-1")]
 

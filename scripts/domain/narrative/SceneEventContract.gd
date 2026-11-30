@@ -226,7 +226,7 @@ static func _inspect_scene_shape(envelope: Variant) -> Dictionary:
 	if not envelope.issuer_receipt is Dictionary or envelope.issuer_receipt.get("token") != envelope.command_id:
 		return _fail(&"event_issuer_invalid")
 	if not _scene_payload(envelope.kind, envelope.payload): return _fail(&"event_payload_invalid")
-	var semantic: Dictionary = envelope.duplicate(true)
+	var semantic: Dictionary = envelope.duplicate()
 	semantic.erase("playback_token")
 	var encoded: Dictionary = WRITER.stringify(semantic)
 	if not encoded.get("ok", false): return _fail(&"event_not_canonical")
@@ -421,7 +421,10 @@ static func bundle_fingerprint(bundle: Variant) -> Dictionary:
 
 static func inspect_scene(envelope: Variant, bundle: Variant) -> Dictionary:
 	var context := _inspect_scene_context(envelope, bundle)
-	return context.inspection if context.ok else context
+	if not context.ok: return context
+	var inspection: Dictionary = context.inspection
+	inspection.value.semantic = inspection.value.semantic.duplicate(true)
+	return inspection
 
 static func _inspect_scene_context(envelope: Variant, bundle: Variant) -> Dictionary:
 	var shaped := _inspect_scene_versioned_shape(envelope)
@@ -482,11 +485,16 @@ static func _scene_completion_request_inspected(envelope: Dictionary, anchor: Di
 static func make_scene_receipt(envelope: Dictionary, anchor: Dictionary, result: Dictionary, bundle: Dictionary) -> Dictionary:
 	var context := _inspect_scene_context(envelope, bundle)
 	if not context.ok: return context
-	return _make_scene_receipt_from_context(envelope, anchor, result, context)
+	var validated := _validate_scene_receipt_material(envelope, anchor, result, context)
+	if not validated.ok: return validated
+	var checked: Dictionary = context.inspection.value
+	return {"ok": true, "value": {"transaction_id": envelope.command_id, "request_fingerprint": checked.digest,
+		"kind": "scene_event", "source_id": envelope.source.scene_occurrence, "scene_event": {
+			"schema_version": 2, "semantic": checked.semantic.duplicate(true), "registration_fingerprint": checked.registration_fingerprint,
+			"reading_anchor": anchor.duplicate(), "result": result.duplicate(true)}}}
 
-static func _make_scene_receipt_from_context(envelope: Dictionary, anchor: Dictionary,
+static func _validate_scene_receipt_material(envelope: Dictionary, anchor: Dictionary,
 		result: Dictionary, context: Dictionary) -> Dictionary:
-	var checked: Dictionary = context.inspection
 	var registered: Dictionary = context.registered
 	if not _valid_anchor(anchor, envelope.source): return _fail(&"event_anchor_invalid")
 	if anchor.line_id != registered.value.markers[envelope.event_id].marker.after_line_id:
@@ -494,14 +502,11 @@ static func _make_scene_receipt_from_context(envelope: Dictionary, anchor: Dicti
 	var validated := _validate_scene_result_inspected(envelope, result, registered)
 	if not validated.ok: return validated
 	if result.kind == "scene_transition_accepted":
-		var request := _scene_completion_request_inspected(envelope, anchor, checked, registered)
+		var request := _scene_completion_request_inspected(envelope, anchor, context.inspection, registered)
 		if not request.ok: return request
 		if not _completion_matches(envelope.issuer_receipt, request.value, result.resolution_receipt):
 			return _fail(&"scene_completion_mismatch")
-	return {"ok": true, "value": {"transaction_id": envelope.command_id, "request_fingerprint": checked.value.digest,
-		"kind": "scene_event", "source_id": envelope.source.scene_occurrence, "scene_event": {
-			"schema_version": 2, "semantic": checked.value.semantic, "registration_fingerprint": checked.value.registration_fingerprint,
-			"reading_anchor": anchor.duplicate(), "result": result.duplicate(true)}}}
+	return {"ok": true}
 
 static func validate_scene_result(envelope: Dictionary, result: Variant, bundle: Dictionary) -> Dictionary:
 	var context := _inspect_scene_context(envelope, bundle)
@@ -760,9 +765,11 @@ static func _validate_scene_receipts_registered(receipts: Dictionary, bundle: Di
 		if not shaped.ok: return shaped
 		var context := _bind_scene_context(envelope, shaped, registered)
 		if not context.ok: return context
-		var rebuilt := _make_scene_receipt_from_context(envelope, saved.reading_anchor, saved.result, context)
-		if not rebuilt.ok: return rebuilt
-		if not _equal(receipt, rebuilt.value): return _fail(&"scene_receipt_mismatch")
+		var validated := _validate_scene_receipt_material(envelope, saved.reading_anchor, saved.result, context)
+		if not validated.ok: return validated
+		if command != envelope.command_id or receipt.source_id != envelope.source.scene_occurrence \
+				or receipt.request_fingerprint != shaped.value.digest or saved.registration_fingerprint != registered.value.fingerprint:
+			return _fail(&"scene_receipt_mismatch")
 		var issued: Dictionary = issuer.call(&"verify_issued", envelope.issuer_receipt, &"transaction_id")
 		if not issued.get("ok", false): return issued
 		if saved.result.kind == "scene_transition_accepted":
@@ -926,7 +933,7 @@ static func make_scene_admission(identity: Dictionary, root_issuer_receipt: Dict
 	if not identity_ok.ok: return identity_ok
 	var registered := validate_bundle_structure(bundle)
 	if not registered.ok: return registered
-	return _make_scene_admission_registered(identity, root_issuer_receipt, target_id,
+	return _make_scene_admission_registered(identity_ok.value, root_issuer_receipt, target_id,
 		source_checkpoint, trigger_command_id, return_to, registered, issuer)
 
 
@@ -949,7 +956,7 @@ static func _validate_scene_admission_identity(identity: Dictionary,
 	if not causal.get("ok", false): return causal
 	var allocated := _scene_admission_identity_proof(identity, issuer)
 	if not allocated.ok: return allocated
-	return {"ok": true}
+	return {"ok": true, "value": identity.merged({"causal_day_instance_issuer_receipt": causal.value.receipt}, true)}
 
 
 static func _make_scene_admission_registered(identity: Dictionary, root_issuer_receipt: Dictionary,
@@ -960,9 +967,11 @@ static func _make_scene_admission_registered(identity: Dictionary, root_issuer_r
 	if target.kind not in ["scene", "contact"]: return _fail(&"scene_admission_invalid")
 	var result := {"kind": "scene_admitted", "occurrence_id": root_issuer_receipt.token,
 		"entry_id": target.entry_id, "target_id": target_id, "source_checkpoint": source_checkpoint.duplicate(),
-		"trigger_command_id": trigger_command_id, "return_to": _scene_detach(return_to)}
+		"trigger_command_id": trigger_command_id, "return_to": return_to}
 	var valid := _validate_scene_admission_registered(result, registered)
 	if not valid.ok: return valid
+	if return_to != null:
+		result.return_to = return_to.merged({"source_checkpoint": return_to.source_checkpoint.duplicate()}, true)
 	var request := {"schema_version": 2, "kind": "scene_admission",
 		"source_identity": identity, "registration_fingerprint": registered.value.fingerprint,
 		"issuer_receipt": root_issuer_receipt, "target_id": target_id,
@@ -979,7 +988,7 @@ static func _make_scene_admission_registered(identity: Dictionary, root_issuer_r
 	return {"ok": true, "value": {"transaction_id": root_issuer_receipt.token,
 		"request_fingerprint": fingerprint, "kind": "scene_admission", "source_id": root_issuer_receipt.token,
 		"scene_admission": {"schema_version": 2, "registration_fingerprint": registered.value.fingerprint,
-			"source_identity": identity.duplicate(true), "issuer_receipt": root_issuer_receipt.duplicate(),
+			"source_identity": identity, "issuer_receipt": root_issuer_receipt.duplicate(),
 			"provenance": child.value.provenance, "result": result}}}
 
 
@@ -1022,7 +1031,8 @@ static func _prepare_scene_initial_admission_registered(allocation_candidate: Di
 	if target.kind != "scene": return _fail(&"scene_initial_target_invalid")
 	var identity := {}
 	for key: String in ["run_id", "branch_id", "desktop_timeline_generation", "causal_day_instance", "causal_day_instance_issuer_receipt"]:
-		identity[key] = _scene_detach(allocation_candidate[key])
+		identity[key] = allocation_candidate[key]
+	identity.causal_day_instance_issuer_receipt = identity.causal_day_instance_issuer_receipt.duplicate()
 	var root: Dictionary = allocation_candidate.request.transaction_issuer_receipt
 	var request := {"schema_version": 3, "kind": "scene_initial_admission",
 		"registration_fingerprint": registered.value.fingerprint, "source_identity": identity,
@@ -1153,10 +1163,6 @@ static func _validate_committed_initial_admission(receipt: Dictionary, registere
 	if not _equal(root.value.get("allocation_receipts", {}).get(receipt.transaction_id), proof.allocation_candidate):
 		return _fail(&"scene_initial_allocation_uncommitted")
 	return validated
-
-
-static func _scene_detach(value: Variant) -> Variant:
-	return value.duplicate(true) if value is Dictionary or value is Array else value
 
 
 static func _scene_admission_identity_proof(identity: Dictionary, issuer: Object) -> Dictionary:
@@ -1309,8 +1315,8 @@ static func make_scene_shop_purchase(identity: Dictionary, root_issuer_receipt: 
 	if not child.get("ok", false): return child
 	return {"ok": true, "value": {"transaction_id": root_issuer_receipt.token,
 		"request_fingerprint": fingerprint, "kind": "scene_shop_purchase", "source_id": source_id,
-		"scene_shop_purchase": {"schema_version": 1, "source_identity": identity.duplicate(true),
-			"issuer_receipt": root_issuer_receipt.duplicate(), "purchase": purchase.duplicate(true),
+		"scene_shop_purchase": {"schema_version": 1, "source_identity": identity.merged({"causal_day_instance_issuer_receipt": causal.value.receipt}, true),
+			"issuer_receipt": root_issuer_receipt.duplicate(), "purchase": purchase.merged({"effect_ids": purchase.effect_ids.duplicate()}, true),
 			"provenance": child.value.provenance}}}
 
 static func validate_scene_shop_purchase(receipt: Dictionary, issuer: Object) -> Dictionary:
@@ -1375,8 +1381,8 @@ static func make_scene_round_completion(identity: Dictionary, root_issuer_receip
 	if not child.get("ok", false): return child
 	return {"ok": true, "value": {"transaction_id": root_issuer_receipt.token,
 		"request_fingerprint": fingerprint, "kind": "scene_round_completion", "source_id": source_id,
-		"scene_round_completion": {"schema_version": 1, "source_identity": identity.duplicate(true),
-			"issuer_receipt": root_issuer_receipt.duplicate(), "completion": completion.duplicate(true),
+		"scene_round_completion": {"schema_version": 1, "source_identity": identity.merged({"causal_day_instance_issuer_receipt": causal.value.receipt}, true),
+			"issuer_receipt": root_issuer_receipt.duplicate(), "completion": completion.merged({"board_identity": completion.board_identity.duplicate()}, true),
 			"provenance": child.value.provenance}}}
 
 static func validate_scene_round_completion(receipt: Dictionary, issuer: Object) -> Dictionary:
