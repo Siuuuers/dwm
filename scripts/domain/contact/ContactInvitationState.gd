@@ -2434,7 +2434,8 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 		registration_sha256: String, issuer: Object, preparing: bool = false) -> Dictionary:
 	var verified := _s_verify(receipt.context, receipt.transaction_id, receipt.command_issuer_receipt, registration_sha256, issuer)
 	if not verified.get("ok", false): return verified
-	if receipt.context.contacts_sha256 != _s_hash(state) or not receipt.result is Dictionary:
+	# Replay already selected this receipt by the current candidate's hash.
+	if not receipt.result is Dictionary or (preparing and receipt.context.contacts_sha256 != _s_hash(state)):
 		return _s_fail("scene_contact_context_stale")
 	var candidate := state.duplicate(true) if preparing else state
 	var result := {}
@@ -2494,13 +2495,16 @@ static func _s_apply(state: Dictionary, receipt: Dictionary, definitions: Dictio
 	for prior: Dictionary in candidate.transaction_receipts.values():
 		for fact: String in source_facts:
 			if prior.source_fact_ids.has(fact): return _s_fail("scene_contact_fact_multiply_owned")
-	var actual := receipt.merged({"result": result, "source_fact_ids": source_facts}, true)
-	if not preparing and not _s_equal(actual, receipt): return _s_fail("scene_contact_result_mismatch")
+	if not preparing and (not _s_equal(result, receipt.result) or not _s_equal(source_facts, receipt.source_fact_ids)):
+		return _s_fail("scene_contact_result_mismatch")
 	for message: Dictionary in batch:
 		candidate.messages[message.friend_id].append(message)
 		candidate.next_sequence += 1
-	candidate.transaction_receipts[command] = actual
-	return _ok(candidate, batch, actual.duplicate(true)) if preparing else {"ok": true}
+	if preparing:
+		receipt.result = result
+		receipt.source_fact_ids = source_facts
+	candidate.transaction_receipts[command] = receipt
+	return _ok(candidate, batch, receipt.duplicate(true)) if preparing else {"ok": true}
 
 static func validate_scene_facts(state: Dictionary, source_fact_ids: Array,
 		registration_sha256: String, identity_issuer: Object) -> Dictionary:

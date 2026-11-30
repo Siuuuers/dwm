@@ -26,15 +26,6 @@ func prepare(input: Dictionary) -> Dictionary:
 		return _fail(&"forced_prepare_failure")
 	return {"ok": true, "code": &"ok", "value": {"plan": {"id": _id, "input": input.duplicate(true)}}}
 
-func prepare_new_run(run_id: String) -> Dictionary:
-	_log.record(_id, "prepare_new_run")
-	if _fail_at == &"prepare_new_run":
-		return _fail(&"forced_prepare_new_run_failure")
-	return {"ok": true, "code": &"ok", "value": {
-		"snapshot_input": {"run_id": run_id},
-		"run_plan": {"snapshot_input": {"run_id": run_id}},
-	}}
-
 func capture() -> Dictionary:
 	_log.record(_id, "capture")
 	if _fail_at == &"capture":

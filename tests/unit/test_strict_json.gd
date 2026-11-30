@@ -83,9 +83,9 @@ func test_schema_files_are_strict_json_and_validate_closed_objects() -> void:
 	var parsed: Dictionary = _strict.call(&"parse_object", schema_text)
 	assert_true(parsed.get("ok", false), str(parsed))
 	var valid := {"schema_version": 1, "locale": "en", "messages": []}
-	assert_true(_schema_validator.call(&"validate", valid, parsed["value"]).get("ok", false))
+	assert_true(_schema_validator.call(&"check", valid, parsed["value"]).get("ok", false))
 	valid["unknown"] = true
-	assert_false(_schema_validator.call(&"validate", valid, parsed["value"]).get("ok", true))
+	assert_false(_schema_validator.call(&"check", valid, parsed["value"]).get("ok", true))
 
 
 func test_ascii_span_accepts_every_safe_printable_character_in_keys_and_values() -> void:

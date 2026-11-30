@@ -1127,7 +1127,7 @@ func _ordinary_pause_continue_prelude(game: Node, bootstrap: Node, owner: Node,
 		"contacts": game.contacts.duplicate(true), "followups": game.get_pending_day7_followups(),
 		"echoes": game.get_pending_ordinary_echoes()}
 	var events := {"acknowledged": 0, "advanced": 0}
-	surface.card_acknowledged.connect(func(_seen: Dictionary, _result: Dictionary) -> void:
+	surface.card_acknowledged.connect(func(_seen: Dictionary) -> void:
 		events.acknowledged += 1)
 	surface.advance_requested.connect(func(_seen: Dictionary) -> void:
 		events.advanced += 1)

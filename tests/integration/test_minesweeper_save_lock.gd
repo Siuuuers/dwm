@@ -1,17 +1,13 @@
 extends "res://addons/gut/test.gd"
 
 const TEMPORARY_STORAGE := preload("res://tests/support/TemporaryStorage.gd")
-# Step 2.5 (dwm-p2r.9 Plan 06 Task 2): the board lock is SILENT.
-#
-# These tests drive the real SaveManager, real CheckpointJournal, real SaveManagerCheckpointPort
-# and real SaveManagerMinesweeperPort. Only the GameState side is a fake, so the whole durable
-# save/lock path under test is production code.
+# The calendar board fixture still exercises SaveManager and its journal-backed checkpoint port.
 
 const SAVE_MANAGER_PATH := "res://autoload/SaveManager.gd"
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const CHECKPOINT_PORT := preload("res://scripts/application/run/SaveManagerCheckpointPort.gd")
-const SAVE_PORT := preload("res://scripts/application/minesweeper/SaveManagerMinesweeperPort.gd")
-const COORDINATOR := preload("res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd")
+const SAVE_PORT := preload("res://tests/support/retained/SaveManagerMinesweeperPort.gd")
+const COORDINATOR := preload("res://tests/support/retained/MinesweeperRoundCoordinator.gd")
 const FAKE_STATE := preload("res://tests/support/FakeMinesweeperStatePort.gd")
 const FAKE_GATE := preload("res://tests/support/FakeApplicationMutationGate.gd")
 var _fixture := preload("res://tests/support/SceneRunSaveFixture.gd").new()
@@ -111,7 +107,7 @@ func test_production_save_port_delegates_only_the_board_lock_owner() -> void:
 	assert_false(save_port.owns_board_lock())
 	assert_false(manager.call(&"is_save_locked"))
 	var source := FileAccess.get_file_as_string(
-		"res://scripts/application/minesweeper/SaveManagerMinesweeperPort.gd")
+		"res://tests/support/retained/SaveManagerMinesweeperPort.gd")
 	for foreign: String in ["scene_transition", "restore", "new_run"]:
 		assert_false(source.contains(foreign),
 			"the board adapter names no other lock owner: " + foreign)

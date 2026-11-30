@@ -124,7 +124,7 @@ func test_recover_interrupted_authored_day2() -> void:
 	assert_eq(float(_ready_observation.visible_ratio), 1.0)
 	assert_eq(_ready_observation.ledger, reading.ledger, "Load allocates no publication")
 	assert_eq(bridge.capture_reading_checkpoint(false).value, checkpoint, "logical control and pending traversal survive exactly")
-	assert_eq(bridge._runtime_adapter.capture_scene_control_position(bridge._reading_session).value, reading)
+	assert_eq(bridge._runtime_adapter.scene_control_position_view(bridge._reading_session).value, reading)
 	var restored: Dictionary = game.capture_run_snapshot_input()
 	assert_eq(restored.lifecycle.run_id, source.lifecycle.run_id)
 	assert_eq(restored.lifecycle.branch_id, source.lifecycle.branch_id, "selected Load preserves the saved branch")

@@ -13,7 +13,6 @@ class FakeOwner extends RefCounted:
 	var log: RefCounted
 	var id: String
 	var fail_at: StringName = &""
-	var received_pair_witnessed_forms: Variant = null
 	var received_audio_profile: Dictionary = {}
 	func _init(owner_id: String, call_log: RefCounted) -> void:
 		id = owner_id
@@ -24,19 +23,6 @@ class FakeOwner extends RefCounted:
 		if fail_at == StringName(method):
 			return {"ok": false, "code": &"forced_owner_failure", "message": method}
 		return {}
-	func prepare_new_run_snapshot_input(run_id: String, branch_id: String, desktop_timeline_generation: int,
-			causal_day_instance: String, causal_day_instance_issuer_receipt: Dictionary, dark_mode: bool,
-			pair_witnessed_forms: Variant = null) -> Dictionary:
-		_r("prepare_new_run_snapshot_input")
-		received_pair_witnessed_forms = pair_witnessed_forms
-		var g := _guard("prepare_new_run_snapshot_input")
-		if not g.is_empty(): return g
-		return {"ok": true, "value": {"snapshot_input": {"lifecycle": {
-			"run_id": run_id, "dark_mode": dark_mode, "day": 1, "branch_id": branch_id,
-			"desktop_timeline_generation": desktop_timeline_generation,
-			"causal_day_instance": causal_day_instance,
-			"causal_day_instance_issuer_receipt": causal_day_instance_issuer_receipt,
-		}}}}
 	func prepare_profile_document(candidate: Dictionary) -> Dictionary:
 		_r("prepare_profile_document")
 		var guarded := _guard("prepare_profile_document")
@@ -108,19 +94,6 @@ func test_run_participant_prepare_and_delegation() -> void:
 	snapshot.gameplay.money = 20
 	assert_eq(prepared.value.run_plan.snapshot.gameplay.money, 10)
 	assert_false(participant.prepare({}).get("ok", true), "missing snapshot rejects")
-	var receipt := {"receipt_id": "issuer_receipt.fixture-causal-day-b", "purpose": "causal_day_instance",
-		"namespace": "fixturenamespace", "counter": 1, "token": "causal-day-b", "numeric_value": null}
-	var new_run: Dictionary = participant.prepare_new_run("run-b", "branch-b", 0, "causal-day-b", receipt, true)
-	assert_true(new_run["ok"], JSON.stringify(new_run))
-	assert_eq(new_run["value"]["snapshot_input"]["lifecycle"]["run_id"], "run-b")
-	assert_eq(new_run["value"]["snapshot_input"]["lifecycle"]["dark_mode"], true)
-	new_run.value.snapshot_input.lifecycle.run_id = "edited"
-	assert_eq(new_run.value.run_plan.snapshot_input.lifecycle.run_id, "run-b")
-	assert_eq(owner.received_pair_witnessed_forms, [], "Omitted public argument forwards the participant default.")
-	var witnessed_forms := ["ambiguous_dark", "love_sweet"]
-	var witnessed_run: Dictionary = participant.prepare_new_run("run-c", "branch-c", 0, "causal-day-b", receipt, true, witnessed_forms)
-	assert_true(witnessed_run["ok"], JSON.stringify(witnessed_run))
-	assert_eq(owner.received_pair_witnessed_forms, witnessed_forms, "Previously witnessed pair forms reach the new-run owner unchanged.")
 	assert_eq(participant.apply_continuation_remap("tx", {"branch": "next"}, {"branch": "prior"}),
 		{"ok": true, "value": {"transaction": "tx", "allocation": {"branch": "next"}, "source": {"branch": "prior"}}})
 	assert_true(participant.capture()["ok"])
@@ -128,7 +101,7 @@ func test_run_participant_prepare_and_delegation() -> void:
 	assert_true(participant.rollback_silent({})["ok"])
 	assert_true(participant.finalize()["ok"])
 	assert_eq(log.for_participant("run"), [
-		"validate_scene_event_snapshot", "prepare_new_run_snapshot_input", "prepare_new_run_snapshot_input",
+		"validate_scene_event_snapshot",
 		"apply_continuation_remap_silent", "capture_restore_state",
 		"apply_restore_silent", "rollback_restore_silent", "finalize_restore",
 	])

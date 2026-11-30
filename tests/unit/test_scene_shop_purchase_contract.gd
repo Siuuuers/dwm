@@ -42,8 +42,6 @@ func test_purchase_authenticates_quote_detaches_inputs_and_has_no_authored_ordin
 	assert_true(before.ok, str(before))
 	assert_true(after.ok, str(after))
 	if not before.ok or not after.ok: return
-	assert_eq(after.value.occurrences, before.value.occurrences)
-	assert_eq(after.value.commands, before.value.commands)
 	made.value.scene_shop_purchase.purchase.unit_price = 99
 	assert_eq(purchase.unit_price, 7)
 	assert_false(CONTRACT.validate_scene_shop_purchase(made.value, fixture.issuer).ok)

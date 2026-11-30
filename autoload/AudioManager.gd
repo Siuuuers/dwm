@@ -4,6 +4,7 @@ const PLAYBACK_PORT := preload("res://scripts/audio/AudioPlaybackPort.gd")
 const SETTINGS_TRANSACTIONS := preload("res://scripts/settings/SettingsOutputTransactions.gd")
 const VOLUME_SILENCE_THRESHOLD := 0.0001
 const SILENCE_DB := -80.0
+const EMPTY_SETTINGS := {}
 const CHANNELS := {
 	&"master": {"bus": &"Master", "volume": &"preferences.audio.master_volume", "muted": &"preferences.audio.master_muted"},
 	&"music": {"bus": &"Music", "volume": &"preferences.audio.music_volume", "muted": &"preferences.audio.music_muted"},
@@ -42,7 +43,7 @@ var _semantic := {
 }
 var _records := {&"music": {}, &"ambience": {}}
 var _active_players := {&"music": &"MusicA", &"ambience": &"AmbienceA"}
-var _settings := {}
+var _settings := EMPTY_SETTINGS
 var _scene_streams: Dictionary = {}
 var _pool_play_sequence := {&"SFX": {}, &"UI": {}, &"Voice": {}}
 var _play_sequence := 0
@@ -328,7 +329,7 @@ func apply_profile_preferences(changed_path: StringName = &"") -> Dictionary:
 		_settings_transactions.invalidate_preview()
 		changed_path = &""
 	if changed_path != &"" and not String(changed_path).begins_with("preferences.audio."):
-		return {"ok": true, "code": &"ok", "value": _settings.duplicate(true), "receipt": {}, "unchanged": true}
+		return {"ok": true, "code": &"ok", "value": _settings, "receipt": {}, "unchanged": true}
 	var audio := {}
 	for key: String in AUDIO_DEFAULTS:
 		audio[key] = _profile.get_preference(StringName("preferences.audio."+key),AUDIO_DEFAULTS[key])
@@ -339,8 +340,8 @@ func apply_profile_preferences(changed_path: StringName = &"") -> Dictionary:
 		return applied
 	_settings = candidate
 	if audio_settings_applied.has_connections():
-		audio_settings_applied.emit(_settings.duplicate(true))
-	return {"ok": true, "code": &"ok", "value": _settings.duplicate(true), "receipt": {}}
+		audio_settings_applied.emit(_settings)
+	return {"ok": true, "code": &"ok", "value": _settings, "receipt": {}}
 
 
 func prepare_semantic_restore(snapshot: Dictionary, prepared_profile: Dictionary) -> Dictionary:
@@ -533,7 +534,7 @@ func capture_restore_state() -> Dictionary:
 	if not captured.get("ok", false):
 		return captured
 	return {"ok": true, "code": &"ok", "value": {
-		"snapshot": get_semantic_audio_context(), "settings": _settings.duplicate(true),
+		"snapshot": get_semantic_audio_context(), "settings": _settings,
 		"runtime": captured["value"],
 		"records": _records.duplicate(true), "active_players": _active_players.duplicate(),
 	}, "receipt": {}}
@@ -597,7 +598,7 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 		failure["fatal"] = true
 		return failure
 	_semantic = source["snapshot"].duplicate(true)
-	_settings = source["settings"].duplicate(true)
+	_settings = source["settings"]
 	_records = source["records"].duplicate(true)
 	_active_players = source["active_players"].duplicate()
 	_restore_backup = {}
@@ -869,9 +870,12 @@ func _validate_snapshot(snapshot: Dictionary) -> Dictionary:
 func _settings_from_audio(audio: Dictionary) -> Dictionary:
 	var result := {}
 	for channel_id in CHANNELS:
-		result[channel_id] = {"volume":audio[String(channel_id)+"_volume"],"muted":audio[String(channel_id)+"_muted"]}
+		var channel := {"volume":audio[String(channel_id)+"_volume"],"muted":audio[String(channel_id)+"_muted"]}
+		channel.make_read_only()
+		result[channel_id] = channel
 	result[&"mute_when_inactive"] = audio.mute_when_inactive
 	result[&"output_mode"] = audio.output_mode
+	result.make_read_only()
 	return result
 
 
@@ -895,8 +899,8 @@ func _valid_prepared_audio(audio: Dictionary) -> bool:
 func _warn_missing(semantic_id: String) -> Dictionary:
 	var result := _failure(&"missing_audio")
 	result["semantic_id"] = semantic_id
-	if audio_warning.has_connections():
-		audio_warning.emit(result.duplicate(true))
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
+	audio_warning.emit(result)
 	return result
 
 

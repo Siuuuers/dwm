@@ -21,11 +21,14 @@ func test_current_versions_do_not_migrate_legacy_saves() -> void:
 
 func test_scene_recovery_requires_the_exact_proof_family() -> void:
 	var raw := [{"checkpoint_kind": "line", "snapshot": {"checkpoint_id": "run:1"}}]
-	assert_eq(SAVE._scene_proof_error(raw, raw.duplicate(true)), "")
+	var composed := []
+	assert_eq(SAVE._compose_proven_journal(raw, raw, composed), "")
+	assert_eq(composed, raw)
+	assert_false(is_same(composed[0].snapshot, raw[0].snapshot))
 	var substituted := raw.duplicate(true)
 	substituted[0].snapshot.checkpoint_id = "run:2"
-	assert_ne(SAVE._scene_proof_error(raw, substituted), "")
-	assert_ne(SAVE._scene_proof_error(raw, []), "")
+	assert_ne(SAVE._compose_proven_journal(raw, substituted, []), "")
+	assert_ne(SAVE._compose_proven_journal(raw, [], []), "")
 
 func test_scene_admissions_do_not_claim_effect_or_variable_application() -> void:
 	var receipt := {"kind": "scene_admission"}

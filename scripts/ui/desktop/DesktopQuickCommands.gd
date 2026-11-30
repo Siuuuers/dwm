@@ -120,7 +120,7 @@ func _request(action: String) -> void:
 		_return_semantic = app._saved_focus
 	var prepared: Dictionary = _port.prepare_quick_action(action)
 	_in_operation = false
-	last_result = prepared.duplicate(true)
+	last_result = EDGE.action_outcome(prepared)
 	if not _admitted() or _source_snapshot() != _source:
 		if prepared.get("ok", false): _port.cancel_action(str(prepared.value.token))
 		return
@@ -142,7 +142,7 @@ func _request(action: String) -> void:
 	_in_operation = true
 	var result: Dictionary = _port.commit_action(token)
 	_in_operation = false
-	last_result = result.duplicate(true)
+	last_result = EDGE.action_outcome(result)
 	if not is_inside_tree() or not _base_admitted() or _source_snapshot() != _source: return
 	if result.get("ok", false):
 		edge.clear_status()
@@ -162,7 +162,7 @@ func _confirm_load() -> void:
 	_in_operation = true
 	var result: Dictionary = _port.commit_action(token)
 	_in_operation = false
-	last_result = result.duplicate(true)
+	last_result = EDGE.action_outcome(result)
 	if result.get("ok", false) or not is_inside_tree() or not _base_admitted(): return
 	_restore_focus()
 	var now: Dictionary = _port.get_quick_capability("load")

@@ -1,11 +1,6 @@
 class_name JsonSchemaValidator
 extends RefCounted
 
-static func validate(value: Variant, schema: Dictionary) -> Dictionary:
-	var result := check(value, schema)
-	if result.ok: result.value = value.duplicate(true) if value is Dictionary or value is Array else value
-	return result
-
 static func check(value: Variant, schema: Dictionary) -> Dictionary:
 	var errors: Array[Dictionary] = []
 	_validate_at(value, schema, "$", errors, schema, {})

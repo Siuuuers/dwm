@@ -122,7 +122,7 @@ func configure(storage: Object, namespace_source: Object) -> Dictionary:
 
 func load_or_create() -> Dictionary:
 	_log(&"load_or_create", null)
-	return {"ok": true, "value": _document(true)}
+	return {"ok": true, "value": _document()}
 
 
 ## Mints the next receipt and advances the counter before returning, per plan line 535: "Issuance
@@ -237,7 +237,7 @@ func commit_causal_day_advance(candidate: Dictionary) -> Dictionary:
 ## detachment").
 func capture() -> Dictionary:
 	_log(&"capture", null)
-	return {"ok": true, "value": _document(true)}
+	return {"ok": true, "value": _document()}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -320,7 +320,7 @@ static func sha256_hex(text: String) -> String:
 # Internals
 # ---------------------------------------------------------------------------------------------
 
-func _document(detached: bool) -> Dictionary:
+func _document() -> Dictionary:
 	var document := {
 		"schema_version": ROOT_SCHEMA_VERSION,
 		"namespace": namespace_hex,
@@ -329,7 +329,9 @@ func _document(detached: bool) -> Dictionary:
 		"allocation_receipts": allocation_receipts,
 		"day_advance_allocation_receipts": day_advance_allocation_receipts,
 	}
-	return document.duplicate(true) if detached else document
+	var snapshot := document.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(snapshot)
+	return snapshot
 
 
 func _armed_or_unarmed(method: StringName, argument: Dictionary) -> Dictionary:

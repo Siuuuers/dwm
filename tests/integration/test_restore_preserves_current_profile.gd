@@ -14,7 +14,7 @@ func _fixture() -> Dictionary:
 	var profile := PROFILE.new()
 	add_child_autofree(profile)
 	assert_true(profile.initialize(STORAGE.new("restore-preserves-current-profile", files)).get("ok", false))
-	var candidate: Dictionary = profile.make_profile_draft()
+	var candidate: Dictionary = profile.get_profile_snapshot().duplicate(true)
 	candidate.preferences.language.primary_locale_id = "zh_HK"
 	candidate.preferences.accessibility.text_size = 150
 	candidate.preferences.accessibility.font_style = "readable"

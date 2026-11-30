@@ -13,3 +13,9 @@ static func get_entry(entry_id: String, locale: String = "") -> Dictionary:
 		result.value.path = "res://tests/fixtures/dialogic/gallery_collection.dtl"
 		result.value.label = entry_id
 	return result
+
+static func collection(bridge: Node) -> Dictionary:
+	var replay: Dictionary = bridge._reached_replay
+	if not replay.has("caption_ledger"): return {"ok": false}
+	return {"ok": true, "value": {"signature_id": replay.signature_id,
+		"playback_token": replay.token, "captions": replay.collected_captions.duplicate()}}

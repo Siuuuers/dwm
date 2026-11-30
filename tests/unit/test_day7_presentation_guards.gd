@@ -4,21 +4,15 @@ const BOARD := preload("res://scripts/application/minesweeper/GameStateDesktopBo
 const SHOP := preload("res://tests/support/retained/GameStateMinesweeperShopPort.gd")
 const CONTACTS := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 const FOLLOWUPS := preload("res://scripts/domain/contact/Day7FollowupState.gd")
-const PRESENTATION := preload("res://scripts/application/contact/ContactsPresentationPort.gd")
-const CATALOG := preload("res://scripts/application/contact/ProvisionalCorrespondenceCatalog.gd")
 
 class State extends RefCounted:
 	var pending := true
 	var guard_calls := 0
-	var day := 7
 	var contacts: Dictionary = CONTACTS.make_defaults()
-	var missed_invitations: Array = []
 	func require_day7_presentations_complete() -> Dictionary:
 		guard_calls += 1
 		return {"ok": false, "code": &"day7_presentations_pending"} if pending else {"ok": true}
 	func get_stat(_id: String) -> int: return 10
-	func get_contact_view(friend: String) -> Dictionary:
-		return CONTACTS.get_contact_view(contacts, friend, day)
 
 class Dependencies extends RefCounted:
 	var mutations := 0
@@ -35,12 +29,6 @@ class Dependencies extends RefCounted:
 	func record_before_emit(_a: Dictionary) -> Dictionary:
 		mutations += 1
 		return {}
-	func request_open_contact(_friend: String, _guard: Callable) -> Dictionary:
-		mutations += 1
-		return {"ok": false}
-	func request_reply_invitation(_friend: String) -> Dictionary:
-		mutations += 1
-		return {"ok": false}
 
 func test_stale_board_commands_require_presentations_before_any_board_work() -> void:
 	var state := State.new()
@@ -92,38 +80,3 @@ func test_due_query_is_finite_sorted_detached_and_uses_existing_acknowledged_rea
 	assert_eq(FOLLOWUPS.pending_day7_followups(state).size(), 1)
 	state.read_watermarks.priscilla = 8
 	assert_true(FOLLOWUPS.pending_day7_followups(state).is_empty())
-
-func test_cards_reuse_hospital_reactions_and_never_acknowledge_from_projection() -> void:
-	var state := State.new()
-	state.contacts.messages.priscilla = [_message("priscilla", 2)]
-	state.contacts.messages.lavinia = [_message("lavinia", 1, "judge")]
-	state.missed_invitations = [{"friend_id": "priscilla", "day": 6,
-		"missed_reason": "hospital", "hospital_miss_receipt_id": "h"}]
-	var dependency := Dependencies.new()
-	var port := PRESENTATION.new()
-	assert_true(port.configure(state, dependency, CATALOG.build()).ok)
-	var before := state.contacts.duplicate(true)
-	var result: Dictionary = port.get_day7_followup_cards("en", "zh-CN")
-	assert_true(result.ok, str(result))
-	if not result.ok: return
-	var cards: Array = result.value.cards
-	assert_eq(cards.size(), 2)
-	assert_eq(cards[0].friend_id, "lavinia")
-	assert_eq(cards[1].entries.size(), 3)
-	assert_true(cards[1].entries[1].outgoing)
-	assert_true(cards[1].entries[1].texts.en.contains("hospital"))
-	assert_eq(state.contacts, before)
-	assert_eq(dependency.mutations, 0)
-	state.day = 6
-	assert_true(port.get_day7_followup_cards().value.cards.is_empty())
-
-func test_missing_card_translation_refuses_without_acknowledging_any_parent_message() -> void:
-	var state := State.new()
-	state.contacts.messages.priscilla = [_message("priscilla", 1)]
-	var catalog := CATALOG.build()
-	catalog["missed_question:priscilla:day7"].texts.erase("zh-CN")
-	var port := PRESENTATION.new()
-	assert_true(port.configure(state, Dependencies.new(), catalog).ok)
-	var before := state.contacts.duplicate(true)
-	assert_eq(port.get_day7_followup_cards("en", "zh-CN").code, &"contact_translation_unavailable")
-	assert_eq(state.contacts, before)

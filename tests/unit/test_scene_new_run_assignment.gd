@@ -12,7 +12,7 @@ func _fixture() -> Dictionary:
 	var storage := STORAGE.new("TEST.scene.assignment", ops)
 	var profile: Node = autofree(PROFILE.new())
 	assert_true(profile.initialize(storage).ok)
-	var candidate: Dictionary = profile.make_profile_draft()
+	var candidate: Dictionary = profile.get_profile_snapshot().duplicate(true)
 	candidate.preferences.dark_mode = {"available": true, "next_run_enabled": true}
 	assert_true(profile.commit_prepared_profile(candidate).ok)
 	var gate := GATE.new()
@@ -83,7 +83,7 @@ func test_whole_ledger_refuses_forks_cycles_missing_predecessors_hashes_and_dupl
 
 func test_standalone_generic_commit_and_silent_adoption_cannot_persist_scene_assignment() -> void:
 	var f := _fixture()
-	var candidate: Dictionary = f.profile.make_profile_draft()
+	var candidate: Dictionary = f.profile.get_profile_snapshot().duplicate(true)
 	var receipt: Dictionary = DRAW.prepare_scene_assignment(candidate.pair_deck_draws, "run-a", "create-a", 0).value
 	candidate.pair_deck_draws["run-a"] = receipt
 	assert_false(f.profile.prepare_pair_deck_draw("run-a", receipt).ok)

@@ -316,11 +316,6 @@ static func valid_scene_frame(frame: Dictionary, occurrence_id: String, entry_id
 		and fields.occurrence_id == occurrence_id and fields.admission_receipt_id is String \
 		and not fields.admission_receipt_id.strip_edges().is_empty() and FROZEN._primitive(frame)
 
-static func resolve_scene_frame(frames: Dictionary, occurrence_id: String, entry_id: String) -> Dictionary:
-	var frame := _scene_frame_view(frames, occurrence_id, entry_id)
-	if frame.ok: frame.value = frame.value.duplicate(true)
-	return frame
-
 static func _scene_frame_view(frames: Dictionary, occurrence_id: String, entry_id: String) -> Dictionary:
 	var key := scene_frame_key(occurrence_id, entry_id)
 	if key.is_empty() or not frames.has(key):

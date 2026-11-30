@@ -23,9 +23,9 @@ class PreparationState:
 		var inspected := _SCENE_EVENT.inspect_scene(candidate, bundle)
 		return {"ok": true, "value": bundle.duplicate(true)} if inspected.ok else inspected
 	func capture_run_snapshot_input() -> Dictionary:
-		var result := input.duplicate(true)
-		result["command_receipts"] = _command_receipts.duplicate(true)
-		return result
+		return _scene_snapshot_view({}).duplicate(true)
+	func _scene_snapshot_view(_contacts: Dictionary) -> Dictionary:
+		return input.merged({"command_receipts": _command_receipts}, true)
 
 class ReadingProof:
 	extends RefCounted

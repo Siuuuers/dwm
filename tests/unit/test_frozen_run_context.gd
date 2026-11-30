@@ -42,7 +42,7 @@ func _solo_fields(phase: String) -> Dictionary:
 	if phase == "post_challenge":
 		fields.merge({"attempt_id": "fixture:board", "board_result": "cleared", "perfect_reasons": [],
 			"relationship_outcome": "loved", "effect_receipt_id": "actual:effect"})
-		var schema := FROZEN.schema_for_entry(fields.entry_id)
+		var schema := FROZEN.schema_view(fields.entry_id)
 		assert_true(schema.get("ok", false), "retained dating schema: " + str(schema))
 		if not schema.get("ok", false): return {}
 		if schema.value.fields.has("progression_window_result"):

@@ -44,7 +44,7 @@ func _assert_current_scene_build() -> void:
 	var result := FROZEN.build(entry_id, {"entry_id": entry_id, "entry_role": "scene",
 		"occurrence_id": "test:isolation", "admission_receipt_id": "test:isolation"})
 	assert_true(result.get("ok", false), "current scene builds after teardown: " + str(result))
-	assert_false(FROZEN.schema_for_entry(ENTRY).get("ok", false),
+	assert_false(FROZEN.schema_view(ENTRY).get("ok", false),
 		"retained dating schema must not leak into current scene registration")
 
 func test_empty_cache_identity_restored_before_lazy_current_scene_load() -> void:
@@ -53,7 +53,7 @@ func test_empty_cache_identity_restored_before_lazy_current_scene_load() -> void
 	FROZEN._schemas = schemas
 	FROZEN._ids = ids
 	assert_true(_fixture.install([ENTRY]).get("ok", false))
-	assert_true(FROZEN.schema_for_entry(ENTRY).get("ok", false))
+	assert_true(FROZEN.schema_view(ENTRY).get("ok", false))
 	_fixture.restore()
 	_assert_same_cache(schemas, ids)
 	assert_true(schemas.is_empty())
@@ -67,9 +67,7 @@ func test_populated_cache_identity_and_contents_restored() -> void:
 	var schemas := FROZEN._schemas
 	var ids := FROZEN._ids
 	var entry_id: String = schemas.keys()[0]
-	var exposed := FROZEN.schema_for_entry(entry_id)
-	exposed.value.fields.clear()
-	assert_false(FROZEN.schema_for_entry(entry_id).value.fields.is_empty())
+	assert_same(FROZEN.schema_view(entry_id).value, schemas[entry_id])
 	var before_schemas := schemas.duplicate(true)
 	var before_ids := ids.duplicate(true)
 	assert_true(_fixture.install([ENTRY]).get("ok", false))

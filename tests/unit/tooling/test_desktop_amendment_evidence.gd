@@ -361,9 +361,9 @@ func test_both_schemas_floor_the_red_green_record_count_at_the_frozen_log_set_si
 ## same silent-pass shape as the bug it is here to close.
 func test_the_repository_schema_validator_actually_enforces_min_items() -> void:
 	var schema := {"type": "array", "minItems": 2}
-	assert_false(SCHEMA_VALIDATOR.validate([] as Array, schema).get("ok", false), "empty")
-	assert_false(SCHEMA_VALIDATOR.validate([1] as Array, schema).get("ok", false), "one short")
-	assert_true(SCHEMA_VALIDATOR.validate([1, 2] as Array, schema).get("ok", false), "at the floor")
+	assert_false(SCHEMA_VALIDATOR.check([] as Array, schema).get("ok", false), "empty")
+	assert_false(SCHEMA_VALIDATOR.check([1] as Array, schema).get("ok", false), "one short")
+	assert_true(SCHEMA_VALIDATOR.check([1, 2] as Array, schema).get("ok", false), "at the floor")
 
 
 func test_both_schemas_reject_an_empty_red_green_record_set() -> void:

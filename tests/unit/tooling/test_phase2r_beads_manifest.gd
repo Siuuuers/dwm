@@ -17,7 +17,7 @@ const HISTORICAL_INDEX_RECORDS := [
 func test_real_phase2r_manifest_conforms_to_its_schema() -> void:
 	var manifest := _read_strict_object(MANIFEST_PATH)
 	var schema := _read_strict_object(SCHEMA_PATH)
-	var result: Dictionary = JSON_SCHEMA_VALIDATOR.validate(manifest, schema)
+	var result: Dictionary = JSON_SCHEMA_VALIDATOR.check(manifest, schema)
 	assert_true(result.get("ok", false), str(result))
 
 func test_every_contract_plan_path_is_a_real_regular_repository_file() -> void:

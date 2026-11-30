@@ -267,7 +267,7 @@ func test_phase_admission_freezes_only_available_facts_and_restores_one_ordered_
 	assert_true(loaded.restore(checkpoint, POST).ok)
 	assert_eq(loaded.capture(post_frontier).value, checkpoint)
 	assert_eq(loaded.project(post_frontier).value, history.value)
-	assert_eq(loaded.current_caption_variant(POST, post_frontier), restored.current_caption_variant(POST, post_frontier))
+	assert_eq(loaded.current_caption_variant_view(POST, post_frontier), restored.current_caption_variant_view(POST, post_frontier))
 
 func test_next_queries_the_selected_variant_and_never_substitutes_a_coarse_visit() -> void:
 	var sweet := _activate("next-sweet", "sweet", true)
@@ -301,14 +301,14 @@ func test_next_queries_the_selected_variant_and_never_substitutes_a_coarse_visit
 	var loaded := _session()
 	assert_true(loaded.restore(destination.value, POST).ok)
 	assert_eq(loaded.project(destination.value.frontier).value.captions.back().text, programme.value.lines[1].text)
-	assert_eq(loaded.current_caption_variant(POST, destination.value.frontier).value, selected)
+	assert_eq(loaded.current_caption_variant_view(POST, destination.value.frontier).value, selected)
 
 func test_restore_rejects_known_alternate_signature_and_frame_mismatch_without_replacing_state() -> void:
 	var sweet := _activate("restore-sweet")
 	var saved: Dictionary = sweet.capture(_native.publication).value
 	var sweet_frontier := _native.publication.duplicate(true)
 	var dark := _activate("restore-dark", "dark")
-	var alternate: Dictionary = dark.current_caption_variant(PRE, _native.publication).value
+	var alternate: Dictionary = dark.current_caption_variant_view(PRE, _native.publication).value
 	var before: Dictionary = dark.capture(_native.publication).value
 	var retained_frontier := _native.publication.duplicate(true)
 	var forged := saved.duplicate(true)

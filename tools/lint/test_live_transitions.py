@@ -105,7 +105,7 @@ class LiveTransitionDependencies(unittest.TestCase):
             (SESSION, '_fork_scene_live', 'reader.restore(saved, entry)'),
             (SESSION, '_fork_scene_transition', 'ledger.restore_snapshot(saved)'),
             (SESSION, 'prepare_scene_next', '_validate_scene_base(saved, entry)'),
-            (SESSION, 'prepare_scene_control_continuation', 'reader.restore_player(saved, entry)'),
+            (SESSION, 'scene_control_continuation_view', 'reader.restore_player(saved, entry)'),
             (PROFILE, 'stage_caption_history', '_commit_profile_candidate(candidate)'),
             (PROFILE, 'stage_caption_history', 'flush_reading_history()'),
             (PROFILE, 'stage_caption_history', '_storage.write_text(document)'),

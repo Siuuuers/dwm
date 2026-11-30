@@ -24,7 +24,7 @@ func test_direct_scene_sheets_save_and_load_without_pause_menu() -> void:
 	if not _ok(fixture.game.configure_desktop_snapshot_provider(_capture_desktop_inputs)): return
 	fixture.pause._services["backup_capture"] = Callable(self, "_capture_scene_inputs")
 	if not _ok(fixture.manager.configure_backup_capture_provider(
-		Callable(fixture.pause, "capture_backup_checkpoint_inputs"), Callable(),
+		Callable(fixture.pause, "capture_backup_checkpoint_inputs"),
 		Callable(fixture.pause, "can_save_backup"))): return
 	if not _ok(await fixture.pause.open_scene_settings()): return
 	assert_eq(fixture.pause.surface.entered_action, &"settings")

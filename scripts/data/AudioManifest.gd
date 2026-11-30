@@ -170,11 +170,6 @@ func _failure(code: StringName) -> Dictionary:
 
 const SCENE_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
-static func validate_scene_catalogue(catalogue: Variant, entry_ids: Array) -> Dictionary:
-	var checked := scene_catalogue_view(catalogue, entry_ids)
-	if not checked.ok: return checked
-	return {"ok": true, "value": catalogue.duplicate(true)}
-
 static func scene_catalogue_view(catalogue: Variant, entry_ids: Array) -> Dictionary:
 	if not _scene_keys(catalogue, ["kind", "schema_version", "assets", "plans", "bindings"]):
 		return _scene_failure()

@@ -97,12 +97,18 @@ func _action_receipt(source_kind: String, transaction_id: String = "txn-1") -> D
 func test_prepare_action_handoff_creates_pending_at_action_prepared() -> void:
 	var state := _bootstrapped()
 	var payload := _action_recovery_payload("minesweeper_round")
-	var prepared: Dictionary = state.prepare_action_handoff(
-		_action_receipt("minesweeper_round"), 0, payload)
+	var receipt := _action_receipt("minesweeper_round")
+	var digest := _sha256(payload)
+	var prepared: Dictionary = state.prepare_action_handoff(receipt, 0, payload)
 	assert_true(prepared["ok"], JSON.stringify(prepared))
+	payload.action_receipt.clear()
+	receipt.source_commit_receipt_provenance.clear()
 	var committed: Dictionary = state.commit(prepared["value"]["candidate"])
 	assert_true(committed["ok"], JSON.stringify(committed))
 	var pending: Dictionary = committed["value"]["state"]["pending"]
+	assert_eq(pending.recovery_payload.action_receipt, {"result": "completed"})
+	assert_eq(pending.recovery_payload_sha256, digest)
+	assert_eq(pending.source_commit_receipt_provenance, {"child_kind": "board_fate"})
 	assert_eq(pending["stage"], &"action_prepared")
 	assert_eq(pending["admission_checkpoint_receipt"], null)
 	assert_eq(pending["checkpoint_receipt"], null)
@@ -447,6 +453,16 @@ func test_commit_is_a_transaction_ledger_for_action_handoff_replay() -> void:
 	var replay: Dictionary = state.commit(candidate)
 	assert_true(replay["ok"], JSON.stringify(replay))
 	assert_eq(replay, first, "an identical replay returns the exact stored result, not a fresh re-adoption")
+
+	first.value.state.pending.stage = "edited-by-caller"
+	var next: Dictionary = state.prepare_sequence_reservation(
+		{"transaction_id": "txn-1", "source_kind": "minesweeper_round"},
+		_causal_sequence_receipt(state, "minesweeper_round", "txn-1"))
+	assert_true(next.ok, str(next))
+	if not next.ok: return
+	assert_true(state.commit(next.value.candidate).ok)
+	assert_eq(state.capture().value.state.pending.stage, &"sequence_committed")
+	assert_eq(state.commit(candidate), replay, "retry retains the first revision after the live state advances")
 
 
 func test_commit_rejects_changed_bytes_at_an_occupied_ledger_key() -> void:
@@ -823,6 +839,9 @@ func test_terminal_cleanup_retains_a_self_contained_destination_record() -> void
 	assert_eq(record["causal_sequence"], 1)
 	assert_eq(record["consumer"], "condition_hospital")
 	assert_eq(record["status"], "pending")
+	record.payload.intent_id_provenance.clear()
+	assert_eq(record.provenance, {"child_kind": "destination_intent"})
+	assert_eq(state.capture().value.state.pending.destination_intent, destination)
 
 
 # -------------------------------------------------------------------------------------------------

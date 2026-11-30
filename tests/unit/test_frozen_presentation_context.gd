@@ -31,7 +31,7 @@ func test_every_manifest_entry_has_an_exact_schema_and_rejects_every_missing_fie
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CONTEXT.ENTRIES_PATH))
 	assert_eq(manifest.entries.size(), 137)
 	for entry: Dictionary in manifest.entries:
-		var schema: Dictionary = CONTEXT.schema_for_entry(entry.entry_id)
+		var schema: Dictionary = CONTEXT.schema_view(entry.entry_id)
 		assert_true(schema.ok, str(schema))
 		if not schema.ok: continue
 		assert_eq(schema.value.schema_id, entry.context_schema_id)
@@ -61,7 +61,7 @@ func test_solo_entry_binds_day_friend_role_and_no_retired_choice() -> void:
 
 func test_pair_and_alone_omit_every_inapplicable_solo_field() -> void:
 	for entry_id: String in ["ending.priscilla_lavinia.sweet", "ending.alone.normal"]:
-		var schema := CONTEXT.schema_for_entry(entry_id)
+		var schema := CONTEXT.schema_view(entry_id)
 		var fields := _fixture_fields(schema.value)
 		for key: String in ["friend_id", "tier", "attitude"]:
 			assert_false(fields.has(key))
@@ -71,7 +71,7 @@ func test_pair_and_alone_omit_every_inapplicable_solo_field() -> void:
 
 func test_pair_count_and_terminal_observation_discriminators_are_consistent() -> void:
 	var entry_id := "dating.group.priscilla_lavinia.day2.post_challenge"
-	var fields := _fixture_fields(CONTEXT.schema_for_entry(entry_id).value)
+	var fields := _fixture_fields(CONTEXT.schema_view(entry_id).value)
 	assert_true(CONTEXT.build(entry_id, fields).ok)
 	fields.pair_count_status = "committed"
 	assert_false(CONTEXT.build(entry_id, fields).ok, "a committed count requires its receipt")
@@ -84,7 +84,7 @@ func test_pair_count_and_terminal_observation_discriminators_are_consistent() ->
 
 func test_reply_and_witness_must_be_exact_registered_selection_pair() -> void:
 	var id := "contact.ordinary.lavinia.day1"
-	var fields := _fixture_fields(CONTEXT.schema_for_entry(id).value)
+	var fields := _fixture_fields(CONTEXT.schema_view(id).value)
 	fields.phase = "after_selection"
 	fields.selected_reply_id = "reply.ordinary.lavinia.day1.a"
 	fields.witnessed_line_id = "line.contact.ordinary.lavinia.day1.reply.a"

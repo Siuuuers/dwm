@@ -70,9 +70,7 @@ func test_duplicate_retains_timer_but_new_binding_announces_new_fact() -> void:
 	assert_eq(edge.remaining_seconds,3.0)
 	assert_signal_emit_count(edge,"status_announced",1)
 	source.condition.revision = 2
-	var detached: Dictionary = edge.current_binding
-	detached.condition.revision = 9
-	assert_eq(edge.current_binding.condition.revision,1)
+	assert_eq(edge._binding.condition.revision,1)
 	edge.publish_status(&"unavailable",source,func(): return true)
 	assert_eq(edge.remaining_seconds,4.0)
 	assert_signal_emit_count(edge,"status_announced",2)

@@ -275,6 +275,14 @@ func test_new_scene_writes_omit_fallback_snapshots_without_changing_admitted_his
 		"prepared gameplay is independent of the input document")
 	assert_true(journal.commit_prepared(seeded.value.candidate).ok)
 	var rollback: Dictionary = journal.capture_state().value.backup
+	var owned_proof: Dictionary = rollback.current.duplicate(true)
+	var checkpoint_id: String = owned_proof.snapshot.checkpoint_id
+	var proof_text: String = preload("res://scripts/validation/CanonicalJsonWriter.gd").stringify(owned_proof).value
+	assert_true(journal.remember_committed_bundle_text(checkpoint_id, proof_text, owned_proof))
+	assert_same(journal.get_retained_bundle_document(checkpoint_id), owned_proof)
+	assert_true(owned_proof.snapshot.gameplay.is_read_only())
+	assert_true(rollback.is_read_only())
+	assert_true(rollback.current.snapshot.gameplay.is_read_only())
 	assert_eq(rollback.earlier, [original], "existing source history is still admitted and retained for rollback")
 	assert_eq(journal.get_bundles_for_disk(), [], "a new direct Save omits existing fallback history")
 	for kind: StringName in [&"autosave", &"quick", &"slot"]:
@@ -288,7 +296,7 @@ func test_new_scene_writes_omit_fallback_snapshots_without_changing_admitted_his
 		assert_eq(built.value.current_snapshot, unchanged.current_snapshot,
 			"writing preserves the complete selected snapshot, including current state and creation authority")
 	for kind: StringName in [&"line", &"manual_save", &"safe_marker"]:
-		var next: Dictionary = journal.get_current_bundle().value.bundle.snapshot
+		var next: Dictionary = journal.get_current_bundle().value.bundle.snapshot.duplicate()
 		next.checkpoint_sequence = journal.peek_next_sequence(next.run_id).value.checkpoint_sequence
 		next.checkpoint_id = next.run_id + ":" + str(next.checkpoint_sequence)
 		var prepared: Dictionary = journal.prepare_record(next, kind)
@@ -301,6 +309,7 @@ func test_new_scene_writes_omit_fallback_snapshots_without_changing_admitted_his
 		assert_false(journal.commit_prepared(prepared.value.candidate).ok, "duplicate commit remains refused")
 	assert_true(journal.restore_state(rollback).ok)
 	assert_eq(journal.capture_state().value.backup, rollback, "rollback restores prior cursor and admitted history exactly")
+	assert_same(journal.get_current_bundle().value.bundle, rollback.current)
 	assert_eq(admitted.value, unchanged, "new writing never edits the admitted source document")
 	assert_eq(_observed(), before, "isolated journal writes do not alter live or durable creation owners")
 

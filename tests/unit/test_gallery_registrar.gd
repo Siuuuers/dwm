@@ -283,7 +283,7 @@ func test_overflow_scroll_clamps_without_changing_selection_and_uses_standard_pa
 	assert_true(_rows().get_child(0).has_focus())
 	var registry := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
 	for midnight: bool in [false, true]:
-		var candidate: Dictionary = _profile.make_profile_draft()
+		var candidate: Dictionary = _profile.get_profile_snapshot().duplicate(true)
 		candidate.preferences.dark_mode.available = true
 		candidate.preferences.dark_mode.next_run_enabled = midnight
 		assert_true(_profile.commit_prepared_profile(candidate).ok)

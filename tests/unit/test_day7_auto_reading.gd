@@ -74,7 +74,7 @@ func _mount(enabled: bool = true, delay: String = "normal", allow_auto: bool = t
 	var advances: Array[Dictionary] = []
 	var acknowledged: Array[Dictionary] = []
 	surface.advance_requested.connect(func(receipt: Dictionary): advances.append(receipt.duplicate(true)))
-	surface.card_acknowledged.connect(func(receipt: Dictionary, _result: Dictionary): acknowledged.append(receipt.duplicate(true)))
+	surface.card_acknowledged.connect(func(receipt: Dictionary): acknowledged.append(receipt.duplicate(true)))
 	add_child_autofree(surface)
 	# Engine frames settle deferred receipt/focus work; test time advances only below.
 	surface.set_process(false)

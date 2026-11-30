@@ -743,8 +743,8 @@ static func _validate_scene_receipts_registered(receipts: Dictionary, bundle: Di
 			else:
 				admitted = _validate_scene_admission_receipt(receipt, registered, issuer)
 			if not admitted.ok: return admitted
-			admissions[command] = receipt.scene_admission.result.duplicate(true)
-			admission_receipts[command] = receipt.duplicate(true)
+			admissions[command] = receipt.scene_admission.result
+			admission_receipts[command] = receipt
 			continue
 		if receipt.get("kind") != "scene_event" or not _keys(receipt, RECEIPT_KEYS):
 			return _fail(&"scene_receipt_kind_invalid")
@@ -775,15 +775,15 @@ static func _validate_scene_receipts_registered(receipts: Dictionary, bundle: Di
 		var key := occurrence_key(envelope.source)
 		if not occurrences.has(key):
 			occurrences[key] = {"source": envelope.source.duplicate(), "next_ordinal": 0,
-				"predecessor": "", "receipts": [], "notification": {}}
+				"predecessor": "", "receipts": []}
 		var group: Dictionary = occurrences[key]
 		if not _equal(group.source, envelope.source): return _fail(&"scene_receipt_source_changed")
 		if not group.receipts.is_empty():
 			var prior_anchor: Dictionary = group.receipts[0].scene_event.reading_anchor
 			for field: String in ["session_id", "entry_id", "content_version", "catalogue_fingerprint"]:
 				if not _equal(prior_anchor[field], saved.reading_anchor[field]): return _fail(&"event_anchor_changed")
-		group.receipts.append(rebuilt.value)
-		commands[command] = receipt.duplicate(true)
+		group.receipts.append(receipt)
+		commands[command] = receipt
 	for purchase_receipt: Dictionary in shop_purchases.values():
 		var source_id: String = purchase_receipt.source_id
 		if not admission_receipts.has(source_id): return _fail(&"scene_shop_admission_missing")
@@ -819,7 +819,6 @@ static func _validate_scene_receipts_registered(receipts: Dictionary, bundle: Di
 			seen[semantic.event_id] = true
 			group.next_ordinal += 1
 			group.predecessor = semantic.event_id
-		if not notification.is_empty(): group.notification = notification.duplicate(true)
 	for receipt: Dictionary in commands.values():
 		var semantic: Dictionary = receipt.scene_event.semantic
 		var result: Dictionary = receipt.scene_event.result
@@ -918,8 +917,7 @@ static func _validate_scene_receipts_registered(receipts: Dictionary, bundle: Di
 				return _fail(&"scene_contact_exit_refused")
 	for receipt: Dictionary in admission_receipts.values():
 		if not roots.has(receipt.scene_admission.source_identity.run_id): return _fail(&"scene_admission_root_missing")
-	return {"ok": true, "value": {"admissions": admissions, "admission_receipts": admission_receipts,
-		"occurrences": occurrences, "commands": commands}}
+	return {"ok": true}
 
 static func make_scene_admission(identity: Dictionary, root_issuer_receipt: Dictionary,
 		target_id: String, source_checkpoint: Dictionary, trigger_command_id: Variant,

@@ -115,7 +115,7 @@ func prepare_scene_new_run(snapshot: Dictionary, bundle: Dictionary, creation_ow
 		if not arrival.ok: return arrival
 		_prepared_scene_arrival_cues = arrival.value.cues
 	_prepared_scene_checkpoint = checkpoint
-	return {"ok": true, "value": {"narrative_plan": checkpoint.duplicate(true)}}
+	return {"ok": true, "value": {"narrative_plan": checkpoint}}
 
 func apply_silent(plan: Dictionary) -> Dictionary:
 	if typeof(plan.get("route_ready_token")) != TYPE_DICTIONARY:
@@ -188,7 +188,7 @@ func finalize() -> Dictionary:
 func begin_scene_activation(operation_id: String) -> Dictionary:
 	if operation_id.is_empty() or operation_id != _scene_operation or _scene_activation_in_call:
 		return _fail(&"scene_activation_operation_invalid", "no matching staged scene operation")
-	if not _scene_activation_failure.is_empty(): return _scene_activation_failure.duplicate(true)
+	if not _scene_activation_failure.is_empty(): return _scene_activation_failure
 	for method: String in ["begin_scene_activation", "validate_scene_activation"]:
 		if not _owner.has_method(method): return _fail(&"scene_activation_owner_unavailable", "")
 	if not _owner.has_signal("scene_activation_confirmed") or not _owner.has_signal("scene_activation_failed"):
@@ -203,7 +203,7 @@ func begin_scene_activation(operation_id: String) -> Dictionary:
 	if not begun.get("ok", false):
 		_on_scene_activation_failed(operation_id, begun)
 		return begun
-	if not _scene_activation_failure.is_empty(): return _scene_activation_failure.duplicate(true)
+	if not _scene_activation_failure.is_empty(): return _scene_activation_failure
 	if _scene_activation_proof: _publish_scene_activation_confirmation()
 	return begun
 
@@ -220,8 +220,9 @@ func _publish_scene_activation_confirmation() -> void:
 func _on_scene_activation_failed(operation_id: String, result: Dictionary) -> void:
 	if operation_id != _scene_operation or not _scene_activation_failure.is_empty(): return
 	_scene_activation_failure = result.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_scene_activation_failure)
 	_scene_activation_proof = false
-	scene_activation_failed.emit(operation_id, result.duplicate(true))
+	scene_activation_failed.emit(operation_id, _scene_activation_failure)
 
 func validate_scene_activation(operation_id: String) -> Dictionary:
 	if operation_id.is_empty() or operation_id != _scene_operation or not _scene_activation_proof \
@@ -288,7 +289,8 @@ func _prepare_reading(checkpoint: Dictionary, snapshot: Variant) -> Dictionary:
 		var admitted: Dictionary = _owner.validate_reading_checkpoint(checkpoint, frozen.value.entry_contexts)
 		if not admitted.get("ok", false): return admitted
 		_prepared_scene_checkpoint = checkpoint.duplicate(true)
-		return {"ok": true, "value": {"narrative_plan": checkpoint.duplicate(true)}}
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(_prepared_scene_checkpoint)
+		return {"ok": true, "value": {"narrative_plan": _prepared_scene_checkpoint}}
 	var semantic := checkpoint.duplicate()
 	semantic.erase("reading_session")
 	var base := _prepare_semantic(semantic)

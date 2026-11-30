@@ -117,14 +117,6 @@ static func validate_aggregate(aggregate: Variant) -> Dictionary:
 	return _ok({"committed_schedule": value.duplicate(true)})
 
 
-static func validate_commit_receipt(receipt: Variant) -> Dictionary:
-	if typeof(receipt) != TYPE_DICTIONARY:
-		return _fail(&"invalid_commit_receipt", "the commit receipt must be a dictionary", {})
-	var error := _commit_receipt_error(receipt)
-	if not error.is_empty(): return error
-	return _ok({"commit_receipt": receipt.duplicate(true)})
-
-
 static func _commit_receipt_error(value: Dictionary) -> Dictionary:
 	var members := _exact_keys(value, COMMIT_RECEIPT_KEYS, &"invalid_commit_receipt")
 	if not members.is_empty():

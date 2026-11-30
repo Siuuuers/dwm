@@ -155,10 +155,9 @@ func test_profile_ahead_record_survives_restart_gallery_clear() -> void:
 	var manager := MANAGER.new()
 	autofree(manager)
 	assert_true(manager.initialize(storage).ok)
-	var prepared: Dictionary = manager.prepare_dating_attempt("run-a", SLOT, "branch-a", _record(), 0)
+	var prepared: Dictionary = manager.record_dating_attempt("run-a", SLOT, "branch-a", _record(), 0)
 	assert_true(prepared.ok, str(prepared))
 	if not prepared.ok: return
-	assert_true(manager.commit_dating_attempt(prepared.value).ok)
 	var restarted := MANAGER.new()
 	autofree(restarted)
 	assert_true(restarted.initialize(storage).ok)
@@ -199,25 +198,21 @@ func test_frozen_effect_and_completion_survive_retry_without_recalculation() -> 
 	assert_false(LEDGER.preserves(completed.value.ledger, selected.value.ledger))
 	assert_false(LEDGER.preserves(completed.value.ledger, {}))
 
-func test_commit_requires_causal_custody_and_rejects_stale_profile_preparation() -> void:
+func test_record_requires_causal_custody_and_preserves_other_profile_updates() -> void:
 	var manager := MANAGER.new()
 	autofree(manager)
 	assert_true(manager.initialize(STORAGE.new("profile-dating-custody", OPS.new())).ok)
 	var gate := GATE.new()
 	assert_true(manager.configure_mutation_gate(gate).ok)
-	var prepared: Dictionary = manager.prepare_dating_attempt("run-a", SLOT, "branch-a", _record(), 0)
-	assert_true(prepared.ok)
-	if not prepared.ok: return
-	assert_eq(manager.commit_dating_attempt(prepared.value).code, &"dating_attempt_custody_required")
+	var record := _record()
+	assert_eq(manager.record_dating_attempt("run-a", SLOT, "branch-a", record, 0).code, &"dating_attempt_custody_required")
 	assert_true(manager.set_preference(&"preferences.audio.music_volume", 0.4).ok)
 	var lease: Dictionary = gate.acquire(&"causal_transaction")
 	assert_true(lease.ok)
-	assert_false(manager.commit_dating_attempt(prepared.value).ok, "unrelated Profile updates cannot be overwritten")
-	var fresh: Dictionary = manager.prepare_dating_attempt("run-a", SLOT, "branch-a", _record(), 0)
-	assert_true(manager.commit_dating_attempt(fresh.value).ok)
+	assert_true(manager.record_dating_attempt("run-a", SLOT, "branch-a", record, 0).ok)
+	assert_eq(manager.get_profile_snapshot().preferences.audio.music_volume, 0.4)
 	var revision: int = manager.get_profile_revision()
-	var replay: Dictionary = manager.prepare_dating_attempt("run-a", SLOT, "branch-a", _record(), 0)
-	assert_true(manager.commit_dating_attempt(replay.value).ok)
+	assert_true(manager.record_dating_attempt("run-a", SLOT, "branch-a", record, 0).ok)
 	assert_eq(manager.get_profile_revision(), revision)
 	assert_true(gate.release(&"causal_transaction", lease.value.token).ok)
 
@@ -244,15 +239,13 @@ func test_failed_profile_write_keeps_live_history_and_allows_exact_retry() -> vo
 	assert_true(manager.initialize(storage).ok)
 	var before: Dictionary = manager.get_profile_snapshot()
 	var revision: int = manager.get_profile_revision()
-	var prepared: Dictionary = manager.prepare_dating_attempt("run-a", SLOT, "branch-a", _record(), 0)
-	assert_true(prepared.ok)
-	if not prepared.ok: return
+	var record := _record()
 	storage.reject_write = true
-	assert_eq(manager.commit_dating_attempt(prepared.value).code, &"fixture_profile_write_failure")
+	assert_eq(manager.record_dating_attempt("run-a", SLOT, "branch-a", record, 0).code, &"fixture_profile_write_failure")
 	assert_eq(manager.get_profile_snapshot(), before)
 	assert_eq(manager.get_profile_revision(), revision)
 	storage.reject_write = false
-	var committed: Dictionary = manager.commit_dating_attempt(prepared.value)
+	var committed: Dictionary = manager.record_dating_attempt("run-a", SLOT, "branch-a", record, 0)
 	assert_true(committed.ok)
 	if not committed.ok: return
 	committed.value.attempt.record.phase = "completed"
@@ -342,30 +335,27 @@ func test_scene_selected_prefix_is_committed_to_new_branch_without_ending_unlock
 	assert_false(manager.has_completed_ending())
 	var ready := _scene_record()
 	var slot: String = LEDGER.semantic_slot(ready.context)
-	var entered: Dictionary = manager.prepare_dating_attempt("scene-run", slot, "branch-a", ready, 0)
+	var entered: Dictionary = manager.record_dating_attempt("scene-run", slot, "branch-a", ready, 0)
 	assert_true(entered.ok, str(entered))
 	if not entered.ok: return
-	assert_true(manager.commit_dating_attempt(entered.value).ok)
 	var terminal := _scene_materialize(ready, 323)
 	assert_eq(terminal.state, "won")
-	var progressed: Dictionary = manager.prepare_dating_attempt("scene-run", slot, "branch-a", terminal, 1, 323, {}, {"mode": "branch"})
+	var progressed: Dictionary = manager.record_dating_attempt("scene-run", slot, "branch-a", terminal, 1, 323, {}, {"mode": "branch"})
 	assert_true(progressed.ok, str(progressed))
 	if not progressed.ok: return
-	assert_true(manager.commit_dating_attempt(progressed.value).ok)
 	var original: Dictionary = manager.get_dating_attempt("scene-run", slot, ready.spec.board_token, "branch-a").value
 	var proof := _scene_proof(original)
 	var preview: Dictionary = manager.prepare_dating_continuation("scene-run", slot, ready.spec.board_token, "branch-a", "branch-b", ready)
 	assert_true(preview.ok, str(preview))
 	if not preview.ok: return
 	assert_eq(preview.value.attempt.record, ready, "selected prefix does not import Profile-ahead terminal state")
-	var copied: Dictionary = manager.prepare_dating_attempt("scene-run", slot, "branch-b", ready, 0, -1, {}, preview.value.selection)
+	var copied: Dictionary = manager.record_dating_attempt("scene-run", slot, "branch-b", ready, 0, -1, {}, preview.value.selection)
 	assert_true(copied.ok, str(copied))
 	if not copied.ok: return
-	assert_true(manager.commit_dating_attempt(copied.value).ok)
 	assert_eq(manager.get_dating_attempt("scene-run", slot, ready.spec.board_token, "branch-b").value.record, ready)
 	assert_eq(manager.get_dating_attempt("scene-run", slot, ready.spec.board_token, "branch-a").value, original)
 	assert_true(LEDGER.resolve_attempt_proof(manager.get_profile_snapshot().dating_attempts, proof).ok)
-	assert_false(manager.prepare_dating_attempt("scene-run", slot, "branch-a", ready, 2, -1, {}, {"mode": "branch"}).ok,
+	assert_false(manager.record_dating_attempt("scene-run", slot, "branch-a", ready, 2, -1, {}, {"mode": "branch"}).ok,
 		"same-operation branch cannot rewind its terminal history")
 
 func test_scene_proof_resolves_exact_original_branch_revision_and_hash() -> void:

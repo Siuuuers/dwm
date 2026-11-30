@@ -102,7 +102,7 @@ func _run() -> void:
 		startup = bootstrap.get_startup_state()
 	if not _check(startup.get("ready", false), "reply probe startup " + JSON.stringify(startup)): return
 	var profile: Node = root.get_node("ProfileManager")
-	var candidate: Dictionary = profile.make_profile_draft()
+	var candidate: Dictionary = profile.get_profile_snapshot().duplicate(true)
 	candidate.preferences.language = {"primary_locale_id": "zh_CN", "secondary_locale_id": "en", "dual_enabled": true}
 	var localized: Dictionary = profile.commit_prepared_profile(candidate)
 	if not _check(localized.get("ok", false), "reply locale fixture " + str(localized.get("code"))): return

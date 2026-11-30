@@ -198,7 +198,7 @@ func test_refused_before_event_start_restores_cache_and_prior_pause_without_a_re
 		assert_false(refused.get("ok", true))
 		assert_false(_bridge.has_active_playback())
 		assert_eq(_bridge.get_current_timeline_id(), "dormant")
-		assert_eq(_bridge.get_current_timeline_context(), old_checkpoint)
+		assert_eq(_bridge.get_current_narrative_checkpoint(), old_checkpoint)
 		assert_eq(adapter.paused, prior_pause)
 		_bridge.finalize_restore()
 		await get_tree().process_frame

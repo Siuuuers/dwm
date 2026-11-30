@@ -3,7 +3,6 @@ extends RefCounted
 
 const CONTACT_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
 const ORDINARY_REPLIES := preload("res://scripts/domain/contact/OrdinaryReplyEchoState.gd")
-const DAY7_FOLLOWUPS := preload("res://scripts/domain/contact/Day7FollowupState.gd")
 const FROZEN := preload("res://scripts/narrative/ContactsFrozenContext.gd")
 const LOCALES := ["en", "zh-CN", "zh-HK", "ja", "ko"]
 
@@ -37,7 +36,7 @@ func get_projection(friend_id: String, primary: String = "en", secondary: String
 	if (friend_id != "" and friend_id not in CONTACT_STATE.FRIEND_IDS) or primary not in LOCALES \
 			or (secondary != "" and secondary not in LOCALES) or primary == secondary:
 		return _fail(&"invalid_contacts_projection_request")
-	var cached := _projection_contexts(friend_id)
+	var cached: Dictionary = _game_state.ensure_contact_presentation_contexts(friend_id) if _frozen_enabled() else _ok({})
 	if not cached.ok: return cached
 	return _project(_game_state.get("contacts"),
 		int(_game_state.get("day")), friend_id, primary, secondary, _missed_history(), cached.value)
@@ -45,45 +44,6 @@ func get_projection(friend_id: String, primary: String = "en", secondary: String
 func _frozen_enabled() -> bool:
 	return _game_state != null and _game_state.has_method("frozen_contacts_contexts_enabled") \
 		and _game_state.frozen_contacts_contexts_enabled()
-
-func _projection_contexts(friend_id: String = "") -> Dictionary:
-	return _game_state.ensure_contact_presentation_contexts(friend_id) if _frozen_enabled() else _ok({})
-
-func get_day7_followup_cards(primary: String = "en", secondary: String = "") -> Dictionary:
-	if _scene_enabled(): return _ok({"cards": []})
-	if _game_state == null: return _fail(&"contacts_presentation_unconfigured")
-	primary = primary.replace("_", "-")
-	secondary = secondary.replace("_", "-")
-	if primary not in LOCALES or (secondary != "" and secondary not in LOCALES) or primary == secondary:
-		return _fail(&"invalid_contacts_projection_request")
-	var cards: Array[Dictionary] = []
-	if int(_game_state.get("day")) != 7: return _ok({"cards": cards})
-	var cached := _projection_contexts()
-	if not cached.ok: return cached
-	var state: Dictionary = _game_state.get("contacts")
-	var missed := _missed_history()
-	for row: Dictionary in DAY7_FOLLOWUPS.pending_day7_followups(state):
-		var message: Dictionary = row.message
-		var friend: String = row.friend_id
-		var id: String = message.message_id
-		var resolved := _resolve_entry(id, primary, secondary)
-		if not resolved.ok: return resolved
-		var entries: Array = [resolved.value]
-		var presentation := _message_presentation(state, friend, message, cached.value)
-		if not presentation.ok: return presentation
-		var hospital_miss: bool = _has_hospital_miss(message, friend, missed) if cached.value.is_empty() \
-			else presentation.value.fields.miss_reason == "prevented_by_fainting"
-		if hospital_miss:
-			for role: String in ["explanation", "reaction"]:
-				var followup := _resolve_entry(id, primary, secondary, role)
-				if not followup.ok: return followup
-				entries.append(followup.value)
-		var card := {"message_id": id, "friend_id": friend,
-			"sequence": int(message.sequence), "entries": entries}
-		if not presentation.value.is_empty(): card["presentation"] = presentation.value
-		cards.append(card)
-	return _ok({"cards": cards})
-
 
 func open_friend(friend_id: String, primary: String = "en", secondary: String = "") -> Dictionary:
 	if _scene_enabled(): return _scene_open_friend(friend_id, primary.replace("_", "-"), secondary.replace("_", "-"))
@@ -364,14 +324,14 @@ func _scene_open_friend(friend_id: String, primary: String, secondary: String) -
 	if friend_id not in CONTACT_STATE.FRIEND_IDS: return _fail(&"unknown_friend")
 	var projected := _scene_projection_current(friend_id, primary, secondary)
 	if not projected.get("ok", false) or not projected.value.unread[friend_id]: return projected
-	var context: Variant = _game_state.call(&"capture_scene_contact_context")
-	if not context is Dictionary or not context.get("ok", false) or not context.get("value") is Dictionary \
-			or not CONTACT_STATE._s_digest(context.value.get("registration_sha256")): return _fail(&"scene_contact_context_unavailable")
 	var committed: Dictionary = _command_port.call(&"request_open_contact", friend_id,
-		_scene_admit_candidate.bind(friend_id, primary, secondary, str(context.value.registration_sha256)))
+		_scene_admit_candidate.bind(friend_id, primary, secondary))
 	return _scene_projection_current(friend_id, primary, secondary) if committed.get("ok", false) else committed
 
-func _scene_admit_candidate(preview: Dictionary, friend_id: String, primary: String, secondary: String, registration: String) -> Dictionary:
+func _scene_admit_candidate(preview: Dictionary, friend_id: String, primary: String, secondary: String) -> Dictionary:
 	var value: Variant = preview.get("value")
-	if not value is Dictionary or not value.get("candidate") is Dictionary: return _fail(&"contact_preview_malformed")
-	return _scene_project(value.candidate, friend_id, primary, secondary, registration)
+	var receipt: Variant = preview.get("receipt")
+	if not value is Dictionary or not value.get("candidate") is Dictionary \
+			or not receipt is Dictionary or not CONTACT_STATE._s_digest(receipt.get("registration_sha256")):
+		return _fail(&"contact_preview_malformed")
+	return _scene_project(value.candidate, friend_id, primary, secondary, receipt.registration_sha256)

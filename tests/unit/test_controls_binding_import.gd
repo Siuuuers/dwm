@@ -155,24 +155,24 @@ func test_machine_schema_closes_controls_slots_and_accepts_both_provenance_forms
 	if not parsed.ok:
 		return
 	var machine: Dictionary = parsed.value
-	assert_true(JSON_RULES.validate(SCHEMA.make_defaults(), machine).ok)
-	assert_true(JSON_RULES.validate(_profile_with_mappings(), machine).ok)
+	assert_true(JSON_RULES.check(SCHEMA.make_defaults(), machine).ok)
+	assert_true(JSON_RULES.check(_profile_with_mappings(), machine).ok)
 	for mutation in [{"device": 2}, {"button_index": JOY_BUTTON_SDL_MAX}, {"button_index": -1}, {"extra": true}]:
 		var invalid := SCHEMA.make_defaults()
 		invalid.controls_bindings.game_quick_save.controller.merge(mutation, true)
-		assert_false(JSON_RULES.validate(invalid, machine).ok)
+		assert_false(JSON_RULES.check(invalid, machine).ok)
 	var partial := SCHEMA.make_defaults()
 	partial.input_mappings = {"game_quick_save": [_key(KEY_F5)]}
-	assert_true(JSON_RULES.validate(partial, machine).ok, "v5 retains validated sparse v1 provenance")
+	assert_true(JSON_RULES.check(partial, machine).ok, "v5 retains validated sparse v1 provenance")
 	var malformed_record := partial.duplicate(true)
 	malformed_record.input_mappings.game_quick_save = [{"kind":"key","physical_keycode":KEY_F5}]
-	assert_false(JSON_RULES.validate(malformed_record, machine).ok, "sparse provenance still validates every stored record")
+	assert_false(JSON_RULES.check(malformed_record, machine).ok, "sparse provenance still validates every stored record")
 	var modified := SCHEMA.make_defaults()
 	modified.controls_bindings.game_quick_save.keyboard.ctrl = true
-	assert_false(JSON_RULES.validate(modified, machine).ok)
+	assert_false(JSON_RULES.check(modified, machine).ok)
 	var missing := SCHEMA.make_defaults()
 	missing.controls_bindings.game_new_board.erase("controller")
-	assert_false(JSON_RULES.validate(missing, machine).ok)
+	assert_false(JSON_RULES.check(missing, machine).ok)
 	var pending := SCHEMA.make_defaults()
 	pending.controls_import_pending = "false"
-	assert_false(JSON_RULES.validate(pending, machine).ok)
+	assert_false(JSON_RULES.check(pending, machine).ok)

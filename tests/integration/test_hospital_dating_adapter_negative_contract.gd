@@ -90,10 +90,6 @@ func test_twofriends_survives_only_as_a_stage_and_never_as_a_route() -> void:
 		"no registered action routes to twofriends; the registry knows only " + str(routes.keys()))
 	assert_true((PLAN.DAY_1_6_STAGES as Array).has(PAIR_STAGE),
 		"the deferred pair keeps its STAGE, so this is not a blanket ban on the name")
-	assert_true((DATING_PORT.CONTEXT_KINDS as Array).has(PAIR_STAGE),
-		"the deferred pair keeps its presentation KIND")
-	assert_false((DATING_PORT.CONTEXT_KINDS as Array).has(PSEUDO_ROUTE),
-		"the bare pseudo-route is not an accepted dating context kind")
 
 
 # -------------------------------------------------------------------------------------------------

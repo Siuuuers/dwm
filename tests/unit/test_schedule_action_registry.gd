@@ -98,23 +98,14 @@ func test_find_record_rejects_an_unregistered_action() -> void:
 	assert_false(found.has("receipt"), "a failure carries no receipt")
 
 
-func test_returned_records_are_deeply_detached() -> void:
-	if _missing():
-		return
+func test_repeated_lookups_share_one_immutable_record() -> void:
 	var registry := _registry()
-	if registry == null:
-		assert_not_null(registry, "a registry loads")
-		return
-	var first: Dictionary = (registry.find_record("training")["value"] as Dictionary)["record"]
-	(first["effect_ids"] as Array).append("tamper:+1")
-	first["motivation_cost"] = 99
-	var snapshot: Dictionary = registry.snapshot(registry.fingerprint()).value.records
-	assert_eq(snapshot.training.motivation_cost, 1)
-	snapshot.training.effect_ids.clear()
-	var second: Dictionary = (registry.find_record("training")["value"] as Dictionary)["record"]
-	assert_eq(second["effect_ids"], ["pressure:+1", "health:+2"],
-		"mutating a returned record cannot reach the retained snapshot")
-	assert_eq(second["motivation_cost"], 1, "the retained cost is untouched")
+	assert_not_null(registry)
+	if registry == null: return
+	var record: Dictionary = registry.find_record("training").value.record
+	assert_same(record, registry.find_record("training").value.record)
+	assert_true(record.is_read_only())
+	assert_true(record.effect_ids.is_read_only())
 
 
 func test_the_registry_exposes_no_mutator() -> void:
@@ -141,7 +132,7 @@ func test_load_current_retains_one_instance_per_process() -> void:
 		"load_current retains its validated registry rather than re-reading")
 
 
-func test_from_manifest_runs_the_same_validation_and_fingerprint_path() -> void:
+func test_check_manifest_runs_the_same_validation_and_fingerprint_path() -> void:
 	if _missing():
 		return
 	var manifest := {
@@ -150,24 +141,23 @@ func test_from_manifest_runs_the_same_validation_and_fingerprint_path() -> void:
 		"registry_version": 1,
 		"records": REGISTRY_FIXTURES.default_records(),
 	}
-	var built: Dictionary = _script.from_manifest(manifest)
+	var built: Dictionary = _script.check_manifest(manifest)
 	assert_true(built.get("ok", false),
 		"an in-memory frozen manifest validates: " + str(built.get("message", "")))
 	if not built.get("ok", false):
 		return
-	var registry: Object = (built["value"] as Dictionary)["registry"]
-	assert_eq(str(registry.fingerprint()), str(_registry().fingerprint()),
-		"from_manifest reproduces the same canonical digest")
+	assert_eq(str(built.value), str(_registry().fingerprint()),
+		"check_manifest reproduces the same canonical digest")
 
 
-func test_from_manifest_rejects_drift_rather_than_trusting_the_caller() -> void:
+func test_check_manifest_rejects_drift_rather_than_trusting_the_caller() -> void:
 	if _missing():
 		return
 	for mutation: String in [
 		"unsorted", "duplicate_id", "bad_cost", "unknown_kind", "reversed_pair", "extra_key",
 		"descending_days", "missing_key",
 	]:
-		var result: Dictionary = _script.from_manifest(_mutated(mutation))
+		var result: Dictionary = _script.check_manifest(_mutated(mutation))
 		assert_false(result.get("ok", true), "a %s manifest is rejected" % mutation)
 		assert_false(result.has("value"), "a rejected manifest yields no registry (%s)" % mutation)
 

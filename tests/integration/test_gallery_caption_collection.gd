@@ -7,6 +7,7 @@ var _retained_reading_scope := preload("res://tests/support/SceneValidationScope
 ## Real Bridge admission, caption ledger and Profile; only the native playhead is
 ## replaced. Explicit TEST copy is noncanonical. This proves collection contracts,
 ## durable exit merging, not mounted visibility or production admission.
+const COLLECTION := preload("res://tests/support/GalleryCollectionFixture.gd")
 const FIXTURE_CATALOG := preload("res://tests/support/RetainedPlaybackCatalog.gd")
 const BRIDGE := preload("res://autoload/DialogicBridge.gd")
 const MANAGER := preload("res://autoload/ProfileManager.gd")
@@ -164,7 +165,7 @@ func _proof() -> Dictionary:
 	return proof
 
 func _captions() -> Array:
-	var captured: Dictionary = _bridge.capture_reached_caption_collection()
+	var captured: Dictionary = COLLECTION.collection(_bridge)
 	assert_true(captured.ok, str(captured))
 	return captured.get("value", {}).get("captions", [])
 
@@ -204,7 +205,7 @@ func test_exact_admission_is_opt_in_and_invalid_declarations_never_partially_adm
 	assert_false(_bridge.configure_reached_caption_collection(_document, prefix).ok)
 	assert_true(_bridge.replay_reached_signature(_identity).ok)
 	assert_null(_native._caption_ledger, "no prefix of a refused declaration becomes an admission")
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	assert_true(_bridge.cancel_reached_replay(_identity).ok)
 	_configure()
 	_start()
@@ -219,7 +220,7 @@ func test_other_signature_of_same_entry_stays_legacy_and_admission_inputs_are_de
 	assert_true(other.ok, str(other))
 	assert_true(_bridge.replay_reached_signature(other.value.signature_id).ok)
 	assert_null(_native._caption_ledger, "same semantic entry does not admit another reached signature")
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	assert_true(_bridge.cancel_reached_replay(other.value.signature_id).ok)
 	_start()
 	assert_true(_native.publish(FIRST).ok)
@@ -234,7 +235,7 @@ func test_fixed_programme_version_mismatch_refuses_start_without_binding() -> vo
 	assert_true(_bridge.configure_reached_caption_collection(changed, _admissions()).ok)
 	assert_false(_bridge.replay_reached_signature(_identity).ok)
 	assert_null(_native._caption_ledger)
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	assert_false(_bridge.has_active_playback())
 
 func test_runtime_programme_validation_precedes_caption_binding() -> void:
@@ -242,13 +243,13 @@ func test_runtime_programme_validation_precedes_caption_binding() -> void:
 	_native.reject_programme = true
 	assert_false(_bridge.replay_reached_signature(_identity).ok)
 	assert_null(_native._caption_ledger)
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	assert_false(_bridge.has_active_playback())
 	_native.reject_programme = false
 	_start()
 	assert_eq(_native.validated_lines, _document.entries[0].lines)
 
-func test_publication_is_not_acknowledgement_and_snapshot_is_detached_exact_session() -> void:
+func test_publication_and_acknowledgement_belong_to_the_exact_session() -> void:
 	_configure()
 	_start()
 	assert_true(_native.publish(FIRST).ok)
@@ -259,14 +260,10 @@ func test_publication_is_not_acknowledgement_and_snapshot_is_detached_exact_sess
 	assert_eq(_captions(), [], "frontier inspection cannot collect")
 	assert_true(_bridge.acknowledge_current_line_presentation(proof).ok)
 	assert_true(_bridge.is_current_line_presentation_acknowledged())
-	var snapshot: Dictionary = _bridge.capture_reached_caption_collection()
+	var snapshot: Dictionary = COLLECTION.collection(_bridge)
 	assert_eq(snapshot.value.signature_id, _identity)
 	assert_eq(snapshot.value.playback_token, _native.token)
 	assert_eq(snapshot.value.captions, [proof.value.caption_variant])
-	snapshot.value.captions[0].line_id = "tampered"
-	snapshot.value.captions.clear()
-	snapshot.value.signature_id = "tampered"
-	assert_eq(_captions(), [proof.value.caption_variant])
 	proof.value.caption_variant.line_id = "changed outside replay"
 	proof.value.frontier.value.clear()
 	proof.value.caption_publication.clear()
@@ -296,7 +293,7 @@ func test_stale_occurrence_and_previous_session_proofs_cannot_collect() -> void:
 	assert_false(_bridge.acknowledge_current_line_presentation(old).ok)
 	assert_eq(_captions(), [])
 	assert_true(_bridge.cancel_reached_replay(_identity).ok)
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	_start()
 	assert_true(_native.publish(FIRST).ok)
 	var replacement := _proof()
@@ -343,7 +340,7 @@ func test_collection_and_completion_preserve_profile_variables_and_canonical_cap
 	assert_eq(_files.snapshot_persisted(), persisted)
 	assert_eq(_profile.get_profile_revision(), revision)
 	_native.finish()
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	assert_false(_bridge.has_active_playback())
 	assert_null(_native._caption_ledger)
 	assert_true(_profile.is_line_visited(FIRST))
@@ -364,7 +361,7 @@ func test_start_and_publication_failures_discard_binding_and_allow_fresh_replay(
 	assert_false(_bridge.replay_reached_signature(_identity).ok)
 	assert_null(_native._caption_ledger)
 	assert_true(_native.frozen_fields.is_empty())
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	_native.reject_start = false
 	_start()
 	assert_true(_native.publish(FIRST).ok)
@@ -374,7 +371,7 @@ func test_start_and_publication_failures_discard_binding_and_allow_fresh_replay(
 	assert_false(_bridge.has_active_playback())
 	assert_null(_native._caption_ledger)
 	assert_true(_native.frozen_fields.is_empty())
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	assert_signal_emit_count(_bridge, "timeline_failed", 0, "Gallery failure stays out of canonical recovery")
 	_start()
 	assert_eq(_captions(), [], "failed session collection cannot leak into a retry")
@@ -391,7 +388,7 @@ func test_replay_teardown_preserves_a_replaced_runtime_caption_binding() -> void
 	_native.active = false
 	_native.playback_start_failed.emit({"ok": false, "code": &"runtime_playback_replaced"})
 	assert_same(_native._caption_ledger, foreign)
-	assert_false(_bridge.capture_reached_caption_collection().ok)
+	assert_false(COLLECTION.collection(_bridge).ok)
 	assert_false(_bridge.has_active_playback())
 
 func _assert_only_caption_history_changed(before: Dictionary) -> void:
@@ -458,7 +455,7 @@ func test_proven_storage_refusal_retains_exact_batch_and_owner_until_fresh_close
 	assert_true(owner.begin(_identity).ok)
 	assert_true(_native.publish(FIRST).ok)
 	assert_true(_bridge.acknowledge_current_line_presentation(_proof()).ok)
-	var batch: Dictionary = _bridge.capture_reached_caption_collection()
+	var batch: Dictionary = COLLECTION.collection(_bridge)
 	var before: Dictionary = _profile.get_profile_snapshot()
 	var bytes: Dictionary = _files.snapshot_persisted()
 	_files.refuse_writes = true
@@ -466,7 +463,7 @@ func test_proven_storage_refusal_retains_exact_batch_and_owner_until_fresh_close
 	assert_false(failed.ok)
 	assert_eq(failed.history_status, "failed")
 	assert_true(owner.is_playing())
-	assert_eq(_bridge.capture_reached_caption_collection(), batch)
+	assert_eq(COLLECTION.collection(_bridge), batch)
 	assert_eq(_profile.get_profile_snapshot(), before)
 	assert_eq(_files.snapshot_persisted(), bytes)
 	assert_false(_bridge.has_active_playback())
@@ -484,7 +481,7 @@ func test_natural_exit_uncertainty_retains_batch_and_never_retries_or_reports_su
 	assert_true(owner.begin(_identity).ok)
 	assert_true(_native.publish(FIRST).ok)
 	assert_true(_bridge.acknowledge_current_line_presentation(_proof()).ok)
-	var batch: Dictionary = _bridge.capture_reached_caption_collection()
+	var batch: Dictionary = COLLECTION.collection(_bridge)
 	var before: Dictionary = _profile.get_profile_snapshot()
 	var results: Array[Dictionary] = []
 	_bridge.reached_replay_finished.connect(func(result: Dictionary): results.append(result))
@@ -495,18 +492,18 @@ func test_natural_exit_uncertainty_retains_batch_and_never_retries_or_reports_su
 	assert_eq(results[0].history_status, "uncertain")
 	assert_false(results[0].history_added)
 	assert_eq(_profile.get_profile_snapshot(), before)
-	assert_eq(_bridge.capture_reached_caption_collection(), batch)
+	assert_eq(COLLECTION.collection(_bridge), batch)
 	var operations: int = _files.operation_count()
 	_files.refuse_cleanup = false
 	assert_false(owner.close().ok)
 	assert_eq(_files.operation_count(), operations)
 	assert_eq(results.size(), 1)
-	assert_eq(_bridge.capture_reached_caption_collection(), batch)
+	assert_eq(COLLECTION.collection(_bridge), batch)
 
 func test_synchronous_profile_publication_refuses_reentry_and_preserves_replacement_identity() -> void:
 	_configure()
 	_collect_first()
-	var old: Dictionary = _bridge.capture_reached_caption_collection()
+	var old: Dictionary = COLLECTION.collection(_bridge)
 	var nested: Array[Dictionary] = []
 	var results: Array[Dictionary] = []
 	_bridge.reached_replay_finished.connect(func(result: Dictionary): results.append(result))
@@ -518,7 +515,7 @@ func test_synchronous_profile_publication_refuses_reentry_and_preserves_replacem
 	assert_false(_bridge.cancel_reached_replay(_identity).ok)
 	assert_eq(nested[0].code, &"replay_exit_in_progress")
 	assert_true(nested[1].ok)
-	var current: Dictionary = _bridge.capture_reached_caption_collection()
+	var current: Dictionary = COLLECTION.collection(_bridge)
 	assert_ne(current.value.playback_token, old.value.playback_token)
 	assert_eq(current.value.captions, [])
 	assert_eq(results, [], "old result cannot announce for successor")
@@ -527,7 +524,7 @@ func test_synchronous_profile_publication_refuses_reentry_and_preserves_replacem
 func test_synchronous_failure_publication_cannot_clear_or_announce_for_replaced_session() -> void:
 	_configure()
 	_collect_first()
-	var old_token: String = _bridge.capture_reached_caption_collection().value.playback_token
+	var old_token: String = COLLECTION.collection(_bridge).value.playback_token
 	var results: Array[Dictionary] = []
 	_bridge.reached_replay_finished.connect(func(result: Dictionary): results.append(result))
 	_files.refuse_writes = true
@@ -535,7 +532,7 @@ func test_synchronous_failure_publication_cannot_clear_or_announce_for_replaced_
 		_bridge._reached_replay = {}
 		assert_true(_bridge.replay_reached_signature(_identity).ok))
 	assert_false(_bridge.cancel_reached_replay(_identity).ok)
-	assert_ne(_bridge.capture_reached_caption_collection().value.playback_token, old_token)
+	assert_ne(COLLECTION.collection(_bridge).value.playback_token, old_token)
 	assert_eq(results, [])
 
 func test_owner_close_cannot_clear_replacement_started_by_finish_listener() -> void:
@@ -552,7 +549,7 @@ func test_owner_close_cannot_clear_replacement_started_by_finish_listener() -> v
 func test_physical_retirement_replacement_is_not_finished_as_the_old_exit() -> void:
 	_configure()
 	_collect_first()
-	var old_token: String = _bridge.capture_reached_caption_collection().value.playback_token
+	var old_token: String = COLLECTION.collection(_bridge).value.playback_token
 	_bridge.scene_art_changed.connect(func():
 		# The callback changes logical custody during abort, before its return.
 		_bridge._reached_replay.token = "replacement-custody", CONNECT_ONE_SHOT)
@@ -569,12 +566,12 @@ func test_natural_completion_proven_refusal_can_retry_without_an_active_entry() 
 	assert_true(owner.begin(_identity).ok)
 	assert_true(_native.publish(FIRST).ok)
 	assert_true(_bridge.acknowledge_current_line_presentation(_proof()).ok)
-	var batch: Dictionary = _bridge.capture_reached_caption_collection()
+	var batch: Dictionary = COLLECTION.collection(_bridge)
 	_files.refuse_writes = true
 	_native.finish()
 	assert_true(_bridge._active_entry.is_empty())
 	assert_true(owner.is_playing())
-	assert_eq(_bridge.capture_reached_caption_collection(), batch)
+	assert_eq(COLLECTION.collection(_bridge), batch)
 	_files.refuse_writes = false
 	var result: Dictionary = owner.close()
 	assert_true(result.ok)

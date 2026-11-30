@@ -1,5 +1,5 @@
 extends CanvasLayer
-signal card_acknowledged(receipt: Dictionary, result: Dictionary)
+signal card_acknowledged(receipt: Dictionary)
 signal advance_requested(receipt: Dictionary)
 
 class AccessibleNextButton extends Button:
@@ -138,7 +138,7 @@ func present_card(card: Dictionary, allow_auto_advance: bool = false) -> Diction
 	if _busy or (not _card.is_empty() and not _accepted): return _fail("prelude_card_still_pending")
 	if not _card.is_empty() and card.receipt.view_token == _card.receipt.view_token: return _fail("prelude_card_identity_mismatch")
 	_retire_input()
-	_pause_anchor.clear()
+	_pause_anchor = {}
 	_card = _detach_card(card)
 	_auto_allowed = allow_auto_advance
 	_reset_auto_delay()
@@ -153,9 +153,7 @@ func has_drawn_card(card: Dictionary) -> bool:
 	return _drawn and _card == card
 
 func get_presentation_history() -> Array[Dictionary]:
-	var cards: Array[Dictionary] = []
-	for card: Dictionary in _history: cards.append(_detach_card(card))
-	return cards
+	return _history.duplicate()
 
 func bind_typography_preferences(profile: Object) -> bool:
 	if is_inside_tree() or not is_instance_valid(profile) or not profile.has_method("get_preference"):
@@ -242,7 +240,7 @@ func _request_advance() -> void:
 	_navigation_requested = true
 	_next.disabled = true
 	_retire_input()
-	advance_requested.emit(_card.receipt.duplicate(true))
+	advance_requested.emit(_card.receipt)
 
 func _ready() -> void:
 	layer = 30
@@ -407,7 +405,7 @@ func _submit_acknowledgment() -> void:
 	_invoke_acknowledgment(weakref(self), _acknowledge, _card.receipt)
 
 static func _invoke_acknowledgment(target: WeakRef, acknowledge: Callable, receipt: Dictionary) -> void:
-	var result: Variant = await acknowledge.call(receipt.duplicate(true))
+	var result: Variant = await acknowledge.call(receipt)
 	var surface: Node = target.get_ref()
 	if is_instance_valid(surface): surface._complete_acknowledgment(receipt, result)
 
@@ -429,7 +427,7 @@ func _complete_acknowledgment(receipt: Dictionary, result: Variant) -> void:
 		_next.text = _copy(0)
 		_next.disabled = false
 		_focus_next.call_deferred()
-	card_acknowledged.emit(receipt.duplicate(true), result.duplicate(true))
+	card_acknowledged.emit(receipt)
 
 static func _invoke_advance_retry(target: WeakRef, retry: Callable) -> void:
 	var result: Variant = await retry.call()
@@ -615,28 +613,27 @@ func _activate_candidate() -> void:
 	_input_activation = false
 
 func get_pause_projection() -> Dictionary:
-	var projection := _pause_projection()
-	return projection if projection.is_empty() else projection.duplicate(true)
-
-func _pause_projection() -> Dictionary:
 	if not _presentation_receipts or not is_inside_tree() or is_queued_for_deletion(): return {}
 	if _covered: return _pause_anchor.get("projection", {})
 	if not visible or _busy or _retrying or _acknowledgment_pending or _navigation_requested: return {}
 	if not _drawn and not _advance_retry.is_valid(): return {}
-	return {"view_id": get_instance_id(), "receipt": _card.get("receipt", {}), "acknowledged": _accepted}
+	var projection := {"view_id": get_instance_id(), "receipt": _card.get("receipt", {}), "acknowledged": _accepted}
+	projection.make_read_only()
+	return projection
 
 func capture_pause_view(_source: Dictionary) -> Dictionary:
-	var projection := _pause_projection()
+	var projection := get_pause_projection()
 	if _covered or projection.is_empty(): return {"ok": false, "code": &"pause_view_unavailable"}
 	_capture_id += 1
 	var focus := get_viewport().gui_get_focus_owner()
 	_pause_anchor = {"view_id": get_instance_id(), "capture_id": _capture_id,
 		"projection": projection, "scroll": _scroll.scroll_vertical,
 		"focus": _root.get_path_to(focus) if is_instance_valid(focus) and _root.is_ancestor_of(focus) else NodePath()}
-	return {"ok": true, "value": _pause_anchor.duplicate(true)}
+	_pause_anchor.make_read_only()
+	return {"ok": true, "value": _pause_anchor}
 
 func cover_pause_view(anchor: Dictionary) -> bool:
-	if anchor.is_empty() or anchor != _pause_anchor or _pause_projection() != anchor.projection: return false
+	if anchor.is_empty() or anchor != _pause_anchor or get_pause_projection() != anchor.projection: return false
 	if _covered: return true
 	_focus_pending = null
 	_covered = true
@@ -645,7 +642,7 @@ func cover_pause_view(anchor: Dictionary) -> bool:
 	return true
 
 func restore_pause_view(anchor: Dictionary) -> bool:
-	if not _covered or anchor.is_empty() or anchor != _pause_anchor or _pause_projection() != anchor.projection: return false
+	if not _covered or anchor.is_empty() or anchor != _pause_anchor or get_pause_projection() != anchor.projection: return false
 	_focus_pending = null
 	_covered = false
 	show()
@@ -677,8 +674,7 @@ static func _validate_card(card: Dictionary) -> Dictionary:
 
 static func _detach_card(card: Dictionary) -> Dictionary:
 	var detached := card.duplicate(true)
-	if detached.has("presentation"):
-		FROZEN._freeze(detached.presentation)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(detached)
 	return detached
 
 static func _fail(code: String) -> Dictionary:

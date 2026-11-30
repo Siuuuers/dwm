@@ -167,5 +167,5 @@ func test_prepare_failure_remains_diagnosable_after_successful_thread_refresh() 
 	assert_true(f.app._status_label.visible)
 	assert_true(f.port.pending.is_empty())
 	assert_eq(f.app._ordinary_choices.size(), 3, "failed preparation still allows a real retry")
-	failures[0].details.phase = "observer mutation"
+	assert_true(failures[0].details.is_read_only())
 	assert_eq(f.app.last_result, expected, "observers cannot rewrite retained failure diagnostics")

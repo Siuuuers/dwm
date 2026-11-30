@@ -151,11 +151,11 @@ static func validate_outgoing(document: Dictionary, proven_journal: Array,
 static func _validate_outgoing_document_proofs(document: Dictionary, proven_journal: Array,
 		proven_documents: Array, profile: Dictionary = {}) -> Dictionary:
 	if _journal_is_proven(proven_journal, proven_documents):
-		return _validate_document(document, proven_documents, true, profile, true)
+		return _validate_document(document, proven_documents, true, profile)
 	return validate_outgoing(document, proven_journal, profile)
 
 static func _validate_document(document: Dictionary, proven_journal: Array,
-		use_proven_journal: bool, profile: Dictionary = {}, normalized_proofs: bool = false) -> Dictionary:
+		use_proven_journal: bool, profile: Dictionary = {}) -> Dictionary:
 	var type_guard := _validate_initial_types_before_normalization(document)
 	if not type_guard.ok: return type_guard
 	if use_proven_journal:
@@ -206,16 +206,11 @@ static func _validate_document(document: Dictionary, proven_journal: Array,
 	tick = _profile_phase(profile, "outgoing_schema_compose_current_us", tick)
 	if use_proven_journal:
 		var proof_tick := Time.get_ticks_usec() if not profile.is_empty() else 0
-		var proof_error := _scene_proof_error(candidate.recovery_journal, proven_journal)
+		var composed: Array = []
+		var proof_error := _compose_proven_journal(candidate.recovery_journal, proven_journal, composed)
 		_profile_phase(profile, "outgoing_schema_proof_equality_us", proof_tick)
 		if not proof_error.is_empty(): return _fail(&"invalid_recovery_journal", proof_error)
 		var composition_tick := Time.get_ticks_usec() if not profile.is_empty() else 0
-		var composed: Array = []
-		if normalized_proofs:
-			composed = _proven_entries(proven_journal)
-		else:
-			for bundle: Variant in proven_journal:
-				composed.append(_normalize_engine_text(bundle))
 		candidate["recovery_journal"] = composed
 		_profile_phase(profile, "outgoing_schema_journal_composition_us", composition_tick)
 		var scene_error := _profile_scene_journal_error(candidate.current_snapshot, composed, profile, "outgoing_schema")
@@ -262,13 +257,14 @@ static func _scene_journal_error(current: Dictionary, journal: Array,
 		seen[saved.checkpoint_id] = true
 	return ""
 
-static func _scene_proof_error(journal: Array, proofs: Array) -> String:
+static func _compose_proven_journal(journal: Array, proofs: Array, composed: Array) -> String:
 	if journal.size() != proofs.size(): return "scene journal proof count mismatch"
 	for index: int in journal.size():
 		var entry: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(_normalize_engine_text(journal[index]))
 		var proof: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(_normalize_engine_text(proofs[index]))
 		if not entry is Dictionary or not proof is Dictionary or entry != proof:
 			return "scene journal proof does not match its bundle"
+		composed.append(proof)
 	return ""
 
 static func _profile_scene_journal_error(current: Dictionary, journal: Array,
@@ -407,12 +403,6 @@ static func _journal_is_proven(journal: Array, proven_journal: Array) -> bool:
 		if typeof(proof) != TYPE_DICTIONARY or (proof as Dictionary).is_empty():
 			return false
 	return true
-
-static func _proven_entries(proven_journal: Array) -> Array:
-	var composed: Array = []
-	for proof: Variant in proven_journal:
-		composed.append((proof as Dictionary).duplicate(true))
-	return composed
 
 static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message}

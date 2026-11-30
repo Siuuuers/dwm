@@ -111,7 +111,7 @@ func load_connected() -> void:
 	var current: Dictionary = fixture.game.capture_run_snapshot_input()
 	assert_eq(current.lifecycle.branch_id, witness.source_branch, "selected Load preserves the saved branch")
 	assert_eq(fixture.bridge._reading_session.boundary, "control")
-	var native: Dictionary = fixture.adapter.capture_scene_control_position(fixture.bridge._reading_session)
+	var native: Dictionary = fixture.adapter.scene_control_position_view(fixture.bridge._reading_session)
 	if not _ok(native): return
 	var expanded: Dictionary = fixture.RUN.SCENE_READING.expand_player_checkpoint(witness.checkpoint)
 	if not _ok(expanded): return

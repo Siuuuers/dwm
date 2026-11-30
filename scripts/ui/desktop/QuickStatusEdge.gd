@@ -12,8 +12,6 @@ const COPY := {
 }
 const VALIDATION_INTERVAL := 0.25
 var key: StringName = &""
-var current_binding: Dictionary:
-	get: return _binding.duplicate(true)
 var remaining_seconds := 0.0
 var _binding: Dictionary = {}
 var _validator := Callable()
@@ -22,6 +20,9 @@ var _announced := false
 var _generation := 0
 var _validation_elapsed := 0.0
 var _locale := "en"
+
+static func action_outcome(result: Dictionary) -> Dictionary:
+	return {"ok": result.ok, "code": result.get("code", &""), "status_key": result.get("status_key", "")}
 
 func _init() -> void:
 	focus_mode = Control.FOCUS_NONE

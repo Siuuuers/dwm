@@ -62,6 +62,9 @@ func test_preparation_wrong_draw_and_failed_checkpoint_create_no_reply_fact() ->
 	var prepared: Dictionary = port.prepare_ordinary_reply("lavinia", "TEST.reply")
 	assert_true(prepared.ok)
 	var command: Dictionary = prepared.value.command
+	var retained: Dictionary = port.get_pending_ordinary_reply().value
+	assert_true(retained.command.rendered_line.is_read_only())
+	assert_true(is_same(retained, port.prepare_ordinary_reply("lavinia", "TEST.reply").value))
 	var wrong: Dictionary = command.rendered_line.duplicate(true)
 	wrong.text = "forged"
 	assert_false(port.acknowledge_ordinary_reply(command, wrong).ok)

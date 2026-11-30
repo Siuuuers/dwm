@@ -47,8 +47,8 @@ func test_verification_requires_registered_capture_from_another_run() -> void:
 	wrong["line_id"] = "unregistered"
 	assert_false(OBSERVER.prepare(captured.value, wrong).ok)
 	assert_false(OBSERVER.prepare({}, _receipt("verification", "run-b")).ok)
-	verified.value["run-a:capture"].playback_token = "edited"
-	assert_eq(captured.value["run-a:capture"].playback_token, "canonical-token")
+	assert_same(verified.value["run-a:capture"], captured.value["run-a:capture"])
+	assert_true(verified.value["run-a:capture"].is_read_only())
 
 func test_restraint_needs_exact_completed_window_without_intervention() -> void:
 	var receipt := _receipt("restraint")
@@ -62,7 +62,7 @@ func test_restraint_needs_exact_completed_window_without_intervention() -> void:
 	malformed["reached_presentations"] = []
 	assert_false(SCHEMA.validate(malformed).ok)
 
-func test_profile_evidence_failed_write_retry_and_detached_reads() -> void:
+func test_profile_evidence_failed_write_retry_and_stable_reads() -> void:
 	var storage := RejectingStorage.new("evidence-failure", OPS.new())
 	var manager := _manager(storage)
 	var before: Dictionary = manager.get_profile_snapshot()
@@ -74,9 +74,12 @@ func test_profile_evidence_failed_write_retry_and_detached_reads() -> void:
 	var revision: int = manager.get_profile_revision()
 	assert_true(manager.record_observer_evidence(_receipt("capture")).ok)
 	assert_eq(manager.get_profile_revision(), revision)
-	var detached: Dictionary = manager.get_observer_evidence().value
-	detached.receipts.clear()
-	assert_eq(manager.get_observer_evidence().value.receipts.size(), 1)
+	var receipts: Dictionary = manager.get_observer_evidence().value.receipts
+	assert_true(receipts.is_read_only())
+	assert_true(receipts.values()[0].is_read_only())
+	assert_true(manager.record_observer_evidence(_receipt("verification", "run-b")).ok)
+	assert_eq(receipts.size(), 1)
+	assert_eq(manager.get_observer_evidence().value.receipts.size(), 2)
 
 func test_pair_draw_requires_custody_and_reuses_profile_ahead_record() -> void:
 	var manager := _manager()

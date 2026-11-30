@@ -353,7 +353,7 @@ func test_day7_lost_view_anchor_keeps_desktop_hidden_during_recovery() -> void:
 	var captured: Dictionary = controller.capture_pause_source()
 	# The semantic source is unchanged, but its retained physical anchor is lost.
 	# Failure discovered by the view must not publish the desktop behind it.
-	prelude._pause_anchor.capture_id += 1
+	prelude._pause_anchor = prelude._pause_anchor.merged({"capture_id": prelude._pause_anchor.capture_id + 1}, true)
 	assert_eq(controller.capture_pause_source(), captured)
 	var resumed: Dictionary = await controller.request_continue()
 	assert_false(resumed.ok)
@@ -622,19 +622,21 @@ func _scene_save_fixture() -> Dictionary:
 
 
 func test_desktop_pause_capture_preserves_the_covered_app_and_suspension() -> void:
-	var inputs := {"snapshot_input": {"lifecycle": {"run_id": run_owner.handle.run_id},
-		"desktop": {"board": {"fixture_identity": "same-board"}}},
-		"route_id": "main", "active_app_id": "minesweeper", "dialogic_checkpoint": {}}
-	controller._services["backup_capture"] = func() -> Dictionary: return {"ok": true, "value": inputs}
+	var capture := func() -> Dictionary:
+		return {"ok": true, "value": {"snapshot_input": {"lifecycle": {"run_id": run_owner.handle.run_id},
+			"desktop": {"board": {"fixture_identity": "same-board"}}},
+			"route_id": "main", "active_app_id": "minesweeper", "dialogic_checkpoint": {}}}
+	controller._services["backup_capture"] = capture
 	assert_false(controller.can_save_backup(), "a provider cannot create Pause custody")
 	if not await _open_pause(): return
 	var handle: Dictionary = controller._handle.duplicate(true)
 	var captured: Dictionary = controller.capture_backup_checkpoint_inputs()
 	assert_true(captured.ok, str(captured))
 	if not captured.ok: return
-	assert_eq(captured.value, inputs)
+	assert_eq(captured.value, capture.call().value)
 	captured.value.snapshot_input.desktop.board.fixture_identity = "changed-copy"
-	assert_eq(inputs.snapshot_input.desktop.board.fixture_identity, "same-board")
+	var next: Dictionary = controller.capture_backup_checkpoint_inputs()
+	assert_eq(next.value.snapshot_input.desktop.board.fixture_identity, "same-board")
 	assert_eq(controller._handle, handle)
 	assert_true(get_tree().paused)
 	assert_false(source.visible)

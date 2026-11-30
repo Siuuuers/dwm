@@ -25,8 +25,7 @@ func setup_connected(scene_tree: SceneTree) -> Dictionary:
 	checked = game.configure_scene_challenge_runtime()
 	if not checked.ok: return checked
 	physical = PHYSICAL.new()
-	checked = physical.configure(issuer, game, profile, GENERATION.new())
-	if checked.ok: checked = physical.configure_attempt_history(gate)
+	checked = physical.configure(issuer, game, gate, GENERATION.new())
 	if checked.ok: checked = game.configure_dating_restore_reconciler(Callable(physical, "reconcile_restore_silent"))
 	return checked
 

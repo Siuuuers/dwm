@@ -159,7 +159,7 @@ static func create(
 		"day_resolution_start_receipt": resolution_start.get("day_resolution_start_receipt"),
 	})
 
-static func from_dict(data: Dictionary) -> Dictionary:
+static func check(data: Dictionary) -> Dictionary:
 	if data.size() != PLAN_KEYS.size() or not data.has_all(PLAN_KEYS):
 		var keys := data.keys()
 		keys.sort()
@@ -191,13 +191,12 @@ static func from_dict(data: Dictionary) -> Dictionary:
 	var raw_stages: Array = data["stages"]
 	if raw_stages.size() != expected.size():
 		return _fail(&"invalid_stage_order", "expected %d stages" % expected.size())
-	var stages: Array[Dictionary] = []
 	var phase := "completed"
 	var active_count := 0
 	for index: int in range(raw_stages.size()):
 		if typeof(raw_stages[index]) != TYPE_DICTIONARY:
 			return _fail(&"invalid_stage_shape", "stage %d is not an object" % index)
-		var stage := (raw_stages[index] as Dictionary).duplicate(true)
+		var stage: Dictionary = raw_stages[index]
 		if stage.size() != STAGE_KEYS.size() or not stage.has_all(STAGE_KEYS):
 			var stage_keys := stage.keys()
 			stage_keys.sort()
@@ -263,7 +262,6 @@ static func from_dict(data: Dictionary) -> Dictionary:
 		if stage_scan.begins_with("!"):
 			return _fail(&"invalid_stage_order", stage_scan.trim_prefix("!"))
 		phase = stage_scan
-		stages.append(stage)
 	if active_count > 1:
 		return _fail(&"invalid_stage_order", "more than one active record")
 	var entries_value: Variant = (data["committed_schedule"] as Dictionary).get("entries", [])
@@ -290,7 +288,7 @@ static func from_dict(data: Dictionary) -> Dictionary:
 			str(ENTRY_SUBSTAGE_KINDS[owning_stage]), source_day,
 			int(entry.get("slot_index", -1)), str(entry.get("schedule_entry_id", "")),
 		])
-	for stage: Dictionary in stages:
+	for stage: Dictionary in raw_stages:
 		var stage_id := str(stage["stage_id"])
 		if not ENTRY_SUBSTAGE_KINDS.has(stage_id):
 			continue
@@ -301,13 +299,19 @@ static func from_dict(data: Dictionary) -> Dictionary:
 			return _fail(&"invalid_substage_shape",
 				"substages must correspond exactly to the committed " + stage_id
 					+ " entries, in slot order")
+	return {"ok": true, "code": &"ok"}
+
+
+static func from_dict(data: Dictionary) -> Dictionary:
+	var checked := check(data)
+	if not checked.ok: return checked
 	var plan: RefCounted = (load("res://scripts/domain/run/DayResolutionPlan.gd") as GDScript).new()
-	plan._resolution_id = resolution_id
+	plan._resolution_id = str(data.resolution_id)
 	plan._command_id = str(data["command_id"])
 	plan._resolution_issuer_receipt = _detached(data["resolution_issuer_receipt"])
 	plan._day_resolution_start_receipt = _detached(data["day_resolution_start_receipt"])
-	plan._source_day = source_day
-	plan._stages = stages
+	plan._source_day = int(data.source_day)
+	plan._stages.assign(data.stages.duplicate(true))
 	plan._committed_schedule = (data["committed_schedule"] as Dictionary).duplicate(true)
 	plan._route_plan = (data["route_plan"] as Array).duplicate(true)
 	plan._schedule_commit_receipt_id = data["schedule_commit_receipt_id"]
@@ -333,8 +337,8 @@ func get_command_id() -> String:
 	return _command_id
 
 
-func get_day_resolution_start_receipt() -> Variant:
-	return _detached(_day_resolution_start_receipt)
+func has_day_resolution_start_receipt() -> bool:
+	return _day_resolution_start_receipt != null
 
 
 static func _detached(value: Variant) -> Variant:
@@ -441,7 +445,8 @@ func _complete_record(record: Dictionary, transaction_id: String, receipt: Dicti
 		record["receipt"] = receipt.duplicate(true)
 	else:
 		return _fail(&"stage_not_active", transaction_id)
-	return {"ok": true, "code": &"ok", "receipt": (record["receipt"] as Dictionary).duplicate(true)}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(record.receipt)
+	return {"ok": true, "code": &"ok", "receipt": record.receipt}
 
 static func _valid_receipt(receipt: Variant) -> bool:
 	return receipt is Dictionary and receipt.size() == 1 and receipt.get("value") is Dictionary

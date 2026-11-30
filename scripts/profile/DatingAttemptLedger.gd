@@ -64,7 +64,7 @@ static func prepare_update(ledger: Dictionary, run_id: String, slot_id: String, 
 	var effective_branch := branch_id
 	var copied := false
 	if mode.is_empty():
-		var found := read(ledger, run_id, slot_id)
+		var found := _read_view(ledger, run_id, slot_id)
 		if not found.ok: return found
 		previous = found.value
 		if not previous.is_empty():
@@ -80,13 +80,13 @@ static func prepare_update(ledger: Dictionary, run_id: String, slot_id: String, 
 		if not slot.is_empty() and slot.attempts.has(attempt_id):
 			var history: Dictionary = slot.attempts[attempt_id]
 			if history.origin_branch_id != branch_id: return _fail(&"dating_entry_conflict")
-			previous = read(ledger, run_id, slot_id, attempt_id, branch_id).value
+			previous = _read_view(ledger, run_id, slot_id, attempt_id, branch_id).value
 			generation = int(history.generation)
 		elif not slot.is_empty(): generation = slot.attempts.size() + 1
 	else:
 		if slot.is_empty() or not slot.attempts.has(attempt_id): return _fail(&"dating_attempt_missing")
 		generation = int(slot.attempts[attempt_id].generation)
-		var found := read(ledger, run_id, slot_id, attempt_id, branch_id)
+		var found := _read_view(ledger, run_id, slot_id, attempt_id, branch_id)
 		if found.ok:
 			previous = found.value
 		elif mode == "branch": return found
@@ -103,7 +103,7 @@ static func prepare_update(ledger: Dictionary, run_id: String, slot_id: String, 
 	var prepared := _prepare_attempt(previous, run_id, slot_id, effective_branch, record,
 		1 if copied else expected_revision, first_cell_index, frozen_effect)
 	if not prepared.ok: return prepared
-	var attempt: Dictionary = prepared.value.attempt
+	var attempt: Dictionary = prepared.value.attempt.duplicate(true)
 	attempt["generation"] = generation
 	if copied: attempt.revision = 1
 	if not copied and not prepared.value.changed:
@@ -129,7 +129,7 @@ static func prepare_continuation(ledger: Dictionary, run_id: String, slot_id: St
 	if _read_view(ledger, run_id, slot_id, attempt_id, branch_id).ok: return _fail(&"dating_branch_exists")
 	var copied := _copy_saved(source.value, saved_record, branch_id)
 	if not copied.ok: return copied
-	return _ok({"attempt": copied.value, "expected_revision": 0,
+	return _ok({"attempt": copied.value.duplicate(true), "expected_revision": 0,
 		"selection": {"mode": "continue", "source_branch_id": source_branch_id, "saved_record": saved_record.duplicate(true)}})
 
 static func _copy_saved(source: Dictionary, saved_record: Dictionary, branch_id: String) -> Dictionary:
@@ -224,12 +224,12 @@ static func _prepare_attempt(previous: Dictionary, run_id: String, slot_id: Stri
 	var attempt: Dictionary
 	if previous.is_empty():
 		attempt = {"run_id": run_id, "slot_id": slot_id, "attempt_id": record.spec.board_token,
-			"branch_id": branch_id, "revision": 1, "record": record.duplicate(true),
-			"entry_receipt": _entry(record).duplicate(true), "materialization_receipt": null, "clear_receipt": null,
+			"branch_id": branch_id, "revision": 1, "record": record,
+			"entry_receipt": _entry(record), "materialization_receipt": null, "clear_receipt": null,
 			"terminal_receipt": null, "effect_receipt": null, "completion_receipt": null}
 	else:
 		attempt = previous.duplicate()
-		attempt.record = record.duplicate(true)
+		attempt.record = record
 		if attempt.entry_receipt != _entry(record): return _fail(&"dating_entry_conflict")
 		if PHASES.find(record.phase) < PHASES.find(previous.record.phase): return _fail(&"dating_attempt_rewind")
 		if not ENVELOPE.advances(previous.record, record) or not _board_advances(previous.record.board, record.board): return _fail(&"dating_attempt_rewind")
@@ -237,19 +237,19 @@ static func _prepare_attempt(previous: Dictionary, run_id: String, slot_id: Stri
 		if attempt.materialization_receipt == null:
 			if first_cell_index < 0: return _fail(&"dating_first_cell_required")
 			attempt.materialization_receipt = {"first_cell_index": first_cell_index,
-				"layout": _materialized_layout(record.board), "mine_dispositions": record.mine_dispositions.duplicate(),
-				"shell": record.envelope.shell.duplicate(true)}
+				"layout": _layout(record.board), "mine_dispositions": record.mine_dispositions,
+				"shell": record.envelope.shell}
 		elif first_cell_index != -1 and first_cell_index != attempt.materialization_receipt.first_cell_index:
 			return _fail(&"dating_materialization_conflict")
 	elif first_cell_index != -1:
 		return _fail(&"dating_materialization_conflict")
 	if record.outcome in ["cleared", "perfect"]:
-		attempt.clear_receipt = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons.duplicate()}
+		attempt.clear_receipt = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons}
 	if record.relationship_outcome != null or (record.host == "canonical_pair" and record.outcome != null):
-		attempt.terminal_receipt = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons.duplicate(),
+		attempt.terminal_receipt = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons,
 			"relationship_outcome": record.relationship_outcome}
 	if not frozen_effect.is_empty():
-		attempt.effect_receipt = {"receipt_id": str(attempt.attempt_id) + ":effect", "value": frozen_effect.duplicate(true)}
+		attempt.effect_receipt = {"receipt_id": str(attempt.attempt_id) + ":effect", "value": frozen_effect}
 	if record.phase == "completed":
 		attempt.completion_receipt = {"receipt_id": str(attempt.attempt_id) + ":complete", "outcome": record.outcome}
 	if not previous.is_empty():
@@ -366,11 +366,6 @@ static func _entry(record: Dictionary) -> Dictionary:
 static func _layout(board: Dictionary) -> Dictionary:
 	return {"schema_version": 1, "width": board.width, "height": board.height,
 		"mine_count": board.mine_count, "mine_indices": board.mine_indices}
-
-static func _materialized_layout(board: Dictionary) -> Dictionary:
-	var layout := _layout(board)
-	layout.mine_indices = board.mine_indices.duplicate()
-	return layout
 
 static func _board_advances(before: Variant, after: Variant) -> bool:
 	if before == null: return true
@@ -512,7 +507,7 @@ static func _prepare_scene_attempt(previous: Dictionary, run_id: String, slot_id
 	var attempt: Dictionary
 	if previous.is_empty():
 		attempt = {"run_id": run_id, "slot_id": slot_id, "attempt_id": record.spec.board_token,
-			"branch_id": branch_id, "revision": 1, "record": record.duplicate(true), "entry_receipt": _entry(record).duplicate(true),
+			"branch_id": branch_id, "revision": 1, "record": record, "entry_receipt": _entry(record),
 			"materialization_receipt": null, "clear_receipt": null, "terminal_receipt": null,
 			"effect_receipt": null, "completion_receipt": null}
 	else:
@@ -520,12 +515,12 @@ static func _prepare_scene_attempt(previous: Dictionary, run_id: String, slot_id
 		if not ENVELOPE.advances(previous.record, record) or not _board_advances(previous.record.board, record.board):
 			return _fail(&"dating_attempt_rewind")
 		attempt = previous.duplicate()
-		attempt.record = record.duplicate(true)
+		attempt.record = record
 	if record.board != null:
 		if attempt.materialization_receipt == null:
 			if first_cell < 0: return _fail(&"dating_first_cell_required")
 			attempt.materialization_receipt = {"first_cell_index": first_cell,
-				"layout": _materialized_layout(record.board), "shell": record.envelope.shell.duplicate(true)}
+				"layout": _layout(record.board), "shell": record.envelope.shell}
 		elif first_cell != -1 and first_cell != attempt.materialization_receipt.first_cell_index:
 			return _fail(&"dating_materialization_conflict")
 	elif first_cell != -1: return _fail(&"dating_materialization_conflict")

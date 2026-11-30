@@ -2,7 +2,6 @@ extends "res://addons/gut/test.gd"
 
 const GAME_STATE := preload("res://autoload/GameState.gd")
 const LIFECYCLE := preload("res://scripts/domain/run/RunLifecycle.gd")
-const RUN_PARTICIPANT := preload("res://scripts/application/restore/RunRestoreParticipant.gd")
 
 # Explicit structural identity fixture. Issuer allocation/durability is tested by
 # the real New Run transaction suites, not claimed by these owner/schema tests.
@@ -43,15 +42,12 @@ func test_lifecycle_dark_is_required_boolean_and_failed_restore_is_atomic() -> v
 
 func test_new_run_preparation_is_strict_detached_and_does_not_install_configuration() -> void:
 	var owner := _game_state()
-	var participant: RefCounted = RUN_PARTICIPANT.new(owner)
 	var before: Dictionary = owner.capture_restore_state()
 	for invalid: Variant in [null, 0, 1, "true", {}, []]:
-		assert_eq(participant.prepare_new_run("run-dark-test", "branch-dark-test", 0,
-			"causal-dark-test", _receipt(), invalid).code, &"invalid_run_configuration")
 		assert_eq(owner.prepare_new_run_snapshot_input("run-dark-test", "branch-dark-test", 0,
 			"causal-dark-test", _receipt(), invalid).code, &"invalid_run_configuration")
 	for dark: bool in [false, true]:
-		var prepared: Dictionary = participant.prepare_new_run("run-dark-test", "branch-dark-test", 0,
+		var prepared: Dictionary = owner.prepare_new_run_snapshot_input("run-dark-test", "branch-dark-test", 0,
 			"causal-dark-test", _receipt(), dark)
 		assert_true(prepared.ok)
 		assert_eq(prepared.value.snapshot_input.lifecycle.dark_mode, dark)

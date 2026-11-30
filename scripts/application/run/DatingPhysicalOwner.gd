@@ -1,44 +1,25 @@
 class_name DatingPhysicalOwner
 extends RefCounted
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const CATALOG := preload("res://scripts/domain/minesweeper/MinesweeperBoardCatalog.gd")
 const SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
 const CANONICAL := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
-const PROFILE_SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
 const ENVELOPE := preload("res://scripts/application/run/DatingChallengeEnvelope.gd")
 const CAPABILITIES := preload("res://scripts/domain/minesweeper/MinesweeperCapabilityRules.gd")
 const RULES := preload("res://scripts/application/run/DatingChallengeRules.gd")
 const ATTEMPTS := preload("res://scripts/profile/DatingAttemptLedger.gd")
-const PRESENTATION_SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
-const PROGRESSION_RULES := preload("res://scripts/domain/relationship/ProvisionalProgressionRules.gd")
-const FROZEN_CONTEXT := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const OWNER_KIND := "dating_challenge"
-const PHASES := ["pre_challenge", "preparing", "challenge", "cleared_awaiting_terminal_choice", "settlement_retry", "post_challenge", "completed"]
-const RECORD_KEYS := ["applied_result", "board", "command_sha256", "completion_transaction_id",
-	"context", "envelope", "host", "mine_dispositions", "outcome", "pair_form", "perfect_reasons", "phase",
-	"physical_token", "relationship_outcome", "schema_version", "spec"]
-
-signal physical_completion_ready(receipt: Dictionary)
-signal physical_completion_failed(failure: Dictionary)
-
 var _issuer: Object
 var _game_state: Object
-var _profile: Object
 var _generation: Object
 var _record: Dictionary = {}
-var _checkpoint_writer: Callable
 var _admitted_command: Dictionary = {}
 var _attempt_gate: Object
 var _first_cell_index := -1
-var _routine_pending := false
 var _pending_checkpoint: Dictionary = {}
-var _history_selection: Dictionary = {}
 var _history_reference: Dictionary = {}
-var _history_revision := 0
-var _history_committed := false
-var _history_target_branch := ""
-var _frozen_narrative_enabled := false
 var _scene_bundle: Dictionary = {}
 var _scene_authority: Object
 var _scene_fatal := false
@@ -46,129 +27,31 @@ var _scene_checkpoint_in_flight := false
 var _scene_lease := ""
 var _scene_first_reveal_cell := -1
 
-func configure_frozen_narrative_contexts() -> Dictionary:
-	if _game_state == null or not _game_state.has_method("capture_attempt_identity") or not _game_state.has_method("capture_run_lifecycle"):
-		return _fail(&"frozen_context_state_unavailable")
-	_frozen_narrative_enabled = true
-	return _ok({})
-
-func pull_frozen_narrative_context(physical_token: String, phase: String) -> Dictionary:
-	if not _frozen_narrative_enabled: return _ok({})
-	if not _adopt(physical_token) or phase != _record.phase or phase not in ["pre_challenge", "post_challenge"]:
-		return _fail(&"frozen_context_phase_mismatch")
-	return _read_frozen_narrative(phase)
-
-func configure_attempt_history(gate: Object) -> Dictionary:
-	if gate == null or not gate.has_method("acquire") or not gate.has_method("release"):
-		return _fail(&"invalid_dating_attempt_gate")
-	for method: String in ["get_dating_attempt", "prepare_dating_attempt", "commit_dating_attempt", "prepare_dating_continuation", "has_completed_ending"]:
-		if not _profile.has_method(method): return _fail(&"invalid_dating_attempt_profile")
-	for method: String in ["capture_run_lifecycle", "prepare_dating_challenge_effect", "apply_dating_challenge_effect_receipt"]:
-		if not _game_state.has_method(method): return _fail(&"invalid_dating_attempt_state")
-	if _attempt_gate != null and _attempt_gate != gate: return _fail(&"dating_attempt_gate_conflict")
-	_attempt_gate = gate
-	return _ok({})
-
-
-func configure(identity_issuer: Object, game_state: Object, profile: Object,
-		generation_port: Object) -> Dictionary:
+func configure(identity_issuer: Object, game_state: Object, gate: Object, generation: Object) -> Dictionary:
 	if not is_instance_valid(identity_issuer) or not identity_issuer.has_method("issue") \
-			or not is_instance_valid(game_state) \
-			or not game_state.has_method("capture_dating_challenge_state") \
-			or not game_state.has_method("store_dating_challenge_state") \
-			or not game_state.has_method("apply_dating_challenge_result") \
-			or not is_instance_valid(profile) or not profile.has_method("record_pair_form_witness") \
-			or not is_instance_valid(generation_port) or not generation_port.has_method("materialize"):
+			or not is_instance_valid(game_state) or not game_state.has_method("capture_attempt_identity") \
+			or not game_state.has_method("capture_dating_challenge_state") or not game_state.has_method("store_dating_challenge_state") \
+			or not is_instance_valid(gate) or not gate.has_method("acquire") or not gate.has_method("release") \
+			or not is_instance_valid(generation) or not generation.has_method("materialize"):
 		return _fail(&"invalid_dating_owner_dependency")
 	if _issuer != null:
-		if [_issuer,_game_state,_profile,_generation] == [identity_issuer,game_state,profile,generation_port]:
-			return _ok({"already_configured":true})
+		if [_issuer, _game_state, _attempt_gate, _generation] == [identity_issuer, game_state, gate, generation]:
+			return _ok({"already_configured": true})
 		return _fail(&"dating_owner_already_configured")
-	_issuer=identity_issuer; _game_state=game_state; _profile=profile; _generation=generation_port
-	return _ok({"already_configured":false})
+	_issuer = identity_issuer
+	_game_state = game_state
+	_attempt_gate = gate
+	_generation = generation
+	return _ok({"already_configured": false})
 
 func owner_kind() -> String:
 	return OWNER_KIND
 
-func configure_checkpoint_writer(writer: Callable) -> Dictionary:
-	if not writer.is_valid() or _game_state == null \
-			or not _game_state.has_method("capture_restore_state") \
-			or not _game_state.has_method("rollback_restore_silent"):
-		return _fail(&"invalid_dating_checkpoint_writer")
-	if _checkpoint_writer.is_valid() and _checkpoint_writer != writer:
-		return _fail(&"dating_checkpoint_writer_already_configured")
-	_checkpoint_writer = writer
-	return _ok({})
-
 func begin_physical(command: Dictionary) -> Dictionary:
-	if command.get("context") is Dictionary and command.context.get("kind") == "scene_challenge": return _begin_scene(command)
-	var result: Dictionary = _with_checkpoint(_begin_physical.bind(command), false, false)
-	if result.get("ok", false):
-		_routine_pending = false
-		_admitted_command = command.duplicate(true)
-	return result
-
-func _begin_physical(command: Dictionary) -> Dictionary:
-	if _issuer == null: return _fail(&"dating_owner_unconfigured")
-	var completion_id := str(command.get("completion_transaction_id",""))
-	var command_hash := str(command.get("command_sha256",""))
-	if completion_id.is_empty() or command_hash.is_empty() or not command.get("context") is Dictionary:
-		return _fail(&"invalid_presentation_command")
-	var token := _token(completion_id,command_hash)
-	var captured: Dictionary = _game_state.capture_dating_challenge_state()
-	if not captured.get("ok",false): return captured
-	var stored: Dictionary = captured.value
-	if not stored.is_empty() and (str(stored.get("completion_transaction_id", "")) == completion_id 			or (_attempt_gate != null and stored.get("context") is Dictionary and not ATTEMPTS.semantic_slot(stored.context).is_empty() and ATTEMPTS.semantic_slot(stored.context) == ATTEMPTS.semantic_slot(command.context))):
-		if not _valid_record(stored, {}): return _fail(&"invalid_restored_dating_challenge")
-		_record = stored
-		var restored_context := _validate_retained_frozen_contexts()
-		if not restored_context.ok: return restored_context
-		_record = _rebind_record(stored, command)
-		if not _valid_record(_record, command): return _fail(&"invalid_restored_dating_challenge")
-		if _frozen_narrative_enabled and _record.host == "canonical_pair" and _record.context.kind != stored.context.kind:
-			var remapped_pre := _freeze_narrative_projection("pre_challenge", {})
-			if not remapped_pre.ok: return remapped_pre
-			if _record.phase in ["post_challenge", "completed"]:
-				var remapped_post := _freeze_narrative_projection("post_challenge", {})
-				if not remapped_post.ok: return remapped_post
-		_pending_checkpoint = {}
-		if _attempt_gate != null and _record.phase not in ["pre_challenge", "preparing"]:
-			var resumed: Dictionary = _restore_attempt(command)
-			if not resumed.get("ok", false): return resumed
-		var frozen: Dictionary = _freeze_pre_challenge_presentation()
-		if not frozen.ok: return frozen
-		var post_frozen: Dictionary = _freeze_post_challenge_presentation()
-		if not post_frozen.ok: return post_frozen
-		var saved: Dictionary = _game_state.store_dating_challenge_state(_record)
-		if not saved.get("ok", false): return saved
-		return _ok({"physical_token":token,"command_sha256":command_hash})
-	if not stored.is_empty() and str(stored.get("phase","")) != "completed":
-		return _fail(&"dating_challenge_already_active")
-	var context: Dictionary = command.context
-	var host := "canonical_solo" if str(context.get("kind","")) == "solo" else "canonical_pair"
-	var spec := _make_spec(host)
-	if not spec.get("ok",false): return spec
-	var pair_form := ""
-	if host == "canonical_pair":
-		pair_form=str(_game_state.inter_friend_route_state.get("priscilla_lavinia",{}).get("frozen_form",""))
-		if pair_form not in PROFILE_SCHEMA.PAIR_FORMS: return _fail(&"invalid_dating_pair_form")
-	_clear_history_state()
-	if _attempt_gate != null: _game_state.route_context.erase("dating_active_attempt_ref")
-	_record={"schema_version":3,"envelope":ENVELOPE.make(),"completion_transaction_id":completion_id,"command_sha256":command_hash,
-		"physical_token":token,"context":context.duplicate(true),"host":host,"spec":spec.value,
-		"board":null,"phase":"pre_challenge","outcome":null,"applied_result":{},"pair_form":pair_form,
-		"mine_dispositions":[],"relationship_outcome":null,"perfect_reasons":[]}
-	var frozen: Dictionary = _freeze_pre_challenge_presentation()
-	if not frozen.ok: return frozen
-	var saved: Dictionary = _game_state.store_dating_challenge_state(_record)
-	if not saved.get("ok",false): _record={}; return saved
-	return _ok({"physical_token":token,"command_sha256":command_hash})
+	return _begin_scene(command)
 
 func pull_physical(physical_token: String) -> Dictionary:
-	if _scene_command(): return _pull_scene(physical_token)
-	if not _adopt(physical_token): return _fail(&"dating_challenge_unavailable")
-	return _ok(_view())
-
+	return _pull_scene(physical_token)
 
 func pull_scene_panel(physical_token: String) -> Dictionary:
 	var view := _pull_scene(physical_token)
@@ -192,469 +75,65 @@ func dispatch_scene_panel_action(physical_token: String, action: String, cell_in
 
 func dispatch_physical(physical_token: String, action: String, cell_index: int,
 		expected_revision: int) -> Dictionary:
-	if _scene_command(): return _dispatch_scene(physical_token, action, cell_index, expected_revision)
-	if _attempt_gate == null:
-		return _with_checkpoint(_dispatch_physical.bind(physical_token, action, cell_index, expected_revision), true)
-	var acquired: Dictionary = _attempt_gate.acquire(&"causal_transaction")
-	if not acquired.get("ok", false): return acquired
-	_first_cell_index = -1
-	var result: Dictionary
-	if not _pending_checkpoint.is_empty():
-		if physical_token != _pending_checkpoint.physical_token or action != "retry":
-			result = _fail(&"dating_checkpoint_retry_required")
-		else:
-			result = _retry_checkpoint()
-	else:
-		result = _with_checkpoint(_dispatch_physical.bind(physical_token, action, cell_index, expected_revision), false)
-	var released: Dictionary = _attempt_gate.release(&"causal_transaction", str(acquired.value.token))
-	if not released.get("ok", false): return released
-	if result.get("ok", false) and _record.get("phase") == "completed":
-		physical_completion_ready.emit(_completion_receipt())
-	return result
-
-func _dispatch_physical(physical_token: String, action: String, cell_index: int,
-		expected_revision: int) -> Dictionary:
-	if not _adopt(physical_token): return _fail(&"dating_challenge_unavailable")
-	if _post_ending_history() and _record.phase not in ["pre_challenge", "preparing"] and (
-			_history_target_branch != str(_game_state.capture_attempt_identity().branch_id)
-			or _history_reference.get("attempt_id") != _record.spec.board_token):
-		var rebound: Dictionary = _restore_attempt(_record, true)
-		if not rebound.get("ok", false): return rebound
-	var view := _view()
-	if expected_revision != _revision() or action not in view.actions:
-		return _fail(&"dating_challenge_command_refused",view)
-	match _record.phase:
-		"pre_challenge":
-			if action != "continue": return _fail(&"dating_challenge_command_refused",view)
-			if _post_ending_history():
-				var fresh: Dictionary = _make_spec(str(_record.host))
-				if not fresh.get("ok", false): return fresh
-				_record.spec = fresh.value
-				var rebound_context := _bind_frozen_pre_to_entered_attempt()
-				if not rebound_context.ok: return rebound_context
-				_clear_history_state()
-				_history_selection = {"mode": "fresh"}
-			_record.envelope = ENVELOPE.make()
-			if _record.spec.capability_ids.has("forced_no_guess"):
-				if not _generation.has_method("begin_search") or not _generation.has_method("run_search_slice"):
-					return _fail(&"dating_preparation_unavailable")
-				var begun: Dictionary = _generation.begin_search(_record.spec)
-				if not begun.get("ok", false): return begun
-				var plain: Dictionary = ENVELOPE.plain_frontier(begun.value.frontier)
-				if not plain.get("ok", false): return plain
-				_record.envelope.preparation = plain.value
-				_record.phase = "preparing"
-			else: _record.phase = "challenge"
-			if _record.phase == "challenge" and _attempt_gate != null and not _post_ending_history():
-				var resumed: Dictionary = _restore_attempt(_admitted_command)
-				if not resumed.get("ok", false): return resumed
-		"preparing":
-			var prepared: Dictionary = _advance_preparation()
-			if not prepared.get("ok", false): return prepared
-		"challenge":
-			var changed: Dictionary = _settle_board() if action == "settle" else _board_action(action, cell_index, view.board)
-			if not changed.get("ok",false): return changed
-		"cleared_awaiting_terminal_choice":
-			if action != "continue" or cell_index != -1: return _fail(&"dating_challenge_command_refused")
-			_record.relationship_outcome = "foresight" if _record.outcome == "perfect" else "loved"
-			var chosen: Dictionary = _settle_terminal()
-			if not chosen.get("ok", false): return chosen
-		"settlement_retry":
-			if action != "retry": return _fail(&"dating_challenge_command_refused",view)
-			var retried := _settle_terminal()
-			if not retried.get("ok",false): return retried
-		"post_challenge":
-			if action != "continue": return _fail(&"dating_challenge_command_refused",view)
-			var completed := _complete_post()
-			if not completed.get("ok",false): return completed
-			return _ok(_view())
-		"completed":
-			if action != "resume_completion": return _fail(&"dating_challenge_command_refused",view)
-			return _ok(view)
-	if _attempt_gate == null:
-		var frozen: Dictionary = _freeze_post_challenge_presentation()
-		if not frozen.ok: return frozen
-	var saved: Dictionary = _game_state.store_dating_challenge_state(_record)
-	if not saved.get("ok",false): return saved
-	return _ok(_view())
-
-func _with_checkpoint(operation: Callable, publish_completion: bool, commit_history: bool = true) -> Dictionary:
-	var checkpointed := _checkpoint_writer.is_valid()
-	var backup: Dictionary = {}
-	var prior: Dictionary = {}
-	var prior_history: Dictionary = {}
-	var routine_start: bool = _record.get("board") != null and str(_record.get("phase", "")) == "challenge"
-	var prior_pending := _routine_pending
-	if checkpointed:
-		var captured: Dictionary = _game_state.capture_restore_state()
-		if not captured.get("ok", false): return captured
-		backup = captured.value.backup
-		var physical: Dictionary = _game_state.capture_dating_challenge_state()
-		if not physical.get("ok", false): return physical
-		prior = physical.value
-		prior_history = _history_state()
-	var result: Dictionary = operation.call()
-	if checkpointed:
-		var changed: bool = _record != prior
-		var retain_retry: bool = changed and str(_record.get("phase", "")) == "settlement_retry"
-		if not result.get("ok", false) and not retain_retry:
-			_game_state.rollback_restore_silent(backup)
-			_record = prior
-			_restore_history_state(prior_history)
-			return result
-		if changed and routine_start and str(_record.get("phase", "")) == "challenge":
-			if commit_history and _attempt_gate != null:
-				if not _post_ending_history():
-					_routine_pending = true
-					return result
-				var routine_committed: Dictionary = _commit_attempt()
-				if not routine_committed.get("ok", false):
-					_game_state.rollback_restore_silent(backup)
-					_record = prior
-					_restore_history_state(prior_history)
-					return routine_committed
-				var routine_published: Dictionary = _publish_history_reference()
-				if not routine_published.get("ok", false): return routine_published
-			return result
-		if changed:
-			if commit_history and _attempt_gate != null and _record.get("phase") not in ["pre_challenge", "preparing"]:
-				var committed: Dictionary = _commit_attempt()
-				if not committed.get("ok", false):
-					_game_state.rollback_restore_silent(backup)
-					_record = prior
-					_restore_history_state(prior_history)
-					_routine_pending = prior_pending
-					return committed
-				var reconciled: Dictionary = _apply_record_effect()
-				if not reconciled.get("ok", false):
-					_pending_checkpoint = _record.duplicate(true)
-					var rollback: Dictionary = _rollback_run_preserving_retry(backup)
-					if not rollback.get("ok", false): return rollback
-					return reconciled
-			var saved: Dictionary = _checkpoint_writer.call(_record)
-			if not saved.get("ok", false):
-				if _attempt_gate != null and _record.get("phase") not in ["pre_challenge", "preparing"]:
-					_pending_checkpoint = _record.duplicate(true)
-				var rollback: Dictionary = _rollback_run_preserving_retry(backup) if not _pending_checkpoint.is_empty() else _game_state.rollback_restore_silent(backup)
-				_record = prior
-				if not rollback.get("ok", false): return rollback
-				return saved
-	if result.get("ok", false) and publish_completion and _record.get("phase") == "completed":
-		physical_completion_ready.emit(_completion_receipt())
-	return result
-
+	return _dispatch_scene(physical_token, action, cell_index, expected_revision)
 
 func capture_reconciliation_state() -> Dictionary:
 	return _ok({"owner_id": get_instance_id(), "record": _record.duplicate(true),
 		"admitted_command": _admitted_command.duplicate(true), "pending_checkpoint": _pending_checkpoint.duplicate(true),
-		"first_cell_index": _first_cell_index, "history": _history_state(), "routine_pending": _routine_pending})
+		"first_reveal_cell": _scene_first_reveal_cell, "reference": _history_reference.duplicate()})
 
 func rollback_reconciliation_silent(backup: Dictionary) -> Dictionary:
-	var keys: Array = backup.keys()
-	keys.sort()
-	if keys != ["admitted_command", "first_cell_index", "history", "owner_id", "pending_checkpoint", "record", "routine_pending"] \
-			or typeof(backup.owner_id) != TYPE_INT or backup.owner_id != get_instance_id() \
-			or typeof(backup.routine_pending) != TYPE_BOOL \
-			or typeof(backup.first_cell_index) != TYPE_INT or not backup.record is Dictionary \
-			or not backup.admitted_command is Dictionary or not backup.pending_checkpoint is Dictionary \
-			or not backup.history is Dictionary:
+	if backup.get("owner_id") != get_instance_id() or not backup.get("record") is Dictionary \
+			or not backup.get("admitted_command") is Dictionary or not backup.get("pending_checkpoint") is Dictionary \
+			or not backup.get("reference") is Dictionary or not backup.get("first_reveal_cell") is int:
 		return _fail(&"invalid_dating_reconciliation_backup")
 	for candidate: Dictionary in [backup.record, backup.pending_checkpoint]:
 		if not candidate.is_empty() and not _valid_record(candidate, {}):
 			return _fail(&"invalid_dating_reconciliation_backup")
-	var history: Dictionary = backup.history
-	keys = history.keys()
-	keys.sort()
-	if keys != ["committed", "reference", "revision", "selection", "target_branch"] \
-			or typeof(history.committed) != TYPE_BOOL or typeof(history.revision) != TYPE_INT \
-			or not history.reference is Dictionary or not history.selection is Dictionary \
-			or not history.target_branch is String:
-		return _fail(&"invalid_dating_reconciliation_backup")
 	_record = backup.record.duplicate(true)
 	_admitted_command = backup.admitted_command.duplicate(true)
 	_pending_checkpoint = backup.pending_checkpoint.duplicate(true)
-	_first_cell_index = int(backup.first_cell_index)
-	_routine_pending = bool(backup.routine_pending)
-	_restore_history_state(history)
+	_history_reference = backup.reference.duplicate()
+	_scene_first_reveal_cell = backup.first_reveal_cell
 	return _ok({})
 
-func _rollback_run_preserving_retry(backup: Dictionary) -> Dictionary:
-	var retained: Dictionary = capture_reconciliation_state().value
-	var rolled: Dictionary = _game_state.rollback_restore_silent(backup)
-	if not rolled.get("ok", false): return rolled
-	return rollback_reconciliation_silent(retained)
-
-func reconcile_restore_silent(restored_snapshot: Dictionary) -> Dictionary:
-	if _attempt_gate == null: return _ok({})
+func reconcile_restore_silent(_restored_snapshot: Dictionary) -> Dictionary:
 	var captured: Dictionary = _game_state.capture_dating_challenge_state()
 	if not captured.ok: return captured
 	var stored: Dictionary = captured.value
-	if stored.get("schema_version") == 4:
-		if not _valid_record(stored, {}): return _fail(&"invalid_restored_scene_challenge")
-		_first_cell_index = -1
-		_record = stored
-		_pending_checkpoint = {}
-		_routine_pending = false
-		_clear_history_state()
-		_admitted_command = {}
-		_history_reference = _game_state.route_context.get("dating_active_attempt_ref", {}).duplicate()
-		_scene_first_reveal_cell = -1
-		return _ok({})
-	var active_dating := str(restored_snapshot.get("route_id", "")) == "dating" and not stored.is_empty() \
-		and int(stored.get("context", {}).get("day", 0)) == int(_game_state.capture_attempt_identity().day)
-	if active_dating:
-		if not _valid_record(stored, {}): return _fail(&"invalid_restored_dating_challenge")
-		var previous_record := _record
-		_record = stored
-		var frozen := _validate_retained_frozen_contexts()
-		_record = previous_record
-		if not frozen.ok: return frozen
-	if _scene_command() or _record.get("schema_version") == 4 or _pending_checkpoint.get("schema_version") == 4:
-		_record = {}
-		_admitted_command = {}
-		_first_cell_index = -1
-	_pending_checkpoint = {}
-	_routine_pending = false
-	_clear_history_state()
-	if not active_dating: return _ok({})
+	if not stored.is_empty() and not _valid_record(stored, {}):
+		return _fail(&"invalid_restored_scene_challenge")
 	_record = stored
-	if stored.phase in ["pre_challenge", "preparing"]: return _ok({})
-	return _restore_attempt(stored, true)
-
-func _rebind_record(record: Dictionary, command: Dictionary) -> Dictionary:
-	if record.get("schema_version") == 4: return record
-	var rebound := record.duplicate()
-	if ATTEMPTS.semantic_slot(record.context) == ATTEMPTS.semantic_slot(command.context):
-		rebound["context"] = command.context.duplicate(true)
-	rebound["completion_transaction_id"] = str(command.completion_transaction_id)
-	rebound["command_sha256"] = str(command.command_sha256)
-	rebound["physical_token"] = _token(rebound.completion_transaction_id, rebound.command_sha256)
-	return rebound
-
-func _post_ending_history() -> bool:
-	return _attempt_gate != null and (_record.get("schema_version") == 4 or _profile.has_completed_ending())
-
-func _history_state() -> Dictionary:
-	return {"selection": _history_selection.duplicate(true), "reference": _history_reference.duplicate(),
-		"revision": _history_revision, "committed": _history_committed, "target_branch": _history_target_branch}
-
-func _restore_history_state(value: Dictionary) -> void:
-	_history_selection = value.selection.duplicate(true)
-	_history_reference = value.reference.duplicate()
-	_history_revision = int(value.revision)
-	_history_committed = bool(value.committed)
-	_history_target_branch = str(value.target_branch)
-
-func _clear_history_state() -> void:
-	_history_selection = {}
-	_history_reference = {}
-	_history_revision = 0
-	_history_committed = false
-	_history_target_branch = ""
-
-func _select_committed_attempt(attempt: Dictionary) -> void:
-	_history_reference = {"attempt_id": attempt.attempt_id, "branch_id": attempt.branch_id,
-		"generation": attempt.generation}
-	_history_revision = int(attempt.revision)
-	_history_committed = true
-	_history_target_branch = str(_game_state.capture_attempt_identity().branch_id)
-	_history_selection = {"mode": "branch"} if _post_ending_history() else {}
-
-func _restore_attempt(command: Dictionary, silent: bool = false, certified_entry: bool = false) -> Dictionary:
-	var identity: Dictionary = _game_state.capture_attempt_identity()
-	var run_id := str(identity.run_id)
-	var slot := ATTEMPTS.semantic_slot(_record.context)
-	if not _post_ending_history():
-		var first: Dictionary = _profile.get_dating_attempt(run_id, slot)
-		if not first.get("ok", false): return first
-		if first.value.is_empty():
-			_clear_history_state()
-			return _ok({})
-		_select_committed_attempt(first.value)
-		_record = _rebind_record(first.value.record, command)
-		return _apply_record_effect(silent)
-	var attempt_id := str(_record.spec.board_token)
-	var branch_id := str(identity.branch_id)
-	var current: Dictionary = _profile.get_dating_attempt(run_id, slot, attempt_id, branch_id)
-	if current.get("ok", false):
-		_select_committed_attempt(current.value)
-		_record = _rebind_record(current.value.record, command)
-		return _apply_record_effect(silent)
-	var reference: Variant = _game_state.route_context.get("dating_active_attempt_ref", {})
-	if not reference is Dictionary: return _fail(&"invalid_dating_attempt_reference")
-	var source: Dictionary
-	if reference.is_empty():
-		source = _profile.get_dating_attempt(run_id, slot, attempt_id)
-	else:
-		var keys: Array = reference.keys()
-		keys.sort()
-		if keys != ["attempt_id", "branch_id", "generation"] or reference.get("attempt_id") != attempt_id \
-				or not reference.get("branch_id") is String or typeof(reference.get("generation")) != TYPE_INT:
-			return _fail(&"invalid_dating_attempt_reference")
-		source = _profile.get_dating_attempt(run_id, slot, attempt_id, reference.branch_id)
-		if source.get("ok", false) and source.value.generation != reference.generation:
-			return _fail(&"invalid_dating_attempt_reference")
-	if not source.get("ok", false):
-		if certified_entry and reference.is_empty() and str(current.get("code", "")) == "dating_attempt_missing" \
-				and str(source.get("code", "")) == "dating_attempt_missing" \
-				and _record.schema_version == 3 and _record.phase == "challenge" \
-				and _record.board == null and _record.envelope.prepared_layout != null:
-			_clear_history_state()
-			_history_selection = {"mode": "fresh"}
-			return _ok({})
-		return source
-	var selected_record := _record.duplicate()
-	selected_record["context"] = source.value.record.context
-	var preview: Dictionary = _profile.prepare_dating_continuation(run_id, slot, attempt_id,
-		str(source.value.branch_id), branch_id, selected_record)
-	if not preview.get("ok", false): return preview
-	_history_selection = preview.value.selection
-	_history_reference = {"attempt_id": attempt_id, "branch_id": branch_id,
-		"generation": preview.value.attempt.generation}
-	_history_target_branch = branch_id
-	_history_revision = int(preview.value.expected_revision)
-	_history_committed = false
-	return _game_state.store_dating_challenge_state(_record, not silent)
-
-func _commit_attempt() -> Dictionary:
-	var identity: Dictionary = _game_state.capture_attempt_identity()
-	var run_id := str(identity.run_id)
-	var slot := ATTEMPTS.semantic_slot(_record.context)
-	var retained_record := _record.duplicate()
-	var selection := _history_selection
-	var expected_revision := _history_revision
-	var branch_id := str(identity.branch_id)
-	if not _post_ending_history():
-		var first: Dictionary = _profile.get_dating_attempt(run_id, slot)
-		if not first.get("ok", false): return first
-		if not first.value.is_empty(): retained_record["context"] = first.value.record.context
-		expected_revision = int(first.value.get("revision", 0))
-		selection = {}
-	elif selection.get("mode") == "continue":
-		retained_record["context"] = selection.saved_record.context
-	elif _history_committed:
-		branch_id = str(_history_reference.branch_id)
-		var current: Dictionary = _profile.get_dating_attempt(run_id, slot,
-			str(_history_reference.attempt_id), branch_id)
-		if not current.get("ok", false): return current
-		retained_record["context"] = current.value.record.context
-		selection = {"mode": "branch"}
-	elif selection.get("mode") != "fresh":
-		return _fail(&"dating_attempt_selection_required")
-	var effect: Dictionary = _record.applied_result.get("receipt", {}) if _record.host == "canonical_solo" else {}
-	var prepared: Dictionary
-	var committed: Dictionary
-	prepared = _profile.prepare_dating_attempt(run_id, slot, branch_id,
-		retained_record, expected_revision, _first_cell_index, effect, selection)
-	if not prepared.get("ok", false): return prepared
-	committed = _profile.commit_dating_attempt(prepared.value)
-	if committed.get("ok", false):
-		_select_committed_attempt(committed.value.attempt)
-		_routine_pending = false
-	return committed
+	_pending_checkpoint = {}
+	_admitted_command = {}
+	_first_cell_index = -1
+	_scene_first_reveal_cell = -1
+	_history_reference = _game_state.route_context.get("dating_active_attempt_ref", {}).duplicate()
+	return _ok({})
 
 func flush_pending_attempt() -> Dictionary:
-	if _record.get("schema_version") == 4 and not _scene_command():
+	if not _record.is_empty() and not _scene_command():
 		if _scene_fatal: return _fail(&"scene_challenge_fatal_custody")
-		if not _routine_pending and _pending_checkpoint.is_empty() \
+		if _pending_checkpoint.is_empty() \
 				and _attempt_gate != null and _attempt_gate.is_internal_owner_active(&"restore"):
 			return _ok({"committed": false})
-		if not _routine_pending and _pending_checkpoint.is_empty() \
+		if _pending_checkpoint.is_empty() \
 				and is_instance_valid(_game_state) and _game_state.has_method("capture_scene_challenge_closure"):
 			var closed: Dictionary = _game_state.capture_scene_challenge_closure(_record.context)
 			if closed.get("ok", false) and _scene_closed_record_matches(closed.value):
 				return _ok({"committed": false})
-		if not _routine_pending and _pending_checkpoint.is_empty() \
+		if _pending_checkpoint.is_empty() \
 				and is_instance_valid(_game_state) and _game_state.has_method("scene_challenge_is_suspended") \
 				and _game_state.scene_challenge_is_suspended(_record):
 			return _ok({"committed": false})
 		return _fail(&"scene_challenge_readmission_required")
-	if _scene_command(): return _flush_scene_pending()
-	if not _routine_pending or _attempt_gate == null or not _pending_checkpoint.is_empty(): return _ok({"committed": false})
-	var lease := {}
-	if not _attempt_gate.is_internal_owner_active(&"causal_transaction"):
-		lease = _attempt_gate.acquire(&"causal_transaction")
-		if not lease.get("ok", false): return lease
-	var committed: Dictionary = _commit_attempt()
-	var published: Dictionary = _publish_history_reference() if committed.get("ok", false) else committed
-	if not lease.is_empty():
-		var released: Dictionary = _attempt_gate.release(&"causal_transaction", str(lease.value.token))
-		if not released.get("ok", false): return released
-	if not published.get("ok", false): return published
-	return _ok({"committed": true})
+	return _flush_scene_pending()
 
-func _publish_history_reference() -> Dictionary:
-	if not _history_committed or _history_reference.is_empty(): return _ok({})
+func _store_scene_record() -> Dictionary:
+	_history_reference = {"attempt_id": _record.spec.board_token,
+		"branch_id": str(_game_state.capture_attempt_identity().branch_id), "generation": 1}
 	_game_state.route_context["dating_active_attempt_ref"] = _history_reference.duplicate()
-	if _record.phase == "completed":
-		var heads: Variant = _game_state.route_context.get("dating_canonical_heads", {})
-		if not heads is Dictionary: return _fail(&"invalid_dating_canonical_heads")
-		var candidate: Dictionary = heads.duplicate()
-		candidate[ATTEMPTS.semantic_slot(_record.context)] = {
-			"attempt_id": _history_reference.attempt_id, "branch_id": _history_reference.branch_id}
-		_game_state.route_context["dating_canonical_heads"] = candidate
-	return _ok({})
-
-func _apply_record_effect(silent: bool = false) -> Dictionary:
-	if _record.get("schema_version") == 4:
-		_history_reference = {"attempt_id": _record.spec.board_token,
-			"branch_id": str(_game_state.capture_attempt_identity().branch_id), "generation": 1}
-		_game_state.route_context["dating_active_attempt_ref"] = _history_reference.duplicate()
-		return _game_state.store_dating_challenge_state(_record, not silent)
-	var rebound_context := _bind_frozen_pre_to_entered_attempt()
-	if not rebound_context.ok: return rebound_context
-	if _record.host == "canonical_solo" and not _record.applied_result.is_empty():
-		var applied: Dictionary = _game_state.apply_dating_challenge_effect_receipt(_entry(),
-			_record.applied_result.receipt, not silent)
-		if not applied.get("ok", false): return applied
-	var published := _publish_history_reference()
-	if not published.get("ok", false): return published
-	var frozen: Dictionary = _freeze_post_challenge_presentation()
-	if not frozen.ok: return frozen
-	return _game_state.store_dating_challenge_state(_record, not silent)
-
-func _retry_checkpoint() -> Dictionary:
-	var captured: Dictionary = _game_state.capture_restore_state()
-	if not captured.get("ok", false): return captured
-	_record = _pending_checkpoint.duplicate(true)
-	var applied := _apply_record_effect()
-	if not applied.get("ok", false):
-		_game_state.rollback_restore_silent(captured.value.backup)
-		return applied
-	var saved: Dictionary = _checkpoint_writer.call(_record)
-	if not saved.get("ok", false):
-		_game_state.rollback_restore_silent(captured.value.backup)
-		return saved
-	_pending_checkpoint = {}
-	return _ok(_view())
-
-func validate_physical_completion(request: Dictionary) -> Dictionary:
-	if not request.get("presentation_command") is Dictionary \
-			or not request.get("physical_completion_receipt") is Dictionary: return _fail(&"invalid_completion_request")
-	var command: Dictionary=request.presentation_command
-	var receipt: Dictionary=request.physical_completion_receipt
-	if not _adopt(str(command.get("physical_token",""))) or _record.phase != "completed":
-		return _fail(&"physical_completion_untrusted")
-	if not _valid_record(_record, command) or receipt != _completion_receipt(): return _fail(&"physical_completion_untrusted")
-	return _ok({"validated":true,"owner_kind":OWNER_KIND})
-
-func _advance_preparation() -> Dictionary:
-	var advanced: Dictionary = _generation.run_search_slice(_record.envelope.preparation)
-	if not advanced.get("ok", false): return advanced
-	if not bool(advanced.value.done):
-		var plain: Dictionary = ENVELOPE.plain_frontier(advanced.value.frontier)
-		if not plain.get("ok", false): return plain
-		_record.envelope.preparation = plain.value
-		return _ok({})
-	SCHEMA.clear_debug_flags(_record.envelope.shell)
-	_record.envelope.prepared_layout = advanced.value.layout
-	_record.envelope.forced_cell = int(advanced.value.forced_cell)
-	_record.envelope.special_cell = ENVELOPE.special_cell(_record.spec, advanced.value.layout)
-	_record.envelope.preparation = null
-	_record.phase = "challenge"
-	if not ENVELOPE.validate(_record): return _fail(&"invalid_dating_prepared_candidate")
-	if _attempt_gate != null: return _restore_attempt(_admitted_command, false, true)
-	return _ok({})
+	return _game_state.store_dating_challenge_state(_record, false)
 
 func _board_action(action: String, index: int, projected: Dictionary) -> Dictionary:
 	if index < 0 or index >= projected.cells.size() or action not in projected.cells[index].actions:
@@ -680,9 +159,6 @@ func _board_action(action: String, index: int, projected: Dictionary) -> Diction
 		var layout: Dictionary = generated.value.layout
 		if not SCHEMA.validate_layout(layout, _record.spec).get("ok", false):
 			return _fail(&"invalid_dating_layout")
-		if _record.schema_version != 4:
-			_record.mine_dispositions = RULES.dispositions(_record.spec, layout.mine_indices.size()) \
-				if _record.host == "canonical_solo" else []
 		_first_cell_index = index
 		_record.envelope.special_cell = ENVELOPE.special_cell(_record.spec, layout)
 		reduced = REDUCER.first_reveal(layout, index, _record.envelope.shell)
@@ -700,349 +176,10 @@ func _board_action(action: String, index: int, projected: Dictionary) -> Diction
 	_record.board.outcome = str(_record.board.outcome)
 	return _ok({})
 
-func _settle_board() -> Dictionary:
-	if not _record.board is Dictionary or not bool(_record.board.terminal): return _fail(&"dating_challenge_command_refused", _view())
-	_record.perfect_reasons = RULES.perfect_reasons(_record.board)
-	_record.outcome = "exploded" if str(_record.board.outcome) == "exploded" else (
-		"cleared" if _record.perfect_reasons.is_empty() else "perfect")
-	if _record.host == "canonical_pair":
-		_record.applied_result = {"board_only": true}
-		_record.phase = "post_challenge"
-		return _ok({})
-	if _record.outcome != "exploded":
-		_record.relationship_outcome = "foresight" if _record.outcome == "perfect" else "loved"
-		return _settle_terminal()
-	var mine_ordinal: int = _record.board.mine_indices.find(_record.board.exploded_index)
-	_record.relationship_outcome = _record.mine_dispositions[mine_ordinal]
-	return _settle_terminal()
-
 func _issue_board_transaction() -> Dictionary:
 	if _issuer.has_method("issue_deferred"):
 		return _issuer.call(&"issue_deferred", &"transaction_id")
 	return _issuer.call(&"issue", &"transaction_id")
-
-func _settle_terminal() -> Dictionary:
-	_record.phase = "settlement_retry"
-	var frozen: Dictionary = _game_state.store_dating_challenge_state(_record)
-	if not frozen.get("ok", false): return frozen
-	var fact := {"transaction_id": str(_record.spec.board_token) + ":effect" if _attempt_gate != null else _record.completion_transaction_id,
-		"outcome": _record.outcome, "relationship_outcome": _record.relationship_outcome,
-		"perfect_reasons": _record.perfect_reasons.duplicate()}
-	var applied: Dictionary
-	if _attempt_gate != null:
-		applied = _game_state.prepare_dating_challenge_effect(_entry(), fact)
-		if applied.get("ok", false): applied.value["replayed"] = false
-	else:
-		applied = _game_state.apply_dating_challenge_result(_entry(), fact)
-	if not applied.get("ok", false): return applied
-	_record.applied_result = applied.value.duplicate(true)
-	_record.phase = "post_challenge"
-	return _ok({})
-
-func _complete_post() -> Dictionary:
-	if _record.host == "canonical_pair" and _attempt_gate == null \
-			and _admitted_command.get("execution_mode", "canonical") == "canonical" \
-			and _record.outcome in ["perfect", "cleared"]:
-		var witnessed: Dictionary=_profile.record_pair_form_witness(_record.pair_form,
-			_record.completion_transaction_id)
-		if not witnessed.get("ok",false): return witnessed
-	_record.phase="completed"
-	var saved: Dictionary=_game_state.store_dating_challenge_state(_record)
-	if not saved.get("ok",false): return saved
-	return _ok({})
-
-func _completion_receipt() -> Dictionary:
-	return {"owner_kind":OWNER_KIND,"physical_token":_record.physical_token,
-		"command_sha256":_record.command_sha256,"completion_transaction_id":_record.completion_transaction_id,
-		"status":"completed","result":{"outcome":_record.outcome,
-			"perfect_reasons":_record.perfect_reasons.duplicate()}}
-
-func _entry() -> Dictionary:
-	var c: Dictionary=_record.context
-	if c.kind == "solo": return {"type":"solo","friend_id":c.participants[0],"day":c.day}
-	return {"type":"twofriends" if c.kind=="twofriends_if_deferred" else "group",
-		"friend_ids":c.participants,"day":c.day}
-
-func _freeze_pre_challenge_presentation() -> Dictionary:
-	if _record.phase != "pre_challenge" or not _profile.has_method("record_reached_presentation"):
-		return _ok({})
-	var stored: Variant = _game_state.route_context.get("dating_pre_challenge_presentation")
-	var context: Dictionary = _record.context
-	var entry_id := "dating.solo.%s.day%d.pre_challenge" % [context.participants[0], int(context.day)] if context.kind == "solo" else "dating.%s.priscilla_lavinia.day%d.pre_challenge" % ["group" if context.kind == "group" else "twofriends", int(context.day)]
-	if stored is Dictionary and stored.get("board_token") == _record.spec.board_token and stored.get("entry_id") == entry_id:
-		if not stored.get("fields") is Dictionary: return _fail(&"invalid_saved_presentation_fields")
-		var checked: Dictionary = PRESENTATION_SIGNATURE.from_dating_pre_challenge(_record, stored.fields)
-		return _freeze_narrative_projection("pre_challenge", stored.fields) if checked.ok else checked
-	var fields := {}
-	if _record.host == "canonical_solo":
-		var friend_id: String = _record.context.participants[0]
-		var relationship: Dictionary = _game_state.dating_route_state.get(friend_id, {})
-		fields = {"tier": str(relationship.get("relationship_state", "friend")),
-			"tone": "dark" if int(relationship.get("dark_points", 0)) >= PROGRESSION_RULES.DARK_TONE_THRESHOLD else "sweet",
-			"attitude": str(_game_state.friend_attitude.get(friend_id, "")), "echo_ids": []}
-	else:
-		fields = {"pair_mode": str(_record.context.kind), "pair_form": str(_record.pair_form)}
-	var current: Dictionary = PRESENTATION_SIGNATURE.from_dating_pre_challenge(_record, fields)
-	if not current.ok: return current
-	_game_state.route_context["dating_pre_challenge_presentation"] = {
-		"board_token": str(_record.spec.board_token), "entry_id": str(current.value.signature.entry_id),
-		"fields": fields}
-	return _freeze_narrative_projection("pre_challenge", fields)
-
-func acknowledge_pre_challenge_render(physical_token: String) -> Dictionary:
-	if not _adopt(physical_token) or _record.phase != "pre_challenge" \
-			or _admitted_command.get("execution_mode", "canonical") != "canonical":
-		return _fail(&"presentation_render_not_admitted")
-	if not _profile.has_method("record_reached_presentation"): return _fail(&"presentation_history_unavailable")
-	var stored: Variant = _game_state.route_context.get("dating_pre_challenge_presentation")
-	if not stored is Dictionary or not stored.get("fields") is Dictionary \
-			or stored.get("board_token") != _record.spec.board_token:
-		return _fail(&"missing_frozen_presentation_fields")
-	var signature: Dictionary = PRESENTATION_SIGNATURE.from_dating_pre_challenge(_record, stored.fields)
-	if not signature.ok or signature.value.signature.entry_id != stored.get("entry_id"):
-		return _fail(&"invalid_saved_presentation_fields")
-	var lease := {}
-	if _attempt_gate != null:
-		lease = _attempt_gate.acquire(&"causal_transaction")
-		if not lease.get("ok", false): return lease
-	var recorded: Dictionary = _profile.record_reached_presentation(signature.value.signature)
-	if not lease.is_empty():
-		var released: Dictionary = _attempt_gate.release(&"causal_transaction", lease.value.token)
-		if not released.ok: return released
-	return recorded
-
-func _freeze_post_challenge_presentation() -> Dictionary:
-	if _record.phase not in ["post_challenge", "completed"] or not _profile.has_method("record_reached_presentation"):
-		return _ok({})
-	var stored: Variant = _game_state.route_context.get("dating_post_challenge_presentation")
-	if stored is Dictionary and stored.get("board_token") == _record.spec.board_token:
-		if not stored.get("fields") is Dictionary: return _fail(&"invalid_saved_presentation_fields")
-		var saved_fields: Dictionary = stored.fields
-		if _record.host == "canonical_pair" and saved_fields.get("pair_mode") != _record.context.kind:
-			var prior_context: Dictionary = _record.context.merged({"kind": saved_fields.get("pair_mode")}, true)
-			var prior_record := _record.merged({"context": prior_context}, true)
-			var prior_signature: Dictionary = PRESENTATION_SIGNATURE.from_dating_post_challenge(prior_record, saved_fields)
-			if not prior_signature.ok or prior_signature.value.signature.entry_id != stored.get("entry_id"):
-				return _fail(&"invalid_saved_presentation_fields")
-			saved_fields = saved_fields.merged({"pair_mode": _record.context.kind}, true)
-			var remapped: Dictionary = PRESENTATION_SIGNATURE.from_dating_post_challenge(_record, saved_fields)
-			if not remapped.ok: return remapped
-			_game_state.route_context["dating_post_challenge_presentation"] = {
-				"board_token": str(_record.spec.board_token),
-				"entry_id": str(remapped.value.signature.entry_id), "fields": saved_fields}
-			return _freeze_narrative_projection("post_challenge", saved_fields)
-		var checked: Dictionary = PRESENTATION_SIGNATURE.from_dating_post_challenge(_record, saved_fields)
-		return _freeze_narrative_projection("post_challenge", saved_fields) if checked.ok and checked.value.signature.entry_id == stored.get("entry_id") else _fail(&"invalid_saved_presentation_fields")
-	var fields := {}
-	if _record.host == "canonical_solo":
-		var friend_id: String = _record.context.participants[0]
-		var relationship: Dictionary = _game_state.dating_route_state.get(friend_id, {})
-		var effect: Dictionary = _record.applied_result.get("receipt", {})
-		var tier: String = str(relationship.get("relationship_state", "friend"))
-		var promotion := "none"
-		if effect.get("promotion_applied", false): promotion = str(effect.relationship_state)
-		elif effect.is_empty():
-			var pre: Dictionary = _game_state.route_context.get("dating_pre_challenge_presentation", {})
-			if pre.get("fields", {}).get("tier", tier) != tier: promotion = tier
-		fields = {"tier": tier,
-			"tone": "dark" if int(relationship.get("dark_points", 0)) >= PROGRESSION_RULES.DARK_TONE_THRESHOLD else "sweet",
-			"attitude": str(_game_state.friend_attitude.get(friend_id, "")),
-			"echo_ids": [], "promotion_result": promotion}
-	else:
-		fields = {"pair_mode": str(_record.context.kind), "pair_form": str(_record.pair_form)}
-	var current: Dictionary = PRESENTATION_SIGNATURE.from_dating_post_challenge(_record, fields)
-	if not current.ok: return current
-	_game_state.route_context["dating_post_challenge_presentation"] = {
-		"board_token": str(_record.spec.board_token), "entry_id": str(current.value.signature.entry_id),
-		"fields": fields}
-	return _freeze_narrative_projection("post_challenge", fields)
-
-func _read_frozen_narrative(phase: String) -> Dictionary:
-	var saved: Variant = _game_state.route_context.get("dating_frozen_contexts_v1")
-	var entry_id := _narrative_entry_id(phase)
-	if not saved is Dictionary or saved.get("schema_version") != 1 \
-			or saved.get("board_token") != _record.spec.board_token or not saved.get("entries") is Dictionary \
-			or not saved.entries.get(entry_id) is Dictionary:
-		return _fail(&"frozen_context_snapshot_required")
-	var checked := FROZEN_CONTEXT.validate(entry_id, saved.entries[entry_id])
-	if not checked.ok: return checked
-	var fields: Dictionary = checked.value.fields
-	if fields.run_id != _game_state.capture_attempt_identity().run_id \
-			or (phase == "post_challenge" and fields.attempt_id != _record.spec.board_token) \
-			or (_record.host == "canonical_pair" and fields.stable_deck_state.form != _record.pair_form):
-		return _fail(&"frozen_context_attempt_mismatch")
-	if phase == "post_challenge" and (fields.board_result != _record.outcome \
-			or fields.perfect_reasons != _record.perfect_reasons):
-		return _fail(&"frozen_context_result_mismatch")
-	if phase == "post_challenge" and _record.host == "canonical_solo" \
-			and (fields.relationship_outcome != _record.relationship_outcome \
-			or fields.effect_receipt_id != _record.applied_result.get("receipt", {}).get("terminal_fact", {}).get("transaction_id")):
-		return _fail(&"frozen_context_effect_receipt_required")
-	if fields.has("progression_window_result"):
-		var effect: Dictionary = _record.applied_result.get("receipt", {})
-		if fields.progression_window_result != {"evaluated": effect.get("progression_evaluated"),
-				"promotion_applied": effect.get("promotion_applied", false), "relationship_state": effect.get("relationship_state")}:
-			return _fail(&"frozen_context_effect_receipt_required")
-	return checked
-
-func _bind_frozen_pre_to_entered_attempt() -> Dictionary:
-	if not _frozen_narrative_enabled: return _ok({})
-	var saved: Variant = _game_state.route_context.get("dating_frozen_contexts_v1")
-	if not saved is Dictionary or saved.get("schema_version") != 1 or not saved.get("entries") is Dictionary:
-		return _fail(&"frozen_context_snapshot_required")
-	if saved.get("board_token") == _record.spec.board_token: return _ok({})
-	if saved.entries.is_empty(): return _fail(&"frozen_context_snapshot_required")
-	for entry_id: String in saved.entries:
-		var checked := FROZEN_CONTEXT.validated_view(entry_id, saved.entries[entry_id])
-		if not checked.ok: return checked
-		if checked.value.fields.get("phase") != "pre_challenge" \
-				or checked.value.fields.get("day") != _record.context.day \
-				or checked.value.fields.get("run_id") != _game_state.capture_attempt_identity().run_id:
-			return _fail(&"frozen_context_attempt_mismatch")
-	var prior: Variant = _game_state.route_context.get("dating_pre_challenge_presentation")
-	if not prior is Dictionary or prior.get("board_token") != saved.board_token:
-		return _fail(&"frozen_context_snapshot_required")
-	var rebound: Dictionary = saved.duplicate(true)
-	rebound.board_token = _record.spec.board_token
-	_game_state.route_context["dating_frozen_contexts_v1"] = rebound
-	var rebound_signature: Dictionary = prior.duplicate(true)
-	rebound_signature.board_token = _record.spec.board_token
-	_game_state.route_context["dating_pre_challenge_presentation"] = rebound_signature
-	return _ok({})
-
-func _validate_retained_frozen_contexts() -> Dictionary:
-	if not _frozen_narrative_enabled: return _ok({})
-	var pre := _read_frozen_narrative("pre_challenge")
-	if not pre.ok: return pre
-	return _read_frozen_narrative("post_challenge") if _record.phase in ["post_challenge", "completed"] else _ok({})
-
-func _narrative_entry_id(phase: String) -> String:
-	var context: Dictionary = _record.context
-	return "dating.solo.%s.day%d.%s" % [context.participants[0], int(context.day), phase] if context.kind == "solo" \
-		else "dating.%s.priscilla_lavinia.day%d.%s" % ["group" if context.kind == "group" else "twofriends", int(context.day), phase]
-
-func _freeze_narrative_projection(phase: String, signature_fields: Dictionary) -> Dictionary:
-	if not _frozen_narrative_enabled: return _ok({})
-	var entry_id := _narrative_entry_id(phase)
-	var existing: Variant = _game_state.route_context.get("dating_frozen_contexts_v1")
-	if existing is Dictionary and existing.get("board_token") == _record.spec.board_token \
-			and (existing.get("schema_version") != 1 or not existing.get("entries") is Dictionary):
-		return _fail(&"frozen_context_snapshot_required")
-	if existing is Dictionary and existing.get("board_token") == _record.spec.board_token \
-			and existing.get("entries") is Dictionary and existing.entries.has(entry_id):
-		return _read_frozen_narrative(phase)
-	if existing is Dictionary and existing.get("board_token") == _record.spec.board_token \
-			and _record.host == "canonical_pair":
-		var prior_kind := "twofriends" if _record.context.kind == "group" else "group"
-		var prior_id := "dating.%s.priscilla_lavinia.day%d.%s" % [prior_kind, int(_record.context.day), phase]
-		if existing.entries.has(prior_id):
-			var prior := FROZEN_CONTEXT.validated_view(prior_id, existing.entries[prior_id])
-			if not prior.ok: return prior
-			var remapped: Dictionary = prior.value.fields.duplicate()
-			remapped.entry_id = entry_id
-			remapped.encounter_presentation = _record.context.kind
-			var built := FROZEN_CONTEXT.build(entry_id, remapped)
-			if not built.ok: return built
-			var remapped_cache: Dictionary = existing.duplicate(true)
-			remapped_cache.entries[entry_id] = built.value
-			_game_state.route_context["dating_frozen_contexts_v1"] = remapped_cache
-			return _read_frozen_narrative(phase)
-	var identity: Dictionary = _game_state.capture_attempt_identity()
-	var schema := FROZEN_CONTEXT.schema_view(entry_id)
-	if not schema.ok: return schema
-	var fields := {"entry_id": entry_id, "entry_role": schema.value.fields.entry_role["const"],
-		"day": int(_record.context.day), "phase": phase, "run_id": str(identity.get("run_id", "")),
-		"branch_id": str(identity.get("branch_id", "")),
-		"attempt_residue_id": null}
-	if phase == "post_challenge": fields["attempt_id"] = str(_record.spec.board_token)
-	if _record.host == "canonical_solo":
-		fields.merge({"friend_id": str(_record.context.participants[0]),
-			"challenge_slot": entry_id.trim_suffix("." + phase), "tier": signature_fields.tier,
-			"tone": signature_fields.tone, "attitude": signature_fields.attitude,
-			"due_echoes": []})
-		if phase == "post_challenge":
-			var effect: Variant = _record.applied_result.get("receipt")
-			if not effect is Dictionary or not effect.get("terminal_fact") is Dictionary:
-				return _fail(&"frozen_context_effect_receipt_required")
-			fields.merge({"board_result": _record.outcome, "perfect_reasons": _record.perfect_reasons,
-				"relationship_outcome": _record.relationship_outcome, "effect_receipt_id": effect.terminal_fact.transaction_id})
-			if schema.value.fields.has("progression_window_result"):
-				fields.progression_window_result = {"evaluated": effect.progression_evaluated,
-					"promotion_applied": effect.get("promotion_applied", false), "relationship_state": effect.relationship_state}
-	else:
-		var pair: Dictionary = _game_state.inter_friend_route_state.get("priscilla_lavinia", {})
-		var receipt := {}
-		for candidate: Variant in _game_state.contacts.get("transaction_receipts", {}).values():
-			if candidate is Dictionary and candidate.get("kind") == "resolve_day_end" \
-					and candidate.get("day") == _record.context.day and candidate.get("pl_window") is Dictionary:
-				if not receipt.is_empty() and receipt != candidate: return _fail(&"frozen_context_pair_receipt_ambiguous")
-				receipt = candidate
-		if not pair.get("pair_deck_draw") is Dictionary or pair.pair_deck_draw.get("form") != _record.pair_form:
-			return _fail(&"frozen_context_pair_receipt_required")
-		var count: Variant = null
-		if receipt.is_empty():
-			var plan: Variant = _game_state.capture_run_lifecycle().get("active_resolution_plan")
-			var pending := false
-			if plan is Dictionary and plan.get("source_day") == _record.context.day \
-					and preload("res://scripts/domain/run/DayResolutionPlan.gd").from_dict(plan).get("ok", false):
-				for stage: Dictionary in plan.get("stages", []):
-					if stage.get("stage_id") == "invitation_rollover" and stage.get("state") in ["pending", "active"]:
-						pending = true
-			if not pending: return _fail(&"frozen_context_pair_receipt_required")
-		else:
-			count = receipt.pl_window.duplicate()
-			count["transaction_id"] = str(receipt.transaction_id)
-		var variation: Variant = null
-		if _game_state.contacts.get("group_action", {}).get("day") == _record.context.day:
-			var group: Dictionary = _game_state.contacts.group_action
-			variation = {"action_state": group.state, "inviter_id": group.inviter_id,
-				"opened_ids": group.opened_ids, "replied_ids": group.replied_ids,
-				"contact_variation": receipt.get("group_date_variation")}
-		fields.merge({"pair_id": "priscilla_lavinia", "window_day": int(_record.context.day),
-			"encounter_presentation": _record.context.kind, "group_variation": variation,
-			"pair_count_receipt": count, "pair_count_status": "pending_rollover" if count == null else "committed",
-			"stable_deck_state": pair.pair_deck_draw})
-		if phase == "post_challenge":
-			fields.merge({"board_result": _record.outcome, "perfect_reasons": _record.perfect_reasons,
-				"observation_form": "truncated" if _record.outcome == "exploded" else "full",
-				"combination_witness_capability": _record.outcome != "exploded"})
-	var built := FROZEN_CONTEXT.build(entry_id, fields)
-	if not built.ok: return built
-	var saved: Dictionary = existing.duplicate(true) if existing is Dictionary and existing.get("board_token") == _record.spec.board_token \
-		else {"schema_version": 1, "board_token": str(_record.spec.board_token), "entries": {}}
-	saved.entries[entry_id] = built.value
-	_game_state.route_context["dating_frozen_contexts_v1"] = saved
-	return _ok(built.value)
-
-func acknowledge_post_challenge_render(physical_token: String) -> Dictionary:
-	if not _adopt(physical_token) or _record.phase != "post_challenge" or not _pending_checkpoint.is_empty() \
-			or _admitted_command.get("execution_mode", "canonical") != "canonical":
-		return _fail(&"presentation_render_not_admitted")
-	if not _profile.has_method("record_reached_presentation"): return _fail(&"presentation_history_unavailable")
-	var stored: Variant = _game_state.route_context.get("dating_post_challenge_presentation")
-	if not stored is Dictionary or not stored.get("fields") is Dictionary \
-			or stored.get("board_token") != _record.spec.board_token:
-		return _fail(&"missing_frozen_presentation_fields")
-	var signature: Dictionary = PRESENTATION_SIGNATURE.from_dating_post_challenge(_record, stored.fields)
-	if not signature.ok or signature.value.signature.entry_id != stored.get("entry_id"):
-		return _fail(&"invalid_saved_presentation_fields")
-	var lease := {}
-	if _attempt_gate != null:
-		lease = _attempt_gate.acquire(&"causal_transaction")
-		if not lease.get("ok", false): return lease
-	var recorded: Dictionary = _profile.record_reached_presentation(signature.value.signature)
-	if not lease.is_empty():
-		var released: Dictionary = _attempt_gate.release(&"causal_transaction", lease.value.token)
-		if not released.ok: return released
-	return recorded
-
-func pull_observer(physical_token: String) -> Dictionary:
-	if not _adopt(physical_token): return _fail(&"stale_dating_physical_token")
-	return _ok({})
-
-func dispatch_observer(physical_token: String, _atom_id: String, _action: String, _elapsed_ms: int = 0) -> Dictionary:
-	if not _adopt(physical_token): return _fail(&"stale_dating_physical_token")
-	return _fail(&"observer_source_not_admitted")
 
 func _make_spec(host: String, scene_dimensions: Dictionary = {}) -> Dictionary:
 	var dimensions: Dictionary=CATALOG.lookup(host) if scene_dimensions.is_empty() else _ok(scene_dimensions)
@@ -1074,27 +211,13 @@ func _make_spec(host: String, scene_dimensions: Dictionary = {}) -> Dictionary:
 	var valid := SCHEMA.check_spec(spec)
 	return _ok(spec) if valid.ok else valid
 
-func _view() -> Dictionary:
-	var phase: String = "checkpoint_retry" if not _pending_checkpoint.is_empty() else _record.phase
-	var actions: Array=[]
-	match phase:
-		"pre_challenge","post_challenge": actions=["continue"]
-		"checkpoint_retry","settlement_retry": actions=["retry"]
-		"completed": actions=["resume_completion"]
-		"preparing": actions=["prepare"]
-		"challenge": actions=["settle"] if _record.board is Dictionary and bool(_record.board.terminal) else ["reveal","flag","unflag","chord"]
-		"cleared_awaiting_terminal_choice": actions=["continue"]
-	return {"phase":phase,"host":_record.host,"board":_project_board(),
-		"outcome":_record.outcome,"actions":actions,"no_flag":_no_flag_status(),
-		"special_mine_visible":false,"special_mine_enabled":false}
-
 func _project_board() -> Variant:
 	if _record.board == null:
 		var shell: Dictionary = _record.envelope.shell
 		var forced: int = int(_record.envelope.forced_cell)
 		var cells: Array = []
 		for index in int(_record.spec.width) * int(_record.spec.height):
-			var legal: bool = _record.phase in ["challenge", "ready", "active"] and (forced < 0 or index == forced)
+			var legal: bool = _record.phase in ["ready", "active"] and (forced < 0 or index == forced)
 			var flagged: bool = shell.flagged_indices.has(index)
 			var actions: Array = []
 			if legal:
@@ -1107,7 +230,7 @@ func _project_board() -> Variant:
 		if _record.envelope.prepared_layout != null:
 			estimate = int(_record.envelope.prepared_layout.mine_count)
 		return {"width": _record.spec.width, "height": _record.spec.height, "revision": _revision(),
-			"mine_estimate": estimate, "terminal": false, "custody": _record.phase not in ["challenge", "ready", "active"], "cells": cells}
+			"mine_estimate": estimate, "terminal": false, "custody": _record.phase not in ["ready", "active"], "cells": cells}
 	var board: Dictionary = _record.board
 	if not SCHEMA.check_board(board).ok: return null
 	var cells: Array=[]
@@ -1138,88 +261,10 @@ func _project_board() -> Variant:
 func _revision() -> int:
 	return int(_record.board.revision) if _record.get("board") is Dictionary else _record.envelope.shell.actions.size()
 
-func _no_flag_status() -> String:
-	if not _record.get("board") is Dictionary:
-		for action: Dictionary in _record.envelope.shell.actions:
-			if bool(action.get("flagged", false)): return "lost"
-		return "intact"
-	for entry: Variant in (_record.board as Dictionary).get("actions", []):
-		if entry is Dictionary and str((entry as Dictionary).get("kind", "")) == "set_flag" \
-				and bool((entry as Dictionary).get("flagged", false)):
-			return "lost"
-	return "intact"
-
-func _adopt(token: String) -> bool:
-	if _record.get("schema_version") == 4 and not _scene_command(): return false
-	if _game_state == null: return false
-	if not _pending_checkpoint.is_empty() and _pending_checkpoint.physical_token == token:
-		_record = _pending_checkpoint.duplicate(true)
-		return _valid_record(_record, _admitted_command)
-	var captured: Dictionary=_game_state.capture_dating_challenge_state()
-	if not captured.get("ok",false) or captured.value.is_empty() or captured.value.get("physical_token")!=token: return false
-	if captured.value.get("schema_version") == 4 and not _scene_command(): return false
-	if not _valid_record(captured.value, _admitted_command): return false
-	_record = captured.value
-	return true
-
 func _valid_record(value: Dictionary, command: Dictionary) -> bool:
-	if value.get("schema_version") == 4:
-		return ATTEMPTS.validate_record(value) and (command.is_empty() or (value.context == command.get("context") and value.completion_transaction_id == command.get("completion_transaction_id") and value.command_sha256 == command.get("command_sha256")))
-	var keys: Array = value.keys(); keys.sort()
-	if keys != RECORD_KEYS or value.schema_version != 3 or value.phase not in PHASES: return false
-	if not value.context is Dictionary or not value.spec is Dictionary or not value.applied_result is Dictionary \
-			or not value.mine_dispositions is Array or not value.perfect_reasons is Array: return false
-	if typeof(value.completion_transaction_id) != TYPE_STRING or typeof(value.command_sha256) != TYPE_STRING \
-			or value.completion_transaction_id.is_empty() or value.command_sha256.is_empty(): return false
-	if not command.is_empty() and (value.completion_transaction_id != command.get("completion_transaction_id") \
-			or value.command_sha256 != command.get("command_sha256") or value.context != command.get("context")): return false
-	if value.physical_token != _token(value.completion_transaction_id, value.command_sha256): return false
-	var context: Dictionary = value.context
-	if context.get("kind") not in ["solo", "group", "twofriends_if_deferred"] \
-			or not context.get("participants") is Array or typeof(context.get("day")) != TYPE_INT: return false
-	if context.kind == "solo":
-		if context.participants.size() != 1 or context.participants[0] not in ["sylvia", "priscilla", "lavinia"]: return false
-	elif context.participants != ["priscilla", "lavinia"]: return false
-	var expected_host: String = "canonical_solo" if context.kind == "solo" else "canonical_pair"
-	var expected_kind: String = "solo_challenge" if expected_host == "canonical_solo" else "pair_challenge"
-	var dimensions: Dictionary = CATALOG.lookup(expected_host)
-	if expected_host == "canonical_pair" and value.pair_form not in PROFILE_SCHEMA.PAIR_FORMS: return false
-	if expected_host == "canonical_solo" and value.pair_form != "": return false
-	if value.host != expected_host or not SCHEMA.check_spec(value.spec).get("ok", false) \
-			or value.spec.board_kind != expected_kind or value.spec.difficulty_id != expected_host \
-			or value.spec.width != dimensions.value.width or value.spec.height != dimensions.value.height \
-			or value.spec.base_mine_count != dimensions.value.base_mine_count: return false
-	if value.board != null and not value.board is Dictionary: return false
-	if not ENVELOPE.validate(value): return false
-	if value.board == null:
-		return value.phase in ["pre_challenge", "preparing", "challenge"] and value.outcome == null \
-			and value.relationship_outcome == null and value.mine_dispositions.is_empty() \
-			and value.perfect_reasons.is_empty() and value.applied_result.is_empty()
-	if not value.board is Dictionary or not SCHEMA.check_board(value.board).get("ok", false): return false
-	var board: Dictionary = value.board
-	if board.width != value.spec.width or board.height != value.spec.height \
-			or board.mine_count < value.spec.base_mine_count or board.mine_count > value.spec.requested_mine_count: return false
-	var dispositions: Array = RULES.dispositions(value.spec, board.mine_count) if expected_host == "canonical_solo" else []
-	if value.mine_dispositions != dispositions: return false
-	if not board.terminal or value.phase == "challenge":
-		return value.phase == "challenge" and value.outcome == null and value.relationship_outcome == null \
-			and value.perfect_reasons.is_empty() and value.applied_result.is_empty()
-	var reasons: Array = RULES.perfect_reasons(board)
-	var outcome: String = "exploded" if str(board.outcome) == "exploded" else ("cleared" if reasons.is_empty() else "perfect")
-	if value.outcome != outcome or value.perfect_reasons != reasons: return false
-	if expected_host == "canonical_pair":
-		return value.phase in ["post_challenge", "completed"] and value.relationship_outcome == null \
-			and value.applied_result == {"board_only": true}
-	if value.phase == "cleared_awaiting_terminal_choice":
-		return outcome == "cleared" and value.relationship_outcome == null and value.applied_result.is_empty()
-	var relationship: String = str(value.relationship_outcome)
-	if outcome == "exploded":
-		if relationship != dispositions[board.mine_indices.find(board.exploded_index)]: return false
-	elif outcome == "perfect":
-		if relationship != "foresight": return false
-	elif relationship not in ["dark", "loved"]: return false
-	if value.phase == "settlement_retry": return value.applied_result.is_empty()
-	return value.phase in ["post_challenge", "completed"] and not value.applied_result.is_empty()
+	return value.get("schema_version") == 4 and ATTEMPTS.validate_record(value) and (command.is_empty() or (
+		value.context == command.get("context") and value.completion_transaction_id == command.get("completion_transaction_id")
+		and value.command_sha256 == command.get("command_sha256")))
 
 func _token(completion_id: String, command_hash: String) -> String:
 	var hashed: Dictionary=CANONICAL.canonical_sha256(completion_id+"|"+command_hash)
@@ -1243,6 +288,7 @@ func configure_scene_challenges(bundle: Dictionary, authority: Object) -> Dictio
 		return _ok({}) if _scene_authority == authority and _scene_bundle == bundle else _fail(&"scene_challenge_already_configured")
 	var prepared: Dictionary = preload("res://scripts/narrative/DialogicEntryManifest.gd").prepared_scene_contract(bundle)
 	_scene_bundle = bundle if not prepared.is_empty() else bundle.duplicate(true)
+	READ_ONLY.freeze(_scene_bundle)
 	_scene_authority = authority
 	return _ok({})
 
@@ -1254,9 +300,7 @@ func _scene_authorize(command: Dictionary) -> Dictionary:
 		return _fail(&"invalid_scene_challenge_command")
 	if _scene_authority == null or ATTEMPTS.semantic_slot(command.get("context", {})).is_empty():
 		return _fail(&"scene_challenge_unconfigured")
-	var prepared: Dictionary = preload("res://scripts/narrative/DialogicEntryManifest.gd").prepared_scene_contract(_scene_bundle)
-	return _scene_authority.validate_scene_challenge_command(command,
-		_scene_bundle if not prepared.is_empty() else _scene_bundle.duplicate(true))
+	return _scene_authority.validate_scene_challenge_command(command, _scene_bundle)
 
 func admit_scene_continuation(command: Dictionary) -> Dictionary:
 	var admitted := _scene_authorize(command)
@@ -1287,7 +331,7 @@ func _scene_closed() -> Dictionary:
 
 func _scene_closed_record_matches(closed: Dictionary) -> bool:
 	if closed.is_empty() or not is_instance_valid(_game_state) \
-			or _routine_pending or not _pending_checkpoint.is_empty(): return false
+			or not _pending_checkpoint.is_empty(): return false
 	if not _game_state.matches_dating_challenge_state(_record): return false
 	var context: Dictionary = _record.get("context", _admitted_command.get("context", {}))
 	var slot := ATTEMPTS.semantic_slot(context)
@@ -1320,7 +364,6 @@ func _begin_scene(command: Dictionary) -> Dictionary:
 	if not stored.is_empty() and not _valid_record(stored, command):
 		return _fail(&"scene_challenge_record_conflict")
 	_record = stored
-	_clear_history_state()
 	_history_reference = _game_state.route_context.get("dating_active_attempt_ref", {}).duplicate()
 	_scene_first_reveal_cell = -1
 	_admitted_command = command.duplicate(true)
@@ -1337,7 +380,7 @@ func _pull_scene(token: String) -> Dictionary:
 		return _ok({"phase": "closed", "state": closed.value.outcome, "actions": [], "board": null})
 	var admitted := _scene_authorize(_admitted_command)
 	if not admitted.ok: return admitted
-	if not _pending_checkpoint.is_empty(): _record = _pending_checkpoint.duplicate(true)
+	if not _pending_checkpoint.is_empty(): _record = _pending_checkpoint
 	if _record.is_empty(): return _ok({"phase": "never_started", "state": "never_started", "actions": ["start"], "board": null, "revision": 0})
 	if not _valid_record(_record, _admitted_command): return _fail(&"scene_challenge_record_invalid")
 	var actions: Array = []
@@ -1405,8 +448,11 @@ func _dispatch_scene(token: String, action: String, index: int, revision: int, f
 
 func _scene_action(action: String, index: int, view: Dictionary) -> Dictionary:
 	if action == "retry": return _scene_checkpoint()
-	var prior := _record.duplicate(true)
-	var prior_history := _history_state()
+	var prior := _record
+	if not prior.is_empty():
+		# Reducers replace the board, shell and preparation; only the enclosing maps are edited.
+		_record = prior.duplicate()
+		_record.envelope = prior.envelope.duplicate()
 	_first_cell_index = -1
 	var changed: Dictionary
 	if action == "start": changed = _scene_start()
@@ -1427,11 +473,10 @@ func _scene_action(action: String, index: int, view: Dictionary) -> Dictionary:
 	if not changed.ok or not _valid_record(_record, _admitted_command):
 		_record = prior
 		_first_cell_index = -1
-		_restore_history_state(prior_history)
 		return changed if not changed.ok else _fail(&"scene_challenge_record_invalid")
+	if prior.is_empty(): _history_reference = {}
 	if _first_cell_index >= 0: _scene_first_reveal_cell = _first_cell_index
 	_first_cell_index = -1
-	_pending_checkpoint = _record.duplicate(true)
 	return _scene_checkpoint()
 
 func _scene_start(first_reveal_index: int = -1) -> Dictionary:
@@ -1445,7 +490,7 @@ func _scene_start(first_reveal_index: int = -1) -> Dictionary:
 		if spec.value[key] != selected[key]: return _fail(&"scene_board_profile_unsupported")
 	_record = {"schema_version": 4, "completion_transaction_id": _admitted_command.completion_transaction_id,
 		"command_sha256": _admitted_command.command_sha256, "physical_token": _token(_admitted_command.completion_transaction_id, _admitted_command.command_sha256),
-		"context": _admitted_command.context.duplicate(true), "host": "scene_challenge", "spec": spec.value,
+		"context": _admitted_command.context, "host": "scene_challenge", "spec": spec.value,
 		"board": null, "envelope": ENVELOPE.make(), "phase": "ready", "state": "in_progress", "applied_result": {}}
 
 	if _record.spec.capability_ids.has("forced_no_guess"):
@@ -1457,7 +502,6 @@ func _scene_start(first_reveal_index: int = -1) -> Dictionary:
 		_record.envelope.preparation = plain.value
 		_record.envelope.forced_cell = first_reveal_index
 		_record.phase = "preparing"
-	_clear_history_state()
 	return _ok({})
 
 func _scene_prepare() -> Dictionary:
@@ -1485,7 +529,12 @@ func _scene_prepare() -> Dictionary:
 	return _ok({})
 
 func _scene_checkpoint() -> Dictionary:
-	var applied := _apply_record_effect(true)
+	if _pending_checkpoint.is_empty():
+		READ_ONLY.freeze(_record)
+		_pending_checkpoint = _record
+	else:
+		_record = _pending_checkpoint
+	var applied := _store_scene_record()
 	if not applied.ok: return applied
 	_scene_checkpoint_in_flight = true
 	var saved: Dictionary = _scene_authority.commit_scene_challenge_checkpoint(_record, _history_reference, _scene_lease)
@@ -1497,7 +546,6 @@ func _scene_checkpoint() -> Dictionary:
 		_scene_fatal = true
 		return _fail(&"scene_checkpoint_unconfirmed")
 	_pending_checkpoint = {}
-	_routine_pending = false
 	return _pull_scene(_record.physical_token)
 
 func _scene_publication_reference(reference: Variant) -> bool:
@@ -1538,7 +586,7 @@ func _close_scene_locked() -> Dictionary:
 	var proof: Variant = null
 	var outcome := "never_started"
 	if not _record.is_empty():
-		var applied := _apply_record_effect(true)
+		var applied := _store_scene_record()
 		if not applied.ok: return applied
 		_scene_checkpoint_in_flight = true
 		var source: Dictionary = _scene_authority.commit_scene_challenge_checkpoint(_record, _history_reference, _scene_lease)
@@ -1585,7 +633,7 @@ func _close_scene_locked() -> Dictionary:
 func _flush_scene_pending() -> Dictionary:
 	if _scene_checkpoint_in_flight: return _ok({"committed": false})
 	if _scene_fatal: return _fail(&"scene_challenge_fatal_custody")
-	if _record.is_empty() or (not _routine_pending and _pending_checkpoint.is_empty()): return _ok({"committed": false})
+	if _record.is_empty() or (_pending_checkpoint.is_empty()): return _ok({"committed": false})
 	var closed := _scene_closed()
 	if not closed.ok: return closed
 	if not closed.value.is_empty():
@@ -1598,9 +646,7 @@ func _flush_scene_pending() -> Dictionary:
 		lease = _attempt_gate.acquire(&"causal_transaction")
 		if not lease.ok: return lease
 		_scene_lease = str(lease.value.token)
-	var result := _ok({})
-	if _pending_checkpoint.is_empty(): _pending_checkpoint = _record.duplicate(true)
-	result = _scene_checkpoint()
+	var result := _scene_checkpoint()
 	_scene_lease = prior_lease
 	if not lease.is_empty():
 		var released: Dictionary = _attempt_gate.release(&"causal_transaction", str(lease.value.token))

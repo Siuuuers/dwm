@@ -225,7 +225,7 @@ func test_preparing_a_dating_completion_never_mutates_live_state() -> void:
 
 
 func test_abort_prepares_only_the_app_round_refund_and_keeps_contacts_detached() -> void:
-	var port: RefCounted = STATE_PORT.new(game)
+	var port: RefCounted = preload("res://tests/support/retained/CalendarMinesweeperStatePort.gd").new(game)
 	for context: String in ["app", "dating"]:
 		var before := game.to_save_dict()
 		var expected := before.duplicate()

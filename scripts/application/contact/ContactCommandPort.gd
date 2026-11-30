@@ -98,7 +98,8 @@ static func _fail(code: StringName, message: String, details: Dictionary = {}) -
 	return {"ok": false, "code": code, "message": message, "details": details}
 
 
-var _ordinary_pending: Dictionary = {}
+const NO_PENDING_REPLY := {}
+var _ordinary_pending: Dictionary = NO_PENDING_REPLY
 var _ordinary_completed: Dictionary = {}
 
 func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String = "en") -> Dictionary:
@@ -110,7 +111,7 @@ func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String 
 	if not _ordinary_pending.is_empty():
 		var command: Dictionary = _ordinary_pending.command
 		if command.friend_id == friend_id and command.reply_id == reply_id and command.locale == locale:
-			return {"ok": true, "value": _ordinary_pending.duplicate(true)}
+			return {"ok": true, "value": _ordinary_pending}
 		return _fail(&"ordinary_reply_still_pending", "")
 	var issued: Dictionary = _identity_issuer.issue(&"transaction_id")
 	if not issued.get("ok", false): return issued
@@ -131,6 +132,7 @@ func prepare_ordinary_reply(friend_id: String, reply_id: String, locale: String 
 			or material.command.get("locale") != locale or not material.command.get("rendered_line") is Dictionary:
 		return _fail(&"ordinary_preview_malformed", "")
 	_ordinary_pending = material.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_ordinary_pending)
 	_ordinary_completed = {}
 	return preview
 
@@ -147,14 +149,14 @@ func acknowledge_ordinary_reply(command: Dictionary, rendered_line: Dictionary) 
 		return _fail(&"ordinary_render_identity_mismatch", "")
 	var committed: Dictionary = _game_state.commit_ordinary_reply(_ordinary_pending.command, _ordinary_pending.command.rendered_line)
 	if committed.get("ok", false):
-		_ordinary_completed = {"command": command.duplicate(true), "result": committed.duplicate(true)}
-		_ordinary_pending = {}
+		_ordinary_completed = {"command": _ordinary_pending.command, "result": committed.duplicate(true)}
+		_ordinary_pending = NO_PENDING_REPLY
 	return committed
 
 func get_pending_ordinary_reply() -> Dictionary:
 	if _scene_owner(_game_state) and _scene_busy: return _fail(&"scene_contact_reentrant", "")
 	_discard_stale_ordinary_pending()
-	return {"ok": true, "value": _ordinary_pending.duplicate(true)}
+	return {"ok": true, "value": _ordinary_pending}
 
 func cancel_pending_ordinary_reply(command: Dictionary) -> Dictionary:
 	if _scene_owner(_game_state) and _scene_busy: return _fail(&"scene_contact_reentrant", "")
@@ -164,20 +166,20 @@ func cancel_pending_ordinary_reply(command: Dictionary) -> Dictionary:
 		return {"ok": true, "value": {"cancelled": false}}
 	if command != _ordinary_pending.command:
 		return _fail(&"ordinary_render_identity_mismatch", "")
-	_ordinary_pending = {}
+	_ordinary_pending = NO_PENDING_REPLY
 	return {"ok": true, "value": {"cancelled": true}}
 
 func _discard_stale_ordinary_pending() -> void:
 	if _scene_owner(_game_state):
 		if not _ordinary_pending.is_empty() and not _scene_command_live(_ordinary_pending.command):
-			_ordinary_pending = {}
+			_ordinary_pending = NO_PENDING_REPLY
 			_ordinary_completed = {}
 		return
 	if _ordinary_pending.is_empty() or _game_state == null: return
 	var command: Dictionary = _ordinary_pending.command
 	var admitted: Dictionary = _game_state.validate_live_session(command.live_session)
 	if not admitted.get("ok", false) or int(_game_state.day) != int(command.source_day):
-		_ordinary_pending = {}
+		_ordinary_pending = NO_PENDING_REPLY
 		_ordinary_completed = {}
 
 const _SCENE_STATE := preload("res://scripts/domain/contact/ContactInvitationState.gd")
@@ -253,7 +255,7 @@ func _prepare_scene_reply_owned(friend_id: String, reply_id: String, locale: Str
 	_discard_stale_ordinary_pending()
 	if not _ordinary_pending.is_empty():
 		var held: Dictionary = _ordinary_pending.command
-		return {"ok": true, "value": _ordinary_pending.duplicate(true)} if held.friend_id == friend_id \
+		return {"ok": true, "value": _ordinary_pending} if held.friend_id == friend_id \
 			and held.reply_id == reply_id and held.locale == locale else _fail(&"ordinary_reply_still_pending", "")
 	var prior := _scene_context()
 	if not prior.ok: return prior
@@ -282,15 +284,14 @@ func _prepare_scene_reply_owned(friend_id: String, reply_id: String, locale: Str
 				and _SCENE_STATE._s_equal(command.rendered_line, {"view_token": value.token, "line_id": choice.line_id, "text": choice.text}): found = true
 	if not found: return _fail(&"scene_contact_reply_unavailable", "")
 	_ordinary_pending = material.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_ordinary_pending)
 	_ordinary_completed = {}
 	return preview
 
 func _acknowledge_scene_reply(command: Dictionary, rendered_line: Dictionary) -> Dictionary:
 	if _scene_busy: return _fail(&"scene_contact_reentrant", "")
-	var retained_command: Dictionary = command.duplicate(true)
-	var retained_line: Dictionary = rendered_line.duplicate(true)
 	_scene_busy = true
-	var result := _acknowledge_scene_reply_owned(retained_command, retained_line)
+	var result := _acknowledge_scene_reply_owned(command, rendered_line)
 	_scene_busy = false
 	return result
 
@@ -299,17 +300,18 @@ func _acknowledge_scene_reply_owned(command: Dictionary, rendered_line: Dictiona
 			and _SCENE_STATE._s_equal(rendered_line, command.get("rendered_line")):
 		var live: Variant = _game_state.call(&"validate_live_session", command.live_session)
 		return _ordinary_completed.result.duplicate(true) if live is Dictionary and live.get("ok", false) else _fail(&"scene_contact_session_stale", "")
-	_discard_stale_ordinary_pending()
 	if _ordinary_pending.is_empty() or not _scene_command_equal(command, _ordinary_pending.command) \
-			or not _SCENE_STATE._s_equal(rendered_line, command.get("rendered_line")) or not _scene_command_live(command):
+			or not _SCENE_STATE._s_equal(rendered_line, _ordinary_pending.command.rendered_line):
+		_discard_stale_ordinary_pending()
 		return _fail(&"ordinary_render_identity_mismatch", "")
-	if _ordinary_pending.is_empty() or not _scene_command_equal(command, _ordinary_pending.command):
-		return _fail(&"ordinary_render_identity_mismatch", "")
-	var result: Variant = _game_state.call(&"commit_scene_contact_reply", command, rendered_line)
+	var held: Dictionary = _ordinary_pending.command
+	_discard_stale_ordinary_pending()
+	if _ordinary_pending.is_empty(): return _fail(&"ordinary_render_identity_mismatch", "")
+	var result: Variant = _game_state.call(&"commit_scene_contact_reply", held, held.rendered_line)
 	if not result is Dictionary: return _fail(&"contact_command_result_malformed", "")
 	if result.get("ok", false):
-		_ordinary_completed = {"command": command, "result": result.duplicate(true)}
-		_ordinary_pending = {}
+		_ordinary_completed = {"command": held, "result": result.duplicate(true)}
+		_ordinary_pending = NO_PENDING_REPLY
 		return result
 	return result.duplicate(true)
 

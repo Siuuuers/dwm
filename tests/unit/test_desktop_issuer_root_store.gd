@@ -204,17 +204,17 @@ func test_day_advance_allocation_receipts_defaults_to_an_empty_map() -> void:
 		"the transaction-keyed map is independently empty on a fresh root")
 
 
-func test_capture_is_detached_from_the_store() -> void:
+func test_capture_stays_read_only_across_deferred_issue() -> void:
 	var document := _opened_document()
 	if document.is_empty():
 		return
-	document["next_counter"] = 9999
-	(document.get("receipts", {}) as Dictionary)["forged"] = {"purpose": "run_id"}
-	var reread := _captured_document()
-	if reread.is_empty():
-		return
-	assert_eq(reread.get("next_counter"), 1, "mutating a captured document cannot reach the store")
-	assert_eq(reread.get("receipts"), {}, "the captured receipt map is a detached copy")
+	assert_true(document.is_read_only())
+	assert_true(document.receipts.is_read_only())
+	assert_same(document, _captured_document())
+	assert_true(_store.issue_deferred(&"run_id").ok)
+	assert_eq(document.next_counter, 1)
+	assert_eq(document.receipts, {})
+	assert_eq(_captured_document().next_counter, 2)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1023,6 +1023,7 @@ func test_the_two_allocation_maps_are_keyed_disjointly() -> void:
 	# allocation_receipts is keyed by transaction_id; day_advance_allocation_receipts is keyed by the
 	# exact allocation key `resolution_kind + ":" + source_resolution_receipt_id` (plan lines 776,
 	# 1682). The maps are disjoint, so one key may never occupy both.
+	document = document.duplicate(true)
 	var shared_key := "transaction_id.0000"
 	(document.get("allocation_receipts", {}) as Dictionary)[shared_key] = {"kind": "new_run"}
 	(document.get("day_advance_allocation_receipts", {}) as Dictionary)[shared_key] = {"schema_version": 1}
@@ -1065,7 +1066,9 @@ func test_an_identical_allocation_replay_returns_the_recorded_bundle() -> void:
 		"plan line 535: identical replay of the same allocation transaction returns its recorded bundle")
 	prepared.value.request.transaction_issuer_receipt.clear()
 	prepared.value.branch_id_issuer_receipt.clear()
-	committed.value.request.clear()
+	assert_true(committed.value.is_read_only())
+	assert_true(committed.value.request.transaction_issuer_receipt.is_read_only())
+	assert_same(committed.value, _store.commit_allocation(replayed.value).value)
 	assert_eq(_store.prepare_allocation(request).value, replayed.value,
 		"editing returned bundles preserves the durable allocation for retry")
 
@@ -1651,11 +1654,9 @@ func test_mutating_a_deferred_receipt_or_a_capture_cannot_reach_the_flushed_byte
 	var outer_receipt: Dictionary = minted.get("receipt", {})
 	outer_receipt["purpose"] = "tampered"
 	var captured := _captured_document()
-	captured["next_counter"] = 999
-	var captured_receipts: Dictionary = captured.get("receipts", {})
-	captured_receipts.clear()
-	assert_eq(_captured_document().get("next_counter"), 2,
-		"the live counter ignores a mutated capture")
+	assert_true(captured.is_read_only())
+	assert_true(captured.receipts.is_read_only())
+	assert_eq(captured.next_counter, 2)
 	if not _require_ok(_store.flush(), "flush after the mutations"):
 		return
 	if not _require_ok(twin_store.flush(), "twin flush"):

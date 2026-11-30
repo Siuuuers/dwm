@@ -221,29 +221,27 @@ func test_route_finalize_failure_retires_only_the_started_restore_and_reinstates
 	assert_eq(bridge._reading_adoption_checkpoint, {"source": "retained"})
 	bridge.free()
 
-func test_current_variant_is_detached_and_requires_the_admitted_published_tail() -> void:
+func test_current_variant_is_read_only_and_requires_the_admitted_published_tail() -> void:
 	var session := _session()
 	assert_true(session.begin(TOKEN, PRE).ok)
 	assert_true(session.admit(PRE, _context(PRE)).ok)
-	assert_false(session.current_caption_variant(PRE, {"line_id": "fixture.solo.pre.a",
+	assert_false(session.current_caption_variant_view(PRE, {"line_id": "fixture.solo.pre.a",
 		"publication_id": "caption:1"}).ok, "registration and allocation alone are not publication")
 	var first := _publish(session, PRE, "fixture.solo.pre.a")
 	var view: Dictionary = session.current_caption_variant_view(PRE, first).value
 	assert_same(view, session.current_caption_variant_view(PRE, first).value)
 	assert_true(view.presentation_signature.is_read_only())
-	var current: Dictionary = session.current_caption_variant(PRE, first)
+	var current: Dictionary = session.current_caption_variant_view(PRE, first)
 	assert_true(current.ok, str(current))
 	assert_eq(current.value, {"beat_id": "fixture.solo.pre.a", "line_id": "fixture.solo.pre.a",
 		"owning_entry_id": PRE, "presentation_signature": {
 			"content_revision": "fixture-v1", "variant_id": "fixture.solo.pre.a"}})
-	current.value.presentation_signature.content_revision = "caller-change"
-	assert_eq(session.current_caption_variant(PRE, first).value.presentation_signature.content_revision, "fixture-v1")
 	var second := _publish(session, PRE, "fixture.solo.pre.b")
-	assert_false(session.current_caption_variant(PRE, first).ok, "older History rows cannot witness the current line")
-	assert_false(session.current_caption_variant(POST, second).ok, "another entry cannot claim this occurrence")
-	assert_true(session.current_caption_variant(PRE, second).ok)
+	assert_false(session.current_caption_variant_view(PRE, first).ok, "older History rows cannot witness the current line")
+	assert_false(session.current_caption_variant_view(POST, second).ok, "another entry cannot claim this occurrence")
+	assert_true(session.current_caption_variant_view(PRE, second).ok)
 	session.completed(PRE)
-	assert_false(session.current_caption_variant(PRE, second).ok, "completed prose is no longer the foreground")
+	assert_false(session.current_caption_variant_view(PRE, second).ok, "completed prose is no longer the foreground")
 
 func _hospital_session() -> RefCounted:
 	var session := SESSION.new()
@@ -402,7 +400,7 @@ func test_hospital_completed_anchor_requires_full_prefix_without_a_new_publicati
 	var before: Dictionary = session.ledger.snapshot()
 	session.completed(HOSPITAL_ENTRY)
 	assert_eq(session.ledger.snapshot(), before)
-	assert_false(session.current_caption_variant(HOSPITAL_ENTRY, frontier).ok)
+	assert_false(session.current_caption_variant_view(HOSPITAL_ENTRY, frontier).ok)
 	var completed: Dictionary = session.capture({})
 	assert_true(completed.ok, str(completed))
 	assert_eq(completed.value.boundary, "between_entries")

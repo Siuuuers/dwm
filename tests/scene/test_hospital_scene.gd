@@ -99,7 +99,8 @@ func test_the_scene_holds_only_a_detached_projection() -> void:
 	assert_true(scene.configure_presentation(_port, _command()).get("ok", false))
 	add_child_autofree(scene)
 	var projection: Dictionary = scene.get_presentation_projection()
-	projection["route_id"] = "dating"
+	assert_true(projection.is_read_only())
+	assert_true(projection.context.is_read_only())
 	assert_eq(str(scene.get_presentation_projection()["route_id"]), "hospital",
 		"a caller cannot mutate the scene's copy of the command")
 

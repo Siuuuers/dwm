@@ -193,10 +193,7 @@ $suites = @{
     )
     dating = @(
         'tests/unit/test_frozen_presentation_context.gd'
-        'tests/unit/test_dating_attempt_runtime.gd'
         'tests/unit/test_profile_evidence_v8.gd'
-        'tests/unit/test_dating_physical_owner.gd'
-        'tests/unit/test_dating_capability_envelope.gd'
         'tests/unit/test_dating_presentation_port.gd'
     )
     minesweeper = @(

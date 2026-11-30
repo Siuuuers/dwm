@@ -416,11 +416,6 @@ func project_scene_control_frontier(session: RefCounted, include_identity: bool 
 	return {"ok": true, "value": {"marker_id": marker.marker_id, "occurrence_id": session.scene_occurrence,
 		"program_index": index, "native": identity}}
 
-func capture_scene_control_position(session: RefCounted) -> Dictionary:
-	var view := scene_control_position_view(session)
-	if not view.ok: return view
-	return {"ok": true, "value": view.value.duplicate(true)}
-
 func scene_control_position_view(session: RefCounted) -> Dictionary:
 	if _scene_control_restore.is_empty() or session != _scene_control_restore.session \
 			or not _marker_hold_current():

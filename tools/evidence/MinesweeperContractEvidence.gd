@@ -4,14 +4,8 @@ extends RefCounted
 ## Builder and validator for evidence/phase_2r/handoff/minesweeper_contract.json
 ## (dwm-p2r.9 Plan 06 Task 3 Step 3.1).
 ##
-## WHAT THIS ARTIFACT IS FOR. Phase 3 drives real Minesweeper rounds through GameState's begin and
-## complete methods without reading Phase 2R source. The artifact states the frozen vocabularies,
-## port signatures, prepared/receipt/pending schemas, failure codes, transaction orderings, and the
-## fatal-latch delegation, and BINDS the exact bytes of every source that defines them.
-##
-## WHY THE VOCABULARIES ARE IMPORTED. DIFFICULTIES, OUTCOMES and the failure-code set are read from
-## the production contract and coordinator rather than retyped, so a vocabulary change breaks the
-## artifact instead of silently certifying a stale one.
+## This historical handoff describes the calendar simulator. Its coordinator, state adapter
+## and save adapter are retained in tests for the Phase 2R transaction fixtures.
 ##
 ## PARSE NOTE: a pure RefCounted with static members only; the CLI wrappers extend SceneTree.
 
@@ -20,7 +14,7 @@ const _STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const _SCHEMA_VALIDATOR := preload("res://scripts/validation/JsonSchemaValidator.gd")
 
 const _CONTRACT := preload("res://scripts/domain/minesweeper/MinesweeperRoundContract.gd")
-const _COORDINATOR := preload("res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd")
+const _COORDINATOR := preload("res://tests/support/retained/MinesweeperRoundCoordinator.gd")
 const _PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
 
 const ARTIFACT_PATH := "res://evidence/phase_2r/handoff/minesweeper_contract.json"
@@ -46,11 +40,9 @@ const SOURCE_BINDING_PATHS: Array[String] = [
 	"autoload/GameState.gd",
 	"project.godot",
 	"scripts/application/minesweeper/GameStateMinesweeperPort.gd",
-	"scripts/application/minesweeper/SaveManagerMinesweeperPort.gd",
 	"scripts/application/transaction/ApplicationMutationGate.gd",
 	"scripts/application/transaction/FatalDiagnosticProjector.gd",
 	"scripts/domain/minesweeper/MinesweeperRoundContract.gd",
-	"scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd",
 	"tests/fixtures/minesweeper/results.json",
 	"tests/integration/test_application_bootstrap.gd",
 	"tests/integration/test_application_bootstrap.gd.uid",
@@ -60,6 +52,9 @@ const SOURCE_BINDING_PATHS: Array[String] = [
 	"tests/support/FakeApplicationMutationGate.gd",
 	"tests/support/FakeMinesweeperSavePort.gd",
 	"tests/support/FakeMinesweeperStatePort.gd",
+	"tests/support/retained/CalendarMinesweeperStatePort.gd",
+	"tests/support/retained/MinesweeperRoundCoordinator.gd",
+	"tests/support/retained/SaveManagerMinesweeperPort.gd",
 	"tests/unit/test_application_bootstrap.gd",
 	"tests/unit/test_application_bootstrap.gd.uid",
 	"tests/unit/test_fatal_diagnostic_projector.gd",

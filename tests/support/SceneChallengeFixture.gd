@@ -127,9 +127,7 @@ func setup(root: String = "TEST.scene.challenge", disk: bool = false) -> Diction
 
 func recreate_owner() -> Dictionary:
 	owner = OWNER.new()
-	var configured: Dictionary = owner.configure(issuer, state, profile, generation)
-	if not configured.ok: return configured
-	configured = owner.configure_attempt_history(gate)
+	var configured: Dictionary = owner.configure(issuer, state, gate, generation)
 	if not configured.ok: return configured
 	configured = owner.configure_scene_challenges(authority.bundle, authority)
 	if not configured.ok: return configured

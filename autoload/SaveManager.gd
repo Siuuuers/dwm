@@ -60,27 +60,21 @@ var _backup_actions: Dictionary = {}
 var _backup_action_sequence := 0
 var _backup_capture_provider: Callable
 var _backup_capture_available: Callable
-var _paused_desktop_admission: Callable
 var _backup_capture_configured := false
 const _PARSE_CACHE_MAX_ENTRIES := 2
 const _PARSE_CACHE_MAX_TEXT_BYTES := 8 * 1024 * 1024
 var _document_parse_cache: Array[Dictionary] = []
 var _document_parse_cache_text_bytes := 0
 
-func configure_backup_capture_provider(provider: Callable, paused_desktop_admission: Callable = Callable(),
-		available: Callable = Callable()) -> Dictionary:
+func configure_backup_capture_provider(provider: Callable, available: Callable = Callable()) -> Dictionary:
 	if not provider.is_valid() or provider.get_argument_count() != 0 or provider.get_object_id() == 0:
 		return _fail(&"invalid_backup_capture_provider", "A bound zero-argument provider is required")
-	if paused_desktop_admission.is_valid() and paused_desktop_admission.get_argument_count() != 1:
-		return _fail(&"invalid_backup_capture_provider", "Paused desktop admission takes exact capture inputs")
 	if not available.is_null() and (not available.is_valid() or available.get_argument_count() != 0):
 		return _fail(&"invalid_backup_capture_provider", "Availability takes no capture inputs")
-	if _backup_capture_configured and (_backup_capture_provider != provider or _paused_desktop_admission != paused_desktop_admission \
-			or _backup_capture_available != available):
+	if _backup_capture_configured and (_backup_capture_provider != provider or _backup_capture_available != available):
 		return _fail(&"backup_capture_already_configured", "")
 	_backup_capture_provider = provider
 	_backup_capture_available = available
-	_paused_desktop_admission = paused_desktop_admission
 	_backup_capture_configured = true
 	return {"ok": true}
 
@@ -286,6 +280,7 @@ func _start_scene_new_run_in_memory(target_id: String, initial_context: Dictiona
 		"scene", null, {}, initial_context.content_version, 1)
 	if not built.ok: return built
 	var snapshot: Dictionary = built.value.snapshot
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(snapshot)
 	var plans := _prepare_scene_new_run_plans(snapshot)
 	if not plans.ok: return plans
 	var reset := {"candidate_kind": "reset", "run_id": snapshot.run_id, "next_sequence": 2,
@@ -478,12 +473,12 @@ func _rollback_transaction(owner: StringName, applied: Array[String], backups: D
 func _fatal_transaction_recovery(source: String, raw_diagnostics: Array) -> Dictionary:
 	if _mutation_gate == null:
 		return {"ok": false, "code": &"restore_rollback_failed", "message": "rollback failed with no gate"}
-	var diagnostics: Array = raw_diagnostics.duplicate(true)
-	for diagnostic: Dictionary in diagnostics:
+	var diagnostics: Array = []
+	for diagnostic: Dictionary in raw_diagnostics:
 		var result: Variant = diagnostic.get("result")
 		if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL and not result.ok:
-			if not result.has("message"): result["message"] = ""
-			if not result.has("details"): result["details"] = {}
+			diagnostic = diagnostic.merged({"result": result.merged({"message": "", "details": {}})}, true)
+		diagnostics.append(diagnostic)
 	var already_retained := false
 	for diagnostic: Dictionary in diagnostics:
 		if str((diagnostic.get("result", {}) as Dictionary).get("code", "")) == "APPLICATION_FATAL":
@@ -892,7 +887,7 @@ func _capture_backup_inputs() -> Dictionary:
 	if not raw is Dictionary:
 		return _fail(&"invalid_backup_capture", "Capture provider must return a result")
 	if not raw.get("ok", false):
-		return raw.duplicate(true)
+		return raw
 	if not raw.get("value") is Dictionary:
 		return _fail(&"invalid_backup_capture", "Capture inputs are required")
 	var inputs: Dictionary = raw["value"].duplicate()
@@ -908,9 +903,6 @@ func _capture_backup_inputs() -> Dictionary:
 	if inputs["active_app_id"] != null:
 		inputs["active_app_id"] = str(inputs["active_app_id"])
 	var desktop: bool = inputs["route_id"] == "main" and inputs["active_app_id"] == "backup"
-	if inputs["route_id"] == "main" and not desktop and _paused_desktop_admission.is_valid():
-		var paused_admission: Variant = _paused_desktop_admission.call(inputs.duplicate(true))
-		desktop = typeof(paused_admission) == TYPE_BOOL and paused_admission
 	var gameplay: Variant = inputs["snapshot_input"].get("gameplay")
 	var route_context: Variant = gameplay.get("route_context") if gameplay is Dictionary else null
 	var dating_record: Variant = route_context.get("active_dating_challenge") if route_context is Dictionary else null
@@ -1197,6 +1189,7 @@ func _prepare_restore_document(locator: Dictionary, document: Dictionary) -> Dic
 	return _save_load_profile_finish(profile, result)
 
 func _prepare_bundle_with_all_participants(bundle: Dictionary) -> Dictionary:
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(bundle)
 	var snapshot: Dictionary = bundle.snapshot
 	var plans := {}
 	var run_prep: Dictionary = _restore_participants.run._prepare_admitted_snapshot(snapshot)
@@ -1228,7 +1221,7 @@ func _prepare_bundle_with_all_participants(bundle: Dictionary) -> Dictionary:
 	var narr_prep: Dictionary = _restore_participants.narrative.prepare_scene_load(snapshot)
 	if not narr_prep.ok: return narr_prep
 	plans.narrative = narr_prep.value.narrative_plan
-	var prepared := {"journal_seed": CHECKPOINT_JOURNAL.seed_candidate(bundle.duplicate(true)),
+	var prepared := {"journal_seed": CHECKPOINT_JOURNAL.seed_candidate(bundle),
 		"participant_plans": plans, "route_id": snapshot.route_id, "checkpoint_id": snapshot.checkpoint_id}
 	_scene_restore_preparation_counter += 1
 	var token := "scene_restore_preparation:%d" % _scene_restore_preparation_counter
@@ -1428,7 +1421,7 @@ func _run_scene_restore_transaction(plans: Dictionary, journal_candidate: Dictio
 			return _scene_restore_prepare_failure(result, creating, applied, backups, operation_id)
 		applied.append(key)
 		if key == "route": route_token = result.get("value", {}).get("route_ready_token", {})
-	var seeded: Dictionary = _journal._install_prepared(journal_candidate.duplicate(true) if creating else journal_candidate)
+	var seeded: Dictionary = _journal._install_prepared(journal_candidate)
 	if not seeded.get("ok", false):
 		return _scene_restore_prepare_failure(seeded, creating, applied, backups, operation_id)
 	if not creating:
@@ -1584,6 +1577,7 @@ func capture_committed_scene_creation(transaction_id: String) -> Dictionary:
 	var initial_scene: Variant = initial.value.current_snapshot.snapshot.get("scene")
 	if not initial_scene is Dictionary or initial_scene.get("active_occurrence_id") != transaction_id:
 		return _fail(&"scene_creation_proof_invalid", "retained initial scene missing")
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(initial_scene)
 	return {"ok": true, "value": {
 		"allocation_candidate": materials.allocation_candidate, "profile_material": materials.profile,
-		"initial_scene": initial_scene.duplicate(true)}}
+		"initial_scene": initial_scene}}

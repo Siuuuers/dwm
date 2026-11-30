@@ -54,7 +54,7 @@ func test_defaults_are_schema_valid_and_exact() -> void:
 func test_silent_rollback_restores_profile_retained_before_adoption() -> void:
 	var manager: Node = _new_manager().manager
 	var before: Dictionary = manager.get_profile_snapshot()
-	var candidate: Dictionary = manager.make_profile_draft()
+	var candidate: Dictionary = manager.get_profile_snapshot().duplicate(true)
 	candidate.preferences.reading.skip_mode = "all_text"
 	assert_true(manager.apply_restore_silent({"profile": candidate}).ok)
 	assert_eq(manager.get_preference(&"preferences.reading.skip_mode"), "all_text")
@@ -107,19 +107,15 @@ func test_previous_profile_documents_are_refused_without_rewriting_history() -> 
 		assert_eq(ops.snapshot_persisted(), files)
 
 
-func test_manager_publishes_immutable_snapshots_and_edits_independent_drafts() -> void:
+func test_manager_publishes_stable_immutable_snapshots() -> void:
 	var fixture := _new_manager()
 	var manager: Node = fixture["manager"]
 	assert_eq(manager.call(&"initialize", fixture["storage"]).get("code"), &"already_initialized")
 	var snapshot: Dictionary = manager.get_profile_snapshot()
 	assert_true(snapshot.preferences.audio.is_read_only())
-	var draft: Dictionary = manager.make_profile_draft()
 	var unchanged: Dictionary = manager.set_preferences({})
 	assert_true(unchanged.unchanged)
-	unchanged.value.visited_line_ids.append("edited")
-	assert_false(manager.is_line_visited("edited"))
-	draft["preferences"]["audio"]["music_volume"] = 0.1
-	assert_eq(manager.call(&"get_preference", &"preferences.audio.music_volume"), 0.8)
+	assert_same(unchanged.value, snapshot)
 	var restored: Array[Dictionary] = []
 	manager.profile_restored.connect(func(value: Dictionary) -> void: restored.append(value))
 	assert_true(manager.finalize_restore().ok)
@@ -165,7 +161,7 @@ func test_locale_candidate_commits_deferred_and_publishes_exactly_once() -> void
 
 func test_visited_publication_orders_only_added_and_removed_lines() -> void:
 	var manager: Node = _new_manager()["manager"]
-	var candidate: Dictionary = manager.make_profile_draft()
+	var candidate: Dictionary = manager.get_profile_snapshot().duplicate()
 	candidate.visited_line_ids = ["留", "a", "é"]
 	assert_true(manager.commit_prepared_profile(candidate).ok)
 	var events: Array = []
@@ -177,20 +173,17 @@ func test_visited_publication_orders_only_added_and_removed_lines() -> void:
 	assert_true(manager.publish_deferred_profile_signals(committed.value.publication_id).ok)
 	assert_eq(events, [["Z", true], ["a", false], ["猫", true], ["留", false]])
 
-func test_prepared_gallery_transaction_is_idempotent_and_conflicts_fail() -> void:
-	var manager: Node = _new_manager()["manager"]
-	var prepared: Dictionary = manager.call(&"prepare_ending_unlock", "ending.alone", "run-1-ending")
-	assert_true(prepared.get("ok", false), str(prepared))
-	assert_true(prepared["value"]["requires_commit"])
-	assert_not_same(prepared.value.gallery_receipt, prepared.value.candidate.gallery_transaction_receipts["run-1-ending"])
-	var committed: Dictionary = manager.call(&"commit_prepared_profile", prepared["value"]["candidate"], true)
-	var publication_id: String = committed["value"]["publication_id"]
-	var repeat: Dictionary = manager.call(&"prepare_ending_unlock", "ending.alone", "run-1-ending")
-	assert_false(repeat["value"]["requires_commit"])
-	assert_eq(repeat["value"]["pending_publication_id"], publication_id)
-	repeat.value.candidate.gallery_unlocks.clear()
+func test_gallery_unlock_retry_preserves_the_receipt_and_profile_revision() -> void:
+	var manager: Node = _new_manager().manager
+	var first: Dictionary = manager.unlock_ending("ending.alone", "run-1-ending")
+	assert_true(first.ok)
 	assert_true(manager.has_gallery_unlock("ending.alone"))
-	assert_eq(manager.call(&"prepare_ending_unlock", "ending.priscilla.dark", "run-1-ending").get("code"), &"gallery_transaction_conflict")
+	var revision: int = manager.get_profile_revision()
+	var repeat: Dictionary = manager.unlock_ending("ending.alone", "run-1-ending")
+	assert_eq(repeat, first)
+	assert_eq(manager.get_profile_revision(), revision)
+	assert_eq(manager.unlock_ending("ending.priscilla.dark", "run-1-ending").code, &"gallery_transaction_conflict")
+
 
 func test_gallery_and_entire_reset_retain_internal_ledgers() -> void:
 	var manager: Node = _new_manager()["manager"]
@@ -376,7 +369,7 @@ func test_deferred_raw_mapping_publication_survives_as_inert_compatibility_signa
 	var controls_events: Array[bool] = []
 	manager.input_mappings_changed.connect(func(action: StringName) -> void: input_events.append(action))
 	manager.controls_bindings_changed.connect(func() -> void: controls_events.append(true))
-	var candidate: Dictionary = manager.make_profile_draft()
+	var candidate: Dictionary = manager.get_profile_snapshot().duplicate(true)
 	candidate.input_mappings["game_open_log"] = [{"kind": "key", "physical_keycode": KEY_F6,
 		"keycode": 0, "shift": false, "alt": false, "ctrl": false, "meta": false}]
 	var committed: Dictionary = manager.commit_prepared_profile(candidate, true)

@@ -132,7 +132,7 @@ func test_real_native_restores_control_as_held_predecessor_and_consumes_source_o
 	assert_eq(confirmations, ["restore.control"])
 	assert_true(_bridge.validate_scene_activation("restore.control").ok)
 	assert_true(_adapter.is_marker_source_held())
-	assert_eq(_adapter.capture_scene_control_position(_bridge._reading_session).value, control.value)
+	assert_eq(_adapter.scene_control_position_view(_bridge._reading_session).value, control.value)
 	assert_eq(_adapter.capture_reading_frontier().value, caption.value.reading_session.frontier,
 		"physical predecessor remains distinct from logical control")
 	assert_eq(_bridge.capture_reading_checkpoint(false).value, before)
@@ -147,7 +147,7 @@ func test_real_native_restores_control_as_held_predecessor_and_consumes_source_o
 		assert_true(result.value.get("duplicate", false))
 	assert_true(_bridge.begin_scene_activation("restore.control").ok)
 	assert_eq(confirmations.size(), 1)
-	assert_false(_adapter.capture_scene_control_position(session).ok, "foreign session cannot borrow the held proof")
+	assert_false(_adapter.scene_control_position_view(session).ok, "foreign session cannot borrow the held proof")
 	var retained: Dictionary = _adapter.retain_scene_source(_bridge._reading_session)
 	assert_true(retained.ok)
 	assert_true(_adapter.validate_scene_source(retained.value, _bridge._reading_session).ok)
@@ -186,7 +186,7 @@ func test_real_native_restores_control_as_held_predecessor_and_consumes_source_o
 		assert_eq(native_caption.state, DialogicTextEvent.States.DONE)
 	assert_false(_adapter.validate_scene_source(retained.value, _bridge._reading_session).ok,
 		"held predecessor capability is consumed before target callbacks")
-	assert_false(_adapter.capture_scene_control_position(_bridge._reading_session).ok,
+	assert_false(_adapter.scene_control_position_view(_bridge._reading_session).ok,
 		"replaced native runtime cannot confirm the old control")
 	assert_eq(checkpoint, before)
 
@@ -311,12 +311,12 @@ func test_compact_control_restores_full_held_predecessor_without_firing_marker()
 	_assert_full_compact_caption("B second.")
 	assert_true(_adapter.is_marker_source_held())
 	var restored: RefCounted = _bridge._reading_session
-	var held: Dictionary = _adapter.capture_scene_control_position(restored)
+	var held: Dictionary = _adapter.scene_control_position_view(restored)
 	assert_true(held.ok)
 	assert_eq(held.value.boundary, "control")
 	assert_eq(restored.next_operation, {})
 	assert_eq(restored.ledger.snapshot().captions, fixture.live.reading_session.ledger.captions)
-	assert_false(_adapter.capture_scene_control_position(fixture.source).ok, "old owner cannot borrow new native custody")
+	assert_false(_adapter.scene_control_position_view(fixture.source).ok, "old owner cannot borrow new native custody")
 	var round_trip: Dictionary = preload("res://scripts/narrative/SoloReadingSession.gd").project_player_checkpoint(
 		_bridge.capture_reading_checkpoint(false).value)
 	assert_true(round_trip.ok)
@@ -463,9 +463,6 @@ func test_held_control_actions_revalidate_history_and_preserve_read_only_custody
 	var captures: int = _bridge.checkpoint_captures
 	assert_true(_bridge.capture_scene_challenge_control().ok)
 	assert_eq(_bridge.checkpoint_captures, captures, "Challenge admission only needs the held marker")
-	var position: Dictionary = _adapter.capture_scene_control_position(held.session)
-	assert_true(position.ok)
-	if not position.ok: return
 	var view := _adapter.scene_control_position_view(held.session)
 	assert_true(view.ok)
 	assert_true(view.value.is_read_only())
@@ -475,11 +472,9 @@ func test_held_control_actions_revalidate_history_and_preserve_read_only_custody
 	saved.frozen_context.presentation.fields.entry_id = "TEST.edited"
 	saved.reading_session.ledger.captions.clear()
 	assert_eq(_bridge.capture_reading_checkpoint(false).value, held.checkpoint)
-	assert_eq(position.value, held.checkpoint.reading_session)
+	assert_eq(view.value, held.checkpoint.reading_session)
 	assert_eq(held.session.captures, 0, "control capture validates live identity without rebuilding history")
 	assert_eq(held.ledger.snapshots, 0, "held marker checks reuse immutable history")
-	position.value.ledger.captions[0].publication_id = "TEST.caller.mutation"
-	assert_eq(_adapter.capture_scene_control_position(held.session).value, held.checkpoint.reading_session)
 	var frontier: Dictionary = _bridge.capture_current_line_presentation_frontier()
 	assert_true(frontier.ok)
 	if not frontier.ok: return

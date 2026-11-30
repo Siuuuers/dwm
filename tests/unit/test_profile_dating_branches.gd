@@ -179,11 +179,11 @@ func test_profile_continuation_is_milestone_gated_and_first_action_write_is_atom
 	autofree(manager)
 	assert_true(manager.initialize(storage).ok)
 	var saved := _materialize(_record())
-	var entered := manager.prepare_dating_attempt("run-a", SLOT, "branch-a", saved, 0, 36)
-	assert_true(manager.commit_dating_attempt(entered.value).ok)
+	var entered := manager.record_dating_attempt("run-a", SLOT, "branch-a", saved, 0, 36)
+	assert_true(entered.ok)
 	assert_eq(manager.prepare_dating_continuation("run-a", SLOT, saved.spec.board_token,
 		"branch-a", "branch-b", saved).code, &"dating_replacement_locked")
-	assert_eq(manager.prepare_dating_attempt("run-a", SLOT, "branch-b", _record("89"),
+	assert_eq(manager.record_dating_attempt("run-a", SLOT, "branch-b", _record("89"),
 		0, -1, {}, {"mode": "fresh"}).code, &"dating_replacement_locked")
 	assert_true(manager.unlock_ending("ending.alone", "ending:fixture:gallery:ending.alone").ok)
 	var preview := manager.prepare_dating_continuation("run-a", SLOT, saved.spec.board_token,
@@ -192,22 +192,19 @@ func test_profile_continuation_is_milestone_gated_and_first_action_write_is_atom
 	if not preview.ok: return
 	var gate := GATE.new()
 	assert_true(manager.configure_mutation_gate(gate).ok)
-	var action := manager.prepare_dating_attempt("run-a", SLOT, "branch-b", _flag(saved, 1, "branch-action"),
-		0, -1, {}, preview.value.selection)
-	assert_true(action.ok, str(action))
-	if not action.ok: return
-	assert_eq(manager.commit_dating_attempt(action.value).code, &"dating_attempt_custody_required")
+	var action := _flag(saved, 1, "branch-action")
+	assert_eq(manager.record_dating_attempt("run-a", SLOT, "branch-b", action, 0, -1, {}, preview.value.selection).code, &"dating_attempt_custody_required")
 	var lease := gate.acquire(&"causal_transaction")
 	assert_true(lease.ok)
 	var before := manager.get_profile_snapshot()
 	storage.reject_write = true
-	assert_eq(manager.commit_dating_attempt(action.value).code, &"fixture_profile_write_failure")
+	assert_eq(manager.record_dating_attempt("run-a", SLOT, "branch-b", action, 0, -1, {}, preview.value.selection).code, &"fixture_profile_write_failure")
 	assert_eq(manager.get_profile_snapshot(), before)
 	assert_false(manager.get_dating_attempt("run-a", SLOT, saved.spec.board_token, "branch-b").ok)
 	storage.reject_write = false
-	assert_true(manager.commit_dating_attempt(action.value).ok)
+	assert_true(manager.record_dating_attempt("run-a", SLOT, "branch-b", action, 0, -1, {}, preview.value.selection).ok)
 	var revision: int = manager.get_profile_revision()
-	assert_true(manager.commit_dating_attempt(action.value).ok)
+	assert_true(manager.record_dating_attempt("run-a", SLOT, "branch-b", action, 0, -1, {}, preview.value.selection).ok)
 	assert_eq(manager.get_profile_revision(), revision)
 	assert_true(gate.release(&"causal_transaction", lease.value.token).ok)
 	var restarted := MANAGER.new()

@@ -1,19 +1,12 @@
 extends "res://addons/gut/test.gd"
-# dwm-p2r.17: the Minesweeper ROUND TRANSACTION carries contacts, so group activation can COMMIT.
-#
-# THE FIRST REAL-PORT DRIVE of the full round transaction against the real GameState autoload:
-# every dating/coordination suite before this drove FakeMinesweeperStatePort, and the round-reward
-# unit suite calls GameState's reward functions directly rather than the port's transaction. Each
-# helper below commits BOTH candidates exactly as MinesweeperRoundCoordinator does (the begin
-# candidate at its :187, the finalized candidate at its :274), so what these tests prove is the
-# production transaction, not a shortcut.
+# Retained calendar rounds exercise GameState contact activation and checkpoint candidates.
 #
 # THE SEEDS mirror canon: a fresh Day-2 run affords exactly TWO app rounds (rounds_left 2 over
 # floor 0), so the third round of the group-activation law is granted the canon way -- supportz
 # lowers the floor (change_minesweeper_round_floor(-1)). Day and floor are the ONLY seeded facts;
 # the pair solos are built by rounds 1-2 through the production unlock + G1 bridge, never seeded.
 
-const STATE_PORT := preload("res://scripts/application/minesweeper/GameStateMinesweeperPort.gd")
+const STATE_PORT := preload("res://tests/support/retained/CalendarMinesweeperStatePort.gd")
 
 @onready var game_state: Node = get_node("/root/GameState")
 var _port: RefCounted

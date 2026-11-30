@@ -76,7 +76,7 @@ func _presentation(phase: String) -> Dictionary:
 	if phase == "post_challenge":
 		fields.merge({"attempt_id": "fixture:board", "board_result": "cleared", "perfect_reasons": [],
 			"relationship_outcome": "loved", "effect_receipt_id": "fixture:effect"})
-		if FROZEN.schema_for_entry(entry).value.fields.has("progression_window_result"):
+		if FROZEN.schema_view(entry).value.fields.has("progression_window_result"):
 			fields["progression_window_result"] = {"evaluated": true, "promotion_applied": false, "relationship_state": "friend"}
 	return FROZEN.build(entry, fields).value
 

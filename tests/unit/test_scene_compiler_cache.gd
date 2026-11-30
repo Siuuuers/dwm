@@ -558,12 +558,12 @@ func test_lazy_runtime_entries_share_parse_until_registration_changes_and_bypass
 	assert_eq(ADAPTER._scene_runtime_programmes.keys(), [first.entry_id])
 	inner.restore()
 
-func test_context_registry_shares_frozen_records_and_detaches_public_schemas() -> void:
+func test_context_registry_shares_frozen_records() -> void:
 	_install_reading_source()
 	var context := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 	var selected := MANIFEST.scene_contract_tables()
 	assert_true(selected.ok)
-	var schema := context.schema_for_entry(READING.A)
+	var schema := context.schema_view(READING.A)
 	assert_true(schema.ok)
 	if not schema.ok: return
 	var canonical: Dictionary = selected.bundle.context_registry.schemas.filter(
@@ -571,6 +571,5 @@ func test_context_registry_shares_frozen_records_and_detaches_public_schemas() -
 	assert_true(is_same(context._schemas[READING.A], canonical))
 	assert_true(is_same(context._ids, selected.bundle.ids_registry))
 	assert_true(context._ids.is_read_only())
-	schema.value.clear()
-	assert_eq(context.schema_for_entry(READING.A).value, canonical)
+	assert_same(schema.value, canonical)
 	assert_true(canonical.is_read_only())

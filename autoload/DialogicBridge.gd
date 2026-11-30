@@ -252,7 +252,7 @@ func _prepare_scene_entry(entry_id: String, context: Dictionary) -> Dictionary:
 	var candidate: RefCounted
 	var source_session: RefCounted = _reading_session
 	var native_source: RefCounted
-	var source_entry := _active_entry.duplicate(true)
+	var source_entry := _active_entry.duplicate()
 	if has_reading_session():
 		if _runtime_adapter == null or not _runtime_adapter.has_method("retain_scene_source"):
 			return _command_failure(&"scene_staging_source_invalid")
@@ -293,27 +293,30 @@ func _prepare_scene_entry(entry_id: String, context: Dictionary) -> Dictionary:
 	var published: Dictionary = candidate.ledger.publish_line(candidate.command_id, allocation.value, entry_id, line_id, candidate.scene_occurrence)
 	if not published.ok: return published
 	var frontier := {"line_id": line_id, "publication_id": allocation.value}
-	var reading: Dictionary = candidate.capture(frontier)
+	var reading: Dictionary = candidate.capture_view(frontier)
 	if not reading.ok: return reading
+	var retained: Dictionary = candidate._retain_scene_live(reading.value)
+	if not retained.ok: return retained
+	var frame: Dictionary = candidate.ledger.check_session_view(candidate.command_id, entry_id, candidate.scene_occurrence).value
 	var checkpoint := {"content_version": target.content_version, "entry_id": entry_id,
-		"frozen_context": context.duplicate(true), "manifest_fingerprint": binding.registration_sha256,
-		"stage": "scene", "transaction_id": context.transaction_id, "reading_session": reading.value}
+		"frozen_context": frame, "manifest_fingerprint": binding.registration_sha256,
+		"stage": "scene", "transaction_id": context.transaction_id, "reading_session": retained.reading}
 	_scene_stage_serial += 1
 	var capability := "scene-stage:%s:%s" % [get_instance_id(), _scene_stage_serial]
 	var transport := {"capability_id": capability, "narrative_checkpoint": checkpoint}
-	var retained_transport := transport.duplicate(true)
-	FrozenPresentationContext._freeze(retained_transport)
+	checkpoint.make_read_only()
+	transport.make_read_only()
 	var retained_binding := binding.duplicate(true)
 	FrozenPresentationContext._freeze(retained_binding)
-	_scene_stage = {"candidate": candidate, "candidate_state": candidate._fork_scene_live(), "transport": retained_transport, "binding": retained_binding,
+	_scene_stage = {"candidate": candidate, "candidate_state": retained.value, "transport": transport, "binding": retained_binding,
 		"target": target, "binding_sha256": _scene_digest(binding), "checkpoint_sha256": _scene_digest(checkpoint),
 		"source_session": source_session, "native_source": native_source,
 		"source_entry": source_entry, "runtime": _runtime_adapter, "path": path}
-	var retained: Variant = _scene_stage_port.call("retain_scene_entry", self, capability, retained_binding, retained_transport.narrative_checkpoint)
-	if not retained is Dictionary or not retained.get("ok", false):
+	var accepted: Variant = _scene_stage_port.call("retain_scene_entry", self, capability, retained_binding, checkpoint)
+	if not accepted is Dictionary or not accepted.get("ok", false):
 		_scene_stage.clear()
 		return _command_failure(&"scene_staging_owner_refused")
-	return {"ok": true, "value": transport}
+	return {"ok": true, "value": transport.duplicate(true)}
 
 func commit_day_entry(candidate: Dictionary) -> Dictionary:
 	if _scene_stage_busy: return _command_failure(&"scene_staging_busy")
@@ -1137,10 +1140,6 @@ func get_current_timeline_id() -> String:
 	return _current_timeline_id
 
 
-func get_current_timeline_context() -> Dictionary:
-	return _current_timeline_context.duplicate(true)
-
-
 func get_current_narrative_checkpoint() -> Dictionary:
 	if has_reading_session():
 		var captured := capture_reading_checkpoint()
@@ -1379,11 +1378,6 @@ func configure_reached_caption_collection(document: Dictionary, admissions: Arra
 	_reached_caption_admissions = admitted
 	return {"ok": true}
 
-func capture_reached_caption_collection() -> Dictionary:
-	if not _reached_replay.has("caption_ledger"): return _command_failure(&"replay_caption_unavailable")
-	return {"ok": true, "value": {"signature_id": _reached_replay.signature_id,
-		"playback_token": _reached_replay.token, "captions": _reached_replay.collected_captions.duplicate(true)}}
-
 func _prepare_reached_caption_collection(entry_id: String) -> Dictionary:
 	var signature_id: String = _reached_replay.get("signature_id", "")
 	if not _reached_caption_admissions.has(signature_id): return {"ok": true}
@@ -1612,7 +1606,7 @@ func _acknowledge_reached_date_card(receipt: Dictionary) -> Dictionary:
 		return _replay_profile.mark_caption_variant_witnessed(beat, reading.registry)
 	return {"ok": true}
 
-func _on_reached_date_card_acknowledged(receipt: Dictionary, _result: Dictionary) -> void:
+func _on_reached_date_card_acknowledged(receipt: Dictionary) -> void:
 	if _reached_replay.is_empty() or not _reached_replay.has("card") \
 			or receipt != _reached_replay.card.receipt: return
 	_finish_reached_replay("completed")
@@ -3692,7 +3686,7 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 				if cue.kind == "music": scene["music_plan_id"] = cue.id
 		_scene_playable = {"native_token": native.value, "scene": scene, "checkpoint": target_checkpoint,
 			"event": event, "prepared": prepared, "source_session": _reading_session,
-			"source_entry": _active_entry.duplicate(true), "runtime": _runtime_adapter,
+			"source_entry": _active_entry.duplicate(), "runtime": _runtime_adapter,
 			"candidate": candidate.value.candidate, "lease": lease, "owner": owner,
 			"presentation_autosave": presentation_autosave}
 	else:

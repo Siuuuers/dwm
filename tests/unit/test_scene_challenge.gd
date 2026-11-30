@@ -39,7 +39,7 @@ func test_canonical_scene_registration_reuses_manifest_identity_through_authoriz
 	assert_true(is_same(authority.received, selected.bundle))
 	assert_true(authority.received.is_read_only())
 
-func test_mutable_scene_registration_stays_detached_from_configurer_and_authority() -> void:
+func test_mutable_scene_registration_is_detached_once_and_published_read_only() -> void:
 	var original: Dictionary = f.authority.bundle.duplicate(true)
 	var authority := RegistrationAuthority.new()
 	authority.command = f.command.duplicate(true)
@@ -52,10 +52,9 @@ func test_mutable_scene_registration_stays_detached_from_configurer_and_authorit
 	authority.bundle = original.duplicate(true)
 	assert_true(f.owner._scene_authorize(f.command).ok)
 	assert_eq(authority.received, original)
-	assert_false(is_same(authority.received, f.owner._scene_bundle))
-	authority.received.entry_manifest.TEST = "updated recipient copy"
-	assert_true(f.owner._scene_authorize(f.command).ok)
-	assert_eq(authority.received, original)
+	assert_true(is_same(authority.received, f.owner._scene_bundle))
+	assert_true(authority.received.is_read_only())
+	assert_true(authority.received.entry_manifest.is_read_only())
 
 func test_never_started_is_validated_absence_and_closed_occurrence_cannot_reenter() -> void:
 	assert_true(f.begin().ok)
@@ -74,7 +73,10 @@ func test_never_started_is_validated_absence_and_closed_occurrence_cannot_reente
 func test_terminal_state_is_recorded_at_reducer_boundary_without_dating_effects() -> void:
 	assert_true(f.begin().ok)
 	assert_true(f.action("start").ok)
+	var start: Dictionary = f.owner._record
 	assert_true(f.action("reveal", 36).ok)
+	assert_null(start.board, "First Reveal leaves the rollback record at its original position.")
+	assert_eq(start.envelope.special_cell, -1)
 	assert_eq(f.record().state, "in_progress")
 	assert_true(f.action("reveal", 0).ok)
 	assert_eq(f.record().phase, "terminal")
@@ -145,12 +147,16 @@ func test_unconfirmed_checkpoint_is_fatal_and_foreign_commands_cannot_admit() ->
 
 func test_presentation_routes_scene_to_exact_owner_without_legacy_completion() -> void:
 	var port := PORT.new()
-	assert_true(port.configure(f.issuer, f.owner).ok)
+	assert_true(port.configure(f.owner).ok)
 	var admitted: Dictionary = port.begin(f.command)
 	assert_true(admitted.ok, str(admitted))
-	var command: Dictionary = admitted.value.presentation_command.duplicate(true)
-	assert_true(port.dispatch_physical(command, "start", -1, 0).ok)
-	assert_false(port.complete({"presentation_command": command, "physical_completion_receipt": {}}).ok)
+	var issued: Dictionary = admitted.value.presentation_command
+	assert_true(issued.is_read_only())
+	assert_true(issued.context.is_read_only())
+	assert_false(f.command.context.is_read_only())
+	assert_same(issued, port._commands[issued.completion_transaction_id])
+	var command := issued.duplicate(true)
+	assert_true(port.dispatch_scene_panel_action(command, "reveal", 36, 0).ok)
 	command.physical_token = "TEST.foreign"
 	assert_false(port.pull_physical(command).ok)
 	assert_true(port.close_scene_challenge(admitted.value.presentation_command).ok)
@@ -158,11 +164,10 @@ func test_presentation_routes_scene_to_exact_owner_without_legacy_completion() -
 func test_malformed_context_and_unadmitted_close_fail_without_runtime_errors() -> void:
 	assert_false(f.owner.close_scene_challenge("TEST.unadmitted").ok)
 	var port := PORT.new()
-	assert_true(port.configure(f.issuer, f.owner).ok)
+	assert_true(port.configure(f.owner).ok)
 	for context: Variant in [null, 7, []]:
 		assert_false(f.owner.begin_physical({"context": context}).ok)
 		assert_false(port.begin({"context": context}).ok)
-		assert_false(port.complete({"presentation_command": context, "physical_completion_receipt": {}}).ok)
 
 func test_same_owner_selected_prefix_clears_materialization_scratch_and_requires_readmission() -> void:
 	assert_true(f.begin().ok)
@@ -193,7 +198,6 @@ func test_restore_journal_flush_leaves_selected_prefix_unadmitted_and_unchanged(
 	assert_true(f.state.rollback_restore_silent(selected).ok)
 	assert_true(f.owner.reconcile_restore_silent({}).ok)
 	var owner_before: Dictionary = f.owner.capture_reconciliation_state()
-	assert_false(owner_before.value.history.committed)
 	assert_true(owner_before.value.admitted_command.is_empty())
 	assert_true(owner_before.value.pending_checkpoint.is_empty())
 	var run_before: Dictionary = f.state.capture_restore_state()
@@ -217,7 +221,7 @@ func test_restore_journal_flush_leaves_selected_prefix_unadmitted_and_unchanged(
 	assert_false(f.owner.pull_physical(f.token).ok)
 	assert_eq(f.owner.capture_reconciliation_state(), owner_before)
 
-func test_restore_journal_flush_refuses_unadmitted_routine_progress_and_fatal_custody() -> void:
+func test_restore_journal_flush_refuses_unadmitted_fatal_custody() -> void:
 	assert_true(f.begin().ok)
 	assert_true(f.action("start").ok)
 	var lease: Dictionary = f.gate.acquire(&"restore")
@@ -227,16 +231,14 @@ func test_restore_journal_flush_refuses_unadmitted_routine_progress_and_fatal_cu
 	var profile_state_before: Dictionary = f.profile.get_profile_snapshot()
 	var profile_before: Dictionary = f.storage.read_text("profile.json")
 	assert_true(profile_before.ok)
-	for fence: String in ["_routine_pending", "_scene_fatal"]:
-		f.owner.set(fence, true)
-		var owner_before: Dictionary = f.owner.capture_reconciliation_state()
-		assert_false(f.owner.flush_pending_attempt().ok, fence)
-		assert_eq(f.owner.get(fence), true)
-		assert_eq(f.owner.capture_reconciliation_state(), owner_before)
-		assert_eq(f.state.capture_restore_state(), run_before)
-		assert_eq(f.profile.get_profile_snapshot(), profile_state_before)
-		assert_eq(f.storage.read_text("profile.json"), profile_before)
-		f.owner.set(fence, false)
+	f.owner._scene_fatal = true
+	var owner_before: Dictionary = f.owner.capture_reconciliation_state()
+	assert_false(f.owner.flush_pending_attempt().ok)
+	assert_true(f.owner._scene_fatal)
+	assert_eq(f.owner.capture_reconciliation_state(), owner_before)
+	assert_eq(f.state.capture_restore_state(), run_before)
+	assert_eq(f.profile.get_profile_snapshot(), profile_state_before)
+	assert_eq(f.storage.read_text("profile.json"), profile_before)
 	assert_true(f.gate.release(&"restore", lease.value.token).ok)
 
 func test_uncertain_or_committed_checkpoint_failure_never_grants_retry_custody() -> void:
@@ -309,34 +311,6 @@ func test_same_owner_selected_absence_discards_old_profile_ahead_retry() -> void
 	assert_eq(f.profile.get_profile_snapshot(), original)
 	assert_true(f.begin().ok)
 	assert_eq(f.owner.pull_physical(f.token).value.state, "never_started")
-
-func test_same_owner_legacy_replacement_revokes_scene_admission_after_validation() -> void:
-	assert_true(f.begin().ok)
-	assert_true(f.action("start").ok)
-	var scene: Dictionary = f.record()
-	var legacy := {"schema_version": 3, "completion_transaction_id": "TEST.legacy.completion",
-		"command_sha256": "TEST.legacy.command".sha256_text(), "physical_token": "",
-		"context": {"kind": "solo", "day": 1, "participants": ["sylvia"]},
-		"host": "canonical_solo", "spec": scene.spec.duplicate(true), "board": null,
-		"envelope": scene.envelope.duplicate(true), "phase": "pre_challenge", "outcome": null,
-		"applied_result": {}, "pair_form": "", "mine_dispositions": [],
-		"relationship_outcome": null, "perfect_reasons": []}
-	legacy.physical_token = f.owner._token(legacy.completion_transaction_id, legacy.command_sha256)
-	assert_true(f.owner._valid_record(legacy, {}))
-	var owner_backup: Dictionary = f.owner.capture_reconciliation_state().value
-	f.state.lifecycle.day = 1
-	f.state.lifecycle.branch_id = "TEST.legacy.replacement"
-	f.state.route_context = {"active_dating_challenge": legacy.duplicate(true)}
-	f.state.route_context.active_dating_challenge.context.participants = []
-	assert_false(f.owner.reconcile_restore_silent({"route_id": "dating"}).ok)
-	assert_eq(f.owner.capture_reconciliation_state().value, owner_backup, "invalid replacement preserves owner for rollback")
-	f.state.route_context.active_dating_challenge = legacy.duplicate(true)
-	assert_true(f.owner.reconcile_restore_silent({"route_id": "dating"}).ok)
-	assert_false(f.owner.pull_physical(f.token).ok)
-	assert_false(f.owner.dispatch_physical(f.token, "retry", -1, 0).ok)
-	assert_false(f.owner.flush_pending_attempt().value.committed)
-	assert_eq(f.record(), legacy, "legacy replacement retains its existing restore policy")
-	assert_eq(f.owner.pull_physical(legacy.physical_token).value.phase, "pre_challenge")
 
 func test_before_save_flush_with_no_started_board_needs_no_playable_admission() -> void:
 	assert_true(f.begin().ok)
@@ -482,7 +456,10 @@ func test_failed_run_checkpoint_retries_in_memory_and_restart_uses_saved_run() -
 	var saved: Dictionary = f.state.capture_restore_state().value.backup
 	f.authority.reject_checkpoint = true
 	assert_false(f.action("flag", 0).ok)
+	var pending: Dictionary = f.owner._pending_checkpoint
+	assert_true(pending.envelope.shell.flagged_indices.is_read_only())
 	assert_eq(f.owner.pull_physical(f.token).value.actions, ["retry"])
+	assert_true(is_same(f.owner._record, pending))
 	f.authority.reject_checkpoint = false
 	assert_true(f.action("retry").ok)
 	assert_eq(f.record().envelope.shell.flagged_indices, [0])

@@ -197,7 +197,8 @@ func test_commit_consequence_checkpoint_retains_and_rereads_in_same_process() ->
 	if wired.is_empty():
 		return
 	var port: RefCounted = wired["port"]
-	var prepared: Dictionary = port.prepare_consequence_checkpoint(_header(), _admitted_state_candidate())
+	var input := _admitted_state_candidate()
+	var prepared: Dictionary = port.prepare_consequence_checkpoint(_header(), input)
 	assert_true(prepared.get("ok", false), JSON.stringify(prepared))
 	var committed: Dictionary = port.commit_consequence_checkpoint(
 		prepared["value"]["candidate"], prepared["value"]["checkpoint_receipt"])
@@ -208,7 +209,9 @@ func test_commit_consequence_checkpoint_retains_and_rereads_in_same_process() ->
 	assert_true(read.value.found)
 	assert_eq(_canonical_text(read.value.stage_candidate),
 		_canonical_text(prepared.value.candidate.document.stage_candidate))
-	prepared.value.candidate.document.stage_candidate.pending.clear()
+	input.pending.clear()
+	assert_true(read.value.stage_candidate.pending.is_read_only())
+	assert_same(read.value.stage_candidate, prepared.value.candidate.document.stage_candidate)
 	assert_eq(port.read_pending_consequence_checkpoint().value.stage_candidate, read.value.stage_candidate)
 	assert_false(FileAccess.file_exists(str(wired["root"]).path_join("desktop-consequence-checkpoint.json")),
 		"transient recovery never creates the legacy sidecar")
@@ -1261,9 +1264,8 @@ func test_checkpoint_and_manual_saves_flush_staged_caption_history() -> void:
 	assert_true(wired.manager._journal.reset(snapshot.run_id).ok)
 	var beat := {"beat_id": "TEST.buffered.caption", "line_id": "TEST.buffered.line",
 		"owning_entry_id": "TEST.buffered.entry", "presentation_signature": {"variant_id": "checkpoint"}}
-	var beats: Array[Dictionary] = [beat]
 	for variant: String in ["checkpoint", "slot", "backup"]:
-		beat.presentation_signature.variant_id = variant
+		var beats: Array[Dictionary] = [beat.merged({"presentation_signature": {"variant_id": variant}}, true)]
 		assert_true(profile.stage_caption_history(beats, "").ok)
 		match variant:
 			"checkpoint":
@@ -1278,4 +1280,4 @@ func test_checkpoint_and_manual_saves_flush_staged_caption_history() -> void:
 				assert_true(saved.ok, str(saved))
 		var restarted: Node = autofree(load("res://autoload/ProfileManager.gd").new())
 		assert_true(restarted.initialize(load(STORAGE_PATH).new(wired.root)).ok)
-		assert_true(restarted.is_caption_variant_witnessed(beat), variant)
+		assert_true(restarted.is_caption_variant_witnessed(beats[0]), variant)

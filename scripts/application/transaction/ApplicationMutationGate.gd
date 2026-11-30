@@ -69,28 +69,29 @@ func latch_fatal(failure: Dictionary) -> Dictionary:
 			return {
 				"ok": true, "code": &"ok",
 				"value": {"fatal_latched": true, "already_latched": true},
-				"receipt": {"failure": _fatal_failure.duplicate(true)},
+				"receipt": {"failure": _fatal_failure},
 			}
 		return {
 			"ok": false, "code": &"APPLICATION_FATAL_CONFLICT",
 			"details": {
-				"latched_failure": _fatal_failure.duplicate(true),
+				"latched_failure": _fatal_failure,
 				"requested_failure": normalized,
 			},
 		}
 	_fatal_latched = true
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(normalized)
 	_fatal_failure = normalized
 	capability_changed.emit({
 		"enabled": false,
 		"code": &"APPLICATION_FATAL",
 		"active_owner": _active_owner if _active_owner != &"" else null,
 		"fatal_latched": true,
-		"failure": _fatal_failure.duplicate(true),
+		"failure": _fatal_failure,
 	})
 	return {
 		"ok": true, "code": &"ok",
 		"value": {"fatal_latched": true, "already_latched": false},
-		"receipt": {"failure": _fatal_failure.duplicate(true)},
+		"receipt": {"failure": _fatal_failure},
 	}
 
 func is_fatal_latched() -> bool:
@@ -99,7 +100,7 @@ func is_fatal_latched() -> bool:
 func _fatal_result() -> Dictionary:
 	return {
 		"ok": false, "code": &"APPLICATION_FATAL",
-		"details": {"failure": _fatal_failure.duplicate(true)},
+		"details": {"failure": _fatal_failure},
 	}
 
 static func _normalize_failure(failure: Dictionary) -> Dictionary:

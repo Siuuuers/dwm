@@ -17,7 +17,7 @@ class ReceiptOwner extends RefCounted:
 		calls.append(receipt.duplicate(true))
 		return {"ok": succeed, "code": &"ok" if succeed else &"write_failed"}
 
-	func acknowledged(receipt: Dictionary, _result: Dictionary) -> void:
+	func acknowledged(receipt: Dictionary) -> void:
 		acknowledgments.append(receipt.duplicate(true))
 
 	func advance(receipt: Dictionary) -> void:

@@ -1,6 +1,6 @@
 extends "res://addons/gut/test.gd"
 
-const COORDINATOR := preload("res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd")
+const COORDINATOR := preload("res://tests/support/retained/MinesweeperRoundCoordinator.gd")
 const FAKE_STATE := preload("res://tests/support/FakeMinesweeperStatePort.gd")
 const FAKE_SAVE := preload("res://tests/support/FakeMinesweeperSavePort.gd")
 const FAKE_GATE := preload("res://tests/support/FakeApplicationMutationGate.gd")

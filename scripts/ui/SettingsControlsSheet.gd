@@ -59,7 +59,7 @@ var _opening_capture := false
 var _review: Dictionary = {}
 var _review_draft: Dictionary = {}
 var _proposal_kind: StringName = &"profile"
-var _import_proposal: Dictionary = {}
+var _import_bindings: Dictionary = {}
 var _original_rows: VBoxContainer
 var _import_rows: VBoxContainer
 var _review_buttons: Array[Button] = []
@@ -569,7 +569,7 @@ func depart(preserve_review: bool = false) -> void:
 		original_dialog.hide()
 	if is_instance_valid(import_dialog):
 		import_dialog.hide()
-	_import_proposal.clear()
+	_import_bindings = {}
 	_original_source = {}
 	if not keep_review and is_reviewing_import():
 		_review.clear()
@@ -659,9 +659,6 @@ func is_reviewing_import() -> bool:
 	return not _review.is_empty()
 
 
-func get_review_draft() -> Dictionary:
-	return _review_draft.duplicate(true)
-
 
 func _modal_visible() -> bool:
 	for dialog: ConfirmationDialog in [capture_dialog, conflict_dialog, original_dialog, import_dialog]:
@@ -726,14 +723,14 @@ func _render_original(legacy: Dictionary) -> void:
 func confirm_import_review() -> void:
 	if not is_reviewing_import() or not _lawful() or _modal_visible() or _opening_capture or _content.get_controller().is_commit_pending():
 		return
-	var result: Dictionary = _profile.prepare_controls_import(_review_draft, _review.revision)
+	var result: Dictionary = _profile.check_controls_import(_review_draft, _review.revision)
 	if not result.get("ok", false):
 		_status_key = _failure_key(result.get("code", &""))
 		if result.get("code") in [&"profile_revision_changed", &"controls_import_not_pending"]:
 			depart()
 		refresh()
 		return
-	_import_proposal = result.value
+	_import_bindings = _review_draft
 	_source = apply_review_button
 	_render_import()
 	_popup_dialog(import_dialog, Vector2i(720, 480))
@@ -741,7 +738,7 @@ func confirm_import_review() -> void:
 
 
 func _render_import() -> void:
-	if _import_proposal.is_empty():
+	if _import_bindings.is_empty():
 		return
 	_clear_rows(_import_rows)
 	var intro := _label()
@@ -752,26 +749,24 @@ func _render_import() -> void:
 		label.set_meta("controls_review_action", action)
 		label.text = "%s\n%s: %s\n%s: %s" % [
 			_action_label(action), _text("settings.controls.keyboard"),
-			_binding_label(_import_proposal.after[action].keyboard),
-			_text("settings.controls.controller"), _binding_label(_import_proposal.after[action].controller),
+			_binding_label(_import_bindings[action].keyboard),
+			_text("settings.controls.controller"), _binding_label(_import_bindings[action].controller),
 		]
 		_import_rows.add_child(label)
 
 
 func _apply_import() -> void:
-	if _import_proposal.is_empty() or not is_reviewing_import() or not _lawful():
+	if _import_bindings.is_empty() or not is_reviewing_import() or not _lawful():
 		return
-	var proposal := _import_proposal
 	var review := _review
-	var draft := _review_draft
-	_import_proposal = {}
+	var draft := _import_bindings
+	_import_bindings = {}
 	_review = {}
 	_review_draft = {}
-	var result: Dictionary = _profile.commit_controls_import(proposal)
+	var result: Dictionary = _profile.commit_controls_import(draft, review.revision)
 	if not result.get("ok", false):
 		var current: Dictionary = _profile.get_controls_import_review()
-		if current.get("ok", false) and current.value.revision == review.revision \
-				and current.value.bindings == review.bindings and current.value.legacy_bindings == review.legacy_bindings:
+		if current.get("ok", false) and current.value.revision == review.revision:
 			_review = review
 			_review_draft = draft
 	_status_key = "settings.controls.applied" if result.get("ok", false) else _failure_key(result.get("code", &""))

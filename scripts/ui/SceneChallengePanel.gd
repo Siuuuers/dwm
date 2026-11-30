@@ -5,7 +5,6 @@ signal presentation_changed()
 signal closed()
 signal home_requested()
 
-const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const WORKSHEET := preload("res://scripts/ui/minesweeper/MinesweeperWorksheet.gd")
 const DOCK := preload("res://scripts/ui/minesweeper/MinesweeperDock.gd")
 const PANEL_SIZE := Vector2(960, 656)
@@ -72,8 +71,7 @@ func bind(port: Object, presentation_command: Dictionary) -> bool:
 	if _port != null:
 		return _port == port and _command == presentation_command
 	_port = port
-	_command = presentation_command.duplicate(true)
-	READ_ONLY.freeze(_command)
+	_command = presentation_command
 	return true
 
 func bind_view_preferences(profile: Object) -> bool:

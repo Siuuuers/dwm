@@ -18,8 +18,8 @@ var _markers: Array = []
 class MutatingCandidate:
 	extends "res://scripts/narrative/SoloReadingSession.gd"
 	var on_capture: Callable
-	func capture(frontier: Dictionary) -> Dictionary:
-		var result: Dictionary = super.capture(frontier)
+	func capture_view(frontier: Dictionary) -> Dictionary:
+		var result: Dictionary = super.capture_view(frontier)
 		if on_capture.is_valid():
 			var callback := on_capture
 			on_capture = Callable()
@@ -143,7 +143,7 @@ func _assert_source_retained() -> void:
 	assert_eq(_source.capture(_source_frontier).value, _source_reading)
 	assert_eq(_adapter.capture_reading_frontier().value, _source_frontier)
 	assert_eq(_markers, [])
-	assert_false(_adapter.capture_scene_control_position(_candidate).ok)
+	assert_false(_adapter.scene_control_position_view(_candidate).ok)
 
 func test_real_caption_installs_exact_control_without_replay_and_consumes_source_once() -> void:
 	if not await _start_source() or not _stage(): return
@@ -160,7 +160,7 @@ func test_real_caption_installs_exact_control_without_replay_and_consumes_source
 	assert_eq(installed.value, _reading)
 	assert_true(is_same(_adapter._scene_control_restore.reading.ledger, source_ledger))
 	assert_true(_adapter._scene_control_restore.reading.frontier.is_read_only())
-	assert_eq(_adapter.capture_scene_control_position(_candidate).value, _reading)
+	assert_eq(_adapter.scene_control_position_view(_candidate).value, _reading)
 	assert_eq(_adapter.capture_reading_frontier().value, _source_frontier)
 	assert_eq(_adapter.marker_source_identity().value, native_identity)
 	assert_same(_adapter._caption_event, native_event)
@@ -173,8 +173,8 @@ func test_real_caption_installs_exact_control_without_replay_and_consumes_source
 	assert_eq(_markers, [], "handoff executes no native marker")
 	assert_false(_adapter.validate_scene_source(_source_token, _source).ok)
 	assert_false(_adapter.install_scene_control(_candidate, _reading, _source_token).ok)
-	assert_eq(_adapter.capture_scene_control_position(_candidate).value, _reading)
-	assert_false(_adapter.capture_scene_control_position(_source).ok)
+	assert_eq(_adapter.scene_control_position_view(_candidate).value, _reading)
+	assert_false(_adapter.scene_control_position_view(_source).ok)
 	await _settle()
 	assert_eq(_results.size(), publications)
 	assert_eq(_markers, [])
@@ -187,7 +187,7 @@ func test_live_control_continues_to_adjacent_caption_without_operation() -> void
 	var retained: Dictionary = _adapter.retain_scene_source(_candidate)
 	assert_true(retained.ok, str(retained))
 	if not retained.ok: return
-	var planned: Dictionary = _candidate.prepare_scene_control_continuation()
+	var planned: Dictionary = _candidate.scene_control_continuation_view()
 	assert_true(planned.ok, str(planned))
 	if not planned.ok: return
 	var destination: Dictionary = OP._scene_projection(planned.value, "destination")
@@ -309,7 +309,7 @@ func test_callback_reentrant_install_refuses_without_consuming_outer_custody() -
 	assert_true(installed.ok, str(installed))
 	if not installed.ok: return
 	assert_eq(installed.value, _reading)
-	assert_eq(_adapter.capture_scene_control_position(mutating).value, _reading)
+	assert_eq(_adapter.scene_control_position_view(mutating).value, _reading)
 	assert_eq(_adapter.marker_source_identity().value, identity)
 	assert_eq(_results.size(), publications)
 	assert_eq(_markers, [])

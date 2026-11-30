@@ -16,7 +16,7 @@ extends "res://addons/gut/test.gd"
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 const EVIDENCE := preload("res://tools/evidence/MinesweeperContractEvidence.gd")
 const CONTRACT := preload("res://scripts/domain/minesweeper/MinesweeperRoundContract.gd")
-const COORDINATOR := preload("res://scripts/domain/minesweeper/MinesweeperRoundCoordinator.gd")
+const COORDINATOR := preload("res://tests/support/retained/MinesweeperRoundCoordinator.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 
 const ARTIFACT_PATH := "res://evidence/phase_2r/handoff/minesweeper_contract.json"

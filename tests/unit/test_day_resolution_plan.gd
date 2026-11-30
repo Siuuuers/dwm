@@ -68,7 +68,8 @@ func test_duplicate_completion_reuses_receipt_and_conflict_changes_nothing() -> 
 		stage["stage_id"], stage["transaction_id"], receipt.duplicate(true)
 	)
 	assert_true(replay["ok"])
-	assert_eq(replay["receipt"], first["receipt"])
+	assert_same(replay.receipt, first.receipt)
+	assert_true(replay.receipt.value.is_read_only())
 	var conflicting: Dictionary = receipt.duplicate(true)
 	conflicting["value"]["locked"] = false
 	var rejected: Dictionary = plan.complete_stage(
@@ -374,8 +375,7 @@ func test_a_rooted_plan_persists_its_root_and_start_receipt_losslessly() -> void
 		return
 	assert_eq((restored["value"]["plan"] as RefCounted).to_dict(), data,
 		"a rooted plan round trips byte-identically, so a restore derives the SAME children")
-	assert_eq(plan.get_day_resolution_start_receipt(), _start_receipt(),
-		"the accessor returns the start receipt")
+	assert_true(plan.has_day_resolution_start_receipt())
 	assert_eq(plan.get_command_id(), "done.day3", "and of the command id")
 
 

@@ -51,7 +51,7 @@ func _fixture(palette: StringName = &"after_hours", locale: String = "en", perce
 	add_child(localization)
 	assert_true(localization.initialize(profile).get("ok", false))
 	assert_true(localization.set_locale(locale).get("ok", false))
-	var candidate: Dictionary = profile.make_profile_draft()
+	var candidate: Dictionary = profile.get_profile_snapshot().duplicate(true)
 	candidate.preferences.accessibility.text_size = percent
 	candidate.preferences.accessibility.large_targets = true
 	candidate.preferences.dark_mode.available = true
