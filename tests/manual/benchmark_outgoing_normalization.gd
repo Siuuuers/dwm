@@ -36,7 +36,7 @@ func _run() -> void:
 		var started := Time.get_ticks_usec()
 		var normalized: Variant
 		if variant == "candidate":
-			normalized = PORT._normalize_outgoing_document(parsed.value, true)
+			normalized = _historical_splice_normalization(parsed.value)
 		else:
 			normalized = PORT._normalize_json_string_types(parsed.value)
 		var outgoing := SCHEMA.validate_outgoing(normalized, proofs)
@@ -64,3 +64,11 @@ func _require(accepted: bool, message: String) -> bool:
 		printerr("OUTGOING_NORMALIZATION_FAIL: " + message)
 		quit(1)
 	return accepted
+
+static func _historical_splice_normalization(value: Variant) -> Variant:
+	if value is Dictionary and value.get("schema_version") != SCHEMA.SCENE_DOCUMENT_VERSION \
+			and value.get("recovery_journal") is Array:
+		var envelope: Dictionary = value.duplicate()
+		envelope["recovery_journal"] = []
+		return PORT._normalize_json_string_types(envelope)
+	return PORT._normalize_json_string_types(value)

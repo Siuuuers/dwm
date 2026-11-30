@@ -86,9 +86,6 @@ func test_standalone_generic_commit_and_silent_adoption_cannot_persist_scene_ass
 	var candidate: Dictionary = f.profile.get_profile_snapshot().duplicate(true)
 	var receipt: Dictionary = DRAW.prepare_scene_assignment(candidate.pair_deck_draws, "run-a", "create-a", 0).value
 	candidate.pair_deck_draws["run-a"] = receipt
-	assert_false(f.profile.prepare_pair_deck_draw("run-a", receipt).ok)
-	assert_false(f.profile.commit_pair_deck_draw({"run_id": "run-a", "receipt": receipt,
-		"profile_revision": f.profile.get_profile_revision()}).ok)
 	assert_false(f.profile.commit_prepared_profile(candidate).ok)
 	var files: Dictionary = f.ops.snapshot_persisted()
 	assert_true(f.profile.apply_restore_silent({"profile": candidate}).ok, "A owns eventual verified joint adoption")
@@ -98,12 +95,9 @@ func test_standalone_generic_commit_and_silent_adoption_cannot_persist_scene_ass
 func test_legacy_receipts_remain_exact_and_unresolved_boundary_refuses_new_policy() -> void:
 	var f := _fixture()
 	var legacy: Dictionary = DRAW.build_legacy("love_dark").value
-	var prepared: Dictionary = f.profile.prepare_pair_deck_draw("legacy-run", legacy)
-	assert_true(prepared.ok)
-	var lease: Dictionary = f.gate.acquire(&"causal_transaction")
-	assert_true(lease.ok)
-	assert_true(f.profile.commit_pair_deck_draw(prepared.value).ok)
-	assert_true(f.gate.release(&"causal_transaction", lease.value.token).ok)
+	var candidate: Dictionary = SCHEMA.make_defaults()
+	candidate.pair_deck_draws = {"legacy-run": legacy}
+	assert_true(f.profile.commit_prepared_profile(candidate).ok)
 	assert_eq(f.profile.get_pair_deck_draw("legacy-run").value, legacy)
 	var boundary := DRAW.prepare_scene_assignment(f.profile.get_profile_snapshot().pair_deck_draws, "run-a", "create-a", 0)
 	assert_false(boundary.ok)

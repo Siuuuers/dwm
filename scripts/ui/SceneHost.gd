@@ -50,7 +50,8 @@ func _ready() -> void:
 	_update_controls()
 
 func configure_scene_controls(actions: Dictionary) -> void:
-	_actions = actions.duplicate()
+	actions.make_read_only()
+	_actions = actions
 	if is_node_ready(): _update_controls()
 
 func get_challenge_mount() -> Control:

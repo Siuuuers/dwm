@@ -147,7 +147,7 @@ func prepare_preferences(changes: Dictionary) -> Dictionary:
 	return prepared
 
 
-func prepare_locale_preference(locale_id: String) -> Dictionary:
+func prepare_locale_preference(locale_id: String, font_style: String = "", text_size: int = 0) -> Dictionary:
 	if not _initialized:
 		return _failure(&"not_initialized", "ProfileManager is not initialized")
 	var canonical_locale := _canonical_locale_id(locale_id)
@@ -159,8 +159,19 @@ func prepare_locale_preference(locale_id: String) -> Dictionary:
 	language.primary_locale_id = canonical_locale
 	if language.secondary_locale_id == canonical_locale:
 		language.secondary_locale_id = _fallback_secondary_locale(canonical_locale, previous_primary)
-	var prepared := _validate_preference_groups({"language": language})
-	if prepared.ok: prepared.changed_paths = [PRIMARY_LOCALE_PATH]
+	var groups := {"language": language}
+	var paths := [PRIMARY_LOCALE_PATH]
+	if not font_style.is_empty() or text_size != 0:
+		var accessibility: Dictionary = _profile.preferences.accessibility.duplicate()
+		if not font_style.is_empty():
+			accessibility.font_style = font_style
+			paths.append(FONT_STYLE_PATH)
+		if text_size != 0:
+			accessibility.text_size = text_size
+			paths.append(&"preferences.accessibility.text_size")
+		groups.accessibility = accessibility
+	var prepared := _validate_preference_groups(groups)
+	if prepared.ok: prepared.changed_paths = paths
 	return prepared
 
 
@@ -272,7 +283,7 @@ func get_profile_snapshot() -> Dictionary:
 
 
 func get_preference_group(group: StringName) -> Dictionary:
-	return _profile.get("preferences", {}).get(group, {}).duplicate()
+	return _read_only(_profile.get("preferences", {}).get(group, {}))
 
 
 func get_profile_revision() -> int:
@@ -341,10 +352,15 @@ func mark_caption_variant_witnessed(beat: Dictionary, registry: Dictionary, chec
 	var discovered := _has_new_dialogue_discovery(_profile.dialogue_library, discovery)
 	if not discovered and _profile.witnessed_caption_variants.has(witness_id):
 		return {"ok": true, "code": &"ok", "value": {"witness_id": witness_id}, "unchanged": true}
-	var candidate := _caption_history_candidate(discovered)
-	if discovered: _discover_dialogue(candidate.dialogue_library, discovery)
-	candidate.witnessed_caption_variants[witness_id] = beat
+	var candidate := _profile.duplicate()
+	if discovered:
+		candidate.dialogue_library = _profile.dialogue_library.duplicate()
+		_discover_dialogue(candidate.dialogue_library, discovery, true)
+	if not candidate.witnessed_caption_variants.has(witness_id):
+		candidate.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
+		candidate.witnessed_caption_variants[witness_id] = beat
 	if beat.line_id not in candidate.visited_line_ids:
+		candidate.visited_line_ids = _profile.visited_line_ids.duplicate()
 		candidate.visited_line_ids.append(beat.line_id)
 	return _with_profile_snapshot(_commit_profile_candidate(candidate))
 
@@ -370,7 +386,7 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 		if not discovered and not new_witness: continue
 		if _profile.is_read_only(): _profile = _profile.duplicate()
 		if discovered:
-			if _profile.dialogue_library.is_read_only(): _profile.dialogue_library = get_dialogue_library()
+			if _profile.dialogue_library.is_read_only(): _profile.dialogue_library = _profile.dialogue_library.duplicate()
 			_discover_dialogue(_profile.dialogue_library, discovery)
 			library_changed = true
 		if not new_witness: continue
@@ -397,78 +413,18 @@ func flush_reading_history() -> Dictionary:
 	return persisted
 
 
-func merge_caption_history(beats: Array[Dictionary], registry: Dictionary, expected_revision: int = -1, checkpoint_id: String = "") -> Dictionary:
-	var guarded := _guard(&"profile_commit")
-	if not guarded.ok: return guarded
-	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
-	if _mutation_blocked: return _failure(&"indeterminate_commit", "Profile mutation is blocked", true)
-	var revision_check := _check_profile_revision(expected_revision)
-	if not revision_check.ok: return revision_check
-	var admitted_beats: Dictionary = {}
-	for beat: Dictionary in beats:
-		var admitted := CAPTION_WITNESSES.admit(beat, registry)
-		if not admitted.ok: return admitted
-		var witness_id: String = admitted.value.witness_id
-		if not checkpoint_id.is_empty() or not _profile.witnessed_caption_variants.has(witness_id):
-			admitted_beats[witness_id] = beat
-	var candidate := {} if admitted_beats.is_empty() else _caption_history_candidate(not checkpoint_id.is_empty())
-	var changed := false
-	var history_added := false
-	for witness_id: String in admitted_beats:
-		var beat: Dictionary = admitted_beats[witness_id]
-		var discovery: Dictionary = DIALOGUE_LIBRARY.discovery_for_witness(witness_id, checkpoint_id) if not checkpoint_id.is_empty() else {}
-		if _discover_dialogue(candidate.dialogue_library, discovery): changed = true
-		if candidate.witnessed_caption_variants.has(witness_id): continue
-		candidate.witnessed_caption_variants[witness_id] = beat
-		changed = true
-		if beat.line_id not in candidate.visited_line_ids:
-			candidate.visited_line_ids.append(beat.line_id)
-			history_added = true
-	if not changed:
-		return {"ok": true, "code": &"ok", "value": {"history_added": false}, "unchanged": true}
-	var committed := _commit_profile_candidate(candidate, false, expected_revision)
-	if not committed.ok: return committed
-	return {"ok": true, "code": &"ok", "value": {"history_added": history_added}}
-
-
-func _caption_history_candidate(copy_library: bool) -> Dictionary:
-	var candidate := _profile.duplicate()
-	if copy_library: candidate.dialogue_library = get_dialogue_library()
-	candidate.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
-	candidate.visited_line_ids = _profile.visited_line_ids.duplicate()
-	return candidate
-
-
 static func _has_new_dialogue_discovery(library: Dictionary, discovery: Dictionary) -> bool:
 	return not discovery.is_empty() and (discovery.checkpoint_id not in library.checkpoints \
 		or (not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id)))
 
 
-static func _discover_dialogue(library: Dictionary, discovery: Dictionary) -> bool:
-	if discovery.is_empty(): return false
-	var changed := false
+static func _discover_dialogue(library: Dictionary, discovery: Dictionary, isolate: bool = false) -> void:
 	if discovery.checkpoint_id not in library.checkpoints:
+		if isolate or library.checkpoints.is_read_only(): library.checkpoints = library.checkpoints.duplicate()
 		library.checkpoints.append(discovery.checkpoint_id)
-		changed = true
 	if not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id):
+		if isolate or library.witnesses.is_read_only(): library.witnesses = library.witnesses.duplicate()
 		library.witnesses[discovery.witness_id] = true
-		changed = true
-	return changed
-
-
-func record_pair_form_witness(form: String, transaction_id: String) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	if form not in SCHEMA.PAIR_FORMS or transaction_id.strip_edges().is_empty():
-		return _failure(&"invalid_pair_form_witness", "a registered form and presentation receipt are required")
-	var ledger: Dictionary = _profile["pair_form_witness_receipts"]
-	if ledger.has(transaction_id):
-		if ledger[transaction_id] != form:
-			return _failure(&"pair_form_witness_conflict", "the presentation already witnessed another form")
-		return {"ok": true, "value": {"form": form, "already_recorded": true}}
-	var candidate := _profile.duplicate()
-	candidate.pair_form_witness_receipts = ledger.duplicate()
-	candidate.pair_form_witness_receipts[transaction_id] = form
-	return commit_prepared_profile(candidate)
 
 
 func get_observer_evidence() -> Dictionary:
@@ -530,39 +486,6 @@ func _prove_scene_assignment_observed_body(run_id: String, receipt: Dictionary) 
 	return {"ok": true, "code": &"ok", "value": {"run_id": run_id,
 		"receipt": retained.value, "source_revision": disk.revision}}
 
-
-func prepare_pair_deck_draw(run_id: String, receipt: Dictionary) -> Dictionary:
-	if typeof(receipt.get("ruleset_id")) == TYPE_STRING and receipt.ruleset_id == PAIR_DECK.SCENE_RULESET_ID:
-		return _failure(&"scene_assignment_joint_new_run_required", "Scene assignments belong to the joint New Run transaction")
-	var existing := get_pair_deck_draw(run_id)
-	if not existing.ok: return existing
-	var checked := PAIR_DECK.validate(receipt)
-	if not checked.ok: return checked
-	if existing.value != null and existing.value != receipt:
-		return _failure(&"pair_deck_draw_conflict", "The run already committed another draw")
-	return {"ok": true, "value": {"run_id": run_id, "receipt": checked.value,
-		"profile_revision": _profile_revision}}
-
-func commit_pair_deck_draw(material: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
-	var custody := _evidence_custody()
-	if not custody.ok: return custody
-	var keys: Array = material.keys()
-	keys.sort()
-	if keys != ["profile_revision", "receipt", "run_id"] or not material.run_id is String \
-			or not material.receipt is Dictionary or typeof(material.profile_revision) != TYPE_INT:
-		return _failure(&"invalid_pair_draw_preparation", "An exact draw preparation is required")
-	var prepared := prepare_pair_deck_draw(material.run_id, material.receipt)
-	if not prepared.ok: return prepared
-	if _profile.pair_deck_draws.has(material.run_id):
-		return {"ok": true, "value": prepared.value.receipt, "already_recorded": true}
-	var revision := _check_profile_revision(material.profile_revision)
-	if not revision.ok: return revision
-	var candidate := _profile.duplicate()
-	candidate["pair_deck_draws"] = _profile.pair_deck_draws.duplicate()
-	candidate["pair_deck_draws"][material.run_id] = prepared.value.receipt
-	var committed := _commit_profile_candidate(candidate)
-	return {"ok": true, "value": prepared.value.receipt, "already_recorded": false} if committed.ok else committed
 
 func record_reached_presentation(signature: Dictionary) -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
@@ -640,13 +563,14 @@ func record_displayed_artwork(asset_ids: Array[String]) -> Dictionary:
 	var guarded := _guard(&"profile_commit")
 	if not guarded.ok: return guarded
 	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
-	var candidate := _profile.duplicate()
-	candidate.displayed_artwork_ids = _profile.displayed_artwork_ids.duplicate()
+	var additions: Array[String] = []
 	for asset_id: String in asset_ids:
 		if asset_id not in preload("res://scripts/data/ArtManifest.gd").GALLERY_IDS:
 			return _failure(&"invalid_artwork", "Unknown gallery artwork")
-		if asset_id not in candidate.displayed_artwork_ids: candidate.displayed_artwork_ids.append(asset_id)
-	if candidate.displayed_artwork_ids == _profile.displayed_artwork_ids: return {"ok": true}
+		if asset_id not in _profile.displayed_artwork_ids and asset_id not in additions: additions.append(asset_id)
+	if additions.is_empty(): return {"ok": true}
+	var candidate := _profile.duplicate()
+	candidate.displayed_artwork_ids = _profile.displayed_artwork_ids + additions
 	return _with_profile_snapshot(_commit_profile_candidate(candidate))
 
 
@@ -666,7 +590,7 @@ func has_gallery_receipt(ending_id: String, transaction_id: String = "") -> bool
 func get_gallery_discovery_snapshot() -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "Profile is not ready")
 	return {"ok": true, "code": &"ok", "value": {"revision": get_profile_revision(),
-		"ending_ids": _profile["gallery_unlocks"].duplicate()}}
+		"ending_ids": _profile["gallery_unlocks"]}}
 
 
 func _prepare_ending_unlock(ending_id: String, transaction_id: String) -> Dictionary:
@@ -682,7 +606,7 @@ func _prepare_gallery_unlock(ending_id: String, transaction_id: String) -> Dicti
 		var prior: Dictionary = ledger[transaction_id]
 		if prior["ending_id"] != ending_id:
 			return _failure(&"gallery_transaction_conflict", "Transaction ID belongs to another ending")
-		return {"ok": true, "code": &"ok", "value": {"candidate": _profile.duplicate(), "gallery_receipt": prior.duplicate(), "requires_commit": false}}
+		return {"ok": true, "code": &"ok", "value": {"candidate": _profile.duplicate(), "gallery_receipt": prior, "requires_commit": false}}
 	var candidate := _profile.duplicate()
 	var unlocked := not has_gallery_unlock(ending_id)
 	var receipt := {"ending_id": ending_id, "unlocked": unlocked}
@@ -798,7 +722,7 @@ func get_input_mappings() -> Dictionary:
 	var result := {}
 	for action: String in _profile.get("controls_bindings", {}):
 		var slots: Dictionary = _profile.controls_bindings[action]
-		result[action] = [slots.keyboard.duplicate(), slots.controller.duplicate()]
+		result[action] = [slots.keyboard, slots.controller]
 	return result
 
 
@@ -937,9 +861,7 @@ func reset_visited_history(expected_revision: int = -1) -> Dictionary:
 
 
 func get_dialogue_library() -> Dictionary:
-	var library: Dictionary = _profile.get("dialogue_library", {})
-	return {"checkpoints": library.get("checkpoints", []).duplicate(),
-		"witnesses": library.get("witnesses", {}).duplicate()}
+	return _read_only(_profile.get("dialogue_library", {"checkpoints": [], "witnesses": {}}))
 
 
 func reset_dialogue_library(expected_revision: int = -1) -> Dictionary:
@@ -982,13 +904,12 @@ func reset_entire_profile(expected_revision: int = -1) -> Dictionary:
 
 func _prepare_entire_profile_reset() -> Dictionary:
 	var candidate := SCHEMA.make_defaults()
-	candidate["gallery_transaction_receipts"] = _profile["gallery_transaction_receipts"].duplicate()
 	candidate["migration_receipts"] = _profile["migration_receipts"]
-	for transaction_id: String in candidate.gallery_transaction_receipts.keys():
-		var receipt: Dictionary = candidate.gallery_transaction_receipts[transaction_id]
-		if transaction_id == "profile:legacy-ending-milestone" or (transaction_id.begins_with("ending:")
+	for transaction_id: String in _profile.gallery_transaction_receipts:
+		var receipt: Dictionary = _profile.gallery_transaction_receipts[transaction_id]
+		if transaction_id != "profile:legacy-ending-milestone" and not (transaction_id.begins_with("ending:")
 				and transaction_id.ends_with(":gallery:" + str(receipt.ending_id))):
-			candidate.gallery_transaction_receipts.erase(transaction_id)
+			candidate.gallery_transaction_receipts[transaction_id] = receipt
 	return SCHEMA.validate(candidate)
 
 

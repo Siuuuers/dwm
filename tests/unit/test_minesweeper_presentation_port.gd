@@ -166,7 +166,7 @@ func test_accepted_routine_context_is_exactly_projection_bound_detached_and_ephe
 	assert_false(JSON.stringify(context).contains("mine_indices"))
 
 	context.value.no_flag = "intact"
-	context.value.configuration.difficulty_enabled.clear()
+	assert_true(context.value.configuration.difficulty_enabled.is_read_only())
 	assert_false(port.get_accepted_routine_context(after_flag.value).ok,
 		"The post-command owner comparison consumes its retained private snapshot.")
 	var after_unflag: Dictionary = port.dispatch("unflag", 2, after_flag.value.revision)

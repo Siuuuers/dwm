@@ -706,7 +706,8 @@ static func _validate_current_scene_frame(frame: Dictionary, tables: Dictionary)
 			return _fail(&"scene_challenge_state_invalid", "active Challenge binding is malformed")
 	return {"ok": true}
 
-static func derive_scene_audio_context(snapshot: Dictionary, bundle: Dictionary = {}) -> Dictionary:
+static func derive_scene_audio_context(snapshot: Dictionary, bundle: Dictionary = {},
+		use_saved_music: bool = true) -> Dictionary:
 	if bundle.is_empty():
 		var selected: Dictionary = SCENE_MANIFEST.scene_contract_tables()
 		if not selected.ok: return selected
@@ -723,7 +724,7 @@ static func derive_scene_audio_context(snapshot: Dictionary, bundle: Dictionary 
 	var owner: Script = load("res://scripts/data/AudioManifest.gd")
 	if owner == null or not owner.has_method("make_scene_context"):
 		return _fail(&"scene_audio_owner_unavailable", "canonical audio owner required")
-	if snapshot.scene.has("music_plan_id"):
+	if use_saved_music and snapshot.scene.has("music_plan_id"):
 		return owner.call("make_named_presentation_context", bundle, snapshot.scene.music_plan_id, snapshot.scene.active_occurrence_id)
 	var inline_art: bool = bundle.get("audio_catalogue", {}).get("schema_version") == 3 and snapshot.scene.get("presentation", {}).has("background")
 	if not current.value.is_empty() and not inline_art:

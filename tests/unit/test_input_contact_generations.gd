@@ -53,11 +53,11 @@ func test_snapshot_is_detached_and_query_does_not_create_contacts() -> void:
 	assert_eq(typeof(snapshot[id]), TYPE_INT)
 	assert_gt(snapshot[id], 0)
 	var generation: int = snapshot[id]
-	snapshot[id] = -1
-	snapshot["invented"] = 99
-	assert_eq(manager.get_physical_contacts(), {id: generation})
-	snapshot.clear()
-	assert_eq(manager.get_physical_contacts(), {id: generation})
+	assert_true(snapshot.is_read_only())
+	assert_true(is_same(snapshot, manager.get_physical_contacts()))
+	manager._input(_key(KEY_F, false))
+	assert_true(manager.get_physical_contacts().is_empty())
+	assert_eq(snapshot, {id: generation})
 
 func test_duplicate_press_echo_and_release_require_a_new_physical_generation() -> void:
 	var manager := _manager()
@@ -128,13 +128,12 @@ func test_disconnect_cleans_only_that_device_before_notification_and_reconnect_i
 	assert_true(manager.begin_suspend(HANDLE).ok)
 	assert_true(manager.resume(HANDLE).ok)
 	var observed: Array = []
-	manager.controller_disconnected.connect(func(device): observed.append([device, manager.get_physical_contacts(), manager._resume_quarantine.duplicate()]))
+	manager.controller_disconnected.connect(func(device): observed.append([device, manager.get_physical_contacts(), manager._held_at_resume]))
 	manager._on_joy_connection_changed(1, false)
 	assert_eq(observed.size(), 1)
 	assert_false(observed[0][1].has(id))
-	assert_false(observed[0][2].has(id))
+	assert_eq(observed[0][2], 2)
 	assert_true(observed[0][1].has("joy:10:%s" % JOY_BUTTON_X))
-	assert_true(observed[0][2].has("joy:10:%s" % JOY_BUTTON_X))
 	assert_false(manager.is_source_input_admitted())
 	manager._on_joy_connection_changed(1, true)
 	assert_false(manager.get_physical_contacts().has(id), "reconnect itself is not a press")
@@ -150,12 +149,13 @@ func test_pause_release_quarantine_retains_generations_and_disconnect_can_finish
 	manager._input(_joy(2))
 	assert_eq(manager.get_physical_contacts(), before)
 	assert_true(manager.resume(HANDLE).ok)
-	assert_eq(manager._resume_quarantine, before)
+	assert_eq(manager._held_at_resume, 1)
+	manager._input(_key(KEY_F))
 	await get_tree().process_frame
 	assert_false(manager.is_source_input_admitted())
 	manager._on_joy_connection_changed(2, false)
-	assert_true(manager.get_physical_contacts().is_empty())
-	assert_true(manager.is_source_input_admitted())
+	assert_true(manager.get_physical_contacts().has(manager.get_physical_contact_id(_key(KEY_F))))
+	assert_true(manager.is_source_input_admitted(), "a new press after resume cannot prolong quarantine")
 
 func test_real_controls_rebind_publication_retains_the_same_held_physical_generation() -> void:
 	var profile := PROFILE.new()

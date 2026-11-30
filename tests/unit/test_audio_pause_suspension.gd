@@ -126,7 +126,7 @@ func test_real_players_and_native_crossfade_suspend_and_resume_in_place() -> voi
 	}]
 	assert_true(_port.create_parallel_tween(&"music", tracks, 1.0).get("ok", false))
 	var capture: Dictionary = _manager.capture_restore_state().value
-	capture.runtime.transitions[&"music"].tracks[0].to_db = -60.0
+	assert_true(capture.runtime.transitions[&"music"].tracks[0].is_read_only())
 	assert_eq(_manager.capture_restore_state().value.runtime.transitions[&"music"].tracks[0].to_db, 0.0)
 	await get_tree().create_timer(0.05).timeout
 	var music: AudioStreamPlayer = players[&"MusicA"]
@@ -186,7 +186,7 @@ func test_restored_fade_starts_at_captured_gain_and_preserves_the_backup() -> vo
 	_initialize(PORT.new())
 	var tracks: Array[Dictionary] = [{"player_id": &"MusicA", "from_db": -30.0, "to_db": 0.0}]
 	assert_true(_port.create_parallel_tween(&"music", tracks, 5.0).ok)
-	tracks[0].to_db = -55.0
+	assert_true(tracks[0].is_read_only())
 	assert_true(_port.set_player_db(&"MusicA", -12.0).ok)
 	var backup: Dictionary = _port.capture_runtime().value
 	assert_eq(backup.transitions.music.tracks[0].to_db, 0.0)

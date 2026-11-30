@@ -24,10 +24,10 @@ const FRONTIER_KEYS := [
 static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 		placement_rng_state: Dictionary, debug_rng_state: Dictionary,
 		explosion_rng_state: Dictionary) -> Dictionary:
-	var spec_check := validate_spec(kernel_spec)
+	var spec_check := _SCHEMA.check_spec(kernel_spec, true)
 	if not spec_check.get("ok", false):
 		return spec_check
-	var spec: Dictionary = (spec_check["value"] as Dictionary)["spec"]
+	var spec := kernel_spec
 	if mode != MODE_CANDIDATE_SEARCH:
 		return _fail(&"invalid_mode", "mode must be candidate_search", {"mode": mode})
 
@@ -59,6 +59,8 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 
 	var effective_max_extra := _effective_max_extra(spec, available_cells)
 
+	spec.capability_ids.make_read_only()
+	spec.make_read_only()
 	var frontier := {
 		"status": STATUS_SEARCHING,
 		"mode": mode,
@@ -90,10 +92,10 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 		return _fail(&"invalid_mode", "frontier mode must be candidate_search", {})
 	var mode: StringName = StringName(frontier["mode"])
 
-	var spec_check := validate_spec(frontier["spec"])
+	var spec_check := _SCHEMA.check_spec(frontier["spec"], true)
 	if not spec_check.get("ok", false):
 		return spec_check
-	var spec: Dictionary = (spec_check["value"] as Dictionary)["spec"]
+	var spec: Dictionary = frontier.spec
 
 	var width: int = int(spec["width"])
 	var height: int = int(spec["height"])
@@ -127,12 +129,18 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 	var operations_used: int = int(frontier["operations_used"])
 	var last_failure_code: Variant = frontier["last_failure_code"]
 
+	spec.capability_ids.make_read_only()
+	spec.make_read_only()
+	frontier.debug_rng_state.make_read_only()
+	frontier.explosion_rng_state.make_read_only()
 	var per_candidate_cost: int = total_cells
 	var operations_spent_this_call := 0
 
 	while operation_limit - operations_spent_this_call >= per_candidate_cost:
 		var mine_count: int = base_mine_count + extra_tier
-		var mine_indices: Array[int] = sample_mine_indices(pool, mine_count, placement_rng)
+		# Every attempt starts with the same ordered pool; the last can consume it.
+		var last_attempt := operation_limit - operations_spent_this_call < per_candidate_cost * 2
+		var mine_indices := sample_mine_indices(pool if last_attempt else pool.duplicate(), mine_count, placement_rng)
 		mine_indices.sort()
 		var layout := {
 			"schema_version": 1, "width": width, "height": height,
@@ -157,7 +165,7 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 			return {"ok": true, "code": &"ok", "value": {"preparation": {
 				"status": STATUS_CERTIFIED, "mode": mode, "spec": spec, "forced_cell": forced_cell,
 				"placement_rng_state": placement_rng.capture()["value"],
-				"debug_rng_state": (frontier["debug_rng_state"] as Dictionary).duplicate(),
+				"debug_rng_state": frontier.debug_rng_state,
 				"explosion_rng_state": explosion_rng.capture()["value"],
 				"extra_tier": extra_tier, "candidate_ordinal": candidate_ordinal,
 				"candidate_state": {
@@ -179,21 +187,13 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {"preparation": {
 		"status": STATUS_SEARCHING, "mode": mode, "spec": spec, "forced_cell": forced_cell,
 		"placement_rng_state": placement_rng.capture()["value"],
-		"debug_rng_state": (frontier["debug_rng_state"] as Dictionary).duplicate(),
-		"explosion_rng_state": (frontier["explosion_rng_state"] as Dictionary).duplicate(),
+		"debug_rng_state": frontier.debug_rng_state,
+		"explosion_rng_state": frontier.explosion_rng_state,
 		"extra_tier": extra_tier, "candidate_ordinal": candidate_ordinal,
 		"candidate_state": null,
 		"operations_used": operations_used,
 		"slice_sequence": int(frontier["slice_sequence"]) + 1, "last_failure_code": last_failure_code,
 	}}, "receipt": {}}
-
-
-static func validate_spec(spec: Dictionary) -> Dictionary:
-	var checked := _SCHEMA.check_spec(spec, true)
-	if not checked.ok: return checked
-	var detached := spec.duplicate()
-	detached["capability_ids"] = spec.capability_ids.duplicate()
-	return {"ok": true, "code": &"ok", "value": {"spec": detached}, "receipt": {}}
 
 
 static func is_legal_status(status: Variant) -> bool:
@@ -232,8 +232,7 @@ static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height
 	return excluded
 
 
-static func sample_mine_indices(pool: Array[int], mine_count: int, rng: RefCounted) -> Array[int]:
-	var working: Array[int] = pool.duplicate()
+static func sample_mine_indices(working: Array[int], mine_count: int, rng: RefCounted) -> Array[int]:
 	var n: int = working.size()
 	var limit: int = mini(mine_count, n - 1)
 	for i in range(limit):

@@ -29,7 +29,7 @@ func test_named_presentation_resolves_base_music_and_ordered_overlay_labels_with
 	assert_eq(resolved.value.audio_plan_id, "template.shared.music.plan")
 	assert_eq(resolved.value.overlays[0].label, "template.right")
 	assert_eq(resolved.value.overlays[1].label, "template.left")
-	resolved.value.overlays[0].rect[0] = 99
+	assert_true(resolved.value.overlays[0].rect.is_read_only())
 	labels.clear()
 	var again: Dictionary = _script.call(&"resolve_presentation", "template.checkpoint", ["template.right"])
 	assert_eq(float(again.value.overlays[0].rect[0]), 0.5)

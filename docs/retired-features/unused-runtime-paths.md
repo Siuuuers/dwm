@@ -204,3 +204,18 @@ The Scene writes checkpoints through SaveManager. The retired calendar consequen
 ## Older witnessed Gallery entries
 
 The Gallery still reads witnessed dating and ending entries from Profile, including their version and presentation metadata. Opening an older entry shows its record. Its former Dialogic playback and transport have been retired. The current authored Scene passage has its own registered replay and still opens from Gallery. The change preserves the stored Profile evidence and Save9 slot bytes.
+
+### Profile writes and calendar delivery, 2026-11-30
+
+The Scene New Run transaction writes pair assignments. Ending completion writes
+witnessed pair forms. Removed the independent calendar-era pair draw and
+witness commands, whose remaining calls came from tests. Existing Profile
+receipts still load and participate in assignment and ending checks.
+
+Live reading stages caption history and flushes it at the checkpoint. Replay and
+skip can still mark a single caption. The standalone batch merge and its
+private storage fixtures had no game caller.
+
+Scene contact definitions own current message delivery. Removed the unused
+DataCatalog calendar order and invitation-list queries. Historical Dating
+attempt validation still checks solo and group dates through SevenDayCalendar.

@@ -231,7 +231,7 @@ func test_named_arrival_manual_save_load_and_ordinary_overlay_continuation() -> 
 		"tree_paused": get_tree().paused, "accept_foreground": loaded_caption.accept_input._foreground,
 		"runtime_paused": loaded_caption.accept_input._runtime.get("paused"),
 		"input_admitted": get_node("/root/InputManager").is_source_input_admitted(),
-		"input_quarantine": get_node("/root/InputManager")._resume_quarantine,
+		"held_at_resume": get_node("/root/InputManager")._held_at_resume,
 		"input_state": get_node("/root/InputManager").get_state(),
 		"physical_contacts": get_node("/root/InputManager").get_physical_contacts(),
 		"pause_loading": pause._loading, "pause_busy": pause._busy,

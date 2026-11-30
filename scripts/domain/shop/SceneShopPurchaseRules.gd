@@ -4,7 +4,7 @@ const MAX_INTEGER: int = 9223372036854775807
 const SPECIAL_IDS: Array[String] = ["supportz", "lucky_charm", "debug_key"]
 
 
-static func apply_to_candidate(candidate: Dictionary, item_record: Dictionary, quantity: Variant,
+static func prepare_purchase(gameplay: Dictionary, item_record: Dictionary, quantity: Variant,
 		supportz_effect: Dictionary = {}) -> Dictionary:
 	if typeof(quantity) != TYPE_INT or quantity < 1:
 		return _fail(&"invalid_quantity")
@@ -26,26 +26,27 @@ static func apply_to_candidate(candidate: Dictionary, item_record: Dictionary, q
 		return _fail(&"invalid_shop_price")
 	var total: int = item_record.price * quantity
 	for key: String in ["money", "coins", "minesweeper_round_floor"]:
-		if typeof(candidate.get(key)) != TYPE_INT:
+		if typeof(gameplay.get(key)) != TYPE_INT:
 			return _fail(&"invalid_shop_gameplay")
-	if candidate.money < -30 or candidate.coins < 0 \
-			or candidate.minesweeper_round_floor < -3 or candidate.minesweeper_round_floor > 0 \
-			or not candidate.get("stats") is Dictionary or not candidate.get("inventory") is Dictionary:
+	if gameplay.money < -30 or gameplay.coins < 0 \
+			or gameplay.minesweeper_round_floor < -3 or gameplay.minesweeper_round_floor > 0 \
+			or not gameplay.get("stats") is Dictionary or not gameplay.get("inventory") is Dictionary:
 		return _fail(&"invalid_shop_gameplay")
-	if typeof(candidate.stats.get("pressure")) != TYPE_INT \
-			or candidate.stats.pressure < 0 or candidate.stats.pressure > 12:
+	if typeof(gameplay.stats.get("pressure")) != TYPE_INT \
+			or gameplay.stats.pressure < 0 or gameplay.stats.pressure > 12:
 		return _fail(&"invalid_shop_gameplay")
-	for key: Variant in candidate.inventory:
-		if typeof(key) != TYPE_STRING or typeof(candidate.inventory[key]) != TYPE_INT or candidate.inventory[key] < 0:
+	for key: Variant in gameplay.inventory:
+		if typeof(key) != TYPE_STRING or typeof(gameplay.inventory[key]) != TYPE_INT or gameplay.inventory[key] < 0:
 			return _fail(&"invalid_shop_gameplay")
+	var changes := {}
 	match item_record.currency:
 		"money":
-			if candidate.money < 0 or (total > candidate.money and total - candidate.money > 30):
+			if gameplay.money < 0 or (total > gameplay.money and total - gameplay.money > 30):
 				return _fail(&"insufficient_funds")
-			candidate.money -= total
+			changes.money = gameplay.money - total
 		"minesweeper_coin":
-			if candidate.coins < total: return _fail(&"insufficient_funds")
-			candidate.coins -= total
+			if gameplay.coins < total: return _fail(&"insufficient_funds")
+			changes.coins = gameplay.coins - total
 		_:
 			return _fail(&"invalid_shop_currency")
 	var seen: Dictionary = {}
@@ -55,22 +56,23 @@ static func apply_to_candidate(candidate: Dictionary, item_record: Dictionary, q
 		var effect_id: String = raw
 		if effect_id in ["pressure:-1", "pressure:-2", "pressure:-3", "pressure:-4"]:
 			var reduction: int = int(effect_id.get_slice(":", 1))
-			candidate.stats.pressure = maxi(0, candidate.stats.pressure + reduction * mini(quantity, 12))
+			var pressure: int = changes.get("stats", gameplay.stats).pressure
+			changes.stats = gameplay.stats.merged({"pressure": maxi(0, pressure + reduction * mini(quantity, 12))}, true)
 		elif effect_id == "inventory:add:" + item_id:
-			var owned: int = candidate.inventory.get(item_id, 0)
+			var owned: int = gameplay.inventory.get(item_id, 0)
 			if item_record.max_purchases == 1 and owned > 0: return _fail(&"item_already_owned")
 			if owned > MAX_INTEGER - quantity: return _fail(&"inventory_overflow")
-			candidate.inventory[item_id] = owned + quantity
+			changes.inventory = gameplay.inventory.merged({item_id: owned + quantity}, true)
 		elif effect_id == "minesweeper:round_floor:-1" and item_id == "supportz":
-			if not _supportz_effect_valid(supportz_effect, candidate.minesweeper_round_floor):
+			if not _supportz_effect_valid(supportz_effect, gameplay.minesweeper_round_floor):
 				return _fail(&"invalid_supportz_effect")
-			candidate.minesweeper_round_floor = supportz_effect.new_round_floor
+			changes.minesweeper_round_floor = supportz_effect.new_round_floor
 		else:
 			return _fail(&"invalid_shop_effect")
 	if item_id == "supportz" and item_record.effect_ids != ["minesweeper:round_floor:-1"]:
 		return _fail(&"invalid_supportz_effect")
 	if item_id != "supportz" and not supportz_effect.is_empty(): return _fail(&"invalid_supportz_effect")
-	return {"ok": true, "code": &"ok", "value": {"gameplay": candidate,
+	return {"ok": true, "code": &"ok", "value": {"gameplay": changes,
 		"purchase": {"item_id": item_id, "quantity": quantity, "currency": item_record.currency,
 			"unit_price": item_record.price, "effect_ids": item_record.effect_ids.duplicate()}}}
 

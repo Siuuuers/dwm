@@ -29,6 +29,7 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 					var component: Variant = preset.rect[index]
 					if component is float and is_finite(component) and component == floorf(component):
 						preset.rect[index] = int(component)
+				preset.rect.make_read_only()
 	return true
 
 static func _catalog() -> Dictionary:
@@ -195,7 +196,7 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary) -
 				var preset: Dictionary = _catalog().get("overlay_labels", {}).get(command.id, {})
 				if preset.is_empty(): return _presentation_reference_error("overlay", command.id)
 				var overlay := {"slot": command.slot, "label": command.id,
-					"asset_id": preset.asset_id, "rect": preset.rect.duplicate()}
+					"asset_id": preset.asset_id, "rect": preset.rect}
 				var position := -1
 				for index: int in state.overlays.size():
 					if state.overlays[index].slot == command.slot: position = index
@@ -261,7 +262,7 @@ static func resolve_presentation(checkpoint_id: String, overlay_labels: Array) -
 		if overlay.rect[2] <= 0 or overlay.rect[3] <= 0:
 			return {"ok": false, "code": &"presentation_overlay_invalid", "reference": label}
 		seen[label] = true
-		overlays.append({"label": label, "asset_id": overlay.asset_id, "rect": overlay.rect.duplicate()})
+		overlays.append({"label": label, "asset_id": overlay.asset_id, "rect": overlay.rect})
 	var presentation := get_scene_art(entry_id)
 	presentation.merge({"checkpoint_id": checkpoint_id, "scene_entry_id": entry_id,
 		"split_panels": uses_split_panels(entry_id), "audio_plan_id": checkpoint.audio_plan_id,

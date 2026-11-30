@@ -26,12 +26,15 @@ func fork_live() -> NarrativeCaptionLedger:
 	candidate._session_token = _session_token
 	candidate._frozen_context = _frozen_context
 	candidate._entry_contexts_required = _entry_contexts_required
-	candidate._entry_contexts = _entry_contexts.duplicate()
+	_entry_contexts.make_read_only()
+	candidate._entry_contexts = _entry_contexts
 	candidate._registered = _registered
 	candidate._registered_entries = _registered_entries
 	candidate._by_line = _by_line
-	candidate._published = _published.duplicate()
-	candidate._sequence = _sequence.duplicate()
+	_published.make_read_only()
+	_sequence.make_read_only()
+	candidate._published = _published
+	candidate._sequence = _sequence
 	candidate._publication_serial = _publication_serial
 	return candidate
 
@@ -237,7 +240,7 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 	publication.make_read_only()
 	if _scene:
 		_sequence = []
-		_published.clear()
+		_published = {}
 		var frame_key := scene_frame_key(occurrence_id, beat.owning_entry_id)
 		var frame: Dictionary = _entry_contexts[frame_key]
 		_entry_contexts = {frame_key: frame}
@@ -245,6 +248,7 @@ func publish_caption(session_token: String, publication_id: String, beat: Dictio
 		_publication_serial = maxi(_publication_serial, int(publication_id.trim_prefix("caption:")))
 	if _sequence.is_read_only(): _sequence = _sequence.duplicate()
 	_sequence.append(row)
+	if _published.is_read_only(): _published = _published.duplicate()
 	_published[publication_id] = publication
 	return {"ok": true, "value": {"duplicate": false, "ordinal": _sequence.size() - 1}}
 

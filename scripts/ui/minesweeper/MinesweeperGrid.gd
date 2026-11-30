@@ -92,7 +92,7 @@ func _retain_action_contacts() -> void:
 	if is_instance_valid(_input_owner):
 		var contacts: Dictionary = _input_owner.get_physical_contacts()
 		_toggle_contacts = contacts.duplicate()
-		_new_board_contacts = contacts
+		_new_board_contacts = contacts.duplicate()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: _foreground_input = false

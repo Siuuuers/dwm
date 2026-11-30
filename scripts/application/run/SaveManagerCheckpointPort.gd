@@ -173,9 +173,10 @@ func commit(candidate: Dictionary) -> Dictionary:
 	var validated_texts := _take_prepared_text_validation(candidate)
 	var readiness := _readiness()
 	if not readiness.is_empty():
-		return readiness.merged({"checkpoint_untouched": true})
+		readiness["checkpoint_untouched"] = true
+		return readiness
 	if typeof(candidate.get("journal_candidate")) != TYPE_DICTIONARY:
-		return _fail(&"invalid_candidate", "candidate was not issued by this port").merged({"checkpoint_untouched": true})
+		return _untouched_failure(&"invalid_candidate", "candidate was not issued by this port")
 	var profile := {}
 	var tick := 0
 	if OS.get_environment("DWM_CHECKPOINT_PROFILE") == "1":
@@ -213,7 +214,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 			proven_documents.clear()
 			var canonical: Dictionary = CANONICAL_JSON.stringify(autosave_document)
 			if not canonical.get("ok", false):
-				return _profile_result(profile, _fail(&"canonical_serialization_failed", "").merged({"checkpoint_untouched": true}))
+				return _profile_result(profile, _untouched_failure(&"canonical_serialization_failed", ""))
 			document_text = str(canonical["value"])
 			if proven_current_text != "" and document_text.find(proven_current_text) < 0:
 				proven_current_text = ""
@@ -225,7 +226,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 		var outgoing_text := document_text + "\n"
 		var sub_tick := Time.get_ticks_usec() if not profile.is_empty() else 0
 		var outgoing_proven := false
-		var normalized: Variant = _normalize_outgoing_document(candidate["autosave_document"], spliced)
+		var normalized: Variant = _normalize_json_string_types(candidate["autosave_document"])
 		sub_tick = _profile_phase(profile, "outgoing_normalize_us", sub_tick)
 		if normalized is Dictionary:
 			var checked := {}
@@ -272,7 +273,8 @@ func commit(candidate: Dictionary) -> Dictionary:
 	var committed: Dictionary = _journal().commit_prepared(candidate["journal_candidate"])
 	tick = _profile_phase(profile, "journal_us", tick)
 	if not committed.get("ok", false):
-		return _profile_result(profile, committed if writes_autosave else committed.merged({"checkpoint_untouched": true}))
+		if not writes_autosave: committed["checkpoint_untouched"] = true
+		return _profile_result(profile, committed)
 	var proof_tick := Time.get_ticks_usec() if not profile.is_empty() else 0
 	var current_matches := proven_current_text != "" and CANONICAL_JSON._deep_same(
 			(candidate["journal_candidate"] as Dictionary)["current"],
@@ -455,15 +457,6 @@ func rollback(backup: Dictionary) -> Dictionary:
 		return {"ok": true, "code": &"ok"}
 	return _fatal_rollback("rollback", str((journal_backup as Dictionary).get("run_id", "")), attempts)
 
-static func _normalize_outgoing_document(value: Variant, spliced: bool) -> Variant:
-	if spliced and value is Dictionary and value.get("schema_version") != SAVE_DOCUMENT_SCHEMA.SCENE_DOCUMENT_VERSION \
-			and value.get("recovery_journal") is Array:
-		var envelope: Dictionary = value.duplicate()
-		envelope["recovery_journal"] = []
-		return _normalize_json_string_types(envelope)
-	return _normalize_json_string_types(value)
-
-
 static func _normalize_json_string_types(value: Variant) -> Variant:
 	return CANONICAL_JSON.normalize_engine_values(value)
 
@@ -472,7 +465,8 @@ func _fatal_rollback(phase: String, run_id: String, raw_diagnostics: Array) -> D
 	var diagnostics: Array = []
 	for diagnostic: Dictionary in raw_diagnostics:
 		var result: Variant = diagnostic.get("result")
-		if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL and not result.ok:
+		if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL and not result.ok \
+				and not result.has_all(["message", "details"]):
 			diagnostic = diagnostic.merged({"result": {"message": "", "details": {}}.merged(result, true)}, true)
 		diagnostics.append(diagnostic)
 	var already_retained := false
@@ -606,6 +600,9 @@ static func _has_all_methods(target: Object) -> bool:
 		if not target.has_method(method):
 			return false
 	return true
+
+static func _untouched_failure(code: StringName, message: String) -> Dictionary:
+	return {"ok": false, "code": code, "message": message, "details": {}, "checkpoint_untouched": true}
 
 static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "details": {}}

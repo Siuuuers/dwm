@@ -63,6 +63,7 @@ static func inspect(bundle: Dictionary, compiled: Dictionary = {}) -> Dictionary
 					if node.has("self_talk"):
 						thoughts[node.self_talk.line_id] = true
 						pairs[node.line_id] = {"line_id": node.self_talk.line_id, "text": node.self_talk.text}
+				preload("res://scripts/domain/ReadOnlyData.gd").freeze(pairs)
 				_display_by_programme[key] = {"thoughts": thoughts, "pairs": pairs}
 			thought_ids = _display_by_programme[key].thoughts
 			paired_text = _display_by_programme[key].pairs
@@ -89,11 +90,15 @@ static func inspect(bundle: Dictionary, compiled: Dictionary = {}) -> Dictionary
 				var index: int = indices[marker.after_line_id]
 				if index >= first - 1 and index <= last:
 					return _fail(&"scene_passage_control_inside_range")
-		var selected: Array = lines.slice(first, last + 1, 1, true)
-		for line: Dictionary in selected:
-			if paired_text.has(line.line_id): line["self_talk"] = paired_text[line.line_id].duplicate()
+		var selected: Array = []
 		var line_ids: Array[String] = []
-		for line: Dictionary in selected: line_ids.append(line.line_id)
+		for index: int in range(first, last + 1):
+			var line: Dictionary = lines[index]
+			var caption := line
+			if paired_text.has(line.line_id): caption = line.merged({"self_talk": paired_text[line.line_id]}, true)
+			elif not line.is_read_only(): caption = line.duplicate()
+			selected.append(caption)
+			line_ids.append(line.line_id)
 		records[start.payload.passage_id] = {"passage_id": start.payload.passage_id,
 			"entry_id": entry.entry_id, "start_label": start.label, "finish_label": finish.label,
 			"start_marker_id": start.marker_id, "finish_marker_id": finish.marker_id,

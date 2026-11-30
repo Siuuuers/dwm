@@ -620,7 +620,7 @@ func _envelope(input: Dictionary, kind: StringName, phase_after: String, identit
 	if identity_after != null:
 		var fp := _IDENTITY.fingerprint(identity_after)
 		if not fp.ok: return fp
-		prepared_identity = _identity if is_same(identity_after, _identity) else identity_after.duplicate()
+		prepared_identity = identity_after if identity_after.is_read_only() else identity_after.duplicate()
 		prepared_identity.make_read_only()
 		identity_fp = str(fp.value.fingerprint)
 	var prepared := {"ok": true, "code": &"ok", "value": {"candidate": {

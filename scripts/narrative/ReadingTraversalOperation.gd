@@ -359,10 +359,9 @@ static func _validate_scene_plan_shape(plan: Dictionary) -> Dictionary:
 	elif target.caption != null: return _fail(&"reading_next_destination_invalid")
 	return {"ok": true}
 
-static func _scene_projection(plan: Dictionary, phase: String) -> Dictionary:
+static func _scene_projection(plan: Dictionary, phase: String, published_ledger: Dictionary = {}) -> Dictionary:
 	if phase == "source": return plan.source_reading
 	var result: Dictionary = plan.source_reading.duplicate()
-	result.ledger = result.ledger.duplicate()
 	var captions: Array = result.ledger.captions if plan.traversed_captions.is_empty() else plan.traversed_captions
 	result.program_index = plan.destination.program_index
 	match plan.destination.kind:
@@ -377,7 +376,11 @@ static func _scene_projection(plan: Dictionary, phase: String) -> Dictionary:
 		"completion":
 			result.boundary = "between_entries"
 			result.frontier = {}
-	result.ledger.captions = [] if captions.is_empty() else [captions.back()]
+	if not published_ledger.is_empty():
+		result.ledger = published_ledger
+	elif not is_same(captions, result.ledger.captions) or captions.size() > 1:
+		result.ledger = result.ledger.duplicate()
+		result.ledger.captions = [] if captions.is_empty() else [captions.back()]
 	if result.has("player_progress") and (not plan.traversed_captions.is_empty() or plan.destination.kind == "line"):
 		result.player_progress = writable_player_progress(result.player_progress)
 		for row: Dictionary in plan.traversed_captions:

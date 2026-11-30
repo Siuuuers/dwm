@@ -188,7 +188,7 @@ static func _validate_semantics(records: Array) -> Dictionary:
 				if participants != GROUP_PAIR:
 					return _fail(&"invalid_participants",
 						"the group pair is exactly Priscilla then Lavinia",
-						{"action_id": action_id, "participants": participants.duplicate()})
+						{"action_id": action_id, "participants": participants})
 				if repeatable:
 					return _fail(&"invalid_repeatability", "date actions never repeat",
 						{"action_id": action_id})

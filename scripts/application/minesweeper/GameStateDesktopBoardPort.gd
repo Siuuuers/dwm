@@ -37,7 +37,8 @@ func configure(game_state: Object, identity_issuer: Object, desktop_identity_con
 		return {"ok": true, "code": &"ok", "value": {"already_configured": true}, "receipt": {}}
 	_game_state = game_state
 	_identity_issuer = identity_issuer
-	_desktop_identity_context = desktop_identity_context.duplicate() if desktop_identity_context is Dictionary else desktop_identity_context
+	if desktop_identity_context is Dictionary: desktop_identity_context.make_read_only()
+	_desktop_identity_context = desktop_identity_context
 	return {"ok": true, "code": &"ok", "value": {"already_configured": false}, "receipt": {}}
 
 

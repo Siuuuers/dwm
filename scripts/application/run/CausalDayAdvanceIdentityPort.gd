@@ -177,9 +177,6 @@ func prepare_advance(request: Dictionary) -> Dictionary:
 		return source_resolution_sha256
 
 	var provenance: Dictionary = source_resolution_receipt.provenance
-	if not provenance.is_read_only() or not provenance.source_ids.is_read_only():
-		provenance = provenance.duplicate()
-		provenance.source_ids = provenance.source_ids.duplicate()
 
 	var counter_start := int(root_candidate.get("root_next_counter", 0))
 	var requested_receipt := {

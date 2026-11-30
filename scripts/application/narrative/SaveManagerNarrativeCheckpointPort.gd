@@ -52,7 +52,8 @@ func configure(checkpoint_port: Object, providers: Dictionary) -> Dictionary:
 			return _configured_result(true)
 		return _fail(&"narrative_checkpoint_port_already_configured", "")
 	_real_port = checkpoint_port
-	_providers = providers.duplicate()
+	providers.make_read_only()
+	_providers = providers
 	_provider_identity = identity
 	_configured = true
 	return _configured_result(false)
@@ -85,7 +86,7 @@ func commit_current_boundary(request: Dictionary) -> Dictionary:
 		if str(stored["narrative_fingerprint"]) == fingerprint:
 			return {"ok": true, "code": &"ok",
 				"value": {"checkpoint_id": str(stored["checkpoint_id"]), "duplicate": true},
-				"receipt": stored.duplicate()}
+				"receipt": stored}
 		return _fail(&"duplicate_transaction_conflict", boundary_id)
 	var snapshot := _call_provider("snapshot_input", [])
 	if not snapshot.get("ok", false):
@@ -118,7 +119,8 @@ func commit_current_boundary(request: Dictionary) -> Dictionary:
 		return committed
 	var checkpoint_id := str((committed["value"] as Dictionary)["checkpoint_id"])
 	var receipt := {"boundary_id": boundary_id, "checkpoint_id": checkpoint_id, "checkpoint_kind": StringName(kind), "narrative_fingerprint": fingerprint}
-	_committed[boundary_id] = receipt.duplicate()
+	receipt.make_read_only()
+	_committed[boundary_id] = receipt
 	return {"ok": true, "code": &"ok", "value": {"checkpoint_id": checkpoint_id, "duplicate": false}, "receipt": receipt}
 
 
@@ -169,8 +171,9 @@ func commit_scene_event(snapshot_input: Dictionary, checkpoint: Dictionary, name
 				result = {"ok": false, "code": &"scene_entry_commit_uncertain", "committed": true}
 			else:
 				_scene_entry.state = "committed"
+				reference.make_read_only()
 				_scene_entry.ack = {"capability_id": _scene_entry.capability_id, "operation_id": _scene_entry.binding.operation_id,
-					"source_checkpoint": _scene_entry.binding.source_checkpoint.duplicate(), "target_publication": reference.duplicate(),
+					"source_checkpoint": _scene_entry.binding.source_checkpoint, "target_publication": reference,
 					"binding_sha256": _scene_entry.binding_sha256, "narrative_checkpoint_sha256": _scene_entry.narrative_checkpoint_sha256}
 		elif result.get("committed", false) or str(result.get("code", "")) == "APPLICATION_FATAL":
 			_scene_entry.state = "uncertain"

@@ -207,7 +207,8 @@ func begin_suspend(handle: Dictionary) -> Dictionary:
 			_latch_consumer_fatal(&"pause_begin", _failure(&"audio_runtime_indeterminate"))
 			return _lifecycle_failure(&"audio_runtime_indeterminate")
 		return _lifecycle_failure(_port_failure_code(suspended, &"audio_suspend_failed"))
-	_pause_handle = handle.duplicate()
+	handle.make_read_only()
+	_pause_handle = handle
 	_pause_frontier_id = "audio:%s:%d" % [handle.handle_id, int(handle.generation)]
 	return _lifecycle_success({"frontier_id": _pause_frontier_id})
 
@@ -296,8 +297,9 @@ func _play_cue(cue_id: String, record: Dictionary, stream: AudioStream = null) -
 	_play_sequence += 1
 	play_sequences[player_id] = _play_sequence
 	var receipt := {"cue_id": cue_id, "bus": bus, "player_slot": cursor}
-	sfx_requested.emit(cue_id, receipt.duplicate())
-	return {"ok": true, "code": &"ok", "value": receipt, "receipt": receipt.duplicate()}
+	receipt.make_read_only()
+	sfx_requested.emit(cue_id, receipt)
+	return {"ok": true, "code": &"ok", "value": receipt, "receipt": receipt}
 
 
 func get_music_context_id() -> String:
@@ -363,15 +365,16 @@ func prepare_semantic_restore(snapshot: Dictionary, prepared_profile: Dictionary
 	if not _valid_prepared_audio(audio):
 		return _failure(&"invalid_restore_plan")
 	if not _supports_output_mode(audio.output_mode): return _failure(&"unsupported_audio_output_mode")
-	var plan := {"audio": audio.duplicate()}
+	var plan := {"audio": audio}
 	if snapshot.get("kind") == "scene_audio":
 		var prepared: Dictionary = _prepare_scene_output(validated.value)
 		if not prepared.get("ok", false): return prepared
 		plan["snapshot"] = prepared.value.snapshot
 		plan["scene_audio_mode"] = scene_audio_mode
 	else:
-		plan["snapshot"] = {"music_context_id": snapshot.music_context_id, "music_context": snapshot.music_context.duplicate(),
-			"ambience_context_id": snapshot.ambience_context_id, "ambience_context": {}}
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(snapshot)
+		plan["snapshot"] = snapshot
+	audio.make_read_only()
 	return {"ok": true, "code": &"ok", "value": plan, "receipt": {}}
 
 
@@ -525,9 +528,14 @@ func _transition_scene_music(prepared: Dictionary, fade_seconds: float) -> Dicti
 		if not result.ok: return result
 	_semantic = prepared.snapshot
 	_records = EMPTY_RECORDS if prepared.record == null else EMPTY_RECORDS.merged({&"music": prepared.record}, true)
-	if prepared.stream != null: _active_players[&"music"] = new_player
+	if prepared.stream != null: _select_active_player(&"music", new_player)
 	if prepared.missing_media: _warn_missing(str(prepared.record.asset.asset_id))
 	return {"ok": true}
+
+
+func _select_active_player(channel_id: StringName, player: StringName) -> void:
+	if _active_players.is_read_only(): _active_players = _active_players.duplicate()
+	_active_players[channel_id] = player
 
 
 func capture_restore_state() -> Dictionary:
@@ -540,10 +548,11 @@ func capture_restore_state() -> Dictionary:
 	var captured: Dictionary = _playback_port.call(&"capture_runtime")
 	if not captured.get("ok", false):
 		return captured
+	_active_players.make_read_only()
 	return {"ok": true, "code": &"ok", "value": {
 		"snapshot": get_semantic_audio_context(), "settings": _settings,
 		"runtime": captured["value"],
-		"records": _records, "active_players": _active_players.duplicate(),
+		"records": _records, "active_players": _active_players,
 	}, "receipt": {}}
 
 
@@ -607,7 +616,8 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	_semantic = source["snapshot"]
 	_settings = source["settings"]
 	_records = source["records"]
-	_active_players = source["active_players"].duplicate()
+	_active_players = source.active_players
+	_active_players.make_read_only()
 	_restore_backup = {}
 	return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
 
@@ -706,14 +716,14 @@ func _set_context(channel_id: StringName, context_id: String, context: Dictionar
 		var tweened: Dictionary = _playback_port.call(&"create_parallel_tween", channel_id, tracks, duration)
 		if not tweened.get("ok", false):
 			return _rollback_failed_context(channel_id, captured["value"], tweened, not silent)
-	_active_players[channel_id] = new_player
+	_select_active_player(channel_id, new_player)
 	_records = _records.merged({channel_id: record}, true)
-	_semantic = _semantic.merged({id_key: context_id, context_key: context.duplicate()}, true)
+	_semantic = _semantic.merged({id_key: context_id, context_key: context}, true)
 	if silent: return {"ok": true}
 	if channel_id == &"music":
-		music_context_changed.emit(context_id, context.duplicate())
+		music_context_changed.emit(context_id, context)
 	else:
-		ambience_context_changed.emit(context_id, context.duplicate())
+		ambience_context_changed.emit(context_id, context)
 	return {"ok": true, "code": &"ok", "value": get_semantic_audio_context(), "receipt": {}}
 
 
@@ -767,7 +777,7 @@ func _restart_music_in_backup(runtime: Dictionary) -> void:
 		var player: Dictionary = runtime.players[player_id]
 		var keep := player_id == selected and not record.is_empty()
 		player.playing = keep and player.stream != null
-		player.playback_position = float(record.get("plan", {}).get("entrance_ms", 0)) / 1000.0 if keep else 0.0
+		player.playback_position = float(record.get("entrance_seconds", 0.0)) if keep else 0.0
 		player.volume_db = float(record.get("asset", {}).get("gain_db", 0.0)) if keep else SILENCE_DB
 		if not keep:
 			player.stream = null

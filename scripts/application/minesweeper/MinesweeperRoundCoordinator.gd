@@ -103,6 +103,7 @@ func get_entry_context(difficulty_id: String) -> Dictionary:
 			"desktop_timeline_generation": int(facts["desktop_timeline_generation"]),
 			"causal_day_instance": str(facts["causal_day_instance"]), "app_round_ordinal": ordinal,
 		}
+	if identity is Dictionary: identity.make_read_only()
 	return {"ok": true, "code": &"ok", "value": {
 		"identity": identity, "revision": revision, "difficulty_id": difficulty_id, "eligible": eligible,
 	}, "receipt": {}}
@@ -116,12 +117,12 @@ func get_preparation_context() -> Dictionary:
 		return {"ok": true, "value": {"action": "none", "difficulty_id": _selected_difficulty(),
 			"identity": null, "revision": int(header.revision)}}
 	var difficulty: String = header.difficulty_id if header.has("difficulty_id") else _selected_difficulty()
-	var context := {"action": "none", "difficulty_id": difficulty, "identity": header.identity.duplicate() if header.has("identity") else null, "revision": int(header.revision)}
+	var context := {"action": "none", "difficulty_id": difficulty, "identity": header.get("identity"), "revision": int(header.revision)}
 	if not _guard(&"prepare_board").is_empty(): return {"ok": true, "value": context}
 	if not _debug_pending.is_empty() and _debug_pending.source == _debug_source():
 		if _board_state.read_state() != _debug_pending.before: return _fail(&"debug_retry_source_changed", "", {})
 		context.action = _debug_pending.action
-		context.identity = _debug_pending.candidate.identity_after.duplicate()
+		context.identity = _debug_pending.candidate.identity_after
 		context.difficulty_id = _debug_pending.get("difficulty_id", difficulty)
 		return {"ok": true, "value": context}
 	if header.phase == "PREPARING":
@@ -471,7 +472,7 @@ func get_configuration_context() -> Dictionary:
 	var settled := _board_state.has_settled_inspection()
 	available = available and phase in ["NONE", "UNPAID_UNSTARTED", "PAID_UNSTARTED", "PREPARED_UNSTARTED", "ACTIVE_VISIBLE"]
 	if phase == "ACTIVE_VISIBLE" and bool(state.board.board.terminal) and not settled: available = false
-	return {"ok": true, "value": {"phase": phase, "identity": state.identity.duplicate() if state.identity != null else null,
+	return {"ok": true, "value": {"phase": phase, "identity": state.identity,
 		"revision": int(state.revision), "difficulty_id": difficulty,
 		"difficulty_enabled": ["beginner", "intermediate", "expert"] if available else [],
 		"new_board_enabled": available and phase == "ACTIVE_VISIBLE",

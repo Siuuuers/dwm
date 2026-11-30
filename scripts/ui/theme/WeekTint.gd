@@ -21,9 +21,9 @@ static func tint_for_day(day: int) -> float:
 
 
 static func apply(roles: Dictionary, tint: float, high_contrast: bool = false, colour_preset: String = "standard") -> Dictionary:
-	var result := roles.duplicate()
 	if high_contrast or tint <= 0.0:
-		return result
+		return roles
+	var result := roles.duplicate()
 	var amount := clampf(tint, 0.0, 1.0)
 	var lightness_only := colour_preset != "standard"
 	for role: String in ROOM_ROLES:

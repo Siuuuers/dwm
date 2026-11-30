@@ -17,7 +17,8 @@ var _mutation_gate: Object
 var _readiness := &"uninitialized"
 var _catalog_store: Dictionary = {}
 var _locale_id := ""
-var _presentation_profile: Dictionary = {}
+const EMPTY_PRESENTATION := {}
+var _presentation_profile: Dictionary = EMPTY_PRESENTATION
 var _warned_missing: Dictionary = {}
 var _roots: Dictionary = {}
 var _restore_applied: Array = []
@@ -51,6 +52,7 @@ func initialize(profile: Node) -> Dictionary:
 		_readiness = &"failed"
 		return loaded
 	_catalog_store = loaded["value"]
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_catalog_store.manifest.locales)
 	var catalogs: Dictionary = _catalog_store["catalogs"]
 	for locale: String in catalogs:
 		var texts := {}
@@ -108,7 +110,7 @@ func get_locale() -> String:
 
 
 func get_presentation_profile() -> Dictionary:
-	return _presentation_profile.duplicate()
+	return _presentation_profile
 
 
 func get_selectable_locales() -> Array[Dictionary]:
@@ -117,7 +119,7 @@ func get_selectable_locales() -> Array[Dictionary]:
 		return output
 	for record in _catalog_store["manifest"]["locales"]:
 		if record["selectable"]:
-			output.append((record as Dictionary).duplicate())
+			output.append(record)
 	return output
 
 
@@ -132,13 +134,9 @@ func prepare_locale(locale_input: String, font_style: String = "", text_size: in
 	if not prepared.get("ok", false):
 		return prepared
 	var plan: Dictionary = prepared["value"]
-	var candidate: Dictionary = _profile.prepare_locale_preference(plan["canonical_locale_id"])
+	var candidate: Dictionary = _profile.prepare_locale_preference(plan["canonical_locale_id"], font_style, text_size)
 	if not candidate.get("ok", false):
 		return candidate
-	if not font_style.is_empty() or text_size != 0:
-		var accessibility: Dictionary = candidate["value"]["preferences"]["accessibility"]
-		accessibility["font_style"] = plan["presentation_profile"]["font_style"]
-		accessibility["text_size"] = plan["presentation_profile"]["text_size"]
 	plan["profile_candidate"] = candidate["value"]
 	return prepared
 
@@ -278,7 +276,7 @@ func capture_restore_state() -> Dictionary:
 		return root_states
 	return _success({
 		"locale_id": _locale_id,
-		"presentation_profile": _presentation_profile.duplicate(),
+		"presentation_profile": _presentation_profile,
 		"root_states": root_states["value"],
 	})
 
@@ -295,7 +293,8 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 		return applied
 	_restore_applied = applied["applied"]
 	_locale_id = plan["canonical_locale_id"]
-	_presentation_profile = (plan["presentation_profile"] as Dictionary).duplicate()
+	_presentation_profile = plan["presentation_profile"]
+	_presentation_profile.make_read_only()
 	return _success()
 
 
@@ -306,7 +305,8 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 		return _fail(&"invalid_localization_restore_backup")
 	_rollback_root_states(value.get("root_states", []))
 	_locale_id = value["locale_id"]
-	_presentation_profile = (value["presentation_profile"] as Dictionary).duplicate()
+	_presentation_profile = value["presentation_profile"]
+	_presentation_profile.make_read_only()
 	_finalize_roots(_restore_applied)
 	_restore_applied = []
 	return _success()
@@ -503,13 +503,15 @@ func _make_presentation_in_bundle(bundle: Dictionary, locale_id: String, font_st
 	if font_style.is_empty():
 		font_style = str(_profile.get_preference(&"preferences.accessibility.font_style", "pixel"))
 	var record := _locale_record_in_bundle(bundle, locale_id)
-	return {
+	var presentation := {
 		"locale_id": locale_id,
 		"font_profile": record["font_profile"],
 		"font_style": font_style,
 		"text_size": text_size,
 		"layout_direction": record["layout_direction"],
 	}
+	presentation.make_read_only()
+	return presentation
 
 
 func _success(value: Variant = {}, code: StringName = &"ok") -> Dictionary:

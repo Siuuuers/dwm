@@ -302,7 +302,8 @@ func present_pending_reply(rendered_line: Dictionary, locale: String) -> bool:
 	for key: String in ["view_token", "line_id", "text"]:
 		if not rendered_line.get(key) is String or rendered_line[key].is_empty(): return false
 	if not _pending_reply.is_empty(): return _pending_reply == rendered_line
-	_pending_reply = rendered_line.duplicate()
+	rendered_line.make_read_only()
+	_pending_reply = rendered_line
 	_pending_emitted = false
 	_pending_label = _append_entry({"id": "ui:ordinary:" + rendered_line.view_token,
 		"outgoing": true, "texts": {locale: rendered_line.text}}, [locale])
@@ -320,7 +321,7 @@ func _on_pending_reply_drawn(label: Label) -> void:
 	if _pending_emitted or label != _pending_label \
 		or not is_instance_valid(label) or not label.is_visible_in_tree() or is_queued_for_deletion(): return
 	_pending_emitted = true
-	pending_reply_drawn.emit(_pending_reply.duplicate())
+	pending_reply_drawn.emit(_pending_reply)
 
 func _style_label(label: Label, locale: String, outgoing: bool) -> void:
 	label.add_theme_font_override("font", _fonts[locale])

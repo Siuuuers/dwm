@@ -915,6 +915,7 @@ func capture_pause_view(source: Dictionary) -> Dictionary:
 		return {"ok":false,"code":&"pause_view_unavailable","value":{}}
 	_pause_capture_id += 1
 	_pause_anchor = {"view_id":get_instance_id(),"capture_id":_pause_capture_id}
+	_pause_anchor.make_read_only()
 	var focused := get_viewport().gui_get_focus_owner()
 	var focus_id := focused.get_instance_id() if focused != null and _owns_caption_focus(focused) else 0
 	if _load_pending or _history_pending: focus_id = _load_activation_focus_id
@@ -923,7 +924,7 @@ func capture_pause_view(source: Dictionary) -> Dictionary:
 		"runtime":_pause_runtime_identity(),"focus_id":focus_id,"scroll":get_scroll_bar().value,
 		"timed_hold_frontier":_timed_hold_frontier,
 		"canvas_visible":canvas.visible,"layer_processing":is_processing(),"caption_processing":caption_text.is_processing()}
-	return {"ok":true,"code":&"ok","value":_pause_anchor.duplicate()}
+	return {"ok":true,"code":&"ok","value":_pause_anchor}
 
 func cover_pause_view(anchor: Dictionary) -> bool:
 	if not _valid_pause_anchor(anchor): return false

@@ -71,7 +71,8 @@ func test_initialization_loads_manifest_and_returns_detached_selectable_records(
 	var locales: Array[Dictionary] = _manager.get_selectable_locales()
 	assert_eq(locales.size(), 5)
 	assert_eq(locales[1]["release_status"], "draft")
-	locales[0]["native_name"] = "mutated"
+	assert_true(locales[0].is_read_only())
+	locales.clear()
 	assert_eq(_manager.get_selectable_locales()[0]["native_name"], "English")
 
 func test_alias_switch_commits_profile_before_signals_and_publishes_once() -> void:
@@ -110,8 +111,8 @@ func test_prepare_locale_is_detached_and_unknown_locale_mutates_nothing() -> voi
 	assert_eq(_profile.get_profile_snapshot(), before_profile)
 	var prepared: Dictionary = _manager.prepare_locale("zh_HK")
 	assert_true(prepared.get("ok", false), str(prepared))
-	prepared["value"]["presentation_profile"]["layout_direction"] = "rtl"
-	prepared["value"]["profile_candidate"]["preferences"]["accessibility"]["font_style"] = "readable"
+	assert_true(prepared.value.presentation_profile.is_read_only())
+	assert_eq(prepared.value.profile_candidate.preferences.accessibility.font_style, "pixel")
 	assert_eq(_profile.get_profile_snapshot(), before_profile)
 	assert_eq(_manager.get_presentation_profile(), before_presentation)
 
@@ -224,7 +225,7 @@ func test_restore_apply_and_rollback_are_silent_and_detached() -> void:
 	assert_eq(_manager.get_locale(), "zh_CN")
 	assert_eq(root.applied_profile["locale_id"], "zh_CN")
 	plan["canonical_locale_id"] = "en"
-	plan["presentation_profile"]["text_size"] = 150
+	plan["presentation_profile"] = {"text_size": 150}
 	assert_eq(_manager.get_presentation_profile()["text_size"], 100)
 	assert_eq(_manager.t("app.minesweeper"), "扫雷")
 	assert_true(_manager.rollback_restore_silent(backup).get("ok", false))

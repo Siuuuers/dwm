@@ -713,7 +713,7 @@ func _desktop_amendment_probe_fields() -> Dictionary:
 		"minesweeper_round_source_port_instance_id": _instance_id(_retained_minesweeper_round_coordinator_app),
 		"game_state_desktop_board_port_instance_id": _instance_id(_retained_game_state_desktop_board_port),
 		"snapshot_provider_instance_id": _instance_id(game_state),
-		"restore_order": _RESTORE_ORDER.duplicate(),
+		"restore_order": _RESTORE_ORDER,
 		"restore_participant_instance_ids": restore_participant_ids,
 		"run_snapshot_schema_version": RUN_SNAPSHOT_SCHEMA_VERSION,
 		"save_document_schema_version": SAVE_DOCUMENT_SCHEMA_VERSION,
@@ -1154,7 +1154,7 @@ func open_scene_computer(host: Control) -> Dictionary:
 			return _failure(&"scene_panel_unbound", "")
 		panel.bind_view_preferences(_target(&"ProfileManager"))
 		panel.configure_input(_target(&"InputManager"))
-		panel.presentation_changed.connect(_scene_challenge_published.bind(host, panel))
+		panel.presentation_changed.connect(_scene_challenge_published.bind(host, panel, captured.value.command))
 		panel.home_requested.connect(func(): host._invoke("apps"))
 	var held := _hold_scene_computer_captions(host)
 	if not held.get("ok", false): return held
@@ -1174,19 +1174,17 @@ func open_scene_computer(host: Control) -> Dictionary:
 		return _failure(&"scene_panel_unavailable", "")
 	return {"ok": true}
 
-func _scene_challenge_published(host: Control, panel: Control) -> void:
+func _scene_challenge_published(host: Control, panel: Control, command: Dictionary) -> void:
 	if panel.public_view.get("phase") == "terminal":
-		_complete_scene_challenge.call_deferred(host, panel)
+		_complete_scene_challenge.call_deferred(host, panel, command)
 
-func _complete_scene_challenge(host: Control, panel: Control) -> void:
+func _complete_scene_challenge(host: Control, panel: Control, command: Dictionary) -> void:
 	if not is_instance_valid(panel) or not _scene_host_admitted(host) or not host.is_computer_open() \
 			or panel.public_view.get("phase") != "terminal": return
 	var game := _target(&"GameState")
 	var current: Dictionary = game.capture_scene_challenge_command()
 	if not current.get("ok", false): return
-	var presented: Dictionary = panel._command.duplicate()
-	presented.erase("physical_token")
-	if presented != current.value.command: return
+	if command != current.value.command: return
 	var released: Dictionary = close_scene_computer(host)
 	if not released.get("ok", false):
 		panel.presentation_failed.emit(StringName(released.get("code", "scene_continuation_refused")))

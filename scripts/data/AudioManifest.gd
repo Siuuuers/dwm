@@ -316,11 +316,10 @@ static func resolve_scene_context(context: Dictionary, registration: Dictionary)
 		for asset: Dictionary in checked.value.assets:
 			if asset.asset_id == asset_id:
 				result.snapshot.selection = selection
-				var playback_plan := plan.duplicate()
-				playback_plan.cues = []
-				result.record = {"asset": asset.duplicate(), "plan": playback_plan}
-				if plan.music != null: result["channel"] = &"music"
 				result.entrance_seconds = float(plan.entrance_ms) / 1000.0
+				result.record = {"asset": asset if asset.is_read_only() else asset.duplicate(),
+					"entrance_seconds": result.entrance_seconds}
+				if plan.music != null: result["channel"] = &"music"
 				result.load_seconds = result.entrance_seconds if result.inline_audio else float(plan.load_anchor_ms) / 1000.0
 				return {"ok": true, "value": result}
 	return _scene_failure(&"invalid_scene_audio_selection")

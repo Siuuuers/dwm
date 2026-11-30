@@ -403,9 +403,8 @@ func _write_issued_document(document: Dictionary, receipt: Dictionary) -> Dictio
 	var encoded_receipt: Dictionary = _CANONICAL_WRITER.stringify(receipt)
 	if not encoded_id.get("ok", false) or not encoded_receipt.get("ok", false):
 		return _failed(&"root_serialization_failed", "canonical receipt write refused")
-	var receipt_entries := _canonical_receipt_entries.duplicate()
-	receipt_entries[receipt_id] = str(encoded_id["value"]) + ":" + str(encoded_receipt["value"])
-	var text := _compose_issue_document(document, receipt_entries)
+	var entry := str(encoded_id["value"]) + ":" + str(encoded_receipt["value"])
+	var text := _compose_issue_document(document, receipt_id, entry)
 	if text.is_empty():
 		return _write_document(document)
 	_remember_write_text(text)
@@ -415,7 +414,7 @@ func _write_issued_document(document: Dictionary, receipt: Dictionary) -> Dictio
 	if not written.get("ok", false):
 		return _storage_failure(written, &"root_write_failed")
 	_document = document
-	_canonical_receipt_entries = receipt_entries
+	_canonical_receipt_entries[receipt_id] = entry
 	_canonical_field_values["next_counter"] = str(int(document["next_counter"]))
 	_pending_flush = false
 	return {"ok": true}
@@ -439,7 +438,7 @@ func _adopt_deferred(receipt: Dictionary) -> void:
 func _write_pending_document() -> Dictionary:
 	if _canonical_field_values.is_empty():
 		return _write_document(_document)
-	var text := _compose_issue_document(_document, _canonical_receipt_entries)
+	var text := _compose_issue_document(_document)
 	if text.is_empty():
 		return _write_document(_document)
 	_remember_write_text(text)
@@ -452,12 +451,13 @@ func _write_pending_document() -> Dictionary:
 	return {"ok": true}
 
 
-func _compose_issue_document(document: Dictionary, receipt_entries: Dictionary) -> String:
-	var receipt_ids: Array = receipt_entries.keys()
+func _compose_issue_document(document: Dictionary, new_id: String = "", new_entry: String = "") -> String:
+	var receipt_ids: Array = _canonical_receipt_entries.keys()
+	if not new_id.is_empty(): receipt_ids.append(new_id)
 	receipt_ids.sort()
 	var encoded_receipts := PackedStringArray()
 	for receipt_id: Variant in receipt_ids:
-		encoded_receipts.append(str(receipt_entries[receipt_id]))
+		encoded_receipts.append(new_entry if receipt_id == new_id else str(_canonical_receipt_entries[receipt_id]))
 	var keys: Array = document.keys()
 	keys.sort()
 	var fields := PackedStringArray()
@@ -981,7 +981,7 @@ func _transaction_remap(remap_sources: Array, remap_receipts: Dictionary) -> Dic
 		transaction_remap[source_id] = {
 			"source_transaction_id": source_id,
 			"new_transaction_id": str(receipt["token"]),
-			"new_transaction_issuer_receipt": receipt.duplicate(),
+			"new_transaction_issuer_receipt": receipt,
 		}
 	return transaction_remap
 
@@ -1008,24 +1008,18 @@ func _minimum_root_next_counter(allocation_receipts: Dictionary, day_advance_rec
 
 func _document_before_counter(document: Dictionary, counter_start: int) -> Dictionary:
 	var prior := document.duplicate()
-	for field in ["receipts", "allocation_receipts", "day_advance_allocation_receipts"]:
-		prior[field] = document[field].duplicate()
-	var receipts: Dictionary = prior.get("receipts", {})
-	for receipt_id in receipts.keys():
-		var receipt: Dictionary = receipts[receipt_id]
-		if int(receipt.get("counter", -1)) >= counter_start:
-			receipts.erase(receipt_id)
-	prior["next_counter"] = counter_start
-	var allocations: Dictionary = prior.get("allocation_receipts", {})
-	for allocation_key in allocations.keys():
-		var allocation: Dictionary = allocations[allocation_key]
-		if int(allocation.get("root_next_counter", -1)) >= counter_start:
-			allocations.erase(allocation_key)
-	var day_advances: Dictionary = prior.get("day_advance_allocation_receipts", {})
-	for day_key in day_advances.keys():
-		var day_advance: Dictionary = day_advances[day_key]
-		if int(day_advance.get("counter_start", -1)) >= counter_start:
-			day_advances.erase(day_key)
+	prior.next_counter = counter_start
+	const COUNTER_FIELDS := {"receipts": "counter", "allocation_receipts": "root_next_counter",
+		"day_advance_allocation_receipts": "counter_start"}
+	for field: String in COUNTER_FIELDS:
+		var counter_field: String = COUNTER_FIELDS[field]
+		var records: Dictionary = document[field]
+		var retained := records
+		for key: String in records:
+			if int(records[key].get(counter_field, -1)) < counter_start: continue
+			if is_same(retained, records): retained = records.duplicate()
+			retained.erase(key)
+		prior[field] = retained
 	return prior
 
 

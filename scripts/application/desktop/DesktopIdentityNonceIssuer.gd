@@ -134,7 +134,7 @@ func derive_child(request: Dictionary) -> Dictionary:
 		"parent_receipt_id": str(request["parent_receipt_id"]),
 		"child_kind": child_kind,
 		"ordinal": int(request["ordinal"]),
-		"source_ids": (request["source_ids"] as Array).duplicate(),
+		"source_ids": request["source_ids"],
 		"child_id": str(derived["value"]),
 	}
 	provenance.source_ids.make_read_only()

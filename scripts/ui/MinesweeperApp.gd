@@ -12,7 +12,10 @@ const PREFERENCE_KEYS := ["preferences.accessibility.font_style","preferences.ac
 
 var _scene_presentation := false
 var panel: Control
-var last_result: Dictionary = {"ok":false,"code":&"minesweeper_unconfigured"}
+var last_result: Dictionary = {"ok":false,"code":&"minesweeper_unconfigured"}:
+	set(value):
+		value.make_read_only()
+		last_result = value
 var _port: Object
 var _localization: Object
 var _profile: Object
@@ -165,7 +168,7 @@ func refresh_view() -> Dictionary:
 	if _port == null or not panel.refresh(): return _fail(&"minesweeper_presentation_unavailable")
 	last_result = {"ok":true}
 	_update_home()
-	return last_result.duplicate()
+	return last_result
 
 func prepare_show_window() -> Dictionary:
 	if _show_prepared: return {"ok":true}
@@ -196,7 +199,7 @@ func _foreground(foreground: bool) -> Dictionary:
 	if not result.get("ok",false): return _fail(&"minesweeper_foreground_refused")
 	if not result.get("value") is Dictionary or not panel.has_valid_presentation(): return _fail(&"minesweeper_presentation_unavailable")
 	last_result = {"ok":true}
-	return last_result.duplicate()
+	return last_result
 
 func show_window() -> void:
 	if not prepare_show_window().get("ok",false): return
@@ -311,4 +314,4 @@ func _on_failure(code: StringName) -> void:
 
 func _fail(code: StringName) -> Dictionary:
 	_on_failure(code)
-	return last_result.duplicate()
+	return last_result

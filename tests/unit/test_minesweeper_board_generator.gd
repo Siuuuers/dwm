@@ -137,8 +137,9 @@ func test_preparation_state_make_matches_kernel_begin() -> void:
 	var begun: Dictionary = KERNEL.begin(kernel_spec, 12, KERNEL.MODE_CANDIDATE_SEARCH, placement, debug, explosion)
 	assert_eq(made, begun)
 	var preparation: Dictionary = made.value.preparation
-	preparation.spec.capability_ids.clear()
-	preparation.debug_rng_state.clear()
+	assert_same(preparation.spec, kernel_spec)
+	assert_true(preparation.spec.capability_ids.is_read_only())
+	assert_true(preparation.debug_rng_state.is_read_only())
 	assert_eq(kernel_spec.capability_ids, ["first_cell_safe"])
 	assert_false(debug.is_empty())
 
@@ -233,9 +234,15 @@ func test_begin_debug_and_run_debug_slice_reach_certified_against_the_real_begin
 		assert_true(stepped.get("ok", false), JSON.stringify(stepped))
 		var previous := preparation
 		preparation = (stepped["value"] as Dictionary)["preparation"]
-		for field: String in ["spec", "placement_rng_state", "debug_rng_state", "explosion_rng_state"]:
-			assert_false(is_same(preparation[field], previous[field]), field)
-		assert_false(is_same(preparation.spec.capability_ids, previous.spec.capability_ids))
+		assert_same(preparation.spec, previous.spec)
+		assert_same(preparation.debug_rng_state, previous.debug_rng_state)
+		assert_true(preparation.spec.capability_ids.is_read_only())
+		assert_true(preparation.debug_rng_state.is_read_only())
+		assert_true(preparation.placement_rng_state.is_read_only())
+		if preparation.status == KERNEL.STATUS_SEARCHING:
+			assert_same(preparation.explosion_rng_state, previous.explosion_rng_state)
+		else:
+			assert_gt(preparation.explosion_rng_state.draw_count, previous.explosion_rng_state.draw_count)
 		assert_eq(int(preparation["forced_cell"]), forced_cell, "forced_cell must never drift")
 		slices += 1
 	assert_eq(preparation["status"], KERNEL.STATUS_CERTIFIED)

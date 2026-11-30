@@ -172,17 +172,13 @@ func configure_scene_issuer(issuer: Object) -> Dictionary:
 	return {"ok": true}
 
 static func validate_scene(data: Dictionary, issuer: Object) -> Dictionary:
-	var keys := data.keys()
-	keys.sort()
-	var expected := SCENE_LIFECYCLE_KEYS.duplicate()
-	if data.has("scene_assignment"): expected.append("scene_assignment")
+	var expected_size := SCENE_LIFECYCLE_KEYS.size() + int(data.has("scene_assignment"))
 	if data.has("completed_registration_sha256"):
 		if data.get("state") != "COMPLETED" \
 				or not SCENE_EVENT_CONTRACT._hash(data.completed_registration_sha256):
 			return _fail(&"invalid_scene_lifecycle", "completion registration requires ordinary completed passage")
-		expected.append("completed_registration_sha256")
-	expected.sort()
-	if keys != expected or typeof(data.get("run_id")) != TYPE_STRING or data.run_id.is_empty() \
+		expected_size += 1
+	if data.size() != expected_size or not data.has_all(SCENE_LIFECYCLE_KEYS) or typeof(data.get("run_id")) != TYPE_STRING or data.run_id.is_empty() \
 			or typeof(data.get("state")) != TYPE_STRING or data.state not in ["PLAYING", "COMPLETED"]:
 		return _fail(&"invalid_scene_lifecycle", "")
 	var identity_error := _validate_desktop_identity(data)

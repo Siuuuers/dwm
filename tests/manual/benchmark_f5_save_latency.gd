@@ -61,7 +61,6 @@ func test_rendered_f5_latency() -> void:
 	if started.get("code") != &"scene_activation_pending": return
 	if not _ok(await fixture.await_activation()): return
 	if not _ok(fixture.game.configure_desktop_snapshot_provider(_capture_desktop_inputs)): return
-	fixture.pause._services["backup_capture"] = Callable(self, "_capture_scene_inputs")
 	if not _ok(fixture.manager.configure_backup_capture_provider(
 		Callable(fixture.pause, "capture_backup_checkpoint_inputs"),
 		Callable(fixture.pause, "can_save_backup"))): return

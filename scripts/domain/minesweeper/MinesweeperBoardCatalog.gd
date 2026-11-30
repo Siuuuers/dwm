@@ -16,11 +16,11 @@ static func lookup(host: String, difficulty: String = "") -> Dictionary:
 	if host == "desktop_app":
 		if not _DESKTOP.has(difficulty):
 			return _fail(&"unknown_minesweeper_difficulty")
-		return _ok((_DESKTOP[difficulty] as Dictionary).duplicate())
+		return _ok(_DESKTOP[difficulty])
 	if _FIXED.has(host):
 		if not difficulty.is_empty():
 			return _fail(&"minesweeper_difficulty_not_selectable")
-		return _ok((_FIXED[host] as Dictionary).duplicate())
+		return _ok(_FIXED[host])
 	return _fail(&"unknown_minesweeper_host")
 
 

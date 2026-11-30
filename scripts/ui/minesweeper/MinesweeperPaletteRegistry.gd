@@ -233,14 +233,14 @@ const TUPLES := {
 static func resolve(palette: StringName, high_contrast: bool, colour_preset: String) -> Dictionary:
 	var contrast := "high" if high_contrast else "standard"
 	var key := "%s/%s/%s" % [String(palette), contrast, colour_preset]
-	if not TUPLES.has(key):
-		return {}
-	return TUPLES[key].duplicate()
+	return TUPLES.get(key, {})
 
 
 static func resolve_tinted(palette: StringName, high_contrast: bool, colour_preset: String, day: int) -> Dictionary:
 	var roles := resolve(palette, high_contrast, colour_preset)
 	if roles.is_empty() or day not in range(1, 8): return {}
+	if day == 1 or high_contrast: return roles
+	roles = roles.duplicate()
 	var room := WEEK_TINT.apply({
 		"habitat": roles[&"habitat"], "face": roles[&"controlled_face"],
 		"paper": roles[&"paper"], "structure": roles[&"paper_structure"],

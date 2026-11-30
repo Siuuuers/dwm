@@ -343,15 +343,12 @@ func test_spliced_normalization_preserves_validation_and_refusal_results() -> vo
 			"wrong_journal_type": document.recovery_journal = 3
 		var before := _canonical_text(document)
 		var baseline: Dictionary = DOCUMENT_SCHEMA.validate_outgoing(
-			wired.port._normalize_json_string_types(document), proofs)
+			_as_json_string_types(document), proofs)
 		var candidate_result: Dictionary = DOCUMENT_SCHEMA.validate_outgoing(
-			wired.port._normalize_outgoing_document(document, true), proofs)
+			wired.port._normalize_json_string_types(document), proofs)
 		assert_true(preload("res://scripts/validation/CanonicalJsonWriter.gd")._deep_same(
 			candidate_result, _as_json_string_types(baseline)), "same exact normalized result/refusal: " + fault)
 		assert_eq(_canonical_text(document), before, "normalization never edits caller: " + fault)
-		assert_true(preload("res://scripts/validation/CanonicalJsonWriter.gd")._deep_same(
-			wired.port._normalize_outgoing_document(document, false),
-			wired.port._normalize_json_string_types(document)), "cold path is unchanged: " + fault)
 
 
 func test_storage_rollback_failure_retains_sparse_owner_diagnostic() -> void:

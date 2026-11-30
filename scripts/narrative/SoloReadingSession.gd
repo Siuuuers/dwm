@@ -191,8 +191,7 @@ func _fork_scene_transition(plan: Dictionary) -> Dictionary:
 		var published: Dictionary = sibling.ledger.publish_caption(command_id, row.publication_id,
 			row.beat, row.occurrence_id)
 		if not published.ok: return published
-	var reading := TRAVERSAL._scene_projection(plan, "destination")
-	reading.ledger.entry_contexts = sibling.ledger._entry_contexts.duplicate()
+	var reading := TRAVERSAL._scene_projection(plan, "destination", sibling.ledger.snapshot())
 	READ_ONLY.freeze(reading)
 	sibling.scene_index = reading.program_index
 	sibling.boundary = reading.boundary
@@ -698,7 +697,8 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 		if _scene_text.has(row.line_id): row.text = _scene_text[row.line_id]
 		if row.line_id == tail.beat.line_id: row.publication_id = tail.publication_id
 		if _scene_thought_ids.has(row.line_id): row["self_talk"] = true
-	return {"ok": true, "value": {"captions": rows, "frontier": frontier.duplicate(),
+	frontier.make_read_only()
+	return {"ok": true, "value": {"captions": rows, "frontier": frontier,
 		"session_id": command_id, "occurrence_id": scene_occurrence}}
 
 func _history_programme(entry_id: String) -> Dictionary:
@@ -1018,7 +1018,7 @@ func prepare_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:
 		if lines[ordinal].line_id == frontier.line_id: index = ordinal
 	if index < 0: return _fail(&"reading_frontier_invalid")
 	var retained := ledger.snapshot()
-	var source_frontier := frontier.duplicate()
+	frontier.make_read_only()
 	var candidate := ledger.fork_legacy_checkpoint()
 	var traversed: Array = []
 	var destination := {"kind": "completion", "caption": null}
@@ -1036,7 +1036,7 @@ func prepare_next(frontier: Dictionary, is_witnessed: Callable) -> Dictionary:
 			break
 		traversed.append(row)
 	var plan := {"entry_id": latest_entry, "catalogue_fingerprint": fingerprint,
-		"source_ledger": retained, "source_frontier": source_frontier,
+		"source_ledger": retained, "source_frontier": frontier,
 		"traversed_captions": traversed, "destination": destination}
 	var checked := TRAVERSAL.encode_plan(plan, 1)
 	return {"ok": true, "value": plan} if checked.ok else checked
@@ -1052,7 +1052,8 @@ func project(frontier: Dictionary) -> Dictionary:
 			if line.line_id == row.beat.line_id:
 				rows.append({"publication_id": row.publication_id, "beat_id": row.beat.beat_id,
 					"line_id": line.line_id, "entry_id": row.beat.owning_entry_id, "text": line.text})
-	return {"ok": true, "value": {"captions": rows, "frontier": frontier.duplicate(), "session_id": command_id}}
+	frontier.make_read_only()
+	return {"ok": true, "value": {"captions": rows, "frontier": frontier, "session_id": command_id}}
 
 func entry_program(entry_id: String, context: Dictionary = {}) -> Dictionary:
 	if family == "scene":

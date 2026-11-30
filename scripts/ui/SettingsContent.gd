@@ -149,6 +149,7 @@ func _ready() -> void:
 		var application := get_node_or_null("/root/ApplicationBootstrap")
 		_services["profile_reset_admission"] = Callable(application, "is_profile_reset_admitted") if application != null else Callable()
 	_build_content()
+	_wrapped.make_read_only()
 	refresh_labels()
 	_controller = CONTROLLER.new()
 	_controller.bind(self, _services)
@@ -634,7 +635,7 @@ func get_category_ids() -> Array:
 
 
 func wrapping_labels() -> Array[Label]:
-	return _wrapped.duplicate()
+	return _wrapped
 
 
 func test_status(kind: String) -> String:

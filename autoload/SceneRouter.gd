@@ -42,7 +42,7 @@ func begin_scene_publication_hold(operation_id: String) -> Dictionary:
 				or current.get_instance_id() != _restore_publication_source_id \
 				or not _scene_pause_restore_validator.is_valid():
 			return _startup_failure("restore_publication_busy")
-		var retained := _restore_publication_handle.duplicate()
+		var retained := _restore_publication_handle
 		var suspended: Dictionary = _scene_pause_restore_validator.call(retained)
 		if not suspended.get("ok", false): return suspended
 		if retained != _restore_publication_handle or get_tree().current_scene != current:
@@ -227,7 +227,8 @@ func begin_restore_publication_hold(handle: Dictionary) -> Dictionary:
 	if is_restore_publication_held() or _startup_hold_active or _return_title_publishing \
 			or get_tree().current_scene == null or handle.is_empty():
 		return _startup_failure("restore_publication_busy")
-	_restore_publication_handle = handle.duplicate()
+	handle.make_read_only()
+	_restore_publication_handle = handle
 	_restore_publication_source_id = get_tree().current_scene.get_instance_id()
 	_restore_publication_published = false
 	_restore_publication_scene_id = ""
@@ -241,7 +242,7 @@ func cancel_restore_publication_hold(handle: Dictionary) -> Dictionary:
 		var current := get_tree().current_scene
 		if (current == null and _restore_publication_source_id == 0) \
 				or (current != null and current.get_instance_id() == _restore_publication_source_id):
-			_restore_publication_handle.clear()
+			_restore_publication_handle = {}
 			_restore_publication_scene_id = ""
 			_restore_publication_source_id = 0
 			return {"ok": true}
@@ -249,7 +250,7 @@ func cancel_restore_publication_hold(handle: Dictionary) -> Dictionary:
 			or get_tree().current_scene == null \
 			or get_tree().current_scene.get_instance_id() != _restore_publication_source_id:
 		return _startup_failure("stale_restore_publication_hold")
-	_restore_publication_handle.clear()
+	_restore_publication_handle = {}
 	_restore_publication_scene_id = ""
 	_restore_publication_source_id = 0
 	return {"ok": true}
@@ -279,7 +280,7 @@ func publish_restore_publication_hold(handle: Dictionary) -> Dictionary:
 func release_restore_publication_hold(handle: Dictionary) -> Dictionary:
 	if handle != _restore_publication_handle or not _restore_publication_published:
 		return _startup_failure("stale_restore_publication_hold")
-	_restore_publication_handle.clear()
+	_restore_publication_handle = {}
 	_restore_publication_scene_id = ""
 	_restore_publication_source_id = 0
 	_restore_publication_published = false

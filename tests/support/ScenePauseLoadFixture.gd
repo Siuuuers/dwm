@@ -58,7 +58,7 @@ func diagnostic_state() -> Dictionary:
 	result["native"] = _transient_state(runtime)
 	return result
 
-func setup_pause(scene_tree: SceneTree) -> Dictionary:
+func setup_pause(scene_tree: SceneTree, backup_capture: Callable = Callable()) -> Dictionary:
 	default_style_before = default_style_projection()
 	diagnostic_phase = "parent_setup"
 	var checked: Dictionary = await setup_connected(scene_tree)
@@ -98,7 +98,7 @@ func setup_pause(scene_tree: SceneTree) -> Dictionary:
 			return {"ok": false, "code": &"TEST.pause_inherited_style_not_retired"}
 	if runtime.Styles.has_active_layout_node():
 		return {"ok": false, "code": &"TEST.pause_inherited_style_still_active"}
-	checked = router.configure_pause_services({"game_state": game, "saves": manager,
+	checked = router.configure_pause_services({"backup_capture": backup_capture, "game_state": game, "saves": manager,
 		"bridge": bridge, "input": input_owner, "audio": audio_owner, "gate": gate,
 		"profile": profile, "localization": localization_owner,
 		"settings_services": {"tts": null, "window": null,

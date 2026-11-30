@@ -191,8 +191,6 @@ func advance_preparation(expected_revision: int) -> Dictionary:
 	if expected_revision != _revision or context.revision != _revision:
 		return _failure(&"stale_minesweeper_presentation", _projection)
 	if context.action == "none": return {"ok": true, "advanced": false}
-	context = context.duplicate()
-	if context.identity is Dictionary: context.identity = context.identity.duplicate()
 	var current := _read_owner(_difficulty)
 	var checked := _read_preparation_context()
 	if not current.ok or not checked.get("ok", false) or checked.value != context \
@@ -241,6 +239,8 @@ func _read_preparation_context() -> Dictionary:
 	if value.action not in ["none", "begin", "slice"] or not value.difficulty_id is String \
 			or not value.revision is int or (value.identity != null and not value.identity is Dictionary):
 		return {"ok": false}
+	if value.identity is Dictionary: value.identity.make_read_only()
+	value.make_read_only()
 	return result
 
 
@@ -248,7 +248,7 @@ func get_configuration(projection: Dictionary) -> Dictionary:
 	if _projection.is_empty() or projection != _projection:
 		return _failure(&"stale_minesweeper_presentation")
 	return _success({
-		"difficulty_enabled": _configuration.get("difficulty_enabled", []).duplicate(),
+		"difficulty_enabled": _configuration.get("difficulty_enabled", []),
 		"new_board_enabled": bool(_configuration.get("new_board_enabled", false)),
 	})
 
@@ -349,15 +349,13 @@ func _read_configuration(snapshot: Dictionary, difficulty: String) -> Dictionary
 			or not value.difficulty_enabled is Array or not value.new_board_enabled is bool \
 			or not value.settled_inspection is bool:
 		return {"ok": false}
-	var seen: Array[String] = []
 	for tier: Variant in value.difficulty_enabled:
-		if not tier is String or tier not in ["beginner", "intermediate", "expert"] or tier in seen:
+		if not tier is String or tier not in ["beginner", "intermediate", "expert"] or value.difficulty_enabled.count(tier) != 1:
 			return {"ok": false}
-		seen.append(tier)
-	var configuration := value.duplicate()
-	configuration.identity = snapshot.identity
-	configuration.difficulty_enabled = seen
-	return _success(configuration)
+	value.difficulty_enabled.make_read_only()
+	if value.identity is Dictionary: value.identity.make_read_only()
+	value.make_read_only()
+	return _success(value)
 
 
 func _settle_terminal(owner_view: Dictionary) -> Dictionary:
@@ -530,9 +528,10 @@ func _read_owner(difficulty: String, include_routine_context: bool = false) -> D
 		var derived := _derive_routine_context(snapshot, difficulty, configuration.value)
 		if not derived.get("ok", false): return {"ok": false}
 		routine_context = derived.value
+	if identity is Dictionary: identity.make_read_only()
 	return {"ok": true, "value": {
 		"difficulty": difficulty, "phase": str(snapshot.phase), "active_board_token": active_board_token,
-		"identity": identity.duplicate() if identity is Dictionary else null,
+		"identity": identity,
 		"revision": int(snapshot.revision), "projection": projected.value,
 		"terminal_foresight": terminal_foresight, "configuration": configuration.value,
 		"routine_context": routine_context,
@@ -550,7 +549,7 @@ func _derive_routine_context(snapshot: Dictionary, difficulty: String,
 		"foresight": metrics.value.foresight,
 		"no_flag": metrics.value.no_flag,
 		"configuration": {
-			"difficulty_enabled": configuration.get("difficulty_enabled", []).duplicate(),
+			"difficulty_enabled": configuration.get("difficulty_enabled", []),
 			"new_board_enabled": bool(configuration.get("new_board_enabled", false)),
 		},
 	})

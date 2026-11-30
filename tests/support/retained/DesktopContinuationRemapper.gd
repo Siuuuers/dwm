@@ -713,12 +713,23 @@ static func _rebuild_day7_terminal_record(record: Dictionary, root: Dictionary, 
 
 
 
+static func _remap_desktop_identity(identity: Dictionary, bundle: Dictionary) -> Dictionary:
+	var source := _IDENTITY.validate(identity)
+	if not source.ok: return source
+	var remapped := {
+		"run_id": identity.run_id, "app_round_ordinal": identity.app_round_ordinal,
+		"branch_id": str(bundle.branch_id), "desktop_timeline_generation": int(bundle.desktop_timeline_generation),
+		"causal_day_instance": str(bundle.causal_day_instance),
+	}
+	var checked := _IDENTITY.validate(remapped)
+	return {"ok": true, "value": {"identity": remapped}} if checked.ok else checked
+
+
 static func _remap_board(board: Dictionary, bundle: Dictionary, transaction_remap: Dictionary) -> Dictionary:
 	var identity: Variant = board.get("identity")
 	var new_identity: Dictionary = {}
 	if typeof(identity) == TYPE_DICTIONARY and not (identity as Dictionary).is_empty():
-		var remapped_identity := _IDENTITY.remap(identity, str(bundle["branch_id"]),
-			int(bundle["desktop_timeline_generation"]), str(bundle["causal_day_instance"]))
+		var remapped_identity := _remap_desktop_identity(identity, bundle)
 		if not remapped_identity.get("ok", false):
 			return remapped_identity
 		new_identity = (remapped_identity["value"] as Dictionary)["identity"]
@@ -1119,8 +1130,7 @@ static func _remap_warning_preimage(preimage: Dictionary, bundle: Dictionary) ->
 		data["causal_day_instance"] = str(bundle["causal_day_instance"])
 		var identity: Variant = data.get("board_identity")
 		if typeof(identity) == TYPE_DICTIONARY:
-			var remapped_identity := _IDENTITY.remap(identity as Dictionary, str(bundle["branch_id"]),
-				int(bundle["desktop_timeline_generation"]), str(bundle["causal_day_instance"]))
+			var remapped_identity := _remap_desktop_identity(identity, bundle)
 			if not remapped_identity.get("ok", false):
 				return remapped_identity
 			data["board_identity"] = (remapped_identity["value"] as Dictionary)["identity"]

@@ -141,11 +141,9 @@ func prepare_record_base_completion(receipt: Dictionary) -> Dictionary:
 		"causal_day_instance": str(receipt["causal_day_instance"]),
 	}
 	var state_after := _state_fields()
-	state_after.shop_ledger = _shop_ledger.duplicate()
-	var existing: Array = _shop_ledger.base_completion_receipts.duplicate()
-	state_after.shop_ledger.base_completion_receipts = existing
-	if not existing.has(normalized):
-		existing.append(normalized)
+	if not _shop_ledger.base_completion_receipts.has(normalized):
+		state_after.shop_ledger = _shop_ledger.duplicate()
+		state_after.shop_ledger.base_completion_receipts = _shop_ledger.base_completion_receipts + [normalized]
 	READ_ONLY.freeze(state_after)
 	return {"ok": true, "code": &"ok", "value": {"candidate": {
 		"kind": &"shop_ledger_base_completion", "state_after": state_after,
@@ -173,16 +171,10 @@ func prepare_record_supportz_purchase(transaction_id: String, causal_day_instanc
 func supportz_eligibility_state(causal_day_instance: String) -> Dictionary:
 	if causal_day_instance.strip_edges().is_empty():
 		return _fail(&"invalid_causal_day_instance", "causal_day_instance must be nonblank", {})
-	var projected: Array = []
-	for entry: Variant in (_shop_ledger["base_completion_receipts"] as Array):
-		var record: Dictionary = entry
-		projected.append({
-			"kind": str(record["kind"]), "app_round_ordinal": int(record["app_round_ordinal"]),
-			"causal_day_instance": str(record["causal_day_instance"]),
-		})
+	_shop_ledger.base_completion_receipts.make_read_only()
 	return {"ok": true, "code": &"ok", "value": {"state": {
 		"causal_day_instance": causal_day_instance,
-		"completion_receipts": projected,
+		"completion_receipts": _shop_ledger.base_completion_receipts,
 		"branch_purchase_count": int(_shop_ledger["supportz_branch_purchase_count"]),
 		"daily_purchase_done": str(_shop_ledger["supportz_last_purchase_causal_day_instance"]) == causal_day_instance,
 	}}, "receipt": {}}

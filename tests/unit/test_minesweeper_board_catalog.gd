@@ -50,9 +50,10 @@ func test_catalog_rejects_unknowns_and_fixed_host_difficulty_choices() -> void:
 		&"minesweeper_difficulty_not_selectable")
 
 
-func test_catalog_results_are_detached() -> void:
+func test_catalog_entries_are_immutable() -> void:
 	var first: Dictionary = CATALOG.lookup("desktop_app", "beginner").value
-	first.width = 99
+	assert_true(first.is_read_only())
+	assert_same(first, CATALOG.lookup("desktop_app", "beginner").value)
 	assert_eq(CATALOG.lookup("desktop_app", "beginner").value.width, 8)
 
 

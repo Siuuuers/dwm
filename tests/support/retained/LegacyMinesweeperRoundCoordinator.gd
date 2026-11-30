@@ -1,6 +1,5 @@
 extends "res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd"
 
-const _ROUND_CONTRACT := preload("res://scripts/domain/minesweeper/MinesweeperRoundContract.gd")
 const PERFORMANCE := preload("res://scripts/domain/minesweeper/BoardPerformance.gd")
 const _PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
 const _ACTION_RECEIPT := preload("res://tests/support/retained/DesktopActionReceipt.gd")
@@ -33,7 +32,6 @@ var _round_consequence_state_port: Object = null
 var _round_checkpoint_port: Object = null
 var _consequence_gate_token := ""
 var _round_completions: Dictionary = {}
-var _reward_port: Object = null
 var _source_checkpoint_capture := Callable()
 var _terminal_pre_input_board: Dictionary = {}
 var _round_pending_admission_requests: Dictionary = {}
@@ -49,15 +47,6 @@ func configure_source_checkpoint_capture(capture_inputs: Callable) -> Dictionary
 	if _source_checkpoint_capture.is_valid() and _source_checkpoint_capture != capture_inputs:
 		return _fail(&"source_checkpoint_capture_already_configured", "", {})
 	_source_checkpoint_capture = capture_inputs
-	return {"ok": true}
-
-
-func configure_reward_port(port: Object) -> Dictionary:
-	if port == null or not _has_all_methods(port, ["prepare_complete", "commit_desktop_completion", "publish_desktop_completion"]):
-		return _fail(&"invalid_reward_port", "", {})
-	if _reward_port != null and _reward_port != port:
-		return _fail(&"reward_port_already_configured", "", {})
-	_reward_port = port
 	return {"ok": true}
 
 
@@ -251,13 +240,6 @@ func commit_recovery_action(action_candidate: Dictionary, action_receipt: Dictio
 		profile_tick = _consequence_profile_phase(profile, "base_completion_prepare_us", profile_tick)
 		completion_candidate = recorded_completion.value.candidate
 
-	if not profile.is_empty(): profile["reward"] = action_candidate.has("reward")
-	if action_candidate.has("reward"):
-		if _reward_port == null: return _fail(&"reward_port_not_configured", "", {})
-		var applied: Dictionary = _reward_port.commit_desktop_completion(action_candidate.reward.prepared_candidate)
-		if not applied.get("ok", false): return applied
-	profile_tick = _consequence_profile_phase(profile, "reward_commit_us", profile_tick)
-
 	var board_committed: Dictionary = _board_state.commit((prepared_restore["value"] as Dictionary)["candidate"])
 	profile_tick = _consequence_profile_phase(profile, "board_commit_us", profile_tick)
 	if not board_committed.get("ok", false):
@@ -270,14 +252,7 @@ func commit_recovery_action(action_candidate: Dictionary, action_receipt: Dictio
 		if not ledger_committed.get("ok", false):
 			return ledger_committed
 
-	var committed := {"candidate_sha256": candidate_sha256, "receipt": receipt}
-	if action_candidate.has("reward"):
-		committed.reward_receipt = _ROUND_CONTRACT.copy_completion_receipt(action_candidate.reward.prepared_domain_receipt)
-		var events: Array[Dictionary] = []
-		for event: Dictionary in action_candidate.reward.domain_events:
-			events.append(event.duplicate())
-		committed.reward_events = events
-	_round_recovery_committed[transaction_id] = committed
+	_round_recovery_committed[transaction_id] = {"candidate_sha256": candidate_sha256, "receipt": receipt}
 	_consequence_profile_phase(profile, "receipt_and_cache_us", profile_tick)
 	return _consequence_profile_result(profile, {"ok": true})
 
@@ -303,12 +278,6 @@ func publish_recovery_action(publication: Dictionary) -> Dictionary:
 	})
 	if not recorded.get("ok", false):
 		return recorded
-	if bool(recorded.get("value", {}).get("first_delivery", false)):
-		var committed: Dictionary = _round_recovery_committed.get(str(receipt.transaction_id), {})
-		if committed.has("reward_receipt"):
-			var published: Dictionary = _reward_port.publish_desktop_completion(
-				committed.reward_receipt, committed.reward_events)
-			if not published.get("ok", false): return published
 	return {"ok": true, "code": &"ok", "value": {"published": true}, "receipt": receipt}
 
 
@@ -539,7 +508,7 @@ func _project_completion_board(identity: Dictionary, captured: Dictionary, outco
 
 
 func _build_round_action_receipt(transaction_id: String, transaction_issuer_receipt: Dictionary,
-		identity: Dictionary, paid_start_receipt: Dictionary, action_candidate_sha256: String, reward: Dictionary = {}) -> Dictionary:
+		identity: Dictionary, paid_start_receipt: Dictionary, action_candidate_sha256: String) -> Dictionary:
 	var facts: Dictionary = {}
 	var state_captured: Dictionary = _state_port.call(&"capture")
 	if state_captured.get("ok", false):
@@ -548,16 +517,6 @@ func _build_round_action_receipt(transaction_id: String, transaction_issuer_rece
 		"health": int(facts.get("health", 0)), "pressure": int(facts.get("pressure", 0)),
 		"carried_sequela": bool(facts.get("carried_sequela", false)),
 	}
-	var condition_after := condition.duplicate()
-	var unlock_receipt_ids: Array = []
-	if not reward.is_empty():
-		var stats: Dictionary = reward.prepared_candidate.gameplay.stats
-		condition_after.health = int(stats.health)
-		condition_after.pressure = int(stats.pressure)
-		unlock_receipt_ids = reward.prepared_domain_receipt.message_transaction_ids.duplicate()
-		var group_id: Variant = reward.prepared_domain_receipt.group_activation_transaction_id
-		if group_id != null: unlock_receipt_ids.append(str(group_id))
-		unlock_receipt_ids.sort()
 	var source_commit_receipt_id := str(paid_start_receipt.get("receipt_id", paid_start_receipt.get("checkpoint_id", "")))
 	var receipt := {
 		"schema_version": 1, "action_kind": "minesweeper_round", "run_id": str(identity["run_id"]),
@@ -566,8 +525,8 @@ func _build_round_action_receipt(transaction_id: String, transaction_issuer_rece
 		"transaction_id": transaction_id, "transaction_issuer_receipt": transaction_issuer_receipt,
 		"source_commit_receipt_id": source_commit_receipt_id,
 		"source_commit_receipt_provenance": paid_start_receipt.get("receipt_provenance", {}),
-		"condition_before": condition, "condition_after": condition_after,
-		"unlock_receipt_ids": unlock_receipt_ids,
+		"condition_before": condition, "condition_after": condition.duplicate(),
+		"unlock_receipt_ids": [],
 	}
 	var derived: Dictionary = _identity_issuer.call(&"derive_child", {
 		"child_kind": "desktop_action", "ordinal": 0,
@@ -748,17 +707,6 @@ func complete_round(request: Dictionary) -> Dictionary:
 		"transaction_id": transaction_id, "outcome": outcome, "identity": identity,
 		"board_projection": board_projection,
 	}
-	if _reward_port != null:
-		var reasons: Array = PERFORMANCE.perfect_reasons(live_board)
-		var reward_outcome: String = "perfect" if not reasons.is_empty() else outcome
-		var reward: Dictionary = _reward_port.prepare_complete({
-			"context": "app", "difficulty": str((captured.board.get("spec", {}) as Dictionary).get("difficulty_id", paid_start_receipt.get("difficulty_id", ""))),
-			"round_id": str(paid_start_receipt.get("receipt_id", "")),
-		}, {"outcome": reward_outcome, "perfect_reasons": reasons}, transaction_id)
-		if not reward.get("ok", false):
-			if acquired_fresh: release_recovery_lease()
-			return reward
-		action_candidate["reward"] = reward.value
 	profile_tick = _consequence_profile_phase(profile, "action_candidate_prepare_us", profile_tick)
 	var pre_terminal_board := _matching_pre_terminal_board(captured) if _source_checkpoint_capture.is_valid() else {}
 	if not profile.is_empty():
@@ -797,7 +745,7 @@ func complete_round(request: Dictionary) -> Dictionary:
 	var action_candidate_sha256 := _canonical_sha256(action_candidate)
 
 	var built_receipt := _build_round_action_receipt(transaction_id, request["transaction_issuer_receipt"],
-		identity, paid_start_receipt, action_candidate_sha256, action_candidate.get("reward", {}))
+		identity, paid_start_receipt, action_candidate_sha256)
 	profile_tick = _consequence_profile_phase(profile, "receipt_assembly_us", profile_tick)
 	if not built_receipt.get("ok", false):
 		if acquired_fresh:
@@ -1100,14 +1048,14 @@ func get_preparation_context() -> Dictionary:
 		return {"ok": true, "value": {"action": "none", "difficulty_id": _selected_difficulty(),
 			"identity": null, "revision": int(header.revision)}}
 	var difficulty: String = header.difficulty_id if header.has("difficulty_id") else _selected_difficulty()
-	var context := {"action": "none", "difficulty_id": difficulty, "identity": header.identity.duplicate() if header.has("identity") else null, "revision": int(header.revision)}
+	var context := {"action": "none", "difficulty_id": difficulty, "identity": header.get("identity"), "revision": int(header.revision)}
 	if not _guard(&"prepare_board").is_empty(): return {"ok": true, "value": context}
 	if _consequence_gate != null and not _consequence_gate.guard_external(&"prepare_board").get("ok", false):
 		return {"ok": true, "value": context}
 	if not _debug_pending.is_empty() and _debug_pending.source == _debug_source():
 		if _board_state.read_state() != _debug_pending.before: return _fail(&"debug_retry_source_changed", "", {})
 		context.action = _debug_pending.action
-		context.identity = _debug_pending.candidate.identity_after.duplicate()
+		context.identity = _debug_pending.candidate.identity_after
 		context.difficulty_id = _debug_pending.get("difficulty_id", difficulty)
 		return {"ok": true, "value": context}
 	if header.phase == "PREPARING":

@@ -171,7 +171,7 @@ func present(captions: Array) -> bool:
 			rows.append({"text": caption.text, "content_locale": caption.get("content_locale", close_button.language),
 				"secondary_text": caption.get("secondary_text", ""), "secondary_locale": caption.get("secondary_locale", "")})
 		else: return false
-	_captions.clear()
+	_captions = []
 	for child: Node in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -221,7 +221,7 @@ func set_interactive(enabled: bool) -> void:
 	_back_contact = ""
 	_touch_id = -1
 	_close_touch.clear()
-	_blocked_contacts = _input_owner.get_physical_contacts() if is_instance_valid(_input_owner) else {}
+	_blocked_contacts = _input_owner.get_physical_contacts().duplicate() if is_instance_valid(_input_owner) else {}
 	if is_instance_valid(close_button):
 		close_button.disabled = not enabled
 		close_button.set_pressed_no_signal(false)
@@ -235,11 +235,12 @@ func dismiss() -> void:
 	_active = false
 	set_interactive(false)
 	hide()
-	_captions.clear()
+	_captions = []
 	queue_accessibility_update()
 
 func get_captions() -> Array[String]:
-	return _captions.duplicate()
+	_captions.make_read_only()
+	return _captions
 
 func _is_admitted() -> bool:
 	return _active and _interactive and _foreground and _blocked_contacts.is_empty() and is_visible_in_tree() and _admission.is_valid() and _admission.call() == true

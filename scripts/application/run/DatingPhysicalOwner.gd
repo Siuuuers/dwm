@@ -19,7 +19,6 @@ var _admitted_command: Dictionary = {}
 var _attempt_gate: Object
 var _first_cell_index := -1
 var _pending_checkpoint: Dictionary = {}
-var _history_reference: Dictionary = {}
 var _scene_bundle: Dictionary = {}
 var _scene_authority: Object
 var _scene_fatal := false
@@ -86,14 +85,14 @@ func capture_reconciliation_state() -> Dictionary:
 		record = published.value
 	var backup := {"owner_id": get_instance_id(), "record": record,
 		"admitted_command": _admitted_command, "pending_checkpoint": _pending_checkpoint,
-		"first_reveal_cell": _scene_first_reveal_cell, "reference": _history_reference.duplicate()}
+		"first_reveal_cell": _scene_first_reveal_cell}
 	READ_ONLY.freeze(backup)
 	return _ok(backup)
 
 func rollback_reconciliation_silent(backup: Dictionary) -> Dictionary:
 	if backup.get("owner_id") != get_instance_id() or not backup.get("record") is Dictionary \
 			or not backup.get("admitted_command") is Dictionary or not backup.get("pending_checkpoint") is Dictionary \
-			or not backup.get("reference") is Dictionary or not backup.get("first_reveal_cell") is int:
+			or not backup.get("first_reveal_cell") is int:
 		return _fail(&"invalid_dating_reconciliation_backup")
 	for candidate: Dictionary in [backup.record, backup.pending_checkpoint]:
 		if not candidate.is_empty() and not _valid_record(candidate, {}):
@@ -102,7 +101,6 @@ func rollback_reconciliation_silent(backup: Dictionary) -> Dictionary:
 	_record = backup.record
 	_admitted_command = backup.admitted_command
 	_pending_checkpoint = backup.pending_checkpoint
-	_history_reference = backup.reference
 	_scene_first_reveal_cell = backup.first_reveal_cell
 	return _ok({})
 
@@ -117,7 +115,6 @@ func reconcile_restore_silent(_restored_snapshot: Dictionary) -> Dictionary:
 	_admitted_command = {}
 	_first_cell_index = -1
 	_scene_first_reveal_cell = -1
-	_history_reference = _game_state.route_context.get("dating_active_attempt_ref", {}).duplicate()
 	return _ok({})
 
 func flush_pending_attempt() -> Dictionary:
@@ -139,9 +136,10 @@ func flush_pending_attempt() -> Dictionary:
 	return _flush_scene_pending()
 
 func _store_scene_record() -> Dictionary:
-	_history_reference = {"attempt_id": _record.spec.board_token,
+	var reference := {"attempt_id": _record.spec.board_token,
 		"branch_id": str(_game_state.capture_attempt_identity().branch_id), "generation": 1}
-	_game_state.route_context["dating_active_attempt_ref"] = _history_reference.duplicate()
+	reference.make_read_only()
+	_game_state.route_context["dating_active_attempt_ref"] = reference
 	return _game_state.store_dating_challenge_state(_record)
 
 func _board_action(action: String, index: int, projected: Dictionary) -> Dictionary:
@@ -370,9 +368,8 @@ func _begin_scene(command: Dictionary) -> Dictionary:
 		if not stored.is_empty() and not _valid_record(stored, command):
 			return _fail(&"scene_challenge_record_conflict")
 		_record = stored
-		_history_reference = _game_state.route_context.get("dating_active_attempt_ref", {}).duplicate()
 		_scene_first_reveal_cell = -1
-	_admitted_command = command.merged({"context": command.context.duplicate()}, true)
+	_admitted_command = command
 	READ_ONLY.freeze(_admitted_command)
 	return _ok({"physical_token": _token(command.completion_transaction_id, command.command_sha256), "command_sha256": command.command_sha256})
 
@@ -459,7 +456,7 @@ func _scene_action(action: String, index: int, view: Dictionary) -> Dictionary:
 	if not prior.is_empty():
 		# Reducers replace the board, shell and preparation; only the enclosing maps are edited.
 		_record = prior.duplicate()
-		_record.envelope = prior.envelope.duplicate()
+		if prior.board == null: _record.envelope = prior.envelope.duplicate()
 	_first_cell_index = -1
 	var changed: Dictionary
 	if action == "start": changed = _scene_start()
@@ -477,7 +474,6 @@ func _scene_action(action: String, index: int, view: Dictionary) -> Dictionary:
 		_record = prior
 		_first_cell_index = -1
 		return changed if not changed.ok else _fail(&"scene_challenge_record_invalid")
-	if prior.is_empty(): _history_reference = {}
 	if _first_cell_index >= 0: _scene_first_reveal_cell = _first_cell_index
 	_first_cell_index = -1
 	return _scene_checkpoint()
@@ -536,7 +532,7 @@ func _scene_checkpoint() -> Dictionary:
 	var applied := _store_scene_record()
 	if not applied.ok: return applied
 	_scene_checkpoint_in_flight = true
-	var saved: Dictionary = _scene_authority.commit_scene_challenge_checkpoint(_record, _history_reference, _scene_lease)
+	var saved: Dictionary = _scene_authority.commit_scene_challenge_checkpoint(_record, _game_state.route_context.dating_active_attempt_ref, _scene_lease)
 	_scene_checkpoint_in_flight = false
 	if not saved.get("ok", false):
 		_retain_scene_failure_custody(saved)
@@ -588,7 +584,8 @@ func _close_scene_locked() -> Dictionary:
 		var applied := _store_scene_record()
 		if not applied.ok: return applied
 		_scene_checkpoint_in_flight = true
-		var source: Dictionary = _scene_authority.commit_scene_challenge_checkpoint(_record, _history_reference, _scene_lease)
+		var reference: Dictionary = _game_state.route_context.dating_active_attempt_ref
+		var source: Dictionary = _scene_authority.commit_scene_challenge_checkpoint(_record, reference, _scene_lease)
 		_scene_checkpoint_in_flight = false
 		if not source.get("ok", false):
 			_retain_scene_failure_custody(source)
@@ -600,7 +597,7 @@ func _close_scene_locked() -> Dictionary:
 		var hashed: Dictionary = CANONICAL.canonical_sha256(_record)
 		if not hashed.ok: return hashed
 		proof = {"run_id": str(_game_state.capture_attempt_identity().run_id), "slot_id": ATTEMPTS.semantic_slot(_record.context), "attempt_id": _record.spec.board_token,
-			"branch_id": _history_reference.branch_id, "generation": _history_reference.generation, "revision": _revision() + 1,
+			"branch_id": reference.branch_id, "generation": reference.generation, "revision": _revision() + 1,
 			"record_sha256": hashed.value.sha256, "publication": source.value.publication}
 		outcome = "unfinished" if _record.state == "in_progress" else str(_record.state)
 	var binding := _scene_story_binding()

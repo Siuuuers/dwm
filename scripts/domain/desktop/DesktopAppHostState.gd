@@ -37,7 +37,9 @@ func open_app(app_id: StringName, current_day: int, board_phase: StringName = &"
 func _open_workspace(app_id: StringName, board_phase: StringName, focus_target: NodePath) -> Dictionary:
 	var previous := _active_app_id
 	var was_cached := _cached_app_ids.has(app_id)
-	if not was_cached: _cached_app_ids.append(app_id)
+	if not was_cached:
+		if _cached_app_ids.is_read_only(): _cached_app_ids = _cached_app_ids.duplicate()
+		_cached_app_ids.append(app_id)
 	_active_app_id = app_id
 	return {"ok": true, "instantiate": not was_cached,
 		"hide_app_id": previous if previous != &"" else null, "show_app_id": app_id,
@@ -104,7 +106,8 @@ func get_state() -> Dictionary:
 	var state := {}
 	if not _scene_mode: state["current_day"] = _current_day
 	state["active_app_id"] = get_active_app_id()
-	state["cached_app_ids"] = _cached_app_ids.duplicate()
+	_cached_app_ids.make_read_only()
+	state["cached_app_ids"] = _cached_app_ids
 	return state
 
 
