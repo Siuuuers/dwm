@@ -295,12 +295,6 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		if not binding.ok: return binding
 		var reading := SCENE_READING.expanded_checkpoint_view(candidate.narrative_checkpoint)
 		if not reading.ok: return reading
-	if candidate.get("lifecycle") is Dictionary and candidate.lifecycle.get("state") == "COMPLETED" \
-			and not candidate.lifecycle.has("ending_plan") \
-			and not candidate.lifecycle.has("completed_registration_sha256") \
-			and candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
-		candidate = candidate.merged({"lifecycle": candidate.lifecycle.merged({
-			"completed_registration_sha256": candidate.scene.registration_sha256}, true)}, true)
 	var recovered_line := ""
 	if not trusted or candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
 		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint)
@@ -316,8 +310,12 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 				if scene.entry_id != reading.entry_id: scene.return_to = null
 			scene.registration_sha256 = reading.manifest_fingerprint
 			scene.entry_id = reading.entry_id
+		var saved_registration: Variant = candidate.scene.registration_sha256
 		candidate = candidate.merged({"scene": scene, "narrative_checkpoint": reading,
 			"content_version": reading.content_version}, true)
+		if candidate.lifecycle.state == "COMPLETED" and not candidate.lifecycle.has("completed_registration_sha256") \
+				and saved_registration != SCENE_MANIFEST.scene_registration_fingerprint():
+			candidate.lifecycle = candidate.lifecycle.merged({"completed_registration_sha256": saved_registration}, true)
 	var record: Dictionary = gameplay.route_context.get("active_dating_challenge", {})
 	if record.is_empty() and candidate.scene.get("active_challenge") is Dictionary \
 			and not candidate.scene.active_challenge.is_empty():

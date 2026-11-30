@@ -352,3 +352,5 @@ func test_restored_lifecycle_keeps_issued_continuation_sources_after_input_chang
 	assert_eq(retained.remap_receipt_provenance.source_ids, [original_source])
 	assert_true(retained.is_read_only())
 	assert_true(retained.remap_receipt_provenance.source_ids.is_read_only())
+	assert_true(lifecycle.commit_restore(lifecycle.to_dict()).ok)
+	assert_same(lifecycle.to_dict().restore_provenance, retained)

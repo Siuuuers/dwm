@@ -594,7 +594,7 @@ func apply_hospital_recovery_and_advance_day() -> bool:
 	return true
 
 func capture_new_day_gameplay() -> Dictionary:
-	var gameplay := capture_run_gameplay().duplicate()
+	var gameplay := _scene_gameplay_view(SCENE_GAMEPLAY_KEYS, true)
 	gameplay.stats = gameplay.stats.duplicate()
 	_reset_day_fields(gameplay)
 	return gameplay
@@ -943,20 +943,25 @@ func capture_run_lifecycle() -> Dictionary:
 	return _run_lifecycle.to_dict()
 
 
-func _scene_gameplay_view(keys: Array = SCENE_GAMEPLAY_KEYS) -> Dictionary:
+const _EMPTY_GAMEPLAY_MAP := {}
+
+func _scene_gameplay_view(keys: Array = SCENE_GAMEPLAY_KEYS, detach: bool = false) -> Dictionary:
 	var gameplay := {}
 	for key: String in keys:
-		gameplay[key] = _narrative_variables if key == "narrative_variables" else get(key)
+		var value: Variant = _narrative_variables if key == "narrative_variables" else get(key)
+		if detach and value is Dictionary and not value.is_read_only():
+			if value.is_empty():
+				value = _EMPTY_GAMEPLAY_MAP
+			else:
+				value = value.duplicate()
+				_READ_ONLY.freeze(value)
+		gameplay[key] = value
 	return gameplay
 
 
 func capture_run_gameplay() -> Dictionary:
-	var gameplay := _scene_gameplay_view()
-	for key: String in gameplay:
-		var value: Variant = gameplay[key]
-		if value is Dictionary and not value.is_read_only():
-			gameplay[key] = value.duplicate()
-	_READ_ONLY.freeze(gameplay)
+	var gameplay := _scene_gameplay_view(SCENE_GAMEPLAY_KEYS, true)
+	gameplay.make_read_only()
 	return gameplay
 
 
@@ -1455,17 +1460,17 @@ func _accept_scene_playable_event(event: Dictionary, digest: String, lease: Stri
 		return _scene_event_fatal(&"event_adoption_source_changed")
 	var receipt: Dictionary = material.receipt
 	var input: Dictionary = material.source_input
-	var route: Dictionary = input.gameplay.route_context.duplicate()
-	if scene_physical_consumed(route.get("active_dating_challenge", {}), input.gameplay.scene_challenge_outcomes):
+	if scene_physical_consumed(input.gameplay.route_context.get("active_dating_challenge", {}), input.gameplay.scene_challenge_outcomes):
+		var route := route_context.duplicate()
 		route.erase("active_dating_challenge")
 		route.erase("dating_active_attempt_ref")
+		route_context = route
 	_command_receipts = input.command_receipts.merged({receipt.transaction_id: receipt})
 	_READ_ONLY.freeze(_command_receipts)
 	_scene_snapshot_references = input.scene.merged({"active_challenge": {
 		"challenge_id": receipt.scene_event.semantic.payload.challenge_id,
 		"playable_command_id": receipt.transaction_id}}, true)
 	_READ_ONLY.freeze(_scene_snapshot_references)
-	route_context = route
 	return {"ok": true, "duplicate": false, "value": material.result}
 
 
@@ -2247,7 +2252,7 @@ func _prepare_scene_day_renewal(trigger: Dictionary, target_id: String, registra
 	var next_board: Dictionary = source.board.merged({"phase": "NONE", "settled_inspection": false,
 		"round_paid": false, "revision": int(source.board.revision) + 1,
 		"identity": null, "candidate": null, "board": null, "settlement": null}, true)
-	var desktop := source.merged({"board": next_board, "consequence": source.consequence.duplicate()}, true)
+	var desktop := {"board": next_board, "consequence": source.consequence.duplicate()}
 	var lifecycle: Dictionary = before.lifecycle.duplicate()
 	var identity: Dictionary = _run_lifecycle.get_desktop_identity_context()
 	var derived: Dictionary = _identity_issuer.derive_child(_SCENE_EVENT.scene_day_renewal_request(trigger, identity))
@@ -2321,11 +2326,8 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 		if trigger.scene_event.result.kind == "contact_entry_accepted":
 			var contact_id: String = trigger.scene_event.semantic.payload.contact_event_id
 			var contact: Dictionary = tables.value.contacts[contact_id]
-			var parent: Dictionary = candidate.scene.duplicate()
-			parent.erase("registration_sha256")
-			parent.erase("return_to")
-			parent.erase("presentation")
-			parent.erase("music_plan_id")
+			var parent := {"active_occurrence_id": candidate.scene.active_occurrence_id, "entry_id": candidate.scene.entry_id,
+				"notification": candidate.scene.notification, "active_challenge": candidate.scene.active_challenge}
 			next_scene.return_to = {"parent": parent, "target_id": contact.return_target_id, "contact_event_id": contact_id}
 	if _scene_snapshot_references.has("music_plan_id"):
 		next_scene["music_plan_id"] = _scene_snapshot_references.music_plan_id
