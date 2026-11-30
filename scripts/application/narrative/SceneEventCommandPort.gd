@@ -30,13 +30,14 @@ func dispatch(envelope: Variant) -> Dictionary:
 	var lease: String = acquired.value.token
 	var event: Dictionary = envelope
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(event)
-	var result: Dictionary = _dispatch_owned(event, shaped.value.digest, lease)
+	var result: Dictionary = _dispatch_owned(event, shaped.value, lease)
 	var released: Dictionary = _gate.release(&"causal_transaction", lease)
 	if not released.get("ok", false): return released
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
 	return result
 
-func _dispatch_owned(event: Dictionary, digest: String, lease: String) -> Dictionary:
+func _dispatch_owned(event: Dictionary, inspection: Dictionary, lease: String) -> Dictionary:
+	var digest: String = inspection.digest
 	var raw: Variant = _owner.call(&"scene_event_context")
 	if not raw is Dictionary or not raw.get("ok", false) or not raw.get("value") is Dictionary:
 		return _fail(&"event_context_unavailable")
@@ -64,15 +65,12 @@ func _dispatch_owned(event: Dictionary, digest: String, lease: String) -> Dictio
 	else:
 		if not context.get("registrations") is Dictionary: return _fail(&"event_registration_invalid")
 		record = context.registrations.get(event.event_id)
-	var registered: Dictionary
 	if event.get("schema_version") == 2:
-		var installed := _installed_scene_registration()
-		if not installed.get("ok", false): return installed
-		if not is_same(record, installed.value) and not CONTRACT._equal(record, installed.value): return _fail(&"event_registration_mismatch")
-		registered = CONTRACT._inspect_scene_context(event, installed.value)
+		if not is_same(record, inspection.bundle) and not CONTRACT._equal(record, inspection.bundle):
+			return _fail(&"event_registration_mismatch")
 	else:
-		registered = CONTRACT.match_registration(event, record)
-	if not registered.get("ok", false): return registered
+		var registered := CONTRACT.match_registration(event, record)
+		if not registered.ok: return registered
 	if typeof(context.get("next_ordinal")) != TYPE_INT or context.next_ordinal != event.ordinal \
 			or context.get("predecessor") != event.predecessor:
 		return _fail(&"event_frontier_mismatch")
@@ -99,6 +97,8 @@ func _inspect_event(envelope: Variant) -> Dictionary:
 			and envelope.schema_version == 2:
 		var installed := _installed_scene_registration()
 		if not installed.get("ok", false): return installed
-		return CONTRACT.inspect_scene(envelope, installed.value)
+		var inspected := CONTRACT.inspect_scene(envelope, installed.value)
+		if inspected.ok: inspected.value.bundle = installed.value
+		return inspected
 	return CONTRACT.inspect(envelope)
 
