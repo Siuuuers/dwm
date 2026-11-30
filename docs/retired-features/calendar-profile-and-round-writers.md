@@ -14,3 +14,7 @@ The retirements change runtime producers. Existing save fields, historical Profi
 ### Calendar event dispatch
 
 Current playable Scenes issue version 2 events. The old calendar dispatcher and its live version 1 registration fixtures have been removed. The save reader still validates historical version 1 notification set and clear receipts, including their fingerprints and predecessor order. Twenty chained historical receipts rebuilt byte for byte in a comparison against the previous reader. The command-owner tests now exercise real version 2 registration, including retry and release of the mutation gate.
+
+### Superseded Run validators
+
+The current Run schema validates desktop board and consequence state through their Scene owners. Three private helpers for the previous command receipt, desktop, and narrative-variable formats had no callers in game code, tools, scenes, or tests. Removing those helpers and their two private receipt constants leaves the current admission and historical receipt paths intact. An empty narrative-variable dictionary also needs no registry lookup. A nonempty dictionary still loads the registry and checks each ID.
