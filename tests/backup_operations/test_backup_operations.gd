@@ -12,7 +12,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	fixture = FIXTURE.new()
-	if not _ok(await fixture.setup_pause(self), "current scene owners"):
+	if not _ok(await fixture.setup_pause(self, root.get_node("ApplicationBootstrap")._capture_paused_checkpoint_inputs), "current scene owners"):
 		_finish()
 		return
 	var manager: Node = fixture.manager
@@ -40,7 +40,6 @@ func _run() -> void:
 		return {"board": board.read_state(), "consequence": fixture.game._desktop_snapshot.consequence}), "live board capture"):
 		_finish()
 		return
-	fixture.pause._services.backup_capture = root.get_node("ApplicationBootstrap")._capture_paused_checkpoint_inputs
 	if not _ok(await fixture.pause.request_pause(), "pause current reading"):
 		_finish()
 		return
