@@ -485,7 +485,6 @@ static func _scene_completion_request_inspected(envelope: Dictionary, anchor: Di
 	return {"ok": true, "value": {"parent_receipt_id": envelope.issuer_receipt.receipt_id,
 		"child_kind": "scene_day_completion", "ordinal": 0, "source_ids": source_ids}}
 
-# Issuing a receipt publishes its event fields, reading anchor and result together.
 static func make_scene_receipt(envelope: Dictionary, anchor: Dictionary, result: Dictionary, bundle: Dictionary) -> Dictionary:
 	var context := _inspect_scene_context(envelope, bundle)
 	if not context.ok: return context

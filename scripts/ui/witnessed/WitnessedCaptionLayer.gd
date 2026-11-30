@@ -1587,7 +1587,6 @@ func _caption_at_distance(distance: int, current_text: String) -> String:
 	var index := _scrollback.size() - _review_offset - distance
 	if _review_offset == 0:
 		if current_text.is_empty():
-			# Before a live line appears, the window contains only the last two history rows.
 			if _dual_enabled or distance == 2: return ""
 			index -= 1
 		elif distance == 0:

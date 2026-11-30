@@ -120,7 +120,6 @@ static func build(
 static func validate_scene_new_run_candidate(document: Dictionary, allocation_candidate: Dictionary,
 		profile_material: Dictionary, bundle: Dictionary, issuer: Object,
 		acknowledged_checkpoint: Dictionary) -> Dictionary:
-	# NewRunMaterials has parsed strict JSON. Only the current bundle controls initial admission.
 	if not _has_current_document_keys(document) \
 			or typeof(document.schema_version) != TYPE_INT or document.schema_version != SCENE_DOCUMENT_VERSION \
 			or document.kind != "autosave" or document.slot_id != null \

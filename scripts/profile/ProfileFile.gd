@@ -1,5 +1,4 @@
 extends RefCounted
-## Disk schema 11 stores exact caption witnesses as rows. The in-memory Profile remains schema 10.
 
 const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
 const DISK_VERSION := 11
@@ -33,7 +32,7 @@ static func _encode_validated(profile: Dictionary) -> Dictionary:
 
 static func decode(raw: Dictionary) -> Dictionary:
 	if typeof(raw.get("schema_version")) != TYPE_INT or raw.schema_version != DISK_VERSION:
-		return {"ok": true, "value": raw} # The Profile schema validates legacy input.
+		return {"ok": true, "value": raw}
 	var packed: Variant = raw.get("witnessed_caption_variants")
 	if not packed is Dictionary or packed.size() != 2 or not packed.get("rows") is Array \
 			or packed.rows.is_empty() or not packed.get("sha256") is String:

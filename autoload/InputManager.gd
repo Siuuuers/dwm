@@ -89,7 +89,6 @@ func get_contact_generation() -> int:
 	return _contact_generation
 
 
-## Zero means released. Every new physical press receives a positive generation.
 func get_held_contact_generation(id: String) -> int:
 	return _physical_contacts.get(id, 0)
 

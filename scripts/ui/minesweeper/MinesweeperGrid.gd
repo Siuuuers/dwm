@@ -52,7 +52,6 @@ var _right_stick_direction: StringName = &""
 var _longpress_callback_active := false
 var _interaction_blocked := false
 var _input_owner: Object
-## After retirement, only mapped presses latch their own action.
 var _action_cutoff := 0
 var _toggle_contacts: Dictionary = {}
 var _new_board_contacts: Dictionary = {}

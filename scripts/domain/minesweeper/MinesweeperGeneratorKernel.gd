@@ -138,7 +138,6 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 
 	while operation_limit - operations_spent_this_call >= per_candidate_cost:
 		var mine_count: int = base_mine_count + extra_tier
-		# Every attempt starts with the same ordered pool; the last can consume it.
 		var last_attempt := operation_limit - operations_spent_this_call < per_candidate_cost * 2
 		var mine_indices := sample_mine_indices(pool if last_attempt else pool.duplicate(), mine_count, placement_rng)
 		mine_indices.sort()
