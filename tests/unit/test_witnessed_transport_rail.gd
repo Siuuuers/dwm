@@ -43,8 +43,10 @@ class Admission extends RefCounted:
 class InputOwner extends Node:
 	signal source_input_custody_changed
 	signal input_bindings_changed
-	func get_physical_contacts() -> Dictionary:
-		return {}
+	func get_contact_generation() -> int: return 0
+	func get_held_contact_generation(_id: String) -> int: return 0
+	func get_held_contact_count() -> int: return 0
+	func has_held_contact_through(_generation: int) -> bool: return false
 	func observe_physical_contact(_event: InputEvent) -> void:
 		pass
 	func get_physical_contact_id(_event: InputEvent) -> String:

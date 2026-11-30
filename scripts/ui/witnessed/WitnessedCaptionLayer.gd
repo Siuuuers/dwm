@@ -671,7 +671,7 @@ func _presented_line_admitted() -> bool:
 
 func _auto_timer_admitted() -> bool:
 	return _auto_button_admitted() and is_instance_valid(_reading_input_owner) \
-		and _reading_input_owner.get_physical_contacts().is_empty()
+		and _reading_input_owner.get_held_contact_count() == 0
 
 func _try_arm_auto() -> void:
 	if _auto_configured and auto_controller.is_auto_enabled() and not caption_text.revealing and _auto_timer_admitted():

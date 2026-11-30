@@ -52,6 +52,8 @@ var _right_stick_direction: StringName = &""
 var _longpress_callback_active := false
 var _interaction_blocked := false
 var _input_owner: Object
+## After retirement, only mapped presses latch their own action.
+var _action_cutoff := 0
 var _toggle_contacts: Dictionary = {}
 var _new_board_contacts: Dictionary = {}
 var _foreground_input := true
@@ -72,7 +74,7 @@ func _ready() -> void:
 
 static func accepts_input_owner(input_owner: Object) -> bool:
 	if not is_instance_valid(input_owner): return false
-	for method: String in ["get_physical_contacts","get_physical_contact_id","is_source_input_admitted"]:
+	for method: String in ["get_contact_generation","get_held_contact_generation","has_held_contact_through","get_physical_contact_id","is_source_input_admitted"]:
 		if not input_owner.has_method(method): return false
 	for event: String in ["input_bindings_changed","source_input_custody_changed"]:
 		if not input_owner.has_signal(event): return false
@@ -90,9 +92,9 @@ func configure_input(input_owner: Object) -> bool:
 
 func _retain_action_contacts() -> void:
 	if is_instance_valid(_input_owner):
-		var contacts: Dictionary = _input_owner.get_physical_contacts()
-		_toggle_contacts = contacts.duplicate()
-		_new_board_contacts = contacts.duplicate()
+		_action_cutoff = _input_owner.get_contact_generation()
+		_toggle_contacts.clear()
+		_new_board_contacts.clear()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: _foreground_input = false
@@ -395,17 +397,24 @@ func _handle_navigation(event: InputEvent) -> void:
 		if action != &"": cell_action_requested.emit(action,focused_index,projection.revision)
 		accept_event()
 
+func _record_action_contact(seen: Dictionary, contact: String, generation: int) -> bool:
+	var held_before: bool = _input_owner.has_held_contact_through(_action_cutoff)
+	for id: String in seen.keys():
+		if _input_owner.get_held_contact_generation(id) == seen[id]:
+			held_before = true
+		else:
+			seen.erase(id)
+	seen[contact] = generation
+	return held_before
+
 func _handle_toggle(event: InputEvent) -> bool:
 	if not (event is InputEventKey or event is InputEventJoypadButton) \
 			or not InputMap.has_action(TOGGLE_ACTION) or not event.is_action_pressed(TOGGLE_ACTION,false,true): return false
 	if not is_instance_valid(_input_owner): return true
-	var contacts: Dictionary = _input_owner.get_physical_contacts()
-	for held: String in _toggle_contacts.keys():
-		if contacts.get(held) != _toggle_contacts[held]: _toggle_contacts.erase(held)
 	var contact: String = _input_owner.get_physical_contact_id(event)
-	if contact.is_empty() or not contacts.has(contact): return true
-	var held_before := not _toggle_contacts.is_empty()
-	_toggle_contacts[contact] = contacts[contact]
+	var generation: int = _input_owner.get_held_contact_generation(contact)
+	if generation == 0: return true
+	var held_before := _record_action_contact(_toggle_contacts, contact, generation)
 	accept_event()
 	if held_before or not _foreground_input or not has_focus() or not is_visible_in_tree() or not can_process() \
 			or not _input_owner.is_source_input_admitted(): return true
@@ -420,13 +429,10 @@ func consume_new_board_input(event: InputEvent, settled: bool = false) -> bool:
 	if not is_instance_valid(_input_owner): return false
 	if _input_owner.has_method("observe_physical_contact"):
 		_input_owner.observe_physical_contact(event)
-	var contacts: Dictionary = _input_owner.get_physical_contacts()
-	for held: String in _new_board_contacts.keys():
-		if contacts.get(held) != _new_board_contacts[held]: _new_board_contacts.erase(held)
 	var contact: String = _input_owner.get_physical_contact_id(event)
-	if contact.is_empty() or not contacts.has(contact): return false
-	var held_before := not _new_board_contacts.is_empty()
-	_new_board_contacts[contact] = contacts[contact]
+	var generation: int = _input_owner.get_held_contact_generation(contact)
+	if generation == 0: return false
+	var held_before := _record_action_contact(_new_board_contacts, contact, generation)
 	if held_before or not _foreground_input or not is_visible_in_tree() or not can_process() \
 			or not _input_owner.is_source_input_admitted(): return false
 	if settled:

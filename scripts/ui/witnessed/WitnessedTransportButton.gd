@@ -9,8 +9,8 @@ const ACTION_SETTING := "dialogic/text/input_action"
 
 var _admission: Callable
 var _input_owner: Node
-var _contacts: Dictionary = {}
-var _blocked_contacts: Dictionary = {}
+var _observed_generation := 0
+var _blocked_through := 0
 var _candidate: Dictionary = {}:
 	set(value):
 		_candidate = value
@@ -31,7 +31,7 @@ func _ready() -> void:
 func bind_admission(admission: Callable, input_owner: Node) -> bool:
 	if not admission.is_valid() or admission.get_argument_count() != 0 \
 			or not is_instance_valid(input_owner): return false
-	for method: String in ["get_physical_contacts", "observe_physical_contact", "get_physical_contact_id", "is_source_input_admitted"]:
+	for method: String in ["get_contact_generation", "get_held_contact_generation", "get_held_contact_count", "has_held_contact_through", "observe_physical_contact", "get_physical_contact_id", "is_source_input_admitted"]:
 		if not input_owner.has_method(method): return false
 	for event: String in ["source_input_custody_changed", "input_bindings_changed"]:
 		if not input_owner.has_signal(event): return false
@@ -53,9 +53,9 @@ func retire_input() -> void:
 	_generation += 1
 	_retired_frame = Engine.get_process_frames()
 	if is_instance_valid(_input_owner):
-		_contacts = _input_owner.get_physical_contacts()
-		_blocked_contacts = _contacts
-		set_process(not _blocked_contacts.is_empty())
+		_observed_generation = _input_owner.get_contact_generation()
+		_blocked_through = _observed_generation if _input_owner.get_held_contact_count() > 0 else 0
+		set_process(_blocked_through > 0)
 	if is_inside_tree(): queue_accessibility_update()
 
 
@@ -77,11 +77,11 @@ func _notification(what: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _candidate.is_empty() and _blocked_contacts.is_empty():
+	if _candidate.is_empty() and _blocked_through == 0:
 		set_process(false)
 		return
 	if not is_instance_valid(_input_owner): return
-	if not _blocked_contacts.is_empty(): _check_blocked_contacts(_input_owner.get_physical_contacts())
+	if _blocked_through > 0: _check_blocked_contacts()
 	if not _candidate.is_empty() and not _admitted(): _candidate = {}
 
 
@@ -90,13 +90,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventAction: return
 	_input_owner.observe_physical_contact(event)
 	var id: String = _input_owner.get_physical_contact_id(event)
-	var current: Dictionary = _input_owner.get_physical_contacts()
-	if not _blocked_contacts.is_empty(): _check_blocked_contacts(current)
+	if _blocked_through > 0: _check_blocked_contacts()
 	_fresh_contact = ""
-	if not id.is_empty() and event.is_pressed() and current.get(id) != _contacts.get(id):
+	if not id.is_empty() and event.is_pressed() and _input_owner.get_held_contact_generation(id) > _observed_generation:
 		_fresh_contact = id
-	_contacts = current
-	if current.size() > 1:
+	_observed_generation = _input_owner.get_contact_generation()
+	if _input_owner.get_held_contact_count() > 1:
 		retire_input()
 		return
 	if event is InputEventScreenDrag:
@@ -152,14 +151,14 @@ func _handle_pointer(event: InputEvent) -> void:
 
 func _activate_candidate() -> void:
 	var admitted: bool = _candidate.get("generation", -1) == _generation and has_focus() and _admitted() \
-		and is_instance_valid(_input_owner) and _input_owner.get_physical_contacts().is_empty()
+		and is_instance_valid(_input_owner) and _input_owner.get_held_contact_count() == 0
 	_candidate = {}
 	if admitted: _activate()
 
 
 func _on_accessibility_click(_data: Variant, generation: int) -> void:
 	if generation != _generation or not _admitted() or not is_instance_valid(_input_owner) \
-			or not _input_owner.get_physical_contacts().is_empty(): return
+			or _input_owner.get_held_contact_count() > 0: return
 	_activate()
 
 
@@ -171,21 +170,18 @@ func _activate() -> void:
 func _admitted() -> bool:
 	return _bound and is_inside_tree() and not is_queued_for_deletion() and is_visible_in_tree() \
 		and not disabled and _foreground and not get_tree().paused \
-		and Engine.get_process_frames() != _retired_frame and _blocked_contacts.is_empty() \
+		and Engine.get_process_frames() != _retired_frame and _blocked_through == 0 \
 		and is_instance_valid(_input_owner) and _input_owner.is_source_input_admitted() \
 		and _admission.is_valid() and _admission.call() == true
 
 
 func _one_contact(id: String) -> bool:
 	if id.is_empty() or not is_instance_valid(_input_owner): return false
-	var current: Dictionary = _input_owner.get_physical_contacts()
-	return current.size() == 1 and current.has(id)
+	return _input_owner.get_held_contact_count() == 1 and _input_owner.get_held_contact_generation(id) > 0
 
 
-func _check_blocked_contacts(current: Dictionary) -> void:
-	for id: String in current:
-		if current[id] == _blocked_contacts.get(id): return
-	_blocked_contacts = {}
+func _check_blocked_contacts() -> void:
+	if not _input_owner.has_held_contact_through(_blocked_through): _blocked_through = 0
 
 
 func _cancel_moved_pointer(id: String, viewport_point: Vector2) -> void:

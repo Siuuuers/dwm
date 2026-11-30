@@ -103,7 +103,7 @@ func _run() -> void:
 	var observed_at := -1
 	while Time.get_ticks_msec() < deadline:
 		_max_physical_contacts = maxi(_max_physical_contacts,
-			(_input_owner.get_physical_contacts() as Dictionary).size())
+			_input_owner.get_held_contact_count())
 		if _tracker.navigations.size() > 1 or _tracker.acknowledgments.size() != 1:
 			_finish(false, "duplicate_or_mutated_outcome")
 			return
@@ -139,7 +139,7 @@ func _prove_test_root() -> bool:
 	return true
 
 func _snapshot(ok: bool, code: String) -> Dictionary:
-	var contacts: Dictionary = _input_owner.get_physical_contacts() if is_instance_valid(_input_owner) else {}
+	var contact_count: int = _input_owner.get_held_contact_count() if is_instance_valid(_input_owner) else 0
 	return {"schema_version": 1, "ok": ok, "code": code, "pid": _pid,
 		"window_title": _window_title, "expected_caption": EXPECTED_CAPTION,
 		"ready_path": _ready_path, "result_path": _result_path,
@@ -147,7 +147,7 @@ func _snapshot(ok: bool, code: String) -> Dictionary:
 		"accepted": is_instance_valid(_surface) and _surface._accepted,
 		"programmatic_pressed_rejected": _programmatic_pressed_rejected,
 		"acknowledgments": _tracker.acknowledgments.size(), "pressed_signals": _pressed_signals,
-		"navigations": _tracker.navigations.size(), "physical_contacts": contacts.size(),
+		"navigations": _tracker.navigations.size(), "physical_contacts": contact_count,
 		"max_physical_contacts": _max_physical_contacts, "ready_engine_frame": _ready_frame,
 		"engine_frame": Engine.get_process_frames()}
 

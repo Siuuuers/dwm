@@ -148,7 +148,7 @@ func _native_invoke() -> void:
 	await RenderingServer.frame_post_draw
 	print("READY " + JSON.stringify({"pid": pid, "window_title": title,
 		"control": control, "expected_caption": button.text if control == "Load" else control + ": " + button.text,
-		"activations": _activations, "physical_contacts": input_owner.get_physical_contacts().size(),
+		"activations": _activations, "physical_contacts": input_owner.get_held_contact_count(),
 		"profile_auto_enabled": auto_before, "programmatic_pressed_rejected": true,
 		"raw_pressed_inert": true,
 		"save_disabled": save_disabled, "next_disabled": next_disabled,
@@ -161,12 +161,12 @@ func _native_invoke() -> void:
 	var profile_ok: bool = control != "Auto" or (probe.profile_result.get("ok", false)
 		and not auto_before and auto_after)
 	var ok: bool = _activations == 1 and _pressed_signals == 0 \
-		and input_owner.get_physical_contacts().is_empty() and profile_ok \
+		and input_owner.get_held_contact_count() == 0 and profile_ok \
 		and (rail.get_node("Save") as Button).disabled \
 		and (rail.get_node("Next") as Button).disabled
 	print("RESULT " + JSON.stringify({"ok": ok, "activations": _activations,
 		"control": control, "pressed_signals": _pressed_signals,
-		"physical_contacts": input_owner.get_physical_contacts().size(),
+		"physical_contacts": input_owner.get_held_contact_count(),
 		"save_disabled": (rail.get_node("Save") as Button).disabled,
 		"next_disabled": (rail.get_node("Next") as Button).disabled,
 		"profile_auto_enabled_before": auto_before, "profile_auto_enabled_after": auto_after,

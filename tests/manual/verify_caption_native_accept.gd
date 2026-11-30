@@ -229,7 +229,7 @@ func _valid(event: int, revealing: bool, finished: int) -> bool:
 	return _runtime.current_event_idx == event and _caption.caption_text.revealing == revealing \
 		and _finished == finished and _ended == 0 and not _runtime.paused \
 		and _runtime.Inputs.input_block_timer.is_stopped() \
-		and root.get_node("InputManager").get_physical_contacts().is_empty() \
+		and root.get_node("InputManager").get_held_contact_count() == 0 \
 		and not paused and not Input.is_anything_pressed() and _caption.accept_input.is_source_admitted() \
 		and _elapsed_reveal_frozen()
 
@@ -248,7 +248,7 @@ func _state() -> Dictionary:
 		"retained_captions": projection.retained_captions.duplicate(), "scroll_offset": projection.scroll_offset,
 		"event_index": _runtime.current_event_idx, "revealing": _caption.caption_text.revealing,
 		"text": _caption.caption_text.get_parsed_text(), "finished": _finished, "ended": _ended,
-		"physical_contacts": root.get_node("InputManager").get_physical_contacts().size(),
+		"physical_contacts": root.get_node("InputManager").get_held_contact_count(),
 		"reveal_generation": _caption.caption_text.get_reveal_generation(),
 		"visible_characters": _caption.caption_text.visible_characters,
 		"total_characters": _caption.caption_text.get_total_character_count(),

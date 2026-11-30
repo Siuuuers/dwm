@@ -85,9 +85,30 @@ func is_source_input_admitted() -> bool:
 		and Engine.get_process_frames() != _resume_frame
 
 
-func get_physical_contacts() -> Dictionary:
-	_physical_contacts.make_read_only()
-	return _physical_contacts
+func get_contact_generation() -> int:
+	return _contact_generation
+
+
+## Zero means released. Every new physical press receives a positive generation.
+func get_held_contact_generation(id: String) -> int:
+	return _physical_contacts.get(id, 0)
+
+
+func get_held_contact_count() -> int:
+	return _physical_contacts.size()
+
+
+func has_held_contact_through(generation: int) -> bool:
+	for id: String in _physical_contacts:
+		if _physical_contacts[id] <= generation: return true
+	return false
+
+
+func get_held_touch_count() -> int:
+	var count := 0
+	for id: String in _physical_contacts:
+		if id.begins_with("touch:"): count += 1
+	return count
 
 
 func _input(event: InputEvent) -> void:
@@ -101,7 +122,6 @@ func observe_physical_contact(event: InputEvent) -> void:
 	if event.is_pressed():
 		if not _physical_contacts.has(contact):
 			if event is InputEventKey and event.echo: return
-			if _physical_contacts.is_read_only(): _physical_contacts = _physical_contacts.duplicate()
 			_contact_generation += 1
 			_physical_contacts[contact] = _contact_generation
 	else:
@@ -111,7 +131,6 @@ func observe_physical_contact(event: InputEvent) -> void:
 func _release_contact(contact: String) -> void:
 	if not _physical_contacts.has(contact): return
 	if _physical_contacts[contact] <= _resume_generation: _held_at_resume -= 1
-	if _physical_contacts.is_read_only(): _physical_contacts = _physical_contacts.duplicate()
 	_physical_contacts.erase(contact)
 
 

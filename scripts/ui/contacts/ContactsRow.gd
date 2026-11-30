@@ -12,7 +12,7 @@ const TOUCH_SLOP := 8.0
 var _input_owner: Node
 var _pointer: Control
 var _hold_timer: Timer
-var _touches: Dictionary = {}
+var _observed_generation := 0
 var _fresh_touch_id := ""
 var _touch: Dictionary = {}
 var _touch_inspecting := false
@@ -45,7 +45,7 @@ func _ready() -> void:
 func bind_input_custody(owner: Node) -> bool:
 	if owner == null or not owner.has_signal("source_input_custody_changed"):
 		return false
-	for method: String in ["get_physical_contacts", "observe_physical_contact", "get_physical_contact_id", "is_source_input_admitted"]:
+	for method: String in ["get_contact_generation", "get_held_contact_generation", "get_held_touch_count", "observe_physical_contact", "get_physical_contact_id", "is_source_input_admitted"]:
 		if not owner.has_method(method): return false
 	if _input_owner != null: return _input_owner == owner
 	_input_owner = owner
@@ -62,15 +62,7 @@ func _retain_contacts() -> void:
 	_cancel_touch()
 	_retired_frame = Engine.get_process_frames()
 	_fresh_touch_id = ""
-	_touches = _current_touches()
-
-
-func _current_touches() -> Dictionary:
-	var contacts := {}
-	if is_instance_valid(_input_owner):
-		for id: String in _input_owner.get_physical_contacts():
-			if id.begins_with("touch:"): contacts[id] = true
-	return contacts
+	_observed_generation = _input_owner.get_contact_generation() if is_instance_valid(_input_owner) else 0
 
 
 func _touch_admitted() -> bool:
@@ -115,11 +107,12 @@ func _input(event: InputEvent) -> void:
 	if not is_instance_valid(_input_owner): return
 	_input_owner.observe_physical_contact(event)
 	var id: String = _input_owner.get_physical_contact_id(event)
-	var fresh: bool = event.pressed and not _touches.has(id)
-	_touches = _current_touches()
-	if event.canceled or _touches.size() > 1:
+	var fresh: bool = event.pressed and _input_owner.get_held_contact_generation(id) > _observed_generation
+	_observed_generation = _input_owner.get_contact_generation()
+	var touch_count: int = _input_owner.get_held_touch_count()
+	if event.canceled or touch_count > 1:
 		_cancel_touch()
-	elif fresh and _touches.size() == 1 and _touch_admitted():
+	elif fresh and touch_count == 1 and _touch_admitted():
 		_fresh_touch_id = id
 	if not event.pressed and not _touch.is_empty() and _touch.id == id:
 		_hold_timer.stop()
@@ -150,7 +143,7 @@ func _pointer_input(event: InputEvent) -> void:
 
 
 func _inspect_touch() -> void:
-	if _touch.is_empty() or not _touch_admitted() or not has_focus() or _touches.size() != 1:
+	if _touch.is_empty() or not _touch_admitted() or not has_focus() or _input_owner.get_held_touch_count() != 1:
 		_cancel_touch()
 		return
 	var remaining := INSPECT_SECONDS - (Time.get_ticks_msec() - int(_touch.started)) / 1000.0

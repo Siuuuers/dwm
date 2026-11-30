@@ -54,21 +54,21 @@ func test_retirement_requires_exact_suspended_handle_and_dedicated_custody() -> 
 
 func test_held_contact_survives_retirement_until_release_and_next_frame() -> void:
 	_manager.observe_physical_contact(_contact(true))
-	var contacts: Dictionary = _manager.get_physical_contacts()
+	var id: String = _manager.get_physical_contact_id(_contact(true))
+	var generation: int = _manager.get_held_contact_generation(id)
 	assert_true(_manager.begin_suspend(HANDLE).ok)
 	var acquired: Dictionary = _gate.acquire(&"session_abandonment")
 	assert_true(acquired.ok)
 	if not acquired.ok: return
 	assert_true(_retire(HANDLE).ok)
-	assert_eq(_manager.get_physical_contacts(), contacts, "retirement must not fabricate a physical release")
+	assert_eq(_manager.get_held_contact_generation(id), generation, "retirement must not fabricate a physical release")
 	assert_false(_manager.is_source_input_admitted())
 	await get_tree().process_frame
 	assert_false(_manager.is_source_input_admitted(), "held Return cannot activate successor Title")
 	_manager.observe_physical_contact(_contact(false))
 	assert_true(_manager.is_source_input_admitted())
 	_manager.observe_physical_contact(_contact(true))
-	var next: Dictionary = _manager.get_physical_contacts()
-	assert_gt(int(next.values()[0]), int(contacts.values()[0]), "new contact keeps monotonically increasing identity")
+	assert_gt(_manager.get_held_contact_generation(id), generation, "new contact keeps monotonically increasing identity")
 	_manager.observe_physical_contact(_contact(false))
 
 func test_retry_does_not_requarantine_fresh_input_or_retire_new_pause() -> void:

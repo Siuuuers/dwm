@@ -57,8 +57,8 @@ var _status: Label
 var _input_owner: Node
 var _custody_bound := false
 var _pointer: Control
-var _contacts: Dictionary = {}
-var _blocked_contacts: Dictionary = {}
+var _observed_generation := 0
+var _blocked_through := 0
 var _candidate: Dictionary = {}
 var _fresh_contact := ""
 var _input_generation := 0
@@ -221,7 +221,7 @@ func _advance_auto(delta: float) -> void:
 	if not _presentation_receipts or not is_instance_valid(_reading_profile) or not _auto_enabled \
 			or not _auto_allowed or not _drawn or not _accepted or _busy or _retrying \
 			or _acknowledgment_pending or _navigation_requested or _advance_retry.is_valid(): return
-	if not _input_admitted() or not _input_owner.get_physical_contacts().is_empty(): return
+	if not _input_admitted() or _input_owner.get_held_contact_count() > 0: return
 	if not is_instance_valid(_current_body) or not _current_body.is_visible_in_tree() or not _beginning_is_visible(): return
 	if _auto_fresh_tick:
 		_auto_fresh_tick = false
@@ -370,7 +370,7 @@ func _acknowledge_drawn_card(receipt: Dictionary) -> void:
 
 func _on_accessibility_next(generation: int) -> void:
 	if not _custody_bound or generation != _input_generation or not _input_admitted(): return
-	if not _input_owner.get_physical_contacts().is_empty(): return
+	if _input_owner.get_held_contact_count() > 0: return
 	_input_activation = true
 	_on_next()
 	_input_activation = false
@@ -437,7 +437,7 @@ func _complete_advance_retry(retry: Callable, result: Variant) -> void:
 func _focus_next() -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(_next) \
 		or not _next.is_visible_in_tree() or _next.disabled: return
-	if _custody_bound and (not _input_admitted() or not _input_owner.get_physical_contacts().is_empty()):
+	if _custody_bound and (not _input_admitted() or _input_owner.get_held_contact_count() > 0):
 		_focus_pending = _next
 		return
 	_next.grab_focus()
@@ -470,7 +470,7 @@ func _redraw_current_body() -> void:
 
 func bind_input_custody(owner: Node) -> bool:
 	if not is_instance_valid(owner): return false
-	for method: String in ["get_physical_contacts", "observe_physical_contact", "get_physical_contact_id", "is_source_input_admitted"]:
+	for method: String in ["get_contact_generation", "get_held_contact_generation", "get_held_contact_count", "has_held_contact_through", "observe_physical_contact", "get_physical_contact_id", "is_source_input_admitted"]:
 		if not owner.has_method(method): return false
 	for event: String in ["source_input_custody_changed", "input_bindings_changed"]:
 		if not owner.has_signal(event): return false
@@ -491,14 +491,14 @@ func _retire_input() -> void:
 	if _custody_bound and is_instance_valid(_next): _next.set_generation(_input_generation)
 	_retired_frame = Engine.get_process_frames()
 	if is_instance_valid(_input_owner):
-		_contacts = _input_owner.get_physical_contacts()
-		_blocked_contacts = _contacts
+		_observed_generation = _input_owner.get_contact_generation()
+		_blocked_through = _observed_generation if _input_owner.get_held_contact_count() > 0 else 0
 
 func _input_admitted() -> bool:
 	return is_inside_tree() and not is_queued_for_deletion() and visible \
 		and _foreground and not get_tree().paused and is_instance_valid(_next) \
 		and _next.is_visible_in_tree() and not _next.disabled \
-		and Engine.get_process_frames() != _retired_frame and _blocked_contacts.is_empty() \
+		and Engine.get_process_frames() != _retired_frame and _blocked_through == 0 \
 		and is_instance_valid(_input_owner) and _input_owner.is_source_input_admitted()
 
 func _notification(what: int) -> void:
@@ -513,29 +513,26 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(_input_owner): return
-	if not _blocked_contacts.is_empty(): _check_blocked_contacts(_input_owner.get_physical_contacts())
-	if is_instance_valid(_focus_pending) and _input_admitted() and _input_owner.get_physical_contacts().is_empty():
+	if _blocked_through > 0: _check_blocked_contacts()
+	if is_instance_valid(_focus_pending) and _input_admitted() and _input_owner.get_held_contact_count() == 0:
 		var target := _focus_pending
 		_focus_pending = null
 		if target.is_visible_in_tree(): target.grab_focus()
 	_advance_auto(delta)
 
-func _check_blocked_contacts(current: Dictionary) -> void:
-	for id: String in current:
-		if current[id] == _blocked_contacts.get(id): return
-	_blocked_contacts = {}
+func _check_blocked_contacts() -> void:
+	if not _input_owner.has_held_contact_through(_blocked_through): _blocked_through = 0
 
 func _input(event: InputEvent) -> void:
 	if not is_instance_valid(_input_owner) or event.device == InputEvent.DEVICE_ID_EMULATION: return
 	_input_owner.observe_physical_contact(event)
 	var id: String = _input_owner.get_physical_contact_id(event)
-	var current: Dictionary = _input_owner.get_physical_contacts()
-	if not _blocked_contacts.is_empty(): _check_blocked_contacts(current)
+	if _blocked_through > 0: _check_blocked_contacts()
 	_fresh_contact = ""
-	if not id.is_empty() and event.is_pressed() and current.get(id) != _contacts.get(id):
+	if not id.is_empty() and event.is_pressed() and _input_owner.get_held_contact_generation(id) > _observed_generation:
 		_fresh_contact = id
-	_contacts = current
-	if current.size() > 1:
+	_observed_generation = _input_owner.get_contact_generation()
+	if _input_owner.get_held_contact_count() > 1:
 		_retire_input()
 		return
 	if event is InputEventScreenDrag or event is InputEventMouseMotion:

@@ -60,8 +60,8 @@ func bind_accessible_continue(control: Control) -> void:
 func is_accessibility_input_neutral() -> bool:
 	return _contacts.is_empty() and _page_contacts.is_empty() \
 		and not _await_initial_neutral and not Input.is_action_pressed(_action()) and not _page_is_held() \
-		and (not is_instance_valid(_input_custody) or not _input_custody.has_method("get_physical_contacts") \
-		or _input_custody.call("get_physical_contacts").is_empty())
+		and (not is_instance_valid(_input_custody) or not _input_custody.has_method("get_held_contact_count") \
+		or _input_custody.call("get_held_contact_count") == 0)
 
 func capture_accessibility_continue() -> Callable:
 	return capture_accessibility_accept(_focus_caption())
