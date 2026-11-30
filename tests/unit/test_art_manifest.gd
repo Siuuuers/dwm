@@ -69,32 +69,6 @@ func test_named_presentation_view_orders_and_positions_overlays_and_clears_them_
 	view.configure_entry("template.scene")
 	assert_eq(view._overlays.get_child_count(), 0, "legacy entry rendering cannot retain stale overlays")
 
-func test_entry_presentation_commands_clear_once_and_keep_ordered_idempotent_overlays() -> void:
-	assert_true(_script.call(&"reload_placements", PRESENTATION_FIXTURE))
-	var initial: Dictionary = _script.call(&"apply_entry_presentation", "unbound.entry", {})
-	assert_eq(initial, {"ok": true, "value": {"state": {}, "autosave": false}})
-	assert_false((_script.call(&"apply_entry_presentation", "template.entry.show", {}) as Dictionary).ok)
-	var entered: Dictionary = _script.call(&"apply_entry_presentation", "template.entry.checkpoint", {})
-	assert_true(entered.ok)
-	assert_true(entered.value.autosave)
-	var shown: Dictionary = _script.call(&"apply_entry_presentation", "template.entry.show", entered.value.state)
-	assert_true(shown.ok)
-	assert_false(shown.value.autosave)
-	assert_eq(shown.value.state.overlays, ["template.left", "template.right"])
-	assert_eq(entered.value.state.overlays, [], "live input is not mutated before publication")
-	var repeated: Dictionary = _script.call(&"apply_entry_presentation", "template.entry.show", shown.value.state)
-	assert_eq(repeated, shown, "showing active labels cannot duplicate or reorder them")
-	var removed: Dictionary = _script.call(&"apply_entry_presentation", "template.entry.remove", shown.value.state)
-	assert_eq(removed.value.state.overlays, ["template.right"])
-	assert_eq(_script.call(&"apply_entry_presentation", "template.entry.remove", removed.value.state), removed)
-	assert_eq(_script.call(&"apply_entry_presentation", "template.entry.checkpoint", shown.value.state), entered)
-	var carried: Dictionary = _script.call(&"apply_entry_presentation", "unbound.entry", shown.value.state)
-	assert_eq(carried, shown, "unbound entries carry presentation without Autosave")
-	assert_same(carried.value.state, shown.value.state)
-	var unchanged: Dictionary = _script.call(&"apply_presentation_commands", [], shown.value.state)
-	assert_same(unchanged.value.state, shown.value.state)
-
-
 func test_missing_presentation_references_use_the_persistent_content_error_boundary() -> void:
 	assert_true(_script.call(&"reload_placements", PRESENTATION_FIXTURE))
 	for request: Array in [["missing.checkpoint", []], ["template.checkpoint", ["missing.overlay"]]]:
@@ -104,25 +78,6 @@ func test_missing_presentation_references_use_the_persistent_content_error_bound
 		assert_true(str(result.message).contains(result.details.reference_id))
 	var malformed: Dictionary = _script.call(&"resolve_presentation", "template.checkpoint", [42])
 	assert_eq(malformed.code, &"presentation_overlay_invalid", "wrong saved types remain structural refusals")
-
-
-func test_malformed_requested_entry_commands_report_content_error_without_mutating_state() -> void:
-	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PRESENTATION_FIXTURE))
-	var prior := {"checkpoint_id": "template.checkpoint", "overlays": ["template.left"]}
-	for malformed: Variant in [42, {}, ["show"], [{"kind": "show"}],
-			[{"kind": "show", "id": 42}], [{"kind": "show", "id": ""}], [{"kind": "unknown", "id": "template.left"}]]:
-		catalog.presentation_entries["broken.entry"] = malformed
-		var file := FileAccess.open("user://malformed-presentation-commands.json", FileAccess.WRITE)
-		file.store_string(JSON.stringify(catalog))
-		file.close()
-		assert_true(_script.call(&"reload_placements", "user://malformed-presentation-commands.json"))
-		var result: Dictionary = _script.call(&"apply_entry_presentation", "broken.entry", prior)
-		assert_false(result.ok)
-		assert_eq(result.code, &"reading_content_error")
-		assert_eq(result.details.entry_id, "broken.entry")
-		assert_eq(prior, {"checkpoint_id": "template.checkpoint", "overlays": ["template.left"]})
-		assert_true((_script.call(&"apply_entry_presentation", "unbound.entry", prior) as Dictionary).ok,
-			"unused edited entries are not scanned on another arrival")
 
 
 func test_malformed_named_reference_containers_report_content_error() -> void:

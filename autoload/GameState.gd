@@ -1232,19 +1232,16 @@ func get_scene_presentation() -> Dictionary:
 
 func prepare_scene_new_run_snapshot_input(allocation_candidate: Dictionary, entry_id: String,
 		occurrence: String) -> Dictionary:
-	var presentation := _PRESENTATION_ART.apply_entry_presentation(entry_id, {})
-	if not presentation.ok: return presentation
 	var scene := {"registration_sha256": _SCENE_MANIFEST.scene_registration_fingerprint(),
 		"active_occurrence_id": occurrence, "entry_id": entry_id,
 		"notification": {}, "active_challenge": {}, "return_to": null}
-	if not presentation.value.state.is_empty(): scene["presentation"] = presentation.value.state
 	var registration := _SCENE_MANIFEST.scene_contract_tables()
 	if not registration.ok: return registration
 	var art_arrival := prepare_scene_presentation_arrival(scene, registration.bundle, "")
 	if not art_arrival.ok: return art_arrival
 	if not art_arrival.value.state.is_empty(): scene["presentation"] = art_arrival.value.state
 	if registration.bundle.get("audio_catalogue", {}).get("schema_version") == 3:
-		var arrival := prepare_scene_audio_arrival(scene, registration.bundle, "", not scene.get("presentation", {}).has("background"))
+		var arrival := prepare_scene_audio_arrival(scene, registration.bundle, "")
 		if not arrival.ok: return arrival
 		scene["music_plan_id"] = arrival.value.music_plan_id
 	var lifecycle := {"state": "PLAYING", "restore_provenance": null,
@@ -2089,16 +2086,14 @@ func prepare_scene_presentation_arrival(scene: Dictionary, bundle: Dictionary, l
 	if not selected.ok: return selected
 	var commands: Array = selected.value.get("presentation_commands", [])
 	var previous: Dictionary = scene.get("presentation", {})
-	if previous.is_empty() and not commands.is_empty(): previous = _PRESENTATION_ART.make_scene_presentation(scene.entry_id)
-	var resolved := _PRESENTATION_ART.apply_presentation_commands(commands, previous)
+	var resolved := _PRESENTATION_ART.apply_presentation_commands(commands, previous, scene.entry_id)
 	if resolved.ok: resolved.value["commands"] = commands
 	return resolved
 
 func apply_scene_presentation_commands(commands: Array) -> Dictionary:
 	if commands.is_empty(): return {"ok": true}
 	var previous: Dictionary = _scene_snapshot_references.get("presentation", {})
-	if previous.is_empty(): previous = _PRESENTATION_ART.make_scene_presentation(_scene_snapshot_references.entry_id)
-	var applied := _PRESENTATION_ART.apply_presentation_commands(commands, previous)
+	var applied := _PRESENTATION_ART.apply_presentation_commands(commands, previous, _scene_snapshot_references.entry_id)
 	if not applied.ok: return applied
 	_scene_snapshot_references = _scene_snapshot_references.merged({"presentation": applied.value.state}, true)
 	_scene_presentation_checkpoint_pending = _scene_presentation_checkpoint_pending or applied.value.autosave
@@ -2116,15 +2111,10 @@ func finish_scene_presentation_checkpoint() -> Dictionary:
 	if committed.ok: _scene_presentation_checkpoint_pending = false
 	return committed
 
-func prepare_scene_audio_arrival(scene: Dictionary, bundle: Dictionary, label: String,
-		reset_default: bool = false) -> Dictionary:
+func prepare_scene_audio_arrival(scene: Dictionary, bundle: Dictionary, label: String) -> Dictionary:
 	var audio_owner := preload("res://scripts/data/AudioManifest.gd")
 	var context: Dictionary
-	if reset_default and scene.has("presentation"):
-		var presentation := _PRESENTATION_ART.resolve_saved_presentation_view(scene.presentation)
-		if not presentation.ok: return presentation
-		context = audio_owner.make_named_presentation_context(bundle, presentation.value.audio_plan_id, scene.active_occurrence_id)
-	elif not reset_default and scene.has("music_plan_id"):
+	if scene.has("music_plan_id"):
 		context = audio_owner.make_named_presentation_context(bundle, scene.music_plan_id, scene.active_occurrence_id)
 	else:
 		context = audio_owner.make_scene_context(bundle, scene.entry_id, scene.active_occurrence_id)
@@ -2355,9 +2345,7 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 	if not day_plan.ok: return day_plan
 	var next_scene := {"registration_sha256": _SCENE_MANIFEST.scene_registration_fingerprint(),
 		"active_occurrence_id": "", "entry_id": target.entry_id, "notification": {}, "active_challenge": {}, "return_to": null}
-	var visual := _PRESENTATION_ART.apply_entry_presentation(target.entry_id, prior_input.scene.get("presentation", {}))
-	if not visual.ok: return visual
-	if not visual.value.state.is_empty(): next_scene["presentation"] = visual.value.state
+	if prior_input.scene.has("presentation"): next_scene["presentation"] = prior_input.scene.presentation
 	var physical: Dictionary = candidate.gameplay.route_context.get("active_dating_challenge", {})
 	if not physical.is_empty() and not scene_physical_consumed(physical, candidate.gameplay.scene_challenge_outcomes):
 		next_scene.active_challenge = prior_input.scene.active_challenge
@@ -2396,9 +2384,9 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 	_scene_entry_operation = {"lease": lease, "live_session": session.value,
 		"entry_id": next_scene.entry_id, "frame": frame.value, "binding": binding,
 		"prior_input": prior_input,
-		"recovery": not recovery_trigger.is_empty(), "named_autosave": visual.value.autosave or art_arrival.value.autosave}
+		"recovery": not recovery_trigger.is_empty(), "named_autosave": art_arrival.value.autosave}
 	if registration.bundle.get("audio_catalogue", {}).get("schema_version") == 3:
-		var arrival := prepare_scene_audio_arrival(next_scene, registration.bundle, target.label, visual.value.autosave and not next_scene.get("presentation", {}).has("background"))
+		var arrival := prepare_scene_audio_arrival(next_scene, registration.bundle, target.label)
 		if not arrival.ok: return arrival
 		next_scene["music_plan_id"] = arrival.value.music_plan_id
 		var audio := get_node_or_null("/root/AudioManager")
@@ -2408,16 +2396,10 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 		_scene_entry_operation["audio_plan"] = audio_plan.value
 		_scene_entry_operation["audio_cues"] = arrival.value.cues
 
-	elif registration.bundle.get("schema_version") == 3 and (visual.value.autosave or not next_scene.has("presentation")):
+	elif registration.bundle.get("schema_version") == 3 and not next_scene.has("presentation"):
 		var audio_owner := preload("res://scripts/data/AudioManifest.gd")
 		var audio := get_node_or_null("/root/AudioManager")
-		var selected: Dictionary
-		if next_scene.has("presentation"):
-			var resolved := _PRESENTATION_ART.resolve_saved_presentation_view(next_scene.presentation)
-			if not resolved.ok: return resolved
-			selected = audio_owner.make_named_presentation_context(registration.bundle, resolved.value.audio_plan_id, occurrence)
-		else:
-			selected = audio_owner.make_scene_context(registration.bundle, next_scene.entry_id, occurrence)
+		var selected: Dictionary = audio_owner.make_scene_context(registration.bundle, next_scene.entry_id, occurrence)
 		if not selected.ok: return selected
 		var audio_plan: Dictionary = audio.prepare_scene_admission(selected.value)
 		if not audio_plan.ok: return audio_plan

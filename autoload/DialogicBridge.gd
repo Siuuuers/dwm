@@ -2609,9 +2609,7 @@ func _commit_scene_playable_owned(event: Dictionary, prepared: Dictionary, lease
 			var changes := {}
 			var art_owner := preload("res://scripts/data/ArtManifest.gd")
 			var previous: Dictionary = scene.get("presentation", {})
-			if previous.is_empty() and not node.get("presentation_commands", []).is_empty():
-				previous = art_owner.make_scene_presentation(scene.entry_id)
-			var visual := art_owner.apply_presentation_commands(node.get("presentation_commands", []), previous)
+			var visual := art_owner.apply_presentation_commands(node.get("presentation_commands", []), previous, scene.entry_id)
 			if not visual.ok: return visual
 			if not visual.value.state.is_empty() and not is_same(scene.get("presentation"), visual.value.state):
 				changes["presentation"] = visual.value.state
