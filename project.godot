@@ -13,6 +13,8 @@ config_version=5
 config/name="DWM"
 run/main_scene="res://scenes/startup/StartupScene.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.0431373, 0.0509804, 0.0745098, 1)
 config/icon="res://icon.svg"
 
 [audio]

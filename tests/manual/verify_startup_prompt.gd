@@ -1,0 +1,43 @@
+extends SceneTree
+
+func _initialize() -> void:
+	check.call_deferred()
+
+func check() -> void:
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	var saw_prompt := false
+	var deadline := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		if current_scene == null: continue
+		var prompt: Label = current_scene.get_node_or_null("Prompt")
+		if prompt != null and prompt.text.begins_with("> "): saw_prompt = true
+		if current_scene.get_node_or_null("%NewAccButton") != null: break
+	if not saw_prompt or current_scene == null or current_scene.get_node_or_null("%NewAccButton") == null:
+		push_error("Expected the startup prompt followed by the title")
+		quit(1)
+		return
+	# Exercise a full cycle without holding the actual title handoff open.
+	var preview := preload("res://scenes/startup/StartupScene.tscn").instantiate()
+	root.add_child(preview)
+	await process_frame
+	var line: Label = preview.get_node("Prompt")
+	var timer: Timer = line.get_node("Dots")
+	var initial := line.text
+	var ok := initial.begins_with("> ") and not initial.ends_with(".")
+	if root.get_node("AccessibilityManager").should_reduce_motion():
+		ok = ok and timer.is_stopped()
+	else:
+		for suffix in [".", "..", "...", ""]:
+			if timer.is_stopped():
+				ok = false
+				break
+			await timer.timeout
+			ok = ok and line.text == initial + suffix
+	preview.queue_free()
+	if not ok:
+		push_error("Startup prompt animation or reduced-motion check failed")
+		quit(1)
+		return
+	print("PASS startup prompt and title handoff: ", initial)
+	root.get_node("ApplicationBootstrap").request_quit()
