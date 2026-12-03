@@ -22,7 +22,7 @@ class HistoryDependencies(unittest.TestCase):
         checker = 'check_live_transitions.py'
         self.assertEqual(selected_owners(owners, checker), owners)
         for path, expected in [(SESSION, {SESSION}), ('tools/unrelated.py', set()),
-                               ('tools/lint/' + checker, owners), ('tools/lint/check_history.py', owners),
+                               ('tools/lint/gdscript_calls.py', owners), ('tools/lint/' + checker, owners), ('tools/lint/check_history.py', owners),
                                ('.github/workflows/source-lint.yml', owners)]:
             with self.subTest(path=path), patch('check_history.subprocess.check_output', return_value=path + '\0'):
                 self.assertEqual(selected_owners(owners, checker, 'HEAD^'), expected)

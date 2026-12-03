@@ -1,6 +1,7 @@
 import re
 
-from check_history import SESSION, comparison_base, function_body, selected_owners, source
+from check_history import SESSION, comparison_base, selected_owners, source
+from gdscript_calls import code_only, function_body
 
 BOOTSTRAP = 'autoload/ApplicationBootstrap.gd'
 BRIDGE = 'autoload/DialogicBridge.gd'
@@ -113,13 +114,11 @@ RULES = (
      r'\b(?:manifest|catalogue|registry|_scene_bundle|_caption_variants_by_line)\s*\.\s*duplicate\s*\(',
      'Share immutable configuration; copy only per-reader mutable containers'),
 )
-NON_CODE = re.compile(r'"""[\s\S]*?"""|\x27\x27\x27[\s\S]*?\x27\x27\x27|"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27|#[^\n]*')
 
 
 def violations(sources):
     errors = []
-    code_by_path = {path: NON_CODE.sub(lambda match: re.sub(r'[^\n]', ' ', match.group()), content)
-                    for path, content in sources.items()}
+    code_by_path = {path: code_only(content) for path, content in sources.items()}
     for path, functions, pattern, message in RULES:
         if path not in sources:
             continue
