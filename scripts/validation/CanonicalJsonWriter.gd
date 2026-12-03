@@ -23,6 +23,9 @@ static func stringify(value: Variant) -> Dictionary:
 		return {"ok": false, "code": &"self_check_failed", "message": "Canonical JSON did not round-trip exactly"}
 	return _ok(emitted["value"])
 
+static func _can_encode_string_natively(text: String) -> bool:
+	return text.is_valid_ascii_identifier() or _native_string_range.search(text) != null
+
 static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 	if depth > 64:
 		return false
@@ -30,7 +33,7 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 		TYPE_NIL, TYPE_BOOL, TYPE_INT:
 			return true
 		TYPE_STRING, TYPE_STRING_NAME:
-			return _native_string_range.search(str(value)) != null
+			return _can_encode_string_natively(str(value))
 		TYPE_ARRAY:
 			for item in value:
 				if not _can_use_native_encoder(item, depth + 1):
@@ -42,7 +45,7 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 				if typeof(key) != TYPE_STRING and typeof(key) != TYPE_STRING_NAME:
 					return false
 				var normalized_key := str(key)
-				if normalized_keys.has(normalized_key) or _native_string_range.search(normalized_key) == null:
+				if normalized_keys.has(normalized_key) or not _can_encode_string_natively(normalized_key):
 					return false
 				normalized_keys[normalized_key] = true
 				if not _can_use_native_encoder(value[key], depth + 1):
