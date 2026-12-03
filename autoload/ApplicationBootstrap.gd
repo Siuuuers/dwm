@@ -1261,6 +1261,8 @@ func _ensure_scene_desktop(host: Control) -> Dictionary:
 	if not session.get("ok", false): return session
 	var admitted: Dictionary = game.validate_live_session(session.value)
 	if not admitted.get("ok", false): return admitted
+	var scene_path := "res://scenes/desktop/ComputerDesktop.tscn"
+	var requested := ResourceLoader.load_threaded_request(scene_path, "PackedScene") == OK
 	var contacts: RefCounted = load("res://scripts/application/contact/ContactsPresentationPort.gd").new()
 	var configured: Dictionary = contacts.configure(game, _contact_command_port)
 	if not configured.get("ok", false): return configured
@@ -1272,7 +1274,8 @@ func _ensure_scene_desktop(host: Control) -> Dictionary:
 	configured = shop.configure_scene(game, _scene_shop_catalog, _desktop_identity_nonce_issuer, _application_gate)
 	if not configured.get("ok", false): return configured
 	var ports := {"contacts": contacts, "panel": panel, "shop": shop}
-	desktop = load("res://scenes/desktop/ComputerDesktop.tscn").instantiate()
+	var scene: PackedScene = ResourceLoader.load_threaded_get(scene_path) if requested else load(scene_path)
+	desktop = scene.instantiate()
 	desktop.name = "SceneComputerDesktop"
 	configured = desktop.configure_scene_navigation(_desktop_host_state, _scene_desktop_phase,
 		_scene_desktop_dispatch.bind(panel), _prepare_scene_desktop_app.bind(ports),
