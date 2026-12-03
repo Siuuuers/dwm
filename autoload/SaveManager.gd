@@ -923,8 +923,6 @@ func _backup_capture_hash(inputs: Dictionary) -> String:
 		if not CANONICAL_JSON._can_use_native_encoder(receipts, 2) or not _capture_tree_is_frozen(receipts):
 			return CANONICAL_JSON.sha256(inputs)
 		_native_capture_receipts = receipts
-	# The verified receipts are two levels below the root. Check every other field
-	# at its original depth, then hash the complete capture including the receipts.
 	var rest := inputs.merged({"snapshot_input": snapshot.merged({"command_receipts": {}}, true)}, true)
 	if CANONICAL_JSON._can_use_native_encoder(rest):
 		return JSON.stringify(inputs, "", true).sha256_text()
