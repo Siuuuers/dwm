@@ -89,6 +89,24 @@ func configure_entry(entry_id: String, text_percent: int = 100,
 func configure_presentation(presentation: Dictionary, text_percent: int = 100,
 		challenge: bool = false, show_portraits: bool = true, caption_overlay: bool = false) -> void:
 	_entry_id = presentation.scene_entry_id
+	var ids: Array = [presentation.background, presentation.cg]
+	if show_portraits or presentation.split_panels:
+		ids.append_array(presentation.portraits)
+	for overlay: Dictionary in presentation.overlays:
+		ids.append(overlay.asset_id)
+	var pending: Array[String] = []
+	for asset_id: String in ids:
+		var path := ART.get_asset_path(asset_id)
+		if path.begins_with("res://") and path.get_extension().to_lower() in ART.IMAGE_EXTENSIONS and not ResourceLoader.has_cached(path) and path not in pending and ResourceLoader.exists(path, "Texture2D"):
+			pending.append(path)
+	var prefetched: Array[Resource] = []
+	if pending.size() > 1:
+		var requested: Array[String] = []
+		for path: String in pending:
+			if ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
+				requested.append(path)
+		for path: String in requested:
+			prefetched.append(ResourceLoader.load_threaded_get(path))
 	var portraits: Array[Texture2D] = []
 	if show_portraits or presentation.split_panels:
 		for asset_id: String in presentation.portraits:
