@@ -1,7 +1,8 @@
 name: Focused Windows release smoke
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [measure/windows-visible-board-index]
 permissions:
   contents: read
 
@@ -11,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / Minesweeper round and focus
+    name: Windows / Minesweeper public board projection
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -81,9 +82,11 @@ jobs:
         timeout-minutes: 8
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($trial in '1-base','2-dirty','3-dirty','4-base','5-dirty','6-base','7-base','8-dirty') {
-            if ($trial.EndsWith('base')) { git restore --source=86604a57 -- scripts/ui/minesweeper/MinesweeperCell.gd }
-            else { git restore --source=HEAD -- scripts/ui/minesweeper/MinesweeperCell.gd }
+          git restore --source=86604a57 -- scripts/ui/minesweeper/MinesweeperCell.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($trial in '1-base','2-candidate','3-candidate','4-base','5-candidate','6-base','7-base','8-candidate') {
+            if ($trial.EndsWith('base')) { git restore --source=86604a57 -- scripts/application/run/DatingPhysicalOwner.gd }
+            else { git restore --source=HEAD -- scripts/application/run/DatingPhysicalOwner.gd }
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $output = Join-Path $env:GITHUB_WORKSPACE ".godot/ci/restore-$trial"
             $env:APPDATA = Join-Path $output 'appdata'
@@ -93,6 +96,6 @@ jobs:
             New-Item -ItemType Directory -Force -Path $userDir,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
             Expand-Archive -LiteralPath tools/testing/fixed-round-sample.zip -DestinationPath $userDir
             Write-Output "ROUND_TRIAL $trial"
-            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $env:GITHUB_WORKSPACE -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/probe_fixed_round.gd' -gexit -glog=1
+            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $env:GITHUB_WORKSPACE -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/probe_fixed_round.gd,res://tests/manual/probe_board_projection.gd' -gexit -glog=1
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
