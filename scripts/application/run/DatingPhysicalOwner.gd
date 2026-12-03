@@ -239,30 +239,36 @@ func _project_board() -> Variant:
 			"mine_estimate": estimate, "terminal": false, "custody": _record.phase not in ["ready", "active"], "cells": cells}
 	var board: Dictionary = _record.board
 	if not SCHEMA.check_board(board).ok: return null
-	var cells: Array=[]
+	var cells: Array = []
 	var revealed_cells := {}
 	for cell_index: Variant in board.revealed_indices:
 		revealed_cells[cell_index] = true
-	var inspectable: bool = not bool(board.terminal)
-	for index in int(board.width)*int(board.height):
+	var flags: Array = board.flagged_indices
+	var mines: Array = board.mine_indices
+	var clues: Array = board.adjacency_counts
+	var terminal: bool = board.terminal
+	for index in int(board.width) * int(board.height):
 		var revealed := revealed_cells.has(index)
-		var flagged: bool=board.flagged_indices.has(index)
-		var cell={"index":index,"face":"revealed" if revealed else "covered","mark":"flag" if flagged else "none",
-			"number":int(board.adjacency_counts[index]) if revealed else 0,"bracketed":false,
-			"inspectable":inspectable,"pressable":false,"actions":[]}
-		if inspectable:
-			if revealed:
-				cell.actions = ["chord"] if cell.number > 0 else []
+		var flagged := flags.has(index)
+		var number := int(clues[index]) if revealed else 0
+		var mark := "flag" if flagged else "none"
+		var actions: Array = []
+		if terminal:
+			if mines.has(index):
+				revealed = not flagged
+				number = 0
+				mark = "exploded" if index == board.exploded_index else ("correct_flag" if flagged else "mine")
 			elif flagged:
-				cell.actions = ["unflag"]
-			else:
-				cell.actions = ["reveal", "flag"]
-		if board.terminal and board.mine_indices.has(index):
-			cell.face="covered" if flagged else "revealed"; cell.number=0; cell.mark="exploded" if index==board.exploded_index else ("correct_flag" if flagged else "mine")
-		elif board.terminal and flagged:
-			cell.mark = "correct_flag" if board.mine_indices.has(index) else "incorrect_flag"
-		cell.pressable=not cell.actions.is_empty()
-		cells.append(cell)
+				mark = "incorrect_flag"
+		elif revealed:
+			if number > 0: actions = ["chord"]
+		elif flagged:
+			actions = ["unflag"]
+		else:
+			actions = ["reveal", "flag"]
+		cells.append({"index": index, "face": "revealed" if revealed else "covered", "mark": mark,
+			"number": number, "bracketed": false, "inspectable": not terminal,
+			"pressable": not actions.is_empty(), "actions": actions})
 	return {"width":board.width,"height":board.height,"revision":board.revision,
 		"mine_estimate":board.mine_count-board.flagged_indices.size(),"terminal":board.terminal,
 		"custody":board.terminal,"cells":cells}
