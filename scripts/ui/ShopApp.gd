@@ -334,6 +334,11 @@ func _configure_shop_context(projected: Dictionary, locale: String = "en", perce
 	if is_node_ready():
 		var focused := get_viewport().gui_get_focus_owner()
 		_focus_after_layout = focused != null and is_ancestor_of(focused)
+	var previous_records: Array = []
+	if is_node_ready() and last_result.ok and normalized_locale == _locale and percent == _percent \
+			and large_targets == _large_targets and palette == _palette and day == _day and scene == _scene_presentation \
+			and high_contrast == _high_contrast and colour_preset == _colour_preset and font_style == _font_style:
+		previous_records = _records
 	_cancel_contacts()
 	quantity = 1
 	_item_quantities = {}
@@ -350,7 +355,7 @@ func _configure_shop_context(projected: Dictionary, locale: String = "en", perce
 	_roles = candidate_roles
 	last_result = projected
 	_records = last_result.get("value", [])
-	if is_node_ready(): _rebuild_catalog()
+	if is_node_ready(): _rebuild_catalog(previous_records)
 	return {"ok": last_result.ok, "code": last_result.code}
 
 func configure_host(home: Button) -> void:
@@ -457,7 +462,20 @@ func _apply_colours() -> void:
 			next_button, _buy_button] + quantity_buttons.values():
 		if is_instance_valid(control): control.queue_redraw()
 
-func _rebuild_catalog() -> void:
+func _rebuild_catalog(previous_records: Array = []) -> void:
+	_measurement_revision += 1
+	_catalog_layout_pending = true
+	if not previous_records.is_empty():
+		for index in _records.size():
+			var record: Dictionary = _records[index]
+			if record.blank: continue
+			var card: Button = cards[record.id]
+			if previous_records[index] != record:
+				card.configure(record, _price(record.unit_price, record.currency), _t("available" if record.available else "sold_out"))
+			card.hide()
+		_supportz_button.hide()
+		_measure_catalog.call_deferred(_measurement_revision)
+		return
 	_card_width = 200.0 if _scene_presentation else 144.0
 	_inspector_x = 3 * _card_width + 48
 	_plate_width = _inspector_x + 320
@@ -466,8 +484,6 @@ func _rebuild_catalog() -> void:
 	_balance_label.position.x = _inspector_x + 8
 	_total_label.position.x = _inspector_x + 16
 	_buy_button.position.x = _inspector_x + 160
-	_measurement_revision += 1
-	_catalog_layout_pending = true
 	_cancel_contacts()
 	for child in _catalog.get_children():
 		if child == _supportz_button: continue

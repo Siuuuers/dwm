@@ -490,9 +490,15 @@ func test_catalog_owner_updates_preserve_selection_page_focus_and_reset_only_cha
 	await _settle()
 	assert_same(f.shop.cards.inked_silk_string,old_card,"An identical owner delivery does not rebuild or restart quantity")
 	assert_eq(f.shop.quantity,1)
+	var changed_card: Button = f.shop.cards.crystal_stutters
+	provider.rows[0].available = false
 	provider.rows[0].legal_max = 0
 	provider.catalog_changed.emit()
 	await _settle()
+	assert_same(f.shop.cards.crystal_stutters,changed_card)
+	assert_same(f.shop.cards.inked_silk_string,old_card)
+	assert_eq(changed_card.availability_label.text,COPY.text("en","sold_out"))
+	assert_true(changed_card.accessibility_name.contains(changed_card.availability_label.text))
 	assert_eq(f.shop.selected_id,"inked_silk_string")
 	assert_eq(f.shop.page_index,0)
 	assert_eq(f.shop.quantity,1)
