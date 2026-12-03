@@ -167,14 +167,16 @@ func _time_settings_geometry() -> void:
 			var expected: Dictionary = _port.capture_output()
 			_check(expected.ok, "capture_after_commit")
 			if not expected.ok: return
+			var target_size: Vector2i = DisplayServer.screen_get_usable_rect(expected.value.screen).size if value == "borderless" else expected.value.size
 			var frames := 0
 			var drawn := committed
 			while frames < 60:
 				await RenderingServer.frame_post_draw
 				drawn = Time.get_ticks_usec()
 				frames += 1
-				if root.size == expected.value.size: break
-			_check(root.size == expected.value.size, "drawn_target_geometry")
+				if root.size == target_size: break
+			if root.size != target_size: print("WINDOW_GEOMETRY observed=", root.size, " target=", target_size, " initial=", expected.value.size)
+			_check(root.size == target_size, "drawn_target_geometry")
 			_check(_port.output_matches(_manager.get_applied_mode(), _manager.get_applied_size()), "native_target_geometry")
 			_check(_profile.get_profile_revision() == previous + 1, "one_timed_revision")
 			_check(_profile.get_preference(&"preferences.display.window_size" if resizing else PATH) == value, "stored_target")
