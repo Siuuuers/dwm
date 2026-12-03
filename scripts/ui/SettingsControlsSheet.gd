@@ -223,6 +223,10 @@ func button_for(action: String, slot: String) -> Button:
 
 
 func refresh() -> void:
+	_refresh(false)
+
+
+func _refresh(presentation_changed: bool) -> void:
 	if _status == null:
 		return
 	var result: Dictionary = _profile.get_controls_binding_snapshot() if _profile != null and _profile.has_method("get_controls_binding_snapshot") else {"ok": false}
@@ -240,11 +244,9 @@ func refresh() -> void:
 		for slot: String in ["keyboard", "controller"]:
 			var button := button_for(action, slot)
 			var binding: Dictionary = bindings.get(action, {}).get(slot, {})
-			button.text = _binding_label(binding)
-			button.get_node("BindingCaption").text = button.text
+			_style_button(button, _binding_label(binding), 216, presentation_changed)
 			button.accessibility_name = "%s, %s, %s" % [action_label, _text("settings.controls." + slot), button.text]
 			button.disabled = unavailable or (pending and not is_reviewing_import())
-			_style_button(button)
 	for label: Label in _slot_labels:
 		label.text = _text("settings.controls." + String(label.get_meta("controls_slot")))
 	_status.text = _text("settings.controls.review_draft") if is_reviewing_import() else (_text("settings.controls.pending_import") if pending else (_text("settings.status.unavailable") if unavailable else ""))
@@ -259,10 +261,8 @@ func refresh() -> void:
 	var keys := ["settings.controls.review_import", "settings.controls.original_bindings", "settings.controls.review_apply", "settings.cancel"]
 	for index: int in range(_review_buttons.size()):
 		var button := _review_buttons[index]
-		button.text = _text(keys[index])
-		button.get_node("BindingCaption").text = button.text
+		_style_button(button, _text(keys[index]), 456, presentation_changed)
 		button.accessibility_name = button.text
-		_style_button(button, 456)
 	review_button.visible = pending and not is_reviewing_import()
 	original_button.visible = pending
 	apply_review_button.visible = is_reviewing_import()
@@ -295,13 +295,17 @@ func set_presentation(source_theme: Theme, dialog_theme: Theme, font_size: int, 
 	PRESENTATION.apply_scroll(_conflict_scroll, true)
 	for scroll: ScrollContainer in _review_scrolls:
 		PRESENTATION.apply_scroll(scroll, true)
-	refresh()
+	_refresh(true)
 
 
-func _style_button(button: Button, text_width: int = 216) -> void:
+func _style_button(button: Button, value: String, text_width: int, presentation_changed: bool) -> void:
+	if not presentation_changed and button.text == value:
+		return
+	button.text = value
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
 		button.add_theme_color_override(state, Color.TRANSPARENT)
 	var caption: Label = button.get_node("BindingCaption")
+	caption.text = value
 	caption.add_theme_color_override("font_color", PRESENTATION.color_for(button, &"paper_ink"))
 	caption.add_theme_font_size_override("font_size", _font_size)
 	var height := theme.default_font.get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, text_width, _font_size).y

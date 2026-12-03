@@ -526,3 +526,45 @@ func test_production_modern_f5_stale_capture_refusal_matches_frozen_baseline() -
 func test_production_modern_f5_stale_target_refusal_matches_frozen_baseline() -> void:
 	var baseline := _quick_stale_receipt("baseline", "target")
 	assert_eq(_quick_stale_receipt("production", "target"), baseline)
+
+func test_save_confirmation_rechecks_receipts_and_other_fields_before_writing() -> void:
+	var capture := _scene_capture()
+	var snapshot: Dictionary = capture.result.value.snapshot_input
+	var receipts := {"event": {"count": 1}}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(receipts)
+	snapshot.command_receipts = receipts
+	assert_true(_manager.configure_backup_capture_provider(func() -> Dictionary: return capture.result).ok)
+	var before: Dictionary = files.snapshot_persisted()
+	for change_receipts: bool in [false, true]:
+		var prepared: Dictionary = _manager.prepare_backup_action("save", "slot:1")
+		assert_true(prepared.ok, str(prepared))
+		if not prepared.ok: return
+		assert_eq(_manager._backup_actions[prepared.value.token].capture_hash, CANONICAL.sha256(capture.result.value))
+		if change_receipts:
+			var replacement := {"event": {"count": 2}}
+			preload("res://scripts/domain/ReadOnlyData.gd").freeze(replacement)
+			snapshot.command_receipts = replacement
+		else:
+			capture.result.value.audio_context = {"changed": true}
+		assert_eq(_manager.commit_backup_action(prepared.value.token).code, &"stale_backup_source")
+		assert_eq(files.snapshot_persisted(), before)
+		capture.result.value.audio_context = {}
+
+func test_capture_hash_preserves_canonical_fallback_for_mutable_children_and_other_fields() -> void:
+	var amounts := [1]
+	var receipts := {"amounts": amounts}
+	receipts.make_read_only()
+	var inputs := {"snapshot_input": {"command_receipts": receipts}}
+	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
+	amounts[0] = 1.0
+	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
+	amounts.make_read_only()
+	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
+	var native_receipts := {"key": "value"}
+	native_receipts.make_read_only()
+	inputs.snapshot_input.command_receipts = native_receipts
+	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
+	inputs.other = 1.0
+	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
+	inputs.other = Vector2.ZERO
+	assert_eq(_manager._backup_capture_hash(inputs), "")
