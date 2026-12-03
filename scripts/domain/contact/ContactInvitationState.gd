@@ -127,8 +127,13 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 		by_prior[prior] = receipt
 	var candidate := make_scene_defaults()
 	var remaining: int = by_prior.size()
+	# Replay inserts these exact receipts into a private candidate. Check their
+	# canonical encoding once when every nested container is immutable.
+	# With two receipts, only the first ever enters a predecessor hash.
+	var native_receipts := remaining > 2 and _deep_read_only(state.transaction_receipts) \
+		and _CANONICAL_WRITER._can_use_native_encoder(state.transaction_receipts, 1)
 	while remaining > 0:
-		var prior := _s_hash(candidate)
+		var prior := _replay_hash(candidate, native_receipts)
 		if not by_prior.has(prior): return _s_fail("scene_contact_receipt_disconnected")
 		var receipt: Dictionary = by_prior[prior]
 		var applied := _s_apply(candidate, receipt, definitions, receipt.registration_sha256, issuer)
@@ -137,6 +142,14 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 		remaining -= 1
 	if not _s_equal(candidate, state): return _s_fail("scene_contact_state_linkage_invalid")
 	return {"ok": true}
+
+static func _replay_hash(candidate: Dictionary, native_receipts: bool) -> String:
+	if native_receipts:
+		var other_fields := candidate.duplicate()
+		other_fields.erase("transaction_receipts")
+		if _CANONICAL_WRITER._can_use_native_encoder(other_fields):
+			return JSON.stringify(candidate, "", true).sha256_text()
+	return _s_hash(candidate)
 
 static func prepare_scene_message(state: Dictionary, definition_id: String, command_id: String,
 		proof: Dictionary, context: Dictionary, issuer: Object) -> Dictionary:
@@ -402,9 +415,31 @@ static func _s_json(value: Variant, depth: int = 0) -> bool:
 			return true
 	return false
 
+# Contact commands and views repeatedly fingerprint the same published state.
+# Retain one digest only after the whole JSON tree is immutable.
+static var _last_hash_input: Dictionary = {}
+static var _last_hash := ""
+
 static func _s_hash(value: Variant) -> String:
-	var encoded: Dictionary = _CANONICAL_WRITER.stringify(value)
-	return str(encoded.value).sha256_text() if encoded.get("ok", false) else ""
+	if OS.get_thread_caller_id() != OS.get_main_thread_id(): return _CANONICAL_WRITER.sha256(value)
+	if not _last_hash.is_empty() and is_same(value, _last_hash_input):
+		return _last_hash
+	var digest := _CANONICAL_WRITER.sha256(value)
+	if not digest.is_empty() and value is Dictionary and value.has("transaction_receipts") and _deep_read_only(value):
+		_last_hash_input = value
+		_last_hash = digest
+	return digest
+
+static func _deep_read_only(value: Variant) -> bool:
+	if value is Dictionary:
+		if not value.is_read_only(): return false
+		for key: Variant in value:
+			if not _deep_read_only(value[key]): return false
+	elif value is Array:
+		if not value.is_read_only(): return false
+		for item: Variant in value:
+			if not _deep_read_only(item): return false
+	return true
 
 static func _s_equal(a: Variant, b: Variant) -> bool:
 	return typeof(a) == typeof(b) and _s_json(a) and _s_json(b) and a == b

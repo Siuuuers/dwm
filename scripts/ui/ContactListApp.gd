@@ -69,7 +69,8 @@ func _ready() -> void:
 	contacts_panel.back_requested.connect(hide_window)
 	get_viewport().gui_focus_changed.connect(_remember_control)
 	visibility_changed.connect(_on_ordinary_visibility_changed)
-	_apply_typography()
+	if is_visible_in_tree() or _presentation_port != null:
+		_apply_typography()
 	if _presentation_port != null:
 		refresh_view()
 
@@ -331,7 +332,10 @@ func _cancel_ordinary_pending() -> bool:
 	return true
 
 func _on_ordinary_visibility_changed() -> void:
-	if not is_visible_in_tree(): _cancel_ordinary_pending()
+	if not is_visible_in_tree():
+		_cancel_ordinary_pending()
+	elif is_node_ready() and contacts_panel.theme == null:
+		_apply_typography()
 
 func _exit_tree() -> void:
 	if not _ordinary_pending.is_empty() and is_instance_valid(_presentation_port) \
