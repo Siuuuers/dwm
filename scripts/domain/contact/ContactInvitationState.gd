@@ -402,8 +402,6 @@ static func _s_json(value: Variant, depth: int = 0) -> bool:
 			return true
 	return false
 
-# Contact commands and views repeatedly fingerprint the same published state.
-# Retain one digest only after the whole JSON tree is immutable.
 static var _last_hash_input: Dictionary = {}
 static var _last_hash := ""
 
