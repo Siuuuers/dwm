@@ -1,0 +1,143 @@
+extends SceneTree
+
+var stage := "startup"
+var host: Node
+var bridge: Node
+var caption: Node
+var desk: Control
+var started := 0
+var drawn := 0
+var checks := 0
+var broken := false
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(ok: bool, description: String) -> bool:
+	checks += 1
+	if not ok:
+		broken = true
+		printerr("CHECK_FAILED ",stage," ",description)
+		quit(2)
+	return ok
+
+func frames(count: int) -> void:
+	for i in count: await process_frame
+
+func click(button: Control, measure := "") -> void:
+	if not check(is_instance_valid(button) and button.is_visible_in_tree(), "clickable control"): return
+	var point := button.get_global_transform_with_canvas() * (button.size / 2.0)
+	for pressed: bool in [true,false]:
+		var motion := InputEventMouseMotion.new()
+		motion.position = point
+		motion.global_position = point
+		motion.button_mask = 0 if pressed else MOUSE_BUTTON_MASK_LEFT
+		root.push_input(motion,true)
+		if pressed and measure == "": await process_frame
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.global_position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		event.pressed = pressed
+		if not pressed and measure != "":
+			stage = measure
+			drawn = 0
+			started = Time.get_ticks_usec()
+		root.push_input(event,true)
+		if not pressed and measure != "": print("DISPATCH ",measure," ",Time.get_ticks_usec()-started)
+		await process_frame
+	if measure != "":
+		var until := Time.get_ticks_msec()+5000
+		while drawn == 0 and Time.get_ticks_msec()<until: await process_frame
+		if not check(drawn>0,"first qualifying draw"): return
+		print("DRAW ",measure," ",drawn)
+		started = 0
+	await frames(3)
+
+func on_draw() -> void:
+	if started==0 or drawn>0: return
+	desk = host.get_computer_mount().get_node_or_null("SceneComputerDesktop")
+	var opened: bool = host.is_computer_open() and bridge.is_computer_caption_held()
+	if stage in ["open","reopen"]:
+		if not opened or not is_instance_valid(desk) or not desk.is_visible_in_tree(): return
+	elif stage == "close":
+		if opened or desk.is_visible_in_tree() or not caption.caption_text.is_visible_in_tree(): return
+	elif stage == "minesweeper":
+		var app: Control = desk._cached_app_windows.get(&"minesweeper")
+		if not opened or desk._active_id!=&"minesweeper" or not is_instance_valid(app) or not app.is_visible_in_tree(): return
+	drawn=Time.get_ticks_usec()-started
+
+func run() -> void:
+	var proof: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://authored-week-music-day1.json"))
+	if not check(FileAccess.get_sha256("user://saves/slot_2.json")==proof.slot_sha256,"baseline slot hash"): return
+	if current_scene==null: change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	var end := Time.get_ticks_msec()+40000
+	while current_scene==null or current_scene.get_node_or_null("%LogInButton")==null:
+		if not check(Time.get_ticks_msec()<end,"title deadline"): return
+		await process_frame
+	var menu := current_scene
+	while current_scene.get_node("%LogInButton").disabled or not root.get_node("ApplicationBootstrap").runtime_ready:
+		if not check(Time.get_ticks_msec()<end,"enabled title deadline"): return
+		await process_frame
+	await frames(5)
+	if not check(not menu.get_node("%LogInButton").disabled, "enabled setup control"): return
+	menu.get_node("%LogInButton").pressed.emit()
+	await frames(4)
+	while not is_instance_valid(menu._backup_app_instance):
+		if not check(Time.get_ticks_msec()<end,"Backup opening deadline"): return
+		await process_frame
+	var app: Control = menu._backup_app_instance
+	if not check(is_instance_valid(app),"Backup opened"): return
+	if not check(not app.drawer_buttons["slot:2"].disabled, "enabled setup control"): return
+	app.drawer_buttons["slot:2"].pressed.emit()
+	await frames(4)
+	if not check(not app.action_buttons["load"].disabled, "enabled setup control"): return
+	app.action_buttons["load"].pressed.emit()
+	await frames(4)
+	if is_instance_valid(app) and is_instance_valid(app.confirmation):
+		app.confirmation.confirm_button.pressed.emit()
+		await frames(4)
+	print("SETUP_LOAD ",is_instance_valid(app)," ",current_scene.scene_file_path)
+	bridge = root.get_node("DialogicBridge")
+	var target: String = proof.saved_native.line_id
+	while not bridge.has_active_playback() or bridge._runtime_adapter.current_line_id()!=target or not bridge.is_current_line_presentation_acknowledged():
+		if not check(Time.get_ticks_msec()<end,"caption deadline"): return
+		await process_frame
+	await frames(3)
+	host=current_scene
+	caption=root.get_node("SceneRouter")._production_pause._find_caption(root)
+	var caret: Button = host.get_node("SceneControlsLayer/Surface/Controls/CheckComputer")
+	var audio := root.get_node("AudioManager")
+	var player: AudioStreamPlayer = audio._playback_port._players[audio._music_player]
+	var playback := player.get_stream_playback()
+	var music: Dictionary=audio.get_semantic_audio_context()
+	var session: Dictionary=bridge.capture_reading_checkpoint(false)
+	var profile: Dictionary=root.get_node("ProfileManager").get_profile_snapshot().duplicate(true)
+	var pos := player.get_playback_position()
+	if not check(player.playing and not paused and caption.caption_text.is_visible_in_tree(),"saved scene visible with music"): return
+	print("CAPTION ",target)
+	for path in ["res://scenes/desktop/ComputerDesktop.tscn","res://scripts/ui/ComputerDesktop.gd","res://scripts/application/shop/ShopPresentationPort.gd","res://scripts/application/minesweeper/MinesweeperPanelPort.gd"]:
+		print("CACHE ",path," ",ResourceLoader.has_cached(path))
+	RenderingServer.frame_post_draw.connect(on_draw)
+	for action in ["open","close","reopen","minesweeper"]:
+		if action=="minesweeper":
+			await click(desk.launcher_buttons[&"minesweeper"],action)
+		else: await click(caret,action)
+		if broken: return
+		if not check(player.playing and player.get_stream_playback()==playback and audio.get_semantic_audio_context()==music,"music preserved"): return
+		if not check(not paused and bridge.capture_reading_checkpoint(false)==session,"reading checkpoint preserved"): return
+		if action in ["open","reopen"]:
+			var names := []
+			for button in desk.launcher_buttons.values():
+				if button.is_visible_in_tree(): names.append(button.accessibility_name)
+			if not check(names==["Minesweeper","Contacts","Shop","Backup","Settings","Log out"],"launcher names"): return
+		if action=="close" and not check(root.gui_get_focus_owner()==caret and bridge._runtime_adapter.current_line_id()==target,"focus and caption restored"): return
+	if not check(player.get_playback_position()>pos,"music clock advanced"): return
+	if not check(root.get_node("ProfileManager").get_profile_snapshot()==profile,"profile preserved"): return
+	if not check(FileAccess.get_sha256("user://saves/slot_2.json")==proof.slot_sha256,"slot preserved"): return
+	var autosave := FileAccess.get_sha256("user://saves/autosave.json") if FileAccess.file_exists("user://saves/autosave.json") else ""
+	if not check(autosave==proof.autosave_sha256,"autosave preserved"): return
+	RenderingServer.frame_post_draw.disconnect(on_draw)
+	print("DESKTOP_PASS")
+	root.get_node("ApplicationBootstrap").request_quit()
