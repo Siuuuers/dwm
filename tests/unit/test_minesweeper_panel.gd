@@ -510,6 +510,26 @@ func test_measure_retains_one_result_per_configuration_and_every_input_invalidat
 		assert_not_same(panel._measure(altered,"en",100,false,&"after_hours",false,"standard"),retained,
 			"a changed register fact or assignment must measure again")
 
+func test_footer_move_reuses_measurements_with_the_correct_board_band() -> void:
+	var panel := _panel(_port())
+	var view: Dictionary = panel.public_view
+	var internal: Dictionary = panel._measure(view,"en",100,false,&"after_hours")
+	var footer := Control.new()
+	panel.get_parent().add_child(footer)
+	panel.worksheet.set_footer_host(footer)
+	var external: Dictionary = panel._measure(view,"en",100,false,&"after_hours")
+	assert_eq(external.register_height,internal.register_height)
+	var footer_height: int = panel.worksheet.view_controls_height("en",panel.dock.theme,false)
+	assert_eq(external.band,internal.band+Vector2i(0,footer_height/2))
+	assert_same(panel._measure(view,"en",100,false,&"after_hours"),external)
+	panel.worksheet.view_controls_external = false
+	assert_same(panel._measure(view,"en",100,false,&"after_hours"),internal)
+	panel.worksheet.view_controls_external = true
+	panel.layout_height = 20
+	assert_true(panel._measure(view,"en",100,false,&"after_hours").is_empty())
+	panel.layout_height = 656
+	assert_eq(panel._measure(view,"en",100,false,&"after_hours"),external)
+
 func test_grid_and_cells_consume_the_published_board() -> void:
 	var panel := _panel(_port())
 	var value := _view()
