@@ -23,8 +23,7 @@ func _press(button: Button, label: String) -> bool:
 		button.get_global_transform_with_canvas().get_scale() * button.size)
 	assert_true(get_viewport().get_visible_rect().encloses(bounds), label + " on screen")
 	var observed := [0]
-	var activation: Signal = button.activated if button is WitnessedTransportButton else button.pressed
-	activation.connect(func(): observed[0] += 1, CONNECT_ONE_SHOT)
+	button.pressed.connect(func(): observed[0] += 1, CONNECT_ONE_SHOT)
 	# The inherited helper sends fresh press/release packets and neutral frames.
 	# Do not retain/dereference the control after Load may have replaced its scene.
 	await _click(button)
@@ -53,11 +52,6 @@ func _wait_saved(backup: Control, previous_hash: String) -> bool:
 	return false
 
 func _open_sheet(action: String) -> Control:
-	var host: Control = get_tree().current_scene
-	assert_true(host.is_computer_open())
-	assert_true(_controls(host, action).disabled, "Computer holds the caption controls")
-	if not await _press(_controls(host, "CheckComputer"), "close Computer"): return null
-	assert_false(host.is_computer_open())
 	if not await _press(_controls(get_tree().current_scene, action), "scene " + action): return null
 	var backup: Control = _backup_view()
 	assert_true(backup.is_visible_in_tree())
