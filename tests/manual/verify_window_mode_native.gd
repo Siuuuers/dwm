@@ -147,6 +147,40 @@ func _verify_manager_pipeline() -> void:
 	_check(_profile.get_preference(PATH) == "borderless", "reset_profile_borderless")
 	_check(_manager.get_applied_mode() == "borderless" and _port.output_matches("borderless"), "reset_native_borderless")
 	await _verify_settled_borderless("reset")
+	if not _failed: await _time_settings_geometry()
+
+
+func _time_settings_geometry() -> void:
+	for cycle: int in 4:
+		for value: String in ["windowed", "1600x900", "1280x720", "borderless"]:
+			var resizing := value.contains("x")
+			if resizing and value not in _manager.get_available_window_sizes(): continue
+			if resizing and value == _manager.get_applied_size(): continue
+			var previous: int = _profile.get_profile_revision()
+			var start := Time.get_ticks_usec()
+			var status: Dictionary
+			if resizing: status = _manager.commit_settings_window_size("window-timing", value)
+			else: status = _manager.commit_settings_window_preference("window-timing", value)
+			var committed := Time.get_ticks_usec()
+			_check(status.get("ok", false), "timed_commit_" + value)
+			if not status.get("ok", false): return
+			var expected: Dictionary = _port.capture_output()
+			_check(expected.ok, "capture_after_commit")
+			if not expected.ok: return
+			var frames := 0
+			var drawn := committed
+			while frames < 60:
+				await RenderingServer.frame_post_draw
+				drawn = Time.get_ticks_usec()
+				frames += 1
+				if root.size == expected.value.size: break
+			_check(root.size == expected.value.size, "drawn_target_geometry")
+			_check(_port.output_matches(_manager.get_applied_mode(), _manager.get_applied_size()), "native_target_geometry")
+			_check(_profile.get_profile_revision() == previous + 1, "one_timed_revision")
+			_check(_profile.get_preference(&"preferences.display.window_size" if resizing else PATH) == value, "stored_target")
+			if _failed: return
+			print("WINDOW_TIMING ", JSON.stringify({"cycle": cycle, "target": value, "width": root.size.x, "height": root.size.y,
+				"commit_us": committed - start, "first_draw_us": drawn - start, "frames": frames}))
 
 
 func _verify_settled_borderless(label: String) -> void:
