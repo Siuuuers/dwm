@@ -74,6 +74,11 @@ var action := ""
 var start_us := 0
 var dispatch_us := 0
 var measured := {}
+var previous_draw_us := 0
+var draw_count := 0
+var start_draw := 0
+var start_process := 0
+var tail_frames := 0
 
 func _ending_phase(label: String) -> void:
 	if label == "accept.press.before":
@@ -83,6 +88,15 @@ func _ending_phase(label: String) -> void:
 		dispatch_us = Time.get_ticks_usec() - start_us
 
 func _after_frame() -> void:
+	var now := Time.get_ticks_usec()
+	var interval := now - previous_draw_us
+	previous_draw_us = now
+	draw_count += 1
+	if tail_frames > 0:
+		print("CLOSE_TAIL ", interval)
+		tail_frames -= 1
+	if action == "close" and start_us > 0:
+		print("CLOSE_DRAW ", draw_count-start_draw, " ", Engine.get_process_frames()-start_process, " ", interval, " ", now-start_us)
 	if start_us == 0 or action.is_empty(): return
 	var scene := get_tree().current_scene
 	if scene == null or scene.scene_file_path != MENU or not scene.is_node_ready(): return
@@ -101,6 +115,7 @@ func _after_frame() -> void:
 		var elapsed := Time.get_ticks_usec() - start_us
 		measured[action] = elapsed
 		print("END_ACTION ", action, " ", dispatch_us, " ", elapsed)
+		if action == "close": tail_frames = 3
 		start_us = 0
 
 func _click(control: Control) -> void:
@@ -122,9 +137,18 @@ func _click(control: Control) -> void:
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 		event.pressed = pressed
-		if not pressed and not action.is_empty(): start_us = Time.get_ticks_usec()
+		if not pressed and not action.is_empty():
+			if action == "close":
+				start_draw = draw_count
+				start_process = Engine.get_process_frames()
+				print("CLOSE_PRE ", Time.get_ticks_usec()-previous_draw_us, " ",Engine.max_fps," ",DisplayServer.window_get_vsync_mode())
+			start_us = Time.get_ticks_usec()
 		get_viewport().push_input(event, true)
-		if not pressed: dispatch_us = Time.get_ticks_usec() - start_us
+		if not pressed:
+			dispatch_us = Time.get_ticks_usec() - start_us
+			if action == "close":
+				var gallery: Node = get_tree().current_scene._gallery_instance
+				print("CLOSE_DISPATCH ", dispatch_us, " ", bridge._reached_replay.is_empty(), " ", gallery.is_visible_in_tree())
 		await get_tree().process_frame
 	for frame: int in 3: await get_tree().process_frame
 

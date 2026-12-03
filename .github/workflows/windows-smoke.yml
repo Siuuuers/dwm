@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / authored ending
+    name: Windows / replay return frame pacing
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -61,11 +61,12 @@ jobs:
 
       - name: Import both game revisions
         run: |
-          $base = Join-Path $env:RUNNER_TEMP 'baseline-game'
-          git worktree add --detach $base 86604a57
+          $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
+          git worktree add --detach $game HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Copy-Item tests/manual/probe_terminal_actions.gd,tests/manual/seed_authored_ending.gd "$base/tests/manual/"
-          foreach ($game in $base,$env:GITHUB_WORKSPACE) {
+          foreach ($rev in $env:GITHUB_SHA,'86604a57') {
+            git -C $game switch --detach $rev
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $env:APPDATA = Join-Path $game '.godot/import-user/appdata'
             $env:LOCALAPPDATA = Join-Path $game '.godot/import-user/localappdata'
             $env:DWM_TEST_ROOT = Join-Path $game '.godot/phase2r_tests/import-user'
@@ -75,10 +76,11 @@ jobs:
             git -C $game restore -- project.godot
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
+          Copy-Item tests/manual/probe_terminal_actions.gd,tests/manual/seed_authored_ending.gd "$game/tests/manual/" -Force
       - name: Play the authored week and save its final caption
         timeout-minutes: 20
         run: |
-          $base = Join-Path $env:RUNNER_TEMP 'baseline-game'
+          $base = Join-Path $env:RUNNER_TEMP 'pacing-game'
           $user = Join-Path $env:RUNNER_TEMP 'ending-profile'
           $env:APPDATA = Join-Path $user 'appdata'
           $env:LOCALAPPDATA = Join-Path $user 'localappdata'
@@ -92,8 +94,13 @@ jobs:
         timeout-minutes: 20
         run: |
           foreach ($trial in '1-base','2-stack','3-stack','4-base','5-stack','6-base','7-base','8-stack') {
-            $game = $env:GITHUB_WORKSPACE
-            if ($trial.EndsWith('base')) { $game = Join-Path $env:RUNNER_TEMP 'baseline-game' }
+            $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
+            $rev = $env:GITHUB_SHA
+            if ($trial.EndsWith('base')) { $rev = '86604a57' }
+            Remove-Item -Force -ErrorAction SilentlyContinue "$game/tests/manual/probe_terminal_actions.gd","$game/tests/manual/seed_authored_ending.gd"
+            git -C $game switch --discard-changes --detach $rev
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            Copy-Item tests/manual/probe_terminal_actions.gd,tests/manual/seed_authored_ending.gd "$game/tests/manual/" -Force
             $user = Join-Path $env:RUNNER_TEMP 'ending-profile'
             Remove-Item -Recurse -Force -LiteralPath $user
             Copy-Item -Recurse -LiteralPath (Join-Path $env:RUNNER_TEMP 'ending-pristine') -Destination $user
