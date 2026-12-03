@@ -42,7 +42,6 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 
 		_refresh_constraints(changed_cells, revealed, deduced_mine, width, height, clues)
 		changed_cells.clear()
-		# The generated keys contain only ASCII, so string order is canonical UTF-8 order.
 		var ordered := clues.values()
 		ordered.sort()
 		var constraints := []
@@ -89,7 +88,6 @@ static func _certified_result(trace: Array) -> Dictionary:
 
 static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, deduced_mine: Dictionary,
 		width: int, height: int, clues: Dictionary) -> void:
-	# Only a newly revealed clue or a clue bordering a changed cell can have new evidence.
 	var affected := {}
 	for cell: int in changed_cells:
 		if revealed.has(cell):
