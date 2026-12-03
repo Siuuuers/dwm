@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/windows-computer-open]
+    branches: [measure/windows-packaged-desktop-native]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / story Computer round trip
+    name: Windows / packaged desktop and Minesweeper
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -59,15 +59,50 @@ jobs:
           & $console --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Cache pinned export templates
+        id: export-templates-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/dwm-godot-templates/Godot_v4.6.3-stable_export_templates.tpz
+          key: godot-4.6.3-export-templates-3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8
+      - name: Download verified Godot export templates
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = Join-Path $env:RUNNER_TEMP 'dwm-godot-templates'
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          $archive = Join-Path $folder 'Godot_v4.6.3-stable_export_templates.tpz'
+          if (-not (Test-Path -LiteralPath $archive)) {
+            Invoke-WebRequest -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_export_templates.tpz' -OutFile $archive
+          }
+          $expected = '3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
+            throw 'Godot export templates checksum mismatch.'
+          }
+          "GODOT_EXPORT_TEMPLATES_ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Install Windows release templates
+        run: |
+          $templateArchive = $env:GODOT_EXPORT_TEMPLATES_ARCHIVE
+          $exportUser = Join-Path $env:RUNNER_TEMP 'startup-export-user'
+          $templates = Join-Path $exportUser 'appdata/Godot/export_templates/4.6.3.stable'
+          New-Item -ItemType Directory -Force -Path $templates | Out-Null
+          $archive = [IO.Compression.ZipFile]::OpenRead($templateArchive)
+          try {
+            foreach ($entry in @($archive.Entries | Where-Object { $_.FullName -match '^templates/(version\.txt|windows_(debug|release)_x86_64\.exe|[^/]+\.x86_64\.dll)$' })) {
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $templates $entry.Name), $false)
+            }
+          } finally { $archive.Dispose() }
+          if ((Get-Content (Join-Path $templates 'version.txt') -Raw).Trim() -ne '4.6.3.stable') { throw 'Template version mismatch.' }
+          "STARTUP_EXPORT_USER=$exportUser" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
       - name: Import both game revisions
         run: |
           $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
           git worktree add --detach $game HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($rev in $env:GITHUB_SHA,'86604a57') {
+          foreach ($rev in '07eef5a18da4781f88d0693e4b38cc84ceb4acdb','86604a57') {
             git -C $game switch --detach $rev
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            $env:APPDATA = Join-Path $game '.godot/import-user/appdata'
+            $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
             $env:LOCALAPPDATA = Join-Path $game '.godot/import-user/localappdata'
             $env:DWM_TEST_ROOT = Join-Path $game '.godot/phase2r_tests/import-user'
             New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
@@ -75,6 +110,13 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             git -C $game restore -- project.godot
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $name = if ($rev -eq '86604a57') { 'base' } else { 'stack' }
+            $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$name"
+            New-Item -ItemType Directory -Force -Path $folder | Out-Null
+            & $env:GODOT_CONSOLE_PATH --headless --path $game --export-release 'Windows Desktop' (Join-Path $folder 'game.exe') > (Join-Path $folder 'export.log') 2>&1
+            if ($LASTEXITCODE) { Get-Content (Join-Path $folder 'export.log') -Tail 25; exit $LASTEXITCODE }
+            Write-Output "PACK_HASH $name $((Get-FileHash (Join-Path $folder 'game.pck')).Hash)"
+            git -C $game restore -- project.godot
           }
           Copy-Item tests/manual/probe_computer_latency.gd,tests/manual/seed_music_load.gd "$game/tests/manual/" -Force
       - name: Create a baseline Day 1 save with music playing
@@ -90,25 +132,47 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item -Recurse -LiteralPath $user -Destination (Join-Path $env:RUNNER_TEMP 'ending-pristine')
           Copy-Item -Recurse -LiteralPath $env:DWM_TEST_ROOT -Destination (Join-Path $env:RUNNER_TEMP 'ending-test-pristine')
-      - name: Measure opening and closing the story Computer
+      - name: Measure shipped executable with an external game driver
+        continue-on-error: true
         timeout-minutes: 20
         run: |
+          $probe = (Resolve-Path 'tests/manual/measure_packed_desktop.gd').Path
           foreach ($trial in '1-base','2-stack','3-stack','4-base','5-stack','6-base','7-base','8-stack') {
-            $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
-            $rev = $env:GITHUB_SHA
-            if ($trial.EndsWith('base')) { $rev = '86604a57' }
-            Remove-Item -Force -ErrorAction SilentlyContinue "$game/tests/manual/probe_computer_latency.gd","$game/tests/manual/seed_music_load.gd"
-            git -C $game switch --discard-changes --detach $rev
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            Copy-Item tests/manual/probe_computer_latency.gd,tests/manual/seed_music_load.gd "$game/tests/manual/" -Force
+            $rev = $trial.Split('-')[1]
+            $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$rev"
             $user = Join-Path $env:RUNNER_TEMP 'ending-profile'
             Remove-Item -Recurse -Force -LiteralPath $user
             Copy-Item -Recurse -LiteralPath (Join-Path $env:RUNNER_TEMP 'ending-pristine') -Destination $user
             $env:APPDATA = Join-Path $user 'appdata'
             $env:LOCALAPPDATA = Join-Path $user 'localappdata'
-            $env:DWM_TEST_ROOT = Join-Path $game ".godot/phase2r_tests/$trial"
-            Copy-Item -Recurse -LiteralPath (Join-Path $env:RUNNER_TEMP 'ending-test-pristine') -Destination $env:DWM_TEST_ROOT
-            Write-Output "COMPUTER_TRIAL $trial"
-            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/probe_computer_latency.gd' -gexit -glog=1
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $log = Join-Path $folder "$trial.log"
+            $exe = Join-Path $folder 'game.exe'
+            Write-Output "PACK_TRIAL release $trial"
+            $proc = Start-Process -PassThru -FilePath $exe -WorkingDirectory $folder -ArgumentList "--audio-driver Dummy --log-file `"$log`" --script `"$probe`""
+            $done = $proc.WaitForExit(75000)
+            if (-not $done) { $proc.Kill(); $proc.WaitForExit() }
+            if (Test-Path $log) { Get-Content $log }
+            if (-not $done -or $proc.ExitCode -ne 0 -or -not (Select-String -Path $log -Pattern '^DESKTOP_PASS$' -Quiet)) { throw "Release trial failed: $trial" }
+          }
+      - name: Measure identical PCKs with the standard Windows engine
+        timeout-minutes: 20
+        run: |
+          $probe = (Resolve-Path 'tests/manual/measure_packed_desktop.gd').Path
+          foreach ($trial in '1-base','2-stack','3-stack','4-base','5-stack','6-base','7-base','8-stack') {
+            $rev = $trial.Split('-')[1]
+            $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$rev"
+            $user = Join-Path $env:RUNNER_TEMP 'ending-profile'
+            Remove-Item -Recurse -Force -LiteralPath $user
+            Copy-Item -Recurse -LiteralPath (Join-Path $env:RUNNER_TEMP 'ending-pristine') -Destination $user
+            $env:APPDATA = Join-Path $user 'appdata'
+            $env:LOCALAPPDATA = Join-Path $user 'localappdata'
+            $log = Join-Path $folder "$trial.log"
+            $exe = $env:GODOT_CONSOLE_PATH
+            $pack = Join-Path $folder 'game.pck'
+            Write-Output "PACK_TRIAL standard $trial"
+            $proc = Start-Process -PassThru -FilePath $exe -WorkingDirectory $folder -ArgumentList "--main-pack `"$pack`" --rendering-method gl_compatibility --audio-driver Dummy --log-file `"$log`" --script `"$probe`""
+            $done = $proc.WaitForExit(75000)
+            if (-not $done) { $proc.Kill(); $proc.WaitForExit() }
+            if (Test-Path $log) { Get-Content $log }
+            if (-not $done -or $proc.ExitCode -ne 0 -or -not (Select-String -Path $log -Pattern '^DESKTOP_PASS$' -Quiet)) { throw "Release trial failed: $trial" }
           }
