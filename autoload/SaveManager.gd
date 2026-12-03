@@ -65,6 +65,7 @@ const _PARSE_CACHE_MAX_ENTRIES := 2
 const _PARSE_CACHE_MAX_TEXT_BYTES := 8 * 1024 * 1024
 var _document_parse_cache: Array[Dictionary] = []
 var _document_parse_cache_text_bytes := 0
+var _native_capture_receipts := {}
 
 func configure_backup_capture_provider(provider: Callable, available: Callable = Callable()) -> Dictionary:
 	if not provider.is_valid() or provider.get_argument_count() != 0 or provider.get_object_id() == 0:
@@ -83,6 +84,7 @@ func initialize(storage: StorageAdapter = null) -> Dictionary:
 		return _fail(&"invalid_storage", "SaveManager requires an injected StorageAdapter")
 	if _storage != null and _storage != storage:
 		return _fail(&"journal_already_configured", "cannot replace storage")
+	_native_capture_receipts = {}
 	_document_parse_cache.clear()
 	_document_parse_cache_text_bytes = 0
 	_storage = storage
@@ -623,7 +625,7 @@ func _quick_condition(action: String) -> Dictionary:
 	var evidence := {
 		"owner": str(get_instance_id()), "action": action,
 		"stable": stable_hash,
-		"capture": CANONICAL_JSON.sha256(captured["value"]) if captured.get("ok", false) else str(captured.get("code", "unavailable")),
+		"capture": _backup_capture_hash(captured["value"]) if captured.get("ok", false) else str(captured.get("code", "unavailable")),
 		"target": target["value"]["revision"] if target.get("ok", false) else str(target.get("code", "unavailable")),
 		"lock": str(_lock_owner),
 		"gate_owner": str(_mutation_gate.get_active_owner()) if _mutation_gate != null else "",
@@ -839,7 +841,7 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 				var captured := _capture_backup_inputs()
 				if not captured.get("ok", false):
 					return captured
-				if CANONICAL_JSON.sha256(captured["value"]) != candidate["capture_hash"] or _backup_journal_hash() != candidate["journal_hash"]:
+				if _backup_capture_hash(captured["value"]) != candidate["capture_hash"] or _backup_journal_hash() != candidate["journal_hash"]:
 					return _fail(&"stale_backup_source", "")
 			else:
 				if not _journal.has_current_bundle() or _journal.current_bundle_hash() != candidate["stable_hash"]:
@@ -910,6 +912,33 @@ func _compose_live_checkpoint_input(snapshot_input: Dictionary) -> Dictionary:
 	return preload("res://scripts/application/run/SaveManagerCheckpointPort.gd")._normalize_json_string_types(snapshot_input)
 
 
+func _backup_capture_hash(inputs: Dictionary) -> String:
+	var snapshot: Dictionary = inputs.snapshot_input
+	var receipts: Variant = snapshot.get("command_receipts")
+	if not (receipts is Dictionary and not receipts.is_empty() and receipts.is_read_only()):
+		_native_capture_receipts = {}
+		return CANONICAL_JSON.sha256(inputs)
+	if not is_same(receipts, _native_capture_receipts):
+		_native_capture_receipts = {}
+		if not CANONICAL_JSON._can_use_native_encoder(receipts, 2) or not _capture_tree_is_frozen(receipts):
+			return CANONICAL_JSON.sha256(inputs)
+		_native_capture_receipts = receipts
+	var rest := inputs.merged({"snapshot_input": snapshot.merged({"command_receipts": {}}, true)}, true)
+	if CANONICAL_JSON._can_use_native_encoder(rest):
+		return JSON.stringify(inputs, "", true).sha256_text()
+	return CANONICAL_JSON.sha256(inputs)
+
+func _capture_tree_is_frozen(value: Variant) -> bool:
+	if value is Dictionary:
+		if not value.is_read_only(): return false
+		for key: Variant in value:
+			if not _capture_tree_is_frozen(value[key]): return false
+	elif value is Array:
+		if not value.is_read_only(): return false
+		for child: Variant in value:
+			if not _capture_tree_is_frozen(child): return false
+	return true
+
 func _backup_journal_hash() -> String:
 	return _journal.state_hash()
 
@@ -933,7 +962,7 @@ func _prepare_backup_capture() -> Dictionary:
 	if _backup_journal_hash() != journal_hash:
 		return _fail(&"stale_backup_source", "Journal changed during capture")
 	return {"ok": true, "value": {"journal_candidate": prepared["value"]["candidate"],
-		"capture_hash": CANONICAL_JSON.sha256(inputs), "journal_hash": journal_hash}}
+		"capture_hash": _backup_capture_hash(inputs), "journal_hash": journal_hash}}
 
 func _backup_guard() -> Dictionary:
 	if _storage == null:
