@@ -1196,6 +1196,8 @@ func _prepare_restore_bundle(locator: Dictionary, bundle: Dictionary) -> Diction
 	return _save_load_profile_finish(profile, result)
 
 func _prepare_bundle_with_all_participants(bundle: Dictionary) -> Dictionary:
+	if Engine.has_meta(&"music_load_art_request"):
+		Engine.get_meta(&"music_load_art_request").call(bundle.snapshot.scene.presentation)
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(bundle)
 	var snapshot: Dictionary = bundle.snapshot
 	var plans := {}

@@ -65,6 +65,8 @@ func test_restore_with_story_music() -> void:
 	AudioServer.add_bus_effect(master_index,monitor)
 	saves.live_session_ready.connect(_on_ready_audio)
 	RenderingServer.frame_post_draw.connect(_after_draw)
+	Engine.set_meta(&"music_load_art_request", Callable(self,"_request_art"))
+	get_tree().process_frame.connect(_poll_art)
 	if not await _load_authored(2,proof): return
 	var deadline := Time.get_ticks_msec()+2000
 	while mixed_us == 0 and Time.get_ticks_msec()<deadline: await get_tree().process_frame
@@ -88,6 +90,7 @@ func test_restore_with_story_music() -> void:
 	assert_gt(player.get_playback_position(),0.0)
 	assert_eq(FileAccess.get_sha256("user://profile.json"),proof.profile_sha256)
 	assert_eq(_autosave_sha256(),proof.autosave_sha256)
+	await _verify_art()
 	print("MUSIC_LOAD ", JSON.stringify({"source":load_source_music,"confirmed":confirm_us>0,
 		"dispatch":dispatch_us,"ready":ready_us-start,"drawn":drawn_us-start,
 		"mixed":mixed_us-start,"ready_to_mix":mixed_us-ready_us,"line":expected_line,
@@ -126,3 +129,59 @@ func _click(control: Control) -> void:
 			dispatch_us = Time.get_ticks_usec() - (confirm_us if kind == "confirm" else load_us)
 		await get_tree().process_frame
 	for frame: int in 3: await get_tree().process_frame
+
+const ART := preload("res://scripts/data/ArtManifest.gd")
+var art_requests: Array[String] = []
+var retained: Array[Resource] = []
+var requests := 0
+var submits := 0
+var requested_after_us := -1
+var ready_after_us := -1
+
+func _request_art(presentation: Dictionary) -> void:
+	if load_us == 0: return
+	requests += 1
+	requested_after_us = Time.get_ticks_usec()-load_us
+	if OS.get_environment("DWM_PROBE_OVERLAP") != "yes": return
+	for id: String in [presentation.background]+presentation.portraits:
+		var path := ART.get_asset_path(id)
+		if path.is_empty() or path in art_requests or ResourceLoader.has_cached(path): continue
+		if ResourceLoader.load_threaded_request(path,"Texture2D")==OK:
+			art_requests.append(path)
+			submits += 1
+
+func _poll_art() -> void:
+	for i in range(art_requests.size()-1,-1,-1):
+		var path := art_requests[i]
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		var resource := ResourceLoader.load_threaded_get(path)
+		assert_not_null(resource)
+		retained.append(resource)
+		art_requests.remove_at(i)
+		if art_requests.is_empty(): ready_after_us = Time.get_ticks_usec()-load_us
+
+func _verify_art() -> void:
+	var deadline := Time.get_ticks_msec()+2000
+	while not art_requests.is_empty() and Time.get_ticks_msec()<deadline: await get_tree().process_frame
+	assert_true(art_requests.is_empty())
+	assert_eq(requests,1)
+	var threaded: bool = OS.get_environment("DWM_PROBE_OVERLAP")=="yes"
+	assert_eq(submits,2 if threaded else 0)
+	get_tree().process_frame.disconnect(_poll_art)
+	Engine.remove_meta(&"music_load_art_request")
+	var views := get_tree().root.find_children("*","Control",true,false)
+	for view: Control in views:
+		if view.get_script() != preload("res://scripts/ui/art/SceneArtView.gd") or not view.is_visible_in_tree(): continue
+		var digests := []
+		for tex_rect: TextureRect in [view._background,view._portraits[0]]:
+			var texture := tex_rect.texture
+			assert_not_null(texture)
+			if texture == null: return
+			var ctx := HashingContext.new()
+			ctx.start(HashingContext.HASH_SHA256)
+			ctx.update(texture.get_image().get_data())
+			digests.append([texture.resource_path,ctx.finish().hex_encode()])
+		print("OVERLAP ", JSON.stringify({"submitted":submits,"request":requested_after_us,"collected":ready_after_us,"textures":digests}))
+		return
+	fail_test("Restored art view was not visible")

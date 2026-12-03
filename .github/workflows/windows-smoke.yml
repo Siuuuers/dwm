@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/windows-story-music-load]
+    branches: [measure/windows-story-art-overlap]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / story save and music restore
+    name: Windows / early story art requests
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -90,13 +90,14 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item -Recurse -LiteralPath $user -Destination (Join-Path $env:RUNNER_TEMP 'ending-pristine')
           Copy-Item -Recurse -LiteralPath $env:DWM_TEST_ROOT -Destination (Join-Path $env:RUNNER_TEMP 'ending-test-pristine')
-      - name: Time loading the save and resuming the score
+      - name: Compare overlapping image requests on the twenty-draft game
         timeout-minutes: 20
         run: |
-          foreach ($trial in '1-base','2-stack','3-stack','4-base','5-stack','6-base','7-base','8-stack') {
+          foreach ($trial in '1-no','2-yes','3-yes','4-no','5-yes','6-no','7-no','8-yes') {
             $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
             $rev = $env:GITHUB_SHA
-            if ($trial.EndsWith('base')) { $rev = '86604a57' }
+            $env:DWM_PROBE_OVERLAP = 'no'
+            if ($trial.EndsWith('yes')) { $env:DWM_PROBE_OVERLAP = 'yes' }
             Remove-Item -Force -ErrorAction SilentlyContinue "$game/tests/manual/probe_music_load.gd","$game/tests/manual/seed_music_load.gd"
             git -C $game switch --discard-changes --detach $rev
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
