@@ -31,6 +31,8 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 	var revealed: Dictionary = {}
 	var deduced_mine: Dictionary = {}
 	var trace: Array = []
+	var changed_cells := [forced_cell]
+	var clues := {}
 
 	revealed[forced_cell] = _true_count(forced_cell, mine_set, width, height)
 
@@ -38,7 +40,14 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 		if revealed.size() == total_cells - total_mines:
 			return _certified_result(trace)
 
-		var constraints := _build_constraints(revealed, deduced_mine, width, height)
+		_refresh_constraints(changed_cells, revealed, deduced_mine, width, height, clues)
+		changed_cells.clear()
+		# The generated keys contain only ASCII, so string order is canonical UTF-8 order.
+		var ordered := clues.values()
+		ordered.sort()
+		var constraints := []
+		for pair: Array in ordered:
+			constraints.append(pair[1])
 		var deduction := _apply_rules(constraints, total_mines, deduced_mine.size(), total_cells, revealed, deduced_mine)
 
 		if deduction.is_empty():
@@ -55,12 +64,14 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 			if mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven safe by an allowed rule was actually a mine", {"cell_index": idx})
+			changed_cells.append(idx)
 			revealed[idx] = _true_count(idx, mine_set, width, height)
 		for cell: Variant in (deduction["proven_mine"] as Array):
 			var idx: int = int(cell)
 			if not mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven mine by an allowed rule was actually safe", {"cell_index": idx})
+			changed_cells.append(idx)
 			deduced_mine[idx] = true
 	return _fail(&"unreachable", "the verification fixpoint loop must always return from within the loop", {})
 
@@ -76,43 +87,32 @@ static func _certified_result(trace: Array) -> Dictionary:
 	}, "receipt": {}}
 
 
-static func _build_constraints(revealed: Dictionary, deduced_mine: Dictionary, width: int, height: int) -> Array:
-	var cell_indices: Array = revealed.keys()
-	cell_indices.sort()
-	var keyed: Array = []
-	for cell: Variant in cell_indices:
-		var idx: int = int(cell)
-		var true_count: int = int(revealed[cell])
-		var hidden: Array[int] = []
-		var known_mine_neighbors := 0
-		for neighbor: int in _SCHEMA.neighbors(idx, width, height):
+static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, deduced_mine: Dictionary,
+		width: int, height: int, clues: Dictionary) -> void:
+	# Only a newly revealed clue or a clue bordering a changed cell can have new evidence.
+	var affected := {}
+	for cell: int in changed_cells:
+		if revealed.has(cell):
+			affected[cell] = true
+		for neighbor: int in _SCHEMA.neighbors(cell, width, height):
 			if revealed.has(neighbor):
-				continue
+				affected[neighbor] = true
+
+	for idx: int in affected:
+		var hidden: Array[int] = []
+		var known_mines := 0
+		for neighbor: int in _SCHEMA.neighbors(idx, width, height):
 			if deduced_mine.has(neighbor):
-				known_mine_neighbors += 1
-				continue
-			hidden.append(neighbor)
+				known_mines += 1
+			elif not revealed.has(neighbor):
+				hidden.append(neighbor)
 		if hidden.is_empty():
+			clues.erase(idx)
 			continue
 		hidden.sort()
-		var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": true_count - known_mine_neighbors}
-		var entry_text: String = String(_CANONICAL_JSON.stringify(entry)["value"])
-		keyed.append([entry_text.to_utf8_buffer(), entry])
-	keyed.sort_custom(_by_cached_bytes)
-	var constraints: Array = []
-	for pair: Variant in keyed:
-		constraints.append((pair as Array)[1])
-	return constraints
-
-
-static func _by_cached_bytes(a: Array, b: Array) -> bool:
-	var a_bytes: PackedByteArray = a[0]
-	var b_bytes: PackedByteArray = b[0]
-	var shared: int = mini(a_bytes.size(), b_bytes.size())
-	for i in range(shared):
-		if a_bytes[i] != b_bytes[i]:
-			return a_bytes[i] < b_bytes[i]
-	return a_bytes.size() < b_bytes.size()
+		var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": int(revealed[idx]) - known_mines}
+		var key := JSON.stringify(entry, "", true)
+		clues[idx] = [key, entry]
 
 
 static func _apply_rules(constraints: Array, total_mines: int, deduced_mine_count: int,
