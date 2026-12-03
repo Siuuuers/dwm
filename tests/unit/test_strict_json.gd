@@ -57,6 +57,18 @@ func test_strict_parser_reports_first_error_location() -> void:
 	assert_eq(result.get("line"), 2)
 	assert_eq(result.get("column"), 8)
 
+func test_mixed_json_whitespace_preserves_error_locations() -> void:
+	var cases := [
+		{"text": "{\r\n\t\"x\"\t:\r@}", "line": 2, "column": 8, "code": &"unexpected_token"},
+		{"text": "\r\n\t ", "line": 2, "column": 3, "code": &"unexpected_eof"},
+		{"text": "{}" + String.chr(0xA0), "line": 1, "column": 3, "code": &"trailing_tokens"},
+	]
+	for sample: Dictionary in cases:
+		var result: Dictionary = _strict.call(&"parse_object", sample.text)
+		assert_eq(result.get("code"), sample.code)
+		assert_eq(result.get("line"), sample.line)
+		assert_eq(result.get("column"), sample.column)
+
 func test_canonical_writer_is_stable_across_dictionary_insertion_order() -> void:
 	var first := {"z": 1, "a": 2, "nested": {"b": true, "a": false}}
 	var second := {"nested": {"a": false, "b": true}, "a": 2, "z": 1}
