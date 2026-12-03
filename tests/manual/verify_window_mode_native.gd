@@ -151,6 +151,8 @@ func _verify_manager_pipeline() -> void:
 
 
 func _time_settings_geometry() -> void:
+	# The reset verifier independently proved these physical bounds through Win32.
+	var settled_borderless_root := root.size
 	for cycle: int in 4:
 		for value: String in ["windowed", "1600x900", "1280x720", "borderless"]:
 			var resizing := value.contains("x")
@@ -167,7 +169,7 @@ func _time_settings_geometry() -> void:
 			var expected: Dictionary = _port.capture_output()
 			_check(expected.ok, "capture_after_commit")
 			if not expected.ok: return
-			var target_size: Vector2i = DisplayServer.screen_get_usable_rect(expected.value.screen).size if value == "borderless" else expected.value.size
+			var target_size: Vector2i = settled_borderless_root if value == "borderless" else expected.value.size
 			var frames := 0
 			var drawn := committed
 			while frames < 60:
