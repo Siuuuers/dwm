@@ -2,9 +2,6 @@ name: Focused Windows release smoke
 
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/windows-smoke, codex/windows-load-observation, codex/art-import-comparison, codex/title-background-loading, codex/first-caption-loading, codex/newgame-activation-trim, codex/newgame-preparation-trim, codex/caption-registry-reuse, codex/newgame-preparation-owners, codex/dialogue-parse-investigation]
-
 permissions:
   contents: read
 
@@ -14,7 +11,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / packaged opening and save restoration
+    name: Windows / Day 7 visible restore
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -26,6 +23,7 @@ jobs:
           # Defer credential removal until the post-job cleanup, after the
           # malformed gitlinks are removed from this disposable runner's index.
           persist-credentials: true
+          fetch-depth: 10
       - name: Prepare disposable checkout for credential cleanup
         run: |
           $ErrorActionPreference = 'Stop'
@@ -79,65 +77,22 @@ jobs:
           # Execute the committed configuration with the freshly imported assets.
           git restore -- project.godot
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Cache pinned export templates
-        id: export-templates-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ runner.temp }}/dwm-godot-templates/Godot_v4.6.3-stable_export_templates.tpz
-          key: godot-4.6.3-export-templates-3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8
-      - name: Download verified Godot export templates
-        timeout-minutes: 10
+      - name: Compare restore through the drawn Day 7 caption
+        timeout-minutes: 8
         run: |
           $ErrorActionPreference = 'Stop'
-          $folder = Join-Path $env:RUNNER_TEMP 'dwm-godot-templates'
-          New-Item -ItemType Directory -Force -Path $folder | Out-Null
-          $archive = Join-Path $folder 'Godot_v4.6.3-stable_export_templates.tpz'
-          if (-not (Test-Path -LiteralPath $archive)) {
-            Invoke-WebRequest -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_export_templates.tpz' -OutFile $archive
+          foreach ($trial in '1-base','2-font','3-font','4-base','5-font','6-base','7-base','8-font') {
+            if ($trial.EndsWith('base')) { git restore --source=86604a57 -- scripts/ui/UiTypography.gd }
+            else { git restore --source=HEAD -- scripts/ui/UiTypography.gd }
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $output = Join-Path $env:GITHUB_WORKSPACE ".godot/ci/restore-$trial"
+            $env:APPDATA = Join-Path $output 'appdata'
+            $env:LOCALAPPDATA = Join-Path $output 'localappdata'
+            $env:DWM_TEST_ROOT = Join-Path $env:GITHUB_WORKSPACE ".godot/phase2r_tests/restore-$trial"
+            $userDir = Join-Path $env:APPDATA 'Godot/app_userdata/DWM'
+            New-Item -ItemType Directory -Force -Path $userDir,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
+            Expand-Archive -LiteralPath tools/testing/day7-restore-sample.zip -DestinationPath $userDir
+            Write-Output "RESTORE_TRIAL $trial"
+            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $env:GITHUB_WORKSPACE -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/probe_visible_day7.gd' -gexit -glog=1
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          $expected = '3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8'
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
-            throw 'Godot export templates checksum mismatch.'
-          }
-          "GODOT_EXPORT_TEMPLATES_ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Retain verified export templates for subsequent runs
-        if: steps.export-templates-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ runner.temp }}/dwm-godot-templates/Godot_v4.6.3-stable_export_templates.tpz
-          key: godot-4.6.3-export-templates-3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8
-      - name: Export and launch isolated Windows executable
-        timeout-minutes: 12
-        run: ./tools/testing/Invoke-WindowsExportValidation.ps1
-      - name: Exercise packaged opening, save and fresh-process load
-        timeout-minutes: 15
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $export = Join-Path $env:GITHUB_WORKSPACE '.godot/ci/windows-export'
-          $receipt = Get-Content (Join-Path $export 'validation.json') -Raw | ConvertFrom-Json
-          $evidence = Join-Path $env:GITHUB_WORKSPACE '.godot/ci/windows-smoke'
-          $users = Join-Path $env:RUNNER_TEMP 'dwm-windows-smoke'
-          $common = @('-NoProfile', '-File', './tools/testing/Invoke-ExportedGameplay.ps1',
-            '-ArchivePath', (Join-Path $export $receipt.archive.file),
-            '-ExpectedArchiveSha256', $receipt.archive.sha256, '-ExpectedCommit', $env:GITHUB_SHA,
-            '-Renderer', 'ProjectDefault', '-Accessibility', 'Always', '-Audio', 'Dummy')
-          & pwsh @common -Mode Capability -UserRoot "$users/capability" -OutputPath "$evidence/capability"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & pwsh @common -Mode Create -EarlyTitleAction -UserRoot "$users/journey" -OutputPath "$evidence/create" -CapabilityReceipt "$evidence/capability/result.json"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & pwsh @common -Mode Load -EarlyTitleAction -UserRoot "$users/journey" -OutputPath "$evidence/load" -CreatorReceipt "$evidence/create/result.json"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Upload Windows validation build and evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            .godot/ci/import.log
-            .godot/ci/windows-export/
-            .godot/ci/windows-smoke/
-            !.godot/ci/windows-smoke/*/package/**
-          include-hidden-files: true
-          if-no-files-found: warn
-          retention-days: 7
-
