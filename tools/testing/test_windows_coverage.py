@@ -974,6 +974,16 @@ class ReadabilityCoverageTests(unittest.TestCase):
         self.assertIn('run: ./tools/testing/Invoke-CloudTests.ps1 -Suite scene_current_creation', step)
         self.assertNotIn('continue-on-error', step)
 
+    def test_self_talk_choice_cases_share_setup_in_their_four_routes(self):
+        matrix = next(line for line in WORKFLOW.splitlines() if '        suite: ${{ fromJSON(' in line)
+        routes = re.findall(r"(?:([a-z_]+) == 'true'\)? && )?'(\[[^']*\])'", matrix)
+        self.assertEqual({route or 'full' for route, suites in routes if 'self_talk_choices' in json.loads(suites)},
+                         {'readability', 'bilingual_reading', 'playtest_polish', 'full'})
+        self.assertNotIn('"authored_self_talk_choices"', matrix)
+        step = WORKFLOW.split('      - name: Run authored self-talk choices with a fresh process and profile\n', 1)[1].split('      - name:', 1)[0]
+        self.assertIn("if: ${{ !cancelled() && matrix.suite == 'self_talk_choices' && steps.focused_regression.outcome != 'skipped' }}", step)
+        self.assertIn('run: ./tools/testing/Invoke-CloudTests.ps1 -Suite authored_self_talk_choices', step)
+
     def test_readability_matrix_retains_required_registered_suites(self):
         matrix = re.search(r"needs.test-scope.outputs.readability == 'true' && '([^']+)'", WORKFLOW)
         self.assertIsNotNone(matrix)
@@ -983,7 +993,7 @@ class ReadabilityCoverageTests(unittest.TestCase):
                     'scene_day_history', 'current_quick_load',
                     'settings', 'minesweeper', 'shop', 'desktop', 'localization', 'reading_delivery',
                     'dialogue_library', 'bilingual_reading', 'self_talk_choices',
-                    'authored_self_talk_choices', 'scene_controls_localization',
+                    'scene_controls_localization',
                     'current_title', 'new_account', 'persistence',
                     'scene_transition_pixels', 'scene_transition_journey',
                     'scene_transition_auto', 'scene_transition_reduced', 'scene_caption_challenge'}
