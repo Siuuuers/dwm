@@ -1,7 +1,7 @@
 name: Readability measurements
 on:
   pull_request:
-    paths: ['scripts/ui/**', 'scripts/settings/SettingsPreferenceRegistry.gd', 'tests/ui/render*readability*.gd', 'tests/ui/render_interaction_states.gd', 'tools/dtl-editor/**', '.github/workflows/readability.yml']
+    paths: ['scripts/ui/**', 'scripts/settings/SettingsPreferenceRegistry.gd', 'tests/ui/render*readability*.gd', 'tests/ui/render_interaction_states.gd', 'tools/dtl-editor/readability-profile.json', 'tools/dtl-editor/update-profile.cjs', '.github/workflows/readability.yml']
   workflow_dispatch:
 permissions:
   contents: read

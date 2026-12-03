@@ -1,6 +1,7 @@
 """Exercise the workflow's real coverage selector without Godot or a checkout fetch."""
 import ast
 import contextlib
+from fnmatch import fnmatchcase
 import io
 import json
 import os
@@ -496,11 +497,13 @@ class WindowsCoverageTests(unittest.TestCase):
         self.assertNotIn('tools/runtime', triggers)
         self.assertNotIn('tests/unit/tooling', triggers)
 
-    def test_lint_only_paths_skip_gameplay_for_push_and_pull_request(self):
+    def test_standalone_tool_paths_skip_gameplay_for_push_and_pull_request(self):
         triggers = WORKFLOW.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
         expected = {
             '.github/workflows/audio-prototype.yml',
             'tools/audio_prototype/**',
+            '.github/workflows/dtl-editor.yml',
+            'tools/dtl-editor/**',
             '.github/workflows/source-lint.yml',
             'tools/lint/**',
             'docs/agent/2026-11-03-ci-efficiency-handoff.md',
@@ -511,6 +514,11 @@ class WindowsCoverageTests(unittest.TestCase):
             self.assertIn('    paths-ignore:\n', block)
             self.assertEqual(set(ignored), expected)
             self.assertEqual(len(ignored), len(expected))
+            editor = 'tools/dtl-editor/index.html'
+            game = 'scripts/ui/GalleryScene.gd'
+            self.assertTrue(any(fnmatchcase(editor, pattern) for pattern in ignored))
+            self.assertFalse(any(fnmatchcase(game, pattern) for pattern in ignored))
+            self.assertEqual(select({editor, game}, event_name=event)['readability'], 'true')
         self.assertIn('  workflow_dispatch:', triggers)
 
     def test_audio_prototype_uses_its_workflow_and_retains_runtime_coverage(self):
@@ -782,6 +790,17 @@ class ReadabilityCoverageTests(unittest.TestCase):
                     for target in node.targets):
                 return ast.literal_eval(node.value)
         raise AssertionError('Readability allowlist missing')
+
+    def test_editor_prs_run_rendered_measurements_only_for_profile_changes(self):
+        def editor_inputs(workflow):
+            source = (ROOT / '.github/workflows' / workflow).read_text()
+            patterns = ast.literal_eval(re.search(r'^    paths: (\[.*\])$', source, re.M)[1])
+            return {name for name in ('README.md', 'index.html', 'test.cjs',
+                                      'readability-profile.json', 'update-profile.cjs')
+                    if any(fnmatchcase('tools/dtl-editor/' + name, pattern) for pattern in patterns)}
+
+        self.assertEqual(editor_inputs('readability.yml'), {'readability-profile.json', 'update-profile.cjs'})
+        self.assertTrue({'index.html', 'test.cjs', 'readability-profile.json'} <= editor_inputs('dtl-editor.yml'))
 
     def test_complete_readability_slice_selects_its_coverage(self):
         paths = self.approved_paths()

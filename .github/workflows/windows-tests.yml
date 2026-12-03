@@ -6,6 +6,8 @@ on:
     paths-ignore:
       - '.github/workflows/audio-prototype.yml'
       - 'tools/audio_prototype/**'
+      - '.github/workflows/dtl-editor.yml'
+      - 'tools/dtl-editor/**'
       - '.github/workflows/source-lint.yml'
       - 'tools/lint/**'
       - 'docs/agent/2026-11-03-ci-efficiency-handoff.md'
@@ -14,6 +16,8 @@ on:
     paths-ignore:
       - '.github/workflows/audio-prototype.yml'
       - 'tools/audio_prototype/**'
+      - '.github/workflows/dtl-editor.yml'
+      - 'tools/dtl-editor/**'
       - '.github/workflows/source-lint.yml'
       - 'tools/lint/**'
       - 'docs/agent/2026-11-03-ci-efficiency-handoff.md'
@@ -68,6 +72,8 @@ jobs:
           sparse-checkout: |
             /.github/workflows/windows-tests.yml
             /.github/workflows/dtl-first-preflight.yml
+            /.github/workflows/readability.yml
+            /.github/workflows/dtl-editor.yml
             /tools/testing/test_windows_coverage.py
             /tools/testing/run_inventory_checks.py
             /tools/testing/test_inventory_runner.py
