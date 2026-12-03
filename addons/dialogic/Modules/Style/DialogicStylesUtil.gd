@@ -35,8 +35,12 @@ static func get_default_style_path() -> String:
 	return ProjectSettings.get_setting('dialogic/layout/default_style', '')
 
 
+static func get_default_layout_base_path() -> String:
+	return DialogicUtil.get_module_path('DefaultLayoutParts').path_join("Base_Default/default_layout_base.tscn")
+
+
 static func get_default_layout_base() -> PackedScene:
-	return load(DialogicUtil.get_module_path('DefaultLayoutParts').path_join("Base_Default/default_layout_base.tscn"))
+	return load(get_default_layout_base_path())
 
 
 static func get_fallback_style_path() -> String:
