@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/windows-visible-board-index]
+    branches: [measure/windows-visible-board-loss]
 permissions:
   contents: read
 
@@ -96,6 +96,6 @@ jobs:
             New-Item -ItemType Directory -Force -Path $userDir,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
             Expand-Archive -LiteralPath tools/testing/fixed-round-sample.zip -DestinationPath $userDir
             Write-Output "ROUND_TRIAL $trial"
-            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $env:GITHUB_WORKSPACE -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/probe_fixed_round.gd,res://tests/manual/probe_board_projection.gd' -gexit -glog=1
+            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $env:GITHUB_WORKSPACE -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/probe_fixed_round.gd' -gexit -glog=1
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
