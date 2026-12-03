@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/windows-computer-open]
+    branches: [measure/windows-desktop-quick-owner]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / story Computer round trip
+    name: Windows / desktop and first Minesweeper draw
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -64,7 +64,7 @@ jobs:
           $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
           git worktree add --detach $game HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($rev in $env:GITHUB_SHA,'86604a57') {
+          foreach ($rev in $env:GITHUB_SHA,'07eef5a18da4781f88d0693e4b38cc84ceb4acdb','86604a57') {
             git -C $game switch --detach $rev
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $env:APPDATA = Join-Path $game '.godot/import-user/appdata'
@@ -93,10 +93,10 @@ jobs:
       - name: Measure opening and closing the story Computer
         timeout-minutes: 20
         run: |
-          foreach ($trial in '1-base','2-stack','3-stack','4-base','5-stack','6-base','7-base','8-stack') {
+          foreach ($trial in '1-control','2-demand','3-demand','4-control','5-demand','6-control','7-control','8-demand') {
             $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
             $rev = $env:GITHUB_SHA
-            if ($trial.EndsWith('base')) { $rev = '86604a57' }
+            if ($trial.EndsWith('control')) { $rev = '07eef5a18da4781f88d0693e4b38cc84ceb4acdb' }
             Remove-Item -Force -ErrorAction SilentlyContinue "$game/tests/manual/probe_computer_latency.gd","$game/tests/manual/seed_music_load.gd"
             git -C $game switch --discard-changes --detach $rev
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -108,7 +108,7 @@ jobs:
             $env:LOCALAPPDATA = Join-Path $user 'localappdata'
             $env:DWM_TEST_ROOT = Join-Path $game ".godot/phase2r_tests/$trial"
             Copy-Item -Recurse -LiteralPath (Join-Path $env:RUNNER_TEMP 'ending-test-pristine') -Destination $env:DWM_TEST_ROOT
-            Write-Output "COMPUTER_TRIAL $trial"
+            Write-Output "QUICK_TRIAL $trial"
             & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/probe_computer_latency.gd' -gexit -glog=1
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }

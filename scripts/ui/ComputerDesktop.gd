@@ -7,7 +7,6 @@ const ART_MANIFEST := preload("res://scripts/data/ArtManifest.gd")
 const DESKTOP_THEME := preload("res://scripts/ui/desktop/DesktopTheme.gd")
 const HOME_BUTTON := preload("res://scripts/ui/desktop/DesktopHomeButton.gd")
 const BACKUP_PORT := preload("res://scripts/application/backup/BackupPresentationPort.gd")
-const QUICK_COMMANDS := preload("res://scripts/ui/desktop/DesktopQuickCommands.gd")
 const CONFIRMATION := preload("res://scripts/ui/desktop/DesktopConfirmation.gd")
 const CONFIRMATION_THEME := preload("res://scripts/ui/backup/BackupTheme.gd")
 const TOUCH_NAVIGATION := preload("res://scripts/ui/desktop/DesktopTouchNavigation.gd")
@@ -546,7 +545,7 @@ func configure_backup_port(port: Object) -> Dictionary:
 func configure_quick_commands(port: Object, input_owner: Object, source_admission: Callable = Callable()) -> Dictionary:
 	if not is_node_ready() or port != _backup_port: return {"ok": false, "code": &"quick_owner_mismatch"}
 	if _quick_commands != null: return {"ok": false, "code": &"quick_already_configured"}
-	var candidate := QUICK_COMMANDS.new()
+	var candidate: Node = load("res://scripts/ui/desktop/DesktopQuickCommands.gd").new()
 	var admission := source_admission if not source_admission.is_null() else _quick_production_admitted
 	if not candidate.configure(self, port, input_owner, admission):
 		candidate.free()

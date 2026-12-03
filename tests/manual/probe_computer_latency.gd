@@ -67,8 +67,28 @@ func test_computer_round_trip() -> void:
 	await _accept()
 	assert_true(await _wait_line(_expected[11].line_id))
 
+	await _click(caret)
+	var desktop: Control = host.get_computer_mount().get_node("SceneComputerDesktop")
+	action = "minesweeper"
+	start = 0
+	seen = 0
+	RenderingServer.frame_post_draw.connect(_on_draw)
+	await _click(desktop.launcher_buttons[&"minesweeper"])
+	RenderingServer.frame_post_draw.disconnect(_on_draw)
+	assert_gt(seen,0,"First drawn Minesweeper")
+	assert_eq(desktop._active_id,&"minesweeper")
+	assert_true(player.playing)
+	assert_same(player.get_stream_playback(),playback)
+	print("MINESWEEPER_FIRST ",dispatch," ",seen)
+
 func _on_draw() -> void:
 	if start==0 or seen>0 or not is_instance_valid(host): return
+	if action == "minesweeper":
+		var surface: Control = host.get_computer_mount().get_node("SceneComputerDesktop")
+		var app: Control = surface._cached_app_windows.get(&"minesweeper")
+		if surface._active_id == &"minesweeper" and is_instance_valid(app) and app.is_visible_in_tree():
+			seen = Time.get_ticks_usec()-start
+		return
 	var opening := action in ["open","reopen"]
 	if host.is_computer_open()!=opening or bridge.is_computer_caption_held()!=opening: return
 	var desktop: Control = host.get_computer_mount().get_node_or_null("SceneComputerDesktop")
