@@ -127,8 +127,12 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 		by_prior[prior] = receipt
 	var candidate := make_scene_defaults()
 	var remaining: int = by_prior.size()
+	# Replay inserts these exact receipts into a private candidate. Check their
+	# canonical encoding once when every nested container is immutable.
+	var native_receipts := remaining > 1 and _deep_read_only(state.transaction_receipts) \
+		and _CANONICAL_WRITER._can_use_native_encoder(state.transaction_receipts, 1)
 	while remaining > 0:
-		var prior := _s_hash(candidate)
+		var prior := _replay_hash(candidate, native_receipts)
 		if not by_prior.has(prior): return _s_fail("scene_contact_receipt_disconnected")
 		var receipt: Dictionary = by_prior[prior]
 		var applied := _s_apply(candidate, receipt, definitions, receipt.registration_sha256, issuer)
@@ -137,6 +141,14 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 		remaining -= 1
 	if not _s_equal(candidate, state): return _s_fail("scene_contact_state_linkage_invalid")
 	return {"ok": true}
+
+static func _replay_hash(candidate: Dictionary, native_receipts: bool) -> String:
+	if native_receipts:
+		var other_fields := candidate.duplicate()
+		other_fields.erase("transaction_receipts")
+		if _CANONICAL_WRITER._can_use_native_encoder(other_fields):
+			return JSON.stringify(candidate, "", true).sha256_text()
+	return _s_hash(candidate)
 
 static func prepare_scene_message(state: Dictionary, definition_id: String, command_id: String,
 		proof: Dictionary, context: Dictionary, issuer: Object) -> Dictionary:
