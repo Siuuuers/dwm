@@ -1,6 +1,6 @@
 import re
 
-from check_history import SESSION, function_body, source
+from check_history import SESSION, comparison_base, function_body, selected_owners, source
 
 BOOTSTRAP = 'autoload/ApplicationBootstrap.gd'
 BRIDGE = 'autoload/DialogicBridge.gd'
@@ -121,6 +121,8 @@ def violations(sources):
     code_by_path = {path: NON_CODE.sub(lambda match: re.sub(r'[^\n]', ' ', match.group()), content)
                     for path, content in sources.items()}
     for path, functions, pattern, message in RULES:
+        if path not in sources:
+            continue
         for name in functions:
             body = function_body(code_by_path[path], name)
             if not body:
@@ -128,6 +130,8 @@ def violations(sources):
             elif re.search(pattern, body):
                 errors.append(f'{path}::{name}: {message}')
     for path, name, board, reward in REWARDS:
+        if path not in sources:
+            continue
         body = function_body(code_by_path[path], name)
         if not body:
             errors.append(f'{path}::{name}: guarded function missing; update its lint scope')
@@ -141,8 +145,9 @@ def violations(sources):
 
 
 if __name__ == '__main__':
-    errors = violations({path: source(path) for path in dict.fromkeys(rule[0] for rule in (*RULES, *REWARDS))})
+    owners = selected_owners({rule[0] for rule in (*RULES, *REWARDS)}, 'check_live_transitions.py', comparison_base())
+    errors = violations({path: source(path) for path in sorted(owners)})
     for error in errors:
         print(error)
-    print(f'Live transition lint: {len(errors)} violation(s)')
+    print(f'Live transition lint: {len(owners)} owner(s), {len(errors)} violation(s)')
     raise SystemExit(bool(errors))
