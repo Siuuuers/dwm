@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/windows-story-art-overlap]
+    branches: [measure/windows-deferred-story-art]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / early story art requests
+    name: Windows / deferred story art requests
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:

@@ -133,6 +133,7 @@ func _click(control: Control) -> void:
 const ART := preload("res://scripts/data/ArtManifest.gd")
 var art_requests: Array[String] = []
 var retained: Array[Resource] = []
+var scheduled_after_us := -1
 var requests := 0
 var submits := 0
 var requested_after_us := -1
@@ -141,6 +142,10 @@ var ready_after_us := -1
 func _request_art(presentation: Dictionary) -> void:
 	if load_us == 0: return
 	requests += 1
+	scheduled_after_us = Time.get_ticks_usec()-load_us
+	_submit_after_input.call_deferred(presentation)
+
+func _submit_after_input(presentation: Dictionary) -> void:
 	requested_after_us = Time.get_ticks_usec()-load_us
 	if OS.get_environment("DWM_PROBE_OVERLAP") != "yes": return
 	for id: String in [presentation.background]+presentation.portraits:
@@ -182,6 +187,6 @@ func _verify_art() -> void:
 			ctx.start(HashingContext.HASH_SHA256)
 			ctx.update(texture.get_image().get_data())
 			digests.append([texture.resource_path,ctx.finish().hex_encode()])
-		print("OVERLAP ", JSON.stringify({"submitted":submits,"request":requested_after_us,"collected":ready_after_us,"textures":digests}))
+		print("OVERLAP ", JSON.stringify({"submitted":submits,"scheduled":scheduled_after_us,"request":requested_after_us,"collected":ready_after_us,"textures":digests}))
 		return
 	fail_test("Restored art view was not visible")
