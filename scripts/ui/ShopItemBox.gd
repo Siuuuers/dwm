@@ -120,7 +120,6 @@ func refresh_layout() -> void:
 	queue_redraw()
 
 func cancel_contact() -> void:
-	# Focused cards may be holding a native keyboard or controller activation.
 	if not (_held or _hover or has_focus() or is_pressed()): return
 	_held = false
 	_hover = false
