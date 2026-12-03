@@ -20,7 +20,7 @@ const LINE_HEIGHTS := {100: 24, 125: 28, 150: 32}
 const FONT_PATHS := {
 	"en": {
 		100: "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-latin.otf.woff2",
-		125: "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.otf.woff2",
+		125: "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.res",
 		150: "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-latin.otf.woff2",
 	},
 	"zh_CN": {
