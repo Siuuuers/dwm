@@ -8,6 +8,7 @@ const SHOP_THEME := preload("res://scripts/ui/shop/ShopTheme.gd")
 var _scene_presentation := false
 var selected := false:
 	set(value):
+		if selected == value: return
 		selected = value
 		queue_redraw()
 var item_id := ""
@@ -119,6 +120,7 @@ func refresh_layout() -> void:
 	queue_redraw()
 
 func cancel_contact() -> void:
+	if not (_held or _hover or has_focus() or is_pressed()): return
 	_held = false
 	_hover = false
 	var was_disabled := disabled
