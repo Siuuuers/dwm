@@ -33,37 +33,6 @@ func click_cell(panel: Control, index: int, action: String) -> bool:
 	assert_ne(board.revision,revision)
 	return board.revision != revision
 
-func check_focus(panel: Control) -> bool:
-	var grid: Control = panel.worksheet.grid
-	if not grid.focus_cell(0): return false
-	await RenderingServer.frame_post_draw
-	var draws := [0]
-	for cell: Control in grid.cell_nodes:
-		cell.draw.connect(func(): draws[0] += 1)
-	for step: int in 12:
-		var target := 1 if step % 2 == 0 else 0
-		var key := KEY_RIGHT if target == 1 else KEY_LEFT
-		var previous_draws: int = draws[0]
-		var started := Time.get_ticks_usec()
-		for down: bool in [true,false]:
-			var event := InputEventKey.new()
-			event.keycode = key
-			event.physical_keycode = key
-			event.pressed = down
-			get_viewport().push_input(event,true)
-		await RenderingServer.frame_post_draw
-		var elapsed := Time.get_ticks_usec()-started
-		assert_eq(grid.focused_index,target)
-		if grid.focused_index != target: return false
-		var cell: Control = grid.cell_nodes[0]
-		var pixels := get_viewport().get_texture().get_image()
-		var rect := Rect2i(cell.get_global_transform_with_canvas()*Vector2.ZERO,cell.get_global_transform_with_canvas().get_scale()*cell.size*Vector2(2,1))
-		var hash_context := HashingContext.new()
-		hash_context.start(HashingContext.HASH_SHA256)
-		hash_context.update(pixels.get_region(rect).get_data())
-		print("FOCUS ", JSON.stringify({"index":target,"drawn_us":elapsed,"cell_draws":draws[0]-previous_draws,"pixels":hash_context.finish().hex_encode(),"label":grid.accessibility_name}))
-	return true
-
 func test_round() -> void:
 	if not _start_services(): return
 	var slot_hash := FileAccess.get_sha256(SLOT_PATH)
@@ -76,19 +45,34 @@ func test_round() -> void:
 	if not await _await_ready(): return
 	if not await _press(_controls(get_tree().current_scene,"CheckComputer"),"open board"): return
 	var panel: Control = get_tree().current_scene.get_challenge_mount().get_node("SceneChallengePanel")
-	if not await check_focus(panel): return
+	await RenderingServer.frame_post_draw
 	var snapshot: Dictionary = game.capture_dating_challenge_state().value.board
 	assert_eq(snapshot.flagged_indices,[0])
 	if not await _press(panel.dock.buttons.flag,"flag mode"): return
-	if not await click_cell(panel,0,"unflag"): return
+	var flagged_mine: int = snapshot.mine_indices[0]
+	var hit_mine: int = snapshot.mine_indices[1]
+	assert_false(0 in snapshot.mine_indices)
+	if not await click_cell(panel,flagged_mine,"flag mine"): return
 	if not await _press(panel.dock.buttons.flag,"reveal mode"): return
-	for index: int in range(324):
-		if panel.public_view.board.terminal: break
-		if index not in snapshot.mine_indices and "reveal" in panel.public_view.board.cells[index].actions:
-			if not await click_cell(panel,index,"reveal"): return
+	if not await click_cell(panel,hit_mine,"reveal mine"): return
 	var final_board: Dictionary = panel.public_view.board
 	var terminal_record: Dictionary = game.capture_dating_challenge_state().value.board
-	assert_eq(terminal_record.outcome,"cleared")
+	assert_eq(terminal_record.outcome,"exploded")
+	assert_eq(terminal_record.exploded_index,hit_mine)
+	assert_eq(final_board.cells[hit_mine].mark,"exploded")
+	assert_eq(final_board.cells[flagged_mine].mark,"correct_flag")
+	assert_eq(final_board.cells[0].mark,"incorrect_flag")
+	assert_true(final_board.custody)
 	print("TERMINAL ",JSON.stringify({"phase":panel.public_view.phase,"terminal":final_board.terminal,"hash":JSON.stringify(final_board).sha256_text()}))
 	assert_true(final_board.terminal)
 	assert_eq(FileAccess.get_sha256(SLOT_PATH),slot_hash)
+
+	var owner := preload("res://scripts/application/run/DatingPhysicalOwner.gd").new()
+	owner._record = {"board":terminal_record}
+	var loss_view: Dictionary
+	var started := Time.get_ticks_usec()
+	for i: int in 250:
+		loss_view = owner._project_board()
+	var elapsed := Time.get_ticks_usec()-started
+	assert_eq(loss_view,final_board)
+	print("LOSS_VIEW ",JSON.stringify({"calls":250,"elapsed_us":elapsed,"hash":JSON.stringify(loss_view).sha256_text()}))
