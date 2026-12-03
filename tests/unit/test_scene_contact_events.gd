@@ -261,3 +261,31 @@ func test_contact_digest_tracks_nested_changes_under_a_read_only_root() -> void:
 	var replacement: Dictionary = state.duplicate(true)
 	replacement.transaction_receipts.message[0].text = "new state"
 	assert_eq(STATE._s_hash(replacement), writer.sha256(replacement))
+
+func test_replay_fingerprints_match_canonical_bytes_for_private_candidate_fields() -> void:
+	var writer := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+	var candidate := STATE.make_scene_defaults()
+	candidate.transaction_receipts = {"二": {"text": "quote \" and newline\n"}, "a": {}}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(candidate.transaction_receipts)
+	for text: String in ["ASCII", "é🌺", "line\n", "control" + String.chr(11)]:
+		candidate.messages.lavinia = [{"text": text}]
+		assert_eq(STATE._replay_hash(candidate, true), writer.sha256(candidate))
+		assert_eq(STATE._replay_hash(candidate, false), writer.sha256(candidate))
+
+func test_mixed_mutability_receipts_preserve_replay_and_detect_tampering() -> void:
+	assert_true(fixture.emit_message().ok)
+	var port: RefCounted = fixture.make_port()
+	assert_true(port.request_open_contact("lavinia").ok)
+	var mutable: Dictionary = fixture.contacts.duplicate(true)
+	mutable.transaction_receipts.make_read_only()
+	assert_true(STATE.validate_scene_state(mutable, fixture.registration, fixture.issuer).ok)
+	var read: Dictionary = {}
+	for receipt: Dictionary in mutable.transaction_receipts.values():
+		if receipt.kind == "scene_read": read = receipt
+	assert_false(read.is_empty())
+	if read.is_empty(): return
+	read.result.through_sequence += 1
+	var rejected: Dictionary = STATE.validate_scene_state(mutable, fixture.registration, fixture.issuer)
+	assert_false(rejected.ok)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(mutable, true)
+	assert_eq(STATE.validate_scene_state(mutable, fixture.registration, fixture.issuer).code, rejected.code)
