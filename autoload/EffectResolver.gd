@@ -8,7 +8,27 @@ const _INVENTORY_ITEMS := [
 	"priscilla_gift", "lavinia_gift", "sylvia_gift",
 ]
 
+static var _compound_effect_ids := {
+	"inter_friend_affection:priscilla:lavinia:+1": true,
+	"inter_friend_affection:priscilla:lavinia:-1": true,
+	"inter_friend_affection:lavinia:priscilla:+1": true,
+	"inter_friend_affection:lavinia:priscilla:-1": true,
+	"minesweeper:round_floor:-1": true,
+	"minesweeper:max_rounds:+1": true,
+}
+
 var _fixed_effects: Dictionary = {}
+
+
+static func _static_init() -> void:
+	for item in _INVENTORY_ITEMS:
+		_compound_effect_ids["inventory:add:%s" % item] = true
+	for friend in _FRIEND_IDS:
+		for delta in ["+1", "+2", "-1"]:
+			_compound_effect_ids["affection:%s:%s" % [friend, delta]] = true
+		for attitude in _ATTITUDES:
+			_compound_effect_ids["friend_attitude:%s:%s" % [friend, attitude]] = true
+	_compound_effect_ids.make_read_only()
 
 
 func _ready() -> void:
@@ -35,25 +55,7 @@ func _normalize(effect_id: String) -> String:
 
 func is_effect_known(effect_id: String) -> bool:
 	var id := _normalize(effect_id)
-	if _fixed_effects.has(id):
-		return true
-	for item in _INVENTORY_ITEMS:
-		if id == "inventory:add:%s" % item:
-			return true
-	for friend in _FRIEND_IDS:
-		if id == "affection:%s:+1" % friend or id == "affection:%s:+2" % friend or id == "affection:%s:-1" % friend:
-			return true
-	for friend in _FRIEND_IDS:
-		for attitude in _ATTITUDES:
-			if id == "friend_attitude:%s:%s" % [friend, attitude]:
-				return true
-	if id == "inter_friend_affection:priscilla:lavinia:+1" or id == "inter_friend_affection:priscilla:lavinia:-1":
-		return true
-	if id == "inter_friend_affection:lavinia:priscilla:+1" or id == "inter_friend_affection:lavinia:priscilla:-1":
-		return true
-	if id == "minesweeper:round_floor:-1" or id == "minesweeper:max_rounds:+1":
-		return true
-	return false
+	return _fixed_effects.has(id) or _compound_effect_ids.has(id)
 
 
 func are_effect_ids_known(effect_ids: Array) -> bool:

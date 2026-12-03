@@ -24,6 +24,7 @@ class _Parser:
 
 	var _text: String
 	var _read_only: bool
+	var _length: int
 	var _index := 0
 	var _line := 1
 	var _column := 1
@@ -32,6 +33,7 @@ class _Parser:
 
 	func _init(text: String, read_only: bool = false) -> void:
 		_text = text
+		_length = text.length()
 		_read_only = read_only
 
 	func parse_document() -> Dictionary:
@@ -261,11 +263,19 @@ class _Parser:
 		return {"ok": true, "value": value}
 
 	func _skip_whitespace() -> void:
-		while not _is_eof() and _peek() in [0x20, 0x09, 0x0A, 0x0D]:
-			_advance()
+		while _index < _length:
+			match _text.unicode_at(_index):
+				0x20, 0x09, 0x0D:
+					_column += 1
+				0x0A:
+					_line += 1
+					_column = 1
+				_:
+					return
+			_index += 1
 
 	func _consume_if(codepoint: int) -> bool:
-		if _is_eof() or _peek() != codepoint:
+		if _peek() != codepoint:
 			return false
 		_advance()
 		return true
@@ -280,10 +290,10 @@ class _Parser:
 			_column += 1
 
 	func _peek() -> int:
-		return -1 if _is_eof() else _text.unicode_at(_index)
+		return -1 if _index >= _length else _text.unicode_at(_index)
 
 	func _is_eof() -> bool:
-		return _index >= _text.length()
+		return _index >= _length
 
 	func _error(code: StringName, message: String) -> Dictionary:
 		return {"ok": false, "code": code, "message": message, "line": _line, "column": _column}

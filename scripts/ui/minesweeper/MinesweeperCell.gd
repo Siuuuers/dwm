@@ -78,9 +78,13 @@ func set_hovered(value: bool) -> void:
 func set_contact(next_focused: bool, next_hovered: bool, next_pressed: bool) -> void:
 	var inspectable: bool = public_cell.get("inspectable",false)
 	var pressable: bool = public_cell.get("pressable",false)
-	focused = next_focused and inspectable
-	pressed = next_pressed and pressable
-	hovered = next_hovered and inspectable and not pressed
+	next_focused = next_focused and inspectable
+	next_pressed = next_pressed and pressable
+	next_hovered = next_hovered and inspectable and not next_pressed
+	if focused == next_focused and pressed == next_pressed and hovered == next_hovered: return
+	focused = next_focused
+	pressed = next_pressed
+	hovered = next_hovered
 	queue_redraw()
 
 static func _valid_content(cell: Dictionary) -> bool:
