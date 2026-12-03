@@ -27,7 +27,16 @@ func _attach(owner: String, script: Script) -> void:
 	get_tree().root.add_child(instance)
 
 func _install() -> void:
+	var started := Time.get_ticks_usec()
+	var snapshot_schema := load("res://scripts/domain/run/RunSnapshotSchema.gd")
+	var schema_loaded := Time.get_ticks_usec()
 	_bootstrap = load("res://autoload/ApplicationBootstrap.gd").new()
+	var bootstrap_loaded := Time.get_ticks_usec()
+	print("PACKAGED_STARTUP_PROFILE ", JSON.stringify({
+		"entry_us": started, "schema_us": schema_loaded - started,
+		"remaining_bootstrap_us": bootstrap_loaded - schema_loaded,
+		"schema_loaded": snapshot_schema != null,
+	}))
 	_bootstrap.name = "ApplicationBootstrap"
 	var mode: StringName = _bootstrap._requested_mode_from_debug_args()
 	var staged: bool = mode == &"final"
