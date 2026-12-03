@@ -242,3 +242,22 @@ func test_retained_contact_receipt_keeps_its_original_story_registration() -> vo
 	current.context = current.context.merged({"registration_sha256": "a".repeat(64)}, true)
 	assert_false(STATE.prepare_scene_message(fixture.contacts, "TEST.message", current.command_id,
 		current.proof, current.context, fixture.issuer).ok, "new commands still require installed content")
+
+func test_contact_digest_tracks_nested_changes_under_a_read_only_root() -> void:
+	var writer := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+	var entries := [{"text": "before"}]
+	var state := {"transaction_receipts": {"message": entries}}
+	state.make_read_only()
+	state.transaction_receipts.make_read_only()
+	entries.make_read_only()
+	var before := STATE._s_hash(state)
+	assert_eq(before, writer.sha256(state))
+	entries[0].text = "after"
+	assert_ne(STATE._s_hash(state), before)
+	assert_eq(STATE._s_hash(state), writer.sha256(state))
+	entries[0].make_read_only()
+	assert_eq(STATE._s_hash(state), writer.sha256(state))
+	assert_eq(STATE._s_hash(state), writer.sha256(state))
+	var replacement: Dictionary = state.duplicate(true)
+	replacement.transaction_receipts.message[0].text = "new state"
+	assert_eq(STATE._s_hash(replacement), writer.sha256(replacement))
