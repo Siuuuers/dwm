@@ -240,9 +240,12 @@ func _project_board() -> Variant:
 	var board: Dictionary = _record.board
 	if not SCHEMA.check_board(board).ok: return null
 	var cells: Array=[]
+	var revealed_cells := {}
+	for cell_index: Variant in board.revealed_indices:
+		revealed_cells[cell_index] = true
 	var inspectable: bool = not bool(board.terminal)
 	for index in int(board.width)*int(board.height):
-		var revealed: bool=board.revealed_indices.has(index)
+		var revealed := revealed_cells.has(index)
 		var flagged: bool=board.flagged_indices.has(index)
 		var cell={"index":index,"face":"revealed" if revealed else "covered","mark":"flag" if flagged else "none",
 			"number":int(board.adjacency_counts[index]) if revealed else 0,"bracketed":false,
