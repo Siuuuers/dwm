@@ -1,3 +1,4 @@
+import argparse
 import re
 import subprocess
 from pathlib import Path
@@ -32,8 +33,26 @@ def source(path):
     return subprocess.check_output(['git', 'show', 'HEAD:' + path], cwd=ROOT, text=True)
 
 
+def selected_owners(owners, checker, base=None):
+    if base is None:
+        return owners
+    guards = {'.github/workflows/source-lint.yml', 'tools/lint/check_history.py', 'tools/lint/' + checker}
+    changed = set(subprocess.check_output(
+        ['git', 'diff', '--no-renames', '--name-only', '-z', base, 'HEAD', '--', *guards, *owners],
+        cwd=ROOT, text=True,
+    ).split('\0'))
+    return owners if changed & guards else owners & changed
+
+
+def comparison_base():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--base')
+    return parser.parse_args().base
+
+
 if __name__ == '__main__':
-    errors = violations(source(SESSION), source(HISTORY))
+    owners = selected_owners({SESSION, HISTORY}, 'check_history.py', comparison_base())
+    errors = violations(source(SESSION), source(HISTORY)) if owners else []
     for error in errors:
         print(error)
     raise SystemExit(bool(errors))

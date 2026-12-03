@@ -43,9 +43,9 @@ jobs:
       - name: Check lint rules
         run: python3 -m unittest discover -s tools/lint -p 'test_*.py'
       - name: Check History dependencies
-        run: python3 tools/lint/check_history.py
+        run: python3 tools/lint/check_history.py --base HEAD^
       - name: Check live transition dependencies
-        run: python3 tools/lint/check_live_transitions.py
+        run: python3 tools/lint/check_live_transitions.py --base HEAD^
       - name: Check changed Python syntax
         run: python3 tools/lint/check_python.py --base HEAD^
       - name: Check changed workflows
