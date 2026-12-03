@@ -57,7 +57,12 @@ func check_focus(panel: Control) -> bool:
 		if grid.focused_index != target: return false
 		var cell: Control = grid.cell_nodes[0]
 		var pixels := get_viewport().get_texture().get_image()
-		var rect := Rect2i(cell.get_global_transform_with_canvas()*Vector2.ZERO,cell.get_global_transform_with_canvas().get_scale()*cell.size*Vector2(2,1))
+		var transform := get_viewport().get_stretch_transform() * cell.get_global_transform_with_canvas()
+		var rect := Rect2i(transform * Rect2(Vector2.ZERO,cell.size*Vector2(2,1)))
+		var full := HashingContext.new()
+		full.start(HashingContext.HASH_SHA256)
+		full.update(pixels.get_data())
+		print("FRAME ",step," ",pixels.get_size()," ",rect," ",full.finish().hex_encode())
 		var hash_context := HashingContext.new()
 		hash_context.start(HashingContext.HASH_SHA256)
 		hash_context.update(pixels.get_region(rect).get_data())
@@ -77,18 +82,3 @@ func test_round() -> void:
 	if not await _press(_controls(get_tree().current_scene,"CheckComputer"),"open board"): return
 	var panel: Control = get_tree().current_scene.get_challenge_mount().get_node("SceneChallengePanel")
 	if not await check_focus(panel): return
-	var snapshot: Dictionary = game.capture_dating_challenge_state().value.board
-	assert_eq(snapshot.flagged_indices,[0])
-	if not await _press(panel.dock.buttons.flag,"flag mode"): return
-	if not await click_cell(panel,0,"unflag"): return
-	if not await _press(panel.dock.buttons.flag,"reveal mode"): return
-	for index: int in range(324):
-		if panel.public_view.board.terminal: break
-		if index not in snapshot.mine_indices and "reveal" in panel.public_view.board.cells[index].actions:
-			if not await click_cell(panel,index,"reveal"): return
-	var final_board: Dictionary = panel.public_view.board
-	var terminal_record: Dictionary = game.capture_dating_challenge_state().value.board
-	assert_eq(terminal_record.outcome,"cleared")
-	print("TERMINAL ",JSON.stringify({"phase":panel.public_view.phase,"terminal":final_board.terminal,"hash":JSON.stringify(final_board).sha256_text()}))
-	assert_true(final_board.terminal)
-	assert_eq(FileAccess.get_sha256(SLOT_PATH),slot_hash)

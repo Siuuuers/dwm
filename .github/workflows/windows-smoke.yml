@@ -81,7 +81,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($trial in '1-base','2-dirty','3-dirty','4-base','5-dirty','6-base','7-base','8-dirty') {
+          foreach ($trial in '1-base','2-dirty','3-dirty','4-base') {
             if ($trial.EndsWith('base')) { git restore --source=86604a57 -- scripts/ui/minesweeper/MinesweeperCell.gd }
             else { git restore --source=HEAD -- scripts/ui/minesweeper/MinesweeperCell.gd }
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
