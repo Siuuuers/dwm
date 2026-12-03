@@ -129,7 +129,9 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 	var remaining: int = by_prior.size()
 	# Replay inserts these exact receipts into a private candidate. Check their
 	# canonical encoding once when every nested container is immutable.
-	var native_receipts := remaining > 1 and _deep_read_only(state.transaction_receipts) \
+	# Up to three receipts, the replay prefixes contain at most as many
+	# receipt entries in total as checking the full collection once.
+	var native_receipts := remaining > 3 and _deep_read_only(state.transaction_receipts) \
 		and _CANONICAL_WRITER._can_use_native_encoder(state.transaction_receipts, 1)
 	while remaining > 0:
 		var prior := _replay_hash(candidate, native_receipts)
