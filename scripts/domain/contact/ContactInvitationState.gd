@@ -127,9 +127,6 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 		by_prior[prior] = receipt
 	var candidate := make_scene_defaults()
 	var remaining: int = by_prior.size()
-	# Replay inserts these exact receipts into a private candidate. Check their
-	# canonical encoding once when every nested container is immutable.
-	# With two receipts, only the first ever enters a predecessor hash.
 	var native_receipts := remaining > 2 and _deep_read_only(state.transaction_receipts) \
 		and _CANONICAL_WRITER._can_use_native_encoder(state.transaction_receipts, 1)
 	while remaining > 0:
@@ -415,8 +412,6 @@ static func _s_json(value: Variant, depth: int = 0) -> bool:
 			return true
 	return false
 
-# Contact commands and views repeatedly fingerprint the same published state.
-# Retain one digest only after the whole JSON tree is immutable.
 static var _last_hash_input: Dictionary = {}
 static var _last_hash := ""
 

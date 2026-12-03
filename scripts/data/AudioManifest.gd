@@ -301,7 +301,6 @@ static func resolve_scene_context(context: Dictionary, registration: Dictionary)
 	if typeof(context.kind) != TYPE_STRING or context.kind != "scene_audio" or typeof(context.schema_version) != TYPE_INT or context.schema_version != 1 or not _scene_id(context.admission_receipt_id) or typeof(context.registration_sha256) != TYPE_STRING:
 		return _scene_failure(&"invalid_scene_audio_context")
 	var fingerprint: String = checked.get("fingerprint", "")
-	# An exact match to the installed SHA-256 already proves the digest format.
 	if (fingerprint.is_empty() or context.registration_sha256 != fingerprint) and not _scene_hash(context.registration_sha256):
 		return _scene_failure(&"invalid_scene_audio_context")
 	if fingerprint.is_empty():
