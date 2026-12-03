@@ -306,9 +306,15 @@ static func adjacency_counts(mine_set: Dictionary, width: int, height: int) -> A
 	var counts: Array[int] = []
 	counts.resize(width * height)
 	for mine: int in mine_set:
-		for neighbor: int in neighbors(mine, width, height):
-			if not mine_set.has(neighbor):
-				counts[neighbor] += 1
+		var column := mine % width
+		var row := mine / width
+		var first_column := maxi(0, column - 1)
+		var end_column := mini(width, column + 2)
+		for y in range(maxi(0, row - 1), mini(height, row + 2)):
+			var row_start := y * width
+			for neighbor in range(row_start + first_column, row_start + end_column):
+				if neighbor != mine and not mine_set.has(neighbor):
+					counts[neighbor] += 1
 	return counts
 
 
