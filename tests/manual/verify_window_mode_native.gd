@@ -151,14 +151,13 @@ func _verify_manager_pipeline() -> void:
 
 
 func _time_settings_geometry() -> void:
-	# The reset verifier independently proved these physical bounds through Win32.
-	var settled_borderless_root := root.size
 	for cycle: int in 4:
 		for value: String in ["windowed", "1600x900", "1280x720", "borderless"]:
 			var resizing := value.contains("x")
 			if resizing and value not in _manager.get_available_window_sizes(): continue
 			if resizing and value == _manager.get_applied_size(): continue
 			var previous: int = _profile.get_profile_revision()
+			var previous_size := root.size
 			var start := Time.get_ticks_usec()
 			var status: Dictionary
 			if resizing: status = _manager.commit_settings_window_size("window-timing", value)
@@ -169,21 +168,28 @@ func _time_settings_geometry() -> void:
 			var expected: Dictionary = _port.capture_output()
 			_check(expected.ok, "capture_after_commit")
 			if not expected.ok: return
-			var target_size: Vector2i = settled_borderless_root if value == "borderless" else expected.value.size
+			var target_size: Vector2i = expected.value.size
+			var arrived := false
 			var frames := 0
 			var drawn := committed
 			while frames < 60:
 				await RenderingServer.frame_post_draw
 				drawn = Time.get_ticks_usec()
 				frames += 1
-				if root.size == target_size: break
-			if root.size != target_size: print("WINDOW_GEOMETRY observed=", root.size, " target=", target_size, " initial=", expected.value.size)
-			_check(root.size == target_size, "drawn_target_geometry")
+				arrived = root.size != previous_size if value == "borderless" else root.size == target_size
+				if arrived: break
+			_check(arrived, "drawn_geometry_change")
+			if value == "borderless":
+				var output: Array = []
+				var status_code := OS.execute("pwsh", PackedStringArray(["-NoProfile", "-NonInteractive", "-File", ProjectSettings.globalize_path("res://tools/testing/Get-NativeWindowBounds.ps1"), "-GodotProcessId", str(OS.get_process_id())]), output, true)
+				var physical: Variant = JSON.parse_string("".join(output)) if status_code == 0 else null
+				_check(physical is Dictionary and physical.client == physical.work_area, "timed_borderless_client_fills_work_area")
+				if physical is Dictionary: target_size = Vector2i(int(physical.client.size[0]), int(physical.client.size[1]))
 			_check(_port.output_matches(_manager.get_applied_mode(), _manager.get_applied_size()), "native_target_geometry")
 			_check(_profile.get_profile_revision() == previous + 1, "one_timed_revision")
 			_check(_profile.get_preference(&"preferences.display.window_size" if resizing else PATH) == value, "stored_target")
 			if _failed: return
-			print("WINDOW_TIMING ", JSON.stringify({"cycle": cycle, "target": value, "width": root.size.x, "height": root.size.y,
+			print("WINDOW_TIMING ", JSON.stringify({"cycle": cycle, "target": value, "width": target_size.x, "height": target_size.y, "drawn_width": root.size.x, "drawn_height": root.size.y,
 				"commit_us": committed - start, "first_draw_us": drawn - start, "frames": frames}))
 
 
