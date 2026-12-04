@@ -114,6 +114,29 @@ func run() -> void:
 			var rect:=Rect2i(area).intersection(Rect2i(Vector2i.ZERO,pixels.get_size()))
 			hash.update(pixels.get_region(rect).get_data())
 			print("CATEGORY ",JSON.stringify([step,category,sent-before,drawn-before,replaced,button.name,names,content.get_node("Heading/CategoryHeading").text,str(rect),hash.finish().hex_encode()]))
+			var eligible:=[]
+			for child in content._sheets[category].find_children("*","Control",true,false):
+				if child.is_visible_in_tree() and child.focus_mode==Control.FOCUS_ALL and not (child is BaseButton and child.disabled) and not (child is Slider and not child.editable):eligible.append(child)
+			for entering:bool in [true,false]:
+				if not entering and eligible.is_empty():break
+				var nav:=InputEventKey.new()
+				nav.keycode=KEY_RIGHT if entering else KEY_ESCAPE
+				nav.physical_keycode=nav.keycode
+				nav.pressed=true
+				var from:=Time.get_ticks_usec()
+				root.push_input(nav,true)
+				nav.pressed=false
+				root.push_input(nav,true)
+				var handled:=Time.get_ticks_usec()
+				await RenderingServer.frame_post_draw
+				var until:=Time.get_ticks_usec()
+				var owner:Control=root.gui_get_focus_owner()
+				if owner==null or content._selected!=category or not host.is_computer_open() or not content.is_visible_in_tree():print("HOST_FOCUS_FAILED ",step," ",entering," ",owner);quit(72);return
+				if (entering and not eligible.is_empty() and owner!=eligible[0]) or ((not entering or eligible.is_empty()) and owner!=button):print("SHEET_FOCUS_FAILED ",step," ",entering," ",owner);quit(73);return
+				var image_hash:=HashingContext.new()
+				image_hash.start(HashingContext.HASH_SHA256)
+				image_hash.update(root.get_texture().get_image().get_region(rect).get_data())
+				print("FOCUS_MOVE ",JSON.stringify([step,category,entering,handled-from,until-from,str(content.get_path_to(owner)),owner.accessibility_name,owner.accessibility_description,content.sheet_scroll.scroll_vertical,content.rail_scroll.scroll_vertical,image_hash.finish().hex_encode()]))
 		click(caret)
 		await RenderingServer.frame_post_draw
 		if host.is_computer_open() or bridge._runtime_adapter.current_line_id()!=line or paused:quit(25);return

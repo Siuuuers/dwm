@@ -66,6 +66,7 @@ foreach ($pair in 1..4) {
                 $lines=Get-Content $log
                 if ($child.ExitCode -ne 0 -or ($lines -match '^ERROR:|SCRIPT ERROR:')) { $lines | Select-Object -Last 32; throw "Failed $case $version" }
                 if (@($lines -match '^CATEGORY ').Count -ne 14) {throw 'Missing samples'}
+                if (@($lines -match '^FOCUS_MOVE ').Count -lt 14) {throw 'Missing focus moves'}
                 if ($day -eq '7') {
                     $after=@(Get-ChildItem "$data/saves/slot_*.json" | Sort-Object Name | Get-FileHash | ForEach-Object Hash)
                     if (($before -join ',') -ne ($after -join ',')) {throw 'Manual slots changed'}

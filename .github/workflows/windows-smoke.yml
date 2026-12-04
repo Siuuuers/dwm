@@ -1,7 +1,7 @@
-name: Windows Settings category keyboard navigation
+name: Windows Settings control focus navigation
 on:
   push:
-    branches: [measure/windows-settings-category-keys]
+    branches: [measure/windows-settings-focus-keys]
 permissions:
   actions: read
   contents: read
