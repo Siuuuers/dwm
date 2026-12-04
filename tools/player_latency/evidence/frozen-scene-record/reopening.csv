@@ -1,0 +1,13 @@
+host,revision,endpoint,processes,median_ms,min_ms,max_ms
+Windows,base,dispatch,4,18.16175,17.448,18.266
+Windows,base,draw,4,76.91624999999999,75.4285,78.4535
+Windows,parent,dispatch,4,17.8825,17.773,18.2815
+Windows,parent,draw,4,79.399,78.0825,81.5625
+Windows,candidate,dispatch,4,16.7795,16.5905,16.916
+Windows,candidate,draw,4,77.27725,76.7015,81.369
+Linux,parent,dispatch,4,14.777,14.313,15.0605
+Linux,parent,draw,4,47.283,46.9565,47.689
+Linux,base,dispatch,4,14.075,13.745,15.0995
+Linux,base,draw,4,45.72925,44.137,49.3625
+Linux,candidate,dispatch,4,13.0225,12.4055,14.472
+Linux,candidate,draw,4,44.75125,43.8455,47.135

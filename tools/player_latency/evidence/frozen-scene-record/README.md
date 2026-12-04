@@ -48,3 +48,16 @@ A Linux check counted structural-validator entries on each of 12 flag presses an
 The four-process whole-action medians did not establish a visible improvement. Changing frozen record identity on every call increased validation time on both hosts. Reusing a single immutable record was more than 600× faster on both hosts against 86604a57.
 
 45 focused tests passed (903 assertions), as did eight cross-version creation and restore processes covering completed and lost challenge saves in both directions between the original and candidate.
+
+## Reopening an unchanged board
+
+Each host ran four interleaved editor processes per revision. Each process opened the same active board 12 times after one warm-up. Each opening requested exactly one view and sent zero gameplay commands. The public state digest matched across hosts and revisions. The viewport pixels matched across revisions within each host.
+
+| Host and endpoint | 86604a57 | #725 | #726 |
+|---|---:|---:|---:|
+| Windows open dispatch | 18.16 ms | 17.88 ms | 16.78 ms |
+| Windows open to first draw | 76.92 ms | 79.40 ms | 77.28 ms |
+| Linux open dispatch | 14.08 ms | 14.78 ms | 13.02 ms |
+| Linux open to first draw | 45.73 ms | 47.28 ms | 44.75 ms |
+
+These are medians of per-process medians from Godot 4.6.3 using a test viewport. The Windows candidate dispatch range sat below all four parent results. First-draw ranges overlapped on each host. Release builds and physical presentation remain unmeasured for this action. Run `python reopen-report.py` against the included process records to reproduce reopening.csv. [Windows run](https://github.com/Siuuuers/dwm/actions/runs/47370234626)
