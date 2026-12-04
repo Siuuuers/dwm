@@ -1,0 +1,16 @@
+revision,endpoint,processes,median_ms,min_ms,max_ms
+base,first_board,6,337.004,301.372,498.11
+draft,first_board,6,390.284,303.181,498.7
+fast,first_board,6,318.636,291.909,364.745
+base,first_rules,6,34.41,31.394,56.05
+draft,first_rules,6,33.937,32.011,38.819
+fast,first_rules,6,29.371,27.937,41.007
+base,covered_redraw,6,23.862,22.549,30.1465
+draft,covered_redraw,6,26.712,24.889,30.009
+fast,covered_redraw,6,24.613,23.094,34.3955
+base,mixed_redraw,6,30.345,25.602,39.1545
+draft,mixed_redraw,6,27.285,26.0355,35.688
+fast,mixed_redraw,6,26.375,24.987,44.196
+base,two_cell_hover,6,20.685,20.1425,29.425
+draft,two_cell_hover,6,21.579,20.453,26.077
+fast,two_cell_hover,6,20.128,19.7055,21.341
