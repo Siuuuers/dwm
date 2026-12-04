@@ -1,0 +1,10 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+JOURNEY {"action_to_caption":538115,"action_to_draw":808758,"caption_to_draw":270643,"largest_gap":526237,"load_to_caption":538115,"load_to_draw":808758,"queue":{"active":"res://scripts/ui/SceneChallengePanel.gd","challenge":false,"launcher":true,"pending":["res://scripts/application/shop/ShopPresentationPort.gd"]},"title_us":6900255}
+COMPUTER {"detail":{},"dispatch":108555,"draw":137650,"focus":"MinesweeperButton","launchers":["Minesweeper","Contacts","Shop","Backup","Settings","Log out"],"line":"line.Day1.one","spans":[],"surface":"launcher","trial":0}
+COMPUTER {"detail":{},"dispatch":11735,"draw":29468,"focus":"MinesweeperButton","launchers":["Minesweeper","Contacts","Shop","Backup","Settings","Log out"],"line":"line.Day1.one","spans":[],"surface":"launcher","trial":1}
+COMPUTER {"detail":{},"dispatch":13693,"draw":42961,"focus":"MinesweeperButton","launchers":["Minesweeper","Contacts","Shop","Backup","Settings","Log out"],"line":"line.Day1.one","spans":[],"surface":"launcher","trial":2}
