@@ -21,6 +21,10 @@ var _next_sequence := 1
 var _current: Dictionary = {}
 var _earlier: Array[Dictionary] = []
 var _bundle_proofs: Dictionary = {}
+enum HashEligibility { UNCHECKED, MUTABLE, FROZEN }
+var _hash_eligibility := HashEligibility.UNCHECKED
+var _current_hash := ""
+var _state_hash := ""
 
 func reset(run_id: String) -> Dictionary:
 	if run_id.is_empty():
@@ -28,6 +32,7 @@ func reset(run_id: String) -> Dictionary:
 	_run_id = run_id
 	_next_sequence = 1
 	_current = {}
+	_clear_hashes()
 	_earlier = []
 	_bundle_proofs = {}
 	return {"ok": true, "code": &"ok"}
@@ -90,6 +95,7 @@ func _install_prepared(owned_candidate: Dictionary) -> Dictionary:
 	_run_id = str(owned_candidate["run_id"])
 	_next_sequence = int(owned_candidate["next_sequence"])
 	_current = owned_candidate["current"]
+	_clear_hashes()
 	_earlier = Array(owned_candidate["earlier"], TYPE_DICTIONARY, &"", null)
 	if candidate_kind == "record":
 		_forget_unretained_bundle_proofs()
@@ -232,6 +238,30 @@ static func seed_candidate(owned_bundle: Dictionary, earlier: Array[Dictionary] 
 		"next_sequence": int(owned_bundle.snapshot.checkpoint_sequence) + 1,
 		"current": owned_bundle, "earlier": earlier}
 
+func _clear_hashes() -> void:
+	_current_hash = ""
+	_state_hash = ""
+	_hash_eligibility = HashEligibility.UNCHECKED
+
+func _can_cache_current() -> bool:
+	if _hash_eligibility == HashEligibility.UNCHECKED:
+		_hash_eligibility = HashEligibility.FROZEN if _is_frozen_json(_current) else HashEligibility.MUTABLE
+	return _hash_eligibility == HashEligibility.FROZEN
+
+func _is_frozen_json(value: Variant, depth: int = 0) -> bool:
+	if depth > 64: return false
+	if value is Dictionary:
+		if not value.is_read_only(): return false
+		for key: Variant in value:
+			if not (key is String or key is StringName) or not _is_frozen_json(value[key], depth + 1): return false
+	elif value is Array:
+		if not value.is_read_only(): return false
+		for child: Variant in value:
+			if not _is_frozen_json(child, depth + 1): return false
+	else:
+		return typeof(value) in [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING_NAME]
+	return true
+
 func current_bundle_hash() -> String:
 	if not Engine.has_meta("journal_cost"):return _bench_current_bundle_hash()
 	var begin:=Time.get_ticks_usec()
@@ -243,7 +273,10 @@ func current_bundle_hash() -> String:
 	return result
 
 func _bench_current_bundle_hash() -> String:
-	return "" if _current.is_empty() else CANONICAL_JSON.sha256(_current)
+	if _current.is_empty(): return ""
+	if not _can_cache_current(): return CANONICAL_JSON.sha256(_current)
+	if _current_hash.is_empty(): _current_hash = CANONICAL_JSON.sha256(_current)
+	return _current_hash
 
 func _state_fields() -> Dictionary:
 	return {"run_id": _run_id, "next_sequence": _next_sequence, "current": _current, "earlier": _earlier}
@@ -259,7 +292,9 @@ func state_hash() -> String:
 	return result
 
 func _bench_state_hash() -> String:
-	return CANONICAL_JSON.sha256(_state_fields())
+	if not _earlier.is_empty() or not _can_cache_current(): return CANONICAL_JSON.sha256(_state_fields())
+	if _state_hash.is_empty(): _state_hash = CANONICAL_JSON.sha256(_state_fields())
+	return _state_hash
 
 func capture_state() -> Dictionary:
 	var backup := _state_fields()
@@ -277,6 +312,7 @@ func restore_state(backup: Dictionary) -> Dictionary:
 	_run_id = str(backup["run_id"])
 	_next_sequence = int(backup["next_sequence"])
 	_current = backup["current"]
+	_clear_hashes()
 	_earlier = Array(backup["earlier"], TYPE_DICTIONARY, &"", null)
 	_bundle_proofs = {}
 	return {"ok": true, "code": &"ok"}
