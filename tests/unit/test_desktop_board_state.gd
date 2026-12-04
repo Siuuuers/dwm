@@ -1193,3 +1193,31 @@ func test_scene_first_reveal_rejects_a_board_from_a_different_materialized_layou
 	assert_false(prepared.ok)
 	assert_eq(prepared.code, &"materialized_board_layout_mismatch")
 	assert_eq(fixture.state.read_state(), before)
+
+
+func test_atomic_and_deferred_board_commands_reject_layouts_outside_the_live_spec() -> void:
+	var fixture := _scene_fixture()
+	var previous := _scene_start(fixture)
+	if previous.is_empty(): return
+	var input := {"transaction_id": "flag", "request_fingerprint": "flag", "identity": previous.identity,
+		"expected_revision": previous.revision, "kind": &"set_flag"}
+	var different_layout := {"schema_version": 1, "width": 3, "height": 3, "mine_count": 1, "mine_indices": [1]}
+	var other_board: Dictionary = REDUCER.first_reveal(different_layout, 0).value.board
+	assert_true(BOARD_SCHEMA.check_board(other_board).ok)
+	for adopt: bool in [false, true]:
+		var refused: Dictionary = fixture.state.apply_board_command(input, other_board, adopt)
+		assert_false(refused.ok)
+		assert_eq(refused.code, &"layout_field_invalid")
+		assert_eq(fixture.state.read_state(), previous)
+	var next_board: Dictionary = REDUCER.set_flag(previous.board.board, 63, true, "flag").value.board
+	var prepared: Dictionary = fixture.state.prepare_board_command(input, next_board)
+	assert_true(prepared.ok, str(prepared))
+	if not prepared.ok: return
+	var changed: Dictionary = prepared.value.candidate.duplicate(true)
+	changed.board_after.board = other_board
+	var refused_commit: Dictionary = fixture.state.commit(changed)
+	assert_false(refused_commit.ok)
+	assert_eq(refused_commit.code, &"layout_field_invalid")
+	assert_eq(fixture.state.read_state(), previous)
+	assert_true(fixture.state.commit(prepared.value.candidate).ok)
+	assert_eq(fixture.state.read_state().board.board.flagged_indices, [63])
