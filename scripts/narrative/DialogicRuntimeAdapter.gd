@@ -526,9 +526,11 @@ static func _compile_scene_programme_source(text: String, entry_label: String,
 	return _compile_scene_programme_timeline(_parse_scene_programme_source(text), text, entry_label, callable_labels, markers)
 
 static func _parse_scene_programme_source(text: String) -> DialogicTimeline:
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["parse_enter", Time.get_ticks_usec()])
 	var timeline := DialogicTimeline.new()
 	timeline.from_text(text)
 	timeline.process()
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["parse_exit", Time.get_ticks_usec()])
 	return timeline
 
 static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: String,
@@ -1285,13 +1287,17 @@ func start_timeline(path: String, label_or_index: Variant = 0) -> Dictionary:
 	_activity_phase = "starting"
 	_requested_path = path
 	_runtime_generation = 0
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["clear_native", Time.get_ticks_usec()])
 	_dialogic.clear(CLEAR_KEEP_VARIABLES)
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["reapply", Time.get_ticks_usec()])
 	preference_reapply_requested.emit()
 	if generation != _start_generation:
 		return _fail(&"runtime_start_cancelled", "playback was cancelled during startup")
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["native_start", Time.get_ticks_usec()])
 	var layout: Variant = _dialogic.start(path, label_or_index, _request_id) if _qualified_runtime else _dialogic.start(path, label_or_index)
 	if generation != _start_generation:
 		return _fail(&"runtime_start_cancelled", "playback was cancelled during startup")
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["native_returned", Time.get_ticks_usec()])
 	if _activity_phase == "starting":
 		if is_instance_valid(layout) and layout is Node:
 			_pending_layout = layout

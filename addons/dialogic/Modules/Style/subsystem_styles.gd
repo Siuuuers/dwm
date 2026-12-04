@@ -37,8 +37,10 @@ func change_style(style_name := "", is_base_style := true) -> Node:
 ## [br] If [param state_reload] is true, the current state will be loaded into a new layout scenes nodes.
 ## That should not be done before calling start() or load() as it would be unnecessary or cause double-loading.
 func load_style(style_name := "", parent: Node = null, is_base_style := true, state_reload := false) -> Node:
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["style_resolve", Time.get_ticks_usec()])
 	var style := DialogicStylesUtil.get_style(style_name)
 
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["style_resolved", Time.get_ticks_usec()])
 	var signal_info := {'style':style_name}
 	dialogic.current_state_info['style'] = style_name
 
@@ -75,7 +77,9 @@ func load_style(style_name := "", parent: Node = null, is_base_style := true, st
 			previous_layout.queue_free()
 
 	# if this is another style:
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["create_layout", Time.get_ticks_usec()])
 	var new_layout := create_layout(style, parent)
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["layout_created", Time.get_ticks_usec()])
 	if state_reload:
 		# Preserve process_mode on style changes
 		if previous_layout:
@@ -94,12 +98,15 @@ func create_layout(style: DialogicStyle, parent: Node = null) -> DialogicLayoutB
 
 	# Load base scene
 	var base_scene: DialogicLayoutBase
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["base_info", Time.get_ticks_usec()])
 	var base_layer_info := style.get_layer_inherited_info("")
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["base_instantiate", Time.get_ticks_usec()])
 	if base_layer_info.path.is_empty():
 		base_scene = DialogicStylesUtil.get_default_layout_base().instantiate()
 	else:
 		base_scene = load(base_layer_info.path).instantiate()
 
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["base_instantiated", Time.get_ticks_usec()])
 	base_scene.name = "DialogicLayout_"+style.name.to_pascal_case()
 
 	# Apply base scene overrides
@@ -107,11 +114,13 @@ func create_layout(style: DialogicStyle, parent: Node = null) -> DialogicLayoutB
 
 	# Load layers
 	for layer_id in style.get_layer_inherited_list():
+		if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["layer_"+layer_id+"", Time.get_ticks_usec()])
 		var layer := style.get_layer_inherited_info(layer_id)
 
 		if not ResourceLoader.exists(layer.path):
 			continue
 
+		if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["instantiate_"+layer_id+"", Time.get_ticks_usec()])
 		var layer_scene: DialogicLayoutLayer = null
 
 		if ResourceLoader.load_threaded_get_status(layer.path) == ResourceLoader.THREAD_LOAD_LOADED:
@@ -119,11 +128,13 @@ func create_layout(style: DialogicStyle, parent: Node = null) -> DialogicLayoutB
 		else:
 			layer_scene = load(layer.path).instantiate()
 
+		if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["add_"+layer_id+"", Time.get_ticks_usec()])
 		base_scene.add_layer(layer_scene)
 
 		# Apply layer overrides
 		DialogicUtil.apply_scene_export_overrides(layer_scene, layer.overrides)
 
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["layers_done", Time.get_ticks_usec()])
 	base_scene.set_meta('style', style)
 
 	if parent == null:

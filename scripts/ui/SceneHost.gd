@@ -21,6 +21,7 @@ var _transition_bridge: Node
 var transition_surface: Control
 
 func _ready() -> void:
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["host_enter", Time.get_ticks_usec()])
 	var transition_layer := CanvasLayer.new()
 	transition_layer.name = "SceneTransitionLayer"
 	transition_layer.layer = 19
@@ -47,6 +48,7 @@ func _ready() -> void:
 		var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
 		if bootstrap != null and bootstrap.has_method("configure_scene_host_view"):
 			bootstrap.configure_scene_host_view(self)
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["host_last_setup", Time.get_ticks_usec()])
 	_update_controls()
 
 func configure_scene_controls(actions: Dictionary) -> void:

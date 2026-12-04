@@ -243,8 +243,10 @@ func start_timeline(timeline:Variant, label_or_idx:Variant = "", request_id: Str
 		printerr("[Dialogic] There was an error loading this timeline. Check the filename, and the timeline for errors")
 		return
 
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["native_parse", Time.get_ticks_usec()])
 	(timeline as DialogicTimeline).process()
 
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["native_parsed", Time.get_ticks_usec()])
 	_timeline_generation += 1
 	if timeline != dialog_ending_timeline:
 		_last_started_generation = _timeline_generation
@@ -266,6 +268,7 @@ func start_timeline(timeline:Variant, label_or_idx:Variant = "", request_id: Str
 		timeline_started_with_generation.emit(_last_started_generation, request_id)
 		timeline_started.emit()
 
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["first_event", Time.get_ticks_usec()])
 	handle_next_event()
 
 
