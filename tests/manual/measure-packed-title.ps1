@@ -5,13 +5,13 @@ Add-Type -AssemblyName WindowsBase
 $fixture = (Resolve-Path 'tests/manual/issuer-title-profile').Path
 $work = Join-Path $env:RUNNER_TEMP 'matched-player'
 New-Item -ItemType Directory -Path $work | Out-Null
-foreach ($version in 'base') {
+foreach ($version in 'base','draft') {
     $receipts = Join-Path $env:RUNNER_TEMP "receipts/$version"
     $archives = @(Get-ChildItem $receipts -Recurse -File -Filter DWM-windows-x86_64-validation.zip)
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
     $archive = $archives[0]
     $receipt = Get-Content (Join-Path $archive.DirectoryName 'validation.json') -Raw | ConvertFrom-Json
-    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } else { @('6519e746186c2eea5c9318c7baefc0194c0b7506') }
+    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } else { @('e601d0bd6a0e36006856e7b4b3714d21d6dd9da2','e55434e69590be53b6928220bb22bc78625a715d') }
     if (-not $receipt.ok -or $receipt.commit -notin $allowed -or (Get-FileHash $archive.FullName).Hash -ne $receipt.archive.sha256) { throw "Archive receipt mismatch for $version ($($receipt.commit))" }
     $dest = Join-Path $work $version
     Expand-Archive $archive.FullName $dest
@@ -99,9 +99,10 @@ function Activate($target) {
 }
 $labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
 foreach ($pair in 0..6) {
-    $locales=if ($pair%2 -eq 0) {'en','ja'} else {'ja','en'}
-    foreach ($locale in $locales) {
-        $version='base'
+    $orders=@('base-early draft-early draft-idle base-idle','draft-early base-idle base-early draft-idle','base-idle draft-idle draft-early base-early','draft-idle base-early base-idle draft-early')
+    foreach ($condition in $orders[($pair%4)].Split(' ')) {
+        $locale='en'
+        $version,$moment=$condition.Split('-')
         $l=$labels[$locale]
         $active = Join-Path $work 'active'
         Move-Item (Join-Path $work $version) $active
@@ -134,6 +135,7 @@ foreach ($pair in 0..6) {
             $shell=New-Object -ComObject WScript.Shell
             if (-not $shell.AppActivate($child.Id)) { throw 'Failed to focus the game' }
             $entry=Wait-For @('Gallery',$l.menu) $true
+            if ($moment -eq 'idle') { Start-Sleep -Milliseconds 6000 }
             $timer=[Diagnostics.Stopwatch]::StartNew()
             Activate $entry
             $art=Wait-For @($l.art) $true
@@ -170,12 +172,12 @@ foreach ($pair in 0..6) {
             foreach ($f in 'saves/slot_1.json','desktop-issuer-root.json') {
                 if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) {throw "Modified $f"}
             }
-            Write-Output ('GALLERY ' + (@{pair=$pair;locale=$locale;open=$open;artwork=$artMs;dialogue=$dialogueMs;back=$returnMs;reopen=$reopenMs;focus=$focusName;profile=$hashBefore} | ConvertTo-Json -Compress))
+            Write-Output ('GALLERY ' + (@{pair=$pair;build=$version;moment=$moment;locale=$locale;open=$open;artwork=$artMs;dialogue=$dialogueMs;back=$returnMs;reopen=$reopenMs;focus=$focusName;profile=$hashBefore} | ConvertTo-Json -Compress))
         } finally {
             if (-not $child.HasExited) { $child.Kill($true); $child.WaitForExit() }
             $child.Dispose()
         }
-        Move-Item $player (Join-Path $work "player-$pair-$locale")
+        Move-Item $player (Join-Path $work "player-$pair-$condition")
         Move-Item $active (Join-Path $work $version)
     }
 }

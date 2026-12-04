@@ -1,7 +1,7 @@
-name: Packaged Windows Gallery in English and Japanese
+name: Packaged Windows English Gallery font timing
 on:
   push:
-    branches: [measure/packaged-gallery-locales]
+    branches: [measure/packaged-gallery-font]
 permissions:
   actions: read
   contents: read
@@ -24,6 +24,12 @@ jobs:
           run-id: 47159996432
           name: windows-smoke-47159996432-1
           path: ${{ runner.temp }}/receipts/base
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47176996024
+          name: windows-export-47176996024-1
+          path: ${{ runner.temp }}/receipts/draft
       - name: Observe packaged title through Windows accessibility
         shell: pwsh
         run: ./tests/manual/measure-packed-title.ps1
