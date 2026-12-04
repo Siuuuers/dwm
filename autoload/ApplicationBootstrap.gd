@@ -1151,12 +1151,12 @@ func open_scene_computer(host: Control) -> Dictionary:
 	var locale := _target(&"LocalizationManager")
 	var configuration: Dictionary = game.get_run_configuration()
 	var palette: StringName = &"midnight" if configuration.get("value", {}).get("dark_mode", false) else &"after_hours"
-	panel.configure_scene(locale.get_locale(), int(profile.get_preference(&"preferences.accessibility.text_size", 125)),
+	var refreshed: bool = panel.configure_scene(locale.get_locale(), int(profile.get_preference(&"preferences.accessibility.text_size", 125)),
 		bool(profile.get_preference(&"preferences.accessibility.large_targets", false)), palette,
 		bool(profile.get_preference(&"preferences.accessibility.high_contrast", false)),
 		str(profile.get_preference(&"preferences.accessibility.colour_differentiation", "standard")),
 		str(profile.get_preference(&"preferences.accessibility.font_style", "pixel")))
-	if not panel.open_panel():
+	if not (panel._show_refreshed_panel() if refreshed else panel.open_panel()):
 		close_scene_computer(host)
 		return _failure(&"scene_panel_unavailable", "")
 	return {"ok": true}

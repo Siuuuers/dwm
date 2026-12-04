@@ -94,7 +94,9 @@ func configure_scene(locale: String = "en", percent: int = 100, large: bool = fa
 	return refresh() if _port != null else true
 
 func open_panel() -> bool:
-	if not refresh(): return false
+	return refresh() and _show_refreshed_panel()
+
+func _show_refreshed_panel() -> bool:
 	show()
 	_apply_availability()
 	return true
