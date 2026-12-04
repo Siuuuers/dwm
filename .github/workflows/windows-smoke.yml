@@ -1,93 +1,30 @@
-name: Focused Windows release smoke
-
+name: Packaged Windows title timing
 on:
   push:
-    branches: [measure/large-pixel-title]
+    branches: [measure/packaged-large-title]
 permissions:
+  actions: read
   contents: read
-
-concurrency:
-  group: windows-smoke-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  windows-smoke:
-    name: Windows / saved 150% text at launch
+  title:
     runs-on: windows-2022
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: pwsh
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
-          # Defer credential removal until the post-job cleanup, after the
-          # malformed gitlinks are removed from this disposable runner's index.
-          persist-credentials: true
-          fetch-depth: 0
-      - name: Prepare disposable checkout for credential cleanup
-        run: |
-          $ErrorActionPreference = 'Stop'
-          # These legacy tooling gitlinks have no .gitmodules URLs. Git's
-          # submodule foreach reads the index even with sparse checkout.
-          # The source commit and working files remain unchanged.
-          git update-index --force-remove -- .claude/skills/godot-prompter/1.10.0 .claude/skills/superpowers/6.1.1
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git submodule foreach --recursive 'true'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Parse gameplay harness
-        run: |
-          $tokens = $null
-          $errors = $null
-          $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $env:GITHUB_WORKSPACE 'tools/testing/Invoke-ExportedGameplay.ps1'), [ref]$tokens, [ref]$errors)
-          if ($errors.Count) { throw ($errors | Out-String) }
-      - name: Install Godot 4.6.3 standard
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $archive = Join-Path $env:RUNNER_TEMP 'godot-4.6.3.zip'
-          Invoke-WebRequest -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_win64.exe.zip' -OutFile $archive
-          # SHA256 published with the official 4.6.3-stable release asset.
-          $expected = 'e39986a178d585ce7ac198fb8de6ea436366dc0cc00e594810c2e3e104c04b90'
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
-            throw 'Godot archive checksum mismatch.'
-          }
-          $editor = Join-Path $env:RUNNER_TEMP 'godot-4.6.3'
-          Expand-Archive -LiteralPath $archive -DestinationPath $editor
-          $console = Join-Path $editor 'Godot_v4.6.3-stable_win64_console.exe'
-          if (-not (Test-Path -LiteralPath $console)) { throw 'Godot console executable missing.' }
-          "GODOT_CONSOLE_PATH=$console" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          & $console --version
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-
-
-      - name: Import each version and time font and size selections
-        run: |
-          foreach ($mode in 'base','decode') {
-            $game=Join-Path $env:RUNNER_TEMP "game-$mode"
-            $revision = if ($mode -eq 'decode') { 'adeb41ed941b06412377b29b884bdb042ede8326' } else { '86604a57' }
-            git worktree add --detach $game $revision
-            if ($LASTEXITCODE) { exit 1 }
-            Copy-Item tests/manual/measure_day7_title.gd "$game/tests/manual/"
-            & $env:GODOT_CONSOLE_PATH --headless --path $game --import > "$env:RUNNER_TEMP/import-$mode.log" 2>&1
-            if ($LASTEXITCODE) { Get-Content "$env:RUNNER_TEMP/import-$mode.log" -Tail 50; exit 1 }
-          }
-          foreach ($trial in '1-base','2-candidate','3-candidate','4-base','5-candidate','6-base','7-base','8-candidate') {
-            $mode=if ($trial.EndsWith('candidate')) { 'decode' } else { 'base' }
-            $game=Join-Path $env:RUNNER_TEMP "game-$mode"
-            $env:APPDATA=Join-Path $env:RUNNER_TEMP "$trial/appdata"
-            $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP "$trial/localappdata"
-            $dir=Join-Path $env:APPDATA 'Godot/app_userdata/DWM'
-            New-Item -ItemType Directory -Force -Path $dir,$env:LOCALAPPDATA | Out-Null
-            Copy-Item tests/manual/large-title-profile/* $dir -Recurse
-            $log=Join-Path $env:RUNNER_TEMP "$trial.log"
-
-            $env:XDG_DATA_HOME=$env:APPDATA
-            $env:DWM_STARTUP_AUDIT='1'
-            $env:DWM_BENCHMARK_REVISION=$trial.Split('-')[1]
-            Write-Output "TITLE_TRIAL $trial"
-            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://tests/manual/measure_day7_title.gd > $log 2>&1
-            if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern '^STARTUP_HISTORY 836 150' -Quiet)) { Get-Content $log -Tail 90; exit 1 }
-            Get-Content $log | Select-String -Pattern '^(LARGE_FACES_|PLAYER_TITLE |PLAYER_STARTUP |STARTUP_HISTORY )' | ForEach-Object { $_.Line }
-            Write-Output 'TITLE_PASS'
-          }
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47159996432
+          name: windows-smoke-47159996432-1
+          path: ${{ runner.temp }}/receipts/base
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47265483948
+          name: windows-export-47265483948-1
+          path: ${{ runner.temp }}/receipts/draft
+      - name: Observe packaged title through Windows accessibility
+        shell: pwsh
+        run: ./tests/manual/measure-packed-title.ps1
