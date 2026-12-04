@@ -990,12 +990,12 @@ func validate_scene_snapshot_semantics(snapshot: Dictionary, bundle: Dictionary)
 	return _prepare_scene_snapshot_semantics(snapshot, bundle)
 
 func _prepare_scene_snapshot_semantics(snapshot: Dictionary, bundle: Dictionary,
-		_terminal_reading: Dictionary = {}) -> Dictionary:
+		validated_reading: Dictionary = {}) -> Dictionary:
 	var current := _NARRATIVE_VARIABLE_SCHEMA.validate_current_scene(snapshot.get("scene"), bundle)
 	if not current.ok: return current
 	var physical := _validate_scene_physical_record(snapshot)
 	if not physical.ok: return physical
-	var frozen := _SCENE_FROZEN.validate(snapshot)
+	var frozen := _SCENE_FROZEN._validate_snapshot(snapshot, validated_reading)
 	if not frozen.get("ok", false): return frozen
 	return _validate_scene_passage_completion(snapshot, bundle)
 

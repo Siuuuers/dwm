@@ -8,6 +8,9 @@ const SCENE_LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd
 const SCENE_READING := preload("res://scripts/narrative/SoloReadingSession.gd")
 
 static func validate(snapshot: Dictionary) -> Dictionary:
+	return _validate_snapshot(snapshot, {})
+
+static func _validate_snapshot(snapshot: Dictionary, validated_reading: Dictionary) -> Dictionary:
 	var checkpoint: Variant = snapshot.get("narrative_checkpoint")
 	if not checkpoint is Dictionary: return _fail(&"reading_session_invalid")
 	if not _exact(checkpoint, ["content_version", "entry_id", "frozen_context", "manifest_fingerprint",
@@ -23,9 +26,12 @@ static func validate(snapshot: Dictionary) -> Dictionary:
 		var projected: Dictionary = SCENE_READING.player_checkpoint_view(checkpoint)
 		if not projected.ok: return projected
 		checkpoint = projected.value
-	var expanded: Dictionary = SCENE_READING.expanded_checkpoint_view(checkpoint)
-	if not expanded.ok: return expanded
-	checkpoint = expanded.value
+	if validated_reading.is_empty():
+		var expanded: Dictionary = SCENE_READING.expanded_checkpoint_view(checkpoint)
+		if not expanded.ok: return expanded
+		checkpoint = expanded.value
+	else:
+		checkpoint = validated_reading
 	var scene := _validate_scene_envelope(checkpoint)
 	if not scene.ok: return scene
 	if snapshot.get("schema_version") != 9 or snapshot.get("route_id") != "scene" \

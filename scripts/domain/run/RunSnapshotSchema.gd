@@ -506,7 +506,13 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	var semantic_owner: Object = _scene_authority
 	_scene_semantic_busy = true
 	var timer_semantic_authority:=Time.get_ticks_usec()
-	var semantic: Variant = semantic_owner.call("validate_scene_snapshot_semantics", candidate, installed_bundle)
+	var semantic: Variant
+	var authority_script := semantic_owner.get_script() as Script
+	if authority_script != null and authority_script.resource_path == "res://autoload/GameState.gd" \
+			and candidate.narrative_checkpoint.reading_session.schema_version == 7:
+		semantic = semantic_owner.call("_prepare_scene_snapshot_semantics", candidate, installed_bundle, reading.checkpoint)
+	else:
+		semantic = semantic_owner.call("validate_scene_snapshot_semantics", candidate, installed_bundle)
 	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["semantic_authority"]=Time.get_ticks_usec()-timer_semantic_authority
 	_scene_semantic_busy = false
 	phase_tick = SCENE_VALIDATION_TIMING.snapshot_phase(observation, "semantic_us", phase_tick)
