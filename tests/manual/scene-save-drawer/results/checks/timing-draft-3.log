@@ -1,0 +1,36 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.L9HLptP3pF/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_witnessed_caption_runtime.gd
+[0m* test_runtime_pause_preserves_the_pending_native_pause_remaining_time
+Native pause timing [runtime pause]: before=235ms remaining=365ms after-resume=374ms
+* test_hidden_caption_preserves_the_pending_native_pause_remaining_time
+Native pause timing [caption hide]: before=221ms remaining=379ms after-resume=385ms
+* test_skipping_a_native_pause_cannot_resume_effects_or_reveal_on_the_replacement_line
+* test_real_text_clear_and_immediate_replacement_invalidate_an_awaiting_native_pause
+[1m4/4 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 4
+Passing Tests         4
+Asserts              94
+Time              5.526s
+
+
+Ran Tests matching "native_pause"
+[32m---- All tests passed! ----
+[0m

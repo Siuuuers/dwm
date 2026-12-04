@@ -1,0 +1,2 @@
+single all nine inspections, median ms 0.617 strict JSON cache hits 12 of 12 occupied median read/parse phase us 129.0 39.5
+full all nine inspections, median ms 24.1965 strict JSON cache hits 0 of 84 occupied median read/parse phase us 168.0 3249.0

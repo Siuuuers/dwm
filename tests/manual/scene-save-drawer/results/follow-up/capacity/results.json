@@ -1,0 +1,66 @@
+[
+  {
+    "route": "full",
+    "metric": "dispatch_ms",
+    "opening": "first",
+    "base": 69.563,
+    "draft": 34.8715,
+    "wins": 6,
+    "paired_ms": [
+      -51.317,
+      -17.44,
+      -36.463,
+      -53.347,
+      -29.009,
+      -13.692
+    ]
+  },
+  {
+    "route": "full",
+    "metric": "dispatch_ms",
+    "opening": "repeat",
+    "base": 51.0435,
+    "draft": 30.4765,
+    "wins": 6,
+    "paired_ms": [
+      -17.919,
+      -21.287,
+      -26.862,
+      -35.224,
+      -13.644,
+      -22.539
+    ]
+  },
+  {
+    "route": "full",
+    "metric": "open_ms",
+    "opening": "first",
+    "base": 99.9305,
+    "draft": 62.635999999999996,
+    "wins": 6,
+    "paired_ms": [
+      -59.071,
+      -22.554,
+      -52.799,
+      -61.616,
+      -23.831,
+      -9.499
+    ]
+  },
+  {
+    "route": "full",
+    "metric": "open_ms",
+    "opening": "repeat",
+    "base": 75.97,
+    "draft": 56.149,
+    "wins": 6,
+    "paired_ms": [
+      -17.887,
+      -25.517,
+      -30.564,
+      -41.056,
+      -9.783,
+      -18.266
+    ]
+  }
+]
