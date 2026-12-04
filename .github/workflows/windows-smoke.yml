@@ -1,14 +1,14 @@
-name: Windows backup row selection
+name: Windows backup mode switch
 on:
   push:
-    branches: [measure/windows-final-backup-selection]
+    branches: [measure/windows-backup-mode-switch]
 permissions:
   actions: read
   contents: read
 jobs:
   title:
     runs-on: windows-2022
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,6 +29,12 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 47322339598
           name: windows-smoke-47322339598-1
+          path: ${{ runner.temp }}/receipts/parent
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47324483484
+          name: windows-smoke-47324483484-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
@@ -48,12 +54,12 @@ jobs:
           & $console --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Measure the two packaged revisions
+      - name: Measure three packaged revisions
         shell: pwsh
-        run: ./tests/manual/backup-row-selection/windows.ps1
+        run: ./tests/manual/backup-mode-switch/windows.ps1
       - name: Verify native save drawer actions
         shell: pwsh
-        run: ./tests/manual/backup-row-selection/uia.ps1
+        run: ./tests/manual/backup-mode-switch/uia.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
