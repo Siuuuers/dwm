@@ -3,7 +3,7 @@ $work=Join-Path $env:RUNNER_TEMP 'single-flag'
 $engine=$env:GODOT_CONSOLE_PATH
 $extra=Get-Content tools/live_bench.gd -Raw
 New-Item -ItemType Directory -Force $work | Out-Null
-$revs=@{base='86604a57';parent='6709f9b';candidate='9500afeb0b07defced5beb51f5a3ff8a443cbdf4'}
+$revs=@{base='86604a57';parent='6709f9b';candidate='58e6f97c1266760d56edf666b41321edad26de4a'}
 foreach($v in $revs.Keys){
     $src="$work/$v"
     git worktree add --detach $src $revs[$v]

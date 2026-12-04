@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/windows-atomic-save-proof]
+    branches: [measure/windows-atomic-save-ack]
 permissions:
   contents: read
   actions: read
