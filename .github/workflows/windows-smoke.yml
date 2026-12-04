@@ -1,7 +1,7 @@
-name: Windows early Gallery startup phases
+name: Windows runtime loading comparison
 on:
   push:
-    branches: [measure/gallery-startup-path]
+    branches: [measure/windows-runtime-overlap]
 permissions:
   actions: read
   contents: read
@@ -9,6 +9,10 @@ jobs:
   title:
     runs-on: windows-2022
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [engine, native]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,7 +28,14 @@ jobs:
           run-id: 47159996432
           name: windows-smoke-47159996432-1
           path: ${{ runner.temp }}/receipts/base
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47289635324
+          name: windows-smoke-47289635324-1
+          path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
+        if: matrix.mode == 'engine'
         run: |
           $ErrorActionPreference = 'Stop'
           $archive = Join-Path $env:RUNNER_TEMP 'godot-4.6.3.zip'
@@ -44,4 +55,4 @@ jobs:
 
       - name: Measure input handling and drawn title
         shell: pwsh
-        run: ./tests/manual/measure-packed-title.ps1
+        run: ./tests/manual/startup-overlap-${{ matrix.mode }}.ps1
