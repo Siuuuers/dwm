@@ -1,0 +1,49 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/dwm-packed-gallery-x5Zv/hidden/test-user-draft/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/manual/test_hidden_entry.gd
+[0m* test_reopening_dialogue_reprojects_empty_status
+HIDDEN_STATUS ["","",0,"dialogue",true]
+[31m    [Failed]:  [0m[""] expected to equal ["No records are filed here yet."]:  
+      at line 14
+[31m    [Failed]:  [0m[0] expected to equal [1]:  
+      at line 14
+* test_empty_is_announced_once_per_visible_entry_across_locales
+* test_populated_and_technical_failure_states_never_publish_empty_live_copy
+[1m2/3 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m[4m
+res://tests/manual/test_hidden_entry.gd
+[0m- test_reopening_dialogue_reprojects_empty_status
+[31m    [Failed]:  [0m[""] expected to equal ["No records are filed here yet."]:  
+          at line 14
+[31m    [Failed]:  [0m[0] expected to equal [1]:  
+          at line 14
+
+Totals
+------
+Scripts               1
+Tests                 3
+Passing Tests         2
+Failing Tests         1
+Asserts           58/60
+Time              1.433s
+
+
+[31m---- 1 failing tests ----
+[0m

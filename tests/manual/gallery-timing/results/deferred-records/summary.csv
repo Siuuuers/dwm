@@ -1,0 +1,13 @@
+locale,action,baseline_ms,candidate_ms,median_paired_change_ms,faster_pairs,pairs
+en,reopen_dispatch,3.232,1.567,-1.661,4,4
+en,reopen_frame,15.973,13.876,-1.916,4,4
+en,records_dispatch,0.423,2.426,1.966,0,4
+en,records_frame,18.3,20.212,1.666,1,4
+en,both_dispatch,3.652,3.955,0.175,0,4
+en,both_frames,34.756,33.616,-0.308,3,4
+ja,reopen_dispatch,8.069,1.608,-6.475,4,4
+ja,reopen_frame,21.434,13.792,-7.598,4,4
+ja,records_dispatch,0.453,6.569,6.116,0,4
+ja,records_frame,18.561,24.919,7.05,0,4
+ja,both_dispatch,8.53,8.209,0.021,2,4
+ja,both_frames,39.957,38.518,0.446,1,4

@@ -1,0 +1,39 @@
+--- a/scripts/ui/GalleryScene.gd
++++ b/scripts/ui/GalleryScene.gd
+@@ -54,6 +54,7 @@
+ var _artwork: Control
+ var _gallery_tabs: HBoxContainer
+ var _theme_inputs: Array = []
++var _records_refresh_on_entry := false
+ var _active_tab := "records"
+ var _dialogue: Control
+ var _art_return_was_visible := false
+@@ -118,6 +119,8 @@
+ 	_canvas.visible = tab == "records"
+ 	_artwork.visible = tab == "artwork"
+ 	_dialogue.visible = tab == "dialogue"
++	if tab == "records" and _records_refresh_on_entry:
++		_refresh_tiles()
+ 	if _dialogue.visible: _dialogue.refresh()
+ 	_focus_entry()
+ 	refresh_return_navigation()
+@@ -226,7 +229,10 @@
+ 	_retry_signature_id = ""
+ 	_selected_id = ""
+ 	_refresh_presentation()
+-	_refresh_tiles()
++	if _active_tab == "records":
++		_refresh_tiles()
++	else:
++		_records_refresh_on_entry = true
+ 	_focus_entry.call_deferred()
+ 
+ func close_for_title_host() -> bool:
+@@ -274,6 +280,7 @@
+ 		_profile_refresh_pending = true
+ 		return
+ 	if not is_instance_valid(_ending_tile_grid): return
++	_records_refresh_on_entry = false
+ 	var retained_return_context := _replay_return_context
+ 	var previous_id := _selected_id
+ 	var previous_offset := _index_offset
