@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/minesweeper-rendered-panel]
+    branches: [measure/minesweeper-visible-panel]
 permissions:
   contents: read
 
@@ -99,7 +99,9 @@ jobs:
           $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
           git worktree add --detach $game HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($rev in $env:GITHUB_SHA,'904c3ba6e6fcc406aff974c403ed0ee00fc142fb','86604a57') {
+          git -C $game fetch origin 6fa28edc41c3aa725acc7b21bb4b976dc7c663ef --depth=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($rev in $env:GITHUB_SHA,'904c3ba6e6fcc406aff974c403ed0ee00fc142fb','6fa28edc41c3aa725acc7b21bb4b976dc7c663ef','86604a57') {
             git -C $game switch --detach $rev
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
@@ -110,7 +112,7 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             git -C $game restore -- project.godot
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            $name = if ($rev -eq '86604a57') { 'base' } elseif ($rev -eq '904c3ba6e6fcc406aff974c403ed0ee00fc142fb') { 'eager' } else { 'poll' }
+            $name = if ($rev -eq '86604a57') { 'base' } elseif ($rev -eq '904c3ba6e6fcc406aff974c403ed0ee00fc142fb') { 'eager' } elseif ($rev -eq '6fa28edc41c3aa725acc7b21bb4b976dc7c663ef') { 'footer' } else { 'poll' }
             $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$name"
             New-Item -ItemType Directory -Force -Path $folder | Out-Null
             & $env:GODOT_CONSOLE_PATH --headless --path $game --export-release 'Windows Desktop' (Join-Path $folder 'game.exe') > (Join-Path $folder 'export.log') 2>&1
@@ -138,7 +140,7 @@ jobs:
           $probe = (Resolve-Path 'tests/manual/measure_packed_desktop.gd').Path
           foreach ($mode in "key","cancel","drag","retry","immediate","direct","mouse") {
           $env:DWM_INPUT = $mode
-          foreach ($trial in '1-base','2-eager','3-poll') {
+          foreach ($trial in '1-base','2-eager','3-poll','4-footer') {
             $rev = $trial.Split('-')[1]
             $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$rev"
             $user = Join-Path $env:RUNNER_TEMP 'ending-profile'

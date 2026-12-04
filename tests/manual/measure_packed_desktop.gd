@@ -209,41 +209,55 @@ func run() -> void:
 	sha.start(HashingContext.HASH_SHA256)
 	sha.update(pixels.get_data())
 	print("PANEL_SHA ",sha.finish().hex_encode())
-	var mapping := root.get_final_transform()
-	var local_rect := Rect2(Vector2.ZERO,panel.size)
-	var mapped_global := mapping * panel.get_global_transform_with_canvas()
-	var mapped_rect := Rect2i(mapped_global * local_rect)
-	var mapped_clock: Rect2 = mapping * desk.clock_label.get_global_transform_with_canvas() * Rect2(Vector2.ZERO,desk.clock_label.size)
-	var texture_bounds := Rect2i(Vector2i.ZERO,root.get_texture().get_size())
-	var visible_rect := mapped_rect.intersection(texture_bounds)
-	if not check(visible_rect.has_area(),"visible mapped board region"): return
-	print("MAPPED_GEOMETRY ",JSON.stringify([str(mapping),str(mapped_rect),str(visible_rect),str(mapped_clock),str(texture_bounds)]))
-	var captures: Array[Image] = []
+	desk.configure_clock(func(): return {"hour":12,"minute":34,"second":0})
+	await frames(3)
+	await RenderingServer.frame_post_draw
+	var before_marker: Image = root.get_texture().get_image()
+	var marker := ColorRect.new()
+	marker.name = "BenchmarkPanelFootprint"
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.z_index = 4095
+	marker.size = panel.size
+	marker.color = Color.RED
+	panel.add_child(marker)
+	await frames(2)
+	await RenderingServer.frame_post_draw
+	var red_image := root.get_texture().get_image()
+	marker.color = Color.GREEN
+	await frames(2)
+	await RenderingServer.frame_post_draw
+	var green_image := root.get_texture().get_image()
+	marker.free()
+	var minimum := before_marker.get_size()
+	var maximum := Vector2i(-1,-1)
+	var count := 0
+	for y in before_marker.get_height():
+		for x in before_marker.get_width():
+			var red := red_image.get_pixel(x,y)
+			if red.r < 0.9 or red.g > 0.1 or red.b > 0.1: continue
+			var green := green_image.get_pixel(x,y)
+			if green.g < 0.9 or green.r > 0.1 or green.b > 0.1: continue
+			minimum = minimum.min(Vector2i(x,y))
+			maximum = maximum.max(Vector2i(x,y))
+			count += 1
+	if not check(count>100000,"visible panel footprint"): return
+	var footprint := Rect2i(minimum, maximum-minimum+Vector2i.ONE)
+	print("FOOTPRINT ",JSON.stringify([str(before_marker.get_size()),str(footprint),count,footprint.get_area()]))
 	for minute in [34,35]:
 		desk.configure_clock(func(): return {"hour":12,"minute":minute,"second":0})
-		await frames(3)
+		await frames(2)
 		await RenderingServer.frame_post_draw
-		var current: Image = root.get_texture().get_image().get_region(rect)
-		captures.append(current)
-		var mapped_image := root.get_texture().get_image().get_region(visible_rect)
-		var mapped_digest := HashingContext.new()
-		mapped_digest.start(HashingContext.HASH_SHA256)
-		mapped_digest.update(mapped_image.get_data())
-		print("MAPPED_SHA ",minute," ",mapped_digest.finish().hex_encode())
+		var original := before_marker if minute == 34 else root.get_texture().get_image()
+		var restored := root.get_texture().get_image()
 		var digest := HashingContext.new()
 		digest.start(HashingContext.HASH_SHA256)
-		digest.update(current.get_data())
-		print("FIXED_SHA ",minute," ",desk.clock_label.text," ",digest.finish().hex_encode())
-	var low := Vector2i(rect.size.x,rect.size.y)
-	var high := Vector2i(-1,-1)
-	var changed := 0
-	for y in rect.size.y:
-		for x in rect.size.x:
-			if captures[0].get_pixel(x,y) == captures[1].get_pixel(x,y): continue
-			changed += 1
-			low = low.min(Vector2i(x,y))
-			high = high.max(Vector2i(x,y))
-	print("CLOCK_DELTA ",changed," ",low+rect.position," ",high+rect.position," ",desk.clock_label.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,desk.clock_label.size))
+		digest.update(original.get_region(footprint).get_data())
+		var before_sha := digest.finish().hex_encode()
+		digest.start(HashingContext.HASH_SHA256)
+		digest.update(restored.get_region(footprint).get_data())
+		var after_sha := digest.finish().hex_encode()
+		if not check(before_sha==after_sha,"board restored after calibration"): return
+		print("BOARD_SHA ",minute," ",after_sha)
 	var focus := root.gui_get_focus_owner()
 	print("PANEL_LAYOUT ",JSON.stringify([str(rect),str(worksheet._band),str(panel.dock.position),worksheet.cell_size_menu.accessibility_name,str(focus.get_path()) if is_instance_valid(focus) else "",worksheet.grid.cell_nodes.size()]))
 	if not check(player.get_playback_position()>pos,"music clock advanced"): return
