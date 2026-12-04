@@ -175,7 +175,7 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 	if valid and not _measured_key.is_empty() and settings == _measured_key[0] \
 			and claimed == _measured_key[2] and probe_register.size.y == _measured.register_height:
 		claimed.make_read_only()
-		_measured_key = [settings,probe_register.public_view,claimed]
+		_measured_key = [settings,layout_facts,claimed]
 		_measured = {"band":_measured.band,"register_height":probe_register.size.y}
 		probe_register.free()
 		return _measured
