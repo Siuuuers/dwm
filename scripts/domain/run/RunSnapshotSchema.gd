@@ -518,7 +518,15 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 static func _validate_scene_reading(candidate: Dictionary) -> Dictionary:
 	if not candidate.get("narrative_checkpoint") is Dictionary:
 		return _fail(&"reading_checkpoint_invalid", "narrative checkpoint must be an object")
+	var timer:=Time.get_ticks_usec()
 	var expanded: Dictionary = SCENE_READING.expanded_checkpoint_view(candidate.narrative_checkpoint)
+	var elapsed:=Time.get_ticks_usec()-timer
+	if Engine.has_meta("f5_build_timings") and expanded.ok:
+		var trace:Dictionary=Engine.get_meta("f5_build_timings")
+		trace["reading_expand_us"]=elapsed
+		trace["reading_count"]=int(trace.get("reading_count",0))+1
+		Engine.set_meta("first_expansion",expanded.value)
+		Engine.set_meta("first_input",candidate.narrative_checkpoint)
 	if not expanded.ok: return expanded
 	var checkpoint: Variant = expanded.value
 	if not _scene_keys(checkpoint, SCENE_CHECKPOINT_KEYS) or checkpoint.stage != "scene" \

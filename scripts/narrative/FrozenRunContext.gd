@@ -23,7 +23,18 @@ static func validate(snapshot: Dictionary) -> Dictionary:
 		var projected: Dictionary = SCENE_READING.player_checkpoint_view(checkpoint)
 		if not projected.ok: return projected
 		checkpoint = projected.value
+	var timer:=Time.get_ticks_usec()
 	var expanded: Dictionary = SCENE_READING.expanded_checkpoint_view(checkpoint)
+	var elapsed:=Time.get_ticks_usec()-timer
+	if Engine.has_meta("f5_build_timings") and expanded.ok:
+		var trace:Dictionary=Engine.get_meta("f5_build_timings")
+		trace["frozen_expand_us"]=elapsed
+		trace["frozen_count"]=int(trace.get("frozen_count",0))+1
+		trace["same_input"]=is_same(checkpoint,Engine.get_meta("first_input",{}))
+		trace["same_output"]=expanded.value==Engine.get_meta("first_expansion",{})
+		trace["schema"]=int(checkpoint.reading_session.schema_version)
+		Engine.remove_meta("first_expansion")
+		Engine.remove_meta("first_input")
 	if not expanded.ok: return expanded
 	checkpoint = expanded.value
 	var scene := _validate_scene_envelope(checkpoint)
