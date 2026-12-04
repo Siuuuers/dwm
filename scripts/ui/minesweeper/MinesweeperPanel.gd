@@ -264,9 +264,17 @@ func _information_closed() -> void:
 	_sheet_source = ""
 	_wire_focus()
 
+var bench_owner:=0
+var bench_view:=0
+
 func _dispatch(action: StringName, index: int, revision: int) -> void:
 	if _failed or worksheet.information_sheet != null or not is_instance_valid(_port): return
-	_receive(_port.call("dispatch",String(action),index,revision))
+	var start:=Time.get_ticks_usec()
+	var result:Variant=_port.call("dispatch",String(action),index,revision)
+	var end:=Time.get_ticks_usec()
+	_receive(result)
+	bench_owner=end-start
+	bench_view=Time.get_ticks_usec()-end
 
 func _select_difficulty(difficulty: StringName) -> void:
 	if _failed or not is_instance_valid(_port) \
