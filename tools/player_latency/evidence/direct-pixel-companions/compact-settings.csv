@@ -1,0 +1,5 @@
+day,stage,baseline_ms,compact_ms,faster_pairs,pairs
+1,first,286.782,346.452,1,4
+1,repeat,56.526,58.528,1,4
+7,first,325.379,291.471,3,4
+7,repeat,54.817,59.559,0,4

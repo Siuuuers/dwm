@@ -74,3 +74,16 @@ for v in ('control','candidate'):
         totals.append(sum(b-a for n,a,b in spans[0][1] if n.startswith('res:'))/1000)
     trace_rows.append(dict(version=v,day=7,median_font_loads_ms=round(median(totals),3),fresh_processes=len(totals)))
 write('paired-font-loads.csv',trace_rows)
+compact=linux('compact')
+compact_rows=[]
+for day,stage in product((1,7),('first','repeat')):
+    samples={}
+    for version in ('control','expanded'):
+        samples[version]=[]
+        for i in range(1,5):
+            runs=compact[version,day,0,i]
+            matched=runs[:1] if stage=='first' else runs[1:]
+            samples[version].append(median(r['draw'] for r in matched)/1000)
+    a,b=samples.values()
+    compact_rows.append(dict(day=day,stage=stage,baseline_ms=round(median(a),3),compact_ms=round(median(b),3),faster_pairs=sum(n<o for o,n in zip(a,b)),pairs=4))
+write('compact-settings.csv',compact_rows)

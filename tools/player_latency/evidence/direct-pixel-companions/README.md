@@ -79,3 +79,14 @@ The isolated Linux tests read all four fonts in each fresh process and checked t
 | followup | 4m | 2,634,659 | 22.95 |
 | followup | 4m-level12 | 2,225,795 | 23.36 |
 | followup | expanded | 11,051,696 | 11.18 |
+
+A separate four-pair Linux series compared the stock 4 KiB and experimental 1 MiB compressed blocks against the original game. The four 1 MiB-block resources total 2,645,640 bytes, 574,839 fewer bytes than stock. This series used the same first-click and reopen workload with no prior Computer visit. The alternate binary representation is confined to the benchmark. The compact driver records its alternate under the filename prefix expanded.
+
+| Day | Click | Baseline (ms) | 1 MiB blocks (ms) | Faster pairs |
+|---:|---|---:|---:|---:|
+| 1 | first | 286.78 | 346.45 | 1/4 |
+| 1 | repeat | 56.53 | 58.53 | 1/4 |
+| 7 | first | 325.38 | 291.47 | 3/4 |
+| 7 | repeat | 54.82 | 59.56 | 0/4 |
+
+The 1 MiB compressed blocks reduced isolated font load times. Median first-click time increased on Day 1 and decreased on Day 7, and both median reopen times increased. This experiment stayed outside PR #729.

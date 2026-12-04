@@ -57,3 +57,9 @@ with (root/'README.md').open('a') as f:
     f.write('\n## Compression alternatives\n\nThe isolated Linux tests read all four fonts in each fresh process and checked their embedded SHA-256 values. Stock uses 4 KiB Zstandard blocks. The experimental resources change the block size, using level 3 except where labeled level 12. Results from different series have separate controls. These compressed alternatives have no end-to-end Windows measurement.\n\n| Series | Resource | Four files (bytes) | Median load (ms) |\n|---|---|---:|---:|\n')
     for r in rows('codecs.csv'):
         f.write(f"| {r['series']} | {r['variant']} | {sizes[r['variant']]:,} | {float(r['median_ms']):.2f} |\n")
+with (root/'README.md').open('a') as f:
+    f.write('\nA separate four-pair Linux series compared the stock 4 KiB and experimental 1 MiB compressed blocks against the original game. The four 1 MiB-block resources total 2,645,640 bytes, 574,839 fewer bytes than stock. This series used the same first-click and reopen workload with no prior Computer visit. The alternate binary representation is confined to the benchmark. The compact driver records its alternate under the filename prefix expanded.\n\n| Day | Click | Baseline (ms) | 1 MiB blocks (ms) | Faster pairs |\n|---:|---|---:|---:|---:|\n')
+    for r in rows('compact-settings.csv'):
+        f.write(f"| {r['day']} | {r['stage']} | {float(r['baseline_ms']):.2f} | {float(r['compact_ms']):.2f} | {r['faster_pairs']}/4 |\n")
+with (root/'README.md').open('a') as f:
+    f.write('\nThe 1 MiB compressed blocks reduced isolated font load times. Median first-click time increased on Day 1 and decreased on Day 7, and both median reopen times increased. This experiment stayed outside PR #729.\n')
