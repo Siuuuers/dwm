@@ -1,7 +1,7 @@
-name: Gallery keyboard return through the Windows engine
+name: Windows early Gallery startup phases
 on:
   push:
-    branches: [measure/gallery-return-dispatch]
+    branches: [measure/gallery-startup-path]
 permissions:
   actions: read
   contents: read
@@ -24,12 +24,6 @@ jobs:
           run-id: 47159996432
           name: windows-smoke-47159996432-1
           path: ${{ runner.temp }}/receipts/base
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 47281644464
-          name: windows-export-47281644464-1
-          path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
           $ErrorActionPreference = 'Stop'

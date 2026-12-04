@@ -5,7 +5,7 @@ Add-Type -AssemblyName WindowsBase
 $fixture = (Resolve-Path 'tests/manual/issuer-title-profile').Path
 $work = Join-Path $env:RUNNER_TEMP 'matched-player'
 New-Item -ItemType Directory -Path $work | Out-Null
-foreach ($version in 'base','draft') {
+foreach ($version in @('base')) {
     $receipts = Join-Path $env:RUNNER_TEMP "receipts/$version"
     $archives = @(Get-ChildItem $receipts -Recurse -File -Filter DWM-windows-x86_64-validation.zip)
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
@@ -26,9 +26,9 @@ $probe = (Resolve-Path 'tests/manual/gallery-return.gd').Path
 $env:GALLERY_LABELS = (Resolve-Path 'tests/manual/gallery-labels.json').Path
 Get-ChildItem "$work/base" -Filter '*gd_libvgm*.dll' -Recurse | Copy-Item -Destination (Split-Path $env:GODOT_CONSOLE_PATH) -Force
 $labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
-foreach ($pair in 0..6) {
-    $orders=@('base-en draft-en draft-ja base-ja','draft-en base-ja base-en draft-ja','base-ja draft-ja draft-en base-en','draft-ja base-en base-ja draft-en')
-    foreach ($condition in $orders[($pair%4)].Split(' ')) {
+foreach ($pair in 0..3) {
+    $order = if ($pair % 2 -eq 0) { @('base-en','base-ja') } else { @('base-ja','base-en') }
+    foreach ($condition in $order) {
         $version,$locale=$condition.Split('-')
         $l=$labels[$locale]
         $active = Join-Path $work 'active'
