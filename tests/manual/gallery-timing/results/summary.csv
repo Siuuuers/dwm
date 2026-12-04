@@ -1,0 +1,5 @@
+locale,measure,base,draft,paired_change,faster_pairs,pairs
+en,dispatch_ms,3.726,3.475,-0.31,3,4
+en,frame_ms,17.146,16.825,-0.164,3,4
+ja,dispatch_ms,8.399,3.49,-4.446,4,4
+ja,frame_ms,22.283,16.724,-5.711,4,4

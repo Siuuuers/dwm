@@ -1,0 +1,5 @@
+suite,tests,assertions
+test_artwork_gallery,5,225
+test_gallery_registrar,11,325
+test_gallery_replay_owner,7,126
+test_gallery_typography,3,8913
