@@ -487,6 +487,19 @@ static var _scene_compile_cache: Dictionary = {}
 
 static func _compile_scene_programme_observed_body(path: String, entry_label: String,
 		callable_labels: Array, markers: Array, parsed_sources: Dictionary) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_compile_scene_programme_observed_body(path, entry_label, callable_labels, markers, parsed_sources)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_compile_scene_programme_observed_body(path, entry_label, callable_labels, markers, parsed_sources)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_compile_scene_programme_observed_body",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_compile_scene_programme_observed_body"]=row
+	return result
+
+static func _bench_original_compile_scene_programme_observed_body(path: String, entry_label: String,
+		callable_labels: Array, markers: Array, parsed_sources: Dictionary) -> Dictionary:
 	if not path.begins_with("res://") or not ResourceLoader.exists(path) or entry_label not in callable_labels:
 		return {"ok": false, "code": &"scene_programme_unavailable"}
 	var source := FileAccess.open(path, FileAccess.READ)
@@ -526,12 +539,37 @@ static func _compile_scene_programme_source(text: String, entry_label: String,
 	return _compile_scene_programme_timeline(_parse_scene_programme_source(text), text, entry_label, callable_labels, markers)
 
 static func _parse_scene_programme_source(text: String) -> DialogicTimeline:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_parse_scene_programme_source(text)
+	var start:=Time.get_ticks_usec()
+	var result:DialogicTimeline=_bench_original_parse_scene_programme_source(text)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_parse_scene_programme_source",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_parse_scene_programme_source"]=row
+	return result
+
+static func _bench_original_parse_scene_programme_source(text: String) -> DialogicTimeline:
 	var timeline := DialogicTimeline.new()
 	timeline.from_text(text)
 	timeline.process()
 	return timeline
 
 static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: String,
+		entry_label: String, callable_labels: Array, markers: Array) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_compile_scene_programme_timeline(timeline, text, entry_label, callable_labels, markers)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_compile_scene_programme_timeline(timeline, text, entry_label, callable_labels, markers)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_compile_scene_programme_timeline",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_compile_scene_programme_timeline"]=row
+	return result
+
+static func _bench_original_compile_scene_programme_timeline(timeline: DialogicTimeline, text: String,
 		entry_label: String, callable_labels: Array, markers: Array) -> Dictionary:
 	var source_line := 1
 	var event_lines := {}
