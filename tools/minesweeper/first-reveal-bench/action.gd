@@ -110,15 +110,16 @@ func run() -> void:
 	key.pressed=false
 	root.push_input(key,true)
 	if grid.mode!=&"flag":quit(52);return
-	var next:Control=grid.cell_nodes[1]
-	point=next.get_global_transform_with_canvas()*(next.size/2.0)
-	motion.position=point
-	motion.global_position=point
-	root.push_input(motion,true)
-	await RenderingServer.frame_post_draw
-	event.position=point
-	event.global_position=point
-	for i in 12:
+	var route:=[1,2,9,10,8,16,16,8,10,9,2,1]
+	for i in route.size():
+		var next:Control=grid.cell_nodes[route[i]]
+		point=next.get_global_transform_with_canvas()*(next.size/2.0)
+		motion.position=point
+		motion.global_position=point
+		root.push_input(motion,true)
+		await RenderingServer.frame_post_draw
+		event.position=point
+		event.global_position=point
 		event.pressed=true
 		event.button_mask=MOUSE_BUTTON_MASK_LEFT
 		var pre:=[0]
@@ -129,11 +130,11 @@ func run() -> void:
 		await RenderingServer.frame_post_draw
 		var frame_time:=Time.get_ticks_usec()-start
 		var snap:Dictionary=game.capture_run_snapshot_input()
-		var projected:Dictionary=grid.projection.cells[1]
+		var projected:Dictionary=grid.projection.cells[route[i]]
 		var signature:=JSON.stringify(snap.desktop.board.board.board,"",true).sha256_text()
-		if commands.size()!=i+2 or commands[-1][1]!=1 or snap.gameplay.minesweeper_rounds_left!=after.gameplay.minesweeper_rounds_left or bridge.capture_reading_checkpoint(false)!=checkpoint:quit(53);return
-		var expected:="flag" if i%2==0 else "unflag"
-		if commands[-1]!=[expected,1,i+1] or projected.mark!=("flag" if i%2==0 else "none") or pre[0]<start+elapsed:quit(54);return
+		if commands.size()!=i+2 or commands[-1][1]!=route[i] or snap.gameplay.minesweeper_rounds_left!=after.gameplay.minesweeper_rounds_left or bridge.capture_reading_checkpoint(false)!=checkpoint:quit(53);return
+		var expected:="flag" if i<6 else "unflag"
+		if commands[-1]!=[expected,route[i],i+1] or projected.mark!=("flag" if i<6 else "none") or pre[0]<start+elapsed:quit(54);return
 		print("FLAG ",JSON.stringify([i,elapsed,pre[0]-start-elapsed,frame_time-(pre[0]-start),frame_time,commands[-1],projected.mark,next.accessibility_name,grid.projection.mine_estimate,signature,grid.projection.revision,grid.has_focus()]))
 		event.pressed=false
 		event.button_mask=0

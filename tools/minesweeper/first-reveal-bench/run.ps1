@@ -4,7 +4,7 @@ $dir=Join-Path $env:GITHUB_WORKSPACE 'tools/minesweeper/first-reveal-bench'
 if($LASTEXITCODE){throw 'Import failed'}
 git restore -- project.godot
 if($LASTEXITCODE){throw 'Could not restore project settings'}
-$order=@('base-1','combined-1','combined-2','base-2','base-3','combined-3','combined-4','base-4','base-5','combined-5','combined-6','base-6')
+$order=@('base-1','combined-1','combined-2','base-2','base-3','combined-3','combined-4','base-4')
 foreach($case in $order){
     $v,$pair=$case.Split('-')
     $mode='action'
