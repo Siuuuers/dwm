@@ -518,7 +518,7 @@ func _scene_prepare() -> Dictionary:
 		_record.envelope.preparation = null
 		_record.phase = "ready"
 		if accepted_reveal >= 0:
-			var revealed: Dictionary = _board_action("reveal", accepted_reveal, _project_board())
+			var revealed: Dictionary = _board_action("reveal", accepted_reveal, _project_shell())
 			if not revealed.ok: return revealed
 	else: return _fail(&"scene_preparation_result_invalid")
 	return _ok({})
