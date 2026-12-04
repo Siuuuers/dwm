@@ -165,7 +165,10 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 		"foresight":null,"no_flag":"intact","custody":false,"difficulty_enabled":[]})
 	var claimed: Array = value.get("assignments",[false,false,false,false,false,false,false,false,false])
 	var settings := [locale,percent,large,palette,high_contrast,colour_preset,font_style,day,scene,worksheet.view_controls_external,layout_height]
-	if [settings,facts,claimed] == _measured_key: return _measured
+	if not register._valid(facts): return {}
+	var layout_facts := facts.duplicate()
+	layout_facts.erase("foresight")
+	if [settings,layout_facts,claimed] == _measured_key: return _measured
 	var probe_register: Control = REGISTER.new()
 	var probe_dock: Control = DOCK.new()
 	var probe_sheet: Control = SHEET.new()
@@ -181,7 +184,7 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 		if valid: valid = probe_sheet.present_assignments(claimed)
 		if valid: result = {"band":band,"register_height":probe_register.size.y}
 	if valid:
-		_measured_key = [settings,probe_register.public_view,probe_sheet._claims]
+		_measured_key = [settings,layout_facts,probe_sheet._claims]
 	else:
 		_measured_key = []
 	probe_register.free()
