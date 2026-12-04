@@ -5,6 +5,10 @@ extends RefCounted
 const _SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
+const _ZERO_PRIORITY := 0
+const _FULL_PRIORITY := 1
+const _OTHER_PRIORITY := 2
+
 const _RULE_ADJACENT_ZERO := &"adjacent_zero"
 const _RULE_ADJACENT_FULL := &"adjacent_full"
 const _RULE_SUBSET_DIFFERENCE := &"subset_difference"
@@ -33,6 +37,7 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 	var trace: Array = []
 	var changed_cells := [forced_cell]
 	var clues := {}
+	var ordered_clues := []
 	var neighbors_by_cell := {}
 
 	revealed[forced_cell] = _true_count(forced_cell, mine_set, width, height, neighbors_by_cell)
@@ -41,14 +46,9 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 		if revealed.size() == total_cells - total_mines:
 			return _certified_result(trace)
 
-		_refresh_constraints(changed_cells, revealed, deduced_mine, width, height, clues, neighbors_by_cell)
+		_refresh_constraints(changed_cells, revealed, deduced_mine, width, height, clues, ordered_clues, neighbors_by_cell)
 		changed_cells.clear()
-		var ordered := clues.values()
-		ordered.sort()
-		var constraints := []
-		for pair: Array in ordered:
-			constraints.append(pair[1])
-		var deduction := _apply_rules(constraints, total_mines, deduced_mine.size(), total_cells, revealed, deduced_mine)
+		var deduction := _apply_rules(ordered_clues, total_mines, deduced_mine.size(), total_cells, revealed, deduced_mine)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
@@ -88,7 +88,7 @@ static func _certified_result(trace: Array) -> Dictionary:
 
 
 static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, deduced_mine: Dictionary,
-		width: int, height: int, clues: Dictionary, neighbors_by_cell: Dictionary) -> void:
+		width: int, height: int, clues: Dictionary, ordered_clues: Array, neighbors_by_cell: Dictionary) -> void:
 	var affected := {}
 	for cell: int in changed_cells:
 		if revealed.has(cell):
@@ -98,6 +98,8 @@ static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, ded
 				affected[neighbor] = true
 
 	for idx: int in affected:
+		if clues.has(idx):
+			ordered_clues.remove_at(ordered_clues.bsearch(clues[idx]))
 		var hidden: Array[int] = []
 		var known_mines := 0
 		for neighbor: int in _neighbors(idx, width, height, neighbors_by_cell):
@@ -111,24 +113,31 @@ static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, ded
 		hidden.sort()
 		var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": int(revealed[idx]) - known_mines}
 		var key := JSON.stringify(entry, "", true)
-		clues[idx] = [key, entry]
+		var priority := _OTHER_PRIORITY
+		if entry.count == 0:
+			priority = _ZERO_PRIORITY
+		elif entry.count == hidden.size():
+			priority = _FULL_PRIORITY
+		var ranked := [priority, key, entry]
+		clues[idx] = ranked
+		ordered_clues.insert(ordered_clues.bsearch(ranked), ranked)
 
 
-static func _apply_rules(constraints: Array, total_mines: int, deduced_mine_count: int,
+static func _apply_rules(ordered_clues: Array, total_mines: int, deduced_mine_count: int,
 		total_cells: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
-	for constraint: Variant in constraints:
-		var entry: Dictionary = constraint
-		var cells: Array = entry["cells"]
-		if int(entry["count"]) == 0:
-			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [entry["id"]],
-				"proven_safe": cells, "proven_mine": []}
-	for constraint: Variant in constraints:
-		var entry: Dictionary = constraint
-		var cells: Array = entry["cells"]
-		if int(entry["count"]) == cells.size():
-			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [entry["id"]],
-				"proven_safe": [], "proven_mine": cells}
+	if not ordered_clues.is_empty():
+		var first: Array = ordered_clues[0]
+		var entry: Dictionary = first[2]
+		if first[0] == _ZERO_PRIORITY:
+			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [entry.id],
+				"proven_safe": entry.cells, "proven_mine": []}
+		if first[0] == _FULL_PRIORITY:
+			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [entry.id],
+				"proven_safe": [], "proven_mine": entry.cells}
 
+	var constraints := []
+	for ranked: Array in ordered_clues:
+		constraints.append(ranked[2])
 	var cell_sets: Dictionary = {}
 	for constraint: Variant in constraints:
 		var entry: Dictionary = constraint
