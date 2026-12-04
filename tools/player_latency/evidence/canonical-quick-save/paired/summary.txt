@@ -1,0 +1,7 @@
+en 8352.0 7802.33 7 of 8 faster
+ja 8050.79 8572.79 2 of 8 faster
+ko 8392.88 8851.83 1 of 8 faster
+zh_CN 7783.67 8316.21 1 of 8 faster
+zh_HK 8059.71 8183.62 3 of 8 faster
+live 7150.62 6645.71 6 of 8 faster
+resume 813.29 699.83 8 of 8 faster

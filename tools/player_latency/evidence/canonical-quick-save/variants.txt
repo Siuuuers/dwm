@@ -1,0 +1,50 @@
+full string scan eight interleaved pairs per catalog and retained capture
+en 8352.0 7802.33 7 of 8 faster
+ja 8050.79 8572.79 2 of 8 faster
+ko 8392.88 8851.83 1 of 8 faster
+zh_CN 7783.67 8316.21 1 of 8 faster
+zh_HK 8059.71 8183.62 3 of 8 faster
+live 7150.62 6645.71 6 of 8 faster
+resume 813.29 699.83 8 of 8 faster
+field-name scan eight interleaved pairs per catalog and retained capture
+en 8704.54 8492.83 6 of 8 faster
+ja 8195.12 8286.04 6 of 8 faster
+ko 8520.88 8179.71 6 of 8 faster
+zh_CN 8181.0 7564.12 7 of 8 faster
+zh_HK 8310.46 7791.08 7 of 8 faster
+live 7165.29 6730.17 7 of 8 faster
+resume 812.58 770.29 6 of 8 faster
+anchored scan eight interleaved pairs per catalog and retained capture
+en 8420.0 8530.92 2 of 8 faster
+ja 8013.29 7653.25 8 of 8 faster
+ko 8274.71 8031.88 8 of 8 faster
+zh_CN 7895.46 7483.92 7 of 8 faster
+zh_HK 7838.33 7772.12 5 of 8 faster
+live 7020.62 6883.54 6 of 8 faster
+resume 787.38 784.71 3 of 8 faster
+Field-name scan on the PR candidate, with shared character range
+baseline median of launch medians ms [70.12, 36.56, 90.13]
+baseline per-launch save-to-draw median ms [90.13, 93.69, 89.5]
+trial median of launch medians ms [71.17, 40.01, 94.51]
+trial per-launch save-to-draw median ms [94.09, 94.51, 101.28]
+Saved label: Saved
+1 drawer 40.41 40.18 faster pairs 2
+1 dispatch 40.52 40.11 faster pairs 3
+1 confirmation 64.21 63.58 faster pairs 3
+7 drawer 73.28 72.32 faster pairs 1
+7 dispatch 44.29 43.67 faster pairs 2
+7 confirmation 91.91 91.74 faster pairs 2
+baseline median of launch medians for guard us 3324.5
+trial median of launch medians for guard us 3707.0
+116 tests and 2350 assertions passed
+zh_HK switch commit and draw, baseline then trial [[18.9, 58.39], [16.59, 53.15]]
+zh_CN switch commit and draw, baseline then trial [[17.2, 27.01], [25.5, 35.48]]
+ja switch commit and draw, baseline then trial [[30.33, 42.27], [21.7, 30.14]]
+ko switch commit and draw, baseline then trial [[32.11, 43.11], [24.6, 33.08]]
+en switch commit and draw, baseline then trial [[9.03, 18.09], [7.28, 15.47]]
+Bilingual Day 7 F5 against project baseline, complement scan
+baseline median of launch medians ms [71.57, 38.42, 93.12]
+baseline per-launch save-to-draw median ms [93.12, 93.84, 91.8]
+trial median of launch medians ms [68.82, 35.38, 90.01]
+trial per-launch save-to-draw median ms [90.01, 94.48, 86.48]
+Saved label: 保存しました
