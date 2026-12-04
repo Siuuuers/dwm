@@ -481,8 +481,12 @@ func _issue_transaction() -> Dictionary:
 
 
 func _assert_public_grid_projection(value: Dictionary) -> void:
+	assert_true(value.is_read_only())
+	assert_true(value.cells.is_read_only())
 	assert_eq(value.keys(), ["width", "height", "revision", "mine_estimate", "terminal", "custody", "cells"])
 	for cell: Dictionary in value.cells:
+		assert_true(cell.is_read_only())
+		assert_true(cell.actions.is_read_only())
 		assert_eq(cell.keys(), ["index", "face", "mark", "number", "bracketed", "inspectable", "pressable", "actions"])
 	var encoded: String = JSON.stringify(value)
 	for private_key: String in ["mine_indices", "adjacency_counts", "identity", "receipt"]:
