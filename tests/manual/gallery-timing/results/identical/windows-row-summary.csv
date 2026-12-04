@@ -1,0 +1,13 @@
+locale,metric,baseline_ms,candidate_ms,paired_change_ms,candidate_faster,pairs
+en,open,173.465,178.478,11.796,2,6
+en,artwork,164.016,170.837,7.891,2,6
+en,dialogue,169.446,157.928,-10.014,4,6
+en,back,69.995,67.189,0.103,3,6
+en,reopen,62.013,61.41,-0.552,4,6
+en,cycles,62.828,65.196,1.634,0,6
+ja,open,178.386,169.818,-4.82,4,6
+ja,artwork,154.081,160.177,5.032,2,6
+ja,dialogue,170.96,173.766,3.96,1,6
+ja,back,62.841,65.27,-0.445,3,6
+ja,reopen,63.448,63.705,-0.199,4,6
+ja,cycles,63.618,64.742,0.449,2,6
