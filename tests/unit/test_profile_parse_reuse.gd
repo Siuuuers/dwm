@@ -125,3 +125,37 @@ func test_same_text_revalidates_changed_presentation_registry() -> void:
 		"syntax reuse must not retain prior schema admission")
 	SIGNATURE._entries[signature.entry_id] = row
 	assert_true(manager._profile_text_validator(text).ok)
+
+
+func test_loaded_caption_witnesses_survive_preference_writes_until_history_changes() -> void:
+	var fixture := preload("res://tests/support/DialogueLibraryFixture.gd")
+	var beat := fixture.beat()
+	var logical := SCHEMA.make_defaults()
+	logical.visited_line_ids.append(beat.line_id)
+	logical.witnessed_caption_variants[fixture.key(beat)] = beat
+	var disk := preload("res://scripts/profile/ProfileFile.gd").encode(logical)
+	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new(
+		"compact", preload("res://tests/support/FakeFileOps.gd").new({"compact/profile.json": _text(disk.value).to_utf8_buffer()}))
+	var manager: Node = autofree(MANAGER.new())
+	assert_true(manager.initialize(storage).ok)
+	var loaded: Dictionary = manager.get_profile_snapshot().witnessed_caption_variants
+	for volume: float in [0.25, 0.5, 0.75]:
+		assert_true(manager.set_preference(&"preferences.audio.music_volume", volume).ok)
+	assert_same(manager._loaded_caption_witnesses, loaded)
+	assert_not_same(manager._profile_parsed_document.expanded.witnessed_caption_variants, loaded)
+	var current: Dictionary = manager.get_profile_snapshot()
+	var missing_visit := current.merged({"visited_line_ids": []}, true)
+	assert_false(manager.commit_prepared_profile(missing_visit).ok)
+	var changed := current.duplicate(true)
+	changed.witnessed_caption_variants[fixture.key(beat)].beat_id = "changed"
+	assert_false(manager.commit_prepared_profile(changed).ok)
+	var additions: Array[Dictionary] = [fixture.beat("new")]
+	assert_true(manager.stage_caption_history(additions, "").ok)
+	assert_null(manager._loaded_caption_witnesses)
+	assert_true(manager.is_caption_variant_witnessed(fixture.beat("new")))
+	var reopened: Node = autofree(MANAGER.new())
+	assert_true(reopened.initialize(storage).ok)
+	assert_eq(reopened.get_profile_snapshot(), current)
+	assert_true(reopened.reset_visited_history().ok)
+	assert_null(reopened._loaded_caption_witnesses)
+	assert_true(reopened.get_profile_snapshot().witnessed_caption_variants.is_empty())
