@@ -1,7 +1,7 @@
-name: Windows intermediate and expert board input
+name: Windows combined expert flag input
 on:
   push:
-    branches: [measure/windows-tier-board-input]
+    branches: [measure/windows-combined-expert-input]
 permissions:
   actions: read
   contents: read
