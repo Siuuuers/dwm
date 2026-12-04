@@ -75,9 +75,8 @@ jobs:
             }
             $env:APPDATA=Join-Path $env:RUNNER_TEMP "$trial/appdata"
             $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP "$trial/localappdata"
-            $env:DWM_TEST_ROOT=Join-Path $game ".godot/phase2r_tests/journey-$trial"
             $dir=Join-Path $env:APPDATA 'Godot/app_userdata/DWM'
-            New-Item -ItemType Directory -Force -Path $dir,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
+            New-Item -ItemType Directory -Force -Path $dir,$env:LOCALAPPDATA | Out-Null
             Copy-Item tests/manual/journey-fixture/* $dir -Recurse
             $log=Join-Path $env:RUNNER_TEMP "$trial.log"
 
