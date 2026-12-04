@@ -1,0 +1,14 @@
+timing
+base-1.log repeat flag dispatch/frame, repeat unflag dispatch/frame ms [27.46, 74.13, 26.55, 69.97]
+base-2.log repeat flag dispatch/frame, repeat unflag dispatch/frame ms [25.15, 68.63, 26.84, 69.95]
+base-3.log repeat flag dispatch/frame, repeat unflag dispatch/frame ms [27.38, 65.22, 26.55, 62.09]
+base median of process medians [27.38, 68.63, 26.55, 69.95]
+draft-1.log repeat flag dispatch/frame, repeat unflag dispatch/frame ms [28.1, 64.44, 27.53, 61.52]
+draft-2.log repeat flag dispatch/frame, repeat unflag dispatch/frame ms [24.17, 57.14, 25.39, 57.03]
+draft-3.log repeat flag dispatch/frame, repeat unflag dispatch/frame ms [24.2, 55.08, 23.05, 59.87]
+draft median of process medians [24.2, 57.14, 25.39, 59.87]
+trace
+base cell draw callbacks, ordered presses [484, 484, 484, 484, 484, 484, 484, 484]
+draft cell draw callbacks, ordered presses [4, 3, 3, 3, 3, 3, 3, 3]
+All eight moves matched across timings and traces in command, cell mark, accessibility name, mine estimate, board hash, revision and grid focus.
+The visible panel matched pixel-for-pixel after each of the eight presses. [P: (352, 8), S: (760, 642)]
