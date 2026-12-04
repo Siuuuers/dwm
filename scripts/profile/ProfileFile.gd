@@ -103,8 +103,6 @@ static func decode(raw: Dictionary) -> Dictionary:
 		var beat_id: String = "beat." + line
 		var beat := {"owning_entry_id": owner, "line_id": line, "beat_id": beat_id,
 			"presentation_signature": {"content_revision": "1", "variant_id": beat_id}}
-		# A standard beat built from this alphabet has only nonempty ASCII string
-		# fields and fixed keys. Its sorted native JSON is already canonical.
 		if _ascii_line_id.search(line) != null:
 			ledger[JSON.stringify(beat, "", true).sha256_text()] = beat
 		else:
