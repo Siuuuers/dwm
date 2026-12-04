@@ -1,7 +1,7 @@
-name: Windows dialogue parsing and first History open
+name: Windows reading History projection
 on:
   push:
-    branches: [measure/windows-plain-dialogue]
+    branches: [measure/windows-visited-history]
 permissions:
   actions: read
   contents: read
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47300822009
-          name: windows-smoke-47300822009-1
+          run-id: 47303048413
+          name: windows-smoke-47303048413-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
@@ -50,9 +50,9 @@ jobs:
 
       - name: Measure the two packaged revisions
         shell: pwsh
-        run: ./tests/manual/plain-dialogue/windows.ps1
+        run: ./tests/manual/visited-history/windows.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dialogue-samples
+          name: history-samples
           path: ${{ runner.temp }}/matched-player/results/
