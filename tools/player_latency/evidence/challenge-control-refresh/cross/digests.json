@@ -1,0 +1,13 @@
+{
+  "board": "e4cb8a92e515208d6ba536e5e3babd2535bfb311cc972da85ff9633dce55586c",
+  "record": "f486782c086303b9af44c34750e0f0cff754e52082747dbe453fb8a4436d65eb",
+  "checkpoint": "e924ff9ca9f82a9eec757984530a33d974b930f055b9e183b41868a8774b3570",
+  "native_caption": "5666f4a3c9c876be4f7f400626d4ed0fd367501d8aaedde1953518142b10818b",
+  "profile": "d1031428f06219fb8717a230eb6a3234dc45cd4cdc14b9b11ce4895fe39c613f",
+  "source_branch": "d30df07f7c6c58a1b509dd54af8f30fcbfb0f3e2e2f095c34076429bf427b074",
+  "auto": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+  "manual_slot_sha256": "f2888fc46e798e97608721e74914e0057a7dbe1f619104ed246b68d5e42fbfb9",
+  "continued_board": "492779cba139a63b0f44f091fcea316d764c1bffddc9b6a8e8391918dc9c43ba",
+  "loaded_revision": 0,
+  "continued_revision": 1
+}

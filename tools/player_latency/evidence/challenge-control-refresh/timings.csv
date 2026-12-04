@@ -1,0 +1,17 @@
+platform,day,opening,metric,baseline_ms,candidate_ms,speedup,faster_pairs,pairs
+Linux,1,first,dispatch,111.58,95.687,1.166,2,4
+Linux,1,first,draw,142.304,132.373,1.075,2,4
+Linux,1,repeat,dispatch,14.29,12.339,1.158,4,4
+Linux,1,repeat,draw,34.752,31.804,1.093,4,4
+Linux,7,first,dispatch,96.856,110.691,0.875,1,4
+Linux,7,first,draw,144.675,159.485,0.907,2,4
+Linux,7,repeat,dispatch,24.938,18.534,1.345,4,4
+Linux,7,repeat,draw,47.498,39.939,1.189,4,4
+Windows,1,first,dispatch,53.852,53.656,1.004,3,6
+Windows,1,first,draw,89.885,92.355,0.973,3,6
+Windows,1,repeat,dispatch,23.044,23.014,1.001,3,6
+Windows,1,repeat,draw,27.764,27.757,1.0,3,6
+Windows,7,first,dispatch,97.552,111.134,0.878,3,6
+Windows,7,first,draw,142.354,151.809,0.938,3,6
+Windows,7,repeat,dispatch,35.406,28.465,1.244,6,6
+Windows,7,repeat,draw,46.997,39.697,1.184,6,6

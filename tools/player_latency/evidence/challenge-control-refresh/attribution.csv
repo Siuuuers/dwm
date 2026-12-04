@@ -1,0 +1,13 @@
+build,phase,opening,median_ms
+base,Configure challenge controls,first,3.192
+base,Configure challenge controls,repeat,4.963
+base,Read challenge owner,first,2.313
+base,Read challenge owner,repeat,1.062
+base,Present worksheet,first,4.34
+base,Present worksheet,repeat,1.812
+candidate,Configure challenge controls,first,4.139
+candidate,Configure challenge controls,repeat,0.002
+candidate,Read challenge owner,first,2.293
+candidate,Read challenge owner,repeat,1.044
+candidate,Present worksheet,first,4.865
+candidate,Present worksheet,repeat,1.772

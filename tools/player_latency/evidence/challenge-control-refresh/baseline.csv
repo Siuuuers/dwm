@@ -1,0 +1,9 @@
+day,opening,metric,median_ms
+1,first,draw,159.309
+1,first,dispatch,122.596
+1,repeat,draw,37.461
+1,repeat,dispatch,14.709
+7,first,draw,170.2
+7,first,dispatch,105.498
+7,repeat,draw,55.643
+7,repeat,dispatch,30.441

@@ -1,0 +1,18 @@
+
+func test_time_refresh_of_live_challenge_presentation() -> void:
+	for changed: bool in [false, true]:
+		assert_true(_panel.configure_scene("en", 125, true))
+		var durations := []
+		var before: Dictionary = _panel.public_view.board.duplicate(true)
+		for i in 12:
+			var palette: StringName = &"midnight" if changed and i % 2 == 0 else &"after_hours"
+			var pulls := _port.pulls
+			var started := Time.get_ticks_usec()
+			var ok: bool = _panel.configure_scene("en", 125, true, palette)
+			durations.append(Time.get_ticks_usec() - started)
+			assert_true(ok)
+			assert_eq(_port.pulls, pulls + 1)
+			assert_eq(_panel.public_view.board, before)
+			assert_eq(_panel.home_button.accessibility_name, "Home")
+			assert_true(_port.calls.is_empty())
+		print("REFRESH ", JSON.stringify({"alternating_palette":changed,"cells":before.cells.size(),"elapsed":durations}))

@@ -1,0 +1,33 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-computer-open-yEIK/checks/data-eJFt/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/scene/test_scene_challenge_panel.gd
+[0m* test_time_refresh_of_live_challenge_presentation
+REFRESH {"alternating_palette":false,"cells":324,"elapsed":[8310,7399,9800,8654,7858,8343,9677,10043,15441,11365,8652,9732]}
+REFRESH {"alternating_palette":true,"cells":324,"elapsed":[26778,26732,23387,34306,22954,19989,23931,21034,23600,21322,26041,22479]}
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts             127
+Time              3.545s
+
+
+Ran Tests matching "time_refresh_of_live_challenge"
+[32m---- All tests passed! ----
+[0m

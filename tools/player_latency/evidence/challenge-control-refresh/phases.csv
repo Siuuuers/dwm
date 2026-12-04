@@ -1,0 +1,60 @@
+day,opening,phase,median_ms,processes
+1,first,Admit caption challenge,0.15,3
+1,first,Bind shell input,0.011,3
+1,first,Capture challenge command,0.017,3
+1,first,Capture live session,0.009,3
+1,first,Clock and bootstrap,1.485,3
+1,first,Configure challenge runtime,0.04,3
+1,first,Configure navigation and shell,0.064,3
+1,first,Configure ports,88.766,3
+1,first,Construct shell,4.362,3
+1,first,Desktop admission,0.01,3
+1,first,Ensure desktop (inclusive),103.176,3
+1,first,Hold captions for launcher,6.726,3
+1,first,Layout and scrolling,0.117,3
+1,first,Layout mounted desktop,0.142,3
+1,first,Load and instantiate Computer scene,0.794,3
+1,first,Mount desktop,13.279,3
+1,first,Read desktop art,0.11,3
+1,first,Refresh launcher,2.497,3
+1,first,Return home,0.008,3
+1,first,Reveal and focus launcher,0.208,3
+1,first,Show desktop,0.368,3
+1,first,Validate live session,0.011,3
+1,repeat,Admit caption challenge,0.15,3
+1,repeat,Capture challenge command,0.017,3
+1,repeat,Configure challenge runtime,0.038,3
+1,repeat,Desktop admission,0.009,3
+1,repeat,Ensure desktop (inclusive),0.009,3
+1,repeat,Hold captions for launcher,5.995,3
+1,repeat,Return home,0.009,3
+1,repeat,Reveal and focus launcher,0.012,3
+1,repeat,Show desktop,0.498,3
+7,first,Admit caption challenge,0.011,3
+7,first,Begin challenge presentation,14.394,3
+7,first,Build and bind challenge panel,52.754,3
+7,first,Capture challenge command,0.798,3
+7,first,Configure challenge controls,3.192,3
+7,first,Configure challenge runtime,0.048,3
+7,first,Configure challenge view,9.03,3
+7,first,Hold captions for challenge,6.824,3
+7,first,Open challenge panel,2.309,3
+7,first,Present worksheet,4.34,3
+7,first,Publish challenge view,0.081,3
+7,first,Read challenge owner,2.313,3
+7,first,Show challenge host,0.417,3
+7,first,Validate challenge view,1.031,3
+7,repeat,Admit caption challenge,0.009,3
+7,repeat,Begin challenge presentation,0.54,3
+7,repeat,Build and bind challenge panel,0.007,3
+7,repeat,Capture challenge command,0.647,3
+7,repeat,Configure challenge controls,4.963,3
+7,repeat,Configure challenge runtime,0.044,3
+7,repeat,Configure challenge view,7.159,3
+7,repeat,Hold captions for challenge,5.68,3
+7,repeat,Open challenge panel,2.401,3
+7,repeat,Present worksheet,1.812,3
+7,repeat,Publish challenge view,0.16,3
+7,repeat,Read challenge owner,1.062,3
+7,repeat,Show challenge host,0.439,3
+7,repeat,Validate challenge view,1.135,3
