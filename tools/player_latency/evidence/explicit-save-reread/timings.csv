@@ -1,0 +1,25 @@
+series,variant,operation,processes,median_ms,min_ms,max_ms
+Linux prototype,base,record stable checkpoint,4,10.006499999999999,9.431,12.243
+Linux prototype,base,explicit autosave,4,60.0235,48.725,77.79
+Linux prototype,parent,record stable checkpoint,4,9.694500000000001,9.609,19.127
+Linux prototype,parent,explicit autosave,4,60.175,50.013,66.363
+Linux prototype,candidate,record stable checkpoint,4,9.711500000000001,9.297,11.742
+Linux prototype,candidate,explicit autosave,4,42.4845,37.319,86.167
+Linux final,base,record stable checkpoint,4,10.5975,9.492,11.029
+Linux final,base,explicit autosave,4,56.6045,49.255,65.174
+Linux final,parent,record stable checkpoint,4,11.681999999999999,10.449,12.437
+Linux final,parent,explicit autosave,4,56.677499999999995,52.006,65.682
+Linux final,candidate,record stable checkpoint,4,10.227,10.024,11.578
+Linux final,candidate,explicit autosave,4,41.9895,38.779,46.769
+Windows prototype,base,record stable checkpoint,4,10.4675,10.378,10.551
+Windows prototype,base,explicit autosave,4,58.352999999999994,57.757,59.275
+Windows prototype,parent,record stable checkpoint,4,10.476500000000001,10.302,10.689
+Windows prototype,parent,explicit autosave,4,58.8575,57.352,61.042
+Windows prototype,candidate,record stable checkpoint,4,10.370999999999999,10.133,10.655
+Windows prototype,candidate,explicit autosave,4,45.4025,45.164,46.943
+Windows final,base,record stable checkpoint,4,7.916,7.868,8.013
+Windows final,base,explicit autosave,4,44.9295,44.669,45.294
+Windows final,parent,record stable checkpoint,4,8.103,8.015,8.254
+Windows final,parent,explicit autosave,4,45.643,44.924,45.761
+Windows final,candidate,record stable checkpoint,4,7.9755,7.906,8.402
+Windows final,candidate,explicit autosave,4,34.9625,34.605,36.715

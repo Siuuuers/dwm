@@ -1,0 +1,19 @@
+host,phase,median_ms,min_ms,max_ms
+Linux,atomic write and verification,23.752000000000002,21.909,28.57
+Linux,build,7.523,6.804,13.77
+Linux,inspect revision,0.2425,0.139,0.458
+Linux,locator and hashes,3.623,3.355,4.197
+Linux,profile flush,0.006500000000000001,0.006,0.008
+Linux,reread,0.1695,0.151,0.178
+Linux,reread parse,11.1805,9.762,13.435
+Linux,reread schema,5.866,5.463,7.376
+Linux,serialize,1.7345000000000002,1.443,1.949
+Windows,atomic write and verification,26.6965,26.126,27.285
+Windows,build,7.215,7.177,7.402
+Windows,inspect revision,0.1485,0.145,0.154
+Windows,locator and hashes,3.502,3.467,3.982
+Windows,profile flush,0.006,0.004,0.006
+Windows,reread,0.1705,0.169,0.175
+Windows,reread parse,12.668,12.484,14.008
+Windows,reread schema,5.949999999999999,5.834,6.08
+Windows,serialize,1.715,1.682,1.746

@@ -1,0 +1,102 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-save-reread-DtBn/test-profile/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_save_manager_parse_cache.gd
+[0m* test_cold_and_warm_reads_share_the_strict_parse_and_preserve_types
+* test_metadata_reads_reuse_the_strictly_parsed_source
+* test_exact_text_changes_and_malformed_inputs_keep_strict_results
+* test_entry_eviction_utf8_budget_and_oversize_bypass
+* test_initialize_resets_cache_and_disabled_control_preserves_results
+* test_warm_inspection_does_not_accept_a_changed_external_target
+* test_warm_cache_keeps_storage_refusals_absence_and_schema_validation
+* test_warm_inspection_skips_participants_and_keeps_current_guard
+* test_slot_and_quick_writes_reuse_the_prepared_document_proof
+* test_document_text_validator_reuses_only_immutable_parsed_members
+* test_frozen_backup_write_validation_results_are_detached_and_refusals_are_not_memoized
+* test_backup_write_revalidates_changed_or_corrupt_promoted_bytes_and_preserves_custody
+* test_invalid_live_gameplay_refuses_preparation_and_preserves_the_prior_slot
+* test_backup_write_witness_is_detached_and_requires_each_new_exact_text_admission
+* test_backup_write_preserves_malformed_success_and_storage_refuses_before_mutation
+* test_backup_write_rechecks_exact_revision_after_validation_and_retry_starts_fresh
+* test_explicit_save_verifies_the_actual_final_read
+[1m17/17 passed.
+[0m[4m
+
+res://tests/unit/test_save_document_schema.gd
+[0m* test_current_discriminators_round_trip_with_matching_scene_versions
+* test_build_normalizes_engine_text_and_shares_untouched_gameplay
+* test_owned_snapshot_build_matches_independent_document_validation
+* test_scene_journal_shares_the_validated_snapshot_and_supports_outgoing_validation
+* test_integral_float_normalization_forks_only_changed_paths_and_preserves_float_array_types
+* test_normalize_engine_text_returns_stringname_free_subtrees_by_identity
+[1m6/6 passed.
+[0m[4m
+
+res://tests/unit/test_checkpoint_validation_reuse.gd
+[0m* test_reuse_preserves_saved_bytes_and_every_disk_operation_across_three_commits
+* test_non_object_outgoing_values_match_uncached_failure_without_physical_mutation
+* test_schema_invalid_and_canonical_invalid_candidates_preserve_reference_precedence
+* test_proof_cache_accepts_only_exact_successful_text
+* test_corrupt_next_final_and_backup_keep_existing_recovery_results_and_disk_trace
+* test_schema_valid_changed_reread_is_rejected_before_journal_commit
+* test_duplicate_journal_refusal_reports_whether_autosave_was_written
+* test_failed_reread_retry_has_a_fresh_validation_scope_and_commits_once
+* test_prepared_validation_is_not_reused_after_a_process_frame
+* test_new_prepare_and_released_custody_discard_prepared_validation
+* test_committed_documents_are_remembered_bounded_and_forgotten_on_capability_change
+* test_a_failed_commit_proves_nothing
+* test_mutated_outgoing_document_fails_and_retry_revalidates_preimage
+* test_storage_backup_proof_keeps_every_validation_and_disk_operation_without_copying_the_proof
+* test_an_edited_current_bundle_is_written_but_never_remembered_for_a_later_splice
+* test_witness_answers_a_proven_document_with_an_empty_value
+* test_witness_validates_an_unknown_document_exactly_like_the_validator
+* test_commit_and_rollback_hand_storage_the_witness
+* test_externally_corrupted_autosave_is_refused_and_rolled_back_like_the_reference
+[1m19/19 passed.
+[0m[4m
+
+res://tests/unit/test_json_file_storage.gd
+[0m* test_absent_reconcile_write_read_replace_and_restart
+* test_storage_publishes_the_validated_document_read_only
+* test_read_and_remove_require_a_fresh_unchanged_lease
+* test_remove_uses_durable_tombstone_and_cannot_resurrect_backup
+* test_markerless_final_wins_but_unowned_next_alone_is_indeterminate
+* test_prepared_marker_with_outgoing_next_promotes_new_winner
+* test_missing_validated_candidate_and_corrupt_marker_fail_closed
+* test_first_write_failpoints_restart_to_exact_new_or_absence
+* test_path_escapes_and_unbound_validators_reject_before_mutation
+* test_before_write_hook_runs_before_any_mutation_and_a_refusal_writes_nothing
+* test_successful_writes_read_back_only_the_promoted_final
+* test_a_reconciled_write_reads_only_the_live_final_and_lands_the_same_bytes
+* test_the_plain_write_keeps_its_own_full_reconcile_and_reread_trace
+* test_the_fresh_classification_is_consumed_by_one_write_and_never_outlives_it
+* test_reconciled_write_failpoints_restart_to_exact_new_or_exact_previous
+[1m15/15 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               4
+Tests                57
+Passing Tests        57
+Asserts            1370
+Time              5.485s
+
+
+[32m---- All tests passed! ----
+[0m
