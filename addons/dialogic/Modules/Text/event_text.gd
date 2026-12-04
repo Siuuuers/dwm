@@ -371,7 +371,12 @@ func from_text(string:String) -> void:
 	# This is only of relevance if the default has been overriden (usually not)
 	character = DialogicResourceUtil.get_character_resource(character_identifier)
 
-	var result := regex.search(string.trim_prefix('\\'))
+	var content := string.trim_prefix('\\')
+	if not ':' in content:
+		_set_parsed_text(content)
+		return
+
+	var result := regex.search(content)
 
 	if result.get_string('portrait'):
 		portrait = result.get_string('portrait').strip_edges().trim_prefix('(').trim_suffix(')')
@@ -391,7 +396,11 @@ func from_text(string:String) -> void:
 	if not result:
 		return
 
-	text = result.get_string('text').replace("\\\n", "\n").replace('\\:', ':').strip_edges().trim_prefix('\\')
+	_set_parsed_text(result.get_string('text'))
+
+
+func _set_parsed_text(content: String) -> void:
+	text = content.replace("\\\n", "\n").replace('\\:', ':').strip_edges().trim_prefix('\\')
 	if text == '<Empty Text Event>':
 		text = ""
 
