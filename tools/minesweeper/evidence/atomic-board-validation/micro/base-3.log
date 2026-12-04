@@ -1,0 +1,37 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-atomic-board-YCyo/micro-data-3BFs/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/bench_atomic_kYot.gd
+[0m* test_timed_board_moves
+MOVES ["beginner",true,20579,32,"631493d275227bba322fc3eae7e5e855bf38348a49dc9e88613d98f12f593041",35]
+MOVES ["beginner",false,21428,32,"631493d275227bba322fc3eae7e5e855bf38348a49dc9e88613d98f12f593041",35]
+MOVES ["intermediate",true,47538,32,"37e2ea5ac53ee403232ac08341e45cd084952f227597d4a3709b58ede32382e6",35]
+MOVES ["intermediate",false,43712,32,"37e2ea5ac53ee403232ac08341e45cd084952f227597d4a3709b58ede32382e6",35]
+MOVES ["expert",true,76112,32,"bdc536dc353fe754da902ec6bdcbadcaa58364fa0e55338f917d83ce07b6e095",35]
+MOVES ["expert",false,73711,32,"bdc536dc353fe754da902ec6bdcbadcaa58364fa0e55338f917d83ce07b6e095",35]
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts            1044
+Time              0.866s
+
+
+Ran Tests matching "timed_board_moves"
+[32m---- All tests passed! ----
+[0m

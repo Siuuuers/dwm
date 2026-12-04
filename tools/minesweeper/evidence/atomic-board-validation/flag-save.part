@@ -1,0 +1,14 @@
+	var chosen:Array=[]
+	var updated:Dictionary=revealed
+	for c:Dictionary in revealed.value.cells:
+		if not "flag" in c.actions or c.index==after.desktop.board.board.board.mine_indices[0]: continue
+		updated=port.dispatch("flag",c.index,int(updated.value.revision))
+		if not _ok(updated):return
+		chosen.append(c.index)
+		if chosen.size()==6:break
+	assert_eq(chosen.size(),6)
+	after=game.capture_run_snapshot_input()
+	assert_eq(after.desktop.board.board.board.flagged_indices,chosen)
+	assert_eq(after.gameplay.minesweeper_rounds_left,before.gameplay.minesweeper_rounds_left-1)
+	_same_files(hashes)
+	print("SAVED_FLAGS ",JSON.stringify(chosen))

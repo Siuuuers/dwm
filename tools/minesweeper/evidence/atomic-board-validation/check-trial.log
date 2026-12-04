@@ -1,0 +1,169 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-atomic-board-YCyo/reg-Ecgu/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_desktop_board_state.gd
+[0m* test_fresh_state_is_none_phase_with_zero_revision
+* test_capture_shape_is_exactly_nine_keys
+* test_reset_returns_to_fresh_state
+* test_prepare_debug_candidate_from_none_transitions_to_preparing
+* test_prepare_debug_candidate_rejects_when_not_none_phase
+* test_prepare_debug_candidate_rejects_stale_revision
+* test_prepare_debug_candidate_rejects_invalid_identity
+* test_prepare_debug_slice_progress_stays_in_preparing
+* test_prepare_debug_slice_certified_transitions_to_prepared_unstarted
+* test_certification_clears_marks_preserving_payment_and_no_flag_history
+* test_debug_is_cost_free_through_prepared_unstarted
+* test_prepare_debug_slice_rejects_wrong_phase
+* test_prepare_debug_slice_rejects_identity_mismatch
+* test_default_and_lucky_remain_none_until_reveal
+* test_prepare_first_reveal_from_none_populates_board_and_receipt
+* test_prepare_first_reveal_from_prepared_unstarted_adopts_certified_layout
+* test_prepare_first_reveal_rejects_forced_cell_mismatch_from_prepared_unstarted
+* test_prepare_first_reveal_rejects_wrong_phase
+* test_prepare_board_command_reveal_commits_new_revision
+* test_prepare_board_command_rejects_when_suspended
+* test_prepare_visibility_suspend_then_resume
+* test_prepare_visibility_rejects_from_none
+* test_prepare_settlement_requires_terminal_board
+* test_prepare_settlement_on_terminal_board_transitions_to_settling
+* test_commit_duplicate_transaction_id_same_payload_replays_result
+* test_read_state_shares_one_board_and_keeps_old_receipts_across_commands
+* test_routine_receipts_keep_latest_retry_but_compact_older_boards_after_acceptance
+* test_legacy_compacted_board_receipt_sheds_metadata_only_after_new_acceptance
+* test_receipt_metadata_compaction_preserves_unknown_extended_and_minimal_records
+* test_commit_duplicate_transaction_id_changed_payload_conflicts
+* test_stale_revision_rejected_across_every_prepare_method
+* test_prepare_candidate_mutation_before_commit_does_not_leak_into_a_prior_capture
+* test_prepare_restore_round_trips_a_captured_snapshot
+* test_restore_shares_the_frozen_board_when_only_the_receipt_table_is_mutable
+* test_raw_restore_detaches_mutable_children_of_read_only_snapshot
+* test_prepare_restore_rejects_bad_member_set
+* test_prepare_restore_rejects_phase_invariant_violation
+* test_scene_first_board_preserves_frozen_spec_without_payment_proof_or_history_admission
+* test_scene_current_board_rejects_missing_spec_extra_proof_and_inconsistent_layout
+* test_scene_paid_replacement_and_debug_restore_current_facts_without_receipts
+* test_scene_commit_rechecks_mutated_detached_restore_and_live_candidates
+* test_scene_configuration_cannot_relabel_already_installed_legacy_state
+* test_scene_settled_flag_is_required_boolean_and_requires_terminal_board
+* test_scene_settled_board_restores_without_terminal_history_and_preserves_visibility_and_remap
+* test_scene_dismiss_and_reset_clear_settlement_without_terminal_history
+* test_scene_round_paid_is_required_boolean_and_agrees_with_active_phase
+* test_scene_new_unpaid_preparation_ignores_previous_day_matching_round_ordinal
+* test_scene_player_projection_omits_retry_records_and_live_backup_keeps_exact_responses
+* test_scene_board_command_and_visibility_preserve_frozen_spec
+* test_atomic_move_adopts_the_fresh_reducer_board
+* test_scene_first_reveal_rejects_a_board_from_a_different_materialized_layout
+* test_atomic_and_deferred_board_commands_reject_layouts_outside_the_live_spec
+[1m52/52 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_presentation_port.gd
+[0m* test_pull_exposes_only_public_projection_and_pre_reveal_flag_action
+* test_valid_first_reveal_and_active_flag_use_real_coordinator_and_issuer
+* test_accepted_routine_context_is_exactly_projection_bound_detached_and_ephemeral
+* test_real_grid_routes_keyboard_and_pointer_actions_through_port_and_coordinator
+* test_real_worksheet_long_press_routes_one_public_flag_command_end_to_end
+* test_unconfigured_invalid_and_stale_actions_allocate_nothing
+* test_same_revision_with_changed_full_identity_is_stale_before_allocation
+* test_replaying_an_old_public_revision_does_not_allocate_twice
+* test_live_entry_eligibility_is_rechecked_before_allocation
+* test_prepared_round_refuses_a_stale_caller_difficulty
+* test_owner_refusal_is_sanitized_and_refreshes_the_public_projection
+* test_terminal_action_settles_once_and_pull_retries_the_same_request_without_losing_projection
+* test_foreground_suspends_and_resumes_real_board_without_spending_or_regenerating
+* test_foreground_noops_unpaid_and_cold_preparation_parks_exact_frontier
+* test_foreground_stale_revision_refuses_before_allocation_and_returns_current_public_view
+* test_foreground_cannot_hide_or_resume_an_unsettled_terminal
+* test_preparation_is_explicit_and_retry_reuses_exact_issued_request
+* test_preparation_rejects_stale_identity_or_revision_without_issuance
+* test_preparation_parking_refuses_owner_recovery_without_allocation
+* test_first_reveal_and_routine_commands_all_issue_deferred
+* test_pull_and_other_entries_settle_a_deferred_terminal_before_proceeding
+[1m21/21 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_round_coordinator.gd
+[0m* test_base_configure_accepts_the_same_durable_port_without_legacy_seal
+* test_durable_installation_checks_adoption_before_installing_the_checkpoint_port
+* test_configure_consequence_port_rejects_before_it_is_configured
+* test_configure_consequence_checkpoint_rejects_an_invalid_state_port
+* test_complete_round_requires_a_terminal_board
+* test_complete_round_delegates_to_accept_prepared_action_with_a_valid_receipt
+* test_complete_round_never_changes_live_board_truth_even_when_delegation_fails
+* test_complete_round_duplicate_replay_returns_identical_result
+* test_complete_round_retries_after_a_transient_accept_prepared_action_failure
+* test_complete_round_releases_the_gate_when_accept_prepared_action_abandons_a_pre_admission_pending
+* test_commit_recovery_action_adopts_the_board_projection_and_rejects_without_the_gate
+* test_publish_recovery_action_retains_the_gate_until_release_recovery_lease
+* test_configure_is_idempotent_on_identical_replay
+* test_configure_rejects_a_replacement_port
+* test_configure_rejects_a_port_missing_required_methods
+* test_get_entry_context_is_eligible_from_fresh_none_phase
+* test_get_entry_context_is_not_eligible_when_motivation_exhausted
+* test_get_entry_context_is_not_eligible_once_phase_leaves_none
+* test_debug_preparation_retry_uses_the_original_request_after_a_busy_gate
+* test_debug_preparation_reaches_prepared_unstarted
+* test_first_reveal_from_none_produces_the_exact_frozen_receipt_shape
+* test_first_reveal_charges_exactly_once_and_advances_ordinal
+* test_first_reveal_receipt_provenance_validates_against_the_issuer
+* test_first_reveal_receipt_provenance_rejects_a_tampered_member
+* test_default_and_lucky_remain_none_until_reveal
+* test_first_reveal_adopts_a_certified_debug_candidate
+* test_first_reveal_rejects_a_difficulty_id_that_does_not_match_the_certified_candidate
+* test_duplicate_first_reveal_replays_the_original_receipt_without_recharging
+* test_changed_payload_on_the_same_transaction_id_conflicts
+* test_stale_revision_is_rejected
+* test_identity_mismatch_is_rejected
+* test_a_forged_transaction_receipt_is_rejected
+* test_a_receipt_whose_token_does_not_match_the_transaction_id_is_rejected
+* test_materialize_failure_charges_nothing
+* test_checkpoint_prepare_failure_charges_nothing
+* test_checkpoint_commit_failure_charges_nothing_and_needs_no_rollback
+* test_state_commit_failure_rolls_back_the_already_committed_checkpoint
+* test_seal_failure_rolls_back_board_state_and_state_port_and_checkpoint
+* test_seal_failure_leaves_the_ledger_without_a_recorded_transaction
+* test_publish_failure_after_seal_returns_committed_unpublished_and_keeps_the_commit
+* test_retry_after_committed_unpublished_publishes_the_existing_receipt_and_never_recharges
+* test_double_rollback_failure_latches_fatal_and_refuses_subsequent_calls
+* test_checkpoint_port_reports_never_production
+* test_routine_reveal_commits_a_new_board_revision_without_touching_the_other_ports
+* test_suspend_then_resume_round_trips_through_the_coordinator
+* test_set_flag_flags_a_hidden_cell
+* test_older_board_and_visibility_retries_acknowledge_without_reapplying
+* test_duplicate_terminal_causing_reveal_replays_without_reaching_the_reducer
+* test_terminal_mine_retains_the_exact_pre_input_completed_board
+* test_terminal_chord_retains_flags_and_reveals_from_before_the_chord
+* test_failed_or_stale_commands_do_not_replace_a_terminal_replay_point
+* test_complete_round_safe_marker_substitutes_the_matching_pre_terminal_board
+* test_complete_round_without_a_matching_pre_input_board_never_captures_an_unsettled_autosave
+* test_read_state_shares_a_view_while_get_state_remains_editable
+* test_first_reveal_durable_records_every_profile_phase_under_the_env_gate
+[1m55/55 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               3
+Tests               128
+Passing Tests       128
+Asserts            1295
+Time              1.384s
+
+
+[32m---- All tests passed! ----
+[0m

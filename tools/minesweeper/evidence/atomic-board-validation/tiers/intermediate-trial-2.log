@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+CARET false true [P: (250.2857, 608.0), S: (48.0, 48.0)]
+BOARD_CHECK [0, 1, 2, 3, 4, 5, 16, 17, 18, 19, 20, 21, 34, 35, 36, 37, 38, 50, 51, 52, 53, 54, 67, 68, 69, 70]  line.Day1.011 true [["reveal", 0, 1]]
+FIRST_DRAW {"accessible":"Row 1, column 1, Blank","board":"b7926187a672785a95f50bdc7352da5d52ac99552edca5e2b1fc9bb53f8b83d1","commands":[["reveal",0,1]],"dispatch":20626,"draw":60158,"focus":"Grid","line":"line.Day1.011","mines":[22,25,28,31,33,41,48,57,59,62,65,66,71,79,85,86,90,98,99,105,109,121,123,124,131,143,146,150,157,161,163,168,202,203,206,224,229,234,239,244,249],"remaining":1,"reveals":[0,1,2,3,4,5,16,17,18,19,20,21,34,35,36,37,38,50,51,52,53,54,67,68,69,70],"revision":2}
+TIER ["intermediate",16,256,32,2]
+FLAG [0,14827,4126,34758,53711,["flag",32,2],"flag","Flag",40,"8a4ab28b17db10dc9a776848c01bcec57fdc58764360bb357d7ae9abefbe6436",3,true]
+FLAG [1,14044,3616,29673,47333,["unflag",32,3],"none","",41,"e29ac38603f1e7098e26391e9a1959f0859edb3c341d57daaee97927c4833a96",4,true]
+FLAG [2,13837,3973,34072,51882,["flag",32,4],"flag","Flag",40,"e29a7784afdbfa9d8eab199208f5443f7f92646694afd80af5162ff32ad01982",5,true]
+FLAG [3,14904,3663,33433,52000,["unflag",32,5],"none","",41,"1bbcf9e09f7ff2398ee5343f3953f5de78d757e4eea791eb834810ef25e57a45",6,true]
+FLAG [4,14447,3800,29105,47352,["flag",32,6],"flag","Flag",40,"4294ae534212d1881e52adb873f7aa9630a87fca191bf629ce6ab99903e27800",7,true]
+FLAG [5,14677,3720,31305,49702,["unflag",32,7],"none","",41,"e84cf85dbc177ebe62304395151cfec6b4f8b2dd13ea6a93bf3fbb634706cf1b",8,true]
+FLAG [6,13953,3619,34529,52101,["flag",32,8],"flag","Flag",40,"ac03a33d87058684e5bbad92b1f895ef8897aaed5e2f88c01529cfa031c81509",9,true]
+FLAG [7,14901,3832,35255,53988,["unflag",32,9],"none","",41,"9bba6be5d06880894a3ec643224541e0a521ce00289ddbf2991f21a7f3841670",10,true]
+RETURNED line.Day1.011
+Verified original manual slot bytes

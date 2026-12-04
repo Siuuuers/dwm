@@ -1,0 +1,6 @@
+FIRST_DRAW {"accessible":"Row 1, column 1, 1","board":"06e2f05a127ca3590d7566c8ee50a960d1bd89798ff7cb4874b05f91c30c5c26","commands":[["reveal",0,0]],"dispatch":12201,"draw":31949,"focus":"Grid","line":"line.Day1.011","mines":[1,2,3,7,29,32,38,40,47,49,61],"remaining":1,"reveals":[0],"revision":1}
+FLAG [0,9661,7133,6535,23329,["flag",1,1],"flag","Flag",10,"1d65493d14df5a9be5a307a4dc19f50c800d5b4e41c9d1400d76cc130f159b29",2,true]
+MOVE ["chord",9400,32128,0,2,[0,8,9],[1],false,"4a2be1310765be2b4a36d065c0100f95eb0cba3da9b2a36468c2e19965f66792","d90352312a7f489444a605f941e25dc7333cfa62e4b29ca13e732122afd241e7","Row 1, column 1, 1"]
+MOVE ["reveal",9776,31565,4,3,[0,4,8,9],[1],false,"e8b1b7fb1ee4cc7006dd5023df8c48b30bf5380b8af7f76f9796ee09780be137","3347de5d5ae1b25d4a3a69b4d5704aabbf4781f76e6fdf29ad6f5c94ceac6645","Row 1, column 5, 1"]
+RETURNED line.Day1.011
+VERIFIED_REVEAL action-base-4

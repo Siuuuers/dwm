@@ -1,0 +1,12 @@
+FIRST_DRAW {"accessible":"Row 1, column 1, Blank","board":"b7926187a672785a95f50bdc7352da5d52ac99552edca5e2b1fc9bb53f8b83d1","commands":[["reveal",0,1]],"dispatch":25014,"draw":58842,"focus":"Grid","line":"line.Day1.011","mines":[22,25,28,31,33,41,48,57,59,62,65,66,71,79,85,86,90,98,99,105,109,121,123,124,131,143,146,150,157,161,163,168,202,203,206,224,229,234,239,244,249],"remaining":1,"reveals":[0,1,2,3,4,5,16,17,18,19,20,21,34,35,36,37,38,50,51,52,53,54,67,68,69,70],"revision":2}
+TIER ["intermediate",16,256,32,2]
+FLAG [0,23785,11928,24293,60006,["flag",32,2],"flag","Flag",40,"8a4ab28b17db10dc9a776848c01bcec57fdc58764360bb357d7ae9abefbe6436",3,true]
+FLAG [1,23448,11492,24969,59909,["unflag",32,3],"none","",41,"e29ac38603f1e7098e26391e9a1959f0859edb3c341d57daaee97927c4833a96",4,true]
+FLAG [2,25354,12035,25165,62554,["flag",32,4],"flag","Flag",40,"e29a7784afdbfa9d8eab199208f5443f7f92646694afd80af5162ff32ad01982",5,true]
+FLAG [3,24763,11757,25098,61618,["unflag",32,5],"none","",41,"1bbcf9e09f7ff2398ee5343f3953f5de78d757e4eea791eb834810ef25e57a45",6,true]
+FLAG [4,24785,12288,23715,60788,["flag",32,6],"flag","Flag",40,"4294ae534212d1881e52adb873f7aa9630a87fca191bf629ce6ab99903e27800",7,true]
+FLAG [5,24993,11880,22765,59638,["unflag",32,7],"none","",41,"e84cf85dbc177ebe62304395151cfec6b4f8b2dd13ea6a93bf3fbb634706cf1b",8,true]
+FLAG [6,25106,11318,25797,62221,["flag",32,8],"flag","Flag",40,"ac03a33d87058684e5bbad92b1f895ef8897aaed5e2f88c01529cfa031c81509",9,true]
+FLAG [7,25827,11858,24786,62471,["unflag",32,9],"none","",41,"9bba6be5d06880894a3ec643224541e0a521ce00289ddbf2991f21a7f3841670",10,true]
+RETURNED line.Day1.011
+VERIFIED_REVEAL action-intermediate-base-1

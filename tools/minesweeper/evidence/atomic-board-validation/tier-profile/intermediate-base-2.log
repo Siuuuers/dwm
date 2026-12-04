@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+CARET false true [P: (250.2857, 608.0), S: (48.0, 48.0)]
+BOARD_CHECK [0, 1, 2, 3, 4, 5, 16, 17, 18, 19, 20, 21, 34, 35, 36, 37, 38, 50, 51, 52, 53, 54, 67, 68, 69, 70]  line.Day1.011 true [["reveal", 0, 1]]
+FIRST_DRAW {"accessible":"Row 1, column 1, Blank","board":"b7926187a672785a95f50bdc7352da5d52ac99552edca5e2b1fc9bb53f8b83d1","commands":[["reveal",0,1]],"dispatch":20290,"draw":56148,"focus":"Grid","line":"line.Day1.011","mines":[22,25,28,31,33,41,48,57,59,62,65,66,71,79,85,86,90,98,99,105,109,121,123,124,131,143,146,150,157,161,163,168,202,203,206,224,229,234,239,244,249],"remaining":1,"reveals":[0,1,2,3,4,5,16,17,18,19,20,21,34,35,36,37,38,50,51,52,53,54,67,68,69,70],"revision":2}
+TIER ["intermediate",16,256,32,2]
+FLAG [0,16328,4332,31120,51780,["flag",32,2],"flag","Flag",40,"8a4ab28b17db10dc9a776848c01bcec57fdc58764360bb357d7ae9abefbe6436",3,true]
+PROFILE [0,5262,9384,[1979,3357,7,264,4,3324,249,0,108,83],[46,5042]]
+FLAG [1,14908,3923,27888,46719,["unflag",32,3],"none","",41,"e29ac38603f1e7098e26391e9a1959f0859edb3c341d57daaee97927c4833a96",4,true]
+PROFILE [1,4350,9142,[1910,3137,8,202,4,3509,151,0,100,110],[51,4122]]
+FLAG [2,15585,3983,28554,48122,["flag",32,4],"flag","Flag",40,"e29a7784afdbfa9d8eab199208f5443f7f92646694afd80af5162ff32ad01982",5,true]
+PROFILE [2,4792,9517,[2182,3299,7,212,3,3516,112,1,94,83],[48,4530]]
+FLAG [3,16471,3764,27752,47987,["unflag",32,5],"none","",41,"1bbcf9e09f7ff2398ee5343f3953f5de78d757e4eea791eb834810ef25e57a45",6,true]
+PROFILE [3,5301,9742,[1973,3537,9,329,5,3512,184,0,100,83],[48,5048]]
+FLAG [4,21060,4322,33771,59153,["flag",32,6],"flag","Flag",40,"4294ae534212d1881e52adb873f7aa9630a87fca191bf629ce6ab99903e27800",7,true]
+PROFILE [4,5258,14203,[2325,5890,10,396,5,5006,131,0,214,217],[49,5000]]
+FLAG [5,16726,4601,27509,48836,["unflag",32,7],"none","",41,"e84cf85dbc177ebe62304395151cfec6b4f8b2dd13ea6a93bf3fbb634706cf1b",8,true]
+PROFILE [5,5353,9979,[1877,3492,9,212,4,4048,147,0,98,82],[49,5131]]
+FLAG [6,15159,4151,26441,45751,["flag",32,8],"flag","Flag",40,"ac03a33d87058684e5bbad92b1f895ef8897aaed5e2f88c01529cfa031c81509",9,true]
+PROFILE [6,4614,8850,[1925,3152,7,195,3,3271,111,0,98,80],[51,4394]]
+FLAG [7,23370,4937,31227,59534,["unflag",32,9],"none","",41,"9bba6be5d06880894a3ec643224541e0a521ce00289ddbf2991f21a7f3841670",10,true]
+PROFILE [7,4519,17532,[1902,8667,13,447,5,6081,209,0,111,87],[48,4305]]
+RETURNED line.Day1.011
+Verified original manual slot bytes
