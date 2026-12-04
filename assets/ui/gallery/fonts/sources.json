@@ -150,22 +150,34 @@
       "postscript_name": "Fusion-Pixel-12px-Prop-latin-Regular"
     },
     {
-      "file": "fusion-pixel-12px-proportional-zh_hans.otf.woff2",
-      "bytes": 660420,
-      "sha256": "e7e57f471045328b6c9583cbd70fa45122c66c78038c3777abfd7a29d476cf44",
+      "file": "fusion-pixel-12px-proportional-zh_hans.res",
+      "bytes": 1479399,
+      "sha256": "8694337a9eeb9c5d28560bc199302e0259b9e80faad6b6c8ed9db4c848f104b6",
       "family": "Fusion Pixel 12px Prop zh_hans",
       "style": "Regular",
       "version": "2026.08.11",
-      "postscript_name": "Fusion-Pixel-12px-Prop-zh_hans-Regular"
+      "postscript_name": "Fusion-Pixel-12px-Prop-zh_hans-Regular",
+      "source_woff2": {
+        "file": "fusion-pixel-12px-proportional-zh_hans.otf.woff2",
+        "bytes": 660420,
+        "sha256": "e7e57f471045328b6c9583cbd70fa45122c66c78038c3777abfd7a29d476cf44"
+      },
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
     },
     {
-      "file": "fusion-pixel-12px-proportional-zh_hant.otf.woff2",
-      "bytes": 668520,
-      "sha256": "beae5846a49e05963127e362ae4e8fb06b1fd875a895947cfc33cefd70feeeae",
+      "file": "fusion-pixel-12px-proportional-zh_hant.res",
+      "bytes": 1488911,
+      "sha256": "2f3161f5d07b02cdb8f938f2f89ef8356cccabb1f27d5f397d929f6efba21c06",
       "family": "Fusion Pixel 12px Prop zh_hant",
       "style": "Regular",
       "version": "2026.08.11",
-      "postscript_name": "Fusion-Pixel-12px-Prop-zh_hant-Regular"
+      "postscript_name": "Fusion-Pixel-12px-Prop-zh_hant-Regular",
+      "source_woff2": {
+        "file": "fusion-pixel-12px-proportional-zh_hant.otf.woff2",
+        "bytes": 668520,
+        "sha256": "beae5846a49e05963127e362ae4e8fb06b1fd875a895947cfc33cefd70feeeae"
+      },
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-8px-proportional-ja.otf.woff2",
@@ -216,22 +228,34 @@
       "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
     },
     {
-      "file": "fusion-pixel-12px-proportional-ja.otf.woff2",
-      "bytes": 668392,
-      "sha256": "4822f1b69b9227aa144593e1ed1429d2136539508dced734b7348ce20e86c44d",
+      "file": "fusion-pixel-12px-proportional-ja.res",
+      "bytes": 1487506,
+      "sha256": "2647a7be81d64a0d5b529ec8a5d6bf3624a5f4521062f2a47b20ef4bf8b89fe4",
       "family": "Fusion Pixel 12px Prop ja",
       "style": "Regular",
       "version": "2026.08.11",
-      "postscript_name": "Fusion-Pixel-12px-Prop-ja-Regular"
+      "postscript_name": "Fusion-Pixel-12px-Prop-ja-Regular",
+      "source_woff2": {
+        "file": "fusion-pixel-12px-proportional-ja.otf.woff2",
+        "bytes": 668392,
+        "sha256": "4822f1b69b9227aa144593e1ed1429d2136539508dced734b7348ce20e86c44d"
+      },
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
     },
     {
-      "file": "fusion-pixel-12px-proportional-ko.otf.woff2",
-      "bytes": 667248,
-      "sha256": "16768c82961a02e0ad730c96d0192060ef655cd5ba55282bd1aeaab99f614fcb",
+      "file": "fusion-pixel-12px-proportional-ko.res",
+      "bytes": 1486093,
+      "sha256": "1882dc88b97e03ef60cda7c30f20ed17eb59e8a84e97818cc52c04c9a2361ee2",
       "family": "Fusion Pixel 12px Prop ko",
       "style": "Regular",
       "version": "2026.08.11",
-      "postscript_name": "Fusion-Pixel-12px-Prop-ko-Regular"
+      "postscript_name": "Fusion-Pixel-12px-Prop-ko-Regular",
+      "source_woff2": {
+        "file": "fusion-pixel-12px-proportional-ko.otf.woff2",
+        "bytes": 667248,
+        "sha256": "16768c82961a02e0ad730c96d0192060ef655cd5ba55282bd1aeaab99f614fcb"
+      },
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
     }
   ],
   "upstream_license_notices": [
