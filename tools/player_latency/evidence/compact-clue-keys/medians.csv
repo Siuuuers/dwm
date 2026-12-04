@@ -1,0 +1,37 @@
+platform,workload,difficulty,start,original_ms,pr715_ms,pr716_ms,original_speedup,parent_speedup
+linux,generator,beginner,debug,13.834,3.454,4.103,3.372,0.842
+linux,generator,beginner,ordinary,0.315,0.297,0.377,0.836,0.789
+linux,generator,expert,debug,1372.896,69.246,71.261,19.266,0.972
+linux,generator,expert,ordinary,1.435,1.48,1.661,0.864,0.891
+linux,generator,intermediate,debug,171.798,13.345,12.467,13.78,1.07
+linux,generator,intermediate,ordinary,0.598,0.65,0.764,0.783,0.851
+linux,longest slice,beginner,center,59.297,7.702,11.127,5.329,0.692
+linux,longest slice,beginner,corner,27.678,5.572,5.585,4.955,0.998
+linux,longest slice,expert,center,613.409,24.541,18.464,33.222,1.329
+linux,longest slice,expert,corner,572.965,25.764,22.177,25.836,1.162
+linux,longest slice,intermediate,center,178.025,10.049,9.093,19.577,1.105
+linux,longest slice,intermediate,corner,170.493,10.595,9.521,17.907,1.113
+linux,selected,beginner,center,59.526,7.923,11.402,5.22,0.695
+linux,selected,beginner,corner,27.867,5.742,5.768,4.831,0.995
+linux,selected,expert,center,613.608,24.748,18.624,32.946,1.329
+linux,selected,expert,corner,5589.34,261.075,240.201,23.269,1.087
+linux,selected,intermediate,center,178.233,10.198,9.277,19.212,1.099
+linux,selected,intermediate,corner,170.685,10.826,9.768,17.473,1.108
+linux,three seeds,beginner,all,52.248,10.713,10.36,5.044,1.034
+linux,three seeds,expert,all,13633.428,585.351,553.542,24.629,1.057
+linux,three seeds,intermediate,all,1088.247,59.099,53.395,20.381,1.107
+windows,longest slice,beginner,center,37.511,5.782,5.236,7.164,1.104
+windows,longest slice,beginner,corner,18.377,4.156,3.888,4.727,1.069
+windows,longest slice,expert,center,413.452,15.921,14.761,28.011,1.079
+windows,longest slice,expert,corner,367.995,15.548,14.377,25.596,1.081
+windows,longest slice,intermediate,center,114.715,7.626,7.026,16.328,1.085
+windows,longest slice,intermediate,corner,117.72,7.704,7.134,16.501,1.08
+windows,selected,beginner,center,37.765,6.034,5.49,6.878,1.099
+windows,selected,beginner,corner,18.55,4.296,4.017,4.618,1.07
+windows,selected,expert,center,413.597,16.044,14.889,27.778,1.078
+windows,selected,expert,corner,3584.85,172.811,160.144,22.385,1.079
+windows,selected,intermediate,center,114.887,7.746,7.146,16.078,1.084
+windows,selected,intermediate,corner,117.916,7.84,7.262,16.237,1.08
+windows,three seeds,beginner,all,34.151,8.069,7.579,4.506,1.065
+windows,three seeds,expert,all,8576.087,415.064,388.156,22.094,1.069
+windows,three seeds,intermediate,all,724.933,41.623,37.856,19.15,1.1

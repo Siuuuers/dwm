@@ -1,0 +1,433 @@
+platform,workload,difficulty,start,revision,launch,ms
+linux,three seeds,beginner,all,parent,1-parent,9.366
+linux,three seeds,intermediate,all,parent,1-parent,52.423
+linux,three seeds,expert,all,parent,1-parent,547.231
+linux,longest slice,beginner,center,parent,1-parent,7.845
+linux,selected,beginner,center,parent,1-parent,8.044
+linux,longest slice,beginner,corner,parent,1-parent,5.315
+linux,selected,beginner,corner,parent,1-parent,5.492
+linux,longest slice,intermediate,center,parent,1-parent,9.779
+linux,selected,intermediate,center,parent,1-parent,9.925
+linux,longest slice,intermediate,corner,parent,1-parent,10.121
+linux,selected,intermediate,corner,parent,1-parent,10.268
+linux,longest slice,expert,center,parent,1-parent,20.923
+linux,selected,expert,center,parent,1-parent,21.083
+linux,longest slice,expert,corner,parent,1-parent,26.815
+linux,selected,expert,corner,parent,1-parent,249.861
+linux,generator,beginner,ordinary,parent,1-parent,0.294
+linux,generator,beginner,debug,parent,1-parent,3.727
+linux,generator,intermediate,ordinary,parent,1-parent,0.587
+linux,generator,intermediate,debug,parent,1-parent,12.849
+linux,generator,expert,ordinary,parent,1-parent,1.46
+linux,generator,expert,debug,parent,1-parent,69.056
+linux,three seeds,beginner,all,draft,2-draft,10.981
+linux,three seeds,intermediate,all,draft,2-draft,55.761
+linux,three seeds,expert,all,draft,2-draft,557.226
+linux,longest slice,beginner,center,draft,2-draft,7.55
+linux,selected,beginner,center,draft,2-draft,7.761
+linux,longest slice,beginner,corner,draft,2-draft,4.922
+linux,selected,beginner,corner,draft,2-draft,5.082
+linux,longest slice,intermediate,center,draft,2-draft,9.026
+linux,selected,intermediate,center,draft,2-draft,9.176
+linux,longest slice,intermediate,corner,draft,2-draft,9.102
+linux,selected,intermediate,corner,draft,2-draft,9.263
+linux,longest slice,expert,center,draft,2-draft,18.18
+linux,selected,expert,center,draft,2-draft,18.33
+linux,longest slice,expert,corner,draft,2-draft,20.402
+linux,selected,expert,corner,draft,2-draft,226.554
+linux,generator,beginner,ordinary,draft,2-draft,0.299
+linux,generator,beginner,debug,draft,2-draft,3.442
+linux,generator,intermediate,ordinary,draft,2-draft,0.673
+linux,generator,intermediate,debug,draft,2-draft,11.45
+linux,generator,expert,ordinary,draft,2-draft,1.4
+linux,generator,expert,debug,draft,2-draft,69.837
+linux,three seeds,beginner,all,base,3-base,53.856
+linux,three seeds,intermediate,all,base,3-base,1129.278
+linux,three seeds,expert,all,base,3-base,13416.481
+linux,longest slice,beginner,center,base,3-base,58.629
+linux,selected,beginner,center,base,3-base,59.004
+linux,longest slice,beginner,corner,base,3-base,31.405
+linux,selected,beginner,corner,base,3-base,31.633
+linux,longest slice,intermediate,center,base,3-base,174.878
+linux,selected,intermediate,center,base,3-base,175.101
+linux,longest slice,intermediate,corner,base,3-base,168.332
+linux,selected,intermediate,corner,base,3-base,168.53
+linux,longest slice,expert,center,base,3-base,610.123
+linux,selected,expert,center,base,3-base,610.323
+linux,longest slice,expert,corner,base,3-base,521.427
+linux,selected,expert,corner,base,3-base,5310.91
+linux,generator,beginner,ordinary,base,3-base,0.299
+linux,generator,beginner,debug,base,3-base,12.28
+linux,generator,intermediate,ordinary,base,3-base,0.572
+linux,generator,intermediate,debug,base,3-base,165.524
+linux,generator,expert,ordinary,base,3-base,1.417
+linux,generator,expert,debug,base,3-base,1500.161
+linux,three seeds,beginner,all,base,4-base,50.641
+linux,three seeds,intermediate,all,base,4-base,961.868
+linux,three seeds,expert,all,base,4-base,14600.424
+linux,longest slice,beginner,center,base,4-base,59.003
+linux,selected,beginner,center,base,4-base,59.236
+linux,longest slice,beginner,corner,base,4-base,24.008
+linux,selected,beginner,corner,base,4-base,24.245
+linux,longest slice,intermediate,center,base,4-base,161.182
+linux,selected,intermediate,center,base,4-base,161.359
+linux,longest slice,intermediate,corner,base,4-base,172.655
+linux,selected,intermediate,corner,base,4-base,172.839
+linux,longest slice,expert,center,base,4-base,616.694
+linux,selected,expert,center,base,4-base,616.892
+linux,longest slice,expert,corner,base,4-base,574.497
+linux,selected,expert,corner,base,4-base,5412.478
+linux,generator,beginner,ordinary,base,4-base,0.311
+linux,generator,beginner,debug,base,4-base,13.39
+linux,generator,intermediate,ordinary,base,4-base,0.588
+linux,generator,intermediate,debug,base,4-base,174.984
+linux,generator,expert,ordinary,base,4-base,1.395
+linux,generator,expert,debug,base,4-base,1415.288
+linux,three seeds,beginner,all,draft,5-draft,9.738
+linux,three seeds,intermediate,all,draft,5-draft,47.413
+linux,three seeds,expert,all,draft,5-draft,474.64
+linux,longest slice,beginner,center,draft,5-draft,12.671
+linux,selected,beginner,center,draft,5-draft,13.005
+linux,longest slice,beginner,corner,draft,5-draft,5.983
+linux,selected,beginner,corner,draft,5-draft,6.163
+linux,longest slice,intermediate,center,draft,5-draft,13.163
+linux,selected,intermediate,center,draft,5-draft,13.469
+linux,longest slice,intermediate,corner,draft,5-draft,17.737
+linux,selected,intermediate,corner,draft,5-draft,17.981
+linux,longest slice,expert,center,draft,5-draft,24.692
+linux,selected,expert,center,draft,5-draft,24.897
+linux,longest slice,expert,corner,draft,5-draft,40.764
+linux,selected,expert,corner,draft,5-draft,309.43
+linux,generator,beginner,ordinary,draft,5-draft,0.386
+linux,generator,beginner,debug,draft,5-draft,5.511
+linux,generator,intermediate,ordinary,draft,5-draft,0.72
+linux,generator,intermediate,debug,draft,5-draft,12.566
+linux,generator,expert,ordinary,draft,5-draft,1.684
+linux,generator,expert,debug,draft,5-draft,71.552
+linux,three seeds,beginner,all,parent,6-parent,10.157
+linux,three seeds,intermediate,all,parent,6-parent,67.738
+linux,three seeds,expert,all,parent,6-parent,617.356
+linux,longest slice,beginner,center,parent,6-parent,7.56
+linux,selected,beginner,center,parent,6-parent,7.774
+linux,longest slice,beginner,corner,parent,6-parent,5.829
+linux,selected,beginner,corner,parent,6-parent,5.993
+linux,longest slice,intermediate,center,parent,6-parent,17.065
+linux,selected,intermediate,center,parent,6-parent,17.308
+linux,longest slice,intermediate,corner,parent,6-parent,10.418
+linux,selected,intermediate,corner,parent,6-parent,10.72
+linux,longest slice,expert,center,parent,6-parent,27.144
+linux,selected,expert,center,parent,6-parent,27.376
+linux,longest slice,expert,corner,parent,6-parent,24.712
+linux,selected,expert,corner,parent,6-parent,267.67
+linux,generator,beginner,ordinary,parent,6-parent,0.301
+linux,generator,beginner,debug,parent,6-parent,3.553
+linux,generator,intermediate,ordinary,parent,6-parent,0.93
+linux,generator,intermediate,debug,parent,6-parent,13.841
+linux,generator,expert,ordinary,parent,6-parent,1.5
+linux,generator,expert,debug,parent,6-parent,69.436
+linux,three seeds,beginner,all,draft,7-draft,74.164
+linux,three seeds,intermediate,all,draft,7-draft,85.89
+linux,three seeds,expert,all,draft,7-draft,682.542
+linux,longest slice,beginner,center,draft,7-draft,16.427
+linux,selected,beginner,center,draft,7-draft,16.74
+linux,longest slice,beginner,corner,draft,7-draft,6.383
+linux,selected,beginner,corner,draft,7-draft,6.621
+linux,longest slice,intermediate,center,draft,7-draft,9.161
+linux,selected,intermediate,center,draft,7-draft,9.378
+linux,longest slice,intermediate,corner,draft,7-draft,9.94
+linux,selected,intermediate,corner,draft,7-draft,10.274
+linux,longest slice,expert,center,draft,7-draft,18.668
+linux,selected,expert,center,draft,7-draft,18.842
+linux,longest slice,expert,corner,draft,7-draft,22.311
+linux,selected,expert,corner,draft,7-draft,251.327
+linux,generator,beginner,ordinary,draft,7-draft,0.472
+linux,generator,beginner,debug,draft,7-draft,4.606
+linux,generator,intermediate,ordinary,draft,7-draft,1.741
+linux,generator,intermediate,debug,draft,7-draft,16.188
+linux,generator,expert,ordinary,draft,7-draft,2.909
+linux,generator,expert,debug,draft,7-draft,88.195
+linux,three seeds,beginner,all,parent,8-parent,11.741
+linux,three seeds,intermediate,all,parent,8-parent,65.776
+linux,three seeds,expert,all,parent,8-parent,930.23
+linux,longest slice,beginner,center,parent,8-parent,7.897
+linux,selected,beginner,center,parent,8-parent,8.142
+linux,longest slice,beginner,corner,parent,8-parent,5.231
+linux,selected,beginner,corner,parent,8-parent,5.401
+linux,longest slice,intermediate,center,parent,8-parent,9.586
+linux,selected,intermediate,center,parent,8-parent,9.75
+linux,longest slice,intermediate,corner,parent,8-parent,10.773
+linux,selected,intermediate,corner,parent,8-parent,10.932
+linux,longest slice,expert,center,parent,8-parent,21.937
+linux,selected,expert,center,parent,8-parent,22.119
+linux,longest slice,expert,corner,parent,8-parent,22.705
+linux,selected,expert,corner,parent,8-parent,254.48
+linux,generator,beginner,ordinary,parent,8-parent,0.386
+linux,generator,beginner,debug,parent,8-parent,3.356
+linux,generator,intermediate,ordinary,parent,8-parent,0.714
+linux,generator,intermediate,debug,parent,8-parent,14.546
+linux,generator,expert,ordinary,parent,8-parent,1.573
+linux,generator,expert,debug,parent,8-parent,91.718
+linux,three seeds,beginner,all,base,9-base,126.667
+linux,three seeds,intermediate,all,base,9-base,1413.142
+linux,three seeds,expert,all,base,9-base,13850.375
+linux,longest slice,beginner,center,base,9-base,59.59
+linux,selected,beginner,center,base,9-base,59.816
+linux,longest slice,beginner,corner,base,9-base,29.691
+linux,selected,beginner,corner,base,9-base,29.873
+linux,longest slice,intermediate,center,base,9-base,212.98
+linux,selected,intermediate,center,base,9-base,213.369
+linux,longest slice,intermediate,corner,base,9-base,191.857
+linux,selected,intermediate,corner,base,9-base,192.052
+linux,longest slice,expert,center,base,9-base,558.375
+linux,selected,expert,center,base,9-base,558.595
+linux,longest slice,expert,corner,base,9-base,578.238
+linux,selected,expert,corner,base,9-base,5843.631
+linux,generator,beginner,ordinary,base,9-base,0.319
+linux,generator,beginner,debug,base,9-base,15.533
+linux,generator,intermediate,ordinary,base,9-base,0.834
+linux,generator,intermediate,debug,base,9-base,173.737
+linux,generator,expert,ordinary,base,9-base,1.453
+linux,generator,expert,debug,base,9-base,1264.971
+linux,three seeds,beginner,all,base,10-base,45.531
+linux,three seeds,intermediate,all,base,10-base,1047.217
+linux,three seeds,expert,all,base,10-base,12931.495
+linux,longest slice,beginner,center,base,10-base,59.804
+linux,selected,beginner,center,base,10-base,60.204
+linux,longest slice,beginner,corner,base,10-base,25.664
+linux,selected,beginner,corner,base,10-base,25.86
+linux,longest slice,intermediate,center,base,10-base,181.173
+linux,selected,intermediate,center,base,10-base,181.365
+linux,longest slice,intermediate,corner,base,10-base,154.3
+linux,selected,intermediate,corner,base,10-base,154.504
+linux,longest slice,expert,center,base,10-base,652.013
+linux,selected,expert,center,base,10-base,652.323
+linux,longest slice,expert,corner,base,10-base,571.433
+linux,selected,expert,corner,base,10-base,5766.202
+linux,generator,beginner,ordinary,base,10-base,0.495
+linux,generator,beginner,debug,base,10-base,14.277
+linux,generator,intermediate,ordinary,base,10-base,0.608
+linux,generator,intermediate,debug,base,10-base,169.858
+linux,generator,expert,ordinary,base,10-base,1.456
+linux,generator,expert,debug,base,10-base,1330.504
+linux,three seeds,beginner,all,parent,11-parent,11.269
+linux,three seeds,intermediate,all,parent,11-parent,52.017
+linux,three seeds,expert,all,parent,11-parent,553.347
+linux,longest slice,beginner,center,parent,11-parent,7.544
+linux,selected,beginner,center,parent,11-parent,7.802
+linux,longest slice,beginner,corner,parent,11-parent,7.281
+linux,selected,beginner,corner,parent,11-parent,7.475
+linux,longest slice,intermediate,center,parent,11-parent,10.319
+linux,selected,intermediate,center,parent,11-parent,10.471
+linux,longest slice,intermediate,corner,parent,11-parent,10.952
+linux,selected,intermediate,corner,parent,11-parent,11.138
+linux,longest slice,expert,center,parent,11-parent,28.856
+linux,selected,expert,center,parent,11-parent,29.191
+linux,longest slice,expert,corner,parent,11-parent,44.647
+linux,selected,expert,corner,parent,11-parent,313.299
+linux,generator,beginner,ordinary,parent,11-parent,0.293
+linux,generator,beginner,debug,parent,11-parent,3.354
+linux,generator,intermediate,ordinary,parent,11-parent,0.566
+linux,generator,intermediate,debug,parent,11-parent,12.04
+linux,generator,expert,ordinary,parent,11-parent,1.357
+linux,generator,expert,debug,parent,11-parent,64.024
+linux,three seeds,beginner,all,draft,12-draft,9.266
+linux,three seeds,intermediate,all,draft,12-draft,51.03
+linux,three seeds,expert,all,draft,12-draft,549.857
+linux,longest slice,beginner,center,draft,12-draft,9.582
+linux,selected,beginner,center,draft,12-draft,9.8
+linux,longest slice,beginner,corner,draft,12-draft,5.188
+linux,selected,beginner,corner,draft,12-draft,5.374
+linux,longest slice,intermediate,center,draft,12-draft,8.98
+linux,selected,intermediate,center,draft,12-draft,9.123
+linux,longest slice,intermediate,corner,draft,12-draft,8.375
+linux,selected,intermediate,corner,draft,12-draft,8.55
+linux,longest slice,expert,center,draft,12-draft,18.26
+linux,selected,expert,center,draft,12-draft,18.407
+linux,longest slice,expert,corner,draft,12-draft,22.043
+linux,selected,expert,corner,draft,12-draft,229.074
+linux,generator,beginner,ordinary,draft,12-draft,0.368
+linux,generator,beginner,debug,draft,12-draft,3.6
+linux,generator,intermediate,ordinary,draft,12-draft,0.808
+linux,generator,intermediate,debug,draft,12-draft,12.368
+linux,generator,expert,ordinary,draft,12-draft,1.638
+linux,generator,expert,debug,draft,12-draft,70.97
+windows,three seeds,beginner,all,base,1-base,34.23
+windows,three seeds,intermediate,all,base,1-base,750.665
+windows,three seeds,expert,all,base,1-base,8624.755
+windows,longest slice,beginner,center,base,1-base,39.977
+windows,selected,beginner,center,base,1-base,40.286
+windows,longest slice,beginner,corner,base,1-base,19.493
+windows,selected,beginner,corner,base,1-base,19.732
+windows,longest slice,intermediate,center,base,1-base,115.292
+windows,selected,intermediate,center,base,1-base,115.474
+windows,longest slice,intermediate,corner,base,1-base,117.907
+windows,selected,intermediate,corner,base,1-base,118.125
+windows,longest slice,expert,center,base,1-base,416.626
+windows,selected,expert,center,base,1-base,416.812
+windows,longest slice,expert,corner,base,1-base,366.982
+windows,selected,expert,corner,base,1-base,3593.324
+windows,three seeds,beginner,all,parent,2-parent,8.083
+windows,three seeds,intermediate,all,parent,2-parent,41.611
+windows,three seeds,expert,all,parent,2-parent,414.891
+windows,longest slice,beginner,center,parent,2-parent,5.558
+windows,selected,beginner,center,parent,2-parent,5.795
+windows,longest slice,beginner,corner,parent,2-parent,4.039
+windows,selected,beginner,corner,parent,2-parent,4.169
+windows,longest slice,intermediate,center,parent,2-parent,7.574
+windows,selected,intermediate,center,parent,2-parent,7.695
+windows,longest slice,intermediate,corner,parent,2-parent,7.723
+windows,selected,intermediate,corner,parent,2-parent,7.86
+windows,longest slice,expert,center,parent,2-parent,15.861
+windows,selected,expert,center,parent,2-parent,15.983
+windows,longest slice,expert,corner,parent,2-parent,16.281
+windows,selected,expert,corner,parent,2-parent,172.728
+windows,three seeds,beginner,all,draft,3-draft,7.775
+windows,three seeds,intermediate,all,draft,3-draft,38.308
+windows,three seeds,expert,all,draft,3-draft,389.105
+windows,longest slice,beginner,center,draft,3-draft,5.198
+windows,selected,beginner,center,draft,3-draft,5.446
+windows,longest slice,beginner,corner,draft,3-draft,3.932
+windows,selected,beginner,corner,draft,3-draft,4.096
+windows,longest slice,intermediate,center,draft,3-draft,7.004
+windows,selected,intermediate,center,draft,3-draft,7.125
+windows,longest slice,intermediate,corner,draft,3-draft,7.18
+windows,selected,intermediate,corner,draft,3-draft,7.335
+windows,longest slice,expert,center,draft,3-draft,19.14
+windows,selected,expert,center,draft,3-draft,19.277
+windows,longest slice,expert,corner,draft,3-draft,17.997
+windows,selected,expert,corner,draft,3-draft,198.337
+windows,three seeds,beginner,all,draft,4-draft,7.664
+windows,three seeds,intermediate,all,draft,4-draft,38.147
+windows,three seeds,expert,all,draft,4-draft,419.769
+windows,longest slice,beginner,center,draft,4-draft,5.25
+windows,selected,beginner,center,draft,4-draft,5.505
+windows,longest slice,beginner,corner,draft,4-draft,3.905
+windows,selected,beginner,corner,draft,4-draft,4.035
+windows,longest slice,intermediate,center,draft,4-draft,7.066
+windows,selected,intermediate,center,draft,4-draft,7.222
+windows,longest slice,intermediate,corner,draft,4-draft,7.149
+windows,selected,intermediate,corner,draft,4-draft,7.28
+windows,longest slice,expert,center,draft,4-draft,14.749
+windows,selected,expert,center,draft,4-draft,14.888
+windows,longest slice,expert,corner,draft,4-draft,14.382
+windows,selected,expert,corner,draft,4-draft,159.179
+windows,three seeds,beginner,all,base,5-base,34.073
+windows,three seeds,intermediate,all,base,5-base,722.402
+windows,three seeds,expert,all,base,5-base,8570.321
+windows,longest slice,beginner,center,base,5-base,36.815
+windows,selected,beginner,center,base,5-base,37.088
+windows,longest slice,beginner,corner,base,5-base,18.115
+windows,selected,beginner,corner,base,5-base,18.273
+windows,longest slice,intermediate,center,base,5-base,115.405
+windows,selected,intermediate,center,base,5-base,115.58
+windows,longest slice,intermediate,corner,base,5-base,113.961
+windows,selected,intermediate,corner,base,5-base,114.205
+windows,longest slice,expert,center,base,5-base,408.866
+windows,selected,expert,center,base,5-base,409.034
+windows,longest slice,expert,corner,base,5-base,375.881
+windows,selected,expert,corner,base,5-base,3577.892
+windows,three seeds,beginner,all,parent,6-parent,8.205
+windows,three seeds,intermediate,all,parent,6-parent,42.293
+windows,three seeds,expert,all,parent,6-parent,419.114
+windows,longest slice,beginner,center,parent,6-parent,5.85
+windows,selected,beginner,center,parent,6-parent,6.097
+windows,longest slice,beginner,corner,parent,6-parent,4.156
+windows,selected,beginner,corner,parent,6-parent,4.298
+windows,longest slice,intermediate,center,parent,6-parent,7.634
+windows,selected,intermediate,center,parent,6-parent,7.754
+windows,longest slice,intermediate,corner,parent,6-parent,7.685
+windows,selected,intermediate,corner,parent,6-parent,7.82
+windows,longest slice,expert,center,parent,6-parent,15.722
+windows,selected,expert,center,parent,6-parent,15.842
+windows,longest slice,expert,corner,parent,6-parent,15.54
+windows,selected,expert,corner,parent,6-parent,172.894
+windows,three seeds,beginner,all,parent,7-parent,8.056
+windows,three seeds,intermediate,all,parent,7-parent,41.636
+windows,three seeds,expert,all,parent,7-parent,415.237
+windows,longest slice,beginner,center,parent,7-parent,5.818
+windows,selected,beginner,center,parent,7-parent,6.067
+windows,longest slice,beginner,corner,parent,7-parent,4.157
+windows,selected,beginner,corner,parent,7-parent,4.295
+windows,longest slice,intermediate,center,parent,7-parent,7.618
+windows,selected,intermediate,center,parent,7-parent,7.738
+windows,longest slice,intermediate,corner,parent,7-parent,7.822
+windows,selected,intermediate,corner,parent,7-parent,7.948
+windows,longest slice,expert,center,parent,7-parent,16.141
+windows,selected,expert,center,parent,7-parent,16.277
+windows,longest slice,expert,corner,parent,7-parent,15.556
+windows,selected,expert,corner,parent,7-parent,173.542
+windows,three seeds,beginner,all,draft,8-draft,7.494
+windows,three seeds,intermediate,all,draft,8-draft,37.425
+windows,three seeds,expert,all,draft,8-draft,379.803
+windows,longest slice,beginner,center,draft,8-draft,5.225
+windows,selected,beginner,center,draft,8-draft,5.497
+windows,longest slice,beginner,corner,draft,8-draft,3.87
+windows,selected,beginner,corner,draft,8-draft,3.999
+windows,longest slice,intermediate,center,draft,8-draft,7.018
+windows,selected,intermediate,center,draft,8-draft,7.136
+windows,longest slice,intermediate,corner,draft,8-draft,7.119
+windows,selected,intermediate,corner,draft,8-draft,7.244
+windows,longest slice,expert,center,draft,8-draft,14.772
+windows,selected,expert,center,draft,8-draft,14.891
+windows,longest slice,expert,corner,draft,8-draft,14.372
+windows,selected,expert,corner,draft,8-draft,161.108
+windows,three seeds,beginner,all,base,9-base,34.519
+windows,three seeds,intermediate,all,base,9-base,727.463
+windows,three seeds,expert,all,base,9-base,8581.853
+windows,longest slice,beginner,center,base,9-base,37.778
+windows,selected,beginner,center,base,9-base,38.027
+windows,longest slice,beginner,corner,base,9-base,18.395
+windows,selected,beginner,corner,base,9-base,18.571
+windows,longest slice,intermediate,center,base,9-base,114.137
+windows,selected,intermediate,center,base,9-base,114.3
+windows,longest slice,intermediate,corner,base,9-base,118.164
+windows,selected,intermediate,corner,base,9-base,118.315
+windows,longest slice,expert,center,base,9-base,415.962
+windows,selected,expert,center,base,9-base,416.109
+windows,longest slice,expert,corner,base,9-base,369.009
+windows,selected,expert,corner,base,9-base,3591.808
+windows,three seeds,beginner,all,base,10-base,33.903
+windows,three seeds,intermediate,all,base,10-base,718.165
+windows,three seeds,expert,all,base,10-base,8554.259
+windows,longest slice,beginner,center,base,10-base,37.243
+windows,selected,beginner,center,base,10-base,37.503
+windows,longest slice,beginner,corner,base,10-base,18.359
+windows,selected,beginner,corner,base,10-base,18.529
+windows,longest slice,intermediate,center,base,10-base,112.541
+windows,selected,intermediate,center,base,10-base,112.712
+windows,longest slice,intermediate,corner,base,10-base,117.533
+windows,selected,intermediate,corner,base,10-base,117.706
+windows,longest slice,expert,center,base,10-base,410.942
+windows,selected,expert,center,base,10-base,411.085
+windows,longest slice,expert,corner,base,10-base,361.63
+windows,selected,expert,corner,base,10-base,3563.361
+windows,three seeds,beginner,all,draft,11-draft,7.42
+windows,three seeds,intermediate,all,draft,11-draft,37.565
+windows,three seeds,expert,all,draft,11-draft,387.207
+windows,longest slice,beginner,center,draft,11-draft,5.247
+windows,selected,beginner,center,draft,11-draft,5.484
+windows,longest slice,beginner,corner,draft,11-draft,3.857
+windows,selected,beginner,corner,draft,11-draft,3.987
+windows,longest slice,intermediate,center,draft,11-draft,7.033
+windows,selected,intermediate,center,draft,11-draft,7.155
+windows,longest slice,intermediate,corner,draft,11-draft,7.066
+windows,selected,intermediate,corner,draft,11-draft,7.207
+windows,longest slice,expert,center,draft,11-draft,14.619
+windows,selected,expert,center,draft,11-draft,14.739
+windows,longest slice,expert,corner,draft,11-draft,14.371
+windows,selected,expert,corner,draft,11-draft,157.468
+windows,three seeds,beginner,all,parent,12-parent,7.868
+windows,three seeds,intermediate,all,parent,12-parent,41.168
+windows,three seeds,expert,all,parent,12-parent,410.803
+windows,longest slice,beginner,center,parent,12-parent,5.746
+windows,selected,beginner,center,parent,12-parent,6.001
+windows,longest slice,beginner,corner,parent,12-parent,4.185
+windows,selected,beginner,corner,parent,12-parent,4.335
+windows,longest slice,intermediate,center,parent,12-parent,7.64
+windows,selected,intermediate,center,parent,12-parent,7.769
+windows,longest slice,intermediate,corner,parent,12-parent,7.668
+windows,selected,intermediate,corner,parent,12-parent,7.808
+windows,longest slice,expert,center,parent,12-parent,15.981
+windows,selected,expert,center,parent,12-parent,16.105
+windows,longest slice,expert,corner,parent,12-parent,15.192
+windows,selected,expert,corner,parent,12-parent,171.369
