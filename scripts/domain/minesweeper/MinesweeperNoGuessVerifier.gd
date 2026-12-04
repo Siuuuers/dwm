@@ -94,7 +94,7 @@ static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, ded
 		if revealed.has(cell):
 			affected[cell] = true
 		for neighbor: int in _neighbors(cell, width, height, neighbors_by_cell):
-			if revealed.has(neighbor):
+			if clues.has(neighbor):
 				affected[neighbor] = true
 
 	for idx: int in affected:
