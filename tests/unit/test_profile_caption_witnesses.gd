@@ -61,6 +61,18 @@ func test_exact_descriptor_and_canonical_order_define_membership_without_occurre
 		occurrence[field] = "causal-only"
 		assert_false(LEDGER.describe(occurrence).ok, "occurrence fields cannot enter the semantic descriptor")
 
+
+func test_standard_witness_ids_match_the_canonical_writer_for_saved_identifiers() -> void:
+	for id: String in ["line.01", "第七日", "a\"b\\c", "left\nright", "left" + String.chr(1) + "right"]:
+		var beat := {"presentation_signature": {"variant_id": id, "content_revision": "1"},
+			"owning_entry_id": "entry." + id, "line_id": "line." + id, "beat_id": id}
+		assert_eq(_key(beat), WRITER.sha256(beat))
+		beat.presentation_signature["extra"] = [id, true]
+		assert_eq(_key(beat), WRITER.sha256(beat))
+	var invalid := _beat()
+	invalid.presentation_signature = {"content_revision": "1", "variant_id": StringName(invalid.beat_id)}
+	assert_false(LEDGER.describe(invalid).ok)
+
 func test_mark_is_durable_read_only_and_duplicate_is_write_and_signal_free() -> void:
 	var f := _fixture()
 	var beat := _beat()
