@@ -32,7 +32,7 @@ function Wait-Control($child, [string]$name, [bool]$mustInvoke) {
                 $nodes = $win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
                 foreach ($node in $nodes) {
                     $props = $node.Current
-                    if ($props.Name.TrimEnd() -cne $name -or -not $props.IsEnabled -or $props.IsOffscreen) { continue }
+                    if (([string]$props.Name).TrimEnd() -cne $name -or -not $props.IsEnabled -or $props.IsOffscreen) { continue }
                     $rect = $props.BoundingRectangle
                     $pattern = $null
                     if ($rect.Width -gt 1 -and $rect.Height -gt 1 -and
