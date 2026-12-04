@@ -1,0 +1,21 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+EDGE [["","",""],["","",""],[" foo","",""],[" foo","",""],["Start","",""],["x","",""],["literal","",""],["first\nsecond","",""],["","",""],["prose","Ada",""],["hello","Ada","smile"],["paired: punctuation","",""],["前文","",""],["line\rnext","",""],["line
+next","",""]]
+STATE 1 5d1045f7cc7bf188bdc76006478e101cf63825e1e0bf098a8da8b47fc1a839f0
+US 1 [10720,10594,10716,10559,10394,10354]
+STATE 2 2d784e516fd35b617832531fd8c8922744c7e3f00a7bcc4199fcf62f2fc6c279
+US 2 [8397,8586,8925,8840,8772,8917]
+STATE 3 f3fdf0a154d124d8a6c5b0ca4e46ed2267d7bd0e190e6a770ca823562ed516cf
+US 3 [9466,9551,10054,10374,9859,10165]
+STATE 4 828a8439b0d1a3d67f862512f79aee841e6562f43568477170561ce9888a48ab
+US 4 [6155,6229,6393,7407,6223,6199]
+STATE 5 195616885b4d894c0a93c68be0767a33401c6b9b5a17a8f6a36391c5f3e7c26d
+US 5 [5664,5838,6100,5868,5826,5773]
+STATE 6 478c5eacb4f74409d7f1120d72a06ce11c24704888ef30d930fb243acff50093
+US 6 [6411,6475,6744,6671,6601,6631]
+STATE 7 885881894543faae28d9ecfab6b7feecc82ec99eb53a34ecf16dbb96856b142a
+US 7 [6838,6982,7202,7161,7117,7091]
