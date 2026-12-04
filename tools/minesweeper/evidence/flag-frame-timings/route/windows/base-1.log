@@ -1,0 +1,15 @@
+FIRST_DRAW {"accessible":"Row 1, column 1, 1","board":"06e2f05a127ca3590d7566c8ee50a960d1bd89798ff7cb4874b05f91c30c5c26","commands":[["reveal",0,0]],"dispatch":10320,"draw":17747,"focus":"Grid","line":"line.Day1.011","mines":[1,2,3,7,29,32,38,40,47,49,61],"remaining":1,"reveals":[0],"revision":1}
+FLAG [0,8559,5510,5312,19381,["flag",1,1],"flag","Flag",10,"1d65493d14df5a9be5a307a4dc19f50c800d5b4e41c9d1400d76cc130f159b29",2,true]
+FLAG [1,8702,3156,4706,16564,["flag",2,2],"flag","Flag",9,"56e153588e7f178937c5c42bd0b4503438b06f2daa0f13042958b90fbb546596",3,true]
+FLAG [2,8538,5343,4493,18374,["flag",9,3],"flag","Flag",8,"f65457c3df25b956a954f98f8f67d0659e65044f3a0d83b6811da5c41807cf72",4,true]
+FLAG [3,8704,3375,4817,16896,["flag",10,4],"flag","Flag",7,"6dff55efff440737bbd3d90a489197c8f0482b46acd532a81e9acbde3607b5db",5,true]
+FLAG [4,8703,3074,4691,16468,["flag",8,5],"flag","Flag",6,"8be72a78d95153b47b000520462bf62eb89dc39a5da6fa2ae1118913661d8d2f",6,true]
+FLAG [5,8679,3245,4674,16598,["flag",16,6],"flag","Flag",5,"db0b73b9498e5785c1de053a2f53251e35e585b9f5731806b0b762aec0db360c",7,true]
+FLAG [6,8636,3762,19348,31746,["unflag",16,7],"none","",6,"20980c4e8edd35b09e0b4405348764a0b07908335e1aa050ff54f22d574761f0",8,true]
+FLAG [7,9478,3385,5253,18116,["unflag",8,8],"none","",7,"db2d211d34ad95980a09b1e04da9fdd66729d216ae51b625e3d52dc312512563",9,true]
+FLAG [8,8907,3478,4561,16946,["unflag",10,9],"none","",8,"57a6f95e78f5a7719154d58e8319f3856c1528f3e0c20c15c8416d3195ca0045",10,true]
+FLAG [9,8891,3284,4745,16920,["unflag",9,10],"none","",9,"a3cb312d9dc1b15316c2060591ae2966a92b977ddfb5d98d0e2679b1476fa6f5",11,true]
+FLAG [10,9079,3324,4640,17043,["unflag",2,11],"none","",10,"462a3af042608fdff3fc8a0463a01fb91251a2b59d282f65dac50082f318edea",12,true]
+FLAG [11,9090,3087,4525,16702,["unflag",1,12],"none","",11,"d76521935ef12058e0f02d6c96061466b14b4f5e83b5dfe1d7e5b4ea47528627",13,true]
+RETURNED line.Day1.011
+VERIFIED_REVEAL action-base-1
