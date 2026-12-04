@@ -1,7 +1,7 @@
-name: Packaged Windows Gallery record row timing
+name: Packaged Windows Gallery identical-package control
 on:
   push:
-    branches: [measure/packaged-gallery-record-row]
+    branches: [measure/packaged-gallery-identical-control]
 permissions:
   actions: read
   contents: read
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47281644464
-          name: windows-export-47281644464-1
+          run-id: 47159996432
+          name: windows-smoke-47159996432-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Observe packaged title through Windows accessibility
         shell: pwsh
