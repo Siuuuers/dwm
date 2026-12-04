@@ -167,10 +167,18 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 	var settings := [locale,percent,large,palette,high_contrast,colour_preset,font_style,day,scene,worksheet.view_controls_external,layout_height]
 	if [settings,facts,claimed] == _measured_key: return _measured
 	var probe_register: Control = REGISTER.new()
-	var probe_dock: Control = DOCK.new()
-	var probe_sheet: Control = SHEET.new()
 	var valid: bool = probe_register._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
 	if valid: valid = probe_register.present(facts)
+	# The dock and assignment sheet depend on the register only through its height.
+	if valid and not _measured_key.is_empty() and settings == _measured_key[0] \
+			and claimed == _measured_key[2] and probe_register.size.y == _measured.register_height:
+		claimed.make_read_only()
+		_measured_key = [settings,probe_register.public_view,claimed]
+		_measured = {"band":_measured.band,"register_height":probe_register.size.y}
+		probe_register.free()
+		return _measured
+	var probe_dock: Control = DOCK.new()
+	var probe_sheet: Control = SHEET.new()
 	if valid: valid = probe_dock._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
 	var result: Dictionary = {}
 	if valid:
