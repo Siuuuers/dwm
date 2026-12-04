@@ -1,0 +1,11 @@
+from pathlib import Path
+p=Path('scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd');s=p.read_text()
+s=s.replace('static func verify(', 'static var costs := {"refresh":0,"external_sort":0,"rules":0,"rank_edits":0,"deduction_checks":0}\n\nstatic func verify(')
+s=s.replace('\t\t_refresh_constraints(', '\t\tvar stage_start := Time.get_ticks_usec()\n\t\t_refresh_constraints(')
+s=s.replace('\t\tchanged_cells.clear()', '\t\tcosts.refresh += Time.get_ticks_usec() - stage_start\n\t\tstage_start = Time.get_ticks_usec()\n\t\tchanged_cells.clear()')
+s=s.replace('\t\tvar deduction :=', '\t\tcosts.external_sort += Time.get_ticks_usec() - stage_start\n\t\tstage_start = Time.get_ticks_usec()\n\t\tvar deduction :=')
+s=s.replace('\n\t\tif deduction.is_empty():', '\n\t\tcosts.rules += Time.get_ticks_usec() - stage_start\n\t\tcosts.deduction_checks += 1\n\t\tif deduction.is_empty():')
+s=s.replace('\t\t\tordered_clues.remove_at(ordered_clues.bsearch(clues[idx]))','\t\t\tvar removal_start := Time.get_ticks_usec()\n\t\t\tordered_clues.remove_at(ordered_clues.bsearch(clues[idx]))\n\t\t\tcosts.rank_edits += Time.get_ticks_usec() - removal_start')
+s=s.replace('\t\tvar priority := _OTHER_PRIORITY','\t\tvar insert_start := Time.get_ticks_usec()\n\t\tvar priority := _OTHER_PRIORITY')
+s=s.replace('\t\tordered_clues.insert(ordered_clues.bsearch(ranked), ranked)','\t\tordered_clues.insert(ordered_clues.bsearch(ranked), ranked)\n\t\tcosts.rank_edits += Time.get_ticks_usec() - insert_start')
+p.write_text(s)

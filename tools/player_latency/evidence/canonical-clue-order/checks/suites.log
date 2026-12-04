@@ -1,0 +1,110 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.8GenjGLdux/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_minesweeper_no_guess_verifier.gd
+[0m* test_adjacent_zero_and_adjacent_full_case_certifies
+* test_subset_difference_case_certifies
+* test_global_remaining_isolated_room_case_certifies
+* test_all_four_rules_combination_case_certifies
+* test_determinism_under_permuted_mine_index_order
+* test_determinism_under_permuted_layout_dict_key_order
+* test_calling_verify_twice_on_the_same_layout_is_fully_deterministic
+* test_guess_required_negative_case_does_not_certify
+* test_budget_exhausted_negative_case_reports_no_partial_proof
+* test_verify_rejects_a_forced_cell_that_is_a_mine
+* test_verify_rejects_a_negative_operation_budget
+* test_changed_clues_preserve_canonical_order_across_two_digit_cells
+[1m12/12 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_generator_kernel.gd
+[0m* test_begin_rejects_missing_spec_member
+* test_begin_rejects_extra_spec_member
+* test_begin_rejects_unknown_mode
+* test_begin_rejects_out_of_range_forced_cell
+* test_begin_rejects_invalid_board_kind
+* test_begin_base_count_impossibility_fails
+* test_begin_returns_exact_frontier_shape_and_status_searching
+* test_begin_insufficient_extra_capacity_clamps_effective_max_extra
+* test_begin_odd_extras_effective_max_extra_matches_requested
+* test_advance_rejects_nonpositive_operation_limit
+* test_advance_rejects_malformed_frontier_shape
+* test_advance_rejects_non_searching_frontier
+* test_advance_operations_used_equals_candidate_ordinal_times_total_cells
+* test_extra_tier_descends_by_one_per_failed_candidate_and_wraps_to_max
+    extra_tier wrap observed within 400 candidates: false
+* test_begin_is_byte_identical_for_the_same_inputs
+* test_advance_is_byte_identical_for_equal_frontiers_and_limits
+* test_calling_advance_twice_from_the_same_restored_frontier_reproduces_the_same_next_step
+* test_searching_result_leaves_debug_and_explosion_states_untouched
+* test_forced_cell_persists_across_failed_candidates_slices_and_restore
+* test_certified_candidate_never_places_a_mine_on_the_forced_cell
+* test_first_cell_zero_excludes_neighbors_from_the_mine_pool
+* test_certified_candidate_state_has_one_disposition_per_mine_from_allowed_vocabulary
+* test_is_legal_status_accepts_only_searching_and_certified
+* test_retry_sampling_restores_pool_and_draws_the_same_indices_as_a_final_attempt
+[1m24/24 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_board_generator.gd
+[0m* test_generator_and_preparation_scripts_load
+* test_materialize_first_reveal_rejects_malformed_spec
+* test_materialize_first_reveal_rejects_out_of_range_first_cell
+* test_materialize_first_reveal_never_places_a_mine_on_first_cell_and_reveals_it
+* test_materialize_first_reveal_reduces_extras_only_when_insufficient_capacity
+* test_same_spec_and_ordered_moves_reproduce_the_terminal_board
+* test_preparation_state_make_matches_kernel_begin
+* test_preparation_state_validate_rejects_wrong_member_set
+* test_preparation_state_validate_rejects_rng_state_belonging_to_a_different_nonce
+* test_preparation_state_advance_accepts_a_real_kernel_slice_result
+* test_preparation_state_advance_rejects_a_slice_result_with_a_drifted_spec
+* test_begin_debug_and_run_debug_slice_reach_certified_against_the_real_beginner_difficulty
+* test_saved_search_continues_past_the_former_limit_in_a_single_bounded_slice
+* test_begin_debug_and_run_debug_slice_are_deterministic_for_the_same_spec
+* test_selected_debug_cell_preserves_the_draw_and_rejects_out_of_range_cells
+[1m15/15 passed.
+[0m[4m
+
+res://tests/unit/tooling/test_minesweeper_search_benchmark.gd
+[0m* test_benchmark_nonce_matches_the_frozen_sha256_formula
+* test_benchmark_parse_arguments_accepts_write_and_check_only
+* test_run_search_case_default_uses_nonce_ordinal_modulo_cell_count_as_forced_cell
+* test_run_search_case_debug_draws_forced_cell_from_the_debug_stream
+* test_run_search_case_lucky_capability_ids_include_first_cell_zero
+* test_run_search_case_reports_ceiling_reached_for_an_unreasonably_tiny_ceiling
+* test_measured_search_keeps_its_work_across_two_runtime_slices
+[1m7/7 passed.
+[0m[4m
+
+res://tests/integration/test_minesweeper_first_reveal_contract.gd
+[0m* test_full_default_round_end_to_end
+* test_full_debug_round_end_to_end
+* test_checkpoint_commit_is_reversible_until_seal_and_fixed_after
+* test_seal_failure_rolls_back_every_participant_leaving_bytes_unchanged
+* test_publish_failure_after_seal_is_committed_unpublished_then_exact_retry_publishes_once
+* test_no_participant_ever_calls_toward_a_production_persistence_path
+[1m6/6 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               5
+Tests                64
+Passing Tests        64
+Asserts             524
+Time              0.485s
+
+
+[32m---- All tests passed! ----
+[0m

@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+BOARD_COST beginner 0 {"deduction_checks":36,"external_sort":8,"rank_edits":228,"refresh":1156,"rules":299}
+BOARD_TIME beginner 0 3268 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":64,"capability_ids":["first_cell_safe"],"case_id":"search:beginner:default:000","difficulty_id":"beginner","first_cell_zero":false,"forced_cell":0,"nonce_ordinal":0,"search_operations":512,"slices":1}}
+BOARD_COST beginner 1 {"deduction_checks":33,"external_sort":7,"rank_edits":203,"refresh":1364,"rules":197}
+BOARD_TIME beginner 1 3095 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":64,"capability_ids":["first_cell_safe"],"case_id":"search:beginner:default:001","difficulty_id":"beginner","first_cell_zero":false,"forced_cell":1,"nonce_ordinal":1,"search_operations":448,"slices":1}}
+BOARD_COST beginner 2 {"deduction_checks":55,"external_sort":9,"rank_edits":359,"refresh":2061,"rules":243}
+BOARD_TIME beginner 2 4763 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":64,"capability_ids":["first_cell_safe"],"case_id":"search:beginner:default:002","difficulty_id":"beginner","first_cell_zero":false,"forced_cell":2,"nonce_ordinal":2,"search_operations":128,"slices":1}}
+BOARD_COST intermediate 0 {"deduction_checks":140,"external_sort":23,"rank_edits":1070,"refresh":5685,"rules":671}
+BOARD_TIME intermediate 0 12369 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":256,"capability_ids":["first_cell_safe"],"case_id":"search:intermediate:default:000","difficulty_id":"intermediate","first_cell_zero":false,"forced_cell":0,"nonce_ordinal":0,"search_operations":1280,"slices":2}}
+BOARD_COST intermediate 1 {"deduction_checks":368,"external_sort":61,"rank_edits":3297,"refresh":16449,"rules":1335}
+BOARD_TIME intermediate 1 27207 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":256,"capability_ids":["first_cell_safe"],"case_id":"search:intermediate:default:001","difficulty_id":"intermediate","first_cell_zero":false,"forced_cell":1,"nonce_ordinal":1,"search_operations":1792,"slices":2}}
+BOARD_COST intermediate 2 {"deduction_checks":239,"external_sort":82,"rank_edits":2692,"refresh":12500,"rules":744}
+BOARD_TIME intermediate 2 20410 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":256,"capability_ids":["first_cell_safe"],"case_id":"search:intermediate:default:002","difficulty_id":"intermediate","first_cell_zero":false,"forced_cell":2,"nonce_ordinal":2,"search_operations":1024,"slices":1}}
+BOARD_COST expert 0 {"deduction_checks":2086,"external_sort":368,"rank_edits":17739,"refresh":94534,"rules":16001}
+BOARD_TIME expert 0 166366 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":484,"capability_ids":["first_cell_safe"],"case_id":"search:expert:default:000","difficulty_id":"expert","first_cell_zero":false,"forced_cell":0,"nonce_ordinal":0,"search_operations":20328,"slices":21}}
+BOARD_COST expert 1 {"deduction_checks":1301,"external_sort":239,"rank_edits":10499,"refresh":56966,"rules":19009}
+BOARD_TIME expert 1 123039 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":484,"capability_ids":["first_cell_safe"],"case_id":"search:expert:default:001","difficulty_id":"expert","first_cell_zero":false,"forced_cell":1,"nonce_ordinal":1,"search_operations":25652,"slices":27}}
+BOARD_COST expert 2 {"deduction_checks":3780,"external_sort":642,"rank_edits":32027,"refresh":170387,"rules":47706}
+BOARD_TIME expert 2 335104 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":484,"capability_ids":["first_cell_safe"],"case_id":"search:expert:default:002","difficulty_id":"expert","first_cell_zero":false,"forced_cell":2,"nonce_ordinal":2,"search_operations":60016,"slices":62}}

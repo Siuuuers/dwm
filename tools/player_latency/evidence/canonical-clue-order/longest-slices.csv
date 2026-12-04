@@ -1,0 +1,7 @@
+difficulty,start,slices,base_ms,parent_ms,draft_ms
+beginner,center,1,51.291,9.559,7.551
+beginner,corner,1,25.169,7.101,6.03
+intermediate,center,1,166.123,11.779,10.482
+intermediate,corner,1,179.372,14.556,10.527
+expert,center,1,571.746,34.362,20.863
+expert,corner,46,582.916,30.0,25.105

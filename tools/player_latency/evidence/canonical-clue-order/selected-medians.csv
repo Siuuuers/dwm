@@ -1,0 +1,7 @@
+difficulty,mode,base_ms,parent_ms,draft_ms,base_over_draft,parent_over_draft
+beginner,center,51.635,9.826,7.771,6.644,1.264
+beginner,corner,25.38,7.321,6.245,4.064,1.172
+intermediate,center,166.387,11.991,10.726,15.513,1.118
+intermediate,corner,179.618,14.723,10.697,16.791,1.376
+expert,center,571.937,34.546,21.032,27.193,1.643
+expert,corner,5456.796,329.221,257.762,21.17,1.277

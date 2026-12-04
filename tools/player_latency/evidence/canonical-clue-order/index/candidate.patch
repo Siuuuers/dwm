@@ -1,0 +1,119 @@
+diff --git a/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd b/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
+index 628f5a0..5310823 100644
+--- a/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
++++ b/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
+@@ -11,6 +11,45 @@ const _RULE_SUBSET_DIFFERENCE := &"subset_difference"
+ const _RULE_GLOBAL_REMAINING := &"global_remaining"
+ 
+ 
++class _Clues:
++	var by_cell := {}
++	var zero := {}
++	var full := {}
++
++	func erase(index: int) -> void:
++		by_cell.erase(index)
++		zero.erase(index)
++		full.erase(index)
++
++	func store(index: int, entry: Dictionary) -> void:
++		erase(index)
++		var pair := [JSON.stringify(entry, "", true), entry]
++		by_cell[index] = pair
++		if entry.count == 0:
++			zero[index] = pair
++		elif entry.count == entry.cells.size():
++			full[index] = pair
++
++	func adjacent_deduction() -> Dictionary:
++		if not zero.is_empty():
++			var entry: Dictionary = zero.values().min()[1]
++			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [entry.id],
++				"proven_safe": entry.cells, "proven_mine": []}
++		if not full.is_empty():
++			var entry: Dictionary = full.values().min()[1]
++			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [entry.id],
++				"proven_safe": [], "proven_mine": entry.cells}
++		return {}
++
++	func ordered_constraints() -> Array:
++		var ordered := by_cell.values()
++		ordered.sort()
++		var constraints := []
++		for pair: Array in ordered:
++			constraints.append(pair[1])
++		return constraints
++
++
+ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) -> Dictionary:
+ 	if typeof(operation_budget) != TYPE_INT or operation_budget < 0:
+ 		return _fail(&"invalid_operation_budget", "operation_budget must be a nonnegative integer", {})
+@@ -32,7 +71,7 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int)
+ 	var deduced_mine: Dictionary = {}
+ 	var trace: Array = []
+ 	var changed_cells := [forced_cell]
+-	var clues := {}
++	var clues := _Clues.new()
+ 	var neighbors_by_cell := {}
+ 
+ 	revealed[forced_cell] = _true_count(forced_cell, mine_set, width, height, neighbors_by_cell)
+@@ -43,12 +82,9 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int)
+ 
+ 		_refresh_constraints(changed_cells, revealed, deduced_mine, width, height, clues, neighbors_by_cell)
+ 		changed_cells.clear()
+-		var ordered := clues.values()
+-		ordered.sort()
+-		var constraints := []
+-		for pair: Array in ordered:
+-			constraints.append(pair[1])
+-		var deduction := _apply_rules(constraints, total_mines, deduced_mine.size(), total_cells, revealed, deduced_mine)
++		var deduction := clues.adjacent_deduction()
++		if deduction.is_empty():
++			deduction = _apply_remaining_rules(clues.ordered_constraints(), total_mines, deduced_mine.size(), total_cells, revealed, deduced_mine)
+ 
+ 		if deduction.is_empty():
+ 			return _fail(&"guess_required",
+@@ -88,13 +124,13 @@ static func _certified_result(trace: Array) -> Dictionary:
+ 
+ 
+ static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, deduced_mine: Dictionary,
+-		width: int, height: int, clues: Dictionary, neighbors_by_cell: Dictionary) -> void:
++		width: int, height: int, clues: _Clues, neighbors_by_cell: Dictionary) -> void:
+ 	var affected := {}
+ 	for cell: int in changed_cells:
+ 		if revealed.has(cell):
+ 			affected[cell] = true
+ 		for neighbor: int in _neighbors(cell, width, height, neighbors_by_cell):
+-			if clues.has(neighbor):
++			if clues.by_cell.has(neighbor):
+ 				affected[neighbor] = true
+ 
+ 	for idx: int in affected:
+@@ -110,25 +146,11 @@ static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, ded
+ 			continue
+ 		hidden.sort()
+ 		var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": int(revealed[idx]) - known_mines}
+-		var key := JSON.stringify(entry, "", true)
+-		clues[idx] = [key, entry]
++		clues.store(idx, entry)
+ 
+ 
+-static func _apply_rules(constraints: Array, total_mines: int, deduced_mine_count: int,
++static func _apply_remaining_rules(constraints: Array, total_mines: int, deduced_mine_count: int,
+ 		total_cells: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
+-	for constraint: Variant in constraints:
+-		var entry: Dictionary = constraint
+-		var cells: Array = entry["cells"]
+-		if int(entry["count"]) == 0:
+-			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [entry["id"]],
+-				"proven_safe": cells, "proven_mine": []}
+-	for constraint: Variant in constraints:
+-		var entry: Dictionary = constraint
+-		var cells: Array = entry["cells"]
+-		if int(entry["count"]) == cells.size():
+-			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [entry["id"]],
+-				"proven_safe": [], "proven_mine": cells}
+-
+ 	var cell_sets: Dictionary = {}
+ 	for constraint: Variant in constraints:
+ 		var entry: Dictionary = constraint
