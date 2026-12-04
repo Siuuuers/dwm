@@ -1,0 +1,20 @@
+[
+  "var label := RichTextLabel.new()",
+  "label.name = node_name",
+  "label.bbcode_enabled = true",
+  "label.selection_enabled = false",
+  "label.focus_mode = Control.FOCUS_NONE",
+  "label.mouse_filter = Control.MOUSE_FILTER_IGNORE",
+  "label.fit_content = true",
+  "label.scroll_active = false",
+  "label.size_flags_horizontal = Control.SIZE_EXPAND_FILL",
+  "label.add_theme_stylebox_override(&\"normal\", StyleBoxEmpty.new())",
+  "label.add_theme_color_override(&\"default_color\", _roles[&\"text\"])",
+  "label.add_theme_color_override(&\"font_outline_color\", Color.TRANSPARENT)",
+  "label.add_theme_constant_override(&\"outline_size\", 0)",
+  "label.language = locale.replace(\"_\", \"-\")",
+  "var font := TYPOGRAPHY.story_font(locale, _text_percent, _font_style)",
+  "for role: StringName in [&\"normal_font\", &\"bold_font\", &\"italics_font\", &\"bold_italics_font\", &\"mono_font\"]:",
+  "label.text = preload(\"res://scripts/localization/StoryLocalization.gd\").display_markup(text)",
+  "_rows.add_child(label)"
+]

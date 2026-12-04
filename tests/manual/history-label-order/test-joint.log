@@ -1,0 +1,65 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.f1t93frQHR/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_scene_reading_history.gd
+[0m* test_mid_block_endpoint_reconstructs_only_the_selected_prefix
+* test_block_can_cross_an_ordinary_passage_without_entering_another_branch
+* test_absent_endpoints_skip_the_section_and_unreachable_registered_endpoints_fail
+* test_progress_is_three_fixed_size_blocks_after_long_play
+[1m4/4 passed.
+[0m[4m
+
+res://tests/unit/test_witnessed_reading_rail.gd
+[0m* test_history_and_save_require_their_own_projection_and_final_admission
+* test_history_and_save_retire_stale_native_activation_when_capability_changes
+* test_history_is_plain_opaque_caption_projection_with_two_focus_anchors
+* test_history_localizes_existing_operational_copy_and_refuses_revoked_custody
+[33m    12 Orphans[0m
+[33m        * [Caption0:<RichTextLabel#305680878195>]
+        * [Caption0:<RichTextLabel#284793244276>]
+        * [Caption0:<RichTextLabel#315864648330>]
+        * [Caption0:<RichTextLabel#295513885323>][0m
+* test_history_retires_old_assistive_close_and_background_input
+[33m    3 Orphans[0m
+[33m        * [Caption0:<RichTextLabel#334554466964>][0m
+* test_next_has_independent_admission_and_contextual_help_without_a_mode
+* test_next_cannot_reuse_old_or_repeated_native_callbacks_after_exclusive_custody
+* test_next_preference_refusal_cannot_take_traversal_custody_or_call_bridge
+* test_next_rechecks_source_after_auto_off_and_submits_only_its_exact_frontier
+* test_next_completion_requires_exact_source_and_current_callback_generation
+* test_history_pairs_languages_with_one_event_separator_and_preserves_source
+* test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_presentation
+[1m12/12 passed.
+[0m[4m
+
+res://tests/unit/test_scene_day_history_session.gd
+[0m* test_entry_program_shares_registered_lines_and_applies_session_text
+* test_reconstructed_day_passage_does_not_create_historical_publications
+* test_day_two_passage_starts_at_day_two
+* test_fresh_capture_records_encounters_once_and_returns_stable_checkpoint
+* test_long_live_session_retains_one_caption_and_one_context
+[1m5/5 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               3
+Tests                21
+Passing Tests        21
+Asserts            5310
+Time              1.842s
+
+
+[32m---- All tests passed! ----
+[0m

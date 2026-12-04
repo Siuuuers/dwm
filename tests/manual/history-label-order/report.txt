@@ -1,0 +1,10 @@
+en median label construction stages (ms) [22.84, 0.28, 0.62, 0.25, 0.31, 24.46]
+dual median label construction stages (ms) [52.65, 0.56, 1.39, 0.43, 0.65, 61.14]
+{'language': 'en', 'metric': 'open_ms', 'opening': 'first', 'joint_ms': 238.357, 'experiment_ms': 216.364, 'wins': 5, 'paired_ms': [93.461, -4.235, -26.331, -17.655, -67.917, -27.233]}
+{'language': 'en', 'metric': 'open_ms', 'opening': 'repeat', 'joint_ms': 41.4865, 'experiment_ms': 48.3505, 'wins': 3, 'paired_ms': [22.354, -14.486, 4.361, -2.438, -0.622, 11.809]}
+{'language': 'en', 'metric': 'dispatch_ms', 'opening': 'first', 'joint_ms': 183.8885, 'experiment_ms': 158.27100000000002, 'wins': 5, 'paired_ms': [-15.299, 18.078, -8.155, -4.393, -76.446, -16.219]}
+{'language': 'en', 'metric': 'dispatch_ms', 'opening': 'repeat', 'joint_ms': 13.774000000000001, 'experiment_ms': 14.837, 'wins': 3, 'paired_ms': [8.121, -5.626, 0.89, -0.738, -0.498, 0.396]}
+{'language': 'dual', 'metric': 'open_ms', 'opening': 'first', 'joint_ms': 323.996, 'experiment_ms': 279.09799999999996, 'wins': 5, 'paired_ms': [38.327, -139.561, -38.43, -14.411, -66.926, -148.99]}
+{'language': 'dual', 'metric': 'open_ms', 'opening': 'repeat', 'joint_ms': 55.460499999999996, 'experiment_ms': 50.1725, 'wins': 3, 'paired_ms': [7.411, -16.202, -13.835, 1.618, -10.988, 0.41]}
+{'language': 'dual', 'metric': 'dispatch_ms', 'opening': 'first', 'joint_ms': 239.916, 'experiment_ms': 221.458, 'wins': 5, 'paired_ms': [19.423, -12.817, -28.933, -0.686, -73.46, -152.96]}
+{'language': 'dual', 'metric': 'dispatch_ms', 'opening': 'repeat', 'joint_ms': 22.18, 'experiment_ms': 18.8475, 'wins': 5, 'paired_ms': [2.052, -5.705, -7.68, -3.478, -3.391, -1.29]}

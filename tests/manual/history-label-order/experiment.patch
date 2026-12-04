@@ -1,0 +1,14 @@
+diff --git a/scripts/ui/witnessed/WitnessedHistory.gd b/scripts/ui/witnessed/WitnessedHistory.gd
+index bdfe5b2..9db78e9 100644
+--- a/scripts/ui/witnessed/WitnessedHistory.gd
++++ b/scripts/ui/witnessed/WitnessedHistory.gd
+@@ -221,8 +221,8 @@ func _add_caption(text: String, locale: String, node_name: String) -> void:
+ 	var font := TYPOGRAPHY.story_font(locale, _text_percent, _font_style)
+ 	for role: StringName in [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]:
+ 		label.add_theme_font_override(role, font)
+-	label.text = preload("res://scripts/localization/StoryLocalization.gd").display_markup(text)
+ 	_rows.add_child(label)
++	label.text = preload("res://scripts/localization/StoryLocalization.gd").display_markup(text)
+ 
+ func set_interactive(enabled: bool) -> void:
+ 	_interactive = enabled

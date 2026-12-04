@@ -1,0 +1,8 @@
+{'language': 'en', 'metric': 'open_ms', 'opening': 'first', 'joint_ms': 160.10500000000002, 'experiment_ms': 167.57299999999998, 'wins': 3, 'paired_ms': [0.859, 49.978, -27.531, 68.357, -41.445, -27.244]}
+{'language': 'en', 'metric': 'open_ms', 'opening': 'repeat', 'joint_ms': 39.479, 'experiment_ms': 43.4045, 'wins': 1, 'paired_ms': [4.673, 9.693, 5.051, 0.279, -2.847, 2.663]}
+{'language': 'en', 'metric': 'dispatch_ms', 'opening': 'first', 'joint_ms': 119.00450000000001, 'experiment_ms': 134.013, 'wins': 3, 'paired_ms': [9.692, 55.306, -14.859, 62.641, -35.914, -29.27]}
+{'language': 'en', 'metric': 'dispatch_ms', 'opening': 'repeat', 'joint_ms': 13.286000000000001, 'experiment_ms': 13.600000000000001, 'wins': 3, 'paired_ms': [-0.396, 1.784, 1.658, -0.621, 0.339, -3.918]}
+{'language': 'dual', 'metric': 'open_ms', 'opening': 'first', 'joint_ms': 265.076, 'experiment_ms': 247.518, 'wins': 4, 'paired_ms': [8.819, -39.214, -93.336, 16.66, -18.259, -26.395]}
+{'language': 'dual', 'metric': 'open_ms', 'opening': 'repeat', 'joint_ms': 52.595, 'experiment_ms': 49.7975, 'wins': 4, 'paired_ms': [8.97, 0.41, -2.224, -7.47, -0.973, -6.843]}
+{'language': 'dual', 'metric': 'dispatch_ms', 'opening': 'first', 'joint_ms': 201.8705, 'experiment_ms': 196.3945, 'wins': 4, 'paired_ms': [11.651, -30.828, -84.957, 23.072, -15.793, -3.857]}
+{'language': 'dual', 'metric': 'dispatch_ms', 'opening': 'repeat', 'joint_ms': 19.7325, 'experiment_ms': 17.4255, 'wins': 5, 'paired_ms': [2.74, -0.085, -1.821, -4.225, -0.466, -2.793]}

@@ -1,0 +1,38 @@
+[
+  {
+    "route": "en",
+    "opening": "first",
+    "base": 209.836,
+    "joint": 194.3725,
+    "draft": 177.7025,
+    "base_wins": 5,
+    "joint_wins": 5
+  },
+  {
+    "route": "en",
+    "opening": "repeat",
+    "base": 99.55199999999999,
+    "joint": 42.0205,
+    "draft": 40.733999999999995,
+    "base_wins": 6,
+    "joint_wins": 4
+  },
+  {
+    "route": "dual",
+    "opening": "first",
+    "base": 284.966,
+    "joint": 283.9375,
+    "draft": 270.16150000000005,
+    "base_wins": 4,
+    "joint_wins": 3
+  },
+  {
+    "route": "dual",
+    "opening": "repeat",
+    "base": 145.8945,
+    "joint": 49.0965,
+    "draft": 48.227000000000004,
+    "base_wins": 6,
+    "joint_wins": 2
+  }
+]

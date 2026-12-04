@@ -1,0 +1,242 @@
+[
+  {
+    "series": "original",
+    "route": "dual",
+    "control": "base",
+    "paired_median_change_ms": -33.707,
+    "wins": 4,
+    "deltas_ms": [
+      -105.232,
+      -60.547,
+      -6.867,
+      59.059,
+      82.057,
+      -70.657
+    ]
+  },
+  {
+    "series": "original",
+    "route": "dual",
+    "control": "joint",
+    "paired_median_change_ms": 13.484000000000002,
+    "wins": 3,
+    "deltas_ms": [
+      -28.204,
+      29.734,
+      -15.725,
+      -2.766,
+      31.259,
+      31.072
+    ]
+  },
+  {
+    "series": "original",
+    "route": "en",
+    "control": "base",
+    "paired_median_change_ms": -33.618,
+    "wins": 5,
+    "deltas_ms": [
+      -31.658,
+      -56.037,
+      37.759,
+      -94.998,
+      -35.578,
+      -28.044
+    ]
+  },
+  {
+    "series": "original",
+    "route": "en",
+    "control": "joint",
+    "paired_median_change_ms": -17.638,
+    "wins": 5,
+    "deltas_ms": [
+      -81.725,
+      -26.652,
+      -4.223,
+      -64.253,
+      -8.624,
+      66.116
+    ]
+  },
+  {
+    "series": "windows",
+    "route": "day1",
+    "control": "base",
+    "paired_median_change_ms": -4.9,
+    "wins": 6,
+    "deltas_ms": [
+      -3.857,
+      -0.375,
+      -8.322,
+      -3.46,
+      -5.943,
+      -8.736
+    ]
+  },
+  {
+    "series": "windows",
+    "route": "day1",
+    "control": "joint",
+    "paired_median_change_ms": -0.08249999999999999,
+    "wins": 4,
+    "deltas_ms": [
+      -3.4,
+      1.26,
+      -0.047,
+      -0.118,
+      2.017,
+      -7.164
+    ]
+  },
+  {
+    "series": "windows",
+    "route": "day7",
+    "control": "base",
+    "paired_median_change_ms": -19.0935,
+    "wins": 5,
+    "deltas_ms": [
+      -15.865,
+      -39.818,
+      -24.758,
+      6.752,
+      -7.298,
+      -22.322
+    ]
+  },
+  {
+    "series": "windows",
+    "route": "day7",
+    "control": "joint",
+    "paired_median_change_ms": -13.346499999999999,
+    "wins": 4,
+    "deltas_ms": [
+      -29.831,
+      -46.489,
+      -15.408,
+      -11.285,
+      2.924,
+      5.006
+    ]
+  },
+  {
+    "series": "windows",
+    "route": "dual",
+    "control": "base",
+    "paired_median_change_ms": -3.38,
+    "wins": 4,
+    "deltas_ms": [
+      7.363,
+      37.356,
+      -5.977,
+      -1.604,
+      -5.156,
+      -20.226
+    ]
+  },
+  {
+    "series": "windows",
+    "route": "dual",
+    "control": "joint",
+    "paired_median_change_ms": 1.205,
+    "wins": 3,
+    "deltas_ms": [
+      6.396,
+      5.16,
+      46.34,
+      -17.499,
+      -2.75,
+      -9.698
+    ]
+  },
+  {
+    "series": "windows-confirm",
+    "route": "day1",
+    "control": "base",
+    "paired_median_change_ms": -2.6555,
+    "wins": 5,
+    "deltas_ms": [
+      -1.662,
+      -2.716,
+      -3.879,
+      -5.337,
+      0.696,
+      -2.595
+    ]
+  },
+  {
+    "series": "windows-confirm",
+    "route": "day1",
+    "control": "joint",
+    "paired_median_change_ms": 0.058,
+    "wins": 3,
+    "deltas_ms": [
+      1.514,
+      0.226,
+      -6.71,
+      0.512,
+      -0.11,
+      -6.516
+    ]
+  },
+  {
+    "series": "windows-confirm",
+    "route": "day7",
+    "control": "base",
+    "paired_median_change_ms": -17.8155,
+    "wins": 6,
+    "deltas_ms": [
+      -39.864,
+      -17.664,
+      -13.291,
+      -12.953,
+      -17.967,
+      -22.686
+    ]
+  },
+  {
+    "series": "windows-confirm",
+    "route": "day7",
+    "control": "joint",
+    "paired_median_change_ms": -14.769,
+    "wins": 4,
+    "deltas_ms": [
+      -38.187,
+      -13.355,
+      -16.183,
+      8.851,
+      0.68,
+      -18.694
+    ]
+  },
+  {
+    "series": "windows-confirm",
+    "route": "dual",
+    "control": "base",
+    "paired_median_change_ms": -10.025500000000001,
+    "wins": 5,
+    "deltas_ms": [
+      -1.26,
+      42.372,
+      -14.166,
+      -17.152,
+      -24.49,
+      -5.885
+    ]
+  },
+  {
+    "series": "windows-confirm",
+    "route": "dual",
+    "control": "joint",
+    "paired_median_change_ms": -8.0985,
+    "wins": 4,
+    "deltas_ms": [
+      -28.745,
+      -10.988,
+      -5.209,
+      -42.094,
+      6.746,
+      15.888
+    ]
+  }
+]
