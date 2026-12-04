@@ -14,7 +14,7 @@ foreach ($pair in 1..3) {
     foreach ($version in $order) {
         $inputFile=Join-Path $probes "$version.txt"
         [IO.File]::WriteAllText($target, [IO.File]::ReadAllText($inputFile).Replace("`r`n","`n"), [Text.UTF8Encoding]::new($false))
-        $expected=if($version -eq 'base') { 'f6b2a5b88125467f00cc8081329f1e6df098ece26279b2d20321cc4ce76c77c0' } else { '8438c9d8bf658adadd31f2ad8121b383efccdd139f3f44b79370e77b24941c44' }
+        $expected=if($version -eq 'base') { 'f6b2a5b88125467f00cc8081329f1e6df098ece26279b2d20321cc4ce76c77c0' } else { 'd4e5f0a1fbc013eb558db88320f917e644d253c060d9b20e815b5710435025b3' }
         if ((Get-FileHash -LiteralPath $target).Hash -ne $expected) {throw 'CanonicalJsonWriter source hash mismatch'}
         $cases = @('7-1','7-7')
         foreach ($case in $cases) {
