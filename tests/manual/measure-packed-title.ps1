@@ -21,6 +21,22 @@ foreach ($version in 'base','draft') {
     $proof = @{version=$version; commit=$receipt.commit; archive=$receipt.archive.sha256; pack_bytes=(Get-Item "$dest/DWM.pck").Length; executable=(Get-FileHash "$dest/DWM.exe").Hash}
     Write-Output ('BUILD ' + ($proof | ConvertTo-Json -Compress))
 }
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class DwmPointer {
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr mode);
+}
+'@
+[void][DwmPointer]::SetThreadDpiAwarenessContext([IntPtr](-4))
+function Click-Center($node) {
+    $r=$node.Current.BoundingRectangle
+    if (-not [DwmPointer]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2))) { throw 'Pointer move failed' }
+    [DwmPointer]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+    [DwmPointer]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+}
 function Wait-Control($child, [string]$name, [bool]$mustInvoke) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
     while ($timer.Elapsed.TotalSeconds -lt 45) {
@@ -32,7 +48,7 @@ function Wait-Control($child, [string]$name, [bool]$mustInvoke) {
                 $nodes = $win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
                 foreach ($node in $nodes) {
                     $props = $node.Current
-                    if (([string]$props.Name).TrimEnd() -cne $name -or -not $props.IsEnabled -or $props.IsOffscreen) { continue }
+                    if ((([string]$props.Name).TrimEnd() -cne $name -and -not ($name -eq 'Text size' -and ([string]$props.Name).TrimEnd() -ceq 'Text size: 150%')) -or -not $props.IsEnabled -or $props.IsOffscreen) { continue }
                     $rect = $props.BoundingRectangle
                     $pattern = $null
                     if ($rect.Width -gt 1 -and $rect.Height -gt 1 -and
@@ -45,7 +61,7 @@ function Wait-Control($child, [string]$name, [bool]$mustInvoke) {
         }
         Start-Sleep -Milliseconds 25
     }
-    throw "Timed out waiting for $name. Visible names: $(@($nodes | Where-Object {-not $_.Current.IsOffscreen} | ForEach-Object {$_.Current.Name}) -join ', ')"
+    throw "Timed out waiting for $name. Visible names: $(@($nodes | Where-Object {-not $_.Current.IsOffscreen} | ForEach-Object {([string]$_.Current.Name)+' ['+$_.Current.ControlType.ProgrammaticName+']'}) -join ', ')"
 }
 function Wait-Action($child,$name) { Wait-Control $child $name $true }
 function Wait-Visible($child,$name) { Wait-Control $child $name $false }
@@ -74,10 +90,10 @@ foreach ($pair in 0..6) {
             $setting = Wait-Action $child 'Setting'
             $watch = [Diagnostics.Stopwatch]::StartNew()
             ($setting.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)).Invoke()
-            $reading = Wait-Action $child 'Reading'
+            $reading = Wait-Visible $child 'Reading'
             $open = $watch.Elapsed.TotalMilliseconds
             $watch.Restart()
-            ($reading.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)).Invoke()
+            Click-Center $reading
             $size = Wait-Visible $child 'Text size'
             $readingMs = $watch.Elapsed.TotalMilliseconds
             if (-not $child.CloseMainWindow() -or -not $child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Normal shutdown failed' }
