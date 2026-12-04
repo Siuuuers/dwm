@@ -1,7 +1,7 @@
 name: Windows occupied slot display retention
 on:
   push:
-    branches: [measure/windows-occupied-slot-display]
+    branches: [measure/windows-occupied-slot-final]
 permissions:
   actions: read
   contents: read
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47318413706
-          name: windows-smoke-47318413706-1
+          run-id: 47319215327
+          name: windows-smoke-47319215327-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
