@@ -1,0 +1,11 @@
+platform,endpoint,original_median,parent_median,draft_median,original_p95,parent_p95,draft_p95
+linux,same_host_refresh,11.303,11.525,11.32,16.603,18.366,17.862
+linux,press_dispatch,26.648,25.931,25.569,36.72,40.387,34.667
+linux,press_to_draw,57.727,59.81,58.087,84.401,98.258,85.967
+linux,initial_refresh,30.075,32.167,32.223,30.075,32.167,32.223
+linux,owner_pull,3.184,3.255,2.835,5.295,6.745,4.627
+windows,same_host_refresh,7.034,7.209,6.827,7.906,7.842,7.716
+windows,press_dispatch,18.389,18.309,17.058,19.799,19.624,19.559
+windows,press_to_draw,44.224,41.402,40.23,47.968,45.911,44.524
+windows,initial_refresh,19.417,20.436,20.801,19.417,20.436,20.801
+windows,owner_pull,1.902,1.881,1.527,2.177,2.266,1.817
