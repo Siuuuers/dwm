@@ -1,0 +1,41 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-settings-opening-9bHg/checks/data-Vc1K/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_settings_shared_hosts.gd
+[0m* test_pause_preview_is_inert_and_native_back_retreats_one_level_each
+* test_actual_pause_host_recolours_for_captured_palette_and_keeps_focus_through_accessibility_refresh
+* test_desktop_canonical_commit_updates_fonts_without_resetting_controls
+* test_pause_enter_restores_native_paging_on_overflowing_settings_sheet
+* test_pause_controls_capture_blocks_parent_leave_and_back_only_cancels_capture
+* test_paused_settings_mouse_release_after_custody_cycle_cannot_commit
+* test_actual_audio_output_capability_does_not_invent_sample_assets
+* test_title_caches_settings_and_shared_return_preserves_capture_then_restores_row
+* test_settings_determinate_storage_failure_restores_control_and_allows_fresh_change
+* test_paused_settings_uncertain_storage_keeps_custody_and_blocks_repeated_input
+* test_title_settings_uncertain_storage_refuses_home_and_cached_host_reactivation
+* test_settings_audio_uncertainty_preserves_physical_compensation_before_deferred_custody_cleanup
+[1m12/12 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                12
+Passing Tests        12
+Asserts             283
+Time              6.361s
+
+
+[32m---- All tests passed! ----
+[0m

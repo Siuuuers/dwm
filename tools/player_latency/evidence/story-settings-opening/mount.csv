@@ -1,0 +1,9 @@
+platform,day,prior_computer_visit,opening,metric,control_ms,candidate_ms,ratio,candidate_faster_pairs,pairs
+Linux,1,0,first,dispatch,251.037,276.062,0.909,2,4
+Linux,1,0,first,draw,300.068,326.804,0.918,2,4
+Linux,1,0,repeat,dispatch,18.6,15.425,1.206,4,4
+Linux,1,0,repeat,draw,47.451,43.149,1.1,4,4
+Linux,7,0,first,dispatch,253.218,279.661,0.905,0,4
+Linux,7,0,first,draw,296.636,325.328,0.912,0,4
+Linux,7,0,repeat,dispatch,15.134,16.723,0.905,1,4
+Linux,7,0,repeat,draw,42.0,45.34,0.926,0,4

@@ -1,0 +1,38 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-settings-opening-9bHg/checks/data-Vc1K/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/scene/test_settings_reset_confirmation.gd
+[0m* test_profile_reset_poll_follows_visible_records_button
+* test_all_reset_sheets_fit_the_actual_workfield_in_nine_presentations
+* test_scaled_reset_sheets_and_controls_windows_match_their_parent_and_reopen_without_compounding
+* test_activating_initial_cancel_is_inert_for_every_reset_and_locale
+* test_escape_cancels_even_after_the_scoped_action_gains_focus
+* test_changed_profile_invalidates_consent_and_cancel_reopen_binds_the_new_revision
+* test_focus_loss_during_sample_shutdown_cannot_open_a_late_reset_sheet
+* test_leaving_records_during_sample_shutdown_cannot_open_the_old_reset_sheet
+* test_revision_change_during_reset_departure_releases_busy_controls_after_refusal
+[1m9/9 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 9
+Passing Tests         9
+Asserts            2669
+Time              14.233s
+
+
+[32m---- All tests passed! ----
+[0m

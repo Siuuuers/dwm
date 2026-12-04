@@ -1,0 +1,45 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-settings-opening-9bHg/checks/data-Vc1K/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/scene/test_settings_binding_capture.gd
+[0m* test_native_capture_persists_one_slot_and_releases_before_destination
+* test_native_back_and_departure_cancel_without_mutation
+* test_native_enter_activation_is_not_captured_and_echo_cannot_choose
+* test_back_retires_captured_candidate_even_before_its_release
+* test_back_retires_swap_consent_even_before_accept_release
+* test_focus_loss_cancels_lost_release_and_allows_fresh_same_key
+* test_departure_consumes_both_held_candidate_and_back_until_release
+* test_second_capture_request_cannot_replace_an_open_capture
+* test_conflict_cancel_then_swap_publishes_complete_map_once
+* test_stale_and_failed_swap_preserve_committed_bindings
+* test_illegal_displacement_keeps_swap_separately_disabled
+* test_controller_capture_persists_semantic_position_for_any_device
+* test_controller_disconnect_retires_contact_and_reused_device_index_can_capture
+* test_pending_import_keeps_cells_disabled_until_confirmed_restore
+* test_unmapped_controller_contact_is_not_saved_as_semantic_position
+* test_binding_cells_and_conflict_fit_nine_presentations
+[1m16/16 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                16
+Passing Tests        16
+Asserts             866
+Time              11.107s
+
+
+[32m---- All tests passed! ----
+[0m

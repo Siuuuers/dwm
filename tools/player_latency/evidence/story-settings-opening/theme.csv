@@ -1,0 +1,16 @@
+opening,phase,median_ms_when_called,observations
+first,Apply Controls presentation,8.292,3
+first,Apply reset dialog presentation,5.015,3
+first,Build Settings theme,65.793,3
+first,Build dialog theme,0.13,3
+first,Install theme and category styles,22.631,3
+first,Measure category captions,0.343,3
+first,Read display preferences,0.084,3
+first,Refresh unchanged Controls sheet,0.235,3
+first,Size labels and controls,8.323,3
+first,Update control captions,0.189,3
+repeat,Install theme and category styles,0.001,6
+repeat,Measure category captions,0.045,6
+repeat,Read display preferences,0.04,6
+repeat,Refresh unchanged Controls sheet,0.268,6
+repeat,Update control captions,0.103,6
