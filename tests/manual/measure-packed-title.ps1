@@ -41,7 +41,7 @@ function Visible($Element) {
 function Actions($Root, [string]$Name) {
     return @(Nodes $Root | Where-Object {
         $pattern = $null
-        (Visible $_) -and $_.Current.IsEnabled -and $_.Current.Name.TrimEnd() -ceq $Name -and
+        (Visible $_) -and $_.Current.IsEnabled -and ([string]$_.Current.Name).TrimEnd() -ceq $Name -and
             $_.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)
     })
 }
@@ -80,7 +80,7 @@ function Select-Slot([int]$Number) {
     $scope = Backup-Scope
     $slots = @(Nodes $scope | Where-Object {
         (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
-            $_.Current.Name.StartsWith("Slot $Number, ", [StringComparison]::Ordinal)
+            ([string]$_.Current.Name).StartsWith("Slot $Number, ", [StringComparison]::Ordinal)
     })
     Require ($slots.Count -eq 1) 'BACKUP_SLOT_UNAVAILABLE_OR_AMBIGUOUS'
     Invoke-UI $slots[0] "select slot $Number"
@@ -176,10 +176,10 @@ foreach ($pair in 0..6) {
             $found=$false
             while ($watch.Elapsed.TotalSeconds -lt 40) {
                 $nodes=@(Nodes $window)
-                $caption=@($nodes | Where-Object { (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text -and $_.Current.Name.TrimEnd() -ceq $expectedCaption })
+                $caption=@($nodes | Where-Object { (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text -and ([string]$_.Current.Name).TrimEnd() -ceq $expectedCaption })
                 if ($caption.Count -eq 1) { $found=$true; break }
                 if (-not $confirmed) {
-                    $modal=@($nodes | Where-Object { (Visible $_) -and $_.Current.Name.TrimEnd() -ceq 'Load Slot 1?' -and @(Actions $_ 'Load').Count -eq 1 })
+                    $modal=@($nodes | Where-Object { (Visible $_) -and ([string]$_.Current.Name).TrimEnd() -ceq 'Load Slot 1?' -and @(Actions $_ 'Load').Count -eq 1 })
                     if ($modal.Count -eq 1) { Invoke-UI (@(Actions $modal[0] 'Load')[0]) 'confirm'; $confirmed=$true }
                 }
                 Start-Sleep -Milliseconds 25
