@@ -1,0 +1,121 @@
+series,variant,operation,processes,median_ms,min_ms,max_ms
+Linux reuse,base,first autosave,4,62.062,47.24,74.77
+Linux reuse,base,slot_1 write 1,4,61.482,45.741,70.182
+Linux reuse,base,slot_1 write 2,4,47.5655,38.443,53.026
+Linux reuse,base,slot_1 write 3,4,46.985,39.782,49.578
+Linux reuse,base,quicksave write 1,4,56.6105,49.464,69.005
+Linux reuse,base,quicksave write 2,4,52.6395,45.549,72.361
+Linux reuse,base,quicksave write 3,4,50.646,40.032,71.674
+Linux reuse,base,autosave write 1,4,60.426500000000004,51.392,64.768
+Linux reuse,base,autosave write 2,4,62.0565,46.047,73.991
+Linux reuse,base,autosave write 3,4,46.5235,41.344,51.615
+Linux reuse,parent,first autosave,4,51.0895,38.454,54.813
+Linux reuse,parent,slot_1 write 1,4,42.625,39.123,87.774
+Linux reuse,parent,slot_1 write 2,4,32.879,31.381,43.121
+Linux reuse,parent,slot_1 write 3,4,34.6245,33.707,35.431
+Linux reuse,parent,quicksave write 1,4,48.703,45.786,51.937
+Linux reuse,parent,quicksave write 2,4,36.1905,32.407,45.472
+Linux reuse,parent,quicksave write 3,4,35.829499999999996,31.968,38.765
+Linux reuse,parent,autosave write 1,4,43.679500000000004,38.017,49.837
+Linux reuse,parent,autosave write 2,4,37.2355,33.552,47.389
+Linux reuse,parent,autosave write 3,4,35.818,27.458,37.477
+Linux reuse,candidate,first autosave,4,34.607,34.209,39.52
+Linux reuse,candidate,slot_1 write 1,4,41.786500000000004,31.511,45.102
+Linux reuse,candidate,slot_1 write 2,4,32.559,26.098,42.458
+Linux reuse,candidate,slot_1 write 3,4,26.9475,25.633,34.149
+Linux reuse,candidate,quicksave write 1,4,39.453,37.884,58.403
+Linux reuse,candidate,quicksave write 2,4,32.6,24.822,34.181
+Linux reuse,candidate,quicksave write 3,4,31.043,26.73,46.328
+Linux reuse,candidate,autosave write 1,4,53.311,47.119,61.21
+Linux reuse,candidate,autosave write 2,4,31.389499999999998,25.686,39.626
+Linux reuse,candidate,autosave write 3,4,27.482,24.534,28.407
+Linux minimal result,base,first autosave,4,52.173,49.221,54.12
+Linux minimal result,base,slot_1 write 1,4,52.715500000000006,51.354,55.299
+Linux minimal result,base,slot_1 write 2,4,45.937,38.806,51.277
+Linux minimal result,base,slot_1 write 3,4,42.946,40.265,53.827
+Linux minimal result,base,quicksave write 1,4,54.6475,50.249,64.813
+Linux minimal result,base,quicksave write 2,4,46.179,42.62,54.561
+Linux minimal result,base,quicksave write 3,4,44.335,37.394,56.524
+Linux minimal result,base,autosave write 1,4,59.644,57.584,81.094
+Linux minimal result,base,autosave write 2,4,48.519999999999996,43.665,56.82
+Linux minimal result,base,autosave write 3,4,43.560500000000005,41.63,46.138
+Linux minimal result,parent,first autosave,4,44.131,38.738,49.832
+Linux minimal result,parent,slot_1 write 1,4,51.7375,44.247,75.233
+Linux minimal result,parent,slot_1 write 2,4,36.278,30.789,45.747
+Linux minimal result,parent,slot_1 write 3,4,34.2645,31.048,36.083
+Linux minimal result,parent,quicksave write 1,4,52.101,43.338,64.374
+Linux minimal result,parent,quicksave write 2,4,34.5315,28.179,39.041
+Linux minimal result,parent,quicksave write 3,4,45.455,35.306,67.16
+Linux minimal result,parent,autosave write 1,4,46.8135,45.236,53.887
+Linux minimal result,parent,autosave write 2,4,36.809,29.201,49.566
+Linux minimal result,parent,autosave write 3,4,33.1175,31.515,38.232
+Linux minimal result,candidate,first autosave,4,48.3695,38.563,53.678
+Linux minimal result,candidate,slot_1 write 1,4,44.833,42.432,48.756
+Linux minimal result,candidate,slot_1 write 2,4,31.656,29.569,33.685
+Linux minimal result,candidate,slot_1 write 3,4,35.811,29.87,42.765
+Linux minimal result,candidate,quicksave write 1,4,41.186,40.363,45.94
+Linux minimal result,candidate,quicksave write 2,4,36.7815,31.577,38.673
+Linux minimal result,candidate,quicksave write 3,4,38.302,31.849,49.454
+Linux minimal result,candidate,autosave write 1,4,44.979,43.178,52.62
+Linux minimal result,candidate,autosave write 2,4,40.4315,32.384,46.112
+Linux minimal result,candidate,autosave write 3,4,34.8395,29.926,43.945
+Windows reuse,base,first autosave,4,45.015,44.525,45.515
+Windows reuse,base,slot_1 write 1,4,44.7495,44.464,45.063
+Windows reuse,base,slot_1 write 2,4,35.0895,34.648,36.026
+Windows reuse,base,slot_1 write 3,4,35.315,34.838,35.731
+Windows reuse,base,quicksave write 1,4,44.814,44.587,45.572
+Windows reuse,base,quicksave write 2,4,35.563500000000005,34.928,37.549
+Windows reuse,base,quicksave write 3,4,36.1025,34.625,45.908
+Windows reuse,base,autosave write 1,4,45.997,45.749,46.794
+Windows reuse,base,autosave write 2,4,35.3335,34.94,36.081
+Windows reuse,base,autosave write 3,4,35.347,34.805,35.592
+Windows reuse,parent,first autosave,4,34.6595,34.367,34.858
+Windows reuse,parent,slot_1 write 1,4,34.3365,34.006,34.446
+Windows reuse,parent,slot_1 write 2,4,24.4025,24.138,25.244
+Windows reuse,parent,slot_1 write 3,4,24.412,24.158,25.188
+Windows reuse,parent,quicksave write 1,4,34.4945,33.92,36.52
+Windows reuse,parent,quicksave write 2,4,24.450499999999998,24.131,25.386
+Windows reuse,parent,quicksave write 3,4,24.3915,24.053,25.312
+Windows reuse,parent,autosave write 1,4,35.3795,34.403,36.115
+Windows reuse,parent,autosave write 2,4,24.764499999999998,24.37,25.136
+Windows reuse,parent,autosave write 3,4,24.8155,24.485,25.068
+Windows reuse,candidate,first autosave,4,30.325499999999998,30.252,30.622
+Windows reuse,candidate,slot_1 write 1,4,29.799500000000002,29.524,30.164
+Windows reuse,candidate,slot_1 write 2,4,20.2505,20.069,30.519
+Windows reuse,candidate,slot_1 write 3,4,20.162,20.049,20.233
+Windows reuse,candidate,quicksave write 1,4,30.569499999999998,29.809,39.667
+Windows reuse,candidate,quicksave write 2,4,20.360999999999997,20.231,20.665
+Windows reuse,candidate,quicksave write 3,4,20.297,20.217,20.884
+Windows reuse,candidate,autosave write 1,4,30.899500000000003,30.519,31.384
+Windows reuse,candidate,autosave write 2,4,20.1735,19.997,31.268
+Windows reuse,candidate,autosave write 3,4,20.279,19.826,20.589
+Windows minimal result,base,first autosave,4,44.201,43.67,44.368
+Windows minimal result,base,slot_1 write 1,4,43.7215,43.349,44.383
+Windows minimal result,base,slot_1 write 2,4,34.513000000000005,33.992,44.687
+Windows minimal result,base,slot_1 write 3,4,34.207499999999996,33.906,34.546
+Windows minimal result,base,quicksave write 1,4,43.75,43.512,44.562
+Windows minimal result,base,quicksave write 2,4,34.427,34.186,34.884
+Windows minimal result,base,quicksave write 3,4,34.4375,33.908,34.553
+Windows minimal result,base,autosave write 1,4,44.3735,43.986,44.918
+Windows minimal result,base,autosave write 2,4,34.8435,34.506,44.359
+Windows minimal result,base,autosave write 3,4,34.3905,33.961,34.691
+Windows minimal result,parent,first autosave,4,34.415499999999994,34.258,34.545
+Windows minimal result,parent,slot_1 write 1,4,33.998999999999995,33.658,34.17
+Windows minimal result,parent,slot_1 write 2,4,24.4655,24.438,24.578
+Windows minimal result,parent,slot_1 write 3,4,24.454,24.167,24.591
+Windows minimal result,parent,quicksave write 1,4,34.1485,33.955,34.52
+Windows minimal result,parent,quicksave write 2,4,24.348,24.148,24.579
+Windows minimal result,parent,quicksave write 3,4,24.340000000000003,24.245,24.64
+Windows minimal result,parent,autosave write 1,4,34.665,34.306,34.722
+Windows minimal result,parent,autosave write 2,4,24.320500000000003,24.134,24.496
+Windows minimal result,parent,autosave write 3,4,29.323500000000003,24.149,34.675
+Windows minimal result,candidate,first autosave,4,34.302,34.161,34.543
+Windows minimal result,candidate,slot_1 write 1,4,34.0065,33.926,34.338
+Windows minimal result,candidate,slot_1 write 2,4,24.4375,24.253,24.984
+Windows minimal result,candidate,slot_1 write 3,4,24.347,24.153,34.78
+Windows minimal result,candidate,quicksave write 1,4,34.108999999999995,33.919,35.046
+Windows minimal result,candidate,quicksave write 2,4,24.383499999999998,24.203,24.463
+Windows minimal result,candidate,quicksave write 3,4,24.4985,24.215,34.539
+Windows minimal result,candidate,autosave write 1,4,34.549,34.522,34.567
+Windows minimal result,candidate,autosave write 2,4,24.3135,24.163,24.457
+Windows minimal result,candidate,autosave write 3,4,24.494500000000002,24.193,24.728

@@ -1,0 +1,15 @@
+diff --git a/autoload/SaveManager.gd b/autoload/SaveManager.gd
+index 0a5bb29..bc959b8 100644
+--- a/autoload/SaveManager.gd
++++ b/autoload/SaveManager.gd
+@@ -1092,8 +1092,9 @@ func _write_latest(locator: Dictionary, save_reason: String, session_exit: bool
+ 	var canonical: Dictionary = CANONICAL_JSON.stringify(built["value"])
+ 	if not canonical.get("ok", false):
+ 		return _fail(&"canonical_serialization_failed", "")
++	var validated_texts := {}
+ 	var written: Dictionary = _storage.write_atomic_if_revision(
+-		relative_path, str(canonical["value"]) + "\n", _document_text_validator,
++		relative_path, str(canonical["value"]) + "\n", _write_document_text_validator.bind(validated_texts),
+ 		str(inspected["value"]["revision"]))
+ 	if not written.get("ok", false):
+ 		save_failed.emit(written)

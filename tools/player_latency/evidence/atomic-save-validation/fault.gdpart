@@ -1,0 +1,13 @@
+
+func test_probe_validation_change_during_explicit_save() -> void:
+	var f := _write_fixture()
+	if f.is_empty(): return
+	var manager: Node = f.manager
+	var hook := func() -> Dictionary:
+		manager.validation_override = {"ok":false,"code":&"fixture_validation_changed"}
+		return {"ok":true}
+	assert_true(f.storage.configure_before_write(hook).ok)
+	var saved: Dictionary = manager.autosave_latest()
+	var expected: bool = OS.get_environment("DWM_EXPECT_ACCEPTED")=="1"
+	assert_eq(saved.ok,expected,str(saved))
+	print("HOOK_RESULT ",JSON.stringify([saved.ok,str(saved.get("code","")),manager.validation_texts.size()]))
