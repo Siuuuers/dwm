@@ -1,0 +1,4 @@
+menu scripts/ui/MenuScene.gd
+save autoload/SaveManager.gd
+adapter scripts/narrative/DialogicRuntimeAdapter.gd
+host scripts/ui/SceneHost.gd
