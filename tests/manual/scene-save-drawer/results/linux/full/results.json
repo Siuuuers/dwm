@@ -1,0 +1,130 @@
+[
+  {
+    "route": "single",
+    "metric": "dispatch_ms",
+    "opening": "first",
+    "base": 40.364000000000004,
+    "draft": 31.2785,
+    "wins": 4,
+    "paired_ms": [
+      -16.115,
+      1.271,
+      -15.573,
+      -2.746,
+      2.262,
+      -8.209
+    ]
+  },
+  {
+    "route": "single",
+    "metric": "dispatch_ms",
+    "opening": "repeat",
+    "base": 26.8395,
+    "draft": 23.932000000000002,
+    "wins": 4,
+    "paired_ms": [
+      -4.317,
+      -2.318,
+      -14.655,
+      -4.872,
+      3.247,
+      2.713
+    ]
+  },
+  {
+    "route": "single",
+    "metric": "open_ms",
+    "opening": "first",
+    "base": 71.3765,
+    "draft": 59.92400000000001,
+    "wins": 5,
+    "paired_ms": [
+      -29.333,
+      -5.777,
+      -23.371,
+      -2.538,
+      4.713,
+      -13.719
+    ]
+  },
+  {
+    "route": "single",
+    "metric": "open_ms",
+    "opening": "repeat",
+    "base": 52.393,
+    "draft": 48.373000000000005,
+    "wins": 5,
+    "paired_ms": [
+      -3.597,
+      -0.083,
+      -18.211,
+      -4.498,
+      1.171,
+      -1.207
+    ]
+  },
+  {
+    "route": "full",
+    "metric": "dispatch_ms",
+    "opening": "first",
+    "base": 78.188,
+    "draft": 69.0915,
+    "wins": 4,
+    "paired_ms": [
+      14.261,
+      -9.707,
+      3.074,
+      -18.642,
+      -22.406,
+      -8.863
+    ]
+  },
+  {
+    "route": "full",
+    "metric": "dispatch_ms",
+    "opening": "repeat",
+    "base": 52.713499999999996,
+    "draft": 49.577,
+    "wins": 4,
+    "paired_ms": [
+      -1.389,
+      9.105,
+      -29.455,
+      -8.675,
+      1.258,
+      -7.11
+    ]
+  },
+  {
+    "route": "full",
+    "metric": "open_ms",
+    "opening": "first",
+    "base": 107.3375,
+    "draft": 102.113,
+    "wins": 4,
+    "paired_ms": [
+      25.138,
+      6.407,
+      -0.735,
+      -11.618,
+      -21.094,
+      -12.354
+    ]
+  },
+  {
+    "route": "full",
+    "metric": "open_ms",
+    "opening": "repeat",
+    "base": 79.165,
+    "draft": 71.906,
+    "wins": 4,
+    "paired_ms": [
+      -4.9,
+      16.431,
+      -35.463,
+      -12.334,
+      2.824,
+      -16.031
+    ]
+  }
+]

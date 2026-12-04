@@ -1,0 +1,130 @@
+[
+  {
+    "route": "1",
+    "metric": "dispatch_ms",
+    "opening": "first",
+    "base": 30.3055,
+    "draft": 42.582,
+    "wins": 1,
+    "paired_ms": [
+      11.886,
+      -1.207,
+      1.078,
+      12.876,
+      15.821,
+      12.178
+    ]
+  },
+  {
+    "route": "1",
+    "metric": "dispatch_ms",
+    "opening": "repeat",
+    "base": 23.733,
+    "draft": 21.33,
+    "wins": 5,
+    "paired_ms": [
+      -1.126,
+      3.648,
+      -3.772,
+      -1.295,
+      -1.174,
+      -12.16
+    ]
+  },
+  {
+    "route": "1",
+    "metric": "open_ms",
+    "opening": "first",
+    "base": 55.172,
+    "draft": 74.2655,
+    "wins": 0,
+    "paired_ms": [
+      16.813,
+      14.931,
+      1.984,
+      19.691,
+      24.897,
+      15.794
+    ]
+  },
+  {
+    "route": "1",
+    "metric": "open_ms",
+    "opening": "repeat",
+    "base": 51.094,
+    "draft": 42.764,
+    "wins": 5,
+    "paired_ms": [
+      -1.274,
+      0.868,
+      -7.605,
+      -11.962,
+      -1.993,
+      -12.209
+    ]
+  },
+  {
+    "route": "7",
+    "metric": "dispatch_ms",
+    "opening": "first",
+    "base": 30.389499999999998,
+    "draft": 29.5255,
+    "wins": 4,
+    "paired_ms": [
+      2.967,
+      -0.518,
+      12.755,
+      -10.251,
+      -3.717,
+      -14.151
+    ]
+  },
+  {
+    "route": "7",
+    "metric": "dispatch_ms",
+    "opening": "repeat",
+    "base": 23.5765,
+    "draft": 23.4,
+    "wins": 3,
+    "paired_ms": [
+      1.807,
+      -3.677,
+      -3.674,
+      0.167,
+      -1.285,
+      1.179
+    ]
+  },
+  {
+    "route": "7",
+    "metric": "open_ms",
+    "opening": "first",
+    "base": 54.275999999999996,
+    "draft": 56.06,
+    "wins": 2,
+    "paired_ms": [
+      9.122,
+      1.447,
+      17.38,
+      -13.694,
+      1.397,
+      -40.14
+    ]
+  },
+  {
+    "route": "7",
+    "metric": "open_ms",
+    "opening": "repeat",
+    "base": 45.694,
+    "draft": 50.016999999999996,
+    "wins": 2,
+    "paired_ms": [
+      11.613,
+      -6.262,
+      -9.107,
+      2.082,
+      8.003,
+      8.236
+    ]
+  }
+]

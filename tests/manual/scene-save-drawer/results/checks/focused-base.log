@@ -1,0 +1,71 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.mPQFCrJzV8/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_backup_host_admission.gd
+[0m* test_refused_projection_keeps_nine_records_and_masks_actions_without_owner_mutation
+* test_source_change_after_prepare_cancels_owner_plan_without_committing
+* test_consumed_consent_cannot_replay_after_guard_repairs_and_cancel_stays_available
+* test_default_context_behavior_and_immutable_configuration_remain_compatible
+* test_non_boolean_guard_results_fail_closed
+* test_configured_admission_target_freed_later_fails_closed
+* test_preparation_uses_one_authoritative_owner_inspection
+* test_authoritative_preparation_cannot_bypass_projected_action_policy
+* test_title_metadata_does_not_query_live_save_capability
+* test_load_delete_confirmations_do_not_require_save_capture
+* test_save_confirmation_still_requires_current_save_capability
+* test_quick_load_confirmation_skips_save_capability_and_keeps_admission
+* test_prepared_record_preserves_specialized_host_action_mask
+[1m13/13 passed.
+[0m[4m
+
+res://tests/unit/test_reading_pause_save.gd
+[0m* test_bootstrap_paused_checkpoint_provider_refuses_hospital_route
+* test_qualified_full_line_save_captures_same_semantics_without_revealing_or_releasing
+* test_partial_pause_capability_and_capture_are_available_without_finishing_literal_reveal
+* test_unregistered_reading_stays_unavailable_without_capture
+* test_refused_explicit_preparation_cannot_capture_or_finish_partial_reading
+* test_reading_capture_rejects_changed_route_run_checkpoint_or_semantic_source
+* test_history_custody_blocks_backup_and_quick_without_discarding_pause_handle
+* test_router_reading_facades_refuse_without_a_production_owner
+* test_direct_backup_save_uses_save_mode_and_failed_entry_keeps_continue_focus
+* test_paused_save_commit_prepares_reveal_once_before_owner_commit_and_consumes_token
+* test_refused_paused_save_preparation_cancels_exact_token_before_commit_and_load_stays_literal
+[1m11/11 passed.
+[0m[4m
+
+res://tests/unit/test_pause_surface.gd
+[0m* test_all_locales_scales_and_target_modes_keep_full_copy_and_exact_geometry
+* test_invalid_copy_and_presentation_leave_previous_tuple_focus_and_copy_unchanged
+* test_native_navigation_previews_without_entering_and_never_wraps
+* test_injected_host_enters_on_right_and_back_performs_one_retreat
+* test_backup_preview_never_prepares_and_refused_activation_keeps_root_custody
+* test_released_pointer_enters_once_and_return_cancel_restores_exact_row
+* test_controller_accept_and_return_confirmation_only_emit_intents
+* test_inert_custody_and_close_prevent_commands_without_claiming_disabled_rows
+[1m8/8 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               3
+Tests                32
+Passing Tests        32
+Asserts            1247
+Time              0.777s
+
+
+[32m---- All tests passed! ----
+[0m
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
