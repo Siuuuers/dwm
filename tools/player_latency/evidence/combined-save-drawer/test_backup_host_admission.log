@@ -1,0 +1,43 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-paired-save-drawer-RNTq/regression-data/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_backup_host_admission.gd
+[0m* test_refused_projection_keeps_nine_records_and_masks_actions_without_owner_mutation
+* test_source_change_after_prepare_cancels_owner_plan_without_committing
+* test_consumed_consent_cannot_replay_after_guard_repairs_and_cancel_stays_available
+* test_default_context_behavior_and_immutable_configuration_remain_compatible
+* test_non_boolean_guard_results_fail_closed
+* test_configured_admission_target_freed_later_fails_closed
+* test_preparation_uses_one_authoritative_owner_inspection
+* test_authoritative_preparation_cannot_bypass_projected_action_policy
+* test_title_metadata_does_not_query_live_save_capability
+* test_load_delete_confirmations_do_not_require_save_capture
+* test_save_confirmation_still_requires_current_save_capability
+* test_quick_load_confirmation_skips_save_capability_and_keeps_admission
+* test_prepared_record_preserves_specialized_host_action_mask
+* test_pause_drawer_checks_permissions_per_projection_and_rechecks_before_preparing_actions
+[1m14/14 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                14
+Passing Tests        14
+Asserts             255
+Time               0.4s
+
+
+[32m---- All tests passed! ----
+[0m

@@ -1,0 +1,46 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-paired-save-drawer-RNTq/regression-data/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_save_manager_parse_cache.gd
+[0m* test_cold_and_warm_reads_share_the_strict_parse_and_preserve_types
+* test_metadata_reads_reuse_the_strictly_parsed_source
+* test_exact_text_changes_and_malformed_inputs_keep_strict_results
+* test_entry_eviction_utf8_budget_and_oversize_bypass
+* test_initialize_resets_cache_and_disabled_control_preserves_results
+* test_warm_inspection_does_not_accept_a_changed_external_target
+* test_warm_cache_keeps_storage_refusals_absence_and_schema_validation
+* test_warm_inspection_skips_participants_and_keeps_current_guard
+* test_slot_and_quick_writes_reuse_the_prepared_document_proof
+* test_document_text_validator_reuses_only_immutable_parsed_members
+* test_frozen_backup_write_validation_results_are_detached_and_refusals_are_not_memoized
+* test_backup_write_revalidates_changed_or_corrupt_promoted_bytes_and_preserves_custody
+* test_invalid_live_gameplay_refuses_preparation_and_preserves_the_prior_slot
+* test_backup_write_witness_is_detached_and_requires_each_new_exact_text_admission
+* test_backup_write_preserves_malformed_success_and_storage_refuses_before_mutation
+* test_backup_write_rechecks_exact_revision_after_validation_and_retry_starts_fresh
+* test_occupied_slot_display_survives_document_eviction_and_rechecks_current_bytes
+[1m17/17 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                17
+Passing Tests        17
+Asserts             509
+Time              2.739s
+
+
+[32m---- All tests passed! ----
+[0m
