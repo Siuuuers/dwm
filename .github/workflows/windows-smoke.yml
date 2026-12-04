@@ -1,27 +1,17 @@
-name: Windows script packaging comparison
+name: Windows release PCK script content audit
 on:
   push:
-    branches: [measure/windows-script-packaging]
+    branches: [measure/script-packaging-content-audit]
 permissions:
   actions: read
   contents: read
 jobs:
   title:
-    runs-on: windows-2022
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [engine, native]
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: true
-      - name: Prepare the disposable index for checkout cleanup
-        shell: pwsh
-        run: |
-          git update-index --force-remove -- .claude/skills/godot-prompter/1.10.0 .claude/skills/superpowers/6.1.1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -40,31 +30,14 @@ jobs:
           run-id: 47290915821
           name: windows-smoke-47290915821-1
           path: ${{ runner.temp }}/receipts/text
-      - name: Install Godot 4.6.3 standard
-        if: matrix.mode == 'engine'
+      - name: Extract and compare the three Windows packs
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          $archive = Join-Path $env:RUNNER_TEMP 'godot-4.6.3.zip'
-          Invoke-WebRequest -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_win64.exe.zip' -OutFile $archive
-          # SHA256 published with the official 4.6.3-stable release asset.
-          $expected = 'e39986a178d585ce7ac198fb8de6ea436366dc0cc00e594810c2e3e104c04b90'
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
-            throw 'Godot archive checksum mismatch.'
-          }
-          $editor = Join-Path $env:RUNNER_TEMP 'godot-4.6.3'
-          Expand-Archive -LiteralPath $archive -DestinationPath $editor
-          $console = Join-Path $editor 'Godot_v4.6.3-stable_win64_console.exe'
-          if (-not (Test-Path -LiteralPath $console)) { throw 'Godot console executable missing.' }
-          "GODOT_CONSOLE_PATH=$console" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          & $console --version
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Measure input handling and drawn title
-        shell: pwsh
-        run: ./tests/manual/startup-overlap-${{ matrix.mode }}.ps1
-      - name: Compare packaged scripts
-        if: matrix.mode == 'engine'
-        shell: pwsh
-        run: |
-          $work = Join-Path $env:RUNNER_TEMP 'matched-player'
-          python tests/manual/audit-script-format.py "$work/base/DWM.pck" "$work/tokens/DWM.pck" "$work/text/DWM.pck"
+          set -eu
+          for mode in base tokens text; do
+            archive=$(find "$RUNNER_TEMP/receipts/$mode" -name DWM-windows-x86_64-validation.zip)
+            expected=$(jq -r '.archive.sha256' "$(dirname "$archive")/validation.json")
+            echo "$expected  $archive" | sha256sum --check
+            unzip -p "$archive" DWM.pck > "$RUNNER_TEMP/$mode.pck"
+          done
+          python3 tests/manual/audit-script-format.py "$RUNNER_TEMP/base.pck" "$RUNNER_TEMP/tokens.pck" "$RUNNER_TEMP/text.pck"
