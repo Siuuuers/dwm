@@ -1,7 +1,7 @@
-name: Packaged Windows title timing
+name: Packaged Windows Settings timing
 on:
   push:
-    branches: [measure/packaged-large-title]
+    branches: [measure/packaged-large-settings]
 permissions:
   actions: read
   contents: read
