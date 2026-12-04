@@ -1,0 +1,36 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-checkpoint-reuse-7a9x/data-count-prototype/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/scene/test_scene_challenge_panel.gd
+[0m* test_benchmark_rendered_flag_toggle
+CHECK_COUNT {"flag":[[1,1845],[1,1427],[1,1119],[1,1208],[1,1063],[1,1216],[1,1246],[1,1293],[1,1295],[1,1347],[1,1212],[1,1546]],"flag_pixels":"56cc65c6ec17d3c27faba89bb26cd6b84436a1d66f09ad12d4733356d1412504","history":"b6b6934fc0daaa9991558982a8f0b4ca6cd4e685761b512c248149a9537d2379","index":0,"unflag":[[1,1115],[1,1070],[1,1217],[1,1214],[1,1051],[1,1281],[1,1089],[1,1663],[1,1490],[1,1283],[1,1307],[1,1470]],"unflag_pixels":"930f282b902b38fae7e78d8f98dc2a6459c6c4e9edebd0945590455ac3b72496"}
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts              87
+Time              2.822s
+
+
+Ran Tests matching "benchmark_rendered_flag_toggle"
+[32m---- All tests passed! ----
+[0m
