@@ -1,0 +1,68 @@
+diff --git a/autoload/GameState.gd b/autoload/GameState.gd
+index bab475c..9e38ed3 100644
+--- a/autoload/GameState.gd
++++ b/autoload/GameState.gd
+@@ -990,12 +990,12 @@ func validate_scene_snapshot_semantics(snapshot: Dictionary, bundle: Dictionary)
+ 	return _prepare_scene_snapshot_semantics(snapshot, bundle)
+ 
+ func _prepare_scene_snapshot_semantics(snapshot: Dictionary, bundle: Dictionary,
+-		_terminal_reading: Dictionary = {}) -> Dictionary:
++		validated_reading: Dictionary = {}) -> Dictionary:
+ 	var current := _NARRATIVE_VARIABLE_SCHEMA.validate_current_scene(snapshot.get("scene"), bundle)
+ 	if not current.ok: return current
+ 	var physical := _validate_scene_physical_record(snapshot)
+ 	if not physical.ok: return physical
+-	var frozen := _SCENE_FROZEN.validate(snapshot)
++	var frozen := _SCENE_FROZEN._validate_snapshot(snapshot, validated_reading)
+ 	if not frozen.get("ok", false): return frozen
+ 	return _validate_scene_passage_completion(snapshot, bundle)
+ 
+diff --git a/scripts/domain/run/RunSnapshotSchema.gd b/scripts/domain/run/RunSnapshotSchema.gd
+index 9bce29f..5449ee9 100644
+--- a/scripts/domain/run/RunSnapshotSchema.gd
++++ b/scripts/domain/run/RunSnapshotSchema.gd
+@@ -475,7 +475,13 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
+ 	phase_tick = SCENE_VALIDATION_TIMING.snapshot_phase(observation, "guard_prepare_us", phase_tick)
+ 	var semantic_owner: Object = _scene_authority
+ 	_scene_semantic_busy = true
+-	var semantic: Variant = semantic_owner.call("validate_scene_snapshot_semantics", candidate, installed_bundle)
++	var semantic: Variant
++	var authority_script := semantic_owner.get_script() as Script
++	if authority_script != null and authority_script.resource_path == "res://autoload/GameState.gd" \
++			and candidate.narrative_checkpoint.reading_session.schema_version == 7:
++		semantic = semantic_owner.call("_prepare_scene_snapshot_semantics", candidate, installed_bundle, reading.checkpoint)
++	else:
++		semantic = semantic_owner.call("validate_scene_snapshot_semantics", candidate, installed_bundle)
+ 	_scene_semantic_busy = false
+ 	phase_tick = SCENE_VALIDATION_TIMING.snapshot_phase(observation, "semantic_us", phase_tick)
+ 	SCENE_VALIDATION_TIMING.snapshot_phase(observation, "guard_verify_us", phase_tick)
+diff --git a/scripts/narrative/FrozenRunContext.gd b/scripts/narrative/FrozenRunContext.gd
+index 0848f17..04fb4d7 100644
+--- a/scripts/narrative/FrozenRunContext.gd
++++ b/scripts/narrative/FrozenRunContext.gd
+@@ -8,6 +8,9 @@ const SCENE_LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd
+ const SCENE_READING := preload("res://scripts/narrative/SoloReadingSession.gd")
+ 
+ static func validate(snapshot: Dictionary) -> Dictionary:
++	return _validate_snapshot(snapshot, {})
++
++static func _validate_snapshot(snapshot: Dictionary, validated_reading: Dictionary) -> Dictionary:
+ 	var checkpoint: Variant = snapshot.get("narrative_checkpoint")
+ 	if not checkpoint is Dictionary: return _fail(&"reading_session_invalid")
+ 	if not _exact(checkpoint, ["content_version", "entry_id", "frozen_context", "manifest_fingerprint",
+@@ -23,9 +26,12 @@ static func validate(snapshot: Dictionary) -> Dictionary:
+ 		var projected: Dictionary = SCENE_READING.player_checkpoint_view(checkpoint)
+ 		if not projected.ok: return projected
+ 		checkpoint = projected.value
+-	var expanded: Dictionary = SCENE_READING.expanded_checkpoint_view(checkpoint)
+-	if not expanded.ok: return expanded
+-	checkpoint = expanded.value
++	if validated_reading.is_empty():
++		var expanded: Dictionary = SCENE_READING.expanded_checkpoint_view(checkpoint)
++		if not expanded.ok: return expanded
++		checkpoint = expanded.value
++	else:
++		checkpoint = validated_reading
+ 	var scene := _validate_scene_envelope(checkpoint)
+ 	if not scene.ok: return scene
+ 	if snapshot.get("schema_version") != 9 or snapshot.get("route_id") != "scene" \

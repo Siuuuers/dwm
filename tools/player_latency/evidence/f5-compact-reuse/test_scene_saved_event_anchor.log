@@ -1,0 +1,44 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-expand-twice-gZqk/final/gut-4ydZ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_scene_saved_event_anchor.gd
+[0m* test_real_issuer_profile_reading_and_storage_pass_full_run_and_save_apis
+* test_selected_receipt_projection_is_owned_frozen_and_matches_fresh_validation
+* test_selected_receipt_refusal_order_keeps_input_and_issuer_checks
+* test_compact_admission_needs_no_historical_publication_callback
+* test_run9_validation_shares_current_scene_and_reading_and_rechecks_edits
+* test_compact_player_save_retains_current_caption_and_bounded_encounters
+* test_frozen_commands_are_authenticated_detached_and_rechecked_on_next_call
+* test_semantic_owner_does_not_reuse_another_issuers_frozen_proof
+* test_custom_semantic_authority_cannot_bypass_receipt_authentication
+* test_compact_position_refuses_incompatible_programme_and_corrupt_receipts
+* test_live_anchor_validation_still_refuses_an_unpublished_caption
+* test_other_occurrence_anchor_is_refused_by_authenticated_source_binding
+* test_warm_scene_splice_preserves_history_and_admits_exact_document_proofs
+* test_scene_splice_still_refuses_missing_or_substituted_history_proofs
+* test_restored_lifecycle_keeps_issued_continuation_sources_after_input_changes
+[1m15/15 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                15
+Passing Tests        15
+Asserts             146
+Time              0.623s
+
+
+[32m---- All tests passed! ----
+[0m

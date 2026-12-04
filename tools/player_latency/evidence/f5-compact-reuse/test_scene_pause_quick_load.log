@@ -1,0 +1,39 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-expand-twice-gZqk/final/gut-4ydZ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_scene_pause_quick_load.gd
+[0m* test_real_text_quick_load_retains_pending_identity_and_rejects_old_pause_completion
+WARNING: Localization missing for key 'witnessed.self_talk.name'
+     at: push_warning (core/variant/variant_utility.cpp:1034)
+     GDScript backtrace (most recent call first):
+         [0] _warn_once (res://autoload/LocalizationManager.gd:474)
+         [1] t (res://autoload/LocalizationManager.gd:224)
+         [2] _layout_self_talk (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:1654)
+         [3] configure_presentation (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:1099)
+         [4] _ready (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:161)
+         [5] _attach_layout (res://addons/dialogic/Modules/Style/subsystem_styles.gd:150)
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts              74
+Time              1.179s
+
+
+[32m---- All tests passed! ----
+[0m

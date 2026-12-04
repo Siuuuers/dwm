@@ -1,0 +1,47 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-expand-twice-gZqk/final/gut-4ydZ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_scene_content_recovery.gd
+[0m* test_wording_and_insertion_keep_saved_moment_and_only_encountered_history
+* test_compact_completion_projection_preserves_position_and_detaches_history
+* test_deleted_saved_line_resumes_at_reached_checkpoint_without_mutating_save
+* test_deleted_contact_anchor_restores_current_day_opening_and_leaves_contact
+* test_recovered_line_keeps_an_unstarted_challenge_only_at_its_current_cue
+* test_file_only_wording_edit_preserves_id_and_uses_current_text
+* test_file_only_deleted_saved_line_reports_missing_position
+* test_file_only_unregistered_next_line_preserves_the_saved_frontier
+* test_file_only_append_after_completed_caption_keeps_its_id
+* test_file_only_insert_before_held_control_preserves_control_when_authored_predecessor_remains
+* test_nonplayable_held_control_resumes_same_caption_after_content_update
+* test_player_format_requires_supported_schema_and_progress
+* test_sections_roll_and_deleted_history_does_not_backfill_or_change_registration
+* test_day_start_retains_previous_two_sections_and_progress_day_never_rewinds
+* test_normalization_rejects_source_corruption_before_current_or_stale_rebinding
+* test_normalization_keeps_encountered_previous_day_sections
+* test_ordinary_lower_day_admission_does_not_rotate_high_water_history
+* test_wording_change_does_not_require_a_day_route_map
+[1m18/18 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                18
+Passing Tests        18
+Asserts             340
+Time              1.006s
+
+
+[32m---- All tests passed! ----
+[0m

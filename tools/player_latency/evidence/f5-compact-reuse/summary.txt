@@ -1,0 +1,47 @@
+1 duplicate expansion (eight saves) median µs 478.5
+1 dispatch ms, individual launch medians [[27.76, 25.89, 26.07], [31.64, 27.99, 27.69]] aggregate [26.07, 27.99] faster pairs 0
+1 draw ms, individual launch medians [[60.12, 58.55, 56.13], [62.88, 60.31, 59.66]] aggregate [58.55, 60.31] faster pairs 0
+Nested median microseconds per F5 save, baseline then trial
+1 build 4156.0 2942.5
+1 output 3279.5 2135.5
+1 semantic_authority 1131.5 536.5
+1 reading_validation 909.0 680.0
+1 output_primitives 306.0 171.0
+1 normalize_again 92.5 97.0
+1 contacts 94.5 104.0
+1 audio 74.0 72.0
+1 scene 54.0 46.5
+1 lifecycle 42.5 41.0
+1 restore_board 64.5 53.0
+1 consequence 29.0 28.5
+1 gameplay 66.5 74.0
+1 binding 2.0 2.0
+7 duplicate expansion (eight saves) median µs 585.0
+7 dispatch ms, individual launch medians [[41.75, 42.87, 36.56], [34.56, 43.33, 33.48]] aggregate [41.75, 34.56] faster pairs 2
+7 draw ms, individual launch medians [[79.94, 77.58, 73.7], [69.39, 87.2, 64.5]] aggregate [77.58, 69.39] faster pairs 2
+Nested median microseconds per F5 save, baseline then trial
+7 build 3830.0 3197.0
+7 output 2596.0 2284.0
+7 semantic_authority 1085.5 577.5
+7 reading_validation 666.5 780.0
+7 output_primitives 214.5 238.0
+7 normalize_again 119.5 124.0
+7 contacts 80.5 85.0
+7 audio 71.5 74.0
+7 scene 36.0 40.0
+7 lifecycle 34.0 39.5
+7 restore_board 52.5 52.0
+7 consequence 23.5 29.0
+7 gameplay 84.5 96.0
+7 binding 7.0 10.0
+Four corresponding Day 7 documents match apart from saved_time.
+compact 44 results match, including 43 rejections
+base-1.log compact 2409.88 µs
+base-2.log compact 2316.62 µs
+trial-1.log compact 1833.67 µs
+trial-2.log compact 2063.08 µs
+expanded 42 results match, including 40 rejections
+base-1.log expanded 2375.21 µs
+base-2.log expanded 2250.04 µs
+trial-1.log expanded 2575.46 µs
+trial-2.log expanded 2503.46 µs

@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+SAVE {"accessible":"Saved","bytes":4795,"day":1,"dispatch":33739,"draw":64330,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day1.one","selected":"slot:1","status":"Saved","trial":0}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":0}
+SAVE {"accessible":"Saved","bytes":4795,"day":1,"dispatch":35685,"draw":71602,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day1.one","selected":"slot:1","status":"Saved","trial":1}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":1}
+SAVE {"accessible":"Saved","bytes":4795,"day":1,"dispatch":29535,"draw":61424,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day1.one","selected":"slot:1","status":"Saved","trial":2}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":2}
+SAVE {"accessible":"Saved","bytes":4795,"day":1,"dispatch":27362,"draw":58135,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day1.one","selected":"slot:1","status":"Saved","trial":3}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":3}

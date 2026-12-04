@@ -1,0 +1,45 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-expand-twice-gZqk/final/gut-4ydZ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_scene_day_reading.gd
+[0m* test_simulated_configuration_reentrancy_refuses_nested_owners_and_releases_refusal_guard
+* test_simulated_checkpoint_authority_binds_private_candidate_and_call_phase
+* test_simulated_staging_requires_exact_candidate_and_confirmation_then_installs_once
+* test_simulated_wrong_acknowledgement_and_uncertainty_keep_fatal_custody
+* test_simulated_confirmed_save_then_native_failure_never_retries_adoption
+* test_synchronous_restore_then_native_failure_retains_committed_target_without_adoption
+* test_selected_registration_rejects_late_or_changed_configuration
+* test_reentry_loop_snapshot_restores_current_publication_and_history_sections
+* test_fully_witnessed_next_stops_at_revisited_backward_caption
+* test_next_planning_is_detached_and_stops_at_registered_control
+* test_scene_operation_validates_the_opposite_position_for_both_phases
+* test_scene_validation_leaves_live_ledger_and_restore_installs_detached_selected_endpoint
+* test_scene_shape_rechecks_frames_and_keeps_source_suffix_publications_unique
+* test_forged_path_and_historical_frame_refuse_without_installation
+* test_compact_position_does_not_supply_its_own_run_admission
+* test_actual_dialogic_resource_compiles_to_registered_finite_programmes
+[1m16/16 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                16
+Passing Tests        16
+Asserts             280
+Time              0.488s
+
+
+[32m---- All tests passed! ----
+[0m
