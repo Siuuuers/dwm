@@ -68,7 +68,6 @@ static func validate(cell: Dictionary) -> bool:
 		if typeof(cell[key]) != TYPE_BOOL: return false
 	if typeof(cell.actions) != TYPE_ARRAY or cell.pressable != not cell.actions.is_empty(): return false
 	if cell.actions.size() > 2: return false
-	# The exact action sequences below also enforce membership, order and uniqueness.
 	for action: Variant in cell.actions:
 		if typeof(action) != TYPE_STRING: return false
 	if cell.pressable and not cell.inspectable: return false
