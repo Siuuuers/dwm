@@ -27,8 +27,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47388255651
-          name: windows-smoke-47388255651-1
+          run-id: 47406336436
+          name: windows-smoke-47406336436-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
