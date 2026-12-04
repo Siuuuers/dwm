@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/settings-history-reload]
+    branches: [measure/day7-profile-phase]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / Day 7 profile reload
+    name: Windows / Day 7 decoder timing
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -60,19 +60,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 
-      - name: Measure Settings with verified profile reloads
+      - name: Trace profile decoding through the restored Day 7 caption
         run: |
           $game=$env:GITHUB_WORKSPACE
           & $env:GODOT_CONSOLE_PATH --headless --path $game --import > "$env:RUNNER_TEMP/import.log" 2>&1
           if ($LASTEXITCODE) { Get-Content "$env:RUNNER_TEMP/import.log" -Tail 50; exit 1 }
 
           foreach ($trial in '1-base','2-candidate','3-candidate','4-base','5-candidate','6-base','7-base','8-candidate') {
-            git restore -- scripts/profile/ProfileFile.gd tests/unit/test_profile_file.gd
+            git restore -- scripts/profile/ProfileFile.gd tests/unit/test_profile_file.gd tests/manual/measure_history_decoder_journey.gd
             if ($LASTEXITCODE) { exit 1 }
             if ($trial.EndsWith('candidate')) {
               git apply tests/manual/decode.patch
               if ($LASTEXITCODE) { exit 1 }
             }
+            python tests/manual/instrument.py $game
+            if ($LASTEXITCODE) { exit 1 }
             $env:APPDATA=Join-Path $env:RUNNER_TEMP "$trial/appdata"
             $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP "$trial/localappdata"
             $env:DWM_TEST_ROOT=Join-Path $game ".godot/phase2r_tests/journey-$trial"
@@ -83,6 +85,6 @@ jobs:
             Write-Output "JOURNEY_TRIAL day7-$trial"
             & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/measure_history_decoder_journey.gd' '-gexit' '-glog=1' > $log 2>&1
             if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern 'All tests passed!' -Quiet)) { Get-Content $log -Tail 90; exit 1 }
-            Get-Content $log | Select-String -Pattern '^(PLAYER_LATENCY |CAPTION_SHA )' | ForEach-Object { $_.Line }
+            Get-Content $log | Select-String -Pattern '^(PLAYER_LATENCY |CAPTION_SHA |DECODE_TRACE )' | ForEach-Object { $_.Line }
             Write-Output 'JOURNEY_PASS'
           }
