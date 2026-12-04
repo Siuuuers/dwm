@@ -1,5 +1,12 @@
 extends SceneTree
 
+const EXPECTED := {
+    "line.Day1.002": "“The tables by the door are in a draught,” she says. “You always complain about your throat when you sit under the vent.”",
+    "line.Day1.003": "“And the window light happens to be behind your chair.”",
+    "line.Day1.004": "“Someone had to face the glare.”",
+    "line.Day1.005": "She holds her phone out at arm's length, then lowers it half an inch without taking the shot."
+}
+
 var watch_frames := false
 var last_frame_us := 0
 var frame_gaps: Array[int] = []
@@ -76,7 +83,6 @@ func run() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var prior: String = bridge._runtime_adapter.current_line_id()
-		var old_text: String = caption.caption_text.get_parsed_text()
 		var expected := "line.Day1.%03d" % (trial+2)
 		var start := Time.get_ticks_usec()
 		for pressed: bool in [true,false]:
@@ -90,15 +96,18 @@ func run() -> void:
 		while true:
 			await RenderingServer.frame_post_draw
 			frames+=1
-			if bridge._runtime_adapter.current_line_id()==expected and caption.caption_text.is_visible_in_tree() and caption.caption_text.get_parsed_text()!=old_text and caption.caption_text.visible_characters!=0: break
+			if bridge._runtime_adapter.current_line_id()==expected and caption.caption_text.is_visible_in_tree() and caption.caption_text.get_parsed_text()==EXPECTED[expected] and caption.caption_text.visible_characters!=0: break
 			if Time.get_ticks_usec()-start>8000000:print("ADVANCE_TIMEOUT ",prior," ",bridge._runtime_adapter.current_line_id()," ",caption.caption_text.get_parsed_text());quit(32);return
 		var drawn := Time.get_ticks_usec()
+		var first_chars: int=caption.caption_text.visible_characters
 		while caption.caption_text.revealing:await RenderingServer.frame_post_draw
 		var complete := Time.get_ticks_usec()
+		while not bridge._runtime_adapter.is_current_line_complete() or not bridge.is_current_line_presentation_acknowledged() or inputs.is_input_blocked(): await process_frame
+		var next_ready := Time.get_ticks_usec()
 		var controls: Array=[]
 		for name in ["History","Save","Load","Skip","Auto","Next","Settings"]:
 			var button: Button=caption.transport_rail.get_node(name)
 			controls.append([button.accessibility_name,button.disabled,button.focus_mode])
 		var node=root.gui_get_focus_owner()
-		print("ADVANCE ",JSON.stringify({"trial":trial,"from":prior,"line":expected,"text":caption.caption_text.get_parsed_text().sha256_text(),"dispatch":dispatched-start,"draw":drawn-start,"complete":complete-start,"frames":frames,"controls":controls,"focus":str(node.name) if node else "", "revealing":caption.caption_text.revealing}))
+		print("ADVANCE ",JSON.stringify({"trial":trial,"from":prior,"line":expected,"text":caption.caption_text.get_parsed_text().sha256_text(),"dispatch":dispatched-start,"draw":drawn-start,"ready":next_ready-start,"complete":complete-start,"first_characters":first_chars,"frames":frames,"controls":controls,"focus":str(node.name) if node else "", "revealing":caption.caption_text.revealing}))
 	await boot.request_quit()
