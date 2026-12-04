@@ -1,0 +1,9 @@
+action,phase,baseline_ms,draft_ms,baseline_over_draft
+first_open,dispatch,372.369,281.808,1.321
+first_open,first_post_draw,401.546,306.719,1.309
+first_read,dispatch,654.659,280.984,2.33
+first_read,first_post_draw,682.974,314.983,2.168
+reply,dispatch,175.747,42.47,4.138
+reply,first_post_draw,845.491,383.329,2.206
+reply,pending_draw_callback,182.579,47.493,3.844
+reply,adoption_observed,845.577,383.447,2.205
