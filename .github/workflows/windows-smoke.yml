@@ -1,7 +1,7 @@
-name: Packaged Windows issuer checkpoint load
+name: Packaged Windows login timing control
 on:
   push:
-    branches: [measure/issuer-packaged-load]
+    branches: [measure/packaged-login-wait]
 permissions:
   actions: read
   contents: read

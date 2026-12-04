@@ -120,8 +120,9 @@ function Wait-Unique([scriptblock]$find) {
 }
 $expectedCaption = "Hold the door shut and give her the truth she's been trying to tear out of me all week."
 foreach ($pair in 0..6) {
-    $versions=if ($pair % 2 -eq 0) { 'draft','base' } else { 'base','draft' }
-    foreach ($version in $versions) {
+    $conditions=if ($pair % 2 -eq 0) { 'early','delayed' } else { 'delayed','early' }
+    foreach ($condition in $conditions) {
+        $version='base'
         $active = Join-Path $work 'active'
         Move-Item (Join-Path $work $version) $active
         $player = Join-Path $work 'player'
@@ -164,6 +165,7 @@ foreach ($pair in 0..6) {
             if ($observed -le 0) { throw 'New Acc never became actionable' }
             $window=[Windows.Automation.AutomationElement]::FromHandle($child.MainWindowHandle)
             $login=Wait-Unique { Actions $window 'Log in' }
+            if ($condition -eq 'delayed') { Start-Sleep -Milliseconds 6000 }
             $watch=[Diagnostics.Stopwatch]::StartNew()
             Invoke-UI $login 'Log in'
             $null=Wait-Unique { Nodes $window | Where-Object { (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.Name -cmatch '^Slot 1, ' } }
@@ -190,12 +192,12 @@ foreach ($pair in 0..6) {
             foreach ($f in 'saves/slot_1.json') {
                 if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) { throw "Saved state differs: $f" }
             }
-            Write-Output ('RESTORED ' + (@{pair=$pair;version=$version;title_ms=$observed;menu_ms=$menuMs;restore_ms=$restoreMs;confirmed=$confirmed;profile=(Get-FileHash "$dir/profile.json").Hash;issuer=(Get-FileHash "$dir/desktop-issuer-root.json").Hash;clean_exit=$true;save_match=$true} | ConvertTo-Json -Compress))
+            Write-Output ('RESTORED ' + (@{pair=$pair;condition=$condition;version=$version;title_ms=$observed;menu_ms=$menuMs;restore_ms=$restoreMs;confirmed=$confirmed;profile=(Get-FileHash "$dir/profile.json").Hash;issuer=(Get-FileHash "$dir/desktop-issuer-root.json").Hash;clean_exit=$true;save_match=$true} | ConvertTo-Json -Compress))
         } finally {
             if (-not $child.HasExited) { $child.Kill($true); $child.WaitForExit() }
             $child.Dispose()
         }
-        Move-Item $player (Join-Path $work "player-$pair-$version")
+        Move-Item $player (Join-Path $work "player-$pair-$condition")
         Move-Item $active (Join-Path $work $version)
     }
 }
