@@ -93,3 +93,16 @@ Paired first-open differences for the three-build series are in paired-results.j
 ## Review decision
 
 Assigning text after mounting lowered the first English Day 7 median in both Linux series and on both Windows runners. Relative to the two-draft control, it won 10 of 12 Linux blocks and 8 of 12 Windows blocks. The observed bilingual changes varied across series. The content-height change had mixed Linux timings and remains experimental. The text-order change is proposed as a one-line draft stacked on #706. The release comparisons also include #705. The repeated-open figures include the two earlier drafts' improvements.
+
+## Draft #707 directly against its parent
+
+Draft head baad12d5 and its parent 366cd218 were compared in six alternating Linux pairs per Day 7 route. Both builds in this series exclude #705. All 96 drawn opens matched within each route. The head passed the two focused suites (17 tests and 5,294 assertions) and its own seven-day replay (868 matching actions and 3,456 assertions). GitHub reported 73 successful checks and 11 skipped.
+
+| Route | Open | #706 | #707 | Faster pairs |
+|---|---|---:|---:|---:|
+| en | first | 222.36 ms | 159.41 ms | 5/6 |
+| en | repeat | 54.73 ms | 48.43 ms | 5/6 |
+| dual | first | 307.26 ms | 291.58 ms | 3/6 |
+| dual | repeat | 61.01 ms | 59.21 ms | 5/6 |
+
+[Draft PR #707](https://github.com/Siuuuers/dwm/pull/707)

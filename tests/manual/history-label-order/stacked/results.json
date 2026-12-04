@@ -1,0 +1,130 @@
+[
+  {
+    "language": "en",
+    "metric": "open_ms",
+    "opening": "first",
+    "joint_ms": 222.363,
+    "experiment_ms": 159.41,
+    "wins": 5,
+    "paired_ms": [
+      -90.665,
+      9.993,
+      -91.828,
+      -37.842,
+      -74.828,
+      -68.464
+    ]
+  },
+  {
+    "language": "en",
+    "metric": "open_ms",
+    "opening": "repeat",
+    "joint_ms": 54.7265,
+    "experiment_ms": 48.429500000000004,
+    "wins": 5,
+    "paired_ms": [
+      -11.193,
+      -15.097,
+      3.674,
+      -4.978,
+      -11.3,
+      -24.496
+    ]
+  },
+  {
+    "language": "en",
+    "metric": "dispatch_ms",
+    "opening": "first",
+    "joint_ms": 177.947,
+    "experiment_ms": 119.5595,
+    "wins": 5,
+    "paired_ms": [
+      -88.227,
+      16.116,
+      -91.715,
+      -34.727,
+      -74.444,
+      -21.781
+    ]
+  },
+  {
+    "language": "en",
+    "metric": "dispatch_ms",
+    "opening": "repeat",
+    "joint_ms": 19.0285,
+    "experiment_ms": 17.3575,
+    "wins": 6,
+    "paired_ms": [
+      -2.413,
+      -7.265,
+      -0.958,
+      -0.709,
+      -0.486,
+      -1.395
+    ]
+  },
+  {
+    "language": "dual",
+    "metric": "open_ms",
+    "opening": "first",
+    "joint_ms": 307.26,
+    "experiment_ms": 291.57849999999996,
+    "wins": 3,
+    "paired_ms": [
+      93.647,
+      -46.303,
+      48.72,
+      162.944,
+      -162.255,
+      -5.432
+    ]
+  },
+  {
+    "language": "dual",
+    "metric": "open_ms",
+    "opening": "repeat",
+    "joint_ms": 61.013999999999996,
+    "experiment_ms": 59.212500000000006,
+    "wins": 5,
+    "paired_ms": [
+      -0.788,
+      -3.815,
+      -4.021,
+      1.951,
+      -7.662,
+      -11.174
+    ]
+  },
+  {
+    "language": "dual",
+    "metric": "dispatch_ms",
+    "opening": "first",
+    "joint_ms": 245.64800000000002,
+    "experiment_ms": 231.1085,
+    "wins": 3,
+    "paired_ms": [
+      80.514,
+      -37.263,
+      22.638,
+      142.505,
+      -137.87,
+      -1.571
+    ]
+  },
+  {
+    "language": "dual",
+    "metric": "dispatch_ms",
+    "opening": "repeat",
+    "joint_ms": 27.9085,
+    "experiment_ms": 24.0335,
+    "wins": 4,
+    "paired_ms": [
+      -2.882,
+      -2.468,
+      6.34,
+      1.025,
+      -9.466,
+      -2.081
+    ]
+  }
+]
