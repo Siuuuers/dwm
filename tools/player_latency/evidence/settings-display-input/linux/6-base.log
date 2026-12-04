@@ -1,0 +1,44 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.71QKXvGCei/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/manual/probe_window_input.gd
+[0m* test_confirm_display_option
+DISPLAY_WORKLOAD Linux ["1280x720", "1600x900"]
+DISPLAY_INPUT {"cycle":0,"dispatch_us":45225,"draw_us":70277,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1600, 900)","target":"1600x900"}
+DISPLAY_INPUT {"cycle":0,"dispatch_us":74418,"draw_us":94098,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1280, 720)","target":"1280x720"}
+DISPLAY_INPUT {"cycle":0,"dispatch_us":66719,"draw_us":99838,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1600, 900)","target":"borderless"}
+DISPLAY_INPUT {"cycle":0,"dispatch_us":48198,"draw_us":65888,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1280, 720)","target":"windowed"}
+DISPLAY_INPUT {"cycle":1,"dispatch_us":45319,"draw_us":71107,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1600, 900)","target":"1600x900"}
+DISPLAY_INPUT {"cycle":1,"dispatch_us":62022,"draw_us":82732,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1280, 720)","target":"1280x720"}
+DISPLAY_INPUT {"cycle":1,"dispatch_us":50697,"draw_us":69061,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1600, 900)","target":"borderless"}
+DISPLAY_INPUT {"cycle":1,"dispatch_us":45510,"draw_us":64881,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1280, 720)","target":"windowed"}
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts             106
+Time              2.216s
+
+
+Ran Tests matching "test_confirm_display_option"
+[32m---- All tests passed! ----
+[0m

@@ -1,0 +1,52 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.ecPxO20DQy/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/manual/probe_window_input.gd
+[0m* test_confirm_display_option
+DISPLAY_WORKLOAD Linux ["1280x720", "1600x900"]
+DISPLAY_FOCUS 1600x900 none
+DISPLAY_INPUT {"cycle":0,"dispatch_us":13804,"draw_us":33179,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1600, 900)","target":"1600x900"}
+DISPLAY_FOCUS 1280x720 none
+DISPLAY_INPUT {"cycle":0,"dispatch_us":16996,"draw_us":48295,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1280, 720)","target":"1280x720"}
+DISPLAY_FOCUS borderless none
+DISPLAY_INPUT {"cycle":0,"dispatch_us":16301,"draw_us":34596,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1600, 900)","target":"borderless"}
+DISPLAY_FOCUS windowed none
+DISPLAY_INPUT {"cycle":0,"dispatch_us":12178,"draw_us":35093,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1280, 720)","target":"windowed"}
+DISPLAY_FOCUS 1600x900 none
+DISPLAY_INPUT {"cycle":1,"dispatch_us":12199,"draw_us":33972,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1600, 900)","target":"1600x900"}
+DISPLAY_FOCUS 1280x720 none
+DISPLAY_INPUT {"cycle":1,"dispatch_us":11242,"draw_us":30863,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1280, 720)","target":"1280x720"}
+DISPLAY_FOCUS borderless none
+DISPLAY_INPUT {"cycle":1,"dispatch_us":14085,"draw_us":33396,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1600, 900)","target":"borderless"}
+DISPLAY_FOCUS windowed none
+DISPLAY_INPUT {"cycle":1,"dispatch_us":14805,"draw_us":35590,"drawn_size":"(1280, 720)","frames":1,"output_size":"(1280, 720)","target":"windowed"}
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts              98
+Time              1.721s
+
+
+Ran Tests matching "test_confirm_display_option"
+[32m---- All tests passed! ----
+[0m

@@ -1,0 +1,91 @@
+name: Focused Windows release smoke
+
+on:
+  push:
+    branches: [measure/windows-settings-keyboard]
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-smoke:
+    name: Windows / Settings keyboard confirmation
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Defer credential removal until the post-job cleanup, after the
+          # malformed gitlinks are removed from this disposable runner's index.
+          persist-credentials: true
+          fetch-depth: 10
+      - name: Prepare disposable checkout for credential cleanup
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # These legacy tooling gitlinks have no .gitmodules URLs. Git's
+          # submodule foreach reads the index even with sparse checkout.
+          # The source commit and working files remain unchanged.
+          git update-index --force-remove -- .claude/skills/godot-prompter/1.10.0 .claude/skills/superpowers/6.1.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git submodule foreach --recursive 'true'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Parse gameplay harness
+        run: |
+          $tokens = $null
+          $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $env:GITHUB_WORKSPACE 'tools/testing/Invoke-ExportedGameplay.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { throw ($errors | Out-String) }
+      - name: Install Godot 4.6.3 standard
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'godot-4.6.3.zip'
+          Invoke-WebRequest -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_win64.exe.zip' -OutFile $archive
+          # SHA256 published with the official 4.6.3-stable release asset.
+          $expected = 'e39986a178d585ce7ac198fb8de6ea436366dc0cc00e594810c2e3e104c04b90'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
+            throw 'Godot archive checksum mismatch.'
+          }
+          $editor = Join-Path $env:RUNNER_TEMP 'godot-4.6.3'
+          Expand-Archive -LiteralPath $archive -DestinationPath $editor
+          $console = Join-Path $editor 'Godot_v4.6.3-stable_win64_console.exe'
+          if (-not (Test-Path -LiteralPath $console)) { throw 'Godot console executable missing.' }
+          "GODOT_CONSOLE_PATH=$console" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & $console --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Import both game revisions
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP 'baseline-game'
+          git worktree add --detach $base 86604a57
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item tests/manual/probe_window_input.gd "$base/tests/manual/"
+          foreach ($game in $base,$env:GITHUB_WORKSPACE) {
+            $env:APPDATA = Join-Path $game '.godot/import-user/appdata'
+            $env:LOCALAPPDATA = Join-Path $game '.godot/import-user/localappdata'
+            $env:DWM_TEST_ROOT = Join-Path $game '.godot/phase2r_tests/import-user'
+            New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
+            & $env:GODOT_CONSOLE_PATH --headless --path $game --import
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            git -C $game restore -- project.godot
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Time keyboard-confirmed display switches
+        timeout-minutes: 15
+        run: |
+          foreach ($trial in '1-base','2-draft','3-draft','4-base','5-draft','6-base','7-base','8-draft') {
+            $game = $env:GITHUB_WORKSPACE
+            if ($trial.EndsWith('base')) { $game = Join-Path $env:RUNNER_TEMP 'baseline-game' }
+            $env:DWM_TEST_ROOT = Join-Path $game ".godot/phase2r_tests/$trial"
+            $env:APPDATA = Join-Path $env:DWM_TEST_ROOT 'appdata'
+            $env:LOCALAPPDATA = Join-Path $env:DWM_TEST_ROOT 'localappdata'
+            New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
+            Write-Output "DISPLAY_TRIAL $trial"
+            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/probe_window_input.gd' -gunit_test_name=test_confirm_display_option -gexit -glog=1
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
