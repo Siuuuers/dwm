@@ -1,0 +1,13 @@
+base six launch medians (dispatch, after dispatch to pre-draw, pre- to post-draw, total ms) [33.05, 6.48, 32.66, 73.56]
+both six launch medians (dispatch, after dispatch to pre-draw, pre- to post-draw, total ms) [33.39, 2.23, 37.77, 71.6]
+base diagnostic medians (command, presentation, validation, layout, worksheet ms, cell draws) [15.41, 14.71, 3.67, 3.44, 6.77, 484]
+both diagnostic medians (command, presentation, validation, layout, worksheet ms, cell draws) [14.71, 13.71, 3.59, 3.23, 6.18, 24]
+paired trial: combined minus baseline ms [-2.52, -4.17, 0.03, -6.65]
+paired trial: combined minus baseline ms [4.77, -3.9, 1.52, 2.39]
+paired trial: combined minus baseline ms [-7.7, -5.61, 6.27, -7.04]
+paired trial: combined minus baseline ms [11.62, -4.01, 92.23, 99.84]
+paired trial: combined minus baseline ms [6.28, -3.92, 5.62, 7.98]
+paired trial: combined minus baseline ms [-0.37, -4.22, 1.86, -2.73]
+combined faster in N of 6 pairs [3, 6, 0, 3]
+Verified each first-reveal outcome, subsequent eight flags/unflags, held and restored caption, and original slot bytes across all 18 processes.
+Visible panel pixel hash and all 484 cell accessibility names and descriptions matched across diagnostic runs. [['[P: (352, 8), S: (760, 642)]', '532072bcf2d5d40ed7d782a0e6ad6d737a992d31874907e81d6be196ed31776a'], '337a4430e3ee827d28b5f4a1af7f3c179a8160cdd7633dc60fc67753c4af85ef']

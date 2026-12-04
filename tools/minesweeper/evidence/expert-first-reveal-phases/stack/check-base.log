@@ -1,0 +1,408 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/expert-reveal-phases-GIl2/stack/reg-SIf1/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_minesweeper_cell.gd
+[0m* test_fixed_geometry_and_inert_grid_owned_input
+* test_exact_public_shape_and_contradictions_refuse_atomically
+* test_closed_visible_alphabet_accepts_lawful_forms
+* test_contact_gates_and_press_supersedes_hover
+* test_palette_roles_and_invalid_configuration_are_atomic
+* test_accessibility_exposes_only_current_public_mark_and_number
+* test_provisional_glyph_geometry_uses_whole_native_pixels_inside_aperture
+[1m7/7 passed.
+[0m[4m
+
+res://tests/unit/test_deterministic_rng32.gd
+[0m* test_seed_rejects_blank_stream_id
+* test_calls_before_seed_reject_not_seeded
+* test_first_32_words_zero_normalized_nonce
+* test_first_32_words_ascii_nonce
+* test_first_32_words_unicode_nonce
+* test_zero_state_replacement_direct
+* test_zero_state_replacement_word_stream
+* test_seed_word_from_hex8_parses_nonzero_hex_without_replacement
+* test_domain_separation_produces_distinct_first_words
+* test_advancing_one_stream_leaves_the_others_captured_bytes_unchanged
+* test_reduced_8bit_sampler_is_exactly_equal_frequency
+* test_sample_bounded_matches_reference_stream_bound_5
+* test_sample_bounded_matches_reference_stream_bound_7
+* test_sample_bounded_rejects_non_positive_bounds
+* test_sample_bounded_never_uses_engine_rng
+* test_capture_returns_exact_five_member_shape
+* test_prepare_restore_round_trips_exactly
+* test_prepare_restore_rejects_a_state_under_another_stream_id_even_with_matching_numeric_state
+* test_prepare_restore_rejects_a_state_under_another_nonce
+* test_prepare_restore_rejects_wrong_algorithm
+* test_prepare_restore_rejects_malformed_shape
+* test_seeding_twice_with_the_same_identity_is_fully_deterministic
+[1m22/22 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_panel.gd
+[0m* test_dock_mode_and_real_f_shortcut_share_selection_without_board_commands
+* test_switchable_information_preserves_board_mode_cell_scroll_and_facts
+[33m    60 Orphans[0m
+[33m        * [@Control@725:<Control#286068314421>(MinesweeperInformationSheet.gd)] + 9
+        * [@Control@735:<Control#426107736406>(MinesweeperInformationSheet.gd)] + 15
+        * [@Control@751:<Control#566583366023>(MinesweeperInformationSheet.gd)] + 9
+        * [@Control@752:<Control#567338340766>] + 8
+        * [@Control@761:<Control#568244310474>] + 14[0m
+* test_invalid_composite_preserves_facts_blocks_input_and_refresh_recovers
+* test_same_size_dispatch_refreshes_public_facts_without_replacing_cells
+* test_all_locale_scale_and_target_tuples_close_fixed_body_without_shrinking_fonts
+[33m    145 Orphans[0m
+[33m        * [@Button@1294:<Button#830153427644>(MinesweeperActionButton.gd)]
+        * [@Button@1097:<Button#801430833885>(MinesweeperActionButton.gd)]
+        * [@Button@1101:<Button#802034813690>(MinesweeperActionButton.gd)]
+        * [@Button@1099:<Button#801732823827>(MinesweeperActionButton.gd)]
+        * [@Button@1754:<Button#928719571794>(MinesweeperActionButton.gd)]
+        * [@Button@1750:<Button#927914265427>(MinesweeperActionButton.gd)]
+        * [@Button@1753:<Button#928568576862>(MinesweeperActionButton.gd)]
+        * [@Button@1293:<Button#830002432919>(MinesweeperActionButton.gd)]
+        * [VerticalRail:<Control#849682107300>(MinesweeperScrollRail.gd)]
+        * [@Button@1221:<Button#814651280306>(MinesweeperActionButton.gd)]
+        * [@Button@1751:<Button#928065260486>(MinesweeperActionButton.gd)]
+        * [@Button@1100:<Button#801883819011>(MinesweeperActionButton.gd)]
+        * [@Button@1127:<Button#805373479947>(MinesweeperActionButton.gd)]
+        * [@Button@1260:<Button#822771453007>(MinesweeperActionButton.gd)]
+        * [@Button@1261:<Button#822922447959>(MinesweeperActionButton.gd)]
+        * [@Button@1227:<Button#815775353954>(MinesweeperActionButton.gd)]
+        * [@Button@1228:<Button#815926348907>(MinesweeperActionButton.gd)]
+        * [@Button@1254:<Button#821647379575>(MinesweeperActionButton.gd)]
+        * [@Button@1326:<Button#837065641091>(MinesweeperActionButton.gd)]
+        * [@Button@1327:<Button#837216636036>(MinesweeperActionButton.gd)]
+        * [@Button@1225:<Button#815473364104>(MinesweeperActionButton.gd)]
+        * [@Button@1223:<Button#814953270427>(MinesweeperActionButton.gd)]
+        * [@Button@1257:<Button#822318468257>(MinesweeperActionButton.gd)]
+        * [@Button@1222:<Button#814802275508>(MinesweeperActionButton.gd)]
+        * [@Button@1226:<Button#815624359094>(MinesweeperActionButton.gd)]
+        * [@Button@1287:<Button#828878359744>(MinesweeperActionButton.gd)]
+        * [@Button@1359:<Button#843977854150>(MinesweeperActionButton.gd)]
+        * [@Button@1360:<Button#844128849099>(MinesweeperActionButton.gd)]
+        * [@Button@1258:<Button#822469463252>(MinesweeperActionButton.gd)]
+        * [@Button@1256:<Button#821949369572>(MinesweeperActionButton.gd)]
+        * [@Button@1290:<Button#829549448426>(MinesweeperActionButton.gd)]
+        * [@Button@1255:<Button#821798374653>(MinesweeperActionButton.gd)]
+        * [@Button@1259:<Button#822620458239>(MinesweeperActionButton.gd)]
+        * [@Button@1320:<Button#835941567757>(MinesweeperActionButton.gd)]
+        * [@Button@1392:<Button#850906844433>(MinesweeperActionButton.gd)]
+        * [@Button@1393:<Button#851057839384>(MinesweeperActionButton.gd)]
+        * [@Button@1291:<Button#829700443422>(MinesweeperActionButton.gd)]
+        * [@Button@1289:<Button#829180349742>(MinesweeperActionButton.gd)]
+        * [@Button@1323:<Button#836612656439>(MinesweeperActionButton.gd)]
+        * [@Button@1288:<Button#829029354826>(MinesweeperActionButton.gd)]
+        * [@Button@1292:<Button#829851438412>(MinesweeperActionButton.gd)]
+        * [@Button@1353:<Button#842887335254>(MinesweeperActionButton.gd)]
+        * [@Button@1459:<Button#865234586973>(MinesweeperActionButton.gd)]
+        * [@Button@1425:<Button#858121047395>(MinesweeperActionButton.gd)]
+        * [@Button@1324:<Button#836763651434>(MinesweeperActionButton.gd)]
+        * [@Button@1322:<Button#836243557751>(MinesweeperActionButton.gd)]
+        * [@Button@1356:<Button#843524869504>(MinesweeperActionButton.gd)]
+        * [@Button@1321:<Button#836092562835>(MinesweeperActionButton.gd)]
+        * [@Button@1325:<Button#836914646421>(MinesweeperActionButton.gd)]
+        * [@Button@1391:<Button#850755849626>(MinesweeperActionButton.gd)]
+        * [@Button@1458:<Button#865083592104>(MinesweeperActionButton.gd)]
+        * [@Button@1357:<Button#843675864501>(MinesweeperActionButton.gd)]
+        * [@Button@1355:<Button#843189325250>(MinesweeperActionButton.gd)]
+        * [@Button@1389:<Button#850453859792>(MinesweeperActionButton.gd)]
+        * [@Button@1354:<Button#843038330334>(MinesweeperActionButton.gd)]
+        * [@Button@1358:<Button#843826859488>(MinesweeperActionButton.gd)]
+        * [@Button@1491:<Button#872264240630>(MinesweeperActionButton.gd)]
+        * [@Button@1492:<Button#872415235575>(MinesweeperActionButton.gd)]
+        * [@Button@1390:<Button#850604854788>(MinesweeperActionButton.gd)]
+        * [@Button@1388:<Button#850118315529>(MinesweeperActionButton.gd)]
+        * [@Button@1387:<Button#849967320594>(MinesweeperActionButton.gd)]
+        * [@Button@1422:<Button#857668062743>(MinesweeperActionButton.gd)]
+        * [@Button@1419:<Button#857013751328>(MinesweeperActionButton.gd)]
+        * [@Button@1386:<Button#849816325668>(MinesweeperActionButton.gd)]
+        * [@Button@1426:<Button#858272042542>(MinesweeperActionButton.gd)]
+        * [@Button@1558:<Button#886642314801>(MinesweeperActionButton.gd)]
+        * [@Button@1452:<Button#863976295995>(MinesweeperActionButton.gd)]
+        * [@Button@1524:<Button#879293894214>(MinesweeperActionButton.gd)]
+        * [@Button@1525:<Button#879444889159>(MinesweeperActionButton.gd)]
+        * [@Button@1423:<Button#857819057744>(MinesweeperActionButton.gd)]
+        * [@Button@1421:<Button#857315741269>(MinesweeperActionButton.gd)]
+        * [@Button@1420:<Button#857164746334>(MinesweeperActionButton.gd)]
+        * [@Button@1455:<Button#864630607465>(MinesweeperActionButton.gd)]
+        * [@Button@1424:<Button#857970052730>(MinesweeperActionButton.gd)]
+        * [@Button@1485:<Button#871156944519>(MinesweeperActionButton.gd)]
+        * [@Button@1557:<Button#886491319944>(MinesweeperActionButton.gd)]
+        * [@Button@1456:<Button#864781602456>(MinesweeperActionButton.gd)]
+        * [@Button@1454:<Button#864278285995>(MinesweeperActionButton.gd)]
+        * [@Button@1488:<Button#871811255987>(MinesweeperActionButton.gd)]
+        * [@Button@1453:<Button#864127291076>(MinesweeperActionButton.gd)]
+        * [@Button@1457:<Button#864932597446>(MinesweeperActionButton.gd)]
+        * [@Button@1518:<Button#878186598097>(MinesweeperActionButton.gd)]
+        * [@Button@1590:<Button#893520973533>(MinesweeperActionButton.gd)]
+        * [@Button@1591:<Button#893671968481>(MinesweeperActionButton.gd)]
+        * [@Button@1489:<Button#871962250981>(MinesweeperActionButton.gd)]
+        * [@Button@1487:<Button#871458934514>(MinesweeperActionButton.gd)]
+        * [@Button@1521:<Button#878840909570>(MinesweeperActionButton.gd)]
+        * [@Button@1486:<Button#871307939600>(MinesweeperActionButton.gd)]
+        * [@Button@1490:<Button#872113245970>(MinesweeperActionButton.gd)]
+        * [@Button@1657:<Button#907613835033>(MinesweeperActionButton.gd)]
+        * [@Button@1551:<Button#885384023836>(MinesweeperActionButton.gd)]
+        * [@Button@1623:<Button#900500295458>(MinesweeperActionButton.gd)]
+        * [@Button@1624:<Button#900651290407>(MinesweeperActionButton.gd)]
+        * [@Button@1522:<Button#878991904560>(MinesweeperActionButton.gd)]
+        * [@Button@1520:<Button#878488588093>(MinesweeperActionButton.gd)]
+        * [@Button@1554:<Button#886038335307>(MinesweeperActionButton.gd)]
+        * [@Button@1523:<Button#879142899547>(MinesweeperActionButton.gd)]
+        * [@Button@1519:<Button#878337593180>(MinesweeperActionButton.gd)]
+        * [@Button@1584:<Button#892413677417>(MinesweeperActionButton.gd)]
+        * [@Button@1690:<Button#914794483564>(MinesweeperActionButton.gd)]
+        * [@Button@1656:<Button#907462840175>(MinesweeperActionButton.gd)]
+        * [@Button@1555:<Button#886189330301>(MinesweeperActionButton.gd)]
+        * [@Button@1553:<Button#885686013834>(MinesweeperActionButton.gd)]
+        * [@Button@1587:<Button#893067988888>(MinesweeperActionButton.gd)]
+        * [@Button@1552:<Button#885535018918>(MinesweeperActionButton.gd)]
+        * [@Button@1556:<Button#886340325288>(MinesweeperActionButton.gd)]
+        * [@Button@1617:<Button#899392999346>(MinesweeperActionButton.gd)]
+        * [@Button@1689:<Button#914643488692>(MinesweeperActionButton.gd)]
+        * [@Button@1588:<Button#893218983878>(MinesweeperActionButton.gd)]
+        * [@Button@1586:<Button#892715667411>(MinesweeperActionButton.gd)]
+        * [@Button@1620:<Button#900047310817>(MinesweeperActionButton.gd)]
+        * [@Button@1589:<Button#893369978865>(MinesweeperActionButton.gd)]
+        * [@Button@1585:<Button#892564672498>(MinesweeperActionButton.gd)]
+        * [@Button@1756:<Button#929021562876>(MinesweeperActionButton.gd)]
+        * [@Button@1650:<Button#906355544061>(MinesweeperActionButton.gd)]
+        * [@Button@1722:<Button#921673142281>(MinesweeperActionButton.gd)]
+        * [@Button@1723:<Button#921824137229>(MinesweeperActionButton.gd)]
+        * [@Button@1621:<Button#900198305809>(MinesweeperActionButton.gd)]
+        * [@Button@1619:<Button#899694989345>(MinesweeperActionButton.gd)]
+        * [@Button@1653:<Button#907009855532>(MinesweeperActionButton.gd)]
+        * [@Button@1622:<Button#900349300796>(MinesweeperActionButton.gd)]
+        * [@Button@1618:<Button#899543994429>(MinesweeperActionButton.gd)]
+        * [@Button@1683:<Button#913536192585>(MinesweeperActionButton.gd)]
+        * [@Button@1755:<Button#928870568010>(MinesweeperActionButton.gd)]
+        * [@Button@1654:<Button#907160850522>(MinesweeperActionButton.gd)]
+        * [@Button@1652:<Button#906657534061>(MinesweeperActionButton.gd)]
+        * [@Button@1686:<Button#914190504053>(MinesweeperActionButton.gd)]
+        * [@Button@1651:<Button#906506539142>(MinesweeperActionButton.gd)]
+        * [@Button@1655:<Button#907311845512>(MinesweeperActionButton.gd)]
+        * [@Button@1716:<Button#920565846163>(MinesweeperActionButton.gd)]
+        * [@Button@1687:<Button#914341499047>(MinesweeperActionButton.gd)]
+        * [@Button@1685:<Button#913838182580>(MinesweeperActionButton.gd)]
+        * [@Button@1719:<Button#921220157636>(MinesweeperActionButton.gd)]
+        * [@Button@1684:<Button#913687187666>(MinesweeperActionButton.gd)]
+        * [@Button@1688:<Button#914492494036>(MinesweeperActionButton.gd)]
+        * [@Button@1749:<Button#927763271902>(MinesweeperActionButton.gd)]
+        * [@Button@1720:<Button#921371152626>(MinesweeperActionButton.gd)]
+        * [@Button@1718:<Button#920867836159>(MinesweeperActionButton.gd)]
+        * [@Button@1752:<Button#928417583373>(MinesweeperActionButton.gd)]
+        * [@Button@1721:<Button#921522147613>(MinesweeperActionButton.gd)]
+        * [@Button@1717:<Button#920716841246>(MinesweeperActionButton.gd)]
+        * [@Button@1128:<Button#805524476244>(MinesweeperActionButton.gd)]
+        * [@Button@1224:<Button#815322370398>(MinesweeperActionButton.gd)]
+        * [@Button@1098:<Button#801581830503>(MinesweeperActionButton.gd)]
+        * [@Button@1129:<Button#805675471215>(MinesweeperActionButton.gd)][0m
+* test_replacement_and_difficulty_remain_disabled_and_unpublished_actions_are_rejected
+* test_settled_terminal_enables_real_new_board_and_returns_to_unpaid_view
+* test_binding_is_idempotent_and_cannot_redirect_to_a_replacement_port
+* test_real_tab_visits_manual_grid_rails_zoom_and_dock_then_exits_to_the_host
+* test_synchronous_long_press_publication_retains_touch_gate_and_all_cell_nodes
+* test_locale_configuration_during_sheet_restores_rebuilt_semantic_source_and_pan
+[33m    28 Orphans[0m
+[33m        * [@Button@3010:<Button#1107715689284>(MinesweeperActionButton.gd)]
+        * [@Button@3042:<Button#1111960324939>(MinesweeperActionButton.gd)]
+        * [@Control@3529:<Control#1136740273038>(MinesweeperInformationSheet.gd)] + 10
+        * [@Button@3012:<Button#1108017680184>(MinesweeperActionButton.gd)]
+        * [@Button@3011:<Button#1107866685257>(MinesweeperActionButton.gd)]
+        * [@Button@3014:<Button#1108319670164>(MinesweeperActionButton.gd)]
+        * [@Button@3040:<Button#1111658336169>(MinesweeperActionButton.gd)]
+        * [@Button@3041:<Button#1111809331299>(MinesweeperActionButton.gd)]
+        * [@Button@3013:<Button#1108168675446>(MinesweeperActionButton.gd)]
+        * [@Control@3530:<Control#1137495249409>] + 8[0m
+* test_unchanged_assignment_refresh_preserves_scrolled_rail_identity_and_focus
+* test_real_difficulty_buttons_dispatch_frozen_revision_and_reset_mode_only_on_success
+[33m    12 Orphans[0m
+[33m        * [VerticalRail:<Control#1219938488022>(MinesweeperScrollRail.gd)]
+        * [@Control@4317:<Control#1220240478152>(MinesweeperInformationSheet.gd)] + 9
+        * [HorizontalRail:<Control#1219972042739>(MinesweeperScrollRail.gd)][0m
+* test_difficulty_change_waits_for_pending_view_preference_write
+* test_touched_space_and_new_board_share_dispatch_while_untouched_space_is_inert
+* test_settled_space_uses_new_board_even_when_grid_has_no_focus
+* test_settled_difficulty_uses_only_authoritative_capability
+* test_measure_retains_one_result_per_configuration_and_every_input_invalidates_it
+* test_grid_and_cells_consume_the_published_board
+* test_information_new_board_closes_only_after_an_admitted_owner_result
+[33m    10 Orphans[0m
+[33m        * [@Control@6601:<Control#1469717679553>(MinesweeperInformationSheet.gd)] + 9[0m
+* test_information_difficulty_refusal_preserves_overlay_and_same_tier_dismisses_without_dispatch
+[33m    34 Orphans[0m
+[33m        * [VerticalRail:<Control#1551422721892>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#1551456276436>(MinesweeperScrollRail.gd)]
+        * [@Control@7168:<Control#1551489830914>(MinesweeperInformationSheet.gd)] + 15
+        * [@Control@7184:<Control#1691915129389>(MinesweeperInformationSheet.gd)] + 15[0m
+* test_open_information_does_not_bypass_new_custody_or_unpublished_actions
+[33m    10 Orphans[0m
+[33m        * [@Control@7362:<Control#1717684932074>(MinesweeperInformationSheet.gd)] + 9[0m
+* test_both_font_styles_keep_full_size_labels_and_board_reachable_across_120_presentations
+[1m23/23 passed.
+[0m[4m
+
+res://tests/unit/test_desktop_board_state.gd
+[0m* test_fresh_state_is_none_phase_with_zero_revision
+* test_capture_shape_is_exactly_nine_keys
+* test_reset_returns_to_fresh_state
+* test_prepare_debug_candidate_from_none_transitions_to_preparing
+* test_prepare_debug_candidate_rejects_when_not_none_phase
+* test_prepare_debug_candidate_rejects_stale_revision
+* test_prepare_debug_candidate_rejects_invalid_identity
+* test_prepare_debug_slice_progress_stays_in_preparing
+* test_prepare_debug_slice_certified_transitions_to_prepared_unstarted
+* test_certification_clears_marks_preserving_payment_and_no_flag_history
+* test_debug_is_cost_free_through_prepared_unstarted
+* test_prepare_debug_slice_rejects_wrong_phase
+* test_prepare_debug_slice_rejects_identity_mismatch
+* test_default_and_lucky_remain_none_until_reveal
+* test_prepare_first_reveal_from_none_populates_board_and_receipt
+* test_prepare_first_reveal_from_prepared_unstarted_adopts_certified_layout
+* test_prepare_first_reveal_rejects_forced_cell_mismatch_from_prepared_unstarted
+* test_prepare_first_reveal_rejects_wrong_phase
+* test_prepare_board_command_reveal_commits_new_revision
+* test_prepare_board_command_rejects_when_suspended
+* test_prepare_visibility_suspend_then_resume
+* test_prepare_visibility_rejects_from_none
+* test_prepare_settlement_requires_terminal_board
+* test_prepare_settlement_on_terminal_board_transitions_to_settling
+* test_commit_duplicate_transaction_id_same_payload_replays_result
+* test_read_state_shares_one_board_and_keeps_old_receipts_across_commands
+* test_routine_receipts_keep_latest_retry_but_compact_older_boards_after_acceptance
+* test_legacy_compacted_board_receipt_sheds_metadata_only_after_new_acceptance
+* test_receipt_metadata_compaction_preserves_unknown_extended_and_minimal_records
+* test_commit_duplicate_transaction_id_changed_payload_conflicts
+* test_stale_revision_rejected_across_every_prepare_method
+* test_prepare_candidate_mutation_before_commit_does_not_leak_into_a_prior_capture
+* test_prepare_restore_round_trips_a_captured_snapshot
+* test_restore_shares_the_frozen_board_when_only_the_receipt_table_is_mutable
+* test_raw_restore_detaches_mutable_children_of_read_only_snapshot
+* test_prepare_restore_rejects_bad_member_set
+* test_prepare_restore_rejects_phase_invariant_violation
+* test_scene_first_board_preserves_frozen_spec_without_payment_proof_or_history_admission
+* test_scene_current_board_rejects_missing_spec_extra_proof_and_inconsistent_layout
+* test_scene_paid_replacement_and_debug_restore_current_facts_without_receipts
+* test_scene_commit_rechecks_mutated_detached_restore_and_live_candidates
+* test_scene_configuration_cannot_relabel_already_installed_legacy_state
+* test_scene_settled_flag_is_required_boolean_and_requires_terminal_board
+* test_scene_settled_board_restores_without_terminal_history_and_preserves_visibility_and_remap
+* test_scene_dismiss_and_reset_clear_settlement_without_terminal_history
+* test_scene_round_paid_is_required_boolean_and_agrees_with_active_phase
+* test_scene_new_unpaid_preparation_ignores_previous_day_matching_round_ordinal
+* test_scene_player_projection_omits_retry_records_and_live_backup_keeps_exact_responses
+* test_scene_board_command_and_visibility_preserve_frozen_spec
+* test_atomic_move_adopts_the_fresh_reducer_board
+* test_scene_first_reveal_rejects_a_board_from_a_different_materialized_layout
+[1m51/51 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_presentation_port.gd
+[0m* test_pull_exposes_only_public_projection_and_pre_reveal_flag_action
+* test_valid_first_reveal_and_active_flag_use_real_coordinator_and_issuer
+* test_accepted_routine_context_is_exactly_projection_bound_detached_and_ephemeral
+* test_real_grid_routes_keyboard_and_pointer_actions_through_port_and_coordinator
+* test_real_worksheet_long_press_routes_one_public_flag_command_end_to_end
+* test_unconfigured_invalid_and_stale_actions_allocate_nothing
+* test_same_revision_with_changed_full_identity_is_stale_before_allocation
+* test_replaying_an_old_public_revision_does_not_allocate_twice
+* test_live_entry_eligibility_is_rechecked_before_allocation
+* test_prepared_round_refuses_a_stale_caller_difficulty
+* test_owner_refusal_is_sanitized_and_refreshes_the_public_projection
+* test_terminal_action_settles_once_and_pull_retries_the_same_request_without_losing_projection
+* test_foreground_suspends_and_resumes_real_board_without_spending_or_regenerating
+* test_foreground_noops_unpaid_and_cold_preparation_parks_exact_frontier
+* test_foreground_stale_revision_refuses_before_allocation_and_returns_current_public_view
+* test_foreground_cannot_hide_or_resume_an_unsettled_terminal
+* test_preparation_is_explicit_and_retry_reuses_exact_issued_request
+* test_preparation_rejects_stale_identity_or_revision_without_issuance
+* test_preparation_parking_refuses_owner_recovery_without_allocation
+* test_first_reveal_and_routine_commands_all_issue_deferred
+* test_pull_and_other_entries_settle_a_deferred_terminal_before_proceeding
+[1m21/21 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_round_coordinator.gd
+[0m* test_base_configure_accepts_the_same_durable_port_without_legacy_seal
+* test_durable_installation_checks_adoption_before_installing_the_checkpoint_port
+* test_configure_consequence_port_rejects_before_it_is_configured
+* test_configure_consequence_checkpoint_rejects_an_invalid_state_port
+* test_complete_round_requires_a_terminal_board
+* test_complete_round_delegates_to_accept_prepared_action_with_a_valid_receipt
+* test_complete_round_never_changes_live_board_truth_even_when_delegation_fails
+* test_complete_round_duplicate_replay_returns_identical_result
+* test_complete_round_retries_after_a_transient_accept_prepared_action_failure
+* test_complete_round_releases_the_gate_when_accept_prepared_action_abandons_a_pre_admission_pending
+* test_commit_recovery_action_adopts_the_board_projection_and_rejects_without_the_gate
+* test_publish_recovery_action_retains_the_gate_until_release_recovery_lease
+* test_configure_is_idempotent_on_identical_replay
+* test_configure_rejects_a_replacement_port
+* test_configure_rejects_a_port_missing_required_methods
+* test_get_entry_context_is_eligible_from_fresh_none_phase
+* test_get_entry_context_is_not_eligible_when_motivation_exhausted
+* test_get_entry_context_is_not_eligible_once_phase_leaves_none
+* test_debug_preparation_retry_uses_the_original_request_after_a_busy_gate
+* test_debug_preparation_reaches_prepared_unstarted
+* test_first_reveal_from_none_produces_the_exact_frozen_receipt_shape
+* test_first_reveal_charges_exactly_once_and_advances_ordinal
+* test_first_reveal_receipt_provenance_validates_against_the_issuer
+* test_first_reveal_receipt_provenance_rejects_a_tampered_member
+* test_default_and_lucky_remain_none_until_reveal
+* test_first_reveal_adopts_a_certified_debug_candidate
+* test_first_reveal_rejects_a_difficulty_id_that_does_not_match_the_certified_candidate
+* test_duplicate_first_reveal_replays_the_original_receipt_without_recharging
+* test_changed_payload_on_the_same_transaction_id_conflicts
+* test_stale_revision_is_rejected
+* test_identity_mismatch_is_rejected
+* test_a_forged_transaction_receipt_is_rejected
+* test_a_receipt_whose_token_does_not_match_the_transaction_id_is_rejected
+* test_materialize_failure_charges_nothing
+* test_checkpoint_prepare_failure_charges_nothing
+* test_checkpoint_commit_failure_charges_nothing_and_needs_no_rollback
+* test_state_commit_failure_rolls_back_the_already_committed_checkpoint
+* test_seal_failure_rolls_back_board_state_and_state_port_and_checkpoint
+* test_seal_failure_leaves_the_ledger_without_a_recorded_transaction
+* test_publish_failure_after_seal_returns_committed_unpublished_and_keeps_the_commit
+* test_retry_after_committed_unpublished_publishes_the_existing_receipt_and_never_recharges
+* test_double_rollback_failure_latches_fatal_and_refuses_subsequent_calls
+* test_checkpoint_port_reports_never_production
+* test_routine_reveal_commits_a_new_board_revision_without_touching_the_other_ports
+* test_suspend_then_resume_round_trips_through_the_coordinator
+* test_set_flag_flags_a_hidden_cell
+* test_older_board_and_visibility_retries_acknowledge_without_reapplying
+* test_duplicate_terminal_causing_reveal_replays_without_reaching_the_reducer
+* test_terminal_mine_retains_the_exact_pre_input_completed_board
+* test_terminal_chord_retains_flags_and_reveals_from_before_the_chord
+* test_failed_or_stale_commands_do_not_replace_a_terminal_replay_point
+* test_complete_round_safe_marker_substitutes_the_matching_pre_terminal_board
+* test_complete_round_without_a_matching_pre_input_board_never_captures_an_unsettled_autosave
+* test_read_state_shares_a_view_while_get_state_remains_editable
+* test_first_reveal_durable_records_every_profile_phase_under_the_env_gate
+[1m55/55 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               6
+Tests               179
+Passing Tests       179
+Asserts            4801
+Time              8.812s
+
+
+[32m---- All tests passed! ----
+[0m

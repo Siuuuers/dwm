@@ -1,0 +1,4 @@
+base dispatch, post-dispatch to pre-draw, pre- to post-draw, total ms [33.47, 1.98, 50.47, 95.25]
+both dispatch, post-dispatch to pre-draw, pre- to post-draw, total ms [30.48, 1.89, 32.98, 65.69]
+4-draft stack faster than 2-draft stack in N of six pairs [4, 3, 5, 5]
+First-reveal panel pixels and all cell accessibility labels and descriptions match original.

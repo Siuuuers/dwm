@@ -1,0 +1,10 @@
+base reveal dispatch / to pre-draw / pre- to post-draw / total; repeat flag and unflag total ms [29.23, 12.56, 18.72, 60.76, 57.58, 56.75]
+pair reveal dispatch / to pre-draw / pre- to post-draw / total; repeat flag and unflag total ms [26.59, 1.92, 13.93, 42.43, 33.94, 33.88]
+rng reveal dispatch / to pre-draw / pre- to post-draw / total; repeat flag and unflag total ms [28.93, 2.04, 14.35, 45.4, 34.13, 33.33]
+full reveal dispatch / to pre-draw / pre- to post-draw / total; repeat flag and unflag total ms [26.47, 1.96, 14.28, 42.96, 33.54, 34.36]
+pair faster than base in N of four blocks [2, 4, 4, 4, 4, 4]
+rng faster than base in N of four blocks [2, 4, 4, 4, 4, 4]
+rng faster than pair in N of four blocks [1, 1, 2, 1, 2, 2]
+full faster than base in N of four blocks [4, 4, 4, 4, 4, 4]
+full faster than pair in N of four blocks [3, 2, 2, 2, 3, 1]
+All sixteen Windows first reveals and their 128 subsequent flag/unflag outcomes matched the Linux baseline.
