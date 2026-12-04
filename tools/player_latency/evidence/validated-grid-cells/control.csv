@@ -1,0 +1,10 @@
+revision,input,processes,median_call_ms,median_sequence_ms
+base,mutable,4,6.015,220.531
+base,shallow,4,6.581,221.371
+base,frozen,4,6.311,212.95
+parent,mutable,4,6.917,240.458
+parent,shallow,4,6.227,212.47
+parent,frozen,4,6.022,199.929
+draft,mutable,4,8.584,302.469
+draft,shallow,4,8.009,283.067
+draft,frozen,4,4.241,139.129

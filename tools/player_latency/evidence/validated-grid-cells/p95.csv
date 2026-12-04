@@ -1,0 +1,9 @@
+platform,input,endpoint,baseline_ms,pr718_ms,draft_ms
+linux,release,draw,60.679,54.836,52.247
+linux,release,dispatch,1.86,1.5,1.587
+linux,press,draw,105.131,91.196,72.694
+linux,press,dispatch,36.678,28.604,22.019
+windows,release,draw,51.34,29.585,31.061
+windows,release,dispatch,1.395,1.418,1.486
+windows,press,draw,73.188,44.812,43.345
+windows,press,dispatch,26.213,22.134,20.739
