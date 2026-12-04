@@ -1,7 +1,7 @@
-name: Windows reading History reopens
+name: Windows save drawer projection
 on:
   push:
-    branches: [measure/windows-combined-history]
+    branches: [measure/windows-scene-save-drawer]
 permissions:
   actions: read
   contents: read
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47307138421
-          name: windows-smoke-47307138421-1
+          run-id: 47314960624
+          name: windows-smoke-47314960624-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
@@ -50,10 +50,10 @@ jobs:
 
       - name: Measure the two packaged revisions
         shell: pwsh
-        run: ./tests/manual/reopen-history/windows.ps1
-      - name: Verify native accessibility on repeated opens
+        run: ./tests/manual/scene-save-drawer/windows.ps1
+      - name: Verify native save drawer actions
         shell: pwsh
-        run: ./tests/manual/reopen-history/uia.ps1
+        run: ./tests/manual/scene-save-drawer/uia.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
