@@ -1,0 +1,25 @@
+runner,action,endpoint,version,processes,median_ms,min_ms,max_ms
+one,flag,dispatch,base,4,14.688500000000001,14.5725,15.0365
+one,flag,dispatch,parent,4,11.7395,11.5065,14.1455
+one,flag,dispatch,combined,4,11.23075,11.0065,11.7105
+one,flag,first draw,base,4,49.2645,47.816,49.876
+one,flag,first draw,parent,4,46.61925,44.7125,52.6945
+one,flag,first draw,combined,4,45.68825,45.098,48.376
+one,unflag,dispatch,base,4,14.58225,14.375,14.741
+one,unflag,dispatch,parent,4,11.8015,11.459,12.7315
+one,unflag,dispatch,combined,4,11.22025,10.9605,11.35
+one,unflag,first draw,base,4,49.03975,48.513,49.9505
+one,unflag,first draw,parent,4,46.04025,45.953,52.0045
+one,unflag,first draw,combined,4,45.64975,43.972,48.998
+two,flag,dispatch,base,4,18.442,18.0505,18.7495
+two,flag,dispatch,parent,4,14.693249999999999,14.586,15.1185
+two,flag,dispatch,combined,4,14.010750000000002,13.817,14.5905
+two,flag,first draw,base,4,61.161500000000004,59.35,68.0015
+two,flag,first draw,parent,4,57.2095,57.0565,57.976
+two,flag,first draw,combined,4,57.2995,54.771,69.7565
+two,unflag,dispatch,base,4,18.653,18.01,19.0405
+two,unflag,dispatch,parent,4,14.693999999999999,14.551,14.851
+two,unflag,dispatch,combined,4,14.0225,13.973,14.8745
+two,unflag,first draw,base,4,61.855,61.431,69.1955
+two,unflag,first draw,parent,4,57.2265,56.285,57.422
+two,unflag,first draw,combined,4,57.09225,54.7545,71.7005
