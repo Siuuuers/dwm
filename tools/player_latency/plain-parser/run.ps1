@@ -14,6 +14,12 @@ foreach ($trial in 'base-1','draft-1','draft-2','base-2','base-3','draft-3','dra
         $env:APPDATA = "$env:RUNNER_TEMP/$trial-$type/roaming"
         $env:LOCALAPPDATA = "$env:RUNNER_TEMP/$trial-$type/local"
         New-Item -ItemType Directory -Force $env:APPDATA,$env:LOCALAPPDATA | Out-Null
+        if ($type -eq 'micro') {
+            $env:DWM_TEST_ROOT = "$game/.godot/phase2r_tests/parser-$trial"
+            New-Item -ItemType Directory -Force $env:DWM_TEST_ROOT | Out-Null
+        } else {
+            Remove-Item Env:DWM_TEST_ROOT -ErrorAction SilentlyContinue
+        }
         $file = if ($type -eq 'micro') {'probe.gd'} else {'save.gd'}
         Write-Output "START_TRIAL $type/$trial"
         & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s "$dir/$file" | Tee-Object -FilePath "$env:RUNNER_TEMP/$trial-$type/log.txt"
