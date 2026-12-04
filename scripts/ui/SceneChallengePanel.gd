@@ -118,8 +118,8 @@ func refresh() -> bool:
 	if not value is Dictionary or value.get("host") not in ["canonical_solo", "canonical_pair"] \
 			or not value.get("board") is Dictionary or not value.get("actions") is Array:
 		return _fail(&"scene_panel_invalid_view")
-	if not worksheet.grid.can_present(value.board): return _fail(&"scene_panel_invalid_view")
 	if _host != value.host:
+		if not worksheet.grid.can_present(value.board): return _fail(&"scene_panel_invalid_view")
 		for button: Button in dock.buttons.values():
 			if button.get_parent() != dock: button.reparent(dock, false)
 		if not dock.configure_scene(value.host, _locale, _percent, _large, _palette,
