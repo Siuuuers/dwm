@@ -1101,13 +1101,10 @@ func _write_latest(locator: Dictionary, save_reason: String, session_exit: bool 
 	var re_read: Dictionary = _storage.read_text(relative_path)
 	if not re_read.get("ok", false):
 		return re_read
-	var parsed: Dictionary = STRICT_JSON.parse_object(str(re_read["value"]))
-	if not parsed.get("ok", false):
-		return _fail(&"reread_mismatch", relative_path)
-	var validated: Dictionary = SAVE_DOCUMENT_SCHEMA.validate(parsed["value"])
+	var validated := _document_text_validator(str(re_read["value"]))
 	if not validated.get("ok", false):
 		return _fail(&"reread_mismatch", relative_path)
-	var document: Dictionary = validated["value"]["candidate"]
+	var document: Dictionary = validated["value"]
 	if str(document["kind"]) != str(locator["kind"]) or document["slot_id"] != locator["slot_id"]:
 		return _fail(&"reread_mismatch", "locator or reason drift")
 	if CANONICAL_JSON.sha256(document) != CANONICAL_JSON.sha256(built["value"]):
