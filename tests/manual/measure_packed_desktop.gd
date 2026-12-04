@@ -213,7 +213,7 @@ func run() -> void:
 	var local_rect := Rect2(Vector2.ZERO,panel.size)
 	var mapped_global := mapping * panel.get_global_transform_with_canvas()
 	var mapped_rect := Rect2i(mapped_global * local_rect)
-	var mapped_clock := mapping * desk.clock_label.get_global_transform_with_canvas() * Rect2(Vector2.ZERO,desk.clock_label.size)
+	var mapped_clock: Rect2 = mapping * desk.clock_label.get_global_transform_with_canvas() * Rect2(Vector2.ZERO,desk.clock_label.size)
 	var texture_bounds := Rect2i(Vector2i.ZERO,root.get_texture().get_size())
 	var visible_rect := mapped_rect.intersection(texture_bounds)
 	if not check(visible_rect.has_area(),"visible mapped board region"): return
