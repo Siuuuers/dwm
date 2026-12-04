@@ -44,6 +44,7 @@ const RUNTIME_RESOURCES: Array[String] = [
 	"res://scripts/application/narrative/SceneEventCommandPort.gd",
 ]
 const BACKGROUND_RESOURCES: Array[String] = [
+	"res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",
 	"res://scenes/desktop/ComputerDesktop.tscn",
 	"res://scripts/application/contact/ContactsPresentationPort.gd",
 	"res://scripts/application/minesweeper/MinesweeperPanelPort.gd",
