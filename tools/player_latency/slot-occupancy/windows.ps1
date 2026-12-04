@@ -14,7 +14,7 @@ foreach ($pair in 1..3) {
     foreach ($version in $order) {
         $inputFile=Join-Path $probes "$version.txt"
         [IO.File]::WriteAllText($target, [IO.File]::ReadAllText($inputFile).Replace("`r`n","`n"), [Text.UTF8Encoding]::new($false))
-        $expected=if($version -eq 'base') { 'd81528cde9da2d6ec3125fcb5e122cfe93ba21f8724d624370ce946f49c7b523' } else { 'd81528cde9da2d6ec3125fcb5e122cfe93ba21f8724d624370ce946f49c7b523' }
+        $expected=if($version -eq 'base') { '458d6c0a67337d8b3294b5072eefee050a863e4d8a47ad9c38e47d6b76edee45' } else { 'd81528cde9da2d6ec3125fcb5e122cfe93ba21f8724d624370ce946f49c7b523' }
         if ((Get-FileHash -LiteralPath $target).Hash -ne $expected) {throw 'SaveManager source hash mismatch'}
         $cases = @('7-1','7-7')
         foreach ($case in $cases) {
