@@ -94,7 +94,10 @@ func pull() -> Dictionary:
 	})
 
 
+var bench_board:=[0,0]
+
 func dispatch(action: String, index: int, revision: int) -> Dictionary:
+	var bench_start:=Time.get_ticks_usec()
 	_discard_stale_terminal()
 	if not _held_terminal.is_empty():
 		if action != "new_board" or revision != int(_held_terminal.board.revision):
@@ -107,11 +110,13 @@ func dispatch(action: String, index: int, revision: int) -> Dictionary:
 		_clear_held_terminal()
 		return pull()
 	if not _has_fresh_difficulty(action in ["reveal", "flag", "unflag", "chord"]): return _refused()
+	bench_board[0]=Time.get_ticks_usec()-bench_start
 	var result: Dictionary
 	if action == "new_board":
 		result = _board_port.replace_board(revision)
 	else:
 		result = _board_port.call(&"dispatch", action, index, revision)
+	bench_board[1]=Time.get_ticks_usec()-bench_start-bench_board[0]
 	if result.get("value") is Dictionary and bool(result.value.get("terminal", false)):
 		var assignments: Dictionary = ASSIGNMENTS.from_sources(_game_state, _catalog)
 		if not assignments.get("ok", false) or _presented_register.is_empty(): return _unavailable()

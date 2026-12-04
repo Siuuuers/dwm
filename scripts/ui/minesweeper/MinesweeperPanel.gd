@@ -111,9 +111,13 @@ func connect_host_focus(previous: Control, next: Control) -> bool:
 	_wire_focus()
 	return true
 
+var bench_parts:Array=[]
 func present(accepted: Dictionary) -> bool:
+	var t0:=Time.get_ticks_usec()
 	if not _valid(accepted): return _fail(&"minesweeper_panel_invalid_view")
+	var t1:=Time.get_ticks_usec()
 	var measured := _measure(accepted,_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
+	var t2:=Time.get_ticks_usec()
 	if measured.is_empty(): return _fail(&"minesweeper_panel_invalid_view")
 	if worksheet.theme == null or measured.band != _band:
 		if not worksheet._configure_context("desktop_app",_locale,_percent,_large,_palette,measured.band,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation):
@@ -122,16 +126,25 @@ func present(accepted: Dictionary) -> bool:
 	if register.theme == null: register._configure_context("desktop_app",_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
 	if dock.theme == null: dock._configure_context("desktop_app",_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
 	var assignments_changed: bool = public_view.get("assignments") != accepted.assignments
+	var t3:=Time.get_ticks_usec()
 	register.present(accepted.register)
+	var t4:=Time.get_ticks_usec()
 	if not worksheet.set_view_scope("app_" + str(accepted.register.difficulty)): return _fail(&"minesweeper_view_preferences_unavailable")
+	var t5:=Time.get_ticks_usec()
 	worksheet.present(accepted.board)
+	var t6:=Time.get_ticks_usec()
 	public_view = accepted
 	_failed = false
 	_place(measured.register_height)
+	var t7:=Time.get_ticks_usec()
 	if assignments_changed and worksheet.information_sheet != null and _sheet_source == "assignments":
 		worksheet.information_sheet.present_assignments(public_view.assignments)
+	var t8:=Time.get_ticks_usec()
 	_apply_availability()
+	var t9:=Time.get_ticks_usec()
 	presentation_changed.emit()
+	var t10:=Time.get_ticks_usec()
+	bench_parts=[t1-t0,t2-t1,t3-t2,t4-t3,t5-t4,t6-t5,t7-t6,t8-t7,t9-t8,t10-t9]
 	return true
 
 func _valid(value: Dictionary) -> bool:
@@ -264,9 +277,17 @@ func _information_closed() -> void:
 	_sheet_source = ""
 	_wire_focus()
 
+var bench_owner:=0
+var bench_view:=0
+
 func _dispatch(action: StringName, index: int, revision: int) -> void:
 	if _failed or worksheet.information_sheet != null or not is_instance_valid(_port): return
-	_receive(_port.call("dispatch",String(action),index,revision))
+	var start:=Time.get_ticks_usec()
+	var result:Variant=_port.call("dispatch",String(action),index,revision)
+	var end:=Time.get_ticks_usec()
+	_receive(result)
+	bench_owner=end-start
+	bench_view=Time.get_ticks_usec()-end
 
 func _select_difficulty(difficulty: StringName) -> void:
 	if _failed or not is_instance_valid(_port) \
