@@ -13,7 +13,7 @@ foreach ($pair in 1..3) {
     $order = if ($pair % 2) { @('base','draft') } else { @('draft','base') }
     foreach ($version in $order) {
         $inputFile=Join-Path $probes "$version.txt"
-        Copy-Item -LiteralPath $inputFile -Destination $target -Force
+        [IO.File]::WriteAllText($target, [IO.File]::ReadAllText($inputFile).Replace("`r`n","`n"), [Text.UTF8Encoding]::new($false))
         $expected=if($version -eq 'base') { 'd81528cde9da2d6ec3125fcb5e122cfe93ba21f8724d624370ce946f49c7b523' } else { 'd81528cde9da2d6ec3125fcb5e122cfe93ba21f8724d624370ce946f49c7b523' }
         if ((Get-FileHash -LiteralPath $target).Hash -ne $expected) {throw 'SaveManager source hash mismatch'}
         $cases = @('7-1','7-7')
