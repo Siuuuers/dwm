@@ -6,11 +6,24 @@ func configure_pause(saves: Object, pause: Object) -> Dictionary:
 	_pause = pause
 	return configure(saves, "in_run", Callable(pause, "_backup_admission"))
 
-func _project_record(source: Dictionary, capability: Dictionary, admitted: bool) -> Dictionary:
-	var record: Dictionary = super._project_record(source, capability, admitted)
-	record.actions.save = bool(record.actions.save) and _pause.can_save_backup()
-	record.actions.load = bool(record.actions.load) and _pause.can_load_backup()
+func get_projection() -> Dictionary:
+	var result := super.get_projection()
+	if result.ok:
+		_apply_pause_permissions(result.value.records)
+	return result
+
+func _project_prepared_record(source: Dictionary, action: String, admitted: bool) -> Dictionary:
+	var record := super._project_prepared_record(source, action, admitted)
+	_apply_pause_permissions([record])
 	return record
+
+func _apply_pause_permissions(records: Array) -> void:
+	if records.any(func(record: Dictionary) -> bool: return record.actions.save) and not _pause.can_save_backup():
+		for record: Dictionary in records:
+			record.actions.save = false
+	if records.any(func(record: Dictionary) -> bool: return record.actions.load) and not _pause.can_load_backup():
+		for record: Dictionary in records:
+			record.actions.load = false
 
 func _quick_available(action: String) -> bool:
 	if action == "save" and not _pause.can_save_backup(): return false
