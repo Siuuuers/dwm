@@ -339,3 +339,40 @@ func test_history_pairs_languages_with_one_event_separator_and_preserves_source(
 	for child: Node in history._rows.get_children():
 		if child is HSeparator: separators += 1
 	assert_eq(separators, 1, "translations are presentations of one event")
+
+func test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_presentation() -> void:
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	var theme := THEME.build("en", 100, "AfterHours")
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	var source := [{"text": "First", "content_locale": "en", "secondary_text": "Deux", "secondary_locale": "en"},
+		{"text": "Last", "content_locale": "en"}]
+	assert_true(history.present(source))
+	var original: RichTextLabel = history._rows.get_node("Caption0")
+	var generation := int(history.close_button.generation)
+	history.dismiss()
+	assert_eq(history.get_captions(), [])
+	assert_true(history.present(source.duplicate(true)))
+	assert_same(history._rows.get_node("Caption0"), original)
+	assert_true(history.reading_scroll.has_focus())
+	assert_gt(history.close_button.generation, generation)
+	source[0].secondary_text = "Updated"
+	assert_true(history.present(source))
+	assert_eq(history._rows.get_node("Secondary0").get_parsed_text(), "Updated")
+	source[0].secondary_locale = "ja"
+	assert_true(history.present(source))
+	assert_eq(history._rows.get_node("Secondary0").language, "ja")
+	source[0].secondary_text = ""
+	assert_true(history.present(source))
+	assert_null(history._rows.get_node_or_null("Secondary0"))
+	assert_true(_localization.set_font_style("readable").ok)
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	assert_true(history.present(source))
+	var font: Font = preload("res://scripts/ui/UiTypography.gd").story_font("en", 125, "readable")
+	assert_same(history._rows.get_node("Caption0").get_theme_font("normal_font"), font)
+	var rule := Color.DARK_ORANGE
+	theme.set_color(&"rule", &"WitnessedCaption", rule)
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	assert_true(history.present(source))
+	var separator: HSeparator = history._rows.get_child(1)
+	assert_eq(separator.get_theme_stylebox("separator").bg_color, rule)

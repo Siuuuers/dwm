@@ -45,6 +45,8 @@ var close_button: HistoryClose
 var _heading: Label
 var _rows: VBoxContainer
 var _captions: Array[String] = []
+var _mounted_rows: Array[Dictionary] = []
+var _mounted_style: Array = []
 var _admission: Callable
 var _active := false
 var _interactive := false
@@ -170,12 +172,27 @@ func present(captions: Array) -> bool:
 				"secondary_text": caption.get("secondary_text", ""), "secondary_locale": caption.get("secondary_locale", "")})
 		else: return false
 	_captions = []
+	for row: Dictionary in rows:
+		_captions.append(row.text)
+	var style := [_text_percent, _font_style, _roles[&"text"], _roles[&"rule"]]
+	if rows != _mounted_rows or style != _mounted_style:
+		_rebuild_rows(rows)
+		_mounted_rows = rows
+		_mounted_style = style
+	_active = true
+	set_interactive(true)
+	reading_scroll.scroll_vertical = 0
+	show()
+	reading_scroll.grab_focus()
+	queue_accessibility_update()
+	return true
+
+func _rebuild_rows(rows: Array[Dictionary]) -> void:
 	for child: Node in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
 	for index: int in rows.size():
 		var row: Dictionary = rows[index]
-		_captions.append(row.text)
 		if index > 0:
 			var separator := HSeparator.new()
 			separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -185,13 +202,6 @@ func present(captions: Array) -> bool:
 		_add_caption(str(row.text), str(row.content_locale), "Caption%d" % index)
 		if not str(row.secondary_text).is_empty():
 			_add_caption(str(row.secondary_text), str(row.secondary_locale), "Secondary%d" % index)
-	_active = true
-	set_interactive(true)
-	reading_scroll.scroll_vertical = 0
-	show()
-	reading_scroll.grab_focus()
-	queue_accessibility_update()
-	return true
 
 func _add_caption(text: String, locale: String, node_name: String) -> void:
 	var label := RichTextLabel.new()
