@@ -1,0 +1,32 @@
+diff --git a/scripts/ui/minesweeper/MinesweeperCell.gd b/scripts/ui/minesweeper/MinesweeperCell.gd
+index 2f4357d..edac494 100644
+--- a/scripts/ui/minesweeper/MinesweeperCell.gd
++++ b/scripts/ui/minesweeper/MinesweeperCell.gd
+@@ -1,6 +1,9 @@
+ extends Control
+ 
+ const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
++# Pennant vertices in cell-local coordinates for ordinary and large targets.
++static var _flag_pennant := PackedVector2Array([Vector2(22,16),Vector2(32,20),Vector2(22,24)])
++static var _large_flag_pennant := PackedVector2Array([Vector2(28,20),Vector2(42,26),Vector2(28,30)])
+ const KEYS := ["index","face","mark","number","bracketed","inspectable","pressable","actions"]
+ const MARKS := ["none","flag","mine","exploded","correct_flag","incorrect_flag","marked_mine","marked_flag"]
+ const ACTIONS := ["reveal","chord","flag","unflag","activate"]
+@@ -176,16 +179,8 @@ func _numeral_font_size() -> int:
+ func _draw_flag(a: Rect2, ink: Color, separation: Color) -> void:
+ 	var large: bool = a.size.x == 32
+ 	var mast: Rect2 = Rect2(5,2,1,11) if large else Rect2(4,2,1,8)
+-	var pennant: PackedVector2Array
+-	if large:
+-		pennant = PackedVector2Array([Vector2(6,2),Vector2(13,5),Vector2(6,7)])
+-	else:
+-		pennant = PackedVector2Array([Vector2(5,2),Vector2(10,4),Vector2(5,6)])
+ 	draw_rect(_native_rect(a,mast),ink)
+-	var positioned: PackedVector2Array = PackedVector2Array()
+-	for point: Vector2 in pennant:
+-		positioned.append(a.position+point*2)
+-	draw_colored_polygon(positioned,ink)
++	draw_colored_polygon(_large_flag_pennant if large else _flag_pennant,ink)
+ 	var cut_a: Vector2 = Vector2(6,3) if large else Vector2(5,3)
+ 	var cut_b: Vector2 = Vector2(10,5) if large else Vector2(8,4)
+ 	draw_line(a.position+cut_a*2,a.position+cut_b*2,separation,2)

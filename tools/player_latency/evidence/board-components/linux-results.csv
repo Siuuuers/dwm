@@ -1,0 +1,33 @@
+comparison,variant,metric,median_ms,min_ms,max_ms
+baseline comparison,base,flags,1.4595,1.3295,1.528
+baseline comparison,base,numbers,1.2334999999999998,1.1645,1.29
+baseline comparison,base,revealed blanks,0.7855,0.765,0.8325
+baseline comparison,base,covered blanks,0.84125,0.797,0.883
+baseline comparison,base,font metrics and placement,0.14825,0.14,0.1685
+baseline comparison,base,font name adjustment,0.0275,0.0265,0.028
+baseline comparison,base,draw string submission,0.126,0.122,0.1325
+baseline comparison,base,frame,25.89875,25.04,27.905
+baseline comparison,parent,flags,1.44675,1.403,1.6515
+baseline comparison,parent,numbers,1.2374999999999998,1.2295,1.4975
+baseline comparison,parent,revealed blanks,0.5714999999999999,0.554,0.6555
+baseline comparison,parent,covered blanks,0.607,0.576,0.6775
+baseline comparison,parent,font metrics and placement,0.147,0.138,0.1715
+baseline comparison,parent,font name adjustment,0.026250000000000002,0.024,0.03
+baseline comparison,parent,draw string submission,0.1325,0.1165,0.147
+baseline comparison,parent,frame,25.8265,24.8175,28.108
+prototype comparison,fast,flags,1.68125,1.423,2.3025
+prototype comparison,fast,numbers,1.56125,1.311,1.839
+prototype comparison,fast,revealed blanks,0.6655,0.6075,0.821
+prototype comparison,fast,covered blanks,0.6779999999999999,0.6165,0.8565
+prototype comparison,fast,font metrics and placement,0.1745,0.153,0.22
+prototype comparison,fast,font name adjustment,0.03225,0.029,0.033
+prototype comparison,fast,draw string submission,0.14875,0.123,0.1605
+prototype comparison,fast,frame,29.0705,25.981,39.534
+prototype comparison,parent,flags,1.6672500000000001,1.5155,1.8785
+prototype comparison,parent,numbers,1.39825,1.3325,1.6035
+prototype comparison,parent,revealed blanks,0.63825,0.618,0.6765
+prototype comparison,parent,covered blanks,0.66225,0.624,0.6815
+prototype comparison,parent,font metrics and placement,0.16675,0.15,0.1685
+prototype comparison,parent,font name adjustment,0.03175,0.026,0.0355
+prototype comparison,parent,draw string submission,0.133,0.131,0.1495
+prototype comparison,parent,frame,27.88125,25.292,31.5485

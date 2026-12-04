@@ -1,0 +1,129 @@
+process,comparison,variant,metric,ms
+1,baseline comparison,base,flags,1.5065
+1,baseline comparison,base,numbers,1.2365
+1,baseline comparison,base,revealed blanks,0.7735
+1,baseline comparison,base,covered blanks,0.8685
+1,baseline comparison,base,font metrics and placement,0.1475
+1,baseline comparison,base,font name adjustment,0.027
+1,baseline comparison,base,draw string submission,0.127
+1,baseline comparison,base,frame,25.995
+2,baseline comparison,parent,flags,1.403
+2,baseline comparison,parent,numbers,1.2345
+2,baseline comparison,parent,revealed blanks,0.554
+2,baseline comparison,parent,covered blanks,0.576
+2,baseline comparison,parent,font metrics and placement,0.138
+2,baseline comparison,parent,font name adjustment,0.0275
+2,baseline comparison,parent,draw string submission,0.1165
+2,baseline comparison,parent,frame,24.8175
+3,baseline comparison,parent,flags,1.4275
+3,baseline comparison,parent,numbers,1.2295
+3,baseline comparison,parent,revealed blanks,0.578
+3,baseline comparison,parent,covered blanks,0.5955
+3,baseline comparison,parent,font metrics and placement,0.146
+3,baseline comparison,parent,font name adjustment,0.025
+3,baseline comparison,parent,draw string submission,0.132
+3,baseline comparison,parent,frame,25.598
+4,baseline comparison,base,flags,1.4125
+4,baseline comparison,base,numbers,1.2305
+4,baseline comparison,base,revealed blanks,0.7975
+4,baseline comparison,base,covered blanks,0.814
+4,baseline comparison,base,font metrics and placement,0.149
+4,baseline comparison,base,font name adjustment,0.028
+4,baseline comparison,base,draw string submission,0.122
+4,baseline comparison,base,frame,25.04
+5,baseline comparison,parent,flags,1.466
+5,baseline comparison,parent,numbers,1.2405
+5,baseline comparison,parent,revealed blanks,0.565
+5,baseline comparison,parent,covered blanks,0.6185
+5,baseline comparison,parent,font metrics and placement,0.148
+5,baseline comparison,parent,font name adjustment,0.024
+5,baseline comparison,parent,draw string submission,0.133
+5,baseline comparison,parent,frame,26.055
+6,baseline comparison,base,flags,1.528
+6,baseline comparison,base,numbers,1.29
+6,baseline comparison,base,revealed blanks,0.8325
+6,baseline comparison,base,covered blanks,0.883
+6,baseline comparison,base,font metrics and placement,0.1685
+6,baseline comparison,base,font name adjustment,0.028
+6,baseline comparison,base,draw string submission,0.1325
+6,baseline comparison,base,frame,27.905
+7,baseline comparison,base,flags,1.3295
+7,baseline comparison,base,numbers,1.1645
+7,baseline comparison,base,revealed blanks,0.765
+7,baseline comparison,base,covered blanks,0.797
+7,baseline comparison,base,font metrics and placement,0.14
+7,baseline comparison,base,font name adjustment,0.0265
+7,baseline comparison,base,draw string submission,0.125
+7,baseline comparison,base,frame,25.8025
+8,baseline comparison,parent,flags,1.6515
+8,baseline comparison,parent,numbers,1.4975
+8,baseline comparison,parent,revealed blanks,0.6555
+8,baseline comparison,parent,covered blanks,0.6775
+8,baseline comparison,parent,font metrics and placement,0.1715
+8,baseline comparison,parent,font name adjustment,0.03
+8,baseline comparison,parent,draw string submission,0.147
+8,baseline comparison,parent,frame,28.108
+9,prototype comparison,fast,flags,1.553
+9,prototype comparison,fast,numbers,1.4515
+9,prototype comparison,fast,revealed blanks,0.61
+9,prototype comparison,fast,covered blanks,0.6375
+9,prototype comparison,fast,font metrics and placement,0.1615
+9,prototype comparison,fast,font name adjustment,0.032
+9,prototype comparison,fast,draw string submission,0.1395
+9,prototype comparison,fast,frame,27.6165
+10,prototype comparison,parent,flags,1.8785
+10,prototype comparison,parent,numbers,1.6035
+10,prototype comparison,parent,revealed blanks,0.6765
+10,prototype comparison,parent,covered blanks,0.679
+10,prototype comparison,parent,font metrics and placement,0.1685
+10,prototype comparison,parent,font name adjustment,0.0355
+10,prototype comparison,parent,draw string submission,0.1495
+10,prototype comparison,parent,frame,31.5485
+11,prototype comparison,parent,flags,1.5155
+11,prototype comparison,parent,numbers,1.3325
+11,prototype comparison,parent,revealed blanks,0.618
+11,prototype comparison,parent,covered blanks,0.6455
+11,prototype comparison,parent,font metrics and placement,0.15
+11,prototype comparison,parent,font name adjustment,0.026
+11,prototype comparison,parent,draw string submission,0.131
+11,prototype comparison,parent,frame,25.292
+12,prototype comparison,fast,flags,2.3025
+12,prototype comparison,fast,numbers,1.839
+12,prototype comparison,fast,revealed blanks,0.821
+12,prototype comparison,fast,covered blanks,0.8565
+12,prototype comparison,fast,font metrics and placement,0.22
+12,prototype comparison,fast,font name adjustment,0.033
+12,prototype comparison,fast,draw string submission,0.1605
+12,prototype comparison,fast,frame,39.534
+13,prototype comparison,parent,flags,1.741
+13,prototype comparison,parent,numbers,1.427
+13,prototype comparison,parent,revealed blanks,0.657
+13,prototype comparison,parent,covered blanks,0.6815
+13,prototype comparison,parent,font metrics and placement,0.166
+13,prototype comparison,parent,font name adjustment,0.0315
+13,prototype comparison,parent,draw string submission,0.134
+13,prototype comparison,parent,frame,28.734
+14,prototype comparison,fast,flags,1.423
+14,prototype comparison,fast,numbers,1.311
+14,prototype comparison,fast,revealed blanks,0.6075
+14,prototype comparison,fast,covered blanks,0.6165
+14,prototype comparison,fast,font metrics and placement,0.153
+14,prototype comparison,fast,font name adjustment,0.029
+14,prototype comparison,fast,draw string submission,0.123
+14,prototype comparison,fast,frame,25.981
+15,prototype comparison,fast,flags,1.8095
+15,prototype comparison,fast,numbers,1.671
+15,prototype comparison,fast,revealed blanks,0.721
+15,prototype comparison,fast,covered blanks,0.7185
+15,prototype comparison,fast,font metrics and placement,0.1875
+15,prototype comparison,fast,font name adjustment,0.0325
+15,prototype comparison,fast,draw string submission,0.158
+15,prototype comparison,fast,frame,30.5245
+16,prototype comparison,parent,flags,1.5935
+16,prototype comparison,parent,numbers,1.3695
+16,prototype comparison,parent,revealed blanks,0.6195
+16,prototype comparison,parent,covered blanks,0.624
+16,prototype comparison,parent,font metrics and placement,0.1675
+16,prototype comparison,parent,font name adjustment,0.032
+16,prototype comparison,parent,draw string submission,0.132
+16,prototype comparison,parent,frame,27.0285

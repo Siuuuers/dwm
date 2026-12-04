@@ -1,0 +1,97 @@
+round,variant,metric,ms
+1,base,both,55.5525
+1,base,flags,44.5675
+1,base,numbers,40.2195
+1,base,plain,31.991
+1,base,add flags to plain,12.576500000000003
+1,base,add numbers to plain,8.228499999999997
+1,base,add flags to numbers,15.333000000000006
+1,base,add numbers to flags,10.985
+1,draft,both,48.6145
+1,draft,flags,45.2945
+1,draft,numbers,34.0645
+1,draft,plain,31.9795
+1,draft,add flags to plain,13.314999999999998
+1,draft,add numbers to plain,2.085000000000001
+1,draft,add flags to numbers,14.549999999999997
+1,draft,add numbers to flags,3.3200000000000003
+1,fast,both,46.4205
+1,fast,flags,42.9705
+1,fast,numbers,31.4795
+1,fast,plain,31.963
+1,fast,add flags to plain,11.0075
+1,fast,add numbers to plain,-0.4834999999999994
+1,fast,add flags to numbers,14.940999999999995
+1,fast,add numbers to flags,3.4499999999999957
+2,draft,both,55.1785
+2,draft,flags,48.9895
+2,draft,numbers,43.296
+2,draft,plain,33.7395
+2,draft,add flags to plain,15.25
+2,draft,add numbers to plain,9.5565
+2,draft,add flags to numbers,11.8825
+2,draft,add numbers to flags,6.189
+2,fast,both,51.405
+2,fast,flags,54.145
+2,fast,numbers,38.319
+2,fast,plain,31.9215
+2,fast,add flags to plain,22.2235
+2,fast,add numbers to plain,6.397500000000001
+2,fast,add flags to numbers,13.085999999999999
+2,fast,add numbers to flags,-2.740000000000002
+2,base,both,48.0275
+2,base,flags,45.6555
+2,base,numbers,34.4165
+2,base,plain,31.939
+2,base,add flags to plain,13.716500000000003
+2,base,add numbers to plain,2.477499999999999
+2,base,add flags to numbers,13.611000000000004
+2,base,add numbers to flags,2.372
+3,fast,both,44.383
+3,fast,flags,46.194
+3,fast,numbers,32.003
+3,fast,plain,32.1945
+3,fast,add flags to plain,13.999500000000005
+3,fast,add numbers to plain,-0.19149999999999778
+3,fast,add flags to numbers,12.380000000000003
+3,fast,add numbers to flags,-1.811
+3,base,both,47.5415
+3,base,flags,45.642
+3,base,numbers,31.9855
+3,base,plain,32.012
+3,base,add flags to plain,13.630000000000003
+3,base,add numbers to plain,-0.02650000000000219
+3,base,add flags to numbers,15.556000000000001
+3,base,add numbers to flags,1.8994999999999962
+3,draft,both,45.0005
+3,draft,flags,43.352
+3,draft,numbers,31.779
+3,draft,plain,33.498
+3,draft,add flags to plain,9.854
+3,draft,add numbers to plain,-1.7189999999999976
+3,draft,add flags to numbers,13.221500000000002
+3,draft,add numbers to flags,1.6485000000000056
+4,fast,both,46.3445
+4,fast,flags,39.818
+4,fast,numbers,30.847
+4,fast,plain,31.9715
+4,fast,add flags to plain,7.846499999999999
+4,fast,add numbers to plain,-1.1244999999999976
+4,fast,add flags to numbers,15.497499999999995
+4,fast,add numbers to flags,6.526499999999999
+4,draft,both,43.3945
+4,draft,flags,41.938
+4,draft,numbers,30.3725
+4,draft,plain,31.48
+4,draft,add flags to plain,10.458000000000002
+4,draft,add numbers to plain,-1.1075000000000017
+4,draft,add flags to numbers,13.022000000000002
+4,draft,add numbers to flags,1.4564999999999984
+4,base,both,45.52
+4,base,flags,41.6645
+4,base,numbers,32.996
+4,base,plain,30.492
+4,base,add flags to plain,11.172499999999996
+4,base,add numbers to plain,2.5040000000000013
+4,base,add flags to numbers,12.524000000000001
+4,base,add numbers to flags,3.8555000000000064
