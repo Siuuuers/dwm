@@ -1,0 +1,12 @@
+DRAWER {"count":1,"dispatch":34484,"draw":40745,"slots":[["occupied","Slot 1, 16:54"],["empty","Slot 2, Empty"],["empty","Slot 3, Empty"],["empty","Slot 4, Empty"],["empty","Slot 5, Empty"],["empty","Slot 6, Empty"],["empty","Slot 7, Empty"]],"trial":0}
+SAVE {"accessible":"Saved","bytes":6294,"day":7,"dispatch":30493,"draw":44066,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":0}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":0}
+DRAWER {"count":1,"dispatch":27020,"draw":32284,"slots":[["occupied","Slot 1, 16:54"],["empty","Slot 2, Empty"],["empty","Slot 3, Empty"],["empty","Slot 4, Empty"],["empty","Slot 5, Empty"],["empty","Slot 6, Empty"],["empty","Slot 7, Empty"]],"trial":1}
+SAVE {"accessible":"Saved","bytes":6294,"day":7,"dispatch":33697,"draw":46714,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":1}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":1}
+DRAWER {"count":1,"dispatch":26747,"draw":31555,"slots":[["occupied","Slot 1, 16:54"],["empty","Slot 2, Empty"],["empty","Slot 3, Empty"],["empty","Slot 4, Empty"],["empty","Slot 5, Empty"],["empty","Slot 6, Empty"],["empty","Slot 7, Empty"]],"trial":2}
+SAVE {"accessible":"Saved","bytes":6296,"day":7,"dispatch":33339,"draw":46426,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":2}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":2}
+DRAWER {"count":1,"dispatch":26261,"draw":31844,"slots":[["occupied","Slot 1, 16:54"],["empty","Slot 2, Empty"],["empty","Slot 3, Empty"],["empty","Slot 4, Empty"],["empty","Slot 5, Empty"],["empty","Slot 6, Empty"],["empty","Slot 7, Empty"]],"trial":3}
+SAVE {"accessible":"Saved","bytes":6296,"day":7,"dispatch":33350,"draw":45918,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":3}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":3}

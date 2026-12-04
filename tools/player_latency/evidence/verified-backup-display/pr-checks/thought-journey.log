@@ -1,0 +1,35 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-written-slot-9mQr/thought-4At9/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/ui/render_self_talk_journey.gd
+[0m* test_rendered_current_thought_clear_and_physical_save_load
+SELF_TALK_JOURNEY_COMPLETED {"capture_dimensions":[{"client":"(1920, 1080)","label":"first-pair","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"partial-caption-instant-thought","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"empty-current-thought","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"synthetic-bilingual-latest-100","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"synthetic-bilingual-latest-125","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"synthetic-bilingual-latest-150","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"current-thought-wheel","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"resized-current-thought","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"empty-after-clear","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"empty-mono-125","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"empty-mono-150","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"empty-dual-125","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"empty-dual-150","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"},{"client":"(1280, 720)","label":"empty-smaller-window","pixels":"(1280, 720)","viewport":"(1280.0, 720.0)"},{"client":"(1920, 1080)","label":"restored-pair","pixels":"(1920, 1080)","viewport":"(1280.0, 720.0)"}],"captures":15,"history_ids":["line.scene.test.a.one","line.scene.test.a.thought_one","line.scene.test.a.two","line.scene.test.a.thought_two","line.scene.test.a.three","line.scene.test.a.four","line.scene.test.a.thought_three","line.scene.test.a.five","line.scene.test.a.thought_four"],"renderer":"X11","scope":"synthetic paired DTL; FINAL services; physical Save and same-process Load","slot_sha256":"e86945b519a5b1664470aabff8ffe6896687f0cca0a13f2c2a167cb0830876d2"}
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts             266
+Time              8.877s
+
+
+[32m---- All tests passed! ----
+[0m
