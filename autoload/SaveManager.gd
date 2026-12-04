@@ -1093,7 +1093,7 @@ func _write_latest(locator: Dictionary, save_reason: String, session_exit: bool 
 	if not canonical.get("ok", false):
 		return _fail(&"canonical_serialization_failed", "")
 	var written: Dictionary = _storage.write_atomic_if_revision(
-		relative_path, str(canonical["value"]) + "\n", _document_text_validator,
+		relative_path, str(canonical["value"]) + "\n", _verify_save_write_text,
 		str(inspected["value"]["revision"]))
 	if not written.get("ok", false):
 		save_failed.emit(written)
@@ -1240,6 +1240,12 @@ func _write_document_text_validator(text: String, validated_texts: Dictionary) -
 		return result
 	validated_texts[text] = {"ok": true, "code": &"ok", "value": {}}
 	return {"ok": true, "code": &"ok", "value": {}}
+
+func _verify_save_write_text(text: String) -> Dictionary:
+	var result := _document_text_validator(text)
+	if not result.get("ok", false) or not result.get("value") is Dictionary:
+		return result
+	return {"ok": true, "value": {}}
 
 func _document_text_validator(text: String) -> Dictionary:
 	var parsed: Dictionary = _parsed_document_view(text)
