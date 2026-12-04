@@ -4,7 +4,15 @@ const EXPECTED := {
     "line.Day1.002": "“The tables by the door are in a draught,” she says. “You always complain about your throat when you sit under the vent.”",
     "line.Day1.003": "“And the window light happens to be behind your chair.”",
     "line.Day1.004": "“Someone had to face the glare.”",
-    "line.Day1.005": "She holds her phone out at arm's length, then lowers it half an inch without taking the shot."
+    "line.Day1.005": "She holds her phone out at arm's length, then lowers it half an inch without taking the shot.",
+    "line.Day1.006": "“Wait. Your left collar is turned under,” she says. “Don't move.”",
+    "line.Day1.007": "Her free hand reaches across the corner of the table. Two cool fingers slip beneath the lapel of my blouse, smooth the linen flat against the collarbone, and withdraw before the cloth can warm them.",
+    "line.Day1.008": "The chair legs scrape half an inch closer until both faces fit inside the screen.",
+    "line.Day1.009": "“Not that expression,” she says.",
+    "line.Day1.010": "“It's my expression.”",
+    "line.Day1.011": "“It's the one you save for university circulars.”",
+    "line.Day1.012": "A slight widening of the mouth.",
+    "line.Day1.013": "“Worse.”"
 }
 
 var watch_frames := false
@@ -77,7 +85,7 @@ func run() -> void:
 
 
 	var inputs: Node = bridge._runtime_adapter._dialogic.get_subsystem("Inputs")
-	for trial in range(4):
+	for trial in range(EXPECTED.size()):
 		while not bridge._runtime_adapter.is_current_line_complete() or not bridge.is_current_line_presentation_acknowledged() or inputs.is_input_blocked(): await process_frame
 		caption.caption_text.grab_focus()
 		await process_frame
@@ -100,7 +108,15 @@ func run() -> void:
 			if Time.get_ticks_usec()-start>8000000:print("ADVANCE_TIMEOUT ",prior," ",bridge._runtime_adapter.current_line_id()," ",caption.caption_text.get_parsed_text());quit(32);return
 		var drawn := Time.get_ticks_usec()
 		var first_chars: int=caption.caption_text.visible_characters
-		while caption.caption_text.revealing:await RenderingServer.frame_post_draw
+		var last_draw := drawn
+		var largest_gap := 0
+		var reveal_frames := 0
+		while caption.caption_text.revealing:
+			await RenderingServer.frame_post_draw
+			var tick := Time.get_ticks_usec()
+			largest_gap = maxi(largest_gap,tick-last_draw)
+			last_draw=tick
+			reveal_frames+=1
 		var complete := Time.get_ticks_usec()
 		while not bridge._runtime_adapter.is_current_line_complete() or not bridge.is_current_line_presentation_acknowledged() or inputs.is_input_blocked(): await process_frame
 		var next_ready := Time.get_ticks_usec()
@@ -109,5 +125,5 @@ func run() -> void:
 			var button: Button=caption.transport_rail.get_node(name)
 			controls.append([button.accessibility_name,button.disabled,button.focus_mode])
 		var node=root.gui_get_focus_owner()
-		print("ADVANCE ",JSON.stringify({"trial":trial,"from":prior,"line":expected,"text":caption.caption_text.get_parsed_text().sha256_text(),"dispatch":dispatched-start,"draw":drawn-start,"ready":next_ready-start,"complete":complete-start,"first_characters":first_chars,"frames":frames,"controls":controls,"focus":str(node.name) if node else "", "revealing":caption.caption_text.revealing}))
+		print("ADVANCE ",JSON.stringify({"trial":trial,"from":prior,"line":expected,"text":caption.caption_text.get_parsed_text().sha256_text(),"dispatch":dispatched-start,"draw":drawn-start,"largest_reveal_gap":largest_gap,"reveal_frames":reveal_frames,"ready":next_ready-start,"complete":complete-start,"first_characters":first_chars,"frames":frames,"controls":controls,"focus":str(node.name) if node else "", "revealing":caption.caption_text.revealing}))
 	await boot.request_quit()

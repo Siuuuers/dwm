@@ -27,7 +27,7 @@ foreach ($pair in 1..6) {
     foreach ($version in $order) {
         $active=Join-Path $work 'active'
         Move-Item "$work/$version" $active
-        $cases = if ($pair % 2) { @('1-0','1-1') } else { @('1-1','1-0') }
+        $cases = @('1-0')
         foreach ($case in $cases) {
             $day, $preopen = $case.Split('-')
             $player="$work/player-$pair-$version-$case"
@@ -39,12 +39,11 @@ foreach ($pair in 1..6) {
             }
             $label = if ($version -eq 'draft') { 'candidate' } else { 'base' }
             $log="$work/results/$case-$label-$pair.log"
-            $probe = if ($preopen -eq '0') { "$probes/save.gd" } else { "$probes/advance-pointer.gd" }
             $start=[Diagnostics.ProcessStartInfo]::new()
             $start.FileName=$env:GODOT_CONSOLE_PATH
             $start.WorkingDirectory=$active
             $start.UseShellExecute=$false
-            foreach ($arg in '--main-pack',"$active/DWM.pck",'--script',$probe,'--windowed','--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',$log) { $start.ArgumentList.Add($arg) }
+            foreach ($arg in '--main-pack',"$active/DWM.pck",'--script',"$probes/save.gd",'--windowed','--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',$log) { $start.ArgumentList.Add($arg) }
             $start.Environment['APPDATA']="$player/appdata"
             $start.Environment['LOCALAPPDATA']="$player/local"
             $start.Environment['HISTORY_DAY']=$day
@@ -55,7 +54,7 @@ foreach ($pair in 1..6) {
                 if (-not $child.WaitForExit(90000)) { $child.Kill($true); throw "Timeout $case $version" }
                 $lines=Get-Content $log
                 if ($child.ExitCode -ne 0 -or ($lines -match '^ERROR:|SCRIPT ERROR:')) { $lines | Select-Object -Last 32; throw "Failed $case $version" }
-                if (@($lines -match '^ADVANCE ').Count -ne 4) {throw 'Missing samples'}
+                if (@($lines -match '^ADVANCE ').Count -ne 12) {throw 'Missing samples'}
                 if ($day -eq '7') {
                     $after=@(Get-ChildItem "$data/saves/slot_*.json" | Sort-Object Name | Get-FileHash | ForEach-Object Hash)
                     if (($before -join ',') -ne ($after -join ',')) {throw 'Manual slots changed'}

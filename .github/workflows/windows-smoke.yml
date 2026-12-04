@@ -1,7 +1,7 @@
-name: Windows drawn dialogue advance comparison
+name: Timed dialogue of different lengths
 on:
   push:
-    branches: [measure/windows-dialogue-visible-text]
+    branches: [measure/windows-caption-line-length]
 permissions:
   actions: read
   contents: read
