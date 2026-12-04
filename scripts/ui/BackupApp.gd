@@ -451,6 +451,9 @@ func _refresh_presentation(previous_locator: String = "") -> void:
 	else:
 		drawer_buttons[previous_locator].selected = false
 		drawer_buttons[selected_locator].selected = true
+	_refresh_mode_presentation()
+
+func _refresh_mode_presentation() -> void:
 	for mode in mode_buttons:
 		var button: Button = mode_buttons[mode]
 		button.selected = mode == active_mode
@@ -535,7 +538,8 @@ func _set_mode(mode: String) -> void:
 	active_mode = mode
 	_status_key = "" if _projection_valid else "unavailable"
 	_recovering = false
-	_refresh_presentation()
+	if not _records.is_empty():
+		_refresh_mode_presentation()
 	mode_buttons[mode].grab_focus()
 
 func _select_drawer(locator: String) -> void:
