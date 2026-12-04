@@ -74,3 +74,21 @@ func test_panel_uses_real_trusted_port_and_reopens_without_repeating_reveal() ->
 	assert_eq(panel.public_view, before)
 	assert_eq(_fixture.authority.checkpoints.size(), checkpoints)
 	panel.free()
+
+func test_pulls_validate_authoritative_adjacency_and_detach_public_cells() -> void:
+	assert_true(_port.dispatch_scene_panel_action(_command, "reveal", 323, 0).ok)
+	var first: Dictionary = _port.pull_scene_panel(_command)
+	assert_true(first.ok)
+	var cells: Array = first.value.board.cells
+	var expected: Dictionary = cells[0].duplicate(true)
+	cells[0].mark = "incorrect_flag"
+	cells[0].actions.append("invalid")
+	var second: Dictionary = _port.pull_scene_panel(_command)
+	assert_true(second.ok)
+	assert_eq(second.value.board.cells[0], expected)
+	var invalid: Dictionary = _fixture.owner._record.duplicate(true)
+	invalid.board.adjacency_counts[0] = 9
+	_fixture.owner._record = invalid
+	var rejected: Dictionary = _port.pull_scene_panel(_command)
+	assert_false(rejected.ok)
+	assert_eq(rejected.code, &"scene_challenge_record_invalid")

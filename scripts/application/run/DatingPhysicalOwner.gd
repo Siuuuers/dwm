@@ -217,28 +217,27 @@ func _make_spec(host: String, scene_dimensions: Dictionary = {}) -> Dictionary:
 	var valid := SCHEMA.check_spec(spec)
 	return _ok(spec) if valid.ok else valid
 
-func _project_board() -> Variant:
-	if _record.board == null:
-		var shell: Dictionary = _record.envelope.shell
-		var forced: int = int(_record.envelope.forced_cell)
-		var cells: Array = []
-		for index in int(_record.spec.width) * int(_record.spec.height):
-			var legal: bool = _record.phase in ["ready", "active"] and (forced < 0 or index == forced)
-			var flagged: bool = shell.flagged_indices.has(index)
-			var actions: Array = []
-			if legal:
-				if flagged: actions = ["unflag"]
-				elif index == forced: actions = ["reveal"]
-				else: actions = ["reveal", "flag"]
-			cells.append({"index": index, "face": "covered", "mark": "flag" if flagged else "none", "number": 0,
-				"bracketed": index == forced, "inspectable": legal, "pressable": not actions.is_empty(), "actions": actions})
-		var estimate: Variant = null
-		if _record.envelope.prepared_layout != null:
-			estimate = int(_record.envelope.prepared_layout.mine_count)
-		return {"width": _record.spec.width, "height": _record.spec.height, "revision": _revision(),
-			"mine_estimate": estimate, "terminal": false, "custody": _record.phase not in ["ready", "active"], "cells": cells}
-	var board: Dictionary = _record.board
-	if not SCHEMA.check_board(board).ok: return null
+func _project_shell() -> Dictionary:
+	var shell: Dictionary = _record.envelope.shell
+	var forced: int = int(_record.envelope.forced_cell)
+	var cells: Array = []
+	for index in int(_record.spec.width) * int(_record.spec.height):
+		var legal: bool = _record.phase in ["ready", "active"] and (forced < 0 or index == forced)
+		var flagged: bool = shell.flagged_indices.has(index)
+		var actions: Array = []
+		if legal:
+			if flagged: actions = ["unflag"]
+			elif index == forced: actions = ["reveal"]
+			else: actions = ["reveal", "flag"]
+		cells.append({"index": index, "face": "covered", "mark": "flag" if flagged else "none", "number": 0,
+			"bracketed": index == forced, "inspectable": legal, "pressable": not actions.is_empty(), "actions": actions})
+	var estimate: Variant = null
+	if _record.envelope.prepared_layout != null:
+		estimate = int(_record.envelope.prepared_layout.mine_count)
+	return {"width": _record.spec.width, "height": _record.spec.height, "revision": _revision(),
+		"mine_estimate": estimate, "terminal": false, "custody": _record.phase not in ["ready", "active"], "cells": cells}
+
+func _project_validated_board(board: Dictionary) -> Dictionary:
 	var cells: Array=[]
 	var inspectable: bool = not bool(board.terminal)
 	for index in int(board.width)*int(board.height):
@@ -396,7 +395,7 @@ func _pull_scene(token: String) -> Dictionary:
 	if _record.phase == "terminal":
 		detail = {"outcome": str(_record.board.outcome), "perfect_reasons": RULES.perfect_reasons(_record.board)}
 	return _ok({"phase": "checkpoint_retry" if not _pending_checkpoint.is_empty() else _record.phase,
-		"state": _record.state, "actions": actions, "board": _project_board(), "revision": _revision(), "result": detail})
+		"state": _record.state, "actions": actions, "board": _project_shell() if _record.board == null else _project_validated_board(_record.board), "revision": _revision(), "result": detail})
 
 
 func _scene_board_profile() -> Dictionary:
@@ -464,7 +463,7 @@ func _scene_action(action: String, index: int, view: Dictionary) -> Dictionary:
 	elif action == "first_reveal":
 		changed = _scene_start(index)
 		if changed.get("ok", false) and _record.phase == "ready":
-			changed = _board_action("reveal", index, _project_board())
+			changed = _board_action("reveal", index, _project_shell())
 	elif action == "prepare": changed = _scene_prepare()
 	else:
 		changed = _board_action(action, index, view.board)
@@ -519,7 +518,7 @@ func _scene_prepare() -> Dictionary:
 		_record.envelope.preparation = null
 		_record.phase = "ready"
 		if accepted_reveal >= 0:
-			var revealed: Dictionary = _board_action("reveal", accepted_reveal, _project_board())
+			var revealed: Dictionary = _board_action("reveal", accepted_reveal, _project_shell())
 			if not revealed.ok: return revealed
 	else: return _fail(&"scene_preparation_result_invalid")
 	return _ok({})
