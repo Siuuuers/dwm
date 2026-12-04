@@ -1,0 +1,58 @@
+extends "res://tests/scene/test_settings_localization_scene.gd"
+
+func pixels() -> String:
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(_surface.get_texture().get_image().get_data())
+	return hash.finish().hex_encode()
+
+func test_settings_font_switch_latency() -> void:
+	_surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var desktop := OS.get_environment("STYLE_HOST")=="desktop"
+	var scene_path := "res://scenes/apps/SettingsApp.tscn" if desktop else "res://scenes/menu/Setting.tscn"
+	var host: Control = load(scene_path).instantiate()
+	if desktop: assert_true(host.configure_scene_run_presentation(&"after_hours").ok)
+	host.get_node("SettingsContent").configure_services({"tts":null})
+	_surface.add_child(host)
+	var content: Control = host.get_node("SettingsContent")
+	content.select_category("reading")
+	var field: StringName = &"preferences.accessibility.font_style"
+	var option: OptionButton = content.controls[field]
+	var profile := get_node("/root/ProfileManager")
+	option.grab_focus()
+	for step in 6: await RenderingServer.frame_post_draw
+	assert_true(option.is_visible_in_tree())
+	assert_false(option.disabled)
+	var before: Dictionary = profile.get_profile_snapshot().duplicate(true)
+	for pass_idx in 3:
+		for style: String in ["readable","pixel"]:
+			var index := -1
+			for i in option.item_count:
+				if option.get_item_metadata(i)==style:index=i
+			assert_gte(index,0)
+			if index<0:return
+			var prior := pixels()
+			await get_tree().process_frame
+			var start := Time.get_ticks_usec()
+			option.select(index)
+			option.item_selected.emit(index)
+			var applied := Time.get_ticks_usec()
+			await RenderingServer.frame_post_draw
+			var drawn := Time.get_ticks_usec()
+			var first := pixels()
+			for step in 6: await RenderingServer.frame_post_draw
+			var settled := pixels()
+			var expected := before.duplicate(true)
+			expected.preferences.accessibility.font_style=style
+			var saved: Dictionary = profile.get_profile_snapshot()
+			assert_eq(saved.preferences,expected.preferences)
+			assert_eq(profile.get_preference(field),style)
+			assert_eq(content._presentation_font_style,style)
+			assert_eq(option.get_item_metadata(option.selected),style)
+			assert_false(option.disabled)
+			var focus: Control = _surface.gui_get_focus_owner()
+			assert_ne(prior,settled)
+			var theme_font := content.theme.default_font as FontVariation
+			assert_not_null(theme_font)
+			assert_eq(theme_font.fallbacks.size(),4)
+			print("SWITCH ",JSON.stringify({"round":pass_idx,"style":style,"apply_us":applied-start,"draw_us":drawn-start,"first":first,"settled":settled,"focus":str(host.get_path_to(focus)) if focus!=null and host.is_ancestor_of(focus) else "", "name":option.accessibility_name,"font":theme_font.base_font.resource_path}))
