@@ -1,0 +1,58 @@
+diff --git a/scripts/profile/ProfileFile.gd b/scripts/profile/ProfileFile.gd
+index 6c31597..0f22949 100644
+--- a/scripts/profile/ProfileFile.gd
++++ b/scripts/profile/ProfileFile.gd
+@@ -4,6 +4,8 @@ const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
+ const DISK_VERSION := 13
+ const PROFILE_VERSION := 10
+ 
++static var _ascii_line_id := RegEx.create_from_string("\\A[A-Za-z0-9_.-]+\\z")
++
+ 
+ static func encode(profile: Dictionary) -> Dictionary:
+ 	if typeof(profile.get("schema_version")) != TYPE_INT or profile.schema_version != PROFILE_VERSION:
+@@ -101,9 +103,14 @@ static func decode(raw: Dictionary) -> Dictionary:
+ 		var beat_id: String = "beat." + line
+ 		var beat := {"owning_entry_id": owner, "line_id": line, "beat_id": beat_id,
+ 			"presentation_signature": {"content_revision": "1", "variant_id": beat_id}}
+-		var described := LEDGER.describe(beat)
+-		if not described.ok: return _invalid()
+-		ledger[described.value.witness_id] = beat
++		# A standard beat built from this alphabet has only nonempty ASCII string
++		# fields and fixed keys. Its sorted native JSON is already canonical.
++		if _ascii_line_id.search(line) != null:
++			ledger[JSON.stringify(beat, "", true).sha256_text()] = beat
++		else:
++			var described := LEDGER.describe(beat)
++			if not described.ok: return _invalid()
++			ledger[described.value.witness_id] = beat
+ 	if next_listed != listed.size(): return _invalid()
+ 	var last_extra := ""
+ 	for row: Variant in packed.extra:
+diff --git a/tests/unit/test_profile_file.gd b/tests/unit/test_profile_file.gd
+index 9738dc0..9d3f907 100644
+--- a/tests/unit/test_profile_file.gd
++++ b/tests/unit/test_profile_file.gd
+@@ -41,6 +41,22 @@ func test_exact_witnesses_round_trip_in_canonical_order_independent_of_content_r
+ 	assert_true(SCHEMA.check(restored.value).ok)
+ 
+ 
++
++func test_standard_witness_reload_matches_canonical_ids_for_ascii_and_unusual_lines() -> void:
++	var logical := SCHEMA.make_defaults()
++	for line: String in ["line.Day-1.A_03", "line.retired.句", "line.old.a\"b", "line.old.a\\b"]:
++		var beat_id := "beat." + line
++		var beat := {"line_id": line, "beat_id": beat_id, "owning_entry_id": FILE._line_owner(line),
++			"presentation_signature": {"variant_id": beat_id, "content_revision": "1"}}
++		logical.visited_line_ids.append(line)
++		logical.witnessed_caption_variants[LEDGER.describe(beat).value.witness_id] = beat
++	var disk := FILE.encode(logical)
++	assert_true(disk.ok)
++	var reopened := FILE.decode(disk.value)
++	assert_true(reopened.ok)
++	assert_eq(reopened.value, logical)
++
++
+ func test_invalid_logical_key_is_never_replaced_by_derived_identity() -> void:
+ 	var profile := _profile([])
+ 	profile.witnessed_caption_variants["0".repeat(64)] = HISTORICAL
