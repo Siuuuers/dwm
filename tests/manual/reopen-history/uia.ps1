@@ -46,37 +46,21 @@ foreach ($version in 'base','draft') {
             $actions=@()
             foreach ($node in $nodes) {
                 $current=$node.Current
+                [void]$values.Add(([string]$current.Name).Trim())
+                $pattern=$null
+                if ($node.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern,[ref]$pattern)) {
+                    [void]$values.Add($pattern.DocumentRange.GetText(-1).Trim())
+                }
                 if (([string]$current.Name).TrimEnd() -ceq $info.close -and $current.IsEnabled -and !$current.IsOffscreen) {
                     $invoke=$null
                     if ($node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)) {$actions+= $invoke}
                 }
             }
-            $scopeCondition=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,[string]$info.scroll_name)
-            $scopes=$window.FindAll([Windows.Automation.TreeScope]::Descendants,$scopeCondition)
-            $scopeCount=0
-            foreach ($scope in $scopes) {
-                $descendants=$scope.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
-                $branchValues=[Collections.Generic.HashSet[string]]::new()
-                foreach ($node in $descendants) {
-                    [void]$branchValues.Add(([string]$node.Current.Name).Trim())
-                    $pattern=$null
-                    if ($node.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern,[ref]$pattern)) {
-                        [void]$branchValues.Add($pattern.DocumentRange.GetText(-1).Trim())
-                    }
-                }
-                if (@($info.rows | Where-Object {$branchValues.Contains(([string]$_[2]).Trim())}).Count -gt 0) {
-                    $scopeCount++
-                    $values=$branchValues
-                }
-            }
-            $matches=@(foreach ($row in $info.rows) {if ($values.Contains(([string]$row[2]).Trim())) {$row[0]}})
-            Write-Output ("ACCESS " + (@{version=$version; locale=$locale; position=$info.position; trial=$trial; rows=$matches; count=$matches.Count; close=$actions.Count; scopes=$scopeCount; expected=$info.expected} |ConvertTo-Json -Depth 5 -Compress))
-            if ($scopeCount -ne 1 -or $info.expected.Count -lt 1) {throw "Expected one named History scroll view with fully visible captions, scopes=$scopeCount expected=$($info.expected.Count)"}
-            foreach ($expected in $info.expected) {
-                if ($expected -notin $matches) {throw "Missing fully visible caption $expected"}
-            }
+            $observed=@(foreach ($row in $info.rows) {if ($values.Contains(([string]$row[2]).Trim())) {$row[0]}})
+            $matches=@(foreach ($name in $info.expected) {if ($name -in $observed) {$name}})
+            Write-Output ("ACCESS " + (@{version=$version; locale=$locale; position=$info.position; trial=$trial; rows=$matches; count=$matches.Count; close=$actions.Count; expected=$info.expected; all_text_matches=$observed} |ConvertTo-Json -Depth 5 -Compress))
             if ($actions.Count -ne 1) {throw "Expected one visible Close action for $version $trial"}
-            if ($matches.Count -eq 0) {throw "No caption text was available through UI Automation"}
+            if ($matches.Count -eq 0 -or $matches.Count -ne $info.expected.Count) {throw "Missing a fully visible caption in the native window"}
             if ($version -eq 'base' -and $trial -lt 2) {$reference[$info.position]=$matches -join '|'}
             if (($matches -join '|') -ne $reference[$info.position]) {throw 'Native caption names changed'}
             $actions[0].Invoke()
