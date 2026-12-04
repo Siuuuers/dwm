@@ -1,0 +1,30 @@
+diff --git a/addons/dialogic/Core/DialogicGameHandler.gd b/addons/dialogic/Core/DialogicGameHandler.gd
+index 05d9194..f4fb7c2 100644
+--- a/addons/dialogic/Core/DialogicGameHandler.gd
++++ b/addons/dialogic/Core/DialogicGameHandler.gd
+@@ -184,15 +184,21 @@ var Voice: _DIALOGIC_SUBSYSTEM_TYPE_Voice:
+ 
+ ## Autoloads are added first, so this happens REALLY early on game startup.
+ func _ready() -> void:
++	var stage := Time.get_ticks_usec()
++	var timings := {}
+ 	_collect_subsystems()
+-
++	timings["collect_subsystems"]=(Time.get_ticks_usec()-stage)/1000.0
++	stage=Time.get_ticks_usec()
+ 	clear()
+-
++	timings["clear"]=(Time.get_ticks_usec()-stage)/1000.0
++	stage=Time.get_ticks_usec()
+ 	DialogicResourceUtil.update_event_cache()
+-
++	timings["update_event_cache"]=(Time.get_ticks_usec()-stage)/1000.0
++	stage=Time.get_ticks_usec()
+ 	dialog_ending_timeline = DialogicTimeline.new()
+ 	dialog_ending_timeline.from_text("[clear]")
+-
++	timings["ending_timeline"]=(Time.get_ticks_usec()-stage)/1000.0
++	print("DIALOGIC_READY ",JSON.stringify(timings))
+ 
+ #region TIMELINE & EVENT HANDLING
+ ################################################################################

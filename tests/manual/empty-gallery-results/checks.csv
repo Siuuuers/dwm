@@ -1,0 +1,8 @@
+suite,passed_tests,positive_assertions
+test_menu_gallery_host,8,125
+test_gallery_navigation,9,145
+test_gallery_empty_announcement,2,48
+test_gallery_replay_owner,7,126
+passage-create,1,49
+passage-load,1,67
+passage-replay,1,80

@@ -1,0 +1,20 @@
+[
+  {
+    "clear": 4.764,
+    "collect_subsystems": 29.185,
+    "ending_timeline": 0.016,
+    "update_event_cache": 95.372
+  },
+  {
+    "clear": 4.196,
+    "collect_subsystems": 28.733,
+    "ending_timeline": 0.016,
+    "update_event_cache": 70.779
+  },
+  {
+    "clear": 3.93,
+    "collect_subsystems": 23.538,
+    "ending_timeline": 0.013,
+    "update_event_cache": 61.283
+  }
+]
