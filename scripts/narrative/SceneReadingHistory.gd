@@ -1,22 +1,14 @@
 extends RefCounted
 
-static func project_blocks(bundle: Dictionary, sections: Array, programme: Callable) -> Dictionary:
-	var lines := {}
-	var targets := {}
-	var markers := {}
-	for target: Dictionary in bundle.get("targets", []): targets[target.target_id] = target.target.entry_id
-	for entry: Dictionary in bundle.scene_programme.entries:
-		for marker: Dictionary in entry.markers: markers[marker.marker_id] = marker
-	for entry: Dictionary in bundle.caption_registry.entries:
-		for line: Dictionary in entry.lines:
-			lines[line.line_id] = {"entry_id": entry.entry_id, "line": line}
+static func project_blocks(sections: Array, beats_by_line: Dictionary, scene_tables: Dictionary,
+		programme: Callable) -> Dictionary:
 	var captions: Array[Dictionary] = []
 	for section: Dictionary in sections:
-		if not lines.has(section.checkpoint_id) or not lines.has(section.last_line_id): continue
-		var entry_id: String = lines[section.checkpoint_id].entry_id
+		if not beats_by_line.has(section.checkpoint_id) or not beats_by_line.has(section.last_line_id): continue
+		var entry_id: String = beats_by_line[section.checkpoint_id].owning_entry_id
 		var loaded: Dictionary = programme.call(entry_id)
 		if not loaded.ok: return loaded
-		var nodes: Array = loaded.value
+		var nodes: Array = loaded.value.nodes
 		var index := -1
 		for position: int in nodes.size():
 			if nodes[position].get("line_id") == section.checkpoint_id: index = position; break
@@ -31,10 +23,10 @@ static func project_blocks(bundle: Dictionary, sections: Array, programme: Calla
 				var ids: Array = [node.line_id]
 				if node.has("self_talk"): ids.append(node.self_talk.line_id)
 				for line_id: String in ids:
-					if not lines.has(line_id): continue
-					var line: Dictionary = lines[line_id].line
-					var caption := {"line_id": line_id, "entry_id": entry_id, "beat_id": line.beat_id,
-						"text": line.text, "publication_id": "history:" + line_id}
+					if not beats_by_line.has(line_id): continue
+					var beat: Dictionary = beats_by_line[line_id]
+					var caption := {"line_id": line_id, "entry_id": entry_id, "beat_id": beat.beat_id,
+						"text": loaded.value.text_by_line[line_id], "publication_id": "history:" + line_id}
 					if line_id != node.line_id: caption["self_talk"] = true
 					captions.append(caption)
 					if line_id == section.last_line_id: reached = true; break
@@ -42,12 +34,12 @@ static func project_blocks(bundle: Dictionary, sections: Array, programme: Calla
 				index = node.next
 			elif node.kind == "jump": index = node.next
 			elif node.kind == "control":
-				var marker: Dictionary = markers.get(node.marker_id, {})
+				var marker: Dictionary = scene_tables.markers.get(node.marker_id, {}).get("marker", {})
 				if marker.get("kind") == "scene.transition":
-					entry_id = targets.get(marker.payload.target_id, "")
+					entry_id = scene_tables.targets.get(marker.payload.target_id, {}).get("target", {}).get("entry_id", "")
 					loaded = programme.call(entry_id)
 					if not loaded.ok: return loaded
-					nodes = loaded.value
+					nodes = loaded.value.nodes
 					index = 0
 				else: index += 1
 			else: break
