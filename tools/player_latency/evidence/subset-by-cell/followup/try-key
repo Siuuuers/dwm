@@ -1,0 +1,19 @@
+set -eu
+f=scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
+q=$(cat /tmp/dwm-subset-current)
+trap 'git restore "$f"' EXIT
+for run in 1-control 2-key 3-key 4-control 5-key 6-control 7-control 8-key; do
+git restore "$f"
+if [[ $run == *key ]]; then
+python - "$f" <<'PY'
+import sys
+from pathlib import Path
+p=Path(sys.argv[1]);s=p.read_text().replace('var key := JSON.stringify(entry, "", true)','var key := JSON.stringify(hidden) + str(entry.count) + str(idx)')
+p.write_text(s)
+PY
+git diff -- "$f" > "$q/key.patch"
+fi
+export XDG_DATA_HOME=$(mktemp -d) DWM_TEST_ROOT=$(mktemp -d "$PWD/.godot/phase2r_tests/board-XXXX")
+/tmp/dwm-godot/Godot_v4.6.3-stable_linux.x86_64 --headless --script res://tests/manual/board_solver_probe.gd > "$q/key-$run.log" 2>&1
+test "$(rg -c '^BOARD_TIME' "$q/key-$run.log")" = 9
+done

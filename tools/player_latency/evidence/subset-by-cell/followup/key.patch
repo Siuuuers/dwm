@@ -1,0 +1,13 @@
+diff --git a/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd b/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
+index 5d17e27..82b1226 100644
+--- a/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
++++ b/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
+@@ -112,7 +112,7 @@ static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, ded
+ 			continue
+ 		hidden.sort()
+ 		var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": int(revealed[idx]) - known_mines}
+-		var key := JSON.stringify(entry, "", true)
++		var key := JSON.stringify(hidden) + str(entry.count) + str(idx)
+ 		var priority := _OTHER_PRIORITY
+ 		if entry.count == 0:
+ 			priority = _ZERO_PRIORITY
