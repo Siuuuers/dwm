@@ -923,8 +923,20 @@ func _prepare_backup_capture() -> Dictionary:
 	var sequence: Dictionary = _journal.peek_next_sequence(run_id)
 	if not sequence.get("ok", false):
 		return sequence
-	var built: Dictionary = RUN_SNAPSHOT_SCHEMA.build(_compose_live_checkpoint_input(inputs["snapshot_input"]), inputs["dialogic_checkpoint"],
+	var trace:=OS.get_environment("DWM_SAVE_LOAD_PROFILE")=="1"
+	var ticks:=Time.get_ticks_usec()
+	var normalized:=_compose_live_checkpoint_input(inputs["snapshot_input"])
+	var norm_us:=Time.get_ticks_usec()-ticks
+	if trace: Engine.set_meta("f5_build_timings",{})
+	ticks=Time.get_ticks_usec()
+	var built: Dictionary = RUN_SNAPSHOT_SCHEMA.build(normalized, inputs["dialogic_checkpoint"],
 		inputs["route_id"], inputs["active_app_id"], inputs["audio_context"], inputs["content_version"], sequence["value"]["checkpoint_sequence"])
+	if trace:
+		var entry:Dictionary=Engine.get_meta("f5_build_timings")
+		entry["build"]=Time.get_ticks_usec()-ticks
+		entry["normalize"]=norm_us
+		print("BUILD ",JSON.stringify(entry))
+		Engine.remove_meta("f5_build_timings")
 	if not built.get("ok", false):
 		return built
 	var prepared: Dictionary = _journal.prepare_record(built["value"]["snapshot"], &"manual_save", built["value"]["snapshot"])
