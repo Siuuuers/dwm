@@ -1,0 +1,7 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+RNG [1,13174,0,{"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}]
+RNG [8,13008,35397,{"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}]
+RNG [324,13517,1616701,{"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}]
+RNG [2147483649,16121,10860454715873,{"algorithm":"xorshift32-v1","draw_count":20093,"nonce":"comparison","state":1353310065,"stream_id":"minesweeper_placement_v1"}]
+RNG [4294967296,12553,21786382161589,{"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}]

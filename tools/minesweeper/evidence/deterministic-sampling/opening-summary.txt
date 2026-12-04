@@ -1,0 +1,6 @@
+beginner center median search ms 50.946 6.898 7.769 incremental faster pairs 1 slices 1
+beginner corner median search ms 27.384 5.573 6.967 incremental faster pairs 2 slices 1
+intermediate center median search ms 177.495 11.169 11.306 incremental faster pairs 2 slices 1
+intermediate corner median search ms 167.046 9.673 10.343 incremental faster pairs 1 slices 1
+expert center median search ms 622.883 19.718 22.109 incremental faster pairs 1 slices 1
+expert corner median search ms 5126.021 218.585 215.316 incremental faster pairs 2 slices 46

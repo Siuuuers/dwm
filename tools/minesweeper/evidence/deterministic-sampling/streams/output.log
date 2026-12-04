@@ -1,0 +1,30 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+STREAM 0 true a5e902a392658bf7c182f5145ef3cf4ef895ca113f3f90973ac02ce8cf44ae1c {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 0 false a5e902a392658bf7c182f5145ef3cf4ef895ca113f3f90973ac02ce8cf44ae1c {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 1 true aa7e035ac5f29775076628e6fddd71a9edaa62e970002d633900babd63ea358f {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 1 false aa7e035ac5f29775076628e6fddd71a9edaa62e970002d633900babd63ea358f {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 8 true 3edf7b8d176434f1983fabe7ba23596ab7e288267e3a1f43282baf08723ab83f {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 8 false 3edf7b8d176434f1983fabe7ba23596ab7e288267e3a1f43282baf08723ab83f {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 324 true 3b68f31d011606310ef82f99013021fbb78a6b2ec608bce9c2b86fcda9272153 {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 324 false 3b68f31d011606310ef82f99013021fbb78a6b2ec608bce9c2b86fcda9272153 {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 2147483649 true 303b42732e8eea9c00eee0ea765fbdfb13d2a6398ed9502d0447287121de4345 {"algorithm":"xorshift32-v1","draw_count":20093,"nonce":"comparison","state":1353310065,"stream_id":"minesweeper_placement_v1"}
+STREAM 2147483649 false 303b42732e8eea9c00eee0ea765fbdfb13d2a6398ed9502d0447287121de4345 {"algorithm":"xorshift32-v1","draw_count":20093,"nonce":"comparison","state":1353310065,"stream_id":"minesweeper_placement_v1"}
+STREAM 4294967296 true a5e902a392658bf7c182f5145ef3cf4ef895ca113f3f90973ac02ce8cf44ae1c {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+STREAM 4294967296 false a5e902a392658bf7c182f5145ef3cf4ef895ca113f3f90973ac02ce8cf44ae1c {"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}
+RAW [0,false,10893,21786382161589]
+RAW [0,true,11245,21786382161589]
+RAW [1,true,12162,21786382161589]
+RAW [1,false,10127,21786382161589]
+RAW [2,false,9753,21786382161589]
+RAW [2,true,11848,21786382161589]
+RAW [3,true,11967,21786382161589]
+RAW [3,false,13962,21786382161589]
+RAW [4,false,11254,21786382161589]
+RAW [4,true,13309,21786382161589]
+RAW [5,true,15028,21786382161589]
+RAW [5,false,11479,21786382161589]
+RAW [6,false,12146,21786382161589]
+RAW [6,true,12604,21786382161589]
+RAW [7,true,11704,21786382161589]
+RAW [7,false,13021,21786382161589]

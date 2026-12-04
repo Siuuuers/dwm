@@ -1,0 +1,52 @@
+. median us per bounded sample or milliseconds per complete generator action
+sampling 1 median 2.485 1.317 2.455 1.351 base/standalone 1.89 standalone faster pairs 3
+sampling 8 median 2.518 1.301 2.348 1.308 base/standalone 1.94 standalone faster pairs 3
+sampling 324 median 2.415 1.296 2.462 1.325 base/standalone 1.86 standalone faster pairs 3
+sampling 2147483649 median 3.965 1.612 3.774 1.556 base/standalone 2.46 standalone faster pairs 3
+sampling 4294967296 median 2.697 1.324 2.358 1.292 base/standalone 2.04 standalone faster pairs 3
+actions beginner ordinary median 0.291 0.269 0.331 0.387 base/standalone 1.08 standalone faster pairs 2
+actions beginner debug median 13.959 13.365 3.304 3.295 base/standalone 1.04 standalone faster pairs 2
+actions intermediate ordinary median 0.655 0.495 0.623 0.519 base/standalone 1.32 standalone faster pairs 3
+actions intermediate debug median 182.273 170.787 12.16 11.202 base/standalone 1.07 standalone faster pairs 2
+actions expert ordinary median 1.523 1.367 1.432 1.394 base/standalone 1.11 standalone faster pairs 2
+actions expert debug median 1244.491 1139.097 65.732 56.191 base/standalone 1.09 standalone faster pairs 2
+public beginner center median 53.102 52.769 7.155 6.863 base/standalone 1.01 standalone faster pairs 1
+public beginner corner median 24.161 25.166 5.829 5.4 base/standalone 0.96 standalone faster pairs 2
+public intermediate center median 158.228 159.618 9.27 9.325 base/standalone 0.99 standalone faster pairs 2
+public intermediate corner median 157.017 163.504 9.921 9.104 base/standalone 0.96 standalone faster pairs 2
+public expert center median 613.93 583.035 19.504 19.394 base/standalone 1.05 standalone faster pairs 2
+public expert corner median 4976.013 5021.241 229.875 202.21 base/standalone 0.99 standalone faster pairs 1
+windows median us per bounded sample or milliseconds per complete generator action
+sampling 1 median 2.501 1.428 2.506 1.443 base/standalone 1.75 standalone faster pairs 3
+sampling 8 median 2.499 1.426 2.51 1.431 base/standalone 1.75 standalone faster pairs 3
+sampling 324 median 2.502 1.425 2.507 1.436 base/standalone 1.76 standalone faster pairs 3
+sampling 2147483649 median 3.886 1.687 3.947 1.722 base/standalone 2.3 standalone faster pairs 3
+sampling 4294967296 median 2.5 1.438 2.523 1.445 base/standalone 1.74 standalone faster pairs 3
+actions beginner ordinary median 0.336 0.326 0.343 0.316 base/standalone 1.03 standalone faster pairs 1
+actions beginner debug median 10.45 10.223 2.757 2.576 base/standalone 1.02 standalone faster pairs 3
+actions intermediate ordinary median 0.53 0.446 0.516 0.435 base/standalone 1.19 standalone faster pairs 3
+actions intermediate debug median 125.587 123.935 9.502 9.0 base/standalone 1.01 standalone faster pairs 3
+actions expert ordinary median 1.268 1.044 1.215 0.999 base/standalone 1.21 standalone faster pairs 3
+actions expert debug median 862.216 851.46 48.798 44.168 base/standalone 1.01 standalone faster pairs 2
+public beginner center median 37.426 38.423 5.458 5.36 base/standalone 0.97 standalone faster pairs 0
+public beginner corner median 18.156 18.271 3.959 3.871 base/standalone 0.99 standalone faster pairs 1
+public intermediate center median 112.273 114.804 7.084 7.103 base/standalone 0.98 standalone faster pairs 0
+public intermediate corner median 117.225 118.678 7.283 7.261 base/standalone 0.99 standalone faster pairs 1
+public expert center median 414.4 413.582 14.799 14.493 base/standalone 1.0 standalone faster pairs 1
+public expert corner median 3600.586 3600.348 158.281 148.741 base/standalone 1.0 standalone faster pairs 1
+24 fixed ordinary seeds beginner median ms [0.241, 0.27] faster pairs 1
+24 fixed ordinary seeds intermediate median ms [0.643, 0.569] faster pairs 3
+24 fixed ordinary seeds expert median ms [1.29, 1.057] faster pairs 3
+Matched 19,420 small board responses, seven authored fixtures and twelve complete frontiers across all checked implementations.
+Focused tests 73 assertions 908
+Three fresh saves created per revision, all six loaded in a new process on the opposite revision.
+Independent xorshift stream matched 0 10000 words consumed per 10000 outputs
+Independent xorshift stream matched 1 10000 words consumed per 10000 outputs
+Independent xorshift stream matched 8 10000 words consumed per 10000 outputs
+Independent xorshift stream matched 324 10000 words consumed per 10000 outputs
+Independent xorshift stream matched 2147483649 20093 words consumed per 10000 outputs
+Independent xorshift stream matched 4294967296 10000 words consumed per 10000 outputs
+Raw next_u32 median us 1.137 1.206
+rendered/warm-fixture press dispatch and first draw ms [[12.521, 33.83], [10.869, 35.018]] first draw faster pairs 2
+rendered press dispatch and first draw ms [[10.95, 40.77], [11.37, 47.103]] first draw faster pairs 1
+rendered/windows press dispatch and first draw ms [[17.742, 32.083], [17.766, 32.055]] first draw faster pairs 4

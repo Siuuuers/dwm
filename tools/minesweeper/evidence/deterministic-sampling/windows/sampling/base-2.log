@@ -1,0 +1,5 @@
+RNG [1,25011,0,{"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}]
+RNG [8,24992,35397,{"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}]
+RNG [324,25023,1616701,{"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}]
+RNG [2147483649,39034,10860454715873,{"algorithm":"xorshift32-v1","draw_count":20093,"nonce":"comparison","state":1353310065,"stream_id":"minesweeper_placement_v1"}]
+RNG [4294967296,24996,21786382161589,{"algorithm":"xorshift32-v1","draw_count":10000,"nonce":"comparison","state":1207820209,"stream_id":"minesweeper_placement_v1"}]

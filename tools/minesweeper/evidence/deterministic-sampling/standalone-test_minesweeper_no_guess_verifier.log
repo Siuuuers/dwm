@@ -1,0 +1,40 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-opening-clue-G9EI/data-bWeQ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_minesweeper_no_guess_verifier.gd
+[0m* test_adjacent_zero_and_adjacent_full_case_certifies
+* test_subset_difference_case_certifies
+* test_global_remaining_isolated_room_case_certifies
+* test_all_four_rules_combination_case_certifies
+* test_determinism_under_permuted_mine_index_order
+* test_determinism_under_permuted_layout_dict_key_order
+* test_calling_verify_twice_on_the_same_layout_is_fully_deterministic
+* test_guess_required_negative_case_does_not_certify
+* test_budget_exhausted_negative_case_reports_no_partial_proof
+* test_verify_rejects_a_forced_cell_that_is_a_mine
+* test_verify_rejects_a_negative_operation_budget
+[1m11/11 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                11
+Passing Tests        11
+Asserts             212
+Time              0.398s
+
+
+[32m---- All tests passed! ----
+[0m

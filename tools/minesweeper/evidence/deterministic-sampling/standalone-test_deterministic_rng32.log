@@ -1,0 +1,51 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-opening-clue-G9EI/data-bWeQ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_deterministic_rng32.gd
+[0m* test_seed_rejects_blank_stream_id
+* test_calls_before_seed_reject_not_seeded
+* test_first_32_words_zero_normalized_nonce
+* test_first_32_words_ascii_nonce
+* test_first_32_words_unicode_nonce
+* test_zero_state_replacement_direct
+* test_zero_state_replacement_word_stream
+* test_seed_word_from_hex8_parses_nonzero_hex_without_replacement
+* test_domain_separation_produces_distinct_first_words
+* test_advancing_one_stream_leaves_the_others_captured_bytes_unchanged
+* test_reduced_8bit_sampler_is_exactly_equal_frequency
+* test_sample_bounded_matches_reference_stream_bound_5
+* test_sample_bounded_matches_reference_stream_bound_7
+* test_sample_bounded_rejects_non_positive_bounds
+* test_sample_bounded_never_uses_engine_rng
+* test_capture_returns_exact_five_member_shape
+* test_prepare_restore_round_trips_exactly
+* test_prepare_restore_rejects_a_state_under_another_stream_id_even_with_matching_numeric_state
+* test_prepare_restore_rejects_a_state_under_another_nonce
+* test_prepare_restore_rejects_wrong_algorithm
+* test_prepare_restore_rejects_malformed_shape
+* test_seeding_twice_with_the_same_identity_is_fully_deterministic
+[1m22/22 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                22
+Passing Tests        22
+Asserts             502
+Time              0.369s
+
+
+[32m---- All tests passed! ----
+[0m
