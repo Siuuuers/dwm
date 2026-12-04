@@ -40,7 +40,11 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 	var ordered_clues := []
 	var neighbors_by_cell := {}
 
-	revealed[forced_cell] = _true_count(forced_cell, mine_set, width, height, neighbors_by_cell)
+	var opening_count := _true_count(forced_cell, mine_set, width, height, neighbors_by_cell)
+	# A lone clue with both safe and mined neighbors admits neither a local nor a global deduction.
+	if opening_count > 0 and opening_count < _neighbors(forced_cell, width, height, neighbors_by_cell).size():
+		return _guess_required()
+	revealed[forced_cell] = opening_count
 
 	while true:
 		if revealed.size() == total_cells - total_mines:
@@ -51,8 +55,7 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 		var deduction := _apply_rules(ordered_clues, total_mines, deduced_mine.size(), total_cells, revealed, deduced_mine)
 
 		if deduction.is_empty():
-			return _fail(&"guess_required",
-				"no allowed rule can make further progress; the layout requires guessing beyond this point", {})
+			return _guess_required()
 
 		if trace.size() + 1 > operation_budget:
 			return _fail(&"generation_budget_exhausted",
@@ -74,6 +77,11 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 			changed_cells.append(idx)
 			deduced_mine[idx] = true
 	return _fail(&"unreachable", "the verification fixpoint loop must always return from within the loop", {})
+
+
+static func _guess_required() -> Dictionary:
+	return _fail(&"guess_required",
+		"no allowed rule can make further progress; the layout requires guessing beyond this point", {})
 
 
 static func _certified_result(trace: Array) -> Dictionary:
