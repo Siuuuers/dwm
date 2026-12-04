@@ -1,0 +1,157 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-scene-data-biMx/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/scene/test_scene_challenge_panel.gd
+[0m* test_debug_first_reveal_prepares_only_while_the_panel_can_interact
+* test_opening_and_refreshing_present_unstarted_owner_board_without_start
+* test_modes_rules_and_view_preferences_do_not_start_or_dispatch
+* test_native_grid_press_forwards_exact_command_and_release_does_not_repeat
+* test_blocked_pointer_cannot_start_or_replay_after_unblocking
+* test_refused_pull_retains_display_but_removes_input_until_successful_refresh
+* test_invalid_boards_preserve_current_grid_and_host_controls
+* test_malformed_pull_and_refused_action_fail_closed_without_starting
+* test_close_and_reopen_preserve_projection_mode_and_absence_without_dispatch
+* test_started_board_reopens_from_owner_and_fixed_chrome_has_no_start_or_new_board
+* test_pause_is_retired_even_after_pull_refusal
+* test_shared_toolbar_fits_localized_large_type_and_reconfiguration
+[1m12/12 passed.
+[0m[4m
+
+res://tests/integration/test_scene_panel_presentation_port.gd
+[0m* test_admission_and_preview_are_write_free_and_start_is_refused
+* test_unissued_and_altered_commands_cannot_reach_first_reveal
+* test_first_reveal_duplicate_and_reopen_preserve_authoritative_board
+* test_panel_uses_real_trusted_port_and_reopens_without_repeating_reveal
+[1m4/4 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_grid.gd
+[0m* test_strict_projection_builds_contiguous_exact_mount
+* test_invalid_projection_is_atomic_and_rejects_private_keys
+* test_same_dimensions_reuse_cell_and_theme_instances_across_revisions
+* test_resize_keeps_prefix_frees_removed_suffix_and_reflows_positions
+* test_roving_focus_moves_without_wrap_and_bracketed_repairs_first
+* test_modes_and_explicit_actions_never_infer_illegal_commands
+* test_paired_pointer_release_and_keyboard_emit_once_with_revision
+* test_pointer_focuses_read_only_cell_and_press_submits_before_any_release
+* test_accessibility_exposes_one_based_coordinate_and_visible_fact_only
+* test_keyboard_f_toggles_mode_and_space_requests_new_board_without_cell_action
+* test_cross_cell_rules_reject_terminal_or_custody_contacts_atomically
+* test_joy_axis_navigation_is_edge_latched_until_neutral
+* test_confirm_is_shared_latched_and_blocks_pointer_and_space_until_release
+* test_custody_cancels_contact_and_removes_grid_focus
+* test_drag_mode_mouse_slop_emits_content_motion_and_stationary_release_is_inert
+* test_touch_short_tap_long_press_and_pan_are_mutually_exclusive
+* test_release_resolves_same_cell_command_with_or_without_a_frame_at_the_hold_deadline
+* test_touch_press_chrome_requires_current_mode_primary_action
+* test_canceled_touch_and_double_tap_never_activate
+* test_second_touch_cancels_pending_tap_and_public_cancel_does_not_release_confirm
+* test_long_press_refresh_keeps_release_gate_until_same_finger_lifts
+* test_right_stick_pan_waits_for_touch_release_and_latches_until_neutral
+* test_focus_signal_reports_repair_move_and_focus_reentry
+* test_real_f_route_emits_only_actual_valid_mode_changes
+* test_identical_or_rejected_mode_preserves_pending_contact_and_active_pan
+* test_can_present_validates_without_changing_grid_projection_focus_or_children
+* test_projection_validation_reuses_the_cell_rules_without_a_probe_cell
+* test_interaction_block_cancels_real_touch_and_ignores_input_without_changing_facts
+* test_mouse_press_submits_once_and_release_or_drag_off_submits_nothing_more
+* test_shallow_frozen_projection_rechecks_mutated_actions_and_refuses_atomically
+* test_frozen_projection_presents_the_validated_cells_and_visible_labels
+[1m31/31 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_worksheet.gd
+[0m* test_every_host_tier_text_and_target_size_fits_the_complete_board
+* test_rules_overlay_retains_visible_board_and_return_restores_mode_cell_scroll_and_source
+[33m    12 Orphans[0m
+[33m        * [HorizontalRail:<Control#4185512742094>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#4185479187900>(MinesweeperScrollRail.gd)]
+        * [@Control@6460:<Control#4185613406247>(MinesweeperInformationSheet.gd)] + 9[0m
+* test_sheet_tab_traps_focus_and_escape_restores_grid_without_command
+* test_missing_assignment_truth_does_not_open_or_disturb_grid
+[33m    1 Orphans[0m
+[33m        * [@Control@6630:<Control#4338822942099>(MinesweeperInformationSheet.gd)][0m
+* test_sheet_return_preserves_fitted_board_and_semantic_focus
+[33m    12 Orphans[0m
+[33m        * [HorizontalRail:<Control#4368099183466>(MinesweeperScrollRail.gd)]
+        * [@Control@7142:<Control#4368149515674>(MinesweeperInformationSheet.gd)] + 9
+        * [VerticalRail:<Control#4368065630172>(MinesweeperScrollRail.gd)][0m
+* test_pan_and_scroll_cannot_hide_any_part_of_the_fitted_board
+[33m    2 Orphans[0m
+[33m        * [VerticalRail:<Control#4396637227474>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#4396670781984>(MinesweeperScrollRail.gd)][0m
+* test_focus_navigation_and_return_reveal_the_complete_semantic_cell
+[33m    2 Orphans[0m
+[33m        * [VerticalRail:<Control#4562563893730>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#4562597448231>(MinesweeperScrollRail.gd)][0m
+* test_real_wheel_route_keeps_the_complete_board_in_view
+* test_fractional_pointer_motion_cannot_shift_the_fitted_board
+[33m    2 Orphans[0m
+[33m        * [VerticalRail:<Control#4617861598018>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#4617895153202>(MinesweeperScrollRail.gd)][0m
+* test_actual_drag_route_keeps_full_fit_without_issuing_a_cell_command
+* test_touch_drag_uses_real_gui_routing_and_never_activates_on_release
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#4673276742591>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#4673243188680>(MinesweeperScrollRail.gd)][0m
+* test_fitted_pointer_release_uses_original_cell_coordinates
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#4701009481118>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#4700975926842>(MinesweeperScrollRail.gd)][0m
+* test_custody_keeps_truth_and_scroll_but_removes_all_input
+[33m    2 Orphans[0m
+[33m        * [VerticalRail:<Control#4728809327598>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#4728842882209>(MinesweeperScrollRail.gd)][0m
+* test_configuration_and_invalid_projection_preserve_the_current_view_atomically
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#4878545979939>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#4878512426139>(MinesweeperScrollRail.gd)][0m
+* test_changing_difficulty_refits_without_stale_pan_or_rails
+[33m    2 Orphans[0m
+[33m        * [VerticalRail:<Control#4906345828432>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#4906379382865>(MinesweeperScrollRail.gd)][0m
+* test_configure_and_present_before_tree_mount_keep_focus_and_geometry
+* test_information_closing_reenables_external_source_before_exact_focus_restoration
+[33m    12 Orphans[0m
+[33m        * [VerticalRail:<Control#4939145285025>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#4939178839619>(MinesweeperScrollRail.gd)]
+        * [@Control@12672:<Control#4939262726230>(MinesweeperInformationSheet.gd)] + 9[0m
+* test_interaction_block_preserves_public_facts_scroll_and_open_sheet_return
+[33m    12 Orphans[0m
+[33m        * [VerticalRail:<Control#4967867879547>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#4967901433980>(MinesweeperScrollRail.gd)]
+        * [@Control@13177:<Control#4967934988414>(MinesweeperInformationSheet.gd)] + 9[0m
+* test_information_overlay_blocks_native_pointer_touch_and_held_release_without_hiding_cells
+[33m    25 Orphans[0m
+[33m        * [@Control@13272:<Control#5252896001999>(MinesweeperInformationSheet.gd)] + 15
+        * [@Control@13273:<Control#5253650976743>] + 8[0m
+[33m25 orphans[0m
+[1m19/19 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               4
+Tests                66
+Passing Tests        66
+Asserts            1905
+Time              11.095s
+
+
+[32m---- All tests passed! ----
+[0m

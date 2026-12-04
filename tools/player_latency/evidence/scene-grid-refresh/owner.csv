@@ -1,0 +1,7 @@
+function,median_calls_per_press,inclusive_median_ms_per_press
+_pull_scene,3,10.925
+_project_board,3,5.538
+_valid_record,4,5.362
+_scene_checkpoint,1,5.993
+_store_scene_record,1,0.023
+_board_action,1,0.795
