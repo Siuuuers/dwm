@@ -1,7 +1,7 @@
-name: Windows public board publication
+name: Windows initialized board publication
 on:
   push:
-    branches: [measure/windows-board-publication]
+    branches: [measure/windows-initialized-publication]
 permissions:
   actions: read
   contents: read

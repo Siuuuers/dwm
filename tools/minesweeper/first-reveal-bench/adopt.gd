@@ -5,6 +5,12 @@ const STATE=preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const PORT=preload("res://scripts/application/minesweeper/MinesweeperPresentationPort.gd")
 
 func _initialize() -> void:
+	run.call_deferred()
+
+func run() -> void:
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	var bootstrap=root.get_node("ApplicationBootstrap")
+	while not bootstrap.runtime_ready: await process_frame
 	var port=PORT.new()
 	var snapshot:Dictionary=STATE.new().read_state()
 	for tier:String in ["beginner","intermediate","expert"]:
@@ -24,4 +30,4 @@ func _initialize() -> void:
 				if not cell.is_read_only() or not cell.actions.is_read_only():quit(3);return
 			if i==64 and JSON.stringify(port._projection,"",true).sha256_text()!=public_hash:quit(4);return
 		print("ADOPT ",JSON.stringify([tier,sample.value.cells.size(),elapsed,64,public_hash]))
-	quit()
+	await bootstrap.request_quit()
