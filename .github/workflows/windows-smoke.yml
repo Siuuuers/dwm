@@ -1,7 +1,7 @@
 name: Windows drawn dialogue advance comparison
 on:
   push:
-    branches: [measure/windows-caption-advance]
+    branches: [measure/windows-caption-advance-ready]
 permissions:
   actions: read
   contents: read

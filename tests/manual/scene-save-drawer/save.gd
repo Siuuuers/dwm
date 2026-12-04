@@ -69,7 +69,9 @@ func run() -> void:
 	while caption.caption_text.revealing:await process_frame
 
 
+	var inputs: Node = bridge._runtime_adapter._dialogic.get_subsystem("Inputs")
 	for trial in range(4):
+		while not bridge._runtime_adapter.is_current_line_complete() or not bridge.is_current_line_presentation_acknowledged() or inputs.is_input_blocked(): await process_frame
 		caption.caption_text.grab_focus()
 		await process_frame
 		await RenderingServer.frame_post_draw
