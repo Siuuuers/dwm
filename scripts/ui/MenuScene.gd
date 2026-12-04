@@ -124,7 +124,11 @@ func _title_request_is_current(source_id: int) -> bool:
 	return scene.get_instance_id() == source_id and not scene.is_queued_for_deletion()
 
 func _destination_runtime_ready(destination: String) -> bool:
-	return destination == "settings" or startup_owner == null or not startup_owner.title_ready or startup_owner.runtime_ready
+	if destination == "settings" or startup_owner == null or not startup_owner.title_ready or startup_owner.runtime_ready:
+		return true
+	# With no completed ending the Records tab has no replay actions.
+	return destination == "gallery" and not startup_owner.startup_has_failed \
+		and _profile != null and _profile.has_method("has_completed_ending") and not _profile.has_completed_ending()
 
 func _prepare_title_destination(destination: String) -> bool:
 	if not _title_source_alive() or not _can_leave_login(): return false
@@ -396,9 +400,12 @@ func _on_gallery_pressed() -> void:
 		return
 	_close_backup_app()
 	if not is_instance_valid(_gallery_instance):
-		if _gallery_replay_profile == null:
-			var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
-			if bootstrap != null and bootstrap.has_method("configure_gallery_replay_services"):
+		var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
+		if _gallery_replay_profile == null and bootstrap != null:
+			if bootstrap.title_ready and not bootstrap.runtime_ready:
+				if not bootstrap.application_ready.is_connected(_bind_open_gallery_replay):
+					bootstrap.application_ready.connect(_bind_open_gallery_replay, CONNECT_ONE_SHOT)
+			else:
 				bootstrap.configure_gallery_replay_services(self)
 		_gallery_instance = (get_node("/root/StartupLoader").loaded_resource(TITLE_DESTINATIONS.gallery[0]) as PackedScene).instantiate()
 		var configured: Dictionary = _gallery_instance.configure_title_host(_title_home, _localization, _profile)
@@ -415,6 +422,13 @@ func _on_gallery_pressed() -> void:
 		_gallery_host.show()
 		_gallery_instance.open_in_title_host()
 	_end_title_transition()
+
+func _bind_open_gallery_replay() -> void:
+	if not _title_source_alive() or not is_instance_valid(_gallery_instance): return
+	var bootstrap := get_node("/root/ApplicationBootstrap")
+	var configured: Dictionary = bootstrap.configure_gallery_replay_services(self)
+	if configured.get("ok", false):
+		_gallery_instance.configure_replay(_gallery_replay_bridge)
 
 func _on_setting_pressed() -> void:
 	if not await _prepare_title_destination("settings"): return
