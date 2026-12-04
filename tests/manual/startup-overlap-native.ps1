@@ -7,13 +7,13 @@ $fixtureName = if ($archiveProfile) { 'issuer-title-profile' } else { 'empty-gal
 $fixture = (Resolve-Path "tests/manual/$fixtureName").Path
 $work = Join-Path $env:RUNNER_TEMP 'matched-player'
 New-Item -ItemType Directory -Path $work | Out-Null
-foreach ($version in 'base','draft') {
+foreach ($version in 'base','draft','prefetch') {
     $receipts = Join-Path $env:RUNNER_TEMP "receipts/$version"
     $archives = @(Get-ChildItem $receipts -Recurse -File -Filter DWM-windows-x86_64-validation.zip)
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
     $archive = $archives[0]
     $receipt = Get-Content (Join-Path $archive.DirectoryName 'validation.json') -Raw | ConvertFrom-Json
-    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } else { @('e73df75081e28296402004410e14aeae221bb1af') }
+    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } elseif ($version -eq 'prefetch') { @('010c1d62227c33aadba4300a955de5b073d31939') } else { @('e73df75081e28296402004410e14aeae221bb1af') }
     if (-not $receipt.ok -or $receipt.commit -notin $allowed -or (Get-FileHash $archive.FullName).Hash -ne $receipt.archive.sha256) { throw "Archive receipt mismatch for $version ($($receipt.commit))" }
     $dest = Join-Path $work $version
     Expand-Archive $archive.FullName $dest
@@ -100,9 +100,9 @@ function Activate($target) {
     [GalleryInput]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
 }
 $labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
-foreach ($pair in 0..4) {
-    $orders=@('base-en draft-en draft-ja base-ja','draft-en base-ja base-en draft-ja','base-ja draft-ja draft-en base-en','draft-ja base-en base-ja draft-en')
-    foreach ($condition in $orders[($pair%4)].Split(' ')) {
+foreach ($pair in 0..6) {
+    $orders=@('base-en draft-en prefetch-ja prefetch-en draft-ja base-ja','draft-en prefetch-en base-en base-ja prefetch-ja draft-ja','prefetch-en base-ja draft-en draft-ja base-en prefetch-ja','base-ja draft-ja prefetch-en prefetch-ja draft-en base-en','draft-ja prefetch-ja base-ja base-en prefetch-en draft-en','prefetch-ja base-en draft-ja draft-en base-ja prefetch-en')
+    foreach ($condition in $orders[($pair%6)].Split(' ')) {
         $version,$locale=$condition.Split('-')
         $l=$labels[$locale]
         $active = Join-Path $work 'active'
