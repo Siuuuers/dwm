@@ -42,7 +42,9 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 				if typeof(key) != TYPE_STRING and typeof(key) != TYPE_STRING_NAME:
 					return false
 				var normalized_key := str(key)
-				if normalized_keys.has(normalized_key) or _native_string_range.search(normalized_key) == null:
+				if normalized_keys.has(normalized_key):
+					return false
+				if not normalized_key.is_valid_ascii_identifier() and _native_string_range.search(normalized_key) == null:
 					return false
 				normalized_keys[normalized_key] = true
 				if not _can_use_native_encoder(value[key], depth + 1):
