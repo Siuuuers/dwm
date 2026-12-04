@@ -57,6 +57,7 @@ foreach ($pair in 0..6) {
         $start.Environment['LOCALAPPDATA'] = "$player/local"
 
         $start.Environment['TEST_LOCALE'] = $locale
+        if ($pair -eq 0 -and $locale -eq 'en') { $start.Environment['EVENT_AUDIT'] = '1' }
         $child = [Diagnostics.Process]::Start($start)
         try {
             if (-not $child.WaitForExit(90000)) { $child.Kill($true); throw 'Gallery run timed out' }

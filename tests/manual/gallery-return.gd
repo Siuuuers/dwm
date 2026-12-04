@@ -47,5 +47,27 @@ func run() -> void:
 		previous=now
 	gaps.sort()
 	var gt50 := gaps.filter(func(v): return v>50).size()
-	print("GALLERY ",JSON.stringify({"locale":loc,"open":(mounted-start)/1000.0,"ready_ms":(ready-start)/1000.0,"max_ms":gaps.back(),"p95_ms":gaps[ceili(gaps.size()*0.95)-1],"over_50":gt50,"frames":gaps.size()}))
+	var audit := {}
+	if OS.get_environment("EVENT_AUDIT")=="1":
+		audit = audit_events()
+		if audit.is_empty(): quit(27);return
+	print("GALLERY ",JSON.stringify({"audit":audit,"locale":loc,"open":(mounted-start)/1000.0,"ready_ms":(ready-start)/1000.0,"max_ms":gaps.back(),"p95_ms":gaps[ceili(gaps.size()*0.95)-1],"over_50":gt50,"frames":gaps.size()}))
 	await boot.request_quit()
+
+func audit_events() -> Dictionary:
+	var cache: Array = load("res://addons/dialogic/Core/DialogicResourceUtil.gd").get_event_cache()
+	var handlers: Array[String] = []
+	for prototype in cache:
+		handlers.append(prototype.get_script().resource_path)
+	if handlers.size()!=24 or not handlers.front().ends_with("/event_end_branch.gd") or not handlers.back().ends_with("/event_text.gd"): return {}
+	var days := []
+	for day in range(1,8):
+		var timeline = load("res://dialogic/timelines/authored_week/Day%d.dtl" % day)
+		if timeline==null: return {}
+		timeline.process()
+		var events := []
+		for event in timeline.events:
+			events.append([event.get_script().resource_path, event.event_node_as_text])
+		if events.size()<50: return {}
+		days.append([events.size(),JSON.stringify(events).sha256_text()])
+	return {"handlers":handlers, "days":days}
