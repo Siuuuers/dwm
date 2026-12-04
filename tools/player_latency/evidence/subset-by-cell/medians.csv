@@ -1,0 +1,25 @@
+platform,workload,difficulty,start,original_ms,pr714_ms,candidate_ms,runs_original_parent_candidate
+linux,generator,beginner,debug,,4.778,3.903,0/4/4
+linux,generator,beginner,ordinary,,0.446,0.344,0/4/4
+linux,generator,expert,debug,,82.504,75.046,0/4/4
+linux,generator,expert,ordinary,,1.466,1.462,0/4/4
+linux,generator,intermediate,debug,,16.599,13.893,0/4/4
+linux,generator,intermediate,ordinary,,1.001,0.577,0/4/4
+linux,longest slice,beginner,center,58.683,8.325,9.31,3/7/7
+linux,longest slice,beginner,corner,25.904,5.604,5.899,3/7/7
+linux,longest slice,expert,center,723.779,25.618,25.102,3/7/7
+linux,longest slice,expert,corner,637.919,26.099,32.012,3/7/7
+linux,longest slice,intermediate,center,183.635,10.638,11.655,3/7/7
+linux,longest slice,intermediate,corner,194.861,10.822,11.736,3/7/7
+linux,selected,beginner,center,59.011,8.609,9.553,3/7/7
+linux,selected,beginner,corner,26.11,5.768,6.079,3/7/7
+linux,selected,expert,center,724.209,25.857,25.277,3/7/7
+linux,selected,expert,corner,6052.956,289.495,275.378,3/7/7
+linux,selected,intermediate,center,183.859,10.847,11.822,3/7/7
+linux,selected,intermediate,corner,195.09,11.02,11.905,3/7/7
+linux,three seeds,beginner,all,51.141,12.1,10.252,4/4/4
+linux,three seeds,expert,all,13999.477,629.232,603.726,4/4/4
+linux,three seeds,intermediate,all,1139.144,58.745,58.054,4/4/4
+windows,three seeds,beginner,all,48.357,11.345,10.98,4/4/4
+windows,three seeds,expert,all,11951.682,614.45,570.233,4/4/4
+windows,three seeds,intermediate,all,1008.144,58.956,57.299,4/4/4
