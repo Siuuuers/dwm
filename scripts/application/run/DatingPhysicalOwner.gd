@@ -507,6 +507,10 @@ func _scene_action(action: String, index: int, allowed_actions: Array) -> Dictio
 		return changed if not changed.ok else _fail(&"scene_challenge_record_invalid")
 	if _first_cell_index >= 0: _scene_first_reveal_cell = _first_cell_index
 	_first_cell_index = -1
+	if _pending_checkpoint.is_empty():
+		READ_ONLY.freeze(_record)
+		if _containers_are_read_only(_record): _validated_frozen_record = _record
+		_pending_checkpoint = _record
 	return _scene_checkpoint()
 
 func _scene_start(first_reveal_index: int = -1) -> Dictionary:
