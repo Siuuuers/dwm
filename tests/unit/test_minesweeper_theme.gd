@@ -93,3 +93,20 @@ func test_week_tint_preserves_day1_high_contrast_and_all_semantic_inks() -> void
 						assert_lt(actual.get_color("paper","Minesweeper").ok_hsl_l,original.get_color("paper","Minesweeper").ok_hsl_l)
 	assert_null(MS_THEME.build("en",100,&"after_hours",false,"standard","pixel",0))
 	assert_null(MS_THEME.build("en",100,&"after_hours",false,"standard","pixel",8))
+
+func test_repeated_theme_builds_keep_independent_colors_and_font_settings() -> void:
+	var initial := MS_THEME.build_scene("zh_HK", 150, &"midnight", true, "tritan", "readable")
+	var font: Font = initial.default_font
+	var size_before: int = initial.default_font_size
+	var face := initial.get_color("controlled_face", "Minesweeper")
+	initial.default_font = null
+	initial.default_font_size = 10
+	initial.set_color("controlled_face", "Minesweeper", Color.MAGENTA)
+	var second := MS_THEME.build_scene("zh-HK", 150, &"midnight", true, "tritan", "readable")
+	assert_not_same(initial, second)
+	assert_not_null(font)
+	assert_same(second.default_font, font)
+	assert_eq(second.default_font_size, size_before)
+	assert_eq(second.get_color("controlled_face", "Minesweeper"), face)
+	second.set_color("controlled_face", "Minesweeper", Color.BLACK)
+	assert_eq(MS_THEME.build_scene("zh-HK", 150, &"midnight", true, "tritan", "readable").get_color("controlled_face", "Minesweeper"), face)
