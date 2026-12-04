@@ -313,6 +313,9 @@ func _build_shell() -> void:
 		button.icon_id = id
 		button.set_icon_texture(ART_MANIFEST.get_texture("launcher.%s" % String(id), Vector2i(48, 48)))
 		button.pressed.connect(_activate_launcher.bind(id))
+		if id == &"minesweeper":
+			button.button_down.connect(_begin_mine_request)
+			button.button_up.connect(_release_unused_mine_request, CONNECT_DEFERRED)
 	_update_launcher_navigation()
 	status_label = Label.new()
 	status_label.name = "DesktopStatus"
@@ -627,6 +630,21 @@ func _cancel_logout() -> void:
 	_refresh_launcher()
 	launcher_buttons[&"logout"].grab_focus()
 
+const MINE_SCENE := "res://scenes/apps/MinesweeperApp.tscn"
+var _mine_request := false
+
+func _begin_mine_request() -> void:
+	if not _mine_request and not _cached_app_windows.has(&"minesweeper") and not ResourceLoader.has_cached(MINE_SCENE):
+		_mine_request = ResourceLoader.load_threaded_request(MINE_SCENE, "PackedScene", true) == OK
+		print("REQUEST ",int(_mine_request))
+
+func _release_unused_mine_request() -> void:
+	if not _mine_request: return
+	var tick := Time.get_ticks_usec()
+	ResourceLoader.load_threaded_get(MINE_SCENE)
+	_mine_request = false
+	print("DISCARD_US ",Time.get_ticks_usec()-tick)
+
 func open_app(app_id: StringName) -> Dictionary:
 	if _scene_input_admission.is_valid() and not bool(_scene_input_admission.call()):
 		return {"ok": false, "code": &"scene_desktop_input_unavailable"}
@@ -663,7 +681,14 @@ func open_app(app_id: StringName) -> Dictionary:
 	var app: Node = _cached_app_windows.get(app_id)
 	if not is_instance_valid(app):
 		var record: Dictionary = APP_REGISTRY.new().get_record(app_id)
-		var scene := load(record.scene) as PackedScene
+		var scene: PackedScene
+		if app_id == &"minesweeper" and _mine_request:
+			var tick := Time.get_ticks_usec()
+			scene = ResourceLoader.load_threaded_get(record.scene) as PackedScene
+			_mine_request = false
+			print("JOIN_US ",Time.get_ticks_usec()-tick)
+		else:
+			scene = load(record.scene) as PackedScene
 		if scene == null:
 			return _route_failure(&"desktop_scene_unavailable")
 		app = scene.instantiate()
