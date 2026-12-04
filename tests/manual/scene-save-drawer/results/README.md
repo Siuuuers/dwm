@@ -52,3 +52,7 @@ The candidate passed 33 focused tests and 1,311 assertions. The original ran 32 
 All sixteen native Windows accessibility opens exposed the expected nine slot names. The test invoked Back through Windows UI Automation and verified that the game resumed in English and Japanese with English secondary text. Original and candidate pixels matched within each platform, series and route for the sampled region. The full Windows workflow is at https://github.com/Siuuuers/dwm/actions/runs/47315490827.
 
 Windows first opens improved by 2.3–7.3 ms across the three inventories. Linux first opens had mixed outcomes across independent runs. These results support a targeted draft for review and give no game-wide speedup estimate.
+
+Draft PR #708 finished with 72 successful checks and 11 skipped. Its first Windows reading_delivery run measured a foreground delay of 187 ms against a 200 ms minimum. The same revision passed on rerun. Four matching native-pause tests also passed in three independent Linux runs per revision, with 94 assertions per run. Intentional timing and test thresholds are the same in both builds.
+
+The follow-up directory records a separate seven-slot cache experiment and its measured memory cost.
