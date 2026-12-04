@@ -657,7 +657,7 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 	if tail.occurrence_id != scene_occurrence or tail.beat.owning_entry_id != latest_entry:
 		return _fail(&"reading_frontier_invalid")
 	var projected: Dictionary = load("res://scripts/narrative/SceneReadingHistory.gd").project_blocks(
-		_scene_bundle, player_progress.get("history_sections", []), _history_programme)
+		player_progress.get("history_sections", []), _caption_variants_by_line, _scene_tables, _history_programme)
 	if not projected.ok: return projected
 	var rows: Array = projected.value.captions
 	var thought: Dictionary = _scene_programmes[latest_entry].thoughts.get(tail.beat.line_id, {})
@@ -667,8 +667,6 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 	if rows.is_empty() or rows.back().line_id != expected_tail or rows.back().entry_id != latest_entry:
 		return _fail(&"reading_frontier_invalid")
 	for row: Dictionary in rows:
-		var texts: Dictionary = _scene_programmes[row.entry_id].text_by_line
-		row.text = texts.get(row.line_id, row.text)
 		if row.line_id == tail.beat.line_id: row.publication_id = tail.publication_id
 	frontier.make_read_only()
 	return {"ok": true, "value": {"captions": rows, "frontier": frontier,
@@ -677,7 +675,7 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 func _history_programme(entry_id: String) -> Dictionary:
 	var prepared := _ensure_scene_programme(entry_id)
 	if not prepared.ok: return prepared
-	return {"ok": true, "value": _scene_programmes[entry_id].nodes}
+	return {"ok": true, "value": _scene_programmes[entry_id]}
 
 func scene_pair_beats(line_id: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
