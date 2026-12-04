@@ -1,0 +1,2 @@
+boot autoload/ApplicationBootstrap.gd
+contacts scripts/ui/ContactListApp.gd
