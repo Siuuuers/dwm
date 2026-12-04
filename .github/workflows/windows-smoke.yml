@@ -65,26 +65,24 @@ jobs:
           $game=$env:GITHUB_WORKSPACE
           & $env:GODOT_CONSOLE_PATH --headless --path $game --import > "$env:RUNNER_TEMP/import.log" 2>&1
           if ($LASTEXITCODE) { Get-Content "$env:RUNNER_TEMP/import.log" -Tail 50; exit 1 }
-          $env:STYLE_HOST='desktop'
-          $env:PROFILE_BACKEND='disk'
-          foreach ($trial in '1-default-base','2-day7-decode','3-day7-base','4-default-decode','5-day7-base','6-default-decode','7-default-base','8-day7-decode','9-default-decode','10-day7-base','11-day7-decode','12-default-base') {
-            $n,$fixture,$variant=$trial.Split('-')
+
+          foreach ($trial in '1-base','2-candidate','3-candidate','4-base','5-candidate','6-base','7-base','8-candidate') {
             git restore -- scripts/profile/ProfileFile.gd tests/unit/test_profile_file.gd
             if ($LASTEXITCODE) { exit 1 }
-            if ($variant -eq 'decode') {
+            if ($trial.EndsWith('candidate')) {
               git apply tests/manual/decode.patch
               if ($LASTEXITCODE) { exit 1 }
             }
             $env:APPDATA=Join-Path $env:RUNNER_TEMP "$trial/appdata"
             $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP "$trial/localappdata"
-            $env:DWM_TEST_ROOT=Join-Path $game ".godot/phase2r_tests/$trial"
-            $dir=Join-Path $env:DWM_TEST_ROOT 'measured'
-            New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$dir | Out-Null
-            Copy-Item "tests/manual/$fixture.json" "$dir/profile.json"
+            $env:DWM_TEST_ROOT=Join-Path $game ".godot/phase2r_tests/journey-$trial"
+            $dir=Join-Path $env:APPDATA 'Godot/app_userdata/DWM'
+            New-Item -ItemType Directory -Force -Path $dir,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
+            Copy-Item tests/manual/journey-fixture/* $dir -Recurse
             $log=Join-Path $env:RUNNER_TEMP "$trial.log"
-            Write-Output "SWITCH_TRIAL $trial"
-            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/measure_settings_disk.gd' '-gunit_test_name=settings_font_switch_latency' '-gexit' '-glog=1' > $log 2>&1
+            Write-Output "JOURNEY_TRIAL day7-$trial"
+            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/measure_history_decoder_journey.gd' '-gexit' '-glog=1' > $log 2>&1
             if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern 'All tests passed!' -Quiet)) { Get-Content $log -Tail 90; exit 1 }
-            Get-Content $log | Select-String -Pattern '^SWITCH ' | ForEach-Object { $_.Line }
-            Write-Output 'SWITCH_PASS'
+            Get-Content $log | Select-String -Pattern '^(PLAYER_LATENCY |CAPTION_SHA )' | ForEach-Object { $_.Line }
+            Write-Output 'JOURNEY_PASS'
           }
