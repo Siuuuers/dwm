@@ -1,7 +1,7 @@
-name: Windows combined panel measurements
+name: Windows flag and unflag frames
 on:
   push:
-    branches: [measure/windows-combined-panel-layout]
+    branches: [measure/windows-flag-frames]
 permissions:
   actions: read
   contents: read

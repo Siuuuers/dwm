@@ -102,6 +102,43 @@ func run() -> void:
 	event.pressed=false
 	event.button_mask=0
 	root.push_input(event,true)
+	var key:=InputEventKey.new()
+	key.keycode=KEY_F
+	key.physical_keycode=KEY_F
+	key.pressed=true
+	root.push_input(key,true)
+	key.pressed=false
+	root.push_input(key,true)
+	if grid.mode!=&"flag":quit(52);return
+	var next:Control=grid.cell_nodes[1]
+	point=next.get_global_transform_with_canvas()*(next.size/2.0)
+	motion.position=point
+	motion.global_position=point
+	root.push_input(motion,true)
+	await RenderingServer.frame_post_draw
+	event.position=point
+	event.global_position=point
+	for i in 12:
+		event.pressed=true
+		event.button_mask=MOUSE_BUTTON_MASK_LEFT
+		var pre:=[0]
+		RenderingServer.frame_pre_draw.connect(func():pre[0]=Time.get_ticks_usec(),CONNECT_ONE_SHOT)
+		var start:=Time.get_ticks_usec()
+		root.push_input(event,true)
+		var elapsed:=Time.get_ticks_usec()-start
+		await RenderingServer.frame_post_draw
+		var frame_time:=Time.get_ticks_usec()-start
+		var snap:Dictionary=game.capture_run_snapshot_input()
+		var projected:Dictionary=grid.projection.cells[1]
+		var signature:=JSON.stringify(snap.desktop.board.board.board,"",true).sha256_text()
+		if commands.size()!=i+2 or commands[-1][1]!=1 or snap.gameplay.minesweeper_rounds_left!=after.gameplay.minesweeper_rounds_left or bridge.capture_reading_checkpoint(false)!=checkpoint:quit(53);return
+		var expected:="flag" if i%2==0 else "unflag"
+		if commands[-1]!=[expected,1,i+1] or projected.mark!=("flag" if i%2==0 else "none") or pre[0]<start+elapsed:quit(54);return
+		print("FLAG ",JSON.stringify([i,elapsed,pre[0]-start-elapsed,frame_time-(pre[0]-start),frame_time,commands[-1],projected.mark,next.accessibility_name,grid.projection.mine_estimate,signature,grid.projection.revision,grid.has_focus()]))
+		event.pressed=false
+		event.button_mask=0
+		root.push_input(event,true)
+		await RenderingServer.frame_post_draw
 	caret.pressed.emit()
 	var close_deadline:=Time.get_ticks_msec()+5000
 	while bridge.is_computer_caption_held() or bridge._runtime_adapter.current_line_id()!=line:

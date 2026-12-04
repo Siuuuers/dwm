@@ -4,7 +4,7 @@ $dir=Join-Path $env:GITHUB_WORKSPACE 'tools/minesweeper/first-reveal-bench'
 if($LASTEXITCODE){throw 'Import failed'}
 git restore -- project.godot
 if($LASTEXITCODE){throw 'Could not restore project settings'}
-$order=@('base-1','foresight-1','head-1','combined-1','combined-2','head-2','foresight-2','base-2','head-3','base-3','combined-3','foresight-3','foresight-4','combined-4','base-4','head-4')
+$order=@('base-1','combined-1','combined-2','base-2','base-3','combined-3','combined-4','base-4','base-5','combined-5','combined-6','base-6')
 foreach($case in $order){
     $v,$pair=$case.Split('-')
     $mode='action'
@@ -30,7 +30,7 @@ foreach($case in $order){
     try{
         if(-not $proc.WaitForExit(90000)){ $proc.Kill($true);throw "Timeout $spec" }
         $lines=Get-Content $log
-        if($proc.ExitCode -ne 0 -or @($lines -match '^FIRST_DRAW ').Count -ne 1 -or @($lines -match '^RETURNED line.Day1.011').Count -ne 1){$lines|Select-Object -Last 16;throw "Missing checks $spec"}
+        if(@($lines -match '^FLAG ').Count -ne 12 -or $proc.ExitCode -ne 0 -or @($lines -match '^FIRST_DRAW ').Count -ne 1 -or @($lines -match '^RETURNED line.Day1.011').Count -ne 1){$lines|Select-Object -Last 16;throw "Missing checks $spec"}
         if($before -ne (Get-FileHash "$data/saves/slot_2.json").Hash){throw 'Original manual save changed'}
         Write-Output "VERIFIED_REVEAL $spec"
     }finally{$proc.Dispose()}
