@@ -26,7 +26,7 @@ $probe = (Resolve-Path 'tests/manual/gallery-return.gd').Path
 $env:GALLERY_LABELS = (Resolve-Path 'tests/manual/gallery-labels.json').Path
 Get-ChildItem "$work/base" -Filter '*gd_libvgm*.dll' -Recurse | Copy-Item -Destination (Split-Path $env:GODOT_CONSOLE_PATH) -Force
 $labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
-foreach ($pair in 0..6) {
+foreach ($pair in 0..1) {
     $orders=@('base-en draft-en draft-ja base-ja','draft-en base-ja base-en draft-ja','base-ja draft-ja draft-en base-en','draft-ja base-en base-ja draft-en')
     foreach ($condition in $orders[($pair%4)].Split(' ')) {
         $version,$locale=$condition.Split('-')
@@ -49,6 +49,9 @@ foreach ($pair in 0..6) {
         $start.Environment['APPDATA'] = "$player/appdata"
         $start.Environment['LOCALAPPDATA'] = "$player/local"
 
+        $imageDirectory = Join-Path $env:RUNNER_TEMP "gallery-images/$pair-$condition"
+        New-Item -ItemType Directory -Path $imageDirectory -Force | Out-Null
+        $start.Environment['GALLERY_PIXEL_DIR'] = $imageDirectory
         $start.Environment['TEST_LOCALE'] = $locale
         $child = [Diagnostics.Process]::Start($start)
         try {

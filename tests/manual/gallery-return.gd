@@ -48,6 +48,21 @@ func run() -> void:
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(screen.get_region(rect).get_data())
 	var record_image := hash.finish().hex_encode()
+	var out := OS.get_environment("GALLERY_PIXEL_DIR")
+	var crop := Rect2i(root.get_final_transform() * gal._canvas.get_global_rect()).intersection(Rect2i(Vector2i.ZERO,screen.get_size()))
+	var clock_rect := Rect2i(root.get_final_transform() * menu._clock_label.get_global_rect())
+	var metadata := {"original_crop":str(rect),"corrected_crop":str(crop),"clock_rect":str(clock_rect),"image_size":str(screen.get_size()),"clock":menu._clock_label.text,"native_hash":record_image}
+	var meta := FileAccess.open(out+"/metadata.json", FileAccess.WRITE)
+	meta.store_string(JSON.stringify(metadata))
+	meta.close()
+	if screen.save_png(out+"/native.png") != OK: quit(13);return
+	for minute: int in [46,47,48,49,50,51]:
+		menu._clock_label.set_foreground_eligible(true)
+		menu._clock_label.configure_clock(func() -> Dictionary: return {"hour":6,"minute":minute,"second":0})
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var fixed := root.get_texture().get_image()
+		if menu._clock_label.text != "06:%02d" % minute or fixed.save_png(out+"/fixed-%d.png" % minute) != OK: quit(14);return
 	var labels: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("GALLERY_LABELS")))[loc]
 	if art.accessibility_name!=labels.art or dia.accessibility_name!=labels.dialogue: quit(3);return
 	art.grab_focus()

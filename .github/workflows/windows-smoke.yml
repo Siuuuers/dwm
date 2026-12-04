@@ -1,7 +1,7 @@
-name: Gallery keyboard return through the Windows engine
+name: Gallery Records screenshot comparison
 on:
   push:
-    branches: [measure/gallery-return-dispatch]
+    branches: [measure/gallery-records-pixels]
 permissions:
   actions: read
   contents: read
@@ -51,3 +51,8 @@ jobs:
       - name: Measure input handling and drawn title
         shell: pwsh
         run: ./tests/manual/measure-packed-title.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-images
+          path: ${{ runner.temp }}/gallery-images
+          if-no-files-found: error
