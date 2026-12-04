@@ -1,7 +1,7 @@
-name: Windows runtime loading comparison
+name: Windows script packaging comparison
 on:
   push:
-    branches: [measure/windows-runtime-overlap]
+    branches: [measure/windows-script-packaging]
 permissions:
   actions: read
   contents: read
@@ -31,9 +31,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47289635324
-          name: windows-smoke-47289635324-1
-          path: ${{ runner.temp }}/receipts/draft
+          run-id: 47290878200
+          name: windows-smoke-47290878200-1
+          path: ${{ runner.temp }}/receipts/tokens
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47290915821
+          name: windows-smoke-47290915821-1
+          path: ${{ runner.temp }}/receipts/text
       - name: Install Godot 4.6.3 standard
         if: matrix.mode == 'engine'
         run: |

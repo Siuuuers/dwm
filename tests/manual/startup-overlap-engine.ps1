@@ -5,20 +5,24 @@ Add-Type -AssemblyName WindowsBase
 $fixture = (Resolve-Path 'tests/manual/issuer-title-profile').Path
 $work = Join-Path $env:RUNNER_TEMP 'matched-player'
 New-Item -ItemType Directory -Path $work | Out-Null
-foreach ($version in 'base','draft') {
+foreach ($version in 'base','tokens','text') {
     $receipts = Join-Path $env:RUNNER_TEMP "receipts/$version"
     $archives = @(Get-ChildItem $receipts -Recurse -File -Filter DWM-windows-x86_64-validation.zip)
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
     $archive = $archives[0]
     $receipt = Get-Content (Join-Path $archive.DirectoryName 'validation.json') -Raw | ConvertFrom-Json
-    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } else { @('06ca93c149ac191f7380a3b7c5cf62f195f0af8a') }
+    $allowed = switch ($version) {
+        'base' { '86604a57b7b52f82a42046539766ea36ff4fe3f6' }
+        'tokens' { '879db5d88e9469c0978ae89ed0b9c853ffa0e162' }
+        'text' { '11ce06f9d3a6808f00c0b62300c2c92d2487aec9' }
+    }
     if (-not $receipt.ok -or $receipt.commit -notin $allowed -or (Get-FileHash $archive.FullName).Hash -ne $receipt.archive.sha256) { throw "Archive receipt mismatch for $version ($($receipt.commit))" }
     $dest = Join-Path $work $version
     Expand-Archive $archive.FullName $dest
     foreach ($record in $receipt.files) {
         if ((Get-FileHash (Join-Path $dest $record.path)).Hash -ne $record.sha256) { throw "File checksum mismatch in $version" }
     }
-    $proof = @{version=$version; commit=$receipt.commit; archive=$receipt.archive.sha256; pack_bytes=(Get-Item "$dest/DWM.pck").Length; executable=(Get-FileHash "$dest/DWM.exe").Hash}
+    $proof = @{version=$version; commit=$receipt.commit; archive=$receipt.archive.sha256; archive_bytes=$archive.Length; pack_bytes=(Get-Item "$dest/DWM.pck").Length; executable=(Get-FileHash "$dest/DWM.exe").Hash}
     Write-Output ('BUILD ' + ($proof | ConvertTo-Json -Compress))
 }
 
@@ -26,9 +30,9 @@ $probe = (Resolve-Path 'tests/manual/gallery-return.gd').Path
 $env:GALLERY_LABELS = (Resolve-Path 'tests/manual/gallery-labels.json').Path
 Get-ChildItem "$work/base" -Filter '*gd_libvgm*.dll' -Recurse | Copy-Item -Destination (Split-Path $env:GODOT_CONSOLE_PATH) -Force
 $labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
-foreach ($pair in 0..4) {
-    $orders=@('base-en draft-en draft-ja base-ja','draft-en base-ja base-en draft-ja','base-ja draft-ja draft-en base-en','draft-ja base-en base-ja draft-en')
-    foreach ($condition in $orders[($pair%4)].Split(' ')) {
+foreach ($pair in 0..6) {
+    $orders=@('base-en tokens-en text-ja text-en tokens-ja base-ja','tokens-en text-en base-en base-ja text-ja tokens-ja','text-en base-ja tokens-en tokens-ja base-en text-ja','base-ja tokens-ja text-en text-ja tokens-en base-en','tokens-ja text-ja base-ja base-en text-en tokens-en','text-ja base-en tokens-ja tokens-en base-ja text-en')
+    foreach ($condition in $orders[($pair%6)].Split(' ')) {
         $version,$locale=$condition.Split('-')
         $l=$labels[$locale]
         $active = Join-Path $work 'active'
