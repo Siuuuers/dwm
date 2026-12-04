@@ -1,0 +1,9 @@
+platform,input,endpoint,baseline_ms,pr717_ms,draft_ms,baseline_speedup,parent_speedup
+linux,release,draw,35.78,32.63,29.108,1.229,1.121
+linux,release,dispatch,0.872,0.767,0.722,1.207,1.062
+linux,press,draw,59.701,55.056,44.777,1.333,1.23
+linux,press,dispatch,21.704,20.284,14.498,1.497,1.399
+windows,release,draw,32.419,24.235,21.449,1.511,1.13
+windows,release,dispatch,0.983,0.972,1.033,0.952,0.941
+windows,press,draw,45.643,32.254,30.15,1.514,1.07
+windows,press,dispatch,17.477,17.327,15.104,1.157,1.147

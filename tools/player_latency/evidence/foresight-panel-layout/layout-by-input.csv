@@ -1,0 +1,13 @@
+revision,input_change,calls_per_process,median_us
+base,cold,1,72372.0
+base,foresight_only,118,3657.5
+base,layout_change,11,3568.0
+base,same,2,10.25
+draft,cold,1,62308.5
+draft,foresight_only,118,9.5
+draft,layout_change,11,3546.0
+draft,same,2,31.75
+parent,cold,1,65611.0
+parent,foresight_only,118,3710.75
+parent,layout_change,11,3538.5
+parent,same,2,10.0
