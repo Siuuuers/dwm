@@ -20,6 +20,8 @@ var transcript: ScrollContainer
 var messages: VBoxContainer
 var font_size := 24
 var _fonts: Dictionary = {}
+var _text_percent := 100
+var _font_style := "pixel"
 var _primary := "en"
 var _secondary := ""
 var _header: Label
@@ -66,23 +68,30 @@ func configure_scene(english: Font, simplified: Font, traditional: Font, text_pe
 	return _configure_context(english, simplified, traditional, text_percent, midnight, null, high_contrast, colour_preset, font_style, true)
 
 func _configure_context(english: Font, simplified: Font, traditional: Font, text_percent: int = 100, midnight: bool = false, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false) -> bool:
+	if english == null or simplified == null or traditional == null: return false
+	return _configure_fonts({"en":english, "zh-CN":simplified, "zh-HK":traditional},
+		text_percent, midnight, day, high_contrast, colour_preset, font_style, scene)
+
+
+func _configure_fonts(fonts: Dictionary, text_percent: int, midnight: bool, day: Variant,
+		high_contrast: bool, colour_preset: String, font_style: String, scene: bool) -> bool:
 	if _scene_presentation and not scene: return false
-	if font_style not in ["pixel","readable"] or english == null or simplified == null or traditional == null or text_percent not in [100, 125, 150]:
+	if font_style not in ["pixel","readable"] or text_percent not in [100, 125, 150] or not fonts.get("en") is Font:
 		return false
 	var palette: StringName = &"midnight" if midnight else &"after_hours"
 	var presentation := [palette, day, high_contrast, colour_preset, scene]
-	var fonts := {"en": english, "zh-CN": simplified, "zh-HK": traditional,
-		"ja": TYPOGRAPHY.font("ja", text_percent, font_style), "ko": TYPOGRAPHY.font("ko", text_percent, font_style)}
+	if _presentation == presentation and _fonts == fonts and _text_percent == text_percent and _font_style == font_style: return true
 	var size_px := 24 * text_percent / 100
-	if _presentation == presentation and _fonts == fonts and font_size == size_px: return true
-	var candidate := CONTACTS_THEME._build_context(english, size_px, palette, day, high_contrast, colour_preset, scene)
+	var candidate := CONTACTS_THEME._build_context(fonts.en, size_px, palette, day, high_contrast, colour_preset, scene)
 	if candidate == null: return false
 	var anchor := _scroll_anchor()
 	_fonts = fonts
+	_text_percent = text_percent
+	_font_style = font_style
 	font_size = size_px
 	_scene_presentation = scene
 	theme = candidate
-	_presentation = [palette, day, high_contrast, colour_preset, scene]
+	_presentation = presentation
 	for label in find_children("*", "Label", true, false):
 		_style_label(label, label.get_meta("locale", "en"), label.get_meta("outgoing", false))
 	_apply_materials()
@@ -327,10 +336,16 @@ func _on_pending_reply_drawn(label: Label) -> void:
 	_pending_emitted = true
 	pending_reply_drawn.emit(_pending_reply)
 
+func font_for_locale(locale: String) -> Font:
+	if _fonts.has(locale): return _fonts[locale]
+	return TYPOGRAPHY.font(locale, _text_percent, _font_style)
+
+
 func _style_label(label: Label, locale: String, outgoing: bool) -> void:
-	label.add_theme_font_override("font", _fonts[locale])
+	var font := font_for_locale(locale)
+	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_constant_override("line_spacing", maxi(0, int(font_size * 1.55 - _fonts[locale].get_height(font_size))))
+	label.add_theme_constant_override("line_spacing", maxi(0, int(font_size * 1.55 - font.get_height(font_size))))
 	var role: String = label.get_meta("contacts_color_role", "bone" if outgoing or label == _header else "ink")
 	label.set_meta("contacts_color_role", role)
 	label.add_theme_color_override("font_color", theme.get_color(role, "Contacts"))
