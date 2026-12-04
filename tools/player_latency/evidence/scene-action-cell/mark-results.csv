@@ -1,0 +1,5 @@
+action,endpoint,original_ms,parent_ms,draft_ms
+flag,dispatch,23.151,24.489,20.086
+flag,draw,56.588,62.072,49.081
+unflag,dispatch,21.245,20.229,18.434
+unflag,draw,52.2,53.942,45.603

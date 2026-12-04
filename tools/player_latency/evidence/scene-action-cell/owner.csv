@@ -1,0 +1,15 @@
+revision,function,median_calls_per_press,inclusive_median_ms_per_press
+parent,_pull_scene,3,8.631
+parent,public board projection,3,3.478
+parent,_valid_record,4,5.27
+parent,_scene_checkpoint,1,5.064
+parent,_store_scene_record,1,0.022
+parent,_board_action,1,0.773
+parent,check_board,5,3.011
+draft,_pull_scene,2,5.665
+draft,public board projection,2,2.594
+draft,_valid_record,4,5.402
+draft,_scene_checkpoint,1,5.914
+draft,_store_scene_record,1,0.021
+draft,_board_action,1,0.885
+draft,check_board,5,3.214
