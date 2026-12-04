@@ -4,9 +4,16 @@ $dir=Join-Path $env:GITHUB_WORKSPACE 'tools/minesweeper/first-reveal-bench'
 if($LASTEXITCODE){throw 'Import failed'}
 git restore -- project.godot
 if($LASTEXITCODE){throw 'Could not restore project settings'}
-foreach($spec in @('base-1','standalone-1','standalone-2','base-2','base-3','standalone-3','standalone-4','base-4')){
-    $source=if($spec.StartsWith('base')){'base-rng.txt'}else{'trial-rng.txt'}
+$order=@('base-1','rng-1','cells-1','combined-1','combined-2','cells-2','rng-2','base-2','cells-3','base-3','combined-3','rng-3','rng-4','combined-4','base-4','cells-4')
+foreach($case in $order){
+  $v,$pair=$case.Split('-')
+  $modes=if([int]$pair -le 2){@('action','profile')}else{@('action')}
+  foreach($mode in $modes){
+    $spec="$mode-$case"
+    $source=if($v -in @('rng','combined')){'trial-rng.txt'}else{'base-rng.txt'}
+    $cell=if($v -in @('cells','combined')){'trial-cell.txt'}else{'base-cell.txt'}
     Copy-Item "$dir/$source" scripts/domain/minesweeper/DeterministicRng32.gd -Force
+    Copy-Item "$dir/$cell" scripts/ui/minesweeper/MinesweeperCell.gd -Force
     $player=Join-Path $env:RUNNER_TEMP "player-$spec"
     $data="$player/appdata/Godot/app_userdata/DWM"
     New-Item -ItemType Directory -Force $data,"$player/local"|Out-Null
@@ -17,7 +24,7 @@ foreach($spec in @('base-1','standalone-1','standalone-2','base-2','base-3','sta
     $start.FileName=$env:GODOT_CONSOLE_PATH
     $start.WorkingDirectory=$env:GITHUB_WORKSPACE
     $start.UseShellExecute=$false
-    foreach($arg in '--path',$env:GITHUB_WORKSPACE,'--script',"$dir/save.gd",'--windowed','--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',$log){$start.ArgumentList.Add($arg)}
+    foreach($arg in '--path',$env:GITHUB_WORKSPACE,'--script',"$dir/$mode.gd",'--windowed','--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',$log){$start.ArgumentList.Add($arg)}
     $start.Environment['APPDATA']="$player/appdata"
     $start.Environment['LOCALAPPDATA']="$player/local"
     $start.Environment['HISTORY_DAY']='7'
@@ -30,4 +37,5 @@ foreach($spec in @('base-1','standalone-1','standalone-2','base-2','base-3','sta
         if($before -ne (Get-FileHash "$data/saves/slot_2.json").Hash){throw 'Original manual save changed'}
         Write-Output "VERIFIED_REVEAL $spec"
     }finally{$proc.Dispose()}
+}
 }

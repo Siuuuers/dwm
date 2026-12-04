@@ -1,7 +1,7 @@
-name: Windows rendered first reveal
+name: Windows first reveal frame phases
 on:
   push:
-    branches: [measure/windows-first-reveal-sampling]
+    branches: [measure/windows-first-frame-phases]
 permissions:
   actions: read
   contents: read
