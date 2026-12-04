@@ -1,0 +1,19 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PAUSE {"bind_us":48,"capture_us":697,"coordinator_us":1778,"hosts_us":6931,"refresh_us":2463}
+PHASE {"configure_us":834,"history_us":84526,"pause_us":12714,"present_us":112443,"retire_us":94}
+HISTORY {"day":7,"dispatch_ms":212.259,"line":"line.Day7.untouched.impulse.004","open_ms":272.268,"pixels":"a173ce9e8444440480cc021c1d873582848cd7ba7c8b9f5d1b621dfa3503f96a","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PAUSE {"bind_us":40,"capture_us":353,"coordinator_us":2266,"hosts_us":1,"refresh_us":2881}
+PHASE {"configure_us":2918,"history_us":1109,"pause_us":5898,"present_us":5357,"retire_us":51}
+HISTORY {"day":7,"dispatch_ms":16.734,"line":"line.Day7.untouched.impulse.004","open_ms":46.517,"pixels":"a173ce9e8444440480cc021c1d873582848cd7ba7c8b9f5d1b621dfa3503f96a","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":1}
+PAUSE {"bind_us":49,"capture_us":412,"coordinator_us":3518,"hosts_us":3,"refresh_us":3576}
+PHASE {"configure_us":3439,"history_us":1350,"pause_us":8326,"present_us":6893,"retire_us":67}
+HISTORY {"day":7,"dispatch_ms":21.884,"line":"line.Day7.untouched.impulse.004","open_ms":56.493,"pixels":"a173ce9e8444440480cc021c1d873582848cd7ba7c8b9f5d1b621dfa3503f96a","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":2}
+PAUSE {"bind_us":47,"capture_us":395,"coordinator_us":2638,"hosts_us":2,"refresh_us":3086}
+PHASE {"configure_us":3448,"history_us":1224,"pause_us":6579,"present_us":6148,"retire_us":60}
+HISTORY {"day":7,"dispatch_ms":19.018,"line":"line.Day7.untouched.impulse.004","open_ms":49.47,"pixels":"a173ce9e8444440480cc021c1d873582848cd7ba7c8b9f5d1b621dfa3503f96a","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":3}
+Verified original manual slot bytes

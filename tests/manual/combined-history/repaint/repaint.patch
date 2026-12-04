@@ -1,0 +1,26 @@
+diff --git a/scripts/ui/witnessed/WitnessedHistory.gd b/scripts/ui/witnessed/WitnessedHistory.gd
+index bdfe5b2..4512b78 100644
+--- a/scripts/ui/witnessed/WitnessedHistory.gd
++++ b/scripts/ui/witnessed/WitnessedHistory.gd
+@@ -128,6 +128,7 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
+ 		roles[role] = presentation.get_color(role, &"WitnessedCaption")
+ 		var color: Color = roles[role]
+ 		if color.a != 1.0: return false
++	var text_color_changed: bool = _roles.get(&"text") != roles[&"text"]
+ 	_roles = roles
+ 	_input_owner = input_owner
+ 	_admission = admission
+@@ -144,9 +145,10 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
+ 	reading_scroll.accessibility_name = _heading.text
+ 	reading_scroll.accessibility_description = ""
+ 	_heading.add_theme_color_override(&"font_color", _roles[&"text"])
+-	for row: Node in _rows.get_children():
+-		if row is RichTextLabel:
+-			row.add_theme_color_override(&"default_color", _roles[&"text"])
++	if text_color_changed:
++		for row: Node in _rows.get_children():
++			if row is RichTextLabel:
++				row.add_theme_color_override(&"default_color", _roles[&"text"])
+ 	if _active: set_interactive(_interactive)
+ 	var plane := _plate(_roles[&"current"], Color.TRANSPARENT)
+ 	plane.set_content_margin_all(16)

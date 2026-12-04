@@ -1,0 +1,23 @@
+{
+  "run": 47308526988,
+  "records": [
+    {
+      "version": "base",
+      "expected": [
+        "Caption0",
+        "Caption1",
+        "Caption2",
+        "Caption3",
+        "Caption4",
+        "Caption5"
+      ],
+      "locale": "en",
+      "rows": [],
+      "count": 0,
+      "position": "top",
+      "close": 1,
+      "trial": 0,
+      "scopes": 0
+    }
+  ]
+}

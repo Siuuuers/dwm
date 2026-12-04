@@ -1,0 +1,151 @@
+{
+  "run": 47308904636,
+  "records": [
+    {
+      "trial": 0,
+      "expected": [
+        "Caption0",
+        "Caption1",
+        "Caption2",
+        "Caption3",
+        "Caption4",
+        "Caption5"
+      ],
+      "locale": "en",
+      "position": "top",
+      "all_text_matches": [
+        "Caption0",
+        "Caption1",
+        "Caption2",
+        "Caption3",
+        "Caption4",
+        "Caption5",
+        "Caption6",
+        "Caption46"
+      ],
+      "close": 1,
+      "rows": [
+        "Caption0",
+        "Caption1",
+        "Caption2",
+        "Caption3",
+        "Caption4",
+        "Caption5"
+      ],
+      "version": "base",
+      "count": 6
+    },
+    {
+      "trial": 1,
+      "expected": [
+        "Caption42",
+        "Caption43",
+        "Caption44",
+        "Caption45",
+        "Caption46"
+      ],
+      "locale": "en",
+      "position": "bottom",
+      "all_text_matches": [
+        "Caption41",
+        "Caption42",
+        "Caption43",
+        "Caption44",
+        "Caption45",
+        "Caption46"
+      ],
+      "close": 1,
+      "rows": [
+        "Caption42",
+        "Caption43",
+        "Caption44",
+        "Caption45",
+        "Caption46"
+      ],
+      "version": "base",
+      "count": 5
+    },
+    {
+      "trial": 2,
+      "expected": [
+        "Caption0",
+        "Caption1",
+        "Caption2",
+        "Caption3",
+        "Caption4",
+        "Caption5"
+      ],
+      "locale": "en",
+      "position": "top",
+      "all_text_matches": [
+        "Caption0",
+        "Caption1",
+        "Caption2",
+        "Caption3",
+        "Caption4",
+        "Caption5",
+        "Caption6",
+        "Caption46"
+      ],
+      "close": 1,
+      "rows": [
+        "Caption0",
+        "Caption1",
+        "Caption2",
+        "Caption3",
+        "Caption4",
+        "Caption5"
+      ],
+      "version": "base",
+      "count": 6
+    },
+    {
+      "trial": 3,
+      "expected": [
+        "Caption42",
+        "Caption43",
+        "Caption44",
+        "Caption45",
+        "Caption46"
+      ],
+      "locale": "en",
+      "position": "bottom",
+      "all_text_matches": [
+        "Caption41",
+        "Caption42",
+        "Caption43",
+        "Caption44",
+        "Caption45",
+        "Caption46"
+      ],
+      "close": 1,
+      "rows": [
+        "Caption42",
+        "Caption43",
+        "Caption44",
+        "Caption45",
+        "Caption46"
+      ],
+      "version": "base",
+      "count": 5
+    },
+    {
+      "trial": 0,
+      "expected": [
+        "Caption0",
+        "Caption1",
+        "Caption2",
+        "Caption3",
+        "Caption4",
+        "Caption5"
+      ],
+      "locale": "en",
+      "position": "top",
+      "all_text_matches": [],
+      "close": 0,
+      "rows": [],
+      "version": "draft",
+      "count": 0
+    }
+  ]
+}

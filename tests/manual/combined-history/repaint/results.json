@@ -1,0 +1,58 @@
+[
+  {
+    "metric": "dispatch_ms",
+    "opening": "first",
+    "joint": 227.096,
+    "experiment": 221.995,
+    "wins": 2,
+    "paired_deltas_ms": [
+      2.18,
+      50.147,
+      -106.628,
+      40.372,
+      -43.19
+    ]
+  },
+  {
+    "metric": "dispatch_ms",
+    "opening": "repeat",
+    "joint": 18.288,
+    "experiment": 12.312,
+    "wins": 4,
+    "paired_deltas_ms": [
+      -7.174,
+      2.208,
+      -5.173,
+      -7.418,
+      -6.552
+    ]
+  },
+  {
+    "metric": "open_ms",
+    "opening": "first",
+    "joint": 274.135,
+    "experiment": 275.368,
+    "wins": 2,
+    "paired_deltas_ms": [
+      3.093,
+      100.97,
+      -105.511,
+      55.721,
+      -52.647
+    ]
+  },
+  {
+    "metric": "open_ms",
+    "opening": "repeat",
+    "joint": 49.396,
+    "experiment": 42.741,
+    "wins": 4,
+    "paired_deltas_ms": [
+      -1.676,
+      25.998,
+      -6.655,
+      -6.04,
+      -9.742
+    ]
+  }
+]

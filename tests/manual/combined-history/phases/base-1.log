@@ -1,0 +1,21 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PAUSE {"bind_us":131,"capture_us":229,"coordinator_us":2365,"hosts_us":13766,"refresh_us":3148}
+PHASE {"configure_us":1150,"history_us":114622,"pause_us":20196,"present_us":123621,"retire_us":96}
+HISTORY {"day":7,"dispatch_ms":261.708,"line":"line.Day7.untouched.impulse.004","open_ms":333.466,"pixels":"a173ce9e8444440480cc021c1d873582848cd7ba7c8b9f5d1b621dfa3503f96a","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PAUSE {"bind_us":50,"capture_us":977,"coordinator_us":3718,"hosts_us":2,"refresh_us":4766}
+PHASE {"configure_us":3473,"history_us":6051,"pause_us":10222,"present_us":137095,"retire_us":70}
+HISTORY {"day":7,"dispatch_ms":158.616,"line":"line.Day7.untouched.impulse.004","open_ms":222.888,"pixels":"a173ce9e8444440480cc021c1d873582848cd7ba7c8b9f5d1b621dfa3503f96a","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":1}
+PAUSE {"bind_us":50,"capture_us":1420,"coordinator_us":2875,"hosts_us":3,"refresh_us":4215}
+PHASE {"configure_us":3291,"history_us":6074,"pause_us":9029,"present_us":82130,"retire_us":112}
+HISTORY {"day":7,"dispatch_ms":102.527,"line":"line.Day7.untouched.impulse.004","open_ms":159.079,"pixels":"a173ce9e8444440480cc021c1d873582848cd7ba7c8b9f5d1b621dfa3503f96a","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":2}
+PAUSE {"bind_us":54,"capture_us":1443,"coordinator_us":3623,"hosts_us":3,"refresh_us":3508}
+PHASE {"configure_us":3306,"history_us":6287,"pause_us":9179,"present_us":80876,"retire_us":127}
+HISTORY {"day":7,"dispatch_ms":101.918,"line":"line.Day7.untouched.impulse.004","open_ms":170.96,"pixels":"a173ce9e8444440480cc021c1d873582848cd7ba7c8b9f5d1b621dfa3503f96a","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":3}
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
+Verified original manual slot bytes

@@ -1,0 +1,20 @@
+
+func test_active_and_hidden_history_rows_follow_changed_caption_color() -> void:
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	var theme := THEME.build("en", 100, "AfterHours")
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	var captions := [{"text": "First", "content_locale": "en", "secondary_text": "Second", "secondary_locale": "en"}]
+	assert_true(history.present(captions))
+	for hidden: bool in [false, true]:
+		if hidden: history.dismiss()
+		var color := Color.GOLD if hidden else Color.CORAL
+		theme.set_color(&"text", &"WitnessedCaption", color)
+		assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+		for node_name: String in ["Caption0", "Secondary0"]:
+			var row: RichTextLabel = history._rows.get_node(node_name)
+			assert_eq(row.get_theme_color(&"default_color"), color)
+		assert_true(history.present(captions))
+		assert_true(history.reading_scroll.has_focus())
+		assert_eq(history._rows.get_node("Secondary0").get_parsed_text(), "Second")
+	await get_tree().process_frame
