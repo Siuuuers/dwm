@@ -1,0 +1,170 @@
+[
+  {
+    "locale": "en",
+    "build": "base",
+    "pair": 0,
+    "record_sha": "39a115e4c6a43730ca9922da934ac86c53cf07dd164d79e353f2c5675da59450"
+  },
+  {
+    "locale": "en",
+    "build": "draft",
+    "pair": 0,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859"
+  },
+  {
+    "locale": "ja",
+    "build": "draft",
+    "pair": 0,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2"
+  },
+  {
+    "locale": "ja",
+    "build": "base",
+    "pair": 0,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2"
+  },
+  {
+    "locale": "en",
+    "build": "draft",
+    "pair": 1,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859"
+  },
+  {
+    "locale": "ja",
+    "build": "base",
+    "pair": 1,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2"
+  },
+  {
+    "locale": "en",
+    "build": "base",
+    "pair": 1,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859"
+  },
+  {
+    "locale": "ja",
+    "build": "draft",
+    "pair": 1,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2"
+  },
+  {
+    "locale": "ja",
+    "build": "base",
+    "pair": 2,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2"
+  },
+  {
+    "locale": "ja",
+    "build": "draft",
+    "pair": 2,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2"
+  },
+  {
+    "locale": "en",
+    "build": "draft",
+    "pair": 2,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859"
+  },
+  {
+    "locale": "en",
+    "build": "base",
+    "pair": 2,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859"
+  },
+  {
+    "locale": "ja",
+    "build": "draft",
+    "pair": 3,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb"
+  },
+  {
+    "locale": "en",
+    "build": "base",
+    "pair": 3,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413"
+  },
+  {
+    "locale": "ja",
+    "build": "base",
+    "pair": 3,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb"
+  },
+  {
+    "locale": "en",
+    "build": "draft",
+    "pair": 3,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413"
+  },
+  {
+    "locale": "en",
+    "build": "base",
+    "pair": 4,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413"
+  },
+  {
+    "locale": "en",
+    "build": "draft",
+    "pair": 4,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413"
+  },
+  {
+    "locale": "ja",
+    "build": "draft",
+    "pair": 4,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb"
+  },
+  {
+    "locale": "ja",
+    "build": "base",
+    "pair": 4,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb"
+  },
+  {
+    "locale": "en",
+    "build": "draft",
+    "pair": 5,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413"
+  },
+  {
+    "locale": "ja",
+    "build": "base",
+    "pair": 5,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb"
+  },
+  {
+    "locale": "en",
+    "build": "base",
+    "pair": 5,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413"
+  },
+  {
+    "locale": "ja",
+    "build": "draft",
+    "pair": 5,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb"
+  },
+  {
+    "locale": "ja",
+    "build": "base",
+    "pair": 6,
+    "record_sha": "51dffa6c7ea60e4a907fd47f85fb34fa56e89c5b03ab036c7d683aaaa682c19b"
+  },
+  {
+    "locale": "ja",
+    "build": "draft",
+    "pair": 6,
+    "record_sha": "51dffa6c7ea60e4a907fd47f85fb34fa56e89c5b03ab036c7d683aaaa682c19b"
+  },
+  {
+    "locale": "en",
+    "build": "draft",
+    "pair": 6,
+    "record_sha": "15eaadbc2017413cc49d292520da745b97c885adc1b10f252d7016b6e621fa78"
+  },
+  {
+    "locale": "en",
+    "build": "base",
+    "pair": 6,
+    "record_sha": "15eaadbc2017413cc49d292520da745b97c885adc1b10f252d7016b6e621fa78"
+  }
+]

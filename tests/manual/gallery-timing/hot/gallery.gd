@@ -42,7 +42,9 @@ func run() -> void:
 	var art: Button=gal._gallery_tabs.get_child(1)
 	var dia: Button=gal._gallery_tabs.get_child(2)
 	var screen := root.get_texture().get_image()
-	var rect := Rect2i(gal._canvas.get_global_rect()).intersection(Rect2i(Vector2i.ZERO,screen.get_size()))
+	var image_scale := Vector2(screen.get_size()) / Vector2(root.content_scale_size)
+	var canvas_bounds: Rect2 = gal._canvas.get_global_rect()
+	var rect := Rect2i(Rect2(canvas_bounds.position * image_scale, canvas_bounds.size * image_scale)).intersection(Rect2i(Vector2i.ZERO, screen.get_size()))
 	if rect.size.x<300 or rect.size.y<300: quit(9);return
 	var hash := HashingContext.new()
 	hash.start(HashingContext.HASH_SHA256)
