@@ -1,0 +1,11 @@
+locale,measure,baseline_ms,candidate_ms,paired_median_change_ms,faster_pairs,pairs
+en,first_dispatch,0.681,0.564,-0.15,3,4
+en,first_frame,2453.333,2649.643,225.034,1,4
+en,title_to_gallery_with_readiness_wait,2453.386,2649.675,225.015,1,4
+en,reopen_dispatch,3.362,3.393,0.113,1,4
+en,reopen_frame,16.558,16.351,-0.566,3,4
+ja,first_dispatch,0.572,0.671,0.067,1,4
+ja,first_frame,2605.487,2391.476,-171.611,4,4
+ja,title_to_gallery_with_readiness_wait,2605.517,2391.503,-171.613,4,4
+ja,reopen_dispatch,7.8,3.017,-4.816,4,4
+ja,reopen_frame,20.017,15.925,-3.444,4,4

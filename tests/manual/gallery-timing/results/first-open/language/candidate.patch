@@ -1,0 +1,10 @@
+--- a/scripts/ui/GalleryScene.gd
++++ b/scripts/ui/GalleryScene.gd
+@@ -316,6 +316,7 @@
+ 		tile.mouse_filter = Control.MOUSE_FILTER_PASS
+ 		tile.set_meta(&"gallery_title_key", "gallery.record.unavailable")
+ 		tile.set_meta(&"gallery_record_id", ending_id)
++		tile.language = str(_localization.get_locale()).replace("_", "-") if _localization != null else "en"
+ 		tile.text = _record_title(str(tile.get_meta(&"gallery_record_id")))
+ 		tile.pressed.connect(_activate_record.bind(tile))
+ 		tile.focus_entered.connect(_select_record.bind(tile, false))

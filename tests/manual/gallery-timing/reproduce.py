@@ -6,13 +6,13 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--game',type=Path,required=True)
 parser.add_argument('--engine',type=Path,required=True)
 parser.add_argument('--output',type=Path,required=True)
-parser.add_argument('--mode',choices=['early','ready','canvas','cycles'],default='ready')
+parser.add_argument('--mode',choices=['early','ready','canvas','cycles','tabs'],default='ready')
 parser.add_argument('--locale',choices=['en','ja'],required=True)
 parser.add_argument('--runs',type=int,default=7)
 args=parser.parse_args()
 if args.runs<1:parser.error('--runs must be positive')
 args.output.mkdir(parents=True,exist_ok=False)
-test={'early':'gallery.gd','ready':'ready/gallery.gd','canvas':'font/gallery.gd','cycles':'hot/gallery.gd'}[args.mode]
+test={'early':'gallery.gd','ready':'ready/gallery.gd','canvas':'font/gallery.gd','cycles':'hot/gallery.gd','tabs':'results/first-open/tabs/gallery.gd'}[args.mode]
 seed=root.parent/'issuer-title-profile'
 results=[]
 for i in range(args.runs):

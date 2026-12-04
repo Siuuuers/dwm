@@ -1,0 +1,81 @@
+platform,locale,reference,action,reference_ms,combined_ms,paired_median_change_ms,faster_pairs,pairs
+Linux,en,base,dispatch,23.166,27.147,2.271,2,6
+Linux,en,base,open,48.879,51.837,2.957,3,6
+Linux,en,base,title_to_open,2633.989,2601.782,49.983,3,6
+Linux,en,base,artwork,15.093,15.748,-0.663,3,6
+Linux,en,base,dialogue,13.261,13.509,0.652,2,6
+Linux,en,base,back,9.776,10.34,0.599,2,6
+Linux,en,base,reopen,16.252,16.827,2.993,1,6
+Linux,en,row,dispatch,19.024,27.147,0.568,2,6
+Linux,en,row,open,54.6,51.837,-4.491,4,6
+Linux,en,row,title_to_open,2612.461,2601.782,-44.631,4,6
+Linux,en,row,artwork,16.493,15.748,0.48,2,6
+Linux,en,row,dialogue,13.634,13.509,-0.334,5,6
+Linux,en,row,back,10.328,10.34,-0.013,3,6
+Linux,en,row,reopen,16.364,16.827,0.163,3,6
+Linux,ja,base,dispatch,105.214,9.412,-95.788,6,6
+Linux,ja,base,open,130.416,39.166,-92.614,6,6
+Linux,ja,base,title_to_open,2590.873,2621.721,-1.621,3,6
+Linux,ja,base,artwork,14.158,15.241,0.382,3,6
+Linux,ja,base,dialogue,13.671,13.904,-0.253,3,6
+Linux,ja,base,back,9.617,10.355,0.49,2,6
+Linux,ja,base,reopen,19.08,15.274,-3.659,5,6
+Linux,ja,row,dispatch,100.04,9.412,-90.399,6,6
+Linux,ja,row,open,123.117,39.166,-85.145,6,6
+Linux,ja,row,title_to_open,2651.722,2621.721,-55.412,4,6
+Linux,ja,row,artwork,14.329,15.241,1.664,2,6
+Linux,ja,row,dialogue,14.651,13.904,-0.771,4,6
+Linux,ja,row,back,10.628,10.355,-0.362,3,6
+Linux,ja,row,reopen,17.248,15.274,-2.377,4,6
+Windows engine,en,base,dispatch,16.762,16.377,-0.415,6,6
+Windows engine,en,base,open,27.445,27.192,-0.585,5,6
+Windows engine,en,base,title_to_open,1619.658,1623.164,-1.142,4,6
+Windows engine,en,base,artwork,2.737,3.277,0.477,1,6
+Windows engine,en,base,dialogue,13.111,16.246,2.067,1,6
+Windows engine,en,base,back,15.966,15.928,-0.064,3,6
+Windows engine,en,base,reopen,16.039,15.986,-0.059,4,6
+Windows engine,en,row,dispatch,16.915,16.377,0.005,3,6
+Windows engine,en,row,open,28.323,27.192,-0.453,3,6
+Windows engine,en,row,title_to_open,1642.568,1623.164,-29.404,5,6
+Windows engine,en,row,artwork,2.913,3.277,0.224,2,6
+Windows engine,en,row,dialogue,12.678,16.246,2.721,1,6
+Windows engine,en,row,back,15.919,15.928,0.027,3,6
+Windows engine,en,row,reopen,16.024,15.986,-0.048,5,6
+Windows engine,ja,base,dispatch,18.506,10.348,-8.184,6,6
+Windows engine,ja,base,open,29.5,20.971,-7.823,6,6
+Windows engine,ja,base,title_to_open,1634.578,1601.727,-32.851,4,6
+Windows engine,ja,base,artwork,2.546,8.37,5.749,0,6
+Windows engine,ja,base,dialogue,12.563,16.227,3.649,1,6
+Windows engine,ja,base,back,16.0,15.91,-0.063,4,6
+Windows engine,ja,base,reopen,16.012,16.066,0.019,3,6
+Windows engine,ja,row,dispatch,17.861,10.348,-7.422,6,6
+Windows engine,ja,row,open,28.603,20.971,-7.309,6,6
+Windows engine,ja,row,title_to_open,1620.249,1601.727,-24.335,4,6
+Windows engine,ja,row,artwork,2.602,8.37,5.754,0,6
+Windows engine,ja,row,dialogue,12.354,16.227,3.895,0,6
+Windows engine,ja,row,back,15.948,15.91,-0.02,3,6
+Windows engine,ja,row,reopen,16.081,16.066,-0.052,5,6
+Windows accessibility,en,base,open,189.863,179.218,-10.068,3,6
+Windows accessibility,en,base,artwork,165.984,167.641,0.309,3,6
+Windows accessibility,en,base,dialogue,158.103,170.687,0.552,3,6
+Windows accessibility,en,base,back,63.026,66.145,0.871,2,6
+Windows accessibility,en,base,reopen,63.36,62.076,-0.944,4,6
+Windows accessibility,en,base,warm_reopen,62.335,63.576,0.776,3,6
+Windows accessibility,en,row,open,161.678,179.218,12.864,1,6
+Windows accessibility,en,row,artwork,159.409,167.641,6.735,2,6
+Windows accessibility,en,row,dialogue,158.057,170.687,10.715,3,6
+Windows accessibility,en,row,back,60.237,66.145,5.635,2,6
+Windows accessibility,en,row,reopen,65.827,62.076,-3.596,5,6
+Windows accessibility,en,row,warm_reopen,61.904,63.576,1.042,2,6
+Windows accessibility,ja,base,open,175.352,172.679,-2.516,3,6
+Windows accessibility,ja,base,artwork,173.41,168.298,-12.462,4,6
+Windows accessibility,ja,base,dialogue,161.498,173.99,1.96,3,6
+Windows accessibility,ja,base,back,60.108,63.522,2.86,2,6
+Windows accessibility,ja,base,reopen,65.831,63.657,-1.6,4,6
+Windows accessibility,ja,base,warm_reopen,63.599,61.428,-3.285,5,6
+Windows accessibility,ja,row,open,168.942,172.679,2.667,3,6
+Windows accessibility,ja,row,artwork,159.558,168.298,6.965,2,6
+Windows accessibility,ja,row,dialogue,174.119,173.99,-2.839,4,6
+Windows accessibility,ja,row,back,69.839,63.522,-2.111,3,6
+Windows accessibility,ja,row,reopen,59.928,63.657,4.014,1,6
+Windows accessibility,ja,row,warm_reopen,61.869,61.428,-0.794,4,6

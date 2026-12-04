@@ -1,0 +1,10 @@
+--- a/scripts/ui/GalleryScene.gd
++++ b/scripts/ui/GalleryScene.gd
+@@ -83,7 +83,6 @@
+ 	add_child(_gallery_tabs)
+ 	for key: String in ["gallery.tab.records", "gallery.tab.artwork", "gallery.tab.dialogue"]:
+ 		var button := Button.new()
+-		button.text = _localized(key)
+ 		button.set_meta(&"copy_key", key)
+ 		button.toggle_mode = true
+ 		button.button_pressed = key == "gallery.tab." + _active_tab

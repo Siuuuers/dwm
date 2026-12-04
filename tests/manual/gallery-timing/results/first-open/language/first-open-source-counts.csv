@@ -1,0 +1,5 @@
+trial,action,method,calls,inclusive_us
+1-ja,open,GalleryScene._refresh_tiles,1,116379
+1-en,open,GalleryScene._refresh_tiles,1,2773
+0-ja,open,GalleryScene._refresh_tiles,1,121342
+0-en,open,GalleryScene._refresh_tiles,1,2145

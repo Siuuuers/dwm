@@ -1,0 +1,842 @@
+[
+  {
+    "pair": 0,
+    "dialogue": 221.6193,
+    "build": "base",
+    "locale": "en",
+    "back": 1251.9273,
+    "focus": "Return",
+    "reopen": 53.7678,
+    "open": 186.8523,
+    "artwork": 161.4332,
+    "cycles": [
+      64.2038,
+      65.5996,
+      64.483,
+      62.564,
+      52.2811,
+      60.3091
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 0,
+    "dialogue": 157.7333,
+    "build": "row",
+    "locale": "en",
+    "back": 60.4655,
+    "focus": "Return",
+    "reopen": 64.796,
+    "open": 183.5337,
+    "artwork": 192.0285,
+    "cycles": [
+      62.4111,
+      65.6842,
+      65.5002,
+      65.9337,
+      57.1476,
+      51.459
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 0,
+    "dialogue": 185.8466,
+    "build": "tabs",
+    "locale": "ja",
+    "back": 60.1365,
+    "focus": "戻る",
+    "reopen": 65.5619,
+    "open": 155.1918,
+    "artwork": 179.9671,
+    "cycles": [
+      60.8294,
+      66.1431,
+      66.3183,
+      61.1159,
+      67.3276,
+      65.3831
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 0,
+    "dialogue": 157.7554,
+    "build": "tabs",
+    "locale": "en",
+    "back": 59.9792,
+    "focus": "Return",
+    "reopen": 65.7984,
+    "open": 180.882,
+    "artwork": 154.0054,
+    "cycles": [
+      61.1499,
+      64.2473,
+      66.5107,
+      66.3705,
+      65.3544,
+      70.59
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 0,
+    "dialogue": 177.2989,
+    "build": "row",
+    "locale": "ja",
+    "back": 59.7193,
+    "focus": "戻る",
+    "reopen": 65.6766,
+    "open": 369.494,
+    "artwork": 169.2501,
+    "cycles": [
+      60.7678,
+      53.9916,
+      61.4133,
+      66.9991,
+      53.7874,
+      61.1562
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 0,
+    "dialogue": 142.5145,
+    "build": "base",
+    "locale": "ja",
+    "back": 60.4333,
+    "focus": "戻る",
+    "reopen": 65.5894,
+    "open": 181.4931,
+    "artwork": 155.1007,
+    "cycles": [
+      61.9592,
+      61.7508,
+      52.8866,
+      60.9806,
+      65.0555,
+      61.3882
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 1,
+    "dialogue": 196.6262,
+    "build": "row",
+    "locale": "en",
+    "back": 61.0832,
+    "focus": "Return",
+    "reopen": 66.2427,
+    "open": 163.4783,
+    "artwork": 166.9932,
+    "cycles": [
+      65.8795,
+      54.0282,
+      59.4795,
+      54.2767,
+      62.5911,
+      63.9143
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 1,
+    "dialogue": 157.6954,
+    "build": "tabs",
+    "locale": "en",
+    "back": 61.5262,
+    "focus": "Return",
+    "reopen": 63.6346,
+    "open": 178.5243,
+    "artwork": 179.6578,
+    "cycles": [
+      62.1844,
+      71.4187,
+      61.6629,
+      66.5967,
+      66.0851,
+      60.8624
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 1,
+    "dialogue": 158.0662,
+    "build": "base",
+    "locale": "en",
+    "back": 60.093,
+    "focus": "Return",
+    "reopen": 66.069,
+    "open": 173.2498,
+    "artwork": 181.4906,
+    "cycles": [
+      59.7666,
+      65.4509,
+      65.9985,
+      66.2771,
+      65.9786,
+      61.2315
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 1,
+    "dialogue": 177.4961,
+    "build": "base",
+    "locale": "ja",
+    "back": 70.1679,
+    "focus": "戻る",
+    "reopen": 62.1557,
+    "open": 170.3264,
+    "artwork": 165.9441,
+    "cycles": [
+      61.4077,
+      65.6144,
+      67.7322,
+      61.8855,
+      68.3885,
+      66.3131
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 1,
+    "dialogue": 158.6106,
+    "build": "tabs",
+    "locale": "ja",
+    "back": 60.7709,
+    "focus": "戻る",
+    "reopen": 64.8205,
+    "open": 180.0066,
+    "artwork": 186.813,
+    "cycles": [
+      60.9363,
+      55.4581,
+      61.6289,
+      66.0042,
+      62.5335,
+      63.0052
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 1,
+    "dialogue": 183.7334,
+    "build": "row",
+    "locale": "ja",
+    "back": 59.9268,
+    "focus": "戻る",
+    "reopen": 65.692,
+    "open": 174.6213,
+    "artwork": 191.0223,
+    "cycles": [
+      60.5097,
+      65.6811,
+      65.8798,
+      67.6393,
+      65.0172,
+      65.2208
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 2,
+    "dialogue": 158.4469,
+    "build": "tabs",
+    "locale": "en",
+    "back": 71.5969,
+    "focus": "Return",
+    "reopen": 60.2324,
+    "open": 197.1706,
+    "artwork": 155.1126,
+    "cycles": [
+      60.6425,
+      53.1191,
+      57.896,
+      65.1034,
+      66.6244,
+      66.2333
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 2,
+    "dialogue": 157.6124,
+    "build": "base",
+    "locale": "ja",
+    "back": 60.1662,
+    "focus": "戻る",
+    "reopen": 66.6288,
+    "open": 158.9749,
+    "artwork": 164.884,
+    "cycles": [
+      64.1215,
+      65.9186,
+      54.2322,
+      61.3055,
+      53.8567,
+      61.7855
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 2,
+    "dialogue": 183.5865,
+    "build": "row",
+    "locale": "en",
+    "back": 60.1325,
+    "focus": "Return",
+    "reopen": 66.1662,
+    "open": 155.139,
+    "artwork": 157.21,
+    "cycles": [
+      61.6341,
+      61.0444,
+      64.5164,
+      54.1741,
+      59.9741,
+      65.8427
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 2,
+    "dialogue": 156.2144,
+    "build": "row",
+    "locale": "ja",
+    "back": 69.3712,
+    "focus": "戻る",
+    "reopen": 57.3608,
+    "open": 171.0934,
+    "artwork": 155.552,
+    "cycles": [
+      61.3486,
+      64.6113,
+      53.42,
+      60.4072,
+      65.3381,
+      66.1601
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 2,
+    "dialogue": 163.0157,
+    "build": "base",
+    "locale": "en",
+    "back": 70.6995,
+    "focus": "Return",
+    "reopen": 60.7697,
+    "open": 196.6298,
+    "artwork": 165.7084,
+    "cycles": [
+      61.1269,
+      65.1782,
+      60.7908,
+      65.4641,
+      53.9519,
+      61.2504
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 2,
+    "dialogue": 151.7174,
+    "build": "tabs",
+    "locale": "ja",
+    "back": 70.2779,
+    "focus": "戻る",
+    "reopen": 61.755,
+    "open": 182.3282,
+    "artwork": 161.0312,
+    "cycles": [
+      60.7391,
+      65.757,
+      65.984,
+      65.6295,
+      66.1586,
+      63.2192
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 3,
+    "dialogue": 184.7577,
+    "build": "base",
+    "locale": "ja",
+    "back": 70.4905,
+    "focus": "戻る",
+    "reopen": 61.7193,
+    "open": 175.1859,
+    "artwork": 155.0244,
+    "cycles": [
+      61.0632,
+      67.0298,
+      60.9024,
+      67.6118,
+      65.7863,
+      54.3034
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 3,
+    "dialogue": 164.5507,
+    "build": "row",
+    "locale": "ja",
+    "back": 70.7096,
+    "focus": "戻る",
+    "reopen": 59.7646,
+    "open": 156.3392,
+    "artwork": 156.3436,
+    "cycles": [
+      61.8991,
+      53.6925,
+      58.9184,
+      65.2527,
+      61.2447,
+      61.5617
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 3,
+    "dialogue": 191.3803,
+    "build": "tabs",
+    "locale": "en",
+    "back": 59.7464,
+    "focus": "Return",
+    "reopen": 65.7894,
+    "open": 165.9819,
+    "artwork": 162.4134,
+    "cycles": [
+      62.3086,
+      61.3112,
+      65.7602,
+      65.7261,
+      64.3022,
+      66.0015
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 3,
+    "dialogue": 191.0976,
+    "build": "tabs",
+    "locale": "ja",
+    "back": 61.8047,
+    "focus": "戻る",
+    "reopen": 63.3978,
+    "open": 165.3523,
+    "artwork": 191.9792,
+    "cycles": [
+      61.5473,
+      53.8475,
+      60.7538,
+      65.3788,
+      54.0389,
+      60.7202
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 3,
+    "dialogue": 157.0945,
+    "build": "row",
+    "locale": "en",
+    "back": 60.3421,
+    "focus": "Return",
+    "reopen": 66.1625,
+    "open": 159.878,
+    "artwork": 161.6085,
+    "cycles": [
+      61.5986,
+      66.1803,
+      65.8157,
+      65.5194,
+      65.5948,
+      66.1191
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 3,
+    "dialogue": 189.9054,
+    "build": "base",
+    "locale": "en",
+    "back": 60.5046,
+    "focus": "Return",
+    "reopen": 64.8528,
+    "open": 203.2478,
+    "artwork": 159.9626,
+    "cycles": [
+      61.8439,
+      61.3488,
+      66.2467,
+      65.4994,
+      64.9179,
+      65.795
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 4,
+    "dialogue": 190.5497,
+    "build": "row",
+    "locale": "ja",
+    "back": 65.9115,
+    "focus": "戻る",
+    "reopen": 53.886,
+    "open": 166.791,
+    "artwork": 162.5641,
+    "cycles": [
+      62.398,
+      60.7228,
+      53.6416,
+      61.1055,
+      66.0046,
+      66.0977
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 4,
+    "dialogue": 189.3686,
+    "build": "tabs",
+    "locale": "ja",
+    "back": 70.5769,
+    "focus": "戻る",
+    "reopen": 59.2546,
+    "open": 159.3875,
+    "artwork": 171.5942,
+    "cycles": [
+      60.8967,
+      53.7302,
+      62.0966,
+      54.4733,
+      63.2216,
+      53.8479
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 4,
+    "dialogue": 158.6412,
+    "build": "base",
+    "locale": "ja",
+    "back": 60.0492,
+    "focus": "戻る",
+    "reopen": 65.4058,
+    "open": 180.6622,
+    "artwork": 192.6652,
+    "cycles": [
+      62.2469,
+      65.0604,
+      64.9233,
+      65.4445,
+      61.8215,
+      54.2169
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 4,
+    "dialogue": 158.1408,
+    "build": "base",
+    "locale": "en",
+    "back": 70.2567,
+    "focus": "Return",
+    "reopen": 61.868,
+    "open": 200.589,
+    "artwork": 154.273,
+    "cycles": [
+      60.9414,
+      53.88,
+      60.6707,
+      65.5566,
+      66.5556,
+      60.5189
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 4,
+    "dialogue": 190.0244,
+    "build": "tabs",
+    "locale": "en",
+    "back": 71.1019,
+    "focus": "Return",
+    "reopen": 60.5171,
+    "open": 179.9123,
+    "artwork": 172.8679,
+    "cycles": [
+      59.849,
+      65.3578,
+      54.0365,
+      61.4967,
+      64.1686,
+      53.8012
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 4,
+    "dialogue": 157.4962,
+    "build": "row",
+    "locale": "en",
+    "back": 60.1216,
+    "focus": "Return",
+    "reopen": 65.1015,
+    "open": 153.4141,
+    "artwork": 153.9973,
+    "cycles": [
+      60.8973,
+      65.7396,
+      66.0962,
+      61.1195,
+      53.9145,
+      60.8833
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 5,
+    "dialogue": 156.4346,
+    "build": "tabs",
+    "locale": "ja",
+    "back": 59.6135,
+    "focus": "戻る",
+    "reopen": 65.4762,
+    "open": 181.7227,
+    "artwork": 154.9176,
+    "cycles": [
+      60.6923,
+      61.1876,
+      65.9687,
+      54.0203,
+      60.9421,
+      64.8535
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 5,
+    "dialogue": 157.8506,
+    "build": "base",
+    "locale": "en",
+    "back": 60.1498,
+    "focus": "Return",
+    "reopen": 65.4386,
+    "open": 183.0954,
+    "artwork": 166.2588,
+    "cycles": [
+      60.4226,
+      65.7625,
+      53.7372,
+      61.6819,
+      64.9147,
+      54.058
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 5,
+    "dialogue": 164.1387,
+    "build": "row",
+    "locale": "ja",
+    "back": 71.5111,
+    "focus": "戻る",
+    "reopen": 60.0912,
+    "open": 181.7732,
+    "artwork": 182.2973,
+    "cycles": [
+      62.0237,
+      65.9752,
+      53.9228,
+      61.9482,
+      54.0065,
+      62.7169
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 5,
+    "dialogue": 158.3691,
+    "build": "row",
+    "locale": "en",
+    "back": 59.9374,
+    "focus": "Return",
+    "reopen": 65.492,
+    "open": 169.6022,
+    "artwork": 154.5896,
+    "cycles": [
+      57.297,
+      61.1777,
+      60.8973,
+      65.4262,
+      63.7583,
+      65.9685
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 5,
+    "dialogue": 158.8551,
+    "build": "base",
+    "locale": "ja",
+    "back": 59.4532,
+    "focus": "戻る",
+    "reopen": 66.2556,
+    "open": 176.921,
+    "artwork": 180.876,
+    "cycles": [
+      61.5479,
+      64.8874,
+      67.0444,
+      53.5563,
+      62.3398,
+      65.938
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 5,
+    "dialogue": 182.9263,
+    "build": "tabs",
+    "locale": "en",
+    "back": 70.7635,
+    "focus": "Return",
+    "reopen": 60.4254,
+    "open": 159.7177,
+    "artwork": 172.9812,
+    "cycles": [
+      61.6515,
+      64.3845,
+      66.1132,
+      65.3402,
+      54.0387,
+      61.4896
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 6,
+    "dialogue": 157.9862,
+    "build": "base",
+    "locale": "en",
+    "back": 65.5476,
+    "focus": "Return",
+    "reopen": 61.7208,
+    "open": 160.9413,
+    "artwork": 194.3191,
+    "cycles": [
+      61.8176,
+      65.1449,
+      54.0284,
+      61.474,
+      65.7807,
+      66.0011
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 6,
+    "dialogue": 157.7458,
+    "build": "row",
+    "locale": "en",
+    "back": 60.7152,
+    "focus": "Return",
+    "reopen": 64.6168,
+    "open": 172.205,
+    "artwork": 187.7008,
+    "cycles": [
+      61.0554,
+      65.3766,
+      65.3866,
+      66.8407,
+      61.1997,
+      59.0101
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 6,
+    "dialogue": 208.1891,
+    "build": "tabs",
+    "locale": "ja",
+    "back": 65.2388,
+    "focus": "戻る",
+    "reopen": 63.917,
+    "open": 151.4825,
+    "artwork": 165.0022,
+    "cycles": [
+      60.2984,
+      63.2827,
+      63.8232,
+      53.8425,
+      63.5782,
+      58.6993
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 6,
+    "dialogue": 154.6194,
+    "build": "tabs",
+    "locale": "en",
+    "back": 59.8706,
+    "focus": "Return",
+    "reopen": 65.6935,
+    "open": 182.8869,
+    "artwork": 153.7939,
+    "cycles": [
+      61.1123,
+      66.492,
+      65.8887,
+      66.4475,
+      65.48,
+      53.1211
+    ],
+    "profile": "D8AB9CFCD7B1FE9326BA373F257C1F99CA703D6D3D8E7B4F74F8899EA4DFE2CD"
+  },
+  {
+    "pair": 6,
+    "dialogue": 183.6878,
+    "build": "row",
+    "locale": "ja",
+    "back": 70.3058,
+    "focus": "戻る",
+    "reopen": 60.7567,
+    "open": 154.8208,
+    "artwork": 156.5517,
+    "cycles": [
+      61.8513,
+      65.4683,
+      53.0141,
+      61.3878,
+      61.1854,
+      64.1362
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  },
+  {
+    "pair": 6,
+    "dialogue": 164.1414,
+    "build": "base",
+    "locale": "ja",
+    "back": 59.679,
+    "focus": "戻る",
+    "reopen": 66.3382,
+    "open": 175.5177,
+    "artwork": 190.7968,
+    "cycles": [
+      60.2046,
+      65.0879,
+      66.5299,
+      66.781,
+      66.606,
+      66.0383
+    ],
+    "profile": "2716E83AF098B552A01A0B4C891E780CF09BDA24F46F9A95F4813870E8D17054"
+  }
+]
