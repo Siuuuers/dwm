@@ -1,0 +1,13 @@
+day,phase,median_ms,processes
+1,res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hans.res,9.072,3
+1,res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hant.res,8.657,3
+1,res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ja.res,18.0,3
+1,res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ko.res,18.128,3
+1,multilingual_font en 125 pixel,62.721,3
+1,all four load() calls,62.131,3
+7,res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hans.res,8.011,3
+7,res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hant.res,14.652,3
+7,res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ja.res,17.671,3
+7,res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ko.res,16.991,3
+7,multilingual_font en 125 pixel,57.52,3
+7,all four load() calls,57.325,3

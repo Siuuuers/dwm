@@ -1,0 +1,10 @@
+series,variant,median_ms,runs
+initial,stock,63.434,4
+initial,64k,42.036,4
+initial,256k,27.7,4
+initial,expanded,11.329,4
+followup,stock,38.766,4
+followup,1m,20.974,4
+followup,4m,22.947,4
+followup,4m-level12,23.361,4
+followup,expanded,11.184,4

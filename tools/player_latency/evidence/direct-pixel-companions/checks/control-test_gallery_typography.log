@@ -1,0 +1,32 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-theme-faces-k8C3/checks/data-fYhQ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_gallery_typography.gd
+[0m* test_gallery_theme_uses_the_exact_regular_proportional_face_and_metrics_for_all_nine_tuples
+* test_actual_localized_record_captions_wrap_without_hidden_lines_or_missing_glyphs
+* test_real_locale_transaction_reprojects_mounted_gallery_face_and_language_copy
+[1m3/3 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 3
+Passing Tests         3
+Asserts            8913
+Time              4.623s
+
+
+[32m---- All tests passed! ----
+[0m

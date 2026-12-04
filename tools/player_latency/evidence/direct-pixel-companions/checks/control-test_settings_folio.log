@@ -1,0 +1,37 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-theme-faces-k8C3/checks/data-fYhQ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/scene/test_settings_folio.gd
+[0m* test_fixed_geometry_fonts_and_targets_in_all_eighteen_presentations
+* test_every_enabled_control_can_be_revealed_at_all_locales_and_sizes
+* test_selected_category_and_focus_have_independent_evidence
+* test_real_input_enters_sheet_and_back_returns_to_selected_directory_row
+* test_scroll_owners_keep_their_offsets_independent
+* test_control_sample_is_noninteractive_and_only_in_accessibility_footer
+* test_title_and_desktop_hosts_fit_the_complete_plate_without_close_overlap
+* test_boolean_captions_use_localized_on_off_and_follow_committed_values
+[1m8/8 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 8
+Passing Tests         8
+Asserts            7222
+Time              22.736s
+
+
+[32m---- All tests passed! ----
+[0m
