@@ -78,9 +78,24 @@ function Wait-For($names,[bool]$focusable=$false) {
     throw "Missing $names; visible: $(@(Nodes $window | Where-Object {Visible $_} | ForEach-Object { $_.Current.Name }) -join '|')"
 }
 function Press-Enter { [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public class GalleryInput {
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr extra);
+    [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+}
+'@
+[void][GalleryInput]::SetThreadDpiAwarenessContext([IntPtr](-4))
 function Activate($target) {
-    $target.SetFocus()
-    Press-Enter
+    $r=$target.Current.BoundingRectangle
+    if ($r.IsEmpty -or ($r.Width -le 1) -or ($r.Height -le 1)) {throw 'No control bounds'}
+    $x=[int]($r.Left+$r.Width/2); $y=[int]($r.Top+$r.Height/2)
+    if (-not [GalleryInput]::SetCursorPos($x,$y)) {throw 'Window pointer unavailable'}
+    [GalleryInput]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 34
+    [GalleryInput]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
 }
 $labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
 foreach ($pair in 0..6) {
@@ -148,7 +163,7 @@ foreach ($pair in 0..6) {
             $returnMs=$timer.Elapsed.TotalMilliseconds
             $timer.Restart()
             Press-Enter
-            $null=Wait-For @($l.records) $true
+            $null=Wait-For @($l.dialogueEmpty)
             $reopenMs=$timer.Elapsed.TotalMilliseconds
             if (-not $child.CloseMainWindow() -or -not $child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Normal shutdown failed' }
             if ($hashBefore -ne (Get-FileHash "$dir/profile.json").Hash) {throw "Profile changed"}
