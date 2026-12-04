@@ -30,3 +30,5 @@ Linux median time per complete validation on the prior and new draft was publish
 checks contains 9 successful test processes with 1,914 assertions.
 
 long-save contains 4 successful test processes with 586 assertions.
+
+The one-message Linux control ran four fresh processes per revision and passed 344 assertions. Parent and candidate release-to-frame medians were 269.6 and 268.3 ms to launch, 32.9 and 32.0 ms to read, and 41.4 and 32.7 ms to reply. This history stays below the eight-receipt threshold, so the variation cannot be attributed to receipt-encoding reuse.
