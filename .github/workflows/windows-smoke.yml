@@ -1,7 +1,7 @@
-name: Windows Gallery event script warmup
+name: Windows Gallery staged event loads
 on:
   push:
-    branches: [measure/windows-gallery-event-prefetch]
+    branches: [measure/windows-gallery-event-install]
 permissions:
   actions: read
   contents: read
@@ -38,9 +38,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47295044606
-          name: windows-smoke-47295044606-1
-          path: ${{ runner.temp }}/receipts/prefetch
+          run-id: 47296228399
+          name: windows-smoke-47296228399-1
+          path: ${{ runner.temp }}/receipts/install
       - name: Install Godot 4.6.3 standard
         if: matrix.mode == 'engine'
         run: |
