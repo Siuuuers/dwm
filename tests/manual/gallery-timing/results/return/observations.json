@@ -1,0 +1,2738 @@
+[
+  {
+    "system": "Linux",
+    "artwork": 16.769,
+    "back": 11.203,
+    "dialogue": 18.659,
+    "first_dispatch": 0.779,
+    "locale": "en",
+    "open": 71.613,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 18.062,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.774,
+        9.487
+      ],
+      [
+        0.724,
+        10.299
+      ],
+      [
+        0.806,
+        10.625
+      ],
+      [
+        0.836,
+        11.805
+      ],
+      [
+        2.852,
+        16.936
+      ],
+      [
+        0.941,
+        9.282
+      ],
+      [
+        0.954,
+        10.459
+      ],
+      [
+        0.749,
+        9.728
+      ],
+      [
+        0.817,
+        18.455
+      ],
+      [
+        0.81,
+        19.495
+      ]
+    ],
+    "title_to_open": 3365.795,
+    "pair": 0,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 14.472,
+    "back": 12.338,
+    "dialogue": 14.63,
+    "first_dispatch": 0.938,
+    "locale": "en",
+    "open": 57.149,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 20.092,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        1.353,
+        13.918
+      ],
+      [
+        1.005,
+        10.239
+      ],
+      [
+        0.803,
+        11.344
+      ],
+      [
+        1.237,
+        10.995
+      ],
+      [
+        0.841,
+        11.767
+      ],
+      [
+        1.327,
+        13.291
+      ],
+      [
+        0.996,
+        11.883
+      ],
+      [
+        0.951,
+        10.906
+      ],
+      [
+        0.915,
+        10.925
+      ],
+      [
+        0.498,
+        9.817
+      ]
+    ],
+    "title_to_open": 3109.352,
+    "pair": 0,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 14.457,
+    "back": 10.713,
+    "dialogue": 13.787,
+    "first_dispatch": 0.87,
+    "locale": "en",
+    "open": 58.6,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 18.018,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        1.081,
+        10.758
+      ],
+      [
+        0.999,
+        10.485
+      ],
+      [
+        0.994,
+        13.242
+      ],
+      [
+        1.038,
+        11.0
+      ],
+      [
+        0.982,
+        9.08
+      ],
+      [
+        0.882,
+        10.295
+      ],
+      [
+        0.638,
+        15.518
+      ],
+      [
+        0.782,
+        26.304
+      ],
+      [
+        1.091,
+        12.807
+      ],
+      [
+        0.72,
+        8.812
+      ]
+    ],
+    "title_to_open": 2869.774,
+    "pair": 1,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 13.537,
+    "back": 8.627,
+    "dialogue": 11.683,
+    "first_dispatch": 0.672,
+    "locale": "en",
+    "open": 49.783,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 13.065,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.554,
+        8.209
+      ],
+      [
+        0.579,
+        8.621
+      ],
+      [
+        0.687,
+        9.048
+      ],
+      [
+        0.835,
+        10.07
+      ],
+      [
+        0.72,
+        9.8
+      ],
+      [
+        0.759,
+        8.537
+      ],
+      [
+        0.708,
+        11.182
+      ],
+      [
+        0.807,
+        10.032
+      ],
+      [
+        0.688,
+        8.776
+      ],
+      [
+        0.645,
+        8.071
+      ]
+    ],
+    "title_to_open": 2629.429,
+    "pair": 1,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 15.352,
+    "back": 11.496,
+    "dialogue": 16.088,
+    "first_dispatch": 0.832,
+    "locale": "en",
+    "open": 51.592,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 17.784,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.9,
+        18.307
+      ],
+      [
+        0.748,
+        10.601
+      ],
+      [
+        0.799,
+        11.133
+      ],
+      [
+        0.866,
+        10.062
+      ],
+      [
+        0.776,
+        11.579
+      ],
+      [
+        0.851,
+        12.183
+      ],
+      [
+        0.986,
+        9.702
+      ],
+      [
+        1.114,
+        11.831
+      ],
+      [
+        1.331,
+        13.567
+      ],
+      [
+        0.805,
+        14.562
+      ]
+    ],
+    "title_to_open": 2613.08,
+    "pair": 2,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 15.482,
+    "back": 18.642,
+    "dialogue": 12.513,
+    "first_dispatch": 0.627,
+    "locale": "en",
+    "open": 46.276,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 18.024,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.687,
+        9.971
+      ],
+      [
+        0.946,
+        11.507
+      ],
+      [
+        0.832,
+        10.422
+      ],
+      [
+        0.903,
+        12.008
+      ],
+      [
+        1.093,
+        11.54
+      ],
+      [
+        1.229,
+        10.614
+      ],
+      [
+        0.818,
+        8.886
+      ],
+      [
+        0.707,
+        8.704
+      ],
+      [
+        0.966,
+        10.728
+      ],
+      [
+        0.888,
+        10.079
+      ]
+    ],
+    "title_to_open": 2720.6,
+    "pair": 2,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 19.429,
+    "back": 12.156,
+    "dialogue": 21.776,
+    "first_dispatch": 1.006,
+    "locale": "en",
+    "open": 59.464,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 14.224,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.901,
+        10.967
+      ],
+      [
+        0.779,
+        10.444
+      ],
+      [
+        0.798,
+        10.184
+      ],
+      [
+        0.835,
+        10.898
+      ],
+      [
+        1.239,
+        10.56
+      ],
+      [
+        0.871,
+        20.712
+      ],
+      [
+        0.795,
+        10.625
+      ],
+      [
+        0.913,
+        11.242
+      ],
+      [
+        0.807,
+        13.777
+      ],
+      [
+        1.303,
+        11.42
+      ]
+    ],
+    "title_to_open": 2542.735,
+    "pair": 3,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 16.823,
+    "back": 12.791,
+    "dialogue": 22.664,
+    "first_dispatch": 0.852,
+    "locale": "en",
+    "open": 41.564,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 18.35,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.886,
+        12.367
+      ],
+      [
+        0.895,
+        11.911
+      ],
+      [
+        1.071,
+        11.797
+      ],
+      [
+        1.251,
+        11.72
+      ],
+      [
+        1.051,
+        12.163
+      ],
+      [
+        0.966,
+        10.982
+      ],
+      [
+        0.916,
+        10.286
+      ],
+      [
+        5.181,
+        23.414
+      ],
+      [
+        0.855,
+        10.408
+      ],
+      [
+        0.921,
+        15.994
+      ]
+    ],
+    "title_to_open": 2896.018,
+    "pair": 3,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 19.33,
+    "back": 15.902,
+    "dialogue": 20.424,
+    "first_dispatch": 1.148,
+    "locale": "en",
+    "open": 58.123,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 26.591,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.922,
+        12.553
+      ],
+      [
+        0.79,
+        10.015
+      ],
+      [
+        0.624,
+        12.297
+      ],
+      [
+        0.805,
+        10.665
+      ],
+      [
+        0.876,
+        15.802
+      ],
+      [
+        1.001,
+        11.111
+      ],
+      [
+        0.883,
+        16.589
+      ],
+      [
+        1.246,
+        20.772
+      ],
+      [
+        0.767,
+        12.997
+      ],
+      [
+        0.925,
+        14.058
+      ]
+    ],
+    "title_to_open": 2656.948,
+    "pair": 4,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 14.304,
+    "back": 9.246,
+    "dialogue": 12.65,
+    "first_dispatch": 0.758,
+    "locale": "en",
+    "open": 48.983,
+    "record_sha": "784b7ebc5a896a0808ee873841a781bac51585f3bb5a57739e7ddf96bc94b4a5",
+    "reopen": 16.328,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.75,
+        9.851
+      ],
+      [
+        0.756,
+        10.236
+      ],
+      [
+        0.671,
+        8.494
+      ],
+      [
+        0.735,
+        14.703
+      ],
+      [
+        0.945,
+        10.813
+      ],
+      [
+        0.757,
+        8.848
+      ],
+      [
+        0.694,
+        17.803
+      ],
+      [
+        0.877,
+        14.074
+      ],
+      [
+        0.87,
+        11.989
+      ],
+      [
+        0.838,
+        13.34
+      ]
+    ],
+    "title_to_open": 2686.134,
+    "pair": 4,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 14.297,
+    "back": 10.41,
+    "dialogue": 15.003,
+    "first_dispatch": 0.918,
+    "locale": "ja",
+    "open": 142.015,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 19.955,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.957,
+        10.851
+      ],
+      [
+        0.77,
+        12.092
+      ],
+      [
+        1.217,
+        11.791
+      ],
+      [
+        0.952,
+        14.702
+      ],
+      [
+        1.156,
+        13.077
+      ],
+      [
+        0.833,
+        11.549
+      ],
+      [
+        0.81,
+        11.212
+      ],
+      [
+        0.844,
+        10.625
+      ],
+      [
+        1.079,
+        12.224
+      ],
+      [
+        0.859,
+        10.403
+      ]
+    ],
+    "title_to_open": 2595.698,
+    "pair": 0,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 18.971,
+    "back": 12.526,
+    "dialogue": 16.017,
+    "first_dispatch": 1.01,
+    "locale": "ja",
+    "open": 123.928,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 37.824,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.994,
+        19.024
+      ],
+      [
+        0.985,
+        13.856
+      ],
+      [
+        0.887,
+        9.941
+      ],
+      [
+        1.007,
+        14.966
+      ],
+      [
+        0.702,
+        11.24
+      ],
+      [
+        1.085,
+        18.402
+      ],
+      [
+        0.961,
+        12.14
+      ],
+      [
+        1.103,
+        9.477
+      ],
+      [
+        0.739,
+        8.541
+      ],
+      [
+        0.821,
+        17.782
+      ]
+    ],
+    "title_to_open": 2790.757,
+    "pair": 0,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 13.519,
+    "back": 9.262,
+    "dialogue": 13.445,
+    "first_dispatch": 0.678,
+    "locale": "ja",
+    "open": 123.878,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 17.907,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.785,
+        10.804
+      ],
+      [
+        0.57,
+        9.404
+      ],
+      [
+        0.62,
+        9.243
+      ],
+      [
+        0.65,
+        9.553
+      ],
+      [
+        0.592,
+        9.37
+      ],
+      [
+        0.742,
+        9.717
+      ],
+      [
+        0.688,
+        17.817
+      ],
+      [
+        1.188,
+        10.718
+      ],
+      [
+        0.595,
+        10.504
+      ],
+      [
+        0.757,
+        10.995
+      ]
+    ],
+    "title_to_open": 2532.217,
+    "pair": 1,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 14.514,
+    "back": 9.534,
+    "dialogue": 14.684,
+    "first_dispatch": 0.824,
+    "locale": "ja",
+    "open": 133.713,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 24.938,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.697,
+        12.297
+      ],
+      [
+        0.705,
+        12.894
+      ],
+      [
+        0.887,
+        20.805
+      ],
+      [
+        0.628,
+        17.261
+      ],
+      [
+        0.726,
+        11.191
+      ],
+      [
+        0.53,
+        12.691
+      ],
+      [
+        0.408,
+        10.933
+      ],
+      [
+        0.56,
+        9.538
+      ],
+      [
+        0.553,
+        11.071
+      ],
+      [
+        0.471,
+        9.568
+      ]
+    ],
+    "title_to_open": 2413.9,
+    "pair": 1,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 14.862,
+    "back": 15.317,
+    "dialogue": 14.182,
+    "first_dispatch": 0.708,
+    "locale": "ja",
+    "open": 161.964,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 20.673,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.864,
+        9.996
+      ],
+      [
+        2.636,
+        13.426
+      ],
+      [
+        0.719,
+        19.011
+      ],
+      [
+        0.753,
+        18.425
+      ],
+      [
+        0.965,
+        12.399
+      ],
+      [
+        1.104,
+        13.095
+      ],
+      [
+        0.828,
+        13.088
+      ],
+      [
+        0.985,
+        12.902
+      ],
+      [
+        0.972,
+        12.531
+      ],
+      [
+        0.885,
+        12.077
+      ]
+    ],
+    "title_to_open": 2394.368,
+    "pair": 2,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 17.962,
+    "back": 11.233,
+    "dialogue": 15.615,
+    "first_dispatch": 1.004,
+    "locale": "ja",
+    "open": 122.433,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 18.351,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.878,
+        11.25
+      ],
+      [
+        0.901,
+        11.541
+      ],
+      [
+        0.884,
+        11.259
+      ],
+      [
+        0.808,
+        10.664
+      ],
+      [
+        0.704,
+        9.681
+      ],
+      [
+        0.998,
+        17.124
+      ],
+      [
+        0.916,
+        9.617
+      ],
+      [
+        0.691,
+        10.326
+      ],
+      [
+        0.815,
+        10.942
+      ],
+      [
+        0.816,
+        9.142
+      ]
+    ],
+    "title_to_open": 2385.461,
+    "pair": 2,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 14.112,
+    "back": 9.847,
+    "dialogue": 13.49,
+    "first_dispatch": 0.754,
+    "locale": "ja",
+    "open": 131.876,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 16.011,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.814,
+        11.69
+      ],
+      [
+        0.889,
+        10.856
+      ],
+      [
+        0.95,
+        9.123
+      ],
+      [
+        0.668,
+        9.402
+      ],
+      [
+        0.583,
+        9.074
+      ],
+      [
+        0.643,
+        9.443
+      ],
+      [
+        0.693,
+        9.873
+      ],
+      [
+        1.041,
+        18.673
+      ],
+      [
+        0.761,
+        15.653
+      ],
+      [
+        0.907,
+        17.494
+      ]
+    ],
+    "title_to_open": 2541.377,
+    "pair": 3,
+    "build": "draft"
+  },
+  {
+    "system": "Linux",
+    "artwork": 16.241,
+    "back": 10.987,
+    "dialogue": 14.429,
+    "first_dispatch": 0.98,
+    "locale": "ja",
+    "open": 137.519,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 23.939,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        1.116,
+        9.384
+      ],
+      [
+        0.874,
+        10.776
+      ],
+      [
+        1.182,
+        10.626
+      ],
+      [
+        0.803,
+        9.212
+      ],
+      [
+        0.772,
+        9.72
+      ],
+      [
+        0.74,
+        11.245
+      ],
+      [
+        0.864,
+        10.225
+      ],
+      [
+        0.687,
+        8.67
+      ],
+      [
+        0.58,
+        9.592
+      ],
+      [
+        0.899,
+        13.593
+      ]
+    ],
+    "title_to_open": 2657.721,
+    "pair": 3,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 15.708,
+    "back": 12.045,
+    "dialogue": 12.99,
+    "first_dispatch": 1.302,
+    "locale": "ja",
+    "open": 128.667,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 21.342,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.898,
+        11.737
+      ],
+      [
+        0.885,
+        13.47
+      ],
+      [
+        0.716,
+        10.898
+      ],
+      [
+        0.944,
+        11.863
+      ],
+      [
+        0.754,
+        14.802
+      ],
+      [
+        1.264,
+        13.793
+      ],
+      [
+        1.144,
+        12.519
+      ],
+      [
+        0.951,
+        15.384
+      ],
+      [
+        0.7,
+        10.918
+      ],
+      [
+        0.542,
+        9.717
+      ]
+    ],
+    "title_to_open": 2482.328,
+    "pair": 4,
+    "build": "base"
+  },
+  {
+    "system": "Linux",
+    "artwork": 16.862,
+    "back": 11.988,
+    "dialogue": 19.272,
+    "first_dispatch": 0.929,
+    "locale": "ja",
+    "open": 159.574,
+    "record_sha": "0fb60d7c92dedd86aef4c461cba9ad32f00d744b4f1afd46d408aa15a60a67fa",
+    "reopen": 17.87,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.993,
+        11.882
+      ],
+      [
+        0.966,
+        12.348
+      ],
+      [
+        1.074,
+        11.857
+      ],
+      [
+        0.76,
+        9.411
+      ],
+      [
+        0.952,
+        9.259
+      ],
+      [
+        1.262,
+        16.5
+      ],
+      [
+        0.788,
+        14.264
+      ],
+      [
+        0.682,
+        10.88
+      ],
+      [
+        0.804,
+        17.903
+      ],
+      [
+        0.921,
+        14.329
+      ]
+    ],
+    "title_to_open": 2817.704,
+    "pair": 4,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.429,
+    "back": 16.391,
+    "dialogue": 20.945,
+    "first_dispatch": 0.846,
+    "locale": "en",
+    "open": 42.081,
+    "record_sha": "39a115e4c6a43730ca9922da934ac86c53cf07dd164d79e353f2c5675da59450",
+    "reopen": 16.077,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.849,
+        16.265
+      ],
+      [
+        0.808,
+        16.253
+      ],
+      [
+        0.759,
+        16.068
+      ],
+      [
+        0.639,
+        15.895
+      ],
+      [
+        0.638,
+        16.064
+      ],
+      [
+        0.626,
+        15.856
+      ],
+      [
+        0.608,
+        15.768
+      ],
+      [
+        0.594,
+        15.812
+      ],
+      [
+        0.582,
+        15.921
+      ],
+      [
+        0.574,
+        15.905
+      ]
+    ],
+    "title_to_open": 2139.317,
+    "pair": 0,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.586,
+    "back": 16.459,
+    "dialogue": 18.119,
+    "first_dispatch": 0.826,
+    "locale": "en",
+    "open": 43.662,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859",
+    "reopen": 16.023,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.642,
+        15.882
+      ],
+      [
+        0.66,
+        15.965
+      ],
+      [
+        0.664,
+        15.896
+      ],
+      [
+        0.704,
+        15.449
+      ],
+      [
+        0.639,
+        15.968
+      ],
+      [
+        0.635,
+        15.875
+      ],
+      [
+        0.656,
+        15.867
+      ],
+      [
+        0.709,
+        15.849
+      ],
+      [
+        0.68,
+        15.899
+      ],
+      [
+        0.673,
+        15.824
+      ]
+    ],
+    "title_to_open": 2210.452,
+    "pair": 0,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.604,
+    "back": 15.841,
+    "dialogue": 15.214,
+    "first_dispatch": 0.764,
+    "locale": "ja",
+    "open": 318.933,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2",
+    "reopen": 16.598,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.687,
+        31.559
+      ],
+      [
+        0.736,
+        16.459
+      ],
+      [
+        0.63,
+        15.823
+      ],
+      [
+        0.685,
+        15.819
+      ],
+      [
+        0.714,
+        15.718
+      ],
+      [
+        0.704,
+        15.947
+      ],
+      [
+        0.636,
+        15.978
+      ],
+      [
+        0.622,
+        15.848
+      ],
+      [
+        0.623,
+        16.04
+      ],
+      [
+        0.613,
+        16.133
+      ]
+    ],
+    "title_to_open": 2611.223,
+    "pair": 0,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.21,
+    "back": 15.842,
+    "dialogue": 13.679,
+    "first_dispatch": 0.729,
+    "locale": "ja",
+    "open": 41.431,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2",
+    "reopen": 16.094,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.627,
+        15.866
+      ],
+      [
+        0.596,
+        15.857
+      ],
+      [
+        0.64,
+        16.293
+      ],
+      [
+        0.631,
+        15.816
+      ],
+      [
+        0.617,
+        15.616
+      ],
+      [
+        0.592,
+        15.966
+      ],
+      [
+        0.635,
+        15.819
+      ],
+      [
+        0.692,
+        15.856
+      ],
+      [
+        0.66,
+        15.655
+      ],
+      [
+        0.987,
+        15.743
+      ]
+    ],
+    "title_to_open": 2121.753,
+    "pair": 0,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.228,
+    "back": 16.557,
+    "dialogue": 26.975,
+    "first_dispatch": 0.831,
+    "locale": "en",
+    "open": 38.092,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859",
+    "reopen": 15.894,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.692,
+        16.032
+      ],
+      [
+        0.725,
+        15.89
+      ],
+      [
+        0.603,
+        15.855
+      ],
+      [
+        0.744,
+        16.448
+      ],
+      [
+        0.666,
+        15.861
+      ],
+      [
+        0.678,
+        16.05
+      ],
+      [
+        0.674,
+        15.987
+      ],
+      [
+        0.643,
+        15.839
+      ],
+      [
+        0.618,
+        15.911
+      ],
+      [
+        0.599,
+        15.866
+      ]
+    ],
+    "title_to_open": 2119.834,
+    "pair": 1,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.122,
+    "back": 15.559,
+    "dialogue": 11.388,
+    "first_dispatch": 0.724,
+    "locale": "ja",
+    "open": 41.205,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2",
+    "reopen": 16.002,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.647,
+        16.077
+      ],
+      [
+        0.579,
+        15.935
+      ],
+      [
+        0.688,
+        16.343
+      ],
+      [
+        0.583,
+        15.892
+      ],
+      [
+        0.624,
+        15.867
+      ],
+      [
+        0.605,
+        15.964
+      ],
+      [
+        0.701,
+        16.23
+      ],
+      [
+        0.59,
+        15.922
+      ],
+      [
+        0.608,
+        15.901
+      ],
+      [
+        0.576,
+        15.875
+      ]
+    ],
+    "title_to_open": 2215.105,
+    "pair": 1,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.081,
+    "back": 15.952,
+    "dialogue": 14.352,
+    "first_dispatch": 0.756,
+    "locale": "en",
+    "open": 38.191,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859",
+    "reopen": 16.002,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.618,
+        15.857
+      ],
+      [
+        0.628,
+        15.85
+      ],
+      [
+        0.577,
+        15.833
+      ],
+      [
+        0.574,
+        15.995
+      ],
+      [
+        0.601,
+        15.867
+      ],
+      [
+        0.642,
+        15.896
+      ],
+      [
+        0.632,
+        15.908
+      ],
+      [
+        0.626,
+        15.86
+      ],
+      [
+        0.594,
+        15.936
+      ],
+      [
+        0.599,
+        15.809
+      ]
+    ],
+    "title_to_open": 2039.605,
+    "pair": 1,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.739,
+    "back": 15.817,
+    "dialogue": 12.541,
+    "first_dispatch": 0.777,
+    "locale": "ja",
+    "open": 39.758,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2",
+    "reopen": 16.027,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.657,
+        15.977
+      ],
+      [
+        0.629,
+        15.965
+      ],
+      [
+        0.652,
+        15.908
+      ],
+      [
+        0.64,
+        15.965
+      ],
+      [
+        0.646,
+        15.82
+      ],
+      [
+        0.629,
+        15.877
+      ],
+      [
+        0.634,
+        15.804
+      ],
+      [
+        0.619,
+        15.9
+      ],
+      [
+        0.583,
+        15.966
+      ],
+      [
+        0.636,
+        15.83
+      ]
+    ],
+    "title_to_open": 2089.545,
+    "pair": 1,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.235,
+    "back": 15.927,
+    "dialogue": 13.044,
+    "first_dispatch": 0.801,
+    "locale": "ja",
+    "open": 40.34,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2",
+    "reopen": 16.017,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.778,
+        16.012
+      ],
+      [
+        0.71,
+        15.735
+      ],
+      [
+        0.687,
+        15.685
+      ],
+      [
+        0.672,
+        15.665
+      ],
+      [
+        0.618,
+        15.833
+      ],
+      [
+        0.586,
+        15.885
+      ],
+      [
+        0.637,
+        15.882
+      ],
+      [
+        0.688,
+        15.696
+      ],
+      [
+        0.603,
+        15.811
+      ],
+      [
+        0.621,
+        15.833
+      ]
+    ],
+    "title_to_open": 2026.914,
+    "pair": 2,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.237,
+    "back": 15.803,
+    "dialogue": 15.996,
+    "first_dispatch": 0.791,
+    "locale": "ja",
+    "open": 40.767,
+    "record_sha": "26397963bd297f08ea1ff10d42d57bbacc08bf0f6791fecb099b6c5a3a19daf2",
+    "reopen": 16.116,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.662,
+        16.003
+      ],
+      [
+        0.632,
+        15.827
+      ],
+      [
+        0.589,
+        15.879
+      ],
+      [
+        0.63,
+        15.846
+      ],
+      [
+        0.607,
+        15.853
+      ],
+      [
+        0.618,
+        15.845
+      ],
+      [
+        0.612,
+        16.538
+      ],
+      [
+        0.597,
+        15.854
+      ],
+      [
+        0.583,
+        15.972
+      ],
+      [
+        0.597,
+        15.898
+      ]
+    ],
+    "title_to_open": 2072.902,
+    "pair": 2,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 5.602,
+    "back": 15.816,
+    "dialogue": 16.391,
+    "first_dispatch": 0.704,
+    "locale": "en",
+    "open": 38.63,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859",
+    "reopen": 16.454,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.65,
+        16.354
+      ],
+      [
+        0.638,
+        31.442
+      ],
+      [
+        0.577,
+        15.916
+      ],
+      [
+        0.608,
+        15.836
+      ],
+      [
+        0.616,
+        15.868
+      ],
+      [
+        0.651,
+        15.962
+      ],
+      [
+        0.635,
+        15.871
+      ],
+      [
+        0.555,
+        15.871
+      ],
+      [
+        0.572,
+        15.871
+      ],
+      [
+        0.585,
+        15.888
+      ]
+    ],
+    "title_to_open": 2052.339,
+    "pair": 2,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.504,
+    "back": 16.02,
+    "dialogue": 13.063,
+    "first_dispatch": 0.752,
+    "locale": "en",
+    "open": 37.383,
+    "record_sha": "9af3bf9cc95df4c12fd142e119e5b751c5cf236c901cec8aef71adad324b9859",
+    "reopen": 15.854,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.801,
+        15.981
+      ],
+      [
+        0.603,
+        15.932
+      ],
+      [
+        0.583,
+        15.872
+      ],
+      [
+        0.567,
+        15.938
+      ],
+      [
+        0.581,
+        15.824
+      ],
+      [
+        0.588,
+        15.887
+      ],
+      [
+        0.592,
+        15.867
+      ],
+      [
+        0.584,
+        16.034
+      ],
+      [
+        0.576,
+        15.914
+      ],
+      [
+        0.592,
+        15.965
+      ]
+    ],
+    "title_to_open": 2037.127,
+    "pair": 2,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.209,
+    "back": 15.895,
+    "dialogue": 15.935,
+    "first_dispatch": 0.764,
+    "locale": "ja",
+    "open": 41.04,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb",
+    "reopen": 15.956,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.636,
+        15.98
+      ],
+      [
+        0.614,
+        15.798
+      ],
+      [
+        0.582,
+        15.794
+      ],
+      [
+        0.583,
+        15.85
+      ],
+      [
+        0.606,
+        15.901
+      ],
+      [
+        0.605,
+        25.536
+      ],
+      [
+        0.631,
+        15.75
+      ],
+      [
+        0.615,
+        15.864
+      ],
+      [
+        0.571,
+        15.967
+      ],
+      [
+        0.669,
+        15.827
+      ]
+    ],
+    "title_to_open": 2007.469,
+    "pair": 3,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.497,
+    "back": 16.479,
+    "dialogue": 26.337,
+    "first_dispatch": 0.811,
+    "locale": "en",
+    "open": 38.068,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413",
+    "reopen": 16.064,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.663,
+        15.821
+      ],
+      [
+        0.622,
+        15.865
+      ],
+      [
+        0.596,
+        15.836
+      ],
+      [
+        0.621,
+        15.61
+      ],
+      [
+        0.666,
+        15.861
+      ],
+      [
+        0.649,
+        15.915
+      ],
+      [
+        0.633,
+        15.724
+      ],
+      [
+        0.581,
+        15.808
+      ],
+      [
+        0.617,
+        15.865
+      ],
+      [
+        0.569,
+        15.867
+      ]
+    ],
+    "title_to_open": 2061.316,
+    "pair": 3,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.269,
+    "back": 15.558,
+    "dialogue": 12.21,
+    "first_dispatch": 0.771,
+    "locale": "ja",
+    "open": 42.19,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb",
+    "reopen": 16.157,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.722,
+        15.851
+      ],
+      [
+        0.645,
+        15.789
+      ],
+      [
+        0.621,
+        16.009
+      ],
+      [
+        0.633,
+        15.88
+      ],
+      [
+        0.679,
+        15.63
+      ],
+      [
+        0.613,
+        15.916
+      ],
+      [
+        0.731,
+        15.833
+      ],
+      [
+        0.639,
+        15.931
+      ],
+      [
+        0.599,
+        15.803
+      ],
+      [
+        0.641,
+        15.906
+      ]
+    ],
+    "title_to_open": 2044.411,
+    "pair": 3,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.246,
+    "back": 16.337,
+    "dialogue": 20.179,
+    "first_dispatch": 0.728,
+    "locale": "en",
+    "open": 37.214,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413",
+    "reopen": 16.042,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.594,
+        15.849
+      ],
+      [
+        0.59,
+        15.844
+      ],
+      [
+        0.545,
+        15.857
+      ],
+      [
+        0.58,
+        15.921
+      ],
+      [
+        0.583,
+        15.999
+      ],
+      [
+        0.576,
+        15.85
+      ],
+      [
+        0.594,
+        15.914
+      ],
+      [
+        0.583,
+        15.946
+      ],
+      [
+        0.587,
+        15.904
+      ],
+      [
+        0.582,
+        15.906
+      ]
+    ],
+    "title_to_open": 2035.065,
+    "pair": 3,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.601,
+    "back": 15.872,
+    "dialogue": 16.328,
+    "first_dispatch": 0.749,
+    "locale": "en",
+    "open": 39.206,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413",
+    "reopen": 16.08,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.635,
+        15.881
+      ],
+      [
+        0.608,
+        15.954
+      ],
+      [
+        0.567,
+        16.051
+      ],
+      [
+        0.618,
+        15.871
+      ],
+      [
+        0.62,
+        15.682
+      ],
+      [
+        0.581,
+        15.925
+      ],
+      [
+        0.617,
+        15.819
+      ],
+      [
+        0.611,
+        15.927
+      ],
+      [
+        0.579,
+        15.659
+      ],
+      [
+        0.625,
+        15.845
+      ]
+    ],
+    "title_to_open": 2038.133,
+    "pair": 4,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.299,
+    "back": 15.857,
+    "dialogue": 14.611,
+    "first_dispatch": 0.683,
+    "locale": "en",
+    "open": 37.523,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413",
+    "reopen": 16.006,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.665,
+        15.992
+      ],
+      [
+        0.611,
+        15.808
+      ],
+      [
+        0.572,
+        15.844
+      ],
+      [
+        0.568,
+        15.746
+      ],
+      [
+        0.6,
+        15.877
+      ],
+      [
+        0.592,
+        15.887
+      ],
+      [
+        0.577,
+        15.894
+      ],
+      [
+        0.58,
+        15.745
+      ],
+      [
+        0.588,
+        15.883
+      ],
+      [
+        0.6,
+        15.909
+      ]
+    ],
+    "title_to_open": 2037.248,
+    "pair": 4,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.186,
+    "back": 31.355,
+    "dialogue": 11.22,
+    "first_dispatch": 1.161,
+    "locale": "ja",
+    "open": 40.64,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb",
+    "reopen": 16.453,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.633,
+        15.949
+      ],
+      [
+        0.609,
+        15.836
+      ],
+      [
+        0.585,
+        15.843
+      ],
+      [
+        0.594,
+        15.803
+      ],
+      [
+        0.591,
+        15.96
+      ],
+      [
+        0.606,
+        15.937
+      ],
+      [
+        0.623,
+        16.067
+      ],
+      [
+        0.57,
+        15.823
+      ],
+      [
+        0.603,
+        15.741
+      ],
+      [
+        0.568,
+        15.833
+      ]
+    ],
+    "title_to_open": 2041.487,
+    "pair": 4,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.839,
+    "back": 15.763,
+    "dialogue": 16.381,
+    "first_dispatch": 0.714,
+    "locale": "ja",
+    "open": 40.16,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb",
+    "reopen": 16.119,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.628,
+        16.104
+      ],
+      [
+        0.598,
+        15.664
+      ],
+      [
+        0.588,
+        15.776
+      ],
+      [
+        0.611,
+        15.848
+      ],
+      [
+        0.592,
+        15.963
+      ],
+      [
+        0.555,
+        15.892
+      ],
+      [
+        0.593,
+        16.151
+      ],
+      [
+        0.605,
+        15.773
+      ],
+      [
+        0.583,
+        15.794
+      ],
+      [
+        0.632,
+        31.497
+      ]
+    ],
+    "title_to_open": 2053.354,
+    "pair": 4,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.088,
+    "back": 31.59,
+    "dialogue": 15.802,
+    "first_dispatch": 0.698,
+    "locale": "en",
+    "open": 37.467,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413",
+    "reopen": 16.39,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.651,
+        16.061
+      ],
+      [
+        0.593,
+        15.861
+      ],
+      [
+        0.601,
+        15.93
+      ],
+      [
+        0.574,
+        15.797
+      ],
+      [
+        0.575,
+        15.961
+      ],
+      [
+        0.614,
+        16.091
+      ],
+      [
+        0.63,
+        16.08
+      ],
+      [
+        0.595,
+        15.759
+      ],
+      [
+        0.576,
+        15.85
+      ],
+      [
+        0.596,
+        15.942
+      ]
+    ],
+    "title_to_open": 2117.784,
+    "pair": 5,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.387,
+    "back": 15.702,
+    "dialogue": 11.889,
+    "first_dispatch": 0.627,
+    "locale": "ja",
+    "open": 40.304,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb",
+    "reopen": 16.088,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.617,
+        15.99
+      ],
+      [
+        0.6,
+        15.823
+      ],
+      [
+        0.567,
+        15.892
+      ],
+      [
+        0.554,
+        15.884
+      ],
+      [
+        0.61,
+        15.825
+      ],
+      [
+        0.562,
+        15.848
+      ],
+      [
+        0.591,
+        15.845
+      ],
+      [
+        0.584,
+        15.863
+      ],
+      [
+        0.584,
+        16.005
+      ],
+      [
+        0.591,
+        15.883
+      ]
+    ],
+    "title_to_open": 2120.356,
+    "pair": 5,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.846,
+    "back": 15.889,
+    "dialogue": 16.322,
+    "first_dispatch": 0.699,
+    "locale": "en",
+    "open": 36.715,
+    "record_sha": "9c1f7806ee953496c0e923ca81c6f230b31ca9136e4211973fa6723ab4e91413",
+    "reopen": 15.959,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.607,
+        15.879
+      ],
+      [
+        0.585,
+        15.81
+      ],
+      [
+        0.622,
+        15.898
+      ],
+      [
+        0.561,
+        15.859
+      ],
+      [
+        0.588,
+        15.839
+      ],
+      [
+        0.586,
+        15.853
+      ],
+      [
+        0.583,
+        15.888
+      ],
+      [
+        0.611,
+        15.894
+      ],
+      [
+        0.595,
+        31.66
+      ],
+      [
+        0.593,
+        15.84
+      ]
+    ],
+    "title_to_open": 2022.117,
+    "pair": 5,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.194,
+    "back": 15.83,
+    "dialogue": 15.865,
+    "first_dispatch": 0.621,
+    "locale": "ja",
+    "open": 39.061,
+    "record_sha": "2a1142a44f3ca1d30eb7d9ce622c5026507841a6ca5d1d99a45c79a307e507eb",
+    "reopen": 16.005,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.64,
+        16.015
+      ],
+      [
+        0.602,
+        15.89
+      ],
+      [
+        0.624,
+        15.78
+      ],
+      [
+        0.601,
+        15.919
+      ],
+      [
+        0.583,
+        15.875
+      ],
+      [
+        0.612,
+        16.021
+      ],
+      [
+        0.644,
+        16.261
+      ],
+      [
+        0.573,
+        15.884
+      ],
+      [
+        0.56,
+        15.806
+      ],
+      [
+        0.597,
+        15.924
+      ]
+    ],
+    "title_to_open": 2024.379,
+    "pair": 5,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.356,
+    "back": 15.756,
+    "dialogue": 16.409,
+    "first_dispatch": 0.675,
+    "locale": "ja",
+    "open": 39.5,
+    "record_sha": "51dffa6c7ea60e4a907fd47f85fb34fa56e89c5b03ab036c7d683aaaa682c19b",
+    "reopen": 16.085,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.659,
+        16.088
+      ],
+      [
+        0.622,
+        15.816
+      ],
+      [
+        0.608,
+        15.862
+      ],
+      [
+        0.581,
+        15.91
+      ],
+      [
+        0.588,
+        15.88
+      ],
+      [
+        0.594,
+        15.935
+      ],
+      [
+        0.709,
+        15.943
+      ],
+      [
+        0.659,
+        15.894
+      ],
+      [
+        0.572,
+        15.759
+      ],
+      [
+        0.603,
+        15.813
+      ]
+    ],
+    "title_to_open": 2020.922,
+    "pair": 6,
+    "build": "base"
+  },
+  {
+    "system": "Windows",
+    "artwork": 3.942,
+    "back": 15.987,
+    "dialogue": 16.275,
+    "first_dispatch": 0.712,
+    "locale": "ja",
+    "open": 41.259,
+    "record_sha": "51dffa6c7ea60e4a907fd47f85fb34fa56e89c5b03ab036c7d683aaaa682c19b",
+    "reopen": 15.976,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.645,
+        16.049
+      ],
+      [
+        0.61,
+        15.901
+      ],
+      [
+        0.576,
+        15.939
+      ],
+      [
+        0.971,
+        16.056
+      ],
+      [
+        1.08,
+        15.58
+      ],
+      [
+        0.702,
+        31.115
+      ],
+      [
+        0.638,
+        15.536
+      ],
+      [
+        0.593,
+        15.835
+      ],
+      [
+        0.625,
+        15.859
+      ],
+      [
+        0.568,
+        15.989
+      ]
+    ],
+    "title_to_open": 2023.366,
+    "pair": 6,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.845,
+    "back": 16.441,
+    "dialogue": 28.832,
+    "first_dispatch": 0.899,
+    "locale": "en",
+    "open": 38.74,
+    "record_sha": "15eaadbc2017413cc49d292520da745b97c885adc1b10f252d7016b6e621fa78",
+    "reopen": 15.864,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.756,
+        15.968
+      ],
+      [
+        0.743,
+        15.933
+      ],
+      [
+        0.735,
+        15.748
+      ],
+      [
+        0.76,
+        15.755
+      ],
+      [
+        0.741,
+        15.757
+      ],
+      [
+        0.815,
+        15.889
+      ],
+      [
+        0.859,
+        15.874
+      ],
+      [
+        0.8,
+        15.786
+      ],
+      [
+        0.762,
+        16.409
+      ],
+      [
+        0.81,
+        15.894
+      ]
+    ],
+    "title_to_open": 2071.793,
+    "pair": 6,
+    "build": "draft"
+  },
+  {
+    "system": "Windows",
+    "artwork": 4.494,
+    "back": 15.755,
+    "dialogue": 16.623,
+    "first_dispatch": 0.862,
+    "locale": "en",
+    "open": 37.212,
+    "record_sha": "15eaadbc2017413cc49d292520da745b97c885adc1b10f252d7016b6e621fa78",
+    "reopen": 15.951,
+    "reopen_focus": "/root/MenuScene/TitleStrip/TitleReturn",
+    "returns": [
+      [
+        0.708,
+        15.969
+      ],
+      [
+        0.8,
+        15.868
+      ],
+      [
+        0.733,
+        15.889
+      ],
+      [
+        0.765,
+        15.832
+      ],
+      [
+        0.728,
+        15.837
+      ],
+      [
+        0.593,
+        15.952
+      ],
+      [
+        0.627,
+        15.943
+      ],
+      [
+        0.643,
+        15.876
+      ],
+      [
+        0.643,
+        15.829
+      ],
+      [
+        0.62,
+        15.777
+      ]
+    ],
+    "title_to_open": 2039.058,
+    "pair": 6,
+    "build": "base"
+  }
+]

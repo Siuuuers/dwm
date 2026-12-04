@@ -1,0 +1,17 @@
+system,locale,measure,baseline_ms,draft_ms,median_paired_change_ms,draft_faster,pairs
+Linux,en,first_dispatch,0.842,0.814,-0.025,2,4
+Linux,en,back,12.143,11.434,0.725,2,4
+Linux,en,warm_dispatch,0.869,0.874,-0.027,2,4
+Linux,en,warm_frame,11.779,10.906,-1.054,3,4
+Linux,ja,first_dispatch,0.902,0.842,-0.186,3,4
+Linux,ja,back,11.516,10.54,-0.706,4,4
+Linux,ja,warm_dispatch,0.863,0.817,-0.001,2,4
+Linux,ja,warm_frame,11.967,10.584,-0.855,3,4
+Windows,en,first_dispatch,0.754,0.716,-0.025,4,6
+Windows,en,back,15.921,16.389,0.295,3,6
+Windows,en,warm_dispatch,0.612,0.604,0.015,2,6
+Windows,en,warm_frame,15.87,15.891,0.023,1,6
+Windows,ja,first_dispatch,0.719,0.77,0.015,3,6
+Windows,ja,back,15.729,15.863,0.245,1,6
+Windows,ja,warm_dispatch,0.606,0.61,0.009,2,6
+Windows,ja,warm_frame,15.872,15.885,0.011,3,6
