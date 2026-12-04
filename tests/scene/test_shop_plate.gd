@@ -25,6 +25,18 @@ func _fixture(locale: String = "en", percent: int = 100, large: bool = false, pa
 	root.add_child(shop)
 	return {"root": root, "shop": shop, "rows": rows, "home": home}
 
+func test_hidden_unconfigured_shop_applies_recovery_theme_when_shown() -> void:
+	var shop := SHOP.instantiate()
+	shop.hide()
+	add_child_autofree(shop)
+	shop.show()
+	await _settle()
+	assert_eq(shop.last_result.code, "shop_unconfigured")
+	assert_true(shop.status_label.is_visible_in_tree())
+	assert_eq(shop.status_label.text,COPY.text("en","unavailable"))
+	assert_eq(shop.theme.get_color("primary_ink","Shop"),SHOP_THEME.resolve(&"after_hours").primary_ink)
+	assert_not_null(shop.theme.default_font)
+
 func test_week_tint_and_accessibility_reach_plate_cards_without_filtering_specimen_art() -> void:
 	for palette: StringName in [&"after_hours", &"midnight"]:
 		for high_contrast: bool in [false, true]:

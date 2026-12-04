@@ -11,6 +11,7 @@ const SUPPORTZ_CONFIRMATION := preload("res://scripts/ui/shop/SupportzConfirmati
 const CONFIRMATION_THEME := preload("res://scripts/ui/backup/BackupTheme.gd")
 
 var _scene_presentation := false
+var _initial_theme_pending := false
 var _card_width := 144.0
 var _inspector_x := 480.0
 var _plate_width := 800.0
@@ -442,10 +443,12 @@ func _ready() -> void:
 	_catalog.add_child(_supportz_button)
 	_rebuild_catalog()
 	visibility_changed.connect(func():
-		if not is_visible_in_tree(): _cancel_contacts())
+		if not is_visible_in_tree(): _cancel_contacts()
+		elif _initial_theme_pending: _apply_colours())
 	_connect_focus_observer()
 
 func _apply_colours() -> void:
+	_initial_theme_pending = false
 	theme = SHOP_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation)
 	for card: Button in cards.values():
 		card._apply_palette_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
@@ -474,7 +477,8 @@ func _rebuild_catalog() -> void:
 		_catalog.remove_child(child)
 		child.queue_free()
 	cards.clear()
-	_apply_colours()
+	_initial_theme_pending = not visible and _provider == null and last_result.code == "shop_unconfigured"
+	if not _initial_theme_pending: _apply_colours()
 	previous_button.text = _t("previous")
 	next_button.text = _t("next")
 	_buy_button.text = _t("buy")
