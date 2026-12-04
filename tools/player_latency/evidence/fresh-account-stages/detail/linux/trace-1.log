@@ -1,0 +1,8 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+OUTCOME ["line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"History",0]
+MARKS [["input",5380544],["menu_enter",5380822],["destination_ready",5380846],["prepare_action",5381020],["action_prepared",5381115],["busy_enter",5381186],["busy_finished",5394768],["issue_identity",5394890],["allocate",5396647],["commit_allocation",5396812],["snapshot_input",5399252],["parse_enter",5400853],["parse_exit",5438330],["initial_checkpoint",5442107],["build_snapshot",5479147],["prepare_plans",5485809],["profile_plan",5485837],["narrative_plan",5487061],["audio_context",5488759],["other_plans",5488842],["transaction",5489927],["begin_route",5503391],["commit_returned",5503955],["host_enter",5504944],["host_last_setup",5506117],["begin_narrative",5506506],["style_enter",5506667],["style_exit",5632416],["arrival_audio",5632642],["audio_done",5632647],["frontier_enter",5632650],["clear_native",5633076],["reapply",5635831],["native_start",5635836],["native_returned",5635860],["frontier_returned",5635879],["native_parse",5672263],["native_parsed",5691195],["first_event",5691688],["confirm_enter",5703387],["confirmed",5703692],["publish_enter",5704379],["freeze",5704601],["art_changed",5704612],["reading_changed",5787077],["session_ready",5787180],["drawn",5868923]]

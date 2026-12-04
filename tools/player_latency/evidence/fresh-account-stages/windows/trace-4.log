@@ -1,0 +1,9 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+OUTCOME ["line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"History",0]
+MARKS [["input",6113381],["menu_enter",6113848],["destination_ready",6113882],["prepare_action",6114201],["action_prepared",6114384],["busy_enter",6114532],["busy_finished",6129929],["issue_identity",6130074],["allocate",6133635],["commit_allocation",6133779],["snapshot_input",6137004],["parse_enter",6138426],["parse_exit",6161475],["initial_checkpoint",6163943],["build_snapshot",6192421],["prepare_plans",6197771],["profile_plan",6197795],["narrative_plan",6198769],["audio_context",6199986],["other_plans",6200051],["transaction",6201360],["begin_route",6206184],["commit_returned",6206974],["host_enter",6208157],["host_last_setup",6209720],["begin_narrative",6209824],["session_ready",6412758],["drawn",6498615]]
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
