@@ -670,3 +670,17 @@ func test_foresight_updates_keep_panel_geometry_and_reject_invalid_values() -> v
 		view.register.foresight = invalid
 		assert_false(panel.present(view))
 		assert_null(panel.register.public_view.foresight)
+
+func test_same_height_register_change_keeps_the_assignment_snapshot_and_rejects_invalid_facts() -> void:
+	var panel := _panel(_port())
+	var changed: Dictionary = panel.public_view.duplicate(true)
+	changed.register.rounds = 1
+	var measured: Dictionary = panel._measure(changed,"en",100,false,&"after_hours")
+	assert_false(measured.is_empty())
+	assert_true(changed.assignments.is_read_only())
+	assert_true(changed.register.is_read_only())
+	assert_same(panel._measure(changed,"en",100,false,&"after_hours"),measured)
+	var invalid: Dictionary = changed.duplicate(true)
+	invalid.register.rounds = "1"
+	assert_true(panel._measure(invalid,"en",100,false,&"after_hours").is_empty())
+	assert_eq(panel._measure(changed,"en",100,false,&"after_hours"),measured)
