@@ -4,16 +4,12 @@ $dir=Join-Path $env:GITHUB_WORKSPACE 'tools/minesweeper/first-reveal-bench'
 if($LASTEXITCODE){throw 'Import failed'}
 git restore -- project.godot
 if($LASTEXITCODE){throw 'Could not restore project settings'}
-$order=@('base-1','rng-1','cells-1','combined-1','combined-2','cells-2','rng-2','base-2','cells-3','base-3','combined-3','rng-3','rng-4','combined-4','base-4','cells-4')
+$order=@('base-1','trial-1','trial-2','base-2','base-3','trial-3','trial-4','base-4','base-5','trial-5','trial-6','base-6')
 foreach($case in $order){
-  $v,$pair=$case.Split('-')
-  $modes=if([int]$pair -le 2){@('action','profile')}else{@('action')}
-  foreach($mode in $modes){
+    $v,$pair=$case.Split('-')
+    $mode='action'
     $spec="$mode-$case"
-    $source=if($v -in @('rng','combined')){'trial-rng.txt'}else{'base-rng.txt'}
-    $cell=if($v -in @('cells','combined')){'trial-cell.txt'}else{'base-cell.txt'}
-    Copy-Item "$dir/$source" scripts/domain/minesweeper/DeterministicRng32.gd -Force
-    Copy-Item "$dir/$cell" scripts/ui/minesweeper/MinesweeperCell.gd -Force
+    Copy-Item "$dir/$v-panel.txt" scripts/ui/minesweeper/MinesweeperPanel.gd -Force
     $player=Join-Path $env:RUNNER_TEMP "player-$spec"
     $data="$player/appdata/Godot/app_userdata/DWM"
     New-Item -ItemType Directory -Force $data,"$player/local"|Out-Null
@@ -37,5 +33,4 @@ foreach($case in $order){
         if($before -ne (Get-FileHash "$data/saves/slot_2.json").Hash){throw 'Original manual save changed'}
         Write-Output "VERIFIED_REVEAL $spec"
     }finally{$proc.Dispose()}
-}
 }

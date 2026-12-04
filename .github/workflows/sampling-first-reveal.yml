@@ -1,7 +1,7 @@
-name: Windows first reveal frame phases
+name: Windows first reveal panel measurement
 on:
   push:
-    branches: [measure/windows-first-frame-phases]
+    branches: [measure/windows-first-reveal-panel]
 permissions:
   actions: read
   contents: read
