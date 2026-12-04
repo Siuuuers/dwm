@@ -1,0 +1,15 @@
+Combined drafts incremental comparison
+baseline median of launch medians ms [45.27, 30.47, 65.1]
+baseline per-launch save-to-draw median ms [75.73, 58.97, 65.1]
+trial median of launch medians ms [51.51, 29.55, 61.62]
+trial per-launch save-to-draw median ms [74.95, 60.83, 61.62]
+Saved label: Saved
+Project baseline to proposed branch
+baseline median of launch medians ms [70.32, 39.13, 93.61]
+baseline per-launch save-to-draw median ms [108.05, 91.8, 93.61]
+trial median of launch medians ms [49.35, 37.47, 69.47]
+trial per-launch save-to-draw median ms [71.06, 69.47, 68.96]
+Saved label: Saved
+baseline last quick-slot inspection median us 3076.5 parses 4
+trial last quick-slot inspection median us 173.0 parses 0
+All four quick-save documents matched after excluding saved_time. Replacement, corruption and restoration checks passed.

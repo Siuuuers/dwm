@@ -1,0 +1,42 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-written-slot-9mQr/data-Bl5T/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_scene_backup_inspection.gd
+[0m* test_admitted_scene_inspection_and_cancelled_consent_preserve_physical_and_live_state
+* test_unadmitted_scene_shaped_bytes_have_no_family_or_load_permission
+* test_player_format_check_accepts_only_current_integral_version_without_mutation
+* test_player_load_refuses_old_slot_quick_and_autosave_before_restoration
+* test_unsupported_slot_can_be_deleted_or_overwritten_with_current_scene
+* test_current_load_preparation_does_not_validate_the_complete_snapshot
+DWM_SCENE_VALIDATION_PROFILE {"bundle_validation_calls":0,"bundle_validation_failures":0,"bundle_validation_us":0,"compilation_calls":0,"compilation_failures":0,"compilation_us":0,"configuration_calls":0,"configuration_failures":0,"configuration_us":0,"elapsed_us":2356,"inclusive_nested":true,"lifecycle_state":"","next_step_index":0,"ok":true,"operation":"restore_run_diagnostic","physical_proof_calls":0,"physical_proof_failures":0,"physical_proof_us":0,"playback_stage":"","receipt_validation_calls":0,"receipt_validation_failures":0,"receipt_validation_us":0,"snapshot_validations":[]}
+* test_new_scene_writes_omit_fallback_snapshots_without_changing_admitted_history
+* test_scene_gameplay_adoption_and_recapture_preserve_progress_without_relationship_fields
+* test_retired_scene_progress_is_preserved_but_malformed_facts_and_controls_are_refused
+* test_scene_app_metadata_is_omitted_and_cannot_select_restore_surface
+* test_later_save_load_needs_no_durable_creation_operation
+* test_old_content_autosave_backup_rolls_back_exact_bytes_and_allows_retry
+[1m12/12 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                12
+Passing Tests        12
+Asserts             317
+Time              1.036s
+
+
+[32m---- All tests passed! ----
+[0m
