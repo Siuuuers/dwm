@@ -13,6 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [engine, native]
+        profile: [empty, archive]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,4 +56,6 @@ jobs:
 
       - name: Measure input handling and drawn title
         shell: pwsh
+        env:
+          PROFILE_CASE: ${{ matrix.profile }}
         run: ./tests/manual/startup-overlap-${{ matrix.mode }}.ps1

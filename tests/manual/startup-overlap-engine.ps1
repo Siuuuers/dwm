@@ -2,7 +2,9 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 Add-Type -AssemblyName WindowsBase
-$fixture = (Resolve-Path 'tests/manual/empty-gallery-profile').Path
+$archiveProfile = $env:PROFILE_CASE -eq 'archive'
+$fixtureName = if ($archiveProfile) { 'issuer-title-profile' } else { 'empty-gallery-profile' }
+$fixture = (Resolve-Path "tests/manual/$fixtureName").Path
 $work = Join-Path $env:RUNNER_TEMP 'matched-player'
 New-Item -ItemType Directory -Path $work | Out-Null
 foreach ($version in 'base','draft') {
@@ -36,7 +38,15 @@ foreach ($pair in 0..4) {
         $player = Join-Path $work 'player'
         $dir = Join-Path $player 'appdata/Godot/app_userdata/DWM'
         New-Item -ItemType Directory -Force -Path $dir,"$player/local" | Out-Null
-        foreach ($f in 'profile.json','profile.json.bak') { Copy-Item "$fixture/$locale.json" "$dir/$f" }
+        if ($archiveProfile) {
+            Copy-Item "$fixture/*" $dir -Recurse -Exclude '*.ja'
+            if ($locale -eq 'ja') {
+                foreach ($f in 'profile.json','profile.json.bak') { Copy-Item "$fixture/$f.ja" "$dir/$f" -Force }
+            }
+        } else {
+            foreach ($f in 'profile.json','profile.json.bak') { Copy-Item "$fixture/$locale.json" "$dir/$f" }
+        }
+        $backupHash=(Get-FileHash "$dir/profile.json.bak").Hash
         $hashBefore=(Get-FileHash "$dir/profile.json").Hash
         $start = [Diagnostics.ProcessStartInfo]::new()
         $start.FileName = $env:GODOT_CONSOLE_PATH
@@ -56,8 +66,12 @@ foreach ($pair in 0..4) {
                 $log | Select-Object -Last 35
                 throw "Gallery run failed for $condition"
             }
-            if (Test-Path "$dir/saves/slot_1.json") {throw 'Unexpected save'}
-            if ($hashBefore -ne (Get-FileHash "$dir/profile.json.bak").Hash) {throw 'Backup profile changed'}
+            if ($archiveProfile) {
+                foreach ($f in 'saves/slot_1.json','desktop-issuer-root.json') {
+                    if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) {throw "Modified $f"}
+                }
+            } elseif (Test-Path "$dir/saves/slot_1.json") {throw 'Unexpected save'}
+            if ($backupHash -ne (Get-FileHash "$dir/profile.json.bak").Hash) {throw 'Backup profile changed'}
             if ($hashBefore -ne (Get-FileHash "$dir/profile.json").Hash) {throw 'Profile changed'}
             $r=$result[0].Substring(8) | ConvertFrom-Json -AsHashtable
             $r['pair']=$pair
