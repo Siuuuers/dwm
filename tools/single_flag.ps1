@@ -3,7 +3,7 @@ $work=Join-Path $env:RUNNER_TEMP 'single-flag'
 $engine=$env:GODOT_CONSOLE_PATH
 $extra=Get-Content tools/live_bench.gd -Raw
 New-Item -ItemType Directory -Force $work | Out-Null
-$revs=@{base='86604a57';parent='f7e295de';candidate='870f434be1a687b482a6bf5f9c621e3eba220c5f';trace='f7e295de'}
+$revs=@{base='86604a57';candidate='870f434be1a687b482a6bf5f9c621e3eba220c5f'}
 foreach($v in $revs.Keys){
     $src="$work/$v"
     git worktree add --detach $src $revs[$v]
@@ -24,9 +24,10 @@ foreach($v in $revs.Keys){
     }
     Pop-Location
 }
-$order='1-base 2-parent 3-candidate 4-candidate 5-parent 6-base 7-parent 8-base 9-candidate 10-candidate 11-base 12-parent'
+$order='1-base-enabled 2-candidate-disabled 3-base-disabled 4-candidate-enabled 5-candidate-enabled 6-base-disabled 7-candidate-disabled 8-base-enabled 9-base-disabled 10-candidate-enabled 11-base-enabled 12-candidate-disabled 13-candidate-disabled 14-base-enabled 15-candidate-enabled 16-base-disabled'
 foreach($trial in ($order -split ' ')){
     $v=($trial -split '-')[1]
+    $env:DWM_SAVE_PARSE_CACHE_DISABLED=if (($trial -split '-')[2] -eq 'disabled') {'1'} else {'0'}
     $src="$work/$v"
     $env:APPDATA="$work/$trial/data"
     $env:LOCALAPPDATA="$work/$trial/local"

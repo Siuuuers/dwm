@@ -49,4 +49,24 @@ func test_live_checkpoint_and_save_cost() -> void:
 	assert_eq(doc.value.current_snapshot.snapshot.gameplay.route_context.active_dating_challenge,expected)
 	result.bytes = str(fixture.storage.read_text("autosave.json").value).to_utf8_buffer().size()
 	if "bench_save_phases" in fixture.manager: result.phases = fixture.manager.bench_save_phases.duplicate()
+	result.more = {}
+	for locator: String in ["slot_1","quicksave","autosave"]:
+		var spans := []
+		for rep in 3:
+			var tick := Time.get_ticks_usec()
+			var reply: Dictionary
+			match locator:
+				"slot_1": reply = fixture.manager.save_latest_to_slot(1)
+				"quicksave": reply = fixture.manager.quick_save_latest()
+				_: reply = fixture.manager.autosave_latest()
+			var took := Time.get_ticks_usec()-tick
+			if not _ok(reply): return
+			var contents: Dictionary = fixture.storage.read_text(locator+".json")
+			if not _ok(contents): return
+			var parsed: Dictionary = PARSER.parse_object(contents.value)
+			if not _ok(parsed): return
+			if not _ok(SAVE_SCHEMA.validate(parsed.value)): return
+			assert_eq(parsed.value.current_snapshot.snapshot.gameplay.route_context.active_dating_challenge,expected)
+			spans.append(took)
+		result.more[locator] = spans
 	print("SAVE_COST ",JSON.stringify(result))

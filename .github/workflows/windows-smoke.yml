@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/windows-final-save-reread]
+    branches: [measure/windows-save-reread-locators]
 permissions:
   contents: read
   actions: read
@@ -61,5 +61,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 
-      - name: Measure save reread
+      - name: Measure save locators
         run: ./tools/single_flag.ps1
