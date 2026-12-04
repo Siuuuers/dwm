@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/minesweeper-input-polling]
+    branches: [measure/minesweeper-input-clock-check]
 permissions:
   contents: read
 
@@ -99,7 +99,7 @@ jobs:
           $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
           git worktree add --detach $game HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($rev in $env:GITHUB_SHA,'86604a57') {
+          foreach ($rev in $env:GITHUB_SHA,'904c3ba6e6fcc406aff974c403ed0ee00fc142fb','86604a57') {
             git -C $game switch --detach $rev
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
@@ -110,7 +110,7 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             git -C $game restore -- project.godot
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            $name = if ($rev -eq '86604a57') { 'base' } else { 'stack' }
+            $name = if ($rev -eq '86604a57') { 'base' } elseif ($rev -eq '904c3ba6e6fcc406aff974c403ed0ee00fc142fb') { 'eager' } else { 'poll' }
             $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$name"
             New-Item -ItemType Directory -Force -Path $folder | Out-Null
             & $env:GODOT_CONSOLE_PATH --headless --path $game --export-release 'Windows Desktop' (Join-Path $folder 'game.exe') > (Join-Path $folder 'export.log') 2>&1
@@ -132,29 +132,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item -Recurse -LiteralPath $user -Destination (Join-Path $env:RUNNER_TEMP 'ending-pristine')
           Copy-Item -Recurse -LiteralPath $env:DWM_TEST_ROOT -Destination (Join-Path $env:RUNNER_TEMP 'ending-test-pristine')
-      - name: Measure shipped executable with an external game driver
-        continue-on-error: true
-        timeout-minutes: 20
-        run: |
-          $probe = (Resolve-Path 'tests/manual/measure_packed_desktop.gd').Path
-          foreach ($trial in '1-base','2-stack','3-stack','4-base','5-stack','6-base','7-base','8-stack') {
-            $rev = $trial.Split('-')[1]
-            $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$rev"
-            $user = Join-Path $env:RUNNER_TEMP 'ending-profile'
-            Remove-Item -Recurse -Force -LiteralPath $user
-            New-Item -ItemType Directory -Force -Path (Join-Path $user 'appdata'),(Join-Path $user 'localappdata') | Out-Null
-            $env:APPDATA = Join-Path $user 'appdata'
-            $env:LOCALAPPDATA = Join-Path $user 'localappdata'
-            Write-Output "PACK_TRIAL native $trial"
-            & ./tests/manual/measure_desktop_uia.ps1 -Folder $folder -Trial $trial
-          }
       - name: Measure identical PCKs with the standard Windows engine
         timeout-minutes: 20
         run: |
           $probe = (Resolve-Path 'tests/manual/measure_packed_desktop.gd').Path
           foreach ($mode in "key","cancel","drag","retry","immediate","direct","mouse") {
           $env:DWM_INPUT = $mode
-          foreach ($trial in '1-base','2-stack','3-stack','4-base','5-stack','6-base','7-base','8-stack') {
+          foreach ($trial in '1-base','2-eager','3-poll') {
             $rev = $trial.Split('-')[1]
             $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$rev"
             $user = Join-Path $env:RUNNER_TEMP 'ending-profile'

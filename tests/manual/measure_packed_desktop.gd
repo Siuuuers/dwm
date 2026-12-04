@@ -209,6 +209,27 @@ func run() -> void:
 	sha.start(HashingContext.HASH_SHA256)
 	sha.update(pixels.get_data())
 	print("PANEL_SHA ",sha.finish().hex_encode())
+	var captures: Array[Image] = []
+	for minute in [34,35]:
+		desk.configure_clock(func(): return {"hour":12,"minute":minute,"second":0})
+		await frames(3)
+		await RenderingServer.frame_post_draw
+		var current: Image = root.get_texture().get_image().get_region(rect)
+		captures.append(current)
+		var digest := HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		digest.update(current.get_data())
+		print("FIXED_SHA ",minute," ",desk.clock_label.text," ",digest.finish().hex_encode())
+	var low := Vector2i(rect.size.x,rect.size.y)
+	var high := Vector2i(-1,-1)
+	var changed := 0
+	for y in rect.size.y:
+		for x in rect.size.x:
+			if captures[0].get_pixel(x,y) == captures[1].get_pixel(x,y): continue
+			changed += 1
+			low = low.min(Vector2i(x,y))
+			high = high.max(Vector2i(x,y))
+	print("CLOCK_DELTA ",changed," ",low+rect.position," ",high+rect.position," ",desk.clock_label.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,desk.clock_label.size))
 	var focus := root.gui_get_focus_owner()
 	print("PANEL_LAYOUT ",JSON.stringify([str(rect),str(worksheet._band),str(panel.dock.position),worksheet.cell_size_menu.accessibility_name,str(focus.get_path()) if is_instance_valid(focus) else "",worksheet.grid.cell_nodes.size()]))
 	if not check(player.get_playback_position()>pos,"music clock advanced"): return
