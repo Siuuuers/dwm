@@ -24,16 +24,19 @@ static func stringify(value: Variant) -> Dictionary:
 	return _ok(emitted["value"])
 
 static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
+	return _native_value_allowed(value, depth, {})
+
+static func _native_value_allowed(value: Variant, depth: int, checked_text: Dictionary) -> bool:
 	if depth > 64:
 		return false
 	match typeof(value):
 		TYPE_NIL, TYPE_BOOL, TYPE_INT:
 			return true
 		TYPE_STRING, TYPE_STRING_NAME:
-			return _native_string_range.search(str(value)) != null
+			return _native_text_allowed(str(value), checked_text)
 		TYPE_ARRAY:
 			for item in value:
-				if not _can_use_native_encoder(item, depth + 1):
+				if not _native_value_allowed(item, depth + 1, checked_text):
 					return false
 			return true
 		TYPE_DICTIONARY:
@@ -42,14 +45,22 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 				if typeof(key) != TYPE_STRING and typeof(key) != TYPE_STRING_NAME:
 					return false
 				var normalized_key := str(key)
-				if normalized_keys.has(normalized_key) or _native_string_range.search(normalized_key) == null:
+				if normalized_keys.has(normalized_key) or not _native_text_allowed(normalized_key, checked_text):
 					return false
 				normalized_keys[normalized_key] = true
-				if not _can_use_native_encoder(value[key], depth + 1):
+				if not _native_value_allowed(value[key], depth + 1, checked_text):
 					return false
 			return true
 		_:
 			return false
+
+static func _native_text_allowed(value: String, checked_text: Dictionary) -> bool:
+	if checked_text.has(value):
+		return true
+	if _native_string_range.search(value) == null:
+		return false
+	checked_text[value] = true
+	return true
 
 static func _emit(value: Variant) -> Dictionary:
 	match typeof(value):
