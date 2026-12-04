@@ -83,7 +83,6 @@ func _ensure_artwork_gallery() -> void:
 	add_child(_gallery_tabs)
 	for key: String in ["gallery.tab.records", "gallery.tab.artwork", "gallery.tab.dialogue"]:
 		var button := Button.new()
-		button.text = _localized(key)
 		button.set_meta(&"copy_key", key)
 		button.toggle_mode = true
 		button.button_pressed = key == "gallery.tab." + _active_tab
