@@ -65,6 +65,7 @@ const _PARSE_CACHE_MAX_ENTRIES := 2
 const _PARSE_CACHE_MAX_TEXT_BYTES := 8 * 1024 * 1024
 var _document_parse_cache: Array[Dictionary] = []
 var _document_parse_cache_text_bytes := 0
+var _occupied_slot_display: Dictionary = {}
 
 func configure_backup_capture_provider(provider: Callable, available: Callable = Callable()) -> Dictionary:
 	if not provider.is_valid() or provider.get_argument_count() != 0 or provider.get_object_id() == 0:
@@ -83,6 +84,7 @@ func initialize(storage: StorageAdapter = null) -> Dictionary:
 		return _fail(&"invalid_storage", "SaveManager requires an injected StorageAdapter")
 	if _storage != null and _storage != storage:
 		return _fail(&"journal_already_configured", "cannot replace storage")
+	_occupied_slot_display.clear()
 	_document_parse_cache.clear()
 	_document_parse_cache_text_bytes = 0
 	_storage = storage
@@ -694,31 +696,43 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	if typeof(evidence.get("text")) != TYPE_STRING:
 		record["reason"] = "unreadable"
 		return {"ok": true, "value": record}
-	var parsed := _parsed_document_view(evidence["text"])
-	_save_load_profile_phase(profile, "parse_us")
-	if not parsed.get("ok", false):
-		record["reason"] = "unreadable"
-		return {"ok": true, "value": record}
-	var document: Dictionary = parsed["value"]
-	record["reason"] = _player_save_format_reason(document)
-	if not record["reason"].is_empty():
-		return {"ok": true, "value": record}
-	var bundle: Variant = document.get("current_snapshot")
-	if typeof(bundle) != TYPE_DICTIONARY or typeof(bundle.get("snapshot")) != TYPE_DICTIONARY:
-		record["reason"] = "unreadable"
-		return {"ok": true, "value": record}
-	record["reason"] = _player_save_format_reason(bundle.snapshot)
-	if not record["reason"].is_empty():
-		return {"ok": true, "value": record}
+	# Storage has already checked pending transactions and hashed the current bytes.
+	var display: Dictionary = _occupied_slot_display.get(locator_id, {})
+	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
+	if not cache_enabled or display.get("revision") != evidence["revision"]:
+		display = _read_occupied_slot_display(evidence["text"], profile)
+		if display.has("reason"):
+			record["reason"] = display["reason"]
+			return {"ok": true, "value": record}
+		if cache_enabled:
+			display["revision"] = evidence["revision"]
+			_occupied_slot_display[locator_id] = display
 	record["state"] = "occupied"
 	record["family"] = "scene"
-	var display_time := SAVE_DOCUMENT_SCHEMA.normalize_optional_saved_time(document.get("saved_time"))
-	record["saved_time"] = display_time.get("hhmm")
+	record["saved_time"] = display["saved_time"]
 	record["loadable"] = true
 	record["load_family"] = record["family"]
 	record["load_day"] = record["day"]
 	record["load_saved_time"] = record["saved_time"]
 	return {"ok": true, "value": record}
+
+func _read_occupied_slot_display(text: String, profile: Dictionary) -> Dictionary:
+	var parsed := _parsed_document_view(text)
+	_save_load_profile_phase(profile, "parse_us")
+	if not parsed.get("ok", false):
+		return {"reason": "unreadable"}
+	var document: Dictionary = parsed["value"]
+	var reason := _player_save_format_reason(document)
+	if not reason.is_empty():
+		return {"reason": reason}
+	var bundle: Variant = document.get("current_snapshot")
+	if typeof(bundle) != TYPE_DICTIONARY or typeof(bundle.get("snapshot")) != TYPE_DICTIONARY:
+		return {"reason": "unreadable"}
+	reason = _player_save_format_reason(bundle.snapshot)
+	if not reason.is_empty():
+		return {"reason": reason}
+	var display_time := SAVE_DOCUMENT_SCHEMA.normalize_optional_saved_time(document.get("saved_time"))
+	return {"saved_time": display_time.get("hhmm")}
 
 func prepare_backup_action(action: String, locator_id: String) -> Dictionary:
 	var profile := _save_load_profile_begin("backup_prepare", action, locator_id)
