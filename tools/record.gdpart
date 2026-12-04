@@ -1,0 +1,24 @@
+
+func test_benchmark_record_validation_cost() -> void:
+	_panel.worksheet.cell_action_requested.emit(&"reveal", 323, 0)
+	var frozen: Dictionary = _fixture.owner._record
+	assert_eq(frozen.phase,"active")
+	assert_true(frozen.is_read_only())
+	var mutable := frozen.duplicate(true)
+	var alternate := frozen.duplicate(true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(alternate,true)
+	assert_true(_fixture.owner._valid_record(frozen,_fixture.command))
+	var result := {}
+	for mode in ["repeat","alternate","mutable","repeat"]:
+		var accepted := 0
+		var start := Time.get_ticks_usec()
+		for i in 256:
+			var value := frozen
+			if mode == "mutable": value = mutable
+			elif mode == "alternate" and i%2==0: value = alternate
+			if _fixture.owner._valid_record(value,_fixture.command): accepted += 1
+		var elapsed := Time.get_ticks_usec()-start
+		assert_eq(accepted,256)
+		if not result.has(mode): result[mode]=[]
+		result[mode].append(elapsed)
+	print("RECORD_COST ",JSON.stringify(result))
