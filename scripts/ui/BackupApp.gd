@@ -443,19 +443,14 @@ func _refresh_appearance() -> void:
 	if is_node_ready():
 		_apply_typography(true)
 
-func _refresh_presentation() -> void:
+func _refresh_presentation(previous_locator: String = "") -> void:
 	if _records.is_empty():
 		return
-	for locator in LOCATORS:
-		var drawer: Button = drawer_buttons[locator]
-		drawer.selected = locator == selected_locator
-		var identity := _identity(locator)
-		var identity_key := "slot" if locator.begins_with("slot:") else str(locator)
-		var compact := _compact_text(identity_key, identity, {"n": locator.trim_prefix("slot:")})
-		var visible_identity := _fit_caption(identity, compact, drawer.identity_label)
-		drawer.present(visible_identity, _record_state(_records[locator]), _records[locator].state == "unavailable")
-		drawer.accessibility_name = identity + ", " + _record_state(_records[locator])
-		drawer.tooltip_text = identity if visible_identity != identity else ""
+	if previous_locator.is_empty():
+		_refresh_drawers()
+	else:
+		drawer_buttons[previous_locator].selected = false
+		drawer_buttons[selected_locator].selected = true
 	for mode in mode_buttons:
 		var button: Button = mode_buttons[mode]
 		button.selected = mode == active_mode
@@ -485,6 +480,18 @@ func _refresh_presentation() -> void:
 	_measure_information.call_deferred(_measure_revision)
 	_body.queue_redraw()
 	navigation_state_changed.emit()
+
+func _refresh_drawers() -> void:
+	for locator in LOCATORS:
+		var drawer: Button = drawer_buttons[locator]
+		drawer.selected = locator == selected_locator
+		var identity := _identity(locator)
+		var identity_key := "slot" if locator.begins_with("slot:") else str(locator)
+		var compact := _compact_text(identity_key, identity, {"n": locator.trim_prefix("slot:")})
+		var visible_identity := _fit_caption(identity, compact, drawer.identity_label)
+		drawer.present(visible_identity, _record_state(_records[locator]), _records[locator].state == "unavailable")
+		drawer.accessibility_name = identity + ", " + _record_state(_records[locator])
+		drawer.tooltip_text = identity if visible_identity != identity else ""
 
 func _build_actions() -> void:
 	var prior_focus := ""
@@ -534,11 +541,12 @@ func _set_mode(mode: String) -> void:
 func _select_drawer(locator: String) -> void:
 	if not can_return_home() or locator == selected_locator:
 		return
+	var previous_locator := selected_locator
 	selected_locator = locator
 	info_scroll.scroll_vertical = 0
 	_status_key = "" if _projection_valid else "unavailable"
 	_recovering = false
-	_refresh_presentation()
+	_refresh_presentation(previous_locator)
 
 func _mode_input(event: InputEvent, mode: String) -> void:
 	if not can_return_home():
