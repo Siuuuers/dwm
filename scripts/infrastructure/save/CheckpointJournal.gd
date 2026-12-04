@@ -233,12 +233,32 @@ static func seed_candidate(owned_bundle: Dictionary, earlier: Array[Dictionary] 
 		"current": owned_bundle, "earlier": earlier}
 
 func current_bundle_hash() -> String:
+	if not Engine.has_meta("journal_cost"):return _bench_current_bundle_hash()
+	var begin:=Time.get_ticks_usec()
+	var result:=_bench_current_bundle_hash()
+	var elapsed:=Time.get_ticks_usec()-begin
+	var record:Dictionary=Engine.get_meta("journal_cost")
+	if not record.has("current_bundle_hash"):record["current_bundle_hash"]=[]
+	record["current_bundle_hash"].append(elapsed)
+	return result
+
+func _bench_current_bundle_hash() -> String:
 	return "" if _current.is_empty() else CANONICAL_JSON.sha256(_current)
 
 func _state_fields() -> Dictionary:
 	return {"run_id": _run_id, "next_sequence": _next_sequence, "current": _current, "earlier": _earlier}
 
 func state_hash() -> String:
+	if not Engine.has_meta("journal_cost"):return _bench_state_hash()
+	var begin:=Time.get_ticks_usec()
+	var result:=_bench_state_hash()
+	var elapsed:=Time.get_ticks_usec()-begin
+	var record:Dictionary=Engine.get_meta("journal_cost")
+	if not record.has("state_hash"):record["state_hash"]=[]
+	record["state_hash"].append(elapsed)
+	return result
+
+func _bench_state_hash() -> String:
 	return CANONICAL_JSON.sha256(_state_fields())
 
 func capture_state() -> Dictionary:
