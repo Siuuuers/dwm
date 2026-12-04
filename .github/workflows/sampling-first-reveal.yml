@@ -1,7 +1,7 @@
-name: Windows chord and active reveal
+name: Windows intermediate and expert board input
 on:
   push:
-    branches: [measure/windows-chord-active-reveal]
+    branches: [measure/windows-tier-board-input]
 permissions:
   actions: read
   contents: read

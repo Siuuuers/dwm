@@ -8,7 +8,8 @@ $order=@('base-1','trial-1','trial-2','base-2','base-3','trial-3','trial-4','bas
 foreach($case in $order){
     $v,$pair=$case.Split('-')
     $mode='action'
-    $spec="$mode-$case"
+    foreach($tier in @('intermediate','expert')){
+    $spec="$mode-$tier-$case"
     Copy-Item "$dir/$v-state.txt" scripts/domain/minesweeper/DesktopBoardState.gd -Force
     $player=Join-Path $env:RUNNER_TEMP "player-$spec"
     $data="$player/appdata/Godot/app_userdata/DWM"
@@ -24,13 +25,15 @@ foreach($case in $order){
     $start.Environment['APPDATA']="$player/appdata"
     $start.Environment['LOCALAPPDATA']="$player/local"
     $start.Environment['HISTORY_DAY']='7'
+    $start.Environment['BOARD_TIER']=$tier
     Write-Output "START_REVEAL $spec"
     $proc=[Diagnostics.Process]::Start($start)
     try{
         if(-not $proc.WaitForExit(90000)){ $proc.Kill($true);throw "Timeout $spec" }
         $lines=Get-Content $log
-        if(@($lines -match '^FLAG ').Count -ne 1 -or @($lines -match '^MOVE ').Count -ne 2 -or $proc.ExitCode -ne 0 -or @($lines -match '^FIRST_DRAW ').Count -ne 1 -or @($lines -match '^RETURNED line.Day1.011').Count -ne 1){$lines|Select-Object -Last 16;throw "Missing checks $spec"}
+        if(@($lines -match '^FLAG ').Count -ne 8 -or @($lines -match '^TIER ').Count -ne 1 -or $proc.ExitCode -ne 0 -or @($lines -match '^FIRST_DRAW ').Count -ne 1 -or @($lines -match '^RETURNED line.Day1.011').Count -ne 1){$lines|Select-Object -Last 16;throw "Missing checks $spec"}
         if($before -ne (Get-FileHash "$data/saves/slot_2.json").Hash){throw 'Original manual save changed'}
         Write-Output "VERIFIED_REVEAL $spec"
     }finally{$proc.Dispose()}
+}
 }
