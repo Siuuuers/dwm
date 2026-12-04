@@ -10,7 +10,6 @@ const GRID := preload("res://scripts/ui/minesweeper/MinesweeperGrid.gd")
 const RAIL := preload("res://scripts/ui/minesweeper/MinesweeperScrollRail.gd")
 const LAYOUT := preload("res://scripts/ui/minesweeper/MinesweeperWorksheetLayout.gd")
 const MS_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
-const SHEET := preload("res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd")
 const VIEW_BUTTON := preload("res://scripts/ui/minesweeper/MinesweeperActionButton.gd")
 const FIT_WIDTH := 112
 const FIT_COPY := {"en": "Fit", "zh-CN": "适应", "zh-HK": "適應",
@@ -36,6 +35,7 @@ var well: Control
 var vertical_rail: Control
 var horizontal_rail: Control
 var information_sheet: Control
+var _information_sheet_script: Script
 var geometry: Dictionary = {}
 var _seam: Control
 var _band := Vector2i(400, 246)
@@ -200,7 +200,9 @@ func _open_information(kind: String, claimed: Array, source: Control) -> bool:
 	if information_sheet != null:
 		return information_sheet.present_rules() if kind == "rules" else information_sheet.present_assignments(claimed)
 	if not flush_view_preferences(): return false
-	var sheet: Control = SHEET.new()
+	if _information_sheet_script == null:
+		_information_sheet_script = load("res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd")
+	var sheet: Control = _information_sheet_script.new()
 	sheet.hide()
 	add_child(sheet)
 	var accepted: bool = sheet._configure_context(_host,_locale,_percent,_large,_palette,_band + Vector2i(0, _view_height / 2),_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
