@@ -424,6 +424,10 @@ func test_japanese_mode_captions_use_their_fitted_width_after_slot_selection() -
 	app._locale = "ja"
 	var port := FakePort.new()
 	assert_true(app.configure_backup(port).get("ok", false))
+	for key: Button in app.mode_buttons.values():
+		key.size.x = 56
+	app._refresh_presentation()
+	assert_eq(app.mode_buttons.save.caption.text, BackupApp.COMPACT_COPY["ja"]["save"])
 	app._select_drawer("quick")
 	for mode: String in ["save", "load"]:
 		var key: Button = app.mode_buttons[mode]
@@ -431,3 +435,4 @@ func test_japanese_mode_captions_use_their_fitted_width_after_slot_selection() -
 		assert_eq(key.accessibility_name, BackupApp.COPY["ja"][mode])
 	assert_true(app.drawer_buttons.quick.selected)
 	assert_false(app.drawer_buttons["slot:1"].selected)
+	await get_tree().process_frame
