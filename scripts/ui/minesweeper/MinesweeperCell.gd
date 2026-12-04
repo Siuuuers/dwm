@@ -50,10 +50,12 @@ func _configure_context(locale: String = "en", percent: int = 100, large: bool =
 
 func present(cell: Dictionary) -> bool:
 	if not validate(cell): return false
+	var unchanged := public_cell.is_read_only() and public_cell == cell
 	public_cell = cell
 	set_contact(focused,hovered,pressed)
-	_update_accessibility()
-	queue_redraw()
+	if not unchanged:
+		_update_accessibility()
+		queue_redraw()
 	return true
 
 static func validate(cell: Dictionary) -> bool:
@@ -78,9 +80,13 @@ func set_hovered(value: bool) -> void:
 func set_contact(next_focused: bool, next_hovered: bool, next_pressed: bool) -> void:
 	var inspectable: bool = public_cell.get("inspectable",false)
 	var pressable: bool = public_cell.get("pressable",false)
-	focused = next_focused and inspectable
-	pressed = next_pressed and pressable
-	hovered = next_hovered and inspectable and not pressed
+	next_focused = next_focused and inspectable
+	next_pressed = next_pressed and pressable
+	next_hovered = next_hovered and inspectable and not next_pressed
+	if focused == next_focused and pressed == next_pressed and hovered == next_hovered: return
+	focused = next_focused
+	pressed = next_pressed
+	hovered = next_hovered
 	queue_redraw()
 
 static func _valid_content(cell: Dictionary) -> bool:
