@@ -1,0 +1,25 @@
+host,revision,action,endpoint,processes,median_ms,min_ms,max_ms
+Windows editor,base,flag,dispatch,4,28.61,28.002,28.816
+Windows editor,base,flag,draw,4,92.19800000000001,91.0105,94.5195
+Windows editor,base,unflag,dispatch,4,27.86275,27.598,28.1185
+Windows editor,base,unflag,draw,4,95.8045,94.0865,96.684
+Windows editor,parent,flag,dispatch,4,27.2705,24.696,27.4385
+Windows editor,parent,flag,draw,4,89.39425,87.8445,92.189
+Windows editor,parent,unflag,dispatch,4,28.1345,27.012,29.518
+Windows editor,parent,unflag,draw,4,91.8035,90.9825,93.5625
+Windows editor,candidate,flag,dispatch,4,27.6835,26.934,29.804
+Windows editor,candidate,flag,draw,4,93.10475,90.2405,95.4355
+Windows editor,candidate,unflag,dispatch,4,26.9215,26.2325,28.4365
+Windows editor,candidate,unflag,draw,4,93.01750000000001,88.838,94.042
+Linux editor,parent,flag,dispatch,4,19.042,18.529,19.315
+Linux editor,parent,flag,draw,4,46.676500000000004,44.923,47.4075
+Linux editor,parent,unflag,dispatch,4,18.75125,18.436,19.6725
+Linux editor,parent,unflag,draw,4,46.512,45.537,48.09
+Linux editor,base,flag,dispatch,4,23.234,22.4905,25.608
+Linux editor,base,flag,draw,4,55.352999999999994,50.2025,58.2075
+Linux editor,base,unflag,dispatch,4,23.12525,22.123,24.431
+Linux editor,base,unflag,draw,4,52.47,50.3795,56.41
+Linux editor,candidate,flag,dispatch,4,19.85,18.5945,25.443
+Linux editor,candidate,flag,draw,4,51.3485,46.6305,60.1215
+Linux editor,candidate,unflag,dispatch,4,20.0965,19.2045,23.191
+Linux editor,candidate,unflag,draw,4,50.61475,47.4645,54.841

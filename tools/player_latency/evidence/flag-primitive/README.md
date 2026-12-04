@@ -34,3 +34,18 @@ Median full repaint times in milliseconds.
 | Linux editor | both | unmeasured | 29.08 | 27.81 | 4/4 | True |
 
 Completed and lost challenge saves also passed in both directions between the original baseline and the prototype on Linux (eight independent processes).
+
+## Single flag input
+
+This separate editor benchmark uses the repository's scene panel integration fixture with real challenge and profile owners behind a test command adapter. It reveals the deterministic board, enables flag mode, and sends mouse presses to cell zero through the Godot SubViewport. Timing begins immediately before push_input and ends at dispatch return or the first frame_post_draw. Releases are issued after the measured press. Each fresh process warms up once, then times 12 flag and 12 unflag presses. Four interleaved processes per revision ran on each host. Every press must advance the port call count exactly once with the expected action and mark. Complete command/revision, public-cell and accessibility histories match across all 24 processes. The flagged and unflagged frames must be visibly different and match across revisions on each host.
+
+| Press to drawn frame (ms) | 86604a57 | #724 | #725 |
+|---|---:|---:|---:|
+| Windows editor, flag | 92.20 | 89.39 | 93.10 |
+| Windows editor, unflag | 95.80 | 91.80 | 93.02 |
+| Linux editor, flag | 55.35 | 46.68 | 51.35 |
+| Linux editor, unflag | 52.47 | 46.51 | 50.61 |
+
+The single-action measurements include the game owner work and the first visible response on a cloud renderer. Our pointer starts inside the Godot viewport and the deterministic fixture controls board generation. Physical input/display latency and single-action timing in the Windows release executable remain unmeasured.
+
+To regenerate these tables, run action-report.py beside single-flag-windows.json and single-flag-linux.json. To reproduce, append flag-action.gdpart to tests/scene/test_scene_challenge_panel.gd in a disposable checkout and run the GUT test benchmark_rendered_flag_toggle using Godot 4.6.3. [Windows single-action run](https://github.com/Siuuuers/dwm/actions/runs/47366551689)
