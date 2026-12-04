@@ -1,7 +1,7 @@
-name: Windows combined Save drawer performance
+name: Windows caption search in Save drawer
 on:
   push:
-    branches: [measure/windows-paired-save-drawer]
+    branches: [measure/windows-caption-layer-search]
 permissions:
   actions: read
   contents: read
@@ -21,14 +21,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47159996432
-          name: windows-smoke-47159996432-1
+          run-id: 47383580611
+          name: windows-smoke-47383580611-1
           path: ${{ runner.temp }}/receipts/base
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47383580611
-          name: windows-smoke-47383580611-1
+          run-id: 47387662218
+          name: windows-smoke-47387662218-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
