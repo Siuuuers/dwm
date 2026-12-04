@@ -295,11 +295,17 @@ static func build_scene(snapshot_input: Dictionary, dialogic_checkpoint: Diction
 		return _fail(&"invalid_snapshot_input", "scene input requires its exact complete owner shape")
 	var selected := SCENE_MANIFEST.scene_contract_tables()
 	if not selected.ok: return selected
+	var tick_live:=Time.get_ticks_usec()
 	var live := validate_scene_input_fields(snapshot_input, selected.bundle)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["live"]=Time.get_ticks_usec()-tick_live
 	if not live.ok: return live
+	var tick_board:=Time.get_ticks_usec()
 	var player_board: Dictionary = DESKTOP_BOARD_STATE.project_player_state(snapshot_input.desktop.board)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["board"]=Time.get_ticks_usec()-tick_board
 	if not player_board.ok: return player_board
+	var tick_reading:=Time.get_ticks_usec()
 	var player_reading: Dictionary = SCENE_READING.player_checkpoint_view(dialogic_checkpoint)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["reading"]=Time.get_ticks_usec()-tick_reading
 	if not player_reading.ok: return player_reading
 	var snapshot := {"schema_version": SCENE_SCHEMA_VERSION, "content_version": content_version,
 		"run_id": snapshot_input.lifecycle.run_id, "checkpoint_sequence": checkpoint_sequence,
@@ -308,7 +314,9 @@ static func build_scene(snapshot_input: Dictionary, dialogic_checkpoint: Diction
 		"lifecycle": snapshot_input.lifecycle, "gameplay": snapshot_input.gameplay,
 		"contacts": snapshot_input.contacts, "scene": snapshot_input.scene,
 		"desktop": {"board": player_board.value.snapshot, "consequence": snapshot_input.desktop.consequence}}
+	var tick_output:=Time.get_ticks_usec()
 	var checked := validate(snapshot)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["output"]=Time.get_ticks_usec()-tick_output
 	if not checked.ok: return checked
 	return {"ok": true, "code": &"ok", "value": {"snapshot": checked.value.candidate}}
 
@@ -430,7 +438,9 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 		return _fail(&"scene_registration_mismatch", "saved data cannot select a registration")
 	bundle = selected.bundle
 	var candidate: Dictionary = snapshot if owned_normalized else _normalize_integral_floats(snapshot)
+	var tick_output_primitives:=Time.get_ticks_usec()
 	var primitive := validate_primitive_tree(candidate)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["output_primitives"]=Time.get_ticks_usec()-tick_output_primitives
 	if not primitive.ok: return primitive
 	if not _scene_keys(candidate, SCENE_TOP_KEYS) or typeof(candidate.schema_version) != TYPE_INT \
 			or candidate.schema_version != SCENE_SCHEMA_VERSION or candidate.route_id != "scene" \
@@ -555,7 +565,9 @@ static func validate_scene_input_fields(input: Dictionary, bundle: Dictionary) -
 	if not type_error.is_empty(): return _fail(&"scene_initial_types_invalid", type_error)
 	if not is_instance_valid(_scene_issuer): return _fail(&"scene_validation_unavailable", "issuer unavailable")
 	if not _scene_keys(input, SCENE_INPUT_KEYS): return _fail(&"invalid_snapshot_input", "incomplete scene capture")
+	var tick_input_primitives:=Time.get_ticks_usec()
 	var primitive := validate_primitive_tree(input)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["input_primitives"]=Time.get_ticks_usec()-tick_input_primitives
 	if not primitive.ok: return primitive
 	var selected: Dictionary = SCENE_MANIFEST.scene_contract_tables()
 	if not selected.ok: return selected
