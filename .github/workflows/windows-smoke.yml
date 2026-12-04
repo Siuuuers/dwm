@@ -1,14 +1,18 @@
-name: Gallery keyboard return through the Windows engine
+name: Gallery first opening on three Windows builds
 on:
   push:
-    branches: [measure/gallery-return-dispatch]
+    branches: [measure/gallery-tab-first-open]
 permissions:
   actions: read
   contents: read
 jobs:
   title:
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [engine, native]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,8 +33,15 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 47281644464
           name: windows-export-47281644464-1
-          path: ${{ runner.temp }}/receipts/draft
+          path: ${{ runner.temp }}/receipts/row
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47287070817
+          name: windows-export-47287070817-1
+          path: ${{ runner.temp }}/receipts/tabs
       - name: Install Godot 4.6.3 standard
+        if: matrix.mode == 'engine'
         run: |
           $ErrorActionPreference = 'Stop'
           $archive = Join-Path $env:RUNNER_TEMP 'godot-4.6.3.zip'
@@ -50,4 +61,4 @@ jobs:
 
       - name: Measure input handling and drawn title
         shell: pwsh
-        run: ./tests/manual/measure-packed-title.ps1
+        run: ./tests/manual/gallery-tabs-${{ matrix.mode }}.ps1
