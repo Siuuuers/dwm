@@ -50,13 +50,16 @@ func _configure_context(locale: String = "en", percent: int = 100, large: bool =
 
 func present(cell: Dictionary) -> bool:
 	if not validate(cell): return false
+	_present_validated(cell)
+	return true
+
+func _present_validated(cell: Dictionary) -> void:
 	var unchanged := public_cell.is_read_only() and public_cell == cell
 	public_cell = cell
 	set_contact(focused,hovered,pressed)
 	if not unchanged:
 		_update_accessibility()
 		queue_redraw()
-	return true
 
 static func validate(cell: Dictionary) -> bool:
 	if cell.size() != KEYS.size(): return false

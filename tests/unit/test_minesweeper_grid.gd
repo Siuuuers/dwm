@@ -691,3 +691,27 @@ func test_mouse_press_submits_once_and_release_or_drag_off_submits_nothing_more(
 	right.pressed = false
 	grid._gui_input(right)
 	assert_signal_emit_count(grid,"cell_action_requested",2)
+
+func test_shallow_frozen_projection_rechecks_mutated_actions_and_refuses_atomically() -> void:
+	var grid := _grid()
+	var retained := _projection([_cell(0),_cell(1)])
+	assert_true(grid.present(retained))
+	var submitted := _projection([_cell(0),_cell(1)])
+	submitted.make_read_only()
+	submitted.cells.make_read_only()
+	for cell: Dictionary in submitted.cells: cell.make_read_only()
+	assert_true(grid.can_present(submitted))
+	submitted.cells[1].actions.append("invalid")
+	submitted.cells[1].actions.make_read_only()
+	assert_false(grid.present(submitted))
+	assert_same(grid.projection, retained)
+	assert_same(grid.cell_nodes[1].public_cell, retained.cells[1])
+
+func test_frozen_projection_presents_the_validated_cells_and_visible_labels() -> void:
+	var grid := _grid()
+	var submitted := _projection([_cell(0),_cell(1,{"mark":"flag","actions":["unflag"]})])
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(submitted)
+	assert_true(grid.can_present(submitted))
+	assert_true(grid.present(submitted))
+	assert_same(grid.cell_nodes[1].public_cell, submitted.cells[1])
+	assert_eq(grid.cell_nodes[1].accessibility_name, "Flag")

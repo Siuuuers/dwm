@@ -23,7 +23,7 @@ var cell_nodes: Array[Control] = []
 var focused_index := -1
 var mode: StringName = &"reveal"
 var projection: Dictionary = {}
-var _last_validated_projection: Dictionary = {}
+var _validated_frozen_projection: Dictionary = {}
 var _locale := "en"
 var _percent := 100
 var _large := false
@@ -141,6 +141,7 @@ func _configure_context(locale: String = "en", percent: int = 100, large: bool =
 	return true
 
 func can_present(value: Dictionary) -> bool:
+	_validated_frozen_projection = {}
 	if value.size() != TOP_KEYS.size(): return false
 	for key: String in TOP_KEYS:
 		if not value.has(key): return false
@@ -149,11 +150,12 @@ func can_present(value: Dictionary) -> bool:
 	if typeof(value.terminal) != TYPE_BOOL or typeof(value.custody) != TYPE_BOOL: return false
 	var terminal_choices := 0
 	if typeof(value.cells) != TYPE_ARRAY or value.cells.size() != value.width*value.height: return false
-	_last_validated_projection = {}
+	var frozen: bool = value.is_read_only() and value.cells.is_read_only()
 	for index in value.cells.size():
 		if typeof(value.cells[index]) != TYPE_DICTIONARY or value.cells[index].get("index") != index \
 				or not CELL.validate(value.cells[index]): return false
 		var public_cell: Dictionary = value.cells[index]
+		frozen = frozen and public_cell.is_read_only() and public_cell.actions.is_read_only()
 		if value.custody and (public_cell.inspectable or not public_cell.actions.is_empty()): return false
 		if value.terminal:
 			var marked_choice: bool = not value.custody and public_cell.mark in ["marked_mine", "marked_flag"] \
@@ -162,15 +164,16 @@ func can_present(value: Dictionary) -> bool:
 			elif public_cell.bracketed or public_cell.inspectable or public_cell.pressable or not public_cell.actions.is_empty(): return false
 		if not value.terminal and public_cell.mark in ["mine","exploded","correct_flag","incorrect_flag"]: return false
 	var valid: bool = terminal_choices == 1 if value.terminal and not value.custody else terminal_choices == 0
-	if valid: _last_validated_projection = value
+	if valid and frozen: _validated_frozen_projection = value
 	return valid
 
 func present(value: Dictionary) -> bool:
-	if not is_same(value, _last_validated_projection) and not can_present(value): return false
-	_last_validated_projection = {}
+	if not is_same(value, _validated_frozen_projection) and not can_present(value): return false
+	var validated := _validated_frozen_projection
+	_validated_frozen_projection = {}
 	_cancel_for_projection()
 	projection = value
-	_rebuild()
+	_rebuild(validated)
 	if projection.custody:
 		_disarm_trigger_zoom()
 		_retain_action_contacts()
@@ -234,7 +237,7 @@ func _update_long_press(now_usec: int) -> void:
 		cell_action_requested.emit(action,_touch_index,_touch_revision)
 		_longpress_callback_active = false
 
-func _rebuild() -> void:
+func _rebuild(validated: Dictionary) -> void:
 	while cell_nodes.size() > projection.cells.size():
 		var removed: Control = cell_nodes.pop_back()
 		remove_child(removed)
@@ -244,7 +247,11 @@ func _rebuild() -> void:
 		add_child(cell)
 		cell._configure_context(_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
 		cell_nodes.append(cell)
-	for index in projection.cells.size(): cell_nodes[index].present(projection.cells[index])
+	for index in projection.cells.size():
+		if is_same(projection, validated):
+			cell_nodes[index]._present_validated(projection.cells[index])
+		else:
+			cell_nodes[index].present(projection.cells[index])
 	_reflow()
 	focused_index = _repair_focus(focused_index)
 	_update_focus_mode()
