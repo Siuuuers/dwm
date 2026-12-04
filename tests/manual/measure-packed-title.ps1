@@ -5,7 +5,7 @@ Add-Type -AssemblyName WindowsBase
 $fixture = (Resolve-Path 'tests/manual/issuer-title-profile').Path
 $work = Join-Path $env:RUNNER_TEMP 'matched-player'
 New-Item -ItemType Directory -Path $work | Out-Null
-foreach ($version in 'base','draft') {
+foreach ($version in 'base') {
     $receipts = Join-Path $env:RUNNER_TEMP "receipts/$version"
     $archives = @(Get-ChildItem $receipts -Recurse -File -Filter DWM-windows-x86_64-validation.zip)
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
@@ -45,64 +45,6 @@ function Actions($Root, [string]$Name) {
             $_.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)
     })
 }
-function Backup-Scope {
-    # Prefer a common Backup ancestor. The observed native provider flattens this
-    # surface, so a window-bound fallback requires the exact unique 3x3 drawer grid.
-    # Action selection still uses the dock geometry, never a first global name match.
-    $slots = @(Nodes $window | Where-Object {
-        (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
-            $_.Current.Name -cmatch '^Slot 1, '
-    })
-    Require ($slots.Count -eq 1) 'BACKUP_SLOT1_UNAVAILABLE_OR_AMBIGUOUS'
-    $ancestor = [Windows.Automation.TreeWalker]::RawViewWalker.GetParent($slots[0])
-    for ($i = 0; $i -lt 32 -and $null -ne $ancestor; $i++) {
-        $descendants = @(Nodes $ancestor)
-        $matched = @($descendants | Where-Object {
-            (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
-                $_.Current.Name -cmatch '^(Autosave|Quick|Slot [1-7]), '
-        })
-        if ($matched.Count -eq 9) {
-            $identities = @($matched | ForEach-Object { ($_.Current.Name -split ', ', 2)[0] } | Sort-Object -Unique)
-            Require ($identities.Count -eq 9) 'BACKUP_DRAWERS_NOT_UNIQUE'
-            $lefts = @($matched | ForEach-Object { $_.Current.BoundingRectangle.Left } | Sort-Object -Unique)
-            $tops = @($matched | ForEach-Object { $_.Current.BoundingRectangle.Top } | Sort-Object -Unique)
-            Require ($lefts.Count -eq 3 -and $tops.Count -eq 3) 'BACKUP_DRAWER_GRID_UNEXPECTED'
-            $cells = @($matched | ForEach-Object { "$($_.Current.BoundingRectangle.Left):$($_.Current.BoundingRectangle.Top)" } | Sort-Object -Unique)
-            Require ($cells.Count -eq 9) 'BACKUP_DRAWER_GRID_OVERLAP'
-            return $ancestor
-        }
-        if ([Windows.Automation.Automation]::Compare($ancestor, $window)) { break }
-        $ancestor = [Windows.Automation.TreeWalker]::RawViewWalker.GetParent($ancestor)
-    }
-    throw 'BACKUP_PROVIDER_SURFACE_NOT_EXPOSED'
-}
-function Select-Slot([int]$Number) {
-    $scope = Backup-Scope
-    $slots = @(Nodes $scope | Where-Object {
-        (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
-            ([string]$_.Current.Name).StartsWith("Slot $Number, ", [StringComparison]::Ordinal)
-    })
-    Require ($slots.Count -eq 1) 'BACKUP_SLOT_UNAVAILABLE_OR_AMBIGUOUS'
-    Invoke-UI $slots[0] "select slot $Number"
-}
-function Backup-Action([string]$Name) {
-    $scope = Backup-Scope
-    $drawers = @(Nodes $scope | Where-Object {
-        (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
-            $_.Current.Name -cmatch '^(Autosave|Quick|Slot [1-7]), '
-    })
-    # Existing Backup layout has the action dock right of the grid, in its lower half.
-    # Mode controls are above the grid. Geometry is observed, never a fixed click coordinate.
-    $right = ($drawers | ForEach-Object { $_.Current.BoundingRectangle.Right } | Measure-Object -Maximum).Maximum
-    $bottom = ($drawers | ForEach-Object { $_.Current.BoundingRectangle.Bottom } | Measure-Object -Maximum).Maximum
-    $top = ($drawers | ForEach-Object { $_.Current.BoundingRectangle.Top } | Measure-Object -Minimum).Minimum
-    $actions = @(Actions $scope $Name | Where-Object {
-        $_.Current.BoundingRectangle.Left -ge $right -and $_.Current.BoundingRectangle.Top -ge ($top + $bottom) / 2 -and
-            $_.Current.BoundingRectangle.Bottom -le $bottom
-    })
-    Require ($actions.Count -eq 1) "BACKUP_ACTION_UNAVAILABLE_OR_AMBIGUOUS: $Name"
-    return $actions[0]
-}
 function Require([bool]$Condition,[string]$Reason) { if (-not $Condition) { throw $Reason } }
 function Invoke-UI($node,[string]$purpose) {
     if (-not (Visible $node) -or -not $node.Current.IsEnabled) { throw "disabled $purpose" }
@@ -118,16 +60,44 @@ function Wait-Unique([scriptblock]$find) {
     }
     throw 'control not found'
 }
-$expectedCaption = "Hold the door shut and give her the truth she's been trying to tear out of me all week."
-foreach ($pair in 0..12) {
-    $versions=if ($pair % 2 -eq 0) { 'draft','base' } else { 'base','draft' }
-    foreach ($version in $versions) {
+Add-Type -AssemblyName System.Windows.Forms
+function Find-Action($names) {
+    $hits=@(Nodes $window | Where-Object { (Visible $_) -and $_.Current.IsEnabled -and $_.Current.IsKeyboardFocusable -and ([string]$_.Current.Name).TrimEnd() -cin $names })
+    if ($hits.Count -eq 1) { return $hits[0] }
+}
+function Wait-For($names,[bool]$focusable=$false) {
+    $w=[Diagnostics.Stopwatch]::StartNew()
+    do {
+        if ($focusable) { $hit=Find-Action $names; if ($null -ne $hit) {return $hit} }
+        else {
+            $hits=@(Nodes $window | Where-Object { (Visible $_) -and ([string]$_.Current.Name).TrimEnd() -cin $names })
+            if ($hits.Count -gt 0) { return $hits[0] }
+        }
+        Start-Sleep -Milliseconds 20
+    } while ($w.Elapsed.TotalSeconds -lt 12)
+    throw "Missing $names; visible: $(@(Nodes $window | Where-Object {Visible $_} | ForEach-Object { $_.Current.Name }) -join '|')"
+}
+function Press-Enter { [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
+function Activate($target) {
+    $target.SetFocus()
+    Press-Enter
+}
+$labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
+foreach ($pair in 0..6) {
+    $locales=if ($pair%2 -eq 0) {'en','ja'} else {'ja','en'}
+    foreach ($locale in $locales) {
+        $version='base'
+        $l=$labels[$locale]
         $active = Join-Path $work 'active'
         Move-Item (Join-Path $work $version) $active
         $player = Join-Path $work 'player'
         $dir = Join-Path $player 'appdata/Godot/app_userdata/DWM'
         New-Item -ItemType Directory -Force -Path $dir,"$player/local" | Out-Null
-        Copy-Item "$fixture/*" $dir -Recurse
+        Copy-Item "$fixture/*" $dir -Recurse -Exclude '*.ja'
+        if ($locale -eq 'ja') {
+            foreach ($f in 'profile.json','profile.json.bak') { Copy-Item "$fixture/$f.ja" "$dir/$f" -Force }
+        }
+        $hashBefore=(Get-FileHash "$dir/profile.json").Hash
         $start = [Diagnostics.ProcessStartInfo]::new()
         $start.FileName = Join-Path $active 'DWM.exe'
         $start.WorkingDirectory = $active
@@ -139,64 +109,58 @@ foreach ($pair in 0..12) {
         $child = [Diagnostics.Process]::Start($start)
         $observed = 0
         try {
-            while ($clock.Elapsed.TotalSeconds -lt 60) {
+            do {
                 $child.Refresh()
-                if ($child.HasExited) { throw "Player exited before title" }
-                if ($child.MainWindowHandle -ne [IntPtr]::Zero) {
-                    $win = [Windows.Automation.AutomationElement]::FromHandle($child.MainWindowHandle)
-                    if ($null -ne $win -and $win.Current.ProcessId -eq $child.Id) {
-                        $nodes = $win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
-                        foreach ($node in $nodes) {
-                            $props = $node.Current
-                            if (([string]$props.Name).TrimEnd() -cne 'New Acc' -or -not $props.IsEnabled -or $props.IsOffscreen) { continue }
-                            $rect = $props.BoundingRectangle
-                            $invoke = $null
-                            if ($rect.Width -gt 1 -and $rect.Height -gt 1 -and $node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)) {
-                                $observed = $clock.Elapsed.TotalMilliseconds
-                                break
-                            }
-                        }
-                    }
-                }
-                if ($observed -gt 0) { break }
+                if ($child.HasExited) {throw 'Player exited during startup'}
+                if ($child.MainWindowHandle -ne [IntPtr]::Zero) {break}
                 Start-Sleep -Milliseconds 25
-            }
-            if ($observed -le 0) { throw 'New Acc never became actionable' }
+            } while ($clock.Elapsed.TotalSeconds -lt 45)
             $window=[Windows.Automation.AutomationElement]::FromHandle($child.MainWindowHandle)
-            $login=Wait-Unique { Actions $window 'Log in' }
-            $watch=[Diagnostics.Stopwatch]::StartNew()
-            Invoke-UI $login 'Log in'
-            $null=Wait-Unique { Nodes $window | Where-Object { (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.Name -cmatch '^Slot 1, ' } }
-            $menuMs=$watch.Elapsed.TotalMilliseconds
-            Select-Slot 1
-            $load=Backup-Action 'Load'
-            $watch.Restart()
-            Invoke-UI $load 'Load'
-            $confirmed=$false
-            $found=$false
-            while ($watch.Elapsed.TotalSeconds -lt 40) {
-                $nodes=@(Nodes $window)
-                $caption=@($nodes | Where-Object { (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text -and ([string]$_.Current.Name).TrimEnd() -ceq $expectedCaption })
-                if ($caption.Count -eq 1) { $found=$true; break }
-                if (-not $confirmed) {
-                    $modal=@($nodes | Where-Object { (Visible $_) -and ([string]$_.Current.Name).TrimEnd() -ceq 'Load Slot 1?' -and @(Actions $_ 'Load').Count -eq 1 })
-                    if ($modal.Count -eq 1) { Invoke-UI (@(Actions $modal[0] 'Load')[0]) 'confirm'; $confirmed=$true }
-                }
-                Start-Sleep -Milliseconds 25
+            $shell=New-Object -ComObject WScript.Shell
+            if (-not $shell.AppActivate($child.Id)) { throw 'Failed to focus the game' }
+            $entry=Wait-For @('Gallery',$l.menu) $true
+            $timer=[Diagnostics.Stopwatch]::StartNew()
+            Activate $entry
+            $art=Wait-For @($l.art) $true
+            $open=$timer.Elapsed.TotalMilliseconds
+            $null=Wait-For @($l.records) $true
+            $timer.Restart()
+            Activate $art
+            $null=Wait-For @($l.artEmpty)
+            $artMs=$timer.Elapsed.TotalMilliseconds
+            $dialogue=Wait-For @($l.dialogue) $true
+            $timer.Restart()
+            Activate $dialogue
+            $null=Wait-For @($l.dialogueEmpty)
+            $dialogueMs=$timer.Elapsed.TotalMilliseconds
+            $back=Wait-For @($l.back) $true
+            $focused=[Windows.Automation.AutomationElement]::FocusedElement
+            $focusName=([string]$focused.Current.Name).TrimEnd()
+            $timer.Restart()
+            Press-Enter
+            # Title's Gallery button remains present while hosted. Return disappearing
+            # confirms that the keystroke actually closed the destination.
+            $limit=[Diagnostics.Stopwatch]::StartNew()
+            while ($null -ne (Find-Action @($l.back))) {
+                if ($limit.Elapsed.TotalSeconds -gt 8) {throw "Enter did not return from Dialogue; focused: $focusName"}
+                Start-Sleep -Milliseconds 20
             }
-            if (-not $found) { throw "Day 7 caption unavailable: $($nodes.Current.Name -join ',')" }
-            $restoreMs=$watch.Elapsed.TotalMilliseconds
-            $journeyMs=$clock.Elapsed.TotalMilliseconds
+            $returnMs=$timer.Elapsed.TotalMilliseconds
+            $timer.Restart()
+            Press-Enter
+            $null=Wait-For @($l.records) $true
+            $reopenMs=$timer.Elapsed.TotalMilliseconds
             if (-not $child.CloseMainWindow() -or -not $child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Normal shutdown failed' }
-            foreach ($f in 'saves/slot_1.json') {
-                if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) { throw "Saved state differs: $f" }
+            if ($hashBefore -ne (Get-FileHash "$dir/profile.json").Hash) {throw "Profile changed"}
+            foreach ($f in 'saves/slot_1.json','desktop-issuer-root.json') {
+                if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) {throw "Modified $f"}
             }
-            Write-Output ('RESTORED ' + (@{pair=$pair;version=$version;title_ms=$observed;menu_ms=$menuMs;journey_ms=$journeyMs;restore_ms=$restoreMs;confirmed=$confirmed;profile=(Get-FileHash "$dir/profile.json").Hash;issuer=(Get-FileHash "$dir/desktop-issuer-root.json").Hash;clean_exit=$true;save_match=$true} | ConvertTo-Json -Compress))
+            Write-Output ('GALLERY ' + (@{pair=$pair;locale=$locale;open=$open;artwork=$artMs;dialogue=$dialogueMs;back=$returnMs;reopen=$reopenMs;focus=$focusName;profile=$hashBefore} | ConvertTo-Json -Compress))
         } finally {
             if (-not $child.HasExited) { $child.Kill($true); $child.WaitForExit() }
             $child.Dispose()
         }
-        Move-Item $player (Join-Path $work "player-$pair-$version")
+        Move-Item $player (Join-Path $work "player-$pair-$locale")
         Move-Item $active (Join-Path $work $version)
     }
 }

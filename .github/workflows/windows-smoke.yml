@@ -1,7 +1,7 @@
-name: Packaged Windows combined startup and checkpoint restore
+name: Packaged Windows Gallery in English and Japanese
 on:
   push:
-    branches: [measure/combined-day7-journey]
+    branches: [measure/packaged-gallery-locales]
 permissions:
   actions: read
   contents: read
@@ -24,12 +24,6 @@ jobs:
           run-id: 47159996432
           name: windows-smoke-47159996432-1
           path: ${{ runner.temp }}/receipts/base
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 47277329517
-          name: windows-smoke-47277329517-1
-          path: ${{ runner.temp }}/receipts/draft
       - name: Observe packaged title through Windows accessibility
         shell: pwsh
         run: ./tests/manual/measure-packed-title.ps1
