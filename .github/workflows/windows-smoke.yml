@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/minesweeper-input-clock-check]
+    branches: [measure/minesweeper-rendered-panel]
 permissions:
   contents: read
 

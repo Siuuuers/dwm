@@ -209,6 +209,15 @@ func run() -> void:
 	sha.start(HashingContext.HASH_SHA256)
 	sha.update(pixels.get_data())
 	print("PANEL_SHA ",sha.finish().hex_encode())
+	var mapping := root.get_final_transform()
+	var local_rect := Rect2(Vector2.ZERO,panel.size)
+	var mapped_global := mapping * panel.get_global_transform_with_canvas()
+	var mapped_rect := Rect2i(mapped_global * local_rect)
+	var mapped_clock := mapping * desk.clock_label.get_global_transform_with_canvas() * Rect2(Vector2.ZERO,desk.clock_label.size)
+	var texture_bounds := Rect2i(Vector2i.ZERO,root.get_texture().get_size())
+	var visible_rect := mapped_rect.intersection(texture_bounds)
+	if not check(visible_rect.has_area(),"visible mapped board region"): return
+	print("MAPPED_GEOMETRY ",JSON.stringify([str(mapping),str(mapped_rect),str(visible_rect),str(mapped_clock),str(texture_bounds)]))
 	var captures: Array[Image] = []
 	for minute in [34,35]:
 		desk.configure_clock(func(): return {"hour":12,"minute":minute,"second":0})
@@ -216,6 +225,11 @@ func run() -> void:
 		await RenderingServer.frame_post_draw
 		var current: Image = root.get_texture().get_image().get_region(rect)
 		captures.append(current)
+		var mapped_image := root.get_texture().get_image().get_region(visible_rect)
+		var mapped_digest := HashingContext.new()
+		mapped_digest.start(HashingContext.HASH_SHA256)
+		mapped_digest.update(mapped_image.get_data())
+		print("MAPPED_SHA ",minute," ",mapped_digest.finish().hex_encode())
 		var digest := HashingContext.new()
 		digest.start(HashingContext.HASH_SHA256)
 		digest.update(current.get_data())
