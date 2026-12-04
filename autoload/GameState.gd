@@ -772,6 +772,18 @@ func capture_run_gameplay() -> Dictionary:
 
 
 func capture_run_snapshot_input() -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_capture_run_snapshot_input()
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_capture_run_snapshot_input()
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("capture_run_snapshot_input",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["capture_run_snapshot_input"]=row
+	return result
+
+func _bench_original_capture_run_snapshot_input() -> Dictionary:
 	var snapshot := _scene_snapshot_view(capture_run_gameplay())
 	_READ_ONLY.freeze(snapshot)
 	return snapshot
@@ -1072,6 +1084,18 @@ func configure_scene_runtime_validation() -> Dictionary:
 	return _run_lifecycle.configure_scene_issuer(_identity_issuer)
 
 func _scene_runtime_event_context() -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_scene_runtime_event_context()
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_scene_runtime_event_context()
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_scene_runtime_event_context",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_scene_runtime_event_context"]=row
+	return result
+
+func _bench_original_scene_runtime_event_context() -> Dictionary:
 	if not is_instance_valid(_scene_event_bridge) or _identity_issuer == null:
 		return _transaction_failure(&"event_dependency_invalid", "")
 	var live := capture_desktop_identity_context()
@@ -1575,6 +1599,18 @@ func capture_resolved_scene_marker() -> Dictionary:
 	return {"ok": true, "value": result}
 
 func _advance_scene_registered_marker(accept_thought: bool, choice_id: String = "", retry_event: Dictionary = {}) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_advance_scene_registered_marker(accept_thought, choice_id, retry_event)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_advance_scene_registered_marker(accept_thought, choice_id, retry_event)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_advance_scene_registered_marker",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_advance_scene_registered_marker"]=row
+	return result
+
+func _bench_original_advance_scene_registered_marker(accept_thought: bool, choice_id: String = "", retry_event: Dictionary = {}) -> Dictionary:
 	if not is_instance_valid(_mutation_gate) or not is_instance_valid(_scene_event_bridge):
 		return _transaction_failure(&"scene_event_unavailable", "")
 	var guarded: Dictionary = _mutation_gate.guard_external(&"scene_event")
@@ -2023,6 +2059,19 @@ func _prepare_scene_day_renewal(trigger: Dictionary, target: Dictionary, registr
 
 func _admit_scene_target_owned(target_id: String, trigger_command_id: String, lease: String,
 		prior_input: Dictionary, prepared_input: Dictionary = {}, recovery_trigger: Dictionary = {}) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_admit_scene_target_owned(target_id, trigger_command_id, lease, prior_input, prepared_input, recovery_trigger)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_admit_scene_target_owned(target_id, trigger_command_id, lease, prior_input, prepared_input, recovery_trigger)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_admit_scene_target_owned",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_admit_scene_target_owned"]=row
+	return result
+
+func _bench_original_admit_scene_target_owned(target_id: String, trigger_command_id: String, lease: String,
+		prior_input: Dictionary, prepared_input: Dictionary = {}, recovery_trigger: Dictionary = {}) -> Dictionary:
 	var session := capture_live_session()
 	if not session.ok: return session
 	var registration := _SCENE_MANIFEST.scene_contract_tables()
@@ -2128,6 +2177,18 @@ func _admit_scene_target_owned(target_id: String, trigger_command_id: String, le
 	return _commit_scene_target_owned()
 
 func _commit_scene_target_owned() -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_commit_scene_target_owned()
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_commit_scene_target_owned()
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_commit_scene_target_owned",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_commit_scene_target_owned"]=row
+	return result
+
+func _bench_original_commit_scene_target_owned() -> Dictionary:
 	var source := validate_scene_entry_staging_source(_scene_entry_operation.binding)
 	if not source.ok: return source
 	var candidate: Dictionary = _scene_entry_operation.candidate

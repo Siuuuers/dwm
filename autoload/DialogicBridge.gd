@@ -162,6 +162,18 @@ func _publish_scene_terminal_retirement(admission_id: String) -> void:
 
 
 func prepare_day_entry(entry_id: String, context: Dictionary) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_prepare_day_entry(entry_id, context)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_prepare_day_entry(entry_id, context)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("prepare_day_entry",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["prepare_day_entry"]=row
+	return result
+
+func _bench_original_prepare_day_entry(entry_id: String, context: Dictionary) -> Dictionary:
 	if _scene_stage_busy: return _command_failure(&"scene_staging_busy")
 	_scene_stage_busy = true
 	_scene_stage_phase = "prepare"
@@ -2657,6 +2669,18 @@ func configure_scene_event_port(port: RefCounted, session_validator: Callable, c
 	return {"ok": true}
 
 func dispatch_scene_event(live_session: Dictionary, envelope: Dictionary) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_dispatch_scene_event(live_session, envelope)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_dispatch_scene_event(live_session, envelope)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("dispatch_scene_event",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["dispatch_scene_event"]=row
+	return result
+
+func _bench_original_dispatch_scene_event(live_session: Dictionary, envelope: Dictionary) -> Dictionary:
 	if _scene_event_port == null or not _scene_event_session_validator.is_valid() or _scene_event_dispatching:
 		return _command_failure(&"event_dependency_invalid")
 	var admitted: Dictionary = _scene_event_session_validator.call(live_session)

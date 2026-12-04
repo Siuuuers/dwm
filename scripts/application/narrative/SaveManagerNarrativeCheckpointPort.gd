@@ -137,6 +137,18 @@ func commit_scene_presentation_checkpoint(snapshot_input: Dictionary, checkpoint
 	return result
 
 func commit_scene_event(snapshot_input: Dictionary, checkpoint: Dictionary, named_autosave: bool = false) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_commit_scene_event(snapshot_input, checkpoint, named_autosave)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_commit_scene_event(snapshot_input, checkpoint, named_autosave)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("commit_scene_event",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["commit_scene_event"]=row
+	return result
+
+func _bench_original_commit_scene_event(snapshot_input: Dictionary, checkpoint: Dictionary, named_autosave: bool = false) -> Dictionary:
 	if not _configured: return _fail(&"not_configured", "configure first")
 	if _next_commit_in_progress or _active_owner != &"" or _scene_callback_busy:
 		return _fail(&"transaction_in_progress", "another checkpoint command owns publication")
