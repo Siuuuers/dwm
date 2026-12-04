@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/standard-caption-identities]
+    branches: [measure/caption-id-restore]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / standard caption identities
+    name: Windows / Day 7 checkpoint restoration
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -68,43 +68,25 @@ jobs:
             $revision = if ($mode -eq 'decode') { 'ce722779026ea16cf81be03137b193a0dae4980b' } else { '86604a57' }
             git worktree add --detach $game $revision
             if ($LASTEXITCODE) { exit 1 }
-            Copy-Item tests/manual/four_font.gd,tests/manual/four_size.gd,tests/manual/timed_storage.gd,tests/manual/measured_settings_fixture.gd "$game/tests/manual/"
+            Copy-Item tests/manual/witness_restore.gd "$game/tests/manual/"
             & $env:GODOT_CONSOLE_PATH --headless --path $game --import > "$env:RUNNER_TEMP/import-$mode.log" 2>&1
-            if ($LASTEXITCODE) { Get-Content "$env:RUNNER_TEMP/import-$mode.log" -Tail 70; exit 1 }
-
+            if ($LASTEXITCODE) { exit 1 }
+            git -C $game restore -- project.godot
+            if ($LASTEXITCODE) { exit 1 }
           }
-          $env:PROFILE_BACKEND='disk'
-          $env:STYLE_HOST='desktop'
-          foreach ($workload in 'size') {
-            foreach ($t in '1-day7-decode','2-day7-base','3-day7-base','4-day7-decode','5-day7-base','6-day7-decode','7-day7-decode','8-day7-base') {
-              $n,$fixture,$mode=$t.Split('-')
-              $label=$fixture
-              $env:STAGE_WITNESS='0'
-              if ($workload -eq 'size') {
-                $label='loaded'
-                if ($fixture -eq 'day7') { $label='staged'; $env:STAGE_WITNESS='1' }
-                $fixture='day7'
-              }
-              $trial="$n-$label-$mode"
-              $game=Join-Path $env:RUNNER_TEMP "game-$mode"
-              $env:APPDATA=Join-Path $env:RUNNER_TEMP "$workload-$trial/appdata"
-              $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP "$workload-$trial/localappdata"
-              $env:DWM_TEST_ROOT=Join-Path $game ".godot/phase2r_tests/four-$workload-$trial"
-              $dir=Join-Path $env:DWM_TEST_ROOT 'measured'
-              New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$dir | Out-Null
-              Copy-Item "tests/manual/$fixture.json" "$dir/profile.json"
-              $env:DAY7_FILE=Join-Path $env:GITHUB_WORKSPACE 'tests/manual/day7.json'
-              Copy-Item tests/manual/measure_witness_validation.gd "$game/tests/manual/"
-              $micro=Join-Path $env:RUNNER_TEMP "micro-$trial.log"
-              & $env:GODOT_CONSOLE_PATH --headless --path $game -s res://tests/manual/measure_witness_validation.gd > $micro 2>&1
-              if ($LASTEXITCODE -or -not (Select-String -Path $micro -Pattern '^EXACT 836' -Quiet)) { Get-Content $micro -Tail 60; exit 1 }
-              Write-Output "MICRO $trial"
-              Get-Content $micro | Select-String -Pattern '^(LEDGER |EXACT )' | ForEach-Object { $_.Line }
-              $log=Join-Path $env:RUNNER_TEMP "$workload-$trial.log"
-              Write-Output "GROUP $workload $trial"
-              & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' "-gtest=res://tests/manual/four_$workload.gd" '-gunit_test_name=settings_font_switch_latency' '-gexit' '-glog=1' > $log 2>&1
-              if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern 'All tests passed!' -Quiet)) { Get-Content $log -Tail 80; exit 1 }
-              Get-Content $log | Select-String -Pattern '^SWITCH ' | ForEach-Object { $_.Line }
-              Write-Output 'SWITCH_PASS'
-            }
+          foreach ($trial in '1-base','2-candidate','3-candidate','4-base','5-candidate','6-base','7-base','8-candidate') {
+            $mode=if ($trial.EndsWith('candidate')) { 'decode' } else { 'base' }
+            $game=Join-Path $env:RUNNER_TEMP "game-$mode"
+            $env:APPDATA=Join-Path $env:RUNNER_TEMP "$trial/appdata"
+            $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP "$trial/localappdata"
+            $env:DWM_TEST_ROOT=Join-Path $game ".godot/phase2r_tests/restore-$trial"
+            $dir=Join-Path $env:APPDATA 'Godot/app_userdata/DWM'
+            New-Item -ItemType Directory -Force -Path $dir,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
+            Copy-Item tests/manual/witness-day7/* $dir -Recurse
+            $log=Join-Path $env:RUNNER_TEMP "$trial.log"
+            Write-Output "JOURNEY_TRIAL day7-$trial"
+            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/witness_restore.gd' '-gexit' '-glog=1' > $log 2>&1
+            if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern 'All tests passed!' -Quiet)) { Get-Content $log -Tail 90; exit 1 }
+            Get-Content $log | Select-String -Pattern '^(PLAYER_LATENCY |CAPTION_SHA )' | ForEach-Object { $_.Line }
+            Write-Output 'JOURNEY_PASS'
           }
