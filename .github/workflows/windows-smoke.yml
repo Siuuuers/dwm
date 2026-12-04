@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/settings-history-reload]
+    branches: [measure/day7-profile-startup]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / Day 7 profile reload
+    name: Windows / Day 7 profile startup
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -60,7 +60,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 
-      - name: Measure Settings with verified profile reloads
+      - name: Measure launch to enabled title with a Day 7 profile
         run: |
           $game=$env:GITHUB_WORKSPACE
           & $env:GODOT_CONSOLE_PATH --headless --path $game --import > "$env:RUNNER_TEMP/import.log" 2>&1
@@ -80,9 +80,13 @@ jobs:
             New-Item -ItemType Directory -Force -Path $dir,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
             Copy-Item tests/manual/journey-fixture/* $dir -Recurse
             $log=Join-Path $env:RUNNER_TEMP "$trial.log"
-            Write-Output "JOURNEY_TRIAL day7-$trial"
-            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/measure_history_decoder_journey.gd' '-gexit' '-glog=1' > $log 2>&1
-            if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern 'All tests passed!' -Quiet)) { Get-Content $log -Tail 90; exit 1 }
-            Get-Content $log | Select-String -Pattern '^(PLAYER_LATENCY |CAPTION_SHA )' | ForEach-Object { $_.Line }
-            Write-Output 'JOURNEY_PASS'
+
+            $env:XDG_DATA_HOME=$env:APPDATA
+            $env:DWM_STARTUP_AUDIT='1'
+            $env:DWM_BENCHMARK_REVISION=$trial.Split('-')[1]
+            Write-Output "TITLE_TRIAL $trial"
+            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://tests/manual/measure_day7_title.gd > $log 2>&1
+            if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern '^STARTUP_HISTORY 836' -Quiet)) { Get-Content $log -Tail 90; exit 1 }
+            Get-Content $log | Select-String -Pattern '^(PLAYER_TITLE |PLAYER_STARTUP |STARTUP_HISTORY )' | ForEach-Object { $_.Line }
+            Write-Output 'TITLE_PASS'
           }
