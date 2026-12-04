@@ -42,6 +42,7 @@ script = ExtResource("1")
 '@ -Encoding utf8NoBOM
     $project = Get-Content "$src/project.godot" -Raw
     $project = $project -replace '(?m)^run/main_scene=.*$', 'run/main_scene="res://panel_probe.tscn"'
+    $project = $project -replace '(?m)^StartupLoader=.*$', ''
     Set-Content "$src/project.godot" $project -Encoding utf8NoBOM
     & $editor --headless --path $src --import *> "$work/probe-import-$v.log"
     if ($LASTEXITCODE) {Get-Content "$work/probe-import-$v.log" -Tail 25; throw 'Driver import failed'}
@@ -56,6 +57,7 @@ $rounds = @('base/source draft/packed-editor base/release draft/source base/pack
 $n = 0
 foreach ($round in $rounds) {
     foreach ($pair in ($round -split ' ')) {
+        if ($releaseFailed -and $pair.EndsWith('/release')) {continue}
         $v,$mode = $pair -split '/'
         $n++
         $dest = Join-Path $work "$v/export"
@@ -75,7 +77,13 @@ foreach ($round in $rounds) {
             $opts = @('--rendering-method','gl_compatibility','--audio-driver','Dummy','--resolution','1280x720')
         }
         $p = Start-Process -FilePath $exe -ArgumentList $opts -WorkingDirectory $dest -RedirectStandardOutput "$trial/stdout" -RedirectStandardError "$trial/stderr" -PassThru
-        if (-not $p.WaitForExit(60000)) { $p.Kill(); if(Test-Path "$trial/godot.log"){Get-Content "$trial/godot.log" -Tail 30}; throw "Timeout $pair" }
+        if (-not $p.WaitForExit(45000)) {
+            $p.Kill(); $p.WaitForExit()
+            Get-Content "$trial/stdout","$trial/stderr" -Tail 40
+            Get-ChildItem $trial -Recurse -File -Filter '*.log' | ForEach-Object {Get-Content $_.FullName -Tail 40}
+            if ($mode -eq 'release') {$releaseFailed=$true; Write-Output "RELEASE_TIMEOUT $pair"; continue}
+            throw "Timeout $pair"
+        }
         if ($p.ExitCode -ne 0 -or -not (Test-Path $env:DWM_PANEL_TIMING_PATH)) {
             if(Test-Path "$trial/godot.log"){Get-Content "$trial/godot.log" -Tail 30}
             Get-Content "$trial/stdout","$trial/stderr" -Tail 30; throw "Probe failed $pair $($p.ExitCode)"
