@@ -1,0 +1,57 @@
+--- a/scripts/ui/witnessed/WitnessedHistory.gd
++++ b/scripts/ui/witnessed/WitnessedHistory.gd
+@@ -173,6 +173,7 @@
+ 	for child: Node in _rows.get_children():
+ 		_rows.remove_child(child)
+ 		child.queue_free()
++	var caption_themes := {}
+ 	for index: int in rows.size():
+ 		var row: Dictionary = rows[index]
+ 		_captions.append(row.text)
+@@ -182,9 +183,9 @@
+ 			separator.add_theme_stylebox_override(&"separator", _plate(_roles[&"rule"], Color.TRANSPARENT))
+ 			separator.custom_minimum_size.y = 2
+ 			_rows.add_child(separator)
+-		_add_caption(str(row.text), str(row.content_locale), "Caption%d" % index)
++		_add_caption(str(row.text), str(row.content_locale), "Caption%d" % index, caption_themes)
+ 		if not str(row.secondary_text).is_empty():
+-			_add_caption(str(row.secondary_text), str(row.secondary_locale), "Secondary%d" % index)
++			_add_caption(str(row.secondary_text), str(row.secondary_locale), "Secondary%d" % index, caption_themes)
+ 	_active = true
+ 	set_interactive(true)
+ 	reading_scroll.scroll_vertical = 0
+@@ -193,7 +194,7 @@
+ 	queue_accessibility_update()
+ 	return true
+ 
+-func _add_caption(text: String, locale: String, node_name: String) -> void:
++func _add_caption(text: String, locale: String, node_name: String, caption_themes: Dictionary) -> void:
+ 	var label := RichTextLabel.new()
+ 	label.name = node_name
+ 	label.bbcode_enabled = true
+@@ -203,14 +204,18 @@
+ 	label.fit_content = true
+ 	label.scroll_active = false
+ 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+-	label.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
+-	label.add_theme_color_override(&"default_color", _roles[&"text"])
+-	label.add_theme_color_override(&"font_outline_color", Color.TRANSPARENT)
+-	label.add_theme_constant_override(&"outline_size", 0)
++	if not caption_themes.has(locale):
++		var caption_theme := Theme.new()
++		caption_theme.set_stylebox(&"normal", &"RichTextLabel", StyleBoxEmpty.new())
++		caption_theme.set_color(&"default_color", &"RichTextLabel", _roles[&"text"])
++		caption_theme.set_color(&"font_outline_color", &"RichTextLabel", Color.TRANSPARENT)
++		caption_theme.set_constant(&"outline_size", &"RichTextLabel", 0)
++		var font := TYPOGRAPHY.story_font(locale, _text_percent, _font_style)
++		for role: StringName in [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]:
++			caption_theme.set_font(role, &"RichTextLabel", font)
++		caption_themes[locale] = caption_theme
++	label.theme = caption_themes[locale]
+ 	label.language = locale.replace("_", "-")
+-	var font := TYPOGRAPHY.story_font(locale, _text_percent, _font_style)
+-	for role: StringName in [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]:
+-		label.add_theme_font_override(role, font)
+ 	label.text = preload("res://scripts/localization/StoryLocalization.gd").display_markup(text)
+ 	_rows.add_child(label)
+ 
