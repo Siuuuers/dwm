@@ -1,0 +1,41 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [D:/a/_temp/baseline-game/.godot/phase2r_tests/9-base/appdata/Godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_scene_completion_create.gd
+[0m* test_terminal_board_auto_continues_to_authored_end_and_saves_target
+OPEN_DISPATCH 1 140 false
+OPEN_DRAW 1 12149 false
+OPEN_REFRESH [931,5546,17002,44,23523,327,6043]
+OPEN_REFRESH [881,1970,3351,311,6513,0,0]
+OPEN_DISPATCH 0 181161 true
+OPEN_DRAW 0 227209 true
+OPEN_STATE 3ab69682892e903379aa37c0e82fa08da482f4b97c762d2b42d078021a720a7b
+OPEN_PIXELS [P: (352, 8), S: (672, 568)] 51da2193d39fbc85cfa73b2f5f249796a66e4ae0bbfa0795326c63d512ec3949
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts              23
+Time              1.393s
+
+
+[32m---- All tests passed! ----
+[0m

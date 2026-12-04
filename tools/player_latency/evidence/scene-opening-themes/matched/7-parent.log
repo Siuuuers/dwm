@@ -1,0 +1,42 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-scene-data-e9SS/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_scene_completion_create.gd
+[0m* test_terminal_board_auto_continues_to_authored_end_and_saves_target
+OPEN_DISPATCH 1 126 false
+OPEN_DRAW 1 18505 false
+OPEN_REFRESH [1238,8287,24695,51,34271,327,8357]
+OPEN_REFRESH [856,3,8581,277,9717,0,0]
+OPEN_DISPATCH 0 226010 true
+OPEN_DRAW 0 404458 true
+OPEN_STATE 3ab69682892e903379aa37c0e82fa08da482f4b97c762d2b42d078021a720a7b
+OPEN_PIXELS [P: (352, 8), S: (928, 634)] 1e0d97668203c6da69ab24b819ba05f1a6e84955f83137e2657691af57b7dcf4
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts              23
+Time              1.707s
+
+
+[32m---- All tests passed! ----
+[0m

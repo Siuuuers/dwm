@@ -1,0 +1,10 @@
+revision,workload,processes,median_call_us,total_ms
+base,FIRST,3,21.0,677.087
+base,SECOND,3,22.0,114.512
+base,BOARD,3,15.0,5.78
+parent,FIRST,3,20.0,676.586
+parent,SECOND,3,22.0,120.639
+parent,BOARD,3,15.0,5.759
+draft,FIRST,3,31.0,810.672
+draft,SECOND,3,7.0,34.246
+draft,BOARD,3,5.0,1.943
