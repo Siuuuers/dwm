@@ -129,22 +129,34 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 	var remaining: int = by_prior.size()
 	var native_receipts := remaining > 2 and _deep_read_only(state.transaction_receipts) \
 		and _CANONICAL_WRITER._can_use_native_encoder(state.transaction_receipts, 1)
+	var encoded_receipts := {}
 	while remaining > 0:
-		var prior := _replay_hash(candidate, native_receipts)
+		var prior := _replay_hash(candidate, native_receipts, encoded_receipts)
 		if not by_prior.has(prior): return _s_fail("scene_contact_receipt_disconnected")
 		var receipt: Dictionary = by_prior[prior]
 		var applied := _s_apply(candidate, receipt, definitions, receipt.registration_sha256, issuer)
 		if not applied.get("ok", false): return applied
+		if native_receipts and by_prior.size() > 1 and state.transaction_receipts.size() >= 8:
+			var command: String = receipt.transaction_id
+			encoded_receipts[command] = JSON.stringify(command) + ":" + JSON.stringify(receipt, "", true)
 		by_prior.erase(prior)
 		remaining -= 1
 	if not _s_equal(candidate, state): return _s_fail("scene_contact_state_linkage_invalid")
 	return {"ok": true}
 
-static func _replay_hash(candidate: Dictionary, native_receipts: bool) -> String:
+static func _replay_hash(candidate: Dictionary, native_receipts: bool, encoded_receipts: Dictionary = {}) -> String:
 	if native_receipts:
 		var other_fields := candidate.duplicate()
 		other_fields.erase("transaction_receipts")
 		if _CANONICAL_WRITER._can_use_native_encoder(other_fields):
+			if not encoded_receipts.is_empty():
+				var ids := encoded_receipts.keys()
+				ids.sort()
+				var members := PackedStringArray()
+				for id: String in ids:
+					members.append(encoded_receipts[id])
+				var fields := JSON.stringify(other_fields, "", true).trim_suffix("}")
+				return (fields + ',"transaction_receipts":{' + ",".join(members) + "}}").sha256_text()
 			return JSON.stringify(candidate, "", true).sha256_text()
 	return _s_hash(candidate)
 
