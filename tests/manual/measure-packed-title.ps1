@@ -21,82 +21,10 @@ foreach ($version in 'base','draft') {
     $proof = @{version=$version; commit=$receipt.commit; archive=$receipt.archive.sha256; pack_bytes=(Get-Item "$dest/DWM.pck").Length; executable=(Get-FileHash "$dest/DWM.exe").Hash}
     Write-Output ('BUILD ' + ($proof | ConvertTo-Json -Compress))
 }
-function Nodes($Root) {
-    if ($null -eq $Root) { return @() }
-    return @($Root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition))
-}
-function Visible($Element) {
-    $c = $Element.Current
-    $bounds = $c.BoundingRectangle
-    # Scene replacement can invalidate an enumerated provider before its bounds read.
-    # It is not an actionable target; bounded discovery must obtain fresh controls.
-    if ($bounds -isnot [Windows.Rect]) {
-        return $false
-    }
-    return (-not $c.IsOffscreen -and -not $bounds.IsEmpty -and
-        [double]::IsFinite($bounds.X) -and [double]::IsFinite($bounds.Y) -and
-        [double]::IsFinite($bounds.Width) -and [double]::IsFinite($bounds.Height) -and
-        $bounds.Width -gt 1 -and $bounds.Height -gt 1)
-}
-function Actions($Root, [string]$Name) {
-    return @(Nodes $Root | Where-Object {
-        $pattern = $null
-        (Visible $_) -and $_.Current.IsEnabled -and ([string]$_.Current.Name).TrimEnd() -ceq $Name -and
-            $_.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)
-    })
-}
-function Require([bool]$Condition,[string]$Reason) { if (-not $Condition) { throw $Reason } }
-function Invoke-UI($node,[string]$purpose) {
-    if (-not (Visible $node) -or -not $node.Current.IsEnabled) { throw "disabled $purpose" }
-    $node.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-}
-function Wait-Unique([scriptblock]$find) {
-    $watch=[Diagnostics.Stopwatch]::StartNew()
-    while ($watch.Elapsed.TotalSeconds -lt 30) {
-        $found=@(& $find)
-        if ($found.Count -eq 1) { return $found[0] }
-        if ($found.Count -gt 1) { throw 'ambiguous control' }
-        Start-Sleep -Milliseconds 25
-    }
-    throw 'control not found'
-}
-Add-Type -AssemblyName System.Windows.Forms
-function Find-Action($names) {
-    $hits=@(Nodes $window | Where-Object { (Visible $_) -and $_.Current.IsEnabled -and $_.Current.IsKeyboardFocusable -and ([string]$_.Current.Name).TrimEnd() -cin $names })
-    if ($hits.Count -eq 1) { return $hits[0] }
-}
-function Wait-For($names,[bool]$focusable=$false) {
-    $w=[Diagnostics.Stopwatch]::StartNew()
-    do {
-        if ($focusable) { $hit=Find-Action $names; if ($null -ne $hit) {return $hit} }
-        else {
-            $hits=@(Nodes $window | Where-Object { (Visible $_) -and ([string]$_.Current.Name).TrimEnd() -cin $names })
-            if ($hits.Count -gt 0) { return $hits[0] }
-        }
-        Start-Sleep -Milliseconds 20
-    } while ($w.Elapsed.TotalSeconds -lt 12)
-    throw "Missing $names; visible: $(@(Nodes $window | Where-Object {Visible $_} | ForEach-Object { $_.Current.Name }) -join '|')"
-}
-function Press-Enter { [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public class GalleryInput {
-    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
-    [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr extra);
-    [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
-}
-'@
-[void][GalleryInput]::SetThreadDpiAwarenessContext([IntPtr](-4))
-function Activate($target) {
-    $r=$target.Current.BoundingRectangle
-    if ($r.IsEmpty -or ($r.Width -le 1) -or ($r.Height -le 1)) {throw 'No control bounds'}
-    $x=[int]($r.Left+$r.Width/2); $y=[int]($r.Top+$r.Height/2)
-    if (-not [GalleryInput]::SetCursorPos($x,$y)) {throw 'Window pointer unavailable'}
-    [GalleryInput]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 34
-    [GalleryInput]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
-}
+
+$probe = (Resolve-Path 'tests/manual/gallery-return.gd').Path
+$env:GALLERY_LABELS = (Resolve-Path 'tests/manual/gallery-labels.json').Path
+Get-ChildItem "$work/base" -Filter '*gd_libvgm*.dll' -Recurse | Copy-Item -Destination (Split-Path $env:GODOT_CONSOLE_PATH) -Force
 $labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
 foreach ($pair in 0..6) {
     $orders=@('base-en draft-en draft-ja base-ja','draft-en base-ja base-en draft-ja','base-ja draft-ja draft-en base-en','draft-ja base-en base-ja draft-en')
@@ -114,83 +42,32 @@ foreach ($pair in 0..6) {
         }
         $hashBefore=(Get-FileHash "$dir/profile.json").Hash
         $start = [Diagnostics.ProcessStartInfo]::new()
-        $start.FileName = Join-Path $active 'DWM.exe'
+        $start.FileName = $env:GODOT_CONSOLE_PATH
         $start.WorkingDirectory = $active
         $start.UseShellExecute = $false
-        foreach ($arg in '--windowed','--rendering-method','gl_compatibility','--audio-driver','Dummy','--accessibility','always','--log-file',"$player/godot.log") { $start.ArgumentList.Add($arg) }
+        foreach ($arg in '--main-pack',"$active/DWM.pck",'--script',$probe,'--windowed','--rendering-method','gl_compatibility','--audio-driver','Dummy','--accessibility','always','--log-file',"$player/godot.log") { $start.ArgumentList.Add($arg) }
         $start.Environment['APPDATA'] = "$player/appdata"
         $start.Environment['LOCALAPPDATA'] = "$player/local"
-        $clock = [Diagnostics.Stopwatch]::StartNew()
+
+        $start.Environment['TEST_LOCALE'] = $locale
         $child = [Diagnostics.Process]::Start($start)
-        $observed = 0
         try {
-            do {
-                $child.Refresh()
-                if ($child.HasExited) {throw 'Player exited during startup'}
-                if ($child.MainWindowHandle -ne [IntPtr]::Zero) {break}
-                Start-Sleep -Milliseconds 25
-            } while ($clock.Elapsed.TotalSeconds -lt 45)
-            $window=[Windows.Automation.AutomationElement]::FromHandle($child.MainWindowHandle)
-            $shell=New-Object -ComObject WScript.Shell
-            if (-not $shell.AppActivate($child.Id)) { throw 'Failed to focus the game' }
-            $entry=Wait-For @('Gallery',$l.menu) $true
-            Start-Sleep -Milliseconds 6000
-            $timer=[Diagnostics.Stopwatch]::StartNew()
-            Activate $entry
-            $art=Wait-For @($l.art) $true
-            $open=$timer.Elapsed.TotalMilliseconds
-            $null=Wait-For @($l.records) $true
-            $timer.Restart()
-            Activate $art
-            $null=Wait-For @($l.artEmpty)
-            $artMs=$timer.Elapsed.TotalMilliseconds
-            $dialogue=Wait-For @($l.dialogue) $true
-            $timer.Restart()
-            Activate $dialogue
-            $null=Wait-For @($l.dialogueEmpty)
-            $dialogueMs=$timer.Elapsed.TotalMilliseconds
-            $back=Wait-For @($l.back) $true
-            $focused=[Windows.Automation.AutomationElement]::FocusedElement
-            $focusName=([string]$focused.Current.Name).TrimEnd()
-            $timer.Restart()
-            Press-Enter
-            # Title's Gallery button remains present while hosted. Return disappearing
-            # confirms that the keystroke actually closed the destination.
-            $limit=[Diagnostics.Stopwatch]::StartNew()
-            while ($null -ne (Find-Action @($l.back))) {
-                if ($limit.Elapsed.TotalSeconds -gt 8) {throw "Enter did not return from Dialogue; focused: $focusName"}
-                Start-Sleep -Milliseconds 20
+            if (-not $child.WaitForExit(90000)) { $child.Kill($true); throw 'Gallery run timed out' }
+            $log = Get-Content "$player/godot.log"
+            $result = @($log | Where-Object { $_ -match '^GALLERY ' })
+            if ($child.ExitCode -ne 0 -or $result.Count -ne 1 -or ($log -match 'SCRIPT ERROR:|^ERROR:')) {
+                $log | Select-Object -Last 35
+                throw "Gallery run failed for $condition"
             }
-            $returnMs=$timer.Elapsed.TotalMilliseconds
-            $timer.Restart()
-            Press-Enter
-            $null=Wait-For @($l.dialogueEmpty)
-            $reopenMs=$timer.Elapsed.TotalMilliseconds
-            $cycles=@()
-            foreach ($iteration in 0..5) {
-                Press-Enter
-                $limit.Restart()
-                while ($null -ne (Find-Action @($l.back))) {
-                    if ($limit.Elapsed.TotalSeconds -gt 8) {throw 'Failed to return to title on repeat'}
-                    Start-Sleep -Milliseconds 5
-                }
-                $timer.Restart()
-                Press-Enter
-                $null=Wait-For @($l.dialogueEmpty)
-                $cycles+=@($timer.Elapsed.TotalMilliseconds)
-                $repeatFocus=([string][Windows.Automation.AutomationElement]::FocusedElement.Current.Name).TrimEnd()
-                if ($repeatFocus -cne $l.back) {throw "Wrong focus on repeat: $repeatFocus"}
-            }
-            if (-not $child.CloseMainWindow() -or -not $child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Normal shutdown failed' }
-            if ($hashBefore -ne (Get-FileHash "$dir/profile.json").Hash) {throw "Profile changed"}
             foreach ($f in 'saves/slot_1.json','desktop-issuer-root.json') {
                 if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) {throw "Modified $f"}
             }
-            Write-Output ('GALLERY ' + (@{pair=$pair;build=$version;cycles=$cycles;locale=$locale;open=$open;artwork=$artMs;dialogue=$dialogueMs;back=$returnMs;reopen=$reopenMs;focus=$focusName;profile=$hashBefore} | ConvertTo-Json -Compress))
-        } finally {
-            if (-not $child.HasExited) { $child.Kill($true); $child.WaitForExit() }
-            $child.Dispose()
-        }
+            if ($hashBefore -ne (Get-FileHash "$dir/profile.json").Hash) {throw 'Profile changed'}
+            $r=$result[0].Substring(8) | ConvertFrom-Json -AsHashtable
+            $r['pair']=$pair
+            $r['build']=$version
+            Write-Output ('RETURN ' + ($r | ConvertTo-Json -Depth 6 -Compress))
+        } finally { $child.Dispose() }
         Move-Item $player (Join-Path $work "player-$pair-$condition")
         Move-Item $active (Join-Path $work $version)
     }
