@@ -1,0 +1,32 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-first-drawer-6nhV/checks/profile/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_backup_panel_resize.gd
+[0m* test_right_information_status_and_actions_use_added_width_without_moving_drawers
+* test_resize_preserves_selection_pending_token_focus_and_control_identity
+* test_title_login_uses_available_host_width_and_centers_its_own_body
+[1m3/3 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 3
+Passing Tests         3
+Asserts              48
+Time              0.69s
+
+
+[32m---- All tests passed! ----
+[0m

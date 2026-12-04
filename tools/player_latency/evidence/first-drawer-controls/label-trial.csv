@@ -1,0 +1,13 @@
+day,opening,phase,combined_ms,prototype_ms,within_pair_delta_ms,faster_pairs,pairs
+1,first,dispatch,27.718,31.061,4.489,2,6
+1,first,after_dispatch,25.308,25.33,1.559,2,6
+1,first,click_to_draw,52.386,60.505,8.625,2,6
+1,reopen,dispatch,20.401,19.662,-1.692,4,6
+1,reopen,after_dispatch,21.195,22.438,0.844,3,6
+1,reopen,click_to_draw,41.063,42.532,1.779,2,6
+7,first,dispatch,40.077,31.158,-9.883,5,6
+7,first,after_dispatch,30.504,25.294,-2.691,5,6
+7,first,click_to_draw,70.581,54.874,-13.665,5,6
+7,reopen,dispatch,22.055,20.774,-2.214,4,6
+7,reopen,after_dispatch,25.336,24.026,-1.668,4,6
+7,reopen,click_to_draw,48.878,47.977,-3.237,5,6

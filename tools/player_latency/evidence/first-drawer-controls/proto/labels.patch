@@ -1,0 +1,34 @@
+diff --git a/scripts/ui/BackupApp.gd b/scripts/ui/BackupApp.gd
+index 54b3a06..124f9df 100644
+--- a/scripts/ui/BackupApp.gd
++++ b/scripts/ui/BackupApp.gd
+@@ -425,10 +425,12 @@ func _apply_presentation(candidate: Dictionary, refresh_content: bool = true) ->
+ 	_font_style = candidate.font_style
+ 	theme = candidate.theme
+ 	_pending_presentation = false
++	var label_size := TYPOGRAPHY.font_size(_locale, _percent, 20, _font_style)
+ 	for drawer in drawer_buttons.values():
+ 		drawer.theme = theme
+ 		for label in [drawer.identity_label, drawer.state_label]:
+-			label.add_theme_font_size_override("font_size", TYPOGRAPHY.font_size(_locale, _percent, 20, _font_style))
++			if not label.has_theme_font_size_override("font_size") or label.get_theme_font_size("font_size") != label_size:
++				label.add_theme_font_size_override("font_size", label_size)
+ 	_info_text.add_theme_color_override("font_color", theme.get_color("paper_ink", "Backup"))
+ 	status_label.add_theme_color_override("font_color", theme.get_color("paper_ink", "Backup"))
+ 	_body.queue_redraw()
+diff --git a/scripts/ui/backup/BackupDrawer.gd b/scripts/ui/backup/BackupDrawer.gd
+index 1aa166b..33dd398 100644
+--- a/scripts/ui/backup/BackupDrawer.gd
++++ b/scripts/ui/backup/BackupDrawer.gd
+@@ -40,8 +40,10 @@ func present(identity: String, state: String, is_unavailable: bool) -> void:
+ 	identity_label.text = identity
+ 	state_label.text = state
+ 	unavailable = is_unavailable
++	var ink := get_theme_color("paper_ink", "Backup")
+ 	for label in [identity_label, state_label]:
+-		label.add_theme_color_override("font_color", get_theme_color("paper_ink", "Backup"))
++		if not label.has_theme_color_override("font_color") or label.get_theme_color("font_color") != ink:
++			label.add_theme_color_override("font_color", ink)
+ 	accessibility_name = identity + ", " + state
+ 	_queue_label_layout()
+ 	queue_redraw()

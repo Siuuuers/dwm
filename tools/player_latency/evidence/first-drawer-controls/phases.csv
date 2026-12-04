@@ -1,0 +1,13 @@
+day,opening,phase,baseline_ms,baseline_repeat_ms,combined_ms,combined_minus_base_paired_ms,repeat_minus_base_paired_ms,combined_faster_than_base,combined_faster_than_repeat,pairs
+1,first,dispatch,34.525,34.739,31.0,-0.067,5.496,3,5,6
+1,first,after_dispatch,25.361,29.575,29.432,4.468,4.188,1,4,6
+1,first,click_to_draw,59.316,66.212,63.311,2.822,11.013,3,4,6
+1,reopen,dispatch,22.296,23.457,21.26,-1.602,1.305,4,5,6
+1,reopen,after_dispatch,21.996,26.233,21.429,-0.242,3.627,3,5,6
+1,reopen,click_to_draw,44.602,49.574,42.041,-0.917,4.55,3,5,6
+7,first,dispatch,31.478,30.745,31.979,1.918,0.486,2,4,6
+7,first,after_dispatch,29.023,26.732,28.396,0.084,-1.568,3,2,6
+7,first,click_to_draw,61.359,59.207,62.161,0.31,-1.986,3,2,6
+7,reopen,dispatch,24.291,24.169,20.936,-2.782,-0.06,5,5,6
+7,reopen,after_dispatch,21.767,21.956,20.959,-1.139,0.905,4,5,6
+7,reopen,click_to_draw,45.848,45.925,40.849,-4.999,0.078,4,5,6
