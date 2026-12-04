@@ -1,0 +1,7 @@
+rev,edge,clicks,cell_draws_total,cell_draws_median,cell_presents_total,cell_presents_median,frame_time_median_ms
+base,press,120,31232,256.0,31232,256.0,53.556
+base,release,120,30208,256.0,0,0.0,32.808
+parent,press,120,31232,256.0,31232,256.0,55.031
+parent,release,120,118,1.0,0,0.0,29.983
+draft,press,120,1019,2.0,31232,256.0,46.987
+draft,release,120,118,1.0,0,0.0,29.056
