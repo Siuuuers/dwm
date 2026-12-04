@@ -4,12 +4,23 @@ Add-Type -AssemblyName UIAutomationTypes
 $fixture=(Resolve-Path 'tests/manual/issuer-title-profile').Path
 $probe=(Resolve-Path 'tests/manual/reopen-history/history.gd').Path
 $work=Join-Path $env:RUNNER_TEMP 'matched-player'
+foreach ($locale in 'en','dual') {
+$reference=@{}
 foreach ($version in 'base','draft') {
     $active=Join-Path $work $version
-    $player=Join-Path $work "uia-$version"
+    $player=Join-Path $work "uia-$locale-$version"
     $data="$player/appdata/Godot/app_userdata/DWM"
     New-Item -ItemType Directory -Force -Path $data,"$player/local" | Out-Null
     Copy-Item "$fixture/*" $data -Recurse -Exclude '*.ja'
+    if ($locale -eq 'dual') {
+        foreach ($name in 'profile.json','profile.json.bak') {
+            $profile=Get-Content -Raw "$data/$name" | ConvertFrom-Json -AsHashtable
+            $profile.preferences.language.primary_locale_id='ja'
+            $profile.preferences.language.secondary_locale_id='en'
+            $profile.preferences.language.dual_enabled=$true
+            $profile | ConvertTo-Json -Depth 64 -Compress | Set-Content -Encoding utf8NoBOM "$data/$name"
+        }
+    }
     $start=[Diagnostics.ProcessStartInfo]::new()
     $start.FileName=$env:GODOT_CONSOLE_PATH
     $start.WorkingDirectory=$active
@@ -46,11 +57,11 @@ foreach ($version in 'base','draft') {
                 }
             }
             $matches=@(foreach ($row in $info.rows) {if ($values.Contains(([string]$row[2]).Trim())) {$row[0]}})
-            Write-Output ("ACCESS " + (@{version=$version; trial=$trial; rows=$matches; count=$matches.Count; close=$actions.Count} |ConvertTo-Json -Depth 5 -Compress))
+            Write-Output ("ACCESS " + (@{version=$version; locale=$locale; position=$info.position; trial=$trial; rows=$matches; count=$matches.Count; close=$actions.Count} |ConvertTo-Json -Depth 5 -Compress))
             if ($actions.Count -ne 1) {throw "Expected one visible Close action for $version $trial"}
             if ($matches.Count -eq 0) {throw "No caption text was available through UI Automation"}
-            if ($version -eq 'base' -and $trial -eq 0) {$reference=$matches -join '|'}
-            if (($matches -join '|') -ne $reference) {throw 'Native caption names changed'}
+            if ($version -eq 'base' -and $trial -lt 2) {$reference[$info.position]=$matches -join '|'}
+            if (($matches -join '|') -ne $reference[$info.position]) {throw 'Native caption names changed'}
             $actions[0].Invoke()
         }
         if (!$child.WaitForExit(30000) -or $child.ExitCode -ne 0) {throw "UIA Close failed on $version"}
@@ -59,4 +70,6 @@ foreach ($version in 'base','draft') {
         if (!$child.HasExited) { $child.Kill($true) }
         $child.Dispose()
     }
+}
+if ($reference.top -eq $reference.bottom) {throw 'Scroll did not expose a different set of captions'}
 }
