@@ -1,0 +1,244 @@
+WorkerThreadPool: 5 threads, 1 max low-priority.
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Unrecognized output string "misc2" in mapping:
+030000008a2e0000dd10000011010000,Hand Held Legend GC Ultimate,a:b0,b:b2,back:b17,dpdown:b5,dpleft:b6,dpright:b7,dpup:b4,guide:b18,leftshoulder:b10,leftstick:b8,lefttrigger:a3,leftx:a0,lefty:a1,misc1:b19,misc2:b24,paddle1:b13,paddle2:b12,rightshoulder:b11,rightstick:b9,righttrigger:a4,rightx:a2,righty:a5,start:b16,x:b1,y:b3,platform:Linux,
+Unrecognized output string "misc2" in mapping:
+030000000d0f0000ab01000011010000,Horipad Steam,a:b0,b:b1,back:b10,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b12,leftshoulder:b6,leftstick:b13,lefttrigger:a5,leftx:a0,lefty:a1,misc2:b2,paddle1:b19,paddle2:b18,paddle3:b15,paddle4:b5,rightshoulder:b7,rightstick:b14,righttrigger:a4,rightx:a2,righty:a3,start:b11,x:b3,y:b4,platform:Linux,
+Unrecognized output string "misc2" in mapping:
+050000000d0f00009601000091000000,Horipad Steam,a:b0,b:b1,back:b10,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b12,leftshoulder:b6,leftstick:b13,lefttrigger:a5,leftx:a0,lefty:a1,misc2:b2,paddle1:b19,paddle2:b18,paddle3:b15,paddle4:b5,rightshoulder:b7,rightstick:b14,righttrigger:a4,rightx:a2,righty:a3,start:b11,x:b3,y:b4,platform:Linux,
+Unrecognized output string "misc2" in mapping:
+030000007e0500006920000011010000,Nintendo Switch 2 Pro Controller,a:b0,b:b1,back:b14,dpdown:b8,dpleft:b10,dpright:b9,dpup:b11,guide:b16,leftshoulder:b12,leftstick:b15,lefttrigger:b13,leftx:a0,lefty:a1~,misc1:b17,misc2:b20,paddle1:b18,paddle2:b19,rightshoulder:b4,rightstick:b7,righttrigger:b5,rightx:a2,righty:a3~,start:b6,x:b2,y:b3,platform:Linux,
+SDL: Init OK!
+Xshape 1.1 detected.
+Xinerama 1.1 detected.
+Xrandr 1.6 detected.
+Xrender 0.11 detected.
+Xinput 2.2 detected.
+XInput: Refreshing devices.
+XInput: No touch devices found.
+Detecting GPUs, set DRI_PRIME in the environment to override GPU detection logic.
+libspeechd.so.2: cannot open shared object file: No such file or directory
+Text-to-Speech: Cannot load Speech Dispatcher library!
+Only one GPU found, using default.
+Accessibility: window 0 adapter created.
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+XcursorGetTheme could not get cursor theme
+Failed loading custom cursor: crossed_circle
+DBus 1.16.2 detected.
+Using "default" pen tablet driver...
+Shader 'CanvasSdfShaderGLES3' SHA256: e1fc4015d45db07fce0346b99c312728ab006030520ec796da1461e1428345c5
+Shader 'SkeletonShaderGLES3' SHA256: e42116215ed2a92dea7085176e3b3f1089edcb71a3405ab67073ce8e77114587
+Shader 'ParticlesShaderGLES3' SHA256: ffb4401639aafac71f9f113685cb6db157587dac2f1a352495327188f37419b2
+Shader 'ParticlesCopyShaderGLES3' SHA256: 9899e9a2ef961a3d8b457619edf04eca325601701531cee383193a6c83ec1a13
+Shader 'CopyShaderGLES3' SHA256: e360dbabe48fbad4409fd02e3794a652b8c7d7778b2d408785702371b1c962c6
+Shader 'CubemapFilterShaderGLES3' SHA256: 017276394727d66a84d83b8b9d67287226d828c938b0adde3d2f699f78cf1582
+Shader 'GlowShaderGLES3' SHA256: 427cfd9bd0cc4045ecaa4bc4f23055a2a40660411d8e1663897a7c2cd3c80665
+Shader 'PostShaderGLES3' SHA256: a31034a68aa96e1495d69b387fe1f9198e7da7c39aaca2ae4881120445f14d7a
+Shader 'FeedShaderGLES3' SHA256: 9c5f15371d9ed62661ff3bb3ecc28f82cb15be9a4be89518b1f6fd8d372fbe4b
+Shader 'CanvasShaderGLES3' SHA256: 16f1396f2f5ac39d277138cd33a6d284e2d97309f2a547816c220d0ef0318826
+Shader 'CanvasOcclusionShaderGLES3' SHA256: 6baa8caaecef40c331cf27f156879d8ca7d8bf94ec84f8168903490f61264d2d
+Shader 'SceneShaderGLES3' SHA256: 6d63bbf4b53e4a6a75547f4788484cc8b6c054bccd3c1331ef7b8b504184effa
+Shader 'SkyShaderGLES3' SHA256: 9ed6b1ef29b56a1ac888c4de409d9caf637e7cb9b41ab33a7c5391c352788c40
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 2475187701
+EDITOR API HASH: 3867286884
+Loading resource: /dev/shm/dwm-challenge-first-ZPsn/verbose/save.gd
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://addons/dialogic/Resources/CharacterResourceLoader.gd
+Loading resource: res://addons/dialogic/Resources/TimelineResourceLoader.gd
+Loading resource: res://addons/dialogic/Resources/CharacterResourceSaver.gd
+Loading resource: res://addons/dialogic/Resources/TimelineResourceSaver.gd
+Loading resource: res://autoload/StartupLoader.gd
+Loaded system CA certificates
+Loading resource: res://autoload/ApplicationBootstrap.gd
+Loading resource: res://autoload/ProfileManager.gd
+Loading resource: res://autoload/SaveManager.gd
+Loading resource: res://autoload/LocalizationManager.gd
+Loading resource: res://autoload/AudioManager.gd
+Loading resource: res://autoload/SystemTtsCoordinator.gd
+Loading resource: res://scripts/accessibility/SystemTtsPort.gd
+Loading resource: res://scripts/audio/SystemTtsDuckPort.gd
+Loading resource: res://autoload/WindowModeManager.gd
+Loading resource: res://autoload/InputManager.gd
+Loading resource: res://autoload/AccessibilityManager.gd
+Loading resource: res://scenes/startup/StartupScene.tscn
+Loading resource: res://scenes/startup/StartupPrompt.gd
+Loading resource: res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2
+Loading resource: res://.godot/imported/source-sans-3-regular.ttf.woff2-e8d731430889c54e3a411177ddbdd371.fontdata
+Loading resource: res://scenes/menu/MenuScene.tscn
+Loading resource: res://scripts/ui/MenuScene.gd
+Loading resource: res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.otf.woff2
+Loading resource: res://.godot/imported/fusion-pixel-10px-proportional-latin.otf.woff2-dce07e1b2f0f935a54bc3c5ba2b42898.fontdata
+Loading resource: res://scripts/ui/LocalizedBinding.gd
+Loading resource: res://scripts/ui/LocalePresentationRoot.gd
+Loading resource: res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-latin.otf.woff2
+Loading resource: res://.godot/imported/fusion-pixel-8px-proportional-latin.otf.woff2-737dffb47bbecad9bc87e5867ee5bd9a.fontdata
+Loading resource: res://audio/bgm/menu_theme.nsf
+Loading resource: res://scenes/narrative/SceneHost.tscn
+Loading resource: res://scripts/ui/SceneHost.gd
+Loading resource: res://scripts/ui/witnessed/SceneTransitionOverlay.gdshader
+Loading resource: res://scenes/apps/BackupApp.tscn
+Loading resource: res://scenes/shared/AppWindowBase.tscn
+Loading resource: res://scripts/ui/AppWindowBase.gd
+Loading resource: res://scripts/ui/BackupApp.gd
+Loading resource: res://scripts/application/backup/BackupPresentationPort.gd
+Loading resource: res://scenes/menu/GalleryScene.tscn
+Loading resource: res://scripts/ui/GalleryScene.gd
+Loading resource: res://scripts/ui/gallery/GalleryCanvas.gd
+Loading resource: res://scripts/ui/gallery/GalleryReplayButton.gd
+Loading resource: res://scripts/ui/gallery/GalleryRecordIndex.gd
+Loading resource: res://scenes/menu/Setting.tscn
+Loading resource: res://scripts/ui/Setting.gd
+Loading resource: res://scenes/shared/SettingsContent.tscn
+Loading resource: res://scripts/ui/SettingsContent.gd
+Loading resource: res://scenes/ui/witnessed/WitnessedTransportRecovery.tscn
+Loading resource: res://scripts/ui/witnessed/WitnessedTransportRecovery.gd
+Loading resource: res://autoload/DialogicBridge.gd
+Loading resource: res://dialogic/styles/witnessed_caption_style.tres
+Loading resource: res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn
+Loading resource: res://scripts/ui/witnessed/WitnessedCaptionLayer.gd
+Loading resource: res://scripts/ui/witnessed/WitnessedAccessibleCaption.gd
+Loading resource: res://scripts/ui/witnessed/WitnessedAcceptInput.gd
+Loading resource: res://scripts/ui/witnessed/WitnessedSkipController.gd
+Loading resource: res://scripts/ui/witnessed/WitnessedAutoController.gd
+Loading resource: res://scripts/ui/witnessed/WitnessedSourceCanvas.gd
+Loading resource: res://scripts/ui/witnessed/WitnessedAccessibleReviewCaption.gd
+Loading resource: res://scripts/ui/witnessed/WitnessedAccessibleContinue.gd
+Loading resource: res://scenes/ui/witnessed/WitnessedArtLayer.tscn
+Loading resource: res://scripts/ui/witnessed/WitnessedArtLayer.gd
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.gd
+Loading resource: res://autoload/GameState.gd
+Loading resource: res://autoload/EffectResolver.gd
+Loading resource: res://autoload/SceneRouter.gd
+Loading resource: res://scenes/overlay/PauseSurface.tscn
+Loading resource: res://scripts/ui/pause/PauseSurface.gd
+Loading resource: res://scenes/apps/SettingsApp.tscn
+Loading resource: res://scripts/ui/SettingsApp.gd
+Loading resource: res://scripts/application/contact/ContactCommandPort.gd
+Loading resource: res://scripts/application/run/CausalDayAdvanceIdentityPort.gd
+Loading resource: res://scripts/application/run/DatingPresentationPort.gd
+Loading resource: res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd
+Loading resource: res://scripts/domain/desktop/DesktopAppHostState.gd
+Loading resource: res://scripts/application/restore/RunRestoreParticipant.gd
+Loading resource: res://scripts/application/restore/ProfileRestoreParticipant.gd
+Loading resource: res://scripts/application/restore/LocalizationRestoreParticipant.gd
+Loading resource: res://scripts/application/restore/AudioRestoreParticipant.gd
+Loading resource: res://scripts/application/restore/RouteRestoreParticipant.gd
+Loading resource: res://scripts/application/restore/NarrativeRestoreParticipant.gd
+Loading resource: res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd
+Loading resource: res://scripts/application/restore/DesktopBoardRestoreParticipant.gd
+Loading resource: res://scripts/infrastructure/save/DesktopPublicationLedger.gd
+Loading resource: res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd
+Loading resource: res://scripts/data/DataCatalog.gd
+Loading resource: res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd
+Loading resource: res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd
+Loading resource: res://scripts/application/narrative/SceneEventCommandPort.gd
+Loading resource: res://addons/dialogic/Modules/Background/index.gd
+Loading resource: res://addons/dialogic/Modules/StyleEditor/index.gd
+Loading resource: res://addons/dialogic/Modules/HighlightPortrait/index.gd
+Loading resource: res://addons/dialogic/Modules/WaitInput/index.gd
+Loading resource: res://addons/dialogic/Modules/Clear/index.gd
+Loading resource: res://addons/dialogic/Modules/Audio/index.gd
+Loading resource: res://addons/dialogic/Modules/Signal/index.gd
+Loading resource: res://addons/dialogic/Modules/Text/index.gd
+Loading resource: res://addons/dialogic/Modules/End/index.gd
+Loading resource: res://addons/dialogic/Modules/Glossary/index.gd
+Loading resource: res://addons/dialogic/Modules/Settings/index.gd
+Loading resource: res://addons/dialogic/Modules/Save/index.gd
+Loading resource: res://addons/dialogic/Modules/History/index.gd
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/index.gd
+Loading resource: res://addons/dialogic/Modules/TextInput/index.gd
+Loading resource: res://addons/dialogic/Modules/Jump/index.gd
+Loading resource: res://addons/dialogic/Modules/Comment/index.gd
+Loading resource: res://addons/dialogic/Modules/Voice/index.gd
+Loading resource: res://addons/dialogic/Modules/Variable/index.gd
+Loading resource: res://addons/dialogic/Modules/Condition/index.gd
+Loading resource: res://addons/dialogic/Modules/LayeredPortrait/index.gd
+Loading resource: res://addons/dialogic/Modules/Style/index.gd
+Loading resource: res://addons/dialogic/Modules/Call/index.gd
+Loading resource: res://addons/dialogic/Modules/Core/index.gd
+Loading resource: res://addons/dialogic/Modules/Choice/index.gd
+Loading resource: res://addons/dialogic/Modules/Character/index.gd
+Loading resource: res://addons/dialogic/Modules/Wait/index.gd
+Loading resource: res://addons/dialogic/Modules/Background/DefaultBackgroundScene/default_background.tscn
+Loading resource: res://addons/dialogic/Modules/Background/DefaultBackgroundScene/default_background.gd
+Loading resource: res://addons/dialogic/Modules/Character/default_portrait.tscn
+Loading resource: res://addons/dialogic/Modules/Character/default_portrait.gd
+Loading resource: res://addons/dialogic/Modules/Background/event_background.gd
+Loading resource: res://addons/dialogic/Modules/WaitInput/event_wait_input.gd
+Loading resource: res://addons/dialogic/Modules/Clear/event_clear.gd
+Loading resource: res://addons/dialogic/Modules/Audio/event_audio.gd
+Loading resource: res://addons/dialogic/Modules/Settings/event_setting.gd
+Loading resource: res://addons/dialogic/Modules/Save/event_save.gd
+Loading resource: res://addons/dialogic/Modules/History/event_history.gd
+Loading resource: res://addons/dialogic/Modules/TextInput/event_text_input.gd
+Loading resource: res://addons/dialogic/Modules/Condition/event_condition.gd
+Loading resource: res://addons/dialogic/Modules/Style/event_style.gd
+Loading resource: res://addons/dialogic/Modules/Call/event_call.gd
+Loading resource: res://scenes/desktop/ComputerDesktop.tscn
+Loading resource: res://scripts/ui/ComputerDesktop.gd
+Loading resource: res://audio/bgm/story_theme.nsf
+Loading resource: res://dialogic/timelines/authored_week/Day7.dtl
+load_threaded_get_status(): No threaded load for resource path 'res://dialogic/styles/witnessed_caption_style.tres' has been initiated or its result has already been collected.
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.gd
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn
+load_threaded_get_status(): No threaded load for resource path 'res://scenes/ui/witnessed/WitnessedArtLayer.tscn' has been initiated or its result has already been collected.
+load_threaded_get_status(): No threaded load for resource path 'res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn' has been initiated or its result has already been collected.
+load_threaded_get_status(): No threaded load for resource path 'res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn' has been initiated or its result has already been collected.
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/choice_panel_normal.tres
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/choice_panel_hover.tres
+Loading resource: res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/choice_panel_focus.tres
+Loading resource: res://scripts/ui/witnessed/WitnessedSpeechStatus.gd
+Loading resource: res://assets/ui/contacts/fonts/dejavu-sans-fallback.ttf
+Loading resource: res://.godot/imported/dejavu-sans-fallback.ttf-c51234428741131b8d18b33a3f03f1ce.fontdata
+Loading resource: res://dialogic/timelines/authored_week/Day7.dtl
+Loading resource: res://art/pictures/picture1.png
+Loading resource: res://.godot/imported/picture1.png-2ddb889bec178901e763ed9258db448e.ctex
+Loading resource: res://art/pictures/picture3.png
+Loading resource: res://.godot/imported/picture3.png-6a007775947ea0be591c93c127b4d04d.ctex
+Loading resource: res://scripts/application/contact/ContactsPresentationPort.gd
+Loading resource: res://scripts/application/minesweeper/MinesweeperPanelPort.gd
+Loading resource: res://scripts/ui/SceneChallengePanel.gd
+Loading resource: res://scripts/application/shop/ShopPresentationPort.gd
+COMPUTER {"detail":{"actions":["reveal"],"board":"35be95586d9cb79fa2226a64224671a0a5acc4e5ee5cda9555733a1585952392","cells":64,"flag":"Flag: Reveal","focused_cell":0,"home":"Home","host":"canonical_solo","phase":"never_started","revision":0,"rules":"Rules","screen":"961c037706a3f112a67dd60dc8ecad79768d33a01293ef879c92dfa3aefd168c"},"dispatch":69346,"draw":101676,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":0}
+Loading resource: res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd
+RULES {"dispatch":17814,"draw":44342,"return_name":"Return","rows":["Reveal opens a covered cell.","Flag marks or unmarks a covered cell.","Reveal on an open number may Chord when adjacent Flags match.","Drag moves the worksheet without acting."],"screen":"c7057572a26d45c8d051834a8b0dd0c0f1f4c1416439b59494b30d63109089c3","trial":0}
+COMPUTER {"detail":{"actions":["reveal"],"board":"35be95586d9cb79fa2226a64224671a0a5acc4e5ee5cda9555733a1585952392","cells":64,"flag":"Flag: Reveal","focused_cell":0,"home":"Home","host":"canonical_solo","phase":"never_started","revision":0,"rules":"Rules","screen":"961c037706a3f112a67dd60dc8ecad79768d33a01293ef879c92dfa3aefd168c"},"dispatch":27455,"draw":50029,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":1}
+RULES {"dispatch":3224,"draw":31840,"return_name":"Return","rows":["Reveal opens a covered cell.","Flag marks or unmarks a covered cell.","Reveal on an open number may Chord when adjacent Flags match.","Drag moves the worksheet without acting."],"screen":"c7057572a26d45c8d051834a8b0dd0c0f1f4c1416439b59494b30d63109089c3","trial":1}
+COMPUTER {"detail":{"actions":["reveal"],"board":"35be95586d9cb79fa2226a64224671a0a5acc4e5ee5cda9555733a1585952392","cells":64,"flag":"Flag: Reveal","focused_cell":0,"home":"Home","host":"canonical_solo","phase":"never_started","revision":0,"rules":"Rules","screen":"961c037706a3f112a67dd60dc8ecad79768d33a01293ef879c92dfa3aefd168c"},"dispatch":24711,"draw":45369,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":2}
+RULES {"dispatch":2833,"draw":29101,"return_name":"Return","rows":["Reveal opens a covered cell.","Flag marks or unmarks a covered cell.","Reveal on an open number may Chord when adjacent Flags match.","Drag moves the worksheet without acting."],"screen":"c7057572a26d45c8d051834a8b0dd0c0f1f4c1416439b59494b30d63109089c3","trial":2}
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Accessibility: window 0 adapter destroyed.
+Orphan StringName: MainLoop (static: 0, total: 2)
+Orphan StringName: ResourceLoader (static: 0, total: 2)
+Orphan StringName: AudioServer (static: 0, total: 2)
+Orphan StringName: VGMStream (static: 0, total: 2)
+Orphan StringName: AudioStreamPlaybackResampled (static: 0, total: 2)
+Orphan StringName: Resource (static: 1, total: 3)
+Orphan StringName: AudioStream (static: 0, total: 2)
+Orphan StringName: OS (static: 0, total: 2)
+Orphan StringName: Viewport (static: 0, total: 2)
+Orphan StringName: FileAccess (static: 0, total: 2)
+Orphan StringName: VGMStreamPlayback (static: 0, total: 2)
+Orphan StringName: AudioStreamPlayback (static: 0, total: 2)
+Orphan StringName: SceneTree (static: 0, total: 2)
+Orphan StringName: Node (static: 5, total: 7)
+Orphan StringName: ProjectSettings (static: 0, total: 2)
+Orphan StringName: RefCounted (static: 1, total: 3)
+Orphan StringName: Engine (static: 0, total: 2)
+Orphan StringName: Object (static: 1, total: 3)
+Orphan StringName: ResourceFormatLoaderVGM (static: 0, total: 2)
+Orphan StringName: ResourceFormatLoader (static: 0, total: 2)
+Orphan StringName: Window (static: 0, total: 2)
+Orphan StringName: ClassDB (static: 0, total: 2)
+StringName: 22 unclaimed string names at exit.
+Verified original manual slot bytes

@@ -1,0 +1,5 @@
+build,condition,panel_ready,processes,caption_to_click_ms,click_to_board_ms,caption_to_board_ms,rules_ms
+base,immediate,0,4,120.805,132.168,252.972,27.404
+base,settled,4,4,329.512,82.381,414.154,37.698
+candidate,immediate,0,4,125.974,155.281,280.685,61.488
+candidate,settled,4,4,367.942,87.737,472.098,47.922

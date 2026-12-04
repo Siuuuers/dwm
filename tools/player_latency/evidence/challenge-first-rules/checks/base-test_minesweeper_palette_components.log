@@ -1,0 +1,158 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-challenge-first-ZPsn/checks/data-yau9/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_minesweeper_palette_components.gd
+[0m* test_accessibility_tuple_reaches_existing_new_and_ephemeral_components
+[33m    194 Orphans[0m
+[33m        * [@Button@55:<Button#198306695597>(MinesweeperActionButton.gd)]
+        * [@Button@59:<Button#198910675457>(MinesweeperActionButton.gd)]
+        * [@Button@57:<Button#198608685578>(MinesweeperActionButton.gd)]
+        * [@Button@56:<Button#198457690643>(MinesweeperActionButton.gd)]
+        * [@Button@58:<Button#198759680540>(MinesweeperActionButton.gd)]
+        * [@Button@85:<Button#202282895919>(MinesweeperActionButton.gd)]
+        * [@Button@87:<Button#202584885821>(MinesweeperActionButton.gd)]
+        * [@Button@602:<Button#240501393999>(MinesweeperActionButton.gd)]
+        * [@Button@86:<Button#202433890906>(MinesweeperActionButton.gd)]
+        * [VerticalRail:<Control#227297726374>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#227331280808>(MinesweeperScrollRail.gd)]
+        * [@Button@599:<Button#239830306736>(MinesweeperActionButton.gd)]
+        * [@Button@648:<Button#256355864525>(MinesweeperActionButton.gd)]
+        * [@Button@605:<Button#240954380252>(MinesweeperActionButton.gd)]
+        * [@Button@606:<Button#241105375205>(MinesweeperActionButton.gd)]
+        * [@Control@607:<Control#242195894254>(MinesweeperInformationSheet.gd)] + 15
+        * [@Button@603:<Button#240652390404>(MinesweeperActionButton.gd)]
+        * [@Button@601:<Button#240132296725>(MinesweeperActionButton.gd)]
+        * [@Button@651:<Button#257026953243>(MinesweeperActionButton.gd)]
+        * [@Button@600:<Button#239981301807>(MinesweeperActionButton.gd)]
+        * [@Button@604:<Button#240803385392>(MinesweeperActionButton.gd)]
+        * [@Button@697:<Button#272898199624>(MinesweeperActionButton.gd)]
+        * [@Button@654:<Button#257479938135>(MinesweeperActionButton.gd)]
+        * [@Button@655:<Button#257630933088>(MinesweeperActionButton.gd)]
+        * [@Control@656:<Control#258721452137>(MinesweeperInformationSheet.gd)] + 15
+        * [@Button@652:<Button#257177948287>(MinesweeperActionButton.gd)]
+        * [@Button@650:<Button#256657854608>(MinesweeperActionButton.gd)]
+        * [@Button@700:<Button#273569288342>(MinesweeperActionButton.gd)]
+        * [@Button@649:<Button#256506859690>(MinesweeperActionButton.gd)]
+        * [@Button@653:<Button#257328943275>(MinesweeperActionButton.gd)]
+        * [@Button@746:<Button#289440534723>(MinesweeperActionButton.gd)]
+        * [@Button@703:<Button#274022273234>(MinesweeperActionButton.gd)]
+        * [@Button@704:<Button#274173268187>(MinesweeperActionButton.gd)]
+        * [@Control@705:<Control#275263787236>(MinesweeperInformationSheet.gd)] + 15
+        * [@Button@701:<Button#273720283386>(MinesweeperActionButton.gd)]
+        * [@Button@699:<Button#273200189707>(MinesweeperActionButton.gd)]
+        * [@Button@749:<Button#290111623441>(MinesweeperActionButton.gd)]
+        * [@Button@698:<Button#273049194789>(MinesweeperActionButton.gd)]
+        * [@Button@702:<Button#273871278374>(MinesweeperActionButton.gd)]
+        * [@Button@795:<Button#305982869822>(MinesweeperActionButton.gd)]
+        * [@Button@752:<Button#290564608333>(MinesweeperActionButton.gd)]
+        * [@Button@753:<Button#290715603286>(MinesweeperActionButton.gd)]
+        * [@Control@754:<Control#291806122335>(MinesweeperInformationSheet.gd)] + 15
+        * [@Button@750:<Button#290262618485>(MinesweeperActionButton.gd)]
+        * [@Button@748:<Button#289742524806>(MinesweeperActionButton.gd)]
+        * [@Button@798:<Button#306653958540>(MinesweeperActionButton.gd)]
+        * [@Button@747:<Button#289591529888>(MinesweeperActionButton.gd)]
+        * [@Button@751:<Button#290413613473>(MinesweeperActionButton.gd)]
+        * [@Button@844:<Button#322525204921>(MinesweeperActionButton.gd)]
+        * [@Button@801:<Button#307106943432>(MinesweeperActionButton.gd)]
+        * [@Button@802:<Button#307257938385>(MinesweeperActionButton.gd)]
+        * [@Control@803:<Control#308348457434>(MinesweeperInformationSheet.gd)] + 15
+        * [@Button@799:<Button#306804953584>(MinesweeperActionButton.gd)]
+        * [@Button@797:<Button#306284859905>(MinesweeperActionButton.gd)]
+        * [@Button@847:<Button#323196293639>(MinesweeperActionButton.gd)]
+        * [@Button@796:<Button#306133864987>(MinesweeperActionButton.gd)]
+        * [@Button@800:<Button#306955948572>(MinesweeperActionButton.gd)]
+        * [@Button@893:<Button#339067540020>(MinesweeperActionButton.gd)]
+        * [@Button@850:<Button#323649278531>(MinesweeperActionButton.gd)]
+        * [@Button@851:<Button#323800273484>(MinesweeperActionButton.gd)]
+        * [@Control@852:<Control#324890792533>(MinesweeperInformationSheet.gd)] + 15
+        * [@Button@848:<Button#323347288683>(MinesweeperActionButton.gd)]
+        * [@Button@846:<Button#322827195004>(MinesweeperActionButton.gd)]
+        * [@Button@896:<Button#339738628738>(MinesweeperActionButton.gd)]
+        * [@Button@845:<Button#322676200086>(MinesweeperActionButton.gd)]
+        * [@Button@849:<Button#323498283671>(MinesweeperActionButton.gd)]
+        * [@Button@899:<Button#340191613630>(MinesweeperActionButton.gd)]
+        * [@Button@900:<Button#340342608583>(MinesweeperActionButton.gd)]
+        * [@Control@901:<Control#341433127632>(MinesweeperInformationSheet.gd)] + 15
+        * [@Button@897:<Button#339889623782>(MinesweeperActionButton.gd)]
+        * [@Button@895:<Button#339369530103>(MinesweeperActionButton.gd)]
+        * [@Button@894:<Button#339218535185>(MinesweeperActionButton.gd)]
+        * [@Button@898:<Button#340040618770>(MinesweeperActionButton.gd)]
+        * [@Control@950:<Control#357975462731>(MinesweeperInformationSheet.gd)] + 15[0m
+* test_palette_only_change_preserves_grid_contact_and_manual_pan
+[33m    16 Orphans[0m
+[33m        * [@Button@2016:<Button#436543163532>(MinesweeperActionButton.gd)]
+        * [@Button@2022:<Button#437667237048>(MinesweeperActionButton.gd)]
+        * [@Button@2023:<Button#437818232001>(MinesweeperActionButton.gd)]
+        * [@Button@2020:<Button#437365247200>(MinesweeperActionButton.gd)]
+        * [@Button@2018:<Button#436845153521>(MinesweeperActionButton.gd)]
+        * [@Button@2017:<Button#436694158579>(MinesweeperActionButton.gd)]
+        * [@Button@2021:<Button#437516242188>(MinesweeperActionButton.gd)]
+        * [@Button@1474:<Button#395321545023>(MinesweeperActionButton.gd)]
+        * [@Button@1504:<Button#399297745329>(MinesweeperActionButton.gd)]
+        * [@Button@1475:<Button#395472540089>(MinesweeperActionButton.gd)]
+        * [@Button@1503:<Button#399146750420>(MinesweeperActionButton.gd)]
+        * [@Button@1502:<Button#398995755567>(MinesweeperActionButton.gd)]
+        * [@Button@2019:<Button#437214253655>(MinesweeperActionButton.gd)]
+        * [@Button@1476:<Button#395623535237>(MinesweeperActionButton.gd)]
+        * [@Button@1473:<Button#395170550422>(MinesweeperActionButton.gd)]
+        * [@Button@1472:<Button#395019555490>(MinesweeperActionButton.gd)][0m
+* test_open_sheet_reconfigures_without_losing_semantic_focus_scroll_or_public_truth
+[33m    23 Orphans[0m
+[33m        * [@Button@2093:<Button#596799132081>(MinesweeperActionButton.gd)]
+        * [@Button@2124:<Button#600926327247>(MinesweeperActionButton.gd)]
+        * [@Button@2096:<Button#597252117036>(MinesweeperActionButton.gd)]
+        * [@Button@2125:<Button#601077322310>(MinesweeperActionButton.gd)]
+        * [@Button@2123:<Button#600775332428>(MinesweeperActionButton.gd)]
+        * [@Button@2097:<Button#597403112078>(MinesweeperActionButton.gd)]
+        * [@Button@2095:<Button#597101122206>(MinesweeperActionButton.gd)]
+        * [@Button@2094:<Button#596950127331>(MinesweeperActionButton.gd)]
+        * [@Control@2613:<Control#627014898442>] + 14[0m
+* test_invalid_component_tuple_leaves_valid_themes_and_cell_identity_intact
+* test_installed_day_reaches_retained_grid_rules_and_new_cells_without_changing_board
+[33m    37 Orphans[0m
+[33m        * [@Button@3812:<Button#1003814390918>(MinesweeperActionButton.gd)]
+        * [@Button@3813:<Button#1003965385864>(MinesweeperActionButton.gd)]
+        * [@Button@3815:<Button#1004485479630>(MinesweeperActionButton.gd)]
+        * [@Button@3817:<Button#1004787469553>(MinesweeperActionButton.gd)]
+        * [@Control@3819:<Control#1144692673828>(MinesweeperInformationSheet.gd)] + 9
+        * [@Button@3270:<Button#962609549648>(MinesweeperActionButton.gd)]
+        * [@Button@3268:<Button#962307559769>(MinesweeperActionButton.gd)]
+        * [@Button@3298:<Button#966283759967>(MinesweeperActionButton.gd)]
+        * [@Button@3297:<Button#966132765046>(MinesweeperActionButton.gd)]
+        * [@Button@3814:<Button#1004334485890>(MinesweeperActionButton.gd)]
+        * [@Button@3299:<Button#966434754950>(MinesweeperActionButton.gd)]
+        * [@Button@3271:<Button#962760544682>(MinesweeperActionButton.gd)]
+        * [@Button@3269:<Button#962458554848>(MinesweeperActionButton.gd)]
+        * [@Button@3811:<Button#1003663397387>(MinesweeperActionButton.gd)]
+        * [VerticalRail:<Control#991147594287>(MinesweeperScrollRail.gd)]
+        * [@Control@3820:<Control#1145447649939>] + 8
+        * [@Button@3816:<Button#1004636476084>(MinesweeperActionButton.gd)]
+        * [@Button@3818:<Button#1004938465989>(MinesweeperActionButton.gd)]
+        * [@Button@3267:<Button#962156565204>(MinesweeperActionButton.gd)]
+        * [HorizontalRail:<Control#991181148890>(MinesweeperScrollRail.gd)][0m
+[33m37 orphans[0m
+[1m5/5 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 5
+Passing Tests         5
+Asserts             758
+Time              2.022s
+
+
+[32m---- All tests passed! ----
+[0m

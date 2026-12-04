@@ -1,0 +1,94 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-challenge-first-ZPsn/checks/data-eHpT/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_minesweeper_worksheet.gd
+[0m* test_every_host_tier_text_and_target_size_fits_the_complete_board
+* test_rules_overlay_retains_visible_board_and_return_restores_mode_cell_scroll_and_source
+[33m    12 Orphans[0m
+[33m        * [@Control@1849:<Control#1197943556438>(MinesweeperInformationSheet.gd)] + 9
+        * [VerticalRail:<Control#1196567824806>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#1196601379240>(MinesweeperScrollRail.gd)][0m
+* test_sheet_tab_traps_focus_and_escape_restores_grid_without_command
+* test_missing_assignment_truth_does_not_open_or_disturb_grid
+[33m    1 Orphans[0m
+[33m        * [@Control@2019:<Control#1351203424745>(MinesweeperInformationSheet.gd)][0m
+* test_sheet_return_preserves_fitted_board_and_semantic_focus
+[33m    12 Orphans[0m
+[33m        * [HorizontalRail:<Control#1380479666195>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#1380446111765>(MinesweeperScrollRail.gd)]
+        * [@Control@2531:<Control#1380546775363>(MinesweeperInformationSheet.gd)] + 9[0m
+* test_pan_and_scroll_cannot_hide_any_part_of_the_fitted_board
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#1409068042720>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#1409034488557>(MinesweeperScrollRail.gd)][0m
+* test_focus_navigation_and_return_reveal_the_complete_semantic_cell
+[33m    2 Orphans[0m
+[33m        * [VerticalRail:<Control#1574961154690>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#1574994709125>(MinesweeperScrollRail.gd)][0m
+* test_real_wheel_route_keeps_the_complete_board_in_view
+* test_fractional_pointer_motion_cannot_shift_the_fitted_board
+[33m    2 Orphans[0m
+[33m        * [VerticalRail:<Control#1630258858661>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#1630292413174>(MinesweeperScrollRail.gd)][0m
+* test_actual_drag_route_keeps_full_fit_without_issuing_a_cell_command
+* test_touch_drag_uses_real_gui_routing_and_never_activates_on_release
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#1685657226052>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#1685623671650>(MinesweeperScrollRail.gd)][0m
+* test_fitted_pointer_release_uses_original_cell_coordinates
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#1713423518644>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#1713389964325>(MinesweeperScrollRail.gd)][0m
+* test_custody_keeps_truth_and_scroll_but_removes_all_input
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#1741256919412>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#1741223365562>(MinesweeperScrollRail.gd)][0m
+* test_configuration_and_invalid_projection_preserve_the_current_view_atomically
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#1890960017839>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#1890926463668>(MinesweeperScrollRail.gd)][0m
+* test_changing_difficulty_refits_without_stale_pan_or_rails
+[33m    2 Orphans[0m
+[33m        * [HorizontalRail:<Control#1918793419118>(MinesweeperScrollRail.gd)]
+        * [VerticalRail:<Control#1918759864905>(MinesweeperScrollRail.gd)][0m
+* test_configure_and_present_before_tree_mount_keep_focus_and_geometry
+* test_information_closing_reenables_external_source_before_exact_focus_restoration
+[33m    12 Orphans[0m
+[33m        * [VerticalRail:<Control#1951559322176>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#1951592876660>(MinesweeperScrollRail.gd)]
+        * [@Control@8061:<Control#1951693541243>(MinesweeperInformationSheet.gd)] + 9[0m
+* test_interaction_block_preserves_public_facts_scroll_and_open_sheet_return
+[33m    12 Orphans[0m
+[33m        * [VerticalRail:<Control#1980298694561>(MinesweeperScrollRail.gd)]
+        * [HorizontalRail:<Control#1980332248994>(MinesweeperScrollRail.gd)]
+        * [@Control@8566:<Control#1980382580644>(MinesweeperInformationSheet.gd)] + 9[0m
+* test_information_overlay_blocks_native_pointer_touch_and_held_release_without_hiding_cells
+[33m    25 Orphans[0m
+[33m        * [@Control@8661:<Control#2265360371496>(MinesweeperInformationSheet.gd)] + 15
+        * [@Control@8662:<Control#2266115346240>] + 8[0m
+[33m25 orphans[0m
+[1m19/19 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                19
+Passing Tests        19
+Asserts            1290
+Time              5.337s
+
+
+[32m---- All tests passed! ----
+[0m

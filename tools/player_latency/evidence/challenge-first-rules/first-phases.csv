@@ -1,0 +1,9 @@
+build,phase,median_ms,fresh_processes
+base,Load panel script,75.556,3
+base,Construct panel,1.003,3
+base,Mount panel,3.246,3
+base,Bind owners and signals,0.167,3
+prior,Load panel script,46.635,3
+prior,Construct panel,0.958,3
+prior,Mount panel,3.415,3
+prior,Bind owners and signals,0.139,3

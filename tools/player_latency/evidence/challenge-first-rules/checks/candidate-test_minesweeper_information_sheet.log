@@ -1,0 +1,152 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-challenge-first-ZPsn/checks/data-J6yd/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_minesweeper_information_sheet.gd
+[0m* test_baseline_rules_fit_exact_bands_with_four_readonly_rows
+* test_assignment_status_is_required_and_all_nine_rows_scroll_without_claim_actions
+* test_locale_scale_large_and_both_palettes_preserve_full_font_and_row_capacity
+[33m    1394 Orphans[0m
+[33m        * [@Control@49:<Control#190270409050>] + 8
+        * [@Control@58:<Control#191193155960>] + 14
+        * [@Control@73:<Control#192132680103>] + 14
+        * [@Control@88:<Control#192652773831>] + 8
+        * [@Control@97:<Control#193575520754>] + 14
+        * [@Control@112:<Control#194515044897>] + 14
+        * [@Control@127:<Control#195102247488>] + 9
+        * [@Control@137:<Control#196058548846>] + 14
+        * [@Control@152:<Control#196998072989>] + 14
+        * [@Control@167:<Control#197585275580>] + 9
+        * [@Control@177:<Control#198541576938>] + 14
+        * [@Control@192:<Control#199648873243>] + 14
+        * [@Control@207:<Control#200168966971>] + 8
+        * [@Control@216:<Control#201091713894>] + 14
+        * [@Control@231:<Control#202031238037>] + 14
+        * [@Control@246:<Control#202551331765>] + 8
+        * [@Control@255:<Control#203474078688>] + 14
+        * [@Control@270:<Control#204413602831>] + 14
+        * [@Control@285:<Control#205000805422>] + 9
+        * [@Control@295:<Control#205957106780>] + 14
+        * [@Control@310:<Control#206896630923>] + 14
+        * [@Control@325:<Control#207483833514>] + 9
+        * [@Control@335:<Control#208440134872>] + 14
+        * [@Control@350:<Control#209547431177>] + 14
+        * [@Control@365:<Control#210134633768>] + 9
+        * [@Control@375:<Control#211090935126>] + 14
+        * [@Control@390:<Control#212030459269>] + 14
+        * [@Control@405:<Control#212617661860>] + 9
+        * [@Control@415:<Control#213573963218>] + 14
+        * [@Control@430:<Control#214513487361>] + 14
+        * [@Control@445:<Control#215100689952>] + 9
+        * [@Control@455:<Control#216056991310>] + 14
+        * [@Control@470:<Control#216996515453>] + 14
+        * [@Control@485:<Control#217583718044>] + 9
+        * [@Control@495:<Control#218540019402>] + 14
+        * [@Control@510:<Control#219647315707>] + 14
+        * [@Control@525:<Control#220251295517>] + 8
+        * [@Control@534:<Control#221174042440>] + 14
+        * [@Control@549:<Control#222113566583>] + 14
+        * [@Control@564:<Control#222633660311>] + 8
+        * [@Control@573:<Control#223556407234>] + 14
+        * [@Control@588:<Control#224495931377>] + 14
+        * [@Control@603:<Control#225016025105>] + 8
+        * [@Control@612:<Control#225938772028>] + 14
+        * [@Control@627:<Control#226878296171>] + 14
+        * [@Control@642:<Control#227398389899>] + 8
+        * [@Control@651:<Control#228321136822>] + 14
+        * [@Control@666:<Control#229394878695>] + 14
+        * [@Control@681:<Control#229931749640>] + 8
+        * [@Control@690:<Control#230854496563>] + 14
+        * [@Control@705:<Control#231794020706>] + 14
+        * [@Control@720:<Control#232314114434>] + 8
+        * [@Control@729:<Control#233236861357>] + 14
+        * [@Control@744:<Control#234176385500>] + 14
+        * [@Control@759:<Control#234763588091>] + 9
+        * [@Control@769:<Control#235719889449>] + 14
+        * [@Control@784:<Control#236659413592>] + 14
+        * [@Control@799:<Control#237246616183>] + 9
+        * [@Control@809:<Control#238202917541>] + 14
+        * [@Control@824:<Control#239310213846>] + 14
+        * [@Control@839:<Control#239897416437>] + 9
+        * [@Control@849:<Control#240853717795>] + 14
+        * [@Control@864:<Control#241793241938>] + 14
+        * [@Control@879:<Control#242380444529>] + 9
+        * [@Control@889:<Control#243336745887>] + 14
+        * [@Control@904:<Control#244276270030>] + 14
+        * [@Control@919:<Control#244863472621>] + 9
+        * [@Control@929:<Control#245819773979>] + 14
+        * [@Control@944:<Control#246759298122>] + 14
+        * [@Control@959:<Control#247346500713>] + 9
+        * [@Control@969:<Control#248302802071>] + 14
+        * [@Control@984:<Control#249410098376>] + 14
+        * [@Control@999:<Control#249930192104>] + 8
+        * [@Control@1008:<Control#250852939027>] + 14
+        * [@Control@1023:<Control#251792463170>] + 14
+        * [@Control@1038:<Control#252312556898>] + 8
+        * [@Control@1047:<Control#253235303821>] + 14
+        * [@Control@1062:<Control#254174827964>] + 14
+        * [@Control@1077:<Control#254694921692>] + 8
+        * [@Control@1086:<Control#255617668615>] + 14
+        * [@Control@1101:<Control#256557192758>] + 14
+        * [@Control@1116:<Control#257077286486>] + 8
+        * [@Control@1125:<Control#258000033409>] + 14
+        * [@Control@1140:<Control#259073775282>] + 14
+        * [@Control@1155:<Control#259610646227>] + 8
+        * [@Control@1164:<Control#260533393150>] + 14
+        * [@Control@1179:<Control#261472917293>] + 14
+        * [@Control@1194:<Control#261993011021>] + 8
+        * [@Control@1203:<Control#262915757944>] + 14
+        * [@Control@1218:<Control#263855282087>] + 14
+        * [@Control@1233:<Control#264442484678>] + 9
+        * [@Control@1243:<Control#265398786036>] + 14
+        * [@Control@1258:<Control#266338310179>] + 14
+        * [@Control@1273:<Control#266925512770>] + 9
+        * [@Control@1283:<Control#267881814128>] + 14
+        * [@Control@1298:<Control#268989110433>] + 14
+        * [@Control@1313:<Control#269576313024>] + 9
+        * [@Control@1323:<Control#270532614382>] + 14
+        * [@Control@1338:<Control#271472138525>] + 14
+        * [@Control@1353:<Control#272059341116>] + 9
+        * [@Control@1363:<Control#273015642474>] + 14
+        * [@Control@1378:<Control#273955166617>] + 14
+        * [@Control@1393:<Control#274542369208>] + 9
+        * [@Control@1403:<Control#275498670566>] + 14
+        * [@Control@1418:<Control#276438194709>] + 14
+        * [@Control@1433:<Control#277025397300>] + 9[0m
+* test_invalid_configure_or_status_keeps_current_sheet_focus_and_scroll
+* test_back_and_return_are_only_dismissals_and_repeat_is_ignored
+* test_canonical_rules_have_wide_band_but_no_assignment_surface
+* test_real_run_receipts_reach_sheet_without_claiming_or_changing_save_state
+* test_rail_focus_and_clamped_scroll_survive_locale_scale_and_claims_rebuilds
+[33m    45 Orphans[0m
+[33m        * [@Control@1547:<Control#290782714277>] + 14
+        * [@Control@1532:<Control#289826413018>] + 14
+        * [@Control@1517:<Control#288886888974>] + 14[0m
+* test_rebuilding_focused_row_retains_manual_scroll_until_new_navigation
+[33m    15 Orphans[0m
+[33m        * [@Control@1579:<Control#293215410593>] + 14[0m
+[33m60 orphans[0m
+[1m9/9 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 9
+Passing Tests         9
+Asserts             764
+Time              1.273s
+
+
+[32m---- All tests passed! ----
+[0m
