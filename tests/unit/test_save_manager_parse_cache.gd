@@ -471,3 +471,23 @@ func test_backup_write_rechecks_exact_revision_after_validation_and_retry_starts
 		assert_true(stored.ok, str(stored))
 		if stored.ok:
 			assert_eq(stored.value.current_snapshot.snapshot, _snapshot)
+
+func test_occupied_slot_display_survives_document_eviction_and_rechecks_current_bytes() -> void:
+	var f := _fixture()
+	if f.is_empty(): return
+	var initial: Dictionary = f.manager.inspect_backup("slot:1")
+	assert_true(initial.ok)
+	assert_eq(initial.value.state, "occupied")
+	for text: String in ['{"other":1}', '{"other":2}']:
+		assert_true(f.manager._parsed_document_view(text).ok)
+	var before: Array = f.manager._document_parse_cache.duplicate()
+	initial.value.saved_time = "caller edit"
+	var current: Dictionary = f.manager.inspect_backup("slot:1")
+	assert_ne(current.value.saved_time, "caller edit")
+	assert_eq(f.manager._document_parse_cache, before)
+	_replace(f, "parse-cache/slot_1.json", '{"schema_version":999}')
+	assert_eq(f.manager.inspect_backup("slot:1").value.reason, "newer_version")
+	_replace(f, "parse-cache/slot_1.json", f.text)
+	assert_eq(f.manager.inspect_backup("slot:1"), current)
+	assert_true(f.manager.initialize(f.storage).ok)
+	assert_true(f.manager._occupied_slot_display.is_empty())
