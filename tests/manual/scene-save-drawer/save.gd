@@ -74,6 +74,7 @@ func run() -> void:
 		var top:=hash_ctx.finish().hex_encode()
 		print("DRAWER ",JSON.stringify({"day":7 if day7 else 1,"trial":trial,"line":line,"labels":actions,"focus":str(focus.name),"pixels":top,"dispatch_ms":(dispatch-start)/1000.0,"open_ms":elapsed/1000.0}))
 		if trial==3:
+			if not sample_lookup(pause,caption,"drawer_open"):quit(13);return
 			var reference: Dictionary=app._port.get_projection()
 			if not reference.ok:quit(10);return
 			var samples: Array[int]=[]
@@ -95,4 +96,25 @@ func run() -> void:
 			click(pause.surface._sheet_back)
 		while pause.surface.visible:await process_frame
 		if paused or bridge._runtime_adapter.current_line_id()!=line:quit(6);return
+	if not sample_lookup(pause,caption,"reading"):quit(14);return
 	await boot.request_quit()
+
+func sample_lookup(pause: Node, caption: Node, stage: String) -> bool:
+	var seen := []
+	for mode in ["visible","recovery_absent","recovery_present"]:
+		var original: Dictionary = caption._reading_recovery
+		if not original.is_empty():return false
+		if mode=="recovery_present":caption._reading_recovery={"probe":true}
+		var result = pause._find_caption(root,mode!="visible")
+		var matches: bool = result==caption
+		if result!=null and not matches:return false
+		var times := []
+		for block in 5:
+			var tick := Time.get_ticks_usec()
+			for rep in 50:
+				if pause._find_caption(root,mode!="visible")!=result:return false
+			times.append((Time.get_ticks_usec()-tick)/50.0)
+		caption._reading_recovery=original
+		seen.append([mode,matches,times])
+	print("LOOKUP_CAPTION ",JSON.stringify([stage,seen]))
+	return true
