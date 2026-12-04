@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+CARET false true [P: (250.2857, 608.0), S: (48.0, 48.0)]
+IDLE [24512,24822,25129,30685,20683,21989]
+PHASE [10210,1987,19300,31497,64,64]
+DETAIL [4332,5240,64,535,["[P: (582, 196), S: (276, 276)]","890845072796ecfc4d86c0527545be0c206da26269e529f988aa12f76791e0ee"],["[P: (582, 196), S: (276, 276)]","1949d752fbc6af6c2da4be213ac7dbe3c1ce1eb981c3132495bd7eb7f2f8e5ca"],"18a78d4e0c327dfa1bad2dc11cb9d6421c5450be7734bffb2786e3dea7ee2190"]
+BOARD_CHECK [0]  line.Day1.011 true [["reveal", 0, 0]]
+FIRST_DRAW {"accessible":"Row 1, column 1, 1","board":"06e2f05a127ca3590d7566c8ee50a960d1bd89798ff7cb4874b05f91c30c5c26","commands":[["reveal",0,0]],"dispatch":10210,"draw":31497,"focus":"Grid","line":"line.Day1.011","mines":[1,2,3,7,29,32,38,40,47,49,61],"remaining":1,"reveals":[0],"revision":1}
+RETURNED line.Day1.011
+Verified original manual slot bytes
