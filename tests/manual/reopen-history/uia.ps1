@@ -1,0 +1,62 @@
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$fixture=(Resolve-Path 'tests/manual/issuer-title-profile').Path
+$probe=(Resolve-Path 'tests/manual/reopen-history/history.gd').Path
+$work=Join-Path $env:RUNNER_TEMP 'matched-player'
+foreach ($version in 'base','draft') {
+    $active=Join-Path $work $version
+    $player=Join-Path $work "uia-$version"
+    $data="$player/appdata/Godot/app_userdata/DWM"
+    New-Item -ItemType Directory -Force -Path $data,"$player/local" | Out-Null
+    Copy-Item "$fixture/*" $data -Recurse -Exclude '*.ja'
+    $start=[Diagnostics.ProcessStartInfo]::new()
+    $start.FileName=$env:GODOT_CONSOLE_PATH
+    $start.WorkingDirectory=$active
+    $start.UseShellExecute=$false
+    foreach ($arg in '--main-pack',"$active/DWM.pck",'--script',$probe,'--windowed','--accessibility','always','--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',"$player/check.log") { $start.ArgumentList.Add($arg) }
+    $start.Environment['APPDATA']="$player/appdata"
+    $start.Environment['LOCALAPPDATA']="$player/local"
+    $start.Environment['HISTORY_DAY']='7'
+    $start.Environment['HISTORY_UIA']=$player
+    $child=[Diagnostics.Process]::Start($start)
+    try {
+        foreach ($trial in 0..3) {
+            $clock=[Diagnostics.Stopwatch]::StartNew()
+            while (!(Test-Path "$player/$trial.json")) {
+                if ($clock.Elapsed.TotalSeconds -gt 60 -or $child.HasExited) {throw "Missing open $version $trial"}
+                Start-Sleep -Milliseconds 100
+            }
+            $info=Get-Content -Raw "$player/$trial.json" | ConvertFrom-Json
+            $game=Get-Process -Id $info.pid
+            $window=[Windows.Automation.AutomationElement]::FromHandle($game.MainWindowHandle)
+            $nodes=$window.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+            $values=[Collections.Generic.HashSet[string]]::new()
+            $actions=@()
+            foreach ($node in $nodes) {
+                $current=$node.Current
+                [void]$values.Add(([string]$current.Name).Trim())
+                $pattern=$null
+                if ($node.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern,[ref]$pattern)) {
+                    [void]$values.Add($pattern.DocumentRange.GetText(-1).Trim())
+                }
+                if (([string]$current.Name).TrimEnd() -ceq $info.close -and $current.IsEnabled -and !$current.IsOffscreen) {
+                    $invoke=$null
+                    if ($node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)) {$actions+= $invoke}
+                }
+            }
+            $matches=@(foreach ($row in $info.rows) {if ($values.Contains(([string]$row[2]).Trim())) {$row[0]}})
+            Write-Output ("ACCESS " + (@{version=$version; trial=$trial; rows=$matches; count=$matches.Count; close=$actions.Count} |ConvertTo-Json -Depth 5 -Compress))
+            if ($actions.Count -ne 1) {throw "Expected one visible Close action for $version $trial"}
+            if ($matches.Count -eq 0) {throw "No caption text was available through UI Automation"}
+            if ($version -eq 'base' -and $trial -eq 0) {$reference=$matches -join '|'}
+            if (($matches -join '|') -ne $reference) {throw 'Native caption names changed'}
+            $actions[0].Invoke()
+        }
+        if (!$child.WaitForExit(30000) -or $child.ExitCode -ne 0) {throw "UIA Close failed on $version"}
+        if ((Get-FileHash "$data/saves/slot_1.json").Hash -ne (Get-FileHash "$fixture/saves/slot_1.json").Hash) {throw 'Manual slot changed'}
+    } finally {
+        if (!$child.HasExited) { $child.Kill($true) }
+        $child.Dispose()
+    }
+}

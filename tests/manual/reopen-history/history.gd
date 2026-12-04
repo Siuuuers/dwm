@@ -75,7 +75,14 @@ func run() -> void:
 		hasher.update(top)
 		hasher.update(bottom)
 		print("HISTORY ",JSON.stringify({"trial":trial,"day":7 if day7 else 1,"line":line,"rows":texts.size(),"dispatch_ms":dispatch/1000.0,"open_ms":first/1000.0,"text_hash":proof,"pixels":hasher.finish().hex_encode(),"scroll":overlay.reading_scroll.scroll_vertical}))
-		click(overlay.close_button)
+		if OS.has_environment("HISTORY_UIA"):
+			var path := OS.get_environment("HISTORY_UIA").path_join(str(trial)+".json")
+			var notice := FileAccess.open(path+".tmp",FileAccess.WRITE)
+			notice.store_string(JSON.stringify({"pid":OS.get_process_id(),"close":overlay.close_button.text,"rows":texts}))
+			notice.close()
+			if DirAccess.rename_absolute(path+".tmp",path)!=OK:quit(8);return
+		else:
+			click(overlay.close_button)
 		while caption._history_open:await process_frame
 		if overlay.visible or bridge._runtime_adapter.current_line_id()!=line:quit(7);return
 	await boot.request_quit()
