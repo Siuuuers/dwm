@@ -1,6 +1,6 @@
 from pathlib import Path
 p=Path('scripts/ui/minesweeper/MinesweeperCell.gd')
-s=p.read_text().replace('func _draw() -> void:', '''var draw_calls := 0
+s=p.read_text(encoding='utf-8').replace('func _draw() -> void:', '''var draw_calls := 0
 var draw_usec := 0
 
 func _draw() -> void:
@@ -10,4 +10,4 @@ func _draw() -> void:
 	draw_calls += 1
 
 func _draw_contents() -> void:''')
-p.write_text(s)
+p.write_text(s,encoding='utf-8')
