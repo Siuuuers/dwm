@@ -24,6 +24,13 @@ func prepare_scene_load(snapshot: Dictionary) -> Dictionary:
 	_prepared_scene_arrival_cues = []
 	_prepared_scene_presentation_checkpoint = false
 	_prepared_scene_checkpoint = snapshot.narrative_checkpoint
+	# Only prioritize assets. The live scene still validates admission on input.
+	if not snapshot.get("scene", {}).get("active_challenge", {}).is_empty() \
+			and _prepared_scene_checkpoint.get("reading_session", {}).get("boundary") == "control" \
+			and _owner is Node and _owner.is_inside_tree():
+		var loader = _owner.get_node_or_null("/root/StartupLoader")
+		if loader != null:
+			loader.queue_resources(["res://scripts/ui/SceneChallengePanel.gd"], true)
 	return {"ok": true, "value": {"narrative_plan": {"checkpoint": _prepared_scene_checkpoint}}}
 
 func prepare_scene_new_run(snapshot: Dictionary, bundle: Dictionary, creation_owner: Object) -> Dictionary:
