@@ -68,6 +68,7 @@ func run() -> void:
 	if not line.begins_with("line.Day%d." % (7 if day7 else 1)): print("WRONG ",line);quit(4);return
 	while caption.caption_text.revealing:await process_frame
 
+	var original_text: String=caption.caption_text.text
 	var caption_us := Time.get_ticks_usec()
 	var host = current_scene
 	var caret: Button = host.get_node("SceneControlsLayer/Surface/Controls/CheckComputer")
@@ -114,7 +115,16 @@ func run() -> void:
 			extra={"host":view.host,"phase":view.phase,"revision":view.revision,"actions":view.actions,"board":JSON.stringify(board).sha256_text(),"cells":board.cells.size(),"screen":hash_ctx.finish().hex_encode(),"home":panel.home_button.accessibility_name,"flag":panel.dock.buttons.flag.accessibility_name,"rules":panel.dock.buttons.rules.accessibility_name,"focused_cell":panel.worksheet.grid.focused_index}
 		var focus=root.gui_get_focus_owner()
 		print("COMPUTER ",JSON.stringify({"trial":trial,"dispatch":dispatch-start,"draw":end-start,"line":line,"surface":surface,"focus":str(focus.name) if focus else "","launchers":names,"spans":spans,"detail":extra}))
+		var close_spans := []
+		Engine.set_meta("close_spans", close_spans)
+		var close_start := Time.get_ticks_usec()
 		click(caret)
+		var close_dispatch := Time.get_ticks_usec()
 		await RenderingServer.frame_post_draw
-		if host.is_computer_open() or bridge._runtime_adapter.current_line_id()!=line or paused:quit(25);return
+		var close_draw := Time.get_ticks_usec()
+		Engine.remove_meta("close_spans")
+		if host.is_computer_open() or bridge._runtime_adapter.current_line_id()!=line or paused or bridge.is_computer_caption_held():quit(25);return
+		if not caption.caption_text.is_visible_in_tree() or caption.caption_text.text != original_text:quit(29);return
+		var close_focus=root.gui_get_focus_owner()
+		print("CLOSE ",JSON.stringify({"trial":trial,"dispatch":close_dispatch-close_start,"draw":close_draw-close_start,"line":line,"focus":str(close_focus.name) if close_focus else "", "caption":original_text.sha256_text(),"spans":close_spans}))
 	await boot.request_quit()
