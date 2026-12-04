@@ -1,0 +1,56 @@
+diff --git a/scripts/ui/minesweeper/MinesweeperCell.gd b/scripts/ui/minesweeper/MinesweeperCell.gd
+index 2f4357d..6c220d5 100644
+--- a/scripts/ui/minesweeper/MinesweeperCell.gd
++++ b/scripts/ui/minesweeper/MinesweeperCell.gd
+@@ -1,6 +1,8 @@
+ extends Control
+ 
+ const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
++const ORDINARY_APERTURE := Rect2(12,12,24,24)
++const LARGE_APERTURE := Rect2(16,16,32,32)
+ const KEYS := ["index","face","mark","number","bracketed","inspectable","pressable","actions"]
+ const MARKS := ["none","flag","mine","exploded","correct_flag","incorrect_flag","marked_mine","marked_flag"]
+ const ACTIONS := ["reveal","chord","flag","unflag","activate"]
+@@ -12,6 +14,15 @@ const A11Y := {
+ 	"ko": {"none": "", "flag": "깃발", "mine": "지뢰", "exploded": "폭발한 지뢰", "correct_flag": "올바른 깃발", "incorrect_flag": "잘못된 깃발", "marked_mine": "표시된 지뢰", "marked_flag": "표시된 깃발"},
+ }
+ 
++static var _ordinary_pennant := PackedVector2Array([
++	ORDINARY_APERTURE.position + 2 * Vector2(5,2),
++	ORDINARY_APERTURE.position + 2 * Vector2(10,4),
++	ORDINARY_APERTURE.position + 2 * Vector2(5,6)])
++static var _large_pennant := PackedVector2Array([
++	LARGE_APERTURE.position + 2 * Vector2(6,2),
++	LARGE_APERTURE.position + 2 * Vector2(13,5),
++	LARGE_APERTURE.position + 2 * Vector2(6,7)])
++
+ var _scene_presentation := false
+ var public_cell: Dictionary = {}
+ var focused := false
+@@ -143,7 +154,7 @@ func _draw() -> void:
+ 		draw_rect(Rect2(6,6,size.x-12,size.y-12),inner,false,2)
+ 
+ func _aperture() -> Rect2:
+-	return Rect2(16,16,32,32) if _large else Rect2(12,12,24,24)
++	return LARGE_APERTURE if _large else ORDINARY_APERTURE
+ 
+ func _draw_public_mark(covered: bool) -> void:
+ 	var aperture := _aperture()
+@@ -176,16 +187,8 @@ func _numeral_font_size() -> int:
+ func _draw_flag(a: Rect2, ink: Color, separation: Color) -> void:
+ 	var large: bool = a.size.x == 32
+ 	var mast: Rect2 = Rect2(5,2,1,11) if large else Rect2(4,2,1,8)
+-	var pennant: PackedVector2Array
+-	if large:
+-		pennant = PackedVector2Array([Vector2(6,2),Vector2(13,5),Vector2(6,7)])
+-	else:
+-		pennant = PackedVector2Array([Vector2(5,2),Vector2(10,4),Vector2(5,6)])
+ 	draw_rect(_native_rect(a,mast),ink)
+-	var positioned: PackedVector2Array = PackedVector2Array()
+-	for point: Vector2 in pennant:
+-		positioned.append(a.position+point*2)
+-	draw_colored_polygon(positioned,ink)
++	draw_primitive(_large_pennant if large else _ordinary_pennant, PackedColorArray([ink,ink,ink]), PackedVector2Array())
+ 	var cut_a: Vector2 = Vector2(6,3) if large else Vector2(5,3)
+ 	var cut_b: Vector2 = Vector2(10,5) if large else Vector2(8,4)
+ 	draw_line(a.position+cut_a*2,a.position+cut_b*2,separation,2)

@@ -1,0 +1,92 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-flag-primitive-hKOI/atlas-fast/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_minesweeper_cell.gd
+[0m* test_fixed_geometry_and_inert_grid_owned_input
+* test_exact_public_shape_and_contradictions_refuse_atomically
+* test_closed_visible_alphabet_accepts_lawful_forms
+* test_contact_gates_and_press_supersedes_hover
+* test_palette_roles_and_invalid_configuration_are_atomic
+* test_accessibility_exposes_only_current_public_mark_and_number
+* test_provisional_glyph_geometry_uses_whole_native_pixels_inside_aperture
+* test_equal_presentation_retains_the_new_cell_and_mutable_updates_refresh_its_label
+[1m8/8 passed.
+[0m[4m
+
+res://tests/unit/test_minesweeper_grid.gd
+[0m* test_strict_projection_builds_contiguous_exact_mount
+* test_invalid_projection_is_atomic_and_rejects_private_keys
+* test_same_dimensions_reuse_cell_and_theme_instances_across_revisions
+* test_resize_keeps_prefix_frees_removed_suffix_and_reflows_positions
+* test_roving_focus_moves_without_wrap_and_bracketed_repairs_first
+* test_modes_and_explicit_actions_never_infer_illegal_commands
+* test_paired_pointer_release_and_keyboard_emit_once_with_revision
+* test_pointer_focuses_read_only_cell_and_press_submits_before_any_release
+* test_accessibility_exposes_one_based_coordinate_and_visible_fact_only
+* test_keyboard_f_toggles_mode_and_space_requests_new_board_without_cell_action
+* test_cross_cell_rules_reject_terminal_or_custody_contacts_atomically
+* test_joy_axis_navigation_is_edge_latched_until_neutral
+* test_confirm_is_shared_latched_and_blocks_pointer_and_space_until_release
+* test_custody_cancels_contact_and_removes_grid_focus
+* test_drag_mode_mouse_slop_emits_content_motion_and_stationary_release_is_inert
+* test_touch_short_tap_long_press_and_pan_are_mutually_exclusive
+* test_release_resolves_same_cell_command_with_or_without_a_frame_at_the_hold_deadline
+* test_touch_press_chrome_requires_current_mode_primary_action
+* test_canceled_touch_and_double_tap_never_activate
+* test_second_touch_cancels_pending_tap_and_public_cancel_does_not_release_confirm
+* test_long_press_refresh_keeps_release_gate_until_same_finger_lifts
+* test_right_stick_pan_waits_for_touch_release_and_latches_until_neutral
+* test_focus_signal_reports_repair_move_and_focus_reentry
+* test_real_f_route_emits_only_actual_valid_mode_changes
+* test_identical_or_rejected_mode_preserves_pending_contact_and_active_pan
+* test_can_present_validates_without_changing_grid_projection_focus_or_children
+* test_projection_validation_reuses_the_cell_rules_without_a_probe_cell
+* test_interaction_block_cancels_real_touch_and_ignores_input_without_changing_facts
+* test_mouse_press_submits_once_and_release_or_drag_off_submits_nothing_more
+* test_shallow_frozen_projection_rechecks_mutated_actions_and_refuses_atomically
+* test_frozen_projection_presents_the_validated_cells_and_visible_labels
+[1m31/31 passed.
+[0m[4m
+
+res://tests/scene/test_scene_challenge_panel.gd
+[0m* test_debug_first_reveal_prepares_only_while_the_panel_can_interact
+* test_opening_and_refreshing_present_unstarted_owner_board_without_start
+* test_modes_rules_and_view_preferences_do_not_start_or_dispatch
+* test_native_grid_press_forwards_exact_command_and_release_does_not_repeat
+* test_blocked_pointer_cannot_start_or_replay_after_unblocking
+* test_refused_pull_retains_display_but_removes_input_until_successful_refresh
+* test_invalid_boards_preserve_current_grid_and_host_controls
+* test_malformed_pull_and_refused_action_fail_closed_without_starting
+* test_close_and_reopen_preserve_projection_mode_and_absence_without_dispatch
+* test_started_board_reopens_from_owner_and_fixed_chrome_has_no_start_or_new_board
+* test_pause_is_retired_even_after_pull_refusal
+* test_shared_toolbar_fits_localized_large_type_and_reconfiguration
+[1m12/12 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               3
+Tests                51
+Passing Tests        51
+Asserts             662
+Time              6.205s
+
+
+[32m---- All tests passed! ----
+[0m

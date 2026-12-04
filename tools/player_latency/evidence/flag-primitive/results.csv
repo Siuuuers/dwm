@@ -1,0 +1,21 @@
+host,board,revision,median_ms,min_ms,max_ms
+Windows release,plain,86604a57,56.22325,55.023,58.764
+Windows release,plain,724,58.492,57.554,59.632
+Windows release,plain,prototype,57.84425,57.522,60.571
+Windows release,flags,86604a57,83.91399999999999,81.9165,84.792
+Windows release,flags,724,83.09225,81.1695,83.8805
+Windows release,flags,prototype,68.8065,63.547,70.1905
+Windows release,numbers,86604a57,64.46575,62.544,66.1495
+Windows release,numbers,724,63.96675,61.399,65.901
+Windows release,numbers,prototype,64.121,58.6275,65.468
+Windows release,both,86604a57,87.7125,85.715,89.3675
+Windows release,both,724,88.9,84.1325,90.853
+Windows release,both,prototype,72.08250000000001,67.399,74.9625
+Linux editor,plain,724,23.93625,21.002,25.15
+Linux editor,plain,prototype,23.84375,20.725,27.4
+Linux editor,flags,724,27.6705,24.3635,28.3245
+Linux editor,flags,prototype,24.611,22.385,28.075
+Linux editor,numbers,724,26.20475,23.8115,26.8535
+Linux editor,numbers,prototype,26.50325,23.667,29.8595
+Linux editor,both,724,29.07775,28.519,30.558
+Linux editor,both,prototype,27.81025,24.5745,27.941
