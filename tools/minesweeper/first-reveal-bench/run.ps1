@@ -4,7 +4,7 @@ $dir=Join-Path $env:GITHUB_WORKSPACE 'tools/minesweeper/first-reveal-bench'
 if($LASTEXITCODE){throw 'Import failed'}
 git restore -- project.godot
 if($LASTEXITCODE){throw 'Could not restore project settings'}
-$order=@('base-1','cells-1','both-1','state-1','cells-2','state-2','base-2','both-2','state-3','both-3','cells-3','base-3','both-4','base-4','state-4','cells-4')
+$order=@('base-1','pair-1','full-1','rng-1','pair-2','rng-2','base-2','full-2','rng-3','full-3','pair-3','base-3','full-4','base-4','rng-4','pair-4')
 foreach($case in $order){
     $v,$pair=$case.Split('-')
     $mode='action'
@@ -12,6 +12,8 @@ foreach($case in $order){
     $spec="$mode-$tier-$case"
     Copy-Item "$dir/$v-state.txt" scripts/domain/minesweeper/DesktopBoardState.gd -Force
     Copy-Item "$dir/$v-cell.txt" scripts/ui/minesweeper/MinesweeperCell.gd -Force
+    Copy-Item "$dir/$v-rng.txt" scripts/domain/minesweeper/DeterministicRng32.gd -Force
+    Copy-Item "$dir/$v-panel.txt" scripts/ui/minesweeper/MinesweeperPanel.gd -Force
     $player=Join-Path $env:RUNNER_TEMP "player-$spec"
     $data="$player/appdata/Godot/app_userdata/DWM"
     New-Item -ItemType Directory -Force $data,"$player/local"|Out-Null

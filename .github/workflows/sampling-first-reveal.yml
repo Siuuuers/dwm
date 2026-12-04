@@ -1,7 +1,7 @@
-name: Windows combined expert flag input
+name: Windows expert first reveal phases
 on:
   push:
-    branches: [measure/windows-combined-expert-input]
+    branches: [measure/windows-expert-reveal-phases]
 permissions:
   actions: read
   contents: read

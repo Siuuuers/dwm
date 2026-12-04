@@ -93,11 +93,15 @@ func run() -> void:
 	event.position=point
 	event.global_position=point
 	event.pressed=true
+	var next_draw:=[0]
+	RenderingServer.frame_pre_draw.connect(func():next_draw[0]=Time.get_ticks_usec(),CONNECT_ONE_SHOT)
 	var before:=Time.get_ticks_usec()
 	root.push_input(event,true)
 	var dispatch:=Time.get_ticks_usec()-before
 	await RenderingServer.frame_post_draw
 	var drawn:=Time.get_ticks_usec()-before
+	if next_draw[0]<before+dispatch or next_draw[0]>before+drawn:quit(70);return
+	print("PHASES ",JSON.stringify([dispatch,next_draw[0]-before-dispatch,before+drawn-next_draw[0],drawn]))
 	if commands.size()!=1 or commands[0][0]!="reveal" or commands[0][1]!=0:print("NO_REVEAL ",commands);quit(42);return
 	var after:Dictionary=game.capture_run_snapshot_input()
 	if after.desktop.board.phase!="ACTIVE_VISIBLE" or after.gameplay.minesweeper_rounds_left!=source.gameplay.minesweeper_rounds_left-1:quit(43);return
