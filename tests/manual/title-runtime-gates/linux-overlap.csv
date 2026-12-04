@@ -1,0 +1,13 @@
+locale,metric,baseline_ms,prototype_ms,paired_median_change_ms,faster_pairs,pairs
+en,title_ms,2602.346,2670.122,34.649,2,4
+en,gallery_resource_ms,264.43,245.914,-19.744,2,4
+en,runtime_ms,2698.52,2416.349,-265.302,4,4
+en,open,2721.878,2445.691,-256.852,4,4
+en,frame_gap_max_ms,108.762,103.97,-2.742,2,4
+en,frame_gap_p95_ms,17.98,17.822,0.454,2,4
+ja,title_ms,2929.641,2817.325,-99.871,2,4
+ja,gallery_resource_ms,239.828,265.281,31.828,1,4
+ja,runtime_ms,2609.086,2538.008,-84.7,3,4
+ja,open,2631.815,2562.716,-83.38,3,4
+ja,frame_gap_max_ms,169.305,116.702,-37.483,4,4
+ja,frame_gap_p95_ms,17.683,18.073,-0.154,2,4

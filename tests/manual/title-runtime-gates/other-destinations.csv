@@ -1,0 +1,3 @@
+destination,baseline_ms,overlap_ms,paired_median_change_ms,faster_pairs,pairs,initial_focus,return_focus,runtime_ready_at_open,missing_speech_diagnostics_all_launches
+settings,501.72,488.18,-64.11,3,4,/root/MenuScene/SettingHost/Setting/SettingsContent/RailScroll/Rail/LanguageCategory,/root/MenuScene/MenuPanel/ButtonList/SettingButton,False,30
+login,2518.74,2620.5,72.66,1,4,/root/MenuScene/BackupAppHost/BackupApp/VBoxContainer/ContentMargin/ContentHost/BackupBody/Drawer2,/root/MenuScene/MenuPanel/ButtonList/LogInButton,True,0

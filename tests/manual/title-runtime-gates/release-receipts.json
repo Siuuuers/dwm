@@ -1,0 +1,16 @@
+{
+  "base": {
+    "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+    "version": "base",
+    "pack_bytes": 93569960,
+    "archive": "c35f9fedfe6475f786eff48c0e5d4a7f62f58c91ed7a7e15c56cd139e23557ff",
+    "commit": "86604a57b7b52f82a42046539766ea36ff4fe3f6"
+  },
+  "draft": {
+    "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+    "version": "draft",
+    "pack_bytes": 93570248,
+    "archive": "db0e788f5d9d375ee3b37d10402dfcdb3bd353efc17947b544db7192353c915e",
+    "commit": "06ca93c149ac191f7380a3b7c5cf62f195f0af8a"
+  }
+}
