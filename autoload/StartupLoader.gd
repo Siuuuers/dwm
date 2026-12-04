@@ -7,6 +7,7 @@ const RUNTIME := ["DialogicBridge", "GameState", "EffectResolver", "SceneRouter"
 const TITLE := "res://scenes/menu/MenuScene.tscn"
 var _pending: Array[String] = []
 var _active := ""
+var _prefetched_runtime := ""
 var _loaded: Dictionary = {}
 var _failed: Array[String] = []
 var _bootstrap: Node
@@ -89,6 +90,9 @@ func _process(_delta: float) -> void:
 			_active = ""
 	while _active.is_empty() and not _pending.is_empty():
 		_active = _pending.pop_front()
+		if _active == _prefetched_runtime:
+			_prefetched_runtime = ""
+			break
 		if ResourceLoader.has_cached(_active):
 			_loaded[_active] = load(_active)
 			_active = ""
@@ -96,6 +100,10 @@ func _process(_delta: float) -> void:
 		if ResourceLoader.load_threaded_request(_active) != OK:
 			_failed.append(_active)
 			_active = ""
+		elif _active == _owner_path("DialogicBridge") and _owner_path("GameState") in _pending:
+			var next_owner := _owner_path("GameState")
+			if not ResourceLoader.has_cached(next_owner) and ResourceLoader.load_threaded_request(next_owner) == OK:
+				_prefetched_runtime = next_owner
 	match _phase:
 		&"idle":
 			if _active.is_empty(): set_process(false)
@@ -134,13 +142,15 @@ func shutdown() -> void:
 	_phase = &"closing"
 	_pending.clear()
 	set_process(false)
-	# Finish the one outstanding request before the engine frees its resource owners.
-	if not _active.is_empty():
-		while ResourceLoader.load_threaded_get_status(_active) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	# Finish outstanding requests before the engine frees their resource owners.
+	for path: String in [_active, _prefetched_runtime]:
+		if path.is_empty(): continue
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await get_tree().process_frame
-		if ResourceLoader.load_threaded_get_status(_active) == ResourceLoader.THREAD_LOAD_LOADED:
-			_loaded[_active] = ResourceLoader.load_threaded_get(_active)
-		_active = ""
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+			_loaded[path] = ResourceLoader.load_threaded_get(path)
+	_active = ""
+	_prefetched_runtime = ""
 
 
 func _begin_background_after_title_draw() -> void:
