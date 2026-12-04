@@ -615,21 +615,31 @@ func is_quick_condition_current(condition: Dictionary) -> bool:
 	return condition == _quick_condition(condition["action"])
 
 func _quick_condition(action: String) -> Dictionary:
+	var start:=Time.get_ticks_usec()
 	var stable_hash: String = _journal.current_bundle_hash()
+	var journal:=Time.get_ticks_usec()
 	var captured := _capture_backup_inputs() if _backup_capture_configured else {"ok": false, "code": &"not_configured"}
+	var capture:=Time.get_ticks_usec()
 	var target: Dictionary = {"ok": false, "code": &"not_initialized"}
 	if _storage != null:
 		target = _storage.inspect_revision(str(_backup_locator("quick")["relative_path"]))
+	var read:=Time.get_ticks_usec()
+	var capture_digest=CANONICAL_JSON.sha256(captured["value"]) if captured.get("ok", false) else str(captured.get("code", "unavailable"))
+	var digest:=Time.get_ticks_usec()
 	var evidence := {
 		"owner": str(get_instance_id()), "action": action,
 		"stable": stable_hash,
-		"capture": CANONICAL_JSON.sha256(captured["value"]) if captured.get("ok", false) else str(captured.get("code", "unavailable")),
+		"capture": capture_digest,
 		"target": target["value"]["revision"] if target.get("ok", false) else str(target.get("code", "unavailable")),
 		"lock": str(_lock_owner),
 		"gate_owner": str(_mutation_gate.get_active_owner()) if _mutation_gate != null else "",
 		"fatal": _mutation_gate.is_fatal_latched() if _mutation_gate != null else false,
 	}
-	return {"action": action, "signature": CANONICAL_JSON.sha256(evidence)}
+	var result:={"action": action, "signature": CANONICAL_JSON.sha256(evidence)}
+	var end:=Time.get_ticks_usec()
+	if OS.get_environment("DWM_SAVE_LOAD_PROFILE")=="1":
+		print("GUARD ",JSON.stringify([OS.get_environment("DWM_SAVE_LOAD_CONTEXT"),journal-start,capture-journal,read-capture,digest-read,end-digest,end-start]))
+	return result
 
 func _quick_guard_status(action: String) -> String:
 	if _storage == null or (_mutation_gate != null and _mutation_gate.is_fatal_latched()):
