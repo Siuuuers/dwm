@@ -487,12 +487,8 @@ func _rebuild_issue_canonical_cache(document: Dictionary) -> void:
 		if name == "next_counter": continue
 		if name == "receipts":
 			for receipt_id: Variant in (document[name] as Dictionary):
-				var entry := _encode_receipt_entry(str(receipt_id), document[name][receipt_id])
-				if entry.is_empty():
-					_canonical_field_values = {}
-					_canonical_receipt_entries = {}
-					return
-				receipts[receipt_id] = entry
+				var receipt: Dictionary = document[name][receipt_id]
+				receipts[receipt_id] = JSON.stringify(receipt_id) + ":" + JSON.stringify(receipt, "", true)
 			continue
 		var encoded: Dictionary = _CANONICAL_WRITER.stringify(document[name])
 		if not encoded.get("ok", false):
