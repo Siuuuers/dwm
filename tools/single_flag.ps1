@@ -3,7 +3,7 @@ $work=Join-Path $env:RUNNER_TEMP 'single-flag'
 $engine=$env:GODOT_CONSOLE_PATH
 $extra=Get-Content tools/reopen.gdpart -Raw
 New-Item -ItemType Directory -Force $work | Out-Null
-$revs=@{base='86604a57';parent='af5ea591';candidate='e3992a3a'}
+$revs=@{base='86604a57';parent='af5ea591';candidate='70223d7f'}
 foreach($v in $revs.Keys){
     $src="$work/$v"
     git worktree add --detach $src $revs[$v]
