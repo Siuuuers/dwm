@@ -26,9 +26,9 @@ foreach($trial in ($order -split ' ')){
     $env:DWM_TEST_ROOT="$src/.godot/phase2r_tests/flag-$trial"
     New-Item -ItemType Directory -Force $env:APPDATA,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
     $log="$work/$trial/godot.log"
-    $p=Start-Process -FilePath $engine -ArgumentList @('--path',$src,'--rendering-method','gl_compatibility','--resolution','1280x720','--audio-driver','Dummy','--log-file',$log,'-s','res://addons/gut/gut_cmdln.gd','-gconfig=','-gtest=res://tests/integration/test_live_bench.gd','-gunit_test_name=live_checkpoint_and_save_cost','-gexit','-glog=1') -PassThru
+    $p=Start-Process -FilePath $engine -WorkingDirectory $src -ArgumentList @('--path',$src,'--rendering-method','gl_compatibility','--resolution','1280x720','--audio-driver','Dummy','--log-file',$log,'-s','res://addons/gut/gut_cmdln.gd','-gconfig=','-gtest=res://tests/integration/test_live_bench.gd','-gunit_test_name=live_checkpoint_and_save_cost','-gexit','-glog=1','--','--phase2r-bootstrap-mode=test_manual') -PassThru
     if(-not $p.WaitForExit(90000)){$p.Kill();throw "Timeout $trial"}
-    if($p.ExitCode -ne 0 -or -not (Select-String -Path $log -SimpleMatch 'All tests passed!' -Quiet)){Get-Content $log -Tail 60;throw "Failure $trial exit $($p.ExitCode)"}
+    if($p.ExitCode -ne 0 -or -not (Select-String -Path $log -SimpleMatch 'All tests passed!' -Quiet)){Get-Content $log -Tail 180;throw "Failure $trial exit $($p.ExitCode)"}
     $results=@(Select-String -Path $log -SimpleMatch 'LIVE_COST {')
     if($results.Count -ne 1){throw "Expected one result for $trial"}
     Write-Output ("FLAG_TRIAL " + $trial + " " + ($results[0].Line -split 'LIVE_COST ',2)[1])
