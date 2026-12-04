@@ -33,14 +33,15 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 	var trace: Array = []
 	var changed_cells := [forced_cell]
 	var clues := {}
+	var neighbors_by_cell := {}
 
-	revealed[forced_cell] = _true_count(forced_cell, mine_set, width, height)
+	revealed[forced_cell] = _true_count(forced_cell, mine_set, width, height, neighbors_by_cell)
 
 	while true:
 		if revealed.size() == total_cells - total_mines:
 			return _certified_result(trace)
 
-		_refresh_constraints(changed_cells, revealed, deduced_mine, width, height, clues)
+		_refresh_constraints(changed_cells, revealed, deduced_mine, width, height, clues, neighbors_by_cell)
 		changed_cells.clear()
 		var ordered := clues.values()
 		ordered.sort()
@@ -64,7 +65,7 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven safe by an allowed rule was actually a mine", {"cell_index": idx})
 			changed_cells.append(idx)
-			revealed[idx] = _true_count(idx, mine_set, width, height)
+			revealed[idx] = _true_count(idx, mine_set, width, height, neighbors_by_cell)
 		for cell: Variant in (deduction["proven_mine"] as Array):
 			var idx: int = int(cell)
 			if not mine_set.has(idx):
@@ -87,19 +88,19 @@ static func _certified_result(trace: Array) -> Dictionary:
 
 
 static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, deduced_mine: Dictionary,
-		width: int, height: int, clues: Dictionary) -> void:
+		width: int, height: int, clues: Dictionary, neighbors_by_cell: Dictionary) -> void:
 	var affected := {}
 	for cell: int in changed_cells:
 		if revealed.has(cell):
 			affected[cell] = true
-		for neighbor: int in _SCHEMA.neighbors(cell, width, height):
+		for neighbor: int in _neighbors(cell, width, height, neighbors_by_cell):
 			if revealed.has(neighbor):
 				affected[neighbor] = true
 
 	for idx: int in affected:
 		var hidden: Array[int] = []
 		var known_mines := 0
-		for neighbor: int in _SCHEMA.neighbors(idx, width, height):
+		for neighbor: int in _neighbors(idx, width, height, neighbors_by_cell):
 			if deduced_mine.has(neighbor):
 				known_mines += 1
 			elif not revealed.has(neighbor):
@@ -190,9 +191,15 @@ static func _as_set(array: Array) -> Dictionary:
 	return set
 
 
-static func _true_count(index: int, mine_set: Dictionary, width: int, height: int) -> int:
+static func _neighbors(index: int, width: int, height: int, neighbors_by_cell: Dictionary) -> Array[int]:
+	if not neighbors_by_cell.has(index):
+		neighbors_by_cell[index] = _SCHEMA.neighbors(index, width, height)
+	return neighbors_by_cell[index]
+
+
+static func _true_count(index: int, mine_set: Dictionary, width: int, height: int, neighbors_by_cell: Dictionary) -> int:
 	var count := 0
-	for neighbor: int in _SCHEMA.neighbors(index, width, height):
+	for neighbor: int in _neighbors(index, width, height, neighbors_by_cell):
 		if mine_set.has(neighbor):
 			count += 1
 	return count
