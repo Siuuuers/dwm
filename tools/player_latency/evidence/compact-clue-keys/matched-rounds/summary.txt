@@ -1,0 +1,8 @@
+1-base moves 120 layouts (('1', '99a4ee4afbb7ae814b5c13add887942d72fccbec0e4b37d90e7744e9da31c485'), ('2', 'fd168d37f2b2717e85b78a02cb0115480215cb66c6523ae9f976fe6d830e3ac9'))
+2-draft moves 120 layouts (('1', '99a4ee4afbb7ae814b5c13add887942d72fccbec0e4b37d90e7744e9da31c485'), ('2', 'fd168d37f2b2717e85b78a02cb0115480215cb66c6523ae9f976fe6d830e3ac9'))
+3-draft moves 120 layouts (('1', '99a4ee4afbb7ae814b5c13add887942d72fccbec0e4b37d90e7744e9da31c485'), ('2', 'fd168d37f2b2717e85b78a02cb0115480215cb66c6523ae9f976fe6d830e3ac9'))
+4-base moves 120 layouts (('1', '99a4ee4afbb7ae814b5c13add887942d72fccbec0e4b37d90e7744e9da31c485'), ('2', 'fd168d37f2b2717e85b78a02cb0115480215cb66c6523ae9f976fe6d830e3ac9'))
+base DRAW process medians [31.253999999999998, 30.759999999999998] median 31.006999999999998
+base DISPATCH process medians [0.812, 0.786] median 0.799
+draft DRAW process medians [33.288, 32.92700000000001] median 33.1075
+draft DISPATCH process medians [0.8065, 0.8265] median 0.8165
