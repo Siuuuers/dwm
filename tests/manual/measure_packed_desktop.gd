@@ -218,9 +218,16 @@ func run() -> void:
 	full_digest.update(before_marker.get_data())
 	print("FRAME_SHA ",full_digest.finish().hex_encode())
 	var controls: Array = []
+	var routes: Array = []
 	for widget: Control in worksheet.zoom_controls:
 		controls.append([str(widget.get_global_rect()),widget.accessibility_name, str(widget.focus_next),str(widget.focus_previous)])
+		for route: NodePath in [widget.focus_next,widget.focus_previous]:
+			var target_control := widget.get_node_or_null(route) as Control
+			if not check(target_control != null and target_control.is_visible_in_tree() and target_control.focus_mode != Control.FOCUS_NONE,"reachable footer focus target"): return
+			var action: Variant = panel.dock.buttons.find_key(target_control)
+			routes.append([str(action) if action != null else str(target_control.name),target_control.get_class(),target_control.accessibility_name])
 	print("FOOTER_CONTROLS ", JSON.stringify(controls))
+	print("FOOTER_ROUTES ", JSON.stringify(routes))
 	var marker := ColorRect.new()
 	marker.name = "BenchmarkPanelFootprint"
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
