@@ -425,10 +425,12 @@ func _apply_presentation(candidate: Dictionary, refresh_content: bool = true) ->
 	_font_style = candidate.font_style
 	theme = candidate.theme
 	_pending_presentation = false
+	var label_size := TYPOGRAPHY.font_size(_locale, _percent, 20, _font_style)
 	for drawer in drawer_buttons.values():
 		drawer.theme = theme
 		for label in [drawer.identity_label, drawer.state_label]:
-			label.add_theme_font_size_override("font_size", TYPOGRAPHY.font_size(_locale, _percent, 20, _font_style))
+			if not label.has_theme_font_size_override("font_size") or label.get_theme_font_size("font_size") != label_size:
+				label.add_theme_font_size_override("font_size", label_size)
 	_info_text.add_theme_color_override("font_color", theme.get_color("paper_ink", "Backup"))
 	status_label.add_theme_color_override("font_color", theme.get_color("paper_ink", "Backup"))
 	_body.queue_redraw()

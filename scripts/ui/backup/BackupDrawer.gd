@@ -40,8 +40,10 @@ func present(identity: String, state: String, is_unavailable: bool) -> void:
 	identity_label.text = identity
 	state_label.text = state
 	unavailable = is_unavailable
+	var ink := get_theme_color("paper_ink", "Backup")
 	for label in [identity_label, state_label]:
-		label.add_theme_color_override("font_color", get_theme_color("paper_ink", "Backup"))
+		if not label.has_theme_color_override("font_color") or label.get_theme_color("font_color") != ink:
+			label.add_theme_color_override("font_color", ink)
 	accessibility_name = identity + ", " + state
 	_queue_label_layout()
 	queue_redraw()
