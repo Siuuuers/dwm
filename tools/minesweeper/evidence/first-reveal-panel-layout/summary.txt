@@ -1,0 +1,13 @@
+Linux base median dispatch / first draw ms [10.734, 34.316]
+Linux trial median dispatch / first draw ms [8.473, 30.123]
+Paired wins out of six, dispatch / first draw [6, 5]
+Windows base median dispatch / first draw ms [16.691, 32.078]
+Windows trial median dispatch / first draw ms [13.248, 32.107]
+Paired wins out of six, dispatch / first draw [6, 1]
+Instrumented Linux medians, microseconds. Panel validation, layout measurement, theme/config, register presentation, scope, worksheet presentation, placement, sheet refresh, availability/focus, signal.
+base [548, 3316, 8, 293, 4, 1146, 43, 0, 89, 76]
+combined [681, 4540, 8, 262, 4, 1213, 32, 0, 93, 88]
+trial [552, 1083, 6, 223, 4, 996, 30, 1, 89, 76]
+Matched board and cell accessibility digests [['[P: (582, 196), S: (276, 276)]', '890845072796ecfc4d86c0527545be0c206da26269e529f988aa12f76791e0ee'], ['[P: (582, 196), S: (276, 276)]', '1949d752fbc6af6c2da4be213ac7dbe3c1ce1eb981c3132495bd7eb7f2f8e5ca'], '18a78d4e0c327dfa1bad2dc11cb9d6421c5450be7734bffb2786e3dea7ee2190']
+Matched game state {'accessible': 'Row 1, column 1, 1', 'board': '06e2f05a127ca3590d7566c8ee50a960d1bd89798ff7cb4874b05f91c30c5c26', 'commands': [['reveal', 0, 0]], 'focus': 'Grid', 'line': 'line.Day1.011', 'mines': [1, 2, 3, 7, 29, 32, 38, 40, 47, 49, 61], 'remaining': 1, 'reveals': [0], 'revision': 1}
+Original and candidate visible panel pixels matched before and after: [['[P: (352, 8), S: (760, 642)]', '611bad9588a0626857145ca4e38bfa27f2e3aea903e86a2982b9271fc0f9ce6d'], ['[P: (352, 8), S: (760, 642)]', 'f31913bace6d6774bc654a7572f1f068480764d694288336de609b15487a5683']]
