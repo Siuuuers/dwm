@@ -1,0 +1,18 @@
+{
+  "matched_ordered_actions": 868,
+  "actions": {
+    "new_game_flow": 1,
+    "history": 6,
+    "save_menu": 6,
+    "save_write": 6,
+    "settings": 6,
+    "computer": 6,
+    "caption": 802,
+    "entry": 27,
+    "gallery": 3,
+    "dialogue_library": 3,
+    "load_menu": 1,
+    "load_checkpoint": 1
+  },
+  "assertions": 3456
+}
