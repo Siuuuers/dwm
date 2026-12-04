@@ -7,7 +7,7 @@ foreach ($version in 'base','draft') {
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
     $archive = $archives[0]
     $receipt = Get-Content (Join-Path $archive.DirectoryName 'validation.json') -Raw | ConvertFrom-Json
-    $allowed = if ($version -eq 'base') { '86604a57b7b52f82a42046539766ea36ff4fe3f6' } else { 'a1199ce84ab9b6e1d9a56d238aef75f6ba6fb4ae' }
+    $allowed = if ($version -eq 'base') { '86604a57b7b52f82a42046539766ea36ff4fe3f6' } else { '5575f79afafdd976550eeec0e8986222a721b965' }
     if (-not $receipt.ok -or $receipt.commit -notin $allowed -or (Get-FileHash $archive.FullName).Hash -ne $receipt.archive.sha256) { throw "Archive receipt mismatch for $version ($($receipt.commit))" }
     $dest = Join-Path $work $version
     Expand-Archive $archive.FullName $dest
@@ -22,20 +22,19 @@ $probes=(Resolve-Path 'tests/manual/scene-save-drawer').Path
 $fixture=(Resolve-Path 'tests/manual/issuer-title-profile').Path
 New-Item -ItemType Directory "$work/results" | Out-Null
 Get-ChildItem "$work/base" -Filter '*gd_libvgm*.dll' -Recurse | Copy-Item -Destination (Split-Path $env:GODOT_CONSOLE_PATH) -Force
-foreach ($pair in 1..6) {
+foreach ($pair in 1..4) {
     $order = if ($pair % 2) { @('base','draft') } else { @('draft','base') }
     foreach ($version in $order) {
         $active=Join-Path $work 'active'
         Move-Item "$work/$version" $active
-        foreach ($case in 'day1','day7','full') {
+        $cases = if ($pair % 2) { @('1-0','1-1','7-0','7-1') } else { @('7-1','7-0','1-1','1-0') }
+        foreach ($case in $cases) {
+            $day, $preopen = $case.Split('-')
             $player="$work/player-$pair-$version-$case"
             $data="$player/appdata/Godot/app_userdata/DWM"
             New-Item -ItemType Directory -Force -Path $data,"$player/local" | Out-Null
-            if ($case -ne 'day1') {
+            if ($day -eq '7') {
                 Copy-Item "$fixture/*" $data -Recurse -Exclude '*.ja'
-                if ($case -eq 'full') {
-                    Copy-Item "$probes/slots/slot_*.json" "$data/saves/" -Force
-                }
                 $before=@(Get-ChildItem "$data/saves/slot_*.json" | Sort-Object Name | Get-FileHash | ForEach-Object Hash)
             }
             $label = if ($version -eq 'draft') { 'candidate' } else { 'base' }
@@ -47,15 +46,16 @@ foreach ($pair in 1..6) {
             foreach ($arg in '--main-pack',"$active/DWM.pck",'--script',"$probes/save.gd",'--windowed','--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',$log) { $start.ArgumentList.Add($arg) }
             $start.Environment['APPDATA']="$player/appdata"
             $start.Environment['LOCALAPPDATA']="$player/local"
-            $start.Environment['HISTORY_DAY']=if ($case -eq 'day1') {'1'} else {'7'}
+            $start.Environment['HISTORY_DAY']=$day
+            $start.Environment['PREOPEN']=$preopen
             Write-Output "SAMPLE $case $label $pair"
             $child=[Diagnostics.Process]::Start($start)
             try {
                 if (-not $child.WaitForExit(90000)) { $child.Kill($true); throw "Timeout $case $version" }
                 $lines=Get-Content $log
                 if ($child.ExitCode -ne 0 -or ($lines -match '^ERROR:|SCRIPT ERROR:')) { $lines | Select-Object -Last 32; throw "Failed $case $version" }
-                if (@($lines -match '^DRAWER ').Count -ne 4) {throw 'Missing samples'}
-                if ($case -ne 'day1') {
+                if (@($lines -match '^SETTING_OPEN ').Count -ne 3) {throw 'Missing samples'}
+                if ($day -eq '7') {
                     $after=@(Get-ChildItem "$data/saves/slot_*.json" | Sort-Object Name | Get-FileHash | ForEach-Object Hash)
                     if (($before -join ',') -ne ($after -join ',')) {throw 'Manual slots changed'}
                     Add-Content $log 'Verified original manual slot bytes'

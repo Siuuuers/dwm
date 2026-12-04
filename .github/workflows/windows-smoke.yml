@@ -1,7 +1,7 @@
-name: Windows combined Save drawer performance
+name: Windows story Settings opening
 on:
   push:
-    branches: [measure/windows-paired-save-drawer]
+    branches: [measure/windows-story-settings]
 permissions:
   actions: read
   contents: read
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47383580611
-          name: windows-smoke-47383580611-1
+          run-id: 47390934828
+          name: windows-smoke-47390934828-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
@@ -51,9 +51,6 @@ jobs:
       - name: Measure the two packaged revisions
         shell: pwsh
         run: ./tests/manual/scene-save-drawer/windows.ps1
-      - name: Verify native save drawer actions
-        shell: pwsh
-        run: ./tests/manual/scene-save-drawer/uia.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

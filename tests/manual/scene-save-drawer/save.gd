@@ -50,49 +50,35 @@ func run() -> void:
 	if not line.begins_with("line.Day%d." % (7 if day7 else 1)): print("WRONG ",line);quit(4);return
 	while caption.caption_text.revealing:await process_frame
 
-	var pause=root.get_node("SceneRouter")._production_pause
-	for trial in range(4):
-		for frame in 4:await process_frame
-		while not caption._save_admitted():await process_frame
+	var host = current_scene
+	var caret: Button = host.get_node("SceneControlsLayer/Surface/Controls/CheckComputer")
+	if OS.get_environment("PREOPEN")=="1":
+		click(caret)
+		await RenderingServer.frame_post_draw
+		if not host.is_computer_open():quit(21);return
+		click(caret)
+		await RenderingServer.frame_post_draw
+		if host.is_computer_open():quit(22);return
+	for trial in range(3):
+		for frame in 4: await process_frame
+		while not caption._settings_admitted(): await process_frame
 		await RenderingServer.frame_post_draw
 		var start := Time.get_ticks_usec()
-		click(caption.transport_rail.get_node("Save"))
+		click(caption.transport_rail._settings_button)
 		var dispatch := Time.get_ticks_usec()
-		while not pause.surface.is_visible_in_tree() or pause.surface.entered_action != &"backup":await process_frame
 		await RenderingServer.frame_post_draw
-		var elapsed := Time.get_ticks_usec()-start
-		var app=pause.surface._hosts[&"backup"]
+		var end := Time.get_ticks_usec()
+		var desktop = host.get_computer_mount().get_node_or_null("SceneComputerDesktop")
+		if desktop==null or desktop._active_id!=&"settings" or not host.is_computer_open():quit(23);return
+		var content = desktop._cached_app_windows[&"settings"].get_content_host()
+		var first: Control = content.find_child("LanguageCategory",true,false)
 		var focus=root.gui_get_focus_owner()
-		if focus==null or app.active_mode!="save" or not app._projection_valid:quit(5);return
-		var actions := {}
-		for key in app.drawer_buttons:
-			var button=app.drawer_buttons[key]
-			actions[key]=[button.accessibility_name,app._records[key].state,app._records[key].actions]
+		if not content.is_visible_in_tree() or not first.is_visible_in_tree() or focus==null:quit(24);return
 		var hash_ctx:=HashingContext.new()
 		hash_ctx.start(HashingContext.HASH_SHA256)
-		hash_ctx.update(root.get_texture().get_image().get_region(Rect2i(250,110,740,460)).get_data())
-		var top:=hash_ctx.finish().hex_encode()
-		print("DRAWER ",JSON.stringify({"day":7 if day7 else 1,"trial":trial,"line":line,"labels":actions,"focus":str(focus.name),"pixels":top,"dispatch_ms":(dispatch-start)/1000.0,"open_ms":elapsed/1000.0}))
-		if trial==3:
-			var reference: Dictionary=app._port.get_projection()
-			if not reference.ok:quit(10);return
-			var samples: Array[int]=[]
-			for iteration in range(12):
-				var tick:=Time.get_ticks_usec()
-				var projected: Dictionary=app._port.get_projection()
-				samples.append(Time.get_ticks_usec()-tick)
-				if projected!=reference:quit(11);return
-			print("LOOKUP ",JSON.stringify({"day":7 if day7 else 1,"samples_us":samples,"labels":actions}))
-		if OS.has_environment("DRAWER_UIA"):
-			var expected: Array[String]=[]
-			for key in app.drawer_buttons:expected.append(app.drawer_buttons[key].accessibility_name)
-			var path:=OS.get_environment("DRAWER_UIA").path_join(str(trial)+".json")
-			var notice:=FileAccess.open(path+".tmp",FileAccess.WRITE)
-			notice.store_string(JSON.stringify({"pid":OS.get_process_id(),"back":pause.surface._sheet_back.accessibility_name,"expected":expected}))
-			notice.close()
-			if DirAccess.rename_absolute(path+".tmp",path)!=OK:quit(8);return
-		else:
-			click(pause.surface._sheet_back)
-		while pause.surface.visible:await process_frame
-		if paused or bridge._runtime_adapter.current_line_id()!=line:quit(6);return
+		hash_ctx.update(root.get_texture().get_image().get_region(Rect2i(240,100,720,420)).get_data())
+		print("SETTING_OPEN ",JSON.stringify({"trial":trial,"dispatch":dispatch-start,"draw":end-start,"screen":hash_ctx.finish().hex_encode(),"focus":str(focus.name),"first":first.accessibility_name,"categories":content.get_category_ids(),"line":line}))
+		click(caret)
+		await RenderingServer.frame_post_draw
+		if host.is_computer_open() or bridge._runtime_adapter.current_line_id()!=line or paused:quit(25);return
 	await boot.request_quit()
