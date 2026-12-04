@@ -1,0 +1,61 @@
+version,pair,workload,trial,ms,objects,bytes
+base,1,seven days,0,104.37,7281,13346744
+base,1,seven days,1,95.127,6522,11276492
+base,1,seven days,2,94.051,6522,11276492
+base,1,seven days,3,96.52,6522,11276492
+base,1,seven days,4,104.086,6522,11276492
+base,1,History,0,116.497,,
+base,2,seven days,0,131.17,7281,13346744
+base,2,seven days,1,121.748,6522,11276492
+base,2,seven days,2,106.627,6522,11276492
+base,2,seven days,3,155.733,6522,11276492
+base,2,seven days,4,91.282,6522,11276492
+base,2,History,0,103.348,,
+base,3,seven days,0,99.508,7281,13346744
+base,3,seven days,1,95.402,6522,11276492
+base,3,seven days,2,95.948,6522,11276492
+base,3,seven days,3,91.23,6522,11276492
+base,3,seven days,4,92.708,6522,11276492
+base,3,History,0,105.074,,
+base,4,seven days,0,137.095,7281,13346744
+base,4,seven days,1,116.199,6522,11276492
+base,4,seven days,2,107.544,6522,11276492
+base,4,seven days,3,108.32,6522,11276492
+base,4,seven days,4,109.202,6522,11276492
+base,4,History,0,123.651,,
+base,5,seven days,0,144.687,7281,13346744
+base,5,seven days,1,120.962,6522,11276492
+base,5,seven days,2,116.927,6522,11276492
+base,5,seven days,3,121.592,6522,11276492
+base,5,seven days,4,136.649,6522,11276492
+base,5,History,0,120.659,,
+lazy,1,seven days,0,107.166,2283,11136504
+lazy,1,seven days,1,115.057,1992,9392012
+lazy,1,seven days,2,114.288,1992,9392032
+lazy,1,seven days,3,123.07,1992,9392032
+lazy,1,seven days,4,110.041,1992,9392032
+lazy,1,History,0,128.38,,
+lazy,2,seven days,0,144.823,2283,11136504
+lazy,2,seven days,1,97.805,1992,9392012
+lazy,2,seven days,2,211.697,1992,9392032
+lazy,2,seven days,3,104.526,1992,9392032
+lazy,2,seven days,4,111.17,1992,9392032
+lazy,2,History,0,137.687,,
+lazy,3,seven days,0,127.839,2283,11136504
+lazy,3,seven days,1,128.865,1992,9392012
+lazy,3,seven days,2,127.477,1992,9392032
+lazy,3,seven days,3,124.51,1992,9392032
+lazy,3,seven days,4,115.637,1992,9392032
+lazy,3,History,0,125.718,,
+lazy,4,seven days,0,113.123,2283,11136504
+lazy,4,seven days,1,110.654,1992,9392012
+lazy,4,seven days,2,124.829,1992,9392032
+lazy,4,seven days,3,138.793,1992,9392032
+lazy,4,seven days,4,125.539,1992,9392032
+lazy,4,History,0,134.348,,
+lazy,5,seven days,0,137.541,2283,11136504
+lazy,5,seven days,1,121.482,1992,9392012
+lazy,5,seven days,2,110.09,1992,9392032
+lazy,5,seven days,3,123.053,1992,9392032
+lazy,5,seven days,4,123.442,1992,9392032
+lazy,5,History,0,136.018,,

@@ -1,0 +1,44 @@
+--- a/addons/dialogic/Modules/Text/event_text.gd
++++ b/addons/dialogic/Modules/Text/event_text.gd
+@@ -500,7 +500,12 @@
+ #region CODE COMPLETION
+ ################################################################################
+ 
+-var completion_text_character_getter_regex := RegEx.new()
++var completion_text_character_getter_regex: RegEx:
++	get:
++		if completion_text_character_getter_regex == null:
++			completion_text_character_getter_regex = RegEx.new()
++		return completion_text_character_getter_regex
++
+ var completion_text_effects := {}
+ func _get_code_completion(CodeCompletionHelper:Node, TextNode:TextEdit, line:String, _word:String, symbol:String) -> void:
+ 	if completion_text_character_getter_regex.get_pattern().is_empty():
+@@ -550,7 +555,12 @@
+ ################################################################################
+ 
+ var text_effects := ""
+-var text_effects_regex := RegEx.new()
++var text_effects_regex: RegEx:
++	get:
++		if text_effects_regex == null:
++			text_effects_regex = RegEx.new()
++		return text_effects_regex
++
+ func load_text_effects() -> void:
+ 	if text_effects.is_empty():
+ 		for idx in DialogicUtil.get_indexers():
+@@ -561,7 +571,12 @@
+ 		text_effects_regex.compile("(?<!\\\\)\\[\\s*/?(?<command>"+text_effects+")\\s*(=\\s*(?<value>.+?)\\s*)?\\]")
+ 
+ 
+-var text_random_word_regex := RegEx.new()
++var text_random_word_regex: RegEx:
++	get:
++		if text_random_word_regex == null:
++			text_random_word_regex = RegEx.new()
++		return text_random_word_regex
++
+ var text_effect_color := Color('#898276')
+ func _get_syntax_highlighting(Highlighter:SyntaxHighlighter, dict:Dictionary, line:String) -> Dictionary:
+ 	load_text_effects()
