@@ -1,0 +1,50 @@
+Linux eight-by-eight board, median dispatch / click to drawn frame (ms); paired frame wins vs original
+first flag base 9.43/35.11 0 /4
+first flag trial 8.81/31.42 3 /4
+first flag combined 5.81/29.33 4 /4
+first flag together 6.97/30.16 4 /4
+first unflag base 9.42/36.51 0 /4
+first unflag trial 8.61/35.28 2 /4
+first unflag combined 6.21/28.56 3 /4
+first unflag together 6.72/27.92 4 /4
+repeat flag base 9.15/33.23 0 /4
+repeat flag trial 8.45/30.11 3 /4
+repeat flag combined 6.27/28.55 4 /4
+repeat flag together 6.79/27.66 4 /4
+repeat unflag base 8.93/31.33 0 /4
+repeat unflag trial 8.55/30.69 2 /4
+repeat unflag combined 6.57/28.63 4 /4
+repeat unflag together 6.62/27.71 4 /4
+Isolated adoption: board cells, median microseconds per fresh projection: original, candidate and ratio
+64 192.35 13.82 13.92
+256 750.04 54.38 13.79
+484 1422.51 116.66 12.19
+Windows eight-by-eight board, median dispatch / click to drawn frame (ms); paired frame wins vs original
+first flag base 12.67/32.57 0 /4
+first flag trial 11.56/32.55 1 /4
+first flag combined 9.15/32.05 4 /4
+first flag together 8.96/32.04 4 /4
+first unflag base 12.26/31.49 0 /4
+first unflag trial 11.96/31.53 2 /4
+first unflag combined 8.86/31.80 1 /4
+first unflag together 8.86/31.77 1 /4
+repeat flag base 12.55/31.97 0 /4
+repeat flag trial 12.40/31.94 4 /4
+repeat flag combined 8.94/31.99 0 /4
+repeat flag together 9.02/31.97 3 /4
+repeat unflag base 12.42/31.98 0 /4
+repeat unflag trial 12.37/31.98 2 /4
+repeat unflag combined 9.10/32.00 1 /4
+repeat unflag together 8.83/32.00 1 /4
+Isolated adoption: board cells, median microseconds per fresh projection: original, candidate and ratio
+64 223.45 14.37 15.55
+256 882.52 51.19 17.24
+484 1649.66 96.27 17.14
+Instrumented Linux repeated flag / unflag, microseconds. Preflight, issue transaction, apply command, success check, read state and project, adopt and bind routine context, settlement and return setup. Nested read phases: token and state, preconditions, public board query, configuration, routine metrics, freeze identity.
+base flag 10.00/137.00/1150.00/1.00/636.00/201.00/4.00/29.00/3.00/363.00/62.00/158.00/0.00
+base unflag 10.00/149.00/1091.00/1.00/620.00/198.00/4.00/28.00/3.00/347.00/58.00/162.00/0.00
+combined flag 9.00/170.00/1127.00/1.00/616.00/198.00/4.00/30.00/4.00/345.00/56.00/160.00/0.00
+combined unflag 10.00/161.00/1123.00/1.00/633.00/199.00/4.00/30.00/4.00/334.00/55.00/163.00/0.00
+trial flag 10.00/161.00/1203.00/1.00/642.00/36.00/4.00/31.00/4.00/359.00/62.00/159.00/0.00
+trial unflag 9.00/169.00/1155.00/1.00/692.00/34.00/4.00/30.00/4.00/380.00/55.00/161.00/0.00
+Four full-panel pixel hashes and all 64 cell labels/descriptions matched before reveal, after reveal, after flag, and after unflag.

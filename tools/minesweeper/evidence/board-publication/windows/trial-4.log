@@ -1,0 +1,18 @@
+FIRST_DRAW {"accessible":"Row 1, column 1, 1","board":"06e2f05a127ca3590d7566c8ee50a960d1bd89798ff7cb4874b05f91c30c5c26","commands":[["reveal",0,0]],"dispatch":15726,"draw":32196,"focus":"Grid","line":"line.Day1.011","mines":[1,2,3,7,29,32,38,40,47,49,61],"remaining":1,"reveals":[0],"revision":1}
+FLAG [0,12665,4861,14798,32324,["flag",1,1],"flag","Flag",10,"1d65493d14df5a9be5a307a4dc19f50c800d5b4e41c9d1400d76cc130f159b29",2,true]
+FLAG [1,12532,4422,14926,31880,["unflag",1,2],"none","",11,"8144e064e3b7a00c1b745af7d6b0e68f5367aa667df1bffcb768193a45e6a15d",3,true]
+FLAG [2,12733,5056,14159,31948,["flag",1,3],"flag","Flag",10,"511ed8104eb85d82954928d760070635bf021d382039245d914ba8cd4780e613",4,true]
+FLAG [3,12598,4751,14630,31979,["unflag",1,4],"none","",11,"32b4a7501183a4b5c94a190748dc043da212420a6e56d73ed8fd29c729db71ad",5,true]
+FLAG [4,12646,4694,14670,32010,["flag",1,5],"flag","Flag",10,"b7874f05c4fc87558006cec7a19c6af40a6ca3de6e7f02e48aea733023a0e596",6,true]
+FLAG [5,12755,4685,14550,31990,["unflag",1,6],"none","",11,"5b604530181f5b8d9890a6fc2ce1323cdeab140c9762689fc34bc5c3af029db4",7,true]
+FLAG [6,12706,4829,14382,31917,["flag",1,7],"flag","Flag",10,"59617eefc30a4111ae807895cdb9c4cce80ad6a9b4ad1fee9a32d15cf7fb1706",8,true]
+FLAG [7,12859,4730,14328,31917,["unflag",1,8],"none","",11,"84be2c104e928bf2d211eff7e6c0fa06693ab295af1107a1bd283151235e5dc9",9,true]
+FLAG [8,13061,4923,13955,31939,["flag",1,9],"flag","Flag",10,"2a72d1d213740ab1d94eea914d3a9014c3bb6c6f0e1569a2130ad4295b6b6d74",10,true]
+FLAG [9,12997,4863,14078,31938,["unflag",1,10],"none","",11,"e18ee7ed5e91fbe7141b4103478c1d5bd7673d7fee42ed51958e949dcefe1b2a",11,true]
+FLAG [10,12931,5011,13972,31914,["flag",1,11],"flag","Flag",10,"3c53ac39e1d83636d82ec81f49c6abdc0e4c88c1b69b13f57707eb80ae0100df",12,true]
+FLAG [11,12619,4525,14838,31982,["unflag",1,12],"none","",11,"66c4a678ef7f0538a1fdc6e3187533661a252ebc7fccb14f13a68c16efe31081",13,true]
+RETURNED line.Day1.011
+ADOPT ["beginner",64,942,64,"3eeea84e37cb427bfb2ca8b16cb26d18a0100a8a568b78b73b52f6c5097c18c3"]
+ADOPT ["intermediate",256,3947,64,"8bf717fefab3a861ef1245fc366a93b5ee13d4e873f36d5a529afe891b867d1c"]
+ADOPT ["expert",484,7224,64,"983a03e97d5766cf1ee5cf9e0496011e11a5f4e4840036732c3b61d21c7d243e"]
+VERIFIED_REVEAL action-trial-4

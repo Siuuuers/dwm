@@ -1,0 +1,47 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+CARET false true [P: (250.2857, 608.0), S: (48.0, 48.0)]
+BOARD_CHECK [0]  line.Day1.011 true [["reveal", 0, 0]]
+FIRST_DRAW {"accessible":"Row 1, column 1, 1","board":"06e2f05a127ca3590d7566c8ee50a960d1bd89798ff7cb4874b05f91c30c5c26","commands":[["reveal",0,0]],"dispatch":7895,"draw":24983,"focus":"Grid","line":"line.Day1.011","mines":[1,2,3,7,29,32,38,40,47,49,61],"remaining":1,"reveals":[0],"revision":1}
+FLAG [0,6476,1277,18363,26116,["flag",1,1],"flag","Flag",10,"1d65493d14df5a9be5a307a4dc19f50c800d5b4e41c9d1400d76cc130f159b29",2,true]
+PROFILE [0,2417,3371,[507,1116,6,222,3,1300,36,0,91,80],[44,2211]]
+BOARD_PARTS [0,[9,258,1116,1,579,234,4],[22,3,312,54,143,0]]
+FLAG [1,6771,1182,18438,26391,["unflag",1,2],"none","",11,"8144e064e3b7a00c1b745af7d6b0e68f5367aa667df1bffcb768193a45e6a15d",3,true]
+PROFILE [1,2473,3544,[669,1272,5,307,5,1028,35,0,128,86],[42,2271]]
+BOARD_PARTS [1,[10,196,1245,1,608,196,4],[27,4,322,93,151,0]]
+FLAG [2,6049,1085,20370,27504,["flag",1,3],"flag","Flag",10,"511ed8104eb85d82954928d760070635bf021d382039245d914ba8cd4780e613",4,true]
+PROFILE [2,2352,3079,[544,1179,7,176,4,964,33,0,88,75],[45,2136]]
+BOARD_PARTS [2,[9,151,1039,1,713,207,5],[28,3,325,58,288,0]]
+FLAG [3,5947,1098,18200,25245,["unflag",1,4],"none","",11,"32b4a7501183a4b5c94a190748dc043da212420a6e56d73ed8fd29c729db71ad",5,true]
+PROFILE [3,2332,3047,[512,1183,7,184,4,946,38,0,89,76],[49,2111]]
+BOARD_PARTS [3,[10,150,1033,1,648,254,4],[27,4,332,61,208,0]]
+FLAG [4,5859,911,20427,27197,["flag",1,5],"flag","Flag",10,"b7874f05c4fc87558006cec7a19c6af40a6ca3de6e7f02e48aea733023a0e596",6,true]
+PROFILE [4,2310,3055,[497,1139,5,226,3,946,32,0,120,78],[40,2080]]
+BOARD_PARTS [4,[9,245,1035,1,581,193,4],[29,4,331,56,151,1]]
+FLAG [5,5946,1002,19979,26927,["unflag",1,6],"none","",11,"5b604530181f5b8d9890a6fc2ce1323cdeab140c9762689fc34bc5c3af029db4",7,true]
+PROFILE [5,2295,3062,[524,1129,6,173,4,1014,38,0,88,78],[47,2087]]
+BOARD_PARTS [5,[9,151,1097,1,614,200,4],[29,3,357,59,156,0]]
+FLAG [6,6243,1092,24717,32052,["flag",1,7],"flag","Flag",10,"59617eefc30a4111ae807895cdb9c4cce80ad6a9b4ad1fee9a32d15cf7fb1706",8,true]
+PROFILE [6,2538,3062,[501,1157,6,220,4,946,52,0,89,78],[54,2313]]
+BOARD_PARTS [6,[9,219,1219,1,609,240,5],[28,4,358,51,160,0]]
+FLAG [7,6346,1056,24215,31617,["unflag",1,8],"none","",11,"84be2c104e928bf2d211eff7e6c0fa06693ab295af1107a1bd283151235e5dc9",9,true]
+PROFILE [7,2590,3101,[497,1166,6,274,4,947,35,0,87,77],[53,2327]]
+BOARD_PARTS [7,[10,172,1300,1,633,195,5],[30,3,334,50,206,0]]
+FLAG [8,6160,1141,22342,29643,["flag",1,9],"flag","Flag",10,"2a72d1d213740ab1d94eea914d3a9014c3bb6c6f0e1569a2130ad4295b6b6d74",10,true]
+PROFILE [8,2319,3214,[497,1218,6,260,4,1023,35,0,89,75],[51,2114]]
+BOARD_PARTS [8,[9,166,1121,0,611,193,5],[29,3,336,49,184,1]]
+FLAG [9,6781,1082,26295,34158,["unflag",1,10],"none","",11,"e18ee7ed5e91fbe7141b4103478c1d5bd7673d7fee42ed51958e949dcefe1b2a",11,true]
+PROFILE [9,2705,3335,[509,1155,6,166,4,937,44,0,425,80],[48,2420]]
+BOARD_PARTS [9,[9,163,1214,1,824,194,5],[31,3,568,54,159,0]]
+FLAG [10,8423,1403,25314,35140,["flag",1,11],"flag","Flag",10,"3c53ac39e1d83636d82ec81f49c6abdc0e4c88c1b69b13f57707eb80ae0100df",12,true]
+PROFILE [10,3159,4475,[577,1668,8,211,6,1756,51,0,102,85],[57,2923]]
+BOARD_PARTS [10,[10,182,1459,1,1042,212,4],[35,4,749,73,170,0]]
+FLAG [11,6036,1094,26040,33170,["unflag",1,12],"none","",11,"66c4a678ef7f0538a1fdc6e3187533661a252ebc7fccb14f13a68c16efe31081",13,true]
+PROFILE [11,2325,3015,[492,1197,6,173,4,934,36,0,85,79],[49,2118]]
+BOARD_PARTS [11,[10,161,1123,1,613,196,4],[30,4,331,50,188,0]]
+RETURNED line.Day1.011
+Verified original manual slot bytes
