@@ -1,0 +1,87 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.STZg7tyB27/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_backup_presentation.gd
+[0m* test_save_refresh_consumes_only_its_views_queued_notification
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#237397609402>(BackupKey.gd)] + 1[0m
+* test_projection_changes_during_and_after_read_are_not_acknowledged_early
+* test_failed_projection_and_equal_revision_replacement_do_not_skip_refresh
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#249980521071>(BackupKey.gd)] + 1[0m
+* test_getterless_port_keeps_signal_refresh
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#254460037744>(BackupKey.gd)] + 1[0m
+* test_hidden_cabinet_defers_notifications_until_fresh_entry
+[33m    4 Orphans[0m
+[33m        * [SaveAction:<Button#259006663467>(BackupKey.gd)] + 1
+        * [SaveAction:<Button#259325430752>(BackupKey.gd)] + 1[0m
+* test_real_port_counts_each_invalidation_while_publication_is_queued
+* test_slot_metadata_and_read_failure_display_without_restore_preparation
+[33m    46 Orphans[0m
+[33m        * [DeleteAction:<Button#264375372433>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#265398782631>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#264811580078>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#266455747263>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#266019539660>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#266187311825>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#266623519468>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#267680484086>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#267244276481>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#267412048651>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#263872056225>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#264643808172>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#264039828409>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#264207600573>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#265231010758>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#267848256455>(BackupKey.gd)] + 1
+        * [SaveAction:<Button#263486180307>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#268905221107>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#268469013504>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#268636785674>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#269072993310>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#269693750325>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#269861522495>(BackupKey.gd)] + 1[0m
+* test_all_authored_tuples_keep_contrast_and_palette_roles
+* test_live_preferences_and_day_change_keep_prepared_confirmation
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#285095234359>(BackupKey.gd)] + 1[0m
+* test_font_style_change_keeps_backup_selection_and_owner_idle
+* test_pending_load_does_not_rebuild_or_focus_detached_backup_actions
+* test_attached_load_refusal_still_presents_recovery_actions
+[33m    4 Orphans[0m
+[33m        * [LoadAction:<Button#302728088162>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#302895860642>(BackupKey.gd)] + 1[0m
+[33m4 orphans[0m
+[1m12/12 passed.
+[0m[4m
+
+res://tests/unit/test_backup_panel_resize.gd
+[0m* test_right_information_status_and_actions_use_added_width_without_moving_drawers
+* test_resize_preserves_selection_pending_token_focus_and_control_identity
+* test_title_login_uses_available_host_width_and_centers_its_own_body
+[1m3/3 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               2
+Tests                15
+Passing Tests        15
+Asserts             519
+Time              1.321s
+
+
+[32m---- All tests passed! ----
+[0m

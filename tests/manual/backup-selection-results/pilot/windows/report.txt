@@ -1,0 +1,12 @@
+empty save dispatch_ms 4.37 2.94 6
+empty save drawn_ms 31.74 16.04 6
+empty load dispatch_ms 6.23 4.64 6
+empty load drawn_ms 31.75 31.68 5
+full save dispatch_ms 4.37 2.93 6
+full save drawn_ms 31.78 15.99 6
+full load dispatch_ms 6.39 4.61 6
+full load drawn_ms 31.77 23.86 6
+dual save dispatch_ms 4.36 2.98 6
+dual save drawn_ms 24.36 16.0 6
+dual load dispatch_ms 6.29 4.69 6
+dual load drawn_ms 31.77 31.68 4

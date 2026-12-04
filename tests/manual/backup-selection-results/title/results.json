@@ -1,0 +1,58 @@
+[
+  {
+    "route": "full",
+    "mode": "load",
+    "metric": "dispatch_ms",
+    "base": 3.1029999999999998,
+    "draft": 2.5505,
+    "faster_pairs": 3,
+    "differences_ms": [
+      -0.744,
+      -0.453,
+      -1.344,
+      0.74
+    ]
+  },
+  {
+    "route": "full",
+    "mode": "load",
+    "metric": "drawn_ms",
+    "base": 21.2315,
+    "draft": 20.29,
+    "faster_pairs": 2,
+    "differences_ms": [
+      -2.587,
+      0.704,
+      -7.083,
+      4.972
+    ]
+  },
+  {
+    "route": "dual",
+    "mode": "load",
+    "metric": "dispatch_ms",
+    "base": 3.469,
+    "draft": 2.7569999999999997,
+    "faster_pairs": 4,
+    "differences_ms": [
+      -0.734,
+      -0.744,
+      -1.291,
+      -0.68
+    ]
+  },
+  {
+    "route": "dual",
+    "mode": "load",
+    "metric": "drawn_ms",
+    "base": 23.451999999999998,
+    "draft": 19.9565,
+    "faster_pairs": 4,
+    "differences_ms": [
+      -0.66,
+      -5.506,
+      -1.218,
+      -5.166
+    ]
+  }
+]

@@ -1,0 +1,194 @@
+[
+  {
+    "route": "empty",
+    "mode": "save",
+    "metric": "dispatch_ms",
+    "base": 2.7035,
+    "draft": 2.253,
+    "faster_pairs": 6,
+    "differences_ms": [
+      -0.787,
+      -0.309,
+      -0.209,
+      -0.428,
+      -0.885,
+      -0.381
+    ]
+  },
+  {
+    "route": "empty",
+    "mode": "save",
+    "metric": "drawn_ms",
+    "base": 24.7225,
+    "draft": 22.251,
+    "faster_pairs": 4,
+    "differences_ms": [
+      -3.02,
+      -3.215,
+      3.208,
+      4.076,
+      -5.407,
+      -2.382
+    ]
+  },
+  {
+    "route": "empty",
+    "mode": "load",
+    "metric": "dispatch_ms",
+    "base": 3.675,
+    "draft": 3.227,
+    "faster_pairs": 5,
+    "differences_ms": [
+      -0.62,
+      -0.475,
+      -0.429,
+      0.682,
+      -1.167,
+      -0.276
+    ]
+  },
+  {
+    "route": "empty",
+    "mode": "load",
+    "metric": "drawn_ms",
+    "base": 25.561,
+    "draft": 23.8035,
+    "faster_pairs": 4,
+    "differences_ms": [
+      -2.416,
+      -0.229,
+      0.87,
+      6.611,
+      -3.311,
+      -2.376
+    ]
+  },
+  {
+    "route": "full",
+    "mode": "save",
+    "metric": "dispatch_ms",
+    "base": 2.7495000000000003,
+    "draft": 2.3665000000000003,
+    "faster_pairs": 6,
+    "differences_ms": [
+      -0.244,
+      -0.073,
+      -0.38,
+      -0.394,
+      -0.628,
+      -0.187
+    ]
+  },
+  {
+    "route": "full",
+    "mode": "save",
+    "metric": "drawn_ms",
+    "base": 23.064,
+    "draft": 22.514499999999998,
+    "faster_pairs": 5,
+    "differences_ms": [
+      -0.797,
+      8.368,
+      -4.013,
+      -1.136,
+      -0.302,
+      -0.654
+    ]
+  },
+  {
+    "route": "full",
+    "mode": "load",
+    "metric": "dispatch_ms",
+    "base": 3.7554999999999996,
+    "draft": 3.2184999999999997,
+    "faster_pairs": 5,
+    "differences_ms": [
+      -1.757,
+      -0.422,
+      0.027,
+      -0.343,
+      -1.082,
+      -0.072
+    ]
+  },
+  {
+    "route": "full",
+    "mode": "load",
+    "metric": "drawn_ms",
+    "base": 27.073,
+    "draft": 25.811999999999998,
+    "faster_pairs": 3,
+    "differences_ms": [
+      -5.722,
+      -1.295,
+      7.568,
+      0.266,
+      -3.394,
+      4.347
+    ]
+  },
+  {
+    "route": "dual",
+    "mode": "save",
+    "metric": "dispatch_ms",
+    "base": 2.7805,
+    "draft": 2.3209999999999997,
+    "faster_pairs": 6,
+    "differences_ms": [
+      -0.881,
+      -0.199,
+      -0.559,
+      -0.56,
+      -0.215,
+      -0.408
+    ]
+  },
+  {
+    "route": "dual",
+    "mode": "save",
+    "metric": "drawn_ms",
+    "base": 22.9535,
+    "draft": 23.3315,
+    "faster_pairs": 3,
+    "differences_ms": [
+      -1.456,
+      1.692,
+      0.748,
+      -2.264,
+      4.145,
+      -0.235
+    ]
+  },
+  {
+    "route": "dual",
+    "mode": "load",
+    "metric": "dispatch_ms",
+    "base": 3.4805,
+    "draft": 3.1975,
+    "faster_pairs": 5,
+    "differences_ms": [
+      -0.507,
+      1.707,
+      -0.349,
+      -1.044,
+      -0.099,
+      -0.427
+    ]
+  },
+  {
+    "route": "dual",
+    "mode": "load",
+    "metric": "drawn_ms",
+    "base": 24.9705,
+    "draft": 23.5,
+    "faster_pairs": 2,
+    "differences_ms": [
+      1.375,
+      7.091,
+      -5.933,
+      -6.14,
+      0.633,
+      2.008
+    ]
+  }
+]

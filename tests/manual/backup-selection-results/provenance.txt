@@ -1,0 +1,7 @@
+Baseline 86604a57b7b52f82a42046539766ea36ff4fe3f6
+Pilot caeafb3695325428f952a8e20bc8a8fa30789798
+Final a9960af92c591ba0a1c35c1d2cbb316fb31d2a17
+Final Windows export https://github.com/Siuuuers/dwm/actions/runs/47322339598
+Final Windows paired benchmark https://github.com/Siuuuers/dwm/actions/runs/47322853352
+Pilot Windows paired benchmark https://github.com/Siuuuers/dwm/actions/runs/47321744347
+Linux graphics Mesa llvmpipe using the gl_compatibility renderer under Xvfb.

@@ -1,0 +1,43 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.4wriPq3Dll/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_backup_presentation.gd
+[0m* test_japanese_mode_captions_use_their_fitted_width_after_slot_selection
+[31m    [Failed]:  [0m["保存"] expected to equal ["セーブ"]:  
+      at line 434
+[31m    [Failed]:  [0m["読込"] expected to equal ["ロード"]:  
+      at line 434
+[1m0/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m[4m
+res://tests/unit/test_backup_presentation.gd
+[0m- test_japanese_mode_captions_use_their_fitted_width_after_slot_selection
+[31m    [Failed]:  [0m["保存"] expected to equal ["セーブ"]:  
+          at line 434
+[31m    [Failed]:  [0m["読込"] expected to equal ["ロード"]:  
+          at line 434
+
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests      none
+Failing Tests         1
+Asserts             6/8
+Time              0.677s
+
+
+Ran Tests matching "japanese_mode_captions"
+[31m---- 1 failing tests ----
+[0m

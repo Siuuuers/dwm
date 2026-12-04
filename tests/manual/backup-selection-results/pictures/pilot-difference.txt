@@ -1,0 +1,4 @@
+save (1280, 720) entire frame (268, 100, 485, 127) drawer region [268, 110, 482, 127] region changed pixels 1140
+save-settled (1280, 720) entire frame (268, 100, 485, 127) drawer region [268, 110, 482, 127] region changed pixels 1140
+load (1280, 720) entire frame None drawer region None region changed pixels 0
+load-settled (1280, 720) entire frame None drawer region None region changed pixels 0

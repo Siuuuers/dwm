@@ -1,0 +1,90 @@
+diff --git a/scripts/ui/BackupApp.gd b/scripts/ui/BackupApp.gd
+index 54b3a06..63dbae6 100644
+--- a/scripts/ui/BackupApp.gd
++++ b/scripts/ui/BackupApp.gd
+@@ -443,19 +443,14 @@ func _refresh_appearance() -> void:
+ 	if is_node_ready():
+ 		_apply_typography(true)
+ 
+-func _refresh_presentation() -> void:
++func _refresh_presentation(previous_locator: String = "") -> void:
+ 	if _records.is_empty():
+ 		return
+-	for locator in LOCATORS:
+-		var drawer: Button = drawer_buttons[locator]
+-		drawer.selected = locator == selected_locator
+-		var identity := _identity(locator)
+-		var identity_key := "slot" if locator.begins_with("slot:") else str(locator)
+-		var compact := _compact_text(identity_key, identity, {"n": locator.trim_prefix("slot:")})
+-		var visible_identity := _fit_caption(identity, compact, drawer.identity_label)
+-		drawer.present(visible_identity, _record_state(_records[locator]), _records[locator].state == "unavailable")
+-		drawer.accessibility_name = identity + ", " + _record_state(_records[locator])
+-		drawer.tooltip_text = identity if visible_identity != identity else ""
++	if previous_locator.is_empty():
++		_refresh_drawers()
++	else:
++		drawer_buttons[previous_locator].selected = false
++		drawer_buttons[selected_locator].selected = true
+ 	for mode in mode_buttons:
+ 		var button: Button = mode_buttons[mode]
+ 		button.selected = mode == active_mode
+@@ -486,6 +481,18 @@ func _refresh_presentation() -> void:
+ 	_body.queue_redraw()
+ 	navigation_state_changed.emit()
+ 
++func _refresh_drawers() -> void:
++	for locator in LOCATORS:
++		var drawer: Button = drawer_buttons[locator]
++		drawer.selected = locator == selected_locator
++		var identity := _identity(locator)
++		var identity_key := "slot" if locator.begins_with("slot:") else str(locator)
++		var compact := _compact_text(identity_key, identity, {"n": locator.trim_prefix("slot:")})
++		var visible_identity := _fit_caption(identity, compact, drawer.identity_label)
++		drawer.present(visible_identity, _record_state(_records[locator]), _records[locator].state == "unavailable")
++		drawer.accessibility_name = identity + ", " + _record_state(_records[locator])
++		drawer.tooltip_text = identity if visible_identity != identity else ""
++
+ func _build_actions() -> void:
+ 	var prior_focus := ""
+ 	for action in action_buttons:
+@@ -534,11 +541,12 @@ func _set_mode(mode: String) -> void:
+ func _select_drawer(locator: String) -> void:
+ 	if not can_return_home() or locator == selected_locator:
+ 		return
++	var previous_locator := selected_locator
+ 	selected_locator = locator
+ 	info_scroll.scroll_vertical = 0
+ 	_status_key = "" if _projection_valid else "unavailable"
+ 	_recovering = false
+-	_refresh_presentation()
++	_refresh_presentation(previous_locator)
+ 
+ func _mode_input(event: InputEvent, mode: String) -> void:
+ 	if not can_return_home():
+diff --git a/tests/unit/test_backup_presentation.gd b/tests/unit/test_backup_presentation.gd
+index 23982d7..b98587c 100644
+--- a/tests/unit/test_backup_presentation.gd
++++ b/tests/unit/test_backup_presentation.gd
+@@ -417,3 +417,22 @@ func test_attached_load_refusal_still_presents_recovery_actions() -> void:
+ 	assert_true(app.action_buttons.has("retry"))
+ 	assert_false(app.action_buttons.retry.disabled)
+ 	assert_true(app.action_buttons.cancel.has_focus())
++
++func test_japanese_mode_captions_use_their_fitted_width_after_slot_selection() -> void:
++	var app: BackupApp = load("res://scenes/apps/BackupApp.tscn").instantiate()
++	add_child_autofree(app)
++	app._locale = "ja"
++	var port := FakePort.new()
++	assert_true(app.configure_backup(port).get("ok", false))
++	for key: Button in app.mode_buttons.values():
++		key.size.x = 56
++	app._refresh_presentation()
++	assert_eq(app.mode_buttons.save.caption.text, BackupApp.COMPACT_COPY["ja"]["save"])
++	app._select_drawer("quick")
++	for mode: String in ["save", "load"]:
++		var key: Button = app.mode_buttons[mode]
++		assert_eq(key.caption.text, BackupApp.COPY["ja"][mode])
++		assert_eq(key.accessibility_name, BackupApp.COPY["ja"][mode])
++	assert_true(app.drawer_buttons.quick.selected)
++	assert_false(app.drawer_buttons["slot:1"].selected)
++	await get_tree().process_frame

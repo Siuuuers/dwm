@@ -1,0 +1,542 @@
+[
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:2",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:5",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "quick",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "autosave",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:4",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:7",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:3",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:6",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 1,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:1",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:2",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:5",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "quick",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "autosave",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:4",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:7",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:3",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:6",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 2,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:1",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:2",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:5",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "quick",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "autosave",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:4",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:7",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:3",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:6",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 3,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:1",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:2",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:5",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "quick",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "autosave",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:4",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:7",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:3",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:6",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 4,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:1",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:2",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:5",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "quick",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "autosave",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:4",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:7",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:3",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:6",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 5,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:1",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:2",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:5",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "quick",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "autosave",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:4",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:7",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:3",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:6",
+    "fields": [
+      "pixels"
+    ]
+  },
+  {
+    "route": "dual",
+    "pair": 6,
+    "revision": "draft",
+    "mode": "save",
+    "key": "slot:1",
+    "fields": [
+      "pixels"
+    ]
+  }
+]
