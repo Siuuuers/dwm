@@ -1101,7 +1101,7 @@ func _write_latest(locator: Dictionary, save_reason: String, session_exit: bool 
 	var re_read: Dictionary = _storage.read_text(relative_path)
 	if not re_read.get("ok", false):
 		return re_read
-	var parsed: Dictionary = STRICT_JSON.parse_object(str(re_read["value"]))
+	var parsed: Dictionary = _parsed_document_view(str(re_read["value"]))
 	if not parsed.get("ok", false):
 		return _fail(&"reread_mismatch", relative_path)
 	var validated: Dictionary = SAVE_DOCUMENT_SCHEMA.validate(parsed["value"])
