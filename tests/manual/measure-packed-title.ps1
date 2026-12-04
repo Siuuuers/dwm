@@ -11,7 +11,7 @@ foreach ($version in 'base','draft') {
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
     $archive = $archives[0]
     $receipt = Get-Content (Join-Path $archive.DirectoryName 'validation.json') -Raw | ConvertFrom-Json
-    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } else { @('e601d0bd6a0e36006856e7b4b3714d21d6dd9da2','e55434e69590be53b6928220bb22bc78625a715d') }
+    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } else { @('0f4be90562b1623a55b139662f70d5a521788c95','92cb60df2bee55c335ac5e86f44cd8483c8eeee6') }
     if (-not $receipt.ok -or $receipt.commit -notin $allowed -or (Get-FileHash $archive.FullName).Hash -ne $receipt.archive.sha256) { throw "Archive receipt mismatch for $version ($($receipt.commit))" }
     $dest = Join-Path $work $version
     Expand-Archive $archive.FullName $dest
@@ -99,10 +99,9 @@ function Activate($target) {
 }
 $labels=Get-Content -Raw tests/manual/gallery-labels.json | ConvertFrom-Json -AsHashtable
 foreach ($pair in 0..6) {
-    $orders=@('base-early draft-early draft-idle base-idle','draft-early base-idle base-early draft-idle','base-idle draft-idle draft-early base-early','draft-idle base-early base-idle draft-early')
+    $orders=@('base-en draft-en draft-ja base-ja','draft-en base-ja base-en draft-ja','base-ja draft-ja draft-en base-en','draft-ja base-en base-ja draft-en')
     foreach ($condition in $orders[($pair%4)].Split(' ')) {
-        $locale='en'
-        $version,$moment=$condition.Split('-')
+        $version,$locale=$condition.Split('-')
         $l=$labels[$locale]
         $active = Join-Path $work 'active'
         Move-Item (Join-Path $work $version) $active
@@ -135,7 +134,7 @@ foreach ($pair in 0..6) {
             $shell=New-Object -ComObject WScript.Shell
             if (-not $shell.AppActivate($child.Id)) { throw 'Failed to focus the game' }
             $entry=Wait-For @('Gallery',$l.menu) $true
-            if ($moment -eq 'idle') { Start-Sleep -Milliseconds 6000 }
+            Start-Sleep -Milliseconds 6000
             $timer=[Diagnostics.Stopwatch]::StartNew()
             Activate $entry
             $art=Wait-For @($l.art) $true
@@ -167,12 +166,27 @@ foreach ($pair in 0..6) {
             Press-Enter
             $null=Wait-For @($l.dialogueEmpty)
             $reopenMs=$timer.Elapsed.TotalMilliseconds
+            $cycles=@()
+            foreach ($iteration in 0..5) {
+                Press-Enter
+                $limit.Restart()
+                while ($null -ne (Find-Action @($l.back))) {
+                    if ($limit.Elapsed.TotalSeconds -gt 8) {throw 'Failed to return to title on repeat'}
+                    Start-Sleep -Milliseconds 5
+                }
+                $timer.Restart()
+                Press-Enter
+                $null=Wait-For @($l.dialogueEmpty)
+                $cycles+=@($timer.Elapsed.TotalMilliseconds)
+                $repeatFocus=([string][Windows.Automation.AutomationElement]::FocusedElement.Current.Name).TrimEnd()
+                if ($repeatFocus -cne $l.back) {throw "Wrong focus on repeat: $repeatFocus"}
+            }
             if (-not $child.CloseMainWindow() -or -not $child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Normal shutdown failed' }
             if ($hashBefore -ne (Get-FileHash "$dir/profile.json").Hash) {throw "Profile changed"}
             foreach ($f in 'saves/slot_1.json','desktop-issuer-root.json') {
                 if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) {throw "Modified $f"}
             }
-            Write-Output ('GALLERY ' + (@{pair=$pair;build=$version;moment=$moment;locale=$locale;open=$open;artwork=$artMs;dialogue=$dialogueMs;back=$returnMs;reopen=$reopenMs;focus=$focusName;profile=$hashBefore} | ConvertTo-Json -Compress))
+            Write-Output ('GALLERY ' + (@{pair=$pair;build=$version;cycles=$cycles;locale=$locale;open=$open;artwork=$artMs;dialogue=$dialogueMs;back=$returnMs;reopen=$reopenMs;focus=$focusName;profile=$hashBefore} | ConvertTo-Json -Compress))
         } finally {
             if (-not $child.HasExited) { $child.Kill($true); $child.WaitForExit() }
             $child.Dispose()

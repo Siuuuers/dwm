@@ -1,7 +1,7 @@
-name: Packaged Windows English Gallery font timing
+name: Packaged Windows Gallery record row timing
 on:
   push:
-    branches: [measure/packaged-gallery-font]
+    branches: [measure/packaged-gallery-record-row]
 permissions:
   actions: read
   contents: read
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47176996024
-          name: windows-export-47176996024-1
+          run-id: 47281644464
+          name: windows-export-47281644464-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Observe packaged title through Windows accessibility
         shell: pwsh
