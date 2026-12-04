@@ -44,6 +44,13 @@ class DelayedAudio extends AUDIO:
 		return super.commit_settings_audio_preference(holder, path, value, preview_handle)
 
 
+class TitleStartupState:
+	extends RefCounted
+	var title_ready := true
+	var runtime_ready := false
+	var startup_has_failed := false
+
+
 class BackupPort:
 	extends RefCounted
 	var cancelled: Array[String] = []
@@ -177,6 +184,22 @@ func _open_settings() -> Control:
 	var app: Control = _menu.get("_setting_instance")
 	assert_not_null(app)
 	return app.settings_content if app != null else null
+
+
+func test_empty_gallery_can_open_during_runtime_loading_but_replayable_records_wait() -> void:
+	var startup := TitleStartupState.new()
+	_menu.startup_owner = startup
+	assert_false(_profile.has_completed_ending())
+	assert_true(_menu._destination_runtime_ready("gallery"))
+	assert_false(_menu._destination_runtime_ready("login"))
+	startup.startup_has_failed = true
+	assert_false(_menu._destination_runtime_ready("gallery"))
+	startup.startup_has_failed = false
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "menu-gallery:startup").ok)
+	assert_true(_profile.has_completed_ending())
+	assert_false(_menu._destination_runtime_ready("gallery"))
+	startup.runtime_ready = true
+	assert_true(_menu._destination_runtime_ready("gallery"))
 
 
 func test_entire_profile_reset_reopens_fresh_title_destinations() -> void:
