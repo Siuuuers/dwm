@@ -600,3 +600,35 @@ func test_host_resize_keeps_complete_app_inside_available_display_area() -> void
 		_app._fit_host()
 		assert_true(Rect2(Vector2.ZERO,available).encloses(Rect2(_app.position,_app.size*_app.scale)))
 		assert_true(_app.panel.has_valid_presentation())
+
+func test_initial_desktop_footer_matches_reparenting_a_configured_board() -> void:
+	var late_footer := HBoxContainer.new()
+	_viewport.add_child(late_footer)
+	_app.set_footer_host(late_footer)
+	var early_footer := HBoxContainer.new()
+	_viewport.add_child(early_footer)
+	var early: Control = APP.instantiate()
+	early.hide()
+	_viewport.add_child(early)
+	early.prepare_desktop_footer_layout()
+	assert_true(early.configure_presentation(_port,_locale,_profile).ok)
+	assert_eq(early_footer.get_child_count(),0)
+	early.set_footer_host(early_footer)
+	assert_same(early.panel.worksheet.view_controls.get_parent(),early_footer)
+	assert_eq(early.panel.worksheet._band,_app.panel.worksheet._band)
+	assert_eq(early.panel.public_view,_app.panel.public_view)
+	assert_eq(early.panel.worksheet.cell_size_menu.accessibility_name,_app.panel.worksheet.cell_size_menu.accessibility_name)
+	assert_false(early.panel.worksheet.view_controls.is_visible_in_tree())
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+func test_failed_initial_layout_keeps_its_controls_with_the_app() -> void:
+	var failed: Control = APP.instantiate()
+	failed.hide()
+	_viewport.add_child(failed)
+	failed.prepare_desktop_footer_layout()
+	var rejected := PublicPort.new()
+	rejected.app = failed
+	assert_false(failed.configure_presentation(rejected).ok)
+	assert_same(failed.panel.worksheet.view_controls.get_parent(),failed.panel.worksheet)
+	assert_false(failed.panel.worksheet.view_controls.is_visible_in_tree())

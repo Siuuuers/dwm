@@ -79,11 +79,17 @@ func _fit_host() -> void:
 	size = custom_minimum_size
 	scale = Vector2.ONE * factor
 
+func prepare_desktop_footer_layout() -> void:
+	panel.worksheet.view_controls_external = true
+
 func set_footer_host(host: Control) -> void:
 	if panel == null: return
-	panel.worksheet.set_footer_host(host)
-	panel._configure_context(panel._locale, panel._percent, panel._large, panel._palette,
-		panel._high_contrast, panel._colour_preset, panel._font_style, panel._day, _scene_presentation)
+	var worksheet: Control = panel.worksheet
+	var prepared: bool = worksheet.view_controls_external and worksheet.view_controls.get_parent() == worksheet
+	worksheet.set_footer_host(host)
+	if not prepared:
+		panel._configure_context(panel._locale, panel._percent, panel._large, panel._palette,
+			panel._high_contrast, panel._colour_preset, panel._font_style, panel._day, _scene_presentation)
 	_fit_host()
 	_update_home()
 
