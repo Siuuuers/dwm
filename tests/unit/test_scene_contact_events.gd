@@ -267,10 +267,17 @@ func test_replay_fingerprints_match_canonical_bytes_for_private_candidate_fields
 	var candidate := STATE.make_scene_defaults()
 	candidate.transaction_receipts = {"二": {"text": "quote \" and newline\n"}, "a": {}}
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(candidate.transaction_receipts)
+	var encoded_receipts := {}
+	for id: String in candidate.transaction_receipts:
+		encoded_receipts[id] = JSON.stringify(id) + ":" + JSON.stringify(candidate.transaction_receipts[id], "", true)
 	for text: String in ["ASCII", "é🌺", "line\n", "control" + String.chr(11)]:
 		candidate.messages.lavinia = [{"text": text}]
 		assert_eq(STATE._replay_hash(candidate, true), writer.sha256(candidate))
 		assert_eq(STATE._replay_hash(candidate, false), writer.sha256(candidate))
+		assert_eq(STATE._replay_hash(candidate, true, encoded_receipts), writer.sha256(candidate))
+	candidate.messages.lavinia = []
+	candidate.zz_extra = "sorts after receipts"
+	assert_eq(STATE._replay_hash(candidate, true, encoded_receipts), writer.sha256(candidate))
 
 func test_mixed_mutability_receipts_preserve_replay_and_detect_tampering() -> void:
 	assert_true(fixture.emit_message().ok)
