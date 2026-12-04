@@ -1,7 +1,7 @@
-name: Windows save drawer projection
+name: Windows occupied slot display retention
 on:
   push:
-    branches: [measure/windows-scene-save-drawer]
+    branches: [measure/windows-occupied-slot-display]
 permissions:
   actions: read
   contents: read
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47314960624
-          name: windows-smoke-47314960624-1
+          run-id: 47318413706
+          name: windows-smoke-47318413706-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
