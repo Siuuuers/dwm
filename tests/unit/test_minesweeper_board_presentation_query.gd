@@ -161,6 +161,7 @@ func test_terminal_classification_is_public_before_durable_inspection_is_availab
 	snapshot.board.board = board
 	var result: Dictionary = QUERY.desktop(snapshot,"beginner").value
 	assert_true(result.terminal)
+	assert_eq(QUERY.register_fields(snapshot,"beginner"), _frozen({"custody":true, "mine_estimate":result.mine_estimate}))
 	assert_true(result.custody,"ACTIVE_VISIBLE terminal is not proof of complete_round durability.")
 	assert_eq(result.cells[1].mark,"correct_flag")
 	assert_eq(result.cells[1].face,"covered")
@@ -179,6 +180,9 @@ func test_all_projected_cells_are_accepted_by_the_inert_renderer() -> void:
 	for snapshot: Dictionary in [_snapshot(), _prepared(), _prepared(true), STATE.empty_snapshot()]:
 		var projected := QUERY.desktop(snapshot,"beginner",true)
 		assert_true(projected.ok)
+		assert_eq(QUERY.register_fields(snapshot,"beginner"), _frozen({
+			"mine_estimate":projected.value.mine_estimate, "custody":projected.value.custody,
+		}))
 		for public: Dictionary in projected.value.cells: assert_true(cell.present(public),str(public))
 
 func test_projection_is_detached_and_has_no_private_metadata() -> void:
@@ -202,6 +206,7 @@ func test_corrupt_deep_owner_data_refuses_without_echoing_private_diagnostics() 
 	for snapshot: Dictionary in [corrupt_board,corrupt_wrapper,corrupt_candidate,corrupt_frontier,{"private-extra":true}]:
 		var result: Dictionary = QUERY.desktop(snapshot,"beginner")
 		assert_eq(result,{"ok":false,"code":&"invalid_minesweeper_presentation_source"})
+		assert_eq(QUERY.register_fields(snapshot,"beginner"), result)
 	assert_false(QUERY.desktop(STATE.empty_snapshot(),"unknown").ok)
 
 func test_active_projection_bytes_are_frozen_without_a_per_cell_neighbor_walk() -> void:
