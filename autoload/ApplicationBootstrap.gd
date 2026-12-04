@@ -1120,6 +1120,7 @@ func open_scene_computer(host: Control) -> Dictionary:
 	var guarded: Dictionary = _application_gate.guard_external(&"scene_computer")
 	if not guarded.get("ok", false): return guarded
 	var game := _target(&"GameState")
+	if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["configure_runtime",Time.get_ticks_usec()])
 	var configured: Dictionary = game.configure_scene_challenge_runtime()
 	if not configured.get("ok", false): return configured
 	var cue: Dictionary = _target(&"DialogicBridge")._admit_caption_challenge_on_open()
@@ -1129,36 +1130,51 @@ func open_scene_computer(host: Control) -> Dictionary:
 		return open_scene_apps(host)
 	configured = _retained_dating_physical_owner.configure_scene_challenges(captured.value.bundle, game)
 	if not configured.get("ok", false): return configured
+	if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["begin",Time.get_ticks_usec()])
 	var admitted: Dictionary = _retained_dating_presentation_port.begin(captured.value.command)
 	if not admitted.get("ok", false): return admitted
+	if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["find_panel",Time.get_ticks_usec()])
 	var mount: Control = host.get_challenge_mount()
 	var panel: Control = mount.get_node_or_null("SceneChallengePanel")
 	if panel == null:
-		panel = load("res://scripts/ui/SceneChallengePanel.gd").new()
+		if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["load_script",Time.get_ticks_usec()])
+		var script := load("res://scripts/ui/SceneChallengePanel.gd")
+		if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["construct",Time.get_ticks_usec()])
+		panel = script.new()
+		if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["mount",Time.get_ticks_usec()])
 		mount.add_child(panel)
+		if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["bind",Time.get_ticks_usec()])
 		if not panel.bind(_retained_dating_presentation_port, admitted.value.presentation_command):
 			panel.queue_free()
 			return _failure(&"scene_panel_unbound", "")
+		if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["preferences",Time.get_ticks_usec()])
 		panel.bind_view_preferences(_target(&"ProfileManager"))
+		if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["input",Time.get_ticks_usec()])
 		panel.configure_input(_target(&"InputManager"))
+		if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["connect",Time.get_ticks_usec()])
 		panel.presentation_changed.connect(_scene_challenge_published.bind(host, panel, captured.value.command))
 		panel.home_requested.connect(func(): host._invoke("apps"))
+	if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["hold_captions",Time.get_ticks_usec()])
 	var held := _hold_scene_computer_captions(host)
 	if not held.get("ok", false): return held
+	if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["show_host",Time.get_ticks_usec()])
 	host.set_computer_content_visible(false)
 	host.set_computer_open(true)
 	var profile := _target(&"ProfileManager")
 	var locale := _target(&"LocalizationManager")
 	var configuration: Dictionary = game.get_run_configuration()
 	var palette: StringName = &"midnight" if configuration.get("value", {}).get("dark_mode", false) else &"after_hours"
+	if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["configure",Time.get_ticks_usec()])
 	panel.configure_scene(locale.get_locale(), int(profile.get_preference(&"preferences.accessibility.text_size", 125)),
 		bool(profile.get_preference(&"preferences.accessibility.large_targets", false)), palette,
 		bool(profile.get_preference(&"preferences.accessibility.high_contrast", false)),
 		str(profile.get_preference(&"preferences.accessibility.colour_differentiation", "standard")),
 		str(profile.get_preference(&"preferences.accessibility.font_style", "pixel")))
+	if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["open",Time.get_ticks_usec()])
 	if not panel.open_panel():
 		close_scene_computer(host)
 		return _failure(&"scene_panel_unavailable", "")
+	if Engine.has_meta("computer_trace"): Engine.get_meta("computer_trace").append(["done",Time.get_ticks_usec()])
 	return {"ok": true}
 
 func _scene_challenge_published(host: Control, panel: Control, command: Dictionary) -> void:
