@@ -1,0 +1,5 @@
+CHOICE ["pass","line.Day1.photo.default.001",21078,43320,"d5c6f32410dce7dcc686c7ac83a0c21f5406464220ac84b255d124652a6c227e","“Send it to me.”","speech_presentation_unavailable","pass"]
+CHOICE ["yes","line.Day1.photo.yes.001",22655,47480,"d5c6f32410dce7dcc686c7ac83a0c21f5406464220ac84b255d124652a6c227e","“Wait. One more.”","speech_presentation_unavailable","yes"]
+AUTHORED_SELF_TALK_CHOICES_COMPLETED
+Asserts             377
+VERIFIED_CHOICE base-3

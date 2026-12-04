@@ -1,0 +1,12 @@
+Linux pass 24.19 26.13 1 61.55 60.32 3 1 1 0
+Linux yes 32.64 29.35 3 73.42 63.14 3 1 1 0
+Windows pass 21.86 21.18 3 46.53 44.09 4 1 1 0
+Windows yes 22.78 23.7 0 46.49 47.29 2 1 1 0
+Linux-first pass 42.23 53.44 1 76.06 99.99 1 1 1 0
+Linux-first yes 13.11 14.43 1 47.71 52.46 1 1 1 0
+Windows-first pass 36.3 36.08 2 61.81 60.49 3 1 1 0
+Windows-first yes 9.95 10.16 1 35.53 35.71 2 1 1 0
+Ledger base line.Day1.photo.default.001 calls / microseconds (both processes) [[9, 504], [9, 532]]
+Ledger base line.Day1.photo.yes.001 calls / microseconds (both processes) [[3, 142], [3, 274]]
+Ledger draft line.Day1.photo.default.001 calls / microseconds (both processes) [[9, 367], [9, 494]]
+Ledger draft line.Day1.photo.yes.001 calls / microseconds (both processes) [[3, 147], [3, 118]]

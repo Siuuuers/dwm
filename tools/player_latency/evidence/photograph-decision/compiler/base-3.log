@@ -1,0 +1,99 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-story-choice-YlE4/compiler/profile-PCzc/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/ui/bench_story_choice_WkW1.gd
+[0m* test_production_thought_and_yes_share_panel_and_restore_together
+AUTHORED_WEEK_ADVANCE_BEGIN index=1 line=line.Day1.002 ticks_ms=5232
+AUTHORED_WEEK_TIMING {"elapsed_ms":139,"entry_id":"Day1","line_id":"line.Day1.002"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=2 line=line.Day1.003 ticks_ms=5371
+AUTHORED_WEEK_TIMING {"elapsed_ms":140,"entry_id":"Day1","line_id":"line.Day1.003"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=3 line=line.Day1.004 ticks_ms=5512
+AUTHORED_WEEK_TIMING {"elapsed_ms":150,"entry_id":"Day1","line_id":"line.Day1.004"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=4 line=line.Day1.005 ticks_ms=5662
+AUTHORED_WEEK_TIMING {"elapsed_ms":145,"entry_id":"Day1","line_id":"line.Day1.005"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=5 line=line.Day1.006 ticks_ms=5807
+AUTHORED_WEEK_TIMING {"elapsed_ms":159,"entry_id":"Day1","line_id":"line.Day1.006"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=6 line=line.Day1.007 ticks_ms=5966
+AUTHORED_WEEK_TIMING {"elapsed_ms":145,"entry_id":"Day1","line_id":"line.Day1.007"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=7 line=line.Day1.008 ticks_ms=6111
+AUTHORED_WEEK_TIMING {"elapsed_ms":147,"entry_id":"Day1","line_id":"line.Day1.008"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=8 line=line.Day1.009 ticks_ms=6258
+AUTHORED_WEEK_TIMING {"elapsed_ms":138,"entry_id":"Day1","line_id":"line.Day1.009"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=9 line=line.Day1.010 ticks_ms=6396
+AUTHORED_WEEK_TIMING {"elapsed_ms":149,"entry_id":"Day1","line_id":"line.Day1.010"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=10 line=line.Day1.011 ticks_ms=6545
+AUTHORED_WEEK_TIMING {"elapsed_ms":131,"entry_id":"Day1","line_id":"line.Day1.011"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=11 line=line.Day1.012 ticks_ms=6676
+AUTHORED_WEEK_TIMING {"elapsed_ms":137,"entry_id":"Day1","line_id":"line.Day1.012"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=12 line=line.Day1.013 ticks_ms=6813
+AUTHORED_WEEK_TIMING {"elapsed_ms":140,"entry_id":"Day1","line_id":"line.Day1.013"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=13 line=line.Day1.014 ticks_ms=6953
+AUTHORED_WEEK_TIMING {"elapsed_ms":129,"entry_id":"Day1","line_id":"line.Day1.014"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=14 line=line.Day1.015 ticks_ms=7082
+AUTHORED_WEEK_TIMING {"elapsed_ms":144,"entry_id":"Day1","line_id":"line.Day1.015"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=15 line=line.Day1.016 ticks_ms=7226
+AUTHORED_WEEK_TIMING {"elapsed_ms":144,"entry_id":"Day1","line_id":"line.Day1.016"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=16 line=line.Day1.017 ticks_ms=7370
+AUTHORED_WEEK_TIMING {"elapsed_ms":155,"entry_id":"Day1","line_id":"line.Day1.017"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=17 line=line.Day1.018 ticks_ms=7525
+AUTHORED_WEEK_TIMING {"elapsed_ms":139,"entry_id":"Day1","line_id":"line.Day1.018"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=18 line=line.Day1.019 ticks_ms=7665
+AUTHORED_WEEK_TIMING {"elapsed_ms":146,"entry_id":"Day1","line_id":"line.Day1.019"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=19 line=line.Day1.020 ticks_ms=7811
+AUTHORED_WEEK_TIMING {"elapsed_ms":151,"entry_id":"Day1","line_id":"line.Day1.020"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=20 line=line.Day1.021 ticks_ms=7962
+AUTHORED_WEEK_TIMING {"elapsed_ms":126,"entry_id":"Day1","line_id":"line.Day1.021"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=21 line=line.Day1.022 ticks_ms=8088
+AUTHORED_WEEK_TIMING {"elapsed_ms":151,"entry_id":"Day1","line_id":"line.Day1.022"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=22 line=line.Day1.023 ticks_ms=8239
+AUTHORED_WEEK_TIMING {"elapsed_ms":141,"entry_id":"Day1","line_id":"line.Day1.023"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=23 line=line.Day1.024 ticks_ms=8380
+AUTHORED_WEEK_TIMING {"elapsed_ms":132,"entry_id":"Day1","line_id":"line.Day1.024"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=24 line=line.Day1.025 ticks_ms=8512
+AUTHORED_WEEK_TIMING {"elapsed_ms":141,"entry_id":"Day1","line_id":"line.Day1.025"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=25 line=line.Day1.026 ticks_ms=8653
+AUTHORED_WEEK_TIMING {"elapsed_ms":136,"entry_id":"Day1","line_id":"line.Day1.026"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=26 line=line.Day1.027 ticks_ms=8789
+AUTHORED_WEEK_TIMING {"elapsed_ms":156,"entry_id":"Day1","line_id":"line.Day1.027"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=27 line=line.Day1.028 ticks_ms=8945
+AUTHORED_WEEK_TIMING {"elapsed_ms":126,"entry_id":"Day1","line_id":"line.Day1.028"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=28 line=line.Day1.029 ticks_ms=9071
+AUTHORED_WEEK_TIMING {"elapsed_ms":126,"entry_id":"Day1","line_id":"line.Day1.029"}
+AUTHORED_WEEK_ADVANCE_BEGIN index=29 line=line.Day1.030 ticks_ms=9197
+AUTHORED_WEEK_TIMING {"elapsed_ms":164,"entry_id":"Day1","line_id":"line.Day1.030"}
+CACHE ["Day1.photo.default",false,false]
+STAGES ["line.Day1.photo.default.001",{"_compile_scene_programme_observed_body":[1,17027],"_compile_scene_programme_timeline":[1,949],"_parse_scene_programme_source":[1,15639]}]
+CHOICE ["pass","line.Day1.photo.default.001",40182,72081,"da5e1174fa8e21c0d29fc5bcd710b080779cff8766ee922485bbc5aee58728c7","“Send it to me.”","speech_presentation_unavailable","pass"]
+CACHE ["Day1.photo.yes",false,false]
+STAGES ["line.Day1.photo.yes.001",{"_compile_scene_programme_observed_body":[1,1903],"_compile_scene_programme_timeline":[1,1424]}]
+CHOICE ["yes","line.Day1.photo.yes.001",13234,47410,"503a47302bbe725b1b005f2c3367964228205571b4155a824f6776a38cc29e9d","“Wait. One more.”","speech_presentation_unavailable","yes"]
+AUTHORED_SELF_TALK_CHOICES_COMPLETED
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts             323
+Time              8.731s
+
+
+[32m---- All tests passed! ----
+[0m

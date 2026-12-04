@@ -1,0 +1,7 @@
+CACHE ["Day1.photo.default",false,false]
+CHOICE ["pass","line.Day1.photo.default.001",36483,64271,"d5c6f32410dce7dcc686c7ac83a0c21f5406464220ac84b255d124652a6c227e","“Send it to me.”","speech_presentation_unavailable","pass"]
+CACHE ["Day1.photo.yes",false,false]
+CHOICE ["yes","line.Day1.photo.yes.001",10194,36723,"d5c6f32410dce7dcc686c7ac83a0c21f5406464220ac84b255d124652a6c227e","“Wait. One more.”","speech_presentation_unavailable","yes"]
+AUTHORED_SELF_TALK_CHOICES_COMPLETED
+Asserts             323
+VERIFIED_CHOICE base-2
