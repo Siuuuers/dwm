@@ -1,7 +1,7 @@
-name: Windows reading History reopens
+name: Windows first History text assignment
 on:
   push:
-    branches: [measure/windows-combined-history]
+    branches: [measure/windows-history-text-order]
 permissions:
   actions: read
   contents: read
@@ -29,6 +29,12 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 47307138421
           name: windows-smoke-47307138421-1
+          path: ${{ runner.temp }}/receipts/joint
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47310296826
+          name: windows-smoke-47310296826-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         run: |
@@ -48,7 +54,7 @@ jobs:
           & $console --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Measure the two packaged revisions
+      - name: Measure the three packaged revisions
         shell: pwsh
         run: ./tests/manual/reopen-history/windows.ps1
       - name: Verify native accessibility on repeated opens

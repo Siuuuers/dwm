@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Stop'
 $work = Join-Path $env:RUNNER_TEMP 'matched-player'
 New-Item -ItemType Directory -Path $work | Out-Null
-foreach ($version in 'base','draft') {
+foreach ($version in 'base','joint','draft') {
     $receipts = Join-Path $env:RUNNER_TEMP "receipts/$version"
     $archives = @(Get-ChildItem $receipts -Recurse -File -Filter DWM-windows-x86_64-validation.zip)
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
     $archive = $archives[0]
     $receipt = Get-Content (Join-Path $archive.DirectoryName 'validation.json') -Raw | ConvertFrom-Json
-    $allowed = if ($version -eq 'base') { '86604a57b7b52f82a42046539766ea36ff4fe3f6' } else { '9bc8d1df120f0c0c2f6348a7afb3b8ccc833ece4' }
+    $allowed = if ($version -eq 'base') { '86604a57b7b52f82a42046539766ea36ff4fe3f6' } elseif ($version -eq 'joint') { '9bc8d1df120f0c0c2f6348a7afb3b8ccc833ece4' } else { '4c1d00723e8d1f6fb5a3fb497491e87262d81ec9' }
     if (-not $receipt.ok -or $receipt.commit -notin $allowed -or (Get-FileHash $archive.FullName).Hash -ne $receipt.archive.sha256) { throw "Archive receipt mismatch for $version ($($receipt.commit))" }
     $dest = Join-Path $work $version
     Expand-Archive $archive.FullName $dest
@@ -22,8 +22,8 @@ $probes=(Resolve-Path 'tests/manual/reopen-history').Path
 $fixture=(Resolve-Path 'tests/manual/issuer-title-profile').Path
 New-Item -ItemType Directory "$work/results" | Out-Null
 Get-ChildItem "$work/base" -Filter '*gd_libvgm*.dll' -Recurse | Copy-Item -Destination (Split-Path $env:GODOT_CONSOLE_PATH) -Force
-foreach ($pair in 1..5) {
-    $order = if ($pair % 2) { @('base','draft') } else { @('draft','base') }
+foreach ($pair in 1..6) {
+    $order = @('base joint draft','joint draft base','draft base joint','draft joint base','joint base draft','base draft joint')[$pair-1].Split(' ')
     foreach ($version in $order) {
         $active=Join-Path $work 'active'
         Move-Item "$work/$version" $active
@@ -43,7 +43,7 @@ foreach ($pair in 1..5) {
                     }
                 }
             }
-            $label = if ($version -eq 'draft') { 'candidate' } else { 'base' }
+            $label = $version
             $log="$work/results/$case-$label-$pair.log"
             $start=[Diagnostics.ProcessStartInfo]::new()
             $start.FileName=$env:GODOT_CONSOLE_PATH

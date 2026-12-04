@@ -6,7 +6,7 @@ $probe=(Resolve-Path 'tests/manual/reopen-history/history.gd').Path
 $work=Join-Path $env:RUNNER_TEMP 'matched-player'
 foreach ($locale in 'en','dual') {
 $reference=@{}
-foreach ($version in 'base','draft') {
+foreach ($version in 'base','joint','draft') {
     $active=Join-Path $work $version
     $player=Join-Path $work "uia-$locale-$version"
     $data="$player/appdata/Godot/app_userdata/DWM"
@@ -39,27 +39,35 @@ foreach ($version in 'base','draft') {
                 Start-Sleep -Milliseconds 100
             }
             $info=Get-Content -Raw "$player/$trial.json" | ConvertFrom-Json
-            $game=Get-Process -Id $info.pid
-            $window=[Windows.Automation.AutomationElement]::FromHandle($game.MainWindowHandle)
-            $nodes=$window.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
-            $values=[Collections.Generic.HashSet[string]]::new()
-            $actions=@()
-            foreach ($node in $nodes) {
-                $current=$node.Current
-                [void]$values.Add(([string]$current.Name).Trim())
-                $pattern=$null
-                if ($node.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern,[ref]$pattern)) {
-                    [void]$values.Add($pattern.DocumentRange.GetText(-1).Trim())
+            $nativeClock=[Diagnostics.Stopwatch]::StartNew()
+            $polls=0
+            do {
+                $polls++
+                $game=Get-Process -Id $info.pid
+                $window=[Windows.Automation.AutomationElement]::FromHandle($game.MainWindowHandle)
+                $nodes=$window.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+                $values=[Collections.Generic.HashSet[string]]::new()
+                $actions=@()
+                foreach ($node in $nodes) {
+                    $current=$node.Current
+                    [void]$values.Add(([string]$current.Name).Trim())
+                    $pattern=$null
+                    if ($node.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern,[ref]$pattern)) {
+                        [void]$values.Add($pattern.DocumentRange.GetText(-1).Trim())
+                    }
+                    if (([string]$current.Name).TrimEnd() -ceq $info.close -and $current.IsEnabled -and !$current.IsOffscreen) {
+                        $invoke=$null
+                        if ($node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)) {$actions+= $invoke}
+                    }
                 }
-                if (([string]$current.Name).TrimEnd() -ceq $info.close -and $current.IsEnabled -and !$current.IsOffscreen) {
-                    $invoke=$null
-                    if ($node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)) {$actions+= $invoke}
-                }
-            }
-            $matches=@(foreach ($row in $info.rows) {if ($values.Contains(([string]$row[2]).Trim())) {$row[0]}})
-            Write-Output ("ACCESS " + (@{version=$version; locale=$locale; position=$info.position; trial=$trial; rows=$matches; count=$matches.Count; close=$actions.Count} |ConvertTo-Json -Depth 5 -Compress))
+                $observed=@(foreach ($row in $info.rows) {if ($values.Contains(([string]$row[2]).Trim())) {$row[0]}})
+                $matches=@(foreach ($name in $info.expected) {if ($name -in $observed) {$name}})
+                if ($actions.Count -eq 1 -and $info.expected.Count -gt 0 -and $matches.Count -eq $info.expected.Count) {break}
+                Start-Sleep -Milliseconds 100
+            } while ($nativeClock.Elapsed.TotalSeconds -lt 8)
+            Write-Output ("ACCESS " + (@{version=$version; locale=$locale; position=$info.position; trial=$trial; rows=$matches; count=$matches.Count; close=$actions.Count; expected=$info.expected; all_text_matches=$observed; polls=$polls; wait_ms=$nativeClock.ElapsedMilliseconds} |ConvertTo-Json -Depth 5 -Compress))
             if ($actions.Count -ne 1) {throw "Expected one visible Close action for $version $trial"}
-            if ($matches.Count -eq 0) {throw "No caption text was available through UI Automation"}
+            if ($matches.Count -eq 0 -or $matches.Count -ne $info.expected.Count) {throw "Missing a fully visible caption in the native window"}
             if ($version -eq 'base' -and $trial -lt 2) {$reference[$info.position]=$matches -join '|'}
             if (($matches -join '|') -ne $reference[$info.position]) {throw 'Native caption names changed'}
             $actions[0].Invoke()
