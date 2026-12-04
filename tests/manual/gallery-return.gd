@@ -34,60 +34,18 @@ func run() -> void:
 	var title_time := Time.get_ticks_usec()
 	entry.grab_focus()
 	var start := activate()
-	var first_dispatch := (Time.get_ticks_usec()-start)/1000.0
-	while not is_instance_valid(menu._gallery_instance) or not menu._gallery_host.visible: await process_frame
-	var opened := await draw_ms(start)
-	var runtime_at_open: bool = boot.runtime_ready
-	var title_to_open := (Time.get_ticks_usec()-title_time)/1000.0
-	var gal: Control=menu._gallery_instance
-	var art: Button=gal._gallery_tabs.get_child(1)
-	var dia: Button=gal._gallery_tabs.get_child(2)
-	var screen := root.get_texture().get_image()
-	var image_scale := Vector2(screen.get_size()) / Vector2(root.content_scale_size)
-	var canvas_bounds: Rect2 = gal._canvas.get_global_rect()
-	var rect := Rect2i(Rect2(canvas_bounds.position * image_scale, canvas_bounds.size * image_scale)).intersection(Rect2i(Vector2i.ZERO, screen.get_size()))
-	if rect.size.x<300 or rect.size.y<300: quit(9);return
-	var hash := HashingContext.new()
-	hash.start(HashingContext.HASH_SHA256)
-	hash.update(screen.get_region(rect).get_data())
-	var record_image := hash.finish().hex_encode()
-	var labels: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("GALLERY_LABELS")))[loc]
-	var record_tab: Button=gal._gallery_tabs.get_child(0)
-	if record_tab.text!=labels.records or record_tab.accessibility_name!=labels.records or art.text!=labels.art or dia.text!=labels.dialogue: quit(13);return
-	if art.accessibility_name!=labels.art or dia.accessibility_name!=labels.dialogue: quit(3);return
-	art.grab_focus()
-	start=activate()
-	var art_ms:=await draw_ms(start)
-	if not gal._artwork.is_visible_in_tree() or gal._artwork._caption.text!=labels.artEmpty: quit(4);return
-	dia.grab_focus()
-	start=activate()
-	var dialogue_ms:=await draw_ms(start)
-	if not gal._dialogue.is_visible_in_tree() or gal._dialogue._empty.accessibility_name!=labels.dialogueEmpty or root.gui_get_focus_owner()!=menu._title_home:quit(5);return
-	start=activate()
-	var back_ms:=await draw_ms(start)
-	if menu._gallery_host.visible or root.gui_get_focus_owner()!=entry:quit(6);return
-	start=activate()
-	var reopen_ms:=await draw_ms(start)
-	if not menu._gallery_host.visible or menu._gallery_instance!=gal or not gal._dialogue.is_visible_in_tree():quit(7);return
-	for cycle in range(10):
-		if root.gui_get_focus_owner()!=menu._title_home: quit(10);return
-		start=activate()
-		await draw_ms(start)
-		if menu._gallery_host.visible or root.gui_get_focus_owner()!=entry:quit(11);return
-		start=activate()
-		var dispatch: float=(Time.get_ticks_usec()-start)/1000.0
-		var frame: float=await draw_ms(start)
-		if not gal._dialogue.is_visible_in_tree() or root.gui_get_focus_owner()!=menu._title_home:quit(12);return
-		print("CYCLE ",JSON.stringify([cycle,dispatch,frame]))
-
-	var has_ending: bool = root.get_node("ProfileManager").has_completed_ending()
-	if has_ending != (OS.get_environment("PROFILE_CASE") == "archive"): quit(14); return
-	if has_ending and (not runtime_at_open or gal._ending_tile_grid.get_child_count()==0): quit(15); return
-	if not has_ending and gal._ending_tile_grid.get_child_count()!=0: quit(16); return
-	art.grab_focus()
-	while not boot.runtime_ready: await process_frame
-	await process_frame
-	if root.gui_get_focus_owner()!=art or gal._replay_owner==null: quit(17); return
-	if not load("res://audio/bgm/story_theme.nsf").is_class("VGMStream"):quit(8);return
-	print("GALLERY ",JSON.stringify({"runtime_at_open":runtime_at_open,"title_ms":title_time/1000.0,"locale":loc,"dispatch":first_dispatch,"open":opened,"record_sha":record_image,"title_to_open":title_to_open,"artwork":art_ms,"dialogue":dialogue_ms,"back":back_ms,"reopen":reopen_ms,"reopen_focus":str(root.gui_get_focus_owner().get_path())}))
-	boot.request_quit()
+	var previous := start
+	var mounted := -1
+	var ready := -1
+	var gaps: Array[float] = []
+	while mounted<0 or ready<0 or previous-mounted<3000000:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		if mounted>=0 and previous-mounted<3000000: gaps.append((now-previous)/1000.0)
+		if ready<0 and boot.runtime_ready: ready=now
+		if mounted<0 and is_instance_valid(menu._gallery_instance) and menu._gallery_host.visible: mounted=now
+		previous=now
+	gaps.sort()
+	var gt50 := gaps.filter(func(v): return v>50).size()
+	print("GALLERY ",JSON.stringify({"locale":loc,"open":(mounted-start)/1000.0,"ready_ms":(ready-start)/1000.0,"max_ms":gaps.back(),"p95_ms":gaps[ceili(gaps.size()*0.95)-1],"over_50":gt50,"frames":gaps.size()}))
+	await boot.request_quit()

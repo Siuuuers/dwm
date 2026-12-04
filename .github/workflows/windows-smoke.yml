@@ -1,7 +1,7 @@
-name: Windows empty Gallery admission comparison
+name: Windows empty Gallery early frame pacing
 on:
   push:
-    branches: [measure/windows-empty-gallery]
+    branches: [measure/windows-empty-gallery-frames]
 permissions:
   actions: read
   contents: read
@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [engine, native]
-        profile: [empty, archive]
+        mode: [engine]
+        profile: [empty]
     steps:
       - uses: actions/checkout@v7
         with:
