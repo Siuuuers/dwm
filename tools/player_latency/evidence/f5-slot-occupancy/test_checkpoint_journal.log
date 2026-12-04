@@ -1,0 +1,39 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-slot-occupancy-FUmu/test-pZPF/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_checkpoint_journal.gd
+[0m* test_prepare_checks_kind_run_sequence_and_proof_without_consuming_a_cursor
+* test_every_supported_record_advances_once_and_writes_only_current
+* test_new_run_reset_and_restore_replace_cursor_and_invalidate_old_proofs
+* test_seed_selects_an_admitted_checkpoint_and_keeps_older_history_only_for_rollback
+* test_loading_a_long_recovery_journal_bounds_lines_manual_saves_and_semantic_anchors
+* test_canonical_proofs_follow_exact_current_and_recovered_bundles
+* test_matching_unvalidated_history_cannot_authorize_reuse
+* test_hashes_match_canonical_state_after_commit_restore_and_reset
+* test_hashes_track_mutable_children_of_shallow_read_only_backups
+* test_hashes_track_retained_history_with_mutable_nested_values
+[1m10/10 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                10
+Passing Tests        10
+Asserts             284
+Time              0.889s
+
+
+[32m---- All tests passed! ----
+[0m

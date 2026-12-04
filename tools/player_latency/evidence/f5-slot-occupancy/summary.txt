@@ -1,0 +1,32 @@
+Linux 1 drawer ms 54.9 51.46 faster pairs 3
+Linux 1 F5 dispatch ms 32.22 31.27 faster pairs 1
+Linux 1 Saved draw ms 70.09 65.51 faster pairs 3
+Linux 4 drawer ms 64.73 50.27 faster pairs 3
+Linux 4 F5 dispatch ms 39.8 33.03 faster pairs 2
+Linux 4 Saved draw ms 95.2 70.31 faster pairs 3
+Linux 7 drawer ms 77.63 52.42 faster pairs 3
+Linux 7 F5 dispatch ms 37.83 35.11 faster pairs 3
+Linux 7 Saved draw ms 106.52 73.32 faster pairs 3
+Windows 1 drawer ms 27.95 27.78 faster pairs 1
+Windows 1 F5 dispatch ms 24.37 23.74 faster pairs 1
+Windows 1 Saved draw ms 40.44 37.31 faster pairs 3
+Windows 7 drawer ms 48.21 28.84 faster pairs 3
+Windows 7 F5 dispatch ms 25.1 23.54 faster pairs 3
+Windows 7 Saved draw ms 55.9 38.28 faster pairs 3
+1 parent drawer manual inspections per action [7, 7, 7, 7] median combined ms 0.804 median parse ms 0.072
+1 parent f5 manual inspections per action [7, 7, 7, 7] median combined ms 3.624 median parse ms 2.893
+1 trial drawer manual inspections per action [7, 7, 7, 7] median combined ms 0.792 median parse ms 0.0
+1 trial f5 manual inspections per action [7, 7, 7, 7] median combined ms 0.643 median parse ms 0.0
+4 parent drawer manual inspections per action [7, 7, 7, 7] median combined ms 13.689 median parse ms 12.517
+4 parent f5 manual inspections per action [7, 7, 7, 7] median combined ms 12.755 median parse ms 11.491
+4 trial drawer manual inspections per action [7, 7, 7, 7] median combined ms 0.954 median parse ms 0.0
+4 trial f5 manual inspections per action [7, 7, 7, 7] median combined ms 0.897 median parse ms 0.0
+7 parent drawer manual inspections per action [7, 7, 7, 7] median combined ms 22.334 median parse ms 20.644
+7 parent f5 manual inspections per action [7, 7, 7, 7] median combined ms 22.497 median parse ms 21.092
+7 trial drawer manual inspections per action [7, 7, 7, 7] median combined ms 1.337 median parse ms 0.0
+7 trial f5 manual inspections per action [7, 7, 7, 7] median combined ms 1.286 median parse ms 0.0
+Slot revision observations: [{'after': ['occupied', 'Slot 7, 16:54'], 'before': 'Slot 7, 16:54', 'load_allowed': True, 'trial': 0}, {'after': ['empty', 'Slot 7, Empty'], 'before': 'Slot 7, Empty', 'load_allowed': False, 'trial': 1}, {'after': ['unavailable', 'Slot 7, Unavailable'], 'before': 'Slot 7, Unavailable', 'load_allowed': False, 'trial': 2}, {'after': ['occupied', 'Slot 7, 17:54'], 'before': 'Slot 7, 17:54', 'load_allowed': True, 'trial': 3}, {'after': ['occupied', 'Slot 7, 16:54'], 'before': 'Slot 7, 16:54', 'load_allowed': True, 'trial': 4}]
+86604a57 vs both drafts, seven slots drawer 70.56 48.34 faster pairs 3
+86604a57 vs both drafts, seven slots F5 dispatch 41.13 33.25 faster pairs 3
+86604a57 vs both drafts, seven slots Saved draw 97.11 67.25 faster pairs 3
+All four corresponding Day 7 quick saves matched across the project baseline and both trial configurations apart from saved_time.
