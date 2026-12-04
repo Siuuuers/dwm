@@ -135,8 +135,6 @@ static func _apply_rules(ordered_clues: Array, total_mines: int, deduced_mine_co
 			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [entry.id],
 				"proven_safe": [], "proven_mine": entry.cells}
 
-	# Every superset must contain the first hidden cell. Keep each bucket in
-	# canonical order so filtering candidates preserves the chosen proof.
 	var constraints_by_cell := {}
 	for ranked: Array in ordered_clues:
 		var entry: Dictionary = ranked[2]
