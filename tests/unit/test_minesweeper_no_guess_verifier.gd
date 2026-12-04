@@ -192,3 +192,16 @@ func test_verify_rejects_a_negative_operation_budget() -> void:
 	var layout := {"schema_version": 1, "width": 3, "height": 3, "mine_indices": [8], "mine_count": 1}
 	var result: Dictionary = VERIFIER.verify(layout, 0, -1)
 	assert_false(result.get("ok", true))
+
+
+func test_changed_clues_preserve_canonical_order_across_two_digit_cells() -> void:
+	var result := VERIFIER.verify({"width": 14, "height": 1, "mine_indices": []}, 11, 14)
+	assert_true(result.ok)
+	if not result.ok: return
+	var proof: Array = result.value.proof_trace
+	assert_eq(proof[0].source_constraint_ids, ["cell:11"])
+	assert_eq(proof[0].proven_safe, [10, 12])
+	assert_eq(proof[1].source_constraint_ids, ["cell:12"])
+	assert_eq(proof[1].proven_safe, [13])
+	assert_eq(proof[2].source_constraint_ids, ["cell:10"])
+	assert_eq(proof[2].proven_safe, [9])
