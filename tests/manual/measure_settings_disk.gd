@@ -16,6 +16,12 @@ func test_settings_font_switch_latency() -> void:
 	assert_eq(storage.get_script().resource_path, "res://tests/manual/timed_storage.gd")
 	save_root = storage.describe_root()
 	ops = storage._file_ops
+	if OS.get_environment("STAGE_WITNESS") == "1":
+		var beat := preload("res://tests/support/DialogueLibraryFixture.gd").beat("new_after_load")
+		var entries: Array[Dictionary] = [beat]
+		assert_false(manager.is_caption_variant_witnessed(beat))
+		assert_true(manager.stage_caption_history(entries, "").ok)
+		assert_true(manager.is_caption_variant_witnessed(beat))
 	_surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var desktop := OS.get_environment("STYLE_HOST")=="desktop"
 	var scene_path := "res://scenes/apps/SettingsApp.tscn" if desktop else "res://scenes/menu/Setting.tscn"
@@ -25,7 +31,7 @@ func test_settings_font_switch_latency() -> void:
 	_surface.add_child(host)
 	var content: Control = host.get_node("SettingsContent")
 	content.select_category("reading")
-	var field: StringName = &"preferences.accessibility.font_style"
+	var field: StringName = &"preferences.accessibility.text_size"
 	var option: OptionButton = content.controls[field]
 	var profile := manager
 	option.grab_focus()
@@ -34,7 +40,7 @@ func test_settings_font_switch_latency() -> void:
 	assert_false(option.disabled)
 	var before: Dictionary = profile.get_profile_snapshot().duplicate(true)
 	for pass_idx in 3:
-		for style: String in ["readable","pixel"]:
+		for style: int in [150,125]:
 			var index := -1
 			for i in option.item_count:
 				if option.get_item_metadata(i)==style:index=i
@@ -54,7 +60,7 @@ func test_settings_font_switch_latency() -> void:
 			for step in 6: await RenderingServer.frame_post_draw
 			var settled := pixels()
 			var expected := before.duplicate(true)
-			expected.preferences.accessibility.font_style=style
+			expected.preferences.accessibility.text_size=style
 			var saved: Dictionary = profile.get_profile_snapshot()
 			assert_eq(saved,expected)
 			assert_eq(storage.writes, 1)
@@ -68,7 +74,7 @@ func test_settings_font_switch_latency() -> void:
 			var disk_text: Dictionary = storage.inspect_revision("profile.json")
 			assert_true(disk_text.ok)
 			assert_eq(profile.get_preference(field),style)
-			assert_eq(content._presentation_font_style,style)
+			assert_eq(content._presentation_percent,style)
 			assert_eq(option.get_item_metadata(option.selected),style)
 			assert_false(option.disabled)
 			var focus: Control = _surface.gui_get_focus_owner()

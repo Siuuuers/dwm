@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/day7-profile-checks]
+    branches: [measure/day7-size-checks]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / Day 7 Settings validation
+    name: Windows / Day 7 text size and history changes
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -67,7 +67,7 @@ jobs:
           if ($LASTEXITCODE) { Get-Content "$env:RUNNER_TEMP/import.log" -Tail 50; exit 1 }
           $env:STYLE_HOST='desktop'
           $env:PROFILE_BACKEND='disk'
-          foreach ($trial in '1-default-base','2-day7-decode','3-day7-base','4-default-decode','5-day7-base','6-default-decode','7-default-base','8-day7-decode','9-default-decode','10-day7-base','11-day7-decode','12-default-base') {
+          foreach ($trial in '1-loaded-base','2-staged-decode','3-staged-base','4-loaded-decode','5-staged-base','6-loaded-decode','7-loaded-base','8-staged-decode','9-loaded-decode','10-staged-base','11-staged-decode','12-loaded-base') {
             $n,$fixture,$variant=$trial.Split('-')
             git restore -- autoload/ProfileManager.gd
             if ($LASTEXITCODE) { exit 1 }
@@ -80,7 +80,8 @@ jobs:
             $env:DWM_TEST_ROOT=Join-Path $game ".godot/phase2r_tests/$trial"
             $dir=Join-Path $env:DWM_TEST_ROOT 'measured'
             New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$dir | Out-Null
-            Copy-Item "tests/manual/$fixture.json" "$dir/profile.json"
+            $env:STAGE_WITNESS = if ($fixture -eq 'staged') { '1' } else { '0' }
+            Copy-Item "tests/manual/day7.json" "$dir/profile.json"
             $log=Join-Path $env:RUNNER_TEMP "$trial.log"
             Write-Output "SWITCH_TRIAL $trial"
             & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/measure_settings_disk.gd' '-gunit_test_name=settings_font_switch_latency' '-gexit' '-glog=1' > $log 2>&1
