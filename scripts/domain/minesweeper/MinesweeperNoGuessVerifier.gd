@@ -135,46 +135,42 @@ static func _apply_rules(ordered_clues: Array, total_mines: int, deduced_mine_co
 			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [entry.id],
 				"proven_safe": [], "proven_mine": entry.cells}
 
-	var constraints := []
+	var constraints_by_cell := {}
 	for ranked: Array in ordered_clues:
-		constraints.append(ranked[2])
-	var cell_sets: Dictionary = {}
-	for constraint: Variant in constraints:
-		var entry: Dictionary = constraint
-		cell_sets[entry["id"]] = _as_set(entry["cells"])
-	for a: Variant in constraints:
-		var a_entry: Dictionary = a
-		var a_cells: Array = a_entry["cells"]
-		var a_set: Dictionary = cell_sets[a_entry["id"]]
-		for b: Variant in constraints:
-			var b_entry: Dictionary = b
-			if a_entry["id"] == b_entry["id"]:
+		var entry: Dictionary = ranked[2]
+		for cell: int in entry.cells:
+			if not constraints_by_cell.has(cell):
+				constraints_by_cell[cell] = []
+			constraints_by_cell[cell].append(entry)
+	for ranked: Array in ordered_clues:
+		var a_entry: Dictionary = ranked[2]
+		var a_cells: Array = a_entry.cells
+		for b_entry: Dictionary in constraints_by_cell[a_cells[0]]:
+			var b_cells: Array = b_entry.cells
+			var extra_cells := b_cells.size() - a_cells.size()
+			if extra_cells <= 0:
 				continue
-			var b_cells: Array = b_entry["cells"]
-			if a_cells.size() >= b_cells.size():
+			var diff_count := int(b_entry.count) - int(a_entry.count)
+			if diff_count != 0 and diff_count != extra_cells:
 				continue
-			var b_set: Dictionary = cell_sets[b_entry["id"]]
 			var is_subset := true
-			for cell: Variant in a_cells:
-				if not b_set.has(cell):
+			for cell: int in a_cells:
+				if not b_cells.has(cell):
 					is_subset = false
 					break
 			if not is_subset:
 				continue
 			var diff: Array = []
-			for cell: Variant in b_cells:
-				if not a_set.has(cell):
+			for cell: int in b_cells:
+				if not a_cells.has(cell):
 					diff.append(cell)
-			diff.sort()
-			var diff_count: int = int(b_entry["count"]) - int(a_entry["count"])
-			var source_ids: Array = [a_entry["id"], b_entry["id"]]
+			var source_ids: Array = [a_entry.id, b_entry.id]
 			source_ids.sort()
 			if diff_count == 0:
 				return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
 					"proven_safe": diff, "proven_mine": []}
-			if diff_count == diff.size():
-				return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
-					"proven_safe": [], "proven_mine": diff}
+			return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
+				"proven_safe": [], "proven_mine": diff}
 
 	var remaining_mines: int = total_mines - deduced_mine_count
 	var undetermined: Array[int] = []
@@ -191,13 +187,6 @@ static func _apply_rules(ordered_clues: Array, total_mines: int, deduced_mine_co
 
 	return {}
 
-
-
-static func _as_set(array: Array) -> Dictionary:
-	var set: Dictionary = {}
-	for item: Variant in array:
-		set[item] = true
-	return set
 
 
 static func _neighbors(index: int, width: int, height: int, neighbors_by_cell: Dictionary) -> Array[int]:
