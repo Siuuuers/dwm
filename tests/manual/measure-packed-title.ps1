@@ -50,7 +50,7 @@ foreach ($pair in 0..6) {
                         $nodes = $win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
                         foreach ($node in $nodes) {
                             $props = $node.Current
-                            if ($props.Name.TrimEnd() -cne 'New Acc' -or -not $props.IsEnabled -or $props.IsOffscreen) { continue }
+                            if (([string]$props.Name).TrimEnd() -cne 'New Acc' -or -not $props.IsEnabled -or $props.IsOffscreen) { continue }
                             $rect = $props.BoundingRectangle
                             $invoke = $null
                             if ($rect.Width -gt 1 -and $rect.Height -gt 1 -and $node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)) {
