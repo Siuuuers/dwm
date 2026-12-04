@@ -316,10 +316,10 @@ func _refresh_tiles() -> void:
 		tile.mouse_filter = Control.MOUSE_FILTER_PASS
 		tile.set_meta(&"gallery_title_key", "gallery.record.unavailable")
 		tile.set_meta(&"gallery_record_id", ending_id)
-		tile.text = _record_title(str(tile.get_meta(&"gallery_record_id")))
 		tile.pressed.connect(_activate_record.bind(tile))
 		tile.focus_entered.connect(_select_record.bind(tile, false))
 		_ending_tile_grid.add_child(tile)
+		tile.text = _record_title(str(tile.get_meta(&"gallery_record_id")))
 		if ending_id == previous_id: retained_row = tile
 		tile.focus_neighbor_left = tile.get_path()
 		tile.focus_neighbor_right = tile.get_path()
