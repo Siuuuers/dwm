@@ -1,7 +1,7 @@
-name: Windows flag and unflag frames
+name: Windows atomic board validation
 on:
   push:
-    branches: [measure/windows-flag-frames]
+    branches: [measure/windows-atomic-board-validation]
 permissions:
   actions: read
   contents: read
