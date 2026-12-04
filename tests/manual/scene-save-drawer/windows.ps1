@@ -27,7 +27,7 @@ foreach ($pair in 1..6) {
     foreach ($version in $order) {
         $active=Join-Path $work 'active'
         Move-Item "$work/$version" $active
-        $cases = if ($pair % 2) { @('1-0','7-0') } else { @('7-0','1-0') }
+        $cases = @('1-0')
         foreach ($case in $cases) {
             $day, $preopen = $case.Split('-')
             $player="$work/player-$pair-$version-$case"
@@ -54,7 +54,7 @@ foreach ($pair in 1..6) {
                 if (-not $child.WaitForExit(90000)) { $child.Kill($true); throw "Timeout $case $version" }
                 $lines=Get-Content $log
                 if ($child.ExitCode -ne 0 -or ($lines -match '^ERROR:|SCRIPT ERROR:')) { $lines | Select-Object -Last 32; throw "Failed $case $version" }
-                if (@($lines -match '^COMPUTER ').Count -ne 3) {throw 'Missing samples'}
+                if (@($lines -match '^ADVANCE ').Count -ne 4) {throw 'Missing samples'}
                 if ($day -eq '7') {
                     $after=@(Get-ChildItem "$data/saves/slot_*.json" | Sort-Object Name | Get-FileHash | ForEach-Object Hash)
                     if (($before -join ',') -ne ($after -join ',')) {throw 'Manual slots changed'}

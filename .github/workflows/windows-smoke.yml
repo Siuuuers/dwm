@@ -1,7 +1,7 @@
-name: Windows close caption rail styles
+name: Windows drawn dialogue advance comparison
 on:
   push:
-    branches: [measure/windows-caption-rail-styles]
+    branches: [measure/windows-caption-advance]
 permissions:
   actions: read
   contents: read
