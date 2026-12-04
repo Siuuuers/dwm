@@ -7,6 +7,8 @@ static var _ordinary_ascii := RegEx.create_from_string("\\A[\\x20-\\x21\\x23-\\x
 static var _printable_ascii := RegEx.create_from_string("\\A[\\x20-\\x7E]*\\z")
 static var _native_string_range := RegEx.create_from_string("\\A[\\x08-\\x0A\\x0C-\\x0D\\x20-\\x{D7FF}\\x{E000}-\\x{10FFFF}]*\\z")
 
+static var _non_native_character := RegEx.create_from_string("[^\\x08-\\x0A\\x0C-\\x0D\\x20-\\x{D7FF}\\x{E000}-\\x{10FFFF}]")
+
 static func sha256(value: Variant) -> String:
 	var emitted: Dictionary = stringify(value)
 	if not emitted.get("ok", false):
@@ -42,7 +44,7 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 				if typeof(key) != TYPE_STRING and typeof(key) != TYPE_STRING_NAME:
 					return false
 				var normalized_key := str(key)
-				if normalized_keys.has(normalized_key) or _native_string_range.search(normalized_key) == null:
+				if normalized_keys.has(normalized_key) or _non_native_character.search(normalized_key) != null:
 					return false
 				normalized_keys[normalized_key] = true
 				if not _can_use_native_encoder(value[key], depth + 1):
