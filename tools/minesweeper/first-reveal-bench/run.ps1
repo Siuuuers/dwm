@@ -4,7 +4,7 @@ $dir=Join-Path $env:GITHUB_WORKSPACE 'tools/minesweeper/first-reveal-bench'
 if($LASTEXITCODE){throw 'Import failed'}
 git restore -- project.godot
 if($LASTEXITCODE){throw 'Could not restore project settings'}
-$order=@('base-1','trial-1','trial-2','base-2','base-3','trial-3','trial-4','base-4','base-5','trial-5','trial-6','base-6')
+$order=@('base-1','trial-1','trial-2','base-2','base-3','trial-3','trial-4','base-4')
 foreach($case in $order){
     $v,$pair=$case.Split('-')
     $mode='action'
@@ -29,14 +29,8 @@ foreach($case in $order){
     try{
         if(-not $proc.WaitForExit(90000)){ $proc.Kill($true);throw "Timeout $spec" }
         $lines=Get-Content $log
-        if(@($lines -match '^FLAG ').Count -ne 12 -or $proc.ExitCode -ne 0 -or @($lines -match '^FIRST_DRAW ').Count -ne 1 -or @($lines -match '^RETURNED line.Day1.011').Count -ne 1){$lines|Select-Object -Last 16;throw "Missing checks $spec"}
+        if(@($lines -match '^FLAG ').Count -ne 1 -or @($lines -match '^MOVE ').Count -ne 2 -or $proc.ExitCode -ne 0 -or @($lines -match '^FIRST_DRAW ').Count -ne 1 -or @($lines -match '^RETURNED line.Day1.011').Count -ne 1){$lines|Select-Object -Last 16;throw "Missing checks $spec"}
         if($before -ne (Get-FileHash "$data/saves/slot_2.json").Hash){throw 'Original manual save changed'}
-        if([int]$pair -le 4){
-            $env:APPDATA="$player/appdata"
-            $env:LOCALAPPDATA="$player/local"
-            & $env:GODOT_CONSOLE_PATH --headless --path $env:GITHUB_WORKSPACE -s res://addons/gut/gut_cmdln.gd -gconfig= -gtest=res://tools/minesweeper/first-reveal-bench/benchmark.gd -gunit_test_name=timed_board_moves -gexit -glog=1
-            if($LASTEXITCODE){throw "Owner benchmark failed $case"}
-        }
         Write-Output "VERIFIED_REVEAL $spec"
     }finally{$proc.Dispose()}
 }

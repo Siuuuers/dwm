@@ -1,7 +1,7 @@
-name: Windows atomic board validation
+name: Windows chord and active reveal
 on:
   push:
-    branches: [measure/windows-atomic-board-validation]
+    branches: [measure/windows-chord-active-reveal]
 permissions:
   actions: read
   contents: read

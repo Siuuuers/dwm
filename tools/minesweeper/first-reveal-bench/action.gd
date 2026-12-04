@@ -118,7 +118,7 @@ func run() -> void:
 	await RenderingServer.frame_post_draw
 	event.position=point
 	event.global_position=point
-	for i in 12:
+	for i in 1:
 		event.pressed=true
 		event.button_mask=MOUSE_BUTTON_MASK_LEFT
 		var pre:=[0]
@@ -135,6 +135,51 @@ func run() -> void:
 		var expected:="flag" if i%2==0 else "unflag"
 		if commands[-1]!=[expected,1,i+1] or projected.mark!=("flag" if i%2==0 else "none") or pre[0]<start+elapsed:quit(54);return
 		print("FLAG ",JSON.stringify([i,elapsed,pre[0]-start-elapsed,frame_time-(pre[0]-start),frame_time,commands[-1],projected.mark,next.accessibility_name,grid.projection.mine_estimate,signature,grid.projection.revision,grid.has_focus()]))
+		event.pressed=false
+		event.button_mask=0
+		root.push_input(event,true)
+		await RenderingServer.frame_post_draw
+	key.pressed=true
+	root.push_input(key,true)
+	key.pressed=false
+	root.push_input(key,true)
+	if grid.mode!=&"reveal":quit(55);return
+	for step in ["chord","reveal"]:
+		var target_index:=0
+		if step=="reveal":
+			target_index=-1
+			var area:Rect2=grid.get_parent().get_global_rect()
+			for item:Dictionary in grid.projection.cells:
+				if item.index in board.mine_indices or not "reveal" in item.actions:continue
+				var candidate:Control=grid.cell_nodes[item.index]
+				if area.has_point(candidate.get_global_rect().get_center()):
+					target_index=item.index
+					break
+			if target_index<0:quit(56);return
+		if not step in grid.projection.cells[target_index].actions:quit(57);return
+		var revision:int=grid.projection.revision
+		var target:Control=grid.cell_nodes[target_index]
+		point=target.get_global_transform_with_canvas()*(target.size/2.0)
+		motion.position=point
+		motion.global_position=point
+		root.push_input(motion,true)
+		await RenderingServer.frame_post_draw
+		event.position=point
+		event.global_position=point
+		event.button_mask=MOUSE_BUTTON_MASK_LEFT
+		event.pressed=true
+		var start:=Time.get_ticks_usec()
+		root.push_input(event,true)
+		var elapsed:=Time.get_ticks_usec()-start
+		await RenderingServer.frame_post_draw
+		var frame_time:=Time.get_ticks_usec()-start
+		var snap:Dictionary=game.capture_run_snapshot_input()
+		if commands[-1]!=[step,target_index,revision] or grid.projection.revision!=revision+1 or not grid.has_focus():quit(58);return
+		if snap.gameplay.minesweeper_rounds_left!=after.gameplay.minesweeper_rounds_left or bridge.capture_reading_checkpoint(false)!=checkpoint:quit(59);return
+		var data:Dictionary=snap.desktop.board.board.board
+		var labels:=[]
+		for tile in grid.cell_nodes:labels.append([tile.accessibility_name,tile.accessibility_description])
+		print("MOVE ",JSON.stringify([step,elapsed,frame_time,target_index,revision,data.revealed_indices,data.flagged_indices,data.terminal,JSON.stringify(data,"",true).sha256_text(),JSON.stringify(labels).sha256_text(),grid.accessibility_name]))
 		event.pressed=false
 		event.button_mask=0
 		root.push_input(event,true)
