@@ -1,0 +1,50 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.dgYuQhiPsU/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_scene_contact_events.gd
+[0m* test_exact_definition_fields_and_fact_ownership
+* test_nested_registration_selects_its_own_contact_text
+* test_message_read_reply_resolve_only_actual_committed_receipts
+* test_preparation_wrong_draw_and_failed_checkpoint_create_no_reply_fact
+* test_selected_session_change_and_preflight_callback_mutation_refuse
+* test_state_chain_rejects_fact_result_watermark_and_foreign_issuer_forgery
+* test_projection_does_not_issue_read_or_reply_facts
+* test_same_command_replay_and_new_command_duplicate_facts
+* test_reading_a_published_thread_keeps_its_messages_and_detaches_the_watermark
+* test_reply_ack_guard_precedes_owner_callbacks_and_checks_live_context_again
+* test_malformed_public_projection_inputs_refuse_without_nested_access
+* test_calendar_extra_wrong_registration_and_float_generation_refuse
+* test_ack_uses_the_held_command_when_a_caller_edits_its_own_copy
+* test_retained_contact_receipt_keeps_its_original_story_registration
+* test_contact_digest_tracks_nested_changes_under_a_read_only_root
+* test_replay_fingerprints_match_canonical_bytes_for_private_candidate_fields
+* test_mixed_mutability_receipts_preserve_replay_and_detect_tampering
+[1m17/17 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                17
+Passing Tests        17
+Asserts             146
+Time              0.52s
+
+
+[32m---- All tests passed! ----
+[0m

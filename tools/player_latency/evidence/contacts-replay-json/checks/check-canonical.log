@@ -1,0 +1,50 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.dgYuQhiPsU/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_canonical_writer_compatibility.gd
+[0m* test_preserves_canonical_bytes_and_refusals_for_boundary_and_random_values
+* test_printable_ascii_keys_keep_byte_order_after_string_name_normalization
+* test_control_and_unicode_keys_keep_utf8_order
+* test_sorted_key_order_preserves_first_structural_refusal
+* test_native_integer_document_preserves_values_beyond_double_precision
+* test_native_document_escapes_every_printable_ascii_character_in_keys_and_values
+* test_native_document_preserves_nested_string_names_typed_arrays_and_shared_children
+* test_native_depth_limit_changes_only_encoder_selection_not_accepted_bytes
+* test_native_preflight_exclusions_retain_original_values_and_refusals
+* test_native_unicode_scalar_boundaries_retain_exact_unescaped_bytes
+* test_native_unicode_keys_keep_utf8_order_without_normalizing_combining_sequences
+* test_native_unicode_documents_escape_quotes_and_backslashes_without_stripping_bom
+* test_c0_controls_keep_exact_bytes_and_only_json_short_escapes_use_native_encoding
+* test_short_controls_and_unicode_keep_exact_bytes_with_quotes_backslashes_and_string_names
+* test_multiline_autosave_payload_retains_exact_bytes_inside_float_profile_materials
+* test_control_string_optimization_keeps_structural_error_precedence
+* test_native_short_control_keys_retain_canonical_order_after_normalization
+[1m17/17 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                17
+Passing Tests        17
+Asserts             921
+Time              0.513s
+
+
+[32m---- All tests passed! ----
+[0m

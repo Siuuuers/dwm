@@ -1,0 +1,66 @@
+diff --git a/scripts/domain/contact/ContactInvitationState.gd b/scripts/domain/contact/ContactInvitationState.gd
+index 0461e29..ad62e2b 100644
+--- a/scripts/domain/contact/ContactInvitationState.gd
++++ b/scripts/domain/contact/ContactInvitationState.gd
+@@ -129,22 +129,37 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
+ 	var remaining: int = by_prior.size()
+ 	var native_receipts := remaining > 2 and _deep_read_only(state.transaction_receipts) \
+ 		and _CANONICAL_WRITER._can_use_native_encoder(state.transaction_receipts, 1)
++	var reuse_receipt_json := native_receipts and remaining >= 8
++	var encoded_receipts := {}
+ 	while remaining > 0:
+-		var prior := _replay_hash(candidate, native_receipts)
++		var prior := _replay_hash(candidate, native_receipts, encoded_receipts)
+ 		if not by_prior.has(prior): return _s_fail("scene_contact_receipt_disconnected")
+ 		var receipt: Dictionary = by_prior[prior]
+ 		var applied := _s_apply(candidate, receipt, definitions, receipt.registration_sha256, issuer)
+ 		if not applied.get("ok", false): return applied
++		if reuse_receipt_json and remaining > 1:
++			var command: String = receipt.transaction_id
++			encoded_receipts[command] = JSON.stringify(command) + ":" + JSON.stringify(receipt, "", true)
+ 		by_prior.erase(prior)
+ 		remaining -= 1
+ 	if not _s_equal(candidate, state): return _s_fail("scene_contact_state_linkage_invalid")
+ 	return {"ok": true}
+ 
+-static func _replay_hash(candidate: Dictionary, native_receipts: bool) -> String:
++static func _replay_hash(candidate: Dictionary, native_receipts: bool, encoded_receipts: Dictionary = {}) -> String:
+ 	if native_receipts:
+ 		var other_fields := candidate.duplicate()
+ 		other_fields.erase("transaction_receipts")
+ 		if _CANONICAL_WRITER._can_use_native_encoder(other_fields):
++			if not encoded_receipts.is_empty():
++				var ids := encoded_receipts.keys()
++				ids.sort()
++				var members := PackedStringArray()
++				for id: String in ids:
++					members.append(encoded_receipts[id])
++				other_fields.transaction_receipts = {}
++				var envelope := JSON.stringify(other_fields, "", true)
++				if envelope.ends_with('"transaction_receipts":{}}'):
++					return (envelope.trim_suffix("}}") + ",".join(members) + "}}").sha256_text()
+ 			return JSON.stringify(candidate, "", true).sha256_text()
+ 	return _s_hash(candidate)
+ 
+diff --git a/tests/unit/test_scene_contact_events.gd b/tests/unit/test_scene_contact_events.gd
+index f76a38b..5fef506 100644
+--- a/tests/unit/test_scene_contact_events.gd
++++ b/tests/unit/test_scene_contact_events.gd
+@@ -267,10 +267,17 @@ func test_replay_fingerprints_match_canonical_bytes_for_private_candidate_fields
+ 	var candidate := STATE.make_scene_defaults()
+ 	candidate.transaction_receipts = {"二": {"text": "quote \" and newline\n"}, "a": {}}
+ 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(candidate.transaction_receipts)
++	var encoded_receipts := {}
++	for id: String in candidate.transaction_receipts:
++		encoded_receipts[id] = JSON.stringify(id) + ":" + JSON.stringify(candidate.transaction_receipts[id], "", true)
+ 	for text: String in ["ASCII", "é🌺", "line\n", "control" + String.chr(11)]:
+ 		candidate.messages.lavinia = [{"text": text}]
+ 		assert_eq(STATE._replay_hash(candidate, true), writer.sha256(candidate))
+ 		assert_eq(STATE._replay_hash(candidate, false), writer.sha256(candidate))
++		assert_eq(STATE._replay_hash(candidate, true, encoded_receipts), writer.sha256(candidate))
++	candidate.messages.lavinia = []
++	candidate.zz_extra = "sorts after receipts"
++	assert_eq(STATE._replay_hash(candidate, true, encoded_receipts), writer.sha256(candidate))
+ 
+ func test_mixed_mutability_receipts_preserve_replay_and_detect_tampering() -> void:
+ 	assert_true(fixture.emit_message().ok)
