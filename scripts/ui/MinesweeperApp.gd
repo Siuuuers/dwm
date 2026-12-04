@@ -80,7 +80,6 @@ func _fit_host() -> void:
 	scale = Vector2.ONE * factor
 
 func prepare_desktop_footer_layout() -> void:
-	# Measure for the desktop footer while the hidden app still owns its controls.
 	panel.worksheet.view_controls_external = true
 
 func set_footer_host(host: Control) -> void:
