@@ -1,0 +1,25 @@
+diff --git a/scripts/profile/DatingAttemptLedger.gd b/scripts/profile/DatingAttemptLedger.gd
+index 61a5876..35fc078 100644
+--- a/scripts/profile/DatingAttemptLedger.gd
++++ b/scripts/profile/DatingAttemptLedger.gd
+@@ -304,12 +304,18 @@ static func _hash(value: Variant) -> bool:
+ 		if character not in "0123456789abcdef": return false
+ 	return true
+ 
++const SCENE_JSON_SCALARS := [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING]
++
+ static func _scene_json(value: Variant) -> bool:
+ 	if value is Dictionary:
+ 		for key: Variant in value:
+ 			if not key is String or not _scene_json(value[key]): return false
+ 	elif value is Array:
+ 		for child: Variant in value:
+-			if not _scene_json(child): return false
+-	elif typeof(value) not in [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING]: return false
++			match typeof(child):
++				TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING: continue
++				TYPE_ARRAY, TYPE_DICTIONARY:
++					if not _scene_json(child): return false
++				_: return false
++	elif typeof(value) not in SCENE_JSON_SCALARS: return false
+ 	return true

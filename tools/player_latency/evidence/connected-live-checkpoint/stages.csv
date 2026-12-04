@@ -1,0 +1,11 @@
+action,checkpoint_stage,median_ms,min_ms,max_ms
+flag,command,0.0615,0.053,0.086
+flag,event context,0.44825000000000004,0.3895,0.471
+flag,publication,0.39649999999999996,0.3535,0.4645
+flag,record validation,0.92475,0.8895,0.9885
+flag,snapshot and compare,0.057249999999999995,0.0515,0.063
+unflag,command,0.05925,0.0535,0.064
+unflag,event context,0.43,0.3905,0.439
+unflag,publication,0.3885,0.3645,0.4815
+unflag,record validation,0.88025,0.848,0.944
+unflag,snapshot and compare,0.057,0.047,0.0695

@@ -1,0 +1,37 @@
+host,version,operation,endpoint,median_ms,min_ms,max_ms
+Linux,base,flag,whole command,9.026250000000001,8.643,9.164
+Linux,base,flag,live checkpoint,1.8525,1.8115,1.906
+Linux,base,unflag,whole command,8.88625,8.5885,9.0065
+Linux,base,unflag,live checkpoint,1.839,1.799,1.895
+Linux,base,explicit save,record stable checkpoint,11.722000000000001,9.951,18.156
+Linux,base,explicit save,autosave latest,52.716499999999996,45.939,57.881
+Linux,parent,flag,whole command,6.691000000000001,5.7335,7.551
+Linux,parent,flag,live checkpoint,1.9332500000000001,1.638,2.175
+Linux,parent,unflag,whole command,6.60025,5.674,7.472
+Linux,parent,unflag,live checkpoint,1.95825,1.647,2.279
+Linux,parent,explicit save,record stable checkpoint,9.727,9.036,19.366
+Linux,parent,explicit save,autosave latest,49.791,45.489,76.758
+Linux,candidate,flag,whole command,6.7355,5.731,8.524
+Linux,candidate,flag,live checkpoint,1.9537499999999999,1.706,2.409
+Linux,candidate,unflag,whole command,6.9505,5.881,7.9425
+Linux,candidate,unflag,live checkpoint,1.9457499999999999,1.6295,2.1975
+Linux,candidate,explicit save,record stable checkpoint,12.3395,9.269,14.878
+Linux,candidate,explicit save,autosave latest,55.25,50.438,69.92
+Windows,base,flag,whole command,6.87175,6.826,7.1775
+Windows,base,flag,live checkpoint,1.391,1.3875,1.4555
+Windows,base,unflag,whole command,6.8665,6.842,7.1365
+Windows,base,unflag,live checkpoint,1.39625,1.381,1.436
+Windows,base,explicit save,record stable checkpoint,7.702,7.613,7.774
+Windows,base,explicit save,autosave latest,44.167,44.11,45.135
+Windows,parent,flag,whole command,4.92525,4.902,4.9495
+Windows,parent,flag,live checkpoint,1.37325,1.3585,1.39
+Windows,parent,unflag,whole command,4.928,4.918,4.974
+Windows,parent,unflag,live checkpoint,1.38575,1.3805,1.392
+Windows,parent,explicit save,record stable checkpoint,7.814,7.688,7.953
+Windows,parent,explicit save,autosave latest,44.3385,44.103,44.679
+Windows,candidate,flag,whole command,4.8870000000000005,4.8245,4.9835
+Windows,candidate,flag,live checkpoint,1.3745,1.3475,1.4095
+Windows,candidate,unflag,whole command,4.89625,4.844,4.99
+Windows,candidate,unflag,live checkpoint,1.38125,1.353,1.409
+Windows,candidate,explicit save,record stable checkpoint,7.8325,7.712,7.895
+Windows,candidate,explicit save,autosave latest,44.942,44.258,45.117

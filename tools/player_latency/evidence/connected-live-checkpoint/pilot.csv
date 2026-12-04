@@ -1,0 +1,9 @@
+version,action,metric,median_ms,min_ms,max_ms
+control,flag,whole command,6.37575,6.0895,8.793
+control,flag,live checkpoint,1.8355000000000001,1.7715,3.0155
+control,unflag,whole command,6.638999999999999,6.2875,10.1355
+control,unflag,live checkpoint,1.92375,1.8735,2.9275
+proto,flag,whole command,7.1697500000000005,5.921,7.6525
+proto,flag,live checkpoint,1.9925,1.6665,2.362
+proto,unflag,whole command,7.36075,6.0665,7.464
+proto,unflag,live checkpoint,2.26975,1.74,2.3005

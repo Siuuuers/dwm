@@ -1,0 +1,490 @@
+[
+ [
+  [
+   "flag",
+   {
+    "command": 59,
+    "event context": 411,
+    "publication": 438,
+    "record validation": 910,
+    "snapshot and compare": 60
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 140,
+    "event context": 415,
+    "publication": 576,
+    "record validation": 965,
+    "snapshot and compare": 63
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 60,
+    "event context": 488,
+    "publication": 385,
+    "record validation": 1214,
+    "snapshot and compare": 66
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 61,
+    "event context": 612,
+    "publication": 544,
+    "record validation": 893,
+    "snapshot and compare": 69
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 102,
+    "event context": 1173,
+    "publication": 609,
+    "record validation": 1550,
+    "snapshot and compare": 69
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 67,
+    "event context": 451,
+    "publication": 406,
+    "record validation": 884,
+    "snapshot and compare": 70
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 53,
+    "event context": 404,
+    "publication": 374,
+    "record validation": 853,
+    "snapshot and compare": 60
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 198,
+    "event context": 555,
+    "publication": 464,
+    "record validation": 1341,
+    "snapshot and compare": 81
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 56,
+    "event context": 546,
+    "publication": 408,
+    "record validation": 854,
+    "snapshot and compare": 60
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 54,
+    "event context": 414,
+    "publication": 499,
+    "record validation": 923,
+    "snapshot and compare": 58
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 54,
+    "event context": 430,
+    "publication": 448,
+    "record validation": 998,
+    "snapshot and compare": 73
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 55,
+    "event context": 367,
+    "publication": 445,
+    "record validation": 982,
+    "snapshot and compare": 140
+   }
+  ]
+ ],
+ [
+  [
+   "flag",
+   {
+    "command": 55,
+    "event context": 343,
+    "publication": 414,
+    "record validation": 912,
+    "snapshot and compare": 50
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 52,
+    "event context": 436,
+    "publication": 399,
+    "record validation": 754,
+    "snapshot and compare": 46
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 51,
+    "event context": 484,
+    "publication": 335,
+    "record validation": 829,
+    "snapshot and compare": 46
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 53,
+    "event context": 435,
+    "publication": 337,
+    "record validation": 915,
+    "snapshot and compare": 45
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 115,
+    "event context": 358,
+    "publication": 339,
+    "record validation": 879,
+    "snapshot and compare": 47
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 55,
+    "event context": 341,
+    "publication": 336,
+    "record validation": 929,
+    "snapshot and compare": 47
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 152,
+    "event context": 621,
+    "publication": 575,
+    "record validation": 1117,
+    "snapshot and compare": 53
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 57,
+    "event context": 354,
+    "publication": 382,
+    "record validation": 907,
+    "snapshot and compare": 47
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 57,
+    "event context": 598,
+    "publication": 337,
+    "record validation": 850,
+    "snapshot and compare": 56
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 57,
+    "event context": 352,
+    "publication": 447,
+    "record validation": 909,
+    "snapshot and compare": 48
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 121,
+    "event context": 458,
+    "publication": 401,
+    "record validation": 1059,
+    "snapshot and compare": 62
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 57,
+    "event context": 427,
+    "publication": 347,
+    "record validation": 909,
+    "snapshot and compare": 61
+   }
+  ]
+ ],
+ [
+  [
+   "flag",
+   {
+    "command": 60,
+    "event context": 391,
+    "publication": 406,
+    "record validation": 849,
+    "snapshot and compare": 51
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 58,
+    "event context": 441,
+    "publication": 343,
+    "record validation": 810,
+    "snapshot and compare": 49
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 68,
+    "event context": 382,
+    "publication": 409,
+    "record validation": 1012,
+    "snapshot and compare": 55
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 59,
+    "event context": 736,
+    "publication": 353,
+    "record validation": 829,
+    "snapshot and compare": 54
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 63,
+    "event context": 385,
+    "publication": 520,
+    "record validation": 965,
+    "snapshot and compare": 57
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 66,
+    "event context": 437,
+    "publication": 399,
+    "record validation": 1011,
+    "snapshot and compare": 64
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 63,
+    "event context": 388,
+    "publication": 395,
+    "record validation": 869,
+    "snapshot and compare": 62
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 94,
+    "event context": 390,
+    "publication": 416,
+    "record validation": 859,
+    "snapshot and compare": 57
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 435,
+    "event context": 557,
+    "publication": 532,
+    "record validation": 1527,
+    "snapshot and compare": 63
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 56,
+    "event context": 380,
+    "publication": 377,
+    "record validation": 837,
+    "snapshot and compare": 56
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 272,
+    "event context": 819,
+    "publication": 712,
+    "record validation": 1417,
+    "snapshot and compare": 70
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 151,
+    "event context": 472,
+    "publication": 445,
+    "record validation": 1000,
+    "snapshot and compare": 62
+   }
+  ]
+ ],
+ [
+  [
+   "flag",
+   {
+    "command": 63,
+    "event context": 481,
+    "publication": 557,
+    "record validation": 938,
+    "snapshot and compare": 58
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 51,
+    "event context": 355,
+    "publication": 489,
+    "record validation": 823,
+    "snapshot and compare": 54
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 51,
+    "event context": 394,
+    "publication": 484,
+    "record validation": 949,
+    "snapshot and compare": 53
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 54,
+    "event context": 422,
+    "publication": 431,
+    "record validation": 1019,
+    "snapshot and compare": 98
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 52,
+    "event context": 648,
+    "publication": 354,
+    "record validation": 820,
+    "snapshot and compare": 55
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 60,
+    "event context": 436,
+    "publication": 395,
+    "record validation": 856,
+    "snapshot and compare": 58
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 52,
+    "event context": 344,
+    "publication": 352,
+    "record validation": 804,
+    "snapshot and compare": 52
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 54,
+    "event context": 432,
+    "publication": 383,
+    "record validation": 806,
+    "snapshot and compare": 59
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 54,
+    "event context": 363,
+    "publication": 347,
+    "record validation": 841,
+    "snapshot and compare": 55
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 53,
+    "event context": 357,
+    "publication": 377,
+    "record validation": 847,
+    "snapshot and compare": 55
+   }
+  ],
+  [
+   "flag",
+   {
+    "command": 94,
+    "event context": 507,
+    "publication": 353,
+    "record validation": 1054,
+    "snapshot and compare": 57
+   }
+  ],
+  [
+   "unflag",
+   {
+    "command": 53,
+    "event context": 675,
+    "publication": 356,
+    "record validation": 1180,
+    "snapshot and compare": 57
+   }
+  ]
+ ]
+]
