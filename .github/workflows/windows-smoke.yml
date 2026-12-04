@@ -92,6 +92,6 @@ jobs:
             Write-Output "BOARD_TRIAL $trial"
             & $env:GODOT_CONSOLE_PATH --headless --path $game --script res://tests/manual/board_solver_probe.gd
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
             & $env:GODOT_CONSOLE_PATH --headless --path $game --script res://tests/manual/subset_public.gd
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
