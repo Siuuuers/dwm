@@ -696,7 +696,6 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	if typeof(evidence.get("text")) != TYPE_STRING:
 		record["reason"] = "unreadable"
 		return {"ok": true, "value": record}
-	# Storage has already checked pending transactions and hashed the current bytes.
 	var display: Dictionary = _occupied_slot_display.get(locator_id, {})
 	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
 	if not cache_enabled or display.get("revision") != evidence["revision"]:
