@@ -860,7 +860,19 @@ static func _validate_current_payment_status(snapshot: Dictionary) -> Dictionary
 	return {"ok": true}
 
 
+var trace_us:Array=[]
+var trace_first:Dictionary={}
+var trace_equal:=true
+
 func _validate_current_scene_board(snapshot: Dictionary) -> Dictionary:
+	if trace_us.is_empty():trace_first=snapshot.duplicate(true)
+	else:trace_equal=trace_equal and trace_first==snapshot
+	var start:=Time.get_ticks_usec()
+	var result:=_validate_current_scene_board_impl(snapshot)
+	trace_us.append(Time.get_ticks_usec()-start)
+	return result
+
+func _validate_current_scene_board_impl(snapshot: Dictionary) -> Dictionary:
 	if not _PHASES.has(snapshot.get("phase")):
 		return _fail(&"invalid_scene_board_phase", "", {})
 	var slots := _validate_phase_invariants(snapshot.phase, snapshot.get("identity"),
