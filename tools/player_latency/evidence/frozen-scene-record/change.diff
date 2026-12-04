@@ -1,0 +1,66 @@
+diff --git a/scripts/application/run/DatingPhysicalOwner.gd b/scripts/application/run/DatingPhysicalOwner.gd
+index 39cb664..36b970f 100644
+--- a/scripts/application/run/DatingPhysicalOwner.gd
++++ b/scripts/application/run/DatingPhysicalOwner.gd
+@@ -15,6 +15,7 @@ var _issuer: Object
+ var _game_state: Object
+ var _generation: Object
+ var _record: Dictionary = {}
++var _validated_frozen_record: Dictionary = {}
+ var _admitted_command: Dictionary = {}
+ var _attempt_gate: Object
+ var _first_cell_index := -1
+@@ -273,9 +274,24 @@ func _revision() -> int:
+ 	return int(_record.board.revision) if _record.get("board") is Dictionary else _record.envelope.shell.actions.size()
+ 
+ func _valid_record(value: Dictionary, command: Dictionary) -> bool:
+-	return value.get("schema_version") == 4 and ATTEMPTS.validate_record(value) and (command.is_empty() or (
+-		value.context == command.get("context") and value.completion_transaction_id == command.get("completion_transaction_id")
+-		and value.command_sha256 == command.get("command_sha256")))
++	if value.get("schema_version") != 4: return false
++	if not is_same(value, _validated_frozen_record):
++		if not ATTEMPTS.validate_record(value): return false
++		if _containers_are_read_only(value): _validated_frozen_record = value
++	return command.is_empty() or (value.context == command.get("context")
++		and value.completion_transaction_id == command.get("completion_transaction_id")
++		and value.command_sha256 == command.get("command_sha256"))
++
++func _containers_are_read_only(value: Variant) -> bool:
++	if value is Dictionary:
++		if not value.is_read_only(): return false
++		for key: String in value:
++			if not _containers_are_read_only(value[key]): return false
++	elif value is Array:
++		if not value.is_read_only(): return false
++		for child: Variant in value:
++			if not _containers_are_read_only(child): return false
++	return true
+ 
+ func _token(completion_id: String, command_hash: String) -> String:
+ 	var hashed: Dictionary=CANONICAL.canonical_sha256(completion_id+"|"+command_hash)
+diff --git a/tests/scene/test_scene_challenge_panel.gd b/tests/scene/test_scene_challenge_panel.gd
+index f2d124c..26640a0 100644
+--- a/tests/scene/test_scene_challenge_panel.gd
++++ b/tests/scene/test_scene_challenge_panel.gd
+@@ -250,3 +250,21 @@ func test_shared_toolbar_fits_localized_large_type_and_reconfiguration() -> void
+ 			for child: Control in _panel.toolbar.get_children():
+ 				assert_true(_panel.get_global_rect().encloses(child.get_global_rect()), locale + str(percent) + child.name)
+ 			assert_true(_panel.toolbar.get_global_rect().encloses(_panel.worksheet.zoom_controls[1].get_global_rect()))
++
++func test_record_validation_rechecks_command_and_mutable_children() -> void:
++	_panel.worksheet.cell_action_requested.emit(&"reveal", 323, 0)
++	var owner: RefCounted = _fixture.owner
++	var record: Dictionary = owner._record
++	assert_true(record.is_read_only())
++	assert_true(owner._valid_record(record, _fixture.command))
++	var other_command: Dictionary = _fixture.command.duplicate(true)
++	other_command.command_sha256 = "0".repeat(64)
++	assert_false(owner._valid_record(record, other_command))
++	var shallow: Dictionary = record.duplicate(true)
++	var indices: Array = shallow.board.mine_indices
++	shallow.board.make_read_only()
++	shallow.make_read_only()
++	assert_true(owner._valid_record(shallow, _fixture.command))
++	indices.append(-1)
++	assert_false(owner._valid_record(shallow, _fixture.command))
++	assert_true(owner._valid_record(record, _fixture.command))

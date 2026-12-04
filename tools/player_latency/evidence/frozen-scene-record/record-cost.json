@@ -1,0 +1,146 @@
+{
+ "12-parent": {
+  "alternate": [
+   278861
+  ],
+  "mutable": [
+   294412
+  ],
+  "repeat": [
+   342342,
+   248265
+  ]
+ },
+ "11-base": {
+  "alternate": [
+   281719
+  ],
+  "mutable": [
+   250607
+  ],
+  "repeat": [
+   289327,
+   283522
+  ]
+ },
+ "10-candidate": {
+  "alternate": [
+   315571
+  ],
+  "mutable": [
+   272797
+  ],
+  "repeat": [
+   383,
+   384
+  ]
+ },
+ "9-candidate": {
+  "alternate": [
+   345341
+  ],
+  "mutable": [
+   282533
+  ],
+  "repeat": [
+   476,
+   360
+  ]
+ },
+ "8-base": {
+  "alternate": [
+   280162
+  ],
+  "mutable": [
+   247366
+  ],
+  "repeat": [
+   289013,
+   239887
+  ]
+ },
+ "7-parent": {
+  "alternate": [
+   267657
+  ],
+  "mutable": [
+   302059
+  ],
+  "repeat": [
+   308136,
+   312744
+  ]
+ },
+ "6-base": {
+  "alternate": [
+   278506
+  ],
+  "mutable": [
+   278145
+  ],
+  "repeat": [
+   266324,
+   270066
+  ]
+ },
+ "5-parent": {
+  "alternate": [
+   283823
+  ],
+  "mutable": [
+   294892
+  ],
+  "repeat": [
+   285310,
+   321261
+  ]
+ },
+ "4-candidate": {
+  "alternate": [
+   323551
+  ],
+  "mutable": [
+   291181
+  ],
+  "repeat": [
+   388,
+   347
+  ]
+ },
+ "3-candidate": {
+  "alternate": [
+   433929
+  ],
+  "mutable": [
+   376502
+  ],
+  "repeat": [
+   422,
+   418
+  ]
+ },
+ "2-parent": {
+  "alternate": [
+   254845
+  ],
+  "mutable": [
+   266346
+  ],
+  "repeat": [
+   324213,
+   327791
+  ]
+ },
+ "1-base": {
+  "alternate": [
+   301771
+  ],
+  "mutable": [
+   334099
+  ],
+  "repeat": [
+   312128,
+   289256
+  ]
+ }
+}

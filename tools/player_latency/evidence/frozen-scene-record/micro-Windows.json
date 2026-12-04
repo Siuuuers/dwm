@@ -1,0 +1,146 @@
+{
+ "1-base": {
+  "alternate": [
+   193947
+  ],
+  "mutable": [
+   202621
+  ],
+  "repeat": [
+   197200,
+   193886
+  ]
+ },
+ "2-parent": {
+  "alternate": [
+   195378
+  ],
+  "mutable": [
+   192377
+  ],
+  "repeat": [
+   196447,
+   194417
+  ]
+ },
+ "3-candidate": {
+  "alternate": [
+   237078
+  ],
+  "mutable": [
+   196821
+  ],
+  "repeat": [
+   322,
+   310
+  ]
+ },
+ "4-candidate": {
+  "alternate": [
+   237502
+  ],
+  "mutable": [
+   191942
+  ],
+  "repeat": [
+   311,
+   329
+  ]
+ },
+ "5-parent": {
+  "alternate": [
+   192637
+  ],
+  "mutable": [
+   194042
+  ],
+  "repeat": [
+   194572,
+   193468
+  ]
+ },
+ "6-base": {
+  "alternate": [
+   199208
+  ],
+  "mutable": [
+   195164
+  ],
+  "repeat": [
+   202087,
+   195654
+  ]
+ },
+ "7-parent": {
+  "alternate": [
+   195181
+  ],
+  "mutable": [
+   195198
+  ],
+  "repeat": [
+   197986,
+   193826
+  ]
+ },
+ "8-base": {
+  "alternate": [
+   195247
+  ],
+  "mutable": [
+   196860
+  ],
+  "repeat": [
+   193092,
+   194360
+  ]
+ },
+ "9-candidate": {
+  "alternate": [
+   238549
+  ],
+  "mutable": [
+   193496
+  ],
+  "repeat": [
+   312,
+   312
+  ]
+ },
+ "10-candidate": {
+  "alternate": [
+   234433
+  ],
+  "mutable": [
+   193838
+  ],
+  "repeat": [
+   327,
+   306
+  ]
+ },
+ "11-base": {
+  "alternate": [
+   196782
+  ],
+  "mutable": [
+   195985
+  ],
+  "repeat": [
+   195515,
+   195456
+  ]
+ },
+ "12-parent": {
+  "alternate": [
+   205982
+  ],
+  "mutable": [
+   201403
+  ],
+  "repeat": [
+   265504,
+   201157
+  ]
+ }
+}

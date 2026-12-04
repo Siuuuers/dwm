@@ -1,0 +1,7 @@
+revision,action,min_full_checks,max_full_checks,median_validation_ms_single_process
+candidate,flag,2,2,2.7395
+candidate,unflag,2,2,2.564
+parent,flag,4,4,4.5615
+parent,unflag,4,4,4.691
+base,flag,4,4,4.951
+base,unflag,4,4,4.459

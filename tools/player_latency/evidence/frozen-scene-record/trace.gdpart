@@ -1,0 +1,57 @@
+
+func test_benchmark_rendered_flag_toggle() -> void:
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	assert_true(_panel.worksheet.set_always_fit(true))
+	_panel.worksheet.cell_action_requested.emit(&"reveal", 323, 0)
+	assert_eq(_panel.public_view.phase, "active")
+	var grid: Control = _panel.worksheet.grid
+	var index := -1
+	for cell: Control in grid.cell_nodes:
+		if "flag" in cell.public_cell.actions:
+			index = cell.public_cell.index
+			break
+	assert_gte(index,0)
+	if index < 0: return
+	_panel.dock.action_requested.emit(&"flag")
+	await RenderingServer.frame_post_draw
+	var result := {"index":index,"flag":[],"unflag":[]}
+	var history := []
+	for step in 26:
+		var before := _port.calls.size()
+		var action := "flag" if step%2 == 0 else "unflag"
+		var events := []
+		Engine.set_meta(&"flag_profile",events)
+		var start := Time.get_ticks_usec()
+		_pointer(index,true)
+		var dispatched := Time.get_ticks_usec()
+		Engine.remove_meta(&"flag_profile")
+		await RenderingServer.frame_post_draw
+		var drawn := Time.get_ticks_usec()
+		assert_eq(_port.calls.size(),before+1)
+		assert_eq(_port.calls.back().action,action)
+		assert_eq(grid.cell_nodes[index].public_cell.mark,"flag" if action=="flag" else "none")
+		if step >= 2:
+			var totals := {}
+			var stack := []
+			for event: Array in events:
+				if event[1] == 1:
+					stack.append([event[0],event[2],0])
+					continue
+				var top: Array = stack.pop_back()
+				assert_eq(top[0],event[0])
+				var elapsed: int = event[2]-top[1]
+				if not stack.is_empty(): stack.back()[2] += elapsed
+				if not totals.has(event[0]): totals[event[0]] = [0,0,0]
+				totals[event[0]][0] += elapsed
+				totals[event[0]][1] += elapsed-int(top[2])
+				totals[event[0]][2] += 1
+			assert_true(stack.is_empty())
+			result[action].append([dispatched-start,drawn-start,totals])
+		history.append([_port.calls.back(),grid.cell_nodes[index].public_cell,grid.cell_nodes[index].accessibility_name])
+		if step < 2:
+			result[action+"_pixels"] = _viewport.get_texture().get_image().get_data().hex_encode().sha256_text()
+		_pointer(index,false)
+		await RenderingServer.frame_post_draw
+	result.history = JSON.stringify(history,"",true).sha256_text()
+	assert_ne(result.flag_pixels,result.unflag_pixels)
+	print("FLAG_TRACE ",JSON.stringify(result))
