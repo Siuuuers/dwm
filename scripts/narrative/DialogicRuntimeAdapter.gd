@@ -526,9 +526,11 @@ static func _compile_scene_programme_source(text: String, entry_label: String,
 	return _compile_scene_programme_timeline(_parse_scene_programme_source(text), text, entry_label, callable_labels, markers)
 
 static func _parse_scene_programme_source(text: String) -> DialogicTimeline:
+	var trace_start:=Time.get_ticks_usec()
 	var timeline := DialogicTimeline.new()
 	timeline.from_text(text)
 	timeline.process()
+	print("PARSED ",JSON.stringify([text.sha256_text(),Time.get_ticks_usec()-trace_start]))
 	return timeline
 
 static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: String,
@@ -1779,6 +1781,3 @@ func install_marker_candidate(plan: Dictionary, candidate: NarrativeCaptionLedge
 	_marker_hold = {}
 	_dialogic.handle_event(int(indices.value.target_index))
 	return {"ok": true, "value": {"pending": true}}
-
-
-
