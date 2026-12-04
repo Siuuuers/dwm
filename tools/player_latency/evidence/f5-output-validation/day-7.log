@@ -1,0 +1,85 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":102,"locator":"quick","ok":true,"revision_read_us":88,"scope":"backup_inspection","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":154,"locator":"quick","ok":true,"revision_read_us":140,"scope":"backup_inspection","unphased_us":14}
+BUILD {"audio":64,"binding":8,"board":8,"build":4745,"consequence":25,"contacts":84,"gameplay":90,"input_primitives":256,"lifecycle":44,"live":1955,"normalize":205,"normalize_again":108,"output":2532,"output_primitives":253,"reading":208,"reading_validation":666,"restore_board":47,"scene":50,"semantic_authority":1004}
+DWM_SAVE_LOAD_PROFILE {"action":"save","capture_us":10077,"code":"","context":"f5-0","document_build_us":118,"elapsed_us":10450,"inspection_us":245,"locator":"quick","ok":true,"scope":"backup_prepare","stable_hash_us":2,"unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"save","code":"","context":"f5-0","elapsed_us":10595,"journal_commit_us":678,"locator":"quicksave.json","metadata_refresh_us":9,"ok":true,"reread_us":214,"revision_read_us":4807,"save_completed_signal_us":7,"scope":"backup_commit","serialize_us":803,"source_recheck_us":3392,"unphased_us":11,"write_atomic_us":674}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":115,"locator":"autosave","ok":true,"revision_read_us":102,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"f5-0","elapsed_us":3439,"locator":"","ok":true,"scope":"document_parse","unphased_us":3439}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":3738,"locator":"quick","ok":true,"parse_us":3492,"revision_read_us":127,"scope":"backup_inspection","unphased_us":119}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"f5-0","elapsed_us":16,"locator":"","ok":true,"scope":"document_parse","unphased_us":16}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":338,"locator":"slot:1","ok":true,"parse_us":56,"revision_read_us":247,"scope":"backup_inspection","unphased_us":35}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":219,"locator":"slot:2","ok":true,"revision_read_us":126,"scope":"backup_inspection","unphased_us":93}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":75,"locator":"slot:3","ok":true,"revision_read_us":66,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":68,"locator":"slot:4","ok":true,"revision_read_us":61,"scope":"backup_inspection","unphased_us":7}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":72,"locator":"slot:5","ok":true,"revision_read_us":64,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":65,"locator":"slot:6","ok":true,"revision_read_us":58,"scope":"backup_inspection","unphased_us":7}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-0","elapsed_us":67,"locator":"slot:7","ok":true,"revision_read_us":59,"scope":"backup_inspection","unphased_us":8}
+SAVE {"accessible":"Saved","bytes":6294,"day":7,"dispatch":39597,"draw":80395,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":0}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":0}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"f5-1","elapsed_us":14,"locator":"","ok":true,"scope":"document_parse","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":406,"locator":"quick","ok":true,"parse_us":136,"revision_read_us":222,"scope":"backup_inspection","unphased_us":48}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"f5-1","elapsed_us":11,"locator":"","ok":true,"scope":"document_parse","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":340,"locator":"quick","ok":true,"parse_us":62,"revision_read_us":167,"scope":"backup_inspection","unphased_us":111}
+BUILD {"audio":151,"binding":8,"board":7,"build":3943,"consequence":25,"contacts":84,"gameplay":93,"input_primitives":168,"lifecycle":39,"live":650,"normalize":216,"normalize_again":266,"output":3054,"output_primitives":210,"reading":103,"reading_validation":866,"restore_board":45,"scene":43,"semantic_authority":1138}
+DWM_SAVE_LOAD_PROFILE {"action":"save","capture_us":8932,"code":"","context":"f5-1","document_build_us":92,"elapsed_us":9418,"inspection_us":383,"locator":"quick","ok":true,"scope":"backup_prepare","stable_hash_us":3,"unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"save","code":"","context":"f5-1","elapsed_us":11407,"journal_commit_us":941,"locator":"quicksave.json","metadata_refresh_us":8,"ok":true,"reread_us":109,"revision_read_us":4524,"save_completed_signal_us":7,"scope":"backup_commit","serialize_us":843,"source_recheck_us":3365,"unphased_us":11,"write_atomic_us":1599}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":93,"locator":"autosave","ok":true,"revision_read_us":81,"scope":"backup_inspection","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"f5-1","elapsed_us":2769,"locator":"","ok":true,"scope":"document_parse","unphased_us":2769}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":2979,"locator":"quick","ok":true,"parse_us":2819,"revision_read_us":123,"scope":"backup_inspection","unphased_us":37}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"f5-1","elapsed_us":2720,"locator":"","ok":true,"scope":"document_parse","unphased_us":2720}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":3084,"locator":"slot:1","ok":true,"parse_us":2783,"revision_read_us":199,"scope":"backup_inspection","unphased_us":102}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":86,"locator":"slot:2","ok":true,"revision_read_us":77,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":73,"locator":"slot:3","ok":true,"revision_read_us":65,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":155,"locator":"slot:4","ok":true,"revision_read_us":145,"scope":"backup_inspection","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":73,"locator":"slot:5","ok":true,"revision_read_us":64,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":109,"locator":"slot:6","ok":true,"revision_read_us":98,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-1","elapsed_us":73,"locator":"slot:7","ok":true,"revision_read_us":65,"scope":"backup_inspection","unphased_us":8}
+SAVE {"accessible":"Saved","bytes":6294,"day":7,"dispatch":40093,"draw":73994,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":1}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":1}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"f5-2","elapsed_us":13,"locator":"","ok":true,"scope":"document_parse","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":455,"locator":"quick","ok":true,"parse_us":115,"revision_read_us":295,"scope":"backup_inspection","unphased_us":45}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"f5-2","elapsed_us":10,"locator":"","ok":true,"scope":"document_parse","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":288,"locator":"quick","ok":true,"parse_us":51,"revision_read_us":154,"scope":"backup_inspection","unphased_us":83}
+BUILD {"audio":64,"binding":9,"board":7,"build":3438,"consequence":28,"contacts":85,"gameplay":96,"input_primitives":208,"lifecycle":42,"live":697,"normalize":289,"normalize_again":108,"output":2557,"output_primitives":244,"reading":106,"reading_validation":628,"restore_board":50,"scene":42,"semantic_authority":975}
+DWM_SAVE_LOAD_PROFILE {"action":"save","capture_us":8206,"code":"","context":"f5-2","document_build_us":90,"elapsed_us":8631,"inspection_us":326,"locator":"quick","ok":true,"scope":"backup_prepare","stable_hash_us":3,"unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"save","code":"","context":"f5-2","elapsed_us":9896,"journal_commit_us":744,"locator":"quicksave.json","metadata_refresh_us":8,"ok":true,"reread_us":87,"revision_read_us":3870,"save_completed_signal_us":6,"scope":"backup_commit","serialize_us":812,"source_recheck_us":3493,"unphased_us":9,"write_atomic_us":867}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":124,"locator":"autosave","ok":true,"revision_read_us":113,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"f5-2","elapsed_us":2508,"locator":"","ok":true,"scope":"document_parse","unphased_us":2508}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":2730,"locator":"quick","ok":true,"parse_us":2570,"revision_read_us":123,"scope":"backup_inspection","unphased_us":37}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"f5-2","elapsed_us":3932,"locator":"","ok":true,"scope":"document_parse","unphased_us":3932}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":4187,"locator":"slot:1","ok":true,"parse_us":4007,"revision_read_us":144,"scope":"backup_inspection","unphased_us":36}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":88,"locator":"slot:2","ok":true,"revision_read_us":80,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":83,"locator":"slot:3","ok":true,"revision_read_us":74,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":72,"locator":"slot:4","ok":true,"revision_read_us":64,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":67,"locator":"slot:5","ok":true,"revision_read_us":59,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":76,"locator":"slot:6","ok":true,"revision_read_us":67,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-2","elapsed_us":76,"locator":"slot:7","ok":true,"revision_read_us":68,"scope":"backup_inspection","unphased_us":8}
+SAVE {"accessible":"Saved","bytes":6296,"day":7,"dispatch":36497,"draw":73792,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":2}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":2}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"f5-3","elapsed_us":12,"locator":"","ok":true,"scope":"document_parse","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":282,"locator":"quick","ok":true,"parse_us":65,"revision_read_us":176,"scope":"backup_inspection","unphased_us":41}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"f5-3","elapsed_us":11,"locator":"","ok":true,"scope":"document_parse","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":296,"locator":"quick","ok":true,"parse_us":55,"revision_read_us":202,"scope":"backup_inspection","unphased_us":39}
+BUILD {"audio":71,"binding":10,"board":7,"build":3864,"consequence":31,"contacts":89,"gameplay":106,"input_primitives":270,"lifecycle":45,"live":758,"normalize":211,"normalize_again":108,"output":2901,"output_primitives":300,"reading":104,"reading_validation":746,"restore_board":52,"scene":47,"semantic_authority":1206}
+DWM_SAVE_LOAD_PROFILE {"action":"save","capture_us":8198,"code":"","context":"f5-3","document_build_us":120,"elapsed_us":8657,"inspection_us":328,"locator":"quick","ok":true,"scope":"backup_prepare","stable_hash_us":3,"unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"save","code":"","context":"f5-3","elapsed_us":9593,"journal_commit_us":935,"locator":"quicksave.json","metadata_refresh_us":8,"ok":true,"reread_us":94,"revision_read_us":3681,"save_completed_signal_us":7,"scope":"backup_commit","serialize_us":723,"source_recheck_us":3257,"unphased_us":11,"write_atomic_us":877}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":84,"locator":"autosave","ok":true,"revision_read_us":74,"scope":"backup_inspection","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"f5-3","elapsed_us":2739,"locator":"","ok":true,"scope":"document_parse","unphased_us":2739}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":3363,"locator":"quick","ok":true,"parse_us":2859,"revision_read_us":127,"scope":"backup_inspection","unphased_us":377}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"f5-3","elapsed_us":2755,"locator":"","ok":true,"scope":"document_parse","unphased_us":2755}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":3161,"locator":"slot:1","ok":true,"parse_us":2821,"revision_read_us":295,"scope":"backup_inspection","unphased_us":45}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":84,"locator":"slot:2","ok":true,"revision_read_us":75,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":110,"locator":"slot:3","ok":true,"revision_read_us":101,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":68,"locator":"slot:4","ok":true,"revision_read_us":60,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":173,"locator":"slot:5","ok":true,"revision_read_us":163,"scope":"backup_inspection","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":109,"locator":"slot:6","ok":true,"revision_read_us":100,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"f5-3","elapsed_us":114,"locator":"slot:7","ok":true,"revision_read_us":105,"scope":"backup_inspection","unphased_us":9}
+SAVE {"accessible":"Saved","bytes":6296,"day":7,"dispatch":34669,"draw":74160,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":3}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":3}
+Verified original manual slot bytes

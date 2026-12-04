@@ -1,0 +1,40 @@
+1 dispatch ms, individual launch medians [[37.9, 32.02, 30.61], [34.27, 29.68, 30.23]] aggregate [32.02, 30.23] faster pairs 3
+1 draw ms, individual launch medians [[77.34, 67.7, 67.61], [72.88, 60.38, 63.94]] aggregate [67.7, 63.94] faster pairs 3
+Nested median microseconds per F5 save, baseline then trial
+1 build 3583.5 3231.0
+1 output 2768.5 2548.0
+1 semantic_authority 1205.0 1041.5
+1 reading_validation 785.0 691.5
+1 output_primitives 217.5 183.0
+1 normalize_again 103.5 113.0
+1 contacts 101.0 78.5
+1 audio 82.5 63.5
+1 scene 52.0 38.5
+1 lifecycle 40.5 33.0
+1 restore_board 58.5 42.5
+1 consequence 31.5 22.0
+1 gameplay 62.0 51.5
+1 binding 2.5 2.0
+7 dispatch ms, individual launch medians [[37.27, 36.16, 35.92], [42.97, 39.2, 32.48]] aggregate [36.16, 39.2] faster pairs 1
+7 draw ms, individual launch medians [[73.1, 76.77, 71.83], [85.24, 81.67, 68.48]] aggregate [73.1, 81.67] faster pairs 1
+Nested median microseconds per F5 save, baseline then trial
+7 build 3903.5 3782.5
+7 output 2729.0 2840.0
+7 semantic_authority 1071.0 1218.0
+7 reading_validation 706.0 675.0
+7 output_primitives 248.5 217.0
+7 normalize_again 108.0 108.0
+7 contacts 84.5 81.5
+7 audio 67.5 75.5
+7 scene 45.0 44.0
+7 lifecycle 43.0 41.5
+7 restore_board 48.5 50.0
+7 consequence 26.5 27.5
+7 gameplay 94.5 95.5
+7 binding 8.5 8.5
+Four corresponding Day 7 documents match apart from saved_time.
+78 matching checkpoint results per launch
+base-1-checkpoints.log {'player_checkpoint_view': 544.25, 'expanded_checkpoint_view': 500.97, 'normalize_player_checkpoint': 644.22}
+base-2-checkpoints.log {'player_checkpoint_view': 437.78, 'expanded_checkpoint_view': 441.53, 'normalize_player_checkpoint': 541.75}
+trial-1-checkpoints.log {'player_checkpoint_view': 449.34, 'expanded_checkpoint_view': 444.56, 'normalize_player_checkpoint': 559.97}
+trial-2-checkpoints.log {'player_checkpoint_view': 525.0, 'expanded_checkpoint_view': 552.94, 'normalize_player_checkpoint': 602.88}

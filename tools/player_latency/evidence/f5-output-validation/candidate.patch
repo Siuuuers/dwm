@@ -1,0 +1,31 @@
+diff --git a/scripts/narrative/SoloReadingSession.gd b/scripts/narrative/SoloReadingSession.gd
+index dc35f9b..82d5a10 100644
+--- a/scripts/narrative/SoloReadingSession.gd
++++ b/scripts/narrative/SoloReadingSession.gd
+@@ -271,7 +271,7 @@ static func player_checkpoint_view(checkpoint: Dictionary) -> Dictionary:
+ 	var reading: Variant = checkpoint.get("reading_session")
+ 	if not reading is Dictionary or reading.get("schema_version") not in [5, 7]:
+ 		return _fail(&"reading_checkpoint_invalid")
+-	var session: RefCounted = load("res://scripts/narrative/SoloReadingSession.gd").new()
++	var session: RefCounted = new()
+ 	var configured: Dictionary = session.configure_scene()
+ 	if not configured.ok: return configured
+ 	if reading.schema_version == 7:
+@@ -286,7 +286,7 @@ static func player_checkpoint_view(checkpoint: Dictionary) -> Dictionary:
+ 	return {"ok": true, "value": checkpoint.merged({"reading_session": projected.value}, true)}
+ 
+ static func normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
+-	var session: RefCounted = load("res://scripts/narrative/SoloReadingSession.gd").new()
++	var session: RefCounted = new()
+ 	return session._normalize_player_checkpoint(checkpoint)
+ 
+ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
+@@ -406,7 +406,7 @@ static func expanded_checkpoint_view(checkpoint: Dictionary) -> Dictionary:
+ 	if not reading is Dictionary or reading.get("schema_version") not in [5, 7]:
+ 		return _fail(&"reading_checkpoint_invalid")
+ 	if reading.schema_version == 5: return {"ok": true, "value": checkpoint}
+-	var session: RefCounted = load("res://scripts/narrative/SoloReadingSession.gd").new()
++	var session: RefCounted = new()
+ 	var configured: Dictionary = session.configure_scene()
+ 	if not configured.ok: return configured
+ 	var restored: Dictionary = session.restore_player(reading, str(checkpoint.get("entry_id", "")))
