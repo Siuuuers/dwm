@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/four-settings-drafts]
+    branches: [measure/four-settings-keyboard]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / combined Settings drafts
+    name: Windows / keyboard Settings
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -71,7 +71,7 @@ jobs:
               git -C $game apply "$env:GITHUB_WORKSPACE/tests/manual/combined.patch"
               if ($LASTEXITCODE) { exit 1 }
             }
-            Copy-Item tests/manual/four_font.gd,tests/manual/four_size.gd,tests/manual/timed_storage.gd,tests/manual/measured_settings_fixture.gd "$game/tests/manual/"
+            Copy-Item tests/manual/four_keyboard.gd,tests/manual/timed_storage.gd,tests/manual/measured_settings_fixture.gd "$game/tests/manual/"
             & $env:GODOT_CONSOLE_PATH --headless --path $game --import > "$env:RUNNER_TEMP/import-$mode.log" 2>&1
             if ($LASTEXITCODE) { Get-Content "$env:RUNNER_TEMP/import-$mode.log" -Tail 70; exit 1 }
             python tests/manual/import_check.py $game $mode
@@ -79,7 +79,7 @@ jobs:
           }
           $env:PROFILE_BACKEND='disk'
           $env:STYLE_HOST='desktop'
-          foreach ($workload in 'font','size') {
+          foreach ($workload in 'keyboard') {
             foreach ($t in '1-default-base','2-day7-decode','3-day7-base','4-default-decode','5-day7-base','6-default-decode','7-default-base','8-day7-decode','9-default-decode','10-day7-base','11-day7-decode','12-default-base') {
               $n,$fixture,$mode=$t.Split('-')
               $label=$fixture
