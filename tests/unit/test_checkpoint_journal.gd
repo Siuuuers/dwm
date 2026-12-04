@@ -201,3 +201,48 @@ func test_matching_unvalidated_history_cannot_authorize_reuse() -> void:
 		assert_true(journal.commit_prepared(JOURNAL.seed_candidate(current, [invalid])).ok)
 		assert_false(journal.remember_written_retained_bundle(id, WRITER.stringify(invalid).value, invalid))
 		assert_true(journal.get_retained_bundle_text(id).is_empty())
+
+func test_hashes_match_canonical_state_after_commit_restore_and_reset() -> void:
+	_commit(1, &"line")
+	var first: Dictionary = journal.capture_state().value.backup
+	var first_hash := journal.state_hash()
+	assert_eq(first_hash, WRITER.sha256(first))
+	assert_eq(journal.current_bundle_hash(), WRITER.sha256(first.current))
+	_commit(2, &"manual_save")
+	var second: Dictionary = journal.capture_state().value.backup
+	assert_ne(journal.state_hash(), first_hash)
+	assert_eq(journal.state_hash(), WRITER.sha256(second))
+	assert_eq(journal.current_bundle_hash(), WRITER.sha256(second.current))
+	assert_true(journal.restore_state(first).ok)
+	assert_eq(journal.state_hash(), first_hash)
+	assert_eq(journal.current_bundle_hash(), WRITER.sha256(first.current))
+	assert_true(journal.reset(run_id).ok)
+	assert_eq(journal.current_bundle_hash(), "")
+	assert_eq(journal.state_hash(), WRITER.sha256(journal.capture_state().value.backup))
+
+func test_hashes_track_mutable_children_of_shallow_read_only_backups() -> void:
+	var snapshot := _snapshot(1).duplicate(true)
+	var current := {"snapshot": snapshot, "checkpoint_kind": "line"}
+	current.make_read_only()
+	var backup := {"current": current, "earlier": [], "next_sequence": 2, "run_id": run_id}
+	assert_true(journal.restore_state(backup).ok)
+	var initial_state := journal.state_hash()
+	var initial_bundle := journal.current_bundle_hash()
+	snapshot.checkpoint_id = "changed"
+	assert_ne(journal.state_hash(), initial_state)
+	assert_ne(journal.current_bundle_hash(), initial_bundle)
+	assert_eq(journal.state_hash(), WRITER.sha256(backup))
+	assert_eq(journal.current_bundle_hash(), WRITER.sha256(current))
+
+func test_hashes_track_retained_history_with_mutable_nested_values() -> void:
+	var earlier_snapshot := _snapshot(1).duplicate(true)
+	var earlier_bundle := {"snapshot": earlier_snapshot, "checkpoint_kind": "line"}
+	earlier_bundle.make_read_only()
+	var backup := {"current": _bundle(2), "earlier": [earlier_bundle], "next_sequence": 3, "run_id": run_id}
+	assert_true(journal.restore_state(backup).ok)
+	var initial_state := journal.state_hash()
+	var initial_current := journal.current_bundle_hash()
+	earlier_snapshot.checkpoint_id = "changed"
+	assert_ne(journal.state_hash(), initial_state)
+	assert_eq(journal.state_hash(), WRITER.sha256(backup))
+	assert_eq(journal.current_bundle_hash(), initial_current)
