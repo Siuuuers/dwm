@@ -129,6 +129,7 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 	var remaining: int = by_prior.size()
 	var native_receipts := remaining > 2 and _deep_read_only(state.transaction_receipts) \
 		and _CANONICAL_WRITER._can_use_native_encoder(state.transaction_receipts, 1)
+	var reuse_receipt_json := native_receipts and remaining >= 8
 	var encoded_receipts := {}
 	while remaining > 0:
 		var prior := _replay_hash(candidate, native_receipts, encoded_receipts)
@@ -136,7 +137,7 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 		var receipt: Dictionary = by_prior[prior]
 		var applied := _s_apply(candidate, receipt, definitions, receipt.registration_sha256, issuer)
 		if not applied.get("ok", false): return applied
-		if native_receipts and by_prior.size() > 1 and state.transaction_receipts.size() >= 8:
+		if reuse_receipt_json and remaining > 1:
 			var command: String = receipt.transaction_id
 			encoded_receipts[command] = JSON.stringify(command) + ":" + JSON.stringify(receipt, "", true)
 		by_prior.erase(prior)
@@ -155,8 +156,10 @@ static func _replay_hash(candidate: Dictionary, native_receipts: bool, encoded_r
 				var members := PackedStringArray()
 				for id: String in ids:
 					members.append(encoded_receipts[id])
-				var fields := JSON.stringify(other_fields, "", true).trim_suffix("}")
-				return (fields + ',"transaction_receipts":{' + ",".join(members) + "}}").sha256_text()
+				other_fields.transaction_receipts = {}
+				var envelope := JSON.stringify(other_fields, "", true)
+				if envelope.ends_with('"transaction_receipts":{}}'):
+					return (envelope.trim_suffix("}}") + ",".join(members) + "}}").sha256_text()
 			return JSON.stringify(candidate, "", true).sha256_text()
 	return _s_hash(candidate)
 
