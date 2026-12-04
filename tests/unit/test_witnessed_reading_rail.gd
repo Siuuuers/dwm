@@ -376,3 +376,4 @@ func test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_pre
 	assert_true(history.present(source))
 	var separator: HSeparator = history._rows.get_child(1)
 	assert_eq(separator.get_theme_stylebox("separator").bg_color, rule)
+	await get_tree().process_frame
