@@ -1,0 +1,165 @@
+name: Focused Windows release smoke
+
+on:
+  push:
+    branches: [measure/windows-release-saved-gestures]
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-smoke:
+    name: Windows / packaged desktop and Minesweeper
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Defer credential removal until the post-job cleanup, after the
+          # malformed gitlinks are removed from this disposable runner's index.
+          persist-credentials: true
+          fetch-depth: 0
+      - name: Prepare disposable checkout for credential cleanup
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # These legacy tooling gitlinks have no .gitmodules URLs. Git's
+          # submodule foreach reads the index even with sparse checkout.
+          # The source commit and working files remain unchanged.
+          git update-index --force-remove -- .claude/skills/godot-prompter/1.10.0 .claude/skills/superpowers/6.1.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git submodule foreach --recursive 'true'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Parse gameplay harness
+        run: |
+          $tokens = $null
+          $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $env:GITHUB_WORKSPACE 'tools/testing/Invoke-ExportedGameplay.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { throw ($errors | Out-String) }
+      - name: Install Godot 4.6.3 standard
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'godot-4.6.3.zip'
+          Invoke-WebRequest -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_win64.exe.zip' -OutFile $archive
+          # SHA256 published with the official 4.6.3-stable release asset.
+          $expected = 'e39986a178d585ce7ac198fb8de6ea436366dc0cc00e594810c2e3e104c04b90'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
+            throw 'Godot archive checksum mismatch.'
+          }
+          $editor = Join-Path $env:RUNNER_TEMP 'godot-4.6.3'
+          Expand-Archive -LiteralPath $archive -DestinationPath $editor
+          $console = Join-Path $editor 'Godot_v4.6.3-stable_win64_console.exe'
+          if (-not (Test-Path -LiteralPath $console)) { throw 'Godot console executable missing.' }
+          "GODOT_CONSOLE_PATH=$console" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & $console --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Cache pinned export templates
+        id: export-templates-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/dwm-godot-templates/Godot_v4.6.3-stable_export_templates.tpz
+          key: godot-4.6.3-export-templates-3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8
+      - name: Download verified Godot export templates
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = Join-Path $env:RUNNER_TEMP 'dwm-godot-templates'
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          $archive = Join-Path $folder 'Godot_v4.6.3-stable_export_templates.tpz'
+          if (-not (Test-Path -LiteralPath $archive)) {
+            Invoke-WebRequest -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_export_templates.tpz' -OutFile $archive
+          }
+          $expected = '3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
+            throw 'Godot export templates checksum mismatch.'
+          }
+          "GODOT_EXPORT_TEMPLATES_ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Install Windows release templates
+        run: |
+          $templateArchive = $env:GODOT_EXPORT_TEMPLATES_ARCHIVE
+          $exportUser = Join-Path $env:RUNNER_TEMP 'startup-export-user'
+          $templates = Join-Path $exportUser 'appdata/Godot/export_templates/4.6.3.stable'
+          New-Item -ItemType Directory -Force -Path $templates | Out-Null
+          $archive = [IO.Compression.ZipFile]::OpenRead($templateArchive)
+          try {
+            foreach ($entry in @($archive.Entries | Where-Object { $_.FullName -match '^templates/(version\.txt|windows_(debug|release)_x86_64\.exe|[^/]+\.x86_64\.dll)$' })) {
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $templates $entry.Name), $false)
+            }
+          } finally { $archive.Dispose() }
+          if ((Get-Content (Join-Path $templates 'version.txt') -Raw).Trim() -ne '4.6.3.stable') { throw 'Template version mismatch.' }
+          "STARTUP_EXPORT_USER=$exportUser" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Import both game revisions
+        run: |
+          $game = Join-Path $env:RUNNER_TEMP 'pacing-game'
+          git worktree add --detach $game HEAD
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($rev in 'f7e295de','70223d7f','86604a57') {
+            git -C $game switch --detach $rev
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
+            $env:LOCALAPPDATA = Join-Path $game '.godot/import-user/localappdata'
+            $env:DWM_TEST_ROOT = Join-Path $game '.godot/phase2r_tests/import-user'
+            New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
+            Copy-Item tools/gesture_release.gd "$game/gesture_release.gd" -Force
+            $original = Get-Content "$game/project.godot" -Raw
+            $injected = $original.Replace('[autoload]',"[autoload]`nReleaseGestureProbe=`"res://gesture_release.gd`"")
+            if ($original -eq $injected) { throw 'Missing autoload section' }
+            Set-Content "$game/project.godot" $injected -Encoding utf8NoBOM
+            & $env:GODOT_CONSOLE_PATH --headless --path $game --import
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $name = if ($rev -eq '86604a57') { 'base' } elseif ($rev -eq '70223d7f') { 'parent' } else { 'combined' }
+            $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$name"
+            New-Item -ItemType Directory -Force -Path $folder | Out-Null
+            & $env:GODOT_CONSOLE_PATH --headless --path $game --export-release 'Windows Desktop' (Join-Path $folder 'game.exe') > (Join-Path $folder 'export.log') 2>&1
+            if ($LASTEXITCODE) { Get-Content (Join-Path $folder 'export.log') -Tail 25; exit $LASTEXITCODE }
+            Write-Output "PACK_HASH $name $((Get-FileHash (Join-Path $folder 'game.pck')).Hash)"
+            git -C $game restore -- project.godot
+          }
+          Remove-Item -LiteralPath "$game/gesture_release.gd"
+          Copy-Item tests/manual/seed_music_load.gd "$game/tests/manual/" -Force
+      - name: Create a baseline Day 1 save with music playing
+        timeout-minutes: 20
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP 'pacing-game'
+          $user = Join-Path $env:RUNNER_TEMP 'ending-profile'
+          $env:APPDATA = Join-Path $user 'appdata'
+          $env:LOCALAPPDATA = Join-Path $user 'localappdata'
+          $env:DWM_TEST_ROOT = Join-Path $base '.godot/phase2r_tests/ending-seed'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
+          & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $base -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/seed_music_load.gd' -gexit -glog=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item -Recurse -LiteralPath $user -Destination (Join-Path $env:RUNNER_TEMP 'ending-pristine')
+          Copy-Item -Recurse -LiteralPath $env:DWM_TEST_ROOT -Destination (Join-Path $env:RUNNER_TEMP 'ending-test-pristine')
+      - name: Measure saved game in exported Windows executables
+        timeout-minutes: 25
+        run: |
+          $env:DWM_INPUT = 'mouse'
+          $engineHash = $null
+          foreach ($trial in '1-base','2-parent','3-combined','4-combined','5-parent','6-base','7-parent','8-base','9-combined','10-combined','11-base','12-parent') {
+            $rev = $trial.Split('-')[1]
+            $folder = Join-Path $env:RUNNER_TEMP "desktop-release-$rev"
+            $exe = Join-Path $folder 'game.exe'
+            $digest = (Get-FileHash $exe).Hash
+            if ($engineHash -and $digest -ne $engineHash) {throw 'Different engine binaries'}
+            $engineHash = $digest
+            $user = Join-Path $env:RUNNER_TEMP "gesture-user-$trial"
+            Copy-Item -Recurse -LiteralPath (Join-Path $env:RUNNER_TEMP 'ending-pristine') -Destination $user
+            $env:APPDATA = Join-Path $user 'appdata'
+            $env:LOCALAPPDATA = Join-Path $user 'localappdata'
+            $env:DWM_RELEASE_GESTURES = Join-Path $user 'results.json'
+            $log = Join-Path $user 'godot.log'
+            $proc = Start-Process -PassThru -FilePath $exe -WorkingDirectory $folder -ArgumentList @('--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',$log) -RedirectStandardError "$user/stderr" -RedirectStandardOutput "$user/stdout"
+            if (-not $proc.WaitForExit(100000)) { $proc.Kill(); $proc.WaitForExit() }
+            if ($proc.ExitCode -ne 0 -or -not (Test-Path $env:DWM_RELEASE_GESTURES)) {
+              Get-Content "$user/stdout","$user/stderr" -Tail 50
+              if(Test-Path $log){Get-Content $log -Tail 80}
+              throw "Failed release trial $trial"
+            }
+            Write-Output ("GESTURE_TRIAL $trial $digest " + (Get-Content $env:DWM_RELEASE_GESTURES -Raw))
+          }

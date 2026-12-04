@@ -1,0 +1,1262 @@
+{
+ "1-base": {
+  "cancel": 3837,
+  "cells": 64,
+  "checks": 286,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    519382,
+    543278,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5234,
+    31463,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    5197,
+    31457,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    516584,
+    543741,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    515988,
+    543056,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5461,
+    31404,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    5549,
+    31436,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    516366,
+    543305,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "2-parent": {
+  "cancel": 1562,
+  "cells": 64,
+  "checks": 294,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    537771,
+    560291,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4741,
+    31691,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    4990,
+    31297,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    517124,
+    544359,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    516596,
+    543937,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5153,
+    31636,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    5077,
+    31648,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    515521,
+    542370,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "3-combined": {
+  "cancel": 1315,
+  "cells": 64,
+  "checks": 292,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    518509,
+    543406,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4393,
+    31615,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    4490,
+    31662,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    516008,
+    527894,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    516172,
+    543626,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4572,
+    31677,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    4547,
+    31690,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    516419,
+    543734,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "4-combined": {
+  "cancel": 1285,
+  "cells": 64,
+  "checks": 290,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    517878,
+    543164,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4632,
+    31580,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    4453,
+    31358,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    516964,
+    544808,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    517091,
+    544775,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4707,
+    31665,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    4671,
+    31273,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    514656,
+    541646,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "5-parent": {
+  "cancel": 1342,
+  "cells": 64,
+  "checks": 287,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    519381,
+    543958,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4606,
+    31667,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    4779,
+    31616,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    516110,
+    527894,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    517353,
+    529052,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4806,
+    31712,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    5055,
+    31547,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    516190,
+    543454,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "6-base": {
+  "cancel": 3698,
+  "cells": 64,
+  "checks": 287,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    519594,
+    543656,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5129,
+    31389,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    5190,
+    31510,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    517277,
+    544519,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    515304,
+    542382,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5418,
+    31596,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    5425,
+    31480,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    515531,
+    542537,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "7-parent": {
+  "cancel": 1342,
+  "cells": 64,
+  "checks": 295,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    535402,
+    559684,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4701,
+    31610,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    4698,
+    31606,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    515922,
+    543367,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    516268,
+    543656,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4861,
+    31654,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    4931,
+    31643,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    516509,
+    543728,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "8-base": {
+  "cancel": 3782,
+  "cells": 64,
+  "checks": 289,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    530200,
+    543427,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5267,
+    31491,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    5252,
+    31468,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    516489,
+    543576,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    516214,
+    543249,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5226,
+    34381,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    5994,
+    31637,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    516438,
+    543561,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "9-combined": {
+  "cancel": 1278,
+  "cells": 64,
+  "checks": 292,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    519066,
+    543763,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4398,
+    31518,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    4546,
+    31625,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    517265,
+    544951,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    517046,
+    544725,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4588,
+    31690,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    4579,
+    31694,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    517022,
+    544281,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "10-combined": {
+  "cancel": 1307,
+  "cells": 64,
+  "checks": 294,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    518485,
+    543163,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4252,
+    15817,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    4311,
+    15838,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    515822,
+    527938,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    516091,
+    528039,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4447,
+    15788,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    4593,
+    31729,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    515896,
+    527632,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "11-base": {
+  "cancel": 3689,
+  "cells": 64,
+  "checks": 289,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    519672,
+    543625,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5051,
+    31537,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    5106,
+    31433,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    516890,
+    544054,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    516166,
+    543348,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    5346,
+    31416,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    5319,
+    31393,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    515899,
+    542926,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ },
+ "12-parent": {
+  "cancel": 1277,
+  "cells": 64,
+  "checks": 297,
+  "editor": false,
+  "gestures": [
+   [
+    "touch",
+    "flag",
+    519716,
+    544190,
+    0,
+    1,
+    "12a6ed9bf0fb6ea30d3c80e6c230bc48ff85acc0b260cadf16b3e938caf5fb4d"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4583,
+    31646,
+    1,
+    2,
+    "fed2e977acb2f623012a878df4d9725e75c7b9a4ff93510824a197de70ab4330"
+   ],
+   [
+    "mouse",
+    "flag",
+    4689,
+    31636,
+    2,
+    3,
+    "45314c6b833a8a398594b53c709e87b4d07eff528e7940b38302ba958bb0b459"
+   ],
+   [
+    "touch",
+    "unflag",
+    532156,
+    543937,
+    3,
+    4,
+    "812593a9d31e4a81bda58f3d2d9840800ec521c3a6a16a1f27d1d9732e1d0c87"
+   ],
+   [
+    "touch",
+    "flag",
+    516998,
+    544497,
+    4,
+    5,
+    "c6c07bf5007d9cfe9fcf02b080dc3c8c4ec836fd54057d7c6c107ae52955a9fa"
+   ],
+   [
+    "mouse",
+    "unflag",
+    4783,
+    31669,
+    5,
+    6,
+    "783e81c74e49477be44a3d124f90bc27f24b07f23db962d18a64b417bbfe4507"
+   ],
+   [
+    "mouse",
+    "flag",
+    5064,
+    31649,
+    6,
+    7,
+    "ace3edc4e8131d5eb3350da0599ed916ddd5c2dc2cf8acdd70eb4cc64b553eae"
+   ],
+   [
+    "touch",
+    "unflag",
+    532313,
+    543976,
+    7,
+    8,
+    "39d65bf4489354dc2e282dc8fc2d74884eb1748a7b4c3d59fa55745056275283"
+   ]
+  ],
+  "routes": [
+   [
+    "FitBoard",
+    "Button",
+    "Fit entire board"
+   ],
+   [
+    "rules",
+    "Button",
+    "Rules"
+   ],
+   [
+    "HomeButton",
+    "Button",
+    "Home"
+   ],
+   [
+    "CellSize",
+    "OptionButton",
+    "Cell: 36 px"
+   ]
+  ],
+  "save": "0f58c8f2f417cba43dad4f0500a82c5f13424c7d608825da077d7bd48db64db6",
+  "template": true,
+  "engine": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"
+ }
+}

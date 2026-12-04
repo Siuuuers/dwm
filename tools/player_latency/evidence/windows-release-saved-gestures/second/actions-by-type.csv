@@ -1,0 +1,13 @@
+version,input,action,processes,median_ms,min_ms,max_ms
+base,mouse,flag,4,31.323,15.651,31.42
+base,mouse,unflag,4,31.347,15.658,31.365000000000002
+base,touch,flag,4,539.775,527.97,543.47
+base,touch,unflag,4,543.175,527.934,551.466
+parent,mouse,flag,4,23.670749999999998,15.771,31.4785
+parent,mouse,unflag,4,27.595750000000002,15.8375,31.5355
+parent,touch,flag,4,528.527,527.369,543.8109999999999
+parent,touch,unflag,4,527.84625,526.9755,536.2965
+combined,mouse,flag,4,19.758000000000003,15.8445,23.8095
+combined,mouse,unflag,4,19.9365,15.844,23.891
+combined,touch,flag,4,536.05575,535.4125,543.5825
+combined,touch,unflag,4,535.21975,528.4045,535.8

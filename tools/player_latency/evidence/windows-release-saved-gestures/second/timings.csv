@@ -1,0 +1,13 @@
+version,input,endpoint,processes,median_ms,min_ms,max_ms
+base,mouse,command callback,4,5.465,5.035,5.5805
+base,mouse,first draw,4,31.3315,15.658,31.365
+base,touch,command callback,4,516.6395,516.4865,518.47
+base,touch,first draw,4,543.0995,527.97,543.4285
+parent,mouse,command callback,4,4.85225,4.562,5.0385
+parent,mouse,first draw,4,27.5645,15.7975,31.4785
+parent,touch,command callback,4,516.597,515.993,516.8415
+parent,touch,first draw,4,528.08925,527.5325,543.811
+combined,mouse,command callback,4,4.5385,4.393,4.907
+combined,mouse,first draw,4,19.7745,15.844,23.795
+combined,touch,command callback,4,516.3109999999999,516.256,516.612
+combined,touch,first draw,4,535.6347499999999,528.4045,543.5825
