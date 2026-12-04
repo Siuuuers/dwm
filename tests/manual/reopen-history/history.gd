@@ -80,9 +80,14 @@ func run() -> void:
 			if position == "top": overlay.reading_scroll.scroll_vertical=0
 			for frame in 4: await process_frame
 			await RenderingServer.frame_post_draw
+			var expected := []
+			var viewport_rect: Rect2=overlay.reading_scroll.get_global_rect()
+			for label in overlay._rows.get_children():
+				if label is RichTextLabel and viewport_rect.encloses(label.get_global_rect()):
+					expected.append(str(label.name))
 			var path := OS.get_environment("HISTORY_UIA").path_join(str(trial)+".json")
 			var notice := FileAccess.open(path+".tmp",FileAccess.WRITE)
-			notice.store_string(JSON.stringify({"pid":OS.get_process_id(),"close":overlay.close_button.text,"rows":texts,"position":position}))
+			notice.store_string(JSON.stringify({"pid":OS.get_process_id(),"close":overlay.close_button.text,"rows":texts,"position":position,"scroll_name":overlay.reading_scroll.accessibility_name,"expected":expected}))
 			notice.close()
 			if DirAccess.rename_absolute(path+".tmp",path)!=OK:quit(8);return
 		else:

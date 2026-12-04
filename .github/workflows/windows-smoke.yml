@@ -1,7 +1,7 @@
 name: Windows reading History reopens
 on:
   push:
-    branches: [measure/windows-combined-history]
+    branches: [measure/windows-history-scroll-access]
 permissions:
   actions: read
   contents: read
@@ -48,14 +48,9 @@ jobs:
           & $console --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Measure the two packaged revisions
+      - name: Verify and extract both packaged revisions
         shell: pwsh
         run: ./tests/manual/reopen-history/windows.ps1
       - name: Verify native accessibility on repeated opens
         shell: pwsh
         run: ./tests/manual/reopen-history/uia.ps1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: reopen-samples
-          path: ${{ runner.temp }}/matched-player/results/
