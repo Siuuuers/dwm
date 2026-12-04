@@ -1,0 +1,21 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+CARET false true [P: (250.2857, 608.0), S: (48.0, 48.0)]
+VISIBLE [["[P: (352, 8), S: (760, 642)]","611bad9588a0626857145ca4e38bfa27f2e3aea903e86a2982b9271fc0f9ce6d"],"a583d21a0512aa4b261c50fbf8a086f076b396752bfbade2c8b902087355a390"]
+VISIBLE [["[P: (352, 8), S: (760, 642)]","f31913bace6d6774bc654a7572f1f068480764d694288336de609b15487a5683"],"18a78d4e0c327dfa1bad2dc11cb9d6421c5450be7734bffb2786e3dea7ee2190"]
+BOARD_CHECK [0]  line.Day1.011 true [["reveal", 0, 0]]
+FIRST_DRAW {"accessible":"Row 1, column 1, 1","board":"06e2f05a127ca3590d7566c8ee50a960d1bd89798ff7cb4874b05f91c30c5c26","commands":[["reveal",0,0]],"dispatch":10805,"draw":36265,"focus":"Grid","line":"line.Day1.011","mines":[1,2,3,7,29,32,38,40,47,49,61],"remaining":1,"reveals":[0],"revision":1}
+VISIBLE [["[P: (352, 8), S: (760, 642)]","80e7444a22ed72bdad8815f2764cce9ef1f233d9e864af8797c993ca14a33951"],"299dcf0853be87911a7215d8d70ea581e79c139a0c6f19b4e7b487fab3df72b0"]
+FLAG [8868,31994,["flag",1,1],"flag","Flag",10,"1d65493d14df5a9be5a307a4dc19f50c800d5b4e41c9d1400d76cc130f159b29"]
+VISIBLE [["[P: (352, 8), S: (760, 642)]","bbf16de9871a106fb63a8d21d0ae5d28b14f217b3b90ee667dd57b714bc48a72"],"18a78d4e0c327dfa1bad2dc11cb9d6421c5450be7734bffb2786e3dea7ee2190"]
+FLAG [8321,34173,["unflag",1,2],"none","",11,"8144e064e3b7a00c1b745af7d6b0e68f5367aa667df1bffcb768193a45e6a15d"]
+LAYOUT [false,523,80,80]
+LAYOUT [true,265959,80,0]
+RETURNED line.Day1.011
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
+Verified original manual slot bytes

@@ -1,0 +1,23 @@
+Linux median milliseconds for input dispatch and click to frame; paired frame wins vs original
+base [10.759, 34.154] 0 /4
+foresight [10.761, 31.889] 3 /4
+head [8.905, 35.8] 1 /4
+combined [9.143, 30.726] 3 /4
+combined vs foresight 2 /4 faster
+combined vs head 3 /4 faster
+Windows median milliseconds for input dispatch and click to frame; paired frame wins vs original
+base [16.937, 32.028] 0 /4
+foresight [16.633, 31.99] 3 /4
+head [13.306, 32.138] 1 /4
+combined [13.14, 31.947] 2 /4
+combined vs foresight 3 /4 faster
+combined vs head 4 /4 faster
+base successive flag clicks, dispatch/frame ms [[9.419, 33.329], [9.206, 30.819]]
+base same facts / alternating foresight, median microseconds per layout call [5.29, 2975.47] retained identities out of 80 [[80, 80, 80], [0, 0, 0]]
+unfixed successive flag clicks, dispatch/frame ms [[6.743, 33.397], [6.166, 29.568]]
+unfixed same facts / alternating foresight, median microseconds per layout call [896.42, 888.96] retained identities out of 80 [[0, 0, 0], [0, 0, 0]]
+combined successive flag clicks, dispatch/frame ms [[7.069, 31.077], [7.479, 34.626]]
+combined same facts / alternating foresight, median microseconds per layout call [14.12, 10.74] retained identities out of 80 [[80, 80, 80], [80, 80, 80]]
+Flag command, mark, accessible cell name, mine estimate, board digest per click [[['flag', 1, 1], 'flag', 'Flag', 10, '1d65493d14df5a9be5a307a4dc19f50c800d5b4e41c9d1400d76cc130f159b29'], [['unflag', 1, 2], 'none', '', 11, '8144e064e3b7a00c1b745af7d6b0e68f5367aa667df1bffcb768193a45e6a15d']]
+Matched first reveal {'accessible': 'Row 1, column 1, 1', 'board': '06e2f05a127ca3590d7566c8ee50a960d1bd89798ff7cb4874b05f91c30c5c26', 'commands': [['reveal', 0, 0]], 'focus': 'Grid', 'line': 'line.Day1.011', 'mines': [1, 2, 3, 7, 29, 32, 38, 40, 47, 49, 61], 'remaining': 1, 'reveals': [0], 'revision': 1}
+Matched full visible panel and all cell accessibility metadata before reveal, after reveal, after flag and after unflag: [[['[P: (352, 8), S: (760, 642)]', '611bad9588a0626857145ca4e38bfa27f2e3aea903e86a2982b9271fc0f9ce6d'], 'a583d21a0512aa4b261c50fbf8a086f076b396752bfbade2c8b902087355a390'], [['[P: (352, 8), S: (760, 642)]', 'f31913bace6d6774bc654a7572f1f068480764d694288336de609b15487a5683'], '18a78d4e0c327dfa1bad2dc11cb9d6421c5450be7734bffb2786e3dea7ee2190'], [['[P: (352, 8), S: (760, 642)]', '80e7444a22ed72bdad8815f2764cce9ef1f233d9e864af8797c993ca14a33951'], '299dcf0853be87911a7215d8d70ea581e79c139a0c6f19b4e7b487fab3df72b0'], [['[P: (352, 8), S: (760, 642)]', 'bbf16de9871a106fb63a8d21d0ae5d28b14f217b3b90ee667dd57b714bc48a72'], '18a78d4e0c327dfa1bad2dc11cb9d6421c5450be7734bffb2786e3dea7ee2190']]
