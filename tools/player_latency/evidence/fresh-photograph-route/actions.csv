@@ -1,0 +1,17 @@
+platform,revision,choice,pair,dispatch_us,first_visible_us,full_reveal_us
+linux,base,pass,1,25290,54679,54680
+linux,base,pass,2,28223,64306,64308
+linux,base,yes,1,16712,56375,56377
+linux,base,yes,2,15560,50805,50805
+linux,draft,pass,1,23921,65264,65265
+linux,draft,pass,2,27917,63176,63177
+linux,draft,yes,1,15343,48493,48494
+linux,draft,yes,2,15588,49012,49013
+windows,base,pass,1,41487,72735,72735
+windows,base,pass,2,34754,65342,65343
+windows,base,yes,1,15633,46396,46397
+windows,base,yes,2,15807,46776,46776
+windows,draft,pass,1,32769,63899,63900
+windows,draft,pass,2,34624,65393,65394
+windows,draft,yes,1,15843,46826,46827
+windows,draft,yes,2,16260,48098,48098

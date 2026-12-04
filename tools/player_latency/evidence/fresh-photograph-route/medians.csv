@@ -1,0 +1,9 @@
+platform,revision,choice,processes,dispatch_ms,first_visible_ms,full_reveal_ms
+linux,base,pass,2,26.7565,59.4925,59.494
+linux,base,yes,2,16.136,53.59,53.591
+linux,draft,pass,2,25.919,64.22,64.221
+linux,draft,yes,2,15.4655,48.7525,48.7535
+windows,base,pass,2,38.1205,69.0385,69.039
+windows,base,yes,2,15.72,46.586,46.5865
+windows,draft,pass,2,33.6965,64.646,64.647
+windows,draft,yes,2,16.0515,47.462,47.4625
