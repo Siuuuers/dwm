@@ -1,0 +1,4 @@
+dual baseline maximum changed pixels per captured panel 0
+dual between revisions maximum changed pixels per captured panel 40
+large baseline maximum changed pixels per captured panel 3
+large between revisions maximum changed pixels per captured panel 3

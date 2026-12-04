@@ -1,0 +1,68 @@
+platform,profile,category,move,focus_path,explicit_name,explicit_description,sheet_scroll,rail_scroll
+Linux,en,reading,enter,SheetScroll/Sheets/ReadingSheet/AccessibilityFontStyleRow/AccessibilityFontStyleRowControl,Font style,,0,0
+Linux,en,reading,return,RailScroll/Rail/ReadingCategory,Reading,,0,0
+Linux,en,audio,enter,SheetScroll/Sheets/AudioSheet/AudioMasterVolumeRow/AudioMasterVolumeRowControl,Master volume,,0,0
+Linux,en,audio,return,RailScroll/Rail/AudioCategory,Audio,,0,0
+Linux,en,display,unavailable,RailScroll/Rail/DisplayCategory,Display,,0,0
+Linux,en,controls,enter,SheetScroll/Sheets/ControlsSheet/ControlsBindings/GameQuickSaveBindings/@HBoxContainer@185/@VBoxContainer@186/GameQuickSaveKeyboard,"Quick Save, Keyboard, F5",,0,0
+Linux,en,controls,return,RailScroll/Rail/ControlsCategory,Controls,,0,0
+Linux,en,accessibility,enter,SheetScroll/Sheets/AccessibilitySheet/AccessibilityLargeTargetsRow/AccessibilityLargeTargetsRowControl,Large targets,Larger controls and on-screen focus navigation.,0,0
+Linux,en,accessibility,return,RailScroll/Rail/AccessibilityCategory,Accessibility,,0,0
+Linux,en,records,enter,SheetScroll/Sheets/RecordsSheet/PreferencesResetButton,,,0,0
+Linux,en,records,return,RailScroll/Rail/RecordsCategory,Records,,0,0
+Linux,en,language,enter,SheetScroll/Sheets/LanguageSheet/LanguagePrimaryLocaleIdRow/LanguageOption,Primary language,,0,0
+Linux,en,language,return,RailScroll/Rail/LanguageCategory,Language,,0,0
+Linux,dual,reading,enter,SheetScroll/Sheets/ReadingSheet/AccessibilityFontStyleRow/AccessibilityFontStyleRowControl,フォント,,0,0
+Linux,dual,reading,return,RailScroll/Rail/ReadingCategory,テキスト,,0,0
+Linux,dual,audio,enter,SheetScroll/Sheets/AudioSheet/AudioMasterVolumeRow/AudioMasterVolumeRowControl,全体の音量,,0,0
+Linux,dual,audio,return,RailScroll/Rail/AudioCategory,サウンド,,0,0
+Linux,dual,display,unavailable,RailScroll/Rail/DisplayCategory,画面,,0,0
+Linux,dual,controls,enter,SheetScroll/Sheets/ControlsSheet/ControlsBindings/GameQuickSaveBindings/@HBoxContainer@185/@VBoxContainer@186/GameQuickSaveKeyboard,"クイックセーブ, キーボード, F5",,0,0
+Linux,dual,controls,return,RailScroll/Rail/ControlsCategory,操作,,0,0
+Linux,dual,accessibility,enter,SheetScroll/Sheets/AccessibilitySheet/AccessibilityLargeTargetsRow/AccessibilityLargeTargetsRowControl,操作範囲を拡大,ボタンなどの操作範囲を広げ、画面にフォーカス移動ボタンを表示します。,0,0
+Linux,dual,accessibility,return,RailScroll/Rail/AccessibilityCategory,アクセシビリティ,,0,0
+Linux,dual,records,enter,SheetScroll/Sheets/RecordsSheet/PreferencesResetButton,,,0,0
+Linux,dual,records,return,RailScroll/Rail/RecordsCategory,記録,,0,0
+Linux,dual,language,enter,SheetScroll/Sheets/LanguageSheet/LanguagePrimaryLocaleIdRow/LanguageOption,メイン言語,,0,0
+Linux,dual,language,return,RailScroll/Rail/LanguageCategory,言語,,0,0
+Windows,en,reading,enter,SheetScroll/Sheets/ReadingSheet/AccessibilityFontStyleRow/AccessibilityFontStyleRowControl,Font style,,0,0
+Windows,en,reading,return,RailScroll/Rail/ReadingCategory,Reading,,0,0
+Windows,en,audio,enter,SheetScroll/Sheets/AudioSheet/AudioMasterVolumeRow/AudioMasterVolumeRowControl,Master volume,,0,0
+Windows,en,audio,return,RailScroll/Rail/AudioCategory,Audio,,0,0
+Windows,en,display,enter,SheetScroll/Sheets/DisplaySheet/DisplayWindowModeRow/DisplayWindowModeRowControl,Window mode,,0,0
+Windows,en,display,return,RailScroll/Rail/DisplayCategory,Display,,0,0
+Windows,en,controls,enter,SheetScroll/Sheets/ControlsSheet/ControlsBindings/GameQuickSaveBindings/@HBoxContainer@185/@VBoxContainer@186/GameQuickSaveKeyboard,"Quick Save, Keyboard, F5",,0,0
+Windows,en,controls,return,RailScroll/Rail/ControlsCategory,Controls,,0,0
+Windows,en,accessibility,enter,SheetScroll/Sheets/AccessibilitySheet/AccessibilityLargeTargetsRow/AccessibilityLargeTargetsRowControl,Large targets,Larger controls and on-screen focus navigation.,0,0
+Windows,en,accessibility,return,RailScroll/Rail/AccessibilityCategory,Accessibility,,0,0
+Windows,en,records,enter,SheetScroll/Sheets/RecordsSheet/PreferencesResetButton,,,0,0
+Windows,en,records,return,RailScroll/Rail/RecordsCategory,Records,,0,0
+Windows,en,language,enter,SheetScroll/Sheets/LanguageSheet/LanguagePrimaryLocaleIdRow/LanguageOption,Primary language,,0,0
+Windows,en,language,return,RailScroll/Rail/LanguageCategory,Language,,0,0
+Windows,dual,reading,enter,SheetScroll/Sheets/ReadingSheet/AccessibilityFontStyleRow/AccessibilityFontStyleRowControl,フォント,,0,0
+Windows,dual,reading,return,RailScroll/Rail/ReadingCategory,テキスト,,0,0
+Windows,dual,audio,enter,SheetScroll/Sheets/AudioSheet/AudioMasterVolumeRow/AudioMasterVolumeRowControl,全体の音量,,0,0
+Windows,dual,audio,return,RailScroll/Rail/AudioCategory,サウンド,,0,0
+Windows,dual,display,enter,SheetScroll/Sheets/DisplaySheet/DisplayWindowModeRow/DisplayWindowModeRowControl,画面モード,,0,0
+Windows,dual,display,return,RailScroll/Rail/DisplayCategory,画面,,0,0
+Windows,dual,controls,enter,SheetScroll/Sheets/ControlsSheet/ControlsBindings/GameQuickSaveBindings/@HBoxContainer@185/@VBoxContainer@186/GameQuickSaveKeyboard,"クイックセーブ, キーボード, F5",,0,0
+Windows,dual,controls,return,RailScroll/Rail/ControlsCategory,操作,,0,0
+Windows,dual,accessibility,enter,SheetScroll/Sheets/AccessibilitySheet/AccessibilityLargeTargetsRow/AccessibilityLargeTargetsRowControl,操作範囲を拡大,ボタンなどの操作範囲を広げ、画面にフォーカス移動ボタンを表示します。,0,0
+Windows,dual,accessibility,return,RailScroll/Rail/AccessibilityCategory,アクセシビリティ,,0,0
+Windows,dual,records,enter,SheetScroll/Sheets/RecordsSheet/PreferencesResetButton,,,0,0
+Windows,dual,records,return,RailScroll/Rail/RecordsCategory,記録,,0,0
+Windows,dual,language,enter,SheetScroll/Sheets/LanguageSheet/LanguagePrimaryLocaleIdRow/LanguageOption,メイン言語,,0,0
+Windows,dual,language,return,RailScroll/Rail/LanguageCategory,言語,,0,0
+Linux-large,large,reading,enter,SheetScroll/Sheets/ReadingSheet/AccessibilityFontStyleRow/AccessibilityFontStyleRowControl,Font style,,0,0
+Linux-large,large,reading,return,RailScroll/Rail/ReadingCategory,Reading,,0,0
+Linux-large,large,audio,enter,SheetScroll/Sheets/AudioSheet/AudioMasterVolumeRow/AudioMasterVolumeRowControl,Master volume,,0,0
+Linux-large,large,audio,return,RailScroll/Rail/AudioCategory,Audio,,0,0
+Linux-large,large,display,unavailable,RailScroll/Rail/DisplayCategory,Display,,0,0
+Linux-large,large,controls,enter,SheetScroll/Sheets/ControlsSheet/ControlsBindings/GameQuickSaveBindings/@HBoxContainer@185/@VBoxContainer@186/GameQuickSaveKeyboard,"Quick Save, Keyboard, F5",,0,0
+Linux-large,large,controls,return,RailScroll/Rail/ControlsCategory,Controls,,0,0
+Linux-large,large,accessibility,enter,SheetScroll/Sheets/AccessibilitySheet/AccessibilityLargeTargetsRow/AccessibilityLargeTargetsRowControl,Large targets,Larger controls and on-screen focus navigation.,0,0
+Linux-large,large,accessibility,return,RailScroll/Rail/AccessibilityCategory,Accessibility,,0,0
+Linux-large,large,records,enter,SheetScroll/Sheets/RecordsSheet/PreferencesResetButton,,,0,0
+Linux-large,large,records,return,RailScroll/Rail/RecordsCategory,Records,,0,0
+Linux-large,large,language,enter,SheetScroll/Sheets/LanguageSheet/LanguagePrimaryLocaleIdRow/LanguageOption,Primary language,,0,0
+Linux-large,large,language,return,RailScroll/Rail/LanguageCategory,Language,,0,0

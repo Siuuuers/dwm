@@ -1,0 +1,261 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] bind (res://scripts/ui/SettingsPanelController.gd:73)
+       [6] _ready (res://scripts/ui/SettingsContent.gd:164)
+       [7] open_app (res://scripts/ui/ComputerDesktop.gd:679)
+       [8] open_scene_settings (res://autoload/ApplicationBootstrap.gd:1210)
+       [9] _invoke (res://scripts/ui/SceneHost.gd:191)
+       [10] open_settings (res://scripts/ui/SceneHost.gd:179)
+       [11] _on_settings_requested (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:511)
+       [12] _on_settings_activated (res://scripts/ui/witnessed/WitnessedTransportRail.gd:465)
+       [13] _activate (res://scripts/ui/witnessed/WitnessedTransportButton.gd:167)
+       [14] _activate_candidate (res://scripts/ui/witnessed/WitnessedTransportButton.gd:156)
+       [15] _handle_pointer (res://scripts/ui/witnessed/WitnessedTransportButton.gd:149)
+       [16] _on_gui_input (res://scripts/ui/witnessed/WitnessedTransportButton.gd:124)
+       [17] click (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:18)
+       [18] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:67)
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] _on_visibility_changed (res://scripts/ui/SettingsContent.gd:193)
+       [6] show_window (res://scripts/ui/SettingsApp.gd:94)
+       [7] open_app (res://scripts/ui/ComputerDesktop.gd:731)
+       [8] open_scene_settings (res://autoload/ApplicationBootstrap.gd:1210)
+       [9] _invoke (res://scripts/ui/SceneHost.gd:191)
+       [10] open_settings (res://scripts/ui/SceneHost.gd:179)
+       [11] _on_settings_requested (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:511)
+       [12] _on_settings_activated (res://scripts/ui/witnessed/WitnessedTransportRail.gd:465)
+       [13] _activate (res://scripts/ui/witnessed/WitnessedTransportButton.gd:167)
+       [14] _activate_candidate (res://scripts/ui/witnessed/WitnessedTransportButton.gd:156)
+       [15] _handle_pointer (res://scripts/ui/witnessed/WitnessedTransportButton.gd:149)
+       [16] _on_gui_input (res://scripts/ui/witnessed/WitnessedTransportButton.gd:124)
+       [17] click (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:18)
+       [18] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:67)
+SETTING_OPEN {"categories":["language","reading","audio","display","controls","accessibility","records"],"dispatch":379576,"draw":432768,"first":"Language","focus":"LanguageCategory","line":"line.Day7.untouched.impulse.004","screen":"5d443a18315f8a575905fddaa3ece86c18081ff2992f4f742fe21816969c63e2","trial":0}
+CONFIRMED_LARGE_PROFILE
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [0,"reading",24667,56370,7,"ReadingCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Reading","[P: (352, 8), S: (920, 643)]","f8aafcadc2d530df2f4b1ddd4fe683e31f18dbe20e77738b23e47cddb5207fd9"]
+FOCUS_MOVE [0,"reading",true,474,23428,"SheetScroll/Sheets/ReadingSheet/AccessibilityFontStyleRow/AccessibilityFontStyleRowControl","Font style","",0,0,"a3012003858cffe5d1dc9ace577f74f22f7e3351e07c1f1a871f933b48a09267"]
+FOCUS_MOVE [0,"reading",false,567,26120,"RailScroll/Rail/ReadingCategory","Reading","",0,0,"f8aafcadc2d530df2f4b1ddd4fe683e31f18dbe20e77738b23e47cddb5207fd9"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [1,"audio",15955,45165,7,"AudioCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Audio","[P: (352, 8), S: (920, 643)]","c36385a1f4df4515bcccabc9733a21070bf9060fd23bf6919d5bdbb3177e7389"]
+FOCUS_MOVE [1,"audio",true,480,25670,"SheetScroll/Sheets/AudioSheet/AudioMasterVolumeRow/AudioMasterVolumeRowControl","Master volume","",0,0,"40f77a45c7e18b5c5fec2475c7623ea10db6529ac3723a0160423c0478f14b4d"]
+FOCUS_MOVE [1,"audio",false,478,26266,"RailScroll/Rail/AudioCategory","Audio","",0,0,"c36385a1f4df4515bcccabc9733a21070bf9060fd23bf6919d5bdbb3177e7389"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [2,"display",14753,42320,7,"DisplayCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Display","[P: (352, 8), S: (920, 643)]","be02134c2eb365083e25963d04a5fe829ef49cb3d7a78bacf3b201425f74904f"]
+FOCUS_MOVE [2,"display",true,388,25405,"RailScroll/Rail/DisplayCategory","Display","",0,0,"be02134c2eb365083e25963d04a5fe829ef49cb3d7a78bacf3b201425f74904f"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [3,"controls",17367,53582,7,"ControlsCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Controls","[P: (352, 8), S: (920, 643)]","4f797c166cc151333fb00918b4efe58c291c62c279bc567aaeaa8e8fd3cb0788"]
+FOCUS_MOVE [3,"controls",true,487,27093,"SheetScroll/Sheets/ControlsSheet/ControlsBindings/GameQuickSaveBindings/@HBoxContainer@185/@VBoxContainer@186/GameQuickSaveKeyboard","Quick Save, Keyboard, F5","",0,0,"1d9653f2ceda782a73f1041b7d2f9cb5b48138c75f92cf2d593702707d2276b5"]
+FOCUS_MOVE [3,"controls",false,532,25540,"RailScroll/Rail/ControlsCategory","Controls","",0,0,"4f797c166cc151333fb00918b4efe58c291c62c279bc567aaeaa8e8fd3cb0788"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [4,"accessibility",18334,47941,7,"AccessibilityCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Accessibility","[P: (352, 8), S: (920, 643)]","c5e748cde05dc1a8bf7c5710279e3ac7cdf0f27160744cf34406e3d03e9ddff1"]
+FOCUS_MOVE [4,"accessibility",true,482,25134,"SheetScroll/Sheets/AccessibilitySheet/AccessibilityLargeTargetsRow/AccessibilityLargeTargetsRowControl","Large targets","Larger controls and on-screen focus navigation.",0,0,"0f7eaafa8d68019f6c8ed54be31d07dc92215148d79896433a37147294ce8ca8"]
+FOCUS_MOVE [4,"accessibility",false,814,43637,"RailScroll/Rail/AccessibilityCategory","Accessibility","",0,0,"c5e748cde05dc1a8bf7c5710279e3ac7cdf0f27160744cf34406e3d03e9ddff1"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [5,"records",16739,46153,7,"RecordsCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Records","[P: (352, 8), S: (920, 643)]","b97afef7a6b13e6c3a5ecf82a91a742b8ad7466e770d09640d248cf0bda25312"]
+FOCUS_MOVE [5,"records",true,567,20742,"SheetScroll/Sheets/RecordsSheet/PreferencesResetButton","","",0,0,"b3f64f67c91a3e64b06ae7c8106e27149d92cb7da80ec8887717ac4d83ff8193"]
+FOCUS_MOVE [5,"records",false,583,24007,"RailScroll/Rail/RecordsCategory","Records","",0,0,"b97afef7a6b13e6c3a5ecf82a91a742b8ad7466e770d09640d248cf0bda25312"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [6,"language",15434,43439,7,"LanguageCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Language","[P: (352, 8), S: (920, 643)]","0f6c0201a6f8f92bc12e19c54dedd84014fc5dfd3b749a5e0cb87745a32adf1a"]
+FOCUS_MOVE [6,"language",true,560,22018,"SheetScroll/Sheets/LanguageSheet/LanguagePrimaryLocaleIdRow/LanguageOption","Primary language","",0,0,"0f2826221584751f33f8d435b1504b8f923591099be6e4e212ba23220a9246c6"]
+FOCUS_MOVE [6,"language",false,497,23025,"RailScroll/Rail/LanguageCategory","Language","",0,0,"0f6c0201a6f8f92bc12e19c54dedd84014fc5dfd3b749a5e0cb87745a32adf1a"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [7,"records",16183,48146,7,"RecordsCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Records","[P: (352, 8), S: (920, 643)]","b97afef7a6b13e6c3a5ecf82a91a742b8ad7466e770d09640d248cf0bda25312"]
+FOCUS_MOVE [7,"records",true,517,26108,"SheetScroll/Sheets/RecordsSheet/PreferencesResetButton","","",0,0,"b3f64f67c91a3e64b06ae7c8106e27149d92cb7da80ec8887717ac4d83ff8193"]
+FOCUS_MOVE [7,"records",false,475,24430,"RailScroll/Rail/RecordsCategory","Records","",0,0,"b97afef7a6b13e6c3a5ecf82a91a742b8ad7466e770d09640d248cf0bda25312"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [8,"accessibility",16775,47605,7,"AccessibilityCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Accessibility","[P: (352, 8), S: (920, 643)]","c5e748cde05dc1a8bf7c5710279e3ac7cdf0f27160744cf34406e3d03e9ddff1"]
+FOCUS_MOVE [8,"accessibility",true,531,23729,"SheetScroll/Sheets/AccessibilitySheet/AccessibilityLargeTargetsRow/AccessibilityLargeTargetsRowControl","Large targets","Larger controls and on-screen focus navigation.",0,0,"0f7eaafa8d68019f6c8ed54be31d07dc92215148d79896433a37147294ce8ca8"]
+FOCUS_MOVE [8,"accessibility",false,668,25211,"RailScroll/Rail/AccessibilityCategory","Accessibility","",0,0,"c5e748cde05dc1a8bf7c5710279e3ac7cdf0f27160744cf34406e3d03e9ddff1"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [9,"controls",15629,39737,7,"ControlsCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Controls","[P: (352, 8), S: (920, 643)]","4f797c166cc151333fb00918b4efe58c291c62c279bc567aaeaa8e8fd3cb0788"]
+FOCUS_MOVE [9,"controls",true,434,32005,"SheetScroll/Sheets/ControlsSheet/ControlsBindings/GameQuickSaveBindings/@HBoxContainer@185/@VBoxContainer@186/GameQuickSaveKeyboard","Quick Save, Keyboard, F5","",0,0,"1d9653f2ceda782a73f1041b7d2f9cb5b48138c75f92cf2d593702707d2276b5"]
+FOCUS_MOVE [9,"controls",false,495,23720,"RailScroll/Rail/ControlsCategory","Controls","",0,0,"4f797c166cc151333fb00918b4efe58c291c62c279bc567aaeaa8e8fd3cb0788"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [10,"display",14912,39210,7,"DisplayCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Display","[P: (352, 8), S: (920, 643)]","be02134c2eb365083e25963d04a5fe829ef49cb3d7a78bacf3b201425f74904f"]
+FOCUS_MOVE [10,"display",true,370,25538,"RailScroll/Rail/DisplayCategory","Display","",0,0,"be02134c2eb365083e25963d04a5fe829ef49cb3d7a78bacf3b201425f74904f"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [11,"audio",16276,42423,7,"AudioCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Audio","[P: (352, 8), S: (920, 643)]","c36385a1f4df4515bcccabc9733a21070bf9060fd23bf6919d5bdbb3177e7389"]
+FOCUS_MOVE [11,"audio",true,482,20360,"SheetScroll/Sheets/AudioSheet/AudioMasterVolumeRow/AudioMasterVolumeRowControl","Master volume","",0,0,"40f77a45c7e18b5c5fec2475c7623ea10db6529ac3723a0160423c0478f14b4d"]
+FOCUS_MOVE [11,"audio",false,582,22106,"RailScroll/Rail/AudioCategory","Audio","",0,0,"c36385a1f4df4515bcccabc9733a21070bf9060fd23bf6919d5bdbb3177e7389"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [12,"reading",15079,40809,7,"ReadingCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Reading","[P: (352, 8), S: (920, 643)]","4d259b25289990a36f4c3ba8d39cda9db7fc5012398a8cd4de3776e13f498ead"]
+FOCUS_MOVE [12,"reading",true,439,22551,"SheetScroll/Sheets/ReadingSheet/AccessibilityFontStyleRow/AccessibilityFontStyleRowControl","Font style","",0,0,"fd1603deece42c4d3dc43ba1c190dc545196ede9e387c3266a7b83c290391eab"]
+FOCUS_MOVE [12,"reading",false,687,24077,"RailScroll/Rail/ReadingCategory","Reading","",0,0,"4d259b25289990a36f4c3ba8d39cda9db7fc5012398a8cd4de3776e13f498ead"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:698)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:794)
+       [8] run (/dev/shm/dwm-settings-focus-MlzQ/captures/large/save.gd:97)
+CATEGORY [13,"language",14151,35149,7,"LanguageCategory",["Language","Reading","Audio","Display","Controls","Accessibility","Records"],"Language","[P: (352, 8), S: (920, 643)]","0f6c0201a6f8f92bc12e19c54dedd84014fc5dfd3b749a5e0cb87745a32adf1a"]
+FOCUS_MOVE [13,"language",true,422,19910,"SheetScroll/Sheets/LanguageSheet/LanguagePrimaryLocaleIdRow/LanguageOption","Primary language","",0,0,"0f2826221584751f33f8d435b1504b8f923591099be6e4e212ba23220a9246c6"]
+FOCUS_MOVE [13,"language",false,500,19692,"RailScroll/Rail/LanguageCategory","Language","",0,0,"0f6c0201a6f8f92bc12e19c54dedd84014fc5dfd3b749a5e0cb87745a32adf1a"]
+Verified original manual slot bytes

@@ -1,0 +1,19 @@
+Linux en all select 15.936 4.725 4 46.78 33.707 4
+Linux en all enter 0.488 0.494 2 26.611 25.499 4
+Linux en all return 0.54 0.538 4 26.531 25.4 3
+Linux en all unavailable 0.426 0.417 2 25.207 27.241 0
+Linux dual all select 15.937 4.723 4 48.322 33.773 4
+Linux dual all enter 0.48 0.475 2 27.959 26.963 3
+Linux dual all return 0.524 0.5 3 28.195 26.878 3
+Linux dual all unavailable 0.412 0.404 1 27.904 23.89 3
+Windows en all select 18.801 6.423 4 25.091 12.555 4
+Windows en all enter 0.394 0.384 3 4.574 6.191 0
+Windows en all return 0.444 0.433 3 4.258 4.764 1
+Windows dual all select 20.014 6.19 4 27.392 12.601 4
+Windows dual all enter 0.39 0.385 3 6.088 6.596 2
+Windows dual all return 0.457 0.436 4 8.612 6.666 3
+Linux-large large all select 16.354 5.248 4 47.358 35.886 4
+Linux-large large all enter 0.477 0.49 2 25.827 27.104 2
+Linux-large large all return 0.554 0.554 2 27.169 26.339 3
+Linux-large large all unavailable 0.454 0.422 3 27.716 26.156 3
+Verified 1072 key actions including unavailable-control attempts.
