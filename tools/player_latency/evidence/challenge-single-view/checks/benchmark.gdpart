@@ -1,0 +1,27 @@
+
+func test_time_refresh_of_live_challenge_presentation() -> void:
+	var single := _panel.has_method("_show_refreshed_panel")
+	for changed: bool in [false, true]:
+		var durations := []
+		var before: Dictionary = _panel.public_view.board.duplicate(true)
+		for i in 12:
+			_panel.close_panel()
+			var palette: StringName = &"midnight" if changed and i % 2 == 0 else &"after_hours"
+			var pulls := _port.pulls
+			var started := Time.get_ticks_usec()
+			var configured: bool = _panel.configure_scene("en", 125, true, palette)
+			var opened: bool = _panel._show_refreshed_panel() if single and configured else _panel.open_panel()
+			durations.append(Time.get_ticks_usec() - started)
+			assert_true(opened)
+			assert_eq(_port.pulls - pulls, 1 if single else 2)
+			assert_eq(_panel.public_view.board, before)
+			assert_eq(_panel.home_button.accessibility_name, "Home")
+			assert_true(_port.calls.is_empty())
+		print("REFRESH ", JSON.stringify({"alternating_palette":changed,"cells":before.cells.size(),"elapsed":durations}))
+	_panel.close_panel()
+	_port.refuse_pull = true
+	assert_false(_panel.configure_scene())
+	assert_false(_panel.open_panel())
+	assert_false(_panel.is_visible_in_tree())
+	_port.refuse_pull = false
+	assert_true(_panel.open_panel())

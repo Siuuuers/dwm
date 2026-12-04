@@ -1,0 +1,17 @@
+platform,entry,day,opening,metric,baseline_ms,candidate_ms,paired_change_ms,speedup,faster_pairs,pairs
+Linux,ready,1,first,draw,157.866,144.23,-23.105,1.095,3,4
+Linux,ready,1,first,dispatch,121.468,119.254,-8.957,1.019,3,4
+Linux,ready,1,repeat,draw,42.982,38.583,-4.267,1.114,3,4
+Linux,ready,1,repeat,dispatch,16.229,13.89,-2.444,1.168,2,4
+Linux,ready,7,first,draw,179.385,160.738,-27.13,1.116,3,4
+Linux,ready,7,first,dispatch,127.603,112.412,-14.749,1.135,2,4
+Linux,ready,7,repeat,draw,53.645,54.998,3.596,0.975,1,4
+Linux,ready,7,repeat,dispatch,25.2,23.851,-0.242,1.057,2,4
+Windows,ready,1,first,draw,93.811,91.13,-3.828,1.029,4,6
+Windows,ready,1,first,dispatch,55.63,55.19,0.042,1.008,3,6
+Windows,ready,1,repeat,draw,29.765,28.742,-0.803,1.036,4,6
+Windows,ready,1,repeat,dispatch,24.337,23.61,-0.494,1.031,4,6
+Windows,ready,7,first,draw,170.083,171.543,-0.961,0.991,4,6
+Windows,ready,7,first,dispatch,127.63,128.287,-0.909,0.995,3,6
+Windows,ready,7,repeat,draw,49.143,47.498,-2.176,1.035,5,6
+Windows,ready,7,repeat,dispatch,36.911,34.777,-2.167,1.061,6,6

@@ -1,0 +1,34 @@
+diff --git a/autoload/ApplicationBootstrap.gd b/autoload/ApplicationBootstrap.gd
+index 115f546..14bad45 100644
+--- a/autoload/ApplicationBootstrap.gd
++++ b/autoload/ApplicationBootstrap.gd
+@@ -1151,12 +1151,12 @@ func open_scene_computer(host: Control) -> Dictionary:
+ 	var locale := _target(&"LocalizationManager")
+ 	var configuration: Dictionary = game.get_run_configuration()
+ 	var palette: StringName = &"midnight" if configuration.get("value", {}).get("dark_mode", false) else &"after_hours"
+-	panel.configure_scene(locale.get_locale(), int(profile.get_preference(&"preferences.accessibility.text_size", 125)),
++	var refreshed: bool = panel.configure_scene(locale.get_locale(), int(profile.get_preference(&"preferences.accessibility.text_size", 125)),
+ 		bool(profile.get_preference(&"preferences.accessibility.large_targets", false)), palette,
+ 		bool(profile.get_preference(&"preferences.accessibility.high_contrast", false)),
+ 		str(profile.get_preference(&"preferences.accessibility.colour_differentiation", "standard")),
+ 		str(profile.get_preference(&"preferences.accessibility.font_style", "pixel")))
+-	if not panel.open_panel():
++	if not (panel._show_refreshed_panel() if refreshed else panel.open_panel()):
+ 		close_scene_computer(host)
+ 		return _failure(&"scene_panel_unavailable", "")
+ 	return {"ok": true}
+diff --git a/scripts/ui/SceneChallengePanel.gd b/scripts/ui/SceneChallengePanel.gd
+index 73c74f4..6bc2b4c 100644
+--- a/scripts/ui/SceneChallengePanel.gd
++++ b/scripts/ui/SceneChallengePanel.gd
+@@ -94,7 +94,9 @@ func configure_scene(locale: String = "en", percent: int = 100, large: bool = fa
+ 	return refresh() if _port != null else true
+ 
+ func open_panel() -> bool:
+-	if not refresh(): return false
++	return refresh() and _show_refreshed_panel()
++
++func _show_refreshed_panel() -> bool:
+ 	show()
+ 	_apply_availability()
+ 	return true

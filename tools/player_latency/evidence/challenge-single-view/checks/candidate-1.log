@@ -1,0 +1,43 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-challenge-single-view-YNnt/checks/data-hUeW/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/scene/test_scene_challenge_panel.gd
+[0m* test_debug_first_reveal_prepares_only_while_the_panel_can_interact
+* test_opening_and_refreshing_present_unstarted_owner_board_without_start
+* test_modes_rules_and_view_preferences_do_not_start_or_dispatch
+* test_native_grid_press_forwards_exact_command_and_release_does_not_repeat
+* test_blocked_pointer_cannot_start_or_replay_after_unblocking
+* test_refused_pull_retains_display_but_removes_input_until_successful_refresh
+* test_malformed_pull_and_refused_action_fail_closed_without_starting
+* test_close_and_reopen_preserve_projection_mode_and_absence_without_dispatch
+* test_started_board_reopens_from_owner_and_fixed_chrome_has_no_start_or_new_board
+* test_pause_is_retired_even_after_pull_refusal
+* test_shared_toolbar_fits_localized_large_type_and_reconfiguration
+* test_time_refresh_of_live_challenge_presentation
+REFRESH {"alternating_palette":false,"cells":324,"elapsed":[20969,21573,25173,22349,21309,23734,23261,23473,23276,21614,21691,21795]}
+REFRESH {"alternating_palette":true,"cells":324,"elapsed":[20345,22028,20748,21456,21455,23757,20220,26750,22788,20799,21688,20218]}
+[1m12/12 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                12
+Passing Tests        12
+Asserts             409
+Time              6.555s
+
+
+[32m---- All tests passed! ----
+[0m
