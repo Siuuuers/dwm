@@ -46,9 +46,9 @@ const RUNTIME_RESOURCES: Array[String] = [
 const BACKGROUND_RESOURCES: Array[String] = [
 	"res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",
 	"res://scenes/desktop/ComputerDesktop.tscn",
+	"res://scripts/ui/SceneChallengePanel.gd",
 	"res://scripts/application/contact/ContactsPresentationPort.gd",
 	"res://scripts/application/minesweeper/MinesweeperPanelPort.gd",
-	"res://scripts/ui/SceneChallengePanel.gd",
 	"res://scripts/application/shop/ShopPresentationPort.gd",
 ]
 const FATAL_DIAGNOSTIC_PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
