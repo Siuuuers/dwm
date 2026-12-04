@@ -154,7 +154,8 @@ func configure_replay(bridge: Object) -> Dictionary:
 	if not configured.get("ok", false): return configured
 	_replay_owner = replay_owner
 	_replay_owner.playback_finished.connect(_on_replay_finished)
-	if is_node_ready(): _refresh_tiles()
+	if is_node_ready() and (not _profile.has_method("has_completed_ending") or _profile.has_completed_ending()):
+		_refresh_tiles()
 	return {"ok":true}
 
 func _ensure_version_selector() -> void:
