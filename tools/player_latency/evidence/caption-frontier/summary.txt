@@ -1,0 +1,27 @@
+Guard profile, median microseconds per call
+admitted 78.19
+capture 70.56
+context 55.89
+line 4.19
+pause 1.98
+reading 11.33
+single 1.5
+variant 3.35
+Frozen snapshot vs direct equality, median microseconds per call
+70.34 59.32
+69.81 58.02
+70.77 58.32
+Keyboard advance, median microseconds per line across launches
+line dispatch_before dispatch_after draw_before draw_after ready_before ready_after
+line.Day1.002 1442 1755 24217 25016 1326724 1351331
+line.Day1.003 1563 1460 24025 23599 697098 682635
+line.Day1.004 1395 1400 23152 20166 455269 465009
+line.Day1.005 1399 1427 20641 18380 1070813 1063028
+line.Day1.006 1514 1502 20482 19774 793692 778328
+line.Day1.007 1458 1595 24618 22233 2123029 2120790
+line.Day1.008 1544 1626 22234 25954 947178 937889
+line.Day1.009 1819 1368 24793 22604 458736 473789
+line.Day1.010 1423 1465 20902 22568 349772 341604
+line.Day1.011 1617 1412 20139 19160 624105 634925
+line.Day1.012 1399 2115 20232 21836 450408 432206
+line.Day1.013 1414 1429 19744 18828 208296 229812

@@ -1,0 +1,51 @@
+diff --git a/autoload/DialogicBridge.gd b/autoload/DialogicBridge.gd
+index d7b380f..17fb24b 100644
+--- a/autoload/DialogicBridge.gd
++++ b/autoload/DialogicBridge.gd
+@@ -1374,15 +1374,22 @@ func is_current_line_presentation_acknowledged() -> bool:
+ 
+ 
+ func capture_current_line_presentation_frontier() -> Dictionary:
+-	var current: Dictionary
+-	if has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control":
+-		current = project_scene_optional_frontier(false)
+-	else:
+-		current = _line_presentation_context({}, false)
++	var current := _current_line_presentation_frontier()
+ 	if current.ok: READ_ONLY.freeze(current)
+ 	return current
+ 
+ 
++func matches_current_line_presentation_frontier(expected: Dictionary) -> bool:
++	return expected == _current_line_presentation_frontier()
++
++
++func _current_line_presentation_frontier() -> Dictionary:
++	if has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control":
++		return project_scene_optional_frontier(false)
++	return _line_presentation_context({}, false)
++
++
++
+ func can_auto_advance_current_line() -> bool:
+ 	return _progression_phase == ProgressionPhase.IDLE and _auto_line_context().get("ok", false)
+ 
+diff --git a/scripts/ui/witnessed/WitnessedCaptionLayer.gd b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+index 9464f2e..82130c5 100644
+--- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
++++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+@@ -666,7 +666,13 @@ func _presented_line_admitted() -> bool:
+ 		and not _line_waiting_for_text and _presented_line.get("ok", false) \
+ 		and transport_rail.is_visible_in_tree() and accept_input.is_source_admitted() \
+ 		and is_instance_valid(_transport_bridge) \
+-		and _presented_line == _transport_bridge.call("capture_current_line_presentation_frontier")
++		and _matches_presented_line()
++
++
++func _matches_presented_line() -> bool:
++	if _transport_bridge.has_method("matches_current_line_presentation_frontier"):
++		return _transport_bridge.call("matches_current_line_presentation_frontier", _presented_line)
++	return _presented_line == _transport_bridge.call("capture_current_line_presentation_frontier")
+ 
+ func _auto_timer_admitted() -> bool:
+ 	return _auto_button_admitted() and is_instance_valid(_reading_input_owner) \

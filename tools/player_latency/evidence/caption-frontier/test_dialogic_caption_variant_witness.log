@@ -1,0 +1,37 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-frontier-cost-JcoS/test-profile-dN2B/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_dialogic_caption_variant_witness.gd
+[0m* test_registered_visible_acknowledgement_writes_exact_and_base_once_then_read_only_stops
+* test_causal_run_branch_attempt_and_publication_changes_do_not_create_another_variant
+* test_same_stable_line_with_another_variant_or_revision_starts_unseen
+* test_unpublished_or_stale_semantic_occurrence_never_falls_back_to_coarse_witness
+* test_recoverable_profile_write_failure_preserves_exact_baseline_for_explicit_retry
+* test_synchronous_exact_publication_blocks_reentrant_commands_and_rejects_replaced_source
+* test_reveal_callback_cannot_turn_a_fresh_exact_variant_into_previously_seen_text
+* test_restored_caption_acknowledges_without_writing_profile_then_next_caption_records
+[1m8/8 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 8
+Passing Tests         8
+Asserts             218
+Time              0.619s
+
+
+[32m---- All tests passed! ----
+[0m
