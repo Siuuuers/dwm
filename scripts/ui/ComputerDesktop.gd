@@ -675,6 +675,8 @@ func open_app(app_id: StringName) -> Dictionary:
 					code = presentation.get("code", &"desktop_app_unavailable") if presentation is Dictionary else &"invalid_scene_app_preparation"
 				app.free()
 				return _route_failure(code)
+		if app_id == &"minesweeper":
+			app.set_footer_host(app_footer_slot)
 		app.hide()
 		app_window_host.add_child(app)
 		var configured: Dictionary
@@ -698,7 +700,7 @@ func open_app(app_id: StringName) -> Dictionary:
 			app.queue_free()
 			return _route_failure(configured.get("code", &"desktop_app_unavailable"))
 		app.configure_desktop_home(home_button)
-		if app.has_method("set_footer_host"):
+		if app_id != &"minesweeper" and app.has_method("set_footer_host"):
 			app.set_footer_host(app_footer_slot)
 		app.window_hidden.connect(_on_app_hidden.bind(app_id))
 		if app_id == &"minesweeper":

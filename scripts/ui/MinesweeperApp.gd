@@ -31,6 +31,7 @@ var _preparation_retry: Button
 var _preparation_retry_needed := false
 var _preparation_foreground := false
 var _desktop_layout_height := 0
+var _initial_footer: Control
 
 func _ready() -> void:
 	super._ready()
@@ -44,6 +45,9 @@ func _ready() -> void:
 	panel = PANEL.new()
 	panel.name = "MinesweeperPanel"
 	_content_host.add_child(panel)
+	if is_instance_valid(_initial_footer):
+		panel.worksheet.set_footer_host(_initial_footer)
+		_initial_footer = null
 	_preparation_retry = RETRY_BUTTON.new()
 	_preparation_retry.name = "PreparationRetry"
 	_preparation_retry.hide()
@@ -80,7 +84,9 @@ func _fit_host() -> void:
 	scale = Vector2.ONE * factor
 
 func set_footer_host(host: Control) -> void:
-	if panel == null: return
+	if panel == null:
+		_initial_footer = host
+		return
 	panel.worksheet.set_footer_host(host)
 	panel._configure_context(panel._locale, panel._percent, panel._large, panel._palette,
 		panel._high_contrast, panel._colour_preset, panel._font_style, panel._day, _scene_presentation)
