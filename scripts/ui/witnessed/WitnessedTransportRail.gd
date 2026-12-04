@@ -246,7 +246,7 @@ func project(can_skip: bool, skip_active: bool, auto_enabled: bool, can_auto: bo
 	_skip_active = skip_active
 	_auto_enabled = auto_enabled
 	_projection_initialized = true
-	_apply_projection()
+	_apply_projection(false)
 	return true
 
 
@@ -314,7 +314,7 @@ func _ensure_controls() -> void:
 	_settings_button.activated.connect(_on_settings_activated)
 
 
-func _apply_projection() -> void:
+func _apply_projection(refresh_material: bool = true) -> void:
 	if _buttons.is_empty():
 		return
 	for id: StringName in CONTROL_IDS:
@@ -333,8 +333,10 @@ func _apply_projection() -> void:
 			or (id == &"next" and _can_next) or (id == &"settings" and _can_settings)
 		button.disabled = not command_available or _copy.is_empty() or not is_instance_valid(_localization)
 		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
-		button.theme_type_variation = &"WitnessedTransportMode" if enabled_mode else &"WitnessedTransportButton"
-		if not _roles.is_empty():
+		var variation: StringName = &"WitnessedTransportMode" if enabled_mode else &"WitnessedTransportButton"
+		var material_changed := refresh_material or button.theme_type_variation != variation
+		button.theme_type_variation = variation
+		if material_changed and not _roles.is_empty():
 			_apply_button_material(button, enabled_mode)
 		button.size = button.custom_minimum_size
 		button.queue_redraw()
