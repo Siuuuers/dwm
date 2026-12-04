@@ -1,0 +1,13 @@
+revision,processes,endpoint,median_ms,min_ms,max_ms
+parent,4,load,259.022,225.25,281.744
+parent,4,open_frame,538.891,429.649,787.986
+parent,4,first_rules,5.562,4.662,35.297
+parent,4,first_rules_frame,40.67,35.027,77.235
+parent,4,repeat_rules_frame,46.214,36.824,94.621
+parent,4,board_plus_first_rules_frames,576.054,506.884,830.026
+lazy,4,load,224.357,193.48,290.4
+lazy,4,open_frame,490.139,384.378,566.899
+lazy,4,first_rules,24.374,21.794,25.782
+lazy,4,first_rules_frame,58.579,54.857,62.254
+lazy,4,repeat_rules_frame,38.894,38.23,51.098
+lazy,4,board_plus_first_rules_frames,548.718,446.632,621.756

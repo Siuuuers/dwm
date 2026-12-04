@@ -1,0 +1,826 @@
+[
+  {
+    "variant": "base",
+    "mode": "source",
+    "result": {
+      "cached": false,
+      "compiled": false,
+      "create_us": 1525,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 171692,
+      "open_draw_us": 425000,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 100767,
+      "retouch": true,
+      "rules_0": [
+        5017,
+        46669,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4715,
+        49352,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 1
+  },
+  {
+    "variant": "draft",
+    "mode": "packed-editor",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1408,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 110490,
+      "open_draw_us": 345004,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 97640,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "6bd916c9874631079384e91ee77bd004101e5e367debd45d5080511c8a8c1596",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        5078,
+        29461,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        5426,
+        28335,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 2
+  },
+  {
+    "variant": "base",
+    "mode": "release",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1671,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 108809,
+      "open_draw_us": 375632,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 107972,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "b0bd7c9fbe66b31c905602e7021c20aa309efeb6d6d4b5578b0ee9cc3b433a35",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4860,
+        48517,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        3751,
+        53441,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": true
+    },
+    "n": 3
+  },
+  {
+    "variant": "draft",
+    "mode": "source",
+    "result": {
+      "cached": false,
+      "compiled": false,
+      "create_us": 1536,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 174871,
+      "open_draw_us": 411841,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 98295,
+      "retouch": true,
+      "rules_0": [
+        4973,
+        28046,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        5112,
+        25340,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 4
+  },
+  {
+    "variant": "base",
+    "mode": "packed-editor",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1463,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 109202,
+      "open_draw_us": 351645,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 102531,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "b0bd7c9fbe66b31c905602e7021c20aa309efeb6d6d4b5578b0ee9cc3b433a35",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        5211,
+        46334,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4439,
+        47134,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 5
+  },
+  {
+    "variant": "draft",
+    "mode": "release",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1547,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 107818,
+      "open_draw_us": 379494,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 103408,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "6bd916c9874631079384e91ee77bd004101e5e367debd45d5080511c8a8c1596",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4810,
+        28584,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4726,
+        26583,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": true
+    },
+    "n": 6
+  },
+  {
+    "variant": "draft",
+    "mode": "release",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1369,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 105759,
+      "open_draw_us": 351626,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 101635,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "6bd916c9874631079384e91ee77bd004101e5e367debd45d5080511c8a8c1596",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4183,
+        29334,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        3696,
+        23976,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": true
+    },
+    "n": 7
+  },
+  {
+    "variant": "base",
+    "mode": "packed-editor",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1388,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 110645,
+      "open_draw_us": 353091,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 103386,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "b0bd7c9fbe66b31c905602e7021c20aa309efeb6d6d4b5578b0ee9cc3b433a35",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4939,
+        44638,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4751,
+        49938,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 8
+  },
+  {
+    "variant": "draft",
+    "mode": "source",
+    "result": {
+      "cached": false,
+      "compiled": false,
+      "create_us": 1491,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 172919,
+      "open_draw_us": 408683,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 96161,
+      "retouch": true,
+      "rules_0": [
+        4762,
+        27482,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4522,
+        26342,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 9
+  },
+  {
+    "variant": "base",
+    "mode": "release",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1272,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 104807,
+      "open_draw_us": 348961,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 101757,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "b0bd7c9fbe66b31c905602e7021c20aa309efeb6d6d4b5578b0ee9cc3b433a35",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4414,
+        47243,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        3491,
+        49401,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": true
+    },
+    "n": 10
+  },
+  {
+    "variant": "draft",
+    "mode": "packed-editor",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1510,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 111501,
+      "open_draw_us": 350893,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 99612,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "6bd916c9874631079384e91ee77bd004101e5e367debd45d5080511c8a8c1596",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4950,
+        27900,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        5337,
+        25899,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 11
+  },
+  {
+    "variant": "base",
+    "mode": "source",
+    "result": {
+      "cached": false,
+      "compiled": false,
+      "create_us": 1476,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 173572,
+      "open_draw_us": 413944,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 99698,
+      "retouch": true,
+      "rules_0": [
+        4976,
+        45995,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4559,
+        44401,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 12
+  },
+  {
+    "variant": "draft",
+    "mode": "packed-editor",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1456,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 110746,
+      "open_draw_us": 344800,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 96906,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "6bd916c9874631079384e91ee77bd004101e5e367debd45d5080511c8a8c1596",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        5100,
+        28065,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        5383,
+        26232,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 13
+  },
+  {
+    "variant": "base",
+    "mode": "source",
+    "result": {
+      "cached": false,
+      "compiled": false,
+      "create_us": 1402,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 169930,
+      "open_draw_us": 409016,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 99364,
+      "retouch": true,
+      "rules_0": [
+        4885,
+        45244,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4683,
+        49415,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 14
+  },
+  {
+    "variant": "draft",
+    "mode": "release",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1367,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 107542,
+      "open_draw_us": 351196,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 100550,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "6bd916c9874631079384e91ee77bd004101e5e367debd45d5080511c8a8c1596",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4374,
+        27539,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        3812,
+        25851,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": true
+    },
+    "n": 15
+  },
+  {
+    "variant": "base",
+    "mode": "packed-editor",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1445,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 109485,
+      "open_draw_us": 349406,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 101220,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "b0bd7c9fbe66b31c905602e7021c20aa309efeb6d6d4b5578b0ee9cc3b433a35",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        5282,
+        46960,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4687,
+        45949,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 16
+  },
+  {
+    "variant": "draft",
+    "mode": "source",
+    "result": {
+      "cached": false,
+      "compiled": false,
+      "create_us": 1504,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 169106,
+      "open_draw_us": 405641,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 97160,
+      "retouch": true,
+      "rules_0": [
+        5159,
+        28401,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4423,
+        25208,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 17
+  },
+  {
+    "variant": "base",
+    "mode": "release",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1336,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 104955,
+      "open_draw_us": 345653,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 99652,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "b0bd7c9fbe66b31c905602e7021c20aa309efeb6d6d4b5578b0ee9cc3b433a35",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4438,
+        48595,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        3438,
+        45441,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": true
+    },
+    "n": 18
+  },
+  {
+    "variant": "base",
+    "mode": "release",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1381,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 110057,
+      "open_draw_us": 355877,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 101169,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "b0bd7c9fbe66b31c905602e7021c20aa309efeb6d6d4b5578b0ee9cc3b433a35",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4356,
+        47083,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        3817,
+        48198,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": true
+    },
+    "n": 19
+  },
+  {
+    "variant": "draft",
+    "mode": "source",
+    "result": {
+      "cached": false,
+      "compiled": false,
+      "create_us": 1530,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 171027,
+      "open_draw_us": 415407,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 100375,
+      "retouch": true,
+      "rules_0": [
+        4938,
+        29110,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        5072,
+        27471,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 20
+  },
+  {
+    "variant": "base",
+    "mode": "packed-editor",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1520,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 110950,
+      "open_draw_us": 353090,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 101105,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "b0bd7c9fbe66b31c905602e7021c20aa309efeb6d6d4b5578b0ee9cc3b433a35",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        5086,
+        47066,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4298,
+        47659,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 21
+  },
+  {
+    "variant": "draft",
+    "mode": "release",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1334,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 108633,
+      "open_draw_us": 350626,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 101345,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "6bd916c9874631079384e91ee77bd004101e5e367debd45d5080511c8a8c1596",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4379,
+        29451,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        3777,
+        26435,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": true
+    },
+    "n": 22
+  },
+  {
+    "variant": "base",
+    "mode": "source",
+    "result": {
+      "cached": false,
+      "compiled": false,
+      "create_us": 1547,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 177314,
+      "open_draw_us": 417478,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 100081,
+      "retouch": true,
+      "rules_0": [
+        5133,
+        46699,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4696,
+        44969,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 23
+  },
+  {
+    "variant": "draft",
+    "mode": "packed-editor",
+    "result": {
+      "cached": false,
+      "compiled": true,
+      "create_us": 1490,
+      "engine": "4.6.3-stable (official)",
+      "load_us": 108428,
+      "open_draw_us": 347325,
+      "pixels": "3752c402d5c1764e24ebdd5f955b993179c143edef2e49c03b5f0b26428fe1cb",
+      "present_us": 99352,
+      "resources": {
+        "res://scripts/ui/SceneChallengePanel.gd": "6bd916c9874631079384e91ee77bd004101e5e367debd45d5080511c8a8c1596",
+        "res://scripts/ui/minesweeper/MinesweeperInformationSheet.gd": "17741a57d861a9b3886b10e7e2f7409b9f6a6b692f423205870aea4d37676d13",
+        "res://scripts/ui/minesweeper/MinesweeperWorksheet.gd": "dbfb684269db5e45075130807a87fc05e540d045f91d8eb87d594fdc7072deda"
+      },
+      "retouch": true,
+      "rules_0": [
+        4790,
+        28807,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_1": [
+        4487,
+        26851,
+        "91337576bc7b9d102599914132e1e4b8f896d628febc9292b009dd143e2f180d",
+        "f0739f31734f7b3de7c616e47b377f19becac049ea442ecb7b2678f0dc0f3a03"
+      ],
+      "rules_cached": true,
+      "state": "af077bbd8ba7489c11316dc827480a07789e728a592dfd5b36623d623fc1fa4b",
+      "template": false
+    },
+    "n": 24
+  }
+]
