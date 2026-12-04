@@ -1,0 +1,466 @@
+[
+  {
+    "labels": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "version": "base",
+    "polls": 1,
+    "locale": "en",
+    "expected": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "trial": 0,
+    "back": 1
+  },
+  {
+    "labels": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "version": "base",
+    "polls": 1,
+    "locale": "en",
+    "expected": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "trial": 1,
+    "back": 1
+  },
+  {
+    "labels": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "version": "base",
+    "polls": 1,
+    "locale": "en",
+    "expected": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "trial": 2,
+    "back": 1
+  },
+  {
+    "labels": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "version": "base",
+    "polls": 1,
+    "locale": "en",
+    "expected": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "trial": 3,
+    "back": 1
+  },
+  {
+    "labels": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "version": "draft",
+    "polls": 1,
+    "locale": "en",
+    "expected": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "trial": 0,
+    "back": 1
+  },
+  {
+    "labels": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "version": "draft",
+    "polls": 1,
+    "locale": "en",
+    "expected": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "trial": 1,
+    "back": 1
+  },
+  {
+    "labels": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "version": "draft",
+    "polls": 1,
+    "locale": "en",
+    "expected": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "trial": 2,
+    "back": 1
+  },
+  {
+    "labels": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "version": "draft",
+    "polls": 1,
+    "locale": "en",
+    "expected": [
+      "Autosave, Empty",
+      "Quick, Empty",
+      "Slot 1, 16:54",
+      "Slot 2, 10:21",
+      "Slot 3, 10:21",
+      "Slot 4, 10:21",
+      "Slot 5, 10:21",
+      "Slot 6, 10:21",
+      "Slot 7, 10:21"
+    ],
+    "trial": 3,
+    "back": 1
+  },
+  {
+    "labels": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "version": "base",
+    "polls": 2,
+    "locale": "dual",
+    "expected": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "trial": 0,
+    "back": 1
+  },
+  {
+    "labels": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "version": "base",
+    "polls": 1,
+    "locale": "dual",
+    "expected": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "trial": 1,
+    "back": 1
+  },
+  {
+    "labels": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "version": "base",
+    "polls": 1,
+    "locale": "dual",
+    "expected": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "trial": 2,
+    "back": 1
+  },
+  {
+    "labels": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "version": "base",
+    "polls": 1,
+    "locale": "dual",
+    "expected": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "trial": 3,
+    "back": 1
+  },
+  {
+    "labels": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "version": "draft",
+    "polls": 1,
+    "locale": "dual",
+    "expected": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "trial": 0,
+    "back": 1
+  },
+  {
+    "labels": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "version": "draft",
+    "polls": 1,
+    "locale": "dual",
+    "expected": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "trial": 1,
+    "back": 1
+  },
+  {
+    "labels": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "version": "draft",
+    "polls": 1,
+    "locale": "dual",
+    "expected": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "trial": 2,
+    "back": 1
+  },
+  {
+    "labels": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "version": "draft",
+    "polls": 1,
+    "locale": "dual",
+    "expected": [
+      "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+      "\u30bb\u30fc\u30d6 1, 16:54",
+      "\u30bb\u30fc\u30d6 2, 10:21",
+      "\u30bb\u30fc\u30d6 3, 10:21",
+      "\u30bb\u30fc\u30d6 4, 10:21",
+      "\u30bb\u30fc\u30d6 5, 10:21",
+      "\u30bb\u30fc\u30d6 6, 10:21",
+      "\u30bb\u30fc\u30d6 7, 10:21"
+    ],
+    "trial": 3,
+    "back": 1
+  }
+]
