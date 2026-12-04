@@ -1,0 +1,249 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] bind (res://scripts/ui/SettingsPanelController.gd:73)
+       [6] _ready (res://scripts/ui/SettingsContent.gd:164)
+       [7] open_app (res://scripts/ui/ComputerDesktop.gd:679)
+       [8] open_scene_settings (res://autoload/ApplicationBootstrap.gd:1210)
+       [9] _invoke (res://scripts/ui/SceneHost.gd:191)
+       [10] open_settings (res://scripts/ui/SceneHost.gd:179)
+       [11] _on_settings_requested (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:511)
+       [12] _on_settings_activated (res://scripts/ui/witnessed/WitnessedTransportRail.gd:465)
+       [13] _activate (res://scripts/ui/witnessed/WitnessedTransportButton.gd:167)
+       [14] _activate_candidate (res://scripts/ui/witnessed/WitnessedTransportButton.gd:156)
+       [15] _handle_pointer (res://scripts/ui/witnessed/WitnessedTransportButton.gd:149)
+       [16] _on_gui_input (res://scripts/ui/witnessed/WitnessedTransportButton.gd:124)
+       [17] click (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:18)
+       [18] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:67)
+SELECT_PARTS ["language",2,2169,22]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] _on_visibility_changed (res://scripts/ui/SettingsContent.gd:193)
+       [6] show_window (res://scripts/ui/SettingsApp.gd:94)
+       [7] open_app (res://scripts/ui/ComputerDesktop.gd:731)
+       [8] open_scene_settings (res://autoload/ApplicationBootstrap.gd:1210)
+       [9] _invoke (res://scripts/ui/SceneHost.gd:191)
+       [10] open_settings (res://scripts/ui/SceneHost.gd:179)
+       [11] _on_settings_requested (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:511)
+       [12] _on_settings_activated (res://scripts/ui/witnessed/WitnessedTransportRail.gd:465)
+       [13] _activate (res://scripts/ui/witnessed/WitnessedTransportButton.gd:167)
+       [14] _activate_candidate (res://scripts/ui/witnessed/WitnessedTransportButton.gd:156)
+       [15] _handle_pointer (res://scripts/ui/witnessed/WitnessedTransportButton.gd:149)
+       [16] _on_gui_input (res://scripts/ui/witnessed/WitnessedTransportButton.gd:124)
+       [17] click (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:18)
+       [18] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:67)
+SETTING_OPEN {"categories":["language","reading","audio","display","controls","accessibility","records"],"dispatch":212746,"draw":260265,"first":"言語","focus":"LanguageCategory","line":"line.Day7.untouched.impulse.004","screen":"4fa80052bdcb35a88cf5bb0f4b69547bd25184422c9deb8b38b8cab75313fb8c","trial":0}
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["reading",14345,3107,22]
+CATEGORY [0,"reading",18190,53912,7,"ReadingCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"テキスト","[P: (352, 8), S: (920, 643)]","81fe594e5ac7366726b12976013e1a303d35ea384f62d6586d2852e57d8c9695"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["audio",14667,2823,23]
+CATEGORY [1,"audio",18166,65008,7,"AudioCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"サウンド","[P: (352, 8), S: (920, 643)]","c19fd91d3022aec80493de5b8b6c36a1941384d41b41491e5a18248ec64f8cdc"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["display",12074,2296,22]
+CATEGORY [2,"display",14970,45585,7,"DisplayCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"画面","[P: (352, 8), S: (920, 643)]","9439fa61ad5214be9c34d68e55e6f40967220d78902229cf7293bc20defe1ac0"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["controls",12781,2876,24]
+CATEGORY [3,"controls",16414,49797,7,"ControlsCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"操作","[P: (352, 8), S: (920, 643)]","be0bc58bf51875a11f1bcf8e3d281635bfb6263f3859296204a6aa050c43c18b"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["accessibility",13215,2886,531]
+CATEGORY [4,"accessibility",17225,47150,7,"AccessibilityCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"アクセシビリティ","[P: (352, 8), S: (920, 643)]","545979f06ffa6de70ca9d78e391eccff64c27cd248f44d7b837cfd0d1eea9768"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["records",15080,2274,52]
+CATEGORY [5,"records",17961,45597,7,"RecordsCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"記録","[P: (352, 8), S: (920, 643)]","5040b32300fe97342cb2244defdda22bab87e4572bcb30d8a4d550f64ca2b4d1"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["language",11525,2442,24]
+CATEGORY [6,"language",14587,48319,7,"LanguageCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"言語","[P: (352, 8), S: (920, 643)]","92696210b16b5dc253d6f6f12ea6fb6b765e6f405dbb218f24e1800d85d61e3f"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["records",14347,2268,24]
+CATEGORY [7,"records",17218,48819,7,"RecordsCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"記録","[P: (352, 8), S: (920, 643)]","5040b32300fe97342cb2244defdda22bab87e4572bcb30d8a4d550f64ca2b4d1"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["accessibility",13674,2838,517]
+CATEGORY [8,"accessibility",17674,48354,7,"AccessibilityCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"アクセシビリティ","[P: (352, 8), S: (920, 643)]","09a7bb37be354054e3a0033e0f3908d6b7376b6c93d33650243b2965ece6a484"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["controls",12019,2326,66]
+CATEGORY [9,"controls",14964,45485,7,"ControlsCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"操作","[P: (352, 8), S: (920, 643)]","be0bc58bf51875a11f1bcf8e3d281635bfb6263f3859296204a6aa050c43c18b"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["display",11974,2126,21]
+CATEGORY [10,"display",14643,41366,7,"DisplayCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"画面","[P: (352, 8), S: (920, 643)]","9439fa61ad5214be9c34d68e55e6f40967220d78902229cf7293bc20defe1ac0"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["audio",13125,2984,78]
+CATEGORY [11,"audio",16759,49031,7,"AudioCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"サウンド","[P: (352, 8), S: (920, 643)]","5b165d39fb28d211794785d8e06f74c14efc200dfb9ffd7fcd0ff2c3311d3327"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["reading",11486,2364,22]
+CATEGORY [12,"reading",14474,42484,7,"ReadingCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"テキスト","[P: (352, 8), S: (920, 643)]","81fe594e5ac7366726b12976013e1a303d35ea384f62d6586d2852e57d8c9695"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] depart (res://scripts/ui/SettingsPanelController.gd:506)
+       [6] select_category (res://scripts/ui/SettingsContent.gd:699)
+       [7] _on_rail_input (res://scripts/ui/SettingsContent.gd:799)
+       [8] run (/dev/shm/dwm-category-rail-cu4s/parts/save.gd:95)
+SELECT_PARTS ["language",11373,2013,24]
+CATEGORY [13,"language",14017,43464,7,"LanguageCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"言語","[P: (352, 8), S: (920, 643)]","92696210b16b5dc253d6f6f12ea6fb6b765e6f405dbb218f24e1800d85d61e3f"]
+Verified original manual slot bytes

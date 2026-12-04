@@ -1,0 +1,16 @@
+SETTING_OPEN {"categories":["language","reading","audio","display","controls","accessibility","records"],"dispatch":240749,"draw":276323,"first":"言語","focus":"LanguageCategory","line":"line.Day7.untouched.impulse.004","screen":"2bfe1a4f974e1748ad3983b74b5d84b2def37321821e0d4c4bc276d3844e16bb","trial":0}
+CATEGORY [0,"reading",8177,19900,7,"ReadingCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"テキスト","[P: (352, 8), S: (672, 568)]","03fee7bb63c178728459601237ef8290f143233a055bb6e43c353cb9fa875247"]
+CATEGORY [1,"audio",7947,18681,7,"AudioCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"サウンド","[P: (352, 8), S: (672, 568)]","cbb8457c6720559613dad8ef793c011564ea6c7ebdf146fd02be7dbb8956376d"]
+CATEGORY [2,"display",7498,14805,7,"DisplayCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"画面","[P: (352, 8), S: (672, 568)]","8af0562dbbe04fdd23715e625cc077c009b17e0bd600c4f8bd1acfaf25af1244"]
+CATEGORY [3,"controls",8267,17688,7,"ControlsCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"操作","[P: (352, 8), S: (672, 568)]","7046c355d658b5c755166ced5e7a94f59fcfba03a6996c6de6220af7864c6822"]
+CATEGORY [4,"accessibility",8644,18199,7,"AccessibilityCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"アクセシビリティ","[P: (352, 8), S: (672, 568)]","5f0a3e08b3d3094daea35583ca4fc4d73a497da503bd4a85ec53ccf99d720a61"]
+CATEGORY [5,"records",7486,15388,7,"RecordsCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"記録","[P: (352, 8), S: (672, 568)]","3939b132ac261289c5e6ee4c5757d57efa5aeb4e8646381e0e6e44d7c5c3fc84"]
+CATEGORY [6,"language",7379,13335,7,"LanguageCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"言語","[P: (352, 8), S: (672, 568)]","9bce89d154d17159408b1509cddb2623f1ce58e38baf589a2c8fabe77660629c"]
+CATEGORY [7,"records",7274,13210,7,"RecordsCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"記録","[P: (352, 8), S: (672, 568)]","3939b132ac261289c5e6ee4c5757d57efa5aeb4e8646381e0e6e44d7c5c3fc84"]
+CATEGORY [8,"accessibility",7312,16228,7,"AccessibilityCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"アクセシビリティ","[P: (352, 8), S: (672, 568)]","82c42028094d8ae6832c1ac7ba4dc5da37caa1ff68cc598d47d4fd86b0a52c58"]
+CATEGORY [9,"controls",7208,14445,7,"ControlsCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"操作","[P: (352, 8), S: (672, 568)]","7046c355d658b5c755166ced5e7a94f59fcfba03a6996c6de6220af7864c6822"]
+CATEGORY [10,"display",9583,16048,7,"DisplayCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"画面","[P: (352, 8), S: (672, 568)]","8af0562dbbe04fdd23715e625cc077c009b17e0bd600c4f8bd1acfaf25af1244"]
+CATEGORY [11,"audio",7211,16461,7,"AudioCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"サウンド","[P: (352, 8), S: (672, 568)]","c204e219044bedd9de9364e245f671eee3b42df612132511512bee86e720f7ce"]
+CATEGORY [12,"reading",7196,14723,7,"ReadingCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"テキスト","[P: (352, 8), S: (672, 568)]","03fee7bb63c178728459601237ef8290f143233a055bb6e43c353cb9fa875247"]
+CATEGORY [13,"language",7346,13653,7,"LanguageCategory",["言語","テキスト","サウンド","画面","操作","アクセシビリティ","記録"],"言語","[P: (352, 8), S: (672, 568)]","9bce89d154d17159408b1509cddb2623f1ce58e38baf589a2c8fabe77660629c"]
+Verified original manual slot bytes

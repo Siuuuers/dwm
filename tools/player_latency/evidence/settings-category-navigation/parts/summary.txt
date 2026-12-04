@@ -1,0 +1,6 @@
+base median category-change stages in microseconds, depart, sheet visibility and rail styles, footer and redraw: [12322.0, 2504.5, 23.5]
+rail median category-change stages in microseconds, depart, sheet visibility and rail styles, footer and redraw: [12995.0, 651.5, 22.0]
+dual profile step 0 distinct images 2 max different panel pixels 22
+dual profile step 2 distinct images 2 max different panel pixels 14
+dual profile step 4 distinct images 3 max different panel pixels 40
+dual profile step 8 distinct images 3 max different panel pixels 40

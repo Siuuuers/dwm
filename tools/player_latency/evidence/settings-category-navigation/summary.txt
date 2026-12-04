@@ -1,0 +1,13 @@
+linux-672 en all 16.246 4.907 4 46.968 33.773 4
+linux-672 en open 276.219 221.677 4 326.582 258.31 4
+linux-672 dual all 17.034 4.959 4 46.931 36.14 4
+linux-672 dual open 250.421 187.328 3 293.169 234.371 3
+linux-rail en all 16.3 13.232 4 47.569 42.562 3
+linux-rail en open 242.289 258.573 2 289.781 300.311 2
+linux-rail dual all 16.3 14.296 4 45.011 46.546 1
+linux-rail dual open 257.664 220.312 3 302.772 263.595 3
+windows-672 en all 22.399 7.506 4 30.02 14.963 4
+windows-672 en open 233.38 237.241 3 269.062 271.312 3
+windows-672 dual all 23.634 7.39 4 32.268 15.809 4
+windows-672 dual open 256.901 238.047 4 292.312 272.368 3
+Category order, keyboard focus, localized headings, crop dimensions and accessible rail names match at all fourteen stages within each platform and profile.
