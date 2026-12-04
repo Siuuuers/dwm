@@ -487,7 +487,7 @@ func test_settled_difficulty_uses_only_authoritative_capability() -> void:
 	assert_eq(panel.public_view.board.width,22)
 	assert_false(panel.public_view.settled)
 
-func test_measure_retains_one_result_per_configuration_and_every_input_invalidates_it() -> void:
+func test_measure_retains_one_result_until_layout_inputs_change() -> void:
 	var panel := _panel(_port())
 	var view: Dictionary = panel.public_view
 	var base: Dictionary = panel._measure(view,"en",100,false,&"after_hours",false,"standard")
@@ -655,3 +655,18 @@ func test_both_font_styles_keep_full_size_labels_and_board_reachable_across_120_
 						await get_tree().process_frame
 	assert_eq(port.view,original,"Changing reading presentation never changes the round.")
 	assert_true(port.calls.is_empty())
+
+func test_foresight_updates_keep_panel_geometry_and_reject_invalid_values() -> void:
+	var panel := _panel(_port())
+	var measured: Dictionary = panel._measured
+	for score: Variant in [0, 12, null]:
+		var view: Dictionary = panel.public_view.duplicate(true)
+		view.register.foresight = score
+		assert_true(panel.present(view))
+		assert_same(panel._measured, measured)
+		assert_eq(panel.register.public_view.foresight, score)
+	for invalid: Variant in [-1, 0.0, "12"]:
+		var view: Dictionary = panel.public_view.duplicate(true)
+		view.register.foresight = invalid
+		assert_false(panel.present(view))
+		assert_null(panel.register.public_view.foresight)
