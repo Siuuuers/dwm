@@ -1,0 +1,2 @@
+boot autoload/ApplicationBootstrap.gd
+game autoload/GameState.gd
