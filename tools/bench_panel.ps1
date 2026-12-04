@@ -42,7 +42,6 @@ script = ExtResource("1")
 '@ -Encoding utf8NoBOM
     $project = Get-Content "$src/project.godot" -Raw
     $project = $project -replace '(?m)^run/main_scene=.*$', 'run/main_scene="res://panel_probe.tscn"'
-    $project = $project -replace '(?m)^StartupLoader=.*$', ''
     Set-Content "$src/project.godot" $project -Encoding utf8NoBOM
     & $editor --headless --path $src --import *> "$work/probe-import-$v.log"
     if ($LASTEXITCODE) {Get-Content "$work/probe-import-$v.log" -Tail 25; throw 'Driver import failed'}
@@ -76,6 +75,7 @@ foreach ($round in $rounds) {
             $exe = "$dest/DWM.exe"
             $opts = @('--rendering-method','gl_compatibility','--audio-driver','Dummy','--resolution','1280x720')
         }
+        $opts += @('--','--phase2r-bootstrap-mode=test_manual')
         $p = Start-Process -FilePath $exe -ArgumentList $opts -WorkingDirectory $dest -RedirectStandardOutput "$trial/stdout" -RedirectStandardError "$trial/stderr" -PassThru
         if (-not $p.WaitForExit(45000)) {
             $p.Kill(); $p.WaitForExit()
