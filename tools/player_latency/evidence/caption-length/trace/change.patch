@@ -1,0 +1,53 @@
+diff --git a/scripts/ui/witnessed/WitnessedCaptionLayer.gd b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+index 9464f2e..3c792bd 100644
+--- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
++++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+@@ -1391,27 +1391,48 @@ func _on_preference_changed(path: StringName, _value: Variant) -> void:
+ 		_configure_recovery_presentation()
+ 
+ func _process(_delta: float) -> void:
++	var perf: Dictionary=Engine.get_meta("caption_phase_perf",{})
++	var tick:=Time.get_ticks_usec()
+ 	_sync_timed_hold_projection()
++	perf["timed hold"] = int(perf.get("timed hold",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	_sync_secondary_reveal()
++	perf["secondary reveal"] = int(perf.get("secondary reveal",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	if not _scene_transition_held() and (_speech_pending or not _speech_source.is_empty()) and not _speech_admitted(): _cancel_speech()
+ 	if not _reading_recovery.is_empty() and not _reading_request_owner_matches(_reading_recovery):
+ 		_dismiss_reading_recovery()
++	perf["speech and recovery"] = int(perf.get("speech and recovery",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	_sync_transport()
++	perf["caption controls"] = int(perf.get("caption controls",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	_restore_load_focus()
++	perf["load focus"] = int(perf.get("load focus",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	if not auto_controller.is_auto_enabled() or not _auto_timer_admitted():
+ 		_auto_resume_pending = true
+ 	elif _auto_resume_pending:
+ 		_auto_resume_pending = false
+ 		_try_arm_auto.call_deferred()
++	perf["auto"] = int(perf.get("auto",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	if _caption_theme == null:
+ 		return
+ 	_sync_native_processing()
++	perf["native processing"] = int(perf.get("native processing",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	if _scroll_restore_waiting:
+ 		_scroll_restore_waiting = false
+ 		_restore_scroll(_layout_generation, _scroll_restore_value, _publication_pending)
+ 	if caption_text.text != _last_text or caption_text.get_content_height() != _last_content_height:
+ 		_request_layout()
++	perf["layout request"] = int(perf.get("layout request",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	_sync_focus()
++	perf["focus"] = int(perf.get("focus",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
++	perf["calls"]=int(perf.get("calls",0))+1
+ 
+ func _request_layout() -> void:
+ 	if _layout_pending:

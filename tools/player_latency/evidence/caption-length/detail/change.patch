@@ -1,0 +1,100 @@
+diff --git a/scripts/ui/witnessed/WitnessedCaptionLayer.gd b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+index 9464f2e..b6669d2 100644
+--- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
++++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+@@ -701,6 +701,8 @@ func _on_playback_ended() -> void:
+ 
+ func _sync_transport() -> void:
+ 	if not is_inside_tree() or not is_instance_valid(transport_rail): return
++	var perf: Dictionary=Engine.get_meta("caption_phase_perf",{})
++	var started:=Time.get_ticks_usec()
+ 	var rehearsal := is_instance_valid(_transport_bridge) \
+ 		and _transport_bridge.has_method("is_rehearsal_playback") \
+ 		and bool(_transport_bridge.call("is_rehearsal_playback"))
+@@ -711,10 +713,10 @@ func _sync_transport() -> void:
+ 	if not _timed_hold_frontier.is_empty() or _computer_caption_held():
+ 		transport_rail.project(false, skip_controller.is_skip_active(), skip_controller.is_auto_enabled(), false, false, false, false, false, false)
+ 	else:
+-		var current := (_auto_input_bound or _next_input_bound) and _presented_line_admitted()
+-		transport_rail.project(_transport_admitted(), skip_controller.is_skip_active(),
+-			skip_controller.is_auto_enabled(), current and _auto_input_bound, _load_admitted(), _history_admitted(),
+-			_save_admitted(), current and _next_input_bound and _can_request_next_on_current_line(), _settings_admitted())
++		var current := (_auto_input_bound or _next_input_bound) and _measure_control("_presented_line_admitted", _presented_line_admitted)
++		transport_rail.project(_measure_control("_transport_admitted", _transport_admitted), skip_controller.is_skip_active(),
++			skip_controller.is_auto_enabled(), current and _auto_input_bound, _measure_control("_load_admitted", _load_admitted), _measure_control("_history_admitted", _history_admitted),
++			_measure_control("_save_admitted", _save_admitted), current and _next_input_bound and _measure_control("_can_request_next_on_current_line", _can_request_next_on_current_line), _measure_control("_settings_admitted", _settings_admitted))
+ 	var ring: Array[Control] = []
+ 	if _timed_hold_frontier.is_empty(): ring.append(review_current if _review_offset > 0 else caption_text)
+ 	if is_instance_valid(self_talk) and self_talk.visible and self_talk.focus_mode != Control.FOCUS_NONE:
+@@ -731,12 +733,22 @@ func _sync_transport() -> void:
+ 		var command: Control = transport_rail.get_node(name)
+ 		if command.focus_mode != Control.FOCUS_NONE:
+ 			ring.append(command)
++	perf["rail calls"]=int(perf.get("rail calls",0))+1
++	perf["rail total"]=int(perf.get("rail total",0))+Time.get_ticks_usec()-started
+ 	if ring == _rail_focus_ring: return
+ 	_rail_focus_ring = ring
+ 	for index: int in ring.size():
+ 		ring[index].focus_next = ring[index].get_path_to(ring[(index + 1) % ring.size()]) if ring.size() > 1 else NodePath()
+ 		ring[index].focus_previous = ring[index].get_path_to(ring[posmod(index - 1, ring.size())]) if ring.size() > 1 else NodePath()
+ 
++func _measure_control(label: String, check: Callable) -> bool:
++	var perf: Dictionary=Engine.get_meta("caption_phase_perf",{})
++	var started:=Time.get_ticks_usec()
++	var result: bool=check.call()
++	perf[label]=int(perf.get(label,0))+Time.get_ticks_usec()-started
++	perf[label+" calls"]=int(perf.get(label+" calls",0))+1
++	return result
++
+ func _on_skip_requested() -> void:
+ 	if _transport_admitted():
+ 		_request_reading_command(&"skip", not skip_controller.is_skip_active())
+@@ -1391,27 +1403,48 @@ func _on_preference_changed(path: StringName, _value: Variant) -> void:
+ 		_configure_recovery_presentation()
+ 
+ func _process(_delta: float) -> void:
++	var perf: Dictionary=Engine.get_meta("caption_phase_perf",{})
++	var tick:=Time.get_ticks_usec()
+ 	_sync_timed_hold_projection()
++	perf["timed hold"] = int(perf.get("timed hold",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	_sync_secondary_reveal()
++	perf["secondary reveal"] = int(perf.get("secondary reveal",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	if not _scene_transition_held() and (_speech_pending or not _speech_source.is_empty()) and not _speech_admitted(): _cancel_speech()
+ 	if not _reading_recovery.is_empty() and not _reading_request_owner_matches(_reading_recovery):
+ 		_dismiss_reading_recovery()
++	perf["speech and recovery"] = int(perf.get("speech and recovery",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	_sync_transport()
++	perf["caption controls"] = int(perf.get("caption controls",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	_restore_load_focus()
++	perf["load focus"] = int(perf.get("load focus",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	if not auto_controller.is_auto_enabled() or not _auto_timer_admitted():
+ 		_auto_resume_pending = true
+ 	elif _auto_resume_pending:
+ 		_auto_resume_pending = false
+ 		_try_arm_auto.call_deferred()
++	perf["auto"] = int(perf.get("auto",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	if _caption_theme == null:
+ 		return
+ 	_sync_native_processing()
++	perf["native processing"] = int(perf.get("native processing",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	if _scroll_restore_waiting:
+ 		_scroll_restore_waiting = false
+ 		_restore_scroll(_layout_generation, _scroll_restore_value, _publication_pending)
+ 	if caption_text.text != _last_text or caption_text.get_content_height() != _last_content_height:
+ 		_request_layout()
++	perf["layout request"] = int(perf.get("layout request",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
+ 	_sync_focus()
++	perf["focus"] = int(perf.get("focus",0))+Time.get_ticks_usec()-tick
++	tick=Time.get_ticks_usec()
++	perf["calls"]=int(perf.get("calls",0))+1
+ 
+ func _request_layout() -> void:
+ 	if _layout_pending:
