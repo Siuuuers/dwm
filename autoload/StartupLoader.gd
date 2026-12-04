@@ -4,6 +4,12 @@ extends Node
 const CORE := ["ProfileManager", "SaveManager", "LocalizationManager", "AudioManager",
 	"SystemTtsCoordinator", "WindowModeManager", "InputManager", "AccessibilityManager"]
 const RUNTIME := ["DialogicBridge", "GameState", "EffectResolver", "SceneRouter", "Dialogic"]
+const DIALOGIC_EVENT_SCRIPTS := [
+	"res://addons/dialogic/Modules/Audio/event_audio.gd",
+	"res://addons/dialogic/Modules/Call/event_call.gd",
+	"res://addons/dialogic/Modules/Settings/event_setting.gd",
+	"res://addons/dialogic/Modules/Background/event_background.gd",
+]
 const TITLE := "res://scenes/menu/MenuScene.tscn"
 var _pending: Array[String] = []
 var _active := ""
@@ -148,4 +154,6 @@ func _begin_background_after_title_draw() -> void:
 	else: await get_tree().process_frame
 	if _phase == &"closing": return
 	queue_resources(_runtime_paths)
+	for path: String in DIALOGIC_EVENT_SCRIPTS:
+		if ResourceLoader.exists(path): queue_resources([path])
 	_phase = &"runtime"
