@@ -4,6 +4,8 @@ const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
 const DISK_VERSION := 13
 const PROFILE_VERSION := 10
 
+static var _ascii_line_id := RegEx.create_from_string("\\A[A-Za-z0-9_.-]+\\z")
+
 
 static func encode(profile: Dictionary) -> Dictionary:
 	if typeof(profile.get("schema_version")) != TYPE_INT or profile.schema_version != PROFILE_VERSION:
@@ -101,9 +103,12 @@ static func decode(raw: Dictionary) -> Dictionary:
 		var beat_id: String = "beat." + line
 		var beat := {"owning_entry_id": owner, "line_id": line, "beat_id": beat_id,
 			"presentation_signature": {"content_revision": "1", "variant_id": beat_id}}
-		var described := LEDGER.describe(beat)
-		if not described.ok: return _invalid()
-		ledger[described.value.witness_id] = beat
+		if _ascii_line_id.search(line) != null:
+			ledger[JSON.stringify(beat, "", true).sha256_text()] = beat
+		else:
+			var described := LEDGER.describe(beat)
+			if not described.ok: return _invalid()
+			ledger[described.value.witness_id] = beat
 	if next_listed != listed.size(): return _invalid()
 	var last_extra := ""
 	for row: Variant in packed.extra:
