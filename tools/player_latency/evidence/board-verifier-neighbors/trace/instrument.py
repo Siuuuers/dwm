@@ -1,0 +1,18 @@
+from pathlib import Path
+p=Path('scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd')
+s=p.read_text()
+s=s.replace('static func verify(', 'static var costs := {"refresh":0,"order":0,"rules":0,"count":0,"proof":0,"updates":0}\n\nstatic func verify(')
+s=s.replace('return _certified_result(trace)', 'var proof_start := Time.get_ticks_usec()\n\t\t\tvar proof := _certified_result(trace)\n\t\t\tcosts.proof += Time.get_ticks_usec() - proof_start\n\t\t\treturn proof')
+s=s.replace('\t\t_refresh_constraints(', '\t\tvar stage_start := Time.get_ticks_usec()\n\t\t_refresh_constraints(').replace('\t\tchanged_cells.clear()', '\t\tcosts.refresh += Time.get_ticks_usec() - stage_start\n\t\tstage_start = Time.get_ticks_usec()\n\t\tchanged_cells.clear()').replace('\t\tvar deduction :=', '\t\tcosts.order += Time.get_ticks_usec() - stage_start\n\t\tstage_start = Time.get_ticks_usec()\n\t\tvar deduction :=').replace('\n\t\tif deduction.is_empty():', '\n\t\tcosts.rules += Time.get_ticks_usec() - stage_start\n\t\tcosts.updates += 1\n\t\tif deduction.is_empty():')
+s=s.replace('\tvar count := 0','\tvar count_start := Time.get_ticks_usec()\n\tvar count := 0').replace('\treturn count\n','\tcosts.count += Time.get_ticks_usec() - count_start\n\treturn count\n')
+p.write_text(s)
+s=p.read_text()
+s=s.replace('"updates":0','"updates":0,"adjacent":0,"subset":0,"global":0')
+a=s.index('static func _apply_rules')
+b=s.index('static func _as_set',a)
+part=s[a:b].replace('\n\tfor constraint:', '\n\tvar rule_start := Time.get_ticks_usec()\n\tfor constraint:',1)
+for name in ['ZERO','FULL']:
+ part=part.replace('return {"rule": _RULE_ADJACENT_'+name, 'costs.adjacent += Time.get_ticks_usec() - rule_start\n\t\t\treturn {"rule": _RULE_ADJACENT_'+name)
+part=part.replace('\tvar cell_sets: Dictionary', '\tcosts.adjacent += Time.get_ticks_usec() - rule_start\n\trule_start = Time.get_ticks_usec()\n\tvar cell_sets: Dictionary').replace('return {"rule": _RULE_SUBSET_DIFFERENCE','costs.subset += Time.get_ticks_usec() - rule_start\n\t\t\t\treturn {"rule": _RULE_SUBSET_DIFFERENCE')
+part=part.replace('\tvar remaining_mines:', '\tcosts.subset += Time.get_ticks_usec() - rule_start\n\trule_start = Time.get_ticks_usec()\n\tvar remaining_mines:').replace('return {"rule": _RULE_GLOBAL_REMAINING','costs.global += Time.get_ticks_usec() - rule_start\n\t\t\treturn {"rule": _RULE_GLOBAL_REMAINING').replace('\treturn {}','\tcosts.global += Time.get_ticks_usec() - rule_start\n\treturn {}')
+p.write_text(s[:a]+part+s[b:])

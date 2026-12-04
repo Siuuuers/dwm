@@ -1,0 +1,13 @@
+diff --git a/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd b/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
+index 1e8a66e..40afabd 100644
+--- a/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
++++ b/scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd
+@@ -93,7 +93,7 @@ static func _refresh_constraints(changed_cells: Array, revealed: Dictionary, ded
+ 		if revealed.has(cell):
+ 			affected[cell] = true
+ 		for neighbor: int in _SCHEMA.neighbors(cell, width, height):
+-			if revealed.has(neighbor):
++			if clues.has(neighbor):
+ 				affected[neighbor] = true
+ 
+ 	for idx: int in affected:

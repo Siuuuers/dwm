@@ -1,0 +1,7 @@
+platform,difficulty,base_ms,parent_ms,draft_ms,base_over_draft,parent_over_draft
+Linux,beginner,54.05,15.137,10.309,5.243,1.468
+Linux,intermediate,1088.126,92.255,68.916,15.789,1.339
+Linux,expert,12680.194,952.372,799.665,15.857,1.191
+Windows,beginner,34.175,9.379,8.09,4.225,1.159
+Windows,intermediate,725.484,58.08,49.067,14.786,1.184
+Windows,expert,8644.023,610.071,521.398,16.579,1.17

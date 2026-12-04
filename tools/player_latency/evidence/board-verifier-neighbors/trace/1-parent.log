@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+BOARD_COST beginner 0 {"adjacent":74,"count":247,"global":88,"order":181,"proof":620,"refresh":1845,"rules":289,"subset":51,"updates":36}
+BOARD_TIME beginner 0 4523 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":64,"capability_ids":["first_cell_safe"],"case_id":"search:beginner:default:000","difficulty_id":"beginner","first_cell_zero":false,"forced_cell":0,"nonce_ordinal":0,"search_operations":512,"slices":1}}
+BOARD_COST beginner 1 {"adjacent":63,"count":228,"global":105,"order":186,"proof":606,"refresh":1539,"rules":302,"subset":66,"updates":33}
+BOARD_TIME beginner 1 3797 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":64,"capability_ids":["first_cell_safe"],"case_id":"search:beginner:default:001","difficulty_id":"beginner","first_cell_zero":false,"forced_cell":1,"nonce_ordinal":1,"search_operations":448,"slices":1}}
+BOARD_COST beginner 2 {"adjacent":185,"count":345,"global":9,"order":304,"proof":749,"refresh":2591,"rules":401,"subset":109,"updates":55}
+BOARD_TIME beginner 2 5014 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":64,"capability_ids":["first_cell_safe"],"case_id":"search:beginner:default:002","difficulty_id":"beginner","first_cell_zero":false,"forced_cell":2,"nonce_ordinal":2,"search_operations":128,"slices":1}}
+BOARD_COST intermediate 0 {"adjacent":848,"count":2459,"global":195,"order":3674,"proof":2982,"refresh":9377,"rules":1564,"subset":172,"updates":140}
+BOARD_TIME intermediate 0 22233 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":256,"capability_ids":["first_cell_safe"],"case_id":"search:intermediate:default:000","difficulty_id":"intermediate","first_cell_zero":false,"forced_cell":0,"nonce_ordinal":0,"search_operations":1280,"slices":2}}
+BOARD_COST intermediate 1 {"adjacent":2051,"count":3558,"global":438,"order":7775,"proof":2691,"refresh":22510,"rules":3738,"subset":306,"updates":368}
+BOARD_TIME intermediate 1 44851 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":256,"capability_ids":["first_cell_safe"],"case_id":"search:intermediate:default:001","difficulty_id":"intermediate","first_cell_zero":false,"forced_cell":1,"nonce_ordinal":1,"search_operations":1792,"slices":2}}
+BOARD_COST intermediate 2 {"adjacent":1398,"count":2331,"global":188,"order":5492,"proof":2779,"refresh":14355,"rules":2074,"subset":73,"updates":239}
+BOARD_TIME intermediate 2 29879 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":256,"capability_ids":["first_cell_safe"],"case_id":"search:intermediate:default:002","difficulty_id":"intermediate","first_cell_zero":false,"forced_cell":2,"nonce_ordinal":2,"search_operations":1024,"slices":1}}
+BOARD_COST expert 0 {"adjacent":16752,"count":26243,"global":5220,"order":112468,"proof":11053,"refresh":167056,"rules":40740,"subset":11538,"updates":2086}
+BOARD_TIME expert 0 407753 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":484,"capability_ids":["first_cell_safe"],"case_id":"search:expert:default:000","difficulty_id":"expert","first_cell_zero":false,"forced_cell":0,"nonce_ordinal":0,"search_operations":20328,"slices":21}}
+BOARD_COST expert 1 {"adjacent":8341,"count":12210,"global":6519,"order":27235,"proof":5869,"refresh":82259,"rules":31538,"subset":13261,"updates":1301}
+BOARD_TIME expert 1 200175 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":484,"capability_ids":["first_cell_safe"],"case_id":"search:expert:default:001","difficulty_id":"expert","first_cell_zero":false,"forced_cell":1,"nonce_ordinal":1,"search_operations":25652,"slices":27}}
+BOARD_COST expert 2 {"adjacent":24656,"count":27053,"global":11363,"order":83977,"proof":5538,"refresh":211443,"rules":72984,"subset":28471,"updates":3780}
+BOARD_TIME expert 2 480778 {"code":"ok","ok":true,"receipt":{},"value":{"candidate_operations":484,"capability_ids":["first_cell_safe"],"case_id":"search:expert:default:002","difficulty_id":"expert","first_cell_zero":false,"forced_cell":2,"nonce_ordinal":2,"search_operations":60016,"slices":62}}

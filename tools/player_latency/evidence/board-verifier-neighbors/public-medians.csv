@@ -1,0 +1,7 @@
+difficulty,mode,base_ms,parent_ms,draft_ms,base_over_draft,parent_over_draft
+beginner,ordinary,0.45,0.335,0.385,1.166,0.868
+beginner,debug,14.081,4.313,3.924,3.588,1.099
+intermediate,ordinary,0.729,0.665,0.653,1.116,1.018
+intermediate,debug,193.12,17.487,16.748,11.531,1.044
+expert,ordinary,1.629,1.6,1.47,1.108,1.089
+expert,debug,1288.22,107.511,94.061,13.696,1.143
