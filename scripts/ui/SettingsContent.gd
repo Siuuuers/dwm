@@ -691,17 +691,20 @@ func _present_profile_write_uncertainty() -> void:
 
 
 func select_category(category: String) -> void:
+	var bench_start:=Time.get_ticks_usec()
 	if not _sheets.has(category):
 		return
 	if category != _selected and _controller != null:
 		_confirmation_generation += 1
 		_reset_consent.clear()
 		_controller.depart()
+	var bench_depart:=Time.get_ticks_usec()
 	_selected = category
 	for id: String in _sheets:
 		_sheets[id].visible = id == category
 		_rails[id].set_pressed_no_signal(id == category)
 		PRESENTATION.apply_category_label(_rails[id], id == category)
+	var bench_rail:=Time.get_ticks_usec()
 	$Heading/CategoryHeading.text = text("settings.category." + category)
 	$Footer.visible = category == "accessibility"
 	$Footer/ControlSample.visible = category == "accessibility"
@@ -709,6 +712,8 @@ func select_category(category: String) -> void:
 	sheet_scroll.scroll_vertical = 0
 	queue_redraw()
 	_selected_extension.queue_redraw()
+
+	print("SELECT_PARTS ",JSON.stringify([category,bench_depart-bench_start,bench_rail-bench_depart,Time.get_ticks_usec()-bench_rail]))
 
 
 func _draw_selected_extension() -> void:
