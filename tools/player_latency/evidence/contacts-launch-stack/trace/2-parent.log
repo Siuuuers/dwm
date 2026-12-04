@@ -1,0 +1,57 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.t9jYMfD4Lg/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/manual/probe_contacts_len65.gd
+[0m* test_contacts_mounted
+CONTACT_PHASE first_open _apply_typography 111154
+CONTACT_PHASE first_open _ready 111661
+CONTACT_PHASE first_open get_projection 4171
+CONTACT_PHASE first_open _apply_typography 139961
+CONTACT_PHASE first_open _present 140132
+CONTACT_PHASE first_open get_projection 4281
+CONTACT_PHASE first_open _apply_typography 272
+CONTACT_PHASE first_open _present 434
+PANEL_TIME first_open 341676 375448
+CONTACT_IMAGE open 7c46fe3e487889c4d1d3bff9173981234c5eaed291333787efd6075965fef52f [P: (352, 8), S: (920, 642)] Priscilla
+CONTACT_PHASE first_read _apply_typography 466
+CONTACT_PHASE first_read _present 21996
+PANEL_TIME first_read 194302 219781
+CONTACT_IMAGE read aa38e5e5cf2d4477c954e9dbc89049bb8a2d685cd0ee90bf7b41435425710124 [P: (352, 8), S: (920, 642)] Lavinia
+CONTACT_PHASE reply get_projection 4200
+CONTACT_PHASE reply _apply_typography 381
+CONTACT_PHASE reply _present 24315
+CONTACT_PHASE reply get_projection 17702
+CONTACT_PHASE reply get_projection 4044
+CONTACT_PHASE reply _apply_typography 364
+CONTACT_PHASE reply _present 24779
+PANEL_TIME reply 41065 297126
+REPLY_PHASE 46884 297228 1
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts             175
+Time              7.386s
+
+
+[32m---- All tests passed! ----
+[0m

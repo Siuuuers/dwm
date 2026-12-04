@@ -1,0 +1,102 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.b4kY3oDDu4/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_contacts_ordinary_reply_ui.gd
+[0m* test_selected_outgoing_draw_commits_once_and_save_failure_keeps_exact_choice_for_retry
+ORDINARY_REPLY_FAILURE: {"code":"write_failed","phase":"commit"}
+[33m    24 Orphans[0m
+[33m        * [@Control@78:<Control#200152188988>]
+        * [@Label@58:<Label#199330105742>]
+        * [@ScrollContainer@61:<ScrollContainer#199363660177>] + 16[0m
+* test_changing_thread_or_hiding_cancels_only_the_unsaved_choice_and_stale_draw_does_not_send
+[33m    52 Orphans[0m
+[33m        * [@Control@144:<Control#205420234792>]
+        * [@ScrollContainer@142:<ScrollContainer#205185353779>] + 1
+        * [@Label@139:<Label#205151799349>]
+        * [@Label@162:<Label#207030847825>]
+        * [@ScrollContainer@165:<ScrollContainer#207064402259>] + 12
+        * [@Control@172:<Control#207483832687>]
+        * [@ScrollContainer@148:<ScrollContainer#206225541566>] + 15
+        * [@Label@145:<Label#206191987161>]
+        * [@Control@155:<Control#206644971995>][0m
+* test_locale_refresh_keeps_the_frozen_line_and_does_not_treat_choice_buttons_as_history
+* test_outgoing_text_is_not_covered_by_a_container_stretched_decoration
+* test_prepare_failure_remains_diagnosable_after_successful_thread_refresh
+ORDINARY_REPLY_FAILURE: {"code":"ordinary_registry_unavailable","phase":"prepare"}
+[33m    23 Orphans[0m
+[33m        * [@Label@321:<Label#220620392471>]
+        * [@Control@331:<Control#221073377888>]
+        * [@ScrollContainer@324:<ScrollContainer#220653947490>] + 15[0m
+[33m23 orphans[0m
+[1m5/5 passed.
+[0m[4m
+
+res://tests/integration/test_contacts_run_presentation.gd
+[0m* test_captured_palette_and_day_reach_contacts_without_following_next_run_preference
+* test_live_accessibility_recolours_existing_transcript_without_owner_or_focus_mutation
+* test_installed_reply_focus_uses_paper_ink_while_header_stays_bone
+* test_colour_change_preserves_pending_retry_failure_and_exact_command
+ORDINARY_REPLY_FAILURE: {"code":"write_failed","phase":"commit"}
+* test_colour_change_during_awaited_ack_does_not_recreate_or_cancel_pending_reply
+* test_invalid_palette_or_day_cannot_replace_mounted_contacts_presentation
+* test_desktop_rejects_invalid_or_foreign_day_before_binding_contacts_owners
+* test_font_style_switch_reflows_retained_thread_without_opening_or_replying_again
+* test_thread_reflow_uses_locale_fonts_and_preserves_supplied_faces
+[33m    234 Orphans[0m
+[33m        * [@Control@2080:<Control#628390627581>]
+        * [@ScrollContainer@2048:<ScrollContainer#626427693384>] + 7
+        * [@Control@1900:<Control#610355120471>]
+        * [@Control@2038:<Control#626008263105>]
+        * [@Label@2045:<Label#626394139091>]
+        * [@Control@2068:<Control#627702762028>]
+        * [@ScrollContainer@2072:<ScrollContainer#627803425326>] + 7
+        * [@Label@2069:<Label#627769870895>]
+        * [@Control@2056:<Control#627014896260>]
+        * [@Label@2057:<Label#627082005125>]
+        * [@ScrollContainer@2060:<ScrollContainer#627115559561>] + 7
+        * [@ScrollContainer@1892:<ScrollContainer#609734363828>] + 7
+        * [@ScrollContainer@1928:<ScrollContainer#611898624699>] + 7
+        * [@Label@1925:<Label#611865070326>]
+        * [@Control@1924:<Control#611797961542>]
+        * [@ScrollContainer@1916:<ScrollContainer#611177204577>] + 7
+        * [@Label@1913:<Label#611143650146>]
+        * [@Control@1912:<Control#611076541284>]
+        * [@ScrollContainer@1904:<ScrollContainer#610455784333>] + 7
+        * [@Control@1936:<Control#612519381909>]
+        * [@Label@1901:<Label#610422229941>]
+        * [@Label@1937:<Label#622250167277>]
+        * [@Label@1889:<Label#609700809710>]
+        * [@ScrollContainer@1940:<ScrollContainer#622283721712>] + 106
+        * [@Label@2081:<Label#628457737233>]
+        * [@ScrollContainer@2084:<ScrollContainer#628491291692>] + 7
+        * [@Control@2092:<Control#628944276547>][0m
+[33m234 orphans[0m
+[1m9/9 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               2
+Tests                14
+Passing Tests        14
+Asserts             404
+Time              5.636s
+
+
+[32m---- All tests passed! ----
+[0m

@@ -1,0 +1,57 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/tmp/tmp.R3Q3SlSnVY/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/manual/probe_contacts_len65.gd
+[0m* test_contacts_mounted
+CONTACT_PHASE first_open _apply_typography 135708
+CONTACT_PHASE first_open _ready 135995
+CONTACT_PHASE first_open get_projection 30189
+CONTACT_PHASE first_open _apply_typography 98596
+CONTACT_PHASE first_open _present 98773
+CONTACT_PHASE first_open get_projection 30760
+CONTACT_PHASE first_open _apply_typography 397
+CONTACT_PHASE first_open _present 528
+PANEL_TIME first_open 369969 396315
+CONTACT_IMAGE open 7c46fe3e487889c4d1d3bff9173981234c5eaed291333787efd6075965fef52f [P: (352, 8), S: (920, 642)] Priscilla
+CONTACT_PHASE first_read _apply_typography 324
+CONTACT_PHASE first_read _present 21143
+PANEL_TIME first_read 540246 563107
+CONTACT_IMAGE read aa38e5e5cf2d4477c954e9dbc89049bb8a2d685cd0ee90bf7b41435425710124 [P: (352, 8), S: (920, 642)] Lavinia
+CONTACT_PHASE reply get_projection 27408
+CONTACT_PHASE reply _apply_typography 319
+CONTACT_PHASE reply _present 48587
+CONTACT_PHASE reply get_projection 28819
+CONTACT_PHASE reply get_projection 34499
+CONTACT_PHASE reply _apply_typography 369
+CONTACT_PHASE reply _present 32048
+PANEL_TIME reply 148975 803295
+REPLY_PHASE 157241 803384 1
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts             175
+Time              15.679s
+
+
+[32m---- All tests passed! ----
+[0m
