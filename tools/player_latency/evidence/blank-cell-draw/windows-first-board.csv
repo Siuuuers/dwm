@@ -1,0 +1,11 @@
+revision,endpoint,processes,median_ms,min_ms,max_ms
+base,script_load,4,106.882,104.807,110.057
+base,construction,4,1.359,1.272,1.671
+base,presentation,4,101.463,99.652,107.972
+base,until_draw,4,142.197,139.71,157.18
+base,first_board,4,352.419,345.653,375.632
+draft,script_load,4,107.68,105.759,108.633
+draft,construction,4,1.368,1.334,1.547
+draft,presentation,4,101.49,100.55,103.408
+draft,until_draw,4,142.3,139.314,166.721
+draft,first_board,4,351.411,350.626,379.494

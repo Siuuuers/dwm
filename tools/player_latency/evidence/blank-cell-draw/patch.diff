@@ -1,0 +1,14 @@
+diff --git a/scripts/ui/minesweeper/MinesweeperCell.gd b/scripts/ui/minesweeper/MinesweeperCell.gd
+index 38a556a..2f4357d 100644
+--- a/scripts/ui/minesweeper/MinesweeperCell.gd
++++ b/scripts/ui/minesweeper/MinesweeperCell.gd
+@@ -131,7 +131,8 @@ func _draw() -> void:
+ 	var stroke := maxf(2.0,1.0/maxf(0.001,minf(rendered_scale.x,rendered_scale.y)))
+ 	draw_rect(Rect2(Vector2.ONE*stroke/2.0,size-Vector2.ONE*stroke),structure,false,stroke)
+ 	if covered: draw_rect(Rect2(2,size.y-4,size.x-4,2),_role(&"habitat"))
+-	_draw_public_mark(covered)
++	if public_cell.mark != "none" or public_cell.number > 0:
++		_draw_public_mark(covered)
+ 	if public_cell.bracketed: _draw_brackets(_aperture(),_role(&"dark_mark"))
+ 	if pressed: draw_rect(Rect2(size.x-4,4,2,size.y-8),structure)
+ 	elif hovered: draw_rect(Rect2(2,4,2,size.y-8),structure)
