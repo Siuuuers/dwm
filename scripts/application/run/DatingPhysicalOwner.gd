@@ -15,6 +15,7 @@ var _issuer: Object
 var _game_state: Object
 var _generation: Object
 var _record: Dictionary = {}
+var _validated_frozen_record: Dictionary = {}
 var _admitted_command: Dictionary = {}
 var _attempt_gate: Object
 var _first_cell_index := -1
@@ -273,9 +274,24 @@ func _revision() -> int:
 	return int(_record.board.revision) if _record.get("board") is Dictionary else _record.envelope.shell.actions.size()
 
 func _valid_record(value: Dictionary, command: Dictionary) -> bool:
-	return value.get("schema_version") == 4 and ATTEMPTS.validate_record(value) and (command.is_empty() or (
-		value.context == command.get("context") and value.completion_transaction_id == command.get("completion_transaction_id")
-		and value.command_sha256 == command.get("command_sha256")))
+	if value.get("schema_version") != 4: return false
+	if not is_same(value, _validated_frozen_record):
+		if not ATTEMPTS.validate_record(value): return false
+		if _containers_are_read_only(value): _validated_frozen_record = value
+	return command.is_empty() or (value.context == command.get("context")
+		and value.completion_transaction_id == command.get("completion_transaction_id")
+		and value.command_sha256 == command.get("command_sha256"))
+
+func _containers_are_read_only(value: Variant) -> bool:
+	if value is Dictionary:
+		if not value.is_read_only(): return false
+		for key: String in value:
+			if not _containers_are_read_only(value[key]): return false
+	elif value is Array:
+		if not value.is_read_only(): return false
+		for child: Variant in value:
+			if not _containers_are_read_only(child): return false
+	return true
 
 func _token(completion_id: String, command_hash: String) -> String:
 	var hashed: Dictionary=CANONICAL.canonical_sha256(completion_id+"|"+command_hash)

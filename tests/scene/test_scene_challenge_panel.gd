@@ -250,3 +250,21 @@ func test_shared_toolbar_fits_localized_large_type_and_reconfiguration() -> void
 			for child: Control in _panel.toolbar.get_children():
 				assert_true(_panel.get_global_rect().encloses(child.get_global_rect()), locale + str(percent) + child.name)
 			assert_true(_panel.toolbar.get_global_rect().encloses(_panel.worksheet.zoom_controls[1].get_global_rect()))
+
+func test_record_validation_rechecks_command_and_mutable_children() -> void:
+	_panel.worksheet.cell_action_requested.emit(&"reveal", 323, 0)
+	var owner: RefCounted = _fixture.owner
+	var record: Dictionary = owner._record
+	assert_true(record.is_read_only())
+	assert_true(owner._valid_record(record, _fixture.command))
+	var other_command: Dictionary = _fixture.command.duplicate(true)
+	other_command.command_sha256 = "0".repeat(64)
+	assert_false(owner._valid_record(record, other_command))
+	var shallow: Dictionary = record.duplicate(true)
+	var indices: Array = shallow.board.mine_indices
+	shallow.board.make_read_only()
+	shallow.make_read_only()
+	assert_true(owner._valid_record(shallow, _fixture.command))
+	indices.append(-1)
+	assert_false(owner._valid_record(shallow, _fixture.command))
+	assert_true(owner._valid_record(record, _fixture.command))
