@@ -1,0 +1,13 @@
+base flag median microseconds, request shape / ledger lookup / receipt verify / state read and checks / reducer / build input / apply; nested prepare / commit
+[12, 117, 40, 6, 178, 4, 756, 490, 264]
+Snapshot validation at prepare / commit (separate observation) [216.5, 160.0]
+base unflag median microseconds, request shape / ledger lookup / receipt verify / state read and checks / reducer / build input / apply; nested prepare / commit
+[12, 146, 38, 6, 178, 4, 728, 484, 244]
+Snapshot validation at prepare / commit (separate observation) [227.0, 167.0]
+trial flag median microseconds, request shape / ledger lookup / receipt verify / state read and checks / reducer / build input / apply; nested prepare / commit
+[11, 94, 38, 6, 175, 3, 737, 511, 225]
+Snapshot validation at prepare / commit (separate observation) [239.5, 168.0]
+trial unflag median microseconds, request shape / ledger lookup / receipt verify / state read and checks / reducer / build input / apply; nested prepare / commit
+[10, 94, 36, 6, 174, 4, 713, 475, 226]
+Snapshot validation at prepare / commit (separate observation) [238.5, 165.5]
+Two equal inputs to the scene snapshot validator on each of 48 commands across 4 launches. Equality was checked on entry against a deep copy of the first snapshot and excluded from validation timings.

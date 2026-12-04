@@ -1,0 +1,5 @@
+# Flag command state changes
+
+The owner/trials.sh runs the saved click sequence on Linux with timing around the real flag command. The validation/trials.sh runs repeat the route with extra diagnostics inside the live desktop state owner. The two validation calls are compared on entry using a deep copy of the first input. The duration recorded for each validator excludes copying and equality checking. Those extra diagnostics affect surrounding times. Use owner/ for the overall timing and validation/ only for the validator's own time and input equivalence.
+
+All runs compared the command, revision, marked cell, accessible name, mine estimate, focus, board digest, return caption and original slot bytes to their respective uninstrumented runs. The observations cover synchronous flag and unflag transactions in this saved-board route. Separately prepared commands and restore paths have their own validation requirements. This measurement adds no changes to state validation. Use python3 owner-report.py to verify the logs and generate owner-summary.txt.
