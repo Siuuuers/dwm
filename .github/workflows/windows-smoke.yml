@@ -62,3 +62,9 @@ jobs:
       - name: Measure input handling and drawn title
         shell: pwsh
         run: ./tests/manual/startup-overlap-${{ matrix.mode }}.ps1
+      - name: Compare packaged scripts
+        if: matrix.mode == 'engine'
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'matched-player'
+          python tests/manual/audit-script-format.py "$work/base/DWM.pck" "$work/tokens/DWM.pck" "$work/text/DWM.pck"
