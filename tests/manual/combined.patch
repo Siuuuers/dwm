@@ -1,0 +1,336 @@
+diff --git a/scripts/ui/SettingsContent.gd b/scripts/ui/SettingsContent.gd
+index 2db8af5..ff5a245 100644
+--- a/scripts/ui/SettingsContent.gd
++++ b/scripts/ui/SettingsContent.gd
+@@ -551,18 +551,35 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
+ 		PRESENTATION.apply_scroll(sheet_scroll, true)
+ 		for category: String in _rails:
+ 			PRESENTATION.apply_category(_rails[category], category == _selected)
++	for control: Control in controls.values() + test_buttons.values() + _reset_buttons.values():
++		control.queue_redraw()
++		if control is CheckBox:
++			control.text = text("settings.value.on" if control.button_pressed else "settings.value.off")
++	for button: Button in _rails.values():
++		var label := button.get_child(0) as Label
++		var advance := theme.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
++		var inset := 4.0 if advance > 172.0 and advance <= 184.0 else 10.0
++		label.offset_left = inset
++		label.offset_right = -inset
++		var breaks := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
++		var text_height := theme.default_font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, 192.0 - inset * 2.0, font_size, -1, breaks).y
++		button.custom_minimum_size.y = maxf(64.0 if large_targets else 52.0, text_height + 16.0)
++
++	queue_redraw()
++	_selected_extension.queue_redraw()
++
++	if not theme_changed and _presentation_large_targets == large_targets:
++		if _controls_sheet != null: _controls_sheet.refresh()
++		return
+ 	$Heading/CategoryHeading.add_theme_font_size_override("font_size", font_size)
+-	if theme_changed or _presentation_large_targets != large_targets:
+-		_presentation_large_targets = large_targets
+-		var dialog_theme := PRESENTATION.confirmation_theme(theme, font_size, large_targets)
+-		if _controls_sheet != null:
+-			_controls_sheet.set_presentation(theme, dialog_theme, font_size, large_targets)
+-		for dialog: ConfirmationDialog in confirmations.values():
+-			dialog.set_presentation(dialog_theme, font_size)
+-			for button: Button in [dialog.get_ok_button(), dialog.get_cancel_button()]:
+-				button.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
+-	elif _controls_sheet != null:
+-		_controls_sheet.refresh()
++	_presentation_large_targets = large_targets
++	var dialog_theme := PRESENTATION.confirmation_theme(theme, font_size, large_targets)
++	if _controls_sheet != null:
++		_controls_sheet.set_presentation(theme, dialog_theme, font_size, large_targets)
++	for dialog: ConfirmationDialog in confirmations.values():
++		dialog.set_presentation(dialog_theme, font_size)
++		for button: Button in [dialog.get_ok_button(), dialog.get_cancel_button()]:
++			button.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
+ 	var sample_copy: Array = PRESENTATION.SAMPLE_COPY.get(locale, PRESENTATION.SAMPLE_COPY.en)
+ 	for index: int in range(_sample_labels.size()):
+ 		_sample_labels[index].text = sample_copy[index]
+@@ -573,27 +590,12 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
+ 	for control: Control in controls.values() + test_buttons.values() + _reset_buttons.values():
+ 		control.add_theme_font_size_override("font_size", font_size)
+ 		control.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
+-		control.queue_redraw()
+ 	for path: StringName in controls:
+ 		var control: Control = controls[path]
+ 		if control is OptionButton:
+ 			control.get_popup().theme = theme
+-		if control is CheckBox:
+-			control.text = text("settings.value.on" if control.button_pressed else "settings.value.off")
+ 		if theme_changed and control is HSlider:
+ 			PRESENTATION.apply_volume_value(statuses[path], bool(statuses[path].get_meta("settings_volume_preview", false)))
+-	for button: Button in _rails.values():
+-		var label := button.get_child(0) as Label
+-		var advance := theme.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+-		var inset := 4.0 if advance > 172.0 and advance <= 184.0 else 10.0
+-		label.offset_left = inset
+-		label.offset_right = -inset
+-		var breaks := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+-		var text_height := theme.default_font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, 192.0 - inset * 2.0, font_size, -1, breaks).y
+-		button.custom_minimum_size.y = maxf(64.0 if large_targets else 52.0, text_height + 16.0)
+-
+-	queue_redraw()
+-	_selected_extension.queue_redraw()
+ 
+ 
+ func set_volume_value_presentation(path: StringName, value: float, preview: bool, reason: String = "") -> void:
+diff --git a/scripts/ui/SettingsControlsSheet.gd b/scripts/ui/SettingsControlsSheet.gd
+index f5cad9c..0cc87ea 100644
+--- a/scripts/ui/SettingsControlsSheet.gd
++++ b/scripts/ui/SettingsControlsSheet.gd
+@@ -223,6 +223,10 @@ func button_for(action: String, slot: String) -> Button:
+ 
+ 
+ func refresh() -> void:
++	_refresh(false)
++
++
++func _refresh(presentation_changed: bool) -> void:
+ 	if _status == null:
+ 		return
+ 	var result: Dictionary = _profile.get_controls_binding_snapshot() if _profile != null and _profile.has_method("get_controls_binding_snapshot") else {"ok": false}
+@@ -240,11 +244,9 @@ func refresh() -> void:
+ 		for slot: String in ["keyboard", "controller"]:
+ 			var button := button_for(action, slot)
+ 			var binding: Dictionary = bindings.get(action, {}).get(slot, {})
+-			button.text = _binding_label(binding)
+-			button.get_node("BindingCaption").text = button.text
++			_style_button(button, _binding_label(binding), 216, presentation_changed)
+ 			button.accessibility_name = "%s, %s, %s" % [action_label, _text("settings.controls." + slot), button.text]
+ 			button.disabled = unavailable or (pending and not is_reviewing_import())
+-			_style_button(button)
+ 	for label: Label in _slot_labels:
+ 		label.text = _text("settings.controls." + String(label.get_meta("controls_slot")))
+ 	_status.text = _text("settings.controls.review_draft") if is_reviewing_import() else (_text("settings.controls.pending_import") if pending else (_text("settings.status.unavailable") if unavailable else ""))
+@@ -259,10 +261,8 @@ func refresh() -> void:
+ 	var keys := ["settings.controls.review_import", "settings.controls.original_bindings", "settings.controls.review_apply", "settings.cancel"]
+ 	for index: int in range(_review_buttons.size()):
+ 		var button := _review_buttons[index]
+-		button.text = _text(keys[index])
+-		button.get_node("BindingCaption").text = button.text
++		_style_button(button, _text(keys[index]), 456, presentation_changed)
+ 		button.accessibility_name = button.text
+-		_style_button(button, 456)
+ 	review_button.visible = pending and not is_reviewing_import()
+ 	original_button.visible = pending
+ 	apply_review_button.visible = is_reviewing_import()
+@@ -295,13 +295,17 @@ func set_presentation(source_theme: Theme, dialog_theme: Theme, font_size: int,
+ 	PRESENTATION.apply_scroll(_conflict_scroll, true)
+ 	for scroll: ScrollContainer in _review_scrolls:
+ 		PRESENTATION.apply_scroll(scroll, true)
+-	refresh()
++	_refresh(true)
+ 
+ 
+-func _style_button(button: Button, text_width: int = 216) -> void:
++func _style_button(button: Button, value: String, text_width: int, presentation_changed: bool) -> void:
++	if not presentation_changed and button.text == value:
++		return
++	button.text = value
+ 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
+ 		button.add_theme_color_override(state, Color.TRANSPARENT)
+ 	var caption: Label = button.get_node("BindingCaption")
++	caption.text = value
+ 	caption.add_theme_color_override("font_color", PRESENTATION.color_for(button, &"paper_ink"))
+ 	caption.add_theme_font_size_override("font_size", _font_size)
+ 	var height := theme.default_font.get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, text_width, _font_size).y
+diff --git a/assets/ui/contacts/fonts/source-han-sans-hc-regular.otf.import b/assets/ui/contacts/fonts/source-han-sans-hc-regular.otf.import
+index 70ba25d..8ef938b 100644
+--- a/assets/ui/contacts/fonts/source-han-sans-hc-regular.otf.import
++++ b/assets/ui/contacts/fonts/source-han-sans-hc-regular.otf.import
+@@ -29,7 +29,7 @@ oversampling=0.0
+ Fallbacks=null
+ fallbacks=[]
+ Compress=null
+-compress=true
++compress=false
+ preload=[]
+ language_support={}
+ script_support={}
+diff --git a/assets/ui/contacts/fonts/source-han-sans-jp-regular.otf.import b/assets/ui/contacts/fonts/source-han-sans-jp-regular.otf.import
+index 2c02871..de03e89 100644
+--- a/assets/ui/contacts/fonts/source-han-sans-jp-regular.otf.import
++++ b/assets/ui/contacts/fonts/source-han-sans-jp-regular.otf.import
+@@ -29,7 +29,7 @@ oversampling=0.0
+ Fallbacks=null
+ fallbacks=[]
+ Compress=null
+-compress=true
++compress=false
+ preload=[]
+ language_support={}
+ script_support={}
+diff --git a/assets/ui/contacts/fonts/source-han-sans-kr-regular.otf.import b/assets/ui/contacts/fonts/source-han-sans-kr-regular.otf.import
+index a60f9c9..3fd87bd 100644
+--- a/assets/ui/contacts/fonts/source-han-sans-kr-regular.otf.import
++++ b/assets/ui/contacts/fonts/source-han-sans-kr-regular.otf.import
+@@ -29,7 +29,7 @@ oversampling=0.0
+ Fallbacks=null
+ fallbacks=[]
+ Compress=null
+-compress=true
++compress=false
+ preload=[]
+ language_support={}
+ script_support={}
+diff --git a/assets/ui/contacts/fonts/source-han-sans-sc-regular.otf.import b/assets/ui/contacts/fonts/source-han-sans-sc-regular.otf.import
+index efc5163..e2d7a8e 100644
+--- a/assets/ui/contacts/fonts/source-han-sans-sc-regular.otf.import
++++ b/assets/ui/contacts/fonts/source-han-sans-sc-regular.otf.import
+@@ -29,7 +29,7 @@ oversampling=0.0
+ Fallbacks=null
+ fallbacks=[]
+ Compress=null
+-compress=true
++compress=false
+ preload=[]
+ language_support={}
+ script_support={}
+diff --git a/scripts/profile/ProfileFile.gd b/scripts/profile/ProfileFile.gd
+index 6c31597..e5d94f1 100644
+--- a/scripts/profile/ProfileFile.gd
++++ b/scripts/profile/ProfileFile.gd
+@@ -4,6 +4,8 @@ const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
+ const DISK_VERSION := 13
+ const PROFILE_VERSION := 10
+ 
++static var _ascii_line_id := RegEx.create_from_string("\\A[A-Za-z0-9_.-]+\\z")
++
+ 
+ static func encode(profile: Dictionary) -> Dictionary:
+ 	if typeof(profile.get("schema_version")) != TYPE_INT or profile.schema_version != PROFILE_VERSION:
+@@ -101,9 +103,12 @@ static func decode(raw: Dictionary) -> Dictionary:
+ 		var beat_id: String = "beat." + line
+ 		var beat := {"owning_entry_id": owner, "line_id": line, "beat_id": beat_id,
+ 			"presentation_signature": {"content_revision": "1", "variant_id": beat_id}}
+-		var described := LEDGER.describe(beat)
+-		if not described.ok: return _invalid()
+-		ledger[described.value.witness_id] = beat
++		if _ascii_line_id.search(line) != null:
++			ledger[JSON.stringify(beat, "", true).sha256_text()] = beat
++		else:
++			var described := LEDGER.describe(beat)
++			if not described.ok: return _invalid()
++			ledger[described.value.witness_id] = beat
+ 	if next_listed != listed.size(): return _invalid()
+ 	var last_extra := ""
+ 	for row: Variant in packed.extra:
+diff --git a/tests/unit/test_profile_file.gd b/tests/unit/test_profile_file.gd
+index 9738dc0..4a2b178 100644
+--- a/tests/unit/test_profile_file.gd
++++ b/tests/unit/test_profile_file.gd
+@@ -41,6 +41,21 @@ func test_exact_witnesses_round_trip_in_canonical_order_independent_of_content_r
+ 	assert_true(SCHEMA.check(restored.value).ok)
+ 
+ 
++func test_standard_witness_reload_matches_canonical_ids_for_ascii_and_unusual_lines() -> void:
++	var logical := SCHEMA.make_defaults()
++	for line: String in ["line.Day-1.A_03", "line.retired.句", "line.old.a\"b", "line.old.a\\b"]:
++		var beat_id := "beat." + line
++		var beat := {"line_id": line, "beat_id": beat_id, "owning_entry_id": FILE._line_owner(line),
++			"presentation_signature": {"variant_id": beat_id, "content_revision": "1"}}
++		logical.visited_line_ids.append(line)
++		logical.witnessed_caption_variants[LEDGER.describe(beat).value.witness_id] = beat
++	var disk := FILE.encode(logical)
++	assert_true(disk.ok)
++	var reopened := FILE.decode(disk.value)
++	assert_true(reopened.ok)
++	assert_eq(reopened.value, logical)
++
++
+ func test_invalid_logical_key_is_never_replaced_by_derived_identity() -> void:
+ 	var profile := _profile([])
+ 	profile.witnessed_caption_variants["0".repeat(64)] = HISTORICAL
+diff --git a/autoload/ProfileManager.gd b/autoload/ProfileManager.gd
+index f0dcc11..5fa9670 100644
+--- a/autoload/ProfileManager.gd
++++ b/autoload/ProfileManager.gd
+@@ -33,7 +33,12 @@ const FONT_STYLE_PATH := &"preferences.accessibility.font_style"
+ const _AUDIO_MEMORY_SURFACES := [&"META_POST_ENDING_TITLE", &"META_BACKUP_LOAD", &"META_GALLERY_REPLAY"]
+ 
+ var _storage: RefCounted
+-var _profile: Dictionary = {}
++var _loaded_caption_witnesses: Variant = null
++var _profile: Dictionary = {}:
++	set(value):
++		if _loaded_caption_witnesses != null and not is_same(value.get("witnessed_caption_variants"), _loaded_caption_witnesses):
++			_loaded_caption_witnesses = null
++		_profile = value
+ var _profile_revision := 0
+ var _durable_revision := -1
+ var _reading_history_dirty := false
+@@ -78,8 +83,9 @@ func initialize(storage: RefCounted = null) -> Dictionary:
+ 	else:
+ 		_profile = reconciled["value"]
+ 	_profile_revision += 1
+-	if _profile.witnessed_caption_variants.is_empty() or (_profile_parsed_document.get("compact", false) \
+-			and is_same(_profile, _profile_parsed_document.expanded)):
++	if _profile_parsed_document.get("compact", false) and is_same(_profile, _profile_parsed_document.expanded):
++		_loaded_caption_witnesses = _profile.witnessed_caption_variants
++	if _profile.witnessed_caption_variants.is_empty() or _loaded_caption_witnesses != null:
+ 		_durable_revision = _profile_revision
+ 	_initialized = true
+ 	_notify_profile_restored()
+@@ -396,6 +402,7 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
+ 			library_changed = true
+ 		if not new_witness: continue
+ 		if _profile.witnessed_caption_variants.is_read_only():
++			_loaded_caption_witnesses = null
+ 			_profile.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
+ 		_profile.witnessed_caption_variants[witness_id] = _read_only(beat)
+ 		changes.append({"kind": &"caption_witness", "id": witness_id, "value": true})
+@@ -911,7 +918,8 @@ func _admit_profile_file(document: Dictionary) -> Dictionary:
+ func _check_candidate(candidate: Dictionary) -> Dictionary:
+ 	var same_ledger: bool = _profile_parsed_document.get("compact", false) and is_same(
+ 		candidate.get("witnessed_caption_variants"), _profile_parsed_document.expanded.witnessed_caption_variants)
+-	return SCHEMA._check(candidate, same_ledger)
++	return SCHEMA._check(candidate, same_ledger or (_loaded_caption_witnesses != null \
++			and is_same(candidate.get("witnessed_caption_variants"), _loaded_caption_witnesses)))
+ 
+ 
+ func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:
+diff --git a/tests/unit/test_profile_parse_reuse.gd b/tests/unit/test_profile_parse_reuse.gd
+index d934b09..511ad1c 100644
+--- a/tests/unit/test_profile_parse_reuse.gd
++++ b/tests/unit/test_profile_parse_reuse.gd
+@@ -125,3 +125,37 @@ func test_same_text_revalidates_changed_presentation_registry() -> void:
+ 		"syntax reuse must not retain prior schema admission")
+ 	SIGNATURE._entries[signature.entry_id] = row
+ 	assert_true(manager._profile_text_validator(text).ok)
++
++
++func test_loaded_caption_witnesses_survive_preference_writes_until_history_changes() -> void:
++	var fixture := preload("res://tests/support/DialogueLibraryFixture.gd")
++	var beat := fixture.beat()
++	var logical := SCHEMA.make_defaults()
++	logical.visited_line_ids.append(beat.line_id)
++	logical.witnessed_caption_variants[fixture.key(beat)] = beat
++	var disk := preload("res://scripts/profile/ProfileFile.gd").encode(logical)
++	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new(
++		"compact", preload("res://tests/support/FakeFileOps.gd").new({"compact/profile.json": _text(disk.value).to_utf8_buffer()}))
++	var manager: Node = autofree(MANAGER.new())
++	assert_true(manager.initialize(storage).ok)
++	var loaded: Dictionary = manager.get_profile_snapshot().witnessed_caption_variants
++	for volume: float in [0.25, 0.5, 0.75]:
++		assert_true(manager.set_preference(&"preferences.audio.music_volume", volume).ok)
++	assert_same(manager._loaded_caption_witnesses, loaded)
++	assert_not_same(manager._profile_parsed_document.expanded.witnessed_caption_variants, loaded)
++	var current: Dictionary = manager.get_profile_snapshot()
++	var missing_visit := current.merged({"visited_line_ids": []}, true)
++	assert_false(manager.commit_prepared_profile(missing_visit).ok)
++	var changed := current.duplicate(true)
++	changed.witnessed_caption_variants[fixture.key(beat)].beat_id = "changed"
++	assert_false(manager.commit_prepared_profile(changed).ok)
++	var additions: Array[Dictionary] = [fixture.beat("new")]
++	assert_true(manager.stage_caption_history(additions, "").ok)
++	assert_null(manager._loaded_caption_witnesses)
++	assert_true(manager.is_caption_variant_witnessed(fixture.beat("new")))
++	var reopened: Node = autofree(MANAGER.new())
++	assert_true(reopened.initialize(storage).ok)
++	assert_eq(reopened.get_profile_snapshot(), current)
++	assert_true(reopened.reset_visited_history().ok)
++	assert_null(reopened._loaded_caption_witnesses)
++	assert_true(reopened.get_profile_snapshot().witnessed_caption_variants.is_empty())
