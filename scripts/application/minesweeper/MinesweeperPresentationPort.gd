@@ -66,7 +66,11 @@ func pull(difficulty: String) -> Dictionary:
 	return _published_projection()
 
 
+var bench_dispatch:Array=[]
+var bench_read:Array=[]
+
 func dispatch(action: String, cell_index: int, expected_revision: int) -> Dictionary:
+	var clock0:=Time.get_ticks_usec()
 	_accepted_routine_context = {}
 	_accepted_routine_snapshot = {}
 	if _owner == null or _projection.is_empty():
@@ -99,9 +103,11 @@ func dispatch(action: String, cell_index: int, expected_revision: int) -> Dictio
 		if current_projection != _projection:
 			_adopt(current.value)
 			return _failure(&"stale_minesweeper_presentation", _projection)
+	var clock1:=Time.get_ticks_usec()
 	var issued: Dictionary = _mint_transaction()
 	if not issued.get("ok", false):
 		return _failure(&"minesweeper_command_refused")
+	var clock2:=Time.get_ticks_usec()
 	var issued_value: Dictionary = issued.get("value", {})
 	if not issued_value.has("token") or not issued_value.get("issuer_receipt") is Dictionary:
 		return _failure(&"minesweeper_command_refused")
@@ -124,15 +130,18 @@ func dispatch(action: String, cell_index: int, expected_revision: int) -> Dictio
 			result = _owner.call(&"set_flag", request)
 		"chord": result = _owner.call(&"chord", request)
 		_: return _failure(&"minesweeper_action_not_available")
+	var clock3:=Time.get_ticks_usec()
 	if not result.get("ok", false):
 		var after_refusal := _read_owner(_difficulty)
 		if after_refusal.ok: _adopt(after_refusal.value)
 		else: _clear()
 		return _failure(&"minesweeper_command_refused", _projection)
+	var clock4:=Time.get_ticks_usec()
 	var after_commit := _read_owner(_difficulty, routine_command)
 	if not after_commit.ok:
 		_clear()
 		return _failure(&"minesweeper_presentation_unavailable")
+	var clock5:=Time.get_ticks_usec()
 	_adopt(after_commit.value)
 	if routine_command and not bool(_projection.get("terminal", false)):
 		_accepted_routine_context = after_commit.value.routine_context
@@ -140,9 +149,12 @@ func dispatch(action: String, cell_index: int, expected_revision: int) -> Dictio
 	if _defers_settlement(after_commit.value):
 		_pending_settlement_view = after_commit.value
 		return {"ok": true, "code": &"minesweeper_settlement_pending", "value": _projection}
+	var clock6:=Time.get_ticks_usec()
 	var settled := _settle_terminal(after_commit.value)
 	if not settled.get("ok", false):
 		return _failure(&"minesweeper_settlement_refused", _projection)
+	var clock7:=Time.get_ticks_usec()
+	bench_dispatch=[clock1-clock0,clock2-clock1,clock3-clock2,clock4-clock3,clock5-clock4,clock6-clock5,clock7-clock6]
 	return _published_projection()
 
 
@@ -491,8 +503,10 @@ func has_current_active_board(difficulty: String = "") -> bool:
 
 
 func _read_owner(difficulty: String, include_routine_context: bool = false) -> Dictionary:
+	var clock0:=Time.get_ticks_usec()
 	var active_board_token: RefCounted = _owner.get_active_board_token() if _owner.has_method("get_active_board_token") else null
 	var state_result: Dictionary = _owner.call(&"read_state")
+	var clock1:=Time.get_ticks_usec()
 	if not state_result.get("ok", false) or not state_result.get("value") is Dictionary:
 		return {"ok": false}
 	var snapshot: Dictionary = state_result.value
@@ -516,10 +530,13 @@ func _read_owner(difficulty: String, include_routine_context: bool = false) -> D
 		eligible = bool(context.get("eligible", false))
 		identity = context.get("identity")
 		if eligible and not identity is Dictionary: return {"ok": false}
+	var clock2:=Time.get_ticks_usec()
 	var projected: Dictionary = QUERY.desktop(snapshot, difficulty, eligible)
 	if not projected.get("ok", false): return {"ok": false}
+	var clock3:=Time.get_ticks_usec()
 	var configuration := _read_configuration(snapshot, difficulty)
 	if not configuration.get("ok", false): return {"ok": false}
+	var clock4:=Time.get_ticks_usec()
 	var terminal_foresight: Variant = null
 	if projected.value.terminal:
 		terminal_foresight = PERFORMANCE.display_percent(snapshot.board.board)
@@ -528,7 +545,10 @@ func _read_owner(difficulty: String, include_routine_context: bool = false) -> D
 		var derived := _derive_routine_context(snapshot, difficulty, configuration.value)
 		if not derived.get("ok", false): return {"ok": false}
 		routine_context = derived.value
+	var clock5:=Time.get_ticks_usec()
 	if identity is Dictionary: identity.make_read_only()
+	var clock6:=Time.get_ticks_usec()
+	bench_read=[clock1-clock0,clock2-clock1,clock3-clock2,clock4-clock3,clock5-clock4,clock6-clock5]
 	return {"ok": true, "value": {
 		"difficulty": difficulty, "phase": str(snapshot.phase), "active_board_token": active_board_token,
 		"identity": identity,
