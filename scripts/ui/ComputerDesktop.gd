@@ -677,6 +677,8 @@ func open_app(app_id: StringName) -> Dictionary:
 				return _route_failure(code)
 		app.hide()
 		app_window_host.add_child(app)
+		if app_id == &"minesweeper":
+			app.prepare_desktop_footer_layout()
 		var configured: Dictionary
 		if _scene_navigation and app_id != &"settings":
 			var scene_prepared: Variant = _scene_app_prepare.call(app_id, app)
