@@ -1,0 +1,10 @@
+study,build,processes,objectdb_warnings,leaked_instances_reported
+verbose-parser,draft,4,0,
+verbose-parser,warmup,4,0,
+verbose-parser,parallel,4,3,Reference count: 0 / Reference count: 0 / Reference count: 0
+idle,base,10,0,
+idle,candidate,10,2,
+parallel,base,10,0,
+parallel,candidate,10,3,
+install,base,10,0,
+install,candidate,10,1,Reference count: 0

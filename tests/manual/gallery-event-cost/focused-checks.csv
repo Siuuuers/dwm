@@ -1,0 +1,15 @@
+build,suite,tests,positive_assertions
+queued,test_menu_gallery_host,8,125
+queued,test_gallery_empty_announcement,2,48
+queued,test_gallery_navigation,9,145
+queued,test_gallery_replay_owner,7,126
+queued,passage-create,1,49
+queued,passage-load,1,67
+queued,passage-replay,1,80
+staged,test_menu_gallery_host,8,125
+staged,test_gallery_empty_announcement,2,48
+staged,test_gallery_navigation,9,145
+staged,test_gallery_replay_owner,7,126
+staged,passage-create,1,49
+staged,passage-load,1,67
+staged,passage-replay,1,80

@@ -1,0 +1,7 @@
+source,build,logs,objectdb_warnings
+initial-active,86604a57,15,0
+initial-active,e73df750,15,1
+idle,86604a57,10,1
+idle,e73df750,10,2
+archive-duplicate,86604a57,10,0
+archive-duplicate,e73df750,10,1

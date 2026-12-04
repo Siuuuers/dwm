@@ -1,0 +1,21 @@
+frames,locale,long_frames,max_ms,open,over_50,p95_ms,ready_ms,pair,profile,build
+143,en,"[[100.971, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",100.971,420.964,1,32.457,3589.489,0,empty,base
+146,en,"[[105.87, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [52.285, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",105.87,301.962,2,31.122,2796.334,0,empty,candidate
+149,ja,"[[101.436, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [54.948, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",101.436,353.899,2,30.841,2820.37,0,empty,candidate
+148,ja,"[[96.603, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",96.603,330.517,1,30.761,2799.617,0,empty,base
+153,en,"[[57.007, ['runtime', 'res://autoload/SceneRouter.gd', 0, 10], ['runtime', 'res://autoload/SceneRouter.gd', 0, 10]], [102.668, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",102.668,285.636,2,29.363,2565.587,1,empty,candidate
+145,en,"[[95.881, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [54.745, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",95.881,329.38,2,31.761,2780.688,1,empty,base
+125,ja,"[[59.942, ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10], ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10]], [108.094, ['runtime', 'res://autoload/GameState.gd', 0, 10], ['runtime', 'res://autoload/GameState.gd', 0, 10]], [54.732, ['runtime', 'res://autoload/GameState.gd', 0, 10], ['runtime', 'res://autoload/GameState.gd', 0, 10]], [106.552, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [59.044, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",108.094,395.549,5,49.068,3088.338,1,empty,base
+136,ja,"[[114.874, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [84.723, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",114.874,323.804,2,37.278,2874.75,1,empty,candidate
+141,en,"[[99.234, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [54.645, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",99.234,326.289,2,31.517,2816.914,2,empty,base
+128,en,"[[135.558, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",135.558,319.645,1,32.715,3387.925,2,empty,candidate
+120,ja,"[[124.101, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [84.273, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",124.101,415.603,2,34.684,3408.731,2,empty,candidate
+126,ja,"[[52.909, ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10], ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10]], [124.744, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [57.177, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",124.744,410.55,3,34.726,3222.962,2,empty,base
+125,en,"[[106.461, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [61.565, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",106.461,320.58,2,38.037,3114.19,3,empty,candidate
+137,en,"[[53.006, ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10], ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10]], [106.379, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [52.283, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",106.379,308.113,3,36.407,2904.67,3,empty,base
+115,ja,"[[52.857, ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10], ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10]], [66.419, ['runtime', 'res://autoload/SceneRouter.gd', 0, 10], ['runtime', 'res://autoload/SceneRouter.gd', 0, 10]], [127.562, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [53.749, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",127.562,339.659,4,46.242,3308.537,3,empty,base
+149,ja,"[[100.622, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [56.637, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",100.622,321.301,2,31.011,2652.454,3,empty,candidate
+158,en,"[[104.531, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",104.531,285.594,1,30.151,2551.581,4,empty,base
+148,en,"[[114.656, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",114.656,274.959,1,32.489,2775.227,4,empty,candidate
+145,ja,"[[100.111, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",100.111,369.054,1,31.992,2764.608,4,empty,candidate
+151,ja,"[[50.061, ['runtime', 'res://scripts/application/contact/ContactCommandPort.gd', 0, 10], ['runtime', 'res://scripts/application/run/CausalDayAdvanceIdentityPort.gd', 0, 10]], [121.259, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [71.587, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",121.259,253.486,3,30.657,2541.487,4,empty,base

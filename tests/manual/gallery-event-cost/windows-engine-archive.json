@@ -1,0 +1,703 @@
+{
+  "job": 144913937099,
+  "builds": [
+    {
+      "version": "base",
+      "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+      "commit": "86604a57b7b52f82a42046539766ea36ff4fe3f6",
+      "archive": "c35f9fedfe6475f786eff48c0e5d4a7f62f58c91ed7a7e15c56cd139e23557ff",
+      "pack_bytes": 93569960
+    },
+    {
+      "version": "draft",
+      "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+      "commit": "e73df75081e28296402004410e14aeae221bb1af",
+      "archive": "074163d3477466815e67c5119dd7cc76e1cbf2b1d73a7ccd5c6c8f66f0f09f80",
+      "pack_bytes": 93570248
+    },
+    {
+      "version": "prefetch",
+      "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+      "commit": "010c1d62227c33aadba4300a955de5b073d31939",
+      "archive": "725d718adc9da019fa7bb6370accba13aa1da7df82320d5bf5bf69aef0ac845d",
+      "pack_bytes": 93570456
+    }
+  ],
+  "trials": [
+    {
+      "audit": {
+        "days": [
+          [
+            443,
+            "bf0299aedc2eb49e7548daabfd216947488b066426abc813c6a3efdd913ab95e"
+          ],
+          [
+            390,
+            "e70f1bbb1d8df11bf04aa92cb27c58c4bb6371bb146e1ecc36f2f702b159e3e0"
+          ],
+          [
+            398,
+            "a7634abcb0630a98611627e3f393f25c5fdded96aa4fcfc2b30f622c74f66f68"
+          ],
+          [
+            242,
+            "9cd85163e500f75c66fa7615b6f812841261c7ad002dc00d6b84175dcbd12789"
+          ],
+          [
+            237,
+            "03327581a86fa9eea8d37c44e0bedc318794471f3e29790e2734affa15149d75"
+          ],
+          [
+            275,
+            "c5ed2ce547fe36f5bec38c6e3dadd25fc1541d53b080979ba35a8cc8bd691a9e"
+          ],
+          [
+            291,
+            "7d74a84819fe150fd923855e345607fd656e099b2d8756ca2f1dc5fe8284c9f9"
+          ]
+        ],
+        "handlers": [
+          "res://addons/dialogic/Modules/Core/event_end_branch.gd",
+          "res://addons/dialogic/Modules/Audio/event_audio.gd",
+          "res://addons/dialogic/Modules/Background/event_background.gd",
+          "res://addons/dialogic/Modules/Call/event_call.gd",
+          "res://addons/dialogic/Modules/Character/event_character.gd",
+          "res://addons/dialogic/Modules/Choice/event_choice.gd",
+          "res://addons/dialogic/Modules/Clear/event_clear.gd",
+          "res://addons/dialogic/Modules/Comment/event_comment.gd",
+          "res://addons/dialogic/Modules/Condition/event_condition.gd",
+          "res://addons/dialogic/Modules/End/event_end.gd",
+          "res://addons/dialogic/Modules/History/event_history.gd",
+          "res://addons/dialogic/Modules/Jump/event_jump.gd",
+          "res://addons/dialogic/Modules/Jump/event_label.gd",
+          "res://addons/dialogic/Modules/Jump/event_return.gd",
+          "res://addons/dialogic/Modules/Save/event_save.gd",
+          "res://addons/dialogic/Modules/Settings/event_setting.gd",
+          "res://addons/dialogic/Modules/Signal/event_signal.gd",
+          "res://addons/dialogic/Modules/Style/event_style.gd",
+          "res://addons/dialogic/Modules/TextInput/event_text_input.gd",
+          "res://addons/dialogic/Modules/Variable/event_variable.gd",
+          "res://addons/dialogic/Modules/Voice/event_voice.gd",
+          "res://addons/dialogic/Modules/Wait/event_wait.gd",
+          "res://addons/dialogic/Modules/WaitInput/event_wait_input.gd",
+          "res://addons/dialogic/Modules/Text/event_text.gd"
+        ]
+      },
+      "frames": 186,
+      "locale": "en",
+      "max_ms": 31.967,
+      "open": 1688.248,
+      "over_50": 0,
+      "p95_ms": 16.191,
+      "ready_ms": 1658.315,
+      "pair": 0,
+      "build": "base"
+    },
+    {
+      "audit": {
+        "days": [
+          [
+            443,
+            "bf0299aedc2eb49e7548daabfd216947488b066426abc813c6a3efdd913ab95e"
+          ],
+          [
+            390,
+            "e70f1bbb1d8df11bf04aa92cb27c58c4bb6371bb146e1ecc36f2f702b159e3e0"
+          ],
+          [
+            398,
+            "a7634abcb0630a98611627e3f393f25c5fdded96aa4fcfc2b30f622c74f66f68"
+          ],
+          [
+            242,
+            "9cd85163e500f75c66fa7615b6f812841261c7ad002dc00d6b84175dcbd12789"
+          ],
+          [
+            237,
+            "03327581a86fa9eea8d37c44e0bedc318794471f3e29790e2734affa15149d75"
+          ],
+          [
+            275,
+            "c5ed2ce547fe36f5bec38c6e3dadd25fc1541d53b080979ba35a8cc8bd691a9e"
+          ],
+          [
+            291,
+            "7d74a84819fe150fd923855e345607fd656e099b2d8756ca2f1dc5fe8284c9f9"
+          ]
+        ],
+        "handlers": [
+          "res://addons/dialogic/Modules/Core/event_end_branch.gd",
+          "res://addons/dialogic/Modules/Audio/event_audio.gd",
+          "res://addons/dialogic/Modules/Background/event_background.gd",
+          "res://addons/dialogic/Modules/Call/event_call.gd",
+          "res://addons/dialogic/Modules/Character/event_character.gd",
+          "res://addons/dialogic/Modules/Choice/event_choice.gd",
+          "res://addons/dialogic/Modules/Clear/event_clear.gd",
+          "res://addons/dialogic/Modules/Comment/event_comment.gd",
+          "res://addons/dialogic/Modules/Condition/event_condition.gd",
+          "res://addons/dialogic/Modules/End/event_end.gd",
+          "res://addons/dialogic/Modules/History/event_history.gd",
+          "res://addons/dialogic/Modules/Jump/event_jump.gd",
+          "res://addons/dialogic/Modules/Jump/event_label.gd",
+          "res://addons/dialogic/Modules/Jump/event_return.gd",
+          "res://addons/dialogic/Modules/Save/event_save.gd",
+          "res://addons/dialogic/Modules/Settings/event_setting.gd",
+          "res://addons/dialogic/Modules/Signal/event_signal.gd",
+          "res://addons/dialogic/Modules/Style/event_style.gd",
+          "res://addons/dialogic/Modules/TextInput/event_text_input.gd",
+          "res://addons/dialogic/Modules/Variable/event_variable.gd",
+          "res://addons/dialogic/Modules/Voice/event_voice.gd",
+          "res://addons/dialogic/Modules/Wait/event_wait.gd",
+          "res://addons/dialogic/Modules/WaitInput/event_wait_input.gd",
+          "res://addons/dialogic/Modules/Text/event_text.gd"
+        ]
+      },
+      "frames": 187,
+      "locale": "en",
+      "max_ms": 31.857,
+      "open": 1821.485,
+      "over_50": 0,
+      "p95_ms": 16.179,
+      "ready_ms": 1790.199,
+      "pair": 0,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 184,
+      "locale": "ja",
+      "max_ms": 31.865,
+      "open": 2427.314,
+      "over_50": 0,
+      "p95_ms": 16.202,
+      "ready_ms": 1658.577,
+      "pair": 0,
+      "build": "prefetch"
+    },
+    {
+      "audit": {
+        "days": [
+          [
+            443,
+            "bf0299aedc2eb49e7548daabfd216947488b066426abc813c6a3efdd913ab95e"
+          ],
+          [
+            390,
+            "e70f1bbb1d8df11bf04aa92cb27c58c4bb6371bb146e1ecc36f2f702b159e3e0"
+          ],
+          [
+            398,
+            "a7634abcb0630a98611627e3f393f25c5fdded96aa4fcfc2b30f622c74f66f68"
+          ],
+          [
+            242,
+            "9cd85163e500f75c66fa7615b6f812841261c7ad002dc00d6b84175dcbd12789"
+          ],
+          [
+            237,
+            "03327581a86fa9eea8d37c44e0bedc318794471f3e29790e2734affa15149d75"
+          ],
+          [
+            275,
+            "c5ed2ce547fe36f5bec38c6e3dadd25fc1541d53b080979ba35a8cc8bd691a9e"
+          ],
+          [
+            291,
+            "7d74a84819fe150fd923855e345607fd656e099b2d8756ca2f1dc5fe8284c9f9"
+          ]
+        ],
+        "handlers": [
+          "res://addons/dialogic/Modules/Core/event_end_branch.gd",
+          "res://addons/dialogic/Modules/Audio/event_audio.gd",
+          "res://addons/dialogic/Modules/Background/event_background.gd",
+          "res://addons/dialogic/Modules/Call/event_call.gd",
+          "res://addons/dialogic/Modules/Character/event_character.gd",
+          "res://addons/dialogic/Modules/Choice/event_choice.gd",
+          "res://addons/dialogic/Modules/Clear/event_clear.gd",
+          "res://addons/dialogic/Modules/Comment/event_comment.gd",
+          "res://addons/dialogic/Modules/Condition/event_condition.gd",
+          "res://addons/dialogic/Modules/End/event_end.gd",
+          "res://addons/dialogic/Modules/History/event_history.gd",
+          "res://addons/dialogic/Modules/Jump/event_jump.gd",
+          "res://addons/dialogic/Modules/Jump/event_label.gd",
+          "res://addons/dialogic/Modules/Jump/event_return.gd",
+          "res://addons/dialogic/Modules/Save/event_save.gd",
+          "res://addons/dialogic/Modules/Settings/event_setting.gd",
+          "res://addons/dialogic/Modules/Signal/event_signal.gd",
+          "res://addons/dialogic/Modules/Style/event_style.gd",
+          "res://addons/dialogic/Modules/TextInput/event_text_input.gd",
+          "res://addons/dialogic/Modules/Variable/event_variable.gd",
+          "res://addons/dialogic/Modules/Voice/event_voice.gd",
+          "res://addons/dialogic/Modules/Wait/event_wait.gd",
+          "res://addons/dialogic/Modules/WaitInput/event_wait_input.gd",
+          "res://addons/dialogic/Modules/Text/event_text.gd"
+        ]
+      },
+      "frames": 185,
+      "locale": "en",
+      "max_ms": 31.84,
+      "open": 1622.905,
+      "over_50": 0,
+      "p95_ms": 16.263,
+      "ready_ms": 1593.827,
+      "pair": 0,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "ja",
+      "max_ms": 31.869,
+      "open": 1688.856,
+      "over_50": 0,
+      "p95_ms": 16.354,
+      "ready_ms": 1657.086,
+      "pair": 0,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "ja",
+      "max_ms": 31.856,
+      "open": 1656.785,
+      "over_50": 0,
+      "p95_ms": 16.218,
+      "ready_ms": 1625.345,
+      "pair": 0,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 182,
+      "locale": "en",
+      "max_ms": 31.878,
+      "open": 1687.766,
+      "over_50": 0,
+      "p95_ms": 16.533,
+      "ready_ms": 1658.776,
+      "pair": 1,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 184,
+      "locale": "en",
+      "max_ms": 31.858,
+      "open": 1642.397,
+      "over_50": 0,
+      "p95_ms": 16.169,
+      "ready_ms": 1612.098,
+      "pair": 1,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "en",
+      "max_ms": 31.828,
+      "open": 1671.673,
+      "over_50": 0,
+      "p95_ms": 16.151,
+      "ready_ms": 1641.604,
+      "pair": 1,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "ja",
+      "max_ms": 31.897,
+      "open": 1688.325,
+      "over_50": 0,
+      "p95_ms": 16.168,
+      "ready_ms": 1656.32,
+      "pair": 1,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "ja",
+      "max_ms": 31.876,
+      "open": 1655.86,
+      "over_50": 0,
+      "p95_ms": 16.12,
+      "ready_ms": 1625.525,
+      "pair": 1,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "ja",
+      "max_ms": 31.862,
+      "open": 1623.18,
+      "over_50": 0,
+      "p95_ms": 16.275,
+      "ready_ms": 1592.354,
+      "pair": 1,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 188,
+      "locale": "en",
+      "max_ms": 31.476,
+      "open": 1638.385,
+      "over_50": 0,
+      "p95_ms": 16.133,
+      "ready_ms": 1608.976,
+      "pair": 2,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "ja",
+      "max_ms": 31.873,
+      "open": 1672.322,
+      "over_50": 0,
+      "p95_ms": 16.235,
+      "ready_ms": 1640.183,
+      "pair": 2,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "en",
+      "max_ms": 31.862,
+      "open": 1685.795,
+      "over_50": 0,
+      "p95_ms": 16.178,
+      "ready_ms": 1656.811,
+      "pair": 2,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 187,
+      "locale": "ja",
+      "max_ms": 31.517,
+      "open": 1672.855,
+      "over_50": 0,
+      "p95_ms": 16.135,
+      "ready_ms": 1641.385,
+      "pair": 2,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "en",
+      "max_ms": 31.857,
+      "open": 1623.646,
+      "over_50": 0,
+      "p95_ms": 16.141,
+      "ready_ms": 1593.949,
+      "pair": 2,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 187,
+      "locale": "ja",
+      "max_ms": 31.866,
+      "open": 1626.2,
+      "over_50": 0,
+      "p95_ms": 16.137,
+      "ready_ms": 1594.412,
+      "pair": 2,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "ja",
+      "max_ms": 31.854,
+      "open": 1673.829,
+      "over_50": 0,
+      "p95_ms": 16.364,
+      "ready_ms": 1642.13,
+      "pair": 3,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 188,
+      "locale": "ja",
+      "max_ms": 31.488,
+      "open": 1674.191,
+      "over_50": 0,
+      "p95_ms": 16.272,
+      "ready_ms": 1643.573,
+      "pair": 3,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 187,
+      "locale": "en",
+      "max_ms": 31.88,
+      "open": 1674.897,
+      "over_50": 0,
+      "p95_ms": 16.141,
+      "ready_ms": 1645.66,
+      "pair": 3,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 188,
+      "locale": "ja",
+      "max_ms": 31.483,
+      "open": 1657.136,
+      "over_50": 0,
+      "p95_ms": 16.126,
+      "ready_ms": 1625.816,
+      "pair": 3,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 183,
+      "locale": "en",
+      "max_ms": 31.86,
+      "open": 1701.418,
+      "over_50": 0,
+      "p95_ms": 16.589,
+      "ready_ms": 1671.328,
+      "pair": 3,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "en",
+      "max_ms": 31.922,
+      "open": 1670.788,
+      "over_50": 0,
+      "p95_ms": 16.145,
+      "ready_ms": 1640.748,
+      "pair": 3,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 188,
+      "locale": "ja",
+      "max_ms": 31.47,
+      "open": 1625.264,
+      "over_50": 0,
+      "p95_ms": 16.139,
+      "ready_ms": 1593.841,
+      "pair": 4,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 187,
+      "locale": "ja",
+      "max_ms": 31.759,
+      "open": 1624.45,
+      "over_50": 0,
+      "p95_ms": 16.139,
+      "ready_ms": 1592.775,
+      "pair": 4,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 187,
+      "locale": "ja",
+      "max_ms": 31.497,
+      "open": 1657.662,
+      "over_50": 0,
+      "p95_ms": 16.442,
+      "ready_ms": 1627.56,
+      "pair": 4,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "en",
+      "max_ms": 31.45,
+      "open": 1688.148,
+      "over_50": 0,
+      "p95_ms": 16.192,
+      "ready_ms": 1656.507,
+      "pair": 4,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 188,
+      "locale": "en",
+      "max_ms": 31.546,
+      "open": 1620.722,
+      "over_50": 0,
+      "p95_ms": 16.154,
+      "ready_ms": 1592.244,
+      "pair": 4,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "en",
+      "max_ms": 31.879,
+      "open": 1655.382,
+      "over_50": 0,
+      "p95_ms": 16.289,
+      "ready_ms": 1625.393,
+      "pair": 4,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 183,
+      "locale": "ja",
+      "max_ms": 31.909,
+      "open": 1720.961,
+      "over_50": 0,
+      "p95_ms": 16.186,
+      "ready_ms": 1691.209,
+      "pair": 5,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "en",
+      "max_ms": 31.857,
+      "open": 1668.413,
+      "over_50": 0,
+      "p95_ms": 16.31,
+      "ready_ms": 1639.932,
+      "pair": 5,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "ja",
+      "max_ms": 31.913,
+      "open": 1687.06,
+      "over_50": 0,
+      "p95_ms": 16.21,
+      "ready_ms": 1656.459,
+      "pair": 5,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 188,
+      "locale": "en",
+      "max_ms": 31.565,
+      "open": 1647.545,
+      "over_50": 0,
+      "p95_ms": 16.105,
+      "ready_ms": 1608.442,
+      "pair": 5,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 185,
+      "locale": "ja",
+      "max_ms": 31.828,
+      "open": 1670.265,
+      "over_50": 0,
+      "p95_ms": 16.33,
+      "ready_ms": 1639.592,
+      "pair": 5,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 187,
+      "locale": "en",
+      "max_ms": 31.549,
+      "open": 1606.091,
+      "over_50": 0,
+      "p95_ms": 16.16,
+      "ready_ms": 1576.342,
+      "pair": 5,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "en",
+      "max_ms": 31.821,
+      "open": 1655.239,
+      "over_50": 0,
+      "p95_ms": 16.134,
+      "ready_ms": 1625.467,
+      "pair": 6,
+      "build": "base"
+    },
+    {
+      "audit": {},
+      "frames": 186,
+      "locale": "en",
+      "max_ms": 31.833,
+      "open": 1639.906,
+      "over_50": 0,
+      "p95_ms": 16.405,
+      "ready_ms": 1611.109,
+      "pair": 6,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 188,
+      "locale": "ja",
+      "max_ms": 31.577,
+      "open": 1559.058,
+      "over_50": 0,
+      "p95_ms": 16.167,
+      "ready_ms": 1526.937,
+      "pair": 6,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 187,
+      "locale": "en",
+      "max_ms": 31.794,
+      "open": 1540.489,
+      "over_50": 0,
+      "p95_ms": 16.179,
+      "ready_ms": 1511.896,
+      "pair": 6,
+      "build": "prefetch"
+    },
+    {
+      "audit": {},
+      "frames": 187,
+      "locale": "ja",
+      "max_ms": 31.835,
+      "open": 1584.84,
+      "over_50": 0,
+      "p95_ms": 16.206,
+      "ready_ms": 1556.274,
+      "pair": 6,
+      "build": "draft"
+    },
+    {
+      "audit": {},
+      "frames": 188,
+      "locale": "ja",
+      "max_ms": 31.445,
+      "open": 1681.483,
+      "over_50": 0,
+      "p95_ms": 16.147,
+      "ready_ms": 1652.817,
+      "pair": 6,
+      "build": "base"
+    }
+  ]
+}

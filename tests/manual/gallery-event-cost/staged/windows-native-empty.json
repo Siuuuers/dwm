@@ -1,0 +1,910 @@
+{
+  "job": 144917944728,
+  "builds": [
+    {
+      "commit": "86604a57b7b52f82a42046539766ea36ff4fe3f6",
+      "version": "base",
+      "pack_bytes": 93569960,
+      "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+      "archive": "c35f9fedfe6475f786eff48c0e5d4a7f62f58c91ed7a7e15c56cd139e23557ff"
+    },
+    {
+      "commit": "e73df75081e28296402004410e14aeae221bb1af",
+      "version": "draft",
+      "pack_bytes": 93570248,
+      "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+      "archive": "074163d3477466815e67c5119dd7cc76e1cbf2b1d73a7ccd5c6c8f66f0f09f80"
+    },
+    {
+      "commit": "acd38a6b19a2403e74a1761be3a247bc830e2778",
+      "version": "install",
+      "pack_bytes": 93570488,
+      "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+      "archive": "6347f6f515c6ce551952b3fc208e193ed872e186ef29061115072982cfc8ff8d"
+    }
+  ],
+  "trials": [
+    {
+      "focus": "Return",
+      "pair": 0,
+      "dialogue": 164.2724,
+      "cycles": [
+        62.6902,
+        62.1866,
+        54.2018,
+        64.8183,
+        61.9745,
+        60.7132
+      ],
+      "open": 2359.5716,
+      "back": 986.8427,
+      "title_ms": 3156.1627,
+      "build": "base",
+      "reopen": 62.4715,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 144.6654
+    },
+    {
+      "focus": "Return",
+      "pair": 0,
+      "dialogue": 151.0588,
+      "cycles": [
+        44.137,
+        57.2104,
+        66.4928,
+        60.7711,
+        61.2665,
+        60.2942
+      ],
+      "open": 357.2146,
+      "back": 60.2849,
+      "title_ms": 2702.2788,
+      "build": "draft",
+      "reopen": 61.9738,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 173.7811
+    },
+    {
+      "focus": "戻る",
+      "pair": 0,
+      "dialogue": 178.1529,
+      "cycles": [
+        62.5017,
+        56.6105,
+        59.5564,
+        59.8863,
+        65.3339,
+        50.7603
+      ],
+      "open": 509.25,
+      "back": 55.557,
+      "title_ms": 2543.8823,
+      "build": "install",
+      "reopen": 57.9431,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 168.3619
+    },
+    {
+      "focus": "Return",
+      "pair": 0,
+      "dialogue": 193.9589,
+      "cycles": [
+        46.8352,
+        62.0518,
+        59.125,
+        58.36,
+        64.7282,
+        61.9539
+      ],
+      "open": 384.8495,
+      "back": 53.2046,
+      "title_ms": 2629.4785,
+      "build": "install",
+      "reopen": 63.6707,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 189.0177
+    },
+    {
+      "focus": "戻る",
+      "pair": 0,
+      "dialogue": 169.3622,
+      "cycles": [
+        62.5325,
+        59.9616,
+        64.5037,
+        62.0831,
+        61.6711,
+        60.9249
+      ],
+      "open": 290.3387,
+      "back": 56.1204,
+      "title_ms": 2558.143,
+      "build": "draft",
+      "reopen": 53.7043,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 193.1951
+    },
+    {
+      "focus": "戻る",
+      "pair": 0,
+      "dialogue": 146.2708,
+      "cycles": [
+        37.6038,
+        62.3366,
+        61.3212,
+        61.1697,
+        62.1768,
+        62.3411
+      ],
+      "open": 2262.1954,
+      "back": 63.775,
+      "title_ms": 2441.8914,
+      "build": "base",
+      "reopen": 61.3058,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 142.676
+    },
+    {
+      "focus": "Return",
+      "pair": 1,
+      "dialogue": 158.5017,
+      "cycles": [
+        64.96,
+        63.0904,
+        60.1166,
+        61.7912,
+        64.0241,
+        64.4591
+      ],
+      "open": 382.2078,
+      "back": 54.2725,
+      "title_ms": 2507.9605,
+      "build": "draft",
+      "reopen": 61.3354,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 192.119
+    },
+    {
+      "focus": "Return",
+      "pair": 1,
+      "dialogue": 141.4504,
+      "cycles": [
+        67.0106,
+        48.87,
+        63.1629,
+        59.8384,
+        61.3387,
+        63.3066
+      ],
+      "open": 292.7464,
+      "back": 53.4873,
+      "title_ms": 2544.1272,
+      "build": "install",
+      "reopen": 68.8036,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 157.6787
+    },
+    {
+      "focus": "Return",
+      "pair": 1,
+      "dialogue": 144.7082,
+      "cycles": [
+        62.4427,
+        61.0681,
+        62.0779,
+        62.4662,
+        62.7234,
+        62.496
+      ],
+      "open": 2220.1867,
+      "back": 51.5072,
+      "title_ms": 2491.5905,
+      "build": "base",
+      "reopen": 61.3289,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 188.8528
+    },
+    {
+      "focus": "戻る",
+      "pair": 1,
+      "dialogue": 153.7535,
+      "cycles": [
+        61.4763,
+        62.7787,
+        61.9949,
+        62.5147,
+        62.1494,
+        63.222
+      ],
+      "open": 2270.2602,
+      "back": 51.602,
+      "title_ms": 2496.8113,
+      "build": "base",
+      "reopen": 60.8976,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 190.6452
+    },
+    {
+      "focus": "戻る",
+      "pair": 1,
+      "dialogue": 169.6885,
+      "cycles": [
+        63.4136,
+        63.4937,
+        58.6253,
+        60.6345,
+        58.7349,
+        62.1363
+      ],
+      "open": 438.0357,
+      "back": 67.9027,
+      "title_ms": 2495.7987,
+      "build": "install",
+      "reopen": 63.1628,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 186.865
+    },
+    {
+      "focus": "戻る",
+      "pair": 1,
+      "dialogue": 199.9725,
+      "cycles": [
+        51.9676,
+        62.9033,
+        60.1771,
+        59.9747,
+        63.5996,
+        61.9638
+      ],
+      "open": 292.7862,
+      "back": 64.925,
+      "title_ms": 2451.2736,
+      "build": "draft",
+      "reopen": 52.9076,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 174.3744
+    },
+    {
+      "focus": "Return",
+      "pair": 2,
+      "dialogue": 190.405,
+      "cycles": [
+        67.4243,
+        63.1301,
+        63.8299,
+        58.2656,
+        59.5692,
+        60.4827
+      ],
+      "open": 292.3097,
+      "back": 57.4769,
+      "title_ms": 2533.3447,
+      "build": "install",
+      "reopen": 52.6885,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 158.3958
+    },
+    {
+      "focus": "戻る",
+      "pair": 2,
+      "dialogue": 165.8197,
+      "cycles": [
+        62.5439,
+        61.1425,
+        62.435,
+        62.0477,
+        60.7364,
+        62.5688
+      ],
+      "open": 2311.6597,
+      "back": 51.3322,
+      "title_ms": 2490.4531,
+      "build": "base",
+      "reopen": 61.5025,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 170.3366
+    },
+    {
+      "focus": "Return",
+      "pair": 2,
+      "dialogue": 171.0592,
+      "cycles": [
+        62.6124,
+        63.6083,
+        61.3701,
+        60.4671,
+        60.5428,
+        64.4891
+      ],
+      "open": 271.823,
+      "back": 65.09,
+      "title_ms": 2524.7154,
+      "build": "draft",
+      "reopen": 65.381,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 222.0922
+    },
+    {
+      "focus": "戻る",
+      "pair": 2,
+      "dialogue": 174.9732,
+      "cycles": [
+        58.1183,
+        58.5652,
+        61.5356,
+        61.5912,
+        62.9866,
+        64.0935
+      ],
+      "open": 290.7256,
+      "back": 61.9764,
+      "title_ms": 2484.0695,
+      "build": "draft",
+      "reopen": 40.8231,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 193.7238
+    },
+    {
+      "focus": "Return",
+      "pair": 2,
+      "dialogue": 199.3613,
+      "cycles": [
+        37.8551,
+        62.0039,
+        61.9871,
+        62.2343,
+        55.9983,
+        59.4936
+      ],
+      "open": 2228.6516,
+      "back": 59.5553,
+      "title_ms": 2491.9721,
+      "build": "base",
+      "reopen": 60.1495,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 162.7319
+    },
+    {
+      "focus": "戻る",
+      "pair": 2,
+      "dialogue": 174.6135,
+      "cycles": [
+        64.6556,
+        62.1041,
+        58.6682,
+        62.5682,
+        83.0803,
+        59.055
+      ],
+      "open": 291.7971,
+      "back": 54.3253,
+      "title_ms": 2500.8024,
+      "build": "install",
+      "reopen": 58.5224,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 161.2597
+    },
+    {
+      "focus": "戻る",
+      "pair": 3,
+      "dialogue": 155.1297,
+      "cycles": [
+        56.7578,
+        63.4674,
+        60.9591,
+        61.1125,
+        62.1098,
+        59.7397
+      ],
+      "open": 2229.5663,
+      "back": 56.6764,
+      "title_ms": 2532.4114,
+      "build": "base",
+      "reopen": 62.0151,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 189.8023
+    },
+    {
+      "focus": "戻る",
+      "pair": 3,
+      "dialogue": 152.9768,
+      "cycles": [
+        64.1771,
+        61.6017,
+        64.9504,
+        60.2336,
+        60.2209,
+        59.3348
+      ],
+      "open": 337.2656,
+      "back": 68.8709,
+      "title_ms": 2510.0252,
+      "build": "draft",
+      "reopen": 50.4366,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 176.4444
+    },
+    {
+      "focus": "Return",
+      "pair": 3,
+      "dialogue": 145.5385,
+      "cycles": [
+        61.9581,
+        61.5533,
+        63.8081,
+        60.6257,
+        63.9519,
+        61.2807
+      ],
+      "open": 304.2694,
+      "back": 53.9553,
+      "title_ms": 2485.9623,
+      "build": "install",
+      "reopen": 59.6211,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 155.6696
+    },
+    {
+      "focus": "戻る",
+      "pair": 3,
+      "dialogue": 168.5332,
+      "cycles": [
+        66.6849,
+        62.762,
+        64.5307,
+        57.8354,
+        54.7621,
+        58.639
+      ],
+      "open": 291.9334,
+      "back": 54.8314,
+      "title_ms": 2487.378,
+      "build": "install",
+      "reopen": 62.0963,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 152.0893
+    },
+    {
+      "focus": "Return",
+      "pair": 3,
+      "dialogue": 150.8591,
+      "cycles": [
+        64.7191,
+        56.0231,
+        48.1306,
+        60.4089,
+        61.2103,
+        58.3958
+      ],
+      "open": 364.4716,
+      "back": 58.5569,
+      "title_ms": 2539.5381,
+      "build": "draft",
+      "reopen": 63.3966,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 136.6535
+    },
+    {
+      "focus": "Return",
+      "pair": 3,
+      "dialogue": 191.2754,
+      "cycles": [
+        62.0003,
+        60.8576,
+        62.153,
+        61.9324,
+        62.5939,
+        61.8381
+      ],
+      "open": 2262.6702,
+      "back": 52.6028,
+      "title_ms": 2543.1722,
+      "build": "base",
+      "reopen": 61.3763,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 186.6206
+    },
+    {
+      "focus": "戻る",
+      "pair": 4,
+      "dialogue": 167.0964,
+      "cycles": [
+        67.6788,
+        61.1284,
+        60.7323,
+        58.4569,
+        28.4592,
+        59.2771
+      ],
+      "open": 293.4663,
+      "back": 63.8068,
+      "title_ms": 2482.4286,
+      "build": "draft",
+      "reopen": 53.3403,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 162.4806
+    },
+    {
+      "focus": "戻る",
+      "pair": 4,
+      "dialogue": 179.05,
+      "cycles": [
+        46.3343,
+        58.3174,
+        61.5561,
+        57.1083,
+        55.104,
+        65.0266
+      ],
+      "open": 370.5077,
+      "back": 59.8061,
+      "title_ms": 2598.0687,
+      "build": "install",
+      "reopen": 60.6021,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 170.3575
+    },
+    {
+      "focus": "戻る",
+      "pair": 4,
+      "dialogue": 151.7839,
+      "cycles": [
+        62.85,
+        59.8938,
+        60.2349,
+        50.7553,
+        59.7992,
+        61.5296
+      ],
+      "open": 2518.0872,
+      "back": 51.9513,
+      "title_ms": 2522.7944,
+      "build": "base",
+      "reopen": 60.5205,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 160.6199
+    },
+    {
+      "focus": "Return",
+      "pair": 4,
+      "dialogue": 196.6561,
+      "cycles": [
+        27.8999,
+        60.5684,
+        59.8177,
+        62.0379,
+        62.1345,
+        61.5683
+      ],
+      "open": 2208.7503,
+      "back": 52.0056,
+      "title_ms": 2624.2785,
+      "build": "base",
+      "reopen": 29.02,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 226.177
+    },
+    {
+      "focus": "Return",
+      "pair": 4,
+      "dialogue": 160.7165,
+      "cycles": [
+        62.242,
+        63.9604,
+        62.1864,
+        61.3833,
+        60.2046,
+        59.3379
+      ],
+      "open": 293.7939,
+      "back": 55.4601,
+      "title_ms": 2474.1137,
+      "build": "install",
+      "reopen": 67.5808,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 150.8291
+    },
+    {
+      "focus": "Return",
+      "pair": 4,
+      "dialogue": 208.2765,
+      "cycles": [
+        43.5508,
+        60.1177,
+        61.2016,
+        28.7309,
+        65.5288,
+        60.9011
+      ],
+      "open": 371.7813,
+      "back": 57.0401,
+      "title_ms": 2476.4453,
+      "build": "draft",
+      "reopen": 66.769,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 157.2143
+    },
+    {
+      "focus": "戻る",
+      "pair": 5,
+      "dialogue": 191.4352,
+      "cycles": [
+        68.7925,
+        62.8227,
+        61.7669,
+        56.1735,
+        54.6043,
+        63.497
+      ],
+      "open": 291.7396,
+      "back": 56.6218,
+      "title_ms": 2486.6832,
+      "build": "install",
+      "reopen": 56.5792,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 167.01
+    },
+    {
+      "focus": "Return",
+      "pair": 5,
+      "dialogue": 153.8544,
+      "cycles": [
+        36.9387,
+        62.2154,
+        63.1844,
+        61.9826,
+        60.6205,
+        62.8217
+      ],
+      "open": 2289.662,
+      "back": 57.2307,
+      "title_ms": 2550.7947,
+      "build": "base",
+      "reopen": 62.0897,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 157.7086
+    },
+    {
+      "focus": "戻る",
+      "pair": 5,
+      "dialogue": 161.1359,
+      "cycles": [
+        62.7631,
+        62.9935,
+        65.2179,
+        56.5559,
+        60.228,
+        57.5759
+      ],
+      "open": 291.0135,
+      "back": 69.921,
+      "title_ms": 2482.751,
+      "build": "draft",
+      "reopen": 48.2856,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 174.0254
+    },
+    {
+      "focus": "Return",
+      "pair": 5,
+      "dialogue": 166.7771,
+      "cycles": [
+        62.3748,
+        61.3108,
+        60.3184,
+        60.4482,
+        58.4836,
+        63.712
+      ],
+      "open": 271.0643,
+      "back": 57.1855,
+      "title_ms": 2422.6006,
+      "build": "draft",
+      "reopen": 65.6587,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 191.5568
+    },
+    {
+      "focus": "戻る",
+      "pair": 5,
+      "dialogue": 150.9286,
+      "cycles": [
+        61.7626,
+        62.6345,
+        62.5662,
+        62.2024,
+        61.95,
+        61.6309
+      ],
+      "open": 2214.884,
+      "back": 62.8991,
+      "title_ms": 2485.4792,
+      "build": "base",
+      "reopen": 63.5885,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 151.669
+    },
+    {
+      "focus": "Return",
+      "pair": 5,
+      "dialogue": 206.6122,
+      "cycles": [
+        63.8094,
+        64.7939,
+        60.4816,
+        27.4823,
+        60.7803,
+        59.8204
+      ],
+      "open": 304.7832,
+      "back": 56.2925,
+      "title_ms": 2474.7836,
+      "build": "install",
+      "reopen": 65.1678,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 161.0236
+    },
+    {
+      "focus": "Return",
+      "pair": 6,
+      "dialogue": 155.7572,
+      "cycles": [
+        59.5953,
+        62.0783,
+        61.2504,
+        61.0907,
+        62.4316,
+        62.1007
+      ],
+      "open": 2231.3428,
+      "back": 51.1937,
+      "title_ms": 2491.1452,
+      "build": "base",
+      "reopen": 28.198,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 154.7455
+    },
+    {
+      "focus": "Return",
+      "pair": 6,
+      "dialogue": 150.5087,
+      "cycles": [
+        46.1471,
+        60.4062,
+        63.7381,
+        61.0262,
+        65.605,
+        60.1909
+      ],
+      "open": 339.3689,
+      "back": 58.5939,
+      "title_ms": 2497.6503,
+      "build": "draft",
+      "reopen": 63.3324,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 152.3027
+    },
+    {
+      "focus": "戻る",
+      "pair": 6,
+      "dialogue": 160.4733,
+      "cycles": [
+        64.1661,
+        61.8562,
+        63.7053,
+        59.7254,
+        61.6274,
+        58.1223
+      ],
+      "open": 280.9251,
+      "back": 68.25,
+      "title_ms": 2462.6078,
+      "build": "install",
+      "reopen": 56.9334,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 186.4135
+    },
+    {
+      "focus": "Return",
+      "pair": 6,
+      "dialogue": 168.8603,
+      "cycles": [
+        63.7425,
+        61.5168,
+        64.1843,
+        59.6806,
+        60.6664,
+        59.0283
+      ],
+      "open": 291.3522,
+      "back": 52.9688,
+      "title_ms": 2471.7868,
+      "build": "install",
+      "reopen": 59.6492,
+      "profile": "A6C2D5FDE94913AFDBA83AF5914012489FAFB867EA86D63C13A5070D2D4208F7",
+      "locale": "en",
+      "artwork": 162.2264
+    },
+    {
+      "focus": "戻る",
+      "pair": 6,
+      "dialogue": 167.6134,
+      "cycles": [
+        66.4451,
+        61.7087,
+        60.9666,
+        62.565,
+        61.1872,
+        60.5644
+      ],
+      "open": 355.9568,
+      "back": 53.7698,
+      "title_ms": 2457.4555,
+      "build": "draft",
+      "reopen": 58.8141,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 174.3483
+    },
+    {
+      "focus": "戻る",
+      "pair": 6,
+      "dialogue": 156.1027,
+      "cycles": [
+        62.2335,
+        61.1824,
+        62.3136,
+        61.9393,
+        61.9496,
+        62.3388
+      ],
+      "open": 2227.1225,
+      "back": 51.8617,
+      "title_ms": 2442.9153,
+      "build": "base",
+      "reopen": 61.1228,
+      "profile": "EFAFFD8CB3CC2E24304E68E15E1962C828AE3DF2137C958B1B01C6CAA3C5670B",
+      "locale": "ja",
+      "artwork": 153.1349
+    }
+  ]
+}

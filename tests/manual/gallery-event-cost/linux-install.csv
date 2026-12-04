@@ -1,0 +1,21 @@
+frames,locale,long_frames,max_ms,open,over_50,p95_ms,ready_ms,pair,profile,build
+145,en,"[[93.786, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [50.643, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",93.786,431.569,2,31.316,3341.043,0,empty,base
+142,en,"[[63.961, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [56.483, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",63.961,296.016,2,32.316,2678.59,0,empty,candidate
+139,ja,"[[56.523, ['runtime', 'res://autoload/EffectResolver.gd', 0, 10], ['runtime', 'res://autoload/SceneRouter.gd', 0, 10]], [66.892, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [73.914, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",73.914,321.145,3,34.041,2791.578,0,empty,candidate
+155,ja,"[[52.893, ['runtime', 'res://autoload/GameState.gd', 0, 10], ['runtime', 'res://autoload/GameState.gd', 0, 10]], [106.976, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [54.824, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",106.976,335.386,3,29.602,2836.938,0,empty,base
+142,en,"[[71.406, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [59.409, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",71.406,288.557,2,32.69,3085.336,1,empty,candidate
+135,en,"[[59.175, ['runtime', 'res://autoload/GameState.gd', 0, 10], ['runtime', 'res://autoload/GameState.gd', 0, 10]], [104.788, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [51.18, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",104.788,323.071,3,35.245,2864.548,1,empty,base
+136,ja,"[[151.978, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [88.553, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",151.978,318.246,2,32.273,3141.445,1,empty,base
+139,ja,"[[90.138, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [54.711, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",90.138,308.31,2,34.356,2810.176,1,empty,candidate
+142,en,"[[107.161, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",107.161,271.552,1,31.494,2725.175,2,empty,base
+130,en,"[[52.474, ['runtime', 'res://autoload/SceneRouter.gd', 0, 10], ['runtime', 'res://autoload/SceneRouter.gd', 0, 10]], [98.56, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [78.846, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",98.56,254.767,3,36.86,3041.16,2,empty,candidate
+140,ja,"[[56.41, ['runtime', 'res://autoload/SceneRouter.gd', 0, 10], ['runtime', 'res://autoload/SceneRouter.gd', 0, 10]], [67.995, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [56.992, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",67.995,289.699,3,32.25,2602.553,2,empty,candidate
+150,ja,"[[91.771, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [62.07, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",91.771,314.946,2,31.599,2443.467,2,empty,base
+142,en,"[[68.41, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [60.788, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",68.41,287.141,2,30.769,2805.992,3,empty,candidate
+146,en,"[[96.569, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [53.747, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",96.569,308.488,2,32.078,2689.183,3,empty,base
+151,ja,"[[106.647, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",106.647,343.62,1,31.731,2642.44,3,empty,base
+139,ja,"[[94.716, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [63.074, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",94.716,315.231,2,33.802,2842.596,3,empty,candidate
+140,en,"[[98.853, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [53.852, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",98.853,271.833,2,31.978,2887.701,4,empty,base
+152,en,"[[64.463, ['runtime', '', 4, 10], ['runtime', '', 5, 10]]]",64.463,301.083,1,32.351,2569.167,4,empty,candidate
+127,ja,"[[64.248, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [87.512, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",87.512,419.585,2,33.782,3052.519,4,empty,candidate
+125,ja,"[[55.873, ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10], ['runtime', 'res://autoload/DialogicBridge.gd', 0, 10]], [121.35, ['runtime', '', 4, 10], ['runtime', '', 5, 10]], [70.519, ['wiring', '', 5, 11], ['idle', '', 5, 14]]]",121.35,414.978,3,37.976,3142.7,4,empty,base
