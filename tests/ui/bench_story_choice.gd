@@ -3,7 +3,7 @@ extends "res://tests/integration/authored_week_child.gd"
 
 func test_production_thought_and_yes_share_panel_and_restore_together() -> void:
 	_phase = "create"
-	if not _setup_authored(): return
+	if not _setup_authored(true,"Day1"): return
 	get_node("/root/SceneRouter").goto_menu()
 	if not await _new_from_title(1): return
 	if not await _walk_authored(1, 29): return
@@ -73,6 +73,13 @@ var _elapsed := 0
 var _pixels := ""
 
 func _watch(target: String) -> void:
+	var adapter=preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+	var entry:=target.trim_prefix("line.").trim_suffix(".001")
+	var strict:=false
+	for path:String in adapter._scene_compile_cache:
+		for result:Dictionary in adapter._scene_compile_cache[path].results.values():
+			if result.value.label_nodes.has(entry): strict=true
+	print("CACHE ",JSON.stringify([entry,adapter._scene_runtime_programmes.has(entry),strict]))
 	_target=target
 	_start=0
 	_dispatch=0

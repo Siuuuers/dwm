@@ -1,7 +1,7 @@
-name: Windows authored story choice latency
+name: Windows first visit story choices
 on:
   push:
-    branches: [measure/windows-authored-choice-latency]
+    branches: [measure/windows-first-visit-choices]
 permissions:
   actions: read
   contents: read
