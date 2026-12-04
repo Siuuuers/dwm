@@ -315,7 +315,7 @@ func _build_shell() -> void:
 		button.pressed.connect(_activate_launcher.bind(id))
 		if id == &"minesweeper":
 			button.button_down.connect(_begin_mine_request)
-			button.button_up.connect(_release_unused_mine_request, CONNECT_DEFERRED)
+			button.button_up.connect(_schedule_mine_cleanup)
 	_update_launcher_navigation()
 	status_label = Label.new()
 	status_label.name = "DesktopStatus"
@@ -631,19 +631,48 @@ func _cancel_logout() -> void:
 	launcher_buttons[&"logout"].grab_focus()
 
 const MINE_SCENE := "res://scenes/apps/MinesweeperApp.tscn"
-var _mine_request := false
+
+class MineLoad extends RefCounted:
+	var pending := true
+	var generation := 0
+
+	func take() -> PackedScene:
+		if not pending: return null
+		pending = false
+		return ResourceLoader.load_threaded_get(MINE_SCENE) as PackedScene
+
+	static func discard(job: MineLoad, tree: SceneTree, generation_at_release: int) -> void:
+		while job.pending and job.generation == generation_at_release:
+			if ResourceLoader.load_threaded_get_status(MINE_SCENE) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				var tick := Time.get_ticks_usec()
+				job.take()
+				print("DISCARD_US ",Time.get_ticks_usec()-tick)
+				return
+			await tree.process_frame
+
+var _mine_job: MineLoad
+var _mine_press := 0
 
 func _begin_mine_request() -> void:
-	if not _mine_request and not _cached_app_windows.has(&"minesweeper") and not ResourceLoader.has_cached(MINE_SCENE):
-		_mine_request = ResourceLoader.load_threaded_request(MINE_SCENE, "PackedScene", true) == OK
-		print("REQUEST ",int(_mine_request))
+	_mine_press += 1
+	if _mine_job != null and _mine_job.pending:
+		_mine_job.generation += 1
+		return
+	_start_mine_request.call_deferred(_mine_press)
 
-func _release_unused_mine_request() -> void:
-	if not _mine_request: return
-	var tick := Time.get_ticks_usec()
-	ResourceLoader.load_threaded_get(MINE_SCENE)
-	_mine_request = false
-	print("DISCARD_US ",Time.get_ticks_usec()-tick)
+func _start_mine_request(press: int) -> void:
+	if press != _mine_press or not is_inside_tree() or _cached_app_windows.has(&"minesweeper") or ResourceLoader.has_cached(MINE_SCENE): return
+	if ResourceLoader.load_threaded_request(MINE_SCENE, "PackedScene", true) == OK:
+		_mine_job = MineLoad.new()
+		print("REQUEST 1")
+
+func _schedule_mine_cleanup() -> void:
+	_mine_press += 1
+	if _mine_job != null and _mine_job.pending:
+		MineLoad.discard.call_deferred(_mine_job, get_tree(), _mine_job.generation)
+
+func _exit_tree() -> void:
+	_schedule_mine_cleanup()
 
 func open_app(app_id: StringName) -> Dictionary:
 	if _scene_input_admission.is_valid() and not bool(_scene_input_admission.call()):
@@ -682,10 +711,9 @@ func open_app(app_id: StringName) -> Dictionary:
 	if not is_instance_valid(app):
 		var record: Dictionary = APP_REGISTRY.new().get_record(app_id)
 		var scene: PackedScene
-		if app_id == &"minesweeper" and _mine_request:
+		if app_id == &"minesweeper" and _mine_job != null and _mine_job.pending:
 			var tick := Time.get_ticks_usec()
-			scene = ResourceLoader.load_threaded_get(record.scene) as PackedScene
-			_mine_request = false
+			scene = _mine_job.take()
 			print("JOIN_US ",Time.get_ticks_usec()-tick)
 		else:
 			scene = load(record.scene) as PackedScene

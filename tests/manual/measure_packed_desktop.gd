@@ -97,16 +97,18 @@ func launch(button: Button) -> void:
 	await frames(2)
 	var point := button.get_global_transform_with_canvas() * (button.size / 2.0)
 	var outside := Vector2(3,3)
-	if mode == "cancel":
+	if mode in ["cancel","drag","retry"]:
 		move_mouse(point,false)
 		await frames(1)
 		mouse_event(point,true)
+		if mode in ["drag","retry"]: await process_frame
 		move_mouse(outside,true)
 		var cancel_tick := Time.get_ticks_usec()
 		mouse_event(outside,false)
-		await process_frame
-		print("CANCEL_FRAME_US ",Time.get_ticks_usec()-cancel_tick)
-		await frames(4)
+		if mode in ["cancel","drag"]:
+			await process_frame
+			print("CANCEL_FRAME_US ",Time.get_ticks_usec()-cancel_tick)
+			await frames(4)
 		if not check(desk._active_id == &"" and not desk._cached_app_windows.has(&"minesweeper"),"cancel kept desktop"): return
 		print("CANCEL_CACHE ",int(ResourceLoader.has_cached("res://scenes/apps/MinesweeperApp.tscn")))
 	if mode == "mouse":

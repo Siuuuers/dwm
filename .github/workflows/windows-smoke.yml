@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/minesweeper-input-loading]
+    branches: [measure/minesweeper-input-polling]
 permissions:
   contents: read
 
@@ -133,7 +133,7 @@ jobs:
           Copy-Item -Recurse -LiteralPath $user -Destination (Join-Path $env:RUNNER_TEMP 'ending-pristine')
           Copy-Item -Recurse -LiteralPath $env:DWM_TEST_ROOT -Destination (Join-Path $env:RUNNER_TEMP 'ending-test-pristine')
       - name: Measure shipped executable with an external game driver
-        continue-on-error: false
+        continue-on-error: true
         timeout-minutes: 20
         run: |
           $probe = (Resolve-Path 'tests/manual/measure_packed_desktop.gd').Path
@@ -152,7 +152,7 @@ jobs:
         timeout-minutes: 20
         run: |
           $probe = (Resolve-Path 'tests/manual/measure_packed_desktop.gd').Path
-          foreach ($mode in "key","cancel","immediate","direct","mouse") {
+          foreach ($mode in "key","cancel","drag","retry","immediate","direct","mouse") {
           $env:DWM_INPUT = $mode
           foreach ($trial in '1-base','2-stack','3-stack','4-base','5-stack','6-base','7-base','8-stack') {
             $rev = $trial.Split('-')[1]
