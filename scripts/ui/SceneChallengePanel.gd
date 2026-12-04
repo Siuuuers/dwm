@@ -119,7 +119,6 @@ func refresh() -> bool:
 			or not value.get("board") is Dictionary or not value.get("actions") is Array:
 		return _fail(&"scene_panel_invalid_view")
 	if _host != value.host:
-		# Refuse invalid boards before changing the host controls. Otherwise present validates the grid.
 		if not worksheet.grid.can_present(value.board): return _fail(&"scene_panel_invalid_view")
 		for button: Button in dock.buttons.values():
 			if button.get_parent() != dock: button.reparent(dock, false)
