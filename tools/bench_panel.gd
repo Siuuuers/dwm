@@ -80,6 +80,15 @@ func measure() -> void:
 		result["rules_"+str(opening)] = [admitted-start,after-start,signature(panel),pixels(panel)]
 		panel.worksheet.close_information()
 		await RenderingServer.frame_post_draw
+	if result.compiled:
+		var paths := [PANEL_PATH,SHEET_PATH,"res://scripts/ui/minesweeper/MinesweeperWorksheet.gd"]
+		result.resources = {}
+		for path: String in paths:
+			var remap := ConfigFile.new()
+			if remap.load(path+".remap") != OK:
+				quit(18)
+				return
+			result.resources[path] = FileAccess.get_sha256(remap.get_value("remap","path"))
 	result.retouch = is_same(script,load(PANEL_PATH))
 	var out := FileAccess.open(OS.get_environment("DWM_PANEL_TIMING_PATH"),FileAccess.WRITE)
 	if out == null:

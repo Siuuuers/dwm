@@ -27,6 +27,27 @@ foreach ($v in 'base','draft') {
     & $editor --headless --path $src --import *> "$work/import-$v.log"
     if ($LASTEXITCODE) { Get-Content "$work/import-$v.log" -Tail 30; throw 'Import failed' }
     git -C $src restore -- project.godot
+    $instrumented = Join-Path $work "$v/instrumented"
+    New-Item -ItemType Directory -Force $instrumented | Out-Null
+    Copy-Item "$dest/*" $instrumented -Recurse
+    $driver = (Get-Content $probe -Raw).Replace('extends SceneTree','extends Node').Replace('func _initialize()', 'func _ready()').Replace('await process_frame','await get_tree().process_frame').Replace('root.get_texture()', 'get_tree().root.get_texture()').Replace('root.add_child(panel)','get_tree().root.add_child(panel)').Replace('quit(', 'get_tree().quit(')
+    Set-Content "$src/panel_probe.gd" $driver -Encoding utf8NoBOM
+    Set-Content "$src/panel_probe.tscn" @'
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://panel_probe.gd" id="1"]
+
+[node name="Probe" type="Node"]
+script = ExtResource("1")
+'@ -Encoding utf8NoBOM
+    $project = Get-Content "$src/project.godot" -Raw
+    $project = $project -replace '(?m)^run/main_scene=.*$', 'run/main_scene="res://panel_probe.tscn"'
+    Set-Content "$src/project.godot" $project -Encoding utf8NoBOM
+    & $editor --headless --path $src --import *> "$work/probe-import-$v.log"
+    if ($LASTEXITCODE) {Get-Content "$work/probe-import-$v.log" -Tail 25; throw 'Driver import failed'}
+    & $editor --headless --path $src --export-pack 'Windows Desktop' "$instrumented/DWM.pck" *> "$work/repack-$v.log"
+    if ($LASTEXITCODE) {Get-Content "$work/repack-$v.log" -Tail 50; throw 'Probe pack export failed'}
+    git -C $src restore -- project.godot
 }
 $rounds = @('base/source draft/packed-editor base/release draft/source base/packed-editor draft/release',
             'draft/release base/packed-editor draft/source base/release draft/packed-editor base/source',
@@ -48,11 +69,16 @@ foreach ($round in $rounds) {
         $env:DWM_PANEL_TIMING_PATH = Join-Path $trial 'results.json'
         New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
         $opts = $prefix + @('--rendering-method','gl_compatibility','--audio-driver','Dummy','--resolution','1280x720','--script',$probe,'--log-file',"$trial/godot.log")
-        $p = Start-Process -FilePath $exe -ArgumentList $opts -WorkingDirectory $dest -PassThru
+        if ($mode -eq 'release') {
+            $dest = Join-Path $work "$v/instrumented"
+            $exe = "$dest/DWM.exe"
+            $opts = @('--rendering-method','gl_compatibility','--audio-driver','Dummy','--resolution','1280x720')
+        }
+        $p = Start-Process -FilePath $exe -ArgumentList $opts -WorkingDirectory $dest -RedirectStandardOutput "$trial/stdout" -RedirectStandardError "$trial/stderr" -PassThru
         if (-not $p.WaitForExit(60000)) { $p.Kill(); if(Test-Path "$trial/godot.log"){Get-Content "$trial/godot.log" -Tail 30}; throw "Timeout $pair" }
         if ($p.ExitCode -ne 0 -or -not (Test-Path $env:DWM_PANEL_TIMING_PATH)) {
             if(Test-Path "$trial/godot.log"){Get-Content "$trial/godot.log" -Tail 30}
-            throw "Probe failed $pair $($p.ExitCode)"
+            Get-Content "$trial/stdout","$trial/stderr" -Tail 30; throw "Probe failed $pair $($p.ExitCode)"
         }
         $value = Get-Content $env:DWM_PANEL_TIMING_PATH -Raw | ConvertFrom-Json
         if ($value.cached -or -not $value.retouch -or $value.template -ne ($mode -eq 'release')) {throw "Unexpected runtime state $pair"}
