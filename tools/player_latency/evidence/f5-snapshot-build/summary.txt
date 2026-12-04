@@ -1,0 +1,24 @@
+1 dispatch ms, individual launch medians [[30.92, 28.67, 29.16], [29.4, 30.0, 34.63]] aggregate [29.16, 30.0] faster pairs 1
+1 draw ms, individual launch medians [[70.25, 60.11, 61.78], [61.6, 62.97, 64.79]] aggregate [61.78, 62.97] faster pairs 1
+Nested median microseconds per F5 save, baseline then trial
+1 normalize 159.0 181.0
+1 build 3404.0 3341.5
+1 live 756.5 658.0
+1 input_primitives 211.5 129.5
+1 board 6.0 6.5
+1 reading 80.0 79.0
+1 output 2564.0 2463.5
+1 output_primitives 268.5 180.0
+7 dispatch ms, individual launch medians [[37.96, 41.76, 41.8], [33.49, 38.68, 32.62]] aggregate [41.76, 33.49] faster pairs 3
+7 draw ms, individual launch medians [[69.42, 79.2, 83.46], [65.92, 84.05, 67.01]] aggregate [79.2, 67.01] faster pairs 2
+Nested median microseconds per F5 save, baseline then trial
+7 normalize 214.5 220.5
+7 build 3681.0 3305.0
+7 live 770.0 676.0
+7 input_primitives 253.0 169.0
+7 board 6.0 6.5
+7 reading 104.0 103.0
+7 output 2621.0 2436.5
+7 output_primitives 340.5 212.5
+Four corresponding Day 7 documents match apart from saved_time.
+All 328 primitive results and diagnostics match across revisions.

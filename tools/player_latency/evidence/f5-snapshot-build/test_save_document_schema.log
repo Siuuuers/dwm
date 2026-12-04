@@ -1,0 +1,36 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-save-build-04t3/test-profile-6V8k/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_save_document_schema.gd
+[0m* test_current_discriminators_round_trip_with_matching_scene_versions
+* test_build_normalizes_engine_text_and_shares_untouched_gameplay
+* test_owned_snapshot_build_matches_independent_document_validation
+* test_scene_journal_shares_the_validated_snapshot_and_supports_outgoing_validation
+* test_integral_float_normalization_forks_only_changed_paths_and_preserves_float_array_types
+* test_normalize_engine_text_returns_stringname_free_subtrees_by_identity
+* test_invalid_primitive_reports_first_failure_at_its_original_path
+[1m7/7 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 7
+Passing Tests         7
+Asserts              84
+Time              0.585s
+
+
+[32m---- All tests passed! ----
+[0m
