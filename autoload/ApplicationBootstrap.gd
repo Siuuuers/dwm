@@ -44,10 +44,10 @@ const RUNTIME_RESOURCES: Array[String] = [
 	"res://scripts/application/narrative/SceneEventCommandPort.gd",
 ]
 const BACKGROUND_RESOURCES: Array[String] = [
+	"res://scripts/ui/SceneChallengePanel.gd",
 	"res://scenes/desktop/ComputerDesktop.tscn",
 	"res://scripts/application/contact/ContactsPresentationPort.gd",
 	"res://scripts/application/minesweeper/MinesweeperPanelPort.gd",
-	"res://scripts/ui/SceneChallengePanel.gd",
 	"res://scripts/application/shop/ShopPresentationPort.gd",
 ]
 const FATAL_DIAGNOSTIC_PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
