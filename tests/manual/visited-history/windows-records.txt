@@ -1,0 +1,92 @@
+BUILD {"archive":"c35f9fedfe6475f786eff48c0e5d4a7f62f58c91ed7a7e15c56cd139e23557ff","pack_bytes":93569960,"commit":"86604a57b7b52f82a42046539766ea36ff4fe3f6","version":"base","executable":"91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"}
+BUILD {"archive":"2a7052e2c355d495f384eb01683fb4dbbc547283dd751c093b9cbd54cf555b0e","pack_bytes":93569624,"commit":"bc717c770abe963f06b114f3e1c23c7e1c6853ef","version":"draft","executable":"91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6"}
+SAMPLE day1 base 1
+HISTORY {"day":1,"dispatch_ms":25.456,"line":"line.Day1.one","open_ms":38.66,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[4140,3076,2629,2093,1809,1761,1699,1733,1716,1714,1698,1707,1731,1728,1696,1712,1726,1693,1721,1715,1719]}
+SAMPLE day7 base 1
+HISTORY {"day":7,"dispatch_ms":90.48,"line":"line.Day7.untouched.impulse.004","open_ms":116.63,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[6150,4390,3472,3066,2875,2743,2692,2582,2529,2420,2338,2305,2261,2208,2169,2119,2507,3428,3458,2732,2107]}
+SAMPLE dual base 1
+HISTORY {"day":7,"dispatch_ms":127.672,"line":"line.Day7.untouched.impulse.004","open_ms":162.356,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[3690,2165,1929,2806,1925,1990,2001,1941,2120,1960,1970,1922,1954,1944,1954,1954,1962,1950,1968,1972,1985]}
+SAMPLE day1 candidate 1
+HISTORY {"day":1,"dispatch_ms":23.141,"line":"line.Day1.one","open_ms":37.687,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[56,26,21,21,18,18,19,18,17,58,30,23,19,19,18,17,17,17,32,34,32]}
+SAMPLE day7 candidate 1
+HISTORY {"day":7,"dispatch_ms":86.151,"line":"line.Day7.untouched.impulse.004","open_ms":110.259,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[337,229,233,255,221,245,205,233,205,206,206,204,204,203,206,201,209,205,208,203,206]}
+SAMPLE dual candidate 1
+HISTORY {"day":7,"dispatch_ms":122.679,"line":"line.Day7.untouched.impulse.004","open_ms":157.176,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[320,297,235,223,207,211,201,212,204,206,200,210,198,207,199,207,196,238,198,235,198]}
+SAMPLE day1 candidate 2
+HISTORY {"day":1,"dispatch_ms":22.756,"line":"line.Day1.one","open_ms":36.608,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[55,26,20,19,18,18,17,17,17,17,17,17,17,17,16,17,54,22,18,18,18]}
+SAMPLE day7 candidate 2
+HISTORY {"day":7,"dispatch_ms":85.773,"line":"line.Day7.untouched.impulse.004","open_ms":111.695,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[328,305,242,230,214,225,202,216,202,208,199,232,196,232,200,228,195,227,249,241,200]}
+SAMPLE dual candidate 2
+HISTORY {"day":7,"dispatch_ms":126.071,"line":"line.Day7.untouched.impulse.004","open_ms":161.796,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[320,264,221,225,211,215,204,210,202,208,199,205,196,209,200,211,206,199,197,199,194]}
+SAMPLE day1 base 2
+HISTORY {"day":1,"dispatch_ms":31.175,"line":"line.Day1.one","open_ms":48.763,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[4660,3857,3408,3215,3049,2175,2926,2012,2690,2240,2128,2762,1907,2861,1986,2159,3147,3102,3159,3167,2171]}
+SAMPLE day7 base 2
+HISTORY {"day":7,"dispatch_ms":94.759,"line":"line.Day7.untouched.impulse.004","open_ms":120.034,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[3971,2356,1949,1910,1915,1885,1890,1872,1876,1880,1890,1894,1934,1882,1892,1877,1877,1879,1882,1871,1876]}
+SAMPLE dual base 2
+HISTORY {"day":7,"dispatch_ms":125.685,"line":"line.Day7.untouched.impulse.004","open_ms":159.947,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[3587,2160,1977,1973,2087,1954,1937,1938,1925,1933,1928,1927,1926,1915,1921,1929,1935,1941,1941,1933,1926]}
+SAMPLE day1 base 3
+HISTORY {"day":1,"dispatch_ms":25.503,"line":"line.Day1.one","open_ms":38.387,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[3538,2025,1780,1754,1743,1724,1766,1747,1795,1719,1731,1734,1729,1711,1753,1734,1739,1717,1743,1727,1737]}
+SAMPLE day7 base 3
+HISTORY {"day":7,"dispatch_ms":87.748,"line":"line.Day7.untouched.impulse.004","open_ms":111.777,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[4037,2934,2274,2023,2004,1957,1957,1963,1990,1991,1966,1956,1959,1954,1959,1960,1948,1954,1958,1948,1948]}
+SAMPLE dual base 3
+HISTORY {"day":7,"dispatch_ms":144.511,"line":"line.Day7.untouched.impulse.004","open_ms":177.844,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[3822,2255,1975,1918,1962,1903,1912,1914,1914,1910,1874,1861,1880,1863,1876,1958,2244,1918,1905,1903,1925]}
+SAMPLE day1 candidate 3
+HISTORY {"day":1,"dispatch_ms":24.591,"line":"line.Day1.one","open_ms":38.35,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[56,25,21,20,19,18,18,17,17,17,18,17,16,17,17,16,16,17,16,17,17]}
+SAMPLE day7 candidate 3
+HISTORY {"day":7,"dispatch_ms":90.7,"line":"line.Day7.untouched.impulse.004","open_ms":115.298,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[371,247,241,208,218,231,209,222,206,196,211,201,208,200,214,198,210,197,205,202,209]}
+SAMPLE dual candidate 3
+HISTORY {"day":7,"dispatch_ms":124.028,"line":"line.Day7.untouched.impulse.004","open_ms":157.16,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[314,226,228,206,210,199,209,198,205,197,202,196,204,196,205,195,203,200,209,196,204]}
+SAMPLE day1 candidate 4
+HISTORY {"day":1,"dispatch_ms":23.205,"line":"line.Day1.one","open_ms":36.855,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[53,24,20,20,18,21,19,18,17,17,17,17,16,17,16,20,17,17,17,17,17]}
+SAMPLE day7 candidate 4
+HISTORY {"day":7,"dispatch_ms":84.212,"line":"line.Day7.untouched.impulse.004","open_ms":109.367,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[416,279,215,241,207,236,206,295,210,220,204,208,200,209,201,206,201,204,198,201,198]}
+SAMPLE dual candidate 4
+HISTORY {"day":7,"dispatch_ms":122.533,"line":"line.Day7.untouched.impulse.004","open_ms":156.44,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[332,279,249,214,227,206,228,203,198,201,200,206,200,202,199,202,198,202,197,202,198]}
+SAMPLE day1 base 4
+HISTORY {"day":1,"dispatch_ms":27.545,"line":"line.Day1.one","open_ms":41.629,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[3603,2197,1790,1792,1774,1768,1738,1766,1766,1769,1763,1727,1760,1792,1762,1746,1757,1769,1758,1773,1739]}
+SAMPLE day7 base 4
+HISTORY {"day":7,"dispatch_ms":91.578,"line":"line.Day7.untouched.impulse.004","open_ms":116.965,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[3794,2182,1999,1976,1969,1982,1948,1965,1960,1971,1968,1973,1989,1971,1955,1957,1957,1955,1946,1952,1958]}
+SAMPLE dual base 4
+HISTORY {"day":7,"dispatch_ms":123.949,"line":"line.Day7.untouched.impulse.004","open_ms":157.098,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[4306,3435,3095,2942,2778,2565,2498,2416,2425,2452,2424,2323,2335,2269,2250,2300,2247,2217,2211,2192,2246]}
+SAMPLE day1 base 5
+HISTORY {"day":1,"dispatch_ms":25.657,"line":"line.Day1.one","open_ms":39.213,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[3495,2231,1774,1698,1997,1712,1726,1735,1666,1719,1681,1667,1673,1695,1680,1681,1672,1673,1658,1681,1772]}
+SAMPLE day7 base 5
+HISTORY {"day":7,"dispatch_ms":88.236,"line":"line.Day7.untouched.impulse.004","open_ms":114.151,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[4086,3374,2942,2366,1993,1983,1953,1942,1928,1942,1944,1948,1929,1958,1937,1934,1931,1925,2163,2527,2017]}
+SAMPLE dual base 5
+HISTORY {"day":7,"dispatch_ms":123.464,"line":"line.Day7.untouched.impulse.004","open_ms":156.048,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[4288,3424,2625,2095,1961,1951,1936,1930,1918,1925,1914,1909,1911,1917,1916,1912,1912,1984,1943,1957,1932]}
+SAMPLE day1 candidate 5
+HISTORY {"day":1,"dispatch_ms":23.363,"line":"line.Day1.one","open_ms":37.004,"pixels":"e1ae8c35c259eaa872d8c32a7634c8607639b88e97ac46ae1723623d6fae0f91","rows":1,"scroll":0,"text_hash":"1f1cda7c9de954a8ba0f2a631e9a2f4545a01a3721fb7c6918a0d755e89738bb","trial":0}
+PROJECT {"rows":"111ca5fffc0670a6c5a47fe022e4fb1d285ad6878eb8ff4d9dde550204568772","sections":1,"us":[57,25,21,20,17,17,17,17,17,16,16,17,16,17,17,16,16,16,16,16,16]}
+SAMPLE day7 candidate 5
+HISTORY {"day":7,"dispatch_ms":104.304,"line":"line.Day7.untouched.impulse.004","open_ms":129.909,"pixels":"d99b79bdc325fea5bbf58ccbf2894668ce3b79b5d80d64ea9e8b7ed4f66db52a","rows":47,"scroll":4272,"text_hash":"4b6b4733ec5ad938bc78d9d5f669c0f880ef6d27f9366363dcc3432e8a8f5163","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[338,291,254,260,217,235,206,234,201,230,200,224,199,232,199,220,202,196,203,194,204]}
+SAMPLE dual candidate 5
+HISTORY {"day":7,"dispatch_ms":119.812,"line":"line.Day7.untouched.impulse.004","open_ms":153.236,"pixels":"5b305168ce025b13fd7a85bae9c88e888f642b023d94c2c016a150df2f5da07b","rows":94,"scroll":7754,"text_hash":"8866b0b908e4f565a5a7e93dfaffee893c49337fd9e858f6853493d00d085c36","trial":0}
+PROJECT {"rows":"435b685ac1f27b1ea180bdd80626c535909481dacd18f39c6224393c5a4f5690","sections":3,"us":[325,237,227,235,208,202,205,196,209,197,208,199,212,202,208,199,207,199,208,197,205]}
