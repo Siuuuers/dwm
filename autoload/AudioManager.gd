@@ -438,6 +438,18 @@ func play_scene_sfx(asset_id: String) -> Dictionary:
 
 
 func prepare_scene_admission(context: Dictionary, fade_seconds: float = 0.0) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_prepare_scene_admission(context, fade_seconds)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_prepare_scene_admission(context, fade_seconds)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("prepare_scene_admission",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["prepare_scene_admission"]=row
+	return result
+
+func _bench_original_prepare_scene_admission(context: Dictionary, fade_seconds: float = 0.0) -> Dictionary:
 	if not is_finite(fade_seconds) or fade_seconds < 0.0: return _failure(&"invalid_scene_audio_fade")
 	if not _initialized: return _failure(&"not_initialized")
 	if _fatal: return _failure(&"audio_runtime_indeterminate")

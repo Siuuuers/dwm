@@ -82,6 +82,18 @@ func issue(purpose: StringName) -> Dictionary:
 
 
 func issue_deferred(purpose: StringName) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_issue_deferred(purpose)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_issue_deferred(purpose)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("issue_deferred",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["issue_deferred"]=row
+	return result
+
+func _bench_original_issue_deferred(purpose: StringName) -> Dictionary:
 	var ready := _require_configured("issue_deferred")
 	if not ready.get("ok", false):
 		return ready

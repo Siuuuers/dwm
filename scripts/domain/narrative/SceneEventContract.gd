@@ -1156,6 +1156,18 @@ static func _hash(value: Variant) -> bool:
 	return true
 
 static func _sha(value: Variant) -> String:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_sha(value)
+	var start:=Time.get_ticks_usec()
+	var result:String=_bench_original_sha(value)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_sha",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_sha"]=row
+	return result
+
+static func _bench_original_sha(value: Variant) -> String:
 	var encoded: Dictionary = WRITER.stringify(value)
 	return str(encoded.value).sha256_text() if encoded.get("ok", false) else ""
 

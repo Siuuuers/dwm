@@ -452,6 +452,19 @@ static var _scene_runtime_parsed_sources: Dictionary = {}
 
 static func compile_runtime_scene_programme(path: String, entry_label: String,
 		markers: Array = [], parsed_sources: Dictionary = {}) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_compile_runtime_scene_programme(path, entry_label, markers, parsed_sources)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_compile_runtime_scene_programme(path, entry_label, markers, parsed_sources)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("compile_runtime_scene_programme",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["compile_runtime_scene_programme"]=row
+	return result
+
+static func _bench_original_compile_runtime_scene_programme(path: String, entry_label: String,
+		markers: Array = [], parsed_sources: Dictionary = {}) -> Dictionary:
 	var owner := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 	var selected := owner.scene_contract_tables()
 	if not selected.ok: return selected
@@ -486,6 +499,19 @@ static func _compile_scene_programme_in_registration(path: String, entry_label: 
 static var _scene_compile_cache: Dictionary = {}
 
 static func _compile_scene_programme_observed_body(path: String, entry_label: String,
+		callable_labels: Array, markers: Array, parsed_sources: Dictionary) -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_compile_scene_programme_observed_body(path, entry_label, callable_labels, markers, parsed_sources)
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_compile_scene_programme_observed_body(path, entry_label, callable_labels, markers, parsed_sources)
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("_compile_scene_programme_observed_body",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["_compile_scene_programme_observed_body"]=row
+	return result
+
+static func _bench_original_compile_scene_programme_observed_body(path: String, entry_label: String,
 		callable_labels: Array, markers: Array, parsed_sources: Dictionary) -> Dictionary:
 	if not path.begins_with("res://") or not ResourceLoader.exists(path) or entry_label not in callable_labels:
 		return {"ok": false, "code": &"scene_programme_unavailable"}

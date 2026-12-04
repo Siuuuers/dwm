@@ -113,6 +113,18 @@ static func scene_registration() -> Dictionary:
 	return {"ok": true, "value": _scene_bundle}
 
 static func scene_contract_tables() -> Dictionary:
+	if not Engine.has_meta(&"story_choice_costs"):return _bench_original_scene_contract_tables()
+	var start:=Time.get_ticks_usec()
+	var result:Dictionary=_bench_original_scene_contract_tables()
+	var elapsed:=Time.get_ticks_usec()-start
+	var costs:Dictionary=Engine.get_meta(&"story_choice_costs")
+	var row:Array=costs.get("scene_contract_tables",[0,0])
+	row[0]+=1
+	row[1]+=elapsed
+	costs["scene_contract_tables"]=row
+	return result
+
+static func _bench_original_scene_contract_tables() -> Dictionary:
 	var startup := _select_startup_fixture()
 	if not startup.ok: return startup
 	_registration_used = true
