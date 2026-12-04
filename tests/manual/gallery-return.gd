@@ -62,8 +62,10 @@ func audit_events() -> Dictionary:
 	if handlers.size()!=24 or not handlers.front().ends_with("/event_end_branch.gd") or not handlers.back().ends_with("/event_text.gd"): return {}
 	var days := []
 	for day in range(1,8):
-		var timeline = load("res://dialogic/timelines/authored_week/Day%d.dtl" % day)
-		if timeline==null: return {}
+		var source := FileAccess.get_file_as_string("res://dialogic/timelines/authored_week/Day%d.dtl" % day)
+		if source.is_empty(): return {}
+		var timeline = load("res://addons/dialogic/Resources/timeline.gd").new()
+		timeline.from_text(source)
 		timeline.process()
 		var events := []
 		for event in timeline.events:
