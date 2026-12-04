@@ -1,7 +1,7 @@
-name: Windows runtime loading comparison
+name: Windows empty Gallery admission comparison
 on:
   push:
-    branches: [measure/windows-runtime-overlap]
+    branches: [measure/windows-empty-gallery]
 permissions:
   actions: read
   contents: read
@@ -31,8 +31,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47289635324
-          name: windows-smoke-47289635324-1
+          run-id: 47292869450
+          name: windows-smoke-47292869450-1
           path: ${{ runner.temp }}/receipts/draft
       - name: Install Godot 4.6.3 standard
         if: matrix.mode == 'engine'
