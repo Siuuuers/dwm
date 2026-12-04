@@ -260,45 +260,57 @@ func _start_scene_new_run_in_memory(target_id: String, initial_context: Dictiona
 	for row: Dictionary in _scene_new_run_bundle.targets:
 		if row.target_id == target_id and row.target.kind == "scene": target = row.target
 	if target.is_empty(): return _fail(&"scene_initial_target_invalid", target_id)
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["issue_identity", Time.get_ticks_usec()])
 	var issued: Dictionary = _identity_issuer.issue(&"transaction_id")
 	if not issued.ok: return issued
 	var operation_id: String = issued.value.token
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["allocate", Time.get_ticks_usec()])
 	var allocated: Dictionary = _identity_issuer.prepare_continuation_allocation({"kind": "new_run",
 		"transaction_id": operation_id, "transaction_issuer_receipt": issued.value.issuer_receipt,
 		"existing_run_id": null, "source_desktop_timeline_generation": null, "remap_source_transaction_ids": []})
 	if not allocated.ok: return allocated
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["commit_allocation", Time.get_ticks_usec()])
 	var committed: Dictionary = _identity_issuer.commit_continuation_allocation(allocated.value)
 	if not committed.ok: return committed
 	var allocation: Dictionary = allocated.value
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["snapshot_input", Time.get_ticks_usec()])
 	var input: Dictionary = _restore_participants.run.prepare_scene_new_run_snapshot_input(
 		allocation, target.entry_id, operation_id)
 	if not input.ok: return input
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["initial_checkpoint", Time.get_ticks_usec()])
 	var reading: Dictionary = _scene_new_run_bridge._build_current_scene_initial_checkpoint(
 		input.value.snapshot_input.scene, _scene_new_run_bundle)
 	if not reading.ok: return reading
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["build_snapshot", Time.get_ticks_usec()])
 	var built := RUN_SNAPSHOT_SCHEMA.build_scene(input.value.snapshot_input, reading.value,
 		"scene", null, {}, initial_context.content_version, 1)
 	if not built.ok: return built
 	var snapshot: Dictionary = built.value.snapshot
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(snapshot)
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["prepare_plans", Time.get_ticks_usec()])
 	var plans := _prepare_scene_new_run_plans(snapshot)
 	if not plans.ok: return plans
 	var reset := {"candidate_kind": "reset", "run_id": snapshot.run_id, "next_sequence": 2,
 		"current": {"checkpoint_kind": "day_start", "snapshot": snapshot}, "earlier": []}
 	_new_run_transaction_id = operation_id
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["transaction", Time.get_ticks_usec()])
 	return _run_scene_restore_transaction(plans.value, reset, "scene", snapshot.checkpoint_id, operation_id, true)
 
 func _prepare_scene_new_run_plans(snapshot: Dictionary) -> Dictionary:
 	var run: Dictionary = _restore_participants.run.prepare_scene_new_run(snapshot, _identity_issuer, self)
 	if not run.get("ok", false): return run
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["profile_plan", Time.get_ticks_usec()])
 	var profile: Dictionary = _restore_participants.profile.prepare_current()
 	if not profile.get("ok", false): return profile
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["narrative_plan", Time.get_ticks_usec()])
 	var narrative: Dictionary = _restore_participants.narrative.prepare_scene_new_run(snapshot, _scene_new_run_bundle, self)
 	if not narrative.get("ok", false): return narrative
 	var plans := {"run": run.value.run_plan, "profile": profile.value.profile_plan, "narrative": narrative.value.narrative_plan}
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["audio_context", Time.get_ticks_usec()])
 	var audio_context := RUN_SNAPSHOT_SCHEMA.derive_scene_audio_context(snapshot, _scene_new_run_bundle,
 		_scene_new_run_bundle.get("audio_catalogue", {}).get("schema_version") != 3)
 	if not audio_context.ok: return audio_context
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["other_plans", Time.get_ticks_usec()])
 	var inputs := {"desktop_consequence": {"state": snapshot.desktop.consequence},
 		"desktop_board": {"state": snapshot.desktop.board, "schema_version": 9},
 		"localization": {"locale_id": profile.value.locale_id, "font_style": profile.value.get("font_style", "pixel"),
@@ -1428,6 +1440,7 @@ func _drive_scene_restore_activation_owned() -> Dictionary:
 		var participant: Object = _restore_participants[phase]
 		if not _scene_restore_activation.started:
 			_scene_restore_activation.started = true
+			if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["begin_"+phase+"", Time.get_ticks_usec()])
 			var begun: Dictionary = participant.begin_scene_activation(operation_id)
 			if not begun.get("ok", false): return _scene_restore_activation_failure(begun)
 		if not _scene_restore_activation.failure.is_empty(): return _scene_restore_activation.failure
@@ -1462,6 +1475,7 @@ func _drive_scene_restore_activation_owned() -> Dictionary:
 	else:
 		var released := _release_new_run_custody()
 		if not released.get("ok", false): return released
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["session_ready", Time.get_ticks_usec()])
 	live_session_ready.emit()
 	if activation_owner == &"restore": run_restored.emit(completed.checkpoint_id, completed.route_id)
 	return {"ok": true, "value": destination}
