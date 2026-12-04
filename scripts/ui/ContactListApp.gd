@@ -138,15 +138,14 @@ func _apply_typography() -> void:
 	var appearance := _read_appearance()
 	if appearance.is_empty(): return
 	var font_style := str(_profile.get_preference("preferences.accessibility.font_style", "pixel")) if _profile != null else "pixel"
-	if not contacts_panel._configure_context(TYPOGRAPHY.font("en", percent, font_style),
-			TYPOGRAPHY.font("zh-CN", percent, font_style), TYPOGRAPHY.font("zh-HK", percent, font_style), percent,
+	if not contacts_panel._configure_fonts({"en":TYPOGRAPHY.font("en", percent, font_style)}, percent,
 			_palette == &"midnight", _day, appearance.high_contrast, appearance.colour_preset, font_style, _scene_presentation): return
 	_apply_app_colours()
 	_title_label.text = {"en": "Contacts", "zh-CN": "联系人", "zh-HK": "聯絡人", "ja": "連絡先", "ko": "연락처"}[_primary]
-	_title_label.add_theme_font_override("font", contacts_panel._fonts[_primary])
+	_title_label.add_theme_font_override("font", contacts_panel.font_for_locale(_primary))
 	_hide_button.accessibility_name = {"en": "Back to desktop", "zh-CN": "返回桌面", "zh-HK": "返回桌面", "ja": "デスクトップに戻る", "ko": "데스크톱으로 돌아가기"}[_primary]
 	_hide_button.custom_minimum_size = Vector2(64, 48)
-	_status_label.add_theme_font_override("font", contacts_panel._fonts[_primary])
+	_status_label.add_theme_font_override("font", contacts_panel.font_for_locale(_primary))
 
 
 func _read_appearance() -> Dictionary:
@@ -240,7 +239,7 @@ func _present_ordinary_controls(value: Dictionary) -> void:
 		_ordinary_retry = Button.new()
 		_ordinary_retry.name = "RetryOrdinaryReply"
 		_ordinary_retry.text = _ordinary_retry_copy()
-		_ordinary_retry.add_theme_font_override("font", contacts_panel._fonts[_primary])
+		_ordinary_retry.add_theme_font_override("font", contacts_panel.font_for_locale(_primary))
 		_ordinary_retry.custom_minimum_size.y = 48
 		_ordinary_retry.disabled = true
 		_ordinary_retry.pressed.connect(_on_ordinary_retry)
@@ -264,7 +263,7 @@ func _present_ordinary_controls(value: Dictionary) -> void:
 		caption.text = button.accessibility_name
 		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		caption.add_theme_font_override("font", contacts_panel._fonts[_primary])
+		caption.add_theme_font_override("font", contacts_panel.font_for_locale(_primary))
 		caption.set_meta("contacts_color_role", "bone")
 		caption.set_meta("locale", _primary)
 		caption.add_theme_color_override("font_color", theme.get_color("bone", "Contacts"))
