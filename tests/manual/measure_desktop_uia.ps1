@@ -22,7 +22,7 @@ function Find-Button([string]$label) {
    if ($window.Current.ProcessId -ne $child.Id) { throw 'Unexpected window owner' }
    $match=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Button)
    $items=@($window.FindAll([Windows.Automation.TreeScope]::Descendants,$match) | Where-Object {
-    $_.Current.Name.TrimEnd() -ceq $label -and $_.Current.IsEnabled -and -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 1
+    ([string]$_.Current.Name).TrimEnd() -ceq $label -and $_.Current.IsEnabled -and -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 1
    })
    if ($items.Count -eq 1) { return $items[0] }
    if ($items.Count -gt 1) { throw "Multiple visible buttons named $label" }
