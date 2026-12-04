@@ -105,7 +105,7 @@ func _input(event: InputEvent) -> void:
 
 func _quick_input_admitted() -> bool:
 	return not _handle.is_empty() and not _busy and not _loading and _history_caption == null \
-		and coordinator.get_state().value.state == &"Suspended"
+		and coordinator.is_suspended()
 
 func _quick_source() -> Dictionary:
 	if _handle.is_empty() or not is_instance_valid(_scene) or _scene != get_tree().current_scene: return {}
