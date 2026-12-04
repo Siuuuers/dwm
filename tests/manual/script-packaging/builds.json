@@ -1,0 +1,26 @@
+{
+  "base": {
+    "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+    "commit": "86604a57b7b52f82a42046539766ea36ff4fe3f6",
+    "archive": "c35f9fedfe6475f786eff48c0e5d4a7f62f58c91ed7a7e15c56cd139e23557ff",
+    "pack_bytes": 93569960,
+    "archive_bytes": 120537697,
+    "version": "base"
+  },
+  "tokens": {
+    "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+    "commit": "879db5d88e9469c0978ae89ed0b9c853ffa0e162",
+    "archive": "eb2615bdd271a20fd70a2a05b2d22ccde365ddb7bd58e72b4df99dd93412f431",
+    "pack_bytes": 100902024,
+    "archive_bytes": 120612751,
+    "version": "tokens"
+  },
+  "text": {
+    "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+    "commit": "11ce06f9d3a6808f00c0b62300c2c92d2487aec9",
+    "archive": "3e23be8a32cd3b53bb56dce717fd069baf4bc5e898db11ada709e6eafb6a69b8",
+    "pack_bytes": 94863772,
+    "archive_bytes": 118475108,
+    "version": "text"
+  }
+}

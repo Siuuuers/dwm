@@ -1,0 +1,19 @@
+{
+  "base": {
+    "files": 516,
+    "compressed": 516,
+    "stored_bytes": 2977678
+  },
+  "tokens": {
+    "files": 516,
+    "compressed": 0,
+    "stored_bytes": 10310524
+  },
+  "text": {
+    "files": 516,
+    "compressed": 0,
+    "stored_bytes": 4363993
+  },
+  "token_differences": [],
+  "source_path_differences": []
+}
