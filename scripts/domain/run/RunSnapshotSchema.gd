@@ -437,7 +437,9 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not is_same(bundle, selected.bundle) and not _scene_exact_value(selected.bundle, bundle):
 		return _fail(&"scene_registration_mismatch", "saved data cannot select a registration")
 	bundle = selected.bundle
+	var timer_normalize_again:=Time.get_ticks_usec()
 	var candidate: Dictionary = snapshot if owned_normalized else _normalize_integral_floats(snapshot)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["normalize_again"]=Time.get_ticks_usec()-timer_normalize_again
 	var tick_output_primitives:=Time.get_ticks_usec()
 	var primitive := validate_primitive_tree(candidate)
 	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["output_primitives"]=Time.get_ticks_usec()-tick_output_primitives
@@ -452,17 +454,27 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 		return _fail(&"invalid_lifecycle", "scene lifecycle must belong to its Run")
 	if not _current_lifecycle_shape(candidate.lifecycle) or candidate.lifecycle.state not in ["PLAYING", "COMPLETED"]:
 		return _fail(&"invalid_lifecycle", "current Scene uses ordinary passage lifecycle")
+	var timer_lifecycle:=Time.get_ticks_usec()
 	var lifecycle: Dictionary = RUN_LIFECYCLE.validate_scene(candidate.lifecycle, _scene_issuer)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["lifecycle"]=Time.get_ticks_usec()-timer_lifecycle
 	if not lifecycle.ok: return lifecycle
 	if not candidate.contacts is Dictionary:
 		return _fail(&"invalid_snapshot_shape", "Contacts must be an object")
+	var timer_scene:=Time.get_ticks_usec()
 	var current := validate_current_scene(candidate.scene, bundle)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["scene"]=Time.get_ticks_usec()-timer_scene
 	if not current.ok: return current
+	var timer_gameplay:=Time.get_ticks_usec()
 	var gameplay_error := _validate_scene_gameplay(candidate.gameplay)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["gameplay"]=Time.get_ticks_usec()-timer_gameplay
 	if not gameplay_error.is_empty(): return _fail(&"invalid_gameplay", gameplay_error)
+	var timer_binding:=Time.get_ticks_usec()
 	var binding := _validate_scene_challenge_binding(candidate.scene, candidate.gameplay, bundle)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["binding"]=Time.get_ticks_usec()-timer_binding
 	if not binding.ok: return binding
+	var timer_contacts:=Time.get_ticks_usec()
 	var contacts: Dictionary = SCENE_CONTACTS.validate_scene_state(candidate.contacts, candidate.scene.registration_sha256, _scene_issuer)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["contacts"]=Time.get_ticks_usec()-timer_contacts
 	if not contacts.ok: return contacts
 	for receipt: Dictionary in candidate.contacts.transaction_receipts.values():
 		if receipt.context.identity.run_id != candidate.run_id:
@@ -470,22 +482,32 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not _scene_keys(candidate.desktop, DESKTOP_KEYS) or not candidate.desktop.board is Dictionary \
 			or not candidate.desktop.consequence is Dictionary:
 		return _fail(&"invalid_desktop_aggregate", "desktop requires its exact owners")
+	var timer_restore_board:=Time.get_ticks_usec()
 	var board: Dictionary = DESKTOP_BOARD_STATE.new().prepare_player_restore_scene(candidate.desktop.board, _scene_issuer, true)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["restore_board"]=Time.get_ticks_usec()-timer_restore_board
 	if not board.ok: return board
 	var board_identity := _validate_scene_board_identity(candidate.desktop.board, candidate.lifecycle)
 	if not board_identity.ok: return board_identity
+	var timer_consequence:=Time.get_ticks_usec()
 	var consequence: Dictionary = DESKTOP_CONSEQUENCE_STATE.check_state(candidate.desktop.consequence)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["consequence"]=Time.get_ticks_usec()-timer_consequence
 	if not consequence.ok: return consequence
+	var timer_audio:=Time.get_ticks_usec()
 	var audio := derive_scene_audio_context(candidate, bundle)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["audio"]=Time.get_ticks_usec()-timer_audio
 	if not audio.ok: return audio
+	var timer_reading_validation:=Time.get_ticks_usec()
 	var reading := _validate_scene_reading(candidate)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["reading_validation"]=Time.get_ticks_usec()-timer_reading_validation
 	if not reading.ok: return reading
 	phase_tick = SCENE_VALIDATION_TIMING.snapshot_phase(observation, "pre_semantic_us", phase_tick)
 	var installed_bundle: Dictionary = selected.bundle
 	phase_tick = SCENE_VALIDATION_TIMING.snapshot_phase(observation, "guard_prepare_us", phase_tick)
 	var semantic_owner: Object = _scene_authority
 	_scene_semantic_busy = true
+	var timer_semantic_authority:=Time.get_ticks_usec()
 	var semantic: Variant = semantic_owner.call("validate_scene_snapshot_semantics", candidate, installed_bundle)
+	if Engine.has_meta("f5_build_timings"): Engine.get_meta("f5_build_timings")["semantic_authority"]=Time.get_ticks_usec()-timer_semantic_authority
 	_scene_semantic_busy = false
 	phase_tick = SCENE_VALIDATION_TIMING.snapshot_phase(observation, "semantic_us", phase_tick)
 	SCENE_VALIDATION_TIMING.snapshot_phase(observation, "guard_verify_us", phase_tick)
