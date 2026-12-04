@@ -696,7 +696,7 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	if typeof(evidence.get("text")) != TYPE_STRING:
 		record["reason"] = "unreadable"
 		return {"ok": true, "value": record}
-	var display: Dictionary = _occupied_slot_display.get(locator_id, {})
+	var display: Dictionary = _occupied_slot_display.get(locator.relative_path, {})
 	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
 	if not cache_enabled or display.get("revision") != evidence["revision"]:
 		display = _read_occupied_slot_display(evidence["text"], profile)
@@ -705,7 +705,7 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 			return {"ok": true, "value": record}
 		if cache_enabled:
 			display["revision"] = evidence["revision"]
-			_occupied_slot_display[locator_id] = display
+			_occupied_slot_display[locator.relative_path] = display
 	record["state"] = "occupied"
 	record["family"] = "scene"
 	record["saved_time"] = display["saved_time"]
@@ -883,6 +883,11 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 				if not advanced.get("ok", false):
 					return _fail(&"backup_journal_commit_failed", "Durable save remains available; checkpoint publication failed")
 			_save_load_profile_phase(profile, "journal_commit_us")
+			if OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1":
+				_occupied_slot_display[path] = {
+					"revision": bytes.sha256_text(),
+					"saved_time": candidate.document.get("saved_time", {}).get("hhmm"),
+				}
 			var result := {"ok": true, "value": {"written": true}}
 			save_completed.emit(result)
 			_save_load_profile_phase(profile, "save_completed_signal_us")
