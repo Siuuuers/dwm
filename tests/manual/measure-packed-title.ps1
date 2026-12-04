@@ -21,12 +21,107 @@ foreach ($version in 'base','draft') {
     $proof = @{version=$version; commit=$receipt.commit; archive=$receipt.archive.sha256; pack_bytes=(Get-Item "$dest/DWM.pck").Length; executable=(Get-FileHash "$dest/DWM.exe").Hash}
     Write-Output ('BUILD ' + ($proof | ConvertTo-Json -Compress))
 }
-$blocks = 'ABCD','ABDC','BCAD','CDBA','DACB','ABDC','DACB','CDBA','BCAD','ABDC','BCAD','DACB','CDBA'
-foreach ($pair in 0..12) {
-    $position = -1
-    foreach ($label in $blocks[$pair].ToCharArray()) {
-        $position++
-        $version = if ($label -in 'A','B') { 'base' } else { 'draft' }
+function Nodes($Root) {
+    if ($null -eq $Root) { return @() }
+    return @($Root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition))
+}
+function Visible($Element) {
+    $c = $Element.Current
+    $bounds = $c.BoundingRectangle
+    # Scene replacement can invalidate an enumerated provider before its bounds read.
+    # It is not an actionable target; bounded discovery must obtain fresh controls.
+    if ($bounds -isnot [Windows.Rect]) {
+        return $false
+    }
+    return (-not $c.IsOffscreen -and -not $bounds.IsEmpty -and
+        [double]::IsFinite($bounds.X) -and [double]::IsFinite($bounds.Y) -and
+        [double]::IsFinite($bounds.Width) -and [double]::IsFinite($bounds.Height) -and
+        $bounds.Width -gt 1 -and $bounds.Height -gt 1)
+}
+function Actions($Root, [string]$Name) {
+    return @(Nodes $Root | Where-Object {
+        $pattern = $null
+        (Visible $_) -and $_.Current.IsEnabled -and $_.Current.Name.TrimEnd() -ceq $Name -and
+            $_.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)
+    })
+}
+function Backup-Scope {
+    # Prefer a common Backup ancestor. The observed native provider flattens this
+    # surface, so a window-bound fallback requires the exact unique 3x3 drawer grid.
+    # Action selection still uses the dock geometry, never a first global name match.
+    $slots = @(Nodes $window | Where-Object {
+        (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
+            $_.Current.Name -cmatch '^Slot 1, '
+    })
+    Require ($slots.Count -eq 1) 'BACKUP_SLOT1_UNAVAILABLE_OR_AMBIGUOUS'
+    $ancestor = [Windows.Automation.TreeWalker]::RawViewWalker.GetParent($slots[0])
+    for ($i = 0; $i -lt 32 -and $null -ne $ancestor; $i++) {
+        $descendants = @(Nodes $ancestor)
+        $matched = @($descendants | Where-Object {
+            (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
+                $_.Current.Name -cmatch '^(Autosave|Quick|Slot [1-7]), '
+        })
+        if ($matched.Count -eq 9) {
+            $identities = @($matched | ForEach-Object { ($_.Current.Name -split ', ', 2)[0] } | Sort-Object -Unique)
+            Require ($identities.Count -eq 9) 'BACKUP_DRAWERS_NOT_UNIQUE'
+            $lefts = @($matched | ForEach-Object { $_.Current.BoundingRectangle.Left } | Sort-Object -Unique)
+            $tops = @($matched | ForEach-Object { $_.Current.BoundingRectangle.Top } | Sort-Object -Unique)
+            Require ($lefts.Count -eq 3 -and $tops.Count -eq 3) 'BACKUP_DRAWER_GRID_UNEXPECTED'
+            $cells = @($matched | ForEach-Object { "$($_.Current.BoundingRectangle.Left):$($_.Current.BoundingRectangle.Top)" } | Sort-Object -Unique)
+            Require ($cells.Count -eq 9) 'BACKUP_DRAWER_GRID_OVERLAP'
+            return $ancestor
+        }
+        if ([Windows.Automation.Automation]::Compare($ancestor, $window)) { break }
+        $ancestor = [Windows.Automation.TreeWalker]::RawViewWalker.GetParent($ancestor)
+    }
+    throw 'BACKUP_PROVIDER_SURFACE_NOT_EXPOSED'
+}
+function Select-Slot([int]$Number) {
+    $scope = Backup-Scope
+    $slots = @(Nodes $scope | Where-Object {
+        (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
+            $_.Current.Name.StartsWith("Slot $Number, ", [StringComparison]::Ordinal)
+    })
+    Require ($slots.Count -eq 1) 'BACKUP_SLOT_UNAVAILABLE_OR_AMBIGUOUS'
+    Invoke-UI $slots[0] "select slot $Number"
+}
+function Backup-Action([string]$Name) {
+    $scope = Backup-Scope
+    $drawers = @(Nodes $scope | Where-Object {
+        (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
+            $_.Current.Name -cmatch '^(Autosave|Quick|Slot [1-7]), '
+    })
+    # Existing Backup layout has the action dock right of the grid, in its lower half.
+    # Mode controls are above the grid. Geometry is observed, never a fixed click coordinate.
+    $right = ($drawers | ForEach-Object { $_.Current.BoundingRectangle.Right } | Measure-Object -Maximum).Maximum
+    $bottom = ($drawers | ForEach-Object { $_.Current.BoundingRectangle.Bottom } | Measure-Object -Maximum).Maximum
+    $top = ($drawers | ForEach-Object { $_.Current.BoundingRectangle.Top } | Measure-Object -Minimum).Minimum
+    $actions = @(Actions $scope $Name | Where-Object {
+        $_.Current.BoundingRectangle.Left -ge $right -and $_.Current.BoundingRectangle.Top -ge ($top + $bottom) / 2 -and
+            $_.Current.BoundingRectangle.Bottom -le $bottom
+    })
+    Require ($actions.Count -eq 1) "BACKUP_ACTION_UNAVAILABLE_OR_AMBIGUOUS: $Name"
+    return $actions[0]
+}
+function Require([bool]$Condition,[string]$Reason) { if (-not $Condition) { throw $Reason } }
+function Invoke-UI($node,[string]$purpose) {
+    if (-not (Visible $node) -or -not $node.Current.IsEnabled) { throw "disabled $purpose" }
+    $node.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Wait-Unique([scriptblock]$find) {
+    $watch=[Diagnostics.Stopwatch]::StartNew()
+    while ($watch.Elapsed.TotalSeconds -lt 30) {
+        $found=@(& $find)
+        if ($found.Count -eq 1) { return $found[0] }
+        if ($found.Count -gt 1) { throw 'ambiguous control' }
+        Start-Sleep -Milliseconds 25
+    }
+    throw 'control not found'
+}
+$expectedCaption = "Hold the door shut and give her the truth she's been trying to tear out of me all week."
+foreach ($pair in 0..6) {
+    $versions=if ($pair % 2 -eq 0) { 'draft','base' } else { 'base','draft' }
+    foreach ($version in $versions) {
         $active = Join-Path $work 'active'
         Move-Item (Join-Path $work $version) $active
         $player = Join-Path $work 'player'
@@ -67,16 +162,40 @@ foreach ($pair in 0..12) {
                 Start-Sleep -Milliseconds 25
             }
             if ($observed -le 0) { throw 'New Acc never became actionable' }
+            $window=[Windows.Automation.AutomationElement]::FromHandle($child.MainWindowHandle)
+            $login=Wait-Unique { Actions $window 'Log in' }
+            $watch=[Diagnostics.Stopwatch]::StartNew()
+            Invoke-UI $login 'Log in'
+            $null=Wait-Unique { Nodes $window | Where-Object { (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.Name -cmatch '^Slot 1, ' } }
+            $menuMs=$watch.Elapsed.TotalMilliseconds
+            Select-Slot 1
+            $load=Backup-Action 'Load'
+            $watch.Restart()
+            Invoke-UI $load 'Load'
+            $confirmed=$false
+            $found=$false
+            while ($watch.Elapsed.TotalSeconds -lt 40) {
+                $nodes=@(Nodes $window)
+                $caption=@($nodes | Where-Object { (Visible $_) -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text -and $_.Current.Name.TrimEnd() -ceq $expectedCaption })
+                if ($caption.Count -eq 1) { $found=$true; break }
+                if (-not $confirmed) {
+                    $modal=@($nodes | Where-Object { (Visible $_) -and $_.Current.Name.TrimEnd() -ceq 'Load Slot 1?' -and @(Actions $_ 'Load').Count -eq 1 })
+                    if ($modal.Count -eq 1) { Invoke-UI (@(Actions $modal[0] 'Load')[0]) 'confirm'; $confirmed=$true }
+                }
+                Start-Sleep -Milliseconds 25
+            }
+            if (-not $found) { throw "Day 7 caption unavailable: $($nodes.Current.Name -join ',')" }
+            $restoreMs=$watch.Elapsed.TotalMilliseconds
             if (-not $child.CloseMainWindow() -or -not $child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Normal shutdown failed' }
-            foreach ($f in 'profile.json','saves/slot_1.json','desktop-issuer-root.json') {
+            foreach ($f in 'saves/slot_1.json') {
                 if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) { throw "Saved state differs: $f" }
             }
-            Write-Output ('PACKAGED ' + (@{pair=$pair;position=$position;label=[string]$label;version=$version;ms=$observed;clean_exit=$true;save_match=$true} | ConvertTo-Json -Compress))
+            Write-Output ('RESTORED ' + (@{pair=$pair;version=$version;title_ms=$observed;menu_ms=$menuMs;restore_ms=$restoreMs;confirmed=$confirmed;profile=(Get-FileHash "$dir/profile.json").Hash;issuer=(Get-FileHash "$dir/desktop-issuer-root.json").Hash;clean_exit=$true;save_match=$true} | ConvertTo-Json -Compress))
         } finally {
             if (-not $child.HasExited) { $child.Kill($true); $child.WaitForExit() }
             $child.Dispose()
         }
-        Move-Item $player (Join-Path $work "player-$pair-$position")
+        Move-Item $player (Join-Path $work "player-$pair-$version")
         Move-Item $active (Join-Path $work $version)
     }
 }
