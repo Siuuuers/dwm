@@ -13,7 +13,7 @@ static func desktop(snapshot: Dictionary, game_state: Object) -> Dictionary:
 	if not rounds is int: return _unavailable()
 	var difficulty: Variant = difficulty_of(snapshot, game_state)
 	if difficulty == null: return _unavailable()
-	var projected: Dictionary = BOARD_QUERY.desktop(snapshot, difficulty)
+	var projected: Dictionary = BOARD_QUERY.register_fields(snapshot, difficulty)
 	if not projected.get("ok", false): return _unavailable()
 	var metrics := retained_metrics(snapshot)
 	if not metrics.get("ok", false): return _unavailable()
