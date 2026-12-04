@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/readable-font-import]
+    branches: [measure/readable-font-component]
 permissions:
   contents: read
 
@@ -85,27 +85,6 @@ jobs:
             Write-Output "COMPONENT_TRIAL $trial"
             $log=Join-Path $env:RUNNER_TEMP "face-$trial.log"
             & $env:GODOT_CONSOLE_PATH --headless --path $game --script "$env:GITHUB_WORKSPACE/tests/manual/face_probe.gd" > $log 2>&1
-            if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern '^FACE_PASS$' -Quiet)) { Get-Content $log -Tail 60; exit 1 }
+            if ($LASTEXITCODE -or (Select-String -Path $log -Pattern 'SCRIPT ERROR:' -Quiet) -or -not (Select-String -Path $log -Pattern '^FACE_PASS$' -Quiet)) { Get-Content $log -Tail 60; exit 1 }
             Get-Content $log | Select-String -Pattern '^FACE' | ForEach-Object { $_.Line }
-          }
-          foreach ($trial in '1-base','2-import','3-both','4-demand','5-import','6-demand','7-base','8-both','9-demand','10-both','11-import','12-base','13-both','14-base','15-demand','16-import') {
-            $n,$rev=$trial.Split('-')
-            $mode=if ($rev -in 'import','both') { 'plain' } else { 'compressed' }
-            $game=Join-Path $env:RUNNER_TEMP "font-game-$mode"
-            git -C $game restore -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            if ($rev -in 'demand','both') {
-              git -C $game apply "$env:GITHUB_WORKSPACE/tests/manual/demand.patch"
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            }
-            $env:APPDATA=Join-Path $env:RUNNER_TEMP "$trial/appdata"
-            $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP "$trial/localappdata"
-            $env:DWM_TEST_ROOT=Join-Path $game ".godot/phase2r_tests/font-import-$trial"
-            New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$env:DWM_TEST_ROOT | Out-Null
-            $log=Join-Path $env:RUNNER_TEMP "$trial.log"
-            Write-Output "MOUNTED_TRIAL $trial"
-            & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' '-gtest=res://tests/manual/measure_thread_style.gd' '-gunit_test_name=mounted_accessibility_latency' '-gexit' '-glog=1' > $log 2>&1
-            if ($LASTEXITCODE -or -not (Select-String -Path $log -Pattern 'All tests passed!' -Quiet)) { Get-Content $log -Tail 90; exit 1 }
-            Get-Content $log | Select-String -Pattern '^(ACCESS|LOCALE) ' | ForEach-Object { $_.Line }
-            Write-Output 'MOUNTED_PASS'
           }

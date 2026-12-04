@@ -1,4 +1,4 @@
-extends SceneTree
+extends MainLoop
 
 func _initialize() -> void:
 	var tags := ["sc","hc","jp","kr"]
@@ -12,7 +12,7 @@ func _initialize() -> void:
 		var font := load(path) as FontFile
 		var loaded := Time.get_ticks_usec()
 		if font == null:
-			quit(1)
+			push_error("font unavailable")
 			return
 		var size := font.get_string_size(samples[idx],HORIZONTAL_ALIGNMENT_LEFT,-1,30)
 		var shaped := Time.get_ticks_usec()
@@ -21,8 +21,10 @@ func _initialize() -> void:
 		hash.update(font.data)
 		for glyph in samples[idx]:
 			if not font.has_char(glyph.unicode_at(0)):
-				quit(2)
+				push_error("missing sample glyph")
 				return
 		print("FACE ",JSON.stringify({"tag":tags[idx],"order":i,"cached":resident,"load_us":loaded-start,"shape_us":shaped-loaded,"width":size.x,"height":size.y,"bytes":font.data.size(),"sha256":hash.finish().hex_encode()}))
 	print("FACE_PASS")
-	quit()
+
+func _process(_delta: float) -> bool:
+	return true
