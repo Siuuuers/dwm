@@ -126,7 +126,6 @@ func _title_request_is_current(source_id: int) -> bool:
 func _destination_runtime_ready(destination: String) -> bool:
 	if destination == "settings" or startup_owner == null or not startup_owner.title_ready or startup_owner.runtime_ready:
 		return true
-	# With no completed ending the Records tab has no replay actions.
 	return destination == "gallery" and not startup_owner.startup_has_failed \
 		and _profile != null and _profile.has_method("has_completed_ending") and not _profile.has_completed_ending()
 
