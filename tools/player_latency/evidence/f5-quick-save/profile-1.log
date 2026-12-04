@@ -1,0 +1,29 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+IDLE {"can_process":true,"day":1,"focus":"Caption","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":0}
+COST {"day":1,"trial":0,"us":{"admitted":[4.796875,7.921875,5.96875,4.515625,6.375],"controller":[1.1875,1.125,19.015625,2.0,1.140625],"snapshot":[0.703125,0.671875,0.671875,0.6875,0.6875],"source":[0.984375,0.953125,0.984375,0.953125,0.953125],"source_owned":[2.625,4.578125,2.546875,3.140625,2.546875],"surface":[1.59375,1.28125,1.234375,1.25,1.25]}}
+QUICK {"admission_us":1414,"calls":24,"day":1,"state":"covered","trial":0,"us":2466}
+IDLE {"can_process":false,"day":1,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":0}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":0}
+QUICK {"admission_us":261,"calls":24,"day":1,"state":"reading","trial":1,"us":974}
+IDLE {"can_process":true,"day":1,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":1}
+COST {"day":1,"trial":1,"us":{"admitted":[5.40625,5.90625,6.109375,5.96875,4.5625],"controller":[1.203125,1.140625,1.140625,1.140625,1.140625],"snapshot":[0.6875,0.6875,0.6875,0.703125,0.71875],"source":[0.984375,0.953125,1.515625,0.96875,0.96875],"source_owned":[5.0,2.546875,2.546875,2.5625,2.546875],"surface":[1.34375,1.796875,1.59375,1.234375,1.234375]}}
+QUICK {"admission_us":1364,"calls":24,"day":1,"state":"covered","trial":1,"us":2427}
+IDLE {"can_process":false,"day":1,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":1}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":1}
+QUICK {"admission_us":248,"calls":24,"day":1,"state":"reading","trial":2,"us":908}
+IDLE {"can_process":true,"day":1,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":2}
+COST {"day":1,"trial":2,"us":{"admitted":[4.84375,6.078125,5.15625,4.546875,4.5],"controller":[1.25,1.140625,1.140625,2.375,1.125],"snapshot":[0.6875,0.671875,0.6875,0.6875,0.6875],"source":[0.96875,0.96875,1.71875,0.96875,0.953125],"source_owned":[5.78125,2.59375,2.609375,4.03125,2.578125],"surface":[2.640625,1.28125,1.25,1.265625,1.25]}}
+QUICK {"admission_us":1192,"calls":24,"day":1,"state":"covered","trial":2,"us":2174}
+IDLE {"can_process":false,"day":1,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":2}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":2}
+QUICK {"admission_us":231,"calls":24,"day":1,"state":"reading","trial":3,"us":806}
+IDLE {"can_process":true,"day":1,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":3}
+COST {"day":1,"trial":3,"us":{"admitted":[4.765625,5.40625,4.53125,4.515625,4.90625],"controller":[1.171875,1.140625,1.140625,1.125,1.125],"snapshot":[0.765625,0.703125,0.703125,0.6875,0.6875],"source":[1.3125,0.984375,0.96875,0.96875,0.96875],"source_owned":[2.578125,2.5625,2.5625,2.5625,2.578125],"surface":[1.296875,1.578125,1.25,1.234375,1.25]}}
+QUICK {"admission_us":1146,"calls":24,"day":1,"state":"covered","trial":3,"us":1934}
+IDLE {"can_process":false,"day":1,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":3}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":3}

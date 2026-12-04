@@ -1,0 +1,59 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-quick-admission-ce4G/test-data-BV0m/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_narrative_pause_frontier.gd
+[0m* test_live_reveal_handle_is_exact_idempotent_and_resumes_without_completion
+WARNING: Localization missing for key 'witnessed.self_talk.name'
+     at: push_warning (core/variant/variant_utility.cpp:1034)
+     GDScript backtrace (most recent call first):
+         [0] _warn_once (res://autoload/LocalizationManager.gd:474)
+         [1] t (res://autoload/LocalizationManager.gd:224)
+         [2] _layout_self_talk (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:1654)
+         [3] configure_presentation (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:1099)
+         [4] _ready (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:161)
+         [5] _attach_layout (res://addons/dialogic/Modules/Style/subsystem_styles.gd:150)
+* test_idle_text_frontier_preserves_an_existing_runtime_pause
+* test_native_pause_effect_preserves_remaining_time_through_bridge_custody
+* test_no_playback_deferred_start_and_native_cleanup_have_no_frontier
+* test_native_visible_wait_refuses_pause_without_changing_playback
+* test_retained_physical_owner_publishes_same_source_without_a_completion
+* test_witnessed_recovery_refuses_pause_and_backup_before_session_capture
+* test_later_same_viewport_recovery_blocks_load_while_subviewport_recovery_does_not
+* test_mounted_witnessed_load_is_cheap_then_opens_backup_and_continue_restores_exact_frontier
+* test_mounted_witnessed_load_focus_repair_does_not_steal_a_new_caption_focus
+* test_mounted_witnessed_failed_load_keeps_suspension_and_exact_source
+* test_mounted_witnessed_successful_changed_session_never_restores_old_reveal
+* test_direct_reading_quick_load_cancel_restores_exact_partial_source_and_focus
+* test_direct_reading_quick_failed_load_keeps_original_suspension_and_continue
+* test_combined_native_pause_restores_caption_owner_and_quarantines_closing_contact
+* test_combined_native_source_mismatch_refuses_before_any_suspension
+* test_production_pause_view_adapter_covers_actual_caption_layer_node_and_restores_its_anchor
+* test_witnessed_restore_failure_keeps_exact_native_reveal_and_original_pause_handle
+* test_witnessed_load_publishes_only_after_new_session_and_never_completes_old_prose
+* test_retiring_partial_native_text_releases_reveal_wait_without_completing_or_touching_fresh_caption
+* test_synchronous_text_started_retirement_never_installs_a_late_reveal_wait
+[1m21/21 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                21
+Passing Tests        21
+Asserts             602
+Time              6.327s
+
+
+[32m---- All tests passed! ----
+[0m

@@ -1,0 +1,41 @@
+diff --git a/autoload/SaveManager.gd b/autoload/SaveManager.gd
+index 876f857..4e860f1 100644
+--- a/autoload/SaveManager.gd
++++ b/autoload/SaveManager.gd
+@@ -914,26 +914,35 @@ func _backup_journal_hash() -> String:
+ 	return _journal.state_hash()
+ 
+ func _prepare_backup_capture() -> Dictionary:
++	var cost:=_save_load_profile_begin("capture_detail")
+ 	var journal_hash := _backup_journal_hash()
++	_save_load_profile_phase(cost, "journal_before_us")
+ 	var captured := _capture_backup_inputs()
++	_save_load_profile_phase(cost, "input_capture_us")
+ 	if not captured.get("ok", false):
+ 		return captured
+ 	var inputs: Dictionary = captured["value"]
+ 	var run_id := str(inputs["snapshot_input"]["lifecycle"].get("run_id", ""))
+ 	var sequence: Dictionary = _journal.peek_next_sequence(run_id)
++	_save_load_profile_phase(cost, "sequence_us")
+ 	if not sequence.get("ok", false):
+ 		return sequence
+ 	var built: Dictionary = RUN_SNAPSHOT_SCHEMA.build(_compose_live_checkpoint_input(inputs["snapshot_input"]), inputs["dialogic_checkpoint"],
+ 		inputs["route_id"], inputs["active_app_id"], inputs["audio_context"], inputs["content_version"], sequence["value"]["checkpoint_sequence"])
++	_save_load_profile_phase(cost, "snapshot_build_us")
+ 	if not built.get("ok", false):
+ 		return built
+ 	var prepared: Dictionary = _journal.prepare_record(built["value"]["snapshot"], &"manual_save", built["value"]["snapshot"])
++	_save_load_profile_phase(cost, "journal_prepare_us")
+ 	if not prepared.get("ok", false):
+ 		return prepared
+ 	if _backup_journal_hash() != journal_hash:
+ 		return _fail(&"stale_backup_source", "Journal changed during capture")
+-	return {"ok": true, "value": {"journal_candidate": prepared["value"]["candidate"],
++	_save_load_profile_phase(cost, "journal_after_us")
++	var result := {"ok": true, "value": {"journal_candidate": prepared["value"]["candidate"],
+ 		"capture_hash": CANONICAL_JSON.sha256(inputs), "journal_hash": journal_hash}}
++	_save_load_profile_phase(cost, "capture_hash_us")
++	return _save_load_profile_finish(cost,result)
+ 
+ func _backup_guard() -> Dictionary:
+ 	if _storage == null:
