@@ -1,0 +1,3 @@
+Stages 26 distinct stage/hash combinations 44 observed on original 44 stages with unmatched draft images []
+Earlier worst-case delta: changed pixels 40 bounding box (395, 280, 525, 281) RGBA maxima [1, 1, 1, 0]
+Fresh original examples of earlier draft Accessibility image ['base-10', 'base-11', 'base-6']
