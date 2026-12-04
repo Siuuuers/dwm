@@ -465,6 +465,9 @@ func _refresh_presentation() -> void:
 		button.accessibility_name = full
 		button.tooltip_text = full if visible_copy != full else ""
 	_layout_presentation_geometry()
+	_refresh_selected_record()
+
+func _refresh_selected_record() -> void:
 	var record: Dictionary = _records[selected_locator]
 	var facts := [_identity(selected_locator), _record_state(record)]
 	if selected_locator == "autosave":
@@ -534,11 +537,16 @@ func _set_mode(mode: String) -> void:
 func _select_drawer(locator: String) -> void:
 	if not can_return_home() or locator == selected_locator:
 		return
+	var previous_locator := selected_locator
 	selected_locator = locator
 	info_scroll.scroll_vertical = 0
 	_status_key = "" if _projection_valid else "unavailable"
 	_recovering = false
-	_refresh_presentation()
+	if _records.is_empty():
+		return
+	drawer_buttons[previous_locator].selected = false
+	drawer_buttons[locator].selected = true
+	_refresh_selected_record()
 
 func _mode_input(event: InputEvent, mode: String) -> void:
 	if not can_return_home():
