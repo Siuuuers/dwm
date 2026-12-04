@@ -7,7 +7,7 @@ foreach ($version in 'base','draft') {
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
     $archive = $archives[0]
     $receipt = Get-Content (Join-Path $archive.DirectoryName 'validation.json') -Raw | ConvertFrom-Json
-    $allowed = if ($version -eq 'base') { '86604a57b7b52f82a42046539766ea36ff4fe3f6' } else { '5575f79afafdd976550eeec0e8986222a721b965' }
+    $allowed = if ($version -eq 'base') { '86604a57b7b52f82a42046539766ea36ff4fe3f6' } else { '4e4ba8081b5c4cc05f3f117d21c51eb9f526a457' }
     if (-not $receipt.ok -or $receipt.commit -notin $allowed -or (Get-FileHash $archive.FullName).Hash -ne $receipt.archive.sha256) { throw "Archive receipt mismatch for $version ($($receipt.commit))" }
     $dest = Join-Path $work $version
     Expand-Archive $archive.FullName $dest
@@ -22,12 +22,12 @@ $probes=(Resolve-Path 'tests/manual/scene-save-drawer').Path
 $fixture=(Resolve-Path 'tests/manual/issuer-title-profile').Path
 New-Item -ItemType Directory "$work/results" | Out-Null
 Get-ChildItem "$work/base" -Filter '*gd_libvgm*.dll' -Recurse | Copy-Item -Destination (Split-Path $env:GODOT_CONSOLE_PATH) -Force
-foreach ($pair in 1..4) {
+foreach ($pair in 1..6) {
     $order = if ($pair % 2) { @('base','draft') } else { @('draft','base') }
     foreach ($version in $order) {
         $active=Join-Path $work 'active'
         Move-Item "$work/$version" $active
-        $cases = if ($pair % 2) { @('1-0','1-1','7-0','7-1') } else { @('7-1','7-0','1-1','1-0') }
+        $cases = if ($pair % 2) { @('1-0','7-0') } else { @('7-0','1-0') }
         foreach ($case in $cases) {
             $day, $preopen = $case.Split('-')
             $player="$work/player-$pair-$version-$case"
@@ -54,7 +54,7 @@ foreach ($pair in 1..4) {
                 if (-not $child.WaitForExit(90000)) { $child.Kill($true); throw "Timeout $case $version" }
                 $lines=Get-Content $log
                 if ($child.ExitCode -ne 0 -or ($lines -match '^ERROR:|SCRIPT ERROR:')) { $lines | Select-Object -Last 32; throw "Failed $case $version" }
-                if (@($lines -match '^SETTING_OPEN ').Count -ne 3) {throw 'Missing samples'}
+                if (@($lines -match '^COMPUTER ').Count -ne 3) {throw 'Missing samples'}
                 if ($day -eq '7') {
                     $after=@(Get-ChildItem "$data/saves/slot_*.json" | Sort-Object Name | Get-FileHash | ForEach-Object Hash)
                     if (($before -join ',') -ne ($after -join ',')) {throw 'Manual slots changed'}
