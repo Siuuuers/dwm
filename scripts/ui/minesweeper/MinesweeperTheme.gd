@@ -16,9 +16,10 @@ static func build_scene(locale: String, percent: int, palette: StringName, high_
 
 static func _build_context(locale: String, percent: int, palette: StringName, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: Variant = 1, scene: bool = false) -> Theme:
 	locale = locale.replace("_","-")
-	var context := [locale, percent, palette, high_contrast, colour_preset, font_style, day, scene]
+	if not scene and day not in range(1, 8): return null
+	var context := [locale, percent, palette, high_contrast, colour_preset, font_style, null if scene else day, scene]
 	if context == _last_context: return _copy_theme(_last_theme)
-	if (not scene and day not in range(1, 8)) or not TYPOGRAPHY.supports(locale) or percent not in [100,125,150]:
+	if not TYPOGRAPHY.supports(locale) or percent not in [100,125,150]:
 		return null
 	var roles := PALETTE_REGISTRY.resolve(palette, high_contrast, colour_preset)
 	if roles.is_empty():
