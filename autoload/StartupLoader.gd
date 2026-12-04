@@ -124,6 +124,9 @@ func _process(_delta: float) -> void:
 				if _runtime_install_index < RUNTIME.size():
 					var owner: String = RUNTIME[_runtime_install_index]
 					_attach(owner, loaded_resource(_owner_path(owner)))
+					if _runtime_install_index < DIALOGIC_EVENT_SCRIPTS.size():
+						var path: String = DIALOGIC_EVENT_SCRIPTS[_runtime_install_index]
+						if ResourceLoader.exists(path): _loaded[path] = load(path)
 					_runtime_install_index += 1
 				else:
 					var prepared: Dictionary = _bootstrap.prepare_runtime()
@@ -154,6 +157,4 @@ func _begin_background_after_title_draw() -> void:
 	else: await get_tree().process_frame
 	if _phase == &"closing": return
 	queue_resources(_runtime_paths)
-	for path: String in DIALOGIC_EVENT_SCRIPTS:
-		if ResourceLoader.exists(path): queue_resources([path])
 	_phase = &"runtime"
