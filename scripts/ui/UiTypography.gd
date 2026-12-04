@@ -25,7 +25,7 @@ const _PIXEL_FONTS := {
 		"ko": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ko.res",
 	},
 	150: {
-		"en": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-latin.res",
+		"en": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-latin.otf.woff2",
 		"zh-CN": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hans.res",
 		"zh-HK": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hant.res",
 		"ja": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-ja.res",
