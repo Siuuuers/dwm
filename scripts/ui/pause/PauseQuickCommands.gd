@@ -249,15 +249,23 @@ func _publish(key: String, condition: Dictionary, source: Dictionary) -> void:
 		return is_instance_valid(_port) and _base_admitted() and edge.matches_source(_current_source()) \
 			and (condition.is_empty() or _port.is_quick_condition_current(condition)))
 
+var bench_calls:=0
+var bench_us:=0
+var bench_admit:=0
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(edge): return
+	var begin:=Time.get_ticks_usec()
+	bench_calls+=1
 	if _focus_restore_pending and _foreground: _restore_focus()
 	var source := _current_source()
 	if source != _observed_source:
 		_observed_source = source
 		retain_contacts()
 		if not edge.matches_source(source): edge.clear_status()
+	var start:=Time.get_ticks_usec()
 	var admitted := _admitted("save")
+	bench_admit+=Time.get_ticks_usec()-start
 	if admitted != _was_admitted:
 		_was_admitted = admitted
 		retain_contacts()
@@ -276,3 +284,5 @@ func _process(delta: float) -> void:
 		edge.set_presentation(presentation.locale, presentation.percent, presentation.font)
 		edge.theme = _surface.theme
 	edge.set_eligible(admitted)
+	bench_us+=Time.get_ticks_usec()-begin
+
