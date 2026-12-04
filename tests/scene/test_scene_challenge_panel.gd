@@ -232,3 +232,23 @@ func test_shared_toolbar_fits_localized_large_type_and_reconfiguration() -> void
 			for child: Control in _panel.toolbar.get_children():
 				assert_true(_panel.get_global_rect().encloses(child.get_global_rect()), locale + str(percent) + child.name)
 			assert_true(_panel.toolbar.get_global_rect().encloses(_panel.worksheet.zoom_controls[1].get_global_rect()))
+
+func test_unchanged_presentation_keeps_controls_and_rechecks_owner() -> void:
+	assert_true(_panel.configure_scene("en", 125, true))
+	var flag_button: Button = _panel.dock.buttons.flag
+	var theme: Theme = _panel.worksheet.theme
+	var pulls := _port.pulls
+	_panel.close_panel()
+	assert_true(_panel.configure_scene("en", 125, true))
+	assert_eq(_port.pulls, pulls + 1)
+	assert_true(_panel.open_panel())
+	assert_same(_panel.dock.buttons.flag, flag_button)
+	assert_same(_panel.worksheet.theme, theme)
+	_port.refuse_pull = true
+	assert_false(_panel.configure_scene("en", 125, true))
+	assert_true(_panel.home_button.disabled)
+	_port.refuse_pull = false
+	assert_true(_panel.configure_scene("en", 125, true, &"midnight", true))
+	assert_ne(_panel.worksheet.theme, theme)
+	assert_false(_panel.home_button.disabled)
+	assert_true(_port.calls.is_empty())
