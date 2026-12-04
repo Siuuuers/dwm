@@ -112,8 +112,8 @@
     },
     {
       "file": "fusion-pixel-10px-proportional-zh_hans.res",
-      "bytes": 803343,
-      "sha256": "407c38fb38cdb797c82868e602b4bae4a5740f6b51a43f36a15665ac3c139f51",
+      "bytes": 2768224,
+      "sha256": "aeb3cc2a9550390f7cb60754ce49da761c5b75a9d5ae351a8555e4f280e7ae5c",
       "family": "Fusion Pixel 10px Prop zh_hans",
       "style": "Regular",
       "version": "2026.08.11",
@@ -123,12 +123,12 @@
         "bytes": 399668,
         "sha256": "ce4c411b042a0e9e4cf7dd6819d2c14cb581e4bfe933b0ae5286cb5f0ad60364"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; Uncompressed Godot binary resource with the original serialized payload. Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-10px-proportional-zh_hant.res",
-      "bytes": 804128,
-      "sha256": "c2666f4267f3df7038ba76f3fbccbd6cc5ccd6c7245c2a7b6e0836ba389ef401",
+      "bytes": 2768948,
+      "sha256": "a7222d92bf95aa5c4ec4ad0e59c4db8e771502c5da6c15bbdfd7cb17253ce644",
       "family": "Fusion Pixel 10px Prop zh_hant",
       "style": "Regular",
       "version": "2026.08.11",
@@ -138,7 +138,7 @@
         "bytes": 398672,
         "sha256": "c23e4a08deba7a1ee970d0d550a0bec8f10d15fe905bffbdadf90fe80df3288a"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; Uncompressed Godot binary resource with the original serialized payload. Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-12px-proportional-latin.otf.woff2",
@@ -187,8 +187,8 @@
     },
     {
       "file": "fusion-pixel-10px-proportional-ja.res",
-      "bytes": 803527,
-      "sha256": "15f00f1871382b9eafc8992c61ae9b31fca9ba97da2adeb0a7323ae4bc3bf341",
+      "bytes": 2768434,
+      "sha256": "f7a8fe3eb139a49c612a5c3f7e723ca3727a125b7ec5a9a43443a0112f7cdb4c",
       "family": "Fusion Pixel 10px Prop ja",
       "style": "Regular",
       "version": "2026.08.11",
@@ -198,12 +198,12 @@
         "bytes": 399436,
         "sha256": "eb9ef0199bf79d587c5072aba4c3cba0ca445902c19268eff972e3230d7d4f66"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; Uncompressed Godot binary resource with the original serialized payload. Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-10px-proportional-ko.res",
-      "bytes": 809481,
-      "sha256": "02881a0ea99be6b03850ac02c79c9f65d37d56b77a41d66738155d9e5295752e",
+      "bytes": 2746090,
+      "sha256": "52fb9f3a45d0865bea76d636a0ed026d13204d3d14116b20f19e572ee9f82095",
       "family": "Fusion Pixel 10px Prop ko",
       "style": "Regular",
       "version": "2026.08.11",
@@ -213,7 +213,7 @@
         "bytes": 414372,
         "sha256": "722dd039c80a192f9648bb38cb153e12cf08ef76c5cadedc7481f1ea48e2b420"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; Uncompressed Godot binary resource with the original serialized payload. Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-12px-proportional-ja.otf.woff2",
