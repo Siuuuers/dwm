@@ -4,7 +4,17 @@ extends RefCounted
 const REGISTRY := preload("res://scripts/narrative/NarrativeCaptionRegistry.gd")
 const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
+static var trace_calls:=0
+static var trace_usec:=0
+
 static func describe(beat: Dictionary) -> Dictionary:
+	var start:=Time.get_ticks_usec()
+	var result:=_trace_describe(beat)
+	trace_usec+=Time.get_ticks_usec()-start
+	trace_calls+=1
+	return result
+
+static func _trace_describe(beat: Dictionary) -> Dictionary:
 	if not REGISTRY.valid_beat(beat): return _fail(&"invalid_caption_witness")
 	var encoded := WRITER.stringify(beat)
 	if not encoded.ok: return _fail(&"invalid_caption_witness")
