@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+EDGE [["","",""],["","",""],[" foo","",""],[" foo","",""],["Start","",""],["x","",""],["literal","",""],["first\nsecond","",""],["","",""],["prose","Ada",""],["hello","Ada","smile"],["paired: punctuation","",""],["前文","",""],["line\rnext","",""],["line next","",""]]
+HELD 1 1575 2602728
+STATE 1 5d1045f7cc7bf188bdc76006478e101cf63825e1e0bf098a8da8b47fc1a839f0
+US 1 [21083,21443,29341,19552,20764,20422]
+HELD 2 1324 2180940
+STATE 2 2d784e516fd35b617832531fd8c8922744c7e3f00a7bcc4199fcf62f2fc6c279
+US 2 [14451,15529,16676,15634,16720,16494]
+HELD 3 1332 2315256
+STATE 3 f3fdf0a154d124d8a6c5b0ca4e46ed2267d7bd0e190e6a770ca823562ed516cf
+US 3 [16774,16486,18144,18312,23350,18608]
+HELD 4 732 1352256
+STATE 4 828a8439b0d1a3d67f862512f79aee841e6562f43568477170561ce9888a48ab
+US 4 [10493,11135,11544,11296,11323,11266]
+HELD 5 694 1282840
+STATE 5 195616885b4d894c0a93c68be0767a33401c6b9b5a17a8f6a36391c5f3e7c26d
+US 5 [10056,11109,11913,11118,10892,10861]
+HELD 6 864 1548128
+STATE 6 478c5eacb4f74409d7f1120d72a06ce11c24704888ef30d930fb243acff50093
+US 6 [11459,12224,13107,12640,12751,14048]
+HELD 7 760 1531616
+STATE 7 885881894543faae28d9ecfab6b7feecc82ec99eb53a34ecf16dbb96856b142a
+US 7 [13040,13550,14303,14308,14256,14231]
