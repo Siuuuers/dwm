@@ -232,6 +232,7 @@ func _build_content() -> void:
 		rail_label.offset_right = -10
 		rail_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		$RailScroll/Rail.add_child(button)
+		PRESENTATION.apply_category(button, category == _selected)
 		_rails[category] = button
 		button.pressed.connect(func() -> void: select_category(category))
 		button.gui_input.connect(_on_rail_input.bind(category))
@@ -700,7 +701,7 @@ func select_category(category: String) -> void:
 	for id: String in _sheets:
 		_sheets[id].visible = id == category
 		_rails[id].set_pressed_no_signal(id == category)
-		PRESENTATION.apply_category(_rails[id], id == category)
+		PRESENTATION.apply_category_label(_rails[id], id == category)
 	$Heading/CategoryHeading.text = text("settings.category." + category)
 	$Footer.visible = category == "accessibility"
 	$Footer/ControlSample.visible = category == "accessibility"

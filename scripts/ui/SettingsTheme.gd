@@ -160,10 +160,15 @@ static func apply_category(button: Button, selected: bool) -> void:
 		button.add_theme_color_override(state, ink_color)
 	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
 		button.add_theme_color_override(state, paper_ink_color)
+	apply_category_label(button, selected)
+	button.queue_redraw()
+
+
+static func apply_category_label(button: Button, selected: bool) -> void:
+	var ink := color_for(button, &"paper_ink" if selected else &"ink")
 	for child: Node in button.get_children():
 		if child is Label:
-			child.add_theme_color_override("font_color", paper_ink_color if selected else ink_color)
-	button.queue_redraw()
+			child.add_theme_color_override("font_color", ink)
 
 
 static func apply_volume_value(label: Label, preview: bool) -> void:
