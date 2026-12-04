@@ -49,8 +49,11 @@ func run() -> void:
 	hash.update(screen.get_region(rect).get_data())
 	var record_image := hash.finish().hex_encode()
 	var out := OS.get_environment("GALLERY_PIXEL_DIR")
-	var crop := Rect2i(root.get_final_transform() * gal._canvas.get_global_rect()).intersection(Rect2i(Vector2i.ZERO,screen.get_size()))
-	var clock_rect := Rect2i(root.get_final_transform() * menu._clock_label.get_global_rect())
+	var image_scale := Vector2(screen.get_size()) / Vector2(root.content_scale_size)
+	var canvas_bounds: Rect2 = gal._canvas.get_global_rect()
+	var crop := Rect2i(Rect2(canvas_bounds.position * image_scale, canvas_bounds.size * image_scale)).intersection(Rect2i(Vector2i.ZERO,screen.get_size()))
+	var clock_bounds: Rect2 = menu._clock_label.get_global_rect()
+	var clock_rect := Rect2i(Rect2(clock_bounds.position * image_scale, clock_bounds.size * image_scale))
 	var metadata := {"original_crop":str(rect),"corrected_crop":str(crop),"clock_rect":str(clock_rect),"image_size":str(screen.get_size()),"clock":menu._clock_label.text,"native_hash":record_image}
 	var meta := FileAccess.open(out+"/metadata.json", FileAccess.WRITE)
 	meta.store_string(JSON.stringify(metadata))
