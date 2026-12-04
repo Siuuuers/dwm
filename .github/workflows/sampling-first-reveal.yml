@@ -1,7 +1,7 @@
-name: Windows flag and unflag frames
+name: Windows public board publication
 on:
   push:
-    branches: [measure/windows-flag-frames]
+    branches: [measure/windows-board-publication]
 permissions:
   actions: read
   contents: read
