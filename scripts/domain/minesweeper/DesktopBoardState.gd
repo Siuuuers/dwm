@@ -387,11 +387,17 @@ func prepare_first_reveal(input: Dictionary, materialized: Dictionary,
 	return _envelope(input, &"first_reveal", _PHASE_ACTIVE_VISIBLE, identity, null, _owned_slot(board_after), null)
 
 
+var bench_commit:Array=[]
+
 func apply_board_command(input: Dictionary, reduced_board: Dictionary, adopt_board: bool = false) -> Dictionary:
+	var t0:=Time.get_ticks_usec()
 	var prepared := _prepare_board_command(input, reduced_board, adopt_board)
 	if not prepared.ok: return prepared
 	var candidate: Dictionary = prepared.value.candidate
-	return _commit(candidate, candidate.board_after)
+	var t1:=Time.get_ticks_usec()
+	var result:=_commit(candidate, candidate.board_after)
+	bench_commit=[t1-t0,Time.get_ticks_usec()-t1]
+	return result
 
 
 func prepare_board_command(input: Dictionary, reduced_board: Dictionary) -> Dictionary:

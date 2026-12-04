@@ -290,20 +290,26 @@ func read_state() -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": _board_state.read_state(), "receipt": {}}
 
 
+var bench_routine:Array=[]
+
 func _routine_command(request: Dictionary, kind: StringName) -> Dictionary:
+	var t0:=Time.get_ticks_usec()
 	var keys: Array[String] = _FLAG_REQUEST_KEYS if kind == &"set_flag" else _CELL_REQUEST_KEYS
 	var shape := _exact_keys(request, keys, &"invalid_request")
 	if not shape.get("ok", false):
 		return shape
 	var transaction_id := str(request["transaction_id"])
+	var t1:=Time.get_ticks_usec()
 	var ledger_hit := _ledger_lookup(request, transaction_id)
 	if ledger_hit.has("result"):
 		return ledger_hit["result"]
 	var fingerprint: String = ledger_hit["fingerprint"]
 
+	var t2:=Time.get_ticks_usec()
 	var verify := _verify_transaction(transaction_id, request["transaction_issuer_receipt"])
 	if not verify.get("ok", false):
 		return verify
+	var t3:=Time.get_ticks_usec()
 	var captured: Dictionary = _board_state.read_state()
 	if captured["phase"] != "ACTIVE_VISIBLE":
 		return _fail(&"board_command_requires_active_visible_phase", "", {"phase": captured["phase"]})
@@ -314,6 +320,7 @@ func _routine_command(request: Dictionary, kind: StringName) -> Dictionary:
 
 	var live_board: Dictionary = ((captured["board"] as Dictionary)["board"] as Dictionary)
 	var cell_index := int(request["cell_index"])
+	var t4:=Time.get_ticks_usec()
 	var reduced: Dictionary
 	match kind:
 		&"reveal":
@@ -324,6 +331,7 @@ func _routine_command(request: Dictionary, kind: StringName) -> Dictionary:
 			reduced = _REDUCER.chord(live_board, cell_index, transaction_id)
 		_:
 			return _fail(&"invalid_board_command_kind", "", {})
+	var t5:=Time.get_ticks_usec()
 	if not reduced.get("ok", false):
 		return reduced
 	var reduced_board: Dictionary = (reduced["value"] as Dictionary)["board"]
@@ -335,7 +343,10 @@ func _routine_command(request: Dictionary, kind: StringName) -> Dictionary:
 	}
 	if kind == &"set_flag":
 		board_input["flagged"] = bool(request["flagged"])
-	return _board_state.apply_board_command(board_input, reduced_board, true)
+	var t6:=Time.get_ticks_usec()
+	var answer:=_board_state.apply_board_command(board_input, reduced_board, true)
+	bench_routine=[t1-t0,t2-t1,t3-t2,t4-t3,t5-t4,t6-t5,Time.get_ticks_usec()-t6]
+	return answer
 
 
 func _visibility_command(request: Dictionary, visible: bool) -> Dictionary:
