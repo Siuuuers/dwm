@@ -117,7 +117,16 @@ func _update_accessibility() -> void:
 		if public_cell.mark != "none": facts.append(A11Y[_locale][public_cell.mark])
 	accessibility_name = ", ".join(facts)
 
+static var bench_draws:=0
+static var bench_draw_us:=0
+
 func _draw() -> void:
+	var start:=Time.get_ticks_usec()
+	_bench_draw_body()
+	bench_draw_us+=Time.get_ticks_usec()-start
+	bench_draws+=1
+
+func _bench_draw_body() -> void:
 	if public_cell.is_empty(): return
 	var covered: bool = public_cell.face == "covered"
 	var face: Color = _role(&"controlled_face") if covered else _role(&"paper")
