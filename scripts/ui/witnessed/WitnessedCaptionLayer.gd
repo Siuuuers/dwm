@@ -666,7 +666,13 @@ func _presented_line_admitted() -> bool:
 		and not _line_waiting_for_text and _presented_line.get("ok", false) \
 		and transport_rail.is_visible_in_tree() and accept_input.is_source_admitted() \
 		and is_instance_valid(_transport_bridge) \
-		and _presented_line == _transport_bridge.call("capture_current_line_presentation_frontier")
+		and _matches_presented_line()
+
+
+func _matches_presented_line() -> bool:
+	if _transport_bridge.has_method("matches_current_line_presentation_frontier"):
+		return _transport_bridge.call("matches_current_line_presentation_frontier", _presented_line)
+	return _presented_line == _transport_bridge.call("capture_current_line_presentation_frontier")
 
 func _auto_timer_admitted() -> bool:
 	return _auto_button_admitted() and is_instance_valid(_reading_input_owner) \

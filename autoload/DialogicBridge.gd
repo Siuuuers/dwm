@@ -1374,13 +1374,20 @@ func is_current_line_presentation_acknowledged() -> bool:
 
 
 func capture_current_line_presentation_frontier() -> Dictionary:
-	var current: Dictionary
-	if has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control":
-		current = project_scene_optional_frontier(false)
-	else:
-		current = _line_presentation_context({}, false)
+	var current := _current_line_presentation_frontier()
 	if current.ok: READ_ONLY.freeze(current)
 	return current
+
+
+func matches_current_line_presentation_frontier(expected: Dictionary) -> bool:
+	return expected == _current_line_presentation_frontier()
+
+
+func _current_line_presentation_frontier() -> Dictionary:
+	if has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control":
+		return project_scene_optional_frontier(false)
+	return _line_presentation_context({}, false)
+
 
 
 func can_auto_advance_current_line() -> bool:
