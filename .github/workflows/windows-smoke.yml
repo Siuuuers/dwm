@@ -2,7 +2,7 @@ name: Focused Windows release smoke
 
 on:
   push:
-    branches: [measure/large-pixel-fonts]
+    branches: [measure/standard-caption-identities]
 permissions:
   contents: read
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   windows-smoke:
-    name: Windows / 150% text size
+    name: Windows / standard caption identities
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -61,11 +61,11 @@ jobs:
 
 
 
-      - name: Import each version and time font and size selections
+      - name: Measure real Settings saves and witness validation
         run: |
           foreach ($mode in 'base','decode') {
             $game=Join-Path $env:RUNNER_TEMP "game-$mode"
-            $revision = if ($mode -eq 'decode') { 'adeb41ed941b06412377b29b884bdb042ede8326' } else { '86604a57' }
+            $revision = if ($mode -eq 'decode') { 'ce722779026ea16cf81be03137b193a0dae4980b' } else { '86604a57' }
             git worktree add --detach $game $revision
             if ($LASTEXITCODE) { exit 1 }
             Copy-Item tests/manual/four_font.gd,tests/manual/four_size.gd,tests/manual/timed_storage.gd,tests/manual/measured_settings_fixture.gd "$game/tests/manual/"
@@ -93,6 +93,13 @@ jobs:
               $dir=Join-Path $env:DWM_TEST_ROOT 'measured'
               New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA,$dir | Out-Null
               Copy-Item "tests/manual/$fixture.json" "$dir/profile.json"
+              $env:DAY7_FILE=Join-Path $env:GITHUB_WORKSPACE 'tests/manual/day7.json'
+              Copy-Item tests/manual/measure_witness_validation.gd "$game/tests/manual/"
+              $micro=Join-Path $env:RUNNER_TEMP "micro-$trial.log"
+              & $env:GODOT_CONSOLE_PATH --headless --path $game -s res://tests/manual/measure_witness_validation.gd > $micro 2>&1
+              if ($LASTEXITCODE -or -not (Select-String -Path $micro -Pattern '^EXACT 836' -Quiet)) { Get-Content $micro -Tail 60; exit 1 }
+              Write-Output "MICRO $trial"
+              Get-Content $micro | Select-String -Pattern '^(LEDGER |EXACT )' | ForEach-Object { $_.Line }
               $log=Join-Path $env:RUNNER_TEMP "$workload-$trial.log"
               Write-Output "GROUP $workload $trial"
               & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path $game -s res://addons/gut/gut_cmdln.gd '-gconfig=' "-gtest=res://tests/manual/four_$workload.gd" '-gunit_test_name=settings_font_switch_latency' '-gexit' '-glog=1' > $log 2>&1
