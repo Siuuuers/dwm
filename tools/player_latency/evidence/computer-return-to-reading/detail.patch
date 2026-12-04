@@ -1,0 +1,127 @@
+diff --git a/autoload/ApplicationBootstrap.gd b/autoload/ApplicationBootstrap.gd
+index 115f546..7a50fcb 100644
+--- a/autoload/ApplicationBootstrap.gd
++++ b/autoload/ApplicationBootstrap.gd
+@@ -1189,18 +1189,28 @@ func close_scene_computer(host: Control) -> Dictionary:
+ 	if not guarded.get("ok", false): return guarded
+ 	var desktop: Control = host.get_computer_mount().get_node_or_null("SceneComputerDesktop")
+ 	if desktop != null and host.is_computer_open():
++		var close_tick_0 := Time.get_ticks_usec()
+ 		var home: Dictionary = desktop.prepare_scene_close()
++		if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Prepare launcher close",Time.get_ticks_usec()-close_tick_0])
+ 		if not home.get("ok", false): return home
++	var close_tick_1 := Time.get_ticks_usec()
+ 	var released: Dictionary = _target(&"DialogicBridge").release_computer_captions(host)
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Release caption hold (inclusive)",Time.get_ticks_usec()-close_tick_1])
+ 	if not released.get("ok", false): return released
+ 	if desktop != null and host.is_computer_open():
++		var close_tick_2 := Time.get_ticks_usec()
+ 		var home: Dictionary = desktop.return_home()
++		if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Return launcher home",Time.get_ticks_usec()-close_tick_2])
+ 		if not home.get("ok", false):
+ 			var held: Dictionary = _target(&"DialogicBridge").hold_computer_captions(host)
+ 			return home if held.get("ok", false) else held
+ 	var panel: Control = host.get_challenge_mount().get_node_or_null("SceneChallengePanel")
++	var close_tick_3 := Time.get_ticks_usec()
+ 	if panel != null: panel.close_panel()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Close Challenge panel",Time.get_ticks_usec()-close_tick_3])
++	var close_tick_4 := Time.get_ticks_usec()
+ 	host.set_computer_open(false)
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Hide Computer (inclusive)",Time.get_ticks_usec()-close_tick_4])
+ 	return {"ok": true}
+ 
+ func open_scene_settings(host: Control) -> Dictionary:
+diff --git a/autoload/DialogicBridge.gd b/autoload/DialogicBridge.gd
+index d7b380f..394b519 100644
+--- a/autoload/DialogicBridge.gd
++++ b/autoload/DialogicBridge.gd
+@@ -2947,8 +2947,12 @@ func release_computer_captions(host: Node) -> Dictionary:
+ 		return _command_failure(&"computer_source_changed")
+ 	_computer_hold_changing = true
+ 	var prior_paused := _computer_was_paused
++	var close_tick_0 := Time.get_ticks_usec()
+ 	var released: Dictionary = _set_presentation_paused(prior_paused)
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Resume presentation",Time.get_ticks_usec()-close_tick_0])
++	var close_tick_1 := Time.get_ticks_usec()
+ 	var exact := _computer_frontier_matches(prior_paused)
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Verify resumed frontier",Time.get_ticks_usec()-close_tick_1])
+ 	_computer_hold_changing = false
+ 	if not released.get("ok", false) or not exact:
+ 		if exact or _computer_frontier_matches(true):
+@@ -2957,5 +2961,7 @@ func release_computer_captions(host: Node) -> Dictionary:
+ 			_computer_hold_changing = false
+ 		return {"ok": false, "code": &"computer_resume_unproven", "recovery_required": true}
+ 	_clear_computer_hold()
++	var close_tick_2 := Time.get_ticks_usec()
+ 	computer_hold_changed.emit()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Notify caption listeners",Time.get_ticks_usec()-close_tick_2])
+ 	return {"ok": true}
+diff --git a/scripts/ui/SceneHost.gd b/scripts/ui/SceneHost.gd
+index 666f74f..4fa0067 100644
+--- a/scripts/ui/SceneHost.gd
++++ b/scripts/ui/SceneHost.gd
+@@ -80,9 +80,15 @@ func set_computer_open(open: bool) -> void:
+ 	var closing := _computer_open and not open
+ 	_computer_open = open
+ 	$SceneControlsLayer/Surface/Controls/CheckComputer.queue_redraw()
++	var close_tick_0 := Time.get_ticks_usec()
+ 	_update_computer_visibility()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Update mount visibility",Time.get_ticks_usec()-close_tick_0])
++	var close_tick_1 := Time.get_ticks_usec()
+ 	_refresh_presentation()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Refresh host presentation",Time.get_ticks_usec()-close_tick_1])
++	var close_tick_2 := Time.get_ticks_usec()
+ 	_update_controls()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Update scene controls",Time.get_ticks_usec()-close_tick_2])
+ 	if closing:
+ 		_restore_computer_focus.call_deferred(_computer_return_focus)
+ 		_computer_return_focus = null
+diff --git a/scripts/ui/witnessed/WitnessedCaptionLayer.gd b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+index 9464f2e..7b505cb 100644
+--- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
++++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+@@ -711,10 +711,10 @@ func _sync_transport() -> void:
+ 	if not _timed_hold_frontier.is_empty() or _computer_caption_held():
+ 		transport_rail.project(false, skip_controller.is_skip_active(), skip_controller.is_auto_enabled(), false, false, false, false, false, false)
+ 	else:
+-		var current := (_auto_input_bound or _next_input_bound) and _presented_line_admitted()
+-		transport_rail.project(_transport_admitted(), skip_controller.is_skip_active(),
+-			skip_controller.is_auto_enabled(), current and _auto_input_bound, _load_admitted(), _history_admitted(),
+-			_save_admitted(), current and _next_input_bound and _can_request_next_on_current_line(), _settings_admitted())
++		var current := (_auto_input_bound or _next_input_bound) and _time_close_guard("_presented_line_admitted", _presented_line_admitted)
++		transport_rail.project(_time_close_guard("_transport_admitted", _transport_admitted), skip_controller.is_skip_active(),
++			skip_controller.is_auto_enabled(), current and _auto_input_bound, _time_close_guard("_load_admitted", _load_admitted), _time_close_guard("_history_admitted", _history_admitted),
++			_time_close_guard("_save_admitted", _save_admitted), current and _next_input_bound and _time_close_guard("_can_request_next_on_current_line", _can_request_next_on_current_line), _time_close_guard("_settings_admitted", _settings_admitted))
+ 	var ring: Array[Control] = []
+ 	if _timed_hold_frontier.is_empty(): ring.append(review_current if _review_offset > 0 else caption_text)
+ 	if is_instance_valid(self_talk) and self_talk.visible and self_talk.focus_mode != Control.FOCUS_NONE:
+@@ -737,6 +737,13 @@ func _sync_transport() -> void:
+ 		ring[index].focus_next = ring[index].get_path_to(ring[(index + 1) % ring.size()]) if ring.size() > 1 else NodePath()
+ 		ring[index].focus_previous = ring[index].get_path_to(ring[posmod(index - 1, ring.size())]) if ring.size() > 1 else NodePath()
+ 
++func _time_close_guard(label: String, predicate: Callable) -> bool:
++	if not Engine.has_meta("close_spans"): return predicate.call()
++	var tick := Time.get_ticks_usec()
++	var value: bool = predicate.call()
++	Engine.get_meta("close_spans").append([label, Time.get_ticks_usec()-tick])
++	return value
++
+ func _on_skip_requested() -> void:
+ 	if _transport_admitted():
+ 		_request_reading_command(&"skip", not skip_controller.is_skip_active())
+@@ -1626,9 +1633,15 @@ func _computer_caption_held() -> bool:
+ 		and _transport_bridge.is_computer_caption_held()
+ 
+ func _on_computer_hold_changed() -> void:
++	var close_tick_0 := Time.get_ticks_usec()
+ 	accept_input.retire_input()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Retire caption input",Time.get_ticks_usec()-close_tick_0])
++	var close_tick_1 := Time.get_ticks_usec()
+ 	_sync_native_processing()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Synchronize caption processing",Time.get_ticks_usec()-close_tick_1])
++	var close_tick_2 := Time.get_ticks_usec()
+ 	_sync_transport()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Synchronize caption controls (inclusive)",Time.get_ticks_usec()-close_tick_2])
+ 
+ 
+ func _is_reviewing() -> bool:

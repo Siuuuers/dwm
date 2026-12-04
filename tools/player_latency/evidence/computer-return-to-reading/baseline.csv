@@ -1,0 +1,17 @@
+platform,day,closing,metric,median_ms,processes
+Linux,1,first,dispatch,14.488,4
+Linux,1,first,draw,29.88,4
+Linux,1,repeat,dispatch,13.889,4
+Linux,1,repeat,draw,30.861,4
+Linux,7,first,dispatch,15.268,4
+Linux,7,first,draw,35.441,4
+Linux,7,repeat,dispatch,15.638,4
+Linux,7,repeat,draw,32.216,4
+Windows,1,first,dispatch,22.649,6
+Windows,1,first,draw,29.493,6
+Windows,1,repeat,dispatch,22.943,6
+Windows,1,repeat,draw,28.521,6
+Windows,7,first,dispatch,19.434,6
+Windows,7,first,draw,26.135,6
+Windows,7,repeat,dispatch,19.421,6
+Windows,7,repeat,draw,25.416,6

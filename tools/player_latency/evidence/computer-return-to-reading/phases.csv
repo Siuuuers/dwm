@@ -1,0 +1,121 @@
+series,day,closing,phase,median_ms,processes
+trace,1,first,Close Challenge panel,0.001,4
+trace,1,first,Hide Computer (inclusive),1.056,4
+trace,1,first,Notify caption listeners,6.336,4
+trace,1,first,Prepare launcher close,0.005,4
+trace,1,first,Refresh host presentation,0.359,4
+trace,1,first,Release caption hold (inclusive),6.458,4
+trace,1,first,Resume presentation,0.065,4
+trace,1,first,Return launcher home,0.01,4
+trace,1,first,Update mount visibility,0.046,4
+trace,1,first,Update scene controls,0.668,4
+trace,1,first,Verify resumed frontier,0.009,4
+trace,1,repeat,Close Challenge panel,0.0,4
+trace,1,repeat,Hide Computer (inclusive),1.058,4
+trace,1,repeat,Notify caption listeners,6.196,4
+trace,1,repeat,Prepare launcher close,0.004,4
+trace,1,repeat,Refresh host presentation,0.374,4
+trace,1,repeat,Release caption hold (inclusive),6.354,4
+trace,1,repeat,Resume presentation,0.067,4
+trace,1,repeat,Return launcher home,0.01,4
+trace,1,repeat,Update mount visibility,0.049,4
+trace,1,repeat,Update scene controls,0.632,4
+trace,1,repeat,Verify resumed frontier,0.011,4
+trace,7,first,Close Challenge panel,0.796,4
+trace,7,first,Hide Computer (inclusive),1.213,4
+trace,7,first,Notify caption listeners,6.309,4
+trace,7,first,Refresh host presentation,0.383,4
+trace,7,first,Release caption hold (inclusive),6.445,4
+trace,7,first,Resume presentation,0.074,4
+trace,7,first,Update mount visibility,0.005,4
+trace,7,first,Update scene controls,0.817,4
+trace,7,first,Verify resumed frontier,0.01,4
+trace,7,repeat,Close Challenge panel,0.889,4
+trace,7,repeat,Hide Computer (inclusive),1.195,4
+trace,7,repeat,Notify caption listeners,6.322,4
+trace,7,repeat,Refresh host presentation,0.347,4
+trace,7,repeat,Release caption hold (inclusive),6.468,4
+trace,7,repeat,Resume presentation,0.072,4
+trace,7,repeat,Update mount visibility,0.005,4
+trace,7,repeat,Update scene controls,0.74,4
+trace,7,repeat,Verify resumed frontier,0.013,4
+detail,1,first,Close Challenge panel,0.001,4
+detail,1,first,Hide Computer (inclusive),1.159,4
+detail,1,first,Notify caption listeners,7.43,4
+detail,1,first,Prepare launcher close,0.004,4
+detail,1,first,Refresh host presentation,0.341,4
+detail,1,first,Release caption hold (inclusive),7.607,4
+detail,1,first,Resume presentation,0.068,4
+detail,1,first,Retire caption input,0.013,4
+detail,1,first,Return launcher home,0.011,4
+detail,1,first,Synchronize caption controls (inclusive),7.392,4
+detail,1,first,Synchronize caption processing,0.016,4
+detail,1,first,Update mount visibility,0.054,4
+detail,1,first,Update scene controls,0.774,4
+detail,1,first,Verify resumed frontier,0.011,4
+detail,1,first,_can_request_next_on_current_line,0.506,4
+detail,1,first,_history_admitted,0.19,4
+detail,1,first,_load_admitted,0.154,4
+detail,1,first,_presented_line_admitted,0.68,4
+detail,1,first,_save_admitted,0.41,4
+detail,1,first,_settings_admitted,0.072,4
+detail,1,first,_transport_admitted,0.408,4
+detail,1,repeat,Close Challenge panel,0.0,4
+detail,1,repeat,Hide Computer (inclusive),1.012,4
+detail,1,repeat,Notify caption listeners,6.171,4
+detail,1,repeat,Prepare launcher close,0.004,4
+detail,1,repeat,Refresh host presentation,0.351,4
+detail,1,repeat,Release caption hold (inclusive),6.29,4
+detail,1,repeat,Resume presentation,0.064,4
+detail,1,repeat,Retire caption input,0.011,4
+detail,1,repeat,Return launcher home,0.011,4
+detail,1,repeat,Synchronize caption controls (inclusive),6.139,4
+detail,1,repeat,Synchronize caption processing,0.014,4
+detail,1,repeat,Update mount visibility,0.049,4
+detail,1,repeat,Update scene controls,0.601,4
+detail,1,repeat,Verify resumed frontier,0.01,4
+detail,1,repeat,_can_request_next_on_current_line,0.482,4
+detail,1,repeat,_history_admitted,0.239,4
+detail,1,repeat,_load_admitted,0.155,4
+detail,1,repeat,_presented_line_admitted,0.659,4
+detail,1,repeat,_save_admitted,0.351,4
+detail,1,repeat,_settings_admitted,0.068,4
+detail,1,repeat,_transport_admitted,0.38,4
+detail,7,first,Close Challenge panel,0.892,4
+detail,7,first,Hide Computer (inclusive),1.464,4
+detail,7,first,Notify caption listeners,7.194,4
+detail,7,first,Refresh host presentation,0.383,4
+detail,7,first,Release caption hold (inclusive),7.329,4
+detail,7,first,Resume presentation,0.07,4
+detail,7,first,Retire caption input,0.013,4
+detail,7,first,Synchronize caption controls (inclusive),7.157,4
+detail,7,first,Synchronize caption processing,0.016,4
+detail,7,first,Update mount visibility,0.005,4
+detail,7,first,Update scene controls,0.978,4
+detail,7,first,Verify resumed frontier,0.01,4
+detail,7,first,_can_request_next_on_current_line,0.422,4
+detail,7,first,_history_admitted,0.365,4
+detail,7,first,_load_admitted,0.234,4
+detail,7,first,_presented_line_admitted,0.875,4
+detail,7,first,_save_admitted,0.639,4
+detail,7,first,_settings_admitted,0.067,4
+detail,7,first,_transport_admitted,0.557,4
+detail,7,repeat,Close Challenge panel,0.8,4
+detail,7,repeat,Hide Computer (inclusive),1.175,4
+detail,7,repeat,Notify caption listeners,6.409,4
+detail,7,repeat,Refresh host presentation,0.356,4
+detail,7,repeat,Release caption hold (inclusive),6.548,4
+detail,7,repeat,Resume presentation,0.072,4
+detail,7,repeat,Retire caption input,0.013,4
+detail,7,repeat,Synchronize caption controls (inclusive),6.371,4
+detail,7,repeat,Synchronize caption processing,0.016,4
+detail,7,repeat,Update mount visibility,0.005,4
+detail,7,repeat,Update scene controls,0.799,4
+detail,7,repeat,Verify resumed frontier,0.014,4
+detail,7,repeat,_can_request_next_on_current_line,0.411,4
+detail,7,repeat,_history_admitted,0.286,4
+detail,7,repeat,_load_admitted,0.147,4
+detail,7,repeat,_presented_line_admitted,0.746,4
+detail,7,repeat,_save_admitted,0.554,4
+detail,7,repeat,_settings_admitted,0.065,4
+detail,7,repeat,_transport_admitted,0.475,4

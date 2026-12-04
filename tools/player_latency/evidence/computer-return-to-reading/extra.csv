@@ -1,0 +1,17 @@
+variant,day,stage,metric,base_ms,candidate_ms,paired_change_ms,faster_pairs,pairs
+Bilingual #728,7,first,dispatch,15.398,14.971,-0.118,2,4
+Bilingual #728,7,first,draw,31.646,37.418,5.791,1,4
+Bilingual #728,7,repeat,dispatch,15.303,15.627,0.511,1,4
+Bilingual #728,7,repeat,draw,32.355,36.094,3.397,2,4
+Rail styles,1,first,dispatch,13.779,3.733,-10.046,4,4
+Rail styles,1,first,draw,29.559,21.706,-7.854,4,4
+Rail styles,1,repeat,dispatch,13.659,3.555,-10.029,4,4
+Rail styles,1,repeat,draw,28.623,17.608,-10.967,4,4
+Rail styles,7,first,dispatch,16.5,4.608,-11.619,4,4
+Rail styles,7,first,draw,36.035,24.578,-10.877,4,4
+Rail styles,7,repeat,dispatch,20.938,4.859,-16.055,4,4
+Rail styles,7,repeat,draw,39.345,22.753,-16.612,4,4
+Bilingual rail 150%,7,first,dispatch,15.146,7.88,-9.512,4,4
+Bilingual rail 150%,7,first,draw,33.649,34.328,-5.328,3,4
+Bilingual rail 150%,7,repeat,dispatch,15.796,4.696,-11.101,4,4
+Bilingual rail 150%,7,repeat,draw,33.55,23.41,-9.652,4,4

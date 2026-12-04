@@ -1,0 +1,16 @@
+
+func test_time_rail_projection() -> void:
+	var rail := _new_rail()
+	assert_true(rail.configure_presentation(CAPTION_THEME.build("en", 100, "AfterHours"), "en"))
+	add_child_autofree(rail)
+	for modes: bool in [false, true]:
+		var times := []
+		for block in 12:
+			var started := Time.get_ticks_usec()
+			for i in 64:
+				var enabled := i % 2 == 0
+				rail.project(enabled,modes and enabled,modes and not enabled,enabled,enabled,enabled,enabled,enabled,enabled)
+			times.append(Time.get_ticks_usec()-started)
+		assert_true(rail.get_node("History").disabled)
+		assert_eq(rail.get_node("Auto").accessibility_name, "Auto · On" if modes else "Auto · Off")
+		print("PROJECT ",JSON.stringify({"updates":64,"modes":modes,"us":times}))

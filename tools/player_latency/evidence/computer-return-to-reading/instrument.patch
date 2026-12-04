@@ -1,0 +1,78 @@
+diff --git a/autoload/ApplicationBootstrap.gd b/autoload/ApplicationBootstrap.gd
+index 115f546..7a50fcb 100644
+--- a/autoload/ApplicationBootstrap.gd
++++ b/autoload/ApplicationBootstrap.gd
+@@ -1189,18 +1189,28 @@ func close_scene_computer(host: Control) -> Dictionary:
+ 	if not guarded.get("ok", false): return guarded
+ 	var desktop: Control = host.get_computer_mount().get_node_or_null("SceneComputerDesktop")
+ 	if desktop != null and host.is_computer_open():
++		var close_tick_0 := Time.get_ticks_usec()
+ 		var home: Dictionary = desktop.prepare_scene_close()
++		if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Prepare launcher close",Time.get_ticks_usec()-close_tick_0])
+ 		if not home.get("ok", false): return home
++	var close_tick_1 := Time.get_ticks_usec()
+ 	var released: Dictionary = _target(&"DialogicBridge").release_computer_captions(host)
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Release caption hold (inclusive)",Time.get_ticks_usec()-close_tick_1])
+ 	if not released.get("ok", false): return released
+ 	if desktop != null and host.is_computer_open():
++		var close_tick_2 := Time.get_ticks_usec()
+ 		var home: Dictionary = desktop.return_home()
++		if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Return launcher home",Time.get_ticks_usec()-close_tick_2])
+ 		if not home.get("ok", false):
+ 			var held: Dictionary = _target(&"DialogicBridge").hold_computer_captions(host)
+ 			return home if held.get("ok", false) else held
+ 	var panel: Control = host.get_challenge_mount().get_node_or_null("SceneChallengePanel")
++	var close_tick_3 := Time.get_ticks_usec()
+ 	if panel != null: panel.close_panel()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Close Challenge panel",Time.get_ticks_usec()-close_tick_3])
++	var close_tick_4 := Time.get_ticks_usec()
+ 	host.set_computer_open(false)
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Hide Computer (inclusive)",Time.get_ticks_usec()-close_tick_4])
+ 	return {"ok": true}
+ 
+ func open_scene_settings(host: Control) -> Dictionary:
+diff --git a/autoload/DialogicBridge.gd b/autoload/DialogicBridge.gd
+index d7b380f..394b519 100644
+--- a/autoload/DialogicBridge.gd
++++ b/autoload/DialogicBridge.gd
+@@ -2947,8 +2947,12 @@ func release_computer_captions(host: Node) -> Dictionary:
+ 		return _command_failure(&"computer_source_changed")
+ 	_computer_hold_changing = true
+ 	var prior_paused := _computer_was_paused
++	var close_tick_0 := Time.get_ticks_usec()
+ 	var released: Dictionary = _set_presentation_paused(prior_paused)
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Resume presentation",Time.get_ticks_usec()-close_tick_0])
++	var close_tick_1 := Time.get_ticks_usec()
+ 	var exact := _computer_frontier_matches(prior_paused)
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Verify resumed frontier",Time.get_ticks_usec()-close_tick_1])
+ 	_computer_hold_changing = false
+ 	if not released.get("ok", false) or not exact:
+ 		if exact or _computer_frontier_matches(true):
+@@ -2957,5 +2961,7 @@ func release_computer_captions(host: Node) -> Dictionary:
+ 			_computer_hold_changing = false
+ 		return {"ok": false, "code": &"computer_resume_unproven", "recovery_required": true}
+ 	_clear_computer_hold()
++	var close_tick_2 := Time.get_ticks_usec()
+ 	computer_hold_changed.emit()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Notify caption listeners",Time.get_ticks_usec()-close_tick_2])
+ 	return {"ok": true}
+diff --git a/scripts/ui/SceneHost.gd b/scripts/ui/SceneHost.gd
+index 666f74f..4fa0067 100644
+--- a/scripts/ui/SceneHost.gd
++++ b/scripts/ui/SceneHost.gd
+@@ -80,9 +80,15 @@ func set_computer_open(open: bool) -> void:
+ 	var closing := _computer_open and not open
+ 	_computer_open = open
+ 	$SceneControlsLayer/Surface/Controls/CheckComputer.queue_redraw()
++	var close_tick_0 := Time.get_ticks_usec()
+ 	_update_computer_visibility()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Update mount visibility",Time.get_ticks_usec()-close_tick_0])
++	var close_tick_1 := Time.get_ticks_usec()
+ 	_refresh_presentation()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Refresh host presentation",Time.get_ticks_usec()-close_tick_1])
++	var close_tick_2 := Time.get_ticks_usec()
+ 	_update_controls()
++	if Engine.has_meta("close_spans"): Engine.get_meta("close_spans").append(["Update scene controls",Time.get_ticks_usec()-close_tick_2])
+ 	if closing:
+ 		_restore_computer_focus.call_deferred(_computer_return_focus)
+ 		_computer_return_focus = null

@@ -1,0 +1,13 @@
+variant,day,trial,baseline_distinct,candidate_distinct,same_sets,matching_pairs
+Bilingual #728,7,0,1,1,True,4
+Bilingual #728,7,1,1,1,True,4
+Bilingual #728,7,2,1,1,True,4
+Rail styles,1,0,1,1,True,4
+Rail styles,1,1,1,1,True,4
+Rail styles,1,2,1,1,True,4
+Rail styles,7,0,1,1,True,4
+Rail styles,7,1,1,1,True,4
+Rail styles,7,2,1,1,True,4
+Bilingual rail 150%,7,0,1,1,True,4
+Bilingual rail 150%,7,1,1,1,True,4
+Bilingual rail 150%,7,2,1,1,True,4

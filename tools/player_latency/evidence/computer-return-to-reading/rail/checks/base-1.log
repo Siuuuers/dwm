@@ -1,0 +1,46 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-computer-close-GFt8/rail/checks/data-1Q48/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_witnessed_transport_rail.gd
+[0m* test_seven_commands_share_one_nonoverlapping_footer_row
+* test_projection_keeps_placeholders_visible_disabled_and_modes_truthful
+* test_auto_signal_has_its_own_binding_and_final_admission
+* test_load_signal_has_its_own_binding_projection_and_final_admission
+* test_load_projection_retires_stale_native_actions_without_steady_state_churn
+* test_all_locales_and_text_sizes_keep_complete_labels_inside_their_plates
+* test_mounted_locale_and_size_transitions_keep_the_selected_face_and_fixed_label_bays
+* test_materials_use_caption_roles_and_skip_signal_stays_admission_bound
+* test_disabled_bar_is_distinct_from_press_without_dimming_or_clearing_selection
+* test_projection_and_visibility_retire_stale_native_actions_without_steady_state_churn
+* test_missing_catalog_owner_disables_commands_and_invalid_rebind_preserves_labels
+* test_live_catalog_switch_retires_old_input_and_keeps_controls_and_modes
+* test_binding_a_different_catalog_locale_waits_for_the_matching_theme_tuple
+* test_settings_has_independent_admission_and_retires_held_input
+* test_time_rail_projection
+PROJECT {"modes":false,"updates":64,"us":[275613,292985,276372,285339,289691,301078,278215,278977,342238,332126,308009,293760]}
+PROJECT {"modes":true,"updates":64,"us":[321028,308158,323456,347330,321043,295406,291031,279993,287292,343949,316022,292795]}
+[1m15/15 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                15
+Passing Tests        15
+Asserts            9786
+Time              11.086s
+
+
+[32m---- All tests passed! ----
+[0m

@@ -1,0 +1,9 @@
+day,closing,metric,baseline_ms,candidate_ms,matched_change_ms,faster_pairs,pairs
+1,first,dispatch,18.889,3.433,-15.352,6,6
+1,first,draw,23.313,23.486,-1.233,3,6
+1,repeat,dispatch,17.616,3.541,-14.075,6,6
+1,repeat,draw,27.053,15.889,-11.179,6,6
+7,first,dispatch,15.033,3.391,-11.642,6,6
+7,first,draw,19.837,9.697,-10.14,6,6
+7,repeat,dispatch,14.704,3.461,-11.292,6,6
+7,repeat,draw,19.085,8.689,-10.452,6,6

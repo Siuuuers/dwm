@@ -1,0 +1,33 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-computer-close-GFt8/rail/checks/data-c3Bk/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_witnessed_transport_rail.gd
+[0m* test_time_rail_projection
+PROJECT {"modes":false,"updates":64,"us":[291619,285826,294846,323813,270410,267024,390873,301869,300420,353828,405827,290952]}
+PROJECT {"modes":true,"updates":64,"us":[287412,284029,272098,279571,307848,277002,275204,277021,282842,297524,397774,474918]}
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 1
+Passing Tests         1
+Asserts               9
+Time              7.943s
+
+
+Ran Tests matching "time_rail_projection"
+[32m---- All tests passed! ----
+[0m

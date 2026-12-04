@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+JOURNEY {"action_to_caption":388158,"action_to_draw":655150,"caption_to_draw":266992,"largest_gap":369501,"load_to_caption":388158,"load_to_draw":655150,"queue":{"active":"res://scripts/ui/SceneChallengePanel.gd","challenge":false,"launcher":true,"pending":["res://scripts/application/shop/ShopPresentationPort.gd"]},"title_us":6191133}
+COMPUTER {"detail":{},"dispatch":116570,"draw":144983,"focus":"MinesweeperButton","launchers":["Minesweeper","Contacts","Shop","Backup","Settings","Log out"],"line":"line.Day1.one","spans":[],"surface":"launcher","trial":0}
+CLOSE {"caption":"a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e","dispatch":14280,"draw":29515,"focus":"CheckComputer","line":"line.Day1.one","spans":[],"trial":0}
+COMPUTER {"detail":{},"dispatch":14544,"draw":40268,"focus":"MinesweeperButton","launchers":["Minesweeper","Contacts","Shop","Backup","Settings","Log out"],"line":"line.Day1.one","spans":[],"surface":"launcher","trial":1}
+CLOSE {"caption":"a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e","dispatch":15113,"draw":36140,"focus":"CheckComputer","line":"line.Day1.one","spans":[],"trial":1}
+COMPUTER {"detail":{},"dispatch":12785,"draw":31907,"focus":"MinesweeperButton","launchers":["Minesweeper","Contacts","Shop","Backup","Settings","Log out"],"line":"line.Day1.one","spans":[],"surface":"launcher","trial":2}
+CLOSE {"caption":"a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e","dispatch":15507,"draw":32398,"focus":"CheckComputer","line":"line.Day1.one","spans":[],"trial":2}
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
