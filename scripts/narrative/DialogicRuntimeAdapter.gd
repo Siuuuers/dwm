@@ -526,9 +526,11 @@ static func _compile_scene_programme_source(text: String, entry_label: String,
 	return _compile_scene_programme_timeline(_parse_scene_programme_source(text), text, entry_label, callable_labels, markers)
 
 static func _parse_scene_programme_source(text: String) -> DialogicTimeline:
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["parse_enter", Time.get_ticks_usec()])
 	var timeline := DialogicTimeline.new()
 	timeline.from_text(text)
 	timeline.process()
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["parse_exit", Time.get_ticks_usec()])
 	return timeline
 
 static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: String,
