@@ -1,0 +1,25 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+IDLE {"can_process":true,"day":1,"focus":"Caption","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":0}
+QUICK {"admission_us":1139,"calls":24,"day":1,"state":"covered","trial":0,"us":1963}
+IDLE {"can_process":false,"day":1,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":0}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":0}
+QUICK {"admission_us":215,"calls":24,"day":1,"state":"reading","trial":1,"us":830}
+IDLE {"can_process":true,"day":1,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":1}
+QUICK {"admission_us":1403,"calls":24,"day":1,"state":"covered","trial":1,"us":2370}
+IDLE {"can_process":false,"day":1,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":1}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":1}
+QUICK {"admission_us":227,"calls":24,"day":1,"state":"reading","trial":2,"us":943}
+IDLE {"can_process":true,"day":1,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":2}
+QUICK {"admission_us":1288,"calls":24,"day":1,"state":"covered","trial":2,"us":2147}
+IDLE {"can_process":false,"day":1,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":2}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":2}
+QUICK {"admission_us":361,"calls":24,"day":1,"state":"reading","trial":3,"us":950}
+IDLE {"can_process":true,"day":1,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":3}
+QUICK {"admission_us":1479,"calls":24,"day":1,"state":"covered","trial":3,"us":2243}
+IDLE {"can_process":false,"day":1,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":3}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":3}

@@ -1,0 +1,14 @@
+Day 1, caption counts: 96 reading callbacks, 0 callbacks during 96 covered frames, four focus restorations
+Day 7, caption counts: 96 reading callbacks, 0 callbacks during 96 covered frames, four focus restorations
+Day 1, timed quick commands: 96 reading callbacks, 0 callbacks during 96 covered frames, four focus restorations
+  reading, 72 quick-command calls; median batch mean 43.5 µs/call, admission 9.8 µs/call
+  covered, 96 quick-command calls; median batch mean 87.4 µs/call, admission 50.6 µs/call
+Day 7, timed quick commands: 96 reading callbacks, 0 callbacks during 96 covered frames, four focus restorations
+  reading, 72 quick-command calls; median batch mean 42.6 µs/call, admission 9.3 µs/call
+  covered, 96 quick-command calls; median batch mean 102.9 µs/call, admission 60.6 µs/call
+Quick-command handler. Each value is a launch's median batch mean in µs.
+1 reading {'base': [44.5, 40.9, 47.7], 'candidate': [36.2, 40.8, 39.3]} faster pairs 3
+1 covered {'base': [99.5, 92.8, 104.7], 'candidate': [100.5, 100.6, 91.5]} faster pairs 1
+7 reading {'base': [36.3, 42.3, 37.3], 'candidate': [45.8, 39.9, 32.4]} faster pairs 2
+7 covered {'base': [92.7, 102.8, 97.5], 'candidate': [94.9, 95.4, 98.5]} faster pairs 1
+All four presentation changes and focus restorations matched on both revisions.

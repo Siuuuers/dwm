@@ -1,0 +1,26 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+IDLE {"can_process":true,"day":7,"focus":"Caption","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":0}
+QUICK {"admission_us":1302,"calls":24,"day":7,"state":"covered","trial":0,"us":2039}
+IDLE {"can_process":false,"day":7,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":0}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":0}
+QUICK {"admission_us":153,"calls":24,"day":7,"state":"reading","trial":1,"us":578}
+IDLE {"can_process":true,"day":7,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":1}
+QUICK {"admission_us":1379,"calls":24,"day":7,"state":"covered","trial":1,"us":2327}
+IDLE {"can_process":false,"day":7,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":1}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":1}
+QUICK {"admission_us":188,"calls":24,"day":7,"state":"reading","trial":2,"us":777}
+IDLE {"can_process":true,"day":7,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":2}
+QUICK {"admission_us":1690,"calls":24,"day":7,"state":"covered","trial":2,"us":2919}
+IDLE {"can_process":false,"day":7,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":2}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":2}
+QUICK {"admission_us":226,"calls":24,"day":7,"state":"reading","trial":3,"us":1019}
+IDLE {"can_process":true,"day":7,"focus":"Save","focus_stable":true,"frames":24,"paused":false,"rail":24,"state":"reading","trial":3}
+QUICK {"admission_us":1381,"calls":24,"day":7,"state":"covered","trial":3,"us":2402}
+IDLE {"can_process":false,"day":7,"focus":"Drawer2","focus_stable":true,"frames":0,"paused":true,"rail":0,"state":"covered","trial":3}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":3}
+Verified original manual slot bytes

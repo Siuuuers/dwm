@@ -1,0 +1,36 @@
+diff --git a/scripts/ui/pause/PauseQuickCommands.gd b/scripts/ui/pause/PauseQuickCommands.gd
+index 3da8d0d..3f5d816 100644
+--- a/scripts/ui/pause/PauseQuickCommands.gd
++++ b/scripts/ui/pause/PauseQuickCommands.gd
+@@ -37,7 +37,10 @@ var _in_operation := false
+ var _foreground := true
+ var _was_admitted := false
+ var _observed_source: Dictionary = {}
+-var _presentation: Dictionary = {}
++var _presentation_locale := ""
++var _presentation_percent := -1
++var _presentation_font := ""
++var _presentation_theme: Theme
+ var _pending_poll := 0.0
+ 
+ func configure(surface: Control, port: Object, input_owner: Object,
+@@ -278,11 +281,14 @@ func _process(delta: float) -> void:
+ 		if stale:
+ 			_cancel_pending()
+ 			if is_instance_valid(_confirmation): _confirmation._finish(false)
+-	var presentation := {"locale": _surface._locale, "percent": _surface._percent, "font": _surface._font_style, "theme": _surface.theme}
+-	if presentation != _presentation:
+-		_presentation = presentation
+-		edge.set_presentation(presentation.locale, presentation.percent, presentation.font)
+-		edge.theme = _surface.theme
++	if _surface._locale != _presentation_locale or _surface._percent != _presentation_percent \
++			or _surface._font_style != _presentation_font or _surface.theme != _presentation_theme:
++		_presentation_locale = _surface._locale
++		_presentation_percent = _surface._percent
++		_presentation_font = _surface._font_style
++		_presentation_theme = _surface.theme
++		edge.set_presentation(_presentation_locale, _presentation_percent, _presentation_font)
++		edge.theme = _presentation_theme
+ 	edge.set_eligible(admitted)
+ 	bench_us+=Time.get_ticks_usec()-begin
+ 

@@ -1,0 +1,24 @@
+diff --git a/scripts/ui/witnessed/WitnessedCaptionLayer.gd b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+index 9464f2e..d36c5ae 100644
+--- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
++++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+@@ -700,6 +700,7 @@ func _on_playback_ended() -> void:
+ 	_retire_transport()
+ 
+ func _sync_transport() -> void:
++	bench_rail += 1
+ 	if not is_inside_tree() or not is_instance_valid(transport_rail): return
+ 	var rehearsal := is_instance_valid(_transport_bridge) \
+ 		and _transport_bridge.has_method("is_rehearsal_playback") \
+@@ -1390,7 +1391,11 @@ func _on_preference_changed(path: StringName, _value: Variant) -> void:
+ 		_apply_preferences()
+ 		_configure_recovery_presentation()
+ 
++var bench_frame := 0
++var bench_rail := 0
++
+ func _process(_delta: float) -> void:
++	bench_frame += 1
+ 	_sync_timed_hold_projection()
+ 	_sync_secondary_reveal()
+ 	if not _scene_transition_held() and (_speech_pending or not _speech_source.is_empty()) and not _speech_admitted(): _cancel_speech()
