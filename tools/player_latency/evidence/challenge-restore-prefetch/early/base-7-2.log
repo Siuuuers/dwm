@@ -1,0 +1,11 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+JOURNEY {"action_to_caption":3331460,"action_to_draw":3659584,"caption_to_draw":328124,"early_runtime_ready":false,"largest_gap":242957,"load_to_caption":297401,"load_to_draw":625525,"queue":{"active":"res://scripts/ui/SceneChallengePanel.gd","challenge":false,"launcher":true,"pending":["res://scripts/application/shop/ShopPresentationPort.gd"]},"title_us":2671525}
+COMPUTER {"detail":{"actions":["reveal"],"board":"35be95586d9cb79fa2226a64224671a0a5acc4e5ee5cda9555733a1585952392","cells":64,"flag":"Flag: Reveal","focused_cell":0,"home":"Home","host":"canonical_solo","phase":"never_started","revision":0,"rules":"Rules","screen":"961c037706a3f112a67dd60dc8ecad79768d33a01293ef879c92dfa3aefd168c"},"dispatch":73688,"draw":118950,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":0}
+COMPUTER {"detail":{"actions":["reveal"],"board":"35be95586d9cb79fa2226a64224671a0a5acc4e5ee5cda9555733a1585952392","cells":64,"flag":"Flag: Reveal","focused_cell":0,"home":"Home","host":"canonical_solo","phase":"never_started","revision":0,"rules":"Rules","screen":"961c037706a3f112a67dd60dc8ecad79768d33a01293ef879c92dfa3aefd168c"},"dispatch":26468,"draw":50130,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":1}
+COMPUTER {"detail":{"actions":["reveal"],"board":"35be95586d9cb79fa2226a64224671a0a5acc4e5ee5cda9555733a1585952392","cells":64,"flag":"Flag: Reveal","focused_cell":0,"home":"Home","host":"canonical_solo","phase":"never_started","revision":0,"rules":"Rules","screen":"961c037706a3f112a67dd60dc8ecad79768d33a01293ef879c92dfa3aefd168c"},"dispatch":33151,"draw":58808,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":2}
+Verified original manual slot bytes
