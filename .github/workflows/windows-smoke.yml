@@ -1,7 +1,7 @@
-name: Windows Gallery event script warmup
+name: Windows dialogue parsing and first History open
 on:
   push:
-    branches: [measure/windows-gallery-event-prefetch]
+    branches: [measure/windows-plain-dialogue]
 permissions:
   actions: read
   contents: read
@@ -9,11 +9,6 @@ jobs:
   title:
     runs-on: windows-2022
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [engine, native]
-        profile: [empty, archive]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,17 +27,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47292869450
-          name: windows-smoke-47292869450-1
+          run-id: 47300822009
+          name: windows-smoke-47300822009-1
           path: ${{ runner.temp }}/receipts/draft
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 47295044606
-          name: windows-smoke-47295044606-1
-          path: ${{ runner.temp }}/receipts/prefetch
       - name: Install Godot 4.6.3 standard
-        if: matrix.mode == 'engine'
         run: |
           $ErrorActionPreference = 'Stop'
           $archive = Join-Path $env:RUNNER_TEMP 'godot-4.6.3.zip'
@@ -60,8 +48,11 @@ jobs:
           & $console --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Measure input handling and drawn title
+      - name: Measure the two packaged revisions
         shell: pwsh
-        env:
-          PROFILE_CASE: ${{ matrix.profile }}
-        run: ./tests/manual/startup-overlap-${{ matrix.mode }}.ps1
+        run: ./tests/manual/plain-dialogue/windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dialogue-samples
+          path: ${{ runner.temp }}/matched-player/results/
