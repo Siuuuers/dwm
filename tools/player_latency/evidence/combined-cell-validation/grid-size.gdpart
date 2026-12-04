@@ -1,0 +1,33 @@
+
+func test_benchmark_grid_size_scaling() -> void:
+	var grid := Control.new()
+	grid.set_script(preload("res://scripts/ui/minesweeper/MinesweeperGrid.gd"))
+	for n: int in [8, 12, 18]:
+		var cells := []
+		for i in n * n:
+			var cell := {"index":i,"face":"covered","mark":"none","number":0,"bracketed":false,"inspectable":true,"pressable":true,"actions":["reveal","flag"]}
+			match i % 4:
+				1:
+					cell.mark = "flag"
+					cell.actions = ["unflag"]
+				2:
+					cell.face = "revealed"
+					cell.number = 1
+					cell.actions = ["chord"]
+				3:
+					cell.face = "revealed"
+					cell.pressable = false
+					cell.actions = []
+			cells.append(cell)
+		var board := {"width":n,"height":n,"revision":1,"mine_estimate":9,"terminal":false,"custody":false,"cells":cells}
+		assert_true(grid.can_present(board))
+		var start := Time.get_ticks_usec()
+		var accepted := 0
+		for rep in 100:
+			accepted += int(grid.can_present(board))
+		var elapsed := Time.get_ticks_usec() - start
+		cells.back().actions.append("bogus")
+		assert_eq(accepted,100)
+		assert_false(grid.can_present(board))
+		print("GRID_COST ", n, " ", elapsed)
+	grid.free()
