@@ -282,7 +282,6 @@ func _valid_record(value: Dictionary, command: Dictionary) -> bool:
 		and value.completion_transaction_id == command.get("completion_transaction_id")
 		and value.command_sha256 == command.get("command_sha256"))
 
-# validate_record has already restricted leaves to immutable JSON scalars.
 func _containers_are_read_only(value: Variant) -> bool:
 	if value is Dictionary:
 		if not value.is_read_only(): return false
