@@ -1,7 +1,7 @@
-name: Windows story Settings opening
+name: Windows Settings category keyboard navigation
 on:
   push:
-    branches: [measure/windows-story-settings]
+    branches: [measure/windows-settings-category-keys]
 permissions:
   actions: read
   contents: read
@@ -54,5 +54,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reopen-samples
+          name: category-key-samples
           path: ${{ runner.temp }}/matched-player/results/

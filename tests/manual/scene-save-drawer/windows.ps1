@@ -27,14 +27,25 @@ foreach ($pair in 1..4) {
     foreach ($version in $order) {
         $active=Join-Path $work 'active'
         Move-Item "$work/$version" $active
-        $cases = if ($pair % 2) { @('1-0','1-1','7-0','7-1') } else { @('7-1','7-0','1-1','1-0') }
+        $cases=@('en','dual')
         foreach ($case in $cases) {
-            $day, $preopen = $case.Split('-')
+            $day='7'
+            $preopen='0'
             $player="$work/player-$pair-$version-$case"
             $data="$player/appdata/Godot/app_userdata/DWM"
             New-Item -ItemType Directory -Force -Path $data,"$player/local" | Out-Null
             if ($day -eq '7') {
                 Copy-Item "$fixture/*" $data -Recurse -Exclude '*.ja'
+                if ($case -eq 'dual') {
+                    foreach ($name in 'profile.json','profile.json.bak') {
+                        $path=Join-Path $data $name
+                        $profile=Get-Content $path -Raw | ConvertFrom-Json -AsHashtable -Depth 100
+                        $profile.preferences.language.primary_locale_id='ja'
+                        $profile.preferences.language.secondary_locale_id='en'
+                        $profile.preferences.language.dual_enabled=$true
+                        $profile | ConvertTo-Json -Depth 100 | Set-Content $path -Encoding utf8NoBOM
+                    }
+                }
                 $before=@(Get-ChildItem "$data/saves/slot_*.json" | Sort-Object Name | Get-FileHash | ForEach-Object Hash)
             }
             $label = if ($version -eq 'draft') { 'candidate' } else { 'base' }
@@ -54,7 +65,7 @@ foreach ($pair in 1..4) {
                 if (-not $child.WaitForExit(90000)) { $child.Kill($true); throw "Timeout $case $version" }
                 $lines=Get-Content $log
                 if ($child.ExitCode -ne 0 -or ($lines -match '^ERROR:|SCRIPT ERROR:')) { $lines | Select-Object -Last 32; throw "Failed $case $version" }
-                if (@($lines -match '^SETTING_OPEN ').Count -ne 3) {throw 'Missing samples'}
+                if (@($lines -match '^CATEGORY ').Count -ne 14) {throw 'Missing samples'}
                 if ($day -eq '7') {
                     $after=@(Get-ChildItem "$data/saves/slot_*.json" | Sort-Object Name | Get-FileHash | ForEach-Object Hash)
                     if (($before -join ',') -ne ($after -join ',')) {throw 'Manual slots changed'}

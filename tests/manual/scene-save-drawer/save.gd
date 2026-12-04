@@ -59,7 +59,7 @@ func run() -> void:
 		click(caret)
 		await RenderingServer.frame_post_draw
 		if host.is_computer_open():quit(22);return
-	for trial in range(3):
+	for trial in range(1):
 		for frame in 4: await process_frame
 		while not caption._settings_admitted(): await process_frame
 		await RenderingServer.frame_post_draw
@@ -78,6 +78,42 @@ func run() -> void:
 		hash_ctx.start(HashingContext.HASH_SHA256)
 		hash_ctx.update(root.get_texture().get_image().get_region(Rect2i(240,100,720,420)).get_data())
 		print("SETTING_OPEN ",JSON.stringify({"trial":trial,"dispatch":dispatch-start,"draw":end-start,"screen":hash_ctx.finish().hex_encode(),"focus":str(focus.name),"first":first.accessibility_name,"categories":content.get_category_ids(),"line":line}))
+		var categories:Array=content.get_category_ids()
+		for step in range(categories.size()*2):
+			var forward:bool=step<categories.size()
+			var index:int=(step+1)%categories.size() if forward else posmod(-1-step+categories.size(),categories.size())
+			var category:String=categories[index]
+			var button:Button=content._rails[category]
+			var prior:Array=[]
+			for id:String in categories:
+				prior.append(content._rails[id].get_theme_stylebox("normal"))
+			var key:=InputEventKey.new()
+			key.keycode=KEY_DOWN if forward else KEY_UP
+			key.physical_keycode=key.keycode
+			key.pressed=true
+			var before:=Time.get_ticks_usec()
+			root.push_input(key,true)
+			key.pressed=false
+			root.push_input(key,true)
+			var sent:=Time.get_ticks_usec()
+			await RenderingServer.frame_post_draw
+			var drawn:=Time.get_ticks_usec()
+			var replaced:=0
+			var names:=[]
+			for j in categories.size():
+				var id:String=categories[j]
+				var rail:Button=content._rails[id]
+				if rail.get_theme_stylebox("normal")!=prior[j]:replaced+=1
+				if rail.button_pressed!=(id==category) or content._sheets[id].visible!=(id==category):quit(62);return
+				names.append(rail.accessibility_name)
+			if content._selected!=category or root.gui_get_focus_owner()!=button:print("BAD_FOCUS ",category," ",content._selected," ",root.gui_get_focus_owner());quit(61);return
+			var hash:=HashingContext.new()
+			hash.start(HashingContext.HASH_SHA256)
+			var pixels:=root.get_texture().get_image()
+			var area:Rect2=content.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,content.size)
+			var rect:=Rect2i(area).intersection(Rect2i(Vector2i.ZERO,pixels.get_size()))
+			hash.update(pixels.get_region(rect).get_data())
+			print("CATEGORY ",JSON.stringify([step,category,sent-before,drawn-before,replaced,button.name,names,content.get_node("Heading/CategoryHeading").text,str(rect),hash.finish().hex_encode()]))
 		click(caret)
 		await RenderingServer.frame_post_draw
 		if host.is_computer_open() or bridge._runtime_adapter.current_line_id()!=line or paused:quit(25);return
