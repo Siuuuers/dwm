@@ -1,0 +1,36 @@
+diff --git a/scripts/application/lifecycle/ProductionPauseController.gd b/scripts/application/lifecycle/ProductionPauseController.gd
+index 8eb0205..3ba2936 100644
+--- a/scripts/application/lifecycle/ProductionPauseController.gd
++++ b/scripts/application/lifecycle/ProductionPauseController.gd
+@@ -332,15 +332,24 @@ func _valid_anchor(anchor: Dictionary) -> bool:
+ 
+ func _find_caption(node: Node, recovery_only: bool = false) -> Node:
+ 	if node is Viewport and node != get_viewport(): return null
+-	if node.get_script() == CAPTION:
+-		var canvas: Control = node.get("canvas")
+-		if is_instance_valid(canvas) and canvas.is_visible_in_tree() \
+-				and (not recovery_only or node.is_reading_recovery_active()): return node
+-	for child: Node in node.get_children():
+-		var found: Node = _find_caption(child, recovery_only)
+-		if found != null: return found
++	if _caption_matches(node, recovery_only): return node
++	for layer in node.find_children("*", "DialogicLayoutLayer", true, false):
++		if not _caption_matches(layer, recovery_only): continue
++		var descendant := layer
++		while descendant != node:
++			var parent := descendant.get_parent()
++			if (descendant is Viewport and descendant != get_viewport()) or not parent.get_children().has(descendant):
++				break
++			descendant = parent
++		if descendant == node: return layer
+ 	return null
+ 
++func _caption_matches(node: Node, recovery_only: bool) -> bool:
++	if node.get_script() != CAPTION: return false
++	var canvas: Control = node.get("canvas")
++	return is_instance_valid(canvas) and canvas.is_visible_in_tree() \
++		and (not recovery_only or node.is_reading_recovery_active())
++
+ func _ensure_hosts(include_settings: bool = true) -> void:
+ 	if include_settings: _ensure_settings_host()
+ 	if _backup_port != null: return

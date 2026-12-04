@@ -1,0 +1,36 @@
+
+func test_caption_lookup_skips_internal_branches_and_respects_the_search_root() -> void:
+	if not await _mount_production_reading_load(): return
+	var branch := Node.new()
+	_pause_scene.add_child(branch, false, Node.INTERNAL_MODE_BACK)
+	var internal_caption: Node = CAPTION_SCENE.instantiate()
+	branch.add_child(internal_caption)
+	await get_tree().process_frame
+	internal_caption.set_process(false)
+	internal_caption.set("_reading_recovery", {"fatal": true})
+	assert_eq(_load_controller.call("_find_caption", branch, true), internal_caption)
+	assert_eq(_load_controller.call("_find_caption", internal_caption, true), internal_caption)
+	assert_null(_load_controller.call("_find_caption", get_tree().root, true))
+	internal_caption.get_node("Canvas").hide()
+	assert_null(_load_controller.call("_find_caption", branch, true))
+	internal_caption.set("_reading_recovery", {})
+	branch.free()
+
+func test_caption_lookup_follows_reordered_and_removed_layers() -> void:
+	if not await _mount_production_reading_load(): return
+	var branch := Node.new()
+	_pause_scene.add_child(branch)
+	var first := CAPTION_SCENE.instantiate()
+	var second := CAPTION_SCENE.instantiate()
+	branch.add_child(first)
+	branch.add_child(second)
+	await get_tree().process_frame
+	first.set_process(false)
+	second.set_process(false)
+	assert_eq(_load_controller.call("_find_caption", branch), first)
+	branch.move_child(second, 0)
+	assert_eq(_load_controller.call("_find_caption", branch), second)
+	branch.remove_child(second)
+	assert_eq(_load_controller.call("_find_caption", branch), first)
+	second.free()
+	branch.free()

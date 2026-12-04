@@ -1,0 +1,484 @@
+{
+  "builds": [
+    {
+      "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+      "pack_bytes": 93569960,
+      "archive": "c35f9fedfe6475f786eff48c0e5d4a7f62f58c91ed7a7e15c56cd139e23557ff",
+      "commit": "86604a57b7b52f82a42046539766ea36ff4fe3f6",
+      "version": "base"
+    },
+    {
+      "executable": "91724F15024A3A545E28CCD83134403D31CE2323A38E51C95E4DFA282F732AB6",
+      "pack_bytes": 93570552,
+      "archive": "3ad2415404721839364a4c1b26b5c9ad1abd354438d1ca68faf1f7d138f067ff",
+      "commit": "95471d37c28cd07f1a190feaf3ce17ec2a326f63",
+      "version": "draft"
+    }
+  ],
+  "accessibility": [
+    {
+      "trial": 0,
+      "back": 1,
+      "version": "base",
+      "labels": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "locale": "en"
+    },
+    {
+      "trial": 1,
+      "back": 1,
+      "version": "base",
+      "labels": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "locale": "en"
+    },
+    {
+      "trial": 2,
+      "back": 1,
+      "version": "base",
+      "labels": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "locale": "en"
+    },
+    {
+      "trial": 3,
+      "back": 1,
+      "version": "base",
+      "labels": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "locale": "en"
+    },
+    {
+      "trial": 0,
+      "back": 1,
+      "version": "draft",
+      "labels": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "locale": "en"
+    },
+    {
+      "trial": 1,
+      "back": 1,
+      "version": "draft",
+      "labels": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "locale": "en"
+    },
+    {
+      "trial": 2,
+      "back": 1,
+      "version": "draft",
+      "labels": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "locale": "en"
+    },
+    {
+      "trial": 3,
+      "back": 1,
+      "version": "draft",
+      "labels": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "Autosave, Empty",
+        "Quick, Empty",
+        "Slot 1, 16:54",
+        "Slot 2, 10:21",
+        "Slot 3, 10:21",
+        "Slot 4, 10:21",
+        "Slot 5, 10:21",
+        "Slot 6, 10:21",
+        "Slot 7, 10:21"
+      ],
+      "locale": "en"
+    },
+    {
+      "trial": 0,
+      "back": 1,
+      "version": "base",
+      "labels": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "locale": "dual"
+    },
+    {
+      "trial": 1,
+      "back": 1,
+      "version": "base",
+      "labels": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "locale": "dual"
+    },
+    {
+      "trial": 2,
+      "back": 1,
+      "version": "base",
+      "labels": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "locale": "dual"
+    },
+    {
+      "trial": 3,
+      "back": 1,
+      "version": "base",
+      "labels": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "locale": "dual"
+    },
+    {
+      "trial": 0,
+      "back": 1,
+      "version": "draft",
+      "labels": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "locale": "dual"
+    },
+    {
+      "trial": 1,
+      "back": 1,
+      "version": "draft",
+      "labels": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "locale": "dual"
+    },
+    {
+      "trial": 2,
+      "back": 1,
+      "version": "draft",
+      "labels": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "locale": "dual"
+    },
+    {
+      "trial": 3,
+      "back": 1,
+      "version": "draft",
+      "labels": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "polls": 1,
+      "expected": [
+        "\u30aa\u30fc\u30c8\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30af\u30a4\u30c3\u30af\u30bb\u30fc\u30d6, \u7a7a\u304d",
+        "\u30bb\u30fc\u30d6 1, 16:54",
+        "\u30bb\u30fc\u30d6 2, 10:21",
+        "\u30bb\u30fc\u30d6 3, 10:21",
+        "\u30bb\u30fc\u30d6 4, 10:21",
+        "\u30bb\u30fc\u30d6 5, 10:21",
+        "\u30bb\u30fc\u30d6 6, 10:21",
+        "\u30bb\u30fc\u30d6 7, 10:21"
+      ],
+      "locale": "dual"
+    }
+  ]
+}
