@@ -1,0 +1,23 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DRAWER {"count":7,"dispatch":63660,"draw":95234,"slots":[["occupied","Slot 1, 16:54"],["occupied","Slot 2, 16:54"],["occupied","Slot 3, 16:54"],["occupied","Slot 4, 16:54"],["occupied","Slot 5, 16:54"],["occupied","Slot 6, 16:54"],["occupied","Slot 7, 16:54"]],"trial":0}
+CONDITION [3333,3307,3051,3002,3439,3468,3253,3009,2980,3246,3180,2997,3202,3064,3398,3366]
+SAVE {"accessible":"Saved","bytes":6294,"day":7,"dispatch":31671,"draw":83264,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":0}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":0}
+DRAWER {"count":7,"dispatch":43092,"draw":66277,"slots":[["occupied","Slot 1, 16:54"],["occupied","Slot 2, 16:54"],["occupied","Slot 3, 16:54"],["occupied","Slot 4, 16:54"],["occupied","Slot 5, 16:54"],["occupied","Slot 6, 16:54"],["occupied","Slot 7, 16:54"]],"trial":1}
+CONDITION [3288,3179,3134,3084,3152,3188,3187,3108,3068,3175,3130,3173,3176,3286,3302,3223]
+SAVE {"accessible":"Saved","bytes":6294,"day":7,"dispatch":37870,"draw":92258,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":1}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":1}
+DRAWER {"count":7,"dispatch":48545,"draw":70914,"slots":[["occupied","Slot 1, 16:54"],["occupied","Slot 2, 16:54"],["occupied","Slot 3, 16:54"],["occupied","Slot 4, 16:54"],["occupied","Slot 5, 16:54"],["occupied","Slot 6, 16:54"],["occupied","Slot 7, 16:54"]],"trial":2}
+CONDITION [3721,3619,3862,3499,3374,5259,3519,3355,3277,3419,3373,3308,3442,3418,3676,3352]
+SAVE {"accessible":"Saved","bytes":6296,"day":7,"dispatch":47795,"draw":102165,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":2}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":2}
+DRAWER {"count":7,"dispatch":52188,"draw":76743,"slots":[["occupied","Slot 1, 16:54"],["occupied","Slot 2, 16:54"],["occupied","Slot 3, 16:54"],["occupied","Slot 4, 16:54"],["occupied","Slot 5, 16:54"],["occupied","Slot 6, 16:54"],["occupied","Slot 7, 16:54"]],"trial":3}
+CONDITION [4570,4135,3775,4332,4241,3921,4008,3909,3732,4113,5397,5828,5124,4471,4424,4212]
+SAVE {"accessible":"Saved","bytes":6296,"day":7,"dispatch":40666,"draw":97146,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":3}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":3}
+Verified original manual slot bytes

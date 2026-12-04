@@ -1,0 +1,58 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-canonical-keys-ITZ7/ascii/data-F7lG/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_scene_event_contract.gd
+[0m* test_scene_comparison_preserves_nested_values_types_and_container_order
+* test_scene_bundle_binds_every_nested_document_and_g_table
+* test_scene_marker_binds_whole_source_payload_and_registered_version
+* test_local_return_targets_are_structural_and_callable_targets_require_entry
+* test_authentic_registration_accepts_ordinary_return_label_without_effect_marker
+* test_original_scene_completion_has_exact_nine_canonical_projections
+* test_transition_receipt_rederives_c0_instead_of_accepting_an_arbitrary_child
+* test_scene_tables_reject_dangling_markers_unsorted_ids_and_untyped_hashes
+* test_challenge_closure_separates_never_started_from_exact_attempt_proof
+* test_every_additional_table_is_in_the_one_bundle_fingerprint
+* test_scene_admission_shape_never_claims_pristine_or_checkpoint_authentication
+* test_scene_contract_rejects_engine_string_aliases_before_canonicalization
+* test_playable_result_is_exact_availability_not_start_or_closure
+* test_playable_result_rejects_missing_extra_and_non_json_members
+* test_playable_result_requires_lowercase_exact_occurrence_hash
+* test_playable_result_binds_registered_marker_kind_payload_and_version
+* test_playable_result_rederives_occurrence_from_semantic_source
+* test_playable_receipt_keeps_semantic_identity_across_live_token_change
+* test_playable_receipt_requires_exact_predecessor_anchor_and_detaches_result
+* test_scene_public_entries_preserve_mixed_invalid_refusal_order
+* test_scene_inspection_returns_fingerprints_and_revalidates_later_bundle
+* test_admission_public_validation_rechecks_bundle_before_result
+* test_bundle_encoding_matches_whole_writer_across_versions_and_member_order
+* test_bundle_encoding_depth_offset_preserves_canonical_bytes_and_json_limit
+* test_bundle_nested_encoding_refusal_precedes_later_table_failure
+* test_bundle_json_domain_refuses_before_nested_and_header_faults
+* test_bundle_validation_indexes_author_rows_and_revalidates_edits
+* test_shipped_structure_keeps_passage_compilation_in_authoring
+DWM_SCENE_VALIDATION_PROFILE {"bundle_validation_calls":0,"bundle_validation_failures":0,"bundle_validation_us":0,"compilation_calls":0,"compilation_failures":0,"compilation_us":0,"configuration_calls":0,"configuration_failures":0,"configuration_us":0,"elapsed_us":26205,"inclusive_nested":true,"lifecycle_state":"startup","next_step_index":0,"ok":true,"operation":"registration","physical_proof_calls":0,"physical_proof_failures":0,"physical_proof_us":0,"playback_stage":"tables","receipt_validation_calls":0,"receipt_validation_failures":0,"receipt_validation_us":0,"snapshot_validations":[]}
+[1m28/28 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                28
+Passing Tests        28
+Asserts             310
+Time              1.622s
+
+
+[32m---- All tests passed! ----
+[0m

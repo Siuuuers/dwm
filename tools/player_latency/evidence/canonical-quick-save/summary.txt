@@ -1,0 +1,51 @@
+Candidate .
+baseline median of launch medians ms [74.25, 39.97, 94.06]
+baseline per-launch save-to-draw median ms [94.06, 101.56, 92.78]
+trial median of launch medians ms [75.78, 44.77, 101.49]
+trial per-launch save-to-draw median ms [106.61, 101.49, 94.69]
+Saved label: Saved
+baseline unchanged condition per-launch ms [3.361, 3.521, 3.494]
+trial unchanged condition per-launch ms [3.723, 3.489, 3.58]
+Candidate ascii
+baseline median of launch medians ms [70.44, 36.94, 91.42]
+baseline per-launch save-to-draw median ms [90.19, 91.42, 96.86]
+trial median of launch medians ms [78.88, 37.07, 96.0]
+trial per-launch save-to-draw median ms [93.66, 96.0, 102.44]
+Saved label: Saved
+baseline unchanged condition per-launch ms [3.621, 3.605, 3.452]
+trial unchanged condition per-launch ms [3.784, 3.24, 3.151]
+baseline canonical hash us {'short': 11.12, 'distinct': 962.8, 'repeated': 1903.69, 'saves/slot_1.json': 690.86, 'profile.json': 1561.57}
+memo canonical hash us {'short': 12.74, 'distinct': 1400.98, 'repeated': 1637.13, 'saves/slot_1.json': 772.27, 'profile.json': 2282.79}
+identifier canonical hash us {'short': 8.58, 'distinct': 678.17, 'repeated': 1573.06, 'saves/slot_1.json': 651.74, 'profile.json': 1657.66}
+Disallowed-character scan
+baseline median of launch medians ms [75.37, 39.84, 96.98]
+baseline per-launch save-to-draw median ms [112.13, 95.72, 96.98]
+trial median of launch medians ms [69.93, 35.42, 90.49]
+trial per-launch save-to-draw median ms [92.35, 85.85, 90.49]
+Saved label: Saved
+baseline rechecked condition ms [3.39, 3.841, 3.472]
+trial rechecked condition ms [3.525, 3.283, 3.727]
+Corresponding normalized saved documents matched in every measured ASCII and character-scan pair.
+scan baseline median us/hash {'short': 10.66, 'distinct': 948.53, 'repeated': 1928.78, 'saves/slot_1.json': 691.18, 'profile.json': 1602.01, 'live': 7436.89, 'resume': 774.87}
+scan keys median us/hash {'short': 9.69, 'distinct': 1051.92, 'repeated': 1903.48, 'saves/slot_1.json': 572.43, 'profile.json': 1790.94, 'live': 6280.84, 'resume': 721.66}
+scan disallowed median us/hash {'short': 10.42, 'distinct': 882.32, 'repeated': 1817.02, 'saves/slot_1.json': 650.04, 'profile.json': 1575.84, 'live': 6775.21, 'resume': 764.69}
+locales baseline median us/hash {'en': 11603.42, 'ja': 8132.08, 'ko': 8732.58, 'zh_CN': 7832.92, 'zh_HK': 7605.25}
+locales identifier median us/hash {'en': 9463.83, 'ja': 9005.58, 'ko': 10612.92, 'zh_CN': 9559.17, 'zh_HK': 10448.67}
+locales disallowed median us/hash {'en': 7946.25, 'ja': 9018.92, 'ko': 8854.08, 'zh_CN': 8522.58, 'zh_HK': 8439.75}
+F5 per action baseline checks, journal, capture, target, capture digest, envelope digest and total ms [4.0, 3.875, 6.688, 0.813, 4.92, 0.247, 16.728]
+F5 per action trial checks, journal, capture, target, capture digest, envelope digest and total ms [4.0, 3.147, 6.356, 0.736, 3.533, 0.18, 13.762]
+windows occupied slot count and action, baseline and candidate ms
+1 drawer 41.45 43.11 faster pairs 1
+1 dispatch 40.47 38.78 faster pairs 3
+1 confirmation 64.37 62.78 faster pairs 3
+7 drawer 73.42 73.59 faster pairs 1
+7 dispatch 44.87 42.14 faster pairs 3
+7 confirmation 94.03 90.3 faster pairs 3
+scan/windows occupied slot count and action, baseline and candidate ms
+1 drawer 40.91 42.5 faster pairs 0
+1 dispatch 41.86 39.75 faster pairs 3
+1 confirmation 64.86 62.85 faster pairs 3
+7 drawer 73.09 73.65 faster pairs 1
+7 dispatch 45.73 44.72 faster pairs 2
+7 confirmation 92.31 91.41 faster pairs 2
+Candidate focused suites 7 passing tests 116 assertions 2350

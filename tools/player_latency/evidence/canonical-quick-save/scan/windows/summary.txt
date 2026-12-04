@@ -1,0 +1,6 @@
+1 drawer 40.91 42.5 faster pairs 0
+1 dispatch 41.86 39.75 faster pairs 3
+1 confirmation 64.86 62.85 faster pairs 3
+7 drawer 73.09 73.65 faster pairs 1
+7 dispatch 45.73 44.72 faster pairs 2
+7 confirmation 92.31 91.41 faster pairs 2

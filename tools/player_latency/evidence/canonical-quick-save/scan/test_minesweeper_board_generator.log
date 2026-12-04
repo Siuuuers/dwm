@@ -1,0 +1,44 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-canonical-keys-ITZ7/scan/data-sO6u/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_minesweeper_board_generator.gd
+[0m* test_generator_and_preparation_scripts_load
+* test_materialize_first_reveal_rejects_malformed_spec
+* test_materialize_first_reveal_rejects_out_of_range_first_cell
+* test_materialize_first_reveal_never_places_a_mine_on_first_cell_and_reveals_it
+* test_materialize_first_reveal_reduces_extras_only_when_insufficient_capacity
+* test_same_spec_and_ordered_moves_reproduce_the_terminal_board
+* test_preparation_state_make_matches_kernel_begin
+* test_preparation_state_validate_rejects_wrong_member_set
+* test_preparation_state_validate_rejects_rng_state_belonging_to_a_different_nonce
+* test_preparation_state_advance_accepts_a_real_kernel_slice_result
+* test_preparation_state_advance_rejects_a_slice_result_with_a_drifted_spec
+* test_begin_debug_and_run_debug_slice_reach_certified_against_the_real_beginner_difficulty
+* test_saved_search_continues_past_the_former_limit_in_a_single_bounded_slice
+* test_begin_debug_and_run_debug_slice_are_deterministic_for_the_same_spec
+* test_selected_debug_cell_preserves_the_draw_and_rejects_out_of_range_cells
+[1m15/15 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                15
+Passing Tests        15
+Asserts              67
+Time              0.433s
+
+
+[32m---- All tests passed! ----
+[0m
