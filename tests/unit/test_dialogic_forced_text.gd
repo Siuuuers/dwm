@@ -61,3 +61,21 @@ func test_plain_caption_retires_effects_without_copying_the_dialogue_label() -> 
 	assert_eq(text.parse_text_effects("\\[pause=1]"), "[pause=1]")
 	assert_true(text.parsed_text_effect_info.is_empty())
 	await get_tree().process_frame
+
+func test_plain_text_and_speaker_syntax_keep_their_native_meaning() -> void:
+	for example: Array in [
+		["  plain text  ", "plain text"], ["\\label opening", "label opening"],
+		["one\\\ntwo", "one\ntwo"], ["<Empty Text Event>", ""],
+		["\\前文[n]後文", "前文[n]後文"], ["time\\: evening", "time: evening"],
+	]:
+		var event := DialogicTextEvent.new()
+		event.from_text(example[0])
+		assert_eq(event.text, example[1])
+		assert_null(event.character)
+		assert_eq(event.portrait, "")
+
+	var speaker := DialogicTextEvent.new()
+	speaker.from_text('"Ms Rose" (red): Hello')
+	assert_eq(speaker.character_identifier, "Ms Rose")
+	assert_eq(speaker.portrait, "red")
+	assert_eq(speaker.text, "Hello")
