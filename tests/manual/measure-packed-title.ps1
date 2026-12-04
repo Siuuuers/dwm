@@ -11,7 +11,7 @@ foreach ($version in 'base','draft') {
     if ($archives.Count -ne 1) { throw "Expected one export in $receipts" }
     $archive = $archives[0]
     $receipt = Get-Content (Join-Path $archive.DirectoryName 'validation.json') -Raw | ConvertFrom-Json
-    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } else { @('731c7eb43ab24fd4b67ddc702d487794c760ca77','d5193e0c303b34fb5785bb8a47173221f0bb57c7') }
+    $allowed = if ($version -eq 'base') { @('86604a57b7b52f82a42046539766ea36ff4fe3f6') } else { @('6519e746186c2eea5c9318c7baefc0194c0b7506') }
     if (-not $receipt.ok -or $receipt.commit -notin $allowed -or (Get-FileHash $archive.FullName).Hash -ne $receipt.archive.sha256) { throw "Archive receipt mismatch for $version ($($receipt.commit))" }
     $dest = Join-Path $work $version
     Expand-Archive $archive.FullName $dest
@@ -119,7 +119,7 @@ function Wait-Unique([scriptblock]$find) {
     throw 'control not found'
 }
 $expectedCaption = "Hold the door shut and give her the truth she's been trying to tear out of me all week."
-foreach ($pair in 0..6) {
+foreach ($pair in 0..12) {
     $versions=if ($pair % 2 -eq 0) { 'draft','base' } else { 'base','draft' }
     foreach ($version in $versions) {
         $active = Join-Path $work 'active'
@@ -186,11 +186,12 @@ foreach ($pair in 0..6) {
             }
             if (-not $found) { throw "Day 7 caption unavailable: $($nodes.Current.Name -join ',')" }
             $restoreMs=$watch.Elapsed.TotalMilliseconds
+            $journeyMs=$clock.Elapsed.TotalMilliseconds
             if (-not $child.CloseMainWindow() -or -not $child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Normal shutdown failed' }
             foreach ($f in 'saves/slot_1.json') {
                 if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "$fixture/$f").Hash) { throw "Saved state differs: $f" }
             }
-            Write-Output ('RESTORED ' + (@{pair=$pair;version=$version;title_ms=$observed;menu_ms=$menuMs;restore_ms=$restoreMs;confirmed=$confirmed;profile=(Get-FileHash "$dir/profile.json").Hash;issuer=(Get-FileHash "$dir/desktop-issuer-root.json").Hash;clean_exit=$true;save_match=$true} | ConvertTo-Json -Compress))
+            Write-Output ('RESTORED ' + (@{pair=$pair;version=$version;title_ms=$observed;menu_ms=$menuMs;journey_ms=$journeyMs;restore_ms=$restoreMs;confirmed=$confirmed;profile=(Get-FileHash "$dir/profile.json").Hash;issuer=(Get-FileHash "$dir/desktop-issuer-root.json").Hash;clean_exit=$true;save_match=$true} | ConvertTo-Json -Compress))
         } finally {
             if (-not $child.HasExited) { $child.Kill($true); $child.WaitForExit() }
             $child.Dispose()
