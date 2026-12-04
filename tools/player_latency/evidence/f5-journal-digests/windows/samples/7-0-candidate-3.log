@@ -1,0 +1,8 @@
+SAVE {"accessible":"Saved","bytes":6294,"day":7,"dispatch":36108,"draw":55967,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":0}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":0}
+SAVE {"accessible":"Saved","bytes":6294,"day":7,"dispatch":36904,"draw":59663,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":1}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":1}
+SAVE {"accessible":"Saved","bytes":6296,"day":7,"dispatch":36307,"draw":59172,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":2}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":2}
+SAVE {"accessible":"Saved","bytes":6296,"day":7,"dispatch":37196,"draw":59406,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day7.untouched.impulse.004","selected":"slot:1","status":"Saved","trial":3}
+RESTORED {"a11y":"Save","day":7,"focus":"Save","line":"line.Day7.untouched.impulse.004","trial":3}

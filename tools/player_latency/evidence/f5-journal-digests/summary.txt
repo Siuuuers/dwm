@@ -1,0 +1,47 @@
+1 dispatch first ms 28.02 23.81 faster pairs 3
+1 dispatch overwrite ms 30.16 29.11 faster pairs 2
+1 dispatch all ms 30.02 27.6 faster pairs 3
+1 draw first ms 60.25 58.4 faster pairs 2
+1 draw overwrite ms 61.61 63.25 faster pairs 2
+1 draw all ms 61.55 60.82 faster pairs 2
+1 base written file bytes [4795, 4795, 4795, 4795]
+1 base create all eight checks, median ms 5.017
+1 base replace all eight checks, median ms 5.199
+1 base current_bundle_hash initial and repeated µs 736.5 606.5
+1 base state_hash initial and repeated µs 613.5 618.0
+1 trial written file bytes [4795, 4795, 4795, 4795]
+1 trial create all eight checks, median ms 1.974
+1 trial replace all eight checks, median ms 2.073
+1 trial current_bundle_hash initial and repeated µs 1226.0 2.0
+1 trial state_hash initial and repeated µs 724.5 3.0
+1 reserialized payload bytes by field {'gameplay': 506, 'narrative_checkpoint': 1480, 'scene': 500, 'desktop': 892, 'lifecycle': 735}
+7 dispatch first ms 40.79 31.13 faster pairs 3
+7 dispatch overwrite ms 36.98 29.35 faster pairs 3
+7 dispatch all ms 36.16 30.02 faster pairs 3
+7 draw first ms 79.91 65.12 faster pairs 3
+7 draw overwrite ms 71.07 66.08 faster pairs 2
+7 draw all ms 74.18 65.66 faster pairs 3
+7 base written file bytes [6294, 6294, 6296, 6296]
+7 base create all eight checks, median ms 7.223
+7 base replace all eight checks, median ms 6.106
+7 base current_bundle_hash initial and repeated µs 984.5 729.0
+7 base state_hash initial and repeated µs 754.5 804.0
+7 trial written file bytes [6294, 6294, 6296, 6296]
+7 trial create all eight checks, median ms 1.765
+7 trial replace all eight checks, median ms 1.898
+7 trial current_bundle_hash initial and repeated µs 1152.0 4.0
+7 trial state_hash initial and repeated µs 771.0 4.0
+7 reserialized payload bytes by field {'gameplay': 1520, 'narrative_checkpoint': 1801, 'scene': 662, 'desktop': 893, 'lifecycle': 736}
+All four Day 7 saved states matched except for wall-clock time.
+Windows 1 dispatch first ms 35.0 30.67 faster pairs 3
+Windows 1 dispatch overwrite ms 36.2 32.19 faster pairs 3
+Windows 1 dispatch all ms 36.16 32.13 faster pairs 3
+Windows 1 draw first ms 53.77 49.29 faster pairs 3
+Windows 1 draw overwrite ms 54.83 50.88 faster pairs 3
+Windows 1 draw all ms 54.79 50.8 faster pairs 3
+Windows 7 dispatch first ms 42.05 36.88 faster pairs 3
+Windows 7 dispatch overwrite ms 42.26 37.14 faster pairs 3
+Windows 7 dispatch all ms 42.27 37.12 faster pairs 3
+Windows 7 draw first ms 61.98 57.17 faster pairs 3
+Windows 7 draw overwrite ms 65.49 60.63 faster pairs 3
+Windows 7 draw all ms 64.93 60.4 faster pairs 3

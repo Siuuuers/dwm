@@ -1,0 +1,98 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-save-journal-KOFX/final/test-rTj9/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_production_pause_controller.gd
+[0m* test_witnessed_load_refuses_foreign_caption_without_session_or_backup_work
+WARNING: Localization missing for key 'witnessed.self_talk.name'
+     at: push_warning (core/variant/variant_utility.cpp:1034)
+     GDScript backtrace (most recent call first):
+         [0] _warn_once (res://autoload/LocalizationManager.gd:474)
+         [1] t (res://autoload/LocalizationManager.gd:224)
+         [2] _layout_self_talk (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:1654)
+         [3] configure_presentation (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:1099)
+         [4] _ready (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:161)
+         [5] _mount_caption (res://tests/unit/test_production_pause_controller.gd:234)
+         [6] before_each (res://tests/unit/test_production_pause_controller.gd:216)
+         [7] _run_test (res://addons/gut/gut.gd:612)
+         [8] _test_the_scripts (res://addons/gut/gut.gd:835)
+         [9] test_scripts (res://addons/gut/gut.gd:1047)
+         [10] run_tests (res://addons/gut/gui/GutRunner.gd:198)
+         [11] _run_tests (res://addons/gut/cli/gut_cli.gd:239)
+         [12] main (res://addons/gut/cli/gut_cli.gd:297)
+         [13] _init (res://addons/gut/gut_cmdln.gd:39)
+* test_router_witnessed_load_facade_refuses_when_pause_owner_is_absent
+* test_scene_pause_continue_preserves_scene_focus_and_real_input_custody
+* test_production_pause_reuses_hosts_and_appearance_cannot_touch_backup_action
+* test_return_route_failure_retains_paused_retry_and_never_saves_or_resumes_discarded_source
+* test_foreign_runtime_and_title_cannot_be_admitted_as_idle_playback
+* test_pause_backup_inspects_nine_records_and_does_not_claim_unsupported_operations
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#544236114165>(BackupKey.gd)] + 1[0m
+* test_global_back_does_not_steal_a_text_field_event
+* test_pause_delete_keeps_exact_suspension_and_never_saves_the_source
+* test_pause_load_failure_retains_exact_source_then_retry_follows_new_session
+* test_failed_load_with_changed_session_cannot_resume_either_source
+* test_paused_quick_save_uses_current_scene_capture_without_changing_focus_or_backup_selection
+* test_paused_quick_rebinding_quarantines_the_held_new_key_until_release
+* test_paused_quick_rejects_unsupported_modifier_binding_and_preserves_default
+* test_paused_quick_load_cancel_retains_backup_drawer_mode_and_exact_focus
+* test_paused_controller_quick_load_uses_saved_binding_and_compensates_failure
+* test_paused_settings_quick_save_keeps_host_focus_and_exact_canonical_source
+* test_paused_settings_quick_load_cancel_retains_exact_focus_after_deferred_visibility
+* test_paused_settings_quick_load_modal_contacts_do_not_wake_after_cancel
+* test_paused_quick_refusal_is_visible_and_settings_custody_blocks_shortcuts
+* test_paused_settings_reset_window_forwards_contacts_without_saving_or_queued_replay
+* test_paused_settings_option_popup_forwards_release_and_retires_same_frame_save
+* test_paused_settings_binding_capture_never_saves_and_requires_fresh_release
+* test_paused_settings_pending_preference_commit_retires_save_until_release
+* test_paused_quick_load_success_releases_only_through_the_existing_restore_owner
+* test_paused_quick_focus_loss_cancels_prepared_consent_without_loading
+* test_paused_quick_cancel_restores_rebuilt_backup_action_by_semantic_focus
+* test_quick_focus_out_and_in_before_a_frame_still_retires_load_consent
+* test_failed_quick_load_while_backgrounded_restores_origin_on_focus_return
+* test_paused_settings_load_failure_retains_source_palette_profile_and_focus
+* test_paused_settings_load_success_uses_destination_palette_without_changing_pending_choice
+* test_paused_quick_load_rejects_changes_inside_the_captured_source
+* test_paused_settings_load_stale_record_or_source_never_reaches_restore
+* test_paused_settings_load_focus_loss_cancels_and_restores_exact_origin_after_frames
+* test_paused_settings_cancel_uses_category_rail_when_origin_is_no_longer_actionable
+* test_paused_settings_load_option_popup_retains_same_frame_contact_until_release
+* test_paused_settings_binding_capture_never_loads_or_replays_the_captured_contact
+* test_paused_settings_rebound_controller_load_requires_neutrality_and_survives_disconnect
+* test_paused_settings_load_waits_for_detached_audio_and_tts_cleanup_then_fresh_input
+* test_backup_first_open_defers_hidden_inspection_and_keeps_fresh_reopen_and_action
+[33m    8 Orphans[0m
+[33m        * [LoadAction:<Button#2548895320538>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#2548610109133>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#2548442337524>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#2549063094689>(BackupKey.gd)] + 1[0m
+* test_first_backup_root_preview_populates_without_entry_and_activation_reads_fresh
+[33m    4 Orphans[0m
+[33m        * [SaveAction:<Button#2596123184723>(BackupKey.gd)] + 1
+        * [SaveAction:<Button#2594747453836>(BackupKey.gd)] + 1[0m
+[33m4 orphans[0m
+[1m41/41 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                41
+Passing Tests        41
+Asserts            1017
+Time              9.821s
+
+
+[32m---- All tests passed! ----
+[0m

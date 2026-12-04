@@ -1,0 +1,8 @@
+SAVE {"accessible":"Saved","bytes":4795,"day":1,"dispatch":30668,"draw":49291,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day1.one","selected":"slot:1","status":"Saved","trial":0}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":0}
+SAVE {"accessible":"Saved","bytes":4795,"day":1,"dispatch":32231,"draw":50884,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day1.one","selected":"slot:1","status":"Saved","trial":1}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":1}
+SAVE {"accessible":"Saved","bytes":4795,"day":1,"dispatch":32308,"draw":50708,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day1.one","selected":"slot:1","status":"Saved","trial":2}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":2}
+SAVE {"accessible":"Saved","bytes":4795,"day":1,"dispatch":32039,"draw":51590,"focus":"Drawer2","keys":["current_snapshot","kind","recovery_journal","saved_time","schema_version","slot_id"],"line":"line.Day1.one","selected":"slot:1","status":"Saved","trial":3}
+RESTORED {"a11y":"Save","day":1,"focus":"Save","line":"line.Day1.one","trial":3}

@@ -1,0 +1,12 @@
+Windows 1 dispatch first ms 35.0 30.67 faster pairs 3
+Windows 1 dispatch overwrite ms 36.2 32.19 faster pairs 3
+Windows 1 dispatch all ms 36.16 32.13 faster pairs 3
+Windows 1 draw first ms 53.77 49.29 faster pairs 3
+Windows 1 draw overwrite ms 54.83 50.88 faster pairs 3
+Windows 1 draw all ms 54.79 50.8 faster pairs 3
+Windows 7 dispatch first ms 42.05 36.88 faster pairs 3
+Windows 7 dispatch overwrite ms 42.26 37.14 faster pairs 3
+Windows 7 dispatch all ms 42.27 37.12 faster pairs 3
+Windows 7 draw first ms 61.98 57.17 faster pairs 3
+Windows 7 draw overwrite ms 65.49 60.63 faster pairs 3
+Windows 7 draw all ms 64.93 60.4 faster pairs 3
