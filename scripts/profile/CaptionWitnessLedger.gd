@@ -6,6 +6,11 @@ const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 static func describe(beat: Dictionary) -> Dictionary:
 	if not REGISTRY.valid_beat(beat): return _fail(&"invalid_caption_witness")
+	# In the standard signature the variant ID repeats the beat ID. The remaining
+	# keys and revision are fixed strings already safe for the native JSON writer.
+	if beat.presentation_signature == {"content_revision": "1", "variant_id": beat.beat_id} \
+			and WRITER._can_use_native_encoder([beat.beat_id, beat.line_id, beat.owning_entry_id]):
+		return {"ok": true, "value": {"witness_id": JSON.stringify(beat, "", true).sha256_text()}}
 	var encoded := WRITER.stringify(beat)
 	if not encoded.ok: return _fail(&"invalid_caption_witness")
 	return {"ok": true, "value": {"witness_id": str(encoded.value).sha256_text()}}
