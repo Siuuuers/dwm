@@ -1,0 +1,29 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+RUNTIME_AT_CLICK false
+READY_US 2486624
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false,"default_layout_base.tscn":true}
+TIMING ["open",85332,109557]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",145165,152415]
+APP ["contacts","Contacts","Home","@Button@51"]
+CONTACT_VIEW ["contacts",[["Priscilla",true,2],["Lavinia",true,2],["Sylvia",true,2]],"Back to desktop",30,"0cc3718424cd54e015790a4572ba0ecc89f5108149cc31bf50030ae2d645be8a"]
+TIMING ["home_contacts",1321,6246]
+TIMING ["shop",94404,103320]
+APP ["shop","Shop","Home","ShopItemBox"]
+SHOP_VIEW [[["crystal_stutters","crystal stutters, $45, Available",true,false],["inked_silk_string","inked silk string, $45, Available",true,false],["letter_with_wax_seal","letter with wax seal, $45, Available",true,false],["metronome_keepsake","Metronome, 3 coins, Available",true,false],["pocket_calculator_keepsake","Pocket Calculator, 3 coins, Available",true,false],["bookend_keepsake","Bookend, 3 coins, Available",true,false],["lucky_charm","Lucky Charm, 1 coin, Available",true,false],["debug_key","Debug Key, 3 coins, Available",true,false]],"Buy: crystal stutters × 1",true,"30978ec15639e55b10961fbc6884aee8a217eca2a6935bd2449703e4e6af276d"]
+TIMING ["home_shop",1436,4560]
+TIMING ["minesweeper",103381,114076]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",6545,27022]
+TIMING ["contacts_revisit",2113,16311]
+APP ["contacts","Contacts","Home","@Button@51"]
+CONTACT_VIEW ["contacts_revisit",[["Priscilla",true,2],["Lavinia",true,2],["Sylvia",true,2]],"Back to desktop",30,"0cc3718424cd54e015790a4572ba0ecc89f5108149cc31bf50030ae2d645be8a"]
+TIMING ["home_contacts_revisit",1370,4719]
+TIMING ["close",17593,26781]
+TIMING ["reopen",16179,19795]
+TIMING ["close_again",17487,28179]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]

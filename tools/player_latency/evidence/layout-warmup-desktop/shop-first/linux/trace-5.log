@@ -1,0 +1,29 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2564975
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false,"default_layout_base.tscn":true}
+TIMING ["open",86766,145763]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["shop",365173,401245]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1430,22397]
+TIMING ["contacts",59471,86251]
+APP ["contacts","Contacts","Home","@Button@70"]
+CONTACT_VIEW ["contacts",[["Priscilla",true,2],["Lavinia",true,2],["Sylvia",true,2]],"Back to desktop",30,"3d2b7bf108d39422874d6e4bd5cf02267d97f1b7ab74786fd6128c1bcd80bdd1"]
+TIMING ["home_contacts",1583,23104]
+TIMING ["minesweeper",102052,139126]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",7491,27485]
+TIMING ["contacts_revisit",2192,19567]
+APP ["contacts","Contacts","Home","@Button@70"]
+CONTACT_VIEW ["contacts_revisit",[["Priscilla",true,2],["Lavinia",true,2],["Sylvia",true,2]],"Back to desktop",30,"3d2b7bf108d39422874d6e4bd5cf02267d97f1b7ab74786fd6128c1bcd80bdd1"]
+TIMING ["home_contacts_revisit",1303,17838]
+TIMING ["close",13229,26025]
+TIMING ["reopen",12454,29123]
+TIMING ["close_again",12861,28395]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]

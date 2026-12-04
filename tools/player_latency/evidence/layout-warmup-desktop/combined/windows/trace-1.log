@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+RUNTIME_AT_CLICK false
+READY_US 3169337
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false,"default_layout_base.tscn":true}
+TIMING ["open",108761,143066]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",178908,187816]
+APP ["contacts","Contacts","Home","@Button@51"]
+CONTACT_VIEW ["contacts",[["Priscilla",true,2],["Lavinia",true,2],["Sylvia",true,2]],"Back to desktop",30,"0cc3718424cd54e015790a4572ba0ecc89f5108149cc31bf50030ae2d645be8a"]
+TIMING ["home_contacts",1588,5828]
+TIMING ["shop",211318,223068]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1860,34314]
+TIMING ["minesweeper",137043,151665]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",9167,22453]
+TIMING ["contacts_revisit",2493,16420]
+APP ["contacts","Contacts","Home","@Button@51"]
+CONTACT_VIEW ["contacts_revisit",[["Priscilla",true,2],["Lavinia",true,2],["Sylvia",true,2]],"Back to desktop",30,"0cc3718424cd54e015790a4572ba0ecc89f5108149cc31bf50030ae2d645be8a"]
+TIMING ["home_contacts_revisit",1631,5391]
+TIMING ["close",25181,30650]
+TIMING ["reopen",23002,28445]
+TIMING ["close_again",25679,30510]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
