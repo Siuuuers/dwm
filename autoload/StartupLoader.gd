@@ -101,7 +101,7 @@ func _process(_delta: float) -> void:
 			_loaded[_active] = load(_active)
 			_active = ""
 			continue
-		if ResourceLoader.load_threaded_request(_active) != OK:
+		if ResourceLoader.load_threaded_request(_active, "", _active == "res://scenes/menu/GalleryScene.tscn") != OK:
 			_failed.append(_active)
 			_active = ""
 	match _phase:
