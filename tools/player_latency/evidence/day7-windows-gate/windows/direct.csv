@@ -1,0 +1,97 @@
+block,variant,metric,ms
+0,original,Dialogic attachment frame,112.963
+0,original,Longest sampled interval,112.963
+0,original,Longest interval after attachment,48.053
+0,original,Attachment end to drawer draw,121.635
+0,original,Early login to drawn drawer,1754.614
+0,original,Early login to drawn caption,2042.761
+0,original,Engine start through restored caption,4723.956
+0,original,Load to drawn caption,266.432
+0,gated,Dialogic attachment frame,81.236
+0,gated,Longest sampled interval,81.236
+0,gated,Longest interval after attachment,53.827
+0,gated,Attachment end to drawer draw,134.935
+0,gated,Early login to drawn drawer,1721.446
+0,gated,Early login to drawn caption,1953.734
+0,gated,Engine start through restored caption,4355.555
+0,gated,Load to drawn caption,208.707
+1,original,Dialogic attachment frame,115.567
+1,original,Longest sampled interval,115.567
+1,original,Longest interval after attachment,48.555
+1,original,Attachment end to drawer draw,122.114
+1,original,Early login to drawn drawer,1806.941
+1,original,Early login to drawn caption,2033.627
+1,original,Engine start through restored caption,4459.843
+1,original,Load to drawn caption,208.33
+1,gated,Dialogic attachment frame,87.334
+1,gated,Longest sampled interval,87.334
+1,gated,Longest interval after attachment,51.168
+1,gated,Attachment end to drawer draw,123.552
+1,gated,Early login to drawn drawer,1730.834
+1,gated,Early login to drawn caption,1969.276
+1,gated,Engine start through restored caption,4465.101
+1,gated,Load to drawn caption,225.559
+2,original,Dialogic attachment frame,119.288
+2,original,Longest sampled interval,119.288
+2,original,Longest interval after attachment,47.433
+2,original,Attachment end to drawer draw,118.126
+2,original,Early login to drawn drawer,1741.922
+2,original,Early login to drawn caption,1969.632
+2,original,Engine start through restored caption,4401.167
+2,original,Load to drawn caption,209.731
+2,gated,Dialogic attachment frame,85.142
+2,gated,Longest sampled interval,85.142
+2,gated,Longest interval after attachment,51.259
+2,gated,Attachment end to drawer draw,129.117
+2,gated,Early login to drawn drawer,1719.349
+2,gated,Early login to drawn caption,1956.85
+2,gated,Engine start through restored caption,4397.185
+2,gated,Load to drawn caption,211.555
+3,original,Dialogic attachment frame,124.99
+3,original,Longest sampled interval,124.99
+3,original,Longest interval after attachment,50.711
+3,original,Attachment end to drawer draw,135.603
+3,original,Early login to drawn drawer,1797.308
+3,original,Early login to drawn caption,2088.297
+3,original,Engine start through restored caption,4619.927
+3,original,Load to drawn caption,263.624
+3,gated,Dialogic attachment frame,79.529
+3,gated,Longest sampled interval,79.529
+3,gated,Longest interval after attachment,50.281
+3,gated,Attachment end to drawer draw,128.385
+3,gated,Early login to drawn drawer,1696.287
+3,gated,Early login to drawn caption,1940.914
+3,gated,Engine start through restored caption,4332.439
+3,gated,Load to drawn caption,228.475
+4,original,Dialogic attachment frame,131.664
+4,original,Longest sampled interval,131.664
+4,original,Longest interval after attachment,52.967
+4,original,Attachment end to drawer draw,133.646
+4,original,Early login to drawn drawer,1849.752
+4,original,Early login to drawn caption,2132.974
+4,original,Engine start through restored caption,4915.247
+4,original,Load to drawn caption,260.264
+4,gated,Dialogic attachment frame,87.666
+4,gated,Longest sampled interval,87.666
+4,gated,Longest interval after attachment,71.701
+4,gated,Attachment end to drawer draw,144.174
+4,gated,Early login to drawn drawer,1975.366
+4,gated,Early login to drawn caption,2255.088
+4,gated,Engine start through restored caption,4763.29
+4,gated,Load to drawn caption,255.478
+5,original,Dialogic attachment frame,119.084
+5,original,Longest sampled interval,119.084
+5,original,Longest interval after attachment,45.988
+5,original,Attachment end to drawer draw,116.885
+5,original,Early login to drawn drawer,1772.867
+5,original,Early login to drawn caption,2006.99
+5,original,Engine start through restored caption,4435.078
+5,original,Load to drawn caption,214.19
+5,gated,Dialogic attachment frame,79.488
+5,gated,Longest sampled interval,79.488
+5,gated,Longest interval after attachment,51.514
+5,gated,Attachment end to drawer draw,132.341
+5,gated,Early login to drawn drawer,1699.844
+5,gated,Early login to drawn caption,1947.545
+5,gated,Engine start through restored caption,4358.681
+5,gated,Load to drawn caption,233.347

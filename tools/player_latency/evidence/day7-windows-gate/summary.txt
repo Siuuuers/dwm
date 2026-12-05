@@ -1,0 +1,35 @@
+original request at attachment boundaries {('res://scenes/menu/GalleryScene.tscn', 'res://scenes/menu/GalleryScene.tscn'): 6}
+gated request at attachment boundaries {('', ''): 6}
+Dialogic attachment frame 119.19 83.19 6
+Longest sampled interval 119.19 83.19 6
+Longest interval after attachment 48.3 51.39 1
+Attachment end to drawer draw 121.87 130.73 1
+Early login to drawn drawer 1785.09 1720.4 5
+Early login to drawn caption 2038.19 1955.29 5
+Engine start through restored caption 4539.89 4377.93 5
+Load to drawn caption 237.23 227.02 3
+Gallery click to draw 29.11 32.08 2 6
+Log In through Gallery draw 1788.83 1762.14 5 6
+Log In through subsequent restored caption 2072.25 2037.26 5 6
+Subsequent slot Load to caption 213.67 212.19 4 6
+original request at attachment boundaries {('res://scenes/menu/GalleryScene.tscn', 'res://scenes/menu/GalleryScene.tscn'): 6}
+gated request at attachment boundaries {('', ''): 6}
+Dialogic attachment frame 186.83 111.0 6
+Longest sampled interval 186.83 111.0 6
+Longest interval after attachment 57.81 70.72 2
+Attachment end to drawer draw 129.44 145.42 1
+Early login to drawn drawer 2609.83 2499.66 5
+Early login to drawn caption 3020.3 2993.64 4
+Engine start through restored caption 6063.23 6037.46 5
+Load to drawn caption 438.53 467.14 3
+Gallery click to draw 135.57 133.61 3 6
+Log In through Gallery draw 2522.51 2663.69 2 6
+Log In through subsequent restored caption 2968.92 3189.67 2 6
+Subsequent slot Load to caption 428.33 455.17 1 6
+test_gallery_navigation 9 145
+test_menu_gallery_host 7 113
+test_new_acc_title_lifetime 11 75
+test_pause_backup_host 13 282
+test_startup_route_publication 6 70
+test_title_startup_recovery 4 50
+Combined candidate: 50 tests and 735 assertions passed

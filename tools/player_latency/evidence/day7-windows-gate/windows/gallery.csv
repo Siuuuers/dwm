@@ -1,0 +1,49 @@
+pair,variant,metric,ms
+0,original,Gallery click to draw,28.073
+0,original,Log In through Gallery draw,1787.907
+0,original,Log In through subsequent restored caption,2071.756
+0,original,Subsequent slot Load to caption,215.672
+0,gated,Gallery click to draw,30.109
+0,gated,Log In through Gallery draw,1741.681
+0,gated,Log In through subsequent restored caption,2020.807
+0,gated,Subsequent slot Load to caption,212.894
+1,original,Gallery click to draw,29.006
+1,original,Log In through Gallery draw,1740.676
+1,original,Log In through subsequent restored caption,2016.03
+1,original,Subsequent slot Load to caption,208.43
+1,gated,Gallery click to draw,35.819
+1,gated,Log In through Gallery draw,1796.021
+1,gated,Log In through subsequent restored caption,2087.285
+1,gated,Subsequent slot Load to caption,215.148
+2,original,Gallery click to draw,28.727
+2,original,Log In through Gallery draw,1884.36
+2,original,Log In through subsequent restored caption,2163.503
+2,original,Subsequent slot Load to caption,211.676
+2,gated,Gallery click to draw,32.459
+2,gated,Log In through Gallery draw,1762.116
+2,gated,Log In through subsequent restored caption,2034.228
+2,gated,Subsequent slot Load to caption,208.285
+3,original,Gallery click to draw,29.219
+3,original,Log In through Gallery draw,1789.753
+3,original,Log In through subsequent restored caption,2072.744
+3,original,Subsequent slot Load to caption,215.99
+3,gated,Gallery click to draw,32.02
+3,gated,Log In through Gallery draw,1775.776
+3,gated,Log In through subsequent restored caption,2049.106
+3,gated,Subsequent slot Load to caption,209.248
+4,original,Gallery click to draw,30.663
+4,original,Log In through Gallery draw,1775.59
+4,original,Log In through subsequent restored caption,2068.43
+4,original,Subsequent slot Load to caption,227.282
+4,gated,Gallery click to draw,30.269
+4,gated,Log In through Gallery draw,1742.137
+4,gated,Log In through subsequent restored caption,2019.296
+4,gated,Subsequent slot Load to caption,211.493
+5,original,Gallery click to draw,190.229
+5,original,Log In through Gallery draw,1966.671
+5,original,Log In through subsequent restored caption,2241.179
+5,original,Subsequent slot Load to caption,208.34
+5,gated,Gallery click to draw,32.14
+5,gated,Log In through Gallery draw,1762.16
+5,gated,Log In through subsequent restored caption,2040.288
+5,gated,Subsequent slot Load to caption,214.116

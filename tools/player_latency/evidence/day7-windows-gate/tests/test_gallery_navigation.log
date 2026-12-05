@@ -1,0 +1,42 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/day7-windows-gate-T0xQ/tests/profile-7nl9/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_gallery_navigation.gd
+[0m* test_archived_record_tabs_directly_to_return
+* test_plural_versions_follow_record_selector_and_return_order
+* test_temporarily_unavailable_replay_query_keeps_record_and_history_while_repairing_focus
+* test_removing_focused_record_selects_fallback_and_focuses_return
+* test_screen_drag_over_row_scrolls_owner_and_cancels_held_pointer_selection
+* test_overflow_paper_owns_navigation_boundaries_and_retained_action_reveal
+* test_same_record_refresh_and_locale_keep_paper_anchor_new_record_resets
+* test_overflow_loss_repairs_focus_and_pointer_selection_has_no_keyboard_ring
+* test_removed_overflow_record_returns_to_fallback_row_without_moving_its_paper
+[1m9/9 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 9
+Passing Tests         9
+Asserts             145
+Time              3.198s
+
+
+[32m---- All tests passed! ----
+[0m
