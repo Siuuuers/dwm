@@ -926,6 +926,9 @@ static func make_scene_new_run_gameplay() -> Dictionary:
 		"shop_purchase_counts": {}, "stats": {"pressure": 3}, "story_flags": {}}
 	return gameplay
 
+func has_active_scene_challenge() -> bool:
+	return _run_lifecycle.is_scene_run() and not _scene_snapshot_references.get("active_challenge", {}).is_empty()
+
 func get_scene_presentation_checkpoint_id() -> String:
 	return _scene_snapshot_references.get("presentation", {}).get("checkpoint_id", "")
 
