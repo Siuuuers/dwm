@@ -20,26 +20,15 @@ const SAVE_CHECKPOINT_PORT := preload("res://scripts/application/run/SaveManager
 const APPLICATION_MUTATION_GATE_SCRIPT := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
 const DIALOGIC_ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const NARRATIVE_CONTENT_VERSION := 1
+const RESTORE_PARTICIPANT_SCRIPTS_PATH := "res://scripts/application/restore/RestoreParticipantScripts.gd"
+const DESKTOP_RUNTIME_SCRIPTS_PATH := "res://scripts/application/desktop/DesktopRuntimeScripts.gd"
 const RUNTIME_RESOURCES: Array[String] = [
 	"res://scripts/application/contact/ContactCommandPort.gd",
 	"res://scripts/application/run/CausalDayAdvanceIdentityPort.gd",
-	"res://scripts/application/run/DatingPresentationPort.gd",
 	"res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd",
 	"res://scripts/domain/desktop/DesktopAppHostState.gd",
-	"res://scripts/application/restore/RunRestoreParticipant.gd",
-	"res://scripts/application/restore/ProfileRestoreParticipant.gd",
-	"res://scripts/application/restore/LocalizationRestoreParticipant.gd",
-	"res://scripts/application/restore/AudioRestoreParticipant.gd",
-	"res://scripts/application/restore/RouteRestoreParticipant.gd",
-	"res://scripts/application/restore/NarrativeRestoreParticipant.gd",
-	"res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd",
-	"res://scripts/application/restore/DesktopBoardRestoreParticipant.gd",
-	"res://scripts/infrastructure/save/DesktopPublicationLedger.gd",
-	"res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd",
-	"res://scripts/data/DataCatalog.gd",
-	"res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd",
-	"res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd",
-	"res://scripts/application/run/DatingPhysicalOwner.gd",
+	RESTORE_PARTICIPANT_SCRIPTS_PATH,
+	DESKTOP_RUNTIME_SCRIPTS_PATH,
 	"res://scripts/application/desktop/SessionExitCoordinator.gd",
 	"res://scripts/application/narrative/SceneEventCommandPort.gd",
 ]
@@ -756,7 +745,8 @@ func _configure_restore_participants() -> Dictionary:
 		if game_state.get("day") != null:
 			day = int(game_state.get("day"))
 		_desktop_host_state.reset(day)
-	var route_participant: RefCounted = load("res://scripts/application/restore/RouteRestoreParticipant.gd").new(router)
+	var scripts: Script = load(RESTORE_PARTICIPANT_SCRIPTS_PATH)
+	var route_participant: RefCounted = scripts.ROUTE.new(router)
 	var host_configured: Dictionary = route_participant.configure_desktop_host(_desktop_host_state)
 	if not host_configured.get("ok", false):
 		return host_configured
@@ -767,14 +757,14 @@ func _configure_restore_participants() -> Dictionary:
 		var scene_payments: Dictionary = _desktop_board_state.configure_scene_payments(_desktop_identity_nonce_issuer)
 		if not scene_payments.get("ok", false): return scene_payments
 	var participants := {
-		"run": load("res://scripts/application/restore/RunRestoreParticipant.gd").new(game_state),
-		"desktop_consequence": load("res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd").new(_desktop_consequence_state),
-		"desktop_board": load("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(_desktop_board_state, _desktop_identity_nonce_issuer),
-		"profile": load("res://scripts/application/restore/ProfileRestoreParticipant.gd").new(profile),
-		"localization": load("res://scripts/application/restore/LocalizationRestoreParticipant.gd").new(localization),
-		"audio": load("res://scripts/application/restore/AudioRestoreParticipant.gd").new(audio),
+		"run": scripts.RUN.new(game_state),
+		"desktop_consequence": scripts.DESKTOP_CONSEQUENCE.new(_desktop_consequence_state),
+		"desktop_board": scripts.DESKTOP_BOARD.new(_desktop_board_state, _desktop_identity_nonce_issuer),
+		"profile": scripts.PROFILE.new(profile),
+		"localization": scripts.LOCALIZATION.new(localization),
+		"audio": scripts.AUDIO.new(audio),
 		"route": route_participant,
-		"narrative": load("res://scripts/application/restore/NarrativeRestoreParticipant.gd").new(bridge),
+		"narrative": scripts.NARRATIVE.new(bridge),
 	}
 	if window_capability.value.available:
 		var configured_window: Dictionary = participants.profile.configure_window_output(window)
@@ -825,14 +815,15 @@ func _configure_desktop_production_graph() -> Dictionary:
 	if not reward_gate.get("ok", false): return reward_gate
 	var snapshot_bound: Dictionary = game_state.configure_desktop_snapshot_provider(Callable(self, "_capture_live_desktop_snapshot"))
 	if not snapshot_bound.get("ok", false): return snapshot_bound
-	if _scene_shop_catalog == null: _scene_shop_catalog = load("res://scripts/data/DataCatalog.gd").new()
+	var scripts: Script = load(DESKTOP_RUNTIME_SCRIPTS_PATH)
+	if _scene_shop_catalog == null: _scene_shop_catalog = scripts.DATA_CATALOG.new()
 	var shop_bound: Dictionary = game_state.configure_scene_shop_runtime(_scene_shop_catalog, _desktop_consequence_state)
 	if not shop_bound.get("ok", false): return shop_bound
 	var day_bound: Dictionary = game_state.configure_scene_day_runtime(_retained_causal_day_advance_identity_port, _desktop_board_state, _desktop_consequence_state)
 	if not day_bound.get("ok", false): return day_bound
 
 	if _retained_desktop_publication_ledger == null:
-		var ledger: RefCounted = load("res://scripts/infrastructure/save/DesktopPublicationLedger.gd").new()
+		var ledger: RefCounted = scripts.DESKTOP_PUBLICATION_LEDGER.new()
 		var ledger_configured: Dictionary = ledger.configure(_profile_storage)
 		if not ledger_configured.get("ok", false):
 			return ledger_configured
@@ -847,7 +838,7 @@ func _configure_desktop_production_graph() -> Dictionary:
 		return _failure(&"desktop_identity_unavailable", "GameState live identity is required")
 
 	if _retained_game_state_desktop_board_port == null:
-		var board_port: RefCounted = load("res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd").new()
+		var board_port: RefCounted = scripts.GAME_STATE_DESKTOP_BOARD_PORT.new()
 		var board_port_configured: Dictionary = board_port.configure(
 			game_state, _desktop_identity_nonce_issuer, _desktop_identity_provider)
 		if not board_port_configured.get("ok", false):
@@ -855,8 +846,8 @@ func _configure_desktop_production_graph() -> Dictionary:
 		_retained_game_state_desktop_board_port = board_port
 
 	if _retained_minesweeper_round_coordinator_app == null:
-		var round_coordinator: RefCounted = load("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd").new()
-		_retained_minesweeper_generation_port = load("res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd").new()
+		var round_coordinator: RefCounted = scripts.MINESWEEPER_ROUND_COORDINATOR.new()
+		_retained_minesweeper_generation_port = scripts.MINESWEEPER_BOARD_GENERATION_PORT.new()
 		var playable: Dictionary = round_coordinator.configure_scene(_desktop_board_state,
 			_retained_game_state_desktop_board_port, _retained_minesweeper_generation_port, _desktop_identity_nonce_issuer)
 		if not playable.get("ok", false): return playable
@@ -865,9 +856,9 @@ func _configure_desktop_production_graph() -> Dictionary:
 	var completion: Dictionary = _retained_minesweeper_round_coordinator_app.configure_scene_completion(game_state)
 	if not completion.get("ok", false): return completion
 	if _retained_dating_presentation_port == null:
-		_retained_dating_presentation_port = load("res://scripts/application/run/DatingPresentationPort.gd").new()
+		_retained_dating_presentation_port = scripts.DATING_PRESENTATION_PORT.new()
 	if _retained_dating_physical_owner == null:
-		var owner: RefCounted = load("res://scripts/application/run/DatingPhysicalOwner.gd").new()
+		var owner: RefCounted = scripts.DATING_PHYSICAL_OWNER.new()
 		var configured: Dictionary = owner.configure(_desktop_identity_nonce_issuer,
 			game_state, _application_gate, _retained_minesweeper_generation_port)
 		if not configured.get("ok", false): return configured
