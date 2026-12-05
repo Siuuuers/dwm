@@ -1,0 +1,163 @@
+OS,mode,trial,interval,ms
+Linux,base,base-1,Load to drawn caption,416.203
+Linux,base,base-1,Input dispatch,54.68
+Linux,base,base-2,Load to drawn caption,427.788
+Linux,base,base-2,Input dispatch,46.141
+Linux,base,base-3,Load to drawn caption,370.124
+Linux,base,base-3,Input dispatch,53.499
+Linux,base,base-4,Load to drawn caption,255.442
+Linux,base,base-4,Input dispatch,53.449
+Linux,base,base-5,Load to drawn caption,316.947
+Linux,base,base-5,Input dispatch,61.644
+Linux,base,base-6,Load to drawn caption,418.233
+Linux,base,base-6,Input dispatch,69.679
+Linux,trace,trace-1,Load to drawn caption,378.062
+Linux,trace,trace-1,Input dispatch,54.52
+Linux,trace,trace-1,Audio apply to route apply,13.03
+Linux,trace,trace-1,Narrative apply to journal install,36.271
+Linux,trace,trace-1,Narrative activation to publication,143.449
+Linux,trace,trace-1,Narrative publication to route publication,92.691
+Linux,trace,trace-1,Restore signal to drawn caption,82.474
+Linux,trace,trace-2,Load to drawn caption,326.725
+Linux,trace,trace-2,Input dispatch,53.982
+Linux,trace,trace-2,Audio apply to route apply,10.132
+Linux,trace,trace-2,Narrative apply to journal install,39.003
+Linux,trace,trace-2,Narrative activation to publication,123.547
+Linux,trace,trace-2,Narrative publication to route publication,64.029
+Linux,trace,trace-2,Restore signal to drawn caption,80.184
+Linux,trace,trace-3,Load to drawn caption,325.276
+Linux,trace,trace-3,Input dispatch,52.236
+Linux,trace,trace-3,Audio apply to route apply,9.664
+Linux,trace,trace-3,Narrative apply to journal install,38.052
+Linux,trace,trace-3,Narrative activation to publication,139.111
+Linux,trace,trace-3,Narrative publication to route publication,42.446
+Linux,trace,trace-3,Restore signal to drawn caption,87.001
+Linux,trace,trace-4,Load to drawn caption,343.257
+Linux,trace,trace-4,Input dispatch,51.538
+Linux,trace,trace-4,Audio apply to route apply,7.644
+Linux,trace,trace-4,Narrative apply to journal install,37.919
+Linux,trace,trace-4,Narrative activation to publication,149.461
+Linux,trace,trace-4,Narrative publication to route publication,43.888
+Linux,trace,trace-4,Restore signal to drawn caption,91.684
+Linux,trace,trace-5,Load to drawn caption,505.357
+Linux,trace,trace-5,Input dispatch,91.563
+Linux,trace,trace-5,Audio apply to route apply,16.579
+Linux,trace,trace-5,Narrative apply to journal install,68.515
+Linux,trace,trace-5,Narrative activation to publication,206.868
+Linux,trace,trace-5,Narrative publication to route publication,102.466
+Linux,trace,trace-5,Restore signal to drawn caption,97.657
+Linux,trace,trace-6,Load to drawn caption,353.878
+Linux,trace,trace-6,Input dispatch,72.819
+Linux,trace,trace-6,Audio apply to route apply,15.511
+Linux,trace,trace-6,Narrative apply to journal install,50.828
+Linux,trace,trace-6,Narrative activation to publication,155.675
+Linux,trace,trace-6,Narrative publication to route publication,25.666
+Linux,trace,trace-6,Restore signal to drawn caption,75.738
+Windows,base,base-0-1,Load to drawn caption,231.373
+Windows,base,base-0-1,Input dispatch,61.606
+Windows,base,base-0-2,Load to drawn caption,234.383
+Windows,base,base-0-2,Input dispatch,62.454
+Windows,base,base-1-1,Load to drawn caption,224.22
+Windows,base,base-1-1,Input dispatch,56.616
+Windows,base,base-1-2,Load to drawn caption,212.918
+Windows,base,base-1-2,Input dispatch,55.695
+Windows,base,base-2-1,Load to drawn caption,232.548
+Windows,base,base-2-1,Input dispatch,69.078
+Windows,base,base-2-2,Load to drawn caption,211.651
+Windows,base,base-2-2,Input dispatch,54.834
+Windows,base,base-3-1,Load to drawn caption,235.409
+Windows,base,base-3-1,Input dispatch,67.577
+Windows,base,base-3-2,Load to drawn caption,229.462
+Windows,base,base-3-2,Input dispatch,62.353
+Windows,base,base-4-1,Load to drawn caption,227.149
+Windows,base,base-4-1,Input dispatch,57.859
+Windows,base,base-4-2,Load to drawn caption,228.115
+Windows,base,base-4-2,Input dispatch,59.18
+Windows,base,base-5-1,Load to drawn caption,225.505
+Windows,base,base-5-1,Input dispatch,61.273
+Windows,base,base-5-2,Load to drawn caption,214.011
+Windows,base,base-5-2,Input dispatch,55.761
+Windows,trace,three-0-1,Load to drawn caption,234.425
+Windows,trace,three-0-1,Input dispatch,60.32
+Windows,trace,three-0-1,Audio apply to route apply,0.783
+Windows,trace,three-0-1,Narrative apply to journal install,45.897
+Windows,trace,three-0-1,Narrative activation to publication,89.469
+Windows,trace,three-0-1,Narrative publication to route publication,12.687
+Windows,trace,three-0-1,Restore signal to drawn caption,68.416
+Windows,trace,three-0-2,Load to drawn caption,238.416
+Windows,trace,three-0-2,Input dispatch,66.092
+Windows,trace,three-0-2,Audio apply to route apply,0.877
+Windows,trace,three-0-2,Narrative apply to journal install,51.133
+Windows,trace,three-0-2,Narrative activation to publication,90.702
+Windows,trace,three-0-2,Narrative publication to route publication,12.303
+Windows,trace,three-0-2,Restore signal to drawn caption,63.996
+Windows,trace,three-1-1,Load to drawn caption,237.491
+Windows,trace,three-1-1,Input dispatch,72.228
+Windows,trace,three-1-1,Audio apply to route apply,1.003
+Windows,trace,three-1-1,Narrative apply to journal install,57.564
+Windows,trace,three-1-1,Narrative activation to publication,85.628
+Windows,trace,three-1-1,Narrative publication to route publication,12.094
+Windows,trace,three-1-1,Restore signal to drawn caption,62.54
+Windows,trace,three-1-2,Load to drawn caption,224.516
+Windows,trace,three-1-2,Input dispatch,55.99
+Windows,trace,three-1-2,Audio apply to route apply,0.777
+Windows,trace,three-1-2,Narrative apply to journal install,41.505
+Windows,trace,three-1-2,Narrative activation to publication,87.156
+Windows,trace,three-1-2,Narrative publication to route publication,12.216
+Windows,trace,three-1-2,Restore signal to drawn caption,65.614
+Windows,trace,three-2-1,Load to drawn caption,213.753
+Windows,trace,three-2-1,Input dispatch,54.958
+Windows,trace,three-2-1,Audio apply to route apply,0.917
+Windows,trace,three-2-1,Narrative apply to journal install,40.309
+Windows,trace,three-2-1,Narrative activation to publication,86.971
+Windows,trace,three-2-1,Narrative publication to route publication,12.416
+Windows,trace,three-2-1,Restore signal to drawn caption,54.5
+Windows,trace,three-2-2,Load to drawn caption,212.763
+Windows,trace,three-2-2,Input dispatch,55.766
+Windows,trace,three-2-2,Audio apply to route apply,0.817
+Windows,trace,three-2-2,Narrative apply to journal install,41.271
+Windows,trace,three-2-2,Narrative activation to publication,85.512
+Windows,trace,three-2-2,Narrative publication to route publication,12.261
+Windows,trace,three-2-2,Restore signal to drawn caption,54.174
+Windows,trace,three-3-1,Load to drawn caption,213.94
+Windows,trace,three-3-1,Input dispatch,56.607
+Windows,trace,three-3-1,Audio apply to route apply,0.749
+Windows,trace,three-3-1,Narrative apply to journal install,41.793
+Windows,trace,three-3-1,Narrative activation to publication,86.348
+Windows,trace,three-3-1,Narrative publication to route publication,11.92
+Windows,trace,three-3-1,Restore signal to drawn caption,54.14
+Windows,trace,three-3-2,Load to drawn caption,208.445
+Windows,trace,three-3-2,Input dispatch,53.127
+Windows,trace,three-3-2,Audio apply to route apply,0.728
+Windows,trace,three-3-2,Narrative apply to journal install,39.736
+Windows,trace,three-3-2,Narrative activation to publication,87.17
+Windows,trace,three-3-2,Narrative publication to route publication,12.144
+Windows,trace,three-3-2,Restore signal to drawn caption,52.596
+Windows,trace,three-4-1,Load to drawn caption,213.988
+Windows,trace,three-4-1,Input dispatch,56.144
+Windows,trace,three-4-1,Audio apply to route apply,1.096
+Windows,trace,three-4-1,Narrative apply to journal install,41.235
+Windows,trace,three-4-1,Narrative activation to publication,87.337
+Windows,trace,three-4-1,Narrative publication to route publication,12.069
+Windows,trace,three-4-1,Restore signal to drawn caption,54.42
+Windows,trace,three-4-2,Load to drawn caption,224.56
+Windows,trace,three-4-2,Input dispatch,57.435
+Windows,trace,three-4-2,Audio apply to route apply,0.814
+Windows,trace,three-4-2,Narrative apply to journal install,42.658
+Windows,trace,three-4-2,Narrative activation to publication,85.181
+Windows,trace,three-4-2,Narrative publication to route publication,12.801
+Windows,trace,three-4-2,Restore signal to drawn caption,65.656
+Windows,trace,three-5-1,Load to drawn caption,236.971
+Windows,trace,three-5-1,Input dispatch,65.25
+Windows,trace,three-5-1,Audio apply to route apply,1.196
+Windows,trace,three-5-1,Narrative apply to journal install,50.085
+Windows,trace,three-5-1,Narrative activation to publication,89.232
+Windows,trace,three-5-1,Narrative publication to route publication,13.206
+Windows,trace,three-5-1,Restore signal to drawn caption,65.61
+Windows,trace,three-5-2,Load to drawn caption,224.35
+Windows,trace,three-5-2,Input dispatch,62.868
+Windows,trace,three-5-2,Audio apply to route apply,0.773
+Windows,trace,three-5-2,Narrative apply to journal install,48.291
+Windows,trace,three-5-2,Narrative activation to publication,82.845
+Windows,trace,three-5-2,Narrative publication to route publication,12.483
+Windows,trace,three-5-2,Restore signal to drawn caption,62.511

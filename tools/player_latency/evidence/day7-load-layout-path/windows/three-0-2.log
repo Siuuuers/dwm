@@ -1,0 +1,24 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":199,"locator":"autosave","ok":true,"revision_read_us":182,"scope":"backup_inspection","unphased_us":17}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":254,"locator":"quick","ok":true,"revision_read_us":237,"scope":"backup_inspection","unphased_us":17}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":4966,"locator":"","ok":true,"scope":"document_parse","unphased_us":4966}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":5601,"locator":"slot:1","ok":true,"parse_us":5082,"revision_read_us":451,"scope":"backup_inspection","unphased_us":68}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":348,"locator":"slot:2","ok":true,"revision_read_us":296,"scope":"backup_inspection","unphased_us":52}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":228,"locator":"slot:3","ok":true,"revision_read_us":212,"scope":"backup_inspection","unphased_us":16}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":227,"locator":"slot:4","ok":true,"revision_read_us":212,"scope":"backup_inspection","unphased_us":15}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":201,"locator":"slot:5","ok":true,"revision_read_us":187,"scope":"backup_inspection","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":196,"locator":"slot:6","ok":true,"revision_read_us":184,"scope":"backup_inspection","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":211,"locator":"slot:7","ok":true,"revision_read_us":198,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":15,"locator":"","ok":true,"scope":"document_parse","unphased_us":15}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":606,"locator":"slot:1","ok":true,"parse_us":116,"revision_read_us":432,"scope":"backup_inspection","unphased_us":58}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":12,"locator":"","ok":true,"scope":"document_parse","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1548,"locator":"slot_1.json","ok":true,"participant_prepare_us":1543,"scope":"restore_prepare","unphased_us":5}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":10890,"inspection_us":8184,"locator":"slot:1","ok":true,"restore_prepare_us":2691,"scope":"backup_prepare","unphased_us":15}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":54484,"locator":"slot_1.json","ok":false,"restore_commit_us":54067,"revision_read_us":405,"scope":"backup_commit","unphased_us":12}
+RESTORE ["line.Day7.untouched.impulse.004",238356,""]
+TIMELINE [["load.click",4,120],["transaction.begin",11870,120],["hold.begin",11908,120],["capture.run",11931,120],["capture.desktop_consequence",12130,120],["capture.desktop_board",12144,120],["capture.audio",12159,120],["capture.route",12313,120],["capture.narrative",12335,120],["apply.run",12365,120],["apply.desktop_consequence",12597,120],["apply.desktop_board",12623,120],["apply.audio",12706,120],["apply.route",13583,120],["apply.narrative",13625,120],["journal.install",64758,120],["finalize.run",64792,120],["finalize.desktop_consequence",64800,120],["finalize.desktop_board",64804,120],["finalize.audio",64808,120],["finalize.route",64846,120],["finalize.narrative",64854,120],["activate.route",64883,120],["load.dispatched",66096,120],["frame.begin",66454,121],["scene.changed",71296,121],["activate.narrative",71348,121],["publish.narrative",162050,121],["publish.route",174353,121],["restore.emit",174424,121],["frame.drawn",204286,121],["frame.begin",224892,122],["caption.admitted",225354,122],["frame.drawn",238346,122],["caption.drawn",238420,122]]
+ROUTE_DONE

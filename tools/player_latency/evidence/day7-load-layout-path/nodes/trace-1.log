@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":137,"locator":"autosave","ok":true,"revision_read_us":118,"scope":"backup_inspection","unphased_us":19}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":70,"locator":"quick","ok":true,"revision_read_us":62,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":2667,"locator":"","ok":true,"scope":"document_parse","unphased_us":2667}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":2929,"locator":"slot:1","ok":true,"parse_us":2712,"revision_read_us":158,"scope":"backup_inspection","unphased_us":59}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":88,"locator":"slot:2","ok":true,"revision_read_us":79,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":54,"locator":"slot:3","ok":true,"revision_read_us":48,"scope":"backup_inspection","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":51,"locator":"slot:4","ok":true,"revision_read_us":45,"scope":"backup_inspection","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":51,"locator":"slot:5","ok":true,"revision_read_us":45,"scope":"backup_inspection","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":53,"locator":"slot:6","ok":true,"revision_read_us":47,"scope":"backup_inspection","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":54,"locator":"slot:7","ok":true,"revision_read_us":49,"scope":"backup_inspection","unphased_us":5}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":17,"locator":"","ok":true,"scope":"document_parse","unphased_us":17}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":473,"locator":"slot:1","ok":true,"parse_us":155,"revision_read_us":266,"scope":"backup_inspection","unphased_us":52}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":7,"locator":"","ok":true,"scope":"document_parse","unphased_us":7}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1044,"locator":"slot_1.json","ok":true,"participant_prepare_us":1039,"scope":"restore_prepare","unphased_us":5}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":2166,"inspection_us":546,"locator":"slot:1","ok":true,"restore_prepare_us":1596,"scope":"backup_prepare","unphased_us":24}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":47693,"locator":"slot_1.json","ok":false,"restore_commit_us":47448,"revision_read_us":231,"scope":"backup_commit","unphased_us":14}
+RESTORE ["line.Day7.untouched.impulse.004",446049,""]
+TIMELINE [["load.click",4,257],["transaction.begin",2745,257],["hold.begin",2776,257],["capture.run",2797,257],["capture.desktop_consequence",2926,257],["capture.desktop_board",2933,257],["capture.audio",2945,257],["capture.route",3055,257],["capture.narrative",3070,257],["apply.run",3090,257],["apply.desktop_consequence",3278,257],["apply.desktop_board",3305,257],["apply.audio",3383,257],["apply.route",12854,257],["apply.narrative",12898,257],["journal.install",48944,257],["finalize.run",48987,257],["finalize.desktop_consequence",48996,257],["finalize.desktop_board",49002,257],["finalize.audio",49008,257],["finalize.route",49036,257],["finalize.narrative",49046,257],["activate.route",49079,257],["load.dispatched",50368,257],["frame.begin",51156,258],["scene.changed",55188,258],["activate.narrative",55249,258],["style.begin",55460,258],["base.layout.begin",55625,258],["base.layout.created",128120,258],["layer.12.begin",128246,258],["layer.12.created",128302,258],["layer.13.begin",128373,258],["layer.13.created",129420,258],["layer.15.begin",130184,258],["layer.15.created",130329,258],["layers.end",132527,258],["style.end",132640,258],["audio.begin",132947,258],["audio.end",132953,258],["frontier.begin",132957,258],["frontier.end",138692,258],["publish.narrative",237188,258],["validate.begin",238679,258],["validate.end",239055,258],["freeze.begin",239082,258],["art.begin",239095,258],["texture.picture1.begin",239195,258],["texture.picture1.ready",305289,258],["texture.picture3.begin",305410,258],["texture.picture3.ready",341784,258],["reading.begin",343143,258],["reading.end",343155,258],["publish.route",343169,258],["restore.emit",343271,258],["frame.drawn",404024,258],["frame.begin",419093,259],["caption.admitted",419878,259],["frame.drawn",446033,259],["caption.drawn",446113,259]]
+ROUTE_DONE
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
+Verified original manual slot bytes

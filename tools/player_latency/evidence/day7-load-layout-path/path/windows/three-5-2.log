@@ -1,0 +1,24 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":199,"locator":"autosave","ok":true,"revision_read_us":183,"scope":"backup_inspection","unphased_us":16}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":228,"locator":"quick","ok":true,"revision_read_us":211,"scope":"backup_inspection","unphased_us":17}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":6600,"locator":"","ok":true,"scope":"document_parse","unphased_us":6600}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":7213,"locator":"slot:1","ok":true,"parse_us":6705,"revision_read_us":447,"scope":"backup_inspection","unphased_us":61}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":274,"locator":"slot:2","ok":true,"revision_read_us":259,"scope":"backup_inspection","unphased_us":15}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":210,"locator":"slot:3","ok":true,"revision_read_us":197,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":205,"locator":"slot:4","ok":true,"revision_read_us":192,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":254,"locator":"slot:5","ok":true,"revision_read_us":240,"scope":"backup_inspection","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":207,"locator":"slot:6","ok":true,"revision_read_us":195,"scope":"backup_inspection","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":209,"locator":"slot:7","ok":true,"revision_read_us":196,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":15,"locator":"","ok":true,"scope":"document_parse","unphased_us":15}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":572,"locator":"slot:1","ok":true,"parse_us":110,"revision_read_us":409,"scope":"backup_inspection","unphased_us":53}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":13,"locator":"","ok":true,"scope":"document_parse","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1600,"locator":"slot_1.json","ok":true,"participant_prepare_us":1580,"scope":"restore_prepare","unphased_us":20}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":11006,"inspection_us":8278,"locator":"slot:1","ok":true,"restore_prepare_us":2714,"scope":"backup_prepare","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":46638,"locator":"slot_1.json","ok":false,"restore_commit_us":46256,"revision_read_us":371,"scope":"backup_commit","unphased_us":11}
+RESTORE ["line.Day7.untouched.impulse.004",228475,""]
+TIMELINE [["load.click",3,119],["load.dispatched",58294,119],["frame.begin",58554,120],["scene.changed",61880,120],["frame.drawn",192807,120],["frame.begin",214787,121],["caption.admitted",215257,121],["frame.drawn",228467,121],["caption.drawn",228531,121]]
+ROUTE_DONE

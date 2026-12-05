@@ -1,0 +1,2 @@
+manager autoload/SaveManager.gd
+bridge autoload/DialogicBridge.gd

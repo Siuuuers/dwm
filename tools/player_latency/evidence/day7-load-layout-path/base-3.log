@@ -1,0 +1,26 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":356,"locator":"autosave","ok":true,"revision_read_us":333,"scope":"backup_inspection","unphased_us":23}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":80,"locator":"quick","ok":true,"revision_read_us":71,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":3748,"locator":"","ok":true,"scope":"document_parse","unphased_us":3748}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":4095,"locator":"slot:1","ok":true,"parse_us":3803,"revision_read_us":234,"scope":"backup_inspection","unphased_us":58}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":98,"locator":"slot:2","ok":true,"revision_read_us":80,"scope":"backup_inspection","unphased_us":18}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":74,"locator":"slot:3","ok":true,"revision_read_us":66,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":242,"locator":"slot:4","ok":true,"revision_read_us":232,"scope":"backup_inspection","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":87,"locator":"slot:5","ok":true,"revision_read_us":80,"scope":"backup_inspection","unphased_us":7}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":58,"locator":"slot:6","ok":true,"revision_read_us":51,"scope":"backup_inspection","unphased_us":7}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":263,"locator":"slot:7","ok":true,"revision_read_us":255,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":14,"locator":"","ok":true,"scope":"document_parse","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":382,"locator":"slot:1","ok":true,"parse_us":80,"revision_read_us":251,"scope":"backup_inspection","unphased_us":51}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":7,"locator":"","ok":true,"scope":"document_parse","unphased_us":7}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1293,"locator":"slot_1.json","ok":true,"participant_prepare_us":1288,"scope":"restore_prepare","unphased_us":5}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":2444,"inspection_us":543,"locator":"slot:1","ok":true,"restore_prepare_us":1863,"scope":"backup_prepare","unphased_us":38}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":50593,"locator":"slot_1.json","ok":false,"restore_commit_us":50272,"revision_read_us":308,"scope":"backup_commit","unphased_us":13}
+RESTORE ["line.Day7.untouched.impulse.004",370051,""]
+TIMELINE [["load.click",3,238],["load.dispatched",53502,238],["frame.begin",54049,239],["scene.changed",57930,239],["frame.drawn",339238,239],["frame.begin",353107,240],["caption.admitted",353609,240],["frame.drawn",370040,240],["caption.drawn",370127,240]]
+ROUTE_DONE
+Verified original manual slot bytes

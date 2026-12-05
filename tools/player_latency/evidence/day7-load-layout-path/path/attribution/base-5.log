@@ -1,0 +1,12 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RESTORE ["line.Day7.untouched.impulse.004",326474,""]
+TIMELINE [["load.click",5,252],["load.dispatched",61114,252],["frame.begin",61959,253],["scene.changed",65652,253],["base.layout.begin",65976,253],["base.path.resolved",87150,253],["base.layout.created",87442,253],["layer.12.begin",87548,253],["layer.12.created",87590,253],["layer.13.begin",87653,253],["layer.13.created",88669,253],["layer.15.begin",89516,253],["layer.15.created",89734,253],["layers.end",91178,253],["frame.drawn",282054,253],["frame.begin",297669,254],["caption.admitted",298197,254],["frame.drawn",326459,254],["caption.drawn",326543,254]]
+ROUTE_DONE
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
+Verified original manual slot bytes

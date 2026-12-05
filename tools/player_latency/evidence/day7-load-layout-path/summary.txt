@@ -1,0 +1,78 @@
+Linux base Load to drawn caption 6 393.16
+Linux base Input dispatch 6 54.09
+Linux trace Load to drawn caption 6 348.57
+Linux trace Input dispatch 6 54.25
+Linux trace Audio apply to route apply 6 11.58
+Linux trace Narrative apply to journal install 6 38.53
+Linux trace Narrative activation to publication 6 146.46
+Linux trace Narrative publication to route publication 6 53.96
+Linux trace Restore signal to drawn caption 6 84.74
+Windows base Load to drawn caption 12 227.63
+Windows base Input dispatch 12 60.23
+Windows trace Load to drawn caption 12 224.43
+Windows trace Input dispatch 12 57.02
+Windows trace Audio apply to route apply 12 0.82
+Windows trace Narrative apply to journal install 12 42.23
+Windows trace Narrative activation to publication 12 87.06
+Windows trace Narrative publication to route publication 12 12.28
+Windows trace Restore signal to drawn caption 12 62.53
+Linux detailed Prepare witnessed style 6 61.31
+Linux detailed Apply arrival audio 6 0.01
+Linux detailed Restore reading frontier 6 3.83
+Linux detailed Validate publication 6 0.3
+Linux detailed Freeze restore state 6 0.01
+Linux detailed Publish art signal 6 85.84
+Linux detailed Publish reading signal 6 0.01
+dwm-load-timeline-0yg9 detail style.begin style.end 6 61.313
+dwm-load-timeline-0yg9 detail frontier.begin frontier.end 6 3.829
+dwm-load-timeline-0yg9 detail frontier.end publish.narrative 6 70.149
+dwm-load-timeline-0yg9 detail audio.begin audio.end 6 0.005
+dwm-load-timeline-0yg9 detail art.begin reading.begin 6 85.84
+dwm-load-timeline-0yg9 detail reading.begin reading.end 6 0.008
+dwm-load-timeline-0yg9 nodes base.layout.begin base.layout.created 6 71.567
+dwm-load-timeline-0yg9 nodes layer.13.begin layer.13.created 6 0.936
+dwm-load-timeline-0yg9 nodes texture.picture1.begin texture.picture1.ready 6 53.842
+dwm-load-timeline-0yg9 nodes texture.picture3.begin texture.picture3.ready 6 25.681
+detail windows style.begin style.end 12 10.879
+detail windows frontier.begin frontier.end 12 4.494
+detail windows frontier.end publish.narrative 12 75.326
+detail windows audio.begin audio.end 12 0.005
+detail windows art.begin reading.begin 12 18.807
+detail windows reading.begin reading.end 12 0.006
+Frontier return to publication ms 92.423
+Layout mounting overlap ms 74.024
+Validation time in interval ms 1.525
+Confirm capture to emit ms 0.695
+Validations in interval 3.0
+Linux mount.begin caption.ready median ms 3.986
+Linux caption.ready caption.controls median ms 0.033
+Linux caption.controls caption.self_talk median ms 0.161
+Linux caption.self_talk caption.speech median ms 0.159
+Linux caption.speech caption.bind median ms 9.114
+Linux caption.bind caption.preferences median ms 0.477
+Linux caption.preferences caption.run median ms 14.785
+Linux caption.run caption.overlay median ms 0.037
+Linux caption.overlay caption.input median ms 0.072
+Linux caption.input caption.ready.end median ms 7.991
+Linux caption.ready.end mount.end median ms 22.495
+linux Load to drawn caption 8 base ms 394.647 candidate ms 410.233 paired ratio 0.914 faster 3
+windows Load to drawn caption 12 base ms 228.994 candidate ms 228.475 paired ratio 1.009 faster 6
+attribution Load to drawn caption 5 base ms 366.017 candidate ms 396.229 paired ratio 0.85 faster 2
+attribution Resolve base layout information 5 base ms 75.307 candidate ms 0.027 paired ratio 2523.969 faster 5
+attribution Load and instantiate resolved scene 5 base ms 0.194 candidate ms 83.314 paired ratio 0.003 faster 0
+linux runtime ready ms 8 5919.933 6095.629 -350.883 3
+linux drawn ready title ms 8 5935.549 6108.282 -346.59 3
+linux Load click since engine start ms 8 6008.787 6191.18 -335.774 3
+linux drawn caption since engine start ms 8 6452.248 6609.899 -287.892 3
+linux Load to drawn caption ms 8 444.844 405.981 11.088 4
+linux static engine memory at caption MiB 8 106.001 106.003 -0.002 1
+windows runtime ready ms 12 4542.972 4564.235 -6.693 5
+windows drawn ready title ms 12 4558.462 4580.741 -6.751 5
+windows Load click since engine start ms 12 4630.631 4644.775 -14.696 5
+windows drawn caption since engine start ms 12 4875.669 4894.381 -23.171 5
+windows Load to drawn caption ms 12 246.739 246.97 -1.562 5
+windows static engine memory at caption MiB 12 93.616 96.281 -0.129 2
+path base passing tests and asserts [39, 880]
+path three passing tests and asserts [39, 880]
+linked base passing tests and asserts [39, 880]
+linked three passing tests and asserts [39, 880]

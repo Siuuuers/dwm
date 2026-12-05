@@ -1,0 +1,10 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RESTORE ["line.Day7.untouched.impulse.004",390283,""]
+TIMELINE [["load.click",4,243],["load.dispatched",63020,243],["frame.begin",64080,244],["scene.changed",69167,244],["base.layout.begin",69501,244],["base.path.resolved",69528,244],["base.layout.created",152762,244],["layer.12.begin",152934,244],["layer.12.created",152985,244],["layer.13.begin",153151,244],["layer.13.created",154073,244],["layer.15.begin",154644,244],["layer.15.created",154750,244],["layers.end",156075,244],["frame.drawn",350604,244],["frame.begin",367282,245],["caption.admitted",367971,245],["frame.drawn",390267,245],["caption.drawn",390382,245]]
+ROUTE_DONE
+Verified original manual slot bytes
