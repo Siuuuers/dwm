@@ -1,0 +1,54 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-frozen-seven-28YZ/tests/profile-Nc54/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_narrative_caption_ledger.gd
+[0m* test_live_history_matches_only_the_retained_immutable_records
+* test_live_fork_preserves_allocations_and_isolates_publications_and_frames
+* test_scene_revisit_and_loop_retain_publications_and_exact_live_duplicates
+* test_scene_requires_explicit_occurrence_and_immutable_exact_frame
+* test_scene_restore_rejects_duplicate_rows_and_noncanonical_keys_atomically
+* test_scene_snapshot_cannot_downgrade_or_accept_foreign_row_occurrence
+* test_actual_publication_order_is_independent_of_registry_order
+* test_same_publication_is_idempotent_but_a_new_occurrence_is_retained
+* test_conflicting_publication_refuses_without_changing_the_sequence
+* test_foreign_token_unknown_line_and_foreign_owner_apply_zero_mutation
+* test_published_context_and_registry_beats_remain_stable_across_publications
+* test_initialized_session_cannot_be_rebound_or_recaptured
+* test_registry_requires_explicit_unique_identity_and_declared_entry_membership
+* test_nonprimitive_context_and_signature_are_refused_before_any_session_install
+* test_uninitialized_ledger_and_empty_publication_identity_are_refused
+* test_entry_context_admission_is_causal_immutable_and_detached
+* test_framed_reconstruction_validates_all_contexts_and_occurrences_before_installing
+* test_original_unframed_snapshot_and_restore_contract_remains_available
+* test_entry_membership_survives_empty_restore_without_admitting_manifest_only_entries
+* test_failed_restore_cannot_retain_membership_from_rejected_registry
+* test_prepared_registration_detaches_source_and_shares_only_immutable_indexes
+[1m21/21 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                21
+Passing Tests        21
+Asserts             262
+Time              0.51s
+
+
+[32m---- All tests passed! ----
+[0m

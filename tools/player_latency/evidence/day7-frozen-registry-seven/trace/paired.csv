@@ -1,0 +1,25 @@
+pair,phase,seven_drafts_ms,prototype_ms,saving_ms
+0,Build registry rows,5.802,4.395,1.407
+0,Validate registry,17.052,10.174,6.878
+0,Index registry rows,11.336,2.655,8.681000000000001
+0,Full session configuration,34.265,17.274,16.991
+0,Restore player,21.827,16.265,5.562000000000001
+0,Checkpoint expansion through capture,56.141,33.687,22.454
+1,Build registry rows,3.702,4.209,-0.5069999999999997
+1,Validate registry,19.78,10.412,9.368
+1,Index registry rows,9.182,2.052,7.130000000000001
+1,Full session configuration,32.761,16.717,16.044000000000004
+1,Restore player,22.459,19.234,3.224999999999998
+1,Checkpoint expansion through capture,55.271,35.998,19.273000000000003
+2,Build registry rows,5.613,3.817,1.7960000000000003
+2,Validate registry,16.957,9.959,6.998000000000001
+2,Index registry rows,10.973,3.134,7.839
+2,Full session configuration,33.687,17.096,16.590999999999998
+2,Restore player,24.621,13.997,10.623999999999999
+2,Checkpoint expansion through capture,58.372,31.147,27.225
+3,Build registry rows,4.261,6.421,-2.16
+3,Validate registry,9.457,17.688,-8.230999999999998
+3,Index registry rows,5.679,3.738,1.9410000000000003
+3,Full session configuration,19.44,27.919,-8.479
+3,Restore player,15.813,18.061,-2.2479999999999993
+3,Checkpoint expansion through capture,35.296,46.033,-10.737000000000002

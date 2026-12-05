@@ -1,0 +1,41 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":362,"locator":"autosave","ok":true,"revision_read_us":271,"scope":"backup_inspection","unphased_us":91}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":335,"locator":"quick","ok":true,"revision_read_us":321,"scope":"backup_inspection","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":3931,"locator":"","ok":true,"scope":"document_parse","unphased_us":3931}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":4626,"locator":"slot:1","ok":true,"parse_us":3993,"revision_read_us":560,"scope":"backup_inspection","unphased_us":73}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":370,"locator":"slot:2","ok":true,"revision_read_us":357,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":244,"locator":"slot:3","ok":true,"revision_read_us":235,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":437,"locator":"slot:4","ok":true,"revision_read_us":426,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":68,"locator":"slot:5","ok":true,"revision_read_us":60,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":333,"locator":"slot:6","ok":true,"revision_read_us":323,"scope":"backup_inspection","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":264,"locator":"slot:7","ok":true,"revision_read_us":236,"scope":"backup_inspection","unphased_us":28}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":20,"locator":"","ok":true,"scope":"document_parse","unphased_us":20}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":814,"locator":"slot:1","ok":true,"parse_us":261,"revision_read_us":456,"scope":"backup_inspection","unphased_us":97}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":8,"locator":"","ok":true,"scope":"document_parse","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1707,"locator":"slot_1.json","ok":true,"participant_prepare_us":1701,"scope":"restore_prepare","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":3778,"inspection_us":949,"locator":"slot:1","ok":true,"restore_prepare_us":2797,"scope":"backup_prepare","unphased_us":32}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":54861,"locator":"slot_1.json","ok":false,"restore_commit_us":54421,"revision_read_us":426,"scope":"backup_commit","unphased_us":14}
+RESTORE ["line.Day7.untouched.impulse.004",450469,""]
+JOURNEY [6267629,6278473,6340051,6790589,138580714]
+TIMELINE [["load.click",5,246],["expanded_checkpoint_view.0",21709,246],["expanded_checkpoint_view.1",21737,246],["_configure_scene_observed_body.0",21745,246],["_configure_scene_observed_body.1",21752,246],["_configure_scene_observed_body.2",25961,246],["_configure_scene_observed_body.3",36373,246],["_configure_scene_observed_body.4",38425,246],["_configure_scene_observed_body.5",38443,246],["expanded_checkpoint_view.2",38454,246],["_ensure_scene_programme.0",38520,246],["_ensure_scene_programme.1",56981,246],["_ensure_scene_programme.2",56987,246],["expanded_checkpoint_view.3",57688,246],["expanded_checkpoint_view.4",57690,246],["expanded_checkpoint_view.5",57707,246],["load.dispatched",59376,246],["frame.begin",59881,247],["scene.changed",63455,247],["frame.drawn",406291,247],["frame.begin",421633,248],["caption.admitted",422164,248],["frame.drawn",450454,248],["caption.drawn",450537,248]]
+LEAF ["Caption","[P: (16, 454), S: (1248, 74)]","82422a43492952e399e49f775b87ecdd79765be4efdb0fa248ff9e88ae46c066"]
+LEAF ["SecondaryCaption","[P: (16, 528), S: (1248, 84)]","3007b94efc1db323165c8ba1a41766308c2d61259b1fccbfb47fd006bae90119"]
+SPEECH_STATUS ["読み上げ中に問題が発生しました。","ja","読み上げ中に問題が発生しました。",0]
+LAYOUT ["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",["res://scenes/ui/witnessed/WitnessedArtLayer.tscn","res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn"],"line.Day7.untouched.impulse.004","RichTextLabel"]
+CAPTION ["ja","1507312930deee22d5386a22d187c0ffcfb5992b67d09a3534f9e828627bc83d",true,"662389c739d6f6af2349dcf9f39bf1119279b9f6b66f5d49bc328f8302003947"]
+AUTO_CLICK [0,true,true,"line.Day7.untouched.impulse.004","オート · オン",39121,59433]
+AUTO_CLICK [1,false,false,"line.Day7.untouched.impulse.004","オート · オフ",67900,87033]
+AUTO_CLICK [2,true,true,"line.Day7.untouched.impulse.004","オート · オン",47971,81024]
+AUTO_CLICK [3,false,false,"line.Day7.untouched.impulse.004","オート · オフ",41403,64373]
+AUTO_CLICK [4,true,true,"line.Day7.untouched.impulse.004","オート · オン",45468,71616]
+AUTO_CLICK [5,false,false,"line.Day7.untouched.impulse.004","オート · オフ",51612,66716]
+AUTO_CLICK [6,true,true,"line.Day7.untouched.impulse.004","オート · オン",41677,57389]
+AUTO_CLICK [7,false,false,"line.Day7.untouched.impulse.004","オート · オフ",42356,59818]
+ROUTE_DONE
+Verified original manual slot bytes
+PROFILE_BYTES [["profile.json", false, "4b1770cbe1d2be4e83ed142307a316bc46849c2ddffdac31d96d082f2925275f"], ["profile.json.bak", true, "fd67c166cc1fd6621c539beedf49df54607a1e6006129f3ac2100b44ff36a378"]]
