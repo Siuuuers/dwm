@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+RUNTIME_AT_CLICK false
+READY_US 2408240
+ATTACH_TRACE []
+GAPS [6701,9646,16076,15920,15851,16005,16015,16183,15931,15846,16006,15896,15960,16144,15913,15959,16014,15947,16166,15875,16110,15876,16037,16055,15886,16063,16265,15713,31482,1470,15069,15965,15990,16005,15929,16197,15922,16107,15910,16332,15725,15858,15992,16028,15944,15989,16078,16138,15975,16082,16092,15912,15876,15973,15904,16133,15949,15984,16002,15895,16059,16033,16031,16298,15664,15945,16143,16150,15990,31742,16143,16524,15995,16391,16160,16138,15799,15994,16116,15803,16031,16036,16223,15852,16028,15823,16250,16050,15948,15920,15869,16054,16041,119061,8653,16175,50630,13343,16182,281762,21404]
+PHASES [2408240,4217600,4424659,[[2408252,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2414939,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2472429,"runtime|res://autoload/DialogicBridge.gd|0|false"],[2873247,"runtime|res://autoload/GameState.gd|0|false"],[3128210,"runtime|res://autoload/EffectResolver.gd|0|false"],[3144288,"runtime|res://autoload/SceneRouter.gd|0|false"],[3432287,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[3448233,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[3464374,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[3544399,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[3593312,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[3609470,"runtime|res://scripts/application/restore/RestoreParticipantScripts.gd|0|false"],[3657400,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[3689320,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[3705351,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[3721387,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[3801562,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[3817613,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[3849480,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[3865351,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[3881405,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[3897445,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[4016507,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[4025160,"wiring|res://scenes/menu/Setting.tscn|5|false"],[4041334,"wiring||5|false"],[4091965,"idle||5|true"],[4105307,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 2016419
+MARKS [["input",2408240],["drawn",4424659]]
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",75432,124173]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",186251,199179]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1654,15832]
+TIMING ["shop",117051,128735]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",2000,29257]
+TIMING ["minesweeper",112934,126990]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",8510,30682]
+TIMING ["close",24862,32177]
+TIMING ["reopen",22510,27848]
+TIMING ["close_again",24656,29598]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]

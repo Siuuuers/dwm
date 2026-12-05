@@ -1,0 +1,37 @@
+cohort,host,stage,min_ms,median_ms,max_ms,samples
+attach,linux,Dialogic ready,149.069,159.572,163.021,6
+attach,linux,Frame containing Dialogic ready,159.42,169.517,182.076,6
+attach,linux,clear,3.107,3.8019999999999996,4.846,6
+attach,linux,collect,0.007,0.0085,0.01,6
+attach,linux,ending,0.015,0.016,0.018,6
+attach,linux,event_cache,51.161,59.656,64.431,6
+attach,linux,indexers,85.085,91.3945,93.654,6
+attach,linux,install,3.736,4.26,4.731,6
+attach,linux,post_install,0.179,0.2075,0.252,6
+attach,windows,Dialogic ready,188.023,190.52249999999998,194.335,6
+attach,windows,Frame containing Dialogic ready,189.72,192.54649999999998,196.096,6
+attach,windows,clear,3.408,4.0040000000000004,4.699,6
+attach,windows,collect,0.007,0.0075,0.008,6
+attach,windows,ending,0.02,0.021,0.039,6
+attach,windows,event_cache,66.034,67.657,68.318,6
+attach,windows,indexers,111.233,113.485,116.809,6
+attach,windows,install,5.252,5.37,5.761,6
+attach,windows,post_install,0.177,0.193,0.25,6
+transition,linux,Dialogic ready,147.471,179.233,235.355,6
+transition,linux,Frame containing Dialogic ready,158.336,190.72750000000002,245.449,6
+transition,linux,clear,3.407,4.2509999999999994,5.788,6
+transition,linux,collect,0.008,0.0085,0.015,6
+transition,linux,ending,0.015,0.0165,0.072,6
+transition,linux,event_cache,56.544,58.915,64.502,6
+transition,linux,indexers,80.405,110.5515,167.587,6
+transition,linux,install,3.965,4.5995,5.586,6
+transition,linux,post_install,0.175,0.185,0.227,6
+transition,windows,Dialogic ready,112.479,113.531,119.322,6
+transition,windows,Frame containing Dialogic ready,114.451,115.383,121.335,6
+transition,windows,clear,3.776,4.0555,4.519,6
+transition,windows,collect,0.007,0.0075,0.008,6
+transition,windows,ending,0.019,0.02,0.025,6
+transition,windows,event_cache,43.295,44.0445,45.678,6
+transition,windows,indexers,60.152,61.181,64.95,6
+transition,windows,install,4.045,4.151,4.225,6
+transition,windows,post_install,0.187,0.1975,0.21,6
