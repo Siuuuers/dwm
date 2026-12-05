@@ -184,15 +184,23 @@ var Voice: _DIALOGIC_SUBSYSTEM_TYPE_Voice:
 
 ## Autoloads are added first, so this happens REALLY early on game startup.
 func _ready() -> void:
+	stamp("collect")
 	_collect_subsystems()
 
+	stamp("clear")
 	clear()
 
+	stamp("event_cache")
 	DialogicResourceUtil.update_event_cache()
 
+	stamp("ending")
 	dialog_ending_timeline = DialogicTimeline.new()
 	dialog_ending_timeline.from_text("[clear]")
+	stamp("done")
 
+func stamp(label: String) -> void:
+	if Engine.has_meta("attach_trace"):
+		Engine.get_meta("attach_trace").append([label, Time.get_ticks_usec()])
 
 #region TIMELINE & EVENT HANDLING
 ################################################################################
@@ -476,11 +484,15 @@ func load_full_state(state_info:Dictionary) -> void:
 
 func _collect_subsystems() -> void:
 	var subsystem_nodes := [] as Array[DialogicSubsystem]
-	for indexer in DialogicUtil.get_indexers():
+	stamp("indexers")
+	var indexers := DialogicUtil.get_indexers()
+	stamp("install")
+	for indexer in indexers:
 		for subsystem in indexer._get_subsystems():
 			var subsystem_node := add_subsystem(str(subsystem.name), str(subsystem.script))
 			subsystem_nodes.push_back(subsystem_node)
 
+	stamp("post_install")
 	for subsystem in subsystem_nodes:
 		subsystem.post_install()
 
