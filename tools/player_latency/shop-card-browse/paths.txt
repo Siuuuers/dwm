@@ -1,0 +1,1 @@
+handler addons/dialogic/Core/DialogicGameHandler.gd
