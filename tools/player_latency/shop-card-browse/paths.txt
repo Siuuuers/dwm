@@ -1,0 +1,2 @@
+rail scripts/ui/witnessed/WitnessedTransportRail.gd
+caption scripts/ui/witnessed/WitnessedCaptionLayer.gd
