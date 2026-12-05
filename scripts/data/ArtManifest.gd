@@ -58,7 +58,9 @@ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZER
 	var texture: Texture2D = _gallery_textures.get(asset_id)
 	if texture == null or texture.resource_path != path:
 		if not ResourceLoader.exists(path, "Texture2D"): return null
+		if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["load_"+asset_id+"", Time.get_ticks_usec()])
 		texture = load(path) as Texture2D
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["loaded_"+asset_id+"", Time.get_ticks_usec()])
 	if texture == null or (expected_size != Vector2i.ZERO and texture.get_size() != Vector2(expected_size)):
 		return null
 	if asset_id in GALLERY_IDS: _gallery_textures[asset_id] = texture

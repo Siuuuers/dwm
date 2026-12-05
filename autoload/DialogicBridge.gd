@@ -2016,7 +2016,9 @@ func _start_scene_restore_native(operation_id: String) -> void:
 	if _scene_restore.is_empty() or _scene_restore.operation_id != operation_id or not _scene_restore_current():
 		_fail_scene_activation(_command_failure(&"scene_activation_changed"))
 		return
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["style_enter", Time.get_ticks_usec()])
 	var styled := _prepare_witnessed_style()
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["style_exit", Time.get_ticks_usec()])
 	if not styled.get("ok", false):
 		if not _scene_restore.is_empty() and _scene_restore.operation_id == operation_id:
 			_fail_scene_activation(styled)
@@ -2028,14 +2030,18 @@ func _start_scene_restore_native(operation_id: String) -> void:
 		return
 	_scene_control_audio_encounter = ""
 	_skip_audio_pending = false
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["arrival_audio", Time.get_ticks_usec()])
 	var arrival_audio: Dictionary = apply_scene_arrival_audio(_scene_restore.get("arrival_audio_cues", []))
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["audio_done", Time.get_ticks_usec()])
 	if not arrival_audio.ok:
 		_fail_scene_activation(arrival_audio)
 		return
 	_scene_restore.erase("arrival_audio_cues")
 	_scene_restore.native_started = true
 	_scene_restore.in_call = true
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["frontier_enter", Time.get_ticks_usec()])
 	var installed: Dictionary = _runtime_adapter.restore_scene_frontier(_scene_restore.candidate, _scene_restore.checkpoint)
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["frontier_returned", Time.get_ticks_usec()])
 	_scene_restore.in_call = false
 	if not installed.get("ok", false):
 		_fail_scene_activation(installed)
@@ -2061,6 +2067,7 @@ func _fail_scene_activation(failure: Dictionary) -> void:
 func _confirm_scene_activation() -> void:
 	if _scene_restore.is_empty() or _scene_restore.has("failure") or _scene_restore.in_call \
 			or not _scene_restore.proof or _scene_restore.confirmed: return
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["confirm_enter", Time.get_ticks_usec()])
 	var captured := _capture_scene_restore_position()
 	if not captured.get("ok", false) \
 			or not _READING_TRAVERSAL._same(captured.value, _expected_scene_restore_position()):
@@ -2078,6 +2085,7 @@ func _confirm_scene_activation() -> void:
 	_reading_restore_pending = {}
 	_pause_restore.clear()
 	_scene_restore.confirmed = true
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["confirmed", Time.get_ticks_usec()])
 	scene_activation_confirmed.emit(_scene_restore.operation_id)
 
 func validate_scene_activation(operation_id: String) -> Dictionary:
@@ -2108,6 +2116,7 @@ func _capture_scene_restore_position() -> Dictionary:
 
 
 func publish_scene_activation(operation_id: String) -> Dictionary:
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["publish_enter", Time.get_ticks_usec()])
 	var checked := validate_scene_activation(operation_id)
 	if not checked.ok: return checked
 	if _scene_restore.get("published", false): return {"ok": true}
@@ -2120,8 +2129,11 @@ func publish_scene_activation(operation_id: String) -> Dictionary:
 		if restored_caption.get("ok", false):
 			_scene_restore["restored_caption"] = {"token": _active_entry.get("token", ""),
 				"caption_publication": restored_caption.value}
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["freeze", Time.get_ticks_usec()])
 	READ_ONLY.freeze(_scene_restore)
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["art_changed", Time.get_ticks_usec()])
 	scene_art_changed.emit()
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["reading_changed", Time.get_ticks_usec()])
 	reading_session_changed.emit()
 	return {"ok": true}
 

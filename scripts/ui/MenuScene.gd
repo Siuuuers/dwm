@@ -222,7 +222,9 @@ func _finish_new_acc_transition() -> bool:
 	return true
 
 func _on_new_acc_pressed() -> void:
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["menu_enter", Time.get_ticks_usec()])
 	if not await _prepare_title_destination("new_acc"): return
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["destination_ready", Time.get_ticks_usec()])
 	if not _title_source_alive() or not _begin_title_transition(): return
 	_new_acc_source_id = _current_scene_id()
 	if not await _close_setting():
@@ -242,7 +244,9 @@ func _on_new_acc_pressed() -> void:
 		_show_new_acc_unavailable(false)
 		return
 	_new_acc_owner = owner
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["prepare_action", Time.get_ticks_usec()])
 	var prepared: Dictionary = owner.prepare_new_run_action()
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["action_prepared", Time.get_ticks_usec()])
 	if not _finish_new_acc_transition():
 		if prepared.get("ok", false): owner.cancel_prepared_new_run(str(prepared.value.token))
 		return
@@ -274,13 +278,16 @@ func _commit_new_acc() -> void:
 	var owner := _menu_new_acc_owner()
 	_title_transition = true
 	_sync_title_navigation()
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["busy_enter", Time.get_ticks_usec()])
 	if not await _present_new_acc_busy("starting"):
 		_cancel_new_acc()
 		_finish_new_acc_transition()
 		return
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["busy_finished", Time.get_ticks_usec()])
 	var result := {"ok": false}
 	if is_instance_valid(owner):
 		result = owner.commit_prepared_new_run(_new_acc_token)
+	if Engine.has_meta("opening_marks"): Engine.get_meta("opening_marks").append(["commit_returned", Time.get_ticks_usec()])
 	_cancel_new_acc()
 	if _finish_new_acc_transition(): _handle_new_acc_result(result)
 
