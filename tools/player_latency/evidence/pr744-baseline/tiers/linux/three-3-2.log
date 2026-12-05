@@ -1,0 +1,54 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2472655
+OPEN_US 2688496
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",84303,117425]
+CACHE ["open",false,"res://scripts/application/contact/ContactsPresentationPort.gd",false]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+ORDER 3
+TIMING ["minesweeper",155856,190459]
+CACHE ["minesweeper",false,"res://scripts/ui/SceneChallengePanel.gd",false]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+CONTROLS ["minesweeper",[["Button","","Beginner",false,2],["Button","","Intermediate",false,2],["Button","","Expert",false,2],["Button","","Flag: Reveal",false,2],["Button","","Drag",false,2],["Button","","New Board",true,0],["Button","","Assignments",false,2],["Button","","Rules",false,2]]]
+FOCUS ["minesweeper","Control","Row 1, column 1, Covered",0,"(242.5, 94.5)"]
+TIMING ["tier_intermediate",24039,134428]
+CACHE ["tier_intermediate",false,"",false]
+TIER ["intermediate",256,"a7f7752fd52637603a5df6b989ae57773b64982a5121fbe5e1e60de7c1eb079f","Intermediate"]
+TIMING ["tier_expert",30372,68729]
+CACHE ["tier_expert",false,"",false]
+TIER ["expert",484,"2ab96f39e41fabcffcd3c04e09d5e06fe6543c5910a56e6a9a224c79e1568e00","Expert"]
+TIMING ["tier_beginner",18888,50231]
+CACHE ["tier_beginner",false,"",false]
+TIER ["beginner",64,"1250a4d899ca8ab32bf1eee9c85ae08f7b77c43e9b847dffd3e334ec60081f06","Beginner"]
+TIMING ["home_minesweeper",7173,36109]
+CACHE ["home_minesweeper",false,"",false]
+TIMING ["shop",250873,287464]
+CACHE ["shop",false,"",false]
+APP ["shop","Shop","Home","ShopItemBox"]
+CONTROLS ["shop",[["Button","","crystal stutters, $45, Available",false,2],["Button","","inked silk string, $45, Available",false,2],["Button","","letter with wax seal, $45, Available",false,2],["Button","","Metronome, 3 coins, Available",false,2],["Button","","Pocket Calculator, 3 coins, Available",false,2],["Button","","Bookend, 3 coins, Available",false,2],["Button","","Lucky Charm, 1 coin, Available",false,2],["Button","","Debug Key, 3 coins, Available",false,2]]]
+FOCUS ["shop","Button","crystal stutters, $45, Available",1,"(0.0, 0.0)"]
+TIMING ["home_shop",1415,26394]
+CACHE ["home_shop",false,"",false]
+TIMING ["contacts",75919,104648]
+CACHE ["contacts",false,"",false]
+APP ["contacts","Contacts","Home","@Button@659"]
+CONTROLS ["contacts",[["Button","","Priscilla",false,2],["Button","","Lavinia",false,2],["Button","","Sylvia",false,2]]]
+FOCUS ["contacts","Button","Priscilla",0,"(0.0, 8.0)"]
+TIMING ["home_contacts",1296,23146]
+CACHE ["home_contacts",false,"",false]
+TIMING ["close",12792,31976]
+CACHE ["close",false,"",false]
+TIMING ["reopen",12022,34801]
+CACHE ["reopen",false,"",false]
+TIMING ["close_again",14678,31964]
+CACHE ["close_again",false,"",false]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+ROUTE_DONE
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)

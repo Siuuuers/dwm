@@ -1,0 +1,2 @@
+panel scripts/ui/minesweeper/MinesweeperPanel.gd
+sheet scripts/ui/minesweeper/MinesweeperInformationSheet.gd

@@ -1,0 +1,3 @@
+tier_intermediate other dispatch 14.08 ms, create and configure new cells 8.09 ms, present every cell 2.27 ms, restore focus and contacts 0.31 ms
+tier_expert other dispatch 19.43 ms, create and configure new cells 9.29 ms, present every cell 4.15 ms, restore focus and contacts 0.68 ms
+tier_beginner other dispatch 13.13 ms, remove surplus cells 6.47 ms, position cells 2.21 ms, present every cell 0.73 ms

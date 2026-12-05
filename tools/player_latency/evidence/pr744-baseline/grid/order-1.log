@@ -1,0 +1,55 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2355152
+OPEN_US 2581504
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",83756,118699]
+CACHE ["open",false,"res://scripts/application/contact/ContactsPresentationPort.gd",false]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+ORDER 1
+TIMING ["shop",389524,446025]
+CACHE ["shop",false,"res://scripts/ui/SceneChallengePanel.gd",false]
+APP ["shop","Shop","Home","ShopItemBox"]
+CONTROLS ["shop",[["Button","","crystal stutters, $45, Available",false,2],["Button","","inked silk string, $45, Available",false,2],["Button","","letter with wax seal, $45, Available",false,2],["Button","","Metronome, 3 coins, Available",false,2],["Button","","Pocket Calculator, 3 coins, Available",false,2],["Button","","Bookend, 3 coins, Available",false,2],["Button","","Lucky Charm, 1 coin, Available",false,2],["Button","","Debug Key, 3 coins, Available",false,2]]]
+FOCUS ["shop","Button","crystal stutters, $45, Available",1,"(0.0, 0.0)"]
+TIMING ["home_shop",1374,20854]
+CACHE ["home_shop",false,"",false]
+TIMING ["minesweeper",101593,152430]
+CACHE ["minesweeper",false,"",false]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+CONTROLS ["minesweeper",[["Button","","Beginner",false,2],["Button","","Intermediate",false,2],["Button","","Expert",false,2],["Button","","Flag: Reveal",false,2],["Button","","Drag",false,2],["Button","","New Board",true,0],["Button","","Assignments",false,2],["Button","","Rules",false,2]]]
+FOCUS ["minesweeper","Control","Row 1, column 1, Covered",0,"(242.5, 94.5)"]
+SPANS ["tier_intermediate",5676159,5700265,[["remove surplus cells",5689027,5689028],["create and configure new cells",5689028,5696988],["present every cell",5696988,5699254],["position cells",5699254,5699502],["restore focus and contacts",5699502,5699760]]]
+TIMING ["tier_intermediate",24106,69785]
+CACHE ["tier_intermediate",false,"",false]
+TIER ["intermediate",256,"a7f7752fd52637603a5df6b989ae57773b64982a5121fbe5e1e60de7c1eb079f","Intermediate"]
+SPANS ["tier_expert",5748643,5780876,[["remove surplus cells",5765931,5765931],["create and configure new cells",5765931,5775373],["present every cell",5775373,5779264],["position cells",5779264,5779700],["restore focus and contacts",5779700,5780196]]]
+TIMING ["tier_expert",32233,101088]
+CACHE ["tier_expert",false,"",false]
+TIER ["expert",484,"2ab96f39e41fabcffcd3c04e09d5e06fe6543c5910a56e6a9a224c79e1568e00","Expert"]
+SPANS ["tier_beginner",5853622,5930333,[["remove surplus cells",5866777,5920849],["create and configure new cells",5920849,5921028],["present every cell",5921028,5922807],["position cells",5922807,5926162],["restore focus and contacts",5926162,5926929]]]
+TIMING ["tier_beginner",76711,117590]
+CACHE ["tier_beginner",false,"",false]
+TIER ["beginner",64,"1250a4d899ca8ab32bf1eee9c85ae08f7b77c43e9b847dffd3e334ec60081f06","Beginner"]
+TIMING ["home_minesweeper",7534,25422]
+CACHE ["home_minesweeper",false,"",false]
+TIMING ["contacts",71437,98019]
+CACHE ["contacts",false,"",false]
+APP ["contacts","Contacts","Home","@Button@761"]
+CONTROLS ["contacts",[["Button","","Priscilla",false,2],["Button","","Lavinia",false,2],["Button","","Sylvia",false,2]]]
+FOCUS ["contacts","Button","Priscilla",0,"(0.0, 8.0)"]
+TIMING ["home_contacts",1423,20244]
+CACHE ["home_contacts",false,"",false]
+TIMING ["close",13443,28732]
+CACHE ["close",false,"",false]
+TIMING ["reopen",12645,37654]
+CACHE ["reopen",false,"",false]
+TIMING ["close_again",12340,27327]
+CACHE ["close_again",false,"",false]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+ROUTE_DONE

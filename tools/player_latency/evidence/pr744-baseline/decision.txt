@@ -1,0 +1,1 @@
+PR #744 alone versus 86604a57 in twelve paired Day 1 routes per host. The combined Intermediate, Expert and Beginner switches took a median 278.73 to 256.84 ms on Linux (9/12 faster) and 199.53 to 199.36 ms on Windows (4/12 faster). First Minesweeper opening was faster in 6/12 pairs per host. Every fully projected board digest and focus matched after each difficulty switch.

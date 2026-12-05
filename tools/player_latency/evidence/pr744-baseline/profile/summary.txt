@@ -1,0 +1,3 @@
+tier_intermediate MinesweeperGrid.present 11.30 ms, MinesweeperPanelPort.select_difficulty 4.38 ms, MinesweeperPanel._measure 2.36 ms, MinesweeperGrid.can_present 1.99 ms
+tier_expert MinesweeperGrid.present 15.56 ms, MinesweeperPanelPort.select_difficulty 4.94 ms, MinesweeperGrid.can_present 3.58 ms, MinesweeperPanelPort.pull 2.96 ms
+tier_beginner MinesweeperGrid.present 9.62 ms, MinesweeperPanelPort.select_difficulty 3.93 ms, MinesweeperPanel._measure 2.31 ms, MinesweeperRegister.present 1.07 ms

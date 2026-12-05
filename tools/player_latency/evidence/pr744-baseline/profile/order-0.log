@@ -1,0 +1,55 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2503835
+OPEN_US 2851091
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",94087,134169]
+CACHE ["open",false,"res://scripts/application/contact/ContactsPresentationPort.gd",false]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+ORDER 0
+TIMING ["contacts",303922,336133]
+CACHE ["contacts",false,"res://scripts/ui/SceneChallengePanel.gd",false]
+APP ["contacts","Contacts","Home","@Button@51"]
+CONTROLS ["contacts",[["Button","","Priscilla",false,2],["Button","","Lavinia",false,2],["Button","","Sylvia",false,2]]]
+FOCUS ["contacts","Button","Priscilla",0,"(0.0, 8.0)"]
+TIMING ["home_contacts",1420,22025]
+CACHE ["home_contacts",false,"",false]
+TIMING ["shop",179228,219195]
+CACHE ["shop",false,"",false]
+APP ["shop","Shop","Home","ShopItemBox"]
+CONTROLS ["shop",[["Button","","crystal stutters, $45, Available",false,2],["Button","","inked silk string, $45, Available",false,2],["Button","","letter with wax seal, $45, Available",false,2],["Button","","Metronome, 3 coins, Available",false,2],["Button","","Pocket Calculator, 3 coins, Available",false,2],["Button","","Bookend, 3 coins, Available",false,2],["Button","","Lucky Charm, 1 coin, Available",false,2],["Button","","Debug Key, 3 coins, Available",false,2]]]
+FOCUS ["shop","Button","crystal stutters, $45, Available",1,"(0.0, 0.0)"]
+TIMING ["home_shop",1653,30655]
+CACHE ["home_shop",false,"",false]
+TIMING ["minesweeper",133493,176572]
+CACHE ["minesweeper",false,"",false]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+CONTROLS ["minesweeper",[["Button","","Beginner",false,2],["Button","","Intermediate",false,2],["Button","","Expert",false,2],["Button","","Flag: Reveal",false,2],["Button","","Drag",false,2],["Button","","New Board",true,0],["Button","","Assignments",false,2],["Button","","Rules",false,2]]]
+FOCUS ["minesweeper","Control","Row 1, column 1, Covered",0,"(242.5, 94.5)"]
+SPANS ["tier_intermediate",6275823,6301033,[["MinesweeperPanelPort.pull",6281091,6283100],["MinesweeperPanelPort.select_difficulty",6276842,6283289],["MinesweeperGrid.can_present",6283313,6285251],["MinesweeperPanel._valid",6283301,6285262],["MinesweeperRegister.present",6285496,6286492],["MinesweeperPanel._measure",6285267,6288713],["MinesweeperRegister.present",6288726,6288840],["MinesweeperPanel._wire_focus",6289063,6289113],["MinesweeperWorksheet.set_view_scope",6288844,6289115],["MinesweeperGrid.present",6289121,6300131],["MinesweeperWorksheet.present",6289118,6300375],["MinesweeperPanel._place",6300384,6300388],["MinesweeperPanel._wire_focus",6300439,6300487],["MinesweeperPanel._apply_availability",6300391,6300488],["MinesweeperPanel._wire_focus",6300532,6300703],["MinesweeperPanel.present",6283298,6300732]]]
+TIMING ["tier_intermediate",25210,141865]
+CACHE ["tier_intermediate",false,"",false]
+TIER ["intermediate",256,"a7f7752fd52637603a5df6b989ae57773b64982a5121fbe5e1e60de7c1eb079f","Intermediate"]
+SPANS ["tier_expert",6419954,6461449,[["MinesweeperPanelPort.pull",6425591,6428637],["MinesweeperPanelPort.select_difficulty",6420756,6428925],["MinesweeperGrid.can_present",6428953,6432562],["MinesweeperPanel._valid",6428939,6432575],["MinesweeperRegister.present",6432893,6433852],["MinesweeperPanel._measure",6432581,6436456],["MinesweeperRegister.present",6436475,6436626],["MinesweeperPanel._wire_focus",6436899,6436984],["MinesweeperWorksheet.set_view_scope",6436632,6436988],["MinesweeperGrid.present",6436996,6460530],["MinesweeperWorksheet.present",6436992,6460865],["MinesweeperPanel._place",6460876,6460882],["MinesweeperPanel._wire_focus",6460940,6460995],["MinesweeperPanel._apply_availability",6460885,6460996],["MinesweeperPanel._wire_focus",6461027,6461059],["MinesweeperPanel.present",6428936,6461086]]]
+TIMING ["tier_expert",41495,114931]
+CACHE ["tier_expert",false,"",false]
+TIER ["expert",484,"2ab96f39e41fabcffcd3c04e09d5e06fe6543c5910a56e6a9a224c79e1568e00","Expert"]
+SPANS ["tier_beginner",6538831,6560578,[["MinesweeperPanelPort.pull",6543815,6544921],["MinesweeperPanelPort.select_difficulty",6539726,6544945],["MinesweeperGrid.can_present",6544965,6545496],["MinesweeperPanel._valid",6544954,6545507],["MinesweeperRegister.present",6545669,6546661],["MinesweeperPanel._measure",6545511,6548772],["MinesweeperRegister.present",6548784,6548895],["MinesweeperPanel._wire_focus",6549090,6549147],["MinesweeperWorksheet.set_view_scope",6548899,6549148],["MinesweeperGrid.present",6549154,6559912],["MinesweeperWorksheet.present",6549151,6560064],["MinesweeperPanel._place",6560072,6560078],["MinesweeperPanel._wire_focus",6560127,6560170],["MinesweeperPanel._apply_availability",6560080,6560171],["MinesweeperPanel._wire_focus",6560197,6560252],["MinesweeperPanel.present",6544951,6560280]]]
+TIMING ["tier_beginner",21747,47009]
+CACHE ["tier_beginner",false,"",false]
+TIER ["beginner",64,"1250a4d899ca8ab32bf1eee9c85ae08f7b77c43e9b847dffd3e334ec60081f06","Beginner"]
+TIMING ["home_minesweeper",6270,24389]
+CACHE ["home_minesweeper",false,"",false]
+TIMING ["close",15194,29938]
+CACHE ["close",false,"",false]
+TIMING ["reopen",15208,33531]
+CACHE ["reopen",false,"",false]
+TIMING ["close_again",17135,30524]
+CACHE ["close_again",false,"",false]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+ROUTE_DONE

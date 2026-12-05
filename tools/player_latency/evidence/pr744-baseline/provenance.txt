@@ -1,0 +1,4 @@
+Parent: 86604a57b7b52f82a42046539766ea36ff4fe3f6
+PR head: 90f1b93f45a5f140b29867073c43210676840426
+Changed production files: scripts/ui/minesweeper/MinesweeperInformationSheet.gd, scripts/ui/minesweeper/MinesweeperPanel.gd
+Linux tracked source, data, scenes, add-ons and configuration blobs matched after restoration: 1850
