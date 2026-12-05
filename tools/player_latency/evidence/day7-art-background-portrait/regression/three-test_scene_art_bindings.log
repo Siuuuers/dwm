@@ -1,0 +1,44 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-art-lookup-YeKh/regression/profile-MgbW/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_scene_art_bindings.gd
+[0m* test_art_is_inert_and_clipped_above_each_caption_aperture
+* test_challenge_retains_left_portraits_and_empty_mapping_clears_old_images
+* test_dating_solo_crop_stays_centered_at_fixed_height_with_shared_background
+* test_two_portraits_keep_equal_centers_and_overlap_only_for_transparent_art
+* test_solo_portrait_kept_for_a_pair_is_checked_for_clipping
+* test_unadjusted_kinds_follow_desktop_until_each_kind_is_committed
+* test_presentation_changes_noop_and_cancellation_do_not_freeze_inheritance
+* test_failed_width_save_rolls_back_to_the_previous_preference_policy
+* test_group_entry_with_one_portrait_uses_the_group_preference
+* test_hospital_requires_this_days_exact_saved_witness_sources
+* test_bridge_projects_only_retained_entry_and_style_mounts_art_below_captions
+[1m11/11 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                11
+Passing Tests        11
+Asserts             196
+Time              1.467s
+
+
+[32m---- All tests passed! ----
+[0m

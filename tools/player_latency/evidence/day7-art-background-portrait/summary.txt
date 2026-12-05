@@ -1,0 +1,15 @@
+Linux baseline median ms picture1 single load 55.593
+Linux baseline median ms picture3 single load 22.532
+Linux baseline median ms all artwork refreshes 79.793
+Linux baseline median ms refresh outside both loads 1.325
+linux Load to first drawn caption control/candidate/paired saving ms 288.332 329.094 -32.741 faster 2 of 8
+linux Engine start through drawn caption control/candidate/paired saving ms 6198.471 6104.525 -39.951 faster 4 of 8
+windows Load to first drawn caption control/candidate/paired saving ms 144.328 144.474 -1.308 faster 5 of 12
+windows Engine start through drawn caption control/candidate/paired saving ms 3407.967 3456.701 1.933 faster 6 of 12
+Linux traced all artwork refreshes control/candidate/paired saving ms 79.047 81.012 11.101 faster 3 of 4
+Linux traced request submission control/candidate/paired saving ms 0.0 0.102 -0.102 faster 0 of 4
+Linux traced request collection control/candidate/paired saving ms 0.0 20.531 -20.531 faster 0 of 4
+Linux traced portrait synchronous load control/candidate/paired saving ms 50.84 28.9 23.186 faster 3 of 4
+Linux traced background manifest load control/candidate/paired saving ms 24.962 0.009 24.954 faster 4 of 4
+base 42 tests across 4 suites
+three 42 tests across 4 suites

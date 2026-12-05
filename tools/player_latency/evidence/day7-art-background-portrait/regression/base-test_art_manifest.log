@@ -1,0 +1,45 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-art-lookup-YeKh/regression/profile-PZ0D/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_art_manifest.gd
+[0m* test_legacy_path_apis_now_describe_optional_placements_without_inventing_paths
+* test_named_presentation_resolves_base_music_and_ordered_overlay_labels_without_aliasing
+* test_named_presentation_reports_missing_saved_references_and_duplicate_labels
+* test_named_presentation_view_orders_and_positions_overlays_and_clears_them_on_replacement
+[33m    4 Orphans[0m
+[33m        * [Overlay0:<TextureRect#184230611260>]
+        * [Overlay1:<TextureRect#184280942910>]
+        * [Overlay0:<TextureRect#184499046720>]
+        * [Overlay1:<TextureRect#184549378370>][0m
+* test_missing_presentation_references_use_the_persistent_content_error_boundary
+* test_malformed_named_reference_containers_report_content_error
+[33m4 orphans[0m
+[1m6/6 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 6
+Passing Tests         6
+Asserts              49
+Time              0.438s
+
+
+[32m---- All tests passed! ----
+[0m
