@@ -94,6 +94,7 @@ static func _configure_scene_registration(bundle: Dictionary, passages: Dictiona
 	# Build checks own shipped structure and canonical bytes; fixtures validate before adoption.
 	_scene_manifest_entries = _entry_index(bundle.entry_manifest)
 	_scene_manifest_entries.make_read_only()
+	_scene_lines = {}
 	for line: Dictionary in bundle.ids_registry.lines:
 		_scene_lines[line.line_id] = line
 	_scene_lines.make_read_only()
