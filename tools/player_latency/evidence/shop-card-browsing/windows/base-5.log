@@ -1,0 +1,56 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+RUNTIME_AT_CLICK false
+READY_US 1503826
+GAPS [3558,12670,15724,16295,16050,15885,15935,16032,15975,16031,16018,30629,1346,16117,16046,15904,16061,16183,15748,16032,16149,16016,15917,16246,15800,15964,15969,16225,15779,15818,16191,16012,16020,16100,15990,16032,15869,16073,15945,15934,16016,15912,15924,16148,16011,16025,15878,16050,16022,15894,15919,15955,15983,16002,15985,16194,15919,15950,16040,16040,15639,16128,16085,15950,16559,16116,15834,16134,15987,16587,16057,51088,12617,16089,33033,14924,16259,159046,17096]
+PHASES [1503826,2816275,2945209,[[1503838,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[1507383,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[1552069,"runtime|res://autoload/DialogicBridge.gd|0|false"],[1808060,"runtime|res://autoload/GameState.gd|0|false"],[1967945,"runtime|res://autoload/EffectResolver.gd|0|false"],[1984135,"runtime|res://autoload/SceneRouter.gd|0|false"],[2160038,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[2175962,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[2192110,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[2256075,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[2287991,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[2303911,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[2319864,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[2335848,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[2351850,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[2367836,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[2384029,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[2399948,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[2415898,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[2431938,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[2447978,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[2463617,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[2479746,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[2528339,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[2544455,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[2576423,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[2592409,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[2608995,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[2625053,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[2676143,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[2688759,"wiring|res://scenes/menu/Setting.tscn|5|false"],[2704849,"wiring||5|false"],[2737882,"idle||5|true"],[2752806,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"],[2928111,"idle|res://scripts/application/contact/ContactsPresentationPort.gd|5|true"]]]
+OPEN_US 1441383
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":true,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+THROUGH_DESKTOP_US 1496528
+TIMING ["open",33095,52761]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",126546,136300]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1149,25212]
+SHOP_LOADER ["",[],"idle"]
+TIMING ["shop",38424,45176]
+APP ["shop","Shop","Home","ShopItemBox"]
+CATALOG [["crystal_stutters","inked_silk_string","letter_with_wax_seal","metronome_keepsake","pocket_calculator_keepsake","bookend_keepsake","lucky_charm","debug_key"],1,"crystal_stutters"]
+TIMING ["card_inked_silk_string",980,15078]
+CARD ["inked_silk_string","inked silk string","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: inked silk string × 1","inked silk string, $45, Available",0]
+TIMING ["card_letter_with_wax_seal",1036,14474]
+CARD ["letter_with_wax_seal","letter with wax seal","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: letter with wax seal × 1","letter with wax seal, $45, Available",0]
+TIMING ["card_metronome_keepsake",1076,14289]
+CARD ["metronome_keepsake","Metronome","","1","3 coins","Buy: Metronome × 1","Metronome, 3 coins, Available",0]
+TIMING ["card_pocket_calculator_keepsake",940,14196]
+CARD ["pocket_calculator_keepsake","Pocket Calculator","","1","3 coins","Buy: Pocket Calculator × 1","Pocket Calculator, 3 coins, Available",0]
+TIMING ["card_bookend_keepsake",942,14265]
+CARD ["bookend_keepsake","Bookend","","1","3 coins","Buy: Bookend × 1","Bookend, 3 coins, Available",0]
+TIMING ["card_lucky_charm",995,14339]
+CARD ["lucky_charm","Lucky Charm","","1","1 coin","Buy: Lucky Charm × 1","Lucky Charm, 1 coin, Available",0]
+TIMING ["card_debug_key",939,14305]
+CARD ["debug_key","Debug Key","","1","3 coins","Buy: Debug Key × 1","Debug Key, 3 coins, Available",0]
+TIMING ["card_crystal_stutters",1030,14230]
+CARD ["crystal_stutters","crystal stutters","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: crystal stutters × 1","crystal stutters, $45, Available",0]
+TIMING ["card_inked_silk_string",997,14183]
+CARD ["inked_silk_string","inked silk string","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: inked silk string × 1","inked silk string, $45, Available",0]
+TIMING ["card_letter_with_wax_seal",1001,14294]
+CARD ["letter_with_wax_seal","letter with wax seal","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: letter with wax seal × 1","letter with wax seal, $45, Available",0]
+TIMING ["card_metronome_keepsake",1005,14209]
+CARD ["metronome_keepsake","Metronome","","1","3 coins","Buy: Metronome × 1","Metronome, 3 coins, Available",0]
+TIMING ["card_pocket_calculator_keepsake",918,14215]
+CARD ["pocket_calculator_keepsake","Pocket Calculator","","1","3 coins","Buy: Pocket Calculator × 1","Pocket Calculator, 3 coins, Available",0]
+TIMING ["card_bookend_keepsake",909,14201]
+CARD ["bookend_keepsake","Bookend","","1","3 coins","Buy: Bookend × 1","Bookend, 3 coins, Available",0]
+TIMING ["card_lucky_charm",929,14259]
+CARD ["lucky_charm","Lucky Charm","","1","1 coin","Buy: Lucky Charm × 1","Lucky Charm, 1 coin, Available",0]
+TIMING ["card_debug_key",968,14313]
+CARD ["debug_key","Debug Key","","1","3 coins","Buy: Debug Key × 1","Debug Key, 3 coins, Available",0]
+TIMING ["card_crystal_stutters",1099,14190]
+CARD ["crystal_stutters","crystal stutters","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: crystal stutters × 1","crystal stutters, $45, Available",0]
+TIMING ["home_shop",1332,14229]
+TIMING ["close",14456,16991]
+SHOP_BROWSE_DONE

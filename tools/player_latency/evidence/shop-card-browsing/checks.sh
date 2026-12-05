@@ -1,0 +1,17 @@
+set -eu
+cd "$(dirname "$0")"
+dir=$(mktemp -d "$PWD/profile-XXXX")
+trap 'rm -rf -- "$dir"; kill "$pid" || true' EXIT
+"${XVFB_BIN:-Xvfb}" -displayfd 3 -screen 0 1280x800x24 -nolisten tcp 3>"$dir/number" >"$dir/display.log" 2>&1 &
+pid=$!
+for _ in {1..100}; do
+ [ -s "$dir/number" ] && break
+ sleep .05
+done
+args=(-s "$PWD/audit.gd")
+if [[ $1 == tests ]]; then
+ export DWM_TEST_ROOT=$(mktemp -d "$dir/test-root-XXXX")
+ args=(-s res://addons/gut/gut_cmdln.gd -gconfig= -gexit -glog=1)
+ for test_path in scene/test_shop_card scene/test_shop_plate scene/test_shop_blank_rendered integration/test_shop_desktop_host unit/test_shop_app_purchase_bridge unit/test_shop_catalog_projection unit/test_scene_shop_purchase_rules unit/test_shop_presentation_port;do args+=("-gtest=res://tests/$test_path.gd");done
+fi
+DISPLAY=":$(cat "$dir/number")" XDG_DATA_HOME="$dir" HISTORY_DAY=$1 LIBGL_ALWAYS_SOFTWARE=1 timeout 240 "${GODOT_BIN:-godot}" --path "${HISTORY_GAME:?set the path to an imported checkout}" --rendering-method gl_compatibility --audio-driver Dummy "${args[@]}" >"$2" 2>&1
