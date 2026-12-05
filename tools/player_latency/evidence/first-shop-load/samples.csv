@@ -1,0 +1,177 @@
+cohort,host,variant,pair,phase,milliseconds
+unmodified,linux,base,1,dispatch,163.893
+unmodified,linux,base,1,after_dispatch,38.856
+unmodified,linux,base,1,click_to_draw,202.749
+unmodified,linux,base,2,dispatch,115.762
+unmodified,linux,base,2,after_dispatch,32.152
+unmodified,linux,base,2,click_to_draw,147.914
+unmodified,linux,base,3,dispatch,139.289
+unmodified,linux,base,3,after_dispatch,37.025
+unmodified,linux,base,3,click_to_draw,176.314
+unmodified,linux,base,4,dispatch,134.671
+unmodified,linux,base,4,after_dispatch,36.593
+unmodified,linux,base,4,click_to_draw,171.264
+unmodified,linux,base,5,dispatch,141.668
+unmodified,linux,base,5,after_dispatch,30.352
+unmodified,linux,base,5,click_to_draw,172.02
+unmodified,linux,base,6,dispatch,157.748
+unmodified,linux,base,6,after_dispatch,28.543
+unmodified,linux,base,6,click_to_draw,186.291
+unmodified,linux,revised,1,dispatch,267.411
+unmodified,linux,revised,1,after_dispatch,38.555
+unmodified,linux,revised,1,click_to_draw,305.966
+unmodified,linux,revised,2,dispatch,216.152
+unmodified,linux,revised,2,after_dispatch,41.589
+unmodified,linux,revised,2,click_to_draw,257.741
+unmodified,linux,revised,3,dispatch,252.196
+unmodified,linux,revised,3,after_dispatch,38.792
+unmodified,linux,revised,3,click_to_draw,290.988
+unmodified,linux,revised,4,dispatch,228.201
+unmodified,linux,revised,4,after_dispatch,44.739
+unmodified,linux,revised,4,click_to_draw,272.94
+unmodified,linux,revised,5,dispatch,215.975
+unmodified,linux,revised,5,after_dispatch,27.866
+unmodified,linux,revised,5,click_to_draw,243.841
+unmodified,linux,revised,6,dispatch,164.907
+unmodified,linux,revised,6,after_dispatch,37.608
+unmodified,linux,revised,6,click_to_draw,202.515
+unmodified,windows,base,1,dispatch,82.333
+unmodified,windows,base,1,after_dispatch,7.877
+unmodified,windows,base,1,click_to_draw,90.21
+unmodified,windows,base,2,dispatch,92.724
+unmodified,windows,base,2,after_dispatch,8.163
+unmodified,windows,base,2,click_to_draw,100.887
+unmodified,windows,base,3,dispatch,88.106
+unmodified,windows,base,3,after_dispatch,7.975
+unmodified,windows,base,3,click_to_draw,96.081
+unmodified,windows,base,4,dispatch,81.914
+unmodified,windows,base,4,after_dispatch,7.332
+unmodified,windows,base,4,click_to_draw,89.246
+unmodified,windows,base,5,dispatch,81.991
+unmodified,windows,base,5,after_dispatch,7.465
+unmodified,windows,base,5,click_to_draw,89.456
+unmodified,windows,base,6,dispatch,80.631
+unmodified,windows,base,6,after_dispatch,7.153
+unmodified,windows,base,6,click_to_draw,87.784
+unmodified,windows,revised,1,dispatch,127.416
+unmodified,windows,revised,1,after_dispatch,7.724
+unmodified,windows,revised,1,click_to_draw,135.14
+unmodified,windows,revised,2,dispatch,130.304
+unmodified,windows,revised,2,after_dispatch,7.808
+unmodified,windows,revised,2,click_to_draw,138.112
+unmodified,windows,revised,3,dispatch,135.34
+unmodified,windows,revised,3,after_dispatch,8.78
+unmodified,windows,revised,3,click_to_draw,144.12
+unmodified,windows,revised,4,dispatch,136.813
+unmodified,windows,revised,4,after_dispatch,8.211
+unmodified,windows,revised,4,click_to_draw,145.024
+unmodified,windows,revised,5,dispatch,123.706
+unmodified,windows,revised,5,after_dispatch,7.527
+unmodified,windows,revised,5,click_to_draw,131.233
+unmodified,windows,revised,6,dispatch,114.849
+unmodified,windows,revised,6,after_dispatch,8.09
+unmodified,windows,revised,6,click_to_draw,122.939
+instrumented,linux,base,1,dispatch,160.779
+instrumented,linux,base,1,after_dispatch,34.98
+instrumented,linux,base,1,click_to_draw,195.759
+instrumented,linux,base,1,admitted to before_load,0.027
+instrumented,linux,base,1,before_load to loaded,67.908
+instrumented,linux,base,1,loaded to instantiated,1.063
+instrumented,linux,base,1,instantiated to attached,71.533
+instrumented,linux,base,1,attached to configured,0.322
+instrumented,linux,base,1,configured to before_prepare,0.169
+instrumented,linux,base,1,before_prepare to prepared,16.968
+instrumented,linux,base,1,prepared to navigated,0.097
+instrumented,linux,base,1,navigated to launcher_refreshed,0.758
+instrumented,linux,base,1,launcher_refreshed to shown,1.35
+instrumented,linux,base,2,dispatch,168.248
+instrumented,linux,base,2,after_dispatch,35.54
+instrumented,linux,base,2,click_to_draw,203.788
+instrumented,linux,base,2,admitted to before_load,0.025
+instrumented,linux,base,2,before_load to loaded,76.281
+instrumented,linux,base,2,loaded to instantiated,1.076
+instrumented,linux,base,2,instantiated to attached,72.926
+instrumented,linux,base,2,attached to configured,0.408
+instrumented,linux,base,2,configured to before_prepare,0.054
+instrumented,linux,base,2,before_prepare to prepared,14.752
+instrumented,linux,base,2,prepared to navigated,0.09
+instrumented,linux,base,2,navigated to launcher_refreshed,0.986
+instrumented,linux,base,2,launcher_refreshed to shown,1.11
+instrumented,linux,base,3,dispatch,152.919
+instrumented,linux,base,3,after_dispatch,34.557
+instrumented,linux,base,3,click_to_draw,187.476
+instrumented,linux,base,3,admitted to before_load,0.025
+instrumented,linux,base,3,before_load to loaded,69.93
+instrumented,linux,base,3,loaded to instantiated,1.146
+instrumented,linux,base,3,instantiated to attached,66.266
+instrumented,linux,base,3,attached to configured,0.376
+instrumented,linux,base,3,configured to before_prepare,0.046
+instrumented,linux,base,3,before_prepare to prepared,13.088
+instrumented,linux,base,3,prepared to navigated,0.087
+instrumented,linux,base,3,navigated to launcher_refreshed,0.51
+instrumented,linux,base,3,launcher_refreshed to shown,0.822
+instrumented,linux,base,4,dispatch,131.126
+instrumented,linux,base,4,after_dispatch,32.691
+instrumented,linux,base,4,click_to_draw,163.817
+instrumented,linux,base,4,admitted to before_load,0.026
+instrumented,linux,base,4,before_load to loaded,71.549
+instrumented,linux,base,4,loaded to instantiated,0.759
+instrumented,linux,base,4,instantiated to attached,43.293
+instrumented,linux,base,4,attached to configured,0.31
+instrumented,linux,base,4,configured to before_prepare,0.044
+instrumented,linux,base,4,before_prepare to prepared,12.98
+instrumented,linux,base,4,prepared to navigated,0.088
+instrumented,linux,base,4,navigated to launcher_refreshed,0.571
+instrumented,linux,base,4,launcher_refreshed to shown,0.862
+instrumented,linux,revised,1,dispatch,159.158
+instrumented,linux,revised,1,after_dispatch,33.98
+instrumented,linux,revised,1,click_to_draw,193.138
+instrumented,linux,revised,1,admitted to before_load,0.028
+instrumented,linux,revised,1,before_load to loaded,107.295
+instrumented,linux,revised,1,loaded to instantiated,1.018
+instrumented,linux,revised,1,instantiated to attached,35.191
+instrumented,linux,revised,1,attached to configured,0.346
+instrumented,linux,revised,1,configured to before_prepare,0.048
+instrumented,linux,revised,1,before_prepare to prepared,12.954
+instrumented,linux,revised,1,prepared to navigated,0.086
+instrumented,linux,revised,1,navigated to launcher_refreshed,0.454
+instrumented,linux,revised,1,launcher_refreshed to shown,0.856
+instrumented,linux,revised,2,dispatch,216.729
+instrumented,linux,revised,2,after_dispatch,42.196
+instrumented,linux,revised,2,click_to_draw,258.925
+instrumented,linux,revised,2,admitted to before_load,0.023
+instrumented,linux,revised,2,before_load to loaded,123.113
+instrumented,linux,revised,2,loaded to instantiated,0.769
+instrumented,linux,revised,2,instantiated to attached,76.09
+instrumented,linux,revised,2,attached to configured,0.352
+instrumented,linux,revised,2,configured to before_prepare,0.048
+instrumented,linux,revised,2,before_prepare to prepared,14.32
+instrumented,linux,revised,2,prepared to navigated,0.086
+instrumented,linux,revised,2,navigated to launcher_refreshed,0.492
+instrumented,linux,revised,2,launcher_refreshed to shown,0.856
+instrumented,linux,revised,3,dispatch,240.809
+instrumented,linux,revised,3,after_dispatch,38.722
+instrumented,linux,revised,3,click_to_draw,279.531
+instrumented,linux,revised,3,admitted to before_load,0.032
+instrumented,linux,revised,3,before_load to loaded,148.931
+instrumented,linux,revised,3,loaded to instantiated,1.439
+instrumented,linux,revised,3,instantiated to attached,71.735
+instrumented,linux,revised,3,attached to configured,0.575
+instrumented,linux,revised,3,configured to before_prepare,0.051
+instrumented,linux,revised,3,before_prepare to prepared,15.485
+instrumented,linux,revised,3,prepared to navigated,0.111
+instrumented,linux,revised,3,navigated to launcher_refreshed,0.587
+instrumented,linux,revised,3,launcher_refreshed to shown,1.139
+instrumented,linux,revised,4,dispatch,233.574
+instrumented,linux,revised,4,after_dispatch,38.468
+instrumented,linux,revised,4,click_to_draw,272.042
+instrumented,linux,revised,4,admitted to before_load,0.028
+instrumented,linux,revised,4,before_load to loaded,146.375
+instrumented,linux,revised,4,loaded to instantiated,0.896
+instrumented,linux,revised,4,instantiated to attached,67.142
+instrumented,linux,revised,4,attached to configured,0.312
+instrumented,linux,revised,4,configured to before_prepare,0.045
+instrumented,linux,revised,4,before_prepare to prepared,16.279
+instrumented,linux,revised,4,prepared to navigated,0.125
+instrumented,linux,revised,4,navigated to launcher_refreshed,0.518
+instrumented,linux,revised,4,launcher_refreshed to shown,1.221

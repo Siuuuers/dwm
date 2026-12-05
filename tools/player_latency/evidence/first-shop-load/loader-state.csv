@@ -1,0 +1,9 @@
+variant,pair,loader_phase,active_resource,pending_resources,dispatch_ms,click_to_draw_ms
+base,1,idle,,[],149.969,186.328
+base,2,idle,,[],156.436,192.684
+base,3,idle,,[],171.136,204.175
+base,4,idle,,[],159.803,199.503
+revised,1,idle,res://scenes/menu/GalleryScene.tscn,"[""res://scenes/menu/Setting.tscn""]",207.728,253.136
+revised,2,idle,res://scenes/menu/GalleryScene.tscn,"[""res://scenes/menu/Setting.tscn""]",214.983,258.163
+revised,3,idle,res://scenes/menu/GalleryScene.tscn,"[""res://scenes/menu/Setting.tscn""]",182.825,224.604
+revised,4,idle,res://scenes/menu/GalleryScene.tscn,"[""res://scenes/menu/Setting.tscn""]",253.313,293.269

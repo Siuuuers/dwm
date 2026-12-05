@@ -1,0 +1,20 @@
+cohort,host,phase,baseline_ms,revised_ms,paired_change_ms,slower_pairs,pairs
+unmodified,linux,dispatch,140.48,222.18,96.96,6,6
+unmodified,linux,after_dispatch,34.37,38.67,4.96,4,6
+unmodified,linux,click_to_draw,174.17,265.34,102.45,6,6
+unmodified,windows,dispatch,82.16,128.86,43.4,6,6
+unmodified,windows,after_dispatch,7.67,7.95,0.43,4,6
+unmodified,windows,click_to_draw,89.83,136.63,43.35,6,6
+instrumented,linux,dispatch,156.85,225.15,68.19,3,4
+instrumented,linux,after_dispatch,34.77,38.59,4.97,3,4
+instrumented,linux,click_to_draw,191.62,265.48,73.6,3,4
+instrumented,linux,admitted to before_load,0.03,0.03,0.0,3,4
+instrumented,linux,before_load to loaded,70.74,134.74,60.83,4,4
+instrumented,linux,loaded to instantiated,1.07,0.96,0.05,2,4
+instrumented,linux,instantiated to attached,68.9,69.44,4.32,3,4
+instrumented,linux,attached to configured,0.35,0.35,0.01,3,4
+instrumented,linux,configured to before_prepare,0.05,0.05,-0.0,2,4
+instrumented,linux,before_prepare to prepared,13.92,14.9,0.98,2,4
+instrumented,linux,prepared to navigated,0.09,0.1,0.01,2,4
+instrumented,linux,navigated to launcher_refreshed,0.66,0.51,-0.18,1,4
+instrumented,linux,launcher_refreshed to shown,0.99,1.0,0.03,2,4
