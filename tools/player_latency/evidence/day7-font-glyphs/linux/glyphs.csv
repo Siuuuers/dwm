@@ -1,0 +1,73 @@
+mode,pair,point,present,size_caches,glyph_entries
+ja,0,before Load,False,0,0
+ja,0,scene changed,False,0,0
+ja,0,caption first draw,True,2,0
+ja,0,caption fully revealed,True,2,0
+ja,0,after Auto checks,True,2,0
+ja,0,positive control,True,3,1
+dual,1,before Load,False,0,0
+dual,1,scene changed,False,0,0
+dual,1,caption first draw,True,2,0
+dual,1,caption fully revealed,True,2,0
+dual,1,after Auto checks,True,2,0
+dual,1,positive control,True,3,1
+dual,2,before Load,False,0,0
+dual,2,scene changed,False,0,0
+dual,2,caption first draw,True,2,0
+dual,2,caption fully revealed,True,2,0
+dual,2,after Auto checks,True,2,0
+dual,2,positive control,True,3,1
+ja,3,before Load,False,0,0
+ja,3,scene changed,False,0,0
+ja,3,caption first draw,True,2,0
+ja,3,caption fully revealed,True,2,0
+ja,3,after Auto checks,True,2,0
+ja,3,positive control,True,3,1
+ja,4,before Load,False,0,0
+ja,4,scene changed,False,0,0
+ja,4,caption first draw,True,2,0
+ja,4,caption fully revealed,True,2,0
+ja,4,after Auto checks,True,2,0
+ja,4,positive control,True,3,1
+dual,5,before Load,False,0,0
+dual,5,scene changed,False,0,0
+dual,5,caption first draw,True,2,0
+dual,5,caption fully revealed,True,2,0
+dual,5,after Auto checks,True,2,0
+dual,5,positive control,True,3,1
+dual,6,before Load,False,0,0
+dual,6,scene changed,False,0,0
+dual,6,caption first draw,True,2,0
+dual,6,caption fully revealed,True,2,0
+dual,6,after Auto checks,True,2,0
+dual,6,positive control,True,3,1
+ja,7,before Load,False,0,0
+ja,7,scene changed,False,0,0
+ja,7,caption first draw,True,2,0
+ja,7,caption fully revealed,True,2,0
+ja,7,after Auto checks,True,2,0
+ja,7,positive control,True,3,1
+ja,8,before Load,False,0,0
+ja,8,scene changed,False,0,0
+ja,8,caption first draw,True,2,0
+ja,8,caption fully revealed,True,2,0
+ja,8,after Auto checks,True,2,0
+ja,8,positive control,True,3,1
+dual,9,before Load,False,0,0
+dual,9,scene changed,False,0,0
+dual,9,caption first draw,True,2,0
+dual,9,caption fully revealed,True,2,0
+dual,9,after Auto checks,True,2,0
+dual,9,positive control,True,3,1
+dual,10,before Load,False,0,0
+dual,10,scene changed,False,0,0
+dual,10,caption first draw,True,2,0
+dual,10,caption fully revealed,True,2,0
+dual,10,after Auto checks,True,2,0
+dual,10,positive control,True,3,1
+ja,11,before Load,False,0,0
+ja,11,scene changed,False,0,0
+ja,11,caption first draw,True,2,0
+ja,11,caption fully revealed,True,2,0
+ja,11,after Auto checks,True,2,0
+ja,11,positive control,True,3,1
