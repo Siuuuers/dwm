@@ -1,0 +1,28 @@
+linux ja Load to drawn caption 304.55 263.01 5 6
+linux ja Scene change to pre-draw 171.85 129.48 6 6
+linux ja Early login to drawn caption 2692.57 2567.88 5 6
+linux ja Engine start through restored caption 5384.96 5341.78 4 6
+linux dual Load to drawn caption 323.15 338.99 2 6
+linux dual Scene change to pre-draw 194.54 197.84 3 6
+linux dual Early login to drawn caption 2753.46 2738.16 4 6
+linux dual Engine start through restored caption 5416.26 5493.22 3 6
+linux rare character results {('ja', 'full', True, 3, (1, 0, 0)): 6, ('ja', 'omit', False, -1, (0, 1, 0)): 6, ('dual', 'full', True, 3, (1, 0, 0)): 6, ('dual', 'omit', False, -1, (0, 1, 0)): 6}
+windows ja Load to drawn caption 239.11 218.63 6 6
+windows ja Scene change to pre-draw 116.42 106.37 6 6
+windows ja Early login to drawn caption 2038.31 2081.56 2 6
+windows ja Engine start through restored caption 4491.08 4517.2 3 6
+windows dual Load to drawn caption 241.99 231.53 6 6
+windows dual Scene change to pre-draw 128.71 119.53 6 6
+windows dual Early login to drawn caption 2098.37 2047.6 4 6
+windows dual Engine start through restored caption 4498.05 4440.63 4 6
+windows rare character results {('ja', 'full', True, 3, (1, 0, 0)): 6, ('ja', 'omit', False, -1, (0, 1, 0)): 6, ('dual', 'full', True, 3, (1, 0, 0)): 6, ('dual', 'omit', False, -1, (0, 1, 0)): 6}
+full ja 1666 lines, 0 lines with HC, 0 HC glyphs, 0 outside-chain glyphs, 0 zero indices
+full ko 1666 lines, 0 lines with HC, 0 HC glyphs, 0 outside-chain glyphs, 0 zero indices
+omit ja 1666 lines, 0 lines with HC, 0 HC glyphs, 0 outside-chain glyphs, 0 zero indices
+omit ko 1666 lines, 0 lines with HC, 0 HC glyphs, 0 outside-chain glyphs, 0 zero indices
+ja rare glyph pixel match False
+ko rare glyph pixel match False
+full ja pixel bounds (1, 11, 29, 39)
+full ko pixel bounds (1, 11, 29, 39)
+omit ja pixel bounds (0, 9, 22, 39)
+omit ko pixel bounds (0, 9, 22, 39)
