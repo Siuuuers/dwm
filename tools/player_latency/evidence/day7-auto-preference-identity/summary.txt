@@ -1,0 +1,126 @@
+Original comparison linux en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 170.661 178.635 -9.06 0.955 2
+Input dispatch 150.713 157.844 -6.331 0.955 1
+Dispatch end to drawn state 20.983 19.082 1.437 1.1 5
+First toggle to drawn state 106.334 96.311 11.543 1.104 5
+Remaining seven to drawn state 172.679 179.609 -8.576 0.961 2
+Load to drawn caption 365.437 281.921 71.218 1.296 6
+Original comparison linux dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 178.521 202.256 -19.733 0.883 1
+Input dispatch 156.143 174.866 -19.715 0.893 1
+Dispatch end to drawn state 22.942 22.855 -0.886 1.004 2
+First toggle to drawn state 108.78 124.41 -8.834 0.874 1
+Remaining seven to drawn state 182.178 204.753 -14.684 0.89 2
+Load to drawn caption 615.155 579.716 53.853 1.061 5
+Original comparison windows en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 117.029 113.357 4.128 1.032 6
+Input dispatch 113.473 109.812 3.629 1.033 6
+Dispatch end to drawn state 3.504 3.426 0.077 1.023 4
+First toggle to drawn state 67.184 61.548 5.531 1.092 6
+Remaining seven to drawn state 117.822 113.445 4.612 1.039 6
+Load to drawn caption 176.262 153.242 23.131 1.15 6
+Original comparison windows dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 116.511 114.22 2.658 1.02 6
+Input dispatch 112.593 110.407 2.527 1.02 6
+Dispatch end to drawn state 3.628 3.62 -0.007 1.002 3
+First toggle to drawn state 65.165 63.581 0.923 1.025 5
+Remaining seven to drawn state 116.669 114.596 2.595 1.018 6
+Load to drawn caption 253.538 235.534 17.777 1.076 6
+Traced original vs four drafts en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 3
+Auto click to drawn state 175.209 164.503 12.93 1.065 3
+Input dispatch 156.508 135.82 15.382 1.152 3
+Dispatch end to drawn state 17.965 20.831 -3.22 0.862 1
+First toggle to drawn state 101.147 97.433 -6.67 1.038 1
+Remaining seven to drawn state 178.702 165.321 13.84 1.081 3
+Load to drawn caption 341.35 275.936 53.073 1.237 3
+press 0.656 0.543 0.075 1.209 2
+motion 0.245 0.256 -0.018 0.957 1
+release 155.713 135.047 15.645 1.153 3
+set_preference 154.271 133.686 15.918 1.154 3
+_check_candidate 81.671 73.503 8.168 1.111 2
+Both schema checks, first toggle 4.588 5.16 -0.504 0.889 1
+Both schema checks, subsequent toggles 81.69 76.186 4.111 1.072 2
+atomic_write 54.316 45.606 5.511 1.191 3
+_profile_text_validator 52.984 44.313 5.551 1.196 3
+_publish 9.945 7.226 2.72 1.376 3
+Traced original vs four drafts dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 3
+Auto click to drawn state 176.366 189.173 -12.383 0.932 0
+Input dispatch 154.081 163.905 -9.824 0.94 0
+Dispatch end to drawn state 19.787 20.431 -0.562 0.968 1
+First toggle to drawn state 94.168 109.234 -15.047 0.862 0
+Remaining seven to drawn state 185.645 195.079 -9.434 0.952 0
+Load to drawn caption 490.006 565.218 -113.118 0.867 1
+press 0.636 0.614 -0.032 1.037 1
+motion 0.253 0.257 -0.003 0.984 0
+release 153.06 162.905 -9.845 0.94 0
+set_preference 151.593 161.224 -9.63 0.94 0
+_check_candidate 80.804 86.088 -3.72 0.939 0
+Both schema checks, first toggle 4.632 5.887 -1.27 0.787 1
+Both schema checks, subsequent toggles 82.692 87.424 -6.158 0.946 0
+atomic_write 49.265 56.688 -7.423 0.869 0
+_profile_text_validator 47.925 55.279 -7.354 0.867 0
+_publish 10.821 9.215 1.606 1.174 3
+Four drafts vs adding #697 linux en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 163.613 90.89 73.647 1.8 6
+Input dispatch 143.774 71.324 73.216 2.016 6
+Dispatch end to drawn state 19.255 18.646 0.621 1.033 3
+First toggle to drawn state 100.959 95.751 7.378 1.054 5
+Remaining seven to drawn state 167.213 90.671 77.99 1.844 6
+Load to drawn caption 270.743 258.74 -11.035 1.046 3
+Four drafts vs adding #697 linux dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 167.715 87.782 78.037 1.911 6
+Input dispatch 147.745 70.75 75.605 2.088 6
+Dispatch end to drawn state 20.895 18.495 2.558 1.13 5
+First toggle to drawn state 98.189 103.922 -5.662 0.945 2
+Remaining seven to drawn state 169.677 87.644 82.026 1.936 6
+Load to drawn caption 430.792 446.174 -28.34 0.966 2
+Four drafts vs adding #697 windows en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 144.212 79.491 65.773 1.814 6
+Input dispatch 138.559 74.043 65.368 1.871 6
+Dispatch end to drawn state 5.568 5.358 0.142 1.039 4
+First toggle to drawn state 81.665 82.044 0.761 0.995 3
+Remaining seven to drawn state 145.137 79.496 66.236 1.826 6
+Load to drawn caption 210.313 208.98 1.726 1.006 5
+Four drafts vs adding #697 windows dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 143.108 80.097 62.428 1.787 6
+Input dispatch 137.233 74.587 62.405 1.84 6
+Dispatch end to drawn state 5.795 5.648 0.131 1.026 3
+First toggle to drawn state 85.604 87.808 -1.179 0.975 2
+Remaining seven to drawn state 143.985 79.861 63.23 1.803 6
+Load to drawn caption 319.05 320.12 -3.083 0.997 2
+Traced four drafts vs adding #697 en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 2
+Auto click to drawn state 181.271 89.103 92.168 2.034 2
+Input dispatch 162.972 68.487 94.485 2.38 2
+Dispatch end to drawn state 18.532 18.971 -0.438 0.977 1
+First toggle to drawn state 111.302 100.299 11.004 1.11 1
+Remaining seven to drawn state 182.816 88.51 94.306 2.065 2
+Load to drawn caption 277.827 317.382 -39.554 0.875 0
+press 0.655 0.584 0.071 1.122 2
+motion 0.291 0.258 0.033 1.128 2
+release 161.85 67.533 94.317 2.397 2
+set_preference 160.225 65.966 94.259 2.429 2
+_check_candidate 87.825 4.484 83.341 19.586 2
+Both schema checks, first toggle 4.545 6.835 -2.29 0.665 0
+Both schema checks, subsequent toggles 89.433 4.45 84.983 20.097 2
+atomic_write 55.759 46.167 9.592 1.208 2
+_profile_text_validator 52.995 45.017 7.978 1.177 2
+_publish 7.354 6.91 0.443 1.064 2
+Traced four drafts vs adding #697 dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 2
+Auto click to drawn state 162.29 84.41 77.879 1.923 2
+Input dispatch 144.339 66.161 78.178 2.182 2
+Dispatch end to drawn state 18.878 18.052 0.825 1.046 2
+First toggle to drawn state 88.954 86.47 2.484 1.029 1
+Remaining seven to drawn state 163.201 84.706 78.495 1.927 2
+Load to drawn caption 462.563 435.03 27.533 1.063 2
+press 0.58 0.559 0.021 1.037 1
+motion 0.27 0.24 0.03 1.124 2
+release 143.293 65.231 78.062 2.197 2
+set_preference 141.797 63.731 78.066 2.225 2
+_check_candidate 77.327 4.298 73.028 17.989 2
+Both schema checks, first toggle 4.251 4.718 -0.467 0.901 1
+Both schema checks, subsequent toggles 78.412 4.261 74.151 18.402 2
+atomic_write 48.914 44.046 4.868 1.111 2
+_profile_text_validator 47.368 42.686 4.682 1.11 2
+_publish 7.242 6.83 0.412 1.06 2
+base 74 passed across 6 suites
+three 75 passed across 6 suites

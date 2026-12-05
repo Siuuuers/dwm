@@ -1,0 +1,42 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-auto-dispatch-fu6L/reuse/regression/profile-7Lxx/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_day7_auto_reading.gd
+[0m* test_indicator_is_visible_localized_and_tracks_profile_publications
+* test_auto_requires_draw_acceptance_opt_in_custody_and_a_nonfinal_card
+* test_disabled_auto_never_advances_an_acknowledged_card
+* test_delay_presets_count_exact_foreground_seconds_once_without_clicking
+* test_focus_tree_pause_and_held_input_suspend_the_remaining_delay
+* test_delay_and_enabled_publications_restart_a_full_generation
+* test_replacing_a_card_retires_its_deadline_and_starts_the_new_card_full
+* test_manual_next_retires_auto_and_neither_path_can_duplicate_navigation
+* test_native_auto_footer_preserves_the_art_card_reading_aperture_at_production_sizes
+[1m9/9 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 9
+Passing Tests         9
+Asserts             203
+Time              2.143s
+
+
+[32m---- All tests passed! ----
+[0m

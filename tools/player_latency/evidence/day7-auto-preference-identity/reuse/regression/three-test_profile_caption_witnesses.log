@@ -1,0 +1,44 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-auto-dispatch-fu6L/reuse/regression/profile-9NFt/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_profile_caption_witnesses.gd
+[0m* test_exact_descriptor_and_canonical_order_define_membership_without_occurrence_ids
+* test_mark_is_durable_read_only_and_duplicate_is_write_and_signal_free
+* test_compact_profile_keeps_exact_witnesses_across_a_preference_commit
+* test_second_variant_publishes_exact_change_after_atomic_profile_adoption
+* test_descriptor_refusals_do_not_write_even_after_base_line_visit
+* test_schema_checks_keys_descriptors_and_base_line_consistency
+* test_generic_commits_and_restore_cannot_erase_exact_history
+* test_only_visited_or_entire_reset_clears_exact_history
+* test_duplicate_mark_still_obeys_mutation_custody_and_fatal_latch
+* test_real_atomic_file_failures_recover_one_coherent_profile_and_allow_retry
+* test_live_caption_history_stays_in_memory_until_one_flush
+[1m11/11 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                11
+Passing Tests        11
+Asserts             266
+Time              0.915s
+
+
+[32m---- All tests passed! ----
+[0m
