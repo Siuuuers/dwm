@@ -1,0 +1,46 @@
+English linux Load to drawn caption n 8 medians_ms 407.88 390.97 paired_saving_ms 27.86 paired_ratio 1.065 faster 5
+English linux Engine start to fully ready drawn title n 8 medians_ms 5453.22 5495.63 paired_saving_ms -43.92 paired_ratio 0.992 faster 4
+English linux Engine start to drawn caption n 8 medians_ms 5929.67 5971.28 paired_saving_ms -41.61 paired_ratio 0.993 faster 4
+English linux Auto dispatch n 8 medians_ms 152.61 161.32 paired_saving_ms 4.92 paired_ratio 1.03 faster 5
+English linux Auto click to drawn control n 8 medians_ms 171.11 182.55 paired_saving_ms 0.09 paired_ratio 1.001 faster 4
+English linux Load input dispatch n 8 medians_ms 59.91 63.61 paired_saving_ms -2.58 paired_ratio 0.958 faster 3
+English linux Scene change to first drawn frame n 8 medians_ms 296.85 283.29 paired_saving_ms 36.77 paired_ratio 1.135 faster 6
+English windows Load to drawn caption n 12 medians_ms 228.13 197.46 paired_saving_ms 25.35 paired_ratio 1.126 faster 12
+English windows Engine start to fully ready drawn title n 12 medians_ms 4297.9 4329.58 paired_saving_ms -32.17 paired_ratio 0.993 faster 5
+English windows Engine start to drawn caption n 12 medians_ms 4587.86 4596.81 paired_saving_ms 3.65 paired_ratio 1.001 faster 6
+English windows Auto dispatch n 12 medians_ms 149.39 146.0 paired_saving_ms 3.91 paired_ratio 1.027 faster 9
+English windows Auto click to drawn control n 12 medians_ms 154.19 150.9 paired_saving_ms 4.0 paired_ratio 1.027 faster 10
+English windows Load input dispatch n 12 medians_ms 59.63 60.24 paired_saving_ms -1.52 paired_ratio 0.975 faster 5
+English windows Scene change to first drawn frame n 12 medians_ms 129.43 105.72 paired_saving_ms 22.58 paired_ratio 1.212 faster 12
+Japanese + English linux Load to drawn caption n 8 medians_ms 651.02 562.97 paired_saving_ms 106.96 paired_ratio 1.187 faster 7
+Japanese + English linux Engine start to fully ready drawn title n 8 medians_ms 5430.6 5481.16 paired_saving_ms 173.17 paired_ratio 1.033 faster 6
+Japanese + English linux Engine start to drawn caption n 8 medians_ms 6120.51 6128.57 paired_saving_ms 316.66 paired_ratio 1.053 faster 6
+Japanese + English linux Auto dispatch n 8 medians_ms 157.86 139.77 paired_saving_ms 14.43 paired_ratio 1.103 faster 7
+Japanese + English linux Auto click to drawn control n 8 medians_ms 179.39 160.02 paired_saving_ms 15.49 paired_ratio 1.094 faster 7
+Japanese + English linux Load input dispatch n 8 medians_ms 60.48 55.44 paired_saving_ms 7.47 paired_ratio 1.142 faster 6
+Japanese + English linux Scene change to first drawn frame n 8 medians_ms 537.95 456.35 paired_saving_ms 80.97 paired_ratio 1.173 faster 7
+Japanese + English windows Load to drawn caption n 12 medians_ms 332.91 313.64 paired_saving_ms 22.29 paired_ratio 1.072 faster 12
+Japanese + English windows Engine start to fully ready drawn title n 12 medians_ms 4252.48 4296.0 paired_saving_ms -40.5 paired_ratio 0.991 faster 4
+Japanese + English windows Engine start to drawn caption n 12 medians_ms 4643.98 4676.19 paired_saving_ms -26.64 paired_ratio 0.994 faster 5
+Japanese + English windows Auto dispatch n 12 medians_ms 134.27 131.37 paired_saving_ms 3.43 paired_ratio 1.027 faster 10
+Japanese + English windows Auto click to drawn control n 12 medians_ms 140.03 137.08 paired_saving_ms 3.53 paired_ratio 1.026 faster 10
+Japanese + English windows Load input dispatch n 12 medians_ms 61.9 64.14 paired_saving_ms 0.13 paired_ratio 1.002 faster 6
+Japanese + English windows Scene change to first drawn frame n 12 medians_ms 233.15 210.49 paired_saving_ms 21.05 paired_ratio 1.099 faster 12
+base test_dating_caption_style 16 563
+base test_scene_caption_style_refusal 1 24
+base test_reading_restore_admission 22 293
+base test_witnessed_transport_rail 14 9777
+base test_witnessed_transport_button 9 71
+base test_scene_skip_all 1 16
+base test_witnessed_speech_projection 7 81
+base test_witnessed_speech_status 4 142
+base total 74 10967
+three test_dating_caption_style 16 563
+three test_scene_caption_style_refusal 1 24
+three test_reading_restore_admission 22 293
+three test_witnessed_transport_rail 14 9777
+three test_witnessed_transport_button 9 71
+three test_scene_skip_all 1 16
+three test_witnessed_speech_projection 7 81
+three test_witnessed_speech_status 4 142
+three total 74 10967

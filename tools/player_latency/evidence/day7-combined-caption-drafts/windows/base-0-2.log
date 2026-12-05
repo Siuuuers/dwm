@@ -1,0 +1,35 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":239,"locator":"autosave","ok":true,"revision_read_us":223,"scope":"backup_inspection","unphased_us":16}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":183,"locator":"quick","ok":true,"revision_read_us":166,"scope":"backup_inspection","unphased_us":17}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":5155,"locator":"","ok":true,"scope":"document_parse","unphased_us":5155}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":5651,"locator":"slot:1","ok":true,"parse_us":5248,"revision_read_us":344,"scope":"backup_inspection","unphased_us":59}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":267,"locator":"slot:2","ok":true,"revision_read_us":253,"scope":"backup_inspection","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":225,"locator":"slot:3","ok":true,"revision_read_us":211,"scope":"backup_inspection","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":207,"locator":"slot:4","ok":true,"revision_read_us":194,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":202,"locator":"slot:5","ok":true,"revision_read_us":190,"scope":"backup_inspection","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":199,"locator":"slot:6","ok":true,"revision_read_us":186,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":219,"locator":"slot:7","ok":true,"revision_read_us":206,"scope":"backup_inspection","unphased_us":13}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":14,"locator":"","ok":true,"scope":"document_parse","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":604,"locator":"slot:1","ok":true,"parse_us":107,"revision_read_us":444,"scope":"backup_inspection","unphased_us":53}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":12,"locator":"","ok":true,"scope":"document_parse","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1576,"locator":"slot_1.json","ok":true,"participant_prepare_us":1571,"scope":"restore_prepare","unphased_us":5}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":11060,"inspection_us":8404,"locator":"slot:1","ok":true,"restore_prepare_us":2644,"scope":"backup_prepare","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":45429,"locator":"slot_1.json","ok":false,"restore_commit_us":45063,"revision_read_us":355,"scope":"backup_commit","unphased_us":11}
+RESTORE ["line.Day7.untouched.impulse.004",225111,""]
+JOURNEY [4270869,4287452,4351601,4576772,101026815]
+TIMELINE [["load.click",3,114],["load.dispatched",57081,114],["frame.begin",57307,115],["scene.changed",61953,115],["frame.drawn",191498,115],["frame.begin",211805,116],["caption.admitted",212252,116],["frame.drawn",225105,116],["caption.drawn",225169,116]]
+SPEECH_STATUS ["Read Aloud encountered a problem.","en","Read Aloud encountered a problem.",0]
+LAYOUT ["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",["res://scenes/ui/witnessed/WitnessedArtLayer.tscn","res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn"],"line.Day7.untouched.impulse.004","RichTextLabel"]
+AUTO_CLICK [0,true,true,"line.Day7.untouched.impulse.004","Auto · On",80578,85927]
+AUTO_CLICK [1,false,false,"line.Day7.untouched.impulse.004","Auto · Off",166602,171776]
+AUTO_CLICK [2,true,true,"line.Day7.untouched.impulse.004","Auto · On",153058,160044]
+AUTO_CLICK [3,false,false,"line.Day7.untouched.impulse.004","Auto · Off",148194,152952]
+AUTO_CLICK [4,true,true,"line.Day7.untouched.impulse.004","Auto · On",149467,154829]
+AUTO_CLICK [5,false,false,"line.Day7.untouched.impulse.004","Auto · Off",151977,156336]
+AUTO_CLICK [6,true,true,"line.Day7.untouched.impulse.004","Auto · On",149140,154286]
+AUTO_CLICK [7,false,false,"line.Day7.untouched.impulse.004","Auto · Off",153459,158437]
+ROUTE_DONE
