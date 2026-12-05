@@ -1,0 +1,69 @@
+linux en call counts [1, 1, 1, 1, 1, 1]
+linux en configuration ms 11.793
+linux en build caption theme 3.037
+linux en configure transport rail 3.452
+linux en store settings 0.004
+linux en layout self-talk 3.485
+linux en apply story fonts 0.691
+linux en configure speech status 0.173
+linux en configure history 0.004
+linux en prepare canvas 0.007
+linux en assign canvas theme 0.524
+linux en retire input and layout stack 0.217
+linux en queue redraws 0.001
+linux en ordinary Load to caption 311.001
+linux en timed Load to caption 256.093
+linux dual call counts [1, 1, 1, 1, 1, 1]
+linux dual configuration ms 60.505
+linux dual build caption theme 53.937
+linux dual configure transport rail 4.25
+linux dual store settings 0.005
+linux dual layout self-talk 0.739
+linux dual apply story fonts 0.686
+linux dual configure speech status 0.186
+linux dual configure history 0.003
+linux dual prepare canvas 0.009
+linux dual assign canvas theme 0.589
+linux dual retire input and layout stack 0.227
+linux dual queue redraws 0.001
+linux dual ordinary Load to caption 332.885
+linux dual timed Load to caption 364.291
+windows en call counts [1, 1, 1, 1, 1, 1]
+windows en configuration ms 12.989
+windows en build caption theme 2.965
+windows en configure transport rail 4.965
+windows en store settings 0.003
+windows en layout self-talk 3.284
+windows en apply story fonts 0.767
+windows en configure speech status 0.18
+windows en configure history 0.002
+windows en prepare canvas 0.005
+windows en assign canvas theme 0.698
+windows en retire input and layout stack 0.202
+windows en queue redraws 0.001
+windows en ordinary Load to caption 187.037
+windows en timed Load to caption 181.254
+windows dual call counts [1, 1, 1, 1, 1, 1]
+windows dual configuration ms 19.562
+windows dual build caption theme 11.375
+windows dual configure transport rail 5.363
+windows dual store settings 0.003
+windows dual layout self-talk 0.769
+windows dual apply story fonts 0.806
+windows dual configure speech status 0.183
+windows dual configure history 0.002
+windows dual prepare canvas 0.005
+windows dual assign canvas theme 0.752
+windows dual retire input and layout stack 0.208
+windows dual queue redraws 0.001
+windows dual ordinary Load to caption 217.37
+windows dual timed Load to caption 219.489
+other font file 0.007 9.118 7.728
+DejaVu fallback 2.623 2.953 2.91
+HK fallback 0.0 61.215 62.834
+assign fallbacks 0.008 0.015 0.017
+theme build 2.839 73.293 79.783
+caption configuration 10.87 79.76 92.743
+font operations after theme before pre-draw 0.0 0.0 9.104
+Latin pixel font after theme before pre-draw 0.0 0.0 9.084
+Load to caption 256.938 356.186 409.236

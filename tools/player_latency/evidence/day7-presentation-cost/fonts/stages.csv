@@ -1,0 +1,163 @@
+block,language,stage,ms
+0,en,other font file,0.007
+0,en,DejaVu fallback,2.637
+0,en,HK fallback,0.0
+0,en,assign fallbacks,0.008
+0,en,theme build,2.85
+0,en,caption configuration,10.167
+0,en,font operations after theme before pre-draw,0.0
+0,en,Latin pixel font after theme before pre-draw,0.0
+0,en,Load to caption,258.73
+0,ja,other font file,5.022
+0,ja,DejaVu fallback,2.751
+0,ja,HK fallback,69.856
+0,ja,assign fallbacks,0.016
+0,ja,theme build,78.08
+0,ja,caption configuration,84.796
+0,ja,font operations after theme before pre-draw,0.0
+0,ja,Latin pixel font after theme before pre-draw,0.0
+0,ja,Load to caption,378.48
+0,dual,other font file,4.642
+0,dual,DejaVu fallback,2.335
+0,dual,HK fallback,120.056
+0,dual,assign fallbacks,0.154
+0,dual,theme build,128.478
+0,dual,caption configuration,142.319
+0,dual,font operations after theme before pre-draw,7.375
+0,dual,Latin pixel font after theme before pre-draw,7.338
+0,dual,Load to caption,455.883
+1,en,other font file,0.009
+1,en,DejaVu fallback,4.186
+1,en,HK fallback,0.0
+1,en,assign fallbacks,0.011
+1,en,theme build,4.694
+1,en,caption configuration,16.964
+1,en,font operations after theme before pre-draw,0.0
+1,en,Latin pixel font after theme before pre-draw,0.0
+1,en,Load to caption,274.846
+1,ja,other font file,13.214
+1,ja,DejaVu fallback,2.42
+1,ja,HK fallback,52.575
+1,ja,assign fallbacks,0.014
+1,ja,theme build,68.506
+1,ja,caption configuration,74.723
+1,ja,font operations after theme before pre-draw,0.0
+1,ja,Latin pixel font after theme before pre-draw,0.0
+1,ja,Load to caption,323.596
+1,dual,other font file,13.904
+1,dual,DejaVu fallback,3.348
+1,dual,HK fallback,54.165
+1,dual,assign fallbacks,0.014
+1,dual,theme build,71.842
+1,dual,caption configuration,79.969
+1,dual,font operations after theme before pre-draw,11.65
+1,dual,Latin pixel font after theme before pre-draw,11.614
+1,dual,Load to caption,420.422
+2,en,other font file,0.006
+2,en,DejaVu fallback,2.586
+2,en,HK fallback,0.0
+2,en,assign fallbacks,0.008
+2,en,theme build,2.805
+2,en,caption configuration,10.154
+2,en,font operations after theme before pre-draw,0.0
+2,en,Latin pixel font after theme before pre-draw,0.0
+2,en,Load to caption,255.146
+2,ja,other font file,29.277
+2,ja,DejaVu fallback,3.259
+2,ja,HK fallback,104.084
+2,ja,assign fallbacks,0.018
+2,ja,theme build,137.06
+2,ja,caption configuration,146.175
+2,ja,font operations after theme before pre-draw,0.0
+2,ja,Latin pixel font after theme before pre-draw,0.0
+2,ja,Load to caption,422.661
+2,dual,other font file,18.211
+2,dual,DejaVu fallback,2.177
+2,dual,HK fallback,55.204
+2,dual,assign fallbacks,0.017
+2,dual,theme build,75.971
+2,dual,caption configuration,91.175
+2,dual,font operations after theme before pre-draw,9.076
+2,dual,Latin pixel font after theme before pre-draw,9.056
+2,dual,Load to caption,380.415
+3,en,other font file,0.006
+3,en,DejaVu fallback,2.609
+3,en,HK fallback,0.0
+3,en,assign fallbacks,0.008
+3,en,theme build,2.828
+3,en,caption configuration,11.087
+3,en,font operations after theme before pre-draw,0.0
+3,en,Latin pixel font after theme before pre-draw,0.0
+3,en,Load to caption,220.827
+3,ja,other font file,26.872
+3,ja,DejaVu fallback,3.298
+3,ja,HK fallback,93.955
+3,ja,assign fallbacks,0.015
+3,ja,theme build,124.435
+3,ja,caption configuration,132.151
+3,ja,font operations after theme before pre-draw,0.0
+3,ja,Latin pixel font after theme before pre-draw,0.0
+3,ja,Load to caption,451.185
+3,dual,other font file,4.352
+3,dual,DejaVu fallback,2.472
+3,dual,HK fallback,90.289
+3,dual,assign fallbacks,0.128
+3,dual,theme build,98.028
+3,dual,caption configuration,109.869
+3,dual,font operations after theme before pre-draw,14.749
+3,dual,Latin pixel font after theme before pre-draw,14.729
+3,dual,Load to caption,446.558
+4,en,other font file,0.007
+4,en,DejaVu fallback,2.557
+4,en,HK fallback,0.0
+4,en,assign fallbacks,0.008
+4,en,theme build,2.786
+4,en,caption configuration,10.654
+4,en,font operations after theme before pre-draw,0.0
+4,en,Latin pixel font after theme before pre-draw,0.0
+4,en,Load to caption,253.094
+4,ja,other font file,4.416
+4,ja,DejaVu fallback,2.522
+4,ja,HK fallback,32.395
+4,ja,assign fallbacks,0.019
+4,ja,theme build,39.675
+4,ja,caption configuration,48.648
+4,ja,font operations after theme before pre-draw,0.0
+4,ja,Latin pixel font after theme before pre-draw,0.0
+4,ja,Load to caption,333.891
+4,dual,other font file,8.933
+4,dual,DejaVu fallback,3.795
+4,dual,HK fallback,70.464
+4,dual,assign fallbacks,0.017
+4,dual,theme build,83.595
+4,dual,caption configuration,94.311
+4,dual,font operations after theme before pre-draw,8.555
+4,dual,Latin pixel font after theme before pre-draw,8.538
+4,dual,Load to caption,398.051
+5,en,other font file,0.013
+5,en,DejaVu fallback,3.575
+5,en,HK fallback,0.0
+5,en,assign fallbacks,0.012
+5,en,theme build,3.848
+5,en,caption configuration,17.179
+5,en,font operations after theme before pre-draw,0.0
+5,en,Latin pixel font after theme before pre-draw,0.0
+5,en,Load to caption,315.748
+5,ja,other font file,3.331
+5,ja,DejaVu fallback,3.155
+5,ja,HK fallback,9.789
+5,ja,assign fallbacks,0.013
+5,ja,theme build,16.518
+5,ja,caption configuration,24.363
+5,ja,font operations after theme before pre-draw,0.0
+5,ja,Latin pixel font after theme before pre-draw,0.0
+5,ja,Load to caption,237.15
+5,dual,other font file,6.523
+5,dual,DejaVu fallback,4.113
+5,dual,HK fallback,20.762
+5,dual,assign fallbacks,0.016
+5,dual,theme build,32.031
+5,dual,caption configuration,39.259
+5,dual,font operations after theme before pre-draw,9.133
+5,dual,Latin pixel font after theme before pre-draw,9.111
+5,dual,Load to caption,360.265

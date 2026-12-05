@@ -1,0 +1,13 @@
+language,pair,ordinal,locale,percent,palette,high_contrast,colour,large_targets,day,font_style,dating_overlay,metrics_changed,first_mount,start_us,end_us
+en,0,0,en,125,AfterHours,False,standard,False,1,pixel,False,True,True,72617,85516
+en,1,0,en,125,AfterHours,False,standard,False,1,pixel,False,True,True,79261,92090
+en,2,0,en,125,AfterHours,False,standard,False,1,pixel,False,True,True,73197,86277
+en,3,0,en,125,AfterHours,False,standard,False,1,pixel,False,True,True,71959,85476
+en,4,0,en,125,AfterHours,False,standard,False,1,pixel,False,True,True,106793,124030
+en,5,0,en,125,AfterHours,False,standard,False,1,pixel,False,True,True,72371,85201
+dual,6,0,ja,125,AfterHours,False,standard,False,1,pixel,False,True,True,74348,93842
+dual,7,0,ja,125,AfterHours,False,standard,False,1,pixel,False,True,True,81846,101519
+dual,8,0,ja,125,AfterHours,False,standard,False,1,pixel,False,True,True,80256,99885
+dual,9,0,ja,125,AfterHours,False,standard,False,1,pixel,False,True,True,77894,96876
+dual,10,0,ja,125,AfterHours,False,standard,False,1,pixel,False,True,True,90899,113562
+dual,11,0,ja,125,AfterHours,False,standard,False,1,pixel,False,True,True,79052,97781
