@@ -2,7 +2,7 @@ extends Node
 const COORDINATOR := preload("res://scripts/application/lifecycle/ApplicationLifecycleCoordinator.gd")
 const SURFACE := preload("res://scenes/overlay/PauseSurface.tscn")
 const EXIT := preload("res://scripts/application/desktop/SessionExitCoordinator.gd")
-const BACKUP := preload("res://scenes/apps/BackupApp.tscn")
+const BACKUP_PATH := "res://scenes/apps/BackupApp.tscn"
 const BACKUP_PORT := preload("res://scripts/application/lifecycle/PauseBackupPresentationPort.gd")
 const SETTINGS := preload("res://scenes/apps/SettingsApp.tscn")
 const CAPTION := preload("res://scripts/ui/witnessed/WitnessedCaptionLayer.gd")
@@ -346,7 +346,7 @@ func _ensure_hosts(include_settings: bool = true) -> void:
 	if _backup_port != null: return
 	_backup_port = BACKUP_PORT.new()
 	_backup_port.configure_pause(_services.saves, self)
-	var backup: Control = BACKUP.instantiate()
+	var backup: Control = (load(BACKUP_PATH) as PackedScene).instantiate()
 	surface.set_host(&"backup", backup)
 	backup.configure_backup(_backup_port, _services.localization, _services.profile, &"after_hours", 1, false)
 	_quick_commands = QUICK.new()
