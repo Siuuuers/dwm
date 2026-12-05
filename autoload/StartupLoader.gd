@@ -78,6 +78,8 @@ func loaded_resource(path: String) -> Resource:
 
 func prioritize_destination(destination: String) -> void:
 	_prioritizing_new_account = destination == "new_acc"
+	if _prioritizing_new_account:
+		_pending.erase("res://scenes/menu/GalleryScene.tscn")
 	if destination != "settings": queue_resources(_runtime_paths, true)
 
 func _process(_delta: float) -> void:
