@@ -1,0 +1,2 @@
+util addons/dialogic/Modules/Style/DialogicStylesUtil.gd
+style addons/dialogic/Resources/dialogic_style.gd
