@@ -12,6 +12,7 @@ var _failed: Array[String] = []
 var _bootstrap: Node
 var _runtime_paths: Array = []
 var _runtime_install_index := 0
+var _prioritizing_new_account := false
 var _phase := &"idle"
 
 func _init() -> void:
@@ -76,6 +77,7 @@ func loaded_resource(path: String) -> Resource:
 	return _loaded.get(path)
 
 func prioritize_destination(destination: String) -> void:
+	_prioritizing_new_account = destination == "new_acc"
 	if destination != "settings": queue_resources(_runtime_paths, true)
 
 func _process(_delta: float) -> void:
@@ -88,6 +90,9 @@ func _process(_delta: float) -> void:
 			_failed.append(_active)
 			_active = ""
 	while _active.is_empty() and not _pending.is_empty():
+		# Other title destinations can wait while New Account installs its runtime nodes.
+		if _prioritizing_new_account and _phase == &"runtime" and resources_ready(_runtime_paths):
+			break
 		_active = _pending.pop_front()
 		if ResourceLoader.has_cached(_active):
 			_loaded[_active] = load(_active)
