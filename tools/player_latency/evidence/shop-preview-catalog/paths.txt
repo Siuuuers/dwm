@@ -1,0 +1,1 @@
+catalog scripts/data/DataCatalog.gd

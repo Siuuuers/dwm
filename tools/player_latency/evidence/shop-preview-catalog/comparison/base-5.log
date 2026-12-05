@@ -1,0 +1,59 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2810321
+GAPS [1368,8991,8808,8090,8853,8032,9117,11162,10059,83274,26400,10354,8875,8983,7823,7912,7985,7960,7843,10784,7615,7856,7943,8208,7828,15538,8646,8124,8478,9119,10657,12587,14771,9071,9251,10852,10256,10557,12736,10327,10388,11806,9334,9999,15979,9732,9581,12133,10122,10150,10295,10048,24902,10523,10151,13023,11951,14707,10301,10004,10027,11936,12136,9869,9751,8451,8249,8608,8669,9595,32476,20005,14681,13867,8974,9094,10498,9316,9606,10786,9529,11168,9176,8975,9201,9422,9893,15993,9817,9273,8547,8636,10439,10301,10132,9693,14896,9095,8901,8502,8268,9412,21978,9214,7675,8113,7837,7759,8022,8045,8627,8411,8484,7977,7828,7810,8201,7883,19424,10238,9870,8698,8321,8096,8295,7742,7688,7953,8355,14840,7843,13115,9549,8815,8084,8316,8767,8113,9341,16351,12908,9714,10825,8435,8305,8213,13146,8144,8642,7964,8483,6995,6954,6505,7112,7044,17956,9250,9420,9297,8849,14650,15025,10574,10613,12447,10728,10912,8900,8332,17356,9507,9117,8429,9043,13491,8375,8651,15849,13895,8001,8472,7277,7537,8030,12906,7820,8003,12320,9904,9268,11980,10786,11006,10584,175300,10754,8846,52409,13873,9008,351831,24134]
+PHASES [2810321,5225692,5526188,[[2810333,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2811686,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2874737,"runtime|res://autoload/DialogicBridge.gd|0|false"],[3638304,"runtime|res://autoload/GameState.gd|0|false"],[3964402,"runtime|res://autoload/EffectResolver.gd|0|false"],[3986379,"runtime|res://autoload/SceneRouter.gd|0|false"],[4338988,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[4367962,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[4397624,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[4483425,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[4549916,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[4571103,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[4583549,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[4605190,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[4614057,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[4622422,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[4639777,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[4666832,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[4675874,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[4689365,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[4706391,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[4722239,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[4788359,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[4816501,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[4847653,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[4858438,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[4869445,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[4880027,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[5055329,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[5066057,"wiring|res://scenes/menu/Setting.tscn|5|false"],[5074930,"wiring||5|false"],[5127339,"idle||5|true"],[5141211,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 2715867
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+THROUGH_DESKTOP_US 2841108
+TIMING ["open",85570,124809]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",291581,328764]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1420,24928]
+SHOP_LOADER ["",[],"idle"]
+TIMING ["shop",75162,105443]
+APP ["shop","Shop","Home","ShopItemBox"]
+CATALOG [["crystal_stutters","inked_silk_string","letter_with_wax_seal","metronome_keepsake","pocket_calculator_keepsake","bookend_keepsake","lucky_charm","debug_key"],1,"crystal_stutters"]
+TIMING ["card_inked_silk_string",1209,23600]
+CARD ["inked_silk_string","inked silk string","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: inked silk string × 1","inked silk string, $45, Available",0]
+TIMING ["card_letter_with_wax_seal",1107,23457]
+CARD ["letter_with_wax_seal","letter with wax seal","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: letter with wax seal × 1","letter with wax seal, $45, Available",0]
+TIMING ["card_metronome_keepsake",1232,24582]
+CARD ["metronome_keepsake","Metronome","","1","3 coins","Buy: Metronome × 1","Metronome, 3 coins, Available",0]
+TIMING ["card_pocket_calculator_keepsake",1175,25810]
+CARD ["pocket_calculator_keepsake","Pocket Calculator","","1","3 coins","Buy: Pocket Calculator × 1","Pocket Calculator, 3 coins, Available",0]
+TIMING ["card_bookend_keepsake",1287,26981]
+CARD ["bookend_keepsake","Bookend","","1","3 coins","Buy: Bookend × 1","Bookend, 3 coins, Available",0]
+TIMING ["card_lucky_charm",1294,26665]
+CARD ["lucky_charm","Lucky Charm","","1","1 coin","Buy: Lucky Charm × 1","Lucky Charm, 1 coin, Available",0]
+TIMING ["card_debug_key",1128,27589]
+CARD ["debug_key","Debug Key","","1","3 coins","Buy: Debug Key × 1","Debug Key, 3 coins, Available",0]
+TIMING ["card_crystal_stutters",1178,27370]
+CARD ["crystal_stutters","crystal stutters","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: crystal stutters × 1","crystal stutters, $45, Available",0]
+TIMING ["card_inked_silk_string",1284,27098]
+CARD ["inked_silk_string","inked silk string","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: inked silk string × 1","inked silk string, $45, Available",0]
+TIMING ["card_letter_with_wax_seal",1133,27119]
+CARD ["letter_with_wax_seal","letter with wax seal","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: letter with wax seal × 1","letter with wax seal, $45, Available",0]
+TIMING ["card_metronome_keepsake",1142,27250]
+CARD ["metronome_keepsake","Metronome","","1","3 coins","Buy: Metronome × 1","Metronome, 3 coins, Available",0]
+TIMING ["card_pocket_calculator_keepsake",1500,35762]
+CARD ["pocket_calculator_keepsake","Pocket Calculator","","1","3 coins","Buy: Pocket Calculator × 1","Pocket Calculator, 3 coins, Available",0]
+TIMING ["card_bookend_keepsake",1287,28134]
+CARD ["bookend_keepsake","Bookend","","1","3 coins","Buy: Bookend × 1","Bookend, 3 coins, Available",0]
+TIMING ["card_lucky_charm",1173,23795]
+CARD ["lucky_charm","Lucky Charm","","1","1 coin","Buy: Lucky Charm × 1","Lucky Charm, 1 coin, Available",0]
+TIMING ["card_debug_key",1114,21993]
+CARD ["debug_key","Debug Key","","1","3 coins","Buy: Debug Key × 1","Debug Key, 3 coins, Available",0]
+TIMING ["card_crystal_stutters",1115,30186]
+CARD ["crystal_stutters","crystal stutters","A keepsake stored in your inventory. No decorative effect.","1","$45","Buy: crystal stutters × 1","crystal stutters, $45, Available",0]
+LOOKUP [["crystal_stutters","inked_silk_string","letter_with_wax_seal","lavinia_gift","sylvia_gift","priscilla_gift"],8689,28800,{"crystal_stutters":{"currency":"money","effect_ids":["inventory:add:crystal_stutters"],"id":"crystal_stutters","is_gift":false,"is_secret_buy_button":false,"is_special_gift":false,"is_visible_in_shop":true,"max_purchases":1,"price":45,"secret_accessibility_label_key":""},"inked_silk_string":{"currency":"money","effect_ids":["inventory:add:inked_silk_string"],"id":"inked_silk_string","is_gift":false,"is_secret_buy_button":false,"is_special_gift":false,"is_visible_in_shop":true,"max_purchases":1,"price":45,"secret_accessibility_label_key":""},"lavinia_gift":{"currency":"minesweeper_coin","effect_ids":["inventory:add:lavinia_gift"],"id":"lavinia_gift","is_gift":true,"is_secret_buy_button":false,"is_special_gift":true,"is_visible_in_shop":true,"max_purchases":1,"price":3,"secret_accessibility_label_key":""},"letter_with_wax_seal":{"currency":"money","effect_ids":["inventory:add:letter_with_wax_seal"],"id":"letter_with_wax_seal","is_gift":false,"is_secret_buy_button":false,"is_special_gift":false,"is_visible_in_shop":true,"max_purchases":1,"price":45,"secret_accessibility_label_key":""},"priscilla_gift":{"currency":"minesweeper_coin","effect_ids":["inventory:add:priscilla_gift"],"id":"priscilla_gift","is_gift":true,"is_secret_buy_button":false,"is_special_gift":true,"is_visible_in_shop":true,"max_purchases":1,"price":3,"secret_accessibility_label_key":""},"sylvia_gift":{"currency":"minesweeper_coin","effect_ids":["inventory:add:sylvia_gift"],"id":"sylvia_gift","is_gift":true,"is_secret_buy_button":false,"is_special_gift":true,"is_visible_in_shop":true,"max_purchases":1,"price":3,"secret_accessibility_label_key":""}}]
+LOOKUP [["lucky_charm","debug_key","supportz"],7892,9800,{"debug_key":{"currency":"minesweeper_coin","effect_ids":["inventory:add:debug_key"],"id":"debug_key","is_gift":false,"is_secret_buy_button":false,"is_special_gift":false,"is_visible_in_shop":true,"max_purchases":1,"price":3,"secret_accessibility_label_key":""},"lucky_charm":{"currency":"minesweeper_coin","effect_ids":["inventory:add:lucky_charm"],"id":"lucky_charm","is_gift":false,"is_secret_buy_button":false,"is_special_gift":false,"is_visible_in_shop":true,"max_purchases":1,"price":1,"secret_accessibility_label_key":""},"supportz":{"currency":"money","effect_ids":["minesweeper:round_floor:-1"],"id":"supportz","is_gift":false,"is_secret_buy_button":true,"is_special_gift":false,"is_visible_in_shop":false,"max_purchases":3,"price":45,"secret_accessibility_label_key":"shop.secret_supportz.accessible_name"}}]
+TIMING ["home_shop",1651,22383]
+TIMING ["close",13979,29805]
+SHOP_BROWSE_DONE

@@ -1,0 +1,5 @@
+host,family,baseline_us,candidate_us,ratio,faster_pairs
+linux,fixed,4.215,1.8088,2.33,6
+linux,registry,9.19,9.6283,0.954,2
+windows,fixed,8.8342,4.2754,2.066,6
+windows,registry,13.075,19.9083,0.657,1

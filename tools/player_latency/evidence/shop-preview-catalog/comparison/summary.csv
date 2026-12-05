@@ -1,0 +1,5 @@
+host,metric,baseline_ms,candidate_ms,paired_change_ms,faster_pairs
+linux,dispatch,1.173,1.161,0.006,2
+linux,draw,25.268,24.768,0.691,2
+windows,dispatch,1.734,1.783,0.051,1
+windows,draw,29.525,29.53,0.013,2
