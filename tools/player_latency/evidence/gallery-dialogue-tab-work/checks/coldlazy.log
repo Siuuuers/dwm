@@ -1,0 +1,179 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-gallery-tab-work-KX08/checks/profile-PpH1/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_application_bootstrap.gd
+[0m* test_entire_profile_reset_requires_idle_title_without_live_session
+* test_optional_resources_are_queued_only_after_runtime_ready
+* test_idle_loader_wakes_for_new_resources
+* test_startup_loader_owns_autoload_installation
+* test_master_stage_order_is_frozen
+* test_exactly_nine_targets_retain_one_shared_gate_identity
+* test_one_desktop_host_is_shared_by_route_restore_and_the_direct_checkpoint_provider
+* test_the_stable_active_app_callable_keeps_its_identity_and_returns_raw_json_values
+* test_exactly_one_day_changed_connection_dispatches_one_eviction_command
+* test_a_missing_eviction_port_latches_one_primitive_validated_fatal
+* test_each_stage_failure_returns_one_fatal_result_and_never_reaches_readiness
+* test_title_core_initializes_profile_before_runtime_and_reuses_one_gate
+[1m12/12 passed.
+[0m[4m
+
+res://tests/unit/test_new_acc_title_lifetime.gd
+[0m* test_scene_replacement_during_settings_departure_cannot_prepare_from_still_live_title
+* test_queued_source_ancestor_during_departure_cannot_prepare_before_frame_end
+* test_synchronous_commit_retiring_title_cannot_mount_post_return_recovery
+* test_synchronous_commit_detaches_source_before_return_without_new_root_lookup
+* test_replacement_opens_consent_without_busy_frame_wait
+* test_fresh_start_presents_busy_once_and_ignores_duplicate_press
+* test_scene_change_during_busy_commit_cancels_preparation_without_starting
+* test_early_click_waits_with_loading_and_dispatches_once
+* test_scene_change_during_destination_loading_drops_pending_action
+* test_menu_exit_during_destination_loading_drops_pending_action
+* test_loading_waits_for_existing_settings_departure
+[1m11/11 passed.
+[0m[4m
+
+res://tests/unit/test_restore_participants.gd
+[0m* test_all_participant_scripts_exist
+* test_run_participant_prepare_and_delegation
+* test_profile_participant_validates_candidate_and_derives_locale
+* test_audio_entry_mode_is_transient_and_load_keeps_default
+* test_localization_and_audio_participants
+* test_route_participant_returns_ready_token
+* test_narrative_scene_plan_shares_the_admitted_checkpoint_and_requires_the_route
+* test_participant_owner_failures_propagate
+[1m8/8 passed.
+[0m[4m
+
+res://tests/integration/test_run_restore_isolation.gd
+[0m* test_scene_plan_backup_and_live_inventory_have_independent_lifetimes
+[1m1/1 passed.
+[0m[4m
+
+res://tests/integration/test_cold_run_rollback.gd
+[0m* test_cold_backup_cannot_bypass_installed_or_session_validation
+* test_scene_install_compensation_preserves_cold_state_and_configured_owners
+* test_nested_registration_scope_restores_matching_derived_tables
+[1m3/3 passed.
+[0m[4m
+
+res://tests/integration/test_artwork_gallery.gd
+[0m* test_dialogue_history_alone_does_not_discover_artwork
+* test_only_displayed_artwork_persists_and_gallery_owns_its_reset
+* test_gallery_preview_modal_keys_and_return_focus
+* test_seven_day_art_assets_and_split_placement
+* test_canonical_locales_refresh_artwork_tabs_preview_and_open_viewer_without_writes
+[1m5/5 passed.
+[0m[4m
+
+res://tests/integration/test_gallery_art_placements.gd
+[0m* test_exact_reached_version_selects_authored_title_without_scene_media_or_mutation
+* test_unreached_and_empty_records_keep_inert_title_semantics
+* test_record_title_uses_active_locale_font_and_wraps_fully
+[1m3/3 passed.
+[0m[4m
+
+res://tests/integration/test_gallery_empty_announcement.gd
+[0m* test_empty_is_announced_once_per_visible_entry_across_locales
+* test_populated_and_technical_failure_states_never_publish_empty_live_copy
+[1m2/2 passed.
+[0m[4m
+
+res://tests/integration/test_gallery_navigation.gd
+[0m* test_archived_record_tabs_directly_to_return
+* test_plural_versions_follow_record_selector_and_return_order
+* test_temporarily_unavailable_replay_query_keeps_record_and_history_while_repairing_focus
+* test_removing_focused_record_selects_fallback_and_focuses_return
+* test_screen_drag_over_row_scrolls_owner_and_cancels_held_pointer_selection
+* test_overflow_paper_owns_navigation_boundaries_and_retained_action_reveal
+* test_same_record_refresh_and_locale_keep_paper_anchor_new_record_resets
+* test_overflow_loss_repairs_focus_and_pointer_selection_has_no_keyboard_ring
+* test_removed_overflow_record_returns_to_fallback_row_without_moving_its_paper
+[1m9/9 passed.
+[0m[4m
+
+res://tests/integration/test_gallery_record_metadata.gd
+[0m* test_exact_version_and_locale_republish_authored_details_without_side_effects
+* test_wrong_sized_and_missing_media_collapse_media_space_but_keep_copy
+* test_unreached_cross_record_empty_and_unavailable_never_leak_details
+[1m3/3 passed.
+[0m[4m
+
+res://tests/integration/test_gallery_record_unavailable.gd
+[0m* test_required_record_query_and_invalid_exact_records_use_the_unavailable_leaf
+* test_missing_required_title_keeps_the_record_and_uses_titleless_leaf_geometry
+* test_valid_no_versions_remains_a_genuine_unreached_record
+* test_mixed_corruption_is_scoped_to_the_known_invalid_date_and_recovers_in_place
+[1m4/4 passed.
+[0m[4m
+
+res://tests/integration/test_gallery_version_register.gd
+[0m* test_register_requires_plural_versions_and_complete_exact_cues_for_version_navigation
+* test_key_navigation_visits_every_row_but_right_enters_selected_version_only
+* test_up_down_clamp_and_republish_exact_copy_without_playback_or_writes
+* test_pointer_release_cancellation_double_activation_and_dpad_keep_inspection_write_free
+* test_drag_over_version_reaches_paper_and_cancels_pointer_activation
+* test_missing_cue_reprojection_repairs_removed_version_focus_to_selected_record
+* test_newest_witness_insertion_retains_focused_signature_and_newest_first_rows
+* test_projection_height_changes_preserve_focus_and_apply_only_needed_scroll_correction
+[1m8/8 passed.
+[0m[4m
+
+res://tests/integration/test_menu_gallery_host.gd
+[0m* test_entire_profile_reset_reopens_fresh_title_destinations
+* test_actual_entry_return_back_and_reopen_reuse_one_gallery
+* test_settings_capture_and_pending_commit_refuse_gallery_then_return_restores_settings_row
+* test_backup_confirmation_is_exclusive_and_one_back_only_cancels_it
+* test_visible_clear_restore_refreshes_and_hidden_publication_cannot_take_focus
+* test_native_dropdown_back_dismisses_only_modal_and_gallery_stays_refused
+* test_gallery_waits_for_settings_cleanup_and_login_cannot_race_transition
+[1m7/7 passed.
+[0m[4m
+
+res://tests/integration/test_dialogue_library_load.gd
+[0m* test_fresh_process_retains_discoveries_and_library_reset_is_durable
+[1m1/1 passed.
+[0m[4m
+
+res://tests/unit/test_gallery_replay_owner.gd
+[0m* test_gallery_exceptional_variants_are_full_and_pair_alone_reject_solo_fields
+* test_public_record_titles_preserve_chinese_characters
+* test_public_gallery_displays_archived_versions_without_a_replay_action
+* test_ending_versions_keep_first_witness_order_when_inspected
+* test_date_versions_preserve_owner_order_and_filter_chronology_by_exact_entry
+* test_gallery_refresh_retains_selected_identity_when_a_newest_version_is_added
+* test_public_gallery_includes_reached_date_stages_without_new_ending_discoveries
+[1m7/7 passed.
+[0m[4m
+
+res://tests/ui/temporary_gallery_library_render.gd
+[0m* test_rendered_gallery_keeps_unread_shape_fixed_and_browsing_read_only
+DIALOGUE_LIBRARY_RENDER_COMPLETED captures=9
+[1m1/1 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts              16
+Tests                85
+Passing Tests        85
+Asserts            4887
+Time              16.068s
+
+
+[32m---- All tests passed! ----
+[0m
