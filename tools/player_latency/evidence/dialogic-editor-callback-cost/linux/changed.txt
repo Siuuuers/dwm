@@ -1,0 +1,4 @@
+audio addons/dialogic/Modules/Audio/event_audio.gd
+call addons/dialogic/Modules/Call/event_call.gd
+settings addons/dialogic/Modules/Settings/event_setting.gd
+util addons/dialogic/Core/DialogicResourceUtil.gd
