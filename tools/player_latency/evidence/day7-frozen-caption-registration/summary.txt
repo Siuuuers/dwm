@@ -1,0 +1,14 @@
+linux Click to first drawn caption base/candidate/paired saving (ms) 357.137 377.679 -27.35 faster 2 / 8
+linux Load dispatch base/candidate/paired saving (ms) 55.717 49.858 4.349 faster 6 / 8
+linux Dispatch end to first drawn caption base/candidate/paired saving (ms) 295.168 329.361 -31.7 faster 2 / 8
+repeat Click to first drawn caption base/candidate/paired saving (ms) 372.2 370.514 -8.873 faster 2 / 8
+repeat Load dispatch base/candidate/paired saving (ms) 61.444 54.401 5.206 faster 6 / 8
+repeat Dispatch end to first drawn caption base/candidate/paired saving (ms) 310.827 312.985 -8.985 faster 3 / 8
+Linux both batches Click to first drawn caption base/candidate/paired saving (ms) 365.643 374.039 -14.039 faster 4 / 16
+Linux both batches Load dispatch base/candidate/paired saving (ms) 56.985 50.596 4.349 faster 12 / 16
+windows Click to first drawn caption base/candidate/paired saving (ms) 196.22 192.317 11.627 faster 10 / 12
+windows Load dispatch base/candidate/paired saving (ms) 59.489 51.736 6.201 faster 9 / 12
+windows Dispatch end to first drawn caption base/candidate/paired saving (ms) 138.23 138.363 1.788 faster 7 / 12
+Registry beat count, digest and manifest fingerprint 1666 553b491d116f1ec07c6db33193848d6c8208898623bebabc972358244b2d1147 96fe24d0434aaa90daf53e8e9bb46529321f04d81ab57e30369bd3ce8cb0f419
+Linux first session configuration after bundle selection base/candidate/paired saving (ms) 21.896 17.506 5.144 faster 5 / 6
+97 tests passed across 8 suites
