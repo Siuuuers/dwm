@@ -1,0 +1,18 @@
+--- a/scripts/narrative/FrozenPresentationContext.gd
++++ b/scripts/narrative/FrozenPresentationContext.gd
+@@ -207,10 +207,13 @@
+ 
+ static func _freeze(value: Variant) -> void:
+ 	if value is Dictionary:
+-		for key: Variant in value: _freeze(value[key])
++		for key: Variant in value:
++			var child: Variant = value[key]
++			if child is Dictionary or child is Array: _freeze(child)
+ 		value.make_read_only()
+ 	elif value is Array:
+-		for child: Variant in value: _freeze(child)
++		for child: Variant in value:
++			if child is Dictionary or child is Array: _freeze(child)
+ 		value.make_read_only()
+ 
+ static func _exact(value: Dictionary, expected: Array) -> bool:

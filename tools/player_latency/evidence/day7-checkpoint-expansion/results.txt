@@ -1,0 +1,11 @@
+Checkpoint expansion 47.112 ms
+Configure session 23.217 ms
+Build caption registry rows 4.774 ms
+Validate registry 11.46 ms
+Freeze and index beats 7.016 ms
+Restore player 19.841 ms
+Compile scene programme 18.895 ms
+Capture checkpoint view 0.017 ms
+Load to drawn caption base/candidate ms 322.136 327.704 median paired saving ms -24.456 faster pairs 3 / 6
+Checkpoint expansion base/candidate ms 40.76 38.532 median paired saving ms -0.936 faster pairs 3 / 6
+Load dispatch base/candidate ms 57.401 53.504 median paired saving ms 1.44 faster pairs 3 / 6

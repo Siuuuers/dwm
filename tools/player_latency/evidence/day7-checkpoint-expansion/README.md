@@ -1,0 +1,5 @@
+# Day 7 checkpoint expansion
+
+On Linux, four fresh processes traced the expansion of the English Day 7 manual save with caption drafts #745 and #746. The intervals are inclusive. The trace.py input solo.base is the original SoloReadingSession.gd. Pass the resulting solo.trace as that script alongside the adjacent day7-caption-layout-phase-trace/stage instrumentation, using the existing save.gd and run.sh with READ_AHEAD=base.
+
+Six additional paired trials used the same instrumented caption drafts and stage driver on each side. Only the candidate received candidate.patch. These trials omitted the extra SoloReadingSession timing markers. Each trial used an independent copy of the fixture, with a fresh engine process and alternating launch order. The runner checked the manual slot SHA-256 before and after restore. The analysis compares the resulting line ID, layer selection, accessibility status, artwork assignment and sampled image hash across all 16 processes. Reproduce the summaries with python3 analyze.py. Linux software-rendered results apply to this route and environment.
