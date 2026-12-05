@@ -1,0 +1,26 @@
+linux dual Early login to drawn drawer 2733.02 2649.92 108.92 1.031 5 6
+linux dual Early login to runtime ready 2685.01 2589.72 93.56 1.037 5 6
+linux dual Runtime ready to drawn drawer 52.84 55.02 -1.04 0.961 3 6
+linux dual Early login to drawn caption 3190.58 3115.11 178.94 1.024 4 6
+linux dual Load to drawn caption 407.08 433.06 1.65 0.94 3 6
+linux dual Load click to dispatch 54.53 53.41 -1.02 1.021 3 6
+linux dual Prepare save restore 2.59 2.43 0.02 1.065 3 6
+linux dual Commit save restore 51.36 50.28 -0.78 1.021 3 6
+linux dual Scene change to first draw 294.89 315.9 -2.45 0.933 3 6
+linux dual First scene draw to caption draw 44.02 42.21 1.8 1.043 4 6
+linux dual Engine start to drawn title 2751.35 2785.52 -16.02 0.988 3 6
+linux dual Engine start through restored caption 5904.97 5903.0 -6.78 1.0 3 6
+linux dual Auto click to drawn state 68.21 70.4 -0.81 0.969 3 6
+linux en Early login to drawn drawer 2923.63 2483.77 398.55 1.177 6 6
+linux en Early login to runtime ready 2857.19 2417.2 402.58 1.182 6 6
+linux en Runtime ready to drawn drawer 61.36 55.31 -3.1 1.109 3 6
+linux en Early login to drawn caption 3249.98 2785.66 413.89 1.167 5 6
+linux en Load to drawn caption 286.76 285.31 -1.89 1.005 2 6
+linux en Load click to dispatch 60.98 58.38 2.38 1.044 4 6
+linux en Prepare save restore 2.68 2.34 0.05 1.146 4 6
+linux en Commit save restore 57.74 55.12 2.39 1.048 4 6
+linux en Scene change to first draw 178.85 187.73 -13.58 0.953 1 6
+linux en First scene draw to caption draw 43.27 39.15 4.86 1.105 5 6
+linux en Engine start to drawn title 3103.96 2728.68 378.6 1.138 5 6
+linux en Engine start through restored caption 6341.96 5460.21 545.07 1.161 6 6
+linux en Auto click to drawn state 66.37 65.12 0.15 1.019 3 6

@@ -1,0 +1,217 @@
+mode,pair,metric,control_ms,candidate_ms,paired_saving_ms
+en,0,Auto click to drawn state,54.3525,54.3395,0.013
+en,0,Input dispatch,48.777,49.724,-0.947
+en,0,Dispatch end to drawn state,5.191,4.6425,0.5485
+en,0,First toggle to drawn state,61.064,62.475,-1.411
+en,0,Remaining seven to drawn state,54.109,53.151,0.958
+en,0,Load to drawn caption,194.067,178.36,15.707
+en,0,Engine start to drawn title,2725.743,2387.907,337.836
+en,0,Engine start through restored caption,4759.935,4295.262,464.673
+en,0,Scene change to first draw,92.56,94.55,-1.99
+en,0,Prepare save restore,10.604,12.222,-1.618
+en,0,Commit save restore,61.988,41.499,20.489
+en,0,Load click to dispatch,73.448,54.359,19.089
+en,0,Dispatch to scene change,3.684,3.594,0.09
+en,0,First scene draw to caption draw,24.424,25.907,-1.483
+en,0,Early login to drawn drawer,1822.443,1709.684,112.759
+en,0,Early login to runtime ready,1772.627,1662.445,110.182
+en,0,Runtime ready to drawn drawer,49.816,47.239,2.577
+en,0,Early login to drawn caption,2034.241,1907.407,126.834
+en,1,Auto click to drawn state,54.3725,54.1255,0.247
+en,1,Input dispatch,49.238,48.691,0.547
+en,1,Dispatch end to drawn state,5.043,5.1275,-0.0845
+en,1,First toggle to drawn state,55.387,54.557,0.83
+en,1,Remaining seven to drawn state,53.358,53.925,-0.567
+en,1,Load to drawn caption,208.581,208.989,-0.408
+en,1,Engine start to drawn title,2323.078,2343.893,-20.815
+en,1,Engine start through restored caption,4386.91,4280.769,106.141
+en,1,Scene change to first draw,110.365,100.6,9.765
+en,1,Prepare save restore,10.979,10.848,0.131
+en,1,Commit save restore,56.379,66.734,-10.355
+en,1,Load click to dispatch,67.967,78.242,-10.275
+en,1,Dispatch to scene change,4.674,4.926,-0.252
+en,1,First scene draw to caption draw,25.623,25.272,0.351
+en,1,Early login to drawn drawer,1831.629,1702.919,128.71
+en,1,Early login to runtime ready,1787.371,1658.781,128.59
+en,1,Runtime ready to drawn drawer,44.258,44.138,0.12
+en,1,Early login to drawn caption,2063.882,1936.928,126.954
+en,2,Auto click to drawn state,52.9615,53.6055,-0.644
+en,2,Input dispatch,47.977,48.3925,-0.4155
+en,2,Dispatch end to drawn state,4.8585,4.8515,0.007
+en,2,First toggle to drawn state,55.862,60.075,-4.213
+en,2,Remaining seven to drawn state,52.933,52.857,0.076
+en,2,Load to drawn caption,193.618,177.091,16.527
+en,2,Engine start to drawn title,2332.495,2335.322,-2.827
+en,2,Engine start through restored caption,4413.619,4193.701,219.918
+en,2,Scene change to first draw,108.956,96.541,12.415
+en,2,Prepare save restore,10.791,10.741,0.05
+en,2,Commit save restore,42.66,42.194,0.466
+en,2,Load click to dispatch,54.277,53.588,0.689
+en,2,Dispatch to scene change,3.534,3.488,0.046
+en,2,First scene draw to caption draw,26.901,23.523,3.378
+en,2,Early login to drawn drawer,1863.184,1659.083,204.101
+en,2,Early login to runtime ready,1818.352,1614.007,204.345
+en,2,Runtime ready to drawn drawer,44.832,45.076,-0.244
+en,2,Early login to drawn caption,2081.173,1858.43,222.743
+en,3,Auto click to drawn state,53.193,53.7035,-0.5105
+en,3,Input dispatch,48.5775,48.578,-0.0005
+en,3,Dispatch end to drawn state,4.7315,4.7945,-0.063
+en,3,First toggle to drawn state,52.08,61.352,-9.272
+en,3,Remaining seven to drawn state,53.23,53.262,-0.032
+en,3,Load to drawn caption,192.429,181.164,11.265
+en,3,Engine start to drawn title,2365.916,2327.607,38.309
+en,3,Engine start through restored caption,4413.705,4204.955,208.75
+en,3,Scene change to first draw,99.021,99.74,-0.719
+en,3,Prepare save restore,10.749,10.496,0.253
+en,3,Commit save restore,49.151,42.153,6.998
+en,3,Load click to dispatch,60.596,53.5,7.096
+en,3,Dispatch to scene change,3.662,3.57,0.092
+en,3,First scene draw to caption draw,29.211,24.423,4.788
+en,3,Early login to drawn drawer,1830.714,1676.18,154.534
+en,3,Early login to runtime ready,1785.469,1628.088,157.381
+en,3,Runtime ready to drawn drawer,45.245,48.092,-2.847
+en,3,Early login to drawn caption,2047.851,1877.42,170.431
+en,4,Auto click to drawn state,52.861,55.598,-2.737
+en,4,Input dispatch,47.934,49.8775,-1.9435
+en,4,Dispatch end to drawn state,4.98,4.894,0.086
+en,4,First toggle to drawn state,52.846,57.719,-4.873
+en,4,Remaining seven to drawn state,52.876,55.012,-2.136
+en,4,Load to drawn caption,192.304,176.665,15.639
+en,4,Engine start to drawn title,2351.687,2356.65,-4.963
+en,4,Engine start through restored caption,4385.376,4278.067,107.309
+en,4,Scene change to first draw,94.155,93.182,0.973
+en,4,Prepare save restore,10.635,10.594,0.041
+en,4,Commit save restore,48.091,41.489,6.602
+en,4,Load click to dispatch,59.369,52.669,6.7
+en,4,Dispatch to scene change,3.4,3.403,-0.003
+en,4,First scene draw to caption draw,35.43,27.46,7.97
+en,4,Early login to drawn drawer,1820.654,1719.755,100.899
+en,4,Early login to runtime ready,1775.679,1675.462,100.217
+en,4,Runtime ready to drawn drawer,44.975,44.293,0.682
+en,4,Early login to drawn caption,2033.74,1921.468,112.272
+en,5,Auto click to drawn state,53.542,52.584,0.958
+en,5,Input dispatch,49.2675,47.8525,1.415
+en,5,Dispatch end to drawn state,4.89,4.7795,0.1105
+en,5,First toggle to drawn state,52.644,54.875,-2.231
+en,5,Remaining seven to drawn state,53.791,52.534,1.257
+en,5,Load to drawn caption,192.456,208.538,-16.082
+en,5,Engine start to drawn title,2372.294,2363.458,8.836
+en,5,Engine start through restored caption,4421.066,4364.44,56.626
+en,5,Scene change to first draw,102.846,102.49,0.356
+en,5,Prepare save restore,10.545,12.037,-1.492
+en,5,Commit save restore,41.838,56.876,-15.038
+en,5,Load click to dispatch,52.981,69.53,-16.549
+en,5,Dispatch to scene change,3.467,4.927,-1.46
+en,5,First scene draw to caption draw,33.222,31.64,1.582
+en,5,Early login to drawn drawer,1836.312,1768.352,67.96
+en,5,Early login to runtime ready,1789.47,1723.815,65.655
+en,5,Runtime ready to drawn drawer,46.842,44.537,2.305
+en,5,Early login to drawn caption,2048.834,2001.031,47.803
+dual,0,Auto click to drawn state,53.8915,54.463,-0.5715
+dual,0,Input dispatch,48.415,48.6975,-0.2825
+dual,0,Dispatch end to drawn state,5.1875,5.3655,-0.178
+dual,0,First toggle to drawn state,54.306,53.743,0.563
+dual,0,Remaining seven to drawn state,53.597,54.847,-1.25
+dual,0,Load to drawn caption,208.029,208.092,-0.063
+dual,0,Engine start to drawn title,2334.918,2398.024,-63.106
+dual,0,Engine start through restored caption,4415.808,4301.484,114.324
+dual,0,Scene change to first draw,118.684,120.033,-1.349
+dual,0,Prepare save restore,10.832,10.946,-0.114
+dual,0,Commit save restore,47.172,42.588,4.584
+dual,0,Load click to dispatch,58.628,54.171,4.457
+dual,0,Dispatch to scene change,3.548,3.633,-0.085
+dual,0,First scene draw to caption draw,27.225,30.304,-3.079
+dual,0,Early login to drawn drawer,1852.644,1671.245,181.399
+dual,0,Early login to runtime ready,1804.033,1626.039,177.994
+dual,0,Runtime ready to drawn drawer,48.611,45.206,3.405
+dual,0,Early login to drawn caption,2080.947,1903.51,177.437
+dual,1,Auto click to drawn state,54.7565,53.923,0.8335
+dual,1,Input dispatch,48.8645,48.578,0.2865
+dual,1,Dispatch end to drawn state,5.4325,5.5985,-0.166
+dual,1,First toggle to drawn state,55.386,55.106,0.28
+dual,1,Remaining seven to drawn state,54.389,53.25,1.139
+dual,1,Load to drawn caption,210.646,208.52,2.126
+dual,1,Engine start to drawn title,2348.651,2343.595,5.056
+dual,1,Engine start through restored caption,4432.241,4297.525,134.716
+dual,1,Scene change to first draw,120.698,119.333,1.365
+dual,1,Prepare save restore,10.548,12.374,-1.826
+dual,1,Commit save restore,48.933,47.481,1.452
+dual,1,Load click to dispatch,60.125,60.488,-0.363
+dual,1,Dispatch to scene change,3.628,3.518,0.11
+dual,1,First scene draw to caption draw,26.246,25.228,1.018
+dual,1,Early login to drawn drawer,1850.414,1721.959,128.455
+dual,1,Early login to runtime ready,1805.333,1677.248,128.085
+dual,1,Runtime ready to drawn drawer,45.081,44.711,0.37
+dual,1,Early login to drawn caption,2083.642,1953.979,129.663
+dual,2,Auto click to drawn state,53.424,53.4165,0.0075
+dual,2,Input dispatch,48.3455,48.1585,0.187
+dual,2,Dispatch end to drawn state,5.246,5.258,-0.012
+dual,2,First toggle to drawn state,59.495,51.159,8.336
+dual,2,Remaining seven to drawn state,53.291,53.707,-0.416
+dual,2,Load to drawn caption,208.118,208.455,-0.337
+dual,2,Engine start to drawn title,2332.787,2345.684,-12.897
+dual,2,Engine start through restored caption,4381.739,4266.738,115.001
+dual,2,Scene change to first draw,121.007,119.081,1.926
+dual,2,Prepare save restore,11.977,10.898,1.079
+dual,2,Commit save restore,43.559,41.596,1.963
+dual,2,Load click to dispatch,56.175,53.141,3.034
+dual,2,Dispatch to scene change,3.601,3.668,-0.067
+dual,2,First scene draw to caption draw,27.387,32.615,-5.228
+dual,2,Early login to drawn drawer,1819.04,1692.0,127.04
+dual,2,Early login to runtime ready,1773.764,1644.682,129.082
+dual,2,Runtime ready to drawn drawer,45.276,47.318,-2.042
+dual,2,Early login to drawn caption,2049.006,1921.104,127.902
+dual,3,Auto click to drawn state,53.2195,54.2765,-1.057
+dual,3,Input dispatch,48.2415,48.5385,-0.297
+dual,3,Dispatch end to drawn state,5.041,5.3115,-0.2705
+dual,3,First toggle to drawn state,66.103,54.29,11.813
+dual,3,Remaining seven to drawn state,53.077,54.263,-1.186
+dual,3,Load to drawn caption,209.783,208.538,1.245
+dual,3,Engine start to drawn title,2394.037,2352.784,41.253
+dual,3,Engine start through restored caption,4428.302,4275.262,153.04
+dual,3,Scene change to first draw,122.99,120.072,2.918
+dual,3,Prepare save restore,11.599,12.279,-0.68
+dual,3,Commit save restore,46.226,47.222,-0.996
+dual,3,Load click to dispatch,58.457,60.138,-1.681
+dual,3,Dispatch to scene change,3.491,3.356,0.135
+dual,3,First scene draw to caption draw,24.896,25.023,-0.127
+dual,3,Early login to drawn drawer,1803.634,1690.146,113.488
+dual,3,Early login to runtime ready,1756.189,1645.747,110.442
+dual,3,Runtime ready to drawn drawer,47.445,44.399,3.046
+dual,3,Early login to drawn caption,2034.318,1922.53,111.788
+dual,4,Auto click to drawn state,54.9745,54.194,0.7805
+dual,4,Input dispatch,48.93,48.82,0.11
+dual,4,Dispatch end to drawn state,5.5745,5.274,0.3005
+dual,4,First toggle to drawn state,56.196,53.393,2.803
+dual,4,Remaining seven to drawn state,54.83,54.493,0.337
+dual,4,Load to drawn caption,208.191,208.055,0.136
+dual,4,Engine start to drawn title,2324.181,2328.931,-4.75
+dual,4,Engine start through restored caption,4356.976,4249.559,107.417
+dual,4,Scene change to first draw,121.473,118.252,3.221
+dual,4,Prepare save restore,10.842,10.765,0.077
+dual,4,Commit save restore,43.058,41.112,1.946
+dual,4,Load click to dispatch,54.543,52.555,1.988
+dual,4,Dispatch to scene change,3.521,3.492,0.029
+dual,4,First scene draw to caption draw,28.705,33.808,-5.103
+dual,4,Early login to drawn drawer,1801.246,1687.839,113.407
+dual,4,Early login to runtime ready,1756.319,1643.705,112.614
+dual,4,Runtime ready to drawn drawer,44.927,44.134,0.793
+dual,4,Early login to drawn caption,2032.847,1920.682,112.165
+dual,5,Auto click to drawn state,54.996,54.542,0.454
+dual,5,Input dispatch,48.841,48.294,0.547
+dual,5,Dispatch end to drawn state,5.681,5.2285,0.4525
+dual,5,First toggle to drawn state,56.299,56.253,0.046
+dual,5,Remaining seven to drawn state,54.985,53.967,1.018
+dual,5,Load to drawn caption,197.385,208.466,-11.081
+dual,5,Engine start to drawn title,2348.945,2337.153,11.792
+dual,5,Engine start through restored caption,4355.276,4273.382,81.894
+dual,5,Scene change to first draw,116.751,117.951,-1.2
+dual,5,Prepare save restore,11.899,12.011,-0.112
+dual,5,Commit save restore,40.981,41.904,-0.923
+dual,5,Load click to dispatch,53.506,54.505,-0.999
+dual,5,Dispatch to scene change,3.393,3.471,-0.078
+dual,5,First scene draw to caption draw,23.783,32.594,-8.811
+dual,5,Early login to drawn drawer,1785.664,1707.126,78.538
+dual,5,Early login to runtime ready,1740.933,1659.177,81.756
+dual,5,Runtime ready to drawn drawer,44.731,47.949,-3.218
+dual,5,Early login to drawn caption,2006.38,1936.285,70.095

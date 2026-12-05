@@ -1,0 +1,81 @@
+pair,variant,metric,ms
+0,base,Restore script requests,117.849
+0,base,Grouped desktop script request,0.0
+0,base,DialogicBridge.gd,720.953
+0,base,GameState.gd,612.77
+0,base,SceneRouter.gd,491.937
+0,base,Other active requests,1189.029
+0,base,No active request,48.556
+0,base,Longest observed interval,212.981
+0,base,p95 observed interval,19.938
+0,base,Login to runtime ready,3181.094
+0,three,Restore script requests,65.739
+0,three,Grouped desktop script request,268.988
+0,three,DialogicBridge.gd,651.352
+0,three,GameState.gd,417.214
+0,three,SceneRouter.gd,386.296
+0,three,Other active requests,773.217
+0,three,No active request,51.004
+0,three,Longest observed interval,204.167
+0,three,p95 observed interval,25.403
+0,three,Login to runtime ready,2613.81
+1,base,Restore script requests,129.675
+1,base,Grouped desktop script request,0.0
+1,base,DialogicBridge.gd,636.099
+1,base,GameState.gd,493.759
+1,base,SceneRouter.gd,430.76
+1,base,Other active requests,915.325
+1,base,No active request,42.727
+1,base,Longest observed interval,227.821
+1,base,p95 observed interval,17.847
+1,base,Login to runtime ready,2648.345
+1,three,Restore script requests,29.47
+1,three,Grouped desktop script request,248.253
+1,three,DialogicBridge.gd,595.876
+1,three,GameState.gd,343.35
+1,three,SceneRouter.gd,403.529
+1,three,Other active requests,607.611
+1,three,No active request,38.568
+1,three,Longest observed interval,184.927
+1,three,p95 observed interval,20.141
+1,three,Login to runtime ready,2266.657
+2,base,Restore script requests,132.928
+2,base,Grouped desktop script request,0.0
+2,base,DialogicBridge.gd,652.587
+2,base,GameState.gd,316.408
+2,base,SceneRouter.gd,376.599
+2,base,Other active requests,918.535
+2,base,No active request,34.825
+2,base,Longest observed interval,196.541
+2,base,p95 observed interval,18.686
+2,base,Login to runtime ready,2431.882
+2,three,Restore script requests,46.327
+2,three,Grouped desktop script request,229.74
+2,three,DialogicBridge.gd,572.311
+2,three,GameState.gd,378.081
+2,three,SceneRouter.gd,383.809
+2,three,Other active requests,591.311
+2,three,No active request,31.901
+2,three,Longest observed interval,174.003
+2,three,p95 observed interval,16.194
+2,three,Login to runtime ready,2233.48
+3,base,Restore script requests,115.882
+3,base,Grouped desktop script request,0.0
+3,base,DialogicBridge.gd,581.495
+3,base,GameState.gd,345.827
+3,base,SceneRouter.gd,332.967
+3,base,Other active requests,874.763
+3,base,No active request,38.141
+3,base,Longest observed interval,184.821
+3,base,p95 observed interval,18.842
+3,base,Login to runtime ready,2289.075
+3,three,Restore script requests,51.163
+3,three,Grouped desktop script request,247.655
+3,three,DialogicBridge.gd,644.371
+3,three,GameState.gd,285.562
+3,three,SceneRouter.gd,420.729
+3,three,Other active requests,618.347
+3,three,No active request,35.921
+3,three,Longest observed interval,159.838
+3,three,p95 observed interval,19.14
+3,three,Login to runtime ready,2303.748

@@ -1,0 +1,69 @@
+windows dual Early login to drawn drawer 1811.34 1691.07 120.26 1.071 6 6
+windows dual Early login to runtime ready 1765.04 1645.21 120.35 1.073 6 6
+windows dual Runtime ready to drawn drawer 45.18 44.96 0.58 1.005 4 6
+windows dual Early login to drawn caption 2041.66 1921.82 120.03 1.062 6 6
+windows dual Load to drawn caption 208.15 208.46 0.04 0.999 3 6
+windows dual Load click to dispatch 57.32 54.34 0.81 1.055 3 6
+windows dual Prepare save restore 11.22 11.48 -0.11 0.978 2 6
+windows dual Commit save restore 44.89 42.25 1.7 1.063 4 6
+windows dual Scene change to first draw 120.85 119.21 1.65 1.014 4 6
+windows dual First scene draw to caption draw 26.74 31.45 -4.09 0.85 1 6
+windows dual Engine start to drawn title 2341.78 2344.64 0.15 0.999 3 6
+windows dual Engine start through restored caption 4398.77 4274.32 114.66 1.029 6 6
+windows dual Auto click to drawn state 54.32 54.24 0.23 1.002 4 6
+windows en Early login to drawn drawer 1831.17 1706.3 120.73 1.073 6 6
+windows en Early login to runtime ready 1786.42 1660.61 119.39 1.076 6 6
+windows en Runtime ready to drawn drawer 45.11 44.81 0.4 1.007 4 6
+windows en Early login to drawn caption 2048.34 1914.44 126.89 1.07 6 6
+windows en Load to drawn caption 193.04 179.76 13.45 1.074 4 6
+windows en Load click to dispatch 59.98 53.97 3.69 1.111 4 6
+windows en Prepare save restore 10.69 10.79 0.05 0.991 4 6
+windows en Commit save restore 48.62 42.17 3.53 1.153 4 6
+windows en Scene change to first draw 100.93 98.14 0.66 1.028 4 6
+windows en First scene draw to caption draw 28.06 25.59 2.48 1.096 5 6
+windows en Engine start to drawn title 2358.8 2350.27 3.0 1.004 3 6
+windows en Engine start through restored caption 4413.66 4279.42 158.03 1.031 6 6
+windows en Auto click to drawn state 53.37 53.91 -0.25 0.99 3 6
+linux dual Early login to drawn drawer 2733.02 2649.92 108.92 1.031 5 6
+linux dual Early login to runtime ready 2685.01 2589.72 93.56 1.037 5 6
+linux dual Runtime ready to drawn drawer 52.84 55.02 -1.04 0.961 3 6
+linux dual Early login to drawn caption 3190.58 3115.11 178.94 1.024 4 6
+linux dual Load to drawn caption 407.08 433.06 1.65 0.94 3 6
+linux dual Load click to dispatch 54.53 53.41 -1.02 1.021 3 6
+linux dual Prepare save restore 2.59 2.43 0.02 1.065 3 6
+linux dual Commit save restore 51.36 50.28 -0.78 1.021 3 6
+linux dual Scene change to first draw 294.89 315.9 -2.45 0.933 3 6
+linux dual First scene draw to caption draw 44.02 42.21 1.8 1.043 4 6
+linux dual Engine start to drawn title 2751.35 2785.52 -16.02 0.988 3 6
+linux dual Engine start through restored caption 5904.97 5903.0 -6.78 1.0 3 6
+linux dual Auto click to drawn state 68.21 70.4 -0.81 0.969 3 6
+linux en Early login to drawn drawer 2923.63 2483.77 398.55 1.177 6 6
+linux en Early login to runtime ready 2857.19 2417.2 402.58 1.182 6 6
+linux en Runtime ready to drawn drawer 61.36 55.31 -3.1 1.109 3 6
+linux en Early login to drawn caption 3249.98 2785.66 413.89 1.167 5 6
+linux en Load to drawn caption 286.76 285.31 -1.89 1.005 2 6
+linux en Load click to dispatch 60.98 58.38 2.38 1.044 4 6
+linux en Prepare save restore 2.68 2.34 0.05 1.146 4 6
+linux en Commit save restore 57.74 55.12 2.39 1.048 4 6
+linux en Scene change to first draw 178.85 187.73 -13.58 0.953 1 6
+linux en First scene draw to caption draw 43.27 39.15 4.86 1.105 5 6
+linux en Engine start to drawn title 3103.96 2728.68 378.6 1.138 5 6
+linux en Engine start through restored caption 6341.96 5460.21 545.07 1.161 6 6
+linux en Auto click to drawn state 66.37 65.12 0.15 1.019 3 6
+Restore script requests 123.76 48.74
+Grouped desktop script request 0.0 247.95
+DialogicBridge.gd 644.34 620.12
+GameState.gd 419.79 360.72
+SceneRouter.gd 403.68 394.91
+Other active requests 916.93 612.98
+No active request 40.43 37.24
+Longest observed interval 204.76 179.46
+p95 observed interval 18.76 19.64
+Login to runtime ready 2540.11 2285.2
+test_application_bootstrap 2 12
+test_cold_run_rollback 3 45
+test_desktop_bootstrap_wiring 5 107
+test_reading_restore_admission 22 293
+test_restore_participants 8 30
+test_run_restore_isolation 1 21
+Combined candidate: 41 tests and 508 assertions passed
