@@ -1,0 +1,42 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-auto-decoding-fsFG/regression/profile-IASm/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_profile_file.gd
+[0m* test_legacy_reads_keep_the_original_document_and_empty_writes_stay_small
+* test_exact_witnesses_round_trip_in_canonical_order_independent_of_content_registry
+* test_standard_witness_reload_matches_canonical_ids_for_ascii_and_unusual_lines
+* test_invalid_logical_key_is_never_replaced_by_derived_identity
+* test_visited_only_and_custom_only_lines_preserve_order_and_exact_evidence
+* test_damaged_checksum_missing_visits_and_repeated_extra_variants_fail
+* test_previous_compact_file_requires_the_original_rows_order_and_checksum
+* test_grouped_visits_round_trip_in_order_with_literal_and_historical_ids
+* test_next_write_reads_previous_formats_and_keeps_backups_restorable
+[1m9/9 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 9
+Passing Tests         9
+Asserts              64
+Time              0.589s
+
+
+[32m---- All tests passed! ----
+[0m

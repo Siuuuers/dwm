@@ -1,0 +1,46 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":297,"locator":"autosave","ok":true,"revision_read_us":269,"scope":"backup_inspection","unphased_us":28}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":139,"locator":"quick","ok":true,"revision_read_us":122,"scope":"backup_inspection","unphased_us":17}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":4665,"locator":"","ok":true,"scope":"document_parse","unphased_us":4665}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":5096,"locator":"slot:1","ok":true,"parse_us":4739,"revision_read_us":283,"scope":"backup_inspection","unphased_us":74}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":131,"locator":"slot:2","ok":true,"revision_read_us":116,"scope":"backup_inspection","unphased_us":15}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":223,"locator":"slot:3","ok":true,"revision_read_us":209,"scope":"backup_inspection","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":160,"locator":"slot:4","ok":true,"revision_read_us":146,"scope":"backup_inspection","unphased_us":14}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":109,"locator":"slot:5","ok":true,"revision_read_us":98,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":116,"locator":"slot:6","ok":true,"revision_read_us":105,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":108,"locator":"slot:7","ok":true,"revision_read_us":97,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":64,"locator":"","ok":true,"scope":"document_parse","unphased_us":64}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":485,"locator":"slot:1","ok":true,"parse_us":192,"revision_read_us":238,"scope":"backup_inspection","unphased_us":55}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":11,"locator":"","ok":true,"scope":"document_parse","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1001,"locator":"slot_1.json","ok":true,"participant_prepare_us":995,"scope":"restore_prepare","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":2502,"inspection_us":587,"locator":"slot:1","ok":true,"restore_prepare_us":1888,"scope":"backup_prepare","unphased_us":27}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":51812,"locator":"slot_1.json","ok":false,"restore_commit_us":51591,"revision_read_us":172,"scope":"backup_commit","unphased_us":49}
+RESTORE ["line.Day7.untouched.impulse.004",296286,""]
+JOURNEY [4987951,4998057,5056856,5353197,111248129]
+TIMELINE [["load.click",5,235],["load.dispatched",54898,235],["frame.begin",55491,236],["scene.changed",60115,236],["frame.drawn",263824,236],["frame.begin",277427,237],["caption.admitted",277952,237],["frame.drawn",296275,237],["caption.drawn",296339,237]]
+SPEECH_STATUS ["Read Aloud encountered a problem.","en","Read Aloud encountered a problem.",0]
+LAYOUT ["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",["res://scenes/ui/witnessed/WitnessedArtLayer.tscn","res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn"],"line.Day7.untouched.impulse.004","RichTextLabel"]
+CAPTION ["en","662389c739d6f6af2349dcf9f39bf1119279b9f6b66f5d49bc328f8302003947",false,""]
+AUTO_CLICK [0,true,true,"line.Day7.untouched.impulse.004","Auto · On",37763,58084]
+AUTO_SPANS [0,[["motion",260],["press",580],["_check_candidate",2185],["_validate_preference_groups",2214],["prepare_preferences",2266],["_guard",5],["_check_candidate",1565],["encode",3999],["stringify",1747],["strict_parse",2646],["compact_decode",10147],["admission",1761],["_profile_text_validator",17231],["atomic_write",18443],["_persist_candidate",24230],["_build_publication",188],["_publish",6716],["_commit_profile_candidate",33432],["_with_profile_snapshot",5],["set_preference",35768],["release",36878]]]
+AUTO_CLICK [1,false,false,"line.Day7.untouched.impulse.004","Auto · Off",45291,66897]
+AUTO_SPANS [1,[["motion",235],["press",597],["_check_candidate",2161],["_validate_preference_groups",2192],["prepare_preferences",2245],["_guard",4],["_check_candidate",1606],["encode",4491],["stringify",1793],["strict_parse",2500],["compact_decode",8475],["admission",1983],["_profile_text_validator",17099],["atomic_write",18883],["_persist_candidate",25219],["_build_publication",194],["_publish",12948],["_commit_profile_candidate",40800],["_with_profile_snapshot",10],["set_preference",43208],["release",44426]]]
+AUTO_CLICK [2,true,true,"line.Day7.untouched.impulse.004","Auto · On",40749,63601]
+AUTO_SPANS [2,[["motion",254],["press",728],["_check_candidate",2487],["_validate_preference_groups",2524],["prepare_preferences",2578],["_guard",6],["_check_candidate",1863],["encode",4278],["stringify",2369],["strict_parse",2901],["compact_decode",8960],["admission",1563],["_profile_text_validator",17236],["atomic_write",18334],["_persist_candidate",25020],["_build_publication",166],["_publish",7315],["_commit_profile_candidate",35256],["_with_profile_snapshot",5],["set_preference",37897],["release",39725]]]
+AUTO_CLICK [3,false,false,"line.Day7.untouched.impulse.004","Auto · Off",41304,63939]
+AUTO_SPANS [3,[["motion",216],["press",515],["_check_candidate",2400],["_validate_preference_groups",2432],["prepare_preferences",2482],["_guard",5],["_check_candidate",2110],["encode",4649],["stringify",2344],["strict_parse",3087],["compact_decode",8900],["admission",2001],["_profile_text_validator",18637],["atomic_write",19776],["_persist_candidate",26810],["_build_publication",205],["_publish",6424],["_commit_profile_candidate",36444],["_with_profile_snapshot",6],["set_preference",38988],["release",40540]]]
+AUTO_CLICK [4,true,true,"line.Day7.untouched.impulse.004","Auto · On",46326,66577]
+AUTO_SPANS [4,[["motion",258],["press",637],["_check_candidate",2306],["_validate_preference_groups",2339],["prepare_preferences",2392],["_guard",5],["_check_candidate",2158],["encode",4539],["stringify",2078],["strict_parse",2936],["compact_decode",10790],["admission",2080],["_profile_text_validator",20979],["atomic_write",22336],["_persist_candidate",28991],["_build_publication",310],["_publish",8731],["_commit_profile_candidate",41188],["_with_profile_snapshot",6],["set_preference",43617],["release",45392]]]
+AUTO_CLICK [5,false,false,"line.Day7.untouched.impulse.004","Auto · Off",41446,57090]
+AUTO_SPANS [5,[["motion",245],["press",709],["_check_candidate",2704],["_validate_preference_groups",2742],["prepare_preferences",2797],["_guard",5],["_check_candidate",1815],["encode",4237],["stringify",1670],["strict_parse",2438],["compact_decode",8741],["admission",1631],["_profile_text_validator",17777],["atomic_write",19068],["_persist_candidate",25010],["_build_publication",318],["_publish",8036],["_commit_profile_candidate",36143],["_with_profile_snapshot",6],["set_preference",38976],["release",40451]]]
+AUTO_CLICK [6,true,true,"line.Day7.untouched.impulse.004","Auto · On",37807,53491]
+AUTO_SPANS [6,[["motion",231],["press",541],["_check_candidate",2241],["_validate_preference_groups",2271],["prepare_preferences",2320],["_guard",5],["_check_candidate",1548],["encode",4545],["stringify",1822],["strict_parse",2719],["compact_decode",8758],["admission",1452],["_profile_text_validator",16975],["atomic_write",18027],["_persist_candidate",24429],["_build_publication",155],["_publish",6060],["_commit_profile_candidate",32895],["_with_profile_snapshot",5],["set_preference",35249],["release",37001]]]
+AUTO_CLICK [7,false,false,"line.Day7.untouched.impulse.004","Auto · Off",39966,56547]
+AUTO_SPANS [7,[["motion",236],["press",520],["_check_candidate",2485],["_validate_preference_groups",2521],["prepare_preferences",2569],["_guard",5],["_check_candidate",1825],["encode",4449],["stringify",2210],["strict_parse",2720],["compact_decode",8624],["admission",1663],["_profile_text_validator",16758],["atomic_write",17999],["_persist_candidate",24697],["_build_publication",164],["_publish",7580],["_commit_profile_candidate",34983],["_with_profile_snapshot",7],["set_preference",37588],["release",39172]]]
+ROUTE_DONE
+Verified original manual slot bytes

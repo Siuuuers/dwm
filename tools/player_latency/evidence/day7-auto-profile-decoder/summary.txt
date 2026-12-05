@@ -1,0 +1,82 @@
+Production Linux en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 93.636 65.174 27.273 1.437 6
+Input dispatch 71.322 44.635 26.687 1.598 6
+Dispatch end to drawn state 21.546 20.327 1.219 1.06 4
+First toggle to drawn state 100.341 67.275 31.848 1.492 6
+Remaining seven to drawn state 94.249 65.731 25.088 1.434 6
+Load to drawn caption 290.608 283.846 14.255 1.024 4
+Engine start to drawn title 5758.171 5251.936 515.095 1.096 5
+Engine start through restored caption 6163.343 5607.329 539.606 1.099 5
+Production Linux dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 95.891 67.074 25.686 1.43 6
+Input dispatch 74.585 44.489 27.727 1.676 6
+Dispatch end to drawn state 19.218 22.23 -2.79 0.865 2
+First toggle to drawn state 111.053 79.398 29.639 1.399 5
+Remaining seven to drawn state 91.786 67.049 24.201 1.369 6
+Load to drawn caption 504.338 524.319 -22.774 0.962 2
+Engine start to drawn title 5400.926 5347.549 85.852 1.01 4
+Engine start through restored caption 5987.345 5899.739 47.897 1.015 3
+Production Windows en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 82.117 55.21 26.453 1.487 6
+Input dispatch 77.399 50.457 26.479 1.534 6
+Dispatch end to drawn state 4.546 4.529 0.183 1.004 4
+First toggle to drawn state 86.888 58.261 28.639 1.491 6
+Remaining seven to drawn state 81.621 55.252 26.326 1.477 6
+Load to drawn caption 194.07 198.765 -1.544 0.976 3
+Engine start to drawn title 4381.712 4426.917 -0.001 0.99 3
+Engine start through restored caption 4646.623 4692.191 -7.603 0.99 3
+Production Windows dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 6
+Auto click to drawn state 81.791 56.122 25.06 1.457 6
+Input dispatch 76.871 50.453 26.043 1.524 6
+Dispatch end to drawn state 4.87 5.084 -0.307 0.958 2
+First toggle to drawn state 82.668 56.846 24.712 1.454 6
+Remaining seven to drawn state 81.551 55.692 25.535 1.464 6
+Load to drawn caption 294.401 296.522 -1.262 0.993 3
+Engine start to drawn title 4398.775 4403.242 -0.522 0.999 3
+Engine start through restored caption 4758.976 4760.99 -1.045 1.0 3
+Traced Linux en control/candidate ms, paired saving ms, ratio of medians, faster pairs / 2
+Auto click to drawn state 104.865 73.232 31.634 1.432 2
+Input dispatch 77.072 50.297 26.774 1.532 2
+Dispatch end to drawn state 23.724 23.729 -0.005 1.0 1
+First toggle to drawn state 105.401 61.716 43.685 1.708 2
+Remaining seven to drawn state 104.696 75.199 29.497 1.392 2
+Load to drawn caption 293.876 309.072 -15.195 0.951 1
+Engine start to drawn title 5985.855 5425.21 560.644 1.103 2
+Engine start through restored caption 6350.088 5797.767 552.321 1.095 2
+press 0.758 0.77 -0.012 0.984 1
+motion 0.308 0.293 0.015 1.053 1
+release 75.966 49.044 26.922 1.549 2
+set_preference 74.427 47.063 27.363 1.581 2
+_check_candidate 4.771 5.157 -0.386 0.925 1
+Both schema checks, first toggle 5.383 3.732 1.651 1.442 2
+Both schema checks, subsequent toggles 4.779 5.271 -0.492 0.907 1
+atomic_write 52.25 23.176 29.074 2.255 2
+_profile_text_validator 50.995 21.687 29.308 2.351 2
+strict_parse 3.261 3.49 -0.23 0.934 1
+compact_decode 38.522 11.356 27.166 3.392 2
+admission 2.142 1.971 0.17 1.086 1
+_publish 7.543 7.873 -0.33 0.958 0
+Traced Linux dual control/candidate ms, paired saving ms, ratio of medians, faster pairs / 2
+Auto click to drawn state 112.105 63.446 48.66 1.767 2
+Input dispatch 87.057 42.665 44.392 2.04 2
+Dispatch end to drawn state 23.472 19.757 3.715 1.188 2
+First toggle to drawn state 113.908 80.839 33.069 1.409 2
+Remaining seven to drawn state 111.331 61.06 50.27 1.823 2
+Load to drawn caption 512.91 506.873 6.037 1.012 1
+Engine start to drawn title 5653.063 5379.852 273.211 1.051 2
+Engine start through restored caption 6231.345 5947.764 283.58 1.048 2
+press 0.707 0.617 0.09 1.146 2
+motion 0.326 0.286 0.04 1.138 2
+release 84.71 41.581 43.13 2.037 2
+set_preference 82.839 39.919 42.92 2.075 2
+_check_candidate 4.897 4.7 0.197 1.042 2
+Both schema checks, first toggle 4.745 5.33 -0.584 0.89 1
+Both schema checks, subsequent toggles 5.048 4.652 0.396 1.085 2
+atomic_write 55.902 20.077 35.825 2.784 2
+_profile_text_validator 54.09 18.769 35.321 2.882 2
+strict_parse 3.208 2.89 0.318 1.11 2
+compact_decode 43.737 9.683 34.054 4.517 2
+admission 2.081 1.799 0.282 1.157 2
+_publish 8.592 7.627 0.965 1.127 2
+base 70 tests across 6 suites
+three 70 tests across 6 suites

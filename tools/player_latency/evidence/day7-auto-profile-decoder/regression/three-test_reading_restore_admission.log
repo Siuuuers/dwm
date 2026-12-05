@@ -1,0 +1,55 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-auto-decoding-fsFG/regression/profile-LPNX/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_reading_restore_admission.gd
+[0m* test_all_history_frames_bind_independently_to_saved_canonical_facts
+* test_session_and_each_phase_identity_belong_to_the_saved_physical_command
+* test_board_boundary_retains_only_reached_frames_without_starting_future_prose
+* test_causal_entry_order_and_unknown_history_owners_refuse
+* test_reading_discriminator_cannot_downgrade_to_legacy_empty_playhead
+* test_invalid_version_or_containers_stay_fail_closed_even_with_stale_content
+* test_capture_boundary_refuses_stripped_or_expanded_semantic_envelopes
+* test_prepare_checks_complete_catalogue_before_staging_and_finalization_is_one_shot
+* test_catalogue_refusal_and_rollback_cannot_leave_a_future_resume
+* test_active_playback_refusal_does_not_install_a_staged_helper
+* test_next_source_and_destination_validate_and_restore_their_exact_own_frontiers
+* test_next_checkpoint_rejects_changed_operation_and_sequence_without_staging
+* test_next_plan_refuses_duplicate_source_and_foreign_entry_suffix
+* test_next_completion_record_survives_exact_physical_board_boundary
+* test_hospital_v3_prepares_exact_saved_frames_without_starting_or_changing_sources
+* test_hospital_single_frame_forgery_cannot_rewrite_current_and_history_authority_together
+* test_hospital_membership_checks_earlier_and_current_captions_and_exact_tail
+* test_hospital_versions_family_and_operation_are_closed_without_solo_downgrade
+* test_hospital_line_requires_active_retained_schedule_and_real_sylvia_sources
+* test_hospital_saved_authority_refuses_other_cause_but_admits_coherent_ordinary_recovery
+* test_hospital_internal_completed_anchor_survives_lawful_following_day_capture
+* test_hospital_completed_anchor_requires_exact_committed_physical_receipt
+[1m22/22 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                22
+Passing Tests        22
+Asserts             293
+Time              0.941s
+
+
+[32m---- All tests passed! ----
+[0m

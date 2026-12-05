@@ -1,0 +1,2 @@
+
+Adding draft #696 to the five-draft control improved median Day 7 Auto response in every production pair. English and dual-caption speedups were 1.44× and 1.43× on Linux and 1.49× and 1.46× on Windows. Save restore remains open. Median Load to drawn caption improved by 6.8 ms in Linux English and slowed by 20.0 ms in Linux dual, 4.7 ms in Windows English and 2.1 ms in Windows dual. These results support the decoder for Auto and leave a consistent restore improvement unproven.

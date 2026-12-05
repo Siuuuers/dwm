@@ -1,0 +1,1 @@
+{"files":[{"path":"scripts/profile/ProfileFile.gd","additions":8,"deletions":3},{"path":"tests/unit/test_profile_file.gd","additions":15,"deletions":0}],"headRefOid":"5d71c4a69dae3396c9676f51afdb2ec86a878247","isDraft":true,"number":696,"state":"OPEN","title":"Reduce profile reload time for standard caption witnesses"}
