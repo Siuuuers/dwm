@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+LOAD_US 196503
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":true,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+LOAD_AND_PANEL_US 422973
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":120069,"draw":150699,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":0}
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":25896,"draw":33892,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":1}
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":25590,"draw":33020,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[],"surface":"challenge","trial":2}
+OUTCOME ["line.Day7.untouched.impulse.004","662389c739d6f6af2349dcf9f39bf1119279b9f6b66f5d49bc328f8302003947",true]
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
+Verified original manual slot bytes
