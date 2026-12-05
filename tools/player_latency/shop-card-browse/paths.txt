@@ -1,0 +1,5 @@
+rail scripts/ui/witnessed/WitnessedTransportRail.gd
+caption scripts/ui/witnessed/WitnessedCaptionLayer.gd
+style addons/dialogic/Modules/Style/subsystem_styles.gd
+bridge autoload/DialogicBridge.gd
+art scripts/ui/witnessed/WitnessedArtLayer.gd
