@@ -1,0 +1,26 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+RUNTIME_AT_CLICK false
+READY_US 2303131
+GAPS [5039,11167,15841,16096,16006,15901,15961,16037,16041,16000,15942,15954,16011,16051,16007,15950,15988,16035,15907,16124,15941,16027,15984,15959,16052,15959,16054,15930,16045,15957,16018,15995,15969,16068,31518,1230,15255,16019,15983,15996,16005,16005,15941,15963,16048,16050,15968,16049,15967,16000,16031,15977,16000,15990,15959,16037,16001,15998,15991,15980,16065,15890,16049,16041,16028,16069,15895,16049,15843,16155,15904,15983,15999,16056,15972,15950,16031,16585,15978,16011,16130,15939,15986,16005,15977,16173,15838,16040,15649,16187,16048,113729,13900,16098,47557,16386,16138,241797,25460]
+PHASES [2303131,4035563,4234698,[[2303146,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2308168,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2351271,"runtime|res://autoload/DialogicBridge.gd|0|false"],[2751137,"runtime|res://autoload/GameState.gd|0|false"],[2991060,"runtime|res://autoload/EffectResolver.gd|0|false"],[3007107,"runtime|res://autoload/SceneRouter.gd|0|false"],[3295110,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[3311151,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[3327178,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[3407190,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[3455075,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[3471131,"runtime|res://scripts/application/restore/RestoreParticipantScripts.gd|0|false"],[3519082,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[3551647,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[3567658,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[3583788,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[3647695,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[3663868,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[3695746,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[3711396,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[3727581,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[3743629,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[3857360,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[3871259,"wiring|res://scenes/menu/Setting.tscn|5|false"],[3887358,"wiring||5|false"],[3934915,"idle||5|true"],[3951301,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 1931567
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",82076,113469]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",182870,196751]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1561,18163]
+TIMING ["shop",114500,125826]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1660,32315]
+TIMING ["minesweeper",110339,123848]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",8083,17912]
+TIMING ["close",24722,29404]
+TIMING ["reopen",22153,26678]
+TIMING ["close_again",24073,28528]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]

@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+RUNTIME_AT_CLICK false
+READY_US 2382503
+GAPS [4938,11252,15938,16080,16058,15815,16006,15987,16063,16021,15969,15946,16574,15986,16041,15935,16046,15972,15683,15952,16034,16016,16080,15964,15957,15973,16089,15902,15982,15946,16024,16034,16053,15951,15985,16047,30507,1340,16115,16092,15930,16039,15977,15972,15946,15972,16077,16021,15964,16070,15949,16005,15999,15993,16014,15981,15993,15953,16079,16001,15640,16023,15982,16061,15845,16088,16020,15982,15967,16033,15973,15929,16041,16087,15927,15948,15998,16009,15976,31573,1055,15482,15975,16235,16012,16016,15976,15983,15996,16087,16008,15979,15996,15954,16118,15922,16025,16011,15957,16018,113523,14403,16101,47649,16279,16144,253773,24124]
+PHASES [2382503,4268626,4468694,[[2382518,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2387439,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2430708,"runtime|res://autoload/DialogicBridge.gd|0|false"],[2862729,"runtime|res://autoload/GameState.gd|0|false"],[3102690,"runtime|res://autoload/EffectResolver.gd|0|false"],[3118766,"runtime|res://autoload/SceneRouter.gd|0|false"],[3422427,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[3438447,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[3454429,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[3534373,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[3582335,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[3598333,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[3614341,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[3630317,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[3661891,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[3662946,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[3694403,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[3710638,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[3726649,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[3742666,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[3774625,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[3790621,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[3806708,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[3870644,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[3886762,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[3918709,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[3934721,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[3950676,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[3966696,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[4080219,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[4094622,"wiring|res://scenes/menu/Setting.tscn|5|false"],[4110722,"wiring||5|false"],[4158372,"idle||5|true"],[4174651,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 2086191
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",81140,114850]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",178278,190971]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1599,21754]
+TIMING ["shop",110892,122224]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1653,19447]
+TIMING ["minesweeper",108945,122929]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",8190,18783]
+TIMING ["close",24497,29419]
+TIMING ["reopen",21800,26598]
+TIMING ["close_again",24045,28248]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)

@@ -1,0 +1,27 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2282962
+GAPS [1583,8669,8378,8595,8468,8453,7993,12217,10020,9772,8606,8355,7843,7808,8050,8373,8243,10836,13182,8632,8402,8465,8388,8808,8440,8700,9267,10484,20536,8592,8443,8518,8570,8321,7998,7969,8041,9603,8796,15439,8610,8647,9480,8975,8723,8441,8660,10791,8782,19137,9399,14463,9057,7427,8028,7378,10636,7143,8032,7927,10761,11702,7436,7464,7293,7356,7897,8424,8287,7545,6882,7057,11467,7113,6765,7048,7626,6761,6676,7041,6931,6870,6563,6936,6598,17113,7954,7883,7878,8217,8128,7976,9157,17628,17636,8009,7918,8254,7588,7181,7438,7069,6765,6762,7037,7421,6629,6643,12827,6764,6906,11612,7631,11587,7676,8186,7649,8112,7883,14758,9971,8705,17388,10916,10137,9493,11864,14261,13996,13316,14361,9296,8622,18637,11138,8699,9263,8495,11940,9178,8429,8059,9290,9179,9327,9078,13048,9686,9525,12382,9279,9753,9765,8835,8832,8782,6987,16033,9531,8901,7786,7961,7530,7835,8125,7842,6915,7048,7770,12963,8467,6901,7147,9058,8421,8996,8470,9397,8646,9949,10031,10392,9000,8830,8516,10204,8349,7620,14979,7781,7572,8329,7439,8134,11771,9715,9922,201985,10160,9665,49160,21251,8842,287170,20369]
+PHASES [2282962,4487934,4705718,[[2282976,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2284543,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2347314,"runtime|res://autoload/DialogicBridge.gd|0|false"],[2861013,"runtime|res://autoload/GameState.gd|0|false"],[3122972,"runtime|res://autoload/EffectResolver.gd|0|false"],[3140619,"runtime|res://autoload/SceneRouter.gd|0|false"],[3517887,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[3537725,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[3567420,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[3674603,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[3752868,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[3779088,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[3787048,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[3794579,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[3802414,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[3810539,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[3818381,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[3832345,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[3840114,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[3853078,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[3875593,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[3884650,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[3902067,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[4003850,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[4034230,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[4065704,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[4077475,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[4087188,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[4097112,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[4299097,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[4309257,"wiring|res://scenes/menu/Setting.tscn|5|false"],[4318923,"wiring||5|false"],[4368081,"idle||5|true"],[4389333,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 2422756
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",80389,125749]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",205746,240818]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1288,24676]
+TIMING ["shop",156055,192399]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1435,19080]
+TIMING ["minesweeper",96412,136078]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",5211,22904]
+TIMING ["close",14812,36074]
+TIMING ["reopen",12219,32490]
+TIMING ["close_again",12065,25764]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
