@@ -1,0 +1,17 @@
+Linux initial trace Source to parsed dialogue median ms 15.633
+Linux initial trace Parsed dialogue to programme median ms 0.985
+Linux initial trace Compilation incl. I/O and cache median ms 17.495
+Linux initial trace Checkpoint expansion median ms 38.515
+Linux initial trace Load to first drawn caption median ms 330.686
+Linux Source to parsed dialogue median base/candidate/paired saving ms 19.323 15.999 1.653 faster 4 of 6
+Linux Parsed dialogue to programme median base/candidate/paired saving ms 1.17 1.298 -0.085 faster 1 of 6
+Linux Compilation incl. I/O and cache median base/candidate/paired saving ms 21.274 18.323 1.147 faster 4 of 6
+Linux Checkpoint expansion median base/candidate/paired saving ms 44.291 45.767 -3.143 faster 1 of 6
+Linux Load to first drawn caption median base/candidate/paired saving ms 334.177 301.497 31.34 faster 5 of 6
+Windows Source to parsed dialogue median base/candidate/paired saving ms 15.019 12.85 2.287 faster 11 of 12
+Windows Parsed dialogue to programme median base/candidate/paired saving ms 0.845 0.872 -0.019 faster 3 of 12
+Windows Compilation incl. I/O and cache median base/candidate/paired saving ms 16.927 14.709 2.336 faster 11 of 12
+Windows Checkpoint expansion median base/candidate/paired saving ms 44.378 42.121 0.896 faster 7 of 12
+Windows Load to first drawn caption median base/candidate/paired saving ms 197.005 192.535 3.772 faster 9 of 12
+Linux production sources, click to first drawn caption, baseline/candidate/paired saving ms 398.32 334.318 27.645 faster 6 of 8
+78 tests passed in 9 suites with drafts #739, #745 and #746

@@ -1,0 +1,3 @@
+rail scripts/ui/witnessed/WitnessedTransportRail.gd
+caption scripts/ui/witnessed/WitnessedCaptionLayer.gd
+text addons/dialogic/Modules/Text/event_text.gd
