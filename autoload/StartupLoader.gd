@@ -88,6 +88,9 @@ func _process(_delta: float) -> void:
 			_failed.append(_active)
 			_active = ""
 	while _active.is_empty() and not _pending.is_empty():
+		# Keep the worker idle while the required runtime nodes join the tree.
+		if _phase == &"runtime" and resources_ready(_runtime_paths):
+			break
 		_active = _pending.pop_front()
 		if ResourceLoader.has_cached(_active):
 			_loaded[_active] = load(_active)
