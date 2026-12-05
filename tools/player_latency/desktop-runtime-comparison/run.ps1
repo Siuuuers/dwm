@@ -6,10 +6,16 @@ $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 $originalProject = [IO.File]::ReadAllBytes("$game/project.godot")
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
+$base = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
+$group = '8666ea27f6b92554d09a26c6777ca82bcd719f4f'
+foreach ($revision in $base,$group) {
+    git fetch --no-tags --depth 1 origin $revision
+    if ($LASTEXITCODE) { throw "Fetch failed $revision" }
+}
 foreach ($variant in 'base','group') {
-    if ($variant -eq 'group') {
-        Copy-Item "$dir/candidate.txt" "$game/autoload/StartupLoader.gd" -Force
-    }
+    $revision = if ($variant -eq 'base') { $base } else { $group }
+    git restore --source=$revision --staged --worktree -- autoload/ApplicationBootstrap.gd scripts/application/restore scripts/application/desktop
+    if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
     & $env:GODOT_CONSOLE_PATH --headless --path $game --import
