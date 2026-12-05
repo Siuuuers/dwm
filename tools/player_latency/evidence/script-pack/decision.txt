@@ -1,0 +1,1 @@
+Keep compressed script tokens for the Windows export. Uncompressed tokens increased the pack by 7,333,392 bytes and improved the combined first openings of Contacts, Shop and Minesweeper in only 3 of 12 matched pairs. The median combined time was 286.20 ms compressed and 293.80 ms uncompressed.

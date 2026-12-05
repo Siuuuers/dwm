@@ -1,0 +1,4 @@
+Matching decoded scripts: 516
+Sorted name and token digest: 02cfff3c60c1ea825ebed92edb28ff1e7f59552c6fca4ecfc437f8165e86b507
+Matching archive member names: 1706
+Only other difference: export_presets.cfg script_export_mode changed from 2 to 1
