@@ -1,0 +1,45 @@
+linux runtime ready ms 8 5405.374 5530.809 -16.57 4
+linux drawn ready title ms 8 5417.334 5546.011 -16.9 4
+linux Load click since engine start ms 8 5482.028 5608.227 -56.385 3
+linux drawn caption since engine start ms 8 5879.737 5999.943 -133.596 3
+linux Load to drawn caption ms 8 381.837 356.371 -10.089 3
+linux static engine memory at caption MiB 8 106.005 106.005 -0.0 4
+windows runtime ready ms 12 4726.4 4755.318 -4.609 5
+windows drawn ready title ms 12 4741.69 4768.854 -3.617 6
+windows Load click since engine start ms 12 4813.88 4833.209 -9.219 3
+windows drawn caption since engine start ms 12 5088.958 5088.082 2.251 6
+windows Load to drawn caption ms 12 257.392 248.291 7.421 10
+windows static engine memory at caption MiB 12 93.62 93.62 -0.0 4
+linux runtime ready ms 8 5841.116 5680.233 152.456 5
+linux drawn ready title ms 8 5852.969 5692.399 133.695 6
+linux Load click since engine start ms 8 5924.765 5778.104 128.998 5
+linux drawn caption since engine start ms 8 6400.414 6155.029 237.918 7
+linux Load to drawn caption ms 8 421.373 377.989 83.551 7
+linux static engine memory at caption MiB 8 106.005 106.006 -0.001 1
+windows runtime ready ms 12 3573.826 3575.843 21.646 7
+windows drawn ready title ms 12 3582.467 3584.735 21.966 7
+windows Load click since engine start ms 12 3630.623 3632.891 22.603 7
+windows drawn caption since engine start ms 12 3819.019 3809.298 24.6 7
+windows Load to drawn caption ms 12 176.832 176.404 0.422 8
+windows static engine memory at caption MiB 12 93.954 94.378 0.031 6
+windows 24 pairs. Load median paired difference ms 4.547 ratio 1.022 faster in 18 startup through caption median paired difference ms 10.025
+linux 16 pairs. Load median paired difference ms 31.206 ratio 1.085 faster in 10 startup through caption median paired difference ms 121.067
+Speech label construction median ms 7.342 0.1 faster pairs 5 of 5
+Caption ready median ms 31.334 21.651 faster pairs 5 of 5
+Load action median ms 387.195 368.727 faster pairs 3 of 5
+base test_dating_caption_style 16 563
+base test_scene_caption_style_refusal 1 24
+base test_reading_restore_admission 22 293
+base test_witnessed_speech_projection 7 81
+base test_witnessed_speech_status 4 142
+base total 50 1103
+three test_dating_caption_style 16 563
+three test_scene_caption_style_refusal 1 24
+three test_reading_restore_admission 22 293
+three test_witnessed_speech_projection 7 81
+three test_witnessed_speech_status 4 142
+three total 50 1103
+base 1 ['[P: (24.0, 264.0), S: (1232.0, 64.0)]', '(1232, 64)', '4a7b806fa4632ad330cc4d2ac9e4540a08715da3ea9f4be27aa9779173d0475a', 'Read Aloud encountered a problem.', True, 2]
+base 2 ['[P: (24.0, 264.0), S: (1232.0, 64.0)]', '(1232, 64)', '4a7b806fa4632ad330cc4d2ac9e4540a08715da3ea9f4be27aa9779173d0475a', 'Read Aloud encountered a problem.', True, 2]
+three 1 ['[P: (24.0, 264.0), S: (1232.0, 64.0)]', '(1232, 64)', '4a7b806fa4632ad330cc4d2ac9e4540a08715da3ea9f4be27aa9779173d0475a', 'Read Aloud encountered a problem.', True, 2]
+three 2 ['[P: (24.0, 264.0), S: (1232.0, 64.0)]', '(1232, 64)', '4a7b806fa4632ad330cc4d2ac9e4540a08715da3ea9f4be27aa9779173d0475a', 'Read Aloud encountered a problem.', True, 2]

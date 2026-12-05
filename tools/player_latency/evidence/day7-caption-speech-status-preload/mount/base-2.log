@@ -1,0 +1,29 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":289,"locator":"autosave","ok":true,"revision_read_us":266,"scope":"backup_inspection","unphased_us":23}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":212,"locator":"quick","ok":true,"revision_read_us":201,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":3481,"locator":"","ok":true,"scope":"document_parse","unphased_us":3481}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":3814,"locator":"slot:1","ok":true,"parse_us":3538,"revision_read_us":218,"scope":"backup_inspection","unphased_us":58}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":252,"locator":"slot:2","ok":true,"revision_read_us":241,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":173,"locator":"slot:3","ok":true,"revision_read_us":164,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":341,"locator":"slot:4","ok":true,"revision_read_us":330,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":255,"locator":"slot:5","ok":true,"revision_read_us":246,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":276,"locator":"slot:6","ok":true,"revision_read_us":266,"scope":"backup_inspection","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":174,"locator":"slot:7","ok":true,"revision_read_us":166,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":17,"locator":"","ok":true,"scope":"document_parse","unphased_us":17}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":584,"locator":"slot:1","ok":true,"parse_us":95,"revision_read_us":433,"scope":"backup_inspection","unphased_us":56}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":9,"locator":"","ok":true,"scope":"document_parse","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1448,"locator":"slot_1.json","ok":true,"participant_prepare_us":1442,"scope":"restore_prepare","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":2811,"inspection_us":698,"locator":"slot:1","ok":true,"restore_prepare_us":2073,"scope":"backup_prepare","unphased_us":40}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":68719,"locator":"slot_1.json","ok":false,"restore_commit_us":68535,"revision_read_us":171,"scope":"backup_commit","unphased_us":13}
+RESTORE ["line.Day7.untouched.impulse.004",387827,""]
+JOURNEY [6370617,6386552,6458724,6846649,111166773]
+TIMELINE [["load.click",5,265],["load.dispatched",72053,265],["frame.begin",73188,266],["scene.changed",77667,266],["caption.ready",111038,266],["caption.controls",111069,266],["caption.self_talk",111383,266],["caption.speech",111584,266],["caption.bind",120032,266],["caption.preferences",120645,266],["caption.run",134807,266],["caption.overlay",134842,266],["caption.input",134905,266],["caption.ready.end",142372,266],["frame.drawn",328476,266],["frame.begin",368933,267],["caption.admitted",369572,267],["frame.drawn",387815,267],["caption.drawn",387882,267]]
+SPEECH_STATUS ["Read Aloud encountered a problem.","en","Read Aloud encountered a problem.",0]
+LAYOUT ["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",["res://scenes/ui/witnessed/WitnessedArtLayer.tscn","res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn"],"line.Day7.untouched.impulse.004","RichTextLabel"]
+ROUTE_DONE
+Verified original manual slot bytes
