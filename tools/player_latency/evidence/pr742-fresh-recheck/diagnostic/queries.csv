@@ -1,0 +1,7 @@
+route,trial,priority_requested,query_microseconds
+fresh,1,False,5
+fresh,2,False,6
+fresh,3,False,6
+restored,1,True,5
+restored,2,True,6
+restored,3,True,6
