@@ -1,0 +1,36 @@
+windows dual Load to drawn caption 275.93 213.52 53.22 1.292 6 6
+windows dual Load click to dispatch 49.09 52.85 -3.34 0.929 1 6
+windows dual Prepare save restore 8.79 8.48 0.3 1.036 3 6
+windows dual Commit save restore 39.26 44.0 -3.61 0.892 1 6
+windows dual Scene change to first draw 187.68 136.69 53.4 1.373 6 6
+windows dual First scene draw to caption draw 32.09 21.65 10.28 1.482 6 6
+windows dual Engine start to drawn title 3743.84 3702.41 23.63 1.011 4 6
+windows dual Engine start through restored caption 4073.88 3964.09 82.66 1.028 6 6
+windows dual Auto click to drawn state 120.48 45.05 75.66 2.674 6 6
+windows en Load to drawn caption 180.94 160.33 20.91 1.129 6 6
+windows en Load click to dispatch 47.38 48.19 -0.23 0.983 3 6
+windows en Prepare save restore 8.06 8.13 0.02 0.992 4 6
+windows en Commit save restore 38.61 38.83 0.47 0.994 4 6
+windows en Scene change to first draw 106.4 79.62 25.24 1.336 6 6
+windows en First scene draw to caption draw 22.26 29.86 -6.48 0.745 2 6
+windows en Engine start to drawn title 3813.38 3785.85 15.09 1.007 3 6
+windows en Engine start through restored caption 4050.66 4010.29 33.09 1.01 4 6
+windows en Auto click to drawn state 120.12 44.52 75.83 2.698 6 6
+accessibility pixel100 Load to drawn caption 609.8 458.76 146.02 1.329 4 4
+accessibility pixel100 Load click to dispatch 61.42 66.52 -3.62 0.923 2 4
+accessibility pixel100 Prepare save restore 2.68 2.8 -0.15 0.958 1 4
+accessibility pixel100 Commit save restore 58.08 63.08 -0.91 0.921 2 4
+accessibility pixel100 Scene change to first draw 497.35 351.22 132.09 1.416 4 4
+accessibility pixel100 First scene draw to caption draw 40.36 39.87 1.98 1.012 3 4
+accessibility pixel100 Engine start to drawn title 6421.11 5421.31 1039.27 1.184 3 4
+accessibility pixel100 Engine start through restored caption 7115.41 5920.59 1201.13 1.202 3 4
+accessibility pixel100 Auto click to drawn state 208.99 68.14 144.03 3.067 4 4
+accessibility readable150 Load to drawn caption 550.61 418.39 124.24 1.316 4 4
+accessibility readable150 Load click to dispatch 77.78 54.2 14.95 1.435 4 4
+accessibility readable150 Prepare save restore 3.18 2.54 0.64 1.251 3 4
+accessibility readable150 Commit save restore 73.41 51.04 14.29 1.438 4 4
+accessibility readable150 Scene change to first draw 422.36 319.44 101.5 1.322 4 4
+accessibility readable150 First scene draw to caption draw 43.0 41.03 5.4 1.048 2 4
+accessibility readable150 Engine start to drawn title 5585.12 5551.95 33.17 1.006 2 4
+accessibility readable150 Engine start through restored caption 6195.14 6021.83 173.31 1.029 2 4
+accessibility readable150 Auto click to drawn state 185.32 69.82 116.25 2.654 4 4

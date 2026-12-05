@@ -1,0 +1,18 @@
+accessibility pixel100 Load to drawn caption 609.8 458.76 146.02 1.329 4 4
+accessibility pixel100 Load click to dispatch 61.42 66.52 -3.62 0.923 2 4
+accessibility pixel100 Prepare save restore 2.68 2.8 -0.15 0.958 1 4
+accessibility pixel100 Commit save restore 58.08 63.08 -0.91 0.921 2 4
+accessibility pixel100 Scene change to first draw 497.35 351.22 132.09 1.416 4 4
+accessibility pixel100 First scene draw to caption draw 40.36 39.87 1.98 1.012 3 4
+accessibility pixel100 Engine start to drawn title 6421.11 5421.31 1039.27 1.184 3 4
+accessibility pixel100 Engine start through restored caption 7115.41 5920.59 1201.13 1.202 3 4
+accessibility pixel100 Auto click to drawn state 208.99 68.14 144.03 3.067 4 4
+accessibility readable150 Load to drawn caption 550.61 418.39 124.24 1.316 4 4
+accessibility readable150 Load click to dispatch 77.78 54.2 14.95 1.435 4 4
+accessibility readable150 Prepare save restore 3.18 2.54 0.64 1.251 3 4
+accessibility readable150 Commit save restore 73.41 51.04 14.29 1.438 4 4
+accessibility readable150 Scene change to first draw 422.36 319.44 101.5 1.322 4 4
+accessibility readable150 First scene draw to caption draw 43.0 41.03 5.4 1.048 2 4
+accessibility readable150 Engine start to drawn title 5585.12 5551.95 33.17 1.006 2 4
+accessibility readable150 Engine start through restored caption 6195.14 6021.83 173.31 1.029 2 4
+accessibility readable150 Auto click to drawn state 185.32 69.82 116.25 2.654 4 4
