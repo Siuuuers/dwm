@@ -1,0 +1,78 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/day7-indexer-warm-vvPM/tests/profile-rGlY/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_dialogic_production_skip.gd
+[0m* test_native_fixture_setup_without_skip
+* test_mounted_text_started_durably_acknowledges_registered_line_without_skip
+* test_mounted_read_only_first_activation_preserves_pre_presentation_unread_state
+* test_duplicate_mounted_presentation_acknowledgement_is_write_free
+* test_explicit_presentation_acknowledgement_refuses_a_stale_frontier
+* test_failed_mounted_acknowledgement_blocks_normal_accept_until_fresh_retry_commits
+* test_failed_mounted_acknowledgement_blocks_zero_delay_native_auto_advance
+* test_failed_acknowledgement_blocks_automatic_choice_open_until_fresh_accept_retry
+* test_failed_acknowledgement_blocks_native_auto_skip_timer_and_choice
+* test_failed_acknowledgement_blocks_native_auto_skip_armed_after_text_is_done
+* test_canonical_line_without_an_id_retains_native_manual_accept
+* test_canonical_unregistered_line_retains_native_zero_delay_auto
+* test_registered_wrong_owner_blocks_native_auto_and_manual_accept
+* test_mounted_rehearsal_text_started_never_mutates_the_root_profile
+* test_native_fixture_binding_without_playback
+* test_read_only_reveals_persists_and_only_then_advances
+* test_live_all_text_preference_advances_and_read_only_takes_effect_immediately
+* test_choice_stops_during_reveal_then_normal_next_opens_it
+* test_default_adapter_reveal_retains_native_next_behavior
+* test_effect_signal_stops_before_execution
+* test_variable_signal_stops_before_execution
+* test_return_stops_before_departure
+* test_unknown_wait_stops_as_validation_error
+* test_no_id_refuses_without_history_write
+* test_unregistered_id_refuses_without_history_write
+* test_registered_cross_owner_id_refuses_without_history_write
+* test_skip_availability_reads_without_revealing_or_writing
+* test_rehearsal_has_no_skip_history_mutation
+* test_late_transport_configuration_acknowledges_visible_canonical_line_once
+* test_ancestor_hidden_text_started_waits_for_visible_fresh_accept
+* test_source_cleared_during_normal_accept_rejects_old_caption_proof
+* test_source_replacement_announced_during_accept_cancels_old_caption_before_generation_change
+* test_mounted_rail_uses_real_skip_and_keeps_unavailable_owners_out_of_focus
+* test_native_normal_accept_stops_skip_before_the_dialogic_command
+* test_mounted_rail_uses_committed_catalog_locale_without_advancing_dialogue
+* test_chinese_initial_mount_keeps_the_installed_run_day_and_palette
+* test_mounted_auto_button_commits_on_without_borrowing_normal_accept_or_native_auto
+* test_mounted_auto_uses_the_host_deadline_to_advance_one_ordinary_line
+* test_mounted_auto_toggle_preserves_skip_until_its_profile_write_commits
+* test_mounted_auto_retains_remaining_delay_while_pause_covers_the_caption
+* test_pause_between_auto_ticks_preserves_remaining_delay_on_resume
+* test_normal_accept_retires_auto_before_input_then_gives_next_line_a_full_delay
+* test_failed_auto_off_holds_the_caption_until_a_fresh_press
+* test_failed_skip_on_keeps_committed_modes_and_allows_a_fresh_command
+* test_fatal_reading_command_failure_has_no_retry_or_cancel_action
+[1m45/45 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                45
+Passing Tests        45
+Asserts             979
+Time              14.039s
+
+
+[32m---- All tests passed! ----
+[0m

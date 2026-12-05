@@ -1,0 +1,62 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/day7-indexer-warm-vvPM/tests/profile-zX7F/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/integration/test_dialogic_live_admission.gd
+[0m* test_runtime_failure_cancels_pending_hospital_without_a_natural_completion
+WARNING: Localization missing for key 'witnessed.self_talk.name'
+     at: push_warning (core/variant/variant_utility.cpp:1034)
+     GDScript backtrace (most recent call first):
+         [0] _warn_once (res://autoload/LocalizationManager.gd:474)
+         [1] t (res://autoload/LocalizationManager.gd:224)
+         [2] _layout_self_talk (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:1654)
+         [3] configure_presentation (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:1099)
+         [4] _ready (res://scripts/ui/witnessed/WitnessedCaptionLayer.gd:161)
+         [5] _attach_layout (res://addons/dialogic/Modules/Style/subsystem_styles.gd:150)
+* test_normal_faint_uses_native_playback_without_applying_gameplay_effects
+* test_real_hospital_deferred_start_reserves_admission_until_one_physical_completion
+* test_real_semantic_deferred_start_refuses_other_playback_vocabularies
+* test_metadata_only_restore_cache_never_claims_live_activity_or_completion
+* test_abort_pending_semantic_start_cancels_native_ready_work_before_fresh_hospital
+* test_real_natural_cleanup_keeps_admission_until_native_end_signal
+* test_pending_before_event_restore_rollback_cancels_unstarted_native_work
+* test_live_paused_before_event_restore_rollback_drains_without_executing_old_event
+* test_pending_before_event_restore_rollback_restores_prior_paused_true
+* test_live_before_event_restore_rollback_restores_prior_paused_true
+* test_invalid_runtime_event_halts_live_paused_restore_before_restoring_unpaused_backup
+* test_deferred_hospital_start_failure_releases_physical_owner_for_same_command_retry
+* test_fresh_adapter_bound_during_real_cleanup_remains_busy_until_qualified_end
+* test_late_older_qualified_end_cannot_consume_new_pending_or_live_hospital
+* test_direct_native_replacement_never_completes_the_old_physical_hospital
+* test_reentrant_same_path_native_start_during_preference_reapply_fails_the_old_owner
+* test_pending_same_path_native_start_cancels_the_queued_admitted_start
+* test_failed_deferred_before_event_restore_preserves_cache_pause_and_cancels_queued_resume
+* test_deferred_semantic_start_failure_reports_exact_token_preserves_cache_and_allows_retry
+[1m20/20 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                20
+Passing Tests        20
+Asserts             470
+Time              3.577s
+
+
+[32m---- All tests passed! ----
+[0m

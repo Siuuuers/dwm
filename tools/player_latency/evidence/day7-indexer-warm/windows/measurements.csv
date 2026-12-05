@@ -1,0 +1,109 @@
+mode,pair,metric,control_ms,prefetch_ms
+en,0,Dialogic attachment frame,74.489,60.451
+en,0,Longest login-to-drawer interval,74.489,60.451
+en,0,Time with indexer request active,0.0,47.635
+en,0,Early login to drawn drawer,1333.29,1478.04
+en,0,Early login to drawn caption,1536.989,1664.081
+en,0,Engine start to drawn title,2141.503,1916.328
+en,0,Engine start through restored caption,3678.456,3580.374
+en,0,Load to drawn caption,176.435,160.292
+en,0,Auto click to drawn state,40.608,41.5505
+en,1,Dialogic attachment frame,76.458,63.519
+en,1,Longest login-to-drawer interval,76.458,63.519
+en,1,Time with indexer request active,0.0,64.112
+en,1,Early login to drawn drawer,1382.655,1430.87
+en,1,Early login to drawn caption,1552.334,1585.912
+en,1,Engine start to drawn title,2074.409,1975.877
+en,1,Engine start through restored caption,3626.718,3561.757
+en,1,Load to drawn caption,160.498,144.625
+en,1,Auto click to drawn state,41.451,40.61
+en,2,Dialogic attachment frame,77.108,55.905
+en,2,Longest login-to-drawer interval,77.108,55.905
+en,2,Time with indexer request active,0.0,32.054
+en,2,Early login to drawn drawer,1332.075,1332.735
+en,2,Early login to drawn caption,1489.023,1487.949
+en,2,Engine start to drawn title,1869.399,1847.862
+en,2,Engine start through restored caption,3358.386,3335.775
+en,2,Load to drawn caption,144.414,144.393
+en,2,Auto click to drawn state,40.5015,40.748
+en,3,Dialogic attachment frame,75.091,57.052
+en,3,Longest login-to-drawer interval,75.091,57.052
+en,3,Time with indexer request active,0.0,32.039
+en,3,Early login to drawn drawer,1349.007,1348.799
+en,3,Early login to drawn caption,1504.245,1504.754
+en,3,Engine start to drawn title,1839.891,1865.811
+en,3,Engine start through restored caption,3344.093,3370.538
+en,3,Load to drawn caption,144.38,144.487
+en,3,Auto click to drawn state,40.765,41.0525
+en,4,Dialogic attachment frame,74.969,55.5
+en,4,Longest login-to-drawer interval,74.969,55.5
+en,4,Time with indexer request active,0.0,32.026
+en,4,Early login to drawn drawer,1348.352,1348.948
+en,4,Early login to drawn caption,1504.755,1504.683
+en,4,Engine start to drawn title,1830.853,1840.449
+en,4,Engine start through restored caption,3335.574,3345.1
+en,4,Load to drawn caption,144.43,144.416
+en,4,Auto click to drawn state,41.1815,41.101
+en,5,Dialogic attachment frame,74.458,55.533
+en,5,Longest login-to-drawer interval,74.458,55.533
+en,5,Time with indexer request active,0.0,32.002
+en,5,Early login to drawn drawer,1366.479,1331.894
+en,5,Early login to drawn caption,1521.56,1489.918
+en,5,Engine start to drawn title,1848.141,1878.639
+en,5,Engine start through restored caption,3369.67,3368.529
+en,5,Load to drawn caption,144.423,146.211
+en,5,Auto click to drawn state,40.1135,40.4725
+dual,0,Dialogic attachment frame,74.79,59.516
+dual,0,Longest login-to-drawer interval,74.79,59.516
+dual,0,Time with indexer request active,0.0,32.021
+dual,0,Early login to drawn drawer,1380.021,1382.665
+dual,0,Early login to drawn caption,1553.058,1585.359
+dual,0,Engine start to drawn title,1813.385,1840.169
+dual,0,Engine start through restored caption,3366.416,3425.494
+dual,0,Load to drawn caption,160.511,192.384
+dual,0,Auto click to drawn state,41.337,43.3745
+dual,1,Dialogic attachment frame,75.399,56.062
+dual,1,Longest login-to-drawer interval,75.399,56.062
+dual,1,Time with indexer request active,0.0,32.117
+dual,1,Early login to drawn drawer,1337.862,1352.936
+dual,1,Early login to drawn caption,1537.369,1536.725
+dual,1,Engine start to drawn title,1886.387,1859.399
+dual,1,Engine start through restored caption,3423.715,3396.087
+dual,1,Load to drawn caption,176.419,160.391
+dual,1,Auto click to drawn state,41.6215,42.557
+dual,2,Dialogic attachment frame,74.718,55.873
+dual,2,Longest login-to-drawer interval,74.718,55.873
+dual,2,Time with indexer request active,0.0,31.964
+dual,2,Early login to drawn drawer,1303.617,1367.118
+dual,2,Early login to drawn caption,1489.741,1552.942
+dual,2,Engine start to drawn title,1823.981,1854.544
+dual,2,Engine start through restored caption,3313.681,3407.451
+dual,2,Load to drawn caption,176.392,176.423
+dual,2,Auto click to drawn state,41.33,41.8295
+dual,3,Dialogic attachment frame,76.394,56.918
+dual,3,Longest login-to-drawer interval,76.394,56.918
+dual,3,Time with indexer request active,0.0,32.023
+dual,3,Early login to drawn drawer,1333.348,1333.017
+dual,3,Early login to drawn caption,1520.744,1520.333
+dual,3,Engine start to drawn title,1844.325,1876.845
+dual,3,Engine start through restored caption,3365.027,3397.141
+dual,3,Load to drawn caption,176.009,176.384
+dual,3,Auto click to drawn state,41.4225,41.528
+dual,4,Dialogic attachment frame,74.602,73.11
+dual,4,Longest login-to-drawer interval,74.602,73.11
+dual,4,Time with indexer request active,0.0,31.98
+dual,4,Early login to drawn drawer,1317.531,1368.96
+dual,4,Early login to drawn caption,1504.959,1552.196
+dual,4,Engine start to drawn title,1881.657,1830.491
+dual,4,Engine start through restored caption,3386.587,3382.662
+dual,4,Load to drawn caption,176.42,160.825
+dual,4,Auto click to drawn state,41.8935,42.7385
+dual,5,Dialogic attachment frame,77.993,58.328
+dual,5,Longest login-to-drawer interval,77.993,58.328
+dual,5,Time with indexer request active,0.0,31.992
+dual,5,Early login to drawn drawer,1368.849,1365.158
+dual,5,Early login to drawn caption,1554.478,1538.088
+dual,5,Engine start to drawn title,1851.664,1875.161
+dual,5,Engine start through restored caption,3406.11,3413.218
+dual,5,Load to drawn caption,160.378,161.857
+dual,5,Auto click to drawn state,41.7755,41.6675
