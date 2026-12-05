@@ -8,7 +8,7 @@ const RECORD_PAPER := preload("res://scripts/ui/gallery/GalleryRecordPaper.gd")
 const VERSION_REGISTER := preload("res://scripts/ui/gallery/GalleryVersionRegister.gd")
 const ART_MANIFEST := preload("res://scripts/data/ArtManifest.gd")
 const ARTWORK_GALLERY := preload("res://scripts/ui/gallery/ArtworkGallery.gd")
-const DIALOGUE_LIBRARY_PATH := "res://scripts/ui/gallery/DialogueLibrary.gd"
+const DIALOGUE_LIBRARY := preload("res://scripts/ui/gallery/DialogueLibrary.gd")
 const REPLAY_OWNER := preload("res://scripts/application/ending/GalleryReplayOwner.gd")
 const RECORD_CATALOG := preload("res://scripts/ui/gallery/GalleryRecordCatalog.gd")
 const STATUS_FALLBACK := {
@@ -67,6 +67,15 @@ func _ensure_artwork_gallery() -> void:
 	_artwork.configure(_profile)
 	_artwork.viewer_visibility_changed.connect(_on_art_viewer_changed)
 	_artwork.hide()
+	_dialogue = DIALOGUE_LIBRARY.new()
+	_dialogue.name = "DialogueLibrary"
+	_dialogue.position = _canvas.position + Vector2(32, 48)
+	_dialogue.size = Vector2(896, 576)
+	_dialogue.configure(_profile)
+	_dialogue.navigation_changed.connect(refresh_return_navigation)
+	_dialogue.empty_focus_requested.connect(_focus_return)
+	_dialogue.hide()
+	add_child(_dialogue)
 	_gallery_tabs = HBoxContainer.new()
 	_gallery_tabs.name = "GalleryTabs"
 	_gallery_tabs.add_theme_constant_override("separation", 24)
@@ -92,29 +101,13 @@ func _refresh_artwork_copy() -> void:
 		var parameters: Dictionary = {"number": "{number}"} if key == "title" else ({"title": "{title}"} if key in ["view", "open"] else {})
 		copy[key] = _localized("gallery.artwork." + key, parameters)
 	_artwork.configure_copy(copy)
-	if is_instance_valid(_dialogue): _refresh_dialogue_copy()
+	var dialogue_copy := {}
+	for key: String in DIALOGUE_LIBRARY.DEFAULT_COPY:
+		dialogue_copy[key] = _localized("gallery.dialogue." + key)
+	_dialogue.configure_copy(dialogue_copy, str(_localization.get_locale()) if _localization != null else "en")
 	for button: Button in _gallery_tabs.get_children():
 		button.text = _localized(str(button.get_meta(&"copy_key")))
 		button.accessibility_name = button.text
-
-func _mount_dialogue_library() -> void:
-	_dialogue = load(DIALOGUE_LIBRARY_PATH).new()
-	_dialogue.name = "DialogueLibrary"
-	_dialogue.position = _canvas.position + Vector2(32, 48)
-	_dialogue.size = Vector2(896, 576)
-	_dialogue.configure(_profile)
-	_dialogue.navigation_changed.connect(refresh_return_navigation)
-	_dialogue.empty_focus_requested.connect(_focus_return)
-	_dialogue.hide()
-	_refresh_dialogue_copy()
-	add_child(_dialogue)
-	move_child(_dialogue, _gallery_tabs.get_index())
-
-func _refresh_dialogue_copy() -> void:
-	var dialogue_copy := {}
-	for key: String in _dialogue.DEFAULT_COPY:
-		dialogue_copy[key] = _localized("gallery.dialogue." + key)
-	_dialogue.configure_copy(dialogue_copy, str(_localization.get_locale()) if _localization != null else "en")
 
 func _show_gallery_tab(tab: String) -> void:
 	var blocked: bool = _replay_owner != null and _replay_owner.is_playing()
@@ -124,11 +117,8 @@ func _show_gallery_tab(tab: String) -> void:
 	if blocked: return
 	_canvas.visible = tab == "records"
 	_artwork.visible = tab == "artwork"
-	if tab == "dialogue" and not is_instance_valid(_dialogue):
-		_mount_dialogue_library()
-	if is_instance_valid(_dialogue):
-		_dialogue.visible = tab == "dialogue"
-		if _dialogue.visible: _dialogue.refresh()
+	_dialogue.visible = tab == "dialogue"
+	if _dialogue.visible: _dialogue.refresh()
 	_focus_entry()
 	refresh_return_navigation()
 
@@ -637,7 +627,7 @@ func _localized(key: String, parameters: Dictionary = {}) -> String:
 	if key == "gallery.tab.artwork": return "Artwork"
 	if key == "gallery.tab.dialogue": return "Dialogue"
 	if key.begins_with("gallery.dialogue."):
-		return load(DIALOGUE_LIBRARY_PATH).DEFAULT_COPY.get(key.trim_prefix("gallery.dialogue."), "")
+		return DIALOGUE_LIBRARY.DEFAULT_COPY.get(key.trim_prefix("gallery.dialogue."), "")
 	return STATUS_FALLBACK.get(key, "Gallery is unavailable.")
 
 func _on_locale_changed(_locale: String) -> void:
