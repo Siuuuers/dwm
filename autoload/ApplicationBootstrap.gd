@@ -1040,6 +1040,9 @@ func _on_live_session_ready() -> void:
 	if game_state == null: return
 	var session: Dictionary = game_state.capture_live_session()
 	if session.get("ok", false) and session.value.active:
+		if game_state.has_active_scene_challenge():
+			var loader := _target(&"StartupLoader")
+			if loader != null: loader.queue_resources(["res://scripts/ui/SceneChallengePanel.gd"], true)
 		_pending_live_continuation = session.value
 		_queue_live_continuation()
 
