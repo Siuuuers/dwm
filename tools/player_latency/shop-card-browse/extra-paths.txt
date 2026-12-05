@@ -1,0 +1,4 @@
+DesktopRuntimeScripts.gd.txt scripts/application/desktop/DesktopRuntimeScripts.gd
+DesktopRuntimeScripts.gd.uid.txt scripts/application/desktop/DesktopRuntimeScripts.gd.uid
+RestoreParticipantScripts.gd.txt scripts/application/restore/RestoreParticipantScripts.gd
+RestoreParticipantScripts.gd.uid.txt scripts/application/restore/RestoreParticipantScripts.gd.uid
