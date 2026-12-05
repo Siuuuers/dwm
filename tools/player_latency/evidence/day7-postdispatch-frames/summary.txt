@@ -1,0 +1,82 @@
+Published Linux pairs 16
+Click to caption 365.673 374.101 -14.061 4
+Load dispatch 56.985 50.596 4.349 12
+Dispatch to scene change 5.71 4.949 0.553 10
+Scene change to first draw 255.323 275.184 -9.45 6
+First draw to caption admission 16.123 15.925 0.697 9
+Admission to caption drawn 22.325 23.156 -0.789 5
+Published Windows pairs 12
+Click to caption 196.278 192.377 11.621 10
+Load dispatch 59.489 51.736 6.201 9
+Dispatch to scene change 4.774 4.561 -0.001 6
+Scene change to first draw 105.819 105.049 0.435 6
+First draw to caption admission 19.951 20.883 -1.197 5
+Admission to caption drawn 6.574 8.239 -0.154 6
+New experiment instrumented
+control vs placebo pairs 6
+Click to caption 376.464 344.065 20.491 3
+Load dispatch 61.849 56.51 1.5 3
+Dispatch to scene change 6.165 5.961 -0.239 3
+Scene change to first draw 267.028 242.029 29.931 3
+First draw to caption admission 16.491 15.995 0.373 3
+Admission to caption drawn 23.41 21.724 3.039 4
+style.create_layout 96.655 63.661 27.187 4
+style._attach_layout 36.728 38.286 -2.091 3
+art.refresh_art 75.003 85.668 -10.665 2
+Outside the three timed methods 62.673 66.745 -1.167 1
+control vs candidate pairs 6
+Click to caption 376.464 286.567 70.247 5
+Load dispatch 61.849 49.834 20.13 4
+Dispatch to scene change 6.165 5.484 1.137 4
+Scene change to first draw 267.028 203.112 52.681 5
+First draw to caption admission 16.491 14.283 1.325 5
+Admission to caption drawn 23.41 21.769 2.484 3
+style.create_layout 96.655 65.587 24.848 6
+style._attach_layout 36.728 35.809 4.464 4
+art.refresh_art 75.003 64.431 18.155 4
+Outside the three timed methods 62.673 54.773 3.256 5
+placebo vs candidate pairs 6
+Click to caption 344.065 286.567 38.728 4
+Load dispatch 56.51 49.834 5.485 5
+Dispatch to scene change 5.961 5.484 -0.021 3
+Scene change to first draw 242.029 203.112 30.959 3
+First draw to caption admission 15.995 14.283 2.255 4
+Admission to caption drawn 21.724 21.769 2.701 4
+style.create_layout 63.661 65.587 4.928 3
+style._attach_layout 38.286 35.809 0.983 4
+art.refresh_art 85.668 64.431 31.48 4
+Outside the three timed methods 66.745 54.773 6.197 4
+Within-block control variation and candidate relative to mean of controls (ms)
+Click to caption median absolute gap between identical controls 63.332 median signed candidate saving 69.212 faster than both 4 slower than both 1
+Load dispatch median absolute gap between identical controls 16.485 median signed candidate saving 16.456 faster than both 4 slower than both 1
+Scene change to first draw median absolute gap between identical controls 65.71 median signed candidate saving 53.847 faster than both 2 slower than both 0
+style.create_layout median absolute gap between identical controls 42.685 median signed candidate saving 15.851 faster than both 3 slower than both 0
+style._attach_layout median absolute gap between identical controls 7.792 median signed candidate saving 4.146 faster than both 3 slower than both 1
+art.refresh_art median absolute gap between identical controls 24.907 median signed candidate saving 8.86 faster than both 2 slower than both 0
+Outside the three timed methods median absolute gap between identical controls 4.208 median signed candidate saving 3.996 faster than both 4 slower than both 1
+New experiment production
+control vs placebo pairs 6
+Click to caption 393.996 371.706 25.384 4
+Load dispatch 63.788 67.615 -9.342 2
+Dispatch to scene change 7.723 6.527 0.649 4
+Scene change to first draw 279.346 255.546 27.625 5
+First draw to caption admission 16.233 17.146 -0.444 3
+Admission to caption drawn 24.782 23.296 2.117 5
+control vs candidate pairs 6
+Click to caption 393.996 371.94 47.181 4
+Load dispatch 63.788 48.644 12.544 5
+Dispatch to scene change 7.723 5.024 1.972 5
+Scene change to first draw 279.346 272.396 28.511 4
+First draw to caption admission 16.233 16.317 -1.089 2
+Admission to caption drawn 24.782 23.797 -0.258 3
+placebo vs candidate pairs 6
+Click to caption 371.706 371.94 3.221 3
+Load dispatch 67.615 48.644 14.475 5
+Dispatch to scene change 6.527 5.024 1.012 5
+Scene change to first draw 255.546 272.396 -5.503 3
+First draw to caption admission 17.146 16.317 0.974 3
+Admission to caption drawn 23.296 23.797 -0.066 3
+Within-block control variation and candidate relative to mean of controls (ms)
+Click to caption median absolute gap between identical controls 50.529 median signed candidate saving 28.391 faster than both 2 slower than both 1
+Load dispatch median absolute gap between identical controls 19.218 median signed candidate saving 18.655 faster than both 4 slower than both 0
+Scene change to first draw median absolute gap between identical controls 34.014 median signed candidate saving 11.504 faster than both 3 slower than both 2
