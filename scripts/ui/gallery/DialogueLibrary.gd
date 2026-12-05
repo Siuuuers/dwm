@@ -168,10 +168,14 @@ func _add_text(text: String, content_locale: String = "") -> void:
 		if _profile.has_method("get_preference"):
 			percent = int(_profile.get_preference(&"preferences.accessibility.text_size", 100))
 			style = str(_profile.get_preference(&"preferences.accessibility.font_style", "pixel"))
-		label.add_theme_font_override("font", TYPOGRAPHY.story_font(content_locale, percent, style))
+		var font := TYPOGRAPHY.story_font(content_locale, percent, style)
+		if not label.has_theme_font_override("font") or label.get_theme_font("font") != font:
+			label.add_theme_font_override("font", font)
 	elif label.has_theme_font_override("font"):
 		label.remove_theme_font_override("font")
-	label.add_theme_color_override("font_color", get_theme_color("ink", "Gallery"))
+	var ink := get_theme_color("ink", "Gallery")
+	if not label.has_theme_color_override("font_color") or label.get_theme_color("font_color") != ink:
+		label.add_theme_color_override("font_color", ink)
 	if not label.is_inside_tree(): _paper.add_child(label)
 
 func focus_first() -> bool:
