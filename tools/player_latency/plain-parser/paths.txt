@@ -1,0 +1,5 @@
+boot autoload/ApplicationBootstrap.gd
+participants scripts/application/restore/RestoreParticipantScripts.gd
+dialogic addons/dialogic/Core/DialogicGameHandler.gd
+util addons/dialogic/Core/DialogicUtil.gd
+res addons/dialogic/Core/DialogicResourceUtil.gd
