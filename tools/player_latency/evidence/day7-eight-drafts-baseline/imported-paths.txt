@@ -1,0 +1,4 @@
+import-hc .godot/imported/source-han-sans-hc-regular.otf-edbb7d6ca258cfcc93ca616282ada129.fontdata
+import-jp .godot/imported/source-han-sans-jp-regular.otf-c878424f4b3d907ce3f5160a1188ff3b.fontdata
+import-kr .godot/imported/source-han-sans-kr-regular.otf-859cf2f4a0b79a51af7634b3c4320830.fontdata
+import-sc .godot/imported/source-han-sans-sc-regular.otf-0a176df5494ddbf564882f6fa3e63197.fontdata

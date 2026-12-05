@@ -1,0 +1,18 @@
+linux dual Load to drawn caption 645.95 412.43 215.46 1.566 6 6
+linux dual Load click to dispatch 68.83 57.03 10.53 1.207 4 6
+linux dual Prepare save restore 2.53 2.48 0.17 1.018 4 6
+linux dual Commit save restore 65.87 54.17 10.34 1.216 4 6
+linux dual Scene change to first draw 523.63 294.95 218.03 1.775 6 6
+linux dual First scene draw to caption draw 39.6 45.56 -3.54 0.869 1 6
+linux dual Engine start to drawn title 5570.93 5619.66 -64.84 0.991 3 6
+linux dual Engine start through restored caption 6246.9 6086.21 182.79 1.026 4 6
+linux dual Auto click to drawn state 156.56 70.29 95.12 2.227 6 6
+linux en Load to drawn caption 411.21 290.52 102.62 1.415 5 6
+linux en Load click to dispatch 76.51 57.46 10.71 1.331 3 6
+linux en Prepare save restore 2.68 2.54 0.08 1.058 4 6
+linux en Commit save restore 73.06 54.38 10.72 1.344 3 6
+linux en Scene change to first draw 282.78 185.44 85.64 1.525 5 6
+linux en First scene draw to caption draw 44.59 45.29 -1.23 0.985 2 6
+linux en Engine start to drawn title 5904.36 5856.39 8.14 1.008 3 6
+linux en Engine start through restored caption 6398.87 6230.72 163.11 1.027 3 6
+linux en Auto click to drawn state 174.08 62.47 110.82 2.787 6 6

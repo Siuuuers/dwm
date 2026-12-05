@@ -1,0 +1,10 @@
+rail scripts/ui/witnessed/WitnessedTransportRail.gd
+caption scripts/ui/witnessed/WitnessedCaptionLayer.gd
+text addons/dialogic/Modules/Text/event_text.gd
+layout dialogic/styles/witnessed_caption_style.tres
+profile autoload/ProfileManager.gd
+decoder scripts/profile/ProfileFile.gd
+import-hc assets/ui/contacts/fonts/source-han-sans-hc-regular.otf.import
+import-jp assets/ui/contacts/fonts/source-han-sans-jp-regular.otf.import
+import-kr assets/ui/contacts/fonts/source-han-sans-kr-regular.otf.import
+import-sc assets/ui/contacts/fonts/source-han-sans-sc-regular.otf.import
