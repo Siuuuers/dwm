@@ -12,6 +12,7 @@ var _passages: Array = []
 var _selected := ""
 var _rows: Array[Button] = []
 var _index: VBoxContainer
+var _paper_labels_used := 0
 var _paper: VBoxContainer
 var _scroll: ScrollContainer
 var _empty: Label
@@ -118,9 +119,7 @@ func select_passage(id: String) -> void:
 
 func _show_passage(retain_scroll: bool) -> void:
 	var offset := _scroll.scroll_vertical if retain_scroll else 0
-	for child: Node in _paper.get_children():
-		_paper.remove_child(child)
-		child.queue_free()
+	_paper_labels_used = 0
 	for passage: Dictionary in _passages:
 		if str(passage.id) != _selected: continue
 		_add_text(str(passage.title))
@@ -136,6 +135,10 @@ func _show_passage(retain_scroll: bool) -> void:
 				_add_text(wording)
 			if not str(entry.requirements).is_empty(): _add_text(str(entry.requirements))
 		break
+	while _paper.get_child_count() > _paper_labels_used:
+		var extra := _paper.get_child(-1)
+		_paper.remove_child(extra)
+		extra.queue_free()
 	_scroll.set_deferred("scroll_vertical", offset)
 	for index: int in _rows.size():
 		var row := _rows[index]
@@ -148,7 +151,14 @@ func _show_passage(retain_scroll: bool) -> void:
 	_scroll.focus_neighbor_right = _scroll.get_path()
 
 func _add_text(text: String, content_locale: String = "") -> void:
-	var label := Label.new()
+	var label: Label
+	if _paper_labels_used < _paper.get_child_count():
+		label = _paper.get_child(_paper_labels_used)
+	else:
+		label = Label.new()
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_paper_labels_used += 1
 	label.text = text
 	label.accessibility_name = text
 	label.language = (_locale if content_locale.is_empty() else content_locale).replace("_", "-")
@@ -159,10 +169,10 @@ func _add_text(text: String, content_locale: String = "") -> void:
 			percent = int(_profile.get_preference(&"preferences.accessibility.text_size", 100))
 			style = str(_profile.get_preference(&"preferences.accessibility.font_style", "pixel"))
 		label.add_theme_font_override("font", TYPOGRAPHY.story_font(content_locale, percent, style))
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	elif label.has_theme_font_override("font"):
+		label.remove_theme_font_override("font")
 	label.add_theme_color_override("font_color", get_theme_color("ink", "Gallery"))
-	_paper.add_child(label)
+	if not label.is_inside_tree(): _paper.add_child(label)
 
 func focus_first() -> bool:
 	for index: int in _rows.size():
