@@ -1,0 +1,5 @@
+variant,order,handler_ms,cache_build_ms,cache_size_at_handler_return,cache_start_after_click_ms,cache_start_after_handler_return_ms
+base,0,164.316,59.892,24,2024.04,-59.909
+base,1,88.26,57.712,24,-142.66,-57.728
+three,0,120.955,167.982,0,2104.091,93.929
+three,1,34.548,207.606,0,14.879,97.446
