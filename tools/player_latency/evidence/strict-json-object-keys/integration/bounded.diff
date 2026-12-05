@@ -1,0 +1,26 @@
+--- a/scripts/validation/StrictJson.gd
++++ b/scripts/validation/StrictJson.gd
+@@ -78,10 +78,19 @@
+ 		while true:
+ 			if _peek() != 0x22:
+ 				return _error(&"object_key_required", "Expected an object member name")
+-			var key_result := _parse_string()
+-			if not key_result.get("ok", false):
+-				return key_result
+-			var key: String = key_result["value"]
++			var key := ""
++			var prefix := _text.substr(_index + 1, 64)
++			var key_length := prefix.find('"')
++			if key_length != -1:
++				key = prefix.left(key_length)
++			if key.is_valid_ascii_identifier():
++				_column += key_length + 2
++				_index += key_length + 2
++			else:
++				var key_result := _parse_string()
++				if not key_result.get("ok", false):
++					return key_result
++				key = key_result["value"]
+ 			if output.has(key):
+ 				return _error(&"duplicate_key", "Duplicate object member: %s" % key)
+ 			_skip_whitespace()
