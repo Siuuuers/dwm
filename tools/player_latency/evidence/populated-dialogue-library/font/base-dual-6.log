@@ -1,0 +1,112 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2524196
+GAPS [8863,13789,12277,12192,11465,12402,10078,8285,9407,9690,8905,8237,9028,8782,9628,8969,10114,8152,8497,7873,9870,10436,7604,20464,8968,10677,14376,8175,8054,7910,8016,12860,20133,9380,12379,16243,7664,7625,8994,20993,7140,6799,7087,6752,7813,7644,7589,7646,8028,7753,7679,14885,18376,13591,9596,8734,8655,8001,7911,7875,7695,7505,8262,10448,6723,8018,6691,7791,8672,9329,9768,8795,9117,9430,17364,9794,8268,9798,14692,7463,7933,7053,8006,7038,7015,13399,9617,8910,7825,8075,7590,7365,7060,7557,7939,8989,17355,9202,24538,12043,10970,9552,8523,8758,11284,8853,8410,9951,9810,8767,16263,9412,9853,32543,9245,8155,8947,8320,9626,8818,8092,7678,8872,11774,14047,22480,24098,14324,11602,9166,9122,9204,8804,15708,9111,9356,11036,9172,13649,8904,10940,10090,13434,10369,9521,12917,10845,16865,13068,12819,13441,13668,13176,19695,17700,25120,9330,12304,9245,13054,9446,9281,13348,10145,9836,12281,34374,39447,10470,9488,7215,11053,12836,9911,13914,9768,8260,8258,8639,9105,8469,8541,15090,9037,12066,9779,9712,10593,17319,11638,18251,162764,11126,8412,47681,12405,8858,354990,15531]
+PHASES [2524196,4935881,5240533,[[2524209,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2533057,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2595177,"runtime|res://autoload/DialogicBridge.gd|0|false"],[3123325,"runtime|res://autoload/GameState.gd|0|false"],[3499288,"runtime|res://autoload/EffectResolver.gd|0|false"],[3511331,"runtime|res://autoload/SceneRouter.gd|0|false"],[3902362,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[3931866,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[3954684,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[4058571,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[4187258,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[4218138,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[4231191,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[4249917,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[4263266,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[4273412,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[4283247,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[4329902,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[4369347,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[4379821,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[4407577,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[4420412,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[4444236,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[4520367,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[4541470,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[4571554,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[4588872,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[4600508,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[4618762,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[4781526,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[4792652,"wiring|res://scenes/menu/Setting.tscn|5|false"],[4801065,"wiring||5|false"],[4848746,"idle||5|true"],[4861149,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 2716337
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+THROUGH_DESKTOP_US 2858750
+TIMING ["open",84765,142006]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",187717,217267]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1245,40976]
+SHOP_LOADER ["",[],"idle"]
+TIMING ["shop",169414,201828]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1510,17754]
+TIMING ["minesweeper",97478,148339]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",6099,23655]
+TIMING ["close",14072,32654]
+TIMING ["reopen",16520,36462]
+TIMING ["close_again",16691,31584]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] bind (res://scripts/ui/SettingsPanelController.gd:73)
+       [6] _ready (res://scripts/ui/SettingsContent.gd:164)
+       [7] _mount_host (res://scripts/ui/pause/PauseSurface.gd:204)
+       [8] set_host (res://scripts/ui/pause/PauseSurface.gd:193)
+       [9] _ensure_settings_host (res://scripts/application/lifecycle/ProductionPauseController.gd:368)
+       [10] _ensure_hosts (res://scripts/application/lifecycle/ProductionPauseController.gd:345)
+       [11] request_pause (res://scripts/application/lifecycle/ProductionPauseController.gd:232)
+       [12] run (/dev/shm/dwm-discovered-passages-biFs/font/save.gd:185)
+       [13] timed_click (/dev/shm/dwm-discovered-passages-biFs/font/save.gd:245)
+FIXTURE_US 13838
+GALLERY_READY true
+GALLERY_RETURN [63327,44962,108289,"TitleReturn",""]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] _on_preference_changed (res://scripts/ui/SettingsPanelController.gd:609)
+       [6] _publish (res://autoload/ProfileManager.gd:973)
+       [7] _commit_profile_candidate (res://autoload/ProfileManager.gd:279)
+       [8] commit_prepared_profile (res://autoload/ProfileManager.gd:213)
+       [9] set_preferences (res://autoload/ProfileManager.gd:343)
+       [10] set_preference (res://autoload/ProfileManager.gd:331)
+       [11] run (/dev/shm/dwm-discovered-passages-biFs/font/save.gd:219)
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] _on_preference_changed (res://scripts/ui/SettingsPanelController.gd:609)
+       [6] _publish (res://autoload/ProfileManager.gd:973)
+       [7] _commit_profile_candidate (res://autoload/ProfileManager.gd:279)
+       [8] commit_prepared_profile (res://autoload/ProfileManager.gd:213)
+       [9] set_preferences (res://autoload/ProfileManager.gd:343)
+       [10] set_preference (res://autoload/ProfileManager.gd:331)
+       [11] run (/dev/shm/dwm-discovered-passages-biFs/font/save.gd:219)
+PAPER_DRAW ["tab_2","[P: (632, 48), S: (616, 576)]","1a8f3e9cce686482efb9f4abbb5d7ee14a7bac07ad93a1b56e806adf1c6118b0",false,true]
+LIBRARY_ACTION ["tab_2",182800,195482]
+LIBRARY_STATE ["tab_2","dialogue","TEST.library.reached",[["TEST reached passage","TEST reached passage",true],["TEST unseen checkpoint title","TEST unseen checkpoint title",false]],[["TEST reached passage","TEST reached passage","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST read caption.","TEST read caption.","en","(0.0, 44.0)","(616.0, 28.0)"],["測試已讀對白。","測試已讀對白。","zh-HK","(0.0, 88.0)","(616.0, 30.0)"],["Self-talk\nUnread dialogue","Self-talk\nUnread dialogue","en","(0.0, 134.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 206.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 250.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 322.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 366.0)","(616.0, 56.0)"]],"row:0",0,true]
+PAPER_DRAW ["passage_1","[P: (632, 48), S: (616, 576)]","7cc735b81b8dcc6407d0ecfdcb8fc482f6d7f32fdbbbd367b464b22aaacc83a3",true,true]
+LIBRARY_ACTION ["passage_1",2458,14289]
+LIBRARY_STATE ["passage_1","dialogue","TEST.library.unreached",[["TEST reached passage","TEST reached passage",false],["TEST unseen checkpoint title","TEST unseen checkpoint title",true]],[["TEST unseen checkpoint title","TEST unseen checkpoint title","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST unseen checkpoint text.","TEST unseen checkpoint text.","en","(0.0, 44.0)","(616.0, 28.0)"]],"row:1",0,true]
+PAPER_DRAW ["passage_0","[P: (632, 48), S: (616, 576)]","1a8f3e9cce686482efb9f4abbb5d7ee14a7bac07ad93a1b56e806adf1c6118b0",true,true]
+LIBRARY_ACTION ["passage_0",9227,21132]
+LIBRARY_STATE ["passage_0","dialogue","TEST.library.reached",[["TEST reached passage","TEST reached passage",true],["TEST unseen checkpoint title","TEST unseen checkpoint title",false]],[["TEST reached passage","TEST reached passage","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST read caption.","TEST read caption.","en","(0.0, 44.0)","(616.0, 28.0)"],["測試已讀對白。","測試已讀對白。","zh-HK","(0.0, 88.0)","(616.0, 30.0)"],["Self-talk\nUnread dialogue","Self-talk\nUnread dialogue","en","(0.0, 134.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 206.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 250.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 322.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 366.0)","(616.0, 56.0)"]],"row:0",0,true]
+PAPER_DRAW ["passage_1","[P: (632, 48), S: (616, 576)]","7cc735b81b8dcc6407d0ecfdcb8fc482f6d7f32fdbbbd367b464b22aaacc83a3",true,true]
+LIBRARY_ACTION ["passage_1",1959,12597]
+LIBRARY_STATE ["passage_1","dialogue","TEST.library.unreached",[["TEST reached passage","TEST reached passage",false],["TEST unseen checkpoint title","TEST unseen checkpoint title",true]],[["TEST unseen checkpoint title","TEST unseen checkpoint title","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST unseen checkpoint text.","TEST unseen checkpoint text.","en","(0.0, 44.0)","(616.0, 28.0)"]],"row:1",0,true]
+PAPER_DRAW ["passage_0","[P: (632, 48), S: (616, 576)]","1a8f3e9cce686482efb9f4abbb5d7ee14a7bac07ad93a1b56e806adf1c6118b0",true,true]
+LIBRARY_ACTION ["passage_0",6337,17276]
+LIBRARY_STATE ["passage_0","dialogue","TEST.library.reached",[["TEST reached passage","TEST reached passage",true],["TEST unseen checkpoint title","TEST unseen checkpoint title",false]],[["TEST reached passage","TEST reached passage","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST read caption.","TEST read caption.","en","(0.0, 44.0)","(616.0, 28.0)"],["測試已讀對白。","測試已讀對白。","zh-HK","(0.0, 88.0)","(616.0, 30.0)"],["Self-talk\nUnread dialogue","Self-talk\nUnread dialogue","en","(0.0, 134.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 206.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 250.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 322.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 366.0)","(616.0, 56.0)"]],"row:0",0,true]
+LIBRARY_ACTION ["tab_0",665,14414]
+LIBRARY_STATE ["tab_0","records","TEST.library.reached",[["TEST reached passage","TEST reached passage",true],["TEST unseen checkpoint title","TEST unseen checkpoint title",false]],[["TEST reached passage","TEST reached passage","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST read caption.","TEST read caption.","en","(0.0, 44.0)","(616.0, 28.0)"],["測試已讀對白。","測試已讀對白。","zh-HK","(0.0, 88.0)","(616.0, 30.0)"],["Self-talk\nUnread dialogue","Self-talk\nUnread dialogue","en","(0.0, 134.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 206.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 250.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 322.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 366.0)","(616.0, 56.0)"]],"TitleReturn",0,true]
+PAPER_DRAW ["tab_2","[P: (632, 48), S: (616, 576)]","1a8f3e9cce686482efb9f4abbb5d7ee14a7bac07ad93a1b56e806adf1c6118b0",true,true]
+LIBRARY_ACTION ["tab_2",6578,18316]
+LIBRARY_STATE ["tab_2","dialogue","TEST.library.reached",[["TEST reached passage","TEST reached passage",true],["TEST unseen checkpoint title","TEST unseen checkpoint title",false]],[["TEST reached passage","TEST reached passage","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST read caption.","TEST read caption.","en","(0.0, 44.0)","(616.0, 28.0)"],["測試已讀對白。","測試已讀對白。","zh-HK","(0.0, 88.0)","(616.0, 30.0)"],["Self-talk\nUnread dialogue","Self-talk\nUnread dialogue","en","(0.0, 134.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 206.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 250.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 322.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 366.0)","(616.0, 56.0)"]],"row:0",0,true]
+PAPER_DRAW ["passage_1","[P: (632, 48), S: (616, 576)]","7cc735b81b8dcc6407d0ecfdcb8fc482f6d7f32fdbbbd367b464b22aaacc83a3",true,true]
+LIBRARY_ACTION ["passage_1",1709,12366]
+LIBRARY_STATE ["passage_1","dialogue","TEST.library.unreached",[["TEST reached passage","TEST reached passage",false],["TEST unseen checkpoint title","TEST unseen checkpoint title",true]],[["TEST unseen checkpoint title","TEST unseen checkpoint title","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST unseen checkpoint text.","TEST unseen checkpoint text.","en","(0.0, 44.0)","(616.0, 28.0)"]],"row:1",0,true]
+PAPER_DRAW ["passage_0","[P: (632, 48), S: (616, 576)]","1a8f3e9cce686482efb9f4abbb5d7ee14a7bac07ad93a1b56e806adf1c6118b0",true,true]
+LIBRARY_ACTION ["passage_0",7072,18517]
+LIBRARY_STATE ["passage_0","dialogue","TEST.library.reached",[["TEST reached passage","TEST reached passage",true],["TEST unseen checkpoint title","TEST unseen checkpoint title",false]],[["TEST reached passage","TEST reached passage","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST read caption.","TEST read caption.","en","(0.0, 44.0)","(616.0, 28.0)"],["測試已讀對白。","測試已讀對白。","zh-HK","(0.0, 88.0)","(616.0, 30.0)"],["Self-talk\nUnread dialogue","Self-talk\nUnread dialogue","en","(0.0, 134.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 206.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 250.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 322.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 366.0)","(616.0, 56.0)"]],"row:0",0,true]
+PAPER_DRAW ["passage_1","[P: (632, 48), S: (616, 576)]","7cc735b81b8dcc6407d0ecfdcb8fc482f6d7f32fdbbbd367b464b22aaacc83a3",true,true]
+LIBRARY_ACTION ["passage_1",2218,12549]
+LIBRARY_STATE ["passage_1","dialogue","TEST.library.unreached",[["TEST reached passage","TEST reached passage",false],["TEST unseen checkpoint title","TEST unseen checkpoint title",true]],[["TEST unseen checkpoint title","TEST unseen checkpoint title","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST unseen checkpoint text.","TEST unseen checkpoint text.","en","(0.0, 44.0)","(616.0, 28.0)"]],"row:1",0,true]
+PAPER_DRAW ["passage_0","[P: (632, 48), S: (616, 576)]","1a8f3e9cce686482efb9f4abbb5d7ee14a7bac07ad93a1b56e806adf1c6118b0",true,true]
+LIBRARY_ACTION ["passage_0",6935,25067]
+LIBRARY_STATE ["passage_0","dialogue","TEST.library.reached",[["TEST reached passage","TEST reached passage",true],["TEST unseen checkpoint title","TEST unseen checkpoint title",false]],[["TEST reached passage","TEST reached passage","en","(0.0, 0.0)","(616.0, 28.0)"],["TEST read caption.","TEST read caption.","en","(0.0, 44.0)","(616.0, 28.0)"],["測試已讀對白。","測試已讀對白。","zh-HK","(0.0, 88.0)","(616.0, 30.0)"],["Self-talk\nUnread dialogue","Self-talk\nUnread dialogue","en","(0.0, 134.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 206.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 250.0)","(616.0, 56.0)"],["Unread dialogue","Unread dialogue","en","(0.0, 322.0)","(616.0, 28.0)"],["(Choose to help AND (Win the Challenge OR Finish without a mistake))","(Choose to help AND (Win the Challenge OR Finish without a mistake))","en","(0.0, 366.0)","(616.0, 56.0)"]],"row:0",0,true]
+LIBRARY_DONE true

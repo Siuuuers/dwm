@@ -1,0 +1,25 @@
+host,language,trial,full_difference,old_crop_difference,corrected_crop_difference
+linux,en,base-en-1,None,None,None
+linux,en,plain-en-1,None,None,None
+linux,en,base-en-2,None,None,None
+linux,en,plain-en-2,None,None,None
+linux,dual,base-dual-1,None,None,None
+linux,dual,plain-dual-1,None,None,None
+linux,dual,base-dual-2,None,None,None
+linux,dual,plain-dual-2,None,None,None
+windows,en,base-en-1,None,None,None
+windows,en,plain-en-1,None,None,None
+windows,en,base-en-2,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,en,plain-en-2,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,en,base-en-3,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,en,plain-en-3,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,en,base-en-4,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,en,plain-en-4,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,dual,base-dual-1,None,None,None
+windows,dual,plain-dual-1,None,None,None
+windows,dual,base-dual-2,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,dual,plain-dual-2,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,dual,base-dual-3,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,dual,plain-dual-3,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,dual,base-dual-4,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"
+windows,dual,plain-dual-4,"(980, 543, 990, 560)","(348, 495, 358, 512)","(475, 429, 485, 446)"

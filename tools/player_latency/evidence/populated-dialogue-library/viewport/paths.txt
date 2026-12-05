@@ -1,0 +1,4 @@
+source-han-sans-hc-regular assets/ui/contacts/fonts/source-han-sans-hc-regular.otf.import
+source-han-sans-jp-regular assets/ui/contacts/fonts/source-han-sans-jp-regular.otf.import
+source-han-sans-kr-regular assets/ui/contacts/fonts/source-han-sans-kr-regular.otf.import
+source-han-sans-sc-regular assets/ui/contacts/fonts/source-han-sans-sc-regular.otf.import
