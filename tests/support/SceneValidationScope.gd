@@ -15,6 +15,7 @@ func install(select_registration: bool = false) -> void:
 	_saved = {"run": [RUN._scene_issuer, RUN._scene_authority, RUN._scene_semantic_busy],
 		"manifest": [MANIFEST._scene_bundle, MANIFEST._registration_used,
 			MANIFEST._startup_selection_checked, MANIFEST._startup_selection_error, MANIFEST._first_target_id],
+		"manifest_entries": MANIFEST._scene_manifest_entries, "lines": MANIFEST._scene_lines,
 		"contract_tables": MANIFEST._scene_contract_tables, "contacts": CONTACTS._registered_definitions,
 		"signatures": SIGNATURE._entries,
 		"presentation": [PRESENTATION._schemas, PRESENTATION._ids]}
@@ -25,6 +26,8 @@ func install(select_registration: bool = false) -> void:
 	if select_registration:
 		CONTACTS._registered_definitions = {}
 		MANIFEST._scene_bundle = {}
+		MANIFEST._scene_manifest_entries = {}
+		MANIFEST._scene_lines = {}
 		MANIFEST._scene_contract_tables = {}
 		MANIFEST._registration_used = false
 		MANIFEST._startup_selection_checked = true
@@ -46,6 +49,8 @@ func restore() -> void:
 	RUN._scene_authority = _saved.run[1]
 	RUN._scene_semantic_busy = _saved.run[2]
 	MANIFEST._scene_bundle = _saved.manifest[0]
+	MANIFEST._scene_manifest_entries = _saved.manifest_entries
+	MANIFEST._scene_lines = _saved.lines
 	MANIFEST._scene_contract_tables = _saved.contract_tables
 	CONTACTS._registered_definitions = _saved.contacts
 	MANIFEST._registration_used = _saved.manifest[1]
