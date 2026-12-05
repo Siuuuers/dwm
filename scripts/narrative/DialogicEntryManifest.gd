@@ -19,6 +19,8 @@ const WITNESS_SIGNAL := "history.line.witness"
 
 const SCENE_SCHEMA_PATH := "res://schemas/manifests/dialogic-scene-entries.schema.json"
 static var _scene_bundle: Dictionary = {}
+static var _scene_manifest_entries: Dictionary = {}
+static var _scene_lines: Dictionary = {}
 static var _scene_contract_tables: Dictionary = {}
 static var _registration_used := false
 static var _startup_selection_checked := false
@@ -90,6 +92,11 @@ static func _configure_scene_registration(bundle: Dictionary, passages: Dictiona
 	if _registration_used or not _scene_bundle.is_empty():
 		return _scene_fail("registration_already_selected")
 	# Build checks own shipped structure and canonical bytes; fixtures validate before adoption.
+	_scene_manifest_entries = _entry_index(bundle.entry_manifest)
+	_scene_manifest_entries.make_read_only()
+	for line: Dictionary in bundle.ids_registry.lines:
+		_scene_lines[line.line_id] = line
+	_scene_lines.make_read_only()
 	_scene_bundle = bundle
 	_scene_contract_tables = {"fingerprint": fingerprint, "markers": {}, "passages": passages.records}
 	for pair: Array in [["entries", "entry_id"], ["targets", "target_id"], ["board_profiles", "board_profile_id"],
@@ -120,6 +127,9 @@ static func scene_contract_tables() -> Dictionary:
 	return {"ok": true, "value": _scene_contract_tables, "bundle": _scene_bundle}
 
 static func scene_timeline_path(manifest: Dictionary, entry_id: String) -> String:
+	if is_same(manifest, _scene_bundle.get("entry_manifest")):
+		var entry: Dictionary = _scene_manifest_entries.get(entry_id, {})
+		return "" if entry.is_empty() else entry.locators.en.path
 	for entry: Dictionary in manifest.entries:
 		if entry.entry_id == entry_id: return entry.locators.en.path
 	return ""
@@ -697,11 +707,16 @@ static func validate_document(document: Dictionary) -> Dictionary:
 
 static func resolve_entry(document: Dictionary, entry_id: String, locale: String,
 		retired_registry: Variant = null) -> Dictionary:
+	var default_locale: String = str(document.get("default_locale", "en"))
+	if is_same(document, _scene_bundle.get("entry_manifest")):
+		var registered: Dictionary = _scene_manifest_entries.get(entry_id, {})
+		if not registered.is_empty():
+			# Registration already checked the default locator and its unique owner.
+			return _resolve_locale(registered, entry_id, locale, default_locale, registered.locators[default_locale])
 	var entries: Variant = document.get("entries")
 	if not (entries is Array):
 		return _fail(&"ENTRY_MANIFEST_DOCUMENT_SHAPE", "the document declares no entries array")
 	var records: Array = entries
-	var default_locale: String = str(document.get("default_locale", "en"))
 	var record: Dictionary = {}
 	for candidate: Variant in records:
 		if candidate is Dictionary and str((candidate as Dictionary).get("entry_id", "")) == entry_id:
@@ -732,6 +747,11 @@ static func resolve_entry(document: Dictionary, entry_id: String, locale: String
 		return _fail(&"ENTRY_MANIFEST_ENGLISH_LOCATOR_AMBIGUOUS",
 			"%s: %d entries claim the same English path and label" % [entry_id, owners])
 
+	return _resolve_locale(record, entry_id, locale, default_locale, english)
+
+
+static func _resolve_locale(record: Dictionary, entry_id: String, locale: String, default_locale: String,
+		english: Dictionary) -> Dictionary:
 	if locale == default_locale:
 		return _resolved(entry_id, default_locale, locale, english, false)
 	var selected := _locator(record, locale)
@@ -1007,11 +1027,12 @@ static func validate_ids_document(ids_document: Dictionary) -> Dictionary:
 
 static func validate_line_id(document: Dictionary, entry_id: String, line_id: String) -> Dictionary:
 	if document.get("schema_version") == 2:
-		var selected := scene_contract_tables()
-		if not selected.ok or document != selected.bundle.entry_manifest: return _scene_fail("unselected entries")
-		for row: Dictionary in selected.bundle.ids_registry.lines:
-			if row.line_id == line_id and row.owning_entry_id == entry_id:
-				return {"ok": true, "value": row}
+		if not is_same(document, _scene_bundle.get("entry_manifest")) or not _startup_selection_error.is_empty():
+			var selected := scene_contract_tables()
+			if not selected.ok or document != selected.bundle.entry_manifest: return _scene_fail("unselected entries")
+		var row: Variant = _scene_lines.get(line_id)
+		if row != null and row.owning_entry_id == entry_id:
+			return {"ok": true, "value": row}
 		return _fail(&"LINE_ID_UNREGISTERED", line_id)
 	var registry := load_ids_default()
 	if not registry.get("ok", false):
@@ -1149,6 +1170,8 @@ static func _string_array(record: Dictionary, key: String) -> Array:
 
 
 static func _entry_index(document: Dictionary) -> Dictionary:
+	if is_same(document, _scene_bundle.get("entry_manifest")):
+		return _scene_manifest_entries
 	var index: Dictionary = {}
 	var entries: Variant = document.get("entries", [])
 	if not (entries is Array):
