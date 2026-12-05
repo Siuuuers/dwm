@@ -1,1327 +1,154 @@
 extends Node
 
-signal application_ready()
-signal development_subset_ready(subset_id: StringName)
-signal startup_failed()
+# Own resource requests until completion even when the requesting scene leaves.
+const CORE := ["ProfileManager", "SaveManager", "LocalizationManager", "AudioManager",
+	"SystemTtsCoordinator", "WindowModeManager", "InputManager", "AccessibilityManager"]
+const RUNTIME := ["DialogicBridge", "GameState", "EffectResolver", "SceneRouter", "Dialogic"]
+const TITLE := "res://scenes/menu/MenuScene.tscn"
+var _pending: Array[String] = []
+var _active := ""
+var _loaded: Dictionary = {}
+var _failed: Array[String] = []
+var _bootstrap: Node
+var _runtime_paths: Array = []
+var _runtime_install_index := 0
+var _phase := &"idle"
 
-class ContactsDesktopEvictionPort extends RefCounted:
-	var view: WeakRef
-	func dispatch_desktop_eviction(command: Dictionary) -> Dictionary:
-		var desktop: Object = view.get_ref() if view != null else null
-		if desktop == null:
-			return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
-		return desktop.dispatch_desktop_eviction(command)
+func _init() -> void:
+	# Autoload construction precedes test scripts' deferred setup.
+	_install.call_deferred()
 
-const JSON_STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
-const DESKTOP_ISSUER_ROOT_STORE := preload("res://scripts/infrastructure/identity/DesktopIssuerRootStore.gd")
-const CRYPTO_DESKTOP_NAMESPACE_SOURCE := preload("res://scripts/infrastructure/identity/CryptoDesktopNamespaceSource.gd")
-const DESKTOP_IDENTITY_NONCE_ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
-const SAVE_CHECKPOINT_PORT := preload("res://scripts/application/run/SaveManagerCheckpointPort.gd")
-const APPLICATION_MUTATION_GATE_SCRIPT := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
-const DIALOGIC_ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
-const NARRATIVE_CONTENT_VERSION := 1
-const RESTORE_PARTICIPANT_SCRIPTS_PATH := "res://scripts/application/restore/RestoreParticipantScripts.gd"
-const DESKTOP_RUNTIME_SCRIPTS_PATH := "res://scripts/application/desktop/DesktopRuntimeScripts.gd"
-const RUNTIME_RESOURCES: Array[String] = [
-	"res://scripts/application/contact/ContactCommandPort.gd",
-	"res://scripts/application/run/CausalDayAdvanceIdentityPort.gd",
-	"res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd",
-	"res://scripts/domain/desktop/DesktopAppHostState.gd",
-	RESTORE_PARTICIPANT_SCRIPTS_PATH,
-	DESKTOP_RUNTIME_SCRIPTS_PATH,
-	"res://scripts/application/desktop/SessionExitCoordinator.gd",
-	"res://scripts/application/narrative/SceneEventCommandPort.gd",
-]
-const BACKGROUND_RESOURCES: Array[String] = [
-	"res://scenes/desktop/ComputerDesktop.tscn",
-	"res://scripts/application/contact/ContactsPresentationPort.gd",
-	"res://scripts/application/minesweeper/MinesweeperPanelPort.gd",
-	"res://scripts/ui/SceneChallengePanel.gd",
-	"res://scripts/application/shop/ShopPresentationPort.gd",
-]
-const FATAL_DIAGNOSTIC_PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
-const RUN_SNAPSHOT_SCHEMA_FOR_PROBE := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
-const SAVE_DOCUMENT_SCHEMA_FOR_PROBE := preload("res://scripts/infrastructure/save/SaveDocumentSchema.gd")
-const RUN_SNAPSHOT_SCHEMA_VERSION := RUN_SNAPSHOT_SCHEMA_FOR_PROBE.SCHEMA_VERSION
-const SAVE_DOCUMENT_SCHEMA_VERSION := SAVE_DOCUMENT_SCHEMA_FOR_PROBE.DOCUMENT_VERSION
-const _RESTORE_ORDER: Array[StringName] = [
-	&"identity_allocation", &"run", &"desktop_consequence", &"desktop_board", &"schedule_view",
-	&"profile", &"localization", &"audio", &"route", &"narrative",
-]
+func _owner_path(owner: String) -> String:
+	return "res://addons/dialogic/Core/DialogicGameHandler.gd" if owner == "Dialogic" else "res://autoload/%s.gd" % owner
 
-const MODE_FINAL := &"final"
-const MODE_TEST_MANUAL := &"test_manual"
-const MODE_PROFILE_LOCALIZATION_DEVELOPMENT := &"profile_localization_development"
-const MODE_PROFILE_LOCALE_AUDIO_DEVELOPMENT := &"profile_locale_audio_development"
+func _attach(owner: String, script: Script) -> void:
+	var instance: Node = script.new()
+	instance.name = owner
+	get_tree().root.add_child(instance)
 
-const STAGE_ORDER: Array[StringName] = [
-	&"select_and_prove_roots",
-	&"construct_and_inject_mutation_gate",
-	&"construct_identity_issuer_and_contact_commands",
-	&"initialize_saves",
-	&"initialize_profile",
-	&"initialize_localization",
-	&"initialize_input",
-	&"initialize_accessibility",
-	&"initialize_audio",
-	&"initialize_window_mode",
-	&"initialize_dialogic_bridge",
-	&"configure_restore_participants",
-	&"configure_scene_gameplay",
-	&"publish_application_ready",
-]
-
-const FINAL_GATE_TARGETS: Array[StringName] = [
-	&"SaveManager", &"GameState", &"ProfileManager", &"LocalizationManager",
-	&"AudioManager", &"WindowModeManager", &"SceneRouter", &"DialogicBridge", &"InputManager",
-]
-
-const DEVELOPMENT_GATE_TARGETS := {
-	MODE_PROFILE_LOCALIZATION_DEVELOPMENT: [&"ProfileManager", &"LocalizationManager", &"InputManager", &"AccessibilityManager"],
-	MODE_PROFILE_LOCALE_AUDIO_DEVELOPMENT: [&"ProfileManager", &"LocalizationManager", &"InputManager", &"AccessibilityManager", &"AudioManager", &"DialogicBridge"],
-}
-
-const DEVELOPMENT_STAGE_SETS := {
-	MODE_PROFILE_LOCALIZATION_DEVELOPMENT: [&"select_and_prove_roots", &"construct_and_inject_mutation_gate", &"initialize_profile", &"initialize_localization", &"initialize_input", &"initialize_accessibility"],
-	MODE_PROFILE_LOCALE_AUDIO_DEVELOPMENT: [&"select_and_prove_roots", &"construct_and_inject_mutation_gate", &"initialize_profile", &"initialize_localization", &"initialize_input", &"initialize_accessibility", &"initialize_audio", &"initialize_dialogic_bridge"],
-}
-
-var staged_startup := false
-var _title_phase := false
-var _runtime_stage_index := STAGE_ORDER.find(&"initialize_dialogic_bridge")
-var _quitting := false
-var _start_begun := false
-var _startup_route_owner: Object = null
-var _startup_route_hold_token := ""
-var _debug_gate_factory: Callable
-var _selected_root := ""
-var _profile_storage: RefCounted
-var _saves_storage: RefCounted = null
-var _application_gate: Object = null
-var _content_error_layer: CanvasLayer
-var _desktop_issuer_root_store: RefCounted = null
-var _desktop_identity_nonce_issuer: RefCounted = null
-var _retained_causal_day_advance_identity_port: RefCounted = null
-var _retained_dating_presentation_port: RefCounted = null
-var _retained_dating_physical_owner: RefCounted = null
-var _pending_live_continuation: Dictionary = {}
-var _live_continuation_queued := false
-var _contact_command_port: RefCounted = null
-var _contacts_desktop_eviction_port: RefCounted = null
-var _retained_checkpoint_port: RefCounted = null
-var _narrative_checkpoint_adapter: Object = null
-var _desktop_host_state: RefCounted = null
-var _desktop_eviction_port: Object = null
-var _desktop_consequence_state: RefCounted = null
-var _scene_shop_catalog: RefCounted = null
-var _desktop_board_state: RefCounted = null
-var _checkpoint_provider_bundle: Dictionary = {}
-var _retained_restore_participants: Dictionary = {}
-var _retained_desktop_publication_ledger: RefCounted = null
-var _retained_minesweeper_round_coordinator_app: RefCounted = null
-var _retained_minesweeper_generation_port: RefCounted = null
-var _retained_game_state_desktop_board_port: RefCounted = null
-var _desktop_identity_provider := Callable()
-var title_ready := false
-var runtime_ready := false
-var startup_has_failed: bool:
-	get: return not _fatal_result.is_empty()
-
-var _startup_mode := &""
-var _completed_stages: Array = []
-var _planned_blockers: Array = []
-var _fatal_result: Dictionary = {}
-var _failed_stage: Variant = null
-var _gate_injection := {"factory_invocation_count": 0, "gate_instance_id": 0, "targets": [], "target_instance_ids": []}
-
-func _ready() -> void:
-	get_tree().auto_accept_quit = false
-	if not staged_startup:
-		call_deferred("start", _requested_mode_from_debug_args())
-
-func request_quit() -> void:
-	if _quitting: return
-	_quitting = true
-	var was_paused := get_tree().paused
-	get_tree().paused = true
-	var prepared := await _prepare_quit()
-	if not prepared.ok:
-		_quitting = false
-		get_tree().paused = was_paused
-		if is_instance_valid(_content_error_layer):
-			_content_error_layer.free()
-		_content_error_layer = null
-		show_content_error(prepared)
+func _install() -> void:
+	_bootstrap = load("res://autoload/ApplicationBootstrap.gd").new()
+	_bootstrap.name = "ApplicationBootstrap"
+	var mode: StringName = _bootstrap._requested_mode_from_debug_args()
+	var staged: bool = mode == &"final"
+	_bootstrap.staged_startup = staged
+	for owner: String in CORE:
+		_attach(owner, load(_owner_path(owner)))
+	if not staged:
+		for owner: String in RUNTIME:
+			_attach(owner, load(_owner_path(owner)))
+	get_tree().root.add_child(_bootstrap)
+	if not staged: return
+	var title_result: Dictionary = _bootstrap.start_title()
+	if not title_result.get("ok", false):
+		get_tree().change_scene_to_file(TITLE)
 		return
-	var loader := _target(&"StartupLoader")
-	if loader != null: await loader.shutdown()
-	get_tree().quit()
+	for owner: String in RUNTIME: _runtime_paths.append(_owner_path(owner))
+	_runtime_paths.append_array(_bootstrap.RUNTIME_RESOURCES)
+	queue_resources([TITLE])
+	_phase = &"title"
 
-func _prepare_quit() -> Dictionary:
-	var profile := _target(&"ProfileManager")
-	if profile != null:
-		var flushed: Dictionary = profile.flush_reading_history()
-		if not flushed.ok:
-			return {"ok": false, "code": flushed.code, "message": "Reading history could not be saved. Please try Quit again."}
-	var audio := _target(&"AudioManager")
-	if audio != null:
-		var stopped: Dictionary = await audio.shutdown()
-		if not stopped.ok:
-			return {"ok": false, "code": stopped.code, "message": "Audio is still stopping. Please try Quit again."}
-	return {"ok": true}
+func queue_resources(paths: Array, priority: bool = false) -> void:
+	if _phase == &"closing": return
+	var added: Array[String] = []
+	for path: String in paths:
+		if _loaded.has(path) or path in _failed or path == _active: continue
+		if path in _pending:
+			if not priority: continue
+			_pending.erase(path)
+		added.append(path)
+	if added.is_empty(): return
+	set_process(true)
+	if priority: _pending = added + _pending
+	else: _pending.append_array(added)
 
-func show_content_error(result: Dictionary) -> void:
-	if is_instance_valid(_content_error_layer): return
-	var projected: Dictionary = FATAL_DIAGNOSTIC_PROJECTOR.project_failure(
-		"content", "continuation", result.get("code", &"reading_content_error"), result, [])
-	if _application_gate != null:
-		_application_gate.latch_fatal(projected.value.failure)
-	_content_error_layer = CanvasLayer.new()
-	_content_error_layer.name = "ContentError"
-	_content_error_layer.layer = 128
-	_content_error_layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_content_error_layer)
-	var confirmation: Control = load("res://scripts/ui/desktop/DesktopConfirmation.gd").new()
-	confirmation.name = "ContentErrorConfirmation"
-	confirmation.theme = load("res://scripts/ui/backup/BackupTheme.gd").build("en", 100)
-	var message: String = str(result.get("message", result.get("code", "reading_content_error")))
-	for key: String in ["line_id", "position_id", "target_id"]:
-		var id: String = str(result.get("details", {}).get(key, ""))
-		if not id.is_empty() and id not in message: message += "\n" + id
-	confirmation.request = {"title": "Cannot continue", "body": message,
-		"confirm": "Quit", "cancelable": false, "warning": false}
-	confirmation.finished.connect(func(_accepted: bool): request_quit())
-	_content_error_layer.add_child(confirmation)
-	for root_child: Node in get_tree().root.get_children():
-		if root_child != self: confirmation._suspend(root_child)
-	var viewport := get_viewport()
-	var retain_quit_focus := func(control: Control) -> void:
-		if control != confirmation.confirm_button:
-			confirmation.confirm_button.grab_focus()
-	viewport.gui_focus_changed.connect(retain_quit_focus)
-	confirmation.tree_exiting.connect(func(): viewport.gui_focus_changed.disconnect(retain_quit_focus))
-	confirmation.confirm_button.grab_focus()
-	get_tree().paused = true
+func resources_ready(paths: Array) -> bool:
+	for path: String in paths:
+		if not _loaded.has(path): return false
+	return true
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		request_quit()
+func resources_failed(paths: Array) -> bool:
+	for path: String in paths:
+		if path in _failed: return true
+	return false
 
+func loaded_resource(path: String) -> Resource:
+	return _loaded.get(path)
 
-func configure_debug_mutation_gate_factory(factory: Callable) -> Dictionary:
-	if _start_begun: return _failure(&"debug_gate_factory_too_late", "Bootstrap start has begun")
-	if _debug_gate_factory.is_valid(): return _failure(&"debug_gate_factory_already_configured", "A debug gate factory is already configured")
-	if not factory.is_valid(): return _failure(&"invalid_debug_gate_factory", "Factory must be a valid Callable")
-	var requested := _explicit_requested_mode()
-	if not OS.is_debug_build() or requested not in DEVELOPMENT_STAGE_SETS or not _has_proven_test_root():
-		return _failure(&"debug_gate_factory_forbidden", "Debug gate factory requires an explicit development mode and proven wrapper root")
-	_debug_gate_factory = factory
-	return {"ok": true, "code": &"ok", "value": {"configured": true}, "receipt": {}}
+func prioritize_destination(destination: String) -> void:
+	if destination != "settings": queue_resources(_runtime_paths, true)
 
-func start(mode: StringName = MODE_FINAL) -> Dictionary:
-	if _start_begun: return _failure(&"bootstrap_already_started", "ApplicationBootstrap starts exactly once")
-	_start_begun = true
-	_startup_mode = mode
-	if mode == MODE_TEST_MANUAL:
-		return {"ok": true, "value": get_startup_state()}
-	if mode != MODE_FINAL and mode not in DEVELOPMENT_STAGE_SETS:
-		return _latch_startup_fatal(&"unknown_bootstrap_mode", "Unknown bootstrap mode")
-	if mode != MODE_FINAL and (not OS.is_debug_build() or not _has_proven_test_root() or _explicit_requested_mode() != mode):
-		return _latch_startup_fatal(&"development_mode_forbidden", "Development mode requires exact debug arguments and a proven root")
-	var selected_stages: Array = STAGE_ORDER if mode == MODE_FINAL else DEVELOPMENT_STAGE_SETS[mode]
-	for stage_id: StringName in STAGE_ORDER:
-		if stage_id not in selected_stages:
-			_planned_blockers = _planned_blockers + [{"stage": stage_id, "code": &"planned_blocker"}]
+func _process(_delta: float) -> void:
+	if not _active.is_empty():
+		var status := ResourceLoader.load_threaded_get_status(_active)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			_loaded[_active] = ResourceLoader.load_threaded_get(_active)
+			_active = ""
+		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_failed.append(_active)
+			_active = ""
+	while _active.is_empty() and not _pending.is_empty():
+		_active = _pending.pop_front()
+		if ResourceLoader.has_cached(_active):
+			_loaded[_active] = load(_active)
+			_active = ""
 			continue
-		var stage_result := _run_stage(stage_id, mode)
-		if not stage_result.get("ok", false):
-			return _record_startup_stage_failure(stage_id, stage_result)
-		_completed_stages = _completed_stages + [stage_id]
-	if mode == MODE_FINAL:
-		var published: Dictionary = _publish_startup_route_hold()
-		if not published.get("ok", false):
-			_completed_stages = _completed_stages.slice(0, -1)
-			return _record_startup_stage_failure(&"publish_application_ready", published)
-		title_ready = true
-		runtime_ready = true
-		application_ready.emit()
-	else:
-		development_subset_ready.emit(mode)
-	return {"ok": true, "value": get_startup_state()}
-
-func start_title() -> Dictionary:
-	if _start_begun: return _failure(&"bootstrap_already_started", "ApplicationBootstrap starts exactly once")
-	_start_begun = true
-	_title_phase = true
-	_startup_mode = MODE_FINAL
-	for stage_id: StringName in STAGE_ORDER.slice(0, _runtime_stage_index):
-		var result := _run_stage(stage_id, MODE_FINAL)
-		if not result.get("ok", false): return _record_startup_stage_failure(stage_id, result)
-		_completed_stages = _completed_stages + [stage_id]
-	title_ready = true
-	return {"ok": true}
-
-
-func prepare_runtime() -> Dictionary:
-	_title_phase = false
-	var injected := _inject_mutation_gate(FINAL_GATE_TARGETS, MODE_FINAL)
-	if not injected.get("ok", false): return _record_startup_stage_failure(&"construct_and_inject_mutation_gate", injected)
-	var identity := _construct_identity_issuer_and_contact_commands()
-	if not identity.get("ok", false): return _record_startup_stage_failure(&"construct_identity_issuer_and_contact_commands", identity)
-	return {"ok": true}
-
-
-func advance_runtime() -> Dictionary:
-	while _runtime_stage_index < STAGE_ORDER.size():
-		var stage_id: StringName = STAGE_ORDER[_runtime_stage_index]
-		var result := _run_stage(stage_id, MODE_FINAL)
-		if not result.get("ok", false): return _record_startup_stage_failure(stage_id, result)
-		_completed_stages = _completed_stages + [stage_id]
-		_runtime_stage_index += 1
-		if stage_id == &"initialize_dialogic_bridge": return {"ok": true, "ready": false}
-	var published := _publish_startup_route_hold()
-	if not published.get("ok", false):
-		_completed_stages = _completed_stages.slice(0, -1)
-		return _record_startup_stage_failure(&"publish_application_ready", published)
-	title_ready = true
-	runtime_ready = true
-	application_ready.emit()
-	return {"ok": true, "ready": true}
-
-
-func get_startup_state() -> Dictionary:
-	var observed := {"started": _start_begun, "ready": runtime_ready, "title_ready": title_ready,
-		"mode": _startup_mode, "completed_stages": _completed_stages, "planned_blockers": _planned_blockers,
-		"fatal_result": _fatal_result, "failed_stage": _failed_stage, "gate_injection": _gate_injection}
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(observed)
-	return observed
-
-func is_profile_reset_admitted() -> bool:
-	if not runtime_ready or _quitting or not _pending_live_continuation.is_empty():
-		return false
-	var title := get_tree().current_scene
-	if title == null or title.is_queued_for_deletion() or title.scene_file_path != "res://scenes/menu/MenuScene.tscn":
-		return false
-	var router := _target(&"SceneRouter")
-	var game := _target(&"GameState")
-	return router.get_current_route_id() == "menu" and not router.is_restore_publication_held() \
-		and _application_gate.guard_external(&"profile_reset").ok and not _target(&"SaveManager").is_save_locked() \
-		and not game.capture_live_session().value.active and not game.has_new_run_replacement()
-
-
-func _record_startup_stage_failure(stage_id: StringName, result: Dictionary) -> Dictionary:
-	print("STARTUP_FAILED stage=%s code=%s" % [stage_id, str(result.get("code", "unknown"))])
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
-	_fatal_result = result
-	_failed_stage = stage_id
-	startup_failed.emit()
-	return result
-
-
-func _run_stage(stage_id: StringName, mode: StringName) -> Dictionary:
-	match stage_id:
-		&"select_and_prove_roots":
-			return _select_and_prove_roots(mode)
-		&"construct_and_inject_mutation_gate":
-			return _construct_and_inject_mutation_gate(mode)
-		&"construct_identity_issuer_and_contact_commands":
-			return _construct_identity_issuer_and_contact_commands()
-		&"initialize_profile":
-			var manager := _target(&"ProfileManager")
-			if manager == null or not manager.has_method("initialize"): return _failure(&"missing_profile_manager", "ProfileManager initializer is unavailable")
-			return manager.call(&"initialize", _profile_storage)
-		&"initialize_localization", &"initialize_input", &"initialize_accessibility", &"initialize_audio":
-			var target_name := _stage_target(stage_id)
-			var target := _target(target_name)
-			var profile := _target(&"ProfileManager")
-			if target == null or not target.has_method("initialize"): return _failure(&"missing_stage_adapter", "%s initializer is unavailable" % target_name)
-			if profile == null: return _failure(&"missing_profile_manager", "ProfileManager dependency is unavailable")
-			return target.call(&"initialize", profile)
-		&"initialize_window_mode":
-			var window := _target(&"WindowModeManager")
-			var audio := _target(&"AudioManager")
-			var profile := _target(&"ProfileManager")
-			if window == null or audio == null or profile == null \
-				or not window.has_method("initialize") or not audio.has_method("get_settings_output_transactions"):
-				return _failure(&"missing_stage_adapter", "Window output requires Profile and shared Settings transactions")
-			return window.initialize(profile, audio.get_settings_output_transactions())
-		&"initialize_saves":
-			var save_manager := _target(&"SaveManager")
-			if save_manager == null or not save_manager.has_method("initialize"):
-				return _failure(&"missing_stage_adapter", "SaveManager initializer is unavailable")
-			_saves_storage = JSON_STORAGE.new(_selected_root.path_join("saves"))
-			var gated: Dictionary = _saves_storage.configure_before_write(Callable(self, "_flush_before_run_save"))
-			if not gated.get("ok", false): return gated
-			var save_initialized: Dictionary = save_manager.call(&"initialize", _saves_storage)
-			if not save_initialized.get("ok", false):
-				return save_initialized
-			if save_manager.has_signal("live_session_ready") and not save_manager.is_connected("live_session_ready", _on_live_session_ready):
-				save_manager.connect("live_session_ready", _on_live_session_ready)
-			if _application_gate.has_signal("transaction_released") and not _application_gate.is_connected("transaction_released", _queue_live_continuation):
-				_application_gate.connect("transaction_released", _queue_live_continuation)
-			if _retained_checkpoint_port == null:
-				_retained_checkpoint_port = SAVE_CHECKPOINT_PORT.new(save_manager)
-				if _application_gate != null:
-					var save_latched: Dictionary = _retained_checkpoint_port.configure_fatal_latch(_application_gate)
-					if not save_latched.get("ok", false):
-						return save_latched
-				if _desktop_identity_nonce_issuer != null:
-					var save_issuer: Dictionary = save_manager.call(&"configure_identity_issuer",
-						_desktop_identity_nonce_issuer)
-					if not save_issuer.get("ok", false):
-						return save_issuer
-			return save_initialized
-		&"initialize_dialogic_bridge":
-			var bridge := _target(&"DialogicBridge")
-			var profile := _target(&"ProfileManager")
-			if bridge == null or not bridge.has_method("bind_profile_preferences"): return _failure(&"missing_stage_adapter", "DialogicBridge preference binding is unavailable")
-			if profile == null: return _failure(&"missing_profile_manager", "ProfileManager dependency is unavailable")
-			var bound: Dictionary = bridge.call(&"bind_profile_preferences", profile)
-			if not bound.get("ok", false):
-				return bound
-			if _retained_checkpoint_port == null:
-				return bound
-			return _wire_narrative_checkpoint_port(bridge)
-		&"publish_application_ready":
-			var graph := _configure_desktop_production_graph()
-			if not graph.get("ok", false):
-				return graph
-			var capture_bound: Dictionary = _target(&"SaveManager").configure_backup_capture_provider(
-				_capture_backup_checkpoint_inputs, _can_capture_backup_checkpoint_inputs)
-			if not capture_bound.get("ok", false): return capture_bound
-			var pause_router := _target(&"SceneRouter")
-			if pause_router.has_signal("restore_publication_released") and not pause_router.is_connected("restore_publication_released", _queue_live_continuation):
-				pause_router.connect("restore_publication_released", _queue_live_continuation)
-			var scene_tree := get_tree()
-			if scene_tree != null and not scene_tree.scene_changed.is_connected(_queue_live_continuation):
-				scene_tree.scene_changed.connect(_queue_live_continuation)
-			return pause_router.configure_pause_services({
-				"game_state": _target(&"GameState"), "saves": _target(&"SaveManager"),
-				"bridge": _target(&"DialogicBridge"), "input": _target(&"InputManager"),
-				"audio": _target(&"AudioManager"), "gate": _application_gate,
-				"profile": _target(&"ProfileManager"), "localization": _target(&"LocalizationManager"),
-				"backup_capture": Callable(self, "_capture_paused_checkpoint_inputs"),
-				"dating_presentation": _retained_dating_presentation_port})
-		&"configure_restore_participants":
-			return _configure_restore_participants()
-		&"configure_scene_gameplay":
-			var identity := _configure_causal_day_advance_identity()
-			if not identity.get("ok", false): return identity
-			_configure_checkpoint_providers()
-			var context: Dictionary = _retained_checkpoint_port.configure_desktop_context_provider(_desktop_host_state)
-			if not context.get("ok", false): return context
-			var eviction := _ensure_desktop_eviction_port()
-			if not eviction.get("ok", false): return eviction
-			_connect_desktop_day_change(_target(&"GameState"))
-			return {"ok": true}
-		_:
-			var target_name := _stage_target(stage_id)
-			if target_name == &"": return _failure(&"missing_stage_adapter", "Stage adapter is not installed")
-			var target := _target(target_name)
-			if target == null or not target.has_method("initialize"): return _failure(&"missing_stage_adapter", "%s initializer is unavailable" % target_name)
-			return target.call(&"initialize")
-
-func _select_and_prove_roots(mode: StringName) -> Dictionary:
-	if mode != MODE_FINAL:
-		if not _has_proven_test_root(): return _failure(&"unproven_test_root", "Wrapper-owned test root was not proven")
-		_selected_root = OS.get_environment("DWM_TEST_ROOT").simplify_path()
-	else:
-		_selected_root = ProjectSettings.globalize_path("user://").simplify_path()
-	_profile_storage = JSON_STORAGE.new(_selected_root)
-	return {"ok": true, "value": {"selected_root": _selected_root}}
-
-func _create_production_mutation_gate() -> Object:
-	return APPLICATION_MUTATION_GATE_SCRIPT.new()
-
-func _construct_and_inject_mutation_gate(mode: StringName) -> Dictionary:
-	var gate: Object
-	var targets: Array
-	if mode == MODE_FINAL:
-		_gate_injection = _gate_injection.merged({"factory_invocation_count": 1}, true)
-		gate = _create_production_mutation_gate()
-		targets = FINAL_GATE_TARGETS
-	else:
-		if not _debug_gate_factory.is_valid(): return _failure(&"missing_debug_gate_factory", "Development mode requires its configured debug gate factory")
-		_gate_injection = _gate_injection.merged({"factory_invocation_count": 1}, true)
-		var produced: Variant = _debug_gate_factory.call()
-		if typeof(produced) != TYPE_OBJECT or produced == null: return _failure(&"invalid_mutation_gate", "Factory did not return an Object")
-		gate = produced
-		targets = DEVELOPMENT_GATE_TARGETS[mode]
-	if not _is_compatible_gate(gate): return _failure(&"invalid_mutation_gate", "Factory returned an incompatible gate")
-	_application_gate = gate
-	return _inject_mutation_gate(targets, mode)
-
-
-func _inject_mutation_gate(targets: Array, mode: StringName) -> Dictionary:
-	var gate: Object = _application_gate
-	_gate_injection = _gate_injection.merged({"gate_instance_id": gate.get_instance_id()}, true)
-	for target_name: StringName in targets:
-		if _title_phase and target_name in [&"GameState", &"SceneRouter", &"DialogicBridge"]: continue
-		if target_name in _gate_injection["targets"]: continue
-		_gate_injection = _gate_injection.merged({"targets": _gate_injection.targets + [target_name]}, true)
-		var target := _target(target_name)
-		if target == null or not target.has_method("configure_mutation_gate"): return _failure(&"invalid_gate_target", "Gate target is missing or incompatible: %s" % target_name)
-		var configured: Dictionary = target.call(&"configure_mutation_gate", gate)
-		if not configured.get("ok", false): return configured
-		var retained_id: int = configured.get("value", {}).get("gate_instance_id", 0)
-		_gate_injection = _gate_injection.merged({"target_instance_ids": _gate_injection.target_instance_ids + [retained_id]}, true)
-		if retained_id != gate.get_instance_id(): return _failure(&"mutation_gate_identity_mismatch", "Target retained another gate")
-	_application_gate = gate
-	if mode == MODE_FINAL and not _title_phase:
-		var route_owner := _target(&"SceneRouter")
-		if route_owner == null or not route_owner.has_method("begin_startup_route_hold") \
-				or not route_owner.has_method("publish_startup_route_hold"):
-			return _failure(&"missing_stage_adapter", "SceneRouter startup publication hold is unavailable")
-		if _startup_route_owner != null and _startup_route_owner != route_owner:
-			return _failure(&"startup_route_owner_mismatch", "SceneRouter startup publication owner changed")
-		_startup_route_owner = route_owner
-		if _startup_route_hold_token.is_empty():
-			var held: Dictionary = route_owner.call(&"begin_startup_route_hold")
-			if not held.get("ok", false) or typeof(held.get("value")) != TYPE_DICTIONARY \
-					or typeof(held["value"].get("token")) != TYPE_STRING \
-					or str(held["value"]["token"]).is_empty():
-				return held if not held.get("ok", false) else _failure(
-					&"invalid_startup_route_hold", "SceneRouter returned no startup hold token")
-			_startup_route_hold_token = str(held["value"]["token"])
-	return {"ok": true}
-
-
-func _publish_startup_route_hold() -> Dictionary:
-	if _startup_route_owner == null and _startup_route_hold_token.is_empty():
-		return {"ok": true, "code": &"ok", "value": {"published": false}}
-	if _startup_route_owner == null or not is_instance_valid(_startup_route_owner) \
-			or not _startup_route_owner.has_method("publish_startup_route_hold") \
-			or _startup_route_hold_token.is_empty():
-		return _failure(&"startup_route_hold_unavailable", "Retained SceneRouter startup hold is invalid")
-	var published: Dictionary = _startup_route_owner.call(
-		&"publish_startup_route_hold", _startup_route_hold_token)
-	if not published.get("ok", false):
-		return published
-	_startup_route_hold_token = ""
-	return published
-
-
-func _construct_identity_issuer_and_contact_commands() -> Dictionary:
-	if _profile_storage == null:
-		return _failure(&"issuer_storage_unconfigured", "root selection did not retain profile storage")
-	if _desktop_issuer_root_store == null:
-		_desktop_issuer_root_store = DESKTOP_ISSUER_ROOT_STORE.new()
-		var root_configured: Dictionary = _desktop_issuer_root_store.configure(
-			_profile_storage, CRYPTO_DESKTOP_NAMESPACE_SOURCE.new())
-		if not root_configured.get("ok", false):
-			return root_configured
-		var loaded: Dictionary = _desktop_issuer_root_store.ensure_loaded()
-		if not loaded.get("ok", false):
-			return loaded
-	if _desktop_identity_nonce_issuer == null:
-		_desktop_identity_nonce_issuer = DESKTOP_IDENTITY_NONCE_ISSUER.new()
-		var issuer_configured: Dictionary = _desktop_identity_nonce_issuer.configure(
-			_desktop_issuer_root_store)
-		if not issuer_configured.get("ok", false):
-			return issuer_configured
-	if _title_phase: return {"ok": true}
-	var game_state := _target(&"GameState")
-	if game_state == null or not game_state.has_method("configure_identity_issuer"):
-		return _failure(&"missing_stage_adapter", "GameState identity seam is unavailable")
-	var injected: Dictionary = game_state.call(
-		&"configure_identity_issuer", _desktop_identity_nonce_issuer)
-	if not injected.get("ok", false):
-		return injected
-	var scene_runtime: Dictionary = game_state.configure_scene_runtime_validation()
-	if not scene_runtime.get("ok", false): return scene_runtime
-	var scene_schema: Dictionary = RUN_SNAPSHOT_SCHEMA_FOR_PROBE.configure_scene_validation(_desktop_identity_nonce_issuer, game_state)
-	if not scene_schema.get("ok", false): return scene_schema
-	if int(injected.get("value", {}).get("issuer_instance_id", 0)) \
-			!= _desktop_identity_nonce_issuer.get_instance_id():
-		return _failure(&"identity_issuer_mismatch", "GameState retained another issuer")
-	if _contact_command_port == null:
-		_contact_command_port = load("res://scripts/application/contact/ContactCommandPort.gd").new()
-	var port_configured: Dictionary = _contact_command_port.configure(
-		game_state, _desktop_identity_nonce_issuer)
-	if not port_configured.get("ok", false):
-		return port_configured
-	if int(port_configured.get("value", {}).get("issuer_instance_id", 0)) \
-			!= _desktop_identity_nonce_issuer.get_instance_id():
-		return _failure(&"contact_command_identity_mismatch", "port retained another issuer")
-	return {"ok": true, "code": &"ok", "value": {
-		"root_store_instance_id": _desktop_issuer_root_store.get_instance_id(),
-		"issuer_instance_id": _desktop_identity_nonce_issuer.get_instance_id(),
-		"contact_command_port_instance_id": _contact_command_port.get_instance_id(),
-		"game_state_instance_id": game_state.get_instance_id(),
-	}, "receipt": {}}
-
-func _wire_narrative_checkpoint_port(bridge: Object) -> Dictionary:
-	var game_state := _target(&"GameState")
-	var router := _target(&"SceneRouter")
-	var audio := _target(&"AudioManager")
-	if game_state == null or router == null or audio == null:
-		return _failure(&"missing_stage_adapter", "Narrative wiring requires GameState, SceneRouter and AudioManager")
-	for requirement in [[bridge, "initialize"], [bridge, "configure_narrative_checkpoint_port"],
-			[bridge, "provide_transaction_narrative_checkpoint"], [game_state, "configure_narrative_checkpoint_port"],
-			[game_state, "capture_run_snapshot_input"],
-			[router, "get_current_route_id"],
-			[audio, "get_semantic_audio_context"]]:
-		if not (requirement[0] as Object).has_method(str(requirement[1])):
-			return _failure(&"missing_stage_adapter", "Narrative wiring target is missing " + str(requirement[1]))
-	var runtime_adapter: RefCounted = null
-	var dialogic := get_node_or_null("/root/Dialogic")
-	if dialogic != null:
-		var candidate: RefCounted = load("res://scripts/narrative/DialogicRuntimeAdapter.gd").new()
-		if candidate.bind_runtime(dialogic).get("ok", false):
-			runtime_adapter = candidate
-	var initialized: Dictionary = bridge.call(&"initialize", load("res://scripts/data/DialogicTimelineCatalog.gd"), runtime_adapter)
-	if not initialized.get("ok", false):
-		return initialized
-	if _narrative_checkpoint_adapter == null:
-		_narrative_checkpoint_adapter = load("res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd").new()
-		var configured: Dictionary = _narrative_checkpoint_adapter.configure(_retained_checkpoint_port, {
-			"snapshot_input": Callable(game_state, "capture_run_snapshot_input"),
-			"narrative_checkpoint": Callable(bridge, "provide_transaction_narrative_checkpoint"),
-			"route_id": Callable(router, "get_current_route_id"),
-			"active_app_id": Callable(self, "_active_app_id_context"),
-			"audio_context": Callable(audio, "get_semantic_audio_context"),
-			"content_version": Callable(self, "_content_version_context"),
-		})
-		if not configured.get("ok", false):
-			return configured
-	var bridge_port: Dictionary = bridge.call(&"configure_narrative_checkpoint_port", _narrative_checkpoint_adapter)
-	if not bridge_port.get("ok", false):
-		return bridge_port
-	var state_port: Dictionary = game_state.call(&"configure_narrative_checkpoint_port", _narrative_checkpoint_adapter)
-	if not state_port.get("ok", false):
-		return state_port
-	var scene_events := _wire_scene_event_owner(game_state, bridge)
-	if not scene_events.get("ok", false): return scene_events
-	var adapter_id := _narrative_checkpoint_adapter.get_instance_id()
-	if int(bridge_port["value"]["port_instance_id"]) != adapter_id or int(state_port["value"]["port_instance_id"]) != adapter_id:
-		return _failure(&"narrative_checkpoint_identity_mismatch", "A consumer retained another narrative adapter")
-	return {"ok": true, "code": &"ok", "value": {
-		"narrative_checkpoint_port_instance_id": adapter_id,
-		"checkpoint_port_instance_id": _retained_checkpoint_port.get_instance_id(),
-	}, "receipt": {}}
-
-
-func _active_app_id_context() -> Variant:
-	if _desktop_host_state == null:
-		return null
-	var active: Variant = _desktop_host_state.capture_persistent_state().get("active_app_id", null)
-	return String(active) if typeof(active) == TYPE_STRING_NAME else active
-
-func _can_capture_backup_checkpoint_inputs() -> bool:
-	if not runtime_ready or _application_gate == null or _checkpoint_provider_bundle.is_empty():
-		return false
-	if not _application_gate.guard_external(&"backup_capture").get("ok", false): return false
-	var router := _target(&"SceneRouter")
-	if router != null and get_tree().paused and router.get_current_route_id() == "scene":
-		return router.can_capture_pause_backup_checkpoint_inputs()
-	return _capture_backup_checkpoint_inputs().get("ok", false)
-
-
-func _capture_backup_checkpoint_inputs() -> Dictionary:
-	if not runtime_ready or _application_gate == null or _checkpoint_provider_bundle.is_empty():
-		return _failure(&"backup_capture_unavailable", "Application owners are not ready")
-	var guarded: Dictionary = _application_gate.guard_external(&"backup_capture")
-	if not guarded.get("ok", false):
-		return guarded
-	var router := _target(&"SceneRouter")
-	if router != null and get_tree().paused:
-		return router.capture_pause_backup_checkpoint_inputs()
-	return _failure(&"backup_capture_unavailable", "The paused scene desktop is not ready")
-
-
-func _capture_paused_checkpoint_inputs() -> Dictionary:
-	var bridge := _target(&"DialogicBridge")
-	var game := _target(&"GameState")
-	var router := _target(&"SceneRouter")
-	if game == null or bridge == null or router == null:
-		return _failure(&"backup_capture_unavailable", "Paused gameplay owners are unavailable")
-	var route: String = router.get_current_route_id()
-	if route != "scene" or not game._run_lifecycle.is_scene_run():
-		return _failure(&"backup_capture_unavailable", "The paused source has no DTL gameplay capture")
-	var checkpoint: Dictionary = bridge.capture_reading_checkpoint(false)
-	if not checkpoint.get("ok", false): return checkpoint
-	return {"ok": true, "value": {"snapshot_input": game.capture_run_snapshot_input(),
-		"dialogic_checkpoint": checkpoint.value, "route_id": route, "active_app_id": null,
-		"audio_context": _target(&"AudioManager").get_semantic_audio_context(),
-		"content_version": NARRATIVE_CONTENT_VERSION}}
-
-func _configure_checkpoint_providers() -> void:
-	_checkpoint_provider_bundle = {
-		"dialogic_checkpoint": Callable(_target(&"DialogicBridge"), "get_current_narrative_checkpoint"),
-		"route_id": Callable(_target(&"SceneRouter"), "get_current_route_id"),
-		"active_app_id": Callable(self, "_active_app_id_context"),
-		"audio_context": Callable(_target(&"AudioManager"), "get_semantic_audio_context"),
-		"content_version": Callable(self, "_content_version_context"),
-	}
-
-func _content_version_context() -> int:
-	return NARRATIVE_CONTENT_VERSION
-
-
-func get_desktop_contract_state() -> Dictionary:
-	var state := {
-		"root_store_instance_id": _instance_id(_desktop_issuer_root_store),
-		"issuer_instance_id": _instance_id(_desktop_identity_nonce_issuer),
-		"contact_command_port_instance_id": _instance_id(_contact_command_port),
-		"causal_day_advance_identity_port_instance_id": _instance_id(_retained_causal_day_advance_identity_port),
-		"dating_presentation_port_instance_id": _instance_id(_retained_dating_presentation_port),
-		"dating_presentation_ready": _retained_dating_presentation_port != null and _retained_dating_presentation_port.is_ready(),
-	}
-	state.merge(_desktop_amendment_probe_fields())
-	return state
-
-func _desktop_amendment_probe_fields() -> Dictionary:
-	var game_state := _target(&"GameState")
-	var restore_participant_ids := {
-	}
-	for key: String in ["run", "desktop_consequence", "desktop_board", "schedule_view", "profile",
-			"localization", "audio", "route", "narrative"]:
-		restore_participant_ids[key] = _instance_id(
-			_retained_restore_participants.get(key) if _retained_restore_participants.has(key) else null)
-	var desktop_graph_constructed := _retained_minesweeper_round_coordinator_app != null \
-		and _retained_minesweeper_generation_port != null and _retained_dating_physical_owner != null
-	return {
-		"mutation_gate_instance_id": _instance_id(_application_gate),
-		"desktop_publication_ledger_instance_id": _instance_id(_retained_desktop_publication_ledger),
-		"host_instance_id": _instance_id(_desktop_host_state),
-		"board_state_instance_id": _instance_id(_desktop_board_state),
-		"consequence_state_instance_id": _instance_id(_desktop_consequence_state),
-		"admission_checkpoint_port_instance_id": _instance_id(_retained_checkpoint_port),
-		"minesweeper_round_source_port_instance_id": _instance_id(_retained_minesweeper_round_coordinator_app),
-		"game_state_desktop_board_port_instance_id": _instance_id(_retained_game_state_desktop_board_port),
-		"snapshot_provider_instance_id": _instance_id(game_state),
-		"restore_order": _RESTORE_ORDER,
-		"restore_participant_instance_ids": restore_participant_ids,
-		"run_snapshot_schema_version": RUN_SNAPSHOT_SCHEMA_VERSION,
-		"save_document_schema_version": SAVE_DOCUMENT_SCHEMA_VERSION,
-		"registry_versions": {"minesweeper_shop": load("res://scripts/domain/shop/MinesweeperShopRegistry.gd").REGISTRY_VERSION},
-		"desktop_graph_constructed": desktop_graph_constructed,
-	}
-
-
-static func _instance_id(retained: Object) -> int:
-	return retained.get_instance_id() if retained != null else 0
-
-
-func _configure_causal_day_advance_identity() -> Dictionary:
-	if _desktop_identity_nonce_issuer == null:
-		return _failure(&"missing_identity_issuer",
-			"the causal day advance identity port requires the retained production issuer")
-	if _retained_causal_day_advance_identity_port == null:
-		_retained_causal_day_advance_identity_port = load("res://scripts/application/run/CausalDayAdvanceIdentityPort.gd").new()
-		var issuer_bound: Dictionary = _retained_causal_day_advance_identity_port.configure(
-			_desktop_identity_nonce_issuer)
-		if not issuer_bound.get("ok", false):
-			_retained_causal_day_advance_identity_port = null
-			return issuer_bound
-	return {"ok": true}
-
-
-func _configure_restore_participants() -> Dictionary:
-	var save_manager := _target(&"SaveManager")
-	var game_state := _target(&"GameState")
-	var profile := _target(&"ProfileManager")
-	var localization := _target(&"LocalizationManager")
-	var audio := _target(&"AudioManager")
-	var router := _target(&"SceneRouter")
-	var bridge := _target(&"DialogicBridge")
-	var window := _target(&"WindowModeManager")
-	if save_manager == null or game_state == null or profile == null or localization == null \
-			or audio == null or router == null or bridge == null:
-		return _failure(&"missing_stage_adapter", "Restore participants require all target managers")
-	if window == null or not window.has_method("get_settings_window_capability") \
-		or not window.has_method("is_output_initialized") or not window.is_output_initialized() \
-		or not window.has_method("get_settings_output_transactions") or not audio.has_method("get_settings_output_transactions") \
-		or window.get_settings_output_transactions() != audio.get_settings_output_transactions():
-		return _failure(&"missing_stage_adapter", "Window output must share the initialized Settings transaction owner")
-	var window_capability: Variant = window.get_settings_window_capability()
-	if typeof(window_capability) != TYPE_DICTIONARY or not window_capability.get("ok", false) \
-		or typeof(window_capability.get("value")) != TYPE_DICTIONARY \
-		or typeof(window_capability.value.get("available")) != TYPE_BOOL:
-		return _failure(&"missing_stage_adapter", "Window output capability is malformed")
-	if _desktop_host_state == null:
-		_desktop_host_state = load("res://scripts/domain/desktop/DesktopAppHostState.gd").new()
-		var day: int = 1
-		if game_state.get("day") != null:
-			day = int(game_state.get("day"))
-		_desktop_host_state.reset(day)
-	var scripts: Script = load(RESTORE_PARTICIPANT_SCRIPTS_PATH)
-	var route_participant: RefCounted = scripts.ROUTE.new(router)
-	var host_configured: Dictionary = route_participant.configure_desktop_host(_desktop_host_state)
-	if not host_configured.get("ok", false):
-		return host_configured
-	if _desktop_consequence_state == null:
-		_desktop_consequence_state = load("res://scripts/domain/desktop/DesktopConsequenceState.gd").new()
-	if _desktop_board_state == null:
-		_desktop_board_state = load("res://scripts/domain/minesweeper/DesktopBoardState.gd").new()
-		var scene_payments: Dictionary = _desktop_board_state.configure_scene_payments(_desktop_identity_nonce_issuer)
-		if not scene_payments.get("ok", false): return scene_payments
-	var participants := {
-		"run": scripts.RUN.new(game_state),
-		"desktop_consequence": scripts.DESKTOP_CONSEQUENCE.new(_desktop_consequence_state),
-		"desktop_board": scripts.DESKTOP_BOARD.new(_desktop_board_state, _desktop_identity_nonce_issuer),
-		"profile": scripts.PROFILE.new(profile),
-		"localization": scripts.LOCALIZATION.new(localization),
-		"audio": scripts.AUDIO.new(audio),
-		"route": route_participant,
-		"narrative": scripts.NARRATIVE.new(bridge),
-	}
-	if window_capability.value.available:
-		var configured_window: Dictionary = participants.profile.configure_window_output(window)
-		if not configured_window.get("ok", false): return configured_window
-	var configured: Dictionary = save_manager.configure_scene_restore_participants(participants)
-	if configured.get("ok", false):
-		_retained_restore_participants = participants
-		var scene_runtime := _configure_registered_scene_runtime()
-		if not scene_runtime.get("ok", false): return scene_runtime
-	return configured
-
-
-func _configure_registered_scene_runtime() -> Dictionary:
-	var saves := _target(&"SaveManager")
-	var bridge := _target(&"DialogicBridge")
-	var profile_bound: Dictionary = saves.configure_new_run_profile_owner(_target(&"ProfileManager"))
-	if not profile_bound.ok: return profile_bound
-	var creation: Dictionary = saves.configure_scene_new_run(bridge)
-	if not creation.ok: return creation
-	var selected: Dictionary = DIALOGIC_ENTRY_MANIFEST.scene_contract_tables()
-	if not selected.ok: return selected
-	var first_target: String = DIALOGIC_ENTRY_MANIFEST.first_target_id()
-	if not first_target.is_empty() and selected.bundle.get("schema_version") == 3:
-		var title: Dictionary = saves.configure_scene_title_new_run(first_target)
-		if not title.ok: return title
-	var game := _target(&"GameState")
-	var router := _target(&"SceneRouter")
-	var proof: Dictionary = RUN_SNAPSHOT_SCHEMA_FOR_PROBE.configure_scene_validation(
-		_desktop_identity_nonce_issuer, game)
-	if not proof.get("ok", false): return proof
-	return router.configure_scene_host("res://scenes/narrative/SceneHost.tscn")
-
-
-func _configure_desktop_production_graph() -> Dictionary:
-	if _application_gate == null:
-		return _failure(&"mutation_gate_not_configured", "Bootstrap has not constructed the application gate")
-	if _desktop_identity_nonce_issuer == null or _profile_storage == null:
-		return _failure(&"missing_stage_adapter", "the desktop production graph requires the retained issuer and root storage")
-	if _desktop_host_state == null or _desktop_board_state == null or _desktop_consequence_state == null:
-		return _failure(&"missing_stage_adapter", "the desktop production graph requires the retained host/board/consequence state")
-	if _retained_checkpoint_port == null:
-		return _failure(&"missing_stage_adapter", "the desktop production graph requires the retained checkpoint port")
-	var game_state := _target(&"GameState")
-	if game_state == null:
-		return _failure(&"missing_stage_adapter", "the desktop production graph requires GameState")
-
-	var reward_gate: Dictionary = game_state.configure_mutation_gate(_application_gate)
-	if not reward_gate.get("ok", false): return reward_gate
-	var snapshot_bound: Dictionary = game_state.configure_desktop_snapshot_provider(Callable(self, "_capture_live_desktop_snapshot"))
-	if not snapshot_bound.get("ok", false): return snapshot_bound
-	var scripts: Script = load(DESKTOP_RUNTIME_SCRIPTS_PATH)
-	if _scene_shop_catalog == null: _scene_shop_catalog = scripts.DATA_CATALOG.new()
-	var shop_bound: Dictionary = game_state.configure_scene_shop_runtime(_scene_shop_catalog, _desktop_consequence_state)
-	if not shop_bound.get("ok", false): return shop_bound
-	var day_bound: Dictionary = game_state.configure_scene_day_runtime(_retained_causal_day_advance_identity_port, _desktop_board_state, _desktop_consequence_state)
-	if not day_bound.get("ok", false): return day_bound
-
-	if _retained_desktop_publication_ledger == null:
-		var ledger: RefCounted = scripts.DESKTOP_PUBLICATION_LEDGER.new()
-		var ledger_configured: Dictionary = ledger.configure(_profile_storage)
-		if not ledger_configured.get("ok", false):
-			return ledger_configured
-		var ledger_loaded: Dictionary = ledger.load(false)
-		if not ledger_loaded.get("ok", false):
-			return ledger_loaded
-		_retained_desktop_publication_ledger = ledger
-
-	if _desktop_identity_provider.is_null():
-		_desktop_identity_provider = Callable(game_state, "capture_desktop_identity_context")
-	if not _desktop_identity_provider.is_valid():
-		return _failure(&"desktop_identity_unavailable", "GameState live identity is required")
-
-	if _retained_game_state_desktop_board_port == null:
-		var board_port: RefCounted = scripts.GAME_STATE_DESKTOP_BOARD_PORT.new()
-		var board_port_configured: Dictionary = board_port.configure(
-			game_state, _desktop_identity_nonce_issuer, _desktop_identity_provider)
-		if not board_port_configured.get("ok", false):
-			return board_port_configured
-		_retained_game_state_desktop_board_port = board_port
-
-	if _retained_minesweeper_round_coordinator_app == null:
-		var round_coordinator: RefCounted = scripts.MINESWEEPER_ROUND_COORDINATOR.new()
-		_retained_minesweeper_generation_port = scripts.MINESWEEPER_BOARD_GENERATION_PORT.new()
-		var playable: Dictionary = round_coordinator.configure_scene(_desktop_board_state,
-			_retained_game_state_desktop_board_port, _retained_minesweeper_generation_port, _desktop_identity_nonce_issuer)
-		if not playable.get("ok", false): return playable
-		_retained_minesweeper_round_coordinator_app = round_coordinator
-
-	var completion: Dictionary = _retained_minesweeper_round_coordinator_app.configure_scene_completion(game_state)
-	if not completion.get("ok", false): return completion
-	if _retained_dating_presentation_port == null:
-		_retained_dating_presentation_port = scripts.DATING_PRESENTATION_PORT.new()
-	if _retained_dating_physical_owner == null:
-		var owner: RefCounted = scripts.DATING_PHYSICAL_OWNER.new()
-		var configured: Dictionary = owner.configure(_desktop_identity_nonce_issuer,
-			game_state, _application_gate, _retained_minesweeper_generation_port)
-		if not configured.get("ok", false): return configured
-		_retained_dating_physical_owner = owner
-	var restored: Dictionary = game_state.configure_dating_restore_reconciler(
-		Callable(_retained_dating_physical_owner, "reconcile_restore_silent"))
-	if not restored.get("ok", false): return restored
-	var challenge: Dictionary = _retained_dating_presentation_port.configure(_retained_dating_physical_owner)
-	if not challenge.get("ok", false): return challenge
-	return {"ok": true}
-
-
-func _connect_desktop_day_change(game_state: Object) -> void:
-	if game_state == null or not game_state.has_signal("day_changed"):
-		return
-	if not game_state.day_changed.is_connected(_on_day_changed):
-		game_state.day_changed.connect(_on_day_changed)
-
-
-func _ensure_desktop_eviction_port() -> Dictionary:
-	if _contacts_desktop_eviction_port == null:
-		_contacts_desktop_eviction_port = ContactsDesktopEvictionPort.new()
-	return register_desktop_eviction_port(_contacts_desktop_eviction_port)
-
-
-func register_desktop_eviction_port(port: Object) -> Dictionary:
-	if port == null or not port.has_method("dispatch_desktop_eviction"):
-		return _failure(&"invalid_desktop_eviction_port", "port must expose dispatch_desktop_eviction")
-	if _desktop_eviction_port != null and is_instance_valid(_desktop_eviction_port):
-		if port == _desktop_eviction_port:
-			return {"ok": true, "code": &"ok", "value": {"already_configured": true}, "receipt": {}}
-		return _failure(&"desktop_eviction_port_already_configured", "a desktop eviction port is already configured")
-	_desktop_eviction_port = port
-	return {"ok": true, "code": &"ok", "value": {"port_instance_id": _desktop_eviction_port.get_instance_id()}, "receipt": {}}
-
-
-func _on_day_changed(new_day: int) -> void:
-	if _desktop_host_state == null:
-		return
-	if _desktop_eviction_port == null:
-		_desktop_day_change_fatal(&"DESKTOP_EVICTION_PORT_MISSING", new_day, [])
-		return
-	var changed: Dictionary = _desktop_host_state.change_day(new_day)
-	if not changed.get("ok", false):
-		_desktop_day_change_fatal(StringName(changed.get("code", &"desktop_day_change_rejected")), new_day, [])
-		return
-	var command: Dictionary = changed["value"]["eviction_command"]
-	if not _is_exact_eviction_command(command, new_day):
-		_desktop_day_change_fatal(&"DESKTOP_EVICTION_COMMAND_INVALID", new_day, [])
-		return
-	var raw_result: Dictionary = _desktop_eviction_port.dispatch_desktop_eviction(command)
-	if not raw_result.get("ok", false):
-		_desktop_day_change_fatal(&"DESKTOP_EVICTION_DISPATCH_FAILED", new_day,
-			[{"owner_id": "desktop_eviction_port", "operation": "dispatch_desktop_eviction", "result": raw_result}])
-		return
-
-
-func _is_exact_eviction_command(command: Variant, new_day: int) -> bool:
-	if typeof(command) != TYPE_DICTIONARY:
-		return false
-	var expected := {
-		"command_id": "desktop-day:%d" % new_day,
-		"kind": &"evict_cached_apps",
-		"day": new_day,
-	}
-	for key in expected.keys():
-		if not command.has(key) or str(command[key]) != str(expected[key]):
-			return false
-	if not command.has("app_ids") or typeof(command["app_ids"]) != TYPE_ARRAY:
-		return false
-	return true
-
-
-func _desktop_day_change_fatal(code: StringName, new_day: int, raw_diagnostics: Array) -> void:
-	if _application_gate == null or not _application_gate.has_method("latch_fatal"):
-		return
-	var failure: Dictionary = FATAL_DIAGNOSTIC_PROJECTOR.failure_for_recovery(
-		"desktop", "day_change_dispatch", code, {"day": new_day}, raw_diagnostics)
-	_application_gate.latch_fatal(failure)
-	_application_gate.guard_external(&"desktop_day_change_dispatch")
-
-
-func _is_compatible_gate(gate: Object) -> bool:
-	if not gate.has_signal("capability_changed"): return false
-	for method in [&"acquire", &"release", &"guard_external", &"is_active", &"get_active_owner", &"is_internal_owner_active", &"latch_fatal", &"is_fatal_latched"]:
-		if not gate.has_method(method): return false
-	return true
-
-func _stage_target(stage_id: StringName) -> StringName:
-	return {
-		&"initialize_saves": &"SaveManager", &"initialize_localization": &"LocalizationManager",
-		&"initialize_input": &"InputManager", &"initialize_accessibility": &"AccessibilityManager",
-		&"initialize_audio": &"AudioManager", &"initialize_dialogic_bridge": &"DialogicBridge",
-	}.get(stage_id, &"")
-
-func _target(target_name: StringName) -> Node:
-	if not is_inside_tree():
-		return null
-	return get_node_or_null("/root/" + String(target_name))
-
-func _requested_mode_from_debug_args() -> StringName:
-	var explicit := _explicit_requested_mode()
-	if explicit != &"": return explicit
-	if OS.is_debug_build() and _has_proven_test_root(): return MODE_TEST_MANUAL
-	return MODE_FINAL
-
-func _explicit_requested_mode() -> StringName:
-	for argument in OS.get_cmdline_args() + OS.get_cmdline_user_args():
-		if argument.begins_with("--phase2r-bootstrap-mode="):
-			return StringName(argument.trim_prefix("--phase2r-bootstrap-mode="))
-	return &""
-
-func _has_proven_test_root() -> bool:
-	var candidate := OS.get_environment("DWM_TEST_ROOT")
-	if candidate.is_empty(): return false
-	var root := ProjectSettings.globalize_path("res://.godot/phase2r_tests").simplify_path().trim_suffix("/").trim_suffix("\\")
-	var canonical := candidate.simplify_path().trim_suffix("/").trim_suffix("\\")
-	return canonical.nocasecmp_to(root) != 0 and (canonical.to_lower().begins_with(root.to_lower() + "/") or canonical.to_lower().begins_with(root.to_lower() + "\\"))
-
-func _latch_startup_fatal(code: StringName, message: String) -> Dictionary:
-	var result := _failure(code, message)
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(result)
-	_fatal_result = result
-	return result
-
-func _failure(code: StringName, message: String) -> Dictionary:
-	return {"ok": false, "code": code, "message": message, "details": {}, "receipt": {}}
-
-
-func _capture_live_desktop_snapshot() -> Dictionary:
-	var consequence: Dictionary = _desktop_consequence_state.capture()
-	if not consequence.get("ok", false): return {}
-	return {"board": _desktop_board_state.read_state(), "consequence": consequence.value.state}
-
-
-func configure_session_exit_desktop(desktop: Node) -> Dictionary:
-	if desktop == null or not desktop.has_method("configure_session_exit"):
-		return _failure(&"invalid_exit_desktop", "")
-	if desktop.has_meta("session_exit"): return {"ok": true}
-	var exit: RefCounted = load("res://scripts/application/desktop/SessionExitCoordinator.gd").new()
-	var configured: Dictionary = exit.configure(_target(&"GameState"), _target(&"SceneRouter"), _application_gate)
-	if not configured.get("ok", false): return configured
-	configured = desktop.configure_session_exit(exit)
-	if configured.get("ok", false): desktop.set_meta("session_exit", exit)
-	return configured
-
-
-func _flush_before_run_save() -> Dictionary:
-	if _desktop_identity_nonce_issuer != null:
-		var flushed: Dictionary = _desktop_identity_nonce_issuer.flush()
-		if not flushed.get("ok", false): return flushed
-	if _retained_dating_physical_owner != null and _retained_dating_physical_owner.has_method("flush_pending_attempt"):
-		return _retained_dating_physical_owner.flush_pending_attempt()
-	return {"ok": true}
-
-
-func configure_gallery_replay_services(scene: Node) -> Dictionary:
-	if not runtime_ready or not is_inside_tree() or get_tree().current_scene != scene:
-		return _failure(&"gallery_replay_services_unavailable", "The current title is not ready")
-	if scene == null or not scene.has_method("configure_gallery_replay"):
-		return _failure(&"gallery_replay_services_unavailable", "The title cannot accept replay services")
-	var replay: Dictionary = scene.configure_gallery_replay(_target(&"ProfileManager"), _target(&"DialogicBridge"))
-	if not replay.get("ok", false): return replay
-	return replay
-
-
-func _on_live_session_ready() -> void:
-	var game_state := _target(&"GameState")
-	if game_state == null: return
-	var session: Dictionary = game_state.capture_live_session()
-	if session.get("ok", false) and session.value.active:
-		_pending_live_continuation = session.value
-		_queue_live_continuation()
-
-
-func _queue_live_continuation() -> void:
-	if _pending_live_continuation.is_empty() or _live_continuation_queued: return
-	_live_continuation_queued = true
-	_resume_live_continuation.call_deferred()
-
-
-func _resume_live_continuation() -> void:
-	await get_tree().process_frame
-	_live_continuation_queued = false
-	var game_state := _target(&"GameState")
-	var session: Dictionary = game_state.capture_live_session()
-	if not session.get("ok", false) or session.value != _pending_live_continuation or not session.value.active:
-		_pending_live_continuation = {}
-		return
-	if _application_gate.is_active() or _application_gate.is_fatal_latched(): return
-	var router := _target(&"SceneRouter")
-	if router.has_method("is_restore_publication_held") and router.is_restore_publication_held(): return
-	if get_tree().current_scene == null: return
-	var lifecycle: Dictionary = game_state._run_lifecycle.to_dict()
-	if game_state._run_lifecycle.is_scene_run():
-		_pending_live_continuation = {}
-		if lifecycle.get("state") == "COMPLETED" and not lifecycle.has("ending_plan"):
-			game_state.return_completed_scene_passage.call_deferred()
-		return
-	_pending_live_continuation = {}
-
-var _scene_staging_wired := false
-var _scene_event_command_port: RefCounted
-
-func _wire_scene_event_owner(game_state: Node, bridge: Node) -> Dictionary:
-	if not _scene_staging_wired:
-		var source: Dictionary = game_state.configure_scene_checkpoint_source(_target(&"SaveManager"))
-		if not source.get("ok", false): return source
-		var audio_source: Dictionary = _narrative_checkpoint_adapter.configure_scene_audio_source(
-			Callable(game_state, "capture_scene_entry_audio"))
-		if not audio_source.get("ok", false): return audio_source
-		var staged: Dictionary = bridge.configure_scene_staging(_narrative_checkpoint_adapter,
-			Callable(game_state, "validate_scene_entry_staging_source"), Callable(game_state, "scene_entry_staging_context"))
-		if not staged.get("ok", false): return staged
-		_scene_staging_wired = true
-	if _scene_event_command_port == null:
-		_scene_event_command_port = load("res://scripts/application/narrative/SceneEventCommandPort.gd").new()
-		var bound: Dictionary = game_state.configure_scene_event_owner(bridge)
-		if not bound.get("ok", false): return bound
-		var configured: Dictionary = _scene_event_command_port.configure(game_state,
-			_application_gate, _desktop_identity_nonce_issuer)
-		if not configured.get("ok", false): return configured
-	return bridge.configure_scene_event_port(_scene_event_command_port, Callable(game_state, "validate_live_session"),
-		Callable(game_state, "scene_event_context"))
-
-
-func configure_scene_host_view(host: Control) -> void:
-	host.configure_scene_controls({
-		"computer_open": open_scene_computer.bind(host),
-		"computer_close": close_scene_computer.bind(host),
-		"contacts": open_scene_contacts.bind(host),
-		"apps": open_scene_apps.bind(host),
-		"settings": open_scene_settings.bind(host),
-		"backup": open_scene_backup.bind(host, "backup"),
-		"save": open_scene_backup.bind(host, "save"),
-		"load": open_scene_backup.bind(host, "load")})
-
-func _scene_host_admitted(host: Control) -> bool:
-	return is_instance_valid(host) and host == get_tree().current_scene \
-		and runtime_ready and _target(&"SceneRouter").get_current_route_id() == "scene" \
-		and not _target(&"SceneRouter").is_restore_publication_held()
-
-func _hold_scene_computer_captions(host: Control) -> Dictionary:
-	var held: Dictionary = _target(&"DialogicBridge").hold_computer_captions(host)
-	if held.get("recovery_required", false) and not held.get("ok", false): host.set_computer_open(true)
-	return held
-
-func open_scene_computer(host: Control) -> Dictionary:
-	if not _scene_host_admitted(host): return _failure(&"scene_host_unavailable", "")
-	var guarded: Dictionary = _application_gate.guard_external(&"scene_computer")
-	if not guarded.get("ok", false): return guarded
-	var game := _target(&"GameState")
-	var configured: Dictionary = game.configure_scene_challenge_runtime()
-	if not configured.get("ok", false): return configured
-	var cue: Dictionary = _target(&"DialogicBridge")._admit_caption_challenge_on_open()
-	if not cue.get("ok", false): return cue
-	var captured: Dictionary = game.capture_scene_challenge_command()
-	if not captured.get("ok", false):
-		return open_scene_apps(host)
-	configured = _retained_dating_physical_owner.configure_scene_challenges(captured.value.bundle, game)
-	if not configured.get("ok", false): return configured
-	var admitted: Dictionary = _retained_dating_presentation_port.begin(captured.value.command)
-	if not admitted.get("ok", false): return admitted
-	var mount: Control = host.get_challenge_mount()
-	var panel: Control = mount.get_node_or_null("SceneChallengePanel")
-	if panel == null:
-		panel = load("res://scripts/ui/SceneChallengePanel.gd").new()
-		mount.add_child(panel)
-		if not panel.bind(_retained_dating_presentation_port, admitted.value.presentation_command):
-			panel.queue_free()
-			return _failure(&"scene_panel_unbound", "")
-		panel.bind_view_preferences(_target(&"ProfileManager"))
-		panel.configure_input(_target(&"InputManager"))
-		panel.presentation_changed.connect(_scene_challenge_published.bind(host, panel, captured.value.command))
-		panel.home_requested.connect(func(): host._invoke("apps"))
-	var held := _hold_scene_computer_captions(host)
-	if not held.get("ok", false): return held
-	host.set_computer_content_visible(false)
-	host.set_computer_open(true)
-	var profile := _target(&"ProfileManager")
-	var locale := _target(&"LocalizationManager")
-	var configuration: Dictionary = game.get_run_configuration()
-	var palette: StringName = &"midnight" if configuration.get("value", {}).get("dark_mode", false) else &"after_hours"
-	panel.configure_scene(locale.get_locale(), int(profile.get_preference(&"preferences.accessibility.text_size", 125)),
-		bool(profile.get_preference(&"preferences.accessibility.large_targets", false)), palette,
-		bool(profile.get_preference(&"preferences.accessibility.high_contrast", false)),
-		str(profile.get_preference(&"preferences.accessibility.colour_differentiation", "standard")),
-		str(profile.get_preference(&"preferences.accessibility.font_style", "pixel")))
-	if not panel.open_panel():
-		close_scene_computer(host)
-		return _failure(&"scene_panel_unavailable", "")
-	return {"ok": true}
-
-func _scene_challenge_published(host: Control, panel: Control, command: Dictionary) -> void:
-	if panel.public_view.get("phase") == "terminal":
-		_complete_scene_challenge.call_deferred(host, panel, command)
-
-func _complete_scene_challenge(host: Control, panel: Control, command: Dictionary) -> void:
-	if not is_instance_valid(panel) or not _scene_host_admitted(host) or not host.is_computer_open() \
-			or panel.public_view.get("phase") != "terminal": return
-	var game := _target(&"GameState")
-	var current: Dictionary = game.capture_scene_challenge_command()
-	if not current.get("ok", false): return
-	if command != current.value.command: return
-	var released: Dictionary = close_scene_computer(host)
-	if not released.get("ok", false):
-		panel.presentation_failed.emit(StringName(released.get("code", "scene_continuation_refused")))
-		return
-	var continued: Dictionary = game.continue_completed_scene_challenge()
-	if not continued.get("ok", false):
-		_target(&"DialogicBridge").hold_computer_captions(host)
-		host.set_computer_open(true)
-		panel.show()
-		panel.presentation_failed.emit(StringName(continued.get("code", "scene_continuation_refused")))
-
-func close_scene_computer(host: Control) -> Dictionary:
-	if not _scene_host_admitted(host): return _failure(&"scene_host_unavailable", "")
-	var guarded: Dictionary = _application_gate.guard_external(&"scene_computer")
-	if not guarded.get("ok", false): return guarded
-	var desktop: Control = host.get_computer_mount().get_node_or_null("SceneComputerDesktop")
-	if desktop != null and host.is_computer_open():
-		var home: Dictionary = desktop.prepare_scene_close()
-		if not home.get("ok", false): return home
-	var released: Dictionary = _target(&"DialogicBridge").release_computer_captions(host)
-	if not released.get("ok", false): return released
-	if desktop != null and host.is_computer_open():
-		var home: Dictionary = desktop.return_home()
-		if not home.get("ok", false):
-			var held: Dictionary = _target(&"DialogicBridge").hold_computer_captions(host)
-			return home if held.get("ok", false) else held
-	var panel: Control = host.get_challenge_mount().get_node_or_null("SceneChallengePanel")
-	if panel != null: panel.close_panel()
-	host.set_computer_open(false)
-	return {"ok": true}
-
-func open_scene_settings(host: Control) -> Dictionary:
-	var opened := open_scene_apps(host)
-	if not opened.get("ok", false): return opened
-	var desktop: Control = host.get_computer_mount().get_node("SceneComputerDesktop")
-	return desktop.open_app(&"settings")
-
-func open_scene_backup(host: Control, mode: String) -> Dictionary:
-	if not _scene_host_admitted(host): return _failure(&"scene_host_unavailable", "")
-	var closed: Dictionary = close_scene_computer(host)
-	if not closed.get("ok", false): return closed
-	return await _target(&"SceneRouter")._production_pause.open_scene_backup(mode)
-
-
-func open_scene_contacts(host: Control) -> Dictionary:
-	var opened := open_scene_apps(host)
-	if not opened.get("ok", false): return opened
-	var desktop: Control = host.get_computer_mount().get_node("SceneComputerDesktop")
-	return desktop.open_app(&"contacts")
-
-
-func _scene_shell_input_admitted(host: Control) -> bool:
-	return _scene_host_admitted(host) and host.is_computer_open() \
-		and _target(&"DialogicBridge").is_computer_caption_held() \
-		and _application_gate.guard_external(&"scene_desktop").get("ok", false)
-
-func _scene_desktop_phase() -> StringName:
-	return StringName(_desktop_board_state.read_state().phase)
-
-func _scene_desktop_dispatch(command: Dictionary, panel: RefCounted) -> Dictionary:
-	var kind: String = str(command.get("kind", ""))
-	if kind in ["open_app", "hide_app"]: return {"ok": true}
-	if kind not in ["suspend_board", "resume_board"]:
-		return _failure(&"invalid_scene_desktop_command", "")
-	var board: Dictionary = _desktop_board_state.read_state()
-	return panel.set_foreground(kind == "resume_board", int(board.revision))
-
-func _prepare_scene_desktop_app(app_id: StringName, app: Control, ports: Dictionary) -> Dictionary:
-	var locale := _target(&"LocalizationManager")
-	var profile := _target(&"ProfileManager")
-	var configuration: Dictionary = _target(&"GameState").get_run_configuration()
-	if not configuration.get("ok", false): return configuration
-	var palette: StringName = &"midnight" if configuration.value.dark_mode else &"after_hours"
-	match app_id:
-		&"settings": return app.configure_scene_run_presentation(palette)
-		&"contacts": return app.configure_scene_presentation(ports.contacts, locale, profile, palette)
-		&"shop": return app.configure_scene_catalog(ports.shop, locale, profile, palette)
-		&"minesweeper": return app.configure_scene_presentation(ports.panel, locale, profile, _target(&"InputManager"), palette)
-	return _failure(&"scene_external_action_required", "")
-
-func _ensure_scene_desktop(host: Control) -> Dictionary:
-	var mount: Control = host.get_computer_mount()
-	var desktop: Control = mount.get_node_or_null("SceneComputerDesktop")
-	if desktop != null: return {"ok": true, "value": desktop}
-	var game := _target(&"GameState")
-	var session: Dictionary = game.capture_live_session()
-	if not session.get("ok", false): return session
-	var admitted: Dictionary = game.validate_live_session(session.value)
-	if not admitted.get("ok", false): return admitted
-	var contacts: RefCounted = load("res://scripts/application/contact/ContactsPresentationPort.gd").new()
-	var configured: Dictionary = contacts.configure(game, _contact_command_port)
-	if not configured.get("ok", false): return configured
-	var panel: RefCounted = load("res://scripts/application/minesweeper/MinesweeperPanelPort.gd").new()
-	configured = panel.configure(_retained_minesweeper_round_coordinator_app,
-		_desktop_identity_nonce_issuer, game, _scene_shop_catalog)
-	if not configured.get("ok", false): return configured
-	var shop: RefCounted = load("res://scripts/application/shop/ShopPresentationPort.gd").new()
-	configured = shop.configure_scene(game, _scene_shop_catalog, _desktop_identity_nonce_issuer, _application_gate)
-	if not configured.get("ok", false): return configured
-	var ports := {"contacts": contacts, "panel": panel, "shop": shop}
-	desktop = load("res://scenes/desktop/ComputerDesktop.tscn").instantiate()
-	desktop.name = "SceneComputerDesktop"
-	configured = desktop.configure_scene_navigation(_desktop_host_state, _scene_desktop_phase,
-		_scene_desktop_dispatch.bind(panel), _prepare_scene_desktop_app.bind(ports),
-		_target(&"LocalizationManager"), _target(&"ProfileManager"))
-	if not configured.get("ok", false):
-		desktop.free()
-		return configured
-	configured = desktop.configure_scene_shell_actions(_open_scene_external_app.bind(host), _scene_shell_input_admitted.bind(host))
-	if not configured.get("ok", false):
-		desktop.free()
-		return configured
-	desktop.set_meta("scene_ports", ports)
-	mount.add_child(desktop)
-	mount.resized.connect(_layout_scene_desktop.bind(host, desktop))
-	_layout_scene_desktop(host, desktop)
-	return {"ok": true, "value": desktop}
-
-func _layout_scene_desktop(host: Control, desktop: Control) -> void:
-	if not is_instance_valid(host) or not is_instance_valid(desktop): return
-	var available: Vector2 = host.get_computer_mount().size
-	desktop.scale = Vector2.ONE * maxf(0.1, minf(available.x / 968.0, available.y / 720.0))
-	desktop.size = Vector2(968, available.y / desktop.scale.y)
-	desktop.position = Vector2.ZERO
-
-func open_scene_apps(host: Control) -> Dictionary:
-	if not _scene_host_admitted(host): return _failure(&"scene_host_unavailable", "")
-	var guarded: Dictionary = _application_gate.guard_external(&"scene_desktop")
-	if not guarded.get("ok", false): return guarded
-	var prepared := _ensure_scene_desktop(host)
-	if not prepared.get("ok", false): return prepared
-	var desktop: Control = prepared.value
-	var held := _hold_scene_computer_captions(host)
-	if not held.get("ok", false): return held
-	host.set_computer_open(true)
-	var active: Variant = _desktop_host_state.get_active_app_id()
-	if active != null and active not in [&"settings", &"backup"] and desktop._active_id == &"":
-		var restored: Dictionary = desktop.open_app(StringName(active))
-		if not restored.get("ok", false): return restored
-	var home: Dictionary = desktop.return_home()
-	if not home.get("ok", false): return home
-	var panel: Control = host.get_challenge_mount().get_node_or_null("SceneChallengePanel")
-	if panel != null: panel.close_panel()
-	host.set_computer_content_visible(true)
-	host.set_computer_open(true)
-	desktop._focus_initial_launcher.call_deferred()
-	return {"ok": true}
-
-func _open_scene_external_app(app_id: StringName, host: Control) -> Dictionary:
-	if app_id == &"minesweeper":
-		if _target(&"GameState").capture_scene_challenge_command().get("ok", false):
-			return open_scene_computer(host)
-		return host.get_computer_mount().get_node("SceneComputerDesktop").open_app(app_id)
-	if app_id == &"backup": return await open_scene_backup(host, "backup")
-	if app_id != &"logout" or not _scene_host_admitted(host): return _failure(&"scene_host_unavailable", "")
-	var closed := close_scene_computer(host)
-	if not closed.get("ok", false): return closed
-	var pause: Node = _target(&"SceneRouter")._production_pause
-	var opened: Dictionary = await pause.request_pause()
-	if not opened.get("ok", false): return opened
-	pause.surface._activate(&"return")
-	return {"ok": true}
+		if ResourceLoader.load_threaded_request(_active) != OK:
+			_failed.append(_active)
+			_active = ""
+	match _phase:
+		&"idle":
+			if _active.is_empty(): set_process(false)
+		&"title":
+			if resources_failed([TITLE]):
+				_phase = &"idle"
+				_bootstrap.show_content_error({"code": &"title_load_failed"})
+			elif resources_ready([TITLE]):
+				_phase = &"first_draw"
+				get_tree().change_scene_to_packed(loaded_resource(TITLE))
+		&"first_draw":
+			_phase = &"drawing"
+			_begin_background_after_title_draw()
+		&"runtime":
+			if resources_failed(_runtime_paths):
+				_phase = &"idle"
+				_bootstrap._record_startup_stage_failure(&"load_runtime",
+					{"ok": false, "code": &"runtime_load_failed"})
+			elif resources_ready(_runtime_paths):
+				if _runtime_install_index < RUNTIME.size():
+					# Dialogic installs its subsystems on entry and needs its own frame.
+					while _runtime_install_index < RUNTIME.size():
+						var owner: String = RUNTIME[_runtime_install_index]
+						_attach(owner, loaded_resource(_owner_path(owner)))
+						_runtime_install_index += 1
+						if _runtime_install_index < RUNTIME.size() and RUNTIME[_runtime_install_index] == "Dialogic": break
+				else:
+					var prepared: Dictionary = _bootstrap.prepare_runtime()
+					_phase = &"wiring" if prepared.get("ok", false) else &"idle"
+		&"wiring":
+			var result: Dictionary = _bootstrap.advance_runtime()
+			if not result.get("ok", false):
+				_phase = &"idle"
+			elif result.ready:
+				_phase = &"idle"
+				queue_resources(_bootstrap.BACKGROUND_RESOURCES)
+
+func shutdown() -> void:
+	_phase = &"closing"
+	_pending.clear()
+	set_process(false)
+	# Finish the one outstanding request before the engine frees its resource owners.
+	if not _active.is_empty():
+		while ResourceLoader.load_threaded_get_status(_active) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		if ResourceLoader.load_threaded_get_status(_active) == ResourceLoader.THREAD_LOAD_LOADED:
+			_loaded[_active] = ResourceLoader.load_threaded_get(_active)
+		_active = ""
+
+
+func _begin_background_after_title_draw() -> void:
+	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+	else: await get_tree().process_frame
+	if _phase == &"closing": return
+	queue_resources(_runtime_paths)
+	_phase = &"runtime"

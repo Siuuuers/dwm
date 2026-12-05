@@ -8,9 +8,7 @@ $originalProject = [IO.File]::ReadAllBytes("$game/project.godot")
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 foreach ($variant in 'base','group') {
     if ($variant -eq 'group') {
-        Copy-Item "$dir/candidate.txt" "$game/autoload/ApplicationBootstrap.gd" -Force
-        Copy-Item "$dir/desktop.txt" "$game/scripts/application/desktop/DesktopRuntimeScripts.gd"
-        Copy-Item "$dir/uid.txt" "$game/scripts/application/desktop/DesktopRuntimeScripts.gd.uid"
+        Copy-Item "$dir/candidate.txt" "$game/autoload/StartupLoader.gd" -Force
     }
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
