@@ -118,6 +118,7 @@ func select_passage(id: String) -> void:
 
 func _show_passage(retain_scroll: bool) -> void:
 	var offset := _scroll.scroll_vertical if retain_scroll else 0
+	_scroll.remove_child(_paper)
 	for child: Node in _paper.get_children():
 		_paper.remove_child(child)
 		child.queue_free()
@@ -136,6 +137,7 @@ func _show_passage(retain_scroll: bool) -> void:
 				_add_text(wording)
 			if not str(entry.requirements).is_empty(): _add_text(str(entry.requirements))
 		break
+	_scroll.add_child(_paper)
 	_scroll.set_deferred("scroll_vertical", offset)
 	for index: int in _rows.size():
 		var row := _rows[index]
