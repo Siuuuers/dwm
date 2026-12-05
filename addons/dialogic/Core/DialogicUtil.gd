@@ -115,14 +115,28 @@ static func get_indexers(include_custom := true, force_reload := false) -> Array
 	for file in listdir(DialogicUtil.get_module_path(''), false):
 		var possible_script: String = DialogicUtil.get_module_path(file).path_join("index.gd")
 		if ResourceLoader.exists(possible_script):
-			indexers.append(load(possible_script).new())
+			var started := Time.get_ticks_usec()
+			var script: Script = load(possible_script)
+			var loaded := Time.get_ticks_usec()
+			var value = script.new()
+			var created := Time.get_ticks_usec()
+			indexers.append(value)
+			if Engine.has_meta("script_cost"):
+				Engine.get_meta("script_cost").append(["util", possible_script, loaded-started, created-loaded])
 
 	if include_custom:
 		var extensions_folder: String = ProjectSettings.get_setting('dialogic/extensions_folder', "res://addons/dialogic_additions/")
 		for file in listdir(extensions_folder, false, false):
 			var possible_script: String = extensions_folder.path_join(file + "/index.gd")
 			if ResourceLoader.exists(possible_script):
-				indexers.append(load(possible_script).new())
+				var started := Time.get_ticks_usec()
+				var script: Script = load(possible_script)
+				var loaded := Time.get_ticks_usec()
+				var value = script.new()
+				var created := Time.get_ticks_usec()
+				indexers.append(value)
+				if Engine.has_meta("script_cost"):
+					Engine.get_meta("script_cost").append(["util", possible_script, loaded-started, created-loaded])
 
 	Engine.get_main_loop().set_meta('dialogic_indexers', indexers)
 	return indexers

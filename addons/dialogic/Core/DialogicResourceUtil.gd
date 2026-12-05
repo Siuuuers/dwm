@@ -261,7 +261,14 @@ static func update_event_cache() -> Array:
 			if not ResourceLoader.exists(event):
 				continue
 			if not 'event_end_branch.gd' in event and not 'event_text.gd' in event:
-				event_cache.append(load(event).new())
+				var started := Time.get_ticks_usec()
+				var script: Script = load(event)
+				var loaded := Time.get_ticks_usec()
+				var value = script.new()
+				var created := Time.get_ticks_usec()
+				event_cache.append(value)
+				if Engine.has_meta("script_cost"):
+					Engine.get_meta("script_cost").append(["res", event, loaded-started, created-loaded])
 
 	# Events are checked in order while testing them. EndBranch needs to be first, Text needs to be last
 	event_cache.push_front(DialogicEndBranchEvent.new())
