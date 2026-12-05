@@ -20,20 +20,14 @@ const SAVE_CHECKPOINT_PORT := preload("res://scripts/application/run/SaveManager
 const APPLICATION_MUTATION_GATE_SCRIPT := preload("res://scripts/application/transaction/ApplicationMutationGate.gd")
 const DIALOGIC_ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 const NARRATIVE_CONTENT_VERSION := 1
+const RESTORE_PARTICIPANT_SCRIPTS_PATH := "res://scripts/application/restore/RestoreParticipantScripts.gd"
 const RUNTIME_RESOURCES: Array[String] = [
 	"res://scripts/application/contact/ContactCommandPort.gd",
 	"res://scripts/application/run/CausalDayAdvanceIdentityPort.gd",
 	"res://scripts/application/run/DatingPresentationPort.gd",
 	"res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd",
 	"res://scripts/domain/desktop/DesktopAppHostState.gd",
-	"res://scripts/application/restore/RunRestoreParticipant.gd",
-	"res://scripts/application/restore/ProfileRestoreParticipant.gd",
-	"res://scripts/application/restore/LocalizationRestoreParticipant.gd",
-	"res://scripts/application/restore/AudioRestoreParticipant.gd",
-	"res://scripts/application/restore/RouteRestoreParticipant.gd",
-	"res://scripts/application/restore/NarrativeRestoreParticipant.gd",
-	"res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd",
-	"res://scripts/application/restore/DesktopBoardRestoreParticipant.gd",
+	RESTORE_PARTICIPANT_SCRIPTS_PATH,
 	"res://scripts/infrastructure/save/DesktopPublicationLedger.gd",
 	"res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd",
 	"res://scripts/data/DataCatalog.gd",
@@ -756,7 +750,8 @@ func _configure_restore_participants() -> Dictionary:
 		if game_state.get("day") != null:
 			day = int(game_state.get("day"))
 		_desktop_host_state.reset(day)
-	var route_participant: RefCounted = load("res://scripts/application/restore/RouteRestoreParticipant.gd").new(router)
+	var scripts: Script = load(RESTORE_PARTICIPANT_SCRIPTS_PATH)
+	var route_participant: RefCounted = scripts.ROUTE.new(router)
 	var host_configured: Dictionary = route_participant.configure_desktop_host(_desktop_host_state)
 	if not host_configured.get("ok", false):
 		return host_configured
@@ -767,14 +762,14 @@ func _configure_restore_participants() -> Dictionary:
 		var scene_payments: Dictionary = _desktop_board_state.configure_scene_payments(_desktop_identity_nonce_issuer)
 		if not scene_payments.get("ok", false): return scene_payments
 	var participants := {
-		"run": load("res://scripts/application/restore/RunRestoreParticipant.gd").new(game_state),
-		"desktop_consequence": load("res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd").new(_desktop_consequence_state),
-		"desktop_board": load("res://scripts/application/restore/DesktopBoardRestoreParticipant.gd").new(_desktop_board_state, _desktop_identity_nonce_issuer),
-		"profile": load("res://scripts/application/restore/ProfileRestoreParticipant.gd").new(profile),
-		"localization": load("res://scripts/application/restore/LocalizationRestoreParticipant.gd").new(localization),
-		"audio": load("res://scripts/application/restore/AudioRestoreParticipant.gd").new(audio),
+		"run": scripts.RUN.new(game_state),
+		"desktop_consequence": scripts.DESKTOP_CONSEQUENCE.new(_desktop_consequence_state),
+		"desktop_board": scripts.DESKTOP_BOARD.new(_desktop_board_state, _desktop_identity_nonce_issuer),
+		"profile": scripts.PROFILE.new(profile),
+		"localization": scripts.LOCALIZATION.new(localization),
+		"audio": scripts.AUDIO.new(audio),
 		"route": route_participant,
-		"narrative": load("res://scripts/application/restore/NarrativeRestoreParticipant.gd").new(bridge),
+		"narrative": scripts.NARRATIVE.new(bridge),
 	}
 	if window_capability.value.available:
 		var configured_window: Dictionary = participants.profile.configure_window_output(window)
