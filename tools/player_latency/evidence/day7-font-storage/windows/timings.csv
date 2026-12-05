@@ -1,0 +1,97 @@
+mode,pair,encoding,metric,ms
+ja,0,OTTO,Load to drawn caption,196.993
+ja,0,OTTO,Scene change to pre-draw,101.248
+ja,0,OTTO,Early login to drawn caption,1908.703
+ja,0,OTTO,Engine start through restored caption,4743.696
+ja,0,wOFF,Load to drawn caption,435.347
+ja,0,wOFF,Scene change to pre-draw,332.076
+ja,0,wOFF,Early login to drawn caption,2164.193
+ja,0,wOFF,Engine start through restored caption,4590.425
+ja,1,OTTO,Load to drawn caption,208.69
+ja,1,OTTO,Scene change to pre-draw,99.586
+ja,1,OTTO,Early login to drawn caption,2032.839
+ja,1,OTTO,Engine start through restored caption,4518.372
+ja,1,wOFF,Load to drawn caption,432.671
+ja,1,wOFF,Scene change to pre-draw,325.981
+ja,1,wOFF,Early login to drawn caption,2145.471
+ja,1,wOFF,Engine start through restored caption,4521.065
+ja,2,OTTO,Load to drawn caption,213.175
+ja,2,OTTO,Scene change to pre-draw,101.687
+ja,2,OTTO,Early login to drawn caption,1925.003
+ja,2,OTTO,Engine start through restored caption,4342.843
+ja,2,wOFF,Load to drawn caption,478.272
+ja,2,wOFF,Scene change to pre-draw,350.845
+ja,2,wOFF,Early login to drawn caption,2335.466
+ja,2,wOFF,Engine start through restored caption,4876.251
+ja,3,OTTO,Load to drawn caption,197.005
+ja,3,OTTO,Scene change to pre-draw,101.902
+ja,3,OTTO,Early login to drawn caption,2069.393
+ja,3,OTTO,Engine start through restored caption,4535.417
+ja,3,wOFF,Load to drawn caption,440.997
+ja,3,wOFF,Scene change to pre-draw,337.395
+ja,3,wOFF,Early login to drawn caption,2153.84
+ja,3,wOFF,Engine start through restored caption,4642.232
+ja,4,OTTO,Load to drawn caption,208.192
+ja,4,OTTO,Scene change to pre-draw,98.856
+ja,4,OTTO,Early login to drawn caption,1983.949
+ja,4,OTTO,Engine start through restored caption,4506.125
+ja,4,wOFF,Load to drawn caption,435.525
+ja,4,wOFF,Scene change to pre-draw,334.248
+ja,4,wOFF,Early login to drawn caption,2195.131
+ja,4,wOFF,Engine start through restored caption,4582.798
+ja,5,OTTO,Load to drawn caption,212.14
+ja,5,OTTO,Scene change to pre-draw,102.542
+ja,5,OTTO,Early login to drawn caption,2004.654
+ja,5,OTTO,Engine start through restored caption,4483.505
+ja,5,wOFF,Load to drawn caption,450.365
+ja,5,wOFF,Scene change to pre-draw,339.715
+ja,5,wOFF,Early login to drawn caption,2226.751
+ja,5,wOFF,Engine start through restored caption,4620.801
+dual,6,OTTO,Load to drawn caption,229.478
+dual,6,OTTO,Scene change to pre-draw,115.027
+dual,6,OTTO,Early login to drawn caption,2053.55
+dual,6,OTTO,Engine start through restored caption,4446.382
+dual,6,wOFF,Load to drawn caption,455.448
+dual,6,wOFF,Scene change to pre-draw,344.965
+dual,6,wOFF,Early login to drawn caption,2263.161
+dual,6,wOFF,Engine start through restored caption,4695.673
+dual,7,OTTO,Load to drawn caption,211.791
+dual,7,OTTO,Scene change to pre-draw,114.815
+dual,7,OTTO,Early login to drawn caption,1987.013
+dual,7,OTTO,Engine start through restored caption,4443.405
+dual,7,wOFF,Load to drawn caption,483.449
+dual,7,wOFF,Scene change to pre-draw,354.968
+dual,7,wOFF,Early login to drawn caption,2341.018
+dual,7,wOFF,Engine start through restored caption,4823.89
+dual,8,OTTO,Load to drawn caption,209.888
+dual,8,OTTO,Scene change to pre-draw,114.765
+dual,8,OTTO,Early login to drawn caption,2003.175
+dual,8,OTTO,Engine start through restored caption,4409.935
+dual,8,wOFF,Load to drawn caption,462.299
+dual,8,wOFF,Scene change to pre-draw,349.239
+dual,8,wOFF,Early login to drawn caption,2382.257
+dual,8,wOFF,Engine start through restored caption,4832.018
+dual,9,OTTO,Load to drawn caption,211.468
+dual,9,OTTO,Scene change to pre-draw,113.218
+dual,9,OTTO,Early login to drawn caption,1971.558
+dual,9,OTTO,Engine start through restored caption,4456.362
+dual,9,wOFF,Load to drawn caption,447.41
+dual,9,wOFF,Scene change to pre-draw,343.66
+dual,9,wOFF,Early login to drawn caption,2320.107
+dual,9,wOFF,Engine start through restored caption,4771.977
+dual,10,OTTO,Load to drawn caption,227.411
+dual,10,OTTO,Scene change to pre-draw,120.069
+dual,10,OTTO,Early login to drawn caption,1972.008
+dual,10,OTTO,Engine start through restored caption,4417.669
+dual,10,wOFF,Load to drawn caption,455.43
+dual,10,wOFF,Scene change to pre-draw,343.744
+dual,10,wOFF,Early login to drawn caption,2295.213
+dual,10,wOFF,Engine start through restored caption,4724.22
+dual,11,OTTO,Load to drawn caption,227.462
+dual,11,OTTO,Scene change to pre-draw,120.116
+dual,11,OTTO,Early login to drawn caption,2084.151
+dual,11,OTTO,Engine start through restored caption,4666.022
+dual,11,wOFF,Load to drawn caption,459.459
+dual,11,wOFF,Scene change to pre-draw,351.45
+dual,11,wOFF,Early login to drawn caption,2235.378
+dual,11,wOFF,Engine start through restored caption,4641.115

@@ -1,0 +1,20 @@
+linux ja Load to drawn caption 335.78 745.22 0 6
+linux ja Scene change to pre-draw 181.01 609.49 0 6
+linux ja Early login to drawn caption 2611.37 3295.42 0 6
+linux ja Engine start through restored caption 5355.46 6098.09 1 6
+linux dual Load to drawn caption 336.67 685.93 0 6
+linux dual Scene change to pre-draw 201.6 560.89 0 6
+linux dual Early login to drawn caption 2826.44 3046.21 1 6
+linux dual Engine start through restored caption 5469.68 5829.21 1 6
+windows ja Load to drawn caption 208.44 438.26 0 6
+windows ja Scene change to pre-draw 101.47 335.82 0 6
+windows ja Early login to drawn caption 1994.3 2179.66 0 6
+windows ja Engine start through restored caption 4512.25 4605.61 1 6
+windows dual Load to drawn caption 219.6 457.45 0 6
+windows dual Scene change to pre-draw 114.92 347.1 0 6
+windows dual Early login to drawn caption 1995.09 2307.66 0 6
+windows dual Engine start through restored caption 4444.89 4748.1 1 6
+headless resource load 16.9 223.852 0 8
+headless first family query 0.002 0.003 0 8
+headless measure text 4.535 335.298 0 8
+headless total 22.194 560.644 0 8
