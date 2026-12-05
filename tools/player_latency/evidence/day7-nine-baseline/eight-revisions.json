@@ -1,0 +1,56 @@
+{
+  "defaultBranchRef": {
+    "name": "master",
+    "target": {
+      "oid": "86604a57b7b52f82a42046539766ea36ff4fe3f6"
+    }
+  },
+  "p739": {
+    "number": 739,
+    "isDraft": true,
+    "state": "OPEN",
+    "headRefOid": "85db08056095f6a997b5af9fc3cc7af1429a3f4b"
+  },
+  "p745": {
+    "number": 745,
+    "isDraft": true,
+    "state": "OPEN",
+    "headRefOid": "aa7412b1da5c0ff0c3ba5c54c09d047ec88d148c"
+  },
+  "p746": {
+    "number": 746,
+    "isDraft": true,
+    "state": "OPEN",
+    "headRefOid": "13a0d80981261ce860cab429bddd4dd685aaef34"
+  },
+  "p747": {
+    "number": 747,
+    "isDraft": true,
+    "state": "OPEN",
+    "headRefOid": "670a6e8ac5f89994e857d5e8f44c2f5a8995214d"
+  },
+  "p697": {
+    "number": 697,
+    "isDraft": true,
+    "state": "OPEN",
+    "headRefOid": "171e66dc3bc7f33cdb420262a0cbf57eceb6a49a"
+  },
+  "p696": {
+    "number": 696,
+    "isDraft": true,
+    "state": "OPEN",
+    "headRefOid": "5d71c4a69dae3396c9676f51afdb2ec86a878247"
+  },
+  "p676": {
+    "number": 676,
+    "isDraft": true,
+    "state": "OPEN",
+    "headRefOid": "e55434e69590be53b6928220bb22bc78625a715d"
+  },
+  "p695": {
+    "number": 695,
+    "isDraft": true,
+    "state": "OPEN",
+    "headRefOid": "66a548e2b5e447ef400f702968546cc68da73c3d"
+  }
+}

@@ -1,0 +1,26 @@
+windows dual Early login to drawn drawer 1316.2 1155.44 177.54 1.139 6 6
+windows dual Early login to runtime ready 1287.64 1127.37 176.93 1.142 6 6
+windows dual Runtime ready to drawn drawer 28.01 28.13 0.12 0.996 3 6
+windows dual Early login to drawn caption 1572.75 1329.11 260.52 1.183 6 6
+windows dual Load to drawn caption 237.12 144.3 91.37 1.643 6 6
+windows dual Load click to dispatch 45.16 39.93 2.93 1.131 5 6
+windows dual Prepare save restore 7.31 7.55 -0.19 0.969 2 6
+windows dual Commit save restore 37.04 31.72 2.87 1.168 5 6
+windows dual Scene change to first draw 162.23 82.46 79.25 1.967 6 6
+windows dual First scene draw to caption draw 28.63 20.04 8.26 1.429 5 6
+windows dual Engine start to drawn title 1524.42 1493.43 28.05 1.021 4 6
+windows dual Engine start through restored caption 3129.27 2832.45 289.89 1.105 6 6
+windows dual Auto click to drawn state 91.78 36.17 55.19 2.538 6 6
+windows en Early login to drawn drawer 1317.59 1163.67 131.23 1.132 6 6
+windows en Early login to runtime ready 1288.76 1135.46 130.28 1.135 6 6
+windows en Runtime ready to drawn drawer 28.38 28.11 -0.13 1.009 3 6
+windows en Early login to drawn caption 1506.22 1313.31 176.93 1.147 6 6
+windows en Load to drawn caption 176.2 128.29 47.21 1.373 6 6
+windows en Load click to dispatch 43.58 40.62 0.95 1.073 5 6
+windows en Prepare save restore 7.45 7.41 0.08 1.006 4 6
+windows en Commit save restore 35.5 32.64 1.35 1.088 5 6
+windows en Scene change to first draw 102.59 63.41 36.34 1.618 6 6
+windows en First scene draw to caption draw 24.74 19.78 4.64 1.251 4 6
+windows en Engine start to drawn title 1534.69 1494.71 31.08 1.027 4 6
+windows en Engine start through restored caption 3056.32 2807.96 214.98 1.088 6 6
+windows en Auto click to drawn state 92.71 35.32 56.77 2.625 6 6

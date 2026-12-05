@@ -1,0 +1,84 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/day7-nine-0FCG/tests/profile-wpyr/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_backup_presentation.gd
+[0m* test_save_refresh_consumes_only_its_views_queued_notification
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#192183012002>(BackupKey.gd)] + 1[0m
+* test_projection_changes_during_and_after_read_are_not_acknowledged_early
+* test_failed_projection_and_equal_revision_replacement_do_not_skip_refresh
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#201980906168>(BackupKey.gd)] + 1[0m
+* test_getterless_port_keeps_signal_refresh
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#205873219929>(BackupKey.gd)] + 1[0m
+* test_hidden_cabinet_defers_notifications_until_fresh_entry
+[33m    4 Orphans[0m
+[33m        * [SaveAction:<Button#209664870743>(BackupKey.gd)] + 1
+        * [SaveAction:<Button#209983638195>(BackupKey.gd)] + 1[0m
+* test_real_port_counts_each_invalidation_while_publication_is_queued
+* test_slot_metadata_and_read_failure_display_without_restore_preparation
+[33m    46 Orphans[0m
+[33m        * [DeleteAction:<Button#218741344298>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#218573572148>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#219009779777>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#214463154497>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#214630926698>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#215335569786>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#215067134340>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#215503341978>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#216560306596>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#216124098993>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#216291871163>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#216728078797>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#217785043415>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#217348835812>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#217516607982>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#214127610483>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#214899362437>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#214295382671>(BackupKey.gd)] + 1
+        * [SaveAction:<Button#213959838392>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#217952815812>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#219177552590>(BackupKey.gd)] + 1
+        * [LoadAction:<Button#219798309605>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#219966081775>(BackupKey.gd)] + 1[0m
+* test_all_authored_tuples_keep_contrast_and_palette_roles
+* test_live_preferences_and_day_change_keep_prepared_confirmation
+[33m    2 Orphans[0m
+[33m        * [SaveAction:<Button#234897803789>(BackupKey.gd)] + 1[0m
+* test_font_style_change_keeps_backup_selection_and_owner_idle
+* test_pending_load_does_not_rebuild_or_focus_detached_backup_actions
+* test_attached_load_refusal_still_presents_recovery_actions
+[33m    4 Orphans[0m
+[33m        * [LoadAction:<Button#248000809346>(BackupKey.gd)] + 1
+        * [DeleteAction:<Button#248168581655>(BackupKey.gd)] + 1[0m
+[33m4 orphans[0m
+[1m12/12 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                12
+Passing Tests        12
+Asserts             471
+Time              1.544s
+
+
+[32m---- All tests passed! ----
+[0m
