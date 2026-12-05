@@ -1,0 +1,42 @@
+linux Load to drawn caption n 6 baseline and candidate ms 436.598 397.298 paired saving ms 26.767 candidate faster 6
+linux Click input dispatch n 6 baseline and candidate ms 74.752 65.888 paired saving ms 4.572 candidate faster 3
+linux Admission to drawn frame n 6 baseline and candidate ms 28.816 25.745 paired saving ms 2.432 candidate faster 6
+linux style.create_layout n 6 baseline and candidate ms 100.389 98.299 paired saving ms 3.829 candidate faster 4
+linux style._attach_layout n 6 baseline and candidate ms 55.807 41.7 paired saving ms 16.453 candidate faster 6
+linux art.refresh_art n 6 baseline and candidate ms 76.122 72.829 paired saving ms 2.53 candidate faster 4
+linux caption._ready n 6 baseline and candidate ms 31.725 17.183 paired saving ms 15.256 candidate faster 6
+linux caption._layout_stack n 6 baseline and candidate ms 2.88 2.199 paired saving ms 0.348 candidate faster 5
+linux caption._measure_leaves n 6 baseline and candidate ms 1.331 1.08 paired saving ms 0.121 candidate faster 5
+linux rail._apply_projection n 6 baseline and candidate ms 26.779 12.26 paired saving ms 14.27 candidate faster 6
+windows Load to drawn caption n 12 baseline and candidate ms 176.321 160.41 paired saving ms 15.7 candidate faster 12
+windows Click input dispatch n 12 baseline and candidate ms 44.548 49.532 paired saving ms -2.418 candidate faster 3
+windows Admission to drawn frame n 12 baseline and candidate ms 7.79 9.32 paired saving ms -0.628 candidate faster 5
+windows style.create_layout n 12 baseline and candidate ms 6.306 7.541 paired saving ms 0.318 candidate faster 7
+windows style._attach_layout n 12 baseline and candidate ms 39.384 28.8 paired saving ms 10.739 candidate faster 12
+windows art.refresh_art n 12 baseline and candidate ms 10.085 9.925 paired saving ms 0.075 candidate faster 6
+windows caption._ready n 12 baseline and candidate ms 24.87 14.541 paired saving ms 10.461 candidate faster 12
+windows caption._layout_stack n 12 baseline and candidate ms 1.648 1.624 paired saving ms 0.017 candidate faster 8
+windows caption._measure_leaves n 12 baseline and candidate ms 0.853 0.856 paired saving ms 0.005 candidate faster 7
+windows rail._apply_projection n 12 baseline and candidate ms 21.744 11.964 paired saving ms 9.752 candidate faster 12
+linux request submission median ms 0.028 states at draw [(3, 3, 3)]
+linux Load to drawn caption n 8 baseline and candidate ms 326.144 354.634 paired saving ms 2.879 candidate faster 4
+linux Load including post-draw request collection n 8 baseline and candidate ms 326.25 354.808 paired saving ms 2.888 candidate faster 4
+linux Request collection after draw n 8 baseline and candidate ms 0.001 0.044 paired saving ms -0.043 candidate faster 0
+linux Engine start to drawn caption n 8 baseline and candidate ms 5828.628 6096.881 paired saving ms -46.148 candidate faster 4
+windows request submission median ms 0.031 states at draw [(3, 3, 3)]
+windows Load to drawn caption n 12 baseline and candidate ms 176.834 176.48 paired saving ms 1.94 candidate faster 6
+windows Load including post-draw request collection n 12 baseline and candidate ms 176.916 176.611 paired saving ms 1.831 candidate faster 6
+windows Request collection after draw n 12 baseline and candidate ms 0.001 0.056 paired saving ms -0.054 candidate faster 0
+windows Engine start to drawn caption n 12 baseline and candidate ms 3980.934 3925.87 paired saving ms 50.639 candidate faster 10
+linux traced read-ahead style.create_layout n 5 baseline and candidate ms 74.035 70.356 paired saving ms 2.494 candidate faster 3
+linux traced read-ahead style._attach_layout n 5 baseline and candidate ms 38.624 69.603 paired saving ms -32.956 candidate faster 1
+linux traced read-ahead art.refresh_art n 5 baseline and candidate ms 75.356 0.956 paired saving ms 74.208 candidate faster 5
+linux traced read-ahead caption._layout_stack n 5 baseline and candidate ms 2.31 2.661 paired saving ms -0.497 candidate faster 1
+linux traced read-ahead Load to drawn caption n 5 baseline and candidate ms 343.218 336.876 paired saving ms 3.786 candidate faster 3
+linux combined drafts with and without read-ahead Load dispatch n 4 baseline and candidate ms 59.919 65.293 paired saving ms -2.405 candidate faster 0
+linux combined drafts with and without read-ahead Staging n 4 baseline and candidate ms 42.556 47.036 paired saving ms -1.129 candidate faster 2
+linux combined drafts with and without read-ahead Expand checkpoint n 4 baseline and candidate ms 42.273 46.658 paired saving ms -1.048 candidate faster 2
+linux combined drafts with and without read-ahead Freeze checkpoint n 4 baseline and candidate ms 0.011 0.013 paired saving ms -0.002 candidate faster 1
+linux combined drafts with and without read-ahead Prepare candidate n 4 baseline and candidate ms 0.246 0.24 paired saving ms 0.014 candidate faster 3
+linux combined drafts with and without read-ahead Resolve catalogue n 4 baseline and candidate ms 0.006 0.007 paired saving ms -0.001 candidate faster 0
+linux combined drafts with and without read-ahead Configure and restore session if needed n 4 baseline and candidate ms 0.002 0.002 paired saving ms 0.0 candidate faster 0

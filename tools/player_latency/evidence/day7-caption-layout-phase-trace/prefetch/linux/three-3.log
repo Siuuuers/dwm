@@ -1,0 +1,16 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RESTORE ["line.Day7.untouched.impulse.004",311905,""]
+JOURNEY [5089371,5103114,5156902,5468958,111177972]
+READ_AHEAD [[["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",false,0,14],["res://art/pictures/picture1.png",false,0,4],["res://art/pictures/picture3.png",false,0,6]],[3,3,3],41]
+TIMELINE [["load.click",4,247],["load.dispatched",52361,247],["frame.begin",53232,248],["scene.changed",58005,248],["frame.drawn",277695,248],["frame.begin",290705,249],["caption.admitted",291174,249],["frame.drawn",311893,249],["caption.drawn",312054,249]]
+SPEECH_STATUS ["Read Aloud encountered a problem.","en","Read Aloud encountered a problem.",0]
+LAYOUT ["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",["res://scenes/ui/witnessed/WitnessedArtLayer.tscn","res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn"],"line.Day7.untouched.impulse.004","RichTextLabel"]
+ART_SOURCE {"entry_id":"Day7.untouched.impulse","presentation":{"audio_plan_id":"","background":"picture3","cg":"","checkpoint_id":"","overlays":[],"portraits":["picture1"],"scene_entry_id":"draft.reading.late","split_panels":true},"show_portraits":true}
+ART_PIXELS b92562e839dd80bfcabdbdd50f060e1cc379022f7cee831d0aff13bc8e54eedb
+ROUTE_DONE
+Verified original manual slot bytes
