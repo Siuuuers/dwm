@@ -1,0 +1,2 @@
+loader autoload/StartupLoader.gd
+gallery scripts/ui/GalleryScene.gd
