@@ -1,0 +1,6 @@
+rail scripts/ui/witnessed/WitnessedTransportRail.gd
+caption scripts/ui/witnessed/WitnessedCaptionLayer.gd
+text addons/dialogic/Modules/Text/event_text.gd
+layout dialogic/styles/witnessed_caption_style.tres
+profile autoload/ProfileManager.gd
+decoder scripts/profile/ProfileFile.gd

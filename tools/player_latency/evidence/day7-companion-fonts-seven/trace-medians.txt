@@ -1,0 +1,4 @@
+click_to_dispatch_ms dispatch_to_scene_ms scene_to_first_draw_ms first_draw_to_admitted_ms admitted_to_drawn_ms click_to_drawn_ms
+en 70.1 5.5 200.5 16.9 23.6 318.5
+ja 62.8 5.3 294.8 17.2 22.9 405.1
+dual 54.9 4.6 324.9 17.1 22.4 421.6

@@ -1,0 +1,4 @@
+assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ja.res
+assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ko.res
+assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hans.res
+assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hant.res

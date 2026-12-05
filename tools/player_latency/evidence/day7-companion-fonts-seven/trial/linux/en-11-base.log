@@ -1,0 +1,40 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":186,"locator":"autosave","ok":true,"revision_read_us":162,"scope":"backup_inspection","unphased_us":24}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":103,"locator":"quick","ok":true,"revision_read_us":91,"scope":"backup_inspection","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":3758,"locator":"","ok":true,"scope":"document_parse","unphased_us":3758}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":4162,"locator":"slot:1","ok":true,"parse_us":3807,"revision_read_us":277,"scope":"backup_inspection","unphased_us":78}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":287,"locator":"slot:2","ok":true,"revision_read_us":275,"scope":"backup_inspection","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":266,"locator":"slot:3","ok":true,"revision_read_us":254,"scope":"backup_inspection","unphased_us":12}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":587,"locator":"slot:4","ok":true,"revision_read_us":308,"scope":"backup_inspection","unphased_us":279}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":121,"locator":"slot:5","ok":true,"revision_read_us":112,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":171,"locator":"slot:6","ok":true,"revision_read_us":162,"scope":"backup_inspection","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":158,"locator":"slot:7","ok":true,"revision_read_us":148,"scope":"backup_inspection","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":71,"locator":"","ok":true,"scope":"document_parse","unphased_us":71}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":533,"locator":"slot:1","ok":true,"parse_us":178,"revision_read_us":298,"scope":"backup_inspection","unphased_us":57}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":8,"locator":"","ok":true,"scope":"document_parse","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1131,"locator":"slot_1.json","ok":true,"participant_prepare_us":1126,"scope":"restore_prepare","unphased_us":5}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":2307,"inspection_us":602,"locator":"slot:1","ok":true,"restore_prepare_us":1686,"scope":"backup_prepare","unphased_us":19}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":58016,"locator":"slot_1.json","ok":false,"restore_commit_us":57714,"revision_read_us":220,"scope":"backup_commit","unphased_us":82}
+RESTORE ["line.Day7.untouched.impulse.004",301782,""]
+JOURNEY [5293289,5313558,5400512,5702355,113928964]
+TIMELINE [["load.click",5,251],["load.dispatched",60917,251],["frame.begin",61722,252],["scene.changed",66846,252],["frame.drawn",259136,252],["frame.begin",278810,253],["caption.admitted",279411,253],["frame.drawn",301769,253],["caption.drawn",301841,253]]
+LEAF ["Caption","[P: (16, 496), S: (1248, 116)]","b3769da13d0b42dd69e5774e86135c4a0fcd18e6cb7af303333c8d72f11bbbf7"]
+SPEECH_STATUS ["Read Aloud encountered a problem.","en","Read Aloud encountered a problem.",0]
+LAYOUT ["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",["res://scenes/ui/witnessed/WitnessedArtLayer.tscn","res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn"],"line.Day7.untouched.impulse.004","RichTextLabel"]
+CAPTION ["en","662389c739d6f6af2349dcf9f39bf1119279b9f6b66f5d49bc328f8302003947",false,""]
+AUTO_CLICK [0,true,true,"line.Day7.untouched.impulse.004","Auto · On",50868,81367]
+AUTO_CLICK [1,false,false,"line.Day7.untouched.impulse.004","Auto · Off",44481,69976]
+AUTO_CLICK [2,true,true,"line.Day7.untouched.impulse.004","Auto · On",43862,72594]
+AUTO_CLICK [3,false,false,"line.Day7.untouched.impulse.004","Auto · Off",43984,60607]
+AUTO_CLICK [4,true,true,"line.Day7.untouched.impulse.004","Auto · On",52133,68673]
+AUTO_CLICK [5,false,false,"line.Day7.untouched.impulse.004","Auto · Off",48232,64865]
+AUTO_CLICK [6,true,true,"line.Day7.untouched.impulse.004","Auto · On",40745,57829]
+AUTO_CLICK [7,false,false,"line.Day7.untouched.impulse.004","Auto · Off",43060,58698]
+ROUTE_DONE
+Verified original manual slot bytes
+PROFILE_BYTES [["profile.json", false, "5956b4110610894f4b92bc311c37b4704801c795b86b0878630978b4c9d984d5"], ["profile.json.bak", true, "960fdabeb1bdb767039b3259341e2cde7822964463595a95e469e54d66e13a1c"]]

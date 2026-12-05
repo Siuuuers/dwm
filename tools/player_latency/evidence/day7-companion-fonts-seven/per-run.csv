@@ -1,0 +1,311 @@
+host,locale,series,source_file,interval,load_to_caption_ms,interval_ms,percent_of_load
+windows,en,font-windows,font-windows-three-0-1.log,Input dispatch,208.523,66.71,31.991674779280938
+windows,en,font-windows,font-windows-three-0-1.log,Dispatch to scene change,208.523,4.52,2.16762659274996
+windows,en,font-windows,font-windows-three-0-1.log,Scene change to first draw,208.523,105.07,50.387727013327066
+windows,en,font-windows,font-windows-three-0-1.log,First draw to caption admission,208.523,19.814,9.502069316094628
+windows,en,font-windows,font-windows-three-0-1.log,Caption admission to drawn,208.523,12.409,5.950902298547403
+windows,dual,font-windows,font-windows-three-0-2.log,Input dispatch,299.577,67.428,22.507735907629755
+windows,dual,font-windows,font-windows-three-0-2.log,Dispatch to scene change,299.577,5.46,1.822569823451066
+windows,dual,font-windows,font-windows-three-0-2.log,Scene change to first draw,299.577,190.485,63.58465436265134
+windows,dual,font-windows,font-windows-three-0-2.log,First draw to caption admission,299.577,20.372,6.8002550262536845
+windows,dual,font-windows,font-windows-three-0-2.log,Caption admission to drawn,299.577,15.832,5.284784880014153
+windows,en,font-windows,font-windows-three-1-1.log,Input dispatch,208.401,65.248,31.308870878738585
+windows,en,font-windows,font-windows-three-1-1.log,Dispatch to scene change,208.401,4.206,2.0182244806886724
+windows,en,font-windows,font-windows-three-1-1.log,Scene change to first draw,208.401,103.534,49.68018387627699
+windows,en,font-windows,font-windows-three-1-1.log,First draw to caption admission,208.401,21.53,10.33104447675395
+windows,en,font-windows,font-windows-three-1-1.log,Caption admission to drawn,208.401,13.883,6.661676287541806
+windows,dual,font-windows,font-windows-three-1-2.log,Input dispatch,296.411,70.915,23.92455070830705
+windows,dual,font-windows,font-windows-three-1-2.log,Dispatch to scene change,296.411,4.293,1.4483268164811698
+windows,dual,font-windows,font-windows-three-1-2.log,Scene change to first draw,296.411,184.32,62.18392704724184
+windows,dual,font-windows,font-windows-three-1-2.log,First draw to caption admission,296.411,19.789,6.676202974923333
+windows,dual,font-windows,font-windows-three-1-2.log,Caption admission to drawn,296.411,17.094,5.766992453046615
+windows,en,font-windows,font-windows-three-2-1.log,Input dispatch,208.386,68.114,32.68645686370486
+windows,en,font-windows,font-windows-three-2-1.log,Dispatch to scene change,208.386,4.481,2.1503363949593544
+windows,en,font-windows,font-windows-three-2-1.log,Scene change to first draw,208.386,105.387,50.57297515188161
+windows,en,font-windows,font-windows-three-2-1.log,First draw to caption admission,208.386,19.38,9.30004894762604
+windows,en,font-windows,font-windows-three-2-1.log,Caption admission to drawn,208.386,11.024,5.290182641828145
+windows,dual,font-windows,font-windows-three-2-2.log,Input dispatch,285.441,60.201,21.09052308533112
+windows,dual,font-windows,font-windows-three-2-2.log,Dispatch to scene change,285.441,4.036,1.4139524455141343
+windows,dual,font-windows,font-windows-three-2-2.log,Scene change to first draw,285.441,186.123,65.20541898325749
+windows,dual,font-windows,font-windows-three-2-2.log,First draw to caption admission,285.441,19.898,6.970967730634352
+windows,dual,font-windows,font-windows-three-2-2.log,Caption admission to drawn,285.441,15.183,5.3191377552629096
+windows,en,font-windows,font-windows-three-3-1.log,Input dispatch,196.852,64.5,32.765732631621724
+windows,en,font-windows,font-windows-three-3-1.log,Dispatch to scene change,196.852,4.127,2.0964988925690364
+windows,en,font-windows,font-windows-three-3-1.log,Scene change to first draw,196.852,102.312,51.97407189157336
+windows,en,font-windows,font-windows-three-3-1.log,First draw to caption admission,196.852,19.403,9.85664356978847
+windows,en,font-windows,font-windows-three-3-1.log,Caption admission to drawn,196.852,6.51,3.307053014447402
+windows,dual,font-windows,font-windows-three-3-2.log,Input dispatch,299.515,65.758,21.9548269702686
+windows,dual,font-windows,font-windows-three-3-2.log,Dispatch to scene change,299.515,4.367,1.4580238051516619
+windows,dual,font-windows,font-windows-three-3-2.log,Scene change to first draw,299.515,192.388,64.23317696943391
+windows,dual,font-windows,font-windows-three-3-2.log,First draw to caption admission,299.515,23.257,7.76488656661603
+windows,dual,font-windows,font-windows-three-3-2.log,Caption admission to drawn,299.515,13.745,4.58908568852979
+windows,en,font-windows,font-windows-three-4-1.log,Input dispatch,193.143,61.996,32.09849696856733
+windows,en,font-windows,font-windows-three-4-1.log,Dispatch to scene change,193.143,4.193,2.1709303469450094
+windows,en,font-windows,font-windows-three-4-1.log,Scene change to first draw,193.143,101.962,52.7909372848097
+windows,en,font-windows,font-windows-three-4-1.log,First draw to caption admission,193.143,19.805,10.25406046297303
+windows,en,font-windows,font-windows-three-4-1.log,Caption admission to drawn,193.143,5.187,2.6855749367049286
+windows,dual,font-windows,font-windows-three-4-2.log,Input dispatch,287.392,61.613,21.438662175704266
+windows,dual,font-windows,font-windows-three-4-2.log,Dispatch to scene change,287.392,4.958,1.72516980291727
+windows,dual,font-windows,font-windows-three-4-2.log,Scene change to first draw,287.392,183.807,63.956895111902895
+windows,dual,font-windows,font-windows-three-4-2.log,First draw to caption admission,287.392,21.962,7.641827190735998
+windows,dual,font-windows,font-windows-three-4-2.log,Caption admission to drawn,287.392,15.052,5.237445718739561
+windows,en,font-windows,font-windows-three-5-1.log,Input dispatch,208.457,65.484,31.41367284379992
+windows,en,font-windows,font-windows-three-5-1.log,Dispatch to scene change,208.457,4.055,1.9452453023885024
+windows,en,font-windows,font-windows-three-5-1.log,Scene change to first draw,208.457,107.651,51.64182541243518
+windows,en,font-windows,font-windows-three-5-1.log,First draw to caption admission,208.457,21.533,10.32970828516193
+windows,en,font-windows,font-windows-three-5-1.log,Caption admission to drawn,208.457,9.734,4.669548156214471
+windows,dual,font-windows,font-windows-three-5-2.log,Input dispatch,289.637,65.666,22.671827149155664
+windows,dual,font-windows,font-windows-three-5-2.log,Dispatch to scene change,289.637,4.233,1.4614845478996121
+windows,dual,font-windows,font-windows-three-5-2.log,Scene change to first draw,289.637,182.366,62.96364069507695
+windows,dual,font-windows,font-windows-three-5-2.log,First draw to caption admission,289.637,20.49,7.0743724040782086
+windows,dual,font-windows,font-windows-three-5-2.log,Caption admission to drawn,289.637,16.882,5.8286752037895715
+linux,dual,font-goal-baseline,font-goal-baseline-dual-2-candidate.log,Input dispatch,383.792,50.803,13.237118022262058
+linux,dual,font-goal-baseline,font-goal-baseline-dual-2-candidate.log,Dispatch to scene change,383.792,4.63,1.2063826239212907
+linux,dual,font-goal-baseline,font-goal-baseline-dual-2-candidate.log,Scene change to first draw,383.792,288.826,75.25586776170427
+linux,dual,font-goal-baseline,font-goal-baseline-dual-2-candidate.log,First draw to caption admission,383.792,16.018,4.1736148747238095
+linux,dual,font-goal-baseline,font-goal-baseline-dual-2-candidate.log,Caption admission to drawn,383.792,23.515,6.127016717388586
+linux,dual,font-goal-baseline,font-goal-baseline-dual-3-candidate.log,Input dispatch,481.86,51.009,10.58585481260117
+linux,dual,font-goal-baseline,font-goal-baseline-dual-3-candidate.log,Dispatch to scene change,481.86,4.602,0.9550491844104098
+linux,dual,font-goal-baseline,font-goal-baseline-dual-3-candidate.log,Scene change to first draw,481.86,381.943,79.26430913543352
+linux,dual,font-goal-baseline,font-goal-baseline-dual-3-candidate.log,First draw to caption admission,481.86,13.884,2.8813348275432697
+linux,dual,font-goal-baseline,font-goal-baseline-dual-3-candidate.log,Caption admission to drawn,481.86,30.422,6.313452040011622
+linux,dual,font-goal-baseline,font-goal-baseline-dual-6-candidate.log,Input dispatch,442.51,57.739,13.048066710356828
+linux,dual,font-goal-baseline,font-goal-baseline-dual-6-candidate.log,Dispatch to scene change,442.51,5.023,1.1351155906081218
+linux,dual,font-goal-baseline,font-goal-baseline-dual-6-candidate.log,Scene change to first draw,442.51,338.511,76.49793225011865
+linux,dual,font-goal-baseline,font-goal-baseline-dual-6-candidate.log,First draw to caption admission,442.51,15.911,3.595624957628076
+linux,dual,font-goal-baseline,font-goal-baseline-dual-6-candidate.log,Caption admission to drawn,442.51,25.326,5.7232604912883325
+linux,dual,font-goal-baseline,font-goal-baseline-dual-7-candidate.log,Input dispatch,335.232,78.817,23.51118031691485
+linux,dual,font-goal-baseline,font-goal-baseline-dual-7-candidate.log,Dispatch to scene change,335.232,6.489,1.9356743986254292
+linux,dual,font-goal-baseline,font-goal-baseline-dual-7-candidate.log,Scene change to first draw,335.232,206.128,61.488163421153104
+linux,dual,font-goal-baseline,font-goal-baseline-dual-7-candidate.log,First draw to caption admission,335.232,18.763,5.597019377625048
+linux,dual,font-goal-baseline,font-goal-baseline-dual-7-candidate.log,Caption admission to drawn,335.232,25.035,7.467962485681557
+linux,en,font-goal-baseline,font-goal-baseline-en-1-candidate.log,Input dispatch,302.919,77.084,25.447066707601707
+linux,en,font-goal-baseline,font-goal-baseline-en-1-candidate.log,Dispatch to scene change,302.919,6.441,2.1263109940281066
+linux,en,font-goal-baseline,font-goal-baseline-en-1-candidate.log,Scene change to first draw,302.919,174.622,57.646433535037424
+linux,en,font-goal-baseline,font-goal-baseline-en-1-candidate.log,First draw to caption admission,302.919,15.527,5.125792703660054
+linux,en,font-goal-baseline,font-goal-baseline-en-1-candidate.log,Caption admission to drawn,302.919,29.245,9.654396059672719
+linux,en,font-goal-baseline,font-goal-baseline-en-4-candidate.log,Input dispatch,270.033,77.698,28.773520273448057
+linux,en,font-goal-baseline,font-goal-baseline-en-4-candidate.log,Dispatch to scene change,270.033,6.599,2.4437753904152455
+linux,en,font-goal-baseline,font-goal-baseline-en-4-candidate.log,Scene change to first draw,270.033,148.086,54.83996400439947
+linux,en,font-goal-baseline,font-goal-baseline-en-4-candidate.log,First draw to caption admission,270.033,14.532,5.381564475453
+linux,en,font-goal-baseline,font-goal-baseline-en-4-candidate.log,Caption admission to drawn,270.033,23.118,8.56117585628423
+linux,en,font-goal-baseline,font-goal-baseline-en-5-candidate.log,Input dispatch,313.896,82.61,26.31763386599383
+linux,en,font-goal-baseline,font-goal-baseline-en-5-candidate.log,Dispatch to scene change,313.896,17.067,5.437151158345439
+linux,en,font-goal-baseline,font-goal-baseline-en-5-candidate.log,Scene change to first draw,313.896,173.445,55.25556235186176
+linux,en,font-goal-baseline,font-goal-baseline-en-5-candidate.log,First draw to caption admission,313.896,16.584,5.283278538114534
+linux,en,font-goal-baseline,font-goal-baseline-en-5-candidate.log,Caption admission to drawn,313.896,24.19,7.7063740856844305
+linux,en,font-goal-baseline,font-goal-baseline-en-8-candidate.log,Input dispatch,291.432,52.763,18.104737983474703
+linux,en,font-goal-baseline,font-goal-baseline-en-8-candidate.log,Dispatch to scene change,291.432,5.575,1.9129676905761892
+linux,en,font-goal-baseline,font-goal-baseline-en-8-candidate.log,Scene change to first draw,291.432,195.352,67.03176041066183
+linux,en,font-goal-baseline,font-goal-baseline-en-8-candidate.log,First draw to caption admission,291.432,14.309,4.909893216942545
+linux,en,font-goal-baseline,font-goal-baseline-en-8-candidate.log,Caption admission to drawn,291.432,23.433,8.040640698344726
+linux,en,font-linux,font-linux-en-1-candidate.log,Input dispatch,237.133,50.01,21.089430825739143
+linux,en,font-linux,font-linux-en-1-candidate.log,Dispatch to scene change,237.133,5.3,2.2350326609961497
+linux,en,font-linux,font-linux-en-1-candidate.log,Scene change to first draw,237.133,140.812,59.38102246418676
+linux,en,font-linux,font-linux-en-1-candidate.log,First draw to caption admission,237.133,16.923,7.136501456988271
+linux,en,font-linux,font-linux-en-1-candidate.log,Caption admission to drawn,237.133,24.088,10.158012592089671
+linux,en,font-linux,font-linux-en-2-candidate.log,Input dispatch,275.087,61.376,22.31148691141348
+linux,en,font-linux,font-linux-en-2-candidate.log,Dispatch to scene change,275.087,4.736,1.7216371547910296
+linux,en,font-linux,font-linux-en-2-candidate.log,Scene change to first draw,275.087,169.821,61.7335606553563
+linux,en,font-linux,font-linux-en-2-candidate.log,First draw to caption admission,275.087,17.006,6.182044226008499
+linux,en,font-linux,font-linux-en-2-candidate.log,Caption admission to drawn,275.087,22.148,8.051271052430687
+linux,en,font-linux,font-linux-en-3-candidate.log,Input dispatch,341.595,65.249,19.101274901564715
+linux,en,font-linux,font-linux-en-3-candidate.log,Dispatch to scene change,341.595,7.123,2.085217874968896
+linux,en,font-linux,font-linux-en-3-candidate.log,Scene change to first draw,341.595,225.818,66.10693950438385
+linux,en,font-linux,font-linux-en-3-candidate.log,First draw to caption admission,341.595,14.461,4.233375781261436
+linux,en,font-linux,font-linux-en-3-candidate.log,Caption admission to drawn,341.595,28.944,8.473191937821104
+linux,en,font-linux,font-linux-en-4-candidate.log,Input dispatch,252.98,44.317,17.51798561151079
+linux,en,font-linux,font-linux-en-4-candidate.log,Dispatch to scene change,252.98,4.072,1.6096134081745592
+linux,en,font-linux,font-linux-en-4-candidate.log,Scene change to first draw,252.98,166.588,65.8502648430706
+linux,en,font-linux,font-linux-en-4-candidate.log,First draw to caption admission,252.98,15.577,6.157403747331806
+linux,en,font-linux,font-linux-en-4-candidate.log,Caption admission to drawn,252.98,22.426,8.864732389912247
+linux,en,font-linux,font-linux-en-5-candidate.log,Input dispatch,269.79,51.164,18.964379702731755
+linux,en,font-linux,font-linux-en-5-candidate.log,Dispatch to scene change,269.79,4.567,1.6927981022276586
+linux,en,font-linux,font-linux-en-5-candidate.log,Scene change to first draw,269.79,169.471,62.81589384335964
+linux,en,font-linux,font-linux-en-5-candidate.log,First draw to caption admission,269.79,20.373,7.551428889135995
+linux,en,font-linux,font-linux-en-5-candidate.log,Caption admission to drawn,269.79,24.215,8.975499462544942
+linux,en,font-linux,font-linux-en-6-candidate.log,Input dispatch,303.954,67.226,22.11716246537305
+linux,en,font-linux,font-linux-en-6-candidate.log,Dispatch to scene change,303.954,7.024,2.3108759878139455
+linux,en,font-linux,font-linux-en-6-candidate.log,Scene change to first draw,303.954,193.238,63.574751442652506
+linux,en,font-linux,font-linux-en-6-candidate.log,First draw to caption admission,303.954,14.329,4.714200175026485
+linux,en,font-linux,font-linux-en-6-candidate.log,Caption admission to drawn,303.954,22.137,7.283009929134013
+windows,en,baseline-windows,baseline-windows-three-0-1.log,Input dispatch,160.337,48.102,30.000561317724543
+windows,en,baseline-windows,baseline-windows-three-0-1.log,Dispatch to scene change,160.337,3.476,2.1679337894559585
+windows,en,baseline-windows,baseline-windows-three-0-1.log,Scene change to first draw,160.337,78.911,49.21571440154176
+windows,en,baseline-windows,baseline-windows-three-0-1.log,First draw to caption admission,160.337,17.917,11.174588522923594
+windows,en,baseline-windows,baseline-windows-three-0-1.log,Caption admission to drawn,160.337,11.931,7.441201968354154
+windows,dual,baseline-windows,baseline-windows-three-0-2.log,Input dispatch,225.444,53.337,23.65864693671156
+windows,dual,baseline-windows,baseline-windows-three-0-2.log,Dispatch to scene change,225.444,3.303,1.4651088518656519
+windows,dual,baseline-windows,baseline-windows-three-0-2.log,Scene change to first draw,225.444,136.894,60.72195312361386
+windows,dual,baseline-windows,baseline-windows-three-0-2.log,First draw to caption admission,225.444,18.545,8.225989602739485
+windows,dual,baseline-windows,baseline-windows-three-0-2.log,Caption admission to drawn,225.444,13.365,5.928301485069463
+windows,en,baseline-windows,baseline-windows-three-1-1.log,Input dispatch,160.49,51.695,32.21072964047604
+windows,en,baseline-windows,baseline-windows-three-1-1.log,Dispatch to scene change,160.49,3.633,2.2636924418966915
+windows,en,baseline-windows,baseline-windows-three-1-1.log,Scene change to first draw,160.49,80.33,50.05296280142065
+windows,en,baseline-windows,baseline-windows-three-1-1.log,First draw to caption admission,160.49,18.691,11.646208486510062
+windows,en,baseline-windows,baseline-windows-three-1-1.log,Caption admission to drawn,160.49,6.141,3.8264066296965544
+windows,dual,baseline-windows,baseline-windows-three-1-2.log,Input dispatch,213.412,51.843,24.29244840964894
+windows,dual,baseline-windows,baseline-windows-three-1-2.log,Dispatch to scene change,213.412,3.31,1.5509905722264914
+windows,dual,baseline-windows,baseline-windows-three-1-2.log,Scene change to first draw,213.412,136.684,64.04700766592319
+windows,dual,baseline-windows,baseline-windows-three-1-2.log,First draw to caption admission,213.412,17.097,8.011264596180158
+windows,dual,baseline-windows,baseline-windows-three-1-2.log,Caption admission to drawn,213.412,4.478,2.098288756021217
+windows,en,baseline-windows,baseline-windows-three-2-1.log,Input dispatch,160.352,48.284,30.11125523847535
+windows,en,baseline-windows,baseline-windows-three-2-1.log,Dispatch to scene change,160.352,3.458,2.1565056874875275
+windows,en,baseline-windows,baseline-windows-three-2-1.log,Scene change to first draw,160.352,78.743,49.10634104969068
+windows,en,baseline-windows,baseline-windows-three-2-1.log,First draw to caption admission,160.352,16.959,10.576107563360605
+windows,en,baseline-windows,baseline-windows-three-2-1.log,Caption admission to drawn,160.352,12.908,8.04979046098583
+windows,dual,baseline-windows,baseline-windows-three-2-2.log,Input dispatch,212.298,54.719,25.77461869636078
+windows,dual,baseline-windows,baseline-windows-three-2-2.log,Dispatch to scene change,212.298,4.022,1.894506778207991
+windows,dual,baseline-windows,baseline-windows-three-2-2.log,Scene change to first draw,212.298,131.829,62.09620439193964
+windows,dual,baseline-windows,baseline-windows-three-2-2.log,First draw to caption admission,212.298,17.038,8.025511309574277
+windows,dual,baseline-windows,baseline-windows-three-2-2.log,Caption admission to drawn,212.298,4.69,2.209158823917324
+windows,en,baseline-windows,baseline-windows-three-3-1.log,Input dispatch,160.463,47.822,29.80250898961132
+windows,en,baseline-windows,baseline-windows-three-3-1.log,Dispatch to scene change,160.463,3.194,1.9904900195060542
+windows,en,baseline-windows,baseline-windows-three-3-1.log,Scene change to first draw,160.463,77.562,48.33637661018428
+windows,en,baseline-windows,baseline-windows-three-3-1.log,First draw to caption admission,160.463,17.095,10.653546300393238
+windows,en,baseline-windows,baseline-windows-three-3-1.log,Caption admission to drawn,160.463,14.79,9.217078080305118
+windows,dual,baseline-windows,baseline-windows-three-3-2.log,Input dispatch,209.903,53.227,25.357903412528643
+windows,dual,baseline-windows,baseline-windows-three-3-2.log,Dispatch to scene change,209.903,4.382,2.0876309533451165
+windows,dual,baseline-windows,baseline-windows-three-3-2.log,Scene change to first draw,209.903,131.331,62.56747164166305
+windows,dual,baseline-windows,baseline-windows-three-3-2.log,First draw to caption admission,209.903,16.791,7.9994092509397206
+windows,dual,baseline-windows,baseline-windows-three-3-2.log,Caption admission to drawn,209.903,4.172,1.9875847415234655
+windows,en,baseline-windows,baseline-windows-three-4-1.log,Input dispatch,159.75,52.192,32.67104851330203
+windows,en,baseline-windows,baseline-windows-three-4-1.log,Dispatch to scene change,159.75,3.364,2.1057902973395928
+windows,en,baseline-windows,baseline-windows-three-4-1.log,Scene change to first draw,159.75,82.432,51.60062597809077
+windows,en,baseline-windows,baseline-windows-three-4-1.log,First draw to caption admission,159.75,17.593,11.01283255086072
+windows,en,baseline-windows,baseline-windows-three-4-1.log,Caption admission to drawn,159.75,4.169,2.6097026604068856
+windows,dual,baseline-windows,baseline-windows-three-4-2.log,Input dispatch,213.744,52.469,24.547589639943112
+windows,dual,baseline-windows,baseline-windows-three-4-2.log,Dispatch to scene change,213.744,3.235,1.5134927764054196
+windows,dual,baseline-windows,baseline-windows-three-4-2.log,Scene change to first draw,213.744,136.699,63.954543753274955
+windows,dual,baseline-windows,baseline-windows-three-4-2.log,First draw to caption admission,213.744,17.233,8.062448536567109
+windows,dual,baseline-windows,baseline-windows-three-4-2.log,Caption admission to drawn,213.744,4.108,1.9219252938094167
+windows,en,baseline-windows,baseline-windows-three-5-1.log,Input dispatch,160.511,44.71,27.854788768371016
+windows,en,baseline-windows,baseline-windows-three-5-1.log,Dispatch to scene change,160.511,3.139,1.9556292092130756
+windows,en,baseline-windows,baseline-windows-three-5-1.log,Scene change to first draw,160.511,80.427,50.1068462597579
+windows,en,baseline-windows,baseline-windows-three-5-1.log,First draw to caption admission,160.511,16.678,10.390565132607735
+windows,en,baseline-windows,baseline-windows-three-5-1.log,Caption admission to drawn,160.511,15.557,9.692170630050278
+windows,dual,baseline-windows,baseline-windows-three-5-2.log,Input dispatch,229.1,52.376,22.86163247490179
+windows,dual,baseline-windows,baseline-windows-three-5-2.log,Dispatch to scene change,229.1,4.413,1.9262330859886514
+windows,dual,baseline-windows,baseline-windows-three-5-2.log,Scene change to first draw,229.1,142.219,62.07725883893496
+windows,dual,baseline-windows,baseline-windows-three-5-2.log,First draw to caption admission,229.1,16.19,7.066783064164122
+windows,dual,baseline-windows,baseline-windows-three-5-2.log,Caption admission to drawn,229.1,13.902,6.068092536010475
+windows,en,registry-windows,registry-windows-base-0-1.log,Input dispatch,148.378,44.892,30.25515912062436
+windows,en,registry-windows,registry-windows-base-0-1.log,Dispatch to scene change,148.378,3.462,2.3332299936648297
+windows,en,registry-windows,registry-windows-base-0-1.log,Scene change to first draw,148.378,79.151,53.34416153338096
+windows,en,registry-windows,registry-windows-base-0-1.log,First draw to caption admission,148.378,17.441,11.754437989459355
+windows,en,registry-windows,registry-windows-base-0-1.log,Caption admission to drawn,148.378,3.432,2.3130113628705065
+windows,dual,registry-windows,registry-windows-base-0-2.log,Input dispatch,208.08,45.954,22.084775086505186
+windows,dual,registry-windows,registry-windows-base-0-2.log,Dispatch to scene change,208.08,3.143,1.5104767397154937
+windows,dual,registry-windows,registry-windows-base-0-2.log,Scene change to first draw,208.08,129.558,62.263552479815445
+windows,dual,registry-windows,registry-windows-base-0-2.log,First draw to caption admission,208.08,16.885,8.114667435601692
+windows,dual,registry-windows,registry-windows-base-0-2.log,Caption admission to drawn,208.08,12.54,6.026528258362168
+windows,en,registry-windows,registry-windows-base-1-1.log,Input dispatch,144.422,43.64,30.217002949689107
+windows,en,registry-windows,registry-windows-base-1-1.log,Dispatch to scene change,144.422,3.111,2.154103945382283
+windows,en,registry-windows,registry-windows-base-1-1.log,Scene change to first draw,144.422,76.51,52.97669330157456
+windows,en,registry-windows,registry-windows-base-1-1.log,First draw to caption admission,144.422,16.325,11.30367949481381
+windows,en,registry-windows,registry-windows-base-1-1.log,Caption admission to drawn,144.422,4.836,3.3485203085402504
+windows,dual,registry-windows,registry-windows-base-1-2.log,Input dispatch,208.389,46.558,22.341870252268592
+windows,dual,registry-windows,registry-windows-base-1-2.log,Dispatch to scene change,208.389,3.269,1.5687008431347145
+windows,dual,registry-windows,registry-windows-base-1-2.log,Scene change to first draw,208.389,134.801,64.68719558134066
+windows,dual,registry-windows,registry-windows-base-1-2.log,First draw to caption admission,208.389,17.186,8.247076381190945
+windows,dual,registry-windows,registry-windows-base-1-2.log,Caption admission to drawn,208.389,6.575,3.15515694206508
+windows,en,registry-windows,registry-windows-base-2-1.log,Input dispatch,146.872,43.981,29.945122283348766
+windows,en,registry-windows,registry-windows-base-2-1.log,Dispatch to scene change,146.872,3.179,2.1644697423606947
+windows,en,registry-windows,registry-windows-base-2-1.log,Scene change to first draw,146.872,75.413,51.34607004738819
+windows,en,registry-windows,registry-windows-base-2-1.log,First draw to caption admission,146.872,18.365,12.504085189825151
+windows,en,registry-windows,registry-windows-base-2-1.log,Caption admission to drawn,146.872,5.934,4.040252737077182
+windows,dual,registry-windows,registry-windows-base-2-2.log,Input dispatch,252.466,49.362,19.55193966712349
+windows,dual,registry-windows,registry-windows-base-2-2.log,Dispatch to scene change,252.466,3.29,1.3031457701235016
+windows,dual,registry-windows,registry-windows-base-2-2.log,Scene change to first draw,252.466,152.475,60.39427091172673
+windows,dual,registry-windows,registry-windows-base-2-2.log,First draw to caption admission,252.466,32.933,13.044528768230178
+windows,dual,registry-windows,registry-windows-base-2-2.log,Caption admission to drawn,252.466,14.406,5.7061148827961
+windows,en,registry-windows,registry-windows-base-3-1.log,Input dispatch,147.279,45.246,30.72128409345528
+windows,en,registry-windows,registry-windows-base-3-1.log,Dispatch to scene change,147.279,4.401,2.988206057890127
+windows,en,registry-windows,registry-windows-base-3-1.log,Scene change to first draw,147.279,76.825,52.16290170356942
+windows,en,registry-windows,registry-windows-base-3-1.log,First draw to caption admission,147.279,16.501,11.203905512666436
+windows,en,registry-windows,registry-windows-base-3-1.log,Caption admission to drawn,147.279,4.306,2.9237026324187427
+windows,dual,registry-windows,registry-windows-base-3-2.log,Input dispatch,209.446,52.673,25.148725685856977
+windows,dual,registry-windows,registry-windows-base-3-2.log,Dispatch to scene change,209.446,3.097,1.4786627579423812
+windows,dual,registry-windows,registry-windows-base-3-2.log,Scene change to first draw,209.446,133.501,63.74005710302417
+windows,dual,registry-windows,registry-windows-base-3-2.log,First draw to caption admission,209.446,16.375,7.818244320731836
+windows,dual,registry-windows,registry-windows-base-3-2.log,Caption admission to drawn,209.446,3.8,1.8143101324446398
+windows,en,registry-windows,registry-windows-base-4-1.log,Input dispatch,146.036,44.55,30.50617655920458
+windows,en,registry-windows,registry-windows-base-4-1.log,Dispatch to scene change,146.036,3.451,2.363115944013805
+windows,en,registry-windows,registry-windows-base-4-1.log,Scene change to first draw,146.036,76.93,52.67879153085541
+windows,en,registry-windows,registry-windows-base-4-1.log,First draw to caption admission,146.036,16.56,11.339669670492206
+windows,en,registry-windows,registry-windows-base-4-1.log,Caption admission to drawn,146.036,4.545,3.1122462954340024
+windows,dual,registry-windows,registry-windows-base-4-2.log,Input dispatch,208.516,44.811,21.490437184676477
+windows,dual,registry-windows,registry-windows-base-4-2.log,Dispatch to scene change,208.516,3.206,1.537531892037062
+windows,dual,registry-windows,registry-windows-base-4-2.log,Scene change to first draw,208.516,133.522,64.03441462525657
+windows,dual,registry-windows,registry-windows-base-4-2.log,First draw to caption admission,208.516,18.403,8.825701624815363
+windows,dual,registry-windows,registry-windows-base-4-2.log,Caption admission to drawn,208.516,8.574,4.1119146732145255
+windows,en,registry-windows,registry-windows-base-5-1.log,Input dispatch,160.387,51.357,32.020674992362224
+windows,en,registry-windows,registry-windows-base-5-1.log,Dispatch to scene change,160.387,3.305,2.0606408250045205
+windows,en,registry-windows,registry-windows-base-5-1.log,Scene change to first draw,160.387,77.494,48.3168835379426
+windows,en,registry-windows,registry-windows-base-5-1.log,First draw to caption admission,160.387,15.53,9.682829655770107
+windows,en,registry-windows,registry-windows-base-5-1.log,Caption admission to drawn,160.387,12.701,7.918970988920549
+windows,dual,registry-windows,registry-windows-base-5-2.log,Input dispatch,213.907,50.363,23.54434403736203
+windows,dual,registry-windows,registry-windows-base-5-2.log,Dispatch to scene change,213.907,3.089,1.4440855137980522
+windows,dual,registry-windows,registry-windows-base-5-2.log,Scene change to first draw,213.907,137.081,64.08439181513461
+windows,dual,registry-windows,registry-windows-base-5-2.log,First draw to caption admission,213.907,18.501,8.649085817668427
+windows,dual,registry-windows,registry-windows-base-5-2.log,Caption admission to drawn,213.907,4.873,2.278092816036876
+linux,dual,registry-linux,registry-linux-dual-1-base.log,Input dispatch,410.379,60.322,14.6990952266076
+linux,dual,registry-linux,registry-linux-dual-1-base.log,Dispatch to scene change,410.379,5.335,1.3000177884345934
+linux,dual,registry-linux,registry-linux-dual-1-base.log,Scene change to first draw,410.379,304.459,74.18971243655255
+linux,dual,registry-linux,registry-linux-dual-1-base.log,First draw to caption admission,410.379,13.701,3.3386211282741076
+linux,dual,registry-linux,registry-linux-dual-1-base.log,Caption admission to drawn,410.379,26.562,6.472553420131147
+linux,dual,registry-linux,registry-linux-dual-10-base.log,Input dispatch,446.726,62.867,14.072832116330815
+linux,dual,registry-linux,registry-linux-dual-10-base.log,Dispatch to scene change,446.726,5.823,1.3034835671082499
+linux,dual,registry-linux,registry-linux-dual-10-base.log,Scene change to first draw,446.726,315.993,70.73530531019014
+linux,dual,registry-linux,registry-linux-dual-10-base.log,First draw to caption admission,446.726,24.739,5.537846465171045
+linux,dual,registry-linux,registry-linux-dual-10-base.log,Caption admission to drawn,446.726,37.304,8.350532541199751
+linux,dual,registry-linux,registry-linux-dual-2-base.log,Input dispatch,583.661,65.212,11.172924008970963
+linux,dual,registry-linux,registry-linux-dual-2-base.log,Dispatch to scene change,583.661,7.2,1.2335927875941686
+linux,dual,registry-linux,registry-linux-dual-2-base.log,Scene change to first draw,583.661,459.456,78.71966775234254
+linux,dual,registry-linux,registry-linux-dual-2-base.log,First draw to caption admission,583.661,22.213,3.8058050820596208
+linux,dual,registry-linux,registry-linux-dual-2-base.log,Caption admission to drawn,583.661,29.58,5.068010369032709
+linux,dual,registry-linux,registry-linux-dual-5-base.log,Input dispatch,334.275,45.726,13.679156383217412
+linux,dual,registry-linux,registry-linux-dual-5-base.log,Dispatch to scene change,334.275,4.018,1.2020043377458678
+linux,dual,registry-linux,registry-linux-dual-5-base.log,Scene change to first draw,334.275,247.137,73.93224141799418
+linux,dual,registry-linux,registry-linux-dual-5-base.log,First draw to caption admission,334.275,14.668,4.388003889013537
+linux,dual,registry-linux,registry-linux-dual-5-base.log,Caption admission to drawn,334.275,22.726,6.7985939720290185
+linux,dual,registry-linux,registry-linux-dual-6-base.log,Input dispatch,429.347,81.918,19.07967215329326
+linux,dual,registry-linux,registry-linux-dual-6-base.log,Dispatch to scene change,429.347,6.496,1.5129953161428868
+linux,dual,registry-linux,registry-linux-dual-6-base.log,Scene change to first draw,429.347,287.557,66.97543012994151
+linux,dual,registry-linux,registry-linux-dual-6-base.log,First draw to caption admission,429.347,16.891,3.9341138985482607
+linux,dual,registry-linux,registry-linux-dual-6-base.log,Caption admission to drawn,429.347,36.485,8.49778850207408
+linux,dual,registry-linux,registry-linux-dual-9-base.log,Input dispatch,313.723,56.207,17.916123459229958
+linux,dual,registry-linux,registry-linux-dual-9-base.log,Dispatch to scene change,313.723,4.857,1.5481810386869947
+linux,dual,registry-linux,registry-linux-dual-9-base.log,Scene change to first draw,313.723,215.777,68.77946468700094
+linux,dual,registry-linux,registry-linux-dual-9-base.log,First draw to caption admission,313.723,14.595,4.65219317678334
+linux,dual,registry-linux,registry-linux-dual-9-base.log,Caption admission to drawn,313.723,22.287,7.104037638298753
+linux,en,registry-linux,registry-linux-en-0-base.log,Input dispatch,268.004,68.04,25.38768078088387
+linux,en,registry-linux,registry-linux-en-0-base.log,Dispatch to scene change,268.004,4.551,1.6981089834480083
+linux,en,registry-linux,registry-linux-en-0-base.log,Scene change to first draw,268.004,163.823,61.12707273025776
+linux,en,registry-linux,registry-linux-en-0-base.log,First draw to caption admission,268.004,13.404,5.001417889285235
+linux,en,registry-linux,registry-linux-en-0-base.log,Caption admission to drawn,268.004,18.186,6.785719616125132
+linux,en,registry-linux,registry-linux-en-11-base.log,Input dispatch,407.503,118.229,29.013037940824976
+linux,en,registry-linux,registry-linux-en-11-base.log,Dispatch to scene change,407.503,39.899,9.79109356250138
+linux,en,registry-linux,registry-linux-en-11-base.log,Scene change to first draw,407.503,196.551,48.233019143417344
+linux,en,registry-linux,registry-linux-en-11-base.log,First draw to caption admission,407.503,15.267,3.7464754860700413
+linux,en,registry-linux,registry-linux-en-11-base.log,Caption admission to drawn,407.503,37.557,9.216373867186254
+linux,en,registry-linux,registry-linux-en-3-base.log,Input dispatch,280.238,60.448,21.57023672735318
+linux,en,registry-linux,registry-linux-en-3-base.log,Dispatch to scene change,280.238,5.414,1.931929288676054
+linux,en,registry-linux,registry-linux-en-3-base.log,Scene change to first draw,280.238,172.247,61.46454085455934
+linux,en,registry-linux,registry-linux-en-3-base.log,First draw to caption admission,280.238,15.141,5.402907528600689
+linux,en,registry-linux,registry-linux-en-3-base.log,Caption admission to drawn,280.238,26.988,9.63038560081074
+linux,en,registry-linux,registry-linux-en-4-base.log,Input dispatch,294.345,77.38,26.288878696767398
+linux,en,registry-linux,registry-linux-en-4-base.log,Dispatch to scene change,294.345,5.49,1.8651582326861333
+linux,en,registry-linux,registry-linux-en-4-base.log,Scene change to first draw,294.345,175.325,59.564456674990225
+linux,en,registry-linux,registry-linux-en-4-base.log,First draw to caption admission,294.345,14.583,4.9543902563318545
+linux,en,registry-linux,registry-linux-en-4-base.log,Caption admission to drawn,294.345,21.567,7.327116139224378
+linux,en,registry-linux,registry-linux-en-7-base.log,Input dispatch,237.17,61.708,26.018467765737658
+linux,en,registry-linux,registry-linux-en-7-base.log,Dispatch to scene change,237.17,5.59,2.3569591432305943
+linux,en,registry-linux,registry-linux-en-7-base.log,Scene change to first draw,237.17,135.511,57.13665303368892
+linux,en,registry-linux,registry-linux-en-7-base.log,First draw to caption admission,237.17,14.849,6.260909895855295
+linux,en,registry-linux,registry-linux-en-7-base.log,Caption admission to drawn,237.17,19.512,8.227010161487541
+linux,en,registry-linux,registry-linux-en-8-base.log,Input dispatch,337.691,124.805,36.9583435744512
+linux,en,registry-linux,registry-linux-en-8-base.log,Dispatch to scene change,337.691,19.242,5.698108625933176
+linux,en,registry-linux,registry-linux-en-8-base.log,Scene change to first draw,337.691,151.9,44.98195095516316
+linux,en,registry-linux,registry-linux-en-8-base.log,First draw to caption admission,337.691,20.869,6.17991003609809
+linux,en,registry-linux,registry-linux-en-8-base.log,Caption admission to drawn,337.691,20.875,6.1816868083543834
