@@ -1,0 +1,185 @@
+language,run,method or group,ms
+en,0,scene change to pre-draw,162.474
+en,0,inside any timed method,145.852
+en,0,outside timed methods,16.622
+en,0,caption,31.817
+en,0,style,46.491
+en,0,bridge,93.026
+en,0,rail,17.272
+en,0,art,88.876
+en,0,art.refresh_art,88.876
+en,0,bridge._prepare_witnessed_style,3.127
+en,0,bridge.publish_scene_activation,89.899
+en,0,caption._apply_story_fonts,1.232
+en,0,caption._layout_self_talk,3.631
+en,0,caption._layout_stack,2.611
+en,0,caption._measure_leaves,1.42
+en,0,caption._ready,21.25
+en,0,caption._refresh_dating_overlay,0.994
+en,0,caption._sync_transport,11.239
+en,0,caption.configure_presentation,14.663
+en,0,rail._apply_projection,16.758
+en,0,rail.configure_presentation,6.899
+en,0,style._attach_layout,43.439
+en,0,style.create_layout,3.052
+dual,1,scene change to pre-draw,324.778
+dual,1,inside any timed method,298.521
+dual,1,outside timed methods,26.257
+dual,1,caption,159.773
+dual,1,style,147.217
+dual,1,bridge,112.87
+dual,1,rail,16.72
+dual,1,art,104.694
+dual,1,art.refresh_art,104.694
+dual,1,bridge._prepare_witnessed_style,3.078
+dual,1,bridge.publish_scene_activation,109.792
+dual,1,caption._apply_story_fonts,15.168
+dual,1,caption._layout_self_talk,1.459
+dual,1,caption._layout_stack,19.039
+dual,1,caption._measure_leaves,16.863
+dual,1,caption._ready,116.967
+dual,1,caption._refresh_dating_overlay,1.147
+dual,1,caption._sync_transport,13.668
+dual,1,caption.configure_presentation,110.51
+dual,1,rail._apply_projection,16.351
+dual,1,rail.configure_presentation,4.615
+dual,1,style._attach_layout,144.323
+dual,1,style.create_layout,2.894
+dual,2,scene change to pre-draw,305.47
+dual,2,inside any timed method,280.62
+dual,2,outside timed methods,24.85
+dual,2,caption,152.879
+dual,2,style,141.304
+dual,2,bridge,104.414
+dual,2,rail,16.27
+dual,2,art,99.464
+dual,2,art.refresh_art,99.464
+dual,2,bridge._prepare_witnessed_style,4.212
+dual,2,bridge.publish_scene_activation,100.202
+dual,2,caption._apply_story_fonts,15.632
+dual,2,caption._layout_self_talk,1.057
+dual,2,caption._layout_stack,15.139
+dual,2,caption._measure_leaves,13.425
+dual,2,caption._ready,112.604
+dual,2,caption._refresh_dating_overlay,0.872
+dual,2,caption._sync_transport,13.626
+dual,2,caption.configure_presentation,107.045
+dual,2,rail._apply_projection,15.651
+dual,2,rail.configure_presentation,4.189
+dual,2,style._attach_layout,137.178
+dual,2,style.create_layout,4.126
+en,3,scene change to pre-draw,183.463
+en,3,inside any timed method,161.301
+en,3,outside timed methods,22.162
+en,3,caption,36.862
+en,3,style,61.626
+en,3,bridge,93.677
+en,3,rail,18.249
+en,3,art,88.438
+en,3,art.refresh_art,88.438
+en,3,bridge._prepare_witnessed_style,4.572
+en,3,bridge.publish_scene_activation,89.105
+en,3,caption._apply_story_fonts,1.682
+en,3,caption._layout_self_talk,4.917
+en,3,caption._layout_stack,2.979
+en,3,caption._measure_leaves,1.262
+en,3,caption._ready,25.523
+en,3,caption._refresh_dating_overlay,0.661
+en,3,caption._sync_transport,13.55
+en,3,caption.configure_presentation,16.572
+en,3,rail._apply_projection,17.813
+en,3,rail.configure_presentation,5.298
+en,3,style._attach_layout,57.16
+en,3,style.create_layout,4.466
+en,4,scene change to pre-draw,143.531
+en,4,inside any timed method,127.893
+en,4,outside timed methods,15.638
+en,4,caption,29.407
+en,4,style,43.412
+en,4,bridge,79.444
+en,4,rail,12.798
+en,4,art,75.225
+en,4,art.refresh_art,75.225
+en,4,bridge._prepare_witnessed_style,3.212
+en,4,bridge.publish_scene_activation,76.232
+en,4,caption._apply_story_fonts,2.793
+en,4,caption._layout_self_talk,3.784
+en,4,caption._layout_stack,2.275
+en,4,caption._measure_leaves,0.996
+en,4,caption._ready,20.373
+en,4,caption._refresh_dating_overlay,0.676
+en,4,caption._sync_transport,10.146
+en,4,caption.configure_presentation,14.435
+en,4,rail._apply_projection,12.527
+en,4,rail.configure_presentation,3.45
+en,4,style._attach_layout,40.282
+en,4,style.create_layout,3.13
+dual,5,scene change to pre-draw,294.44
+dual,5,inside any timed method,271.778
+dual,5,outside timed methods,22.662
+dual,5,caption,159.232
+dual,5,style,155.013
+dual,5,bridge,91.311
+dual,5,rail,12.138
+dual,5,art,85.993
+dual,5,art.refresh_art,85.993
+dual,5,bridge._prepare_witnessed_style,4.716
+dual,5,bridge.publish_scene_activation,86.595
+dual,5,caption._apply_story_fonts,13.463
+dual,5,caption._layout_self_talk,0.953
+dual,5,caption._layout_stack,12.229
+dual,5,caption._measure_leaves,10.863
+dual,5,caption._ready,127.84
+dual,5,caption._refresh_dating_overlay,0.931
+dual,5,caption._sync_transport,9.575
+dual,5,caption.configure_presentation,122.395
+dual,5,rail._apply_projection,11.788
+dual,5,rail.configure_presentation,3.558
+dual,5,style._attach_layout,150.396
+dual,5,style.create_layout,4.617
+dual,6,scene change to pre-draw,276.779
+dual,6,inside any timed method,252.742
+dual,6,outside timed methods,24.037
+dual,6,caption,133.419
+dual,6,style,134.219
+dual,6,bridge,96.932
+dual,6,rail,12.989
+dual,6,art,91.115
+dual,6,art.refresh_art,91.115
+dual,6,bridge._prepare_witnessed_style,5.424
+dual,6,bridge.publish_scene_activation,91.508
+dual,6,caption._apply_story_fonts,9.052
+dual,6,caption._layout_self_talk,1.493
+dual,6,caption._layout_stack,13.478
+dual,6,caption._measure_leaves,12.029
+dual,6,caption._ready,105.533
+dual,6,caption._refresh_dating_overlay,0.76
+dual,6,caption._sync_transport,9.564
+dual,6,caption.configure_presentation,99.904
+dual,6,rail._apply_projection,12.544
+dual,6,rail.configure_presentation,4.336
+dual,6,style._attach_layout,128.931
+dual,6,style.create_layout,5.288
+en,7,scene change to pre-draw,131.722
+en,7,inside any timed method,111.013
+en,7,outside timed methods,20.709
+en,7,caption,45.681
+en,7,style,64.49
+en,7,bridge,35.476
+en,7,rail,22.065
+en,7,art,30.497
+en,7,art.refresh_art,30.497
+en,7,bridge._prepare_witnessed_style,3.75
+en,7,bridge.publish_scene_activation,31.726
+en,7,caption._apply_story_fonts,2.04
+en,7,caption._layout_self_talk,4.479
+en,7,caption._layout_stack,3.465
+en,7,caption._measure_leaves,1.314
+en,7,caption._ready,29.882
+en,7,caption._refresh_dating_overlay,0.852
+en,7,caption._sync_transport,17.578
+en,7,caption.configure_presentation,17.017
+en,7,rail._apply_projection,21.583
+en,7,rail.configure_presentation,5.525
+en,7,style._attach_layout,60.829
+en,7,style.create_layout,3.661

@@ -1,0 +1,54 @@
+windows en dispatch 58.96
+windows en dispatch to scene change 3.46
+windows en scene change to pre-draw 89.25
+windows en pre-draw to post-draw 9.04
+windows en post-draw to caption 25.89
+windows en percent of first draw interval before pre-draw 90.72
+windows en ordinary slot Load to caption 192.28
+windows en probed slot Load to caption 192.33
+windows en pre-draw preparation largest segment 6 of 6
+windows dual dispatch 56.35
+windows dual dispatch to scene change 3.28
+windows dual scene change to pre-draw 111.01
+windows dual pre-draw to post-draw 9.55
+windows dual post-draw to caption 29.41
+windows dual percent of first draw interval before pre-draw 92.26
+windows dual ordinary slot Load to caption 208.36
+windows dual probed slot Load to caption 208.62
+windows dual pre-draw preparation largest segment 6 of 6
+linux en dispatch 55.18
+linux en dispatch to scene change 5.79
+linux en scene change to pre-draw 129.01
+linux en pre-draw to post-draw 19.38
+linux en post-draw to caption 45.69
+linux en percent of first draw interval before pre-draw 87.74
+linux en ordinary slot Load to caption 287.35
+linux en probed slot Load to caption 255.99
+linux en pre-draw preparation largest segment 6 of 6
+linux dual dispatch 67.53
+linux dual dispatch to scene change 7.28
+linux dual scene change to pre-draw 308.78
+linux dual pre-draw to post-draw 18.28
+linux dual post-draw to caption 46.64
+linux dual percent of first draw interval before pre-draw 93.6
+linux dual ordinary slot Load to caption 436.72
+linux dual probed slot Load to caption 472.52
+linux dual pre-draw preparation largest segment 6 of 6
+detail en scene change to pre-draw 153.0
+detail en inside any timed method 136.87
+detail en outside timed methods 18.67
+detail en caption 34.34
+detail en style 54.06
+detail en bridge 86.23
+detail en rail 17.76
+detail en art 81.83
+detail en caption._layout_stack 2.79
+detail dual scene change to pre-draw 299.96
+detail dual inside any timed method 276.2
+detail dual outside timed methods 24.44
+detail dual caption 156.06
+detail dual style 144.26
+detail dual bridge 100.67
+detail dual rail 14.63
+detail dual art 95.29
+detail dual caption._layout_stack 14.31
