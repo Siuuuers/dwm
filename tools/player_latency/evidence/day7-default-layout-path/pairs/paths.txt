@@ -1,0 +1,5 @@
+rail scripts/ui/witnessed/WitnessedTransportRail.gd
+caption scripts/ui/witnessed/WitnessedCaptionLayer.gd
+text addons/dialogic/Modules/Text/event_text.gd
+util addons/dialogic/Modules/Style/DialogicStylesUtil.gd
+model addons/dialogic/Resources/dialogic_style.gd

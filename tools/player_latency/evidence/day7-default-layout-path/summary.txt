@@ -1,0 +1,41 @@
+Initial Linux median ms style.create_layout 88.965
+Initial Linux median ms base.load 85.986
+Initial Linux median ms base.instantiate 0.028
+Initial Linux median ms base.configure 0.106
+Initial Linux median ms all layer operations 3.862
+Split Linux style.create_layout median control/candidate/paired saving ms 77.072 74.07 6.002 faster 2 of 4
+Split Linux base.info median control/candidate/paired saving ms 73.453 0.03 73.427 faster 4 of 4
+Split Linux base.acquire median control/candidate/paired saving ms 0.141 70.093 -69.954 faster 0 of 4
+Split Linux base.instantiate median control/candidate/paired saving ms 0.028 0.025 0.002 faster 3 of 4
+Split Linux base.configure median control/candidate/paired saving ms 0.102 0.109 -0.011 faster 1 of 4
+Split Linux all layer operations median control/candidate/paired saving ms 3.241 3.317 -0.197 faster 2 of 4
+linux Click to first drawn caption base/candidate/paired saving (ms) 373.012 375.26 -2.248 faster 3 / 8
+linux Load dispatch base/candidate/paired saving (ms) 68.891 66.861 1.048 faster 4 / 8
+linux Dispatch end to first drawn caption base/candidate/paired saving (ms) 320.141 312.713 11.326 faster 4 / 8
+windows Click to first drawn caption base/candidate/paired saving (ms) 145.424 144.329 0.681 faster 9 / 12
+windows Load dispatch base/candidate/paired saving (ms) 44.469 44.531 0.552 faster 7 / 12
+windows Dispatch end to first drawn caption base/candidate/paired saving (ms) 102.3 102.397 0.87 faster 7 / 12
+base 48 tests across 6 suites
+three 48 tests across 6 suites
+Split Linux style.create_layout median control/candidate/paired saving ms 82.978 4.583 78.275 faster 4 of 4
+Split Linux base.info median control/candidate/paired saving ms 79.312 0.024 79.288 faster 4 of 4
+Split Linux base.acquire median control/candidate/paired saving ms 0.148 0.01 0.141 faster 4 of 4
+Split Linux base.instantiate median control/candidate/paired saving ms 0.025 0.024 0.002 faster 2 of 4
+Split Linux base.configure median control/candidate/paired saving ms 0.096 0.165 -0.063 faster 1 of 4
+Split Linux all layer operations median control/candidate/paired saving ms 3.05 4.274 -1.069 faster 0 of 4
+linux Click to first drawn caption base/candidate/paired saving (ms) 400.655 290.322 96.144 faster 8 / 8
+linux Load dispatch base/candidate/paired saving (ms) 57.765 56.096 -1.018 faster 3 / 8
+linux Dispatch end to first drawn caption base/candidate/paired saving (ms) 343.868 237.666 94.644 faster 8 / 8
+linux Engine start to application ready base/candidate/paired saving (ms) 5609.284 5644.608 42.742 faster 4 / 8
+linux Engine start to drawn title base/candidate/paired saving (ms) 5623.634 5662.167 42.556 faster 4 / 8
+linux Engine start to Load click base/candidate/paired saving (ms) 5697.348 5718.608 43.535 faster 4 / 8
+linux Engine start through drawn restored caption base/candidate/paired saving (ms) 6142.562 5987.869 115.081 faster 4 / 8
+windows Click to first drawn caption base/candidate/paired saving (ms) 160.374 154.026 1.399 faster 6 / 12
+windows Load dispatch base/candidate/paired saving (ms) 44.953 46.935 0.144 faster 6 / 12
+windows Dispatch end to first drawn caption base/candidate/paired saving (ms) 109.272 105.743 1.915 faster 8 / 12
+windows Engine start to application ready base/candidate/paired saving (ms) 3474.405 3475.955 -6.776 faster 5 / 12
+windows Engine start to drawn title base/candidate/paired saving (ms) 3482.494 3485.959 -8.306 faster 4 / 12
+windows Engine start to Load click base/candidate/paired saving (ms) 3541.097 3534.061 -7.185 faster 5 / 12
+windows Engine start through drawn restored caption base/candidate/paired saving (ms) 3693.504 3694.671 -0.682 faster 5 / 12
+base 48 tests across 6 suites
+three 48 tests across 6 suites
