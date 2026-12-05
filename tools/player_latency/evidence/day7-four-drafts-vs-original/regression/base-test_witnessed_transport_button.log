@@ -1,0 +1,43 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-four-drafts-Xfi6/regression/profile-GPyj/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_witnessed_transport_button.gd
+[0m* test_idle_button_skips_contact_count_and_motion_reads_it_once
+* test_frame_checks_run_while_a_candidate_or_retired_contact_needs_them
+* test_programmatic_pressed_is_inert_and_native_action_is_generation_bound
+* test_real_keyboard_controller_mouse_and_touch_each_activate_once
+TRANSPORT_UI_ACCEPT_MAP ["Enter", "Kp Enter", "Space"]
+* test_logical_input_action_is_not_physical_activation_proof
+* test_release_begun_on_another_focus_owner_is_not_consumed
+* test_duplicate_focus_loss_drag_and_multiple_contacts_cannot_finish_stale_candidates
+* test_pause_resume_with_a_held_contact_requires_release_then_a_fresh_edge
+* test_native_action_requires_neutral_physical_contacts
+[1m9/9 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                 9
+Passing Tests         9
+Asserts              71
+Time              1.164s
+
+
+[32m---- All tests passed! ----
+[0m

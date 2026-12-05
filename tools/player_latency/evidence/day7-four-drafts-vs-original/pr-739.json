@@ -1,0 +1,1 @@
+{"files":[{"path":"addons/dialogic/Modules/Text/event_text.gd","additions":11,"deletions":2},{"path":"tests/unit/test_dialogic_forced_text.gd","additions":18,"deletions":0}],"headRefOid":"85db08056095f6a997b5af9fc3cc7af1429a3f4b","isDraft":true,"number":739,"state":"OPEN","title":"Skip speaker recognition for dialogue without a colon"}
