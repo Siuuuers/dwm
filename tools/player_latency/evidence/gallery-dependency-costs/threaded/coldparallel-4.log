@@ -1,0 +1,51 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2215798
+GAPS [1633,7482,8453,7844,6491,6821,6858,7106,9891,8515,7657,6787,9318,7671,11331,7940,7926,7652,7535,7563,7738,7185,7002,7049,6943,6605,6504,14199,7860,7178,8231,7311,6672,7168,7269,7450,7843,7106,7964,8661,11384,8327,7929,10725,9709,9875,8870,11772,12560,21567,11741,9039,8202,8612,8235,8311,8525,18765,11020,9170,9501,8555,8066,9092,7959,6924,6885,6632,6953,7203,17259,8519,8222,8403,8195,8197,8580,8575,7913,7975,8142,17309,8234,8418,7622,8145,8212,11846,16527,10740,8528,8303,8357,8182,7665,7607,7482,7587,7439,6676,7689,8021,8477,18170,8307,8497,8750,8096,7820,7653,7899,7897,7732,8323,19348,8230,8052,7879,8451,6823,7112,7173,7331,7279,6577,7167,15869,7860,8470,8764,7104,14164,18379,8736,7766,7841,8597,7385,9129,9060,11083,9089,8194,8588,7520,9157,8004,7082,10663,7422,9453,12545,8389,7799,7219,9386,17162,15635,12979,12022,16587,11386,10558,11428,15679,12620,10006,10976,9011,8760,8602,8869,9149,8665,8830,7551,10010,15648,6879,17258,8165,9777,11033,9179,8756,9492,98237,9985,9704,46297,11090,7741,332526,22792]
+PHASES [2215798,4177057,4465691,[[2215810,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2217429,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2278374,"runtime|res://autoload/DialogicBridge.gd|0|false"],[2716353,"runtime|res://autoload/GameState.gd|0|false"],[2984082,"runtime|res://autoload/EffectResolver.gd|0|false"],[3000606,"runtime|res://autoload/SceneRouter.gd|0|false"],[3329796,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[3346125,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[3376157,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[3464135,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[3532431,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[3549306,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[3561850,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[3570240,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[3578039,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[3585259,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[3611804,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[3640418,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[3652439,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[3669027,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[3718080,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[3730700,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[3740705,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[3846777,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[3870913,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[3899888,"runtime||1|false"],[3909067,"runtime||2|false"],[3917821,"runtime||3|false"],[3927316,"runtime||4|false"],[4025552,"runtime||5|false"],[4035537,"wiring||5|false"],[4091539,"idle||5|true"],[4102629,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 2249893
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+THROUGH_DESKTOP_US 2410702
+TIMING ["open",120919,160305]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",276662,317899]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1992,33231]
+SHOP_LOADER ["",[],"idle"]
+TIMING ["shop",144714,189132]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1735,25791]
+TIMING ["minesweeper",110329,156137]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",6549,28518]
+TIMING ["close",16955,38394]
+TIMING ["reopen",13508,47499]
+TIMING ["close_again",12987,32192]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] bind (res://scripts/ui/SettingsPanelController.gd:73)
+       [6] _ready (res://scripts/ui/SettingsContent.gd:164)
+       [7] _mount_host (res://scripts/ui/pause/PauseSurface.gd:204)
+       [8] set_host (res://scripts/ui/pause/PauseSurface.gd:193)
+       [9] _ensure_settings_host (res://scripts/application/lifecycle/ProductionPauseController.gd:368)
+       [10] _ensure_hosts (res://scripts/application/lifecycle/ProductionPauseController.gd:345)
+       [11] request_pause (res://scripts/application/lifecycle/ProductionPauseController.gd:232)
+       [12] run (/dev/shm/dwm-gallery-deps-LE8i/threaded/save.gd:141)
+       [13] timed_click (/dev/shm/dwm-gallery-deps-LE8i/threaded/save.gd:187)
+GALLERY_READY false
+GALLERY_RETURN [63036,199121,262157,"TitleReturn",""]
+GALLERY_TAB ["artwork","Artwork","picture1",12554]
+GALLERY_TAB ["dialogue","Dialogue","TitleReturn",9831]
+GALLERY_TAB ["records","Records","TitleReturn",12308]
