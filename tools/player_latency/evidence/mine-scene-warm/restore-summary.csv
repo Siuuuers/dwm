@@ -1,0 +1,15 @@
+host,metric,control,candidate,paired_change,candidate_lower_pairs
+linux,LOAD_AND_PANEL_US,512.9485,511.992,-0.9565,3
+linux,LOAD_US,268.9705,280.916,7.4385,3
+linux,challenge_resource_count,350.0,350.0,0.0,1
+linux,challenge_static_MiB,109.3135,109.3143,0.0008,1
+linux,first_challenge_ms,146.458,129.201,-14.851,4
+linux,title_resource_count,317.0,317.0,0.0,0
+linux,title_static_MiB,95.149,95.1494,0.0004,0
+windows,LOAD_AND_PANEL_US,478.153,478.1185,11.414,2
+windows,LOAD_US,239.815,231.014,-8.13,4
+windows,challenge_resource_count,350.0,350.0,0.0,0
+windows,challenge_static_MiB,96.4217,96.4226,0.0009,0
+windows,first_challenge_ms,164.0655,167.882,6.5185,2
+windows,title_resource_count,317.0,317.0,0.0,0
+windows,title_static_MiB,83.3066,83.307,0.0004,0
