@@ -1,0 +1,18 @@
+windows dual Load to drawn caption 218.08 176.42 33.52 1.236 6 6
+windows dual Load click to dispatch 49.68 48.7 0.7 1.02 4 6
+windows dual Prepare save restore 8.06 7.81 0.14 1.032 4 6
+windows dual Commit save restore 40.18 39.55 -0.23 1.016 3 6
+windows dual Scene change to first draw 135.94 99.93 36.86 1.36 6 6
+windows dual First scene draw to caption draw 28.11 26.35 1.58 1.067 4 6
+windows dual Engine start to drawn title 3742.82 3694.34 81.59 1.013 5 6
+windows dual Engine start through restored caption 4004.67 3918.93 115.21 1.022 5 6
+windows dual Auto click to drawn state 45.68 45.12 1.4 1.012 4 6
+windows en Load to drawn caption 160.32 160.14 0.49 1.001 4 6
+windows en Load click to dispatch 50.08 49.19 1.98 1.018 4 6
+windows en Prepare save restore 8.78 9.06 -0.47 0.97 2 6
+windows en Commit save restore 41.19 40.26 1.76 1.023 5 6
+windows en Scene change to first draw 79.15 78.42 -0.29 1.009 2 6
+windows en First scene draw to caption draw 28.99 25.06 1.49 1.157 3 6
+windows en Engine start to drawn title 3782.12 3717.61 75.96 1.017 4 6
+windows en Engine start through restored caption 3998.53 3926.09 76.32 1.018 4 6
+windows en Auto click to drawn state 44.84 44.47 -0.02 1.008 3 6

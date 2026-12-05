@@ -1,0 +1,4 @@
+b2ec9fbf96fc77d9d471a1e05d9dfa208c1e8ba539c394519b8d776b972ba17b assets/ui/contacts/fonts/source-han-sans-hc-regular.otf
+40d1b760d1135539f6b6e0ee2b9f415de6d97576f7676840b06306c7c190c074 assets/ui/contacts/fonts/source-han-sans-jp-regular.otf
+d8299926a5284f7461b46fa0617cc05d4f1fce8f034ffff78084225ce8b38071 assets/ui/contacts/fonts/source-han-sans-kr-regular.otf
+f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256 assets/ui/contacts/fonts/source-han-sans-sc-regular.otf
