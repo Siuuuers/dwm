@@ -1,0 +1,54 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-audio-editor-3Iva/final/normal/profile-JzSg/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_dialogic_forced_text.gd
+[0m* test_forced_text_matches_native_classification_and_parsing
+* test_forced_text_events_keep_independent_caption_state
+* test_plain_caption_retires_effects_without_copying_the_dialogue_label
+[1m3/3 passed.
+[0m[4m
+
+res://tests/unit/test_inline_audio_authoring.gd
+[0m* test_native_export_uses_unbounded_music_and_finite_cue_metadata
+* test_explicit_silent_start_does_not_need_a_music_asset
+* test_authoring_mistakes_are_rejected_before_export
+* test_registration_checks_compiled_cue_references_without_per_cue_lists
+[1m4/4 passed.
+[0m[4m
+
+res://tests/unit/test_scene_audio_playback_port.gd
+[0m* test_legacy_one_argument_play_starts_at_zero
+* test_explicit_load_anchor_starts_native_playback_at_one_second
+* test_invalid_positions_preserve_native_playback_without_restart
+* test_fake_records_default_and_explicit_positions_and_refuses_invalid_input
+* test_shutdown_releases_paused_and_replaced_playbacks
+* test_shutdown_refuses_retained_playback_then_allows_retry
+[1m6/6 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               3
+Tests                13
+Passing Tests        13
+Asserts             207
+Time              2.743s
+
+
+[32m---- All tests passed! ----
+[0m

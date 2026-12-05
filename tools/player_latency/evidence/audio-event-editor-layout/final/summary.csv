@@ -1,0 +1,41 @@
+host,scope,metric,pairs,baseline_ms,candidate_ms,ratio,paired_change_ms,faster_pairs
+linux,all,new_account,12,1412.571,1446.961,0.976,12.76,5
+linux,all,desktop,12,123.315,125.28,0.984,-7.093,7
+linux,all,close,12,31.444,30.575,1.028,0.178,6
+linux,all,home_sum,12,72.156,76.089,0.948,5.811,4
+linux,all,app_draw_sum,12,657.177,639.042,1.028,-13.956,8
+linux,all,app_dispatch_sum,12,554.625,530.273,1.046,-12.103,8
+linux,all,engine_to_title,12,3677.306,3573.456,1.029,2.724,6
+linux,all,account_through_close_sum,12,2357.535,2274.972,1.036,-4.984,7
+linux,all,contacts,12,172.84,162.363,1.065,5.773,5
+linux,contacts,first,4,285.457,287.275,0.994,0.143,2
+linux,contacts first,app_draw_sum,4,622.766,635.616,0.98,-4.487,3
+linux,all,shop,12,274.249,257.992,1.063,-1.459,6
+linux,shop,later,8,199.95,202.846,0.986,5.149,3
+linux,all,minesweeper,12,168.004,165.99,1.012,-6.998,9
+linux,minesweeper,later,8,151.969,148.218,1.025,-4.849,5
+linux,shop,first,4,421.436,383.301,1.099,-32.71,3
+linux,shop first,app_draw_sum,4,689.67,628.679,1.097,-31.678,2
+linux,contacts,later,8,112.214,115.992,0.967,5.773,3
+linux,minesweeper,first,4,218.846,206.182,1.061,-12.664,4
+linux,minesweeper first,app_draw_sum,4,657.177,662.847,0.991,-20.598,3
+windows,all,new_account,12,1154.929,1177.113,0.981,8.71,5
+windows,all,desktop,12,112.794,111.94,1.008,-1.561,7
+windows,all,close,12,28.869,28.59,1.01,-0.268,8
+windows,all,home_sum,12,69.465,75.239,0.923,8.279,4
+windows,all,app_draw_sum,12,450.475,448.76,1.004,0.125,6
+windows,all,app_dispatch_sum,12,409.255,408.472,1.002,0.027,6
+windows,all,engine_to_title,12,3426.953,3244.131,1.056,-27.777,7
+windows,all,account_through_close_sum,12,1846.406,1864.55,0.99,14.574,5
+windows,all,contacts,12,118.739,115.109,1.032,-0.534,8
+windows,contacts,first,4,199.166,201.297,0.989,2.13,1
+windows,contacts first,app_draw_sum,4,449.686,445.793,1.009,-1.609,3
+windows,all,shop,12,168.539,168.958,0.998,-0.606,9
+windows,shop,later,8,127.055,126.498,1.004,-0.57,6
+windows,all,minesweeper,12,127.406,125.418,1.016,-0.233,6
+windows,minesweeper,later,8,124.356,123.215,1.009,-0.233,4
+windows,shop,first,4,256.887,247.774,1.037,-8.502,3
+windows,shop first,app_draw_sum,4,455.886,446.611,1.021,-9.276,2
+windows,contacts,later,8,75.765,74.851,1.012,-1.693,7
+windows,minesweeper,first,4,165.508,167.946,0.985,0.904,2
+windows,minesweeper first,app_draw_sum,4,450.475,451.911,0.997,3.293,1

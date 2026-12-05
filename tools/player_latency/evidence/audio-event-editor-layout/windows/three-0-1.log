@@ -1,0 +1,47 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+TITLE_READY_US 1701875
+WAIT_POLICY early
+RUNTIME_AT_CLICK false
+READY_US 1705001
+OPEN_US 1693883
+FRAME_SAMPLES [[2957,true],[10310,true],[16751,true],[16569,true],[16452,true],[15690,true],[14665,true],[16190,true],[15894,true],[15964,true],[15943,true],[15780,true],[15963,true],[16117,true],[15947,true],[15991,true],[16028,true],[15921,true],[16083,true],[30842,true],[1346,true],[16349,true],[16010,true],[15794,true],[16102,true],[16112,true],[15977,true],[16029,true],[15852,true],[16128,true],[16119,true],[15890,true],[16156,true],[15872,true],[15769,true],[15972,true],[16230,true],[16032,true],[15903,true],[15939,true],[16126,true],[15954,true],[15980,true],[16159,true],[15922,true],[15988,true],[16022,true],[16111,true],[16102,true],[15708,true],[15950,true],[16055,true],[16038,true],[16081,true],[16004,true],[15925,true],[16272,true],[15727,true],[15975,true],[15983,true],[31366,true],[1239,true],[15370,true],[15837,true],[16006,true],[16020,true],[16179,true],[15849,true],[15892,true],[16003,true],[15896,true],[16094,true],[16091,true],[16195,true],[15932,true],[15750,true],[16138,true],[16000,true],[16089,true],[15960,true],[15921,true],[16012,true],[118975,true],[8702,true],[16289,true],[37717,true],[10012,true],[16387,true],[182681,true]]
+RESOURCE_TICKS [["res://addons/dialogic/Modules/Audio/event_audio.gd",113,6232,43],["res://addons/dialogic/Modules/Background/event_background.gd",135,3471,14],["res://addons/dialogic/Modules/Call/event_call.gd",92,4202,14],["res://addons/dialogic/Modules/Character/event_character.gd",4,4,42],["res://addons/dialogic/Modules/Choice/event_choice.gd",3,2,22],["res://addons/dialogic/Modules/Clear/event_clear.gd",126,1629,11],["res://addons/dialogic/Modules/Comment/event_comment.gd",4,3,11],["res://addons/dialogic/Modules/Condition/event_condition.gd",111,2068,11],["res://addons/dialogic/Modules/End/event_end.gd",3,3,13],["res://addons/dialogic/Modules/History/event_history.gd",94,814,10],["res://addons/dialogic/Modules/Jump/event_jump.gd",4,3,11],["res://addons/dialogic/Modules/Jump/event_label.gd",2,2,11],["res://addons/dialogic/Modules/Jump/event_return.gd",2,2,10],["res://addons/dialogic/Modules/Save/event_save.gd",88,854,10],["res://addons/dialogic/Modules/Settings/event_setting.gd",105,3701,12],["res://addons/dialogic/Modules/Signal/event_signal.gd",5,5,24],["res://addons/dialogic/Modules/Style/event_style.gd",107,1562,10],["res://addons/dialogic/Modules/TextInput/event_text_input.gd",93,1815,11],["res://addons/dialogic/Modules/Variable/event_variable.gd",4,3,13],["res://addons/dialogic/Modules/Voice/event_voice.gd",2,2,10],["res://addons/dialogic/Modules/Wait/event_wait.gd",2,2,15],["res://addons/dialogic/Modules/WaitInput/event_wait_input.gd",88,612,10]]
+EVENTS ["res://addons/dialogic/Modules/Core/event_end_branch.gd","res://addons/dialogic/Modules/Audio/event_audio.gd","res://addons/dialogic/Modules/Background/event_background.gd","res://addons/dialogic/Modules/Call/event_call.gd","res://addons/dialogic/Modules/Character/event_character.gd","res://addons/dialogic/Modules/Choice/event_choice.gd","res://addons/dialogic/Modules/Clear/event_clear.gd","res://addons/dialogic/Modules/Comment/event_comment.gd","res://addons/dialogic/Modules/Condition/event_condition.gd","res://addons/dialogic/Modules/End/event_end.gd","res://addons/dialogic/Modules/History/event_history.gd","res://addons/dialogic/Modules/Jump/event_jump.gd","res://addons/dialogic/Modules/Jump/event_label.gd","res://addons/dialogic/Modules/Jump/event_return.gd","res://addons/dialogic/Modules/Save/event_save.gd","res://addons/dialogic/Modules/Settings/event_setting.gd","res://addons/dialogic/Modules/Signal/event_signal.gd","res://addons/dialogic/Modules/Style/event_style.gd","res://addons/dialogic/Modules/TextInput/event_text_input.gd","res://addons/dialogic/Modules/Variable/event_variable.gd","res://addons/dialogic/Modules/Voice/event_voice.gd","res://addons/dialogic/Modules/Wait/event_wait.gd","res://addons/dialogic/Modules/WaitInput/event_wait_input.gd","res://addons/dialogic/Modules/Text/event_text.gd"]
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",55768,80247]
+CACHE ["open",false,"res://scripts/application/contact/ContactsPresentationPort.gd",false]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+ORDER 0
+TIMING ["contacts",140381,150508]
+CACHE ["contacts",false,"res://scripts/ui/SceneChallengePanel.gd",false]
+APP ["contacts","Contacts","Home","@Button@51"]
+CONTROLS ["contacts",[["Button","","Priscilla",false,2],["Button","","Lavinia",false,2],["Button","","Sylvia",false,2]]]
+FOCUS ["contacts","Button","Priscilla",0,"(0.0, 8.0)"]
+TIMING ["home_contacts",1449,11506]
+CACHE ["home_contacts",false,"",false]
+TIMING ["shop",86548,94255]
+CACHE ["shop",false,"",false]
+APP ["shop","Shop","Home","ShopItemBox"]
+CONTROLS ["shop",[["Button","","crystal stutters, $45, Available",false,2],["Button","","inked silk string, $45, Available",false,2],["Button","","letter with wax seal, $45, Available",false,2],["Button","","Metronome, 3 coins, Available",false,2],["Button","","Pocket Calculator, 3 coins, Available",false,2],["Button","","Bookend, 3 coins, Available",false,2],["Button","","Lucky Charm, 1 coin, Available",false,2],["Button","","Debug Key, 3 coins, Available",false,2]]]
+FOCUS ["shop","Button","crystal stutters, $45, Available",1,"(0.0, 0.0)"]
+TIMING ["home_shop",1557,10421]
+CACHE ["home_shop",false,"",false]
+TIMING ["minesweeper",93710,102586]
+CACHE ["minesweeper",false,"",false]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+CONTROLS ["minesweeper",[["Button","","Beginner",false,2],["Button","","Intermediate",false,2],["Button","","Expert",false,2],["Button","","Flag: Reveal",false,2],["Button","","Drag",false,2],["Button","","New Board",true,0],["Button","","Assignments",false,2],["Button","","Rules",false,2]]]
+FOCUS ["minesweeper","Control","Row 1, column 1, Covered",0,"(242.5, 94.5)"]
+TIMING ["home_minesweeper",4913,13077]
+CACHE ["home_minesweeper",false,"",false]
+TIMING ["close",15521,19224]
+CACHE ["close",false,"",false]
+TIMING ["reopen",13729,17391]
+CACHE ["reopen",false,"",false]
+TIMING ["close_again",14914,22583]
+CACHE ["close_again",false,"",false]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+ROUTE_DONE

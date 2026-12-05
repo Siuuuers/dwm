@@ -1,0 +1,9 @@
+case,metric,base,candidate,paired_change
+0,first_call_us,166.5,7296.5,7121.0
+0,mean_next_100_us,81.23,88.065,-0.8049999999999997
+1,first_call_us,89.5,144.5,55.0
+1,mean_next_100_us,89.93,109.355,13.349999999999987
+2,first_call_us,85.5,136.0,28.0
+2,mean_next_100_us,113.225,118.22,9.295000000000009
+3,first_call_us,112.0,138.5,8.5
+3,mean_next_100_us,79.395,110.845,8.07

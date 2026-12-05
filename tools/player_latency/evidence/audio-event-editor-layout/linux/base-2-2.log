@@ -1,0 +1,48 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+TITLE_READY_US 2391779
+WAIT_POLICY early
+RUNTIME_AT_CLICK false
+READY_US 2391953
+OPEN_US 2439347
+FRAME_SAMPLES [[1431,true],[8619,true],[8156,true],[9502,true],[8676,true],[8824,true],[7463,true],[7966,true],[10009,true],[7781,true],[7905,true],[7756,true],[8052,true],[8334,true],[8032,true],[9130,true],[7731,true],[7778,true],[7716,true],[8240,true],[7769,true],[6902,true],[7123,true],[7571,true],[16768,true],[8201,true],[9328,true],[9496,true],[9599,true],[9397,true],[9480,true],[10366,true],[9776,true],[9518,true],[15502,true],[9550,true],[12394,true],[9644,true],[9305,true],[9541,true],[9123,true],[9009,true],[9106,true],[9015,true],[18163,true],[8972,true],[11872,true],[10725,true],[9926,true],[9573,true],[8778,true],[9850,true],[9533,true],[17075,true],[9550,true],[8708,true],[8057,true],[9523,true],[9866,true],[9746,true],[21871,true],[12603,true],[8681,true],[8390,true],[8688,true],[7969,true],[8016,true],[8119,true],[7797,true],[21541,true],[10270,true],[7340,true],[15879,true],[19224,true],[7464,true],[7559,true],[7665,true],[7470,true],[7606,true],[6949,true],[7501,true],[8653,true],[8231,true],[6837,true],[7616,true],[7677,true],[6757,true],[6719,true],[16888,true],[12309,true],[10471,true],[10843,true],[11574,true],[9050,true],[8051,true],[8268,true],[8530,true],[7940,true],[8184,true],[7800,true],[8067,true],[7497,true],[7970,true],[8050,true],[19115,true],[8153,true],[8160,true],[7766,true],[12496,true],[9334,true],[7684,true],[7775,true],[6793,true],[6565,true],[7815,true],[6829,true],[6692,true],[6571,true],[6915,true],[6739,true],[6766,true],[6940,true],[6725,true],[14217,true],[9047,true],[8348,true],[9317,true],[10078,true],[9066,true],[19216,true],[11046,true],[9742,true],[31870,true],[16702,true],[13019,true],[14396,true],[10773,true],[16693,true],[18444,true],[11016,true],[8485,true],[8526,true],[8635,true],[8497,true],[10092,true],[8341,true],[16050,true],[8886,true],[8614,true],[9928,true],[8562,true],[7992,true],[9915,true],[9318,true],[12038,true],[17980,true],[12271,true],[7913,true],[10693,true],[7955,true],[7967,true],[7763,true],[7179,true],[7867,true],[15411,true],[13278,true],[8757,true],[8727,true],[9792,true],[9328,true],[8643,true],[9030,true],[8779,true],[8857,true],[8407,true],[18369,true],[15431,true],[20770,true],[9711,true],[8677,true],[15083,true],[12112,true],[8897,true],[8756,true],[181713,true],[9528,true],[8450,true],[49461,true],[10595,true],[10017,true],[314820,true]]
+RESOURCE_TICKS [["res://addons/dialogic/Modules/WaitInput/event_wait_input.gd",164,1788,18],["res://addons/dialogic/Modules/Wait/event_wait.gd",5,3,16],["res://addons/dialogic/Modules/Voice/event_voice.gd",3,3,10],["res://addons/dialogic/Modules/Variable/event_variable.gd",3,3,10],["res://addons/dialogic/Modules/TextInput/event_text_input.gd",71,3694,17],["res://addons/dialogic/Modules/Style/event_style.gd",36,2694,16],["res://addons/dialogic/Modules/Signal/event_signal.gd",5,4,14],["res://addons/dialogic/Modules/Settings/event_setting.gd",46,8411,17],["res://addons/dialogic/Modules/Save/event_save.gd",121,2025,15],["res://addons/dialogic/Modules/Jump/event_jump.gd",4,4,14],["res://addons/dialogic/Modules/Jump/event_label.gd",3,2,10],["res://addons/dialogic/Modules/Jump/event_return.gd",3,2,10],["res://addons/dialogic/Modules/History/event_history.gd",150,1363,15],["res://addons/dialogic/Modules/End/event_end.gd",4,4,12],["res://addons/dialogic/Modules/Condition/event_condition.gd",101,4521,16],["res://addons/dialogic/Modules/Comment/event_comment.gd",5,4,11],["res://addons/dialogic/Modules/Clear/event_clear.gd",44,6410,19],["res://addons/dialogic/Modules/Choice/event_choice.gd",5,4,40],["res://addons/dialogic/Modules/Character/event_character.gd",3,3,246],["res://addons/dialogic/Modules/Call/event_call.gd",161,9926,19],["res://addons/dialogic/Modules/Background/event_background.gd",108,5341,17],["res://addons/dialogic/Modules/Audio/event_audio.gd",45,13218,48]]
+EVENTS ["res://addons/dialogic/Modules/Core/event_end_branch.gd","res://addons/dialogic/Modules/WaitInput/event_wait_input.gd","res://addons/dialogic/Modules/Wait/event_wait.gd","res://addons/dialogic/Modules/Voice/event_voice.gd","res://addons/dialogic/Modules/Variable/event_variable.gd","res://addons/dialogic/Modules/TextInput/event_text_input.gd","res://addons/dialogic/Modules/Style/event_style.gd","res://addons/dialogic/Modules/Signal/event_signal.gd","res://addons/dialogic/Modules/Settings/event_setting.gd","res://addons/dialogic/Modules/Save/event_save.gd","res://addons/dialogic/Modules/Jump/event_jump.gd","res://addons/dialogic/Modules/Jump/event_label.gd","res://addons/dialogic/Modules/Jump/event_return.gd","res://addons/dialogic/Modules/History/event_history.gd","res://addons/dialogic/Modules/End/event_end.gd","res://addons/dialogic/Modules/Condition/event_condition.gd","res://addons/dialogic/Modules/Comment/event_comment.gd","res://addons/dialogic/Modules/Clear/event_clear.gd","res://addons/dialogic/Modules/Choice/event_choice.gd","res://addons/dialogic/Modules/Character/event_character.gd","res://addons/dialogic/Modules/Call/event_call.gd","res://addons/dialogic/Modules/Background/event_background.gd","res://addons/dialogic/Modules/Audio/event_audio.gd","res://addons/dialogic/Modules/Text/event_text.gd"]
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+TIMING ["open",88299,137122]
+CACHE ["open",false,"res://scripts/application/contact/ContactsPresentationPort.gd",false]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+ORDER 2
+TIMING ["minesweeper",157487,188748]
+CACHE ["minesweeper",false,"res://scripts/ui/SceneChallengePanel.gd",false]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+CONTROLS ["minesweeper",[["Button","","Beginner",false,2],["Button","","Intermediate",false,2],["Button","","Expert",false,2],["Button","","Flag: Reveal",false,2],["Button","","Drag",false,2],["Button","","New Board",true,0],["Button","","Assignments",false,2],["Button","","Rules",false,2]]]
+FOCUS ["minesweeper","Control","Row 1, column 1, Covered",0,"(242.5, 94.5)"]
+TIMING ["home_minesweeper",7998,27339]
+CACHE ["home_minesweeper",false,"",false]
+TIMING ["contacts",251517,281992]
+CACHE ["contacts",false,"",false]
+APP ["contacts","Contacts","Home","@Button@250"]
+CONTROLS ["contacts",[["Button","","Priscilla",false,2],["Button","","Lavinia",false,2],["Button","","Sylvia",false,2]]]
+FOCUS ["contacts","Button","Priscilla",0,"(0.0, 8.0)"]
+TIMING ["home_contacts",1214,19103]
+CACHE ["home_contacts",false,"",false]
+TIMING ["shop",148878,181980]
+CACHE ["shop",false,"",false]
+APP ["shop","Shop","Home","ShopItemBox"]
+CONTROLS ["shop",[["Button","","crystal stutters, $45, Available",false,2],["Button","","inked silk string, $45, Available",false,2],["Button","","letter with wax seal, $45, Available",false,2],["Button","","Metronome, 3 coins, Available",false,2],["Button","","Pocket Calculator, 3 coins, Available",false,2],["Button","","Bookend, 3 coins, Available",false,2],["Button","","Lucky Charm, 1 coin, Available",false,2],["Button","","Debug Key, 3 coins, Available",false,2]]]
+FOCUS ["shop","Button","crystal stutters, $45, Available",1,"(0.0, 0.0)"]
+TIMING ["home_shop",1400,23369]
+CACHE ["home_shop",false,"",false]
+TIMING ["close",13560,31695]
+CACHE ["close",false,"",false]
+TIMING ["reopen",12690,31617]
+CACHE ["reopen",false,"",false]
+TIMING ["close_again",12698,29302]
+CACHE ["close_again",false,"",false]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+ROUTE_DONE

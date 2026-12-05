@@ -1,0 +1,3 @@
+audio addons/dialogic/Modules/Audio/event_audio.gd
+util addons/dialogic/Core/DialogicResourceUtil.gd
+layout addons/dialogic/Modules/Audio/audio_event_editor.gd
