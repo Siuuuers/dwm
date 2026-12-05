@@ -1,0 +1,16 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+LOAD_US 269016
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":true,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+LOADER ["res://scripts/application/minesweeper/MinesweeperPanelPort.gd",["res://scripts/ui/SceneChallengePanel.gd","res://scripts/application/shop/ShopPresentationPort.gd"],false,0]
+LOAD_AND_PANEL_US 573260
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":181402,"draw":223142,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",6765205],["begin",6786097],["find_panel",6786782],["load_script",6786794],["construct",6900383],["mount",6901388],["bind",6906139],["preferences",6906148],["input",6906236],["connect",6906269],["hold_captions",6906279],["show_host",6914671],["configure",6915080],["open",6926478],["done",6929018]],"surface":"challenge","trial":0}
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":36588,"draw":48948,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",7097029],["begin",7097581],["find_panel",7098064],["hold_captions",7098076],["show_host",7106599],["configure",7107086],["open",7116671],["done",7119316]],"surface":"challenge","trial":1}
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":35324,"draw":46624,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",7272096],["begin",7272618],["find_panel",7273008],["hold_captions",7273016],["show_host",7281644],["configure",7282105],["open",7291210],["done",7293727]],"surface":"challenge","trial":2}
+OUTCOME ["line.Day7.untouched.impulse.004","662389c739d6f6af2349dcf9f39bf1119279b9f6b66f5d49bc328f8302003947",true]
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
+Verified original manual slot bytes

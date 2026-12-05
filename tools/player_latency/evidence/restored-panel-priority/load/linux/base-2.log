@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+LOAD_US 316914
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":true,"MinesweeperPanelPort.gd":true,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+LOADER ["res://scripts/ui/SceneChallengePanel.gd",["res://scripts/application/shop/ShopPresentationPort.gd"],false,1]
+LOAD_AND_PANEL_US 543413
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"6162c936324e3963d0683f73f117953cd1dbfb6e1059f22d19f6e6c0456caed5"},"dispatch":90272,"draw":126326,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",5207914],["begin",5216445],["find_panel",5217352],["load_script",5217363],["construct",5271094],["mount",5271931],["bind",5274786],["preferences",5274796],["input",5274924],["connect",5274952],["hold_captions",5274961],["show_host",5280206],["configure",5280509],["open",5289788],["done",5291874]],"surface":"challenge","trial":0}
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"6162c936324e3963d0683f73f117953cd1dbfb6e1059f22d19f6e6c0456caed5"},"dispatch":24171,"draw":56099,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",5437453],["begin",5438227],["find_panel",5438603],["hold_captions",5438612],["show_host",5443549],["configure",5443998],["open",5451876],["done",5454539]],"surface":"challenge","trial":1}
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"6162c936324e3963d0683f73f117953cd1dbfb6e1059f22d19f6e6c0456caed5"},"dispatch":22041,"draw":54333,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",5602119],["begin",5602816],["find_panel",5603294],["hold_captions",5603302],["show_host",5608259],["configure",5608620],["open",5615312],["done",5617780]],"surface":"challenge","trial":2}
+OUTCOME ["line.Day7.untouched.impulse.004","662389c739d6f6af2349dcf9f39bf1119279b9f6b66f5d49bc328f8302003947",true]
+Verified original manual slot bytes

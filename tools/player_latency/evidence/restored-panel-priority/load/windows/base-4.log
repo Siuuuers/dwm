@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+LOAD_US 262422
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":true,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+LOADER ["res://scripts/application/minesweeper/MinesweeperPanelPort.gd",["res://scripts/ui/SceneChallengePanel.gd","res://scripts/application/shop/ShopPresentationPort.gd"],false,0]
+LOAD_AND_PANEL_US 539494
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":156019,"draw":196418,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",6141620],["begin",6153957],["find_panel",6154338],["load_script",6154346],["construct",6255302],["mount",6256285],["bind",6260350],["preferences",6260356],["input",6260435],["connect",6260458],["hold_captions",6260467],["show_host",6268455],["configure",6268829],["open",6279966],["done",6282355]],"surface":"challenge","trial":0}
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":35342,"draw":46649,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",6463940],["begin",6464439],["find_panel",6464860],["hold_captions",6464867],["show_host",6473775],["configure",6474180],["open",6483190],["done",6485721]],"surface":"challenge","trial":1}
+COMPUTER {"detail":{"home":"Home","keys":["phase","state","actions","board","revision","host"],"phase":"never_started","pixels":"16945f09ff1c22420d4010ce143dd47a4ef76b70369664e9ccb87035579cda6c"},"dispatch":36328,"draw":47484,"focus":"CheckComputer","launchers":[],"line":"line.Day7.untouched.impulse.004","spans":[["configure_runtime",6624297],["begin",6624866],["find_panel",6625214],["hold_captions",6625220],["show_host",6634100],["configure",6634531],["open",6643943],["done",6646585]],"surface":"challenge","trial":2}
+OUTCOME ["line.Day7.untouched.impulse.004","662389c739d6f6af2349dcf9f39bf1119279b9f6b66f5d49bc328f8302003947",true]
+Verified original manual slot bytes
