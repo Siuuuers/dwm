@@ -1,0 +1,8 @@
+linux base accepted 768 6.1065 ms
+linux base rejected 768 1.7345 ms
+linux three accepted 768 3.334 ms
+linux three rejected 768 1.6895 ms
+windows base accepted 768 2.05 ms
+windows base rejected 768 0.942 ms
+windows three accepted 768 1.7595 ms
+windows three rejected 768 0.931 ms

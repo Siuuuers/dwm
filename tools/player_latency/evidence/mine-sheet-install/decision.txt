@@ -1,0 +1,1 @@
+Skipping installation of a disposable Assignments sheet after validation cut median accepted panel layout checks from 6.11 to 3.33 ms on Linux and 2.05 to 1.76 ms in Windows release packs. First-opening medians were 154.48 to 150.10 ms on Linux and 98.57 to 98.44 ms on Windows, with mixed paired results. Retain as a targeted layout optimization.
