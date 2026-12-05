@@ -1,0 +1,11 @@
+action,method,median_calls,median_inclusive_us
+change,_cancel_contacts,1.0,18.0
+change,_draw_plate,1.0,20.5
+change,_measure_information,1.0,103.75
+change,_provider_can_purchase,1.0,249.0
+change,_refresh_balances,1.0,52.75
+change,_render_selection,1.0,541.5
+change,_select_item,4.0,620.25
+change,_verify_dock_fit,1.0,37.0
+change,_wire_focus,2.0,168.25
+repeat,_select_item,2.0,22.0

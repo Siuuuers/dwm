@@ -1,0 +1,13 @@
+host,metric,action,median_ms
+linux,dispatch,change,1.3055
+linux,dispatch,repeat,0.664
+linux,dispatch,idle,0.002
+linux,draw,change,27.2575
+linux,draw,repeat,26.235
+linux,draw,idle,25.802
+windows,dispatch,change,1.7008
+windows,dispatch,repeat,0.9882
+windows,dispatch,idle,0.002
+windows,draw,change,32.0188
+windows,draw,repeat,32.0048
+windows,draw,idle,31.993

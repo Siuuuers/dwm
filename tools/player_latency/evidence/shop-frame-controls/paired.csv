@@ -1,0 +1,9 @@
+host,metric,control,median_change_minus_control_ms,change_slower_processes
+linux,dispatch,idle,1.3035,6
+linux,dispatch,repeat,0.622,6
+linux,draw,idle,1.3368,4
+linux,draw,repeat,1.87,5
+windows,dispatch,idle,1.6987,6
+windows,dispatch,repeat,0.713,6
+windows,draw,idle,0.0255,6
+windows,draw,repeat,0.0335,5
