@@ -1,0 +1,30 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL 3.3 version, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:7421)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Microsoft) - ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.20348.5756)
+
+RUNTIME_AT_CLICK false
+READY_US 1634522
+GAPS [3689,12739,15896,16207,15988,15972,15971,31796,16254,15947,16060,15905,16139,15953,15982,15816,15994,15981,15994,15907,16047,16023,15992,16663,16055,15936,15997,15985,15978,16027,16000,15862,15981,16143,15950,16031,16020,15951,16004,16013,15970,16044,15980,15985,16363,16083,31689,16238,15903,16172,16584,15971,15893,16190,15949,15867,16048,15982,16014,16276,15976,16257,15644,15628,16315,15844,15947,15737,16061,16062,15634,16114,15967,15898,15912,16008,16654,16031,53875,9864,16349,37841,9667,16288,202338,6145]
+PHASES [1634522,3101331,3252627,[[1634535,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[1638209,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[1666841,"runtime|res://autoload/DialogicBridge.gd|0|false"],[1970753,"runtime|res://autoload/GameState.gd|0|false"],[2163252,"runtime|res://autoload/EffectResolver.gd|0|false"],[2179395,"runtime|res://autoload/SceneRouter.gd|0|false"],[2419717,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[2435620,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[2451791,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[2516429,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[2564294,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[2580276,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[2596288,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[2612565,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[2628542,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[2644799,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[2660443,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[2676071,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[2692384,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[2708230,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[2724177,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[2739915,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[2755975,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[2803785,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[2819752,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[2851562,"runtime||1|false"],[2867570,"runtime||2|false"],[2884222,"runtime||3|false"],[2900254,"runtime||4|false"],[2954133,"runtime||5|false"],[2963994,"wiring||5|false"],[3018186,"idle||5|true"],[3027852,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 1618105
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false}
+THROUGH_DESKTOP_US 1711439
+TIMING ["open",61594,86495]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",138249,148376]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1531,21384]
+SHOP_LOADER ["",[],"idle"]
+TIMING ["shop",87893,96263]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1627,27996]
+TIMING ["minesweeper",84710,93593]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",5531,16693]
+TIMING ["close",16193,20341]
+TIMING ["reopen",15699,19674]
+TIMING ["close_again",15079,23431]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+GALLERY_READY false
+GALLERY_RETURN [35517,117743,153260,"TitleReturn",""]

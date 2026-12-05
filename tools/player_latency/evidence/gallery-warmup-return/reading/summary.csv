@@ -1,0 +1,5 @@
+metric,previous_ms,deferred_ms,paired_change_ms,faster_pairs
+intentional_wait,993.38,976.73,-4.85,3
+shop,210.46,182.44,-26.7,4
+returned_gallery,39.39,211.31,173.45,0
+return_through_gallery,87.45,266.81,177.98,0

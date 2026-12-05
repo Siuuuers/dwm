@@ -1,0 +1,9 @@
+block,variant,intentional_wait_ms,shop_active_request,gallery_ready,shop_ms,returned_gallery_ms,return_through_gallery_ms
+1,revised,985.942,,True,195.015,39.133,87.829
+1,defer,979.315,,False,176.437,234.664,291.488
+2,revised,1000.822,,True,210.591,42.733,90.589
+2,defer,997.745,,False,180.032,210.534,269.657
+3,revised,974.127,,True,239.551,39.639,87.069
+3,defer,974.14,,False,211.635,212.082,263.966
+4,revised,1013.453,,True,210.328,32.296,81.041
+4,defer,969.757,,False,184.853,206.761,253.762

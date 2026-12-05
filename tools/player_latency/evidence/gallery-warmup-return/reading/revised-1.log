@@ -1,0 +1,49 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2856451
+GAPS [4205,9159,7437,7766,8678,9960,9931,10144,16495,10476,10207,10129,10053,13033,9792,9696,10495,9756,10787,9803,9702,9800,20700,8835,8691,8399,8262,8734,8396,9290,9133,9331,19138,10631,7372,7718,7511,7446,7077,7573,6950,6644,6673,7024,18040,7958,7247,8272,10199,8742,12526,14341,9123,12826,9692,10101,14278,9865,8153,8659,8702,8050,8965,8782,8623,7944,8263,8424,10834,9992,9540,9449,9174,9519,20678,9754,10924,10449,12750,10517,10108,9795,10225,17863,9911,10833,10044,9403,10459,9563,9026,10698,8671,17589,10267,10659,9797,9952,9255,9833,9879,9789,17824,9222,9064,8558,8614,8646,8615,9057,12345,16778,15735,11816,8932,9108,8929,12340,12683,10818,11031,9948,9214,9423,9874,9121,9155,9854,8977,9026,20718,8926,8280,8878,9495,8624,8611,8256,8594,9167,21364,19958,11549,10314,10711,11180,10816,23726,9661,15649,9039,8947,8516,12805,8886,11840,11664,11755,16231,11786,12778,17002,19570,11874,13357,14429,15043,11825,11472,12532,10706,15310,12603,11095,9898,10887,18763,12838,13216,18103,11343,11653,14440,12647,8404,8513,8826,13650,13341,11098,12765,8196,11054,18200,22645,9659,10958,10152,9808,12714,10396,13017,13061,26488,28997,20389,11923,9450,10590,9105,8451,95785,7975,9745,50062,16207,10912,347405,18779]
+PHASES [2856451,5465814,5763214,[[2856466,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2860653,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2940221,"runtime|res://autoload/DialogicBridge.gd|0|false"],[3534081,"runtime|res://autoload/GameState.gd|0|false"],[3972399,"runtime|res://autoload/EffectResolver.gd|0|false"],[3989177,"runtime|res://autoload/SceneRouter.gd|0|false"],[4419637,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[4437622,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[4458942,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[4620115,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[4760250,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[4786303,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[4804343,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[4815749,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[4827402,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[4841842,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[4854489,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[4880232,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[4893881,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[4907222,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[4950337,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[4968536,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[4991182,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[5080947,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[5136431,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[5178192,"runtime||1|false"],[5188783,"runtime||2|false"],[5197885,"runtime||3|false"],[5206339,"runtime||4|false"],[5302124,"runtime||5|false"],[5310099,"wiring||5|false"],[5369905,"idle||5|true"],[5386113,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 2906763
+READING_WAIT_US 985942
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":true,"MinesweeperPanelPort.gd":true,"SceneChallengePanel.gd":true,"ShopPresentationPort.gd":true}
+THROUGH_DESKTOP_US 3938502
+TIMING ["open",23349,45145]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",251317,279539]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1362,20035]
+SHOP_LOADER ["",[],"idle"]
+TIMING ["shop",161489,195015]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1434,22285]
+TIMING ["minesweeper",95108,129631]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",5712,24553]
+TIMING ["close",11881,26627]
+TIMING ["reopen",11929,29891]
+TIMING ["close_again",12969,27478]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+ERROR: Parameter "synth" is null.
+   at: get_voices (platform/linuxbsd/tts_linux.cpp:195)
+   GDScript backtrace (most recent call first):
+       [0] _reported_voices (res://scripts/accessibility/SystemTtsPort.gd:94)
+       [1] get_voices (res://scripts/accessibility/SystemTtsPort.gd:30)
+       [2] _compatible_voice (res://autoload/SystemTtsCoordinator.gd:126)
+       [3] refresh_capability (res://autoload/SystemTtsCoordinator.gd:35)
+       [4] refresh (res://scripts/ui/SettingsPanelController.gd:95)
+       [5] bind (res://scripts/ui/SettingsPanelController.gd:73)
+       [6] _ready (res://scripts/ui/SettingsContent.gd:164)
+       [7] _mount_host (res://scripts/ui/pause/PauseSurface.gd:204)
+       [8] set_host (res://scripts/ui/pause/PauseSurface.gd:193)
+       [9] _ensure_settings_host (res://scripts/application/lifecycle/ProductionPauseController.gd:368)
+       [10] _ensure_hosts (res://scripts/application/lifecycle/ProductionPauseController.gd:345)
+       [11] request_pause (res://scripts/application/lifecycle/ProductionPauseController.gd:232)
+       [12] run (/dev/shm/dwm-gallery-defer-3Ops/reading/save.gd:144)
+       [13] timed_click (/dev/shm/dwm-gallery-defer-3Ops/reading/save.gd:178)
+GALLERY_READY true
+GALLERY_RETURN [48696,39133,87829,"TitleReturn",""]
