@@ -1,0 +1,42 @@
+Discovery 104.472 ms
+Exists checks 2.615 ms
+Script loads 101.098 ms
+Instantiation and insertion 0.243 ms
+Remaining discovery work 0.532 ms
+WaitInput 79.436 ms
+Wait 3.768 ms
+Character 1.496 ms
+Variable 1.433 ms
+Text 1.357 ms
+Voice 1.135 ms
+Core 1.008 ms
+Choice 0.713 ms
+Style 0.701 ms
+Audio 0.696 ms
+Save 0.689 ms
+History 0.682 ms
+Background 0.679 ms
+Jump 0.674 ms
+Glossary 0.633 ms
+Settings 0.633 ms
+TextInput 0.62 ms
+LayeredPortrait 0.574 ms
+HighlightPortrait 0.533 ms
+Call 0.476 ms
+Signal 0.432 ms
+StyleEditor 0.385 ms
+Condition 0.385 ms
+Clear 0.367 ms
+End 0.366 ms
+DefaultLayoutParts 0.356 ms
+Comment 0.349 ms
+baseclass 0.013 101.775 101.796 75.133
+audio 89.746 22.767 111.725 3.41
+script 85.555 25.753 117.562 4.559
+resource 0.118 113.553 113.748 90.142
+linux original 2631.01 5414.64 319.71
+linux profiled 2856.91 5545.41 424.53
+first baseclass 2796.53 5553.88 368.94
+first audio 2742.08 5503.17 370.46
+independent script 2758.03 5561.89 365.46
+independent resource 2674.87 5278.35 336.58
