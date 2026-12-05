@@ -1,0 +1,201 @@
+pair,build,interval,microseconds
+0,base,longest,202551
+0,base,login through drawer,2737479
+0,base,subsystems,130972
+0,base,clear,3351
+0,base,event cache,57996
+0,base,ending timeline,14
+0,base,total ready spans,192333
+0,base,attach Voice,62
+0,base,attach VAR,12
+0,base,attach TextInput,10
+0,base,attach Text,50
+0,base,attach Styles,18
+0,base,attach Settings,11
+0,base,attach Save,48
+0,base,attach Jump,14
+0,base,attach History,20
+0,base,attach Glossary,10
+0,base,attach Expressions,23
+0,base,attach Animations,11
+0,base,attach Inputs,89
+0,base,attach Choices,118
+0,base,attach Portraits,2007
+0,base,attach PortraitContainers,17
+0,base,attach Backgrounds,2053
+0,base,attach Audio,26
+0,three,longest,198962
+0,three,login through drawer,2456322
+0,three,subsystems,109580
+0,three,clear,4470
+0,three,event cache,75556
+0,three,ending timeline,16
+0,three,total ready spans,189622
+0,three,attach Voice,60
+0,three,attach VAR,12
+0,three,attach TextInput,9
+0,three,attach Text,51
+0,three,attach Styles,18
+0,three,attach Settings,11
+0,three,attach Save,43
+0,three,attach Jump,12
+0,three,attach History,23
+0,three,attach Glossary,10
+0,three,attach Expressions,79
+0,three,attach Animations,50
+0,three,attach Inputs,99
+0,three,attach Choices,24
+0,three,attach Portraits,2029
+0,three,attach PortraitContainers,16
+0,three,attach Backgrounds,2340
+0,three,attach Audio,26
+1,base,longest,277555
+1,base,login through drawer,2642717
+1,base,subsystems,166841
+1,base,clear,3661
+1,base,event cache,90723
+1,base,ending timeline,14
+1,base,total ready spans,261239
+1,base,attach Voice,64
+1,base,attach VAR,13
+1,base,attach TextInput,9
+1,base,attach Text,54
+1,base,attach Styles,20
+1,base,attach Settings,13
+1,base,attach Save,48
+1,base,attach Jump,15
+1,base,attach History,21
+1,base,attach Glossary,11
+1,base,attach Expressions,24
+1,base,attach Animations,11
+1,base,attach Inputs,99
+1,base,attach Choices,39
+1,base,attach Portraits,1884
+1,base,attach PortraitContainers,24
+1,base,attach Backgrounds,2991
+1,base,attach Audio,29
+1,three,longest,193117
+1,three,login through drawer,2512074
+1,three,subsystems,118626
+1,three,clear,4266
+1,three,event cache,59736
+1,three,ending timeline,101
+1,three,total ready spans,182729
+1,three,attach Voice,105
+1,three,attach VAR,12
+1,three,attach TextInput,10
+1,three,attach Text,144
+1,three,attach Styles,21
+1,three,attach Settings,35
+1,three,attach Save,61
+1,three,attach Jump,15
+1,three,attach History,23
+1,three,attach Glossary,11
+1,three,attach Expressions,26
+1,three,attach Animations,17
+1,three,attach Inputs,98
+1,three,attach Choices,25
+1,three,attach Portraits,2009
+1,three,attach PortraitContainers,15
+1,three,attach Backgrounds,2013
+1,three,attach Audio,68
+2,base,longest,204955
+2,base,login through drawer,2518331
+2,base,subsystems,122217
+2,base,clear,4595
+2,base,event cache,64521
+2,base,ending timeline,14
+2,base,total ready spans,191347
+2,base,attach Voice,100
+2,base,attach VAR,12
+2,base,attach TextInput,10
+2,base,attach Text,110
+2,base,attach Styles,99
+2,base,attach Settings,20
+2,base,attach Save,94
+2,base,attach Jump,19
+2,base,attach History,23
+2,base,attach Glossary,99
+2,base,attach Expressions,36
+2,base,attach Animations,11
+2,base,attach Inputs,99
+2,base,attach Choices,37
+2,base,attach Portraits,2255
+2,base,attach PortraitContainers,16
+2,base,attach Backgrounds,2219
+2,base,attach Audio,25
+2,three,longest,177596
+2,three,login through drawer,2341866
+2,three,subsystems,88247
+2,three,clear,5268
+2,three,event cache,65029
+2,three,ending timeline,15
+2,three,total ready spans,158559
+2,three,attach Voice,115
+2,three,attach VAR,13
+2,three,attach TextInput,10
+2,three,attach Text,138
+2,three,attach Styles,21
+2,three,attach Settings,10
+2,three,attach Save,153
+2,three,attach Jump,19
+2,three,attach History,23
+2,three,attach Glossary,12
+2,three,attach Expressions,68
+2,three,attach Animations,22
+2,three,attach Inputs,99
+2,three,attach Choices,27
+2,three,attach Portraits,1679
+2,three,attach PortraitContainers,16
+2,three,attach Backgrounds,2258
+2,three,attach Audio,103
+3,base,longest,324814
+3,base,login through drawer,2784577
+3,base,subsystems,224939
+3,base,clear,6561
+3,base,event cache,79813
+3,base,ending timeline,13
+3,base,total ready spans,311326
+3,base,attach Voice,163
+3,base,attach VAR,17
+3,base,attach TextInput,12
+3,base,attach Text,281
+3,base,attach Styles,33
+3,base,attach Settings,16
+3,base,attach Save,65
+3,base,attach Jump,21
+3,base,attach History,54
+3,base,attach Glossary,15
+3,base,attach Expressions,95
+3,base,attach Animations,20
+3,base,attach Inputs,142
+3,base,attach Choices,42
+3,base,attach Portraits,2620
+3,base,attach PortraitContainers,17
+3,base,attach Backgrounds,3386
+3,base,attach Audio,33
+3,three,longest,220118
+3,three,login through drawer,2689321
+3,three,subsystems,131443
+3,three,clear,4121
+3,three,event cache,72631
+3,three,ending timeline,17
+3,three,total ready spans,208212
+3,three,attach Voice,156
+3,three,attach VAR,13
+3,three,attach TextInput,10
+3,three,attach Text,268
+3,three,attach Styles,27
+3,three,attach Settings,13
+3,three,attach Save,139
+3,three,attach Jump,20
+3,three,attach History,24
+3,three,attach Glossary,13
+3,three,attach Expressions,118
+3,three,attach Animations,107
+3,three,attach Inputs,113
+3,three,attach Choices,28
+3,three,attach Portraits,2438
+3,three,attach PortraitContainers,15
+3,three,attach Backgrounds,2734
+3,three,attach Audio,27

@@ -1,0 +1,33 @@
+pair,build,interval,microseconds
+0,base,longest,229141
+0,base,login through drawer,3529321
+0,three,longest,198084
+0,three,login through drawer,2795530
+1,base,longest,251326
+1,base,login through drawer,2931215
+1,three,longest,246000
+1,three,login through drawer,2607618
+2,base,longest,211912
+2,base,login through drawer,2831043
+2,three,longest,214333
+2,three,login through drawer,2663726
+3,base,longest,280694
+3,base,login through drawer,3054743
+3,three,longest,223983
+3,three,login through drawer,2519897
+4,base,longest,208757
+4,base,login through drawer,2738876
+4,three,longest,189407
+4,three,login through drawer,2440683
+5,base,longest,212842
+5,base,login through drawer,2744589
+5,three,longest,160961
+5,three,login through drawer,2213756
+6,base,longest,191338
+6,base,login through drawer,2491895
+6,three,longest,209766
+6,three,login through drawer,2535431
+7,base,longest,219275
+7,base,login through drawer,2770929
+7,three,longest,195545
+7,three,login through drawer,2570142
