@@ -1,0 +1,51 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":337,"locator":"autosave","ok":true,"revision_read_us":314,"scope":"backup_inspection","unphased_us":23}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":101,"locator":"quick","ok":true,"revision_read_us":90,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":false,"code":"","context":"","elapsed_us":3298,"locator":"","ok":true,"scope":"document_parse","unphased_us":3298}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":3768,"locator":"slot:1","ok":true,"parse_us":3347,"revision_read_us":219,"scope":"backup_inspection","unphased_us":202}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":115,"locator":"slot:2","ok":true,"revision_read_us":104,"scope":"backup_inspection","unphased_us":11}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":76,"locator":"slot:3","ok":true,"revision_read_us":70,"scope":"backup_inspection","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":216,"locator":"slot:4","ok":true,"revision_read_us":208,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":274,"locator":"slot:5","ok":true,"revision_read_us":264,"scope":"backup_inspection","unphased_us":10}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":68,"locator":"slot:6","ok":true,"revision_read_us":62,"scope":"backup_inspection","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":233,"locator":"slot:7","ok":true,"revision_read_us":225,"scope":"backup_inspection","unphased_us":8}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":18,"locator":"","ok":true,"scope":"document_parse","unphased_us":18}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"","context":"","elapsed_us":451,"locator":"slot:1","ok":true,"parse_us":94,"revision_read_us":303,"scope":"backup_inspection","unphased_us":54}
+DWM_SAVE_LOAD_PROFILE {"action":"","cache_enabled":true,"cache_hit":true,"code":"","context":"","elapsed_us":9,"locator":"","ok":true,"scope":"document_parse","unphased_us":9}
+DWM_SAVE_LOAD_PROFILE {"action":"","code":"ok","context":"","elapsed_us":1195,"locator":"slot_1.json","ok":true,"participant_prepare_us":1189,"scope":"restore_prepare","unphased_us":6}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"","context":"","elapsed_us":2460,"inspection_us":559,"locator":"slot:1","ok":true,"restore_prepare_us":1861,"scope":"backup_prepare","unphased_us":40}
+DWM_SAVE_LOAD_PROFILE {"action":"load","code":"scene_activation_pending","context":"","elapsed_us":56564,"locator":"slot_1.json","ok":false,"restore_commit_us":56345,"revision_read_us":206,"scope":"backup_commit","unphased_us":13}
+RESTORE ["line.Day7.untouched.impulse.004",312065,""]
+JOURNEY [6255130,6272053,6342947,6655071,113172277]
+TIMELINE [["load.click",5,278],["load.dispatched",59566,278],["frame.begin",60544,279],["scene.changed",65172,279],["frame.drawn",271983,279],["frame.begin",292498,280],["caption.admitted",293253,280],["frame.drawn",312053,280],["caption.drawn",312122,280]]
+SPEECH_STATUS ["Read Aloud encountered a problem.","en","Read Aloud encountered a problem.",0]
+LAYOUT ["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",["res://scenes/ui/witnessed/WitnessedArtLayer.tscn","res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn"],"line.Day7.untouched.impulse.004","RichTextLabel"]
+PROJECTION 35155
+PROJECTION 34950
+PROJECTION 36436
+PROJECTION 32167
+PROJECTION 31055
+PROJECTION 30659
+PROJECTION 35034
+PROJECTION 29785
+PROJECTION 29266
+PROJECTION 34985
+PROJECTION 35094
+PROJECTION 52403
+PROJECTION 49102
+PROJECTION 35790
+PROJECTION 33192
+PROJECTION 39393
+VISUAL ["ordinary","[P: (0.0, 592.0), S: (1280.0, 128.0)]","cd358ea392d5d42d7d9e9e977645febf79edc6e10f53d414bd39f0ebf3527418",[["history",false,false,2,"History","","","[P: (0.0, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["save",false,false,2,"Save","","","[P: (182.8571, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["load",false,false,2,"Load","","","[P: (365.7143, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["skip",false,false,2,"Skip · Off","","Skip · Off","[P: (548.5714, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["auto",false,false,2,"Auto · Off","","Auto · Off","[P: (731.4286, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["next",false,true,2,"Next","Skip witnessed content to the next unseen beat or challenge.","Skip witnessed content to the next unseen beat or challenge.","[P: (914.2857, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["settings",false,false,2,"Settings","","","[P: (1097.143, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"]]]
+VISUAL ["skip","[P: (0.0, 592.0), S: (1280.0, 128.0)]","d95e0abc964a53ae0870477fc1788c1f1ce0bfe5f52b99b2c897672529074540",[["history",false,false,2,"History","","","[P: (0.0, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["save",false,false,2,"Save","","","[P: (182.8571, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["load",false,false,2,"Load","","","[P: (365.7143, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["skip",false,false,2,"Skip · On","","Skip · On","[P: (548.5714, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportMode"],["auto",false,false,2,"Auto · Off","","Auto · Off","[P: (731.4286, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["next",false,true,2,"Next","Skip witnessed content to the next unseen beat or challenge.","Skip witnessed content to the next unseen beat or challenge.","[P: (914.2857, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["settings",false,false,2,"Settings","","","[P: (1097.143, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"]]]
+VISUAL ["auto","[P: (0.0, 592.0), S: (1280.0, 128.0)]","d4af9212b15b5297d8bd377550442e97bf1215977f8d64f91ea6701c49d39d55",[["history",false,false,2,"History","","","[P: (0.0, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["save",false,false,2,"Save","","","[P: (182.8571, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["load",false,false,2,"Load","","","[P: (365.7143, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["skip",false,false,2,"Skip · Off","","Skip · Off","[P: (548.5714, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["auto",false,false,2,"Auto · On","","Auto · On","[P: (731.4286, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportMode"],["next",false,true,2,"Next","Skip witnessed content to the next unseen beat or challenge.","Skip witnessed content to the next unseen beat or challenge.","[P: (914.2857, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["settings",false,false,2,"Settings","","","[P: (1097.143, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"]]]
+VISUAL ["disabled","[P: (0.0, 592.0), S: (1280.0, 128.0)]","ce791aaffaaa706de5f9f331961cb15acb75c353db2eb4204e56d8906b12f68b",[["history",true,false,0,"History","","","[P: (0.0, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["save",true,false,0,"Save","","","[P: (182.8571, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["load",true,false,0,"Load","","","[P: (365.7143, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["skip",true,false,0,"Skip · Off","","Skip · Off","[P: (548.5714, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["auto",true,false,0,"Auto · Off","","Auto · Off","[P: (731.4286, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["next",true,false,0,"Next","Skip witnessed content to the next unseen beat or challenge.","Skip witnessed content to the next unseen beat or challenge.","[P: (914.2857, 656.0), S: (182.8571, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"],["settings",true,false,0,"Settings","","","[P: (1097.143, 656.0), S: (182.8572, 64.0)]","(20.0, 58.0)","WitnessedTransportButton"]]]
+ROUTE_DONE
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)
+Verified original manual slot bytes

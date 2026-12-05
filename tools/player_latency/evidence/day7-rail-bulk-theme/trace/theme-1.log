@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+THEME_WORK [6489289,6493158,6505905,6511274,6512372,6512569,6512572,6513476]
+RESTORE ["line.Day7.untouched.impulse.004",475186,""]
+JOURNEY [6211578,6229917,6318751,6794007,111156751]
+TIMELINE [["load.click",5,257],["load.dispatched",73597,257],["frame.begin",75341,258],["scene.changed",80848,258],["frame.drawn",414136,258],["frame.begin",436166,259],["caption.admitted",436788,259],["frame.drawn",475170,259],["caption.drawn",475254,259]]
+SPEECH_STATUS ["Read Aloud encountered a problem.","en","Read Aloud encountered a problem.",0]
+LAYOUT ["res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",["res://scenes/ui/witnessed/WitnessedArtLayer.tscn","res://scenes/ui/witnessed/WitnessedCaptionLayer.tscn","res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Choices/vn_choice_layer.tscn"],"line.Day7.untouched.impulse.004","RichTextLabel"]
+ROUTE_DONE
+Verified original manual slot bytes

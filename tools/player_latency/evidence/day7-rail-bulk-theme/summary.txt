@@ -1,0 +1,46 @@
+linux runtime ready ms 8 5991.621 5978.106 28.468 4
+linux drawn ready title ms 8 6004.168 5989.234 28.189 4
+linux Load click since engine start ms 8 6079.643 6063.571 40.845 4
+linux drawn caption since engine start ms 8 6467.543 6518.939 -20.264 4
+linux Load to drawn caption ms 8 382.045 429.529 -3.39 3
+linux static engine memory at caption MiB 8 106.01 106.011 -0.001 2
+windows runtime ready ms 12 4308.904 4337.247 -28.842 5
+windows drawn ready title ms 12 4325.867 4353.136 -28.158 5
+windows Load click since engine start ms 12 4389.975 4417.189 -27.812 5
+windows drawn caption since engine start ms 12 4618.057 4633.391 -23.428 5
+windows Load to drawn caption ms 12 228.85 208.515 21.35 11
+windows static engine memory at caption MiB 12 96.462 94.7 1.453 9
+linux Day 7 Load 16 pairs, median saving ms 2.065 median ratio 1.005 faster 9
+linux Engine start through restored caption 16 pairs, median saving ms 368.22 median ratio 1.059 faster 10
+windows Day 7 Load 24 pairs, median saving ms 15.126 median ratio 1.084 faster 21
+windows Engine start through restored caption 24 pairs, median saving ms -0.854 median ratio 1.0 faster 12
+build caption theme baseline and candidate median ms 3.026 2.869 faster 4 of 4
+configure transport rail baseline and candidate median ms 5.228 3.493 faster 4 of 4
+update fields and self-talk baseline and candidate median ms 3.319 3.67 faster 2 of 4
+apply story fonts baseline and candidate median ms 0.724 0.53 faster 3 of 4
+configure speech status baseline and candidate median ms 0.15 0.147 faster 2 of 4
+configure history baseline and candidate median ms 0.003 0.004 faster 1 of 4
+apply canvas theme and layout baseline and candidate median ms 0.741 0.895 faster 0 of 4
+base median ms per projected state change 4.924
+three median ms per projected state change 2.682
+Matched pixels, geometry and accessible control states across four modes in eight processes
+linux Day 7 Load pairs 8 median baseline and candidate ms 406.784 393.317 median paired saving ms 22.266 faster in 6
+linux dispatch pairs 8 median baseline and candidate ms 158.952 155.878 median paired saving ms -0.694 faster in 4
+linux first drawn frame pairs 8 median baseline and candidate ms 178.585 175.336 median paired saving ms 1.022 faster in 5
+windows Day 7 Load pairs 12 median baseline and candidate ms 178.466 176.353 median paired saving ms 2.801 faster in 10
+windows dispatch pairs 12 median baseline and candidate ms 114.081 111.798 median paired saving ms 2.083 faster in 9
+windows first drawn frame pairs 12 median baseline and candidate ms 117.928 115.712 median paired saving ms 1.952 faster in 10
+base test_dating_caption_style 16 563
+base test_scene_caption_style_refusal 1 24
+base test_reading_restore_admission 22 293
+base test_witnessed_transport_rail 14 9777
+base test_witnessed_transport_button 9 71
+base test_scene_skip_all 1 16
+base total 63 10744
+three test_dating_caption_style 16 563
+three test_scene_caption_style_refusal 1 24
+three test_reading_restore_admission 22 293
+three test_witnessed_transport_rail 14 9777
+three test_witnessed_transport_button 9 71
+three test_scene_skip_all 1 16
+three total 63 10744

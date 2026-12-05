@@ -1,0 +1,47 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/dwm-caption-fonts-wiyz/regression/profile-ny25/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_witnessed_transport_rail.gd
+[0m* test_seven_commands_share_one_nonoverlapping_footer_row
+* test_projection_keeps_placeholders_visible_disabled_and_modes_truthful
+* test_auto_signal_has_its_own_binding_and_final_admission
+* test_load_signal_has_its_own_binding_projection_and_final_admission
+* test_load_projection_retires_stale_native_actions_without_steady_state_churn
+* test_all_locales_and_text_sizes_keep_complete_labels_inside_their_plates
+* test_mounted_locale_and_size_transitions_keep_the_selected_face_and_fixed_label_bays
+* test_materials_use_caption_roles_and_skip_signal_stays_admission_bound
+* test_disabled_bar_is_distinct_from_press_without_dimming_or_clearing_selection
+* test_projection_and_visibility_retire_stale_native_actions_without_steady_state_churn
+* test_missing_catalog_owner_disables_commands_and_invalid_rebind_preserves_labels
+* test_live_catalog_switch_retires_old_input_and_keeps_controls_and_modes
+* test_binding_a_different_catalog_locale_waits_for_the_matching_theme_tuple
+* test_settings_has_independent_admission_and_retires_held_input
+[1m14/14 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                14
+Passing Tests        14
+Asserts            9777
+Time              7.558s
+
+
+[32m---- All tests passed! ----
+[0m
