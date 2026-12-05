@@ -711,7 +711,6 @@ static func resolve_entry(document: Dictionary, entry_id: String, locale: String
 	if is_same(document, _scene_bundle.get("entry_manifest")):
 		var registered: Dictionary = _scene_manifest_entries.get(entry_id, {})
 		if not registered.is_empty():
-			# Registration already checked the default locator and its unique owner.
 			return _resolve_locale(registered, entry_id, locale, default_locale, registered.locators[default_locale])
 	var entries: Variant = document.get("entries")
 	if not (entries is Array):
