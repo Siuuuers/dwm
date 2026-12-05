@@ -264,70 +264,12 @@ func _sound_from_text(string:String) -> void:
 #region EDITOR REPRESENTATION
 ################################################################################
 
+var _editor_layout: Script
+
 func build_event_editor() -> void:
-	add_header_edit('file_path', ValueType.FILE, {
-			'left_text'		: 'Play',
-			'file_filter' 	: "*.mp3, *.ogg, *.wav; Supported Audio Files",
-			'placeholder' 	: "Nothing",
-			'editor_icon' 	: ["AudioStreamMP3", "EditorIcons"]})
-	add_header_edit('file_path', ValueType.AUDIO_PREVIEW)
-
-	add_header_edit('channel_name', ValueType.DYNAMIC_OPTIONS, {
-		'left_text'			:"on",
-		"right_text"		: "channel.",
-		'placeholder'		: '(One-Shot SFX)',
-		'mode'				: 3,
-		'suggestions_func' 	: get_audio_channel_suggestions,
-		'validation_func'	: DialogicUtil.validate_audio_channel_name,
-		'tooltip'			: 'Use an existing channel or type the name for a new channel.',
-	})
-
-	add_header_button('', _open_audio_settings, 'Edit Audio Channels',
-		editor_node.get_theme_icon("ExternalLink", "EditorIcons"))
-
-	add_body_edit("set_fade_length", ValueType.BOOL_BUTTON,{
-			"editor_icon"	: ["FadeCross", "EditorIcons"],
-			"tooltip"		: "Overwrite Fade Length"
-			},"!channel_name.is_empty() and has_channel_defaults()")
-	add_body_edit('fade_length', ValueType.NUMBER, {'left_text':'Fade Time:'},
-	'!channel_name.is_empty() and (not has_channel_defaults() or set_fade_length)')
-
-	add_body_edit("set_volume", ValueType.BOOL_BUTTON,{
-			"editor_icon"	: ["AudioStreamPlayer", "EditorIcons"],
-			"tooltip"		: "Overwrite Volume"
-			},"!file_path.is_empty() and has_channel_defaults()")
-	add_body_edit('volume', ValueType.NUMBER, {'left_text':'Volume:', 'mode':2},
-		'!file_path.is_empty() and (not has_channel_defaults() or set_volume)')
-	add_body_edit("set_audio_bus", ValueType.BOOL_BUTTON,{
-			"editor_icon"	: ["AudioBusBypass", "EditorIcons"],
-			"tooltip"		: "Overwrite Audio Bus"
-			},"!file_path.is_empty() and has_channel_defaults()")
-	add_body_edit('audio_bus', ValueType.DYNAMIC_OPTIONS, {
-		'left_text':'Audio Bus:',
-		'placeholder'		: 'Master',
-		'mode'				: 2,
-		'suggestions_func' 	: DialogicUtil.get_audio_bus_suggestions,
-	}, '!file_path.is_empty() and (not has_channel_defaults() or set_audio_bus)')
-	add_body_edit("set_loop", ValueType.BOOL_BUTTON,{
-			"editor_icon"	: ["Loop", "EditorIcons"],
-			"tooltip"		: "Overwrite Loop"
-			},"!channel_name.is_empty() and !file_path.is_empty() and has_channel_defaults()")
-	add_body_edit('loop', ValueType.BOOL, {'left_text':'Loop:'},
-		'!channel_name.is_empty() and !file_path.is_empty() and (not has_channel_defaults() or set_loop)')
-	add_body_line_break("!channel_name.is_empty() and !file_path.is_empty()")
-	add_body_edit("set_sync_channel", ValueType.BOOL_BUTTON,{
-			"editor_icon"	: ["TransitionSync", "EditorIcons"],
-			"tooltip"		: "Enable Syncing"
-			},"!channel_name.is_empty() and !file_path.is_empty()")
-
-	add_body_edit('sync_channel', ValueType.DYNAMIC_OPTIONS, {
-		'left_text'			:'Sync with:',
-		'placeholder'		: '(No Sync)',
-		'mode'				: 3,
-		'suggestions_func' 	: get_sync_audio_channel_suggestions,
-		'validation_func'	: DialogicUtil.validate_audio_channel_name,
-		'tooltip'			: "Use an existing channel or type the name for a new channel. If channel doesn't exist, this setting will be ignored.",
-	}, '!channel_name.is_empty() and !file_path.is_empty() and set_sync_channel')
+	if _editor_layout == null:
+		_editor_layout = load(DialogicUtil.get_module_path("Audio/audio_event_editor.gd"))
+	_editor_layout.build(self)
 
 
 ## Used by the button on the visual event
