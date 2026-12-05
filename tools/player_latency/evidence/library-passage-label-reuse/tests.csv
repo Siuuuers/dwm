@@ -1,0 +1,7 @@
+variant,suite,tests,assertions
+base,suite,85,4891
+base,-creator,6,70
+reuse,suite,85,4891
+reuse,-creator,6,70
+guard,suite,85,4891
+guard,-creator,6,70
