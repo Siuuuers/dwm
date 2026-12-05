@@ -1,0 +1,10 @@
+windows dual Load to drawn caption 327.64 292.94 31.98 1.118 6 6
+windows dual Scene change to first draw 223.68 185.22 36.09 1.208 6 6
+windows dual Engine start to drawn title 4531.9 4571.96 -40.06 0.991 2 6
+windows dual Engine start through restored caption 4923.64 4929.77 -10.41 0.999 3 6
+windows dual Auto click to drawn state 56.56 56.05 0.28 1.009 4 6
+windows en Load to drawn caption 209.38 208.33 6.93 1.005 6 6
+windows en Scene change to first draw 114.23 104.3 9.07 1.095 6 6
+windows en Engine start to drawn title 4543.79 4544.56 9.98 1.0 4 6
+windows en Engine start through restored caption 4825.33 4812.61 15.45 1.003 4 6
+windows en Auto click to drawn state 55.85 55.43 0.98 1.008 5 6

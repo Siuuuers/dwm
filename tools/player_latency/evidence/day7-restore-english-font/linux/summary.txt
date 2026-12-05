@@ -1,0 +1,5 @@
+linux en Load to drawn caption 306.02 272.39 25.81 1.123 5 6
+linux en Scene change to first draw 186.69 169.65 16.4 1.1 5 6
+linux en Engine start to drawn title 5779.29 5466.9 325.67 1.057 6 6
+linux en Engine start through restored caption 6121.02 5824.0 335.58 1.051 5 6
+linux en Auto click to drawn state 65.3 63.53 0.76 1.028 3 6

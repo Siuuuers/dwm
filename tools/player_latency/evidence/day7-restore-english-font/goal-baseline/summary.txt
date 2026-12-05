@@ -1,0 +1,8 @@
+en Load to drawn caption 385.09 297.12 94.1 1.296 4 4
+en Engine start to drawn title 5611.03 5439.73 -16.17 1.031 2 4
+en Engine start through restored caption 6059.75 5832.29 58.78 1.039 2 4
+en Auto click to drawn state 165.85 61.14 103.17 2.713 4 4
+dual Load to drawn caption 612.12 413.1 221.74 1.482 4 4
+dual Engine start to drawn title 5372.48 5592.88 -129.28 0.961 1 4
+dual Engine start through restored caption 6098.83 6069.26 108.12 1.005 3 4
+dual Auto click to drawn state 166.71 65.54 100.14 2.544 4 4

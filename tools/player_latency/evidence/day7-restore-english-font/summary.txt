@@ -1,0 +1,23 @@
+linux en Load to drawn caption 306.02 272.39 25.81 1.123 5 6
+linux en Scene change to first draw 186.69 169.65 16.4 1.1 5 6
+linux en Engine start to drawn title 5779.29 5466.9 325.67 1.057 6 6
+linux en Engine start through restored caption 6121.02 5824.0 335.58 1.051 5 6
+linux en Auto click to drawn state 65.3 63.53 0.76 1.028 3 6
+windows dual Load to drawn caption 327.64 292.94 31.98 1.118 6 6
+windows dual Scene change to first draw 223.68 185.22 36.09 1.208 6 6
+windows dual Engine start to drawn title 4531.9 4571.96 -40.06 0.991 2 6
+windows dual Engine start through restored caption 4923.64 4929.77 -10.41 0.999 3 6
+windows dual Auto click to drawn state 56.56 56.05 0.28 1.009 4 6
+windows en Load to drawn caption 209.38 208.33 6.93 1.005 6 6
+windows en Scene change to first draw 114.23 104.3 9.07 1.095 6 6
+windows en Engine start to drawn title 4543.79 4544.56 9.98 1.0 4 6
+windows en Engine start through restored caption 4825.33 4812.61 15.45 1.003 4 6
+windows en Auto click to drawn state 55.85 55.43 0.98 1.008 5 6
+en Load to drawn caption 385.09 297.12 94.1 1.296 4 4
+en Engine start to drawn title 5611.03 5439.73 -16.17 1.031 2 4
+en Engine start through restored caption 6059.75 5832.29 58.78 1.039 2 4
+en Auto click to drawn state 165.85 61.14 103.17 2.713 4 4
+dual Load to drawn caption 612.12 413.1 221.74 1.482 4 4
+dual Engine start to drawn title 5372.48 5592.88 -129.28 0.961 1 4
+dual Engine start through restored caption 6098.83 6069.26 108.12 1.005 3 4
+dual Auto click to drawn state 166.71 65.54 100.14 2.544 4 4
