@@ -1,0 +1,49 @@
+pair,variant,metric,ms
+0,ordinary,Gallery click to draw,176.232
+0,ordinary,Log In through Gallery draw,3021.943
+0,ordinary,Log In through subsequent restored caption,3556.208
+0,ordinary,Subsequent slot Load to caption,459.62
+0,skipgallery,Gallery click to draw,574.523
+0,skipgallery,Log In through Gallery draw,2995.278
+0,skipgallery,Log In through subsequent restored caption,3507.606
+0,skipgallery,Subsequent slot Load to caption,451.093
+1,ordinary,Gallery click to draw,189.332
+1,ordinary,Log In through Gallery draw,2398.052
+1,ordinary,Log In through subsequent restored caption,2933.839
+1,ordinary,Subsequent slot Load to caption,472.222
+1,skipgallery,Gallery click to draw,497.473
+1,skipgallery,Log In through Gallery draw,2763.508
+1,skipgallery,Log In through subsequent restored caption,3184.536
+1,skipgallery,Subsequent slot Load to caption,350.357
+2,ordinary,Gallery click to draw,190.985
+2,ordinary,Log In through Gallery draw,2690.197
+2,ordinary,Log In through subsequent restored caption,3167.193
+2,ordinary,Subsequent slot Load to caption,406.381
+2,skipgallery,Gallery click to draw,565.473
+2,skipgallery,Log In through Gallery draw,2974.321
+2,skipgallery,Log In through subsequent restored caption,3469.062
+2,skipgallery,Subsequent slot Load to caption,437.585
+3,ordinary,Gallery click to draw,213.943
+3,ordinary,Log In through Gallery draw,2967.681
+3,ordinary,Log In through subsequent restored caption,3441.0
+3,ordinary,Subsequent slot Load to caption,420.603
+3,skipgallery,Gallery click to draw,507.7
+3,skipgallery,Log In through Gallery draw,2972.739
+3,skipgallery,Log In through subsequent restored caption,3430.565
+3,skipgallery,Subsequent slot Load to caption,385.072
+4,ordinary,Gallery click to draw,151.098
+4,ordinary,Log In through Gallery draw,2579.341
+4,ordinary,Log In through subsequent restored caption,3000.659
+4,ordinary,Subsequent slot Load to caption,369.05
+4,skipgallery,Gallery click to draw,476.396
+4,skipgallery,Log In through Gallery draw,2927.765
+4,skipgallery,Log In through subsequent restored caption,3363.511
+4,skipgallery,Subsequent slot Load to caption,371.229
+5,ordinary,Gallery click to draw,136.729
+5,ordinary,Log In through Gallery draw,2418.05
+5,ordinary,Log In through subsequent restored caption,2942.977
+5,ordinary,Subsequent slot Load to caption,465.101
+5,skipgallery,Gallery click to draw,454.641
+5,skipgallery,Log In through Gallery draw,2662.111
+5,skipgallery,Log In through subsequent restored caption,3080.352
+5,skipgallery,Subsequent slot Load to caption,365.024

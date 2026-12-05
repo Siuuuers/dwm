@@ -1,0 +1,43 @@
+ordinary request at attachment boundaries {('res://scenes/menu/GalleryScene.tscn', 'res://scenes/menu/GalleryScene.tscn'): 6}
+skipgallery request at attachment boundaries {('', ''): 6}
+skipboth request at attachment boundaries {('', ''): 6}
+First module script load 88.93 1.49 1.76 6 6
+Indexer discovery 114.82 19.34 20.29 6 6
+Dialogic attachment frame 198.85 96.08 95.41 5 6
+Longest sampled interval 198.85 96.08 95.41 5 6
+Early login to drawn drawer 2533.38 2315.29 2491.53 5 4
+Early login to drawn caption 2974.29 2723.41 2878.99 5 4
+Engine start through restored caption 5537.6 5578.34 5490.56 4 3
+Load to drawn caption 390.97 398.58 386.23 4 4
+Gallery click to draw 182.78 502.59 0 6
+Log In through Gallery draw 2634.77 2950.25 1 6
+Log In through subsequent restored caption 3083.93 3397.04 2 6
+Subsequent slot Load to caption 440.11 378.15 4 6
+ordinary request at attachment boundaries {('res://scenes/menu/GalleryScene.tscn', 'res://scenes/menu/GalleryScene.tscn'): 6}
+skipgallery request at attachment boundaries {('', ''): 6}
+First module script load 43.05 2.56 6
+Indexer discovery 64.01 21.58 6
+Dialogic attachment frame 122.78 79.35 6
+Longest sampled interval 122.78 79.35 6
+Early login to drawn drawer 1890.42 1779.02 6
+Early login to drawn caption 2152.51 2057.25 6
+Engine start through restored caption 4554.49 4485.02 6
+Load to drawn caption 248.5 241.99 4
+Gallery click to draw 34.72 326.94 0 6
+Log In through Gallery draw 1914.06 2146.38 0 6
+Log In through subsequent restored caption 2224.9 2458.98 0 6
+Subsequent slot Load to caption 235.32 238.94 0 6
+original request at attachment boundaries {('res://scenes/menu/GalleryScene.tscn', 'res://scenes/menu/GalleryScene.tscn'): 6}
+gated request at attachment boundaries {('', ''): 6}
+First module script load 85.09 1.73 6
+Indexer discovery 112.87 20.91 6
+Dialogic attachment frame 200.29 109.19 6
+Longest sampled interval 200.29 109.19 6
+Early login to drawn drawer 2550.07 2432.53 4
+Early login to drawn caption 2985.59 2845.59 4
+Engine start through restored caption 6048.86 5805.48 4
+Load to drawn caption 409.4 394.34 4
+Gallery click to draw 152.29 155.56 3 6
+Log In through Gallery draw 2733.37 2856.78 2 6
+Log In through subsequent restored caption 3218.47 3376.38 2 6
+Subsequent slot Load to caption 416.51 458.14 1 6
