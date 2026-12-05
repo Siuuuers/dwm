@@ -143,10 +143,17 @@ func _make_graph(label: String) -> Dictionary:
 class BackgroundLoader extends "res://autoload/StartupLoader.gd":
 	func _install() -> void: pass
 
+class RecordingLoader extends BackgroundLoader:
+	var owners: Array[String] = []
+	func _attach(owner: String, _script: Script) -> void:
+		owners.append(owner)
+
 class BackgroundBootstrap extends Node:
 	const BACKGROUND_RESOURCES := BOOTSTRAP.BACKGROUND_RESOURCES
 	var runtime_ready := false
 	var finish := false
+	func prepare_runtime() -> Dictionary:
+		return {"ok": true}
 	func advance_runtime() -> Dictionary:
 		runtime_ready = finish
 		return {"ok": true, "ready": runtime_ready}
@@ -195,6 +202,41 @@ func test_optional_resources_are_queued_only_after_runtime_ready() -> void:
 	assert_eq(loader._pending, BOOTSTRAP.BACKGROUND_RESOURCES, "The same loader retains idle prewarming")
 	for path: String in BOOTSTRAP.BACKGROUND_RESOURCES:
 		assert_false(path in BOOTSTRAP.RUNTIME_RESOURCES, "Optional views cannot hold runtime readiness")
+
+
+func test_new_account_admits_required_resources_before_deferring_other_title_loads() -> void:
+	const required_path := "res://autoload/GameState.gd"
+	const optional_path := "res://autoload/ProfileManager.gd"
+	var loader := autofree(RecordingLoader.new()) as RecordingLoader
+	loader._bootstrap = autofree(BackgroundBootstrap.new())
+	loader._runtime_paths = [required_path]
+	loader._phase = &"runtime"
+	loader._runtime_install_index = loader.RUNTIME.size() - 1
+	loader.queue_resources([optional_path])
+	loader.prioritize_destination("new_acc")
+	loader._process(0.0)
+	assert_true(loader.resources_ready([required_path]))
+	assert_eq(loader.owners, ["Dialogic"])
+	assert_eq(loader._pending, [optional_path])
+	loader._process(0.0)
+	assert_eq(loader._phase, &"wiring")
+	loader._process(0.0)
+	assert_true(loader.resources_ready([optional_path]))
+
+
+func test_settings_selection_releases_new_account_loading_priority() -> void:
+	const required_path := "res://autoload/GameState.gd"
+	const optional_path := "res://autoload/ProfileManager.gd"
+	var loader := autofree(RecordingLoader.new()) as RecordingLoader
+	loader._phase = &"runtime"
+	loader._runtime_paths = [required_path]
+	loader._loaded[required_path] = GAME_STATE
+	loader.queue_resources([optional_path])
+	loader.prioritize_destination("new_acc")
+	loader.prioritize_destination("settings")
+	loader._process(0.0)
+	assert_true(loader.resources_ready([optional_path]))
+	assert_eq(loader.owners, ["DialogicBridge"])
 
 
 func test_idle_loader_wakes_for_new_resources() -> void:
