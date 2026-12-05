@@ -1,0 +1,4 @@
+boot autoload/ApplicationBootstrap.gd
+contacts scripts/ui/ContactListApp.gd
+shop scripts/ui/ShopApp.gd
+game autoload/GameState.gd
