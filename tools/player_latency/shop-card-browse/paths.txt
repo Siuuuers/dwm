@@ -1,0 +1,7 @@
+panel scripts/ui/minesweeper/MinesweeperPanel.gd
+sheet scripts/ui/minesweeper/MinesweeperInformationSheet.gd
+boot autoload/ApplicationBootstrap.gd
+contacts scripts/ui/ContactListApp.gd
+shop scripts/ui/ShopApp.gd
+desktop scripts/ui/ComputerDesktop.gd
+mine scripts/ui/MinesweeperApp.gd
