@@ -1,0 +1,44 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/dev/shm/day7-drawer-fallback-uNhS/tests/profile-36DZ/godot/app_userdata/DWM] for temporary output.
+Godot version:  4.6.3
+GUT version:  9.6.1
+[4m
+
+res://tests/unit/test_new_acc_title_lifetime.gd
+[0m* test_scene_replacement_during_settings_departure_cannot_prepare_from_still_live_title
+* test_queued_source_ancestor_during_departure_cannot_prepare_before_frame_end
+* test_synchronous_commit_retiring_title_cannot_mount_post_return_recovery
+* test_synchronous_commit_detaches_source_before_return_without_new_root_lookup
+* test_replacement_opens_consent_without_busy_frame_wait
+* test_fresh_start_presents_busy_once_and_ignores_duplicate_press
+* test_scene_change_during_busy_commit_cancels_preparation_without_starting
+* test_early_click_waits_with_loading_and_dispatches_once
+* test_scene_change_during_destination_loading_drops_pending_action
+* test_menu_exit_during_destination_loading_drops_pending_action
+* test_loading_waits_for_existing_settings_departure
+[1m11/11 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+Totals
+------
+Scripts               1
+Tests                11
+Passing Tests        11
+Asserts              75
+Time              1.901s
+
+
+[32m---- All tests passed! ----
+[0m

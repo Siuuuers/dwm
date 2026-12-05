@@ -1,0 +1,37 @@
+windows immediate font owned by loader at drawer and Load 0 6 of 6
+Early login to drawn drawer 1790.3 1781.64 3 6
+Drawer draw to Load 20.98 19.7 3 6
+Load to drawn caption 221.13 208.48 4 6
+Scene change to pre-draw 114.37 106.65 5 6
+Early login to drawn caption 2032.04 2024.56 3 6
+Engine start through restored caption 4627.01 4541.26 3 6
+windows pause font owned by loader at drawer and Load 0 6 of 6
+Early login to drawn drawer 1733.56 1746.41 3 6
+Drawer draw to Load 468.89 486.84 1 6
+Load to drawn caption 198.15 192.77 4 6
+Scene change to pre-draw 110.31 102.6 6 6
+Early login to drawn caption 2401.18 2419.78 2 6
+Engine start through restored caption 4812.17 4871.16 3 6
+Longest sampled interval from drawer draw 31.65 27.73 4 6
+linux immediate font owned by loader at drawer and Load 0 2 of 6
+Early login to drawn drawer 2368.75 2376.24 3 6
+Drawer draw to Load 18.67 18.13 3 6
+Load to drawn caption 379.75 343.24 5 6
+Scene change to pre-draw 265.38 211.14 6 6
+Early login to drawn caption 2740.48 2735.75 3 6
+Engine start through restored caption 5709.86 5604.34 3 6
+linux pause font owned by loader at drawer and Load 0 6 of 6
+Early login to drawn drawer 2289.3 2480.94 2 6
+Drawer draw to Load 484.08 486.15 2 6
+Load to drawn caption 350.02 297.95 4 6
+Scene change to pre-draw 246.12 171.18 5 6
+Early login to drawn caption 3161.39 3255.56 2 6
+Engine start through restored caption 5960.7 6169.92 2 6
+Longest sampled interval from drawer draw 29.85 30.06 2 6
+test_backup_host_admission 13 191
+test_dialogic_restore 31 233
+test_menu_gallery_host 7 113
+test_new_acc_title_lifetime 11 75
+test_scene_backup_desktop_entry 3 78
+test_title_startup_recovery 4 50
+Combined candidate: 69 tests and 740 assertions passed

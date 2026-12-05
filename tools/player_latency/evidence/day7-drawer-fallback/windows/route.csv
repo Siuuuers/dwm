@@ -1,0 +1,157 @@
+pause,pair,build,metric,ms
+False,0,ordinary,Early login to drawn drawer,1738.1
+False,0,ordinary,Drawer draw to Load,21.127
+False,0,ordinary,Load to drawn caption,256.465
+False,0,ordinary,Scene change to pre-draw,151.517
+False,0,ordinary,Early login to drawn caption,2015.747
+False,0,ordinary,Engine start through restored caption,4698.92
+False,0,prefetch,Early login to drawn drawer,1769.833
+False,0,prefetch,Drawer draw to Load,21.383
+False,0,prefetch,Load to drawn caption,208.503
+False,0,prefetch,Scene change to pre-draw,107.733
+False,0,prefetch,Early login to drawn caption,1999.786
+False,0,prefetch,Engine start through restored caption,4422.696
+False,1,ordinary,Early login to drawn drawer,1792.194
+False,1,ordinary,Drawer draw to Load,18.246
+False,1,ordinary,Load to drawn caption,235.329
+False,1,ordinary,Scene change to pre-draw,114.172
+False,1,ordinary,Early login to drawn caption,2045.857
+False,1,ordinary,Engine start through restored caption,4743.028
+False,1,prefetch,Early login to drawn drawer,1754.193
+False,1,prefetch,Drawer draw to Load,22.184
+False,1,prefetch,Load to drawn caption,208.338
+False,1,prefetch,Scene change to pre-draw,105.574
+False,1,prefetch,Early login to drawn caption,1984.776
+False,1,prefetch,Engine start through restored caption,4478.289
+False,2,ordinary,Early login to drawn drawer,1980.399
+False,2,ordinary,Drawer draw to Load,21.613
+False,2,ordinary,Load to drawn caption,214.858
+False,2,ordinary,Scene change to pre-draw,119.359
+False,2,ordinary,Early login to drawn caption,2216.934
+False,2,ordinary,Engine start through restored caption,4742.028
+False,2,prefetch,Early login to drawn drawer,1785.826
+False,2,prefetch,Drawer draw to Load,22.487
+False,2,prefetch,Load to drawn caption,208.437
+False,2,prefetch,Scene change to pre-draw,103.839
+False,2,prefetch,Early login to drawn caption,2016.804
+False,2,prefetch,Engine start through restored caption,4594.536
+False,3,ordinary,Early login to drawn drawer,1753.204
+False,3,ordinary,Drawer draw to Load,23.319
+False,3,ordinary,Load to drawn caption,227.412
+False,3,ordinary,Scene change to pre-draw,108.445
+False,3,ordinary,Early login to drawn caption,2003.998
+False,3,ordinary,Engine start through restored caption,4462.916
+False,3,prefetch,Early login to drawn drawer,1805.785
+False,3,prefetch,Drawer draw to Load,18.009
+False,3,prefetch,Load to drawn caption,208.466
+False,3,prefetch,Scene change to pre-draw,105.338
+False,3,prefetch,Early login to drawn caption,2032.316
+False,3,prefetch,Engine start through restored caption,4526.666
+False,4,ordinary,Early login to drawn drawer,1788.404
+False,4,ordinary,Drawer draw to Load,20.287
+False,4,ordinary,Load to drawn caption,209.483
+False,4,ordinary,Scene change to pre-draw,111.796
+False,4,ordinary,Early login to drawn caption,2018.23
+False,4,ordinary,Engine start through restored caption,4485.463
+False,4,prefetch,Early login to drawn drawer,1777.462
+False,4,prefetch,Drawer draw to Load,16.361
+False,4,prefetch,Load to drawn caption,268.704
+False,4,prefetch,Scene change to pre-draw,151.282
+False,4,prefetch,Early login to drawn caption,2062.685
+False,4,prefetch,Engine start through restored caption,4555.845
+False,5,ordinary,Early login to drawn drawer,1818.691
+False,5,ordinary,Drawer draw to Load,20.839
+False,5,ordinary,Load to drawn caption,209.151
+False,5,ordinary,Scene change to pre-draw,114.569
+False,5,ordinary,Early login to drawn caption,2048.735
+False,5,ordinary,Engine start through restored caption,4555.105
+False,5,prefetch,Early login to drawn drawer,2257.521
+False,5,prefetch,Drawer draw to Load,15.609
+False,5,prefetch,Load to drawn caption,215.162
+False,5,prefetch,Scene change to pre-draw,114.192
+False,5,prefetch,Early login to drawn caption,2488.345
+False,5,prefetch,Engine start through restored caption,5066.267
+True,0,ordinary,Early login to drawn drawer,1819.732
+True,0,ordinary,Drawer draw to Load,484.553
+True,0,ordinary,Load to drawn caption,208.232
+True,0,ordinary,Scene change to pre-draw,111.739
+True,0,ordinary,Early login to drawn caption,2512.581
+True,0,ordinary,Engine start through restored caption,4984.448
+True,0,ordinary,Longest sampled interval from drawer draw,31.809
+True,0,prefetch,Early login to drawn drawer,1756.193
+True,0,prefetch,Drawer draw to Load,468.397
+True,0,prefetch,Load to drawn caption,196.528
+True,0,prefetch,Scene change to pre-draw,107.686
+True,0,prefetch,Early login to drawn caption,2421.173
+True,0,prefetch,Engine start through restored caption,4853.157
+True,0,prefetch,Longest sampled interval from drawer draw,31.75
+True,1,ordinary,Early login to drawn drawer,1741.761
+True,1,ordinary,Drawer draw to Load,467.001
+True,1,ordinary,Load to drawn caption,192.137
+True,1,ordinary,Scene change to pre-draw,107.154
+True,1,ordinary,Early login to drawn caption,2400.953
+True,1,ordinary,Engine start through restored caption,4786.545
+True,1,ordinary,Longest sampled interval from drawer draw,18.592
+True,1,prefetch,Early login to drawn drawer,1690.26
+True,1,prefetch,Drawer draw to Load,487.242
+True,1,prefetch,Load to drawn caption,192.457
+True,1,prefetch,Scene change to pre-draw,101.005
+True,1,prefetch,Early login to drawn caption,2370.014
+True,1,prefetch,Engine start through restored caption,4713.913
+True,1,prefetch,Longest sampled interval from drawer draw,21.802
+True,2,ordinary,Early login to drawn drawer,1723.403
+True,2,ordinary,Drawer draw to Load,485.716
+True,2,ordinary,Load to drawn caption,192.238
+True,2,ordinary,Scene change to pre-draw,106.124
+True,2,ordinary,Early login to drawn caption,2401.413
+True,2,ordinary,Engine start through restored caption,4784.659
+True,2,ordinary,Longest sampled interval from drawer draw,31.703
+True,2,prefetch,Early login to drawn drawer,1736.626
+True,2,prefetch,Drawer draw to Load,487.873
+True,2,prefetch,Load to drawn caption,193.844
+True,2,prefetch,Scene change to pre-draw,104.956
+True,2,prefetch,Early login to drawn caption,2418.397
+True,2,prefetch,Engine start through restored caption,4755.214
+True,2,prefetch,Longest sampled interval from drawer draw,23.724
+True,3,ordinary,Early login to drawn drawer,1673.922
+True,3,ordinary,Drawer draw to Load,470.438
+True,3,ordinary,Load to drawn caption,198.888
+True,3,ordinary,Scene change to pre-draw,112.814
+True,3,ordinary,Early login to drawn caption,2343.298
+True,3,ordinary,Engine start through restored caption,4772.251
+True,3,ordinary,Longest sampled interval from drawer draw,21.867
+True,3,prefetch,Early login to drawn drawer,1788.285
+True,3,prefetch,Drawer draw to Load,484.309
+True,3,prefetch,Load to drawn caption,191.97
+True,3,prefetch,Scene change to pre-draw,101.364
+True,3,prefetch,Early login to drawn caption,2464.617
+True,3,prefetch,Engine start through restored caption,4889.166
+True,3,prefetch,Longest sampled interval from drawer draw,31.759
+True,4,ordinary,Early login to drawn drawer,1773.961
+True,4,ordinary,Drawer draw to Load,466.372
+True,4,ordinary,Load to drawn caption,208.272
+True,4,ordinary,Scene change to pre-draw,112.574
+True,4,ordinary,Early login to drawn caption,2448.661
+True,4,ordinary,Engine start through restored caption,4855.895
+True,4,ordinary,Longest sampled interval from drawer draw,31.598
+True,4,prefetch,Early login to drawn drawer,1848.53
+True,4,prefetch,Drawer draw to Load,488.529
+True,4,prefetch,Load to drawn caption,192.35
+True,4,prefetch,Scene change to pre-draw,99.64
+True,4,prefetch,Early login to drawn caption,2529.464
+True,4,prefetch,Engine start through restored caption,4976.295
+True,4,prefetch,Longest sampled interval from drawer draw,23.51
+True,5,ordinary,Early login to drawn drawer,1725.362
+True,5,ordinary,Drawer draw to Load,467.333
+True,5,ordinary,Load to drawn caption,197.414
+True,5,ordinary,Scene change to pre-draw,108.889
+True,5,ordinary,Early login to drawn caption,2390.17
+True,5,ordinary,Engine start through restored caption,4837.791
+True,5,ordinary,Longest sampled interval from drawer draw,31.745
+True,5,prefetch,Early login to drawn drawer,1724.334
+True,5,prefetch,Drawer draw to Load,486.438
+True,5,prefetch,Load to drawn caption,193.078
+True,5,prefetch,Scene change to pre-draw,103.837
+True,5,prefetch,Early login to drawn caption,2403.914
+True,5,prefetch,Engine start through restored caption,4953.222
+True,5,prefetch,Longest sampled interval from drawer draw,31.737
