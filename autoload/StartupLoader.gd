@@ -91,7 +91,8 @@ func _process(_delta: float) -> void:
 			_active = ""
 	while _active.is_empty() and not _pending.is_empty():
 		# Other title destinations can wait while New Account installs its runtime nodes.
-		if _prioritizing_new_account and _phase == &"runtime" and resources_ready(_runtime_paths):
+		if _prioritizing_new_account and (_phase == &"wiring" or (
+				_phase == &"runtime" and resources_ready(_runtime_paths))):
 			break
 		_active = _pending.pop_front()
 		if ResourceLoader.has_cached(_active):
@@ -133,7 +134,7 @@ func _process(_delta: float) -> void:
 				_phase = &"idle"
 			elif result.ready:
 				_phase = &"idle"
-				queue_resources(_bootstrap.BACKGROUND_RESOURCES)
+				queue_resources(_bootstrap.BACKGROUND_RESOURCES, _prioritizing_new_account)
 
 func shutdown() -> void:
 	_phase = &"closing"
