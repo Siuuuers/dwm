@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 2541709
+PHASES [2541709,4846226,5070353,[[2541722,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[2543279,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[2596990,"runtime|res://autoload/DialogicBridge.gd|0|false"],[3156713,"runtime|res://autoload/GameState.gd|0|false"],[3493309,"runtime|res://autoload/EffectResolver.gd|0|false"],[3502725,"runtime|res://autoload/SceneRouter.gd|0|false"],[3868903,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[3905949,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[3936659,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[4011800,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[4111556,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[4139372,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[4148845,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[4157184,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[4166671,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[4187080,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[4206145,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[4250371,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[4262867,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[4282504,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[4314560,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[4329201,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[4337846,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[4422876,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[4442724,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[4485289,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[4501377,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[4516317,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[4528191,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[4692138,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[4703570,"wiring|res://scenes/menu/Setting.tscn|5|false"],[4713518,"wiring||5|false"],[4755549,"idle||5|true"],[4765841,"idle|res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn|5|true"],[4785301,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 2528644
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false,"default_layout_base.tscn":true}
+TIMING ["open",79000,125447]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",154962,188670]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",2057,24826]
+TIMING ["shop",101812,139379]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1584,21541]
+TIMING ["minesweeper",110872,156473]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",5601,32108]
+TIMING ["close",18036,38212]
+TIMING ["reopen",12659,33732]
+TIMING ["close_again",13702,32447]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2663)

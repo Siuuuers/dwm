@@ -1,0 +1,26 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+RUNTIME_AT_CLICK false
+READY_US 3262781
+PHASES [3262781,6275075,6580181,[[3262791,"drawing|res://scenes/narrative/SceneHost.tscn|0|false"],[3264325,"runtime|res://scenes/narrative/SceneHost.tscn|0|false"],[3369518,"runtime|res://autoload/DialogicBridge.gd|0|false"],[4185497,"runtime|res://autoload/GameState.gd|0|false"],[4770639,"runtime|res://autoload/EffectResolver.gd|0|false"],[4783505,"runtime|res://autoload/SceneRouter.gd|0|false"],[5330238,"runtime|res://scripts/application/contact/ContactCommandPort.gd|0|false"],[5351191,"runtime|res://scripts/application/run/CausalDayAdvanceIdentityPort.gd|0|false"],[5372304,"runtime|res://scripts/application/run/DatingPresentationPort.gd|0|false"],[5477236,"runtime|res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd|0|false"],[5597400,"runtime|res://scripts/domain/desktop/DesktopAppHostState.gd|0|false"],[5622687,"runtime|res://scripts/application/restore/RunRestoreParticipant.gd|0|false"],[5633989,"runtime|res://scripts/application/restore/ProfileRestoreParticipant.gd|0|false"],[5643486,"runtime|res://scripts/application/restore/LocalizationRestoreParticipant.gd|0|false"],[5653522,"runtime|res://scripts/application/restore/AudioRestoreParticipant.gd|0|false"],[5665508,"runtime|res://scripts/application/restore/RouteRestoreParticipant.gd|0|false"],[5677524,"runtime|res://scripts/application/restore/NarrativeRestoreParticipant.gd|0|false"],[5697631,"runtime|res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd|0|false"],[5706230,"runtime|res://scripts/application/restore/DesktopBoardRestoreParticipant.gd|0|false"],[5715307,"runtime|res://scripts/infrastructure/save/DesktopPublicationLedger.gd|0|false"],[5742752,"runtime|res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd|0|false"],[5758902,"runtime|res://scripts/data/DataCatalog.gd|0|false"],[5775978,"runtime|res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd|0|false"],[5849339,"runtime|res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd|0|false"],[5871214,"runtime|res://scripts/application/narrative/SceneEventCommandPort.gd|0|false"],[5896233,"runtime|res://scenes/menu/GalleryScene.tscn|1|false"],[5906124,"runtime|res://scenes/menu/GalleryScene.tscn|2|false"],[5917156,"runtime|res://scenes/menu/GalleryScene.tscn|3|false"],[5928196,"runtime|res://scenes/menu/GalleryScene.tscn|4|false"],[6088924,"runtime|res://scenes/menu/GalleryScene.tscn|5|false"],[6099142,"wiring|res://scenes/menu/Setting.tscn|5|false"],[6110530,"wiring||5|false"],[6163277,"idle||5|true"],[6174775,"idle|res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn|5|true"],[6189223,"idle|res://scenes/desktop/ComputerDesktop.tscn|5|true"]]]
+OPEN_US 3317400
+WARM {"ComputerDesktop.tscn":true,"ContactsPresentationPort.gd":false,"MinesweeperPanelPort.gd":false,"SceneChallengePanel.gd":false,"ShopPresentationPort.gd":false,"default_layout_base.tscn":true}
+TIMING ["open",71193,112606]
+LAUNCHER [[["minesweeper","Minesweeper",false,2],["contacts","Contacts",false,2],["shop","Shop",false,2],["backup","Backup",false,2],["settings","Settings",false,2],["logout","Log out",false,2]],"MinesweeperButton"]
+TIMING ["contacts",295691,326278]
+APP ["contacts","Contacts","Home","@Button@51"]
+TIMING ["home_contacts",1444,26066]
+TIMING ["shop",104493,148391]
+APP ["shop","Shop","Home","ShopItemBox"]
+TIMING ["home_shop",1455,22144]
+TIMING ["minesweeper",112850,161986]
+APP ["minesweeper","Minesweeper","Home","Grid"]
+TIMING ["home_minesweeper",6585,28060]
+TIMING ["close",12347,30444]
+TIMING ["reopen",12597,39372]
+TIMING ["close_again",14065,32330]
+OUTCOME ["line.Day1.one","line.Day1.one","a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e",true,"CheckComputer"]
