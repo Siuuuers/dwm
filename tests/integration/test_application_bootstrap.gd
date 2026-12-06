@@ -193,8 +193,13 @@ func test_optional_resources_are_queued_only_after_runtime_ready() -> void:
 	assert_true(bootstrap.runtime_ready)
 	assert_eq(loader._phase, &"idle")
 	assert_eq(loader._pending, BOOTSTRAP.BACKGROUND_RESOURCES, "The same loader retains idle prewarming")
+	var required_paths: Array[String] = []
+	for script: Script in load(loader.RUNTIME_SCRIPTS).get_meta("scripts"):
+		required_paths.append(script.resource_path)
+	for owner: String in loader.RUNTIME:
+		assert_has(required_paths, loader._owner_path(owner))
 	for path: String in BOOTSTRAP.BACKGROUND_RESOURCES:
-		assert_false(path in BOOTSTRAP.RUNTIME_RESOURCES, "Optional views cannot hold runtime readiness")
+		assert_false(path in required_paths, "Optional views cannot hold runtime readiness")
 
 
 func test_idle_loader_wakes_for_new_resources() -> void:
