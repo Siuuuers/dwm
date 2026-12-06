@@ -117,7 +117,6 @@ func _process(_delta: float) -> void:
 			elif resources_ready(_runtime_paths):
 				if _runtime_install_index < RUNTIME.size():
 					var owner: String = RUNTIME[_runtime_install_index]
-					# The completed resource holds these scripts in the Godot cache.
 					_attach(owner, load(_owner_path(owner)))
 					_runtime_install_index += 1
 				else:
