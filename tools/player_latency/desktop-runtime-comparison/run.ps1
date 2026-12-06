@@ -6,16 +6,20 @@ $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 $originalProject = [IO.File]::ReadAllBytes("$game/project.godot")
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
-$base = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
-$group = '8666ea27f6b92554d09a26c6777ca82bcd719f4f'
+$base = '8666ea27f6b92554d09a26c6777ca82bcd719f4f'
+$group = '6f1ad6e2088d9597bbe222e0a66072a9ff12c5a4'
 foreach ($revision in $base,$group) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
 foreach ($variant in 'base','group') {
     $revision = if ($variant -eq 'base') { $base } else { $group }
-    git restore --source=$revision --staged --worktree -- autoload/ApplicationBootstrap.gd scripts/application/restore scripts/application/desktop
+    git restore --source=$revision --staged --worktree -- autoload/StartupLoader.gd autoload/ApplicationBootstrap.gd scripts/application/restore scripts/application/desktop
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
+    if ($variant -eq 'group') {
+        git restore --source=$revision --staged --worktree -- scripts/application/StartupRuntimeScripts.tres
+        if ($LASTEXITCODE) { throw "Cannot prepare runtime resource" }
+    }
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
     & $env:GODOT_CONSOLE_PATH --headless --path $game --import
