@@ -37,16 +37,21 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 					return false
 			return true
 		TYPE_DICTIONARY:
-			var normalized_keys := {}
+			var has_string_names := false
 			for key in value:
-				if typeof(key) != TYPE_STRING and typeof(key) != TYPE_STRING_NAME:
+				if key is StringName:
+					has_string_names = true
+				elif not key is String:
 					return false
-				var normalized_key := str(key)
-				if normalized_keys.has(normalized_key) or _non_native_character.search(normalized_key) != null:
+				if _non_native_character.search(key) != null:
 					return false
-				normalized_keys[normalized_key] = true
 				if not _can_use_native_encoder(value[key], depth + 1):
 					return false
+			if has_string_names:
+				var normalized_keys := {}
+				for key in value:
+					normalized_keys[str(key)] = true
+				return normalized_keys.size() == value.size()
 			return true
 		_:
 			return false
