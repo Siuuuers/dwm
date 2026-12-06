@@ -22,16 +22,6 @@ const DIALOGIC_ENTRY_MANIFEST := preload("res://scripts/narrative/DialogicEntryM
 const NARRATIVE_CONTENT_VERSION := 1
 const RESTORE_PARTICIPANT_SCRIPTS_PATH := "res://scripts/application/restore/RestoreParticipantScripts.gd"
 const DESKTOP_RUNTIME_SCRIPTS_PATH := "res://scripts/application/desktop/DesktopRuntimeScripts.gd"
-const RUNTIME_RESOURCES: Array[String] = [
-	"res://scripts/application/contact/ContactCommandPort.gd",
-	"res://scripts/application/run/CausalDayAdvanceIdentityPort.gd",
-	"res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd",
-	"res://scripts/domain/desktop/DesktopAppHostState.gd",
-	RESTORE_PARTICIPANT_SCRIPTS_PATH,
-	DESKTOP_RUNTIME_SCRIPTS_PATH,
-	"res://scripts/application/desktop/SessionExitCoordinator.gd",
-	"res://scripts/application/narrative/SceneEventCommandPort.gd",
-]
 const BACKGROUND_RESOURCES: Array[String] = [
 	"res://scenes/desktop/ComputerDesktop.tscn",
 	"res://scripts/application/contact/ContactsPresentationPort.gd",
