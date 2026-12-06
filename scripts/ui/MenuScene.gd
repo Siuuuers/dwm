@@ -8,6 +8,7 @@ const TITLE_DESTINATIONS := {
 	"gallery": ["res://scenes/menu/GalleryScene.tscn"],
 	"settings": ["res://scenes/menu/Setting.tscn"],
 }
+const GALLERY_HOVER_DELAY_SECONDS := 0.04
 const HOME_BUTTON := preload("res://scripts/ui/desktop/DesktopHomeButton.gd")
 const DESKTOP_THEME := preload("res://scripts/ui/desktop/DesktopTheme.gd")
 const CONFIRMATION := preload("res://scripts/ui/desktop/DesktopConfirmation.gd")
@@ -93,7 +94,7 @@ func _ready() -> void:
 	_build_login_shell()
 	for button in _ledger_buttons():
 		button.gui_input.connect(_ledger_input.bind(button))
-	_gallery_button.mouse_entered.connect(_prepare_gallery_artwork, CONNECT_DEFERRED)
+	_gallery_button.mouse_entered.connect(_on_gallery_hovered)
 	_gallery_button.focus_entered.connect(_prepare_gallery_artwork, CONNECT_DEFERRED)
 	_new_acc_button.call_deferred("grab_focus")
 	if startup_owner == null: startup_owner = get_node_or_null("/root/ApplicationBootstrap")
@@ -114,6 +115,9 @@ func _start_title_resource_loading() -> void:
 	var loader := get_node("/root/StartupLoader")
 	for paths: Array in TITLE_DESTINATIONS.values():
 		loader.queue_resources(paths)
+
+func _on_gallery_hovered() -> void:
+	get_tree().create_timer(GALLERY_HOVER_DELAY_SECONDS).timeout.connect(_prepare_gallery_artwork, CONNECT_ONE_SHOT)
 
 func _prepare_gallery_artwork() -> void:
 	if not _title_source_alive(): return

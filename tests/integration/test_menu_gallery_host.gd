@@ -188,8 +188,12 @@ func test_gallery_focus_prepares_only_discovered_art_without_opening_the_gallery
 	var locked: Array[String] = [art.get_asset_path("picture3")]
 	var locked_was_ready: bool = loader.resources_ready(locked)
 	var snapshot: Dictionary = _profile.get_profile_snapshot()
+	var deadline := Time.get_ticks_msec() + 10000
+	while not _menu._destination_runtime_ready("gallery") and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	assert_true(_menu._destination_runtime_ready("gallery"))
 	_menu.get_node("%GalleryButton").grab_focus()
-	var deadline := Time.get_ticks_msec() + 5000
+	deadline = Time.get_ticks_msec() + 5000
 	while not loader.resources_ready(unlocked) and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	assert_true(loader.resources_ready(unlocked))
