@@ -87,6 +87,23 @@ func test_both_owners_share_the_selected_complete_bundle_fingerprint() -> void:
 	if changed_fingerprint.ok: assert_ne(changed_fingerprint.value, expected)
 	assert_eq(A.scene_registration_fingerprint(), expected, "pure validation cannot alter selection")
 
+func test_registered_lookups_preserve_line_ownership_and_detached_timeline_paths() -> void:
+	var selected := A.scene_registration()
+	assert_true(selected.ok)
+	if not selected.ok: return
+	var manifest: Dictionary = selected.value.entry_manifest
+	var line: Dictionary = selected.value.ids_registry.lines.back()
+	assert_eq(A.validate_line_id(manifest, "", line.line_id).code, &"LINE_ID_UNREGISTERED")
+	assert_eq(A.validate_line_id(manifest, line.owning_entry_id, "").code, &"LINE_ID_UNREGISTERED")
+	var copy := manifest.duplicate(true)
+	var entry: Dictionary = copy.entries.back()
+	var original: String = entry.locators.en.path
+	entry.locators.en.path = "res://detached.dtl"
+	assert_eq(A.scene_timeline_path(copy, entry.entry_id), "res://detached.dtl")
+	assert_eq(A.scene_timeline_path(manifest, entry.entry_id), original)
+	assert_eq(A.scene_timeline_path(manifest, ""), "")
+	assert_false(A.validate_line_id(copy, line.owning_entry_id, line.line_id).ok)
+
 func test_structural_internal_label_acceptance_requires_actual_dtl_owner() -> void:
 	var bad := _bundle()
 	if bad.is_empty(): return

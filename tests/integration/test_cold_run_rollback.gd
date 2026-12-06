@@ -92,6 +92,12 @@ func test_nested_registration_scope_restores_matching_derived_tables() -> void:
 	if not restored.ok: return
 	assert_eq(restored.value, original.value, "nested fixture restores all outer registration tables")
 	assert_eq(restored.bundle, original.bundle)
+	var entry: Dictionary = original.bundle.entry_manifest.entries.back()
+	assert_eq(manifest.scene_timeline_path(restored.bundle.entry_manifest, entry.entry_id), entry.locators.en.path)
+	var line: Dictionary = original.bundle.ids_registry.lines.back()
+	var resolved := manifest.validate_line_id(restored.bundle.entry_manifest, line.owning_entry_id, line.line_id)
+	assert_true(resolved.ok, str(resolved))
+	if resolved.ok: assert_same(resolved.value, line)
 	assert_eq(restored.value.fingerprint, manifest.scene_registration_fingerprint())
 
 func before_each() -> void:
