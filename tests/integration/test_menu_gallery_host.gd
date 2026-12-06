@@ -179,6 +179,26 @@ func _open_settings() -> Control:
 	return app.settings_content if app != null else null
 
 
+func test_gallery_focus_prepares_only_discovered_art_without_opening_the_gallery() -> void:
+	var discovered: Array[String] = ["picture2"]
+	assert_true(_profile.record_displayed_artwork(discovered).ok)
+	var art := preload("res://scripts/data/ArtManifest.gd")
+	var loader := get_node("/root/StartupLoader")
+	var unlocked: Array[String] = [art.get_asset_path("picture2")]
+	var locked: Array[String] = [art.get_asset_path("picture3")]
+	var locked_was_ready: bool = loader.resources_ready(locked)
+	var snapshot: Dictionary = _profile.get_profile_snapshot()
+	_menu.get_node("%GalleryButton").grab_focus()
+	var deadline := Time.get_ticks_msec() + 5000
+	while not loader.resources_ready(unlocked) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	assert_true(loader.resources_ready(unlocked))
+	assert_eq(loader.resources_ready(locked), locked_was_ready)
+	assert_null(_menu._gallery_instance)
+	assert_true(_menu.get_node("%GalleryButton").has_focus())
+	assert_eq(_profile.get_profile_snapshot(), snapshot)
+
+
 func test_entire_profile_reset_reopens_fresh_title_destinations() -> void:
 	assert_true(ARCHIVE.ending(_profile, "ending.alone", "menu-gallery:reset").ok)
 	await _menu._on_gallery_pressed()
