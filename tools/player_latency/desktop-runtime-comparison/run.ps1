@@ -50,22 +50,25 @@ foreach ($variant in @('five')) {
     } finally { Pop-Location }
 }
 
-$probe = "$env:RUNNER_TEMP/game-five/tools/testing/Invoke-ExportedGameplay.ps1"
+$source = "$env:RUNNER_TEMP/game-five"
+$probe = "$source/tools/testing/Invoke-ExportedGameplay.ps1"
 $original = [IO.File]::ReadAllText($probe)
-$env:TITLE_TRACE_CODE = "$dir/StartLogTrace.cs"
-$changed = $original.Replace('    $launchStarted = [Diagnostics.Stopwatch]::GetTimestamp()', @'
-    Add-Type -Path $env:TITLE_TRACE_CODE
-    $start.ArgumentList.Add('--verbose')
-    $trace = [StartLogTrace]::Capture($log, "$output/startup.tsv")
-    $launchStarted = [Diagnostics.Stopwatch]::GetTimestamp()
-    [IO.File]::WriteAllText("$output/clock.txt", "$launchStarted $([Diagnostics.Stopwatch]::Frequency)")
-'@).Replace('    if ($Mode -eq ''Load'') { Require ((Hash $slotPath)', '    $trace.GetAwaiter().GetResult()
-    if ($Mode -eq ''Load'') { Require ((Hash $slotPath)')
-[IO.File]::WriteAllText($probe, $changed)
-foreach ($round in 1..6) {
-    foreach ($variant in @('five')) {
-        $trial = "$variant-$round"
-        $source = "$env:RUNNER_TEMP/game-$variant"
+$anchor = '    $slotPath = Join-Path $dataRoot'
+if (-not $original.Contains($anchor)) { throw "Probe anchor missing" }
+$insert = @'
+    if ($env:PLAYER_SHADER_CACHE_SAMPLE) {
+        New-Item -ItemType Directory -Force $dataRoot | Out-Null
+        Copy-Item -Recurse -LiteralPath $env:PLAYER_SHADER_CACHE_SAMPLE -Destination (Join-Path $dataRoot 'shader_cache')
+        if (@(Get-ChildItem $dataRoot).Count -ne 1) { throw "Unexpected existing player files" }
+    }
+'@
+[IO.File]::WriteAllText($probe,$original.Replace($anchor,$insert + [Environment]::NewLine + $anchor))
+$sample = "$env:RUNNER_TEMP/exe-user-seed/appdata/Godot/app_userdata/DWM/shader_cache"
+$trials = @('seed') + @(foreach ($round in 1..6) {
+    if ($round % 2) { "empty-$round"; "reused-$round" } else { "reused-$round"; "empty-$round" }
+})
+foreach ($trial in $trials) {
+        $env:PLAYER_SHADER_CACHE_SAMPLE = if ($trial.StartsWith('reused-')) { $sample } else { $null }
         $export = "$source/.godot/ci/windows-export"
         $receipt = Get-Content "$export/validation.json" -Raw | ConvertFrom-Json
         $out = "$env:RUNNER_TEMP/exe-output-$trial"
@@ -80,15 +83,10 @@ foreach ($round in 1..6) {
         $marks = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^TITLE_CLOCK ' })
         if (-not ($marks -match '^TITLE_CLOCK title_drawn ')) { throw "Missing title draw trace" }
         $marks | ForEach-Object { Write-Output "$trial $_" }
-        $clock = (Get-Content "$out/clock.txt").Split(' ')
-        $events = @(foreach ($line in Get-Content "$out/startup.tsv") {
-            $parts = $line.Split("`t",2)
-            if ($parts[1] -match 'WorkerThreadPool|Godot Engine|D3D12|Direct3D|Vulkan|RenderingDevice|TextServer|SDL:|TITLE_CLOCK init |TITLE_CLOCK title_drawn |Loading resource: res://autoload/StartupLoader') {
-                [ordered]@{ms=([long]$parts[0] - [long]$clock[0])*1000.0/[long]$clock[1]; text=$parts[1]}
-            }
-        })
-        if (-not ($events.text -match '^TITLE_CLOCK title_drawn ')) { throw "Missing title milestone" }
-        Write-Output ("NATIVE_START " + (@{trial=$trial; events=$events} | ConvertTo-Json -Depth 4 -Compress))
         Remove-Item -Recurse -Force -LiteralPath "$out/package"
-    }
+        if ($trial -eq 'seed') {
+            $files = @(Get-ChildItem -File -Recurse -LiteralPath $sample)
+            if ($files.Count -eq 0) { throw "Empty shader cache in seed profile" }
+            Write-Output "CACHE_SEED $($files.Count) $(($files | Measure-Object Length -Sum).Sum)"
+        }
 }
