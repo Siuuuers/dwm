@@ -57,28 +57,30 @@ function Invoke-Trial($variant, $mode, $trial, $userFolder, $extraArguments) {
     if ($LASTEXITCODE) { throw "Executable journey failed for $trial" }
     $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
     if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup) { throw "Incomplete executable journey $trial" }
-    if ($mode -eq 'Load') {
-        $line = @($r.observations | Where-Object stage -eq 'restored-opening')
-        if ($line.Count -ne 1 -or -not $r.restored_checkpoint_matches) { throw "Unverified restore $trial" }
-        $summary = [ordered]@{trial=$trial; title_ms=$r.launch_to_title_observed_ms; login_ms=$r.launch_to_title_action_ms; launch_restored_ms=$line[0].launch_observed_ms; load_restored_ms=$line[0].invoke_to_caption_observed_ms; action=$line[0].preceding_action; line=$r.opening.line_id; slot=$r.source_slot_sha256}
-        Write-Output ("EXE_LOAD " + ($summary | ConvertTo-Json -Compress))
-    }
     Remove-Item -Recurse -Force -LiteralPath "$out/package"
 }
-foreach ($variant in 'master','five') {
-    $probe = "$env:RUNNER_TEMP/game-$variant/tools/testing/Invoke-ExportedGameplay.ps1"
-    $original = [IO.File]::ReadAllText($probe)
-    $anchor = 'stage = $Stage; preceding_action = $lastInvokePurpose'
-    if (-not $original.Contains($anchor)) { throw "Missing external observation timestamp" }
-    [IO.File]::WriteAllText($probe, $original.Replace($anchor, $anchor + '; launch_observed_ms = ($observedAt - $launchStarted) * 1000.0 / [Diagnostics.Stopwatch]::Frequency'))
-    Invoke-Trial $variant Capability "$variant-cap" "$env:RUNNER_TEMP/user-$variant-cap" @()
+$userFolder = "$env:RUNNER_TEMP/master-player-profile"
+Invoke-Trial master Capability master-cap "$env:RUNNER_TEMP/user-master-cap" @()
+Invoke-Trial master Create master-save $userFolder @('-CapabilityReceipt', "$env:RUNNER_TEMP/result-master-cap/result.json")
+$creatorOutput = "$env:RUNNER_TEMP/result-master-save"
+$creator = Get-Content "$creatorOutput/result.json" -Raw | ConvertFrom-Json
+$masterExport = Get-Content "$env:RUNNER_TEMP/game-master/.godot/ci/windows-export/validation.json" -Raw | ConvertFrom-Json
+$fiveExport = Get-Content "$env:RUNNER_TEMP/game-five/.godot/ci/windows-export/validation.json" -Raw | ConvertFrom-Json
+if ($creator.source_commit -cne $master -or $creator.archive_sha256 -cne $masterExport.archive.sha256 -or $creator.pck_sha256 -cne $masterExport.pck_sha256 -or $creator.pck_sha256 -ceq $fiveExport.pck_sha256) {
+    throw 'Wrong creator or reader package for the upgrade check'
 }
-$orders = @('master,five','five,master')
-foreach ($round in 1..6) {
-    foreach ($variant in $orders[($round - 1) % 2].Split(',')) {
-        $trial = "$variant-$round"
-        $userFolder = "$env:RUNNER_TEMP/user-$trial"
-        Invoke-Trial $variant Create "$trial-create" $userFolder @('-CapabilityReceipt', "$env:RUNNER_TEMP/result-$variant-cap/result.json")
-        Invoke-Trial $variant Load "$trial-load" $userFolder @('-CreatorReceipt', "$env:RUNNER_TEMP/result-$trial-create/result.json")
-    }
-}
+# The external same-build probe normally pins creator and reader to one archive.
+# Pin the creator independently for this directed upgrade case.
+$probe = "$env:RUNNER_TEMP/game-five/tools/testing/Invoke-ExportedGameplay.ps1"
+$original = [IO.File]::ReadAllText($probe)
+$anchor = '$r.archive_sha256 -ceq $result.archive_sha256 -and $r.source_commit -ceq $result.source_commit'
+if (-not $original.Contains($anchor)) { throw 'Could not locate creator package pin' }
+$expected = '$r.archive_sha256 -ceq $env:UPGRADE_CREATOR_ARCHIVE -and $r.source_commit -ceq $env:UPGRADE_CREATOR_COMMIT'
+[IO.File]::WriteAllText($probe, $original.Replace($anchor,$expected))
+$env:UPGRADE_CREATOR_ARCHIVE = $masterExport.archive.sha256
+$env:UPGRADE_CREATOR_COMMIT = $master
+Invoke-Trial five Load upgraded-save $userFolder @('-CreatorReceipt', "$creatorOutput/result.json")
+$reader = Get-Content "$env:RUNNER_TEMP/result-upgraded-save/result.json" -Raw | ConvertFrom-Json
+if (-not $reader.restored_checkpoint_matches -or $reader.pck_sha256 -cne $fiveExport.pck_sha256) { throw 'Missing verified upgraded checkpoint' }
+$proof = [ordered]@{creator=$creator.source_commit; reader=$reader.source_commit; old_pack=$creator.pck_sha256; new_pack=$reader.pck_sha256; slot_sha256=$creator.source_slot_sha256; profile_sha256=$creator.source_profile_sha256; line=$reader.opening.line_id; restored=$reader.restored_checkpoint_matches; clean_exit=$reader.clean_player_exit}
+Write-Output ("EXE_UPGRADE " + ($proof | ConvertTo-Json -Compress))
