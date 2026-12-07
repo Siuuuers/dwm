@@ -100,6 +100,9 @@ func run() -> void:
 	for path: String in boot.BACKGROUND_RESOURCES:
 		warm[path.get_file()] = loader.resources_ready([path])
 	print("WARM ", JSON.stringify(warm))
+	var setting = root.get_node("ProfileManager").set_preference(&"preferences.accessibility.text_size", 100)
+	if not setting.ok: quit(29);return
+	for frame in 5: await process_frame
 	await timed_click(caret, "open")
 	var desktop = host.get_computer_mount().get_node_or_null("SceneComputerDesktop")
 	if not host.is_computer_open() or not is_instance_valid(desktop) or not desktop.contacts_button.is_visible_in_tree():
@@ -125,6 +128,7 @@ func run() -> void:
 			var shop = desktop._cached_app_windows[app_id]
 			for frame in 5: await process_frame
 			await RenderingServer.frame_post_draw
+			print("SHOP_FONTS ", JSON.stringify([shop._locale, shop._percent, shop._font_style, shop.theme.default_font.fallbacks.size()]))
 			var area := Rect2i(shop._description_label.get_global_rect())
 			var ctx := HashingContext.new()
 			ctx.start(HashingContext.HASH_SHA256)
