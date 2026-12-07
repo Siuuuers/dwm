@@ -148,6 +148,19 @@ func run() -> void:
 			quit(7)
 			return
 		print("APP ", JSON.stringify([app_id,desktop.title_label.text,desktop.home_button.accessibility_name, str(root.gui_get_focus_owner().name) if root.gui_get_focus_owner() else ""]))
+		if app_id == &"minesweeper":
+			var grid := root.gui_get_focus_owner() as Control
+			if not is_instance_valid(grid) or grid.name != &"Grid" or not grid.is_visible_in_tree():
+				quit(32)
+				return
+			var area := Rect2i(grid.get_global_rect()).intersection(Rect2i(root.get_visible_rect()))
+			if not area.has_area():
+				quit(33)
+				return
+			var board_digest := HashingContext.new()
+			board_digest.start(HashingContext.HASH_SHA256)
+			board_digest.update(root.get_texture().get_image().get_region(area).get_data())
+			print("BOARD_CHECK ", JSON.stringify([str(area), board_digest.finish().hex_encode(), grid.accessibility_name]))
 		if app_id == &"shop":
 			var shop = desktop._cached_app_windows[app_id]
 			for frame in 5: await process_frame
