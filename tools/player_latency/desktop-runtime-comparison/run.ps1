@@ -50,24 +50,34 @@ foreach ($variant in @('five')) {
     } finally { Pop-Location }
 }
 
+$source = "$env:RUNNER_TEMP/game-five"
+$export = "$source/.godot/ci/windows-export"
+$receipt = Get-Content "$export/validation.json" -Raw | ConvertFrom-Json
+$archive = "$export/$($receipt.archive.file)"
+if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine $receipt.archive.sha256) { throw "Export archive checksum mismatch" }
+$package = "$env:RUNNER_TEMP/engine-trace-package"
+Expand-Archive -LiteralPath $archive -DestinationPath $package
+$pack = "$package/DWM.pck"
 foreach ($round in 1..6) {
-    foreach ($variant in @('five')) {
+    $order = if ($round % 2) { 'project','compatibility' } else { 'compatibility','project' }
+    foreach ($variant in $order) {
         $trial = "$variant-$round"
-        $source = "$env:RUNNER_TEMP/game-$variant"
-        $export = "$source/.godot/ci/windows-export"
-        $receipt = Get-Content "$export/validation.json" -Raw | ConvertFrom-Json
-        $out = "$env:RUNNER_TEMP/exe-output-$trial"
-        Write-Output "START_EXE_TRIAL $trial"
-        & pwsh -NoProfile -File "$source/tools/testing/Invoke-ExportedGameplay.ps1" -Mode Capability -ArchivePath "$export/$($receipt.archive.file)" -ExpectedArchiveSha256 $receipt.archive.sha256 -ExpectedCommit $receipt.commit -UserRoot "$env:RUNNER_TEMP/exe-user-$trial" -OutputPath $out -EarlyTitleAction -Accessibility Always -Renderer ProjectDefault -Audio Dummy
-        if ($LASTEXITCODE) { throw "Executable journey failed for $trial" }
-        $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
-        $caption = @($r.observations | Where-Object stage -eq 'new-game')
-        if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup -or $caption.Count -ne 1) { throw "Incomplete executable journey $trial" }
-        $summary = [ordered]@{trial=$trial; commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
-        Write-Output ("EXE_TRIAL " + ($summary | ConvertTo-Json -Compress))
-        $marks = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^TITLE_CLOCK ' })
-        if (-not ($marks -match '^TITLE_CLOCK title_drawn ')) { throw "Missing title draw trace" }
-        $marks | ForEach-Object { Write-Output "$trial $_" }
-        Remove-Item -Recurse -Force -LiteralPath "$out/package"
+        $env:APPDATA = "$env:RUNNER_TEMP/$trial/roaming"
+        $env:LOCALAPPDATA = "$env:RUNNER_TEMP/$trial/local"
+        New-Item -ItemType Directory -Force $env:APPDATA,$env:LOCALAPPDATA | Out-Null
+        $timing = "$env:RUNNER_TEMP/$trial/timing.json"
+        $options = @()
+        if ($variant -eq 'compatibility') { $options = @('--rendering-method','gl_compatibility') }
+        Push-Location $package
+        try {
+            $output = & $env:GODOT_CONSOLE_PATH --path "$package" --main-pack "$pack" --windowed --resolution 1280x720 --accessibility always --audio-driver Dummy @options --benchmark-file "$timing" --quit-after 90 2>&1
+            if ($LASTEXITCODE -or -not (Test-Path $timing)) { throw "Engine trace failed: $output" }
+        } finally { Pop-Location }
+        $init = @($output | Select-String '^TITLE_CLOCK init (\d+)$')
+        $draw = @($output | Select-String '^TITLE_CLOCK title_drawn (\d+)$')
+        if ($init.Count -ne 1 -or $draw.Count -ne 1 -or @($output | Select-String 'SCRIPT ERROR:|^ERROR:').Count) { throw "Invalid title trace: $output" }
+        $engine = @($output | Select-String 'Vulkan |OpenGL |Direct3D |D3D12 ' | ForEach-Object { $_.Line })
+        $result = [ordered]@{trial=$trial; engine=$engine; init_us=$init[0].Matches[0].Groups[1].Value; title_us=$draw[0].Matches[0].Groups[1].Value; seconds=(Get-Content $timing -Raw | ConvertFrom-Json)}
+        Write-Output ("ENGINE_TRACE " + ($result | ConvertTo-Json -Depth 5 -Compress))
     }
 }
