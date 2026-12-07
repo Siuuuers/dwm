@@ -1,0 +1,46 @@
+diff --git a/scripts/ui/ShopApp.gd b/scripts/ui/ShopApp.gd
+index f856812..2b85f7a 100644
+--- a/scripts/ui/ShopApp.gd
++++ b/scripts/ui/ShopApp.gd
+@@ -450,5 +450,5 @@ func _ready() -> void:
+ func _apply_colours() -> void:
+ 	_initial_theme_pending = false
+-	theme = SHOP_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation)
++	theme = SHOP_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation, _records)
+ 	for card: Button in cards.values():
+ 		card._apply_palette_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
+diff --git a/scripts/ui/shop/ShopTheme.gd b/scripts/ui/shop/ShopTheme.gd
+index 13bf3df..59d54cd 100644
+--- a/scripts/ui/shop/ShopTheme.gd
++++ b/scripts/ui/shop/ShopTheme.gd
+@@ -57,5 +57,5 @@ static func _build_context(locale: String, percent: int, palette: StringName, da
+ 		return null
+ 	var result := Theme.new()
+-	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style)
++	result.default_font = _catalog_font(locale, percent, font_style, catalog)
+ 	if result.default_font == null: return null
+ 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 20, font_style)
+@@ -69,2 +69,23 @@ static func _build_context(locale: String, percent: int, palette: StringName, da
+ 	result.set_color("font_disabled_color", "Button", roles.primary_dark_copy)
+ 	return result
++
++static func _catalog_font(locale: String, percent: int, font_style: String, catalog: Variant) -> Font:
++	if locale == "en" and catalog is Array:
++		var primary := TYPOGRAPHY.font(locale, percent, font_style)
++		if primary != null and _covers_english_catalog(primary, catalog):
++			var variation := FontVariation.new()
++			variation.base_font = primary
++			return variation
++	return TYPOGRAPHY.multilingual_font(locale, percent, font_style)
++
++
++static func _covers_english_catalog(primary: Font, catalog: Array) -> bool:
++	for record: Dictionary in catalog:
++		for field: String in ["name", "description"]:
++			var text: String = record.get(field, "")
++			if text.to_utf8_buffer().size() != text.length(): return false
++	for text: String in ShopCopy._TEXT.en.values():
++		if text.to_utf8_buffer().size() != text.length(): return false
++	for codepoint in range(32, 127):
++		if not primary.has_char(codepoint): return false
++	return primary.has_char("−".unicode_at(0)) and primary.has_char("×".unicode_at(0))

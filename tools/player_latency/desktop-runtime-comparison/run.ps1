@@ -9,7 +9,8 @@ Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $base = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
 $group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
 $contacts = '39fc144bcd7669de8dc2e310cdfc52f5c652ff37'
-foreach ($revision in $base,$group,$contacts) {
+$shop = '6af2cd48a272d0b912049c7ad0f961dc12b0dfb4'
+foreach ($revision in $base,$group,$contacts,$shop) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
@@ -24,10 +25,12 @@ foreach ($variant in 'base','group','combined') {
     if ($variant -ne 'base') {
         git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
         if ($LASTEXITCODE) { throw "Could not prepare the Contacts changes from PR 694" }
+        git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd tests/scene/test_shop_plate.gd
+        if ($LASTEXITCODE) { throw "Could not prepare Shop changes from PR 685" }
     }
     if ($variant -eq 'combined') {
-        git -C $source apply --ignore-space-change "$dir/shop-fonts.patch"
-        if ($LASTEXITCODE) { throw "Cannot prepare concurrent Shop font loads" }
+        git -C $source apply --ignore-space-change "$dir/shop-coverage.patch"
+        if ($LASTEXITCODE) { throw "Cannot prepare Shop catalog font selection" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
