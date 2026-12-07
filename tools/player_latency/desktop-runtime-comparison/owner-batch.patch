@@ -1,0 +1,22 @@
+diff --git a/autoload/StartupLoader.gd b/autoload/StartupLoader.gd
+index 5cb9028..771c125 100644
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -116,9 +116,14 @@ func _process(_delta: float) -> void:
+ 					{"ok": false, "code": &"runtime_load_failed"})
+ 			elif resources_ready(_runtime_paths):
+ 				if _runtime_install_index < RUNTIME.size():
+-					var owner: String = RUNTIME[_runtime_install_index]
+-					_attach(owner, load(_owner_path(owner)))
+-					_runtime_install_index += 1
++					var started := Time.get_ticks_usec()
++					while _runtime_install_index < RUNTIME.size():
++						var owner: String = RUNTIME[_runtime_install_index]
++						_attach(owner, load(_owner_path(owner)))
++						_runtime_install_index += 1
++						if _runtime_install_index == RUNTIME.size() or RUNTIME[_runtime_install_index] == "Dialogic":
++							break
++						if Time.get_ticks_usec() - started >= 2000: break
+ 				else:
+ 					var prepared: Dictionary = _bootstrap.prepare_runtime()
+ 					_phase = &"wiring" if prepared.get("ok", false) else &"idle"
