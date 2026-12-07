@@ -6,17 +6,17 @@ $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
-$mine = '9918c017304fb7726d2a3db877d1e50331bd5fc9'
+$writer = 'd7c73e525816fe88c754a9f9d3d0b32e6bd11ef5'
 $style = '670a6e8ac5f89994e857d5e8f44c2f5a8995214d'
 $group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
 $contacts = '39fc144bcd7669de8dc2e310cdfc52f5c652ff37'
 $shop = '9d2c6d490313a3d8ccc9d35bfa71346c60cbe1a6'
 $rail = '6ca2ce8f7ef68eab255eda325e00cd7496f7703c'
-foreach ($revision in $mine,$style,$group,$contacts,$shop,$rail) {
+foreach ($revision in $writer,$style,$group,$contacts,$shop,$rail) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in 'five','theme') {
+foreach ($variant in 'five','writer') {
     $revision = $group
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
@@ -32,9 +32,9 @@ foreach ($variant in 'five','theme') {
     if ($LASTEXITCODE) { throw "Cannot prepare caption rail" }
     git -C $source restore --source=$style --staged --worktree -- dialogic/styles/witnessed_caption_style.tres
     if ($LASTEXITCODE) { throw "Cannot prepare witnessed base scene from PR 747" }
-    if ($variant -eq 'theme') {
-        git -C $source restore --source=$mine --staged --worktree -- scripts/ui/minesweeper/MinesweeperTheme.gd
-        if ($LASTEXITCODE) { throw "Could not prepare PR 723 theme implementation" }
+    if ($variant -eq 'writer') {
+        git -C $source restore --source=$writer --staged --worktree -- scripts/validation/CanonicalJsonWriter.gd
+        if ($LASTEXITCODE) { throw "Could not prepare PR 734 canonical writer" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -49,7 +49,7 @@ foreach ($variant in 'five','theme') {
     New-Item -ItemType Directory -Force $audioDir | Out-Null
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
-$orders = @('five,theme','theme,five')
+$orders = @('five,writer','writer,five')
 $trials = foreach ($round in 1..12) {
     $order = $orders[($round - 1) % $orders.Length]
     foreach ($variant in $order.Split(',')) { "$variant-$round" }
