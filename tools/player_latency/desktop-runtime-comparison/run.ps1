@@ -12,11 +12,12 @@ $group = 'b061707e287192215687035371e733f9cc51b1d0'
 $contacts = '39fc144bcd7669de8dc2e310cdfc52f5c652ff37'
 $shop = '9d2c6d490313a3d8ccc9d35bfa71346c60cbe1a6'
 $rail = '6ca2ce8f7ef68eab255eda325e00cd7496f7703c'
-foreach ($revision in $master,$style,$group,$contacts,$shop,$rail) {
+$writer = 'd7c73e525816fe88c754a9f9d3d0b32e6bd11ef5'
+foreach ($revision in $writer,$master,$style,$group,$contacts,$shop,$rail) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in 'four','five') {
+foreach ($variant in 'five','six') {
     $revision = $group
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
@@ -25,14 +26,16 @@ foreach ($variant in 'four','five') {
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
     git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
-        if ($LASTEXITCODE) { throw "Could not prepare Contacts changes" }
-        git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd scripts/ui/shop/ShopTheme.gd tests/scene/test_shop_plate.gd
-        if ($LASTEXITCODE) { throw "Could not prepare Shop changes" }
-        git -C $source restore --source=$rail --staged --worktree -- scripts/ui/witnessed/WitnessedTransportRail.gd
-        if ($LASTEXITCODE) { throw "Cannot prepare caption rail" }
-    if ($variant -eq 'five') {
-        git -C $source restore --source=$style --staged --worktree -- dialogic/styles/witnessed_caption_style.tres
-        if ($LASTEXITCODE) { throw "Cannot prepare witnessed base scene from PR 747" }
+    if ($LASTEXITCODE) { throw "Could not prepare Contacts changes" }
+    git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd scripts/ui/shop/ShopTheme.gd tests/scene/test_shop_plate.gd
+    if ($LASTEXITCODE) { throw "Could not prepare Shop changes" }
+    git -C $source restore --source=$rail --staged --worktree -- scripts/ui/witnessed/WitnessedTransportRail.gd
+    if ($LASTEXITCODE) { throw "Cannot prepare caption rail" }
+    git -C $source restore --source=$style --staged --worktree -- dialogic/styles/witnessed_caption_style.tres
+    if ($LASTEXITCODE) { throw "Cannot prepare witnessed base scene from PR 747" }
+    if ($variant -eq 'six') {
+        git -C $source restore --source=$writer --staged --worktree -- scripts/validation/CanonicalJsonWriter.gd
+        if ($LASTEXITCODE) { throw "Could not prepare the save writer" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -56,7 +59,7 @@ foreach ($variant in 'four','five') {
 foreach ($renderer in 'project') {
     $rounds = 12
     $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
-    $orders = @('four,five','five,four')
+    $orders = @('five,six','six,five')
     $trials = foreach ($round in 1..$rounds) {
         $order = $orders[($round - 1) % $orders.Length]
         foreach ($variant in $order.Split(',')) { "$variant-$round" }

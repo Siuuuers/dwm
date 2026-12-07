@@ -183,6 +183,7 @@ func run() -> void:
 	await timed_click(app.drawer_buttons["slot:1"], "select_save_slot")
 	var started := Time.get_ticks_usec()
 	click(app.action_buttons["save"])
+	var save_dispatch_us := Time.get_ticks_usec() - started
 	await RenderingServer.frame_post_draw
 	if is_instance_valid(app.confirmation):
 		click(app.confirmation.confirm_button)
@@ -194,6 +195,7 @@ func run() -> void:
 		return
 	var save_hash := FileAccess.get_sha256(slot)
 	record_wait("write_manual", started)
+	print("SAVE_DISPATCH_US ", save_dispatch_us)
 	await timed_click(sheet.surface._sheet_back, "return_to_caption")
 	if paused:
 		quit(13)
