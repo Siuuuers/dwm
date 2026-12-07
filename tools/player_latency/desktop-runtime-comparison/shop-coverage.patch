@@ -10,10 +10,16 @@ index f856812..2b85f7a 100644
  	for card: Button in cards.values():
  		card._apply_palette_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
 diff --git a/scripts/ui/shop/ShopTheme.gd b/scripts/ui/shop/ShopTheme.gd
-index 13bf3df..59d54cd 100644
+index 13bf3df..87f17fe 100644
 --- a/scripts/ui/shop/ShopTheme.gd
 +++ b/scripts/ui/shop/ShopTheme.gd
-@@ -57,5 +57,5 @@ static func _build_context(locale: String, percent: int, palette: StringName, da
+@@ -52,10 +52,10 @@ static func build_scene(locale: String, percent: int, palette: StringName, high_
+ 	return _build_context(locale, percent, palette, null, high_contrast, colour_preset, font_style, true)
+ 
+-static func _build_context(locale: String, percent: int, palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false) -> Theme:
++static func _build_context(locale: String, percent: int, palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false, catalog: Variant = null) -> Theme:
+ 	var roles: Dictionary = _resolve_context(palette, day, high_contrast, colour_preset, scene)
+ 	if roles.is_empty():
  		return null
  	var result := Theme.new()
 -	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style)
