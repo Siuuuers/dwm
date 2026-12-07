@@ -17,8 +17,8 @@ foreach ($variant in 'group','combined') {
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
     if ($variant -eq 'combined') {
-        git -C $source apply --ignore-space-change "$dir/owner-batch.patch"
-        if ($LASTEXITCODE) { throw "Cannot prepare runtime owner initialization" }
+        git -C $source apply --ignore-space-change "$dir/runtime-worker.patch"
+        if ($LASTEXITCODE) { throw "Cannot prepare single worker comparison" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }

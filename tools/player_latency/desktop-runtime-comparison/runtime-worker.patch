@@ -1,0 +1,11 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -93,7 +93,7 @@
+ 			_loaded[_active] = load(_active)
+ 			_active = ""
+ 			continue
+-		if ResourceLoader.load_threaded_request(_active, "", _active == RUNTIME_SCRIPTS) != OK:
++		if ResourceLoader.load_threaded_request(_active) != OK:
+ 			_failed.append(_active)
+ 			_active = ""
+ 	match _phase:
