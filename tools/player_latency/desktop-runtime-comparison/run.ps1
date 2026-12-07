@@ -58,6 +58,9 @@ if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine $receipt.archive.sha256)
 $package = "$env:RUNNER_TEMP/engine-trace-package"
 Expand-Archive -LiteralPath $archive -DestinationPath $package
 $pack = "$package/DWM.pck"
+$audioDir = "$package/addons/gd_libvgm/bin/windows"
+New-Item -ItemType Directory -Force $audioDir | Out-Null
+Copy-Item "$package/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 foreach ($round in 1..6) {
     $order = if ($round % 2) { 'project','compatibility' } else { 'compatibility','project' }
     foreach ($variant in $order) {
@@ -70,12 +73,12 @@ foreach ($round in 1..6) {
         if ($variant -eq 'compatibility') { $options = @('--rendering-method','gl_compatibility') }
         Push-Location $package
         try {
-            $output = & $env:GODOT_CONSOLE_PATH --path "$package" --main-pack "$pack" --windowed --resolution 1280x720 --accessibility always --audio-driver Dummy @options --benchmark-file "$timing" --quit-after 90 2>&1
+            $output = & $env:GODOT_CONSOLE_PATH --path "$package" --main-pack "$pack" --windowed --resolution 1280x720 --accessibility always --audio-driver Dummy @options --benchmark-file "$timing" -s "$env:RUNNER_TEMP/desktop-driver.gd" 2>&1
             if ($LASTEXITCODE -or -not (Test-Path $timing)) { throw "Engine trace failed: $output" }
         } finally { Pop-Location }
         $init = @($output | Select-String '^TITLE_CLOCK init (\d+)$')
         $draw = @($output | Select-String '^TITLE_CLOCK title_drawn (\d+)$')
-        if ($init.Count -ne 1 -or $draw.Count -ne 1 -or @($output | Select-String 'SCRIPT ERROR:|^ERROR:').Count) { throw "Invalid title trace: $output" }
+        if (-not ($output -match '^WORKLOAD_US [0-9]+$') -or $init.Count -ne 1 -or $draw.Count -ne 1 -or @($output | Select-String 'SCRIPT ERROR:|^ERROR:').Count) { throw "Invalid title trace: $output" }
         $engine = @($output | Select-String 'Vulkan |OpenGL |Direct3D |D3D12 ' | ForEach-Object { $_.Line })
         $result = [ordered]@{trial=$trial; engine=$engine; init_us=$init[0].Matches[0].Groups[1].Value; title_us=$draw[0].Matches[0].Groups[1].Value; seconds=(Get-Content $timing -Raw | ConvertFrom-Json)}
         Write-Output ("ENGINE_TRACE " + ($result | ConvertTo-Json -Depth 5 -Compress))
