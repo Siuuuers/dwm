@@ -6,16 +6,17 @@ $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
-$history = '187e4aeee1467084b8687540b6a26ee6a2ef2e5b'
+$base = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
 $group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
 $contacts = '39fc144bcd7669de8dc2e310cdfc52f5c652ff37'
 $shop = '9d2c6d490313a3d8ccc9d35bfa71346c60cbe1a6'
-foreach ($revision in $history,$group,$contacts,$shop) {
+$rail = '6ca2ce8f7ef68eab255eda325e00cd7496f7703c'
+foreach ($revision in $base,$group,$contacts,$shop,$rail) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in 'group','history') {
-    $revision = $group
+foreach ($variant in 'base','group','combined') {
+    $revision = if ($variant -eq 'base') { $base } else { $group }
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
@@ -28,9 +29,9 @@ foreach ($variant in 'group','history') {
         git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd scripts/ui/shop/ShopTheme.gd tests/scene/test_shop_plate.gd
         if ($LASTEXITCODE) { throw "Could not prepare Shop changes from PR 685" }
     }
-    if ($variant -eq 'history') {
-        git -C $source restore --source=$history --staged --worktree -- scripts/profile/CaptionWitnessLedger.gd
-        if ($LASTEXITCODE) { throw "Cannot prepare caption history optimization" }
+    if ($variant -eq 'combined') {
+        git -C $source restore --source=$rail --staged --worktree -- scripts/ui/witnessed/WitnessedTransportRail.gd
+        if ($LASTEXITCODE) { throw "Cannot prepare caption rail from PR 679" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -45,7 +46,14 @@ foreach ($variant in 'group','history') {
     New-Item -ItemType Directory -Force $audioDir | Out-Null
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
-$orders = @('group,history','history,group')
+$orders = @(
+    'base,group,combined',
+    'base,combined,group',
+    'group,base,combined',
+    'group,combined,base',
+    'combined,base,group',
+    'combined,group,base'
+)
 $trials = foreach ($round in 1..12) {
     $order = $orders[($round - 1) % $orders.Length]
     foreach ($variant in $order.Split(',')) { "$variant-$round" }
@@ -56,9 +64,6 @@ foreach ($trial in $trials) {
     $env:APPDATA = "$env:RUNNER_TEMP/$trial/roaming"
     $env:LOCALAPPDATA = "$env:RUNNER_TEMP/$trial/local"
     New-Item -ItemType Directory -Force $env:APPDATA,$env:LOCALAPPDATA | Out-Null
-    $userDir = Join-Path $env:APPDATA 'Godot/app_userdata/DWM'
-    New-Item -ItemType Directory -Force $userDir | Out-Null
-    Copy-Item "$dir/profile-1000.json" "$userDir/profile.json"
     Write-Output "START_TRIAL $trial"
     & $env:GODOT_CONSOLE_PATH --rendering-method gl_compatibility --audio-driver Dummy --path "$pack/audit" --main-pack "$pack/DWM.pck" -s "$env:RUNNER_TEMP/desktop-driver.gd" | Tee-Object -FilePath "$env:RUNNER_TEMP/$trial/log.txt"
     if ($LASTEXITCODE) { throw "Failed $trial" }
