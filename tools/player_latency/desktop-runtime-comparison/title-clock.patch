@@ -1,0 +1,76 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -16,6 +16,7 @@
+ var _phase := &"idle"
+ 
+ func _init() -> void:
++	print("TITLE_CLOCK ", "init", " ", Time.get_ticks_usec())
+ 	# Autoload construction precedes test scripts' deferred setup.
+ 	_install.call_deferred()
+ 
+@@ -28,13 +29,16 @@
+ 	get_tree().root.add_child(instance)
+ 
+ func _install() -> void:
++	print("TITLE_CLOCK ", "install", " ", Time.get_ticks_usec())
+ 	_bootstrap = load("res://autoload/ApplicationBootstrap.gd").new()
++	print("TITLE_CLOCK ", "bootstrap_loaded", " ", Time.get_ticks_usec())
+ 	_bootstrap.name = "ApplicationBootstrap"
+ 	var mode: StringName = _bootstrap._requested_mode_from_debug_args()
+ 	var staged: bool = mode == &"final"
+ 	_bootstrap.staged_startup = staged
+ 	for owner: String in CORE:
+ 		_attach(owner, load(_owner_path(owner)))
++		print("TITLE_CLOCK ", owner, " ", Time.get_ticks_usec())
+ 	if not staged:
+ 		for owner: String in RUNTIME:
+ 			_attach(owner, load(_owner_path(owner)))
+@@ -46,6 +50,7 @@
+ 		return
+ 	_runtime_paths.append(RUNTIME_SCRIPTS)
+ 	queue_resources([TITLE])
++	print("TITLE_CLOCK ", "title_queued", " ", Time.get_ticks_usec())
+ 	_phase = &"title"
+ 
+ func queue_resources(paths: Array, priority: bool = false) -> void:
+--- a/autoload/ApplicationBootstrap.gd
++++ b/autoload/ApplicationBootstrap.gd
+@@ -246,6 +246,7 @@
+ 	_startup_mode = MODE_FINAL
+ 	for stage_id: StringName in STAGE_ORDER.slice(0, _runtime_stage_index):
+ 		var result := _run_stage(stage_id, MODE_FINAL)
++		print("TITLE_CLOCK ", stage_id, " ", Time.get_ticks_usec())
+ 		if not result.get("ok", false): return _record_startup_stage_failure(stage_id, result)
+ 		_completed_stages = _completed_stages + [stage_id]
+ 	title_ready = true
+--- a/scripts/ui/MenuScene.gd
++++ b/scripts/ui/MenuScene.gd
+@@ -87,10 +87,13 @@
+ var _localization: Node
+ 
+ func _ready() -> void:
++	print("TITLE_CLOCK ", "menu_enter", " ", Time.get_ticks_usec())
+ 	if _profile == null: _profile = get_node_or_null("/root/ProfileManager")
+ 	if _localization == null: _localization = get_node_or_null("/root/LocalizationManager")
+ 	_mount_title_art()
++	print("TITLE_CLOCK ", "art_mounted", " ", Time.get_ticks_usec())
+ 	_build_login_shell()
++	print("TITLE_CLOCK ", "shell_built", " ", Time.get_ticks_usec())
+ 	for button in _ledger_buttons():
+ 		button.gui_input.connect(_ledger_input.bind(button))
+ 	_new_acc_button.call_deferred("grab_focus")
+@@ -102,12 +105,14 @@
+ 	_start_title_music.call_deferred()
+ 	var frame := get_tree().process_frame if DisplayServer.get_name() == "headless" else RenderingServer.frame_post_draw
+ 	frame.connect(_start_title_resource_loading, CONNECT_ONE_SHOT)
++	print("TITLE_CLOCK ", "menu_ready", " ", Time.get_ticks_usec())
+ 
+ func _start_title_music() -> void:
+ 	if _title_source_alive() and get_tree().current_scene == self:
+ 		get_node("/root/AudioManager").play_title_music()
+ 
+ func _start_title_resource_loading() -> void:
++	print("TITLE_CLOCK ", "title_drawn", " ", Time.get_ticks_usec())
+ 	if not _title_source_alive(): return
+ 	var loader := get_node("/root/StartupLoader")
+ 	for paths: Array in TITLE_DESTINATIONS.values():
