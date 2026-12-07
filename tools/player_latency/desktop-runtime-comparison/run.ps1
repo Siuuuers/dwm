@@ -14,7 +14,7 @@ foreach ($revision in $base,$group,$contacts,$shop) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in 'base','group','combined') {
+foreach ($variant in 'group','deferred') {
     $revision = if ($variant -eq 'base') { $base } else { $group }
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
@@ -28,9 +28,9 @@ foreach ($variant in 'base','group','combined') {
         git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd scripts/ui/shop/ShopTheme.gd tests/scene/test_shop_plate.gd
         if ($LASTEXITCODE) { throw "Could not prepare Shop changes from PR 685" }
     }
-    if ($variant -eq 'combined') {
-        git -C $source apply --ignore-space-change "$dir/owner-batch.patch"
-        if ($LASTEXITCODE) { throw "Cannot prepare runtime owner scheduling" }
+    if ($variant -eq 'deferred') {
+        git -C $source apply --ignore-space-change "$dir/defer-pause-scenes.patch"
+        if ($LASTEXITCODE) { throw "Cannot prepare deferred pause scenes" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -45,14 +45,7 @@ foreach ($variant in 'base','group','combined') {
     New-Item -ItemType Directory -Force $audioDir | Out-Null
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
-$orders = @(
-    'base,group,combined',
-    'base,combined,group',
-    'group,base,combined',
-    'group,combined,base',
-    'combined,base,group',
-    'combined,group,base'
-)
+$orders = @('group,deferred','deferred,group')
 $trials = foreach ($round in 1..12) {
     $order = $orders[($round - 1) % $orders.Length]
     foreach ($variant in $order.Split(',')) { "$variant-$round" }
