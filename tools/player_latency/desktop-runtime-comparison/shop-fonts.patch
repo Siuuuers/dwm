@@ -1,0 +1,35 @@
+--- a/scripts/ui/UiTypography.gd
++++ b/scripts/ui/UiTypography.gd
+@@ -59,11 +59,20 @@
+ 	return _loaded[path] as Font
+ 
+ 
+-static func multilingual_font(locale: String, percent: int, font_style: String) -> FontVariation:
++static func multilingual_font(locale: String, percent: int, font_style: String, parallel_fallbacks: bool = false) -> FontVariation:
+ 	var primary: Font = font(locale, percent, font_style)
+ 	if primary == null: return null
+ 	var variation := FontVariation.new()
+ 	variation.base_font = primary
++	var requested: Array[String] = []
++	if parallel_fallbacks:
++		var paths: Dictionary = _PIXEL_FONTS[percent] if font_style == "pixel" else _READABLE_FONTS
++		for path: String in paths.values():
++			if not _loaded.has(path) and not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_request(path) == OK:
++				requested.append(path)
++	var retained: Array[Resource] = []
++	for path: String in requested:
++		retained.append(ResourceLoader.load_threaded_get(path))
+ 	var fallbacks: Array[Font] = []
+ 	for companion_locale: String in ["en", "zh-CN", "zh-HK", "ja", "ko"]:
+ 		var companion := font(companion_locale, percent, font_style)
+--- a/scripts/ui/shop/ShopTheme.gd
++++ b/scripts/ui/shop/ShopTheme.gd
+@@ -56,7 +56,7 @@
+ 	if roles.is_empty():
+ 		return null
+ 	var result := Theme.new()
+-	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style)
++	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style, true)
+ 	if result.default_font == null: return null
+ 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 20, font_style)
+ 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:

@@ -21,9 +21,13 @@ foreach ($variant in 'base','group','combined') {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'combined') {
+    if ($variant -ne 'base') {
         git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
         if ($LASTEXITCODE) { throw "Could not prepare the Contacts changes from PR 694" }
+    }
+    if ($variant -eq 'combined') {
+        git -C $source apply --ignore-space-change "$dir/shop-fonts.patch"
+        if ($LASTEXITCODE) { throw "Cannot prepare concurrent Shop font loads" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
