@@ -47,22 +47,38 @@ foreach ($variant in 'master','five') {
         if ($LASTEXITCODE) { throw "Export validation failed for $variant" }
     } finally { Pop-Location }
 }
+function Invoke-Trial($variant, $mode, $trial, $userFolder, $extraArguments) {
+    $source = "$env:RUNNER_TEMP/game-$variant"
+    $export = "$source/.godot/ci/windows-export"
+    $receipt = Get-Content "$export/validation.json" -Raw | ConvertFrom-Json
+    $out = "$env:RUNNER_TEMP/result-$trial"
+    Write-Output "START_EXE_TRIAL $trial"
+    & pwsh -NoProfile -File "$source/tools/testing/Invoke-ExportedGameplay.ps1" -Mode $mode -ArchivePath "$export/$($receipt.archive.file)" -ExpectedArchiveSha256 $receipt.archive.sha256 -ExpectedCommit $receipt.commit -UserRoot $userFolder -OutputPath $out -EarlyTitleAction -Accessibility Always -Renderer ProjectDefault -Audio Dummy @extraArguments
+    if ($LASTEXITCODE) { throw "Executable journey failed for $trial" }
+    $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
+    if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup) { throw "Incomplete executable journey $trial" }
+    if ($mode -eq 'Load') {
+        $line = @($r.observations | Where-Object stage -eq 'restored-opening')
+        if ($line.Count -ne 1 -or -not $r.restored_checkpoint_matches) { throw "Unverified restore $trial" }
+        $summary = [ordered]@{trial=$trial; title_ms=$r.launch_to_title_observed_ms; login_ms=$r.launch_to_title_action_ms; launch_restored_ms=$line[0].launch_observed_ms; load_restored_ms=$line[0].invoke_to_caption_observed_ms; action=$line[0].preceding_action; line=$r.opening.line_id; slot=$r.source_slot_sha256}
+        Write-Output ("EXE_LOAD " + ($summary | ConvertTo-Json -Compress))
+    }
+    Remove-Item -Recurse -Force -LiteralPath "$out/package"
+}
+foreach ($variant in 'master','five') {
+    $probe = "$env:RUNNER_TEMP/game-$variant/tools/testing/Invoke-ExportedGameplay.ps1"
+    $original = [IO.File]::ReadAllText($probe)
+    $anchor = 'stage = $Stage; preceding_action = $lastInvokePurpose'
+    if (-not $original.Contains($anchor)) { throw "Missing external observation timestamp" }
+    [IO.File]::WriteAllText($probe, $original.Replace($anchor, $anchor + '; launch_observed_ms = ($observedAt - $launchStarted) * 1000.0 / [Diagnostics.Stopwatch]::Frequency'))
+    Invoke-Trial $variant Capability "$variant-cap" "$env:RUNNER_TEMP/user-$variant-cap" @()
+}
 $orders = @('master,five','five,master')
 foreach ($round in 1..6) {
     foreach ($variant in $orders[($round - 1) % 2].Split(',')) {
         $trial = "$variant-$round"
-        $source = "$env:RUNNER_TEMP/game-$variant"
-        $export = "$source/.godot/ci/windows-export"
-        $receipt = Get-Content "$export/validation.json" -Raw | ConvertFrom-Json
-        $out = "$env:RUNNER_TEMP/exe-output-$trial"
-        Write-Output "START_EXE_TRIAL $trial"
-        & pwsh -NoProfile -File "$source/tools/testing/Invoke-ExportedGameplay.ps1" -Mode Capability -ArchivePath "$export/$($receipt.archive.file)" -ExpectedArchiveSha256 $receipt.archive.sha256 -ExpectedCommit $receipt.commit -UserRoot "$env:RUNNER_TEMP/exe-user-$trial" -OutputPath $out -EarlyTitleAction -Accessibility Always -Renderer ProjectDefault -Audio Dummy
-        if ($LASTEXITCODE) { throw "Executable journey failed for $trial" }
-        $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
-        $caption = @($r.observations | Where-Object stage -eq 'new-game')
-        if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup -or $caption.Count -ne 1) { throw "Incomplete executable journey $trial" }
-        $summary = [ordered]@{trial=$trial; commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
-        Write-Output ("EXE_TRIAL " + ($summary | ConvertTo-Json -Compress))
-        Remove-Item -Recurse -Force -LiteralPath "$out/package"
+        $userFolder = "$env:RUNNER_TEMP/user-$trial"
+        Invoke-Trial $variant Create "$trial-create" $userFolder @('-CapabilityReceipt', "$env:RUNNER_TEMP/result-$variant-cap/result.json")
+        Invoke-Trial $variant Load "$trial-load" $userFolder @('-CreatorReceipt', "$env:RUNNER_TEMP/result-$trial-create/result.json")
     }
 }
