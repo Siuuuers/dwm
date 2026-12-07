@@ -4,28 +4,26 @@ $dir = "$game/tools/player_latency/desktop-runtime-comparison"
 
 $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
-$originalProject = [IO.File]::ReadAllBytes("$game/project.godot")
+
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
-$base = '8666ea27f6b92554d09a26c6777ca82bcd719f4f'
-$group = '6f1ad6e2088d9597bbe222e0a66072a9ff12c5a4'
+$base = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
+$group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
 foreach ($revision in $base,$group) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
 foreach ($variant in 'base','group') {
     $revision = if ($variant -eq 'base') { $base } else { $group }
-    git restore --source=$revision --staged --worktree -- autoload/StartupLoader.gd autoload/ApplicationBootstrap.gd scripts/application/restore scripts/application/desktop
+    $source = "$env:RUNNER_TEMP/game-$variant"
+    git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
-    if ($variant -eq 'group') {
-        git restore --source=$revision --staged --worktree -- scripts/application/StartupRuntimeScripts.tres
-        if ($LASTEXITCODE) { throw "Cannot prepare runtime resource" }
-    }
+    $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    & $env:GODOT_CONSOLE_PATH --headless --path $game --import
+    & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
-    [IO.File]::WriteAllBytes("$game/project.godot",$originalProject)
-    & $env:GODOT_CONSOLE_PATH --headless --path $game --export-release 'Windows Desktop' "$pack/DWM.exe"
+    [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
+    & $env:GODOT_CONSOLE_PATH --headless --path $source --export-release 'Windows Desktop' "$pack/DWM.exe"
     if ($LASTEXITCODE) { throw "Export failed $variant" }
     foreach ($file in 'DWM.exe','DWM.pck') {
         $item=Get-Item "$pack/$file"
@@ -46,5 +44,6 @@ foreach ($trial in 'group-1','base-1','base-2','group-2','group-3','base-3','gro
     if ($LASTEXITCODE) { throw "Failed $trial" }
     $lines = Get-Content "$env:RUNNER_TEMP/$trial/log.txt"
     if (@($lines -match '^OUTCOME ').Count -ne 1) { throw "Missing output $trial" }
+    if (@($lines -match '^WORKLOAD_US [0-9]+$').Count -ne 1) { throw "Incomplete journey $trial" }
     Write-Output "VERIFIED_TRIAL $trial"
 }

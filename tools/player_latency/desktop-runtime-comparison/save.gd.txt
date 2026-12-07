@@ -1,5 +1,6 @@
 extends SceneTree
 
+var total_wait_us := 0
 var watch_frames := false
 var last_frame_us := 0
 var frame_gaps: Array[int] = []
@@ -69,12 +70,13 @@ func run() -> void:
 	var title_gone_us := Time.get_ticks_usec()
 	var bridge = root.get_node("DialogicBridge")
 	var caption
-	while not is_instance_valid(caption) or not caption._history_admitted():
+	while not is_instance_valid(caption) or not caption._history_admitted() or caption.caption_text.revealing:
 		await process_frame
 		var pause = root.get_node("SceneRouter")._production_pause
 		if is_instance_valid(pause):caption=pause._find_caption(root)
 	await RenderingServer.frame_post_draw
 	var elapsed := Time.get_ticks_usec()-action_us
+	total_wait_us = action_us + elapsed
 	sampling_phases = false
 	watch_frames = false
 	frame_gaps.append(action_us + elapsed - last_frame_us)
@@ -90,6 +92,9 @@ func run() -> void:
 	if line != "line.Day1.one" or confirmations != 0 or caret.disabled:
 		quit(4)
 		return
+	frame_gaps.clear()
+	last_frame_us = Time.get_ticks_usec()
+	watch_frames = true
 	var loader := root.get_node("StartupLoader")
 	var warm := {}
 	for path: String in boot.BACKGROUND_RESOURCES:
@@ -135,6 +140,57 @@ func run() -> void:
 	if host.is_computer_open() or not caption._history_admitted() or outcome[2]!="a36a4358c44971b184ea5670c4470890a5bd45d228c1232287219aa1d9a8086e":
 		quit(11)
 		return
+	var sheet = root.get_node("SceneRouter")._production_pause
+	await timed_click(caption.transport_rail.get_node("Save"), "open_save")
+	var app: Control = sheet.surface._hosts[&"backup"]
+	await timed_click(app.drawer_buttons["slot:1"], "select_save_slot")
+	var started := Time.get_ticks_usec()
+	click(app.action_buttons["save"])
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(app.confirmation):
+		click(app.confirmation.confirm_button)
+	while app._in_operation: await process_frame
+	await RenderingServer.frame_post_draw
+	var slot := "user://saves/slot_1.json"
+	if not app.last_result.get("ok", false) or not FileAccess.file_exists(slot):
+		quit(12)
+		return
+	var save_hash := FileAccess.get_sha256(slot)
+	record_wait("write_manual", started)
+	await timed_click(sheet.surface._sheet_back, "return_to_caption")
+	if paused:
+		quit(13)
+		return
+	caption.caption_text.grab_focus()
+	started = Time.get_ticks_usec()
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_ENTER
+		event.physical_keycode = KEY_ENTER
+		event.pressed = pressed
+		root.push_input(event, true)
+		await process_frame
+	var next = await wait_for_caption(bridge, "line.Day1.002")
+	if not is_instance_valid(next):
+		quit(14)
+		return
+	record_wait("advance_caption", started)
+	await timed_click(next.transport_rail.get_node("Load"), "open_load")
+	app = sheet.surface._hosts[&"backup"]
+	await timed_click(app.drawer_buttons["slot:1"], "select_load_slot")
+	started = Time.get_ticks_usec()
+	click(app.action_buttons["load"])
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(app) and is_instance_valid(app.confirmation):
+		click(app.confirmation.confirm_button)
+	var restored = await wait_for_caption(bridge, line)
+	if not is_instance_valid(restored) or restored.caption_text.get_parsed_text().sha256_text() != outcome[2] or FileAccess.get_sha256(slot) != save_hash:
+		quit(15)
+		return
+	record_wait("restore_manual", started)
+	watch_frames = false
+	print("AFTER_OPENING_GAPS ", JSON.stringify(frame_gaps))
+	print("WORKLOAD_US ", total_wait_us)
 	await boot.request_quit()
 
 func timed_click(button: Control, label: String) -> void:
@@ -142,4 +198,22 @@ func timed_click(button: Control, label: String) -> void:
 	click(button)
 	var dispatch := Time.get_ticks_usec()
 	await RenderingServer.frame_post_draw
-	print("TIMING ",JSON.stringify([label,dispatch-start,Time.get_ticks_usec()-start]))
+	var elapsed := Time.get_ticks_usec() - start
+	total_wait_us += elapsed
+	print("TIMING ",JSON.stringify([label,dispatch-start,elapsed]))
+
+func record_wait(label: String, started: int) -> void:
+	var elapsed := Time.get_ticks_usec() - started
+	total_wait_us += elapsed
+	print("WAIT ", JSON.stringify([label, elapsed]))
+
+func wait_for_caption(bridge: Node, expected: String):
+	var deadline := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < deadline:
+		var sheet = root.get_node("SceneRouter")._production_pause
+		var current = sheet._find_caption(root) if is_instance_valid(sheet) else null
+		if not paused and is_instance_valid(current) and bridge._runtime_adapter.current_line_id() == expected and bridge.is_current_line_presentation_acknowledged() and current._history_admitted() and not current.caption_text.revealing and current.caption_text.is_visible_in_tree():
+			await RenderingServer.frame_post_draw
+			return current
+		await process_frame
+	return null
