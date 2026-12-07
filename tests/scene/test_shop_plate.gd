@@ -820,3 +820,25 @@ func test_remount_resumes_retired_measurement_with_identical_catalog_and_prefere
 	assert_eq(f.shop.selected_id,"inked_silk_string")
 	assert_eq(f.shop._records[0].legal_max,0)
 	assert_gt(f.shop.cards.inked_silk_string.size.y,0.0)
+
+
+func test_shop_font_follows_catalog_text_and_quantity_symbols() -> void:
+	var f := _fixture()
+	for row: Dictionary in f.rows:
+		row.description = "Available in this shop."
+	assert_true(f.shop.configure_shop(f.rows).ok)
+	var primary: FontVariation = f.shop.theme.default_font
+	assert_true(primary.fallbacks.is_empty())
+	assert_true(primary.has_char("−".unicode_at(0)))
+	f.rows[1].description = "Bookend 書架 日本語 한글"
+	assert_true(f.shop.configure_shop(f.rows).ok)
+	var mixed: FontVariation = f.shop.theme.default_font
+	var full: FontVariation = SHOP_THEME.build("en", 100, &"after_hours").default_font
+	assert_eq(mixed.fallbacks, full.fallbacks)
+	f.rows[1].description = "Bookend"
+	assert_true(f.shop.configure_shop(f.rows, "en", 125).ok)
+	var larger: FontVariation = f.shop.theme.default_font
+	assert_eq(larger.fallbacks, SHOP_THEME.build("en", 125, &"after_hours").default_font.fallbacks)
+	assert_true(f.shop.configure_shop(f.rows, "en", 100, false, &"after_hours", 1, false, "standard", "readable").ok)
+	var readable: FontVariation = f.shop.theme.default_font
+	assert_eq(readable.fallbacks, SHOP_THEME.build("en", 100, &"after_hours", 1, false, "standard", "readable").default_font.fallbacks)

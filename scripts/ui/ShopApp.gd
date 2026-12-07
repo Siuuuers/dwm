@@ -449,7 +449,7 @@ func _ready() -> void:
 
 func _apply_colours() -> void:
 	_initial_theme_pending = false
-	theme = SHOP_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation)
+	theme = SHOP_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation, _records)
 	for card: Button in cards.values():
 		card._apply_palette_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
 	for found: Node in find_children("*", "Label", true, false):
