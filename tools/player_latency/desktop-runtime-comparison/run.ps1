@@ -6,7 +6,7 @@ $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
-$base = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
+$base = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
 $group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
 foreach ($revision in $base,$group) {
     git fetch --no-tags --depth 1 origin $revision
@@ -23,6 +23,13 @@ foreach ($variant in 'base','group') {
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
+    if ($variant -eq 'group') {
+        $preset = Join-Path $source 'export_presets.cfg'
+        $before = [IO.File]::ReadAllText($preset)
+        $after = $before.Replace('script_export_mode=2', 'script_export_mode=1')
+        if ($before -eq $after) { throw "Compressed binary script export preset missing" }
+        [IO.File]::WriteAllText($preset, $after)
+    }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --export-release 'Windows Desktop' "$pack/DWM.exe"
     if ($LASTEXITCODE) { throw "Export failed $variant" }
     foreach ($file in 'DWM.exe','DWM.pck') {
