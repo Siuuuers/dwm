@@ -1,0 +1,57 @@
+--- a/addons/dialogic/Core/DialogicGameHandler.gd
++++ b/addons/dialogic/Core/DialogicGameHandler.gd
+@@ -184,14 +184,18 @@
+ 
+ ## Autoloads are added first, so this happens REALLY early on game startup.
+ func _ready() -> void:
++	var trace := [["ready_start", Time.get_ticks_usec()]]
+ 	_collect_subsystems()
+-
++	trace.append(["_collect_subsystems", Time.get_ticks_usec()])
+ 	clear()
+-
++	trace.append(["clear", Time.get_ticks_usec()])
+ 	DialogicResourceUtil.update_event_cache()
+-
++	trace.append(["DialogicResourceUtil.update_event_cache", Time.get_ticks_usec()])
+ 	dialog_ending_timeline = DialogicTimeline.new()
++	trace.append(["DialogicTimeline.new", Time.get_ticks_usec()])
+ 	dialog_ending_timeline.from_text("[clear]")
++	trace.append(["dialog_ending_timeline.from_text", Time.get_ticks_usec()])
++	print("DIALOGIC_READY ", JSON.stringify(trace))
+ 
+ 
+ #region TIMELINE & EVENT HANDLING
+@@ -476,13 +480,19 @@
+ 
+ func _collect_subsystems() -> void:
+ 	var subsystem_nodes := [] as Array[DialogicSubsystem]
+-	for indexer in DialogicUtil.get_indexers():
++	var collected := []
++	var indexers := DialogicUtil.get_indexers()
++	collected.append(["indexers",Time.get_ticks_usec()])
++	for indexer in indexers:
+ 		for subsystem in indexer._get_subsystems():
+ 			var subsystem_node := add_subsystem(str(subsystem.name), str(subsystem.script))
+ 			subsystem_nodes.push_back(subsystem_node)
+ 
++	collected.append(["attached",Time.get_ticks_usec()])
+ 	for subsystem in subsystem_nodes:
+ 		subsystem.post_install()
++	collected.append(["post_install",Time.get_ticks_usec()])
++	print("DIALOGIC_COLLECT ",JSON.stringify(collected))
+ 
+ 
+ ## Returns `true` if a subystem with the given [param subsystem_name] exists.
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -117,7 +117,9 @@
+ 			elif resources_ready(_runtime_paths):
+ 				if _runtime_install_index < RUNTIME.size():
+ 					var owner: String = RUNTIME[_runtime_install_index]
++					var attach_started := Time.get_ticks_usec()
+ 					_attach(owner, load(_owner_path(owner)))
++					print("OWNER_ATTACH ",JSON.stringify([owner,attach_started,Time.get_ticks_usec()]))
+ 					_runtime_install_index += 1
+ 				else:
+ 					var prepared: Dictionary = _bootstrap.prepare_runtime()

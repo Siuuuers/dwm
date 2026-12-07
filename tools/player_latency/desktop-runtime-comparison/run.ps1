@@ -16,7 +16,7 @@ foreach ($revision in $master,$style,$group,$contacts,$shop,$rail) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in 'master','five') {
+foreach ($variant in @('five')) {
     $revision = if ($variant -eq 'master') { $master } else { $group }
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
@@ -34,6 +34,8 @@ foreach ($variant in 'master','five') {
         git -C $source restore --source=$style --staged --worktree -- dialogic/styles/witnessed_caption_style.tres
         if ($LASTEXITCODE) { throw "Cannot prepare witnessed base scene from PR 747" }
     }
+    git -C $source apply --index "$dir/dialogic-ready.patch"
+    if ($LASTEXITCODE) { throw "Cannot instrument Dialogic startup" }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -54,13 +56,8 @@ foreach ($variant in 'master','five') {
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
 foreach ($renderer in 'compatibility','project') {
-    $rounds = if ($renderer -eq 'compatibility') { 12 } else { 6 }
     $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
-    $orders = @('master,five','five,master')
-    $trials = foreach ($round in 1..$rounds) {
-        $order = $orders[($round - 1) % $orders.Length]
-        foreach ($variant in $order.Split(',')) { "$variant-$round" }
-    }
+    $trials = @(foreach ($round in 1..6) { "five-$round" })
     foreach ($trial in $trials) {
         $trial = "$trial-$renderer"
         $variant = $trial.Split('-')[0]
