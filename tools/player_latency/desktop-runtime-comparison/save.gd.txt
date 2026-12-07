@@ -44,6 +44,24 @@ func click(button: Control) -> void:
 		event.pressed=pressed
 		root.push_input(event,true)
 
+var markers := []
+func stamp(label: String) -> void:
+	markers.append([label, Time.get_ticks_usec()])
+func revealed() -> void:
+	stamp("reveal_finish")
+	RenderingServer.frame_pre_draw.connect(stamp.bind("pre_draw"), CONNECT_ONE_SHOT)
+	stamp.call_deferred("deferred")
+	RenderingServer.frame_post_draw.connect(stamp.bind("first_draw_after_reveal"), CONNECT_ONE_SHOT)
+func track(n: Node) -> void:
+	if n is RichTextLabel and n.get_name() == &"Caption" and n.has_signal("started_revealing_text"):
+		n.connect("started_revealing_text", stamp.bind("reveal_start"), CONNECT_ONE_SHOT)
+		n.connect("finished_revealing_text", revealed, CONNECT_ONE_SHOT)
+	if n.get_name() not in [&"WitnessedCaptionLayer", &"SceneHost"]: return
+	var scene := n.get_scene_file_path().get_file()
+	if scene in ["SceneHost.tscn", "WitnessedCaptionLayer.tscn"]:
+		stamp(scene + "_enter")
+		n.ready.connect(stamp.bind(scene + "_ready"), CONNECT_ONE_SHOT)
+
 func run() -> void:
 	if OS.get_environment("XDG_DATA_HOME").is_empty() and OS.get_environment("APPDATA").is_empty(): quit(2);return
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
@@ -56,6 +74,8 @@ func run() -> void:
 	phase_loader = root.get_node("StartupLoader")
 	phase_boot = boot
 	sampling_phases = true
+	node_added.connect(track)
+	menu.tree_exiting.connect(stamp.bind("title_exit"), CONNECT_ONE_SHOT)
 	var action_us := Time.get_ticks_usec()
 	watch_frames = true
 	last_frame_us = action_us
@@ -77,6 +97,9 @@ func run() -> void:
 		if is_instance_valid(pause):caption=pause._find_caption(root)
 	await RenderingServer.frame_post_draw
 	var elapsed := Time.get_ticks_usec()-action_us
+	node_added.disconnect(track)
+	stamp("caption_drawn")
+	print("HANDOFF ", JSON.stringify(markers))
 	total_wait_us = action_us + elapsed
 	sampling_phases = false
 	watch_frames = false
