@@ -1,0 +1,12 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -120,6 +120,9 @@
+ 					var attach_started := Time.get_ticks_usec()
+ 					_attach(owner, load(_owner_path(owner)))
+ 					print("OWNER_ATTACH ",JSON.stringify([owner,attach_started,Time.get_ticks_usec()]))
++					if owner == "SceneRouter":
++						# Discover modules before the next frame installs Dialogic and its event cache.
++						load("res://addons/dialogic/Core/DialogicUtil.gd").get_indexers()
+ 					_runtime_install_index += 1
+ 				else:
+ 					var prepared: Dictionary = _bootstrap.prepare_runtime()

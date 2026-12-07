@@ -16,7 +16,7 @@ foreach ($revision in $master,$style,$group,$contacts,$shop,$rail) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in @('five')) {
+foreach ($variant in @('five','early')) {
     $revision = if ($variant -eq 'master') { $master } else { $group }
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
@@ -24,7 +24,7 @@ foreach ($variant in @('five')) {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'five') {
+    if ($variant -in 'five','early') {
         git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
         if ($LASTEXITCODE) { throw "Could not prepare Contacts changes" }
         git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd scripts/ui/shop/ShopTheme.gd tests/scene/test_shop_plate.gd
@@ -36,6 +36,10 @@ foreach ($variant in @('five')) {
     }
     git -C $source apply --index "$dir/dialogic-ready.patch"
     if ($LASTEXITCODE) { throw "Cannot instrument Dialogic startup" }
+    if ($variant -eq 'early') {
+        git -C $source apply --index "$dir/early-index.patch"
+        if ($LASTEXITCODE) { throw "Cannot prepare early index lookup" }
+    }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -57,7 +61,9 @@ foreach ($variant in @('five')) {
 }
 foreach ($renderer in 'compatibility','project') {
     $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
-    $trials = @(foreach ($round in 1..6) { "five-$round" })
+    $trials = @(foreach ($round in 1..8) {
+        if ($round % 2) { "five-$round"; "early-$round" } else { "early-$round"; "five-$round" }
+    })
     foreach ($trial in $trials) {
         $trial = "$trial-$renderer"
         $variant = $trial.Split('-')[0]
