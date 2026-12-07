@@ -40,11 +40,24 @@ foreach ($variant in @('five','baked')) {
         if ($variant -eq 'baked') {
             $preset = "$source/export_presets.cfg"
             Add-Content -Path $preset -Value 'shader_baker/enabled=true'
+            $rawFiles = @(Get-Content "$dir/baker-raw-files.txt")
+            Copy-Item "$dir/baker-raw-files.txt" "$source/.git-baker-raw-files.txt"
+            foreach ($raw in $rawFiles) {
+                if (Test-Path "$source/$raw.import") { throw "Unexpected existing import rule: $raw" }
+                [IO.File]::WriteAllText("$source/$raw.import", "[remap]`nimporter=`"keep`"`n")
+            }
             $validation = "$source/tools/testing/Invoke-WindowsExportValidation.ps1"
             $original = [IO.File]::ReadAllText($validation)
             $pattern = "@('--headless', '--path', `$repositoryRoot,"
             $offset = $original.IndexOf($pattern)
             if ($offset -lt 0 -or $original.IndexOf($pattern,$offset+1) -ge 0) { throw "Missing unique export command" }
+            $expectedAnchor = '    if ($expected.Count -eq 0)'
+            $extraAudit = @'
+    foreach ($raw in (Get-Content "$repositoryRoot/.git-baker-raw-files.txt")) {
+        $expected["res://$raw"] = (Get-FileHash -LiteralPath "$repositoryRoot/$raw").Hash.ToLowerInvariant()
+    }
+'@
+            $original = $original.Replace($expectedAnchor,$extraAudit + [Environment]::NewLine + $expectedAnchor)
             [IO.File]::WriteAllText($validation,$original.Replace($pattern,"@('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', `$repositoryRoot,"))
             git -C $source add -- export_presets.cfg tools/testing/Invoke-WindowsExportValidation.ps1
             if ($LASTEXITCODE) { throw "Cannot stage baked export" }
