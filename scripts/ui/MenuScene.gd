@@ -148,6 +148,10 @@ func _prepare_title_destination(destination: String) -> bool:
 		_end_title_transition()
 		return false
 	_title_welcome.set_busy("loading")
+	if destination == "new_acc":
+		for other: String in TITLE_DESTINATIONS:
+			if other != destination:
+				loader.drop_queued_resources(TITLE_DESTINATIONS[other])
 	loader.prioritize_destination(destination)
 	loader.queue_resources(paths, true)
 	while true:
@@ -253,6 +257,7 @@ func _on_new_acc_pressed() -> void:
 	if not prepared.value.requires_confirmation:
 		_commit_new_acc()
 		return
+	_start_title_resource_loading()
 	var copy: Array = NEW_ACC_COPY[_locale]
 	present_confirmation({"title": copy[0],
 		"body": copy[1],

@@ -62,6 +62,10 @@ func queue_resources(paths: Array, priority: bool = false) -> void:
 	if priority: _pending = added + _pending
 	else: _pending.append_array(added)
 
+func drop_queued_resources(paths: Array) -> void:
+	for path: String in paths:
+		_pending.erase(path)
+
 func resources_ready(paths: Array) -> bool:
 	for path: String in paths:
 		if not _loaded.has(path): return false
