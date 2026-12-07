@@ -1,0 +1,27 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -6,6 +6,7 @@
+ const RUNTIME := ["DialogicBridge", "GameState", "EffectResolver", "SceneRouter", "Dialogic"]
+ const TITLE := "res://scenes/menu/MenuScene.tscn"
+ const RUNTIME_SCRIPTS := "res://scripts/application/StartupRuntimeScripts.tres"
++var _hold_gallery := false
+ var _pending: Array[String] = []
+ var _active := ""
+ var _loaded: Dictionary = {}
+@@ -76,6 +77,7 @@
+ 	return _loaded.get(path)
+ 
+ func prioritize_destination(destination: String) -> void:
++	_hold_gallery = destination == "new_acc"
+ 	if destination != "settings": queue_resources(_runtime_paths, true)
+ 
+ func _process(_delta: float) -> void:
+@@ -88,6 +90,8 @@
+ 			_failed.append(_active)
+ 			_active = ""
+ 	while _active.is_empty() and not _pending.is_empty():
++		if _hold_gallery and _pending[0] == "res://scenes/menu/GalleryScene.tscn" and _phase in [&"runtime", &"wiring"]:
++			break
+ 		_active = _pending.pop_front()
+ 		if ResourceLoader.has_cached(_active):
+ 			_loaded[_active] = load(_active)

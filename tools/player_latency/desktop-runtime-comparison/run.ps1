@@ -39,20 +39,8 @@ foreach ($variant in @('five','early')) {
     git -C $source apply --index "$dir/index-cost.patch"
     if ($LASTEXITCODE) { throw "Cannot instrument module discovery" }
     if ($variant -eq 'early') {
-        $util = "$source/addons/dialogic/Core/DialogicUtil.gd"
-        $original = [IO.File]::ReadAllText($util)
-        $anchor = 'var discover_started := Time.get_ticks_usec()'
-        if (-not $original.Contains($anchor)) { throw "Missing module discovery trace" }
-        $replacement = @'
-var discover_started := Time.get_ticks_usec()
-    var first_script: Script = load("res://addons/dialogic/Modules/Text/index.gd")
-    var first_loaded := Time.get_ticks_usec()
-    assert(first_script != null)
-    print("FIRST_TEXT_LOAD ", first_loaded - discover_started)
-'@
-        [IO.File]::WriteAllText($util,$original.Replace($anchor,$replacement.Replace("    ","`t")))
-        git -C $source add -- addons/dialogic/Core/DialogicUtil.gd
-        if ($LASTEXITCODE) { throw "Cannot prepare early index lookup" }
+        git -C $source apply --index "$dir/gallery-overlap.patch"
+        if ($LASTEXITCODE) { throw "Cannot stage demand-sensitive resource scheduling" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -73,9 +61,9 @@ var discover_started := Time.get_ticks_usec()
     New-Item -ItemType Directory -Force $audioDir | Out-Null
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
-foreach ($renderer in @('project')) {
+foreach ($renderer in 'compatibility','project') {
     $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
-    $trials = @(foreach ($round in 1..6) {
+    $trials = @(foreach ($round in 1..8) {
         if ($round % 2) { "five-$round"; "early-$round" } else { "early-$round"; "five-$round" }
     })
     foreach ($trial in $trials) {
