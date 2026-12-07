@@ -20,16 +20,24 @@ foreach ($variant in 'base','group') {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
+    if ($variant -eq 'group') {
+        Copy-Item "$dir/title-pack.tres.txt" "$source/scripts/application/StartupTitleScripts.tres"
+        $path = Join-Path $source 'autoload/StartupLoader.gd'
+        $before = [IO.File]::ReadAllText($path)
+        $pattern = 'func _install() -> void:'
+        $extra = @'
+func _install() -> void:
+	var pack := "res://scripts/application/StartupTitleScripts.tres"
+	var scripts: Resource
+	if ResourceLoader.load_threaded_request(pack, "", true) == OK:
+		scripts = ResourceLoader.load_threaded_get(pack)
+'@
+        if (-not $before.Contains($pattern)) { throw "Missing startup install function" }
+        [IO.File]::WriteAllText($path, $before.Replace($pattern, $extra))
+    }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
-    if ($variant -eq 'group') {
-        $preset = Join-Path $source 'export_presets.cfg'
-        $before = [IO.File]::ReadAllText($preset)
-        $after = $before.Replace('script_export_mode=2', 'script_export_mode=1')
-        if ($before -eq $after) { throw "Compressed binary script export preset missing" }
-        [IO.File]::WriteAllText($preset, $after)
-    }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --export-release 'Windows Desktop' "$pack/DWM.exe"
     if ($LASTEXITCODE) { throw "Export failed $variant" }
     foreach ($file in 'DWM.exe','DWM.pck') {

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://autoload/ApplicationBootstrap.gd" id="ApplicationBootstrap"]
+[ext_resource type="Script" path="res://autoload/ProfileManager.gd" id="ProfileManager"]
+[ext_resource type="Script" path="res://autoload/SaveManager.gd" id="SaveManager"]
+[ext_resource type="Script" path="res://autoload/LocalizationManager.gd" id="LocalizationManager"]
+[ext_resource type="Script" path="res://autoload/AudioManager.gd" id="AudioManager"]
+[ext_resource type="Script" path="res://autoload/SystemTtsCoordinator.gd" id="SystemTtsCoordinator"]
+[ext_resource type="Script" path="res://autoload/WindowModeManager.gd" id="WindowModeManager"]
+[ext_resource type="Script" path="res://autoload/InputManager.gd" id="InputManager"]
+[ext_resource type="Script" path="res://autoload/AccessibilityManager.gd" id="AccessibilityManager"]
+
+[resource]
+metadata/scripts = [
+ExtResource("ApplicationBootstrap"),
+ExtResource("ProfileManager"),
+ExtResource("SaveManager"),
+ExtResource("LocalizationManager"),
+ExtResource("AudioManager"),
+ExtResource("SystemTtsCoordinator"),
+ExtResource("WindowModeManager"),
+ExtResource("InputManager"),
+ExtResource("AccessibilityManager")
+]
