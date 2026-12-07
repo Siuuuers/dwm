@@ -5,6 +5,7 @@ $dir = "$game/tools/player_latency/desktop-runtime-comparison"
 $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 
+Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $master = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
 $style = '670a6e8ac5f89994e857d5e8f44c2f5a8995214d'
 $group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
@@ -49,48 +50,45 @@ foreach ($variant in @('five')) {
     } finally { Pop-Location }
 }
 
-$source = "$env:RUNNER_TEMP/game-five"
-$export = "$source/.godot/ci/windows-export"
-$receipt = Get-Content "$export/validation.json" -Raw | ConvertFrom-Json
-$archive = "$export/$($receipt.archive.file)"
-if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine $receipt.archive.sha256) { throw "Export archive checksum mismatch" }
-$package = "$env:RUNNER_TEMP/engine-trace-package"
-Expand-Archive -LiteralPath $archive -DestinationPath $package
-$pack = "$package/DWM.pck"
-$audioDir = "$package/addons/gd_libvgm/bin/windows"
-New-Item -ItemType Directory -Force $audioDir | Out-Null
-Copy-Item "$package/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
+$probe = "$env:RUNNER_TEMP/game-five/tools/testing/Invoke-ExportedGameplay.ps1"
+$original = [IO.File]::ReadAllText($probe)
+$env:TITLE_TRACE_CODE = "$dir/StartLogTrace.cs"
+$changed = $original.Replace('    $launchStarted = [Diagnostics.Stopwatch]::GetTimestamp()', @'
+    Add-Type -Path $env:TITLE_TRACE_CODE
+    $start.ArgumentList.Add('--verbose')
+    $trace = [StartLogTrace]::Capture($log, "$output/startup.tsv")
+    $launchStarted = [Diagnostics.Stopwatch]::GetTimestamp()
+    [IO.File]::WriteAllText("$output/clock.txt", "$launchStarted $([Diagnostics.Stopwatch]::Frequency)")
+'@).Replace('    if ($Mode -eq ''Load'') { Require ((Hash $slotPath)', '    $trace.GetAwaiter().GetResult()
+    if ($Mode -eq ''Load'') { Require ((Hash $slotPath)')
+[IO.File]::WriteAllText($probe, $changed)
 foreach ($round in 1..6) {
-    $order = if ($round % 2) { 'project','compatibility' } else { 'compatibility','project' }
-    foreach ($variant in $order) {
+    foreach ($variant in @('five')) {
         $trial = "$variant-$round"
-        $env:APPDATA = "$env:RUNNER_TEMP/$trial/roaming"
-        $env:LOCALAPPDATA = "$env:RUNNER_TEMP/$trial/local"
-        New-Item -ItemType Directory -Force $env:APPDATA,$env:LOCALAPPDATA | Out-Null
-        $timing = "$env:RUNNER_TEMP/$trial/timing.json"
-        $options = @()
-        if ($variant -eq 'compatibility') { $options = @('--rendering-method','gl_compatibility') }
-        Write-Output "START_TITLE_TRACE $trial"
-        Push-Location $package
-        try {
-            $start = [Diagnostics.ProcessStartInfo]::new()
-            $start.FileName = ($env:GODOT_CONSOLE_PATH -replace '_console\.exe$','.exe')
-            $start.UseShellExecute = $false
-            $start.RedirectStandardOutput = $true
-            $start.RedirectStandardError = $true
-            $start.WorkingDirectory = $package
-            foreach ($arg in (@('--path',$package,'--main-pack',$pack,'--windowed','--resolution','1280x720','--accessibility','always','--audio-driver','Dummy') + $options + @('--benchmark-file',$timing,'--quit-after','1','--log-file',"$env:RUNNER_TEMP/$trial/engine.log"))) { $start.ArgumentList.Add($arg) }
-            $process = [Diagnostics.Process]::Start($start)
-            $stdout = $process.StandardOutput.ReadToEndAsync()
-            $stderr = $process.StandardError.ReadToEndAsync()
-            if (-not $process.WaitForExit(60000)) { $process.Kill($true); throw "Timed out $trial $(Get-Content "$env:RUNNER_TEMP/$trial/engine.log" -Tail 30)" }
-            $output = ($stdout.Result + "`n" + $stderr.Result) -split "\r?\n"
-            if ($process.ExitCode -or -not (Test-Path $timing)) { throw "Engine trace failed: $output" }
-        } finally { Pop-Location }
-        $init = @($output | Select-String '^TITLE_CLOCK init (\d+)$')
-        if ($init.Count -ne 1 -or @($output | Select-String 'SCRIPT ERROR:|^ERROR:.*(?:extension|library)').Count) { throw "Invalid title trace: $output" }
-        $engine = @($output | Select-String 'Vulkan |OpenGL |Direct3D |D3D12 ' | ForEach-Object { $_.Line })
-        $result = [ordered]@{trial=$trial; engine=$engine; init_us=$init[0].Matches[0].Groups[1].Value; diagnostics=@($output | Select-String "^ERROR:" | ForEach-Object { $_.Line }); seconds=(Get-Content $timing -Raw | ConvertFrom-Json)}
-        Write-Output ("ENGINE_TRACE " + ($result | ConvertTo-Json -Depth 5 -Compress))
+        $source = "$env:RUNNER_TEMP/game-$variant"
+        $export = "$source/.godot/ci/windows-export"
+        $receipt = Get-Content "$export/validation.json" -Raw | ConvertFrom-Json
+        $out = "$env:RUNNER_TEMP/exe-output-$trial"
+        Write-Output "START_EXE_TRIAL $trial"
+        & pwsh -NoProfile -File "$source/tools/testing/Invoke-ExportedGameplay.ps1" -Mode Capability -ArchivePath "$export/$($receipt.archive.file)" -ExpectedArchiveSha256 $receipt.archive.sha256 -ExpectedCommit $receipt.commit -UserRoot "$env:RUNNER_TEMP/exe-user-$trial" -OutputPath $out -EarlyTitleAction -Accessibility Always -Renderer ProjectDefault -Audio Dummy
+        if ($LASTEXITCODE) { throw "Executable journey failed for $trial" }
+        $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
+        $caption = @($r.observations | Where-Object stage -eq 'new-game')
+        if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup -or $caption.Count -ne 1) { throw "Incomplete executable journey $trial" }
+        $summary = [ordered]@{trial=$trial; commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
+        Write-Output ("EXE_TRIAL " + ($summary | ConvertTo-Json -Compress))
+        $marks = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^TITLE_CLOCK ' })
+        if (-not ($marks -match '^TITLE_CLOCK title_drawn ')) { throw "Missing title draw trace" }
+        $marks | ForEach-Object { Write-Output "$trial $_" }
+        $clock = (Get-Content "$out/clock.txt").Split(' ')
+        $events = @(foreach ($line in Get-Content "$out/startup.tsv") {
+            $parts = $line.Split("`t",2)
+            if ($parts[1] -match 'WorkerThreadPool|Godot Engine|D3D12|Direct3D|Vulkan|RenderingDevice|TextServer|SDL:|TITLE_CLOCK init |TITLE_CLOCK title_drawn |Loading resource: res://autoload/StartupLoader') {
+                [ordered]@{ms=([long]$parts[0] - [long]$clock[0])*1000.0/[long]$clock[1]; text=$parts[1]}
+            }
+        })
+        if (-not ($events.text -match '^TITLE_CLOCK title_drawn ')) { throw "Missing title milestone" }
+        Write-Output ("NATIVE_START " + (@{trial=$trial; events=$events} | ConvertTo-Json -Depth 4 -Compress))
+        Remove-Item -Recurse -Force -LiteralPath "$out/package"
     }
 }
