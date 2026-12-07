@@ -8,7 +8,7 @@ $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $master = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
 $style = '670a6e8ac5f89994e857d5e8f44c2f5a8995214d'
-$group = '6e051b5bbdc38073d14527e9f9e045ee54b3a298'
+$group = 'b061707e287192215687035371e733f9cc51b1d0'
 $contacts = '39fc144bcd7669de8dc2e310cdfc52f5c652ff37'
 $shop = '9d2c6d490313a3d8ccc9d35bfa71346c60cbe1a6'
 $rail = '6ca2ce8f7ef68eab255eda325e00cd7496f7703c'
@@ -16,7 +16,7 @@ foreach ($revision in $master,$style,$group,$contacts,$shop,$rail) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in @('five','early')) {
+foreach ($variant in 'master','five') {
     $revision = if ($variant -eq 'master') { $master } else { $group }
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
@@ -24,7 +24,7 @@ foreach ($variant in @('five','early')) {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -in 'five','early') {
+    if ($variant -eq 'five') {
         git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
         if ($LASTEXITCODE) { throw "Could not prepare Contacts changes" }
         git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd scripts/ui/shop/ShopTheme.gd tests/scene/test_shop_plate.gd
@@ -33,14 +33,6 @@ foreach ($variant in @('five','early')) {
         if ($LASTEXITCODE) { throw "Cannot prepare caption rail" }
         git -C $source restore --source=$style --staged --worktree -- dialogic/styles/witnessed_caption_style.tres
         if ($LASTEXITCODE) { throw "Cannot prepare witnessed base scene from PR 747" }
-    }
-    git -C $source apply --index "$dir/dialogic-ready.patch"
-    if ($LASTEXITCODE) { throw "Cannot instrument Dialogic startup" }
-    git -C $source apply --index "$dir/index-cost.patch"
-    if ($LASTEXITCODE) { throw "Cannot instrument module discovery" }
-    if ($variant -eq 'early') {
-        git -C $source apply --index "$dir/drop-prefetch.patch"
-        if ($LASTEXITCODE) { throw "Cannot stage demand-sensitive resource scheduling" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -62,10 +54,13 @@ foreach ($variant in @('five','early')) {
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
 foreach ($renderer in 'compatibility','project') {
+    $rounds = if ($renderer -eq 'compatibility') { 12 } else { 6 }
     $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
-    $trials = @(foreach ($round in 1..8) {
-        if ($round % 2) { "five-$round"; "early-$round" } else { "early-$round"; "five-$round" }
-    })
+    $orders = @('master,five','five,master')
+    $trials = foreach ($round in 1..$rounds) {
+        $order = $orders[($round - 1) % $orders.Length]
+        foreach ($variant in $order.Split(',')) { "$variant-$round" }
+    }
     foreach ($trial in $trials) {
         $trial = "$trial-$renderer"
         $variant = $trial.Split('-')[0]
