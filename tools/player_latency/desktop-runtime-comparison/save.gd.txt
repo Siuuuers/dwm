@@ -56,6 +56,10 @@ func run() -> void:
 	phase_loader = root.get_node("StartupLoader")
 	phase_boot = boot
 	sampling_phases = true
+	var history: Dictionary = root.get_node("ProfileManager").get_profile_snapshot().witnessed_caption_variants
+	if history.size() != 1000:
+		quit(32)
+		return
 	var action_us := Time.get_ticks_usec()
 	watch_frames = true
 	last_frame_us = action_us
@@ -218,6 +222,12 @@ func run() -> void:
 	watch_frames = false
 	print("AFTER_OPENING_GAPS ", JSON.stringify(frame_gaps))
 	print("WORKLOAD_US ", total_wait_us)
+	var recovered: Dictionary = root.get_node("ProfileManager").get_profile_snapshot().witnessed_caption_variants
+	for id: String in history:
+		if recovered.get(id) != history[id]:
+			quit(33)
+			return
+	print("HISTORY_VERIFIED ", history.size())
 	await boot.request_quit()
 
 func timed_click(button: Control, label: String) -> void:
