@@ -6,13 +6,14 @@ $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
-$base = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
+$base = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
 $group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
-foreach ($revision in $base,$group) {
+$contacts = '39fc144bcd7669de8dc2e310cdfc52f5c652ff37'
+foreach ($revision in $base,$group,$contacts) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in 'base','group') {
+foreach ($variant in 'base','group','combined') {
     $revision = if ($variant -eq 'base') { $base } else { $group }
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
@@ -20,9 +21,9 @@ foreach ($variant in 'base','group') {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'group') {
-        git -C $source apply --ignore-space-change "$dir/lazy-dialogue.patch"
-        if ($LASTEXITCODE) { throw "Could not apply the dialogue adapter experiment" }
+    if ($variant -eq 'combined') {
+        git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
+        if ($LASTEXITCODE) { throw "Could not prepare the Contacts changes from PR 694" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -37,7 +38,19 @@ foreach ($variant in 'base','group') {
     New-Item -ItemType Directory -Force $audioDir | Out-Null
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
-foreach ($trial in 'group-1','base-1','base-2','group-2','group-3','base-3','group-4','base-4','base-5','group-5','base-6','group-6','group-7','base-7','base-8','group-8','base-9','group-9','group-10','base-10','base-11','group-11','group-12','base-12') {
+$orders = @(
+    'base,group,combined',
+    'base,combined,group',
+    'group,base,combined',
+    'group,combined,base',
+    'combined,base,group',
+    'combined,group,base'
+)
+$trials = foreach ($round in 1..12) {
+    $order = $orders[($round - 1) % $orders.Length]
+    foreach ($variant in $order.Split(',')) { "$variant-$round" }
+}
+foreach ($trial in $trials) {
     $variant = $trial.Split('-')[0]
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     $env:APPDATA = "$env:RUNNER_TEMP/$trial/roaming"
