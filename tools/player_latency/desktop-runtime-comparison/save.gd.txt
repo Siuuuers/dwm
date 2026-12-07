@@ -1,5 +1,6 @@
 extends SceneTree
 
+var first_caption_character_us := 0
 var total_wait_us := 0
 var watch_frames := false
 var last_frame_us := 0
@@ -175,6 +176,14 @@ func run() -> void:
 		quit(13)
 		return
 	caption.caption_text.grab_focus()
+	var previous_text: String = caption.caption_text.get_parsed_text()
+	var after_draw := func():
+		if first_caption_character_us or bridge._runtime_adapter.current_line_id() != "line.Day1.002":
+			return
+		var label: RichTextLabel = caption.caption_text
+		if label.is_visible_in_tree() and label.visible_characters != 0 and label.get_parsed_text() not in ["", previous_text]:
+			first_caption_character_us = Time.get_ticks_usec()
+	RenderingServer.frame_post_draw.connect(after_draw)
 	started = Time.get_ticks_usec()
 	for pressed: bool in [true, false]:
 		var event := InputEventKey.new()
@@ -188,6 +197,11 @@ func run() -> void:
 		quit(14)
 		return
 	record_wait("advance_caption", started)
+	RenderingServer.frame_post_draw.disconnect(after_draw)
+	if first_caption_character_us <= started:
+		quit(31)
+		return
+	print("ADVANCE_FIRST_CHARACTER_US ", first_caption_character_us - started)
 	await timed_click(next.transport_rail.get_node("Load"), "open_load")
 	app = sheet.surface._hosts[&"backup"]
 	await timed_click(app.drawer_buttons["slot:1"], "select_load_slot")
