@@ -1,0 +1,55 @@
+diff --git a/scripts/ui/ShopApp.gd b/scripts/ui/ShopApp.gd
+index f856812..2b85f7a 100644
+--- a/scripts/ui/ShopApp.gd
++++ b/scripts/ui/ShopApp.gd
+@@ -450,5 +450,5 @@ func _ready() -> void:
+ func _apply_colours() -> void:
+ 	_initial_theme_pending = false
+-	theme = SHOP_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation)
++	theme = SHOP_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation, _records)
+ 	for card: Button in cards.values():
+ 		card._apply_palette_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
+diff --git a/scripts/ui/shop/ShopTheme.gd b/scripts/ui/shop/ShopTheme.gd
+index 13bf3df..1214927 100644
+--- a/scripts/ui/shop/ShopTheme.gd
++++ b/scripts/ui/shop/ShopTheme.gd
+@@ -52,10 +52,10 @@ static func build_scene(locale: String, percent: int, palette: StringName, high_
+ 	return _build_context(locale, percent, palette, null, high_contrast, colour_preset, font_style, true)
+ 
+-static func _build_context(locale: String, percent: int, palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false) -> Theme:
++static func _build_context(locale: String, percent: int, palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false, catalog: Variant = null) -> Theme:
+ 	var roles: Dictionary = _resolve_context(palette, day, high_contrast, colour_preset, scene)
+ 	if roles.is_empty():
+ 		return null
+ 	var result := Theme.new()
+-	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style)
++	result.default_font = _catalog_font(locale, percent, font_style, catalog)
+ 	if result.default_font == null: return null
+ 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 20, font_style)
+@@ -69,2 +69,26 @@ static func _build_context(locale: String, percent: int, palette: StringName, da
+ 	result.set_color("font_disabled_color", "Button", roles.primary_dark_copy)
+ 	return result
++
++static func _catalog_font(locale: String, percent: int, font_style: String, catalog: Variant) -> Font:
++	if locale == "en" and font_style == "pixel" and percent == 100 and catalog is Array:
++		var primary := TYPOGRAPHY.font(locale, percent, font_style)
++		if primary != null and _covers_english_catalog(primary, catalog):
++			var variation := FontVariation.new()
++			variation.base_font = primary
++			return variation
++	return TYPOGRAPHY.multilingual_font(locale, percent, font_style)
++
++
++static func _covers_english_catalog(primary: Font, catalog: Array) -> bool:
++	var strings := PackedStringArray(ShopCopy._TEXT.en.values())
++	strings.append("0123456789 /:$+−×")
++	strings.append(ShopCopy.price("en", 2, "minesweeper_coin"))
++	for record: Dictionary in catalog:
++		strings.append(record.get("name", ""))
++		strings.append(record.get("description", ""))
++	for text in strings:
++		for index in text.length():
++			var codepoint := text.unicode_at(index)
++			if codepoint > 127 and codepoint not in [0x2212, 0x00D7]: return false
++			if not primary.has_char(codepoint): return false
++	return true

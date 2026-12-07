@@ -6,30 +6,18 @@ $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
-$base = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
-$group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
-$contacts = '39fc144bcd7669de8dc2e310cdfc52f5c652ff37'
-$shop = '6af2cd48a272d0b912049c7ad0f961dc12b0dfb4'
-foreach ($revision in $base,$group,$contacts,$shop) {
-    git fetch --no-tags --depth 1 origin $revision
-    if ($LASTEXITCODE) { throw "Fetch failed $revision" }
-}
-foreach ($variant in 'base','group','combined') {
-    $revision = if ($variant -eq 'base') { $base } else { $group }
+$revision = '6af2cd48a272d0b912049c7ad0f961dc12b0dfb4'
+git fetch --no-tags --depth 1 origin $revision
+if ($LASTEXITCODE) { throw "Fetch failed $revision" }
+foreach ($variant in 'group','combined') {
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -ne 'base') {
-        git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
-        if ($LASTEXITCODE) { throw "Could not prepare the Contacts changes from PR 694" }
-        git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd tests/scene/test_shop_plate.gd
-        if ($LASTEXITCODE) { throw "Could not prepare Shop changes from PR 685" }
-    }
     if ($variant -eq 'combined') {
-        git -C $source apply --ignore-space-change "$dir/shop-coverage.patch"
+        git -C $source apply --ignore-space-change "$dir/shop-final.patch"
         if ($LASTEXITCODE) { throw "Cannot prepare Shop catalog font selection" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
@@ -45,14 +33,7 @@ foreach ($variant in 'base','group','combined') {
     New-Item -ItemType Directory -Force $audioDir | Out-Null
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
-$orders = @(
-    'base,group,combined',
-    'base,combined,group',
-    'group,base,combined',
-    'group,combined,base',
-    'combined,base,group',
-    'combined,group,base'
-)
+$orders = @('group,combined','combined,group')
 $trials = foreach ($round in 1..12) {
     $order = $orders[($round - 1) % $orders.Length]
     foreach ($variant in $order.Split(',')) { "$variant-$round" }

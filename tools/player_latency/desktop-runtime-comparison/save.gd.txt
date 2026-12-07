@@ -114,13 +114,22 @@ func run() -> void:
 		quit(6)
 		return
 	print("LAUNCHER ", JSON.stringify([state,str(root.gui_get_focus_owner().name)]))
-	for app_id: StringName in [&"contacts", &"shop", &"minesweeper"]:
+	for app_id: StringName in [&"shop", &"contacts", &"minesweeper"]:
 		await timed_click(desktop.launcher_buttons[app_id], str(app_id))
 		if desktop._active_id != app_id or not desktop.app_scroll.is_visible_in_tree():
 			print("INVALID app ", app_id," ",desktop._active_id)
 			quit(7)
 			return
 		print("APP ", JSON.stringify([app_id,desktop.title_label.text,desktop.home_button.accessibility_name, str(root.gui_get_focus_owner().name) if root.gui_get_focus_owner() else ""]))
+		if app_id == &"shop":
+			var shop = desktop._cached_app_windows[app_id]
+			for frame in 5: await process_frame
+			await RenderingServer.frame_post_draw
+			var area := Rect2i(shop._description_label.get_global_rect())
+			var ctx := HashingContext.new()
+			ctx.start(HashingContext.HASH_SHA256)
+			ctx.update(root.get_texture().get_image().get_region(area).get_data())
+			print("SHOP_CHECK ", JSON.stringify([shop.selected_id,shop._name_label.text,shop._description_label.text,str(area),ctx.finish().hex_encode(),shop._buy_button.disabled]))
 		await timed_click(desktop.home_button,"home_"+str(app_id))
 		if desktop._active_id != &"" or not desktop.contacts_button.is_visible_in_tree():
 			quit(8)
