@@ -16,7 +16,7 @@ foreach ($revision in $master,$style,$group,$contacts,$shop,$rail) {
     git fetch --no-tags --depth 1 origin $revision
     if ($LASTEXITCODE) { throw "Fetch failed $revision" }
 }
-foreach ($variant in @('five')) {
+foreach ($variant in @('five','baked')) {
     $revision = if ($variant -eq 'master') { $master } else { $group }
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
@@ -24,7 +24,7 @@ foreach ($variant in @('five')) {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'five') {
+    if ($variant -in 'five','baked') {
         git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
         if ($LASTEXITCODE) { throw "Could not prepare Contacts changes" }
         git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd scripts/ui/shop/ShopTheme.gd tests/scene/test_shop_plate.gd
@@ -34,9 +34,21 @@ foreach ($variant in @('five')) {
         git -C $source restore --source=$style --staged --worktree -- dialogic/styles/witnessed_caption_style.tres
         if ($LASTEXITCODE) { throw "Cannot prepare witnessed base scene from PR 747" }
     }
-    if ($variant -eq 'five') {
+    if ($variant -in 'five','baked') {
         git -C $source apply --index "$dir/title-clock.patch"
         if ($LASTEXITCODE) { throw "Could not instrument the pinned source" }
+        if ($variant -eq 'baked') {
+            $preset = "$source/export_presets.cfg"
+            Add-Content -Path $preset -Value 'shader_baker/enabled=true'
+            $validation = "$source/tools/testing/Invoke-WindowsExportValidation.ps1"
+            $original = [IO.File]::ReadAllText($validation)
+            $pattern = "@('--headless', '--path', `$repositoryRoot,"
+            $offset = $original.IndexOf($pattern)
+            if ($offset -lt 0 -or $original.IndexOf($pattern,$offset+1) -ge 0) { throw "Missing unique export command" }
+            [IO.File]::WriteAllText($validation,$original.Replace($pattern,"@('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', `$repositoryRoot,"))
+            git -C $source add -- export_presets.cfg tools/testing/Invoke-WindowsExportValidation.ps1
+            if ($LASTEXITCODE) { throw "Cannot stage baked export" }
+        }
         git -C $source -c user.name=Benchmark -c user.email=benchmark@localhost commit -m 'Assemble the five pinned runtime changes for the executable benchmark'
         if ($LASTEXITCODE) { throw "Cannot record combined source revision" }
     }
@@ -47,28 +59,19 @@ foreach ($variant in @('five')) {
     try {
         & pwsh -NoProfile -File ./tools/testing/Invoke-WindowsExportValidation.ps1 -TemplatesArchive "$env:RUNNER_TEMP/startup-templates.tpz"
         if ($LASTEXITCODE) { throw "Export validation failed for $variant" }
+        if ($variant -eq 'baked') {
+            $bakedFiles = @(Get-ChildItem -Recurse -File "$source/.godot" | Where-Object { $_.FullName -match '[\\/]shader_baker[\\/]' -and $_.Name -ne 'file_cache' })
+            Write-Output "BAKER_FILES $($bakedFiles.Count)"
+            if ($bakedFiles.Count -eq 0) { throw "No shader-baker outputs" }
+        }
     } finally { Pop-Location }
 }
 
-$source = "$env:RUNNER_TEMP/game-five"
-$probe = "$source/tools/testing/Invoke-ExportedGameplay.ps1"
-$original = [IO.File]::ReadAllText($probe)
-$anchor = '    $slotPath = Join-Path $dataRoot'
-if (-not $original.Contains($anchor)) { throw "Probe anchor missing" }
-$insert = @'
-    if ($env:PLAYER_SHADER_CACHE_SAMPLE) {
-        New-Item -ItemType Directory -Force $dataRoot | Out-Null
-        Copy-Item -Recurse -LiteralPath $env:PLAYER_SHADER_CACHE_SAMPLE -Destination (Join-Path $dataRoot 'shader_cache')
-        if (@(Get-ChildItem $dataRoot).Count -ne 1) { throw "Unexpected existing player files" }
-    }
-'@
-[IO.File]::WriteAllText($probe,$original.Replace($anchor,$insert + [Environment]::NewLine + $anchor))
-$sample = "$env:RUNNER_TEMP/exe-user-seed/appdata/Godot/app_userdata/DWM/shader_cache"
-$trials = @('seed') + @(foreach ($round in 1..6) {
-    if ($round % 2) { "empty-$round"; "reused-$round" } else { "reused-$round"; "empty-$round" }
-})
-foreach ($trial in $trials) {
-        $env:PLAYER_SHADER_CACHE_SAMPLE = if ($trial.StartsWith('reused-')) { $sample } else { $null }
+foreach ($round in 1..6) {
+    $order = if ($round % 2) { 'five','baked' } else { 'baked','five' }
+    foreach ($variant in $order) {
+        $trial = "$variant-$round"
+        $source = "$env:RUNNER_TEMP/game-$variant"
         $export = "$source/.godot/ci/windows-export"
         $receipt = Get-Content "$export/validation.json" -Raw | ConvertFrom-Json
         $out = "$env:RUNNER_TEMP/exe-output-$trial"
@@ -84,9 +87,5 @@ foreach ($trial in $trials) {
         if (-not ($marks -match '^TITLE_CLOCK title_drawn ')) { throw "Missing title draw trace" }
         $marks | ForEach-Object { Write-Output "$trial $_" }
         Remove-Item -Recurse -Force -LiteralPath "$out/package"
-        if ($trial -eq 'seed') {
-            $files = @(Get-ChildItem -File -Recurse -LiteralPath $sample)
-            if ($files.Count -eq 0) { throw "Empty shader cache in seed profile" }
-            Write-Output "CACHE_SEED $($files.Count) $(($files | Measure-Object Length -Sum).Sum)"
-        }
+    }
 }
