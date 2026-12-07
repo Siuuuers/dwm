@@ -66,7 +66,9 @@ $creatorOutput = "$env:RUNNER_TEMP/result-master-save"
 $creator = Get-Content "$creatorOutput/result.json" -Raw | ConvertFrom-Json
 $masterExport = Get-Content "$env:RUNNER_TEMP/game-master/.godot/ci/windows-export/validation.json" -Raw | ConvertFrom-Json
 $fiveExport = Get-Content "$env:RUNNER_TEMP/game-five/.godot/ci/windows-export/validation.json" -Raw | ConvertFrom-Json
-if ($creator.source_commit -cne $master -or $creator.archive_sha256 -cne $masterExport.archive.sha256 -or $creator.pck_sha256 -cne $masterExport.pck_sha256 -or $creator.pck_sha256 -ceq $fiveExport.pck_sha256) {
+$masterPck = ($masterExport.files | Where-Object { $_.path -ceq 'DWM.pck' }).sha256
+$fivePck = ($fiveExport.files | Where-Object { $_.path -ceq 'DWM.pck' }).sha256
+if ($creator.source_commit -cne $master -or $creator.archive_sha256 -cne $masterExport.archive.sha256 -or $creator.pck_sha256 -cne $masterPck -or $creator.pck_sha256 -ceq $fivePck) {
     throw 'Wrong creator or reader package for the upgrade check'
 }
 # The external same-build probe normally pins creator and reader to one archive.
@@ -81,6 +83,6 @@ $env:UPGRADE_CREATOR_ARCHIVE = $masterExport.archive.sha256
 $env:UPGRADE_CREATOR_COMMIT = $master
 Invoke-Trial five Load upgraded-save $userFolder @('-CreatorReceipt', "$creatorOutput/result.json")
 $reader = Get-Content "$env:RUNNER_TEMP/result-upgraded-save/result.json" -Raw | ConvertFrom-Json
-if (-not $reader.restored_checkpoint_matches -or $reader.pck_sha256 -cne $fiveExport.pck_sha256) { throw 'Missing verified upgraded checkpoint' }
+if (-not $reader.restored_checkpoint_matches -or $reader.pck_sha256 -cne $fivePck) { throw 'Missing verified upgraded checkpoint' }
 $proof = [ordered]@{creator=$creator.source_commit; reader=$reader.source_commit; old_pack=$creator.pck_sha256; new_pack=$reader.pck_sha256; slot_sha256=$creator.source_slot_sha256; profile_sha256=$creator.source_profile_sha256; line=$reader.opening.line_id; restored=$reader.restored_checkpoint_matches; clean_exit=$reader.clean_player_exit}
 Write-Output ("EXE_UPGRADE " + ($proof | ConvertTo-Json -Compress))
