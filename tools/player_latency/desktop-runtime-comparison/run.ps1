@@ -39,7 +39,7 @@ foreach ($variant in @('five','early')) {
     git -C $source apply --index "$dir/index-cost.patch"
     if ($LASTEXITCODE) { throw "Cannot instrument module discovery" }
     if ($variant -eq 'early') {
-        git -C $source apply --index "$dir/gallery-overlap.patch"
+        git -C $source apply --index "$dir/drop-prefetch.patch"
         if ($LASTEXITCODE) { throw "Cannot stage demand-sensitive resource scheduling" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import

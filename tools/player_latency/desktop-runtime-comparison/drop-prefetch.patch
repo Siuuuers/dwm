@@ -1,0 +1,34 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -61,6 +61,10 @@
+ 	set_process(true)
+ 	if priority: _pending = added + _pending
+ 	else: _pending.append_array(added)
++
++func drop_queued_resources(paths: Array) -> void:
++	for path: String in paths:
++		_pending.erase(path)
+ 
+ func resources_ready(paths: Array) -> bool:
+ 	for path: String in paths:
+--- a/scripts/ui/MenuScene.gd
++++ b/scripts/ui/MenuScene.gd
+@@ -148,6 +148,10 @@
+ 		_end_title_transition()
+ 		return false
+ 	_title_welcome.set_busy("loading")
++	if destination == "new_acc":
++		for other: String in TITLE_DESTINATIONS:
++			if other != destination:
++				loader.drop_queued_resources(TITLE_DESTINATIONS[other])
+ 	loader.prioritize_destination(destination)
+ 	loader.queue_resources(paths, true)
+ 	while true:
+@@ -253,6 +257,7 @@
+ 	if not prepared.value.requires_confirmation:
+ 		_commit_new_acc()
+ 		return
++	_start_title_resource_loading()
+ 	var copy: Array = NEW_ACC_COPY[_locale]
+ 	present_confirmation({"title": copy[0],
+ 		"body": copy[1],
