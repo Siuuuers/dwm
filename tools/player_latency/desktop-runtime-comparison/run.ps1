@@ -36,8 +36,10 @@ foreach ($variant in @('five','early')) {
     }
     git -C $source apply --index "$dir/dialogic-ready.patch"
     if ($LASTEXITCODE) { throw "Cannot instrument Dialogic startup" }
+    git -C $source apply --index "$dir/index-cost.patch"
+    if ($LASTEXITCODE) { throw "Cannot instrument module discovery" }
     if ($variant -eq 'early') {
-        git -C $source apply --index "$dir/early-index.patch"
+        git -C $source apply --index "$dir/index-resource.patch"
         if ($LASTEXITCODE) { throw "Cannot prepare early index lookup" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import

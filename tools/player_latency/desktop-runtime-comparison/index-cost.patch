@@ -1,0 +1,41 @@
+--- a/addons/dialogic/Core/DialogicUtil.gd
++++ b/addons/dialogic/Core/DialogicUtil.gd
+@@ -111,18 +111,34 @@
+ 	if Engine.get_main_loop().has_meta('dialogic_indexers') and not force_reload:
+ 		return Engine.get_main_loop().get_meta('dialogic_indexers')
+ 
++	var samples := []
++	var discover_started := Time.get_ticks_usec()
+ 	var indexers: Array[DialogicIndexer] = []
+-	for file in listdir(DialogicUtil.get_module_path(''), false):
++	var directories := listdir(DialogicUtil.get_module_path(''), false)
++	samples.append(["scan",Time.get_ticks_usec()])
++	for file in directories:
+ 		var possible_script: String = DialogicUtil.get_module_path(file).path_join("index.gd")
+ 		if ResourceLoader.exists(possible_script):
+-			indexers.append(load(possible_script).new())
++			samples.append(["open",possible_script,Time.get_ticks_usec()])
++			var script: Script = load(possible_script)
++			samples.append(["loaded", Time.get_ticks_usec()])
++			indexers.append(script.new())
++			samples.append(["created", Time.get_ticks_usec()])
+ 
+ 	if include_custom:
+ 		var extensions_folder: String = ProjectSettings.get_setting('dialogic/extensions_folder', "res://addons/dialogic_additions/")
+-		for file in listdir(extensions_folder, false, false):
++		var extensions := listdir(extensions_folder, false, false)
++		samples.append(["scan",Time.get_ticks_usec()])
++		for file in extensions:
+ 			var possible_script: String = extensions_folder.path_join(file + "/index.gd")
+ 			if ResourceLoader.exists(possible_script):
+-				indexers.append(load(possible_script).new())
++				samples.append(["open",possible_script,Time.get_ticks_usec()])
++				var script: Script = load(possible_script)
++				samples.append(["loaded", Time.get_ticks_usec()])
++				indexers.append(script.new())
++				samples.append(["created", Time.get_ticks_usec()])
++
++	print("INDEX_TIMES ",JSON.stringify([discover_started,samples,Time.get_ticks_usec()]))
+ 
+ 	Engine.get_main_loop().set_meta('dialogic_indexers', indexers)
+ 	return indexers
