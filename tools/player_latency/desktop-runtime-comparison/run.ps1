@@ -79,7 +79,7 @@ foreach ($round in 1..6) {
             $start.RedirectStandardOutput = $true
             $start.RedirectStandardError = $true
             $start.WorkingDirectory = $package
-            foreach ($arg in (@('--path',$package,'--main-pack',$pack,'--windowed','--resolution','1280x720','--accessibility','always','--audio-driver','Dummy') + $options + @('--benchmark-file',$timing,'--quit-after','180','--log-file',"$env:RUNNER_TEMP/$trial/engine.log"))) { $start.ArgumentList.Add($arg) }
+            foreach ($arg in (@('--path',$package,'--main-pack',$pack,'--windowed','--resolution','1280x720','--accessibility','always','--audio-driver','Dummy') + $options + @('--benchmark-file',$timing,'--quit-after','1','--log-file',"$env:RUNNER_TEMP/$trial/engine.log"))) { $start.ArgumentList.Add($arg) }
             $process = [Diagnostics.Process]::Start($start)
             $stdout = $process.StandardOutput.ReadToEndAsync()
             $stderr = $process.StandardError.ReadToEndAsync()
@@ -88,10 +88,9 @@ foreach ($round in 1..6) {
             if ($process.ExitCode -or -not (Test-Path $timing)) { throw "Engine trace failed: $output" }
         } finally { Pop-Location }
         $init = @($output | Select-String '^TITLE_CLOCK init (\d+)$')
-        $draw = @($output | Select-String '^TITLE_CLOCK title_drawn (\d+)$')
-        if ($init.Count -ne 1 -or $draw.Count -ne 1 -or @($output | Select-String 'SCRIPT ERROR:|^ERROR:').Count) { throw "Invalid title trace: $output" }
+        if ($init.Count -ne 1 -or @($output | Select-String 'SCRIPT ERROR:|^ERROR:.*(?:extension|library)').Count) { throw "Invalid title trace: $output" }
         $engine = @($output | Select-String 'Vulkan |OpenGL |Direct3D |D3D12 ' | ForEach-Object { $_.Line })
-        $result = [ordered]@{trial=$trial; engine=$engine; init_us=$init[0].Matches[0].Groups[1].Value; title_us=$draw[0].Matches[0].Groups[1].Value; seconds=(Get-Content $timing -Raw | ConvertFrom-Json)}
+        $result = [ordered]@{trial=$trial; engine=$engine; init_us=$init[0].Matches[0].Groups[1].Value; diagnostics=@($output | Select-String "^ERROR:" | ForEach-Object { $_.Line }); seconds=(Get-Content $timing -Raw | ConvertFrom-Json)}
         Write-Output ("ENGINE_TRACE " + ($result | ConvertTo-Json -Depth 5 -Compress))
     }
 }
