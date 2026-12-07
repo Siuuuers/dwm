@@ -1,0 +1,51 @@
+--- a/scripts/narrative/DialogicEntryManifest.gd
++++ b/scripts/narrative/DialogicEntryManifest.gd
+@@ -291,7 +291,7 @@
+ 				if field == "after_line_id" and marker.kind == "passage.start" and marker[field] == "": continue
+ 				if not _scene_id(marker[field]): return _scene_fail("marker value")
+ 			if not marker.payload is Dictionary: return _scene_fail("marker payload")
+-		var native := DialogicRuntimeAdapter._compile_scene_programme_in_registration(
++		var native: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd")._compile_scene_programme_in_registration(
+ 			entries[id].locators.en.path, id, entries.keys(), row.markers, parsed_sources)
+ 		if not native.ok: return native
+ 		if row.content_sha256 != native.value.content_sha256 or row.program_sha256 != native.value.program_sha256:
+--- a/scripts/narrative/ScenePassageCatalog.gd
++++ b/scripts/narrative/ScenePassageCatalog.gd
+@@ -53,7 +53,7 @@
+ 					for locator: Dictionary in bundle.entry_manifest.entries:
+ 						labels.append(locator.entry_id)
+ 						if locator.entry_id == entry.entry_id: path = locator.locators.en.path
+-					var prepared := DialogicRuntimeAdapter._compile_scene_programme_in_registration(
++					var prepared: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd")._compile_scene_programme_in_registration(
+ 						path, entry.entry_id, labels, entry.markers, parsed_sources)
+ 					if not prepared.ok: return prepared
+ 					native = prepared.value
+--- a/scripts/narrative/SoloReadingSession.gd
++++ b/scripts/narrative/SoloReadingSession.gd
+@@ -89,7 +89,7 @@
+ 	var programme: Dictionary = _scene_tables.entries.get(entry_id, {})
+ 	if programme.is_empty(): return _content_error("Missing passage: " + entry_id, {"entry_id": entry_id})
+ 	var path := DialogicEntryManifest.scene_timeline_path(manifest, entry_id)
+-	var compiled := DialogicRuntimeAdapter.compile_runtime_scene_programme(path,
++	var compiled: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd").compile_runtime_scene_programme(path,
+ 		entry_id, programme.markers)
+ 	if not compiled.ok: return compiled
+ 	READ_ONLY.freeze(compiled.value)
+@@ -379,7 +379,7 @@
+ 				current.position_id = saved_line
+ 				break
+ 			var markers: Array = _scene_tables.entries[current.entry_id].markers
+-			var preceding := DialogicRuntimeAdapter._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
++			var preceding: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd")._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
+ 			if preceding.ok:
+ 				current.captions = [tail.merged({"line_id": preceding.value.line_id}, true)]
+ 				current.history_sections = saved.history_sections.duplicate()
+@@ -499,7 +499,7 @@
+ 		return _content_error("Missing dialogue position: " + saved.position_id, {"entry_id": entry_id, "position_id": saved.position_id})
+ 	if saved.boundary == "control":
+ 		var markers: Array = _scene_tables.entries[entry_id].markers
+-		var predecessor := DialogicRuntimeAdapter._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
++		var predecessor: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd")._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
+ 		if not predecessor.ok or predecessor.value.line_id != caption.line_id:
+ 			return _content_error("Cannot restore held dialogue control: " + saved.position_id,
+ 				{"entry_id": entry_id, "position_id": saved.position_id, "line_id": caption.line_id})

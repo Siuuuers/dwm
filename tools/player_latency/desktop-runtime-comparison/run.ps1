@@ -21,19 +21,8 @@ foreach ($variant in 'base','group') {
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
     if ($variant -eq 'group') {
-        Copy-Item "$dir/title-pack.tres.txt" "$source/scripts/application/StartupTitleScripts.tres"
-        $path = Join-Path $source 'autoload/StartupLoader.gd'
-        $before = [IO.File]::ReadAllText($path)
-        $pattern = 'func _install() -> void:'
-        $extra = @'
-func _install() -> void:
-	var pack := "res://scripts/application/StartupTitleScripts.tres"
-	var scripts: Resource
-	if ResourceLoader.load_threaded_request(pack, "", true) == OK:
-		scripts = ResourceLoader.load_threaded_get(pack)
-'@
-        if (-not $before.Contains($pattern)) { throw "Missing startup install function" }
-        [IO.File]::WriteAllText($path, $before.Replace($pattern, $extra))
+        git -C $source apply --ignore-space-change "$dir/lazy-dialogue.patch"
+        if ($LASTEXITCODE) { throw "Could not apply the dialogue adapter experiment" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
