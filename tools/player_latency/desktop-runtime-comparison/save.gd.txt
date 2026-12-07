@@ -117,7 +117,7 @@ func run() -> void:
 		quit(6)
 		return
 	print("LAUNCHER ", JSON.stringify([state,str(root.gui_get_focus_owner().name)]))
-	for app_id: StringName in [&"shop", &"contacts", &"minesweeper"]:
+	for app_id: StringName in [&"contacts", &"shop", &"minesweeper"]:
 		await timed_click(desktop.launcher_buttons[app_id], str(app_id))
 		if desktop._active_id != app_id or not desktop.app_scroll.is_visible_in_tree():
 			print("INVALID app ", app_id," ",desktop._active_id)
