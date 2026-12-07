@@ -5,26 +5,6 @@ $dir = "$game/tools/player_latency/desktop-runtime-comparison"
 $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 
-@'
-extends SceneTree
-
-func _initialize() -> void:
-    finish_at_title.call_deferred()
-
-func finish_at_title() -> void:
-    change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
-    var deadline := Time.get_ticks_msec() + 30000
-    while Time.get_ticks_msec() < deadline:
-        var boot := root.get_node_or_null("ApplicationBootstrap")
-        if boot != null and boot.runtime_ready and is_instance_valid(current_scene) and current_scene.has_node("%NewAccButton"):
-            await RenderingServer.frame_post_draw
-            print("TRACE_COMPLETE")
-            await boot.request_quit()
-            return
-        await process_frame
-    push_error("Title was unavailable after 30 seconds")
-    quit(2)
-'@ | Set-Content "$env:RUNNER_TEMP/title-probe.gd" -Encoding utf8
 $master = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
 $style = '670a6e8ac5f89994e857d5e8f44c2f5a8995214d'
 $group = '5c66e2c1257a32fc233745e584d8b29a3aac7f6f'
@@ -93,12 +73,23 @@ foreach ($round in 1..6) {
         Write-Output "START_TITLE_TRACE $trial"
         Push-Location $package
         try {
-            $output = & $env:GODOT_CONSOLE_PATH --path "$package" --main-pack "$pack" --windowed --resolution 1280x720 --accessibility always --audio-driver Dummy @options --benchmark-file "$timing" -s "$env:RUNNER_TEMP/title-probe.gd" 2>&1
-            if ($LASTEXITCODE -or -not (Test-Path $timing)) { throw "Engine trace failed: $output" }
+            $start = [Diagnostics.ProcessStartInfo]::new()
+            $start.FileName = ($env:GODOT_CONSOLE_PATH -replace '_console\.exe$','.exe')
+            $start.UseShellExecute = $false
+            $start.RedirectStandardOutput = $true
+            $start.RedirectStandardError = $true
+            $start.WorkingDirectory = $package
+            foreach ($arg in (@('--path',$package,'--main-pack',$pack,'--windowed','--resolution','1280x720','--accessibility','always','--audio-driver','Dummy') + $options + @('--benchmark-file',$timing,'--quit-after','180','--log-file',"$env:RUNNER_TEMP/$trial/engine.log"))) { $start.ArgumentList.Add($arg) }
+            $process = [Diagnostics.Process]::Start($start)
+            $stdout = $process.StandardOutput.ReadToEndAsync()
+            $stderr = $process.StandardError.ReadToEndAsync()
+            if (-not $process.WaitForExit(60000)) { $process.Kill($true); throw "Timed out $trial $(Get-Content "$env:RUNNER_TEMP/$trial/engine.log" -Tail 30)" }
+            $output = ($stdout.Result + "`n" + $stderr.Result) -split "\r?\n"
+            if ($process.ExitCode -or -not (Test-Path $timing)) { throw "Engine trace failed: $output" }
         } finally { Pop-Location }
         $init = @($output | Select-String '^TITLE_CLOCK init (\d+)$')
         $draw = @($output | Select-String '^TITLE_CLOCK title_drawn (\d+)$')
-        if (-not ($output -match '^TRACE_COMPLETE$') -or $init.Count -ne 1 -or $draw.Count -ne 1 -or @($output | Select-String 'SCRIPT ERROR:|^ERROR:').Count) { throw "Invalid title trace: $output" }
+        if ($init.Count -ne 1 -or $draw.Count -ne 1 -or @($output | Select-String 'SCRIPT ERROR:|^ERROR:').Count) { throw "Invalid title trace: $output" }
         $engine = @($output | Select-String 'Vulkan |OpenGL |Direct3D |D3D12 ' | ForEach-Object { $_.Line })
         $result = [ordered]@{trial=$trial; engine=$engine; init_us=$init[0].Matches[0].Groups[1].Value; title_us=$draw[0].Matches[0].Groups[1].Value; seconds=(Get-Content $timing -Raw | ConvertFrom-Json)}
         Write-Output ("ENGINE_TRACE " + ($result | ConvertTo-Json -Depth 5 -Compress))
