@@ -153,7 +153,8 @@ try {
     $exportProjectText = $projectText.Remove($pluginMatch.Index, $pluginMatch.Length).Insert($pluginMatch.Index, $exportSetting)
     try {
         [IO.File]::WriteAllText($projectPath, $exportProjectText, [Text.UTF8Encoding]::new($false))
-        $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--path', $repositoryRoot,
+        # The shader baker needs a rendering device during export.
+        $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', $repositoryRoot,
             '--export-release', 'Windows Desktop', $executable, '--log-file', (Join-Path $output 'export.log')) 'export' $exportUser 600
     } finally {
         [IO.File]::WriteAllBytes($projectPath, $projectBytes)
@@ -228,6 +229,13 @@ try {
                 $expected["res://$relative"] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             }
     }
+    # Godot's "keep" importer preserves these non-resource files during shader baking.
+    $rawImports = & git -C $repositoryRoot ls-files -- '*.cfg.import' '*.txt.import' '*LICENSE.import'
+    if ($LASTEXITCODE) { throw 'Cannot enumerate raw export files.' }
+    foreach ($metadata in $rawImports) {
+        $relative = $metadata.Substring(0, $metadata.Length - '.import'.Length)
+        $expected["res://$relative"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $relative)).Hash.ToLowerInvariant()
+    }
     if ($expected.Count -eq 0) { throw 'No runtime data files were found to audit.' }
     foreach ($music in @('audio/bgm/menu_theme.nsf', 'audio/bgm/story_theme.nsf')) {
         $expected["res://$music"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $music) -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -250,6 +258,10 @@ func _audit() -> void:
             push_error("Pack data missing or changed: " + path)
             await _fail_audit()
             return
+    if DirAccess.get_directories_at("res://.godot/shader_cache").is_empty():
+        push_error("Windows release pack contains no baked shader directories")
+        await _fail_audit()
+        return
     for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)

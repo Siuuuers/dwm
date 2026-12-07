@@ -1,0 +1,32 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://autoload/DialogicBridge.gd" id="DialogicBridge"]
+[ext_resource type="Script" path="res://autoload/GameState.gd" id="GameState"]
+[ext_resource type="Script" path="res://autoload/EffectResolver.gd" id="EffectResolver"]
+[ext_resource type="Script" path="res://autoload/SceneRouter.gd" id="SceneRouter"]
+[ext_resource type="Script" path="res://addons/dialogic/Core/DialogicGameHandler.gd" id="DialogicGameHandler"]
+[ext_resource type="Script" path="res://scripts/application/restore/RestoreParticipantScripts.gd" id="RestoreParticipantScripts"]
+[ext_resource type="Script" path="res://scripts/application/desktop/DesktopRuntimeScripts.gd" id="DesktopRuntimeScripts"]
+[ext_resource type="Script" path="res://scripts/application/contact/ContactCommandPort.gd" id="ContactCommandPort"]
+[ext_resource type="Script" path="res://scripts/application/run/CausalDayAdvanceIdentityPort.gd" id="CausalDayAdvanceIdentityPort"]
+[ext_resource type="Script" path="res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd" id="SaveManagerNarrativeCheckpointPort"]
+[ext_resource type="Script" path="res://scripts/domain/desktop/DesktopAppHostState.gd" id="DesktopAppHostState"]
+[ext_resource type="Script" path="res://scripts/application/desktop/SessionExitCoordinator.gd" id="SessionExitCoordinator"]
+[ext_resource type="Script" path="res://scripts/application/narrative/SceneEventCommandPort.gd" id="SceneEventCommandPort"]
+
+[resource]
+metadata/scripts = [
+ExtResource("DialogicBridge"),
+ExtResource("GameState"),
+ExtResource("EffectResolver"),
+ExtResource("SceneRouter"),
+ExtResource("DialogicGameHandler"),
+ExtResource("RestoreParticipantScripts"),
+ExtResource("DesktopRuntimeScripts"),
+ExtResource("ContactCommandPort"),
+ExtResource("CausalDayAdvanceIdentityPort"),
+ExtResource("SaveManagerNarrativeCheckpointPort"),
+ExtResource("DesktopAppHostState"),
+ExtResource("SessionExitCoordinator"),
+ExtResource("SceneEventCommandPort")
+]

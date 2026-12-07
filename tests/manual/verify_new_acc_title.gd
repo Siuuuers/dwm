@@ -99,6 +99,10 @@ func _sample(language: String, percent: int) -> void:
 	_menu._new_acc_button.grab_focus()
 	var before_commits := _owner.commits.size()
 	await _key(KEY_ENTER)
+	# Cold startup can still be loading the selected destination.
+	var deadline := Time.get_ticks_msec() + 15000
+	while not is_instance_valid(_menu._confirmation) and Time.get_ticks_msec() < deadline:
+		await process_frame
 	var sheet: Control = _menu._confirmation
 	if not _check(is_instance_valid(sheet), "native New Acc opens confirmation"): return
 	_check(_owner.commits.size() == before_commits, "opening release cannot consent")
