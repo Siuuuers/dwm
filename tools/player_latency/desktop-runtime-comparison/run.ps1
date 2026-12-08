@@ -9,16 +9,16 @@ Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $revision = 'b061707e287192215687035371e733f9cc51b1d0'
 git fetch --no-tags --depth 1 origin $revision
 if ($LASTEXITCODE) { throw "Cannot fetch startup PR" }
-foreach ($variant in 'current','early') {
+foreach ($variant in 'current','lazy') {
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'early') {
-        git -C $source apply --index "$dir/idle-runtime.patch"
-        if ($LASTEXITCODE) { throw 'Cannot apply background scheduling change' }
+    if ($variant -eq 'lazy') {
+        git -C $source apply --index "$dir/history-mount.patch"
+        if ($LASTEXITCODE) { throw 'Cannot apply History overlay change' }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -40,18 +40,16 @@ foreach ($variant in 'current','early') {
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
 foreach ($renderer in 'project') {
-    $rendererArgs = @()
-    $trials = foreach ($round in 1..6) {
-        foreach ($index in 0..2) {
-            $delay = @(0,750,2000)[($index+$round-1)%3]
-            $order = if (($round+$index)%2) { @('current','early') } else { @('early','current') }
-            foreach ($v in $order) { "$v-$round-$delay" }
-        }
+    $rounds = 12
+    $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
+    $orders = @('current,lazy','lazy,current')
+    $trials = foreach ($round in 1..$rounds) {
+        $order = $orders[($round - 1) % $orders.Length]
+        foreach ($variant in $order.Split(',')) { "$variant-$round" }
     }
     foreach ($trial in $trials) {
-        $parts = $trial.Split('-')
-        $variant = $parts[0]
-        $env:DWM_WAIT_MS = $parts[2]
+        $trial = "$trial-$renderer"
+        $variant = $trial.Split('-')[0]
         $pack = "$env:RUNNER_TEMP/group-pack-$variant"
         $env:APPDATA = "$env:RUNNER_TEMP/$trial/roaming"
         $env:LOCALAPPDATA = "$env:RUNNER_TEMP/$trial/local"

@@ -1,0 +1,44 @@
+diff --git a/scripts/ui/witnessed/WitnessedCaptionLayer.gd b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+index 9464f2e..1e01c67 100644
+--- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
++++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+@@ -209,16 +209,6 @@ func _ready() -> void:
+ 	_history_input_bound = transport_rail.bind_history_admission(_history_admitted, input_owner)
+ 	_next_input_bound = transport_rail.bind_next_admission(_next_admitted, input_owner)
+ 	_settings_input_bound = transport_rail.bind_settings_admission(_settings_admitted, input_owner)
+-	var history_layer := CanvasLayer.new()
+-	history_layer.name = "HistoryLayer"
+-	history_layer.layer = 101
+-	add_child(history_layer)
+-	move_child(history_layer, canvas.get_index())
+-	_history_overlay = HISTORY.new()
+-	_history_overlay.name = "History"
+-	history_layer.add_child(_history_overlay)
+-	_history_overlay.close_requested.connect(_on_history_close_requested)
+-	_configure_history_presentation()
+ 	if input_owner != null and input_owner.has_signal("source_input_custody_changed"):
+ 		input_owner.connect("source_input_custody_changed", _on_reading_input_custody_changed)
+ 	if runtime != null and runtime.has_method("get_subsystem"):
+@@ -568,8 +558,21 @@ func _history_admitted() -> bool:
+ 		and is_instance_valid(_backup_load_router) and _backup_load_router.has_method("can_open_witnessed_history") \
+ 		and _backup_load_router.call("can_open_witnessed_history", self) == true
+ 
++func _mount_history() -> void:
++	var history_layer := CanvasLayer.new()
++	history_layer.name = "HistoryLayer"
++	history_layer.layer = 101
++	add_child(history_layer)
++	move_child(history_layer, canvas.get_index())
++	_history_overlay = HISTORY.new()
++	_history_overlay.name = "History"
++	history_layer.add_child(_history_overlay)
++	_history_overlay.close_requested.connect(_on_history_close_requested)
++
+ func _on_history_requested() -> void:
+-	if not _history_admitted() or not _configure_history_presentation(): return
++	if not _history_admitted(): return
++	if not is_instance_valid(_history_overlay): _mount_history()
++	if not _configure_history_presentation(): return
+ 	var history: Dictionary = _transport_bridge.call("get_reading_history")
+ 	if not history.get("ok", false): return
+ 	var source: Dictionary = history.value
