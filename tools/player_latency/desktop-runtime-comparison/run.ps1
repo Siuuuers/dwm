@@ -9,13 +9,21 @@ Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $revision = 'b061707e287192215687035371e733f9cc51b1d0'
 git fetch --no-tags --depth 1 origin $revision
 if ($LASTEXITCODE) { throw "Cannot fetch startup PR" }
-foreach ($variant in 'current') {
+foreach ($variant in 'current','uncompressed') {
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
+    if ($variant -eq 'uncompressed') {
+        $preset = "$source/export_presets.cfg"
+        $settings = [IO.File]::ReadAllText($preset)
+        if (!$settings.Contains('script_export_mode=2')) { throw 'Unexpected script format' }
+        [IO.File]::WriteAllText($preset, $settings.Replace('script_export_mode=2','script_export_mode=1'))
+        git -C $source add export_presets.cfg
+        if ($LASTEXITCODE) { throw 'Cannot stage the export preset' }
+    }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -36,8 +44,13 @@ foreach ($variant in 'current') {
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
 foreach ($renderer in 'project') {
-    $rendererArgs = @()
-    $trials = foreach ($round in 1..6) { "current-$round" }
+    $rounds = 12
+    $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
+    $orders = @('current,uncompressed','uncompressed,current')
+    $trials = foreach ($round in 1..$rounds) {
+        $order = $orders[($round - 1) % $orders.Length]
+        foreach ($variant in $order.Split(',')) { "$variant-$round" }
+    }
     foreach ($trial in $trials) {
         $trial = "$trial-$renderer"
         $variant = $trial.Split('-')[0]
@@ -46,23 +59,11 @@ foreach ($renderer in 'project') {
         $env:LOCALAPPDATA = "$env:RUNNER_TEMP/$trial/local"
         New-Item -ItemType Directory -Force $env:APPDATA,$env:LOCALAPPDATA | Out-Null
         Write-Output "START_TRIAL $trial"
-        $engine = $env:GODOT_CONSOLE_PATH.Replace('_console.exe','.exe')
-        $trialDir = "$env:RUNNER_TEMP/$trial"
-        $phaseFile = "$trialDir/benchmark.json"
-        $process = Start-Process -FilePath $engine -ArgumentList @('--benchmark-file',$phaseFile,'--audio-driver','Dummy','--path',"$pack/audit",'--main-pack',"$pack/DWM.pck",'-s',"$env:RUNNER_TEMP/desktop-driver.gd") -PassThru -RedirectStandardOutput "$trialDir/stdout" -RedirectStandardError "$trialDir/stderr"
-        try {
-            if (!$process.WaitForExit(20000)) {
-                Write-Output "Startup capture deadline reached for $trial"
-                $process.Kill($true)
-                $process.WaitForExit()
-            }
-            Get-Content "$trialDir/stdout"
-            Get-Content "$trialDir/stderr"
-        } finally {
-            $process.Dispose()
-        }
-        $times = Get-Content -Raw "$env:RUNNER_TEMP/$trial/benchmark.json" | ConvertFrom-Json
-        Write-Output ("ENGINE_PHASES " + ($times | ConvertTo-Json -Compress))
+        & $env:GODOT_CONSOLE_PATH @rendererArgs --quit-after 3600 --audio-driver Dummy --path "$pack/audit" --main-pack "$pack/DWM.pck" -s "$env:RUNNER_TEMP/desktop-driver.gd" | Tee-Object -FilePath "$env:RUNNER_TEMP/$trial/log.txt"
+        if ($LASTEXITCODE) { throw "Failed $trial" }
+        $lines = Get-Content "$env:RUNNER_TEMP/$trial/log.txt"
+        if (@($lines -match '^OUTCOME ').Count -ne 1) { throw "Missing output $trial" }
+        if (@($lines -match '^WORKLOAD_US [0-9]+$').Count -ne 1) { throw "Incomplete journey $trial" }
         Write-Output "VERIFIED_TRIAL $trial"
     }
 }
