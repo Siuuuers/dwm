@@ -1,0 +1,12 @@
+--- a/tools/testing/Invoke-ExportedGameplay.ps1
++++ b/tools/testing/Invoke-ExportedGameplay.ps1
+@@ -571,6 +571,9 @@
+     $result.pck_sha256 = Hash (Join-Path $package 'DWM.pck')
+     $dataRoot = Join-Path $user 'appdata/Godot/app_userdata/DWM'
+     $profilePath = Join-Path $dataRoot 'profile.json'
++    New-Item -ItemType Directory -Path $dataRoot -Force | Out-Null
++    Copy-Item -LiteralPath $env:DWM_HISTORY_FIXTURE -Destination $profilePath
++    Require ((Hash $profilePath) -ceq (Hash $env:DWM_HISTORY_FIXTURE)) 'HISTORY_FIXTURE_COPY_MISMATCH'
+     $slotPath = Join-Path $dataRoot 'saves/slot_1.json'
+     if ($Mode -eq 'Load') {
+         Require ((Hash $slotPath) -ceq $creator.source_slot_sha256) 'CREATOR_SLOT_CHANGED_BEFORE_LOAD'
