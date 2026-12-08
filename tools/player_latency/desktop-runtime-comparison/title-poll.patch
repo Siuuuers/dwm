@@ -1,0 +1,95 @@
+--- a/scripts/ui/MenuScene.gd
++++ b/scripts/ui/MenuScene.gd
+@@ -130,7 +130,9 @@
+ 	if not _title_source_alive() or not _can_leave_login(): return false
+ 	var loader := get_node("/root/StartupLoader")
+ 	var paths: Array = TITLE_DESTINATIONS[destination]
+-	if loader.resources_ready(paths) and _destination_runtime_ready(destination): return true
++	if loader.resources_ready(paths) and _destination_runtime_ready(destination):
++		if destination == "new_acc": print("TITLE_POLL immediate")
++		return true
+ 	if not _begin_title_transition(): return false
+ 	_pending_destination = destination
+ 	var source_id := _current_scene_id()
+@@ -154,18 +156,32 @@
+ 				loader.drop_queued_resources(TITLE_DESTINATIONS[other])
+ 	loader.prioritize_destination(destination)
+ 	loader.queue_resources(paths, true)
++	var passes := 0
++	var ready_checks_us := 0
++	var lifetime_checks_us := 0
++	var started := Time.get_ticks_usec()
++	var tick := started
+ 	while true:
+-		if loader.resources_ready(paths) and _destination_runtime_ready(destination): break
++		passes += 1
++		tick = Time.get_ticks_usec()
++		if loader.resources_ready(paths) and _destination_runtime_ready(destination):
++			ready_checks_us += Time.get_ticks_usec() - tick
++			break
+ 		if (startup_owner != null and startup_owner.startup_has_failed) or loader.resources_failed(paths):
+ 			_pending_destination = ""
+ 			_end_title_transition()
+ 			_show_startup_unavailable()
+ 			return false
++		ready_checks_us += Time.get_ticks_usec() - tick
+ 		await get_tree().process_frame
++		tick = Time.get_ticks_usec()
+ 		if not _title_request_is_current(source_id) or _pending_destination != destination:
+ 			_pending_destination = ""
+ 			_title_transition = false
+ 			return false
++		lifetime_checks_us += Time.get_ticks_usec() - tick
++	if destination == "new_acc":
++		print("TITLE_POLL ", JSON.stringify([passes,ready_checks_us,lifetime_checks_us,Time.get_ticks_usec()-started,Time.get_ticks_usec()-loader.trace_runtime_ready,_title_welcome.trace_frames,_title_welcome.trace_us,_title_welcome.trace_updates,loader.trace_get_status,loader.trace_status_us]))
+ 	_pending_destination = ""
+ 	_end_title_transition()
+ 	return true
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -82,9 +82,16 @@
+ func prioritize_destination(destination: String) -> void:
+ 	if destination != "settings": queue_resources(_runtime_paths, true)
+ 
++var trace_get_status := 0
++var trace_status_us := 0
++var trace_runtime_ready := 0
++
+ func _process(_delta: float) -> void:
+ 	if not _active.is_empty():
++		var started := Time.get_ticks_usec()
+ 		var status := ResourceLoader.load_threaded_get_status(_active)
++		trace_status_us += Time.get_ticks_usec() - started
++		trace_get_status += 1
+ 		if status == ResourceLoader.THREAD_LOAD_LOADED:
+ 			_loaded[_active] = ResourceLoader.load_threaded_get(_active)
+ 			_active = ""
+@@ -131,6 +138,7 @@
+ 			if not result.get("ok", false):
+ 				_phase = &"idle"
+ 			elif result.ready:
++				trace_runtime_ready = Time.get_ticks_usec()
+ 				_phase = &"idle"
+ 				queue_resources(_bootstrap.BACKGROUND_RESOURCES)
+ 
+--- a/scripts/ui/desktop/TitleWelcome.gd
++++ b/scripts/ui/desktop/TitleWelcome.gd
+@@ -59,11 +59,18 @@
+ 	set_process(not stage.is_empty())
+ 	_refresh_status()
+ 
++var trace_frames := 0
++var trace_us := 0
++var trace_updates := 0
+ func _process(_delta: float) -> void:
++	var started := Time.get_ticks_usec()
++	trace_frames += 1
+ 	var count := 1 + int((Time.get_ticks_usec() - _dot_started_us) / 350000.0) % 3
+ 	if count != _dot_count:
+ 		_dot_count = count
++		trace_updates += 1
+ 		_refresh_status()
++	trace_us += Time.get_ticks_usec()-started
+ 
+ func _refresh_status() -> void:
+ 	if not is_instance_valid(status): return
