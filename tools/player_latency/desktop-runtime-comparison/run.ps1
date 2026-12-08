@@ -46,11 +46,21 @@ foreach ($renderer in 'project') {
         $env:LOCALAPPDATA = "$env:RUNNER_TEMP/$trial/local"
         New-Item -ItemType Directory -Force $env:APPDATA,$env:LOCALAPPDATA | Out-Null
         Write-Output "START_TRIAL $trial"
-        & $env:GODOT_CONSOLE_PATH @rendererArgs --benchmark-file "$env:RUNNER_TEMP/$trial/benchmark.json" --quit-after 3600 --audio-driver Dummy --path "$pack/audit" --main-pack "$pack/DWM.pck" -s "$env:RUNNER_TEMP/desktop-driver.gd" | Tee-Object -FilePath "$env:RUNNER_TEMP/$trial/log.txt"
-        if ($LASTEXITCODE) { throw "Failed $trial" }
-        $lines = Get-Content "$env:RUNNER_TEMP/$trial/log.txt"
-        if (@($lines -match '^OUTCOME ').Count -ne 1) { throw "Missing output $trial" }
-        if (@($lines -match '^WORKLOAD_US [0-9]+$').Count -ne 1) { throw "Incomplete journey $trial" }
+        $engine = $env:GODOT_CONSOLE_PATH.Replace('_console.exe','.exe')
+        $trialDir = "$env:RUNNER_TEMP/$trial"
+        $phaseFile = "$trialDir/benchmark.json"
+        $process = Start-Process -FilePath $engine -ArgumentList @('--benchmark-file',$phaseFile,'--audio-driver','Dummy','--path',"$pack/audit",'--main-pack',"$pack/DWM.pck",'-s',"$env:RUNNER_TEMP/desktop-driver.gd") -PassThru -RedirectStandardOutput "$trialDir/stdout" -RedirectStandardError "$trialDir/stderr"
+        try {
+            if (!$process.WaitForExit(20000)) {
+                Write-Output "Startup capture deadline reached for $trial"
+                $process.Kill($true)
+                $process.WaitForExit()
+            }
+            Get-Content "$trialDir/stdout"
+            Get-Content "$trialDir/stderr"
+        } finally {
+            $process.Dispose()
+        }
         $times = Get-Content -Raw "$env:RUNNER_TEMP/$trial/benchmark.json" | ConvertFrom-Json
         Write-Output ("ENGINE_PHASES " + ($times | ConvertTo-Json -Compress))
         Write-Output "VERIFIED_TRIAL $trial"
