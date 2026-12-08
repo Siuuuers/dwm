@@ -1,0 +1,38 @@
+--- a/scripts/ui/MenuScene.gd
++++ b/scripts/ui/MenuScene.gd
+@@ -86,7 +86,11 @@
+ var _profile: Object
+ var _localization: Node
+ 
++var _timing_drew_menu := false
++
+ func _ready() -> void:
++	draw.connect(func(): _timing_drew_menu = true, CONNECT_ONE_SHOT)
++	RenderingServer.frame_post_draw.connect(_time_first_title_frame, CONNECT_ONE_SHOT)
+ 	if _profile == null: _profile = get_node_or_null("/root/ProfileManager")
+ 	if _localization == null: _localization = get_node_or_null("/root/LocalizationManager")
+ 	_mount_title_art()
+@@ -105,7 +109,12 @@
+ 
+ func _start_title_music() -> void:
+ 	if _title_source_alive() and get_tree().current_scene == self:
+-		get_node("/root/AudioManager").play_title_music()
++		var started := Time.get_ticks_usec()
++		var manager := get_node("/root/AudioManager")
++		var result: Dictionary = manager.play_title_music()
++		var elapsed := Time.get_ticks_usec() - started
++		var player: AudioStreamPlayer = manager._playback_port._players[manager._music_player]
++		print("TITLE_MUSIC ", started, " ", elapsed, " ", result.get("ok",false), " ", player.playing, " ", player.stream.resource_path if player.stream != null else "")
+ 
+ func _start_title_resource_loading() -> void:
+ 	if not _title_source_alive(): return
+@@ -723,3 +732,9 @@
+ 	add_child(_confirmation)
+ 	_confirmation.get_node("ConfirmationSheet").position.x = 520
+ 	return {"ok": true, "value": {"confirmation": _confirmation}}
++
++func _time_first_title_frame() -> void:
++	if not _timing_drew_menu:
++		RenderingServer.frame_post_draw.connect(_time_first_title_frame, CONNECT_ONE_SHOT)
++		return
++	print("MENU_DRAW ",Time.get_ticks_usec())
