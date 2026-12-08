@@ -1,0 +1,16 @@
+--- a/scripts/data/ArtManifest.gd
++++ b/scripts/data/ArtManifest.gd
+@@ -52,6 +52,13 @@
+ 	return get_asset_path(_key(category, asset_id))
+ 
+ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZERO) -> Texture2D:
++	var started := Time.get_ticks_usec()
++	var texture := _timed_texture(asset_id, expected_size)
++	if asset_id in ["picture1", "picture2"]:
++		print("ART_USE ",asset_id," ",Time.get_ticks_usec()-started)
++	return texture
++
++static func _timed_texture(asset_id: String, expected_size: Vector2i) -> Texture2D:
+ 	var path := str(_asset(asset_id).get("path", ""))
+ 	if not path.begins_with("res://") or not IMAGE_EXTENSIONS.has(path.get_extension().to_lower()):
+ 		return null

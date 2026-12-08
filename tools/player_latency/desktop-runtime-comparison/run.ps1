@@ -9,19 +9,19 @@ Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $revision = 'b061707e287192215687035371e733f9cc51b1d0'
 git fetch --no-tags --depth 1 origin $revision
 if ($LASTEXITCODE) { throw "Cannot fetch startup PR" }
-foreach ($variant in 'current','runtime_first') {
+foreach ($variant in 'current','requested') {
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'runtime_first') {
-        git -C $source apply --index "$dir/order-new-acc.patch"
-        if ($LASTEXITCODE) { throw 'Cannot apply title presentation' }
+    git -C $source apply --index "$dir/time-opening-pictures.patch"
+    if ($LASTEXITCODE) { throw 'Cannot time opening pictures' }
+    if ($variant -eq 'requested') {
+        git -C $source apply --index "$dir/request-opening-pictures.patch"
+        if ($LASTEXITCODE) { throw 'Cannot apply opening picture requests' }
     }
-    git -C $source apply --index "$dir/trace-resource-order.patch"
-    if ($LASTEXITCODE) { throw "Cannot time title construction" }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -31,7 +31,7 @@ foreach ($variant in 'current','runtime_first') {
         if ($LASTEXITCODE) { throw "Export validation failed $variant" }
     } finally { Pop-Location }
 }
-$orders = @('current,runtime_first','runtime_first,current')
+$orders = @('current,requested','requested,current')
 foreach ($round in 1..8) {
     foreach ($variant in $orders[($round - 1) % 2].Split(',')) {
         $trial = "$variant-$round"
@@ -45,8 +45,8 @@ foreach ($round in 1..8) {
         $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
         $caption = @($r.observations | Where-Object stage -eq 'new-game')
         if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup -or $caption.Count -ne 1) { throw "Incomplete executable journey $trial" }
-        $events = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^(REQUEST|LOADED) res://(scripts/application/StartupRuntimeScripts.tres|scenes/narrative/SceneHost.tscn) [0-9]+$' })
-        if ($events.Count -ne 4) { throw "Missing runtime/scene request timings in $trial ($events)" }
+        $events = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^ART_USE picture[12] [0-9]+$' } | Select-Object -First 2)
+        if ($events.Count -ne 2 -or $events[0] -notmatch '^ART_USE picture1 ' -or $events[1] -notmatch '^ART_USE picture2 ') { throw "Missing first picture use in $trial ($events)" }
         $summary = [ordered]@{trial=$trial;events=$events; commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
         Write-Output ("EXE_TRIAL " + ($summary | ConvertTo-Json -Compress))
         Remove-Item -Recurse -Force -LiteralPath "$out/package"

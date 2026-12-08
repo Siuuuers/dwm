@@ -1,0 +1,40 @@
+--- a/scripts/data/ArtManifest.gd
++++ b/scripts/data/ArtManifest.gd
+@@ -51,6 +51,18 @@
+ static func get_path(category: String, asset_id: String) -> String:
+ 	return get_asset_path(_key(category, asset_id))
+ 
++static var _opening_requests: Dictionary = {}
++
++static func request_opening_pictures(presentation: Dictionary) -> void:
++	var ids: Array = presentation.get("portraits", []).duplicate()
++	ids.append(presentation.get("background", ""))
++	ids.append(presentation.get("cg", ""))
++	for id: String in ids:
++		var path := get_asset_path(id)
++		if path.is_empty() or _opening_requests.has(path) or ResourceLoader.has_cached(path): continue
++		if ResourceLoader.exists(path, "Texture2D") and ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
++			_opening_requests[path] = true
++
+ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZERO) -> Texture2D:
+ 	var started := Time.get_ticks_usec()
+ 	var texture := _timed_texture(asset_id, expected_size)
+@@ -63,6 +75,8 @@
+ 	if not path.begins_with("res://") or not IMAGE_EXTENSIONS.has(path.get_extension().to_lower()):
+ 		return null
+ 	var texture: Texture2D = _gallery_textures.get(asset_id)
++	if _opening_requests.erase(path):
++		texture = ResourceLoader.load_threaded_get(path) as Texture2D
+ 	if texture == null or texture.resource_path != path:
+ 		if not ResourceLoader.exists(path, "Texture2D"): return null
+ 		texture = load(path) as Texture2D
+--- a/autoload/GameState.gd
++++ b/autoload/GameState.gd
+@@ -948,6 +948,7 @@
+ 	var art_arrival := prepare_scene_presentation_arrival(scene, registration.bundle, "")
+ 	if not art_arrival.ok: return art_arrival
+ 	if not art_arrival.value.state.is_empty(): scene["presentation"] = art_arrival.value.state
++	_PRESENTATION_ART.request_opening_pictures(art_arrival.value.state)
+ 	if registration.bundle.get("audio_catalogue", {}).get("schema_version") == 3:
+ 		var arrival := prepare_scene_audio_arrival(scene, registration.bundle, "")
+ 		if not arrival.ok: return arrival
