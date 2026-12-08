@@ -9,17 +9,13 @@ Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $revision = 'b061707e287192215687035371e733f9cc51b1d0'
 git fetch --no-tags --depth 1 origin $revision
 if ($LASTEXITCODE) { throw "Cannot fetch startup PR" }
-foreach ($variant in 'current','overlap') {
+foreach ($variant in 'current') {
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'overlap') {
-        git -C $source apply --index "$dir/title-overlap.patch"
-        if ($LASTEXITCODE) { throw "Cannot apply title scheduling change" }
-    }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -40,13 +36,8 @@ foreach ($variant in 'current','overlap') {
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
 foreach ($renderer in 'project') {
-    $rounds = 12
-    $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
-    $orders = @('current,overlap','overlap,current')
-    $trials = foreach ($round in 1..$rounds) {
-        $order = $orders[($round - 1) % $orders.Length]
-        foreach ($variant in $order.Split(',')) { "$variant-$round" }
-    }
+    $rendererArgs = @()
+    $trials = foreach ($round in 1..6) { "current-$round" }
     foreach ($trial in $trials) {
         $trial = "$trial-$renderer"
         $variant = $trial.Split('-')[0]
@@ -55,11 +46,13 @@ foreach ($renderer in 'project') {
         $env:LOCALAPPDATA = "$env:RUNNER_TEMP/$trial/local"
         New-Item -ItemType Directory -Force $env:APPDATA,$env:LOCALAPPDATA | Out-Null
         Write-Output "START_TRIAL $trial"
-        & $env:GODOT_CONSOLE_PATH @rendererArgs --quit-after 3600 --audio-driver Dummy --path "$pack/audit" --main-pack "$pack/DWM.pck" -s "$env:RUNNER_TEMP/desktop-driver.gd" | Tee-Object -FilePath "$env:RUNNER_TEMP/$trial/log.txt"
+        & $env:GODOT_CONSOLE_PATH @rendererArgs --benchmark-file "$env:RUNNER_TEMP/$trial/benchmark.json" --quit-after 3600 --audio-driver Dummy --path "$pack/audit" --main-pack "$pack/DWM.pck" -s "$env:RUNNER_TEMP/desktop-driver.gd" | Tee-Object -FilePath "$env:RUNNER_TEMP/$trial/log.txt"
         if ($LASTEXITCODE) { throw "Failed $trial" }
         $lines = Get-Content "$env:RUNNER_TEMP/$trial/log.txt"
         if (@($lines -match '^OUTCOME ').Count -ne 1) { throw "Missing output $trial" }
         if (@($lines -match '^WORKLOAD_US [0-9]+$').Count -ne 1) { throw "Incomplete journey $trial" }
+        $times = Get-Content -Raw "$env:RUNNER_TEMP/$trial/benchmark.json" | ConvertFrom-Json
+        Write-Output ("ENGINE_PHASES " + ($times | ConvertTo-Json -Compress))
         Write-Output "VERIFIED_TRIAL $trial"
     }
 }
