@@ -1,0 +1,139 @@
+diff --git a/addons/dialogic/Resources/CharacterResourceLoader.gd b/addons/dialogic/Resources/CharacterResourceLoader.gd
+index 1ea6143..35f0468 100644
+--- a/addons/dialogic/Resources/CharacterResourceLoader.gd
++++ b/addons/dialogic/Resources/CharacterResourceLoader.gd
+@@ -48,7 +48,7 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_
+ 
+ func _get_dependencies(path:String, _add_type:bool) -> PackedStringArray:
+ 	var depends_on: PackedStringArray = []
+-	var character: DialogicCharacter = load(path)
++	var character: Resource = load(path)
+ 	for p in character.portraits.values():
+ 		if 'scene' in p and p.scene:
+ 			depends_on.append(p.scene)
+@@ -59,7 +59,7 @@ func _get_dependencies(path:String, _add_type:bool) -> PackedStringArray:
+ 
+ 
+ func _rename_dependencies(path: String, renames: Dictionary) -> Error:
+-	var character: DialogicCharacter = load(path)
++	var character: Resource = load(path)
+ 	for p in character.portraits.values():
+ 		if 'scene' in p and p.scene in renames:
+ 			p.scene = renames[p.scene]
+diff --git a/addons/dialogic/Resources/CharacterResourceSaver.gd b/addons/dialogic/Resources/CharacterResourceSaver.gd
+index 28b8421..373f432 100644
+--- a/addons/dialogic/Resources/CharacterResourceSaver.gd
++++ b/addons/dialogic/Resources/CharacterResourceSaver.gd
+@@ -9,13 +9,7 @@ func _get_recognized_extensions(_resource: Resource) -> PackedStringArray:
+ 
+ ## Return true if this resource should be loaded as a DialogicCharacter
+ func _recognize(resource: Resource) -> bool:
+-	# Cast instead of using "is" keyword in case is a subclass
+-	resource = resource as DialogicCharacter
+-
+-	if resource:
+-		return true
+-
+-	return false
++	return resource != null and is_instance_of(resource, load("res://addons/dialogic/Resources/character.gd"))
+ 
+ 
+ ## Save the resource
+diff --git a/addons/dialogic/Resources/TimelineResourceLoader.gd b/addons/dialogic/Resources/TimelineResourceLoader.gd
+index 3aae16a..92f0965 100644
+--- a/addons/dialogic/Resources/TimelineResourceLoader.gd
++++ b/addons/dialogic/Resources/TimelineResourceLoader.gd
+@@ -41,7 +41,7 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_
+ 		print("[Dialogic] Error opening file:", FileAccess.get_open_error())
+ 		return FileAccess.get_open_error()
+ 
+-	var tml := DialogicTimeline.new()
++	var tml: Resource = load("res://addons/dialogic/Resources/timeline.gd").new()
+ 	tml.from_text(file.get_as_text())
+ 	return tml
+ 
+@@ -49,7 +49,7 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_
+ func _get_dependencies(path: String, _add_types: bool) -> PackedStringArray:
+ 	var deps := PackedStringArray()
+ 
+-	var tml: DialogicTimeline = load(path)
++	var tml: Resource = load(path)
+ 	tml.process()
+ 
+ 	for ev in tml.events:
+diff --git a/addons/dialogic/Resources/TimelineResourceSaver.gd b/addons/dialogic/Resources/TimelineResourceSaver.gd
+index 2443a30..e459cb6 100644
+--- a/addons/dialogic/Resources/TimelineResourceSaver.gd
++++ b/addons/dialogic/Resources/TimelineResourceSaver.gd
+@@ -9,13 +9,7 @@ func _get_recognized_extensions(_resource: Resource) -> PackedStringArray:
+ 
+ ## Return true if this resource should be loaded as a DialogicTimeline
+ func _recognize(resource: Resource) -> bool:
+-	# Cast instead of using "is" keyword in case is a subclass
+-	resource = resource as DialogicTimeline
+-
+-	if resource:
+-		return true
+-
+-	return false
++	return resource != null and is_instance_of(resource, load("res://addons/dialogic/Resources/timeline.gd"))
+ 
+ 
+ ## Save the resource
+diff --git a/scripts/narrative/DialogicEntryManifest.gd b/scripts/narrative/DialogicEntryManifest.gd
+index 44f23d1..4c1fa2a 100644
+--- a/scripts/narrative/DialogicEntryManifest.gd
++++ b/scripts/narrative/DialogicEntryManifest.gd
+@@ -291,7 +291,7 @@ static func validate_scene_registration_passages(bundle: Dictionary) -> Dictiona
+ 				if field == "after_line_id" and marker.kind == "passage.start" and marker[field] == "": continue
+ 				if not _scene_id(marker[field]): return _scene_fail("marker value")
+ 			if not marker.payload is Dictionary: return _scene_fail("marker payload")
+-		var native := DialogicRuntimeAdapter._compile_scene_programme_in_registration(
++		var native: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd")._compile_scene_programme_in_registration(
+ 			entries[id].locators.en.path, id, entries.keys(), row.markers, parsed_sources)
+ 		if not native.ok: return native
+ 		if row.content_sha256 != native.value.content_sha256 or row.program_sha256 != native.value.program_sha256:
+diff --git a/scripts/narrative/ScenePassageCatalog.gd b/scripts/narrative/ScenePassageCatalog.gd
+index 40ffdd5..1424563 100644
+--- a/scripts/narrative/ScenePassageCatalog.gd
++++ b/scripts/narrative/ScenePassageCatalog.gd
+@@ -53,7 +53,7 @@ static func inspect(bundle: Dictionary, compiled: Dictionary = {}) -> Dictionary
+ 					for locator: Dictionary in bundle.entry_manifest.entries:
+ 						labels.append(locator.entry_id)
+ 						if locator.entry_id == entry.entry_id: path = locator.locators.en.path
+-					var prepared := DialogicRuntimeAdapter._compile_scene_programme_in_registration(
++					var prepared: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd")._compile_scene_programme_in_registration(
+ 						path, entry.entry_id, labels, entry.markers, parsed_sources)
+ 					if not prepared.ok: return prepared
+ 					native = prepared.value
+diff --git a/scripts/narrative/SoloReadingSession.gd b/scripts/narrative/SoloReadingSession.gd
+index dc35f9b..69f1a82 100644
+--- a/scripts/narrative/SoloReadingSession.gd
++++ b/scripts/narrative/SoloReadingSession.gd
+@@ -89,7 +89,7 @@ func _ensure_scene_programme(entry_id: String) -> Dictionary:
+ 	var programme: Dictionary = _scene_tables.entries.get(entry_id, {})
+ 	if programme.is_empty(): return _content_error("Missing passage: " + entry_id, {"entry_id": entry_id})
+ 	var path := DialogicEntryManifest.scene_timeline_path(manifest, entry_id)
+-	var compiled := DialogicRuntimeAdapter.compile_runtime_scene_programme(path,
++	var compiled: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd").compile_runtime_scene_programme(path,
+ 		entry_id, programme.markers)
+ 	if not compiled.ok: return compiled
+ 	READ_ONLY.freeze(compiled.value)
+@@ -379,7 +379,7 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
+ 				current.position_id = saved_line
+ 				break
+ 			var markers: Array = _scene_tables.entries[current.entry_id].markers
+-			var preceding := DialogicRuntimeAdapter._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
++			var preceding: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd")._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
+ 			if preceding.ok:
+ 				current.captions = [tail.merged({"line_id": preceding.value.line_id}, true)]
+ 				current.history_sections = saved.history_sections.duplicate()
+@@ -499,7 +499,7 @@ func restore_player(saved: Dictionary, entry_id: String) -> Dictionary:
+ 		return _content_error("Missing dialogue position: " + saved.position_id, {"entry_id": entry_id, "position_id": saved.position_id})
+ 	if saved.boundary == "control":
+ 		var markers: Array = _scene_tables.entries[entry_id].markers
+-		var predecessor := DialogicRuntimeAdapter._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
++		var predecessor: Dictionary = load("res://scripts/narrative/DialogicRuntimeAdapter.gd")._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
+ 		if not predecessor.ok or predecessor.value.line_id != caption.line_id:
+ 			return _content_error("Cannot restore held dialogue control: " + saved.position_id,
+ 				{"entry_id": entry_id, "position_id": saved.position_id, "line_id": caption.line_id})

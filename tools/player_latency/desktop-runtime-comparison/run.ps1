@@ -9,16 +9,16 @@ Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $revision = 'b061707e287192215687035371e733f9cc51b1d0'
 git fetch --no-tags --depth 1 origin $revision
 if ($LASTEXITCODE) { throw "Cannot fetch startup PR" }
-foreach ($variant in 'current','lazy') {
+foreach ($variant in 'current','formats') {
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'lazy') {
-        git -C $source apply --index "$dir/history-mount.patch"
-        if ($LASTEXITCODE) { throw 'Cannot apply History overlay change' }
+    if ($variant -eq 'formats') {
+        git -C $source apply --index "$dir/deferred-formats.patch"
+        if ($LASTEXITCODE) { throw 'Cannot apply deferred dialogue resource changes' }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -29,7 +29,7 @@ foreach ($variant in 'current','lazy') {
         if ($LASTEXITCODE) { throw "Export validation failed $variant" }
     } finally { Pop-Location }
 }
-$orders = @('current,lazy','lazy,current')
+$orders = @('current,formats','formats,current')
 foreach ($round in 1..8) {
     foreach ($variant in $orders[($round - 1) % 2].Split(',')) {
         $trial = "$variant-$round"
