@@ -1,0 +1,20 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -28,13 +28,17 @@
+ 	get_tree().root.add_child(instance)
+ 
+ func _install() -> void:
++	var start := Time.get_ticks_usec()
+ 	_bootstrap = load("res://autoload/ApplicationBootstrap.gd").new()
++	var bootstrap_time := Time.get_ticks_usec() - start
++	var services_start := Time.get_ticks_usec()
+ 	_bootstrap.name = "ApplicationBootstrap"
+ 	var mode: StringName = _bootstrap._requested_mode_from_debug_args()
+ 	var staged: bool = mode == &"final"
+ 	_bootstrap.staged_startup = staged
+ 	for owner: String in CORE:
+ 		_attach(owner, load(_owner_path(owner)))
++	print("CORE_COST ",bootstrap_time," ",Time.get_ticks_usec()-services_start)
+ 	if not staged:
+ 		for owner: String in RUNTIME:
+ 			_attach(owner, load(_owner_path(owner)))

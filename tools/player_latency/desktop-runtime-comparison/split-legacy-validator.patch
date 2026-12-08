@@ -1,0 +1,593 @@
+--- a/scripts/narrative/DialogicEntryManifest.gd
++++ b/scripts/narrative/DialogicEntryManifest.gd
+@@ -573,126 +573,7 @@
+ static func validate_document(document: Dictionary) -> Dictionary:
+ 	if document.get("schema_version") == 2:
+ 		return _validate_scene_manifest(document)
+-	var entries: Variant = document.get("entries")
+-	if not (entries is Array):
+-		return _fail(&"ENTRY_MANIFEST_DOCUMENT_SHAPE", "the document declares no entries array")
+-	var records: Array = entries
+-	for candidate: Variant in records:
+-		if not (candidate is Dictionary):
+-			return _fail(&"ENTRY_MANIFEST_DOCUMENT_SHAPE", "every entry record is an object")
+-
+-	var schema := _load_schema()
+-	if not schema.get("ok", false):
+-		return schema
+-	var schema_result: Dictionary = JsonSchemaValidator.check(document, schema["value"])
+-	if not schema_result.get("ok", false):
+-		return _fail(&"ENTRY_MANIFEST_SCHEMA_INVALID",
+-			"the published schema rejected the document: " + str(schema_result.get("message", "")))
+-
+-	if int(document.get("entry_count", -1)) != records.size():
+-		return _fail(&"ENTRY_MANIFEST_ENTRY_COUNT_MISMATCH",
+-			"entry_count %s does not equal the %d records present"
+-			% [str(document.get("entry_count")), records.size()])
+-
+-	var seen_entry_ids: Dictionary = {}
+-	for record: Dictionary in records:
+-		var entry_id: String = str(record.get("entry_id", ""))
+-		if seen_entry_ids.has(entry_id):
+-			return _fail(&"ENTRY_MANIFEST_DUPLICATE_ENTRY_ID",
+-				"%s is registered more than once" % entry_id)
+-		seen_entry_ids[entry_id] = true
+-		for locale: Variant in _locators(record):
+-			var path: String = str(_locator(record, str(locale)).get("path", ""))
+-			if _is_absolute_os_path(path):
+-				return _fail(&"ENTRY_MANIFEST_ABSOLUTE_OS_PATH",
+-					"%s: the %s locator names an absolute OS path: %s"
+-					% [entry_id, str(locale), path])
+-			if not path.begins_with(RESOURCE_SCHEME):
+-				return _fail(&"ENTRY_MANIFEST_NON_RES_PATH",
+-					"%s: the %s locator is not a res:// master: %s" % [entry_id, str(locale), path])
+-
+-	var seen_pairs: Dictionary = {}
+-	for record: Dictionary in records:
+-		var entry_id: String = str(record.get("entry_id", ""))
+-		for locale: Variant in _locators(record):
+-			var locator := _locator(record, str(locale))
+-			var key: String = "%s|%s|%s" % [
+-				str(locale), str(locator.get("path", "")), str(locator.get("label", "")),
+-			]
+-			if seen_pairs.has(key):
+-				return _fail(&"ENTRY_MANIFEST_DUPLICATE_LOCATOR_PAIR",
+-					"%s: the locator %s is already owned by %s"
+-					% [entry_id, key, str(seen_pairs[key])])
+-			seen_pairs[key] = entry_id
+-
+-	for record: Dictionary in records:
+-		var entry_id: String = str(record.get("entry_id", ""))
+-		for locale: Variant in _locators(record):
+-			var label: String = str(_locator(record, str(locale)).get("label", ""))
+-			if label != entry_id:
+-				return _fail(&"ENTRY_MANIFEST_LABEL_ENTRY_MISMATCH",
+-					"%s: the %s label is %s, which is not its registered semantic entry"
+-					% [entry_id, str(locale), label])
+-
+-	var seen_context_ids: Dictionary = {}
+-	var day_entries := 0
+-	var ending_entries := 0
+-	for record: Dictionary in records:
+-		var entry_id: String = str(record.get("entry_id", ""))
+-		var day: Variant = record.get("day")
+-		var ending_id: Variant = record.get("ending_id")
+-		var presents_ending: bool = ending_id != null
+-		if presents_ending:
+-			ending_entries += 1
+-			if day != null:
+-				return _fail(&"ENTRY_MANIFEST_ENDING_PARTITION_INVALID",
+-					"%s: an ending entry owns the ending layer, never a day master" % entry_id)
+-			if typeof(ending_id) != TYPE_STRING or str(ending_id).is_empty():
+-				return _fail(&"ENTRY_MANIFEST_ENDING_PARTITION_INVALID",
+-					"%s: ending_id is a non-empty stable identity" % entry_id)
+-		else:
+-			day_entries += 1
+-			if typeof(day) != TYPE_INT or int(day) < FIRST_DAY or int(day) > LAST_DAY:
+-				return _fail(&"ENTRY_MANIFEST_ENDING_PARTITION_INVALID",
+-					"%s: a day entry owns one of the seven day masters, not %s"
+-					% [entry_id, str(day)])
+-		var forms: Variant = record.get("allowed_ending_forms", [])
+-		var declares_form: bool = forms is Array and not (forms as Array).is_empty()
+-		if declares_form != presents_ending:
+-			return _fail(&"ENTRY_MANIFEST_ENDING_FORMS_INVALID",
+-				"%s: exactly the entries that present an ending identity declare a playback form"
+-				% entry_id)
+-		if str(record.get("line_namespace", "")) != LINE_PREFIX + entry_id:
+-			return _fail(&"ENTRY_MANIFEST_NAMESPACE_MISMATCH",
+-				"%s: line_namespace is derived from the stable entry, never from a path" % entry_id)
+-		if str(record.get("atom_namespace", "")) != ATOM_PREFIX + entry_id:
+-			return _fail(&"ENTRY_MANIFEST_NAMESPACE_MISMATCH",
+-				"%s: atom_namespace is derived from the stable entry, never from a path" % entry_id)
+-		var context_id: String = str(record.get("context_schema_id", ""))
+-		if seen_context_ids.has(context_id):
+-			return _fail(&"ENTRY_MANIFEST_DUPLICATE_CONTEXT_SCHEMA_ID",
+-				"%s: the frozen context schema %s is already owned by %s"
+-				% [entry_id, context_id, str(seen_context_ids[context_id])])
+-		seen_context_ids[context_id] = entry_id
+-		var expected_context: String = (CONTEXT_PREFIX + str(record.get("role", "")) + "."
+-			+ entry_id + CONTEXT_SUFFIX)
+-		if context_id != expected_context:
+-			return _fail(&"ENTRY_MANIFEST_CONTEXT_SCHEMA_ID_MISMATCH",
+-				"%s: context_schema_id is %s but the convention requires %s"
+-				% [entry_id, context_id, expected_context])
+-		var allowlist := _check_allowlist(entry_id, record.get("allowed_signals", []))
+-		if not allowlist.get("ok", false):
+-			return allowlist
+-
+-	if int(document.get("day_entry_count", -1)) != day_entries:
+-		return _fail(&"ENTRY_MANIFEST_ENTRY_COUNT_MISMATCH",
+-			"day_entry_count %s does not equal the %d records that own a day"
+-			% [str(document.get("day_entry_count")), day_entries])
+-	if int(document.get("ending_entry_count", -1)) != ending_entries:
+-		return _fail(&"ENTRY_MANIFEST_ENTRY_COUNT_MISMATCH",
+-			"ending_entry_count %s does not equal the %d records that own no day"
+-			% [str(document.get("ending_entry_count")), ending_entries])
+-	return {"ok": true, "value": document}
++	return _legacy_document_validator().validate_entries(document)
+ 
+ 
+ static func resolve_entry(document: Dictionary, entry_id: String, locale: String,
+@@ -847,162 +728,7 @@
+ 		if _scene_bundle.is_empty() or ids_document != _scene_bundle.ids_registry:
+ 			return _scene_fail("unselected ids registry")
+ 		return {"ok": true, "value": _scene_bundle.ids_registry}
+-	for pair: Array in REGISTRY_COUNTS:
+-		if not ids_document.has(str(pair[1])):
+-			return _fail(&"IDS_MANIFEST_DOCUMENT_SHAPE",
+-				"the document declares no %s block" % str(pair[1]))
+-		if not (ids_document[str(pair[1])] is Array):
+-			return _fail(&"IDS_MANIFEST_BLOCK_SHAPE",
+-				"%s is a registry block and must be an array" % str(pair[1]))
+-	for pair: Array in REGISTRY_RECORDS:
+-		for candidate: Variant in _registry_block(ids_document, str(pair[0])):
+-			if not (candidate is Dictionary):
+-				return _fail(&"IDS_MANIFEST_BLOCK_SHAPE",
+-					"every %s record is an object" % str(pair[0]))
+-
+-	var schema := _load_ids_schema()
+-	if not schema.get("ok", false):
+-		return schema
+-	var schema_result: Dictionary = JsonSchemaValidator.check(ids_document, schema["value"])
+-	if not schema_result.get("ok", false):
+-		return _fail(&"IDS_MANIFEST_SCHEMA_INVALID",
+-			"the published schema rejected the registry: " + str(schema_result.get("message", "")))
+-
+-	for pair: Array in REGISTRY_COUNTS:
+-		var declared: int = int(ids_document.get(str(pair[0]), -1))
+-		var present: int = _registry_block(ids_document, str(pair[1])).size()
+-		if declared != present:
+-			return _fail(&"IDS_MANIFEST_COUNT_MISMATCH",
+-				"%s declares %d but %s holds %d records"
+-				% [str(pair[0]), declared, str(pair[1]), present])
+-
+-	for pair: Array in REGISTRY_RECORDS:
+-		var seen: Dictionary = {}
+-		for record: Dictionary in _registry_block(ids_document, str(pair[0])):
+-			var id_value: String = str(record.get(str(pair[1]), ""))
+-			if seen.has(id_value):
+-				return _fail(&"IDS_MANIFEST_DUPLICATE_ID",
+-					"%s: %s is registered more than once" % [str(pair[0]), id_value])
+-			seen[id_value] = true
+-
+-	var entries := _load_legacy_entries()
+-	if not entries.get("ok", false):
+-		return _fail(&"IDS_MANIFEST_ENTRIES_UNAVAILABLE",
+-			"the entry manifest this registry is measured against is unreadable: "
+-			+ str(entries.get("message", "")))
+-	var known := _entry_index(entries["value"])
+-
+-	for block_name: String in OWNED_BLOCKS:
+-		for record: Dictionary in _registry_block(ids_document, block_name):
+-			var owner: String = str(record.get("owning_entry_id", ""))
+-			if not known.has(owner):
+-				return _fail(&"IDS_MANIFEST_UNKNOWN_OWNING_ENTRY",
+-					"%s: %s is not a registered semantic entry" % [block_name, owner])
+-	for record: Dictionary in _registry_block(ids_document, "atoms"):
+-		for site: Variant in _string_array(record, "presented_in_entry_ids"):
+-			if not known.has(str(site)):
+-				return _fail(&"IDS_MANIFEST_UNKNOWN_PRESENTATION_ENTRY",
+-					"%s: %s presents nothing because it is not a registered entry"
+-					% [str(record.get("atom_id", "")), str(site)])
+-
+-	var registered_lines: Dictionary = {}
+-	for entry_id: String in known:
+-		for observer: Dictionary in known[entry_id].get("observer_atoms", []):
+-			registered_lines[str(observer.line_id)] = entry_id
+-	for record: Dictionary in _registry_block(ids_document, "reply_lines"):
+-		registered_lines[str(record.get("line_id", ""))] = str(record.get("owning_entry_id", ""))
+-
+-	for record: Dictionary in _registry_block(ids_document, "atoms"):
+-		var atom_id: String = str(record.get("atom_id", ""))
+-		var kind: String = str(record.get("kind", ""))
+-		var echo_id: Variant = record.get("echo_id")
+-		if kind == ECHO_FALLBACK_KIND:
+-			if typeof(echo_id) != TYPE_STRING or str(echo_id).is_empty():
+-				return _fail(&"IDS_MANIFEST_ATOM_PARTITION_INVALID",
+-					"%s: an %s atom binds one echo id" % [atom_id, ECHO_FALLBACK_KIND])
+-			var derived: String = atom_id.trim_prefix(ATOM_PREFIX).trim_suffix(FALLBACK_SUFFIX)
+-			if derived == atom_id or str(echo_id) != derived:
+-				return _fail(&"IDS_MANIFEST_ECHO_BINDING_INVALID",
+-					"%s: the echo id is derived from this atom id, so it must be %s, not %s"
+-					% [atom_id, derived, str(echo_id)])
+-		elif echo_id != null:
+-			return _fail(&"IDS_MANIFEST_ATOM_PARTITION_INVALID",
+-				"%s: a %s atom binds no echo id" % [atom_id, PAIR_OBSERVATION_KIND])
+-		var associated: Variant = record.get("associated_line_id")
+-		if associated != null and not registered_lines.has(str(associated)):
+-			return _fail(&"IDS_MANIFEST_ASSOCIATED_LINE_INVALID",
+-				"%s: %s is not a registered line id" % [atom_id, str(associated)])
+-
+-	var stages: Array = _registry_block(ids_document, "source_stages")
+-	for record: Dictionary in _registry_block(ids_document, "signals"):
+-		var signal_id: String = str(record.get("signal_id", ""))
+-		var fields: Array = _string_array(record, "payload_fields")
+-		for required: String in PAYLOAD_ENVELOPE:
+-			if not fields.has(required):
+-				return _fail(&"IDS_MANIFEST_SIGNAL_PAYLOAD_INVALID",
+-					"%s: every registered payload carries %s" % [signal_id, required])
+-		for index in range(1, fields.size()):
+-			if str(fields[index - 1]) > str(fields[index]):
+-				return _fail(&"IDS_MANIFEST_SIGNAL_PAYLOAD_INVALID",
+-					"%s: payload_fields is stored sorted, so equal payloads cannot differ in bytes"
+-					% signal_id)
+-		for stage: Variant in _string_array(record, "allowed_source_stages"):
+-			if not stages.has(str(stage)):
+-				return _fail(&"IDS_MANIFEST_SIGNAL_STAGE_INVALID",
+-					"%s: %s is not one of this registry's declared source stages"
+-					% [signal_id, str(stage)])
+-
+-	for record: Dictionary in _registry_block(ids_document, "retired_ids"):
+-		var label_id: String = str(record.get("label_id", ""))
+-		if record.get("reject_on_restore") != true:
+-			return _fail(&"IDS_MANIFEST_RETIRED_ID_INVALID",
+-				"%s: a registered retired label rejects a restore, it never aliases one" % label_id)
+-		if known.has(label_id):
+-			return _fail(&"IDS_MANIFEST_RETIRED_ID_INVALID",
+-				"%s: a retired label may not also be a callable entry" % label_id)
+-
+-	var ordinary: Array = []
+-	for entry_id: Variant in known:
+-		var granted: Array = _string_array(known[str(entry_id)], "allowed_signals")
+-		if granted.has(REPLY_SIGNAL):
+-			ordinary.append(str(entry_id))
+-		var owned := 0
+-		for record: Dictionary in _registry_block(ids_document, "atoms"):
+-			if (str(record.get("kind", "")) == PAIR_OBSERVATION_KIND
+-					and str(record.get("owning_entry_id", "")) == str(entry_id)):
+-				owned += 1
+-		if granted.has(PAIR_WITNESS_SIGNAL) and owned != 1:
+-			return _fail(&"IDS_MANIFEST_PAIR_WITNESS_MISMATCH",
+-				"%s witnesses a combination, so it owns exactly one %s atom, not %d"
+-				% [str(entry_id), PAIR_OBSERVATION_KIND, owned])
+-		if not granted.has(PAIR_WITNESS_SIGNAL) and owned != 0:
+-			return _fail(&"IDS_MANIFEST_PAIR_WITNESS_MISMATCH",
+-				"%s owns %d %s atoms but may not witness a combination"
+-				% [str(entry_id), owned, PAIR_OBSERVATION_KIND])
+-
+-	for block_name: String in OWNED_BLOCKS:
+-		for record: Dictionary in _registry_block(ids_document, block_name):
+-			if str(record.get("kind", ECHO_FALLBACK_KIND)) != ECHO_FALLBACK_KIND:
+-				continue
+-			var owner: String = str(record.get("owning_entry_id", ""))
+-			if not ordinary.has(owner):
+-				return _fail(&"IDS_MANIFEST_ORDINARY_TRIPLE_MISMATCH",
+-					"%s: %s owns a reply presentation but may not commit a reply"
+-					% [block_name, owner])
+-	for entry_id: Variant in ordinary:
+-		for block_name: String in OWNED_BLOCKS:
+-			var tally := 0
+-			for record: Dictionary in _registry_block(ids_document, block_name):
+-				if str(record.get("kind", ECHO_FALLBACK_KIND)) != ECHO_FALLBACK_KIND:
+-					continue
+-				if str(record.get("owning_entry_id", "")) == str(entry_id):
+-					tally += 1
+-			if tally != REPLIES_PER_ORDINARY_ENTRY:
+-				return _fail(&"IDS_MANIFEST_ORDINARY_TRIPLE_MISMATCH",
+-					"%s owns %d %s records, and an ordinary entry owns exactly %d"
+-					% [str(entry_id), tally, block_name, REPLIES_PER_ORDINARY_ENTRY])
+-
+-	return {"ok": true, "value": ids_document}
++	return _legacy_document_validator().validate_ids(ids_document)
+ 
+ 
+ static func validate_line_id(document: Dictionary, entry_id: String, line_id: String) -> Dictionary:
+@@ -1201,3 +927,11 @@
+ 		if str(record.get("label_id", "")) == entry_id:
+ 			return record.get("reject_on_restore") == true
+ 	return false
++
++
++static var _legacy_validator: Script
++
++static func _legacy_document_validator() -> Script:
++	if _legacy_validator == null:
++		_legacy_validator = load("res://scripts/narrative/LegacyDialogicManifestValidator.gd")
++	return _legacy_validator
+--- /dev/null
++++ b/scripts/narrative/LegacyDialogicManifestValidator.gd
+@@ -0,0 +1,284 @@
++extends RefCounted
++
++
++static func validate_entries(document: Dictionary) -> Dictionary:
++	var entries: Variant = document.get("entries")
++	if not (entries is Array):
++		return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_DOCUMENT_SHAPE", "the document declares no entries array")
++	var records: Array = entries
++	for candidate: Variant in records:
++		if not (candidate is Dictionary):
++			return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_DOCUMENT_SHAPE", "every entry record is an object")
++
++	var schema := DialogicEntryManifest._load_schema()
++	if not schema.get("ok", false):
++		return schema
++	var schema_result: Dictionary = JsonSchemaValidator.check(document, schema["value"])
++	if not schema_result.get("ok", false):
++		return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_SCHEMA_INVALID",
++			"the published schema rejected the document: " + str(schema_result.get("message", "")))
++
++	if int(document.get("entry_count", -1)) != records.size():
++		return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_ENTRY_COUNT_MISMATCH",
++			"entry_count %s does not equal the %d records present"
++			% [str(document.get("entry_count")), records.size()])
++
++	var seen_entry_ids: Dictionary = {}
++	for record: Dictionary in records:
++		var entry_id: String = str(record.get("entry_id", ""))
++		if seen_entry_ids.has(entry_id):
++			return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_DUPLICATE_ENTRY_ID",
++				"%s is registered more than once" % entry_id)
++		seen_entry_ids[entry_id] = true
++		for locale: Variant in DialogicEntryManifest._locators(record):
++			var path: String = str(DialogicEntryManifest._locator(record, str(locale)).get("path", ""))
++			if DialogicEntryManifest._is_absolute_os_path(path):
++				return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_ABSOLUTE_OS_PATH",
++					"%s: the %s locator names an absolute OS path: %s"
++					% [entry_id, str(locale), path])
++			if not path.begins_with(DialogicEntryManifest.RESOURCE_SCHEME):
++				return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_NON_RES_PATH",
++					"%s: the %s locator is not a res:// master: %s" % [entry_id, str(locale), path])
++
++	var seen_pairs: Dictionary = {}
++	for record: Dictionary in records:
++		var entry_id: String = str(record.get("entry_id", ""))
++		for locale: Variant in DialogicEntryManifest._locators(record):
++			var locator := DialogicEntryManifest._locator(record, str(locale))
++			var key: String = "%s|%s|%s" % [
++				str(locale), str(locator.get("path", "")), str(locator.get("label", "")),
++			]
++			if seen_pairs.has(key):
++				return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_DUPLICATE_LOCATOR_PAIR",
++					"%s: the locator %s is already owned by %s"
++					% [entry_id, key, str(seen_pairs[key])])
++			seen_pairs[key] = entry_id
++
++	for record: Dictionary in records:
++		var entry_id: String = str(record.get("entry_id", ""))
++		for locale: Variant in DialogicEntryManifest._locators(record):
++			var label: String = str(DialogicEntryManifest._locator(record, str(locale)).get("label", ""))
++			if label != entry_id:
++				return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_LABEL_ENTRY_MISMATCH",
++					"%s: the %s label is %s, which is not its registered semantic entry"
++					% [entry_id, str(locale), label])
++
++	var seen_context_ids: Dictionary = {}
++	var day_entries := 0
++	var ending_entries := 0
++	for record: Dictionary in records:
++		var entry_id: String = str(record.get("entry_id", ""))
++		var day: Variant = record.get("day")
++		var ending_id: Variant = record.get("ending_id")
++		var presents_ending: bool = ending_id != null
++		if presents_ending:
++			ending_entries += 1
++			if day != null:
++				return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_ENDING_PARTITION_INVALID",
++					"%s: an ending entry owns the ending layer, never a day master" % entry_id)
++			if typeof(ending_id) != TYPE_STRING or str(ending_id).is_empty():
++				return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_ENDING_PARTITION_INVALID",
++					"%s: ending_id is a non-empty stable identity" % entry_id)
++		else:
++			day_entries += 1
++			if typeof(day) != TYPE_INT or int(day) < DialogicEntryManifest.FIRST_DAY or int(day) > DialogicEntryManifest.LAST_DAY:
++				return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_ENDING_PARTITION_INVALID",
++					"%s: a day entry owns one of the seven day masters, not %s"
++					% [entry_id, str(day)])
++		var forms: Variant = record.get("allowed_ending_forms", [])
++		var declares_form: bool = forms is Array and not (forms as Array).is_empty()
++		if declares_form != presents_ending:
++			return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_ENDING_FORMS_INVALID",
++				"%s: exactly the entries that present an ending identity declare a playback form"
++				% entry_id)
++		if str(record.get("line_namespace", "")) != DialogicEntryManifest.LINE_PREFIX + entry_id:
++			return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_NAMESPACE_MISMATCH",
++				"%s: line_namespace is derived from the stable entry, never from a path" % entry_id)
++		if str(record.get("atom_namespace", "")) != DialogicEntryManifest.ATOM_PREFIX + entry_id:
++			return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_NAMESPACE_MISMATCH",
++				"%s: atom_namespace is derived from the stable entry, never from a path" % entry_id)
++		var context_id: String = str(record.get("context_schema_id", ""))
++		if seen_context_ids.has(context_id):
++			return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_DUPLICATE_CONTEXT_SCHEMA_ID",
++				"%s: the frozen context schema %s is already owned by %s"
++				% [entry_id, context_id, str(seen_context_ids[context_id])])
++		seen_context_ids[context_id] = entry_id
++		var expected_context: String = (DialogicEntryManifest.CONTEXT_PREFIX + str(record.get("role", "")) + "."
++			+ entry_id + DialogicEntryManifest.CONTEXT_SUFFIX)
++		if context_id != expected_context:
++			return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_CONTEXT_SCHEMA_ID_MISMATCH",
++				"%s: context_schema_id is %s but the convention requires %s"
++				% [entry_id, context_id, expected_context])
++		var allowlist := DialogicEntryManifest._check_allowlist(entry_id, record.get("allowed_signals", []))
++		if not allowlist.get("ok", false):
++			return allowlist
++
++	if int(document.get("day_entry_count", -1)) != day_entries:
++		return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_ENTRY_COUNT_MISMATCH",
++			"day_entry_count %s does not equal the %d records that own a day"
++			% [str(document.get("day_entry_count")), day_entries])
++	if int(document.get("ending_entry_count", -1)) != ending_entries:
++		return DialogicEntryManifest._fail(&"ENTRY_MANIFEST_ENTRY_COUNT_MISMATCH",
++			"ending_entry_count %s does not equal the %d records that own no day"
++			% [str(document.get("ending_entry_count")), ending_entries])
++	return {"ok": true, "value": document}
++
++
++static func validate_ids(ids_document: Dictionary) -> Dictionary:
++	for pair: Array in DialogicEntryManifest.REGISTRY_COUNTS:
++		if not ids_document.has(str(pair[1])):
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_DOCUMENT_SHAPE",
++				"the document declares no %s block" % str(pair[1]))
++		if not (ids_document[str(pair[1])] is Array):
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_BLOCK_SHAPE",
++				"%s is a registry block and must be an array" % str(pair[1]))
++	for pair: Array in DialogicEntryManifest.REGISTRY_RECORDS:
++		for candidate: Variant in DialogicEntryManifest._registry_block(ids_document, str(pair[0])):
++			if not (candidate is Dictionary):
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_BLOCK_SHAPE",
++					"every %s record is an object" % str(pair[0]))
++
++	var schema := DialogicEntryManifest._load_ids_schema()
++	if not schema.get("ok", false):
++		return schema
++	var schema_result: Dictionary = JsonSchemaValidator.check(ids_document, schema["value"])
++	if not schema_result.get("ok", false):
++		return DialogicEntryManifest._fail(&"IDS_MANIFEST_SCHEMA_INVALID",
++			"the published schema rejected the registry: " + str(schema_result.get("message", "")))
++
++	for pair: Array in DialogicEntryManifest.REGISTRY_COUNTS:
++		var declared: int = int(ids_document.get(str(pair[0]), -1))
++		var present: int = DialogicEntryManifest._registry_block(ids_document, str(pair[1])).size()
++		if declared != present:
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_COUNT_MISMATCH",
++				"%s declares %d but %s holds %d records"
++				% [str(pair[0]), declared, str(pair[1]), present])
++
++	for pair: Array in DialogicEntryManifest.REGISTRY_RECORDS:
++		var seen: Dictionary = {}
++		for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, str(pair[0])):
++			var id_value: String = str(record.get(str(pair[1]), ""))
++			if seen.has(id_value):
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_DUPLICATE_ID",
++					"%s: %s is registered more than once" % [str(pair[0]), id_value])
++			seen[id_value] = true
++
++	var entries := DialogicEntryManifest._load_legacy_entries()
++	if not entries.get("ok", false):
++		return DialogicEntryManifest._fail(&"IDS_MANIFEST_ENTRIES_UNAVAILABLE",
++			"the entry manifest this registry is measured against is unreadable: "
++			+ str(entries.get("message", "")))
++	var known := DialogicEntryManifest._entry_index(entries["value"])
++
++	for block_name: String in DialogicEntryManifest.OWNED_BLOCKS:
++		for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, block_name):
++			var owner: String = str(record.get("owning_entry_id", ""))
++			if not known.has(owner):
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_UNKNOWN_OWNING_ENTRY",
++					"%s: %s is not a registered semantic entry" % [block_name, owner])
++	for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, "atoms"):
++		for site: Variant in DialogicEntryManifest._string_array(record, "presented_in_entry_ids"):
++			if not known.has(str(site)):
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_UNKNOWN_PRESENTATION_ENTRY",
++					"%s: %s presents nothing because it is not a registered entry"
++					% [str(record.get("atom_id", "")), str(site)])
++
++	var registered_lines: Dictionary = {}
++	for entry_id: String in known:
++		for observer: Dictionary in known[entry_id].get("observer_atoms", []):
++			registered_lines[str(observer.line_id)] = entry_id
++	for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, "reply_lines"):
++		registered_lines[str(record.get("line_id", ""))] = str(record.get("owning_entry_id", ""))
++
++	for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, "atoms"):
++		var atom_id: String = str(record.get("atom_id", ""))
++		var kind: String = str(record.get("kind", ""))
++		var echo_id: Variant = record.get("echo_id")
++		if kind == DialogicEntryManifest.ECHO_FALLBACK_KIND:
++			if typeof(echo_id) != TYPE_STRING or str(echo_id).is_empty():
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_ATOM_PARTITION_INVALID",
++					"%s: an %s atom binds one echo id" % [atom_id, DialogicEntryManifest.ECHO_FALLBACK_KIND])
++			var derived: String = atom_id.trim_prefix(DialogicEntryManifest.ATOM_PREFIX).trim_suffix(DialogicEntryManifest.FALLBACK_SUFFIX)
++			if derived == atom_id or str(echo_id) != derived:
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_ECHO_BINDING_INVALID",
++					"%s: the echo id is derived from this atom id, so it must be %s, not %s"
++					% [atom_id, derived, str(echo_id)])
++		elif echo_id != null:
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_ATOM_PARTITION_INVALID",
++				"%s: a %s atom binds no echo id" % [atom_id, DialogicEntryManifest.PAIR_OBSERVATION_KIND])
++		var associated: Variant = record.get("associated_line_id")
++		if associated != null and not registered_lines.has(str(associated)):
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_ASSOCIATED_LINE_INVALID",
++				"%s: %s is not a registered line id" % [atom_id, str(associated)])
++
++	var stages: Array = DialogicEntryManifest._registry_block(ids_document, "source_stages")
++	for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, "signals"):
++		var signal_id: String = str(record.get("signal_id", ""))
++		var fields: Array = DialogicEntryManifest._string_array(record, "payload_fields")
++		for required: String in DialogicEntryManifest.PAYLOAD_ENVELOPE:
++			if not fields.has(required):
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_SIGNAL_PAYLOAD_INVALID",
++					"%s: every registered payload carries %s" % [signal_id, required])
++		for index in range(1, fields.size()):
++			if str(fields[index - 1]) > str(fields[index]):
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_SIGNAL_PAYLOAD_INVALID",
++					"%s: payload_fields is stored sorted, so equal payloads cannot differ in bytes"
++					% signal_id)
++		for stage: Variant in DialogicEntryManifest._string_array(record, "allowed_source_stages"):
++			if not stages.has(str(stage)):
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_SIGNAL_STAGE_INVALID",
++					"%s: %s is not one of this registry's declared source stages"
++					% [signal_id, str(stage)])
++
++	for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, "retired_ids"):
++		var label_id: String = str(record.get("label_id", ""))
++		if record.get("reject_on_restore") != true:
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_RETIRED_ID_INVALID",
++				"%s: a registered retired label rejects a restore, it never aliases one" % label_id)
++		if known.has(label_id):
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_RETIRED_ID_INVALID",
++				"%s: a retired label may not also be a callable entry" % label_id)
++
++	var ordinary: Array = []
++	for entry_id: Variant in known:
++		var granted: Array = DialogicEntryManifest._string_array(known[str(entry_id)], "allowed_signals")
++		if granted.has(DialogicEntryManifest.REPLY_SIGNAL):
++			ordinary.append(str(entry_id))
++		var owned := 0
++		for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, "atoms"):
++			if (str(record.get("kind", "")) == DialogicEntryManifest.PAIR_OBSERVATION_KIND
++					and str(record.get("owning_entry_id", "")) == str(entry_id)):
++				owned += 1
++		if granted.has(DialogicEntryManifest.PAIR_WITNESS_SIGNAL) and owned != 1:
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_PAIR_WITNESS_MISMATCH",
++				"%s witnesses a combination, so it owns exactly one %s atom, not %d"
++				% [str(entry_id), DialogicEntryManifest.PAIR_OBSERVATION_KIND, owned])
++		if not granted.has(DialogicEntryManifest.PAIR_WITNESS_SIGNAL) and owned != 0:
++			return DialogicEntryManifest._fail(&"IDS_MANIFEST_PAIR_WITNESS_MISMATCH",
++				"%s owns %d %s atoms but may not witness a combination"
++				% [str(entry_id), owned, DialogicEntryManifest.PAIR_OBSERVATION_KIND])
++
++	for block_name: String in DialogicEntryManifest.OWNED_BLOCKS:
++		for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, block_name):
++			if str(record.get("kind", DialogicEntryManifest.ECHO_FALLBACK_KIND)) != DialogicEntryManifest.ECHO_FALLBACK_KIND:
++				continue
++			var owner: String = str(record.get("owning_entry_id", ""))
++			if not ordinary.has(owner):
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_ORDINARY_TRIPLE_MISMATCH",
++					"%s: %s owns a reply presentation but may not commit a reply"
++					% [block_name, owner])
++	for entry_id: Variant in ordinary:
++		for block_name: String in DialogicEntryManifest.OWNED_BLOCKS:
++			var tally := 0
++			for record: Dictionary in DialogicEntryManifest._registry_block(ids_document, block_name):
++				if str(record.get("kind", DialogicEntryManifest.ECHO_FALLBACK_KIND)) != DialogicEntryManifest.ECHO_FALLBACK_KIND:
++					continue
++				if str(record.get("owning_entry_id", "")) == str(entry_id):
++					tally += 1
++			if tally != DialogicEntryManifest.REPLIES_PER_ORDINARY_ENTRY:
++				return DialogicEntryManifest._fail(&"IDS_MANIFEST_ORDINARY_TRIPLE_MISMATCH",
++					"%s owns %d %s records, and an ordinary entry owns exactly %d"
++					% [str(entry_id), tally, block_name, DialogicEntryManifest.REPLIES_PER_ORDINARY_ENTRY])
++
++	return {"ok": true, "value": ids_document}
++
