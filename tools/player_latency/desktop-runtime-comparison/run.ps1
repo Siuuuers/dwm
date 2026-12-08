@@ -16,8 +16,12 @@ foreach ($variant in 'current','candidate') {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    git -C $source apply --index "$dir/caption-margin-$variant.patch"
-    if ($LASTEXITCODE) { throw "Cannot apply $variant caption layout timing" }
+    if ($variant -eq 'candidate') {
+        git -C $source apply --index "$dir/history-pr705.patch"
+        if ($LASTEXITCODE) { throw 'Cannot apply History PR' }
+    }
+    git -C $source apply --index "$dir/history-at-draw-$variant.patch"
+    if ($LASTEXITCODE) { throw "Cannot apply $variant caption History timing" }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -41,9 +45,9 @@ foreach ($round in 1..8) {
         $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
         $caption = @($r.observations | Where-Object stage -eq 'new-game')
         if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup -or $caption.Count -ne 1) { throw "Incomplete executable journey $trial" }
-        $events = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^CAPTION_LAYOUT ' })
-        if ($events.Count -lt 1) { throw "No caption layout trace in $trial" }
-        $summary = [ordered]@{trial=$trial;layout=$events[0];commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
+        $events = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^HISTORY_DRAW ' })
+        if ($events.Count -lt 1) { throw "No caption History trace in $trial" }
+        $summary = [ordered]@{trial=$trial;history=$events[0];commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
         Write-Output ("EXE_TRIAL " + ($summary | ConvertTo-Json -Compress))
         Remove-Item -Recurse -Force -LiteralPath "$out/package"
     }

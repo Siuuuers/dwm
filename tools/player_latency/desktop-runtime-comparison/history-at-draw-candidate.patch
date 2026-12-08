@@ -1,0 +1,30 @@
+--- a/scripts/narrative/SoloReadingSession.gd
++++ b/scripts/narrative/SoloReadingSession.gd
+@@ -651,6 +651,14 @@
+ 	return {"ok": true, "value": plan}
+ 
+ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
++	var t := Time.get_ticks_usec()
++	var history := _project_scene_day_history(frontier)
++	var elapsed := Time.get_ticks_usec()-t
++	Engine.set_meta("bench_history_us", Engine.get_meta("bench_history_us",0)+elapsed)
++	Engine.set_meta("bench_history_count", Engine.get_meta("bench_history_count",0)+1)
++	return history
++
++func _project_scene_day_history(frontier: Dictionary) -> Dictionary:
+ 	if family != "scene": return _fail(&"reading_session_unavailable")
+ 	if ledger == null or ledger._sequence.is_empty(): return _fail(&"reading_frontier_invalid")
+ 	var tail: Dictionary = ledger._sequence.back()
+--- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
++++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+@@ -118,6 +118,10 @@
+ 	caption_text.started_revealing_text.connect(_sync_native_processing)
+ 	caption_text.continued_revealing_text.connect(func(_character: String) -> void: _sync_secondary_reveal())
+ 	caption_text.finished_revealing_text.connect(_sync_secondary_reveal)
++	caption_text.finished_revealing_text.connect(func():
++		var finished := Time.get_ticks_usec()
++		RenderingServer.frame_post_draw.connect(func():
++			print("HISTORY_DRAW ", JSON.stringify([Engine.get_meta("bench_history_count",0),Engine.get_meta("bench_history_us",0),Time.get_ticks_usec()-finished])), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
+ 	caption_text.focus_entered.connect(caption_text.queue_redraw)
+ 	caption_text.focus_exited.connect(caption_text.queue_redraw)
+ 	background_input.gui_input.connect(_on_background_input)

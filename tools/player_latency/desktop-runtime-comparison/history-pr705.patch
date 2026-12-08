@@ -1,0 +1,167 @@
+diff --git a/scripts/narrative/SceneReadingHistory.gd b/scripts/narrative/SceneReadingHistory.gd
+index 98627f6d0..97fe19c7d 100644
+--- a/scripts/narrative/SceneReadingHistory.gd
++++ b/scripts/narrative/SceneReadingHistory.gd
+@@ -1,22 +1,14 @@
+ extends RefCounted
+ 
+-static func project_blocks(bundle: Dictionary, sections: Array, programme: Callable) -> Dictionary:
+-	var lines := {}
+-	var targets := {}
+-	var markers := {}
+-	for target: Dictionary in bundle.get("targets", []): targets[target.target_id] = target.target.entry_id
+-	for entry: Dictionary in bundle.scene_programme.entries:
+-		for marker: Dictionary in entry.markers: markers[marker.marker_id] = marker
+-	for entry: Dictionary in bundle.caption_registry.entries:
+-		for line: Dictionary in entry.lines:
+-			lines[line.line_id] = {"entry_id": entry.entry_id, "line": line}
++static func project_blocks(sections: Array, beats_by_line: Dictionary, scene_tables: Dictionary,
++		programme: Callable) -> Dictionary:
+ 	var captions: Array[Dictionary] = []
+ 	for section: Dictionary in sections:
+-		if not lines.has(section.checkpoint_id) or not lines.has(section.last_line_id): continue
+-		var entry_id: String = lines[section.checkpoint_id].entry_id
++		if not beats_by_line.has(section.checkpoint_id) or not beats_by_line.has(section.last_line_id): continue
++		var entry_id: String = beats_by_line[section.checkpoint_id].owning_entry_id
+ 		var loaded: Dictionary = programme.call(entry_id)
+ 		if not loaded.ok: return loaded
+-		var nodes: Array = loaded.value
++		var nodes: Array = loaded.value.nodes
+ 		var index := -1
+ 		for position: int in nodes.size():
+ 			if nodes[position].get("line_id") == section.checkpoint_id: index = position; break
+@@ -31,10 +23,10 @@ static func project_blocks(bundle: Dictionary, sections: Array, programme: Calla
+ 				var ids: Array = [node.line_id]
+ 				if node.has("self_talk"): ids.append(node.self_talk.line_id)
+ 				for line_id: String in ids:
+-					if not lines.has(line_id): continue
+-					var line: Dictionary = lines[line_id].line
+-					var caption := {"line_id": line_id, "entry_id": entry_id, "beat_id": line.beat_id,
+-						"text": line.text, "publication_id": "history:" + line_id}
++					if not beats_by_line.has(line_id): continue
++					var beat: Dictionary = beats_by_line[line_id]
++					var caption := {"line_id": line_id, "entry_id": entry_id, "beat_id": beat.beat_id,
++						"text": loaded.value.text_by_line[line_id], "publication_id": "history:" + line_id}
+ 					if line_id != node.line_id: caption["self_talk"] = true
+ 					captions.append(caption)
+ 					if line_id == section.last_line_id: reached = true; break
+@@ -42,12 +34,12 @@ static func project_blocks(bundle: Dictionary, sections: Array, programme: Calla
+ 				index = node.next
+ 			elif node.kind == "jump": index = node.next
+ 			elif node.kind == "control":
+-				var marker: Dictionary = markers.get(node.marker_id, {})
++				var marker: Dictionary = scene_tables.markers.get(node.marker_id, {}).get("marker", {})
+ 				if marker.get("kind") == "scene.transition":
+-					entry_id = targets.get(marker.payload.target_id, "")
++					entry_id = scene_tables.targets.get(marker.payload.target_id, {}).get("target", {}).get("entry_id", "")
+ 					loaded = programme.call(entry_id)
+ 					if not loaded.ok: return loaded
+-					nodes = loaded.value
++					nodes = loaded.value.nodes
+ 					index = 0
+ 				else: index += 1
+ 			else: break
+diff --git a/scripts/narrative/SoloReadingSession.gd b/scripts/narrative/SoloReadingSession.gd
+index dc35f9bd4..ce170fdd8 100644
+--- a/scripts/narrative/SoloReadingSession.gd
++++ b/scripts/narrative/SoloReadingSession.gd
+@@ -657,7 +657,7 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
+ 	if tail.occurrence_id != scene_occurrence or tail.beat.owning_entry_id != latest_entry:
+ 		return _fail(&"reading_frontier_invalid")
+ 	var projected: Dictionary = load("res://scripts/narrative/SceneReadingHistory.gd").project_blocks(
+-		_scene_bundle, player_progress.get("history_sections", []), _history_programme)
++		player_progress.get("history_sections", []), _caption_variants_by_line, _scene_tables, _history_programme)
+ 	if not projected.ok: return projected
+ 	var rows: Array = projected.value.captions
+ 	var thought: Dictionary = _scene_programmes[latest_entry].thoughts.get(tail.beat.line_id, {})
+@@ -667,8 +667,6 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
+ 	if rows.is_empty() or rows.back().line_id != expected_tail or rows.back().entry_id != latest_entry:
+ 		return _fail(&"reading_frontier_invalid")
+ 	for row: Dictionary in rows:
+-		var texts: Dictionary = _scene_programmes[row.entry_id].text_by_line
+-		row.text = texts.get(row.line_id, row.text)
+ 		if row.line_id == tail.beat.line_id: row.publication_id = tail.publication_id
+ 	frontier.make_read_only()
+ 	return {"ok": true, "value": {"captions": rows, "frontier": frontier,
+@@ -677,7 +675,7 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
+ func _history_programme(entry_id: String) -> Dictionary:
+ 	var prepared := _ensure_scene_programme(entry_id)
+ 	if not prepared.ok: return prepared
+-	return {"ok": true, "value": _scene_programmes[entry_id].nodes}
++	return {"ok": true, "value": _scene_programmes[entry_id]}
+ 
+ func scene_pair_beats(line_id: String) -> Array[Dictionary]:
+ 	var result: Array[Dictionary] = []
+diff --git a/tests/unit/test_scene_reading_history.gd b/tests/unit/test_scene_reading_history.gd
+index bc74a74a5..6cb41e168 100644
+--- a/tests/unit/test_scene_reading_history.gd
++++ b/tests/unit/test_scene_reading_history.gd
+@@ -3,16 +3,16 @@ extends "res://addons/gut/test.gd"
+ const HISTORY := preload("res://scripts/narrative/SceneReadingHistory.gd")
+ const TRAVERSAL := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
+ 
+-func _bundle() -> Dictionary:
+-	return {"caption_registry": {"entries": [
+-		{"entry_id": "selected", "lines": [{"line_id": "a", "beat_id": "a", "text": "A"},
+-			{"line_id": "thought", "beat_id": "thought", "text": "Thought"},
+-			{"line_id": "b", "beat_id": "b", "text": "B"}, {"line_id": "c", "beat_id": "c", "text": "C"}]},
+-		{"entry_id": "other", "lines": [{"line_id": "unread", "beat_id": "unread", "text": "Other branch"}]},
+-		{"entry_id": "ending", "lines": [{"line_id": "end", "beat_id": "end", "text": "End"}]}]},
+-		"targets": [{"target_id": "end", "target": {"entry_id": "ending"}}],
+-		"scene_programme": {"entries": [{"entry_id": "selected", "markers": [
+-			{"marker_id": "leave", "kind": "scene.transition", "payload": {"target_id": "end"}}]}]}}
++const OWNERS := {"a": "selected", "thought": "selected", "b": "selected", "c": "selected",
++	"unread": "other", "end": "ending"}
++const TABLES := {"targets": {"end": {"target": {"entry_id": "ending"}}},
++	"markers": {"leave": {"marker": {"kind": "scene.transition", "payload": {"target_id": "end"}}}}}
++
++func _beats() -> Dictionary:
++	var beats := {}
++	for id: String in OWNERS:
++		beats[id] = {"beat_id": "beat." + id, "owning_entry_id": OWNERS[id]}
++	return beats
+ 
+ func _programme(entry_id: String) -> Dictionary:
+ 	var nodes := [{"kind": "caption", "line_id": "end", "next": 1}, {"kind": "completion"}]
+@@ -21,24 +21,35 @@ func _programme(entry_id: String) -> Dictionary:
+ 			{"kind": "caption", "line_id": "b", "next": 2},
+ 			{"kind": "caption", "line_id": "c", "next": 3},
+ 			{"kind": "control", "marker_id": "leave"}]
+-	return {"ok": true, "value": nodes}
++	var texts := {"end": "End"} if entry_id == "ending" else {"a": "A", "thought": "Thought", "b": "B", "c": "C"}
++	return {"ok": true, "value": {"nodes": nodes, "text_by_line": texts}}
+ 
+ func test_mid_block_endpoint_reconstructs_only_the_selected_prefix() -> void:
+-	var bundle := _bundle()
+-	var before := bundle.duplicate(true)
+-	var result := HISTORY.project_blocks(bundle, [{"checkpoint_id": "a", "last_line_id": "b"}], _programme)
++	var beats := _beats()
++	var before := beats.duplicate(true)
++	var result := HISTORY.project_blocks([{"checkpoint_id": "a", "last_line_id": "b"}], beats, TABLES, _programme)
+ 	assert_true(result.ok)
+ 	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["a", "thought", "b"])
+ 	assert_false(result.value.captions[0].has("self_talk"))
+ 	assert_true(result.value.captions[1].self_talk)
++	assert_eq(result.value.captions[1].text, "Thought")
++	assert_eq(result.value.captions[1].beat_id, "beat.thought")
+ 	result.value.captions[0].text = "mutation"
+-	assert_eq(bundle, before)
++	assert_eq(beats, before)
+ 
+ func test_block_can_cross_an_ordinary_passage_without_entering_another_branch() -> void:
+-	var result := HISTORY.project_blocks(_bundle(), [{"checkpoint_id": "b", "last_line_id": "end"}], _programme)
++	var result := HISTORY.project_blocks([{"checkpoint_id": "b", "last_line_id": "end"}], _beats(), TABLES, _programme)
+ 	assert_true(result.ok)
+ 	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["b", "c", "end"])
+ 
++func test_absent_endpoints_skip_the_section_and_unreachable_registered_endpoints_fail() -> void:
++	var skipped := HISTORY.project_blocks([{"checkpoint_id": "missing", "last_line_id": "end"}], _beats(), TABLES, _programme)
++	assert_true(skipped.ok)
++	assert_eq(skipped.value.captions, [])
++	var unreachable := HISTORY.project_blocks([{"checkpoint_id": "a", "last_line_id": "unread"}], _beats(), TABLES, _programme)
++	assert_false(unreachable.ok)
++	assert_eq(unreachable.code, &"history_path_unavailable")
++
+ func test_progress_is_three_fixed_size_blocks_after_long_play() -> void:
+ 	var progress := {}
+ 	for block: int in 5:
