@@ -1,0 +1,11 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -33,6 +33,8 @@
+ 	var mode: StringName = _bootstrap._requested_mode_from_debug_args()
+ 	var staged: bool = mode == &"final"
+ 	_bootstrap.staged_startup = staged
++	if staged and ResourceLoader.load_threaded_request(TITLE) == OK:
++		_active = TITLE
+ 	for owner: String in CORE:
+ 		_attach(owner, load(_owner_path(owner)))
+ 	if not staged:

@@ -6,39 +6,19 @@ $env:APPDATA = Join-Path $env:STARTUP_EXPORT_USER 'appdata'
 $env:LOCALAPPDATA = Join-Path $env:STARTUP_EXPORT_USER 'localappdata'
 
 Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
-$master = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
-$style = '670a6e8ac5f89994e857d5e8f44c2f5a8995214d'
-$group = 'b061707e287192215687035371e733f9cc51b1d0'
-$contacts = '39fc144bcd7669de8dc2e310cdfc52f5c652ff37'
-$shop = '9d2c6d490313a3d8ccc9d35bfa71346c60cbe1a6'
-$rail = '6ca2ce8f7ef68eab255eda325e00cd7496f7703c'
-$writer = 'd7c73e525816fe88c754a9f9d3d0b32e6bd11ef5'
-$mines = 'dec6def1f9aa4534c9586d8abb9fc5997cdba640'
-foreach ($revision in $mines,$writer,$master,$style,$group,$contacts,$shop,$rail) {
-    git fetch --no-tags --depth 1 origin $revision
-    if ($LASTEXITCODE) { throw "Fetch failed $revision" }
-}
-foreach ($variant in 'master','seven') {
-    $revision = if ($variant -eq 'master') { $master } else { $group }
+$revision = 'b061707e287192215687035371e733f9cc51b1d0'
+git fetch --no-tags --depth 1 origin $revision
+if ($LASTEXITCODE) { throw "Cannot fetch startup PR" }
+foreach ($variant in 'current','overlap') {
     $source = "$env:RUNNER_TEMP/game-$variant"
     git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'seven') {
-        git -C $source restore --source=$contacts --staged --worktree -- scripts/ui/ContactListApp.gd scripts/ui/contacts/ContactsPanel.gd tests/integration/test_contacts_run_presentation.gd
-        if ($LASTEXITCODE) { throw "Could not prepare Contacts changes" }
-        git -C $source restore --source=$shop --staged --worktree -- scripts/ui/ShopApp.gd scripts/ui/shop/ShopTheme.gd tests/scene/test_shop_plate.gd
-        if ($LASTEXITCODE) { throw "Could not prepare Shop changes" }
-        git -C $source restore --source=$rail --staged --worktree -- scripts/ui/witnessed/WitnessedTransportRail.gd
-        if ($LASTEXITCODE) { throw "Cannot prepare caption rail" }
-        git -C $source restore --source=$style --staged --worktree -- dialogic/styles/witnessed_caption_style.tres
-        if ($LASTEXITCODE) { throw "Cannot prepare witnessed base scene from PR 747" }
-        git -C $source restore --source=$mines --staged --worktree -- scripts/ui/ComputerDesktop.gd scripts/ui/MinesweeperApp.gd tests/unit/test_minesweeper_app.gd
-        if ($LASTEXITCODE) { throw "Could not prepare Minesweeper changes" }
-        git -C $source restore --source=$writer --staged --worktree -- scripts/validation/CanonicalJsonWriter.gd
-        if ($LASTEXITCODE) { throw "Could not prepare the save writer" }
+    if ($variant -eq 'overlap') {
+        git -C $source apply --index "$dir/title-overlap.patch"
+        if ($LASTEXITCODE) { throw "Cannot apply title scheduling change" }
     }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
@@ -62,7 +42,7 @@ foreach ($variant in 'master','seven') {
 foreach ($renderer in 'project') {
     $rounds = 12
     $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
-    $orders = @('master,seven','seven,master')
+    $orders = @('current,overlap','overlap,current')
     $trials = foreach ($round in 1..$rounds) {
         $order = $orders[($round - 1) % $orders.Length]
         foreach ($variant in $order.Split(',')) { "$variant-$round" }
