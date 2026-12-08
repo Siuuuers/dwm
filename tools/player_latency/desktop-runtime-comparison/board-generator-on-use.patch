@@ -1,0 +1,80 @@
+--- a/scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd
++++ b/scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd
+@@ -2,34 +2,41 @@
+ extends RefCounted
+ 
+ 
+-const _GENERATOR := preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd")
++const GENERATOR_PATH := "res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd"
++
++var _generator: Script
++
++func _board_generator() -> Script:
++	if _generator == null:
++		_generator = load(GENERATOR_PATH)
++	return _generator
+ 
+ 
+ func materialize(spec: Dictionary, forced_cell: int) -> Dictionary:
+ 	if (spec.get("capability_ids", []) as Array).has("forced_no_guess"):
+ 		return _fail(&"debug_preparation_required", "Debug requires a certified preparation", {})
+-	var generated: Dictionary = _GENERATOR.materialize_first_reveal(spec, forced_cell)
++	var generated: Dictionary = _board_generator().materialize_first_reveal(spec, forced_cell)
+ 	if not generated.get("ok", false):
+ 		return generated
+ 	return _ok({"layout": generated.value.layout})
+ 
+ 
+ func begin_search(spec: Dictionary) -> Dictionary:
+-	var begun: Dictionary = _GENERATOR.begin_debug(spec)
++	var begun: Dictionary = _board_generator().begin_debug(spec)
+ 	if not begun.get("ok", false):
+ 		return begun
+ 	return _ok({"frontier": begun.value.preparation})
+ 
+ 
+ func begin_search_at_cell(spec: Dictionary, first_cell: int) -> Dictionary:
+-	var begun: Dictionary = _GENERATOR.begin_debug_at_cell(spec, first_cell)
++	var begun: Dictionary = _board_generator().begin_debug_at_cell(spec, first_cell)
+ 	if not begun.get("ok", false):
+ 		return begun
+ 	return _ok({"frontier": begun.value.preparation})
+ 
+ 
+ func run_search_slice(frontier: Dictionary) -> Dictionary:
+-	var advanced: Dictionary = _GENERATOR.run_debug_slice(frontier)
++	var advanced: Dictionary = _board_generator().run_debug_slice(frontier)
+ 	if not advanced.get("ok", false):
+ 		return advanced
+ 	var preparation: Dictionary = advanced["value"]["preparation"]
+--- a/scripts/application/run/DatingChallengeEnvelope.gd
++++ b/scripts/application/run/DatingChallengeEnvelope.gd
+@@ -4,7 +4,7 @@
+ const PREPARATION := preload("res://scripts/domain/minesweeper/MinesweeperPreparationState.gd")
+ const CAPABILITIES := preload("res://scripts/domain/minesweeper/MinesweeperCapabilityRules.gd")
+ const RNG := preload("res://scripts/domain/minesweeper/DeterministicRng32.gd")
+-const GENERATOR := preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd")
++const GENERATOR_PATH := "res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd"
+ const VERIFIER := preload("res://scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd")
+ const SCENE_PHASES := ["preparing", "ready", "active", "terminal"]
+ const KEYS := ["forced_cell", "preparation", "prepared_layout", "shell", "special_cell"]
+@@ -69,7 +69,7 @@
+ 		and (old.special_cell < 0 or old.special_cell == current.special_cell)
+ 
+ static func _scene_frontier_matches(spec: Dictionary, frontier: Dictionary) -> bool:
+-	var begun := GENERATOR.begin_debug_at_cell(spec, frontier.forced_cell)
++	var begun: Dictionary = load(GENERATOR_PATH).begin_debug_at_cell(spec, frontier.forced_cell)
+ 	if not begun.ok: return false
+ 	var initial: Dictionary = WRITER.normalize_engine_values(begun.value.preparation)
+ 	if frontier.candidate_ordinal == 0: return initial == frontier
+--- a/scripts/application/run/DatingPhysicalOwner.gd
++++ b/scripts/application/run/DatingPhysicalOwner.gd
+@@ -504,7 +504,7 @@
+ 
+ func _scene_prepare() -> Dictionary:
+ 	var accepted_reveal: int = int(_record.envelope.forced_cell)
+-	var advanced: Dictionary = preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd").run_debug_slice(_record.envelope.preparation)
++	var advanced: Dictionary = load("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd").run_debug_slice(_record.envelope.preparation)
+ 	if not advanced.ok: return advanced
+ 	var frontier: Dictionary = CanonicalJsonWriter.normalize_engine_values(advanced.value.preparation)
+ 	if frontier.status == "searching":
