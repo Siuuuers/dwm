@@ -1,0 +1,56 @@
+diff --git a/addons/dialogic/Resources/timeline.gd b/addons/dialogic/Resources/timeline.gd
+index a86fecf..4495659 100644
+--- a/addons/dialogic/Resources/timeline.gd
++++ b/addons/dialogic/Resources/timeline.gd
+@@ -93,6 +93,9 @@ func process() -> void:
+ 			event.event_node_ready = true
+ 		return
+ 
++	var profile_started := Time.get_ticks_usec()
++	var classify_us := 0
++	var decode_us := 0
+ 	var event_cache := DialogicResourceUtil.get_event_cache()
+ 	var end_event := DialogicEndBranchEvent.new()
+ 
+@@ -145,7 +148,9 @@ func process() -> void:
+ 		## Now we process the event into a resource
+ 		## by checking on each event if it recognizes this string
+ 		var event_content: String = line_stripped
++		var t := Time.get_ticks_usec()
+ 		var event: DialogicEvent = event_from_string(event_content, event_cache)
++		classify_us += Time.get_ticks_usec() - t
+ 
+ 		event.empty_lines_above = empty_lines
+ 		# add the following lines until the event says it's full or there is an empty line
+@@ -163,7 +168,9 @@ func process() -> void:
+ 			event_content += "\n"+following_line_stripped
+ 
+ 		event.event_node_as_text = event_content
++		t = Time.get_ticks_usec()
+ 		event._load_from_string(event_content)
++		decode_us += Time.get_ticks_usec() - t
+ 
+ 		processed_events.append(event)
+ 		prev_was_opener = event.can_contain_events
+@@ -173,6 +180,7 @@ func process() -> void:
+ 		for i in range(len(prev_indent)):
+ 			processed_events.append(end_event.duplicate())
+ 
++	print("PROCESS_COST ", [resource_path, processed_events.size(), Time.get_ticks_usec()-profile_started,classify_us,decode_us])
+ 	events = processed_events
+ 	events_processed = true
+ 
+diff --git a/scripts/data/ArtManifest.gd b/scripts/data/ArtManifest.gd
+index 7cdf3c4..c0cdc6b 100644
+--- a/scripts/data/ArtManifest.gd
++++ b/scripts/data/ArtManifest.gd
+@@ -58,7 +58,9 @@ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZER
+ 	var texture: Texture2D = _gallery_textures.get(asset_id)
+ 	if texture == null or texture.resource_path != path:
+ 		if not ResourceLoader.exists(path, "Texture2D"): return null
++		var t := Time.get_ticks_usec()
+ 		texture = load(path) as Texture2D
++		if asset_id in ["picture1", "picture2"]: print("TEXTURE_COST ", JSON.stringify([asset_id, Time.get_ticks_usec()-t]))
+ 	if texture == null or (expected_size != Vector2i.ZERO and texture.get_size() != Vector2(expected_size)):
+ 		return null
+ 	if asset_id in GALLERY_IDS: _gallery_textures[asset_id] = texture
