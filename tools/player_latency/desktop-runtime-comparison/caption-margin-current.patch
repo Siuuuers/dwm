@@ -1,0 +1,52 @@
+--- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
++++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
+@@ -115,6 +115,10 @@
+ 		caption_text.gui_input.disconnect(caption_text.on_gui_input)
+ 	caption_text.gui_input.connect(_on_caption_input)
+ 	caption_text.visibility_changed.connect(_on_caption_visibility_changed)
++	caption_text.started_revealing_text.connect(func(): trace_reveal_start = Time.get_ticks_usec(), CONNECT_ONE_SHOT)
++	caption_text.finished_revealing_text.connect(func():
++		trace_reveal_end = Time.get_ticks_usec()
++		RenderingServer.frame_post_draw.connect(_trace_caption_draw, CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
+ 	caption_text.started_revealing_text.connect(_sync_native_processing)
+ 	caption_text.continued_revealing_text.connect(func(_character: String) -> void: _sync_secondary_reveal())
+ 	caption_text.finished_revealing_text.connect(_sync_secondary_reveal)
+@@ -1423,9 +1427,20 @@
+ 	_layout_pending = false
+ 	_layout_stack()
+ 
++var trace_layouts := 0
++var trace_layout_us := 0
++var trace_margin_sets := 0
++var trace_reveal_start := 0
++var trace_reveal_end := 0
++
++func _trace_caption_draw() -> void:
++	print("CAPTION_LAYOUT ", JSON.stringify([trace_layouts, trace_layout_us, trace_margin_sets, trace_reveal_end-trace_reveal_start, Time.get_ticks_usec()-trace_reveal_end]))
++
+ func _layout_stack(publication: bool = false, desired_scroll: float = -1.0) -> void:
+ 	if not is_instance_valid(stack) or _caption_theme == null:
+ 		return
++	var layout_started := Time.get_ticks_usec()
++	trace_layouts += 1
+ 	_publication_pending = _publication_pending or publication
+ 	var retained_scroll := get_scroll_bar().value if desired_scroll < 0 else desired_scroll
+ 	scroll.position = Vector2(16, FIELD_TOP[_text_percent])
+@@ -1470,6 +1485,7 @@
+ 	_scroll_restore_waiting = false
+ 	_scroll_restore_retries = 3
+ 	call_deferred("_restore_scroll", _layout_generation, retained_scroll, publication)
++	trace_layout_us += Time.get_ticks_usec()-layout_started
+ 
+ func _measure_leaves(leaves: Array[RichTextLabel], width: float) -> float:
+ 	var total := 0.0
+@@ -1484,7 +1500,9 @@
+ 		if not leaf.has_theme_stylebox_override("normal"):
+ 			leaf.add_theme_stylebox_override("normal", CAPTION_THEME.caption_padding())
+ 		var material := leaf.get_theme_stylebox("normal")
++		trace_margin_sets += 1
+ 		material.set_content_margin(SIDE_TOP, height - content_height if paired or leaf == leaves.back() else 16)
++		trace_margin_sets += 1
+ 		material.set_content_margin(SIDE_BOTTOM, 0 if paired or leaf == leaves.back() else 16)
+ 		leaf.update_minimum_size()
+ 		leaf.size = Vector2(width, height)
