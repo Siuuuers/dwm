@@ -1,0 +1,27 @@
+--- a/scripts/ui/MenuScene.gd
++++ b/scripts/ui/MenuScene.gd
+@@ -110,8 +110,10 @@
+ func _start_title_resource_loading() -> void:
+ 	if not _title_source_alive(): return
+ 	var loader := get_node("/root/StartupLoader")
+-	for paths: Array in TITLE_DESTINATIONS.values():
+-		loader.queue_resources(paths)
++	loader.queue_resources(TITLE_DESTINATIONS["new_acc"])
++	loader.queue_background_runtime()
++	for destination: String in TITLE_DESTINATIONS:
++		if destination != "new_acc": loader.queue_resources(TITLE_DESTINATIONS[destination])
+ 
+ func _current_scene_id() -> int:
+ 	var scene := get_tree().current_scene
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -79,6 +79,9 @@
+ func loaded_resource(path: String) -> Resource:
+ 	return _loaded.get(path)
+ 
++func queue_background_runtime() -> void:
++	queue_resources(_runtime_paths)
++
+ func prioritize_destination(destination: String) -> void:
+ 	if destination != "settings": queue_resources(_runtime_paths, true)
+ 

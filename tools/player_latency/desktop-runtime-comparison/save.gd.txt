@@ -69,6 +69,11 @@ func run() -> void:
 	while not is_instance_valid(current_scene) or not current_scene.has_node("%NewAccButton") or current_scene.get_node("%NewAccButton").disabled: await process_frame
 	var menu = current_scene
 	await RenderingServer.frame_post_draw
+	var title_us := Time.get_ticks_usec()
+	var delay_us := int(OS.get_environment("DWM_WAIT_MS")) * 1000
+	while Time.get_ticks_usec() - title_us < delay_us: await process_frame
+	print("FIRST_TITLE_US ", title_us)
+	print("ACTIVE_AT_CLICK ", root.get_node("StartupLoader")._active)
 	var confirmations := 0
 	print("RUNTIME_AT_CLICK ", boot.runtime_ready)
 	phase_loader = root.get_node("StartupLoader")
