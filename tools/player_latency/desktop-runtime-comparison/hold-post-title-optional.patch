@@ -1,0 +1,14 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -132,7 +132,10 @@
+ 				_phase = &"idle"
+ 			elif result.ready:
+ 				_phase = &"idle"
+-				queue_resources(_bootstrap.BACKGROUND_RESOURCES)
++				if not has_meta("benchmark_hold_optional"):
++					queue_resources(_bootstrap.BACKGROUND_RESOURCES)
++				else:
++					print("OPTIONAL_HELD")
+ 
+ func shutdown() -> void:
+ 	_phase = &"closing"

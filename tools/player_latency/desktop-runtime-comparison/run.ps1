@@ -16,6 +16,8 @@ foreach ($variant in 'current') {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
+    git -C $source apply --index "$dir/hold-post-title-optional.patch"
+    if ($LASTEXITCODE) { throw "Cannot install measurement hook" }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -36,16 +38,16 @@ foreach ($variant in 'current') {
     Copy-Item "$pack/gd_libvgm.windows.template_release.x86_64.single.dll" $audioDir
 }
 foreach ($renderer in 'project') {
-    $rounds = 4
+    $rounds = 8
     $rendererArgs = if ($renderer -eq 'compatibility') { '--rendering-method','gl_compatibility' } else { @() }
-    $orders = @('forward,reverse','reverse,forward')
+    $orders = @('current,deferred','deferred,current')
     $trials = foreach ($round in 1..$rounds) {
         $order = $orders[($round - 1) % $orders.Length]
         foreach ($variant in $order.Split(',')) { "$variant-$round" }
     }
     foreach ($trial in $trials) {
         $trial = "$trial-$renderer"
-        $env:DWM_RANK_ORDER = $trial.Split('-')[0]
+        $env:DWM_OPTIONAL_ORDER = $trial.Split('-')[0]
         $variant = 'current'
         $pack = "$env:RUNNER_TEMP/group-pack-$variant"
         $env:APPDATA = "$env:RUNNER_TEMP/$trial/roaming"

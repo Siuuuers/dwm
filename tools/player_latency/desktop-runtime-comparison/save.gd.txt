@@ -67,17 +67,9 @@ func run() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	var boot = root.get_node("ApplicationBootstrap")
 	while not is_instance_valid(current_scene) or not current_scene.has_node("%NewAccButton") or current_scene.get_node("%NewAccButton").disabled: await process_frame
-	var ranked_paths: Array = ["res://autoload/DialogicBridge.gd", "res://autoload/GameState.gd", "res://autoload/EffectResolver.gd", "res://autoload/SceneRouter.gd", "res://addons/dialogic/Core/DialogicGameHandler.gd", "res://scripts/application/restore/RestoreParticipantScripts.gd", "res://scripts/application/desktop/DesktopRuntimeScripts.gd", "res://scripts/application/contact/ContactCommandPort.gd", "res://scripts/application/run/CausalDayAdvanceIdentityPort.gd", "res://scripts/application/narrative/SaveManagerNarrativeCheckpointPort.gd", "res://scripts/domain/desktop/DesktopAppHostState.gd", "res://scripts/application/desktop/SessionExitCoordinator.gd", "res://scripts/application/narrative/SceneEventCommandPort.gd"]
-	if OS.get_environment("DWM_RANK_ORDER") == "reverse": ranked_paths.reverse()
-	var scripts: Array = []
-	for path: String in ranked_paths:
-		var cached := ResourceLoader.has_cached(path)
-		var started := Time.get_ticks_usec()
-		var script := load(path)
-		var us := Time.get_ticks_usec() - started
-		if not script is Script: quit(45);return
-		scripts.append(script)
-		print("RANK ", JSON.stringify([path, cached, us]))
+	var experiment_loader = root.get_node("StartupLoader")
+	if OS.get_environment("DWM_OPTIONAL_ORDER") == "deferred":
+		experiment_loader.set_meta("benchmark_hold_optional", true)
 	var menu = current_scene
 	await RenderingServer.frame_post_draw
 	var confirmations := 0
@@ -118,6 +110,10 @@ func run() -> void:
 	print("GAPS ",JSON.stringify(frame_gaps))
 	print("PHASES ",JSON.stringify([action_us,title_gone_us,action_us+elapsed,phase_changes]))
 	print("OPEN_US ",elapsed)
+	if experiment_loader.has_meta("benchmark_hold_optional"):
+		experiment_loader.remove_meta("benchmark_hold_optional")
+		experiment_loader.queue_resources(boot.BACKGROUND_RESOURCES)
+		print("OPTIONAL_RESUMED")
 	var marks: Array = Engine.get_meta("opening_marks")
 	marks.append(["drawn",action_us+elapsed])
 	Engine.remove_meta("opening_marks")
