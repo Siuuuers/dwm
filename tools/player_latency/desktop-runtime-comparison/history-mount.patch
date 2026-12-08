@@ -1,5 +1,5 @@
 diff --git a/scripts/ui/witnessed/WitnessedCaptionLayer.gd b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
-index 9464f2e..1e01c67 100644
+index 9464f2e..77dbab7 100644
 --- a/scripts/ui/witnessed/WitnessedCaptionLayer.gd
 +++ b/scripts/ui/witnessed/WitnessedCaptionLayer.gd
 @@ -209,16 +209,6 @@ func _ready() -> void:
@@ -19,26 +19,31 @@ index 9464f2e..1e01c67 100644
  	if input_owner != null and input_owner.has_signal("source_input_custody_changed"):
  		input_owner.connect("source_input_custody_changed", _on_reading_input_custody_changed)
  	if runtime != null and runtime.has_method("get_subsystem"):
-@@ -568,8 +558,21 @@ func _history_admitted() -> bool:
- 		and is_instance_valid(_backup_load_router) and _backup_load_router.has_method("can_open_witnessed_history") \
- 		and _backup_load_router.call("can_open_witnessed_history", self) == true
+@@ -616,7 +606,17 @@ func _on_history_close_requested() -> void:
+ 	_restore_load_focus.call_deferred()
  
-+func _mount_history() -> void:
-+	var history_layer := CanvasLayer.new()
-+	history_layer.name = "HistoryLayer"
-+	history_layer.layer = 101
-+	add_child(history_layer)
-+	move_child(history_layer, canvas.get_index())
-+	_history_overlay = HISTORY.new()
-+	_history_overlay.name = "History"
-+	history_layer.add_child(_history_overlay)
-+	_history_overlay.close_requested.connect(_on_history_close_requested)
-+
- func _on_history_requested() -> void:
--	if not _history_admitted() or not _configure_history_presentation(): return
-+	if not _history_admitted(): return
-+	if not is_instance_valid(_history_overlay): _mount_history()
-+	if not _configure_history_presentation(): return
- 	var history: Dictionary = _transport_bridge.call("get_reading_history")
- 	if not history.get("ok", false): return
- 	var source: Dictionary = history.value
+ func _configure_history_presentation() -> bool:
+-	return is_instance_valid(_history_overlay) and _history_overlay.configure(
++	if not is_instance_valid(_history_overlay):
++		var history_layer := CanvasLayer.new()
++		history_layer.name = "HistoryLayer"
++		history_layer.layer = 101
++		add_child(history_layer)
++		move_child(history_layer, canvas.get_index())
++		_history_overlay = HISTORY.new()
++		_history_overlay.name = "History"
++		history_layer.add_child(_history_overlay)
++		_history_overlay.close_requested.connect(_on_history_close_requested)
++	return _history_overlay.configure(
+ 		_caption_theme, _localization, _reading_input_owner, _history_overlay_admitted)
+ 
+ func _on_reading_session_changed() -> void:
+@@ -1099,7 +1099,7 @@ func configure_presentation(locale: String = "en", text_percent: int = 100, pale
+ 	_layout_self_talk()
+ 	_apply_story_fonts()
+ 	_configure_speech_status()
+-	_configure_history_presentation()
++	if is_instance_valid(_history_overlay): _configure_history_presentation()
+ 	if is_instance_valid(canvas):
+ 		var first_mount := canvas.theme == null
+ 		if metrics_changed:

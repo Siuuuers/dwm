@@ -123,19 +123,19 @@ func run() -> void:
 	while not caption._history_open: await process_frame
 	await RenderingServer.frame_post_draw
 	var drawn_history := Time.get_ticks_usec()-start_history
-	var sheet = caption._history_overlay
+	var history_sheet = caption._history_overlay
 	var labels := []
-	for child in sheet._rows.get_children():
+	for child in history_sheet._rows.get_children():
 		if child is RichTextLabel: labels.append([child.name,child.language,child.get_parsed_text()])
-	if labels.is_empty() or root.gui_get_focus_owner()!=sheet.reading_scroll: quit(43);return
+	if labels.is_empty() or root.gui_get_focus_owner()!=history_sheet.reading_scroll: quit(43);return
 	var image := root.get_texture().get_image().get_region(Rect2i(60,120,850,430))
 	var digest := HashingContext.new()
 	digest.start(HashingContext.HASH_SHA256)
 	digest.update(image.get_data())
-	print("HISTORY_CHECK ",JSON.stringify([history_exists,dispatch_history,drawn_history,labels,sheet.reading_scroll.accessibility_name,digest.finish().hex_encode()]))
-	click(sheet.close_button)
+	print("HISTORY_CHECK ",JSON.stringify([history_exists,dispatch_history,drawn_history,labels,history_sheet.reading_scroll.accessibility_name,digest.finish().hex_encode()]))
+	click(history_sheet.close_button)
 	while caption._history_open: await process_frame
-	if sheet.visible or bridge._runtime_adapter.current_line_id()!=line: quit(44);return
+	if history_sheet.visible or bridge._runtime_adapter.current_line_id()!=line: quit(44);return
 	frame_gaps.clear()
 	last_frame_us = Time.get_ticks_usec()
 	watch_frames = true
