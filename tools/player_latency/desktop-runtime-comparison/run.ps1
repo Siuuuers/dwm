@@ -16,10 +16,8 @@ foreach ($variant in 'current','candidate') {
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'candidate') {
-        git -C $source apply --index "$dir/board-generator-on-use.patch"
-        if ($LASTEXITCODE) { throw 'Cannot apply generator deferral' }
-    }
+    git -C $source apply --index "$dir/storage-dir-$variant.patch"
+    if ($LASTEXITCODE) { throw "Cannot apply $variant storage timing" }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -43,7 +41,9 @@ foreach ($round in 1..8) {
         $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
         $caption = @($r.observations | Where-Object stage -eq 'new-game')
         if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup -or $caption.Count -ne 1) { throw "Incomplete executable journey $trial" }
-        $summary = [ordered]@{trial=$trial;commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
+        $events = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^OPENING_STORAGE ' })
+        if ($events.Count -lt 1) { throw "No storage trace in $trial" }
+        $summary = [ordered]@{trial=$trial;storage=$events[0];commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
         Write-Output ("EXE_TRIAL " + ($summary | ConvertTo-Json -Compress))
         Remove-Item -Recurse -Force -LiteralPath "$out/package"
     }
