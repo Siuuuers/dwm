@@ -1,0 +1,63 @@
+diff --git a/scripts/application/StartupRuntimeScripts.tres b/scripts/application/StartupRuntimeScripts.tres
+index ba8e45b..63a0629 100644
+--- a/scripts/application/StartupRuntimeScripts.tres
++++ b/scripts/application/StartupRuntimeScripts.tres
+@@ -1,5 +1,28 @@
+ [gd_resource type="Resource" format=3]
+ 
++[ext_resource type="Script" path="res://scripts/data/DialogicTimelineCatalog.gd" id="DialogicTimelineCatalog"]
++[ext_resource type="Script" path="res://scripts/narrative/DialogicPreferenceAdapter.gd" id="DialogicPreferenceAdapter"]
++[ext_resource type="Script" path="res://scripts/ui/Day7PreludeSurface.gd" id="Day7PreludeSurface"]
++[ext_resource type="Script" path="res://scripts/narrative/SkipPolicy.gd" id="SkipPolicy"]
++[ext_resource type="Script" path="res://scripts/narrative/FrozenRunContext.gd" id="FrozenRunContext"]
++[ext_resource type="Script" path="res://scripts/domain/shop/SceneShopPurchaseRules.gd" id="SceneShopPurchaseRules"]
++[ext_resource type="Script" path="res://scripts/application/lifecycle/ProductionPauseController.gd" id="ProductionPauseController"]
++[ext_resource type="Script" path="res://scripts/application/restore/RunRestoreParticipant.gd" id="RunRestoreParticipant"]
++[ext_resource type="Script" path="res://scripts/application/restore/ProfileRestoreParticipant.gd" id="ProfileRestoreParticipant"]
++[ext_resource type="Script" path="res://scripts/application/restore/LocalizationRestoreParticipant.gd" id="LocalizationRestoreParticipant"]
++[ext_resource type="Script" path="res://scripts/application/restore/AudioRestoreParticipant.gd" id="AudioRestoreParticipant"]
++[ext_resource type="Script" path="res://scripts/application/restore/RouteRestoreParticipant.gd" id="RouteRestoreParticipant"]
++[ext_resource type="Script" path="res://scripts/application/restore/NarrativeRestoreParticipant.gd" id="NarrativeRestoreParticipant"]
++[ext_resource type="Script" path="res://scripts/application/restore/DesktopConsequenceRestoreParticipant.gd" id="DesktopConsequenceRestoreParticipant"]
++[ext_resource type="Script" path="res://scripts/application/restore/DesktopBoardRestoreParticipant.gd" id="DesktopBoardRestoreParticipant"]
++[ext_resource type="Script" path="res://scripts/data/DataCatalog.gd" id="DataCatalog"]
++[ext_resource type="Script" path="res://scripts/infrastructure/save/DesktopPublicationLedger.gd" id="DesktopPublicationLedger"]
++[ext_resource type="Script" path="res://scripts/application/minesweeper/GameStateDesktopBoardPort.gd" id="GameStateDesktopBoardPort"]
++[ext_resource type="Script" path="res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd" id="MinesweeperRoundCoordinator"]
++[ext_resource type="Script" path="res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd" id="MinesweeperBoardGenerationPort"]
++[ext_resource type="Script" path="res://scripts/application/run/DatingPresentationPort.gd" id="DatingPresentationPort"]
++[ext_resource type="Script" path="res://scripts/application/run/DatingPhysicalOwner.gd" id="DatingPhysicalOwner"]
++[ext_resource type="Script" path="res://scripts/domain/desktop/DesktopAppRegistry.gd" id="DesktopAppRegistry"]
+ [ext_resource type="Script" path="res://autoload/DialogicBridge.gd" id="DialogicBridge"]
+ [ext_resource type="Script" path="res://autoload/GameState.gd" id="GameState"]
+ [ext_resource type="Script" path="res://autoload/EffectResolver.gd" id="EffectResolver"]
+@@ -16,6 +39,29 @@
+ 
+ [resource]
+ metadata/scripts = [
++ExtResource("DialogicTimelineCatalog"),
++ExtResource("DialogicPreferenceAdapter"),
++ExtResource("Day7PreludeSurface"),
++ExtResource("SkipPolicy"),
++ExtResource("FrozenRunContext"),
++ExtResource("SceneShopPurchaseRules"),
++ExtResource("ProductionPauseController"),
++ExtResource("RunRestoreParticipant"),
++ExtResource("ProfileRestoreParticipant"),
++ExtResource("LocalizationRestoreParticipant"),
++ExtResource("AudioRestoreParticipant"),
++ExtResource("RouteRestoreParticipant"),
++ExtResource("NarrativeRestoreParticipant"),
++ExtResource("DesktopConsequenceRestoreParticipant"),
++ExtResource("DesktopBoardRestoreParticipant"),
++ExtResource("DataCatalog"),
++ExtResource("DesktopPublicationLedger"),
++ExtResource("GameStateDesktopBoardPort"),
++ExtResource("MinesweeperRoundCoordinator"),
++ExtResource("MinesweeperBoardGenerationPort"),
++ExtResource("DatingPresentationPort"),
++ExtResource("DatingPhysicalOwner"),
++ExtResource("DesktopAppRegistry"),
+ ExtResource("DialogicBridge"),
+ ExtResource("GameState"),
+ ExtResource("EffectResolver"),
