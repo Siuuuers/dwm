@@ -1,0 +1,18 @@
+--- a/autoload/StartupLoader.gd
++++ b/autoload/StartupLoader.gd
+@@ -86,6 +86,7 @@
+ 	if not _active.is_empty():
+ 		var status := ResourceLoader.load_threaded_get_status(_active)
+ 		if status == ResourceLoader.THREAD_LOAD_LOADED:
++			print("LOADED ", _active, " ",Time.get_ticks_usec())
+ 			_loaded[_active] = ResourceLoader.load_threaded_get(_active)
+ 			_active = ""
+ 		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+@@ -97,6 +98,7 @@
+ 			_loaded[_active] = load(_active)
+ 			_active = ""
+ 			continue
++		print("REQUEST ", _active, " ",Time.get_ticks_usec())
+ 		if ResourceLoader.load_threaded_request(_active, "", _active == RUNTIME_SCRIPTS) != OK:
+ 			_failed.append(_active)
+ 			_active = ""

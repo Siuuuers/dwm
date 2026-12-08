@@ -1,0 +1,17 @@
+--- a/scripts/ui/MenuScene.gd
++++ b/scripts/ui/MenuScene.gd
+@@ -152,8 +152,12 @@
+ 		for other: String in TITLE_DESTINATIONS:
+ 			if other != destination:
+ 				loader.drop_queued_resources(TITLE_DESTINATIONS[other])
+-	loader.prioritize_destination(destination)
+-	loader.queue_resources(paths, true)
++	if destination == "new_acc":
++		loader.queue_resources(paths, true)
++		loader.prioritize_destination(destination)
++	else:
++		loader.prioritize_destination(destination)
++		loader.queue_resources(paths, true)
+ 	while true:
+ 		if loader.resources_ready(paths) and _destination_runtime_ready(destination): break
+ 		if (startup_owner != null and startup_owner.startup_has_failed) or loader.resources_failed(paths):
