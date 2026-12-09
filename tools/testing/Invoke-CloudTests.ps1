@@ -197,6 +197,7 @@ $suites = @{
         'tests/unit/test_minesweeper_palette_components.gd'
         'tests/unit/test_minesweeper_app.gd'
         'tests/unit/test_minesweeper_cell.gd'
+        'tests/unit/test_minesweeper_grid.gd'
         'tests/unit/test_minesweeper_dock.gd'
         'tests/unit/test_minesweeper_register.gd'
         'tests/unit/test_minesweeper_panel.gd'

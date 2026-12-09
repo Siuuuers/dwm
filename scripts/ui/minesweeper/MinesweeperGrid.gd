@@ -460,8 +460,6 @@ func _move_focus(delta: Vector2i) -> void:
 	var index: int = target.y*projection.width+target.x
 	if not projection.cells[index].inspectable: return
 	_set_focused(index)
-	_refresh_contacts()
-	_refresh_accessibility()
 
 func handle_touch(event: InputEvent, now_usec: int, origin := Vector2.ZERO, zoom := Vector2.ONE) -> void:
 	if _interaction_blocked or projection.is_empty() or projection.custody: return
@@ -664,8 +662,12 @@ func _set_panning(active: bool) -> void:
 
 func _set_focused(index: int) -> void:
 	if focused_index == index: return
+	var previous := focused_index
 	focused_index = index
-	_refresh_contacts()
+	if previous >= 0: _refresh_cell_contact(previous)
+	_refresh_cell_contact(index)
+	_refresh_accessibility()
+	_refresh_view_input_state()
 	focused_cell_changed.emit(index)
 
 func _on_focus_entered() -> void:
@@ -674,10 +676,15 @@ func _on_focus_entered() -> void:
 	_refresh_contacts()
 	if focused_index >= 0: focused_cell_changed.emit(focused_index)
 
+func _refresh_cell_contact(index: int) -> void:
+	var touch_pressed: bool = (index == _touch_index and _touch_revision == projection.get("revision", -1)
+		and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0
+		and _mode_action(index) != &"")
+	cell_nodes[index].set_contact(has_focus() and index == focused_index,
+		index == _hovered_index, index == _held_index or touch_pressed)
+
 func _refresh_contacts() -> void:
-	for index in cell_nodes.size():
-		var touch_pressed: bool = index == _touch_index and _touch_revision == projection.get("revision",-1) and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0 and _mode_action(index) != &""
-		cell_nodes[index].set_contact(has_focus() and index == focused_index,index == _hovered_index,index == _held_index or touch_pressed)
+	for index in cell_nodes.size(): _refresh_cell_contact(index)
 	_refresh_accessibility()
 	_refresh_view_input_state()
 
