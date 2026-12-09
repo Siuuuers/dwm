@@ -277,11 +277,11 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		var previous_hover := _hovered_index
 		_hovered_index = _index_at(event.position)
-		if _held_index >= 0 and _hovered_index != _held_index:
-			_clear_hold()
-		elif _hovered_index != previous_hover:
+		if _hovered_index != previous_hover:
 			if previous_hover >= 0: cell_nodes[previous_hover].set_hovered(false)
 			if _hovered_index >= 0: cell_nodes[_hovered_index].set_hovered(true)
+		if _held_index >= 0 and _hovered_index != _held_index:
+			_clear_hold()
 	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 		if event.device == -1: return
 		var index: int = _index_at(event.position)
@@ -304,7 +304,8 @@ func _gui_input(event: InputEvent) -> void:
 			_held_revision = projection.revision
 			_held_action = action
 			_held_button = event.button_index
-			_refresh_contacts()
+			_refresh_cell_contact(index)
+			_refresh_view_input_state()
 			cell_action_requested.emit(action,index,projection.revision)
 		else:
 			if _mouse_dragging and event.button_index == MOUSE_BUTTON_LEFT:
@@ -611,16 +612,22 @@ func _index_at(point: Vector2) -> int:
 	if column >= projection.width or row >= projection.height: return -1
 	return row*projection.width+column
 
-func _clear_hold() -> void:
+func _clear_hold(refresh_all: bool = false) -> void:
+	var previous := _held_index
 	_held_index = -1
 	_held_revision = -1
 	_held_action = &""
 	_held_button = 0
-	_refresh_contacts()
+	if refresh_all:
+		_refresh_contacts()
+		return
+	if previous >= 0: _refresh_cell_contact(previous)
+	_refresh_accessibility()
+	_refresh_view_input_state()
 
 func _cancel_contacts() -> void:
 	_hovered_index = -1
-	_clear_hold()
+	_clear_hold(true)
 
 func _cancel_touch() -> void:
 	_touch_id = -1

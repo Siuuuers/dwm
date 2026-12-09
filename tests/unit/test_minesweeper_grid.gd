@@ -692,6 +692,16 @@ func test_mouse_press_submits_once_and_release_or_drag_off_submits_nothing_more(
 	grid._gui_input(right)
 	assert_signal_emit_count(grid,"cell_action_requested",2)
 
+	grid._gui_input(down)
+	assert_true(grid.cell_nodes[0].pressed)
+	assert_false(grid.cell_nodes[0].hovered)
+	grid._gui_input(elsewhere)
+	assert_false(grid.cell_nodes[0].pressed)
+	assert_true(grid.cell_nodes[0].hovered)
+	assert_true(grid.cell_nodes[0].focused)
+	assert_eq(grid.accessibility_name, "Row 1, column 1, Covered")
+	assert_signal_emit_count(grid, "cell_action_requested", 3)
+
 func test_expert_grid_keyboard_replay_on_numbered_physics_ticks() -> void:
 	var grid: Control = _grid()
 	var cells := []
