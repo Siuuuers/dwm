@@ -48,9 +48,10 @@ func test_readable_collection_preserves_regional_glyphs_in_theme_and_story_fonts
 	var server := TextServerManager.get_primary_interface()
 	for locale: String in ["zh_CN", "zh_HK"]:
 		var region := "sc" if locale == "zh_CN" else "hc"
-		var original := load("res://assets/ui/contacts/fonts/source-han-sans-%s-regular.otf" % region) as FontFile
-		var expected := original.get_rids()[0]
 		var primary := TYPOGRAPHY.font(locale, 100, "readable")
+		var source_dir := primary.resource_path.get_base_dir()
+		var original := load(source_dir.path_join("source-han-sans-%s-regular.otf" % region)) as FontFile
+		var expected := original.get_rids()[0]
 		var theme_font := TYPOGRAPHY.multilingual_font(locale, 100, "readable")
 		var story := TYPOGRAPHY.story_font(locale, 100, "readable")
 		for face: Font in [primary, theme_font, story]:
