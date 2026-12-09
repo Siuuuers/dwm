@@ -400,7 +400,7 @@ func _fail_audit() -> void:
         $compactPath = Join-Path $compactDir.FullName $compactName
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m' -ms=on -mmt=2 $compactPath '*'
+            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m:lc=4:fb=273' -ms=on -mmt=2 $compactPath '*'
             if ($LASTEXITCODE -ne 0) { throw "Compact compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
