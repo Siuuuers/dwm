@@ -28,6 +28,17 @@
     "scope": "Original official release-branch review download; not production registered"
   },
   {
+    "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/6c709ca72d3d7c46ab42ebecc1a26e7d69595a37/OTC/SourceHanSans-Regular.ttc",
+    "file": "fonts/source-han-sans-regular.ttc",
+    "bytes": 19573856,
+    "sha256": "a6c02f75f3b56f36938bcc662eff728d6808d852db4d65835a47b489f042c5f7",
+    "release": "2.005R",
+    "commit": "6c709ca72d3d7c46ab42ebecc1a26e7d69595a37",
+    "license": "SIL Open Font License 1.1",
+    "license_file": "fonts/SOURCE-HAN-LICENSE.txt",
+    "scope": "Unmodified collection. The Readable UI uses Simplified Chinese face 2 and Hong Kong face 4."
+  },
+  {
     "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/release/LICENSE.txt",
     "file": "fonts/SOURCE-HAN-LICENSE.txt",
     "bytes": 4463,

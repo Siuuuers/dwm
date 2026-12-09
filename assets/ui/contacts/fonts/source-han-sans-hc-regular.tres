@@ -1,0 +1,8 @@
+[gd_resource type="FontFile" load_steps=2 format=3]
+
+[ext_resource type="FontFile" path="res://assets/ui/contacts/fonts/source-han-sans-regular.ttc" id="1"]
+
+[resource]
+disable_embedded_bitmaps = true
+metadata/collection = ExtResource("1")
+metadata/region_index = 4

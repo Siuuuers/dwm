@@ -3,8 +3,8 @@ extends RefCounted
 const ENGLISH := preload("res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2")
 const _READABLE_FONTS := {
 	"en": "res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2",
-	"zh-CN": "res://assets/ui/contacts/fonts/source-han-sans-sc-regular.otf",
-	"zh-HK": "res://assets/ui/contacts/fonts/source-han-sans-hc-regular.otf",
+	"zh-CN": "res://assets/ui/contacts/fonts/source-han-sans-sc-regular.tres",
+	"zh-HK": "res://assets/ui/contacts/fonts/source-han-sans-hc-regular.tres",
 	"ja": "res://assets/ui/contacts/fonts/source-han-sans-jp-regular.otf",
 	"ko": "res://assets/ui/contacts/fonts/source-han-sans-kr-regular.otf",
 }
@@ -49,6 +49,10 @@ static func font(locale: String, percent: int, font_style: String = "pixel") -> 
 	if not _loaded.has(path):
 		var face := load(path) as FontFile
 		if face == null: return null
+		if face.has_meta(&"collection"):
+			var collection := face.get_meta(&"collection") as FontFile
+			face.data = collection.data
+			face.set_face_index(0, face.get_meta(&"region_index"))
 		if font_style == "pixel":
 			face.allow_system_fallback = false
 			face.antialiasing = TextServer.FONT_ANTIALIASING_NONE
@@ -60,10 +64,11 @@ static func font(locale: String, percent: int, font_style: String = "pixel") -> 
 
 
 static func multilingual_font(locale: String, percent: int, font_style: String) -> FontVariation:
-	var primary: Font = font(locale, percent, font_style)
+	var primary := font(locale, percent, font_style) as FontFile
 	if primary == null: return null
 	var variation := FontVariation.new()
 	variation.base_font = primary
+	variation.variation_face_index = primary.get_face_index(0)
 	var fallbacks: Array[Font] = []
 	for companion_locale: String in ["en", "zh-CN", "zh-HK", "ja", "ko"]:
 		var companion := font(companion_locale, percent, font_style)
@@ -86,13 +91,14 @@ static func story_font(locale: String, percent: int, font_style: String = "pixel
 		else:
 			var readable := primary.duplicate() as FontFile
 			readable.clear_cache()
+			readable.set_face_index(0, primary.get_face_index(0))
 			readable.allow_system_fallback = false
 			face = readable
 		var fallbacks: Array[Font] = [load("res://assets/ui/contacts/fonts/dejavu-sans-fallback.ttf") as FontFile]
 		if font_style == "pixel":
 			fallbacks.append(font(locale, percent, "readable"))
 		if _locale_key(locale) in ["ja", "ko"]:
-			fallbacks.append(load(_READABLE_FONTS["zh-HK"]) as FontFile)
+			fallbacks.append(font("zh-HK", percent, "readable"))
 		face.fallbacks = fallbacks
 		_story_loaded[key] = face
 	return _story_loaded[key] as Font
