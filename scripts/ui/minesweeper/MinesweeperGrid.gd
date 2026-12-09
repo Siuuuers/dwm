@@ -680,7 +680,7 @@ func _refresh_cell_contact(index: int) -> void:
 	var touch_pressed: bool = (index == _touch_index and _touch_revision == projection.get("revision", -1)
 		and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0
 		and _mode_action(index) != &"")
-	cell_nodes[index].set_contact(has_focus() and index == focused_index,
+	cell_nodes[index].set_contact(index == focused_index and has_focus(),
 		index == _hovered_index, index == _held_index or touch_pressed)
 
 func _refresh_contacts() -> void:
