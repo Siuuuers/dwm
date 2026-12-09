@@ -5,7 +5,7 @@ const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 static var _ordinary_ascii := RegEx.create_from_string("\\A[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]*\\z")
 
 static var _printable_ascii := RegEx.create_from_string("\\A[\\x20-\\x7E]*\\z")
-static var _native_string_range := RegEx.create_from_string("\\A[\\x08-\\x0A\\x0C-\\x0D\\x20-\\x{D7FF}\\x{E000}-\\x{10FFFF}]*\\z")
+static var _non_native_character := RegEx.create_from_string("[^\\x08-\\x0A\\x0C-\\x0D\\x20-\\x{D7FF}\\x{E000}-\\x{10FFFF}]")
 
 static func sha256(value: Variant) -> String:
 	var emitted: Dictionary = stringify(value)
@@ -30,23 +30,28 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 		TYPE_NIL, TYPE_BOOL, TYPE_INT:
 			return true
 		TYPE_STRING, TYPE_STRING_NAME:
-			return _native_string_range.search(str(value)) != null
+			return _non_native_character.search(str(value)) == null
 		TYPE_ARRAY:
 			for item in value:
 				if not _can_use_native_encoder(item, depth + 1):
 					return false
 			return true
 		TYPE_DICTIONARY:
-			var normalized_keys := {}
+			var has_string_names := false
 			for key in value:
-				if typeof(key) != TYPE_STRING and typeof(key) != TYPE_STRING_NAME:
+				if key is StringName:
+					has_string_names = true
+				elif not key is String:
 					return false
-				var normalized_key := str(key)
-				if normalized_keys.has(normalized_key) or _native_string_range.search(normalized_key) == null:
+				if _non_native_character.search(key) != null:
 					return false
-				normalized_keys[normalized_key] = true
 				if not _can_use_native_encoder(value[key], depth + 1):
 					return false
+			if has_string_names:
+				var normalized_keys := {}
+				for key in value:
+					normalized_keys[str(key)] = true
+				return normalized_keys.size() == value.size()
 			return true
 		_:
 			return false
@@ -106,7 +111,7 @@ static func _emit_float(value: float) -> Dictionary:
 static func _emit_string(value: String) -> Dictionary:
 	if _ordinary_ascii.search(value) != null:
 		return _ok('"' + value + '"')
-	if _native_string_range.search(value) != null:
+	if _non_native_character.search(value) == null:
 		return _ok('"' + value.json_escape() + '"')
 	var output := "\""
 	var round_trip_failed := false
@@ -144,7 +149,6 @@ static func _emit_array(value: Array) -> Dictionary:
 
 static func _emit_dictionary(value: Dictionary) -> Dictionary:
 	var normalized := {}
-	var printable_ascii_keys := true
 	for original_key in value.keys():
 		if typeof(original_key) != TYPE_STRING and typeof(original_key) != TYPE_STRING_NAME:
 			return {"ok": false, "code": &"invalid_key_type", "message": "Object keys must be String or StringName"}
@@ -152,12 +156,8 @@ static func _emit_dictionary(value: Dictionary) -> Dictionary:
 		if normalized.has(key):
 			return {"ok": false, "code": &"key_collision", "message": "Object keys collide after normalization: %s" % key}
 		normalized[key] = value[original_key]
-		printable_ascii_keys = printable_ascii_keys and _printable_ascii.search(key) != null
 	var keys: Array = normalized.keys()
-	if printable_ascii_keys:
-		keys.sort()
-	else:
-		keys.sort_custom(_utf8_less)
+	sort_utf8_keys(keys)
 	var parts: Array[String] = []
 	var round_trip_failed := false
 	for key: String in keys:
@@ -171,14 +171,15 @@ static func _emit_dictionary(value: Dictionary) -> Dictionary:
 		round_trip_failed = round_trip_failed or emitted_key.get("round_trip_failed", false) or emitted_value.get("round_trip_failed", false)
 	return _ok("{" + ",".join(parts) + "}", round_trip_failed)
 
-static func _utf8_less(left: String, right: String) -> bool:
-	var left_bytes := left.to_utf8_buffer()
-	var right_bytes := right.to_utf8_buffer()
-	var shared := mini(left_bytes.size(), right_bytes.size())
-	for index in range(shared):
-		if left_bytes[index] != right_bytes[index]:
-			return left_bytes[index] < right_bytes[index]
-	return left_bytes.size() < right_bytes.size()
+static func sort_utf8_keys(keys: Array) -> void:
+	if keys.size() < 2:
+		return
+	for key: String in keys:
+		if _printable_ascii.search(key) == null:
+			keys.sort_custom(func(a: String, b: String) -> bool:
+				return a.to_utf8_buffer().hex_encode() < b.to_utf8_buffer().hex_encode())
+			return
+	keys.sort()
 
 static func normalize_engine_values(value: Variant, integral_floats: bool = false) -> Variant:
 	match typeof(value):

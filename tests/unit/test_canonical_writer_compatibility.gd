@@ -28,7 +28,7 @@ func test_printable_ascii_keys_keep_byte_order_after_string_name_normalization()
 
 func test_control_and_unicode_keys_keep_utf8_order() -> void:
     # Boundaries between UTF-8 widths, combining versus precomposed characters,
-    # and supplementary codepoints must retain the existing byte comparator.
+    # and supplementary codepoints must retain lexicographic UTF-8 byte order.
     var keys := ["\u0001", "\n", "Z", "e\u0301", "\u007f", "\u0080", "é", "\u07ff", "\u0800", "\ud7ff", "\ue000", "\uffff", String.chr(0x10000), String.chr(0x10ffff)]
     var value := {}
     for index: int in range(keys.size() - 1, -1, -1):
