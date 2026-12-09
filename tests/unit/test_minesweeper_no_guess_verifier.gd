@@ -121,6 +121,9 @@ func test_all_four_rules_combination_case_certifies() -> void:
 	var run := _run_case("all_four_rules_combination")
 	_assert_certified_shape(run["result"], run["record"])
 	assert_eq((run["record"]["expected_rules_used"] as Array).size(), 4)
+	# This v1 proof exercises every rule and includes multi-digit cell IDs.
+	assert_eq(run["result"]["value"]["proof_trace_sha256"],
+		"2c006b94122784b7388809aa7f312b343bc5a2e04fc37ee32c6707f77a83d9f0")
 	_assert_all_safe_cells_revealed(run["record"])
 
 

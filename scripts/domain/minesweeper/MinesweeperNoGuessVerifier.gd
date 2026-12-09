@@ -77,10 +77,8 @@ static func _certified_result(trace: Array) -> Dictionary:
 
 
 static func _build_constraints(revealed: Dictionary, deduced_mine: Dictionary, width: int, height: int) -> Array:
-	var cell_indices: Array = revealed.keys()
-	cell_indices.sort()
-	var keyed: Array = []
-	for cell: Variant in cell_indices:
+	var entries_by_key := {}
+	for cell: Variant in revealed:
 		var idx: int = int(cell)
 		var true_count: int = int(revealed[cell])
 		var hidden: Array[int] = []
@@ -96,23 +94,15 @@ static func _build_constraints(revealed: Dictionary, deduced_mine: Dictionary, w
 			continue
 		hidden.sort()
 		var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": true_count - known_mine_neighbors}
-		var entry_text: String = String(_CANONICAL_JSON.stringify(entry)["value"])
-		keyed.append([entry_text.to_utf8_buffer(), entry])
-	keyed.sort_custom(_by_cached_bytes)
+		# Generated keys contain only ASCII and integers. Native string order therefore
+		# matches canonical UTF-8 byte order, and the cell id makes each key unique.
+		entries_by_key[JSON.stringify(entry, "", true)] = entry
+	var keys := entries_by_key.keys()
+	keys.sort()
 	var constraints: Array = []
-	for pair: Variant in keyed:
-		constraints.append((pair as Array)[1])
+	for key: String in keys:
+		constraints.append(entries_by_key[key])
 	return constraints
-
-
-static func _by_cached_bytes(a: Array, b: Array) -> bool:
-	var a_bytes: PackedByteArray = a[0]
-	var b_bytes: PackedByteArray = b[0]
-	var shared: int = mini(a_bytes.size(), b_bytes.size())
-	for i in range(shared):
-		if a_bytes[i] != b_bytes[i]:
-			return a_bytes[i] < b_bytes[i]
-	return a_bytes.size() < b_bytes.size()
 
 
 static func _apply_rules(constraints: Array, total_mines: int, deduced_mine_count: int,
