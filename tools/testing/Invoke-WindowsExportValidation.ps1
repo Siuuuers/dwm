@@ -3,7 +3,8 @@
 # Requires a previously imported checkout, GODOT_CONSOLE_PATH, and the cached official TPZ.
 #requires -Version 7.0
 param(
-    [string]$TemplatesArchive = $env:GODOT_EXPORT_TEMPLATES_ARCHIVE
+    [string]$TemplatesArchive = $env:GODOT_EXPORT_TEMPLATES_ARCHIVE,
+    [switch]$CompactArchive
 )
 
 Set-StrictMode -Version Latest
@@ -391,6 +392,40 @@ func _fail_audit() -> void:
         compressed_executable_bytes = $exeBytes
         compressed_pck_bytes = $pckBytes
         archive = $result.archive
+    }
+    if ($CompactArchive) {
+        if (-not $sevenZip) { throw 'The compact build requires 7-Zip.' }
+        $compactDir = New-Item -ItemType Directory -Path (Join-Path $output 'compact')
+        $compactName = 'DWM-windows-x86_64.7z'
+        $compactPath = Join-Path $compactDir.FullName $compactName
+        Push-Location -LiteralPath $package
+        try {
+            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m' -ms=on -mmt=2 $compactPath '*'
+            if ($LASTEXITCODE -ne 0) { throw "Compact compression failed with exit code $LASTEXITCODE." }
+        } finally {
+            Pop-Location
+        }
+        $unpacked = Join-Path $work 'compact-check'
+        & $sevenZip.Source x $compactPath "-o$unpacked"
+        if ($LASTEXITCODE -ne 0) { throw "Compact extraction failed with exit code $LASTEXITCODE." }
+
+        $remaining = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+        foreach ($file in $files) { $remaining.Add($file.path, $file.sha256) }
+        $remaining.Add('validation.json', (Get-FileHash -LiteralPath (Join-Path $package 'validation.json')).Hash)
+        foreach ($entry in Get-ChildItem -LiteralPath $unpacked -Recurse -File -Force) {
+            $relative = [IO.Path]::GetRelativePath($unpacked, $entry.FullName).Replace('\', '/')
+            if (-not $remaining.ContainsKey($relative) -or
+                (Get-FileHash -LiteralPath $entry.FullName).Hash -ine $remaining[$relative]) {
+                throw "Unexpected compact package file or hash: $relative"
+            }
+            $null = $remaining.Remove($relative)
+        }
+        if ($remaining.Count) { throw "Missing compact package files: $($remaining.Keys -join ', ')" }
+        $compactHash = (Get-FileHash -LiteralPath $compactPath).Hash.ToLowerInvariant()
+        "$compactHash  $compactName" | Set-Content -LiteralPath (Join-Path $compactDir.FullName 'SHA256SUMS.txt') -Encoding ascii
+        $result.compact_archive = @{ file = $compactName; bytes = (Get-Item -LiteralPath $compactPath).Length
+            sha256 = $compactHash; verified_files = $files.Count + 1 }
+        $receipt.compact_archive = $result.compact_archive
     }
     Write-Host ('WINDOWS_EXPORT_RECEIPT ' + ($receipt | ConvertTo-Json -Depth 4 -Compress))
     Write-Host "WINDOWS_EXPORT_VALIDATED: $zipPath"

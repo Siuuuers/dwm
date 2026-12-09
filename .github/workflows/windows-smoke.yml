@@ -117,7 +117,7 @@ jobs:
           key: godot-4.6.3-export-templates-3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8
       - name: Export and launch isolated Windows executable
         timeout-minutes: 12
-        run: ./tools/testing/Invoke-WindowsExportValidation.ps1
+        run: ./tools/testing/Invoke-WindowsExportValidation.ps1 -CompactArchive
       - name: Exercise packaged opening, save and fresh-process load
         timeout-minutes: 15
         run: |
@@ -136,6 +136,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & pwsh @common -Mode Load -EarlyTitleAction -UserRoot "$users/journey" -OutputPath "$evidence/load" -CreatorReceipt "$evidence/create/result.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload compact Windows game
+        uses: actions/upload-artifact@v4
+        with:
+          name: DWM-windows-x86_64-compact
+          path: .godot/ci/windows-export/compact/
+          compression-level: 0
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload Windows validation build and evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -146,6 +155,7 @@ jobs:
             .godot/phase2r_tests/authored-replay-*/results.xml
             .godot/ci/import.log
             .godot/ci/windows-export/
+            !.godot/ci/windows-export/compact/**
             .godot/ci/windows-smoke/
             !.godot/ci/windows-smoke/*/package/**
           include-hidden-files: true
