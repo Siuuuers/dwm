@@ -34,7 +34,7 @@ static func first_reveal(layout: Dictionary, cell_index: int, shell: Dictionary 
 	for index: int in retained_shell.flagged_indices: flagged_set[index] = true
 	var adjacency := _SCHEMA.adjacency_counts(mine_set, width, height)
 	var revealed_set := {}
-	_flood_reveal([cell_index], revealed_set, mine_set, adjacency, width, height, flagged_set)
+	_flood_reveal([cell_index], revealed_set, adjacency, width, height, flagged_set)
 
 	_READ_ONLY.freeze(retained_shell.actions)
 	var board := _build_board(parsed, revealed_set, flagged_set, adjacency, -1, retained_shell.actions)
@@ -70,7 +70,7 @@ static func reveal(board: Dictionary, cell_index: int, transaction_id: String) -
 		revealed_set[cell_index] = true
 		exploded_index = cell_index
 	else:
-		_flood_reveal([cell_index], revealed_set, mine_set, adjacency, width, height, flagged_set)
+		_flood_reveal([cell_index], revealed_set, adjacency, width, height, flagged_set)
 
 	var actions := _append_action(parsed.actions, {"transaction_id": transaction_id, "kind": "reveal", "cell_index": cell_index,
 		"revision": parsed.actions.size() + 1})
@@ -160,7 +160,7 @@ static func chord(board: Dictionary, cell_index: int, transaction_id: String) ->
 		if mine_set.has(neighbor) and (exploded_index == -1 or neighbor < exploded_index):
 			exploded_index = neighbor
 	if exploded_index == -1:
-		_flood_reveal(hidden_unflagged, revealed_set, mine_set, adjacency, width, height, flagged_set)
+		_flood_reveal(hidden_unflagged, revealed_set, adjacency, width, height, flagged_set)
 	else:
 		for neighbor: int in hidden_unflagged: revealed_set[neighbor] = true
 
@@ -333,17 +333,21 @@ static func _build_board(layout: Dictionary, revealed_set: Dictionary,
 	return board
 
 
-static func _flood_reveal(pending: Array[int], revealed: Dictionary, mine_set: Dictionary,
-		adjacency: Array[int], width: int, height: int, blocked: Dictionary) -> void:
+static func _flood_reveal(pending: Array[int], revealed: Dictionary, adjacency: Array[int],
+		width: int, height: int, blocked: Dictionary) -> void:
+	# Callers have checked that the starting cells are hidden, safe and unflagged.
+	for cell: int in pending:
+		revealed[cell] = true
 	while not pending.is_empty():
-		var idx: int = pending.pop_back()
-		if revealed.has(idx) or mine_set.has(idx) or blocked.has(idx):
+		var cell: int = pending.pop_back()
+		if adjacency[cell] != 0:
 			continue
-		revealed[idx] = true
-		if adjacency[idx] == 0:
-			for neighbor: int in _SCHEMA.neighbors(idx, width, height):
-				if not revealed.has(neighbor) and not mine_set.has(neighbor):
-					pending.append(neighbor)
+		for neighbor: int in _SCHEMA.neighbors(cell, width, height):
+			if revealed.has(neighbor) or blocked.has(neighbor):
+				continue
+			revealed[neighbor] = true
+			if adjacency[neighbor] == 0:
+				pending.append(neighbor)
 
 
 static func _index_set(value: Variant, total_cells: int) -> Dictionary:
