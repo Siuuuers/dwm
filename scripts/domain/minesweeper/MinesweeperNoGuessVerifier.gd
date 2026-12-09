@@ -77,7 +77,7 @@ static func _certified_result(trace: Array) -> Dictionary:
 
 
 static func _build_constraints(revealed: Dictionary, deduced_mine: Dictionary, width: int, height: int) -> Array:
-	var entries_by_key := {}
+	var entries_by_canonical_json := {}
 	for cell: Variant in revealed:
 		var idx: int = int(cell)
 		var true_count: int = int(revealed[cell])
@@ -94,14 +94,12 @@ static func _build_constraints(revealed: Dictionary, deduced_mine: Dictionary, w
 			continue
 		hidden.sort()
 		var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": true_count - known_mine_neighbors}
-		# Generated keys contain only ASCII and integers. Native string order therefore
-		# matches canonical UTF-8 byte order, and the cell id makes each key unique.
-		entries_by_key[JSON.stringify(entry, "", true)] = entry
-	var keys := entries_by_key.keys()
+		entries_by_canonical_json[JSON.stringify(entry, "", true)] = entry
+	var keys := entries_by_canonical_json.keys()
 	keys.sort()
 	var constraints: Array = []
 	for key: String in keys:
-		constraints.append(entries_by_key[key])
+		constraints.append(entries_by_canonical_json[key])
 	return constraints
 
 
