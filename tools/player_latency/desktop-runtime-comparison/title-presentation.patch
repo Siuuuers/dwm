@@ -1,108 +1,6 @@
-diff --git a/scripts/ui/MenuScene.gd b/scripts/ui/MenuScene.gd
-index 24669cb..83e587f 100644
---- a/scripts/ui/MenuScene.gd
-+++ b/scripts/ui/MenuScene.gd
-@@ -533,6 +533,7 @@ func _unhandled_input(event: InputEvent) -> void:
- 			_close_gallery()
- 
- func _build_login_shell() -> void:
-+	_refresh_title_theme()
- 	_gallery_host = Control.new()
- 	_gallery_host.name = "GalleryHost"
- 	_gallery_host.position = Vector2(320,0)
-@@ -561,7 +562,7 @@ func _build_login_shell() -> void:
- 	_title_label.size = Vector2(696, 64)
- 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
- 	_title_strip.add_child(_title_label)
--	_clock_label = ROUTINE_CLOCK.new()
-+	_clock_label = ROUTINE_CLOCK.new(_locale, _percent, _font_style)
- 	_clock_label.position = Vector2(808, 0)
- 	_clock_label.size = Vector2(152, 64)
- 	_title_strip.add_child(_clock_label)
-@@ -570,7 +571,7 @@ func _build_login_shell() -> void:
- 	_title_status.size = Vector2(800, 96)
- 	_title_status.hide()
- 	_backup_app_host.add_child(_title_status)
--	_title_welcome = TITLE_WELCOME.new()
-+	_title_welcome = TITLE_WELCOME.new(_locale, _percent, _font_style)
- 	_title_welcome.name = "TitleWelcome"
- 	_title_welcome.position = Vector2(320, 0)
- 	_title_welcome.size = Vector2(960, 656)
-@@ -584,7 +585,7 @@ func _build_login_shell() -> void:
- 	var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
- 	if bootstrap != null and not bootstrap.title_ready:
- 		bootstrap.application_ready.connect(_refresh_login_shell)
--	_refresh_login_shell()
-+	_refresh_title_labels()
- 
- func _on_title_preference_changed(path: StringName, _value: Variant) -> void:
- 	if path in [&"preferences.accessibility.text_size", &"preferences.accessibility.font_style"]:
-@@ -592,16 +593,22 @@ func _on_title_preference_changed(path: StringName, _value: Variant) -> void:
- 
- func _refresh_login_shell(_value: String = "") -> void:
- 	if not _title_source_alive(): return
-+	_refresh_title_theme()
-+	_clock_label.set_presentation(_locale, _percent, _font_style)
-+	_title_welcome.set_presentation(_locale, _percent, _font_style)
-+	_refresh_title_labels()
-+
-+func _refresh_title_theme() -> void:
- 	var locale := str(_localization.get_locale()).replace("_", "-") if _localization != null else "en"
- 	_locale = locale if SHUTDOWN_COPY.has(locale) else "en"
- 	_percent = int(_profile.get_preference("preferences.accessibility.text_size", 100)) if _profile != null else 100
- 	_font_style = str(_profile.get_preference("preferences.accessibility.font_style", "pixel")) if _profile != null else "pixel"
- 	theme = DESKTOP_THEME.build(_locale, _percent, &"after_hours", false, "standard", _font_style)
-+
-+func _refresh_title_labels() -> void:
- 	_title_home.theme = theme
--	_title_home.accessibility_name = {"en": "Return", "zh-CN": "返回", "zh-HK": "返回", "ja": "戻る", "ko": "돌아가기"}.get(locale, "Return")
--	_title_status.text = {"en": "Unavailable", "zh-CN": "不可用", "zh-HK": "不可用", "ja": "利用不可", "ko": "사용 불가"}.get(locale, "Unavailable")
--	_clock_label.set_presentation(_locale, _percent, _font_style)
--	_title_welcome.set_presentation(_locale, _percent, _font_style)
-+	_title_home.accessibility_name = {"en": "Return", "zh-CN": "返回", "zh-HK": "返回", "ja": "戻る", "ko": "돌아가기"}.get(_locale, "Return")
-+	_title_status.text = {"en": "Unavailable", "zh-CN": "不可用", "zh-HK": "不可用", "ja": "利用不可", "ko": "사용 불가"}.get(_locale, "Unavailable")
- 	_title_strip.queue_redraw()
- 	_update_title_destination()
- 	queue_redraw()
-diff --git a/scripts/ui/desktop/RoutineClock.gd b/scripts/ui/desktop/RoutineClock.gd
-index 7c62d4f..9765618 100644
---- a/scripts/ui/desktop/RoutineClock.gd
-+++ b/scripts/ui/desktop/RoutineClock.gd
-@@ -17,14 +17,14 @@ var _foreground_configured := false
- var _available := false
- var _locale := "en"
- 
--func _init() -> void:
-+func _init(locale: String = "en", percent: int = 100, font_style: String = "pixel") -> void:
- 	text = "--:--"
- 	mouse_filter = Control.MOUSE_FILTER_IGNORE
- 	focus_mode = Control.FOCUS_NONE
- 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
- 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- 	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
--	set_presentation("en", 100)
-+	set_presentation(locale, percent, font_style)
- 
- func _ready() -> void:
- 	_timer = Timer.new()
-diff --git a/scripts/ui/desktop/TitleWelcome.gd b/scripts/ui/desktop/TitleWelcome.gd
-index 160e05b..0b590b8 100644
 --- a/scripts/ui/desktop/TitleWelcome.gd
 +++ b/scripts/ui/desktop/TitleWelcome.gd
-@@ -16,15 +16,22 @@ var _stage := ""
- var _dot_started_us := 0
- var _dot_count := 1
- 
-+var _initial_percent: int
-+var _initial_font_style: String
-+
-+func _init(locale: String = "en", percent: int = 100, font_style: String = "pixel") -> void:
-+	_locale = locale
-+	_initial_percent = percent
-+	_initial_font_style = font_style
-+
- func _ready() -> void:
- 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+@@ -21,10 +21,8 @@
  	wordmark = _label("Wordmark", Vector2(104, 140), Vector2(752, 204))
  	wordmark.text = "DWM"
  	welcome = _label("Welcome", Vector2(112, 344), Vector2(744, 84))
@@ -110,7 +8,6 @@ index 160e05b..0b590b8 100644
  	status = _label("StartupStatus", Vector2(112, 472), Vector2(744, 120))
  	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 -	set_presentation(_locale, 100)
-+	set_presentation(_locale, _initial_percent, _initial_font_style)
  
  func _label(node_name: String, at: Vector2, extent: Vector2) -> Label:
  	var label := Label.new()

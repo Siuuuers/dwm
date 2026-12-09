@@ -9,21 +9,19 @@ Copy-Item "$dir/save.gd.txt" "$env:RUNNER_TEMP/desktop-driver.gd"
 $revision = 'b061707e287192215687035371e733f9cc51b1d0'
 git fetch --no-tags --depth 1 origin $revision
 if ($LASTEXITCODE) { throw "Cannot fetch startup PR" }
-$master = '86604a57b7b52f82a42046539766ea36ff4fe3f6'
-git fetch --no-tags --depth 1 origin $master
-if ($LASTEXITCODE) { throw "Cannot fetch master" }
-foreach ($variant in 'master','combined') {
-    $head = if ($variant -eq 'master') { $master } else { $revision }
+foreach ($variant in 'current','once') {
     $source = "$env:RUNNER_TEMP/game-$variant"
-    git worktree add --detach "$source" $head
+    git worktree add --detach "$source" $revision
     if ($LASTEXITCODE) { throw "Cannot prepare $revision" }
     $originalProject = [IO.File]::ReadAllBytes("$source/project.godot")
     $pack = "$env:RUNNER_TEMP/group-pack-$variant"
     New-Item -ItemType Directory -Force $pack | Out-Null
-    if ($variant -eq 'combined') {
-        git -C $source apply --index "$dir/history-pr705.patch"
-        if ($LASTEXITCODE) { throw 'Cannot apply History PR' }
+    if ($variant -eq 'once') {
+        git -C $source apply --index "$dir/title-presentation.patch"
+        if ($LASTEXITCODE) { throw 'Cannot apply title presentation' }
     }
+    git -C $source apply --index "$dir/time-title-presentation.patch"
+    if ($LASTEXITCODE) { throw "Cannot time title construction" }
     & $env:GODOT_CONSOLE_PATH --headless --path $source --import
     if ($LASTEXITCODE) { throw "Import failed $variant" }
     [IO.File]::WriteAllBytes("$source/project.godot",$originalProject)
@@ -33,7 +31,7 @@ foreach ($variant in 'master','combined') {
         if ($LASTEXITCODE) { throw "Export validation failed $variant" }
     } finally { Pop-Location }
 }
-$orders = @('master,combined','combined,master')
+$orders = @('current,once','once,current')
 foreach ($round in 1..8) {
     foreach ($variant in $orders[($round - 1) % 2].Split(',')) {
         $trial = "$variant-$round"
@@ -47,7 +45,9 @@ foreach ($round in 1..8) {
         $r = Get-Content "$out/result.json" -Raw | ConvertFrom-Json
         $caption = @($r.observations | Where-Object stage -eq 'new-game')
         if (-not $r.ok -or -not $r.clean_player_exit -or $r.forced_cleanup -or $caption.Count -ne 1) { throw "Incomplete executable journey $trial" }
-        $summary = [ordered]@{trial=$trial;commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
+        $mark = @(Get-Content "$out/game.log" | Where-Object { $_ -match '^SHELL_US [0-9]+$' })
+        if (!$mark.Count) { throw "Missing first menu timing" }
+        $summary = [ordered]@{trial=$trial;shell_us=[int]($mark[0].Split(' ')[1]); commit=$r.source_commit; executable=$r.executable_sha256; pack=$r.pck_sha256; title_ms=$r.launch_to_title_observed_ms; action_ms=$r.launch_to_title_action_ms; click_caption_ms=$caption[0].invoke_to_caption_observed_ms; launch_caption_ms=$r.launch_to_title_action_ms + $caption[0].invoke_to_caption_observed_ms; line=$r.opening.line_id}
         Write-Output ("EXE_TRIAL " + ($summary | ConvertTo-Json -Compress))
         Remove-Item -Recurse -Force -LiteralPath "$out/package"
     }
