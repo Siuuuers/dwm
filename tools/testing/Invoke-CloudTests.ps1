@@ -190,6 +190,7 @@ $suites = @{
         'tests/unit/test_dating_presentation_port.gd'
     )
     minesweeper = @(
+        'tests/unit/test_minesweeper_no_guess_verifier.gd'
         'tests/unit/test_minesweeper_theme.gd'
         'tests/unit/test_minesweeper_palette_components.gd'
         'tests/unit/test_minesweeper_app.gd'
