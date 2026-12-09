@@ -279,6 +279,7 @@ $suites = @{
         'tests/unit/test_checkpoint_journal.gd'
     )
     new_account = @(
+        'tests/unit/test_strict_json.gd'
         'tests/unit/test_canonical_writer_compatibility.gd'
         'tests/unit/test_new_acc_title_lifetime.gd'
         'tests/unit/test_run_dark_configuration.gd'

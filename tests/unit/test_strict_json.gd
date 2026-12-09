@@ -57,6 +57,17 @@ func test_strict_parser_reports_first_error_location() -> void:
 	assert_eq(result.get("line"), 2)
 	assert_eq(result.get("column"), 8)
 
+func test_nested_null_and_empty_containers_remain_read_only() -> void:
+	var result: Dictionary = _strict.call(&"parse_object", '{"a":[null,{},[]]}', true)
+	assert_true(result.get("ok", false), str(result))
+	if result.get("ok", false):
+		assert_true(result.is_read_only())
+		assert_true(result.value.is_read_only())
+		assert_true(result.value.a.is_read_only())
+		assert_null(result.value.a[0])
+		assert_true(result.value.a[1].is_read_only())
+		assert_true(result.value.a[2].is_read_only())
+
 func test_canonical_writer_is_stable_across_dictionary_insertion_order() -> void:
 	var first := {"z": 1, "a": 2, "nested": {"b": true, "a": false}}
 	var second := {"nested": {"a": false, "b": true}, "a": 2, "z": 1}
