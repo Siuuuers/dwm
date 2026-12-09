@@ -149,7 +149,6 @@ static func _emit_array(value: Array) -> Dictionary:
 
 static func _emit_dictionary(value: Dictionary) -> Dictionary:
 	var normalized := {}
-	var printable_ascii_keys := true
 	for original_key in value.keys():
 		if typeof(original_key) != TYPE_STRING and typeof(original_key) != TYPE_STRING_NAME:
 			return {"ok": false, "code": &"invalid_key_type", "message": "Object keys must be String or StringName"}
@@ -157,12 +156,8 @@ static func _emit_dictionary(value: Dictionary) -> Dictionary:
 		if normalized.has(key):
 			return {"ok": false, "code": &"key_collision", "message": "Object keys collide after normalization: %s" % key}
 		normalized[key] = value[original_key]
-		printable_ascii_keys = printable_ascii_keys and _printable_ascii.search(key) != null
 	var keys: Array = normalized.keys()
-	if printable_ascii_keys:
-		keys.sort()
-	else:
-		keys.sort_custom(_utf8_less)
+	sort_utf8_keys(keys)
 	var parts: Array[String] = []
 	var round_trip_failed := false
 	for key: String in keys:
@@ -176,14 +171,16 @@ static func _emit_dictionary(value: Dictionary) -> Dictionary:
 		round_trip_failed = round_trip_failed or emitted_key.get("round_trip_failed", false) or emitted_value.get("round_trip_failed", false)
 	return _ok("{" + ",".join(parts) + "}", round_trip_failed)
 
-static func _utf8_less(left: String, right: String) -> bool:
-	var left_bytes := left.to_utf8_buffer()
-	var right_bytes := right.to_utf8_buffer()
-	var shared := mini(left_bytes.size(), right_bytes.size())
-	for index in range(shared):
-		if left_bytes[index] != right_bytes[index]:
-			return left_bytes[index] < right_bytes[index]
-	return left_bytes.size() < right_bytes.size()
+static func sort_utf8_keys(keys: Array) -> void:
+	if keys.size() < 2:
+		return
+	for key: String in keys:
+		if _printable_ascii.search(key) == null:
+			# Two lowercase hex digits per byte preserve lexicographic UTF-8 order.
+			keys.sort_custom(func(a: String, b: String) -> bool:
+				return a.to_utf8_buffer().hex_encode() < b.to_utf8_buffer().hex_encode())
+			return
+	keys.sort()
 
 static func normalize_engine_values(value: Variant, integral_floats: bool = false) -> Variant:
 	match typeof(value):

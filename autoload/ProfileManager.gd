@@ -961,7 +961,7 @@ func _append_membership_changes(changes: Array[Dictionary], kind: StringName, be
 		if not changed.erase(id):
 			changed[id] = true
 	var ids := changed.keys()
-	ids.sort_custom(WRITER._utf8_less)
+	WRITER.sort_utf8_keys(ids)
 	for id: String in ids:
 		changes.append({"kind": kind, "id": id, "value": changed[id]})
 
