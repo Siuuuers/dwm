@@ -176,7 +176,6 @@ static func sort_utf8_keys(keys: Array) -> void:
 		return
 	for key: String in keys:
 		if _printable_ascii.search(key) == null:
-			# Two lowercase hex digits per byte preserve lexicographic UTF-8 order.
 			keys.sort_custom(func(a: String, b: String) -> bool:
 				return a.to_utf8_buffer().hex_encode() < b.to_utf8_buffer().hex_encode())
 			return
