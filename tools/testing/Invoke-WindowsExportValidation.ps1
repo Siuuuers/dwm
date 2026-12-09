@@ -281,6 +281,13 @@ func _audit() -> void:
         push_error("Pack UI localization manifest is invalid")
         await _fail_audit()
         return
+    var timelines: Dictionary = ProjectSettings.get_setting("dialogic/directories/dtl_directory", {})
+    var sorted_identifiers := timelines.keys()
+    sorted_identifiers.sort()
+    if timelines.is_empty() or timelines.keys() != sorted_identifiers:
+        push_error("Expected a nonempty timeline directory in canonical identifier order")
+        await _fail_audit()
+        return
     var registration_text := FileAccess.get_file_as_string("res://data/manifests/scene_story_registration.json")
     var registration: Dictionary = parser.parse_object(registration_text)
     if not registration.get("ok", false):

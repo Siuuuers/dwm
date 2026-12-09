@@ -24,3 +24,10 @@ source when collecting new evidence.
 
 Godot supports preloaded script constants as types:
 [Static typing in GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/static_typing.html).
+
+## Stable resource directory order in exports
+
+`Core/DialogicResourceUtil.gd` sorts a copy of the identifier-to-path dictionary
+before the editor saves it in project settings. This gives clean and incremental
+exports the same timeline ordering while preserving live registrations. The Windows
+package audit checks the order in the compiled settings.
