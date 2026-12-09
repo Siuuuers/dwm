@@ -731,3 +731,34 @@ func test_expert_grid_keyboard_replay_on_numbered_physics_ticks() -> void:
 	var digest := JSON.stringify([observations, commands]).sha256_text()
 	assert_eq(digest, "f80821e0644a9b305c79c7786db38d0baf5a7b7ea91b528c028bdcb3685de2c8")
 	print("GRID_TICK_DISPATCH_USEC ", dispatch_usec)
+
+func test_theme_is_shared_within_each_configured_grid() -> void:
+	var first := _grid()
+	var second := _grid()
+	var pair := _projection([_cell(0), _cell(1)])
+	assert_true(first.present(pair))
+	assert_true(second.present(pair))
+	var original: Theme = first.theme
+	assert_ne(original, second.theme)
+	for cell: Control in first.cell_nodes:
+		assert_same(cell.theme, original)
+	assert_true(first.configure_scene("zh_HK", 125, true, &"midnight", true, "standard", "readable"))
+	assert_ne(first.theme, original)
+	assert_true(first.present(_projection([_cell(0), _cell(1), _cell(2), _cell(3)])))
+	for cell: Control in first.cell_nodes:
+		assert_same(cell.theme, first.theme)
+		assert_eq(cell.size, Vector2(64, 64))
+	var retained: Theme = first.theme
+	assert_false(first.configure())
+	assert_same(first.theme, retained)
+	assert_same(second.cell_nodes[0].theme, second.theme)
+	assert_ne(second.theme, retained)
+
+func test_present_before_configuration_uses_default_cell_theme() -> void:
+	var grid: Control = GRID.new()
+	add_child_autofree(grid)
+	assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+	var default_theme: Theme = grid.cell_nodes[0].theme
+	assert_not_null(default_theme)
+	assert_same(grid.cell_nodes[1].theme, default_theme)
+	assert_true(default_theme.has_color(&"controlled_face", &"Minesweeper"))

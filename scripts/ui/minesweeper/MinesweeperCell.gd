@@ -39,10 +39,12 @@ func configure_scene(locale: String = "en", percent: int = 100, large: bool = fa
 	return _configure_context(locale, percent, large, palette, high_contrast, colour_preset, font_style, null, true)
 
 func _configure_context(locale: String = "en", percent: int = 100, large: bool = false, palette: StringName = &"after_hours", high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: Variant = 1, scene: bool = false) -> bool:
-	if _scene_presentation and not scene: return false
 	locale = locale.replace("_","-")
 	var candidate: Theme = MINESWEEPER_THEME._build_context(locale,percent,palette,high_contrast,colour_preset,font_style,day, scene)
-	if candidate == null: return false
+	return _apply_context(candidate, locale, large, scene)
+
+func _apply_context(candidate: Theme, locale: String, large: bool, scene: bool) -> bool:
+	if candidate == null or (_scene_presentation and not scene): return false
 	_locale = locale
 	_large = large
 	_scene_presentation = scene

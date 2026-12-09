@@ -12,6 +12,7 @@ signal focused_cell_changed(index: int)
 signal mode_changed(mode: StringName)
 
 const LONG_PRESS_USEC := 500_000
+const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
 const CELL := preload("res://scripts/ui/minesweeper/MinesweeperCell.gd")
 const TOP_KEYS := ["width","height","revision","mine_estimate","terminal","custody","cells"]
 const MODES := [&"reveal",&"flag",&"drag"]
@@ -27,11 +28,8 @@ var _last_validated_projection: Dictionary = {}
 var _locale := "en"
 var _percent := 100
 var _large := false
-var _palette: StringName = &"after_hours"
-var _high_contrast := false
-var _colour_preset := "standard"
+var _cell_theme: Theme
 var _font_style := "pixel"
-var _day: Variant = 1
 var _held_index := -1
 var _held_revision := -1
 var _held_action: StringName = &""
@@ -118,24 +116,18 @@ func configure_scene(locale: String = "en", percent: int = 100, large: bool = fa
 
 func _configure_context(locale: String = "en", percent: int = 100, large: bool = false, palette: StringName = &"after_hours", high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: Variant = 1, scene: bool = false) -> bool:
 	if _scene_presentation and not scene: return false
-	var probe: Control = CELL.new()
-	if not probe._configure_context(locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene):
-		probe.free()
-		return false
+	var candidate: Theme = MINESWEEPER_THEME._build_context(locale, percent, palette, high_contrast, colour_preset, font_style, day, scene)
+	if candidate == null: return false
 	var content_changed: bool = _locale != locale.replace("_","-") or _percent != percent or _large != large or _font_style != font_style
 	_locale = locale.replace("_","-")
 	_percent = percent
 	_large = large
-	_palette = palette
-	_high_contrast = high_contrast
-	_colour_preset = colour_preset
 	_font_style = font_style
 	_scene_presentation = scene
-	_day = day
-	theme = probe.theme
-	probe.free()
+	_cell_theme = candidate
+	theme = candidate
 	if content_changed: cancel_pointer_gesture()
-	for cell: Control in cell_nodes: cell._configure_context(_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, scene)
+	for cell: Control in cell_nodes: cell._apply_context(candidate, _locale, _large, scene)
 	_reflow()
 	_refresh_accessibility()
 	return true
@@ -235,6 +227,8 @@ func _update_long_press(now_usec: int) -> void:
 		_longpress_callback_active = false
 
 func _rebuild() -> void:
+	if _cell_theme == null:
+		_cell_theme = MINESWEEPER_THEME.build("en", 100, &"after_hours")
 	while cell_nodes.size() > projection.cells.size():
 		var removed: Control = cell_nodes.pop_back()
 		remove_child(removed)
@@ -242,7 +236,7 @@ func _rebuild() -> void:
 	while cell_nodes.size() < projection.cells.size():
 		var cell: Control = CELL.new()
 		add_child(cell)
-		cell._configure_context(_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
+		cell._apply_context(_cell_theme, _locale, _large, _scene_presentation)
 		cell_nodes.append(cell)
 	for index in projection.cells.size(): cell_nodes[index].present(projection.cells[index])
 	_reflow()
