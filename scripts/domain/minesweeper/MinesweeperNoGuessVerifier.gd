@@ -28,18 +28,17 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 	if mine_set.has(forced_cell):
 		return _fail(&"forced_cell_is_mine", "the forced cell must never be a mine", {"forced_cell": forced_cell})
 
-	var revealed: Dictionary = {}
-	var deduced_mine: Dictionary = {}
 	var trace: Array = []
+	var clues := _VisibleClues.new()
 
-	revealed[forced_cell] = _true_count(forced_cell, mine_set, width, height)
+	clues.reveal(forced_cell, _SCHEMA.neighbors(forced_cell, width, height), mine_set)
 
 	while true:
-		if revealed.size() == total_cells - total_mines:
+		if clues.revealed.size() == total_cells - total_mines:
 			return _certified_result(trace)
 
-		var constraints := _build_constraints(revealed, deduced_mine, width, height)
-		var deduction := _apply_rules(constraints, total_mines, deduced_mine.size(), total_cells, revealed, deduced_mine)
+		var constraints := clues.ordered_constraints()
+		var deduction := _apply_rules(constraints, total_mines, total_cells, clues.revealed, clues.deduced_mines)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
@@ -55,13 +54,13 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 			if mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven safe by an allowed rule was actually a mine", {"cell_index": idx})
-			revealed[idx] = _true_count(idx, mine_set, width, height)
+			clues.reveal(idx, _SCHEMA.neighbors(idx, width, height), mine_set)
 		for cell: Variant in (deduction["proven_mine"] as Array):
 			var idx: int = int(cell)
 			if not mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven mine by an allowed rule was actually safe", {"cell_index": idx})
-			deduced_mine[idx] = true
+			clues.mark_mine(idx, _SCHEMA.neighbors(idx, width, height))
 	return _fail(&"unreachable", "the verification fixpoint loop must always return from within the loop", {})
 
 
@@ -76,34 +75,62 @@ static func _certified_result(trace: Array) -> Dictionary:
 	}, "receipt": {}}
 
 
-static func _build_constraints(revealed: Dictionary, deduced_mine: Dictionary, width: int, height: int) -> Array:
-	var entries_by_canonical_json := {}
-	for cell: Variant in revealed:
-		var idx: int = int(cell)
-		var true_count: int = int(revealed[cell])
-		var hidden: Array[int] = []
-		var known_mine_neighbors := 0
-		for neighbor: int in _SCHEMA.neighbors(idx, width, height):
-			if revealed.has(neighbor):
+class _VisibleClues:
+	var revealed := {}
+	var deduced_mines := {}
+	var _neighbors_by_clue := {}
+	var _dirty_clues := {}
+	var _key_by_clue := {}
+	var _entries_by_key := {}
+
+	func reveal(index: int, neighbors: Array[int], mine_set: Dictionary) -> void:
+		var adjacent_mines := 0
+		for neighbor in neighbors:
+			if mine_set.has(neighbor):
+				adjacent_mines += 1
+		revealed[index] = adjacent_mines
+		_neighbors_by_clue[index] = neighbors
+		_dirty_clues[index] = true
+		_invalidate_neighbors(neighbors)
+
+	func mark_mine(index: int, neighbors: Array[int]) -> void:
+		deduced_mines[index] = true
+		_invalidate_neighbors(neighbors)
+
+	func _invalidate_neighbors(neighbors: Array[int]) -> void:
+		for neighbor in neighbors:
+			if _neighbors_by_clue.has(neighbor):
+				_dirty_clues[neighbor] = true
+
+	func ordered_constraints() -> Array:
+		for idx: int in _dirty_clues:
+			if _key_by_clue.has(idx):
+				_entries_by_key.erase(_key_by_clue[idx])
+			var hidden: Array[int] = []
+			var remaining: int = revealed[idx]
+			for neighbor: int in _neighbors_by_clue[idx]:
+				if deduced_mines.has(neighbor):
+					remaining -= 1
+				elif not revealed.has(neighbor):
+					hidden.append(neighbor)
+			if hidden.is_empty():
+				_neighbors_by_clue.erase(idx)
+				_key_by_clue.erase(idx)
 				continue
-			if deduced_mine.has(neighbor):
-				known_mine_neighbors += 1
-				continue
-			hidden.append(neighbor)
-		if hidden.is_empty():
-			continue
-		hidden.sort()
-		var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": true_count - known_mine_neighbors}
-		entries_by_canonical_json[JSON.stringify(entry, "", true)] = entry
-	var keys := entries_by_canonical_json.keys()
-	keys.sort()
-	var constraints: Array = []
-	for key: String in keys:
-		constraints.append(entries_by_canonical_json[key])
-	return constraints
+			var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": remaining}
+			var key := JSON.stringify(entry, "", true)
+			_key_by_clue[idx] = key
+			_entries_by_key[key] = entry
+		_dirty_clues.clear()
+		var keys := _entries_by_key.keys()
+		keys.sort()
+		var constraints: Array = []
+		for key: String in keys:
+			constraints.append(_entries_by_key[key])
+		return constraints
 
 
-static func _apply_rules(constraints: Array, total_mines: int, deduced_mine_count: int,
+static func _apply_rules(constraints: Array, total_mines: int,
 		total_cells: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
 	for constraint: Variant in constraints:
 		var entry: Dictionary = constraint
@@ -118,74 +145,48 @@ static func _apply_rules(constraints: Array, total_mines: int, deduced_mine_coun
 			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [entry["id"]],
 				"proven_safe": [], "proven_mine": cells}
 
-	var cell_sets: Dictionary = {}
-	for constraint: Variant in constraints:
-		var entry: Dictionary = constraint
-		cell_sets[entry["id"]] = _as_set(entry["cells"])
 	for a: Variant in constraints:
 		var a_entry: Dictionary = a
 		var a_cells: Array = a_entry["cells"]
-		var a_set: Dictionary = cell_sets[a_entry["id"]]
 		for b: Variant in constraints:
 			var b_entry: Dictionary = b
-			if a_entry["id"] == b_entry["id"]:
-				continue
 			var b_cells: Array = b_entry["cells"]
-			if a_cells.size() >= b_cells.size():
+			var diff_size := b_cells.size() - a_cells.size()
+			var diff_count: int = b_entry["count"] - a_entry["count"]
+			if diff_size <= 0 or (diff_count != 0 and diff_count != diff_size):
 				continue
-			var b_set: Dictionary = cell_sets[b_entry["id"]]
 			var is_subset := true
 			for cell: Variant in a_cells:
-				if not b_set.has(cell):
+				if not b_cells.has(cell):
 					is_subset = false
 					break
 			if not is_subset:
 				continue
 			var diff: Array = []
 			for cell: Variant in b_cells:
-				if not a_set.has(cell):
+				if not a_cells.has(cell):
 					diff.append(cell)
-			diff.sort()
-			var diff_count: int = int(b_entry["count"]) - int(a_entry["count"])
 			var source_ids: Array = [a_entry["id"], b_entry["id"]]
 			source_ids.sort()
 			if diff_count == 0:
 				return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
 					"proven_safe": diff, "proven_mine": []}
-			if diff_count == diff.size():
-				return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
-					"proven_safe": [], "proven_mine": diff}
+			return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
+				"proven_safe": [], "proven_mine": diff}
 
-	var remaining_mines: int = total_mines - deduced_mine_count
+	var remaining_mines: int = total_mines - deduced_mine.size()
+	var undetermined_count := total_cells - revealed.size() - deduced_mine.size()
+	if undetermined_count == 0 or (remaining_mines != 0 and remaining_mines != undetermined_count):
+		return {}
 	var undetermined: Array[int] = []
 	for index in range(total_cells):
 		if not revealed.has(index) and not deduced_mine.has(index):
 			undetermined.append(index)
-	if not undetermined.is_empty():
-		if remaining_mines == 0:
-			return {"rule": _RULE_GLOBAL_REMAINING, "source_constraint_ids": ["global"],
-				"proven_safe": undetermined, "proven_mine": []}
-		if remaining_mines == undetermined.size():
-			return {"rule": _RULE_GLOBAL_REMAINING, "source_constraint_ids": ["global"],
-				"proven_safe": [], "proven_mine": undetermined}
-
-	return {}
-
-
-
-static func _as_set(array: Array) -> Dictionary:
-	var set: Dictionary = {}
-	for item: Variant in array:
-		set[item] = true
-	return set
-
-
-static func _true_count(index: int, mine_set: Dictionary, width: int, height: int) -> int:
-	var count := 0
-	for neighbor: int in _SCHEMA.neighbors(index, width, height):
-		if mine_set.has(neighbor):
-			count += 1
-	return count
+	if remaining_mines == 0:
+		return {"rule": _RULE_GLOBAL_REMAINING, "source_constraint_ids": ["global"],
+			"proven_safe": undetermined, "proven_mine": []}
+	return {"rule": _RULE_GLOBAL_REMAINING, "source_constraint_ids": ["global"],
+		"proven_safe": [], "proven_mine": undetermined}
 
 
 static func _parse_layout(layout: Dictionary) -> Dictionary:
@@ -203,7 +204,6 @@ static func _parse_layout(layout: Dictionary) -> Dictionary:
 	var mine_indices_v: Variant = layout["mine_indices"]
 	if typeof(mine_indices_v) != TYPE_ARRAY:
 		return _fail(&"layout_field_invalid", "mine_indices must be an array", {})
-	var seen: Dictionary = {}
 	var mine_set: Dictionary = {}
 	for entry: Variant in (mine_indices_v as Array):
 		if typeof(entry) != TYPE_INT:
@@ -211,9 +211,8 @@ static func _parse_layout(layout: Dictionary) -> Dictionary:
 		var index: int = int(entry)
 		if index < 0 or index >= total_cells:
 			return _fail(&"layout_field_invalid", "mine_indices entry out of range", {"value": index})
-		if seen.has(index):
+		if mine_set.has(index):
 			return _fail(&"layout_field_invalid", "mine_indices must not repeat", {"value": index})
-		seen[index] = true
 		mine_set[index] = true
 	return {"ok": true, "width": width, "height": height, "mine_set": mine_set}
 
