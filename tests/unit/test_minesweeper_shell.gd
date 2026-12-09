@@ -35,11 +35,15 @@ func test_flagged_first_cell_is_refused_and_flags_do_not_change_mine_placement()
 
 func test_first_flood_respects_flags_and_preserves_prior_unflag_history() -> void:
 	var shell: Dictionary = REDUCER.set_shell_flag(_empty(), 3, 3, 1, true, "flag-a").value.shell
+	var states := [shell]
 	shell = REDUCER.set_shell_flag(shell, 3, 3, 6, true, "flag-b").value.shell
+	states.append(shell)
 	shell = REDUCER.set_shell_flag(shell, 3, 3, 6, false, "unflag-b").value.shell
+	states.append(shell)
 	var reveal: Dictionary = REDUCER.first_reveal(LAYOUT, 8, shell)
 	assert_true(reveal.ok, str(reveal))
 	var board: Dictionary = reveal.value.board
+	states.append(board)
 	assert_false(board.revealed_indices.has(1))
 	assert_true(board.revealed_indices.has(6))
 	assert_false(board.terminal)
@@ -47,10 +51,25 @@ func test_first_flood_respects_flags_and_preserves_prior_unflag_history() -> voi
 	assert_eq(board.actions, shell.actions)
 	assert_true(SCHEMA.check_board(board).ok)
 	board = REDUCER.set_flag(board, 1, false, "unflag-a").value.board
+	states.append(board)
 	board = REDUCER.reveal(board, 1, "last").value.board
 	assert_true(board.terminal)
 	assert_eq(board.actions.size(), 5)
 	assert_eq(board.actions[0].transaction_id, "flag-a")
+	states.append(board)
+	var expected_hashes := [
+		"9aa42ead2bed9ea8bff486386d3d45201b3808d481350c431d7cb7356bc59af4",
+		"e28ef0cb918b86c94b21ab8e7ffc53557b3bbd4682c723b307ba1061ced7ff58",
+		"4358162aebf419c720d6830be71753ed6c93af42b146f307279f726eef2bb897",
+		"08aacc7946641fc4de723917e97ac8756d611d26918666a164dd9d937ba64d50",
+		"527a610e53466dacf89e1771f7b9122104cf9a63af26ab45387efa2c0ceca82d",
+		"e9eea9be73a9a4b02064200e769c4baa6f485df2e6c816880fa9b65d2559927f",
+	]
+	for index in states.size():
+		var digest := HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		digest.update(var_to_bytes(states[index]))
+		assert_eq(digest.finish().hex_encode(), expected_hashes[index], "State after input %d" % (index + 1))
 
 func test_shell_roundtrip_normalizes_integral_json_numbers_without_losing_history() -> void:
 	var shell: Dictionary = REDUCER.set_shell_flag(_empty(), 3, 3, 0, true, "flag").value.shell

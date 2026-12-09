@@ -148,6 +148,7 @@ $suites = @{
         'tests/unit/test_normalization_identity.gd'
     )
     persistence = @(
+        'tests/unit/test_read_only_data.gd'
         'tests/unit/test_scene_new_run_journal.gd'
         'tests/unit/test_scene_memory_load.gd'
         'tests/integration/test_scene_direct_load.gd'
@@ -190,6 +191,7 @@ $suites = @{
         'tests/unit/test_dating_presentation_port.gd'
     )
     minesweeper = @(
+        'tests/unit/test_minesweeper_shell.gd'
         'tests/unit/test_minesweeper_no_guess_verifier.gd'
         'tests/unit/test_minesweeper_theme.gd'
         'tests/unit/test_minesweeper_palette_components.gd'
