@@ -353,11 +353,31 @@ func _fail_audit() -> void:
     $result.ok = $true
     $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'validation.json') -Encoding utf8
     $zipPath = Join-Path $output 'DWM-windows-x86_64-validation.zip'
-    $level = [IO.Compression.CompressionLevel]::Optimal
-    if ([Enum]::IsDefined([IO.Compression.CompressionLevel], 'SmallestSize')) {
-        $level = [IO.Compression.CompressionLevel]::SmallestSize
+    $sevenZip = Get-Command 7z.exe -CommandType Application -ErrorAction SilentlyContinue
+    if ($sevenZip) {
+        Push-Location -LiteralPath $package
+        try {
+            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=3 $zipPath '*'
+            if ($LASTEXITCODE -ne 0) { throw "7-Zip compression failed with exit code $LASTEXITCODE." }
+        } finally {
+            Pop-Location
+        }
+        $encoder = "7-Zip $($sevenZip.Version)"
+    } else {
+        $level = [IO.Compression.CompressionLevel]::Optimal
+        if ([Enum]::IsDefined([IO.Compression.CompressionLevel], 'SmallestSize')) {
+            $level = [IO.Compression.CompressionLevel]::SmallestSize
+        }
+        [IO.Compression.ZipFile]::CreateFromDirectory($package, $zipPath, $level, $false)
+        $encoder = ".NET $level"
     }
-    [IO.Compression.ZipFile]::CreateFromDirectory($package, $zipPath, $level, $false)
+    $archive = [IO.Compression.ZipFile]::OpenRead($zipPath)
+    try {
+        $exeBytes = $archive.GetEntry('DWM.exe').CompressedLength
+        $pckBytes = $archive.GetEntry('DWM.pck').CompressedLength
+    } finally {
+        $archive.Dispose()
+    }
     $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
     "$zipHash  $([IO.Path]::GetFileName($zipPath))" | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
     $result.archive = @{ file = [IO.Path]::GetFileName($zipPath); bytes = (Get-Item -LiteralPath $zipPath).Length; sha256 = $zipHash }
@@ -367,6 +387,9 @@ func _fail_audit() -> void:
         templates_sha256 = $expectedTemplateHash
         executable_sha256 = ($files | Where-Object { $_.path -ceq 'DWM.exe' }).sha256
         pck_sha256 = ($files | Where-Object { $_.path -ceq 'DWM.pck' }).sha256
+        archive_encoder = $encoder
+        compressed_executable_bytes = $exeBytes
+        compressed_pck_bytes = $pckBytes
         archive = $result.archive
     }
     Write-Host ('WINDOWS_EXPORT_RECEIPT ' + ($receipt | ConvertTo-Json -Depth 4 -Compress))
