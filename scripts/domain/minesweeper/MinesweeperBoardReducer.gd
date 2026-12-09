@@ -333,13 +333,12 @@ static func _build_board(layout: Dictionary, revealed_set: Dictionary,
 	return board
 
 
-static func _flood_reveal(pending: Array[int], revealed: Dictionary, adjacency: Array[int],
+static func _flood_reveal(pending_safe_cells: Array[int], revealed: Dictionary, adjacency: Array[int],
 		width: int, height: int, blocked: Dictionary) -> void:
-	# Callers have checked that the starting cells are hidden, safe and unflagged.
-	for cell: int in pending:
+	for cell: int in pending_safe_cells:
 		revealed[cell] = true
-	while not pending.is_empty():
-		var cell: int = pending.pop_back()
+	while not pending_safe_cells.is_empty():
+		var cell: int = pending_safe_cells.pop_back()
 		if adjacency[cell] != 0:
 			continue
 		for neighbor: int in _SCHEMA.neighbors(cell, width, height):
@@ -347,7 +346,7 @@ static func _flood_reveal(pending: Array[int], revealed: Dictionary, adjacency: 
 				continue
 			revealed[neighbor] = true
 			if adjacency[neighbor] == 0:
-				pending.append(neighbor)
+				pending_safe_cells.append(neighbor)
 
 
 static func _index_set(value: Variant, total_cells: int) -> Dictionary:
