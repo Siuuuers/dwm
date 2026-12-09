@@ -346,7 +346,11 @@ func _fail_audit() -> void:
     $result.ok = $true
     $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'validation.json') -Encoding utf8
     $zipPath = Join-Path $output 'DWM-windows-x86_64-validation.zip'
-    [IO.Compression.ZipFile]::CreateFromDirectory($package, $zipPath)
+    $level = [IO.Compression.CompressionLevel]::Optimal
+    if ([Enum]::IsDefined([IO.Compression.CompressionLevel], 'SmallestSize')) {
+        $level = [IO.Compression.CompressionLevel]::SmallestSize
+    }
+    [IO.Compression.ZipFile]::CreateFromDirectory($package, $zipPath, $level, $false)
     $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
     "$zipHash  $([IO.Path]::GetFileName($zipPath))" | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
     $result.archive = @{ file = [IO.Path]::GetFileName($zipPath); bytes = (Get-Item -LiteralPath $zipPath).Length; sha256 = $zipHash }
