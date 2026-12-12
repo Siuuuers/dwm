@@ -27,8 +27,9 @@ class _Parser:
 	var _read_only: bool
 	var _length: int
 	var _index := 0
-	var _ordinary_ascii := RegEx.create_from_string("\\G[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]+")
-	var _ascii_string_token := RegEx.create_from_string("\\G\"(?:[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]++|\\\\[\"\\\\/bfnrt])*+\"")
+	static var _escape_or_invalid_scalar := RegEx.create_from_string("[\\x00-\\x1F\\x5C\\x{D800}-\\x{DFFF}]")
+	static var _ordinary_ascii := RegEx.create_from_string("\\G[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]+")
+	static var _ascii_string_token := RegEx.create_from_string("\\G\"(?:[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]++|\\\\[\"\\\\/bfnrt])*+\"")
 
 	func _init(text: String, read_only: bool = false) -> void:
 		_text = text
@@ -124,7 +125,7 @@ class _Parser:
 		var closing_quote := _text.find('"', _index + 1)
 		if closing_quote >= 0:
 			var plain := _text.substr(_index + 1, closing_quote - _index - 1)
-			if plain.is_valid_ascii_identifier():
+			if plain.is_valid_ascii_identifier() or _escape_or_invalid_scalar.search(plain) == null:
 				_index = closing_quote + 1
 				return plain
 		var matched := _ascii_string_token.search(_text, _index)
@@ -214,43 +215,44 @@ class _Parser:
 
 	func _parse_number() -> Variant:
 		var start := _index
-		_consume_if(0x2D)
-		if _is_eof():
-			return _error(&"invalid_number", "Expected digits after '-'")
-		if _consume_if(0x30):
-			if not _is_eof() and _is_digit(_peek()):
+		var negative := _text.unicode_at(_index) == 0x2D
+		if negative:
+			_index += 1
+			if _index == _length:
+				return _error(&"invalid_number", "Expected digits after '-'")
+		if _text.unicode_at(_index) == 0x30:
+			_index += 1
+			if _is_digit(_peek()):
 				return _error(&"invalid_number", "Leading zero is not allowed")
-		elif _peek() >= 0x31 and _peek() <= 0x39:
-			while not _is_eof() and _is_digit(_peek()):
-				_index += 1
-		else:
+		elif not _consume_digits():
 			return _error(&"invalid_number", "Expected a decimal digit")
 		var is_float := false
-		if _consume_if(0x2E):
-			is_float = true
-			if _is_eof() or not _is_digit(_peek()):
-				return _error(&"invalid_number", "Fraction requires a digit")
-			while not _is_eof() and _is_digit(_peek()):
-				_index += 1
-		if not _is_eof() and (_peek() == 0x65 or _peek() == 0x45):
+		var next := _peek()
+		if next == 0x2E:
 			is_float = true
 			_index += 1
-			if not _is_eof() and (_peek() == 0x2B or _peek() == 0x2D):
+			if not _consume_digits():
+				return _error(&"invalid_number", "Fraction requires a digit")
+			next = _peek()
+		if next == 0x65 or next == 0x45:
+			is_float = true
+			_index += 1
+			var sign := _peek()
+			if sign == 0x2B or sign == 0x2D:
 				_index += 1
-			if _is_eof() or not _is_digit(_peek()):
+			if not _consume_digits():
 				return _error(&"invalid_number", "Exponent requires a digit")
-			while not _is_eof() and _is_digit(_peek()):
-				_index += 1
 		var token := _text.substr(start, _index - start)
 		if is_float:
 			var float_value := token.to_float()
 			if not is_finite(float_value):
 				return _error(&"non_finite_number", "JSON number is not finite")
 			return float_value
-		var digits := token.trim_prefix("-")
-		var maximum := "9223372036854775808" if token.begins_with("-") else "9223372036854775807"
-		if digits.length() > maximum.length() or (digits.length() == maximum.length() and digits > maximum):
-			return _error(&"integer_overflow", "JSON integer is outside signed 64-bit range")
+		var digit_count := token.length() - int(negative)
+		if digit_count >= 19:
+			var maximum := "9223372036854775808" if negative else "9223372036854775807"
+			if digit_count > 19 or token.trim_prefix("-") > maximum:
+				return _error(&"integer_overflow", "JSON integer is outside signed 64-bit range")
 		return token.to_int()
 
 	func _parse_literal(literal: String, value: Variant) -> Variant:
@@ -268,11 +270,14 @@ class _Parser:
 				_: return codepoint
 		return -1
 
-	func _consume_if(codepoint: int) -> bool:
-		if _peek() != codepoint:
-			return false
-		_index += 1
-		return true
+	func _consume_digits() -> bool:
+		var start := _index
+		while _index < _length:
+			var digit := _text.unicode_at(_index)
+			if digit < 0x30 or digit > 0x39:
+				break
+			_index += 1
+		return _index > start
 
 	func _peek() -> int:
 		return _text.unicode_at(_index) if _index < _length else -1
