@@ -10,6 +10,8 @@ extends "res://addons/gut/test.gd"
 
 const VERIFIER := preload("res://scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd")
 
+const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+
 const ALLOWED_RULES: Array[StringName] = [
 	&"adjacent_zero", &"adjacent_full", &"subset_difference", &"global_remaining",
 ]
@@ -56,6 +58,7 @@ func _assert_certified_shape(result: Dictionary, record: Dictionary) -> void:
 	assert_eq(value.keys(), ["certified", "operation_count", "proof_trace", "proof_trace_sha256"])
 	assert_true(value["certified"])
 	var trace: Array = value["proof_trace"]
+	assert_eq(value["proof_trace_sha256"], CANONICAL_JSON.sha256(trace))
 	assert_eq(value["operation_count"], trace.size(), "operation_count must equal the trace length")
 	var rules_seen: Dictionary = {}
 	for entry: Variant in trace:

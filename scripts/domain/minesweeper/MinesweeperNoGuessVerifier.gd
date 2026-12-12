@@ -3,7 +3,6 @@ extends RefCounted
 
 
 const _SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
-const _CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const _RULE_ADJACENT_ZERO := &"adjacent_zero"
 const _RULE_ADJACENT_FULL := &"adjacent_full"
@@ -64,13 +63,13 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 
 
 static func _certified_result(trace: Array) -> Dictionary:
-	var trace_text := _CANONICAL_JSON.stringify(trace)
-	if not trace_text.get("ok", false):
-		return _fail(&"proof_trace_not_canonicalizable", "the proof trace could not be canonicalized", {})
+	# Only verifier-built steps enter this trace. Their keys and IDs are ASCII,
+	# and their cell arrays contain integers, so sorted JSON is canonical.
+	var trace_text := JSON.stringify(trace, "", true)
 	return {"ok": true, "code": &"ok", "value": {
 		"certified": true, "operation_count": trace.size(),
 		"proof_trace": trace,
-		"proof_trace_sha256": String(trace_text["value"]).sha256_text(),
+		"proof_trace_sha256": trace_text.sha256_text(),
 	}, "receipt": {}}
 
 
@@ -121,9 +120,10 @@ class _VisibleClues:
 				_neighbors_by_clue.erase(idx)
 				_key_by_clue.erase(idx)
 				continue
-			# Keep fields in canonical key order so JSON need not sort them.
 			var entry := {"cells": hidden, "count": remaining, "id": "cell:%d" % idx}
-			var key := JSON.stringify(entry, "", false)
+			# The sorted object has the same field names at every comparison.
+			# Comparing just their values in that order preserves JSON tie breaks.
+			var key := JSON.stringify([hidden, remaining, entry["id"]])
 			_key_by_clue[idx] = key
 			_entries_by_key[key] = entry
 			if remaining == 0:
