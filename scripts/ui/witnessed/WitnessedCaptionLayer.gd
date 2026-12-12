@@ -1651,7 +1651,9 @@ func _layout_self_talk() -> void:
 	var panel_width := 480.0
 	if is_instance_valid(_dating_split_surface): panel_width = _dating_split_surface.get_portrait_width()
 	self_talk.position = Vector2(16, 16)
-	var pane_name: String = _localization.t("witnessed.self_talk.name") if is_instance_valid(_localization) else ""
+	var pane_name := ""
+	if is_instance_valid(_localization) and _localization.get_readiness() == &"ready":
+		pane_name = _localization.t("witnessed.self_talk.name")
 	self_talk.configure(_caption_theme, maxf(32, panel_width - 48), _self_talk_input_admitted, pane_name, _dual_enabled, _text_percent, _font_style)
 
 func _refresh_self_talk() -> void:
