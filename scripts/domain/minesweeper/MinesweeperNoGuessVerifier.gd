@@ -63,8 +63,6 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 
 
 static func _certified_result(trace: Array) -> Dictionary:
-	# Only verifier-built steps enter this trace. Their keys and IDs are ASCII,
-	# and their cell arrays contain integers, so sorted JSON is canonical.
 	var trace_text := JSON.stringify(trace, "", true)
 	return {"ok": true, "code": &"ok", "value": {
 		"certified": true, "operation_count": trace.size(),
@@ -121,8 +119,6 @@ class _VisibleClues:
 				_key_by_clue.erase(idx)
 				continue
 			var entry := {"cells": hidden, "count": remaining, "id": "cell:%d" % idx}
-			# The sorted object has the same field names at every comparison.
-			# Comparing just their values in that order preserves JSON tie breaks.
 			var key := JSON.stringify([hidden, remaining, entry["id"]])
 			_key_by_clue[idx] = key
 			_entries_by_key[key] = entry
@@ -131,8 +127,6 @@ class _VisibleClues:
 			elif remaining == hidden.size():
 				_full_keys[key] = true
 		_dirty_clues.clear()
-		# Adjacent rules precede subset and global deductions. Only the first
-		# canonical match is needed, even when several clues became ready.
 		if not _zero_keys.is_empty():
 			var zero: Dictionary = _entries_by_key[_zero_keys.keys().min()]
 			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [zero["id"]],
