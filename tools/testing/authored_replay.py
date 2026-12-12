@@ -27,9 +27,12 @@ def advance_timings(route, elapsed_us):
         raise ValueError("Replay contains no timed advances")
     ordered = sorted(elapsed_us)
     slowest = route[elapsed_us.index(ordered[-1])]
+    changes = [elapsed_us[i] for i in range(1, len(route)) if route[i][0] != route[i - 1][0]]
     return {
         "advances": len(ordered),
         "total_ms": sum(ordered) / 1000,
+        "entry_changes": len(changes),
+        "entry_change_ms": sum(changes) / 1000,
         "p50_ms": ordered[math.ceil(len(ordered) * 0.50) - 1] / 1000,
         "p95_ms": ordered[math.ceil(len(ordered) * 0.95) - 1] / 1000,
         "max_ms": ordered[-1] / 1000,

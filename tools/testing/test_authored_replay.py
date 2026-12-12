@@ -31,6 +31,7 @@ class AuthoredReplayTest(unittest.TestCase):
         _, timings = self.observe(20500)
         self.assertEqual(timings, {
             "advances": 20, "total_ms": 210.5, "p50_ms": 10, "p95_ms": 19,
+            "entry_changes": 1, "entry_change_ms": 20.5,
             "max_ms": 20.5, "slowest_entry": "Day7.A", "slowest_line": "final",
         })
 

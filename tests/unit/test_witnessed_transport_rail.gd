@@ -314,6 +314,29 @@ func test_mounted_locale_and_size_transitions_keep_the_selected_face_and_fixed_l
 				assert_eq(mode_labels[id][false], mode_labels[id][true], context + "/" + id + ": mode does not lengthen its name")
 
 
+func test_availability_preserves_materials_and_mode_changes_restyle_only_affected_buttons() -> void:
+	var rail := _new_rail()
+	assert_true(rail.configure_presentation(CAPTION_THEME.build("en", 100, "Midnight"), "en"))
+	add_child_autofree(rail)
+	assert_true(rail.project(false, false, false))
+	var skip := rail.get_node("Skip") as Button
+	var auto := rail.get_node("Auto") as Button
+	var original := skip.get_theme_stylebox(&"normal")
+	var idle_auto := auto.get_theme_stylebox(&"normal")
+	assert_true(rail.project(true, false, false, true))
+	assert_false(skip.disabled)
+	assert_same(skip.get_theme_stylebox(&"normal"), original)
+	assert_true(rail.project(true, true, false, true))
+	assert_same(auto.get_theme_stylebox(&"normal"), idle_auto)
+	assert_ne(skip.get_theme_stylebox(&"normal"), original)
+	assert_true(rail.project(true, false, true, true))
+	assert_eq(skip.get_theme_stylebox(&"normal").bg_color, original.bg_color)
+	assert_ne(auto.get_theme_stylebox(&"normal"), idle_auto)
+	var active := auto.get_theme_stylebox(&"normal")
+	assert_true(rail.configure_presentation(CAPTION_THEME.build("en", 100, "AfterHours"), "en"))
+	assert_ne(auto.get_theme_stylebox(&"normal"), active)
+
+
 func test_materials_use_caption_roles_and_skip_signal_stays_admission_bound() -> void:
 	var presentation: Theme = CAPTION_THEME.build("en", 100, "Midnight")
 	var rail := _new_rail()
