@@ -136,6 +136,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & pwsh @common -Mode Load -EarlyTitleAction -UserRoot "$users/journey" -OutputPath "$evidence/load" -CreatorReceipt "$evidence/create/result.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify reproducible Steam staging from the validated ZIP
+        run: |
+          $export = Join-Path $env:GITHUB_WORKSPACE '.godot/ci/windows-export'
+          $source = Join-Path $export 'DWM-windows-x86_64-validation.zip'
+          $staging = Join-Path $env:RUNNER_TEMP 'steam-staging'
+          foreach ($run in 'first', 'second') {
+            python tools/packaging/prepare_steam_build.py $source "$staging/$run"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if ((Get-FileHash "$staging/first/game-build.zip").Hash -ne (Get-FileHash "$staging/second/game-build.zip").Hash) {
+            throw 'Staged game archives differ.'
+          }
+          Copy-Item "$staging/first/package-receipt.json" $export
       - name: Upload compact Windows game
         uses: actions/upload-artifact@v4
         with:
