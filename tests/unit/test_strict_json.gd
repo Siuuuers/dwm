@@ -51,11 +51,36 @@ func test_strict_parser_rejects_bad_numbers_and_integer_overflow() -> void:
 	assert_eq(_strict.call(&"parse_object", "{\"x\":-9223372036854775809}").get("code"), &"integer_overflow")
 	assert_true(_strict.call(&"parse_object", "{\"x\":-9223372036854775808}").get("ok", false))
 
+func test_number_errors_stop_at_the_first_missing_or_invalid_digit() -> void:
+	for token in ["-", "-0.", "17.", "1E", "1e+", "-0.25E-"]:
+		var prefix: String = '{"雪😽":' + token
+		var result: Dictionary = _strict.call(&"parse_object", prefix + "}")
+		assert_eq(result.get("code"), &"invalid_number", token)
+		assert_eq(result.get("column"), prefix.length() + 1, token)
+	var leading_zero: Dictionary = _strict.call(&"parse_object", '{"x":-012}')
+	assert_eq(leading_zero.get("code"), &"invalid_number")
+	assert_eq(leading_zero.get("column"), 8)
+
+func test_plain_unicode_key_collides_with_escaped_spelling() -> void:
+	var result: Dictionary = _strict.call(&"parse_object", '{"雪😽":1,"\\u96EA\\uD83D\\uDE3D":2}')
+	assert_eq(result.get("code"), &"duplicate_key")
+
 func test_strict_parser_reports_first_error_location() -> void:
 	var result: Dictionary = _strict.call(&"parse_object", "{\n  \"x\": @\n}")
 	assert_false(result.get("ok", true))
 	assert_eq(result.get("line"), 2)
 	assert_eq(result.get("column"), 8)
+
+func test_nested_null_and_empty_containers_remain_read_only() -> void:
+	var result: Dictionary = _strict.call(&"parse_object", '{"a":[null,{},[]]}', true)
+	assert_true(result.get("ok", false), str(result))
+	if result.get("ok", false):
+		assert_true(result.is_read_only())
+		assert_true(result.value.is_read_only())
+		assert_true(result.value.a.is_read_only())
+		assert_null(result.value.a[0])
+		assert_true(result.value.a[1].is_read_only())
+		assert_true(result.value.a[2].is_read_only())
 
 func test_canonical_writer_is_stable_across_dictionary_insertion_order() -> void:
 	var first := {"z": 1, "a": 2, "nested": {"b": true, "a": false}}

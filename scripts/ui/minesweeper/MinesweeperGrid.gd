@@ -12,6 +12,7 @@ signal focused_cell_changed(index: int)
 signal mode_changed(mode: StringName)
 
 const LONG_PRESS_USEC := 500_000
+const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
 const CELL := preload("res://scripts/ui/minesweeper/MinesweeperCell.gd")
 const TOP_KEYS := ["width","height","revision","mine_estimate","terminal","custody","cells"]
 const MODES := [&"reveal",&"flag",&"drag"]
@@ -27,11 +28,8 @@ var _last_validated_projection: Dictionary = {}
 var _locale := "en"
 var _percent := 100
 var _large := false
-var _palette: StringName = &"after_hours"
-var _high_contrast := false
-var _colour_preset := "standard"
+var _cell_theme: Theme
 var _font_style := "pixel"
-var _day: Variant = 1
 var _held_index := -1
 var _held_revision := -1
 var _held_action: StringName = &""
@@ -118,24 +116,18 @@ func configure_scene(locale: String = "en", percent: int = 100, large: bool = fa
 
 func _configure_context(locale: String = "en", percent: int = 100, large: bool = false, palette: StringName = &"after_hours", high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: Variant = 1, scene: bool = false) -> bool:
 	if _scene_presentation and not scene: return false
-	var probe: Control = CELL.new()
-	if not probe._configure_context(locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene):
-		probe.free()
-		return false
+	var candidate: Theme = MINESWEEPER_THEME._build_context(locale, percent, palette, high_contrast, colour_preset, font_style, day, scene)
+	if candidate == null: return false
 	var content_changed: bool = _locale != locale.replace("_","-") or _percent != percent or _large != large or _font_style != font_style
 	_locale = locale.replace("_","-")
 	_percent = percent
 	_large = large
-	_palette = palette
-	_high_contrast = high_contrast
-	_colour_preset = colour_preset
 	_font_style = font_style
 	_scene_presentation = scene
-	_day = day
-	theme = probe.theme
-	probe.free()
+	_cell_theme = candidate
+	theme = candidate
 	if content_changed: cancel_pointer_gesture()
-	for cell: Control in cell_nodes: cell._configure_context(_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, scene)
+	for cell: Control in cell_nodes: cell._apply_context(candidate, _locale, _large, scene)
 	_reflow()
 	_refresh_accessibility()
 	return true
@@ -235,6 +227,8 @@ func _update_long_press(now_usec: int) -> void:
 		_longpress_callback_active = false
 
 func _rebuild() -> void:
+	if _cell_theme == null:
+		_cell_theme = MINESWEEPER_THEME.build("en", 100, &"after_hours")
 	while cell_nodes.size() > projection.cells.size():
 		var removed: Control = cell_nodes.pop_back()
 		remove_child(removed)
@@ -242,7 +236,7 @@ func _rebuild() -> void:
 	while cell_nodes.size() < projection.cells.size():
 		var cell: Control = CELL.new()
 		add_child(cell)
-		cell._configure_context(_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
+		cell._apply_context(_cell_theme, _locale, _large, _scene_presentation)
 		cell_nodes.append(cell)
 	for index in projection.cells.size(): cell_nodes[index].present(projection.cells[index])
 	_reflow()
@@ -283,11 +277,11 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		var previous_hover := _hovered_index
 		_hovered_index = _index_at(event.position)
-		if _held_index >= 0 and _hovered_index != _held_index:
-			_clear_hold()
-		elif _hovered_index != previous_hover:
+		if _hovered_index != previous_hover:
 			if previous_hover >= 0: cell_nodes[previous_hover].set_hovered(false)
 			if _hovered_index >= 0: cell_nodes[_hovered_index].set_hovered(true)
+		if _held_index >= 0 and _hovered_index != _held_index:
+			_clear_hold()
 	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 		if event.device == -1: return
 		var index: int = _index_at(event.position)
@@ -310,7 +304,8 @@ func _gui_input(event: InputEvent) -> void:
 			_held_revision = projection.revision
 			_held_action = action
 			_held_button = event.button_index
-			_refresh_contacts()
+			_refresh_cell_contact(index)
+			_refresh_view_input_state()
 			cell_action_requested.emit(action,index,projection.revision)
 		else:
 			if _mouse_dragging and event.button_index == MOUSE_BUTTON_LEFT:
@@ -460,8 +455,6 @@ func _move_focus(delta: Vector2i) -> void:
 	var index: int = target.y*projection.width+target.x
 	if not projection.cells[index].inspectable: return
 	_set_focused(index)
-	_refresh_contacts()
-	_refresh_accessibility()
 
 func handle_touch(event: InputEvent, now_usec: int, origin := Vector2.ZERO, zoom := Vector2.ONE) -> void:
 	if _interaction_blocked or projection.is_empty() or projection.custody: return
@@ -619,16 +612,22 @@ func _index_at(point: Vector2) -> int:
 	if column >= projection.width or row >= projection.height: return -1
 	return row*projection.width+column
 
-func _clear_hold() -> void:
+func _clear_hold(refresh_all: bool = false) -> void:
+	var previous := _held_index
 	_held_index = -1
 	_held_revision = -1
 	_held_action = &""
 	_held_button = 0
-	_refresh_contacts()
+	if refresh_all:
+		_refresh_contacts()
+		return
+	if previous >= 0: _refresh_cell_contact(previous)
+	_refresh_accessibility()
+	_refresh_view_input_state()
 
 func _cancel_contacts() -> void:
 	_hovered_index = -1
-	_clear_hold()
+	_clear_hold(true)
 
 func _cancel_touch() -> void:
 	_touch_id = -1
@@ -664,8 +663,12 @@ func _set_panning(active: bool) -> void:
 
 func _set_focused(index: int) -> void:
 	if focused_index == index: return
+	var previous := focused_index
 	focused_index = index
-	_refresh_contacts()
+	if previous >= 0: _refresh_cell_contact(previous)
+	_refresh_cell_contact(index)
+	_refresh_accessibility()
+	_refresh_view_input_state()
 	focused_cell_changed.emit(index)
 
 func _on_focus_entered() -> void:
@@ -674,10 +677,15 @@ func _on_focus_entered() -> void:
 	_refresh_contacts()
 	if focused_index >= 0: focused_cell_changed.emit(focused_index)
 
+func _refresh_cell_contact(index: int) -> void:
+	var touch_pressed: bool = (index == _touch_index and _touch_revision == projection.get("revision", -1)
+		and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0
+		and _mode_action(index) != &"")
+	cell_nodes[index].set_contact(index == focused_index and has_focus(),
+		index == _hovered_index, index == _held_index or touch_pressed)
+
 func _refresh_contacts() -> void:
-	for index in cell_nodes.size():
-		var touch_pressed: bool = index == _touch_index and _touch_revision == projection.get("revision",-1) and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0 and _mode_action(index) != &""
-		cell_nodes[index].set_contact(has_focus() and index == focused_index,index == _hovered_index,index == _held_index or touch_pressed)
+	for index in cell_nodes.size(): _refresh_cell_contact(index)
 	_refresh_accessibility()
 	_refresh_view_input_state()
 

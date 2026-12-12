@@ -35,7 +35,9 @@ static func get_directory(extension:String) -> Dictionary:
 static func set_directory(extension:String, directory:Dictionary) -> void:
 	extension = extension.trim_prefix('.')
 	if Engine.is_editor_hint():
-		ProjectSettings.set_setting("dialogic/directories/"+extension+'_directory', directory)
+		var saved_directory := directory.duplicate()
+		saved_directory.sort()
+		ProjectSettings.set_setting("dialogic/directories/"+extension+'_directory', saved_directory)
 		ProjectSettings.save()
 	Engine.set_meta(extension+'_directory', directory)
 

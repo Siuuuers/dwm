@@ -23,31 +23,30 @@ class _Parser:
 	extends RefCounted
 
 	var _text: String
+	var _failure: Dictionary = {}
 	var _read_only: bool
+	var _length: int
 	var _index := 0
-	var _line := 1
-	var _column := 1
-	var _ordinary_ascii := RegEx.create_from_string("\\G[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]+")
-	var _ascii_string_token := RegEx.create_from_string("\\G\"(?:[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]++|\\\\[\"\\\\/bfnrt])*+\"")
+	static var _escape_or_invalid_scalar := RegEx.create_from_string("[\\x00-\\x1F\\x5C\\x{D800}-\\x{DFFF}]")
+	static var _ordinary_ascii := RegEx.create_from_string("\\G[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]+")
+	static var _ascii_string_token := RegEx.create_from_string("\\G\"(?:[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]++|\\\\[\"\\\\/bfnrt])*+\"")
 
 	func _init(text: String, read_only: bool = false) -> void:
 		_text = text
+		_length = text.length()
 		_read_only = read_only
 
 	func parse_document() -> Dictionary:
-		_skip_whitespace()
-		var value_result := _parse_value()
-		if not value_result.get("ok", false):
-			return value_result
-		_skip_whitespace()
-		if not _is_eof():
+		var value: Variant = _parse_value(_next_non_whitespace())
+		if not _failure.is_empty():
+			return _failure
+		if _next_non_whitespace() != -1:
 			return _error(&"trailing_tokens", "Unexpected data after JSON value")
-		return value_result
+		return {"ok": true, "value": value}
 
-	func _parse_value() -> Dictionary:
-		if _is_eof():
+	func _parse_value(codepoint: int) -> Variant:
+		if codepoint == -1:
 			return _error(&"unexpected_eof", "Expected a JSON value")
-		var codepoint := _peek()
 		match codepoint:
 			0x7B:
 				return _parse_object_value()
@@ -68,70 +67,75 @@ class _Parser:
 					return _parse_number()
 				return _error(&"unexpected_token", "Expected a JSON value")
 
-	func _parse_object_value() -> Dictionary:
-		_advance()
-		_skip_whitespace()
+	func _parse_object_value() -> Variant:
+		_index += 1
 		var output := {}
-		if _consume_if(0x7D):
-			if _read_only: output.make_read_only()
-			return {"ok": true, "value": output}
-		while true:
-			if _peek() != 0x22:
-				return _error(&"object_key_required", "Expected an object member name")
-			var key_result := _parse_string()
-			if not key_result.get("ok", false):
-				return key_result
-			var key: String = key_result["value"]
-			if output.has(key):
-				return _error(&"duplicate_key", "Duplicate object member: %s" % key)
-			_skip_whitespace()
-			if not _consume_if(0x3A):
-				return _error(&"colon_required", "Expected ':' after object member name")
-			_skip_whitespace()
-			var value_result := _parse_value()
-			if not value_result.get("ok", false):
-				return value_result
-			output[key] = value_result["value"]
-			_skip_whitespace()
-			if _consume_if(0x7D):
-				if _read_only: output.make_read_only()
-				return {"ok": true, "value": output}
-			if not _consume_if(0x2C):
-				return _error(&"comma_or_end_required", "Expected ',' or '}'")
-			_skip_whitespace()
-		return _error(&"internal_error", "Object parser terminated unexpectedly")
+		var token := _next_non_whitespace()
+		if token != 0x7D:
+			while true:
+				if token != 0x22:
+					return _error(&"object_key_required", "Expected an object member name")
+				var key: Variant = _parse_string()
+				if not _failure.is_empty():
+					return _failure
+				if output.has(key):
+					return _error(&"duplicate_key", "Duplicate object member: %s" % key)
+				if _next_non_whitespace() != 0x3A:
+					return _error(&"colon_required", "Expected ':' after object member name")
+				_index += 1
+				var value: Variant = _parse_value(_next_non_whitespace())
+				if not _failure.is_empty():
+					return _failure
+				output[key] = value
+				token = _next_non_whitespace()
+				if token == 0x7D:
+					break
+				if token != 0x2C:
+					return _error(&"comma_or_end_required", "Expected ',' or '}'")
+				_index += 1
+				token = _next_non_whitespace()
+		_index += 1
+		if _read_only:
+			output.make_read_only()
+		return output
 
-	func _parse_array() -> Dictionary:
-		_advance()
-		_skip_whitespace()
+	func _parse_array() -> Variant:
+		_index += 1
 		var output := []
-		if _consume_if(0x5D):
-			if _read_only: output.make_read_only()
-			return {"ok": true, "value": output}
-		while true:
-			var value_result := _parse_value()
-			if not value_result.get("ok", false):
-				return value_result
-			output.append(value_result["value"])
-			_skip_whitespace()
-			if _consume_if(0x5D):
-				if _read_only: output.make_read_only()
-				return {"ok": true, "value": output}
-			if not _consume_if(0x2C):
-				return _error(&"comma_or_end_required", "Expected ',' or ']'")
-			_skip_whitespace()
-		return _error(&"internal_error", "Array parser terminated unexpectedly")
+		var token := _next_non_whitespace()
+		if token != 0x5D:
+			while true:
+				var value: Variant = _parse_value(token)
+				if not _failure.is_empty():
+					return _failure
+				output.append(value)
+				token = _next_non_whitespace()
+				if token == 0x5D:
+					break
+				if token != 0x2C:
+					return _error(&"comma_or_end_required", "Expected ',' or ']'")
+				_index += 1
+				token = _next_non_whitespace()
+		_index += 1
+		if _read_only:
+			output.make_read_only()
+		return output
 
-	func _parse_string() -> Dictionary:
+	func _parse_string() -> Variant:
+		var closing_quote := _text.find('"', _index + 1)
+		if closing_quote >= 0:
+			var plain := _text.substr(_index + 1, closing_quote - _index - 1)
+			if plain.is_valid_ascii_identifier() or _escape_or_invalid_scalar.search(plain) == null:
+				_index = closing_quote + 1
+				return plain
 		var matched := _ascii_string_token.search(_text, _index)
 		if matched != null and matched.get_start() == _index:
 			var token := matched.get_string()
 			var value: Variant = JSON.parse_string(token) if "\\" in token else token.substr(1, token.length() - 2)
 			if value is String:
 				_index += token.length()
-				_column += token.length()
-				return {"ok": true, "value": value}
-		_advance()
+				return value
+		_index += 1
 		var output := ""
 		while not _is_eof():
 			var codepoint := _peek()
@@ -141,24 +145,23 @@ class _Parser:
 					var length := span.get_end() - _index
 					output += span.get_string()
 					_index += length
-					_column += length
 					continue
 			if codepoint == 0x22:
-				_advance()
-				return {"ok": true, "value": output}
+				_index += 1
+				return output
 			if codepoint < 0x20:
 				return _error(&"invalid_string_character", "Unescaped control character in string")
 			if codepoint >= 0xD800 and codepoint <= 0xDFFF:
 				return _error(&"invalid_surrogate", "Lone surrogate code point in string")
 			if codepoint != 0x5C:
 				output += String.chr(codepoint)
-				_advance()
+				_index += 1
 				continue
-			_advance()
+			_index += 1
 			if _is_eof():
 				return _error(&"unexpected_eof", "Incomplete string escape")
 			var escaped := _peek()
-			_advance()
+			_index += 1
 			match escaped:
 				0x22: output += "\""
 				0x5C: output += "\\"
@@ -169,38 +172,36 @@ class _Parser:
 				0x72: output += "\r"
 				0x74: output += "\t"
 				0x75:
-					var unicode_result := _parse_unicode_escape()
-					if not unicode_result.get("ok", false):
-						return unicode_result
-					output += String.chr(unicode_result["value"])
+					var scalar: Variant = _parse_unicode_escape()
+					if not _failure.is_empty():
+						return _failure
+					output += String.chr(scalar)
 				_:
 					return _error(&"invalid_escape", "Invalid JSON string escape")
 		return _error(&"unexpected_eof", "Unterminated JSON string")
 
-	func _parse_unicode_escape() -> Dictionary:
-		var first_result := _read_hex_quad()
-		if not first_result.get("ok", false):
-			return first_result
-		var first: int = first_result["value"]
+	func _parse_unicode_escape() -> Variant:
+		var first: Variant = _read_hex_quad()
+		if not _failure.is_empty():
+			return _failure
 		if first >= 0xDC00 and first <= 0xDFFF:
 			return _error(&"invalid_surrogate", "Lone low surrogate escape")
 		if first < 0xD800 or first > 0xDBFF:
-			return {"ok": true, "value": first}
+			return first
 		if _is_eof() or _peek() != 0x5C:
 			return _error(&"invalid_surrogate", "High surrogate must be followed by a low surrogate escape")
-		_advance()
+		_index += 1
 		if _is_eof() or _peek() != 0x75:
 			return _error(&"invalid_surrogate", "High surrogate must be followed by a low surrogate escape")
-		_advance()
-		var second_result := _read_hex_quad()
-		if not second_result.get("ok", false):
-			return second_result
-		var second: int = second_result["value"]
+		_index += 1
+		var second: Variant = _read_hex_quad()
+		if not _failure.is_empty():
+			return _failure
 		if second < 0xDC00 or second > 0xDFFF:
 			return _error(&"invalid_surrogate", "High surrogate must be followed by a low surrogate escape")
-		return {"ok": true, "value": 0x10000 + ((first - 0xD800) << 10) + second - 0xDC00}
+		return 0x10000 + ((first - 0xD800) << 10) + second - 0xDC00
 
-	func _read_hex_quad() -> Dictionary:
+	func _read_hex_quad() -> Variant:
 		var value := 0
 		for _digit_index in range(4):
 			if _is_eof():
@@ -209,84 +210,86 @@ class _Parser:
 			if digit < 0:
 				return _error(&"invalid_unicode_escape", "Unicode escape requires four hexadecimal digits")
 			value = (value << 4) | digit
-			_advance()
-		return {"ok": true, "value": value}
+			_index += 1
+		return value
 
-	func _parse_number() -> Dictionary:
+	func _parse_number() -> Variant:
 		var start := _index
-		_consume_if(0x2D)
-		if _is_eof():
-			return _error(&"invalid_number", "Expected digits after '-'")
-		if _consume_if(0x30):
-			if not _is_eof() and _is_digit(_peek()):
+		var negative := _text.unicode_at(_index) == 0x2D
+		if negative:
+			_index += 1
+			if _index == _length:
+				return _error(&"invalid_number", "Expected digits after '-'")
+		if _text.unicode_at(_index) == 0x30:
+			_index += 1
+			if _is_digit(_peek()):
 				return _error(&"invalid_number", "Leading zero is not allowed")
-		elif _peek() >= 0x31 and _peek() <= 0x39:
-			while not _is_eof() and _is_digit(_peek()):
-				_advance()
-		else:
+		elif not _consume_digits():
 			return _error(&"invalid_number", "Expected a decimal digit")
 		var is_float := false
-		if _consume_if(0x2E):
+		var next := _peek()
+		if next == 0x2E:
 			is_float = true
-			if _is_eof() or not _is_digit(_peek()):
+			_index += 1
+			if not _consume_digits():
 				return _error(&"invalid_number", "Fraction requires a digit")
-			while not _is_eof() and _is_digit(_peek()):
-				_advance()
-		if not _is_eof() and (_peek() == 0x65 or _peek() == 0x45):
+			next = _peek()
+		if next == 0x65 or next == 0x45:
 			is_float = true
-			_advance()
-			if not _is_eof() and (_peek() == 0x2B or _peek() == 0x2D):
-				_advance()
-			if _is_eof() or not _is_digit(_peek()):
+			_index += 1
+			var sign := _peek()
+			if sign == 0x2B or sign == 0x2D:
+				_index += 1
+			if not _consume_digits():
 				return _error(&"invalid_number", "Exponent requires a digit")
-			while not _is_eof() and _is_digit(_peek()):
-				_advance()
 		var token := _text.substr(start, _index - start)
 		if is_float:
 			var float_value := token.to_float()
 			if not is_finite(float_value):
 				return _error(&"non_finite_number", "JSON number is not finite")
-			return {"ok": true, "value": float_value}
-		var digits := token.trim_prefix("-")
-		var maximum := "9223372036854775808" if token.begins_with("-") else "9223372036854775807"
-		if digits.length() > maximum.length() or (digits.length() == maximum.length() and digits > maximum):
-			return _error(&"integer_overflow", "JSON integer is outside signed 64-bit range")
-		return {"ok": true, "value": token.to_int()}
+			return float_value
+		var digit_count := token.length() - int(negative)
+		if digit_count >= 19:
+			var maximum := "9223372036854775808" if negative else "9223372036854775807"
+			if digit_count > 19 or token.trim_prefix("-") > maximum:
+				return _error(&"integer_overflow", "JSON integer is outside signed 64-bit range")
+		return token.to_int()
 
-	func _parse_literal(literal: String, value: Variant) -> Dictionary:
+	func _parse_literal(literal: String, value: Variant) -> Variant:
 		for expected_index in range(literal.length()):
 			if _is_eof() or _peek() != literal.unicode_at(expected_index):
 				return _error(&"invalid_literal", "Invalid JSON literal")
-			_advance()
-		return {"ok": true, "value": value}
+			_index += 1
+		return value
 
-	func _skip_whitespace() -> void:
-		while not _is_eof() and _peek() in [0x20, 0x09, 0x0A, 0x0D]:
-			_advance()
+	func _next_non_whitespace() -> int:
+		while _index < _length:
+			var codepoint := _text.unicode_at(_index)
+			match codepoint:
+				0x20, 0x09, 0x0A, 0x0D: _index += 1
+				_: return codepoint
+		return -1
 
-	func _consume_if(codepoint: int) -> bool:
-		if _is_eof() or _peek() != codepoint:
-			return false
-		_advance()
-		return true
-
-	func _advance() -> void:
-		var codepoint := _peek()
-		_index += 1
-		if codepoint == 0x0A:
-			_line += 1
-			_column = 1
-		else:
-			_column += 1
+	func _consume_digits() -> bool:
+		var start := _index
+		while _index < _length:
+			var digit := _text.unicode_at(_index)
+			if digit < 0x30 or digit > 0x39:
+				break
+			_index += 1
+		return _index > start
 
 	func _peek() -> int:
-		return -1 if _is_eof() else _text.unicode_at(_index)
+		return _text.unicode_at(_index) if _index < _length else -1
 
 	func _is_eof() -> bool:
-		return _index >= _text.length()
+		return _index >= _length
 
 	func _error(code: StringName, message: String) -> Dictionary:
-		return {"ok": false, "code": code, "message": message, "line": _line, "column": _column}
+		var prefix := _text.substr(0, _index)
+		_failure = {"ok": false, "code": code, "message": message,
+			"line": prefix.count("\n") + 1, "column": _index - prefix.rfind("\n")}
+		return _failure
 
 	static func _is_digit(codepoint: int) -> bool:
 		return codepoint >= 0x30 and codepoint <= 0x39

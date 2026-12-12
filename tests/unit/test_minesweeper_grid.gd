@@ -691,3 +691,84 @@ func test_mouse_press_submits_once_and_release_or_drag_off_submits_nothing_more(
 	right.pressed = false
 	grid._gui_input(right)
 	assert_signal_emit_count(grid,"cell_action_requested",2)
+
+	grid._gui_input(down)
+	assert_true(grid.cell_nodes[0].pressed)
+	assert_false(grid.cell_nodes[0].hovered)
+	grid._gui_input(elsewhere)
+	assert_false(grid.cell_nodes[0].pressed)
+	assert_true(grid.cell_nodes[0].hovered)
+	assert_true(grid.cell_nodes[0].focused)
+	assert_eq(grid.accessibility_name, "Row 1, column 1, Covered")
+	assert_signal_emit_count(grid, "cell_action_requested", 3)
+
+func test_expert_grid_keyboard_replay_on_numbered_physics_ticks() -> void:
+	var grid: Control = _grid()
+	var cells := []
+	for index in 22 * 22:
+		cells.append(_cell(index))
+	assert_true(grid.present(_projection(cells, 22)))
+	grid.grab_focus()
+	var keys := [KEY_RIGHT, KEY_DOWN, KEY_ENTER, KEY_LEFT, KEY_UP]
+	var commands := []
+	var observations := []
+	grid.cell_action_requested.connect(func(action: StringName, index: int, revision: int):
+		commands.append([action, index, revision]))
+	var dispatch_usec := 0
+	await get_tree().physics_frame
+	var start_tick := Engine.get_physics_frames()
+	for tick in range(1, 201):
+		await get_tree().physics_frame
+		assert_eq(Engine.get_physics_frames() - start_tick, tick)
+		var press := InputEventKey.new()
+		press.keycode = keys[(tick - 1) % keys.size()]
+		press.pressed = true
+		var release := press.duplicate() as InputEventKey
+		release.pressed = false
+		var started := Time.get_ticks_usec()
+		grid.get_viewport().push_input(press, true)
+		grid.get_viewport().push_input(release, true)
+		dispatch_usec += Time.get_ticks_usec() - started
+		var focused_cells := []
+		for cell: Control in grid.cell_nodes:
+			if cell.focused:
+				focused_cells.append(cell.public_cell.index)
+		assert_eq(focused_cells, [grid.focused_index])
+		observations.append([tick, grid.focused_index, grid.accessibility_name, focused_cells, commands.size()])
+	assert_eq(commands.size(), 40)
+	assert_eq(grid.focused_index, 0)
+	# Pinned Linux baseline includes the focus, accessibility label and command stream.
+	var digest := JSON.stringify([observations, commands]).sha256_text()
+	assert_eq(digest, "f80821e0644a9b305c79c7786db38d0baf5a7b7ea91b528c028bdcb3685de2c8")
+	print("GRID_TICK_DISPATCH_USEC ", dispatch_usec)
+
+func test_theme_is_shared_within_each_configured_grid() -> void:
+	var first := _grid()
+	var second := _grid()
+	var pair := _projection([_cell(0), _cell(1)])
+	assert_true(first.present(pair))
+	assert_true(second.present(pair))
+	var original: Theme = first.theme
+	assert_ne(original, second.theme)
+	for cell: Control in first.cell_nodes:
+		assert_same(cell.theme, original)
+	assert_true(first.configure_scene("zh_HK", 125, true, &"midnight", true, "standard", "readable"))
+	assert_ne(first.theme, original)
+	assert_true(first.present(_projection([_cell(0), _cell(1), _cell(2), _cell(3)])))
+	for cell: Control in first.cell_nodes:
+		assert_same(cell.theme, first.theme)
+		assert_eq(cell.size, Vector2(64, 64))
+	var retained: Theme = first.theme
+	assert_false(first.configure())
+	assert_same(first.theme, retained)
+	assert_same(second.cell_nodes[0].theme, second.theme)
+	assert_ne(second.theme, retained)
+
+func test_present_before_configuration_uses_default_cell_theme() -> void:
+	var grid: Control = GRID.new()
+	add_child_autofree(grid)
+	assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+	var default_theme: Theme = grid.cell_nodes[0].theme
+	assert_not_null(default_theme)
+	assert_same(grid.cell_nodes[1].theme, default_theme)
+	assert_true(default_theme.has_color(&"controlled_face", &"Minesweeper"))

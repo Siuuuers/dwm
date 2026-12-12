@@ -44,6 +44,23 @@ func test_explicit_style_resolves_locale_correct_faces_and_size_contracts() -> v
 	assert_eq(pixel_paths.size(), 15, "Each locale/percentage selects its native pixel master")
 	assert_eq(readable_paths.size(), 5, "Readable faces scale without substituting another region")
 
+func test_readable_collection_preserves_regional_glyphs_in_theme_and_story_fonts() -> void:
+	var server := TextServerManager.get_primary_interface()
+	for locale: String in ["zh_CN", "zh_HK"]:
+		var region := "sc" if locale == "zh_CN" else "hc"
+		var primary := TYPOGRAPHY.font(locale, 100, "readable")
+		var source_dir := primary.resource_path.get_base_dir()
+		var original := load(source_dir.path_join("source-han-sans-%s-regular.otf" % region)) as FontFile
+		var expected := original.get_rids()[0]
+		var theme_font := TYPOGRAPHY.multilingual_font(locale, 100, "readable")
+		var story := TYPOGRAPHY.story_font(locale, 100, "readable")
+		for face: Font in [primary, theme_font, story]:
+			assert_eq(face.get_font_name(), original.get_font_name())
+			for character in "骨直令":
+				var code := String(character).unicode_at(0)
+				assert_eq(server.font_get_glyph_index(face.get_rids()[0], 24, code, 0),
+					server.font_get_glyph_index(expected, 24, code, 0))
+
 func test_registered_faces_own_every_catalog_and_english_fallback_glyph() -> void:
 	var english := _catalog_characters("en")
 	for locale: String in LOCALES:

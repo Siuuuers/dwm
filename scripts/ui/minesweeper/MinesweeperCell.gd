@@ -4,6 +4,10 @@ const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperThem
 const KEYS := ["index","face","mark","number","bracketed","inspectable","pressable","actions"]
 const MARKS := ["none","flag","mine","exploded","correct_flag","incorrect_flag","marked_mine","marked_flag"]
 const ACTIONS := ["reveal","chord","flag","unflag","activate"]
+const COVERED_ACTIONS := [[], ["reveal"], ["flag"], ["reveal", "flag"]]
+const FLAGGED_ACTIONS := [[], ["unflag"]]
+const MARKED_ACTIONS := [[], ["activate"]]
+const NUMBERED_ACTIONS := [[], ["chord"]]
 const A11Y := {
 	"en":{"none":"","flag":"Flag","mine":"Mine","exploded":"Exploded mine","correct_flag":"Correct flag","incorrect_flag":"Incorrect flag","marked_mine":"Marked mine","marked_flag":"Marked flag"},
 	"zh-CN":{"none":"","flag":"旗帜","mine":"地雷","exploded":"爆炸的地雷","correct_flag":"正确旗帜","incorrect_flag":"错误旗帜","marked_mine":"标记地雷","marked_flag":"标记旗帜"},
@@ -35,10 +39,12 @@ func configure_scene(locale: String = "en", percent: int = 100, large: bool = fa
 	return _configure_context(locale, percent, large, palette, high_contrast, colour_preset, font_style, null, true)
 
 func _configure_context(locale: String = "en", percent: int = 100, large: bool = false, palette: StringName = &"after_hours", high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: Variant = 1, scene: bool = false) -> bool:
-	if _scene_presentation and not scene: return false
 	locale = locale.replace("_","-")
 	var candidate: Theme = MINESWEEPER_THEME._build_context(locale,percent,palette,high_contrast,colour_preset,font_style,day, scene)
-	if candidate == null: return false
+	return _apply_context(candidate, locale, large, scene)
+
+func _apply_context(candidate: Theme, locale: String, large: bool, scene: bool) -> bool:
+	if candidate == null or (_scene_presentation and not scene): return false
 	_locale = locale
 	_large = large
 	_scene_presentation = scene
@@ -64,11 +70,9 @@ static func validate(cell: Dictionary) -> bool:
 	if typeof(cell.mark) != TYPE_STRING or cell.mark not in MARKS or typeof(cell.number) != TYPE_INT or cell.number < 0 or cell.number > 8: return false
 	for key: String in ["bracketed","inspectable","pressable"]:
 		if typeof(cell[key]) != TYPE_BOOL: return false
-	if typeof(cell.actions) != TYPE_ARRAY or cell.pressable != not cell.actions.is_empty(): return false
-	var seen := {}
+	if typeof(cell.actions) != TYPE_ARRAY or cell.actions.size() > 2 or cell.pressable != not cell.actions.is_empty(): return false
 	for action: Variant in cell.actions:
-		if typeof(action) != TYPE_STRING or action not in ACTIONS or seen.has(action): return false
-		seen[action] = true
+		if typeof(action) != TYPE_STRING or action not in ACTIONS: return false
 	if cell.pressable and not cell.inspectable: return false
 	return _valid_content(cell)
 
@@ -76,6 +80,7 @@ func set_hovered(value: bool) -> void:
 	set_contact(focused,value,pressed)
 
 func set_contact(next_focused: bool, next_hovered: bool, next_pressed: bool) -> void:
+	if not (next_focused or next_hovered or next_pressed or focused or hovered or pressed): return
 	var inspectable: bool = public_cell.get("inspectable",false)
 	var pressable: bool = public_cell.get("pressable",false)
 	focused = next_focused and inspectable
@@ -84,21 +89,19 @@ func set_contact(next_focused: bool, next_hovered: bool, next_pressed: bool) -> 
 	queue_redraw()
 
 static func _valid_content(cell: Dictionary) -> bool:
-	var legal_sets: Array = []
 	if cell.face == "covered":
 		if cell.number != 0 or cell.mark in ["mine","exploded","marked_mine"]: return false
 		if cell.bracketed and cell.mark not in ["none","flag"]: return false
-		if cell.mark == "none": legal_sets = [[],["reveal"],["flag"],["reveal","flag"]]
-		elif cell.mark == "flag": legal_sets = [[],["unflag"]]
-		elif cell.mark == "marked_flag": legal_sets = [[],["activate"]]
-		else: legal_sets = [[]]
+		match cell.mark:
+			"none": return cell.actions in COVERED_ACTIONS
+			"flag": return cell.actions in FLAGGED_ACTIONS
+			"marked_flag": return cell.actions in MARKED_ACTIONS
 	else:
 		if cell.bracketed or cell.mark in ["flag","correct_flag","incorrect_flag","marked_flag"]: return false
 		if cell.mark != "none" and cell.number != 0: return false
-		if cell.mark == "none": legal_sets = [[],["chord"]] if cell.number > 0 else [[]]
-		elif cell.mark == "marked_mine": legal_sets = [[],["activate"]]
-		else: legal_sets = [[]]
-	return cell.actions in legal_sets
+		if cell.mark == "none" and cell.number > 0: return cell.actions in NUMBERED_ACTIONS
+		if cell.mark == "marked_mine": return cell.actions in MARKED_ACTIONS
+	return cell.actions.is_empty()
 
 func _resize() -> void:
 	custom_minimum_size = Vector2.ONE*(64 if _large else 48)
