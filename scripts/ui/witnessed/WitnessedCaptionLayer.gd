@@ -1484,9 +1484,13 @@ func _measure_leaves(leaves: Array[RichTextLabel], width: float) -> float:
 		if not leaf.has_theme_stylebox_override("normal"):
 			leaf.add_theme_stylebox_override("normal", CAPTION_THEME.caption_padding())
 		var material := leaf.get_theme_stylebox("normal")
-		material.set_content_margin(SIDE_TOP, height - content_height if paired or leaf == leaves.back() else 16)
-		material.set_content_margin(SIDE_BOTTOM, 0 if paired or leaf == leaves.back() else 16)
-		leaf.update_minimum_size()
+		var bottom_aligned: bool = paired or leaf == leaves.back()
+		var top := height - content_height if bottom_aligned else 16
+		var bottom := 0 if bottom_aligned else 16
+		if material.content_margin_top != top:
+			material.content_margin_top = top
+		if material.content_margin_bottom != bottom:
+			material.content_margin_bottom = bottom
 		leaf.size = Vector2(width, height)
 		total += leaf.size.y
 	return total
