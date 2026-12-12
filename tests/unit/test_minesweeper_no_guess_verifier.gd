@@ -126,6 +126,21 @@ func test_all_four_rules_combination_case_certifies() -> void:
 	_assert_all_safe_cells_revealed(run["record"])
 
 
+func test_adjacent_clues_keep_canonical_order_after_reveals_and_marking() -> void:
+	var layout := {"width": 4, "height": 3, "mine_indices": [1]}
+	var result := VERIFIER.verify(layout, 3, 6)
+	assert_true(result["ok"], JSON.stringify(result))
+	if not result["ok"]:
+		return
+	var sources := []
+	for step: Dictionary in result["value"]["proof_trace"]:
+		sources.append(step["source_constraint_ids"][0])
+	# After cell 2 marks the mine, cells 4 and 5 both have only cell 0 hidden.
+	# Their IDs break the tie.
+	assert_eq(sources, ["cell:3", "cell:7", "cell:10", "cell:9", "cell:2", "cell:4"])
+	assert_eq(VERIFIER.verify(layout, 3, 5)["code"], &"generation_budget_exhausted")
+
+
 # ---- determinism under permuted mine_indices ordering ----
 
 func test_determinism_under_permuted_mine_index_order() -> void:

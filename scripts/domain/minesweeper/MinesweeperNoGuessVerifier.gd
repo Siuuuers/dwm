@@ -37,8 +37,7 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 		if clues.revealed.size() == total_cells - total_mines:
 			return _certified_result(trace)
 
-		var constraints := clues.ordered_constraints()
-		var deduction := _apply_rules(constraints, total_mines, total_cells, clues.revealed, clues.deduced_mines)
+		var deduction := clues.next_deduction(total_mines, total_cells)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
@@ -82,6 +81,8 @@ class _VisibleClues:
 	var _dirty_clues := {}
 	var _key_by_clue := {}
 	var _entries_by_key := {}
+	var _zero_keys := {}
+	var _full_keys := {}
 
 	func reveal(index: int, neighbors: Array[int], mine_set: Dictionary) -> void:
 		var adjacent_mines := 0
@@ -102,10 +103,13 @@ class _VisibleClues:
 			if _neighbors_by_clue.has(neighbor):
 				_dirty_clues[neighbor] = true
 
-	func ordered_constraints() -> Array:
+	func next_deduction(total_mines: int, total_cells: int) -> Dictionary:
 		for idx: int in _dirty_clues:
 			if _key_by_clue.has(idx):
-				_entries_by_key.erase(_key_by_clue[idx])
+				var old_key: String = _key_by_clue[idx]
+				_entries_by_key.erase(old_key)
+				_zero_keys.erase(old_key)
+				_full_keys.erase(old_key)
 			var hidden: Array[int] = []
 			var remaining: int = revealed[idx]
 			for neighbor: int in _neighbors_by_clue[idx]:
@@ -117,34 +121,37 @@ class _VisibleClues:
 				_neighbors_by_clue.erase(idx)
 				_key_by_clue.erase(idx)
 				continue
-			var entry := {"id": "cell:%d" % idx, "cells": hidden, "count": remaining}
-			var key := JSON.stringify(entry, "", true)
+			# Keep fields in canonical key order so JSON need not sort them.
+			var entry := {"cells": hidden, "count": remaining, "id": "cell:%d" % idx}
+			var key := JSON.stringify(entry, "", false)
 			_key_by_clue[idx] = key
 			_entries_by_key[key] = entry
+			if remaining == 0:
+				_zero_keys[key] = true
+			elif remaining == hidden.size():
+				_full_keys[key] = true
 		_dirty_clues.clear()
+		# Adjacent rules precede subset and global deductions. Only the first
+		# canonical match is needed, even when several clues became ready.
+		if not _zero_keys.is_empty():
+			var zero: Dictionary = _entries_by_key[_zero_keys.keys().min()]
+			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [zero["id"]],
+				"proven_safe": zero["cells"], "proven_mine": []}
+		if not _full_keys.is_empty():
+			var full: Dictionary = _entries_by_key[_full_keys.keys().min()]
+			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [full["id"]],
+				"proven_safe": [], "proven_mine": full["cells"]}
 		var keys := _entries_by_key.keys()
 		keys.sort()
 		var constraints: Array = []
 		for key: String in keys:
 			constraints.append(_entries_by_key[key])
-		return constraints
+		return MinesweeperNoGuessVerifier._apply_subset_or_global(
+			constraints, total_mines, total_cells, revealed, deduced_mines)
 
 
-static func _apply_rules(constraints: Array, total_mines: int,
+static func _apply_subset_or_global(constraints: Array, total_mines: int,
 		total_cells: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
-	for constraint: Variant in constraints:
-		var entry: Dictionary = constraint
-		var cells: Array = entry["cells"]
-		if int(entry["count"]) == 0:
-			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [entry["id"]],
-				"proven_safe": cells, "proven_mine": []}
-	for constraint: Variant in constraints:
-		var entry: Dictionary = constraint
-		var cells: Array = entry["cells"]
-		if int(entry["count"]) == cells.size():
-			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [entry["id"]],
-				"proven_safe": [], "proven_mine": cells}
-
 	for a: Variant in constraints:
 		var a_entry: Dictionary = a
 		var a_cells: Array = a_entry["cells"]
