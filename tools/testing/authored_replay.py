@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -18,6 +19,23 @@ REFERENCE = Path(__file__).with_name("authored_replay_reference.json")
 def digest(value):
     encoded = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def advance_timings(route, elapsed_us):
+    """Summarize accept-to-line intervals, excluding setup and boundary captures."""
+    if not elapsed_us:
+        raise ValueError("Replay contains no timed advances")
+    ordered = sorted(elapsed_us)
+    slowest = route[elapsed_us.index(ordered[-1])]
+    return {
+        "advances": len(ordered),
+        "total_ms": sum(ordered) / 1000,
+        "p50_ms": ordered[math.ceil(len(ordered) * 0.50) - 1] / 1000,
+        "p95_ms": ordered[math.ceil(len(ordered) * 0.95) - 1] / 1000,
+        "max_ms": ordered[-1] / 1000,
+        "slowest_entry": slowest[0],
+        "slowest_line": slowest[1],
+    }
 
 
 def replay(project, godot, fps, root):
@@ -56,23 +74,32 @@ def replay(project, godot, fps, root):
             or cases[0].get("status") != "pass" or int(cases[0].get("assertions", 0)) <= 0):
         raise RuntimeError(f"Incomplete replay. See {report}")
 
+    return read_observations(lines, log, app)
+
+
+def read_observations(lines, log, app):
     route = []
+    elapsed_us = []
     observations = []
     for line in lines:
         if line.startswith("AUTHORED_WEEK_TIMING "):
             step = json.loads(line.split(" ", 1)[1])
             route.append([step["entry_id"], step["line_id"]])
+            elapsed_us.append(step["elapsed_ms"] * 1000)
         elif line.startswith("AGED_SCENE_ADVANCE "):
             observations.append(json.loads(line.split(" ", 1)[1]))
     if len(observations) != 1:
         raise RuntimeError(f"Expected one final gameplay observation. See {log}")
     state = observations[0]
-    route.extend([["Day7.A", row["line_id"]] for row in state.pop("measurements")])
+    for row in state.pop("measurements"):
+        route.append(["Day7.A", row["line_id"]])
+        elapsed_us.append(row["elapsed_us"])
     for key in ("revision", "process_id", "display_server"):
         del state[key]
     hashes = {name: digest(json.loads((app / name).read_text(encoding="utf-8")))
               for name in DOCUMENTS}
-    return {"advances": len(route), "route": digest(route), "observed_state": digest(state), **hashes}
+    observed = {"advances": len(route), "route": digest(route), "observed_state": digest(state), **hashes}
+    return observed, advance_timings(route, elapsed_us)
 
 
 def main():
@@ -86,12 +113,13 @@ def main():
     reference = json.loads(REFERENCE.read_text(encoding="utf-8"))
     for fps in (30, 60, 144):
         root = Path(tempfile.mkdtemp(prefix=f"authored-replay-{fps}-", dir=parent))
-        observed = replay(project, args.godot, fps, root)
+        observed, timings = replay(project, args.godot, fps, root)
         print(f"AUTHORED_REPLAY {fps} {json.dumps(observed, sort_keys=True)}", flush=True)
         if observed != reference["result"]:
             different = [key for key in observed if observed[key] != reference["result"].get(key)]
             raise SystemExit(f"Replay differs from {reference['baseline']} at {fps} FPS "
                              f"in {', '.join(different)}. See {root}")
+        print(f"AUTHORED_ADVANCE_TIMINGS {fps} {json.dumps(timings, sort_keys=True)}", flush=True)
 
 
 if __name__ == "__main__":
