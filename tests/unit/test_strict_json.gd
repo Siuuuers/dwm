@@ -82,6 +82,18 @@ func test_nested_null_and_empty_containers_remain_read_only() -> void:
 		assert_true(result.value.a[1].is_read_only())
 		assert_true(result.value.a[2].is_read_only())
 
+func test_mixed_json_whitespace_preserves_error_locations() -> void:
+	var cases := [
+		{"text": "{\r\n\t\"x\"\t:\r@}", "line": 2, "column": 8, "code": &"unexpected_token"},
+		{"text": "\r\n\t ", "line": 2, "column": 3, "code": &"unexpected_eof"},
+		{"text": "{}" + String.chr(0xA0), "line": 1, "column": 3, "code": &"trailing_tokens"},
+	]
+	for sample: Dictionary in cases:
+		var result: Dictionary = _strict.call(&"parse_object", sample.text)
+		assert_eq(result.get("code"), sample.code)
+		assert_eq(result.get("line"), sample.line)
+		assert_eq(result.get("column"), sample.column)
+
 func test_canonical_writer_is_stable_across_dictionary_insertion_order() -> void:
 	var first := {"z": 1, "a": 2, "nested": {"b": true, "a": false}}
 	var second := {"nested": {"a": false, "b": true}, "a": 2, "z": 1}
