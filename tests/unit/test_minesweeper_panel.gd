@@ -692,12 +692,12 @@ func test_same_height_register_change_keeps_the_assignment_snapshot_and_rejects_
 
 func test_foresight_updates_keep_panel_geometry_and_reject_invalid_values() -> void:
 	var panel := _panel(_port())
-	var measured: Dictionary = panel._measured
+	var measured: Dictionary = panel._measured_bands[panel.worksheet.view_controls_external]
 	for score: Variant in [0, 12, null]:
 		var view: Dictionary = panel.public_view.duplicate(true)
 		view.register.foresight = score
 		assert_true(panel.present(view))
-		assert_same(panel._measured, measured)
+		assert_same(panel._measured_bands[panel.worksheet.view_controls_external], measured)
 		assert_eq(panel.register.public_view.foresight, score)
 	for invalid: Variant in [-1, 0.0, "12"]:
 		var view: Dictionary = panel.public_view.duplicate(true)

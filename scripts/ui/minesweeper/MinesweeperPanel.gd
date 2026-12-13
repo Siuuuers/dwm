@@ -164,19 +164,23 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 	var facts: Dictionary = value.get("register",{"difficulty":"beginner","rounds":2,"mine_estimate":null,
 		"foresight":null,"no_flag":"intact","custody":false,"difficulty_enabled":[]})
 	var claimed: Array = value.get("assignments",[false,false,false,false,false,false,false,false,false])
-	var settings := [locale,percent,large,palette,high_contrast,colour_preset,font_style,day,scene,worksheet.view_controls_external,layout_height]
+	var settings := [locale,percent,large,palette,high_contrast,colour_preset,font_style,day,scene,layout_height]
 	var external: bool = worksheet.view_controls_external
-	if [settings,facts,claimed] == _measured_key: return _measured_bands.get(external, {})
+	if not register._valid(facts): return {}
+	var layout_facts := facts.duplicate()
+	layout_facts.erase("foresight")
+	if [settings,layout_facts,claimed] == _measured_key: return _measured_bands.get(external, {})
 	var probe_register: Control = REGISTER.new()
 	var valid: bool = probe_register._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
 	if valid: valid = probe_register.present(facts)
-	if valid and not _measured_key.is_empty() and settings == _measured_key[0] \
-			and claimed == _measured_key[2] and probe_register.size.y == _measured.register_height:
+	if valid and _measured_bands.has(external) and settings == _measured_key[0] \
+			and claimed == _measured_key[2] and probe_register.size.y == _measured_bands[external].register_height:
 		claimed.make_read_only()
-		_measured_key = [settings,probe_register.public_view,claimed]
-		_measured = {"band":_measured.band,"register_height":probe_register.size.y}
+		_measured_key = [settings,layout_facts,claimed]
+		for mode: bool in _measured_bands:
+			_measured_bands[mode] = _measured_bands[mode].duplicate()
 		probe_register.free()
-		return _measured
+		return _measured_bands[external]
 	var probe_dock: Control = DOCK.new()
 	var probe_sheet: Control = SHEET.new()
 	if valid: valid = probe_dock._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)

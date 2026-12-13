@@ -119,7 +119,7 @@ class _VisibleClues:
 				_key_by_clue.erase(idx)
 				continue
 			var entry := {"cells": hidden, "count": remaining, "id": "cell:%d" % idx}
-			var key := JSON.stringify([hidden, remaining, entry["id"]])
+			var key := JSON.stringify(hidden) + str(remaining) + str(idx)
 			_key_by_clue[idx] = key
 			_entries_by_key[key] = entry
 			if remaining == 0:
@@ -146,11 +146,15 @@ class _VisibleClues:
 
 static func _apply_subset_or_global(constraints: Array, total_mines: int,
 		total_cells: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
-	for a: Variant in constraints:
-		var a_entry: Dictionary = a
+	var constraints_by_cell := {}
+	for entry: Dictionary in constraints:
+		for cell: int in entry.cells:
+			if not constraints_by_cell.has(cell):
+				constraints_by_cell[cell] = []
+			constraints_by_cell[cell].append(entry)
+	for a_entry: Dictionary in constraints:
 		var a_cells: Array = a_entry["cells"]
-		for b: Variant in constraints:
-			var b_entry: Dictionary = b
+		for b_entry: Dictionary in constraints_by_cell[a_cells[0]]:
 			var b_cells: Array = b_entry["cells"]
 			var diff_size := b_cells.size() - a_cells.size()
 			var diff_count: int = b_entry["count"] - a_entry["count"]

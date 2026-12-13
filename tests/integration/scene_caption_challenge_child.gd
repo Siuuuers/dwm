@@ -15,6 +15,7 @@ func create_caption_challenge() -> void:
 	if started.get("code") != &"scene_activation_pending" or not await _await_ready(): return
 	var host: Control = get_tree().current_scene
 	assert_eq(bridge._runtime_adapter.current_line_id(), "line.scene.test.b.one")
+	assert_false(game.has_active_scene_challenge())
 	assert_false(game.capture_scene_challenge_command().get("ok", false))
 	# No preliminary Continue: the existing Computer input admits this cue.
 	await _click(_controls(host, "CheckComputer"))
@@ -38,6 +39,7 @@ func create_caption_challenge() -> void:
 	assert_eq(float(cue_caption.caption_text.visible_ratio), 1.0, "The entire held cue is revealed")
 	assert_false(bridge.can_next_current_line(), "Computer custody blocks caption continuation")
 	if not _ok(game.capture_scene_challenge_command()): return
+	assert_true(game.has_active_scene_challenge())
 	assert_true(game.capture_dating_challenge_state().value.is_empty())
 	await _click(_controls(host, "CheckComputer"))
 	assert_false(host.is_computer_open())
@@ -82,6 +84,7 @@ func create_caption_challenge() -> void:
 	assert_eq(outcomes.size(), 1)
 	if outcomes.size() != 1: return
 	assert_eq(outcomes.values()[0].outcome, "never_started")
+	assert_false(game.has_active_scene_challenge())
 	assert_true(game.capture_run_snapshot_input().scene.active_challenge.is_empty(), "Finish closes the opportunity")
 	assert_true(profile.get_profile_snapshot().dating_attempts.is_empty())
 	assert_eq(FileAccess.get_sha256("user://saves/slot_1.json"), manual_sha)
