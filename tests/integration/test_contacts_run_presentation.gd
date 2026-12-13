@@ -481,3 +481,27 @@ func test_font_style_switch_reflows_retained_thread_without_opening_or_replying_
 		var after: Dictionary = f.port.call_counts()
 		for key: String in ["open","reply","prepare","acknowledge","cancel"]:
 			assert_eq(after[key],before[key],"Font selection never changes contact progress: "+key)
+
+
+func test_thread_reflow_uses_locale_fonts_and_preserves_supplied_faces() -> void:
+	var f := _fixture()
+	var app := _open(f)
+	if app == null: return
+	var panel: Control = app.contacts_panel
+	var typography := preload("res://scripts/ui/UiTypography.gd")
+	var entry := {"id":"sample","outgoing":false,
+		"texts":{"en":"Note","zh-CN":"消息","zh-HK":"訊息","ja":"メモ","ko":"메모"}}
+	for style: String in ["readable","pixel"]:
+		assert_true(f.localization.set_font_style(style).ok)
+		for locale: String in ["zh-CN","zh-HK","ja","ko"]:
+			assert_true(panel.set_projection("lavinia",[entry],{},locale,"en"))
+			for label: Label in panel.messages.find_children("*","Label",true,false):
+				var language: String = label.get_meta("locale")
+				assert_eq(label.text,entry.texts[language])
+				assert_same(label.get_theme_font("font"),typography.font(language,125,style))
+	var supplied := FontVariation.new()
+	supplied.base_font = typography.font("zh-CN",125,"pixel")
+	assert_true(panel.configure(typography.ENGLISH,supplied,supplied,125))
+	assert_true(panel.set_projection("lavinia",[entry],{},"zh-CN","zh-HK"))
+	for label: Label in panel.messages.find_children("*","Label",true,false):
+		assert_same(label.get_theme_font("font"),supplied)
