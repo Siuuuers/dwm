@@ -655,3 +655,17 @@ func test_both_font_styles_keep_full_size_labels_and_board_reachable_across_120_
 						await get_tree().process_frame
 	assert_eq(port.view,original,"Changing reading presentation never changes the round.")
 	assert_true(port.calls.is_empty())
+
+func test_same_height_register_change_keeps_the_assignment_snapshot_and_rejects_invalid_facts() -> void:
+	var panel := _panel(_port())
+	var changed: Dictionary = panel.public_view.duplicate(true)
+	changed.register.rounds = 1
+	var measured: Dictionary = panel._measure(changed,"en",100,false,&"after_hours")
+	assert_false(measured.is_empty())
+	assert_true(changed.assignments.is_read_only())
+	assert_true(changed.register.is_read_only())
+	assert_same(panel._measure(changed,"en",100,false,&"after_hours"),measured)
+	var invalid: Dictionary = changed.duplicate(true)
+	invalid.register.rounds = "1"
+	assert_true(panel._measure(invalid,"en",100,false,&"after_hours").is_empty())
+	assert_eq(panel._measure(changed,"en",100,false,&"after_hours"),measured)
