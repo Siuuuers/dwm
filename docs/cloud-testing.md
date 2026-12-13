@@ -205,7 +205,12 @@ leaves inherited property overrides alone. The validator restores the original
 scene bytes in the same cleanup step as `project.godot`. Run
 `python -m unittest discover -s tools/packaging` for the staging tests. Compare
 the PCK hashes between clean exports using the same editor, platform and shader
-settings. ZIP timestamps, validation receipts and platform shader caches can vary.
+settings. Before startup and pack verification, the Windows validator clears
+four unused alignment bytes per nonempty D3D12 shader variant and updates the
+affected PCK checksums. This layout is specific to Godot 4.6.3 on x86-64.
+Recheck `RenderingShaderContainer::to_bytes` and the D3D12 container layout
+before upgrading. ZIP timestamps, receipts and shaders baked on different
+platforms can still vary.
 
 The **Focused Windows release smoke** workflow has an optional `small_engine`
 input. Changes to that workflow or the template builder also exercise this path
