@@ -313,3 +313,23 @@ func _raw_unicode_boundaries() -> String:
 			0xFDD0, 0xFFFE, 0xFFFF, 0x10FFFF, 0x1F63D]:
 		value += String.chr(codepoint)
 	return value
+
+
+func test_string_scan_resumes_after_special_tokens_and_whitespace() -> void:
+	var text := '{"a":"one","b":"two","c":"台詞\\n😽",\n\t"d":"\\u0044","e":"end"}'
+	var parsed: Dictionary = _strict.call(&"parse_object", text, true)
+	assert_true(parsed.ok)
+	assert_eq(parsed.value, {"a": "one", "b": "two", "c": "台詞\n😽", "d": "D", "e": "end"})
+	assert_true(parsed.value.is_read_only())
+	var invalid: Dictionary = _strict.call(&"parse_object", text.replace("end", "x\ty"))
+	assert_eq(invalid.code, &"invalid_string_character")
+	assert_eq(invalid.line, 2)
+	assert_eq(invalid.column, 21)
+
+
+func test_literal_mismatch_still_reports_the_first_bad_character() -> void:
+	var columns := {"tru": 9, "falsX": 10, "nul?": 9}
+	for token: String in columns:
+		var result: Dictionary = _strict.call(&"parse_object", '{"x":' + token)
+		assert_eq(result.code, &"invalid_literal")
+		assert_eq(result.column, columns[token], token)

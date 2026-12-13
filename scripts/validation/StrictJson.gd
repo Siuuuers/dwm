@@ -27,9 +27,14 @@ class _Parser:
 	var _read_only: bool
 	var _length: int
 	var _index := 0
+	# A forward scan can validate many adjacent strings in compact save files.
+	var _next_special := -1
 	static var _escape_or_invalid_scalar := RegEx.create_from_string("[\\x00-\\x1F\\x5C\\x{D800}-\\x{DFFF}]")
-	static var _ordinary_ascii := RegEx.create_from_string("\\G[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]+")
-	static var _ascii_string_token := RegEx.create_from_string("\\G\"(?:[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]++|\\\\[\"\\\\/bfnrt])*+\"")
+	# Only unescaped scalars and simple escapes can use native decoding. Keep Unicode escapes
+	# and malformed tokens on the strict path for surrogate checks and exact offsets.
+	const RAW_SCALAR := "[\\x20-\\x21\\x23-\\x5B\\x5D-\\x{D7FF}\\x{E000}-\\x{10FFFF}]"
+	static var _unescaped_span := RegEx.create_from_string("\\G" + RAW_SCALAR + "+")
+	static var _simple_string_token := RegEx.create_from_string("\\G\"(?:" + RAW_SCALAR + "++|\\\\[\"\\\\/bfnrt])*+\"")
 
 	func _init(text: String, read_only: bool = false) -> void:
 		_text = text
@@ -124,14 +129,17 @@ class _Parser:
 	func _parse_string() -> Variant:
 		var closing_quote := _text.find('"', _index + 1)
 		if closing_quote >= 0:
-			var plain := _text.substr(_index + 1, closing_quote - _index - 1)
-			if plain.is_valid_ascii_identifier() or _escape_or_invalid_scalar.search(plain) == null:
+			if _next_special < _index:
+				var special := _escape_or_invalid_scalar.search(_text, _index)
+				_next_special = special.get_start() if special != null else _length
+			if closing_quote < _next_special:
+				var start := _index + 1
 				_index = closing_quote + 1
-				return plain
-		var matched := _ascii_string_token.search(_text, _index)
+				return _text.substr(start, closing_quote - start)
+		var matched := _simple_string_token.search(_text, _index)
 		if matched != null and matched.get_start() == _index:
 			var token := matched.get_string()
-			var value: Variant = JSON.parse_string(token) if "\\" in token else token.substr(1, token.length() - 2)
+			var value: Variant = JSON.parse_string(token)
 			if value is String:
 				_index += token.length()
 				return value
@@ -139,8 +147,8 @@ class _Parser:
 		var output := ""
 		while not _is_eof():
 			var codepoint := _peek()
-			if codepoint >= 0x20 and codepoint <= 0x7E and codepoint != 0x22 and codepoint != 0x5C:
-				var span := _ordinary_ascii.search(_text, _index)
+			if codepoint >= 0x20 and codepoint != 0x22 and codepoint != 0x5C:
+				var span := _unescaped_span.search(_text, _index)
 				if span != null and span.get_start() == _index:
 					var length := span.get_end() - _index
 					output += span.get_string()
@@ -256,6 +264,9 @@ class _Parser:
 		return token.to_int()
 
 	func _parse_literal(literal: String, value: Variant) -> Variant:
+		if _text.substr(_index, literal.length()) == literal:
+			_index += literal.length()
+			return value
 		for expected_index in range(literal.length()):
 			if _is_eof() or _peek() != literal.unicode_at(expected_index):
 				return _error(&"invalid_literal", "Invalid JSON literal")

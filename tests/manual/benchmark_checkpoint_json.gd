@@ -1,5 +1,8 @@
 extends SceneTree
-## Read-only microbenchmark of an actual save captured by the isolated click benchmark.
+## Measure a captured save without modifying it. Run with an isolated copy of the
+## matching user data (including its issuer) under DWM_TEST_ROOT in .godot/phase2r_tests.
+## On Linux set XDG_DATA_HOME=$DWM_TEST_ROOT and copy the data to godot/app_userdata/DWM.
+## The normal services can write to this isolated copy during startup.
 ## Usage: -- --document=<absolute or res:// path to autosave.json>
 ## Reuse exactly the same file before/after a change; hashes identify the measured bytes.
 
@@ -19,10 +22,20 @@ func _run() -> void:
 	if document.is_empty() or not FileAccess.file_exists(document):
 		_fail("An existing --document path is required")
 		return
+	var test_root := OS.get_environment("DWM_TEST_ROOT").simplify_path().trim_suffix("/")
+	var allowed := ProjectSettings.globalize_path("res://.godot/phase2r_tests").simplify_path()
+	if not test_root.begins_with(allowed + "/") or not OS.get_user_data_dir().simplify_path().begins_with(test_root + "/"):
+		_fail("Use an isolated user data directory under DWM_TEST_ROOT")
+		return
 	var text := FileAccess.get_file_as_string(document)
+	# Save9 checks require the real scene validation owner and identity issuer.
+	var services: Dictionary = root.get_node("ApplicationBootstrap").start(&"final")
+	if not services.ok:
+		_fail("Validation startup failed: " + str(services.get("code")))
+		return
 	# The document schema deliberately tolerates malformed historical fallback entries.
 	# These benchmark proofs must instead all be strict current snapshots, outside timing.
-	var preflight := STRICT.parse_object(text)
+	var preflight := STRICT.parse_object(text, true)
 	if not preflight.get("ok", false) or not SCHEMA.validate(preflight.value).get("ok", false):
 		_fail("Fixed payload preflight failed")
 		return
@@ -39,7 +52,7 @@ func _run() -> void:
 	var journal_bundles := 0
 	for attempt: int in 5:
 		var started := Time.get_ticks_usec()
-		var parsed := STRICT.parse_object(text)
+		var parsed := STRICT.parse_object(text, true)
 		var parsed_at := Time.get_ticks_usec()
 		if not parsed.get("ok", false):
 			_fail("Strict parse failed: " + str(parsed))
