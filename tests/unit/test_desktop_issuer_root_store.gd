@@ -763,6 +763,23 @@ func test_each_append_only_root_member_rejects_deletion_and_replacement_but_exac
 		"ordinary issuance persists canonical bytes including both committed allocation maps")
 
 
+func test_issue_after_reopening_a_populated_root_writes_canonical_bytes() -> void:
+	if _document_with_all_receipt_members().is_empty():
+		return
+	var ops := FakeFileOps.new(_file_ops.snapshot_persisted())
+	var restarted := ROOT_STORE.new()
+	var storage := JsonFileStorage.new(ROOT, ops)
+	if not _require_ok(restarted.configure(storage, FAKE_NAMESPACE_SOURCE.new(NAMESPACE_B)), "configure restart"):
+		return
+	if not _require_ok(restarted.ensure_loaded(), "reload populated root"):
+		return
+	if not _require_ok(restarted.issue(&"transaction_id"), "issue after reload"):
+		return
+	var expected := CanonicalJsonWriter.stringify(restarted.capture().value)
+	assert_true(expected.ok)
+	assert_eq(_persisted_root_bytes(ops).get_string_from_utf8(), expected.value)
+
+
 func test_source_and_target_receipt_members_must_be_present_and_byte_identical_without_writing() -> void:
 	var document := _document_with_all_receipt_members()
 	if document.is_empty():
