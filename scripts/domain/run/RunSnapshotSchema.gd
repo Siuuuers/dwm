@@ -60,28 +60,35 @@ static func _validate_receipt_partition(receipts: Dictionary, applied_effects: V
 	return ""
 
 static func validate_primitive_tree(value: Variant, path: String = "$") -> Dictionary:
+	var location: Array[String] = []
+	var problem := _primitive_error(value, location)
+	if problem.is_empty():
+		return {"ok": true, "code": &"ok"}
+	location.reverse()
+	return _fail(&"invalid_primitive", problem + path + "".join(location))
+
+static func _primitive_error(value: Variant, location: Array[String]) -> String:
 	match typeof(value):
 		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
-			return {"ok": true, "code": &"ok"}
+			return ""
 		TYPE_FLOAT:
-			if is_finite(value):
-				return {"ok": true, "code": &"ok"}
-			return _fail(&"invalid_primitive", "non-finite number at " + path)
+			if not is_finite(value): return "non-finite number at "
 		TYPE_ARRAY:
-			for index: int in range((value as Array).size()):
-				var element := validate_primitive_tree(value[index], "%s[%d]" % [path, index])
-				if not element.get("ok", false):
-					return element
-			return {"ok": true, "code": &"ok"}
+			for index: int in value.size():
+				var problem := _primitive_error(value[index], location)
+				if not problem.is_empty():
+					location.append("[%d]" % index)
+					return problem
 		TYPE_DICTIONARY:
-			for key: Variant in (value as Dictionary):
-				if typeof(key) != TYPE_STRING:
-					return _fail(&"invalid_primitive", "non-string key at " + path)
-				var child := validate_primitive_tree(value[key], path + "." + str(key))
-				if not child.get("ok", false):
-					return child
-			return {"ok": true, "code": &"ok"}
-	return _fail(&"invalid_primitive", "unsupported type at " + path)
+			for key: Variant in value:
+				if typeof(key) != TYPE_STRING: return "non-string key at "
+				var problem := _primitive_error(value[key], location)
+				if not problem.is_empty():
+					location.append("." + key)
+					return problem
+		_:
+			return "unsupported type at "
+	return ""
 
 static func prepare_candidate(snapshot: Dictionary) -> Dictionary:
 	return validate(snapshot)

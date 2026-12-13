@@ -136,3 +136,14 @@ func test_normalize_engine_text_returns_stringname_free_subtrees_by_identity() -
 	var number: Variant = schema._normalize_engine_text(2.5)
 	assert_eq(typeof(number), TYPE_FLOAT, "non-text leaves are untouched")
 	assert_eq(number, 2.5, "and keep their value")
+
+func test_invalid_primitive_reports_first_failure_at_its_original_path() -> void:
+	var schema := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+	for row: Array in [
+		[{"history": [null, {"amount": INF}], "later": Vector2.ZERO}, "non-finite number at save.history[1].amount"],
+		[[{7: true}], "non-string key at save[0]"],
+		[{&"name": 1}, "non-string key at save"],
+		[Vector2.ZERO, "unsupported type at save"],
+	]:
+		assert_eq(schema.validate_primitive_tree(row[0], "save"),
+			{"ok": false, "code": &"invalid_primitive", "message": row[1]})
