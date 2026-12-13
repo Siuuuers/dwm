@@ -1263,7 +1263,7 @@ func _on_text_started(info: Dictionary) -> void:
 	if not bool(info.get("append", false)) and not _current_copy.is_empty():
 		_scrollback.append(_current_copy)
 	_current_copy = caption_text.get_parsed_text()
-	_refresh_bilingual_caption()
+	_refresh_bilingual_caption(true)
 	_review_offset = 0
 	accept_input.set_review_caption(null)
 	_layout_stack(true)
@@ -1347,7 +1347,7 @@ func _on_reading_languages_changed() -> void:
 		var history: Dictionary = _transport_bridge.get_reading_history()
 		if history.get("ok", false): _history_overlay.present(history.value.captions)
 
-func _refresh_bilingual_caption() -> void:
+func _refresh_bilingual_caption(caller_applies_layout: bool = false) -> void:
 	var bridge: Object = _transport_bridge if is_instance_valid(_transport_bridge) else get_node_or_null("/root/DialogicBridge")
 	if bridge == null or not bridge.has_method("capture_current_bilingual_presentation"): return
 	var projected: Dictionary = bridge.capture_current_bilingual_presentation()
@@ -1356,8 +1356,9 @@ func _refresh_bilingual_caption() -> void:
 	var was_dual := _dual_enabled
 	_dual_enabled = bool(_bilingual.get("dual_enabled", false))
 	if was_dual != _dual_enabled and _review_offset > 0: _set_review_offset(0)
-	_apply_story_fonts()
-	_request_layout()
+	if not caller_applies_layout:
+		_apply_story_fonts()
+		_request_layout()
 
 func _apply_story_fonts() -> void:
 	if not is_instance_valid(secondary_caption) or _caption_theme == null: return

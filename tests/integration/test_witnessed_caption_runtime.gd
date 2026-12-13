@@ -734,7 +734,9 @@ func test_stack_keeps_newest_three_published_captions_with_one_native_current() 
 	var native: Node = caption.caption_text
 	_assert_passive_stack([])
 	for expected: Array in [["One."],["One.","Two."],["Two.","Three."]]:
+		var prior_layout: int = caption._layout_generation
 		await _next_caption()
+		assert_eq(caption._layout_generation, prior_layout + 1, "a fitting caption needs one layout")
 		_assert_passive_stack(expected)
 		assert_eq(caption.caption_text,native)
 	assert_eq(native.get_parsed_text(),"Four.")
