@@ -246,6 +246,21 @@ func test_early_click_waits_with_loading_and_dispatches_once() -> void:
 	assert_eq(save_owner.prepares, 1, "Loaded destination dispatches its original handler once")
 	assert_true(is_instance_valid(menu._confirmation))
 
+func test_early_cancel_resumes_other_title_destinations() -> void:
+	_pause_destination_loading()
+	menu._new_acc_button.pressed.emit()
+	get_node("/root/StartupLoader").set_process(true)
+	await wait_until(func(): return is_instance_valid(menu._confirmation), 10.0)
+	assert_not_null(menu._confirmation)
+	if not is_instance_valid(menu._confirmation): return
+	menu._confirmation.cancel_button.pressed.emit()
+	assert_eq(save_owner.cancels, ["prepared-lifetime"])
+	assert_eq(save_owner.commits, 0)
+	assert_true(menu._new_acc_button.has_focus())
+	var paths: Array = menu.TITLE_DESTINATIONS.gallery
+	await wait_until(func(): return get_node("/root/StartupLoader").resources_ready(paths), 10.0)
+	assert_true(get_node("/root/StartupLoader").resources_ready(paths))
+
 func test_scene_change_during_destination_loading_drops_pending_action() -> void:
 	_pause_destination_loading()
 	menu._new_acc_button.pressed.emit()
