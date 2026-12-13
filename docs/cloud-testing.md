@@ -212,6 +212,15 @@ Recheck `RenderingShaderContainer::to_bytes` and the D3D12 container layout
 before upgrading. ZIP timestamps, receipts and shaders baked on different
 platforms can still vary.
 
+The compact Windows download includes the validated files, licences and
+`validation.json`. The exporter writes the receipt fields in a fixed order
+and omits file timestamps from the 7z archive. To check repeatability, use
+the same checkout and CI event commit, tool versions and Windows file attributes
+in two fresh exports with `-CompactArchive`. Compare the SHA-256 values in
+`compact/SHA256SUMS.txt` for the inner 7z file. The GitHub artifact wrapper
+and validation ZIP can still carry timestamps. Each compact export extracts
+the archive and checks every file against the original package.
+
 The **Focused Windows release smoke** workflow has an optional `small_engine`
 input. Changes to that workflow or the template builder also exercise this path
 on pull requests. Its Linux job builds Godot 4.6.3 from pinned sources with

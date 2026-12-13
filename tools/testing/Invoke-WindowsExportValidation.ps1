@@ -146,7 +146,7 @@ try {
             throw 'Custom Windows release template checksum mismatch.'
         }
     }
-    $result.release_template = @{
+    $result.release_template = [ordered]@{
         custom = [bool]$ReleaseTemplate
         bytes = (Get-Item -LiteralPath $release).Length
         sha256 = (Get-FileHash -LiteralPath $release -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -247,9 +247,9 @@ try {
         $profilePath = Join-Path $smokeUser 'appdata/Godot/app_userdata/DWM/profile.json'
         if (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) { throw 'Exported startup did not create its isolated profile.' }
         $null = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
-        $result.smoke = @{ executable = 'DWM.exe'; windowed = $true; isolated_profile_created = $true; ok = $true }
+        $result.smoke = [ordered]@{ executable = 'DWM.exe'; windowed = $true; isolated_profile_created = $true; ok = $true }
     } catch {
-        $result.smoke = @{ ok = $false; failure = $_.Exception.Message }
+        $result.smoke = [ordered]@{ ok = $false; failure = $_.Exception.Message }
         $validationFailures.Add('Native startup: ' + $_.Exception.Message)
     }
 
@@ -396,9 +396,9 @@ func _fail_audit() -> void:
             '--main-pack', (Join-Path $package 'DWM.pck'), '--script', $probePath,
             '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses) 'pack-audit' $exportUser
         if ($auditLog -notmatch "WINDOWS_PACK_DATA_VERIFIED count=$($expected.Count)\b") { throw 'Pack audit did not report success.' }
-        $result.pack_audit = @{ ok = $true; runtime_data_files_verified = $expected.Count }
+        $result.pack_audit = [ordered]@{ ok = $true; runtime_data_files_verified = $expected.Count }
     } catch {
-        $result.pack_audit = @{ ok = $false; failure = $_.Exception.Message }
+        $result.pack_audit = [ordered]@{ ok = $false; failure = $_.Exception.Message }
         $validationFailures.Add('Pack audit: ' + $_.Exception.Message)
     }
     if ($validationFailures.Count -ne 0) { throw ($validationFailures -join '; ') }
@@ -461,7 +461,7 @@ func _fail_audit() -> void:
         $compactPath = Join-Path $compactDir.FullName $compactName
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m:lc=4:fb=273' -ms=on -mmt=2 $compactPath '*'
+            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m:lc=4:pb=0:fb=273' -ms=on -mmt=2 -mtm=off $compactPath '*'
             if ($LASTEXITCODE -ne 0) { throw "Compact compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
