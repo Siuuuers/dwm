@@ -199,6 +199,21 @@ func test_sample_bounded_matches_reference_stream_bound_7() -> void:
 		assert_eq(drawn["value"]["result"], int(expected[index]), "bounded result #%d mismatch" % index)
 
 
+func test_rejected_words_advance_the_captured_stream() -> void:
+	var vector: Dictionary = _fixture["ascii_nonce"]
+	var words: Array = vector["first_32_words"]
+	var rng := _rng()
+	rng.seed(StringName(vector["stream_id"]), String(vector["nonce"]))
+	# For this bound the first five reference words exceed the acceptance limit.
+	var draw: Dictionary = rng.sample_bounded(2147483649)
+	assert_true(draw.ok)
+	assert_eq(draw.value.result, int(words[5]))
+	var saved: Dictionary = rng.capture().value
+	assert_eq(saved.draw_count, 6)
+	assert_eq(saved.state, int(words[5]))
+	assert_eq(rng.next_u32().value.word, int(words[6]))
+
+
 func test_sample_bounded_rejects_non_positive_bounds() -> void:
 	var rng := _rng()
 	rng.seed(&"minesweeper_placement_v1", "bound-check")
