@@ -197,6 +197,35 @@ Its manifest records file hashes and the startup receipt. This validates a
 headless package startup; it does not establish physical Windows window, GPU,
 screen-reader, audible-output, or distribution-signing acceptance.
 
+For repeatable scene conversion, the Windows validator temporarily fills missing
+node IDs in the exported scenes and addons. Godot 4.6.3 otherwise assigns random
+IDs as it packs scenes. The staging tool derives positive 31-bit IDs from the
+project-relative path, parent and node name, reserves authored IDs first and
+leaves inherited property overrides alone. The validator restores the original
+scene bytes in the same cleanup step as `project.godot`. Run
+`python -m unittest discover -s tools/packaging` for the staging tests. Compare
+the PCK hashes between clean exports using the same editor, platform and shader
+settings. ZIP timestamps, validation receipts and platform shader caches can vary.
+
+The **Focused Windows release smoke** workflow has an optional `small_engine`
+input. Changes to that workflow or the template builder also exercise this path
+on pull requests. Its Linux job builds Godot 4.6.3 from pinned sources with
+LLVM-MinGW and static AccessKit, retaining Direct3D 12, Vulkan, OpenGL, advanced
+text shaping, 2D physics and the native audio extension interface. It omits
+3D, navigation and unused modules. The Windows job checks the template digest,
+substitutes only the release executable in a private copy of the official templates,
+and records both inputs in the export receipt. The packaged opening and fresh
+process save/load checks run against that executable. The default release and
+Steam validation paths continue to use the official templates.
+
+To reproduce just the experimental template on a Linux x86-64 Cloud runner with
+Python 3.12, pip, curl, tar and unzip, run
+`bash tools/packaging/build_windows_template.sh "$RUNNER_TEMP/template.exe"`
+with a fresh destination. The compiler runs four jobs. Before enabling new engine
+features, check the module list in that script. The bundled Dialogic text bubble
+style uses Node3D and is outside the game's selected layout. Revisit that style
+before using it with the smaller template.
+
 The `new_account` group also runs `tests/integration/verify_new_acc_latency.gd`
 in a separate isolated process. It exercises the real New Account button for a
 fresh account, then Logout and confirmed account replacement, and verifies that
