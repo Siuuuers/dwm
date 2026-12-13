@@ -331,6 +331,12 @@ smallest of the 64 ADVANCE times for p95. Divide CPU ticks by `getconf CLK_TCK`
 to get seconds across threads. Compare ACTIVE draws and the two IDLE samples
 separately.
 
+FIRST_DRAW records the fraction of the caption visible at the first pre-draw
+callback after Enter. A hidden label counts as zero. For the instant setting
+check that all 32 samples show 1.0 and that the ordered text hashes match.
+Normal reveal can legitimately begin at zero. This measures label state
+before drawing and does not sample pixels.
+
 TIMING offsets are microseconds from the start of synthetic Enter dispatch.
 They record the end of dispatch, the last pre-draw and post-draw callbacks
 before observation, and when the probe sees a drawn, acknowledged new line

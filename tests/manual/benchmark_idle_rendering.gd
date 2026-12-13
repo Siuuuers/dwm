@@ -3,6 +3,8 @@ extends SceneTree
 var _draws := 0
 var _pre_draw_us := 0
 var _post_draw_us := 0
+var _pending_caption: RichTextLabel
+var _first_draw_ratio := -1.0
 
 func _initialize() -> void:
 	var data := OS.get_environment("XDG_DATA_HOME").simplify_path()
@@ -27,7 +29,12 @@ func _run() -> void:
 	if not profile.set_preference(&"preferences.reading.reveal_speed", speed).ok:
 		quit(1)
 		return
-	RenderingServer.frame_pre_draw.connect(func(): _pre_draw_us = Time.get_ticks_usec())
+	RenderingServer.frame_pre_draw.connect(func():
+		_pre_draw_us = Time.get_ticks_usec()
+		if is_instance_valid(_pending_caption):
+			_first_draw_ratio = _pending_caption.visible_ratio if _pending_caption.is_visible_in_tree() else 0.0
+			_pending_caption = null
+	)
 	RenderingServer.frame_post_draw.connect(func():
 		_post_draw_us = Time.get_ticks_usec()
 		_draws += 1
@@ -60,6 +67,8 @@ func _run() -> void:
 		await create_timer(0.2).timeout
 		var prior: String = bridge._runtime_adapter.current_line_id()
 		var before := _draws
+		_pending_caption = caption.caption_text
+		_first_draw_ratio = -1.0
 		var started := Time.get_ticks_usec()
 		for pressed: bool in [true, false]:
 			var key := InputEventKey.new()
@@ -83,6 +92,7 @@ func _run() -> void:
 			return
 		var shown: String = caption.caption_text.get_parsed_text()
 		letters += shown.length()
+		print("FIRST_DRAW ", _first_draw_ratio)
 		print("TIMING dispatch_us ", dispatched, " pre_draw_us ", pre_draw, " post_draw_us ", post_draw,
 			" observed_us ", ack, " draws ", draws)
 		print("ADVANCE ", bridge._runtime_adapter.current_line_id(), " ", ack)

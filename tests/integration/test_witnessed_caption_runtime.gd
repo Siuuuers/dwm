@@ -438,6 +438,49 @@ func test_deferred_first_mount_reapplies_bound_bridge_preferences_before_first_t
 	assert_eq(_ended,0)
 	assert_false(runtime.Save.autosave_enabled)
 
+func test_instant_reveal_is_ready_after_publication_without_an_extra_process_tick() -> void:
+	if not _mount(): return
+	runtime.start(_timeline("Warm up."))
+	await _settle()
+	runtime.Text.skip_text_reveal()
+	var label: DialogicNode_DialogText = caption.caption_text
+	var stream: Array[String] = []
+	label.continued_revealing_text.connect(func(character: String): stream.append(character))
+	label.active_speed = 0.0
+	var first_frame: Array[String] = []
+	var observe := func(): first_frame.append("".join(stream))
+	var publish := func():
+		label.reveal_text("[b]Hi[/b] 世界")
+		assert_true(label.revealing)
+		assert_true(stream.is_empty())
+		observe.call_deferred()
+	publish.call_deferred()
+	await _settle()
+	assert_eq(first_frame, ["Hi 世界"])
+	assert_false(label.revealing)
+	assert_eq("".join(stream), "Hi 世界")
+	assert_eq(label.visible_ratio, 1.0)
+
+func test_deferred_instant_reveal_respects_replacement_and_pause() -> void:
+	if not _mount(): return
+	runtime.start(_timeline("Warm up."))
+	await _settle()
+	runtime.Text.skip_text_reveal()
+	var label: DialogicNode_DialogText = caption.caption_text
+	var stream: Array[String] = []
+	label.continued_revealing_text.connect(func(character: String): stream.append(character))
+	label.active_speed = 0.0
+	label.reveal_text("Old")
+	label.reveal_text("New")
+	runtime.paused = true
+	await _settle()
+	assert_true(stream.is_empty())
+	assert_true(label.revealing)
+	runtime.paused = false
+	await _settle()
+	assert_eq("".join(stream), "New")
+	assert_false(label.revealing)
+
 func test_instant_reveal_emits_each_parsed_character_once() -> void:
 	if not _mount(): return
 	runtime.start(_timeline("Warm up."))
