@@ -12,21 +12,29 @@ const UNFLAG := ["unflag"]
 const CHORD := ["chord"]
 
 static func desktop(snapshot: Dictionary, difficulty: String, entry_eligible: bool = false) -> Dictionary:
+	return _desktop(snapshot, difficulty, entry_eligible, false)
+
+
+static func register_fields(snapshot: Dictionary, difficulty: String) -> Dictionary:
+	return _desktop(snapshot, difficulty, false, true)
+
+
+static func _desktop(snapshot: Dictionary, difficulty: String, entry_eligible: bool, register_only: bool) -> Dictionary:
 	if not STATE.new().check_snapshot(snapshot).ok: return _fail()
 	var phase: String = snapshot.phase
 	if phase == "NONE":
 		var catalog := CATALOG.lookup("desktop_app", difficulty)
 		if not catalog.ok: return _fail()
 		var dimensions: Dictionary = catalog.value
-		return _shell(dimensions.width, dimensions.height, snapshot.revision, [], entry_eligible)
+		return _shell(dimensions.width, dimensions.height, snapshot.revision, [], entry_eligible, register_only)
 	if phase == "UNPAID_UNSTARTED":
 		var candidate: Dictionary = snapshot.candidate
-		return _shell(candidate.width, candidate.height, snapshot.revision, candidate.flagged_indices, entry_eligible)
+		return _shell(candidate.width, candidate.height, snapshot.revision, candidate.flagged_indices, entry_eligible, register_only)
 	if phase == "PAID_UNSTARTED":
 		var candidate: Dictionary = snapshot.candidate
-		return _shell(candidate.spec.width, candidate.spec.height, snapshot.revision, candidate.flagged_indices, true)
+		return _shell(candidate.spec.width, candidate.spec.height, snapshot.revision, candidate.flagged_indices, true, register_only)
 	if phase in ["PREPARING", "PREPARED_UNSTARTED"]:
-		return _candidate(snapshot)
+		return _candidate(snapshot, register_only)
 	var wrapper: Dictionary = snapshot.board
 	if not snapshot.has("round_paid"):
 		if not (_keys(wrapper, ["board", "paid_start_receipt"]) or _keys(wrapper, ["board", "paid_start_receipt", "spec"])) or not wrapper.board is Dictionary or not wrapper.paid_start_receipt is Dictionary:
@@ -37,6 +45,9 @@ static func desktop(snapshot: Dictionary, difficulty: String, entry_eligible: bo
 		if not SCHEMA.check_board(wrapper.board).ok: return _fail()
 	var board: Dictionary = wrapper.board
 	if phase == "SETTLING" and (not board.terminal or snapshot.settlement.is_empty()): return _fail()
+	var mine_estimate: int = int(board.mine_count) - board.flagged_indices.size()
+	var custody: bool = phase != "ACTIVE_VISIBLE" or board.terminal
+	if register_only: return _ok({"mine_estimate": mine_estimate, "custody": custody})
 	var cells: Array[Dictionary] = []
 	var terminal: bool = board.terminal
 	var inspectable: bool = phase == "ACTIVE_VISIBLE" and not terminal
@@ -72,10 +83,10 @@ static func desktop(snapshot: Dictionary, difficulty: String, entry_eligible: bo
 		cells.append({"index": index, "face": face, "mark": mark, "number": number,
 			"bracketed": false, "inspectable": inspectable, "pressable": not actions.is_empty(), "actions": actions})
 	return _ok({"width": int(board.width), "height": int(board.height), "revision": snapshot.revision,
-		"mine_estimate": int(board.mine_count) - board.flagged_indices.size(), "terminal": board.terminal,
-		"custody": phase != "ACTIVE_VISIBLE" or board.terminal, "cells": cells})
+		"mine_estimate": mine_estimate, "terminal": board.terminal,
+		"custody": custody, "cells": cells})
 
-static func _candidate(snapshot: Dictionary) -> Dictionary:
+static func _candidate(snapshot: Dictionary, register_only: bool) -> Dictionary:
 	var candidate: Dictionary = snapshot.candidate
 	var prepared: bool = snapshot.phase == "PREPARED_UNSTARTED"
 	var keys: Array = ["spec", "layout", "forced_cell", "proof_sha256"] if prepared else ["spec", "frontier"]
@@ -87,7 +98,7 @@ static func _candidate(snapshot: Dictionary) -> Dictionary:
 	if spec.board_kind != "desktop": return _fail()
 	if not prepared:
 		if not candidate.frontier is Dictionary: return _fail()
-		return _shell(spec.width, spec.height, snapshot.revision, [], false, true)
+		return _shell(spec.width, spec.height, snapshot.revision, [], false, register_only, true)
 	if not candidate.layout is Dictionary: return _fail()
 	var validated_layout := SCHEMA.validate_layout(candidate.layout, spec)
 	if not validated_layout.get("ok", false): return _fail()
@@ -95,7 +106,7 @@ static func _candidate(snapshot: Dictionary) -> Dictionary:
 	if typeof(candidate.forced_cell) != TYPE_INT or candidate.forced_cell < 0 or candidate.forced_cell >= spec.width * spec.height: return _fail()
 	if layout.mine_indices.has(candidate.forced_cell): return _fail()
 	if candidate.proof_sha256 != null and typeof(candidate.proof_sha256) != TYPE_STRING: return _fail()
-	var result := _shell(spec.width, spec.height, snapshot.revision, [], true, false, candidate.forced_cell)
+	var result := _shell(spec.width, spec.height, snapshot.revision, [], true, register_only, false, candidate.forced_cell)
 	result.value.mine_estimate = int(layout.mine_count)
 	return result
 
@@ -130,8 +141,9 @@ static func _fail() -> Dictionary:
 	return {"ok": false, "code": &"invalid_minesweeper_presentation_source"}
 
 
-static func _shell(width: int, height: int, revision: int, flags: Array, reveal_eligible: bool,
+static func _shell(width: int, height: int, revision: int, flags: Array, reveal_eligible: bool, register_only: bool,
 		custody: bool = false, forced_cell: int = -1) -> Dictionary:
+	if register_only: return _ok({"mine_estimate": null, "custody": custody})
 	var cells: Array[Dictionary] = []
 	for index in width * height:
 		var bracketed := index == forced_cell
