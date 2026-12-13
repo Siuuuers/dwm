@@ -23,3 +23,12 @@ func test_cached_picture_retains_size_checks_and_replacement_ownership() -> void
 	assert_true(ART.reload_placements())
 	assert_true(ART._gallery_textures.is_empty())
 	assert_same(ART.get_texture("picture1"), original)
+
+func test_rejected_size_and_failed_reload_do_not_retain_a_picture() -> void:
+	assert_true(ART.reload_placements())
+	assert_null(ART.get_texture("picture1", Vector2i.ONE))
+	assert_true(ART._gallery_textures.is_empty())
+	assert_not_null(ART.get_texture("picture1"))
+	assert_false(ART.reload_placements("res://missing-placements.json"))
+	assert_null(ART.get_texture("picture1"))
+	assert_true(ART._gallery_textures.is_empty())

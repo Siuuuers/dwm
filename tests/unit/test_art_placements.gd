@@ -68,3 +68,14 @@ func test_preview_overrides_do_not_write_catalog_and_reload_discards_them() -> v
 func test_intro_art_presets_remain_available_by_id() -> void:
 	for id: String in ["opening.day1", "tutorial.desktop_day1"]:
 		assert_false(ART.get_scene_art(id).background.is_empty())
+
+func test_shared_path_uses_first_sized_record_until_replaced_or_reloaded() -> void:
+	ART.set_overlay_info("test", "first", PORTRAIT, Vector2i(320, 448), "preview")
+	ART.set_overlay_info("test", "second", PORTRAIT, Vector2i(20, 30), "preview")
+	assert_eq(ART.get_expected_size(PORTRAIT), Vector2i(320, 448))
+	ART.set_overlay_info("test", "first", "res://icon.svg", Vector2i(128, 128), "preview")
+	assert_eq(ART.get_expected_size(PORTRAIT), Vector2i(20, 30))
+	assert_eq(ART.get_expected_size("res://icon.svg"), Vector2i(128, 128))
+	assert_true(ART.reload_placements())
+	assert_eq(ART.get_expected_size(PORTRAIT), Vector2i.ZERO)
+	assert_false(ART.get_expected_art_paths().has("test.first"))
