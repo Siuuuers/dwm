@@ -99,7 +99,18 @@ func reveal_text(_text: String, keep_previous:=false) -> void:
 
 	revealing = true
 	speed_counter = 0
+	if active_speed == 0.0:
+		_reveal_instant.call_deferred(_reveal_generation)
 	started_revealing_text.emit()
+
+
+func _reveal_instant(generation: int) -> void:
+	if not is_inside_tree() or not is_processing() or not can_process() or not is_visible_in_tree():
+		return
+	if Engine.time_scale == 0.0:
+		return
+	while generation == _reveal_generation and revealing and active_speed == 0.0 and not DialogicUtil.autoload().paused:
+		continue_reveal()
 
 
 func set_speed(delay_per_character:float) -> void:

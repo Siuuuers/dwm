@@ -309,6 +309,41 @@ References: [Godot 4.6 command line](https://docs.godotengine.org/en/4.6/tutoria
 and [GitHub Actions](https://docs.github.com/en/actions).
 
 
+## Rendered caption latency
+
+Use Godot 4.6.3 on an unobstructed Linux display. Import two disposable
+checkouts and use the same version of `tests/manual/benchmark_idle_rendering.gd`
+in both. From each project root, run the following in Bash. For each speed,
+alternate baseline, candidate, candidate, baseline. Keep the display, renderer
+and thread count fixed. For Vulkan llvmpipe use `LP_NUM_THREADS=4`.
+
+```bash
+mkdir -p .godot/phase2r_tests
+unset DWM_TEST_ROOT
+export XDG_DATA_HOME="$(mktemp -d "$PWD/.godot/phase2r_tests/render-XXXXXX")"
+DWM_REVEAL_SPEED=normal godot --audio-driver Dummy --windowed -s tests/manual/benchmark_idle_rendering.gd
+```
+
+Repeat with `DWM_REVEAL_SPEED=instant` and a fresh data directory each time.
+Check all 32 ordered ADVANCE IDs and REVEALED text hashes across runs before
+comparing results. For each speed and revision, report the median and 61st
+smallest of the 64 ADVANCE times for p95. Divide CPU ticks by `getconf CLK_TCK`
+to get seconds across threads. Compare ACTIVE draws and the two IDLE samples
+separately.
+
+FIRST_DRAW records the fraction of the caption visible at the first pre-draw
+callback after Enter. A hidden label counts as zero. For the instant setting
+check that all 32 samples show 1.0 and that the ordered text hashes match.
+Normal reveal can legitimately begin at zero. This measures label state
+before drawing and does not sample pixels.
+
+TIMING offsets are microseconds from the start of synthetic Enter dispatch.
+They record the end of dispatch, the last pre-draw and post-draw callbacks
+before observation, and when the probe sees a drawn, acknowledged new line
+outside a transition. The draw count covers that interval. ADVANCE includes
+the wait for the probe to resume after drawing. These callbacks cannot
+measure physical input or when a monitor presents a frame.
+
 ## Warm proof, restoration and reading evidence
 
 The isolated checkpoint diagnostic group also runs five complete-commit integration cases.
