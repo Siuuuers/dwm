@@ -36,6 +36,18 @@ func test_forced_text_events_keep_independent_caption_state() -> void:
 	assert_eq(first._translation_id, "line.first")
 	assert_eq(second._translation_id, "line.second")
 
+func test_plain_and_speaker_dialogue_preserve_text() -> void:
+	var event := DialogicTextEvent.new()
+	for pair: Array in [["First line", "First line"], ["A\\\ncontinued", "A\ncontinued"],
+			["<Empty Text Event>", ""], ["A\\: B", "A: B"], ["日本語", "日本語"]]:
+		event.from_text(pair[0])
+		assert_eq(event.text, pair[1])
+		assert_null(event.character)
+	event.from_text('"Test Speaker": Hello')
+	assert_eq(event.character.display_name, "Test Speaker")
+	assert_eq(event.text, "Hello")
+
+
 class CountingDialogText extends RichTextLabel:
 	static var created := 0
 

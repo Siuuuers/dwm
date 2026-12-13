@@ -371,27 +371,31 @@ func from_text(string:String) -> void:
 	# This is only of relevance if the default has been overriden (usually not)
 	character = DialogicResourceUtil.get_character_resource(character_identifier)
 
-	var result := regex.search(string.trim_prefix('\\'))
+	var prose := string.trim_prefix('\\')
+	# A speaker or portrait requires a colon. Let the parser handle leading
+	# whitespace as well, including Unicode whitespace in imported timelines.
+	var first := prose.unicode_at(0) if not prose.is_empty() else 0
+	if first < 33 or first > 126 or prose.contains(":"):
+		var result := regex.search(prose)
+		if not result:
+			return
+		if result.get_string('portrait'):
+			portrait = result.get_string('portrait').strip_edges().trim_prefix('(').trim_suffix(')')
 
-	if result.get_string('portrait'):
-		portrait = result.get_string('portrait').strip_edges().trim_prefix('(').trim_suffix(')')
+		if not result.get_string('name').is_empty():
+			var name := result.get_string('name').strip_edges()
 
-	if result and not result.get_string('name').is_empty():
-		var name := result.get_string('name').strip_edges()
+			if name == '_':
+				character = null
+			elif "{" in name:
+				## If it's an expression, we load the character in _execute.
+				character_identifier = name
+				character = null
+			else:
+				get_or_create_character(name)
+		prose = result.get_string('text')
 
-		if name == '_':
-			character = null
-		elif "{" in name:
-			## If it's an expression, we load the character in _execute.
-			character_identifier = name
-			character = null
-		else:
-			get_or_create_character(name)
-
-	if not result:
-		return
-
-	text = result.get_string('text').replace("\\\n", "\n").replace('\\:', ':').strip_edges().trim_prefix('\\')
+	text = prose.replace("\\\n", "\n").replace('\\:', ':').strip_edges().trim_prefix('\\')
 	if text == '<Empty Text Event>':
 		text = ""
 
