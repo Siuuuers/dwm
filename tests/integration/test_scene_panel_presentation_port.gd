@@ -74,3 +74,46 @@ func test_panel_uses_real_trusted_port_and_reopens_without_repeating_reveal() ->
 	assert_eq(panel.public_view, before)
 	assert_eq(_fixture.authority.checkpoints.size(), checkpoints)
 	panel.free()
+
+func test_pulls_validate_authoritative_adjacency_and_detach_public_cells() -> void:
+	assert_true(_port.dispatch_scene_panel_action(_command, "reveal", 323, 0).ok)
+	var first: Dictionary = _port.pull_scene_panel(_command)
+	assert_true(first.ok)
+	var cells: Array = first.value.board.cells
+	var expected: Dictionary = cells[0].duplicate(true)
+	cells[0].mark = "incorrect_flag"
+	cells[0].actions.append("invalid")
+	var second: Dictionary = _port.pull_scene_panel(_command)
+	assert_true(second.ok)
+	assert_eq(second.value.board.cells[0], expected)
+	var invalid: Dictionary = _fixture.owner._record.duplicate(true)
+	invalid.board.adjacency_counts[0] = 9
+	_fixture.owner._record = invalid
+	var rejected: Dictionary = _port.pull_scene_panel(_command)
+	assert_false(rejected.ok)
+	assert_eq(rejected.code, &"scene_challenge_record_invalid")
+
+func test_selected_cell_dispatch_returns_complete_boards_and_refuses_unavailable_actions() -> void:
+	var first: Dictionary = _port.dispatch_scene_panel_action(_command, "reveal", 36, 0)
+	assert_true(first.ok)
+	if not first.ok: return
+	var board: Dictionary = first.value.board
+	assert_eq(board.cells.size(), 324)
+	assert_eq(board.cells[36].actions, ["chord"])
+	var duplicate: Dictionary = _port.dispatch_scene_panel_action(_command, "reveal", 36, 0)
+	assert_true(duplicate.ok)
+	assert_eq(duplicate.value.board, board)
+	var checkpoints: int = _fixture.authority.checkpoints.size()
+	for index: int in [-1, 324, 36]:
+		var refused: Dictionary = _port.dispatch_scene_panel_action(_command, "flag", index, board.revision)
+		assert_false(refused.ok)
+		assert_eq(refused.code, &"dating_challenge_action_unavailable")
+	assert_eq(_fixture.authority.checkpoints.size(), checkpoints)
+	var flagged: Dictionary = _port.dispatch_scene_panel_action(_command, "flag", 0, board.revision)
+	assert_true(flagged.ok)
+	if not flagged.ok: return
+	assert_eq(flagged.value.board.cells[0].actions, ["unflag"])
+	assert_eq(board.cells[0].actions, ["reveal", "flag"])
+	var unflagged: Dictionary = _port.dispatch_scene_panel_action(_command, "unflag", 0, flagged.value.revision)
+	assert_true(unflagged.ok)
+	if unflagged.ok: assert_eq(unflagged.value.board.cells[0].actions, ["reveal", "flag"])

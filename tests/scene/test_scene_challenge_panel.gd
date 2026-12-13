@@ -14,11 +14,12 @@ class InjectedPort extends RefCounted:
 	var refuse_pull := false
 	var refuse_action := false
 	var malformed := false
+	var malformed_host := "canonical_solo"
 	func pull_scene_panel(command: Dictionary) -> Dictionary:
 		pulls += 1
 		if command != fixture.command: return {"ok": false, "code": &"TEST.command_mismatch"}
 		if refuse_pull: return {"ok": false, "code": &"TEST.pull_refused"}
-		if malformed: return {"ok": true, "value": {"host": "canonical_solo", "board": {}, "actions": []}}
+		if malformed: return {"ok": true, "value": {"host": malformed_host, "board": {}, "actions": []}}
 		return fixture.owner.pull_scene_panel(fixture.token)
 	func dispatch_scene_panel_action(command: Dictionary, action: String, index: int, revision: int) -> Dictionary:
 		calls.append({"command": command.duplicate(true), "action": action, "index": index, "revision": revision})
@@ -168,6 +169,23 @@ func test_refused_pull_retains_display_but_removes_input_until_successful_refres
 	assert_true(_panel.refresh())
 	assert_true(_fixture.record().is_empty())
 
+func test_invalid_boards_preserve_current_grid_and_host_controls() -> void:
+	var grid: Control = _panel.worksheet.grid
+	var accepted: Dictionary = grid.projection
+	var view: Dictionary = _panel.public_view
+	var theme_before: Theme = _panel.home_button.theme
+	_port.malformed = true
+	for host: String in ["canonical_solo", "canonical_pair"]:
+		_port.malformed_host = host
+		assert_false(_panel.refresh())
+		assert_same(grid.projection, accepted)
+		assert_same(_panel.public_view, view)
+		assert_same(_panel.home_button.theme, theme_before)
+		assert_same(_panel.dock.buttons.flag.get_parent(), _panel.toolbar)
+		assert_eq(_panel._host, "canonical_solo")
+	_port.malformed = false
+	assert_true(_panel.refresh())
+
 func test_malformed_pull_and_refused_action_fail_closed_without_starting() -> void:
 	_port.malformed = true
 	assert_false(_panel.refresh())
@@ -252,3 +270,21 @@ func test_unchanged_presentation_keeps_controls_and_rechecks_owner() -> void:
 	assert_ne(_panel.worksheet.theme, theme)
 	assert_false(_panel.home_button.disabled)
 	assert_true(_port.calls.is_empty())
+
+func test_record_validation_rechecks_command_and_mutable_children() -> void:
+	_panel.worksheet.cell_action_requested.emit(&"reveal", 323, 0)
+	var owner: RefCounted = _fixture.owner
+	var record: Dictionary = owner._record
+	assert_true(record.is_read_only())
+	assert_true(owner._valid_record(record, _fixture.command))
+	var other_command: Dictionary = _fixture.command.duplicate(true)
+	other_command.command_sha256 = "0".repeat(64)
+	assert_false(owner._valid_record(record, other_command))
+	var shallow: Dictionary = record.duplicate(true)
+	var indices: Array = shallow.board.mine_indices
+	shallow.board.make_read_only()
+	shallow.make_read_only()
+	assert_true(owner._valid_record(shallow, _fixture.command))
+	indices.append(-1)
+	assert_false(owner._valid_record(shallow, _fixture.command))
+	assert_true(owner._valid_record(record, _fixture.command))

@@ -15,6 +15,7 @@ var _issuer: Object
 var _game_state: Object
 var _generation: Object
 var _record: Dictionary = {}
+var _validated_frozen_record: Dictionary = {}
 var _admitted_command: Dictionary = {}
 var _attempt_gate: Object
 var _first_cell_index := -1
@@ -142,8 +143,8 @@ func _store_scene_record() -> Dictionary:
 	_game_state.route_context["dating_active_attempt_ref"] = reference
 	return _game_state.store_dating_challenge_state(_record)
 
-func _board_action(action: String, index: int, projected: Dictionary) -> Dictionary:
-	if index < 0 or index >= projected.cells.size() or action not in projected.cells[index].actions:
+func _board_action(action: String, index: int, allowed_actions: Array) -> Dictionary:
+	if action not in allowed_actions:
 		return _fail(&"dating_challenge_action_unavailable")
 	var reduced: Dictionary
 	if _record.board == null:
@@ -217,28 +218,39 @@ func _make_spec(host: String, scene_dimensions: Dictionary = {}) -> Dictionary:
 	var valid := SCHEMA.check_spec(spec)
 	return _ok(spec) if valid.ok else valid
 
-func _project_board() -> Variant:
+func _shell_actions(index: int, flagged: bool, forced: int) -> Array:
+	if _record.phase not in ["ready", "active"] or (forced >= 0 and index != forced): return []
+	if flagged: return ["unflag"]
+	return ["reveal"] if index == forced else ["reveal", "flag"]
+
+func _project_shell() -> Dictionary:
+	var shell: Dictionary = _record.envelope.shell
+	var forced: int = int(_record.envelope.forced_cell)
+	var cells: Array = []
+	for index in int(_record.spec.width) * int(_record.spec.height):
+		var flagged: bool = shell.flagged_indices.has(index)
+		var actions := _shell_actions(index, flagged, forced)
+		cells.append({"index": index, "face": "covered", "mark": "flag" if flagged else "none", "number": 0,
+			"bracketed": index == forced, "inspectable": not actions.is_empty(), "pressable": not actions.is_empty(), "actions": actions})
+	var estimate: Variant = null
+	if _record.envelope.prepared_layout != null:
+		estimate = int(_record.envelope.prepared_layout.mine_count)
+	return {"width": _record.spec.width, "height": _record.spec.height, "revision": _revision(),
+		"mine_estimate": estimate, "terminal": false, "custody": _record.phase not in ["ready", "active"], "cells": cells}
+
+func _board_actions(terminal: bool, revealed: bool, flagged: bool, number: int) -> Array:
+	if terminal: return []
+	if revealed: return ["chord"] if number > 0 else []
+	return ["unflag"] if flagged else ["reveal", "flag"]
+
+func _cell_actions(index: int) -> Array:
+	if index < 0 or index >= int(_record.spec.width) * int(_record.spec.height): return []
 	if _record.board == null:
-		var shell: Dictionary = _record.envelope.shell
-		var forced: int = int(_record.envelope.forced_cell)
-		var cells: Array = []
-		for index in int(_record.spec.width) * int(_record.spec.height):
-			var legal: bool = _record.phase in ["ready", "active"] and (forced < 0 or index == forced)
-			var flagged: bool = shell.flagged_indices.has(index)
-			var actions: Array = []
-			if legal:
-				if flagged: actions = ["unflag"]
-				elif index == forced: actions = ["reveal"]
-				else: actions = ["reveal", "flag"]
-			cells.append({"index": index, "face": "covered", "mark": "flag" if flagged else "none", "number": 0,
-				"bracketed": index == forced, "inspectable": legal, "pressable": not actions.is_empty(), "actions": actions})
-		var estimate: Variant = null
-		if _record.envelope.prepared_layout != null:
-			estimate = int(_record.envelope.prepared_layout.mine_count)
-		return {"width": _record.spec.width, "height": _record.spec.height, "revision": _revision(),
-			"mine_estimate": estimate, "terminal": false, "custody": _record.phase not in ["ready", "active"], "cells": cells}
+		return _shell_actions(index, _record.envelope.shell.flagged_indices.has(index), int(_record.envelope.forced_cell))
 	var board: Dictionary = _record.board
-	if not SCHEMA.check_board(board).ok: return null
+	return _board_actions(board.terminal, board.revealed_indices.has(index), board.flagged_indices.has(index), int(board.adjacency_counts[index]))
+
+func _project_validated_board(board: Dictionary) -> Dictionary:
 	var cells: Array = []
 	var revealed_cells := {}
 	for cell_index: Variant in board.revealed_indices:
@@ -252,7 +264,7 @@ func _project_board() -> Variant:
 		var flagged := flags.has(index)
 		var number := int(clues[index]) if revealed else 0
 		var mark := "flag" if flagged else "none"
-		var actions: Array = []
+		var actions := _board_actions(terminal, revealed, flagged, number)
 		if terminal:
 			if mines.has(index):
 				revealed = not flagged
@@ -260,12 +272,6 @@ func _project_board() -> Variant:
 				mark = "exploded" if index == board.exploded_index else ("correct_flag" if flagged else "mine")
 			elif flagged:
 				mark = "incorrect_flag"
-		elif revealed:
-			if number > 0: actions = ["chord"]
-		elif flagged:
-			actions = ["unflag"]
-		else:
-			actions = ["reveal", "flag"]
 		cells.append({"index": index, "face": "revealed" if revealed else "covered", "mark": mark,
 			"number": number, "bracketed": false, "inspectable": not terminal,
 			"pressable": not actions.is_empty(), "actions": actions})
@@ -277,9 +283,24 @@ func _revision() -> int:
 	return int(_record.board.revision) if _record.get("board") is Dictionary else _record.envelope.shell.actions.size()
 
 func _valid_record(value: Dictionary, command: Dictionary) -> bool:
-	return value.get("schema_version") == 4 and ATTEMPTS.validate_record(value) and (command.is_empty() or (
-		value.context == command.get("context") and value.completion_transaction_id == command.get("completion_transaction_id")
-		and value.command_sha256 == command.get("command_sha256")))
+	if value.get("schema_version") != 4: return false
+	if not is_same(value, _validated_frozen_record):
+		if not ATTEMPTS.validate_record(value): return false
+		if _containers_are_read_only(value): _validated_frozen_record = value
+	return command.is_empty() or (value.context == command.get("context")
+		and value.completion_transaction_id == command.get("completion_transaction_id")
+		and value.command_sha256 == command.get("command_sha256"))
+
+func _containers_are_read_only(value: Variant) -> bool:
+	if value is Dictionary:
+		if not value.is_read_only(): return false
+		for key: String in value:
+			if not _containers_are_read_only(value[key]): return false
+	elif value is Array:
+		if not value.is_read_only(): return false
+		for child: Variant in value:
+			if not _containers_are_read_only(child): return false
+	return true
 
 func _token(completion_id: String, command_hash: String) -> String:
 	var hashed: Dictionary=CANONICAL.canonical_sha256(completion_id+"|"+command_hash)
@@ -384,6 +405,14 @@ func _begin_scene(command: Dictionary) -> Dictionary:
 		"command": _admitted_command})
 
 func _pull_scene(token: String) -> Dictionary:
+	return _include_public_board(_read_scene(token))
+
+func _include_public_board(view: Dictionary) -> Dictionary:
+	if view.ok and view.value.phase not in ["closed", "never_started"]:
+		view.value.board = _project_shell() if _record.board == null else _project_validated_board(_record.board)
+	return view
+
+func _read_scene(token: String) -> Dictionary:
 	if not _scene_command(): return _fail(&"scene_challenge_unadmitted")
 	if _scene_fatal: return _fail(&"scene_challenge_fatal_custody")
 	if token != _token(_admitted_command.completion_transaction_id, _admitted_command.command_sha256): return _fail(&"scene_challenge_unavailable")
@@ -405,7 +434,7 @@ func _pull_scene(token: String) -> Dictionary:
 	if _record.phase == "terminal":
 		detail = {"outcome": str(_record.board.outcome), "perfect_reasons": RULES.perfect_reasons(_record.board)}
 	return _ok({"phase": "checkpoint_retry" if not _pending_checkpoint.is_empty() else _record.phase,
-		"state": _record.state, "actions": actions, "board": _project_board(), "revision": _revision(), "result": detail})
+		"state": _record.state, "actions": actions, "board": null, "revision": _revision(), "result": detail})
 
 
 func _scene_board_profile() -> Dictionary:
@@ -436,14 +465,14 @@ func _scene_unstarted_board(selected: Dictionary) -> Dictionary:
 
 func _dispatch_scene(token: String, action: String, index: int, revision: int, from_panel: bool = false) -> Dictionary:
 	if not _scene_input_open(): return _fail(&"scene_challenge_command_refused")
-	var view := _pull_scene(token)
+	var view := _read_scene(token)
 	if not view.ok: return view
 	if from_panel and action == "reveal" and revision == 0 and _pending_checkpoint.is_empty():
 		if _record.get("phase") == "preparing" and index == int(_record.envelope.forced_cell):
 			view.value.host = str(_record.spec.difficulty_id)
-			return view
+			return _include_public_board(view)
 		if index == _scene_first_reveal_cell and _record.get("board") is Dictionary:
-			return view
+			return _include_public_board(view)
 	if from_panel and view.value.phase == "never_started":
 		var profile := _scene_board_profile()
 		if not profile.ok: return profile
@@ -452,15 +481,16 @@ func _dispatch_scene(token: String, action: String, index: int, revision: int, f
 		action = "first_reveal"
 	elif action not in view.value.actions or revision != int(view.value.get("revision", 0)):
 		return _fail(&"scene_challenge_command_refused")
+	var allowed_actions := _cell_actions(index) if action in ["reveal", "flag", "unflag", "chord"] else []
 	var lease: Dictionary = _attempt_gate.acquire(&"causal_transaction")
 	if not lease.ok: return lease
 	_scene_lease = str(lease.value.token)
-	var result := _scene_action(action, index, view.value)
+	var result := _scene_action(action, index, allowed_actions)
 	_scene_lease = ""
 	var released: Dictionary = _attempt_gate.release(&"causal_transaction", str(lease.value.token))
 	return result if released.ok else released
 
-func _scene_action(action: String, index: int, view: Dictionary) -> Dictionary:
+func _scene_action(action: String, index: int, allowed_actions: Array) -> Dictionary:
 	if action == "retry": return _scene_checkpoint()
 	var prior := _record
 	if not prior.is_empty():
@@ -473,10 +503,10 @@ func _scene_action(action: String, index: int, view: Dictionary) -> Dictionary:
 	elif action == "first_reveal":
 		changed = _scene_start(index)
 		if changed.get("ok", false) and _record.phase == "ready":
-			changed = _board_action("reveal", index, _project_board())
+			changed = _board_action("reveal", index, _cell_actions(index))
 	elif action == "prepare": changed = _scene_prepare()
 	else:
-		changed = _board_action(action, index, view.board)
+		changed = _board_action(action, index, allowed_actions)
 	if changed.ok and _record.board != null:
 		_record.phase = "terminal" if _record.board.terminal else "active"
 		_record.state = ("lost" if str(_record.board.outcome) == "exploded" else "won") if _record.board.terminal else "in_progress"
@@ -528,7 +558,7 @@ func _scene_prepare() -> Dictionary:
 		_record.envelope.preparation = null
 		_record.phase = "ready"
 		if accepted_reveal >= 0:
-			var revealed: Dictionary = _board_action("reveal", accepted_reveal, _project_board())
+			var revealed: Dictionary = _board_action("reveal", accepted_reveal, _cell_actions(accepted_reveal))
 			if not revealed.ok: return revealed
 	else: return _fail(&"scene_preparation_result_invalid")
 	return _ok({})
