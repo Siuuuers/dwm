@@ -241,6 +241,14 @@ try {
     foreach ($music in @('audio/bgm/menu_theme.nsf', 'audio/bgm/story_theme.nsf')) {
         $expected["res://$music"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $music) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
+    # The prebuilt pixel fonts ship verbatim. Imported WOFF2 files use Godot remaps.
+    $fontRoot = 'assets/ui/gallery/fonts'
+    $fontSources = Get-Content -LiteralPath (Join-Path $repositoryRoot "$fontRoot/sources.json") -Raw | ConvertFrom-Json
+    foreach ($font in $fontSources.selected_files) {
+        if ($font.file -like '*.res') {
+            $expected["res://$fontRoot/$($font.file)"] = $font.sha256
+        }
+    }
     $expected | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
@@ -257,6 +265,11 @@ func _audit() -> void:
     for path: String in expected:
         if FileAccess.get_sha256(path) != expected[path]:
             push_error("Pack data missing or changed: " + path)
+            await _fail_audit()
+            return
+    for config in ["res://export_presets.cfg", "res://.mcp.json", "res://skills-lock.json"]:
+        if FileAccess.file_exists(config):
+            push_error("Development configuration included in pack: " + config)
             await _fail_audit()
             return
     if DirAccess.get_directories_at("res://.godot/shader_cache").is_empty():

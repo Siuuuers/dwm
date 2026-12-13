@@ -51,7 +51,6 @@ static func get_path(category: String, asset_id: String) -> String:
 	return get_asset_path(_key(category, asset_id))
 
 static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZERO) -> Texture2D:
-	# Reload and preview replacement invalidate the retained entry at the write site.
 	var texture: Texture2D = _gallery_textures.get(asset_id)
 	var retained := texture != null
 	if not retained:
@@ -240,7 +239,6 @@ static func get_expected_art_paths() -> Dictionary:
 
 static func get_expected_size(path: String) -> Vector2i:
 	if _dimensions_by_path.is_empty():
-		# Several placements may share a file. Preserve the first declared size.
 		for asset_id: String in _catalog().get("assets", {}):
 			var record := _asset(asset_id)
 			var dimensions: Variant = record.get("size")

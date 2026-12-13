@@ -27,11 +27,8 @@ class _Parser:
 	var _read_only: bool
 	var _length: int
 	var _index := 0
-	# A forward scan can validate many adjacent strings in compact save files.
-	var _next_special := -1
+	var _next_escape_or_invalid_scalar := -1
 	static var _escape_or_invalid_scalar := RegEx.create_from_string("[\\x00-\\x1F\\x5C\\x{D800}-\\x{DFFF}]")
-	# Only unescaped scalars and simple escapes can use native decoding. Keep Unicode escapes
-	# and malformed tokens on the strict path for surrogate checks and exact offsets.
 	const RAW_SCALAR := "[\\x20-\\x21\\x23-\\x5B\\x5D-\\x{D7FF}\\x{E000}-\\x{10FFFF}]"
 	static var _unescaped_span := RegEx.create_from_string("\\G" + RAW_SCALAR + "+")
 	static var _simple_string_token := RegEx.create_from_string("\\G\"(?:" + RAW_SCALAR + "++|\\\\[\"\\\\/bfnrt])*+\"")
@@ -129,10 +126,10 @@ class _Parser:
 	func _parse_string() -> Variant:
 		var closing_quote := _text.find('"', _index + 1)
 		if closing_quote >= 0:
-			if _next_special < _index:
+			if _next_escape_or_invalid_scalar < _index:
 				var special := _escape_or_invalid_scalar.search(_text, _index)
-				_next_special = special.get_start() if special != null else _length
-			if closing_quote < _next_special:
+				_next_escape_or_invalid_scalar = special.get_start() if special != null else _length
+			if closing_quote < _next_escape_or_invalid_scalar:
 				var start := _index + 1
 				_index = closing_quote + 1
 				return _text.substr(start, closing_quote - start)
