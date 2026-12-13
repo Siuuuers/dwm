@@ -83,7 +83,6 @@ func _ensure_artwork_gallery() -> void:
 	add_child(_gallery_tabs)
 	for key: String in ["gallery.tab.records", "gallery.tab.artwork", "gallery.tab.dialogue"]:
 		var button := Button.new()
-		button.text = _localized(key)
 		button.set_meta(&"copy_key", key)
 		button.toggle_mode = true
 		button.button_pressed = key == "gallery.tab." + _active_tab
@@ -316,10 +315,10 @@ func _refresh_tiles() -> void:
 		tile.mouse_filter = Control.MOUSE_FILTER_PASS
 		tile.set_meta(&"gallery_title_key", "gallery.record.unavailable")
 		tile.set_meta(&"gallery_record_id", ending_id)
-		tile.text = _record_title(str(tile.get_meta(&"gallery_record_id")))
 		tile.pressed.connect(_activate_record.bind(tile))
 		tile.focus_entered.connect(_select_record.bind(tile, false))
 		_ending_tile_grid.add_child(tile)
+		tile.text = _record_title(str(tile.get_meta(&"gallery_record_id")))
 		if ending_id == previous_id: retained_row = tile
 		tile.focus_neighbor_left = tile.get_path()
 		tile.focus_neighbor_right = tile.get_path()
