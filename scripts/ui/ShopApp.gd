@@ -340,6 +340,12 @@ func _configure_shop_context(projected: Dictionary, locale: String = "en", perce
 			and large_targets == _large_targets and palette == _palette and day == _day and scene == _scene_presentation \
 			and high_contrast == _high_contrast and colour_preset == _colour_preset and font_style == _font_style:
 		previous_records = _records
+		for index in _records.size():
+			var before: Dictionary = _records[index]
+			var after: Dictionary = projected.value[index]
+			if before.get("name") != after.get("name") or before.get("description") != after.get("description"):
+				previous_records = []
+				break
 	_cancel_contacts()
 	quantity = 1
 	_item_quantities = {}
