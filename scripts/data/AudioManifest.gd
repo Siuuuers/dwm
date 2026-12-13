@@ -298,9 +298,11 @@ static func resolve_scene_context(context: Dictionary, registration: Dictionary)
 		return checked
 	if not _scene_keys(context, ["kind", "schema_version", "registration_sha256", "admission_receipt_id", "selection"]):
 		return _scene_failure(&"invalid_scene_audio_context")
-	if typeof(context.kind) != TYPE_STRING or context.kind != "scene_audio" or typeof(context.schema_version) != TYPE_INT or context.schema_version != 1 or not _scene_id(context.admission_receipt_id) or not _scene_hash(context.registration_sha256):
+	if typeof(context.kind) != TYPE_STRING or context.kind != "scene_audio" or typeof(context.schema_version) != TYPE_INT or context.schema_version != 1 or not _scene_id(context.admission_receipt_id) or typeof(context.registration_sha256) != TYPE_STRING:
 		return _scene_failure(&"invalid_scene_audio_context")
 	var fingerprint: String = checked.get("fingerprint", "")
+	if (fingerprint.is_empty() or context.registration_sha256 != fingerprint) and not _scene_hash(context.registration_sha256):
+		return _scene_failure(&"invalid_scene_audio_context")
 	if fingerprint.is_empty():
 		var encoded: Dictionary = SCENE_WRITER.stringify(registration)
 		if not encoded.ok: return encoded
