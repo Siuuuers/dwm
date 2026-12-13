@@ -33,7 +33,12 @@ const FONT_STYLE_PATH := &"preferences.accessibility.font_style"
 const _AUDIO_MEMORY_SURFACES := [&"META_POST_ENDING_TITLE", &"META_BACKUP_LOAD", &"META_GALLERY_REPLAY"]
 
 var _storage: RefCounted
-var _profile: Dictionary = {}
+var _loaded_caption_witnesses: Variant = null
+var _profile: Dictionary = {}:
+	set(value):
+		if _loaded_caption_witnesses != null and not is_same(value.get("witnessed_caption_variants"), _loaded_caption_witnesses):
+			_loaded_caption_witnesses = null
+		_profile = value
 var _profile_revision := 0
 var _durable_revision := -1
 var _reading_history_dirty := false
@@ -78,8 +83,9 @@ func initialize(storage: RefCounted = null) -> Dictionary:
 	else:
 		_profile = reconciled["value"]
 	_profile_revision += 1
-	if _profile.witnessed_caption_variants.is_empty() or (_profile_parsed_document.get("compact", false) \
-			and is_same(_profile, _profile_parsed_document.expanded)):
+	if _profile_parsed_document.get("compact", false) and is_same(_profile, _profile_parsed_document.expanded):
+		_loaded_caption_witnesses = _profile.witnessed_caption_variants
+	if _profile.witnessed_caption_variants.is_empty() or _loaded_caption_witnesses != null:
 		_durable_revision = _profile_revision
 	_initialized = true
 	_notify_profile_restored()
@@ -396,6 +402,7 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 			library_changed = true
 		if not new_witness: continue
 		if _profile.witnessed_caption_variants.is_read_only():
+			_loaded_caption_witnesses = null
 			_profile.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
 		_profile.witnessed_caption_variants[witness_id] = _read_only(beat)
 		changes.append({"kind": &"caption_witness", "id": witness_id, "value": true})
@@ -911,7 +918,8 @@ func _admit_profile_file(document: Dictionary) -> Dictionary:
 func _check_candidate(candidate: Dictionary) -> Dictionary:
 	var same_ledger: bool = _profile_parsed_document.get("compact", false) and is_same(
 		candidate.get("witnessed_caption_variants"), _profile_parsed_document.expanded.witnessed_caption_variants)
-	return SCHEMA._check(candidate, same_ledger)
+	return SCHEMA._check(candidate, same_ledger or (_loaded_caption_witnesses != null \
+			and is_same(candidate.get("witnessed_caption_variants"), _loaded_caption_witnesses)))
 
 
 func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:
