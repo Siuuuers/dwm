@@ -23,6 +23,7 @@ const NARRATIVE_CONTENT_VERSION := 1
 const RESTORE_PARTICIPANT_SCRIPTS_PATH := "res://scripts/application/restore/RestoreParticipantScripts.gd"
 const DESKTOP_RUNTIME_SCRIPTS_PATH := "res://scripts/application/desktop/DesktopRuntimeScripts.gd"
 const BACKGROUND_RESOURCES: Array[String] = [
+	"res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn",
 	"res://scenes/desktop/ComputerDesktop.tscn",
 	"res://scripts/application/contact/ContactsPresentationPort.gd",
 	"res://scripts/application/minesweeper/MinesweeperPanelPort.gd",
