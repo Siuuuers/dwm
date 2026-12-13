@@ -491,3 +491,30 @@ func test_occupied_slot_display_survives_document_eviction_and_rechecks_current_
 	assert_eq(f.manager.inspect_backup("slot:1"), current)
 	assert_true(f.manager.initialize(f.storage).ok)
 	assert_true(f.manager._occupied_slot_display.is_empty())
+
+class RereadStorage extends "res://scripts/infrastructure/storage/JsonFileStorage.gd":
+	var replacement := ""
+	func read_text(path: String) -> Dictionary:
+		var result := super.read_text(path)
+		if not result.get("ok", false): return result
+		match replacement:
+			"whitespace": result.value = " " + str(result.value)
+			"invalid": result.value = "{"
+			"changed":
+				var parsed := STRICT.parse_object(result.value)
+				parsed.value.erase("saved_time")
+				result.value = CANONICAL.stringify(parsed.value).value
+		return result
+
+func test_explicit_save_verifies_the_actual_final_read() -> void:
+	for disabled: String in ["","1"]:
+		OS.set_environment("DWM_SAVE_PARSE_CACHE_DISABLED",disabled)
+		for mode: String in ["whitespace","changed","invalid"]:
+			var f := _write_fixture()
+			if f.is_empty(): return
+			var storage := RereadStorage.new("parse-cache",f.ops)
+			storage.replacement = mode
+			f.manager._storage = storage
+			var result: Dictionary = f.manager.autosave_latest()
+			if mode == "whitespace": assert_true(result.get("ok",false),str(result))
+			else: assert_eq(result.get("code"),&"reread_mismatch",mode)
