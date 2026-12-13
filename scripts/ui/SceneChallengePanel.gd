@@ -83,6 +83,9 @@ func configure_input(input_owner: Object) -> bool:
 func configure_scene(locale: String = "en", percent: int = 100, large: bool = false,
 		palette: StringName = &"after_hours", high_contrast: bool = false,
 		colour_preset: String = "standard", font_style: String = "pixel") -> bool:
+	if _failed or locale != _locale or percent != _percent or large != _large or palette != _palette \
+			or high_contrast != _high_contrast or colour_preset != _colour_preset or font_style != _font_style:
+		_host = ""
 	_locale = locale
 	_percent = percent
 	_large = large
@@ -90,7 +93,6 @@ func configure_scene(locale: String = "en", percent: int = 100, large: bool = fa
 	_high_contrast = high_contrast
 	_colour_preset = colour_preset
 	_font_style = font_style
-	_host = ""
 	return refresh() if _port != null else true
 
 func open_panel() -> bool:
