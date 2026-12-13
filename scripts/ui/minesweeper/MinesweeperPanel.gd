@@ -178,7 +178,7 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 		var band := sheet_band - Vector2i(0, 0 if worksheet.view_controls_external else WORKSHEET.view_controls_height(locale, probe_dock.theme, large) / 2)
 		valid = LAYOUT.measure(1,1,band,large).ok
 		if valid: valid = probe_sheet._configure_context("desktop_app",locale,percent,large,palette,sheet_band,high_contrast,colour_preset,font_style,day, scene)
-		if valid: valid = probe_sheet.present_assignments(claimed)
+		if valid: valid = probe_sheet._assignments(claimed, false)
 		if valid: result = {"band":band,"register_height":probe_register.size.y}
 	if valid:
 		_measured_key = [settings,probe_register.public_view,probe_sheet._claims]
