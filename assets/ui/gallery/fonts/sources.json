@@ -102,13 +102,19 @@
       "postscript_name": "Fusion-Pixel-8px-Prop-zh_hant-Regular"
     },
     {
-      "file": "fusion-pixel-10px-proportional-latin.otf.woff2",
-      "bytes": 401236,
-      "sha256": "3150620c48e8278d379aa9292f5540dc1628246d67970e593dededfee2d82684",
+      "file": "fusion-pixel-10px-proportional-latin.res",
+      "bytes": 802934,
+      "sha256": "9d133d9b69ac6976625eb0fbcefcb7e2d91e0a4cfda170b194fabc1ba486f613",
       "family": "Fusion Pixel 10px Prop latin",
       "style": "Regular",
       "version": "2026.08.11",
-      "postscript_name": "Fusion-Pixel-10px-Prop-latin-Regular"
+      "postscript_name": "Fusion-Pixel-10px-Prop-latin-Regular",
+      "source_woff2": {
+        "file": "fusion-pixel-10px-proportional-latin.otf.woff2",
+        "bytes": 401236,
+        "sha256": "3150620c48e8278d379aa9292f5540dc1628246d67970e593dededfee2d82684"
+      },
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-10px-proportional-zh_hans.res",
