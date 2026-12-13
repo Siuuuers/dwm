@@ -354,3 +354,54 @@ func test_prepared_record_preserves_specialized_host_action_mask() -> void:
 	assert_eq(owner.cancels.size(), 1)
 	assert_true(port._pending.is_empty())
 	assert_eq(owner.commits, [])
+
+class PauseAccess extends Admission:
+	var save_allowed := true
+	var load_allowed := true
+	var save_checks := 0
+	var load_checks := 0
+
+	func _backup_admission() -> Dictionary:
+		return guard()
+
+	func can_save_backup() -> bool:
+		save_checks += 1
+		return save_allowed
+
+	func can_load_backup() -> bool:
+		load_checks += 1
+		return load_allowed
+
+
+func test_pause_drawer_checks_permissions_per_projection_and_rechecks_before_preparing_actions() -> void:
+	var port := preload("res://scripts/application/lifecycle/PauseBackupPresentationPort.gd").new()
+	var owner := BackupOwner.new()
+	var pause := PauseAccess.new()
+	assert_true(port.configure_pause(owner, pause).ok)
+	pause.load_allowed = false
+	var first: Dictionary = port.get_projection()
+	assert_eq(pause.save_checks, 1)
+	assert_eq(pause.load_checks, 1)
+	for record: Dictionary in first.value.records:
+		assert_eq(record.actions.save, record.locator != "autosave")
+		assert_false(record.actions.load)
+		assert_true(record.actions.delete)
+	pause.save_allowed = false
+	pause.load_allowed = true
+	var second: Dictionary = port.get_projection()
+	assert_eq(pause.save_checks, 2)
+	assert_eq(pause.load_checks, 2)
+	for record: Dictionary in second.value.records:
+		assert_false(record.actions.save)
+		assert_true(record.actions.load)
+	pause.load_allowed = false
+	var refused: Dictionary = port.prepare_action("load", "slot:1")
+	assert_false(refused.ok)
+	assert_eq(owner.cancels, ["owner-1"])
+	assert_eq(owner.commits, [])
+	pause.allowed = false
+	var denied: Dictionary = port.get_projection()
+	for record: Dictionary in denied.value.records:
+		assert_eq(record.actions, {"save": false, "load": false, "delete": false})
+	assert_eq(pause.save_checks, 2)
+	assert_eq(pause.load_checks, 3)
