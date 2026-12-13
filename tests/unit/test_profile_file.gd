@@ -41,6 +41,21 @@ func test_exact_witnesses_round_trip_in_canonical_order_independent_of_content_r
 	assert_true(SCHEMA.check(restored.value).ok)
 
 
+func test_standard_witness_reload_matches_canonical_ids_for_ascii_and_unusual_lines() -> void:
+	var logical := SCHEMA.make_defaults()
+	for line: String in ["line.Day-1.A_03", "line.retired.句", "line.old.a\"b", "line.old.a\\b"]:
+		var beat_id := "beat." + line
+		var beat := {"line_id": line, "beat_id": beat_id, "owning_entry_id": FILE._line_owner(line),
+			"presentation_signature": {"variant_id": beat_id, "content_revision": "1"}}
+		logical.visited_line_ids.append(line)
+		logical.witnessed_caption_variants[LEDGER.describe(beat).value.witness_id] = beat
+	var disk := FILE.encode(logical)
+	assert_true(disk.ok)
+	var reopened := FILE.decode(disk.value)
+	assert_true(reopened.ok)
+	assert_eq(reopened.value, logical)
+
+
 func test_invalid_logical_key_is_never_replaced_by_derived_identity() -> void:
 	var profile := _profile([])
 	profile.witnessed_caption_variants["0".repeat(64)] = HISTORICAL
