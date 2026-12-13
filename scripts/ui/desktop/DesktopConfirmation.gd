@@ -152,7 +152,6 @@ func invalidate_pending_input() -> void:
 	_await_neutral = (not _held.is_empty() or Input.is_action_pressed(&"ui_accept")
 		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	for button: Button in [cancel_button,confirm_button]:
-		# Disabling clears the native press attempt on non-toggle buttons.
 		if is_instance_valid(button) and button.is_pressed() and not button.disabled:
 			button.disabled = true
 			button.disabled = false
