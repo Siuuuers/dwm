@@ -517,7 +517,7 @@ func _commit(candidate: Dictionary, owned_board: Variant) -> Dictionary:
 	if _scene_snapshot_format and candidate.has("result_override") and not candidate.result_override is Dictionary:
 		return _fail(&"invalid_scene_board_result", "", {})
 	var projected: Dictionary = _scene_candidate_snapshot(candidate) if _scene_snapshot_format else {}
-	if _scene_snapshot_format:
+	if _scene_snapshot_format and owned_board == null:
 		var checked := _validate_current_scene_board(projected)
 		if not checked.ok: return checked
 
