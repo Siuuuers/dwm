@@ -37,7 +37,9 @@ PACKAGES
 export PATH="$work/llvm/bin:$work/lib/bin:$PATH" PYTHONPATH="$work/lib"
 cd godot-4.6.3-stable
 scons -j4 platform=windows arch=x86_64 target=template_release use_mingw=yes use_llvm=yes \
-    optimize=size_extra lto=none scu_build=yes scu_limit=16 linkflags=-Wl,--no-insert-timestamp \
+    optimize=size_extra lto=thin scu_build=yes scu_limit=16 \
+    "ccflags=-ffile-compilation-dir=. -ffile-prefix-map=$work=." \
+    linkflags=-Wl,--no-insert-timestamp,--gc-sections,--icf=safe,--threads=4 \
     disable_3d=yes disable_navigation_2d=yes modules_enabled_by_default=no \
     module_{freetype,gdscript,glslang,godot_physics_2d,jpg,mbedtls,msdfgen,regex,svg,text_server_adv,webp,zip,noise,interactive_music,ogg,vorbis,mp3}_enabled=yes \
     d3d12=yes mesa_libs="$work/mesa" accesskit_sdk_path="$work/accesskit-c-0.21.2"

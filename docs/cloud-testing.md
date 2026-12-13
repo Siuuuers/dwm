@@ -226,8 +226,14 @@ Steam validation paths continue to use the official templates.
 To reproduce just the experimental template on a Linux x86-64 Cloud runner with
 Python 3.12, pip, curl, tar and unzip, run
 `bash tools/packaging/build_windows_template.sh "$RUNNER_TEMP/template.exe"`
-with a fresh destination. The compiler runs four jobs. Before enabling new engine
-features, check the module list in that script. The bundled Dialogic text bubble
+with a fresh destination. Compilation and ThinLTO linking use four threads.
+The linker drops unused sections and folds identical code where safe. The
+compiler maps the temporary directory to `.` so that ThinLTO sees the same
+paths on independent runners. To check reproducibility, build twice in separate
+temporary directories and compare the printed SHA-256 values.
+
+Before enabling new engine features, check the module list in that script.
+The bundled Dialogic text bubble
 style uses Node3D and is outside the game's selected layout. Revisit that style
 before using it with the smaller template.
 
