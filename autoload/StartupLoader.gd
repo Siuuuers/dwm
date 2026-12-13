@@ -131,6 +131,8 @@ func _process(_delta: float) -> void:
 			if not result.get("ok", false):
 				_phase = &"idle"
 			elif result.ready:
+				if DisplayServer.get_name() != "headless":
+					OS.low_processor_usage_mode = true
 				_phase = &"idle"
 				queue_resources(_bootstrap.BACKGROUND_RESOURCES)
 
