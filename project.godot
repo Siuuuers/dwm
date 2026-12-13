@@ -72,3 +72,4 @@ dialogic_default_action={
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+textures/webp_compression/lossless_compression_factor.editor=75.0

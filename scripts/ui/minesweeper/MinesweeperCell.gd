@@ -1,9 +1,15 @@
 extends Control
 
 const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
+const ORDINARY_APERTURE := Rect2(12,12,24,24)
+const LARGE_APERTURE := Rect2(16,16,32,32)
 const KEYS := ["index","face","mark","number","bracketed","inspectable","pressable","actions"]
 const MARKS := ["none","flag","mine","exploded","correct_flag","incorrect_flag","marked_mine","marked_flag"]
 const ACTIONS := ["reveal","chord","flag","unflag","activate"]
+const COVERED_ACTIONS := [[], ["reveal"], ["flag"], ["reveal", "flag"]]
+const FLAGGED_ACTIONS := [[], ["unflag"]]
+const MARKED_ACTIONS := [[], ["activate"]]
+const NUMBERED_ACTIONS := [[], ["chord"]]
 const A11Y := {
 	"en":{"none":"","flag":"Flag","mine":"Mine","exploded":"Exploded mine","correct_flag":"Correct flag","incorrect_flag":"Incorrect flag","marked_mine":"Marked mine","marked_flag":"Marked flag"},
 	"zh-CN":{"none":"","flag":"旗帜","mine":"地雷","exploded":"爆炸的地雷","correct_flag":"正确旗帜","incorrect_flag":"错误旗帜","marked_mine":"标记地雷","marked_flag":"标记旗帜"},
@@ -11,6 +17,15 @@ const A11Y := {
 	"ja": {"none": "", "flag": "旗", "mine": "地雷", "exploded": "爆発した地雷", "correct_flag": "正しい旗", "incorrect_flag": "誤った旗", "marked_mine": "印付きの地雷", "marked_flag": "印付きの旗"},
 	"ko": {"none": "", "flag": "깃발", "mine": "지뢰", "exploded": "폭발한 지뢰", "correct_flag": "올바른 깃발", "incorrect_flag": "잘못된 깃발", "marked_mine": "표시된 지뢰", "marked_flag": "표시된 깃발"},
 }
+
+static var _ordinary_pennant := PackedVector2Array([
+	ORDINARY_APERTURE.position + 2 * Vector2(5,2),
+	ORDINARY_APERTURE.position + 2 * Vector2(10,4),
+	ORDINARY_APERTURE.position + 2 * Vector2(5,6)])
+static var _large_pennant := PackedVector2Array([
+	LARGE_APERTURE.position + 2 * Vector2(6,2),
+	LARGE_APERTURE.position + 2 * Vector2(13,5),
+	LARGE_APERTURE.position + 2 * Vector2(6,7)])
 
 var _scene_presentation := false
 var public_cell: Dictionary = {}
@@ -35,10 +50,12 @@ func configure_scene(locale: String = "en", percent: int = 100, large: bool = fa
 	return _configure_context(locale, percent, large, palette, high_contrast, colour_preset, font_style, null, true)
 
 func _configure_context(locale: String = "en", percent: int = 100, large: bool = false, palette: StringName = &"after_hours", high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: Variant = 1, scene: bool = false) -> bool:
-	if _scene_presentation and not scene: return false
 	locale = locale.replace("_","-")
 	var candidate: Theme = MINESWEEPER_THEME._build_context(locale,percent,palette,high_contrast,colour_preset,font_style,day, scene)
-	if candidate == null: return false
+	return _apply_context(candidate, locale, large, scene)
+
+func _apply_context(candidate: Theme, locale: String, large: bool, scene: bool) -> bool:
+	if candidate == null or (_scene_presentation and not scene): return false
 	_locale = locale
 	_large = large
 	_scene_presentation = scene
@@ -50,11 +67,16 @@ func _configure_context(locale: String = "en", percent: int = 100, large: bool =
 
 func present(cell: Dictionary) -> bool:
 	if not validate(cell): return false
+	_present_validated(cell)
+	return true
+
+func _present_validated(cell: Dictionary) -> void:
+	var unchanged := public_cell.is_read_only() and public_cell == cell
 	public_cell = cell
 	set_contact(focused,hovered,pressed)
-	_update_accessibility()
-	queue_redraw()
-	return true
+	if not unchanged:
+		_update_accessibility()
+		queue_redraw()
 
 static func validate(cell: Dictionary) -> bool:
 	if cell.size() != KEYS.size(): return false
@@ -64,11 +86,9 @@ static func validate(cell: Dictionary) -> bool:
 	if typeof(cell.mark) != TYPE_STRING or cell.mark not in MARKS or typeof(cell.number) != TYPE_INT or cell.number < 0 or cell.number > 8: return false
 	for key: String in ["bracketed","inspectable","pressable"]:
 		if typeof(cell[key]) != TYPE_BOOL: return false
-	if typeof(cell.actions) != TYPE_ARRAY or cell.pressable != not cell.actions.is_empty(): return false
-	var seen := {}
+	if typeof(cell.actions) != TYPE_ARRAY or cell.actions.size() > 2 or cell.pressable != not cell.actions.is_empty(): return false
 	for action: Variant in cell.actions:
-		if typeof(action) != TYPE_STRING or action not in ACTIONS or seen.has(action): return false
-		seen[action] = true
+		if typeof(action) != TYPE_STRING or action not in ACTIONS: return false
 	if cell.pressable and not cell.inspectable: return false
 	return _valid_content(cell)
 
@@ -76,29 +96,32 @@ func set_hovered(value: bool) -> void:
 	set_contact(focused,value,pressed)
 
 func set_contact(next_focused: bool, next_hovered: bool, next_pressed: bool) -> void:
+	if not (next_focused or next_hovered or next_pressed or focused or hovered or pressed): return
 	var inspectable: bool = public_cell.get("inspectable",false)
 	var pressable: bool = public_cell.get("pressable",false)
-	focused = next_focused and inspectable
-	pressed = next_pressed and pressable
-	hovered = next_hovered and inspectable and not pressed
+	next_focused = next_focused and inspectable
+	next_pressed = next_pressed and pressable
+	next_hovered = next_hovered and inspectable and not next_pressed
+	if focused == next_focused and pressed == next_pressed and hovered == next_hovered: return
+	focused = next_focused
+	pressed = next_pressed
+	hovered = next_hovered
 	queue_redraw()
 
 static func _valid_content(cell: Dictionary) -> bool:
-	var legal_sets: Array = []
 	if cell.face == "covered":
 		if cell.number != 0 or cell.mark in ["mine","exploded","marked_mine"]: return false
 		if cell.bracketed and cell.mark not in ["none","flag"]: return false
-		if cell.mark == "none": legal_sets = [[],["reveal"],["flag"],["reveal","flag"]]
-		elif cell.mark == "flag": legal_sets = [[],["unflag"]]
-		elif cell.mark == "marked_flag": legal_sets = [[],["activate"]]
-		else: legal_sets = [[]]
+		match cell.mark:
+			"none": return cell.actions in COVERED_ACTIONS
+			"flag": return cell.actions in FLAGGED_ACTIONS
+			"marked_flag": return cell.actions in MARKED_ACTIONS
 	else:
 		if cell.bracketed or cell.mark in ["flag","correct_flag","incorrect_flag","marked_flag"]: return false
 		if cell.mark != "none" and cell.number != 0: return false
-		if cell.mark == "none": legal_sets = [[],["chord"]] if cell.number > 0 else [[]]
-		elif cell.mark == "marked_mine": legal_sets = [[],["activate"]]
-		else: legal_sets = [[]]
-	return cell.actions in legal_sets
+		if cell.mark == "none" and cell.number > 0: return cell.actions in NUMBERED_ACTIONS
+		if cell.mark == "marked_mine": return cell.actions in MARKED_ACTIONS
+	return cell.actions.is_empty()
 
 func _resize() -> void:
 	custom_minimum_size = Vector2.ONE*(64 if _large else 48)
@@ -122,7 +145,8 @@ func _draw() -> void:
 	var stroke := maxf(2.0,1.0/maxf(0.001,minf(rendered_scale.x,rendered_scale.y)))
 	draw_rect(Rect2(Vector2.ONE*stroke/2.0,size-Vector2.ONE*stroke),structure,false,stroke)
 	if covered: draw_rect(Rect2(2,size.y-4,size.x-4,2),_role(&"habitat"))
-	_draw_public_mark(covered)
+	if public_cell.mark != "none" or public_cell.number > 0:
+		_draw_public_mark(covered)
 	if public_cell.bracketed: _draw_brackets(_aperture(),_role(&"dark_mark"))
 	if pressed: draw_rect(Rect2(size.x-4,4,2,size.y-8),structure)
 	elif hovered: draw_rect(Rect2(2,4,2,size.y-8),structure)
@@ -133,7 +157,7 @@ func _draw() -> void:
 		draw_rect(Rect2(6,6,size.x-12,size.y-12),inner,false,2)
 
 func _aperture() -> Rect2:
-	return Rect2(16,16,32,32) if _large else Rect2(12,12,24,24)
+	return LARGE_APERTURE if _large else ORDINARY_APERTURE
 
 func _draw_public_mark(covered: bool) -> void:
 	var aperture := _aperture()
@@ -166,16 +190,8 @@ func _numeral_font_size() -> int:
 func _draw_flag(a: Rect2, ink: Color, separation: Color) -> void:
 	var large: bool = a.size.x == 32
 	var mast: Rect2 = Rect2(5,2,1,11) if large else Rect2(4,2,1,8)
-	var pennant: PackedVector2Array
-	if large:
-		pennant = PackedVector2Array([Vector2(6,2),Vector2(13,5),Vector2(6,7)])
-	else:
-		pennant = PackedVector2Array([Vector2(5,2),Vector2(10,4),Vector2(5,6)])
 	draw_rect(_native_rect(a,mast),ink)
-	var positioned: PackedVector2Array = PackedVector2Array()
-	for point: Vector2 in pennant:
-		positioned.append(a.position+point*2)
-	draw_colored_polygon(positioned,ink)
+	draw_primitive(_large_pennant if large else _ordinary_pennant, PackedColorArray([ink,ink,ink]), PackedVector2Array())
 	var cut_a: Vector2 = Vector2(6,3) if large else Vector2(5,3)
 	var cut_b: Vector2 = Vector2(10,5) if large else Vector2(8,4)
 	draw_line(a.position+cut_a*2,a.position+cut_b*2,separation,2)

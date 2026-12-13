@@ -5,6 +5,7 @@ const CORE := ["ProfileManager", "SaveManager", "LocalizationManager", "AudioMan
 	"SystemTtsCoordinator", "WindowModeManager", "InputManager", "AccessibilityManager"]
 const RUNTIME := ["DialogicBridge", "GameState", "EffectResolver", "SceneRouter", "Dialogic"]
 const TITLE := "res://scenes/menu/MenuScene.tscn"
+const RUNTIME_SCRIPTS := "res://scripts/application/StartupRuntimeScripts.tres"
 var _pending: Array[String] = []
 var _active := ""
 var _loaded: Dictionary = {}
@@ -43,8 +44,7 @@ func _install() -> void:
 	if not title_result.get("ok", false):
 		get_tree().change_scene_to_file(TITLE)
 		return
-	for owner: String in RUNTIME: _runtime_paths.append(_owner_path(owner))
-	_runtime_paths.append_array(_bootstrap.RUNTIME_RESOURCES)
+	_runtime_paths.append(RUNTIME_SCRIPTS)
 	queue_resources([TITLE])
 	_phase = &"title"
 
@@ -61,6 +61,10 @@ func queue_resources(paths: Array, priority: bool = false) -> void:
 	set_process(true)
 	if priority: _pending = added + _pending
 	else: _pending.append_array(added)
+
+func drop_queued_resources(paths: Array) -> void:
+	for path: String in paths:
+		_pending.erase(path)
 
 func resources_ready(paths: Array) -> bool:
 	for path: String in paths:
@@ -93,7 +97,7 @@ func _process(_delta: float) -> void:
 			_loaded[_active] = load(_active)
 			_active = ""
 			continue
-		if ResourceLoader.load_threaded_request(_active) != OK:
+		if ResourceLoader.load_threaded_request(_active, "", _active == RUNTIME_SCRIPTS) != OK:
 			_failed.append(_active)
 			_active = ""
 	match _phase:
@@ -117,7 +121,7 @@ func _process(_delta: float) -> void:
 			elif resources_ready(_runtime_paths):
 				if _runtime_install_index < RUNTIME.size():
 					var owner: String = RUNTIME[_runtime_install_index]
-					_attach(owner, loaded_resource(_owner_path(owner)))
+					_attach(owner, load(_owner_path(owner)))
 					_runtime_install_index += 1
 				else:
 					var prepared: Dictionary = _bootstrap.prepare_runtime()

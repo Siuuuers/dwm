@@ -8,6 +8,7 @@ const TITLE_DESTINATIONS := {
 	"gallery": ["res://scenes/menu/GalleryScene.tscn"],
 	"settings": ["res://scenes/menu/Setting.tscn"],
 }
+const GALLERY_HOVER_DELAY_SECONDS := 0.04
 const HOME_BUTTON := preload("res://scripts/ui/desktop/DesktopHomeButton.gd")
 const DESKTOP_THEME := preload("res://scripts/ui/desktop/DesktopTheme.gd")
 const CONFIRMATION := preload("res://scripts/ui/desktop/DesktopConfirmation.gd")
@@ -93,6 +94,8 @@ func _ready() -> void:
 	_build_login_shell()
 	for button in _ledger_buttons():
 		button.gui_input.connect(_ledger_input.bind(button))
+	_gallery_button.mouse_entered.connect(_on_gallery_hovered)
+	_gallery_button.focus_entered.connect(_prepare_gallery_artwork, CONNECT_DEFERRED)
 	_new_acc_button.call_deferred("grab_focus")
 	if startup_owner == null: startup_owner = get_node_or_null("/root/ApplicationBootstrap")
 	if startup_owner != null:
@@ -113,6 +116,21 @@ func _start_title_resource_loading() -> void:
 	for paths: Array in TITLE_DESTINATIONS.values():
 		loader.queue_resources(paths)
 
+func _on_gallery_hovered() -> void:
+	get_tree().create_timer(GALLERY_HOVER_DELAY_SECONDS).timeout.connect(_prepare_gallery_artwork, CONNECT_ONE_SHOT)
+
+func _prepare_gallery_artwork() -> void:
+	if not _title_source_alive(): return
+	if _title_transition or is_instance_valid(_gallery_instance) or not _destination_runtime_ready("gallery"): return
+	if not _gallery_button.has_focus() and not _gallery_button.is_hovered(): return
+	if not is_instance_valid(_profile) or not _profile.has_method("has_displayed_artwork"): return
+	var paths: Array[String] = []
+	for id: String in ART_MANIFEST.GALLERY_IDS:
+		if not _profile.has_displayed_artwork(id): continue
+		var path := ART_MANIFEST.get_asset_path(id)
+		if path.begins_with("res://") and ResourceLoader.exists(path, "Texture2D"): paths.append(path)
+	get_node("/root/StartupLoader").queue_resources(paths, true)
+
 func _current_scene_id() -> int:
 	var scene := get_tree().current_scene
 	return scene.get_instance_id() if scene != null else 0
@@ -124,7 +142,10 @@ func _title_request_is_current(source_id: int) -> bool:
 	return scene.get_instance_id() == source_id and not scene.is_queued_for_deletion()
 
 func _destination_runtime_ready(destination: String) -> bool:
-	return destination == "settings" or startup_owner == null or not startup_owner.title_ready or startup_owner.runtime_ready
+	if destination == "settings" or startup_owner == null or not startup_owner.title_ready or startup_owner.runtime_ready:
+		return true
+	return destination == "gallery" and not startup_owner.startup_has_failed \
+		and _profile != null and _profile.has_method("has_completed_ending") and not _profile.has_completed_ending()
 
 func _prepare_title_destination(destination: String) -> bool:
 	if not _title_source_alive() or not _can_leave_login(): return false
@@ -148,6 +169,10 @@ func _prepare_title_destination(destination: String) -> bool:
 		_end_title_transition()
 		return false
 	_title_welcome.set_busy("loading")
+	if destination == "new_acc":
+		for other: String in TITLE_DESTINATIONS:
+			if other != destination:
+				loader.drop_queued_resources(TITLE_DESTINATIONS[other])
 	loader.prioritize_destination(destination)
 	loader.queue_resources(paths, true)
 	while true:
@@ -253,6 +278,7 @@ func _on_new_acc_pressed() -> void:
 	if not prepared.value.requires_confirmation:
 		_commit_new_acc()
 		return
+	_start_title_resource_loading()
 	var copy: Array = NEW_ACC_COPY[_locale]
 	present_confirmation({"title": copy[0],
 		"body": copy[1],
@@ -396,9 +422,12 @@ func _on_gallery_pressed() -> void:
 		return
 	_close_backup_app()
 	if not is_instance_valid(_gallery_instance):
-		if _gallery_replay_profile == null:
-			var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
-			if bootstrap != null and bootstrap.has_method("configure_gallery_replay_services"):
+		var bootstrap := get_node_or_null("/root/ApplicationBootstrap")
+		if _gallery_replay_profile == null and bootstrap != null:
+			if bootstrap.title_ready and not bootstrap.runtime_ready:
+				if not bootstrap.application_ready.is_connected(_bind_open_gallery_replay):
+					bootstrap.application_ready.connect(_bind_open_gallery_replay, CONNECT_ONE_SHOT)
+			else:
 				bootstrap.configure_gallery_replay_services(self)
 		_gallery_instance = (get_node("/root/StartupLoader").loaded_resource(TITLE_DESTINATIONS.gallery[0]) as PackedScene).instantiate()
 		var configured: Dictionary = _gallery_instance.configure_title_host(_title_home, _localization, _profile)
@@ -415,6 +444,13 @@ func _on_gallery_pressed() -> void:
 		_gallery_host.show()
 		_gallery_instance.open_in_title_host()
 	_end_title_transition()
+
+func _bind_open_gallery_replay() -> void:
+	if not _title_source_alive() or not is_instance_valid(_gallery_instance): return
+	var bootstrap := get_node("/root/ApplicationBootstrap")
+	var configured: Dictionary = bootstrap.configure_gallery_replay_services(self)
+	if configured.get("ok", false):
+		_gallery_instance.configure_replay(_gallery_replay_bridge)
 
 func _on_setting_pressed() -> void:
 	if not await _prepare_title_destination("settings"): return

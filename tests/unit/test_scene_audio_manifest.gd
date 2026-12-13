@@ -205,8 +205,11 @@ func test_context_and_selection_tampering_refused_without_mutation() -> void:
 	changed.playhead = 1.0
 	assert_false(MANIFEST.resolve_scene_context(changed, registration).ok)
 	changed = context.duplicate(true)
+	for invalid: Variant in [StringName(context.registration_sha256), "B".repeat(64), null]:
+		changed.registration_sha256 = invalid
+		assert_eq(MANIFEST.resolve_scene_context(changed, registration).get("code"), &"invalid_scene_audio_context")
 	changed.registration_sha256 = "b".repeat(64)
-	assert_false(MANIFEST.resolve_scene_context(changed, registration).ok)
+	assert_eq(MANIFEST.resolve_scene_context(changed, registration).get("code"), &"scene_audio_registration_mismatch")
 	registration["other_registration_definition"] = "changed"
 	assert_false(MANIFEST.resolve_scene_context(context, registration).ok)
 	assert_eq(context, MANIFEST.make_scene_context(_registration(), "scene.test.b", "receipt.1").value)

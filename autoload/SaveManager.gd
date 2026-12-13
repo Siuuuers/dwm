@@ -65,6 +65,8 @@ const _PARSE_CACHE_MAX_ENTRIES := 2
 const _PARSE_CACHE_MAX_TEXT_BYTES := 8 * 1024 * 1024
 var _document_parse_cache: Array[Dictionary] = []
 var _document_parse_cache_text_bytes := 0
+var _occupied_slot_display: Dictionary = {}
+var _native_capture_receipts := {}
 
 func configure_backup_capture_provider(provider: Callable, available: Callable = Callable()) -> Dictionary:
 	if not provider.is_valid() or provider.get_argument_count() != 0 or provider.get_object_id() == 0:
@@ -83,6 +85,8 @@ func initialize(storage: StorageAdapter = null) -> Dictionary:
 		return _fail(&"invalid_storage", "SaveManager requires an injected StorageAdapter")
 	if _storage != null and _storage != storage:
 		return _fail(&"journal_already_configured", "cannot replace storage")
+	_occupied_slot_display.clear()
+	_native_capture_receipts = {}
 	_document_parse_cache.clear()
 	_document_parse_cache_text_bytes = 0
 	_storage = storage
@@ -623,7 +627,7 @@ func _quick_condition(action: String) -> Dictionary:
 	var evidence := {
 		"owner": str(get_instance_id()), "action": action,
 		"stable": stable_hash,
-		"capture": CANONICAL_JSON.sha256(captured["value"]) if captured.get("ok", false) else str(captured.get("code", "unavailable")),
+		"capture": _backup_capture_hash(captured["value"]) if captured.get("ok", false) else str(captured.get("code", "unavailable")),
 		"target": target["value"]["revision"] if target.get("ok", false) else str(target.get("code", "unavailable")),
 		"lock": str(_lock_owner),
 		"gate_owner": str(_mutation_gate.get_active_owner()) if _mutation_gate != null else "",
@@ -694,31 +698,42 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	if typeof(evidence.get("text")) != TYPE_STRING:
 		record["reason"] = "unreadable"
 		return {"ok": true, "value": record}
-	var parsed := _parsed_document_view(evidence["text"])
-	_save_load_profile_phase(profile, "parse_us")
-	if not parsed.get("ok", false):
-		record["reason"] = "unreadable"
-		return {"ok": true, "value": record}
-	var document: Dictionary = parsed["value"]
-	record["reason"] = _player_save_format_reason(document)
-	if not record["reason"].is_empty():
-		return {"ok": true, "value": record}
-	var bundle: Variant = document.get("current_snapshot")
-	if typeof(bundle) != TYPE_DICTIONARY or typeof(bundle.get("snapshot")) != TYPE_DICTIONARY:
-		record["reason"] = "unreadable"
-		return {"ok": true, "value": record}
-	record["reason"] = _player_save_format_reason(bundle.snapshot)
-	if not record["reason"].is_empty():
-		return {"ok": true, "value": record}
+	var display: Dictionary = _occupied_slot_display.get(locator.relative_path, {})
+	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
+	if not cache_enabled or display.get("revision") != evidence["revision"]:
+		display = _read_occupied_slot_display(evidence["text"], profile)
+		if display.has("reason"):
+			record["reason"] = display["reason"]
+			return {"ok": true, "value": record}
+		if cache_enabled:
+			display["revision"] = evidence["revision"]
+			_occupied_slot_display[locator.relative_path] = display
 	record["state"] = "occupied"
 	record["family"] = "scene"
-	var display_time := SAVE_DOCUMENT_SCHEMA.normalize_optional_saved_time(document.get("saved_time"))
-	record["saved_time"] = display_time.get("hhmm")
+	record["saved_time"] = display["saved_time"]
 	record["loadable"] = true
 	record["load_family"] = record["family"]
 	record["load_day"] = record["day"]
 	record["load_saved_time"] = record["saved_time"]
 	return {"ok": true, "value": record}
+
+func _read_occupied_slot_display(text: String, profile: Dictionary) -> Dictionary:
+	var parsed := _parsed_document_view(text)
+	_save_load_profile_phase(profile, "parse_us")
+	if not parsed.get("ok", false):
+		return {"reason": "unreadable"}
+	var document: Dictionary = parsed["value"]
+	var reason := _player_save_format_reason(document)
+	if not reason.is_empty():
+		return {"reason": reason}
+	var bundle: Variant = document.get("current_snapshot")
+	if typeof(bundle) != TYPE_DICTIONARY or typeof(bundle.get("snapshot")) != TYPE_DICTIONARY:
+		return {"reason": "unreadable"}
+	reason = _player_save_format_reason(bundle.snapshot)
+	if not reason.is_empty():
+		return {"reason": reason}
+	var display_time := SAVE_DOCUMENT_SCHEMA.normalize_optional_saved_time(document.get("saved_time"))
+	return {"saved_time": display_time.get("hhmm")}
 
 func prepare_backup_action(action: String, locator_id: String) -> Dictionary:
 	var profile := _save_load_profile_begin("backup_prepare", action, locator_id)
@@ -839,7 +854,7 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 				var captured := _capture_backup_inputs()
 				if not captured.get("ok", false):
 					return captured
-				if CANONICAL_JSON.sha256(captured["value"]) != candidate["capture_hash"] or _backup_journal_hash() != candidate["journal_hash"]:
+				if _backup_capture_hash(captured["value"]) != candidate["capture_hash"] or _backup_journal_hash() != candidate["journal_hash"]:
 					return _fail(&"stale_backup_source", "")
 			else:
 				if not _journal.has_current_bundle() or _journal.current_bundle_hash() != candidate["stable_hash"]:
@@ -870,6 +885,11 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 				if not advanced.get("ok", false):
 					return _fail(&"backup_journal_commit_failed", "Durable save remains available; checkpoint publication failed")
 			_save_load_profile_phase(profile, "journal_commit_us")
+			if OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1":
+				_occupied_slot_display[path] = {
+					"revision": bytes.sha256_text(),
+					"saved_time": candidate.document.get("saved_time", {}).get("hhmm"),
+				}
 			var result := {"ok": true, "value": {"written": true}}
 			save_completed.emit(result)
 			_save_load_profile_phase(profile, "save_completed_signal_us")
@@ -910,6 +930,33 @@ func _compose_live_checkpoint_input(snapshot_input: Dictionary) -> Dictionary:
 	return preload("res://scripts/application/run/SaveManagerCheckpointPort.gd")._normalize_json_string_types(snapshot_input)
 
 
+func _backup_capture_hash(inputs: Dictionary) -> String:
+	var snapshot: Dictionary = inputs.snapshot_input
+	var receipts: Variant = snapshot.get("command_receipts")
+	if not (receipts is Dictionary and not receipts.is_empty() and receipts.is_read_only()):
+		_native_capture_receipts = {}
+		return CANONICAL_JSON.sha256(inputs)
+	if not is_same(receipts, _native_capture_receipts):
+		_native_capture_receipts = {}
+		if not CANONICAL_JSON._can_use_native_encoder(receipts, 2) or not _capture_tree_is_frozen(receipts):
+			return CANONICAL_JSON.sha256(inputs)
+		_native_capture_receipts = receipts
+	var rest := inputs.merged({"snapshot_input": snapshot.merged({"command_receipts": {}}, true)}, true)
+	if CANONICAL_JSON._can_use_native_encoder(rest):
+		return JSON.stringify(inputs, "", true).sha256_text()
+	return CANONICAL_JSON.sha256(inputs)
+
+func _capture_tree_is_frozen(value: Variant) -> bool:
+	if value is Dictionary:
+		if not value.is_read_only(): return false
+		for key: Variant in value:
+			if not _capture_tree_is_frozen(value[key]): return false
+	elif value is Array:
+		if not value.is_read_only(): return false
+		for child: Variant in value:
+			if not _capture_tree_is_frozen(child): return false
+	return true
+
 func _backup_journal_hash() -> String:
 	return _journal.state_hash()
 
@@ -933,7 +980,7 @@ func _prepare_backup_capture() -> Dictionary:
 	if _backup_journal_hash() != journal_hash:
 		return _fail(&"stale_backup_source", "Journal changed during capture")
 	return {"ok": true, "value": {"journal_candidate": prepared["value"]["candidate"],
-		"capture_hash": CANONICAL_JSON.sha256(inputs), "journal_hash": journal_hash}}
+		"capture_hash": _backup_capture_hash(inputs), "journal_hash": journal_hash}}
 
 func _backup_guard() -> Dictionary:
 	if _storage == null:
@@ -1101,7 +1148,7 @@ func _write_latest(locator: Dictionary, save_reason: String, session_exit: bool 
 	var re_read: Dictionary = _storage.read_text(relative_path)
 	if not re_read.get("ok", false):
 		return re_read
-	var parsed: Dictionary = STRICT_JSON.parse_object(str(re_read["value"]))
+	var parsed: Dictionary = _parsed_document_view(str(re_read["value"]))
 	if not parsed.get("ok", false):
 		return _fail(&"reread_mismatch", relative_path)
 	var validated: Dictionary = SAVE_DOCUMENT_SCHEMA.validate(parsed["value"])

@@ -31,13 +31,17 @@ func seed(stream_id: StringName, nonce: String) -> Dictionary:
 func next_u32() -> Dictionary:
 	if not _seeded:
 		return _fail(&"rng_not_seeded", "seed() must be called before next_u32()", {})
+	return {"ok": true, "code": &"ok", "value": {"word": _draw_word()}, "receipt": {}}
+
+
+func _draw_word() -> int:
 	var x: int = _state
 	x = (x ^ (x << 13)) & _MASK_32
 	x = (x ^ (x >> 17)) & _MASK_32
 	x = (x ^ (x << 5)) & _MASK_32
 	_state = x
 	_draw_count += 1
-	return {"ok": true, "code": &"ok", "value": {"word": x}, "receipt": {}}
+	return x
 
 
 func sample_bounded(exclusive_max: int) -> Dictionary:
@@ -47,10 +51,7 @@ func sample_bounded(exclusive_max: int) -> Dictionary:
 		return _fail(&"invalid_bound", "exclusive_max must be >= 1", {"exclusive_max": exclusive_max})
 	var limit: int = (4294967296 / exclusive_max) * exclusive_max
 	while true:
-		var drawn := next_u32()
-		if not drawn.get("ok", false):
-			return drawn
-		var word: int = (drawn["value"] as Dictionary)["word"]
+		var word := _draw_word()
 		if word < limit:
 			return {"ok": true, "code": &"ok", "value": {"result": word % exclusive_max}, "receipt": {}}
 	return _fail(&"unreachable", "sample_bounded rejection loop must always return from within the loop", {})

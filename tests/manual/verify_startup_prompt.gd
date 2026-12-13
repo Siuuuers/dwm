@@ -1,9 +1,19 @@
 extends SceneTree
 
+var prompt_drawn := false
+
+func _observe_prompt_draw() -> void:
+	if current_scene == null: return
+	var prompt: Label = current_scene.get_node_or_null("Prompt")
+	if prompt != null and prompt.text.begins_with("> "):
+		prompt_drawn = true
+
 func _initialize() -> void:
 	check.call_deferred()
 
 func check() -> void:
+	var rendered := DisplayServer.get_name() != "headless"
+	if rendered: RenderingServer.frame_post_draw.connect(_observe_prompt_draw)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	var saw_prompt := false
 	var deadline := Time.get_ticks_msec() + 30000
@@ -13,7 +23,8 @@ func check() -> void:
 		var prompt: Label = current_scene.get_node_or_null("Prompt")
 		if prompt != null and prompt.text.begins_with("> "): saw_prompt = true
 		if current_scene.get_node_or_null("%NewAccButton") != null: break
-	if not saw_prompt or current_scene == null or current_scene.get_node_or_null("%NewAccButton") == null:
+	if rendered: RenderingServer.frame_post_draw.disconnect(_observe_prompt_draw)
+	if not saw_prompt or (rendered and not prompt_drawn) or current_scene == null or current_scene.get_node_or_null("%NewAccButton") == null:
 		push_error("Expected the startup prompt followed by the title")
 		quit(1)
 		return

@@ -86,6 +86,15 @@ const RECORDS: Array[Dictionary] = [
 ]
 
 
+static var _records_by_path: Dictionary[StringName, Dictionary] = {}
+
+
+static func _static_init() -> void:
+	for record in RECORDS:
+		_records_by_path[record.path] = record
+	_records_by_path.make_read_only()
+
+
 static func records() -> Array[Dictionary]:
 	return RECORDS
 
@@ -132,7 +141,7 @@ static func visible_records(section_id: StringName) -> Array[Dictionary]:
 
 
 static func has_path(path: StringName) -> bool:
-	return not _record_for(path).is_empty()
+	return _records_by_path.has(path)
 
 
 static func is_player_writable(path: StringName) -> bool:
@@ -141,10 +150,7 @@ static func is_player_writable(path: StringName) -> bool:
 
 
 static func _record_for(path: StringName) -> Dictionary:
-	for record in RECORDS:
-		if record["path"] == path:
-			return record
-	return {}
+	return _records_by_path.get(path, {})
 
 
 static func _invalid(path: String, message: String) -> Dictionary:

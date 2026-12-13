@@ -551,37 +551,10 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 		PRESENTATION.apply_scroll(sheet_scroll, true)
 		for category: String in _rails:
 			PRESENTATION.apply_category(_rails[category], category == _selected)
-	$Heading/CategoryHeading.add_theme_font_size_override("font_size", font_size)
-	if theme_changed or _presentation_large_targets != large_targets:
-		_presentation_large_targets = large_targets
-		var dialog_theme := PRESENTATION.confirmation_theme(theme, font_size, large_targets)
-		if _controls_sheet != null:
-			_controls_sheet.set_presentation(theme, dialog_theme, font_size, large_targets)
-		for dialog: ConfirmationDialog in confirmations.values():
-			dialog.set_presentation(dialog_theme, font_size)
-			for button: Button in [dialog.get_ok_button(), dialog.get_cancel_button()]:
-				button.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
-	elif _controls_sheet != null:
-		_controls_sheet.refresh()
-	var sample_copy: Array = PRESENTATION.SAMPLE_COPY.get(locale, PRESENTATION.SAMPLE_COPY.en)
-	for index: int in range(_sample_labels.size()):
-		_sample_labels[index].text = sample_copy[index]
-		_sample_labels[index].add_theme_font_size_override("font_size", font_size)
-		_sample_labels[index].get_parent().queue_redraw()
-	for label: Label in _wrapped:
-		label.add_theme_font_size_override("font_size", font_size)
 	for control: Control in controls.values() + test_buttons.values() + _reset_buttons.values():
-		control.add_theme_font_size_override("font_size", font_size)
-		control.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
 		control.queue_redraw()
-	for path: StringName in controls:
-		var control: Control = controls[path]
-		if control is OptionButton:
-			control.get_popup().theme = theme
 		if control is CheckBox:
 			control.text = text("settings.value.on" if control.button_pressed else "settings.value.off")
-		if theme_changed and control is HSlider:
-			PRESENTATION.apply_volume_value(statuses[path], bool(statuses[path].get_meta("settings_volume_preview", false)))
 	for button: Button in _rails.values():
 		var label := button.get_child(0) as Label
 		var advance := theme.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -594,6 +567,35 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 
 	queue_redraw()
 	_selected_extension.queue_redraw()
+
+	if not theme_changed and _presentation_large_targets == large_targets:
+		if _controls_sheet != null: _controls_sheet.refresh()
+		return
+	$Heading/CategoryHeading.add_theme_font_size_override("font_size", font_size)
+	_presentation_large_targets = large_targets
+	var dialog_theme := PRESENTATION.confirmation_theme(theme, font_size, large_targets)
+	if _controls_sheet != null:
+		_controls_sheet.set_presentation(theme, dialog_theme, font_size, large_targets)
+	for dialog: ConfirmationDialog in confirmations.values():
+		dialog.set_presentation(dialog_theme, font_size)
+		for button: Button in [dialog.get_ok_button(), dialog.get_cancel_button()]:
+			button.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
+	var sample_copy: Array = PRESENTATION.SAMPLE_COPY.get(locale, PRESENTATION.SAMPLE_COPY.en)
+	for index: int in range(_sample_labels.size()):
+		_sample_labels[index].text = sample_copy[index]
+		_sample_labels[index].add_theme_font_size_override("font_size", font_size)
+		_sample_labels[index].get_parent().queue_redraw()
+	for label: Label in _wrapped:
+		label.add_theme_font_size_override("font_size", font_size)
+	for control: Control in controls.values() + test_buttons.values() + _reset_buttons.values():
+		control.add_theme_font_size_override("font_size", font_size)
+		control.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
+	for path: StringName in controls:
+		var control: Control = controls[path]
+		if control is OptionButton:
+			control.get_popup().theme = theme
+		if theme_changed and control is HSlider:
+			PRESENTATION.apply_volume_value(statuses[path], bool(statuses[path].get_meta("settings_volume_preview", false)))
 
 
 func set_volume_value_presentation(path: StringName, value: float, preview: bool, reason: String = "") -> void:

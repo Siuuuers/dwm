@@ -28,7 +28,7 @@ func test_printable_ascii_keys_keep_byte_order_after_string_name_normalization()
 
 func test_control_and_unicode_keys_keep_utf8_order() -> void:
     # Boundaries between UTF-8 widths, combining versus precomposed characters,
-    # and supplementary codepoints must retain the existing byte comparator.
+    # and supplementary codepoints must retain lexicographic UTF-8 byte order.
     var keys := ["\u0001", "\n", "Z", "e\u0301", "\u007f", "\u0080", "é", "\u07ff", "\u0800", "\ud7ff", "\ue000", "\uffff", String.chr(0x10000), String.chr(0x10ffff)]
     var value := {}
     for index: int in range(keys.size() - 1, -1, -1):
@@ -267,3 +267,15 @@ func test_native_short_control_keys_retain_canonical_order_after_normalization()
     assert_eq(WRITER.stringify(value), {"ok": true, "value": expected})
     assert_eq(WRITER.stringify(value), WRITER._emit(value),
         "Native raw key ordering must match the canonical UTF-8 order before escaping.")
+
+func test_identifier_prefix_does_not_hide_a_late_control_in_keys_or_values() -> void:
+    var prefix := "checkpoint_".repeat(128)
+    var control := prefix + String.chr(0x1f)
+    var escaped := prefix + "\\u001f"
+    var value := {prefix: StringName(control), StringName(control): prefix}
+    value.make_read_only()
+    assert_false(WRITER._can_use_native_encoder({prefix: control}))
+    assert_false(WRITER._can_use_native_encoder({StringName(control): prefix}))
+    var expected := '{"%s":"%s","%s":"%s"}' % [prefix, escaped, escaped, prefix]
+    assert_eq(WRITER.stringify(value), {"ok": true, "value": expected})
+    assert_true(value.is_read_only())

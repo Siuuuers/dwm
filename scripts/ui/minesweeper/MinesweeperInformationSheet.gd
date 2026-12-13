@@ -70,12 +70,15 @@ func present_rules() -> bool:
 	return _present("rules",[])
 
 func present_assignments(claimed: Array) -> bool:
+	return _assignments(claimed, true)
+
+func _assignments(claimed: Array, install: bool) -> bool:
 	if _host != "desktop_app" or claimed.size() != 9: return false
 	for status: Variant in claimed:
 		if typeof(status) != TYPE_BOOL: return false
-	return _present("assignments",claimed)
+	return _present("assignments",claimed,install)
 
-func _present(next_kind: String, claimed: Array) -> bool:
+func _present(next_kind: String, claimed: Array, install: bool = true) -> bool:
 	if theme == null: return false
 	var measured := _compose(theme,_band,_large,_locale,next_kind,claimed)
 	if measured.is_empty(): return false
@@ -83,7 +86,10 @@ func _present(next_kind: String, claimed: Array) -> bool:
 	kind = next_kind
 	claimed.make_read_only()
 	_claims = claimed
-	_install(measured,new_sheet)
+	if install:
+		_install(measured,new_sheet)
+	else:
+		_free_measured(measured)
 	return true
 
 static func _compose(next_theme: Theme, band: Vector2i, large: bool, locale: String, next_kind: String,

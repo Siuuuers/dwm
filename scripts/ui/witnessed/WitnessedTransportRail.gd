@@ -246,7 +246,7 @@ func project(can_skip: bool, skip_active: bool, auto_enabled: bool, can_auto: bo
 	_skip_active = skip_active
 	_auto_enabled = auto_enabled
 	_projection_initialized = true
-	_apply_projection()
+	_apply_projection(false)
 	return true
 
 
@@ -314,7 +314,7 @@ func _ensure_controls() -> void:
 	_settings_button.activated.connect(_on_settings_activated)
 
 
-func _apply_projection() -> void:
+func _apply_projection(refresh_materials: bool = true) -> void:
 	if _buttons.is_empty():
 		return
 	for id: StringName in CONTROL_IDS:
@@ -333,9 +333,11 @@ func _apply_projection() -> void:
 			or (id == &"next" and _can_next) or (id == &"settings" and _can_settings)
 		button.disabled = not command_available or _copy.is_empty() or not is_instance_valid(_localization)
 		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
-		button.theme_type_variation = &"WitnessedTransportMode" if enabled_mode else &"WitnessedTransportButton"
-		if not _roles.is_empty():
-			_apply_button_material(button, enabled_mode)
+		var variation := &"WitnessedTransportMode" if enabled_mode else &"WitnessedTransportButton"
+		if refresh_materials or button.theme_type_variation != variation:
+			button.theme_type_variation = variation
+			if not _roles.is_empty():
+				_apply_button_material(button, enabled_mode)
 		button.size = button.custom_minimum_size
 		button.queue_redraw()
 
@@ -351,6 +353,7 @@ func _apply_button_material(button: Button, mode_on: bool) -> void:
 	var face: Color = _filed if mode_on else _roles[&"field"]
 	var ink: Color = _roles[&"field"] if mode_on else _roles[&"text"]
 	var state_edge: Color = _roles[&"field"] if mode_on else _roles[&"rule"]
+	button.begin_bulk_theme_override()
 	button.add_theme_stylebox_override(&"normal", _plate(face, Color.TRANSPARENT, 0))
 	button.add_theme_stylebox_override(&"hover", _plate(face, state_edge, 2))
 	button.add_theme_stylebox_override(&"pressed", _plate(face, state_edge, 4))
@@ -359,11 +362,14 @@ func _apply_button_material(button: Button, mode_on: bool) -> void:
 	disabled.border_width_bottom = 4
 	button.add_theme_stylebox_override(&"disabled", disabled)
 	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	button.end_bulk_theme_override()
 	var padding := minf(8.0, floorf(maxf(0.0, button.custom_minimum_size.y - button.get_minimum_size().y) / 2.0))
+	button.begin_bulk_theme_override()
 	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		var plate := button.get_theme_stylebox(state)
 		plate.content_margin_top = padding
 		plate.content_margin_bottom = padding
+	button.begin_bulk_theme_override()
 	for state: StringName in [
 		&"font_color", &"font_hover_color", &"font_pressed_color",
 		&"font_hover_pressed_color", &"font_focus_color", &"font_disabled_color",
@@ -371,6 +377,7 @@ func _apply_button_material(button: Button, mode_on: bool) -> void:
 		button.add_theme_color_override(state, ink)
 	button.add_theme_color_override(&"font_outline_color", Color.TRANSPARENT)
 	button.add_theme_constant_override(&"outline_size", 0)
+	button.end_bulk_theme_override()
 
 
 func _plate(fill: Color, edge: Color, edge_width: int) -> StyleBoxFlat:

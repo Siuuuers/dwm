@@ -36,6 +36,18 @@ func test_forced_text_events_keep_independent_caption_state() -> void:
 	assert_eq(first._translation_id, "line.first")
 	assert_eq(second._translation_id, "line.second")
 
+func test_plain_and_speaker_dialogue_preserve_text() -> void:
+	var event := DialogicTextEvent.new()
+	for pair: Array in [["First line", "First line"], ["A\\\ncontinued", "A\ncontinued"],
+			["<Empty Text Event>", ""], ["A\\: B", "A: B"], ["日本語", "日本語"]]:
+		event.from_text(pair[0])
+		assert_eq(event.text, pair[1])
+		assert_null(event.character)
+	event.from_text('"Test Speaker": Hello')
+	assert_eq(event.character.display_name, "Test Speaker")
+	assert_eq(event.text, "Hello")
+
+
 class CountingDialogText extends RichTextLabel:
 	static var created := 0
 
@@ -61,3 +73,35 @@ func test_plain_caption_retires_effects_without_copying_the_dialogue_label() -> 
 	assert_eq(text.parse_text_effects("\\[pause=1]"), "[pause=1]")
 	assert_true(text.parsed_text_effect_info.is_empty())
 	await get_tree().process_frame
+
+func test_editor_regexes_remain_independent_per_text_event() -> void:
+	var first := DialogicTextEvent.new()
+	var second := DialogicTextEvent.new()
+	for property_name: String in ["text_effects_regex", "text_random_word_regex", "completion_text_character_getter_regex"]:
+		var pattern: RegEx = first.get(property_name)
+		assert_not_null(pattern)
+		assert_same(first.get(property_name), pattern)
+		assert_eq(pattern.compile("sample"), OK)
+		var other: RegEx = second.get(property_name)
+		assert_ne(other, pattern)
+		assert_eq(other.get_pattern(), "")
+	second.load_text_effects()
+	assert_not_null(second.text_effects_regex.search("[color=blue]"))
+
+func test_plain_text_and_speaker_syntax_keep_their_native_meaning() -> void:
+	for example: Array in [
+		["  plain text  ", "plain text"], ["\\label opening", "label opening"],
+		["one\\\ntwo", "one\ntwo"], ["<Empty Text Event>", ""],
+		["\\前文[n]後文", "前文[n]後文"], ["time\\: evening", "time: evening"],
+	]:
+		var event := DialogicTextEvent.new()
+		event.from_text(example[0])
+		assert_eq(event.text, example[1])
+		assert_null(event.character)
+		assert_eq(event.portrait, "")
+
+	var speaker := DialogicTextEvent.new()
+	speaker.from_text('"Ms Rose" (red): Hello')
+	assert_eq(speaker.character_identifier, "Ms Rose")
+	assert_eq(speaker.portrait, "red")
+	assert_eq(speaker.text, "Hello")

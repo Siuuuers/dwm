@@ -487,7 +487,7 @@ func test_settled_difficulty_uses_only_authoritative_capability() -> void:
 	assert_eq(panel.public_view.board.width,22)
 	assert_false(panel.public_view.settled)
 
-func test_measure_retains_one_result_per_configuration_and_every_input_invalidates_it() -> void:
+func test_measure_retains_one_result_until_layout_inputs_change() -> void:
 	var panel := _panel(_port())
 	var view: Dictionary = panel.public_view
 	var base: Dictionary = panel._measure(view,"en",100,false,&"after_hours",false,"standard")
@@ -509,6 +509,26 @@ func test_measure_retains_one_result_per_configuration_and_every_input_invalidat
 		var retained: Dictionary = panel._measure(view,"en",100,false,&"after_hours",false,"standard")
 		assert_not_same(panel._measure(altered,"en",100,false,&"after_hours",false,"standard"),retained,
 			"a changed register fact or assignment must measure again")
+
+func test_footer_move_reuses_measurements_with_the_correct_board_band() -> void:
+	var panel := _panel(_port())
+	var view: Dictionary = panel.public_view
+	var internal: Dictionary = panel._measure(view,"en",100,false,&"after_hours")
+	var footer := Control.new()
+	panel.get_parent().add_child(footer)
+	panel.worksheet.set_footer_host(footer)
+	var external: Dictionary = panel._measure(view,"en",100,false,&"after_hours")
+	assert_eq(external.register_height,internal.register_height)
+	var footer_height: int = panel.worksheet.view_controls_height("en",panel.dock.theme,false)
+	assert_eq(external.band,internal.band+Vector2i(0,footer_height/2))
+	assert_same(panel._measure(view,"en",100,false,&"after_hours"),external)
+	panel.worksheet.view_controls_external = false
+	assert_same(panel._measure(view,"en",100,false,&"after_hours"),internal)
+	panel.worksheet.view_controls_external = true
+	panel.layout_height = 20
+	assert_true(panel._measure(view,"en",100,false,&"after_hours").is_empty())
+	panel.layout_height = 656
+	assert_eq(panel._measure(view,"en",100,false,&"after_hours"),external)
 
 func test_grid_and_cells_consume_the_published_board() -> void:
 	var panel := _panel(_port())
@@ -655,3 +675,32 @@ func test_both_font_styles_keep_full_size_labels_and_board_reachable_across_120_
 						await get_tree().process_frame
 	assert_eq(port.view,original,"Changing reading presentation never changes the round.")
 	assert_true(port.calls.is_empty())
+
+func test_same_height_register_change_keeps_the_assignment_snapshot_and_rejects_invalid_facts() -> void:
+	var panel := _panel(_port())
+	var changed: Dictionary = panel.public_view.duplicate(true)
+	changed.register.rounds = 1
+	var measured: Dictionary = panel._measure(changed,"en",100,false,&"after_hours")
+	assert_false(measured.is_empty())
+	assert_true(changed.assignments.is_read_only())
+	assert_true(changed.register.is_read_only())
+	assert_same(panel._measure(changed,"en",100,false,&"after_hours"),measured)
+	var invalid: Dictionary = changed.duplicate(true)
+	invalid.register.rounds = "1"
+	assert_true(panel._measure(invalid,"en",100,false,&"after_hours").is_empty())
+	assert_eq(panel._measure(changed,"en",100,false,&"after_hours"),measured)
+
+func test_foresight_updates_keep_panel_geometry_and_reject_invalid_values() -> void:
+	var panel := _panel(_port())
+	var measured: Dictionary = panel._measured_bands[panel.worksheet.view_controls_external]
+	for score: Variant in [0, 12, null]:
+		var view: Dictionary = panel.public_view.duplicate(true)
+		view.register.foresight = score
+		assert_true(panel.present(view))
+		assert_same(panel._measured_bands[panel.worksheet.view_controls_external], measured)
+		assert_eq(panel.register.public_view.foresight, score)
+	for invalid: Variant in [-1, 0.0, "12"]:
+		var view: Dictionary = panel.public_view.duplicate(true)
+		view.register.foresight = invalid
+		assert_false(panel.present(view))
+		assert_null(panel.register.public_view.foresight)

@@ -1,0 +1,11 @@
+{
+  "baseline": "86604a57b7b52f82a42046539766ea36ff4fe3f6",
+  "result": {
+    "advances": 801,
+    "route": "a7ebb7efe2d0a2e514674c3e34dce581d1764580e9d96f42b8bd5bedc537f017",
+    "observed_state": "7feb1845ab7ee8925d00e41969b113068ee9ef2b8eea22bd1b06b065900aba37",
+    "profile.json": "7c8d3b5fa4f3fc3cf02745fb6e8fa07b99926eaa1a600e6f94befb6bfdb310bd",
+    "desktop-issuer-root.json": "cf0730618a1295e9c5b1d4cf167c61e3ec769d05c56bc08d65f7b505c7e42e24",
+    "desktop-publications.json": "81a274109de0b3c81d69afedfee018f5105fb0d137e6d50cda13d9589738e044"
+  }
+}

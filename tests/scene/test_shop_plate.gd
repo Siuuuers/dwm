@@ -25,6 +25,18 @@ func _fixture(locale: String = "en", percent: int = 100, large: bool = false, pa
 	root.add_child(shop)
 	return {"root": root, "shop": shop, "rows": rows, "home": home}
 
+func test_hidden_unconfigured_shop_applies_recovery_theme_when_shown() -> void:
+	var shop := SHOP.instantiate()
+	shop.hide()
+	add_child_autofree(shop)
+	shop.show()
+	await _settle()
+	assert_eq(shop.last_result.code, "shop_unconfigured")
+	assert_true(shop.status_label.is_visible_in_tree())
+	assert_eq(shop.status_label.text,COPY.text("en","unavailable"))
+	assert_eq(shop.theme.get_color("primary_ink","Shop"),SHOP_THEME.resolve(&"after_hours").primary_ink)
+	assert_not_null(shop.theme.default_font)
+
 func test_week_tint_and_accessibility_reach_plate_cards_without_filtering_specimen_art() -> void:
 	for palette: StringName in [&"after_hours", &"midnight"]:
 		for high_contrast: bool in [false, true]:
@@ -490,9 +502,15 @@ func test_catalog_owner_updates_preserve_selection_page_focus_and_reset_only_cha
 	await _settle()
 	assert_same(f.shop.cards.inked_silk_string,old_card,"An identical owner delivery does not rebuild or restart quantity")
 	assert_eq(f.shop.quantity,1)
+	var changed_card: Button = f.shop.cards.crystal_stutters
+	provider.rows[0].available = false
 	provider.rows[0].legal_max = 0
 	provider.catalog_changed.emit()
 	await _settle()
+	assert_same(f.shop.cards.crystal_stutters,changed_card)
+	assert_same(f.shop.cards.inked_silk_string,old_card)
+	assert_eq(changed_card.availability_label.text,COPY.text("en","sold_out"))
+	assert_true(changed_card.accessibility_name.contains(changed_card.availability_label.text))
 	assert_eq(f.shop.selected_id,"inked_silk_string")
 	assert_eq(f.shop.page_index,0)
 	assert_eq(f.shop.quantity,1)
@@ -808,3 +826,25 @@ func test_remount_resumes_retired_measurement_with_identical_catalog_and_prefere
 	assert_eq(f.shop.selected_id,"inked_silk_string")
 	assert_eq(f.shop._records[0].legal_max,0)
 	assert_gt(f.shop.cards.inked_silk_string.size.y,0.0)
+
+
+func test_shop_font_follows_catalog_text_and_quantity_symbols() -> void:
+	var f := _fixture()
+	for row: Dictionary in f.rows:
+		row.description = "Available in this shop."
+	assert_true(f.shop.configure_shop(f.rows).ok)
+	var primary: FontVariation = f.shop.theme.default_font
+	assert_true(primary.fallbacks.is_empty())
+	assert_true(primary.has_char("−".unicode_at(0)))
+	f.rows[1].description = "Bookend 書架 日本語 한글"
+	assert_true(f.shop.configure_shop(f.rows).ok)
+	var mixed: FontVariation = f.shop.theme.default_font
+	var full: FontVariation = SHOP_THEME.build("en", 100, &"after_hours").default_font
+	assert_eq(mixed.fallbacks, full.fallbacks)
+	f.rows[1].description = "Bookend"
+	assert_true(f.shop.configure_shop(f.rows, "en", 125).ok)
+	var larger: FontVariation = f.shop.theme.default_font
+	assert_eq(larger.fallbacks, SHOP_THEME.build("en", 125, &"after_hours").default_font.fallbacks)
+	assert_true(f.shop.configure_shop(f.rows, "en", 100, false, &"after_hours", 1, false, "standard", "readable").ok)
+	var readable: FontVariation = f.shop.theme.default_font
+	assert_eq(readable.fallbacks, SHOP_THEME.build("en", 100, &"after_hours", 1, false, "standard", "readable").default_font.fallbacks)

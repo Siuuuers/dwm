@@ -1436,6 +1436,14 @@
       "contract_test": "test_run_snapshot_owns_nested_gameplay_at_capture"
     },
     {
+      "symbol": "has_active_scene_challenge",
+      "kind": "function",
+      "availability": "current",
+      "disposition": "retain",
+      "replacement": "",
+      "contract_test": "test_computer_admits_current_cue_and_continue_closes_without_an_extra_caption"
+    },
+    {
       "symbol": "get_scene_presentation_checkpoint_id",
       "kind": "function",
       "availability": "current",

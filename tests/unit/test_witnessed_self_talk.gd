@@ -3,6 +3,30 @@ extends GutTest
 const PANEL := preload("res://scripts/ui/witnessed/WitnessedSelfTalk.gd")
 const CAPTION_THEME := preload("res://scripts/ui/witnessed/WitnessedCaptionTheme.gd")
 
+class CountedPanel extends PANEL:
+	var updates := 0
+
+	func _update_window() -> void:
+		updates += 1
+		super._update_window()
+
+func test_repeated_layout_preserves_review_and_refreshes_a_changed_pane_name() -> void:
+	var panel := CountedPanel.new()
+	add_child_autofree(panel)
+	var presentation := CAPTION_THEME.build("en", 100, "AfterHours")
+	panel.configure(presentation, 240, Callable(), "Thoughts", true)
+	panel.project([{"id":"a", "text":"First\nSecond\nThird\nFourth\nFifth\nSixth\nSeventh\nEighth\nNinth\nTenth\nEleventh\nTwelfth"}], 0)
+	panel.review_rows(-1)
+	assert_true(panel.is_reviewing())
+	var previous := panel.get_projection()
+	var updates := panel.updates
+	panel.configure(presentation, 240, Callable(), "Thoughts", true)
+	assert_eq(panel.updates, updates)
+	assert_eq(panel.get_projection(), previous)
+	panel.configure(presentation, 240, Callable(), "Updated name", true)
+	assert_eq(panel.accessibility_name, "Updated name")
+	assert_eq(panel.get_projection(), previous)
+
 func _panel(width: float = 400.0) -> PANEL:
 	var panel := PANEL.new()
 	add_child_autofree(panel)

@@ -25,6 +25,10 @@ class Metric extends Control:
 		var label_result: Dictionary = TEXT.measure_copy(label,next_theme,width-16)
 		var font := FontVariation.new()
 		font.base_font = next_theme.default_font
+		if font.base_font is FontVariation:
+			font.variation_face_index = (font.base_font as FontVariation).variation_face_index
+		elif font.base_font is FontFile:
+			font.variation_face_index = (font.base_font as FontFile).get_face_index(0)
 		font.opentype_features = {"tnum":1}
 		var value_result: Dictionary = TEXT.measure_copy(value,next_theme,width-16,font)
 		if label_result.is_empty() or value_result.is_empty(): return {}

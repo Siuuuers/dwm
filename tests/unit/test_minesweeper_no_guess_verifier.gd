@@ -10,6 +10,8 @@ extends "res://addons/gut/test.gd"
 
 const VERIFIER := preload("res://scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd")
 
+const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+
 const ALLOWED_RULES: Array[StringName] = [
 	&"adjacent_zero", &"adjacent_full", &"subset_difference", &"global_remaining",
 ]
@@ -56,6 +58,7 @@ func _assert_certified_shape(result: Dictionary, record: Dictionary) -> void:
 	assert_eq(value.keys(), ["certified", "operation_count", "proof_trace", "proof_trace_sha256"])
 	assert_true(value["certified"])
 	var trace: Array = value["proof_trace"]
+	assert_eq(value["proof_trace_sha256"], CANONICAL_JSON.sha256(trace))
 	assert_eq(value["operation_count"], trace.size(), "operation_count must equal the trace length")
 	var rules_seen: Dictionary = {}
 	for entry: Variant in trace:
@@ -121,7 +124,24 @@ func test_all_four_rules_combination_case_certifies() -> void:
 	var run := _run_case("all_four_rules_combination")
 	_assert_certified_shape(run["result"], run["record"])
 	assert_eq((run["record"]["expected_rules_used"] as Array).size(), 4)
+	assert_eq(run.result.value.proof_trace_sha256, "2c006b94122784b7388809aa7f312b343bc5a2e04fc37ee32c6707f77a83d9f0",
+		"the four rules retain their canonical deduction order")
 	_assert_all_safe_cells_revealed(run["record"])
+
+
+func test_adjacent_clues_keep_canonical_order_after_reveals_and_marking() -> void:
+	var layout := {"width": 4, "height": 3, "mine_indices": [1]}
+	var result := VERIFIER.verify(layout, 3, 6)
+	assert_true(result["ok"], JSON.stringify(result))
+	if not result["ok"]:
+		return
+	var sources := []
+	for step: Dictionary in result["value"]["proof_trace"]:
+		sources.append(step["source_constraint_ids"][0])
+	# After cell 2 marks the mine, cells 4 and 5 both have only cell 0 hidden.
+	# Their IDs break the tie.
+	assert_eq(sources, ["cell:3", "cell:7", "cell:10", "cell:9", "cell:2", "cell:4"])
+	assert_eq(VERIFIER.verify(layout, 3, 5)["code"], &"generation_budget_exhausted")
 
 
 # ---- determinism under permuted mine_indices ordering ----
@@ -190,3 +210,16 @@ func test_verify_rejects_a_negative_operation_budget() -> void:
 	var layout := {"schema_version": 1, "width": 3, "height": 3, "mine_indices": [8], "mine_count": 1}
 	var result: Dictionary = VERIFIER.verify(layout, 0, -1)
 	assert_false(result.get("ok", true))
+
+
+func test_changed_clues_preserve_canonical_order_across_two_digit_cells() -> void:
+	var result := VERIFIER.verify({"width": 14, "height": 1, "mine_indices": []}, 11, 14)
+	assert_true(result.ok)
+	if not result.ok: return
+	var proof: Array = result.value.proof_trace
+	assert_eq(proof[0].source_constraint_ids, ["cell:11"])
+	assert_eq(proof[0].proven_safe, [10, 12])
+	assert_eq(proof[1].source_constraint_ids, ["cell:12"])
+	assert_eq(proof[1].proven_safe, [13])
+	assert_eq(proof[2].source_constraint_ids, ["cell:10"])
+	assert_eq(proof[2].proven_safe, [9])

@@ -44,6 +44,13 @@ class DelayedAudio extends AUDIO:
 		return super.commit_settings_audio_preference(holder, path, value, preview_handle)
 
 
+class TitleStartupState:
+	extends RefCounted
+	var title_ready := true
+	var runtime_ready := false
+	var startup_has_failed := false
+
+
 class BackupPort:
 	extends RefCounted
 	var cancelled: Array[String] = []
@@ -177,6 +184,45 @@ func _open_settings() -> Control:
 	var app: Control = _menu.get("_setting_instance")
 	assert_not_null(app)
 	return app.settings_content if app != null else null
+
+
+func test_gallery_focus_prepares_only_discovered_art_without_opening_the_gallery() -> void:
+	var discovered: Array[String] = ["picture2"]
+	assert_true(_profile.record_displayed_artwork(discovered).ok)
+	var art := preload("res://scripts/data/ArtManifest.gd")
+	var loader := get_node("/root/StartupLoader")
+	var unlocked: Array[String] = [art.get_asset_path("picture2")]
+	var locked: Array[String] = [art.get_asset_path("picture3")]
+	var locked_was_ready: bool = loader.resources_ready(locked)
+	var snapshot: Dictionary = _profile.get_profile_snapshot()
+	var deadline := Time.get_ticks_msec() + 10000
+	while not _menu._destination_runtime_ready("gallery") and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	assert_true(_menu._destination_runtime_ready("gallery"))
+	_menu.get_node("%GalleryButton").grab_focus()
+	deadline = Time.get_ticks_msec() + 5000
+	while not loader.resources_ready(unlocked) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	assert_true(loader.resources_ready(unlocked))
+	assert_eq(loader.resources_ready(locked), locked_was_ready)
+	assert_null(_menu._gallery_instance)
+	assert_true(_menu.get_node("%GalleryButton").has_focus())
+	assert_eq(_profile.get_profile_snapshot(), snapshot)
+
+func test_empty_gallery_can_open_during_runtime_loading_but_replayable_records_wait() -> void:
+	var startup := TitleStartupState.new()
+	_menu.startup_owner = startup
+	assert_false(_profile.has_completed_ending())
+	assert_true(_menu._destination_runtime_ready("gallery"))
+	assert_false(_menu._destination_runtime_ready("login"))
+	startup.startup_has_failed = true
+	assert_false(_menu._destination_runtime_ready("gallery"))
+	startup.startup_has_failed = false
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "menu-gallery:startup").ok)
+	assert_true(_profile.has_completed_ending())
+	assert_false(_menu._destination_runtime_ready("gallery"))
+	startup.runtime_ready = true
+	assert_true(_menu._destination_runtime_ready("gallery"))
 
 
 func test_entire_profile_reset_reopens_fresh_title_destinations() -> void:

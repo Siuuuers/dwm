@@ -95,3 +95,16 @@ func test_provisional_glyph_geometry_uses_whole_native_pixels_inside_aperture() 
 			assert_true(aperture.encloses(logical))
 			assert_eq(logical.position,logical.position.round())
 			assert_eq(logical.size,logical.size.round())
+
+func test_equal_presentation_retains_the_new_cell_and_mutable_updates_refresh_its_label() -> void:
+	var cell := _cell()
+	var original := _public()
+	original.make_read_only()
+	assert_true(cell.present(original))
+	var replacement := _public()
+	assert_true(cell.present(replacement))
+	assert_same(cell.public_cell, replacement)
+	replacement.mark = "flag"
+	replacement.actions = ["unflag"]
+	assert_true(cell.present(replacement))
+	assert_eq(cell.accessibility_name, "Flag")

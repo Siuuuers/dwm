@@ -1,5 +1,6 @@
 extends DialogicLayoutLayer
 
+const PAUSE_LOOKUP_GROUP := &"witnessed_caption_layers"
 const CAPTION_THEME := preload("res://scripts/ui/witnessed/WitnessedCaptionTheme.gd")
 const SELF_TALK := preload("res://scripts/ui/witnessed/WitnessedSelfTalk.gd")
 const HISTORY := preload("res://scripts/ui/witnessed/WitnessedHistory.gd")
@@ -109,6 +110,9 @@ var _speech_status: Label
 @onready var recovery_overlay: Control = $RecoveryLayer/Recovery
 @onready var recovery_layer: CanvasLayer = $RecoveryLayer
 
+func _init() -> void:
+	add_to_group(PAUSE_LOOKUP_GROUP)
+
 func _ready() -> void:
 	super._ready()
 	if caption_text.gui_input.is_connected(caption_text.on_gui_input):
@@ -144,7 +148,7 @@ func _ready() -> void:
 	self_talk.input_started.connect(accept_input.cancel_pending_accept)
 	_profile = get_node_or_null("/root/ProfileManager")
 	_localization = get_node_or_null("/root/LocalizationManager")
-	_speech_status = load("res://scripts/ui/witnessed/WitnessedSpeechStatus.gd").new()
+	_speech_status = preload("res://scripts/ui/witnessed/WitnessedSpeechStatus.gd").new()
 	_speech_status.name = "SpeechStatus"
 	overlay.add_child(_speech_status)
 	transport_rail.bind_localization(_localization)
@@ -1484,9 +1488,13 @@ func _measure_leaves(leaves: Array[RichTextLabel], width: float) -> float:
 		if not leaf.has_theme_stylebox_override("normal"):
 			leaf.add_theme_stylebox_override("normal", CAPTION_THEME.caption_padding())
 		var material := leaf.get_theme_stylebox("normal")
-		material.set_content_margin(SIDE_TOP, height - content_height if paired or leaf == leaves.back() else 16)
-		material.set_content_margin(SIDE_BOTTOM, 0 if paired or leaf == leaves.back() else 16)
-		leaf.update_minimum_size()
+		var bottom_aligned: bool = paired or leaf == leaves.back()
+		var top := height - content_height if bottom_aligned else 16
+		var bottom := 0 if bottom_aligned else 16
+		if material.content_margin_top != top:
+			material.content_margin_top = top
+		if material.content_margin_bottom != bottom:
+			material.content_margin_bottom = bottom
 		leaf.size = Vector2(width, height)
 		total += leaf.size.y
 	return total
@@ -1651,7 +1659,9 @@ func _layout_self_talk() -> void:
 	var panel_width := 480.0
 	if is_instance_valid(_dating_split_surface): panel_width = _dating_split_surface.get_portrait_width()
 	self_talk.position = Vector2(16, 16)
-	var pane_name: String = _localization.t("witnessed.self_talk.name") if is_instance_valid(_localization) else ""
+	var pane_name := ""
+	if is_instance_valid(_localization) and _localization.get_readiness() == &"ready":
+		pane_name = _localization.t("witnessed.self_talk.name")
 	self_talk.configure(_caption_theme, maxf(32, panel_width - 48), _self_talk_input_admitted, pane_name, _dual_enabled, _text_percent, _font_style)
 
 func _refresh_self_talk() -> void:

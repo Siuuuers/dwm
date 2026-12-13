@@ -3,16 +3,16 @@ extends "res://addons/gut/test.gd"
 const HISTORY := preload("res://scripts/narrative/SceneReadingHistory.gd")
 const TRAVERSAL := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 
-func _bundle() -> Dictionary:
-	return {"caption_registry": {"entries": [
-		{"entry_id": "selected", "lines": [{"line_id": "a", "beat_id": "a", "text": "A"},
-			{"line_id": "thought", "beat_id": "thought", "text": "Thought"},
-			{"line_id": "b", "beat_id": "b", "text": "B"}, {"line_id": "c", "beat_id": "c", "text": "C"}]},
-		{"entry_id": "other", "lines": [{"line_id": "unread", "beat_id": "unread", "text": "Other branch"}]},
-		{"entry_id": "ending", "lines": [{"line_id": "end", "beat_id": "end", "text": "End"}]}]},
-		"targets": [{"target_id": "end", "target": {"entry_id": "ending"}}],
-		"scene_programme": {"entries": [{"entry_id": "selected", "markers": [
-			{"marker_id": "leave", "kind": "scene.transition", "payload": {"target_id": "end"}}]}]}}
+const OWNERS := {"a": "selected", "thought": "selected", "b": "selected", "c": "selected",
+	"unread": "other", "end": "ending"}
+const TABLES := {"targets": {"end": {"target": {"entry_id": "ending"}}},
+	"markers": {"leave": {"marker": {"kind": "scene.transition", "payload": {"target_id": "end"}}}}}
+
+func _beats() -> Dictionary:
+	var beats := {}
+	for id: String in OWNERS:
+		beats[id] = {"beat_id": "beat." + id, "owning_entry_id": OWNERS[id]}
+	return beats
 
 func _programme(entry_id: String) -> Dictionary:
 	var nodes := [{"kind": "caption", "line_id": "end", "next": 1}, {"kind": "completion"}]
@@ -21,23 +21,34 @@ func _programme(entry_id: String) -> Dictionary:
 			{"kind": "caption", "line_id": "b", "next": 2},
 			{"kind": "caption", "line_id": "c", "next": 3},
 			{"kind": "control", "marker_id": "leave"}]
-	return {"ok": true, "value": nodes}
+	var texts := {"end": "End"} if entry_id == "ending" else {"a": "A", "thought": "Thought", "b": "B", "c": "C"}
+	return {"ok": true, "value": {"nodes": nodes, "text_by_line": texts}}
 
 func test_mid_block_endpoint_reconstructs_only_the_selected_prefix() -> void:
-	var bundle := _bundle()
-	var before := bundle.duplicate(true)
-	var result := HISTORY.project_blocks(bundle, [{"checkpoint_id": "a", "last_line_id": "b"}], _programme)
+	var beats := _beats()
+	var before := beats.duplicate(true)
+	var result := HISTORY.project_blocks([{"checkpoint_id": "a", "last_line_id": "b"}], beats, TABLES, _programme)
 	assert_true(result.ok)
 	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["a", "thought", "b"])
 	assert_false(result.value.captions[0].has("self_talk"))
 	assert_true(result.value.captions[1].self_talk)
+	assert_eq(result.value.captions[1].text, "Thought")
+	assert_eq(result.value.captions[1].beat_id, "beat.thought")
 	result.value.captions[0].text = "mutation"
-	assert_eq(bundle, before)
+	assert_eq(beats, before)
 
 func test_block_can_cross_an_ordinary_passage_without_entering_another_branch() -> void:
-	var result := HISTORY.project_blocks(_bundle(), [{"checkpoint_id": "b", "last_line_id": "end"}], _programme)
+	var result := HISTORY.project_blocks([{"checkpoint_id": "b", "last_line_id": "end"}], _beats(), TABLES, _programme)
 	assert_true(result.ok)
 	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["b", "c", "end"])
+
+func test_absent_endpoints_skip_the_section_and_unreachable_registered_endpoints_fail() -> void:
+	var skipped := HISTORY.project_blocks([{"checkpoint_id": "missing", "last_line_id": "end"}], _beats(), TABLES, _programme)
+	assert_true(skipped.ok)
+	assert_eq(skipped.value.captions, [])
+	var unreachable := HISTORY.project_blocks([{"checkpoint_id": "a", "last_line_id": "unread"}], _beats(), TABLES, _programme)
+	assert_false(unreachable.ok)
+	assert_eq(unreachable.code, &"history_path_unavailable")
 
 func test_progress_is_three_fixed_size_blocks_after_long_play() -> void:
 	var progress := {}

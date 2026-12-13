@@ -66,6 +66,7 @@ func get_choice_row_rect() -> Rect2:
 
 func configure(next_theme: Theme, width: float, admission: Callable, pane_name: String = "", dual: bool = false, text_percent: int = 100, font_style: String = "pixel") -> void:
 	_admission = admission
+	var name_changed := _pane_name != pane_name
 	_pane_name = pane_name
 	var next_font := next_theme.get_font(&"normal_font", &"RichTextLabel")
 	var next_size := next_theme.get_font_size(&"normal_font_size", &"RichTextLabel")
@@ -77,10 +78,13 @@ func configure(next_theme: Theme, width: float, admission: Callable, pane_name: 
 	_font_size = next_size
 	_ink = next_theme.get_color(&"default_color", &"RichTextLabel")
 	_border = next_theme.get_color(&"rule", &"WitnessedCaption")
-	size.x = width
-	if changed: _shape()
-	else: _update_window()
-	queue_redraw()
+	if changed:
+		size.x = width
+		_shape()
+	elif name_changed:
+		_update_window()
+	else:
+		queue_redraw()
 
 func project(rows: Array, live_start: int) -> void:
 	if rows == _rows and live_start == _live_start: return
@@ -163,7 +167,6 @@ func _update_window() -> void:
 	_text_height = line_height * 3
 	if _dual:
 		_text_height = 240.0 - _choice_height - 8 if _choice_row_visible else 216.0
-	if not _dual: _choice_height = maxf(52, line_height + 16) + 18
 	size.y = _text_height + 8 + _choice_height if _choice_row_visible else _text_height
 	var visible_lines := _visible_rows()
 	var copy := PackedStringArray()

@@ -32,6 +32,16 @@ func _wait_menu() -> bool:
 		"reading": bridge.has_reading_session(), "playback": bridge.has_active_playback()}))
 	return _ok({"ok": false, "code": "TEST.passage_title_timeout"})
 
+func _click_ready_caption() -> bool:
+	var inputs: Node = bridge._runtime_adapter._dialogic.get_subsystem("Inputs")
+	var deadline := Time.get_ticks_msec() + 5000
+	while inputs.is_input_blocked() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	assert_false(inputs.is_input_blocked(), "native caption accepts manual input")
+	if inputs.is_input_blocked(): return false
+	await _click(_caption().caption_text)
+	return true
+
 func create_passage_scene() -> void:
 	if not _start_services(): return
 	if not _ok(profile.set_preference(&"preferences.reading.auto_enabled", false)): return
@@ -41,12 +51,12 @@ func create_passage_scene() -> void:
 	if started.get("code") != &"scene_activation_pending" or not await _await_ready(): return
 	if not await _wait_line("scene.test.a", "line.scene.test.a.one"): return
 	assert_false(PASSAGE_ID in profile.get_profile_snapshot().gallery_unlocks)
-	await _click(_caption().caption_text)
+	if not await _click_ready_caption(): return
 	if not await _wait_line("scene.test.a", "line.scene.test.a.two"): return
 	assert_false(PASSAGE_ID in profile.get_profile_snapshot().gallery_unlocks, "start marker never unlocks")
 	if not await _save_slot(1): return
 	await _screenshot("passage-first")
-	await _click(_caption().caption_text)
+	if not await _click_ready_caption(): return
 	if not await _wait_line("scene.test.a", "line.scene.test.a.three"): return
 	if not await _save_slot(2): return
 	var schema := preload("res://scripts/domain/run/RunSnapshotSchema.gd")

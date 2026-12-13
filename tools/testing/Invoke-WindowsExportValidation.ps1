@@ -3,7 +3,8 @@
 # Requires a previously imported checkout, GODOT_CONSOLE_PATH, and the cached official TPZ.
 #requires -Version 7.0
 param(
-    [string]$TemplatesArchive = $env:GODOT_EXPORT_TEMPLATES_ARCHIVE
+    [string]$TemplatesArchive = $env:GODOT_EXPORT_TEMPLATES_ARCHIVE,
+    [switch]$CompactArchive
 )
 
 Set-StrictMode -Version Latest
@@ -153,7 +154,8 @@ try {
     $exportProjectText = $projectText.Remove($pluginMatch.Index, $pluginMatch.Length).Insert($pluginMatch.Index, $exportSetting)
     try {
         [IO.File]::WriteAllText($projectPath, $exportProjectText, [Text.UTF8Encoding]::new($false))
-        $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--path', $repositoryRoot,
+        # The shader baker needs a rendering device during export.
+        $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', $repositoryRoot,
             '--export-release', 'Windows Desktop', $executable, '--log-file', (Join-Path $output 'export.log')) 'export' $exportUser 600
     } finally {
         [IO.File]::WriteAllBytes($projectPath, $projectBytes)
@@ -228,6 +230,13 @@ try {
                 $expected["res://$relative"] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             }
     }
+    # Godot's "keep" importer preserves these non-resource files during shader baking.
+    $rawImports = & git -C $repositoryRoot ls-files -- '*.cfg.import' '*.txt.import' '*LICENSE.import'
+    if ($LASTEXITCODE) { throw 'Cannot enumerate raw export files.' }
+    foreach ($metadata in $rawImports) {
+        $relative = $metadata.Substring(0, $metadata.Length - '.import'.Length)
+        $expected["res://$relative"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $relative)).Hash.ToLowerInvariant()
+    }
     if ($expected.Count -eq 0) { throw 'No runtime data files were found to audit.' }
     foreach ($music in @('audio/bgm/menu_theme.nsf', 'audio/bgm/story_theme.nsf')) {
         $expected["res://$music"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $music) -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -250,6 +259,10 @@ func _audit() -> void:
             push_error("Pack data missing or changed: " + path)
             await _fail_audit()
             return
+    if DirAccess.get_directories_at("res://.godot/shader_cache").is_empty():
+        push_error("Windows release pack contains no baked shader directories")
+        await _fail_audit()
+        return
     for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
@@ -279,6 +292,13 @@ func _audit() -> void:
     var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
     if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
         push_error("Pack UI localization manifest is invalid")
+        await _fail_audit()
+        return
+    var timelines: Dictionary = ProjectSettings.get_setting("dialogic/directories/dtl_directory", {})
+    var sorted_identifiers := timelines.keys()
+    sorted_identifiers.sort()
+    if timelines.is_empty() or timelines.keys() != sorted_identifiers:
+        push_error("Expected a nonempty timeline directory in canonical identifier order")
         await _fail_audit()
         return
     var registration_text := FileAccess.get_file_as_string("res://data/manifests/scene_story_registration.json")
@@ -346,7 +366,31 @@ func _fail_audit() -> void:
     $result.ok = $true
     $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'validation.json') -Encoding utf8
     $zipPath = Join-Path $output 'DWM-windows-x86_64-validation.zip'
-    [IO.Compression.ZipFile]::CreateFromDirectory($package, $zipPath)
+    $sevenZip = Get-Command 7z.exe -CommandType Application -ErrorAction SilentlyContinue
+    if ($sevenZip) {
+        Push-Location -LiteralPath $package
+        try {
+            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=3 $zipPath '*'
+            if ($LASTEXITCODE -ne 0) { throw "7-Zip compression failed with exit code $LASTEXITCODE." }
+        } finally {
+            Pop-Location
+        }
+        $encoder = "7-Zip $($sevenZip.Version)"
+    } else {
+        $level = [IO.Compression.CompressionLevel]::Optimal
+        if ([Enum]::IsDefined([IO.Compression.CompressionLevel], 'SmallestSize')) {
+            $level = [IO.Compression.CompressionLevel]::SmallestSize
+        }
+        [IO.Compression.ZipFile]::CreateFromDirectory($package, $zipPath, $level, $false)
+        $encoder = ".NET $level"
+    }
+    $archive = [IO.Compression.ZipFile]::OpenRead($zipPath)
+    try {
+        $exeBytes = $archive.GetEntry('DWM.exe').CompressedLength
+        $pckBytes = $archive.GetEntry('DWM.pck').CompressedLength
+    } finally {
+        $archive.Dispose()
+    }
     $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
     "$zipHash  $([IO.Path]::GetFileName($zipPath))" | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
     $result.archive = @{ file = [IO.Path]::GetFileName($zipPath); bytes = (Get-Item -LiteralPath $zipPath).Length; sha256 = $zipHash }
@@ -356,7 +400,44 @@ func _fail_audit() -> void:
         templates_sha256 = $expectedTemplateHash
         executable_sha256 = ($files | Where-Object { $_.path -ceq 'DWM.exe' }).sha256
         pck_sha256 = ($files | Where-Object { $_.path -ceq 'DWM.pck' }).sha256
+        archive_encoder = $encoder
+        compressed_executable_bytes = $exeBytes
+        compressed_pck_bytes = $pckBytes
         archive = $result.archive
+    }
+    if ($CompactArchive) {
+        if (-not $sevenZip) { throw 'The compact build requires 7-Zip.' }
+        $compactDir = New-Item -ItemType Directory -Path (Join-Path $output 'compact')
+        $compactName = 'DWM-windows-x86_64.7z'
+        $compactPath = Join-Path $compactDir.FullName $compactName
+        Push-Location -LiteralPath $package
+        try {
+            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m:lc=4:fb=273' -ms=on -mmt=2 $compactPath '*'
+            if ($LASTEXITCODE -ne 0) { throw "Compact compression failed with exit code $LASTEXITCODE." }
+        } finally {
+            Pop-Location
+        }
+        $unpacked = Join-Path $work 'compact-check'
+        & $sevenZip.Source x $compactPath "-o$unpacked"
+        if ($LASTEXITCODE -ne 0) { throw "Compact extraction failed with exit code $LASTEXITCODE." }
+
+        $remaining = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+        foreach ($file in $files) { $remaining.Add($file.path, $file.sha256) }
+        $remaining.Add('validation.json', (Get-FileHash -LiteralPath (Join-Path $package 'validation.json')).Hash)
+        foreach ($entry in Get-ChildItem -LiteralPath $unpacked -Recurse -File -Force) {
+            $relative = [IO.Path]::GetRelativePath($unpacked, $entry.FullName).Replace('\', '/')
+            if (-not $remaining.ContainsKey($relative) -or
+                (Get-FileHash -LiteralPath $entry.FullName).Hash -ine $remaining[$relative]) {
+                throw "Unexpected compact package file or hash: $relative"
+            }
+            $null = $remaining.Remove($relative)
+        }
+        if ($remaining.Count) { throw "Missing compact package files: $($remaining.Keys -join ', ')" }
+        $compactHash = (Get-FileHash -LiteralPath $compactPath).Hash.ToLowerInvariant()
+        "$compactHash  $compactName" | Set-Content -LiteralPath (Join-Path $compactDir.FullName 'SHA256SUMS.txt') -Encoding ascii
+        $result.compact_archive = @{ file = $compactName; bytes = (Get-Item -LiteralPath $compactPath).Length
+            sha256 = $compactHash; verified_files = $files.Count + 1 }
+        $receipt.compact_archive = $result.compact_archive
     }
     Write-Host ('WINDOWS_EXPORT_RECEIPT ' + ($receipt | ConvertTo-Json -Depth 4 -Compress))
     Write-Host "WINDOWS_EXPORT_VALIDATED: $zipPath"

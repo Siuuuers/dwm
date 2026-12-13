@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b8paxk6ej7nbr"
-path="res://.godot/imported/fusion-pixel-10px-proportional-latin.otf.woff2-dce07e1b2f0f935a54bc3c5ba2b42898.fontdata"
+uid="uid://djto8g68ywwi5"
+path="res://.godot/imported/source-han-sans-regular.ttc-160ae8ae5a579b671ed055d485f542e5.fontdata"
 
 [deps]
 
-source_file="res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.otf.woff2"
-dest_files=["res://.godot/imported/fusion-pixel-10px-proportional-latin.otf.woff2-dce07e1b2f0f935a54bc3c5ba2b42898.fontdata"]
+source_file="res://assets/ui/contacts/fonts/source-han-sans-regular.ttc"
+dest_files=["res://.godot/imported/source-han-sans-regular.ttc-160ae8ae5a579b671ed055d485f542e5.fontdata"]
 
 [params]
 
@@ -29,7 +29,7 @@ oversampling=0.0
 Fallbacks=null
 fallbacks=[]
 Compress=null
-compress=true
+compress=false
 preload=[]
 language_support={}
 script_support={}
