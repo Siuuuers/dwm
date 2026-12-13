@@ -364,6 +364,7 @@ func _apply_button_material(button: Button, mode_on: bool) -> void:
 	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	button.end_bulk_theme_override()
 	var padding := minf(8.0, floorf(maxf(0.0, button.custom_minimum_size.y - button.get_minimum_size().y) / 2.0))
+	button.begin_bulk_theme_override()
 	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		var plate := button.get_theme_stylebox(state)
 		plate.content_margin_top = padding
