@@ -4,6 +4,8 @@
 #requires -Version 7.0
 param(
     [string]$TemplatesArchive = $env:GODOT_EXPORT_TEMPLATES_ARCHIVE,
+    [string]$ReleaseTemplate,
+    [string]$ReleaseTemplateSha256,
     [switch]$CompactArchive
 )
 
@@ -132,6 +134,22 @@ try {
     }
     foreach ($required in @('windows_release_x86_64.exe', 'windows_debug_x86_64.exe')) {
         if (-not (Test-Path -LiteralPath (Join-Path $templates $required))) { throw "Missing Windows template component: $required" }
+    }
+
+    $release = Join-Path $templates 'windows_release_x86_64.exe'
+    if ($ReleaseTemplate -or $ReleaseTemplateSha256) {
+        if (-not $ReleaseTemplate -or $ReleaseTemplateSha256 -notmatch '^[a-fA-F0-9]{64}$') {
+            throw 'A custom release template requires both a path and a SHA-256 digest.'
+        }
+        Copy-Item -LiteralPath $ReleaseTemplate -Destination $release -Force
+        if ((Get-FileHash -LiteralPath $release -Algorithm SHA256).Hash -ine $ReleaseTemplateSha256) {
+            throw 'Custom Windows release template checksum mismatch.'
+        }
+    }
+    $result.release_template = @{
+        custom = [bool]$ReleaseTemplate
+        bytes = (Get-Item -LiteralPath $release).Length
+        sha256 = (Get-FileHash -LiteralPath $release -Algorithm SHA256).Hash.ToLowerInvariant()
     }
 
     $executable = Join-Path $package 'DWM.exe'
@@ -411,6 +429,9 @@ func _fail_audit() -> void:
         ok = $true; commit = $result.commit; engine = $result.engine
         runtime_data_files_verified = $expected.Count
         templates_sha256 = $expectedTemplateHash
+        release_template = $result.release_template
+        executable_bytes = ($files | Where-Object { $_.path -ceq 'DWM.exe' }).bytes
+        pck_bytes = ($files | Where-Object { $_.path -ceq 'DWM.pck' }).bytes
         executable_sha256 = ($files | Where-Object { $_.path -ceq 'DWM.exe' }).sha256
         pck_sha256 = ($files | Where-Object { $_.path -ceq 'DWM.pck' }).sha256
         archive_encoder = $encoder

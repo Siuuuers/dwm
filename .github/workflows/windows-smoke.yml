@@ -3,10 +3,18 @@ name: Focused Windows release smoke
 on:
   workflow_dispatch:
     inputs:
+      small_engine:
+        description: Build and verify the optional 2D Windows template
+        type: boolean
+        default: false
       authored_replay:
         description: Compare the seven-day replay with its pinned Linux baseline
         type: boolean
         default: false
+  pull_request:
+    paths:
+      - tools/packaging/build_windows_template.sh
+      - .github/workflows/windows-smoke.yml
   push:
     branches: [codex/windows-smoke, codex/windows-load-observation, codex/art-import-comparison, codex/title-background-loading, codex/first-caption-loading, codex/newgame-activation-trim, codex/newgame-preparation-trim, codex/caption-registry-reuse, codex/newgame-preparation-owners, codex/dialogue-parse-investigation]
 
@@ -18,7 +26,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  template:
+    if: github.event_name == 'pull_request' || inputs.small_engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+          sparse-checkout: tools/packaging
+      - name: Prepare disposable checkout for credential cleanup
+        run: |
+          git update-index --force-remove -- .claude/skills/godot-prompter/1.10.0 .claude/skills/superpowers/6.1.1
+          git submodule foreach --recursive 'true'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - id: build
+        run: |
+          bash tools/packaging/build_windows_template.sh "$RUNNER_TEMP/template.exe"
+          echo "sha256=$(sha256sum "$RUNNER_TEMP/template.exe" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-2d-template
+          path: ${{ runner.temp }}/template.exe
+          if-no-files-found: error
+          retention-days: 1
+
   windows-smoke:
+    needs: template
+    if: ${{ !cancelled() && (needs.template.result == 'success' || needs.template.result == 'skipped') }}
     name: Windows / packaged opening and save restoration
     runs-on: windows-2022
     timeout-minutes: 45
@@ -115,9 +154,22 @@ jobs:
         with:
           path: ${{ runner.temp }}/dwm-godot-templates/Godot_v4.6.3-stable_export_templates.tpz
           key: godot-4.6.3-export-templates-3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8
+      - uses: actions/download-artifact@v4
+        if: needs.template.result == 'success'
+        with:
+          name: windows-2d-template
+          path: ${{ runner.temp }}/dwm-2d
       - name: Export and launch isolated Windows executable
         timeout-minutes: 12
-        run: ./tools/testing/Invoke-WindowsExportValidation.ps1 -CompactArchive
+        env:
+          TEMPLATE_SHA256: ${{ needs.template.outputs.sha256 }}
+        run: |
+          $options = @{}
+          if ('${{ needs.template.result }}' -eq 'success') {
+            $options.ReleaseTemplate = "$env:RUNNER_TEMP/dwm-2d/template.exe"
+            $options.ReleaseTemplateSha256 = $env:TEMPLATE_SHA256
+          }
+          ./tools/testing/Invoke-WindowsExportValidation.ps1 -CompactArchive @options
       - name: Exercise packaged opening, save and fresh-process load
         timeout-minutes: 15
         run: |
