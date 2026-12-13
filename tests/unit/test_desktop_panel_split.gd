@@ -49,12 +49,13 @@ func _push(event: InputEvent) -> bool:
 	return _viewport.is_input_handled()
 
 
-func _mouse_button(point: Vector2, pressed: bool) -> bool:
+func _mouse_button(point: Vector2, pressed: bool, canceled: bool = false) -> bool:
 	var event := InputEventMouseButton.new()
 	event.position = point
 	event.global_position = point
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = pressed
+	event.canceled = canceled
 	return _push(event)
 
 
@@ -285,6 +286,14 @@ func test_explicit_owner_accessibility_is_not_replaced_by_shared_locale_copy() -
 	assert_eq(handle.accessibility_description, "橫向拖動。")
 	localization.locale_changed.emit(str(localization.get_locale()))
 
+
+func test_canceled_mouse_release_discards_the_split_preview() -> void:
+	assert_true(_mouse_button(Vector2(472, 360), true))
+	assert_true(_mouse_motion(Vector2(422, 360), Vector2(-50, 0)))
+	assert_true(_mouse_button(Vector2(422, 360), false, true))
+	assert_false(_split.is_dragging())
+	assert_eq(_split.get_angela_width(), 480.0)
+	assert_true(_commits.is_empty())
 
 func test_touch_drag_commits_on_release_and_cancellation_discards_preview() -> void:
 	assert_true(_touch(Vector2(472, 360), true))

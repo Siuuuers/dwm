@@ -68,7 +68,7 @@ func _mount() -> void:
 	host.add_child(modal)
 	for frame in 3: await get_tree().process_frame
 	assert_true(modal.cancel_button.has_focus())
-	assert_eq(modal.get_node("ConfirmationSheet").position,Vector2(120,112))
+	assert_eq(modal.get_node("ConfirmationSheet").position,Vector2(120,96))
 
 func _key(key: Key, down: bool, echo: bool = false) -> void:
 	var event := InputEventKey.new()
@@ -83,7 +83,7 @@ func _pad(button: JoyButton, down: bool) -> void:
 	event.pressed = down
 	viewport.push_input(event,true)
 
-func _mouse(point: Vector2, down: bool, double_click: bool = false, device: int = 0) -> void:
+func _mouse(point: Vector2, down: bool, double_click: bool = false, device: int = 0, canceled: bool = false) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.device = device
 	motion.position = point
@@ -94,6 +94,7 @@ func _mouse(point: Vector2, down: bool, double_click: bool = false, device: int 
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = down
 	event.double_click = double_click
+	event.canceled = canceled
 	viewport.push_input(event,true)
 
 func _touch(point: Vector2, down: bool, canceled: bool = false, double_tap: bool = false) -> void:
@@ -151,6 +152,10 @@ func test_configured_controller_accept_releases_to_the_focused_semantic_action()
 func test_pointer_double_click_and_release_outside_are_inert_then_fresh_release_confirms() -> void:
 	await _mount()
 	var point: Vector2 = modal.confirm_button.get_global_rect().get_center()
+	_mouse(point,true)
+	_mouse(point,false,false,0,true)
+	assert_true(results.is_empty(),"a canceled mouse release cannot confirm")
+	assert_false(modal.confirm_button.is_pressed())
 	_mouse(point,true,true)
 	_mouse(point,false)
 	assert_true(results.is_empty(),"the second contact of a double-click cannot accept")

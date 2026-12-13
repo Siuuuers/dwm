@@ -938,12 +938,22 @@ func _layout_action_buttons() -> void:
 	if not is_instance_valid(action_dock):
 		return
 	var key_width := action_dock.size.x if count == 1 else (action_dock.size.x - ACTION_GAP) / 2.0
+	var stacked := false
+	if count == 2:
+		for key: KEY in action_buttons.values():
+			var label: Label = key.caption
+			var font := label.get_theme_font("font")
+			var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+			if width + label.position.x + 8.0 > key_width:
+				stacked = true
+				key_width = action_dock.size.x
+				break
 	var row_height := 64.0
 	for key in action_buttons.values():
 		key.size.x = key_width
 		key._sync_caption()
 		row_height = maxf(row_height, ceilf((key.caption.get_minimum_size().y + 8.0) / 2.0) * 2.0)
-	var dock_height := maxf(112.0, row_height)
+	var dock_height := row_height * 2.0 + ACTION_GAP if stacked else maxf(112.0, row_height)
 	var status_height := maxf(96.0, ceilf((status_label.get_minimum_size().y + 8.0) / 2.0) * 2.0)
 	var top := 16.0 if _title_login else 96.0
 	var info_height := MAIN_HEIGHT - dock_height - status_height
@@ -960,7 +970,10 @@ func _layout_action_buttons() -> void:
 	_info_overlay.queue_redraw()
 	var row_top := maxf(0.0, floorf((action_dock.size.y - row_height) / 2.0))
 	var index := 0
-	for key: Button in action_buttons.values():
-		key.position = Vector2(index * (key_width + ACTION_GAP), row_top)
+	for key: KEY in action_buttons.values():
+		if stacked:
+			key.position = Vector2(0, index * (row_height + ACTION_GAP))
+		else:
+			key.position = Vector2(index * (key_width + ACTION_GAP), row_top)
 		key.size = Vector2(key_width, row_height)
 		index += 1

@@ -98,7 +98,7 @@ func _source(event: InputEvent) -> String:
 
 func _pointer_canceled(event: InputEvent) -> bool:
 	return (event is InputEventScreenTouch and (event.canceled or event.double_tap)) \
-		or (event is InputEventMouseButton and event.double_click)
+		or (event is InputEventMouseButton and (event.double_click or event.canceled))
 
 
 func _button_at(viewport_point: Vector2) -> Button:

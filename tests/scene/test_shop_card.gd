@@ -27,12 +27,13 @@ func _card(record: Dictionary, font_size: int = 20) -> Button:
 func _settle() -> void:
 	for frame in 3: await get_tree().process_frame
 
-func _mouse(point: Vector2, held: bool, double_click: bool = false) -> void:
+func _mouse(point: Vector2, held: bool, double_click: bool = false, canceled: bool = false) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = point
 	event.pressed = held
 	event.double_click = double_click
+	event.canceled = canceled
 	_card_viewport.push_input(event,true)
 	await _settle()
 
@@ -115,6 +116,9 @@ func test_pointer_release_selects_once_and_cancels_after_leave_or_hide() -> void
 	var activations: Array = []
 	card.pressed.connect(func(): activations.append(true))
 	var point := card.get_global_rect().get_center()
+	await _mouse(point, true)
+	await _mouse(point, false, false, true)
+	assert_eq(activations.size(), 0, "a canceled mouse release cannot select a card")
 	await _mouse(point, true)
 	assert_eq(activations.size(), 0)
 	await _mouse(point, false)

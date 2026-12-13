@@ -71,7 +71,7 @@ func _pointer_input(event: InputEvent) -> void:
 		if event.pressed:
 			_pointer_down = not event.double_click
 		else:
-			var activate := _pointer_down and Rect2(Vector2.ZERO, size).has_point(event.position)
+			var activate := _pointer_down and _pointer_hover and not event.is_canceled()
 			_pointer_down = false
 			if activate:
 				grab_focus(true)

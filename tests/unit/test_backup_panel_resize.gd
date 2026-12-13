@@ -77,6 +77,25 @@ func test_right_information_status_and_actions_use_added_width_without_moving_dr
 	assert_eq((_app.action_buttons.delete as Control).get_rect(), Rect2(176, 24, 160, 64))
 
 
+func test_narrow_load_actions_keep_words_intact_and_reflow_without_losing_focus() -> void:
+	_app._select_drawer("slot:2")
+	_app._set_mode("load")
+	await _settle()
+	var load_key: Button = _app.action_buttons.load
+	var delete_key: Button = _app.action_buttons.delete
+	for key: Button in [load_key, delete_key]:
+		assert_eq(key.get_node("Caption").get_line_count(), 1)
+		assert_true(_app.action_dock.get_global_rect().encloses(key.get_global_rect()))
+	assert_lte(load_key.get_rect().end.y, delete_key.position.y)
+	assert_eq(_app.action_dock.get_rect().end.y, 640.0)
+	delete_key.grab_focus()
+	_host.size.x = 960
+	await _settle()
+	assert_true(delete_key.has_focus())
+	assert_eq(load_key.position.y, delete_key.position.y)
+	assert_lte(load_key.get_rect().end.x, delete_key.position.x)
+
+
 func test_resize_preserves_selection_pending_token_focus_and_control_identity() -> void:
 	_app._select_drawer("slot:2")
 	var action: Button = _app.action_buttons.save

@@ -353,6 +353,51 @@ func test_release_resolves_same_cell_command_with_or_without_a_frame_at_the_hold
 			grid.handle_touch(touch, 1_000_000 + duration)
 			assert_eq(commands, [[&"reveal" if duration < 500_000 else &"flag", 0, 7]])
 
+func test_hold_allows_eight_logical_pixels_on_a_zoomed_board() -> void:
+	var grid := _grid()
+	assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+	watch_signals(grid)
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(24, 24)
+	touch.pressed = true
+	grid.handle_touch(touch, 0, Vector2(4, 4), Vector2(2, 2))
+	touch.position.x += 16
+	touch.pressed = false
+	grid.handle_touch(touch, 500_000, Vector2(4, 4), Vector2(2, 2))
+	assert_signal_emitted_with_parameters(grid, "cell_action_requested", [&"flag", 0, 7])
+	assert_signal_emit_count(grid, "cell_action_requested", 1)
+
+func test_hold_deadline_respects_incoming_drag_pinch_and_release_position() -> void:
+	for gesture: String in ["drag", "pinch", "release", "short_release"]:
+		var grid := _grid()
+		assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+		watch_signals(grid)
+		var touch := InputEventScreenTouch.new()
+		touch.position = Vector2(10, 10)
+		touch.pressed = true
+		grid.handle_touch(touch, 1_000_000)
+		match gesture:
+			"drag":
+				var drag := InputEventScreenDrag.new()
+				drag.relative = Vector2(9, 0)
+				drag.position = touch.position + drag.relative
+				grid.handle_touch(drag, 1_500_000)
+				assert_signal_emitted(grid, "pan_requested")
+			"pinch":
+				var other: InputEventScreenTouch = touch.duplicate()
+				other.index = 1
+				other.position = Vector2(60, 10)
+				grid.handle_touch(other, 1_500_000)
+				other.pressed = false
+				grid.handle_touch(other, 1_510_000)
+			_:
+				touch.position.x += 9
+		touch.pressed = false
+		grid.handle_touch(touch, 1_490_000 if gesture == "short_release" else 1_520_000)
+		assert_signal_emit_count(grid, "cell_action_requested", 0, gesture)
+		assert_false(grid.has_held_touch())
+		assert_false(grid.cell_nodes[0].pressed)
+
 func test_touch_press_chrome_requires_current_mode_primary_action() -> void:
 	var grid: Control = _grid()
 	assert_true(grid.present(_projection([_cell(0,{"mark":"flag","actions":["unflag"]}),_cell(1)])))
