@@ -12,7 +12,7 @@ func _initialize() -> void:
 		push_error("Use a fresh XDG_DATA_HOME under .godot/phase2r_tests on a Linux display")
 		quit(2)
 		return
-	create_timer(90.0).timeout.connect(func(): quit(1))
+	create_timer(210.0).timeout.connect(func(): quit(1))
 	_run.call_deferred()
 
 func _run() -> void:
@@ -20,7 +20,9 @@ func _run() -> void:
 	var bootstrap := root.get_node("ApplicationBootstrap")
 	while not bootstrap.get_startup_state().get("ready", false): await process_frame
 	var profile := root.get_node("ProfileManager")
-	if not profile.set_preference(&"preferences.reading.reveal_speed", "instant").ok:
+	var speed := OS.get_environment("DWM_REVEAL_SPEED")
+	if speed.is_empty(): speed = "instant"
+	if not profile.set_preference(&"preferences.reading.reveal_speed", speed).ok:
 		quit(1)
 		return
 	RenderingServer.frame_post_draw.connect(func(): _draws += 1)
@@ -36,11 +38,16 @@ func _run() -> void:
 		root.push_input(event, true)
 	var bridge := root.get_node("DialogicBridge")
 	while not bridge.is_current_line_presentation_acknowledged(): await process_frame
+	while not bridge._runtime_adapter.is_current_line_complete(): await process_frame
 	await _observe("caption")
 	if not profile.has_displayed_artwork("picture1") or not profile.has_displayed_artwork("picture2"):
 		push_error("Missing first scene artwork discoveries")
 		quit(1)
 		return
+	var ticks := _cpu_ticks()
+	var start := Time.get_ticks_usec()
+	var initial_draws := _draws
+	var letters := 0
 	for step: int in 32:
 		var caption: Node = root.get_node("SceneRouter")._production_pause._find_caption(root)
 		caption.caption_text.grab_focus()
@@ -57,7 +64,19 @@ func _run() -> void:
 		while _draws == before or bridge._runtime_adapter.current_line_id() in ["", prior] \
 				or not bridge.is_current_line_presentation_acknowledged() or bridge.is_scene_transition_active():
 			await process_frame
-		print("ADVANCE ", bridge._runtime_adapter.current_line_id(), " ", Time.get_ticks_usec() - started)
+		var ack := Time.get_ticks_usec() - started
+		while not bridge._runtime_adapter.is_current_line_complete() or caption.caption_text.revealing:
+			await process_frame
+		if not caption.caption_text.is_visible_in_tree() or caption.caption_text.visible_ratio < 1.0:
+			push_error("incomplete line")
+			quit(1)
+			return
+		var shown: String = caption.caption_text.get_parsed_text()
+		letters += shown.length()
+		print("ADVANCE ", bridge._runtime_adapter.current_line_id(), " ", ack)
+		print("REVEALED ", shown.sha256_text(), " ", Time.get_ticks_usec() - started)
+	print("ACTIVE ", speed, " cpu_ticks ", _cpu_ticks() - ticks, " elapsed_us ", Time.get_ticks_usec() - start,
+		" draws ", _draws - initial_draws, " letters ", letters)
 	bootstrap.request_quit()
 
 func _cpu_ticks() -> int:
