@@ -144,7 +144,7 @@ func _ready() -> void:
 	self_talk.input_started.connect(accept_input.cancel_pending_accept)
 	_profile = get_node_or_null("/root/ProfileManager")
 	_localization = get_node_or_null("/root/LocalizationManager")
-	_speech_status = load("res://scripts/ui/witnessed/WitnessedSpeechStatus.gd").new()
+	_speech_status = preload("res://scripts/ui/witnessed/WitnessedSpeechStatus.gd").new()
 	_speech_status.name = "SpeechStatus"
 	overlay.add_child(_speech_status)
 	transport_rail.bind_localization(_localization)
