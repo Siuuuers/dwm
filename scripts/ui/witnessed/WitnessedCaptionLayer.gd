@@ -1,5 +1,6 @@
 extends DialogicLayoutLayer
 
+const PAUSE_LOOKUP_GROUP := &"witnessed_caption_layers"
 const CAPTION_THEME := preload("res://scripts/ui/witnessed/WitnessedCaptionTheme.gd")
 const SELF_TALK := preload("res://scripts/ui/witnessed/WitnessedSelfTalk.gd")
 const HISTORY := preload("res://scripts/ui/witnessed/WitnessedHistory.gd")
@@ -108,6 +109,9 @@ var _speech_status: Label
 @onready var transport_rail: Control = $Canvas/TransportRail
 @onready var recovery_overlay: Control = $RecoveryLayer/Recovery
 @onready var recovery_layer: CanvasLayer = $RecoveryLayer
+
+func _init() -> void:
+	add_to_group(PAUSE_LOOKUP_GROUP)
 
 func _ready() -> void:
 	super._ready()
