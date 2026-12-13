@@ -1,6 +1,8 @@
 extends SceneTree
 
 var _draws := 0
+var _pre_draw_us := 0
+var _post_draw_us := 0
 
 func _initialize() -> void:
 	var data := OS.get_environment("XDG_DATA_HOME").simplify_path()
@@ -25,7 +27,11 @@ func _run() -> void:
 	if not profile.set_preference(&"preferences.reading.reveal_speed", speed).ok:
 		quit(1)
 		return
-	RenderingServer.frame_post_draw.connect(func(): _draws += 1)
+	RenderingServer.frame_pre_draw.connect(func(): _pre_draw_us = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func():
+		_post_draw_us = Time.get_ticks_usec()
+		_draws += 1
+	)
 	print("LOW_PROCESSOR ", OS.low_processor_usage_mode, " ", OS.low_processor_usage_mode_sleep_usec)
 	await _observe("title")
 	var button: Button = current_scene.get_node("%NewAccButton")
@@ -61,10 +67,14 @@ func _run() -> void:
 			key.physical_keycode = KEY_ENTER
 			key.pressed = pressed
 			root.push_input(key, true)
+		var dispatched := Time.get_ticks_usec() - started
 		while _draws == before or bridge._runtime_adapter.current_line_id() in ["", prior] \
 				or not bridge.is_current_line_presentation_acknowledged() or bridge.is_scene_transition_active():
 			await process_frame
 		var ack := Time.get_ticks_usec() - started
+		var pre_draw := _pre_draw_us - started
+		var post_draw := _post_draw_us - started
+		var draws := _draws - before
 		while not bridge._runtime_adapter.is_current_line_complete() or caption.caption_text.revealing:
 			await process_frame
 		if not caption.caption_text.is_visible_in_tree() or caption.caption_text.visible_ratio < 1.0:
@@ -73,6 +83,8 @@ func _run() -> void:
 			return
 		var shown: String = caption.caption_text.get_parsed_text()
 		letters += shown.length()
+		print("TIMING dispatch_us ", dispatched, " pre_draw_us ", pre_draw, " post_draw_us ", post_draw,
+			" observed_us ", ack, " draws ", draws)
 		print("ADVANCE ", bridge._runtime_adapter.current_line_id(), " ", ack)
 		print("REVEALED ", shown.sha256_text(), " ", Time.get_ticks_usec() - started)
 	print("ACTIVE ", speed, " cpu_ticks ", _cpu_ticks() - ticks, " elapsed_us ", Time.get_ticks_usec() - start,

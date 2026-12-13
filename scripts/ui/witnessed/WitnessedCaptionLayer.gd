@@ -1447,13 +1447,9 @@ func _layout_stack(publication: bool = false, desired_scroll: float = -1.0) -> v
 	scroll.size = Vector2(1248, FIELD_BOTTOM - FIELD_TOP[_text_percent])
 	var current_text := caption_text.get_parsed_text()
 	_apply_story_fonts()
-	for retained: RichTextLabel in [older, previous, review_current]:
-		retained.bbcode_enabled = true
-	older.text = _caption_at_distance(2, current_text)
-	previous.text = _caption_at_distance(1, current_text)
-	review_current.text = _caption_at_distance(0, current_text) if _review_offset > 0 else ""
-	for retained: RichTextLabel in [older, previous, review_current]:
-		retained.text = preload("res://scripts/localization/StoryLocalization.gd").display_markup(retained.text)
+	_set_retained_text(older, _caption_at_distance(2, current_text))
+	_set_retained_text(previous, _caption_at_distance(1, current_text))
+	_set_retained_text(review_current, _caption_at_distance(0, current_text) if _review_offset > 0 else "")
 	older.visible = _has_caption() and not older.text.is_empty()
 	previous.visible = _has_caption() and not previous.text.is_empty()
 	review_current.visible = _has_caption() and _review_offset > 0
@@ -1599,6 +1595,11 @@ func _handle_input(event: InputEvent, current: bool, source_control: Control = n
 	else:
 		return
 	scroll.accept_event()
+
+func _set_retained_text(leaf: RichTextLabel, source: String) -> void:
+	leaf.bbcode_enabled = true
+	var markup := preload("res://scripts/localization/StoryLocalization.gd").display_markup(source)
+	if leaf.text != markup: leaf.text = markup
 
 func _caption_at_distance(distance: int, current_text: String) -> String:
 	if _dual_enabled and distance > 0: return ""

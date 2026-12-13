@@ -793,6 +793,23 @@ func test_stack_append_newline_sections_and_identical_copy_are_distinct_publicat
 	assert_eq(runtime.History.simple_history_content.size(),4)
 	assert_eq(_ended,0)
 
+func test_retained_literal_markup_survives_relayout_without_rebuilding_the_label() -> void:
+	if not _mount(): return
+	runtime.start(_timeline("Current caption."))
+	await _settle()
+	var literal := "[b]literal[/b]"
+	assert_true(caption.reproject_retained_captions([literal]))
+	var leaf: RichTextLabel = caption.previous
+	assert_eq(leaf.get_parsed_text(), literal)
+	leaf.selection_enabled = true
+	leaf.select_all()
+	assert_eq(leaf.get_selected_text(), literal)
+	caption._layout_stack()
+	assert_eq(leaf.get_selected_text(), literal, "reapplying identical markup keeps the label intact")
+	assert_true(caption.reproject_retained_captions([]))
+	assert_eq(leaf.get_parsed_text(), "")
+	assert_false(leaf.visible)
+
 func test_silent_retained_reprojection_and_remeasurement_preserve_reveal_history_and_manual_scroll() -> void:
 	if not _mount(): return
 	runtime.start(_timeline("Current long caption remains under its native reveal owner. ".repeat(100)))
