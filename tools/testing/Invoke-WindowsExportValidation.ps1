@@ -4,6 +4,8 @@
 #requires -Version 7.0
 param(
     [string]$TemplatesArchive = $env:GODOT_EXPORT_TEMPLATES_ARCHIVE,
+    [string]$ReleaseTemplate,
+    [string]$ReleaseTemplateSha256,
     [switch]$CompactArchive
 )
 
@@ -134,6 +136,22 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $templates $required))) { throw "Missing Windows template component: $required" }
     }
 
+    $release = Join-Path $templates 'windows_release_x86_64.exe'
+    if ($ReleaseTemplate -or $ReleaseTemplateSha256) {
+        if (-not $ReleaseTemplate -or $ReleaseTemplateSha256 -notmatch '^[a-fA-F0-9]{64}$') {
+            throw 'A custom release template requires both a path and a SHA-256 digest.'
+        }
+        Copy-Item -LiteralPath $ReleaseTemplate -Destination $release -Force
+        if ((Get-FileHash -LiteralPath $release -Algorithm SHA256).Hash -ine $ReleaseTemplateSha256) {
+            throw 'Custom Windows release template checksum mismatch.'
+        }
+    }
+    $result.release_template = [ordered]@{
+        custom = [bool]$ReleaseTemplate
+        bytes = (Get-Item -LiteralPath $release).Length
+        sha256 = (Get-FileHash -LiteralPath $release -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+
     $executable = Join-Path $package 'DWM.exe'
     # GUT is excluded from the release pack, but its editor plugin otherwise
     # performs a network update check during export. A rate-limited check emits
@@ -152,18 +170,33 @@ try {
     $exportPlugins = @($plugins | Where-Object { $_ -cne $gutPlugin })
     $exportSetting = $pluginMatch.Groups[1].Value + ($exportPlugins -join ', ') + $pluginMatch.Groups[3].Value
     $exportProjectText = $projectText.Remove($pluginMatch.Index, $pluginMatch.Length).Insert($pluginMatch.Index, $exportSetting)
+    # Godot otherwise generates random node IDs when converting text scenes to binary.
+    $stagedScenes = Join-Path $work 'scenes-for-export'
+    & python (Join-Path $repositoryRoot 'tools/packaging/stage_scene_ids.py') $stagedScenes
+    if ($LASTEXITCODE -ne 0) { throw 'Scene ID preparation failed.' }
+    $originalScenes = @{}
     try {
+        foreach ($scene in Get-ChildItem -LiteralPath $stagedScenes -Filter '*.tscn' -File -Recurse) {
+            $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedScenes, $scene.FullName))
+            $originalScenes[$source] = [IO.File]::ReadAllBytes($source)
+            [IO.File]::WriteAllBytes($source, [IO.File]::ReadAllBytes($scene.FullName))
+        }
         [IO.File]::WriteAllText($projectPath, $exportProjectText, [Text.UTF8Encoding]::new($false))
         # The shader baker needs a rendering device during export.
         $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', $repositoryRoot,
             '--export-release', 'Windows Desktop', $executable, '--log-file', (Join-Path $output 'export.log')) 'export' $exportUser 600
     } finally {
+        foreach ($source in $originalScenes.Keys) {
+            [IO.File]::WriteAllBytes($source, $originalScenes[$source])
+        }
         [IO.File]::WriteAllBytes($projectPath, $projectBytes)
     }
     $result.export_editor_plugin_exclusion = 'res://addons/gut/plugin.cfg'
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
         if (-not (Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Export did not produce $required." }
     }
+    & python (Join-Path $repositoryRoot "tools/packaging/normalize_shader_padding.py") (Join-Path $package "DWM.pck")
+    if ($LASTEXITCODE -ne 0) { throw "Failed to normalize shader padding." }
     # Godot 4.6.3's Windows exporter copies sidecars only when the official
     # template supplies them. Auto D3D12 is active for this project's d3d12
     # Forward Plus renderer; multiarch puts the Agility DLLs under x86_64/.
@@ -214,9 +247,9 @@ try {
         $profilePath = Join-Path $smokeUser 'appdata/Godot/app_userdata/DWM/profile.json'
         if (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) { throw 'Exported startup did not create its isolated profile.' }
         $null = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
-        $result.smoke = @{ executable = 'DWM.exe'; windowed = $true; isolated_profile_created = $true; ok = $true }
+        $result.smoke = [ordered]@{ executable = 'DWM.exe'; windowed = $true; isolated_profile_created = $true; ok = $true }
     } catch {
-        $result.smoke = @{ ok = $false; failure = $_.Exception.Message }
+        $result.smoke = [ordered]@{ ok = $false; failure = $_.Exception.Message }
         $validationFailures.Add('Native startup: ' + $_.Exception.Message)
     }
 
@@ -241,6 +274,14 @@ try {
     foreach ($music in @('audio/bgm/menu_theme.nsf', 'audio/bgm/story_theme.nsf')) {
         $expected["res://$music"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $music) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
+    # The prebuilt pixel fonts ship verbatim. Imported WOFF2 files use Godot remaps.
+    $fontRoot = 'assets/ui/gallery/fonts'
+    $fontSources = Get-Content -LiteralPath (Join-Path $repositoryRoot "$fontRoot/sources.json") -Raw | ConvertFrom-Json
+    foreach ($font in $fontSources.selected_files) {
+        if ($font.file -like '*.res') {
+            $expected["res://$fontRoot/$($font.file)"] = $font.sha256
+        }
+    }
     $expected | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
@@ -257,6 +298,11 @@ func _audit() -> void:
     for path: String in expected:
         if FileAccess.get_sha256(path) != expected[path]:
             push_error("Pack data missing or changed: " + path)
+            await _fail_audit()
+            return
+    for config in ["res://export_presets.cfg", "res://.mcp.json", "res://skills-lock.json"]:
+        if FileAccess.file_exists(config):
+            push_error("Development configuration included in pack: " + config)
             await _fail_audit()
             return
     if DirAccess.get_directories_at("res://.godot/shader_cache").is_empty():
@@ -350,9 +396,9 @@ func _fail_audit() -> void:
             '--main-pack', (Join-Path $package 'DWM.pck'), '--script', $probePath,
             '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses) 'pack-audit' $exportUser
         if ($auditLog -notmatch "WINDOWS_PACK_DATA_VERIFIED count=$($expected.Count)\b") { throw 'Pack audit did not report success.' }
-        $result.pack_audit = @{ ok = $true; runtime_data_files_verified = $expected.Count }
+        $result.pack_audit = [ordered]@{ ok = $true; runtime_data_files_verified = $expected.Count }
     } catch {
-        $result.pack_audit = @{ ok = $false; failure = $_.Exception.Message }
+        $result.pack_audit = [ordered]@{ ok = $false; failure = $_.Exception.Message }
         $validationFailures.Add('Pack audit: ' + $_.Exception.Message)
     }
     if ($validationFailures.Count -ne 0) { throw ($validationFailures -join '; ') }
@@ -398,6 +444,9 @@ func _fail_audit() -> void:
         ok = $true; commit = $result.commit; engine = $result.engine
         runtime_data_files_verified = $expected.Count
         templates_sha256 = $expectedTemplateHash
+        release_template = $result.release_template
+        executable_bytes = ($files | Where-Object { $_.path -ceq 'DWM.exe' }).bytes
+        pck_bytes = ($files | Where-Object { $_.path -ceq 'DWM.pck' }).bytes
         executable_sha256 = ($files | Where-Object { $_.path -ceq 'DWM.exe' }).sha256
         pck_sha256 = ($files | Where-Object { $_.path -ceq 'DWM.pck' }).sha256
         archive_encoder = $encoder
@@ -412,7 +461,7 @@ func _fail_audit() -> void:
         $compactPath = Join-Path $compactDir.FullName $compactName
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m:lc=4:fb=273' -ms=on -mmt=2 $compactPath '*'
+            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m:lc=4:pb=0:fb=273' -ms=on -mmt=2 -mtm=off $compactPath '*'
             if ($LASTEXITCODE -ne 0) { throw "Compact compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location

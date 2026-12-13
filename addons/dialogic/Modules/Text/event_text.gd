@@ -60,6 +60,10 @@ func _clear_state() -> void:
 	_reveal_settled.emit()
 
 
+func _auto_skip_enabled() -> bool:
+	return dialogic.Inputs.auto_skip.enabled
+
+
 func _execute() -> void:
 	var execution_generation := _execution_generation
 	if text.is_empty():
@@ -182,7 +186,7 @@ func _execute() -> void:
 
 			# We must skip text animation before we potentially return when there
 			# is a Choice event.
-			if dialogic.Inputs.auto_skip.enabled:
+			if _auto_skip_enabled():
 				dialogic.Text.skip_text_reveal()
 			elif not _reveal_complete:
 				await _reveal_settled
@@ -213,11 +217,11 @@ func _execute() -> void:
 
 		# If Auto-Skip is enabled and there are multiple parts of this text
 		# we need to skip the text after the defined time per event.
-		if dialogic.Inputs.auto_skip.enabled:
+		if _auto_skip_enabled():
 			await dialogic.Inputs.start_autoskip_timer()
 
 			# Check if Auto-Skip is still enabled.
-			if not dialogic.Inputs.auto_skip.enabled or not _presentation_advance_admitted():
+			if not _auto_skip_enabled() or not _presentation_advance_admitted():
 				await advance
 
 		else:

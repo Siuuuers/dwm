@@ -1097,6 +1097,7 @@ func test_retiring_partial_native_text_releases_reveal_wait_without_completing_o
 	if not await _start("Synthetic partial caption retired without completing it. ".repeat(24)): return
 	_caption.caption_text.active_speed = 10.0
 	assert_true(_caption.caption_text.revealing)
+	assert_eq(skip.get_reference_count(), references_before, "revealing text does not retain AutoSkip")
 	var retired: DialogicTextEvent = _runtime.get_meta("previous_event")
 	var old_state: int = retired.state
 	var before := _reading_state()
@@ -1125,6 +1126,7 @@ func test_retiring_partial_native_text_releases_reveal_wait_without_completing_o
 	await _settle()
 	assert_eq(_finished, before.finished + 1, "fresh destination still receives exactly its own native completion")
 	assert_eq(destination.state, DialogicTextEvent.States.DONE)
+	assert_eq(skip.get_reference_count(), references_before, "waiting for advance does not retain AutoSkip")
 	assert_eq(retired.state, old_state, "destination completion cannot resume the retired source coroutine")
 	assert_eq(_receipts, before.receipts)
 

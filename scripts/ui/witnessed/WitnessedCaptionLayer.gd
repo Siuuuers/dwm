@@ -407,12 +407,15 @@ func _automatic_line_admitted() -> bool:
 		and bool(_transport_bridge.call("is_current_line_presentation_acknowledged"))
 
 func _transport_admitted() -> bool:
-	if _is_reviewing(): return false
-	return _transport_configured and _transport_input_bound and not _pause_covered \
-		and not _line_waiting_for_text and is_instance_valid(transport_rail) \
-		and transport_rail.is_visible_in_tree() and accept_input.is_source_admitted() \
-		and is_instance_valid(_transport_bridge) \
-		and bool(_transport_bridge.call("can_skip_current_line"))
+	return _skip_source_admitted() and bool(_transport_bridge.call("can_skip_current_line"))
+
+func _skip_source_admitted() -> bool:
+	return _transport_configured and _transport_input_bound and _line_source_admitted()
+
+func _line_source_admitted() -> bool:
+	return not _is_reviewing() and not _pause_covered and not _line_waiting_for_text \
+		and is_instance_valid(transport_rail) and transport_rail.is_visible_in_tree() \
+		and accept_input.is_source_admitted() and is_instance_valid(_transport_bridge)
 
 func _scene_transition_held() -> bool:
 	return is_instance_valid(_transport_bridge) and _transport_bridge.has_method("is_scene_transition_active") \
@@ -666,10 +669,7 @@ func _auto_button_admitted() -> bool:
 	return _auto_input_bound and _presented_line_admitted()
 
 func _presented_line_admitted() -> bool:
-	return not _is_reviewing() and _auto_configured and not _pause_covered \
-		and not _line_waiting_for_text and _presented_line.get("ok", false) \
-		and transport_rail.is_visible_in_tree() and accept_input.is_source_admitted() \
-		and is_instance_valid(_transport_bridge) \
+	return _auto_configured and _presented_line.get("ok", false) and _line_source_admitted() \
 		and _presented_line == _transport_bridge.call("capture_current_line_presentation_frontier")
 
 func _auto_timer_admitted() -> bool:
@@ -715,8 +715,18 @@ func _sync_transport() -> void:
 	if not _timed_hold_frontier.is_empty() or _computer_caption_held():
 		transport_rail.project(false, skip_controller.is_skip_active(), skip_controller.is_auto_enabled(), false, false, false, false, false, false)
 	else:
-		var current := (_auto_input_bound or _next_input_bound) and _presented_line_admitted()
-		transport_rail.project(_transport_admitted(), skip_controller.is_skip_active(),
+		var check_line := _auto_input_bound or _next_input_bound
+		var current: bool
+		var skip: bool
+		if check_line and _auto_configured and _presented_line.get("ok", false) \
+				and _skip_source_admitted() and _transport_bridge.has_method("project_line_controls"):
+			var controls: Dictionary = _transport_bridge.project_line_controls(_presented_line)
+			current = controls.current
+			skip = controls.skip
+		else:
+			current = check_line and _presented_line_admitted()
+			skip = _transport_admitted()
+		transport_rail.project(skip, skip_controller.is_skip_active(),
 			skip_controller.is_auto_enabled(), current and _auto_input_bound, _load_admitted(), _history_admitted(),
 			_save_admitted(), current and _next_input_bound and _can_request_next_on_current_line(), _settings_admitted())
 	var ring: Array[Control] = []
@@ -1253,7 +1263,7 @@ func _on_text_started(info: Dictionary) -> void:
 	if not bool(info.get("append", false)) and not _current_copy.is_empty():
 		_scrollback.append(_current_copy)
 	_current_copy = caption_text.get_parsed_text()
-	_refresh_bilingual_caption()
+	_refresh_bilingual_caption(true)
 	_review_offset = 0
 	accept_input.set_review_caption(null)
 	_layout_stack(true)
@@ -1337,7 +1347,7 @@ func _on_reading_languages_changed() -> void:
 		var history: Dictionary = _transport_bridge.get_reading_history()
 		if history.get("ok", false): _history_overlay.present(history.value.captions)
 
-func _refresh_bilingual_caption() -> void:
+func _refresh_bilingual_caption(caller_applies_layout: bool = false) -> void:
 	var bridge: Object = _transport_bridge if is_instance_valid(_transport_bridge) else get_node_or_null("/root/DialogicBridge")
 	if bridge == null or not bridge.has_method("capture_current_bilingual_presentation"): return
 	var projected: Dictionary = bridge.capture_current_bilingual_presentation()
@@ -1346,8 +1356,9 @@ func _refresh_bilingual_caption() -> void:
 	var was_dual := _dual_enabled
 	_dual_enabled = bool(_bilingual.get("dual_enabled", false))
 	if was_dual != _dual_enabled and _review_offset > 0: _set_review_offset(0)
-	_apply_story_fonts()
-	_request_layout()
+	if not caller_applies_layout:
+		_apply_story_fonts()
+		_request_layout()
 
 func _apply_story_fonts() -> void:
 	if not is_instance_valid(secondary_caption) or _caption_theme == null: return

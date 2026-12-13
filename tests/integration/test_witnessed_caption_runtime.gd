@@ -438,6 +438,23 @@ func test_deferred_first_mount_reapplies_bound_bridge_preferences_before_first_t
 	assert_eq(_ended,0)
 	assert_false(runtime.Save.autosave_enabled)
 
+func test_instant_reveal_emits_each_parsed_character_once() -> void:
+	if not _mount(): return
+	runtime.start(_timeline("Warm up."))
+	await _settle()
+	runtime.Text.skip_text_reveal()
+	var label: DialogicNode_DialogText = caption.caption_text
+	var stream: Array[String] = []
+	label.continued_revealing_text.connect(func(character: String): stream.append(character))
+	for copy: String in ["[b]Hallo[/b] [i]世界[/i]. 🌸", "[s]One[/s] two."]:
+		stream.clear()
+		label.reveal_text(copy)
+		label.active_speed = 0
+		label._process(0.01)
+		assert_false(label.revealing)
+		assert_eq(stream.size(), label.get_parsed_text().length())
+		assert_eq("".join(stream), label.get_parsed_text())
+
 func test_real_timeline_reveal_append_clear_and_end_keep_one_text_node() -> void:
 	if not _mount(): return
 	var cleared: Array[Dictionary] = []
@@ -734,7 +751,9 @@ func test_stack_keeps_newest_three_published_captions_with_one_native_current() 
 	var native: Node = caption.caption_text
 	_assert_passive_stack([])
 	for expected: Array in [["One."],["One.","Two."],["Two.","Three."]]:
+		var prior_layout: int = caption._layout_generation
 		await _next_caption()
+		assert_eq(caption._layout_generation, prior_layout + 1, "a fitting caption needs one layout")
 		_assert_passive_stack(expected)
 		assert_eq(caption.caption_text,native)
 	assert_eq(native.get_parsed_text(),"Four.")

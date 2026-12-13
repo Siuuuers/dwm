@@ -103,8 +103,8 @@
     },
     {
       "file": "fusion-pixel-10px-proportional-latin.res",
-      "bytes": 802934,
-      "sha256": "9d133d9b69ac6976625eb0fbcefcb7e2d91e0a4cfda170b194fabc1ba486f613",
+      "bytes": 476165,
+      "sha256": "83f7cbc6dc42180cfbd1226097107413b7e0aa62dadc17e66081f181522750cb",
       "family": "Fusion Pixel 10px Prop latin",
       "style": "Regular",
       "version": "2026.08.11",
@@ -114,12 +114,12 @@
         "bytes": 401236,
         "sha256": "3150620c48e8278d379aa9292f5540dc1628246d67970e593dededfee2d82684"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-10px-proportional-zh_hans.res",
-      "bytes": 515108,
-      "sha256": "48283ba82cd5036ea79538b694558b9eb7401dc0c0f918f1738ef8c54478f902",
+      "bytes": 476145,
+      "sha256": "0a9c930666d4a713271923c24b52ae22010d5ee0ff087acaffcc6a3b0d8d7f90",
       "family": "Fusion Pixel 10px Prop zh_hans",
       "style": "Regular",
       "version": "2026.08.11",
@@ -129,12 +129,12 @@
         "bytes": 399668,
         "sha256": "ce4c411b042a0e9e4cf7dd6819d2c14cb581e4bfe933b0ae5286cb5f0ad60364"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 131072-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-10px-proportional-zh_hant.res",
-      "bytes": 515816,
-      "sha256": "eec9c3cbd052940e3d32a3bbd40a00ec7ee4431567e41fa1e8f316cc48a06af2",
+      "bytes": 477103,
+      "sha256": "886a12b24888c865e79b3c0e0cf9d10e9b6c87c3440baa4094976ba0cff856f6",
       "family": "Fusion Pixel 10px Prop zh_hant",
       "style": "Regular",
       "version": "2026.08.11",
@@ -144,7 +144,7 @@
         "bytes": 398672,
         "sha256": "c23e4a08deba7a1ee970d0d550a0bec8f10d15fe905bffbdadf90fe80df3288a"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 131072-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-12px-proportional-latin.otf.woff2",
@@ -157,8 +157,8 @@
     },
     {
       "file": "fusion-pixel-12px-proportional-zh_hans.res",
-      "bytes": 1479399,
-      "sha256": "8694337a9eeb9c5d28560bc199302e0259b9e80faad6b6c8ed9db4c848f104b6",
+      "bytes": 812046,
+      "sha256": "3b1afb510f35bca6edd39fc0b888e0a716c8f2819edc19585477158ab79abf6d",
       "family": "Fusion Pixel 12px Prop zh_hans",
       "style": "Regular",
       "version": "2026.08.11",
@@ -168,12 +168,12 @@
         "bytes": 660420,
         "sha256": "e7e57f471045328b6c9583cbd70fa45122c66c78038c3777abfd7a29d476cf44"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-12px-proportional-zh_hant.res",
-      "bytes": 1488911,
-      "sha256": "2f3161f5d07b02cdb8f938f2f89ef8356cccabb1f27d5f397d929f6efba21c06",
+      "bytes": 819364,
+      "sha256": "084f9cecf2f755befafca5124bb2c5ece06811e25661b48e4b8886f4de6782f3",
       "family": "Fusion Pixel 12px Prop zh_hant",
       "style": "Regular",
       "version": "2026.08.11",
@@ -183,7 +183,7 @@
         "bytes": 668520,
         "sha256": "beae5846a49e05963127e362ae4e8fb06b1fd875a895947cfc33cefd70feeeae"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-8px-proportional-ja.otf.woff2",
@@ -205,8 +205,8 @@
     },
     {
       "file": "fusion-pixel-10px-proportional-ja.res",
-      "bytes": 515335,
-      "sha256": "e0c07bb1794729655b7f4aa8a8446c6a47a972c0041863d601a2421044813cd9",
+      "bytes": 476521,
+      "sha256": "16aa21589a54b9e2b0c3edd8f558ee5ab47ea00a792644e2ff6eef07ea27215e",
       "family": "Fusion Pixel 10px Prop ja",
       "style": "Regular",
       "version": "2026.08.11",
@@ -216,12 +216,12 @@
         "bytes": 399436,
         "sha256": "eb9ef0199bf79d587c5072aba4c3cba0ca445902c19268eff972e3230d7d4f66"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 131072-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-10px-proportional-ko.res",
-      "bytes": 521616,
-      "sha256": "ec98dbbc225d869c7c3166113bd130ae581423e0888f7b5d9dc3e1cb6a7e6cd4",
+      "bytes": 487432,
+      "sha256": "bc7626b4465ec51c0f37f5b8d567e03f8b207eae747139901f341b6c05dbfa43",
       "family": "Fusion Pixel 10px Prop ko",
       "style": "Regular",
       "version": "2026.08.11",
@@ -231,12 +231,12 @@
         "bytes": 414372,
         "sha256": "722dd039c80a192f9648bb38cb153e12cf08ef76c5cadedc7481f1ea48e2b420"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 131072-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-12px-proportional-ja.res",
-      "bytes": 1487506,
-      "sha256": "2647a7be81d64a0d5b529ec8a5d6bf3624a5f4521062f2a47b20ef4bf8b89fe4",
+      "bytes": 820895,
+      "sha256": "a33961c37d122d0187fdf0f5b63b7cdab2f90671ffa805df4bb814dcaf7434fa",
       "family": "Fusion Pixel 12px Prop ja",
       "style": "Regular",
       "version": "2026.08.11",
@@ -246,12 +246,12 @@
         "bytes": 668392,
         "sha256": "4822f1b69b9227aa144593e1ed1429d2136539508dced734b7348ce20e86c44d"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     },
     {
       "file": "fusion-pixel-12px-proportional-ko.res",
-      "bytes": 1486093,
-      "sha256": "1882dc88b97e03ef60cda7c30f20ed17eb59e8a84e97818cc52c04c9a2361ee2",
+      "bytes": 819049,
+      "sha256": "a214ab113182b35d7befabc22650afa5721cff12925b93cb293f7579dfe5d3eb",
       "family": "Fusion Pixel 12px Prop ko",
       "style": "Regular",
       "version": "2026.08.11",
@@ -261,7 +261,7 @@
         "bytes": 667248,
         "sha256": "16768c82961a02e0ad730c96d0192060ef655cd5ba55282bd1aeaab99f614fcb"
       },
-      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Embedded tables identical except head.checkSumAdjustment."
+      "conversion": "fontTools TTFont(recalcBBoxes=False, recalcTimestamp=False), flavor=None; Godot 4.6.3 FontFile with existing pixel rendering settings; ResourceSaver.FLAG_COMPRESS. Repacked the identical RSCC payload in 1048576-byte blocks using ZSTD_compress (libzstd 1.5.7, level 19). Embedded tables identical except head.checkSumAdjustment."
     }
   ],
   "upstream_license_notices": [

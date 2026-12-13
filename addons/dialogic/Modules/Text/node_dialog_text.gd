@@ -128,8 +128,9 @@ func continue_reveal() -> void:
 		revealing = true
 		visible_characters += 1
 
-		if visible_characters > -1 and visible_characters <= len(get_parsed_text()):
-			continued_revealing_text.emit(get_parsed_text()[visible_characters-1])
+		var parsed := get_parsed_text()
+		if visible_characters > -1 and visible_characters <= parsed.length():
+			continued_revealing_text.emit(parsed[visible_characters-1])
 
 		if generation != _reveal_generation:
 			return

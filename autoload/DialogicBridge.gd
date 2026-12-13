@@ -1282,9 +1282,19 @@ func set_skip_mode(mode: StringName) -> Dictionary:
 
 
 func can_skip_current_line() -> bool:
+	return _skip_phase_allowed() and _line_presentation_context({}, false).get("ok", false)
+
+
+func _skip_phase_allowed() -> bool:
 	if has_reading_session() and _reading_session.family == "hospital": return false
-	return _progression_phase not in [ProgressionPhase.NEXT_ADMITTING, ProgressionPhase.NEXT_ACKNOWLEDGING, ProgressionPhase.NEXT_ACTIVE] \
-		and _line_presentation_context({}, false).get("ok", false)
+	return _progression_phase not in [ProgressionPhase.NEXT_ADMITTING, ProgressionPhase.NEXT_ACKNOWLEDGING, ProgressionPhase.NEXT_ACTIVE]
+
+
+func project_line_controls(presented: Dictionary) -> Dictionary:
+	var current := capture_current_line_presentation_frontier()
+	var optional := _at_scene_control()
+	var skip: bool = can_skip_current_line() if optional else _skip_phase_allowed() and current.get("ok", false)
+	return {"current": current == presented, "skip": skip}
 
 
 func can_next_current_line() -> bool:
@@ -1294,7 +1304,8 @@ func can_next_current_line() -> bool:
 func _can_prepare_next() -> bool:
 	if not has_reading_session() or _reading_session.family != "scene": return false
 	if _reading_session.boundary == "control": return project_scene_optional_frontier().get("ok", false)
-	return capture_scene_pending_marker().get("ok", false) and _line_presentation_context().get("ok", false)
+	return _reading_session.caption_precedes_control() and capture_scene_pending_marker().get("ok", false) \
+		and _line_presentation_context().get("ok", false)
 
 
 func request_next(expected_frontier: Dictionary) -> Dictionary:
@@ -1373,9 +1384,13 @@ func is_current_line_presentation_acknowledged() -> bool:
 		and (_line_presentation.get("restored", false) or _is_presentation_witnessed(current.value))
 
 
+func _at_scene_control() -> bool:
+	return has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control"
+
+
 func capture_current_line_presentation_frontier() -> Dictionary:
 	var current: Dictionary
-	if has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control":
+	if _at_scene_control():
 		current = project_scene_optional_frontier(false)
 	else:
 		current = _line_presentation_context({}, false)

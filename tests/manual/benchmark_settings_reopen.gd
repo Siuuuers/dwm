@@ -1,9 +1,25 @@
 extends "res://tests/integration/authored_week_child.gd"
 ## English Day1 opening, instant reveal and Auto off; source-process diagnostic only.
 
+## DWM_SETTINGS_TEXT_SIZE selects a registered percentage. DWM_SETTINGS_PREWARM=1
+## waits for the normal optional resources before timing the first Settings click.
 func test_settings_reopen_latency() -> void:
 	_phase = "create"
 	if not _setup_authored(false, "Day1"): return
+	var size_override := OS.get_environment("DWM_SETTINGS_TEXT_SIZE")
+	if not size_override.is_empty():
+		assert_true(size_override in ["100", "125", "150"])
+		if not _ok(profile.set_preference(&"preferences.accessibility.text_size", int(size_override))): return
+	var prewarm := OS.get_environment("DWM_SETTINGS_PREWARM") == "1"
+	if prewarm:
+		var loader := get_node("/root/StartupLoader")
+		var paths := BOOTSTRAP.BACKGROUND_RESOURCES
+		loader.queue_resources(paths)
+		var deadline := Time.get_ticks_msec() + 30000
+		while not loader.resources_ready(paths) and not loader.resources_failed(paths) and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
+		assert_true(loader.resources_ready(paths), "Optional startup resources are ready")
+		if not loader.resources_ready(paths): return
 	get_node("/root/SceneRouter").goto_menu()
 	if not await _new_from_title(1, _expected[0].line_id): return
 	var overlay := get_tree().root.find_child("GutLayer", true, false)
@@ -73,7 +89,7 @@ func test_settings_reopen_latency() -> void:
 		assert_eq(bridge._runtime_adapter.current_line_id(), _expected[0].line_id)
 	var report := {"revision": OS.get_environment("DWM_BENCHMARK_REVISION"),
 		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(),
-		"locale": "en", "reveal": "instant", "auto": false,
+		"prewarmed": prewarm, "locale": "en", "reveal": "instant", "auto": false,
 		"text_size": profile.get_preference(&"preferences.accessibility.text_size", 0),
 		"window_size": [get_window().size.x, get_window().size.y], "samples": samples,
 		"limits": "Source project; Day1 opening after authored setup; first open is not cold OS cache. Process-frame and post-draw endpoints are not physical display latency. Assertions and event construction are outside timers."}

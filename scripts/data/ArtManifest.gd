@@ -5,13 +5,13 @@ const PLACEMENTS_PATH := "res://data/manifests/art_placements.json"
 const IMAGE_EXTENSIONS := ["png", "svg", "webp", "jpg", "jpeg"]
 static var _placements: Dictionary = {}
 static var _placements_loaded := false
-static var _overlay_records: Dictionary = {}
+static var _dimensions_by_path: Dictionary = {}
 static var _gallery_textures: Dictionary = {}
 
 static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	_placements = {}
 	_placements_loaded = true
-	_overlay_records.clear()
+	_dimensions_by_path.clear()
 	_gallery_textures.clear()
 	if not FileAccess.file_exists(path):
 		return false
@@ -38,8 +38,7 @@ static func _catalog() -> Dictionary:
 	return _placements
 
 static func _asset(asset_id: String) -> Dictionary:
-	var catalog := _catalog()
-	var value: Variant = _overlay_records.get(asset_id, catalog.get("assets", {}).get(asset_id, {}))
+	var value: Variant = _catalog().get("assets", {}).get(asset_id, {})
 	return value if value is Dictionary else {}
 
 static func _key(category: String, asset_id: String) -> String:
@@ -52,16 +51,18 @@ static func get_path(category: String, asset_id: String) -> String:
 	return get_asset_path(_key(category, asset_id))
 
 static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZERO) -> Texture2D:
-	var path := str(_asset(asset_id).get("path", ""))
-	if not path.begins_with("res://") or not IMAGE_EXTENSIONS.has(path.get_extension().to_lower()):
-		return null
 	var texture: Texture2D = _gallery_textures.get(asset_id)
-	if texture == null or texture.resource_path != path:
+	var retained := texture != null
+	if not retained:
+		var path := get_asset_path(asset_id)
+		if not path.begins_with("res://") or not IMAGE_EXTENSIONS.has(path.get_extension().to_lower()):
+			return null
 		if not ResourceLoader.exists(path, "Texture2D"): return null
 		texture = load(path) as Texture2D
-	if texture == null or (expected_size != Vector2i.ZERO and texture.get_size() != Vector2(expected_size)):
+		if texture == null: return null
+	if expected_size != Vector2i.ZERO and texture.get_size() != Vector2(expected_size):
 		return null
-	if asset_id in GALLERY_IDS: _gallery_textures[asset_id] = texture
+	if not retained and asset_id in GALLERY_IDS: _gallery_textures[asset_id] = texture
 	return texture
 
 static func uses_split_panels(entry_id: String) -> bool:
@@ -231,20 +232,20 @@ static func _presentation_reference_error(kind: String, reference: String) -> Di
 
 static func get_expected_art_paths() -> Dictionary:
 	var result: Dictionary = {}
-	var assets: Dictionary = _catalog().get("assets", {}).merged(_overlay_records, true)
+	var assets: Dictionary = _catalog().get("assets", {})
 	for asset_id: String in assets:
 		result[asset_id] = str(_asset(asset_id).get("path", ""))
 	return result
 
 static func get_expected_size(path: String) -> Vector2i:
-	for asset_id: String in get_expected_art_paths():
-		var record := _asset(asset_id)
-		if str(record.get("path", "")) != path:
-			continue
-		var dimensions: Variant = record.get("size", [])
-		if dimensions is Array and dimensions.size() == 2:
-			return Vector2i(int(dimensions[0]), int(dimensions[1]))
-	return Vector2i.ZERO
+	if _dimensions_by_path.is_empty():
+		for asset_id: String in _catalog().get("assets", {}):
+			var record := _asset(asset_id)
+			var dimensions: Variant = record.get("size")
+			if dimensions is Array and dimensions.size() == 2:
+				_dimensions_by_path.get_or_add(str(record.get("path", "")), dimensions)
+	var size: Variant = _dimensions_by_path.get(path)
+	return Vector2i(int(size[0]), int(size[1])) if size != null else Vector2i.ZERO
 
 static func get_daily_main_scene_paths(day: int) -> Dictionary:
 	var result: Dictionary = {}
@@ -257,14 +258,16 @@ static func get_daily_main_scene_paths(day: int) -> Dictionary:
 
 static func get_missing_art_report() -> Dictionary:
 	var result: Dictionary = {}
-	for asset_id: String in get_expected_art_paths():
+	for asset_id: String in _catalog().get("assets", {}):
 		if get_texture(asset_id) == null:
 			result[asset_id] = get_asset_path(asset_id)
 	return result
 
 static func set_overlay_info(category: String, asset_id: String, path: String,
 		expected_size: Vector2i, status: String) -> void:
-	_catalog()
-	_gallery_textures.erase(_key(category, asset_id))
-	_overlay_records[_key(category, asset_id)] = {"path": path,
+	var assets: Dictionary = _catalog().get_or_add("assets", {})
+	var key := _key(category, asset_id)
+	_gallery_textures.erase(key)
+	_dimensions_by_path.clear()
+	assets[key] = {"path": path,
 		"size": [expected_size.x, expected_size.y], "status": status}
