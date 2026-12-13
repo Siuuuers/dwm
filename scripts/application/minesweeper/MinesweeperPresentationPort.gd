@@ -563,8 +563,14 @@ func _adopt(value: Dictionary) -> void:
 	_phase = value.phase
 	_identity = value.identity
 	_revision = value.revision
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(value.projection)
-	_projection = value.projection
+	var projection: Dictionary = value.projection
+	var cells: Array = projection.cells
+	for cell: Dictionary in cells:
+		cell.actions.make_read_only()
+		cell.make_read_only()
+	cells.make_read_only()
+	projection.make_read_only()
+	_projection = projection
 	_configuration = value.configuration
 	_terminal_foresight = value.terminal_foresight
 
