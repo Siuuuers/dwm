@@ -13,6 +13,7 @@ var _failed: Array[String] = []
 var _bootstrap: Node
 var _runtime_paths: Array = []
 var _runtime_install_index := 0
+var _started_from_main_scene := false
 var _phase := &"idle"
 
 func _init() -> void:
@@ -108,6 +109,8 @@ func _process(_delta: float) -> void:
 				_phase = &"idle"
 				_bootstrap.show_content_error({"code": &"title_load_failed"})
 			elif resources_ready([TITLE]):
+				var scene := get_tree().current_scene
+				_started_from_main_scene = scene != null and scene.scene_file_path == ProjectSettings.get_setting("application/run/main_scene")
 				_phase = &"first_draw"
 				get_tree().change_scene_to_packed(loaded_resource(TITLE))
 		&"first_draw":
@@ -131,7 +134,7 @@ func _process(_delta: float) -> void:
 			if not result.get("ok", false):
 				_phase = &"idle"
 			elif result.ready:
-				if DisplayServer.get_name() != "headless":
+				if _started_from_main_scene and DisplayServer.get_name() != "headless":
 					OS.low_processor_usage_mode = true
 				_phase = &"idle"
 				queue_resources(_bootstrap.BACKGROUND_RESOURCES)
