@@ -1304,7 +1304,8 @@ func can_next_current_line() -> bool:
 func _can_prepare_next() -> bool:
 	if not has_reading_session() or _reading_session.family != "scene": return false
 	if _reading_session.boundary == "control": return project_scene_optional_frontier().get("ok", false)
-	return capture_scene_pending_marker().get("ok", false) and _line_presentation_context().get("ok", false)
+	return _reading_session.caption_precedes_control() and capture_scene_pending_marker().get("ok", false) \
+		and _line_presentation_context().get("ok", false)
 
 
 func request_next(expected_frontier: Dictionary) -> Dictionary:

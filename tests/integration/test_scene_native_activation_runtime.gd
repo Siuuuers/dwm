@@ -10,6 +10,10 @@ class NativeBridge extends "res://autoload/DialogicBridge.gd":
 	var localization: Node
 	var history_projections := 0
 	var checkpoint_captures := 0
+	var marker_checks := 0
+	func capture_scene_pending_marker(include_control: bool = true) -> Dictionary:
+		marker_checks += 1
+		return super.capture_scene_pending_marker(include_control)
 	func capture_reading_checkpoint(complete_reveal: bool = false) -> Dictionary:
 		checkpoint_captures += 1
 		return super.capture_reading_checkpoint(complete_reveal)
@@ -85,6 +89,9 @@ func test_real_native_restores_saved_second_caption_without_executing_end_or_rep
 	assert_eq(confirmations, ["restore.native"])
 	assert_true(_bridge.validate_scene_activation("restore.native").ok)
 	assert_eq(_adapter.current_line_id(), "line.scene.test.b.two")
+	_bridge.marker_checks = 0
+	_bridge.can_next_current_line()
+	assert_eq(_bridge.marker_checks, 1, "Next still verifies the native end marker")
 	assert_eq(_adapter.capture_reading_frontier().value, saved.value.reading_session.frontier)
 	assert_eq(_bridge._reading_session.ledger.snapshot(), ledger)
 	var boundary: Dictionary = _bridge.capture_scene_event_boundary()
@@ -265,6 +272,9 @@ func test_compact_later_caption_restores_current_publication_without_replay() ->
 	assert_eq(confirmations, ["restore.compact.caption"])
 	assert_true(_bridge.validate_scene_activation("restore.compact.caption").ok)
 	_assert_full_compact_caption("A loop.")
+	_bridge.marker_checks = 0
+	assert_false(_bridge.can_next_current_line())
+	assert_eq(_bridge.marker_checks, 0, "a jump cannot be a pending control")
 	var restored: RefCounted = _bridge._reading_session
 	var frame: Dictionary = restored.ledger.check_session_view(restored.command_id, restored.latest_entry, restored.scene_occurrence).value
 	assert_true(is_same(_bridge._active_entry.frozen_context, frame))

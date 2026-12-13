@@ -568,6 +568,13 @@ func _validate_scene_saved(saved: Dictionary, entry_id: String) -> Dictionary:
 	if not endpoint.ok: return endpoint
 	return checked
 
+func caption_precedes_control() -> bool:
+	if boundary != "line" or not _scene_programmes.has(latest_entry): return false
+	var nodes: Array = _scene_programmes[latest_entry].nodes
+	if scene_index < 0 or scene_index >= nodes.size(): return false
+	var node: Dictionary = nodes[scene_index]
+	return node.kind == "caption" and nodes[node.next].kind == "control"
+
 func scene_control_continuation_view(candidate: NarrativeCaptionLedger = null) -> Dictionary:
 	if family != "scene" or boundary != "control": return _fail(&"reading_next_unavailable")
 	var source := _capture_scene({})
