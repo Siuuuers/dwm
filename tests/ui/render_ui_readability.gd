@@ -52,6 +52,7 @@ func _desktop_samples(language: String) -> void:
 	main.get_node("%ComputerPanel").add_child(desktop)
 	viewport.add_child(main)
 	desktop._foreground_eligible = true
+	desktop.configure_clock(func(): return {"hour": 9, "minute": 7, "second": 3})
 	# The shared desktop owner and preferences must be bound before any app opens.
 	var host := HOST.new()
 	host.reset(1)
