@@ -249,9 +249,10 @@ func _rebuild(validated: Dictionary) -> void:
 		else:
 			cell_nodes[index].present(projection.cells[index])
 	_reflow(same_count)
-	focused_index = _repair_focus(focused_index)
+	var previous := focused_index
+	focused_index = _repair_focus(previous)
 	_update_focus_mode()
-	_refresh_contacts()
+	_refresh_contacts(previous)
 	if focused_index >= 0: focused_cell_changed.emit(focused_index)
 
 func _reflow(reuse_layout: bool = false) -> void:
@@ -681,10 +682,7 @@ func _set_focused(index: int) -> void:
 	if focused_index == index: return
 	var previous := focused_index
 	focused_index = index
-	if previous >= 0: _refresh_cell_contact(previous)
-	_refresh_cell_contact(index)
-	_refresh_accessibility()
-	_refresh_view_input_state()
+	_refresh_contacts(previous)
 	focused_cell_changed.emit(index)
 
 func _on_focus_entered() -> void:
@@ -701,8 +699,10 @@ func _refresh_cell_contact(index: int) -> void:
 	cell_nodes[index].set_contact(index == focused_index and has_focus(),
 		index == _hovered_index, index == _held_index or touch_pressed)
 
-func _refresh_contacts() -> void:
-	for index in cell_nodes.size(): _refresh_cell_contact(index)
+func _refresh_contacts(previous: int = -1) -> void:
+	if previous >= 0 and previous < cell_nodes.size() and previous != focused_index:
+		_refresh_cell_contact(previous)
+	if focused_index >= 0: _refresh_cell_contact(focused_index)
 	_refresh_accessibility()
 	_refresh_view_input_state()
 
