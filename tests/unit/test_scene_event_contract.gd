@@ -596,6 +596,10 @@ func test_shipped_structure_keeps_passage_compilation_in_authoring() -> void:
 		assert_true(WRITER._deep_same(tables, structured.value), "Direct indexes, marker bindings and fingerprint match validated tables")
 		assert_true(selected.bundle.is_read_only())
 		assert_true(selected.value.entries.is_read_only())
+		var indexed: Dictionary = selected.value.markers.values()[0]
+		assert_true(indexed.is_read_only())
+		assert_true(indexed.marker.payload.is_read_only())
+		assert_same(indexed.marker, selected.value.entries[indexed.entry_id].markers[0])
 		assert_true(adapter._scene_compile_cache.is_empty(), "Shipped startup consumes generated passage data")
 		var first: Dictionary = passages.inspect(selected.bundle)
 		assert_eq(first.value, generated)
@@ -611,6 +615,7 @@ func test_shipped_structure_keeps_passage_compilation_in_authoring() -> void:
 		assert_true(adapter._scene_compile_cache.is_empty(), "Gallery lookup does not compile later passages")
 	scope.restore()
 	scope.install(true)
+	bundle.caption_registry.entries.make_read_only()
 	assert_true(manifest.configure_test_scene_registration(bundle).ok)
 	assert_same(manifest.scene_registration().value, bundle)
 	assert_true(bundle.is_read_only())

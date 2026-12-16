@@ -4,6 +4,7 @@ extends RefCounted
 const MANIFEST_PATH := "res://data/manifests/dialogic_entries.json"
 const SCHEMA_PATH := "res://schemas/manifests/dialogic-entries.schema.json"
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const SCENE_EVENTS := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
@@ -69,7 +70,7 @@ static func _select_startup_fixture() -> Dictionary:
 				var first_target: Dictionary = _scene_contract_tables.targets.get(_first_target_id, {})
 				if first_target.is_empty() or first_target.target.kind != "scene": selected = _scene_fail("story first target unavailable")
 	if not selected.ok:
-		FrozenPresentationContext._freeze(selected)
+		READ_ONLY.freeze(selected, true)
 		_startup_selection_error = selected
 	return selected
 
@@ -109,8 +110,8 @@ static func _configure_scene_registration(bundle: Dictionary, passages: Dictiona
 	for entry: Dictionary in _scene_bundle.scene_programme.entries:
 		for marker: Dictionary in entry.markers:
 			_scene_contract_tables.markers[marker.marker_id] = {"entry_id": entry.entry_id, "marker": marker}
-	FrozenPresentationContext._freeze(_scene_contract_tables)
-	FrozenPresentationContext._freeze(_scene_bundle)
+	READ_ONLY.freeze(_scene_bundle, true)
+	READ_ONLY.freeze(_scene_contract_tables)
 	return {"ok": true, "value": fingerprint}
 
 static func scene_registration() -> Dictionary:
