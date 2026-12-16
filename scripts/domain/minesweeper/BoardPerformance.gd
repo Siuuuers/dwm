@@ -30,24 +30,24 @@ static func perfect_reasons(board: Dictionary) -> Array:
 static func three_bv(board: Dictionary) -> int:
 	var width: int = int(board.width)
 	var height: int = int(board.height)
-	var seen: Dictionary = {}
-	var result: int = 0
-	for index in width * height:
-		if board.mine_indices.has(index) or int(board.adjacency_counts[index]) != 0 or seen.has(index): continue
-		result += 1
-		var queue: Array = [index]
-		seen[index] = true
-		while not queue.is_empty():
-			var cell: int = int(queue.pop_back())
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					var x: int = cell % width + dx
-					var y: int = cell / width + dy
-					if x < 0 or x >= width or y < 0 or y >= height: continue
-					var neighbor: int = y * width + x
-					if seen.has(neighbor) or board.mine_indices.has(neighbor): continue
-					seen[neighbor] = true
-					if int(board.adjacency_counts[neighbor]) == 0: queue.append(neighbor)
-	for index in width * height:
-		if not board.mine_indices.has(index) and not seen.has(index): result += 1
-	return result
+	var counts: Array = board.adjacency_counts
+	var seen := PackedByteArray()
+	seen.resize(width * height)
+	for mine: int in board.mine_indices:
+		seen[mine] = 1
+
+	var openings := 0
+	var stack: Array[int] = []
+	for index in seen.size():
+		if seen[index] or int(counts[index]) != 0: continue
+		openings += 1
+		stack.append(index)
+		seen[index] = 1
+		while not stack.is_empty():
+			var cell: int = stack.pop_back()
+			for neighbor: int in SCHEMA.neighbors(cell, width, height):
+				if seen[neighbor]: continue
+				seen[neighbor] = 1
+				if int(counts[neighbor]) == 0: stack.append(neighbor)
+	# Each number outside all zero openings needs an individual reveal.
+	return openings + seen.count(0)

@@ -35,6 +35,13 @@ func test_debug_opening_preserves_player_clicks_and_no_flag_status() -> void:
 	assert_eq(PERFORMANCE.click_count(board), 2)
 	assert_eq(QUERY.retained_metrics({"board": {"board": board}}).value.no_flag, "lost")
 
+func test_two_openings_leave_two_numbers_to_reveal_individually() -> void:
+	var layout := {"schema_version": 1, "width": 5, "height": 3, "mine_indices": [7], "mine_count": 1}
+	var board: Dictionary = REDUCER.first_reveal(layout, 0).value.board
+	var original := board.duplicate(true)
+	assert_eq(PERFORMANCE.three_bv(board), 4)
+	assert_eq(board, original)
+
 func test_exact_one_hundred_qualifies() -> void:
 	var board := _chord_clear()
 	assert_eq(PERFORMANCE.three_bv(board), 8)
