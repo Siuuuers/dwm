@@ -518,3 +518,34 @@ func test_explicit_save_verifies_the_actual_final_read() -> void:
 			var result: Dictionary = f.manager.autosave_latest()
 			if mode == "whitespace": assert_true(result.get("ok",false),str(result))
 			else: assert_eq(result.get("code"),&"reread_mismatch",mode)
+
+class DecodeProbe extends "res://scripts/infrastructure/storage/JsonFileStorage.gd":
+	var decodes := 0
+	func _decode_utf8(bytes: PackedByteArray) -> Dictionary:
+		decodes += 1
+		return super._decode_utf8(bytes)
+
+func test_unchanged_preview_rechecks_bytes_without_decoding_the_same_document() -> void:
+	var f := _fixture()
+	if f.is_empty(): return
+	var storage := DecodeProbe.new("parse-cache", f.ops)
+	var manager := _manager()
+	assert_true(manager.initialize(storage).ok)
+	var initial: Dictionary = manager.inspect_backup("slot:1")
+	assert_eq(initial.value.state, "occupied")
+	assert_eq(storage.decodes, 1)
+	assert_eq(manager.inspect_backup("slot:1"), initial)
+	assert_eq(storage.decodes, 1)
+	var revision_only: Dictionary = storage.inspect_revision("slot_1.json", false)
+	assert_eq(revision_only.value.revision, initial.value.revision)
+	assert_null(revision_only.value.text)
+	assert_eq(storage.decodes, 1)
+	assert_eq(storage.inspect_revision("slot_1.json").value.text, f.text)
+	assert_eq(storage.decodes, 2)
+	OS.set_environment("DWM_SAVE_PARSE_CACHE_DISABLED", "1")
+	assert_eq(manager.inspect_backup("slot:1"), initial)
+	assert_eq(storage.decodes, 3)
+	OS.set_environment("DWM_SAVE_PARSE_CACHE_DISABLED", "")
+	_replace(f, "parse-cache/slot_1.json", '{"schema_version":999}')
+	assert_eq(manager.inspect_backup("slot:1").value.reason, "newer_version")
+	assert_eq(storage.decodes, 4)

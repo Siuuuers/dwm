@@ -4,7 +4,8 @@ extends RefCounted
 func read_text(_relative_path: String) -> Dictionary:
 	return _unsupported()
 
-func inspect_revision(_relative_path: String) -> Dictionary:
+func inspect_revision(_relative_path: String, _include_text: bool = true,
+		_known_revision: String = "") -> Dictionary:
 	return _unsupported()
 
 func write_atomic_if_revision(_relative_path: String, _text: String, _validator: Callable, _revision: String) -> Dictionary:

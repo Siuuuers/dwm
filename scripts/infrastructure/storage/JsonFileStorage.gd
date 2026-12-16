@@ -37,7 +37,8 @@ func describe_root() -> String:
 func exists(relative_path: String) -> bool:
 	return _validate_relative_path(relative_path).get("ok", false) and _file_ops.call(&"exists", _path(relative_path))
 
-func inspect_revision(relative_path: String) -> Dictionary:
+func inspect_revision(relative_path: String, include_text: bool = true,
+		known_revision: String = "") -> Dictionary:
 	var safe := _validate_relative_path(relative_path)
 	if not safe.get("ok", false):
 		return safe
@@ -50,7 +51,7 @@ func inspect_revision(relative_path: String) -> Dictionary:
 	if raw["hash"] == null and _file_ops.call(&"exists", _backup_path(relative_path)):
 		return _failure(&"reconcile_required", "An orphaned backup requires recovery")
 	var text: Variant = null
-	if raw["hash"] != null:
+	if include_text and raw["hash"] != null and raw["hash"] != known_revision:
 		var decoded := _decode_utf8(raw["bytes"])
 		if decoded.get("ok", false):
 			text = decoded["value"]
@@ -126,7 +127,7 @@ func remove_if_revision(relative_path: String, revision: String) -> Dictionary:
 func _admit_revision(relative_path: String, revision: String) -> Dictionary:
 	if revision != "absent" and not _is_hash(revision):
 		return _failure(&"invalid_revision", "Expected an exact raw hash or absent")
-	var inspected := inspect_revision(relative_path)
+	var inspected := inspect_revision(relative_path, false)
 	if not inspected.get("ok", false):
 		return inspected
 	if inspected["value"]["revision"] != revision:

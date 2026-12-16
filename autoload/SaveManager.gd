@@ -623,7 +623,7 @@ func _quick_condition(action: String) -> Dictionary:
 	var captured := _capture_backup_inputs() if _backup_capture_configured else {"ok": false, "code": &"not_configured"}
 	var target: Dictionary = {"ok": false, "code": &"not_initialized"}
 	if _storage != null:
-		target = _storage.inspect_revision(str(_backup_locator("quick")["relative_path"]))
+		target = _storage.inspect_revision(str(_backup_locator("quick")["relative_path"]), false)
 	var evidence := {
 		"owner": str(get_instance_id()), "action": action,
 		"stable": stable_hash,
@@ -684,7 +684,10 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 		return _fail(&"INVALID_SAVE_REFERENCE", "")
 	if _storage == null:
 		return _fail(&"not_initialized", "")
-	var inspected: Dictionary = _storage.inspect_revision(str(locator["relative_path"]))
+	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
+	var display: Dictionary = _occupied_slot_display.get(locator.relative_path, {}) if cache_enabled else {}
+	var known_revision: String = display.get("revision", "")
+	var inspected: Dictionary = _storage.inspect_revision(str(locator.relative_path), true, known_revision)
 	_save_load_profile_phase(profile, "revision_read_us")
 	if not inspected.get("ok", false):
 		return inspected
@@ -695,12 +698,10 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 		"reason": "", "loadable": false, "operation_allowed": _backup_guard().get("ok", false)}
 	if not evidence["exists"]:
 		return {"ok": true, "value": record}
-	if typeof(evidence.get("text")) != TYPE_STRING:
-		record["reason"] = "unreadable"
-		return {"ok": true, "value": record}
-	var display: Dictionary = _occupied_slot_display.get(locator.relative_path, {})
-	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
-	if not cache_enabled or display.get("revision") != evidence["revision"]:
+	if known_revision != evidence["revision"]:
+		if typeof(evidence.get("text")) != TYPE_STRING:
+			record["reason"] = "unreadable"
+			return {"ok": true, "value": record}
 		display = _read_occupied_slot_display(evidence["text"], profile)
 		if display.has("reason"):
 			record["reason"] = display["reason"]
@@ -831,7 +832,7 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 	if not profile.is_empty():
 		profile["action"] = str(candidate.get("action", ""))
 		profile["locator"] = path
-	var current: Dictionary = _storage.inspect_revision(path)
+	var current: Dictionary = _storage.inspect_revision(path, false)
 	_save_load_profile_phase(profile, "revision_read_us")
 	if not current.get("ok", false):
 		return current
@@ -1132,7 +1133,7 @@ func _write_latest(locator: Dictionary, save_reason: String, session_exit: bool 
 	var flushed := flush_profile_reading_history()
 	if not flushed.ok: return flushed
 	var relative_path := str(locator["relative_path"])
-	var inspected: Dictionary = _storage.inspect_revision(relative_path)
+	var inspected: Dictionary = _storage.inspect_revision(relative_path, false)
 	if not inspected.get("ok", false):
 		save_failed.emit(inspected)
 		return inspected
