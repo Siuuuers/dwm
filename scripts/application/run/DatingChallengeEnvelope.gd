@@ -118,7 +118,7 @@ static func _validate_scene(record: Dictionary) -> bool:
 		if spec.capability_ids.has("first_cell_zero"):
 			for neighbor: int in BOARD.neighbors(cell, spec.width, spec.height):
 				if layout.mine_indices.has(neighbor): return false
-		if not VERIFIER.verify(layout, cell, cells).ok: return false
+		if not VERIFIER.check_candidate(layout, cell, cells).ok: return false
 	elif envelope.prepared_layout != null or envelope.forced_cell != -1: return false
 	if record.board == null:
 		return record.phase == "ready" and envelope.special_cell == (special_cell(spec, envelope.prepared_layout) if debug else -1)

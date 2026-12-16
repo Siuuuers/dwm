@@ -11,6 +11,14 @@ const _RULE_GLOBAL_REMAINING := &"global_remaining"
 
 
 static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) -> Dictionary:
+	return _solve(layout, forced_cell, operation_budget, true)
+
+
+static func check_candidate(layout: Dictionary, forced_cell: int, operation_budget: int) -> Dictionary:
+	return _solve(layout, forced_cell, operation_budget, false)
+
+
+static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, record_proof: bool) -> Dictionary:
 	if typeof(operation_budget) != TYPE_INT or operation_budget < 0:
 		return _fail(&"invalid_operation_budget", "operation_budget must be a nonnegative integer", {})
 	var parsed := _parse_layout(layout)
@@ -34,7 +42,7 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 
 	while true:
 		if clues.revealed.size() == total_cells - total_mines:
-			return _certified_result(trace)
+			return _certified_result(trace) if record_proof else {"ok": true, "code": &"ok"}
 
 		var deduction := clues.next_deduction(total_mines, total_cells)
 
@@ -42,11 +50,13 @@ static func verify(layout: Dictionary, forced_cell: int, operation_budget: int) 
 			return _fail(&"guess_required",
 				"no allowed rule can make further progress; the layout requires guessing beyond this point", {})
 
-		if trace.size() + 1 > operation_budget:
+		if operation_budget == 0:
 			return _fail(&"generation_budget_exhausted",
 				"the verifier exhausted its operation budget before certifying the layout", {})
 
-		trace.append(deduction)
+		operation_budget -= 1
+		if record_proof:
+			trace.append(deduction)
 		for cell: Variant in (deduction["proven_safe"] as Array):
 			var idx: int = int(cell)
 			if mine_set.has(idx):
@@ -116,10 +126,13 @@ class _VisibleClues:
 			if entry.cells.is_empty():
 				_open.erase(idx)
 				continue
-			entry.key = JSON.stringify(entry.cells) + str(entry.count) + str(idx)
+			if entry.count != 0 and entry.count != entry.cells.size():
+				entry.erase("key")
+				continue
+			entry.key = _constraint_key(entry, idx)
 			if entry.count == 0:
 				_zero[entry.key] = entry
-			elif entry.count == entry.cells.size():
+			else:
 				_full[entry.key] = entry
 		_dirty.clear()
 		if not _zero.is_empty():
@@ -130,10 +143,18 @@ class _VisibleClues:
 			var full: Dictionary = _full[_full.keys().min()]
 			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [full.id],
 				"proven_safe": [], "proven_mine": full.cells.duplicate()}
+		for idx: int in _open:
+			var entry: Dictionary = _open[idx]
+			if not entry.has("key"):
+				entry.key = _constraint_key(entry, idx)
 		var constraints := _open.values()
 		constraints.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.key < b.key)
 		return MinesweeperNoGuessVerifier._apply_subset_or_global(
 			constraints, total_mines, total_cells, revealed, deduced_mines)
+
+
+	func _constraint_key(entry: Dictionary, idx: int) -> String:
+		return JSON.stringify(entry.cells) + str(entry.count) + str(idx)
 
 
 static func _apply_subset_or_global(constraints: Array, total_mines: int,

@@ -145,7 +145,7 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 			"schema_version": 1, "width": width, "height": height,
 			"mine_indices": mine_indices, "mine_count": mine_indices.size(),
 		}
-		var verified: Dictionary = _VERIFIER.verify(layout, forced_cell, per_candidate_cost)
+		var verified: Dictionary = _VERIFIER.check_candidate(layout, forced_cell, per_candidate_cost)
 		candidate_ordinal += 1
 		operations_spent_this_call += per_candidate_cost
 		operations_used += per_candidate_cost

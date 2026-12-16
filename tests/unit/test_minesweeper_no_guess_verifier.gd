@@ -223,3 +223,18 @@ func test_changed_clues_preserve_canonical_order_across_two_digit_cells() -> voi
 	assert_eq(proof[1].proven_safe, [13])
 	assert_eq(proof[2].source_constraint_ids, ["cell:10"])
 	assert_eq(proof[2].proven_safe, [9])
+
+
+func test_candidate_checks_match_full_proofs_at_each_operation_budget() -> void:
+	for record: Dictionary in _fixture.cases:
+		var layout := _layout_from_case(record)
+		var first := int(record.forced_cell)
+		for budget: int in range(layout.width * layout.height + 1):
+			var proof := VERIFIER.verify(layout, first, budget)
+			var check := VERIFIER.check_candidate(layout, first, budget)
+			if proof.ok:
+				assert_eq(check, {"ok": true, "code": &"ok"})
+				assert_lte(proof.value.operation_count, budget)
+			else:
+				assert_eq(check, proof)
+	assert_eq(VERIFIER.check_candidate({}, 0, 1), VERIFIER.verify({}, 0, 1))
