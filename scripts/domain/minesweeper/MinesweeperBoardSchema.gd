@@ -394,17 +394,20 @@ static func validate_shell(shell: Dictionary, width: int, height: int, check_onl
 		if not check_only:
 			actions.append({"transaction_id": str(raw.transaction_id), "kind": "set_flag",
 				"cell_index": index, "flagged": bool(raw.flagged), "revision": transactions.size()})
-	var expected: Array = flags.keys()
-	expected.sort()
-	var supplied: Array = []
+	var supplied := {}
+	var previous := -1
+	var matches: bool = shell.flagged_indices.size() == flags.size()
 	for raw: Variant in shell.flagged_indices:
 		if not _is_int_like(raw) or supplied.has(int(raw)):
 			return _fail(&"invalid_board_shell", "invalid shell flags", {})
-		supplied.append(int(raw))
-	if supplied != expected:
+		var index := int(raw)
+		matches = matches and index > previous and flags.has(index)
+		supplied[index] = true
+		previous = index
+	if not matches:
 		return _fail(&"invalid_board_shell", "shell flags disagree with history", {})
 	if check_only: return {"ok": true}
-	return {"ok": true, "value": {"shell": {"flagged_indices": expected, "actions": actions}}}
+	return {"ok": true, "value": {"shell": {"flagged_indices": supplied.keys(), "actions": actions}}}
 
 
 static func clear_debug_flags(shell: Dictionary) -> void:

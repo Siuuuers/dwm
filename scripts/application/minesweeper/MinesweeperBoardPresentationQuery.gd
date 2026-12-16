@@ -145,19 +145,17 @@ static func _shell(width: int, height: int, revision: int, flags: Array, reveal_
 		custody: bool = false, forced_cell: int = -1) -> Dictionary:
 	if register_only: return _ok({"mine_estimate": null, "custody": custody})
 	var cells: Array[Dictionary] = []
+	var available := REVEAL_OR_FLAG if reveal_eligible else FLAG
 	for index in width * height:
 		var bracketed := index == forced_cell
 		var actionable := not custody and (forced_cell < 0 or bracketed)
-		var flagged := flags.has(index)
-		var cell := {"index": index, "face": "covered", "mark": "flag" if flagged else "none", "number": 0,
-			"bracketed": bracketed, "inspectable": actionable, "pressable": actionable, "actions": NO_ACTIONS}
-		if actionable:
-			if flagged:
-				cell.actions = UNFLAG
-			elif bracketed:
-				cell.actions = REVEAL
-			else:
-				cell.actions = REVEAL_OR_FLAG if reveal_eligible else FLAG
-		cells.append(cell)
+		var actions: Array = NO_ACTIONS
+		if actionable: actions = REVEAL if bracketed else available
+		cells.append({"index": index, "face": "covered", "mark": "none", "number": 0,
+			"bracketed": bracketed, "inspectable": actionable, "pressable": actionable, "actions": actions})
+	for flag: Variant in flags:
+		var cell := cells[int(flag)]
+		cell.mark = "flag"
+		if cell.inspectable: cell.actions = UNFLAG
 	return _ok({"width": width, "height": height, "revision": revision, "mine_estimate": null,
 		"terminal": false, "custody": custody, "cells": cells})
