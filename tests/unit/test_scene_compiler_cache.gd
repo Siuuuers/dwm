@@ -183,6 +183,20 @@ func test_invalid_sibling_is_refused_only_when_selected_from_shared_source() -> 
 	assert_false(_registration_compile("first", scope, [{"label": "missing", "marker_id": "missing"}]).ok,
 		"each projection still checks its own marker labels")
 
+func test_shared_source_reports_first_nonblank_event_line_after_edits() -> void:
+	var scope := {}
+	for extra in [0, 2, 1]:
+		var text := SHARED_SOURCE.replace("\\TEST second. #id:line.cache.two", "\n".repeat(extra) + "\\TEST missing stable ID.")
+		_write(text)
+		var first := _registration_compile("first", scope)
+		assert_true(first.ok)
+		assert_eq(first.value.content_sha256, text.sha256_text())
+		var second := _registration_compile("second", scope)
+		assert_false(second.ok)
+		assert_eq(second.code, &"scene_text_invalid")
+		assert_eq(second.line, 6 + extra)
+		assert_eq(second.message, "%s:%d: scene_text_invalid" % [PATH, 6 + extra])
+
 func test_registration_scope_observes_changed_and_deleted_physical_source() -> void:
 	_write(SHARED_SOURCE)
 	var scope := {}
