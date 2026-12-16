@@ -912,11 +912,11 @@ func _parse_profile_file(text: String) -> Dictionary:
 		return _profile_parsed_document
 	var parsed := STRICT_JSON.parse_object(text)
 	if not parsed.ok: return parsed
-	var decoded := PROFILE_FILE.decode(parsed.value)
+	var decoded := PROFILE_FILE._decode_with_history(parsed.value, _profile_parsed_document)
 	if not decoded.ok: return decoded
 	var compact := not is_same(decoded.value, parsed.value)
-	if compact: _read_only(decoded.value)
 	var document := {"ok": true, "disk": parsed.value, "expanded": decoded.value, "compact": compact}
+	if compact: _read_only(document)
 	_profile_parsed_text = ""
 	_profile_parsed_document = {}
 	if text.to_utf8_buffer().size() <= _PROFILE_PARSE_MAX_BYTES:

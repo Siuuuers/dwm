@@ -66,6 +66,10 @@ static func _line_owner(line: String) -> String:
 
 
 static func decode(raw: Dictionary) -> Dictionary:
+	return _decode_with_history(raw, {})
+
+
+static func _decode_with_history(raw: Dictionary, previous: Dictionary) -> Dictionary:
 	if typeof(raw.get("schema_version")) != TYPE_INT: return {"ok": true, "value": raw}
 	if raw.schema_version == 11: return _decode_v11(raw)
 	if raw.schema_version not in [12, DISK_VERSION]: return {"ok": true, "value": raw}
@@ -74,6 +78,9 @@ static func decode(raw: Dictionary) -> Dictionary:
 			or not packed.get("extra") is Array or not packed.get("sha256") is String or not raw.get("visited_line_ids") is Array:
 		return _invalid()
 	var visits: Array = raw.visited_line_ids
+	if packed.extra.is_empty() and previous.get("compact", false) and previous.disk.schema_version == raw.schema_version \
+			and previous.disk.witnessed_caption_variants == packed and previous.disk.visited_line_ids == visits:
+		return _expanded(raw, previous.expanded.visited_line_ids, previous.expanded.witnessed_caption_variants)
 	if raw.schema_version == DISK_VERSION:
 		visits = []
 		for item: Variant in raw.visited_line_ids:
@@ -117,6 +124,10 @@ static func decode(raw: Dictionary) -> Dictionary:
 	var ids := ledger.keys()
 	ids.sort()
 	if ledger.is_empty() or "".join(ids).sha256_text() != packed.sha256: return _invalid()
+	return _expanded(raw, visits, ledger)
+
+
+static func _expanded(raw: Dictionary, visits: Array, ledger: Dictionary) -> Dictionary:
 	return {"ok": true, "value": raw.merged({"schema_version": PROFILE_VERSION, "visited_line_ids": visits, "witnessed_caption_variants": ledger}, true)}
 
 
