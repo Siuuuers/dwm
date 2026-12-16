@@ -838,12 +838,14 @@ func test_shop_font_follows_catalog_text_and_quantity_symbols() -> void:
 	var primary: FontVariation = f.shop.theme.default_font
 	assert_true(primary.fallbacks.is_empty())
 	assert_true(primary.has_char("−".unicode_at(0)))
-	f.rows[1].description = "Bookend 書架 日本語 한글"
+	f.rows[1].description = "Bookend ".repeat(64) + "書架 日本語 한글"
 	assert_true(f.shop.configure_shop(f.rows).ok)
 	var mixed: FontVariation = f.shop.theme.default_font
 	var full: FontVariation = SHOP_THEME.build("en", 100, &"after_hours").default_font
 	assert_eq(mixed.fallbacks, full.fallbacks)
-	f.rows[1].description = "Bookend"
+	f.rows[1].description = "Bookend ".repeat(64)
+	assert_true(f.shop.configure_shop(f.rows).ok)
+	assert_true(f.shop.theme.default_font.fallbacks.is_empty())
 	assert_true(f.shop.configure_shop(f.rows, "en", 125).ok)
 	var larger: FontVariation = f.shop.theme.default_font
 	assert_eq(larger.fallbacks, SHOP_THEME.build("en", 125, &"after_hours").default_font.fallbacks)
