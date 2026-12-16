@@ -48,7 +48,7 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_
 
 func _get_dependencies(path:String, _add_type:bool) -> PackedStringArray:
 	var depends_on: PackedStringArray = []
-	var character: DialogicCharacter = load(path)
+	var character: Resource = load(path)
 	for p in character.portraits.values():
 		if 'scene' in p and p.scene:
 			depends_on.append(p.scene)
@@ -59,7 +59,7 @@ func _get_dependencies(path:String, _add_type:bool) -> PackedStringArray:
 
 
 func _rename_dependencies(path: String, renames: Dictionary) -> Error:
-	var character: DialogicCharacter = load(path)
+	var character: Resource = load(path)
 	for p in character.portraits.values():
 		if 'scene' in p and p.scene in renames:
 			p.scene = renames[p.scene]

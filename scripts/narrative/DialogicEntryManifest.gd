@@ -32,6 +32,10 @@ static var _first_target_id := ""
 const SCENE_TEST_FLAG := "--scene-reading-fixture"
 const SCENE_TEST_BUNDLE_PATH := "res://tests/fixtures/dialogic/scene_reading_registration.json"
 
+static func runtime_adapter_script() -> Script:
+	return load("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+
+
 static func _select_startup_fixture() -> Dictionary:
 	if _startup_selection_checked:
 		return {"ok": true} if _startup_selection_error.is_empty() else _startup_selection_error
@@ -292,6 +296,7 @@ static func validate_scene_registration_passages(bundle: Dictionary) -> Dictiona
 			if plan.music != null: audio_plans[plan.plan_id] = true
 		for asset: Dictionary in bundle.audio_catalogue.assets: audio_assets[asset.asset_id] = asset
 	var parsed_sources := {}
+	var adapter := runtime_adapter_script()
 	for id: String in entries:
 		var row: Dictionary = programmes.value.get(id, {})
 		if not _scene_version(row.get("content_version")) or row.content_version != entries[id].content_version \
@@ -303,7 +308,7 @@ static func validate_scene_registration_passages(bundle: Dictionary) -> Dictiona
 				if field == "after_line_id" and marker.kind == "passage.start" and marker[field] == "": continue
 				if not _scene_id(marker[field]): return _scene_fail("marker value")
 			if not marker.payload is Dictionary: return _scene_fail("marker payload")
-		var native := DialogicRuntimeAdapter._compile_scene_programme_in_registration(
+		var native: Dictionary = adapter._compile_scene_programme_in_registration(
 			entries[id].locators.en.path, id, entries.keys(), row.markers, parsed_sources)
 		if not native.ok: return native
 		if row.content_sha256 != native.value.content_sha256 or row.program_sha256 != native.value.program_sha256:

@@ -89,7 +89,7 @@ func _ensure_scene_programme(entry_id: String) -> Dictionary:
 	var programme: Dictionary = _scene_tables.entries.get(entry_id, {})
 	if programme.is_empty(): return _content_error("Missing passage: " + entry_id, {"entry_id": entry_id})
 	var path := DialogicEntryManifest.scene_timeline_path(manifest, entry_id)
-	var compiled := DialogicRuntimeAdapter.compile_runtime_scene_programme(path,
+	var compiled: Dictionary = DialogicEntryManifest.runtime_adapter_script().compile_runtime_scene_programme(path,
 		entry_id, programme.markers)
 	if not compiled.ok: return compiled
 	READ_ONLY.freeze(compiled.value)
@@ -379,7 +379,7 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 				current.position_id = saved_line
 				break
 			var markers: Array = _scene_tables.entries[current.entry_id].markers
-			var preceding := DialogicRuntimeAdapter._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
+			var preceding: Dictionary = DialogicEntryManifest.runtime_adapter_script()._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
 			if preceding.ok:
 				current.captions = [tail.merged({"line_id": preceding.value.line_id}, true)]
 				current.history_sections = saved.history_sections.duplicate()
@@ -499,7 +499,7 @@ func restore_player(saved: Dictionary, entry_id: String) -> Dictionary:
 		return _content_error("Missing dialogue position: " + saved.position_id, {"entry_id": entry_id, "position_id": saved.position_id})
 	if saved.boundary == "control":
 		var markers: Array = _scene_tables.entries[entry_id].markers
-		var predecessor := DialogicRuntimeAdapter._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
+		var predecessor: Dictionary = DialogicEntryManifest.runtime_adapter_script()._scene_control_authored_predecessor(index, {"nodes": nodes}, markers)
 		if not predecessor.ok or predecessor.value.line_id != caption.line_id:
 			return _content_error("Cannot restore held dialogue control: " + saved.position_id,
 				{"entry_id": entry_id, "position_id": saved.position_id, "line_id": caption.line_id})

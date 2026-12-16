@@ -9,13 +9,8 @@ func _get_recognized_extensions(_resource: Resource) -> PackedStringArray:
 
 ## Return true if this resource should be loaded as a DialogicTimeline
 func _recognize(resource: Resource) -> bool:
-	# Cast instead of using "is" keyword in case is a subclass
-	resource = resource as DialogicTimeline
-
-	if resource:
-		return true
-
-	return false
+	if resource == null or resource.get_script() == null: return false
+	return is_instance_of(resource, load("res://addons/dialogic/Resources/timeline.gd"))
 
 
 ## Save the resource

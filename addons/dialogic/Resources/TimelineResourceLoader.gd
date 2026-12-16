@@ -41,7 +41,7 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_
 		print("[Dialogic] Error opening file:", FileAccess.get_open_error())
 		return FileAccess.get_open_error()
 
-	var tml := DialogicTimeline.new()
+	var tml: Resource = load("res://addons/dialogic/Resources/timeline.gd").new()
 	tml.from_text(file.get_as_text())
 	return tml
 
@@ -49,7 +49,7 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_
 func _get_dependencies(path: String, _add_types: bool) -> PackedStringArray:
 	var deps := PackedStringArray()
 
-	var tml: DialogicTimeline = load(path)
+	var tml: Resource = load(path)
 	tml.process()
 
 	for ev in tml.events:

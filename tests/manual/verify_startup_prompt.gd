@@ -12,6 +12,13 @@ func _initialize() -> void:
 	check.call_deferred()
 
 func check() -> void:
+	for path in ["res://addons/dialogic/Resources/character.gd", "res://addons/dialogic/Resources/timeline.gd",
+			"res://scripts/narrative/DialogicRuntimeAdapter.gd"]:
+		if ResourceLoader.has_cached(path):
+			push_error("Unexpected Dialogic dependency before title: " + path)
+			await root.get_node("StartupLoader").shutdown()
+			quit(1)
+			return
 	var rendered := DisplayServer.get_name() != "headless"
 	if rendered: RenderingServer.frame_post_draw.connect(_observe_prompt_draw)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
