@@ -74,72 +74,64 @@ static func _certified_result(trace: Array) -> Dictionary:
 class _VisibleClues:
 	var revealed := {}
 	var deduced_mines := {}
-	var _neighbors_by_clue := {}
-	var _dirty_clues := {}
-	var _key_by_clue := {}
-	var _entries_by_key := {}
-	var _zero_keys := {}
-	var _full_keys := {}
+	var _open := {}
+	var _dirty := {}
+	var _zero := {}
+	var _full := {}
 
 	func reveal(index: int, neighbors: Array[int], mine_set: Dictionary) -> void:
-		var adjacent_mines := 0
+		revealed[index] = true
+		var hidden: Array[int] = []
+		var remaining := 0
 		for neighbor in neighbors:
-			if mine_set.has(neighbor):
-				adjacent_mines += 1
-		revealed[index] = adjacent_mines
-		_neighbors_by_clue[index] = neighbors
-		_dirty_clues[index] = true
-		_invalidate_neighbors(neighbors)
+			if revealed.has(neighbor):
+				_resolve(neighbor, index, false)
+			elif not deduced_mines.has(neighbor):
+				hidden.append(neighbor)
+				if mine_set.has(neighbor):
+					remaining += 1
+		if not hidden.is_empty():
+			_open[index] = {"cells": hidden, "count": remaining, "id": "cell:%d" % index}
+			_dirty[index] = true
 
 	func mark_mine(index: int, neighbors: Array[int]) -> void:
 		deduced_mines[index] = true
-		_invalidate_neighbors(neighbors)
-
-	func _invalidate_neighbors(neighbors: Array[int]) -> void:
 		for neighbor in neighbors:
-			if _neighbors_by_clue.has(neighbor):
-				_dirty_clues[neighbor] = true
+			if revealed.has(neighbor):
+				_resolve(neighbor, index, true)
+
+	func _resolve(clue: int, cell: int, mine: bool) -> void:
+		var entry: Dictionary = _open[clue]
+		entry.cells.erase(cell)
+		if mine:
+			entry.count -= 1
+		_dirty[clue] = true
 
 	func next_deduction(total_mines: int, total_cells: int) -> Dictionary:
-		for idx: int in _dirty_clues:
-			if _key_by_clue.has(idx):
-				var old_key: String = _key_by_clue[idx]
-				_entries_by_key.erase(old_key)
-				_zero_keys.erase(old_key)
-				_full_keys.erase(old_key)
-			var hidden: Array[int] = []
-			var remaining: int = revealed[idx]
-			for neighbor: int in _neighbors_by_clue[idx]:
-				if deduced_mines.has(neighbor):
-					remaining -= 1
-				elif not revealed.has(neighbor):
-					hidden.append(neighbor)
-			if hidden.is_empty():
-				_neighbors_by_clue.erase(idx)
-				_key_by_clue.erase(idx)
+		for idx: int in _dirty:
+			var entry: Dictionary = _open[idx]
+			if entry.has("key"):
+				_zero.erase(entry.key)
+				_full.erase(entry.key)
+			if entry.cells.is_empty():
+				_open.erase(idx)
 				continue
-			var entry := {"cells": hidden, "count": remaining, "id": "cell:%d" % idx}
-			var key := JSON.stringify(hidden) + str(remaining) + str(idx)
-			_key_by_clue[idx] = key
-			_entries_by_key[key] = entry
-			if remaining == 0:
-				_zero_keys[key] = true
-			elif remaining == hidden.size():
-				_full_keys[key] = true
-		_dirty_clues.clear()
-		if not _zero_keys.is_empty():
-			var zero: Dictionary = _entries_by_key[_zero_keys.keys().min()]
-			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [zero["id"]],
-				"proven_safe": zero["cells"], "proven_mine": []}
-		if not _full_keys.is_empty():
-			var full: Dictionary = _entries_by_key[_full_keys.keys().min()]
-			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [full["id"]],
-				"proven_safe": [], "proven_mine": full["cells"]}
-		var keys := _entries_by_key.keys()
-		keys.sort()
-		var constraints: Array = []
-		for key: String in keys:
-			constraints.append(_entries_by_key[key])
+			entry.key = JSON.stringify(entry.cells) + str(entry.count) + str(idx)
+			if entry.count == 0:
+				_zero[entry.key] = entry
+			elif entry.count == entry.cells.size():
+				_full[entry.key] = entry
+		_dirty.clear()
+		if not _zero.is_empty():
+			var zero: Dictionary = _zero[_zero.keys().min()]
+			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [zero.id],
+				"proven_safe": zero.cells.duplicate(), "proven_mine": []}
+		if not _full.is_empty():
+			var full: Dictionary = _full[_full.keys().min()]
+			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [full.id],
+				"proven_safe": [], "proven_mine": full.cells.duplicate()}
+		var constraints := _open.values()
+		constraints.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.key < b.key)
 		return MinesweeperNoGuessVerifier._apply_subset_or_global(
 			constraints, total_mines, total_cells, revealed, deduced_mines)
 

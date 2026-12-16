@@ -260,6 +260,7 @@ try {
         Get-ChildItem -LiteralPath (Join-Path $repositoryRoot $directory) -Recurse -File |
             Where-Object { $_.Extension -in @('.json', '.dtl', '.dch') } | ForEach-Object {
                 $relative = [IO.Path]::GetRelativePath($repositoryRoot, $_.FullName).Replace('\', '/')
+                if ($relative -like 'schemas/evidence/*') { return }
                 $expected["res://$relative"] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             }
     }
@@ -300,7 +301,12 @@ func _audit() -> void:
             push_error("Pack data missing or changed: " + path)
             await _fail_audit()
             return
-    for config in ["res://export_presets.cfg", "res://.mcp.json", "res://skills-lock.json"]:
+    if DirAccess.dir_exists_absolute("res://schemas/evidence"):
+        push_error("Tooling evidence schemas included in pack")
+        await _fail_audit()
+        return
+    for config in ["res://export_presets.cfg", "res://.mcp.json", "res://skills-lock.json",
+            "res://assets/ui/contacts/fonts/sources.json", "res://assets/ui/gallery/fonts/sources.json"]:
         if FileAccess.file_exists(config):
             push_error("Development configuration included in pack: " + config)
             await _fail_audit()
