@@ -111,7 +111,7 @@ func _start_title_music() -> void:
 		get_node("/root/AudioManager").play_title_music()
 
 func _start_title_resource_loading() -> void:
-	if not _title_source_alive(): return
+	if not _title_source_alive() or _pending_destination == "new_acc": return
 	var loader := get_node("/root/StartupLoader")
 	for paths: Array in TITLE_DESTINATIONS.values():
 		loader.queue_resources(paths)

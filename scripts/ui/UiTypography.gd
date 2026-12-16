@@ -5,8 +5,8 @@ const _READABLE_FONTS := {
 	"en": "res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2",
 	"zh-CN": "res://assets/ui/contacts/fonts/source-han-sans-sc-regular.tres",
 	"zh-HK": "res://assets/ui/contacts/fonts/source-han-sans-hc-regular.tres",
-	"ja": "res://assets/ui/contacts/fonts/source-han-sans-jp-regular.otf",
-	"ko": "res://assets/ui/contacts/fonts/source-han-sans-kr-regular.otf",
+	"ja": "res://assets/ui/contacts/fonts/source-han-sans-jp-regular.tres",
+	"ko": "res://assets/ui/contacts/fonts/source-han-sans-kr-regular.tres",
 }
 
 const _PIXEL_FONTS := {

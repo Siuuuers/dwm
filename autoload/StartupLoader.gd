@@ -53,7 +53,7 @@ func queue_resources(paths: Array, priority: bool = false) -> void:
 	if _phase == &"closing": return
 	var added: Array[String] = []
 	for path: String in paths:
-		if _loaded.has(path) or path in _failed or path == _active: continue
+		if _loaded.has(path) or path in _failed or path == _active or path in added: continue
 		if path in _pending:
 			if not priority: continue
 			_pending.erase(path)
@@ -123,9 +123,11 @@ func _process(_delta: float) -> void:
 					{"ok": false, "code": &"runtime_load_failed"})
 			elif resources_ready(_runtime_paths):
 				if _runtime_install_index < RUNTIME.size():
-					var owner: String = RUNTIME[_runtime_install_index]
-					_attach(owner, load(_owner_path(owner)))
-					_runtime_install_index += 1
+					var end := RUNTIME.size() - 1 if _runtime_install_index == 0 else RUNTIME.size()
+					while _runtime_install_index < end:
+						var owner: String = RUNTIME[_runtime_install_index]
+						_attach(owner, load(_owner_path(owner)))
+						_runtime_install_index += 1
 				else:
 					var prepared: Dictionary = _bootstrap.prepare_runtime()
 					_phase = &"wiring" if prepared.get("ok", false) else &"idle"

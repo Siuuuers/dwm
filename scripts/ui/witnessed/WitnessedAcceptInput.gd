@@ -29,6 +29,7 @@ var _submitting := false
 var _accessibility_generation := 0
 
 func _enter_tree() -> void:
+	set_process(not _candidate.is_empty())
 	add_to_group("dialogic_input_policy")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -161,6 +162,7 @@ func _process(_delta: float) -> void:
 	if not _candidate.is_empty() and (not _admissible() \
 			or _candidate.generation != _caption.get_reveal_generation()):
 		_candidate.clear()
+	if _candidate.is_empty(): set_process(false)
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED, NOTIFICATION_DISABLED, NOTIFICATION_ENABLED]:
@@ -202,6 +204,7 @@ func _input(event: InputEvent) -> void:
 		_candidate.clear()
 		if not neutral or _await_initial_neutral or not _admissible() or _is_double_or_canceled(event):
 			return
+		set_process(true)
 		_candidate = {"source": source, "generation": _caption.get_reveal_generation(),
 			"started": Time.get_ticks_msec(), "armed": false}
 		if _is_pointer(event):

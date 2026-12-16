@@ -143,6 +143,11 @@ func _make_graph(label: String) -> Dictionary:
 class BackgroundLoader extends "res://autoload/StartupLoader.gd":
 	func _install() -> void: pass
 
+class RecordingLoader extends BackgroundLoader:
+	var attached: Array[String] = []
+	func _attach(owner: String, script: Script) -> void:
+		attached.append(owner)
+
 class BackgroundBootstrap extends Node:
 	const BACKGROUND_RESOURCES := BOOTSTRAP.BACKGROUND_RESOURCES
 	var runtime_ready := false
@@ -200,6 +205,44 @@ func test_optional_resources_are_queued_only_after_runtime_ready() -> void:
 		assert_has(required_paths, loader._owner_path(owner))
 	for path: String in BOOTSTRAP.BACKGROUND_RESOURCES:
 		assert_false(path in required_paths, "Optional views cannot hold runtime readiness")
+
+
+func test_runtime_preloads_dialogic_indexers_and_registered_events() -> void:
+	var expected: Array[String] = []
+	for indexer: DialogicIndexer in DialogicUtil.get_indexers():
+		expected.append(indexer.get_script().resource_path)
+		for path: String in indexer._get_events():
+			expected.append(path)
+	var loaded: Array[String] = []
+	for script: Script in load(BackgroundLoader.RUNTIME_SCRIPTS).get_meta("scripts"):
+		if script.resource_path.begins_with("res://addons/dialogic/Modules/"):
+			loaded.append(script.resource_path)
+	expected.sort()
+	loaded.sort()
+	assert_false(expected.is_empty())
+	assert_eq(loaded, expected)
+
+
+func test_runtime_groups_lightweight_owners_and_leaves_dialogic_its_own_frame() -> void:
+	var loader: RecordingLoader = autofree(RecordingLoader.new())
+	loader._phase = &"runtime"
+	loader._runtime_paths = [loader.RUNTIME_SCRIPTS]
+	loader._loaded[loader.RUNTIME_SCRIPTS] = load(loader.RUNTIME_SCRIPTS)
+	loader._process(0.0)
+	assert_eq(loader.attached, ["DialogicBridge", "GameState", "EffectResolver", "SceneRouter"])
+	loader._process(0.0)
+	assert_eq(loader.attached, loader.RUNTIME)
+	assert_eq(loader._phase, &"runtime")
+
+
+func test_queue_coalesces_repeated_paths_without_reordering_priority() -> void:
+	var loader: BackgroundLoader = autofree(BackgroundLoader.new())
+	loader.queue_resources(["a", "b", "a", "c"])
+	assert_eq(loader._pending, ["a", "b", "c"])
+	loader.queue_resources(["b", "d", "b"], true)
+	assert_eq(loader._pending, ["b", "d", "a", "c"])
+	loader.drop_queued_resources(["b", "d"])
+	assert_eq(loader._pending, ["a", "c"])
 
 
 func test_idle_loader_wakes_for_new_resources() -> void:

@@ -114,8 +114,8 @@ values, the existing week tint behavior, and artwork placement in the shell.
 Settings → Accessibility → Font style selects Pixel (the default) or Readable
 for all game text. The preference is saved independently of language and text
 size. Pixel uses the existing regional Fusion masters; Readable uses Source
-Sans 3 and regional Source Han Sans faces, including the bundled Japanese and
-Korean subsets. Their existing OFL notices and asset provenance are retained.
+Sans 3 and the regional faces of one Source Han Sans collection for Chinese,
+Japanese and Korean. Their OFL notices and asset provenance are retained.
 The divider's enlarged vector grip keeps its original drag target and input
 behavior. The footer clock stays visible in the final rightmost slot, even when
 Minesweeper controls and large-target navigation share the bar. The largest
@@ -226,7 +226,13 @@ input. Changes to that workflow or the template builder also exercise this path
 on pull requests. Its Linux job builds Godot 4.6.3 from pinned sources with
 LLVM-MinGW and static AccessKit, retaining Direct3D 12, Vulkan, OpenGL, advanced
 text shaping, 2D physics and the native audio extension interface. It omits
-3D, navigation and unused modules. The Windows job checks the template digest,
+3D, navigation and unused modules. Music uses the native VGM extension and
+the packaged NSF scores. The 2D template omits MP3, Ogg, Vorbis and interactive
+music. Restore the corresponding modules before adding those formats or
+interactive streams to the game. The Ogg source recordings under `art_source`
+are excluded from the export.
+
+The Windows job checks the template digest,
 substitutes only the release executable in a private copy of the official templates,
 and records both inputs in the export receipt. The packaged opening and fresh
 process save/load checks run against that executable. The default release and

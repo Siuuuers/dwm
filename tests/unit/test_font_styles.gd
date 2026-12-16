@@ -15,7 +15,7 @@ const LOCALES := ["en", "zh_CN", "zh_HK", "ja", "ko"]
 const STYLES := ["pixel", "readable"]
 const PERCENTS := [100, 125, 150]
 const READABLE_NAMES := {"en": "source sans", "zh_CN": "source han sans sc",
-	"zh_HK": "source han sans hc", "ja": "source han sans jp", "ko": "source han sans kr"}
+	"zh_HK": "source han sans hc", "ja": "source han sans", "ko": "source han sans k"}
 
 func test_explicit_style_resolves_locale_correct_faces_and_size_contracts() -> void:
 	var pixel_paths := {}
@@ -39,7 +39,11 @@ func test_explicit_style_resolves_locale_correct_faces_and_size_contracts() -> v
 					assert_eq(font.hinting, TextServer.HINTING_NONE)
 				else:
 					readable_paths[font.resource_path] = true
-					assert_string_contains(font.get_font_name().to_lower(), READABLE_NAMES[locale])
+					if locale in ["ja", "ko"]:
+						assert_eq(font.get_font_name().to_lower(), READABLE_NAMES[locale])
+						assert_false(font.allow_system_fallback)
+					else:
+						assert_string_contains(font.get_font_name().to_lower(), READABLE_NAMES[locale])
 					assert_ne(font.antialiasing, TextServer.FONT_ANTIALIASING_NONE)
 	assert_eq(pixel_paths.size(), 15, "Each locale/percentage selects its native pixel master")
 	assert_eq(readable_paths.size(), 5, "Readable faces scale without substituting another region")
@@ -60,6 +64,31 @@ func test_readable_collection_preserves_regional_glyphs_in_theme_and_story_fonts
 				var code := String(character).unicode_at(0)
 				assert_eq(server.font_get_glyph_index(face.get_rids()[0], 24, code, 0),
 					server.font_get_glyph_index(expected, 24, code, 0))
+
+func test_japanese_and_korean_collection_faces_match_regional_outlines() -> void:
+	var server := TextServerManager.get_primary_interface()
+	for locale: String in ["ja", "ko"]:
+		var region := "jp" if locale == "ja" else "kr"
+		var primary := TYPOGRAPHY.font(locale, 100, "readable")
+		var path := primary.resource_path.get_base_dir().path_join("source-han-sans-%s-regular.otf" % region)
+		var original := load(path) as FontFile
+		var expected := original.get_rids()[0]
+		var theme_font := TYPOGRAPHY.multilingual_font(locale, 100, "readable")
+		var story := TYPOGRAPHY.story_font(locale, 100, "readable")
+		var sample := "骨直令かな" if locale == "ja" else "骨直令한글"
+		for face: Font in [primary, theme_font, story]:
+			var actual := face.get_rids()[0]
+			assert_eq(server.font_get_face_index(actual), 0 if locale == "ja" else 1)
+			for character in sample:
+				var code := String(character).unicode_at(0)
+				var source := server.font_get_glyph_index(expected, 24, code, 0)
+				var glyph := server.font_get_glyph_index(actual, 24, code, 0)
+				var outline := server.font_get_glyph_contours(expected, 24, source)
+				assert_gt(source, 0)
+				assert_false(outline.is_empty())
+				assert_eq(server.font_get_glyph_contours(actual, 24, glyph), outline)
+				assert_eq(server.font_get_glyph_advance(actual, 24, glyph),
+					server.font_get_glyph_advance(expected, 24, source))
 
 func test_registered_faces_own_every_catalog_and_english_fallback_glyph() -> void:
 	var english := _catalog_characters("en")
