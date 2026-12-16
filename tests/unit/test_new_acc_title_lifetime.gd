@@ -247,9 +247,15 @@ func test_early_click_waits_with_loading_and_dispatches_once() -> void:
 	assert_true(is_instance_valid(menu._confirmation))
 
 func test_early_cancel_resumes_other_title_destinations() -> void:
+	var loader := get_node("/root/StartupLoader")
+	var gallery: String = menu.TITLE_DESTINATIONS.gallery[0]
+	await wait_until(func(): return loader.resources_ready([gallery]), 10.0)
+	loader._loaded.erase(gallery)
 	_pause_destination_loading()
 	menu._new_acc_button.pressed.emit()
-	get_node("/root/StartupLoader").set_process(true)
+	menu._start_title_resource_loading()
+	assert_false(gallery in loader._pending, "Delayed prefetch cannot undo the pending New Account request")
+	loader.set_process(true)
 	await wait_until(func(): return is_instance_valid(menu._confirmation), 10.0)
 	assert_not_null(menu._confirmation)
 	if not is_instance_valid(menu._confirmation): return
