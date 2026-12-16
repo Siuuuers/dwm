@@ -345,6 +345,16 @@ func _audit() -> void:
             push_error("Development directory included in pack: " + forbidden)
             await _fail_audit()
             return
+    if not ResourceLoader.exists("res://addons/dialogic/Editor/CharacterEditor/character_prefix_suffix.gd"):
+        push_error("Missing Dialogic character text support")
+        await _fail_audit()
+        return
+    for screen: String in ["TimelineEditor/timeline_editor", "CharacterEditor/character_editor", "Settings/settings_editor"]:
+        var path := "res://addons/dialogic/Editor/" + screen
+        if ResourceLoader.exists(path + ".tscn") or ResourceLoader.exists(path + ".gd"):
+            push_error("Dialogic authoring screen included in pack: " + screen)
+            await _fail_audit()
+            return
     for path in ["res://audio/bgm/menu_theme.nsf", "res://audio/bgm/story_theme.nsf"]:
         var music := ResourceLoader.load(path) as AudioStream
         if music == null or not music.is_class("VGMStream") or music.get_length() != 0:
