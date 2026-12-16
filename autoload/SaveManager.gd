@@ -65,7 +65,7 @@ const _PARSE_CACHE_MAX_ENTRIES := 2
 const _PARSE_CACHE_MAX_TEXT_BYTES := 8 * 1024 * 1024
 var _document_parse_cache: Array[Dictionary] = []
 var _document_parse_cache_text_bytes := 0
-var _occupied_slot_display: Dictionary = {}
+var _slot_display: Dictionary = {}
 var _native_capture_receipts := {}
 
 func configure_backup_capture_provider(provider: Callable, available: Callable = Callable()) -> Dictionary:
@@ -85,7 +85,7 @@ func initialize(storage: StorageAdapter = null) -> Dictionary:
 		return _fail(&"invalid_storage", "SaveManager requires an injected StorageAdapter")
 	if _storage != null and _storage != storage:
 		return _fail(&"journal_already_configured", "cannot replace storage")
-	_occupied_slot_display.clear()
+	_slot_display.clear()
 	_native_capture_receipts = {}
 	_document_parse_cache.clear()
 	_document_parse_cache_text_bytes = 0
@@ -692,7 +692,7 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	if _storage == null:
 		return _fail(&"not_initialized", "")
 	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
-	var display: Dictionary = _occupied_slot_display.get(locator.relative_path, {}) if cache_enabled else {}
+	var display: Dictionary = _slot_display.get(locator.relative_path, {}) if cache_enabled else {}
 	var known_revision: String = display.get("revision", "")
 	var inspected: Dictionary = _storage.inspect_revision(str(locator.relative_path), true, known_revision)
 	_save_load_profile_phase(profile, "revision_read_us")
@@ -706,16 +706,13 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	if not evidence["exists"]:
 		return {"ok": true, "value": record}
 	if known_revision != evidence["revision"]:
-		if typeof(evidence.get("text")) != TYPE_STRING:
-			record["reason"] = "unreadable"
-			return {"ok": true, "value": record}
-		display = _read_occupied_slot_display(evidence["text"], profile)
-		if display.has("reason"):
-			record["reason"] = display["reason"]
-			return {"ok": true, "value": record}
+		display = _read_slot_display(evidence["text"], profile) if evidence.get("text") is String else {"reason": "unreadable"}
 		if cache_enabled:
 			display["revision"] = evidence["revision"]
-			_occupied_slot_display[locator.relative_path] = display
+			_slot_display[locator.relative_path] = display
+	if display.has("reason"):
+		record["reason"] = display["reason"]
+		return {"ok": true, "value": record}
 	record["state"] = "occupied"
 	record["family"] = "scene"
 	record["saved_time"] = display["saved_time"]
@@ -725,7 +722,7 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	record["load_saved_time"] = record["saved_time"]
 	return {"ok": true, "value": record}
 
-func _read_occupied_slot_display(text: String, profile: Dictionary) -> Dictionary:
+func _read_slot_display(text: String, profile: Dictionary) -> Dictionary:
 	var parsed := _parsed_document_view(text)
 	_save_load_profile_phase(profile, "parse_us")
 	if not parsed.get("ok", false):
@@ -894,7 +891,7 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 					return _fail(&"backup_journal_commit_failed", "Durable save remains available; checkpoint publication failed")
 			_save_load_profile_phase(profile, "journal_commit_us")
 			if OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1":
-				_occupied_slot_display[path] = {
+				_slot_display[path] = {
 					"revision": bytes.sha256_text(),
 					"saved_time": candidate.document.get("saved_time", {}).get("hhmm"),
 				}

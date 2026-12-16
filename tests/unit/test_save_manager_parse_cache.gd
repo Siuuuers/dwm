@@ -490,7 +490,7 @@ func test_occupied_slot_display_survives_document_eviction_and_rechecks_current_
 	_replace(f, "parse-cache/slot_1.json", f.text)
 	assert_eq(f.manager.inspect_backup("slot:1"), current)
 	assert_true(f.manager.initialize(f.storage).ok)
-	assert_true(f.manager._occupied_slot_display.is_empty())
+	assert_true(f.manager._slot_display.is_empty())
 
 class RereadStorage extends "res://scripts/infrastructure/storage/JsonFileStorage.gd":
 	var replacement := ""
@@ -549,3 +549,32 @@ func test_unchanged_preview_rechecks_bytes_without_decoding_the_same_document() 
 	_replace(f, "parse-cache/slot_1.json", '{"schema_version":999}')
 	assert_eq(manager.inspect_backup("slot:1").value.reason, "newer_version")
 	assert_eq(storage.decodes, 4)
+
+func test_unavailable_preview_reuses_only_the_reason_for_identical_bytes() -> void:
+	var f := _fixture()
+	if f.is_empty(): return
+	var storage := DecodeProbe.new("parse-cache", f.ops)
+	var manager := _manager()
+	assert_true(manager.initialize(storage).ok)
+	for item in [['{"broken":', "unreadable"], ['{"schema_version":999}', "newer_version"]]:
+		_replace(f, "parse-cache/slot_1.json", item[0])
+		var initial: Dictionary = manager.inspect_backup("slot:1")
+		assert_eq(initial.value.reason, item[1])
+		assert_false(initial.value.loadable)
+		var before := storage.decodes
+		initial.value.reason = "caller edit"
+		assert_true(manager.acquire_save_lock(&"restore").ok)
+		var repeated: Dictionary = manager.inspect_backup("slot:1")
+		assert_eq(repeated.value.reason, item[1])
+		assert_false(repeated.value.operation_allowed)
+		assert_true(manager.release_save_lock(&"restore").ok)
+		assert_eq(storage.decodes, before)
+		f.ops.refuse_reads = true
+		assert_eq(manager.inspect_backup("slot:1").code, &"fixture_read_refused")
+		f.ops.refuse_reads = false
+		OS.set_environment("DWM_SAVE_PARSE_CACHE_DISABLED", "1")
+		assert_eq(manager.inspect_backup("slot:1").value.reason, item[1])
+		assert_eq(storage.decodes, before + 1)
+		OS.set_environment("DWM_SAVE_PARSE_CACHE_DISABLED", "")
+	_replace(f, "parse-cache/slot_1.json", f.text)
+	assert_true(manager.inspect_backup("slot:1").value.loadable)
