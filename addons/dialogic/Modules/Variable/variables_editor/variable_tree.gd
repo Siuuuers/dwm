@@ -11,6 +11,11 @@ var undo := UndoRedo.new()
 
 #region INITIAL SETUP
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		undo.free()
+
+
 func _ready() -> void:
 	if owner.get_parent() is SubViewport:
 		return

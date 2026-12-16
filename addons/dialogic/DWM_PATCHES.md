@@ -31,3 +31,11 @@ Godot supports preloaded script constants as types:
 before the editor saves it in project settings. This gives clean and incremental
 exports the same timeline ordering while preserving live registrations. The Windows
 package audit checks the order in the compiled settings.
+
+## Editor undo history ownership
+
+The timeline visual editor and variable tree each create an independent
+`UndoRedo` object. Godot does not reference-count these objects. Each control
+frees its history on `NOTIFICATION_PREDELETE` so removing and reattaching the
+control preserves its history. The lifecycle test in
+`tests/unit/test_dialogic_subsystem_lifecycle.gd` checks both owners.

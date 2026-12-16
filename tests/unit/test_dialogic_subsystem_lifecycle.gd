@@ -22,6 +22,19 @@ func after_each() -> void:
 	_restore_original_runtime()
 
 
+func test_editor_controls_release_their_undo_histories_on_deletion() -> void:
+	var owners := {
+		"res://addons/dialogic/Editor/TimelineEditor/VisualEditor/timeline_editor_visual.gd": "TimelineUndoRedo",
+		"res://addons/dialogic/Modules/Variable/variables_editor/variable_tree.gd": "undo",
+	}
+	for path: String in owners:
+		var control: Control = load(path).new()
+		var history: UndoRedo = control.get(owners[path])
+		assert_true(is_instance_valid(history), path)
+		control.free()
+		assert_false(is_instance_valid(history), path)
+
+
 func test_bare_constructor_and_free_leave_no_new_orphan_nodes() -> void:
 	var before := _orphan_ids()
 	var handler: DialogicGameHandler = HANDLER.new()
