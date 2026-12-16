@@ -54,16 +54,19 @@ func test_invalid_positions_preserve_native_playback_without_restart() -> void:
 	player.stream_paused = true
 	var playback: AudioStreamPlayback = player.get_stream_playback()
 	var stream: AudioStream = player.stream
-	var position: float = player.get_playback_position()
 	var invalid_positions: Array[float] = [-0.01, INF, -INF, NAN]
 	for invalid: float in invalid_positions:
+		AudioServer.lock()
+		var before := player.get_playback_position()
 		var result: Dictionary = _port.play(PLAYER, invalid)
+		var after := player.get_playback_position()
+		AudioServer.unlock()
 		assert_false(result.get("ok", true))
 		assert_eq(result.get("code"), &"invalid_audio_runtime")
 		assert_same(player.get_stream_playback(), playback)
 		assert_same(player.stream, stream)
 		assert_true(player.stream_paused)
-		assert_eq(player.get_playback_position(), position)
+		assert_eq(after, before)
 
 
 func test_fake_records_default_and_explicit_positions_and_refuses_invalid_input() -> void:
