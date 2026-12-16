@@ -207,6 +207,22 @@ func test_optional_resources_are_queued_only_after_runtime_ready() -> void:
 		assert_false(path in required_paths, "Optional views cannot hold runtime readiness")
 
 
+func test_runtime_preloads_dialogic_indexers_and_registered_events() -> void:
+	var expected: Array[String] = []
+	for indexer: DialogicIndexer in DialogicUtil.get_indexers():
+		expected.append(indexer.get_script().resource_path)
+		for path: String in indexer._get_events():
+			expected.append(path)
+	var loaded: Array[String] = []
+	for script: Script in load(BackgroundLoader.RUNTIME_SCRIPTS).get_meta("scripts"):
+		if script.resource_path.begins_with("res://addons/dialogic/Modules/"):
+			loaded.append(script.resource_path)
+	expected.sort()
+	loaded.sort()
+	assert_false(expected.is_empty())
+	assert_eq(loaded, expected)
+
+
 func test_runtime_groups_lightweight_owners_and_leaves_dialogic_its_own_frame() -> void:
 	var loader: RecordingLoader = autofree(RecordingLoader.new())
 	loader._phase = &"runtime"
