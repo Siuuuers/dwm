@@ -24,10 +24,11 @@ The default Pixel style uses the locale-specific proportional flavors of
 [Fusion Pixel Font 2026.08.11](https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.08.11).
 This is the same family and pinned release as the Gallery's pixel fonts, now
 used for game text in all five languages. Readable uses Source Sans 3 for English
-and Source Han Sans for Chinese, Japanese, and Korean. The Japanese and Korean
-faces are the official regional JP/KR Regular subsets from Source Han Sans
-2.005R; their pinned sources and hashes are recorded in
-`assets/ui/contacts/fonts/sources.json`.
+and Source Han Sans for Chinese, Japanese, and Korean. The Windows build uses
+faces 0 and 1 of the shared Source Han Sans Regular 2.005R collection for
+Japanese and Korean. The standalone JP/KR subsets remain in the repository
+as references for glyph tests. The collection and reference files have pinned
+sources and hashes in `assets/ui/contacts/fonts/sources.json`.
 
 The six Japanese/Korean 8px, 10px, and 12px pixel faces are bundled unmodified
 with their existing SIL Open Font License 1.1 and upstream copyright notices. The OFL permits

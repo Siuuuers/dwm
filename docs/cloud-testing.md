@@ -114,8 +114,8 @@ values, the existing week tint behavior, and artwork placement in the shell.
 Settings → Accessibility → Font style selects Pixel (the default) or Readable
 for all game text. The preference is saved independently of language and text
 size. Pixel uses the existing regional Fusion masters; Readable uses Source
-Sans 3 and regional Source Han Sans faces, including the bundled Japanese and
-Korean subsets. Their existing OFL notices and asset provenance are retained.
+Sans 3 and the regional faces of one Source Han Sans collection for Chinese,
+Japanese and Korean. Their OFL notices and asset provenance are retained.
 The divider's enlarged vector grip keeps its original drag target and input
 behavior. The footer clock stays visible in the final rightmost slot, even when
 Minesweeper controls and large-target navigation share the bar. The largest
