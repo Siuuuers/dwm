@@ -599,7 +599,7 @@ func prepare_quick_backup_action(action: String) -> Dictionary:
 		return capability
 	var value: Dictionary = capability["value"]
 	if not value["enabled"]:
-		return _quick_failure(action, value["status_key"])
+		return _quick_failure(action, value)
 	var condition: Dictionary = value["condition"]
 	var prepared := prepare_backup_action(action, "quick")
 	if not prepared.get("ok", false):
@@ -642,11 +642,11 @@ func _quick_guard_status(action: String) -> String:
 		return "please_wait" if action == "load" else "unavailable"
 	return "" if _backup_guard().get("ok", false) else "unavailable"
 
-func _quick_failure(action: String, status: String = "") -> Dictionary:
-	if status == "":
-		status = _quick_guard_status(action)
+func _quick_failure(action: String, refusal: Dictionary = {}) -> Dictionary:
+	var status: String = _quick_guard_status(action) if refusal.is_empty() else refusal.status_key
 	return {"ok": false, "code": &"backup_action_unavailable",
-		"status_key": "unavailable" if status == "" else status, "condition": _quick_condition(action)}
+		"status_key": "unavailable" if status == "" else status,
+		"condition": _quick_condition(action) if refusal.is_empty() else refusal.condition}
 
 static func _quick_save_record_allowed(record: Dictionary) -> bool:
 	return record.get("state") in ["empty", "occupied", "unavailable"]

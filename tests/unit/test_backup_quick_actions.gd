@@ -568,3 +568,21 @@ func test_capture_hash_preserves_canonical_fallback_for_mutable_children_and_oth
 	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
 	inputs.other = Vector2.ZERO
 	assert_eq(_manager._backup_capture_hash(inputs), "")
+
+func test_quick_load_refusal_keeps_the_inspected_condition_and_public_status() -> void:
+	for sample in [['{"schema_version":999}', "unavailable"], ["invalid", "unreadable"]]:
+		files._persisted["memory/quick-actions/quicksave.json"] = sample[0].to_utf8_buffer()
+		var before: int = files.operation_count()
+		var capability: Dictionary = port.get_quick_capability("load")
+		assert_false(capability.value.enabled)
+		var inspected: int = files.operation_count()
+		assert_gt(inspected, before)
+		var refused: Dictionary = port.prepare_quick_action("load")
+		assert_eq(files.operation_count() - inspected, inspected - before, "refusal uses the same inspection")
+		assert_false(refused.ok)
+		assert_eq(refused.status_key, sample[1])
+		assert_eq(refused.condition, capability.value.condition)
+		assert_true(port.is_quick_condition_current(refused.condition))
+		assert_true(port._pending.is_empty())
+	assert_eq(_manager.restore_prepares, 0)
+	assert_true(_manager._backup_actions.is_empty())
