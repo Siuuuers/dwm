@@ -468,7 +468,7 @@ func _fail_audit() -> void:
     if ($sevenZip) {
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=3 $zipPath '*'
+            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=5 -mtm=off $zipPath '*'
             if ($LASTEXITCODE -ne 0) { throw "7-Zip compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
@@ -513,7 +513,10 @@ func _fail_audit() -> void:
         $compactPath = Join-Path $compactDir.FullName $compactName
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=24m:lc=4:pb=1:fb=273' -mqs=on -ms=on -mmt=2 -mtm=off $compactPath '*'
+            $options = @('a', '-t7z', '-mx=9', '-mqs=on', '-ms=on', '-mmt=2', '-mtm=off')
+            & $sevenZip.Source @options '-m0=LZMA2:d=16m:lc=4:pb=0:fb=273' '-xr!*.exe' '-xr!*.dll' $compactPath '*'
+            if ($LASTEXITCODE -ne 0) { throw "Compact data compression failed with exit code $LASTEXITCODE." }
+            & $sevenZip.Source @options '-m0=LZMA2:d=24m:lc=4:pb=2:fb=273' -r $compactPath '*.exe' '*.dll'
             if ($LASTEXITCODE -ne 0) { throw "Compact compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location

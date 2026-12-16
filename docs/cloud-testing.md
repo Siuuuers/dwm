@@ -209,20 +209,23 @@ settings. Before startup and pack verification, the Windows validator clears
 four unused alignment bytes per nonempty D3D12 shader variant and updates the
 affected PCK checksums. This layout is specific to Godot 4.6.3 on x86-64.
 Recheck `RenderingShaderContainer::to_bytes` and the D3D12 container layout
-before upgrading. ZIP timestamps, receipts and shaders baked on different
-platforms can still vary.
+before upgrading. Receipts and shaders baked on different platforms can
+still vary.
 
 The compact Windows download includes the validated files, licences and
 `validation.json`. The exporter writes the receipt fields in a fixed order
-and omits file timestamps from the 7z archive. The solid archive groups files
-by type and uses a 24 MiB LZMA2 dictionary. The verification step extracts
-with one thread to reduce peak memory on the build runner.
+and asks 7-Zip to omit file timestamps from both the validation ZIP and
+the compact 7z file. The ZIP uses five Deflate passes. The compact archive
+stores data and licences together with a 16 MiB LZMA2 dictionary and
+appends the executable and DLLs with a 24 MiB dictionary. Verification
+extracts with one thread to reduce peak memory on the build runner.
 When tuning compression, compare the same extracted package with the same
 7-Zip version and verify every extracted file. To check repeatability, use
 the same checkout and CI event commit, tool versions and Windows file attributes
 in two fresh exports with `-CompactArchive`. Compare the SHA-256 values in
-`compact/SHA256SUMS.txt` for the inner 7z file. The GitHub artifact wrapper
-and validation ZIP can still carry timestamps. Each compact export extracts
+`SHA256SUMS.txt` and `compact/SHA256SUMS.txt` for the inner ZIP and 7z
+files. The GitHub artifact wrapper and .NET ZIP fallback can still carry
+timestamps. Each compact export extracts
 the archive and checks every file against the original package.
 
 The **Focused Windows release smoke** workflow has an optional `small_engine`
