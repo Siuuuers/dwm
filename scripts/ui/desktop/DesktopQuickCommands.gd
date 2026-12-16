@@ -66,9 +66,13 @@ func _notification(what: int) -> void:
 			NOTIFICATION_DISABLED, NOTIFICATION_ENABLED, NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED]:
 		retain_contacts()
 
-func observe_input(event: InputEvent) -> void:
+func observe_input(event: InputEvent) -> bool:
 	_input_owner.observe_physical_contact(event)
-	if not _admitted(): retain_contacts()
+	if (event is InputEventMouseMotion or event is InputEventScreenDrag) and _input_owner.get_held_contact_count() == 0:
+		return false
+	if _admitted(): return true
+	retain_contacts()
+	return false
 
 func handle_input(event: InputEvent) -> bool:
 	if not (event is InputEventKey or event is InputEventJoypadButton): return false

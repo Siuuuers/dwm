@@ -41,7 +41,7 @@ class StartupFixture extends Node:
 		get: return available
 
 class InertQuickFixture extends Node:
-	func observe_input(_event: InputEvent) -> void: pass
+	func observe_input(_event: InputEvent) -> bool: return false
 	func handle_input(_event: InputEvent) -> bool: return false
 
 class EarlyDesktop extends ComputerDesktop:
@@ -79,3 +79,40 @@ func test_early_production_bootstrap_path_stays_hidden_until_captured_palette_is
 	assert_true(desktop._cached_app_windows.is_empty())
 	await _settle()
 	assert_same(desktop.get_viewport().gui_get_focus_owner(), desktop.launcher_buttons[&"minesweeper"], "Delayed readiness gives the visible launcher its initial native focus")
+
+func test_quick_input_checks_admission_once_and_retains_blocked_contacts() -> void:
+	var desktop: Control = DESKTOP.instantiate()
+	desktop.set_script(IsolatedDesktop)
+	add_child_autofree(desktop)
+	desktop.show()
+	desktop._foreground_eligible = true
+	desktop._host_state = DesktopAppHostState.new()
+	desktop._host_state.reset(1)
+	desktop._backup_port = ComputerDesktop.BACKUP_PORT.new()
+	var owner := preload("res://autoload/InputManager.gd").new()
+	autofree(owner)
+	var gate := {"open": true, "calls": 0}
+	var admit := func() -> bool:
+		gate.calls += 1
+		return gate.open
+	assert_true(desktop.configure_quick_commands(desktop._backup_port, owner, admit).ok)
+	var motion := InputEventMouseMotion.new()
+	desktop._input(motion)
+	desktop._input(InputEventScreenDrag.new())
+	assert_eq(gate.calls, 0)
+	var key := InputEventKey.new()
+	key.keycode = KEY_Z
+	key.pressed = true
+	desktop._input(key)
+	assert_eq(gate.calls, 1)
+	assert_eq(owner.get_held_contact_count(), 1)
+	gate.open = false
+	desktop._input(motion)
+	assert_eq(gate.calls, 2)
+	assert_eq(desktop._quick_commands._contact_cutoff, owner.get_contact_generation())
+	gate.open = true
+	key.pressed = false
+	desktop._input(key)
+	assert_eq(owner.get_held_contact_count(), 0)
+	assert_eq(gate.calls, 3)
+	await get_tree().process_frame

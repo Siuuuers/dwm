@@ -565,8 +565,7 @@ func _quick_production_admitted() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if not is_instance_valid(_quick_commands): return
-	_quick_commands.observe_input(event)
-	if _quick_commands._admitted() and _quick_commands.handle_input(event):
+	if _quick_commands.observe_input(event) and _quick_commands.handle_input(event):
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
