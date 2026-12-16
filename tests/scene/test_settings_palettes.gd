@@ -126,6 +126,19 @@ func test_switching_categories_reuses_dialog_themes_and_large_targets_resize_the
 	assert_eq(capture.theme.get_constant("buttons_min_height", "AcceptDialog"), 48)
 
 
+func test_matching_states_reuse_resources_only_within_their_own_theme() -> void:
+	var first := THEME.build_scene("en", 100)
+	var second := THEME.build_scene("en", 100)
+	for state in ["checked", "unchecked"]:
+		var icon := first.get_icon(state, "CheckBox")
+		assert_same(icon, first.get_icon(state + "_disabled", "CheckBox"))
+		assert_ne(icon, second.get_icon(state, "CheckBox"))
+	assert_ne(first.get_icon("checked", "CheckBox"), first.get_icon("unchecked", "CheckBox"))
+	assert_same(first.get_icon("grabber", "HSlider"), first.get_icon("grabber_highlight", "HSlider"))
+	assert_same(first.get_stylebox("normal", "Button"), first.get_stylebox("pressed", "Button"))
+	assert_ne(first.get_stylebox("normal", "Button"), second.get_stylebox("normal", "Button"))
+
+
 func test_simultaneous_palettes_do_not_recolour_other_instances_or_their_native_resources() -> void:
 	var first := _fixture(&"after_hours", "en", 100)
 	var second := _fixture(&"midnight", "zh_HK", 150)
