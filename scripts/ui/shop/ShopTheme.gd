@@ -46,13 +46,12 @@ static func _resolve_context(palette: StringName, day: Variant = 1, high_contras
 
 static func build(locale: String, percent: int, palette: StringName, day: int = 1,
 		high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel") -> Theme:
-	return _build_context(locale, percent, palette, day, high_contrast, colour_preset, font_style, false)
+	return build_from_roles(locale, percent, resolve(palette, day, high_contrast, colour_preset), font_style)
 
 static func build_scene(locale: String, percent: int, palette: StringName, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel") -> Theme:
-	return _build_context(locale, percent, palette, null, high_contrast, colour_preset, font_style, true)
+	return build_from_roles(locale, percent, resolve_scene(palette, high_contrast, colour_preset), font_style)
 
-static func _build_context(locale: String, percent: int, palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false, catalog: Variant = null) -> Theme:
-	var roles: Dictionary = _resolve_context(palette, day, high_contrast, colour_preset, scene)
+static func build_from_roles(locale: String, percent: int, roles: Dictionary, font_style: String, catalog: Variant = null) -> Theme:
 	if roles.is_empty():
 		return null
 	var result := Theme.new()

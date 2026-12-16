@@ -22,19 +22,16 @@ var _copy: Array[String] = []
 var _pointer: Control
 var _held := false
 var _hover := false
-var _roles := SHOP_THEME.resolve(&"after_hours")
+var _roles: Dictionary = {}
 
-func _apply_palette_context(palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", scene: bool = false) -> bool:
-	if _scene_presentation and not scene: return false
-	var candidate: Dictionary = SHOP_THEME._resolve_context(palette, day, high_contrast, colour_preset, scene)
-	if candidate.is_empty(): return false
+func _apply_roles(roles: Dictionary, scene: bool) -> void:
+	if _scene_presentation and not scene: return
 	_scene_presentation = scene
-	_roles = candidate
+	_roles = roles
 	if is_instance_valid(name_label):
 		for label: Label in [name_label, price_label, availability_label]:
 			label.add_theme_color_override("font_color", _roles.primary_ink)
 	queue_redraw()
-	return true
 
 func configure(record: Dictionary, price_copy: String, availability_copy: String) -> void:
 	cancel_contact()
@@ -50,6 +47,7 @@ func configure(record: Dictionary, price_copy: String, availability_copy: String
 		refresh_layout.call_deferred()
 
 func _ready() -> void:
+	if _roles.is_empty(): _roles = SHOP_THEME.resolve(&"after_hours")
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	clip_text = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

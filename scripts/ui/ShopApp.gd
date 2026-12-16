@@ -24,6 +24,7 @@ var quantity := 1
 var _item_quantities: Dictionary = {}
 var previous_button: Button
 var next_button: Button
+var _label_roles: Dictionary[Label, StringName] = {}
 var page_label: Label
 var info_scroll: ScrollContainer
 var quantity_buttons: Dictionary = {}
@@ -190,13 +191,9 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		return {"ok":true,"code":"deferred"}
 	if _presentation_only and not on_open and not prepare_hidden and not _source_pending \
 		and last_result.ok and preferences.value.slice(0, 3) == [_locale,_percent,_large_targets] and preferences.value[5] == _font_style:
-		var unchanged: bool = preferences.value.slice(3, 5) == [_high_contrast,_colour_preset]
-		_high_contrast = preferences.value[3]
-		_colour_preset = preferences.value[4]
-		_roles = SHOP_THEME._resolve_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
-		if is_node_ready() and not unchanged: _apply_colours()
+		var changed_colours := _update_colours(preferences.value[3], preferences.value[4])
 		_refresh_pending = false
-		return {"ok":true,"code":"unchanged" if unchanged else "ok"}
+		return {"ok":true,"code":"ok" if changed_colours else "unchanged"}
 	_refreshing = true
 	var snapshot: Variant = _provider.get_catalog(preferences.value[0])
 	_refreshing = false
@@ -213,11 +210,7 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		return _catalog_failure(str(projected.code))
 	var changed: bool = projected.value != _records
 	if not changed and last_result.ok and preferences.value.slice(0, 3) == [_locale,_percent,_large_targets] and preferences.value[5] == _font_style:
-		var colours_changed: bool = preferences.value.slice(3, 5) != [_high_contrast,_colour_preset]
-		_high_contrast = preferences.value[3]
-		_colour_preset = preferences.value[4]
-		_roles = SHOP_THEME._resolve_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
-		if is_node_ready() and colours_changed: _apply_colours()
+		_update_colours(preferences.value[3], preferences.value[4])
 		if is_node_ready():
 			_refresh_supportz()
 			_wire_focus()
@@ -349,7 +342,7 @@ func _configure_shop_context(projected: Dictionary, locale: String = "en", perce
 	_cancel_contacts()
 	quantity = 1
 	_item_quantities = {}
-	_locale = locale.replace("-", "_")
+	_locale = normalized_locale
 	_percent = percent
 	_large_targets = large_targets
 	_large = large_targets or percent > 100
@@ -359,7 +352,7 @@ func _configure_shop_context(projected: Dictionary, locale: String = "en", perce
 	_high_contrast = high_contrast
 	_colour_preset = colour_preset
 	_font_style = font_style
-	_roles = candidate_roles
+	if previous_records.is_empty(): _roles = candidate_roles
 	last_result = projected
 	_records = last_result.get("value", [])
 	if is_node_ready(): _rebuild_catalog(previous_records)
@@ -388,9 +381,7 @@ func _ready() -> void:
 	_catalog.size = Vector2(3 * _card_width + 16, 544)
 	_body.add_child(_catalog)
 	previous_button = _button("previous", Vector2(16, 576), Vector2(144, 64), func(): _change_page(-1))
-	page_label = _label(_body, Vector2(168, 576), Vector2(144, 64), false)
-	page_label.set_meta("shop_color_role", &"secondary_dark_copy")
-	page_label.add_theme_color_override("font_color", _role("secondary_dark_copy"))
+	page_label = _label(_body, Vector2(168, 576), Vector2(144, 64), &"secondary_dark_copy")
 	page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	next_button = _button("next", Vector2(320, 576), Vector2(144, 64), func(): _change_page(1))
 	_balance_label = _label(_body, Vector2(_inspector_x + 8, 24), Vector2(288, 0))
@@ -419,9 +410,7 @@ func _ready() -> void:
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document.add_child(_art)
 	_name_label = _label(_document, Vector2(16, 160), Vector2(272, 0))
-	_description_label = _label(_document, Vector2(16, 200), Vector2(272, 0))
-	_description_label.set_meta("shop_color_role", &"secondary_ink")
-	_description_label.add_theme_color_override("font_color", _role("secondary_ink"))
+	_description_label = _label(_document, Vector2(16, 200), Vector2(272, 0), &"secondary_ink")
 	_information_overlay = Control.new()
 	_information_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_information_overlay.draw.connect(_draw_information)
@@ -432,12 +421,12 @@ func _ready() -> void:
 	_meta_state = _label(_body, Vector2(_inspector_x + 152, 400), Vector2(136, 48))
 	_meta_state.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_meta_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_quantity_label = _label(_body, Vector2(_inspector_x + 128, 456), Vector2(48, 48), false)
+	_quantity_label = _label(_body, Vector2(_inspector_x + 128, 456), Vector2(48, 48), &"primary_dark_copy")
 	_quantity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for key in ["minimum", "minus", "plus", "maximum"]:
 		quantity_buttons[key] = _button(key, Vector2.ZERO, Vector2(48, 48), _quantity_action.bind(key))
-	_total_label = _label(_body, Vector2(_inspector_x + 16, 512), Vector2(272, 64), false)
-	status_label = _label(_body, Vector2(_inspector_x + 16, 576), Vector2(272, 64), false)
+	_total_label = _label(_body, Vector2(_inspector_x + 16, 512), Vector2(272, 64), &"primary_dark_copy")
+	status_label = _label(_body, Vector2(_inspector_x + 16, 576), Vector2(272, 64), &"primary_dark_copy")
 	_buy_button = _button("buy", Vector2(_inspector_x + 160, 576), Vector2(128, 64), _purchase_selected)
 	_supportz_button = Button.new()
 	_supportz_button.name = "SecretSupportz"
@@ -458,15 +447,22 @@ func _ready() -> void:
 		elif _initial_theme_pending: _apply_colours())
 	_connect_focus_observer()
 
+func _update_colours(high_contrast: bool, colour_preset: String) -> bool:
+	if high_contrast == _high_contrast and colour_preset == _colour_preset: return false
+	_high_contrast = high_contrast
+	_colour_preset = colour_preset
+	_roles = SHOP_THEME._resolve_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
+	if is_node_ready(): _apply_colours()
+	return true
+
 func _apply_colours() -> void:
 	_initial_theme_pending = false
-	theme = SHOP_THEME._build_context(_locale, _percent, _palette, _day, _high_contrast, _colour_preset, _font_style, _scene_presentation, _records)
+	_roles.make_read_only()
+	theme = SHOP_THEME.build_from_roles(_locale, _percent, _roles, _font_style, _records)
 	for card: Button in cards.values():
-		card._apply_palette_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
-	for found: Node in find_children("*", "Label", true, false):
-		var label := found as Label
-		if label != null and label.has_meta("shop_color_role"):
-			label.add_theme_color_override("font_color", _role(StringName(label.get_meta("shop_color_role"))))
+		card._apply_roles(_roles, _scene_presentation)
+	for label: Label in _label_roles:
+		label.add_theme_color_override("font_color", _role(_label_roles[label]))
 	for control: Control in [_body, _document, _information_overlay, _supportz_button, previous_button,
 			next_button, _buy_button] + quantity_buttons.values():
 		if is_instance_valid(control): control.queue_redraw()
@@ -517,7 +513,7 @@ func _rebuild_catalog(previous_records: Array = []) -> void:
 	for record: Dictionary in _records:
 		if record.blank: continue
 		var card: Button = CARD.instantiate()
-		card._apply_palette_context(_palette, _day, _high_contrast, _colour_preset, _scene_presentation)
+		card._apply_roles(_roles, _scene_presentation)
 		card.configure(record, _price(record.unit_price, record.currency), _t("available" if record.available else "sold_out"))
 		card.pressed.connect(_select_item.bind(record.id))
 		card.inspection_requested.connect(_inspect_item.bind(record.id))
@@ -956,7 +952,7 @@ func _t(key: String) -> String:
 func _price(amount: int, currency: String) -> String:
 	return COPY.price(_locale, amount, currency)
 
-func _label(parent: Control, at: Vector2, measure: Vector2, on_paper: bool = true) -> Label:
+func _label(parent: Control, at: Vector2, measure: Vector2, color_role: StringName = &"primary_ink") -> Label:
 	var label := Label.new()
 	label.position = at
 	label.size = measure
@@ -964,8 +960,7 @@ func _label(parent: Control, at: Vector2, measure: Vector2, on_paper: bool = tru
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_constant_override("line_spacing", 0)
-	var color_role: StringName = &"primary_ink" if on_paper else &"primary_dark_copy"
-	label.set_meta("shop_color_role", color_role)
+	_label_roles[label] = color_role
 	label.add_theme_color_override("font_color", _role(color_role))
 	parent.add_child(label)
 	return label

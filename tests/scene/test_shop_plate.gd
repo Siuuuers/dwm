@@ -63,6 +63,8 @@ func test_week_tint_and_accessibility_reach_plate_cards_without_filtering_specim
 	assert_false(f.shop.cards.has("supportz"))
 	for card: Button in f.shop.cards.values():
 		assert_eq(card.get("_roles"), expected)
+		assert_true(is_same(card.get("_roles"), f.shop.get("_roles")))
+		assert_true(card.get("_roles").is_read_only())
 	assert_same(f.shop.cards.crystal_stutters.get("_art"), f.rows[0].card_art,
 		"The specimen texture remains the source texture.")
 	assert_same(f.shop._art.texture, f.rows[0].inspector_art)
