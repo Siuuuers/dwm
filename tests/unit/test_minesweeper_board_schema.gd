@@ -190,6 +190,44 @@ func test_validate_board_recomputes_adjacency_rather_than_trusting_it() -> void:
 	assert_false(SCHEMA.check_board(board).get("ok", true), "tampered adjacency_counts must be caught by recomputation")
 
 
+func test_adjacency_counts_match_neighbor_mines_on_narrow_and_rectangular_boards() -> void:
+	for shape: Vector2i in [Vector2i(1, 5), Vector2i(5, 1), Vector2i(3, 3), Vector2i(6, 4)]:
+		var cells := shape.x * shape.y
+		for index in cells:
+			var mines := {}
+			mines[index] = true
+			mines[(index + 1) % cells] = true
+			var counts := SCHEMA.adjacency_counts(mines, shape.x, shape.y)
+			for cell in cells:
+				var expected := 0
+				if not mines.has(cell):
+					for neighbor in SCHEMA.neighbors(cell, shape.x, shape.y):
+						if mines.has(neighbor): expected += 1
+				assert_eq(counts[cell], expected)
+
+
+func test_saved_adjacency_accepts_whole_numbers_and_reports_first_bad_cell() -> void:
+	var board: Dictionary = JSON.parse_string(JSON.stringify(_first_reveal_board()))
+	assert_true(SCHEMA.check_board(board).ok)
+	board.adjacency_counts[13] = 7
+	for invalid: Variant in [true, "1", 1.00000000001, null, [], {}, NAN, INF]:
+		board.adjacency_counts[1] = invalid
+		var result := SCHEMA.check_board(board)
+		assert_eq(result.code, &"board_adjacency_mismatch")
+		assert_eq(result.details.cell_index, 1)
+
+
+func test_a_revealed_mine_cannot_substitute_for_a_missing_safe_cell() -> void:
+	var board := _first_reveal_board().duplicate()
+	board.revealed_indices = [0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14]
+	board.terminal = true
+	board.outcome = "cleared"
+	assert_eq(SCHEMA.check_board(board).code, &"board_terminal_mismatch")
+	board.revealed_indices.erase(2)
+	board.revealed_indices.append(15)
+	assert_true(SCHEMA.check_board(board).ok)
+
+
 func test_validate_board_recomputes_terminal_and_outcome_truth() -> void:
 	var board: Dictionary = _first_reveal_board().duplicate()
 	board["terminal"] = true
