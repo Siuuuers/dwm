@@ -249,9 +249,27 @@ func close_information(focus_board: bool = false) -> void:
 func set_scroll(native_offset: Vector2i) -> void:
 	if _interaction_blocked or information_sheet != null or grid.projection.is_empty() or grid.projection.custody: return
 	grid.cancel_pointer_gesture()
-	_scroll = native_offset
 	_pan_remainder = Vector2.ZERO
-	_apply_geometry()
+	_scroll_to(native_offset)
+
+func _scroll_to(offset: Vector2i) -> void:
+	if geometry.is_empty(): return
+	var next := offset.clamp(Vector2i.ZERO, geometry.maximum_scroll)
+	if next == _scroll: return
+	var result := LAYOUT.measure_view(grid.projection.width, grid.projection.height, _band, _large, cell_size, always_fit, next)
+	if result.ok: _apply_scroll(result.value)
+
+func _apply_scroll(measured: Dictionary) -> void:
+	if measured.scroll == _scroll: return
+	geometry = measured
+	_scroll = geometry.scroll
+	grid.position = Vector2(geometry.mount.position * 2)
+	if vertical_rail != null:
+		if vertical_rail.value != _scroll.y: _present_rail(vertical_rail, geometry.vertical, 1)
+		else: geometry.vertical = vertical_rail.rail
+	if horizontal_rail != null:
+		if horizontal_rail.value != _scroll.x: _present_rail(horizontal_rail, geometry.horizontal, 0)
+		else: geometry.horizontal = horizontal_rail.rail
 
 func get_scroll() -> Vector2i:
 	return _scroll
@@ -270,16 +288,15 @@ func _apply_geometry() -> void:
 	grid.position = Vector2(geometry.mount.position * 2)
 	grid.scale = Vector2.ONE * float(geometry.scale)
 	_seam.size = well.size
-	var interactive: bool = not _interaction_blocked and not grid.projection.custody
-	vertical_rail = _update_rail(vertical_rail, geometry.vertical, true, interactive)
-	horizontal_rail = _update_rail(horizontal_rail, geometry.horizontal, false, interactive)
+	vertical_rail = _update_rail(vertical_rail, geometry.vertical, true)
+	horizontal_rail = _update_rail(horizontal_rail, geometry.horizontal, false)
 	if vertical_rail != null: vertical_rail.visible = information_sheet == null
 	if horizontal_rail != null: horizontal_rail.visible = information_sheet == null
 	_update_seam()
 	_refresh_view_controls()
 	queue_redraw()
 
-func _update_rail(existing: Control, public_rail: Variant, vertical: bool, interactive: bool) -> Control:
+func _update_rail(existing: Control, public_rail: Variant, vertical: bool) -> Control:
 	if public_rail == null:
 		if existing != null:
 			remove_child(existing)
@@ -291,10 +308,13 @@ func _update_rail(existing: Control, public_rail: Variant, vertical: bool, inter
 		rail.name = "VerticalRail" if vertical else "HorizontalRail"
 		add_child(rail)
 		rail.scroll_requested.connect(func(value: int): _scroll_axis(value, vertical))
-	var axis := 1 if vertical else 0
 	rail.configure(vertical, _locale, theme, _large)
-	rail.present(public_rail, geometry.maximum_scroll[axis], _scroll[axis], geometry.well.size[axis], interactive)
+	_present_rail(rail, public_rail, 1 if vertical else 0)
 	return rail
+
+func _present_rail(rail: Control, public_rail: Dictionary, axis: int) -> void:
+	var interactive: bool = not _interaction_blocked and not grid.projection.custody
+	rail.present(public_rail, geometry.maximum_scroll[axis], _scroll[axis], geometry.well.size[axis], interactive)
 
 func _scroll_axis(value: int, vertical: bool) -> void:
 	var next := _scroll
@@ -315,17 +335,14 @@ func focus_visible_cell() -> bool:
 func reveal_focus(index: int) -> void:
 	if _interaction_blocked or information_sheet != null or _applying or grid.projection.is_empty() or grid.projection.custody or index < 0: return
 	var result := LAYOUT.reveal_view(grid.projection.width, grid.projection.height, index, _band, _large, cell_size, always_fit, _scroll)
-	if result.ok:
-		_scroll = result.value.scroll
-		_apply_geometry()
+	if result.ok: _apply_scroll(result.value)
 
 func _pan(delta: Vector2) -> void:
 	if _interaction_blocked or information_sheet != null or grid.projection.is_empty() or grid.projection.custody: return
 	_pan_remainder -= delta * grid.scale / 2.0
 	var whole := Vector2i(int(_pan_remainder.x), int(_pan_remainder.y))
 	_pan_remainder -= Vector2(whole)
-	_scroll += whole
-	_apply_geometry()
+	_scroll_to(_scroll + whole)
 
 func _set_panning(active: bool) -> void:
 	_panning = active
@@ -528,8 +545,7 @@ func _change_view(next: int, fit: bool, anchor: Vector2, coalesce: bool) -> bool
 	view_save_failed = false
 	_apply_geometry()
 	if not old.is_empty():
-		_scroll = LAYOUT.anchored_scroll(old, geometry, anchor)
-		_apply_geometry()
+		_scroll_to(LAYOUT.anchored_scroll(old, geometry, anchor))
 	_view_dirty = true
 	view_controls_changed.emit()
 	if coalesce:

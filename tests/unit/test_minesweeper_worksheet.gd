@@ -114,6 +114,51 @@ func test_sheet_return_preserves_fitted_board_and_semantic_focus() -> void:
 	worksheet.grid._move_focus(Vector2i.RIGHT)
 	assert_eq(worksheet.get_scroll(),Vector2i.ZERO,"Navigation retains full board visibility.")
 
+func test_scroll_preserves_the_other_rail_and_updates_accessible_position() -> void:
+	var worksheet := _worksheet("expert")
+	assert_true(worksheet.set_cell_size(60))
+	var horizontal: Control = worksheet.horizontal_rail
+	var vertical: Control = worksheet.vertical_rail
+	worksheet.set_scroll(Vector2i.ZERO)
+	var original: Dictionary = worksheet.geometry
+	var description := vertical.accessibility_description
+	worksheet._pan(Vector2(4,4))
+	assert_true(is_same(worksheet.geometry, original))
+	worksheet.set_scroll(Vector2i(0,50))
+	assert_eq(worksheet.get_scroll(), Vector2i(0,50))
+	assert_eq(worksheet.grid.position.y, -100.0)
+	assert_same(worksheet.vertical_rail, vertical)
+	assert_eq(vertical.value, 50)
+	assert_ne(vertical.accessibility_description, description)
+	assert_true(is_same(worksheet.geometry.vertical, vertical.rail))
+	assert_true(is_same(worksheet.geometry.horizontal, original.horizontal))
+	assert_true(is_same(worksheet.geometry.horizontal, horizontal.rail))
+	worksheet.set_scroll(Vector2i(10000,10000))
+	var limit: Dictionary = worksheet.geometry
+	assert_eq(worksheet.get_scroll(), limit.maximum_scroll)
+	assert_eq(horizontal.value, limit.maximum_scroll.x)
+	assert_eq(vertical.value, limit.maximum_scroll.y)
+	worksheet._pan(Vector2(-4,-4))
+	assert_true(is_same(worksheet.geometry, limit))
+
+func test_closed_sheet_and_removed_scroll_rails_are_freed_after_frame_cleanup() -> void:
+	var worksheet := _worksheet("expert")
+	assert_true(worksheet.set_cell_size(60))
+	assert_true(worksheet.open_rules())
+	var sheet: WeakRef = weakref(worksheet.information_sheet)
+	var vertical: WeakRef = weakref(worksheet.vertical_rail)
+	var horizontal: WeakRef = weakref(worksheet.horizontal_rail)
+	assert_not_null(sheet.get_ref())
+	assert_not_null(horizontal.get_ref())
+	assert_not_null(vertical.get_ref())
+	worksheet.close_information()
+	assert_true(worksheet.set_always_fit(true))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_null(sheet.get_ref())
+	assert_null(horizontal.get_ref())
+	assert_null(vertical.get_ref())
+
 func test_pan_and_scroll_cannot_hide_any_part_of_the_fitted_board() -> void:
 	var worksheet := _worksheet("expert")
 	var original: Dictionary = worksheet.grid.projection.duplicate(true)
