@@ -60,26 +60,26 @@ static func validate(bindings: Variant) -> Dictionary:
 	return _validate(bindings, REGISTRY.records())
 
 static func _validate(bindings: Variant, records: Array[Dictionary]) -> Dictionary:
-	var ids: Array = []
+	var ids: Array[String] = []
 	for record in records: ids.append(String(record.id))
 	if not _exact_fields(bindings, ids): return _failure(&"invalid_binding_inventory")
-	for record in records:
-		var action := String(record.id)
-		if not _exact_fields(bindings[action], SLOTS): return _failure(&"invalid_binding_slots", action)
+	for index in records.size():
+		var action := ids[index]
+		var slots: Variant = bindings[action]
+		if not _exact_fields(slots, SLOTS): return _failure(&"invalid_binding_slots", action)
 		for slot in SLOTS:
-			var checked := _validate_binding(bindings[action][slot], slot, record.contexts)
+			var checked := _validate_binding(slots[slot], slot, records[index].contexts)
 			if not checked.ok:
 				checked.action = action
 				checked.slot = slot
 				return checked
-	for left in range(records.size()):
+	for left in records.size():
+		var first: Dictionary = bindings[ids[left]]
 		for right in range(left + 1, records.size()):
-			if not _contexts_overlap(records[left].contexts, records[right].contexts): continue
+			var second: Dictionary = bindings[ids[right]]
 			for slot in SLOTS:
-				var left_id := String(records[left].id)
-				var right_id := String(records[right].id)
-				if bindings[left_id][slot] == bindings[right_id][slot]:
-					return {"ok": false, "code": &"binding_conflict", "action": left_id, "other_action": right_id, "slot": slot}
+				if first[slot] == second[slot] and _contexts_overlap(records[left].contexts, records[right].contexts):
+					return {"ok": false, "code": &"binding_conflict", "action": ids[left], "other_action": ids[right], "slot": slot}
 	return {"ok": true, "code": &"ok"}
 
 static func propose(bindings: Variant, action: String, slot: String, binding: Variant, revision: Variant) -> Dictionary:
@@ -154,10 +154,7 @@ static func _contexts_overlap(left: Array, right: Array) -> bool:
 	return false
 
 static func _exact_fields(value: Variant, fields: Array) -> bool:
-	if not value is Dictionary or value.size() != fields.size(): return false
-	for field in fields:
-		if not value.has(field): return false
-	return true
+	return value is Dictionary and value.size() == fields.size() and value.has_all(fields)
 
 static func _failure(code: StringName, action := "") -> Dictionary:
 	return {"ok": false, "code": code, "action": action}
