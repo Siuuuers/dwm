@@ -366,6 +366,18 @@ func _audit() -> void:
             push_error("Dialogic authoring screen included in pack: " + screen)
             await _fail_audit()
             return
+    for module: String in ["StyleEditor", "Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
+        if not ResourceLoader.exists("res://addons/dialogic/Modules/" + module + "/index.gd"):
+            push_error("Missing Dialogic module index: " + module)
+            await _fail_audit()
+            return
+    for screen: String in ["StyleEditor/style_editor", "Glossary/glossary_editor", "Variable/variables_editor/variables_editor",
+            "Audio/settings_audio", "Choice/settings_choices", "History/settings_history", "Save/settings_save",
+            "Text/settings_text", "Character/settings_portraits", "Style/character_settings_style", "Text/character_settings/character_moods_settings"]:
+        if ResourceLoader.exists("res://addons/dialogic/Modules/" + screen + ".tscn"):
+            push_error("Dialogic module editor included in pack: " + screen)
+            await _fail_audit()
+            return
     for path in ["res://audio/bgm/menu_theme.nsf", "res://audio/bgm/story_theme.nsf"]:
         var music := ResourceLoader.load(path) as AudioStream
         if music == null or not music.is_class("VGMStream") or music.get_length() != 0:
