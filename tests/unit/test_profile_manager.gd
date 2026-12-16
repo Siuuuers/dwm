@@ -45,6 +45,26 @@ func test_defaults_are_schema_valid_and_exact() -> void:
 	assert_eq(fresh.dialogue_library.checkpoints, [])
 	assert_eq(fresh.controls_bindings.game_quick_save.keyboard.physical_keycode, KEY_F5)
 
+func test_default_preferences_are_independent_and_editable() -> void:
+	var preferences: Dictionary = _schema.call(&"default_preferences")
+	var expected := var_to_bytes(preferences)
+	for group: Dictionary in preferences.values():
+		group.clear()
+	preferences.clear()
+	assert_eq(var_to_bytes(_schema.call(&"default_preferences")), expected)
+
+func test_preference_shape_errors_precede_values_in_registry_order() -> void:
+	var profile: Dictionary = _schema.call(&"make_defaults")
+	var preferences: Dictionary = profile.preferences
+	preferences.reading.reveal_speed = null
+	preferences.language.primary_locale_id = null
+	preferences.dark_mode.erase("available")
+	preferences.dark_mode.unexpected = false
+	assert_eq(_schema.call(&"check", profile).path, "preferences.dark_mode")
+	preferences.dark_mode.erase("unexpected")
+	preferences.dark_mode.available = false
+	assert_eq(_schema.call(&"check", profile).path, "preferences.language.primary_locale_id")
+
 func test_silent_rollback_restores_profile_retained_before_adoption() -> void:
 	var manager: Node = _new_manager().manager
 	var before: Dictionary = manager.get_profile_snapshot()

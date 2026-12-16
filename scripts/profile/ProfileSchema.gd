@@ -79,14 +79,23 @@ const _DEFAULT_INPUT_KEYCODES := {
 }
 
 
-static func default_preferences() -> Dictionary:
-	var preferences := {}
+static var _preference_defaults := {}
+static var _preference_fields := {}
+
+
+static func _static_init() -> void:
 	for group in PREFERENCE_GROUPS:
-		preferences[group] = {}
+		_preference_defaults[group] = {}
 	for record in PREFERENCE_REGISTRY.RECORDS:
 		var parts := String(record["path"]).split(".")
-		preferences[parts[1]][parts[2]] = record["default_value"]
-	return preferences
+		_preference_defaults[parts[1]][parts[2]] = record["default_value"]
+		_preference_fields[record["path"]] = {"group": parts[1], "leaf": parts[2]}
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_preference_defaults)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_preference_fields)
+
+
+static func default_preferences() -> Dictionary:
+	return _preference_defaults.duplicate(true)
 
 
 static func make_defaults() -> Dictionary:
@@ -240,13 +249,12 @@ static func _validate_preferences(value: Variant) -> Dictionary:
 	for group_name in PREFERENCE_GROUPS:
 		if typeof(preferences[group_name]) != TYPE_DICTIONARY:
 			return _invalid("preferences." + group_name, "preference group must be an object")
-		var leaves := _expected_preference_leaves(group_name)
+		var leaves: Array = _preference_defaults[group_name].keys()
 		exact = _require_keys(preferences[group_name], leaves, "preferences." + group_name)
 		if not exact.get("ok", false): return exact
-	for record in PREFERENCE_REGISTRY.RECORDS:
-		var qualified_path := String(record["path"])
-		var parts := qualified_path.split(".")
-		var leaf_result := PREFERENCE_REGISTRY.validate(record["path"], preferences[parts[1]][parts[2]])
+	for path: StringName in _preference_fields:
+		var field: Dictionary = _preference_fields[path]
+		var leaf_result := PREFERENCE_REGISTRY.validate(path, preferences[field.group][field.leaf])
 		if not leaf_result.get("ok", false): return leaf_result
 	var language: Dictionary = preferences["language"]
 	if language["primary_locale_id"] == language["secondary_locale_id"] and PREFERENCE_REGISTRY.LOCALE_IDS.size() > 1:
@@ -298,15 +306,6 @@ static func _validate_v1_preference(path: StringName, value: Variant) -> Diction
 	if key.ends_with("colorblind_mode"):
 		return {"ok": true} if typeof(value) == TYPE_STRING and value in ["none", "protanopia", "deuteranopia", "tritanopia"] else _invalid(key, "colorblind mode is invalid")
 	return {"ok": true} if typeof(value) == typeof(default_value) else _invalid(key, "preference type does not match schema")
-
-
-static func _expected_preference_leaves(group_name: String) -> Array:
-	var leaves := []
-	for record in PREFERENCE_REGISTRY.RECORDS:
-		var parts := String(record["path"]).split(".")
-		if parts[1] == group_name:
-			leaves.append(parts[2])
-	return leaves
 
 
 static func is_scene_passage_id(value: Variant) -> bool:
@@ -418,11 +417,8 @@ static func _key_record(physical_keycode: int) -> Dictionary:
 
 
 static func _require_keys(value: Dictionary, expected: Array, path: String) -> Dictionary:
-	if value.size() != expected.size():
+	if value.size() != expected.size() or not value.has_all(expected):
 		return _invalid(path, "object has unknown or missing fields")
-	for key in expected:
-		if not value.has(key):
-			return _invalid(path, "object has unknown or missing fields")
 	return {"ok": true}
 
 
