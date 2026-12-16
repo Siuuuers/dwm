@@ -349,7 +349,18 @@ func _audit() -> void:
         push_error("Missing Dialogic character text support")
         await _fail_audit()
         return
-    for screen: String in ["TimelineEditor/timeline_editor", "CharacterEditor/character_editor", "Settings/settings_editor"]:
+    if not FileAccess.file_exists("res://addons/dialogic/plugin.cfg") or not ResourceLoader.exists("res://addons/dialogic/Editor/Images/plugin-icon.svg"):
+        push_error("Missing Dialogic plugin marker or shared event icon")
+        await _fail_audit()
+        return
+    if ResourceLoader.exists("res://addons/dialogic/plugin.gd"):
+        push_error("Dialogic editor plugin included in pack")
+        await _fail_audit()
+        return
+    for screen: String in ["TimelineEditor/timeline_editor", "CharacterEditor/character_editor", "Settings/settings_editor",
+            "editor_main", "editors_manager", "Inspector/inspector_plugin", "Common/reference_manager",
+            "Common/side_bar", "Common/update_manager", "Common/update_install_window",
+            "Events/EventBlock/event_block", "Events/Fields/field_text_multiline", "TimelineEditor/TextEditor/syntax_highlighter"]:
         var path := "res://addons/dialogic/Editor/" + screen
         if ResourceLoader.exists(path + ".tscn") or ResourceLoader.exists(path + ".gd"):
             push_error("Dialogic authoring screen included in pack: " + screen)
