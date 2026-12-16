@@ -366,6 +366,12 @@ func _audit() -> void:
             push_error("Dialogic authoring screen included in pack: " + screen)
             await _fail_audit()
             return
+    for sample: String in ["Modules/Character/preview_character.tres", "Editor/Images/preview_character.png",
+            "Editor/Images/preview_character_speaker.png"]:
+        if ResourceLoader.exists("res://addons/dialogic/" + sample):
+            push_error("Dialogic editor portrait included in pack: " + sample)
+            await _fail_audit()
+            return
     for module: String in ["StyleEditor", "Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
         if not ResourceLoader.exists("res://addons/dialogic/Modules/" + module + "/index.gd"):
             push_error("Missing Dialogic module index: " + module)

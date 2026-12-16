@@ -78,7 +78,7 @@ var debug_character_scene_node: Node = null
 var debug_origin: Sprite2D = null
 var default_portrait_scene: String = DialogicUtil.get_module_path('Character').path_join("default_portrait.tscn")
 # Used if no debug character is specified
-var default_debug_character := load(DialogicUtil.get_module_path('Character').path_join("preview_character.tres"))
+var default_debug_character: Resource = load(DialogicUtil.get_module_path('Character').path_join("preview_character.tres")) if Engine.is_editor_hint() else null
 
 var ignore_resize := false
 

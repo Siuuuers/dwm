@@ -170,3 +170,11 @@ func _descendant_ids(owner: Node) -> Array[int]:
 		ids.append(child.get_instance_id())
 		ids.append_array(_descendant_ids(child))
 	return ids
+
+
+func test_runtime_portrait_container_skips_the_editor_sample() -> void:
+	var container := DialogicNode_PortraitContainer.new()
+	assert_null(container.default_debug_character)
+	assert_null(container._get_debug_character())
+	assert_true(ResourceLoader.exists(container.default_portrait_scene))
+	container.free()
