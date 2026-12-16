@@ -36,11 +36,5 @@ static func contains(ledger: Dictionary, beat: Dictionary) -> bool:
 		and ledger[described.value.witness_id] == beat
 
 
-static func preserves(before: Dictionary, after: Dictionary) -> bool:
-	for key: String in before:
-		if not after.has(key) or after[key] != before[key]: return false
-	return true
-
-
 static func _fail(code: StringName) -> Dictionary:
 	return {"ok": false, "code": code, "path": "witnessed_caption_variants"}

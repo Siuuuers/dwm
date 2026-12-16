@@ -197,6 +197,35 @@ func test_generic_commits_and_restore_cannot_erase_exact_history() -> void:
 	assert_true(f.manager.rollback_restore_silent({"profile": before}).ok, "compensation retains its exact captured Profile")
 	assert_eq(f.manager.get_profile_snapshot(), before)
 
+func test_visit_lookup_follows_restores_staged_variants_and_resets() -> void:
+	var f := _fixture()
+	var manager: Node = f.manager
+	var original: Dictionary = manager.get_profile_snapshot().duplicate(true)
+	original.visited_line_ids = ["old", "alpha"]
+	assert_true(manager.apply_restore_silent({"profile": original}).ok)
+	assert_true(manager.is_line_visited("old"))
+	var replacement := original.duplicate(true)
+	replacement.visited_line_ids = ["new", "zulu"]
+	assert_true(manager.apply_restore_silent({"profile": replacement}).ok)
+	assert_false(manager.is_line_visited("old"))
+	assert_true(manager.is_line_visited("new"))
+	assert_true(manager.rollback_restore_silent({}).ok)
+	assert_true(manager.is_line_visited("old"))
+	assert_false(manager.is_line_visited("new"))
+	var before: Dictionary = manager.get_profile_snapshot()
+	var beats: Array[Dictionary] = [_beat(), _beat("b")]
+	watch_signals(manager)
+	assert_true(manager.stage_caption_history(beats, "").ok)
+	assert_true(manager.is_line_visited(beats[0].line_id))
+	assert_eq(manager.get_profile_snapshot().visited_line_ids, ["old", "alpha", beats[0].line_id])
+	assert_true(manager.is_line_visited("alpha"))
+	assert_true(manager.is_line_visited("old"))
+	assert_eq(before.visited_line_ids, ["old", "alpha"])
+	assert_signal_emit_count(manager, "visited_history_changed", 1)
+	assert_true(manager.reset_visited_history().ok)
+	assert_false(manager.is_line_visited("old"))
+	assert_false(manager.is_line_visited(beats[0].line_id))
+
 func test_only_visited_or_entire_reset_clears_exact_history() -> void:
 	var f := _fixture()
 	assert_true(f.manager.mark_caption_variant_witnessed(_beat()).ok)
