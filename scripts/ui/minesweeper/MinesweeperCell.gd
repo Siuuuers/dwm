@@ -4,8 +4,6 @@ const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperThem
 const ORDINARY_APERTURE := Rect2(12,12,24,24)
 const LARGE_APERTURE := Rect2(16,16,32,32)
 const KEYS := ["index","face","mark","number","bracketed","inspectable","pressable","actions"]
-const MARKS := ["none","flag","mine","exploded","correct_flag","incorrect_flag","marked_mine","marked_flag"]
-const ACTIONS := ["reveal","chord","flag","unflag","activate"]
 const COVERED_ACTIONS := [[], ["reveal"], ["flag"], ["reveal", "flag"]]
 const FLAGGED_ACTIONS := [[], ["unflag"]]
 const MARKED_ACTIONS := [[], ["activate"]]
@@ -79,16 +77,13 @@ func _present_validated(cell: Dictionary) -> void:
 		queue_redraw()
 
 static func validate(cell: Dictionary) -> bool:
-	if cell.size() != KEYS.size(): return false
-	for key: String in KEYS:
-		if not cell.has(key): return false
-	if typeof(cell.index) != TYPE_INT or cell.index < 0 or typeof(cell.face) != TYPE_STRING or cell.face not in ["covered","revealed"]: return false
-	if typeof(cell.mark) != TYPE_STRING or cell.mark not in MARKS or typeof(cell.number) != TYPE_INT or cell.number < 0 or cell.number > 8: return false
-	for key: String in ["bracketed","inspectable","pressable"]:
-		if typeof(cell[key]) != TYPE_BOOL: return false
+	if cell.size() != KEYS.size() or not cell.has_all(KEYS): return false
+	if typeof(cell.index) != TYPE_INT or cell.index < 0 or typeof(cell.face) != TYPE_STRING: return false
+	if typeof(cell.mark) != TYPE_STRING or typeof(cell.number) != TYPE_INT or cell.number < 0 or cell.number > 8: return false
+	if typeof(cell.bracketed) != TYPE_BOOL or typeof(cell.inspectable) != TYPE_BOOL or typeof(cell.pressable) != TYPE_BOOL: return false
 	if typeof(cell.actions) != TYPE_ARRAY or cell.actions.size() > 2 or cell.pressable != not cell.actions.is_empty(): return false
 	for action: Variant in cell.actions:
-		if typeof(action) != TYPE_STRING or action not in ACTIONS: return false
+		if typeof(action) != TYPE_STRING: return false
 	if cell.pressable and not cell.inspectable: return false
 	return _valid_content(cell)
 
@@ -110,18 +105,21 @@ func set_contact(next_focused: bool, next_hovered: bool, next_pressed: bool) -> 
 
 static func _valid_content(cell: Dictionary) -> bool:
 	if cell.face == "covered":
-		if cell.number != 0 or cell.mark in ["mine","exploded","marked_mine"]: return false
-		if cell.bracketed and cell.mark not in ["none","flag"]: return false
+		if cell.number != 0: return false
 		match cell.mark:
 			"none": return cell.actions in COVERED_ACTIONS
 			"flag": return cell.actions in FLAGGED_ACTIONS
-			"marked_flag": return cell.actions in MARKED_ACTIONS
-	else:
-		if cell.bracketed or cell.mark in ["flag","correct_flag","incorrect_flag","marked_flag"]: return false
-		if cell.mark != "none" and cell.number != 0: return false
-		if cell.mark == "none" and cell.number > 0: return cell.actions in NUMBERED_ACTIONS
-		if cell.mark == "marked_mine": return cell.actions in MARKED_ACTIONS
-	return cell.actions.is_empty()
+			"marked_flag": return not cell.bracketed and cell.actions in MARKED_ACTIONS
+			"correct_flag", "incorrect_flag": return not cell.bracketed and cell.actions.is_empty()
+		return false
+	if cell.face != "revealed" or cell.bracketed: return false
+	if cell.mark == "none":
+		return cell.actions in NUMBERED_ACTIONS if cell.number > 0 else cell.actions.is_empty()
+	if cell.number != 0: return false
+	match cell.mark:
+		"marked_mine": return cell.actions in MARKED_ACTIONS
+		"mine", "exploded": return cell.actions.is_empty()
+	return false
 
 func _resize() -> void:
 	custom_minimum_size = Vector2.ONE*(64 if _large else 48)

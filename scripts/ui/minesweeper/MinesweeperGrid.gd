@@ -16,6 +16,7 @@ const TOUCH_SLOP := 8.0
 const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
 const CELL := preload("res://scripts/ui/minesweeper/MinesweeperCell.gd")
 const TOP_KEYS := ["width","height","revision","mine_estimate","terminal","custody","cells"]
+const TERMINAL_MARKS := ["mine","exploded","correct_flag","incorrect_flag"]
 const MODES := [&"reveal",&"flag",&"drag"]
 const TOGGLE_ACTION := &"game_toggle_board_mode"
 const NEW_BOARD_ACTION := &"game_new_board"
@@ -135,19 +136,18 @@ func _configure_context(locale: String = "en", percent: int = 100, large: bool =
 
 func can_present(value: Dictionary) -> bool:
 	_validated_frozen_projection = {}
-	if value.size() != TOP_KEYS.size(): return false
-	for key: String in TOP_KEYS:
-		if not value.has(key): return false
+	if value.size() != TOP_KEYS.size() or not value.has_all(TOP_KEYS): return false
 	if typeof(value.width) != TYPE_INT or value.width <= 0 or typeof(value.height) != TYPE_INT or value.height <= 0: return false
 	if typeof(value.revision) != TYPE_INT or value.revision < 0 or (value.mine_estimate != null and typeof(value.mine_estimate) != TYPE_INT): return false
 	if typeof(value.terminal) != TYPE_BOOL or typeof(value.custody) != TYPE_BOOL: return false
 	var terminal_choices := 0
 	if typeof(value.cells) != TYPE_ARRAY or value.cells.size() != value.width*value.height: return false
-	var frozen: bool = value.is_read_only() and value.cells.is_read_only()
-	for index in value.cells.size():
-		if typeof(value.cells[index]) != TYPE_DICTIONARY or value.cells[index].get("index") != index \
-				or not CELL.validate(value.cells[index]): return false
-		var public_cell: Dictionary = value.cells[index]
+	var cells: Array = value.cells
+	var frozen: bool = value.is_read_only() and cells.is_read_only()
+	for index in cells.size():
+		if typeof(cells[index]) != TYPE_DICTIONARY: return false
+		var public_cell: Dictionary = cells[index]
+		if not CELL.validate(public_cell) or public_cell.index != index: return false
 		frozen = frozen and public_cell.is_read_only() and public_cell.actions.is_read_only()
 		if value.custody and (public_cell.inspectable or not public_cell.actions.is_empty()): return false
 		if value.terminal:
@@ -155,7 +155,7 @@ func can_present(value: Dictionary) -> bool:
 				and public_cell.inspectable and public_cell.pressable and public_cell.actions == ["activate"] and not public_cell.bracketed
 			if marked_choice: terminal_choices += 1
 			elif public_cell.bracketed or public_cell.inspectable or public_cell.pressable or not public_cell.actions.is_empty(): return false
-		if not value.terminal and public_cell.mark in ["mine","exploded","correct_flag","incorrect_flag"]: return false
+		if not value.terminal and public_cell.mark in TERMINAL_MARKS: return false
 	var valid: bool = terminal_choices == 1 if value.terminal and not value.custody else terminal_choices == 0
 	if valid and frozen: _validated_frozen_projection = value
 	return valid
@@ -233,6 +233,7 @@ func _update_long_press(now_usec: int) -> void:
 func _rebuild(validated: Dictionary) -> void:
 	if _cell_theme == null:
 		_cell_theme = MINESWEEPER_THEME.build("en", 100, &"after_hours")
+	var same_count: bool = cell_nodes.size() == projection.cells.size()
 	while cell_nodes.size() > projection.cells.size():
 		var removed: Control = cell_nodes.pop_back()
 		remove_child(removed)
@@ -247,17 +248,19 @@ func _rebuild(validated: Dictionary) -> void:
 			cell_nodes[index]._present_validated(projection.cells[index])
 		else:
 			cell_nodes[index].present(projection.cells[index])
-	_reflow()
+	_reflow(same_count)
 	focused_index = _repair_focus(focused_index)
 	_update_focus_mode()
 	_refresh_contacts()
 	if focused_index >= 0: focused_cell_changed.emit(focused_index)
 
-func _reflow() -> void:
+func _reflow(reuse_layout: bool = false) -> void:
 	if projection.is_empty(): return
 	var target: int = 64 if _large else 48
-	custom_minimum_size = Vector2(projection.width*target+4,projection.height*target+4)
-	size = custom_minimum_size
+	var required := Vector2(projection.width*target+4,projection.height*target+4)
+	if reuse_layout and custom_minimum_size == required and size == required: return
+	custom_minimum_size = required
+	size = required
 	for index in cell_nodes.size(): cell_nodes[index].position = Vector2(2+(index%projection.width)*target,2+(index/projection.width)*target)
 	queue_redraw()
 

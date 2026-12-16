@@ -58,6 +58,22 @@ func test_same_dimensions_reuse_cell_and_theme_instances_across_revisions() -> v
 		assert_same(grid.cell_nodes[index].theme,retained_themes[index])
 	assert_eq(grid.cell_nodes[0].public_cell.mark,"flag")
 
+func test_reused_mutable_projection_reflows_on_shape_and_target_changes() -> void:
+	var grid := _grid()
+	var board := _projection([_cell(0),_cell(1),_cell(2),_cell(3)])
+	assert_true(grid.present(board))
+	board.width = 1
+	board.height = 4
+	board.revision += 1
+	assert_true(grid.present(board))
+	assert_eq(grid.size, Vector2(52,196))
+	assert_eq(grid.cell_nodes[3].position, Vector2(2,146))
+	assert_true(grid.configure("en",100,true))
+	assert_eq(grid.size, Vector2(68,260))
+	assert_eq(grid.cell_nodes[3].position, Vector2(2,194))
+	assert_true(grid.present(board))
+	assert_eq(grid.cell_nodes[3].position, Vector2(2,194))
+
 func test_resize_keeps_prefix_frees_removed_suffix_and_reflows_positions() -> void:
 	var grid: Control = _grid()
 	assert_true(grid.present(_projection([_cell(0),_cell(1),_cell(2),_cell(3)])))
