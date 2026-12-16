@@ -19,7 +19,10 @@ var _caption: Node
 var _caption_anchor: Dictionary = {}
 var _view_anchor: Dictionary = {}
 var _captured_source: Dictionary = {}
-var _handle: Dictionary = {}
+var _handle: Dictionary = {}:
+	set(value):
+		_handle = value
+		set_process_unhandled_input(not value.is_empty())
 var _exit: RefCounted
 var _backup_port: RefCounted
 var _busy := false
@@ -33,6 +36,9 @@ var _quick_commands: Node
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+func _ready() -> void:
+	set_process_unhandled_input(not _handle.is_empty())
 
 func configure(services: Dictionary, router: Object) -> Dictionary:
 	if not _services.is_empty(): return _failure(&"pause_already_configured")

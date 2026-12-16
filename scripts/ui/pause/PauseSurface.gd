@@ -437,6 +437,7 @@ func _confirm_return() -> void:
 	if _opened and _interactive and entered_action == &"return": return_confirmed.emit()
 
 func _sync_custody() -> void:
+	set_process_unhandled_input(_opened)
 	for instance_id: int in _suspended_inputs.keys():
 		if not is_instance_id_valid(instance_id): _suspended_inputs.erase(instance_id)
 	for id: StringName in _hosts.keys():
