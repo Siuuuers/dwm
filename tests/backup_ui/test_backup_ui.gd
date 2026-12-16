@@ -383,6 +383,11 @@ func verify_ui(desktop: Control, app: Control, port: FakeBackupPort, locale: Nod
 			app.mode_buttons["save"].pressed.emit()
 			await settle()
 			check_geometry(app)
+			if language == "en":
+				var slot: Button = app.drawer_buttons["slot:7"]
+				var expected := "Not available" if tested_font_style == "pixel" and index == 2 else "Unavailable"
+				check(slot.state_label.text == expected, "English slot status uses whole words at the selected text size")
+				check(slot.accessibility_name == "Slot 7, Unavailable", "Slot status retains its full accessible name")
 			check_drawer_text(app, ([24, 30, 36] if tested_font_style == "pixel" else [20, 25, 30])[index])
 			if tested_font_style == "pixel" and ((language == "en" and index in [0, 2]) or (language != "en" and index == 2)):
 				await capture_layout(app, "in-run-" + language + "-" + str(index))

@@ -19,6 +19,7 @@ const BODY_PREFERRED_WIDTH := RIGHT_X + 304.0 + RIGHT_MARGIN
 const MAIN_HEIGHT := 544.0
 const ACTION_GAP := 16.0
 const COMPACT_COPY := {
+	"en": {"unavailable": "Not available"},
 	"ja": {"save": "保存", "load": "読込", "autosave": "自動", "quick": "Q保存", "slot": "保存 {n}"},
 	"ko": {"load": "로드", "autosave": "자동", "quick": "퀵 저장"},
 }
@@ -492,8 +493,12 @@ func _refresh_drawers() -> void:
 		var identity_key := "slot" if locator.begins_with("slot:") else str(locator)
 		var compact := _compact_text(identity_key, identity, {"n": locator.trim_prefix("slot:")})
 		var visible_identity := _fit_caption(identity, compact, drawer.identity_label)
-		drawer.present(visible_identity, _record_state(_records[locator]), _records[locator].state == "unavailable")
-		drawer.accessibility_name = identity + ", " + _record_state(_records[locator])
+		var record: Dictionary = _records[locator]
+		var state := _record_state(record)
+		var unavailable: bool = record.state == "unavailable"
+		var visible_state := _fit_caption(state, _compact_text("unavailable", state), drawer.state_label) if unavailable else state
+		drawer.present(visible_identity, visible_state, unavailable)
+		drawer.accessibility_name = identity + ", " + state
 		drawer.tooltip_text = identity if visible_identity != identity else ""
 
 func _build_actions() -> void:
@@ -856,6 +861,7 @@ func _compact_text(key: String, fallback: String, replacements: Dictionary = {})
 	return str(COMPACT_COPY.get(_locale, {}).get(key, fallback)).format(replacements)
 
 func _fit_caption(full: String, compact: String, label: Label) -> String:
+	if full == compact: return full
 	var font := label.get_theme_font("font")
 	var width := font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 	return full if width <= label.size.x else compact
