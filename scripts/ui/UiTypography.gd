@@ -1,6 +1,5 @@
 extends RefCounted
 
-const ENGLISH := preload("res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2")
 const _READABLE_FONTS := {
 	"en": "res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2",
 	"zh-CN": "res://assets/ui/contacts/fonts/source-han-sans-sc-regular.tres",

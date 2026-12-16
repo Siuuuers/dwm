@@ -913,7 +913,7 @@ func _refresh_launcher(refresh_contacts: bool = true) -> void:
 		button.text = ["←", "→", "✓"][index]
 		button.remove_theme_font_override("font")
 		if not theme.default_font.has_char(button.text.unicode_at(0)):
-			button.add_theme_font_override("font", DESKTOP_THEME.ENGLISH)
+			button.add_theme_font_override("font", DESKTOP_THEME.TYPOGRAPHY.font("en", 100, "readable"))
 		button.accessibility_name = navigation_copy[index]
 		button.tooltip_text = navigation_copy[index]
 	_refresh_clock_description()

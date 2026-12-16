@@ -99,7 +99,7 @@ func test_five_language_round_trip_updates_real_presentation_without_losing_pref
 	var explicit_target: Control = autofree(Control.new())
 	explicit_target.theme = Theme.new()
 	var original_font := FontVariation.new()
-	original_font.base_font = TYPOGRAPHY.ENGLISH
+	original_font.base_font = TYPOGRAPHY.font("en", 100, "readable")
 	original_font.variation_embolden = 0.5
 	explicit_target.theme.default_font = original_font
 	explicit_target.theme.default_font_size = 27

@@ -1,7 +1,6 @@
 class_name SettingsTheme
 extends RefCounted
 
-const ENGLISH := preload("res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
 const ROLES := PALETTES.TUPLES["after_hours/standard/standard"]

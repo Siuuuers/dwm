@@ -35,6 +35,12 @@ func check() -> void:
 		push_error("Expected the startup prompt followed by the title")
 		quit(1)
 		return
+	var style = root.get_node("ProfileManager").get_preference("preferences.accessibility.font_style", "pixel")
+	if style == "pixel" and ResourceLoader.has_cached("res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2"):
+		push_error("Pixel title loaded the English readable font")
+		await root.get_node("StartupLoader").shutdown()
+		quit(1)
+		return
 	# Exercise a full cycle without holding the actual title handoff open.
 	var preview := preload("res://scenes/startup/StartupScene.tscn").instantiate()
 	root.add_child(preview)

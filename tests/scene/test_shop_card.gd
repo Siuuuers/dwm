@@ -16,7 +16,7 @@ func before_each() -> void:
 func _card(record: Dictionary, font_size: int = 20) -> Button:
 	var card := CARD.instantiate()
 	var card_theme := Theme.new()
-	card_theme.default_font = FONTS.ENGLISH
+	card_theme.default_font = FONTS.TYPOGRAPHY.font("en", 100, "readable")
 	card_theme.default_font_size = font_size
 	card.theme = card_theme
 	var price := "$%d" % record.unit_price if record.currency == "money" else "%d coin%s" % [record.unit_price, "" if record.unit_price == 1 else "s"]
