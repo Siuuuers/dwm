@@ -255,12 +255,30 @@ try {
 
     # Audit the actual PCK using the editor's pack reader from outside the source
     # tree. Hash every runtime JSON/DTL/DCH to prove filters retained its bytes.
+    $toolingSchemas = @(
+        'data/schemas/desktop-continuation-operation-journal.schema.json'
+        'data/schemas/desktop-contract.schema.json'
+        'data/schemas/desktop-identity-issuer-boundary.schema.json'
+        'data/schemas/minesweeper-contract.schema.json'
+        'data/schemas/minesweeper-shop.schema.json'
+        'schemas/localization/manifest.schema.json'
+        'schemas/localization/ui-locale.schema.json'
+        'schemas/manifests/dialogic-contexts.schema.json'
+        'schemas/manifests/dialogic-migration.schema.json'
+        'schemas/manifests/id-registry.schema.json'
+        'schemas/manifests/timelines.schema.json'
+        'schemas/profile-file-v11.schema.json'
+        'schemas/profile-file-v12.schema.json'
+        'schemas/profile-file-v13.schema.json'
+        'schemas/profile.schema.json'
+        'schemas/save/desktop-publication-ledger.schema.json'
+    )
     $expected = [ordered]@{}
     foreach ($directory in @('data', 'localization', 'schemas', 'dialogic')) {
         Get-ChildItem -LiteralPath (Join-Path $repositoryRoot $directory) -Recurse -File |
             Where-Object { $_.Extension -in @('.json', '.dtl', '.dch') } | ForEach-Object {
                 $relative = [IO.Path]::GetRelativePath($repositoryRoot, $_.FullName).Replace('\', '/')
-                if ($relative -like 'schemas/evidence/*') { return }
+                if ($relative -like 'schemas/evidence/*' -or $relative -in $toolingSchemas) { return }
                 $expected["res://$relative"] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             }
     }
@@ -283,7 +301,7 @@ try {
             $expected["res://$fontRoot/$($font.file)"] = $font.sha256
         }
     }
-    $expected | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
+    @{ hashes = $expected; excluded = $toolingSchemas } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
 
@@ -291,7 +309,8 @@ func _initialize() -> void:
     _audit.call_deferred()
 
 func _audit() -> void:
-    var expected: Variant = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+    var audit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+    var expected: Variant = audit.hashes
     if not expected is Dictionary or expected.is_empty():
         push_error("Pack audit received no expected resources")
         await _fail_audit()
@@ -299,6 +318,11 @@ func _audit() -> void:
     for path: String in expected:
         if FileAccess.get_sha256(path) != expected[path]:
             push_error("Pack data missing or changed: " + path)
+            await _fail_audit()
+            return
+    for relative: String in audit.excluded:
+        if FileAccess.file_exists("res://" + relative):
+            push_error("Tooling schema included in pack: " + relative)
             await _fail_audit()
             return
     if DirAccess.dir_exists_absolute("res://schemas/evidence"):
