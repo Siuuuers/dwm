@@ -518,12 +518,13 @@ func _on_settings_requested() -> void:
 	await get_tree().current_scene.open_settings()
 	_sync_transport()
 
+func _backup_source_admitted() -> bool:
+	return not _load_pending and not _pause_covered and not _line_waiting_for_text \
+		and _reading_recovery.is_empty() and _has_caption() and transport_rail.is_visible_in_tree() \
+		and accept_input.is_source_admitted() and is_instance_valid(_backup_load_router)
+
 func _load_admitted() -> bool:
-	return _load_input_bound and not _load_pending and not _pause_covered \
-		and not _line_waiting_for_text and _reading_recovery.is_empty() and _has_caption() \
-		and transport_rail.is_visible_in_tree() and accept_input.is_source_admitted() \
-		and is_instance_valid(_backup_load_router) \
-		and _backup_load_router.can_open_witnessed_backup_load(self)
+	return _load_input_bound and _backup_source_admitted() and _backup_load_router.can_open_witnessed_backup_load(self)
 
 func _on_load_requested() -> void:
 	if not _load_admitted(): return
@@ -542,12 +543,10 @@ func _on_load_requested() -> void:
 		transport_rail.get_node("Load").grab_focus()
 
 func _save_admitted() -> bool:
-	return _save_input_bound and not _load_pending and not _history_pending and not _history_open \
-		and not _pause_covered and not _line_waiting_for_text and _reading_recovery.is_empty() \
-		and _has_caption() and transport_rail.is_visible_in_tree() and accept_input.is_source_admitted() \
+	return _save_input_bound and not _history_pending and not _history_open and _backup_source_admitted() \
 		and is_instance_valid(_transport_bridge) and _transport_bridge.has_method("can_capture_reading_checkpoint") \
 		and _transport_bridge.call("can_capture_reading_checkpoint") == true \
-		and is_instance_valid(_backup_load_router) and _backup_load_router.has_method("can_open_witnessed_backup_save") \
+		and _backup_load_router.has_method("can_open_witnessed_backup_save") \
 		and _backup_load_router.call("can_open_witnessed_backup_save", self) == true
 
 func _on_save_requested() -> void:
@@ -566,14 +565,23 @@ func _on_save_requested() -> void:
 			and (focused == null or focused == transport_rail.get_node("Save")):
 		transport_rail.get_node("Save").grab_focus()
 
-func _history_admitted() -> bool:
-	if not _history_input_bound or _load_pending or _history_pending or _history_open or _pause_covered \
-			or _line_waiting_for_text or not _reading_recovery.is_empty() or not _has_caption() \
-			or not transport_rail.is_visible_in_tree() or not accept_input.is_source_admitted(): return false
+func _has_history_source() -> bool:
 	return is_instance_valid(_transport_bridge) and _transport_bridge.has_method("get_reading_history") \
-		and _transport_bridge.has_method("get_reading_history_source") \
-		and is_instance_valid(_backup_load_router) and _backup_load_router.has_method("can_open_witnessed_history") \
+		and _transport_bridge.has_method("get_reading_history_source")
+
+func _history_admitted() -> bool:
+	return _history_input_bound and not _history_pending and not _history_open and _backup_source_admitted() \
+		and _has_history_source() and _backup_load_router.has_method("can_open_witnessed_history") \
 		and _backup_load_router.call("can_open_witnessed_history", self) == true
+
+func _project_backup_controls() -> Dictionary:
+	if _load_input_bound and _save_input_bound and _history_input_bound and not _history_pending \
+			and not _history_open and _has_history_source() and is_instance_valid(_backup_load_router) \
+			and _backup_load_router.has_method("project_witnessed_controls"):
+		if not _backup_source_admitted(): return {"load": false, "history": false, "save": false}
+		var controls: Dictionary = _backup_load_router.project_witnessed_controls(self, _transport_bridge)
+		if not controls.is_empty(): return controls
+	return {"load": _load_admitted(), "history": _history_admitted(), "save": _save_admitted()}
 
 func _on_history_requested() -> void:
 	if not _history_admitted() or not _configure_history_presentation(): return
@@ -726,9 +734,10 @@ func _sync_transport() -> void:
 		else:
 			current = check_line and _presented_line_admitted()
 			skip = _transport_admitted()
+		var backup := _project_backup_controls()
 		transport_rail.project(skip, skip_controller.is_skip_active(),
-			skip_controller.is_auto_enabled(), current and _auto_input_bound, _load_admitted(), _history_admitted(),
-			_save_admitted(), current and _next_input_bound and _can_request_next_on_current_line(), _settings_admitted())
+			skip_controller.is_auto_enabled(), current and _auto_input_bound, backup.load, backup.history,
+			backup.save, current and _next_input_bound and _can_request_next_on_current_line(), _settings_admitted())
 	var ring: Array[Control] = []
 	if _timed_hold_frontier.is_empty(): ring.append(review_current if _review_offset > 0 else caption_text)
 	if is_instance_valid(self_talk) and self_talk.visible and self_talk.focus_mode != Control.FOCUS_NONE:

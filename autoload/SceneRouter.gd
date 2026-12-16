@@ -175,6 +175,11 @@ func can_capture_pause_backup_checkpoint_inputs() -> bool:
 	return is_instance_valid(_production_pause) and _production_pause.can_save_backup()
 
 
+func project_witnessed_controls(caption: Node, bridge: Object) -> Dictionary:
+	if not is_instance_valid(_production_pause): return {}
+	return _production_pause.project_witnessed_controls(caption, bridge)
+
+
 func can_open_witnessed_backup_load(caption: Node) -> bool:
 	return is_instance_valid(_production_pause) \
 		and _production_pause.can_open_witnessed_backup_load(caption)
