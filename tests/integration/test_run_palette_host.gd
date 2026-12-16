@@ -80,22 +80,32 @@ func test_early_production_bootstrap_path_stays_hidden_until_captured_palette_is
 	await _settle()
 	assert_same(desktop.get_viewport().gui_get_focus_owner(), desktop.launcher_buttons[&"minesweeper"], "Delayed readiness gives the visible launcher its initial native focus")
 
-func test_quick_input_checks_admission_once_and_retains_blocked_contacts() -> void:
+class QuickDesktop extends IsolatedDesktop:
+	var layout_reads := 0
+	func quick_status_safe_rect() -> Rect2:
+		layout_reads += 1
+		return super.quick_status_safe_rect()
+
+func _quick_desktop(admit: Callable, owner: Node) -> Control:
 	var desktop: Control = DESKTOP.instantiate()
-	desktop.set_script(IsolatedDesktop)
+	desktop.set_script(QuickDesktop)
 	add_child_autofree(desktop)
 	desktop.show()
 	desktop._foreground_eligible = true
 	desktop._host_state = DesktopAppHostState.new()
 	desktop._host_state.reset(1)
 	desktop._backup_port = ComputerDesktop.BACKUP_PORT.new()
+	assert_true(desktop.configure_quick_commands(desktop._backup_port, owner, admit).ok)
+	return desktop
+
+func test_quick_input_checks_admission_once_and_retains_blocked_contacts() -> void:
 	var owner := preload("res://autoload/InputManager.gd").new()
 	autofree(owner)
 	var gate := {"open": true, "calls": 0}
 	var admit := func() -> bool:
 		gate.calls += 1
 		return gate.open
-	assert_true(desktop.configure_quick_commands(desktop._backup_port, owner, admit).ok)
+	var desktop := _quick_desktop(admit, owner)
 	var motion := InputEventMouseMotion.new()
 	desktop._input(motion)
 	desktop._input(InputEventScreenDrag.new())
@@ -116,3 +126,33 @@ func test_quick_input_checks_admission_once_and_retains_blocked_contacts() -> vo
 	assert_eq(owner.get_held_contact_count(), 0)
 	assert_eq(gate.calls, 3)
 	await get_tree().process_frame
+
+func test_quick_status_lays_out_on_publish_and_resumes_after_obstruction() -> void:
+	var owner := preload("res://autoload/InputManager.gd").new()
+	autofree(owner)
+	var desktop := _quick_desktop(func(): return true, owner)
+	await get_tree().process_frame
+	var quick: Node = desktop._quick_commands
+	desktop.layout_reads = 0
+	quick._process(0.016)
+	assert_eq(desktop.layout_reads, 0)
+	desktop._locale = "ja"
+	watch_signals(quick.edge)
+	quick._publish("saved", {}, quick._source_snapshot())
+	assert_eq(desktop.layout_reads, 1)
+	assert_true(quick.edge.visible)
+	assert_eq(quick.edge.text, "保存しました")
+	desktop.status_label.show()
+	quick._process(0.016)
+	assert_false(quick.edge.visible)
+	quick.edge.advance_eligible_time(1.0)
+	assert_eq(quick.edge.remaining_seconds, 2.0)
+	desktop.status_label.hide()
+	quick._process(0.016)
+	assert_true(quick.edge.visible)
+	assert_signal_emit_count(quick.edge, "status_announced", 1)
+	quick.edge.advance_eligible_time(2.0)
+	assert_false(quick.edge.visible)
+	desktop.layout_reads = 0
+	quick._process(0.016)
+	assert_eq(desktop.layout_reads, 0)

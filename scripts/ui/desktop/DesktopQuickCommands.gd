@@ -223,7 +223,7 @@ func _process(delta: float) -> void:
 		if stale:
 			_cancel_pending()
 			if is_instance_valid(_desktop._confirmation): _desktop._confirmation._finish(false)
-	_refresh_edge()
+	if not edge.key.is_empty(): _refresh_edge()
 
 func _refresh_edge() -> void:
 	var rect: Rect2 = _desktop.quick_status_safe_rect()
