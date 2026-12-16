@@ -541,7 +541,16 @@ static func _index_scene_programme_source(text: String) -> Dictionary:
 		if index < event_lines.size() and event_lines[index] == 0 and line < source_lines.size() \
 				and not source_lines[line].strip_edges().is_empty():
 			event_lines[index] = line + 1
-	return {"timeline": timeline, "event_lines": event_lines, "content_sha256": text.sha256_text()}
+	var unique_label_indices := {}
+	var last_line := 1
+	for index in timeline.events.size():
+		if event_lines[index] != 0: last_line = event_lines[index]
+		else: event_lines[index] = last_line
+		var event: DialogicEvent = timeline.events[index]
+		if event is DialogicLabelEvent:
+			unique_label_indices[event.name] = -1 if unique_label_indices.has(event.name) else index
+	return {"timeline": timeline, "event_lines": event_lines, "unique_label_indices": unique_label_indices,
+		"content_sha256": text.sha256_text()}
 
 static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: String,
 		callable_labels: Array, markers: Array) -> Dictionary:
@@ -566,8 +575,9 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 		if not marker is Dictionary or not marker.get("label") is String or marker_labels.has(marker.label):
 			return {"ok": false, "code": &"scene_marker_invalid", "line": source_line}
 		marker_labels[marker.label] = marker
-	for index: int in timeline.events.size():
-		if event_lines[index] != 0: source_line = event_lines[index]
+	var unique_start: int = parsed.unique_label_indices.get(entry_label, -1)
+	for index: int in range(maxi(0, unique_start), timeline.events.size()):
+		source_line = event_lines[index]
 		var event: DialogicEvent = timeline.events[index]
 		if event is DialogicLabelEvent:
 			if not audio_pending.is_empty() or not presentation_pending.is_empty():
@@ -578,6 +588,9 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 				found += 1
 				selected = true
 			elif event.name in callable_labels:
+				if unique_start >= 0:
+					source_line = event_lines[-1]
+					break
 				selected = false
 			if not selected: continue
 			if label_nodes.has(event.name):
