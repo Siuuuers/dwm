@@ -156,3 +156,46 @@ func test_quick_status_lays_out_on_publish_and_resumes_after_obstruction() -> vo
 	desktop.layout_reads = 0
 	quick._process(0.016)
 	assert_eq(desktop.layout_reads, 0)
+
+class MeasuredHost extends DesktopAppHostState:
+	var full_reads := 0
+	func get_state() -> Dictionary:
+		full_reads += 1
+		return super.get_state()
+
+class SnapshotHost extends RefCounted:
+	var state := {"current_day": 1, "active_app_id": null}
+	func get_state() -> Dictionary: return state
+
+func test_shortcuts_follow_live_day_and_app_without_copying_the_window_cache() -> void:
+	var owner := preload("res://autoload/InputManager.gd").new()
+	autofree(owner)
+	var desktop := _quick_desktop(func(): return true, owner)
+	await get_tree().process_frame
+	var quick: Node = desktop._quick_commands
+	var host := MeasuredHost.new()
+	desktop._host_state = host
+	host.reset(1)
+	var launcher := {"day": 1, "app": "", "desktop": desktop.get_instance_id()}
+	assert_eq(quick._source_snapshot(), launcher)
+	assert_true(quick._admitted())
+	quick._process(0.016)
+	assert_eq(host.full_reads, 0)
+	assert_true(host.open_app(&"contacts", 1).ok)
+	assert_false(quick._admitted())
+	assert_true(quick._source_snapshot().is_empty())
+	desktop._active_id = &"contacts"
+	assert_true(quick._admitted())
+	var captured: Dictionary = quick._source_snapshot()
+	assert_eq(captured.app, "contacts")
+	host.reset(2)
+	desktop._active_id = &""
+	assert_false(quick._admitted())
+	assert_eq(captured.app, "contacts")
+	assert_true(host.commit_restore({"active_app_id": null, "cached_app_ids": []}).ok)
+	assert_false(quick._admitted())
+	var fallback := SnapshotHost.new()
+	desktop._host_state = fallback
+	assert_eq(quick._source_snapshot(), launcher)
+	fallback.state.active_app_id = "contacts"
+	assert_false(quick._admitted())
