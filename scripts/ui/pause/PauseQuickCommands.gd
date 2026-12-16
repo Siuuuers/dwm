@@ -114,6 +114,8 @@ func _current_source() -> Dictionary:
 
 func observe_input(event: InputEvent) -> void:
 	_input_owner.observe_physical_contact(event)
+	if (event is InputEventMouseMotion or event is InputEventScreenDrag) and _input_owner.get_held_contact_count() == 0:
+		return
 	if not _admitted("save"): retain_contacts()
 
 func handle_input(event: InputEvent) -> bool:

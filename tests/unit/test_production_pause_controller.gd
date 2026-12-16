@@ -1411,3 +1411,29 @@ func test_first_backup_root_preview_populates_without_entry_and_activation_reads
 	assert_true(saves.pending.is_empty())
 	assert_eq(saves.loaded, 0)
 	assert_eq(saves.writes, 0)
+
+func test_paused_pointer_motion_only_checks_admission_for_held_contacts() -> void:
+	if not await _open_pause(): return
+	var quick: Node = controller._quick_commands
+	var reads := [0]
+	quick._admission = func() -> bool:
+		reads[0] += 1
+		return false
+	var motion := InputEventMouseMotion.new()
+	controller._input(motion)
+	controller._input(InputEventScreenDrag.new())
+	assert_eq(reads[0], 0)
+	var held := InputEventKey.new()
+	held.keycode = KEY_F5
+	held.physical_keycode = KEY_F5
+	held.pressed = true
+	input_owner.observe_physical_contact(held)
+	controller._input(motion)
+	assert_eq(reads[0], 1)
+	assert_eq(quick._contact_cutoff, input_owner.get_contact_generation())
+	quick._admission = controller._quick_input_admitted
+	assert_true(quick.handle_input(held))
+	assert_true(quick.last_result.is_empty())
+	held.pressed = false
+	controller._input(held)
+	assert_eq(input_owner.get_held_contact_count(), 0)
