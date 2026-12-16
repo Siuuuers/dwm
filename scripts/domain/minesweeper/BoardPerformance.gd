@@ -49,5 +49,5 @@ static func three_bv(board: Dictionary) -> int:
 				if seen[neighbor]: continue
 				seen[neighbor] = 1
 				if int(counts[neighbor]) == 0: stack.append(neighbor)
-	# Each number outside all zero openings needs an individual reveal.
-	return openings + seen.count(0)
+	var isolated_numbers := seen.count(0)
+	return openings + isolated_numbers

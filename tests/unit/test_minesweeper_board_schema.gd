@@ -44,6 +44,15 @@ const LAYOUT_4X4 := {
 
 # ==== MinesweeperBoardSchema.check_spec ====
 
+func test_neighbors_keep_row_order_at_edges_and_inside_rectangles() -> void:
+	assert_eq(SCHEMA.neighbors(5, 4, 3), [0, 1, 2, 4, 6, 8, 9, 10])
+	assert_eq(SCHEMA.neighbors(7, 4, 3), [2, 3, 6, 10, 11])
+	assert_eq(SCHEMA.neighbors(8, 4, 3), [4, 5, 9])
+	assert_eq(SCHEMA.neighbors(1, 1, 3), [0, 2])
+	assert_eq(SCHEMA.neighbors(1, 3, 1), [0, 2])
+	assert_eq(SCHEMA.neighbors(0, 1, 1), [])
+
+
 func test_validate_spec_accepts_the_frozen_shape() -> void:
 	var result: Dictionary = SCHEMA.check_spec(VALID_SPEC)
 	assert_true(result.get("ok", false), JSON.stringify(result))
