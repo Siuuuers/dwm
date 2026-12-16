@@ -47,27 +47,16 @@ class _Parser:
 		return {"ok": true, "value": value}
 
 	func _parse_value(codepoint: int) -> Variant:
+		if codepoint == 0x22: return _parse_string()
+		if codepoint == 0x7B: return _parse_object_value()
+		if codepoint == 0x5B: return _parse_array()
+		if codepoint == 0x2D or (codepoint >= 0x30 and codepoint <= 0x39): return _parse_number()
+		if codepoint == 0x74: return _parse_literal("true", true)
+		if codepoint == 0x66: return _parse_literal("false", false)
+		if codepoint == 0x6E: return _parse_literal("null", null)
 		if codepoint == -1:
 			return _error(&"unexpected_eof", "Expected a JSON value")
-		match codepoint:
-			0x7B:
-				return _parse_object_value()
-			0x5B:
-				return _parse_array()
-			0x22:
-				return _parse_string()
-			0x74:
-				return _parse_literal("true", true)
-			0x66:
-				return _parse_literal("false", false)
-			0x6E:
-				return _parse_literal("null", null)
-			0x2D:
-				return _parse_number()
-			_:
-				if codepoint >= 0x30 and codepoint <= 0x39:
-					return _parse_number()
-				return _error(&"unexpected_token", "Expected a JSON value")
+		return _error(&"unexpected_token", "Expected a JSON value")
 
 	func _parse_object_value() -> Variant:
 		_index += 1
@@ -273,9 +262,10 @@ class _Parser:
 	func _next_non_whitespace() -> int:
 		while _index < _length:
 			var codepoint := _text.unicode_at(_index)
-			match codepoint:
-				0x20, 0x09, 0x0A, 0x0D: _index += 1
-				_: return codepoint
+			if codepoint > 0x20: return codepoint
+			if codepoint != 0x20 and codepoint != 0x09 and codepoint != 0x0A and codepoint != 0x0D:
+				return codepoint
+			_index += 1
 		return -1
 
 	func _consume_digits() -> bool:

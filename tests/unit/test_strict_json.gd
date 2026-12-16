@@ -94,6 +94,16 @@ func test_mixed_json_whitespace_preserves_error_locations() -> void:
 		assert_eq(result.get("line"), sample.line)
 		assert_eq(result.get("column"), sample.column)
 
+func test_only_json_whitespace_can_separate_values_from_delimiters() -> void:
+	for codepoint in range(1, 33):
+		var separator := String.chr(codepoint)
+		var result: Dictionary = _strict.parse_object('{"a":' + separator + '[true, false, null, -3, 2.5]}')
+		if codepoint in [9, 10, 13, 32]:
+			assert_eq(result.get("value"), {"a": [true, false, null, -3, 2.5]})
+		else:
+			assert_eq(result.get("code"), &"unexpected_token")
+			assert_eq(result.get("column"), 6)
+
 func test_canonical_writer_is_stable_across_dictionary_insertion_order() -> void:
 	var first := {"z": 1, "a": 2, "nested": {"b": true, "a": false}}
 	var second := {"nested": {"a": false, "b": true}, "a": 2, "z": 1}
