@@ -237,3 +237,38 @@ func test_inert_custody_and_close_prevent_commands_without_claiming_disabled_row
 	surface.close_surface()
 	_tap(surface,KEY_ESCAPE)
 	assert_signal_emit_count(surface,"continue_requested",0)
+
+class PendingInputHost extends Control:
+	var invalidations := 0
+	func invalidate_pending_input() -> void:
+		invalidations += 1
+		set_process_input(true)
+
+func test_preview_restores_each_child_input_mode_after_repeated_suspension() -> void:
+	var surface := _surface()
+	var host := PendingInputHost.new()
+	for i in 8: host.add_child(Node.new())
+	assert_true(surface.set_host(&"settings", host))
+	surface._host_script_input(host, true)
+	host.invalidations = 0
+	host.set_process_input(false)
+	for i in 8:
+		var child := host.get_child(i)
+		child.set_process_input(i % 2 != 0)
+		child.set_process_unhandled_input(i % 4 >= 2)
+		child.set_process_unhandled_key_input(i >= 4)
+	surface._host_script_input(host, false)
+	surface._host_script_input(host, false)
+	assert_eq(host.invalidations, 1)
+	assert_false(host.is_processing_input())
+	for child: Node in host.get_children():
+		assert_false(child.is_processing_input())
+		assert_false(child.is_processing_unhandled_input())
+		assert_false(child.is_processing_unhandled_key_input())
+	surface._host_script_input(host, true)
+	assert_false(host.is_processing_input())
+	for i in 8:
+		var child := host.get_child(i)
+		assert_eq(child.is_processing_input(), i % 2 != 0)
+		assert_eq(child.is_processing_unhandled_input(), i % 4 >= 2)
+		assert_eq(child.is_processing_unhandled_key_input(), i >= 4)
