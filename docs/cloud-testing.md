@@ -232,6 +232,14 @@ music. Restore the corresponding modules before adding those formats or
 interactive streams to the game. The Ogg source recordings under `art_source`
 are excluded from the export.
 
+The optional template also omits the JPEG decoder and multichannel signed
+distance field (MSDF) generator. The editor imports the six JPEG paintings
+into WebP-backed Godot textures. The game loads those textures through
+ResourceLoader. Keep the WebP module enabled. Restore `jpg` for runtime
+JPEG decoding, including JPEGs embedded in dynamically loaded SVGs. Restore
+`msdfgen` before enabling MSDF rendering on any font. Regular glyph
+rasterization and advanced text shaping remain enabled.
+
 The Windows job checks the template digest,
 substitutes only the release executable in a private copy of the official templates,
 and records both inputs in the export receipt. The packaged opening and fresh
