@@ -214,7 +214,11 @@ platforms can still vary.
 
 The compact Windows download includes the validated files, licences and
 `validation.json`. The exporter writes the receipt fields in a fixed order
-and omits file timestamps from the 7z archive. To check repeatability, use
+and omits file timestamps from the 7z archive. The solid archive groups files
+by type and uses a 24 MiB LZMA2 dictionary. The verification step extracts
+with one thread to reduce peak memory on the build runner.
+When tuning compression, compare the same extracted package with the same
+7-Zip version and verify every extracted file. To check repeatability, use
 the same checkout and CI event commit, tool versions and Windows file attributes
 in two fresh exports with `-CompactArchive`. Compare the SHA-256 values in
 `compact/SHA256SUMS.txt` for the inner 7z file. The GitHub artifact wrapper

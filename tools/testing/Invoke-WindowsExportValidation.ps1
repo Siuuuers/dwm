@@ -502,13 +502,13 @@ func _fail_audit() -> void:
         $compactPath = Join-Path $compactDir.FullName $compactName
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m:lc=4:pb=0:fb=273' -ms=on -mmt=2 -mtm=off $compactPath '*'
+            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=24m:lc=4:pb=1:fb=273' -mqs=on -ms=on -mmt=2 -mtm=off $compactPath '*'
             if ($LASTEXITCODE -ne 0) { throw "Compact compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
         }
         $unpacked = Join-Path $work 'compact-check'
-        & $sevenZip.Source x $compactPath "-o$unpacked"
+        & $sevenZip.Source x -mmt=1 $compactPath "-o$unpacked"
         if ($LASTEXITCODE -ne 0) { throw "Compact extraction failed with exit code $LASTEXITCODE." }
 
         $remaining = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
