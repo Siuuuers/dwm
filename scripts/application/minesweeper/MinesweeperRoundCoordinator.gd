@@ -579,6 +579,13 @@ func _shell_flag(request: Dictionary) -> Dictionary:
 	return _commit_cost_free_candidate(prepared.value.candidate)
 
 
+static func _shell_has_flag(candidate: Variant, cell_index: int) -> bool:
+	if candidate == null or not candidate.has("flagged_indices"): return false
+	var flags: Array = candidate.flagged_indices
+	var position := flags.bsearch(cell_index)
+	return position < flags.size() and int(flags[position]) == cell_index
+
+
 func _paid_shell_reveal(request: Dictionary) -> Dictionary:
 	var shape := _exact_keys(request, _FIRST_REVEAL_REQUEST_KEYS, &"invalid_request")
 	if not shape.ok: return shape
@@ -600,7 +607,7 @@ func _paid_shell_reveal(request: Dictionary) -> Dictionary:
 	if state.phase == "PAID_UNSTARTED" and candidate.spec.capability_ids.has("forced_no_guess"):
 		return _fail(&"debug_preparation_required", "", {})
 	if str(request.difficulty_id) != str(candidate.spec.difficulty_id): return _fail(&"difficulty_mismatch", "", {})
-	if _board_state.read_shell().flagged_indices.has(int(request.cell_index)): return _fail(&"cell_is_flagged", "", {})
+	if _shell_has_flag(candidate, int(request.cell_index)): return _fail(&"cell_is_flagged", "", {})
 	var layout: Dictionary
 	if state.phase == "PREPARED_UNSTARTED":
 		layout = candidate.layout
@@ -662,7 +669,7 @@ func _first_reveal(request: Dictionary) -> Dictionary:
 		if not capabilities.get("ok", false): return capabilities
 		if capabilities.value.capability_ids.has("forced_no_guess"):
 			return _fail(&"debug_preparation_required", "", {})
-	if _board_state.read_shell().flagged_indices.has(int(request["cell_index"])):
+	if _shell_has_flag(captured.candidate, int(request["cell_index"])):
 		return _fail(&"cell_is_flagged", "", {})
 	var identity: Dictionary
 	if phase in ["NONE", "UNPAID_UNSTARTED"]:
