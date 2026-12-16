@@ -12,9 +12,22 @@ static func encode(profile: Dictionary) -> Dictionary:
 	return _encode_validated(profile)
 
 
-static func _encode_validated(profile: Dictionary) -> Dictionary:
+static func _encode_validated(profile: Dictionary, previous: Dictionary = {}) -> Dictionary:
 	var ledger: Dictionary = profile.witnessed_caption_variants
 	if ledger.is_empty(): return {"ok": true, "value": profile}
+	var visits: Array = profile.visited_line_ids
+	var packed := _pack_witnesses(ledger, visits, previous)
+	var grouped := _group_visits(visits)
+	return {"ok": true, "value": profile.merged({"schema_version": 12 if is_same(grouped, visits) else DISK_VERSION,
+		"visited_line_ids": grouped, "witnessed_caption_variants": packed}, true)}
+
+
+static func _pack_witnesses(ledger: Dictionary, visits: Array, previous: Dictionary) -> Dictionary:
+	if previous.get("compact", false) and previous.disk.schema_version in [12, DISK_VERSION] \
+			and is_same(previous.expanded.witnessed_caption_variants, ledger) and is_same(previous.expanded.visited_line_ids, visits):
+		var prior: Dictionary = previous.disk.witnessed_caption_variants
+		if prior.extra.is_empty() and prior.has("standard") == (ledger.size() * 2 < visits.size()):
+			return prior
 	var ids: Array = ledger.keys()
 	ids.sort()
 	var standard := {}
@@ -25,16 +38,13 @@ static func _encode_validated(profile: Dictionary) -> Dictionary:
 			standard[beat.line_id] = true
 		else:
 			extra.append([beat.line_id, beat.owning_entry_id, beat.beat_id, beat.presentation_signature])
-	var list_standard: bool = standard.size() * 2 < profile.visited_line_ids.size()
+	var list_standard: bool = standard.size() * 2 < visits.size()
 	var listed := []
-	for line: String in profile.visited_line_ids:
+	for line: String in visits:
 		if standard.has(line) == list_standard: listed.append(line)
 	var packed := {"extra": extra, "sha256": "".join(ids).sha256_text()}
 	packed["standard" if list_standard else "without_standard"] = listed
-	var visits: Array = profile.visited_line_ids
-	var grouped := _group_visits(visits)
-	return {"ok": true, "value": profile.merged({"schema_version": 12 if is_same(grouped, visits) else DISK_VERSION,
-		"visited_line_ids": grouped, "witnessed_caption_variants": packed}, true)}
+	return packed
 
 
 static func _group_visits(visits: Array) -> Array:

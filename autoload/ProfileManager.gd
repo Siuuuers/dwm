@@ -880,7 +880,7 @@ func _persist_candidate(candidate: Dictionary, validated_texts: Dictionary = {},
 	if not schema_checked:
 		var checked := SCHEMA.check(candidate)
 		if not checked.ok: return checked
-	var disk := PROFILE_FILE._encode_validated(candidate)
+	var disk := PROFILE_FILE._encode_validated(candidate, _profile_parsed_document)
 	var emitted: Dictionary = WRITER.stringify(disk.value)
 	if not emitted.ok: return emitted
 	validated_texts[emitted.value] = true
@@ -926,15 +926,16 @@ func _parse_profile_file(text: String) -> Dictionary:
 
 
 func _admit_profile_file(document: Dictionary) -> Dictionary:
-	var checked := SCHEMA._check(document.expanded, document.compact)
+	var checked := _check_candidate(document.expanded, document.compact)
 	return {"ok": true, "code": &"ok", "value": document.expanded} if checked.ok else checked
 
 
-func _check_candidate(candidate: Dictionary) -> Dictionary:
-	var same_ledger: bool = _profile_parsed_document.get("compact", false) and is_same(
-		candidate.get("witnessed_caption_variants"), _profile_parsed_document.expanded.witnessed_caption_variants)
-	return SCHEMA._check(candidate, same_ledger or (_loaded_caption_witnesses != null \
-			and is_same(candidate.get("witnessed_caption_variants"), _loaded_caption_witnesses)))
+func _check_candidate(candidate: Dictionary, decoded := false) -> Dictionary:
+	var ledger: Variant = candidate.get("witnessed_caption_variants")
+	var loaded := _loaded_caption_witnesses != null and is_same(ledger, _loaded_caption_witnesses)
+	var parsed: bool = _profile_parsed_document.get("compact", false) and is_same(
+		ledger, _profile_parsed_document.expanded.witnessed_caption_variants)
+	return SCHEMA._check(candidate, decoded or parsed or loaded, _profile.visited_line_ids if loaded else null)
 
 
 func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:

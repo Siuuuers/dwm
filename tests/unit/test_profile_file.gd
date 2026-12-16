@@ -178,3 +178,25 @@ func _check_migration(prior: Dictionary, legacy: Dictionary, expected_version: i
 	assert_eq(reopened.initialize(storage).value, manager.get_profile_snapshot())
 	var recovered: Node = autofree(manager_script.new())
 	assert_eq(recovered.initialize(storage_script.new("migration", files_script.new({path: backup}))).value, legacy)
+
+
+func test_reused_standard_history_respects_visit_order_and_canonical_list_choice() -> void:
+	var manager: Node = autofree(preload("res://autoload/ProfileManager.gd").new())
+	var profile := _profile([STANDARD])
+	var disk: Dictionary = FILE.encode(profile).value
+	var loaded: Dictionary = manager._profile_text_validator(WRITER.stringify(disk).value)
+	assert_true(loaded.ok)
+	var previous: Dictionary = manager._profile_parsed_document
+	var reused := FILE._encode_validated(loaded.value, previous)
+	assert_same(reused.value.witnessed_caption_variants, previous.disk.witnessed_caption_variants)
+	var changed: Dictionary = loaded.value.merged({"visited_line_ids": ["one", STANDARD.line_id, "two"]}, true)
+	var encoded := FILE._encode_validated(changed, previous)
+	assert_eq(encoded.value.witnessed_caption_variants.standard, [STANDARD.line_id])
+	assert_eq(encoded.value, FILE.encode(changed).value)
+	disk.witnessed_caption_variants.erase("without_standard")
+	disk.witnessed_caption_variants.standard = [STANDARD.line_id]
+	loaded = manager._profile_text_validator(WRITER.stringify(disk).value)
+	assert_true(loaded.ok)
+	var normalized := FILE._encode_validated(loaded.value, manager._profile_parsed_document)
+	assert_eq(normalized.value.witnessed_caption_variants.without_standard, ["unwitnessed-line"])
+	assert_eq(normalized.value, FILE.encode(profile).value)

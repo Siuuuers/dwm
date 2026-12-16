@@ -134,7 +134,7 @@ static func check(profile: Dictionary) -> Dictionary:
 	return _check(profile, false)
 
 
-static func _check(profile: Dictionary, witnessed_identities_checked: bool) -> Dictionary:
+static func _check(profile: Dictionary, witnessed_identities_checked: bool, verified_visits: Variant = null) -> Dictionary:
 	if not profile.has("schema_version") or typeof(profile["schema_version"]) != TYPE_INT:
 		return _invalid("schema_version", "schema_version must be an integer")
 	if profile["schema_version"] != SCHEMA_VERSION:
@@ -147,8 +147,11 @@ static func _check(profile: Dictionary, witnessed_identities_checked: bool) -> D
 	if not gallery.get("ok", false): return gallery
 	var receipts := _validate_gallery_receipts(profile["gallery_transaction_receipts"])
 	if not receipts.get("ok", false): return receipts
-	var visited := _validate_unique_strings(profile["visited_line_ids"], "visited_line_ids")
-	if not visited.get("ok", false): return visited
+	var same_history := witnessed_identities_checked and verified_visits != null and is_same(profile.visited_line_ids, verified_visits)
+	var visited := {}
+	if not same_history:
+		visited = _validate_unique_strings(profile.visited_line_ids, "visited_line_ids")
+		if not visited.ok: return visited
 	var preferences := _validate_preferences(profile["preferences"])
 	if not preferences.get("ok", false): return preferences
 	var mappings := validate_input_mappings(profile["input_mappings"])
@@ -190,9 +193,10 @@ static func _check(profile: Dictionary, witnessed_identities_checked: bool) -> D
 	if not witnessed_identities_checked:
 		var captions := CAPTION_WITNESSES.validate(profile["witnessed_caption_variants"])
 		if not captions.ok: return captions
-	for beat: Dictionary in profile.witnessed_caption_variants.values():
-		if not visited.values_by_id.has(beat.line_id):
-			return _invalid("witnessed_caption_variants", "An exact caption witness also retains its base-line visit")
+	if not same_history:
+		for beat: Dictionary in profile.witnessed_caption_variants.values():
+			if not visited.values_by_id.has(beat.line_id):
+				return _invalid("witnessed_caption_variants", "An exact caption witness also retains its base-line visit")
 	return {"ok": true, "code": &"ok"}
 
 
