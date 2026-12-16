@@ -572,13 +572,13 @@ func get_backup_save_capability() -> Dictionary:
 func get_backup_quick_capability(action: String) -> Dictionary:
 	if action not in ["save", "load"]:
 		return {"ok": false, "code": &"invalid_backup_action", "status_key": "unavailable", "condition": {}}
-	var condition := _quick_condition(action)
-	var enabled := false
+	var source := _quick_source(action)
 	var status := _quick_guard_status(action)
+	var inspected := _inspect_backup("quick") if status == "" else _quick_revision()
+	var condition := _bind_quick_condition(source, inspected)
+	var enabled := false
 	if status == "":
-		var has_stable: bool = _journal.has_current_bundle()
-		var inspected := _inspect_backup("quick")
-		if has_stable and inspected.get("ok", false):
+		if _journal.has_current_bundle() and inspected.get("ok", false):
 			var record: Dictionary = inspected["value"]
 			if action == "load":
 				enabled = record.get("loadable", false)
@@ -619,21 +619,28 @@ func is_quick_condition_current(condition: Dictionary) -> bool:
 	return condition == _quick_condition(condition["action"])
 
 func _quick_condition(action: String) -> Dictionary:
+	return _bind_quick_condition(_quick_source(action), _quick_revision())
+
+func _quick_revision() -> Dictionary:
+	if _storage == null:
+		return {"ok": false, "code": &"not_initialized"}
+	return _storage.inspect_revision(str(_backup_locator("quick")["relative_path"]), false)
+
+func _quick_source(action: String) -> Dictionary:
 	var stable_hash: String = _journal.current_bundle_hash()
 	var captured := _capture_backup_inputs() if _backup_capture_configured else {"ok": false, "code": &"not_configured"}
-	var target: Dictionary = {"ok": false, "code": &"not_initialized"}
-	if _storage != null:
-		target = _storage.inspect_revision(str(_backup_locator("quick")["relative_path"]), false)
-	var evidence := {
+	return {
 		"owner": str(get_instance_id()), "action": action,
 		"stable": stable_hash,
 		"capture": _backup_capture_hash(captured["value"]) if captured.get("ok", false) else str(captured.get("code", "unavailable")),
-		"target": target["value"]["revision"] if target.get("ok", false) else str(target.get("code", "unavailable")),
 		"lock": str(_lock_owner),
 		"gate_owner": str(_mutation_gate.get_active_owner()) if _mutation_gate != null else "",
 		"fatal": _mutation_gate.is_fatal_latched() if _mutation_gate != null else false,
 	}
-	return {"action": action, "signature": CANONICAL_JSON.sha256(evidence)}
+
+static func _bind_quick_condition(source: Dictionary, target: Dictionary) -> Dictionary:
+	source["target"] = target["value"]["revision"] if target.get("ok", false) else str(target.get("code", "unavailable"))
+	return {"action": source.action, "signature": CANONICAL_JSON.sha256(source)}
 
 func _quick_guard_status(action: String) -> String:
 	if _storage == null or (_mutation_gate != null and _mutation_gate.is_fatal_latched()):

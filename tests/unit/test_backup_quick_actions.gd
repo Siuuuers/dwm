@@ -586,3 +586,22 @@ func test_quick_load_refusal_keeps_the_inspected_condition_and_public_status() -
 		assert_true(port._pending.is_empty())
 	assert_eq(_manager.restore_prepares, 0)
 	assert_true(_manager._backup_actions.is_empty())
+
+class ChangingQuickFile extends "res://tests/support/FakeFileOps.gd":
+	var reads := 0
+	func read_bytes(path: String) -> Dictionary:
+		reads += 1
+		if reads == 2:
+			return super.read_bytes(path)
+		return {"ok": true, "value": '{"schema_version":999}'.to_utf8_buffer()}
+
+func test_quick_capability_binds_the_inspected_record_and_rechecks_for_replacement() -> void:
+	_save_quick()
+	var changing := ChangingQuickFile.new(files.snapshot_persisted())
+	storage._file_ops = changing
+	var result: Dictionary = port.get_quick_capability("load")
+	assert_false(result.value.enabled, "a transient readable replacement cannot enable the incompatible save")
+	assert_eq(result.value.status_key, "unavailable")
+	assert_eq(changing.reads, 2, "inspect once and independently recheck the raw revision")
+	assert_eq(_manager.restore_prepares, 0)
+	assert_true(_manager._backup_actions.is_empty())
