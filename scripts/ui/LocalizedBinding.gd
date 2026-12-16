@@ -26,14 +26,21 @@ func _ready() -> void:
 
 
 func refresh() -> Dictionary:
-	var validated := _validate_contract()
-	if not validated.get("ok", false):
-		return validated
+	if _localization == null or not _localization.has_method("t") or not _localization.has_method("has_key"):
+		return _fail(&"localization_not_available")
+	if _target == null or not is_instance_valid(_target):
+		_target = get_node_or_null(target_path)
+	if _target == null:
+		return _fail(&"invalid_target")
+	if target_property not in TARGET_PROPERTIES or not _has_property(_target, target_property):
+		return _fail(&"invalid_target_property")
+	if key.is_empty() or not _localization.has_key(key):
+		return _fail(&"unknown_localization_key")
 	var translated: String = _localization.t(key, parameters)
 	if translated == "[format_error:%s]" % key:
 		return _fail(&"parameter_mismatch")
 	_target.set(target_property, translated)
-	return _success()
+	return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
 
 
 func _on_locale_changed(_locale_id: String) -> void:
@@ -45,29 +52,12 @@ func _refresh_after_bootstrap() -> void:
 		refresh()
 
 
-func _validate_contract() -> Dictionary:
-	if _localization == null or not _localization.has_method("t") or not _localization.has_method("has_key"):
-		return _fail(&"localization_not_available")
-	if _target == null or not is_instance_valid(_target):
-		_target = get_node_or_null(target_path)
-	if _target == null:
-		return _fail(&"invalid_target")
-	if target_property not in TARGET_PROPERTIES or not _has_property(_target, target_property):
-		return _fail(&"invalid_target_property")
-	if key.is_empty() or not _localization.has_key(key):
-		return _fail(&"unknown_localization_key")
-	return _success()
-
-
 func _has_property(target: Object, property_name: String) -> bool:
+	if property_name == "text" and (target is Button or target is Label): return true
 	for property in target.get_property_list():
 		if property["name"] == property_name:
 			return true
 	return false
-
-
-func _success() -> Dictionary:
-	return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
 
 
 func _fail(code: StringName) -> Dictionary:

@@ -2,6 +2,10 @@ extends "res://addons/gut/test.gd"
 
 const PROBE := preload("res://tests/support/DynamicScriptProbe.gd")
 
+class CustomText:
+	extends Control
+	var text := ""
+
 class FakeLocalization:
 	extends Node
 	signal locale_changed(locale_id: String)
@@ -54,6 +58,15 @@ func test_ready_refreshes_each_supported_property_once() -> void:
 	assert_eq((tooltip_result[0].get_node("../Target") as Button).tooltip_text, "Plain")
 	var accessible_result := _make_binding(Button.new(), "accessibility_name", "test.plain")
 	assert_eq((accessible_result[0].get_node("../Target") as Button).accessibility_name, "Plain")
+
+func test_text_bindings_require_an_actual_property() -> void:
+	for target: Control in [Button.new(), Label.new(), CustomText.new()]:
+		var result := _make_binding(target, "text", "test.plain")
+		assert_eq(target.get("text"), "Plain")
+		assert_eq(result[0].refresh(), {"ok": true, "code": &"ok", "value": {}, "receipt": {}})
+	var unsupported := _make_binding(Control.new(), "text", "test.plain")
+	assert_eq(unsupported[0].refresh().code, &"invalid_target_property")
+	assert_eq(unsupported[1].calls, 0)
 
 func test_exported_parameters_format_the_bound_property() -> void:
 	var result := _make_binding(Label.new(), "text", "test.greeting", {"name": "Iris"})
