@@ -214,3 +214,28 @@ func test_hidden_departure_skips_refresh_and_reopen_restores_committed_controls(
 	_app.show_window()
 	await _settle()
 	assert_eq(_content.control_for(VOLUME_PATH).value, _profile.get_preference(VOLUME_PATH))
+
+
+func test_category_switch_preserves_styles_and_updates_selection_after_theme_change() -> void:
+	var language: Button = _content._rails.language
+	var normal := language.get_theme_stylebox("normal")
+	for category: String in ["audio", "audio", "accessibility", "language"]:
+		_content.select_category(category)
+		assert_same(language.get_theme_stylebox("normal"), normal)
+		_assert_category_selection(category)
+	_profile.set_preference(&"preferences.accessibility.high_contrast", true)
+	assert_ne(language.get_theme_stylebox("normal"), normal)
+	_assert_category_selection("language")
+	_content.select_category("controls")
+	_assert_category_selection("controls")
+
+
+func _assert_category_selection(category: String) -> void:
+	for id: String in _content._rails:
+		var button: Button = _content._rails[id]
+		var label: Label = button.get_child(0)
+		var selected := id == category
+		assert_eq(button.button_pressed, selected)
+		assert_eq(_content._sheets[id].visible, selected)
+		assert_eq(label.get_theme_color("font_color"),
+			button.get_theme_color(&"paper_ink" if selected else &"ink", &"Settings"))

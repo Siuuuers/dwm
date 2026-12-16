@@ -698,11 +698,15 @@ func select_category(category: String) -> void:
 		_confirmation_generation += 1
 		_reset_consent.clear()
 		_controller.depart()
+	var previous := _selected
 	_selected = category
 	for id: String in _sheets:
 		_sheets[id].visible = id == category
 		_rails[id].set_pressed_no_signal(id == category)
-		PRESENTATION.apply_category(_rails[id], id == category)
+		if theme == null:
+			PRESENTATION.apply_category(_rails[id], id == category)
+		elif previous != category and (id == previous or id == category):
+			PRESENTATION.apply_category_selection(_rails[id], id == category)
 	$Heading/CategoryHeading.text = text("settings.category." + category)
 	$Footer.visible = category == "accessibility"
 	$Footer/ControlSample.visible = category == "accessibility"

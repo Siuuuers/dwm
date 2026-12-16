@@ -152,6 +152,7 @@ static func apply_category(button: Button, selected: bool) -> void:
 	var filed_color := color_for(button, &"filed")
 	var ink_color := color_for(button, &"ink")
 	var paper_ink_color := color_for(button, &"paper_ink")
+	button.begin_bulk_theme_override()
 	for state: String in ["normal", "hover", "disabled"]:
 		button.add_theme_stylebox_override(state, box(face_color))
 	for state: String in ["pressed", "hover_pressed"]:
@@ -160,9 +161,15 @@ static func apply_category(button: Button, selected: bool) -> void:
 		button.add_theme_color_override(state, ink_color)
 	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
 		button.add_theme_color_override(state, paper_ink_color)
+	button.end_bulk_theme_override()
+	apply_category_selection(button, selected)
+
+
+static func apply_category_selection(button: Button, selected: bool) -> void:
+	var ink := color_for(button, &"paper_ink" if selected else &"ink")
 	for child: Node in button.get_children():
 		if child is Label:
-			child.add_theme_color_override("font_color", paper_ink_color if selected else ink_color)
+			child.add_theme_color_override("font_color", ink)
 	button.queue_redraw()
 
 
