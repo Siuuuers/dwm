@@ -28,6 +28,7 @@ var _hosts: Dictionary = {}
 var _host_confirmation: Control
 var _quick_confirmation := false
 var _suspended_inputs: Dictionary[int, int] = {}
+var _preview_inputs_current := false
 var _opened := false
 var _direct_host := false
 var _sheet_back: Button
@@ -438,10 +439,11 @@ func _host_closed(id: StringName) -> void:
 func _confirm_return() -> void:
 	if _opened and _interactive and entered_action == &"return": return_confirmed.emit()
 
+func _invalidate_preview_inputs() -> void:
+	_preview_inputs_current = false
+
 func _sync_custody() -> void:
 	set_process_unhandled_input(_opened)
-	for instance_id: int in _suspended_inputs.keys():
-		if not is_instance_id_valid(instance_id): _suspended_inputs.erase(instance_id)
 	for id: StringName in _hosts.keys():
 		if not is_instance_valid(_hosts[id]):
 			_hosts.erase(id)
@@ -452,6 +454,14 @@ func _sync_custody() -> void:
 	context_strip.position.x = 240 if _direct_host else 480
 	workfield.position.x = 240 if _direct_host else 480
 	var root_active := not _direct_host and _opened and _interactive and entered_action == &"" and not is_instance_valid(_host_confirmation)
+	var preview := root_active and is_inside_tree()
+	var reuse_inputs := preview and _preview_inputs_current
+	if not reuse_inputs:
+		_preview_inputs_current = preview
+		if preview and not get_tree().tree_changed.is_connected(_invalidate_preview_inputs):
+			get_tree().tree_changed.connect(_invalidate_preview_inputs, CONNECT_ONE_SHOT)
+		for instance_id: int in _suspended_inputs.keys():
+			if not is_instance_id_valid(instance_id): _suspended_inputs.erase(instance_id)
 	_set_custody(_left,root_active)
 	for id: StringName in ACTIONS:
 		rows[id].selected = id == selected_action
@@ -461,7 +471,7 @@ func _sync_custody() -> void:
 		host.visible = _opened and selected_action == id and not is_instance_valid(_host_confirmation)
 		var active := _opened and _interactive and entered_action == id and not is_instance_valid(_host_confirmation)
 		_set_custody(host,active)
-		_host_script_input(host,active)
+		if not reuse_inputs or not _preview_inputs_current or active: _host_script_input(host,active)
 		if host.has_method("set_interaction_enabled"): host.set_interaction_enabled(active)
 	if is_instance_valid(_host_confirmation):
 		_set_custody(_host_confirmation,_opened and _interactive)
