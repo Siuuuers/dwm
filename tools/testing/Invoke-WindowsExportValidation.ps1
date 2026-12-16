@@ -286,6 +286,7 @@ try {
     $rawImports = & git -C $repositoryRoot ls-files -- '*.cfg.import' '*.txt.import' '*LICENSE.import'
     if ($LASTEXITCODE) { throw 'Cannot enumerate raw export files.' }
     foreach ($metadata in $rawImports) {
+        if ($metadata -like 'addons/godot_state_charts/*') { continue }
         $relative = $metadata.Substring(0, $metadata.Length - '.import'.Length)
         $expected["res://$relative"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $relative)).Hash.ToLowerInvariant()
     }
@@ -339,7 +340,7 @@ func _audit() -> void:
         push_error("Windows release pack contains no baked shader directories")
         await _fail_audit()
         return
-    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut"]:
+    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut", "addons/godot_state_charts"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
             await _fail_audit()
