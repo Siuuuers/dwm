@@ -152,7 +152,9 @@ func invalidate_pending_input() -> void:
 	_await_neutral = (not _held.is_empty() or Input.is_action_pressed(&"ui_accept")
 		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	for button: Button in [cancel_button,confirm_button]:
-		if is_instance_valid(button): button.set_pressed_no_signal(false)
+		if is_instance_valid(button) and button.is_pressed() and not button.disabled:
+			button.disabled = true
+			button.disabled = false
 
 func _on_visibility_changed() -> void:
 	if not is_visible_in_tree(): invalidate_pending_input()
@@ -214,6 +216,9 @@ func _input(event: InputEvent) -> void:
 				_cancel_touch()
 				get_viewport().set_input_as_handled()
 				if activate: _finish(button == confirm_button)
+			elif event is InputEventMouseButton and event.canceled:
+				invalidate_pending_input()
+				get_viewport().set_input_as_handled()
 			elif source == _native_source and not _double_or_canceled(event):
 				_native_source = ""
 			else:

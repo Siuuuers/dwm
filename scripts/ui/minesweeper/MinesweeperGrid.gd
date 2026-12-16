@@ -12,6 +12,7 @@ signal focused_cell_changed(index: int)
 signal mode_changed(mode: StringName)
 
 const LONG_PRESS_USEC := 500_000
+const TOUCH_SLOP := 8.0
 const MINESWEEPER_THEME := preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd")
 const CELL := preload("res://scripts/ui/minesweeper/MinesweeperCell.gd")
 const TOP_KEYS := ["width","height","revision","mine_estimate","terminal","custody","cells"]
@@ -43,7 +44,7 @@ var _touch_id := -1
 var _touch_index := -1
 var _touch_revision := -1
 var _long_press_at_usec := 0
-var _touch_displacement := Vector2.ZERO
+var _touch_origin := Vector2.ZERO
 var _touch_long_pressed := false
 var _panning := false
 var _right_stick_direction: StringName = &""
@@ -188,6 +189,7 @@ func cancel_input() -> void:
 	_confirm_held = false
 	_joy_direction = &""
 	_right_stick_direction = &""
+	if focused_index >= 0: _refresh_cell_contact(focused_index)
 	_refresh_view_input_state()
 
 func focus_cell(index: int) -> bool:
@@ -203,7 +205,6 @@ func set_interaction_blocked(blocked: bool) -> void:
 	cancel_input()
 	_update_focus_mode()
 	if blocked: release_focus()
-	_refresh_contacts()
 
 func _update_focus_mode() -> void:
 	focus_mode = Control.FOCUS_ALL if not _interaction_blocked and not projection.is_empty() and not projection.custody and focused_index >= 0 else Control.FOCUS_NONE
@@ -219,11 +220,11 @@ func _process(_delta: float) -> void:
 	if _touch_id >= 0: _update_long_press(Time.get_ticks_usec())
 
 func _update_long_press(now_usec: int) -> void:
-	if _interaction_blocked or _touch_id < 0 or _panning or _touch_long_pressed or _touch_displacement.length() > 8.0: return
+	if _interaction_blocked or _touch_id < 0 or _panning or _touch_long_pressed: return
 	if now_usec < _long_press_at_usec or _touch_revision != projection.get("revision",-1): return
 	var action: StringName = _pointer_action(_touch_index,MOUSE_BUTTON_RIGHT)
 	_touch_long_pressed = true
-	_refresh_contacts()
+	if _touch_index >= 0: _refresh_cell_contact(_touch_index)
 	if action != &"":
 		_longpress_callback_active = true
 		cell_action_requested.emit(action,_touch_index,_touch_revision)
@@ -466,8 +467,6 @@ func _move_focus(delta: Vector2i) -> void:
 func handle_touch(event: InputEvent, now_usec: int, origin := Vector2.ZERO, zoom := Vector2.ONE) -> void:
 	if _interaction_blocked or projection.is_empty() or projection.custody: return
 	var point: Vector2 = (event.position - origin) / zoom
-	if _touch_id >= 0 and not event.is_canceled():
-		_update_long_press(now_usec)
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if event.double_tap or _held_index >= 0 or _mouse_dragging or _confirm_held: return
@@ -489,15 +488,16 @@ func handle_touch(event: InputEvent, now_usec: int, origin := Vector2.ZERO, zoom
 				else: _touch_suppressed = true
 				return
 			_touch_id = event.index
+			_touch_origin = point
 			_touch_index = _index_at(point)
 			_touch_revision = projection.revision
 			_long_press_at_usec = now_usec + LONG_PRESS_USEC
-			_touch_displacement = Vector2.ZERO
 			_touch_long_pressed = false
 			if _touch_index >= 0 and projection.cells[_touch_index].inspectable:
 				_set_focused(_touch_index)
 				grab_focus()
-			_refresh_contacts()
+			if _touch_index >= 0: _refresh_cell_contact(_touch_index)
+			_refresh_view_input_state()
 		else:
 			if not _touch_points.has(event.index): return
 			_touch_points.erase(event.index)
@@ -507,7 +507,11 @@ func handle_touch(event: InputEvent, now_usec: int, origin := Vector2.ZERO, zoom
 				_refresh_view_input_state()
 				return
 			if event.index != _touch_id: return
-			var admitted: bool = not event.canceled and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0 and _touch_revision == projection.revision and _index_at(point) == _touch_index
+			if event.canceled or _panning or point.distance_to(_touch_origin) > TOUCH_SLOP:
+				_cancel_touch()
+				return
+			_update_long_press(now_usec)
+			var admitted: bool = not _touch_long_pressed and _touch_revision == projection.revision and _index_at(point) == _touch_index
 			var action: StringName = _mode_action(_touch_index) if admitted else &""
 			var index: int = _touch_index
 			var revision: int = _touch_revision
@@ -521,11 +525,13 @@ func handle_touch(event: InputEvent, now_usec: int, origin := Vector2.ZERO, zoom
 			return
 		if _touch_suppressed or event.index != _touch_id: return
 		var delta: Vector2 = event.relative / zoom
-		_touch_displacement += delta
-		if _panning or _touch_displacement.length() > 8.0:
+		if not _panning and point.distance_to(_touch_origin) <= TOUCH_SLOP:
+			_update_long_press(now_usec)
+			return
+		if not _panning:
 			_set_panning(true)
-			pan_requested.emit(delta)
-		_refresh_contacts()
+			if _touch_index >= 0: _refresh_cell_contact(_touch_index)
+		pan_requested.emit(delta)
 
 func _emit_pinch() -> void:
 	var points: Array = _touch_points.values()
@@ -619,31 +625,30 @@ func _index_at(point: Vector2) -> int:
 	if column >= projection.width or row >= projection.height: return -1
 	return row*projection.width+column
 
-func _clear_hold(refresh_all: bool = false) -> void:
+func _clear_hold() -> void:
 	var previous := _held_index
 	_held_index = -1
 	_held_revision = -1
 	_held_action = &""
 	_held_button = 0
-	if refresh_all:
-		_refresh_contacts()
-		return
 	if previous >= 0: _refresh_cell_contact(previous)
 	_refresh_accessibility()
 	_refresh_view_input_state()
 
 func _cancel_contacts() -> void:
+	if _hovered_index >= 0: cell_nodes[_hovered_index].set_hovered(false)
 	_hovered_index = -1
-	_clear_hold(true)
+	_clear_hold()
 
 func _cancel_touch() -> void:
+	var previous := _touch_index
 	_touch_id = -1
 	_touch_index = -1
 	_touch_revision = -1
-	_touch_displacement = Vector2.ZERO
 	_touch_long_pressed = false
 	_set_panning(false)
-	_refresh_contacts()
+	if previous >= 0 and previous < cell_nodes.size(): _refresh_cell_contact(previous)
+	_refresh_view_input_state()
 
 func cancel_pointer_gesture() -> void:
 	_finish_pinch()
@@ -658,6 +663,7 @@ func _cancel_for_projection() -> void:
 	if not _longpress_callback_active:
 		cancel_pointer_gesture()
 		return
+	_touch_index = -1
 	_cancel_contacts()
 	_mouse_dragging = false
 	_mouse_drag_displacement = Vector2.ZERO
@@ -681,12 +687,13 @@ func _set_focused(index: int) -> void:
 func _on_focus_entered() -> void:
 	_disarm_trigger_zoom()
 	_retain_action_contacts()
-	_refresh_contacts()
+	if focused_index >= 0: _refresh_cell_contact(focused_index)
+	_refresh_view_input_state()
 	if focused_index >= 0: focused_cell_changed.emit(focused_index)
 
 func _refresh_cell_contact(index: int) -> void:
 	var touch_pressed: bool = (index == _touch_index and _touch_revision == projection.get("revision", -1)
-		and not _panning and not _touch_long_pressed and _touch_displacement.length() <= 8.0
+		and not _panning and not _touch_long_pressed
 		and _mode_action(index) != &"")
 	cell_nodes[index].set_contact(index == focused_index and has_focus(),
 		index == _hovered_index, index == _held_index or touch_pressed)

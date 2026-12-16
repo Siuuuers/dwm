@@ -36,6 +36,21 @@ func _key(code: int) -> void:
 		_surface.push_input(event, true)
 		await _settle()
 
+func test_canceled_mouse_release_cannot_choose_a_gallery_version() -> void:
+	_register.set_versions(_entries(), "fixture-first", "en", "Other witnessed versions")
+	await _settle()
+	var row: Control = _register.get_rows()[1]
+	watch_signals(row)
+	for cancel: bool in [true, false]:
+		for down: bool in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.position = row.get_global_rect().get_center()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = down
+			event.canceled = cancel and not down
+			_surface.push_input(event, true)
+		assert_signal_emit_count(row, "pressed", 0 if cancel else 1)
+
 func test_plural_geometry_and_single_version_absence() -> void:
 	_register.set_versions(_entries(), "fixture-first", "en", "Other witnessed versions")
 	await _settle()

@@ -358,10 +358,11 @@ func verify_ui(desktop: Control, app: Control, port: FakeBackupPort, locale: Nod
 	var dock_before: Rect2 = app.action_dock.get_global_rect()
 	app.info_scroll.scroll_vertical = 80
 	await settle()
+	check(app.status_region.get_global_rect() == status_before and app.action_dock.get_global_rect() == dock_before, "Information scrolling cannot move status or actions")
 	app.mode_buttons["save"].pressed.emit()
 	await settle()
 	check(app.selected_locator == "autosave" and app.info_scroll.scroll_vertical == 80, "Mode switch preserves shared selection and lawful information offset")
-	check(app.status_region.get_global_rect() == status_before and app.action_dock.get_global_rect() == dock_before, "Information scrolling cannot move status or actions")
+	check_geometry(app)
 	app.drawer_buttons["quick"].pressed.emit()
 	await settle()
 	check(app.info_scroll.scroll_vertical == 0, "Changing drawer resets information offset")
@@ -382,6 +383,11 @@ func verify_ui(desktop: Control, app: Control, port: FakeBackupPort, locale: Nod
 			app.mode_buttons["save"].pressed.emit()
 			await settle()
 			check_geometry(app)
+			if language == "en":
+				var slot: Button = app.drawer_buttons["slot:7"]
+				var expected := "Not available" if tested_font_style == "pixel" and index == 2 else "Unavailable"
+				check(slot.state_label.text == expected, "English slot status uses whole words at the selected text size")
+				check(slot.accessibility_name == "Slot 7, Unavailable", "Slot status retains its full accessible name")
 			check_drawer_text(app, ([24, 30, 36] if tested_font_style == "pixel" else [20, 25, 30])[index])
 			if tested_font_style == "pixel" and ((language == "en" and index in [0, 2]) or (language != "en" and index == 2)):
 				await capture_layout(app, "in-run-" + language + "-" + str(index))
@@ -392,8 +398,21 @@ func verify_ui(desktop: Control, app: Control, port: FakeBackupPort, locale: Nod
 				check_key_caption(button)
 			app.mode_buttons["load"].pressed.emit()
 			await settle()
+			check_geometry(app)
+			var first: Rect2 = app.action_buttons.load.get_rect()
+			var second: Rect2 = app.action_buttons.delete.get_rect()
+			var stacked := first.position.y != second.position.y
+			var width: float = app.action_dock.size.x if stacked else (app.action_dock.size.x - 16) / 2
+			var gap := second.position.y - first.end.y if stacked else second.position.x - first.end.x
+			check(gap == 16, "Load/Delete retain the gap in reading order")
 			for button in app.action_buttons.values():
-				check(button.size.x == (app.action_dock.size.x - 16) / 2 and button.size.y >= 64, "Load/Delete retain two full-size dock targets")
+				check(button.size.x == width and button.size.y >= 64, "Load/Delete retain two full-size dock targets")
+				var label: Label = button.caption
+				var font := label.get_theme_font("font")
+				var text_width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+				if label.get_line_count() > 1:
+					check(stacked and text_width > label.size.x, "Only captions wider than a full row may wrap")
+				check(label.get_minimum_size().y <= label.size.y, "Every line fits inside the action")
 				check_key_caption(button)
 	port.records[7].reason = ""
 	port.records[7].state = "empty"

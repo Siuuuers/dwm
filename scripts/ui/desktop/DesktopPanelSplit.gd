@@ -237,7 +237,9 @@ func handle_input(event: InputEvent, canvas_point: Vector2) -> void:
 		return
 	var pointer_x := (get_global_transform_with_canvas().affine_inverse() * canvas_point).x
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
+		if event.canceled:
+			if _mouse_dragging: _retire_drag()
+		elif event.pressed:
 			_begin_drag(pointer_x)
 			_restore_pointer_focus.call_deferred()
 		else:

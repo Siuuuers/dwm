@@ -19,6 +19,7 @@ const BODY_PREFERRED_WIDTH := RIGHT_X + 304.0 + RIGHT_MARGIN
 const MAIN_HEIGHT := 544.0
 const ACTION_GAP := 16.0
 const COMPACT_COPY := {
+	"en": {"unavailable": "Not available"},
 	"ja": {"save": "保存", "load": "読込", "autosave": "自動", "quick": "Q保存", "slot": "保存 {n}"},
 	"ko": {"load": "로드", "autosave": "자동", "quick": "퀵 저장"},
 }
@@ -492,8 +493,12 @@ func _refresh_drawers() -> void:
 		var identity_key := "slot" if locator.begins_with("slot:") else str(locator)
 		var compact := _compact_text(identity_key, identity, {"n": locator.trim_prefix("slot:")})
 		var visible_identity := _fit_caption(identity, compact, drawer.identity_label)
-		drawer.present(visible_identity, _record_state(_records[locator]), _records[locator].state == "unavailable")
-		drawer.accessibility_name = identity + ", " + _record_state(_records[locator])
+		var record: Dictionary = _records[locator]
+		var state := _record_state(record)
+		var unavailable: bool = record.state == "unavailable"
+		var visible_state := _fit_caption(state, _compact_text("unavailable", state), drawer.state_label) if unavailable else state
+		drawer.present(visible_identity, visible_state, unavailable)
+		drawer.accessibility_name = identity + ", " + state
 		drawer.tooltip_text = identity if visible_identity != identity else ""
 
 func _build_actions() -> void:
@@ -856,6 +861,7 @@ func _compact_text(key: String, fallback: String, replacements: Dictionary = {})
 	return str(COMPACT_COPY.get(_locale, {}).get(key, fallback)).format(replacements)
 
 func _fit_caption(full: String, compact: String, label: Label) -> String:
+	if full == compact: return full
 	var font := label.get_theme_font("font")
 	var width := font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 	return full if width <= label.size.x else compact
@@ -938,12 +944,22 @@ func _layout_action_buttons() -> void:
 	if not is_instance_valid(action_dock):
 		return
 	var key_width := action_dock.size.x if count == 1 else (action_dock.size.x - ACTION_GAP) / 2.0
+	var stacked := false
+	if count == 2:
+		for key: KEY in action_buttons.values():
+			var label: Label = key.caption
+			var font := label.get_theme_font("font")
+			var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+			if width + label.position.x + 8.0 > key_width:
+				stacked = true
+				key_width = action_dock.size.x
+				break
 	var row_height := 64.0
 	for key in action_buttons.values():
 		key.size.x = key_width
 		key._sync_caption()
 		row_height = maxf(row_height, ceilf((key.caption.get_minimum_size().y + 8.0) / 2.0) * 2.0)
-	var dock_height := maxf(112.0, row_height)
+	var dock_height := row_height * 2.0 + ACTION_GAP if stacked else maxf(112.0, row_height)
 	var status_height := maxf(96.0, ceilf((status_label.get_minimum_size().y + 8.0) / 2.0) * 2.0)
 	var top := 16.0 if _title_login else 96.0
 	var info_height := MAIN_HEIGHT - dock_height - status_height
@@ -960,7 +976,10 @@ func _layout_action_buttons() -> void:
 	_info_overlay.queue_redraw()
 	var row_top := maxf(0.0, floorf((action_dock.size.y - row_height) / 2.0))
 	var index := 0
-	for key: Button in action_buttons.values():
-		key.position = Vector2(index * (key_width + ACTION_GAP), row_top)
+	for key: KEY in action_buttons.values():
+		if stacked:
+			key.position = Vector2(0, index * (row_height + ACTION_GAP))
+		else:
+			key.position = Vector2(index * (key_width + ACTION_GAP), row_top)
 		key.size = Vector2(key_width, row_height)
 		index += 1

@@ -353,6 +353,51 @@ func test_release_resolves_same_cell_command_with_or_without_a_frame_at_the_hold
 			grid.handle_touch(touch, 1_000_000 + duration)
 			assert_eq(commands, [[&"reveal" if duration < 500_000 else &"flag", 0, 7]])
 
+func test_hold_allows_eight_logical_pixels_on_a_zoomed_board() -> void:
+	var grid := _grid()
+	assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+	watch_signals(grid)
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(24, 24)
+	touch.pressed = true
+	grid.handle_touch(touch, 0, Vector2(4, 4), Vector2(2, 2))
+	touch.position.x += 16
+	touch.pressed = false
+	grid.handle_touch(touch, 500_000, Vector2(4, 4), Vector2(2, 2))
+	assert_signal_emitted_with_parameters(grid, "cell_action_requested", [&"flag", 0, 7])
+	assert_signal_emit_count(grid, "cell_action_requested", 1)
+
+func test_hold_deadline_respects_incoming_drag_pinch_and_release_position() -> void:
+	for gesture: String in ["drag", "pinch", "release", "short_release"]:
+		var grid := _grid()
+		assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+		watch_signals(grid)
+		var touch := InputEventScreenTouch.new()
+		touch.position = Vector2(10, 10)
+		touch.pressed = true
+		grid.handle_touch(touch, 1_000_000)
+		match gesture:
+			"drag":
+				var drag := InputEventScreenDrag.new()
+				drag.relative = Vector2(9, 0)
+				drag.position = touch.position + drag.relative
+				grid.handle_touch(drag, 1_500_000)
+				assert_signal_emitted(grid, "pan_requested")
+			"pinch":
+				var other: InputEventScreenTouch = touch.duplicate()
+				other.index = 1
+				other.position = Vector2(60, 10)
+				grid.handle_touch(other, 1_500_000)
+				other.pressed = false
+				grid.handle_touch(other, 1_510_000)
+			_:
+				touch.position.x += 9
+		touch.pressed = false
+		grid.handle_touch(touch, 1_490_000 if gesture == "short_release" else 1_520_000)
+		assert_signal_emit_count(grid, "cell_action_requested", 0, gesture)
+		assert_false(grid.has_held_touch())
+		assert_false(grid.cell_nodes[0].pressed)
+
 func test_touch_press_chrome_requires_current_mode_primary_action() -> void:
 	var grid: Control = _grid()
 	assert_true(grid.present(_projection([_cell(0,{"mark":"flag","actions":["unflag"]}),_cell(1)])))
@@ -796,3 +841,67 @@ func test_frozen_projection_presents_the_validated_cells_and_visible_labels() ->
 	assert_true(grid.present(submitted))
 	assert_same(grid.cell_nodes[1].public_cell, submitted.cells[1])
 	assert_eq(grid.cell_nodes[1].accessibility_name, "Flag")
+
+class ContactGrid extends GRID:
+	var refreshed: Array[int] = []
+	func _refresh_cell_contact(index: int) -> void:
+		refreshed.append(index)
+		super._refresh_cell_contact(index)
+
+func test_touch_refreshes_only_affected_cells_and_releases_focus_cleanly() -> void:
+	var grid := ContactGrid.new()
+	add_child_autofree(grid)
+	assert_true(grid.configure())
+	assert_true(grid.present(_projection([_cell(0), _cell(1), _cell(2), _cell(3)])))
+	assert_true(grid.focus_cell(0))
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(60, 10)
+	grid._gui_input(motion)
+	assert_true(grid.cell_nodes[1].hovered)
+	var touch := InputEventScreenTouch.new()
+	touch.position = motion.position
+	grid.refreshed.clear()
+	touch.pressed = true
+	grid.handle_touch(touch, 0)
+	assert_false(grid.cell_nodes[0].focused)
+	assert_true(grid.cell_nodes[1].focused)
+	assert_true(grid.cell_nodes[1].pressed)
+	assert_false(grid.cell_nodes[1].hovered)
+	assert_true(grid.accessibility_name.begins_with("Row 1, column 2"))
+	grid._update_long_press(500_000)
+	assert_false(grid.cell_nodes[1].pressed)
+	assert_true(grid.cell_nodes[1].hovered)
+	touch.pressed = false
+	grid.handle_touch(touch, 510_000)
+	grid.release_focus()
+	assert_false(grid.cell_nodes[1].focused)
+	assert_false(grid.cell_nodes[1].hovered)
+	assert_false(grid.has_held_action())
+	assert_false(grid.refreshed.has(2))
+	assert_false(grid.refreshed.has(3))
+
+func test_long_press_can_replace_board_before_drag_and_release() -> void:
+	var grid := _grid()
+	assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+	watch_signals(grid)
+	grid.cell_action_requested.connect(func(_action, _index, _revision):
+		var smaller := _projection([_cell(0)], 1)
+		smaller.revision = 8
+		assert_true(grid.present(smaller)))
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(60, 10)
+	touch.pressed = true
+	grid.handle_touch(touch, 0)
+	grid._update_long_press(500_000)
+	assert_true(grid.has_held_touch())
+	assert_eq(grid.cell_nodes.size(), 1)
+	var drag := InputEventScreenDrag.new()
+	drag.position = Vector2(40, 10)
+	drag.relative = drag.position - touch.position
+	grid.handle_touch(drag, 510_000)
+	touch.pressed = false
+	touch.position = drag.position
+	grid.handle_touch(touch, 520_000)
+	assert_false(grid.has_held_touch())
+	assert_false(grid.cell_nodes[0].pressed)
+	assert_signal_emit_count(grid, "cell_action_requested", 1)

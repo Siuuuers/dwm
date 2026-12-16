@@ -153,6 +153,12 @@ func test_held_contact_cannot_navigate_replacement_and_fresh_contact_can() -> vo
 
 func test_canceled_dragged_outside_and_multitouch_release_do_not_activate() -> void:
 	await _mount()
+	_push("mouse", true)
+	var aborted := _event("mouse", false) as InputEventMouseButton
+	aborted.canceled = true
+	_viewport.push_input(aborted, true)
+	assert_eq(_owner.advances.size(), 0, "a canceled mouse release cannot advance")
+	await _frames()
 	_push("touch", true)
 	var canceled := _event("touch", false) as InputEventScreenTouch
 	canceled.canceled = true

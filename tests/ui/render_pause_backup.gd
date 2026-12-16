@@ -119,16 +119,16 @@ func _capture(catalog_locale: String, percent: int, mode: String) -> bool:
 		if not _check(modal.get_parent() == _surface.workfield and modal.cancel_button.has_focus(), "shared workfield confirmation lacks initial Cancel focus"): return false
 		if not _check(modal.request.confirm == _app.COPY[LOCALES[catalog_locale]].delete and modal.request.cancel == _app.COPY[LOCALES[catalog_locale]].cancel, "confirmation uses incorrect localized action copy"): return false
 		var sheet: Control = modal.get_node("ConfirmationSheet")
-		if not _check(sheet.position == Vector2(120,112) and sheet.size == Vector2(560,480), "shared confirmation allocation changed"): return false
+		if not _check(sheet.position == Vector2(120,96) and sheet.size == Vector2(560,480), "shared confirmation allocation changed"): return false
 		var body: Label = modal.body_scroll.get_child(0)
 		if not _check(body.text == str(modal.request.title) + "\n\n" + str(modal.request.body), "confirmation lost full title/body copy"): return false
-		if not _labels_fit(modal, percent, false): return false
+		if not _labels_fit(modal, percent): return false
 		if not _check(body.size.y <= modal.body_scroll.size.y or modal.body_scroll.get_v_scroll_bar().max_value > modal.body_scroll.get_v_scroll_bar().page, "confirmation overflow lacks real vertical scroll"): return false
 		details = {"title":modal.request.title,"body":modal.request.body,"sheet_rect":_rect(sheet),
 			"body_rect":_rect(body),"scroll_extent":maxf(0,modal.body_scroll.get_v_scroll_bar().max_value-modal.body_scroll.get_v_scroll_bar().page)}
 	else:
 		if not _check(_app.is_ancestor_of(focused), "entered Backup lost native focus custody"): return false
-		if not _labels_fit(_app, percent, false): return false
+		if not _labels_fit(_app, percent): return false
 		if mode == "operation-recovery":
 			if not _check(_app.action_buttons.cancel.has_focus() and not _app.can_return_home(), "operation recovery lacks initial Cancel custody"): return false
 			if not _check(_app.status_label.text == _app.COPY[LOCALES[catalog_locale]].failed, "recovery status is not full production localized failure copy"): return false
@@ -158,18 +158,14 @@ func _capture(catalog_locale: String, percent: int, mode: String) -> bool:
 	_records.append({"file":name,"locale":LOCALES[catalog_locale],"text_percent":percent,
 		"palette":"AfterHours","high_contrast":false,"colour_preset":"standard","large_targets":false,
 		"mode":mode,"native_size":[640,360],"logical_size":[1280,720],"host_rect":_rect(_app),
-		"main_font_size":int(24*percent/100.0),"drawer_font_size":int(20*percent/100.0),"action_dock_font_size":int(20*percent/100.0),
+		"main_font_size":int(24*percent/100.0),"drawer_font_size":int(24*percent/100.0),"action_dock_font_size":int(24*percent/100.0),
 		"focus":str(focused.name),"details":details,"prepared":_port.prepared.size(),"committed":_port.committed.size(),"cancelled":_port.cancelled.size()})
 	return true
 
-func _labels_fit(node: Node, percent: int, drawer: bool) -> bool:
-	drawer = drawer or node.get_script() == _app.DRAWER
+func _labels_fit(node: Node, percent: int) -> bool:
 	if node is Label and node.is_visible_in_tree() and not node.text.is_empty():
 		var label := node as Label
-		# BackupApp explicitly authors both drawer labels and the compact two-action
-		# dock at 20/25/30; mode keys, information and shared confirmation use 24/30/36.
-		var compact: bool = drawer or _app.action_dock.is_ancestor_of(label)
-		var expected := int((20 if compact else 24)*percent/100.0)
+		var expected := int(24 * percent / 100.0)
 		var actual := label.get_theme_font_size("font_size")
 		if not _check(actual == expected, "text font changed: %s expected=%d actual=%d" % [label.get_path(),expected,actual]): return false
 		if not _check(label.max_lines_visible == -1 and label.visible_characters == -1, "text was line- or character-capped: " + str(label.get_path())): return false
@@ -181,7 +177,7 @@ func _labels_fit(node: Node, percent: int, drawer: bool) -> bool:
 			if character in ["\n", "\r", "\t", " "]: continue
 			if not _check(font.has_char(character.unicode_at(0)), "font lacks a visible copy glyph: " + character): return false
 	for child: Node in node.get_children():
-		if not _labels_fit(child,percent,drawer): return false
+		if not _labels_fit(child,percent): return false
 	return true
 
 func _read_pause_copy(catalog_locale: String) -> Dictionary:

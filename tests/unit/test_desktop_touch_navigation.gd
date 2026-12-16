@@ -61,11 +61,12 @@ func _touch(button: Button, pressed: bool, index: int = 4, canceled: bool = fals
 	get_viewport().push_input(event, true)
 
 
-func _click(button: Button, pressed: bool, point: Variant = null) -> void:
+func _click(button: Button, pressed: bool, point: Variant = null, canceled: bool = false) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = _point(button) if point == null else point
 	event.pressed = pressed
+	event.canceled = canceled
 	get_viewport().push_input(event, true)
 
 
@@ -188,6 +189,11 @@ func test_pointer_cancellation_and_release_outside_do_not_activate_but_mouse_rel
 	_touch(_navigation.confirm_button, false, 8, true)
 	await get_tree().process_frame
 	assert_eq(accepted[0], 0, "a canceled touch never confirms")
+
+	_click(_navigation.confirm_button, true)
+	_click(_navigation.confirm_button, false, null, true)
+	await get_tree().process_frame
+	assert_eq(accepted[0], 0, "a canceled mouse release never confirms")
 
 	_click(_navigation.confirm_button, true)
 	_click(_navigation.confirm_button, false)

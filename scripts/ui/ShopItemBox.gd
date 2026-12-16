@@ -156,7 +156,7 @@ func _pointer_input(event: InputEvent) -> void:
 		if event.pressed:
 			_held = not event.double_click
 		else:
-			var activate := _held and _hover
+			var activate := _held and _hover and not event.is_canceled()
 			_held = false
 			if activate:
 				grab_focus()

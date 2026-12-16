@@ -537,7 +537,7 @@ func _input(event: InputEvent) -> void:
 			if point.distance_to(_candidate.origin) > 8.0 or not Rect2(Vector2.ZERO, _pointer.size).has_point(point):
 				_candidate.clear()
 		return
-	if event is InputEventScreenTouch and event.canceled:
+	if event.is_canceled():
 		_candidate.clear()
 		return
 	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventAction): return
@@ -584,7 +584,7 @@ func _pointer_input(event: InputEvent) -> void:
 		if _fresh_contact != id or not _input_admitted() or not _next.has_focus(): return
 		_candidate = {"id": id, "generation": _input_generation, "origin": event.position}
 	elif _candidate.get("id") == id:
-		if (event is InputEventScreenTouch and event.canceled) or not Rect2(Vector2.ZERO, _pointer.size).has_point(event.position):
+		if event.is_canceled() or not Rect2(Vector2.ZERO, _pointer.size).has_point(event.position):
 			_candidate.clear()
 			return
 		_activate_candidate()
