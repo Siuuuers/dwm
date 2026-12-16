@@ -42,6 +42,16 @@ func _fixture(seed: Dictionary = {}) -> Dictionary:
 	var storage := CountingStorage.new(ops)
 	return {"ops": ops, "storage": storage, "manager": _manager(storage)}
 
+func test_revision_one_witness_matches_canonical_json_for_each_identifier() -> void:
+	for field: String in ["beat_id", "line_id", "owning_entry_id"]:
+		for suffix: String in ["-A_12", " %s/100%", 'a"b', "a\\b", "a\nb", "句", "😀"]:
+			var beat := _beat()
+			beat[field] += suffix
+			beat.presentation_signature = {"variant_id": beat.beat_id, "content_revision": "1"}
+			assert_eq(_key(beat), WRITER.sha256(beat), field + suffix)
+			beat.presentation_signature.variant_id = "different"
+			assert_eq(_key(beat), WRITER.sha256(beat), "Retain alternate variant identity")
+
 func test_exact_descriptor_and_canonical_order_define_membership_without_occurrence_ids() -> void:
 	var f := _fixture()
 	var beat := _beat()
