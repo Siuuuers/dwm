@@ -5,12 +5,14 @@ const GALLERY_IDS := ["picture1", "picture2", "picture3", "picture4", "picture5"
 const PLACEMENTS_PATH := "res://data/manifests/art_placements.json"
 const IMAGE_EXTENSIONS := ["png", "svg", "webp", "jpg", "jpeg"]
 static var _placements: Dictionary = {}
+static var _scenes: Dictionary = {}
 static var _placements_loaded := false
 static var _dimensions_by_path: Dictionary = {}
 static var _gallery_textures: Dictionary = {}
 
 static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	_placements = {}
+	_scenes = {}
 	_placements_loaded = true
 	_dimensions_by_path.clear()
 	_gallery_textures.clear()
@@ -22,6 +24,7 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	if not parsed.get("assets") is Dictionary or not parsed.get("scenes") is Dictionary:
 		return false
 	_placements = parsed
+	_scenes = parsed.scenes
 	var overlays: Variant = _placements.get("overlay_labels", {})
 	if overlays is Dictionary:
 		for preset: Variant in overlays.values():
@@ -39,8 +42,9 @@ static func _catalog() -> Dictionary:
 	return _placements
 
 static func _asset(asset_id: String) -> Dictionary:
-	var value: Variant = _catalog().get("assets", {}).get(asset_id, {})
-	return value if value is Dictionary else {}
+	var assets: Dictionary = _catalog().get("assets", _EMPTY)
+	var value: Variant = assets.get(asset_id)
+	return value if value is Dictionary else _EMPTY
 
 static func _key(category: String, asset_id: String) -> String:
 	return asset_id if category.is_empty() else category + "." + asset_id
@@ -66,17 +70,18 @@ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZER
 	if not retained and asset_id in GALLERY_IDS: _gallery_textures[asset_id] = texture
 	return texture
 
-static func _scene(entry_id: String) -> Variant:
-	return _catalog().get("scenes", _EMPTY).get(entry_id, _EMPTY)
+static func _scene_table() -> Dictionary:
+	if not _placements_loaded: reload_placements()
+	return _scenes
 
 static func _split(value: Variant) -> bool:
 	return value is Dictionary and value.get("split_panels", false) == true
 
 static func uses_split_panels(entry_id: String) -> bool:
-	return _split(_scene(entry_id))
+	return _split(_scene_table().get(entry_id, _EMPTY))
 
 static func get_scene_art(entry_id: String) -> Dictionary:
-	return _art(_scene(entry_id))
+	return _art(_scene_table().get(entry_id, _EMPTY))
 
 static func _art(value: Variant) -> Dictionary:
 	if not value is Dictionary:
@@ -94,9 +99,10 @@ static func _art(value: Variant) -> Dictionary:
 static func validate_presentation_commands(commands: Array) -> Dictionary:
 	for command: Dictionary in commands:
 		if command.kind == "scene":
-			if not _catalog().get("scenes", {}).has(command.id):
+			var scenes := _scene_table()
+			if not scenes.has(command.id):
 				return _presentation_reference_error("scene preset", command.id)
-			var scene := get_scene_art(command.id)
+			var scene := _art(scenes[command.id])
 			for asset_id: String in [scene.background, scene.cg] + scene.portraits:
 				if not asset_id.is_empty() and _asset(asset_id).is_empty():
 					return _presentation_reference_error("scene asset", asset_id)
@@ -118,7 +124,7 @@ static func make_scene_presentation(entry_id: String) -> Dictionary:
 	return _presentation(entry_id, "", "", [])
 
 static func _presentation(entry_id: String, checkpoint_id: String, audio_plan_id: String, overlays: Array) -> Dictionary:
-	var scene: Variant = _scene(entry_id)
+	var scene: Variant = _scene_table().get(entry_id, _EMPTY)
 	var state := _art(scene)
 	state["checkpoint_id"] = checkpoint_id
 	state["scene_entry_id"] = entry_id
@@ -152,7 +158,7 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary, e
 	for command: Dictionary in commands:
 		match command.kind:
 			"scene":
-				var scene: Variant = _scene(command.id)
+				var scene: Variant = _scene_table().get(command.id, _EMPTY)
 				changes.merge(_art(scene), true)
 				changes.scene_entry_id = command.id
 				changes.split_panels = _split(scene)
@@ -261,7 +267,7 @@ static func get_expected_size(path: String) -> Vector2i:
 
 static func get_daily_main_scene_paths(day: int) -> Dictionary:
 	var result: Dictionary = {}
-	var scenes: Dictionary = _catalog().get("scenes", {})
+	var scenes := _scene_table()
 	for entry_id: String in scenes:
 		var record: Variant = scenes[entry_id]
 		if record is Dictionary and record.get("day") == day:
