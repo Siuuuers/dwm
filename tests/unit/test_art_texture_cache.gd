@@ -44,3 +44,23 @@ func test_cached_non_gallery_texture_checks_size_without_extending_lifetime() ->
 	var reference: WeakRef = weakref(loaded)
 	loaded = null
 	assert_null(reference.get_ref())
+
+func test_missing_path_accepts_late_texture_and_resets_with_placements() -> void:
+	const PATH := "res://tests/fixtures/art/optional-late.png"
+	ART.set_overlay_info("", "preview", PATH, Vector2i.ONE, "fixture")
+	assert_null(ART.get_texture("preview"))
+	assert_true(ART._missing_paths.has(PATH))
+	assert_null(ART.get_texture("preview"))
+	var replacement := ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8))
+	replacement.take_over_path(PATH)
+	assert_null(ART.get_texture("preview", Vector2i(2, 2)))
+	assert_same(ART.get_texture("preview", Vector2i.ONE), replacement)
+	replacement = null
+	assert_null(ART.get_texture("preview"))
+	ART.set_overlay_info("", "preview", "res://icon.svg", Vector2i(128, 128), "fixture")
+	assert_false(ART._missing_paths.has(PATH))
+	assert_not_null(ART.get_texture("preview"))
+	ART.set_overlay_info("", "preview", PATH, Vector2i.ONE, "fixture")
+	assert_null(ART.get_texture("preview"))
+	assert_false(ART.reload_placements("res://missing-placements.json"))
+	assert_true(ART._missing_paths.is_empty())

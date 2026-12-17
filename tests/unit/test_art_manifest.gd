@@ -60,14 +60,19 @@ func test_named_presentation_view_orders_and_positions_overlays_and_clears_them_
 	assert_eq(view._overlays.get_child(1).size, Vector2(640, 656))
 	assert_eq(view._overlays.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	assert_eq(view._overlays.get_child(0).mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	var removed := view._overlays.get_children()
 	var cleared: Dictionary = _script.call(&"resolve_presentation", "template.empty", [])
 	assert_true(cleared.ok)
 	view.configure_presentation(cleared.value, 100, false, true, true)
 	assert_eq(view._overlays.get_child_count(), 0)
 	view.configure_presentation(resolved.value, 150)
 	assert_eq(view._overlays.get_child(0).size, Vector2(640, 328))
+	removed.append_array(view._overlays.get_children())
 	view.configure_entry("template.scene")
 	assert_eq(view._overlays.get_child_count(), 0, "legacy entry rendering cannot retain stale overlays")
+	await get_tree().process_frame
+	for node in removed:
+		assert_false(is_instance_valid(node))
 
 func test_missing_presentation_references_use_the_persistent_content_error_boundary() -> void:
 	assert_true(_script.call(&"reload_placements", PRESENTATION_FIXTURE))
@@ -91,3 +96,24 @@ func test_malformed_named_reference_containers_report_content_error() -> void:
 		var result: Dictionary = _script.call(&"resolve_presentation", "template.checkpoint", ["template.left"])
 		assert_false(result.ok)
 		assert_eq(result.code, &"reading_content_error")
+
+
+func test_overlay_geometry_rejects_invalid_numbers_at_each_boundary() -> void:
+	assert_true(_script.reload_placements(PRESENTATION_FIXTURE))
+	var preset: Dictionary = _script._catalog().overlay_labels["template.left"]
+	var state: Dictionary = _script.make_scene_presentation("template.scene")
+	var overlay := {"slot": "left", "label": "template.left", "asset_id": preset.asset_id, "rect": []}
+	state.overlays = [overlay]
+	var valid := [-1.5, 0, 1, 2.5]
+	for rect: Array in [valid, [INF, 0, 1, 1], [0, NAN, 1, 1], [0, 0, false, 1], [0, 0, 1, 0], [1, 2, -1, 1]]:
+		preset.rect = rect
+		overlay.rect = rect
+		var command: Dictionary = _script.validate_presentation_commands([{"kind": "show", "id": "template.left"}])
+		var named: Dictionary = _script.resolve_presentation("template.checkpoint", ["template.left"])
+		var saved: Dictionary = _script.resolve_saved_presentation_view(state)
+		if rect == valid:
+			assert_true(command.ok and named.ok and saved.ok)
+		else:
+			assert_eq(command.details.reference_kind, "overlay rectangle")
+			assert_eq(named.code, &"presentation_overlay_invalid")
+			assert_eq(saved.reference, "rectangle")

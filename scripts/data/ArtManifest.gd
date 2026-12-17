@@ -9,12 +9,14 @@ static var _scenes: Dictionary = {}
 static var _placements_loaded := false
 static var _dimensions_by_path: Dictionary = {}
 static var _gallery_textures: Dictionary = {}
+static var _missing_paths: Dictionary = {}
 
 static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	_placements = {}
 	_scenes = {}
 	_placements_loaded = true
 	_dimensions_by_path.clear()
+	_missing_paths.clear()
 	_gallery_textures.clear()
 	if not FileAccess.file_exists(path):
 		return false
@@ -63,9 +65,13 @@ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZER
 		if not path.begins_with("res://") or not IMAGE_EXTENSIONS.has(path.get_extension().to_lower()):
 			return null
 		texture = ResourceLoader.get_cached_ref(path) as Texture2D
-		if texture == null and ResourceLoader.exists(path, "Texture2D"):
+		if texture == null:
+			if _missing_paths.has(path): return null
+			if not ResourceLoader.exists(path, "Texture2D"):
+				_missing_paths[path] = true
+				return null
 			texture = load(path) as Texture2D
-		if texture == null: return null
+			if texture == null: return null
 	if expected_size != Vector2i.ZERO and texture.get_size() != Vector2(expected_size):
 		return null
 	if not retained and asset_id in GALLERY_IDS: _gallery_textures[asset_id] = texture
@@ -97,6 +103,12 @@ static func _art(value: Variant) -> Dictionary:
 	return {"background": str(value.get("background", "")), "portraits": portraits,
 		"cg": str(value.get("cg", ""))}
 
+static func _valid_rect_values(rect: Array) -> bool:
+	for component: Variant in rect:
+		if component is int: continue
+		if not component is float or not is_finite(component): return false
+	return rect[2] > 0 and rect[3] > 0
+
 static func validate_presentation_commands(commands: Array) -> Dictionary:
 	for command: Dictionary in commands:
 		if command.kind == "scene":
@@ -114,10 +126,7 @@ static func validate_presentation_commands(commands: Array) -> Dictionary:
 			if preset.is_empty() or _asset(str(preset.get("asset_id", ""))).is_empty() \
 					or not preset.get("rect") is Array or preset.rect.size() != 4:
 				return _presentation_reference_error("overlay", command.id)
-			for component: Variant in preset.rect:
-				if typeof(component) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(component)):
-					return _presentation_reference_error("overlay rectangle", command.id)
-			if preset.rect[2] <= 0 or preset.rect[3] <= 0:
+			if not _valid_rect_values(preset.rect):
 				return _presentation_reference_error("overlay rectangle", command.id)
 	return {"ok": true}
 
@@ -203,10 +212,7 @@ static func resolve_saved_presentation_view(state: Dictionary) -> Dictionary:
 				or not overlay.get("label") is String or not overlay.get("asset_id") is String \
 				or not overlay.get("rect") is Array or overlay.rect.size() != 4 or slots.has(overlay.slot):
 			return _presentation_reference_error("saved overlay", "shape")
-		for component: Variant in overlay.rect:
-			if typeof(component) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(component)):
-				return _presentation_reference_error("saved overlay", "rectangle")
-		if overlay.rect[2] <= 0 or overlay.rect[3] <= 0:
+		if not _valid_rect_values(overlay.rect):
 			return _presentation_reference_error("saved overlay", "rectangle")
 		slots[overlay.slot] = true
 	for portrait: Variant in state.portraits:
@@ -235,10 +241,7 @@ static func resolve_presentation(checkpoint_id: String, overlay_labels: Array) -
 		if not overlay is Dictionary or not overlay.get("asset_id") is String \
 				or not overlay.get("rect") is Array or overlay.rect.size() != 4:
 			return _presentation_reference_error("overlay", label)
-		for component: Variant in overlay.rect:
-			if typeof(component) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(component)):
-				return {"ok": false, "code": &"presentation_overlay_invalid", "reference": label}
-		if overlay.rect[2] <= 0 or overlay.rect[3] <= 0:
+		if not _valid_rect_values(overlay.rect):
 			return {"ok": false, "code": &"presentation_overlay_invalid", "reference": label}
 		seen[label] = true
 		overlays.append({"label": label, "asset_id": overlay.asset_id, "rect": overlay.rect})
@@ -288,5 +291,6 @@ static func set_overlay_info(category: String, asset_id: String, path: String,
 	var key := _key(category, asset_id)
 	_gallery_textures.erase(key)
 	_dimensions_by_path.clear()
+	_missing_paths.clear()
 	assets[key] = {"path": path,
 		"size": [expected_size.x, expected_size.y], "status": status}
