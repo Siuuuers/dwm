@@ -208,34 +208,13 @@ func project(can_skip: bool, skip_active: bool, auto_enabled: bool, can_auto: bo
 			and can_auto == _can_auto and can_load == _can_load \
 			and can_history == _can_history and can_save == _can_save and can_next == _can_next and can_settings == _can_settings:
 		return true
-	if not can_skip and _skip_button.has_focus():
-		_skip_button.release_focus()
-	else:
-		_skip_button.retire_input()
-	if not can_auto and _auto_button.has_focus():
-		_auto_button.release_focus()
-	else:
-		_auto_button.retire_input()
-	if not can_load and _load_button.has_focus():
-		_load_button.release_focus()
-	else:
-		_load_button.retire_input()
-	if not can_history and _history_button.has_focus():
-		_history_button.release_focus()
-	else:
-		_history_button.retire_input()
-	if not can_save and _save_button.has_focus():
-		_save_button.release_focus()
-	else:
-		_save_button.retire_input()
-	if not can_next and _next_button.has_focus():
-		_next_button.release_focus()
-	else:
-		_next_button.retire_input()
-	if not can_settings and _settings_button.has_focus():
-		_settings_button.release_focus()
-	else:
-		_settings_button.retire_input()
+	_retire_command(_skip_button, can_skip)
+	_retire_command(_auto_button, can_auto)
+	_retire_command(_load_button, can_load)
+	_retire_command(_history_button, can_history)
+	_retire_command(_save_button, can_save)
+	_retire_command(_next_button, can_next)
+	_retire_command(_settings_button, can_settings)
 	_can_settings = can_settings
 	_can_next = can_next
 	_can_history = can_history
@@ -248,6 +227,20 @@ func project(can_skip: bool, skip_active: bool, auto_enabled: bool, can_auto: bo
 	_projection_initialized = true
 	_apply_projection(false)
 	return true
+
+
+func append_focusable_commands(ring: Array[Control]) -> void:
+	for id: StringName in CONTROL_IDS:
+		var command: Control = _buttons[id]
+		if command.focus_mode != Control.FOCUS_NONE:
+			ring.append(command)
+
+
+func _retire_command(button: TRANSPORT_BUTTON, available: bool) -> void:
+	if not available and button.has_focus():
+		button.release_focus()
+	else:
+		button.retire_input()
 
 
 func retire_input() -> void:

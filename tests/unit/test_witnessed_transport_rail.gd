@@ -84,6 +84,23 @@ func test_seven_commands_share_one_nonoverlapping_footer_row() -> void:
 				assert_lte(button.get_rect().intersection(rail.get_node(other).get_rect()).size.x, 0.001)
 
 
+func test_focus_order_follows_the_footer_for_every_command_combination() -> void:
+	var rail := _new_rail()
+	add_child_autofree(rail)
+	for mask in range(1 << NAMES.size()):
+		var enabled: Array[bool] = []
+		var expected: Array[Control] = [rail]
+		for index in NAMES.size():
+			enabled.append(bool(mask & (1 << index)))
+			if enabled[index]:
+				expected.append(rail.get_node(NAMES[index]))
+		assert_true(rail.project(enabled[3], false, false, enabled[4], enabled[2],
+				enabled[0], enabled[1], enabled[5], enabled[6]))
+		var ring: Array[Control] = [rail]
+		rail.append_focusable_commands(ring)
+		assert_eq(ring, expected, "Command mask %d" % mask)
+
+
 func test_projection_keeps_placeholders_visible_disabled_and_modes_truthful() -> void:
 	var rail := _new_rail()
 	assert_true(rail.configure_presentation(CAPTION_THEME.build("en", 100, "AfterHours"), "en"))

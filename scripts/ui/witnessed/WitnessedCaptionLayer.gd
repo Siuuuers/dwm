@@ -750,10 +750,7 @@ func _sync_transport() -> void:
 		var handle: Control = _dating_split_surface.get_split_handle()
 		if is_instance_valid(handle) and handle.is_visible_in_tree() and handle.focus_mode != Control.FOCUS_NONE:
 			ring.append(handle)
-	for name: String in ["History", "Save", "Load", "Skip", "Auto", "Next", "Settings"]:
-		var command: Control = transport_rail.get_node(name)
-		if command.focus_mode != Control.FOCUS_NONE:
-			ring.append(command)
+	transport_rail.append_focusable_commands(ring)
 	if ring == _rail_focus_ring: return
 	_rail_focus_ring = ring
 	for index: int in ring.size():
