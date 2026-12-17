@@ -306,9 +306,8 @@ func _refresh_tiles() -> void:
 		return
 	var record_ids: Array = snapshot.value.ending_ids
 	if _replay_owner != null:
-		var reached: Dictionary = _replay_owner.get_reached_entry_variants()
-		if reached.get("ok", false) and not reached.value.entry_ids.is_empty():
-			record_ids = record_ids + reached.value.entry_ids
+		var dates: Array[String] = _replay_owner.get_reached_entry_ids()
+		if not dates.is_empty(): record_ids = record_ids + dates
 	_set_replay_status("gallery.empty" if record_ids.is_empty() else "")
 	for ending_id: String in record_ids:
 		var tile := RECORD.new()

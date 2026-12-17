@@ -116,6 +116,21 @@ func test_ending_versions_keep_first_witness_order_when_inspected() -> void:
 	assert_eq(profile.get_profile_snapshot(), before)
 	assert_eq(replay.get_variants("ending.alone"), variants)
 
+func test_gallery_index_keeps_distinct_dates_in_order_after_unlock() -> void:
+	_record(_date())
+	var other := _date()
+	other.fields.tone = "dark"
+	_record(other)
+	_record(_date(true, true))
+	_record(_alone())
+	assert_true(replay.get_reached_entry_ids().is_empty())
+	assert_true(ARCHIVE.ending(profile, "ending.alone", "fixture:index").ok)
+	var ids: Array[String] = replay.get_reached_entry_ids()
+	assert_eq(ids, [_date(true, true).entry_id, _date().entry_id])
+	assert_eq(ids, replay.get_reached_entry_variants().value.entry_ids)
+	ids.clear()
+	assert_eq(replay.get_reached_entry_ids().size(), 2)
+
 func test_date_versions_preserve_owner_order_and_filter_chronology_by_exact_entry() -> void:
 	var first := _date()
 	var second := first.duplicate(true)

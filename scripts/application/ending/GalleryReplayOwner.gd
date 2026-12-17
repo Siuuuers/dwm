@@ -63,20 +63,34 @@ func passage_title(passage_id: String, locale: String) -> String:
 	var template: String = {"zh-CN": "结局 %d", "zh-HK": "結局 %d", "ja": "エンディング %d", "ko": "엔딩 %d"}.get(locale.replace("_", "-"), "Ending %d")
 	return template % number
 
-func get_reached_entry_variants(entry_id: String = "") -> Dictionary:
+func _reached_presentations(entry_id: String) -> Dictionary:
 	if _profile == null: return _fail(&"gallery_replay_unavailable")
 	if not _profile.has_method("has_completed_ending") or not _profile.has_completed_ending():
-		return {"ok": true, "value": {"records": [], "entry_ids": [],
-			"chronology": {"first_witnessed": [], "legacy_unordered": []}}}
-	var reached: Dictionary = _profile.get_reached_presentations(entry_id)
+		return {"ok": true, "value": {"records": []}}
+	return _profile.get_reached_presentations(entry_id)
+
+func get_reached_entry_ids() -> Array[String]:
+	var reached := _reached_presentations("")
+	if not reached.get("ok", false): return []
+	var ids: Array[String] = []
+	var seen := {}
+	for record: Dictionary in reached.value.records:
+		var id := str(record.signature.get("entry_id", ""))
+		if seen.has(id): continue
+		seen[id] = true
+		if _is_date_record(id): ids.append(id)
+	ids.sort()
+	return ids
+
+func get_reached_entry_variants(entry_id: String = "") -> Dictionary:
+	var reached := _reached_presentations(entry_id)
 	if not reached.get("ok", false): return reached
 	var variants: Array[Dictionary] = []
 	var entry_ids: Array[String] = []
 	for record: Dictionary in reached.value.records:
 		var candidate_id := str(record.signature.get("entry_id", ""))
 		if not entry_id.is_empty() and candidate_id != entry_id: continue
-		var located := SIGNATURE.entry_record_view(candidate_id)
-		if not located.ok or not _is_date_record(located.value): continue
+		if not _is_date_record(candidate_id): continue
 		if candidate_id not in entry_ids: entry_ids.append(candidate_id)
 		var checked := SIGNATURE.signature_id(record.signature)
 		if not checked.ok or checked.value != record.signature_id:
@@ -97,7 +111,10 @@ func _variant_chronology(source: Dictionary, variants: Array[Dictionary]) -> Dic
 			if selected.has(identity): result[partition].append(identity)
 	return result
 
-func _is_date_record(entry: Dictionary) -> bool:
+func _is_date_record(entry_id: String) -> bool:
+	var located := SIGNATURE.entry_record_view(entry_id)
+	if not located.ok: return false
+	var entry: Dictionary = located.value
 	var parts := str(entry.entry_id).split(".")
 	return parts.size() == 5 and parts[0] == "dating" and entry.ending_id == null \
 		and entry.role in ["solo_pre_challenge", "solo_post_challenge", "pair_pre_challenge_scene", "pair_post_challenge_scene"]
