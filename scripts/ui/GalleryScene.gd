@@ -197,7 +197,7 @@ func _refresh_record_copy() -> void:
 	if not str(details.media_asset_id).is_empty():
 		media = ART_MANIFEST.get_texture(str(details.media_asset_id), Vector2i(258, 78))
 	var title := ""
-	if visible_record: title = _trusted_record_title(_selected_id) if unavailable else _record_title(_selected_id)
+	if visible_record: title = _trusted_record_title(_selected_id) if unavailable else _record_title(_selected_id, _versions)
 	_record_paper.set_copy(title,
 		str(details.sentence), locale, false, media)
 
@@ -401,20 +401,24 @@ func _activate_record(tile: Button) -> void:
 	if not tile.has_focus(): tile.grab_focus()
 	_select_record(tile)
 
-func _record_title(ending_id: String) -> String:
-	var title := _trusted_record_title(ending_id)
+func _record_title(ending_id: String, versions: Array = []) -> String:
+	var title := _trusted_record_title(ending_id, versions)
 	return title if not title.is_empty() else _localized("gallery.record.unavailable")
 
-func _trusted_record_title(ending_id: String) -> String:
+func _trusted_record_title(ending_id: String, versions: Array = []) -> String:
 	if _replay_owner != null:
 		var locale := str(_localization.get_locale()) if _localization != null else "en"
 		if PROFILE_SCHEMA.is_scene_passage_id(ending_id):
 			return _replay_owner.passage_title(ending_id, locale)
 		var public_title := RECORD_CATALOG.title(ending_id, locale)
 		if not public_title.is_empty(): return public_title
-		var available: Dictionary = _replay_owner.get_reached_entry_variants(ending_id)
-		if available.get("ok", false) and not available.value.records.is_empty():
-			var caption: Dictionary = RECORD_CATALOG.reached_presentation_copy(available.value.records[0].signature, locale)
+		if not ending_id.begins_with("dating."): return ""
+		if versions.is_empty():
+			var available: Dictionary = _replay_owner.get_reached_entry_variants(ending_id)
+			if not available.get("ok", false): return ""
+			versions = available.value.records
+		if not versions.is_empty():
+			var caption: Dictionary = RECORD_CATALOG.reached_presentation_copy(versions[0].signature, locale)
 			if caption.get("ok", false):
 				var post := ending_id.ends_with(".post_challenge")
 				var phase := "After" if post else "Before"
@@ -439,7 +443,7 @@ func _refresh_replay_selection() -> void:
 	if _replay_owner != null:
 		var available: Dictionary = _replay_owner.get_reached_entry_variants(_selected_id) if _selected_id.begins_with("dating.") \
 			else _replay_owner.get_variants(_selected_id)
-		unavailable = not available.get("ok", false) or _trusted_record_title(_selected_id).is_empty()
+		unavailable = not available.get("ok", false) or _trusted_record_title(_selected_id, available.value.records).is_empty()
 		if not unavailable:
 			_versions.assign(available.value.records)
 	for index: int in range(_versions.size()):
@@ -449,7 +453,6 @@ func _refresh_replay_selection() -> void:
 		if str(_versions[index].signature_id) == previous: _selected_version = index
 	if not _versions.is_empty(): _version_selector.select(_selected_version)
 	_refresh_version_register()
-	_sync_replay_controls()
 	if unavailable:
 		_retry_signature_id = ""
 		_show_unavailable_record()
@@ -482,7 +485,6 @@ func _sync_replay_controls() -> void:
 	if _version_register != null: _version_register.set_interactive(not playing)
 	for row: Button in _ending_tile_grid.get_children(): row.disabled = playing
 	_ensure_record_paper()
-	_record_paper.set_actions(_version_selector, _version_register)
 	_record_paper.set_interactive(not playing and _status_key != "gallery.record.unavailable")
 	refresh_return_navigation()
 
@@ -496,7 +498,6 @@ func _on_version_selected(index: int) -> void:
 	_version_selector.select(index)
 	_version_register.set_selected(_selected_signature_id())
 	_set_replay_status("")
-	refresh_return_navigation()
 
 func _refresh_version_register() -> void:
 	var locale := str(_localization.get_locale()) if _localization != null else "en"
@@ -541,7 +542,6 @@ func _on_replay_finished(result: Dictionary) -> void:
 	var start_failure: bool = result.get("outcome") == "failed" and result.get("failure_phase") == &"start" \
 		and str(result.get("signature_id", "")) == _selected_signature_id()
 	if start_failure: _retry_signature_id = _selected_signature_id()
-	_sync_replay_controls()
 	_set_replay_status("gallery.replay.start_failed" if start_failure else ("gallery.replay.failed" if result.get("outcome") == "failed" else ""))
 	_restore_replay_context.call_deferred(_replay_return_context)
 

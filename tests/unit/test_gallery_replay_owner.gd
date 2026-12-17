@@ -5,6 +5,12 @@ const ARCHIVE := preload("res://tests/support/ArchivedProfile.gd")
 const REPLAY := preload("res://scripts/application/ending/GalleryReplayOwner.gd")
 const SIGNATURE := preload("res://scripts/domain/narrative/PresentationSignature.gd")
 
+class QueryProfile extends "res://autoload/ProfileManager.gd":
+	var queries := 0
+	func get_reached_presentations(entry_id: String = "") -> Dictionary:
+		queries += 1
+		return super.get_reached_presentations(entry_id)
+
 class Bridge extends Node:
 	signal reached_replay_finished(result: Dictionary)
 	func configure_reached_replay(_profile: Object) -> Dictionary: return {"ok": true}
@@ -14,7 +20,7 @@ var bridge: Node
 var replay: RefCounted
 
 func before_each() -> void:
-	profile = preload("res://autoload/ProfileManager.gd").new()
+	profile = QueryProfile.new()
 	add_child_autofree(profile)
 	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new("replay-memory", preload("res://tests/support/FakeFileOps.gd").new())
 	assert_true(profile.initialize(storage).ok)
@@ -189,6 +195,10 @@ func test_public_gallery_includes_reached_date_stages_without_new_ending_discove
 	assert_not_null(selected)
 	if selected == null: return
 	selected.pressed.emit()
+	profile.queries = 0
+	gallery._refresh_replay_selection()
+	assert_eq(profile.queries, 1)
+	assert_eq(gallery._record_title_label.text, selected.text)
 	assert_eq(gallery._versions[0].signature_id, date_id)
 	assert_false(gallery.get_node("%ReplayButton").visible)
 	assert_false(replay.begin(date_id).ok)
