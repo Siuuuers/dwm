@@ -120,6 +120,24 @@ func test_mixed_json_whitespace_preserves_error_locations() -> void:
 		assert_eq(result.get("line"), sample.line)
 		assert_eq(result.get("column"), sample.column)
 
+func test_compact_members_mix_with_whitespace_and_keep_error_positions() -> void:
+	var text := '{"a":1,"b" : [true, null],\n "c":{},"d":2}'
+	var result: Dictionary = _strict.parse_object(text, true)
+	assert_eq(result.get("value"), {"a": 1, "b": [true, null], "c": {}, "d": 2})
+	var cases := [
+		['{"a":1,"a":2}', &"duplicate_key", 11],
+		['{"a":1,"b"', &"colon_required", 11],
+		['{"a":1,"b"\t!', &"colon_required", 12],
+		['{"a":1,"b":', &"unexpected_eof", 12],
+		['{"a":1,', &"object_key_required", 8],
+		['{"a":1', &"comma_or_end_required", 7],
+	]
+	for sample: Array in cases:
+		var failure: Dictionary = _strict.parse_object(sample[0])
+		assert_eq(failure.get("code"), sample[1], sample[0])
+		assert_eq(failure.get("line"), 1)
+		assert_eq(failure.get("column"), sample[2], sample[0])
+
 func test_only_json_whitespace_can_separate_values_from_delimiters() -> void:
 	for codepoint in range(1, 33):
 		var separator := String.chr(codepoint)
