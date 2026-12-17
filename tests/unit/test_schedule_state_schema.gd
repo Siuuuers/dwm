@@ -1,6 +1,6 @@
 extends "res://addons/gut/test.gd"
 
-const SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
+const SCHEMA := preload("res://tests/support/retained/ScheduleStateSchema.gd")
 
 func _sha256(text: String) -> String:
 	var context := HashingContext.new()

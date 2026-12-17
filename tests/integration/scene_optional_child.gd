@@ -33,7 +33,7 @@ func _optional_closure(outcome: String) -> Dictionary:
 		var physical: Dictionary = game.capture_dating_challenge_state().value
 		assert_eq(physical.state, "in_progress")
 		assert_false(physical.board.terminal)
-		assert_eq(proof.record_sha256, preload("res://scripts/domain/schedule/ScheduleStateSchema.gd").canonical_sha256(physical).value.sha256)
+		assert_eq(proof.record_sha256, preload("res://tests/support/retained/ScheduleStateSchema.gd").canonical_sha256(physical).value.sha256)
 	assert_true(profile.get_profile_snapshot().dating_attempts.is_empty())
 	return closure
 

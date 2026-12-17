@@ -10,7 +10,7 @@ const GAME := preload("res://autoload/GameState.gd")
 const OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const PORT := preload("res://tests/support/retained/HospitalPresentationPort.gd")
 const SCENE := preload("res://tests/support/retained/HospitalFrozenContext.gd")
-const CANON := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
+const CANON := preload("res://tests/support/retained/ScheduleStateSchema.gd")
 class Bridge extends Node:
 	signal timeline_finished(timeline_id: String, result: Dictionary)
 	var starts: Array[Dictionary] = []

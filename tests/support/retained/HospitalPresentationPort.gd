@@ -1,14 +1,14 @@
 extends RefCounted
 
 
-const _STATE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
+const _STATE_SCHEMA := preload("res://tests/support/retained/ScheduleStateSchema.gd")
 const _NARRATIVE_OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAdapter.gd")
 const _FROZEN_CONTEXT := preload("res://tests/support/retained/HospitalFrozenContext.gd")
 
 const ROUTE_ID := "hospital"
 const CONTEXT_KIND := "hospital"
 const OWNER_KIND := "narrative"
-const _PROVENANCE := preload("res://scripts/application/run/PresentationCompletionProvenance.gd")
+const _PROVENANCE := preload("res://tests/support/retained/PresentationCompletionProvenance.gd")
 const COMPLETION_CHILD_KIND := _PROVENANCE.CHILD_KIND
 const STATUS_COMPLETED := "completed"
 

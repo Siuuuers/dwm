@@ -3,7 +3,7 @@ extends RefCounted
 ## checkpoint and closure seams. This is not a Save8 or native story integration.
 const OWNER := preload("res://scripts/application/run/DatingPhysicalOwner.gd")
 const PROFILE := preload("res://autoload/ProfileManager.gd")
-const CANONICAL := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
+const CANONICAL := preload("res://tests/support/retained/ScheduleStateSchema.gd")
 
 class State extends RefCounted:
 	var inventory := {}
@@ -130,7 +130,7 @@ func recreate_owner() -> Dictionary:
 	if not configured.ok: return configured
 	configured = owner.configure_scene_challenges(authority.bundle, authority)
 	if not configured.ok: return configured
-	token = owner._token(command.completion_transaction_id, command.command_sha256)
+	token = "dating_challenge." + CANONICAL.canonical_sha256(command.completion_transaction_id + "|" + command.command_sha256).value.sha256
 	return {"ok": true}
 
 func begin() -> Dictionary: return owner.begin_physical(command)
