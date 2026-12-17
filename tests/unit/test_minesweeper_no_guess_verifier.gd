@@ -297,3 +297,14 @@ func test_batch_resolves_overlapping_neighbors_from_interior_starts() -> void:
 		var proof := VERIFIER.verify(layout, 5, 20)
 		var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
 		assert_eq(VERIFIER.check_candidate(layout, 5, 20), expected, str(mines))
+
+
+func test_marked_mines_do_not_count_as_revealed_cells_beyond_a_solid_row() -> void:
+	var layout := _layout_from_case(_case("global_remaining_isolated_room"))
+	var cells: int = layout.width * layout.height
+	assert_eq(VERIFIER.check_candidate(layout, 0, cells), {"ok": true, "code": &"ok"})
+	layout.mine_indices.append(19)
+	layout.mine_count += 1
+	for budget in [cells - 1, cells]:
+		assert_eq(VERIFIER.check_candidate(layout, 0, budget).code, &"guess_required")
+		assert_eq(VERIFIER.verify(layout, 0, budget).code, &"guess_required")
