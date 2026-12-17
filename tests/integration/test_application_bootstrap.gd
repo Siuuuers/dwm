@@ -262,6 +262,35 @@ func test_idle_loader_wakes_for_new_resources() -> void:
 	assert_false(loader.is_processing())
 
 
+func test_failed_background_request_releases_path_for_another_loader() -> void:
+	for closing in [false, true]:
+		var loader: BackgroundLoader = add_child_autofree(BackgroundLoader.new())
+		var path := "user://missing_background_%d.tres" % loader.get_instance_id()
+		loader.queue_resources([path])
+		loader._process(0.0)
+		assert_eq(loader._active, path)
+		if closing:
+			await loader.shutdown()
+		else:
+			var deadline := Time.get_ticks_msec() + 5000
+			while loader._active != "" and Time.get_ticks_msec() < deadline:
+				await get_tree().process_frame
+			assert_true(loader.resources_failed([path]))
+		assert_eq(loader._active, "")
+		assert_false(loader.resources_ready([path]))
+		assert_eq(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
+		assert_engine_error("Cannot open file")
+		assert_engine_error("Failed loading resource")
+		assert_eq(ResourceSaver.save(Resource.new(), path), OK)
+		var retry: BackgroundLoader = add_child_autofree(BackgroundLoader.new())
+		retry.queue_resources([path])
+		retry._process(0.0)
+		await retry.shutdown()
+		assert_true(retry.resources_ready([path]))
+		assert_not_null(retry.loaded_resource(path))
+		assert_eq(DirAccess.remove_absolute(path), OK)
+
+
 func test_startup_loader_owns_autoload_installation() -> void:
 	var text := FileAccess.get_file_as_string("res://project.godot")
 	var section := text.get_slice("[autoload]", 1).get_slice("[", 0)
