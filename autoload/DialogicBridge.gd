@@ -1898,14 +1898,15 @@ func capture_self_talk_presentation() -> Dictionary:
 		return {"ok": true, "value": {"rows": [], "live_start": 0, "current_thought": "", "current_thought_id": ""}}
 	var captured: Dictionary = _runtime_adapter.capture_reading_frontier()
 	if not captured.ok: return captured
-	var key: Array = [_reading_session.get_instance_id(), captured.value, _current_locale(), _secondary_reading_locale()]
+	var locale := _current_locale()
+	var secondary := _secondary_reading_locale()
+	var key: Array = [_reading_session.get_instance_id(), captured.value, locale, secondary]
 	if key == _self_talk_cache_key: return _self_talk_cache
 	var projected: Dictionary = _reading_session.project_self_talk(captured.value)
 	if not projected.ok: return projected
 	for row: Dictionary in projected.value.rows:
-		row.merge(_STORY_LOCALE.pair(_current_locale(), _secondary_reading_locale(), row.id, row.text), true)
-	projected.value.current_thought = _STORY_LOCALE.text(_current_locale(),
-		projected.value.current_thought_id, projected.value.current_thought)
+		row.merge(_STORY_LOCALE.pair(locale, secondary, row.id, row.text), true)
+		if row.id == projected.value.current_thought_id: projected.value.current_thought = row.text
 	_self_talk_cache_key = key
 	_self_talk_cache = projected
 	return projected

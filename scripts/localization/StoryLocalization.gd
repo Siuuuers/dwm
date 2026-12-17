@@ -38,26 +38,15 @@ static func pair(primary: String, secondary: String, line_id: String, source: St
 			return {"text": source, "content_locale": "en", "secondary_text": "", "secondary_locale": ""}
 		return {"text": translated, "content_locale": primary,
 			"secondary_text": source if secondary == "en" else "", "secondary_locale": secondary}
-	var result := {}
-	_write_pair(result, primary, secondary, line_id, source, catalog("en"))
-	return result
-
-static func _write_pair(result: Dictionary, primary: String, secondary: String, line_id: String, source: String, english: Dictionary) -> void:
-	result["text"] = source
-	result["content_locale"] = "en"
-	result["secondary_text"] = ""
-	result["secondary_locale"] = ""
-	if english.get(line_id) != source: return
-	if primary != "en":
-		var translated: Variant = catalog(primary).get(line_id)
-		if translated is String and translated != "":
-			result.text = translated
-			result.content_locale = primary
-	if secondary.is_empty() or secondary == result.content_locale: return
-	var value: Variant = source if secondary == "en" else catalog(secondary).get(line_id)
-	if secondary == "en" or (value is String and value != ""):
-		result.secondary_text = value
-		result.secondary_locale = secondary
+	var primary_text: Variant = null
+	var secondary_text: Variant = null
+	if catalog("en").get(line_id) == source:
+		if primary != "en": primary_text = catalog(primary).get(line_id)
+		if secondary != primary: secondary_text = catalog(secondary).get(line_id)
+	var has_primary: bool = primary_text is String and primary_text != ""
+	var has_secondary: bool = secondary_text is String and secondary_text != ""
+	return {"text": primary_text if has_primary else source, "content_locale": primary if has_primary else "en",
+		"secondary_text": secondary_text if has_secondary else "", "secondary_locale": secondary if has_secondary else ""}
 
 static func localize_caption_rows(result: Dictionary, locale: String, secondary: String = "") -> Dictionary:
 	if not result.get("ok", false) or result.value.captions.is_empty(): return result
