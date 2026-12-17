@@ -16,7 +16,7 @@ var name_label: Label
 var price_label: Label
 var availability_label: Label
 var _art: Texture2D
-var _art_rect := Rect2(44, 8, 56, 56)
+var _art_rect := Rect2(8, 8, 56, 56)
 var _available := false
 var _copy: Array[String] = []
 var _pointer: Control
@@ -88,32 +88,26 @@ func refresh_layout() -> void:
 	if not is_instance_valid(name_label): return
 	var host_font_size := get_theme_font_size("font_size")
 	var card_font_size := 24 if host_font_size >= 30 else (20 if host_font_size >= 25 else 16)
-	var line_height := ceilf(get_theme_font("font").get_height(card_font_size))
-	var heights: Array[float] = []
-	for index in 3:
-		var label: Label = [name_label, price_label, availability_label][index]
-		label.add_theme_font_size_override("font_size", card_font_size)
-		label.text = _copy[index] if _copy.size() == 3 else ""
-		label.size = Vector2(size.x - (80 if index == 0 else (24 if index == 2 else 16)), 0)
-		var measured := get_theme_font("font").get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
-			label.size.x, card_font_size, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
-		heights.append(maxf(line_height * (2 if index == 0 else 1), ceilf(measured.y)))
-	var name_height := heights[0]
-	var copy_top := 12.0 + maxf(56, name_height)
-	var card_height := maxf(176, ceilf((copy_top + heights[1] + 2 + heights[2] + 8) / 2.0) * 2.0)
-	_art_rect = Rect2(8, 8, 56, 56)
-	var bands: Array[Rect2] = [
-		Rect2(72, 8, size.x - 80, name_height),
-		Rect2(8, copy_top, size.x - 16, heights[1]),
-		Rect2(8, copy_top + heights[1] + 2, size.x - 24, heights[2]),
-	]
+	var font := get_theme_font("font")
+	var line_height := ceilf(font.get_height(card_font_size))
+	var bottom := 8.0
 	var labels := [name_label, price_label, availability_label]
 	for index in labels.size():
 		var label: Label = labels[index]
-		label.add_theme_font_size_override("font_size", card_font_size)
+		var left := 72.0 if index == 0 else 8.0
+		var width := size.x - left - (16.0 if index == 2 else 8.0)
+		if not label.has_theme_font_size_override("font_size") or label.get_theme_font_size("font_size") != card_font_size:
+			label.add_theme_font_size_override("font_size", card_font_size)
 		label.text = _copy[index] if _copy.size() == 3 else ""
-		label.position = bands[index].position
-		label.size = bands[index].size
+		var measured := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+			width, card_font_size, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+		var height := maxf(line_height * (2 if index == 0 else 1), ceilf(measured.y))
+		if index == 1: bottom = maxf(bottom, _art_rect.end.y) + 4
+		if index == 2: bottom += 2
+		label.position = Vector2(left, bottom)
+		label.size = Vector2(width, height)
+		bottom += height
+	var card_height := maxf(176, ceilf((bottom + 8) / 2.0) * 2.0)
 	custom_minimum_size = Vector2(144, card_height)
 	queue_redraw()
 

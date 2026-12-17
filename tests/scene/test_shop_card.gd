@@ -92,6 +92,23 @@ func test_card_grows_for_complete_copy_without_shrinking_artwork() -> void:
 				previous_bottom = label.position.y + label.size.y
 			card.hide()
 
+func test_repeated_layout_keeps_label_bounds_stable_and_applies_new_sizes() -> void:
+	var card := _card(CATALOG_PROJECTION.project(_valid_rows()).value[0])
+	await _settle()
+	var changes: Array = []
+	for label: Label in [card.name_label, card.price_label, card.availability_label]:
+		label.resized.connect(func(): changes.append("resize"))
+		label.theme_changed.connect(func(): changes.append("theme"))
+	card.refresh_layout()
+	assert_eq(changes, [])
+	card.theme.default_font_size = 30
+	await _settle()
+	for label: Label in [card.name_label, card.price_label, card.availability_label]:
+		assert_eq(label.get_theme_font_size("font_size"), 24)
+	changes.clear()
+	card.refresh_layout()
+	assert_eq(changes, [])
+
 func test_wider_card_keeps_artwork_beside_complete_name() -> void:
 	var row: Dictionary = CATALOG_PROJECTION.project(_valid_rows()).value[0]
 	row.name = "Letter with Wax Seal"
