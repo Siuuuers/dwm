@@ -32,6 +32,22 @@ $result = [ordered]@{
     templates_sha256 = $expectedTemplateHash
 }
 
+function Write-ValidationZip {
+    param([string]$Root, [string]$Destination, [string[]]$Paths, [IO.Compression.CompressionLevel]$Level)
+    $zip = [IO.Compression.ZipFile]::Open($Destination, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($relative in $Paths) {
+            $entry = $zip.CreateEntry($relative, $Level)
+            $entry.LastWriteTime = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+            $source = [IO.File]::OpenRead((Join-Path $Root $relative))
+            try {
+                $target = $entry.Open()
+                try { $source.CopyTo($target) } finally { $target.Dispose() }
+            } finally { $source.Dispose() }
+        }
+    } finally { $zip.Dispose() }
+}
+
 function Invoke-CheckedProcess {
     param([string]$Executable, [string[]]$Arguments, [string]$Name,
         [string]$UserRoot, [int]$TimeoutSeconds = 300)
@@ -252,7 +268,7 @@ try {
         $sourceDirectory = Join-Path $repositoryRoot $directory
         if (-not (Test-Path -LiteralPath $sourceDirectory -PathType Container)) { continue }
         Get-ChildItem -LiteralPath $sourceDirectory -Recurse -File |
-            Where-Object { $_.Name -match '(?i)(license|copying|notice|copyright|ofl)' } | ForEach-Object {
+            Where-Object { $_.Extension -ne '.import' -and $_.Name -match '(?i)(license|copying|notice|copyright|ofl)' } | ForEach-Object {
                 $relative = [IO.Path]::GetRelativePath($repositoryRoot, $_.FullName)
                 $destination = Join-Path $licenses $relative
                 New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($destination)) | Out-Null
@@ -588,20 +604,26 @@ func _fail_audit() -> void:
     }
     if ($validationFailures.Count -ne 0) { throw ($validationFailures -join '; ') }
 
-    $files = @(Get-ChildItem -LiteralPath $package -Recurse -File | Sort-Object FullName | ForEach-Object {
-        [ordered]@{ path = [IO.Path]::GetRelativePath($package, $_.FullName).Replace('\', '/')
-            bytes = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+    [string[]]$paths = @(Get-ChildItem -LiteralPath $package -Recurse -File -Force | ForEach-Object {
+        [IO.Path]::GetRelativePath($package, $_.FullName).Replace('\', '/')
+    })
+    [Array]::Sort($paths, [StringComparer]::Ordinal)
+    $files = @(foreach ($relative in $paths) {
+        $file = Get-Item -LiteralPath (Join-Path $package $relative) -Force
+        [ordered]@{ path = $relative; bytes = $file.Length
+            sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
     })
     $result.runtime_data_files_verified = $expected.Count
     $result.files = $files
     $result.ok = $true
     $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'validation.json') -Encoding utf8
     $zipPath = Join-Path $output 'DWM-windows-x86_64-validation.zip'
+    $zipMembers = $paths + 'validation.json'
     $sevenZip = Get-Command 7z.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($sevenZip) {
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=5 -mtm=off $zipPath '*'
+            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=5 -mtm=off $zipPath @zipMembers
             if ($LASTEXITCODE -ne 0) { throw "7-Zip compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
@@ -612,11 +634,15 @@ func _fail_audit() -> void:
         if ([Enum]::IsDefined([IO.Compression.CompressionLevel], 'SmallestSize')) {
             $level = [IO.Compression.CompressionLevel]::SmallestSize
         }
-        [IO.Compression.ZipFile]::CreateFromDirectory($package, $zipPath, $level, $false)
+        Write-ValidationZip $package $zipPath $zipMembers $level
         $encoder = ".NET $level"
     }
     $archive = [IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
+        if ($archive.Entries.Count -ne $zipMembers.Count) { throw 'Unexpected validation ZIP member count.' }
+        foreach ($path in $zipMembers) {
+            if ($null -eq $archive.GetEntry($path)) { throw "Missing validation ZIP member: $path" }
+        }
         $exeBytes = $archive.GetEntry('DWM.exe').CompressedLength
         $pckBytes = $archive.GetEntry('DWM.pck').CompressedLength
     } finally {
@@ -624,7 +650,7 @@ func _fail_audit() -> void:
     }
     $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
     "$zipHash  $([IO.Path]::GetFileName($zipPath))" | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
-    $result.archive = @{ file = [IO.Path]::GetFileName($zipPath); bytes = (Get-Item -LiteralPath $zipPath).Length; sha256 = $zipHash }
+    $result.archive = [ordered]@{ file = [IO.Path]::GetFileName($zipPath); bytes = (Get-Item -LiteralPath $zipPath).Length; sha256 = $zipHash }
     $receipt = [ordered]@{
         ok = $true; commit = $result.commit; engine = $result.engine
         runtime_data_files_verified = $expected.Count
@@ -672,7 +698,7 @@ func _fail_audit() -> void:
         if ($remaining.Count) { throw "Missing compact package files: $($remaining.Keys -join ', ')" }
         $compactHash = (Get-FileHash -LiteralPath $compactPath).Hash.ToLowerInvariant()
         "$compactHash  $compactName" | Set-Content -LiteralPath (Join-Path $compactDir.FullName 'SHA256SUMS.txt') -Encoding ascii
-        $result.compact_archive = @{ file = $compactName; bytes = (Get-Item -LiteralPath $compactPath).Length
+        $result.compact_archive = [ordered]@{ file = $compactName; bytes = (Get-Item -LiteralPath $compactPath).Length
             sha256 = $compactHash; verified_files = $files.Count + 1 }
         $receipt.compact_archive = $result.compact_archive
     }
