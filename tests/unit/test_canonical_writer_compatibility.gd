@@ -39,6 +39,16 @@ func test_control_and_unicode_keys_keep_utf8_order() -> void:
     assert_true(parsed.get("ok", false))
     assert_eq(parsed.get("value", {}).keys(), keys, "JSON member order is preserved by the strict parser")
 
+func test_profile_ids_and_canonical_keys_sort_by_utf8_bytes_in_place() -> void:
+    var ids := ["é2", "e", "é10", "e\u0301", "é", "é2", "Z", "", "\n", "中", String.chr(0x10000), "\uffff"]
+    var expected: Array[String] = []
+    for id: String in ids:
+        expected.append(id.to_utf8_buffer().hex_encode())
+    expected.sort()
+    WRITER.sort_utf8_keys(ids)
+    for index: int in ids.size():
+        assert_eq(ids[index].to_utf8_buffer().hex_encode(), expected[index])
+
 func test_sorted_key_order_preserves_first_structural_refusal() -> void:
     assert_eq(WRITER.stringify({"a": NAN, "Z": Vector2.ZERO}).get("code"), &"unsupported_type")
     assert_eq(WRITER.stringify({"\u0080": Vector2.ZERO, "\u007f": NAN}).get("code"), &"non_finite_number")
