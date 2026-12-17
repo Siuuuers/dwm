@@ -269,6 +269,18 @@ func _ready() -> void:
 	_focus_entry.call_deferred()
 	_ensure_artwork_gallery()
 
+func _retain_matching_tiles(ids: Array) -> void:
+	var index := 0
+	for tile: Button in _ending_tile_grid.get_children():
+		if index >= ids.size() or tile.get_meta(&"gallery_record_id") != ids[index] or tile.button_pressed or tile.disabled:
+			break
+		tile.cancel_pointer_press()
+		index += 1
+	while _ending_tile_grid.get_child_count() > index:
+		var removed := _ending_tile_grid.get_child(-1)
+		_ending_tile_grid.remove_child(removed)
+		removed.queue_free()
+
 func _refresh_tiles() -> void:
 	if _replay_owner != null and _replay_owner.is_playing():
 		_profile_refresh_pending = true
@@ -286,19 +298,13 @@ func _refresh_tiles() -> void:
 	_replay_button.hide()
 	_index_offset = 0
 	_selected_id = ""
-	for child: Node in _ending_tile_grid.get_children():
-		_ending_tile_grid.remove_child(child)
-		child.queue_free()
 	_index_extent = 0
 	_update_scroll()
-	if not is_instance_valid(_profile) or not _profile.has_method("get_gallery_discovery_snapshot"):
-		_clear_replay_versions()
-		_set_replay_status("gallery.archive.unavailable")
-		_focus_return()
-		_relayout_rows()
-		return
-	var snapshot: Variant = _profile.get_gallery_discovery_snapshot()
+	var snapshot: Variant
+	if is_instance_valid(_profile) and _profile.has_method("get_gallery_discovery_snapshot"):
+		snapshot = _profile.get_gallery_discovery_snapshot()
 	if not _valid_snapshot(snapshot):
+		_retain_matching_tiles([])
 		_clear_replay_versions()
 		_set_replay_status("gallery.archive.unavailable")
 		_focus_return()
@@ -308,20 +314,26 @@ func _refresh_tiles() -> void:
 	if _replay_owner != null:
 		var dates: Array[String] = _replay_owner.get_reached_entry_ids()
 		if not dates.is_empty(): record_ids = record_ids + dates
+	_retain_matching_tiles(record_ids)
 	_set_replay_status("gallery.empty" if record_ids.is_empty() else "")
-	for ending_id: String in record_ids:
-		var tile := RECORD.new()
-		tile.focus_mode = Control.FOCUS_ALL
-		tile.mouse_filter = Control.MOUSE_FILTER_PASS
-		tile.set_meta(&"gallery_title_key", "gallery.record.unavailable")
-		tile.set_meta(&"gallery_record_id", ending_id)
-		tile.pressed.connect(_activate_record.bind(tile))
-		tile.focus_entered.connect(_select_record.bind(tile, false))
-		_ending_tile_grid.add_child(tile)
-		tile.text = _record_title(str(tile.get_meta(&"gallery_record_id")))
+	for index in record_ids.size():
+		var ending_id: String = record_ids[index]
+		var tile: Button
+		if index < _ending_tile_grid.get_child_count():
+			tile = _ending_tile_grid.get_child(index)
+		else:
+			tile = RECORD.new()
+			tile.focus_mode = Control.FOCUS_ALL
+			tile.mouse_filter = Control.MOUSE_FILTER_PASS
+			tile.set_meta(&"gallery_title_key", "gallery.record.unavailable")
+			tile.set_meta(&"gallery_record_id", ending_id)
+			tile.pressed.connect(_activate_record.bind(tile))
+			tile.focus_entered.connect(_select_record.bind(tile, false))
+			_ending_tile_grid.add_child(tile)
+			tile.focus_neighbor_left = tile.get_path()
+			tile.focus_neighbor_right = tile.get_path()
+		tile.text = _record_title(ending_id)
 		if ending_id == previous_id: retained_row = tile
-		tile.focus_neighbor_left = tile.get_path()
-		tile.focus_neighbor_right = tile.get_path()
 	if retained_row != null: _index_offset = previous_offset
 	_relayout_rows()
 	if _ending_tile_grid.get_child_count() > 0:
