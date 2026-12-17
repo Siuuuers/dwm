@@ -280,8 +280,6 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 		profile_write_failed.emit(_read_only(persisted))
 		return persisted
 	_profile = _read_only(candidate)
-	# A committed history can be reused just like one loaded from disk.
-	# Read-only containers supplied by callers may still have mutable children.
 	if _loaded_caption_witnesses == null and not _profile.witnessed_caption_variants.is_empty():
 		preload("res://scripts/domain/ReadOnlyData.gd").freeze(_profile.witnessed_caption_variants, true)
 		_profile.visited_line_ids.make_read_only()

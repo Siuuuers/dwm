@@ -17,7 +17,6 @@ static func _encode_validated(profile: Dictionary, previous: Dictionary = {}, vi
 	if ledger.is_empty(): return {"ok": true, "value": profile}
 	var visits: Array = profile.visited_line_ids
 	var grouped := _group_visits(visits, visit_cache)
-	# Grouping clears the cache when visit order or identity changes.
 	var packed: Dictionary
 	if is_same(visit_cache.get("ledger"), ledger):
 		packed = visit_cache.packed
