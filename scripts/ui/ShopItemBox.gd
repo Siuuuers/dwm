@@ -27,9 +27,10 @@ var _catalog_layout_pending := false
 
 func _apply_roles(roles: Dictionary, scene: bool) -> void:
 	if _scene_presentation and not scene: return
+	var ink_changed: bool = _roles.get("primary_ink") != roles.primary_ink
 	_scene_presentation = scene
 	_roles = roles
-	if is_instance_valid(name_label):
+	if ink_changed and is_instance_valid(name_label):
 		for label: Label in [name_label, price_label, availability_label]:
 			label.add_theme_color_override("font_color", _roles.primary_ink)
 	queue_redraw()

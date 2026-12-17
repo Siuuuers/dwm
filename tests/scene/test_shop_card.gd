@@ -50,6 +50,20 @@ func test_card_has_only_public_copy_and_no_purchase_or_hidden_controls() -> void
 		assert_false(child is BaseButton, "No nested Buy/quantity/secret target.")
 		assert_eq(child.focus_mode, Control.FOCUS_NONE)
 
+func test_card_only_updates_label_overrides_when_ink_changes() -> void:
+	var card := _card(CATALOG_PROJECTION.project(_valid_rows()).value[0])
+	await _settle()
+	var labels := [card.name_label, card.price_label, card.availability_label]
+	for label: Label in labels:
+		watch_signals(label)
+	card._apply_roles(card.SHOP_THEME.resolve(&"after_hours", 7), false)
+	for label: Label in labels:
+		assert_signal_not_emitted(label, "theme_changed")
+	var contrast: Dictionary = card.SHOP_THEME.resolve(&"after_hours", 7, true)
+	card._apply_roles(contrast, false)
+	for label: Label in labels:
+		assert_eq(label.get_theme_color("font_color"), contrast.primary_ink)
+
 func test_unconfigured_card_is_not_a_phantom_blank_target() -> void:
 	var card := CARD.instantiate()
 	_card_viewport.add_child(card)
