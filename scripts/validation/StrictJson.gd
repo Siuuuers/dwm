@@ -74,7 +74,13 @@ class _Parser:
 				if _index >= _length or (_text.unicode_at(_index) != 0x3A and _next_non_whitespace() != 0x3A):
 					return _error(&"colon_required", "Expected ':' after object member name")
 				_index += 1
-				var value: Variant = _parse_value(_next_non_whitespace())
+				var codepoint := _text.unicode_at(_index) if _index < _length else -1
+				if codepoint <= 0x20: codepoint = _next_non_whitespace()
+				var value: Variant
+				if codepoint == 0x22: value = _parse_string()
+				elif codepoint == 0x7B: value = _parse_object_value()
+				elif codepoint == 0x5B: value = _parse_array()
+				else: value = _parse_value(codepoint)
 				if not _failure.is_empty():
 					return _failure
 				output[key] = value

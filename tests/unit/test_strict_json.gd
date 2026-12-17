@@ -387,3 +387,18 @@ func test_literal_mismatch_still_reports_the_first_bad_character() -> void:
 		var result: Dictionary = _strict.call(&"parse_object", '{"x":' + token)
 		assert_eq(result.code, &"invalid_literal")
 		assert_eq(result.column, columns[token], token)
+
+func test_object_member_values_keep_whitespace_errors_and_read_only_state() -> void:
+	for space: String in ["", " ", "\t", "\r\n"]:
+		var text := '{"s":%s"猫","o":%s{"a":1},"a":%s[true,null],"n":%s-2}' % [space, space, space, space]
+		var result: Dictionary = _strict.parse_object(text, true)
+		assert_true(result.ok, str(result))
+		assert_eq(result.value, {"s": "猫", "o": {"a": 1}, "a": [true, null], "n": -2})
+		assert_true(result.value.o.is_read_only())
+		assert_true(result.value.a.is_read_only())
+	for suffix: String in ["", "}", String.chr(11), String.chr(160)]:
+		var result: Dictionary = _strict.parse_object('{"a":\r\n ' + suffix)
+		assert_false(result.ok)
+		assert_eq(result.code, &"unexpected_eof" if suffix.is_empty() else &"unexpected_token")
+		assert_eq(result.line, 2)
+		assert_eq(result.column, 2)
