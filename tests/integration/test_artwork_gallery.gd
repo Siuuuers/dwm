@@ -83,6 +83,29 @@ func test_only_displayed_artwork_persists_and_gallery_owns_its_reset() -> void:
 	assert_false(ARTWORK.unlocked(reopened, "picture1"), "full reset also clears artwork")
 
 
+func test_restored_artwork_keeps_selection_or_falls_back_in_gallery_order() -> void:
+	var profile := _profile(STORAGE.new("artwork-restore.memory", FILES.new()))
+	var displayed: Array[String] = ["picture2", "picture4", "picture5"]
+	assert_true(profile.record_displayed_artwork(displayed).ok)
+	var artwork := ARTWORK.new()
+	artwork.configure(profile)
+	add_child_autofree(artwork)
+	artwork.select_picture("picture4")
+	artwork.open_viewer()
+	artwork.refresh()
+	assert_eq(artwork._selected, "picture4")
+	assert_true(artwork.viewer_is_open())
+	var restored: Dictionary = profile.get_profile_snapshot().duplicate()
+	restored.displayed_artwork_ids = ["picture2", "picture5"]
+	assert_true(profile.apply_restore_silent({"profile": restored}).ok)
+	assert_true(profile.finalize_restore().ok)
+	assert_false(artwork.viewer_is_open())
+	assert_eq(artwork._selected, "picture2")
+	assert_eq(artwork._preview.texture_normal, artwork._rows[1].icon)
+	assert_eq(artwork._rows[1].accessibility_name, artwork._rows[1].text)
+	assert_eq(artwork._rows[3].accessibility_name, ARTWORK.DEFAULT_COPY.locked_accessible)
+
+
 func test_gallery_preview_modal_keys_and_return_focus() -> void:
 	ART.reload_placements()
 	# GUT's diagnostic CanvasLayer (128) otherwise covers the artwork viewer (100).
