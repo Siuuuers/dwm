@@ -50,7 +50,7 @@ class _Parser:
 		if codepoint == 0x22: return _parse_string()
 		if codepoint == 0x7B: return _parse_object_value()
 		if codepoint == 0x5B: return _parse_array()
-		if codepoint == 0x2D or (codepoint >= 0x30 and codepoint <= 0x39): return _parse_number()
+		if codepoint == 0x2D or (codepoint >= 0x30 and codepoint <= 0x39): return _parse_number(codepoint)
 		if codepoint == 0x74: return _parse_literal("true", true)
 		if codepoint == 0x66: return _parse_literal("false", false)
 		if codepoint == 0x6E: return _parse_literal("null", null)
@@ -207,21 +207,30 @@ class _Parser:
 			_index += 1
 		return value
 
-	func _parse_number() -> Variant:
+	func _parse_number(first: int) -> Variant:
+		const SAFE_DIGITS := 18
 		var start := _index
-		var negative := _text.unicode_at(_index) == 0x2D
+		var negative := first == 0x2D
 		if negative:
 			_index += 1
 			if _index == _length:
 				return _error(&"invalid_number", "Expected digits after '-'")
-		if _text.unicode_at(_index) == 0x30:
-			_index += 1
-			if _is_digit(_peek()):
+			first = _text.unicode_at(_index)
+			if first < 0x30 or first > 0x39:
+				return _error(&"invalid_number", "Expected a decimal digit")
+		var digits_start := _index
+		var magnitude := first - 0x30
+		_index += 1
+		var next := _text.unicode_at(_index) if _index < _length else -1
+		while next >= 0x30 and next <= 0x39:
+			if first == 0x30:
 				return _error(&"invalid_number", "Leading zero is not allowed")
-		elif not _consume_digits():
-			return _error(&"invalid_number", "Expected a decimal digit")
+			if _index - digits_start < SAFE_DIGITS:
+				magnitude = magnitude * 10 + (next - 0x30)
+			_index += 1
+			next = _text.unicode_at(_index) if _index < _length else -1
+		var digit_count := _index - digits_start
 		var is_float := false
-		var next := _peek()
 		if next == 0x2E:
 			is_float = true
 			_index += 1
@@ -236,17 +245,17 @@ class _Parser:
 				_index += 1
 			if not _consume_digits():
 				return _error(&"invalid_number", "Exponent requires a digit")
+		if not is_float and digit_count <= SAFE_DIGITS:
+			return -magnitude if negative else magnitude
 		var token := _text.substr(start, _index - start)
 		if is_float:
 			var float_value := token.to_float()
 			if not is_finite(float_value):
 				return _error(&"non_finite_number", "JSON number is not finite")
 			return float_value
-		var digit_count := token.length() - int(negative)
-		if digit_count >= 19:
-			var maximum := "9223372036854775808" if negative else "9223372036854775807"
-			if digit_count > 19 or token.trim_prefix("-") > maximum:
-				return _error(&"integer_overflow", "JSON integer is outside signed 64-bit range")
+		var maximum := "9223372036854775808" if negative else "9223372036854775807"
+		if digit_count > 19 or token.trim_prefix("-") > maximum:
+			return _error(&"integer_overflow", "JSON integer is outside signed 64-bit range")
 		return token.to_int()
 
 	func _parse_literal(literal: String, value: Variant) -> Variant:
@@ -288,9 +297,6 @@ class _Parser:
 		_failure = {"ok": false, "code": code, "message": message,
 			"line": prefix.count("\n") + 1, "column": _index - prefix.rfind("\n")}
 		return _failure
-
-	static func _is_digit(codepoint: int) -> bool:
-		return codepoint >= 0x30 and codepoint <= 0x39
 
 	static func _hex_value(codepoint: int) -> int:
 		if codepoint >= 0x30 and codepoint <= 0x39:
