@@ -1289,8 +1289,8 @@ func _skip_phase_allowed() -> bool:
 
 
 func project_line_controls(presented: Dictionary) -> Dictionary:
-	var current := capture_current_line_presentation_frontier()
 	var optional := _at_scene_control()
+	var current := _project_line_frontier(optional)
 	var skip: bool = can_skip_current_line() if optional else _skip_phase_allowed() and current.get("ok", false)
 	return {"current": current == presented, "skip": skip}
 
@@ -1326,7 +1326,7 @@ func _perform_next(expected_frontier: Dictionary) -> Dictionary:
 	_progression_phase = ProgressionPhase.NEXT_ADMITTING
 	_admitting_frontier = expected_frontier
 	var result: Dictionary
-	if has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control":
+	if _at_scene_control():
 		var current := capture_scene_optional_frontier()
 		result = _scene_event_context_provider.get_object().continue_optional_scene_challenge() if current.get("ok", false) and current == expected_frontier else _command_failure(&"presentation_frontier_changed")
 		if not result.get("ok", false) and capture_scene_optional_frontier(false) == expected_frontier:
@@ -1386,12 +1386,12 @@ func _at_scene_control() -> bool:
 	return has_reading_session() and _reading_session.family == "scene" and _reading_session.boundary == "control"
 
 
+func _project_line_frontier(optional: bool) -> Dictionary:
+	return project_scene_optional_frontier(false) if optional else _line_presentation_context({}, false)
+
+
 func capture_current_line_presentation_frontier() -> Dictionary:
-	var current: Dictionary
-	if _at_scene_control():
-		current = project_scene_optional_frontier(false)
-	else:
-		current = _line_presentation_context({}, false)
+	var current := _project_line_frontier(_at_scene_control())
 	if current.ok: READ_ONLY.freeze(current)
 	return current
 
@@ -1785,23 +1785,27 @@ func has_reading_session() -> bool:
 	return _reading_session != null and _reading_session.ledger != null
 
 
+func _scene_checkpoint_source_matches() -> bool:
+	if _scene_stage_fatal or _progression_phase == ProgressionPhase.NEXT_ACTIVE or _pause_changing or not _reading_restore_pending.is_empty() \
+			or _reading_session.latest_entry.is_empty() or _reading_session.boundary not in ["line", "control"] \
+			or _active_entry.get("entry_id") != _reading_session.latest_entry \
+			or _runtime_adapter == null or not _runtime_adapter.has_method("can_capture_reading_frontier"):
+		return false
+	var frame: Dictionary = _reading_session.ledger.check_session_view(_reading_session.command_id,
+		_reading_session.latest_entry, _reading_session.scene_occurrence)
+	if not frame.ok: return false
+	var active: Variant = _active_entry.get("frozen_context")
+	if not is_same(frame.value, active) and not _READING_TRAVERSAL._same(frame.value, active):
+		return false
+	return _reading_session.boundary != "control" or (_runtime_adapter.has_method("scene_control_position_view") \
+		and _runtime_adapter.has_method("project_scene_control_frontier"))
+
+
 func can_capture_reading_checkpoint() -> bool:
 	if has_reading_session() and _reading_session.family == "scene":
-		if _scene_stage_fatal or _progression_phase == ProgressionPhase.NEXT_ACTIVE or _pause_changing or not _reading_restore_pending.is_empty() \
-				or _reading_session.latest_entry.is_empty() or _reading_session.boundary not in ["line", "control"] \
-				or _active_entry.get("entry_id") != _reading_session.latest_entry \
-				or _runtime_adapter == null or not _runtime_adapter.has_method("can_capture_reading_frontier"):
-			return false
-		var frame: Dictionary = _reading_session.ledger.check_session_view(_reading_session.command_id,
-			_reading_session.latest_entry, _reading_session.scene_occurrence)
-		if not frame.ok: return false
-		var active: Variant = _active_entry.get("frozen_context")
-		if not is_same(frame.value, active) and not _READING_TRAVERSAL._same(frame.value, active):
-			return false
+		if not _scene_checkpoint_source_matches(): return false
 		if _reading_session.boundary == "control":
-			return _runtime_adapter.has_method("scene_control_position_view") \
-				and _runtime_adapter.has_method("project_scene_control_frontier") \
-				and _runtime_adapter.project_scene_control_frontier(_reading_session, false).get("ok", false)
+			return _runtime_adapter.project_scene_control_frontier(_reading_session, false).get("ok", false)
 		return _runtime_adapter.can_capture_reading_frontier()
 	if _progression_phase == ProgressionPhase.NEXT_ACTIVE or not has_reading_session() or _reading_session.latest_entry.is_empty() \
 			or not _reading_restore_pending.is_empty(): return false
@@ -2761,7 +2765,7 @@ func capture_scene_pending_marker(include_control: bool = true) -> Dictionary:
 	return {"ok": true, "value": source.value.marker}
 
 func project_scene_optional_frontier(guard_mutation: bool = true) -> Dictionary:
-	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary != "control":
+	if not _at_scene_control():
 		return _command_failure(&"scene_challenge_control_required")
 	if guard_mutation and is_computer_caption_held(): return _command_failure(&"computer_caption_held")
 	if not _pause_handle.is_empty() or _pause_changing or is_pause_restore_pending() \
@@ -2773,10 +2777,10 @@ func project_scene_optional_frontier(guard_mutation: bool = true) -> Dictionary:
 		if not guarded.get("ok", false): return guarded
 	if not _computer_hold_frontier.is_empty() and (_computer_hold_changing or not _computer_frontier_matches(true)):
 		return _command_failure(&"computer_source_changed")
-	if _active_entry.get("execution_mode") != &"canonical" or not can_capture_reading_checkpoint():
+	if _active_entry.get("execution_mode") != &"canonical" or not _scene_checkpoint_source_matches():
 		return _command_failure(&"scene_challenge_control_required")
 	var projected: Dictionary = _runtime_adapter.project_scene_control_frontier(_reading_session)
-	if not projected.ok: return projected
+	if not projected.ok: return _command_failure(&"scene_challenge_control_required")
 	projected.value["kind"] = "scene_optional_control"
 	projected.value["token"] = str(_active_entry.token)
 	return projected
