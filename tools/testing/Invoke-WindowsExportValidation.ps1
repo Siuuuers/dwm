@@ -255,7 +255,8 @@ try {
 
     # Audit the actual PCK using the editor's pack reader from outside the source
     # tree. Hash every runtime JSON/DTL/DCH to prove filters retained its bytes.
-    $toolingSchemas = @(
+    $toolingFiles = @(
+        'data/manifests/effects.json'
         'data/schemas/desktop-continuation-operation-journal.schema.json'
         'data/schemas/desktop-contract.schema.json'
         'data/schemas/desktop-identity-issuer-boundary.schema.json'
@@ -279,7 +280,7 @@ try {
         Get-ChildItem -LiteralPath (Join-Path $repositoryRoot $directory) -Recurse -File |
             Where-Object { $_.Extension -in @('.json', '.dtl', '.dch') } | ForEach-Object {
                 $relative = [IO.Path]::GetRelativePath($repositoryRoot, $_.FullName).Replace('\', '/')
-                if ($relative -like 'schemas/evidence/*' -or $relative -in $toolingSchemas) { return }
+                if ($relative -like 'schemas/evidence/*' -or $relative -in $toolingFiles) { return }
                 $expected["res://$relative"] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             }
     }
@@ -303,7 +304,7 @@ try {
             $expected["res://$fontRoot/$($font.file)"] = $font.sha256
         }
     }
-    @{ hashes = $expected; excluded = $toolingSchemas } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
+    @{ hashes = $expected; excluded = $toolingFiles } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
 
@@ -324,7 +325,7 @@ func _audit() -> void:
             return
     for relative: String in audit.excluded:
         if FileAccess.file_exists("res://" + relative):
-            push_error("Tooling schema included in pack: " + relative)
+            push_error("Tooling file included in pack: " + relative)
             await _fail_audit()
             return
     if DirAccess.dir_exists_absolute("res://schemas/evidence"):

@@ -191,7 +191,7 @@ func test_kind_determines_participants_repeatability_and_source_class() -> void:
 					"%s: group source class" % action_id)
 
 
-func test_every_effect_id_exists_in_the_effects_vocabulary() -> void:
+func test_only_the_three_historical_health_entries_are_outside_the_live_vocabulary() -> void:
 	var effects := _parse(EFFECTS_PATH)
 	var known: Array = effects.get("ids", [])
 	assert_false(known.is_empty(), "the effects vocabulary must load")
@@ -199,11 +199,41 @@ func test_every_effect_id_exists_in_the_effects_vocabulary() -> void:
 	assert_false(records.is_empty(), "expected RED: no records to inspect")
 	if records.is_empty() or known.is_empty():
 		return
+	var historical := []
 	for record: Dictionary in records:
-		var action_id: String = str(record.get("action_id", ""))
-		for effect_id: Variant in record.get("effect_ids", []):
-			assert_true(known.has(effect_id),
-				"%s: effect %s must exist in effects.json" % [action_id, str(effect_id)])
+		for effect_id: String in record.effect_ids:
+			if not known.has(effect_id):
+				historical.append([record.action_id, effect_id])
+	assert_eq(historical, [["rest", "health:+1"], ["training", "health:+2"], ["working", "health:-2"]])
+
+
+func test_retired_effects_cannot_be_moved_changed_duplicated_or_dropped() -> void:
+	var validator := preload("res://tools/schedule/ScheduleActionManifestValidator.gd")
+	for mutation: Array in [
+		[["health:+1", "pressure:-2"], &"unknown_effect_id"],
+		[["pressure:-2", "health:+2"], &"unknown_effect_id"],
+		[["pressure:-2", "health:+1", "health:+1"], &"invalid_registry_manifest"],
+		[["pressure:-2"], &"effect_list_changed"],
+	]:
+		var manifest := _manifest()
+		for record: Dictionary in manifest.records:
+			if record.action_id == "rest": record.effect_ids = mutation[0]
+		var result: Dictionary = validator.validate_manifest(manifest)
+		assert_false(result.ok)
+		assert_eq(result.code, mutation[1])
+
+
+func test_renamed_action_cannot_discard_the_frozen_effect_record() -> void:
+	var validator := preload("res://tools/schedule/ScheduleActionManifestValidator.gd")
+	var manifest := _manifest()
+	for record: Dictionary in manifest.records:
+		if record.action_id == "rest":
+			record.action_id = "resting"
+			record.effect_ids = []
+	var result: Dictionary = validator.validate_manifest(manifest)
+	assert_false(result.ok)
+	assert_eq(result.code, &"incomplete_registry")
+	assert_eq(result.details.missing, ["rest"])
 
 
 func test_the_published_schema_accepts_the_manifest() -> void:
