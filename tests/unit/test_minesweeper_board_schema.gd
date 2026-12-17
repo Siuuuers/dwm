@@ -235,6 +235,26 @@ func test_validate_board_recomputes_terminal_and_outcome_truth() -> void:
 	assert_false(SCHEMA.check_board(board).get("ok", true), "phase truth is recomputed, never trusted from the caller")
 
 
+func test_saved_actions_accept_whole_numbers_and_reject_type_substitutions() -> void:
+	var board: Dictionary = _first_reveal_board().duplicate()
+	var action := {"transaction_id": "tx-a", "kind": "reveal", "cell_index": 6.0, "revision": 1.0}
+	board.actions = [action]
+	board.revision = 1.0
+	assert_true(SCHEMA.check_board(board).ok)
+	action.kind = &"reveal"
+	assert_true(SCHEMA.check_board(board).ok)
+	for revision: Variant in [1.5, true, "1", null]:
+		action.revision = revision
+		assert_eq(SCHEMA.check_board(board).code, &"board_action_sequence_invalid")
+	action.revision = 1
+	for index: Variant in [6.5, false, "6", null]:
+		action.cell_index = index
+		assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
+	action.cell_index = 6
+	action.kind = 0
+	assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
+
+
 func test_validate_board_rejects_a_non_sequential_action_ledger() -> void:
 	var board: Dictionary = _first_reveal_board().duplicate()
 	board["actions"] = [{"transaction_id": "tx-a", "kind": &"reveal", "cell_index": 6, "revision": 5}]
