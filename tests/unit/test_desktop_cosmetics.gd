@@ -46,7 +46,7 @@ func test_legacy_inventory_leaves_art_and_controls_plain() -> void:
 	var rail := RAIL.new()
 	add_child_autofree(rail)
 	assert_true(rail.configure_presentation(preload("res://scripts/ui/witnessed/WitnessedCaptionTheme.gd").build("en", 150, "AfterHours"), "en", 150))
-	var buttons: Array = rail._buttons.values()
+	var buttons: Array = rail._buttons.duplicate()
 	var normal: StyleBox = buttons[0].get_theme_stylebox("normal")
 	buttons[0]._candidate = {"retirement_probe": true}
 	state.inventory = {"crystal_stutters": 1, "inked_silk_string": 1, "letter_with_wax_seal": 1}
@@ -57,4 +57,4 @@ func test_legacy_inventory_leaves_art_and_controls_plain() -> void:
 	assert_true(normal is StyleBoxFlat)
 	assert_eq(buttons[0].get_theme_stylebox("disabled").border_width_bottom, 4)
 	assert_eq(buttons[0]._candidate, {"retirement_probe": true})
-	assert_eq(rail._buttons.values(), buttons)
+	assert_eq(rail._buttons, buttons)
