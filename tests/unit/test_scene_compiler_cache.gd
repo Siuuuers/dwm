@@ -612,7 +612,7 @@ func test_context_registry_shares_frozen_records() -> void:
 func test_entry_targets_keep_all_roles_and_detached_bundle_order() -> void:
 	var bundle := _install_reading_source()
 	var tables: Dictionary = MANIFEST.scene_contract_tables().value
-	var targets: Array = tables.targets_by_entry[READING.A]
+	var targets: Array = MANIFEST._scene_targets_by_entry[READING.A]
 	assert_true(targets.is_read_only())
 	assert_eq(targets, [tables.targets.return_a.target, tables.targets.target_a.target])
 	assert_same(MANIFEST.scene_target(bundle, READING.A, "scene"), tables.targets.target_a.target)
@@ -623,4 +623,5 @@ func test_entry_targets_keep_all_roles_and_detached_bundle_order() -> void:
 	var replacement: Dictionary = tables.targets.target_a.target.merged({"label": "other"}, true)
 	detached.targets.append({"target_id": "other", "target": replacement})
 	assert_same(MANIFEST.scene_target(detached, READING.A, "scene"), replacement)
-	assert_false(targets.has(replacement))
+	assert_false(MANIFEST.has_scene_target(READING.A, replacement))
+	assert_true(MANIFEST.has_scene_target(READING.A, tables.targets.return_a.target))

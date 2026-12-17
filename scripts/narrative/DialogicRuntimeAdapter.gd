@@ -168,8 +168,7 @@ func install_scene_target(session: RefCounted, checkpoint: Dictionary, target: D
 	var selected := owner.scene_contract_tables()
 	if not selected.ok: return selected
 	var bundle: Dictionary = selected.bundle
-	var targets: Array = selected.value.targets_by_entry.get(checkpoint.entry_id, [])
-	if not targets.has(target):
+	if not owner.has_scene_target(checkpoint.entry_id, target):
 		return _fail(&"scene_native_target_invalid", "registered target required")
 	var programmes: Dictionary = selected.value.entries
 	var programme: Dictionary = programmes.get(checkpoint.entry_id, {})
