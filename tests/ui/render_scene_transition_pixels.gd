@@ -88,6 +88,7 @@ func test_pixel_dissolve_covers_story_and_preserves_live_controls() -> void:
 	surface.set_progress(0.5)
 	await _settle()
 	var middle: Image = viewport.get_texture().get_image()
+	_check_dissolve_tiles(content.background, old, target, middle, 2048)
 	for name: String in content:
 		var region: Rect2i = content[name]
 		var outgoing := 0
@@ -104,6 +105,9 @@ func test_pixel_dissolve_covers_story_and_preserves_live_controls() -> void:
 		assert_gt(incoming, 0, name + " reveals destination cells during dissolve")
 	for name: String in controls:
 		assert_eq(_hash(middle.get_region(controls[name])), _hash(target.get_region(controls[name])), name + " remains unaffected by progress")
+	surface.set_progress(0.75)
+	await _settle()
+	_check_dissolve_tiles(content.background, old, target, viewport.get_texture().get_image(), 3072)
 	surface.set_progress(1.0)
 	await _settle()
 	var finished: Image = viewport.get_texture().get_image()
@@ -127,6 +131,18 @@ func test_pixel_dissolve_covers_story_and_preserves_live_controls() -> void:
 	assert_false(surface.visible)
 	assert_null(surface.texture)
 	print("SCENE_TRANSITION_PIXELS_COMPLETED")
+
+func _check_dissolve_tiles(region: Rect2i, source: Image, target: Image, actual: Image, threshold: int) -> void:
+	var expected := target.get_region(region)
+	for y in range(region.position.y, region.end.y, 4):
+		for x in range(region.position.x, region.end.x, 4):
+			var cell := Vector2i(x, y) / 4
+			var seed := (1571 * cell.x + 2203 * cell.y + 2 * cell.x * cell.y) % 4096
+			var rank := (seed * (seed + 1) >> 1) % 4096
+			if rank >= threshold:
+				var origin := Vector2i(x, y)
+				expected.blit_rect(source, Rect2i(origin, Vector2i(4, 4)), origin - region.position)
+	assert_eq(_hash(actual.get_region(region)), _hash(expected), "Each four-pixel tile follows its integer rank")
 
 func _texture(color: Color) -> Texture2D:
 	var image := Image.create(8, 8, false, Image.FORMAT_RGB8)
