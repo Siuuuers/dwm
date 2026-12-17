@@ -21,9 +21,10 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not parsed is Dictionary or parsed.get("schema_version") != 1:
+	if not parsed is Dictionary: return false
+	if parsed.get("schema_version") == 2 and not _expand_placements(parsed):
 		return false
-	if not parsed.get("assets") is Dictionary or not parsed.get("scenes") is Dictionary:
+	if parsed.get("schema_version") != 1 or not parsed.get("assets") is Dictionary or not parsed.get("scenes") is Dictionary:
 		return false
 	_placements = parsed
 	_scenes = parsed.scenes
@@ -36,6 +37,27 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 					if component is float and is_finite(component) and component == floorf(component):
 						preset.rect[index] = int(component)
 				preset.rect.make_read_only()
+	return true
+
+static func _expand_placements(manifest: Dictionary) -> bool:
+	for field: String in ["assets", "scenes"]:
+		var items: Variant = manifest.get(field)
+		if not items is Array or items.size() % 2 != 0: return false
+		var table := {}
+		var unique_rows: Array[Dictionary] = []
+		for i in range(0, items.size(), 2):
+			var key: Variant = items[i]
+			var row: Variant = items[i + 1]
+			if not key is String or table.has(key): return false
+			if row is Dictionary:
+				unique_rows.append(row)
+				table[key] = row
+			elif row is float and row >= 0 and row < unique_rows.size() and row == floorf(row):
+				table[key] = unique_rows[int(row)].duplicate(true)
+			else:
+				return false
+		manifest[field] = table
+	manifest["schema_version"] = 1.0
 	return true
 
 static func _catalog() -> Dictionary:

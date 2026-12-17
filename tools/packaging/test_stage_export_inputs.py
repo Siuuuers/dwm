@@ -4,10 +4,20 @@ import re
 import tempfile
 import unittest
 
-from stage_export_inputs import stage, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
+from stage_export_inputs import stage, stage_art_placements, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
 
 
 class ExportInputsTest(unittest.TestCase):
+    def test_art_references_preserve_order_and_restart_for_each_table(self):
+        source = b'{"schema_version":1,"assets":{"a":{"x":1},"b":{"x":1},"c":{"x":2},"d":{"x":2}},"scenes":{"s":{"x":2},"t":{"x":2}}}'
+        packed = stage_art_placements(source)
+        self.assertEqual(packed, stage_art_placements(source))
+        self.assertEqual(json.loads(packed), {
+            'schema_version': 2, 'assets': ['a', {'x': 1}, 'b', 0, 'c', {'x': 2}, 'd', 1],
+            'scenes': ['s', {'x': 2}, 't', 0]})
+        with self.assertRaises(ValueError):
+            stage_art_placements(source.replace(b'"a":{"x":1}', b'"a":0'))
+
     def test_ui_tables_preserve_every_message_in_source_order(self):
         root = Path(__file__).resolve().parents[2] / 'localization'
         shared_keys = {}
@@ -85,6 +95,9 @@ class ExportInputsTest(unittest.TestCase):
             source = (Path(__file__).resolve().parents[2] / registry).read_bytes()
             (root / registry).parent.mkdir(parents=True)
             (root / registry).write_bytes(source)
+            art = registry.with_name('art_placements.json')
+            placements = (Path(__file__).resolve().parents[2] / art).read_bytes()
+            (root / art).write_bytes(placements)
             entries = registry.with_name('dialogic_entries.json')
             original = (Path(__file__).resolve().parents[2] / entries).read_bytes()
             (root / entries).write_bytes(original)
@@ -95,6 +108,8 @@ class ExportInputsTest(unittest.TestCase):
             (root / 'localization/manifest.json').write_bytes(b'{"locales":[{"id":"en","ui_file":"ui/en.json"}]}')
             output = root / 'export'
             stage(root, output)
+            self.assertEqual((root / art).read_bytes(), placements)
+            self.assertEqual((output / art).read_bytes(), stage_art_placements(placements))
             self.assertEqual((root / ui).read_bytes(), catalog)
             self.assertEqual((output / ui).read_bytes(), stage_ui_catalog(catalog, {}))
             self.assertEqual((root / entries).read_bytes(), original)

@@ -530,6 +530,13 @@ func _audit() -> void:
     # Validate authored DTL against the registration inside the exact release pack.
     # Players reuse prepared tables; this build gate owns the full content check.
     var parser: Script = load("res://scripts/validation/StrictJson.gd")
+    var source_root := OS.get_cmdline_user_args()[2]
+    var art: Script = load("res://scripts/data/ArtManifest.gd")
+    var authored_art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_root.path_join("data/manifests/art_placements.json")))
+    if not art.reload_placements() or var_to_bytes(art._catalog()) != var_to_bytes(authored_art):
+        push_error("Packed art placements differ from source")
+        await _fail_audit()
+        return
     var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
     if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
         push_error("Pack UI localization manifest is invalid")
@@ -542,7 +549,7 @@ func _audit() -> void:
         return
     for record in ui_manifest.value.locales:
         var catalog: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/" + record.ui_file))
-        var source_path := OS.get_cmdline_user_args()[3].path_join(record.ui_file)
+        var source_path := source_root.path_join("localization").path_join(record.ui_file)
         var authored_ui: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_path))
         var texts := {}
         for message: Dictionary in authored_ui.messages:
@@ -554,7 +561,7 @@ func _audit() -> void:
             await _fail_audit()
             return
     var presentation: Script = load("res://scripts/domain/narrative/PresentationSignature.gd")
-    var reference: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[2]))
+    var reference: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_root.path_join("data/manifests/dialogic_entries.json")))
     for original: Dictionary in reference.entries:
         var projected := original
         if original.entry_id != "ending.alone.normal":
@@ -659,8 +666,7 @@ func _fail_audit() -> void:
         Copy-Item -LiteralPath (Join-Path $package $audioDll) -Destination $audioDirectory
         $auditLog = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--verbose', '--path', $auditRoot,
             '--main-pack', (Join-Path $package 'DWM.pck'), '--script', $probePath,
-            '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses, (Join-Path $repositoryRoot 'data/manifests/dialogic_entries.json'),
-            (Join-Path $repositoryRoot 'localization')) 'pack-audit' $exportUser
+            '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses, $repositoryRoot) 'pack-audit' $exportUser
         if ($auditLog -notmatch "WINDOWS_PACK_DATA_VERIFIED count=$($expected.Count)\b") { throw 'Pack audit did not report success.' }
         $result.pack_audit = [ordered]@{ ok = $true; runtime_data_files_verified = $expected.Count }
     } catch {
