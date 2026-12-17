@@ -625,3 +625,16 @@ func test_entry_targets_keep_all_roles_and_detached_bundle_order() -> void:
 	assert_same(MANIFEST.scene_target(detached, READING.A, "scene"), replacement)
 	assert_false(MANIFEST.has_scene_target(READING.A, replacement))
 	assert_true(MANIFEST.has_scene_target(READING.A, tables.targets.return_a.target))
+
+
+func test_scene_markers_use_only_the_selected_bundles_index() -> void:
+	var bundle := _install_reading_source()
+	for entry: Dictionary in bundle.scene_programme.entries:
+		assert_same(MANIFEST.scene_markers(bundle, entry.entry_id), entry.markers)
+	assert_true(MANIFEST.scene_markers(bundle, "missing").is_empty())
+	var detached := bundle.duplicate(true)
+	var replacement := [{"marker_id": "replacement"}]
+	detached.scene_programme.entries.append({"entry_id": READING.A, "markers": replacement})
+	assert_same(MANIFEST.scene_markers(detached, READING.A), replacement)
+	assert_true(MANIFEST.scene_markers(detached, "missing").is_empty())
+	assert_same(MANIFEST.scene_markers(bundle, READING.A), MANIFEST.scene_contract_tables().value.entries[READING.A].markers)

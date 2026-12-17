@@ -179,9 +179,7 @@ static func _build_current_scene_initial_checkpoint(scene: Dictionary, bundle: D
 	if target.is_empty():
 		return {"ok": false, "code": &"scene_initial_target_invalid"}
 	var path := _ENTRY_MANIFEST.scene_timeline_path(bundle.entry_manifest, entry_id)
-	var markers: Array = []
-	for programme: Dictionary in bundle.scene_programme.entries:
-		if programme.entry_id == entry_id: markers = programme.markers
+	var markers := _ENTRY_MANIFEST.scene_markers(bundle, entry_id)
 	var compiled := DialogicRuntimeAdapter.compile_runtime_scene_programme(path, entry_id, markers)
 	if not compiled.ok: return compiled
 	if not compiled.value.label_nodes.has(target.label):
