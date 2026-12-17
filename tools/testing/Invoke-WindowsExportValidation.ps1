@@ -366,6 +366,12 @@ func _audit() -> void:
             push_error("Dialogic authoring screen included in pack: " + screen)
             await _fail_audit()
             return
+    for icon: String in ["Unknown.png", "Pieces/add-folder.svg", "Pieces/close-icon.svg", "Pieces/expand-icon.svg",
+            "Pieces/open-icon.svg", "Pieces/variable_icon.png", "Pieces/warning.svg", "Resources/icon_character.png"]:
+        if ResourceLoader.exists("res://addons/dialogic/Editor/Images/" + icon):
+            push_error("Dialogic editor icon included in pack: " + icon)
+            await _fail_audit()
+            return
     for sample: String in ["Modules/Character/preview_character.tres", "Editor/Images/preview_character.png",
             "Editor/Images/preview_character_speaker.png"]:
         if ResourceLoader.exists("res://addons/dialogic/" + sample):
