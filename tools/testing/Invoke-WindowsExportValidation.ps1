@@ -259,15 +259,17 @@ try {
         'art/asset-paths.csv'
         'data/manifests/effects.json'
         'data/manifests/schedule_actions.v1.json'
-        'scripts/domain/schedule/ScheduleActionRegistry.gd'
-        'scripts/domain/schedule/ScheduleActionRegistry.gdc'
-        'scripts/domain/schedule/ScheduleActionRegistry.gd.remap'
-        'scripts/domain/schedule/ScheduleStateSchema.gd'
-        'scripts/domain/schedule/ScheduleStateSchema.gdc'
-        'scripts/domain/schedule/ScheduleStateSchema.gd.remap'
-        'scripts/application/run/PresentationCompletionProvenance.gd'
-        'scripts/application/run/PresentationCompletionProvenance.gdc'
-        'scripts/application/run/PresentationCompletionProvenance.gd.remap'
+        foreach ($scriptPath in @(
+            'scripts/domain/schedule/ScheduleActionRegistry.gd'
+            'scripts/domain/schedule/ScheduleStateSchema.gd'
+            'scripts/application/run/PresentationCompletionProvenance.gd'
+            'scripts/domain/ending/DatingEndingRules.gd'
+            'scripts/domain/minesweeper/MinesweeperRoundContract.gd'
+        )) {
+            $scriptPath
+            "$($scriptPath)c"
+            "$scriptPath.remap"
+        }
         'data/schemas/desktop-continuation-operation-journal.schema.json'
         'data/schemas/desktop-contract.schema.json'
         'data/schemas/desktop-identity-issuer-boundary.schema.json'
