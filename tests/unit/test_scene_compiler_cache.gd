@@ -607,3 +607,20 @@ func test_context_registry_shares_frozen_records() -> void:
 	assert_true(context._ids.is_read_only())
 	assert_same(schema.value, canonical)
 	assert_true(canonical.is_read_only())
+
+
+func test_entry_targets_keep_all_roles_and_detached_bundle_order() -> void:
+	var bundle := _install_reading_source()
+	var tables: Dictionary = MANIFEST.scene_contract_tables().value
+	var targets: Array = tables.targets_by_entry[READING.A]
+	assert_true(targets.is_read_only())
+	assert_eq(targets, [tables.targets.return_a.target, tables.targets.target_a.target])
+	assert_same(MANIFEST.scene_target(bundle, READING.A, "scene"), tables.targets.target_a.target)
+	assert_same(MANIFEST.scene_target(bundle, READING.A, "return"), tables.targets.return_a.target)
+	assert_true(MANIFEST.scene_target(bundle, READING.A, "contact").is_empty())
+	assert_true(MANIFEST.scene_target(bundle, "missing", "scene").is_empty())
+	var detached := bundle.duplicate(true)
+	var replacement: Dictionary = tables.targets.target_a.target.merged({"label": "other"}, true)
+	detached.targets.append({"target_id": "other", "target": replacement})
+	assert_same(MANIFEST.scene_target(detached, READING.A, "scene"), replacement)
+	assert_false(targets.has(replacement))

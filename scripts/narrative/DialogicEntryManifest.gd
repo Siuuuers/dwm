@@ -104,7 +104,11 @@ static func _configure_scene_registration(bundle: Dictionary, passages: Dictiona
 		_scene_lines[line.line_id] = line
 	_scene_lines.make_read_only()
 	_scene_bundle = bundle
-	_scene_contract_tables = {"fingerprint": fingerprint, "markers": {}, "passages": passages.records}
+	var targets_by_entry := {}
+	for row: Dictionary in bundle.targets:
+		targets_by_entry.get_or_add(row.target.entry_id, []).append(row.target)
+	_scene_contract_tables = {"fingerprint": fingerprint, "markers": {}, "passages": passages.records,
+		"targets_by_entry": targets_by_entry}
 	for pair: Array in [["entries", "entry_id"], ["targets", "target_id"], ["board_profiles", "board_profile_id"],
 			["challenges", "challenge_id"], ["contacts", "contact_event_id"]]:
 		var rows: Array = _scene_bundle.scene_programme.entries if pair[0] == "entries" else _scene_bundle[pair[0]]
@@ -131,6 +135,16 @@ static func scene_contract_tables() -> Dictionary:
 	_registration_used = true
 	if _scene_bundle.is_empty(): return _fail(&"scene_registration_absent", "no scene registration selected")
 	return {"ok": true, "value": _scene_contract_tables, "bundle": _scene_bundle}
+
+static func scene_target(bundle: Dictionary, entry_id: String, kind: String) -> Dictionary:
+	var selected := {}
+	if is_same(bundle, _scene_bundle):
+		for target: Dictionary in _scene_contract_tables.targets_by_entry.get(entry_id, []):
+			if target.kind == kind: selected = target
+	else:
+		for row: Dictionary in bundle.targets:
+			if row.target.entry_id == entry_id and row.target.kind == kind: selected = row.target
+	return selected
 
 static func scene_timeline_path(manifest: Dictionary, entry_id: String) -> String:
 	if is_same(manifest, _scene_bundle.get("entry_manifest")):

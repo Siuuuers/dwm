@@ -175,9 +175,7 @@ static func _build_current_scene_initial_checkpoint(scene: Dictionary, bundle: D
 	var occurrence: String = str(scene.get("active_occurrence_id", ""))
 	if entry_id.is_empty() or occurrence.is_empty() or scene.get("return_to") != null:
 		return {"ok": false, "code": &"scene_initial_target_invalid"}
-	var target := {}
-	for row: Dictionary in bundle.targets:
-		if row.target.entry_id == entry_id and row.target.kind == "scene": target = row.target
+	var target := _ENTRY_MANIFEST.scene_target(bundle, entry_id, "scene")
 	if target.is_empty():
 		return {"ok": false, "code": &"scene_initial_target_invalid"}
 	var path := _ENTRY_MANIFEST.scene_timeline_path(bundle.entry_manifest, entry_id)
