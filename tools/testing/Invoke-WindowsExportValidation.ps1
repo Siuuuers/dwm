@@ -179,6 +179,8 @@ try {
     $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)
     $story = 'data/manifests/scene_story_registration.json'
     $storyPath = Join-Path $repositoryRoot $story
+    $storyImport = "$storyPath.br.import"
+    if (Test-Path -LiteralPath $storyImport) { throw "Unexpected existing export metadata: $storyImport" }
     $packedStory = [IO.File]::Open("$storyPath.br", [IO.FileMode]::CreateNew)
     try {
         try {
@@ -188,6 +190,7 @@ try {
                 $storyEncoder.Write($raw, 0, $raw.Length)
             } finally { $storyEncoder.Dispose() }
         } finally { $packedStory.Dispose() }
+        [IO.File]::WriteAllLines($storyImport, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
         $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
         $filters = $filters.Replace('include_filter="', 'include_filter="' + $story + '.br,')
         $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + $story + ',')
@@ -207,6 +210,7 @@ try {
         }
         [IO.File]::WriteAllBytes($projectPath, $projectBytes)
         [IO.File]::Delete("$storyPath.br")
+        [IO.File]::Delete($storyImport)
     }
     $result.export_editor_plugin_exclusion = 'res://addons/gut/plugin.cfg'
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
