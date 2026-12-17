@@ -121,6 +121,16 @@ func test_previous_compact_file_requires_the_original_rows_order_and_checksum() 
 	assert_false(FILE.decode(disk).ok)
 
 
+func test_invalid_witness_cannot_use_the_checksum_of_an_empty_id() -> void:
+	var raw := _profile([STANDARD])
+	raw.schema_version = 11
+	raw.witnessed_caption_variants = {"rows": [["", STANDARD.line_id]], "sha256": "".sha256_text()}
+	assert_eq(FILE.decode(raw).code, &"invalid_caption_witness_ledger")
+	raw.schema_version = 12
+	raw.witnessed_caption_variants = {"extra": [["", "", "", {}]], "standard": [], "sha256": "".sha256_text()}
+	assert_eq(FILE.decode(raw).code, &"invalid_caption_witness_ledger")
+
+
 func test_grouped_visits_round_trip_in_order_with_literal_and_historical_ids() -> void:
 	var logical := _profile([STANDARD, HISTORICAL])
 	logical.visited_line_ids = ["single", "line.Day1.one", "line.Day1.", "分岐.旧幕.😀", "分岐.旧幕.甲",

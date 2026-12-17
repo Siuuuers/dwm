@@ -131,9 +131,8 @@ static func _decode_with_history(raw: Dictionary, previous: Dictionary) -> Dicti
 	for row: Variant in packed.extra:
 		if not row is Array or row.size() != 4: return _invalid()
 		var beat := {"line_id": row[0], "owning_entry_id": row[1], "beat_id": row[2], "presentation_signature": row[3]}
-		var described := LEDGER.describe(beat)
-		if not described.ok or (_short_form(beat) and beat.owning_entry_id == _line_owner(beat.line_id)): return _invalid()
-		var id: String = described.value.witness_id
+		var id := LEDGER._witness_id(beat)
+		if id.is_empty() or (_short_form(beat) and beat.owning_entry_id == _line_owner(beat.line_id)): return _invalid()
 		if id <= last_extra: return _invalid()
 		last_extra = id
 		ledger[id] = beat
@@ -157,12 +156,11 @@ static func _decode_v11(raw: Dictionary) -> Dictionary:
 	for row: Variant in packed.rows:
 		if not row is Array or row.size() not in [2, 4] or not row[1] is String:
 			return _invalid()
-		var beat_id: Variant = "beat." + str(row[1]) if row.size() == 2 else row[2]
+		var beat_id: Variant = "beat." + row[1] if row.size() == 2 else row[2]
 		var signature: Variant = {"content_revision": "1", "variant_id": beat_id} if row.size() == 2 else row[3]
 		var beat := {"owning_entry_id": row[0], "line_id": row[1], "beat_id": beat_id, "presentation_signature": signature}
-		var described := LEDGER.describe(beat)
-		if not described.ok or (row.size() == 4 and _short_form(beat)): return _invalid()
-		var id: String = described.value.witness_id
+		var id := LEDGER._witness_id(beat)
+		if id.is_empty() or (row.size() == 4 and _short_form(beat)): return _invalid()
 		if not ids.is_empty() and id <= ids[-1]: return _invalid()
 		ledger[id] = beat
 		ids.append(id)
