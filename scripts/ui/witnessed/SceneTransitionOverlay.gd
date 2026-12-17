@@ -16,13 +16,44 @@ func _init() -> void:
 	material = _dissolve
 	visible = false
 
+func _copy_frame(viewport: Viewport) -> Texture2D:
+	if not RenderingServer.is_on_render_thread() or viewport.transparent_bg or viewport.use_hdr_2d: return null
+	var rd := RenderingServer.get_rendering_device()
+	if rd == null: return null
+	var source := RenderingServer.texture_get_rd_texture(viewport.get_texture().get_rid())
+	if not source.is_valid(): return null
+	var format := rd.texture_get_format(source)
+	if format.format != RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM or format.array_layers != 1 \
+			or not (format.usage_bits & RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT): return null
+	var target := RDTextureFormat.new()
+	target.format = format.format
+	target.width = format.width
+	target.height = format.height
+	target.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+	target.add_shareable_format(target.format)
+	target.add_shareable_format(RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB)
+	var frame := rd.texture_create(target, RDTextureView.new())
+	if not frame.is_valid(): return null
+	var extent := Vector3(target.width, target.height, 1)
+	if rd.texture_copy(source, frame, Vector3.ZERO, Vector3.ZERO, extent, 0, 0, 0, 0) != OK:
+		rd.free_rid(frame)
+		return null
+	var capture := Texture2DRD.new()
+	capture.texture_rd_rid = frame
+	return capture
+
 func capture_source() -> bool:
-	var source: Image = get_viewport().get_texture().get_image()
-	if source == null or source.is_empty(): return false
-	texture = ImageTexture.create_from_image(source)
-	size = get_viewport().get_visible_rect().size
-	var final := get_viewport().get_final_transform()
-	_dissolve.set_shader_parameter("source_size", Vector2(source.get_size()))
+	var viewport := get_viewport()
+	var capture := _copy_frame(viewport)
+	if capture == null:
+		var source := viewport.get_texture().get_image()
+		if source == null or source.is_empty(): return false
+		capture = ImageTexture.create_from_image(source)
+	_replace_capture(capture)
+	_dissolve.set_shader_parameter("opaque", capture is Texture2DRD)
+	size = viewport.get_visible_rect().size
+	var final := viewport.get_final_transform()
+	_dissolve.set_shader_parameter("source_size", capture.get_size())
 	_dissolve.set_shader_parameter("rail_top", (final * Vector2(0, preload("res://scripts/ui/witnessed/WitnessedTransportRail.gd").CONTROL_TOP)).y)
 	_dissolve.set_shader_parameter("caret_rect", Vector4.ZERO)
 	_dissolve.set_shader_parameter("divider_rect", Vector4.ZERO)
@@ -55,7 +86,18 @@ func capture_source() -> bool:
 func set_progress(progress: float) -> void:
 	_dissolve.set_shader_parameter("progress", progress)
 
+func _replace_capture(capture: Texture2D) -> void:
+	var previous := texture as Texture2DRD
+	texture = capture
+	if previous != null:
+		var frame := previous.texture_rd_rid
+		previous.texture_rd_rid = RID()
+		RenderingServer.get_rendering_device().free_rid(frame)
+
 func clear_capture() -> void:
 	visible = false
-	texture = null
+	_replace_capture(null)
 	set_progress(1.0)
+
+func _exit_tree() -> void:
+	clear_capture()

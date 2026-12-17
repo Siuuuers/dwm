@@ -56,6 +56,10 @@ func test_pixel_dissolve_covers_story_and_preserves_live_controls() -> void:
 	var old: Image = viewport.get_texture().get_image()
 	assert_true(surface.capture_source())
 	var retained: Texture2D = surface.texture
+	var rd := RenderingServer.get_rendering_device()
+	var direct := rd != null and RenderingServer.is_on_render_thread()
+	assert_eq(retained is Texture2DRD, direct)
+	var frame: RID = retained.texture_rd_rid if direct else RID()
 	var new_portraits: Array[Texture2D] = [_texture(Color("bc962d"))]
 	art._view.configure_textures(_texture(Color("254f95")), new_portraits, null, 100, false, true, &"solo", true)
 	caption.add_theme_color_override("font_color", Color("ffb657"))
@@ -130,6 +134,18 @@ func test_pixel_dissolve_covers_story_and_preserves_live_controls() -> void:
 	surface.clear_capture()
 	assert_false(surface.visible)
 	assert_null(surface.texture)
+	if direct:
+		assert_false(rd.texture_is_valid(frame))
+		assert_true(surface.capture_source())
+		frame = surface.texture.texture_rd_rid
+		viewport.transparent_bg = true
+		await _settle()
+		assert_true(surface.capture_source())
+		assert_true(surface.texture is ImageTexture)
+		assert_false(rd.texture_is_valid(frame))
+		surface.clear_capture()
+		surface.clear_capture()
+		assert_null(surface.texture)
 	print("SCENE_TRANSITION_PIXELS_COMPLETED")
 
 func _check_dissolve_tiles(region: Rect2i, source: Image, target: Image, actual: Image, threshold: int) -> void:
