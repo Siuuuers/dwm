@@ -19,7 +19,7 @@ extends RefCounted
 ## against the record actually emitted. A fake that blessed any well-shaped receipt would let the
 ## port's tests pass while the real owner's would not.
 
-const _STATE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
+const _STATE_SCHEMA := preload("res://tests/support/retained/ScheduleStateSchema.gd")
 
 const OWNER_KIND := "dating_challenge"
 const TOKEN_PREFIX := "dating_challenge."

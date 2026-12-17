@@ -7,7 +7,7 @@ const REQUEST_KEYS := ["completion_transaction_id", "completion_transaction_prov
 	"resolution_id", "resolution_issuer_receipt", "route_id", "stage_id", "substage_id", "timeline_id"]
 
 static func derive_token(completion_transaction_id: String, command_sha256: String) -> String:
-	var hashed := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd").canonical_sha256(
+	var hashed := preload("res://tests/support/retained/ScheduleStateSchema.gd").canonical_sha256(
 		completion_transaction_id + "|" + command_sha256)
 	return "narrative_presentation." + str(hashed.value.sha256) if hashed.ok else ""
 

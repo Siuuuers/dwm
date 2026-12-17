@@ -221,6 +221,20 @@ func test_sample_bounded_rejects_non_positive_bounds() -> void:
 	assert_false(rng.sample_bounded(-1).get("ok", true), "negative bound rejects")
 
 
+func test_bounded_draws_cover_the_full_word_and_reject_oversized_ranges() -> void:
+	var vector: Dictionary = _fixture["ascii_nonce"]
+	var rng := RNG.new()
+	assert_eq(rng.draw_bounded(5), -1)
+	rng.seed(StringName(vector.stream_id), String(vector.nonce))
+	assert_eq(rng.draw_bounded(0), -1)
+	assert_eq(rng.draw_bounded(4294967297), -1)
+	assert_eq(rng.sample_bounded(4294967297).code, &"invalid_bound")
+	assert_eq(rng.capture().value.draw_count, 0)
+	assert_eq(rng.draw_bounded(4294967296), int(vector.first_32_words[0]))
+	assert_eq(rng.sample_bounded(4294967296).value.result, int(vector.first_32_words[1]))
+	assert_eq(rng.capture().value.draw_count, 2)
+
+
 func test_sample_bounded_never_uses_engine_rng() -> void:
 	# The production implementation must derive every draw from next_u32()'s masked xorshift32
 	# state alone; determinism across two independently-seeded instances is the observable proof

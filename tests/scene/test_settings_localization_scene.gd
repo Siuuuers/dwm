@@ -298,8 +298,9 @@ class SettingsProductionSpeechPort:
 	signal utterance_finished(token: int, outcome: StringName)
 	var requests: Array[Dictionary] = []
 	var stops: int = 0
-	func get_voices() -> Array[Dictionary]:
-		return [{"id": "english", "language": "en-US", "name": "English"}]
+	func find_voice(locale: String, availability_only: bool) -> String:
+		var voices := [{"id": "english", "language": "en-US", "name": "English"}]
+		return SystemTtsPort.select_voice(voices, locale, availability_only)
 	func speak(text: String, voice_id: String, rate: float, token: int) -> Dictionary:
 		requests.append({"text": text, "voice": voice_id, "rate": rate, "token": token})
 		return {"ok": true}

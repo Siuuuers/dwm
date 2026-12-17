@@ -135,3 +135,28 @@ func test_repeated_computer_state_retains_theme_and_independent_mount_visibility
 	presentation = controls.theme
 	_host.set_computer_open(false)
 	assert_same(controls.theme, presentation)
+
+func test_thought_focus_follows_the_current_offer_and_enabled_choices() -> void:
+	var yes: Button = _host.get_node("SceneControlsLayer/Surface/ThoughtYes")
+	var scroll: ScrollContainer = _host.get_node("SceneControlsLayer/Surface/ThoughtOptions")
+	var choices := scroll.get_node("Options")
+	assert_eq(_host.get_thought_controls(), [])
+	yes.show()
+	yes.disabled = false
+	assert_eq(_host.get_thought_controls(), [yes])
+	yes.disabled = true
+	assert_eq(_host.get_thought_controls(), [])
+	yes.hide()
+	scroll.show()
+	var first := Button.new()
+	var second := Button.new()
+	choices.add_child(first)
+	choices.add_child(second)
+	assert_eq(_host.get_thought_controls(), [first, second])
+	first.disabled = true
+	assert_eq(_host.get_thought_controls(), [second])
+	second.free()
+	first.disabled = false
+	assert_eq(_host.get_thought_controls(), [first])
+	scroll.hide()
+	assert_eq(_host.get_thought_controls(), [])

@@ -39,7 +39,6 @@ var _scene_presentation := false
 @onready var sheet_scroll: ScrollContainer = $SheetScroll
 var controls: Dictionary = {}
 var rows: Dictionary = {}
-var records: Dictionary = {}
 var statuses: Dictionary = {}
 var test_buttons: Dictionary = {}
 var test_statuses: Dictionary = {}
@@ -214,9 +213,6 @@ func _build_content() -> void:
 		var specimen := PRESENTATION.StateSpecimen.new(state)
 		$Footer/ControlSample.add_child(specimen)
 		_sample_labels.append(specimen.caption)
-	var registry: Dictionary = {}
-	for record: Dictionary in REGISTRY.records():
-		registry[record["path"]] = record
 	for category: String in CATEGORY_FIELDS:
 		var button := Button.new()
 		button.name = category.to_pascal_case() + "Category"
@@ -245,11 +241,11 @@ func _build_content() -> void:
 		_sheets[category] = sheet
 		for suffix: String in CATEGORY_FIELDS[category]:
 			var path := StringName("preferences." + suffix)
-			if not registry.has(path):
+			var record := REGISTRY.record_for(path)
+			if record.is_empty():
 				push_error("unregistered_settings_control: " + path)
 				continue
-			records[path] = registry[path]
-			_add_preference(sheet, registry[path])
+			_add_preference(sheet, record)
 			if suffix in ["audio.music_muted", "audio.ambience_muted", "audio.sfx_muted"]:
 				_add_test(sheet, {"audio.music_muted": "Music", "audio.ambience_muted": "Ambience", "audio.sfx_muted": "SFX"}[suffix])
 		if category == "reading":
@@ -274,10 +270,11 @@ func _build_content() -> void:
 
 func _add_preference(sheet: VBoxContainer, record: Dictionary) -> void:
 	var path: StringName = record["path"]
+	var key := String(path).trim_prefix("preferences.").replace(".", "_")
 	var row := VBoxContainer.new()
-	row.name = String(path).trim_prefix("preferences.").replace(".", "_").to_pascal_case() + "Row"
+	row.name = key.to_pascal_case() + "Row"
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_label("settings." + String(path).trim_prefix("preferences.").replace(".", "_")))
+	row.add_child(_label("settings." + key))
 	var control: Control
 	match String(record["renderer"]):
 		"toggle", "readonly_bool":
@@ -483,7 +480,7 @@ func refresh_labels() -> void:
 		if control is OptionButton:
 			var option := control as OptionButton
 			option.clear()
-			for value: Variant in records[path]["allowed_values"]:
+			for value: Variant in REGISTRY.record_for(path).allowed_values:
 				var caption := ""
 				if path == &"preferences.display.window_size":
 					caption = str(value).replace("x", " × ")
@@ -493,12 +490,15 @@ func refresh_labels() -> void:
 					caption = text(("settings.rate." if path == &"preferences.reading.read_aloud_rate" else "settings.value.") + str(value))
 				option.add_item(caption)
 				option.set_item_metadata(option.item_count - 1, value)
+	var cancel := text("settings.cancel")
 	for id: String in _reset_buttons:
-		_reset_buttons[id].text = text("settings.reset." + id)
-		confirmations[id].title = text("settings.reset." + id)
-		confirmations[id].dialog_text = text("settings.confirm." + id)
-		confirmations[id].get_cancel_button().text = text("settings.cancel")
-		confirmations[id].get_ok_button().text = text("settings.reset." + id)
+		var title := text("settings.reset." + id)
+		var dialog: ConfirmationDialog = confirmations[id]
+		_reset_buttons[id].text = title
+		dialog.title = title
+		dialog.dialog_text = text("settings.confirm." + id)
+		dialog.get_cancel_button().text = cancel
+		dialog.get_ok_button().text = title
 	_comfort_note.text = FIRST_RUN_NOTES.get(current_locale(), "")
 	if _controller != null:
 		refresh_binding_labels()
@@ -551,10 +551,13 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 		PRESENTATION.apply_scroll(sheet_scroll, true)
 		for category: String in _rails:
 			PRESENTATION.apply_category(_rails[category], category == _selected)
-	for control: Control in controls.values() + test_buttons.values() + _reset_buttons.values():
+	var all_controls := controls.values() + test_buttons.values() + _reset_buttons.values()
+	var on_text := text("settings.value.on")
+	var off_text := text("settings.value.off")
+	for control: Control in all_controls:
 		control.queue_redraw()
 		if control is CheckBox:
-			control.text = text("settings.value.on" if control.button_pressed else "settings.value.off")
+			control.text = on_text if control.button_pressed else off_text
 	for button: Button in _rails.values():
 		var label := button.get_child(0) as Label
 		var advance := theme.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -576,10 +579,11 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 	var dialog_theme := PRESENTATION.confirmation_theme(theme, font_size, large_targets)
 	if _controls_sheet != null:
 		_controls_sheet.set_presentation(theme, dialog_theme, font_size, large_targets)
+	var target_height := maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
 	for dialog: ConfirmationDialog in confirmations.values():
 		dialog.set_presentation(dialog_theme, font_size)
 		for button: Button in [dialog.get_ok_button(), dialog.get_cancel_button()]:
-			button.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
+			button.custom_minimum_size.y = target_height
 	var sample_copy: Array = PRESENTATION.SAMPLE_COPY.get(locale, PRESENTATION.SAMPLE_COPY.en)
 	for index: int in range(_sample_labels.size()):
 		_sample_labels[index].text = sample_copy[index]
@@ -587,9 +591,9 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 		_sample_labels[index].get_parent().queue_redraw()
 	for label: Label in _wrapped:
 		label.add_theme_font_size_override("font_size", font_size)
-	for control: Control in controls.values() + test_buttons.values() + _reset_buttons.values():
+	for control: Control in all_controls:
 		control.add_theme_font_size_override("font_size", font_size)
-		control.custom_minimum_size.y = maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
+		control.custom_minimum_size.y = target_height
 	for path: StringName in controls:
 		var control: Control = controls[path]
 		if control is OptionButton:

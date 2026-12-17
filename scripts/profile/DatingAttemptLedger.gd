@@ -5,7 +5,6 @@ const CATALOG := preload("res://scripts/domain/minesweeper/MinesweeperBoardCatal
 const BOARD := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
 const RULES := preload("res://scripts/application/run/DatingChallengeRules.gd")
-const CANONICAL := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 const PHASES := ["challenge", "cleared_awaiting_terminal_choice", "settlement_retry", "post_challenge", "completed"]
 const ENVELOPE := preload("res://scripts/application/run/DatingChallengeEnvelope.gd")
 const RECORD_KEYS := ["applied_result", "board", "command_sha256", "completion_transaction_id", "context", "envelope",
@@ -131,7 +130,7 @@ static func _validate_progress(progress: Dictionary, slot_id: String, attempt_id
 
 static func _valid_effect(effect: Dictionary, record: Dictionary, slot_id: String) -> bool:
 	if not (_keys(effect, EFFECT_KEYS) or _keys(effect, EFFECT_KEYS + ["promotion_applied"])) \
-			or not CANONICAL.canonical_json(effect).ok \
+			or not CanonicalJsonWriter.stringify(effect).ok \
 			or not effect.terminal_fact is Dictionary \
 			or not _keys(effect.terminal_fact, ["transaction_id", "outcome", "relationship_outcome", "perfect_reasons"]): return false
 	if effect.has("promotion_applied") and typeof(effect.promotion_applied) != TYPE_BOOL: return false
@@ -143,14 +142,18 @@ static func _valid_effect(effect: Dictionary, record: Dictionary, slot_id: Strin
 		if effect[key] != record[key] or effect.terminal_fact[key] != record[key]: return false
 	return effect.terminal_fact.transaction_id is String and not effect.terminal_fact.transaction_id.is_empty()
 
+static func physical_token(completion_id: String, command_hash: String) -> String:
+	var digest := CanonicalJsonWriter.sha256(completion_id + "|" + command_hash)
+	return "dating_challenge." + digest if not digest.is_empty() else ""
+
 static func semantic_slot(context: Dictionary) -> String:
 	if context.get("kind") == "scene_challenge":
 		if not _keys(context, SCENE_CONTEXT_KEYS) or not _scene_json(context): return ""
 		for key: String in ["scene_occurrence", "challenge_id", "playable_command_id"]:
 			if not _id(context[key]): return ""
 		if not _hash(context.registration_sha256): return ""
-		var hashed: Dictionary = CANONICAL.canonical_sha256([context.scene_occurrence, context.challenge_id])
-		return "scene.challenge." + str(hashed.value.sha256) if hashed.ok else ""
+		var digest := CanonicalJsonWriter.sha256([context.scene_occurrence, context.challenge_id])
+		return "scene.challenge." + digest if not digest.is_empty() else ""
 	if typeof(context.get("day")) != TYPE_INT or not context.get("participants") is Array: return ""
 	var day: int = context.day
 	if context.get("kind") == "solo" and context.participants.size() == 1:
@@ -197,8 +200,7 @@ static func _valid_record(record: Dictionary) -> bool:
 			or not record.perfect_reasons is Array: return false
 	for key: String in ["completion_transaction_id", "command_sha256", "physical_token"]:
 		if not record[key] is String or record[key].is_empty(): return false
-	var token: Dictionary = CANONICAL.canonical_sha256(record.completion_transaction_id + "|" + record.command_sha256)
-	if not token.ok or record.physical_token != "dating_challenge." + str(token.value.sha256): return false
+	if record.physical_token != physical_token(record.completion_transaction_id, record.command_sha256): return false
 	var host: String = "canonical_solo" if record.context.kind == "solo" else "canonical_pair"
 	if record.host != host or record.spec.difficulty_id != host \
 			or record.spec.board_kind != ("solo_challenge" if host == "canonical_solo" else "pair_challenge"): return false
@@ -251,8 +253,7 @@ static func _valid_scene_record(record: Dictionary) -> bool:
 			or not record.spec is Dictionary or not BOARD.check_spec(record.spec).ok \
 			or record.applied_result != {} or record.state not in ["in_progress", "lost", "won"]: return false
 	if not _id(record.completion_transaction_id) or not _hash(record.command_sha256) or not _id(record.physical_token): return false
-	var token: Dictionary = CANONICAL.canonical_sha256(record.completion_transaction_id + "|" + record.command_sha256)
-	if not token.ok or record.physical_token != "dating_challenge." + str(token.value.sha256): return false
+	if record.physical_token != physical_token(record.completion_transaction_id, record.command_sha256): return false
 	var board_host: String = {"solo_challenge": "canonical_solo", "pair_challenge": "canonical_pair"}.get(record.spec.board_kind, "")
 	var geometry: Dictionary = CATALOG.lookup(board_host)
 	var dimensions := {"width": record.spec.width, "height": record.spec.height, "base_mine_count": record.spec.base_mine_count}

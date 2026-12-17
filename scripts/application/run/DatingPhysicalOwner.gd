@@ -5,7 +5,6 @@ const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const CATALOG := preload("res://scripts/domain/minesweeper/MinesweeperBoardCatalog.gd")
 const SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
-const CANONICAL := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
 const ENVELOPE := preload("res://scripts/application/run/DatingChallengeEnvelope.gd")
 const CAPABILITIES := preload("res://scripts/domain/minesweeper/MinesweeperCapabilityRules.gd")
 const RULES := preload("res://scripts/application/run/DatingChallengeRules.gd")
@@ -302,10 +301,6 @@ func _containers_are_read_only(value: Variant) -> bool:
 			if not _containers_are_read_only(child): return false
 	return true
 
-func _token(completion_id: String, command_hash: String) -> String:
-	var hashed: Dictionary=CANONICAL.canonical_sha256(completion_id+"|"+command_hash)
-	return "dating_challenge."+str(hashed.value.sha256) if hashed.get("ok",false) else ""
-
 func _ok(value: Variant) -> Dictionary:
 	return {"ok":true,"code":&"ok","value":value,"receipt":{}}
 func _fail(code: StringName, value: Dictionary={}) -> Dictionary:
@@ -401,7 +396,7 @@ func _begin_scene(command: Dictionary) -> Dictionary:
 		_scene_first_reveal_cell = -1
 	_admitted_command = admitted.value
 	READ_ONLY.freeze(_admitted_command)
-	return _ok({"physical_token": _token(command.completion_transaction_id, command.command_sha256), "command_sha256": command.command_sha256,
+	return _ok({"physical_token": ATTEMPTS.physical_token(command.completion_transaction_id, command.command_sha256), "command_sha256": command.command_sha256,
 		"command": _admitted_command})
 
 func _pull_scene(token: String) -> Dictionary:
@@ -415,7 +410,7 @@ func _include_public_board(view: Dictionary) -> Dictionary:
 func _read_scene(token: String) -> Dictionary:
 	if not _scene_command(): return _fail(&"scene_challenge_unadmitted")
 	if _scene_fatal: return _fail(&"scene_challenge_fatal_custody")
-	if token != _token(_admitted_command.completion_transaction_id, _admitted_command.command_sha256): return _fail(&"scene_challenge_unavailable")
+	if token != ATTEMPTS.physical_token(_admitted_command.completion_transaction_id, _admitted_command.command_sha256): return _fail(&"scene_challenge_unavailable")
 	var closed := _scene_closed()
 	if not closed.ok: return closed
 	if not closed.value.is_empty():
@@ -528,7 +523,7 @@ func _scene_start(first_reveal_index: int = -1) -> Dictionary:
 	for key: String in ["board_kind", "difficulty_id", "width", "height", "base_mine_count", "generator_version", "verifier_version"]:
 		if spec.value[key] != selected[key]: return _fail(&"scene_board_profile_unsupported")
 	_record = {"schema_version": 4, "completion_transaction_id": _admitted_command.completion_transaction_id,
-		"command_sha256": _admitted_command.command_sha256, "physical_token": _token(_admitted_command.completion_transaction_id, _admitted_command.command_sha256),
+		"command_sha256": _admitted_command.command_sha256, "physical_token": ATTEMPTS.physical_token(_admitted_command.completion_transaction_id, _admitted_command.command_sha256),
 		"context": _admitted_command.context, "host": "scene_challenge", "spec": spec.value,
 		"board": null, "envelope": ENVELOPE.make(), "phase": "ready", "state": "in_progress", "applied_result": {}}
 
@@ -634,11 +629,13 @@ func _close_scene_locked() -> Dictionary:
 			_scene_fatal = true
 			return _fail(&"scene_checkpoint_unconfirmed")
 		_pending_checkpoint = {}
-		var hashed: Dictionary = CANONICAL.canonical_sha256(_record)
-		if not hashed.ok: return hashed
+		var canonical := CanonicalJsonWriter.stringify(_record)
+		if not canonical.ok:
+			return {"ok": false, "code": &"noncanonical_value", "message": "the value is not canonically representable",
+				"details": {"cause": canonical.code}}
 		proof = {"run_id": str(_game_state.capture_attempt_identity().run_id), "slot_id": ATTEMPTS.semantic_slot(_record.context), "attempt_id": _record.spec.board_token,
 			"branch_id": reference.branch_id, "generation": reference.generation, "revision": _revision() + 1,
-			"record_sha256": hashed.value.sha256, "publication": source.value.publication}
+			"record_sha256": canonical.value.sha256_text(), "publication": source.value.publication}
 		outcome = "unfinished" if _record.state == "in_progress" else str(_record.state)
 	var binding := _scene_story_binding()
 	if not binding.ok: return binding

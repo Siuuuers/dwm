@@ -8,7 +8,6 @@ const _BOARD_SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoar
 const _REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
 const _RNG := preload("res://scripts/domain/minesweeper/DeterministicRng32.gd")
 const SLICE_OPERATION_BUDGET := 1024
-const _DISPOSITIONS: Array[String] = ["hatred", "upset", "amused"]
 
 
 static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dictionary:
@@ -53,12 +52,7 @@ static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dicti
 	if not explosion_seeded.get("ok", false):
 		return explosion_seeded
 	var explosion_rng: RefCounted = explosion_seeded["value"]
-	var dispositions: Array[String] = []
-	for _i in range(mine_indices.size()):
-		var sampled: Dictionary = explosion_rng.sample_bounded(_DISPOSITIONS.size())
-		if not sampled.get("ok", false):
-			return sampled
-		dispositions.append(_DISPOSITIONS[int((sampled["value"] as Dictionary)["result"])])
+	var dispositions := _KERNEL.sample_dispositions(mine_indices.size(), explosion_rng)
 
 	var revealed: Dictionary = _REDUCER.first_reveal(layout, first_cell)
 	if not revealed.get("ok", false):

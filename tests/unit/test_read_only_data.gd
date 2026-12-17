@@ -16,6 +16,19 @@ func test_freeze_preserves_nested_containers_and_scalar_arrays() -> void:
 	assert_eq(counts, [0, 2, 1])
 	assert_true(root.labels.is_read_only())
 
+func test_typed_dictionary_visits_values_and_keeps_shared_children() -> void:
+	var records: Dictionary[String, Array] = {}
+	var shared := [{"flags": [1, 2]}]
+	records["first"] = shared
+	records["second"] = shared
+	READ_ONLY.freeze(records)
+	assert_true(records.is_read_only())
+	assert_same(records.first, shared)
+	assert_same(records.second, shared)
+	assert_true(shared.is_read_only())
+	assert_true(shared[0].is_read_only())
+	assert_true(shared[0].flags.is_read_only())
+
 func test_explicit_traversal_freezes_children_of_a_read_only_array() -> void:
 	var child := {"history": []}
 	var records: Array[Dictionary] = [child]

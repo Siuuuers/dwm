@@ -1,6 +1,11 @@
 class_name JsonSchemaValidator
 extends RefCounted
 
+const SIMPLE_TYPES := {
+	"object": TYPE_DICTIONARY, "array": TYPE_ARRAY, "string": TYPE_STRING,
+	"boolean": TYPE_BOOL, "null": TYPE_NIL,
+}
+
 static func check(value: Variant, schema: Dictionary) -> Dictionary:
 	var errors: Array[Dictionary] = []
 	_validate_at(value, schema, "$", errors, schema, {})
@@ -60,26 +65,34 @@ static func _validate_at(
 		var options: Variant = schema["enum"]
 		if typeof(options) != TYPE_ARRAY:
 			_add(errors, path, "enum must be an array")
-		elif not _array_contains_json(options, value):
+		elif not _array_contains_json(options, value, options.size()):
 			_add(errors, path, "value is not enumerated")
 
-	var expected: String = ""
 	if schema.has("type"):
-		if typeof(schema["type"]) != TYPE_STRING:
+		var expected: Variant = schema["type"]
+		if not expected is String:
 			_add(errors, path, "type must be a string")
 			return
-		expected = schema["type"]
-		if expected not in ["object", "array", "string", "integer", "number", "boolean", "null"]:
+		var matches: bool
+		if expected == "integer":
+			matches = value is int or (value is float and floorf(value) == value)
+		elif expected == "number":
+			matches = value is int or value is float
+		elif SIMPLE_TYPES.has(expected):
+			matches = typeof(value) == SIMPLE_TYPES[expected]
+		else:
 			_add(errors, path, "unsupported type")
 			return
-		if not _matches_type(value, expected):
+		if not matches:
 			_add(errors, path, "expected " + expected)
 			return
 
 	if typeof(value) == TYPE_DICTIONARY:
 		var object: Dictionary = value
-		for required in schema.get("required", []):
-			if not object.has(required): _add(errors, path, "missing required property: " + str(required))
+		var required_keys: Variant = schema.get("required", [])
+		if not required_keys is Array or not object.has_all(required_keys):
+			for required in required_keys:
+				if not object.has(required): _add(errors, path, "missing required property: " + str(required))
 		var properties: Dictionary = schema.get("properties", {})
 		var additional: Variant = schema.get("additionalProperties", true)
 		if typeof(additional) != TYPE_BOOL and typeof(additional) != TYPE_DICTIONARY:
@@ -93,13 +106,21 @@ static func _validate_at(
 	if typeof(value) == TYPE_ARRAY:
 		var array: Array = value
 		if schema.get("uniqueItems", false):
-			for index in range(array.size()):
-				if _array_contains_json(array.slice(0, index), array[index]): _add(errors, path, "array items must be unique")
+			var strings := {}
+			for index in array.size():
+				var item: Variant = array[index]
+				if item is String:
+					if strings.get_or_add(item, index) == index: continue
+				elif not _array_contains_json(array, item, index):
+					continue
+				_add(errors, path, "array items must be unique")
 		if array.size() < int(schema.get("minItems", 0)): _add(errors, path, "array is shorter than minItems")
 		if schema.has("items"):
-			for index in range(array.size()): _validate_at(array[index], schema["items"], "%s[%d]" % [path, index], errors, root_schema, active_refs)
+			var items: Variant = schema["items"]
+			for index in array.size(): _validate_at(array[index], items, "%s[%d]" % [path, index], errors, root_schema, active_refs)
 	if typeof(value) == TYPE_STRING and value.length() < int(schema.get("minLength", 0)): _add(errors, path, "string is shorter than minLength")
-	_validate_number(value, schema, path, errors)
+	if schema.has("minimum") or schema.has("maximum"):
+		_validate_number(value, schema, path, errors)
 
 static func _validate_number(
 		value: Variant, schema: Dictionary, path: String, errors: Array[Dictionary]
@@ -123,10 +144,12 @@ static func _resolve_local_ref(reference: String, root_schema: Dictionary) -> Di
 		return {"ok": false, "message": "only local $ref is supported"}
 	var cursor: Variant = root_schema
 	for encoded_token: String in reference.substr(2).split("/"):
-		var decoded: Dictionary = _decode_pointer_token(encoded_token)
-		if not decoded["ok"]:
-			return {"ok": false, "message": "malformed local $ref"}
-		var token: String = decoded["value"]
+		var token := encoded_token
+		if "~" in token:
+			token = token.replace("~1", "/")
+			if "~" in token.replace("~0", ""):
+				return {"ok": false, "message": "malformed local $ref"}
+			token = token.replace("~0", "~")
 		if typeof(cursor) == TYPE_DICTIONARY:
 			if not cursor.has(token):
 				return {"ok": false, "message": "unresolved local $ref"}
@@ -143,70 +166,22 @@ static func _resolve_local_ref(reference: String, root_schema: Dictionary) -> Di
 	return {"ok": true, "value": cursor}
 
 
-static func _decode_pointer_token(token: String) -> Dictionary:
-	var result: String = ""
-	var index: int = 0
-	while index < token.length():
-		var character: String = token[index]
-		if character != "~":
-			result += character
-			index += 1
-			continue
-		if index + 1 >= token.length():
-			return {"ok": false}
-		var escape: String = token[index + 1]
-		if escape == "0":
-			result += "~"
-		elif escape == "1":
-			result += "/"
-		else:
-			return {"ok": false}
-		index += 2
-	return {"ok": true, "value": result}
-
-
-static func _matches_type(value: Variant, expected: String) -> bool:
-	match expected:
-		"object":
-			return typeof(value) == TYPE_DICTIONARY
-		"array":
-			return typeof(value) == TYPE_ARRAY
-		"string":
-			return typeof(value) == TYPE_STRING
-		"integer":
-			return typeof(value) == TYPE_INT or (
-				typeof(value) == TYPE_FLOAT and is_finite(float(value))
-				and floor(float(value)) == float(value)
-			)
-		"number":
-			return _finite_number(value)
-		"boolean":
-			return typeof(value) == TYPE_BOOL
-		"null":
-			return value == null
-		_:
-			return false
-
-
 static func _finite_number(value: Variant) -> bool:
 	return typeof(value) == TYPE_INT or (
 		typeof(value) == TYPE_FLOAT and is_finite(float(value))
 	)
 
 
-static func _array_contains_json(values: Array, target: Variant) -> bool:
-	for value: Variant in values:
-		if _json_equal(value, target):
+static func _array_contains_json(values: Array, target: Variant, end: int) -> bool:
+	for index in end:
+		if _json_equal(values[index], target):
 			return true
 	return false
 
 
 static func _json_equal(left: Variant, right: Variant) -> bool:
-	if typeof(left) == TYPE_INT and typeof(right) == TYPE_INT: return left == right
-	if _finite_number(left) and _finite_number(right):
-		return float(left) == float(right)
 	if typeof(left) != typeof(right):
-		return false
+		return _finite_number(left) and _finite_number(right) and float(left) == float(right)
 	if typeof(left) == TYPE_ARRAY:
 		if left.size() != right.size():
 			return false

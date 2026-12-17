@@ -92,3 +92,17 @@ func test_scene_commands_keep_the_first_two_valid_portraits_and_replace_split_mo
 	assert_eq(result.value.state.portraits, [])
 	assert_eq(original.portraits, ["left", "right"])
 	assert_true(original.split_panels)
+
+func test_failed_reload_clears_scene_and_asset_lookups_until_recovery() -> void:
+	var entry := "draft.reading.early"
+	var scene := ART.get_scene_art(entry)
+	var path := ART.get_asset_path("picture1")
+	assert_true(ART.uses_split_panels(entry))
+	assert_false(path.is_empty())
+	assert_false(ART.reload_placements("res://tests/fixtures/art/missing.json"))
+	assert_false(ART.uses_split_panels(entry))
+	assert_eq(ART.get_scene_art(entry).portraits, [])
+	assert_eq(ART.get_asset_path("picture1"), "")
+	assert_true(ART.reload_placements())
+	assert_eq(ART.get_scene_art(entry), scene)
+	assert_eq(ART.get_asset_path("picture1"), path)

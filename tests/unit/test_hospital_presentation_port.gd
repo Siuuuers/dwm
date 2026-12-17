@@ -23,7 +23,7 @@ const OWNER := preload("res://tests/support/retained/DialogicPresentationOwnerAd
 const ISSUER := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd")
 const ROOT_STORE := preload("res://scripts/infrastructure/identity/DesktopIssuerRootStore.gd")
 const NAMESPACE_SOURCE := preload("res://scripts/infrastructure/identity/CryptoDesktopNamespaceSource.gd")
-const STATE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
+const STATE_SCHEMA := preload("res://tests/support/retained/ScheduleStateSchema.gd")
 const FAKE_DATING_OWNER := preload("res://tests/support/FakeDatingPresentationOwner.gd")
 
 const TIMELINE_ID := "hospital.faint"

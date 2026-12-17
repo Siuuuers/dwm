@@ -171,25 +171,54 @@ try {
     $exportSetting = $pluginMatch.Groups[1].Value + ($exportPlugins -join ', ') + $pluginMatch.Groups[3].Value
     $exportProjectText = $projectText.Remove($pluginMatch.Index, $pluginMatch.Length).Insert($pluginMatch.Index, $exportSetting)
     # Godot otherwise generates random node IDs when converting text scenes to binary.
-    $stagedScenes = Join-Path $work 'scenes-for-export'
-    & python (Join-Path $repositoryRoot 'tools/packaging/stage_scene_ids.py') $stagedScenes
-    if ($LASTEXITCODE -ne 0) { throw 'Scene ID preparation failed.' }
-    $originalScenes = @{}
+    $stagedInputs = Join-Path $work 'inputs-for-export'
+    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs
+    if ($LASTEXITCODE -ne 0) { throw 'Export input preparation failed.' }
+    $originalInputs = @{}
+    $preset = Join-Path $repositoryRoot 'export_presets.cfg'
+    $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)
+    $stories = @('data/manifests/scene_story_registration.json')
+    $stories += Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'localization/story') -File -Filter '*.json' |
+        Sort-Object Name | ForEach-Object { 'localization/story/' + $_.Name }
+    $createdStreams = [Collections.Generic.List[string]]::new()
     try {
-        foreach ($scene in Get-ChildItem -LiteralPath $stagedScenes -Filter '*.tscn' -File -Recurse) {
-            $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedScenes, $scene.FullName))
-            $originalScenes[$source] = [IO.File]::ReadAllBytes($source)
-            [IO.File]::WriteAllBytes($source, [IO.File]::ReadAllBytes($scene.FullName))
+        foreach ($story in $stories) {
+            $storyPath = Join-Path $repositoryRoot $story
+            $storyImport = "$storyPath.br.import"
+            if (Test-Path -LiteralPath $storyImport) { throw "Unexpected existing export metadata: $storyImport" }
+            $packedStory = [IO.File]::Open("$storyPath.br", [IO.FileMode]::CreateNew)
+            $createdStreams.Add("$storyPath.br")
+            try {
+                $storyEncoder = [IO.Compression.BrotliStream]::new($packedStory, [IO.Compression.CompressionLevel]::SmallestSize)
+                try {
+                    $raw = [IO.File]::ReadAllBytes($storyPath)
+                    $storyEncoder.Write($raw, 0, $raw.Length)
+                } finally { $storyEncoder.Dispose() }
+            } finally { $packedStory.Dispose() }
+            [IO.File]::WriteAllLines($storyImport, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
+        }
+        $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
+        $filters = $filters.Replace('include_filter="', 'include_filter="' + ($stories -join '.br,') + '.br,')
+        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + ($stories -join ',') + ',')
+        [IO.File]::WriteAllText($preset, $filters, [Text.UTF8Encoding]::new($false))
+        foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
+            $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedInputs, $stagedFile.FullName))
+            $originalInputs[$source] = [IO.File]::ReadAllBytes($source)
+            [IO.File]::WriteAllBytes($source, [IO.File]::ReadAllBytes($stagedFile.FullName))
         }
         [IO.File]::WriteAllText($projectPath, $exportProjectText, [Text.UTF8Encoding]::new($false))
         # The shader baker needs a rendering device during export.
         $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', $repositoryRoot,
             '--export-release', 'Windows Desktop', $executable, '--log-file', (Join-Path $output 'export.log')) 'export' $exportUser 600
     } finally {
-        foreach ($source in $originalScenes.Keys) {
-            [IO.File]::WriteAllBytes($source, $originalScenes[$source])
+        foreach ($source in $originalInputs.Keys) {
+            [IO.File]::WriteAllBytes($source, $originalInputs[$source])
         }
         [IO.File]::WriteAllBytes($projectPath, $projectBytes)
+        foreach ($stream in $createdStreams) {
+            [IO.File]::Delete($stream)
+            [IO.File]::Delete("$stream.import")
+        }
     }
     $result.export_editor_plugin_exclusion = 'res://addons/gut/plugin.cfg'
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
@@ -255,7 +284,22 @@ try {
 
     # Audit the actual PCK using the editor's pack reader from outside the source
     # tree. Hash every runtime JSON/DTL/DCH to prove filters retained its bytes.
-    $toolingSchemas = @(
+    $toolingFiles = @(
+        'art/asset-paths.csv'
+        'data/manifests/dialogic_ids.json'
+        'data/manifests/effects.json'
+        'data/manifests/schedule_actions.v1.json'
+        foreach ($scriptPath in @(
+            'scripts/domain/schedule/ScheduleActionRegistry.gd'
+            'scripts/domain/schedule/ScheduleStateSchema.gd'
+            'scripts/application/run/PresentationCompletionProvenance.gd'
+            'scripts/domain/ending/DatingEndingRules.gd'
+            'scripts/domain/minesweeper/MinesweeperRoundContract.gd'
+        )) {
+            $scriptPath
+            "$($scriptPath)c"
+            "$scriptPath.remap"
+        }
         'data/schemas/desktop-continuation-operation-journal.schema.json'
         'data/schemas/desktop-contract.schema.json'
         'data/schemas/desktop-identity-issuer-boundary.schema.json'
@@ -264,8 +308,11 @@ try {
         'schemas/localization/manifest.schema.json'
         'schemas/localization/ui-locale.schema.json'
         'schemas/manifests/dialogic-contexts.schema.json'
+        'schemas/manifests/dialogic-entries.schema.json'
+        'schemas/manifests/dialogic-ids.schema.json'
         'schemas/manifests/dialogic-migration.schema.json'
         'schemas/manifests/id-registry.schema.json'
+        'schemas/manifests/schedule-actions.schema.json'
         'schemas/manifests/timelines.schema.json'
         'schemas/profile-file-v11.schema.json'
         'schemas/profile-file-v12.schema.json'
@@ -278,8 +325,11 @@ try {
         Get-ChildItem -LiteralPath (Join-Path $repositoryRoot $directory) -Recurse -File |
             Where-Object { $_.Extension -in @('.json', '.dtl', '.dch') } | ForEach-Object {
                 $relative = [IO.Path]::GetRelativePath($repositoryRoot, $_.FullName).Replace('\', '/')
-                if ($relative -like 'schemas/evidence/*' -or $relative -in $toolingSchemas) { return }
-                $expected["res://$relative"] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($relative -like 'schemas/evidence/*' -or $relative -in $toolingFiles) { return }
+                $exportInput = if ($originalInputs.ContainsKey($_.FullName)) {
+                    Join-Path $stagedInputs $relative
+                } else { $_.FullName }
+                $expected["res://$relative"] = (Get-FileHash -LiteralPath $exportInput -Algorithm SHA256).Hash.ToLowerInvariant()
             }
     }
     # Godot's "keep" importer preserves these non-resource files during shader baking.
@@ -288,6 +338,10 @@ try {
     foreach ($metadata in $rawImports) {
         if ($metadata -like 'addons/godot_state_charts/*') { continue }
         $relative = $metadata.Substring(0, $metadata.Length - '.import'.Length)
+        if ($relative -like 'addons/dialogic/Modules/DefaultLayoutParts/*/part_config.cfg') {
+            $toolingFiles += $relative
+            continue
+        }
         $expected["res://$relative"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $relative)).Hash.ToLowerInvariant()
     }
     if ($expected.Count -eq 0) { throw 'No runtime data files were found to audit.' }
@@ -302,7 +356,7 @@ try {
             $expected["res://$fontRoot/$($font.file)"] = $font.sha256
         }
     }
-    @{ hashes = $expected; excluded = $toolingSchemas } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
+    @{ hashes = $expected; excluded = $toolingFiles } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
 
@@ -316,14 +370,34 @@ func _audit() -> void:
         push_error("Pack audit received no expected resources")
         await _fail_audit()
         return
+    var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
+    var story_file: Script = load("res://scripts/data/StoryFile.gd")
+    var registration_text := ""
     for path: String in expected:
-        if FileAccess.get_sha256(path) != expected[path]:
+        var digest: String
+        if path == manifest.SCENE_STORY_BUNDLE_PATH or path.begins_with("res://localization/story/"):
+            var text: String = story_file.read_text(path)
+            if FileAccess.file_exists(path) or text.is_empty():
+                push_error("Expected only compressed story data: " + path)
+                await _fail_audit()
+                return
+            if path == manifest.SCENE_STORY_BUNDLE_PATH: registration_text = text
+            digest = text.sha256_text()
+        else:
+            digest = FileAccess.get_sha256(path)
+        if digest != expected[path]:
             push_error("Pack data missing or changed: " + path)
+            await _fail_audit()
+            return
+    var story: Script = load("res://scripts/localization/StoryLocalization.gd")
+    for locale: String in story.LOCALES:
+        if story.catalog(locale).is_empty():
+            push_error("Missing packed story catalogue: " + locale)
             await _fail_audit()
             return
     for relative: String in audit.excluded:
         if FileAccess.file_exists("res://" + relative):
-            push_error("Tooling schema included in pack: " + relative)
+            push_error("Tooling file included in pack: " + relative)
             await _fail_audit()
             return
     if DirAccess.dir_exists_absolute("res://schemas/evidence"):
@@ -340,7 +414,10 @@ func _audit() -> void:
         push_error("Windows release pack contains no baked shader directories")
         await _fail_audit()
         return
-    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut", "addons/godot_state_charts"]:
+    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts",
+            "addons/gut", "addons/godot_state_charts", "addons/dialogic/Editor/Common",
+            "addons/dialogic/Editor/Events", "addons/dialogic/Editor/Images/Interactable",
+            "addons/dialogic/Example Assets/backgrounds", "addons/dialogic/Example Assets/bbcode_transitions"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
             await _fail_audit()
@@ -357,10 +434,20 @@ func _audit() -> void:
         push_error("Dialogic editor plugin included in pack")
         await _fail_audit()
         return
+    var layouts := "res://addons/dialogic/Modules/DefaultLayoutParts/"
+    for folder: String in ["Base_TextBubble", "Layer_Textbubble", "Layer_SpeakerPortraitTextbox", "Style_SpeakerTextbox", "Style_TextBubbles"]:
+        if DirAccess.dir_exists_absolute(layouts + folder):
+            push_error("Unused Dialogic layout included in pack: " + folder)
+            await _fail_audit()
+            return
+    for required: String in [layouts + "Base_Default/default_layout_base.tscn", layouts + "Style_VN_Default/default_vn_style.tres",
+            "res://dialogic/styles/witnessed_caption_style.tres", "res://addons/dialogic/Example Assets/next-indicator/next-indicator.png"]:
+        if ResourceLoader.load(required) == null:
+            push_error("Cannot load Dialogic resource: " + required)
+            await _fail_audit()
+            return
     for screen: String in ["TimelineEditor/timeline_editor", "CharacterEditor/character_editor", "Settings/settings_editor",
-            "editor_main", "editors_manager", "Inspector/inspector_plugin", "Common/reference_manager",
-            "Common/side_bar", "Common/update_manager", "Common/update_install_window",
-            "Events/EventBlock/event_block", "Events/Fields/field_text_multiline", "TimelineEditor/TextEditor/syntax_highlighter"]:
+            "editor_main", "editors_manager", "Inspector/inspector_plugin", "TimelineEditor/TextEditor/syntax_highlighter"]:
         var path := "res://addons/dialogic/Editor/" + screen
         if ResourceLoader.exists(path + ".tscn") or ResourceLoader.exists(path + ".gd"):
             push_error("Dialogic authoring screen included in pack: " + screen)
@@ -373,9 +460,10 @@ func _audit() -> void:
             await _fail_audit()
             return
     for sample: String in ["Modules/Character/preview_character.tres", "Editor/Images/preview_character.png",
-            "Editor/Images/preview_character_speaker.png"]:
+            "Editor/Images/preview_character_speaker.png", "Example Assets/already_read_indicator.gd", "Example Assets/default_event.gd",
+            "Example Assets/next-indicator/next-indicator-dialogic-1.png", "Modules/DefaultLayoutParts/Layer_VN_Textbox/textbox_layer_icon.svg"]:
         if ResourceLoader.exists("res://addons/dialogic/" + sample):
-            push_error("Dialogic editor portrait included in pack: " + sample)
+            push_error("Dialogic editor sample included in pack: " + sample)
             await _fail_audit()
             return
     for module: String in ["StyleEditor", "Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
@@ -409,7 +497,6 @@ func _audit() -> void:
     notices_file.close()
     # Validate authored DTL against the registration inside the exact release pack.
     # Players reuse prepared tables; this build gate owns the full content check.
-    var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
     var parser: Script = load("res://scripts/validation/StrictJson.gd")
     var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
     if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
@@ -423,7 +510,11 @@ func _audit() -> void:
         push_error("Expected a nonempty timeline directory in canonical identifier order")
         await _fail_audit()
         return
-    var registration_text := FileAccess.get_file_as_string("res://data/manifests/scene_story_registration.json")
+    var contexts: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://data/manifests/dialogic_contexts.json"))
+    if not contexts.get("ok", false) or contexts.value.schemas.size() != 1 or contexts.value.schemas[0].entry_id != "ending.alone.normal":
+        push_error("Expected only the historical ending context in the pack")
+        await _fail_audit()
+        return
     var registration: Dictionary = parser.parse_object(registration_text)
     if not registration.get("ok", false):
         push_error("Pack story registration is unavailable")
@@ -445,6 +536,18 @@ func _audit() -> void:
         push_error("Pack authored story validation failed: " + str(authored))
         await _fail_audit()
         return
+    var entries: Dictionary = manifest.load_default()
+    var ids: Dictionary = manifest.load_ids_default()
+    if not entries.ok or not ids.ok or entries.value != registration.value.entry_manifest or ids.value != registration.value.ids_registry:
+        push_error("Player dialogue tables differ from packed story registration")
+        await _fail_audit()
+        return
+    for line: Dictionary in ids.value.lines:
+        var resolved: Dictionary = manifest.validate_line_id(entries.value, line.owning_entry_id, line.line_id)
+        if not resolved.ok or resolved.value != line:
+            push_error("Player cannot resolve registered line: " + line.line_id)
+            await _fail_audit()
+            return
     var passages: Dictionary = load("res://scripts/narrative/ScenePassageCatalog.gd").inspect(registration.value.duplicate(true))
     var generated: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://data/manifests/scene_passages.json"))
     if not passages.get("ok", false) or not generated.get("ok", false) or not writer._deep_same(generated.value, passages.value):

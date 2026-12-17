@@ -140,7 +140,6 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 		var mine_count: int = base_mine_count + extra_tier
 		var last_attempt := operation_limit - operations_spent_this_call < per_candidate_cost * 2
 		var mine_indices := sample_mine_indices(pool, mine_count, placement_rng, not last_attempt)
-		mine_indices.sort()
 		var layout := {
 			"schema_version": 1, "width": width, "height": height,
 			"mine_indices": mine_indices, "mine_count": mine_indices.size(),
@@ -151,16 +150,12 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 		operations_used += per_candidate_cost
 
 		if verified.get("ok", false):
+			mine_indices.sort()
 			var explosion_restored := _restore_rng(StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]), frontier["explosion_rng_state"])
 			if not explosion_restored.get("ok", false):
 				return explosion_restored
 			var explosion_rng: RefCounted = (explosion_restored["value"] as Dictionary)["rng"]
-			var dispositions: Array[String] = []
-			for _i in range(mine_indices.size()):
-				var sampled: Dictionary = explosion_rng.sample_bounded(_DISPOSITIONS.size())
-				if not sampled.get("ok", false):
-					return sampled
-				dispositions.append(_DISPOSITIONS[int((sampled["value"] as Dictionary)["result"])])
+			var dispositions := sample_dispositions(mine_indices.size(), explosion_rng)
 			return {"ok": true, "code": &"ok", "value": {"preparation": {
 				"status": STATUS_CERTIFIED, "mode": mode, "spec": spec, "forced_cell": forced_cell,
 				"placement_rng_state": placement_rng.capture()["value"],
@@ -231,7 +226,14 @@ static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height
 	return excluded
 
 
-static func sample_mine_indices(pool: Array[int], mine_count: int, rng: RefCounted, restore_pool: bool = false) -> Array[int]:
+static func sample_dispositions(count: int, rng: _RNG) -> Array[String]:
+	var dispositions: Array[String] = []
+	for i in count:
+		dispositions.append(_DISPOSITIONS[rng.draw_bounded(_DISPOSITIONS.size())])
+	return dispositions
+
+
+static func sample_mine_indices(pool: Array[int], mine_count: int, rng: _RNG, restore_pool: bool = false) -> Array[int]:
 	var selected: Array[int] = []
 	selected.resize(mine_count)
 	var swaps: Array[int] = []
@@ -239,8 +241,7 @@ static func sample_mine_indices(pool: Array[int], mine_count: int, rng: RefCount
 	if restore_pool:
 		swaps.resize(limit)
 	for i in range(limit):
-		var drawn: Dictionary = rng.sample_bounded(pool.size() - i)
-		var j: int = i + int(drawn.value.result)
+		var j: int = i + rng.draw_bounded(pool.size() - i)
 		selected[i] = pool[j]
 		pool[j] = pool[i]
 		if restore_pool:

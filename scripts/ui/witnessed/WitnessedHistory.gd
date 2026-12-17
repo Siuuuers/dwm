@@ -128,10 +128,11 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
 		roles[role] = presentation.get_color(role, &"WitnessedCaption")
 		var color: Color = roles[role]
 		if color.a != 1.0: return false
+	var palette_changed := roles != _roles
 	_roles = roles
 	_input_owner = input_owner
 	_admission = admission
-	theme = presentation
+	if theme != presentation: theme = presentation
 	if localization.has_method("get_presentation_profile"):
 		var preferences: Dictionary = localization.get_presentation_profile()
 		_text_percent = int(preferences.get("text_size", 100))
@@ -143,11 +144,12 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
 	close_button.language = locale
 	reading_scroll.accessibility_name = _heading.text
 	reading_scroll.accessibility_description = ""
+	if _active: set_interactive(_interactive)
+	if not palette_changed: return true
 	_heading.add_theme_color_override(&"font_color", _roles[&"text"])
 	for row: Node in _rows.get_children():
 		if row is RichTextLabel:
 			row.add_theme_color_override(&"default_color", _roles[&"text"])
-	if _active: set_interactive(_interactive)
 	var plane := _plate(_roles[&"current"], Color.TRANSPARENT)
 	plane.set_content_margin_all(16)
 	reading_scroll.add_theme_stylebox_override(&"panel", plane)
@@ -176,7 +178,7 @@ func present(captions: Array) -> bool:
 		_captions.append(row.text)
 	var style := [_text_percent, _font_style, _roles[&"text"], _roles[&"rule"]]
 	if rows != _mounted_rows or style != _mounted_style:
-		_rebuild_rows(rows)
+		_refresh_rows(rows, style == _mounted_style)
 		_mounted_rows = rows
 		_mounted_style = style
 	_active = true
@@ -187,11 +189,20 @@ func present(captions: Array) -> bool:
 	queue_accessibility_update()
 	return true
 
-func _rebuild_rows(rows: Array[Dictionary]) -> void:
-	for child: Node in _rows.get_children():
+func _refresh_rows(rows: Array[Dictionary], same_style: bool) -> void:
+	var retained := 0
+	var controls := 0
+	if same_style:
+		for index in mini(rows.size(), _mounted_rows.size()):
+			if rows[index] != _mounted_rows[index]: break
+			if index > 0: controls += 1
+			controls += 1 if str(rows[index].secondary_text).is_empty() else 2
+			retained += 1
+	while _rows.get_child_count() > controls:
+		var child := _rows.get_child(-1)
 		_rows.remove_child(child)
 		child.queue_free()
-	for index: int in rows.size():
+	for index: int in range(retained, rows.size()):
 		var row: Dictionary = rows[index]
 		if index > 0:
 			var separator := HSeparator.new()

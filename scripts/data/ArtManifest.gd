@@ -5,14 +5,18 @@ const GALLERY_IDS := ["picture1", "picture2", "picture3", "picture4", "picture5"
 const PLACEMENTS_PATH := "res://data/manifests/art_placements.json"
 const IMAGE_EXTENSIONS := ["png", "svg", "webp", "jpg", "jpeg"]
 static var _placements: Dictionary = {}
+static var _scenes: Dictionary = {}
 static var _placements_loaded := false
 static var _dimensions_by_path: Dictionary = {}
 static var _gallery_textures: Dictionary = {}
+static var _missing_paths: Dictionary = {}
 
 static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	_placements = {}
+	_scenes = {}
 	_placements_loaded = true
 	_dimensions_by_path.clear()
+	_missing_paths.clear()
 	_gallery_textures.clear()
 	if not FileAccess.file_exists(path):
 		return false
@@ -22,6 +26,7 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	if not parsed.get("assets") is Dictionary or not parsed.get("scenes") is Dictionary:
 		return false
 	_placements = parsed
+	_scenes = parsed.scenes
 	var overlays: Variant = _placements.get("overlay_labels", {})
 	if overlays is Dictionary:
 		for preset: Variant in overlays.values():
@@ -39,8 +44,9 @@ static func _catalog() -> Dictionary:
 	return _placements
 
 static func _asset(asset_id: String) -> Dictionary:
-	var value: Variant = _catalog().get("assets", {}).get(asset_id, {})
-	return value if value is Dictionary else {}
+	var assets: Dictionary = _catalog().get("assets", _EMPTY)
+	var value: Variant = assets.get(asset_id)
+	return value if value is Dictionary else _EMPTY
 
 static func _key(category: String, asset_id: String) -> String:
 	return asset_id if category.is_empty() else category + "." + asset_id
@@ -58,25 +64,31 @@ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZER
 		var path := get_asset_path(asset_id)
 		if not path.begins_with("res://") or not IMAGE_EXTENSIONS.has(path.get_extension().to_lower()):
 			return null
-		if not ResourceLoader.exists(path, "Texture2D"): return null
-		texture = load(path) as Texture2D
-		if texture == null: return null
+		texture = ResourceLoader.get_cached_ref(path) as Texture2D
+		if texture == null:
+			if _missing_paths.has(path): return null
+			if not ResourceLoader.exists(path, "Texture2D"):
+				_missing_paths[path] = true
+				return null
+			texture = load(path) as Texture2D
+			if texture == null: return null
 	if expected_size != Vector2i.ZERO and texture.get_size() != Vector2(expected_size):
 		return null
 	if not retained and asset_id in GALLERY_IDS: _gallery_textures[asset_id] = texture
 	return texture
 
-static func _scene(entry_id: String) -> Variant:
-	return _catalog().get("scenes", _EMPTY).get(entry_id, _EMPTY)
+static func _scene_table() -> Dictionary:
+	if not _placements_loaded: reload_placements()
+	return _scenes
 
 static func _split(value: Variant) -> bool:
 	return value is Dictionary and value.get("split_panels", false) == true
 
 static func uses_split_panels(entry_id: String) -> bool:
-	return _split(_scene(entry_id))
+	return _split(_scene_table().get(entry_id, _EMPTY))
 
 static func get_scene_art(entry_id: String) -> Dictionary:
-	return _art(_scene(entry_id))
+	return _art(_scene_table().get(entry_id, _EMPTY))
 
 static func _art(value: Variant) -> Dictionary:
 	if not value is Dictionary:
@@ -91,12 +103,19 @@ static func _art(value: Variant) -> Dictionary:
 	return {"background": str(value.get("background", "")), "portraits": portraits,
 		"cg": str(value.get("cg", ""))}
 
+static func _valid_rect_values(rect: Array) -> bool:
+	for component: Variant in rect:
+		if component is int: continue
+		if not component is float or not is_finite(component): return false
+	return rect[2] > 0 and rect[3] > 0
+
 static func validate_presentation_commands(commands: Array) -> Dictionary:
 	for command: Dictionary in commands:
 		if command.kind == "scene":
-			if not _catalog().get("scenes", {}).has(command.id):
+			var scenes := _scene_table()
+			if not scenes.has(command.id):
 				return _presentation_reference_error("scene preset", command.id)
-			var scene := get_scene_art(command.id)
+			var scene := _art(scenes[command.id])
 			for asset_id: String in [scene.background, scene.cg] + scene.portraits:
 				if not asset_id.is_empty() and _asset(asset_id).is_empty():
 					return _presentation_reference_error("scene asset", asset_id)
@@ -107,10 +126,7 @@ static func validate_presentation_commands(commands: Array) -> Dictionary:
 			if preset.is_empty() or _asset(str(preset.get("asset_id", ""))).is_empty() \
 					or not preset.get("rect") is Array or preset.rect.size() != 4:
 				return _presentation_reference_error("overlay", command.id)
-			for component: Variant in preset.rect:
-				if typeof(component) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(component)):
-					return _presentation_reference_error("overlay rectangle", command.id)
-			if preset.rect[2] <= 0 or preset.rect[3] <= 0:
+			if not _valid_rect_values(preset.rect):
 				return _presentation_reference_error("overlay rectangle", command.id)
 	return {"ok": true}
 
@@ -118,7 +134,7 @@ static func make_scene_presentation(entry_id: String) -> Dictionary:
 	return _presentation(entry_id, "", "", [])
 
 static func _presentation(entry_id: String, checkpoint_id: String, audio_plan_id: String, overlays: Array) -> Dictionary:
-	var scene: Variant = _scene(entry_id)
+	var scene: Variant = _scene_table().get(entry_id, _EMPTY)
 	var state := _art(scene)
 	state["checkpoint_id"] = checkpoint_id
 	state["scene_entry_id"] = entry_id
@@ -152,7 +168,7 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary, e
 	for command: Dictionary in commands:
 		match command.kind:
 			"scene":
-				var scene: Variant = _scene(command.id)
+				var scene: Variant = _scene_table().get(command.id, _EMPTY)
 				changes.merge(_art(scene), true)
 				changes.scene_entry_id = command.id
 				changes.split_panels = _split(scene)
@@ -196,10 +212,7 @@ static func resolve_saved_presentation_view(state: Dictionary) -> Dictionary:
 				or not overlay.get("label") is String or not overlay.get("asset_id") is String \
 				or not overlay.get("rect") is Array or overlay.rect.size() != 4 or slots.has(overlay.slot):
 			return _presentation_reference_error("saved overlay", "shape")
-		for component: Variant in overlay.rect:
-			if typeof(component) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(component)):
-				return _presentation_reference_error("saved overlay", "rectangle")
-		if overlay.rect[2] <= 0 or overlay.rect[3] <= 0:
+		if not _valid_rect_values(overlay.rect):
 			return _presentation_reference_error("saved overlay", "rectangle")
 		slots[overlay.slot] = true
 	for portrait: Variant in state.portraits:
@@ -228,10 +241,7 @@ static func resolve_presentation(checkpoint_id: String, overlay_labels: Array) -
 		if not overlay is Dictionary or not overlay.get("asset_id") is String \
 				or not overlay.get("rect") is Array or overlay.rect.size() != 4:
 			return _presentation_reference_error("overlay", label)
-		for component: Variant in overlay.rect:
-			if typeof(component) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(component)):
-				return {"ok": false, "code": &"presentation_overlay_invalid", "reference": label}
-		if overlay.rect[2] <= 0 or overlay.rect[3] <= 0:
+		if not _valid_rect_values(overlay.rect):
 			return {"ok": false, "code": &"presentation_overlay_invalid", "reference": label}
 		seen[label] = true
 		overlays.append({"label": label, "asset_id": overlay.asset_id, "rect": overlay.rect})
@@ -261,7 +271,7 @@ static func get_expected_size(path: String) -> Vector2i:
 
 static func get_daily_main_scene_paths(day: int) -> Dictionary:
 	var result: Dictionary = {}
-	var scenes: Dictionary = _catalog().get("scenes", {})
+	var scenes := _scene_table()
 	for entry_id: String in scenes:
 		var record: Variant = scenes[entry_id]
 		if record is Dictionary and record.get("day") == day:
@@ -281,5 +291,6 @@ static func set_overlay_info(category: String, asset_id: String, path: String,
 	var key := _key(category, asset_id)
 	_gallery_textures.erase(key)
 	_dimensions_by_path.clear()
+	_missing_paths.clear()
 	assets[key] = {"path": path,
 		"size": [expected_size.x, expected_size.y], "status": status}

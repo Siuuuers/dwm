@@ -129,6 +129,20 @@ func test_every_theme_uses_requested_style_and_all_caption_font_slots() -> void:
 				for slot: StringName in [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]:
 					assert_same(caption.get_font(slot, &"RichTextLabel"), TYPOGRAPHY.story_font(locale, percent, style))
 
+func test_multilingual_fallbacks_preserve_order_for_locale_aliases() -> void:
+	for style: String in STYLES:
+		for percent: int in PERCENTS:
+			var faces: Array[Font] = []
+			for locale: String in LOCALES:
+				faces.append(TYPOGRAPHY.font(locale, percent, style))
+			for index: int in LOCALES.size():
+				var alias := " " + String(LOCALES[index]).replace("_", "-").to_upper() + " "
+				var variation := TYPOGRAPHY.multilingual_font(alias, percent, style)
+				var expected := faces.duplicate()
+				expected.remove_at(index)
+				assert_same(variation.base_font, faces[index])
+				assert_eq(variation.fallbacks, expected)
+
 func test_interleaved_styles_do_not_change_another_fixture_or_shared_fallbacks() -> void:
 	var pixel := SETTINGS.build("en", 150)
 	var readable := SETTINGS.build("ja", 100, &"after_hours", false, "standard", 1, "readable")

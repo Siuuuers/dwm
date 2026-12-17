@@ -81,21 +81,18 @@ func _ready() -> void:
 
 func refresh() -> void:
 	if not is_node_ready(): return
+	var next_selection := ""
 	for row: Button in _rows:
 		var id := str(row.name)
 		var reached := unlocked(_profile, id)
 		row.disabled = not reached
 		row.text = _picture_title(id) if reached else str(_copy.locked)
 		row.icon = ART.get_texture(id) if reached else null
-		row.accessibility_name = _picture_title(id) if reached else str(_copy.locked_accessible)
-	if not _selected.is_empty() and not unlocked(_profile, _selected):
+		row.accessibility_name = row.text if reached else str(_copy.locked_accessible)
+		if reached and (next_selection.is_empty() or id == _selected): next_selection = id
+	if next_selection != _selected:
 		close_viewer()
-		_selected = ""
-	if _selected.is_empty():
-		for id: String in ART.GALLERY_IDS:
-			if unlocked(_profile, id):
-				_selected = id
-				break
+		_selected = next_selection
 	_update_preview()
 
 func select_picture(id: String) -> void:
@@ -107,9 +104,13 @@ func _update_preview() -> void:
 	var texture: Texture2D = ART.get_texture(_selected) if not _selected.is_empty() else null
 	_preview.texture_normal = texture
 	_preview.disabled = texture == null
-	_preview.accessibility_name = str(_copy.view).format({"title": _picture_title(_selected)}) if texture != null else str(_copy.unavailable)
-	_caption.text = str(_copy.empty) if _selected.is_empty() \
-		else (str(_copy.open).format({"title": _picture_title(_selected)}) if texture != null else str(_copy.unavailable))
+	if texture != null:
+		var fields := {"title": _picture_title(_selected)}
+		_preview.accessibility_name = str(_copy.view).format(fields)
+		_caption.text = str(_copy.open).format(fields)
+	else:
+		_preview.accessibility_name = str(_copy.unavailable)
+		_caption.text = str(_copy.empty) if _selected.is_empty() else str(_copy.unavailable)
 	if is_instance_valid(_hints): _hints.text = str(_copy.hints)
 
 func focus_first() -> void:

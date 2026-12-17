@@ -155,7 +155,7 @@ func begin_hospital_reading(command: Dictionary) -> Dictionary:
 	request.erase("command_sha256")
 	var frozen := preload("res://tests/support/retained/HospitalFrozenContext.gd").validate_request(request)
 	if not frozen.ok: return frozen
-	var hashed := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd").canonical_sha256(request)
+	var hashed := preload("res://tests/support/retained/ScheduleStateSchema.gd").canonical_sha256(request)
 	if not hashed.get("ok", false) or command.get("command_sha256") != hashed.value.sha256 \
 			or command.get("physical_token") != HOSPITAL_CONTEXT.derive_token(
 				str(command.completion_transaction_id), str(command.command_sha256)):

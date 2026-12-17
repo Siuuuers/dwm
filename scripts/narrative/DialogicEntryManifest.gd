@@ -4,6 +4,7 @@ extends RefCounted
 const MANIFEST_PATH := "res://data/manifests/dialogic_entries.json"
 const SCHEMA_PATH := "res://schemas/manifests/dialogic-entries.schema.json"
 
+const STORY_FILE := preload("res://scripts/data/StoryFile.gd")
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const SCENE_EVENTS := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
@@ -22,6 +23,7 @@ const SCENE_SCHEMA_PATH := "res://schemas/manifests/dialogic-scene-entries.schem
 static var _scene_bundle: Dictionary = {}
 static var _scene_manifest_entries: Dictionary = {}
 static var _scene_lines: Dictionary = {}
+static var _scene_targets_by_entry: Dictionary = {}
 static var _scene_contract_tables: Dictionary = {}
 static var _registration_used := false
 static var _startup_selection_checked := false
@@ -48,7 +50,7 @@ static func _select_startup_fixture() -> Dictionary:
 		return _startup_selection_error
 	var path: String = SCENE_TEST_BUNDLE_PATH if fixture else SCENE_STORY_BUNDLE_PATH
 	# shortcut: generated Variant-compatible JSON only, revisit decoding if registration parity fails.
-	var text := FileAccess.get_file_as_string(path)
+	var text := FileAccess.get_file_as_string(path) if fixture else STORY_FILE.read_text(path)
 	var parsed: Variant = str_to_var(text)
 	if not parsed is Dictionary:
 		_startup_selection_error = _scene_fail("startup registration unavailable: " + path)
@@ -104,6 +106,9 @@ static func _configure_scene_registration(bundle: Dictionary, passages: Dictiona
 		_scene_lines[line.line_id] = line
 	_scene_lines.make_read_only()
 	_scene_bundle = bundle
+	_scene_targets_by_entry = {}
+	for row: Dictionary in bundle.targets:
+		_scene_targets_by_entry.get_or_add(row.target.entry_id, []).append(row.target)
 	_scene_contract_tables = {"fingerprint": fingerprint, "markers": {}, "passages": passages.records}
 	for pair: Array in [["entries", "entry_id"], ["targets", "target_id"], ["board_profiles", "board_profile_id"],
 			["challenges", "challenge_id"], ["contacts", "contact_event_id"]]:
@@ -116,6 +121,7 @@ static func _configure_scene_registration(bundle: Dictionary, passages: Dictiona
 			_scene_contract_tables.markers[marker.marker_id] = {"entry_id": entry.entry_id, "marker": marker}
 	READ_ONLY.freeze(_scene_bundle, true)
 	READ_ONLY.freeze(_scene_contract_tables)
+	READ_ONLY.freeze(_scene_targets_by_entry)
 	return {"ok": true, "value": fingerprint}
 
 static func scene_registration() -> Dictionary:
@@ -131,6 +137,19 @@ static func scene_contract_tables() -> Dictionary:
 	_registration_used = true
 	if _scene_bundle.is_empty(): return _fail(&"scene_registration_absent", "no scene registration selected")
 	return {"ok": true, "value": _scene_contract_tables, "bundle": _scene_bundle}
+
+static func has_scene_target(entry_id: String, target: Dictionary) -> bool:
+	return _scene_targets_by_entry.has(entry_id) and _scene_targets_by_entry[entry_id].has(target)
+
+static func scene_target(bundle: Dictionary, entry_id: String, kind: String) -> Dictionary:
+	var selected := {}
+	if is_same(bundle, _scene_bundle):
+		for target: Dictionary in _scene_targets_by_entry.get(entry_id, []):
+			if target.kind == kind: selected = target
+	else:
+		for row: Dictionary in bundle.targets:
+			if row.target.entry_id == entry_id and row.target.kind == kind: selected = row.target
+	return selected
 
 static func scene_timeline_path(manifest: Dictionary, entry_id: String) -> String:
 	if is_same(manifest, _scene_bundle.get("entry_manifest")):

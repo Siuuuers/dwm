@@ -13,13 +13,14 @@ bool inside_rect(vec2 pixel, vec4 rect) {
 
 void fragment() {
 	vec2 pixel = UV * source_size;
-	vec2 cell = floor(pixel / 4.0);
-	float rank = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-	float retained = progress <= 0.0 ? 1.0 : (progress >= 1.0 ? 0.0 : step(progress, rank));
+	vec2 cell = mod(floor(pixel * 0.25), 2048.0);
+	float seed = mod(dot(cell, vec2(1571.0, 2203.0)) + 2.0 * cell.x * cell.y, 4096.0);
+	float rank = fract(seed * (seed + 1.0) / 8192.0);
+	COLOR = texture(TEXTURE, UV);
 	if (pixel.y >= rail_top || inside_rect(pixel, caret_rect)
 			|| inside_rect(pixel, divider_rect) || inside_rect(pixel, preview_rect)) {
-		retained = 0.0;
+		COLOR.a = 0.0;
+	} else {
+		COLOR.a *= step(progress, rank);
 	}
-	COLOR = texture(TEXTURE, UV);
-	COLOR.a *= retained;
 }

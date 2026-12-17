@@ -131,8 +131,8 @@ class _Parser:
 				return value
 		_index += 1
 		var output := ""
-		while not _is_eof():
-			var codepoint := _peek()
+		while _index < _length:
+			var codepoint := _text.unicode_at(_index)
 			if codepoint >= 0x20 and codepoint != 0x22 and codepoint != 0x5C:
 				var span := _unescaped_span.search(_text, _index)
 				if span != null and span.get_start() == _index:
@@ -152,9 +152,9 @@ class _Parser:
 				_index += 1
 				continue
 			_index += 1
-			if _is_eof():
+			if _index >= _length:
 				return _error(&"unexpected_eof", "Incomplete string escape")
-			var escaped := _peek()
+			var escaped := _text.unicode_at(_index)
 			_index += 1
 			match escaped:
 				0x22: output += "\""
@@ -182,10 +182,10 @@ class _Parser:
 			return _error(&"invalid_surrogate", "Lone low surrogate escape")
 		if first < 0xD800 or first > 0xDBFF:
 			return first
-		if _is_eof() or _peek() != 0x5C:
+		if _peek() != 0x5C:
 			return _error(&"invalid_surrogate", "High surrogate must be followed by a low surrogate escape")
 		_index += 1
-		if _is_eof() or _peek() != 0x75:
+		if _peek() != 0x75:
 			return _error(&"invalid_surrogate", "High surrogate must be followed by a low surrogate escape")
 		_index += 1
 		var second: Variant = _read_hex_quad()
@@ -198,10 +198,14 @@ class _Parser:
 	func _read_hex_quad() -> Variant:
 		var value := 0
 		for _digit_index in range(4):
-			if _is_eof():
-				return _error(&"invalid_unicode_escape", "Unicode escape requires four hexadecimal digits")
-			var digit := _hex_value(_peek())
-			if digit < 0:
+			var digit := _peek()
+			if digit >= 0x30 and digit <= 0x39:
+				digit -= 0x30
+			elif digit >= 0x41 and digit <= 0x46:
+				digit = digit - 0x41 + 10
+			elif digit >= 0x61 and digit <= 0x66:
+				digit = digit - 0x61 + 10
+			else:
 				return _error(&"invalid_unicode_escape", "Unicode escape requires four hexadecimal digits")
 			value = (value << 4) | digit
 			_index += 1
@@ -263,7 +267,7 @@ class _Parser:
 			_index += literal.length()
 			return value
 		for expected_index in range(literal.length()):
-			if _is_eof() or _peek() != literal.unicode_at(expected_index):
+			if _peek() != literal.unicode_at(expected_index):
 				return _error(&"invalid_literal", "Invalid JSON literal")
 			_index += 1
 		return value
@@ -289,20 +293,8 @@ class _Parser:
 	func _peek() -> int:
 		return _text.unicode_at(_index) if _index < _length else -1
 
-	func _is_eof() -> bool:
-		return _index >= _length
-
 	func _error(code: StringName, message: String) -> Dictionary:
 		var prefix := _text.substr(0, _index)
 		_failure = {"ok": false, "code": code, "message": message,
 			"line": prefix.count("\n") + 1, "column": _index - prefix.rfind("\n")}
 		return _failure
-
-	static func _hex_value(codepoint: int) -> int:
-		if codepoint >= 0x30 and codepoint <= 0x39:
-			return codepoint - 0x30
-		if codepoint >= 0x41 and codepoint <= 0x46:
-			return codepoint - 0x41 + 10
-		if codepoint >= 0x61 and codepoint <= 0x66:
-			return codepoint - 0x61 + 10
-		return -1

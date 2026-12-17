@@ -5,6 +5,7 @@ var caption_width := 264.0
 var body_width := 296.0
 var selected := false:
 	set(value):
+		if selected == value: return
 		selected = value
 		_sync_caption()
 		queue_redraw()

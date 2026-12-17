@@ -235,6 +235,26 @@ func test_validate_board_recomputes_terminal_and_outcome_truth() -> void:
 	assert_false(SCHEMA.check_board(board).get("ok", true), "phase truth is recomputed, never trusted from the caller")
 
 
+func test_saved_actions_accept_whole_numbers_and_reject_type_substitutions() -> void:
+	var board: Dictionary = _first_reveal_board().duplicate()
+	var action := {"transaction_id": "tx-a", "kind": "reveal", "cell_index": 6.0, "revision": 1.0}
+	board.actions = [action]
+	board.revision = 1.0
+	assert_true(SCHEMA.check_board(board).ok)
+	action.kind = &"reveal"
+	assert_true(SCHEMA.check_board(board).ok)
+	for revision: Variant in [1.5, true, "1", null]:
+		action.revision = revision
+		assert_eq(SCHEMA.check_board(board).code, &"board_action_sequence_invalid")
+	action.revision = 1
+	for index: Variant in [6.5, false, "6", null]:
+		action.cell_index = index
+		assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
+	action.cell_index = 6
+	action.kind = 0
+	assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
+
+
 func test_validate_board_rejects_a_non_sequential_action_ledger() -> void:
 	var board: Dictionary = _first_reveal_board().duplicate()
 	board["actions"] = [{"transaction_id": "tx-a", "kind": &"reveal", "cell_index": 6, "revision": 5}]
@@ -384,6 +404,21 @@ func test_chord_with_matching_flags_reveals_the_remaining_hidden_neighbors() -> 
 	var repeated: Dictionary = REDUCER.chord(updated, 9, "second-chord").value.board
 	assert_eq(repeated.revealed_indices, updated.revealed_indices)
 	assert_eq(repeated.revision, updated.revision + 1)
+
+
+func test_chord_recomputes_counts_from_unsorted_mines_and_ignores_stale_adjacency() -> void:
+	var board := _first_reveal_board().duplicate()
+	board.mine_indices = [10, 3, 2]
+	board.adjacency_counts = []
+	var mismatch := REDUCER.chord(board, 9, "early")
+	assert_eq(mismatch.code, &"chord_flag_count_mismatch")
+	assert_eq(mismatch.details, {"cell_index": 9, "expected": 1, "actual": 0})
+	var flagged: Dictionary = REDUCER.set_flag(board, 10, true, "flag").value.board.duplicate()
+	flagged.adjacency_counts = []
+	var updated: Dictionary = REDUCER.chord(flagged, 9, "chord").value.board
+	assert_eq(updated.mine_indices, [2, 3, 10])
+	assert_true(SCHEMA.check_board(updated).ok)
+	assert_eq(board.mine_indices, [10, 3, 2])
 
 
 func test_chord_rejects_a_flag_count_mismatch() -> void:

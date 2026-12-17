@@ -34,6 +34,7 @@ const _AUDIO_MEMORY_SURFACES := [&"META_POST_ENDING_TITLE", &"META_BACKUP_LOAD",
 
 var _storage: RefCounted
 var _loaded_caption_witnesses: Variant = null
+var _visit_cache := {}
 var _visited_lines := PackedStringArray()
 var _profile: Dictionary = {}:
 	set(value):
@@ -41,6 +42,7 @@ var _profile: Dictionary = {}:
 			_loaded_caption_witnesses = null
 		if not is_same(value.get("visited_line_ids"), _profile.get("visited_line_ids")):
 			_visited_lines.clear()
+			_visit_cache.clear()
 		_profile = value
 var _profile_revision := 0
 var _durable_revision := -1
@@ -373,9 +375,8 @@ func mark_caption_variant_witnessed(beat: Dictionary) -> Dictionary:
 	if not guarded.ok: return guarded
 	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if _mutation_blocked: return _failure(&"indeterminate_commit", "Profile mutation is blocked", true)
-	var admitted := CAPTION_WITNESSES.describe(beat)
-	if not admitted.ok: return admitted
-	var witness_id: String = admitted.value.witness_id
+	var witness_id := CAPTION_WITNESSES.witness_id(beat)
+	if witness_id.is_empty(): return CAPTION_WITNESSES.invalid_witness()
 	if _profile.witnessed_caption_variants.has(witness_id):
 		return {"ok": true, "code": &"ok", "value": {"witness_id": witness_id}, "unchanged": true}
 	var candidate := _profile.duplicate()
@@ -394,9 +395,9 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 	if _mutation_blocked: return _failure(&"indeterminate_commit", "Profile mutation is blocked", true)
 	var witness_ids: Array[String] = []
 	for beat: Dictionary in beats:
-		var described := CAPTION_WITNESSES.describe(beat)
-		if not described.ok: return described
-		witness_ids.append(described.value.witness_id)
+		var id := CAPTION_WITNESSES.witness_id(beat)
+		if id.is_empty(): return CAPTION_WITNESSES.invalid_witness()
+		witness_ids.append(id)
 	var changes: Array[Dictionary] = []
 	var library_changed := false
 	for index in beats.size():
@@ -880,7 +881,7 @@ func _persist_candidate(candidate: Dictionary, validated_texts: Dictionary = {},
 	if not schema_checked:
 		var checked := SCHEMA.check(candidate)
 		if not checked.ok: return checked
-	var disk := PROFILE_FILE._encode_validated(candidate, _profile_parsed_document)
+	var disk := PROFILE_FILE._encode_validated(candidate, _profile_parsed_document, _visit_cache)
 	var emitted: Dictionary = WRITER.stringify(disk.value)
 	if not emitted.ok: return emitted
 	validated_texts[emitted.value] = true

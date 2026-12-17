@@ -28,3 +28,11 @@ func test_saved_calendar_and_scene_attempts_survive_profile_edits_and_restart() 
 	assert_false(restarted.commit_prepared_profile(erased).ok)
 	assert_true(restarted.reset_entire_profile().ok)
 	assert_eq(restarted.get_profile_snapshot().dating_attempts, {})
+
+func test_physical_token_preserves_quoted_canonical_bytes() -> void:
+	var legacy := preload("res://tests/support/retained/ScheduleStateSchema.gd")
+	var command_hash := "command".sha256_text()
+	for completion_id: String in ["scene.completion", "choice|2", "文\"章\\1\n"]:
+		var expected := legacy.canonical_sha256(completion_id + "|" + command_hash)
+		assert_true(expected.ok)
+		assert_eq(LEDGER.physical_token(completion_id, command_hash), "dating_challenge." + expected.value.sha256)

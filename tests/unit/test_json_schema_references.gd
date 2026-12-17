@@ -93,3 +93,35 @@ func test_schema_valued_additional_properties_validate_sparse_values_with_root_r
 		assert_false(rejected.ok)
 		assert_true(String(rejected.errors[0].path).begins_with("$.custom_action"))
 	assert_false(RULES.check({"a":1},{"type":"object","additionalProperties":"invalid"}).ok)
+
+func test_unique_items_reports_each_repeat_before_item_errors() -> void:
+	var schema := {"uniqueItems":true, "items":{"type":"string"}}
+	var values := ["one", "ONE", "one", "one", 1, true, 1.0, {"a":[2]}, {"a":[2.0]}]
+	var before := values.duplicate(true)
+	var result := RULES.check(values, schema)
+	assert_false(result.ok)
+	assert_eq(values, before)
+	assert_eq(result.errors.size(), 9)
+	for index in 4:
+		assert_eq(result.errors[index], {"path":"$", "message":"array items must be unique"})
+	for index in range(4, 9):
+		assert_eq(result.errors[index], {"path":"$[%d]" % index, "message":"expected string"})
+
+func test_pointer_decoding_is_single_pass_and_rejects_partial_escapes() -> void:
+	var schema := {"defs":{"~1/":{"const":1}, "//":{"const":2}}, "$ref":"#/defs/~01~1"}
+	assert_true(RULES.check(1, schema).ok)
+	assert_false(RULES.check(2, schema).ok)
+	for token in ["~", "~0~", "~1~2", "~~1", "~0~1~x"]:
+		schema["$ref"] = "#/defs/" + token
+		assert_eq(RULES.check(1, schema).message, "malformed local $ref", token)
+
+func test_required_errors_keep_schema_order_and_precede_property_errors() -> void:
+	var schema := {"required":["z", "b", "a", "z"], "additionalProperties":false}
+	var rejected := RULES.check({"b":1, "extra":2}, schema)
+	assert_eq(rejected.errors, [
+		{"path":"$", "message":"missing required property: z"},
+		{"path":"$", "message":"missing required property: a"},
+		{"path":"$", "message":"missing required property: z"},
+		{"path":"$", "message":"unknown property: b"},
+		{"path":"$", "message":"unknown property: extra"},
+	])

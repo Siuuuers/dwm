@@ -2,15 +2,14 @@ class_name ScheduleActionManifestValidator
 extends RefCounted
 
 ## Build-time gate over the frozen v1 Schedule action manifest (Plan 01 Task 2, dwm-wks).
-##
-## Layering, decided during the dwm-wks grilling session and recorded in that issue:
-##
-##   ScheduleActionRegistry  -- shape, enums, ordering and cross-record laws. Runs at RUNTIME for
-##                              both the production manifest and any in-memory manifest.
-##   this validator          -- everything above, PLUS completeness (the exact v1 record count) and
-##                              cross-manifest effect-vocabulary parity against effects.json.
-##                              Runs in tests and CI only.
 
+# Retired health entries survive only as part of these ordered v1 records.
+# They are never added to the live effect vocabulary.
+const FROZEN_EFFECTS := {
+	"rest": ["pressure:-2", "health:+1"],
+	"training": ["pressure:+1", "health:+2"],
+	"working": ["pressure:+2", "health:-2", "money:+30"],
+}
 const EXPECTED_RECORD_COUNT := 20
 const MANIFEST_PATH := "res://data/manifests/schedule_actions.v1.json"
 const SCHEMA_PATH := "res://schemas/manifests/schedule-actions.schema.json"
@@ -37,12 +36,26 @@ static func validate_manifest(manifest: Dictionary) -> Dictionary:
 	if not vocabulary.get("ok", false):
 		return vocabulary
 	var known: Array = (vocabulary["value"] as Dictionary)["ids"]
+	var remaining := FROZEN_EFFECTS.duplicate()
 	for record: Dictionary in records:
-		for effect_id: Variant in record["effect_ids"]:
-			if not known.has(effect_id):
-				return _fail(&"unknown_effect_id",
-					"an action declares an effect outside the effects vocabulary",
-					{"action_id": str(record["action_id"]), "effect_id": str(effect_id)})
+		var action_id: String = record.action_id
+		var frozen: Array = remaining.get(action_id, [])
+		for effect_id: String in record.effect_ids:
+			if effect_id.begins_with("health:"):
+				if record.action_kind == "ordinary" and record.effect_ids == frozen:
+					continue
+			elif known.has(effect_id):
+				continue
+			return _fail(&"unknown_effect_id",
+				"an action declares an effect outside the effects vocabulary",
+				{"action_id": action_id, "effect_id": effect_id})
+		if record.effect_ids != frozen:
+			return _fail(&"effect_list_changed", "the ordered v1 action effects changed",
+				{"action_id": action_id})
+		remaining.erase(action_id)
+	if not remaining.is_empty():
+		return _fail(&"incomplete_registry", "a frozen v1 action is missing",
+			{"missing": remaining.keys()})
 
 	var fingerprint: String = built.value
 	return {

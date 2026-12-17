@@ -1,7 +1,7 @@
 extends RefCounted
 
 
-const _STATE_SCHEMA := preload("res://scripts/domain/schedule/ScheduleStateSchema.gd")
+const _STATE_SCHEMA := preload("res://tests/support/retained/ScheduleStateSchema.gd")
 
 const CHILD_KIND := &"day_resolution_stage"
 

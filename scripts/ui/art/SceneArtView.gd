@@ -102,9 +102,8 @@ func configure_presentation(presentation: Dictionary, text_percent: int = 100,
 	for overlay: Dictionary in presentation.overlays:
 		var texture := ART.get_texture(overlay.asset_id)
 		if texture == null: continue
-		var rect := _texture_rect("Overlay%d" % _overlays.get_child_count(), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		var rect := _texture_rect(_overlays, "Overlay%d" % _overlays.get_child_count())
 		rect.set_meta("overlay_label", overlay.label)
-		rect.reparent(_overlays)
 		rect.texture = texture
 		rect.position = Vector2(overlay.rect[0], overlay.rect[1]) * size
 		rect.size = Vector2(overlay.rect[2], overlay.rect[3]) * size
@@ -274,7 +273,7 @@ func _build() -> void:
 	focus_mode = Control.FOCUS_NONE
 	clip_contents = true
 	add_to_group("dating_split_surface")
-	_background = _texture_rect("Background", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	_background = _texture_rect(self, "Background", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	_split = PANEL_SPLIT.new()
 	_split.name = "DatingPanelSplit"
 	_split.minimum_first_width = 320.0
@@ -292,16 +291,15 @@ func _build() -> void:
 	_scene_panel.clip_contents = true
 	_scene_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_split.add_child(_scene_panel)
-	_portrait_background = _texture_rect("PortraitBackground", TextureRect.STRETCH_SCALE)
-	_portrait_background.reparent(_portrait_panel)
+	_portrait_background = _texture_rect(_portrait_panel, "PortraitBackground", TextureRect.STRETCH_SCALE)
 	for index: int in range(2):
 		var slot := Control.new()
 		slot.name = "PortraitSlot%d" % index
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_portrait_panel.add_child(slot)
 		_portrait_slots.append(slot)
-		_portraits.append(_texture_rect("PortraitLeft" if index == 0 else "PortraitRight", TextureRect.STRETCH_KEEP_ASPECT_CENTERED))
-	_cg = _texture_rect("EndingCG", TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		_portraits.append(_texture_rect(self, "PortraitLeft" if index == 0 else "PortraitRight"))
+	_cg = _texture_rect(self, "EndingCG")
 	_overlays = Control.new()
 	_overlays.name = "Overlays"
 	_overlays.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -311,12 +309,13 @@ func _build() -> void:
 	_split.width_committed.connect(_on_split_width_committed)
 	_split.drag_changed.connect(func(active: bool): split_drag_changed.emit(active))
 
-func _texture_rect(node_name: String, stretch: TextureRect.StretchMode) -> TextureRect:
+func _texture_rect(parent: Control, node_name: String,
+		stretch: TextureRect.StretchMode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED) -> TextureRect:
 	var rect := TextureRect.new()
 	rect.name = node_name
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.focus_mode = Control.FOCUS_NONE
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = stretch
-	add_child(rect)
+	parent.add_child(rect)
 	return rect

@@ -42,6 +42,28 @@ func test_block_can_cross_an_ordinary_passage_without_entering_another_branch() 
 	assert_true(result.ok)
 	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["b", "c", "end"])
 
+func test_cycle_across_passages_stops_when_the_same_position_is_revisited() -> void:
+	var tables := TABLES.duplicate(true)
+	tables.targets["back"] = {"target": {"entry_id": "selected"}}
+	tables.markers["return"] = {"marker": {"kind": "scene.transition", "payload": {"target_id": "back"}}}
+	var calls: Array[String] = []
+	var programme := func(entry_id: String) -> Dictionary:
+		calls.append(entry_id)
+		if calls.size() > 3: return {"ok": false, "code": &"unexpected_reload"}
+		var result := _programme(entry_id)
+		if entry_id == "ending": result.value.nodes[1] = {"kind": "control", "marker_id": "return"}
+		return result
+	var result := HISTORY.project_blocks([{"checkpoint_id": "a", "last_line_id": "unread"}], _beats(), tables, programme)
+	assert_eq(result, {"ok": false, "code": &"history_path_unavailable"})
+	assert_eq(calls, ["selected", "ending", "selected"])
+
+func test_repeated_sections_end_independently_at_caption_or_attached_thought() -> void:
+	var result := HISTORY.project_blocks([{"checkpoint_id": "a", "last_line_id": "a"},
+		{"checkpoint_id": "a", "last_line_id": "thought"}], _beats(), TABLES, _programme)
+	assert_true(result.ok)
+	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["a", "a", "thought"])
+	assert_true(result.value.captions.back().self_talk)
+
 func test_absent_endpoints_skip_the_section_and_unreachable_registered_endpoints_fail() -> void:
 	var skipped := HISTORY.project_blocks([{"checkpoint_id": "missing", "last_line_id": "end"}], _beats(), TABLES, _programme)
 	assert_true(skipped.ok)

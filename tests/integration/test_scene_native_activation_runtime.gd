@@ -23,6 +23,12 @@ class NativeBridge extends "res://autoload/DialogicBridge.gd":
 	func _current_locale() -> String:
 		return localization.get_locale()
 
+class CountingAdapter extends ADAPTER:
+	var projections := 0
+	func project_scene_control_frontier(session: RefCounted, include_identity: bool = true) -> Dictionary:
+		projections += 1
+		return super.project_scene_control_frontier(session, include_identity)
+
 class CountingSession extends "res://scripts/narrative/SoloReadingSession.gd":
 	var captures := 0
 	func _capture_scene(frontier: Dictionary, operation: Variant = null) -> Dictionary:
@@ -55,7 +61,7 @@ func before_each() -> void:
 	var layout: Node = _runtime.Styles.load_style(STYLE, _viewport)
 	assert_not_null(layout)
 	if not layout.is_node_ready(): await layout.ready
-	_adapter = ADAPTER.new()
+	_adapter = CountingAdapter.new()
 	assert_true(_adapter.bind_runtime(_runtime).ok)
 	_adapter.caption_publication_recorded.connect(func(result: Dictionary) -> void: _results.append(result.duplicate(true)))
 
@@ -89,6 +95,13 @@ func test_real_native_restores_saved_second_caption_without_executing_end_or_rep
 	assert_eq(confirmations, ["restore.native"])
 	assert_true(_bridge.validate_scene_activation("restore.native").ok)
 	assert_eq(_adapter.current_line_id(), "line.scene.test.b.two")
+	var restored: RefCounted = _bridge._reading_session
+	var original_text: String = _adapter._caption_event.text
+	_adapter._caption_event.text = original_text + "!"
+	assert_eq(_adapter.reconcile_scene_publication(restored).code, &"scene_source_boundary_invalid")
+	assert_eq(_adapter._scene_source_boundary(restored).code, &"scene_source_boundary_invalid")
+	_adapter._caption_event.text = original_text
+	assert_true(_adapter._scene_source_boundary(restored).ok)
 	_bridge.marker_checks = 0
 	_bridge.can_next_current_line()
 	assert_eq(_bridge.marker_checks, 1, "Next still verifies the native end marker")
@@ -386,7 +399,9 @@ func _restore_counted_control() -> Dictionary:
 func test_held_control_projection_is_read_only_and_does_not_capture_or_copy_history() -> void:
 	var held: Dictionary = await _restore_counted_control()
 	if held.is_empty(): return
+	_adapter.projections = 0
 	var frontier: Dictionary = _bridge.capture_current_line_presentation_frontier()
+	assert_eq(_adapter.projections, 1)
 	assert_true(frontier.ok)
 	if not frontier.ok: return
 	assert_eq(frontier.value.kind, "scene_optional_control")
@@ -400,6 +415,7 @@ func test_held_control_projection_is_read_only_and_does_not_capture_or_copy_hist
 	for query: int in 20:
 		assert_true(_adapter.project_scene_control_frontier(held.session).ok)
 		assert_eq(_bridge.capture_current_line_presentation_frontier(), frontier)
+		assert_eq(_bridge.project_line_controls(frontier), {"current": true, "skip": _bridge.can_skip_current_line()})
 		assert_true(_bridge.can_next_current_line())
 		assert_true(_bridge.can_capture_reading_checkpoint())
 	assert_eq(held.session.captures, 0, "passive projection never performs full reading validation")
@@ -426,6 +442,7 @@ func test_held_control_projection_refuses_replaced_session_and_stale_native_sour
 	assert_true(foreign.value.restore(held.checkpoint.reading_session, BASE.B).ok)
 	assert_false(_adapter.project_scene_control_frontier(foreign.value).ok)
 	_bridge._reading_session = foreign.value
+	assert_false(_bridge.project_line_controls(frontier).current)
 	assert_false(_bridge.can_next_current_line())
 	assert_false(_bridge.can_capture_reading_checkpoint())
 	_bridge._reading_session = held.session
@@ -435,12 +452,18 @@ func test_held_control_projection_refuses_replaced_session_and_stale_native_sour
 	held.session.ledger = retained_ledger
 	var index := _runtime.current_event_idx
 	_runtime.current_event_idx = index + 1
-	assert_false(_bridge.capture_current_line_presentation_frontier().ok)
+	assert_eq(_bridge.capture_current_line_presentation_frontier().code, &"scene_challenge_control_required")
 	assert_false(_bridge.can_next_current_line())
 	assert_false(_bridge.can_capture_reading_checkpoint())
 	assert_false((await _bridge.request_next(frontier)).ok, "a retained UI token cannot advance a replaced source")
 	assert_eq(held.continuation.calls, 0)
 	_runtime.current_event_idx = index
+	var retained_frontier: Dictionary = _adapter._caption_restore_frontier
+	_adapter._caption_restore_frontier = {"line_id": _adapter._caption_line}
+	assert_false(_adapter.project_scene_control_frontier(held.session).ok)
+	assert_false(_adapter.can_capture_reading_frontier())
+	_adapter._caption_restore_frontier = retained_frontier
+	assert_true(_adapter.project_scene_control_frontier(held.session).ok)
 	var generation: int = _adapter._runtime_generation
 	_adapter._runtime_generation = generation + 1
 	assert_false(_adapter.project_scene_control_frontier(held.session).ok)

@@ -253,7 +253,7 @@ func _assert_silent_hold(state: Dictionary) -> bool:
 func _stage(name: String) -> void:
 	var rail: Array[Dictionary] = []
 	for key: StringName in [&"history", &"skip", &"auto", &"save", &"load", &"next"]:
-		var button: Button = _caption.transport_rail.get("_buttons")[key]
+		var button: Button = _caption.transport_rail.get_node(String(key).capitalize())
 		rail.append({"key": key, "disabled": button.disabled, "focus_mode": button.focus_mode,
 			"focused": button.has_focus(), "rect": button.get_global_rect()})
 	var projection: Dictionary = _caption.get_caption_projection()

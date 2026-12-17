@@ -98,9 +98,16 @@ func test_rendered_current_thought_clear_and_physical_save_load() -> void:
 		assert_eq(_history_ids(), ids)
 		assert_eq(bridge.capture_current_speech_presentation(), primary_speech, "Secondary is never appended to Primary speech")
 		await _capture_self_talk("synthetic-bilingual-latest-%d" % percent)
+	_ok(profile.set_preference(&"preferences.language.dual_enabled", false))
+	var localization := get_node("/root/LocalizationManager")
+	_ok(localization.set_locale("zh_HK"))
+	var translated: Dictionary = bridge.capture_self_talk_presentation().value
+	assert_eq(translated.current_thought, "合成測試想法1。")
+	assert_eq(translated.current_thought, translated.rows.back().text)
+	assert_eq(bridge.capture_reading_checkpoint(false), before_dual)
+	_ok(localization.set_locale("en"))
 	STORY_LOCALE._catalogs["en"] = source_catalog
 	STORY_LOCALE._catalogs["zh_HK"] = secondary_catalog
-	_ok(profile.set_preference(&"preferences.language.dual_enabled", false))
 	_ok(profile.set_preference(&"preferences.language.secondary_locale_id", prior_secondary))
 	_ok(profile.set_preference(&"preferences.accessibility.text_size", prior_size))
 	for frame: int in 4: await get_tree().process_frame

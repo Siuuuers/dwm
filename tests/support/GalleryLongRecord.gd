@@ -3,8 +3,8 @@ extends "res://scripts/ui/GalleryScene.gd"
 var long_record := false
 var long_record_ids := ["ending.alone"]
 
-func _record_title(record_id: String) -> String:
-	var title := super._record_title(record_id)
+func _record_title(record_id: String, versions: Array = []) -> String:
+	var title := super._record_title(record_id, versions)
 	if long_record and record_id in long_record_ids:
 		return title + "\n" + "Written record fixture for scrolling and retained replay.\n".repeat(30)
 	return title

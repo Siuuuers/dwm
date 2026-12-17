@@ -164,6 +164,61 @@ func test_removing_focused_record_selects_fallback_and_focuses_return() -> void:
 	assert_eq(_gallery.get("_index_offset"), offset_before, "focus repair does not drift the valid index offset")
 
 
+func test_refresh_reuses_matching_rows_and_cancels_a_held_pointer() -> void:
+	_record(_alone(false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-navigation:refresh").ok)
+	await _mount()
+	var row := _selected_row()
+	var point := row.get_global_rect().get_center()
+	var activations: Array = []
+	row.pressed.connect(func() -> void: activations.append(true))
+	row.grab_focus()
+	await _move(point)
+	await _mouse(point, true)
+	assert_true(row.get("_pointer_down"))
+	_gallery._refresh_tiles()
+	await _settle()
+	assert_same(_selected_row(), row)
+	assert_true(row.has_focus())
+	await _mouse(point, false)
+	assert_true(activations.is_empty())
+	await _mouse(point, true)
+	await _mouse(point, false)
+	assert_eq(activations.size(), 1)
+	assert_true(ARCHIVE.ending(_profile, "ending.sylvia.sweet", "gallery-navigation:append").ok)
+	await _settle()
+	assert_eq(_gallery.get_node("%EndingTileGrid").get_child_count(), 2)
+	assert_same(_selected_row(), row)
+
+
+func test_refresh_cancels_a_held_keyboard_activation() -> void:
+	_record(_alone(false))
+	assert_true(ARCHIVE.ending(_profile, "ending.alone", "gallery-navigation:key-refresh").ok)
+	await _mount()
+	var row := _selected_row()
+	var activations: Array = []
+	row.pressed.connect(func() -> void: activations.append(true))
+	row.grab_focus()
+	var event := InputEventKey.new()
+	event.keycode = KEY_ENTER
+	event.physical_keycode = KEY_ENTER
+	event.pressed = true
+	_surface.push_input(event, true)
+	await _settle()
+	assert_true(row.button_pressed)
+	_gallery._refresh_tiles()
+	await _settle()
+	var replacement := _selected_row()
+	assert_true(replacement.has_focus())
+	replacement.pressed.connect(func() -> void: activations.append(true))
+	event.pressed = false
+	_surface.push_input(event, true)
+	await _settle()
+	assert_true(activations.is_empty())
+	await _key(KEY_ENTER)
+	assert_eq(activations.size(), 1)
+
+
 func test_screen_drag_over_row_scrolls_owner_and_cancels_held_pointer_selection() -> void:
 	_record(_alone(false))
 	for ending_id: String in SCHEMA.ENDING_IDS:

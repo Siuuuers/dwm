@@ -38,7 +38,7 @@ func _check_completed_run(closure: Dictionary, observed_board: Dictionary) -> Di
 	var record: Dictionary = snapshot.gameplay.route_context.active_dating_challenge
 	var reference: Dictionary = snapshot.gameplay.route_context.dating_active_attempt_ref
 	var proof: Dictionary = closure.attempt_proof
-	var hashed: Dictionary = preload("res://scripts/domain/schedule/ScheduleStateSchema.gd").canonical_sha256(record)
+	var hashed: Dictionary = preload("res://tests/support/retained/ScheduleStateSchema.gd").canonical_sha256(record)
 	if not _ok(hashed): return {}
 	assert_true(ATTEMPTS.validate_record(record))
 	assert_eq(hashed.value.sha256, proof.record_sha256)

@@ -12,12 +12,12 @@ static func encode(profile: Dictionary) -> Dictionary:
 	return _encode_validated(profile)
 
 
-static func _encode_validated(profile: Dictionary, previous: Dictionary = {}) -> Dictionary:
+static func _encode_validated(profile: Dictionary, previous: Dictionary = {}, visit_cache: Dictionary = {}) -> Dictionary:
 	var ledger: Dictionary = profile.witnessed_caption_variants
 	if ledger.is_empty(): return {"ok": true, "value": profile}
 	var visits: Array = profile.visited_line_ids
 	var packed := _pack_witnesses(ledger, visits, previous)
-	var grouped := _group_visits(visits)
+	var grouped := _group_visits(visits, visit_cache)
 	return {"ok": true, "value": profile.merged({"schema_version": 12 if is_same(grouped, visits) else DISK_VERSION,
 		"visited_line_ids": grouped, "witnessed_caption_variants": packed}, true)}
 
@@ -47,7 +47,9 @@ static func _pack_witnesses(ledger: Dictionary, visits: Array, previous: Diction
 	return packed
 
 
-static func _group_visits(visits: Array) -> Array:
+static func _group_visits(visits: Array, cache: Dictionary) -> Array:
+	if is_same(cache.get("visits"), visits): return cache.grouped
+	cache.clear()
 	var result := []
 	var start := 0
 	while start < visits.size():
@@ -67,7 +69,11 @@ static func _group_visits(visits: Array) -> Array:
 		elif not result.is_empty():
 			for i in range(start, end): result.append(visits[i])
 		start = end
-	return visits if result.is_empty() else result
+	if result.is_empty(): result = visits
+	if visits.is_read_only():
+		cache.visits = visits
+		cache.grouped = result
+	return result
 
 
 static func _line_owner(line: String) -> String:
@@ -125,9 +131,8 @@ static func _decode_with_history(raw: Dictionary, previous: Dictionary) -> Dicti
 	for row: Variant in packed.extra:
 		if not row is Array or row.size() != 4: return _invalid()
 		var beat := {"line_id": row[0], "owning_entry_id": row[1], "beat_id": row[2], "presentation_signature": row[3]}
-		var described := LEDGER.describe(beat)
-		if not described.ok or (_short_form(beat) and beat.owning_entry_id == _line_owner(beat.line_id)): return _invalid()
-		var id: String = described.value.witness_id
+		var id := LEDGER.witness_id(beat)
+		if id.is_empty() or (_short_form(beat) and beat.owning_entry_id == _line_owner(beat.line_id)): return _invalid()
 		if id <= last_extra: return _invalid()
 		last_extra = id
 		ledger[id] = beat
@@ -151,12 +156,11 @@ static func _decode_v11(raw: Dictionary) -> Dictionary:
 	for row: Variant in packed.rows:
 		if not row is Array or row.size() not in [2, 4] or not row[1] is String:
 			return _invalid()
-		var beat_id: Variant = "beat." + str(row[1]) if row.size() == 2 else row[2]
+		var beat_id: Variant = "beat." + row[1] if row.size() == 2 else row[2]
 		var signature: Variant = {"content_revision": "1", "variant_id": beat_id} if row.size() == 2 else row[3]
 		var beat := {"owning_entry_id": row[0], "line_id": row[1], "beat_id": beat_id, "presentation_signature": signature}
-		var described := LEDGER.describe(beat)
-		if not described.ok or (row.size() == 4 and _short_form(beat)): return _invalid()
-		var id: String = described.value.witness_id
+		var id := LEDGER.witness_id(beat)
+		if id.is_empty() or (row.size() == 4 and _short_form(beat)): return _invalid()
 		if not ids.is_empty() and id <= ids[-1]: return _invalid()
 		ledger[id] = beat
 		ids.append(id)

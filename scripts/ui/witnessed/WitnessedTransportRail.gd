@@ -31,7 +31,7 @@ const COPY_IDS: Array[StringName] = [&"history", &"skip", &"auto", &"save", &"lo
 var _locale := "en"
 var _localization: Object
 var _copy: Dictionary = {}
-var _buttons: Dictionary = {}
+var _buttons: Array[TRANSPORT_BUTTON] = []
 var _skip_button: TRANSPORT_BUTTON
 var _auto_button: TRANSPORT_BUTTON
 var _load_button: TRANSPORT_BUTTON
@@ -208,34 +208,13 @@ func project(can_skip: bool, skip_active: bool, auto_enabled: bool, can_auto: bo
 			and can_auto == _can_auto and can_load == _can_load \
 			and can_history == _can_history and can_save == _can_save and can_next == _can_next and can_settings == _can_settings:
 		return true
-	if not can_skip and _skip_button.has_focus():
-		_skip_button.release_focus()
-	else:
-		_skip_button.retire_input()
-	if not can_auto and _auto_button.has_focus():
-		_auto_button.release_focus()
-	else:
-		_auto_button.retire_input()
-	if not can_load and _load_button.has_focus():
-		_load_button.release_focus()
-	else:
-		_load_button.retire_input()
-	if not can_history and _history_button.has_focus():
-		_history_button.release_focus()
-	else:
-		_history_button.retire_input()
-	if not can_save and _save_button.has_focus():
-		_save_button.release_focus()
-	else:
-		_save_button.retire_input()
-	if not can_next and _next_button.has_focus():
-		_next_button.release_focus()
-	else:
-		_next_button.retire_input()
-	if not can_settings and _settings_button.has_focus():
-		_settings_button.release_focus()
-	else:
-		_settings_button.retire_input()
+	_retire_command(_skip_button, can_skip)
+	_retire_command(_auto_button, can_auto)
+	_retire_command(_load_button, can_load)
+	_retire_command(_history_button, can_history)
+	_retire_command(_save_button, can_save)
+	_retire_command(_next_button, can_next)
+	_retire_command(_settings_button, can_settings)
 	_can_settings = can_settings
 	_can_next = can_next
 	_can_history = can_history
@@ -248,6 +227,19 @@ func project(can_skip: bool, skip_active: bool, auto_enabled: bool, can_auto: bo
 	_projection_initialized = true
 	_apply_projection(false)
 	return true
+
+
+func append_focusable_commands(ring: Array[Control]) -> void:
+	for command: TRANSPORT_BUTTON in _buttons:
+		if command.focus_mode != Control.FOCUS_NONE:
+			ring.append(command)
+
+
+func _retire_command(button: TRANSPORT_BUTTON, available: bool) -> void:
+	if not available and button.has_focus():
+		button.release_focus()
+	else:
+		button.retire_input()
 
 
 func retire_input() -> void:
@@ -297,14 +289,14 @@ func _ensure_controls() -> void:
 		button.focus_exited.connect(button.queue_redraw)
 		button.draw.connect(_draw_button_state.bind(button))
 		add_child(button)
-		_buttons[id] = button
-	_skip_button = _buttons[&"skip"] as TRANSPORT_BUTTON
-	_auto_button = _buttons[&"auto"] as TRANSPORT_BUTTON
-	_load_button = _buttons[&"load"] as TRANSPORT_BUTTON
-	_history_button = _buttons[&"history"] as TRANSPORT_BUTTON
-	_save_button = _buttons[&"save"] as TRANSPORT_BUTTON
-	_next_button = _buttons[&"next"] as TRANSPORT_BUTTON
-	_settings_button = _buttons[&"settings"] as TRANSPORT_BUTTON
+		_buttons.append(button)
+	_skip_button = _buttons[CONTROL_IDS.find(&"skip")]
+	_auto_button = _buttons[CONTROL_IDS.find(&"auto")]
+	_load_button = _buttons[CONTROL_IDS.find(&"load")]
+	_history_button = _buttons[CONTROL_IDS.find(&"history")]
+	_save_button = _buttons[CONTROL_IDS.find(&"save")]
+	_next_button = _buttons[CONTROL_IDS.find(&"next")]
+	_settings_button = _buttons[CONTROL_IDS.find(&"settings")]
 	_skip_button.activated.connect(_on_skip_activated)
 	_auto_button.activated.connect(_on_auto_activated)
 	_load_button.activated.connect(_on_load_activated)
@@ -315,10 +307,9 @@ func _ensure_controls() -> void:
 
 
 func _apply_projection(refresh_materials: bool = true) -> void:
-	if _buttons.is_empty():
-		return
-	for id: StringName in CONTROL_IDS:
-		var button: Button = _buttons[id]
+	for index: int in _buttons.size():
+		var id := CONTROL_IDS[index]
+		var button := _buttons[index]
 		button.language = _locale
 		var enabled_mode := (id == &"skip" and _skip_active) or (id == &"auto" and _auto_enabled)
 		button.text = String(_copy.get(id, ""))

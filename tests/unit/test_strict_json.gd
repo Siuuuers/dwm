@@ -45,6 +45,19 @@ func test_strict_parser_rejects_invalid_strings_and_lone_surrogates() -> void:
 	assert_true(paired.get("ok", false), str(paired))
 	assert_eq(paired["value"]["x"], "😽")
 
+func test_truncated_escapes_and_literals_report_the_missing_character() -> void:
+	for prefix in ['{"x":"\\u', '{"x":"\\ud83d\\u']:
+		for length in range(4):
+			var text: String = prefix + "De3D".left(length)
+			for suffix in ["", "g"]:
+				var result: Dictionary = _strict.call(&"parse_object", text + suffix)
+				assert_eq(result.get("code"), &"invalid_unicode_escape")
+				assert_eq(result.get("column"), text.length() + 1)
+	for text in ['{"x":"\\ud83d', '{"x":"\\ud83d\\', '{"x":tru', '{"x":fals', '{"x":nul']:
+		var result: Dictionary = _strict.call(&"parse_object", text)
+		assert_eq(result.get("code"), &"invalid_surrogate" if text.contains("\\u") else &"invalid_literal")
+		assert_eq(result.get("column"), text.length() + 1)
+
 func test_strict_parser_rejects_bad_numbers_and_integer_overflow() -> void:
 	assert_false(_strict.call(&"parse_object", "{\"x\":01}").get("ok", true))
 	assert_eq(_strict.call(&"parse_object", "{\"x\":9223372036854775808}").get("code"), &"integer_overflow")

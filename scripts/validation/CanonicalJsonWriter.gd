@@ -2,9 +2,7 @@ class_name CanonicalJsonWriter
 extends RefCounted
 
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
-static var _ordinary_ascii := RegEx.create_from_string("\\A[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]*\\z")
-
-static var _printable_ascii := RegEx.create_from_string("\\A[\\x20-\\x7E]*\\z")
+static var _outside_plain_ascii := RegEx.create_from_string("[^\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]")
 static var _non_native_character := RegEx.create_from_string("[^\\x08-\\x0A\\x0C-\\x0D\\x20-\\x{D7FF}\\x{E000}-\\x{10FFFF}]")
 
 static func sha256(value: Variant) -> String:
@@ -110,7 +108,7 @@ static func _emit_float(value: float) -> Dictionary:
 	return _ok(number, not exact)
 
 static func _emit_string(value: String) -> Dictionary:
-	if value.is_valid_ascii_identifier() or _ordinary_ascii.search(value) != null:
+	if value.is_valid_ascii_identifier() or _outside_plain_ascii.search(value) == null:
 		return _ok('"' + value + '"')
 	if _non_native_character.search(value) == null:
 		return _ok('"' + value.json_escape() + '"')
@@ -150,7 +148,7 @@ static func _emit_array(value: Array) -> Dictionary:
 
 static func _emit_dictionary(value: Dictionary) -> Dictionary:
 	var normalized := {}
-	for original_key in value.keys():
+	for original_key in value:
 		if typeof(original_key) != TYPE_STRING and typeof(original_key) != TYPE_STRING_NAME:
 			return {"ok": false, "code": &"invalid_key_type", "message": "Object keys must be String or StringName"}
 		var key := str(original_key)
@@ -173,13 +171,6 @@ static func _emit_dictionary(value: Dictionary) -> Dictionary:
 	return _ok("{" + ",".join(parts) + "}", round_trip_failed)
 
 static func sort_utf8_keys(keys: Array) -> void:
-	if keys.size() < 2:
-		return
-	for key: String in keys:
-		if _printable_ascii.search(key) == null:
-			keys.sort_custom(func(a: String, b: String) -> bool:
-				return a.to_utf8_buffer().hex_encode() < b.to_utf8_buffer().hex_encode())
-			return
 	keys.sort()
 
 static func normalize_engine_values(value: Variant, integral_floats: bool = false) -> Variant:

@@ -100,7 +100,7 @@ static func records() -> Array[Dictionary]:
 
 
 static func validate(path: StringName, value: Variant) -> Dictionary:
-	var record := _record_for(path)
+	var record := record_for(path)
 	if record.is_empty():
 		return {"ok": false, "code": &"invalid_preference_path", "path": String(path), "message": "unknown preference path"}
 	var key := String(path)
@@ -126,7 +126,7 @@ static func validate(path: StringName, value: Variant) -> Dictionary:
 
 
 static func default_value(path: StringName) -> Variant:
-	var record := _record_for(path)
+	var record := record_for(path)
 	if record.is_empty():
 		return null
 	return record["default_value"]
@@ -145,11 +145,11 @@ static func has_path(path: StringName) -> bool:
 
 
 static func is_player_writable(path: StringName) -> bool:
-	var record := _record_for(path)
+	var record := record_for(path)
 	return bool(record.get("player_writable", false)) if not record.is_empty() else false
 
 
-static func _record_for(path: StringName) -> Dictionary:
+static func record_for(path: StringName) -> Dictionary:
 	return _records_by_path.get(path, {})
 
 

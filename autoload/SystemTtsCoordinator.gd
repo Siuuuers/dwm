@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 func refresh_capability(locale: String) -> Dictionary:
-	return _success({"available": not _compatible_voice(locale).is_empty()})
+	return _success({"available": not _compatible_voice(locale, true).is_empty()})
 
 
 func request_speech(text: String, locale: String, rate: StringName, source: String) -> Dictionary:
@@ -118,17 +118,11 @@ func _on_utterance_finished(token: int, outcome: StringName) -> void:
 		_retire(&"completed" if outcome == &"completed" else &"failed", false)
 
 
-func _compatible_voice(locale: String) -> String:
+func _compatible_voice(locale: String, availability_only := false) -> String:
 	if not is_instance_valid(_port): return ""
 	var normalized := locale.replace("-", "_").to_lower()
 	if normalized not in ["en", "zh_cn", "zh_hk", "ja", "ko"]: return ""
-	var selected := ""
-	for voice: Dictionary in _port.get_voices():
-		var language := str(voice.get("language", "")).replace("-", "_").to_lower()
-		if language == normalized or (normalized in ["en", "ja", "ko"] and language.begins_with(normalized + "_")):
-			var id := str(voice.get("id", ""))
-			if not id.is_empty() and (selected.is_empty() or id < selected): selected = id
-	return selected
+	return _port.find_voice(normalized, availability_only)
 
 
 func _is_current(token: int) -> bool:

@@ -15,7 +15,7 @@ func _profile(beats: Array) -> Dictionary:
 	var profile := SCHEMA.make_defaults()
 	profile.visited_line_ids = ["unwitnessed-line", STANDARD.line_id]
 	for beat: Dictionary in beats:
-		profile.witnessed_caption_variants[LEDGER.describe(beat).value.witness_id] = beat
+		profile.witnessed_caption_variants[LEDGER.witness_id(beat)] = beat
 	return profile
 
 
@@ -121,6 +121,16 @@ func test_previous_compact_file_requires_the_original_rows_order_and_checksum() 
 	assert_false(FILE.decode(disk).ok)
 
 
+func test_invalid_witness_cannot_use_the_checksum_of_an_empty_id() -> void:
+	var raw := _profile([STANDARD])
+	raw.schema_version = 11
+	raw.witnessed_caption_variants = {"rows": [["", STANDARD.line_id]], "sha256": "".sha256_text()}
+	assert_eq(FILE.decode(raw).code, &"invalid_caption_witness_ledger")
+	raw.schema_version = 12
+	raw.witnessed_caption_variants = {"extra": [["", "", "", {}]], "standard": [], "sha256": "".sha256_text()}
+	assert_eq(FILE.decode(raw).code, &"invalid_caption_witness_ledger")
+
+
 func test_grouped_visits_round_trip_in_order_with_literal_and_historical_ids() -> void:
 	var logical := _profile([STANDARD, HISTORICAL])
 	logical.visited_line_ids = ["single", "line.Day1.one", "line.Day1.", "分岐.旧幕.😀", "分岐.旧幕.甲",
@@ -200,3 +210,22 @@ func test_reused_standard_history_respects_visit_order_and_canonical_list_choice
 	var normalized := FILE._encode_validated(loaded.value, manager._profile_parsed_document)
 	assert_eq(normalized.value.witnessed_caption_variants.without_standard, ["unwitnessed-line"])
 	assert_eq(normalized.value, FILE.encode(profile).value)
+
+
+func test_visit_groups_reuse_only_the_same_immutable_history() -> void:
+	var profile := _profile([STANDARD])
+	profile.visited_line_ids = [STANDARD.line_id, "line.Day1.two"]
+	profile.visited_line_ids.make_read_only()
+	var cache := {}
+	var first := FILE._encode_validated(profile, {}, cache)
+	var second := FILE._encode_validated(profile, {}, cache)
+	assert_same(second.value.visited_line_ids, first.value.visited_line_ids)
+	assert_eq(second.value, FILE.encode(profile).value)
+	profile.visited_line_ids = ["line.Day1.two", STANDARD.line_id]
+	var reversed := FILE._encode_validated(profile, {}, cache)
+	assert_eq(reversed.value.visited_line_ids, [["line.Day1.", "two|one"]])
+	profile.visited_line_ids.append("line.Day1.three")
+	var extended := FILE._encode_validated(profile, {}, cache)
+	assert_eq(extended.value, FILE.encode(profile).value)
+	assert_eq(FILE.decode(extended.value).value, profile)
+	assert_eq(first.value.visited_line_ids, [["line.Day1.", "one|two"]])

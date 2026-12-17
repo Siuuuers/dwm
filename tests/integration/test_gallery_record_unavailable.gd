@@ -13,7 +13,7 @@ const GOOD_DATE_ID := "dating.solo.lavinia.day2.pre_challenge"
 const BAD_DATE_ID := "dating.solo.sylvia.day1.pre_challenge"
 
 class TitlelessGallery extends GALLERY_PRESENTER:
-	func _trusted_record_title(_record_id: String) -> String: return ""
+	func _trusted_record_title(_record_id: String, _versions_arg: Array = []) -> String: return ""
 
 class FaultProfile extends PROFILE:
 	var reached_mode := "valid"

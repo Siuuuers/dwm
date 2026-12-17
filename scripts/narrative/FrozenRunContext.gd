@@ -45,11 +45,8 @@ static func derive_current_scene_frames(scene: Dictionary, reading: Dictionary) 
 	var registered := SCENE_ENTRIES.scene_contract_tables()
 	if not registered.ok: return registered
 	var role: String = "contact" if scene.get("return_to") != null else "scene"
-	var found := false
-	for row: Dictionary in registered.bundle.targets:
-		if row.target.entry_id == entry_id and row.target.kind == role:
-			found = true
-	if not found: return _fail(&"reading_scene_admission_invalid")
+	if SCENE_ENTRIES.scene_target(registered.bundle, entry_id, role).is_empty():
+		return _fail(&"reading_scene_admission_invalid")
 	var frame := FROZEN.build_scene_frame(entry_id, occurrence)
 	if not frame.ok: return frame
 	var frames := {SCENE_LEDGER.scene_frame_key(occurrence, entry_id): frame.value}
