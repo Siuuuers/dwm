@@ -355,7 +355,9 @@ func _audit() -> void:
         push_error("Windows release pack contains no baked shader directories")
         await _fail_audit()
         return
-    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut", "addons/godot_state_charts"]:
+    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts",
+            "addons/gut", "addons/godot_state_charts", "addons/dialogic/Editor/Common",
+            "addons/dialogic/Editor/Events", "addons/dialogic/Editor/Images/Interactable"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
             await _fail_audit()
@@ -373,9 +375,7 @@ func _audit() -> void:
         await _fail_audit()
         return
     for screen: String in ["TimelineEditor/timeline_editor", "CharacterEditor/character_editor", "Settings/settings_editor",
-            "editor_main", "editors_manager", "Inspector/inspector_plugin", "Common/reference_manager",
-            "Common/side_bar", "Common/update_manager", "Common/update_install_window",
-            "Events/EventBlock/event_block", "Events/Fields/field_text_multiline", "TimelineEditor/TextEditor/syntax_highlighter"]:
+            "editor_main", "editors_manager", "Inspector/inspector_plugin", "TimelineEditor/TextEditor/syntax_highlighter"]:
         var path := "res://addons/dialogic/Editor/" + screen
         if ResourceLoader.exists(path + ".tscn") or ResourceLoader.exists(path + ".gd"):
             push_error("Dialogic authoring screen included in pack: " + screen)
