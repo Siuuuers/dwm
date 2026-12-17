@@ -1554,8 +1554,6 @@ func _line_presentation_context(expected_frontier: Dictionary = {}, guard_mutati
 	var token := str(_active_entry.get("token", ""))
 	if token.is_empty(): return _command_failure(&"stale_playback_token")
 	var stage := str(_active_entry.get("stage", ""))
-	# During projection, consume the publication that proves the scene line is
-	# capturable. Commands still perform their own admission checks.
 	var publication := {}
 	if not guard_mutation and _runtime_adapter is DialogicRuntimeAdapter and has_reading_session() \
 			and _reading_session.family == "scene" and _reading_session.boundary == "line":
