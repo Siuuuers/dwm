@@ -36,11 +36,13 @@ PACKAGES
 
 export PATH="$work/llvm/bin:$work/lib/bin:$PATH" PYTHONPATH="$work/lib"
 cd godot-4.6.3-stable
+# This offline player uses Windows roots for TLS. Keep mbedTLS for desktop identity.
 scons -j4 platform=windows arch=x86_64 target=template_release use_mingw=yes use_llvm=yes \
     optimize=size_extra lto=thin scu_build=yes scu_limit=16 \
     "ccflags=-ffile-compilation-dir=. -ffile-prefix-map=$work=." \
     linkflags=-Wl,--no-insert-timestamp,--gc-sections,--icf=safe,--threads=4 \
-    disable_3d=yes disable_navigation_2d=yes disable_physics_2d=yes minizip=no modules_enabled_by_default=no \
+    disable_3d=yes disable_navigation_2d=yes disable_physics_2d=yes minizip=no builtin_certs=no \
+    modules_enabled_by_default=no \
     module_{freetype,gdscript,glslang,mbedtls,regex,svg,text_server_adv,webp}_enabled=yes \
     d3d12=yes mesa_libs="$work/mesa" accesskit_sdk_path="$work/accesskit-c-0.21.2"
 llvm-strip -s -o "$output" bin/godot.windows.template_release.x86_64.llvm.exe
