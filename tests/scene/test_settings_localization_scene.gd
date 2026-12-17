@@ -766,14 +766,16 @@ func test_review_drag_cancel_cannot_release_unrelated_pending_commit() -> void:
 	fixture["volume"].delay_commit = false
 
 func test_review_reset_labels_exist_in_each_locale_without_fallback() -> void:
-	for locale: String in ["en", "zh_CN", "zh_HK"]:
-		var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://localization/ui/" + locale + ".json"))
-		var found: Dictionary = {}
-		for record: Dictionary in document["messages"]:
-			found[record["id"]] = record["text"]
+	var localization := get_node("/root/LocalizationManager")
+	var original: String = localization.get_locale()
+	for locale: String in ["en", "zh_CN", "zh_HK", "ja", "ko"]:
+		assert_true(localization.set_locale(locale).ok, locale)
+		assert_eq(localization.get_locale(), locale)
 		for suffix: String in ["preferences", "visited_history", "gallery", "entire_profile"]:
-			assert_true(found.has("settings.reset." + suffix), locale + ": " + suffix)
-			assert_false(str(found.get("settings.reset." + suffix, "")).contains("?"), "Localized label must not contain encoding replacements")
+			var key := "settings.reset." + suffix
+			assert_true(localization.has_key(key), locale + ": " + suffix)
+			assert_false(localization.t(key).contains("?"), "Localized label must not contain encoding replacements")
+	assert_true(localization.set_locale(original).ok)
 
 func test_review_confirmation_body_and_buttons_follow_accessibility_size() -> void:
 	var fixture := _review_fixture()
