@@ -41,11 +41,19 @@ def encode_manifest(document: dict) -> bytes:
 
 def stage_presentation_entries(source: bytes) -> bytes:
     manifest = json.loads(source, object_pairs_hook=unique_fields)
-    fields = ('entry_id', 'day', 'role', 'ending_id', 'allowed_ending_forms', 'presentation_signature_schema')
-    manifest['entries'] = [
-        row if row['entry_id'] == 'ending.alone.normal' else {key: row[key] for key in fields}
-        for row in manifest['entries']
-    ]
+    fields = ('entry_id', 'day', 'role', 'ending_id', 'allowed_ending_forms')
+    staged = 'presentation_schemas' in manifest
+    schemas = manifest.setdefault('presentation_schemas', {})
+    for index, row in enumerate(manifest['entries']):
+        if row['entry_id'] == 'ending.alone.normal':
+            continue
+        role = row['role']
+        schema = schemas.get(role) if staged else row.get('presentation_signature_schema')
+        if not isinstance(schema, dict) or (staged and 'presentation_signature_schema' in row):
+            raise ValueError(f'Invalid presentation schema for {role}')
+        if encode_manifest(schemas.setdefault(role, schema)) != encode_manifest(schema):
+            raise ValueError(f'Conflicting presentation schema for {role}')
+        manifest['entries'][index] = {key: row[key] for key in fields}
     return encode_manifest(manifest)
 
 

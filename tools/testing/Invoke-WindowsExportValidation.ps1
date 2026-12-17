@@ -541,6 +541,19 @@ func _audit() -> void:
             push_error("Expected indexed UI messages for " + record.id)
             await _fail_audit()
             return
+    var presentation: Script = load("res://scripts/domain/narrative/PresentationSignature.gd")
+    var reference: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[2]))
+    for original: Dictionary in reference.entries:
+        var projected := original
+        if original.entry_id != "ending.alone.normal":
+            projected = {}
+            for field: String in ["entry_id", "day", "role", "ending_id", "allowed_ending_forms", "presentation_signature_schema"]:
+                projected[field] = original[field]
+        var located: Dictionary = presentation.entry_record_view(original.entry_id)
+        if not located.ok or var_to_bytes(located.value) != var_to_bytes(projected):
+            push_error("Packed presentation entry differs from source: " + original.entry_id)
+            await _fail_audit()
+            return
     var timelines: Dictionary = ProjectSettings.get_setting("dialogic/directories/dtl_directory", {})
     var sorted_identifiers := timelines.keys()
     sorted_identifiers.sort()
@@ -634,7 +647,7 @@ func _fail_audit() -> void:
         Copy-Item -LiteralPath (Join-Path $package $audioDll) -Destination $audioDirectory
         $auditLog = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--verbose', '--path', $auditRoot,
             '--main-pack', (Join-Path $package 'DWM.pck'), '--script', $probePath,
-            '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses) 'pack-audit' $exportUser
+            '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses, (Join-Path $repositoryRoot 'data/manifests/dialogic_entries.json')) 'pack-audit' $exportUser
         if ($auditLog -notmatch "WINDOWS_PACK_DATA_VERIFIED count=$($expected.Count)\b") { throw 'Pack audit did not report success.' }
         $result.pack_audit = [ordered]@{ ok = $true; runtime_data_files_verified = $expected.Count }
     } catch {

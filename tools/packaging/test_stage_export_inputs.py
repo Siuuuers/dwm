@@ -107,4 +107,17 @@ class ExportInputsTest(unittest.TestCase):
             if original['entry_id'] == 'ending.alone.normal':
                 self.assertEqual(packed, original)
             else:
+                self.assertNotIn('presentation_signature_schema', packed)
+                packed['presentation_signature_schema'] = after['presentation_schemas'][packed['role']]
                 self.assertEqual(packed, {key: original[key] for key in fields})
+
+    def test_missing_or_conflicting_role_schemas_are_rejected(self):
+        path = Path(__file__).resolve().parents[2] / 'data/manifests/dialogic_entries.json'
+        row = json.loads(path.read_bytes())['entries'][0]
+        other = dict(row, entry_id='other')
+        other.pop('presentation_signature_schema')
+        with self.assertRaises(ValueError):
+            stage_presentation_entries(json.dumps({'entries': [row, other]}).encode())
+        other['presentation_signature_schema'] = {'schema_version': 1, 'fields': {}}
+        with self.assertRaises(ValueError):
+            stage_presentation_entries(json.dumps({'entries': [row, other]}).encode())
