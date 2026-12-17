@@ -196,8 +196,18 @@ try {
     $stories = @('data/manifests/scene_story_registration.json')
     $stories += Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'localization/story') -File -Filter '*.json' |
         Sort-Object Name | ForEach-Object { 'localization/story/' + $_.Name }
+    # Preset filters exclude files, but Godot also indexes editor-visible paths in
+    # uid_cache.bin and the global script class list. Skip those trees at scan time.
+    $editorOnly = @('tests', 'tools', 'docs', 'addons/gut')
+    $createdIgnores = [Collections.Generic.List[string]]::new()
     $createdStreams = [Collections.Generic.List[string]]::new()
     try {
+        foreach ($folder in $editorOnly) {
+            $marker = Join-Path $repositoryRoot "$folder/.gdignore"
+            if (Test-Path -LiteralPath $marker -PathType Leaf) { continue }
+            [IO.File]::Open($marker, [IO.FileMode]::CreateNew).Dispose()
+            $createdIgnores.Add($marker)
+        }
         foreach ($story in $stories) {
             $storyPath = Join-Path $repositoryRoot $story
             $storyImport = "$storyPath.br.import"
@@ -227,6 +237,7 @@ try {
         $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', $repositoryRoot,
             '--export-release', 'Windows Desktop', $executable, '--log-file', (Join-Path $output 'export.log')) 'export' $exportUser 600
     } finally {
+        foreach ($marker in $createdIgnores) { [IO.File]::Delete($marker) }
         foreach ($source in $originalInputs.Keys) {
             [IO.File]::WriteAllBytes($source, $originalInputs[$source])
         }
@@ -373,7 +384,7 @@ try {
             $expected["res://$fontRoot/$($font.file)"] = $font.sha256
         }
     }
-    @{ hashes = $expected; excluded = $toolingFiles } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
+    @{ hashes = $expected; excluded = $toolingFiles; editor_only = $editorOnly } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
 
@@ -385,6 +396,9 @@ func _audit() -> void:
     var expected: Variant = audit.hashes
     if not expected is Dictionary or expected.is_empty():
         push_error("Pack audit received no expected resources")
+        await _fail_audit()
+        return
+    if not _check_resource_indexes(audit.editor_only):
         await _fail_audit()
         return
     var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
@@ -579,6 +593,29 @@ func _audit() -> void:
         return
     print("WINDOWS_PACK_DATA_VERIFIED count=" + str(expected.size()))
     await root.get_node("ApplicationBootstrap").request_quit()
+
+func _check_resource_indexes(excluded: Array) -> bool:
+    # Godot 4.6.3 writes a count followed by (uint64 UID, Pascal path) pairs.
+    var cache := FileAccess.open("res://.godot/uid_cache.bin", FileAccess.READ)
+    if cache == null:
+        push_error("Missing packed UID cache")
+        return false
+    var count := cache.get_32()
+    var paths := PackedStringArray()
+    for index in count:
+        cache.get_64()
+        paths.append(cache.get_pascal_string())
+    if count == 0 or cache.get_position() != cache.get_length():
+        push_error("Unexpected UID cache layout")
+        return false
+    for entry in ProjectSettings.get_global_class_list():
+        paths.append(entry.path)
+    for path in paths:
+        for folder: String in excluded:
+            if path.begins_with("res://" + folder + "/"):
+                push_error("Development path in packed resource index: " + path)
+                return false
+    return true
 
 func _fail_audit() -> void:
     await root.get_node("StartupLoader").shutdown()
