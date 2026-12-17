@@ -1,5 +1,6 @@
 extends RefCounted
 
+const _STYLES := ["pixel", "readable"]
 const _READABLE_FONTS := {
 	"en": "res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2",
 	"zh-CN": "res://assets/ui/contacts/fonts/source-han-sans-sc-regular.tres",
@@ -42,11 +43,12 @@ static func supports(locale: String) -> bool:
 
 static func font(locale: String, percent: int, font_style: String = "pixel") -> Font:
 	var locale_key := _locale_key(locale)
-	if locale_key.is_empty() or not _PIXEL_FONTS.has(percent) or font_style not in ["pixel", "readable"]:
+	if locale_key.is_empty() or not _PIXEL_FONTS.has(percent) or font_style not in _STYLES:
 		return null
 	var path: String = _PIXEL_FONTS[percent][locale_key] if font_style == "pixel" else _READABLE_FONTS[locale_key]
-	if not _loaded.has(path):
-		var face := load(path) as FontFile
+	var face: FontFile = _loaded.get(path)
+	if face == null:
+		face = load(path) as FontFile
 		if face == null: return null
 		if face.has_meta(&"collection"):
 			var collection := face.get_meta(&"collection") as FontFile
@@ -59,7 +61,7 @@ static func font(locale: String, percent: int, font_style: String = "pixel") -> 
 			face.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 			face.oversampling = 1.0
 		_loaded[path] = face
-	return _loaded[path] as Font
+	return face
 
 
 static func multilingual_font(locale: String, percent: int, font_style: String) -> FontVariation:
@@ -69,7 +71,7 @@ static func multilingual_font(locale: String, percent: int, font_style: String) 
 	variation.base_font = primary
 	variation.variation_face_index = primary.get_face_index(0)
 	var fallbacks: Array[Font] = []
-	for companion_locale: String in ["en", "zh-CN", "zh-HK", "ja", "ko"]:
+	for companion_locale: String in _READABLE_FONTS:
 		var companion := font(companion_locale, percent, font_style)
 		if companion != primary:
 			fallbacks.append(companion)
@@ -104,7 +106,7 @@ static func story_font(locale: String, percent: int, font_style: String = "pixel
 
 
 static func font_size(locale: String, percent: int, existing_base_size: int = 24, font_style: String = "pixel") -> int:
-	if not supports(locale) or not _PIXEL_FONTS.has(percent) or font_style not in ["pixel", "readable"]:
+	if not supports(locale) or not _PIXEL_FONTS.has(percent) or font_style not in _STYLES:
 		return 0
 	var base_size := 24 if font_style == "pixel" else existing_base_size
 	return int(base_size * percent / 100.0)
@@ -115,10 +117,8 @@ static func gallery_font_size(percent: int) -> int:
 
 
 static func _locale_key(locale: String) -> String:
-	match locale.strip_edges().replace("_", "-").to_lower():
-		"en": return "en"
-		"zh-cn": return "zh-CN"
-		"zh-hk": return "zh-HK"
-		"ja": return "ja"
-		"ko": return "ko"
-		_: return ""
+	if _READABLE_FONTS.has(locale): return locale
+	var key := locale.strip_edges().replace("_", "-").to_lower()
+	if key == "zh-cn": return "zh-CN"
+	if key == "zh-hk": return "zh-HK"
+	return key if _READABLE_FONTS.has(key) else ""
