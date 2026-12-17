@@ -266,6 +266,7 @@ try {
         'schemas/manifests/dialogic-contexts.schema.json'
         'schemas/manifests/dialogic-migration.schema.json'
         'schemas/manifests/id-registry.schema.json'
+        'schemas/manifests/schedule-actions.schema.json'
         'schemas/manifests/timelines.schema.json'
         'schemas/profile-file-v11.schema.json'
         'schemas/profile-file-v12.schema.json'
