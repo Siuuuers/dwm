@@ -160,6 +160,19 @@ func test_solo_portrait_kept_for_a_pair_is_checked_for_clipping() -> void:
 	assert_true(view._portrait_slots[0].clip_contents)
 	assert_true(view._portrait_slots[1].clip_contents)
 
+func test_replacing_an_opaque_left_portrait_checks_the_retained_right_portrait() -> void:
+	var view := VIEW.new()
+	add_child_autofree(view)
+	var left := _texture()
+	var transparent := _texture(true)
+	for right_opaque: bool in [true, false]:
+		var right := _texture(not right_opaque)
+		view.configure_textures(null, [left, right], null, 100, false, true)
+		assert_true(view._portrait_slots[0].clip_contents)
+		view.configure_textures(null, [transparent, right], null, 100, false, true)
+		for slot: Control in view._portrait_slots:
+			assert_eq(slot.clip_contents, right_opaque)
+
 func _dating_view(portrait_count: int = 1, challenge: bool = false) -> Control:
 	var view := VIEW.new()
 	assert_true(view.bind_view_preferences(_profile))
