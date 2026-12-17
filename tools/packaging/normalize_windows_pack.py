@@ -10,6 +10,19 @@ ADVANCED_3D = (b'.godot/shader_cache/SceneForwardClusteredShaderRD/'
                b'cb9170726728c08dc698861873bcf2c044b0f42ba767496a6fb9315fd7d62b58/')
 
 
+OPTIONAL_3D_CACHES = frozenset({
+    b'.godot/shader_cache/Fsr2AccumulatePassShaderRD/59eaf5aa5dab2091f9920fd2cd38d17b2ebcab91baa70d1238410844bbecbb5b/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/Fsr2AutogenReactivePassShaderRD/ec5d678440f2691e5fbe9f077b20a0af3ac3b7c57459658136fe928187f8dc45/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/Fsr2ComputeLuminancePyramidPassShaderRD/fcbae19c9e34620536c2ff16b1c22459d168d05f8f04ee0408268eac446353db/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/Fsr2DepthClipPassShaderRD/6b9a59f55a7acc18aef6c6065544923fc586af3364f631a64dd6335e5a1f5085/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/Fsr2LockPassShaderRD/6ba09946c77cf589f8525522562375ceabd82a1bd0e28cdaa6da7d5afe48777a/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/Fsr2RcasPassShaderRD/b2b9c2dbcf61b422fa22aadbfefd75dcf73120ffcc9b6d6b3ae251a1c3b091a7/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/Fsr2ReconstructPreviousDepthPassShaderRD/696549826dfa212243f6aaca43553fe1b4e35f3b0f848a30cac71af75c979104/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/Fsr2TcrAutogenPassShaderRD/1ddf023abd1d246190d528e8d06b38da222148c759ca42852bd25aa4d9dc48cb/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/e105b1e014f9523daf8d734c2f2dc115ba341902.d3d12.cache',
+})
+
+
 def digest(data):
     return hashlib.md5(data, usedforsecurity=False).digest()
 
@@ -86,7 +99,7 @@ def normalize(path):
             payload = bytearray(payload)
             cache = memoryview(payload)[:size]
             clear_padding(cache)
-            if name.startswith(ADVANCED_3D):
+            if name.startswith(ADVANCED_3D) or name in OPTIONAL_3D_CACHES:
                 continue
             updated = digest(cache)
             if updated != checksum:

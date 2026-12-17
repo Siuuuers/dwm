@@ -3,7 +3,7 @@ import struct
 import tempfile
 import unittest
 
-from normalize_windows_pack import ADVANCED_3D, digest, normalize
+from normalize_windows_pack import ADVANCED_3D, OPTIONAL_3D_CACHES, digest, normalize
 
 
 def fixture(padding, payload=b'code', version=1, extra=b'', reverse=False):
@@ -71,6 +71,18 @@ class WindowsPackTest(unittest.TestCase):
             for _ in range(2):
                 normalize(self.path)
                 self.assertEqual(self.path.read_bytes(), pack(kept))
+
+    def test_optional_shaders_match_only_known_versions(self):
+        cache = struct.pack('<4sII', b'GDSC', 4, 1) + bytes(4)
+        omitted = [(name, cache) for name in sorted(OPTIONAL_3D_CACHES)]
+        self.assertEqual(len(omitted), 9)
+        kept = [(name.rsplit(b'/', 1)[0] + b'/other.d3d12.cache', cache) for name, _ in omitted]
+        kept.append((b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/'
+                     b'de678811d1bad3cad4892a8db7b6ea0be197d51d.d3d12.cache', cache))
+        kept.sort()
+        self.path.write_bytes(pack(omitted + kept))
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), pack(kept))
 
     def test_bad_advanced_cache_is_still_rejected(self):
         data = pack([(ADVANCED_3D + b'bad.d3d12.cache', bytes(12))])
