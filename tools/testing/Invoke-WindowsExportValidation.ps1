@@ -175,7 +175,23 @@ try {
     & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs
     if ($LASTEXITCODE -ne 0) { throw 'Export input preparation failed.' }
     $originalInputs = @{}
+    $preset = Join-Path $repositoryRoot 'export_presets.cfg'
+    $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)
+    $story = 'data/manifests/scene_story_registration.json'
+    $storyPath = Join-Path $repositoryRoot $story
+    $packedStory = [IO.File]::Open("$storyPath.br", [IO.FileMode]::CreateNew)
     try {
+        try {
+            $storyEncoder = [IO.Compression.BrotliStream]::new($packedStory, [IO.Compression.CompressionLevel]::SmallestSize)
+            try {
+                $raw = [IO.File]::ReadAllBytes($storyPath)
+                $storyEncoder.Write($raw, 0, $raw.Length)
+            } finally { $storyEncoder.Dispose() }
+        } finally { $packedStory.Dispose() }
+        $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
+        $filters = $filters.Replace('include_filter="', 'include_filter="' + $story + '.br,')
+        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + $story + ',')
+        [IO.File]::WriteAllText($preset, $filters, [Text.UTF8Encoding]::new($false))
         foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
             $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedInputs, $stagedFile.FullName))
             $originalInputs[$source] = [IO.File]::ReadAllBytes($source)
@@ -190,6 +206,7 @@ try {
             [IO.File]::WriteAllBytes($source, $originalInputs[$source])
         }
         [IO.File]::WriteAllBytes($projectPath, $projectBytes)
+        [IO.File]::Delete("$storyPath.br")
     }
     $result.export_editor_plugin_exclusion = 'res://addons/gut/plugin.cfg'
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
@@ -341,8 +358,15 @@ func _audit() -> void:
         push_error("Pack audit received no expected resources")
         await _fail_audit()
         return
+    var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
+    var registration_text: String = manifest.story_registration_text()
+    if FileAccess.file_exists(manifest.SCENE_STORY_BUNDLE_PATH) or registration_text.is_empty():
+        push_error("Expected only the compressed story registration")
+        await _fail_audit()
+        return
     for path: String in expected:
-        if FileAccess.get_sha256(path) != expected[path]:
+        var digest := registration_text.sha256_text() if path == manifest.SCENE_STORY_BUNDLE_PATH else FileAccess.get_sha256(path)
+        if digest != expected[path]:
             push_error("Pack data missing or changed: " + path)
             await _fail_audit()
             return
@@ -448,7 +472,6 @@ func _audit() -> void:
     notices_file.close()
     # Validate authored DTL against the registration inside the exact release pack.
     # Players reuse prepared tables; this build gate owns the full content check.
-    var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
     var parser: Script = load("res://scripts/validation/StrictJson.gd")
     var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
     if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
@@ -467,7 +490,6 @@ func _audit() -> void:
         push_error("Expected only the historical ending context in the pack")
         await _fail_audit()
         return
-    var registration_text := FileAccess.get_file_as_string("res://data/manifests/scene_story_registration.json")
     var registration: Dictionary = parser.parse_object(registration_text)
     if not registration.get("ok", false):
         push_error("Pack story registration is unavailable")
