@@ -2,6 +2,7 @@ extends RefCounted
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
+const HISTORY := preload("res://scripts/narrative/SceneReadingHistory.gd")
 const TRAVERSAL := preload("res://scripts/narrative/ReadingTraversalOperation.gd")
 
 const PLAYER_READING_KEYS := ["schema_version", "registration_sha256", "entry_id", "occurrence_id", "boundary",
@@ -663,7 +664,7 @@ func project_scene_day_history(frontier: Dictionary) -> Dictionary:
 	var tail: Dictionary = ledger._sequence.back()
 	if tail.occurrence_id != scene_occurrence or tail.beat.owning_entry_id != latest_entry:
 		return _fail(&"reading_frontier_invalid")
-	var projected: Dictionary = load("res://scripts/narrative/SceneReadingHistory.gd").project_blocks(
+	var projected: Dictionary = HISTORY.project_blocks(
 		player_progress.get("history_sections", []), _caption_variants_by_line, _scene_tables, _history_programme)
 	if not projected.ok: return projected
 	var rows: Array = projected.value.captions

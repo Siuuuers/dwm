@@ -13,18 +13,17 @@ static func project_blocks(sections: Array, beats_by_line: Dictionary, scene_tab
 		for position: int in nodes.size():
 			if nodes[position].get("line_id") == section.checkpoint_id: index = position; break
 		var visited := {}
+		var visits_by_entry := {entry_id: visited}
 		var reached := false
 		while index >= 0 and index < nodes.size():
-			var key := entry_id + ":" + str(index)
-			if visited.has(key): break
-			visited[key] = true
+			if visited.has(index): break
+			visited[index] = true
 			var node: Dictionary = nodes[index]
 			if node.kind == "caption":
-				var ids: Array = [node.line_id]
-				if node.has("self_talk"): ids.append(node.self_talk.line_id)
-				for line_id: String in ids:
-					if not beats_by_line.has(line_id): continue
-					var beat: Dictionary = beats_by_line[line_id]
+				for part in (2 if node.has("self_talk") else 1):
+					var line_id: String = node.line_id if part == 0 else node.self_talk.line_id
+					var beat: Variant = beats_by_line.get(line_id)
+					if beat == null: continue
 					var caption := {"line_id": line_id, "entry_id": entry_id, "beat_id": beat.beat_id,
 						"text": loaded.value.text_by_line[line_id], "publication_id": "history:" + line_id}
 					if line_id != node.line_id: caption["self_talk"] = true
@@ -39,6 +38,7 @@ static func project_blocks(sections: Array, beats_by_line: Dictionary, scene_tab
 					entry_id = scene_tables.targets.get(marker.payload.target_id, {}).get("target", {}).get("entry_id", "")
 					loaded = programme.call(entry_id)
 					if not loaded.ok: return loaded
+					visited = visits_by_entry.get_or_add(entry_id, {})
 					nodes = loaded.value.nodes
 					index = 0
 				else: index += 1
