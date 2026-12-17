@@ -1,9 +1,10 @@
+import json
 from pathlib import Path
 import re
 import tempfile
 import unittest
 
-from stage_scene_ids import stage, stage_scene
+from stage_export_inputs import stage, stage_ending_context, stage_scene
 
 
 class SceneIdsTest(unittest.TestCase):
@@ -37,8 +38,26 @@ class SceneIdsTest(unittest.TestCase):
             for path in ('scenes/main.tscn', 'addons/gut/test.tscn'):
                 (root / path).parent.mkdir(parents=True)
                 (root / path).write_bytes(scene)
+            registry = Path('data/manifests/dialogic_contexts.json')
+            source = (Path(__file__).resolve().parents[2] / registry).read_bytes()
+            (root / registry).parent.mkdir(parents=True)
+            (root / registry).write_bytes(source)
             output = root / 'export'
             stage(root, output)
+            self.assertEqual((root / registry).read_bytes(), source)
+            expected = json.loads(source)
+            ending, = [row for row in expected['schemas'] if row['entry_id'] == 'ending.alone.normal']
+            expected['schemas'] = [ending]
+            staged = (output / registry).read_bytes()
+            self.assertEqual(json.loads(staged), expected)
+            self.assertEqual(stage_ending_context(staged), staged)
+            self.assertLess(len(staged), len(source))
             self.assertEqual((root / 'scenes/main.tscn').read_bytes(), scene)
             self.assertIn(b'unique_id=', (output / 'scenes/main.tscn').read_bytes())
             self.assertFalse((output / 'addons').exists())
+
+    def test_rejects_missing_or_ambiguous_ending_context(self):
+        ending = b'{"entry_id":"ending.alone.normal"}'
+        for rows in (b'', ending + b',' + ending, b'{"entry_id":"x","entry_id":"ending.alone.normal"}'):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                stage_ending_context(b'{"schemas":[' + rows + b']}')

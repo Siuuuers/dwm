@@ -171,23 +171,23 @@ try {
     $exportSetting = $pluginMatch.Groups[1].Value + ($exportPlugins -join ', ') + $pluginMatch.Groups[3].Value
     $exportProjectText = $projectText.Remove($pluginMatch.Index, $pluginMatch.Length).Insert($pluginMatch.Index, $exportSetting)
     # Godot otherwise generates random node IDs when converting text scenes to binary.
-    $stagedScenes = Join-Path $work 'scenes-for-export'
-    & python (Join-Path $repositoryRoot 'tools/packaging/stage_scene_ids.py') $stagedScenes
-    if ($LASTEXITCODE -ne 0) { throw 'Scene ID preparation failed.' }
-    $originalScenes = @{}
+    $stagedInputs = Join-Path $work 'inputs-for-export'
+    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs
+    if ($LASTEXITCODE -ne 0) { throw 'Export input preparation failed.' }
+    $originalInputs = @{}
     try {
-        foreach ($scene in Get-ChildItem -LiteralPath $stagedScenes -Filter '*.tscn' -File -Recurse) {
-            $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedScenes, $scene.FullName))
-            $originalScenes[$source] = [IO.File]::ReadAllBytes($source)
-            [IO.File]::WriteAllBytes($source, [IO.File]::ReadAllBytes($scene.FullName))
+        foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
+            $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedInputs, $stagedFile.FullName))
+            $originalInputs[$source] = [IO.File]::ReadAllBytes($source)
+            [IO.File]::WriteAllBytes($source, [IO.File]::ReadAllBytes($stagedFile.FullName))
         }
         [IO.File]::WriteAllText($projectPath, $exportProjectText, [Text.UTF8Encoding]::new($false))
         # The shader baker needs a rendering device during export.
         $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', $repositoryRoot,
             '--export-release', 'Windows Desktop', $executable, '--log-file', (Join-Path $output 'export.log')) 'export' $exportUser 600
     } finally {
-        foreach ($source in $originalScenes.Keys) {
-            [IO.File]::WriteAllBytes($source, $originalScenes[$source])
+        foreach ($source in $originalInputs.Keys) {
+            [IO.File]::WriteAllBytes($source, $originalInputs[$source])
         }
         [IO.File]::WriteAllBytes($projectPath, $projectBytes)
     }
@@ -457,6 +457,11 @@ func _audit() -> void:
     sorted_identifiers.sort()
     if timelines.is_empty() or timelines.keys() != sorted_identifiers:
         push_error("Expected a nonempty timeline directory in canonical identifier order")
+        await _fail_audit()
+        return
+    var contexts: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://data/manifests/dialogic_contexts.json"))
+    if not contexts.get("ok", false) or contexts.value.schemas.size() != 1 or contexts.value.schemas[0].entry_id != "ending.alone.normal":
+        push_error("Expected only the historical ending context in the pack")
         await _fail_audit()
         return
     var registration_text := FileAccess.get_file_as_string("res://data/manifests/scene_story_registration.json")

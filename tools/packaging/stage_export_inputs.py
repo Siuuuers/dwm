@@ -1,6 +1,5 @@
-"""Fill missing node IDs in temporary Godot export inputs only."""
-
 import hashlib
+import json
 from pathlib import Path
 import re
 import sys
@@ -29,8 +28,28 @@ def stage_scene(path: str, source: bytes) -> bytes:
     return NODE.sub(assign, source)
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError('Duplicate dialogue context field')
+    return fields
+
+
+def stage_ending_context(source: bytes) -> bytes:
+    registry = json.loads(source, object_pairs_hook=unique_fields)
+    rows = [row for row in registry['schemas'] if row['entry_id'] == 'ending.alone.normal']
+    if len(rows) != 1:
+        raise ValueError('Expected one ending.alone.normal context')
+    registry['schemas'] = rows
+    return (json.dumps(registry, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+
+
 def stage(root: Path, output: Path) -> None:
+    relative = Path('data/manifests/dialogic_contexts.json')
+    context = stage_ending_context((root / relative).read_bytes())
     output.mkdir()
+    (output / relative).parent.mkdir(parents=True)
+    (output / relative).write_bytes(context)
     for folder in ('scenes', 'addons'):
         for scene in (root / folder).rglob('*.tscn'):
             relative = scene.relative_to(root)
