@@ -247,6 +247,11 @@ and extraction run in external packaging tools, and Dialogic's updater runs
 in the editor. Remove `minizip=no` and restore `module_zip_enabled=yes` before
 using ZIP files in the player. Keep SVG decoding for the window icon.
 
+Desktop identity needs mbedTLS for random bytes. The offline player keeps
+that module and uses the Windows certificate store for trust roots. Remove
+`builtin_certs=no` to restore Godot's fallback bundle if future HTTPS features
+must work when Windows supplies no roots.
+
 The optional template also omits the JPEG decoder and multichannel signed
 distance field (MSDF) generator. The editor imports the six JPEG paintings
 into WebP-backed Godot textures. The game loads those textures through
