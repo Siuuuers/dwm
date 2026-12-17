@@ -70,6 +70,20 @@ func test_history_checks_each_source_before_showing_either_translation() -> void
 	assert_eq(rows[2].content_locale, "en")
 	assert_eq(rows[2].secondary_text, "考え。")
 
+func test_history_batch_matches_individual_captions_for_all_language_pairs() -> void:
+	for primary: String in STORY.LOCALES:
+		for secondary: String in STORY.LOCALES + ["", "unsupported"]:
+			var rows := [
+				{"line_id": "line.sample.a", "text": "Edited."},
+				{"line_id": "line.sample.b", "text": "A sample."},
+				{"line_id": "line.sample.thought", "text": "A thought."},
+				{"line_id": "line.sample.a", "text": "A sample."}]
+			var expected := rows.duplicate(true)
+			for row: Dictionary in expected:
+				row.merge(STORY.pair(primary, secondary, row.line_id, row.text), true)
+			STORY.localize_caption_rows({"ok": true, "value": {"captions": rows}}, primary, secondary)
+			assert_eq(rows, expected, primary + "/" + secondary)
+
 func test_choices_use_the_same_projection_and_actual_content_locale() -> void:
 	assert_eq(STORY.pair("ko", "en", "choice.sample.left", "Choose left."), {
 		"text": "왼쪽 선택.", "content_locale": "ko", "secondary_text": "Choose left.", "secondary_locale": "en"})
