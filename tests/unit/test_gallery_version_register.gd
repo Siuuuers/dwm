@@ -147,6 +147,21 @@ func test_removed_focused_row_notifies_owner_once_and_does_not_choose_another() 
 	_register.set_versions(no_versions, "", "en", "")
 	assert_eq(removed.size(), 1)
 
+func test_unchanged_selection_leaves_caption_theme_alone() -> void:
+	var row := ROW.new()
+	row.theme = _register.theme
+	_surface.add_child(row)
+	await _settle()
+	watch_signals(row.caption)
+	row.selected = false
+	assert_signal_not_emitted(row.caption, "theme_changed")
+	row.selected = true
+	assert_eq(row.caption.get_theme_color("font_color"), row.get_theme_color("paper_ink", "Gallery"))
+	row.selected = true
+	assert_signal_emit_count(row.caption, "theme_changed", 1)
+	row.selected = false
+	assert_eq(row.caption.get_theme_color("font_color"), row.get_theme_color("ink", "Gallery"))
+
 func test_wrapped_theme_relayout_preserves_rows_and_guards_reentrant_layout() -> void:
 	var entries := _entries()
 	entries[0].cue = "TEST noncanonical long cue ".repeat(18)
