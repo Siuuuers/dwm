@@ -339,6 +339,10 @@ func test_binding_cells_and_conflict_fit_nine_presentations() -> void:
 				var controller: Button = f.sheet.button_for(action, "controller")
 				assert_false(keyboard.get_global_rect().intersects(controller.get_global_rect()), context)
 				for button: Button in [keyboard, controller]:
+					var slot := "keyboard" if button == keyboard else "controller"
+					var slot_label: Label = button.get_parent().get_child(0)
+					assert_eq(slot_label.text, f.content.text("settings.controls." + slot), context)
+					assert_true(button.accessibility_name.ends_with(", " + slot_label.text + ", " + button.text), context)
 					assert_false(button.text.begins_with("settings."), context)
 					var caption: Label = button.get_node("BindingCaption")
 					assert_eq(caption.text, button.text, context)

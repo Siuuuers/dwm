@@ -32,7 +32,7 @@ var _profile: Object
 var _input_owner: Object
 var _buttons: Dictionary = {}
 var _headers: Dictionary = {}
-var _slot_labels: Array[Label] = []
+var _slot_labels := {"keyboard": [], "controller": []}
 var _status: Label
 var _status_key := ""
 var _conflict_scroll: ScrollContainer
@@ -61,7 +61,8 @@ var _proposal_kind: StringName = &"profile"
 var _import_bindings: Dictionary = {}
 var _original_rows: VBoxContainer
 var _import_rows: VBoxContainer
-var _review_buttons: Array[Button] = []
+var _review_buttons: Dictionary = {}
+var _dialogs: Array[ConfirmationDialog] = []
 var _review_scrolls: Array[ScrollContainer] = []
 var _original_source: Dictionary = {}
 
@@ -80,10 +81,10 @@ func _ready() -> void:
 	_status = _label()
 	_status.name = "ControlsStatus"
 	add_child(_status)
-	review_button = _review_button("ReviewImportedBindings", begin_import_review)
-	original_button = _review_button("OriginalBindings", show_original_bindings)
-	apply_review_button = _review_button("ApplyReviewedBindings", confirm_import_review)
-	cancel_review_button = _review_button("CancelBindingReview", cancel_import_review)
+	review_button = _review_button("ReviewImportedBindings", "settings.controls.review_import", begin_import_review)
+	original_button = _review_button("OriginalBindings", "settings.controls.original_bindings", show_original_bindings)
+	apply_review_button = _review_button("ApplyReviewedBindings", "settings.controls.review_apply", confirm_import_review)
+	cancel_review_button = _review_button("CancelBindingReview", "settings.cancel", cancel_import_review)
 	for record: Dictionary in REGISTRY.records():
 		var action := String(record.id)
 		var section := VBoxContainer.new()
@@ -96,32 +97,17 @@ func _ready() -> void:
 		var slots := HBoxContainer.new()
 		slots.add_theme_constant_override("separation", 16)
 		section.add_child(slots)
-		for slot: String in ["keyboard", "controller"]:
+		for slot: String in _slot_labels:
 			var column := VBoxContainer.new()
 			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			slots.add_child(column)
 			var slot_label := _label()
-			slot_label.set_meta("controls_slot", slot)
-			_slot_labels.append(slot_label)
+			_slot_labels[slot].append(slot_label)
 			column.add_child(slot_label)
-			var button := Button.new()
-			button.name = action.to_pascal_case() + slot.to_pascal_case()
-			button.clip_text = true
+			var node_name := action.to_pascal_case() + slot.to_pascal_case()
+			var button := _add_button(column, node_name, begin_capture.bind(action, slot))
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var caption := _label()
-			caption.name = "BindingCaption"
-			caption.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			caption.offset_left = 12
-			caption.offset_top = 8
-			caption.offset_right = -12
-			caption.offset_bottom = -8
-			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			button.add_child(caption)
-			column.add_child(button)
 			_buttons[action + "/" + slot] = button
-			PRESENTATION.attach_state(button)
-			button.pressed.connect(func() -> void: begin_capture(action, slot))
-			button.focus_entered.connect(_reveal.bind(button))
 	capture_dialog = _dialog("ControlsCapture")
 	capture_dialog.input_receiver = _capture_input
 	capture_dialog.get_ok_button().hide()
@@ -168,7 +154,13 @@ func _label() -> Label:
 	return label
 
 
-func _review_button(node_name: String, action: Callable) -> Button:
+func _review_button(node_name: String, key: String, action: Callable) -> Button:
+	var button := _add_button(self, node_name, action)
+	_review_buttons[button] = key
+	return button
+
+
+func _add_button(parent: Container, node_name: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.name = node_name
 	button.clip_text = true
@@ -180,12 +172,13 @@ func _review_button(node_name: String, action: Callable) -> Button:
 	caption.offset_top = 8
 	caption.offset_bottom = -8
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
+		button.add_theme_color_override(state, Color.TRANSPARENT)
 	button.add_child(caption)
-	add_child(button)
+	parent.add_child(button)
 	PRESENTATION.attach_state(button)
 	button.pressed.connect(action)
 	button.focus_entered.connect(_reveal.bind(button))
-	_review_buttons.append(button)
 	return button
 
 
@@ -207,6 +200,7 @@ func _review_body(dialog: ConfirmationDialog) -> VBoxContainer:
 
 func _dialog(node_name: String) -> InputDialog:
 	var dialog := InputDialog.new()
+	_dialogs.append(dialog)
 	dialog.name = node_name
 	dialog.exclusive = true
 	dialog.unresizable = true
@@ -235,43 +229,45 @@ func _refresh(presentation_changed: bool) -> void:
 	var pending: bool = value.get("import_pending", false)
 	if is_reviewing_import() and not pending:
 		depart()
-	var bindings: Dictionary = _review_draft if is_reviewing_import() else value.get("bindings", {})
+	var reviewing := is_reviewing_import()
+	var bindings: Dictionary = _review_draft if reviewing else value.get("bindings", {})
 	var locale: String = _content.current_locale().replace("_", "-")
+	var slot_names := {}
+	for slot: String in _slot_labels:
+		var slot_name := _text("settings.controls." + slot)
+		slot_names[slot] = slot_name
+		for label: Label in _slot_labels[slot]:
+			label.text = slot_name
 	for record: Dictionary in REGISTRY.records():
 		var action := String(record.id)
 		var action_label: String = record.labels.get(locale, record.labels.en)
 		_headers[action].text = action_label
-		for slot: String in ["keyboard", "controller"]:
+		for slot: String in _slot_labels:
 			var button := button_for(action, slot)
 			var binding: Dictionary = bindings.get(action, {}).get(slot, {})
 			_style_button(button, _binding_label(binding), 216, presentation_changed)
-			button.accessibility_name = "%s, %s, %s" % [action_label, _text("settings.controls." + slot), button.text]
-			button.disabled = unavailable or (pending and not is_reviewing_import())
-	for label: Label in _slot_labels:
-		label.text = _text("settings.controls." + String(label.get_meta("controls_slot")))
-	_status.text = _text("settings.controls.review_draft") if is_reviewing_import() else (_text("settings.controls.pending_import") if pending else (_text("settings.status.unavailable") if unavailable else ""))
+			button.accessibility_name = "%s, %s, %s" % [action_label, slot_names[slot], button.text]
+			button.disabled = unavailable or (pending and not reviewing)
+	_status.text = _text("settings.controls.review_draft") if reviewing else (_text("settings.controls.pending_import") if pending else (_text("settings.status.unavailable") if unavailable else ""))
 	if not _status_key.is_empty():
 		_status.text += ("\n" if not _status.text.is_empty() else "") + _text(_status_key)
 	_status.visible = not _status.text.is_empty()
 	capture_dialog.title = _text("settings.controls.capture")
-	capture_dialog.get_cancel_button().text = _text("settings.cancel")
+	var cancel := _text("settings.cancel")
+	for dialog: ConfirmationDialog in _dialogs:
+		dialog.get_cancel_button().text = cancel
 	conflict_dialog.title = _text("settings.controls.conflict")
-	conflict_dialog.get_cancel_button().text = _text("settings.cancel")
 	conflict_dialog.get_ok_button().text = _text("settings.controls.swap")
-	var keys := ["settings.controls.review_import", "settings.controls.original_bindings", "settings.controls.review_apply", "settings.cancel"]
-	for index: int in range(_review_buttons.size()):
-		var button := _review_buttons[index]
-		_style_button(button, _text(keys[index]), 456, presentation_changed)
+	for button: Button in _review_buttons:
+		_style_button(button, _text(_review_buttons[button]), 456, presentation_changed)
 		button.accessibility_name = button.text
-	review_button.visible = pending and not is_reviewing_import()
+	review_button.visible = pending and not reviewing
 	original_button.visible = pending
-	apply_review_button.visible = is_reviewing_import()
-	cancel_review_button.visible = is_reviewing_import()
-	original_dialog.title = _text("settings.controls.original_bindings")
-	original_dialog.get_cancel_button().text = _text("settings.cancel")
+	apply_review_button.visible = reviewing
+	cancel_review_button.visible = reviewing
+	original_dialog.title = original_button.text
 	import_dialog.title = _text("settings.controls.review_apply_title")
-	import_dialog.get_ok_button().text = _text("settings.controls.review_apply")
-	import_dialog.get_cancel_button().text = _text("settings.cancel")
+	import_dialog.get_ok_button().text = apply_review_button.text
 	if capture_dialog.visible:
 		_refresh_capture_copy()
 	if not _proposal.is_empty():
@@ -288,7 +284,7 @@ func set_presentation(source_theme: Theme, dialog_theme: Theme, font_size: int, 
 	_large_targets = large_targets
 	if _status == null or capture_dialog == null:
 		return
-	for dialog: ConfirmationDialog in [capture_dialog, conflict_dialog, original_dialog, import_dialog]:
+	for dialog: ConfirmationDialog in _dialogs:
 		dialog.theme = dialog_theme
 		dialog.get_label().add_theme_font_size_override("font_size", font_size)
 		dialog.get_label().add_theme_font_override("font", dialog.theme.default_font)
@@ -302,8 +298,6 @@ func _style_button(button: Button, value: String, text_width: int, presentation_
 	if not presentation_changed and button.text == value:
 		return
 	button.text = value
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
-		button.add_theme_color_override(state, Color.TRANSPARENT)
 	var caption: Label = button.get_node("BindingCaption")
 	caption.text = value
 	caption.add_theme_color_override("font_color", PRESENTATION.color_for(button, &"paper_ink"))
@@ -657,7 +651,7 @@ func is_reviewing_import() -> bool:
 
 
 func _modal_visible() -> bool:
-	for dialog: ConfirmationDialog in [capture_dialog, conflict_dialog, original_dialog, import_dialog]:
+	for dialog: ConfirmationDialog in _dialogs:
 		if is_instance_valid(dialog) and dialog.visible:
 			return true
 	return false
