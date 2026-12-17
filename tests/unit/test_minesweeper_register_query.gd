@@ -271,3 +271,17 @@ func test_difficulty_of_resolves_exactly_what_desktop_reports_without_projecting
 	assert_null(QUERY.difficulty_of(shell, state), "an illegal tier resolves to nothing")
 	assert_eq(QUERY.desktop(shell, state), UNAVAILABLE)
 	assert_null(QUERY.difficulty_of(shell, null))
+
+
+func test_missing_difficulty_sources_fail_before_board_projection() -> void:
+	var state := StateFixture.new()
+	for snapshot: Dictionary in [
+		{"phase": "UNPAID_UNSTARTED", "candidate": null},
+		{"phase": "PREPARING", "candidate": {"spec": null}},
+		{"phase": "ACTIVE_VISIBLE", "board": null},
+		{"phase": "ACTIVE_SUSPENDED", "round_paid": true, "board": {}},
+		{"phase": "SETTLING", "board": {"paid_start_receipt": null}},
+		{"phase": "ACTIVE_VISIBLE", "board": {"paid_start_receipt": {}, "spec": null}},
+	]:
+		assert_null(QUERY.difficulty_of(snapshot, state), snapshot.phase)
+		assert_eq(QUERY.desktop(snapshot, state), UNAVAILABLE, snapshot.phase)
