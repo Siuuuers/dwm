@@ -2,12 +2,14 @@ class_name MinesweeperBoardReducer
 extends RefCounted
 
 
+const _BOARD_FIELDS := ["width", "height", "mine_indices", "revealed_indices", "flagged_indices",
+	"exploded_index", "terminal", "actions"]
 const _READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const _SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 
 
 static func first_reveal(layout: Dictionary, cell_index: int, shell: Dictionary = {}) -> Dictionary:
-	var parsed := _parse_layout(layout)
+	var parsed := _SCHEMA.parse_mine_set(layout)
 	if not parsed.get("ok", false):
 		return parsed
 	var width: int = parsed["width"]
@@ -42,8 +44,7 @@ static func reveal(board: Dictionary, cell_index: int, transaction_id: String) -
 	if not parsed.get("ok", false):
 		return parsed
 	var gate := _check_transaction(parsed, transaction_id, &"reveal", cell_index, board)
-	if gate.get("terminate", false):
-		return gate["result"]
+	if not gate.is_empty(): return gate
 
 	var width: int = parsed["width"]
 	var height: int = parsed["height"]
@@ -51,7 +52,6 @@ static func reveal(board: Dictionary, cell_index: int, transaction_id: String) -
 	var mine_set: Dictionary = parsed["mine_set"]
 	var revealed_set: Dictionary = parsed["revealed_set"]
 	var flagged_set: Dictionary = parsed["flagged_set"]
-	var adjacency: Array[int] = parsed["adjacency"]
 
 	if cell_index < 0 or cell_index >= total_cells:
 		return _fail(&"cell_index_out_of_range", "cell_index is out of range", {"cell_index": cell_index})
@@ -61,6 +61,7 @@ static func reveal(board: Dictionary, cell_index: int, transaction_id: String) -
 	if revealed_set.has(cell_index):
 		return _fail(&"cell_already_revealed", "cell is already revealed", {"cell_index": cell_index})
 
+	var adjacency := _SCHEMA.adjacency_counts(mine_set, width, height)
 	var exploded_index: int = -1
 	if mine_set.has(cell_index):
 		revealed_set[cell_index] = true
@@ -82,21 +83,20 @@ static func set_flag(board: Dictionary, cell_index: int, flagged: bool,
 	if not parsed.get("ok", false):
 		return parsed
 	var gate := _check_transaction(parsed, transaction_id, &"set_flag", cell_index, board, {"flagged": flagged})
-	if gate.get("terminate", false):
-		return gate["result"]
+	if not gate.is_empty(): return gate
 
 	var width: int = parsed["width"]
 	var height: int = parsed["height"]
 	var total_cells: int = width * height
 	var revealed_set: Dictionary = parsed["revealed_set"]
 	var flagged_set: Dictionary = parsed["flagged_set"]
-	var adjacency: Array[int] = parsed["adjacency"]
 
 	if cell_index < 0 or cell_index >= total_cells:
 		return _fail(&"cell_index_out_of_range", "cell_index is out of range", {"cell_index": cell_index})
 	if revealed_set.has(cell_index):
 		return _fail(&"cell_already_revealed", "a revealed cell cannot be flagged", {"cell_index": cell_index})
 
+	var adjacency := _SCHEMA.adjacency_counts(parsed.mine_set, width, height)
 	if flagged:
 		flagged_set[cell_index] = true
 	else:
@@ -115,8 +115,7 @@ static func chord(board: Dictionary, cell_index: int, transaction_id: String) ->
 	if not parsed.get("ok", false):
 		return parsed
 	var gate := _check_transaction(parsed, transaction_id, &"chord", cell_index, board)
-	if gate.get("terminate", false):
-		return gate["result"]
+	if not gate.is_empty(): return gate
 
 	var width: int = parsed["width"]
 	var height: int = parsed["height"]
@@ -124,30 +123,31 @@ static func chord(board: Dictionary, cell_index: int, transaction_id: String) ->
 	var mine_set: Dictionary = parsed["mine_set"]
 	var revealed_set: Dictionary = parsed["revealed_set"]
 	var flagged_set: Dictionary = parsed["flagged_set"]
-	var adjacency: Array[int] = parsed["adjacency"]
 
 	if cell_index < 0 or cell_index >= total_cells:
 		return _fail(&"cell_index_out_of_range", "cell_index is out of range", {"cell_index": cell_index})
 	if not revealed_set.has(cell_index):
 		return _fail(&"cell_not_revealed", "chord requires an already-revealed cell", {"cell_index": cell_index})
-	var count: int = adjacency[cell_index]
-	if count == 0:
-		return _fail(&"chord_not_applicable", "chord requires a revealed cell with a nonzero count",
-			{"cell_index": cell_index})
-
+	var count := 0
 	var neighbors := _SCHEMA.neighbors(cell_index, width, height)
 	var flagged_neighbor_count := 0
 	var hidden_unflagged: Array[int] = []
 	for neighbor: int in neighbors:
+		if mine_set.has(neighbor): count += 1
 		if flagged_set.has(neighbor):
 			flagged_neighbor_count += 1
 		elif not revealed_set.has(neighbor):
 			hidden_unflagged.append(neighbor)
+	if count == 0 or mine_set.has(cell_index):
+		return _fail(&"chord_not_applicable", "chord requires a revealed cell with a nonzero count",
+			{"cell_index": cell_index})
+
 	if flagged_neighbor_count != count:
 		return _fail(&"chord_flag_count_mismatch",
 			"flagged neighbor count must exactly match the revealed cell's number",
 			{"cell_index": cell_index, "expected": count, "actual": flagged_neighbor_count})
 
+	var adjacency := _SCHEMA.adjacency_counts(mine_set, width, height)
 	var actions := _append_action(parsed.actions, {"transaction_id": transaction_id, "kind": "chord", "cell_index": cell_index,
 		"revision": parsed.actions.size() + 1})
 
@@ -166,52 +166,18 @@ static func chord(board: Dictionary, cell_index: int, transaction_id: String) ->
 
 
 
-static func _parse_layout(layout: Dictionary) -> Dictionary:
-	if not (layout.has("width") and layout.has("height") and layout.has("mine_indices")):
-		return _fail(&"layout_field_invalid", "layout must include width, height, mine_indices", {})
-	var width_v: Variant = layout["width"]
-	var height_v: Variant = layout["height"]
-	if typeof(width_v) != TYPE_INT or int(width_v) <= 0:
-		return _fail(&"layout_field_invalid", "width must be a positive integer", {"field": "width"})
-	if typeof(height_v) != TYPE_INT or int(height_v) <= 0:
-		return _fail(&"layout_field_invalid", "height must be a positive integer", {"field": "height"})
-	var width: int = int(width_v)
-	var height: int = int(height_v)
-	var total_cells: int = width * height
-	var mine_indices_v: Variant = layout["mine_indices"]
-	if typeof(mine_indices_v) != TYPE_ARRAY:
-		return _fail(&"layout_field_invalid", "mine_indices must be an array", {"field": "mine_indices"})
-	var mine_set: Dictionary = {}
-	var mine_indices: Array[int] = []
-	for entry: Variant in (mine_indices_v as Array):
-		if typeof(entry) != TYPE_INT:
-			return _fail(&"layout_field_invalid", "mine_indices must contain only integers", {})
-		var index: int = int(entry)
-		if index < 0 or index >= total_cells:
-			return _fail(&"layout_field_invalid", "mine_indices entry out of range", {"value": index})
-		if mine_set.has(index):
-			return _fail(&"layout_field_invalid", "mine_indices must not repeat", {"value": index})
-		mine_set[index] = true
-		mine_indices.append(index)
-	mine_indices.sort()
-	return {"ok": true, "width": width, "height": height, "mine_indices": mine_indices, "mine_set": mine_set}
-
-
 static func _parse_board(board: Dictionary) -> Dictionary:
-	var required := ["width", "height", "mine_indices", "revealed_indices", "flagged_indices",
-		"exploded_index", "terminal", "actions"]
-	for key: String in required:
-		if not board.has(key):
-			return _fail(&"board_field_invalid", "board is missing member: %s" % key, {"missing": key})
-	var layout_parsed := _parse_layout(board)
+	if not board.has_all(_BOARD_FIELDS):
+		for key: String in _BOARD_FIELDS:
+			if not board.has(key):
+				return _fail(&"board_field_invalid", "board is missing member: %s" % key, {"missing": key})
+	var layout_parsed := _SCHEMA.parse_mine_set(board)
 	if not layout_parsed.get("ok", false):
 		return layout_parsed
 	var width: int = layout_parsed["width"]
 	var height: int = layout_parsed["height"]
 	var total_cells: int = width * height
 	var mine_set: Dictionary = layout_parsed["mine_set"]
-	var mine_indices: Array[int] = layout_parsed["mine_indices"]
-	var adjacency := _SCHEMA.adjacency_counts(mine_set, width, height)
 
 	var revealed_indices := _index_set(board["revealed_indices"], total_cells)
 	if not revealed_indices.get("ok", false):
@@ -242,8 +208,8 @@ static func _parse_board(board: Dictionary) -> Dictionary:
 		return _fail(&"board_field_invalid", "actions must be an array", {})
 
 	return {
-		"ok": true, "width": width, "height": height, "mine_indices": mine_indices, "mine_set": mine_set,
-		"revealed_set": revealed_set, "flagged_set": flagged_set, "adjacency": adjacency,
+		"ok": true, "width": width, "height": height, "mine_set": mine_set,
+		"revealed_set": revealed_set, "flagged_set": flagged_set,
 		"exploded_index": exploded_index, "terminal": terminal, "actions": actions_v,
 	}
 
@@ -251,11 +217,10 @@ static func _parse_board(board: Dictionary) -> Dictionary:
 static func _check_transaction(parsed: Dictionary, transaction_id: String, kind: StringName,
 		cell_index: int, original_board: Dictionary, extra_fields: Dictionary = {}) -> Dictionary:
 	if transaction_id.strip_edges().is_empty():
-		return {"terminate": true, "result": _fail(&"invalid_transaction_id", "transaction_id must be nonblank", {})}
+		return _fail(&"invalid_transaction_id", "transaction_id must be nonblank", {})
 	if bool(parsed["terminal"]):
-		return {"terminate": true, "result": _fail(&"board_terminal", "no action may be applied to a terminal board", {})}
-	for action: Variant in (parsed["actions"] as Array):
-		var entry: Dictionary = action
+		return _fail(&"board_terminal", "no action may be applied to a terminal board", {})
+	for entry: Dictionary in parsed.actions:
 		if String(entry.get("transaction_id", "")) != transaction_id:
 			continue
 		var matches: bool = StringName(entry.get("kind", &"")) == kind and int(entry.get("cell_index", -1)) == cell_index
@@ -266,11 +231,11 @@ static func _check_transaction(parsed: Dictionary, transaction_id: String, kind:
 					break
 		if matches:
 			_READ_ONLY.freeze(original_board)
-			return {"terminate": true, "result": {"ok": true, "code": &"ok",
-				"value": {"board": original_board}, "receipt": {}}}
-		return {"terminate": true, "result": _fail(&"transaction_id_reused",
-			"transaction_id was already used for a different action", {"transaction_id": transaction_id})}
-	return {"terminate": false}
+			return {"ok": true, "code": &"ok",
+				"value": {"board": original_board}, "receipt": {}}
+		return _fail(&"transaction_id_reused",
+			"transaction_id was already used for a different action", {"transaction_id": transaction_id})
+	return {}
 
 
 static func _append_action(history: Array, entry: Dictionary) -> Array:
@@ -291,21 +256,22 @@ static func _append_action(history: Array, entry: Dictionary) -> Array:
 	return actions
 
 
+static func _sorted_indices(indices: Dictionary) -> Array[int]:
+	var ordered: Array[int] = []
+	ordered.assign(indices.keys())
+	ordered.sort()
+	return ordered
+
+
 static func _build_board(layout: Dictionary, revealed_set: Dictionary,
 		flagged_set: Dictionary, adjacency: Array[int], exploded_index: int, actions: Array) -> Dictionary:
-	var revealed: Array[int] = []
-	revealed.assign(revealed_set.keys())
-	revealed.sort()
-	var flagged: Array[int] = []
-	flagged.assign(flagged_set.keys())
-	flagged.sort()
 	var total_cells: int = layout.width * layout.height
 	var mine_set: Dictionary = layout.mine_set
 	var outcome := _SCHEMA.board_outcome(total_cells, mine_set, revealed_set, exploded_index)
 	var board := {
 		"schema_version": 1, "width": layout.width, "height": layout.height,
-		"mine_indices": layout.mine_indices, "mine_count": mine_set.size(),
-		"revealed_indices": revealed, "flagged_indices": flagged,
+		"mine_indices": _sorted_indices(mine_set), "mine_count": mine_set.size(),
+		"revealed_indices": _sorted_indices(revealed_set), "flagged_indices": _sorted_indices(flagged_set),
 		"adjacency_counts": adjacency, "exploded_index": exploded_index,
 		"terminal": outcome != "active", "outcome": outcome, "revision": actions.size(),
 		"actions": actions,
@@ -331,11 +297,11 @@ static func _flood_reveal(pending_safe_cells: Array[int], revealed: Dictionary, 
 
 
 static func _index_set(value: Variant, total_cells: int) -> Dictionary:
-	if typeof(value) != TYPE_ARRAY:
+	if not value is Array:
 		return {"ok": false}
 	var seen: Dictionary = {}
 	for entry: Variant in (value as Array):
-		if typeof(entry) != TYPE_INT:
+		if not entry is int:
 			return {"ok": false}
 		var index: int = int(entry)
 		if index < 0 or index >= total_cells or seen.has(index):

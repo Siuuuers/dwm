@@ -406,6 +406,21 @@ func test_chord_with_matching_flags_reveals_the_remaining_hidden_neighbors() -> 
 	assert_eq(repeated.revision, updated.revision + 1)
 
 
+func test_chord_recomputes_counts_from_unsorted_mines_and_ignores_stale_adjacency() -> void:
+	var board := _first_reveal_board().duplicate()
+	board.mine_indices = [10, 3, 2]
+	board.adjacency_counts = []
+	var mismatch := REDUCER.chord(board, 9, "early")
+	assert_eq(mismatch.code, &"chord_flag_count_mismatch")
+	assert_eq(mismatch.details, {"cell_index": 9, "expected": 1, "actual": 0})
+	var flagged: Dictionary = REDUCER.set_flag(board, 10, true, "flag").value.board.duplicate()
+	flagged.adjacency_counts = []
+	var updated: Dictionary = REDUCER.chord(flagged, 9, "chord").value.board
+	assert_eq(updated.mine_indices, [2, 3, 10])
+	assert_true(SCHEMA.check_board(updated).ok)
+	assert_eq(board.mine_indices, [10, 3, 2])
+
+
 func test_chord_rejects_a_flag_count_mismatch() -> void:
 	var board: Dictionary = _first_reveal_board()
 	var result: Dictionary = REDUCER.chord(board, 9, "tx-chord-mismatch")

@@ -112,6 +112,19 @@ func test_subset_difference_case_certifies() -> void:
 	_assert_all_safe_cells_revealed(run["record"])
 
 
+func test_layout_errors_keep_verifier_and_reducer_details_distinct() -> void:
+	var reducer := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
+	var layout := {"width": 0, "height": 2, "mine_indices": []}
+	var checked := VERIFIER.verify(layout, 0, 4)
+	assert_eq(checked.code, &"layout_field_invalid")
+	assert_eq(checked.details, {})
+	assert_eq(reducer.first_reveal(layout, 0).details, {"field": "width"})
+	layout.width = 2
+	layout.mine_indices = [3, 3]
+	assert_eq(VERIFIER.check_candidate(layout, 0, 4).details, {"value": 3})
+	assert_eq(reducer.first_reveal(layout, 0).details, {"value": 3})
+
+
 func test_competing_subset_pairs_use_canonical_clue_order() -> void:
 	var layout := {"width": 5, "height": 5, "mine_indices": [2, 16, 20, 24]}
 	var result := VERIFIER.verify(layout, 0, 25)

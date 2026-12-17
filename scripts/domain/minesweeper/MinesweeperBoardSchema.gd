@@ -114,6 +114,30 @@ static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictio
 	return {"ok": true}
 
 
+static func parse_mine_set(layout: Dictionary) -> Dictionary:
+	if not layout.has_all(["width", "height", "mine_indices"]):
+		return _fail(&"layout_field_invalid", "layout must include width, height, mine_indices", {})
+	if not layout.width is int or layout.width <= 0:
+		return _fail(&"layout_field_invalid", "width must be a positive integer", {"field": "width"})
+	if not layout.height is int or layout.height <= 0:
+		return _fail(&"layout_field_invalid", "height must be a positive integer", {"field": "height"})
+	var width: int = layout.width
+	var height: int = layout.height
+	var total_cells: int = width * height
+	if not layout.mine_indices is Array:
+		return _fail(&"layout_field_invalid", "mine_indices must be an array", {"field": "mine_indices"})
+	var mine_set: Dictionary = {}
+	for index: Variant in layout.mine_indices:
+		if not index is int:
+			return _fail(&"layout_field_invalid", "mine_indices must contain only integers", {})
+		if index < 0 or index >= total_cells:
+			return _fail(&"layout_field_invalid", "mine_indices entry out of range", {"value": index})
+		if mine_set.has(index):
+			return _fail(&"layout_field_invalid", "mine_indices must not repeat", {"value": index})
+		mine_set[index] = true
+	return {"ok": true, "width": width, "height": height, "mine_set": mine_set}
+
+
 static func validate_layout(layout: Dictionary, spec: Dictionary) -> Dictionary:
 	var spec_check := check_spec(spec)
 	if not spec_check.get("ok", false):

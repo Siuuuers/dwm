@@ -21,8 +21,9 @@ static func check_candidate(layout: Dictionary, forced_cell: int, operation_budg
 static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, record_proof: bool) -> Dictionary:
 	if operation_budget < 0:
 		return _fail(&"invalid_operation_budget", "operation_budget must be a nonnegative integer")
-	var parsed := _parse_layout(layout)
+	var parsed := _SCHEMA.parse_mine_set(layout)
 	if not parsed.get("ok", false):
+		parsed.details.erase("field")
 		return parsed
 	var width: int = parsed["width"]
 	var height: int = parsed["height"]
@@ -205,30 +206,6 @@ static func _apply_subset_or_global(constraints: Dictionary, total_mines: int,
 	return {"rule": _RULE_GLOBAL_REMAINING, "source_constraint_ids": ["global"],
 		"proven_safe": undetermined if remaining_mines == 0 else [],
 		"proven_mine": [] if remaining_mines == 0 else undetermined}
-
-
-static func _parse_layout(layout: Dictionary) -> Dictionary:
-	if not layout.has_all(["width", "height", "mine_indices"]):
-		return _fail(&"layout_field_invalid", "layout must include width, height, mine_indices")
-	if not layout.width is int or layout.width <= 0:
-		return _fail(&"layout_field_invalid", "width must be a positive integer")
-	if not layout.height is int or layout.height <= 0:
-		return _fail(&"layout_field_invalid", "height must be a positive integer")
-	var width: int = layout.width
-	var height: int = layout.height
-	var total_cells: int = width * height
-	if not layout.mine_indices is Array:
-		return _fail(&"layout_field_invalid", "mine_indices must be an array")
-	var mine_set: Dictionary = {}
-	for index: Variant in layout.mine_indices:
-		if not index is int:
-			return _fail(&"layout_field_invalid", "mine_indices must contain only integers")
-		if index < 0 or index >= total_cells:
-			return _fail(&"layout_field_invalid", "mine_indices entry out of range", {"value": index})
-		if mine_set.has(index):
-			return _fail(&"layout_field_invalid", "mine_indices must not repeat", {"value": index})
-		mine_set[index] = true
-	return {"ok": true, "width": width, "height": height, "mine_set": mine_set}
 
 
 static func _fail(code: StringName, message: String, details: Dictionary = {}) -> Dictionary:
