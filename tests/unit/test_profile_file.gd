@@ -15,7 +15,7 @@ func _profile(beats: Array) -> Dictionary:
 	var profile := SCHEMA.make_defaults()
 	profile.visited_line_ids = ["unwitnessed-line", STANDARD.line_id]
 	for beat: Dictionary in beats:
-		profile.witnessed_caption_variants[LEDGER.describe(beat).value.witness_id] = beat
+		profile.witnessed_caption_variants[LEDGER.witness_id(beat)] = beat
 	return profile
 
 

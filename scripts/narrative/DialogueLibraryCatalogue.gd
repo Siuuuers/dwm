@@ -30,9 +30,9 @@ static func prepare(passages: Array, registered_beats: Array, checkpoints: Dicti
 	var registered := {}
 	for beat: Variant in registered_beats:
 		if not beat is Dictionary: return {"ok": false, "code": &"library_beat_invalid"}
-		var described := WITNESSES.describe(beat)
-		if not described.ok: return described
-		registered[described.value.witness_id] = true
+		var id := WITNESSES.witness_id(beat)
+		if id.is_empty(): return WITNESSES.invalid_witness()
+		registered[id] = true
 	for label: Variant in condition_labels:
 		if not label is String or not _localized(condition_labels[label]):
 			return {"ok": false, "code": &"library_condition_invalid"}
@@ -52,9 +52,8 @@ static func prepare(passages: Array, registered_beats: Array, checkpoints: Dicti
 					or not _localized(entry.get("text")) \
 					or not _condition_valid(entry.get("requirements", {}), condition_labels):
 				return {"ok": false, "code": &"library_entry_invalid"}
-			var described := WITNESSES.describe(entry.beat)
-			if not described.ok: return described
-			var id: String = described.value.witness_id
+			var id := WITNESSES.witness_id(entry.beat)
+			if id.is_empty(): return WITNESSES.invalid_witness()
 			if not registered.has(id) or membership.has(id):
 				return {"ok": false, "code": &"library_beat_unregistered"}
 			if entry.kind == "caption":

@@ -26,9 +26,9 @@ func _beat(variant: String = "a", revision: String = "fixture-r1") -> Dictionary
 			"content_revision": revision, "variant_id": variant, "tone": "sweet"}}
 
 func _key(beat: Dictionary) -> String:
-	var described := LEDGER.describe(beat)
-	assert_true(described.ok, str(described))
-	return str(described.value.witness_id)
+	var id := LEDGER.witness_id(beat)
+	assert_false(id.is_empty(), str(beat))
+	return id
 
 func _manager(storage: RefCounted) -> Node:
 	var manager := MANAGER.new()
@@ -69,7 +69,7 @@ func test_exact_descriptor_and_canonical_order_define_membership_without_occurre
 	for field: String in ["run_id", "attempt_id", "publication_id"]:
 		var occurrence := beat.duplicate(true)
 		occurrence[field] = "causal-only"
-		assert_false(LEDGER.describe(occurrence).ok, "occurrence fields cannot enter the semantic descriptor")
+		assert_true(LEDGER.witness_id(occurrence).is_empty(), "occurrence fields cannot enter the semantic descriptor")
 
 
 func test_standard_witness_ids_match_the_canonical_writer_for_saved_identifiers() -> void:
@@ -81,7 +81,7 @@ func test_standard_witness_ids_match_the_canonical_writer_for_saved_identifiers(
 		assert_eq(_key(beat), WRITER.sha256(beat))
 	var invalid := _beat()
 	invalid.presentation_signature = {"content_revision": "1", "variant_id": StringName(invalid.beat_id)}
-	assert_false(LEDGER.describe(invalid).ok)
+	assert_true(LEDGER.witness_id(invalid).is_empty())
 
 func test_invalid_caption_cannot_match_an_empty_id() -> void:
 	var ledger := {"": {}}
@@ -357,3 +357,23 @@ func test_live_caption_history_stays_in_memory_until_one_flush() -> void:
 	assert_eq(restarted.get_dialogue_library(), f.manager.get_dialogue_library())
 	assert_true(restarted.is_caption_variant_witnessed(library.beat()))
 	assert_true(library.CATALOGUE.configure([], [], {}).ok)
+
+
+func test_staged_batch_rejects_an_invalid_tail_before_publishing_any_line() -> void:
+	var f := _fixture()
+	var first := _beat()
+	var second := _beat("b")
+	var beats: Array[Dictionary] = [first, {}]
+	var before: Dictionary = f.manager.get_profile_snapshot()
+	var events := []
+	f.manager.caption_variant_witness_changed.connect(func(id: String, _seen: bool) -> void: events.append(id))
+	f.manager.visited_history_changed.connect(func(id: String, _seen: bool) -> void: events.append(id))
+	var failure := {"ok": false, "code": &"invalid_caption_witness", "path": "witnessed_caption_variants"}
+	assert_eq(f.manager.stage_caption_history(beats, ""), failure)
+	assert_eq(f.manager.mark_caption_variant_witnessed({}), failure)
+	assert_same(f.manager.get_profile_snapshot(), before)
+	assert_true(events.is_empty())
+	beats[1] = second
+	assert_true(f.manager.stage_caption_history(beats, "").ok)
+	assert_true(f.manager.stage_caption_history(beats, "").unchanged)
+	assert_eq(events, [_key(first), first.line_id, _key(second)])

@@ -375,9 +375,8 @@ func mark_caption_variant_witnessed(beat: Dictionary) -> Dictionary:
 	if not guarded.ok: return guarded
 	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if _mutation_blocked: return _failure(&"indeterminate_commit", "Profile mutation is blocked", true)
-	var admitted := CAPTION_WITNESSES.describe(beat)
-	if not admitted.ok: return admitted
-	var witness_id: String = admitted.value.witness_id
+	var witness_id := CAPTION_WITNESSES.witness_id(beat)
+	if witness_id.is_empty(): return CAPTION_WITNESSES.invalid_witness()
 	if _profile.witnessed_caption_variants.has(witness_id):
 		return {"ok": true, "code": &"ok", "value": {"witness_id": witness_id}, "unchanged": true}
 	var candidate := _profile.duplicate()
@@ -396,9 +395,9 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 	if _mutation_blocked: return _failure(&"indeterminate_commit", "Profile mutation is blocked", true)
 	var witness_ids: Array[String] = []
 	for beat: Dictionary in beats:
-		var described := CAPTION_WITNESSES.describe(beat)
-		if not described.ok: return described
-		witness_ids.append(described.value.witness_id)
+		var id := CAPTION_WITNESSES.witness_id(beat)
+		if id.is_empty(): return CAPTION_WITNESSES.invalid_witness()
+		witness_ids.append(id)
 	var changes: Array[Dictionary] = []
 	var library_changed := false
 	for index in beats.size():

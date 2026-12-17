@@ -13,7 +13,7 @@ static func beat(variant: String = "read", thought: bool = false) -> Dictionary:
 		"owning_entry_id": "TEST.library.entry", "presentation_signature": {"variant_id": variant, "revision": "TEST-r1"}}
 
 static func key(value: Dictionary) -> String:
-	return WITNESS.describe(value).value.witness_id
+	return WITNESS.witness_id(value)
 
 static func read_checkpoint(profile: Node, value: Dictionary, checkpoint: String = CHECKPOINT) -> Dictionary:
 	var beats: Array[Dictionary] = [value]

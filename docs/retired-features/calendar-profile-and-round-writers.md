@@ -22,3 +22,7 @@ The current Run schema validates desktop board and consequence state through the
 ### Windows package
 
 The Windows player excludes `DatingEndingRules.gd` and `MinesweeperRoundContract.gd`. Neither has a live caller. Keep both source paths for Hospital and ending tests, the audio map check, round and reward tests, and the Minesweeper evidence generator that hashes the contract source. The export audit checks the original, compiled and remapped paths. Scene transitions, live board transactions and saved records are unchanged.
+
+### Caption witness descriptions
+
+The profile manager and dialogue library used only the ID from each successful `CaptionWitnessLedger.describe` result. Both now call `witness_id` directly and reject an empty ID before changing state. The removed wrapper stored no data. The canonical hash input, saved IDs, invalid-witness error and notification order remain unchanged.

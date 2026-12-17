@@ -48,7 +48,7 @@ func test_native_draft_expands_pairs_and_conditions_without_authoring_prose() ->
 	assert_eq(rows[0].requirements, rows[1].requirements)
 	assert_eq(rows[3].requirements, {})
 	assert_true(LIBRARY.configure_generated(generated.value, native.bundle).ok)
-	var caption_key: String = WITNESS.describe(rows[0].beat).value.witness_id
+	var caption_key: String = WITNESS.witness_id(rows[0].beat)
 	var projected: Array = LIBRARY.reached_passages({"checkpoints": [CHECKPOINT], "witnesses": {caption_key: true}})
 	assert_eq(projected[0].entries[0].text, "Draft caption.")
 	assert_eq(projected[0].entries[1].text, "", "a paired thought still needs its own actual read")
@@ -78,10 +78,10 @@ func test_replacing_dtl_rebuilds_prose_and_exact_identity_without_changing_group
 	assert_eq(rows[0].text.en, "Rewritten draft.")
 	assert_eq(rows[1].kind, "caption", "classification follows current native DTL annotations")
 	assert_eq(rows[0].beat.line_id, old_rows[0].beat.line_id)
-	assert_ne(WITNESS.describe(rows[0].beat).value.witness_id, WITNESS.describe(old_rows[0].beat).value.witness_id)
+	assert_ne(WITNESS.witness_id(rows[0].beat), WITNESS.witness_id(old_rows[0].beat))
 	assert_eq(rows[2].beat, old_rows[2].beat, "unchanged wording retains exact read identity")
 	assert_true(LIBRARY.configure_generated(generated.value, replacement.bundle).ok)
-	var old_key: String = WITNESS.describe(old_rows[0].beat).value.witness_id
+	var old_key: String = WITNESS.witness_id(old_rows[0].beat)
 	assert_false(LIBRARY.reached_passages({"checkpoints": [CHECKPOINT], "witnesses": {old_key: true}})[0].entries[0].read)
 	var repeated: Dictionary = WEEK.prepare_dtl_library(replacement.source, replacement.bundle, replacement.compiled)
 	assert_eq(repeated, generated, "repeat export is deterministic")
@@ -118,7 +118,7 @@ func test_generated_rows_use_current_story_translations_and_mask_unread_text() -
 	STORY_TEXT._catalogs = {"en": {"draft.caption": "Draft caption.", "draft.thought": "Draft thought."},
 		"zh_HK": {"draft.caption": "目前的草稿。", "draft.thought": "未讀的想法。"}}
 	var beat: Dictionary = generated.value.passages[0].entries[0].beat
-	var key: String = WITNESS.describe(beat).value.witness_id
+	var key: String = WITNESS.witness_id(beat)
 	var rows: Array = LIBRARY.reached_passages({"checkpoints": [CHECKPOINT], "witnesses": {key: true}}, "zh_HK")
 	assert_eq(rows[0].entries[0].text, "目前的草稿。")
 	assert_eq(rows[0].entries[1].text, "", "an available thought translation is still hidden until witnessed")
@@ -129,7 +129,7 @@ func test_generated_rows_use_current_story_translations_and_mask_unread_text() -
 		if generated.ok:
 			assert_true(LIBRARY.configure_generated(generated.value, replacement.bundle).ok)
 			beat = generated.value.passages[0].entries[0].beat
-			key = WITNESS.describe(beat).value.witness_id
+			key = WITNESS.witness_id(beat)
 			rows = LIBRARY.reached_passages({"checkpoints": [CHECKPOINT], "witnesses": {key: true}}, "zh_HK")
 			assert_eq(rows[0].entries[0].text, "New current draft.", "stale translation never replaces revised draft wording")
 	STORY_TEXT._catalogs = saved_catalogs
