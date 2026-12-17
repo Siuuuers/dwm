@@ -135,3 +135,28 @@ func test_unsupported_leaves_remain_for_existing_validation() -> void:
 		assert_true(is_nan(converted["nan"]))
 		assert_eq(converted["positive"], INF)
 		assert_eq(converted["negative"], -INF)
+
+
+func test_scalar_prefix_survives_later_name_and_float_conversions() -> void:
+	var cells: Array[int] = [0, 1, 3]
+	var flags: Array[bool] = [false, true]
+	var labels: Array[String] = ["", "保存"]
+	var names: Array[StringName] = [&"play"]
+	var weights: Array[float] = [1.0, 2.5]
+	cells.make_read_only()
+	var source := {"id": "slot", "level": 4, "held": false, "extra": null,
+		&"items": [1, true, null, "row", names, cells, flags, labels, weights], "last": 7}
+	var before := var_to_bytes(source)
+	for integral in [false, true]:
+		var result: Dictionary = CanonicalJsonWriter.normalize_engine_values(source, integral)
+		assert_eq(result.keys(), ["id", "level", "held", "extra", "items", "last"])
+		assert_eq(typeof(result.keys()[4]), TYPE_STRING)
+		assert_eq(result.items.slice(0, 4), [1, true, null, "row"])
+		assert_eq(typeof(result.items[4][0]), TYPE_STRING)
+		assert_true(is_same(result.items[5], cells))
+		assert_true(is_same(result.items[6], flags))
+		assert_true(is_same(result.items[7], labels))
+		assert_eq(typeof(result.items[8][0]), TYPE_INT if integral else TYPE_FLOAT)
+		assert_eq(result.items[8][1], 2.5)
+		assert_eq(result.last, 7)
+		assert_true(var_to_bytes(source) == before)

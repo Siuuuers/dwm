@@ -183,9 +183,14 @@ static func normalize_engine_values(value: Variant, integral_floats: bool = fals
 		return int(value)
 	if value is Array:
 		var source_array: Array = value
+		var element_type := source_array.get_typed_builtin()
+		if element_type == TYPE_INT or element_type == TYPE_BOOL or element_type == TYPE_STRING:
+			return source_array
 		var array: Variant = null
 		for index: int in source_array.size():
 			var element: Variant = source_array[index]
+			if array == null and (element is int or element is bool or element is String or element == null):
+				continue
 			var normalized_element: Variant = normalize_engine_values(element, integral_floats)
 			if array == null and not is_same(normalized_element, element):
 				array = []
@@ -198,8 +203,12 @@ static func normalize_engine_values(value: Variant, integral_floats: bool = fals
 		var dictionary: Variant = null
 		var visited := 0
 		for raw_key: Variant in source_dictionary:
-			var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
 			var member: Variant = source_dictionary[raw_key]
+			if dictionary == null and raw_key is String \
+					and (member is String or member is int or member is bool or member == null):
+				visited += 1
+				continue
+			var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
 			var normalized_member: Variant = normalize_engine_values(member, integral_floats)
 			if dictionary == null and (not is_same(key, raw_key) or not is_same(normalized_member, member)):
 				dictionary = {}
