@@ -1,6 +1,11 @@
 class_name JsonSchemaValidator
 extends RefCounted
 
+const SIMPLE_TYPES := {
+	"object": TYPE_DICTIONARY, "array": TYPE_ARRAY, "string": TYPE_STRING,
+	"boolean": TYPE_BOOL, "null": TYPE_NIL,
+}
+
 static func check(value: Variant, schema: Dictionary) -> Dictionary:
 	var errors: Array[Dictionary] = []
 	_validate_at(value, schema, "$", errors, schema, {})
@@ -63,23 +68,31 @@ static func _validate_at(
 		elif not _array_contains_json(options, value, options.size()):
 			_add(errors, path, "value is not enumerated")
 
-	var expected: String = ""
 	if schema.has("type"):
-		if typeof(schema["type"]) != TYPE_STRING:
+		var expected: Variant = schema["type"]
+		if not expected is String:
 			_add(errors, path, "type must be a string")
 			return
-		expected = schema["type"]
-		if not _matches_type(value, expected):
-			if expected in ["object", "array", "string", "integer", "number", "boolean", "null"]:
-				_add(errors, path, "expected " + expected)
-			else:
-				_add(errors, path, "unsupported type")
+		var matches: bool
+		if expected == "integer":
+			matches = value is int or (value is float and floorf(value) == value)
+		elif expected == "number":
+			matches = value is int or value is float
+		elif SIMPLE_TYPES.has(expected):
+			matches = typeof(value) == SIMPLE_TYPES[expected]
+		else:
+			_add(errors, path, "unsupported type")
+			return
+		if not matches:
+			_add(errors, path, "expected " + expected)
 			return
 
 	if typeof(value) == TYPE_DICTIONARY:
 		var object: Dictionary = value
-		for required in schema.get("required", []):
-			if not object.has(required): _add(errors, path, "missing required property: " + str(required))
+		var required_keys: Variant = schema.get("required", [])
+		if not required_keys is Array or not object.has_all(required_keys):
+			for required in required_keys:
+				if not object.has(required): _add(errors, path, "missing required property: " + str(required))
 		var properties: Dictionary = schema.get("properties", {})
 		var additional: Variant = schema.get("additionalProperties", true)
 		if typeof(additional) != TYPE_BOOL and typeof(additional) != TYPE_DICTIONARY:
@@ -103,7 +116,8 @@ static func _validate_at(
 				_add(errors, path, "array items must be unique")
 		if array.size() < int(schema.get("minItems", 0)): _add(errors, path, "array is shorter than minItems")
 		if schema.has("items"):
-			for index in range(array.size()): _validate_at(array[index], schema["items"], "%s[%d]" % [path, index], errors, root_schema, active_refs)
+			var items: Variant = schema["items"]
+			for index in array.size(): _validate_at(array[index], items, "%s[%d]" % [path, index], errors, root_schema, active_refs)
 	if typeof(value) == TYPE_STRING and value.length() < int(schema.get("minLength", 0)): _add(errors, path, "string is shorter than minLength")
 	if schema.has("minimum") or schema.has("maximum"):
 		_validate_number(value, schema, path, errors)
@@ -130,10 +144,12 @@ static func _resolve_local_ref(reference: String, root_schema: Dictionary) -> Di
 		return {"ok": false, "message": "only local $ref is supported"}
 	var cursor: Variant = root_schema
 	for encoded_token: String in reference.substr(2).split("/"):
-		var decoded: Dictionary = _decode_pointer_token(encoded_token)
-		if not decoded["ok"]:
-			return {"ok": false, "message": "malformed local $ref"}
-		var token: String = decoded["value"]
+		var token := encoded_token
+		if "~" in token:
+			token = token.replace("~1", "/")
+			if "~" in token.replace("~0", ""):
+				return {"ok": false, "message": "malformed local $ref"}
+			token = token.replace("~0", "~")
 		if typeof(cursor) == TYPE_DICTIONARY:
 			if not cursor.has(token):
 				return {"ok": false, "message": "unresolved local $ref"}
@@ -148,51 +164,6 @@ static func _resolve_local_ref(reference: String, root_schema: Dictionary) -> Di
 	if typeof(cursor) != TYPE_DICTIONARY:
 		return {"ok": false, "message": "local $ref target must be an object"}
 	return {"ok": true, "value": cursor}
-
-
-static func _decode_pointer_token(token: String) -> Dictionary:
-	var result: String = ""
-	var index: int = 0
-	while index < token.length():
-		var character: String = token[index]
-		if character != "~":
-			result += character
-			index += 1
-			continue
-		if index + 1 >= token.length():
-			return {"ok": false}
-		var escape: String = token[index + 1]
-		if escape == "0":
-			result += "~"
-		elif escape == "1":
-			result += "/"
-		else:
-			return {"ok": false}
-		index += 2
-	return {"ok": true, "value": result}
-
-
-static func _matches_type(value: Variant, expected: String) -> bool:
-	match expected:
-		"object":
-			return typeof(value) == TYPE_DICTIONARY
-		"array":
-			return typeof(value) == TYPE_ARRAY
-		"string":
-			return typeof(value) == TYPE_STRING
-		"integer":
-			return typeof(value) == TYPE_INT or (
-				typeof(value) == TYPE_FLOAT and is_finite(float(value))
-				and floor(float(value)) == float(value)
-			)
-		"number":
-			return _finite_number(value)
-		"boolean":
-			return typeof(value) == TYPE_BOOL
-		"null":
-			return value == null
-		_:
-			return false
 
 
 static func _finite_number(value: Variant) -> bool:
