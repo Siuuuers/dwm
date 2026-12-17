@@ -1411,3 +1411,66 @@ func test_first_backup_root_preview_populates_without_entry_and_activation_reads
 	assert_true(saves.pending.is_empty())
 	assert_eq(saves.loaded, 0)
 	assert_eq(saves.writes, 0)
+
+func test_paused_pointer_motion_only_checks_admission_for_held_contacts() -> void:
+	if not await _open_pause(): return
+	var quick: Node = controller._quick_commands
+	var reads := [0]
+	quick._admission = func() -> bool:
+		reads[0] += 1
+		return false
+	var motion := InputEventMouseMotion.new()
+	controller._input(motion)
+	controller._input(InputEventScreenDrag.new())
+	assert_eq(reads[0], 0)
+	var held := InputEventKey.new()
+	held.keycode = KEY_F5
+	held.physical_keycode = KEY_F5
+	held.pressed = true
+	input_owner.observe_physical_contact(held)
+	controller._input(motion)
+	assert_eq(reads[0], 1)
+	assert_eq(quick._contact_cutoff, input_owner.get_contact_generation())
+	quick._admission = controller._quick_input_admitted
+	assert_true(quick.handle_input(held))
+	assert_true(quick.last_result.is_empty())
+	held.pressed = false
+	controller._input(held)
+	assert_eq(input_owner.get_held_contact_count(), 0)
+
+func test_closed_pause_stops_shortcut_polling_and_reopens_with_fresh_input() -> void:
+	assert_false(controller.is_processing_unhandled_input())
+	assert_false(controller.surface.is_processing_unhandled_input())
+	var fixture := _scene_save_fixture()
+	if fixture.is_empty() or not await _open_pause(): return
+	var quick: Node = controller._quick_commands
+	_quick_native_tap(KEY_F5)
+	quick._process(0.25)
+	assert_true(quick.edge.visible)
+	if not (await controller.request_continue()).ok:
+		fail_test("Could not resume from Pause")
+		return
+	quick._process(0.25)
+	assert_false(quick.is_processing())
+	assert_false(controller.is_processing_unhandled_input())
+	assert_false(controller.surface.is_processing_unhandled_input())
+	assert_true(controller.is_processing_input())
+	assert_true(controller.surface.is_processing_input())
+	assert_true(quick.edge.key.is_empty())
+	assert_false(quick.edge.is_processing())
+	var writes := _quick_write_count(fixture.files)
+	_quick_native_key(KEY_F5, true)
+	if not await _open_pause(): return
+	assert_same(controller._quick_commands, quick)
+	assert_true(quick.is_processing())
+	assert_true(controller.is_processing_unhandled_input())
+	assert_true(controller.surface.is_processing_unhandled_input())
+	await get_tree().process_frame
+	_quick_native_key(KEY_F5, true)
+	assert_eq(_quick_write_count(fixture.files), writes)
+	_quick_native_key(KEY_F5, false)
+	_quick_native_tap(KEY_F5)
+	assert_gt(_quick_write_count(fixture.files), writes)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(quick.edge.visible)

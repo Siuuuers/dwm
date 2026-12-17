@@ -58,6 +58,22 @@ func test_same_dimensions_reuse_cell_and_theme_instances_across_revisions() -> v
 		assert_same(grid.cell_nodes[index].theme,retained_themes[index])
 	assert_eq(grid.cell_nodes[0].public_cell.mark,"flag")
 
+func test_reused_mutable_projection_reflows_on_shape_and_target_changes() -> void:
+	var grid := _grid()
+	var board := _projection([_cell(0),_cell(1),_cell(2),_cell(3)])
+	assert_true(grid.present(board))
+	board.width = 1
+	board.height = 4
+	board.revision += 1
+	assert_true(grid.present(board))
+	assert_eq(grid.size, Vector2(52,196))
+	assert_eq(grid.cell_nodes[3].position, Vector2(2,146))
+	assert_true(grid.configure("en",100,true))
+	assert_eq(grid.size, Vector2(68,260))
+	assert_eq(grid.cell_nodes[3].position, Vector2(2,194))
+	assert_true(grid.present(board))
+	assert_eq(grid.cell_nodes[3].position, Vector2(2,194))
+
 func test_resize_keeps_prefix_frees_removed_suffix_and_reflows_positions() -> void:
 	var grid: Control = _grid()
 	assert_true(grid.present(_projection([_cell(0),_cell(1),_cell(2),_cell(3)])))
@@ -905,3 +921,32 @@ func test_long_press_can_replace_board_before_drag_and_release() -> void:
 	assert_false(grid.has_held_touch())
 	assert_false(grid.cell_nodes[0].pressed)
 	assert_signal_emit_count(grid, "cell_action_requested", 1)
+
+func test_board_replacement_refreshes_only_previous_and_repaired_focus() -> void:
+	var grid := ContactGrid.new()
+	add_child_autofree(grid)
+	assert_true(grid.configure())
+	var board := _projection([_cell(0), _cell(1), _cell(2), _cell(3)])
+	assert_true(grid.present(board))
+	assert_true(grid.focus_cell(1))
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(10, 60)
+	grid._gui_input(motion)
+	assert_true(grid.cell_nodes[2].hovered)
+	var next := _projection([_cell(0), _cell(1), _cell(2), _cell(3, {"bracketed":true})])
+	grid.refreshed.clear()
+	assert_true(grid.present(next))
+	assert_eq(grid.refreshed, [1, 3])
+	assert_false(grid.cell_nodes[1].focused)
+	assert_false(grid.cell_nodes[2].hovered)
+	assert_true(grid.cell_nodes[3].focused)
+	assert_true(grid.accessibility_name.begins_with("Row 2, column 2"))
+	grid.refreshed.clear()
+	assert_true(grid.present(board))
+	assert_eq(grid.refreshed, [3])
+	assert_true(grid.cell_nodes[3].focused)
+	grid.refreshed.clear()
+	assert_true(grid.present(_projection([_cell(0), _cell(1)])))
+	assert_eq(grid.refreshed, [0])
+	assert_true(grid.cell_nodes[0].focused)
+	assert_true(grid.accessibility_name.begins_with("Row 1, column 1"))

@@ -4,9 +4,6 @@ const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
 const DISK_VERSION := 13
 const PROFILE_VERSION := 10
 
-static var _ascii_line_id := RegEx.create_from_string("\\A[A-Za-z0-9_.-]+\\z")
-
-
 static func encode(profile: Dictionary) -> Dictionary:
 	if typeof(profile.get("schema_version")) != TYPE_INT or profile.schema_version != PROFILE_VERSION:
 		return {"ok": false, "code": &"unsupported_profile_schema", "path": "schema_version"}
@@ -15,9 +12,22 @@ static func encode(profile: Dictionary) -> Dictionary:
 	return _encode_validated(profile)
 
 
-static func _encode_validated(profile: Dictionary) -> Dictionary:
+static func _encode_validated(profile: Dictionary, previous: Dictionary = {}) -> Dictionary:
 	var ledger: Dictionary = profile.witnessed_caption_variants
 	if ledger.is_empty(): return {"ok": true, "value": profile}
+	var visits: Array = profile.visited_line_ids
+	var packed := _pack_witnesses(ledger, visits, previous)
+	var grouped := _group_visits(visits)
+	return {"ok": true, "value": profile.merged({"schema_version": 12 if is_same(grouped, visits) else DISK_VERSION,
+		"visited_line_ids": grouped, "witnessed_caption_variants": packed}, true)}
+
+
+static func _pack_witnesses(ledger: Dictionary, visits: Array, previous: Dictionary) -> Dictionary:
+	if previous.get("compact", false) and previous.disk.schema_version in [12, DISK_VERSION] \
+			and is_same(previous.expanded.witnessed_caption_variants, ledger) and is_same(previous.expanded.visited_line_ids, visits):
+		var prior: Dictionary = previous.disk.witnessed_caption_variants
+		if prior.extra.is_empty() and prior.has("standard") == (ledger.size() * 2 < visits.size()):
+			return prior
 	var ids: Array = ledger.keys()
 	ids.sort()
 	var standard := {}
@@ -28,16 +38,13 @@ static func _encode_validated(profile: Dictionary) -> Dictionary:
 			standard[beat.line_id] = true
 		else:
 			extra.append([beat.line_id, beat.owning_entry_id, beat.beat_id, beat.presentation_signature])
-	var list_standard: bool = standard.size() * 2 < profile.visited_line_ids.size()
+	var list_standard: bool = standard.size() * 2 < visits.size()
 	var listed := []
-	for line: String in profile.visited_line_ids:
+	for line: String in visits:
 		if standard.has(line) == list_standard: listed.append(line)
 	var packed := {"extra": extra, "sha256": "".join(ids).sha256_text()}
 	packed["standard" if list_standard else "without_standard"] = listed
-	var visits: Array = profile.visited_line_ids
-	var grouped := _group_visits(visits)
-	return {"ok": true, "value": profile.merged({"schema_version": 12 if is_same(grouped, visits) else DISK_VERSION,
-		"visited_line_ids": grouped, "witnessed_caption_variants": packed}, true)}
+	return packed
 
 
 static func _group_visits(visits: Array) -> Array:
@@ -69,6 +76,10 @@ static func _line_owner(line: String) -> String:
 
 
 static func decode(raw: Dictionary) -> Dictionary:
+	return _decode_with_history(raw, {})
+
+
+static func _decode_with_history(raw: Dictionary, previous: Dictionary) -> Dictionary:
 	if typeof(raw.get("schema_version")) != TYPE_INT: return {"ok": true, "value": raw}
 	if raw.schema_version == 11: return _decode_v11(raw)
 	if raw.schema_version not in [12, DISK_VERSION]: return {"ok": true, "value": raw}
@@ -77,6 +88,9 @@ static func decode(raw: Dictionary) -> Dictionary:
 			or not packed.get("extra") is Array or not packed.get("sha256") is String or not raw.get("visited_line_ids") is Array:
 		return _invalid()
 	var visits: Array = raw.visited_line_ids
+	if packed.extra.is_empty() and previous.get("compact", false) and previous.disk.schema_version == raw.schema_version \
+			and previous.disk.witnessed_caption_variants == packed and previous.disk.visited_line_ids == visits:
+		return _expanded(raw, previous.expanded.visited_line_ids, previous.expanded.witnessed_caption_variants)
 	if raw.schema_version == DISK_VERSION:
 		visits = []
 		for item: Variant in raw.visited_line_ids:
@@ -99,16 +113,13 @@ static func decode(raw: Dictionary) -> Dictionary:
 		if marked: next_listed += 1
 		if marked != list_standard: continue
 		var owner := _line_owner(line)
-		if owner.is_empty(): return _invalid()
+		if owner.strip_edges().is_empty(): return _invalid()
 		var beat_id: String = "beat." + line
 		var beat := {"owning_entry_id": owner, "line_id": line, "beat_id": beat_id,
 			"presentation_signature": {"content_revision": "1", "variant_id": beat_id}}
-		if _ascii_line_id.search(line) != null:
-			ledger[JSON.stringify(beat, "", true).sha256_text()] = beat
-		else:
-			var described := LEDGER.describe(beat)
-			if not described.ok: return _invalid()
-			ledger[described.value.witness_id] = beat
+		var witness_id := LEDGER._revision_one_id(beat)
+		if witness_id.is_empty(): return _invalid()
+		ledger[witness_id] = beat
 	if next_listed != listed.size(): return _invalid()
 	var last_extra := ""
 	for row: Variant in packed.extra:
@@ -123,6 +134,10 @@ static func decode(raw: Dictionary) -> Dictionary:
 	var ids := ledger.keys()
 	ids.sort()
 	if ledger.is_empty() or "".join(ids).sha256_text() != packed.sha256: return _invalid()
+	return _expanded(raw, visits, ledger)
+
+
+static func _expanded(raw: Dictionary, visits: Array, ledger: Dictionary) -> Dictionary:
 	return {"ok": true, "value": raw.merged({"schema_version": PROFILE_VERSION, "visited_line_ids": visits, "witnessed_caption_variants": ledger}, true)}
 
 

@@ -255,11 +255,30 @@ try {
 
     # Audit the actual PCK using the editor's pack reader from outside the source
     # tree. Hash every runtime JSON/DTL/DCH to prove filters retained its bytes.
+    $toolingSchemas = @(
+        'data/schemas/desktop-continuation-operation-journal.schema.json'
+        'data/schemas/desktop-contract.schema.json'
+        'data/schemas/desktop-identity-issuer-boundary.schema.json'
+        'data/schemas/minesweeper-contract.schema.json'
+        'data/schemas/minesweeper-shop.schema.json'
+        'schemas/localization/manifest.schema.json'
+        'schemas/localization/ui-locale.schema.json'
+        'schemas/manifests/dialogic-contexts.schema.json'
+        'schemas/manifests/dialogic-migration.schema.json'
+        'schemas/manifests/id-registry.schema.json'
+        'schemas/manifests/timelines.schema.json'
+        'schemas/profile-file-v11.schema.json'
+        'schemas/profile-file-v12.schema.json'
+        'schemas/profile-file-v13.schema.json'
+        'schemas/profile.schema.json'
+        'schemas/save/desktop-publication-ledger.schema.json'
+    )
     $expected = [ordered]@{}
     foreach ($directory in @('data', 'localization', 'schemas', 'dialogic')) {
         Get-ChildItem -LiteralPath (Join-Path $repositoryRoot $directory) -Recurse -File |
             Where-Object { $_.Extension -in @('.json', '.dtl', '.dch') } | ForEach-Object {
                 $relative = [IO.Path]::GetRelativePath($repositoryRoot, $_.FullName).Replace('\', '/')
+                if ($relative -like 'schemas/evidence/*' -or $relative -in $toolingSchemas) { return }
                 $expected["res://$relative"] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             }
     }
@@ -267,6 +286,7 @@ try {
     $rawImports = & git -C $repositoryRoot ls-files -- '*.cfg.import' '*.txt.import' '*LICENSE.import'
     if ($LASTEXITCODE) { throw 'Cannot enumerate raw export files.' }
     foreach ($metadata in $rawImports) {
+        if ($metadata -like 'addons/godot_state_charts/*') { continue }
         $relative = $metadata.Substring(0, $metadata.Length - '.import'.Length)
         $expected["res://$relative"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $relative)).Hash.ToLowerInvariant()
     }
@@ -282,7 +302,7 @@ try {
             $expected["res://$fontRoot/$($font.file)"] = $font.sha256
         }
     }
-    $expected | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
+    @{ hashes = $expected; excluded = $toolingSchemas } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
 
@@ -290,7 +310,8 @@ func _initialize() -> void:
     _audit.call_deferred()
 
 func _audit() -> void:
-    var expected: Variant = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+    var audit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+    var expected: Variant = audit.hashes
     if not expected is Dictionary or expected.is_empty():
         push_error("Pack audit received no expected resources")
         await _fail_audit()
@@ -300,7 +321,17 @@ func _audit() -> void:
             push_error("Pack data missing or changed: " + path)
             await _fail_audit()
             return
-    for config in ["res://export_presets.cfg", "res://.mcp.json", "res://skills-lock.json"]:
+    for relative: String in audit.excluded:
+        if FileAccess.file_exists("res://" + relative):
+            push_error("Tooling schema included in pack: " + relative)
+            await _fail_audit()
+            return
+    if DirAccess.dir_exists_absolute("res://schemas/evidence"):
+        push_error("Tooling evidence schemas included in pack")
+        await _fail_audit()
+        return
+    for config in ["res://export_presets.cfg", "res://.mcp.json", "res://skills-lock.json",
+            "res://assets/ui/contacts/fonts/sources.json", "res://assets/ui/gallery/fonts/sources.json"]:
         if FileAccess.file_exists(config):
             push_error("Development configuration included in pack: " + config)
             await _fail_audit()
@@ -309,9 +340,54 @@ func _audit() -> void:
         push_error("Windows release pack contains no baked shader directories")
         await _fail_audit()
         return
-    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut"]:
+    for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts", "addons/gut", "addons/godot_state_charts"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
+            await _fail_audit()
+            return
+    if not ResourceLoader.exists("res://addons/dialogic/Editor/CharacterEditor/character_prefix_suffix.gd"):
+        push_error("Missing Dialogic character text support")
+        await _fail_audit()
+        return
+    if not FileAccess.file_exists("res://addons/dialogic/plugin.cfg") or not ResourceLoader.exists("res://addons/dialogic/Editor/Images/plugin-icon.svg"):
+        push_error("Missing Dialogic plugin marker or shared event icon")
+        await _fail_audit()
+        return
+    if ResourceLoader.exists("res://addons/dialogic/plugin.gd"):
+        push_error("Dialogic editor plugin included in pack")
+        await _fail_audit()
+        return
+    for screen: String in ["TimelineEditor/timeline_editor", "CharacterEditor/character_editor", "Settings/settings_editor",
+            "editor_main", "editors_manager", "Inspector/inspector_plugin", "Common/reference_manager",
+            "Common/side_bar", "Common/update_manager", "Common/update_install_window",
+            "Events/EventBlock/event_block", "Events/Fields/field_text_multiline", "TimelineEditor/TextEditor/syntax_highlighter"]:
+        var path := "res://addons/dialogic/Editor/" + screen
+        if ResourceLoader.exists(path + ".tscn") or ResourceLoader.exists(path + ".gd"):
+            push_error("Dialogic authoring screen included in pack: " + screen)
+            await _fail_audit()
+            return
+    for icon: String in ["Unknown.png", "Pieces/add-folder.svg", "Pieces/close-icon.svg", "Pieces/expand-icon.svg",
+            "Pieces/open-icon.svg", "Pieces/variable_icon.png", "Pieces/warning.svg", "Resources/icon_character.png"]:
+        if ResourceLoader.exists("res://addons/dialogic/Editor/Images/" + icon):
+            push_error("Dialogic editor icon included in pack: " + icon)
+            await _fail_audit()
+            return
+    for sample: String in ["Modules/Character/preview_character.tres", "Editor/Images/preview_character.png",
+            "Editor/Images/preview_character_speaker.png"]:
+        if ResourceLoader.exists("res://addons/dialogic/" + sample):
+            push_error("Dialogic editor portrait included in pack: " + sample)
+            await _fail_audit()
+            return
+    for module: String in ["StyleEditor", "Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
+        if not ResourceLoader.exists("res://addons/dialogic/Modules/" + module + "/index.gd"):
+            push_error("Missing Dialogic module index: " + module)
+            await _fail_audit()
+            return
+    for screen: String in ["StyleEditor/style_editor", "Glossary/glossary_editor", "Variable/variables_editor/variables_editor",
+            "Audio/settings_audio", "Choice/settings_choices", "History/settings_history", "Save/settings_save",
+            "Text/settings_text", "Character/settings_portraits", "Style/character_settings_style", "Text/character_settings/character_moods_settings"]:
+        if ResourceLoader.exists("res://addons/dialogic/Modules/" + screen + ".tscn"):
+            push_error("Dialogic module editor included in pack: " + screen)
             await _fail_audit()
             return
     for path in ["res://audio/bgm/menu_theme.nsf", "res://audio/bgm/story_theme.nsf"]:
@@ -416,7 +492,7 @@ func _fail_audit() -> void:
     if ($sevenZip) {
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=3 $zipPath '*'
+            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=5 -mtm=off $zipPath '*'
             if ($LASTEXITCODE -ne 0) { throw "7-Zip compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
@@ -461,13 +537,16 @@ func _fail_audit() -> void:
         $compactPath = Join-Path $compactDir.FullName $compactName
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -t7z -mx=9 '-m0=LZMA2:d=64m:lc=4:pb=0:fb=273' -ms=on -mmt=2 -mtm=off $compactPath '*'
+            $options = @('a', '-t7z', '-mx=9', '-mqs=on', '-ms=on', '-mmt=2', '-mtm=off')
+            & $sevenZip.Source @options '-m0=LZMA2:d=16m:lc=4:pb=0:fb=273' '-xr!*.exe' '-xr!*.dll' $compactPath '*'
+            if ($LASTEXITCODE -ne 0) { throw "Compact data compression failed with exit code $LASTEXITCODE." }
+            & $sevenZip.Source @options '-m0=LZMA2:d=24m:lc=4:pb=2:fb=273' -r $compactPath '*.exe' '*.dll'
             if ($LASTEXITCODE -ne 0) { throw "Compact compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
         }
         $unpacked = Join-Path $work 'compact-check'
-        & $sevenZip.Source x $compactPath "-o$unpacked"
+        & $sevenZip.Source x -mmt=1 $compactPath "-o$unpacked"
         if ($LASTEXITCODE -ne 0) { throw "Compact extraction failed with exit code $LASTEXITCODE." }
 
         $remaining = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)

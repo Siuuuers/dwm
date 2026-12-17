@@ -72,6 +72,8 @@ func save_timeline() -> void:
 func _notification(what:int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_timeline()
+	elif what == NOTIFICATION_PREDELETE:
+		TimelineUndoRedo.free()
 
 
 func load_timeline(resource:DialogicTimeline) -> void:

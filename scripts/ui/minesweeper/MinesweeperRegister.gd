@@ -105,14 +105,25 @@ func _configure_context(host: String = "desktop_app", locale: String = "en", per
 	return true
 
 func present(view: Dictionary) -> bool:
-	if theme == null or not _valid(view): return false
-	var measured := _compose(view,theme,_host,_locale,_large)
+	var measured := _prepare(view)
 	if measured.is_empty(): return false
-	if _host == "desktop_app": view.difficulty_enabled.make_read_only()
-	view.make_read_only()
 	public_view = view
 	_install(measured)
 	return true
+
+func measure_height(view: Dictionary) -> int:
+	var measured := _prepare(view)
+	if measured.is_empty(): return 0
+	_free_candidates(measured.buttons, measured.metrics)
+	return measured.height
+
+func _prepare(view: Dictionary) -> Dictionary:
+	if theme == null or not _valid(view): return {}
+	var measured := _compose(view,theme,_host,_locale,_large)
+	if not measured.is_empty():
+		if _host == "desktop_app": view.difficulty_enabled.make_read_only()
+		view.make_read_only()
+	return measured
 
 func _valid(view: Dictionary) -> bool:
 	var keys: Array = COMMON+DESKTOP if _host == "desktop_app" else COMMON

@@ -206,12 +206,7 @@ static func _primitive(value: Variant, depth: int = 0) -> bool:
 	return typeof(value) in [TYPE_NIL, TYPE_STRING, TYPE_INT, TYPE_BOOL]
 
 static func _freeze(value: Variant) -> void:
-	if value is Dictionary:
-		for key: Variant in value: _freeze(value[key])
-		value.make_read_only()
-	elif value is Array:
-		for child: Variant in value: _freeze(child)
-		value.make_read_only()
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(value, true)
 
 static func _exact(value: Dictionary, expected: Array) -> bool:
 	return value.size() == expected.size() and value.has_all(expected)

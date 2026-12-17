@@ -568,3 +568,40 @@ func test_capture_hash_preserves_canonical_fallback_for_mutable_children_and_oth
 	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
 	inputs.other = Vector2.ZERO
 	assert_eq(_manager._backup_capture_hash(inputs), "")
+
+func test_quick_load_refusal_keeps_the_inspected_condition_and_public_status() -> void:
+	for sample in [['{"schema_version":999}', "unavailable"], ["invalid", "unreadable"]]:
+		files._persisted["memory/quick-actions/quicksave.json"] = sample[0].to_utf8_buffer()
+		var before: int = files.operation_count()
+		var capability: Dictionary = port.get_quick_capability("load")
+		assert_false(capability.value.enabled)
+		var inspected: int = files.operation_count()
+		assert_gt(inspected, before)
+		var refused: Dictionary = port.prepare_quick_action("load")
+		assert_eq(files.operation_count() - inspected, inspected - before, "refusal uses the same inspection")
+		assert_false(refused.ok)
+		assert_eq(refused.status_key, sample[1])
+		assert_eq(refused.condition, capability.value.condition)
+		assert_true(port.is_quick_condition_current(refused.condition))
+		assert_true(port._pending.is_empty())
+	assert_eq(_manager.restore_prepares, 0)
+	assert_true(_manager._backup_actions.is_empty())
+
+class ChangingQuickFile extends "res://tests/support/FakeFileOps.gd":
+	var reads := 0
+	func read_bytes(path: String) -> Dictionary:
+		reads += 1
+		if reads == 2:
+			return super.read_bytes(path)
+		return {"ok": true, "value": '{"schema_version":999}'.to_utf8_buffer()}
+
+func test_quick_capability_binds_the_inspected_record_and_rechecks_for_replacement() -> void:
+	_save_quick()
+	var changing := ChangingQuickFile.new(files.snapshot_persisted())
+	storage._file_ops = changing
+	var result: Dictionary = port.get_quick_capability("load")
+	assert_false(result.value.enabled, "a transient readable replacement cannot enable the incompatible save")
+	assert_eq(result.value.status_key, "unavailable")
+	assert_eq(changing.reads, 2, "inspect once and independently recheck the raw revision")
+	assert_eq(_manager.restore_prepares, 0)
+	assert_true(_manager._backup_actions.is_empty())

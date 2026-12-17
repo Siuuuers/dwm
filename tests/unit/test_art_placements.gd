@@ -79,3 +79,16 @@ func test_shared_path_uses_first_sized_record_until_replaced_or_reloaded() -> vo
 	assert_true(ART.reload_placements())
 	assert_eq(ART.get_expected_size(PORTRAIT), Vector2i.ZERO)
 	assert_false(ART.get_expected_art_paths().has("test.first"))
+
+func test_scene_commands_keep_the_first_two_valid_portraits_and_replace_split_mode() -> void:
+	var scenes: Dictionary = ART._catalog().scenes
+	scenes["mixed"] = {"portraits": [null, "left", 4, "right", "extra"], "split_panels": true}
+	var original := ART.make_scene_presentation("mixed")
+	assert_eq(original.portraits, ["left", "right"])
+	assert_true(original.split_panels)
+	var result := ART.apply_presentation_commands([{"kind": "scene", "id": "not.registered"}], original)
+	assert_true(result.ok)
+	assert_false(result.value.state.split_panels)
+	assert_eq(result.value.state.portraits, [])
+	assert_eq(original.portraits, ["left", "right"])
+	assert_true(original.split_panels)

@@ -501,7 +501,7 @@ func test_thread_reflow_uses_locale_fonts_and_preserves_supplied_faces() -> void
 				assert_same(label.get_theme_font("font"),typography.font(language,125,style))
 	var supplied := FontVariation.new()
 	supplied.base_font = typography.font("zh-CN",125,"pixel")
-	assert_true(panel.configure(typography.ENGLISH,supplied,supplied,125))
+	assert_true(panel.configure(typography.font("en", 100, "readable"),supplied,supplied,125))
 	assert_true(panel.set_projection("lavinia",[entry],{},"zh-CN","zh-HK"))
 	for label: Label in panel.messages.find_children("*","Label",true,false):
 		assert_same(label.get_theme_font("font"),supplied)

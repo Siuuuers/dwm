@@ -100,6 +100,10 @@ func get_active_app_id() -> Variant:
 	return _active_app_id if _active_app_id != &"" else null
 
 
+func matches_workspace(day: int, app_id: StringName) -> bool:
+	return not _scene_mode and day == _current_day and app_id == _active_app_id
+
+
 func get_state() -> Dictionary:
 	var state := {}
 	if not _scene_mode: state["current_day"] = _current_day

@@ -25,3 +25,20 @@ func test_explicit_traversal_freezes_children_of_a_read_only_array() -> void:
 	READ_ONLY.freeze(records, true)
 	assert_true(child.is_read_only())
 	assert_true(child.history.is_read_only())
+
+func test_mixed_children_preserve_identity_and_explicit_deep_freeze() -> void:
+	var shared := {"counts": [1, 2]}
+	var nested := [null, true, shared, "label"]
+	var wrapper := {"entry": nested}
+	wrapper.make_read_only()
+	var root := {"version": 1, "wrapper": wrapper, "empty": []}
+	READ_ONLY.freeze(root)
+	assert_true(root.is_read_only())
+	assert_true(root.empty.is_read_only())
+	assert_false(nested.is_read_only())
+	READ_ONLY.freeze(root, true)
+	assert_true(nested.is_read_only())
+	assert_true(is_same(nested[2], shared))
+	assert_true(shared.is_read_only())
+	assert_true(shared.counts.is_read_only())
+	assert_eq(nested, [null, true, {"counts": [1, 2]}, "label"])

@@ -170,38 +170,43 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 	var layout_facts := facts.duplicate()
 	layout_facts.erase("foresight")
 	if [settings,layout_facts,claimed] == _measured_key: return _measured_bands.get(external, {})
-	var probe_register: Control = REGISTER.new()
-	var valid: bool = probe_register._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
-	if valid: valid = probe_register.present(facts)
+	var register_height := 0.0
+	if register.theme != null and settings == [_locale,_percent,_large,_palette,
+			_high_contrast,_colour_preset,_font_style,_day,_scene_presentation,layout_height]:
+		register_height = register.measure_height(facts)
+	else:
+		var probe_register: Control = REGISTER.new()
+		if probe_register._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene):
+			register_height = probe_register.measure_height(facts)
+		probe_register.free()
+	var valid := register_height > 0
 	if valid and _measured_bands.has(external) and settings == _measured_key[0] \
-			and claimed == _measured_key[2] and probe_register.size.y == _measured_bands[external].register_height:
+			and claimed == _measured_key[2] and register_height == _measured_bands[external].register_height:
 		claimed.make_read_only()
 		_measured_key = [settings,layout_facts,claimed]
 		for mode: bool in _measured_bands:
 			_measured_bands[mode] = _measured_bands[mode].duplicate()
-		probe_register.free()
 		return _measured_bands[external]
 	var probe_dock: Control = DOCK.new()
 	var probe_sheet: Control = SHEET.new()
 	if valid: valid = probe_dock._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
 	_measured_bands.clear()
 	if valid:
-		var sheet_band := Vector2i(400,layout_height/2-int(probe_register.size.y/2)-int(probe_dock.size.y/2))
+		var sheet_band := Vector2i(400,layout_height/2-int(register_height/2)-int(probe_dock.size.y/2))
 		var internal_band := sheet_band - Vector2i(0, WORKSHEET.view_controls_height(locale, probe_dock.theme, large) / 2)
 		var band := sheet_band if external else internal_band
 		valid = LAYOUT.measure(1,1,band,large).ok
 		if valid: valid = probe_sheet._configure_context("desktop_app",locale,percent,large,palette,sheet_band,high_contrast,colour_preset,font_style,day, scene)
 		if valid: valid = probe_sheet._assignments(claimed, false)
 		if valid:
-			_measured_bands[external] = {"band":band,"register_height":probe_register.size.y}
+			_measured_bands[external] = {"band":band,"register_height":register_height}
 			var other_band := internal_band if external else sheet_band
 			if LAYOUT.measure(1,1,other_band,large).ok:
-				_measured_bands[not external] = {"band":other_band,"register_height":probe_register.size.y}
+				_measured_bands[not external] = {"band":other_band,"register_height":register_height}
 	if valid:
 		_measured_key = [settings,layout_facts,probe_sheet._claims]
 	else:
 		_measured_key = []
-	probe_register.free()
 	probe_dock.free()
 	probe_sheet.free()
 	return _measured_bands.get(external, {})

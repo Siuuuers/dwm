@@ -2,6 +2,7 @@ extends "res://addons/gut/test.gd"
 
 const FILE := preload("res://scripts/profile/ProfileFile.gd")
 const SCHEMA := preload("res://scripts/profile/ProfileSchema.gd")
+const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const LEDGER := preload("res://scripts/profile/CaptionWitnessLedger.gd")
 
 const STANDARD := {"owning_entry_id": "Day1", "line_id": "line.Day1.one", "beat_id": "beat.line.Day1.one",
@@ -48,12 +49,20 @@ func test_standard_witness_reload_matches_canonical_ids_for_ascii_and_unusual_li
 		var beat := {"line_id": line, "beat_id": beat_id, "owning_entry_id": FILE._line_owner(line),
 			"presentation_signature": {"variant_id": beat_id, "content_revision": "1"}}
 		logical.visited_line_ids.append(line)
-		logical.witnessed_caption_variants[LEDGER.describe(beat).value.witness_id] = beat
+		logical.witnessed_caption_variants[WRITER.sha256(beat)] = beat
 	var disk := FILE.encode(logical)
 	assert_true(disk.ok)
 	var reopened := FILE.decode(disk.value)
 	assert_true(reopened.ok)
 	assert_eq(reopened.value, logical)
+
+
+func test_standard_reload_rejects_blank_owner_even_with_matching_digest() -> void:
+	var beat := {"line_id": "line.  .one", "beat_id": "beat.line.  .one", "owning_entry_id": "  ",
+		"presentation_signature": {"content_revision": "1", "variant_id": "beat.line.  .one"}}
+	var disk := {"schema_version": 12, "visited_line_ids": [beat.line_id],
+		"witnessed_caption_variants": {"without_standard": [], "extra": [], "sha256": WRITER.sha256(beat).sha256_text()}}
+	assert_eq(FILE.decode(disk).code, &"invalid_caption_witness_ledger")
 
 
 func test_invalid_logical_key_is_never_replaced_by_derived_identity() -> void:
@@ -169,3 +178,25 @@ func _check_migration(prior: Dictionary, legacy: Dictionary, expected_version: i
 	assert_eq(reopened.initialize(storage).value, manager.get_profile_snapshot())
 	var recovered: Node = autofree(manager_script.new())
 	assert_eq(recovered.initialize(storage_script.new("migration", files_script.new({path: backup}))).value, legacy)
+
+
+func test_reused_standard_history_respects_visit_order_and_canonical_list_choice() -> void:
+	var manager: Node = autofree(preload("res://autoload/ProfileManager.gd").new())
+	var profile := _profile([STANDARD])
+	var disk: Dictionary = FILE.encode(profile).value
+	var loaded: Dictionary = manager._profile_text_validator(WRITER.stringify(disk).value)
+	assert_true(loaded.ok)
+	var previous: Dictionary = manager._profile_parsed_document
+	var reused := FILE._encode_validated(loaded.value, previous)
+	assert_same(reused.value.witnessed_caption_variants, previous.disk.witnessed_caption_variants)
+	var changed: Dictionary = loaded.value.merged({"visited_line_ids": ["one", STANDARD.line_id, "two"]}, true)
+	var encoded := FILE._encode_validated(changed, previous)
+	assert_eq(encoded.value.witnessed_caption_variants.standard, [STANDARD.line_id])
+	assert_eq(encoded.value, FILE.encode(changed).value)
+	disk.witnessed_caption_variants.erase("without_standard")
+	disk.witnessed_caption_variants.standard = [STANDARD.line_id]
+	loaded = manager._profile_text_validator(WRITER.stringify(disk).value)
+	assert_true(loaded.ok)
+	var normalized := FILE._encode_validated(loaded.value, manager._profile_parsed_document)
+	assert_eq(normalized.value.witnessed_caption_variants.without_standard, ["unwitnessed-line"])
+	assert_eq(normalized.value, FILE.encode(profile).value)

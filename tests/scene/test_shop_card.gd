@@ -16,7 +16,7 @@ func before_each() -> void:
 func _card(record: Dictionary, font_size: int = 20) -> Button:
 	var card := CARD.instantiate()
 	var card_theme := Theme.new()
-	card_theme.default_font = FONTS.ENGLISH
+	card_theme.default_font = FONTS.TYPOGRAPHY.font("en", 100, "readable")
 	card_theme.default_font_size = font_size
 	card.theme = card_theme
 	var price := "$%d" % record.unit_price if record.currency == "money" else "%d coin%s" % [record.unit_price, "" if record.unit_price == 1 else "s"]
@@ -49,6 +49,20 @@ func test_card_has_only_public_copy_and_no_purchase_or_hidden_controls() -> void
 	for child in card.get_children():
 		assert_false(child is BaseButton, "No nested Buy/quantity/secret target.")
 		assert_eq(child.focus_mode, Control.FOCUS_NONE)
+
+func test_card_only_updates_label_overrides_when_ink_changes() -> void:
+	var card := _card(CATALOG_PROJECTION.project(_valid_rows()).value[0])
+	await _settle()
+	var labels := [card.name_label, card.price_label, card.availability_label]
+	for label: Label in labels:
+		watch_signals(label)
+	card._apply_roles(card.SHOP_THEME.resolve(&"after_hours", 7), false)
+	for label: Label in labels:
+		assert_signal_not_emitted(label, "theme_changed")
+	var contrast: Dictionary = card.SHOP_THEME.resolve(&"after_hours", 7, true)
+	card._apply_roles(contrast, false)
+	for label: Label in labels:
+		assert_eq(label.get_theme_color("font_color"), contrast.primary_ink)
 
 func test_unconfigured_card_is_not_a_phantom_blank_target() -> void:
 	var card := CARD.instantiate()
@@ -91,6 +105,23 @@ func test_card_grows_for_complete_copy_without_shrinking_artwork() -> void:
 				assert_true(label.clip_text)
 				previous_bottom = label.position.y + label.size.y
 			card.hide()
+
+func test_repeated_layout_keeps_label_bounds_stable_and_applies_new_sizes() -> void:
+	var card := _card(CATALOG_PROJECTION.project(_valid_rows()).value[0])
+	await _settle()
+	var changes: Array = []
+	for label: Label in [card.name_label, card.price_label, card.availability_label]:
+		label.resized.connect(func(): changes.append("resize"))
+		label.theme_changed.connect(func(): changes.append("theme"))
+	card.refresh_layout()
+	assert_eq(changes, [])
+	card.theme.default_font_size = 30
+	await _settle()
+	for label: Label in [card.name_label, card.price_label, card.availability_label]:
+		assert_eq(label.get_theme_font_size("font_size"), 24)
+	changes.clear()
+	card.refresh_layout()
+	assert_eq(changes, [])
 
 func test_wider_card_keeps_artwork_beside_complete_name() -> void:
 	var row: Dictionary = CATALOG_PROJECTION.project(_valid_rows()).value[0]

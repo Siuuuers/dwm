@@ -39,6 +39,22 @@ func test_exact_public_shape_and_contradictions_refuse_atomically() -> void:
 		assert_false(cell.present(invalid))
 		assert_eq(cell.public_cell,retained)
 
+func test_unrecognized_names_and_misplaced_terminal_marks_are_refused() -> void:
+	for overrides: Dictionary in [
+		{"face":"unknown","actions":[],"pressable":false},
+		{"mark":"unknown","actions":[],"pressable":false},
+		{"face":"revealed","mark":"unknown","actions":[],"pressable":false},
+		{"actions":["unknown"]}, {"actions":[&"reveal"]}, {"actions":["flag","reveal"]},
+		{"mark":"correct_flag","bracketed":true,"actions":[],"pressable":false},
+		{"mark":"marked_flag","bracketed":true,"actions":["activate"]},
+		{"face":"revealed","mark":"marked_mine","number":1,"actions":["activate"]},
+	]:
+		assert_false(CELL.validate(_public(overrides)), str(overrides))
+	var missing := _public()
+	missing.erase("bracketed")
+	missing.private_mine = false
+	assert_false(CELL.validate(missing))
+
 func test_closed_visible_alphabet_accepts_lawful_forms() -> void:
 	var cell := _cell()
 	for public: Dictionary in [

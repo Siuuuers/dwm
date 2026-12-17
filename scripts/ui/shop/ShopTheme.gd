@@ -46,27 +46,26 @@ static func _resolve_context(palette: StringName, day: Variant = 1, high_contras
 
 static func build(locale: String, percent: int, palette: StringName, day: int = 1,
 		high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel") -> Theme:
-	return _build_context(locale, percent, palette, day, high_contrast, colour_preset, font_style, false)
+	return build_from_roles(locale, percent, resolve(palette, day, high_contrast, colour_preset), font_style)
 
 static func build_scene(locale: String, percent: int, palette: StringName, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel") -> Theme:
-	return _build_context(locale, percent, palette, null, high_contrast, colour_preset, font_style, true)
+	return build_from_roles(locale, percent, resolve_scene(palette, high_contrast, colour_preset), font_style)
 
-static func _build_context(locale: String, percent: int, palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", scene: bool = false, catalog: Variant = null) -> Theme:
-	var roles: Dictionary = _resolve_context(palette, day, high_contrast, colour_preset, scene)
+static func build_from_roles(locale: String, percent: int, roles: Dictionary, font_style: String, catalog: Variant = null) -> Theme:
 	if roles.is_empty():
 		return null
 	var result := Theme.new()
 	result.default_font = _catalog_font(locale, percent, font_style, catalog)
 	if result.default_font == null: return null
 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 20, font_style)
+	var empty := StyleBoxEmpty.new()
 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		result.set_stylebox(state, "Button", StyleBoxEmpty.new())
+		result.set_stylebox(state, "Button", empty)
 	for role: String in roles:
 		result.set_color(role, "Shop", roles[role])
 	result.set_color("font_color", "Label", roles.primary_ink)
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 		result.set_color(state, "Button", roles.primary_dark_copy)
-	result.set_color("font_disabled_color", "Button", roles.primary_dark_copy)
 	return result
 
 static func _catalog_font(locale: String, percent: int, font_style: String, catalog: Variant) -> Font:
@@ -86,9 +85,14 @@ static func _covers_english_catalog(primary: Font, catalog: Array) -> bool:
 	for record: Dictionary in catalog:
 		strings.append(record.get("name", ""))
 		strings.append(record.get("description", ""))
+	var checked := PackedByteArray()
+	checked.resize(128)
 	for text in strings:
 		for index in text.length():
 			var codepoint := text.unicode_at(index)
-			if codepoint > 127 and codepoint not in [0x2212, 0x00D7]: return false
+			if codepoint < 128:
+				if checked[codepoint]: continue
+				checked[codepoint] = 1
+			elif codepoint != 0x2212 and codepoint != 0x00D7: return false
 			if not primary.has_char(codepoint): return false
 	return true

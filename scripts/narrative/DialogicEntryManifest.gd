@@ -4,6 +4,7 @@ extends RefCounted
 const MANIFEST_PATH := "res://data/manifests/dialogic_entries.json"
 const SCHEMA_PATH := "res://schemas/manifests/dialogic-entries.schema.json"
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const SCENE_EVENTS := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
@@ -30,6 +31,10 @@ const SCENE_STORY_ORDER_PATH := "res://data/manifests/story_start.json"
 static var _first_target_id := ""
 const SCENE_TEST_FLAG := "--scene-reading-fixture"
 const SCENE_TEST_BUNDLE_PATH := "res://tests/fixtures/dialogic/scene_reading_registration.json"
+
+static func runtime_adapter_script() -> Script:
+	return load("res://scripts/narrative/DialogicRuntimeAdapter.gd")
+
 
 static func _select_startup_fixture() -> Dictionary:
 	if _startup_selection_checked:
@@ -69,7 +74,7 @@ static func _select_startup_fixture() -> Dictionary:
 				var first_target: Dictionary = _scene_contract_tables.targets.get(_first_target_id, {})
 				if first_target.is_empty() or first_target.target.kind != "scene": selected = _scene_fail("story first target unavailable")
 	if not selected.ok:
-		FrozenPresentationContext._freeze(selected)
+		READ_ONLY.freeze(selected, true)
 		_startup_selection_error = selected
 	return selected
 
@@ -109,8 +114,8 @@ static func _configure_scene_registration(bundle: Dictionary, passages: Dictiona
 	for entry: Dictionary in _scene_bundle.scene_programme.entries:
 		for marker: Dictionary in entry.markers:
 			_scene_contract_tables.markers[marker.marker_id] = {"entry_id": entry.entry_id, "marker": marker}
-	FrozenPresentationContext._freeze(_scene_contract_tables)
-	FrozenPresentationContext._freeze(_scene_bundle)
+	READ_ONLY.freeze(_scene_bundle, true)
+	READ_ONLY.freeze(_scene_contract_tables)
 	return {"ok": true, "value": fingerprint}
 
 static func scene_registration() -> Dictionary:
@@ -291,6 +296,7 @@ static func validate_scene_registration_passages(bundle: Dictionary) -> Dictiona
 			if plan.music != null: audio_plans[plan.plan_id] = true
 		for asset: Dictionary in bundle.audio_catalogue.assets: audio_assets[asset.asset_id] = asset
 	var parsed_sources := {}
+	var adapter := runtime_adapter_script()
 	for id: String in entries:
 		var row: Dictionary = programmes.value.get(id, {})
 		if not _scene_version(row.get("content_version")) or row.content_version != entries[id].content_version \
@@ -302,7 +308,7 @@ static func validate_scene_registration_passages(bundle: Dictionary) -> Dictiona
 				if field == "after_line_id" and marker.kind == "passage.start" and marker[field] == "": continue
 				if not _scene_id(marker[field]): return _scene_fail("marker value")
 			if not marker.payload is Dictionary: return _scene_fail("marker payload")
-		var native := DialogicRuntimeAdapter._compile_scene_programme_in_registration(
+		var native: Dictionary = adapter._compile_scene_programme_in_registration(
 			entries[id].locators.en.path, id, entries.keys(), row.markers, parsed_sources)
 		if not native.ok: return native
 		if row.content_sha256 != native.value.content_sha256 or row.program_sha256 != native.value.program_sha256:

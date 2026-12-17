@@ -5,10 +5,6 @@ extends RefCounted
 const _READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const _SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 
-const _ACTIVE := "active"
-const _EXPLODED := "exploded"
-const _CLEARED := "cleared"
-
 
 static func first_reveal(layout: Dictionary, cell_index: int, shell: Dictionary = {}) -> Dictionary:
 	var parsed := _parse_layout(layout)
@@ -239,13 +235,7 @@ static func _parse_board(board: Dictionary) -> Dictionary:
 	if exploded_index != -1 and not (revealed_set.has(exploded_index) and mine_set.has(exploded_index)):
 		return _fail(&"board_field_invalid", "exploded_index must be a revealed mine cell", {})
 
-	var terminal: bool = exploded_index != -1
-	if not terminal:
-		var non_mine_revealed := 0
-		for r: int in revealed_set:
-			if not mine_set.has(r):
-				non_mine_revealed += 1
-		terminal = non_mine_revealed == total_cells - mine_indices.size()
+	var terminal := _SCHEMA.board_outcome(total_cells, mine_set, revealed_set, exploded_index) != "active"
 
 	var actions_v: Variant = board["actions"]
 	if typeof(actions_v) != TYPE_ARRAY:
@@ -311,22 +301,13 @@ static func _build_board(layout: Dictionary, revealed_set: Dictionary,
 	flagged.sort()
 	var total_cells: int = layout.width * layout.height
 	var mine_set: Dictionary = layout.mine_set
-	var non_mine_revealed := 0
-	for r: int in revealed:
-		if not mine_set.has(r):
-			non_mine_revealed += 1
-	var terminal: bool = exploded_index != -1 or non_mine_revealed == total_cells - mine_set.size()
-	var outcome := _ACTIVE
-	if exploded_index != -1:
-		outcome = _EXPLODED
-	elif terminal:
-		outcome = _CLEARED
+	var outcome := _SCHEMA.board_outcome(total_cells, mine_set, revealed_set, exploded_index)
 	var board := {
 		"schema_version": 1, "width": layout.width, "height": layout.height,
 		"mine_indices": layout.mine_indices, "mine_count": mine_set.size(),
 		"revealed_indices": revealed, "flagged_indices": flagged,
 		"adjacency_counts": adjacency, "exploded_index": exploded_index,
-		"terminal": terminal, "outcome": outcome, "revision": actions.size(),
+		"terminal": outcome != "active", "outcome": outcome, "revision": actions.size(),
 		"actions": actions,
 	}
 	_READ_ONLY.freeze(board)

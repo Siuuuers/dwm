@@ -183,6 +183,39 @@ func test_invalid_sibling_is_refused_only_when_selected_from_shared_source() -> 
 	assert_false(_registration_compile("first", scope, [{"label": "missing", "marker_id": "missing"}]).ok,
 		"each projection still checks its own marker labels")
 
+func test_repeated_entry_beyond_another_callable_keeps_the_first_error() -> void:
+	var text := SHARED_SOURCE + "label first\nreturn\n"
+	_write(text)
+	var scope := {}
+	assert_true(_registration_compile("second", scope).ok)
+	var repeated := _registration_compile("first", scope)
+	assert_eq(repeated.code, &"scene_label_duplicate")
+	assert_eq(repeated.line, 8)
+	_write(text.replace("TEST first. #id:line.cache.one", "TEST missing stable ID."))
+	var malformed := _registration_compile("first", scope)
+	assert_eq(malformed.code, &"scene_text_invalid")
+	assert_eq(malformed.line, 2)
+
+func test_missing_marker_after_a_short_entry_uses_the_original_end_line() -> void:
+	_write(SHARED_SOURCE)
+	var result := _registration_compile("first", {}, [{"label": "missing", "marker_id": "missing"}])
+	assert_eq(result.code, &"scene_marker_missing")
+	assert_eq(result.line, 7)
+
+func test_shared_source_reports_first_nonblank_event_line_after_edits() -> void:
+	var scope := {}
+	for extra in [0, 2, 1]:
+		var text := SHARED_SOURCE.replace("\\TEST second. #id:line.cache.two", "\n".repeat(extra) + "\\TEST missing stable ID.")
+		_write(text)
+		var first := _registration_compile("first", scope)
+		assert_true(first.ok)
+		assert_eq(first.value.content_sha256, text.sha256_text())
+		var second := _registration_compile("second", scope)
+		assert_false(second.ok)
+		assert_eq(second.code, &"scene_text_invalid")
+		assert_eq(second.line, 6 + extra)
+		assert_eq(second.message, "%s:%d: scene_text_invalid" % [PATH, 6 + extra])
+
 func test_registration_scope_observes_changed_and_deleted_physical_source() -> void:
 	_write(SHARED_SOURCE)
 	var scope := {}

@@ -983,20 +983,6 @@ func test_external_bytes_after_two_writes_still_compose_the_full_writers_bytes()
 		"a fresh instance must read exactly the two durable records")
 
 
-# ---- owner ruling 2026-09-14: one disk read and one hash per family artifact per write ----
-#
-# One `record_before_emit()` used to read and hash the live 800 KB final FIVE times and its `.bak`
-# twice: `_refresh_from_disk()`'s `reconcile()` classifies the whole family, its `read_text()` reads
-# and hashes the final again against the lease, `write_atomic()` reconciles the whole family a
-# SECOND time just to learn the previous hash, the promoted final is read back, and
-# `_confirm_written_entry()`'s `read_text()` reads and hashes it once more. Storage law does not
-# move: every write still begins from a fresh disk classification of the whole family, the lease is
-# never trusted on its own, and the read-back of the promoted final stays. What changes is that the
-# ONE classification `_refresh_from_disk()` already paid for now answers the write that immediately
-# follows it -- sound only because `record_before_emit()` is synchronous and single-threaded, so
-# nothing can mutate the family between the two -- and the text each read already produced is handed
-# back with its result instead of being read off disk again.
-
 const MEMORY_ROOT := "memory/desktop-ledger"
 
 
@@ -1037,7 +1023,7 @@ func _reads_after_the_first_write(trace: Array) -> Array:
 	return reads
 
 
-func test_one_record_reads_and_hashes_each_family_artifact_once_before_the_write() -> void:
+func test_one_record_reads_only_the_live_final_and_preserves_its_bytes_as_backup() -> void:
 	if not _require_ledger():
 		return
 	var stack := _traced_stack()
@@ -1052,18 +1038,20 @@ func test_one_record_reads_and_hashes_each_family_artifact_once_before_the_write
 		expected_records[key] = _old_path_record(key, seeded_request)
 	var start: int = (ops.operation_trace() as Array).size()
 
+	var previous := _golden_document(expected_records)
 	var request := _board_fate_request("budget-3")
 	var recorded: Dictionary = ledger.record_before_emit(request)
 	assert_true(recorded.get("ok", false), str(recorded))
 	expected_records["board_fate:budget-3"] = _old_path_record("board_fate:budget-3", request)
 	var traced: Array = (ops.operation_trace() as Array).slice(start)
-	assert_eq(_read_counts_by_path(traced), {final_path: 2, final_path + ".bak": 1},
-		"one write classifies the final once, reads it back once, and classifies the backup once")
-	assert_eq(_hash_call_count(traced), 4,
-		"and hashes exactly those three reads plus the outgoing bytes")
+	assert_eq(_read_counts_by_path(traced), {final_path: 2},
+		"one write classifies the live final and reads back the promoted final")
+	assert_eq(_hash_call_count(traced), 3,
+		"hash the live final, outgoing bytes and promoted final")
 	assert_eq(_reads_after_the_first_write(traced), [final_path],
 		"the only read after writing starts is the promoted final")
 	var persisted: Dictionary = ops.snapshot_persisted()
+	assert_eq(persisted.get(final_path + ".bak"), previous.to_utf8_buffer())
 	assert_eq((persisted[final_path] as PackedByteArray).get_string_from_utf8(),
 		_golden_document(expected_records),
 		"the deduped write lands exactly the bytes a full canonical emit lands")

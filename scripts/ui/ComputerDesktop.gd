@@ -565,8 +565,7 @@ func _quick_production_admitted() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if not is_instance_valid(_quick_commands): return
-	_quick_commands.observe_input(event)
-	if _quick_commands._admitted() and _quick_commands.handle_input(event):
+	if _quick_commands.observe_input(event) and _quick_commands.handle_input(event):
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -914,7 +913,7 @@ func _refresh_launcher(refresh_contacts: bool = true) -> void:
 		button.text = ["←", "→", "✓"][index]
 		button.remove_theme_font_override("font")
 		if not theme.default_font.has_char(button.text.unicode_at(0)):
-			button.add_theme_font_override("font", DESKTOP_THEME.ENGLISH)
+			button.add_theme_font_override("font", DESKTOP_THEME.TYPOGRAPHY.font("en", 100, "readable"))
 		button.accessibility_name = navigation_copy[index]
 		button.tooltip_text = navigation_copy[index]
 	_refresh_clock_description()

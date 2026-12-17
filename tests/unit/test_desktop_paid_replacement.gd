@@ -16,6 +16,9 @@ const CONSEQUENCE := preload("res://tests/support/retained/CalendarConsequenceSt
 class StatePort extends "res://tests/support/FakeDesktopBoardStatePort.gd":
 	var board_owner: RefCounted
 	var pressure := 3
+	var allowances_consumed := 0
+	func consume_first_reveal_allowance() -> void:
+		allowances_consumed += 1
 	func get_selected_difficulty() -> String: return selected
 	func prepare_spec(difficulty: String, transaction: String, proof: Dictionary) -> Dictionary:
 		var result: Dictionary = super.prepare_spec(difficulty, transaction, proof)
@@ -654,3 +657,32 @@ func test_cost_free_failure_uses_captured_journal_with_real_candidate_storage_de
 	assert_eq(durable.disk.desktop.board, coordinator.get_state().value)
 	assert_eq(port.motivation, 6)
 	assert_eq(port.rounds_left, 1)
+
+func _check_restored_flag_rejection(difficulty: String) -> void:
+	var live: Dictionary = coordinator.get_state().value
+	var snapshot := live.duplicate(true)
+	snapshot.candidate.flagged_indices = JSON.parse_string(JSON.stringify(live.candidate.flagged_indices))
+	var restored := STATE.new()
+	assert_true(restored.restore_snapshot(snapshot).ok)
+	var scene := preload("res://scripts/application/minesweeper/MinesweeperRoundCoordinator.gd").new()
+	assert_true(scene.configure_scene(restored, port, generator, issuer).ok)
+	var before := var_to_bytes(restored.read_state())
+	var calls := generator.calls.size()
+	for index in [11, 16, 40]:
+		var request := _request(difficulty)
+		if live.phase == "UNPAID_UNSTARTED":
+			request.expected_identity = scene.get_entry_context(difficulty).value.identity
+		request.cell_index = index
+		assert_eq(scene.reveal(request).code, &"cell_is_flagged")
+	assert_eq(generator.calls.size(), calls)
+	assert_eq(port.allowances_consumed, 0)
+	assert_eq(var_to_bytes(restored.read_state()), before)
+
+func test_restored_flags_block_unpaid_and_paid_reveals_before_generation() -> void:
+	for index in [40, 11, 16]: assert_true(_flag(index, true).ok)
+	_check_restored_flag_rejection("beginner")
+	_start()
+	_durable()
+	assert_true(coordinator.select_difficulty(_request("intermediate")).ok)
+	for index in [40, 11, 16]: assert_true(_flag(index, true).ok)
+	_check_restored_flag_rejection("intermediate")

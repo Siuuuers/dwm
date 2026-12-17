@@ -19,7 +19,10 @@ var _caption: Node
 var _caption_anchor: Dictionary = {}
 var _view_anchor: Dictionary = {}
 var _captured_source: Dictionary = {}
-var _handle: Dictionary = {}
+var _handle: Dictionary = {}:
+	set(value):
+		_handle = value
+		set_process_unhandled_input(not value.is_empty())
 var _exit: RefCounted
 var _backup_port: RefCounted
 var _busy := false
@@ -33,6 +36,9 @@ var _quick_commands: Node
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+func _ready() -> void:
+	set_process_unhandled_input(not _handle.is_empty())
 
 func configure(services: Dictionary, router: Object) -> Dictionary:
 	if not _services.is_empty(): return _failure(&"pause_already_configured")
@@ -105,7 +111,7 @@ func _input(event: InputEvent) -> void:
 
 func _quick_input_admitted() -> bool:
 	return not _handle.is_empty() and not _busy and not _loading and _history_caption == null \
-		and coordinator.get_state().value.state == &"Suspended"
+		and coordinator.is_suspended()
 
 func _quick_source() -> Dictionary:
 	if _handle.is_empty() or not is_instance_valid(_scene) or _scene != get_tree().current_scene: return {}
@@ -165,12 +171,21 @@ func _direct_quick_cancelled() -> void:
 func _direct_quick_finished() -> void:
 	_direct_quick_load = false
 
-func can_open_witnessed_backup_save(caption: Node) -> bool:
-	return _can_open_witnessed_surface(caption) \
-		and _reading_save_owner_available() \
-		and (_services.get("backup_capture", Callable()) as Callable).is_valid() \
-		and _services.bridge.has_method("can_capture_reading_checkpoint") \
+func project_witnessed_controls(caption: Node, bridge: Object) -> Dictionary:
+	if not is_instance_valid(bridge) or bridge != _services.get("bridge"): return {}
+	var can_load := _can_open_witnessed_surface(caption)
+	var can_capture := can_load and _can_capture_witnessed_checkpoint()
+	return {"load": can_load, "history": can_capture, "save": can_capture and _has_witnessed_save_owner()}
+
+func _can_capture_witnessed_checkpoint() -> bool:
+	return _services.bridge.has_method("can_capture_reading_checkpoint") \
 		and _services.bridge.can_capture_reading_checkpoint()
+
+func _has_witnessed_save_owner() -> bool:
+	return _reading_save_owner_available() and (_services.get("backup_capture", Callable()) as Callable).is_valid()
+
+func can_open_witnessed_backup_save(caption: Node) -> bool:
+	return _can_open_witnessed_surface(caption) and _has_witnessed_save_owner() and _can_capture_witnessed_checkpoint()
 
 func _reading_save_owner_available() -> bool:
 	return _router.capture_scene_host_projection(get_tree().current_scene).get("ok", false)
@@ -180,9 +195,7 @@ func open_witnessed_backup_save(caption: Node) -> Dictionary:
 	return await open_scene_backup("save")
 
 func can_open_witnessed_history(caption: Node) -> bool:
-	return _can_open_witnessed_surface(caption) \
-		and _services.bridge.has_method("can_capture_reading_checkpoint") \
-		and _services.bridge.can_capture_reading_checkpoint()
+	return _can_open_witnessed_surface(caption) and _can_capture_witnessed_checkpoint()
 
 func open_witnessed_history(caption: Node) -> Dictionary:
 	if not can_open_witnessed_history(caption): return _failure(&"pause_history_unavailable")

@@ -26,35 +26,33 @@ static func stringify(value: Variant) -> Dictionary:
 static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 	if depth > 64:
 		return false
-	match typeof(value):
-		TYPE_NIL, TYPE_BOOL, TYPE_INT:
-			return true
-		TYPE_STRING, TYPE_STRING_NAME:
-			return _is_native_string(value)
-		TYPE_ARRAY:
-			for item in value:
-				if not _can_use_native_encoder(item, depth + 1):
-					return false
-			return true
-		TYPE_DICTIONARY:
-			var has_string_names := false
+	if value is String or value is StringName:
+		return _is_native_string(value)
+	if value is int or value is bool or typeof(value) == TYPE_NIL:
+		return true
+	if value is Array:
+		for item in value:
+			if not _can_use_native_encoder(item, depth + 1):
+				return false
+		return true
+	if value is Dictionary:
+		var has_string_names := false
+		for key in value:
+			if key is StringName:
+				has_string_names = true
+			elif not key is String:
+				return false
+			if not _is_native_string(key):
+				return false
+			if not _can_use_native_encoder(value[key], depth + 1):
+				return false
+		if has_string_names:
+			var normalized_keys := {}
 			for key in value:
-				if key is StringName:
-					has_string_names = true
-				elif not key is String:
-					return false
-				if not _is_native_string(key):
-					return false
-				if not _can_use_native_encoder(value[key], depth + 1):
-					return false
-			if has_string_names:
-				var normalized_keys := {}
-				for key in value:
-					normalized_keys[str(key)] = true
-				return normalized_keys.size() == value.size()
-			return true
-		_:
-			return false
+				normalized_keys[str(key)] = true
+			return normalized_keys.size() == value.size()
+		return true
+	return false
 
 static func _is_native_string(text: String) -> bool:
 	return text.is_valid_ascii_identifier() or _non_native_character.search(text) == null
@@ -185,40 +183,39 @@ static func sort_utf8_keys(keys: Array) -> void:
 	keys.sort()
 
 static func normalize_engine_values(value: Variant, integral_floats: bool = false) -> Variant:
-	match typeof(value):
-		TYPE_STRING_NAME: return String(value)
-		TYPE_FLOAT:
-			if integral_floats and is_finite(value) and value == floorf(value): return int(value)
-		TYPE_ARRAY:
-			var source_array: Array = value
-			var array: Variant = null
-			for index: int in source_array.size():
-				var element: Variant = source_array[index]
-				var normalized_element: Variant = normalize_engine_values(element, integral_floats)
-				if array == null and not is_same(normalized_element, element):
-					array = []
-					for prior: int in index:
-						array.append(source_array[prior])
-				if array != null: array.append(normalized_element)
-			return source_array if array == null else array
-		TYPE_DICTIONARY:
-			var source_dictionary: Dictionary = value
-			var dictionary: Variant = null
-			var visited := 0
-			for raw_key: Variant in source_dictionary:
-				var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
-				var member: Variant = source_dictionary[raw_key]
-				var normalized_member: Variant = normalize_engine_values(member, integral_floats)
-				if dictionary == null and (not is_same(key, raw_key) or not is_same(normalized_member, member)):
-					dictionary = {}
-					var copied := 0
-					for prior_key: Variant in source_dictionary:
-						if copied == visited: break
-						dictionary[prior_key] = source_dictionary[prior_key]
-						copied += 1
-				if dictionary != null: dictionary[key] = normalized_member
-				visited += 1
-			return source_dictionary if dictionary == null else dictionary
+	if value is StringName: return String(value)
+	if integral_floats and value is float and is_finite(value) and value == floorf(value):
+		return int(value)
+	if value is Array:
+		var source_array: Array = value
+		var array: Variant = null
+		for index: int in source_array.size():
+			var element: Variant = source_array[index]
+			var normalized_element: Variant = normalize_engine_values(element, integral_floats)
+			if array == null and not is_same(normalized_element, element):
+				array = []
+				for prior: int in index:
+					array.append(source_array[prior])
+			if array != null: array.append(normalized_element)
+		return source_array if array == null else array
+	if value is Dictionary:
+		var source_dictionary: Dictionary = value
+		var dictionary: Variant = null
+		var visited := 0
+		for raw_key: Variant in source_dictionary:
+			var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
+			var member: Variant = source_dictionary[raw_key]
+			var normalized_member: Variant = normalize_engine_values(member, integral_floats)
+			if dictionary == null and (not is_same(key, raw_key) or not is_same(normalized_member, member)):
+				dictionary = {}
+				var copied := 0
+				for prior_key: Variant in source_dictionary:
+					if copied == visited: break
+					dictionary[prior_key] = source_dictionary[prior_key]
+					copied += 1
+			if dictionary != null: dictionary[key] = normalized_member
+			visited += 1
+		return source_dictionary if dictionary == null else dictionary
 	return value
 
 static func _deep_same(left: Variant, right: Variant) -> bool:
@@ -227,26 +224,22 @@ static func _deep_same(left: Variant, right: Variant) -> bool:
 		left_type = TYPE_STRING
 	if left_type != typeof(right):
 		return false
-	match left_type:
-		TYPE_ARRAY:
-			if left.size() != right.size():
+	if left_type == TYPE_ARRAY:
+		if left.size() != right.size():
+			return false
+		for index in left.size():
+			if not _deep_same(left[index], right[index]):
 				return false
-			for index in range(left.size()):
-				if not _deep_same(left[index], right[index]):
-					return false
-			return true
-		TYPE_DICTIONARY:
-			if left.size() != right.size():
+		return true
+	if left_type == TYPE_DICTIONARY:
+		if left.size() != right.size():
+			return false
+		for key in left:
+			var normalized_key: String = key if key is String else str(key)
+			if not right.has(normalized_key) or not _deep_same(left[key], right[normalized_key]):
 				return false
-			for key in left:
-				var normalized_key := str(key)
-				if not right.has(normalized_key) or not _deep_same(left[key], right[normalized_key]):
-					return false
-			return true
-		TYPE_FLOAT:
-			return (left == 0.0 and right == 0.0) or left == right
-		_:
-			return left == right
+		return true
+	return left == right
 
 static func _ok(value: String, round_trip_failed := false) -> Dictionary:
 	var result := {"ok": true, "value": value}

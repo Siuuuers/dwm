@@ -567,6 +567,27 @@ func _mount_production_reading_load() -> bool:
 	if _caption.has_method("_sync_transport"): _caption.call("_sync_transport")
 	return true
 
+func test_caption_controls_recheck_live_admission_between_refresh_and_activation() -> void:
+	if not await _mount_production_reading_load(): return
+	var rail: Control = _caption.transport_rail
+	assert_true(rail._can_load)
+	assert_eq(_global_router.project_witnessed_controls(_caption, _load_run), {})
+	var lease: Dictionary = _load_gate.acquire(&"restore")
+	assert_true(lease.ok)
+	if not lease.ok: return
+	assert_false(_caption._load_admitted())
+	assert_false(_caption._save_admitted())
+	assert_false(_caption._history_admitted())
+	_caption._sync_transport()
+	assert_false(rail._can_load)
+	assert_false(rail._can_save)
+	assert_false(rail._can_history)
+	assert_true(_load_gate.release(&"restore", lease.value.token).ok)
+	_caption._sync_transport()
+	assert_true(rail._can_load)
+	assert_eq(rail._can_save, _caption._save_admitted())
+	assert_eq(rail._can_history, _caption._history_admitted())
+
 func test_witnessed_recovery_refuses_pause_and_backup_before_session_capture() -> void:
 	if not await _mount_production_reading_load(): return
 	assert_true(_load_controller.capture_pause_source().get("ok", false),

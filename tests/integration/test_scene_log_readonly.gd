@@ -128,7 +128,7 @@ func before_each() -> void:
 	_adapter.caption_publication_recorded.connect(func(result: Dictionary) -> void: _publications.append(result.duplicate(true)))
 	_adapter.runtime_signal_event.connect(func(argument: Variant) -> void: _native_markers.append(argument))
 	_bridge = BRIDGE.new()
-	autofree(_bridge)
+	_viewport.add_child(_bridge)
 	_bridge._runtime_adapter = _adapter
 	_bridge.timeline_marker_received.connect(func(id: String, payload: Dictionary) -> void: _bridge_markers.append([id, payload.duplicate(true)]))
 	_adapter.runtime_signal_event.connect(_bridge._on_runtime_signal_event)
@@ -156,8 +156,6 @@ func _start_story() -> bool:
 	if not created.ok: return false
 	_session = created.value
 	assert_true(BASE.enter(_session, BASE.A, "log:past").ok)
-	# Registered historical loop publications make genuine overflow. No fake UI
-	# rows are appended: every displayed row comes from the real scene ledger.
 	for index: int in 40:
 		var advanced := BASE.advance_detached(_session)
 		assert_true(advanced.ok, str(advanced))
@@ -231,7 +229,7 @@ func _browse_without_mutation(phase: String) -> void:
 	assert_eq(_snapshot(), before, phase + ": caption return is read-only")
 	var expected: Array[String] = []
 	for row: Dictionary in before.history.value.captions: expected.append(row.text)
-	assert_gt(expected.size(), 40, "past and current story really populated")
+	assert_eq(expected, ["A first.", "A loop."], "repeated visits reconstruct one compact passage")
 	assert_true(_caption._history_admitted(), phase)
 	# Same signal used by the mounted rail, then actual registered accessibility
 	# callbacks on mounted controls. No direct scroll offset assignment in test.
@@ -242,6 +240,8 @@ func _browse_without_mutation(phase: String) -> void:
 	assert_true(history.is_visible_in_tree())
 	assert_eq(history.get_captions(), expected, "no Challenge bookkeeping rows")
 	var scroll: ScrollContainer = history.reading_scroll
+	scroll.size.y = 64
+	await _settle()
 	assert_gt(scroll.get_v_scroll_bar().max_value, scroll.get_v_scroll_bar().page)
 	var start: int = scroll.scroll_vertical
 	scroll._accessibility_page(null, 1, scroll.generation)

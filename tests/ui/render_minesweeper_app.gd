@@ -180,15 +180,15 @@ func _capture(name: String, sheet_open: bool) -> bool:
 	print("APP_CAPTURE ",file," locale=",_locale.get_locale()," phase=",_coordinator.read_state().value.phase,
 		" rounds=",public.register.rounds," mine_estimate=",public.register.mine_estimate,
 		" no_flag=",public.register.no_flag," mode=",_app.panel.worksheet.grid.mode," sheet_open=",sheet_open,
-		" body=(0,64,800,656) shared_strip=(0,0,800,64)")
+		" body=(0,0,800,656) shared_strip=(0,656,800,64)")
 	return true
 
 func _verify_mount(sheet_open: bool) -> bool:
 	if not _check(_app.is_visible_in_tree() and _app.panel.is_visible_in_tree() and not _desktop.icon_grid.visible,"App is not the visible desktop body"): return false
 	if not _check(_host.get_state().active_app_id == &"minesweeper","host no longer owns Minesweeper"): return false
-	if not _check(_app.get_global_rect() == Rect2(0,64,800,656) and _app.panel.get_global_rect() == Rect2(0,64,800,656),"App body does not close at the delegated mount"): return false
+	if not _check(_app.get_global_rect() == Rect2(0,0,800,656) and _app.panel.get_global_rect() == Rect2(0,0,800,656),"App body does not close at the delegated mount"): return false
 	var strip: Control = _desktop.get_node("DesktopCanvas/AppStrip")
-	if not _check(strip.is_visible_in_tree() and strip.get_global_rect() == Rect2(0,0,800,64),"shared AppStrip mount changed"): return false
+	if not _check(strip.is_visible_in_tree() and strip.get_global_rect() == Rect2(0,656,800,64),"shared AppStrip mount changed"): return false
 	if not _check(_desktop.home_button.is_visible_in_tree() and not _desktop.home_button.disabled,"shared Home must remain available over information sheets"): return false
 	if not _check(not _app.get_node("VBoxContainer/TopBar").visible,"local TopBar duplicates shared chrome"): return false
 	for name: String in ["DifficultyTabs","SimulationButtons","ExplodedButton","ClearButton","PerfectButton","NoFlagButton","ForesightButton"]:

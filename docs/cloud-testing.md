@@ -209,28 +209,56 @@ settings. Before startup and pack verification, the Windows validator clears
 four unused alignment bytes per nonempty D3D12 shader variant and updates the
 affected PCK checksums. This layout is specific to Godot 4.6.3 on x86-64.
 Recheck `RenderingShaderContainer::to_bytes` and the D3D12 container layout
-before upgrading. ZIP timestamps, receipts and shaders baked on different
-platforms can still vary.
+before upgrading. Receipts and shaders baked on different platforms can
+still vary.
 
 The compact Windows download includes the validated files, licences and
 `validation.json`. The exporter writes the receipt fields in a fixed order
-and omits file timestamps from the 7z archive. To check repeatability, use
+and asks 7-Zip to omit file timestamps from both the validation ZIP and
+the compact 7z file. The ZIP uses five Deflate passes. The compact archive
+stores data and licences together with a 16 MiB LZMA2 dictionary and
+appends the executable and DLLs with a 24 MiB dictionary. Verification
+extracts with one thread to reduce peak memory on the build runner.
+When tuning compression, compare the same extracted package with the same
+7-Zip version and verify every extracted file. To check repeatability, use
 the same checkout and CI event commit, tool versions and Windows file attributes
 in two fresh exports with `-CompactArchive`. Compare the SHA-256 values in
-`compact/SHA256SUMS.txt` for the inner 7z file. The GitHub artifact wrapper
-and validation ZIP can still carry timestamps. Each compact export extracts
+`SHA256SUMS.txt` and `compact/SHA256SUMS.txt` for the inner ZIP and 7z
+files. The GitHub artifact wrapper and .NET ZIP fallback can still carry
+timestamps. Each compact export extracts
 the archive and checks every file against the original package.
 
 The **Focused Windows release smoke** workflow has an optional `small_engine`
 input. Changes to that workflow or the template builder also exercise this path
 on pull requests. Its Linux job builds Godot 4.6.3 from pinned sources with
 LLVM-MinGW and static AccessKit, retaining Direct3D 12, Vulkan, OpenGL, advanced
-text shaping, 2D physics and the native audio extension interface. It omits
-3D, navigation and unused modules. Music uses the native VGM extension and
+text shaping and the native audio extension interface. It omits 3D,
+navigation and unused modules. Music uses the native VGM extension and
 the packaged NSF scores. The 2D template omits MP3, Ogg, Vorbis and interactive
 music. Restore the corresponding modules before adding those formats or
 interactive streams to the game. The Ogg source recordings under `art_source`
 are excluded from the export.
+
+The optional template keeps 2D rendering, GUI input and fixed-step timers.
+The game uses no 2D collision objects or simulation. Restore
+`module_godot_physics_2d_enabled=yes` and remove `disable_physics_2d=yes`
+before using those features. The player reads its PCK directly. ZIP creation
+and extraction run in external packaging tools, and Dialogic's updater runs
+in the editor. Remove `minizip=no` and restore `module_zip_enabled=yes` before
+using ZIP files in the player. Keep SVG decoding for the window icon.
+
+Desktop identity needs mbedTLS for random bytes. The offline player keeps
+that module and uses the Windows certificate store for trust roots. Remove
+`builtin_certs=no` to restore Godot's fallback bundle if future HTTPS features
+must work when Windows supplies no roots.
+
+The optional template also omits the JPEG decoder and multichannel signed
+distance field (MSDF) generator. The editor imports the six JPEG paintings
+into WebP-backed Godot textures. The game loads those textures through
+ResourceLoader. Keep the WebP module enabled. Restore `jpg` for runtime
+JPEG decoding, including JPEGs embedded in dynamically loaded SVGs. Restore
+`msdfgen` before enabling MSDF rendering on any font. Regular glyph
+rasterization and advanced text shaping remain enabled.
 
 The Windows job checks the template digest,
 substitutes only the release executable in a private copy of the official templates,
@@ -248,9 +276,9 @@ paths on independent runners. To check reproducibility, build twice in separate
 temporary directories and compare the printed SHA-256 values.
 
 Before enabling new engine features, check the module list in that script.
-The bundled Dialogic text bubble
-style uses Node3D and is outside the game's selected layout. Revisit that style
-before using it with the smaller template.
+The bundled Dialogic text bubble style uses Node3D and NoiseTexture2D.
+The selected witnessed caption layout uses neither. Restore 3D and
+`module_noise_enabled=yes` before using that bubble style.
 
 The `new_account` group also runs `tests/integration/verify_new_acc_latency.gd`
 in a separate isolated process. It exercises the real New Account button for a

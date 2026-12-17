@@ -151,6 +151,17 @@ func test_two_portraits_keep_equal_centers_and_overlap_only_for_transparent_art(
 	view.set_portrait_width(325)
 	assert_eq(view.get_portrait_width(), 324.0, "four-pixel steps give each portrait a symmetric two-pixel slot change")
 
+func test_imported_portrait_clipping_matches_pixel_alpha() -> void:
+	var view := VIEW.new()
+	add_child_autofree(view)
+	var transparent := load("res://tests/fixtures/art/placement-portrait-left.svg") as Texture2D
+	assert_ne(transparent.get_image().detect_alpha(), Image.ALPHA_NONE)
+	for portrait: Texture2D in [ART.get_texture("picture1"), transparent]:
+		view.configure_textures(null, [portrait, transparent], null, 100, false, true)
+		var opaque := portrait.get_image().detect_alpha() == Image.ALPHA_NONE
+		for slot: Control in view._portrait_slots:
+			assert_eq(slot.clip_contents, opaque)
+
 func test_solo_portrait_kept_for_a_pair_is_checked_for_clipping() -> void:
 	var view := VIEW.new()
 	add_child_autofree(view)
@@ -159,6 +170,19 @@ func test_solo_portrait_kept_for_a_pair_is_checked_for_clipping() -> void:
 	view.configure_textures(null, [left, _texture(true)], null, 100, false, true)
 	assert_true(view._portrait_slots[0].clip_contents)
 	assert_true(view._portrait_slots[1].clip_contents)
+
+func test_replacing_an_opaque_left_portrait_checks_the_retained_right_portrait() -> void:
+	var view := VIEW.new()
+	add_child_autofree(view)
+	var left := _texture()
+	var transparent := _texture(true)
+	for right_opaque: bool in [true, false]:
+		var right := _texture(not right_opaque)
+		view.configure_textures(null, [left, right], null, 100, false, true)
+		assert_true(view._portrait_slots[0].clip_contents)
+		view.configure_textures(null, [transparent, right], null, 100, false, true)
+		for slot: Control in view._portrait_slots:
+			assert_eq(slot.clip_contents, right_opaque)
 
 func _dating_view(portrait_count: int = 1, challenge: bool = false) -> Control:
 	var view := VIEW.new()

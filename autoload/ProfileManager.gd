@@ -34,10 +34,13 @@ const _AUDIO_MEMORY_SURFACES := [&"META_POST_ENDING_TITLE", &"META_BACKUP_LOAD",
 
 var _storage: RefCounted
 var _loaded_caption_witnesses: Variant = null
+var _visited_lines := PackedStringArray()
 var _profile: Dictionary = {}:
 	set(value):
 		if _loaded_caption_witnesses != null and not is_same(value.get("witnessed_caption_variants"), _loaded_caption_witnesses):
 			_loaded_caption_witnesses = null
+		if not is_same(value.get("visited_line_ids"), _profile.get("visited_line_ids")):
+			_visited_lines.clear()
 		_profile = value
 var _profile_revision := 0
 var _durable_revision := -1
@@ -253,7 +256,7 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 			validated_texts[stored.value.text] = true
 	if not allow_library_reset and not _preserves_dialogue_library(_profile.dialogue_library, candidate.dialogue_library):
 		return _failure(&"dialogue_library_rewind", "Only Clear Dialogue Library or full Profile reset may remove discoveries")
-	if not allow_visited_reset and not CAPTION_WITNESSES.preserves(_profile.witnessed_caption_variants, candidate.witnessed_caption_variants):
+	if not allow_visited_reset and not _preserves_receipts(_profile.witnessed_caption_variants, candidate.witnessed_caption_variants):
 		return _failure(&"caption_witness_rewind", "Only Clear Visited History or full Profile reset may remove exact caption witnesses")
 	if not allow_dating_reset and not DATING_ATTEMPTS.preserves(_profile.dating_attempts, candidate.dating_attempts):
 		return _failure(&"dating_history_rewind", "Only full Profile reset may remove Dating commitments")
@@ -350,7 +353,15 @@ func set_preferences(changes: Dictionary) -> Dictionary:
 
 
 func is_line_visited(line_id: String) -> bool:
-	return line_id in _profile.get("visited_line_ids", [])
+	var index := _visit_position(line_id)
+	return index < _visited_lines.size() and _visited_lines[index] == line_id
+
+
+func _visit_position(line_id: String) -> int:
+	if _visited_lines.is_empty():
+		_visited_lines = PackedStringArray(_profile.get("visited_line_ids", []))
+		_visited_lines.sort()
+	return _visited_lines.bsearch(line_id)
 
 
 func is_caption_variant_witnessed(beat: Dictionary) -> bool:
@@ -406,9 +417,11 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 			_profile.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
 		_profile.witnessed_caption_variants[witness_id] = _read_only(beat)
 		changes.append({"kind": &"caption_witness", "id": witness_id, "value": true})
-		if beat.line_id not in _profile.visited_line_ids:
+		var position := _visit_position(beat.line_id)
+		if position == _visited_lines.size() or _visited_lines[position] != beat.line_id:
 			if _profile.visited_line_ids.is_read_only(): _profile.visited_line_ids = _profile.visited_line_ids.duplicate()
 			_profile.visited_line_ids.append(beat.line_id)
+			_visited_lines.insert(position, beat.line_id)
 			changes.append({"kind": &"visited", "id": beat.line_id, "value": true})
 	if library_changed: changes.append({"kind": &"dialogue_library"})
 	if changes.is_empty(): return {"ok": true, "unchanged": true}
@@ -497,6 +510,8 @@ static func _preserves_presentation_chronology(before: Dictionary, after: Dictio
 	return true
 
 static func _preserves_receipts(before: Dictionary, after: Dictionary) -> bool:
+	if is_same(before, after): return true
+	if before.size() > after.size(): return false
 	for key: Variant in before:
 		if not after.has(key) or after[key] != before[key]: return false
 	return true
@@ -746,7 +761,7 @@ func reset_dialogue_library(expected_revision: int = -1) -> Dictionary:
 static func _preserves_dialogue_library(before: Dictionary, after: Dictionary) -> bool:
 	for checkpoint_id: String in before.checkpoints:
 		if checkpoint_id not in after.checkpoints: return false
-	return CAPTION_WITNESSES.preserves(before.witnesses, after.witnesses)
+	return _preserves_receipts(before.witnesses, after.witnesses)
 
 
 func reset_gallery(expected_revision: int = -1) -> Dictionary:
@@ -798,7 +813,7 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 		return validation
 	if not _preserves_dialogue_library(_profile.dialogue_library, validation.value.dialogue_library):
 		return _failure(&"dialogue_library_rewind", "Run restoration cannot rewind library discoveries")
-	if not CAPTION_WITNESSES.preserves(_profile.witnessed_caption_variants, validation.value.witnessed_caption_variants):
+	if not _preserves_receipts(_profile.witnessed_caption_variants, validation.value.witnessed_caption_variants):
 		return _failure(&"caption_witness_rewind", "Run restoration cannot rewind exact caption witnesses")
 	if not DATING_ATTEMPTS.preserves(_profile.dating_attempts, validation.value.dating_attempts):
 		return _failure(&"dating_history_rewind", "Run restoration cannot rewind Profile Dating commitments")
@@ -865,7 +880,7 @@ func _persist_candidate(candidate: Dictionary, validated_texts: Dictionary = {},
 	if not schema_checked:
 		var checked := SCHEMA.check(candidate)
 		if not checked.ok: return checked
-	var disk := PROFILE_FILE._encode_validated(candidate)
+	var disk := PROFILE_FILE._encode_validated(candidate, _profile_parsed_document)
 	var emitted: Dictionary = WRITER.stringify(disk.value)
 	if not emitted.ok: return emitted
 	validated_texts[emitted.value] = true
@@ -897,11 +912,11 @@ func _parse_profile_file(text: String) -> Dictionary:
 		return _profile_parsed_document
 	var parsed := STRICT_JSON.parse_object(text)
 	if not parsed.ok: return parsed
-	var decoded := PROFILE_FILE.decode(parsed.value)
+	var decoded := PROFILE_FILE._decode_with_history(parsed.value, _profile_parsed_document)
 	if not decoded.ok: return decoded
 	var compact := not is_same(decoded.value, parsed.value)
-	if compact: _read_only(decoded.value)
 	var document := {"ok": true, "disk": parsed.value, "expanded": decoded.value, "compact": compact}
+	if compact: _read_only(document)
 	_profile_parsed_text = ""
 	_profile_parsed_document = {}
 	if text.to_utf8_buffer().size() <= _PROFILE_PARSE_MAX_BYTES:
@@ -911,15 +926,16 @@ func _parse_profile_file(text: String) -> Dictionary:
 
 
 func _admit_profile_file(document: Dictionary) -> Dictionary:
-	var checked := SCHEMA._check(document.expanded, document.compact)
+	var checked := _check_candidate(document.expanded, document.compact)
 	return {"ok": true, "code": &"ok", "value": document.expanded} if checked.ok else checked
 
 
-func _check_candidate(candidate: Dictionary) -> Dictionary:
-	var same_ledger: bool = _profile_parsed_document.get("compact", false) and is_same(
-		candidate.get("witnessed_caption_variants"), _profile_parsed_document.expanded.witnessed_caption_variants)
-	return SCHEMA._check(candidate, same_ledger or (_loaded_caption_witnesses != null \
-			and is_same(candidate.get("witnessed_caption_variants"), _loaded_caption_witnesses)))
+func _check_candidate(candidate: Dictionary, decoded := false) -> Dictionary:
+	var ledger: Variant = candidate.get("witnessed_caption_variants")
+	var loaded := _loaded_caption_witnesses != null and is_same(ledger, _loaded_caption_witnesses)
+	var parsed: bool = _profile_parsed_document.get("compact", false) and is_same(
+		ledger, _profile_parsed_document.expanded.witnessed_caption_variants)
+	return SCHEMA._check(candidate, decoded or parsed or loaded, _profile.visited_line_ids if loaded else null)
 
 
 func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:

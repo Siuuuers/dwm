@@ -1,5 +1,6 @@
 class_name ArtManifest
 extends RefCounted
+const _EMPTY := {}
 const GALLERY_IDS := ["picture1", "picture2", "picture3", "picture4", "picture5"]
 const PLACEMENTS_PATH := "res://data/manifests/art_placements.json"
 const IMAGE_EXTENSIONS := ["png", "svg", "webp", "jpg", "jpeg"]
@@ -65,20 +66,28 @@ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZER
 	if not retained and asset_id in GALLERY_IDS: _gallery_textures[asset_id] = texture
 	return texture
 
+static func _scene(entry_id: String) -> Variant:
+	return _catalog().get("scenes", _EMPTY).get(entry_id, _EMPTY)
+
+static func _split(value: Variant) -> bool:
+	return value is Dictionary and value.get("split_panels", false) == true
+
 static func uses_split_panels(entry_id: String) -> bool:
-	var placement: Variant = _catalog().get("scenes", {}).get(entry_id, {})
-	return placement is Dictionary and placement.get("split_panels", false) == true
+	return _split(_scene(entry_id))
 
 static func get_scene_art(entry_id: String) -> Dictionary:
-	var value: Variant = _catalog().get("scenes", {}).get(entry_id, {})
+	return _art(_scene(entry_id))
+
+static func _art(value: Variant) -> Dictionary:
 	if not value is Dictionary:
 		return {"background": "", "portraits": [], "cg": ""}
 	var portraits: Array[String] = []
-	var raw: Variant = value.get("portraits", [])
+	var raw: Variant = value.get("portraits")
 	if raw is Array:
 		for portrait: Variant in raw:
-			if portrait is String and portraits.size() < 2:
+			if portrait is String:
 				portraits.append(portrait)
+				if portraits.size() == 2: break
 	return {"background": str(value.get("background", "")), "portraits": portraits,
 		"cg": str(value.get("cg", ""))}
 
@@ -106,9 +115,16 @@ static func validate_presentation_commands(commands: Array) -> Dictionary:
 	return {"ok": true}
 
 static func make_scene_presentation(entry_id: String) -> Dictionary:
-	var state := get_scene_art(entry_id)
-	state.merge({"checkpoint_id": "", "scene_entry_id": entry_id, "split_panels": uses_split_panels(entry_id),
-		"audio_plan_id": "", "overlays": []})
+	return _presentation(entry_id, "", "", [])
+
+static func _presentation(entry_id: String, checkpoint_id: String, audio_plan_id: String, overlays: Array) -> Dictionary:
+	var scene: Variant = _scene(entry_id)
+	var state := _art(scene)
+	state["checkpoint_id"] = checkpoint_id
+	state["scene_entry_id"] = entry_id
+	state["split_panels"] = _split(scene)
+	state["audio_plan_id"] = audio_plan_id
+	state["overlays"] = overlays
 	return state
 
 static func entry_base_presentation(commands: Array) -> Dictionary:
@@ -136,10 +152,10 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary, e
 	for command: Dictionary in commands:
 		match command.kind:
 			"scene":
-				var preset := get_scene_art(command.id)
-				changes.merge(preset, true)
+				var scene: Variant = _scene(command.id)
+				changes.merge(_art(scene), true)
 				changes.scene_entry_id = command.id
-				changes.split_panels = uses_split_panels(command.id)
+				changes.split_panels = _split(scene)
 			"background": changes.background = command.id
 			"checkpoint":
 				changes.checkpoint_id = command.id
@@ -219,11 +235,7 @@ static func resolve_presentation(checkpoint_id: String, overlay_labels: Array) -
 			return {"ok": false, "code": &"presentation_overlay_invalid", "reference": label}
 		seen[label] = true
 		overlays.append({"label": label, "asset_id": overlay.asset_id, "rect": overlay.rect})
-	var presentation := get_scene_art(entry_id)
-	presentation.merge({"checkpoint_id": checkpoint_id, "scene_entry_id": entry_id,
-		"split_panels": uses_split_panels(entry_id), "audio_plan_id": checkpoint.audio_plan_id,
-		"overlays": overlays})
-	return {"ok": true, "value": presentation}
+	return {"ok": true, "value": _presentation(entry_id, checkpoint_id, checkpoint.audio_plan_id, overlays)}
 
 static func _presentation_reference_error(kind: String, reference: String) -> Dictionary:
 	return {"ok": false, "code": &"reading_content_error", "reference": reference,

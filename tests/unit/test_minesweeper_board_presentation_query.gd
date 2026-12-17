@@ -274,3 +274,26 @@ func test_shell_and_retained_spec_reads_build_no_discarded_action_list() -> void
 	assert_eq(QUERY.desktop(specced,"beginner"),{"ok":false,"code":&"invalid_minesweeper_presentation_source"})
 	assert_same(shell.value.cells[0].actions, shell.value.cells[1].actions)
 	assert_true(shell.value.cells[0].actions.is_read_only())
+
+func test_restored_shell_projects_integral_json_flags_at_their_exact_cells() -> void:
+	var snapshot := STATE.empty_snapshot().duplicate(true)
+	snapshot.phase = "UNPAID_UNSTARTED"
+	snapshot.revision = 2
+	snapshot.candidate = {"difficulty_id":"beginner","width":8,"height":8,"flagged_indices":[0,63],
+		"actions":[{"kind":"set_flag","transaction_id":"last","cell_index":63,"revision":1,"flagged":true},
+			{"kind":"set_flag","transaction_id":"first","cell_index":0,"revision":2,"flagged":true}]}
+	var expected := QUERY.desktop(snapshot, "beginner", true)
+	assert_true(expected.ok)
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(snapshot.candidate))
+	snapshot.candidate.flagged_indices = parsed.flagged_indices
+	snapshot.candidate.actions = parsed.actions
+	var state := STATE.new()
+	assert_true(state.restore_snapshot(snapshot).ok)
+	var restored := state.read_state()
+	assert_true(restored.candidate.flagged_indices[0] is float)
+	var projected := QUERY.desktop(restored, "beginner", true)
+	assert_eq(var_to_bytes(projected), var_to_bytes(expected))
+	for index in [0, 63]:
+		assert_eq(projected.value.cells[index], _frozen_cell(index,"covered","flag",0,true,["unflag"]))
+	assert_eq(projected.value.cells[1].actions, ["reveal","flag"])
+	assert_true(restored.candidate.flagged_indices[0] is float)

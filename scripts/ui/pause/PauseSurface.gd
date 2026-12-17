@@ -4,6 +4,8 @@ signal enter_requested(action_id: StringName)
 signal continue_requested
 signal return_confirmed
 
+enum InputFlags { RAW = 1, UNHANDLED = 2, KEY = 4 }
+
 const PRESENTATION := preload("res://scripts/ui/pause/PauseTheme.gd")
 const ACTION := preload("res://scripts/ui/pause/PauseActionButton.gd")
 const HOST_CONFIRMATION := preload("res://scripts/ui/desktop/DesktopConfirmation.gd")
@@ -25,7 +27,8 @@ var _left: Control
 var _hosts: Dictionary = {}
 var _host_confirmation: Control
 var _quick_confirmation := false
-var _suspended_inputs: Dictionary = {}
+var _suspended_inputs: Dictionary[int, int] = {}
+var _preview_inputs_current := false
 var _opened := false
 var _direct_host := false
 var _sheet_back: Button
@@ -436,9 +439,11 @@ func _host_closed(id: StringName) -> void:
 func _confirm_return() -> void:
 	if _opened and _interactive and entered_action == &"return": return_confirmed.emit()
 
+func _invalidate_preview_inputs() -> void:
+	_preview_inputs_current = false
+
 func _sync_custody() -> void:
-	for instance_id: int in _suspended_inputs.keys():
-		if not is_instance_id_valid(instance_id): _suspended_inputs.erase(instance_id)
+	set_process_unhandled_input(_opened)
 	for id: StringName in _hosts.keys():
 		if not is_instance_valid(_hosts[id]):
 			_hosts.erase(id)
@@ -449,6 +454,14 @@ func _sync_custody() -> void:
 	context_strip.position.x = 240 if _direct_host else 480
 	workfield.position.x = 240 if _direct_host else 480
 	var root_active := not _direct_host and _opened and _interactive and entered_action == &"" and not is_instance_valid(_host_confirmation)
+	var preview := root_active and is_inside_tree()
+	var reuse_inputs := preview and _preview_inputs_current
+	if not reuse_inputs:
+		_preview_inputs_current = preview
+		if preview and not get_tree().tree_changed.is_connected(_invalidate_preview_inputs):
+			get_tree().tree_changed.connect(_invalidate_preview_inputs, CONNECT_ONE_SHOT)
+		for instance_id: int in _suspended_inputs.keys():
+			if not is_instance_id_valid(instance_id): _suspended_inputs.erase(instance_id)
 	_set_custody(_left,root_active)
 	for id: StringName in ACTIONS:
 		rows[id].selected = id == selected_action
@@ -458,7 +471,7 @@ func _sync_custody() -> void:
 		host.visible = _opened and selected_action == id and not is_instance_valid(_host_confirmation)
 		var active := _opened and _interactive and entered_action == id and not is_instance_valid(_host_confirmation)
 		_set_custody(host,active)
-		_host_script_input(host,active)
+		if not reuse_inputs or not _preview_inputs_current or active: _host_script_input(host,active)
 		if host.has_method("set_interaction_enabled"): host.set_interaction_enabled(active)
 	if is_instance_valid(_host_confirmation):
 		_set_custody(_host_confirmation,_opened and _interactive)
@@ -480,17 +493,24 @@ func _set_custody(control: Control, active: bool) -> void:
 func _host_script_input(node: Node, active: bool) -> void:
 	var id := node.get_instance_id()
 	if not active and not _suspended_inputs.has(id):
-		_suspended_inputs[id] = [node.is_processing_input(),node.is_processing_unhandled_input(),node.is_processing_unhandled_key_input()]
-		if node.has_method("invalidate_pending_input"): node.invalidate_pending_input()
-		node.set_process_input(false)
-		node.set_process_unhandled_input(false)
-		node.set_process_unhandled_key_input(false)
+		var flags := 0
+		if node.is_processing_input(): flags |= InputFlags.RAW
+		if node.is_processing_unhandled_input(): flags |= InputFlags.UNHANDLED
+		if node.is_processing_unhandled_key_input(): flags |= InputFlags.KEY
+		_suspended_inputs[id] = flags
+		var invalidate := node.has_method("invalidate_pending_input")
+		if invalidate: node.invalidate_pending_input()
+		if flags != 0 or invalidate:
+			node.set_process_input(false)
+			node.set_process_unhandled_input(false)
+			node.set_process_unhandled_key_input(false)
 	elif active and _suspended_inputs.has(id):
-		var flags: Array = _suspended_inputs[id]
-		node.set_process_input(flags[0])
-		node.set_process_unhandled_input(flags[1])
-		node.set_process_unhandled_key_input(flags[2])
+		var flags: int = _suspended_inputs[id]
+		node.set_process_input((flags & InputFlags.RAW) != 0)
+		node.set_process_unhandled_input((flags & InputFlags.UNHANDLED) != 0)
+		node.set_process_unhandled_key_input((flags & InputFlags.KEY) != 0)
 		_suspended_inputs.erase(id)
+	if node.get_child_count() == 0: return
 	for child: Node in node.get_children(): _host_script_input(child,active)
 
 func _input(event: InputEvent) -> void:

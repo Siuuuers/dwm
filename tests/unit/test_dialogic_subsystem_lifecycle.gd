@@ -22,6 +22,19 @@ func after_each() -> void:
 	_restore_original_runtime()
 
 
+func test_editor_controls_release_their_undo_histories_on_deletion() -> void:
+	var owners := {
+		"res://addons/dialogic/Editor/TimelineEditor/VisualEditor/timeline_editor_visual.gd": "TimelineUndoRedo",
+		"res://addons/dialogic/Modules/Variable/variables_editor/variable_tree.gd": "undo",
+	}
+	for path: String in owners:
+		var control: Control = load(path).new()
+		var history: UndoRedo = control.get(owners[path])
+		assert_true(is_instance_valid(history), path)
+		control.free()
+		assert_false(is_instance_valid(history), path)
+
+
 func test_bare_constructor_and_free_leave_no_new_orphan_nodes() -> void:
 	var before := _orphan_ids()
 	var handler: DialogicGameHandler = HANDLER.new()
@@ -157,3 +170,33 @@ func _descendant_ids(owner: Node) -> Array[int]:
 		ids.append(child.get_instance_id())
 		ids.append_array(_descendant_ids(child))
 	return ids
+
+
+func test_runtime_portrait_container_skips_the_editor_sample() -> void:
+	var container := DialogicNode_PortraitContainer.new()
+	assert_null(container.default_debug_character)
+	assert_null(container._get_debug_character())
+	assert_true(ResourceLoader.exists(container.default_portrait_scene))
+	container.free()
+
+
+func test_registered_formats_round_trip_characters_and_timelines_on_demand() -> void:
+	var root := TemporaryStorage.create("dialogic-formats")
+	assert_true(root.ok)
+	if not root.ok: return
+	var character := DialogicCharacter.new()
+	character.display_name = "Format probe"
+	var timeline := DialogicTimeline.new()
+	timeline.from_text("First line\nSecond line")
+	timeline.set_meta("timeline_not_saved", true)
+	var character_path: String = root.value.path_join("probe.dch")
+	var timeline_path: String = root.value.path_join("probe.dtl")
+	assert_eq(ResourceSaver.save(character, character_path), OK)
+	assert_eq(ResourceSaver.save(timeline, timeline_path), OK)
+	var restored_character := ResourceLoader.load(character_path, "", ResourceLoader.CACHE_MODE_IGNORE) as DialogicCharacter
+	var restored_timeline := ResourceLoader.load(timeline_path, "", ResourceLoader.CACHE_MODE_IGNORE) as DialogicTimeline
+	assert_not_null(restored_character)
+	assert_not_null(restored_timeline)
+	if restored_character and restored_timeline:
+		assert_eq(restored_character.display_name, character.display_name)
+		assert_eq(restored_timeline.events, timeline.events)

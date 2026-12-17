@@ -84,13 +84,13 @@ func is_quick_condition_current(condition: Dictionary) -> bool:
 	return _quick_available(str(condition.get("action", ""))) and _owner.is_quick_condition_current(condition)
 
 func prepare_quick_action(action: String) -> Dictionary:
-	if action != "save" or not _quick_available(action) or not _pending.is_empty():
-		var capability := get_quick_capability(action)
-		if not capability.get("ok", false) or not capability.get("value", {}).get("enabled", false):
-			return _quick_refusal(capability)
+	if not _quick_available(action):
+		return _quick_refusal({})
+	if not _pending.is_empty():
+		return _quick_refusal(get_quick_capability(action))
 	var prepared: Dictionary = _owner.prepare_quick_backup_action(action)
 	if not prepared.get("ok", false):
-		return prepared
+		return _quick_refusal(prepared) if action == "load" else prepared
 	var value: Dictionary = prepared["value"]
 	var token: String = value["token"]
 	if not _pending.is_empty() or not (_quick_available(action) if action == "save" else is_quick_condition_current(value["condition"])):
@@ -114,7 +114,7 @@ func _quick_available(action: String) -> bool:
 	return _admission_result().get("ok", false)
 
 static func _quick_refusal(capability: Dictionary) -> Dictionary:
-	var value: Dictionary = capability.get("value", {})
+	var value: Dictionary = capability.get("value", capability)
 	var status := str(value.get("status_key", "unavailable"))
 	if status not in ["please_wait", "no_quick_save", "unreadable"]:
 		status = "unavailable"

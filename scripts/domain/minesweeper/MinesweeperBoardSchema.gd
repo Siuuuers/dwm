@@ -211,10 +211,12 @@ static func check_board(board: Dictionary) -> Dictionary:
 			{"field": "adjacency_counts"})
 	var expected_adjacency := adjacency_counts(mine_set, width, height)
 	var adjacency_array: Array = adjacency_v
-	for index in range(total_cells):
-		if not _is_int_like(adjacency_array[index]) or int(adjacency_array[index]) != expected_adjacency[index]:
-			return _fail(&"board_adjacency_mismatch",
-				"adjacency_counts does not match the hidden mine layout", {"cell_index": index})
+	if adjacency_array.get_typed_builtin() != TYPE_INT or adjacency_array != expected_adjacency:
+		for index in range(total_cells):
+			var count: Variant = adjacency_array[index]
+			if (typeof(count) != TYPE_INT and typeof(count) != TYPE_FLOAT) or count != expected_adjacency[index]:
+				return _fail(&"board_adjacency_mismatch",
+					"adjacency_counts does not match the hidden mine layout", {"cell_index": index})
 
 	var exploded_v: Variant = board["exploded_index"]
 	if not _is_int_like(exploded_v) or int(exploded_v) < -1 or int(exploded_v) >= total_cells:
@@ -223,23 +225,8 @@ static func check_board(board: Dictionary) -> Dictionary:
 	if exploded_index != -1 and not (revealed_set.has(exploded_index) and mine_set.has(exploded_index)):
 		return _fail(&"board_field_invalid", "exploded_index must be a revealed mine cell", {"field": "exploded_index"})
 
-	var safe_cells_total: int = total_cells - mine_set.size()
-	var non_mine_revealed_count := 0
-	for r: int in revealed_set:
-		if not mine_set.has(r):
-			non_mine_revealed_count += 1
-	var expected_terminal: bool
-	var expected_outcome: StringName
-	if exploded_index != -1:
-		expected_terminal = true
-		expected_outcome = &"exploded"
-	elif non_mine_revealed_count == safe_cells_total:
-		expected_terminal = true
-		expected_outcome = &"cleared"
-	else:
-		expected_terminal = false
-		expected_outcome = &"active"
-
+	var expected_outcome := StringName(board_outcome(total_cells, mine_set, revealed_set, exploded_index))
+	var expected_terminal := expected_outcome != &"active"
 	if typeof(board["terminal"]) != TYPE_BOOL or bool(board["terminal"]) != expected_terminal:
 		return _fail(&"board_terminal_mismatch", "terminal does not match the recomputed truth", {})
 	if StringName(board["outcome"]) != expected_outcome:
@@ -302,12 +289,38 @@ static func _index_set(value: Variant, total_cells: int) -> Dictionary:
 	return {"ok": true, "value": seen}
 
 
+static func board_outcome(total_cells: int, mine_set: Dictionary, revealed_set: Dictionary,
+		exploded_index: int) -> String:
+	if exploded_index != -1:
+		return "exploded"
+	var safe_cells := total_cells - mine_set.size()
+	if revealed_set.size() < safe_cells:
+		return "active"
+	var revealed_safe := revealed_set.size()
+	for mine: int in mine_set:
+		if revealed_set.has(mine):
+			revealed_safe -= 1
+	return "cleared" if revealed_safe == safe_cells else "active"
+
+
 static func adjacency_counts(mine_set: Dictionary, width: int, height: int) -> Array[int]:
 	var counts: Array[int] = []
 	counts.resize(width * height)
 	for mine: int in mine_set:
 		var x := mine % width
 		var y := mine / width
+		if x > 0 and x + 1 < width and y > 0 and y + 1 < height:
+			var above := mine - width
+			var below := mine + width
+			counts[above - 1] += 1
+			counts[above] += 1
+			counts[above + 1] += 1
+			counts[mine - 1] += 1
+			counts[mine + 1] += 1
+			counts[below - 1] += 1
+			counts[below] += 1
+			counts[below + 1] += 1
+			continue
 		var first_x := maxi(0, x - 1)
 		var end_x := mini(width, x + 2)
 		for row in range(maxi(0, y - 1), mini(height, y + 2)):
@@ -321,17 +334,19 @@ static func adjacency_counts(mine_set: Dictionary, width: int, height: int) -> A
 
 
 static func neighbors(index: int, width: int, height: int) -> Array[int]:
-	var x: int = index % width
-	var y: int = index / width
+	var x := index % width
+	var y := index / width
+	if x > 0 and x + 1 < width and y > 0 and y + 1 < height:
+		var above := index - width
+		var below := index + width
+		return [above - 1, above, above + 1, index - 1, index + 1, below - 1, below, below + 1]
+	var first_x := maxi(0, x - 1)
+	var end_x := mini(width, x + 2)
 	var result: Array[int] = []
-	for dy in range(-1, 2):
-		for dx in range(-1, 2):
-			if dx == 0 and dy == 0:
-				continue
-			var nx: int = x + dx
-			var ny: int = y + dy
-			if nx >= 0 and nx < width and ny >= 0 and ny < height:
-				result.append(ny * width + nx)
+	for row in range(maxi(0, y - 1), mini(height, y + 2)):
+		var offset := row * width
+		for cell in range(offset + first_x, offset + end_x):
+			if cell != index: result.append(cell)
 	return result
 
 
@@ -379,17 +394,20 @@ static func validate_shell(shell: Dictionary, width: int, height: int, check_onl
 		if not check_only:
 			actions.append({"transaction_id": str(raw.transaction_id), "kind": "set_flag",
 				"cell_index": index, "flagged": bool(raw.flagged), "revision": transactions.size()})
-	var expected: Array = flags.keys()
-	expected.sort()
-	var supplied: Array = []
+	var supplied := {}
+	var previous := -1
+	var matches: bool = shell.flagged_indices.size() == flags.size()
 	for raw: Variant in shell.flagged_indices:
 		if not _is_int_like(raw) or supplied.has(int(raw)):
 			return _fail(&"invalid_board_shell", "invalid shell flags", {})
-		supplied.append(int(raw))
-	if supplied != expected:
+		var index := int(raw)
+		matches = matches and index > previous and flags.has(index)
+		supplied[index] = true
+		previous = index
+	if not matches:
 		return _fail(&"invalid_board_shell", "shell flags disagree with history", {})
 	if check_only: return {"ok": true}
-	return {"ok": true, "value": {"shell": {"flagged_indices": expected, "actions": actions}}}
+	return {"ok": true, "value": {"shell": {"flagged_indices": supplied.keys(), "actions": actions}}}
 
 
 static func clear_debug_flags(shell: Dictionary) -> void:

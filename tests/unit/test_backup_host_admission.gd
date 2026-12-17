@@ -321,6 +321,8 @@ func test_quick_load_confirmation_skips_save_capability_and_keeps_admission() ->
 	assert_eq(prepared.value.confirmation_kind, "replace_progress")
 	assert_true(prepared.value.confirmation_required)
 	assert_eq(owner.save_capability_calls, 0)
+	assert_eq(owner.quick_capability_calls, 0, "Quick Load delegates capability to owner preparation")
+	assert_eq(owner.quick_condition_calls, 1, "the prepared source is still checked before consent")
 	admission.allowed = false
 	assert_false(port.commit_action(prepared.value.token).ok)
 	assert_eq(owner.cancels, [prepared.value.token])

@@ -165,6 +165,7 @@ func test_acquisition_and_release_order_hold_tree_until_every_port_is_active() -
 	assert_true(_view.covered)
 	assert_false(_coordinator.is_foreground_admitted())
 	assert_signal_emit_count(_coordinator, "pause_opened", 1)
+	assert_true(_coordinator.is_suspended())
 	var paused_during_release: Array = []
 	for port: Port in [_audio, _dialogic, _input]:
 		port.on_resume = func(): paused_during_release.append(get_tree().paused)
@@ -176,6 +177,7 @@ func test_acquisition_and_release_order_hold_tree_until_every_port_is_active() -
 	assert_false(get_tree().paused)
 	assert_true(_coordinator.is_foreground_admitted())
 	assert_signal_emit_count(_coordinator, "pause_closed", 1)
+	assert_false(_coordinator.is_suspended())
 
 func test_failed_but_suspended_port_is_compensated_before_prior_ports() -> void:
 	_dialogic.begin_ok = false
@@ -198,6 +200,7 @@ func test_unknown_failed_acquisition_cannot_drop_mutated_port_or_publish_active(
 	assert_eq(_log, ["begin:input", "begin:dialogic"], "uncertain mutation retains prior custody until explicit recovery")
 	assert_eq(_input.state, &"Suspended")
 	assert_eq(_coordinator.get_state().value.state, &"Recovery")
+	assert_false(_coordinator.is_suspended())
 	assert_false(_coordinator.get_state().value.handle.is_empty(), "retain exact custody for recovery/retry")
 	assert_false(_coordinator.is_foreground_admitted())
 	assert_false(_coordinator.request_lifecycle_command(&"pause.settings").ok)

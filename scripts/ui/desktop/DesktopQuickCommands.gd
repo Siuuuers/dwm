@@ -66,9 +66,13 @@ func _notification(what: int) -> void:
 			NOTIFICATION_DISABLED, NOTIFICATION_ENABLED, NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED]:
 		retain_contacts()
 
-func observe_input(event: InputEvent) -> void:
+func observe_input(event: InputEvent) -> bool:
 	_input_owner.observe_physical_contact(event)
-	if not _admitted(): retain_contacts()
+	if (event is InputEventMouseMotion or event is InputEventScreenDrag) and _input_owner.get_held_contact_count() == 0:
+		return false
+	if _admitted(): return true
+	retain_contacts()
+	return false
 
 func handle_input(event: InputEvent) -> bool:
 	if not (event is InputEventKey or event is InputEventJoypadButton): return false
@@ -87,19 +91,25 @@ func handle_input(event: InputEvent) -> bool:
 	_request(action)
 	return true
 
+func _source_matches_host() -> bool:
+	if not is_instance_valid(_desktop) or _desktop._host_state == null: return false
+	var host: Object = _desktop._host_state
+	if host is DesktopAppHostState:
+		return host.matches_workspace(_desktop._day, _desktop._active_id)
+	var state: Dictionary = host.get_state()
+	if int(state.get("current_day", 0)) != _desktop._day: return false
+	var active: Variant = state.get("active_app_id")
+	return (str(active) if active != null else "") == String(_desktop._active_id)
+
 func _source_snapshot() -> Dictionary:
-	if not is_instance_valid(_desktop) or _desktop._host_state == null: return {}
-	var host: Dictionary = _desktop._host_state.get_state()
-	if int(host.get("current_day", 0)) != _desktop._day: return {}
-	var active: String = str(host.get("active_app_id")) if host.get("active_app_id") != null else ""
-	if active != String(_desktop._active_id): return {}
-	return {"day": _desktop._day, "app": active, "desktop": _desktop.get_instance_id()}
+	if not _source_matches_host(): return {}
+	return {"day": _desktop._day, "app": String(_desktop._active_id), "desktop": _desktop.get_instance_id()}
 
 func _base_admitted() -> bool:
 	return (_foreground and is_instance_valid(_desktop) and _desktop.is_inside_tree() and _desktop.is_visible_in_tree()
 		and _desktop.can_process() and DesktopTouchNavigation.focus_behavior_enabled(_desktop) and _desktop._foreground_eligible and not _desktop._restoration_failed
 		and is_instance_valid(_input_owner) and _input_owner.is_source_input_admitted()
-		and _admission.is_valid() and _admission.call() == true and not _source_snapshot().is_empty())
+		and _admission.is_valid() and _admission.call() == true and _source_matches_host())
 
 func _admitted() -> bool:
 	if not _base_admitted() or _in_operation or not _pending_token.is_empty() or is_instance_valid(_desktop._confirmation): return false
@@ -219,7 +229,7 @@ func _process(delta: float) -> void:
 		if stale:
 			_cancel_pending()
 			if is_instance_valid(_desktop._confirmation): _desktop._confirmation._finish(false)
-	_refresh_edge()
+	if not edge.key.is_empty(): _refresh_edge()
 
 func _refresh_edge() -> void:
 	var rect: Rect2 = _desktop.quick_status_safe_rect()

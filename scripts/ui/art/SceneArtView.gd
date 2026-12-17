@@ -16,7 +16,8 @@ var _view_preferences_bound := false
 var _background: TextureRect
 var _portraits: Array[TextureRect] = []
 var _portrait_slots: Array[Control] = []
-var _opaque_portraits: Array[bool] = [false, false]
+var _left_opaque := false
+var _clip_pair := false
 var _portrait_background: TextureRect
 var _portrait_panel: Control
 var _scene_panel: Control
@@ -132,15 +133,18 @@ func configure_textures(background: Texture2D, portraits: Array[Texture2D], cg: 
 	_split.visible = _dating_split
 	_split.size = size
 	_split.width_step = 4.0 if _preference_scope == &"group" or _portrait_count == 2 else 2.0
+	if _dating_split and _portrait_count == 2:
+		var entering_pair := not previous_split or previous_count != 2
+		var check_right := entering_pair or _left_opaque or _portraits[1].texture != portraits[1]
+		if entering_pair or _portraits[0].texture != portraits[0]:
+			_left_opaque = _is_opaque(portraits[0])
+		if _left_opaque:
+			_clip_pair = true
+		elif check_right:
+			_clip_pair = _is_opaque(portraits[1])
 	for index: int in range(2):
 		var portrait: TextureRect = _portraits[index]
 		var texture: Texture2D = portraits[index] if index < _portrait_count else null
-		if _dating_split and _portrait_count == 2 \
-				and (not previous_split or previous_count != 2 or portrait.texture != texture):
-			_opaque_portraits[index] = false
-			if texture != null:
-				var source: Image = texture.get_image()
-				_opaque_portraits[index] = source != null and source.detect_alpha() == Image.ALPHA_NONE
 		portrait.texture = texture
 		portrait.visible = texture != null and cg == null
 		var parent: Node = _portrait_slots[index] if _dating_split else self
@@ -163,6 +167,13 @@ func configure_textures(background: Texture2D, portraits: Array[Texture2D], cg: 
 	visible = _dating_split or background != null or cg != null or _portraits[0].visible or _portraits[1].visible
 	split_changed.emit(get_right_rect())
 	_queue_artwork_observation()
+
+func _is_opaque(texture: Texture2D) -> bool:
+	if texture == null: return false
+	if texture is CompressedTexture2D and RenderingServer.texture_get_format(texture.get_rid()) == Image.FORMAT_RGB8:
+		return true
+	var source := texture.get_image()
+	return source != null and source.detect_alpha() == Image.ALPHA_NONE
 
 func _queue_artwork_observation() -> void:
 	if _artwork_observation_pending or not is_inside_tree(): return
@@ -243,7 +254,7 @@ func _layout_dating_art() -> void:
 		slot.clip_contents = false
 		if not portrait.visible: continue
 		var center := width * (index + 0.5) / _portrait_count
-		if _portrait_count == 2 and (_opaque_portraits[0] or _opaque_portraits[1]):
+		if _portrait_count == 2 and _clip_pair:
 			slot.position.x = index * width / _portrait_count
 			slot.size.x = width / _portrait_count
 			slot.clip_contents = true

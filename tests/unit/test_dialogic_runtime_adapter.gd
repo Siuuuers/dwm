@@ -132,11 +132,14 @@ func test_reentrant_cancel_before_native_start_cannot_be_overwritten_by_startup(
 	var fake: Node = autofree(FAKE.new())
 	var adapter: Object = _new_adapter()
 	assert_true(adapter.bind_runtime(fake).get("ok",false))
-	adapter.preference_reapply_requested.connect(func(): adapter.halt_with_error({"code":"fixture_cancel"}))
+	adapter.preference_reapply_requested.connect(adapter.halt_with_error.bind({"code":"fixture_cancel"}))
 	assert_false(adapter.start_timeline("res://cancelled.dtl").get("ok",true))
 	assert_eq(fake.calls,["clear:1"],"cancelled startup never reaches the native start call")
 	assert_false(adapter.has_active_playback())
 	assert_null(fake.current_timeline)
+	var retained: WeakRef = weakref(adapter)
+	adapter = null
+	assert_null(retained.get_ref(), "Cancellation must release the adapter")
 
 
 func test_capture_and_restore_state_roundtrip() -> void:

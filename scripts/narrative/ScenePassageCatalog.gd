@@ -53,7 +53,7 @@ static func inspect(bundle: Dictionary, compiled: Dictionary = {}) -> Dictionary
 					for locator: Dictionary in bundle.entry_manifest.entries:
 						labels.append(locator.entry_id)
 						if locator.entry_id == entry.entry_id: path = locator.locators.en.path
-					var prepared := DialogicRuntimeAdapter._compile_scene_programme_in_registration(
+					var prepared: Dictionary = manifest.runtime_adapter_script()._compile_scene_programme_in_registration(
 						path, entry.entry_id, labels, entry.markers, parsed_sources)
 					if not prepared.ok: return prepared
 					native = prepared.value

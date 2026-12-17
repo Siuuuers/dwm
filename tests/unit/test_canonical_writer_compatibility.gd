@@ -279,3 +279,23 @@ func test_identifier_prefix_does_not_hide_a_late_control_in_keys_or_values() -> 
     var expected := '{"%s":"%s","%s":"%s"}' % [prefix, escaped, escaped, prefix]
     assert_eq(WRITER.stringify(value), {"ok": true, "value": expected})
     assert_true(value.is_read_only())
+
+func test_checkpoint_comparison_preserves_numeric_types_and_normalizes_engine_names() -> void:
+    var source := {&"items": [&"entry", 1, -0.0]}
+    assert_true(WRITER._deep_same(source, {"items": ["entry", 1, 0.0]}))
+    assert_false(WRITER._deep_same(source, {"items": ["entry", 1.0, 0.0]}))
+    assert_false(WRITER._deep_same(source, {"items": ["entry", 1, 0]}))
+    assert_false(WRITER._deep_same(source, {"other": ["entry", 1, 0.0]}))
+    assert_false(WRITER._deep_same([NAN], [NAN]))
+
+func test_only_finite_whole_floats_are_converted_when_requested() -> void:
+    var values := [2.0, 2.5, INF, -INF, NAN]
+    assert_true(is_same(WRITER.normalize_engine_values(values), values))
+    var converted: Array = WRITER.normalize_engine_values(values, true)
+    assert_eq(typeof(converted[0]), TYPE_INT)
+    assert_eq(converted[0], 2)
+    assert_eq(converted[1], 2.5)
+    assert_eq(converted[2], INF)
+    assert_eq(converted[3], -INF)
+    assert_true(is_nan(converted[4]))
+    assert_eq(typeof(values[0]), TYPE_FLOAT)

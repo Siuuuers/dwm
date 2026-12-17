@@ -14,7 +14,7 @@ import zstandard as zstd
 
 
 FONTS = Path(__file__).resolve().parents[2] / "assets/ui/gallery/fonts"
-BLOCK = 1 << 20
+BLOCK = 1152 * 1024
 HEADER = struct.Struct("<4sIII")
 
 

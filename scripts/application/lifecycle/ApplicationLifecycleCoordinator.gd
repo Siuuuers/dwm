@@ -217,6 +217,9 @@ func request_lifecycle_command(command_id: StringName) -> Dictionary:
 func get_state() -> Dictionary:
 	return _success({"state": _phase, "handle": _handle})
 
+func is_suspended() -> bool:
+	return _phase == &"Suspended"
+
 func is_foreground_admitted() -> bool:
 	return _phase == &"Active"
 

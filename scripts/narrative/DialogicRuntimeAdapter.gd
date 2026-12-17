@@ -506,12 +506,12 @@ static func _compile_scene_programme_observed_body(path: String, entry_label: St
 	var key: String = arguments.value
 	if cacheable and cached.results.has(key):
 		return cached.results[key]
-	var text: String = bytes.get_string_from_utf8()
 	var parsed: Dictionary = parsed_sources.get(path, {}) if cacheable else {}
 	if parsed.is_empty() or parsed.bytes != bytes:
-		parsed = {"bytes": bytes, "timeline": _parse_scene_programme_source(text)}
+		parsed = _index_scene_programme_source(bytes.get_string_from_utf8())
+		parsed["bytes"] = bytes
 		if cacheable: parsed_sources[path] = parsed
-	var result := _compile_scene_programme_timeline(parsed.timeline, text, entry_label, callable_labels, markers)
+	var result := _compile_scene_programme_timeline(parsed, entry_label, callable_labels, markers)
 	if not result.ok:
 		result["path"] = path
 		result["message"] = "%s:%d: %s" % [path, int(result.get("line", 1)), str(result.get("code", "scene_compile_error"))]
@@ -523,7 +523,7 @@ static func _compile_scene_programme_observed_body(path: String, entry_label: St
 
 static func _compile_scene_programme_source(text: String, entry_label: String,
 		callable_labels: Array, markers: Array) -> Dictionary:
-	return _compile_scene_programme_timeline(_parse_scene_programme_source(text), text, entry_label, callable_labels, markers)
+	return _compile_scene_programme_timeline(_index_scene_programme_source(text), entry_label, callable_labels, markers)
 
 static func _parse_scene_programme_source(text: String) -> DialogicTimeline:
 	var timeline := DialogicTimeline.new()
@@ -531,15 +531,32 @@ static func _parse_scene_programme_source(text: String) -> DialogicTimeline:
 	timeline.process()
 	return timeline
 
-static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: String,
-		entry_label: String, callable_labels: Array, markers: Array) -> Dictionary:
-	var source_line := 1
-	var event_lines := {}
+static func _index_scene_programme_source(text: String) -> Dictionary:
+	var timeline := _parse_scene_programme_source(text)
+	var event_lines := PackedInt32Array()
+	event_lines.resize(timeline.events.size())
 	var source_lines := text.split("\n")
 	for line: int in timeline.text_lines_indexed:
-		if line < source_lines.size() and not source_lines[line].strip_edges().is_empty():
-			var native_index: int = timeline.text_lines_indexed[line]
-			if not event_lines.has(native_index): event_lines[native_index] = line + 1
+		var index: int = timeline.text_lines_indexed[line]
+		if index < event_lines.size() and event_lines[index] == 0 and line < source_lines.size() \
+				and not source_lines[line].strip_edges().is_empty():
+			event_lines[index] = line + 1
+	var unique_label_indices := {}
+	var last_line := 1
+	for index in timeline.events.size():
+		if event_lines[index] != 0: last_line = event_lines[index]
+		else: event_lines[index] = last_line
+		var event: DialogicEvent = timeline.events[index]
+		if event is DialogicLabelEvent:
+			unique_label_indices[event.name] = -1 if unique_label_indices.has(event.name) else index
+	return {"timeline": timeline, "event_lines": event_lines, "unique_label_indices": unique_label_indices,
+		"content_sha256": text.sha256_text()}
+
+static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: String,
+		callable_labels: Array, markers: Array) -> Dictionary:
+	var timeline: DialogicTimeline = parsed.timeline
+	var event_lines: PackedInt32Array = parsed.event_lines
+	var source_line := 1
 	var selected := false
 	var found := 0
 	var events: Array = []
@@ -558,8 +575,9 @@ static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: 
 		if not marker is Dictionary or not marker.get("label") is String or marker_labels.has(marker.label):
 			return {"ok": false, "code": &"scene_marker_invalid", "line": source_line}
 		marker_labels[marker.label] = marker
-	for index: int in timeline.events.size():
-		source_line = int(event_lines.get(index, source_line))
+	var unique_start: int = parsed.unique_label_indices.get(entry_label, -1)
+	for index: int in range(maxi(0, unique_start), timeline.events.size()):
+		source_line = event_lines[index]
 		var event: DialogicEvent = timeline.events[index]
 		if event is DialogicLabelEvent:
 			if not audio_pending.is_empty() or not presentation_pending.is_empty():
@@ -570,6 +588,9 @@ static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: 
 				found += 1
 				selected = true
 			elif event.name in callable_labels:
+				if unique_start >= 0:
+					source_line = event_lines[-1]
+					break
 				selected = false
 			if not selected: continue
 			if label_nodes.has(event.name):
@@ -700,7 +721,7 @@ static func _compile_scene_programme_timeline(timeline: DialogicTimeline, text: 
 	var encoded := SCENE_JSON.stringify(events)
 	if not encoded.ok: return encoded
 	return {"ok": true, "value": {"events": events, "nodes": nodes, "label_nodes": label_nodes, "text_by_line": text_by_line,
-		"native_indices": native_indices, "thoughts": thoughts, "content_sha256": text.sha256_text(),
+		"native_indices": native_indices, "thoughts": thoughts, "content_sha256": parsed.content_sha256,
 		"program_sha256": str(encoded.value).sha256_text()}}
 
 static func _parse_scene_presentation_command(comment: String) -> Dictionary:

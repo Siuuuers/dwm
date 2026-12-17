@@ -4,6 +4,7 @@ signal load_finished
 const EDGE := preload("res://scripts/ui/desktop/QuickStatusEdge.gd")
 const BACKUP_THEME := preload("res://scripts/ui/backup/BackupTheme.gd")
 const ACTIONS := {&"game_quick_save": "save", &"game_quick_load": "load"}
+const PENDING_POLL_SECONDS := 0.25
 
 class WindowContacts extends Node:
 	var _owner: Object
@@ -57,7 +58,7 @@ func configure(surface: Control, port: Object, input_owner: Object,
 	_source_reader = source_reader
 	_input_owner.input_bindings_changed.connect(retain_contacts)
 	_input_owner.source_input_custody_changed.connect(retain_contacts)
-	_surface.visibility_changed.connect(retain_contacts)
+	_surface.visibility_changed.connect(_on_surface_visibility_changed)
 	var settings: Node = _surface._hosts.get(&"settings")
 	if is_instance_valid(settings): _retain_on_window_custody(settings)
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -83,6 +84,10 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_cancel_pending()
 	if is_instance_valid(edge): edge.queue_free()
+
+func _on_surface_visibility_changed() -> void:
+	retain_contacts()
+	if _surface.is_visible_in_tree(): set_process(true)
 
 func retain_contacts() -> void:
 	if is_instance_valid(_input_owner): _contact_cutoff = _input_owner.get_contact_generation()
@@ -114,6 +119,8 @@ func _current_source() -> Dictionary:
 
 func observe_input(event: InputEvent) -> void:
 	_input_owner.observe_physical_contact(event)
+	if (event is InputEventMouseMotion or event is InputEventScreenDrag) and _input_owner.get_held_contact_count() == 0:
+		return
 	if not _admitted("save"): retain_contacts()
 
 func handle_input(event: InputEvent) -> bool:
@@ -264,7 +271,7 @@ func _process(delta: float) -> void:
 	_pending_poll += delta
 	if not _pending_token.is_empty():
 		var stale := not _base_admitted() or source != _source
-		if _pending_poll >= 0.25:
+		if _pending_poll >= PENDING_POLL_SECONDS:
 			_pending_poll = 0.0
 			stale = stale or not _port.is_quick_condition_current(_condition)
 		if stale:
@@ -276,3 +283,6 @@ func _process(delta: float) -> void:
 		edge.set_presentation(presentation.locale, presentation.percent, presentation.font)
 		edge.theme = _surface.theme
 	edge.set_eligible(admitted)
+	if source.is_empty() and not _surface.is_visible_in_tree() and _pending_poll >= PENDING_POLL_SECONDS \
+			and _pending_token.is_empty() and not _focus_restore_pending:
+		set_process(false)

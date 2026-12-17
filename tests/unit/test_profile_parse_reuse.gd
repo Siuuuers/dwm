@@ -159,3 +159,39 @@ func test_loaded_caption_witnesses_survive_preference_writes_until_history_chang
 	assert_true(reopened.reset_visited_history().ok)
 	assert_null(reopened._loaded_caption_witnesses)
 	assert_true(reopened.get_profile_snapshot().witnessed_caption_variants.is_empty())
+
+
+func test_settings_edits_reuse_only_identical_compact_history() -> void:
+	var manager: Node = autofree(MANAGER.new())
+	var profile := SCHEMA.make_defaults()
+	for line: String in ["line.Day1.one", "line.Day1.two"]:
+		var id := "beat." + line
+		var beat := {"line_id": line, "owning_entry_id": "Day1", "beat_id": id,
+			"presentation_signature": {"content_revision": "1", "variant_id": id}}
+		profile.visited_line_ids.append(line)
+		profile.witnessed_caption_variants[WRITER.sha256(beat)] = beat
+	var disk: Dictionary = preload("res://scripts/profile/ProfileFile.gd").encode(profile).value
+	var first: Dictionary = manager._profile_text_validator(_text(disk))
+	assert_true(first.ok)
+	assert_true(manager._profile_parsed_document.disk.visited_line_ids[0].is_read_only())
+	assert_true(manager._profile_parsed_document.disk.witnessed_caption_variants.is_read_only())
+	disk.preferences.audio.music_volume = 0.25
+	var next: Dictionary = manager._profile_text_validator(_text(disk))
+	assert_true(next.ok)
+	assert_same(next.value.visited_line_ids, first.value.visited_line_ids)
+	assert_same(next.value.witnessed_caption_variants, first.value.witnessed_caption_variants)
+	assert_eq(next.value.preferences.audio.music_volume, 0.25)
+	var invalid := disk.duplicate(true)
+	invalid.preferences.audio.music_volume = -1.0
+	assert_false(manager._profile_text_validator(_text(invalid)).ok)
+	invalid = disk.duplicate(true)
+	invalid.witnessed_caption_variants.sha256 = "0".repeat(64)
+	assert_false(manager._profile_text_validator(_text(invalid)).ok)
+	invalid = disk.duplicate(true)
+	invalid.schema_version = 12
+	assert_false(manager._profile_text_validator(_text(invalid)).ok)
+	disk.visited_line_ids[0][1] = "two|one"
+	var reordered: Dictionary = manager._profile_text_validator(_text(disk))
+	assert_true(reordered.ok)
+	assert_eq(reordered.value.visited_line_ids, ["line.Day1.two", "line.Day1.one"])
+	assert_eq(first.value.visited_line_ids, ["line.Day1.one", "line.Day1.two"])

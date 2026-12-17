@@ -436,3 +436,46 @@ func test_japanese_mode_captions_use_their_fitted_width_after_slot_selection() -
 	assert_true(app.drawer_buttons.quick.selected)
 	assert_false(app.drawer_buttons["slot:1"].selected)
 	await get_tree().process_frame
+
+class LoginPort extends RevisionPort:
+	var loadable := ["quick", "slot:1"]
+	func get_projection() -> Dictionary:
+		var result := super.get_projection()
+		if result.ok:
+			for record in result.value.records:
+				record.actions.load = record.locator in loadable
+		return result
+
+func test_title_login_publishes_only_the_fresh_selection_on_every_open() -> void:
+	var port := LoginPort.new()
+	var app: BackupApp = load("res://scenes/apps/BackupApp.tscn").instantiate()
+	app.configure_title_login()
+	var host := Control.new()
+	host.size = Vector2(1280, 720)
+	add_child_autofree(host)
+	host.add_child(app)
+	assert_true(app.configure_backup(port, null, null, &"after_hours", 1, false).ok)
+	var published := []
+	app.navigation_state_changed.connect(func(): published.append(app.selected_locator))
+	app.show_window()
+	assert_eq(published, ["quick"])
+	assert_true(app.drawer_buttons[app.selected_locator].has_focus())
+	app._select_drawer("slot:1")
+	assert_true(app.refresh_view().ok)
+	assert_eq(app.selected_locator, "slot:1")
+	app.hide_window()
+	port.loadable.clear()
+	published.clear()
+	app.show_window()
+	assert_eq(port.projections, 3)
+	assert_eq(published, ["autosave"])
+	assert_true(app.drawer_buttons[app.selected_locator].has_focus())
+	assert_true(app.action_buttons.load.disabled)
+	app.hide_window()
+	port.fail_read = true
+	published.clear()
+	app.show_window()
+	assert_eq(port.projections, 4)
+	assert_eq(published, ["autosave"])
+	assert_false(app._projection_valid)
+	assert_true(app.action_buttons.load.disabled)

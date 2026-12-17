@@ -312,32 +312,46 @@ func _projection_revision(port: Object) -> int:
 	return -1
 
 func refresh_view() -> Dictionary:
+	return _refresh_view(false)
+
+func _refresh_view(opening_login: bool) -> Dictionary:
 	if not is_inside_tree():
 		return {"ok": false, "code": &"backup_view_unmounted"}
 	if _port == null:
 		return {"ok": false, "code": &"backup_unconfigured"}
 	if is_instance_valid(confirmation):
 		confirmation._finish(false)
+	var result := _read_projection()
+	if opening_login:
+		selected_locator = "autosave"
+		for locator in LOCATORS:
+			if _records.get(locator, {}).get("actions", {}).get("load", false):
+				selected_locator = locator
+				break
+		info_scroll.scroll_vertical = 0
+	if result.get("ok", false):
+		_apply_typography()
+		_refresh_presentation()
+	else:
+		_projection_failure()
+	return result
+
+func _read_projection() -> Dictionary:
 	var revision := _projection_revision(_port)
 	var result: Variant = _port.get_projection()
 	if not result is Dictionary:
-		_projection_failure()
 		return {"ok": false, "code": &"invalid_backup_projection"}
 	if not result.get("ok", false):
 		last_result = {"ok": false, "code": result.get("code", &"invalid_backup_projection")}
-		_projection_failure()
 		return result
 	var next := _projection_records(result, _scene_presentation)
 	if next.is_empty():
-		_projection_failure()
 		last_result = {"ok": false, "code": &"invalid_backup_projection"}
 		return last_result
 	_adopt_projection(next, revision)
 	last_result = {"ok": true}
 	if _recovering:
 		_retry_enabled = bool(_records[selected_locator].actions.get(_source_action, false))
-	_apply_typography()
-	_refresh_presentation()
 	return result
 
 func _projection_records(result: Variant, require_family: bool) -> Dictionary:
@@ -821,15 +835,8 @@ func show_window() -> void:
 	show()
 	_status_key = ""
 	_recovering = false
-	refresh_view()
+	_refresh_view(_title_login)
 	if _title_login:
-		selected_locator = "autosave"
-		for locator in LOCATORS:
-			if _records.get(locator, {}).get("actions", {}).get("load", false):
-				selected_locator = locator
-				break
-		info_scroll.scroll_vertical = 0
-		_refresh_presentation()
 		drawer_buttons[selected_locator].grab_focus()
 		return
 	if focus.begins_with("mode:"):

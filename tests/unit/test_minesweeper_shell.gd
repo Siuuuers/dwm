@@ -114,3 +114,24 @@ func test_layout_may_reduce_only_extras_without_rewriting_requested_spec() -> vo
 	above["mine_count"] = 4
 	assert_false(SCHEMA.validate_layout(above, spec).ok)
 	assert_eq(spec, frozen)
+
+func test_shell_requires_sorted_unique_indices_matching_replayed_flags() -> void:
+	var shell := _empty()
+	for index in [8, 0, 3]:
+		shell = REDUCER.set_shell_flag(shell, 3, 3, index, true, str(index)).value.shell
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(shell))
+	var normalized := SCHEMA.validate_shell(parsed, 3, 3)
+	assert_true(normalized.ok)
+	assert_eq(var_to_bytes(normalized.value.shell), var_to_bytes(shell))
+	assert_eq(SCHEMA.validate_shell(parsed, 3, 3, true), {"ok":true})
+	for check_only in [false, true]:
+		for flags in [[8, 0, 3], [0, 3, 7], [0, 3], [0, 3, 8, 9]]:
+			parsed.flagged_indices = flags
+			var result := SCHEMA.validate_shell(parsed, 3, 3, check_only)
+			assert_false(result.ok)
+			assert_eq(result.message, "shell flags disagree with history")
+		for flags in [[8, 0, 8.0], [0, 3.5, 8], [0, 3, 8, 0]]:
+			parsed.flagged_indices = flags
+			var result := SCHEMA.validate_shell(parsed, 3, 3, check_only)
+			assert_false(result.ok)
+			assert_eq(result.message, "invalid shell flags")

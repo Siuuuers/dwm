@@ -51,6 +51,19 @@ func test_strict_parser_rejects_bad_numbers_and_integer_overflow() -> void:
 	assert_eq(_strict.call(&"parse_object", "{\"x\":-9223372036854775809}").get("code"), &"integer_overflow")
 	assert_true(_strict.call(&"parse_object", "{\"x\":-9223372036854775808}").get("ok", false))
 
+func test_integer_accumulation_preserves_signed_limits_and_float_suffixes() -> void:
+	var text := '{"n":[0,-0,9,-7,999999999999999999,-999999999999999999,1000000000000000000,9223372036854775807]}'
+	var parsed: Dictionary = _strict.call(&"parse_object", text, true)
+	assert_true(parsed.ok)
+	assert_eq(parsed.value.n, [0, 0, 9, -7, 999999999999999999, -999999999999999999, 1000000000000000000, 9223372036854775807])
+	for value: Variant in parsed.value.n:
+		assert_eq(typeof(value), TYPE_INT)
+	for token: String in ["-0.125", "1e2", "99999999999999999999e-18", "9223372036854775808.5"]:
+		var result: Dictionary = _strict.call(&"parse_object", '{"n":' + token + '}')
+		assert_true(result.ok, token)
+		assert_eq(typeof(result.value.n), TYPE_FLOAT)
+		assert_eq(result.value.n, token.to_float())
+
 func test_number_errors_stop_at_the_first_missing_or_invalid_digit() -> void:
 	for token in ["-", "-0.", "17.", "1E", "1e+", "-0.25E-"]:
 		var prefix: String = '{"雪😽":' + token
@@ -93,6 +106,16 @@ func test_mixed_json_whitespace_preserves_error_locations() -> void:
 		assert_eq(result.get("code"), sample.code)
 		assert_eq(result.get("line"), sample.line)
 		assert_eq(result.get("column"), sample.column)
+
+func test_only_json_whitespace_can_separate_values_from_delimiters() -> void:
+	for codepoint in range(1, 33):
+		var separator := String.chr(codepoint)
+		var result: Dictionary = _strict.parse_object('{"a":' + separator + '[true, false, null, -3, 2.5]}')
+		if codepoint in [9, 10, 13, 32]:
+			assert_eq(result.get("value"), {"a": [true, false, null, -3, 2.5]})
+		else:
+			assert_eq(result.get("code"), &"unexpected_token")
+			assert_eq(result.get("column"), 6)
 
 func test_canonical_writer_is_stable_across_dictionary_insertion_order() -> void:
 	var first := {"z": 1, "a": 2, "nested": {"b": true, "a": false}}

@@ -42,6 +42,16 @@ func _fixture(seed: Dictionary = {}) -> Dictionary:
 	var storage := CountingStorage.new(ops)
 	return {"ops": ops, "storage": storage, "manager": _manager(storage)}
 
+func test_revision_one_witness_matches_canonical_json_for_each_identifier() -> void:
+	for field: String in ["beat_id", "line_id", "owning_entry_id"]:
+		for suffix: String in ["-A_12", " %s/100%", 'a"b', "a\\b", "a\nb", "句", "😀"]:
+			var beat := _beat()
+			beat[field] += suffix
+			beat.presentation_signature = {"variant_id": beat.beat_id, "content_revision": "1"}
+			assert_eq(_key(beat), WRITER.sha256(beat), field + suffix)
+			beat.presentation_signature.variant_id = "different"
+			assert_eq(_key(beat), WRITER.sha256(beat), "Retain alternate variant identity")
+
 func test_exact_descriptor_and_canonical_order_define_membership_without_occurrence_ids() -> void:
 	var f := _fixture()
 	var beat := _beat()
@@ -186,6 +196,35 @@ func test_generic_commits_and_restore_cannot_erase_exact_history() -> void:
 	assert_true(f.manager.apply_restore_silent({"profile": before}).ok)
 	assert_true(f.manager.rollback_restore_silent({"profile": before}).ok, "compensation retains its exact captured Profile")
 	assert_eq(f.manager.get_profile_snapshot(), before)
+
+func test_visit_lookup_follows_restores_staged_variants_and_resets() -> void:
+	var f := _fixture()
+	var manager: Node = f.manager
+	var original: Dictionary = manager.get_profile_snapshot().duplicate(true)
+	original.visited_line_ids = ["old", "alpha"]
+	assert_true(manager.apply_restore_silent({"profile": original}).ok)
+	assert_true(manager.is_line_visited("old"))
+	var replacement := original.duplicate(true)
+	replacement.visited_line_ids = ["new", "zulu"]
+	assert_true(manager.apply_restore_silent({"profile": replacement}).ok)
+	assert_false(manager.is_line_visited("old"))
+	assert_true(manager.is_line_visited("new"))
+	assert_true(manager.rollback_restore_silent({}).ok)
+	assert_true(manager.is_line_visited("old"))
+	assert_false(manager.is_line_visited("new"))
+	var before: Dictionary = manager.get_profile_snapshot()
+	var beats: Array[Dictionary] = [_beat(), _beat("b")]
+	watch_signals(manager)
+	assert_true(manager.stage_caption_history(beats, "").ok)
+	assert_true(manager.is_line_visited(beats[0].line_id))
+	assert_eq(manager.get_profile_snapshot().visited_line_ids, ["old", "alpha", beats[0].line_id])
+	assert_true(manager.is_line_visited("alpha"))
+	assert_true(manager.is_line_visited("old"))
+	assert_eq(before.visited_line_ids, ["old", "alpha"])
+	assert_signal_emit_count(manager, "visited_history_changed", 1)
+	assert_true(manager.reset_visited_history().ok)
+	assert_false(manager.is_line_visited("old"))
+	assert_false(manager.is_line_visited(beats[0].line_id))
 
 func test_only_visited_or_entire_reset_clears_exact_history() -> void:
 	var f := _fixture()

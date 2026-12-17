@@ -12,6 +12,13 @@ func _initialize() -> void:
 	check.call_deferred()
 
 func check() -> void:
+	for path in ["res://addons/dialogic/Resources/character.gd", "res://addons/dialogic/Resources/timeline.gd",
+			"res://scripts/narrative/DialogicRuntimeAdapter.gd"]:
+		if ResourceLoader.has_cached(path):
+			push_error("Unexpected Dialogic dependency before title: " + path)
+			await root.get_node("StartupLoader").shutdown()
+			quit(1)
+			return
 	var rendered := DisplayServer.get_name() != "headless"
 	if rendered: RenderingServer.frame_post_draw.connect(_observe_prompt_draw)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
@@ -26,6 +33,12 @@ func check() -> void:
 	if rendered: RenderingServer.frame_post_draw.disconnect(_observe_prompt_draw)
 	if not saw_prompt or (rendered and not prompt_drawn) or current_scene == null or current_scene.get_node_or_null("%NewAccButton") == null:
 		push_error("Expected the startup prompt followed by the title")
+		quit(1)
+		return
+	var style = root.get_node("ProfileManager").get_preference("preferences.accessibility.font_style", "pixel")
+	if style == "pixel" and ResourceLoader.has_cached("res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2"):
+		push_error("Pixel title loaded the English readable font")
+		await root.get_node("StartupLoader").shutdown()
 		quit(1)
 		return
 	# Exercise a full cycle without holding the actual title handoff open.

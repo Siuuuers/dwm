@@ -183,3 +183,34 @@ func test_retained_difficulty_button_keeps_its_focus_and_commitment_signal() -> 
 	watch_signals(register)
 	expert.pressed.emit()
 	assert_signal_emitted_with_parameters(register,"difficulty_requested",[&"expert"])
+
+func test_measuring_a_flag_change_matches_a_fresh_register_without_publishing_it() -> void:
+	var register := _register()
+	var previous: Dictionary = register.public_view
+	var metric: Control = register.metrics.mine_estimate
+	for locale: String in ["en", "zh-CN", "zh-HK", "ja", "ko"]:
+		for percent: int in [100, 125, 150]:
+			var large := percent == 150
+			assert_true(register.configure("desktop_app", locale, percent, large))
+			var focused: Button = register.difficulties.expert
+			focused.grab_focus()
+			var size_before := register.size
+			var name_before := metric.accessibility_name
+			var changed := _view()
+			changed.mine_estimate = 99
+			changed.difficulty = "expert"
+			var height: int = register.measure_height(changed)
+			assert_gt(height, 0)
+			assert_same(register.public_view, previous)
+			assert_same(register.metrics.mine_estimate, metric)
+			assert_eq(metric.value_copy, "-2")
+			assert_eq(metric.accessibility_name, name_before)
+			assert_eq(register.size, size_before)
+			assert_same(register.difficulties.expert, focused)
+			assert_true(focused.has_focus())
+			assert_false(focused.selected)
+			var fresh: Control = REGISTER.new()
+			assert_true(fresh.configure("desktop_app", locale, percent, large))
+			assert_true(fresh.present(changed))
+			assert_eq(height, int(fresh.size.y))
+			fresh.free()

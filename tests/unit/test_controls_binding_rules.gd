@@ -130,6 +130,20 @@ func test_same_controller_position_conflicts_without_touching_keyboard() -> void
 	for action in before:
 		assert_eq(result.value.after[action].keyboard, before[action].keyboard)
 
+func test_binding_errors_preserve_slot_and_action_priority() -> void:
+	var bindings := RULES.defaults()
+	bindings.game_quick_load = bindings.game_quick_save.duplicate(true)
+	bindings.game_toggle_board_mode.keyboard = bindings.game_quick_save.keyboard.duplicate()
+	bindings.game_new_board.controller.device = 0
+	assert_eq(RULES.validate(bindings).code, &"invalid_controller_binding")
+	bindings.game_new_board.controller.device = -1
+	var conflict := RULES.validate(bindings)
+	assert_eq(conflict, {"ok": false, "code": &"binding_conflict", "action": "game_quick_save",
+		"other_action": "game_quick_load", "slot": "keyboard"})
+	bindings.game_quick_load.keyboard = _key(KEY_F9)
+	conflict.slot = "controller"
+	assert_eq(RULES.validate(bindings), conflict)
+
 func test_invalid_prior_map_cannot_be_partially_repaired_by_a_proposal() -> void:
 	var before := RULES.defaults()
 	before.game_quick_load.controller = before.game_quick_save.controller.duplicate(true)

@@ -16,40 +16,41 @@ var name_label: Label
 var price_label: Label
 var availability_label: Label
 var _art: Texture2D
-var _art_rect := Rect2(44, 8, 56, 56)
+var _art_rect := Rect2(8, 8, 56, 56)
 var _available := false
 var _copy: Array[String] = []
 var _pointer: Control
 var _held := false
 var _hover := false
-var _roles := SHOP_THEME.resolve(&"after_hours")
+var _roles: Dictionary = {}
+var _catalog_layout_pending := false
 
-func _apply_palette_context(palette: StringName, day: Variant = 1, high_contrast: bool = false, colour_preset: String = "standard", scene: bool = false) -> bool:
-	if _scene_presentation and not scene: return false
-	var candidate: Dictionary = SHOP_THEME._resolve_context(palette, day, high_contrast, colour_preset, scene)
-	if candidate.is_empty(): return false
+func _apply_roles(roles: Dictionary, scene: bool) -> void:
+	if _scene_presentation and not scene: return
+	var ink_changed: bool = _roles.get("primary_ink") != roles.primary_ink
 	_scene_presentation = scene
-	_roles = candidate
-	if is_instance_valid(name_label):
+	_roles = roles
+	if ink_changed and is_instance_valid(name_label):
 		for label: Label in [name_label, price_label, availability_label]:
 			label.add_theme_color_override("font_color", _roles.primary_ink)
 	queue_redraw()
-	return true
 
-func configure(record: Dictionary, price_copy: String, availability_copy: String) -> void:
+func configure(record: Dictionary, price_copy: String, availability_copy: String, catalog_layout_pending: bool = false) -> void:
 	cancel_contact()
 	item_id = record.id
 	_art = record.card_art
 	_available = record.available
 	_copy.assign([record.name, price_copy, availability_copy])
 	accessibility_name = ", ".join(_copy)
-	if is_node_ready():
+	_catalog_layout_pending = catalog_layout_pending
+	if is_node_ready() and not _catalog_layout_pending:
 		show()
 		focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
 		refresh_layout()
 		refresh_layout.call_deferred()
 
 func _ready() -> void:
+	if _roles.is_empty(): _roles = SHOP_THEME.resolve(&"after_hours")
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	clip_text = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -80,42 +81,40 @@ func _ready() -> void:
 	for event: Signal in [focus_entered, focus_exited, button_down, button_up]:
 		event.connect(queue_redraw)
 	visibility_changed.connect(cancel_contact)
-	theme_changed.connect(func(): refresh_layout.call_deferred())
-	refresh_layout()
+	theme_changed.connect(_refresh_unless_pending, CONNECT_DEFERRED)
+	_refresh_unless_pending()
 	if _copy.is_empty():
 		focus_mode = Control.FOCUS_NONE
 		hide()
 
+func _refresh_unless_pending() -> void:
+	if not _catalog_layout_pending: refresh_layout()
+
 func refresh_layout() -> void:
+	_catalog_layout_pending = false
 	if not is_instance_valid(name_label): return
 	var host_font_size := get_theme_font_size("font_size")
 	var card_font_size := 24 if host_font_size >= 30 else (20 if host_font_size >= 25 else 16)
-	var line_height := ceilf(get_theme_font("font").get_height(card_font_size))
-	var heights: Array[float] = []
-	for index in 3:
-		var label: Label = [name_label, price_label, availability_label][index]
-		label.add_theme_font_size_override("font_size", card_font_size)
-		label.text = _copy[index] if _copy.size() == 3 else ""
-		label.size = Vector2(size.x - (80 if index == 0 else (24 if index == 2 else 16)), 0)
-		var measured := get_theme_font("font").get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
-			label.size.x, card_font_size, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
-		heights.append(maxf(line_height * (2 if index == 0 else 1), ceilf(measured.y)))
-	var name_height := heights[0]
-	var copy_top := 12.0 + maxf(56, name_height)
-	var card_height := maxf(176, ceilf((copy_top + heights[1] + 2 + heights[2] + 8) / 2.0) * 2.0)
-	_art_rect = Rect2(8, 8, 56, 56)
-	var bands: Array[Rect2] = [
-		Rect2(72, 8, size.x - 80, name_height),
-		Rect2(8, copy_top, size.x - 16, heights[1]),
-		Rect2(8, copy_top + heights[1] + 2, size.x - 24, heights[2]),
-	]
+	var font := get_theme_font("font")
+	var line_height := ceilf(font.get_height(card_font_size))
+	var bottom := 8.0
 	var labels := [name_label, price_label, availability_label]
 	for index in labels.size():
 		var label: Label = labels[index]
-		label.add_theme_font_size_override("font_size", card_font_size)
+		var left := 72.0 if index == 0 else 8.0
+		var width := size.x - left - (16.0 if index == 2 else 8.0)
+		if not label.has_theme_font_size_override("font_size") or label.get_theme_font_size("font_size") != card_font_size:
+			label.add_theme_font_size_override("font_size", card_font_size)
 		label.text = _copy[index] if _copy.size() == 3 else ""
-		label.position = bands[index].position
-		label.size = bands[index].size
+		var measured := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+			width, card_font_size, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+		var height := maxf(line_height * (2 if index == 0 else 1), ceilf(measured.y))
+		if index == 1: bottom = maxf(bottom, _art_rect.end.y) + 4
+		if index == 2: bottom += 2
+		label.position = Vector2(left, bottom)
+		label.size = Vector2(width, height)
+		bottom += height
+	var card_height := maxf(176, ceilf((bottom + 8) / 2.0) * 2.0)
 	custom_minimum_size = Vector2(144, card_height)
 	queue_redraw()
 

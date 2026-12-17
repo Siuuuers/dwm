@@ -25,6 +25,10 @@ general/text_to_speech=true
 
 StartupLoader="*res://autoload/StartupLoader.gd"
 
+[compression]
+
+formats/zstd/compression_level.editor=9
+
 [dialogic]
 
 directories/dch_directory={}

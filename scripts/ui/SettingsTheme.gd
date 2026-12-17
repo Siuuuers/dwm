@@ -1,7 +1,6 @@
 class_name SettingsTheme
 extends RefCounted
 
-const ENGLISH := preload("res://assets/ui/contacts/fonts/source-sans-3-regular.ttf.woff2")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
 const ROLES := PALETTES.TUPLES["after_hours/standard/standard"]
@@ -31,17 +30,21 @@ static func _build_context(locale: String, percent: int, palette_id: StringName 
 	for role: String in roles:
 		result.set_color(role, "Settings", roles[role])
 	result.set_color("font_color", "Label", roles.paper_ink)
+	var button_face := box(roles.paper, roles.paper_ink, 2)
+	var empty := StyleBoxEmpty.new()
 	for type: String in ["Button", "CheckBox", "OptionButton"]:
 		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			result.set_stylebox(state, type, box(roles.paper, roles.paper_ink, 2))
+			result.set_stylebox(state, type, button_face)
 		for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
 			result.set_color(state, type, roles.paper_ink)
-		result.set_stylebox("focus", type, StyleBoxEmpty.new())
+		result.set_stylebox("focus", type, empty)
 		result.set_color("icon_normal_color", type, roles.paper_ink)
 		result.set_color("icon_disabled_color", type, roles.paper_ink)
 	result.set_constant("h_separation", "CheckBox", 12)
-	for state: String in ["checked", "checked_disabled", "unchecked", "unchecked_disabled"]:
-		result.set_icon(state, "CheckBox", check_icon(state.begins_with("checked"), roles))
+	for state: String in ["checked", "unchecked"]:
+		var icon := check_icon(state == "checked", roles)
+		result.set_icon(state, "CheckBox", icon)
+		result.set_icon(state + "_disabled", "CheckBox", icon)
 	result.set_icon("arrow", "OptionButton", arrow_icon(roles))
 	result.set_constant("arrow_margin", "OptionButton", 12)
 	result.set_constant("modulate_arrow", "OptionButton", 0)
@@ -51,12 +54,13 @@ static func _build_context(locale: String, percent: int, palette_id: StringName 
 		result.set_color(state, "PopupMenu", roles.paper_ink)
 	result.set_constant("v_separation", "PopupMenu", 16)
 	for state: String in ["slider", "grabber_area", "grabber_area_highlight"]:
-		result.set_stylebox(state, "HSlider", StyleBoxEmpty.new())
+		result.set_stylebox(state, "HSlider", empty)
 	var transparent := Image.create(24, 32, false, Image.FORMAT_RGBA8)
 	transparent.fill(Color.TRANSPARENT)
+	var grabber := ImageTexture.create_from_image(transparent)
 	for state: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
-		result.set_icon(state, "HSlider", ImageTexture.create_from_image(transparent))
-	result.set_stylebox("focus", "HSlider", StyleBoxEmpty.new())
+		result.set_icon(state, "HSlider", grabber)
+	result.set_stylebox("focus", "HSlider", empty)
 	return result
 
 
@@ -137,32 +141,42 @@ static func apply_scroll(scroll: ScrollContainer, paper: bool) -> void:
 	var track := box(fill, edge, 2)
 	track.content_margin_left = 6
 	track.content_margin_right = 6
+	bar.begin_bulk_theme_override()
 	bar.add_theme_stylebox_override("scroll", track)
+	var thumb := box(color_for(scroll, &"paper_focus" if paper else &"ink"))
+	thumb.content_margin_left = 6
+	thumb.content_margin_right = 6
 	for state: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
-		var thumb := box(color_for(scroll, &"paper_focus" if paper else &"ink"))
-		thumb.content_margin_left = 6
-		thumb.content_margin_right = 6
 		bar.add_theme_stylebox_override(state, thumb)
+	var blank := ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8))
 	for icon: String in ["increment", "increment_highlight", "increment_pressed", "decrement", "decrement_highlight", "decrement_pressed"]:
-		bar.add_theme_icon_override(icon, ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8)))
+		bar.add_theme_icon_override(icon, blank)
+	bar.end_bulk_theme_override()
 
 
 static func apply_category(button: Button, selected: bool) -> void:
-	var face_color := color_for(button, &"face")
-	var filed_color := color_for(button, &"filed")
+	var face := box(color_for(button, &"face"))
+	var filed := box(color_for(button, &"filed"))
 	var ink_color := color_for(button, &"ink")
 	var paper_ink_color := color_for(button, &"paper_ink")
+	button.begin_bulk_theme_override()
 	for state: String in ["normal", "hover", "disabled"]:
-		button.add_theme_stylebox_override(state, box(face_color))
+		button.add_theme_stylebox_override(state, face)
 	for state: String in ["pressed", "hover_pressed"]:
-		button.add_theme_stylebox_override(state, box(filed_color))
+		button.add_theme_stylebox_override(state, filed)
 	for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_disabled_color"]:
 		button.add_theme_color_override(state, ink_color)
 	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
 		button.add_theme_color_override(state, paper_ink_color)
+	button.end_bulk_theme_override()
+	apply_category_selection(button, selected)
+
+
+static func apply_category_selection(button: Button, selected: bool) -> void:
+	var ink := color_for(button, &"paper_ink" if selected else &"ink")
 	for child: Node in button.get_children():
 		if child is Label:
-			child.add_theme_color_override("font_color", paper_ink_color if selected else ink_color)
+			child.add_theme_color_override("font_color", ink)
 	button.queue_redraw()
 
 

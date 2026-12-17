@@ -63,6 +63,8 @@ func test_week_tint_and_accessibility_reach_plate_cards_without_filtering_specim
 	assert_false(f.shop.cards.has("supportz"))
 	for card: Button in f.shop.cards.values():
 		assert_eq(card.get("_roles"), expected)
+		assert_true(is_same(card.get("_roles"), f.shop.get("_roles")))
+		assert_true(card.get("_roles").is_read_only())
 	assert_same(f.shop.cards.crystal_stutters.get("_art"), f.rows[0].card_art,
 		"The specimen texture remains the source texture.")
 	assert_same(f.shop._art.texture, f.rows[0].inspector_art)
@@ -520,6 +522,22 @@ func test_catalog_owner_updates_preserve_selection_page_focus_and_reset_only_cha
 	assert_false(f.shop.configure_catalog(replacement).ok)
 	assert_same(f.shop._provider,provider)
 
+func test_rapid_catalog_changes_keep_cards_hidden_until_the_latest_layout() -> void:
+	var f := _fixture()
+	await _settle()
+	var card: Button = f.shop.cards.crystal_stutters
+	var transitions: Array[bool] = []
+	card.visibility_changed.connect(func(): transitions.append(card.visible))
+	for scale: int in [125, 100, 150]:
+		assert_true(f.shop.configure_shop(f.rows, "en", scale).ok)
+		assert_false(card.visible)
+	assert_eq(transitions, [false])
+	await _settle()
+	assert_eq(transitions, [false, true])
+	assert_eq(card.name_label.get_theme_font_size("font_size"), 24)
+	assert_eq(card.name_label.text, f.rows[0].name)
+	assert_false(f.shop._catalog_layout_pending)
+
 func test_localized_shared_reflow_preserves_quantity_semantic_focus_and_information_offset() -> void:
 	var f := _fixture()
 	await _settle()
@@ -532,6 +550,7 @@ func test_localized_shared_reflow_preserves_quantity_semantic_focus_and_informat
 	assert_false(f.shop.quantity_buttons.maximum.visible)
 	f.shop.info_scroll.grab_focus()
 	f.shop.info_scroll.scroll_vertical = 30
+	var original: Dictionary = f.shop.cards.duplicate()
 	preferences.locale = "zh_HK"
 	preferences.large = true
 	preferences.publish_size(150)
@@ -543,6 +562,11 @@ func test_localized_shared_reflow_preserves_quantity_semantic_focus_and_informat
 	assert_true(f.shop.info_scroll.has_focus())
 	assert_eq(f.shop.info_scroll.scroll_vertical,30)
 	assert_eq(f.shop._name_label.text,COPY.item_name("zh_HK","crystal_stutters"))
+	for item_id: String in original:
+		var retained: Button = f.shop.cards[item_id]
+		assert_same(retained, original[item_id])
+		assert_eq(retained.name_label.text, COPY.item_name("zh_HK", item_id))
+		assert_eq(retained.pressed.get_connections().size(), 1)
 	var card: Button = f.shop.cards.crystal_stutters
 	preferences.publish_size(110)
 	await _settle()
@@ -836,12 +860,14 @@ func test_shop_font_follows_catalog_text_and_quantity_symbols() -> void:
 	var primary: FontVariation = f.shop.theme.default_font
 	assert_true(primary.fallbacks.is_empty())
 	assert_true(primary.has_char("−".unicode_at(0)))
-	f.rows[1].description = "Bookend 書架 日本語 한글"
+	f.rows[1].description = "Bookend ".repeat(64) + "書架 日本語 한글"
 	assert_true(f.shop.configure_shop(f.rows).ok)
 	var mixed: FontVariation = f.shop.theme.default_font
 	var full: FontVariation = SHOP_THEME.build("en", 100, &"after_hours").default_font
 	assert_eq(mixed.fallbacks, full.fallbacks)
-	f.rows[1].description = "Bookend"
+	f.rows[1].description = "Bookend ".repeat(64)
+	assert_true(f.shop.configure_shop(f.rows).ok)
+	assert_true(f.shop.theme.default_font.fallbacks.is_empty())
 	assert_true(f.shop.configure_shop(f.rows, "en", 125).ok)
 	var larger: FontVariation = f.shop.theme.default_font
 	assert_eq(larger.fallbacks, SHOP_THEME.build("en", 125, &"after_hours").default_font.fallbacks)

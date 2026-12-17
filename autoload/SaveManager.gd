@@ -65,7 +65,7 @@ const _PARSE_CACHE_MAX_ENTRIES := 2
 const _PARSE_CACHE_MAX_TEXT_BYTES := 8 * 1024 * 1024
 var _document_parse_cache: Array[Dictionary] = []
 var _document_parse_cache_text_bytes := 0
-var _occupied_slot_display: Dictionary = {}
+var _slot_display: Dictionary = {}
 var _native_capture_receipts := {}
 
 func configure_backup_capture_provider(provider: Callable, available: Callable = Callable()) -> Dictionary:
@@ -85,7 +85,7 @@ func initialize(storage: StorageAdapter = null) -> Dictionary:
 		return _fail(&"invalid_storage", "SaveManager requires an injected StorageAdapter")
 	if _storage != null and _storage != storage:
 		return _fail(&"journal_already_configured", "cannot replace storage")
-	_occupied_slot_display.clear()
+	_slot_display.clear()
 	_native_capture_receipts = {}
 	_document_parse_cache.clear()
 	_document_parse_cache_text_bytes = 0
@@ -572,13 +572,13 @@ func get_backup_save_capability() -> Dictionary:
 func get_backup_quick_capability(action: String) -> Dictionary:
 	if action not in ["save", "load"]:
 		return {"ok": false, "code": &"invalid_backup_action", "status_key": "unavailable", "condition": {}}
-	var condition := _quick_condition(action)
-	var enabled := false
+	var source := _quick_source(action)
 	var status := _quick_guard_status(action)
+	var inspected := _inspect_backup("quick") if status == "" else _quick_revision()
+	var condition := _bind_quick_condition(source, inspected)
+	var enabled := false
 	if status == "":
-		var has_stable: bool = _journal.has_current_bundle()
-		var inspected := _inspect_backup("quick")
-		if has_stable and inspected.get("ok", false):
+		if _journal.has_current_bundle() and inspected.get("ok", false):
 			var record: Dictionary = inspected["value"]
 			if action == "load":
 				enabled = record.get("loadable", false)
@@ -599,7 +599,7 @@ func prepare_quick_backup_action(action: String) -> Dictionary:
 		return capability
 	var value: Dictionary = capability["value"]
 	if not value["enabled"]:
-		return _quick_failure(action, value["status_key"])
+		return _quick_failure(action, value)
 	var condition: Dictionary = value["condition"]
 	var prepared := prepare_backup_action(action, "quick")
 	if not prepared.get("ok", false):
@@ -619,21 +619,28 @@ func is_quick_condition_current(condition: Dictionary) -> bool:
 	return condition == _quick_condition(condition["action"])
 
 func _quick_condition(action: String) -> Dictionary:
+	return _bind_quick_condition(_quick_source(action), _quick_revision())
+
+func _quick_revision() -> Dictionary:
+	if _storage == null:
+		return {"ok": false, "code": &"not_initialized"}
+	return _storage.inspect_revision(str(_backup_locator("quick")["relative_path"]), false)
+
+func _quick_source(action: String) -> Dictionary:
 	var stable_hash: String = _journal.current_bundle_hash()
 	var captured := _capture_backup_inputs() if _backup_capture_configured else {"ok": false, "code": &"not_configured"}
-	var target: Dictionary = {"ok": false, "code": &"not_initialized"}
-	if _storage != null:
-		target = _storage.inspect_revision(str(_backup_locator("quick")["relative_path"]))
-	var evidence := {
+	return {
 		"owner": str(get_instance_id()), "action": action,
 		"stable": stable_hash,
 		"capture": _backup_capture_hash(captured["value"]) if captured.get("ok", false) else str(captured.get("code", "unavailable")),
-		"target": target["value"]["revision"] if target.get("ok", false) else str(target.get("code", "unavailable")),
 		"lock": str(_lock_owner),
 		"gate_owner": str(_mutation_gate.get_active_owner()) if _mutation_gate != null else "",
 		"fatal": _mutation_gate.is_fatal_latched() if _mutation_gate != null else false,
 	}
-	return {"action": action, "signature": CANONICAL_JSON.sha256(evidence)}
+
+static func _bind_quick_condition(source: Dictionary, target: Dictionary) -> Dictionary:
+	source["target"] = target["value"]["revision"] if target.get("ok", false) else str(target.get("code", "unavailable"))
+	return {"action": source.action, "signature": CANONICAL_JSON.sha256(source)}
 
 func _quick_guard_status(action: String) -> String:
 	if _storage == null or (_mutation_gate != null and _mutation_gate.is_fatal_latched()):
@@ -642,11 +649,11 @@ func _quick_guard_status(action: String) -> String:
 		return "please_wait" if action == "load" else "unavailable"
 	return "" if _backup_guard().get("ok", false) else "unavailable"
 
-func _quick_failure(action: String, status: String = "") -> Dictionary:
-	if status == "":
-		status = _quick_guard_status(action)
+func _quick_failure(action: String, refusal: Dictionary = {}) -> Dictionary:
+	var status: String = _quick_guard_status(action) if refusal.is_empty() else refusal.status_key
 	return {"ok": false, "code": &"backup_action_unavailable",
-		"status_key": "unavailable" if status == "" else status, "condition": _quick_condition(action)}
+		"status_key": "unavailable" if status == "" else status,
+		"condition": _quick_condition(action) if refusal.is_empty() else refusal.condition}
 
 static func _quick_save_record_allowed(record: Dictionary) -> bool:
 	return record.get("state") in ["empty", "occupied", "unavailable"]
@@ -684,7 +691,10 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 		return _fail(&"INVALID_SAVE_REFERENCE", "")
 	if _storage == null:
 		return _fail(&"not_initialized", "")
-	var inspected: Dictionary = _storage.inspect_revision(str(locator["relative_path"]))
+	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
+	var display: Dictionary = _slot_display.get(locator.relative_path, {}) if cache_enabled else {}
+	var known_revision: String = display.get("revision", "")
+	var inspected: Dictionary = _storage.inspect_revision(str(locator.relative_path), true, known_revision)
 	_save_load_profile_phase(profile, "revision_read_us")
 	if not inspected.get("ok", false):
 		return inspected
@@ -695,19 +705,14 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 		"reason": "", "loadable": false, "operation_allowed": _backup_guard().get("ok", false)}
 	if not evidence["exists"]:
 		return {"ok": true, "value": record}
-	if typeof(evidence.get("text")) != TYPE_STRING:
-		record["reason"] = "unreadable"
-		return {"ok": true, "value": record}
-	var display: Dictionary = _occupied_slot_display.get(locator.relative_path, {})
-	var cache_enabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1"
-	if not cache_enabled or display.get("revision") != evidence["revision"]:
-		display = _read_occupied_slot_display(evidence["text"], profile)
-		if display.has("reason"):
-			record["reason"] = display["reason"]
-			return {"ok": true, "value": record}
+	if known_revision != evidence["revision"]:
+		display = _read_slot_display(evidence["text"], profile) if evidence.get("text") is String else {"reason": "unreadable"}
 		if cache_enabled:
 			display["revision"] = evidence["revision"]
-			_occupied_slot_display[locator.relative_path] = display
+			_slot_display[locator.relative_path] = display
+	if display.has("reason"):
+		record["reason"] = display["reason"]
+		return {"ok": true, "value": record}
 	record["state"] = "occupied"
 	record["family"] = "scene"
 	record["saved_time"] = display["saved_time"]
@@ -717,7 +722,7 @@ func _inspect_backup_profiled(locator_id: String, profile: Dictionary) -> Dictio
 	record["load_saved_time"] = record["saved_time"]
 	return {"ok": true, "value": record}
 
-func _read_occupied_slot_display(text: String, profile: Dictionary) -> Dictionary:
+func _read_slot_display(text: String, profile: Dictionary) -> Dictionary:
 	var parsed := _parsed_document_view(text)
 	_save_load_profile_phase(profile, "parse_us")
 	if not parsed.get("ok", false):
@@ -831,7 +836,7 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 	if not profile.is_empty():
 		profile["action"] = str(candidate.get("action", ""))
 		profile["locator"] = path
-	var current: Dictionary = _storage.inspect_revision(path)
+	var current: Dictionary = _storage.inspect_revision(path, false)
 	_save_load_profile_phase(profile, "revision_read_us")
 	if not current.get("ok", false):
 		return current
@@ -886,7 +891,7 @@ func _commit_backup_action_profiled(token: String, profile: Dictionary) -> Dicti
 					return _fail(&"backup_journal_commit_failed", "Durable save remains available; checkpoint publication failed")
 			_save_load_profile_phase(profile, "journal_commit_us")
 			if OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") != "1":
-				_occupied_slot_display[path] = {
+				_slot_display[path] = {
 					"revision": bytes.sha256_text(),
 					"saved_time": candidate.document.get("saved_time", {}).get("hhmm"),
 				}
@@ -1132,7 +1137,7 @@ func _write_latest(locator: Dictionary, save_reason: String, session_exit: bool 
 	var flushed := flush_profile_reading_history()
 	if not flushed.ok: return flushed
 	var relative_path := str(locator["relative_path"])
-	var inspected: Dictionary = _storage.inspect_revision(relative_path)
+	var inspected: Dictionary = _storage.inspect_revision(relative_path, false)
 	if not inspected.get("ok", false):
 		save_failed.emit(inspected)
 		return inspected
