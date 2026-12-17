@@ -112,6 +112,18 @@ func test_subset_difference_case_certifies() -> void:
 	_assert_all_safe_cells_revealed(run["record"])
 
 
+func test_competing_subset_pairs_use_canonical_clue_order() -> void:
+	var layout := {"width": 5, "height": 5, "mine_indices": [2, 16, 20, 24]}
+	var result := VERIFIER.verify(layout, 0, 25)
+	assert_true(result.ok)
+	if not result.ok:
+		return
+	var step: Dictionary = result.value.proof_trace[2]
+	assert_eq(step.rule, &"subset_difference")
+	assert_eq(step.source_constraint_ids, ["cell:10", "cell:11"])
+	assert_eq(step.proven_safe, [7, 12, 17])
+
+
 func test_global_remaining_isolated_room_case_certifies() -> void:
 	var run := _run_case("global_remaining_isolated_room")
 	_assert_certified_shape(run["result"], run["record"])

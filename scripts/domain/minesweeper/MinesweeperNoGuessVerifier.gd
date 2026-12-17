@@ -45,7 +45,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 		if clues.revealed.size() == total_cells - total_mines:
 			return _certified_result(trace) if record_proof else {"ok": true, "code": &"ok"}
 
-		var deduction := clues.next_deduction(total_mines, total_cells, batch_adjacent)
+		var deduction := clues.next_deduction(total_mines, width, height, batch_adjacent)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
@@ -116,7 +116,7 @@ class _VisibleClues:
 			entry.count -= 1
 		_dirty[clue] = true
 
-	func next_deduction(total_mines: int, total_cells: int, batch_adjacent: bool) -> Dictionary:
+	func next_deduction(total_mines: int, width: int, height: int, batch_adjacent: bool) -> Dictionary:
 		for idx: int in _dirty:
 			var entry: Dictionary = _open[idx]
 			if not batch_adjacent and entry.has("key"):
@@ -126,14 +126,13 @@ class _VisibleClues:
 				_open.erase(idx)
 				continue
 			if entry.count != 0 and entry.count != entry.cells.size():
-				entry.erase("key")
 				continue
 			var ready := _zero if entry.count == 0 else _full
 			if batch_adjacent:
 				for cell: int in entry.cells:
 					ready[cell] = true
 			else:
-				entry.key = _constraint_key(entry, idx)
+				entry.key = MinesweeperNoGuessVerifier._constraint_key(entry)
 				ready[entry.key] = entry
 		_dirty.clear()
 		if not _zero.is_empty() or not _full.is_empty():
@@ -149,18 +148,12 @@ class _VisibleClues:
 			return {"rule": _RULE_ADJACENT_ZERO if safe else _RULE_ADJACENT_FULL,
 				"source_constraint_ids": ["cell:%d" % chosen.index],
 				"proven_safe": cells if safe else [], "proven_mine": [] if safe else cells}
-		for idx: int in _open:
-			var entry: Dictionary = _open[idx]
-			if not entry.has("key"):
-				entry.key = _constraint_key(entry, idx)
-		var constraints := _open.values()
-		constraints.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.key < b.key)
 		return MinesweeperNoGuessVerifier._apply_subset_or_global(
-			constraints, total_mines, total_cells, revealed, deduced_mines)
+			_open, total_mines, width, height, revealed, deduced_mines)
 
 
-	func _constraint_key(entry: Dictionary, idx: int) -> String:
-		return JSON.stringify(entry.cells) + str(entry.count) + str(idx)
+static func _constraint_key(entry: Dictionary) -> String:
+	return JSON.stringify(entry.cells) + str(entry.count) + str(entry.index)
 
 
 static func _is_subset(cells: Array, other: Array) -> bool:
@@ -169,17 +162,15 @@ static func _is_subset(cells: Array, other: Array) -> bool:
 	return true
 
 
-static func _apply_subset_or_global(constraints: Array, total_mines: int,
-		total_cells: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
-	var constraints_by_cell := {}
-	for entry: Dictionary in constraints:
-		for cell: int in entry.cells:
-			if not constraints_by_cell.has(cell):
-				constraints_by_cell[cell] = []
-			constraints_by_cell[cell].append(entry)
-	for a_entry: Dictionary in constraints:
-		var a_cells: Array = a_entry["cells"]
-		for b_entry: Dictionary in constraints_by_cell[a_cells[0]]:
+static func _apply_subset_or_global(constraints: Dictionary, total_mines: int,
+		width: int, height: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
+	var first := {}
+	var second := {}
+	for a_entry: Dictionary in constraints.values():
+		var a_cells: Array = a_entry.cells
+		for neighbor in _SCHEMA.neighbors(a_cells[0], width, height):
+			if not constraints.has(neighbor): continue
+			var b_entry: Dictionary = constraints[neighbor]
 			var b_cells: Array = b_entry["cells"]
 			var diff_size := b_cells.size() - a_cells.size()
 			if diff_size <= 0: continue
@@ -187,15 +178,22 @@ static func _apply_subset_or_global(constraints: Array, total_mines: int,
 			if diff_count != 0 and diff_count != diff_size:
 				continue
 			if not _is_subset(a_cells, b_cells): continue
-			var diff: Array = []
-			for cell: Variant in b_cells:
-				if not a_cells.has(cell):
-					diff.append(cell)
-			var source_ids: Array = ["cell:%d" % a_entry.index, "cell:%d" % b_entry.index]
-			source_ids.sort()
-			return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
-				"proven_safe": diff if diff_count == 0 else [], "proven_mine": [] if diff_count == 0 else diff}
+			if first.is_empty() or _constraint_key(a_entry) < _constraint_key(first) \
+					or (a_entry.index == first.index and _constraint_key(b_entry) < _constraint_key(second)):
+				first = a_entry
+				second = b_entry
+	if not first.is_empty():
+		var diff: Array = []
+		for cell: int in second.cells:
+			if not first.cells.has(cell):
+				diff.append(cell)
+		var source_ids: Array = ["cell:%d" % first.index, "cell:%d" % second.index]
+		source_ids.sort()
+		var safe: bool = first.count == second.count
+		return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
+			"proven_safe": diff if safe else [], "proven_mine": [] if safe else diff}
 
+	var total_cells := width * height
 	var remaining_mines: int = total_mines - deduced_mine.size()
 	var undetermined_count := total_cells - revealed.size() - deduced_mine.size()
 	if undetermined_count == 0 or (remaining_mines != 0 and remaining_mines != undetermined_count):

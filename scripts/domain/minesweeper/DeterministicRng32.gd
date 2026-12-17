@@ -47,14 +47,21 @@ func _draw_word() -> int:
 func sample_bounded(exclusive_max: int) -> Dictionary:
 	if not _seeded:
 		return _fail(&"rng_not_seeded", "seed() must be called before sample_bounded()", {})
+	if exclusive_max > _MASK_32 + 1:
+		return _fail(&"invalid_bound", "exclusive_max exceeds the 32-bit range", {"exclusive_max": exclusive_max})
 	if exclusive_max < 1:
 		return _fail(&"invalid_bound", "exclusive_max must be >= 1", {"exclusive_max": exclusive_max})
+	return {"ok": true, "code": &"ok", "value": {"result": draw_bounded(exclusive_max)}, "receipt": {}}
+
+
+func draw_bounded(exclusive_max: int) -> int:
+	if not _seeded or exclusive_max < 1 or exclusive_max > _MASK_32 + 1:
+		return -1
 	var limit: int = (4294967296 / exclusive_max) * exclusive_max
-	while true:
-		var word := _draw_word()
-		if word < limit:
-			return {"ok": true, "code": &"ok", "value": {"result": word % exclusive_max}, "receipt": {}}
-	return _fail(&"unreachable", "sample_bounded rejection loop must always return from within the loop", {})
+	var word := _draw_word()
+	while word >= limit:
+		word = _draw_word()
+	return word % exclusive_max
 
 
 func capture() -> Dictionary:
