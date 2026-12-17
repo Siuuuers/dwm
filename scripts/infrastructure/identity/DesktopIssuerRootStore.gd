@@ -3,7 +3,6 @@ extends RefCounted
 
 
 const ROOT_DOCUMENT_PATH := "desktop-issuer-root.json"
-const SCHEMA_PATH := "res://data/schemas/desktop-issuer-root.schema.json"
 const SCHEMA_VERSION := 1
 const SCENE_DAY_RECEIPT_VERSION := 2
 

@@ -319,6 +319,7 @@ try {
         'data/schemas/desktop-continuation-operation-journal.schema.json'
         'data/schemas/desktop-contract.schema.json'
         'data/schemas/desktop-identity-issuer-boundary.schema.json'
+        'data/schemas/desktop-issuer-root.schema.json'
         'data/schemas/minesweeper-contract.schema.json'
         'data/schemas/minesweeper-shop.schema.json'
         'schemas/localization/manifest.schema.json'

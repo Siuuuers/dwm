@@ -221,3 +221,7 @@ DataCatalog calendar order and invitation-list queries. Historical Dating
 attempt validation still checks solo and group dates through SevenDayCalendar.
 
 The calendar Gallery start-failure suite depended on the retired physical replay runtime and could no longer load its fixture. Historical dating and ending entries are records. The current bounded Scene passage replay still has Gallery owner, version-register and fresh-process ending-replay coverage.
+
+## Desktop issuer schema path
+
+At `2ec992360`, the issuer root store validated saved documents against its embedded schema. No runtime code opened the external schema through the path constant. The Windows pack now omits that tooling copy. The repository retains it for the identity boundary checks and a test compares every validation rule with the embedded schema. The saved root document, version, and receipt checks are unchanged.
