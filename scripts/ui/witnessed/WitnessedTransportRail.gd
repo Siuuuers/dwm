@@ -31,7 +31,7 @@ const COPY_IDS: Array[StringName] = [&"history", &"skip", &"auto", &"save", &"lo
 var _locale := "en"
 var _localization: Object
 var _copy: Dictionary = {}
-var _buttons: Dictionary = {}
+var _buttons: Array[TRANSPORT_BUTTON] = []
 var _skip_button: TRANSPORT_BUTTON
 var _auto_button: TRANSPORT_BUTTON
 var _load_button: TRANSPORT_BUTTON
@@ -230,8 +230,7 @@ func project(can_skip: bool, skip_active: bool, auto_enabled: bool, can_auto: bo
 
 
 func append_focusable_commands(ring: Array[Control]) -> void:
-	for id: StringName in CONTROL_IDS:
-		var command: Control = _buttons[id]
+	for command: TRANSPORT_BUTTON in _buttons:
 		if command.focus_mode != Control.FOCUS_NONE:
 			ring.append(command)
 
@@ -290,14 +289,14 @@ func _ensure_controls() -> void:
 		button.focus_exited.connect(button.queue_redraw)
 		button.draw.connect(_draw_button_state.bind(button))
 		add_child(button)
-		_buttons[id] = button
-	_skip_button = _buttons[&"skip"] as TRANSPORT_BUTTON
-	_auto_button = _buttons[&"auto"] as TRANSPORT_BUTTON
-	_load_button = _buttons[&"load"] as TRANSPORT_BUTTON
-	_history_button = _buttons[&"history"] as TRANSPORT_BUTTON
-	_save_button = _buttons[&"save"] as TRANSPORT_BUTTON
-	_next_button = _buttons[&"next"] as TRANSPORT_BUTTON
-	_settings_button = _buttons[&"settings"] as TRANSPORT_BUTTON
+		_buttons.append(button)
+	_skip_button = _buttons[CONTROL_IDS.find(&"skip")]
+	_auto_button = _buttons[CONTROL_IDS.find(&"auto")]
+	_load_button = _buttons[CONTROL_IDS.find(&"load")]
+	_history_button = _buttons[CONTROL_IDS.find(&"history")]
+	_save_button = _buttons[CONTROL_IDS.find(&"save")]
+	_next_button = _buttons[CONTROL_IDS.find(&"next")]
+	_settings_button = _buttons[CONTROL_IDS.find(&"settings")]
 	_skip_button.activated.connect(_on_skip_activated)
 	_auto_button.activated.connect(_on_auto_activated)
 	_load_button.activated.connect(_on_load_activated)
@@ -308,10 +307,9 @@ func _ensure_controls() -> void:
 
 
 func _apply_projection(refresh_materials: bool = true) -> void:
-	if _buttons.is_empty():
-		return
-	for id: StringName in CONTROL_IDS:
-		var button: Button = _buttons[id]
+	for index: int in _buttons.size():
+		var id := CONTROL_IDS[index]
+		var button := _buttons[index]
 		button.language = _locale
 		var enabled_mode := (id == &"skip" and _skip_active) or (id == &"auto" and _auto_enabled)
 		button.text = String(_copy.get(id, ""))
