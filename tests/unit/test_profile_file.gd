@@ -200,3 +200,22 @@ func test_reused_standard_history_respects_visit_order_and_canonical_list_choice
 	var normalized := FILE._encode_validated(loaded.value, manager._profile_parsed_document)
 	assert_eq(normalized.value.witnessed_caption_variants.without_standard, ["unwitnessed-line"])
 	assert_eq(normalized.value, FILE.encode(profile).value)
+
+
+func test_visit_groups_reuse_only_the_same_immutable_history() -> void:
+	var profile := _profile([STANDARD])
+	profile.visited_line_ids = [STANDARD.line_id, "line.Day1.two"]
+	profile.visited_line_ids.make_read_only()
+	var cache := {}
+	var first := FILE._encode_validated(profile, {}, cache)
+	var second := FILE._encode_validated(profile, {}, cache)
+	assert_same(second.value.visited_line_ids, first.value.visited_line_ids)
+	assert_eq(second.value, FILE.encode(profile).value)
+	profile.visited_line_ids = ["line.Day1.two", STANDARD.line_id]
+	var reversed := FILE._encode_validated(profile, {}, cache)
+	assert_eq(reversed.value.visited_line_ids, [["line.Day1.", "two|one"]])
+	profile.visited_line_ids.append("line.Day1.three")
+	var extended := FILE._encode_validated(profile, {}, cache)
+	assert_eq(extended.value, FILE.encode(profile).value)
+	assert_eq(FILE.decode(extended.value).value, profile)
+	assert_eq(first.value.visited_line_ids, [["line.Day1.", "one|two"]])

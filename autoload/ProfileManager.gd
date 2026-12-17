@@ -34,6 +34,7 @@ const _AUDIO_MEMORY_SURFACES := [&"META_POST_ENDING_TITLE", &"META_BACKUP_LOAD",
 
 var _storage: RefCounted
 var _loaded_caption_witnesses: Variant = null
+var _visit_cache := {}
 var _visited_lines := PackedStringArray()
 var _profile: Dictionary = {}:
 	set(value):
@@ -41,6 +42,7 @@ var _profile: Dictionary = {}:
 			_loaded_caption_witnesses = null
 		if not is_same(value.get("visited_line_ids"), _profile.get("visited_line_ids")):
 			_visited_lines.clear()
+			_visit_cache.clear()
 		_profile = value
 var _profile_revision := 0
 var _durable_revision := -1
@@ -880,7 +882,7 @@ func _persist_candidate(candidate: Dictionary, validated_texts: Dictionary = {},
 	if not schema_checked:
 		var checked := SCHEMA.check(candidate)
 		if not checked.ok: return checked
-	var disk := PROFILE_FILE._encode_validated(candidate, _profile_parsed_document)
+	var disk := PROFILE_FILE._encode_validated(candidate, _profile_parsed_document, _visit_cache)
 	var emitted: Dictionary = WRITER.stringify(disk.value)
 	if not emitted.ok: return emitted
 	validated_texts[emitted.value] = true

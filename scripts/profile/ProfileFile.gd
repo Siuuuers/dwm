@@ -12,12 +12,12 @@ static func encode(profile: Dictionary) -> Dictionary:
 	return _encode_validated(profile)
 
 
-static func _encode_validated(profile: Dictionary, previous: Dictionary = {}) -> Dictionary:
+static func _encode_validated(profile: Dictionary, previous: Dictionary = {}, visit_cache: Dictionary = {}) -> Dictionary:
 	var ledger: Dictionary = profile.witnessed_caption_variants
 	if ledger.is_empty(): return {"ok": true, "value": profile}
 	var visits: Array = profile.visited_line_ids
 	var packed := _pack_witnesses(ledger, visits, previous)
-	var grouped := _group_visits(visits)
+	var grouped := _group_visits(visits, visit_cache)
 	return {"ok": true, "value": profile.merged({"schema_version": 12 if is_same(grouped, visits) else DISK_VERSION,
 		"visited_line_ids": grouped, "witnessed_caption_variants": packed}, true)}
 
@@ -47,7 +47,9 @@ static func _pack_witnesses(ledger: Dictionary, visits: Array, previous: Diction
 	return packed
 
 
-static func _group_visits(visits: Array) -> Array:
+static func _group_visits(visits: Array, cache: Dictionary) -> Array:
+	if is_same(cache.get("visits"), visits): return cache.grouped
+	cache.clear()
 	var result := []
 	var start := 0
 	while start < visits.size():
@@ -67,7 +69,11 @@ static func _group_visits(visits: Array) -> Array:
 		elif not result.is_empty():
 			for i in range(start, end): result.append(visits[i])
 		start = end
-	return visits if result.is_empty() else result
+	if result.is_empty(): result = visits
+	if visits.is_read_only():
+		cache.visits = visits
+		cache.grouped = result
+	return result
 
 
 static func _line_owner(line: String) -> String:
