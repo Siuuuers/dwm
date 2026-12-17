@@ -195,3 +195,29 @@ func test_settings_edits_reuse_only_identical_compact_history() -> void:
 	assert_true(reordered.ok)
 	assert_eq(reordered.value.visited_line_ids, ["line.Day1.two", "line.Day1.one"])
 	assert_eq(first.value.visited_line_ids, ["line.Day1.one", "line.Day1.two"])
+
+
+func test_committed_history_reuse_ends_when_a_new_variant_is_staged() -> void:
+	var fixture := preload("res://tests/support/DialogueLibraryFixture.gd")
+	var manager: Node = autofree(MANAGER.new())
+	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new(
+		"committed", preload("res://tests/support/FakeFileOps.gd").new())
+	assert_true(manager.initialize(storage).ok)
+	var beat := fixture.beat()
+	beat.make_read_only()
+	var first: Array[Dictionary] = [beat]
+	assert_true(manager.stage_caption_history(first, "").ok)
+	assert_true(manager.set_preference(&"preferences.audio.music_volume", 0.25).ok)
+	var committed: Dictionary = manager.get_profile_snapshot()
+	assert_same(manager._loaded_caption_witnesses, committed.witnessed_caption_variants)
+	assert_true(beat.presentation_signature.is_read_only())
+	assert_false(manager.commit_prepared_profile(committed.merged({"visited_line_ids": []}, true)).ok)
+	var next: Array[Dictionary] = [fixture.beat("second")]
+	assert_true(manager.stage_caption_history(next, "").ok)
+	assert_null(manager._loaded_caption_witnesses)
+	assert_eq(committed.witnessed_caption_variants.size(), 1)
+	assert_true(manager.set_preference(&"preferences.audio.music_volume", 0.5).ok)
+	var reopened: Node = autofree(MANAGER.new())
+	assert_true(reopened.initialize(storage).ok)
+	assert_eq(reopened.get_profile_snapshot(), manager.get_profile_snapshot())
+	assert_eq(reopened.get_profile_snapshot().witnessed_caption_variants.size(), 2)

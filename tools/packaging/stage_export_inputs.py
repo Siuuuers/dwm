@@ -31,7 +31,7 @@ def stage_scene(path: str, source: bytes) -> bytes:
 def unique_fields(pairs):
     fields = dict(pairs)
     if len(fields) != len(pairs):
-        raise ValueError('Duplicate dialogue manifest field')
+        raise ValueError('Duplicate JSON field')
     return fields
 
 
@@ -58,6 +58,20 @@ def stage_ending_context(source: bytes) -> bytes:
     return encode_manifest(registry)
 
 
+def stage_ui_catalog(source: bytes) -> bytes:
+    catalog = json.loads(source, object_pairs_hook=unique_fields)
+    if catalog['schema_version'] != 1 or not isinstance(catalog['messages'], list):
+        raise ValueError('Expected a version 1 UI catalog')
+    texts = {}
+    for row in catalog['messages']:
+        key = row['id']
+        if not isinstance(key, str) or not key or key in texts or not isinstance(row['text'], str):
+            raise ValueError('Duplicate or invalid UI message')
+        texts[key] = row['text']
+    # The player only needs the lookup table. Keep authoring and validation on v1.
+    return encode_manifest({'locale': catalog['locale'], 'schema_version': 2, 'messages': texts})
+
+
 def stage(root: Path, output: Path) -> None:
     output.mkdir()
     manifests = Path('data/manifests')
@@ -66,6 +80,10 @@ def stage(root: Path, output: Path) -> None:
                           ('dialogic_entries.json', stage_presentation_entries)):
         relative = manifests / name
         (output / relative).write_bytes(prepare((root / relative).read_bytes()))
+    for catalog in sorted((root / 'localization/ui').glob('*.json')):
+        destination = output / catalog.relative_to(root)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(stage_ui_catalog(catalog.read_bytes()))
     for folder in ('scenes', 'addons'):
         for scene in (root / folder).rglob('*.tscn'):
             relative = scene.relative_to(root)

@@ -503,6 +503,12 @@ func _audit() -> void:
         push_error("Pack UI localization manifest is invalid")
         await _fail_audit()
         return
+    for record in ui_manifest.value.locales:
+        var catalog: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/" + record.ui_file))
+        if not catalog.ok or catalog.value.schema_version != 2 or catalog.value.locale != record.id or not catalog.value.messages is Dictionary or catalog.value.messages.is_empty():
+            push_error("Expected indexed UI messages for " + record.id)
+            await _fail_audit()
+            return
     var timelines: Dictionary = ProjectSettings.get_setting("dialogic/directories/dtl_directory", {})
     var sorted_identifiers := timelines.keys()
     sorted_identifiers.sort()
