@@ -23,6 +23,7 @@ var _pointer: Control
 var _held := false
 var _hover := false
 var _roles: Dictionary = {}
+var _catalog_layout_pending := false
 
 func _apply_roles(roles: Dictionary, scene: bool) -> void:
 	if _scene_presentation and not scene: return
@@ -33,14 +34,15 @@ func _apply_roles(roles: Dictionary, scene: bool) -> void:
 			label.add_theme_color_override("font_color", _roles.primary_ink)
 	queue_redraw()
 
-func configure(record: Dictionary, price_copy: String, availability_copy: String) -> void:
+func configure(record: Dictionary, price_copy: String, availability_copy: String, catalog_layout_pending: bool = false) -> void:
 	cancel_contact()
 	item_id = record.id
 	_art = record.card_art
 	_available = record.available
 	_copy.assign([record.name, price_copy, availability_copy])
 	accessibility_name = ", ".join(_copy)
-	if is_node_ready():
+	_catalog_layout_pending = catalog_layout_pending
+	if is_node_ready() and not _catalog_layout_pending:
 		show()
 		focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
 		refresh_layout()
@@ -78,13 +80,17 @@ func _ready() -> void:
 	for event: Signal in [focus_entered, focus_exited, button_down, button_up]:
 		event.connect(queue_redraw)
 	visibility_changed.connect(cancel_contact)
-	theme_changed.connect(func(): refresh_layout.call_deferred())
-	refresh_layout()
+	theme_changed.connect(_refresh_unless_pending, CONNECT_DEFERRED)
+	_refresh_unless_pending()
 	if _copy.is_empty():
 		focus_mode = Control.FOCUS_NONE
 		hide()
 
+func _refresh_unless_pending() -> void:
+	if not _catalog_layout_pending: refresh_layout()
+
 func refresh_layout() -> void:
+	_catalog_layout_pending = false
 	if not is_instance_valid(name_label): return
 	var host_font_size := get_theme_font_size("font_size")
 	var card_font_size := 24 if host_font_size >= 30 else (20 if host_font_size >= 25 else 16)

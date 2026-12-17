@@ -487,7 +487,7 @@ func _rebuild_catalog(previous_records: Array = []) -> void:
 			card.inspection_requested.connect(_inspect_item.bind(record.id))
 			card.gui_input.connect(_card_input.bind(record.id))
 		if new_card or previous_records.is_empty() or previous_records[index] != record:
-			card.configure(record, _price(record.unit_price, record.currency), _t("available" if record.available else "sold_out"))
+			card.configure(record, _price(record.unit_price, record.currency), _t("available" if record.available else "sold_out"), true)
 		if new_card:
 			_catalog.add_child(card)
 			cards[record.id] = card

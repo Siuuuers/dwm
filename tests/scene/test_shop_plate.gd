@@ -522,6 +522,22 @@ func test_catalog_owner_updates_preserve_selection_page_focus_and_reset_only_cha
 	assert_false(f.shop.configure_catalog(replacement).ok)
 	assert_same(f.shop._provider,provider)
 
+func test_rapid_catalog_changes_keep_cards_hidden_until_the_latest_layout() -> void:
+	var f := _fixture()
+	await _settle()
+	var card: Button = f.shop.cards.crystal_stutters
+	var transitions: Array[bool] = []
+	card.visibility_changed.connect(func(): transitions.append(card.visible))
+	for scale: int in [125, 100, 150]:
+		assert_true(f.shop.configure_shop(f.rows, "en", scale).ok)
+		assert_false(card.visible)
+	assert_eq(transitions, [false])
+	await _settle()
+	assert_eq(transitions, [false, true])
+	assert_eq(card.name_label.get_theme_font_size("font_size"), 24)
+	assert_eq(card.name_label.text, f.rows[0].name)
+	assert_false(f.shop._catalog_layout_pending)
+
 func test_localized_shared_reflow_preserves_quantity_semantic_focus_and_information_offset() -> void:
 	var f := _fixture()
 	await _settle()
