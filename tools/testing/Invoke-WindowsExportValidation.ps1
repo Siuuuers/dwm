@@ -535,10 +535,22 @@ func _audit() -> void:
         push_error("Pack UI localization manifest is invalid")
         await _fail_audit()
         return
+    var ui: Dictionary = load("res://scripts/localization/LocalizationCatalog.gd").load_bundle()
+    if not ui.ok:
+        push_error("Cannot load packed UI catalogs")
+        await _fail_audit()
+        return
     for record in ui_manifest.value.locales:
         var catalog: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/" + record.ui_file))
-        if not catalog.ok or catalog.value.schema_version != 2 or catalog.value.locale != record.id or not catalog.value.messages is Dictionary or catalog.value.messages.is_empty():
-            push_error("Expected indexed UI messages for " + record.id)
+        var source_path := OS.get_cmdline_user_args()[3].path_join(record.ui_file)
+        var authored_ui: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_path))
+        var texts := {}
+        for message: Dictionary in authored_ui.messages:
+            texts[message.id] = message.text
+        var restored: Dictionary = ui.value.catalogs[record.id]
+        if not catalog.ok or catalog.value.schema_version not in [2, 3] or catalog.value.locale != record.id \
+                or restored.schema_version != 2 or texts.is_empty() or var_to_bytes(restored.messages) != var_to_bytes(texts):
+            push_error("Packed UI messages differ from source for " + record.id)
             await _fail_audit()
             return
     var presentation: Script = load("res://scripts/domain/narrative/PresentationSignature.gd")
@@ -647,7 +659,8 @@ func _fail_audit() -> void:
         Copy-Item -LiteralPath (Join-Path $package $audioDll) -Destination $audioDirectory
         $auditLog = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--verbose', '--path', $auditRoot,
             '--main-pack', (Join-Path $package 'DWM.pck'), '--script', $probePath,
-            '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses, (Join-Path $repositoryRoot 'data/manifests/dialogic_entries.json')) 'pack-audit' $exportUser
+            '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses, (Join-Path $repositoryRoot 'data/manifests/dialogic_entries.json'),
+            (Join-Path $repositoryRoot 'localization')) 'pack-audit' $exportUser
         if ($auditLog -notmatch "WINDOWS_PACK_DATA_VERIFIED count=$($expected.Count)\b") { throw 'Pack audit did not report success.' }
         $result.pack_audit = [ordered]@{ ok = $true; runtime_data_files_verified = $expected.Count }
     } catch {

@@ -9,7 +9,20 @@ static func load_bundle() -> Dictionary:
 	for record in manifest["locales"]:
 		var catalog_read := _read_object("res://localization/" + String(record["ui_file"]))
 		if not catalog_read.get("ok", false): return catalog_read
-		catalogs[record["id"]] = catalog_read["value"]
+		var catalog: Dictionary = catalog_read.value
+		if catalog.get("schema_version") == 3:
+			var source: Dictionary = catalogs.get(catalog.get("keys_from"), {})
+			var texts: Variant = catalog.get("messages")
+			if catalog.get("locale") != record.id or not source.get("messages") is Dictionary \
+					or not texts is Array or texts.size() != source.messages.size():
+				return {"ok": false, "code": &"invalid_locale_file", "message": record.ui_file}
+			var messages := {}
+			var index := 0
+			for key: String in source.messages:
+				messages[key] = texts[index]
+				index += 1
+			catalog = {"locale": catalog.locale, "schema_version": 2.0, "messages": messages}
+		catalogs[record["id"]] = catalog
 	return {"ok": true, "value": {"manifest": manifest, "catalogs": catalogs}}
 
 static func _read_object(path: String) -> Dictionary:

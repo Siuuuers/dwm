@@ -10,24 +10,46 @@ from stage_export_inputs import stage, stage_ending_context, stage_presentation_
 class ExportInputsTest(unittest.TestCase):
     def test_ui_tables_preserve_every_message_in_source_order(self):
         root = Path(__file__).resolve().parents[2] / 'localization'
+        shared_keys = {}
+        tables = {}
         for record in json.loads((root / 'manifest.json').read_bytes())['locales']:
             with self.subTest(locale=record['id']):
                 source = (root / record['ui_file']).read_bytes()
-                packed = stage_ui_catalog(source)
-                self.assertEqual(packed, stage_ui_catalog(source))
+                packed = stage_ui_catalog(source, shared_keys.copy())
+                self.assertEqual(packed, stage_ui_catalog(source, shared_keys))
                 self.assertLess(len(packed), len(source))
                 table = json.loads(packed)
                 self.assertEqual(table['locale'], record['id'])
-                self.assertEqual(table['schema_version'], 2)
-                self.assertEqual(list(table['messages'].items()),
+                if table['schema_version'] == 3:
+                    keys = tables[table['keys_from']]
+                    items = list(zip(keys, table['messages'], strict=True))
+                else:
+                    self.assertEqual(table['schema_version'], 2)
+                    tables[record['id']] = table['messages']
+                    items = list(table['messages'].items())
+                self.assertEqual(items,
                                  [(row['id'], row['text']) for row in json.loads(source)['messages']])
+
+    def test_only_identical_message_orders_share_keys(self):
+        shared = {}
+
+        def pack(locale, keys):
+            rows = [{'id': key, 'text': locale + key} for key in keys]
+            source = json.dumps({'schema_version': 1, 'locale': locale, 'messages': rows})
+            return json.loads(stage_ui_catalog(source.encode(), shared))
+
+        self.assertEqual(pack('a', 'xy')['schema_version'], 2)
+        self.assertEqual(pack('b', 'yx')['schema_version'], 2)
+        self.assertEqual(pack('c', 'xy')['keys_from'], 'a')
+        self.assertEqual(pack('d', 'yx')['keys_from'], 'b')
+        self.assertEqual(pack('e', 'x')['schema_version'], 2)
 
     def test_ui_tables_reject_ambiguous_or_invalid_messages(self):
         row = b'{"id":"key","text":"hello"}'
         for rows in (row + b',' + row, b'{"id":"x","id":"y","text":"hello"}',
                      b'{"id":"","text":"hello"}', b'{"id":"key","text":null}'):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
-                stage_ui_catalog(b'{"locale":"en","schema_version":1,"messages":[' + rows + b']}')
+                stage_ui_catalog(b'{"locale":"en","schema_version":1,"messages":[' + rows + b']}', {})
 
     def test_identity_survives_reordering_and_property_changes(self):
         name = 'scenes/Title.tscn'
@@ -70,10 +92,11 @@ class ExportInputsTest(unittest.TestCase):
             (root / ui).parent.mkdir(parents=True)
             catalog = (Path(__file__).resolve().parents[2] / ui).read_bytes()
             (root / ui).write_bytes(catalog)
+            (root / 'localization/manifest.json').write_bytes(b'{"locales":[{"id":"en","ui_file":"ui/en.json"}]}')
             output = root / 'export'
             stage(root, output)
             self.assertEqual((root / ui).read_bytes(), catalog)
-            self.assertEqual((output / ui).read_bytes(), stage_ui_catalog(catalog))
+            self.assertEqual((output / ui).read_bytes(), stage_ui_catalog(catalog, {}))
             self.assertEqual((root / entries).read_bytes(), original)
             self.assertEqual((output / entries).read_bytes(), stage_presentation_entries(original))
             self.assertEqual((root / registry).read_bytes(), source)

@@ -66,7 +66,7 @@ def stage_ending_context(source: bytes) -> bytes:
     return encode_manifest(registry)
 
 
-def stage_ui_catalog(source: bytes) -> bytes:
+def stage_ui_catalog(source: bytes, shared_keys: dict) -> bytes:
     catalog = json.loads(source, object_pairs_hook=unique_fields)
     if catalog['schema_version'] != 1 or not isinstance(catalog['messages'], list):
         raise ValueError('Expected a version 1 UI catalog')
@@ -76,7 +76,11 @@ def stage_ui_catalog(source: bytes) -> bytes:
         if not isinstance(key, str) or not key or key in texts or not isinstance(row['text'], str):
             raise ValueError('Duplicate or invalid UI message')
         texts[key] = row['text']
-    # The player only needs the lookup table. Keep authoring and validation on v1.
+    keys = tuple(texts)
+    if keys in shared_keys:
+        return encode_manifest({'locale': catalog['locale'], 'schema_version': 3,
+                                'keys_from': shared_keys[keys], 'messages': list(texts.values())})
+    shared_keys[keys] = catalog['locale']
     return encode_manifest({'locale': catalog['locale'], 'schema_version': 2, 'messages': texts})
 
 
@@ -88,10 +92,14 @@ def stage(root: Path, output: Path) -> None:
                           ('dialogic_entries.json', stage_presentation_entries)):
         relative = manifests / name
         (output / relative).write_bytes(prepare((root / relative).read_bytes()))
-    for catalog in sorted((root / 'localization/ui').glob('*.json')):
+    localization = root / 'localization'
+    catalogs = {path.relative_to(localization).as_posix(): path for path in (localization / 'ui').glob('*.json')}
+    shared_keys = {}
+    for record in json.loads((localization / 'manifest.json').read_bytes(), object_pairs_hook=unique_fields)['locales']:
+        catalog = catalogs[record['ui_file']]
         destination = output / catalog.relative_to(root)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(stage_ui_catalog(catalog.read_bytes()))
+        destination.write_bytes(stage_ui_catalog(catalog.read_bytes(), shared_keys))
     for folder in ('scenes', 'addons'):
         for scene in (root / folder).rglob('*.tscn'):
             relative = scene.relative_to(root)
