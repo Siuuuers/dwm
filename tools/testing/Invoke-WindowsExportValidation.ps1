@@ -297,7 +297,7 @@ try {
             Where-Object { $_.Extension -in @('.json', '.dtl', '.dch') } | ForEach-Object {
                 $relative = [IO.Path]::GetRelativePath($repositoryRoot, $_.FullName).Replace('\', '/')
                 if ($relative -like 'schemas/evidence/*' -or $relative -in $toolingFiles) { return }
-                $exportInput = if ($relative -ceq 'data/manifests/dialogic_contexts.json') {
+                $exportInput = if ($originalInputs.ContainsKey($_.FullName)) {
                     Join-Path $stagedInputs $relative
                 } else { $_.FullName }
                 $expected["res://$relative"] = (Get-FileHash -LiteralPath $exportInput -Algorithm SHA256).Hash.ToLowerInvariant()

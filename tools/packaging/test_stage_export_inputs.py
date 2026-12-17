@@ -4,10 +4,10 @@ import re
 import tempfile
 import unittest
 
-from stage_export_inputs import stage, stage_ending_context, stage_scene
+from stage_export_inputs import stage, stage_ending_context, stage_presentation_entries, stage_scene
 
 
-class SceneIdsTest(unittest.TestCase):
+class ExportInputsTest(unittest.TestCase):
     def test_identity_survives_reordering_and_property_changes(self):
         name = 'scenes/Title.tscn'
         first = b'[node name="Label" type="Label" parent="Left"]\r\n'
@@ -42,8 +42,13 @@ class SceneIdsTest(unittest.TestCase):
             source = (Path(__file__).resolve().parents[2] / registry).read_bytes()
             (root / registry).parent.mkdir(parents=True)
             (root / registry).write_bytes(source)
+            entries = registry.with_name('dialogic_entries.json')
+            original = (Path(__file__).resolve().parents[2] / entries).read_bytes()
+            (root / entries).write_bytes(original)
             output = root / 'export'
             stage(root, output)
+            self.assertEqual((root / entries).read_bytes(), original)
+            self.assertEqual((output / entries).read_bytes(), stage_presentation_entries(original))
             self.assertEqual((root / registry).read_bytes(), source)
             expected = json.loads(source)
             ending, = [row for row in expected['schemas'] if row['entry_id'] == 'ending.alone.normal']
@@ -61,3 +66,18 @@ class SceneIdsTest(unittest.TestCase):
         for rows in (b'', ending + b',' + ending, b'{"entry_id":"x","entry_id":"ending.alone.normal"}'):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 stage_ending_context(b'{"schemas":[' + rows + b']}')
+
+    def test_presentation_entries_preserve_profile_and_gallery_fields_and_the_ending_reference(self):
+        path = Path(__file__).resolve().parents[2] / 'data/manifests/dialogic_entries.json'
+        source = path.read_bytes()
+        staged = stage_presentation_entries(source)
+        before, after = json.loads(source), json.loads(staged)
+        self.assertLess(len(staged), len(source))
+        self.assertEqual(stage_presentation_entries(staged), staged)
+        fields = {'entry_id', 'role', 'day', 'ending_id', 'allowed_ending_forms', 'presentation_signature_schema'}
+        self.assertEqual(len(after['entries']), before['entry_count'])
+        for original, packed in zip(before['entries'], after['entries'], strict=True):
+            if original['entry_id'] == 'ending.alone.normal':
+                self.assertEqual(packed, original)
+            else:
+                self.assertEqual(packed, {key: original[key] for key in fields})

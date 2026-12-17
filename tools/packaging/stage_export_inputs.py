@@ -31,8 +31,22 @@ def stage_scene(path: str, source: bytes) -> bytes:
 def unique_fields(pairs):
     fields = dict(pairs)
     if len(fields) != len(pairs):
-        raise ValueError('Duplicate dialogue context field')
+        raise ValueError('Duplicate dialogue manifest field')
     return fields
+
+
+def encode_manifest(document: dict) -> bytes:
+    return (json.dumps(document, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+
+
+def stage_presentation_entries(source: bytes) -> bytes:
+    manifest = json.loads(source, object_pairs_hook=unique_fields)
+    fields = ('entry_id', 'day', 'role', 'ending_id', 'allowed_ending_forms', 'presentation_signature_schema')
+    manifest['entries'] = [
+        row if row['entry_id'] == 'ending.alone.normal' else {key: row[key] for key in fields}
+        for row in manifest['entries']
+    ]
+    return encode_manifest(manifest)
 
 
 def stage_ending_context(source: bytes) -> bytes:
@@ -41,15 +55,17 @@ def stage_ending_context(source: bytes) -> bytes:
     if len(rows) != 1:
         raise ValueError('Expected one ending.alone.normal context')
     registry['schemas'] = rows
-    return (json.dumps(registry, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+    return encode_manifest(registry)
 
 
 def stage(root: Path, output: Path) -> None:
-    relative = Path('data/manifests/dialogic_contexts.json')
-    context = stage_ending_context((root / relative).read_bytes())
     output.mkdir()
-    (output / relative).parent.mkdir(parents=True)
-    (output / relative).write_bytes(context)
+    manifests = Path('data/manifests')
+    (output / manifests).mkdir(parents=True)
+    for name, prepare in (('dialogic_contexts.json', stage_ending_context),
+                          ('dialogic_entries.json', stage_presentation_entries)):
+        relative = manifests / name
+        (output / relative).write_bytes(prepare((root / relative).read_bytes()))
     for folder in ('scenes', 'addons'):
         for scene in (root / folder).rglob('*.tscn'):
             relative = scene.relative_to(root)
