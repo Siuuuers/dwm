@@ -4,10 +4,31 @@ import re
 import tempfile
 import unittest
 
-from stage_export_inputs import stage, stage_ending_context, stage_presentation_entries, stage_scene
+from stage_export_inputs import stage, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
 
 
 class ExportInputsTest(unittest.TestCase):
+    def test_ui_tables_preserve_every_message_in_source_order(self):
+        root = Path(__file__).resolve().parents[2] / 'localization'
+        for record in json.loads((root / 'manifest.json').read_bytes())['locales']:
+            with self.subTest(locale=record['id']):
+                source = (root / record['ui_file']).read_bytes()
+                packed = stage_ui_catalog(source)
+                self.assertEqual(packed, stage_ui_catalog(source))
+                self.assertLess(len(packed), len(source))
+                table = json.loads(packed)
+                self.assertEqual(table['locale'], record['id'])
+                self.assertEqual(table['schema_version'], 2)
+                self.assertEqual(list(table['messages'].items()),
+                                 [(row['id'], row['text']) for row in json.loads(source)['messages']])
+
+    def test_ui_tables_reject_ambiguous_or_invalid_messages(self):
+        row = b'{"id":"key","text":"hello"}'
+        for rows in (row + b',' + row, b'{"id":"x","id":"y","text":"hello"}',
+                     b'{"id":"","text":"hello"}', b'{"id":"key","text":null}'):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                stage_ui_catalog(b'{"locale":"en","schema_version":1,"messages":[' + rows + b']}')
+
     def test_identity_survives_reordering_and_property_changes(self):
         name = 'scenes/Title.tscn'
         first = b'[node name="Label" type="Label" parent="Left"]\r\n'
@@ -45,8 +66,14 @@ class ExportInputsTest(unittest.TestCase):
             entries = registry.with_name('dialogic_entries.json')
             original = (Path(__file__).resolve().parents[2] / entries).read_bytes()
             (root / entries).write_bytes(original)
+            ui = Path('localization/ui/en.json')
+            (root / ui).parent.mkdir(parents=True)
+            catalog = (Path(__file__).resolve().parents[2] / ui).read_bytes()
+            (root / ui).write_bytes(catalog)
             output = root / 'export'
             stage(root, output)
+            self.assertEqual((root / ui).read_bytes(), catalog)
+            self.assertEqual((output / ui).read_bytes(), stage_ui_catalog(catalog))
             self.assertEqual((root / entries).read_bytes(), original)
             self.assertEqual((output / entries).read_bytes(), stage_presentation_entries(original))
             self.assertEqual((root / registry).read_bytes(), source)

@@ -55,8 +55,12 @@ func initialize(profile: Node) -> Dictionary:
 	preload("res://scripts/domain/ReadOnlyData.gd").freeze(_catalog_store.manifest.locales)
 	var catalogs: Dictionary = _catalog_store["catalogs"]
 	for locale: String in catalogs:
+		var catalog: Dictionary = catalogs[locale]
+		if catalog["schema_version"] == 2:
+			catalogs[locale] = catalog["messages"]
+			continue
 		var texts := {}
-		for message: Dictionary in catalogs[locale]["messages"]:
+		for message: Dictionary in catalog["messages"]:
 			texts[message["id"]] = message["text"]
 		catalogs[locale] = texts
 	var source_locale: String = _catalog_store["manifest"]["source_locale"]
