@@ -303,6 +303,10 @@ try {
     foreach ($metadata in $rawImports) {
         if ($metadata -like 'addons/godot_state_charts/*') { continue }
         $relative = $metadata.Substring(0, $metadata.Length - '.import'.Length)
+        if ($relative -like 'addons/dialogic/Modules/DefaultLayoutParts/*/part_config.cfg') {
+            $toolingFiles += $relative
+            continue
+        }
         $expected["res://$relative"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $relative)).Hash.ToLowerInvariant()
     }
     if ($expected.Count -eq 0) { throw 'No runtime data files were found to audit.' }
@@ -357,7 +361,8 @@ func _audit() -> void:
         return
     for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts",
             "addons/gut", "addons/godot_state_charts", "addons/dialogic/Editor/Common",
-            "addons/dialogic/Editor/Events", "addons/dialogic/Editor/Images/Interactable"]:
+            "addons/dialogic/Editor/Events", "addons/dialogic/Editor/Images/Interactable",
+            "addons/dialogic/Example Assets/backgrounds", "addons/dialogic/Example Assets/bbcode_transitions"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
             await _fail_audit()
@@ -374,6 +379,18 @@ func _audit() -> void:
         push_error("Dialogic editor plugin included in pack")
         await _fail_audit()
         return
+    var layouts := "res://addons/dialogic/Modules/DefaultLayoutParts/"
+    for folder: String in ["Base_TextBubble", "Layer_Textbubble", "Layer_SpeakerPortraitTextbox", "Style_SpeakerTextbox", "Style_TextBubbles"]:
+        if DirAccess.dir_exists_absolute(layouts + folder):
+            push_error("Unused Dialogic layout included in pack: " + folder)
+            await _fail_audit()
+            return
+    for required: String in [layouts + "Base_Default/default_layout_base.tscn", layouts + "Style_VN_Default/default_vn_style.tres",
+            "res://dialogic/styles/witnessed_caption_style.tres", "res://addons/dialogic/Example Assets/next-indicator/next-indicator.png"]:
+        if ResourceLoader.load(required) == null:
+            push_error("Cannot load Dialogic resource: " + required)
+            await _fail_audit()
+            return
     for screen: String in ["TimelineEditor/timeline_editor", "CharacterEditor/character_editor", "Settings/settings_editor",
             "editor_main", "editors_manager", "Inspector/inspector_plugin", "TimelineEditor/TextEditor/syntax_highlighter"]:
         var path := "res://addons/dialogic/Editor/" + screen
@@ -388,9 +405,10 @@ func _audit() -> void:
             await _fail_audit()
             return
     for sample: String in ["Modules/Character/preview_character.tres", "Editor/Images/preview_character.png",
-            "Editor/Images/preview_character_speaker.png"]:
+            "Editor/Images/preview_character_speaker.png", "Example Assets/already_read_indicator.gd", "Example Assets/default_event.gd",
+            "Example Assets/next-indicator/next-indicator-dialogic-1.png", "Modules/DefaultLayoutParts/Layer_VN_Textbox/textbox_layer_icon.svg"]:
         if ResourceLoader.exists("res://addons/dialogic/" + sample):
-            push_error("Dialogic editor portrait included in pack: " + sample)
+            push_error("Dialogic editor sample included in pack: " + sample)
             await _fail_audit()
             return
     for module: String in ["StyleEditor", "Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
