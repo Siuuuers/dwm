@@ -171,7 +171,6 @@ static func _emit_dictionary(value: Dictionary) -> Dictionary:
 	return _ok("{" + ",".join(parts) + "}", round_trip_failed)
 
 static func sort_utf8_keys(keys: Array) -> void:
-	# Godot compares Strings by Unicode scalar value, which preserves UTF-8 byte order.
 	keys.sort()
 
 static func normalize_engine_values(value: Variant, integral_floats: bool = false) -> Variant:
