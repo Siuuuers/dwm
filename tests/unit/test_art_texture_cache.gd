@@ -32,3 +32,15 @@ func test_rejected_size_and_failed_reload_do_not_retain_a_picture() -> void:
 	assert_false(ART.reload_placements("res://missing-placements.json"))
 	assert_null(ART.get_texture("picture1"))
 	assert_true(ART._gallery_textures.is_empty())
+
+func test_cached_non_gallery_texture_checks_size_without_extending_lifetime() -> void:
+	const PATH := "res://tests/fixtures/art/placement-portrait-left.svg"
+	ART.set_overlay_info("", "preview", PATH, Vector2i(320, 448), "fixture")
+	var loaded := load(PATH) as Texture2D
+	assert_not_null(loaded)
+	assert_same(ART.get_texture("preview", Vector2i(320, 448)), loaded)
+	assert_null(ART.get_texture("preview", Vector2i.ONE))
+	assert_false(ART._gallery_textures.has("preview"))
+	var reference: WeakRef = weakref(loaded)
+	loaded = null
+	assert_null(reference.get_ref())
