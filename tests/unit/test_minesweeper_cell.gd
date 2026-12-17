@@ -39,6 +39,15 @@ func test_exact_public_shape_and_contradictions_refuse_atomically() -> void:
 		assert_false(cell.present(invalid))
 		assert_eq(cell.public_cell,retained)
 
+func test_private_field_cannot_replace_any_required_cell_field() -> void:
+	var valid := _public()
+	assert_true(CELL.validate(valid))
+	for key: String in valid:
+		var replaced := valid.duplicate()
+		replaced.private_mine = replaced[key]
+		replaced.erase(key)
+		assert_false(CELL.validate(replaced), key)
+
 func test_unrecognized_names_and_misplaced_terminal_marks_are_refused() -> void:
 	for overrides: Dictionary in [
 		{"face":"unknown","actions":[],"pressable":false},

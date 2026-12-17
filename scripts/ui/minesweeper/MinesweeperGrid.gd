@@ -137,28 +137,30 @@ func _configure_context(locale: String = "en", percent: int = 100, large: bool =
 func can_present(value: Dictionary) -> bool:
 	_validated_frozen_projection = {}
 	if value.size() != TOP_KEYS.size() or not value.has_all(TOP_KEYS): return false
-	if typeof(value.width) != TYPE_INT or value.width <= 0 or typeof(value.height) != TYPE_INT or value.height <= 0: return false
-	if typeof(value.revision) != TYPE_INT or value.revision < 0 or (value.mine_estimate != null and typeof(value.mine_estimate) != TYPE_INT): return false
-	if typeof(value.terminal) != TYPE_BOOL or typeof(value.custody) != TYPE_BOOL: return false
+	if not value.width is int or value.width <= 0 or not value.height is int or value.height <= 0: return false
+	if not value.revision is int or value.revision < 0 or (value.mine_estimate != null and not value.mine_estimate is int): return false
+	if not value.terminal is bool or not value.custody is bool: return false
 	var terminal_choices := 0
-	if typeof(value.cells) != TYPE_ARRAY or value.cells.size() != value.width*value.height: return false
+	if not value.cells is Array or value.cells.size() != value.width*value.height: return false
 	var cells: Array = value.cells
+	var custody: bool = value.custody
+	var terminal: bool = value.terminal
 	var frozen: bool = value.is_read_only() and cells.is_read_only()
 	for index in cells.size():
-		if typeof(cells[index]) != TYPE_DICTIONARY: return false
+		if not cells[index] is Dictionary: return false
 		var public_cell: Dictionary = cells[index]
 		if not CELL.validate(public_cell) or public_cell.index != index: return false
 		frozen = frozen and public_cell.is_read_only() and public_cell.actions.is_read_only()
-		if value.custody and (public_cell.inspectable or not public_cell.actions.is_empty()): return false
-		if value.terminal:
-			var marked_choice: bool = not value.custody and public_cell.mark in ["marked_mine", "marked_flag"] \
+		if custody and (public_cell.inspectable or not public_cell.actions.is_empty()): return false
+		if terminal:
+			var marked_choice: bool = not custody and public_cell.mark in ["marked_mine", "marked_flag"] \
 				and public_cell.inspectable and public_cell.pressable and public_cell.actions == ["activate"] and not public_cell.bracketed
 			if marked_choice: terminal_choices += 1
 			elif public_cell.bracketed or public_cell.inspectable or public_cell.pressable or not public_cell.actions.is_empty(): return false
-		if not value.terminal and public_cell.mark in TERMINAL_MARKS: return false
-	var valid: bool = terminal_choices == 1 if value.terminal and not value.custody else terminal_choices == 0
-	if valid and frozen: _validated_frozen_projection = value
-	return valid
+		elif public_cell.mark in TERMINAL_MARKS: return false
+	if terminal_choices != int(terminal and not custody): return false
+	if frozen: _validated_frozen_projection = value
+	return true
 
 func present(value: Dictionary) -> bool:
 	if not is_same(value, _validated_frozen_projection) and not can_present(value): return false
