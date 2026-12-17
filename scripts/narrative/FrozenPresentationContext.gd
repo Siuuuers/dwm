@@ -1,6 +1,7 @@
 class_name FrozenPresentationContext
 extends RefCounted
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const REGISTRY_PATH := "res://data/manifests/dialogic_contexts.json"
 const ENTRIES_PATH := "res://data/manifests/dialogic_entries.json"
 const IDS_PATH := "res://data/manifests/dialogic_ids.json"
@@ -28,16 +29,17 @@ static var _schemas: Dictionary = {}
 static var _ids: Dictionary = {}
 
 static func schema_view(entry_id: String) -> Dictionary:
-	var loaded := _load_registry()
-	if not loaded.ok: return loaded
+	if _schemas.is_empty():
+		var loaded := _load_registry()
+		if not loaded.ok: return loaded
 	if not _schemas.has(entry_id): return _fail("frozen_context_unknown_entry", entry_id)
 	return _ok(_schemas[entry_id])
 
 static func build(entry_id: String, fields: Dictionary) -> Dictionary:
 	var schema := schema_view(entry_id)
 	if not schema.ok: return schema
-	return validated_view(entry_id, {"schema_id": schema.value.schema_id, "schema_version": 1,
-		"fields": fields})
+	return _validate_fields(entry_id, schema.value, {"schema_id": schema.value.schema_id,
+		"schema_version": 1, "fields": fields})
 
 static func build_scene_frame(entry_id: String, occurrence: String) -> Dictionary:
 	var fields := {"entry_id": entry_id, "entry_role": "scene",
@@ -55,33 +57,38 @@ static func validated_view(entry_id: String, presentation: Variant) -> Dictionar
 	if not schema.ok: return schema
 	if not presentation is Dictionary or not _exact(presentation, ["fields", "schema_id", "schema_version"]) \
 			or presentation.get("schema_id") != schema.value.schema_id \
-			or typeof(presentation.get("schema_version")) != TYPE_INT or presentation.schema_version != 1 \
+			or not presentation.get("schema_version") is int or presentation.schema_version != 1 \
 			or not presentation.get("fields") is Dictionary:
 		return _fail("frozen_context_schema_mismatch", entry_id)
+	return _validate_fields(entry_id, schema.value, presentation)
+
+static func _validate_fields(entry_id: String, schema: Dictionary, presentation: Dictionary) -> Dictionary:
 	var fields: Dictionary = presentation.fields
-	if not _primitive(fields) or not _exact(fields, schema.value.fields.keys()):
+	var descriptors: Dictionary = schema.fields
+	if not _primitive(fields) or not _exact(fields, descriptors.keys()):
 		return _fail("frozen_context_field_set", entry_id)
 	for key: String in fields:
-		if not _field(fields[key], schema.value.fields[key]):
+		if not _field(fields[key], descriptors[key]):
 			return _fail("frozen_context_field_invalid", entry_id + ":" + key)
 	var bound := _bindings(entry_id, fields)
 	if not bound.ok: return bound
 	return _ok(presentation)
 
 static func immutable_fields(presentation: Dictionary) -> Dictionary:
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(presentation.fields)
+	READ_ONLY.freeze(presentation.fields)
 	return presentation.fields
 
 static func _field(value: Variant, descriptor: Variant) -> bool:
 	if descriptor is Dictionary:
 		if descriptor.has("const"):
-			return value == descriptor["const"] and (typeof(value) == TYPE_INT if descriptor["const"] is float else typeof(value) == typeof(descriptor["const"]))
+			var expected: Variant = descriptor["const"]
+			return value == expected and (value is int if expected is float else typeof(value) == typeof(expected))
 		return descriptor.has("enum") and value is String and value in descriptor["enum"]
 	if not descriptor is String: return false
 	if ENUMS.has(descriptor): return value is String and value in ENUMS[descriptor]
 	match descriptor:
 		"id": return value is String and not value.strip_edges().is_empty()
-		"bool": return typeof(value) == TYPE_BOOL
+		"bool": return value is bool
 		"no_residue": return value == null
 		"nullable_id": return value == null or _field(value, "id")
 		"nullable_pair_friend": return value == null or (value is String and value in PARTICIPANTS)
@@ -111,10 +118,10 @@ static func _field(value: Variant, descriptor: Variant) -> bool:
 		"pair_count":
 			return value is Dictionary and _exact(value, ["transaction_id", "outcome", "counts", "visible"]) \
 				and _field(value.transaction_id, "id") and value.outcome in ["prevented", "private_offscreen", "private_visible", "group", "missed"] \
-				and typeof(value.counts) == TYPE_BOOL and typeof(value.visible) == TYPE_BOOL
+				and value.counts is bool and value.visible is bool
 		"progression":
 			return value is Dictionary and _exact(value, ["evaluated", "promotion_applied", "relationship_state"]) \
-				and typeof(value.evaluated) == TYPE_BOOL and typeof(value.promotion_applied) == TYPE_BOOL \
+				and value.evaluated is bool and value.promotion_applied is bool \
 				and _field(value.relationship_state, "tier")
 		"nullable_group_variation":
 			if value == null: return true
@@ -160,7 +167,6 @@ static func _bindings(entry_id: String, fields: Dictionary) -> Dictionary:
 	return _ok({})
 
 static func _load_registry() -> Dictionary:
-	if not _schemas.is_empty(): return _ok({})
 	var selected := DialogicEntryManifest.scene_contract_tables()
 	if selected.ok:
 		for row: Dictionary in selected.bundle.context_registry.schemas:
@@ -203,10 +209,10 @@ static func _primitive(value: Variant, depth: int = 0) -> bool:
 		for child: Variant in value:
 			if not _primitive(child, depth + 1): return false
 		return true
-	return typeof(value) in [TYPE_NIL, TYPE_STRING, TYPE_INT, TYPE_BOOL]
+	return value is String or value is int or value is bool or typeof(value) == TYPE_NIL
 
 static func _freeze(value: Variant) -> void:
-	preload("res://scripts/domain/ReadOnlyData.gd").freeze(value, true)
+	READ_ONLY.freeze(value, true)
 
 static func _exact(value: Dictionary, expected: Array) -> bool:
 	return value.size() == expected.size() and value.has_all(expected)
