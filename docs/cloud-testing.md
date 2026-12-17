@@ -220,8 +220,13 @@ Recheck `RenderingShaderContainer::to_bytes` and the D3D12 container layout
 before upgrading. In the same pass, `normalize_windows_pack.py` validates
 all entry checksums and the 16-byte zero-padded layout. It groups payloads by
 file extension and then path to improve archive compression and make the
-physical order independent of the editor scan. The directory stays in its
-original order with updated offsets. Receipts and shaders baked on different
+physical order independent of the editor scan. The normalizer omits the D3D12 caches for
+the pinned Forward+ advanced 3D shader group (group 1 of
+`SceneForwardClusteredShaderRD`). The current 2D game loads the base group.
+The normalizer preserves unknown group hashes and rewrites the directory
+in its original relative order with updated offsets. Windowed startup fails
+validation on a clustered shader cache miss. Recheck the group selection if
+the game gains 3D scenes, motion vectors, lightmaps or advanced lighting. Receipts and shaders baked on different
 platforms can still vary.
 
 The compact Windows download includes the validated files, licences and

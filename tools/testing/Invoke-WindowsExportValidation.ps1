@@ -96,6 +96,7 @@ function Invoke-CheckedProcess {
         $engineLog = Join-Path $output "$Name.log"
         if (Test-Path -LiteralPath $engineLog) { $text += "`n" + (Get-Content -LiteralPath $engineLog -Raw) }
         $errorPattern = 'SCRIPT ERROR:|^\s*ERROR:|STARTUP_FAILED|Unicode parsing error|Unexpected NUL character'
+        if ($Name -eq 'smoke') { $errorPattern += '|Shader cache miss for SceneForwardClusteredShaderRD/' }
         $engineErrors = @(($text -split '\r?\n') | Select-String -Pattern $errorPattern -Context 0,4)
         if ($timedOut -or $process.ExitCode -ne 0 -or $engineErrors.Count -ne 0) {
             Write-Host "WINDOWS_EXPORT_PROCESS_ERRORS_BEGIN: $Name exit=$($process.ExitCode) timeout=$timedOut"

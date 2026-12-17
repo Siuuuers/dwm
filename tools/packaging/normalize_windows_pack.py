@@ -6,6 +6,10 @@ import struct
 import sys
 
 
+ADVANCED_3D = (b'.godot/shader_cache/SceneForwardClusteredShaderRD/'
+               b'cb9170726728c08dc698861873bcf2c044b0f42ba767496a6fb9315fd7d62b58/')
+
+
 def digest(data):
     return hashlib.md5(data, usedforsecurity=False).digest()
 
@@ -66,9 +70,8 @@ def normalize(path):
     if end != directory:
         raise ValueError('Unexpected gap before pack directory')
 
-    # Group similar content for the outer archive. Keep the path index in place.
-    data = memoryview(bytearray(source))
-    dest = base
+    data = bytearray(source[:base])
+    records = {}
     changed = 0
 
     def archive_order(entry):
@@ -77,17 +80,30 @@ def normalize(path):
 
     for start, size, name, record in sorted(entries, key=archive_order):
         span = size + (-size % 16)
-        data[dest:dest + span] = view[start:start + span]
-        struct.pack_into('<Q', data, record, dest - base)
+        checksum = source[record + 16:record + 32]
+        payload = view[start:start + span]
         if name.startswith(b'.godot/shader_cache/') and name.endswith(b'.d3d12.cache'):
-            cache = data[dest:dest + size]
+            payload = bytearray(payload)
+            cache = memoryview(payload)[:size]
             clear_padding(cache)
+            if name.startswith(ADVANCED_3D):
+                continue
             updated = digest(cache)
-            if updated != source[record + 16:record + 32]:
-                data[record + 16:record + 32] = updated
+            if updated != checksum:
+                checksum = updated
                 changed += 1
-        dest += span
-    if data.obj != source:
+        records[record] = struct.pack('<QQ16sI', len(data) - base, size, checksum, 0)
+        data.extend(payload)
+
+    struct.pack_into('<Q', data, 32, len(data))
+    data.extend(struct.pack('<I', len(records)))
+    pos = directory + 4
+    for _, _, _, record in entries:
+        if record in records:
+            data.extend(view[pos:record])
+            data.extend(records[record])
+        pos = record + 36
+    if data != source:
         path.write_bytes(data)
     return changed
 

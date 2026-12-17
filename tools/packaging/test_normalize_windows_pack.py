@@ -3,7 +3,7 @@ import struct
 import tempfile
 import unittest
 
-from normalize_windows_pack import digest, normalize
+from normalize_windows_pack import ADVANCED_3D, digest, normalize
 
 
 def fixture(padding, payload=b'code', version=1, extra=b'', reverse=False):
@@ -57,6 +57,27 @@ class WindowsPackTest(unittest.TestCase):
         for _ in range(2):
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), expected)
+
+    def test_only_advanced_3d_group_is_omitted(self):
+        cache = struct.pack('<4sII', b'GDSC', 4, 1) + bytes(4)
+        suffix = b'example.d3d12.cache'
+        other_group = ADVANCED_3D[:-2] + b'0/'
+        kept = [(other_group + suffix, cache), (b'z.txt', b'keep'), (ADVANCED_3D + b'other.zzz', b'raw')]
+        omitted = (ADVANCED_3D + suffix, cache)
+        for index in range(4):
+            files = kept.copy()
+            files.insert(index, omitted)
+            self.path.write_bytes(pack(files, [2, 0, 3, 1]))
+            for _ in range(2):
+                normalize(self.path)
+                self.assertEqual(self.path.read_bytes(), pack(kept))
+
+    def test_bad_advanced_cache_is_still_rejected(self):
+        data = pack([(ADVANCED_3D + b'bad.d3d12.cache', bytes(12))])
+        self.path.write_bytes(data)
+        with self.assertRaises(ValueError):
+            normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), data)
 
     def test_invalid_layout_is_untouched(self):
         original = pack([(b'a', b'x'), (b'b', b'x')])
