@@ -29,7 +29,11 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 	if value is int or value is bool or typeof(value) == TYPE_NIL:
 		return true
 	if value is Array:
-		for item in value:
+		var items: Array = value
+		var element_type := items.get_typed_builtin()
+		if depth < 64 and (element_type == TYPE_INT or element_type == TYPE_BOOL):
+			return true
+		for item in items:
 			if not _can_use_native_encoder(item, depth + 1):
 				return false
 		return true
