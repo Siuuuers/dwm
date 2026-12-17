@@ -166,6 +166,8 @@ func test_adjacent_clues_keep_canonical_order_after_reveals_and_marking() -> voi
 	# After cell 2 marks the mine, cells 4 and 5 both have only cell 0 hidden.
 	# Their IDs break the tie.
 	assert_eq(sources, ["cell:3", "cell:7", "cell:10", "cell:9", "cell:2", "cell:4"])
+	assert_eq(result.value.proof_trace[0].proven_safe, [2, 6, 7])
+	assert_eq(result.value.proof_trace[4].proven_mine, [1])
 	assert_eq(VERIFIER.verify(layout, 3, 5)["code"], &"generation_budget_exhausted")
 
 

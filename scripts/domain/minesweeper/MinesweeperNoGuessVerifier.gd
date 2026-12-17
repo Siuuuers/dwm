@@ -156,8 +156,11 @@ class _VisibleClues:
 				return result
 			var safe := not _zero.is_empty()
 			var choices := _zero if safe else _full
-			var chosen: Dictionary = choices[choices.keys().min()]
-			var cells: Array = chosen.cells.duplicate()
+			var key: String = choices.keys().min()
+			var chosen: Dictionary = choices[key]
+			choices.erase(key)
+			_open.erase(chosen.index)
+			var cells: Array = chosen.cells
 			return {"rule": _RULE_ADJACENT_ZERO if safe else _RULE_ADJACENT_FULL,
 				"source_constraint_ids": ["cell:%d" % chosen.index],
 				"proven_safe": cells if safe else [], "proven_mine": [] if safe else cells}
