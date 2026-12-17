@@ -177,23 +177,29 @@ try {
     $originalInputs = @{}
     $preset = Join-Path $repositoryRoot 'export_presets.cfg'
     $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)
-    $story = 'data/manifests/scene_story_registration.json'
-    $storyPath = Join-Path $repositoryRoot $story
-    $storyImport = "$storyPath.br.import"
-    if (Test-Path -LiteralPath $storyImport) { throw "Unexpected existing export metadata: $storyImport" }
-    $packedStory = [IO.File]::Open("$storyPath.br", [IO.FileMode]::CreateNew)
+    $stories = @('data/manifests/scene_story_registration.json')
+    $stories += Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'localization/story') -File -Filter '*.json' |
+        Sort-Object Name | ForEach-Object { 'localization/story/' + $_.Name }
+    $createdStreams = [Collections.Generic.List[string]]::new()
     try {
-        try {
-            $storyEncoder = [IO.Compression.BrotliStream]::new($packedStory, [IO.Compression.CompressionLevel]::SmallestSize)
+        foreach ($story in $stories) {
+            $storyPath = Join-Path $repositoryRoot $story
+            $storyImport = "$storyPath.br.import"
+            if (Test-Path -LiteralPath $storyImport) { throw "Unexpected existing export metadata: $storyImport" }
+            $packedStory = [IO.File]::Open("$storyPath.br", [IO.FileMode]::CreateNew)
+            $createdStreams.Add("$storyPath.br")
             try {
-                $raw = [IO.File]::ReadAllBytes($storyPath)
-                $storyEncoder.Write($raw, 0, $raw.Length)
-            } finally { $storyEncoder.Dispose() }
-        } finally { $packedStory.Dispose() }
-        [IO.File]::WriteAllLines($storyImport, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
+                $storyEncoder = [IO.Compression.BrotliStream]::new($packedStory, [IO.Compression.CompressionLevel]::SmallestSize)
+                try {
+                    $raw = [IO.File]::ReadAllBytes($storyPath)
+                    $storyEncoder.Write($raw, 0, $raw.Length)
+                } finally { $storyEncoder.Dispose() }
+            } finally { $packedStory.Dispose() }
+            [IO.File]::WriteAllLines($storyImport, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
+        }
         $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
-        $filters = $filters.Replace('include_filter="', 'include_filter="' + $story + '.br,')
-        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + $story + ',')
+        $filters = $filters.Replace('include_filter="', 'include_filter="' + ($stories -join '.br,') + '.br,')
+        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + ($stories -join ',') + ',')
         [IO.File]::WriteAllText($preset, $filters, [Text.UTF8Encoding]::new($false))
         foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
             $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedInputs, $stagedFile.FullName))
@@ -209,8 +215,10 @@ try {
             [IO.File]::WriteAllBytes($source, $originalInputs[$source])
         }
         [IO.File]::WriteAllBytes($projectPath, $projectBytes)
-        [IO.File]::Delete("$storyPath.br")
-        [IO.File]::Delete($storyImport)
+        foreach ($stream in $createdStreams) {
+            [IO.File]::Delete($stream)
+            [IO.File]::Delete("$stream.import")
+        }
     }
     $result.export_editor_plugin_exclusion = 'res://addons/gut/plugin.cfg'
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
@@ -363,15 +371,28 @@ func _audit() -> void:
         await _fail_audit()
         return
     var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
-    var registration_text: String = manifest.story_registration_text()
-    if FileAccess.file_exists(manifest.SCENE_STORY_BUNDLE_PATH) or registration_text.is_empty():
-        push_error("Expected only the compressed story registration")
-        await _fail_audit()
-        return
+    var story_file: Script = load("res://scripts/data/StoryFile.gd")
+    var registration_text := ""
     for path: String in expected:
-        var digest := registration_text.sha256_text() if path == manifest.SCENE_STORY_BUNDLE_PATH else FileAccess.get_sha256(path)
+        var digest: String
+        if path == manifest.SCENE_STORY_BUNDLE_PATH or path.begins_with("res://localization/story/"):
+            var text: String = story_file.read_text(path)
+            if FileAccess.file_exists(path) or text.is_empty():
+                push_error("Expected only compressed story data: " + path)
+                await _fail_audit()
+                return
+            if path == manifest.SCENE_STORY_BUNDLE_PATH: registration_text = text
+            digest = text.sha256_text()
+        else:
+            digest = FileAccess.get_sha256(path)
         if digest != expected[path]:
             push_error("Pack data missing or changed: " + path)
+            await _fail_audit()
+            return
+    var story: Script = load("res://scripts/localization/StoryLocalization.gd")
+    for locale: String in story.LOCALES:
+        if story.catalog(locale).is_empty():
+            push_error("Missing packed story catalogue: " + locale)
             await _fail_audit()
             return
     for relative: String in audit.excluded:

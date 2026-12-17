@@ -1,15 +1,17 @@
 extends RefCounted
 
+const STORY_FILE := preload("res://scripts/data/StoryFile.gd")
 const LOCALES := ["en", "zh_HK", "zh_CN", "ja", "ko"]
 const _STRIKE_MARK := "\u0336"
 static var _catalogs: Dictionary = {}
 
 static func catalog(locale: String) -> Dictionary:
+	var cached: Variant = _catalogs.get(locale)
+	if cached != null: return cached
 	if locale not in LOCALES: return {}
-	if not _catalogs.has(locale):
-		var path := "res://localization/story/%s.json" % locale
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
-		_catalogs[locale] = parsed if parsed is Dictionary else {}
+	var source := STORY_FILE.read_text("res://localization/story/%s.json" % locale)
+	var parsed: Variant = JSON.parse_string(source) if not source.is_empty() else {}
+	_catalogs[locale] = parsed if parsed is Dictionary else {}
 	return _catalogs[locale]
 
 static func _translation(locale: String, line_id: String, source: String) -> String:

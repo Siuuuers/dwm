@@ -4,6 +4,7 @@ extends RefCounted
 const MANIFEST_PATH := "res://data/manifests/dialogic_entries.json"
 const SCHEMA_PATH := "res://schemas/manifests/dialogic-entries.schema.json"
 
+const STORY_FILE := preload("res://scripts/data/StoryFile.gd")
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const SCENE_EVENTS := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
@@ -37,13 +38,6 @@ static func runtime_adapter_script() -> Script:
 	return load("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 
 
-static func story_registration_text() -> String:
-	if FileAccess.file_exists(SCENE_STORY_BUNDLE_PATH):
-		return FileAccess.get_file_as_string(SCENE_STORY_BUNDLE_PATH)
-	var packed := FileAccess.get_file_as_bytes(SCENE_STORY_BUNDLE_PATH + ".br")
-	return packed.decompress_dynamic(8 * 1024 * 1024, FileAccess.COMPRESSION_BROTLI).get_string_from_utf8()
-
-
 static func _select_startup_fixture() -> Dictionary:
 	if _startup_selection_checked:
 		return {"ok": true} if _startup_selection_error.is_empty() else _startup_selection_error
@@ -56,7 +50,7 @@ static func _select_startup_fixture() -> Dictionary:
 		return _startup_selection_error
 	var path: String = SCENE_TEST_BUNDLE_PATH if fixture else SCENE_STORY_BUNDLE_PATH
 	# shortcut: generated Variant-compatible JSON only, revisit decoding if registration parity fails.
-	var text := FileAccess.get_file_as_string(path) if fixture else story_registration_text()
+	var text := FileAccess.get_file_as_string(path) if fixture else STORY_FILE.read_text(path)
 	var parsed: Variant = str_to_var(text)
 	if not parsed is Dictionary:
 		_startup_selection_error = _scene_fail("startup registration unavailable: " + path)
