@@ -131,8 +131,10 @@ func audit_title() -> void:
 		await menu._close_gallery()
 	var started := begin_sample()
 	await _click(menu.get_node("%LogInButton"))
+	var app: Control = await _wait_for_title_backup(menu)
+	assert_not_null(app, "Title LogIn mounts Backup")
+	if not is_instance_valid(app): return
 	end_sample("load_menu", started)
-	var app: Control = menu._backup_app_instance
 	await _click(app.drawer_buttons["slot:1"])
 	ready_count = 0
 	started = begin_sample()

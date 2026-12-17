@@ -172,7 +172,7 @@ func _load_authored(slot: int, proof: Dictionary) -> bool:
 	var menu: Node = get_tree().current_scene
 	saves.live_session_ready.connect(func() -> void: _ready_observation = _native_observation())
 	if not await _press_authored(menu.get_node("%LogInButton")): return false
-	var app: Control = menu._backup_app_instance
+	var app: Control = await _wait_for_title_backup(menu)
 	assert_not_null(app, "Title LogIn mounts Backup")
 	if not is_instance_valid(app): return false
 	if not await _press_authored(app.drawer_buttons.get("slot:%d" % slot)): return false

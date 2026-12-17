@@ -101,9 +101,10 @@ func test_recover_interrupted_authored_day2() -> void:
 	succeeded = await _wait_route(MENU)
 	var menu: Node = get_tree().current_scene
 	if succeeded: succeeded = await _press_authored(menu.get_node("%LogInButton"))
-	_recovery_end("title_backup", started, succeeded)
+	var app: Control
+	if succeeded: app = await _wait_for_title_backup(menu)
+	_recovery_end("title_backup", started, is_instance_valid(app))
 	if not succeeded: return
-	var app: Control = menu._backup_app_instance
 	assert_not_null(app, "real Title Backup is mounted")
 	if not is_instance_valid(app): return
 	started = _recovery_begin("select_autosave")
