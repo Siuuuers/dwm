@@ -83,6 +83,22 @@ func test_standard_witness_ids_match_the_canonical_writer_for_saved_identifiers(
 	invalid.presentation_signature = {"content_revision": "1", "variant_id": StringName(invalid.beat_id)}
 	assert_false(LEDGER.describe(invalid).ok)
 
+func test_invalid_caption_cannot_match_an_empty_id() -> void:
+	var ledger := {"": {}}
+	assert_false(LEDGER.contains(ledger, {}))
+	assert_eq(LEDGER.validate(ledger), {"ok": false, "code": &"invalid_caption_witness_ledger", "path": "witnessed_caption_variants"})
+
+
+func test_non_string_signature_fields_keep_their_canonical_identity() -> void:
+	var beat := _beat()
+	for signature in [{"content_revision": 1, "variant_id": beat.beat_id}, {"content_revision": "1", "variant_id": [beat.beat_id]}]:
+		beat.presentation_signature = signature
+		var id := WRITER.sha256(beat)
+		assert_eq(_key(beat), id)
+		assert_true(LEDGER.contains({id: beat}, beat))
+		assert_true(LEDGER.validate({id: beat}).ok)
+
+
 func test_mark_is_durable_read_only_and_duplicate_is_write_and_signal_free() -> void:
 	var f := _fixture()
 	var beat := _beat()

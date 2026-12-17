@@ -2,7 +2,7 @@ class_name CanonicalJsonWriter
 extends RefCounted
 
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
-static var _ordinary_ascii := RegEx.create_from_string("\\A[\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]*\\z")
+static var _outside_plain_ascii := RegEx.create_from_string("[^\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]")
 static var _non_native_character := RegEx.create_from_string("[^\\x08-\\x0A\\x0C-\\x0D\\x20-\\x{D7FF}\\x{E000}-\\x{10FFFF}]")
 
 static func sha256(value: Variant) -> String:
@@ -108,7 +108,7 @@ static func _emit_float(value: float) -> Dictionary:
 	return _ok(number, not exact)
 
 static func _emit_string(value: String) -> Dictionary:
-	if value.is_valid_ascii_identifier() or _ordinary_ascii.search(value) != null:
+	if value.is_valid_ascii_identifier() or _outside_plain_ascii.search(value) == null:
 		return _ok('"' + value + '"')
 	if _non_native_character.search(value) == null:
 		return _ok('"' + value.json_escape() + '"')
