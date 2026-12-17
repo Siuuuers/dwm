@@ -8,6 +8,11 @@ const CATALOGS := [EN_CATALOG, "res://localization/ui/zh_CN.json", "res://locali
 const SCENE_PROPERTIES := ["text", "placeholder_text", "tooltip_text", "accessibility_name", "accessibility_description"]
 const SCRIPT_PROPERTIES := ["text", "placeholder_text", "tooltip_text", "accessibility_name", "accessibility_description", "dialog_text"]
 const SCRIPT_CALLS := ["set_text", "add_item", "set_item_text"]
+const THOUGHT_YES_MARKERS := [
+	'@onready var _thought_yes: Button = $SceneControlsLayer/Surface/ThoughtYes',
+	'_thought_yes.text = _localization.t("scene.thought.yes")',
+	'_thought_yes.accessibility_name = _thought_yes.text',
+]
 const VALID_DISPOSITIONS := ["localized_binding", "localized_call", "runtime_data", "decorative", "narrative_owned_by_dialogic", "unclassified"]
 
 ## Exact dormant scene values with a current, inspectable presenter. Including the literal in the
@@ -21,12 +26,12 @@ const SCENE_LITERAL_OWNERS := {
 		"disposition": "localized_call", "key": "scene.thought.yes",
 		"reason": "SceneHost refreshes the thought control from the catalogue before presentation",
 		"owner_path": "res://scripts/ui/SceneHost.gd",
-		"markers": ['$SceneControlsLayer/Surface/ThoughtYes.text = _localization.t("scene.thought.yes")', '$SceneControlsLayer/Surface/ThoughtYes.accessibility_name = $SceneControlsLayer/Surface/ThoughtYes.text']},
+		"markers": THOUGHT_YES_MARKERS},
 	"res://scenes/narrative/SceneHost.tscn|SceneControlsLayer/Surface/ThoughtYes|accessibility_name|Yes": {
 		"disposition": "localized_call", "key": "scene.thought.yes",
 		"reason": "SceneHost refreshes the thought control from the catalogue before presentation",
 		"owner_path": "res://scripts/ui/SceneHost.gd",
-		"markers": ['$SceneControlsLayer/Surface/ThoughtYes.text = _localization.t("scene.thought.yes")', '$SceneControlsLayer/Surface/ThoughtYes.accessibility_name = $SceneControlsLayer/Surface/ThoughtYes.text']},
+		"markers": THOUGHT_YES_MARKERS},
 	"res://scenes/desktop/ComputerDesktop.tscn|DesktopCanvas/NotificationLayer/MinesweeperMessageNotification/NotifContent/NotificationTitle|text|New message": {
 		"disposition": "localized_call", "key": "desktop.notification.new_message_title",
 		"reason": "ComputerDesktop catalogs the hidden notification before show",

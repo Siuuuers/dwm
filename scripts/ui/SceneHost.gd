@@ -20,6 +20,10 @@ var _profile: Node
 var _transition_bridge: Node
 var transition_surface: Control
 
+@onready var _thought_yes: Button = $SceneControlsLayer/Surface/ThoughtYes
+@onready var _choice_scroll: ScrollContainer = $SceneControlsLayer/Surface/ThoughtOptions
+@onready var _choice_list: HBoxContainer = $SceneControlsLayer/Surface/ThoughtOptions/Options
+
 func _ready() -> void:
 	var transition_layer := CanvasLayer.new()
 	transition_layer.name = "SceneTransitionLayer"
@@ -31,7 +35,7 @@ func _ready() -> void:
 	_transition_bridge = get_node_or_null("/root/DialogicBridge")
 	if _transition_bridge != null:
 		_transition_bridge.configure_scene_transition_surface(transition_surface)
-	$SceneControlsLayer/Surface/ThoughtYes.pressed.connect(_accept_thought)
+	_thought_yes.pressed.connect(_accept_thought)
 	get_challenge_mount().child_entered_tree.connect(_fit_challenge)
 	_bind_presentation()
 	var computer: Button = $SceneControlsLayer/Surface/Controls/CheckComputer
@@ -132,10 +136,10 @@ func _refresh_presentation(_locale_id: String = "") -> void:
 	presentation.default_font_size = TYPOGRAPHY.font_size(locale, percent, 24, font_style)
 	var controls: Control = $SceneControlsLayer/Surface/Controls
 	controls.theme = presentation
-	$SceneControlsLayer/Surface/ThoughtYes.theme = presentation
-	$SceneControlsLayer/Surface/ThoughtOptions.theme = presentation
-	$SceneControlsLayer/Surface/ThoughtYes.text = _localization.t("scene.thought.yes")
-	$SceneControlsLayer/Surface/ThoughtYes.accessibility_name = $SceneControlsLayer/Surface/ThoughtYes.text
+	_thought_yes.theme = presentation
+	_choice_scroll.theme = presentation
+	_thought_yes.text = _localization.t("scene.thought.yes")
+	_thought_yes.accessibility_name = _thought_yes.text
 	var computer: Button = controls.get_node("CheckComputer")
 	computer.text = ""
 	computer.queue_redraw()
@@ -212,19 +216,16 @@ func configure_thought_panel(panel: Control) -> void:
 func _layout_thought_controls() -> void:
 	if not is_instance_valid(_thought_panel): return
 	var rect: Rect2 = _thought_panel.get_choice_row_rect()
-	var options: ScrollContainer = $SceneControlsLayer/Surface/ThoughtOptions
-	options.position = rect.position
-	options.size = rect.size
-	var yes: Button = $SceneControlsLayer/Surface/ThoughtYes
-	yes.position = rect.position
-	yes.size = Vector2(minf(140, rect.size.x), rect.size.y - 18)
+	_choice_scroll.position = rect.position
+	_choice_scroll.size = rect.size
+	_thought_yes.position = rect.position
+	_thought_yes.size = Vector2(minf(140, rect.size.x), rect.size.y - 18)
 
 func get_thought_controls() -> Array[Control]:
 	var result: Array[Control] = []
-	var yes: Button = $SceneControlsLayer/Surface/ThoughtYes
-	if yes.is_visible_in_tree() and not yes.disabled: result.append(yes)
-	if $SceneControlsLayer/Surface/ThoughtOptions.is_visible_in_tree():
-		for button: Button in $SceneControlsLayer/Surface/ThoughtOptions/Options.get_children():
+	if _thought_yes.is_visible_in_tree() and not _thought_yes.disabled: result.append(_thought_yes)
+	if _choice_scroll.is_visible_in_tree():
+		for button: Button in _choice_list.get_children():
 			if not button.disabled: result.append(button)
 	return result
 
@@ -232,7 +233,6 @@ func _process(delta: float) -> void:
 	_thought_poll -= delta
 	if _thought_poll > 0.0: return
 	_thought_poll = 0.1
-	var button: Button = $SceneControlsLayer/Surface/ThoughtYes
 	var bridge := get_node_or_null("/root/DialogicBridge")
 	var marker: Dictionary = bridge.capture_scene_pending_marker(false) if bridge != null and not _busy and not _computer_open else {}
 	var available: bool = marker.get("ok", false) \
@@ -247,15 +247,13 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_thought_panel):
 		_thought_panel.set_choice_row_visible(shown)
 		if shown: _layout_thought_controls()
-	button.visible = shown and marker.value.kind == "thought.pass"
-	button.disabled = not button.visible
+	_thought_yes.visible = shown and marker.value.kind == "thought.pass"
+	_thought_yes.disabled = not _thought_yes.visible
 	_refresh_thought_options(marker.value.payload if shown and marker.value.kind == "thought.options" else {})
 
 func _refresh_thought_options(payload: Dictionary) -> void:
-	var panel: ScrollContainer = $SceneControlsLayer/Surface/ThoughtOptions
-	if payload.is_empty() and not panel.visible: return
-	panel.visible = not payload.is_empty()
-	var column: HBoxContainer = panel.get_node("Options")
+	if payload.is_empty() and not _choice_scroll.visible: return
+	_choice_scroll.visible = not payload.is_empty()
 	var locale: String = _localization.get_locale() if _localization != null else "en"
 	var secondary := ""
 	var percent := 100
@@ -266,13 +264,13 @@ func _refresh_thought_options(payload: Dictionary) -> void:
 		percent = int(_profile.get_preference(&"preferences.accessibility.text_size", 100))
 		font_style = str(_profile.get_preference(&"preferences.accessibility.font_style", "pixel"))
 	var offer := {"payload": payload, "frontier": _thought_frontier, "locale": locale,
-		"secondary": secondary, "percent": percent, "font_style": font_style} if panel.visible else {}
-	if panel.visible and offer == _thought_options_offer: return
+		"secondary": secondary, "percent": percent, "font_style": font_style} if _choice_scroll.visible else {}
+	if _choice_scroll.visible and offer == _thought_options_offer: return
 	_thought_options_offer = offer
-	var children := column.get_children()
+	var children := _choice_list.get_children()
 	var focused := children.find(get_viewport().gui_get_focus_owner())
 	for child: Node in children:
-		column.remove_child(child)
+		_choice_list.remove_child(child)
 		child.queue_free()
 	var paired_height := 0.0
 	for option: Dictionary in payload.get("options", []):
@@ -285,7 +283,7 @@ func _refresh_thought_options(payload: Dictionary) -> void:
 		button.add_theme_font_override("font", TYPOGRAPHY.story_font(pair.content_locale, percent, font_style))
 		button.custom_minimum_size = Vector2(0, 52)
 		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		column.add_child(button)
+		_choice_list.add_child(button)
 		if not pair.secondary_text.is_empty():
 			button.text = ""
 			button.accessibility_name = ""
@@ -318,12 +316,12 @@ func _refresh_thought_options(payload: Dictionary) -> void:
 	if is_instance_valid(_thought_panel):
 		_thought_panel.set_choice_row_height(paired_height)
 		_layout_thought_controls()
-	if focused >= 0 and focused < column.get_child_count():
-		var focused_button: Control = column.get_child(focused)
+	if focused >= 0 and focused < _choice_list.get_child_count():
+		var focused_button: Control = _choice_list.get_child(focused)
 		focused_button.grab_focus()
 		await get_tree().process_frame
 		if is_instance_valid(focused_button) and focused_button.has_focus():
-			panel.ensure_control_visible(focused_button)
+			_choice_scroll.ensure_control_visible(focused_button)
 
 func _accept_thought() -> void:
 	_select_thought("", _thought_frontier)
@@ -332,8 +330,8 @@ func _select_thought(choice_id: String, expected: Dictionary) -> void:
 	get_viewport().set_input_as_handled()
 	if _busy or _computer_open or not expected.get("ok", false): return
 	_busy = true
-	$SceneControlsLayer/Surface/ThoughtYes.disabled = true
-	for button: Button in $SceneControlsLayer/Surface/ThoughtOptions/Options.get_children(): button.disabled = true
+	_thought_yes.disabled = true
+	for button: Button in _choice_list.get_children(): button.disabled = true
 	var game := get_node_or_null("/root/GameState")
 	if game != null: game.accept_scene_thought(expected, choice_id)
 	_busy = false
