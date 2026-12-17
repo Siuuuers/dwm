@@ -229,3 +229,18 @@ func test_held_control_live_predecessor_still_binds_latest_publication() -> void
 		"an earlier matching publication cannot replace the latest caption")
 	saved.ledger.captions.clear()
 	assert_false(_adapter_script._scene_control_predecessor(saved, fixture.compiled, fixture.markers).ok)
+
+
+func test_single_skip_line_tracks_changed_text_and_newline_policy() -> void:
+	var adapter := _new_adapter()
+	var event := DialogicTextEvent.new()
+	for text in ["", "A single line", "A single line", " \t", "one[n]two", "one[n+]two", "one[note]", ""]:
+		event.text = text
+		assert_eq(adapter._is_single_skip_line(event), text in ["A single line", "one[note]"], text)
+	var setting := "dialogic/text/split_at_new_lines"
+	var original: Variant = ProjectSettings.get_setting(setting, null)
+	event.text = "one\ntwo"
+	for split in [false, true, false]:
+		ProjectSettings.set_setting(setting, split)
+		assert_eq(adapter._is_single_skip_line(event), not split)
+	ProjectSettings.set_setting(setting, original)

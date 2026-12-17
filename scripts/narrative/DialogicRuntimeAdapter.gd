@@ -780,6 +780,7 @@ var _caption_generation := 0
 var _caption_publication := ""
 var _caption_event: DialogicTextEvent
 var _caption_line := ""
+var _last_single_line_text := ""
 var _paired_next_index := -1
 var _scene_native_next: Dictionary = {}
 var _scene_native_audio: Dictionary = {}
@@ -969,6 +970,7 @@ func _retire_caption_binding() -> void:
 	_scene_activation_generation = -1
 	_scene_caption_occurrence = ""
 	_caption_line = ""
+	_last_single_line_text = ""
 	_paired_next_index = -1
 	_scene_native_next.clear()
 	_scene_native_audio.clear()
@@ -1549,9 +1551,13 @@ func _current_skip_text(allow_paused: bool = false) -> DialogicTextEvent:
 
 func _is_single_skip_line(event: DialogicTextEvent) -> bool:
 	var prose := event.get_property_translated("text")
-	return not prose.strip_edges().is_empty() and not "[n]" in prose \
-		and not "[n+]" in prose and not ("\n" in prose \
-			and ProjectSettings.get_setting("dialogic/text/split_at_new_lines", false))
+	if prose.is_empty(): return false
+	if prose == _last_single_line_text: return true
+	if prose.strip_edges().is_empty() or ("[n" in prose and ("[n]" in prose or "[n+]" in prose)):
+		return false
+	if "\n" in prose: return not ProjectSettings.get_setting("dialogic/text/split_at_new_lines", false)
+	_last_single_line_text = prose
+	return true
 
 
 func _reading_next_native_index(fallback: int) -> int:
