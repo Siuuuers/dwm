@@ -534,6 +534,7 @@ func test_localized_shared_reflow_preserves_quantity_semantic_focus_and_informat
 	assert_false(f.shop.quantity_buttons.maximum.visible)
 	f.shop.info_scroll.grab_focus()
 	f.shop.info_scroll.scroll_vertical = 30
+	var original: Dictionary = f.shop.cards.duplicate()
 	preferences.locale = "zh_HK"
 	preferences.large = true
 	preferences.publish_size(150)
@@ -545,6 +546,11 @@ func test_localized_shared_reflow_preserves_quantity_semantic_focus_and_informat
 	assert_true(f.shop.info_scroll.has_focus())
 	assert_eq(f.shop.info_scroll.scroll_vertical,30)
 	assert_eq(f.shop._name_label.text,COPY.item_name("zh_HK","crystal_stutters"))
+	for item_id: String in original:
+		var retained: Button = f.shop.cards[item_id]
+		assert_same(retained, original[item_id])
+		assert_eq(retained.name_label.text, COPY.item_name("zh_HK", item_id))
+		assert_eq(retained.pressed.get_connections().size(), 1)
 	var card: Button = f.shop.cards.crystal_stutters
 	preferences.publish_size(110)
 	await _settle()

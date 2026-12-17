@@ -470,17 +470,32 @@ func _apply_colours() -> void:
 func _rebuild_catalog(previous_records: Array = []) -> void:
 	_measurement_revision += 1
 	_catalog_layout_pending = true
-	if not previous_records.is_empty():
-		for index in _records.size():
-			var record: Dictionary = _records[index]
-			if record.blank: continue
-			var card: Button = cards[record.id]
-			if previous_records[index] != record:
-				card.configure(record, _price(record.unit_price, record.currency), _t("available" if record.available else "sold_out"))
-			card.hide()
-		_supportz_button.hide()
-		_measure_catalog.call_deferred(_measurement_revision)
+	if previous_records.is_empty():
+		_refresh_catalog_presentation()
+	if not last_result.ok:
+		_show_recovery()
 		return
+	for index in _records.size():
+		var record: Dictionary = _records[index]
+		if record.blank: continue
+		var card: Button = cards.get(record.id)
+		var new_card := card == null
+		if new_card:
+			card = CARD.instantiate()
+			card._apply_roles(_roles, _scene_presentation)
+			card.pressed.connect(_select_item.bind(record.id))
+			card.inspection_requested.connect(_inspect_item.bind(record.id))
+			card.gui_input.connect(_card_input.bind(record.id))
+		if new_card or previous_records.is_empty() or previous_records[index] != record:
+			card.configure(record, _price(record.unit_price, record.currency), _t("available" if record.available else "sold_out"))
+		if new_card:
+			_catalog.add_child(card)
+			cards[record.id] = card
+		card.hide()
+	_supportz_button.hide()
+	_measure_catalog.call_deferred(_measurement_revision)
+
+func _refresh_catalog_presentation() -> void:
 	_card_width = 200.0 if _scene_presentation else 144.0
 	_inspector_x = 3 * _card_width + 48
 	_plate_width = _inspector_x + 320
@@ -490,11 +505,11 @@ func _rebuild_catalog(previous_records: Array = []) -> void:
 	_total_label.position.x = _inspector_x + 16
 	_buy_button.position.x = _inspector_x + 160
 	_cancel_contacts()
-	for child in _catalog.get_children():
-		if child == _supportz_button: continue
-		_catalog.remove_child(child)
-		child.queue_free()
-	cards.clear()
+	if not last_result.ok:
+		for card: Button in cards.values():
+			_catalog.remove_child(card)
+			card.queue_free()
+		cards.clear()
 	_initial_theme_pending = not visible and _provider == null and last_result.code == "shop_unconfigured"
 	if not _initial_theme_pending: _apply_colours()
 	previous_button.text = _t("previous")
@@ -502,26 +517,10 @@ func _rebuild_catalog(previous_records: Array = []) -> void:
 	_buy_button.text = _t("buy")
 	_buy_button.accessibility_name = _t("buy")
 	_supportz_button.accessibility_name = _supportz_accessible_name()
-	_supportz_button.hide()
 	info_scroll.accessibility_name = _t("information")
 	for key in quantity_buttons:
 		quantity_buttons[key].text = {"minus": "−", "plus": "+"}.get(key, _t(key))
 		quantity_buttons[key].accessibility_name = _t(key)
-	if not last_result.ok:
-		_show_recovery()
-		return
-	for record: Dictionary in _records:
-		if record.blank: continue
-		var card: Button = CARD.instantiate()
-		card._apply_roles(_roles, _scene_presentation)
-		card.configure(record, _price(record.unit_price, record.currency), _t("available" if record.available else "sold_out"))
-		card.pressed.connect(_select_item.bind(record.id))
-		card.inspection_requested.connect(_inspect_item.bind(record.id))
-		card.gui_input.connect(_card_input.bind(record.id))
-		_catalog.add_child(card)
-		cards[record.id] = card
-		card.hide()
-	_measure_catalog.call_deferred(_measurement_revision)
 
 func _measure_catalog(revision: int) -> void:
 	if not _view_is_current(): return
