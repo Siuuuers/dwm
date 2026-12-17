@@ -257,6 +257,7 @@ try {
     # tree. Hash every runtime JSON/DTL/DCH to prove filters retained its bytes.
     $toolingFiles = @(
         'art/asset-paths.csv'
+        'data/manifests/dialogic_ids.json'
         'data/manifests/effects.json'
         'data/manifests/schedule_actions.v1.json'
         foreach ($scriptPath in @(
@@ -278,6 +279,8 @@ try {
         'schemas/localization/manifest.schema.json'
         'schemas/localization/ui-locale.schema.json'
         'schemas/manifests/dialogic-contexts.schema.json'
+        'schemas/manifests/dialogic-entries.schema.json'
+        'schemas/manifests/dialogic-ids.schema.json'
         'schemas/manifests/dialogic-migration.schema.json'
         'schemas/manifests/id-registry.schema.json'
         'schemas/manifests/schedule-actions.schema.json'
@@ -478,6 +481,18 @@ func _audit() -> void:
         push_error("Pack authored story validation failed: " + str(authored))
         await _fail_audit()
         return
+    var entries: Dictionary = manifest.load_default()
+    var ids: Dictionary = manifest.load_ids_default()
+    if not entries.ok or not ids.ok or entries.value != registration.value.entry_manifest or ids.value != registration.value.ids_registry:
+        push_error("Player dialogue tables differ from packed story registration")
+        await _fail_audit()
+        return
+    for line: Dictionary in ids.value.lines:
+        var resolved: Dictionary = manifest.validate_line_id(entries.value, line.owning_entry_id, line.line_id)
+        if not resolved.ok or resolved.value != line:
+            push_error("Player cannot resolve registered line: " + line.line_id)
+            await _fail_audit()
+            return
     var passages: Dictionary = load("res://scripts/narrative/ScenePassageCatalog.gd").inspect(registration.value.duplicate(true))
     var generated: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://data/manifests/scene_passages.json"))
     if not passages.get("ok", false) or not generated.get("ok", false) or not writer._deep_same(generated.value, passages.value):
