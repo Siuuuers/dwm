@@ -57,6 +57,19 @@ func test_history_localizes_projected_rows_and_preserves_publication_identity() 
 	assert_eq(projected.value.captions[1].publication_id, "publication-b")
 	assert_eq(projected.value.captions[0].publication_id, "publication-a")
 
+func test_history_checks_each_source_before_showing_either_translation() -> void:
+	var rows := [
+		{"line_id": "line.sample.a", "text": "A sample."},
+		{"line_id": "line.sample.a", "text": "Edited.", "secondary_text": "Stale", "secondary_locale": "ko"},
+		{"line_id": "line.sample.thought", "text": "A thought."}]
+	STORY.localize_caption_rows({"ok": true, "value": {"captions": rows}}, "ko", "ja")
+	assert_eq(rows[0].text, "예시입니다.")
+	assert_eq(rows[0].secondary_text, "例です。")
+	assert_eq(rows[1], {"line_id": "line.sample.a", "text": "Edited.", "content_locale": "en",
+		"secondary_text": "", "secondary_locale": ""})
+	assert_eq(rows[2].content_locale, "en")
+	assert_eq(rows[2].secondary_text, "考え。")
+
 func test_choices_use_the_same_projection_and_actual_content_locale() -> void:
 	assert_eq(STORY.pair("ko", "en", "choice.sample.left", "Choose left."), {
 		"text": "왼쪽 선택.", "content_locale": "ko", "secondary_text": "Choose left.", "secondary_locale": "en"})

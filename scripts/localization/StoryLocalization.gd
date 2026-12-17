@@ -30,26 +30,38 @@ static func resolve(locale: String, line_id: String, source: String) -> Dictiona
 	return {"text": value, "content_locale": locale}
 
 static func pair(primary: String, secondary: String, line_id: String, source: String) -> Dictionary:
+	if secondary.is_empty() or secondary == "en":
+		var translated := _translation(primary, line_id, source)
+		if translated.is_empty():
+			return {"text": source, "content_locale": "en", "secondary_text": "", "secondary_locale": ""}
+		return {"text": translated, "content_locale": primary,
+			"secondary_text": source if secondary == "en" else "", "secondary_locale": secondary}
 	var result := {}
-	_write_pair(result, primary, secondary, line_id, source)
+	_write_pair(result, primary, secondary, line_id, source, catalog("en"))
 	return result
 
-static func _write_pair(result: Dictionary, primary: String, secondary: String, line_id: String, source: String) -> void:
-	var translated := _translation(primary, line_id, source)
-	result["text"] = source if translated.is_empty() else translated
-	result["content_locale"] = "en" if translated.is_empty() else primary
+static func _write_pair(result: Dictionary, primary: String, secondary: String, line_id: String, source: String, english: Dictionary) -> void:
+	result["text"] = source
+	result["content_locale"] = "en"
 	result["secondary_text"] = ""
 	result["secondary_locale"] = ""
+	if english.get(line_id) != source: return
+	if primary != "en":
+		var translated: Variant = catalog(primary).get(line_id)
+		if translated is String and translated != "":
+			result.text = translated
+			result.content_locale = primary
 	if secondary.is_empty() or secondary == result.content_locale: return
-	var value := source if secondary == "en" else _translation(secondary, line_id, source)
-	if secondary == "en" or not value.is_empty():
+	var value: Variant = source if secondary == "en" else catalog(secondary).get(line_id)
+	if secondary == "en" or (value is String and value != ""):
 		result.secondary_text = value
 		result.secondary_locale = secondary
 
 static func localize_caption_rows(result: Dictionary, locale: String, secondary: String = "") -> Dictionary:
-	if not result.get("ok", false): return result
+	if not result.get("ok", false) or result.value.captions.is_empty(): return result
+	var english := {} if locale == "en" and (secondary.is_empty() or secondary == "en") else catalog("en")
 	for row: Dictionary in result.value.captions:
-		_write_pair(row, locale, secondary, str(row.get("line_id", "")), str(row.text))
+		_write_pair(row, locale, secondary, str(row.get("line_id", "")), str(row.text), english)
 	return result
 
 static func display_markup(source: String) -> String:
