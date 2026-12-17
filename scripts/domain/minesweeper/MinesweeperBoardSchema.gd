@@ -356,18 +356,28 @@ static func adjacency_counts(mine_set: Dictionary, width: int, height: int) -> A
 static func neighbors(index: int, width: int, height: int) -> Array[int]:
 	var x := index % width
 	var y := index / width
-	if x > 0 and x + 1 < width and y > 0 and y + 1 < height:
-		var above := index - width
-		var below := index + width
-		return [above - 1, above, above + 1, index - 1, index + 1, below - 1, below, below + 1]
-	var first_x := maxi(0, x - 1)
-	var end_x := mini(width, x + 2)
-	var result: Array[int] = []
-	for row in range(maxi(0, y - 1), mini(height, y + 2)):
-		var offset := row * width
-		for cell in range(offset + first_x, offset + end_x):
-			if cell != index: result.append(cell)
-	return result
+	var above := index - width
+	var below := index + width
+	if y > 0 and y + 1 < height:
+		if x > 0 and x + 1 < width:
+			return [above - 1, above, above + 1, index - 1, index + 1, below - 1, below, below + 1]
+		if width == 1: return [above, below]
+		if x == 0: return [above, above + 1, index + 1, below, below + 1]
+		return [above - 1, above, index - 1, below - 1, below]
+	if x > 0 and x + 1 < width:
+		if height == 1: return [index - 1, index + 1]
+		if y == 0: return [index - 1, index + 1, below - 1, below, below + 1]
+		return [above - 1, above, above + 1, index - 1, index + 1]
+	if width == 1:
+		if height == 1: return []
+		return [below if y == 0 else above]
+	if height == 1:
+		return [index + 1 if x == 0 else index - 1]
+	if y == 0:
+		if x == 0: return [index + 1, below, below + 1]
+		return [index - 1, below - 1, below]
+	if x == 0: return [above, above + 1, index + 1]
+	return [above - 1, above, index - 1]
 
 
 static func check_keys(value: Dictionary, expected: Array, code: StringName) -> Dictionary:
