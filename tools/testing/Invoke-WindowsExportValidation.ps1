@@ -251,8 +251,8 @@ try {
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
         if (-not (Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Export did not produce $required." }
     }
-    & python (Join-Path $repositoryRoot "tools/packaging/normalize_shader_padding.py") (Join-Path $package "DWM.pck")
-    if ($LASTEXITCODE -ne 0) { throw "Failed to normalize shader padding." }
+    & python (Join-Path $repositoryRoot "tools/packaging/normalize_windows_pack.py") (Join-Path $package "DWM.pck")
+    if ($LASTEXITCODE -ne 0) { throw "Failed to normalize the Windows pack." }
     # Godot 4.6.3's Windows exporter copies sidecars only when the official
     # template supplies them. Auto D3D12 is active for this project's d3d12
     # Forward Plus renderer; multiarch puts the Agility DLLs under x86_64/.

@@ -217,8 +217,12 @@ settings. Before startup and pack verification, the Windows validator clears
 four unused alignment bytes per nonempty D3D12 shader variant and updates the
 affected PCK checksums. This layout is specific to Godot 4.6.3 on x86-64.
 Recheck `RenderingShaderContainer::to_bytes` and the D3D12 container layout
-before upgrading. Receipts and shaders baked on different platforms can
-still vary.
+before upgrading. In the same pass, `normalize_windows_pack.py` validates
+all entry checksums and the 16-byte zero-padded layout. It groups payloads by
+file extension and then path to improve archive compression and make the
+physical order independent of the editor scan. The directory stays in its
+original order with updated offsets. Receipts and shaders baked on different
+platforms can still vary.
 
 The compact Windows download includes the validated files, licences and
 `validation.json`. The exporter writes the receipt fields in a fixed order
