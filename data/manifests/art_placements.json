@@ -1,1954 +1,263 @@
 {
   "schema_version": 1,
   "assets": {
-    "ui.title": {
-      "path": "res://art/ui/title/background.png",
-      "size": [
-        960,
-        656
-      ]
-    },
-    "ui.desktop": {
-      "path": "res://art/ui/desktop/background.png",
-      "size": [
-        800,
-        656
-      ]
-    },
-    "shell.background": {
-      "path": "res://art/shell/background.png",
-      "size": [
-        960,
-        1008
-      ]
-    },
-    "shell.character.angela": {
-      "path": "res://art/shell/angela.png",
-      "size": [
-        480,
-        504
-      ]
-    },
-    "shell.keepsakes": {
-      "path": "res://art/shell/keepsakes.png",
-      "size": [
-        480,
-        504
-      ]
-    },
-    "launcher.minesweeper": {
-      "path": "res://art/ui/launcher/minesweeper.png",
-      "size": [
-        48,
-        48
-      ]
-    },
-    "launcher.contacts": {
-      "path": "res://art/ui/launcher/contacts.png",
-      "size": [
-        48,
-        48
-      ]
-    },
-    "launcher.shop": {
-      "path": "res://art/ui/launcher/shop.png",
-      "size": [
-        48,
-        48
-      ]
-    },
-    "launcher.backup": {
-      "path": "res://art/ui/launcher/backup.png",
-      "size": [
-        48,
-        48
-      ]
-    },
-    "launcher.settings": {
-      "path": "res://art/ui/launcher/settings.png",
-      "size": [
-        48,
-        48
-      ]
-    },
-    "launcher.logout": {
-      "path": "res://art/ui/launcher/logout.png",
-      "size": [
-        48,
-        48
-      ]
-    },
-    "contact.priscilla.row": {
-      "path": "res://art/characters/priscilla/contact.png",
-      "size": [
-        32,
-        64
-      ]
-    },
-    "contact.priscilla.header": {
-      "path": "res://art/characters/priscilla/contact.png",
-      "size": [
-        32,
-        64
-      ]
-    },
-    "character.priscilla": {
-      "path": "res://art/characters/priscilla/scene.png",
-      "size": [
-        640,
-        896
-      ]
-    },
-    "contact.lavinia.row": {
-      "path": "res://art/characters/lavinia/contact.png",
-      "size": [
-        32,
-        64
-      ]
-    },
-    "contact.lavinia.header": {
-      "path": "res://art/characters/lavinia/contact.png",
-      "size": [
-        32,
-        64
-      ]
-    },
-    "character.lavinia": {
-      "path": "res://art/characters/lavinia/scene.png",
-      "size": [
-        640,
-        896
-      ]
-    },
-    "contact.sylvia.row": {
-      "path": "res://art/characters/sylvia/contact.png",
-      "size": [
-        32,
-        64
-      ]
-    },
-    "contact.sylvia.header": {
-      "path": "res://art/characters/sylvia/contact.png",
-      "size": [
-        32,
-        64
-      ]
-    },
-    "character.sylvia": {
-      "path": "res://art/characters/sylvia/scene.png",
-      "size": [
-        640,
-        896
-      ]
-    },
-    "shop.wine.card": {
-      "path": "res://art/shop/items/wine-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.wine.inspector": {
-      "path": "res://art/shop/items/wine-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.pineapple_bun.card": {
-      "path": "res://art/shop/items/pineapple_bun-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.pineapple_bun.inspector": {
-      "path": "res://art/shop/items/pineapple_bun-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.quiet_tea.card": {
-      "path": "res://art/shop/items/quiet_tea-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.quiet_tea.inspector": {
-      "path": "res://art/shop/items/quiet_tea-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.soft_blanket.card": {
-      "path": "res://art/shop/items/soft_blanket-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.soft_blanket.inspector": {
-      "path": "res://art/shop/items/soft_blanket-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.weighted_plush.card": {
-      "path": "res://art/shop/items/weighted_plush-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.weighted_plush.inspector": {
-      "path": "res://art/shop/items/weighted_plush-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.spa_coupon.card": {
-      "path": "res://art/shop/items/spa_coupon-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.spa_coupon.inspector": {
-      "path": "res://art/shop/items/spa_coupon-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.premium_care.card": {
-      "path": "res://art/shop/items/premium_care-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.premium_care.inspector": {
-      "path": "res://art/shop/items/premium_care-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.lucky_charm.card": {
-      "path": "res://art/shop/items/lucky_charm-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.lucky_charm.inspector": {
-      "path": "res://art/shop/items/lucky_charm-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.debug_key.card": {
-      "path": "res://art/shop/items/debug_key-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.debug_key.inspector": {
-      "path": "res://art/shop/items/debug_key-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.bookend_keepsake.card": {
-      "path": "res://art/shop/items/bookend_keepsake-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.bookend_keepsake.inspector": {
-      "path": "res://art/shop/items/bookend_keepsake-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.metronome_keepsake.card": {
-      "path": "res://art/shop/items/metronome_keepsake-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.metronome_keepsake.inspector": {
-      "path": "res://art/shop/items/metronome_keepsake-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "shop.pocket_calculator_keepsake.card": {
-      "path": "res://art/shop/items/pocket_calculator_keepsake-card.png",
-      "size": [
-        28,
-        28
-      ]
-    },
-    "shop.pocket_calculator_keepsake.inspector": {
-      "path": "res://art/shop/items/pocket_calculator_keepsake-inspector.png",
-      "size": [
-        56,
-        56
-      ]
-    },
-    "background.contacts.lavinia_day1": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.priscilla_day1": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.sylvia_day1": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.priscilla_day1": {
-      "path": "res://art/environments/paintings/morisot_reading_field.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.sylvia_day1": {
-      "path": "res://art/environments/paintings/gwen_john_interior.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.core.hospital_faint": {
-      "path": "res://art/environments/paintings/gwen_john_interior.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.priscilla_day2": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.sylvia_day2": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.lavinia_day2": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.group.priscilla_lavinia_day2": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.priscilla_day2": {
-      "path": "res://art/environments/paintings/morisot_reading_field.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.lavinia_day2": {
-      "path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.group.priscilla_lavinia_day2": {
-      "path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.twofriends.priscilla_lavinia_day2": {
-      "path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.priscilla_day3": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.lavinia_day3": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.sylvia_day3": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.lavinia_day3": {
-      "path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.sylvia_day3": {
-      "path": "res://art/environments/paintings/gwen_john_interior.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.lavinia_day4": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.sylvia_day4": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.priscilla_day4": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.priscilla_day4": {
-      "path": "res://art/environments/paintings/morisot_reading_field.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.sylvia_day4": {
-      "path": "res://art/environments/paintings/gwen_john_interior.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.priscilla_day5": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.sylvia_day5": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.lavinia_day5": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.lavinia_day5": {
-      "path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.sylvia_day5": {
-      "path": "res://art/environments/paintings/gwen_john_interior.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.lavinia_day6": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.sylvia_day6": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.priscilla_day6": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.group.priscilla_lavinia_day6": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.priscilla_day6": {
-      "path": "res://art/environments/paintings/morisot_reading_field.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.solo.lavinia_day6": {
-      "path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.group.priscilla_lavinia_day6": {
-      "path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.dating.twofriends.priscilla_lavinia_day6": {
-      "path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.priscilla_day7": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.lavinia_day7": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.contacts.sylvia_day7": {
-      "path": "res://art/environments/paintings/monet_red_kerchief_window.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.core.echo_fallback_day7": {
-      "path": "res://art/environments/paintings/hammershoi_interior_easel.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.ending.priscilla": {
-      "path": "res://art/environments/paintings/morisot_reading_field.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "cg.ending.priscilla.sweet": {
-      "path": "res://art/narrative/cgs/ending.priscilla.sweet.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.priscilla.dark": {
-      "path": "res://art/narrative/cgs/ending.priscilla.dark.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.priscilla.observer.full": {
-      "path": "res://art/narrative/cgs/ending.priscilla.observer.full.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.priscilla.observer.residue": {
-      "path": "res://art/narrative/cgs/ending.priscilla.observer.residue.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "background.ending.lavinia": {
-      "path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "cg.ending.lavinia.sweet": {
-      "path": "res://art/narrative/cgs/ending.lavinia.sweet.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.lavinia.dark": {
-      "path": "res://art/narrative/cgs/ending.lavinia.dark.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.lavinia.observer.full": {
-      "path": "res://art/narrative/cgs/ending.lavinia.observer.full.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.lavinia.observer.residue": {
-      "path": "res://art/narrative/cgs/ending.lavinia.observer.residue.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "background.ending.sylvia": {
-      "path": "res://art/environments/paintings/gwen_john_interior.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "cg.ending.sylvia.sweet": {
-      "path": "res://art/narrative/cgs/ending.sylvia.sweet.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.sylvia.dark": {
-      "path": "res://art/narrative/cgs/ending.sylvia.dark.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.sylvia.special.full": {
-      "path": "res://art/narrative/cgs/ending.sylvia.special.full.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.sylvia.special.residue": {
-      "path": "res://art/narrative/cgs/ending.sylvia.special.residue.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "background.ending.priscilla_lavinia": {
-      "path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "cg.ending.priscilla_lavinia.sweet": {
-      "path": "res://art/narrative/cgs/ending.priscilla_lavinia.sweet.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.priscilla_lavinia.dark": {
-      "path": "res://art/narrative/cgs/ending.priscilla_lavinia.dark.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.priscilla_lavinia.observer.full": {
-      "path": "res://art/narrative/cgs/ending.priscilla_lavinia.observer.full.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.priscilla_lavinia.observer.residue": {
-      "path": "res://art/narrative/cgs/ending.priscilla_lavinia.observer.residue.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "background.ending.alone": {
-      "path": "res://art/environments/paintings/hammershoi_interior_easel.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "cg.ending.alone.normal": {
-      "path": "res://art/narrative/cgs/ending.alone.normal.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "cg.ending.alone.dark_mode": {
-      "path": "res://art/narrative/cgs/ending.alone.dark_mode.png",
-      "size": [
-        1280,
-        448
-      ]
-    },
-    "background.core.opening_day1": {
-      "path": "res://art/environments/paintings/hammershoi_interior_easel.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "background.core.tutorial_desktop_day1": {
-      "path": "res://art/environments/paintings/hammershoi_interior_easel.jpg",
-      "size": [
-        1920,
-        672
-      ]
-    },
-    "picture1": {
-      "path": "res://art/pictures/picture1.png"
-    },
-    "picture2": {
-      "path": "res://art/pictures/picture2.png"
-    },
-    "picture3": {
-      "path": "res://art/pictures/picture3.png"
-    },
-    "picture4": {
-      "path": "res://art/pictures/picture4.png"
-    },
-    "picture5": {
-      "path": "res://art/pictures/picture5.png"
-    }
+    "ui.title": {"path": "res://art/ui/title/background.png", "size": [960, 656]},
+    "ui.desktop": {"path": "res://art/ui/desktop/background.png", "size": [800, 656]},
+    "shell.background": {"path": "res://art/shell/background.png", "size": [960, 1008]},
+    "shell.character.angela": {"path": "res://art/shell/angela.png", "size": [480, 504]},
+    "shell.keepsakes": {"path": "res://art/shell/keepsakes.png", "size": [480, 504]},
+    "launcher.minesweeper": {"path": "res://art/ui/launcher/minesweeper.png", "size": [48, 48]},
+    "launcher.contacts": {"path": "res://art/ui/launcher/contacts.png", "size": [48, 48]},
+    "launcher.shop": {"path": "res://art/ui/launcher/shop.png", "size": [48, 48]},
+    "launcher.backup": {"path": "res://art/ui/launcher/backup.png", "size": [48, 48]},
+    "launcher.settings": {"path": "res://art/ui/launcher/settings.png", "size": [48, 48]},
+    "launcher.logout": {"path": "res://art/ui/launcher/logout.png", "size": [48, 48]},
+    "contact.priscilla.row": {"path": "res://art/characters/priscilla/contact.png", "size": [32, 64]},
+    "contact.priscilla.header": {"path": "res://art/characters/priscilla/contact.png", "size": [32, 64]},
+    "character.priscilla": {"path": "res://art/characters/priscilla/scene.png", "size": [640, 896]},
+    "contact.lavinia.row": {"path": "res://art/characters/lavinia/contact.png", "size": [32, 64]},
+    "contact.lavinia.header": {"path": "res://art/characters/lavinia/contact.png", "size": [32, 64]},
+    "character.lavinia": {"path": "res://art/characters/lavinia/scene.png", "size": [640, 896]},
+    "contact.sylvia.row": {"path": "res://art/characters/sylvia/contact.png", "size": [32, 64]},
+    "contact.sylvia.header": {"path": "res://art/characters/sylvia/contact.png", "size": [32, 64]},
+    "character.sylvia": {"path": "res://art/characters/sylvia/scene.png", "size": [640, 896]},
+    "shop.wine.card": {"path": "res://art/shop/items/wine-card.png", "size": [28, 28]},
+    "shop.wine.inspector": {"path": "res://art/shop/items/wine-inspector.png", "size": [56, 56]},
+    "shop.pineapple_bun.card": {"path": "res://art/shop/items/pineapple_bun-card.png", "size": [28, 28]},
+    "shop.pineapple_bun.inspector": {"path": "res://art/shop/items/pineapple_bun-inspector.png", "size": [56, 56]},
+    "shop.quiet_tea.card": {"path": "res://art/shop/items/quiet_tea-card.png", "size": [28, 28]},
+    "shop.quiet_tea.inspector": {"path": "res://art/shop/items/quiet_tea-inspector.png", "size": [56, 56]},
+    "shop.soft_blanket.card": {"path": "res://art/shop/items/soft_blanket-card.png", "size": [28, 28]},
+    "shop.soft_blanket.inspector": {"path": "res://art/shop/items/soft_blanket-inspector.png", "size": [56, 56]},
+    "shop.weighted_plush.card": {"path": "res://art/shop/items/weighted_plush-card.png", "size": [28, 28]},
+    "shop.weighted_plush.inspector": {"path": "res://art/shop/items/weighted_plush-inspector.png", "size": [56, 56]},
+    "shop.spa_coupon.card": {"path": "res://art/shop/items/spa_coupon-card.png", "size": [28, 28]},
+    "shop.spa_coupon.inspector": {"path": "res://art/shop/items/spa_coupon-inspector.png", "size": [56, 56]},
+    "shop.premium_care.card": {"path": "res://art/shop/items/premium_care-card.png", "size": [28, 28]},
+    "shop.premium_care.inspector": {"path": "res://art/shop/items/premium_care-inspector.png", "size": [56, 56]},
+    "shop.lucky_charm.card": {"path": "res://art/shop/items/lucky_charm-card.png", "size": [28, 28]},
+    "shop.lucky_charm.inspector": {"path": "res://art/shop/items/lucky_charm-inspector.png", "size": [56, 56]},
+    "shop.debug_key.card": {"path": "res://art/shop/items/debug_key-card.png", "size": [28, 28]},
+    "shop.debug_key.inspector": {"path": "res://art/shop/items/debug_key-inspector.png", "size": [56, 56]},
+    "shop.bookend_keepsake.card": {"path": "res://art/shop/items/bookend_keepsake-card.png", "size": [28, 28]},
+    "shop.bookend_keepsake.inspector": {"path": "res://art/shop/items/bookend_keepsake-inspector.png", "size": [56, 56]},
+    "shop.metronome_keepsake.card": {"path": "res://art/shop/items/metronome_keepsake-card.png", "size": [28, 28]},
+    "shop.metronome_keepsake.inspector": {"path": "res://art/shop/items/metronome_keepsake-inspector.png", "size": [56, 56]},
+    "shop.pocket_calculator_keepsake.card": {"path": "res://art/shop/items/pocket_calculator_keepsake-card.png", "size": [28, 28]},
+    "shop.pocket_calculator_keepsake.inspector": {"path": "res://art/shop/items/pocket_calculator_keepsake-inspector.png", "size": [56, 56]},
+    "background.contacts.lavinia_day1": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.priscilla_day1": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.sylvia_day1": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.dating.solo.priscilla_day1": {"path": "res://art/environments/paintings/morisot_reading_field.jpg", "size": [1920, 672]},
+    "background.dating.solo.sylvia_day1": {"path": "res://art/environments/paintings/gwen_john_interior.jpg", "size": [1920, 672]},
+    "background.core.hospital_faint": {"path": "res://art/environments/paintings/gwen_john_interior.jpg", "size": [1920, 672]},
+    "background.contacts.priscilla_day2": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.sylvia_day2": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.lavinia_day2": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.group.priscilla_lavinia_day2": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.dating.solo.priscilla_day2": {"path": "res://art/environments/paintings/morisot_reading_field.jpg", "size": [1920, 672]},
+    "background.dating.solo.lavinia_day2": {"path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg", "size": [1920, 672]},
+    "background.dating.group.priscilla_lavinia_day2": {"path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg", "size": [1920, 672]},
+    "background.dating.twofriends.priscilla_lavinia_day2": {"path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg", "size": [1920, 672]},
+    "background.contacts.priscilla_day3": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.lavinia_day3": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.sylvia_day3": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.dating.solo.lavinia_day3": {"path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg", "size": [1920, 672]},
+    "background.dating.solo.sylvia_day3": {"path": "res://art/environments/paintings/gwen_john_interior.jpg", "size": [1920, 672]},
+    "background.contacts.lavinia_day4": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.sylvia_day4": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.priscilla_day4": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.dating.solo.priscilla_day4": {"path": "res://art/environments/paintings/morisot_reading_field.jpg", "size": [1920, 672]},
+    "background.dating.solo.sylvia_day4": {"path": "res://art/environments/paintings/gwen_john_interior.jpg", "size": [1920, 672]},
+    "background.contacts.priscilla_day5": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.sylvia_day5": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.lavinia_day5": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.dating.solo.lavinia_day5": {"path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg", "size": [1920, 672]},
+    "background.dating.solo.sylvia_day5": {"path": "res://art/environments/paintings/gwen_john_interior.jpg", "size": [1920, 672]},
+    "background.contacts.lavinia_day6": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.sylvia_day6": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.priscilla_day6": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.group.priscilla_lavinia_day6": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.dating.solo.priscilla_day6": {"path": "res://art/environments/paintings/morisot_reading_field.jpg", "size": [1920, 672]},
+    "background.dating.solo.lavinia_day6": {"path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg", "size": [1920, 672]},
+    "background.dating.group.priscilla_lavinia_day6": {"path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg", "size": [1920, 672]},
+    "background.dating.twofriends.priscilla_lavinia_day6": {"path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg", "size": [1920, 672]},
+    "background.contacts.priscilla_day7": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.lavinia_day7": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.contacts.sylvia_day7": {"path": "res://art/environments/paintings/monet_red_kerchief_window.jpg", "size": [1920, 672]},
+    "background.core.echo_fallback_day7": {"path": "res://art/environments/paintings/hammershoi_interior_easel.jpg", "size": [1920, 672]},
+    "background.ending.priscilla": {"path": "res://art/environments/paintings/morisot_reading_field.jpg", "size": [1920, 672]},
+    "cg.ending.priscilla.sweet": {"path": "res://art/narrative/cgs/ending.priscilla.sweet.png", "size": [1280, 448]},
+    "cg.ending.priscilla.dark": {"path": "res://art/narrative/cgs/ending.priscilla.dark.png", "size": [1280, 448]},
+    "cg.ending.priscilla.observer.full": {"path": "res://art/narrative/cgs/ending.priscilla.observer.full.png", "size": [1280, 448]},
+    "cg.ending.priscilla.observer.residue": {"path": "res://art/narrative/cgs/ending.priscilla.observer.residue.png", "size": [1280, 448]},
+    "background.ending.lavinia": {"path": "res://art/environments/paintings/degas_frieze_rehearsal.jpg", "size": [1920, 672]},
+    "cg.ending.lavinia.sweet": {"path": "res://art/narrative/cgs/ending.lavinia.sweet.png", "size": [1280, 448]},
+    "cg.ending.lavinia.dark": {"path": "res://art/narrative/cgs/ending.lavinia.dark.png", "size": [1280, 448]},
+    "cg.ending.lavinia.observer.full": {"path": "res://art/narrative/cgs/ending.lavinia.observer.full.png", "size": [1280, 448]},
+    "cg.ending.lavinia.observer.residue": {"path": "res://art/narrative/cgs/ending.lavinia.observer.residue.png", "size": [1280, 448]},
+    "background.ending.sylvia": {"path": "res://art/environments/paintings/gwen_john_interior.jpg", "size": [1920, 672]},
+    "cg.ending.sylvia.sweet": {"path": "res://art/narrative/cgs/ending.sylvia.sweet.png", "size": [1280, 448]},
+    "cg.ending.sylvia.dark": {"path": "res://art/narrative/cgs/ending.sylvia.dark.png", "size": [1280, 448]},
+    "cg.ending.sylvia.special.full": {"path": "res://art/narrative/cgs/ending.sylvia.special.full.png", "size": [1280, 448]},
+    "cg.ending.sylvia.special.residue": {"path": "res://art/narrative/cgs/ending.sylvia.special.residue.png", "size": [1280, 448]},
+    "background.ending.priscilla_lavinia": {"path": "res://art/environments/paintings/vuillard_at_the_cafe.jpg", "size": [1920, 672]},
+    "cg.ending.priscilla_lavinia.sweet": {"path": "res://art/narrative/cgs/ending.priscilla_lavinia.sweet.png", "size": [1280, 448]},
+    "cg.ending.priscilla_lavinia.dark": {"path": "res://art/narrative/cgs/ending.priscilla_lavinia.dark.png", "size": [1280, 448]},
+    "cg.ending.priscilla_lavinia.observer.full": {"path": "res://art/narrative/cgs/ending.priscilla_lavinia.observer.full.png", "size": [1280, 448]},
+    "cg.ending.priscilla_lavinia.observer.residue": {"path": "res://art/narrative/cgs/ending.priscilla_lavinia.observer.residue.png", "size": [1280, 448]},
+    "background.ending.alone": {"path": "res://art/environments/paintings/hammershoi_interior_easel.jpg", "size": [1920, 672]},
+    "cg.ending.alone.normal": {"path": "res://art/narrative/cgs/ending.alone.normal.png", "size": [1280, 448]},
+    "cg.ending.alone.dark_mode": {"path": "res://art/narrative/cgs/ending.alone.dark_mode.png", "size": [1280, 448]},
+    "background.core.opening_day1": {"path": "res://art/environments/paintings/hammershoi_interior_easel.jpg", "size": [1920, 672]},
+    "background.core.tutorial_desktop_day1": {"path": "res://art/environments/paintings/hammershoi_interior_easel.jpg", "size": [1920, 672]},
+    "picture1": {"path": "res://art/pictures/picture1.png"},
+    "picture2": {"path": "res://art/pictures/picture2.png"},
+    "picture3": {"path": "res://art/pictures/picture3.png"},
+    "picture4": {"path": "res://art/pictures/picture4.png"},
+    "picture5": {"path": "res://art/pictures/picture5.png"}
   },
   "scenes": {
-    "contact.ordinary.lavinia.day1": {
-      "day": 1,
-      "background": "background.contacts.lavinia_day1",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day1.offer": {
-      "day": 1,
-      "background": "background.contacts.priscilla_day1",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day1.offer": {
-      "day": 1,
-      "background": "background.contacts.sylvia_day1",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.priscilla.day1.pre_challenge": {
-      "day": 1,
-      "background": "background.dating.solo.priscilla_day1",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "dating.solo.priscilla.day1.post_challenge": {
-      "day": 1,
-      "background": "background.dating.solo.priscilla_day1",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "dating.solo.sylvia.day1.pre_challenge": {
-      "day": 1,
-      "background": "background.dating.solo.sylvia_day1",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.sylvia.day1.post_challenge": {
-      "day": 1,
-      "background": "background.dating.solo.sylvia_day1",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "hospital.faint.day1": {
-      "day": 1,
-      "background": "background.core.hospital_faint",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day1.nevermind": {
-      "day": 2,
-      "background": "background.contacts.priscilla_day2",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day1.missed_question": {
-      "day": 2,
-      "background": "background.contacts.priscilla_day2",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day1.nevermind": {
-      "day": 2,
-      "background": "background.contacts.sylvia_day2",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day1.missed_question": {
-      "day": 2,
-      "background": "background.contacts.sylvia_day2",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.hospital_care.sylvia.day2": {
-      "day": 2,
-      "background": "background.contacts.sylvia_day2",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.ordinary.sylvia.day2": {
-      "day": 2,
-      "background": "background.contacts.sylvia_day2",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day2.offer": {
-      "day": 2,
-      "background": "background.contacts.priscilla_day2",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day2.offer": {
-      "day": 2,
-      "background": "background.contacts.lavinia_day2",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.first_open_priscilla": {
-      "day": 2,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.first_open_lavinia": {
-      "day": 2,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.second_open_priscilla": {
-      "day": 2,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.second_open_lavinia": {
-      "day": 2,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.need_reply_priscilla_first": {
-      "day": 2,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.need_reply_lavinia_first": {
-      "day": 2,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.offer": {
-      "day": 2,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.priscilla.day2.pre_challenge": {
-      "day": 2,
-      "background": "background.dating.solo.priscilla_day2",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "dating.solo.priscilla.day2.post_challenge": {
-      "day": 2,
-      "background": "background.dating.solo.priscilla_day2",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "dating.solo.lavinia.day2.pre_challenge": {
-      "day": 2,
-      "background": "background.dating.solo.lavinia_day2",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.lavinia.day2.post_challenge": {
-      "day": 2,
-      "background": "background.dating.solo.lavinia_day2",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.group.priscilla_lavinia.day2.pre_challenge": {
-      "day": 2,
-      "background": "background.dating.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.group.priscilla_lavinia.day2.post_challenge": {
-      "day": 2,
-      "background": "background.dating.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.twofriends.priscilla_lavinia.day2.pre_challenge": {
-      "day": 2,
-      "background": "background.dating.twofriends.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.twofriends.priscilla_lavinia.day2.post_challenge": {
-      "day": 2,
-      "background": "background.dating.twofriends.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "hospital.faint.day2": {
-      "day": 2,
-      "background": "background.core.hospital_faint",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day2.nevermind": {
-      "day": 3,
-      "background": "background.contacts.priscilla_day3",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day2.missed_question": {
-      "day": 3,
-      "background": "background.contacts.priscilla_day3",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day2.nevermind": {
-      "day": 3,
-      "background": "background.contacts.lavinia_day3",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day2.missed_question": {
-      "day": 3,
-      "background": "background.contacts.lavinia_day3",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.busy_priscilla": {
-      "day": 3,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.busy_lavinia": {
-      "day": 3,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.nevermind_priscilla": {
-      "day": 3,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.nevermind_lavinia": {
-      "day": 3,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.judge_priscilla": {
-      "day": 3,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.judge_lavinia": {
-      "day": 3,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.missed_question_priscilla": {
-      "day": 3,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day2.missed_question_lavinia": {
-      "day": 3,
-      "background": "background.contacts.group.priscilla_lavinia_day2",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.ordinary.priscilla.day3": {
-      "day": 3,
-      "background": "background.contacts.priscilla_day3",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day3.offer": {
-      "day": 3,
-      "background": "background.contacts.lavinia_day3",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day3.offer": {
-      "day": 3,
-      "background": "background.contacts.sylvia_day3",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.lavinia.day3.pre_challenge": {
-      "day": 3,
-      "background": "background.dating.solo.lavinia_day3",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.lavinia.day3.post_challenge": {
-      "day": 3,
-      "background": "background.dating.solo.lavinia_day3",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.sylvia.day3.pre_challenge": {
-      "day": 3,
-      "background": "background.dating.solo.sylvia_day3",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.sylvia.day3.post_challenge": {
-      "day": 3,
-      "background": "background.dating.solo.sylvia_day3",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "hospital.faint.day3": {
-      "day": 3,
-      "background": "background.core.hospital_faint",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day3.nevermind": {
-      "day": 4,
-      "background": "background.contacts.lavinia_day4",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day3.missed_question": {
-      "day": 4,
-      "background": "background.contacts.lavinia_day4",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day3.nevermind": {
-      "day": 4,
-      "background": "background.contacts.sylvia_day4",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day3.missed_question": {
-      "day": 4,
-      "background": "background.contacts.sylvia_day4",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.hospital_care.sylvia.day4": {
-      "day": 4,
-      "background": "background.contacts.sylvia_day4",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.ordinary.lavinia.day4": {
-      "day": 4,
-      "background": "background.contacts.lavinia_day4",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day4.offer": {
-      "day": 4,
-      "background": "background.contacts.priscilla_day4",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day4.offer": {
-      "day": 4,
-      "background": "background.contacts.sylvia_day4",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.priscilla.day4.pre_challenge": {
-      "day": 4,
-      "background": "background.dating.solo.priscilla_day4",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "dating.solo.priscilla.day4.post_challenge": {
-      "day": 4,
-      "background": "background.dating.solo.priscilla_day4",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "dating.solo.sylvia.day4.pre_challenge": {
-      "day": 4,
-      "background": "background.dating.solo.sylvia_day4",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.sylvia.day4.post_challenge": {
-      "day": 4,
-      "background": "background.dating.solo.sylvia_day4",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "hospital.faint.day4": {
-      "day": 4,
-      "background": "background.core.hospital_faint",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day4.nevermind": {
-      "day": 5,
-      "background": "background.contacts.priscilla_day5",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day4.missed_question": {
-      "day": 5,
-      "background": "background.contacts.priscilla_day5",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day4.nevermind": {
-      "day": 5,
-      "background": "background.contacts.sylvia_day5",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day4.missed_question": {
-      "day": 5,
-      "background": "background.contacts.sylvia_day5",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.hospital_care.sylvia.day5": {
-      "day": 5,
-      "background": "background.contacts.sylvia_day5",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.ordinary.priscilla.day5": {
-      "day": 5,
-      "background": "background.contacts.priscilla_day5",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day5.offer": {
-      "day": 5,
-      "background": "background.contacts.lavinia_day5",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day5.offer": {
-      "day": 5,
-      "background": "background.contacts.sylvia_day5",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.lavinia.day5.pre_challenge": {
-      "day": 5,
-      "background": "background.dating.solo.lavinia_day5",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.lavinia.day5.post_challenge": {
-      "day": 5,
-      "background": "background.dating.solo.lavinia_day5",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.sylvia.day5.pre_challenge": {
-      "day": 5,
-      "background": "background.dating.solo.sylvia_day5",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.sylvia.day5.post_challenge": {
-      "day": 5,
-      "background": "background.dating.solo.sylvia_day5",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "hospital.faint.day5": {
-      "day": 5,
-      "background": "background.core.hospital_faint",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day5.nevermind": {
-      "day": 6,
-      "background": "background.contacts.lavinia_day6",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day5.missed_question": {
-      "day": 6,
-      "background": "background.contacts.lavinia_day6",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day5.nevermind": {
-      "day": 6,
-      "background": "background.contacts.sylvia_day6",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.sylvia.day5.missed_question": {
-      "day": 6,
-      "background": "background.contacts.sylvia_day6",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.hospital_care.sylvia.day6": {
-      "day": 6,
-      "background": "background.contacts.sylvia_day6",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.ordinary.sylvia.day6": {
-      "day": 6,
-      "background": "background.contacts.sylvia_day6",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day6.offer": {
-      "day": 6,
-      "background": "background.contacts.priscilla_day6",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day6.offer": {
-      "day": 6,
-      "background": "background.contacts.lavinia_day6",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.first_open_priscilla": {
-      "day": 6,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.first_open_lavinia": {
-      "day": 6,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.second_open_priscilla": {
-      "day": 6,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.second_open_lavinia": {
-      "day": 6,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.need_reply_priscilla_first": {
-      "day": 6,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.need_reply_lavinia_first": {
-      "day": 6,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.offer": {
-      "day": 6,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.priscilla.day6.pre_challenge": {
-      "day": 6,
-      "background": "background.dating.solo.priscilla_day6",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "dating.solo.priscilla.day6.post_challenge": {
-      "day": 6,
-      "background": "background.dating.solo.priscilla_day6",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "dating.solo.lavinia.day6.pre_challenge": {
-      "day": 6,
-      "background": "background.dating.solo.lavinia_day6",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.solo.lavinia.day6.post_challenge": {
-      "day": 6,
-      "background": "background.dating.solo.lavinia_day6",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.group.priscilla_lavinia.day6.pre_challenge": {
-      "day": 6,
-      "background": "background.dating.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.group.priscilla_lavinia.day6.post_challenge": {
-      "day": 6,
-      "background": "background.dating.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.twofriends.priscilla_lavinia.day6.pre_challenge": {
-      "day": 6,
-      "background": "background.dating.twofriends.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "dating.twofriends.priscilla_lavinia.day6.post_challenge": {
-      "day": 6,
-      "background": "background.dating.twofriends.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "hospital.faint.day6": {
-      "day": 6,
-      "background": "background.core.hospital_faint",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day6.nevermind": {
-      "day": 7,
-      "background": "background.contacts.priscilla_day7",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.priscilla.day6.missed_question": {
-      "day": 7,
-      "background": "background.contacts.priscilla_day7",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day6.nevermind": {
-      "day": 7,
-      "background": "background.contacts.lavinia_day7",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.solo.lavinia.day6.missed_question": {
-      "day": 7,
-      "background": "background.contacts.lavinia_day7",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.busy_priscilla": {
-      "day": 7,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.busy_lavinia": {
-      "day": 7,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.nevermind_priscilla": {
-      "day": 7,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.nevermind_lavinia": {
-      "day": 7,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.judge_priscilla": {
-      "day": 7,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.judge_lavinia": {
-      "day": 7,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.missed_question_priscilla": {
-      "day": 7,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.group.priscilla_lavinia.day6.missed_question_lavinia": {
-      "day": 7,
-      "background": "background.contacts.group.priscilla_lavinia_day6",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.ending.priscilla.day7.offer": {
-      "day": 7,
-      "background": "background.contacts.priscilla_day7",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.ending.lavinia.day7.offer": {
-      "day": 7,
-      "background": "background.contacts.lavinia_day7",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": ""
-    },
-    "contact.invitation.ending.sylvia.day7.offer": {
-      "day": 7,
-      "background": "background.contacts.sylvia_day7",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "echo.fallback.day7": {
-      "day": 7,
-      "background": "background.core.echo_fallback_day7",
-      "portraits": [],
-      "cg": ""
-    },
-    "hospital.faint.day7": {
-      "day": 7,
-      "background": "background.core.hospital_faint",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": ""
-    },
-    "ending.priscilla.sweet": {
-      "day": null,
-      "background": "background.ending.priscilla",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": "cg.ending.priscilla.sweet"
-    },
-    "ending.priscilla.dark": {
-      "day": null,
-      "background": "background.ending.priscilla",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": "cg.ending.priscilla.dark"
-    },
-    "ending.priscilla.observer.full": {
-      "day": null,
-      "background": "background.ending.priscilla",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": "cg.ending.priscilla.observer.full"
-    },
-    "ending.priscilla.observer.residue": {
-      "day": null,
-      "background": "background.ending.priscilla",
-      "portraits": [
-        "character.priscilla"
-      ],
-      "cg": "cg.ending.priscilla.observer.residue"
-    },
-    "ending.lavinia.sweet": {
-      "day": null,
-      "background": "background.ending.lavinia",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": "cg.ending.lavinia.sweet"
-    },
-    "ending.lavinia.dark": {
-      "day": null,
-      "background": "background.ending.lavinia",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": "cg.ending.lavinia.dark"
-    },
-    "ending.lavinia.observer.full": {
-      "day": null,
-      "background": "background.ending.lavinia",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": "cg.ending.lavinia.observer.full"
-    },
-    "ending.lavinia.observer.residue": {
-      "day": null,
-      "background": "background.ending.lavinia",
-      "portraits": [
-        "character.lavinia"
-      ],
-      "cg": "cg.ending.lavinia.observer.residue"
-    },
-    "ending.sylvia.sweet": {
-      "day": null,
-      "background": "background.ending.sylvia",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": "cg.ending.sylvia.sweet"
-    },
-    "ending.sylvia.dark": {
-      "day": null,
-      "background": "background.ending.sylvia",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": "cg.ending.sylvia.dark"
-    },
-    "ending.sylvia.special.full": {
-      "day": null,
-      "background": "background.ending.sylvia",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": "cg.ending.sylvia.special.full"
-    },
-    "ending.sylvia.special.residue": {
-      "day": null,
-      "background": "background.ending.sylvia",
-      "portraits": [
-        "character.sylvia"
-      ],
-      "cg": "cg.ending.sylvia.special.residue"
-    },
-    "ending.priscilla_lavinia.sweet": {
-      "day": null,
-      "background": "background.ending.priscilla_lavinia",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": "cg.ending.priscilla_lavinia.sweet"
-    },
-    "ending.priscilla_lavinia.dark": {
-      "day": null,
-      "background": "background.ending.priscilla_lavinia",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": "cg.ending.priscilla_lavinia.dark"
-    },
-    "ending.priscilla_lavinia.observer.full": {
-      "day": null,
-      "background": "background.ending.priscilla_lavinia",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": "cg.ending.priscilla_lavinia.observer.full"
-    },
-    "ending.priscilla_lavinia.observer.residue": {
-      "day": null,
-      "background": "background.ending.priscilla_lavinia",
-      "portraits": [
-        "character.priscilla",
-        "character.lavinia"
-      ],
-      "cg": "cg.ending.priscilla_lavinia.observer.residue"
-    },
-    "ending.alone.dark_mode": {
-      "day": null,
-      "background": "background.ending.alone",
-      "portraits": [],
-      "cg": "cg.ending.alone.dark_mode"
-    },
-    "opening.day1": {
-      "day": 1,
-      "background": "background.core.opening_day1",
-      "portraits": [],
-      "cg": ""
-    },
-    "tutorial.desktop_day1": {
-      "day": 1,
-      "background": "background.core.tutorial_desktop_day1",
-      "portraits": [],
-      "cg": ""
-    },
-    "draft.reading.early": {
-      "background": "picture2",
-      "cg": "",
-      "portraits": [
-        "picture1"
-      ],
-      "split_panels": true
-    },
-    "draft.reading.late": {
-      "background": "picture3",
-      "cg": "",
-      "portraits": [
-        "picture1"
-      ],
-      "split_panels": true
-    },
-    "draft.ending": {
-      "background": "picture5",
-      "cg": "",
-      "portraits": [
-        "picture4"
-      ],
-      "split_panels": true
-    }
+    "contact.ordinary.lavinia.day1": {"day": 1, "background": "background.contacts.lavinia_day1", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.priscilla.day1.offer": {"day": 1, "background": "background.contacts.priscilla_day1", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.sylvia.day1.offer": {"day": 1, "background": "background.contacts.sylvia_day1", "portraits": ["character.sylvia"], "cg": ""},
+    "dating.solo.priscilla.day1.pre_challenge": {"day": 1, "background": "background.dating.solo.priscilla_day1", "portraits": ["character.priscilla"], "cg": ""},
+    "dating.solo.priscilla.day1.post_challenge": {"day": 1, "background": "background.dating.solo.priscilla_day1", "portraits": ["character.priscilla"], "cg": ""},
+    "dating.solo.sylvia.day1.pre_challenge": {"day": 1, "background": "background.dating.solo.sylvia_day1", "portraits": ["character.sylvia"], "cg": ""},
+    "dating.solo.sylvia.day1.post_challenge": {"day": 1, "background": "background.dating.solo.sylvia_day1", "portraits": ["character.sylvia"], "cg": ""},
+    "hospital.faint.day1": {"day": 1, "background": "background.core.hospital_faint", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.priscilla.day1.nevermind": {"day": 2, "background": "background.contacts.priscilla_day2", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.priscilla.day1.missed_question": {"day": 2, "background": "background.contacts.priscilla_day2", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.sylvia.day1.nevermind": {"day": 2, "background": "background.contacts.sylvia_day2", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.sylvia.day1.missed_question": {"day": 2, "background": "background.contacts.sylvia_day2", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.hospital_care.sylvia.day2": {"day": 2, "background": "background.contacts.sylvia_day2", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.ordinary.sylvia.day2": {"day": 2, "background": "background.contacts.sylvia_day2", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.priscilla.day2.offer": {"day": 2, "background": "background.contacts.priscilla_day2", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.lavinia.day2.offer": {"day": 2, "background": "background.contacts.lavinia_day2", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.first_open_priscilla": {"day": 2, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.first_open_lavinia": {"day": 2, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.second_open_priscilla": {"day": 2, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.second_open_lavinia": {"day": 2, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.need_reply_priscilla_first": {"day": 2, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.need_reply_lavinia_first": {"day": 2, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.offer": {"day": 2, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "dating.solo.priscilla.day2.pre_challenge": {"day": 2, "background": "background.dating.solo.priscilla_day2", "portraits": ["character.priscilla"], "cg": ""},
+    "dating.solo.priscilla.day2.post_challenge": {"day": 2, "background": "background.dating.solo.priscilla_day2", "portraits": ["character.priscilla"], "cg": ""},
+    "dating.solo.lavinia.day2.pre_challenge": {"day": 2, "background": "background.dating.solo.lavinia_day2", "portraits": ["character.lavinia"], "cg": ""},
+    "dating.solo.lavinia.day2.post_challenge": {"day": 2, "background": "background.dating.solo.lavinia_day2", "portraits": ["character.lavinia"], "cg": ""},
+    "dating.group.priscilla_lavinia.day2.pre_challenge": {"day": 2, "background": "background.dating.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "dating.group.priscilla_lavinia.day2.post_challenge": {"day": 2, "background": "background.dating.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "dating.twofriends.priscilla_lavinia.day2.pre_challenge": {"day": 2, "background": "background.dating.twofriends.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "dating.twofriends.priscilla_lavinia.day2.post_challenge": {"day": 2, "background": "background.dating.twofriends.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "hospital.faint.day2": {"day": 2, "background": "background.core.hospital_faint", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.priscilla.day2.nevermind": {"day": 3, "background": "background.contacts.priscilla_day3", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.priscilla.day2.missed_question": {"day": 3, "background": "background.contacts.priscilla_day3", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.lavinia.day2.nevermind": {"day": 3, "background": "background.contacts.lavinia_day3", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.lavinia.day2.missed_question": {"day": 3, "background": "background.contacts.lavinia_day3", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.busy_priscilla": {"day": 3, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.busy_lavinia": {"day": 3, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.nevermind_priscilla": {"day": 3, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.nevermind_lavinia": {"day": 3, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.judge_priscilla": {"day": 3, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.judge_lavinia": {"day": 3, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.missed_question_priscilla": {"day": 3, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day2.missed_question_lavinia": {"day": 3, "background": "background.contacts.group.priscilla_lavinia_day2", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.ordinary.priscilla.day3": {"day": 3, "background": "background.contacts.priscilla_day3", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.lavinia.day3.offer": {"day": 3, "background": "background.contacts.lavinia_day3", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.sylvia.day3.offer": {"day": 3, "background": "background.contacts.sylvia_day3", "portraits": ["character.sylvia"], "cg": ""},
+    "dating.solo.lavinia.day3.pre_challenge": {"day": 3, "background": "background.dating.solo.lavinia_day3", "portraits": ["character.lavinia"], "cg": ""},
+    "dating.solo.lavinia.day3.post_challenge": {"day": 3, "background": "background.dating.solo.lavinia_day3", "portraits": ["character.lavinia"], "cg": ""},
+    "dating.solo.sylvia.day3.pre_challenge": {"day": 3, "background": "background.dating.solo.sylvia_day3", "portraits": ["character.sylvia"], "cg": ""},
+    "dating.solo.sylvia.day3.post_challenge": {"day": 3, "background": "background.dating.solo.sylvia_day3", "portraits": ["character.sylvia"], "cg": ""},
+    "hospital.faint.day3": {"day": 3, "background": "background.core.hospital_faint", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.lavinia.day3.nevermind": {"day": 4, "background": "background.contacts.lavinia_day4", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.lavinia.day3.missed_question": {"day": 4, "background": "background.contacts.lavinia_day4", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.sylvia.day3.nevermind": {"day": 4, "background": "background.contacts.sylvia_day4", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.sylvia.day3.missed_question": {"day": 4, "background": "background.contacts.sylvia_day4", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.hospital_care.sylvia.day4": {"day": 4, "background": "background.contacts.sylvia_day4", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.ordinary.lavinia.day4": {"day": 4, "background": "background.contacts.lavinia_day4", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.priscilla.day4.offer": {"day": 4, "background": "background.contacts.priscilla_day4", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.sylvia.day4.offer": {"day": 4, "background": "background.contacts.sylvia_day4", "portraits": ["character.sylvia"], "cg": ""},
+    "dating.solo.priscilla.day4.pre_challenge": {"day": 4, "background": "background.dating.solo.priscilla_day4", "portraits": ["character.priscilla"], "cg": ""},
+    "dating.solo.priscilla.day4.post_challenge": {"day": 4, "background": "background.dating.solo.priscilla_day4", "portraits": ["character.priscilla"], "cg": ""},
+    "dating.solo.sylvia.day4.pre_challenge": {"day": 4, "background": "background.dating.solo.sylvia_day4", "portraits": ["character.sylvia"], "cg": ""},
+    "dating.solo.sylvia.day4.post_challenge": {"day": 4, "background": "background.dating.solo.sylvia_day4", "portraits": ["character.sylvia"], "cg": ""},
+    "hospital.faint.day4": {"day": 4, "background": "background.core.hospital_faint", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.priscilla.day4.nevermind": {"day": 5, "background": "background.contacts.priscilla_day5", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.priscilla.day4.missed_question": {"day": 5, "background": "background.contacts.priscilla_day5", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.sylvia.day4.nevermind": {"day": 5, "background": "background.contacts.sylvia_day5", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.sylvia.day4.missed_question": {"day": 5, "background": "background.contacts.sylvia_day5", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.hospital_care.sylvia.day5": {"day": 5, "background": "background.contacts.sylvia_day5", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.ordinary.priscilla.day5": {"day": 5, "background": "background.contacts.priscilla_day5", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.lavinia.day5.offer": {"day": 5, "background": "background.contacts.lavinia_day5", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.sylvia.day5.offer": {"day": 5, "background": "background.contacts.sylvia_day5", "portraits": ["character.sylvia"], "cg": ""},
+    "dating.solo.lavinia.day5.pre_challenge": {"day": 5, "background": "background.dating.solo.lavinia_day5", "portraits": ["character.lavinia"], "cg": ""},
+    "dating.solo.lavinia.day5.post_challenge": {"day": 5, "background": "background.dating.solo.lavinia_day5", "portraits": ["character.lavinia"], "cg": ""},
+    "dating.solo.sylvia.day5.pre_challenge": {"day": 5, "background": "background.dating.solo.sylvia_day5", "portraits": ["character.sylvia"], "cg": ""},
+    "dating.solo.sylvia.day5.post_challenge": {"day": 5, "background": "background.dating.solo.sylvia_day5", "portraits": ["character.sylvia"], "cg": ""},
+    "hospital.faint.day5": {"day": 5, "background": "background.core.hospital_faint", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.lavinia.day5.nevermind": {"day": 6, "background": "background.contacts.lavinia_day6", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.lavinia.day5.missed_question": {"day": 6, "background": "background.contacts.lavinia_day6", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.sylvia.day5.nevermind": {"day": 6, "background": "background.contacts.sylvia_day6", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.sylvia.day5.missed_question": {"day": 6, "background": "background.contacts.sylvia_day6", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.hospital_care.sylvia.day6": {"day": 6, "background": "background.contacts.sylvia_day6", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.ordinary.sylvia.day6": {"day": 6, "background": "background.contacts.sylvia_day6", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.priscilla.day6.offer": {"day": 6, "background": "background.contacts.priscilla_day6", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.lavinia.day6.offer": {"day": 6, "background": "background.contacts.lavinia_day6", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.first_open_priscilla": {"day": 6, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.first_open_lavinia": {"day": 6, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.second_open_priscilla": {"day": 6, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.second_open_lavinia": {"day": 6, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.need_reply_priscilla_first": {"day": 6, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.need_reply_lavinia_first": {"day": 6, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.offer": {"day": 6, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "dating.solo.priscilla.day6.pre_challenge": {"day": 6, "background": "background.dating.solo.priscilla_day6", "portraits": ["character.priscilla"], "cg": ""},
+    "dating.solo.priscilla.day6.post_challenge": {"day": 6, "background": "background.dating.solo.priscilla_day6", "portraits": ["character.priscilla"], "cg": ""},
+    "dating.solo.lavinia.day6.pre_challenge": {"day": 6, "background": "background.dating.solo.lavinia_day6", "portraits": ["character.lavinia"], "cg": ""},
+    "dating.solo.lavinia.day6.post_challenge": {"day": 6, "background": "background.dating.solo.lavinia_day6", "portraits": ["character.lavinia"], "cg": ""},
+    "dating.group.priscilla_lavinia.day6.pre_challenge": {"day": 6, "background": "background.dating.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "dating.group.priscilla_lavinia.day6.post_challenge": {"day": 6, "background": "background.dating.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "dating.twofriends.priscilla_lavinia.day6.pre_challenge": {"day": 6, "background": "background.dating.twofriends.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "dating.twofriends.priscilla_lavinia.day6.post_challenge": {"day": 6, "background": "background.dating.twofriends.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "hospital.faint.day6": {"day": 6, "background": "background.core.hospital_faint", "portraits": ["character.sylvia"], "cg": ""},
+    "contact.invitation.solo.priscilla.day6.nevermind": {"day": 7, "background": "background.contacts.priscilla_day7", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.priscilla.day6.missed_question": {"day": 7, "background": "background.contacts.priscilla_day7", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.solo.lavinia.day6.nevermind": {"day": 7, "background": "background.contacts.lavinia_day7", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.solo.lavinia.day6.missed_question": {"day": 7, "background": "background.contacts.lavinia_day7", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.busy_priscilla": {"day": 7, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.busy_lavinia": {"day": 7, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.nevermind_priscilla": {"day": 7, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.nevermind_lavinia": {"day": 7, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.judge_priscilla": {"day": 7, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.judge_lavinia": {"day": 7, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.missed_question_priscilla": {"day": 7, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.group.priscilla_lavinia.day6.missed_question_lavinia": {"day": 7, "background": "background.contacts.group.priscilla_lavinia_day6", "portraits": ["character.priscilla", "character.lavinia"], "cg": ""},
+    "contact.invitation.ending.priscilla.day7.offer": {"day": 7, "background": "background.contacts.priscilla_day7", "portraits": ["character.priscilla"], "cg": ""},
+    "contact.invitation.ending.lavinia.day7.offer": {"day": 7, "background": "background.contacts.lavinia_day7", "portraits": ["character.lavinia"], "cg": ""},
+    "contact.invitation.ending.sylvia.day7.offer": {"day": 7, "background": "background.contacts.sylvia_day7", "portraits": ["character.sylvia"], "cg": ""},
+    "echo.fallback.day7": {"day": 7, "background": "background.core.echo_fallback_day7", "portraits": [], "cg": ""},
+    "hospital.faint.day7": {"day": 7, "background": "background.core.hospital_faint", "portraits": ["character.sylvia"], "cg": ""},
+    "ending.priscilla.sweet": {"day": null, "background": "background.ending.priscilla", "portraits": ["character.priscilla"], "cg": "cg.ending.priscilla.sweet"},
+    "ending.priscilla.dark": {"day": null, "background": "background.ending.priscilla", "portraits": ["character.priscilla"], "cg": "cg.ending.priscilla.dark"},
+    "ending.priscilla.observer.full": {"day": null, "background": "background.ending.priscilla", "portraits": ["character.priscilla"], "cg": "cg.ending.priscilla.observer.full"},
+    "ending.priscilla.observer.residue": {"day": null, "background": "background.ending.priscilla", "portraits": ["character.priscilla"], "cg": "cg.ending.priscilla.observer.residue"},
+    "ending.lavinia.sweet": {"day": null, "background": "background.ending.lavinia", "portraits": ["character.lavinia"], "cg": "cg.ending.lavinia.sweet"},
+    "ending.lavinia.dark": {"day": null, "background": "background.ending.lavinia", "portraits": ["character.lavinia"], "cg": "cg.ending.lavinia.dark"},
+    "ending.lavinia.observer.full": {"day": null, "background": "background.ending.lavinia", "portraits": ["character.lavinia"], "cg": "cg.ending.lavinia.observer.full"},
+    "ending.lavinia.observer.residue": {"day": null, "background": "background.ending.lavinia", "portraits": ["character.lavinia"], "cg": "cg.ending.lavinia.observer.residue"},
+    "ending.sylvia.sweet": {"day": null, "background": "background.ending.sylvia", "portraits": ["character.sylvia"], "cg": "cg.ending.sylvia.sweet"},
+    "ending.sylvia.dark": {"day": null, "background": "background.ending.sylvia", "portraits": ["character.sylvia"], "cg": "cg.ending.sylvia.dark"},
+    "ending.sylvia.special.full": {"day": null, "background": "background.ending.sylvia", "portraits": ["character.sylvia"], "cg": "cg.ending.sylvia.special.full"},
+    "ending.sylvia.special.residue": {"day": null, "background": "background.ending.sylvia", "portraits": ["character.sylvia"], "cg": "cg.ending.sylvia.special.residue"},
+    "ending.priscilla_lavinia.sweet": {"day": null, "background": "background.ending.priscilla_lavinia", "portraits": ["character.priscilla", "character.lavinia"], "cg": "cg.ending.priscilla_lavinia.sweet"},
+    "ending.priscilla_lavinia.dark": {"day": null, "background": "background.ending.priscilla_lavinia", "portraits": ["character.priscilla", "character.lavinia"], "cg": "cg.ending.priscilla_lavinia.dark"},
+    "ending.priscilla_lavinia.observer.full": {"day": null, "background": "background.ending.priscilla_lavinia", "portraits": ["character.priscilla", "character.lavinia"], "cg": "cg.ending.priscilla_lavinia.observer.full"},
+    "ending.priscilla_lavinia.observer.residue": {"day": null, "background": "background.ending.priscilla_lavinia", "portraits": ["character.priscilla", "character.lavinia"], "cg": "cg.ending.priscilla_lavinia.observer.residue"},
+    "ending.alone.dark_mode": {"day": null, "background": "background.ending.alone", "portraits": [], "cg": "cg.ending.alone.dark_mode"},
+    "opening.day1": {"day": 1, "background": "background.core.opening_day1", "portraits": [], "cg": ""},
+    "tutorial.desktop_day1": {"day": 1, "background": "background.core.tutorial_desktop_day1", "portraits": [], "cg": ""},
+    "draft.reading.early": {"background": "picture2", "cg": "", "portraits": ["picture1"], "split_panels": true},
+    "draft.reading.late": {"background": "picture3", "cg": "", "portraits": ["picture1"], "split_panels": true},
+    "draft.ending": {"background": "picture5", "cg": "", "portraits": ["picture4"], "split_panels": true}
   }
 }
