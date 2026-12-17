@@ -38,7 +38,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 
 	var trace: Array = []
 	var clues := _VisibleClues.new()
-	var batch_adjacent := not record_proof and operation_budget >= total_cells
+	var batch := not record_proof and operation_budget >= total_cells
 
 	clues.reveal(forced_cell, _SCHEMA.neighbors(forced_cell, width, height), mine_set)
 
@@ -46,7 +46,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 		if clues.revealed.size() == total_cells - total_mines:
 			return _certified_result(trace) if record_proof else {"ok": true, "code": &"ok"}
 
-		var deduction := clues.next_deduction(total_mines, width, height, batch_adjacent)
+		var deduction := clues.next_deduction(total_mines, width, height, batch)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
@@ -117,10 +117,10 @@ class _VisibleClues:
 			entry.count -= 1
 		_dirty[clue] = true
 
-	func next_deduction(total_mines: int, width: int, height: int, batch_adjacent: bool) -> Dictionary:
+	func next_deduction(total_mines: int, width: int, height: int, batch: bool) -> Dictionary:
 		for idx: int in _dirty:
 			var entry: Dictionary = _open[idx]
-			if not batch_adjacent and entry.has("key"):
+			if not batch and entry.has("key"):
 				_zero.erase(entry.key)
 				_full.erase(entry.key)
 			if entry.cells.is_empty():
@@ -129,7 +129,7 @@ class _VisibleClues:
 			if entry.count != 0 and entry.count != entry.cells.size():
 				continue
 			var ready := _zero if entry.count == 0 else _full
-			if batch_adjacent:
+			if batch:
 				for cell: int in entry.cells:
 					ready[cell] = true
 			else:
@@ -137,11 +137,11 @@ class _VisibleClues:
 				ready[entry.key] = entry
 		_dirty.clear()
 		if not _zero.is_empty() or not _full.is_empty():
-			if batch_adjacent:
-				var batch := {"proven_safe": _zero.keys(), "proven_mine": _full.keys()}
+			if batch:
+				var result := {"proven_safe": _zero.keys(), "proven_mine": _full.keys()}
 				_zero.clear()
 				_full.clear()
-				return batch
+				return result
 			var safe := not _zero.is_empty()
 			var choices := _zero if safe else _full
 			var chosen: Dictionary = choices[choices.keys().min()]
@@ -150,7 +150,7 @@ class _VisibleClues:
 				"source_constraint_ids": ["cell:%d" % chosen.index],
 				"proven_safe": cells if safe else [], "proven_mine": [] if safe else cells}
 		return MinesweeperNoGuessVerifier._apply_subset_or_global(
-			_open, total_mines, width, height, revealed, deduced_mines)
+			_open, total_mines, width, height, revealed, deduced_mines, batch)
 
 
 static func _constraint_key(entry: Dictionary) -> String:
@@ -164,10 +164,13 @@ static func _is_subset(cells: Array, other: Array) -> bool:
 
 
 static func _apply_subset_or_global(constraints: Dictionary, total_mines: int,
-		width: int, height: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
+		width: int, height: int, revealed: Dictionary, deduced_mine: Dictionary, batch: bool) -> Dictionary:
+	var safe_cells := {}
+	var mine_cells := {}
 	var first := {}
 	var second := {}
-	for a_entry: Dictionary in constraints.values():
+	for clue: int in constraints:
+		var a_entry: Dictionary = constraints[clue]
 		var a_cells: Array = a_entry.cells
 		for neighbor in _SCHEMA.neighbors(a_cells[0], width, height):
 			if not constraints.has(neighbor): continue
@@ -179,10 +182,18 @@ static func _apply_subset_or_global(constraints: Dictionary, total_mines: int,
 			if diff_count != 0 and diff_count != diff_size:
 				continue
 			if not _is_subset(a_cells, b_cells): continue
+			if batch:
+				var targets := safe_cells if diff_count == 0 else mine_cells
+				for cell: int in b_cells:
+					if not a_cells.has(cell):
+						targets[cell] = true
+				continue
 			if first.is_empty() or _constraint_key(a_entry) < _constraint_key(first) \
 					or (a_entry.index == first.index and _constraint_key(b_entry) < _constraint_key(second)):
 				first = a_entry
 				second = b_entry
+	if not safe_cells.is_empty() or not mine_cells.is_empty():
+		return {"proven_safe": safe_cells.keys(), "proven_mine": mine_cells.keys()}
 	if not first.is_empty():
 		var diff: Array = []
 		for cell: int in second.cells:

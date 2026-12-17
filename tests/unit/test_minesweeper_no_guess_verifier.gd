@@ -272,3 +272,14 @@ func test_full_budget_candidates_match_ordered_proofs_with_overlapping_clues() -
 			var proof := VERIFIER.verify(layout, 0, 25)
 			var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
 			assert_eq(VERIFIER.check_candidate(layout, 0, 25), expected, str(layout.mine_indices))
+
+
+func test_competing_subsets_keep_candidate_results_at_the_batch_threshold() -> void:
+	var layout := {"width": 5, "height": 5, "mine_indices": [2, 16, 20, 24]}
+	for budget in [24, 25, 26]:
+		assert_eq(VERIFIER.check_candidate(layout, 0, budget), {"ok": true, "code": &"ok"})
+	for extra_mine in [3, 4, 8, 9, 13, 14, 18, 19, 23]:
+		var variant := {"width": 5, "height": 5, "mine_indices": [extra_mine, 24, 20, 16, 2]}
+		var proof := VERIFIER.verify(variant, 0, 25)
+		var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
+		assert_eq(VERIFIER.check_candidate(variant, 0, 25), expected, str(extra_mine))
