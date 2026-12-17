@@ -151,6 +151,17 @@ func test_two_portraits_keep_equal_centers_and_overlap_only_for_transparent_art(
 	view.set_portrait_width(325)
 	assert_eq(view.get_portrait_width(), 324.0, "four-pixel steps give each portrait a symmetric two-pixel slot change")
 
+func test_imported_portrait_clipping_matches_pixel_alpha() -> void:
+	var view := VIEW.new()
+	add_child_autofree(view)
+	var transparent := load("res://tests/fixtures/art/placement-portrait-left.svg") as Texture2D
+	assert_ne(transparent.get_image().detect_alpha(), Image.ALPHA_NONE)
+	for portrait: Texture2D in [ART.get_texture("picture1"), transparent]:
+		view.configure_textures(null, [portrait, transparent], null, 100, false, true)
+		var opaque := portrait.get_image().detect_alpha() == Image.ALPHA_NONE
+		for slot: Control in view._portrait_slots:
+			assert_eq(slot.clip_contents, opaque)
+
 func test_solo_portrait_kept_for_a_pair_is_checked_for_clipping() -> void:
 	var view := VIEW.new()
 	add_child_autofree(view)

@@ -170,6 +170,8 @@ func configure_textures(background: Texture2D, portraits: Array[Texture2D], cg: 
 
 func _is_opaque(texture: Texture2D) -> bool:
 	if texture == null: return false
+	if texture is CompressedTexture2D and RenderingServer.texture_get_format(texture.get_rid()) == Image.FORMAT_RGB8:
+		return true
 	var source := texture.get_image()
 	return source != null and source.detect_alpha() == Image.ALPHA_NONE
 
