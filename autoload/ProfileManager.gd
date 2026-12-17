@@ -41,6 +41,7 @@ var _profile: Dictionary = {}:
 		if _loaded_caption_witnesses != null and not is_same(value.get("witnessed_caption_variants"), _loaded_caption_witnesses):
 			_loaded_caption_witnesses = null
 		if not is_same(value.get("visited_line_ids"), _profile.get("visited_line_ids")):
+			_loaded_caption_witnesses = null
 			_visited_lines.clear()
 			_visit_cache.clear()
 		_profile = value
@@ -279,6 +280,12 @@ func _commit_profile_candidate(candidate: Dictionary, defer_signals: bool = fals
 		profile_write_failed.emit(_read_only(persisted))
 		return persisted
 	_profile = _read_only(candidate)
+	# A committed history can be reused just like one loaded from disk.
+	# Read-only containers supplied by callers may still have mutable children.
+	if _loaded_caption_witnesses == null and not _profile.witnessed_caption_variants.is_empty():
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(_profile.witnessed_caption_variants, true)
+		_profile.visited_line_ids.make_read_only()
+		_loaded_caption_witnesses = _profile.witnessed_caption_variants
 	_profile_revision += 1
 	_durable_revision = _profile_revision
 	var publication := _build_publication(old, _profile)

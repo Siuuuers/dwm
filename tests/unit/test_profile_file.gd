@@ -229,3 +229,28 @@ func test_visit_groups_reuse_only_the_same_immutable_history() -> void:
 	assert_eq(extended.value, FILE.encode(profile).value)
 	assert_eq(FILE.decode(extended.value).value, profile)
 	assert_eq(first.value.visited_line_ids, [["line.Day1.", "one|two"]])
+
+
+func test_packed_witnesses_require_the_same_frozen_visits_and_ledger() -> void:
+	var profile := _profile([STANDARD])
+	var cache := {}
+	var mutable := FILE._encode_validated(profile, {}, cache)
+	profile.visited_line_ids.make_read_only()
+	profile.witnessed_caption_variants.make_read_only()
+	var first := FILE._encode_validated(profile, {}, cache)
+	var packed: Dictionary = first.value.witnessed_caption_variants
+	assert_not_same(packed, mutable.value.witnessed_caption_variants)
+	assert_true(packed.is_read_only())
+	assert_true(packed.without_standard.is_read_only())
+	assert_same(FILE._encode_validated(profile, {}, cache).value.witnessed_caption_variants, packed)
+
+	profile.visited_line_ids = [STANDARD.line_id, "another-line"]
+	profile.visited_line_ids.make_read_only()
+	var changed := FILE._encode_validated(profile, {}, cache)
+	assert_eq(changed.value.witnessed_caption_variants.without_standard, ["another-line"])
+	assert_eq(changed.value, FILE.encode(profile).value)
+	profile.witnessed_caption_variants = _profile([STANDARD, HISTORICAL]).witnessed_caption_variants
+	profile.witnessed_caption_variants.make_read_only()
+	var extended := FILE._encode_validated(profile, {}, cache)
+	assert_eq(extended.value.witnessed_caption_variants.extra.size(), 1)
+	assert_eq(FILE.decode(extended.value).value, profile)
