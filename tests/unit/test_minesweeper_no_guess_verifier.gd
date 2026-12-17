@@ -283,3 +283,15 @@ func test_competing_subsets_keep_candidate_results_at_the_batch_threshold() -> v
 		var proof := VERIFIER.verify(variant, 0, 25)
 		var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
 		assert_eq(VERIFIER.check_candidate(variant, 0, 25), expected, str(extra_mine))
+
+
+func test_batch_resolves_overlapping_neighbors_from_interior_starts() -> void:
+	for mask in 256:
+		var mines: Array[int] = []
+		for bit in 8:
+			if mask & (1 << bit):
+				mines.append(bit + 12)
+		var layout := {"width": 4, "height": 5, "mine_indices": mines}
+		var proof := VERIFIER.verify(layout, 5, 20)
+		var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
+		assert_eq(VERIFIER.check_candidate(layout, 5, 20), expected, str(mines))

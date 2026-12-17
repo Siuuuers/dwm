@@ -37,8 +37,8 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 		return _fail(&"forced_cell_is_mine", "the forced cell must never be a mine", {"forced_cell": forced_cell})
 
 	var trace: Array = []
-	var clues := _VisibleClues.new()
 	var batch := not record_proof and operation_budget >= total_cells
+	var clues := _VisibleClues.new(batch)
 
 	clues.reveal(forced_cell, _SCHEMA.neighbors(forced_cell, width, height), mine_set)
 
@@ -46,7 +46,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 		if clues.revealed.size() == total_cells - total_mines:
 			return _certified_result(trace) if record_proof else {"ok": true, "code": &"ok"}
 
-		var deduction := clues.next_deduction(total_mines, width, height, batch)
+		var deduction := clues.next_deduction(total_mines, width, height)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
@@ -88,26 +88,33 @@ class _VisibleClues:
 	var _dirty := {}
 	var _zero := {}
 	var _full := {}
+	var batch: bool
+
+	func _init(batch_mode: bool) -> void:
+		batch = batch_mode
 
 	func reveal(index: int, neighbors: Array[int], mine_set: Dictionary) -> void:
 		revealed[index] = true
+		if batch: _zero.erase(index)
 		var hidden: Array[int] = []
 		var remaining := 0
 		for neighbor in neighbors:
-			if revealed.has(neighbor):
+			if _open.has(neighbor):
 				_resolve(neighbor, index, false)
-			elif not deduced_mines.has(neighbor):
+			elif not revealed.has(neighbor) and not deduced_mines.has(neighbor):
 				hidden.append(neighbor)
 				if mine_set.has(neighbor):
 					remaining += 1
 		if not hidden.is_empty():
+			if batch and _queue_ready(hidden, remaining): return
 			_open[index] = {"cells": hidden, "count": remaining, "index": index}
-			_dirty[index] = true
+			if not batch: _dirty[index] = true
 
 	func mark_mine(index: int, neighbors: Array[int]) -> void:
 		deduced_mines[index] = true
+		if batch: _full.erase(index)
 		for neighbor in neighbors:
-			if revealed.has(neighbor):
+			if _open.has(neighbor):
 				_resolve(neighbor, index, true)
 
 	func _resolve(clue: int, cell: int, mine: bool) -> void:
@@ -115,12 +122,21 @@ class _VisibleClues:
 		entry.cells.erase(cell)
 		if mine:
 			entry.count -= 1
-		_dirty[clue] = true
+		if batch:
+			if _queue_ready(entry.cells, entry.count): _open.erase(clue)
+		else:
+			_dirty[clue] = true
 
-	func next_deduction(total_mines: int, width: int, height: int, batch: bool) -> Dictionary:
+	func _queue_ready(cells: Array[int], count: int) -> bool:
+		if count != 0 and count != cells.size(): return false
+		var ready := _zero if count == 0 else _full
+		for cell in cells: ready[cell] = true
+		return true
+
+	func next_deduction(total_mines: int, width: int, height: int) -> Dictionary:
 		for idx: int in _dirty:
 			var entry: Dictionary = _open[idx]
-			if not batch and entry.has("key"):
+			if entry.has("key"):
 				_zero.erase(entry.key)
 				_full.erase(entry.key)
 			if entry.cells.is_empty():
@@ -129,12 +145,8 @@ class _VisibleClues:
 			if entry.count != 0 and entry.count != entry.cells.size():
 				continue
 			var ready := _zero if entry.count == 0 else _full
-			if batch:
-				for cell: int in entry.cells:
-					ready[cell] = true
-			else:
-				entry.key = MinesweeperNoGuessVerifier._constraint_key(entry)
-				ready[entry.key] = entry
+			entry.key = MinesweeperNoGuessVerifier._constraint_key(entry)
+			ready[entry.key] = entry
 		_dirty.clear()
 		if not _zero.is_empty() or not _full.is_empty():
 			if batch:
