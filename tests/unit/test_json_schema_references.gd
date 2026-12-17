@@ -93,3 +93,16 @@ func test_schema_valued_additional_properties_validate_sparse_values_with_root_r
 		assert_false(rejected.ok)
 		assert_true(String(rejected.errors[0].path).begins_with("$.custom_action"))
 	assert_false(RULES.check({"a":1},{"type":"object","additionalProperties":"invalid"}).ok)
+
+func test_unique_items_reports_each_repeat_before_item_errors() -> void:
+	var schema := {"uniqueItems":true, "items":{"type":"string"}}
+	var values := ["one", "ONE", "one", "one", 1, true, 1.0, {"a":[2]}, {"a":[2.0]}]
+	var before := values.duplicate(true)
+	var result := RULES.check(values, schema)
+	assert_false(result.ok)
+	assert_eq(values, before)
+	assert_eq(result.errors.size(), 9)
+	for index in 4:
+		assert_eq(result.errors[index], {"path":"$", "message":"array items must be unique"})
+	for index in range(4, 9):
+		assert_eq(result.errors[index], {"path":"$[%d]" % index, "message":"expected string"})

@@ -60,7 +60,7 @@ static func _validate_at(
 		var options: Variant = schema["enum"]
 		if typeof(options) != TYPE_ARRAY:
 			_add(errors, path, "enum must be an array")
-		elif not _array_contains_json(options, value):
+		elif not _array_contains_json(options, value, options.size()):
 			_add(errors, path, "value is not enumerated")
 
 	var expected: String = ""
@@ -69,11 +69,11 @@ static func _validate_at(
 			_add(errors, path, "type must be a string")
 			return
 		expected = schema["type"]
-		if expected not in ["object", "array", "string", "integer", "number", "boolean", "null"]:
-			_add(errors, path, "unsupported type")
-			return
 		if not _matches_type(value, expected):
-			_add(errors, path, "expected " + expected)
+			if expected in ["object", "array", "string", "integer", "number", "boolean", "null"]:
+				_add(errors, path, "expected " + expected)
+			else:
+				_add(errors, path, "unsupported type")
 			return
 
 	if typeof(value) == TYPE_DICTIONARY:
@@ -93,13 +93,20 @@ static func _validate_at(
 	if typeof(value) == TYPE_ARRAY:
 		var array: Array = value
 		if schema.get("uniqueItems", false):
-			for index in range(array.size()):
-				if _array_contains_json(array.slice(0, index), array[index]): _add(errors, path, "array items must be unique")
+			var strings := {}
+			for index in array.size():
+				var item: Variant = array[index]
+				if item is String:
+					if strings.get_or_add(item, index) == index: continue
+				elif not _array_contains_json(array, item, index):
+					continue
+				_add(errors, path, "array items must be unique")
 		if array.size() < int(schema.get("minItems", 0)): _add(errors, path, "array is shorter than minItems")
 		if schema.has("items"):
 			for index in range(array.size()): _validate_at(array[index], schema["items"], "%s[%d]" % [path, index], errors, root_schema, active_refs)
 	if typeof(value) == TYPE_STRING and value.length() < int(schema.get("minLength", 0)): _add(errors, path, "string is shorter than minLength")
-	_validate_number(value, schema, path, errors)
+	if schema.has("minimum") or schema.has("maximum"):
+		_validate_number(value, schema, path, errors)
 
 static func _validate_number(
 		value: Variant, schema: Dictionary, path: String, errors: Array[Dictionary]
@@ -194,19 +201,16 @@ static func _finite_number(value: Variant) -> bool:
 	)
 
 
-static func _array_contains_json(values: Array, target: Variant) -> bool:
-	for value: Variant in values:
-		if _json_equal(value, target):
+static func _array_contains_json(values: Array, target: Variant, end: int) -> bool:
+	for index in end:
+		if _json_equal(values[index], target):
 			return true
 	return false
 
 
 static func _json_equal(left: Variant, right: Variant) -> bool:
-	if typeof(left) == TYPE_INT and typeof(right) == TYPE_INT: return left == right
-	if _finite_number(left) and _finite_number(right):
-		return float(left) == float(right)
 	if typeof(left) != typeof(right):
-		return false
+		return _finite_number(left) and _finite_number(right) and float(left) == float(right)
 	if typeof(left) == TYPE_ARRAY:
 		if left.size() != right.size():
 			return false
