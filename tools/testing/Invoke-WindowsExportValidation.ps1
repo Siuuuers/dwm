@@ -256,7 +256,12 @@ try {
     # Audit the actual PCK using the editor's pack reader from outside the source
     # tree. Hash every runtime JSON/DTL/DCH to prove filters retained its bytes.
     $toolingFiles = @(
+        'art/asset-paths.csv'
         'data/manifests/effects.json'
+        'data/manifests/schedule_actions.v1.json'
+        'scripts/domain/schedule/ScheduleActionRegistry.gd'
+        'scripts/domain/schedule/ScheduleActionRegistry.gdc'
+        'scripts/domain/schedule/ScheduleActionRegistry.gd.remap'
         'data/schemas/desktop-continuation-operation-journal.schema.json'
         'data/schemas/desktop-contract.schema.json'
         'data/schemas/desktop-identity-issuer-boundary.schema.json'

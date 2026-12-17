@@ -2,14 +2,6 @@ class_name ScheduleActionManifestValidator
 extends RefCounted
 
 ## Build-time gate over the frozen v1 Schedule action manifest (Plan 01 Task 2, dwm-wks).
-##
-## Layering, decided during the dwm-wks grilling session and recorded in that issue:
-##
-##   ScheduleActionRegistry  -- shape, enums, ordering and cross-record laws. Runs at RUNTIME for
-##                              both the production manifest and any in-memory manifest.
-##   this validator          -- everything above, PLUS completeness (the exact v1 record count) and
-##                              effect checks against the live vocabulary and frozen v1 records.
-##                              Runs in tests and CI only.
 
 # Retired health entries survive only as part of these ordered v1 records.
 # They are never added to the live effect vocabulary.
