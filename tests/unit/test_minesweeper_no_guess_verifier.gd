@@ -238,3 +238,12 @@ func test_candidate_checks_match_full_proofs_at_each_operation_budget() -> void:
 			else:
 				assert_eq(check, proof)
 	assert_eq(VERIFIER.check_candidate({}, 0, 1), VERIFIER.verify({}, 0, 1))
+
+
+func test_full_budget_candidates_match_ordered_proofs_with_overlapping_clues() -> void:
+	for first_mine in range(1, 24):
+		for second_mine in range(first_mine + 1, 25):
+			var layout := {"width": 5, "height": 5, "mine_indices": [first_mine, second_mine]}
+			var proof := VERIFIER.verify(layout, 0, 25)
+			var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
+			assert_eq(VERIFIER.check_candidate(layout, 0, 25), expected, str(layout.mine_indices))

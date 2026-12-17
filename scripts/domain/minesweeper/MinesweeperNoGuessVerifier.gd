@@ -19,8 +19,8 @@ static func check_candidate(layout: Dictionary, forced_cell: int, operation_budg
 
 
 static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, record_proof: bool) -> Dictionary:
-	if typeof(operation_budget) != TYPE_INT or operation_budget < 0:
-		return _fail(&"invalid_operation_budget", "operation_budget must be a nonnegative integer", {})
+	if operation_budget < 0:
+		return _fail(&"invalid_operation_budget", "operation_budget must be a nonnegative integer")
 	var parsed := _parse_layout(layout)
 	if not parsed.get("ok", false):
 		return parsed
@@ -37,6 +37,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 
 	var trace: Array = []
 	var clues := _VisibleClues.new()
+	var batch_adjacent := not record_proof and operation_budget >= total_cells
 
 	clues.reveal(forced_cell, _SCHEMA.neighbors(forced_cell, width, height), mine_set)
 
@@ -44,32 +45,30 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 		if clues.revealed.size() == total_cells - total_mines:
 			return _certified_result(trace) if record_proof else {"ok": true, "code": &"ok"}
 
-		var deduction := clues.next_deduction(total_mines, total_cells)
+		var deduction := clues.next_deduction(total_mines, total_cells, batch_adjacent)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
-				"no allowed rule can make further progress; the layout requires guessing beyond this point", {})
+				"no allowed rule can make further progress; the layout requires guessing beyond this point")
 
 		if operation_budget == 0:
 			return _fail(&"generation_budget_exhausted",
-				"the verifier exhausted its operation budget before certifying the layout", {})
+				"the verifier exhausted its operation budget before certifying the layout")
 
 		operation_budget -= 1
 		if record_proof:
 			trace.append(deduction)
-		for cell: Variant in (deduction["proven_safe"] as Array):
-			var idx: int = int(cell)
+		for idx: int in deduction.proven_safe:
 			if mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven safe by an allowed rule was actually a mine", {"cell_index": idx})
 			clues.reveal(idx, _SCHEMA.neighbors(idx, width, height), mine_set)
-		for cell: Variant in (deduction["proven_mine"] as Array):
-			var idx: int = int(cell)
+		for idx: int in deduction.proven_mine:
 			if not mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven mine by an allowed rule was actually safe", {"cell_index": idx})
 			clues.mark_mine(idx, _SCHEMA.neighbors(idx, width, height))
-	return _fail(&"unreachable", "the verification fixpoint loop must always return from within the loop", {})
+	return _fail(&"unreachable", "the verification fixpoint loop must always return from within the loop")
 
 
 static func _certified_result(trace: Array) -> Dictionary:
@@ -101,7 +100,7 @@ class _VisibleClues:
 				if mine_set.has(neighbor):
 					remaining += 1
 		if not hidden.is_empty():
-			_open[index] = {"cells": hidden, "count": remaining, "id": "cell:%d" % index}
+			_open[index] = {"cells": hidden, "count": remaining, "index": index}
 			_dirty[index] = true
 
 	func mark_mine(index: int, neighbors: Array[int]) -> void:
@@ -117,10 +116,10 @@ class _VisibleClues:
 			entry.count -= 1
 		_dirty[clue] = true
 
-	func next_deduction(total_mines: int, total_cells: int) -> Dictionary:
+	func next_deduction(total_mines: int, total_cells: int, batch_adjacent: bool) -> Dictionary:
 		for idx: int in _dirty:
 			var entry: Dictionary = _open[idx]
-			if entry.has("key"):
+			if not batch_adjacent and entry.has("key"):
 				_zero.erase(entry.key)
 				_full.erase(entry.key)
 			if entry.cells.is_empty():
@@ -129,20 +128,27 @@ class _VisibleClues:
 			if entry.count != 0 and entry.count != entry.cells.size():
 				entry.erase("key")
 				continue
-			entry.key = _constraint_key(entry, idx)
-			if entry.count == 0:
-				_zero[entry.key] = entry
+			var ready := _zero if entry.count == 0 else _full
+			if batch_adjacent:
+				for cell: int in entry.cells:
+					ready[cell] = true
 			else:
-				_full[entry.key] = entry
+				entry.key = _constraint_key(entry, idx)
+				ready[entry.key] = entry
 		_dirty.clear()
-		if not _zero.is_empty():
-			var zero: Dictionary = _zero[_zero.keys().min()]
-			return {"rule": _RULE_ADJACENT_ZERO, "source_constraint_ids": [zero.id],
-				"proven_safe": zero.cells.duplicate(), "proven_mine": []}
-		if not _full.is_empty():
-			var full: Dictionary = _full[_full.keys().min()]
-			return {"rule": _RULE_ADJACENT_FULL, "source_constraint_ids": [full.id],
-				"proven_safe": [], "proven_mine": full.cells.duplicate()}
+		if not _zero.is_empty() or not _full.is_empty():
+			if batch_adjacent:
+				var batch := {"proven_safe": _zero.keys(), "proven_mine": _full.keys()}
+				_zero.clear()
+				_full.clear()
+				return batch
+			var safe := not _zero.is_empty()
+			var choices := _zero if safe else _full
+			var chosen: Dictionary = choices[choices.keys().min()]
+			var cells: Array = chosen.cells.duplicate()
+			return {"rule": _RULE_ADJACENT_ZERO if safe else _RULE_ADJACENT_FULL,
+				"source_constraint_ids": ["cell:%d" % chosen.index],
+				"proven_safe": cells if safe else [], "proven_mine": [] if safe else cells}
 		for idx: int in _open:
 			var entry: Dictionary = _open[idx]
 			if not entry.has("key"):
@@ -155,6 +161,12 @@ class _VisibleClues:
 
 	func _constraint_key(entry: Dictionary, idx: int) -> String:
 		return JSON.stringify(entry.cells) + str(entry.count) + str(idx)
+
+
+static func _is_subset(cells: Array, other: Array) -> bool:
+	for cell in cells:
+		if not other.has(cell): return false
+	return true
 
 
 static func _apply_subset_or_global(constraints: Array, total_mines: int,
@@ -170,27 +182,19 @@ static func _apply_subset_or_global(constraints: Array, total_mines: int,
 		for b_entry: Dictionary in constraints_by_cell[a_cells[0]]:
 			var b_cells: Array = b_entry["cells"]
 			var diff_size := b_cells.size() - a_cells.size()
+			if diff_size <= 0: continue
 			var diff_count: int = b_entry["count"] - a_entry["count"]
-			if diff_size <= 0 or (diff_count != 0 and diff_count != diff_size):
+			if diff_count != 0 and diff_count != diff_size:
 				continue
-			var is_subset := true
-			for cell: Variant in a_cells:
-				if not b_cells.has(cell):
-					is_subset = false
-					break
-			if not is_subset:
-				continue
+			if not _is_subset(a_cells, b_cells): continue
 			var diff: Array = []
 			for cell: Variant in b_cells:
 				if not a_cells.has(cell):
 					diff.append(cell)
-			var source_ids: Array = [a_entry["id"], b_entry["id"]]
+			var source_ids: Array = ["cell:%d" % a_entry.index, "cell:%d" % b_entry.index]
 			source_ids.sort()
-			if diff_count == 0:
-				return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
-					"proven_safe": diff, "proven_mine": []}
 			return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
-				"proven_safe": [], "proven_mine": diff}
+				"proven_safe": diff if diff_count == 0 else [], "proven_mine": [] if diff_count == 0 else diff}
 
 	var remaining_mines: int = total_mines - deduced_mine.size()
 	var undetermined_count := total_cells - revealed.size() - deduced_mine.size()
@@ -200,33 +204,27 @@ static func _apply_subset_or_global(constraints: Array, total_mines: int,
 	for index in range(total_cells):
 		if not revealed.has(index) and not deduced_mine.has(index):
 			undetermined.append(index)
-	if remaining_mines == 0:
-		return {"rule": _RULE_GLOBAL_REMAINING, "source_constraint_ids": ["global"],
-			"proven_safe": undetermined, "proven_mine": []}
 	return {"rule": _RULE_GLOBAL_REMAINING, "source_constraint_ids": ["global"],
-		"proven_safe": [], "proven_mine": undetermined}
+		"proven_safe": undetermined if remaining_mines == 0 else [],
+		"proven_mine": [] if remaining_mines == 0 else undetermined}
 
 
 static func _parse_layout(layout: Dictionary) -> Dictionary:
-	if not (layout.has("width") and layout.has("height") and layout.has("mine_indices")):
-		return _fail(&"layout_field_invalid", "layout must include width, height, mine_indices", {})
-	var width_v: Variant = layout["width"]
-	var height_v: Variant = layout["height"]
-	if typeof(width_v) != TYPE_INT or int(width_v) <= 0:
-		return _fail(&"layout_field_invalid", "width must be a positive integer", {})
-	if typeof(height_v) != TYPE_INT or int(height_v) <= 0:
-		return _fail(&"layout_field_invalid", "height must be a positive integer", {})
-	var width: int = int(width_v)
-	var height: int = int(height_v)
+	if not layout.has_all(["width", "height", "mine_indices"]):
+		return _fail(&"layout_field_invalid", "layout must include width, height, mine_indices")
+	if not layout.width is int or layout.width <= 0:
+		return _fail(&"layout_field_invalid", "width must be a positive integer")
+	if not layout.height is int or layout.height <= 0:
+		return _fail(&"layout_field_invalid", "height must be a positive integer")
+	var width: int = layout.width
+	var height: int = layout.height
 	var total_cells: int = width * height
-	var mine_indices_v: Variant = layout["mine_indices"]
-	if typeof(mine_indices_v) != TYPE_ARRAY:
-		return _fail(&"layout_field_invalid", "mine_indices must be an array", {})
+	if not layout.mine_indices is Array:
+		return _fail(&"layout_field_invalid", "mine_indices must be an array")
 	var mine_set: Dictionary = {}
-	for entry: Variant in (mine_indices_v as Array):
-		if typeof(entry) != TYPE_INT:
-			return _fail(&"layout_field_invalid", "mine_indices must contain only integers", {})
-		var index: int = int(entry)
+	for index: Variant in layout.mine_indices:
+		if not index is int:
+			return _fail(&"layout_field_invalid", "mine_indices must contain only integers")
 		if index < 0 or index >= total_cells:
 			return _fail(&"layout_field_invalid", "mine_indices entry out of range", {"value": index})
 		if mine_set.has(index):
@@ -235,5 +233,5 @@ static func _parse_layout(layout: Dictionary) -> Dictionary:
 	return {"ok": true, "width": width, "height": height, "mine_set": mine_set}
 
 
-static func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:
+static func _fail(code: StringName, message: String, details: Dictionary = {}) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "details": details}
