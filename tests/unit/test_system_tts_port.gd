@@ -123,3 +123,28 @@ func test_token_high_water_rejects_older_unseen_id_and_accepts_newer_id() -> voi
 	if older.get("ok", false): port.stop()
 	assert_true(port.speak("Newer.", "english", 1.0, 51).get("ok", false))
 	backend.finish(DisplayServer.TTS_UTTERANCE_ENDED, 51)
+
+func test_live_voice_search_skips_invalid_rows_and_selects_lowest_compatible_id() -> void:
+	var backend := DisplayBackend.new()
+	var port := _port(backend)
+	backend.voices = [
+		{"id":"a", "language":"en", "name":" "},
+		{"id":"b", "language":false, "name":"Invalid"},
+		{"id":"c", "language":"eng", "name":"Other"},
+		{"id":"z", "language":"EN-us", "name":"First"},
+		{"id":"d", "language":"en_GB", "name":"Second"},
+	]
+	assert_false(port.speak("Sample", "a", 1.0, 1).ok)
+	assert_eq(port.find_voice("en", true), "z")
+	assert_eq(port.find_voice("en", false), "d")
+	backend.voices.reverse()
+	assert_eq(port.find_voice("en", false), "d")
+	backend.voices.clear()
+	assert_eq(port.find_voice("en", true), "")
+	backend.voices.append({"id":"hk", "language":"zh-HK", "name":"Cantonese"})
+	assert_eq(port.find_voice("zh_cn", true), "")
+	assert_eq(port.find_voice("zh_hk", true), "hk")
+	backend.available = false
+	assert_eq(port.find_voice("zh_hk", true), "")
+	assert_eq(port.find_voice("zh_hk", false), "")
+	assert_true(backend.requests.is_empty())

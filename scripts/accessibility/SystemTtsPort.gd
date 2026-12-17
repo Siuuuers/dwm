@@ -33,6 +33,26 @@ func get_voices() -> Array[Dictionary]:
 	return result
 
 
+func find_voice(locale: String, availability_only: bool) -> String:
+	if not _speech_available(): return ""
+	return select_voice(_reported_voices(), locale, availability_only)
+
+
+static func select_voice(voices: Array, locale: String, availability_only: bool) -> String:
+	var regional := locale in ["en", "ja", "ko"]
+	var prefix := locale + "_"
+	var selected := ""
+	for voice: Variant in voices:
+		if not voice is Dictionary or not voice.get("language") is String: continue
+		var language: String = voice.language.replace("-", "_").to_lower()
+		if language != locale and not (regional and language.begins_with(prefix)): continue
+		if not _valid_voice(voice): continue
+		var id: String = voice.id
+		if availability_only: return id
+		if selected.is_empty() or id < selected: selected = id
+	return selected
+
+
 func speak(text: String, voice_id: String, rate: float, token: int) -> Dictionary:
 	if not _speech_available(): return _failure(&"text_to_speech_unavailable")
 	if text.strip_edges().is_empty(): return _failure(&"empty_speech_text")
@@ -86,7 +106,7 @@ func _finish_active(token: int, outcome: StringName) -> void:
 
 func _voice_exists(voice_id: String) -> bool:
 	for voice: Variant in _reported_voices():
-		if _valid_voice(voice) and voice.id == voice_id: return true
+		if voice is Dictionary and is_same(voice.get("id"), voice_id) and _valid_voice(voice): return true
 	return false
 
 
@@ -95,7 +115,7 @@ func _reported_voices() -> Array:
 	return reported if reported is Array else []
 
 
-func _valid_voice(voice: Variant) -> bool:
+static func _valid_voice(voice: Variant) -> bool:
 	return voice is Dictionary and voice.get("id") is String and not voice.id.strip_edges().is_empty() \
 		and voice.get("language") is String and not voice.language.strip_edges().is_empty() \
 		and voice.get("name") is String and not voice.name.strip_edges().is_empty()

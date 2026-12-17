@@ -12,7 +12,8 @@ class SpeechPort extends RefCounted:
 	var requests: Array[Dictionary] = []
 	var stops := 0
 	var refuse := false
-	func get_voices() -> Array[Dictionary]: return voices.duplicate(true)
+	func find_voice(locale: String, availability_only: bool) -> String:
+		return SystemTtsPort.select_voice(voices, locale, availability_only)
 	func speak(text: String, voice_id: String, rate: float, token: int) -> Dictionary:
 		requests.append({"text": text, "voice": voice_id, "rate": rate, "token": token})
 		return {"ok": not refuse}
