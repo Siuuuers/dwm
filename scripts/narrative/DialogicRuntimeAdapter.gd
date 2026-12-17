@@ -62,61 +62,60 @@ func validate_scene_source(token: RefCounted, session: RefCounted) -> Dictionary
 		return _fail(&"scene_source_changed", "")
 	return {"ok": true}
 
+func _matches_scene_session(session: RefCounted) -> bool:
+	return _qualified_runtime and _caption_source_is_current() and session != null \
+		and session.family == "scene" and session.ledger == _caption_ledger and session.command_id == _caption_token \
+		and session.latest_entry == _caption_entry and session.scene_occurrence == _scene_caption_occurrence
+
+func _scene_source_programme(session: RefCounted, selected: Dictionary) -> Dictionary:
+	var owner := preload("res://scripts/narrative/DialogicEntryManifest.gd")
+	if not selected.ok or session.fingerprint != selected.value.fingerprint:
+		return _fail(&"scene_source_registration_changed", "")
+	var programme: Dictionary = selected.value.entries.get(_caption_entry, {})
+	var path := owner.scene_timeline_path(selected.bundle.entry_manifest, _caption_entry)
+	if programme.is_empty() or path != _requested_path: return _fail(&"scene_source_unavailable", "")
+	return _compile_registered_programme(selected, path, _caption_entry, programme.markers, {})
+
+func _matches_scene_text(text: String) -> bool:
+	return _caption_event.get_property_translated("text") == text \
+		and _caption_event.character == null and _caption_event.character_identifier.is_empty()
+
 func reconcile_scene_publication(session: RefCounted) -> Dictionary:
-	if not _qualified_runtime or not _caption_source_is_current() or session == null \
-			or session.family != "scene" or session.boundary != "line" \
-			or session.ledger != _caption_ledger or session.command_id != _caption_token \
-			or session.latest_entry != _caption_entry or session.scene_occurrence != _scene_caption_occurrence \
+	if not _matches_scene_session(session) or session.boundary != "line" \
 			or not _caption_seek_frontier.is_empty() or not _caption_restore_frontier.is_empty() \
 			or not _marker_hold.is_empty() or _scene_control_installing:
 		return _fail(&"scene_source_unavailable", "")
-	var frontier := capture_reading_frontier()
+	var frontier := _capture_current_publication()
 	if not frontier.ok: return frontier
-	var owner := preload("res://scripts/narrative/DialogicEntryManifest.gd")
-	var selected := owner.scene_contract_tables()
-	if not selected.ok or session.fingerprint != selected.value.fingerprint:
-		return _fail(&"scene_source_registration_changed", "")
-	var programmes: Dictionary = selected.value.entries
-	var programme: Dictionary = programmes.get(_caption_entry, {})
-	var path := owner.scene_timeline_path(selected.bundle.entry_manifest, _caption_entry)
-	if programme.is_empty() or path != _requested_path: return _fail(&"scene_source_unavailable", "")
-	var compiled := compile_runtime_scene_programme(path, _caption_entry, programme.markers)
+	var selected := preload("res://scripts/narrative/DialogicEntryManifest.gd").scene_contract_tables()
+	var compiled := _scene_source_programme(session, selected)
 	if not compiled.ok: return compiled
 	var index: int = compiled.value.native_indices.find(int(_dialogic.current_event_idx))
 	if index < 0: return _fail(&"scene_source_boundary_invalid", "")
 	var node: Dictionary = compiled.value.nodes[index]
 	if node.kind != "caption" or node.line_id != frontier.value.line_id:
 		return _fail(&"scene_source_boundary_invalid", "")
-	if _caption_event.get_property_translated("text") != compiled.value.text_by_line[node.line_id] \
-			or _caption_event.character != null or not _caption_event.character_identifier.is_empty():
+	if not _matches_scene_text(compiled.value.text_by_line[node.line_id]):
 		return _fail(&"scene_source_boundary_invalid", "live source differs from the authenticated programme")
 	return session.accept_scene_publication(index, frontier.value)
 
 func _scene_source_boundary(session: RefCounted, allow_suspended_read: bool = false, retained_reading: Dictionary = {}) -> Dictionary:
-	if not _qualified_runtime or not _caption_source_is_current() or session == null \
-			or session.family != "scene" or session.boundary not in ["line", "control"] \
-			or session.ledger != _caption_ledger or session.command_id != _caption_token \
-			or session.latest_entry != _caption_entry or session.scene_occurrence != _scene_caption_occurrence \
+	if not _matches_scene_session(session) or session.boundary not in ["line", "control"] \
 			or (_dialogic.paused and not allow_suspended_read) or _dialogic.Inputs.auto_skip.enabled or _dialogic.Inputs.auto_advance.is_enabled():
 		return _fail(&"scene_source_unavailable", "")
-	var frontier := capture_reading_frontier()
+	var frontier := _capture_current_publication()
 	if not frontier.ok: return frontier
 	var saved: Dictionary = session.capture_view({} if session.boundary == "control" else frontier.value) \
 		if retained_reading.is_empty() else {"ok": true, "value": retained_reading}
 	if not saved.ok: return saved
-	var owner := preload("res://scripts/narrative/DialogicEntryManifest.gd")
-	var selected := owner.scene_contract_tables()
-	if not selected.ok or session.fingerprint != selected.value.fingerprint:
-		return _fail(&"scene_source_registration_changed", "")
-	var programme: Dictionary = selected.value.entries.get(_caption_entry, {})
-	var path := owner.scene_timeline_path(selected.bundle.entry_manifest, _caption_entry)
-	if programme.is_empty() or path != _requested_path: return _fail(&"scene_source_unavailable", "")
-	var compiled := compile_runtime_scene_programme(path, _caption_entry, programme.markers)
+	var selected := preload("res://scripts/narrative/DialogicEntryManifest.gd").scene_contract_tables()
+	var compiled := _scene_source_programme(session, selected)
 	if not compiled.ok: return compiled
+	var markers: Array = selected.value.entries[_caption_entry].markers
 	var index: int = session.scene_index
 	if session.boundary == "control":
 		if not _marker_hold_current(): return _fail(&"scene_source_not_held", "")
-		var predecessor := _scene_control_predecessor(saved.value, compiled.value, programme.markers)
+		var predecessor := _scene_control_predecessor(saved.value, compiled.value, markers)
 		if not predecessor.ok or predecessor.value.frontier != frontier.value:
 			return _fail(&"scene_source_boundary_invalid", "")
 		index = predecessor.value.index
@@ -125,13 +124,12 @@ func _scene_source_boundary(session: RefCounted, allow_suspended_read: bool = fa
 	if node.kind != "caption" or node.line_id != frontier.value.line_id \
 			or compiled.value.native_indices[index] != int(_dialogic.current_event_idx):
 		return _fail(&"scene_source_boundary_invalid", "")
-	if _caption_event.get_property_translated("text") != compiled.value.text_by_line[node.line_id] \
-			or _caption_event.character != null or not _caption_event.character_identifier.is_empty():
+	if not _matches_scene_text(compiled.value.text_by_line[node.line_id]):
 		return _fail(&"scene_source_boundary_invalid", "live source differs from the authenticated programme")
 	var next: Dictionary = compiled.value.nodes[node.next]
 	if next.kind != "control": return _fail(&"scene_source_boundary_invalid", "registered control predecessor required")
 	var marker := {}
-	for row: Dictionary in programme.markers:
+	for row: Dictionary in markers:
 		if row.marker_id == next.marker_id: marker = row
 	if marker.is_empty() or marker.after_line_id != frontier.value.line_id:
 		return _fail(&"scene_source_boundary_invalid", "")
@@ -388,7 +386,7 @@ func project_scene_control_frontier(session: RefCounted, include_identity: bool 
 			or session.latest_entry != _caption_entry or session.latest_entry != reading.entry_id \
 			or session.scene_occurrence != _scene_caption_occurrence or session.scene_occurrence != reading.occurrence_id \
 			or session.fingerprint != reading.registration_sha256 or session.scene_index != reading.program_index \
-			or not can_capture_reading_frontier() \
+			or not _publication_matches_caption() \
 			or _dialogic.Inputs.auto_skip.enabled or _dialogic.Inputs.auto_advance.is_enabled():
 		return _fail(&"scene_restore_control_changed", "")
 	var nodes: Array = session._scene_programmes.get(session.latest_entry, {}).get("nodes", [])
@@ -452,6 +450,10 @@ static func compile_runtime_scene_programme(path: String, entry_label: String,
 	var owner := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 	var selected := owner.scene_contract_tables()
 	if not selected.ok: return selected
+	return _compile_registered_programme(selected, path, entry_label, markers, parsed_sources)
+
+static func _compile_registered_programme(selected: Dictionary, path: String, entry_label: String,
+		markers: Array, parsed_sources: Dictionary) -> Dictionary:
 	if not is_same(_scene_runtime_bundle, selected.bundle):
 		_scene_runtime_bundle = selected.bundle
 		_scene_runtime_programmes = {}
@@ -980,9 +982,15 @@ func _retire_caption_binding() -> void:
 
 
 func can_capture_reading_frontier() -> bool:
-	if not _caption_source_is_current() or is_reading_frontier_restoring() \
-			or _caption_event == null or _caption_event != _current_skip_text(true) \
-			or (not _scene_caption_occurrence.is_empty() and not _scene_activation_is_current()) \
+	return _caption_source_is_current() and _current_caption_is_published()
+
+
+func _current_caption_is_published() -> bool:
+	return _caption_event != null and _caption_event == _current_skip_text(true) and _publication_matches_caption()
+
+
+func _publication_matches_caption() -> bool:
+	if is_reading_frontier_restoring() or (not _scene_caption_occurrence.is_empty() and not _scene_activation_is_current()) \
 			or _authored_line_id(_caption_event) != _caption_line:
 		return false
 	return _caption_ledger.is_current_occurrence(_caption_token, _caption_entry,
@@ -990,7 +998,13 @@ func can_capture_reading_frontier() -> bool:
 
 
 func capture_reading_frontier() -> Dictionary:
-	if not can_capture_reading_frontier():
+	if not _caption_source_is_current():
+		return _fail(&"reading_frontier_unavailable", "no admitted semantic publication")
+	return _capture_current_publication()
+
+
+func _capture_current_publication() -> Dictionary:
+	if not _current_caption_is_published():
 		return _fail(&"reading_frontier_unavailable", "no admitted semantic publication")
 	return {"ok": true, "value": {"line_id": _caption_line, "publication_id": _caption_publication}}
 

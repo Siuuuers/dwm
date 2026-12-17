@@ -95,6 +95,13 @@ func test_real_native_restores_saved_second_caption_without_executing_end_or_rep
 	assert_eq(confirmations, ["restore.native"])
 	assert_true(_bridge.validate_scene_activation("restore.native").ok)
 	assert_eq(_adapter.current_line_id(), "line.scene.test.b.two")
+	var restored: RefCounted = _bridge._reading_session
+	var original_text: String = _adapter._caption_event.text
+	_adapter._caption_event.text = original_text + "!"
+	assert_eq(_adapter.reconcile_scene_publication(restored).code, &"scene_source_boundary_invalid")
+	assert_eq(_adapter._scene_source_boundary(restored).code, &"scene_source_boundary_invalid")
+	_adapter._caption_event.text = original_text
+	assert_true(_adapter._scene_source_boundary(restored).ok)
 	_bridge.marker_checks = 0
 	_bridge.can_next_current_line()
 	assert_eq(_bridge.marker_checks, 1, "Next still verifies the native end marker")
@@ -451,6 +458,12 @@ func test_held_control_projection_refuses_replaced_session_and_stale_native_sour
 	assert_false((await _bridge.request_next(frontier)).ok, "a retained UI token cannot advance a replaced source")
 	assert_eq(held.continuation.calls, 0)
 	_runtime.current_event_idx = index
+	var retained_frontier: Dictionary = _adapter._caption_restore_frontier
+	_adapter._caption_restore_frontier = {"line_id": _adapter._caption_line}
+	assert_false(_adapter.project_scene_control_frontier(held.session).ok)
+	assert_false(_adapter.can_capture_reading_frontier())
+	_adapter._caption_restore_frontier = retained_frontier
+	assert_true(_adapter.project_scene_control_frontier(held.session).ok)
 	var generation: int = _adapter._runtime_generation
 	_adapter._runtime_generation = generation + 1
 	assert_false(_adapter.project_scene_control_frontier(held.session).ok)
