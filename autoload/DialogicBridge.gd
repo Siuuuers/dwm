@@ -1518,13 +1518,13 @@ func _retain_line_presentation(identity: Dictionary) -> void:
 				"token": identity.token, "caption_publication": identity.caption_publication}}
 
 
-func _capture_caption_identity(identity: Dictionary) -> Dictionary:
+func _capture_caption_identity(identity: Dictionary, publication: Dictionary = {}) -> Dictionary:
 	if not _skip_profile.has_method("is_caption_variant_witnessed") \
 			or not _skip_profile.has_method("mark_caption_variant_witnessed"):
 		return _command_failure(&"invalid_caption_witness_provider")
 	if not _runtime_adapter.has_method("capture_reading_frontier"):
 		return _command_failure(&"reading_frontier_unavailable")
-	var publication: Dictionary = _runtime_adapter.capture_reading_frontier()
+	if publication.is_empty(): publication = _runtime_adapter.capture_reading_frontier()
 	if not publication.get("ok", false): return publication
 	if publication.value.get("line_id") != identity.line_id:
 		return _command_failure(&"presentation_frontier_changed")
@@ -1554,11 +1554,21 @@ func _line_presentation_context(expected_frontier: Dictionary = {}, guard_mutati
 	var token := str(_active_entry.get("token", ""))
 	if token.is_empty(): return _command_failure(&"stale_playback_token")
 	var stage := str(_active_entry.get("stage", ""))
-	if not _line_witness_stage_allowed(): return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
+	# During projection, consume the publication that proves the scene line is
+	# capturable. Commands still perform their own admission checks.
+	var publication := {}
+	if not guard_mutation and _runtime_adapter is DialogicRuntimeAdapter and has_reading_session() \
+			and _reading_session.family == "scene" and _reading_session.boundary == "line":
+		if stage != "scene" or not _has_exact_caption_source() or not _scene_checkpoint_source_matches():
+			return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
+		publication = _runtime_adapter.capture_reading_frontier()
+		if not publication.ok: return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
+	elif not _line_witness_stage_allowed():
+		return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
 	var line_id: String = str(_runtime_adapter.current_line_id())
 	if line_id.is_empty(): return _command_failure(&"no_current_line")
 	var captured := _capture_caption_identity({"token": token, "stage": stage,
-		"entry_id": _active_entry.entry_id, "line_id": line_id, "profile_id": _skip_profile.get_instance_id()})
+		"entry_id": _active_entry.entry_id, "line_id": line_id, "profile_id": _skip_profile.get_instance_id()}, publication)
 	if not captured.ok: return captured
 	var frontier: Dictionary = _runtime_adapter.capture_pause_frontier()
 	if not frontier.get("ok", false): return frontier

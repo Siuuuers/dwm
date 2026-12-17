@@ -24,6 +24,10 @@ class NativeBridge extends "res://autoload/DialogicBridge.gd":
 		return localization.get_locale()
 
 class CountingAdapter extends ADAPTER:
+	var publication_checks := 0
+	func _current_caption_is_published() -> bool:
+		publication_checks += 1
+		return super._current_caption_is_published()
 	var projections := 0
 	func project_scene_control_frontier(session: RefCounted, include_identity: bool = true) -> Dictionary:
 		projections += 1
@@ -294,6 +298,22 @@ func test_compact_later_caption_restores_current_publication_without_replay() ->
 	assert_true(frame.presentation.fields.is_read_only())
 	var frontier: Dictionary = _adapter.capture_reading_frontier().value
 	assert_eq(frontier, fixture.live.reading_session.frontier)
+	assert_true(_bridge.configure_skip_context(get_node("/root/ProfileManager"), &"visited").ok)
+	var presented: Dictionary = _bridge.capture_current_line_presentation_frontier()
+	assert_true(presented.ok, str(presented))
+	if not presented.ok: return
+	assert_eq(presented, _bridge._line_presentation_context())
+	_adapter.publication_checks = 0
+	assert_true(_bridge.project_line_controls(presented).current)
+	assert_eq(_adapter.publication_checks, 1)
+	var original: String = _adapter._caption_publication
+	_adapter._caption_publication = "stale"
+	assert_false(_bridge.project_line_controls(presented).current)
+	_adapter._caption_publication = original
+	assert_true(_adapter.set_paused(true).ok)
+	assert_false(_bridge.project_line_controls(presented).current)
+	assert_true(_adapter.set_paused(false).ok)
+	assert_true(_bridge.project_line_controls(presented).current)
 	assert_eq(restored.ledger.snapshot().captions, fixture.live.reading_session.ledger.captions)
 	assert_eq(restored.next_operation, {}, "old traversal retry is not restored")
 	assert_eq(_bridge.get_reading_history().value.captions.map(func(row: Dictionary) -> String: return row.line_id),
