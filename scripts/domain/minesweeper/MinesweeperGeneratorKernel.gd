@@ -37,13 +37,17 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 	if typeof(forced_cell) != TYPE_INT or forced_cell < 0 or forced_cell >= total_cells:
 		return _fail(&"cell_index_out_of_range", "forced_cell is out of range", {"forced_cell": forced_cell})
 
-	var placement_restored := _restore_rng(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]), placement_rng_state)
+	var rng := _RNG.new()
+	var placement_restored := rng.restore_stream(
+		spec.placement_stream_id, spec.placement_nonce, placement_rng_state)
 	if not placement_restored.get("ok", false):
 		return placement_restored
-	var debug_restored := _restore_rng(StringName(spec["debug_stream_id"]), String(spec["debug_nonce"]), debug_rng_state)
+	var debug_restored := rng.restore_stream(
+		spec.debug_stream_id, spec.debug_nonce, debug_rng_state)
 	if not debug_restored.get("ok", false):
 		return debug_restored
-	var explosion_restored := _restore_rng(StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]), explosion_rng_state)
+	var explosion_restored := rng.restore_stream(
+		spec.explosion_stream_id, spec.explosion_nonce, explosion_rng_state)
 	if not explosion_restored.get("ok", false):
 		return explosion_restored
 
@@ -66,9 +70,9 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 		"mode": mode,
 		"spec": spec,
 		"forced_cell": forced_cell,
-		"placement_rng_state": (placement_restored["value"] as Dictionary)["state"],
-		"debug_rng_state": (debug_restored["value"] as Dictionary)["state"],
-		"explosion_rng_state": (explosion_restored["value"] as Dictionary)["state"],
+		"placement_rng_state": placement_restored.value,
+		"debug_rng_state": debug_restored.value,
+		"explosion_rng_state": explosion_restored.value,
 		"extra_tier": effective_max_extra,
 		"candidate_ordinal": 0,
 		"candidate_state": null,
@@ -117,10 +121,11 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 		return _fail(&"base_mine_count_infeasible", "base_mine_count does not fit", {})
 	var effective_max_extra := _effective_max_extra(spec, available_cells)
 
-	var placement_restored := _restore_rng(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]), frontier["placement_rng_state"])
+	var placement_rng := _RNG.new()
+	var placement_restored := placement_rng.restore_stream(
+		spec.placement_stream_id, spec.placement_nonce, frontier["placement_rng_state"])
 	if not placement_restored.get("ok", false):
 		return placement_restored
-	var placement_rng: RefCounted = (placement_restored["value"] as Dictionary)["rng"]
 
 	var extra_tier: int = int(frontier["extra_tier"])
 	if extra_tier > effective_max_extra or extra_tier < 0:
@@ -151,10 +156,11 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 
 		if verified.get("ok", false):
 			mine_indices.sort()
-			var explosion_restored := _restore_rng(StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]), frontier["explosion_rng_state"])
+			var explosion_rng := _RNG.new()
+			var explosion_restored := explosion_rng.restore_stream(
+				spec.explosion_stream_id, spec.explosion_nonce, frontier["explosion_rng_state"])
 			if not explosion_restored.get("ok", false):
 				return explosion_restored
-			var explosion_rng: RefCounted = (explosion_restored["value"] as Dictionary)["rng"]
 			var dispositions := sample_dispositions(mine_indices.size(), explosion_rng)
 			return {"ok": true, "code": &"ok", "value": {"preparation": {
 				"status": STATUS_CERTIFIED, "mode": mode, "spec": spec, "forced_cell": forced_cell,
@@ -203,19 +209,6 @@ static func _effective_max_extra(spec: Dictionary, available_cells: int) -> int:
 	var max_fit_extra: int = available_cells - base_mine_count
 	var effective: int = mini(requested_extra, max_fit_extra)
 	return maxi(effective, 0)
-
-
-static func _restore_rng(stream_id: StringName, nonce: String, state: Dictionary) -> Dictionary:
-	if typeof(state) != TYPE_DICTIONARY:
-		return _fail(&"rng_state_shape_invalid", "rng state must be a dictionary", {})
-	var rng: RefCounted = _RNG.new()
-	var seeded: Dictionary = rng.seed(stream_id, nonce)
-	if not seeded.get("ok", false):
-		return seeded
-	var restored: Dictionary = rng.prepare_restore(state)
-	if not restored.get("ok", false):
-		return restored
-	return {"ok": true, "code": &"ok", "value": {"rng": rng, "state": restored["value"]}, "receipt": {}}
 
 
 static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height: int) -> Dictionary:

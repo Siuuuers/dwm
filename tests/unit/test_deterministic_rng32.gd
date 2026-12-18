@@ -352,3 +352,22 @@ func test_seeding_twice_with_the_same_identity_is_fully_deterministic() -> void:
 	b.seed(&"minesweeper_placement_v1", "same-identity")
 	for _i in range(16):
 		assert_eq(a.next_u32()["value"]["word"], b.next_u32()["value"]["word"])
+
+
+func test_restore_stream_resumes_without_reseeding_and_rejects_partial_changes() -> void:
+	var source := RNG.new()
+	source.seed(&"placement", "board")
+	source.next_u32()
+	var saved: Dictionary = source.capture().value
+	var resumed := RNG.new()
+	var restored := resumed.restore_stream(&"placement", "board", saved)
+	assert_true(restored.ok)
+	assert_eq(restored.value, saved)
+	assert_true(restored.value.is_read_only())
+	assert_eq(resumed.next_u32(), source.next_u32())
+	var before := resumed.capture()
+	var invalid := saved.duplicate()
+	invalid.stream_id = &"debug"
+	invalid.draw_count = -1
+	assert_eq(resumed.restore_stream(&"debug", "board", invalid).code, &"rng_state_draw_count_invalid")
+	assert_eq(resumed.capture(), before)

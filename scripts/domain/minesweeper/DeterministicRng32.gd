@@ -78,15 +78,22 @@ func capture() -> Dictionary:
 func prepare_restore(state: Dictionary) -> Dictionary:
 	if not _seeded:
 		return _fail(&"rng_not_seeded", "seed() must be called before prepare_restore()", {})
+	return restore_stream(_stream_id, _nonce, state)
+
+
+# A saved stream already has its current word. Validate it before replacing any state.
+func restore_stream(stream_id: StringName, nonce: String, state: Dictionary) -> Dictionary:
+	if String(stream_id).strip_edges().is_empty():
+		return _fail(&"invalid_stream_id", "stream_id must be nonblank", {})
 	var shape := _exact_keys(state)
 	if not shape.get("ok", false):
 		return shape
 	if StringName(state["algorithm"]) != ALGORITHM:
 		return _fail(&"rng_state_algorithm_mismatch", "captured state algorithm does not match", {})
-	if StringName(state["stream_id"]) != _stream_id:
+	if StringName(state["stream_id"]) != stream_id:
 		return _fail(&"rng_state_stream_mismatch",
 			"captured state belongs to a different stream_id than this instance's own", {})
-	if String(state["nonce"]) != _nonce:
+	if String(state["nonce"]) != nonce:
 		return _fail(&"rng_state_nonce_mismatch",
 			"captured state belongs to a different nonce than this instance's own", {})
 	var word: Variant = state["state"]
@@ -95,6 +102,9 @@ func prepare_restore(state: Dictionary) -> Dictionary:
 	var draw_count: Variant = state["draw_count"]
 	if typeof(draw_count) != TYPE_INT or int(draw_count) < 0:
 		return _fail(&"rng_state_draw_count_invalid", "captured draw_count must be a nonnegative integer", {})
+	_seeded = true
+	_stream_id = stream_id
+	_nonce = nonce
 	_state = int(word)
 	_draw_count = int(draw_count)
 	return {"ok": true, "code": &"ok", "value": capture()["value"], "receipt": {}}
