@@ -28,11 +28,12 @@ static func witness_id(beat: Dictionary, lookup: CaptionWitnessLedger = null) ->
 
 
 static func _revision_one_id(beat: Dictionary) -> String:
-	if WRITER._outside_plain_ascii.search(beat.beat_id + beat.line_id + beat.owning_entry_id) != null:
-		return WRITER.sha256(beat)
 	var id: String = beat.beat_id
-	return ('{"beat_id":"' + id + '","line_id":"' + beat.line_id + '","owning_entry_id":"' + beat.owning_entry_id \
-		+ '","presentation_signature":{"content_revision":"1","variant_id":"' + id + '"}}').sha256_text()
+	var line: String = beat.line_id
+	var entry: String = beat.owning_entry_id
+	if WRITER._outside_plain_ascii.search(id + line + entry) != null: return WRITER.sha256(beat)
+	return "".join(['{"beat_id":"', id, '","line_id":"', line, '","owning_entry_id":"', entry,
+		'","presentation_signature":{"content_revision":"1","variant_id":"', id, '"}}']).sha256_text()
 
 
 static func validate(value: Variant) -> Dictionary:

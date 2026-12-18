@@ -406,3 +406,15 @@ func test_shallow_freeze_cannot_hide_a_changed_signature() -> void:
 	assert_true(lookup.contains(ledger, beat))
 	beat.presentation_signature.content_revision = "2"
 	assert_false(lookup.contains(ledger, beat))
+
+
+func test_same_size_caption_with_missing_or_malformed_field_has_no_id() -> void:
+	for field: String in _beat():
+		var beat := _beat()
+		beat["unrelated"] = beat[field]
+		beat.erase(field)
+		assert_true(LEDGER.witness_id(beat).is_empty(), field)
+		beat.erase("unrelated")
+		for bad: Variant in [null, 1, " \t", {}, []]:
+			beat[field] = bad
+			assert_true(LEDGER.witness_id(beat).is_empty(), field)
