@@ -291,3 +291,18 @@ func test_pixel_collection_preserves_each_original_face_in_every_role() -> void:
 				var code := String(character).unicode_at(0)
 				assert_eq(server.font_get_glyph_index(rid, 24, code, 0),
 					server.font_get_glyph_index(original.get_rids()[0], 24, code, 0))
+
+func test_shop_printable_ascii_shortcut_only_applies_to_registered_english_pixel_font() -> void:
+	var primary := TYPOGRAPHY.font("en", 100)
+	for codepoint: int in range(32, 127):
+		assert_true(primary.has_char(codepoint), String.chr(codepoint))
+	var partial := FontFile.new()
+	partial.fixed_size = 8
+	partial.allow_system_fallback = false
+	for codepoint: int in range(32, 126) + [0x2212, 0x00D7]:
+		partial.set_glyph_advance(0, 8, codepoint, Vector2(8, 8))
+	var rows := [{"name": "Bookend"}]
+	assert_true(SHOP._covers_english_catalog(partial, rows))
+	rows[0].name += "~"
+	assert_false(SHOP._covers_english_catalog(partial, rows))
+	assert_true(SHOP._covers_english_catalog(primary, rows))
