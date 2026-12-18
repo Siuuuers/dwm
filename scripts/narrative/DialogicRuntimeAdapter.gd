@@ -1209,8 +1209,8 @@ func _reading_seek_indices(entry_label: String, lines: Array, destination: Strin
 			return _fail(&"reading_seek_changed", "the native entry differs from the complete fixed catalogue")
 		if _marker_hold.is_empty():
 			if index == int(_dialogic.current_event_idx) and event == _caption_event: source_ordinal = ordinal
-		elif _authored_line_id(event) == _marker_hold.source_line: source_ordinal = ordinal
-		if _authored_line_id(event) == destination:
+		elif lines[ordinal].line_id == _marker_hold.source_line: source_ordinal = ordinal
+		if lines[ordinal].line_id == destination:
 			target_index = index
 			target_ordinal = ordinal
 		ordinal += 1
@@ -1526,8 +1526,10 @@ func current_line_id() -> String:
 func _authored_line_id(event: DialogicTextEvent) -> String:
 	if event == null:
 		return ""
-	var parts := event.get_property_translation_key("text").split("/")
-	return parts[1] if parts.size() == 3 and parts[0] == "Text" and parts[2] == "text" else ""
+	var key := event.get_property_translation_key("text")
+	if not key.begins_with("Text/") or not key.ends_with("/text") or key.get_slice_count("/") != 3:
+		return ""
+	return key.get_slice("/", 1)
 
 
 func is_current_line_complete() -> bool:

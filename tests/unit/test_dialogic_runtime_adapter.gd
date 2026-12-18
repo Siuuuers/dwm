@@ -244,3 +244,14 @@ func test_single_skip_line_tracks_changed_text_and_newline_policy() -> void:
 		ProjectSettings.set_setting(setting, split)
 		assert_eq(adapter._is_single_skip_line(event), not split)
 	ProjectSettings.set_setting(setting, original)
+
+
+func test_authored_line_id_requires_one_segment_in_the_current_text_key() -> void:
+	var adapter := _new_adapter()
+	var event := DialogicTextEvent.new()
+	assert_eq(adapter._authored_line_id(null), "")
+	for id in ["line.Day1.one", "line.猫", "line/sub", "", "line.Day1.two"]:
+		event._translation_id = id
+		assert_eq(adapter._authored_line_id(event), "" if id.contains("/") else id)
+	event.event_name = "Other"
+	assert_eq(adapter._authored_line_id(event), "")
