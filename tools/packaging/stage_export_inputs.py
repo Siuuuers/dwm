@@ -39,6 +39,18 @@ def encode_manifest(document: dict) -> bytes:
     return (json.dumps(document, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
 
 
+def stage_english_catalog(registration: bytes, source: bytes) -> bytes:
+    entries = json.loads(registration, object_pairs_hook=unique_fields)['caption_registry']['entries']
+    english = json.loads(source, object_pairs_hook=unique_fields)
+    first_lines = {entry['lines'][0]['line_id']: i for i, entry in enumerate(entries)}
+    order = [first_lines[key] for key in english if key in first_lines]
+    choices = {key: text for key, text in english.items() if key.startswith('choice.')}
+    captions = [(line['line_id'], line['text']) for i in order for line in entries[i]['lines']]
+    if len(order) != len(entries) or captions + list(choices.items()) != list(english.items()):
+        raise ValueError('English catalog differs from registered captions or passage order')
+    return encode_manifest({'passages': order, 'choices': choices})
+
+
 def validate_art_placements(source: bytes) -> None:
     manifest = json.loads(source, object_pairs_hook=unique_fields)
     if manifest['schema_version'] != 1:
@@ -134,6 +146,10 @@ def stage(root: Path, output: Path) -> tuple[bytes, bytes]:
 
 
 if __name__ == '__main__':
-    bundle, presentations = stage(Path(__file__).resolve().parents[2], Path(sys.argv[1]))
+    root = Path(__file__).resolve().parents[2]
+    bundle, presentations = stage(root, Path(sys.argv[1]))
     Path(sys.argv[2]).write_bytes(bundle)
     Path(sys.argv[3]).write_bytes(presentations)
+    Path(sys.argv[4]).write_bytes(stage_english_catalog(
+        (root / 'data/manifests/scene_story_registration.json').read_bytes(),
+        (root / 'localization/story/en.json').read_bytes()))

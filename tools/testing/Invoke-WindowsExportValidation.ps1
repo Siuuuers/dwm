@@ -190,7 +190,8 @@ try {
     $stagedInputs = Join-Path $work 'inputs-for-export'
     $uiSource = Join-Path $work 'ui.json'
     $presentationSource = Join-Path $work 'presentations.json'
-    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs $uiSource $presentationSource
+    $englishSource = Join-Path $work 'english.json'
+    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs $uiSource $presentationSource $englishSource
     if ($LASTEXITCODE -ne 0) { throw 'Export input preparation failed.' }
     $artSource = 'data/manifests/art_placements.json'
     $uiManifest = Get-Content -LiteralPath (Join-Path $repositoryRoot 'localization/manifest.json') -Raw | ConvertFrom-Json
@@ -248,7 +249,8 @@ try {
             try {
                 $storyEncoder = [IO.Compression.BrotliStream]::new($packedStory, [IO.Compression.CompressionLevel]::SmallestSize)
                 try {
-                    $raw = [IO.File]::ReadAllBytes($storyPath)
+                    $inputPath = if ($story -eq 'localization/story/en.json') { $englishSource } else { $storyPath }
+                    $raw = [IO.File]::ReadAllBytes($inputPath)
                     $storyEncoder.Write($raw, 0, $raw.Length)
                 } finally { $storyEncoder.Dispose() }
             } finally { $packedStory.Dispose() }
@@ -454,6 +456,7 @@ func _audit() -> void:
     var story_file: Script = load("res://scripts/data/StoryFile.gd")
     var timeline_loader: Script = load("res://addons/dialogic/Resources/TimelineResourceLoader.gd")
     var registration_text := ""
+    var story: Script = load("res://scripts/localization/StoryLocalization.gd")
     for path: String in expected:
         var digest: String
         if path == manifest.SCENE_STORY_BUNDLE_PATH or path.begins_with("res://localization/story/"):
@@ -463,6 +466,12 @@ func _audit() -> void:
                 await _fail_audit()
                 return
             if path == manifest.SCENE_STORY_BUNDLE_PATH: registration_text = text
+            if path == "res://localization/story/en.json":
+                var english: Dictionary = story.catalog("en")
+                var lines := PackedStringArray()
+                for key: String in english:
+                    lines.append(JSON.stringify(key) + ":" + JSON.stringify(english[key]))
+                text = "{\n" + ",\n".join(lines) + "\n}\n"
             digest = text.sha256_text()
         elif path.ends_with(".ttf"):
             var font := ResourceLoader.load(path, "FontFile", ResourceLoader.CACHE_MODE_IGNORE) as FontFile
@@ -481,7 +490,6 @@ func _audit() -> void:
             push_error("Pack data missing or changed: " + path)
             await _fail_audit()
             return
-    var story: Script = load("res://scripts/localization/StoryLocalization.gd")
     for locale: String in story.LOCALES:
         if story.catalog(locale).is_empty():
             push_error("Missing packed story catalogue: " + locale)

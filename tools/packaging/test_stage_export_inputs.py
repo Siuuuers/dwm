@@ -4,10 +4,21 @@ import re
 import tempfile
 import unittest
 
-from stage_export_inputs import stage, validate_art_placements, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
+from stage_export_inputs import stage, stage_english_catalog, validate_art_placements, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
 
 
 class ExportInputsTest(unittest.TestCase):
+    def test_english_passages_follow_catalog_order_and_keep_choices(self):
+        entries = [{'lines': [{'line_id': key, 'text': key.upper()} for key in keys]} for keys in ('c', 'ab')]
+        registration = json.dumps({'caption_registry': {'entries': entries}}).encode()
+        english = b'{"a":"A","b":"B","c":"C","choice.x":"Yes"}'
+        self.assertEqual(json.loads(stage_english_catalog(registration, english)),
+                         {'passages': [1, 0], 'choices': {'choice.x': 'Yes'}})
+        for damaged in (english.replace(b'"B"', b'"Z"'), english.replace(b'"c":"C",', b''),
+                        english.replace(b'"a":"A","b":"B"', b'"b":"B","a":"A"')):
+            with self.subTest(damaged=damaged), self.assertRaises(ValueError):
+                stage_english_catalog(registration, damaged)
+
     def test_art_validation_rejects_duplicate_keys_and_invalid_rows_before_encoding(self):
         source = b'{"schema_version":1,"assets":{"a":{},"b":{}},"scenes":{}}'
         validate_art_placements(source)

@@ -11,6 +11,17 @@ static func catalog(locale: String) -> Dictionary:
 	if locale not in LOCALES: return {}
 	var source := STORY_FILE.read_text("res://localization/story/%s.json" % locale)
 	var parsed: Variant = JSON.parse_string(source) if not source.is_empty() else {}
+	if locale == "en" and parsed is Dictionary and parsed.has("passages"):
+		var registration := DialogicEntryManifest.scene_registration()
+		if not registration.ok or not parsed.passages is Array or not parsed.get("choices") is Dictionary: return {}
+		var entries: Array = registration.value.caption_registry.entries
+		var english := {}
+		for index in parsed.passages:
+			if not index is float or index < 0 or index >= entries.size() or index != int(index): return {}
+			for line: Dictionary in entries[int(index)].lines:
+				english[line.line_id] = line.text
+		english.merge(parsed.choices)
+		parsed = english
 	_catalogs[locale] = parsed if parsed is Dictionary else {}
 	return _catalogs[locale]
 
