@@ -446,3 +446,20 @@ func test_autosave_commit_rechecks_a_replaced_snapshot_after_preparation() -> vo
 		assert_true(committed.checkpoint_untouched)
 		assert_eq(_written_autosave(wired), before)
 	assert_true(wired.gate.release(&"causal_transaction", lease.value.token).ok)
+
+func test_validated_bundle_comparison_preserves_kind_types_and_detached_values() -> void:
+	var port := preload("res://scripts/application/run/SaveManagerCheckpointPort.gd")
+	var original := {"checkpoint_kind": "post_result", "snapshot": _completion_snapshot()}
+	var other := original.duplicate()
+	assert_true(port._same_validated_bundle(original, other))
+	other.checkpoint_kind = "line"
+	assert_false(port._same_validated_bundle(original, other))
+	other.checkpoint_kind = &"post_result"
+	assert_false(port._same_validated_bundle(original, other))
+	assert_true(port._same_validated_bundle(other, original))
+	other = original.duplicate(true)
+	assert_true(port._same_validated_bundle(original, other))
+	other.snapshot.gameplay.money = float(original.snapshot.gameplay.money)
+	assert_false(port._same_validated_bundle(original, other))
+	other = original.merged({"unexpected": true})
+	assert_false(port._same_validated_bundle(original, other))

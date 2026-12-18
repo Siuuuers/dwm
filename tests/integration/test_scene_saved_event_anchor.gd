@@ -376,3 +376,24 @@ func test_restored_lifecycle_keeps_issued_continuation_sources_after_input_chang
 	assert_true(retained.remap_receipt_provenance.source_ids.is_read_only())
 	assert_true(lifecycle.commit_restore(lifecycle.to_dict()).ok)
 	assert_same(lifecycle.to_dict().restore_provenance, retained)
+
+func test_snapshot_number_scan_preserves_input_and_exact_errors() -> void:
+	if not _ready_fixture(): return
+	var snapshot: Dictionary = fixture.snapshot.duplicate(true)
+	var clean := RUN.validate(snapshot)
+	assert_true(clean.ok)
+	if not clean.ok: return
+	assert_same(clean.value.candidate, snapshot)
+	snapshot.gameplay.money = 12.0
+	var normalized := RUN.validate(snapshot)
+	assert_true(normalized.ok, str(normalized))
+	if not normalized.ok: return
+	assert_eq(normalized.value.candidate.gameplay.money, 12)
+	assert_eq(typeof(snapshot.gameplay.money), TYPE_FLOAT)
+	assert_same(normalized.value.candidate.contacts, snapshot.contacts)
+	snapshot.gameplay["extra"] = [0.5, {"bad": INF}]
+	var refused := RUN.validate(snapshot)
+	assert_eq(refused.code, &"invalid_primitive")
+	assert_eq(refused.message, "non-finite number at $.gameplay.extra[1].bad")
+	snapshot.checkpoint_sequence = float(snapshot.checkpoint_sequence)
+	assert_eq(RUN.validate(snapshot).code, &"scene_initial_types_invalid")

@@ -62,24 +62,30 @@ static func _validate_receipt_partition(receipts: Dictionary, applied_effects: V
 	return ""
 
 static func validate_primitive_tree(value: Variant, path: String = "$") -> Dictionary:
+	return _scan_primitives(value, path, {})
+
+static func _scan_primitives(value: Variant, path: String, facts: Dictionary) -> Dictionary:
 	var location: Array[String] = []
-	var problem := _primitive_error(value, location)
+	var problem := _primitive_error(value, location, facts)
 	if problem.is_empty():
 		return {"ok": true, "code": &"ok"}
 	location.reverse()
 	return _fail(&"invalid_primitive", problem + path + "".join(location))
 
-static func _primitive_error(value: Variant, location: Array[String]) -> String:
+static func _primitive_error(value: Variant, location: Array[String], facts: Dictionary) -> String:
 	var is_dictionary := value is Dictionary
 	if not is_dictionary and not value is Array:
-		if value is float: return "" if is_finite(value) else "non-finite number at "
+		if value is float:
+			if not is_finite(value): return "non-finite number at "
+			if value == floorf(value): facts.integral_float = true
+			return ""
 		if value is String or value is int or value is bool or typeof(value) == TYPE_NIL: return ""
 		return "unsupported type at "
 	for key: Variant in (value if is_dictionary else value.size()):
 		if is_dictionary and not key is String: return "non-string key at "
 		var child: Variant = value[key]
 		if child is String or child is int or child is bool or typeof(child) == TYPE_NIL: continue
-		var problem := _primitive_error(child, location)
+		var problem := _primitive_error(child, location, facts)
 		if not problem.is_empty():
 			location.append("." + key if is_dictionary else "[%d]" % key)
 			return problem
@@ -177,10 +183,13 @@ static func _current_lifecycle_shape(lifecycle: Variant) -> bool:
 static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false) -> Dictionary:
 	if snapshot.get("schema_version") != SCENE_SCHEMA_VERSION:
 		return _fail(&"unsupported_schema_version", str(snapshot.get("schema_version")))
+	var facts := {}
 	if not trusted:
-		var primitive := validate_primitive_tree(snapshot)
+		var primitive := _scan_primitives(snapshot, "$", facts)
 		if not primitive.ok: return primitive
-	var candidate: Dictionary = _normalize_integral_floats(snapshot)
+	var candidate := snapshot
+	if trusted or facts.has("integral_float"):
+		candidate = _normalize_integral_floats(snapshot)
 	if not _current_lifecycle_shape(candidate.get("lifecycle")):
 		return _fail(&"invalid_lifecycle", "current Run9 lifecycle is required")
 	if not trusted and (not candidate.get("scene") is Dictionary or not candidate.get("gameplay") is Dictionary \
@@ -412,9 +421,12 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not is_same(bundle, selected.bundle) and not _scene_exact_value(selected.bundle, bundle):
 		return _fail(&"scene_registration_mismatch", "saved data cannot select a registration")
 	bundle = selected.bundle
-	var candidate: Dictionary = snapshot if owned_normalized else _normalize_integral_floats(snapshot)
-	var primitive := validate_primitive_tree(candidate)
+	var facts := {}
+	var primitive := _scan_primitives(snapshot, "$", facts)
 	if not primitive.ok: return primitive
+	var candidate := snapshot
+	if not owned_normalized and facts.has("integral_float"):
+		candidate = _normalize_integral_floats(snapshot)
 	if not _scene_keys(candidate, SCENE_TOP_KEYS) or typeof(candidate.schema_version) != TYPE_INT \
 			or candidate.schema_version != SCENE_SCHEMA_VERSION or candidate.route_id != "scene" \
 			or not _scene_id(candidate.run_id) or not _scene_int(candidate.content_version, 1) \

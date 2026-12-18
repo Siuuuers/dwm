@@ -239,7 +239,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 				outgoing_proven = true
 				validated_texts[outgoing_text] = true
 				var checked_current: Dictionary = checked["value"]["candidate"]["current_snapshot"]
-				if CANONICAL_JSON._deep_same(normalized["current_snapshot"], checked_current):
+				if _same_validated_bundle(normalized["current_snapshot"], checked_current):
 					proven_current_document = checked_current
 				if not spliced:
 					written_history = checked["value"]["candidate"]["recovery_journal"]
@@ -274,7 +274,7 @@ func commit(candidate: Dictionary) -> Dictionary:
 		if not writes_autosave: committed["checkpoint_untouched"] = true
 		return _profile_result(profile, committed)
 	var proof_tick := Time.get_ticks_usec() if not profile.is_empty() else 0
-	var current_matches := proven_current_text != "" and CANONICAL_JSON._deep_same(
+	var current_matches := proven_current_text != "" and _same_validated_bundle(
 			(candidate["journal_candidate"] as Dictionary)["current"],
 			(candidate["autosave_document"] as Dictionary)["current_snapshot"])
 	proof_tick = _profile_phase(profile, "journal_current_compare_us", proof_tick)
@@ -297,6 +297,14 @@ func commit(candidate: Dictionary) -> Dictionary:
 	_profile_phase(profile, "document_proof_remember_us", tick)
 	return _profile_result(profile, {"ok": true, "code": &"ok",
 		"value": {"checkpoint_id": str(committed["value"]["checkpoint_id"])}})
+
+
+static func _same_validated_bundle(left: Variant, right: Variant) -> bool:
+	if left is Dictionary and right is Dictionary and left.size() == 2 and right.size() == 2 \
+			and left.has("checkpoint_kind") and right.has("checkpoint_kind") \
+			and left.get("snapshot") is Dictionary and is_same(left.snapshot, right.get("snapshot")):
+		return CANONICAL_JSON._deep_same(left.checkpoint_kind, right.checkpoint_kind)
+	return CANONICAL_JSON._deep_same(left, right)
 
 
 func _remember_written_history(bundles: Array, document_text: String,
