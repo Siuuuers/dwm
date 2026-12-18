@@ -563,14 +563,22 @@ static func _index_scene_programme_source(text: String) -> Dictionary:
 	var event_lines := PackedInt32Array()
 	event_lines.resize(source_events.size())
 	var unique_label_indices := {}
+	var comments := {}
+	var completion: DialogicReturnEvent
 	var last_line := 1
 	for index in source_events.size():
 		last_line = mapped.get(index, last_line)
 		event_lines[index] = last_line
 		var event: DialogicEvent = source_events[index]
+		var script: Script = event.get_script()
 		if event is DialogicLabelEvent:
 			unique_label_indices[event.name] = -1 if unique_label_indices.has(event.name) else index
-		elif compact_captions and event.get_script() == DialogicTextEvent \
+		elif script == DialogicCommentEvent:
+			source_events[index] = comments.get_or_add(event.text, event)
+		elif script == DialogicReturnEvent:
+			if completion == null: completion = event
+			else: source_events[index] = completion
+		elif compact_captions and script == DialogicTextEvent \
 				and event.character == null and event.character_identifier.is_empty():
 			line_ids[index] = _authored_line_id(event)
 			captions[index] = event.text

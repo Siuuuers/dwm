@@ -783,6 +783,26 @@ func test_compiler_index_keeps_source_lines_and_releases_redundant_caption_text(
 	assert_eq(indexed.line_ids[1], "line.one")
 	assert_eq(indexed.captions[1], "One\ntwo")
 
+func test_shared_compiler_comments_and_returns_keep_distinct_native_positions() -> void:
+	var source := "label first\n# repeated\nreturn\nlabel second\n# repeated\n# different\nreturn\n"
+	var indexed := ADAPTER._index_scene_programme_source(source)
+	var events: Array = indexed.source_events
+	assert_eq(events.size(), 7)
+	assert_true(is_same(events[1], events[4]))
+	assert_false(is_same(events[1], events[5]))
+	assert_true(is_same(events[2], events[6]))
+	assert_eq(indexed.event_lines, PackedInt32Array([1, 2, 3, 4, 5, 6, 7]))
+	var first := ADAPTER._compile_scene_programme_timeline(indexed, "first", CALLABLES, [])
+	var second := ADAPTER._compile_scene_programme_timeline(indexed, "second", CALLABLES, [])
+	assert_true(first.ok)
+	assert_true(second.ok)
+	if first.ok and second.ok:
+		assert_eq(first.value.native_indices, [2])
+		assert_eq(second.value.native_indices, [6])
+	var playback := ADAPTER._parse_scene_programme_source(source)
+	assert_false(is_same(playback.events[1], playback.events[4]))
+	assert_false(is_same(playback.events[2], playback.events[6]))
+
 func test_compiler_keeps_dynamic_caption_events_and_rejects_speakers() -> void:
 	var text := "label sample\n\\Hello #id:line.one\nreturn\n"
 	ProjectSettings.set_setting("dialogic/translation/enabled", true)

@@ -98,3 +98,8 @@ positions for playback and diagnostics. The compiler keeps the event itself
 for custom text, speaker validation and translation-enabled reads. If the
 built-in text event gains new behavior, check that the two strings still
 capture everything needed to compile a speakerless untranslated caption.
+
+Within one compiler index, built-in comments with equal text share a single
+object, as do built-in return instructions. The compiler reads only comment
+text and the return type. Source line and native position belong to the slot.
+Never execute these shared objects or use the compiler index for playback.
