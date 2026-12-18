@@ -294,13 +294,16 @@ that module and uses the Windows certificate store for trust roots. Remove
 `builtin_certs=no` to restore Godot's fallback bundle if future HTTPS features
 must work when Windows supplies no roots.
 
-The optional template also omits the JPEG decoder and multichannel signed
-distance field (MSDF) generator. The editor imports the six JPEG paintings
-into WebP-backed Godot textures. The game loads those textures through
-ResourceLoader. Keep the WebP module enabled. Restore `jpg` for runtime
-JPEG decoding, including JPEGs embedded in dynamically loaded SVGs. Restore
-`msdfgen` before enabling MSDF rendering on any font. Regular glyph
-rasterization and advanced text shaping remain enabled.
+Windows export keeps the six background paintings as the original JPEG files.
+ArtManifest decodes them with the `jpg` module and reuses live textures by path.
+The editor keeps its normal texture imports. Keep both `jpg` and `webp` enabled
+in the optional template. To compare painting loads, run Godot 4.6.3 with
+`--headless --main-pack <pack> -s <absolute path to tests/manual/benchmark_paintings.gd>`.
+Compare the RGB digests and dimensions before comparing the ten uncached samples.
+
+The optional template omits the multichannel signed distance field (MSDF)
+generator. Restore `msdfgen` before enabling MSDF rendering on any font.
+Regular glyph rasterization and advanced text shaping remain enabled.
 
 The Windows job checks the template digest,
 substitutes only the release executable in a private copy of the official templates,

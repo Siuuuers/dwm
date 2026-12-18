@@ -58,6 +58,19 @@ class WindowsPackTest(unittest.TestCase):
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), expected)
 
+    def test_raw_paintings_drop_editor_uids_but_imported_textures_keep_them(self):
+        name = b'.godot/uid_cache.bin'
+        painting = b'art/environments/paintings/panel.jpg'
+        path = b'res://' + painting
+        uid_cache = struct.pack('<IQI', 1, 9, len(path)) + path
+        for suffix in (b'', b'.import'):
+            image = (painting + suffix, b'data')
+            self.path.write_bytes(pack([(name, uid_cache), image]))
+            expected = uid_cache if suffix else struct.pack('<I', 0)
+            for _ in range(2):
+                normalize(self.path)
+                self.assertEqual(self.path.read_bytes(), pack([(name, expected), image]))
+
     def test_invalid_uid_index_is_untouched(self):
         row = struct.pack('<QI', 1, 7) + b'res://a'
         for cache in (struct.pack('<I', 2) + row * 2, struct.pack('<I', 1) + row[:-1],

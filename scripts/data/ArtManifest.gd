@@ -84,10 +84,16 @@ static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZER
 		texture = ResourceLoader.get_cached_ref(path) as Texture2D
 		if texture == null:
 			if _missing_paths.has(path): return null
-			if not ResourceLoader.exists(path, "Texture2D"):
+			if ResourceLoader.exists(path, "Texture2D"):
+				texture = load(path) as Texture2D
+			elif path.begins_with("res://art/environments/paintings/") and path.ends_with(".jpg") and FileAccess.file_exists(path):
+				var image := Image.new()
+				if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+				texture = ImageTexture.create_from_image(image)
+				if texture != null: texture.resource_path = path
+			else:
 				_missing_paths[path] = true
 				return null
-			texture = load(path) as Texture2D
 			if texture == null: return null
 	if expected_size != Vector2i.ZERO and texture.get_size() != Vector2(expected_size):
 		return null

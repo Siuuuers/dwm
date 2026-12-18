@@ -71,6 +71,8 @@ def player_uids(cache, files):
     for uid, path in sorted(rows.items()):
         # Imported resources and compiled scripts retain their source UID.
         name = path[6:]
+        if name.startswith(b'art/environments/paintings/') and name.endswith(b'.jpg') and name + b'.import' not in files:
+            continue
         if name.startswith((b'addons/dialogic/', b'scripts/', b'assets/')) and not any(
                 name + suffix in files for suffix in (b'', b'.import', b'.remap')):
             continue

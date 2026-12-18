@@ -248,8 +248,13 @@ try {
             } finally { $packedStory.Dispose() }
             [IO.File]::WriteAllLines($storyImport, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
         }
+        foreach ($painting in Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'art/environments/paintings') -Filter '*.jpg' -File) {
+            $metadata = $painting.FullName + '.import'
+            $originalInputs[$metadata] = [IO.File]::ReadAllBytes($metadata)
+            [IO.File]::WriteAllLines($metadata, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
+        }
         $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
-        $filters = $filters.Replace('include_filter="', 'include_filter="' + ($packedCatalogs.Keys -join ',') + ',' + ($stories -join '.br,') + '.br,')
+        $filters = $filters.Replace('include_filter="', 'include_filter="art/environments/paintings/*.jpg,' + ($packedCatalogs.Keys -join ',') + ',' + ($stories -join '.br,') + '.br,')
         $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + (($stories + $externalNotices + $catalogSources) -join ',') + ',')
         [IO.File]::WriteAllText($preset, $filters, [Text.UTF8Encoding]::new($false))
         foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
@@ -396,7 +401,7 @@ try {
             }
     }
     # Godot's "keep" importer preserves these non-resource files during shader baking.
-    $rawImports = & git -C $repositoryRoot ls-files -- '*.cfg.import' '*.txt.import' '*LICENSE.import'
+    $rawImports = & git -C $repositoryRoot ls-files -- '*.cfg.import' '*.txt.import' '*LICENSE.import' 'art/environments/paintings/*.jpg.import'
     if ($LASTEXITCODE) { throw 'Cannot enumerate raw export files.' }
     foreach ($metadata in $rawImports) {
         if ($metadata -like 'addons/godot_state_charts/*') { continue }
@@ -586,6 +591,17 @@ func _audit() -> void:
         push_error("Packed art placements differ from source")
         await _fail_audit()
         return
+    var paintings := {}
+    for id: String in authored_art.assets:
+        var path: String = authored_art.assets[id].get("path", "")
+        if not path.begins_with("res://art/environments/paintings/") or not path.ends_with(".jpg") or paintings.has(path):
+            continue
+        paintings[path] = true
+        var texture: Texture2D = art.get_texture(id, art.get_expected_size(path))
+        if not expected.has(path) or FileAccess.file_exists(path + ".import") or texture == null or texture.resource_path != path or not is_same(texture, art.get_texture(id)):
+            push_error("Invalid packed painting: " + path)
+            await _fail_audit()
+            return
     var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
     if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
         push_error("Pack UI localization manifest is invalid")
