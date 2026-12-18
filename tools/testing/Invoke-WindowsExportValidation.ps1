@@ -195,13 +195,16 @@ try {
     $uiManifest = Get-Content -LiteralPath (Join-Path $repositoryRoot 'localization/manifest.json') -Raw | ConvertFrom-Json
     $catalogSources = @($artSource) + @($uiManifest.locales | ForEach-Object { 'localization/' + $_.ui_file })
     $packedCatalogs = [ordered]@{
-        'data/manifests/art_placements.bin.gz' = Join-Path $work 'art_placements.bin.gz'
-        'localization/ui.bin.gz' = Join-Path $work 'ui.bin.gz'
+        'data/manifests/art_placements.bin' = Join-Path $work 'art_placements.bin'
+        'localization/ui.bin' = Join-Path $work 'ui.bin'
     }
+    [IO.File]::WriteAllLines((Join-Path $work 'project.godot'), [string[]]@(
+        'config_version=5', '[compression]', 'formats/zstd/compression_level=19'
+    ), [Text.UTF8Encoding]::new($false))
     $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--path', $work,
         '--script', (Join-Path $repositoryRoot 'tools/packaging/pack_catalogs.gd'), '--',
-        (Join-Path $repositoryRoot $artSource), $packedCatalogs['data/manifests/art_placements.bin.gz'],
-        $uiSource, $packedCatalogs['localization/ui.bin.gz']) 'pack-catalogs' $exportUser
+        (Join-Path $repositoryRoot $artSource), $packedCatalogs['data/manifests/art_placements.bin'],
+        $uiSource, $packedCatalogs['localization/ui.bin']) 'pack-catalogs' $exportUser
     $originalInputs = @{}
     $preset = Join-Path $repositoryRoot 'export_presets.cfg'
     $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)

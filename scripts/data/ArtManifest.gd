@@ -3,7 +3,7 @@ extends RefCounted
 const _EMPTY := {}
 const GALLERY_IDS := ["picture1", "picture2", "picture3", "picture4", "picture5"]
 const PLACEMENTS_PATH := "res://data/manifests/art_placements.json"
-const PACKED_PATH := "res://data/manifests/art_placements.bin.gz"
+const PACKED_PATH := "res://data/manifests/art_placements.bin"
 const IMAGE_EXTENSIONS := ["png", "svg", "webp", "jpg", "jpeg"]
 static var _placements: Dictionary = {}
 static var _scenes: Dictionary = {}
@@ -23,8 +23,7 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	if FileAccess.file_exists(path):
 		parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	elif path == PLACEMENTS_PATH and FileAccess.file_exists(PACKED_PATH):
-		var packed := FileAccess.get_file_as_bytes(PACKED_PATH)
-		parsed = bytes_to_var(packed.decompress_dynamic(8 * 1024 * 1024, FileAccess.COMPRESSION_GZIP))
+		parsed = preload("res://scripts/data/PackedCatalog.gd").read(PACKED_PATH)
 	if not parsed is Dictionary: return false
 	if parsed.get("schema_version") != 1 or not parsed.get("assets") is Dictionary or not parsed.get("scenes") is Dictionary:
 		return false

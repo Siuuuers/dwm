@@ -1,15 +1,14 @@
 class_name LocalizationCatalog
 extends RefCounted
 
-const PACKED_PATH := "res://localization/ui.bin.gz"
+const PACKED_PATH := "res://localization/ui.bin"
 
 static func load_bundle() -> Dictionary:
 	var manifest_read := _read_object("res://localization/manifest.json")
 	if not manifest_read.get("ok", false): return manifest_read
 	var manifest: Dictionary = manifest_read["value"]
 	if FileAccess.file_exists(PACKED_PATH):
-		var packed := FileAccess.get_file_as_bytes(PACKED_PATH)
-		var tables: Variant = bytes_to_var(packed.decompress_dynamic(8 * 1024 * 1024, FileAccess.COMPRESSION_GZIP))
+		var tables: Variant = preload("res://scripts/data/PackedCatalog.gd").read(PACKED_PATH)
 		if not _valid_tables(manifest.locales, tables):
 			return {"ok": false, "code": &"invalid_locale_file", "message": PACKED_PATH}
 		return {"ok": true, "value": {"manifest": manifest, "catalogs": tables}}

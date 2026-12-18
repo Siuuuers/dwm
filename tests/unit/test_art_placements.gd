@@ -130,3 +130,20 @@ func test_invalid_catalogs_fail_without_retaining_data() -> void:
 		assert_false(ART.reload_placements(path))
 		assert_true(ART.get_expected_art_paths().is_empty())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func test_packed_catalog_requires_a_bounded_exact_decoded_size() -> void:
+	var reader := preload("res://scripts/data/PackedCatalog.gd")
+	var path := "user://packed-catalog-%d.bin" % get_instance_id()
+	var expected := {"schema_version": 1, "assets": {"picture1": "一"}, "scenes": {}}
+	var bytes := var_to_bytes(expected)
+	var packed := bytes.compress(FileAccess.COMPRESSION_ZSTD)
+	for size: int in [0, 8 * 1024 * 1024 + 1, bytes.size() + 1, bytes.size()]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		assert_true(file.store_32(size))
+		assert_true(file.store_buffer(packed))
+		file.close()
+		if size == bytes.size():
+			assert_eq(var_to_bytes(reader.read(path)), bytes)
+		else:
+			assert_null(reader.read(path))
+	assert_eq(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)), OK)

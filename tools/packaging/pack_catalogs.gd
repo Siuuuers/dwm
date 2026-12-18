@@ -14,11 +14,12 @@ func _encode(source: String, destination: String) -> bool:
 	if not catalog is Dictionary:
 		return false
 	var bytes := var_to_bytes(catalog)
-	var packed := bytes.compress(FileAccess.COMPRESSION_GZIP)
-	if packed.is_empty() or packed.decompress_dynamic(8 * 1024 * 1024, FileAccess.COMPRESSION_GZIP) != bytes:
+	if bytes.size() > 8 * 1024 * 1024: return false
+	var packed := bytes.compress(FileAccess.COMPRESSION_ZSTD)
+	if packed.is_empty() or packed.decompress(bytes.size(), FileAccess.COMPRESSION_ZSTD) != bytes:
 		return false
 	var file := FileAccess.open(destination, FileAccess.WRITE)
-	if file == null or not file.store_buffer(packed):
+	if file == null or not file.store_32(bytes.size()) or not file.store_buffer(packed):
 		return false
 	file.close()
 	return true
