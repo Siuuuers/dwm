@@ -77,7 +77,13 @@ func _ready() -> void:
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_caption.custom_minimum_size.y = 64
 	right.add_child(_caption)
+	visibility_changed.connect(_refresh_icons)
 	refresh()
+
+func _refresh_icons() -> void:
+	if not is_visible_in_tree(): return
+	for row: Button in _rows:
+		if not row.disabled: row.icon = ART.get_texture(row.name)
 
 func refresh() -> void:
 	if not is_node_ready(): return
@@ -87,9 +93,10 @@ func refresh() -> void:
 		var reached := unlocked(_profile, id)
 		row.disabled = not reached
 		row.text = _picture_title(id) if reached else str(_copy.locked)
-		row.icon = ART.get_texture(id) if reached else null
+		if not reached: row.icon = null
 		row.accessibility_name = row.text if reached else str(_copy.locked_accessible)
 		if reached and (next_selection.is_empty() or id == _selected): next_selection = id
+	_refresh_icons()
 	if next_selection != _selected:
 		close_viewer()
 		_selected = next_selection

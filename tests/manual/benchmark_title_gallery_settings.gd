@@ -17,6 +17,7 @@ func observe() -> void:
 		quit(2)
 		return
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	var artwork := OS.get_cmdline_user_args().has("--artwork")
 	var title := 0
 	var gallery_press := 0
 	var gallery_visible := 0
@@ -36,6 +37,7 @@ func observe() -> void:
 			title = Time.get_ticks_usec()
 			RenderingServer.frame_post_draw.connect(_count_draw)
 		if gallery_press == 0:
+			if artwork and ready == 0: continue
 			if Time.get_ticks_usec() - title < 150000: continue
 			if not gallery.is_visible_in_tree() or gallery.disabled: break
 			gallery_press = Time.get_ticks_usec()
@@ -45,6 +47,24 @@ func observe() -> void:
 			if not is_instance_valid(panel) or not panel.is_visible_in_tree(): continue
 			await _wait_for_draw()
 			gallery_visible = Time.get_ticks_usec()
+		if artwork:
+			if Time.get_ticks_usec() - gallery_visible < 200000: continue
+			var panel: Control = current_scene._gallery_instance
+			var art := preload("res://scripts/data/ArtManifest.gd")
+			var retained := art._gallery_textures.size()
+			var start := Time.get_ticks_usec()
+			panel._show_gallery_tab("artwork")
+			await _wait_for_draw()
+			var elapsed := Time.get_ticks_usec() - start
+			for row: Button in panel._artwork._rows:
+				if row.disabled or row.icon == null or row.icon != art.get_texture(row.name):
+					push_error("Artwork benchmark requires all pictures unlocked")
+					quit(1)
+					return
+			print("ARTWORK records=", gallery_visible - gallery_press, " artwork=", elapsed,
+				" total=", gallery_visible - gallery_press + elapsed, " retained=", retained)
+			bootstrap.request_quit()
+			return
 		if settings_press == 0:
 			if Time.get_ticks_usec() - gallery_visible < 350000: continue
 			var settings: Button = current_scene.get_node("%SettingButton")
