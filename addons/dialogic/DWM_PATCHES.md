@@ -68,6 +68,13 @@ Keep the decoder in sync with `tools/packaging/normalize_windows_pack.py`.
 The Windows audit compares decoded text with source hashes. The compiler
 cache tests cover native loading, equivalent programmes and source edits.
 
+## Timeline labels
+
+`Modules/Jump/event_label.gd` compiles the label pattern once. Keep the match
+local to each call so names and optional display text remain independent.
+The forced text suite covers spacing, translated names, missing parentheses
+and inputs that must leave the previous label intact.
+
 ## Quoted prose
 
 In `Modules/Text/event_text.gd`, U+201C (left double quotation mark) is a

@@ -56,9 +56,11 @@ func to_text() -> String:
 
 
 
+static var _label_pattern := RegEx.create_from_string(r'label +(?<name>[^(]+)(\((?<display_name>.+)\))?')
+
+
 func from_text(string:String) -> void:
-	var regex := RegEx.create_from_string(r'label +(?<name>[^(]+)(\((?<display_name>.+)\))?')
-	var result := regex.search(string.strip_edges())
+	var result := _label_pattern.search(string.strip_edges())
 	if result:
 		name = result.get_string('name').strip_edges()
 		display_name = result.get_string('display_name').strip_edges()

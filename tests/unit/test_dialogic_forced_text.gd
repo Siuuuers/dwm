@@ -59,6 +59,22 @@ func test_text_follows_live_character_directory_replacement() -> void:
 	assert_true(is_same(line.character, replacement))
 	DialogicResourceUtil.set_directory("dch", original)
 
+func test_label_parsing_preserves_names_display_text_and_unmatched_input() -> void:
+	var event := DialogicLabelEvent.new()
+	for row in [
+		["label title (Opening)", "title", "Opening"],
+		["  label   reading.chapter.1  ", "reading.chapter.1", ""],
+		["label  次の 場面 ( 次 )", "次の 場面", "次"],
+		["label\tignored", "次の 場面", "次"],
+		["label ", "次の 場面", "次"],
+		["label name)", "name)", ""],
+		["label next (open", "next", ""],
+		["prefix label final (A) (B)", "final", "A) (B"],
+	]:
+		event.from_text(row[0])
+		assert_eq(event.name, row[1], row[0])
+		assert_eq(event.display_name, row[2], row[0])
+
 func test_forced_text_matches_native_classification_and_parsing() -> void:
 	var cache := DialogicResourceUtil.get_event_cache()
 	for source: String in ["label opening", "return", "if true:", "# comment", "- choice",
