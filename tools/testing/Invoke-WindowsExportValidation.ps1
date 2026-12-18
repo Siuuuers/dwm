@@ -449,6 +449,7 @@ func _audit() -> void:
     for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts",
             "addons/gut", "addons/godot_state_charts", "addons/dialogic/Editor/Common",
             "addons/dialogic/Editor/Events", "addons/dialogic/Editor/Images/Interactable",
+            "addons/dialogic/Editor/Images/Dropdown", "addons/dialogic/Editor/Images/Pieces",
             "addons/dialogic/Example Assets/backgrounds", "addons/dialogic/Example Assets/bbcode_transitions"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
@@ -485,18 +486,22 @@ func _audit() -> void:
             push_error("Dialogic authoring screen included in pack: " + screen)
             await _fail_audit()
             return
-    for icon: String in ["Unknown.png", "Pieces/add-folder.svg", "Pieces/close-icon.svg", "Pieces/expand-icon.svg",
-            "Pieces/open-icon.svg", "Pieces/variable_icon.png", "Pieces/warning.svg", "Resources/icon_character.png"]:
+    for icon: String in ["Unknown.png", "Resources/icon_character.png", "Resources/portrait.svg"]:
         if ResourceLoader.exists("res://addons/dialogic/Editor/Images/" + icon):
             push_error("Dialogic editor icon included in pack: " + icon)
             await _fail_audit()
             return
-    for icon: String in ["Character/icon", "Character/portrait_position", "Character/update_mirror",
-            "Character/update_portrait", "Character/update_position", "Character/update_z_index", "Choice/icon",
-            "Clear/clear_background", "Clear/clear_characters", "Clear/clear_music", "Clear/clear_positions",
-            "Clear/clear_style", "Clear/clear_textbox", "Condition/icon", "Glossary/icon", "History/definition",
-            "History/icon", "Jump/icon_return", "Save/icon", "Settings/icon", "Text/icon", "Wait/icon", "WaitInput/icon"]:
-        if ResourceLoader.exists("res://addons/dialogic/Modules/" + icon + ".svg"):
+    for icon: String in ["Audio/icon_music.png", "Audio/icon_sound.png", "Background/icon.png", "Call/icon.png",
+            "Character/icon.svg", "Character/icon_position.png", "Character/portrait_position.svg",
+            "Character/update_mirror.svg", "Character/update_portrait.svg", "Character/update_position.svg",
+            "Character/update_z_index.svg", "Choice/icon.svg", "Clear/clear_background.svg",
+            "Clear/clear_characters.svg", "Clear/clear_music.svg", "Clear/clear_positions.svg",
+            "Clear/clear_style.svg", "Clear/clear_textbox.svg", "Clear/icon.png", "Comment/icon.png",
+            "Condition/icon.svg", "Core/icon.png", "End/icon.png", "Glossary/icon.svg", "History/definition.svg",
+            "History/icon.svg", "Jump/icon_jump.png", "Jump/icon_label.png", "Jump/icon_return.svg", "Save/icon.svg",
+            "Settings/icon.svg", "Signal/icon.png", "Style/icon.png", "Text/icon.svg", "TextInput/icon.png",
+            "Variable/icon.png", "Variable/variable.svg", "Voice/icon.png", "Wait/icon.svg", "WaitInput/icon.svg"]:
+        if ResourceLoader.exists("res://addons/dialogic/Modules/" + icon):
             push_error("Dialogic event editor icon included in pack: " + icon)
             await _fail_audit()
             return
