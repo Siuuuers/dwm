@@ -216,6 +216,17 @@ the generated GDScript records. The audit checks both indexes for excluded
 folders and asks Godot to resolve every retained class path. Recheck the UID
 record layout and global class cache format when upgrading from Godot 4.6.3.
 
+The Windows validator keeps authored art and UI JSON in the checkout.
+It runs `stage_export_inputs.py` with an export directory and a separate UI
+table output path. The pinned Godot editor runs `pack_catalogs.gd` once to
+encode that table and the art placements as gzip-compressed Variants. The
+exported player reads `localization/ui.bin.gz` and
+`data/manifests/art_placements.bin.gz` with object decoding disabled.
+The audit verifies both file hashes, checks that the individual source files
+are absent, and compares the decoded data with source, including message
+order. Rebuild the pack when changing Godot versions. Direct editor runs
+continue to read the source JSON.
+
 For repeatable scene conversion, the Windows validator temporarily fills missing
 node IDs in the exported scenes and addons. Godot 4.6.3 otherwise assigns random
 IDs as it packs scenes. The staging tool derives positive 31-bit IDs from the
