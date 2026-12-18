@@ -51,10 +51,11 @@ func _setup_authored(require_rendered: bool = true, through_entry: String = "") 
 		labels.append(entry.entry_id)
 		paths[entry.entry_id] = entry.locators.en.path
 	for entry: Dictionary in selected.value.scene_programme.entries: programmes[entry.entry_id] = entry
+	var parsed_sources := {}
 	for entry_id: String in AUTHORED_ROUTE:
 		_entry_starts[entry_id] = _expected.size()
-		var compiled: Dictionary = preload("res://scripts/narrative/DialogicRuntimeAdapter.gd").compile_scene_programme(
-			paths[entry_id], entry_id, labels, programmes[entry_id].markers)
+		var compiled: Dictionary = preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")._compile_scene_programme_in_registration(
+			paths[entry_id], entry_id, labels, programmes[entry_id].markers, parsed_sources)
 		if not _ok(compiled): return false
 		for node: Dictionary in compiled.value.nodes:
 			if node.kind == "caption": _expected.append({"entry_id": entry_id, "line_id": node.line_id})
