@@ -157,3 +157,15 @@ func test_unknown_action_slot_and_revision_are_refused() -> void:
 	assert_false(RULES.propose(RULES.defaults(), "game_quick_save", "mouse", {}, 2).ok)
 	for revision in [-1, 2.0, true, null]:
 		assert_false(RULES.propose(RULES.defaults(), "game_quick_save", "keyboard", _key(KEY_F6), revision).ok)
+
+func test_repeated_key_lookup_keeps_modifiers_and_context_checks_independent() -> void:
+	for attempt in 2:
+		assert_eq(RULES.key_name(KEY_SPACE), OS.get_keycode_string(KEY_SPACE))
+		assert_eq(RULES.key_name(KEY_SPACE | KEY_MASK_SHIFT), "")
+		var bindings := RULES.defaults()
+		assert_true(RULES.validate(bindings).ok)
+		bindings.game_quick_save.keyboard = _key(KEY_SPACE)
+		var expected := {"ok": false, "code": &"protected_binding", "action": "game_quick_save", &"slot": "keyboard"}
+		assert_eq(var_to_bytes(RULES.validate(bindings)), var_to_bytes(expected))
+		bindings.game_quick_save.keyboard.shift = true
+		assert_eq(RULES.validate(bindings).code, &"modifier_arbitration_unavailable")

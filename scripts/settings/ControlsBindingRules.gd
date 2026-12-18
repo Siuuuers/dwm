@@ -6,6 +6,8 @@ const BUTTON_FIELDS := ["kind", "button_index", "device"]
 const PROTECTED_KEYS := [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE, KEY_TAB, KEY_BACKTAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END, KEY_PAGEUP, KEY_PAGEDOWN, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]
 const PROTECTED_BUTTONS := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE]
 
+static var _key_names: Dictionary[int, String] = {}
+
 static func defaults() -> Dictionary:
 	var result := {}
 	for record in REGISTRY.records():
@@ -40,11 +42,9 @@ static func prepare_import(legacy: Dictionary) -> Dictionary:
 				issues.append({"code": &"multiple_legacy_records", "action": action, "slot": slot, "count": slots[slot].size()})
 				continue
 			var record: Dictionary = slots[slot][0]
-			var supported := _validate_binding(record, slot, registered.contexts)
-			if not supported.ok:
-				supported.action = action
-				supported.slot = slot
-				issues.append(supported)
+			var code := _binding_error(record, slot, registered.contexts)
+			if code != &"":
+				issues.append(_failure(code, action, slot))
 				continue
 			if slot == "keyboard":
 				candidate[action].keyboard.physical_keycode = record.physical_keycode
@@ -68,11 +68,8 @@ static func _validate(bindings: Variant, records: Array[Dictionary]) -> Dictiona
 		var slots: Variant = bindings[action]
 		if not _exact_fields(slots, SLOTS): return _failure(&"invalid_binding_slots", action)
 		for slot in SLOTS:
-			var checked := _validate_binding(slots[slot], slot, records[index].contexts)
-			if not checked.ok:
-				checked.action = action
-				checked.slot = slot
-				return checked
+			var code := _binding_error(slots[slot], slot, records[index].contexts)
+			if code != &"": return _failure(code, action, slot)
 	for left in records.size():
 		var first: Dictionary = bindings[ids[left]]
 		for right in range(left + 1, records.size()):
@@ -92,11 +89,8 @@ static func propose(bindings: Variant, action: String, slot: String, binding: Va
 	var source: Dictionary = {}
 	for record in records:
 		if record.id == action: source = record
-	checked = _validate_binding(binding, slot, source.contexts)
-	if not checked.ok:
-		checked.action = action
-		checked.slot = slot
-		return checked
+	var code := _binding_error(binding, slot, source.contexts)
+	if code != &"": return _failure(code, action, slot)
 	var after: Dictionary = bindings
 	var conflicts: Array[String] = []
 	if bindings[action][slot] != binding:
@@ -122,31 +116,34 @@ static func propose(bindings: Variant, action: String, slot: String, binding: Va
 
 static func key_name(code: int) -> String:
 	if code <= 0 or code & KEY_MODIFIER_MASK != 0: return ""
+	if _key_names.has(code): return _key_names[code]
 	var name := OS.get_keycode_string(code)
-	return name if OS.find_keycode_from_string(name) == code else ""
+	if OS.find_keycode_from_string(name) != code: return ""
+	_key_names[code] = name
+	return name
 
-static func _validate_binding(binding: Variant, slot: String, contexts: Array) -> Dictionary:
+static func _binding_error(binding: Variant, slot: String, contexts: Array) -> StringName:
 	if slot == "keyboard":
-		if not _exact_fields(binding, KEY_FIELDS): return _failure(&"invalid_keyboard_binding")
+		if not _exact_fields(binding, KEY_FIELDS): return &"invalid_keyboard_binding"
 		if binding.kind != "key" or typeof(binding.physical_keycode) != TYPE_INT or typeof(binding.keycode) != TYPE_INT or binding.keycode != 0:
-			return _failure(&"invalid_keyboard_binding")
+			return &"invalid_keyboard_binding"
 		var key: int = binding.physical_keycode
 		if key_name(key).is_empty():
-			return _failure(&"unsupported_key")
+			return &"unsupported_key"
 		for modifier in ["shift", "alt", "ctrl", "meta"]:
-			if typeof(binding[modifier]) != TYPE_BOOL: return _failure(&"invalid_keyboard_binding")
-			if binding[modifier]: return _failure(&"modifier_arbitration_unavailable")
-		if key in PROTECTED_KEYS: return _failure(&"protected_binding")
+			if typeof(binding[modifier]) != TYPE_BOOL: return &"invalid_keyboard_binding"
+			if binding[modifier]: return &"modifier_arbitration_unavailable"
+		if key in PROTECTED_KEYS: return &"protected_binding"
 		if key == KEY_SPACE:
 			for context in contexts:
-				if context not in [&"run_desktop_grid", &"run_challenge_grid"]: return _failure(&"protected_binding")
+				if context not in [&"run_desktop_grid", &"run_challenge_grid"]: return &"protected_binding"
 	else:
-		if not _exact_fields(binding, BUTTON_FIELDS): return _failure(&"invalid_controller_binding")
+		if not _exact_fields(binding, BUTTON_FIELDS): return &"invalid_controller_binding"
 		if binding.kind != "joypad_button" or typeof(binding.button_index) != TYPE_INT or typeof(binding.device) != TYPE_INT or binding.device != -1:
-			return _failure(&"invalid_controller_binding")
-		if binding.button_index < 0 or binding.button_index >= JOY_BUTTON_SDL_MAX: return _failure(&"unsupported_button")
-		if binding.button_index in PROTECTED_BUTTONS: return _failure(&"protected_binding")
-	return {"ok": true, "code": &"ok"}
+			return &"invalid_controller_binding"
+		if binding.button_index < 0 or binding.button_index >= JOY_BUTTON_SDL_MAX: return &"unsupported_button"
+		if binding.button_index in PROTECTED_BUTTONS: return &"protected_binding"
+	return &""
 
 static func _contexts_overlap(left: Array, right: Array) -> bool:
 	for context in left:
@@ -156,5 +153,7 @@ static func _contexts_overlap(left: Array, right: Array) -> bool:
 static func _exact_fields(value: Variant, fields: Array) -> bool:
 	return value is Dictionary and value.size() == fields.size() and value.has_all(fields)
 
-static func _failure(code: StringName, action := "") -> Dictionary:
-	return {"ok": false, "code": code, "action": action}
+static func _failure(code: StringName, action := "", slot := "") -> Dictionary:
+	var failure := {"ok": false, "code": code, "action": action}
+	if not slot.is_empty(): failure.slot = slot
+	return failure
