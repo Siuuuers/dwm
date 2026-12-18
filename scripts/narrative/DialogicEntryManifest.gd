@@ -6,7 +6,6 @@ const SCHEMA_PATH := "res://schemas/manifests/dialogic-entries.schema.json"
 
 const STORY_FILE := preload("res://scripts/data/StoryFile.gd")
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
-const SCENE_EVENTS := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
@@ -20,6 +19,13 @@ const CONTEXT_SUFFIX := ".v1"
 const WITNESS_SIGNAL := "history.line.witness"
 
 const SCENE_SCHEMA_PATH := "res://schemas/manifests/dialogic-scene-entries.schema.json"
+
+static var _scene_events: Script:
+	get:
+		if _scene_events == null:
+			_scene_events = load("res://scripts/domain/narrative/SceneEventContract.gd")
+		return _scene_events
+
 static var _scene_bundle: Dictionary = {}
 static var _scene_manifest_entries: Dictionary = {}
 static var _scene_lines: Dictionary = {}
@@ -91,7 +97,7 @@ static func configure_test_scene_registration(bundle: Dictionary) -> Dictionary:
 		return _scene_fail("registration_already_selected")
 	var passages := validate_scene_registration_passages(bundle)
 	if not passages.ok: return passages
-	var structural := SCENE_EVENTS.validate_bundle_structure(bundle)
+	var structural: Dictionary = _scene_events.validate_bundle_structure(bundle)
 	if not structural.ok: return structural
 	return _configure_scene_registration(bundle, passages.value, structural.value.fingerprint)
 
@@ -310,7 +316,7 @@ static func validate_scene_registration_passages(bundle: Dictionary) -> Dictiona
 	if programme.has("day_openers"): programme_keys.append("day_openers")
 	if not _scene_exact(programme, programme_keys) or programme.kind != "scene_programme" \
 			or typeof(programme.schema_version) != TYPE_INT or programme.schema_version != 1: return _scene_fail("programme shape")
-	var story_days := SCENE_EVENTS.validate_story_days(programme)
+	var story_days: Dictionary = _scene_events.validate_story_days(programme)
 	if not story_days.ok: return story_days
 	var programmes := _scene_table(programme.entries, "entry_id", ["entry_id", "content_version", "content_sha256", "program_sha256", "markers"])
 	if not programmes.ok or programmes.value.size() != entries.size(): return _scene_fail("programme coverage")
@@ -374,7 +380,7 @@ static func validate_scene_registration_passages(bundle: Dictionary) -> Dictiona
 					or marker.kind == WITNESS_SIGNAL or marker.kind not in entries[id].allowed_signals \
 					or not _scene_exact(marker.payload, payloads[marker.kind]): return _scene_fail("marker")
 			if marker.kind == "thought.options":
-				if not SCENE_EVENTS._scene_payload(marker.kind, marker.payload): return _scene_fail("marker payload")
+				if not _scene_events._scene_payload(marker.kind, marker.payload): return _scene_fail("marker payload")
 			else:
 				for value: Variant in marker.payload.values():
 					if not _scene_id(value): return _scene_fail("marker payload")
@@ -537,7 +543,7 @@ static func _validate_scene_tables(bundle: Dictionary, entries: Dictionary, prog
 				if opportunities.has(marker.payload.opportunity_id) or (marker.kind == "thought.pass" and marker.payload.yes_target_id == marker.payload.pass_target_id):
 					return _scene_fail("duplicate thought binding or target")
 				opportunities[marker.payload.opportunity_id] = true
-				for target_id: String in SCENE_EVENTS.thought_targets(marker.payload):
+				for target_id: String in _scene_events.thought_targets(marker.payload):
 					if not targets.value.has(target_id) or targets.value[target_id].target.kind != "scene":
 						return _scene_fail("dangling thought target")
 			"scene.transition":

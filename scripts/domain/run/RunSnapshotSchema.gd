@@ -8,9 +8,7 @@ const NARRATIVE_VARIABLE_REGISTRY_PATH := "res://data/manifests/narrative_variab
 const SCENE_VALIDATION_TIMING := preload("res://scripts/narrative/SceneValidationTiming.gd")
 
 const RUN_LIFECYCLE := preload("res://scripts/domain/run/RunLifecycle.gd")
-const DESKTOP_CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
 const NOTE_PURCHASE_RULES := preload("res://scripts/domain/shop/RunNotePurchaseRules.gd")
-const SCENE_EVENT_CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
 
 const DESKTOP_KEYS: Array[String] = ["board", "consequence"]
 const LIFECYCLE_STATES: Array[String] = ["PLAYING", "ENDING", "COMPLETED", "TERMINAL_PENDING"]
@@ -153,11 +151,34 @@ static func _fail(code: StringName, message: String) -> Dictionary:
 
 
 const SCENE_MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
-const SCENE_CONTACTS := preload("res://scripts/domain/contact/ContactInvitationState.gd")
-const SCENE_READING := preload("res://scripts/narrative/SoloReadingSession.gd")
 const SCENE_ATTEMPTS := preload("res://scripts/profile/DatingAttemptLedger.gd")
 const SCENE_CANONICAL := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const SCENE_CAPABILITIES := preload("res://scripts/domain/minesweeper/MinesweeperCapabilityRules.gd")
+
+static var _desktop_consequence_state: Script:
+	get:
+		if _desktop_consequence_state == null:
+			_desktop_consequence_state = load("res://scripts/domain/desktop/DesktopConsequenceState.gd")
+		return _desktop_consequence_state
+
+static var _scene_event_contract: Script:
+	get:
+		if _scene_event_contract == null:
+			_scene_event_contract = load("res://scripts/domain/narrative/SceneEventContract.gd")
+		return _scene_event_contract
+
+static var _scene_contacts: Script:
+	get:
+		if _scene_contacts == null:
+			_scene_contacts = load("res://scripts/domain/contact/ContactInvitationState.gd")
+		return _scene_contacts
+
+static var SCENE_READING: Script:
+	get:
+		if SCENE_READING == null:
+			SCENE_READING = load("res://scripts/narrative/SoloReadingSession.gd")
+		return SCENE_READING
+
 const SCENE_INPUT_KEYS := ["lifecycle", "gameplay", "contacts", "desktop", "scene",
 	"applied_effect_transaction_ids", "applied_variable_transaction_ids", "command_receipts"]
 const SCENE_TOP_KEYS := ["checkpoint_id", "checkpoint_sequence", "contacts", "content_version",
@@ -217,7 +238,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 				or not _scene_id(candidate.scene.active_challenge.playable_command_id)):
 			return _fail(&"scene_challenge_state_invalid", "invalid saved Challenge binding")
 		if not candidate.scene.notification.is_empty() \
-				and not SCENE_EVENT_CONTRACT._scene_payload("notification.set", candidate.scene.notification):
+				and not _scene_event_contract._scene_payload("notification.set", candidate.scene.notification):
 			return _fail(&"scene_notification_invalid", "invalid saved notification")
 		if not gameplay.get("scene_choices") is Dictionary or not gameplay.get("scene_challenge_outcomes") is Dictionary \
 				or not gameplay.get("route_context") is Dictionary:
@@ -233,7 +254,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		if not current.ok: return current
 		var binding := _validate_scene_challenge_binding(candidate.scene, gameplay, selected.bundle)
 		if not binding.ok: return binding
-		var reading := SCENE_READING.expanded_checkpoint_view(candidate.narrative_checkpoint)
+		var reading: Dictionary = SCENE_READING.expanded_checkpoint_view(candidate.narrative_checkpoint)
 		if not reading.ok: return reading
 	var recovered_line := ""
 	if not trusted or candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
@@ -323,7 +344,7 @@ static func validate_scene_new_run_candidate(candidate: Dictionary, allocation_c
 	if not _scene_keys(candidate.lifecycle, SCENE_LIFECYCLE_KEYS + ["scene_assignment"]) \
 			or candidate.lifecycle.state != "PLAYING" or candidate.lifecycle.restore_provenance != null:
 		return _fail(&"scene_initial_state_invalid", "initial candidate cannot contain prior state")
-	var materials := SCENE_EVENT_CONTRACT._validate_initial_materials(allocation_candidate, profile_material, issuer)
+	var materials: Dictionary = _scene_event_contract._validate_initial_materials(allocation_candidate, profile_material, issuer)
 	if not materials.ok: return materials
 	var transaction_id: String = allocation_candidate.request.transaction_id
 	if candidate.run_id != allocation_candidate.run_id:
@@ -348,9 +369,9 @@ static func validate_scene_new_run_candidate(candidate: Dictionary, allocation_c
 	var game_owner: Script = load("res://autoload/GameState.gd")
 	var gameplay: Dictionary = game_owner.make_scene_new_run_gameplay()
 	if not _scene_exact_value(candidate.gameplay, gameplay) \
-			or not _scene_exact_value(candidate.contacts, SCENE_CONTACTS.make_scene_defaults()):
+			or not _scene_exact_value(candidate.contacts, _scene_contacts.make_scene_defaults()):
 		return _fail(&"scene_initial_state_invalid", "initial gameplay and Contacts must be pristine owner defaults")
-	var consequence: Dictionary = DESKTOP_CONSEQUENCE_STATE.make_empty({
+	var consequence: Dictionary = _desktop_consequence_state.make_empty({
 		"causal_day_instance": allocation_candidate.causal_day_instance,
 		"causal_day_instance_issuer_receipt": allocation_candidate.causal_day_instance_issuer_receipt})
 	if not consequence.ok: return consequence
@@ -385,7 +406,7 @@ static func _lifecycle_types_preserved(value: Variant) -> bool:
 	return true
 
 static func _scene_exact_value(left: Variant, right: Variant) -> bool:
-	return SCENE_EVENT_CONTRACT._same_types(left, right) and _scene_equal(left, right)
+	return _scene_event_contract._same_types(left, right) and _scene_equal(left, right)
 
 static func validate_scene(snapshot: Dictionary, bundle: Dictionary, owned_normalized: bool = false) -> Dictionary:
 	var started_us: int = SCENE_VALIDATION_TIMING.start_sample()
@@ -447,7 +468,7 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not gameplay_error.is_empty(): return _fail(&"invalid_gameplay", gameplay_error)
 	var binding := _validate_scene_challenge_binding(candidate.scene, candidate.gameplay, bundle)
 	if not binding.ok: return binding
-	var contacts: Dictionary = SCENE_CONTACTS.validate_scene_state(candidate.contacts, candidate.scene.registration_sha256, _scene_issuer)
+	var contacts: Dictionary = _scene_contacts.validate_scene_state(candidate.contacts, candidate.scene.registration_sha256, _scene_issuer)
 	if not contacts.ok: return contacts
 	for receipt: Dictionary in candidate.contacts.transaction_receipts.values():
 		if receipt.context.identity.run_id != candidate.run_id:
@@ -459,7 +480,7 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not board.ok: return board
 	var board_identity := _validate_scene_board_identity(candidate.desktop.board, candidate.lifecycle)
 	if not board_identity.ok: return board_identity
-	var consequence: Dictionary = DESKTOP_CONSEQUENCE_STATE.check_state(candidate.desktop.consequence)
+	var consequence: Dictionary = _desktop_consequence_state.check_state(candidate.desktop.consequence)
 	if not consequence.ok: return consequence
 	var audio := derive_scene_audio_context(candidate, bundle)
 	if not audio.ok: return audio
@@ -572,7 +593,7 @@ static func validate_scene_input_fields(input: Dictionary, bundle: Dictionary) -
 	if not binding.ok: return binding
 	if not input.contacts is Dictionary or not input.command_receipts is Dictionary:
 		return _fail(&"invalid_snapshot_input", "Contacts/receipts must be objects")
-	var contacts: Dictionary = SCENE_CONTACTS.validate_scene_state(input.contacts, input.scene.registration_sha256, _scene_issuer)
+	var contacts: Dictionary = _scene_contacts.validate_scene_state(input.contacts, input.scene.registration_sha256, _scene_issuer)
 	if not contacts.ok: return contacts
 	for receipt: Dictionary in input.contacts.transaction_receipts.values():
 		if receipt.context.identity.run_id != input.lifecycle.run_id:
@@ -583,7 +604,7 @@ static func validate_scene_input_fields(input: Dictionary, bundle: Dictionary) -
 	if not board.ok: return board
 	var board_identity := _validate_scene_board_identity(input.desktop.board, input.lifecycle)
 	if not board_identity.ok: return board_identity
-	var consequence: Dictionary = DESKTOP_CONSEQUENCE_STATE.check_state(input.desktop.consequence)
+	var consequence: Dictionary = _desktop_consequence_state.check_state(input.desktop.consequence)
 	if not consequence.ok: return consequence
 	for member: String in ["applied_effect_transaction_ids", "applied_variable_transaction_ids"]:
 		var ids_error := _validate_transaction_ids(input[member], member)
@@ -594,7 +615,7 @@ static func validate_current_scene(scene: Variant, bundle: Dictionary) -> Dictio
 	if not _scene_current_keys(scene) \
 			or scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
 		return _fail(&"scene_registration_mismatch", "current Scene must use installed registration")
-	var registered := SCENE_EVENT_CONTRACT.validate_bundle_structure(bundle)
+	var registered: Dictionary = _scene_event_contract.validate_bundle_structure(bundle)
 	if not registered.ok: return registered
 	var tables: Dictionary = registered.value
 	if tables.fingerprint != scene.registration_sha256:

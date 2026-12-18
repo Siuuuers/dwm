@@ -2,7 +2,7 @@ class_name RunLifecycle
 extends RefCounted
 
 
-const SCENE_EVENT_CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
+const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 const _ISSUER_RECEIPT_KEYS: Array[String] = ["counter", "namespace", "numeric_value", "purpose", "receipt_id", "token"]
 const RESTORE_PROVENANCE_KEYS: Array[String] = [
@@ -172,7 +172,7 @@ static func validate_scene(data: Dictionary, issuer: Object) -> Dictionary:
 	var expected_size := SCENE_LIFECYCLE_KEYS.size() + int(data.has("scene_assignment"))
 	if data.has("completed_registration_sha256"):
 		if data.get("state") != "COMPLETED" \
-				or not SCENE_EVENT_CONTRACT._hash(data.completed_registration_sha256):
+				or not WRITER.is_sha256(data.completed_registration_sha256):
 			return _fail(&"invalid_scene_lifecycle", "completion registration requires ordinary completed passage")
 		expected_size += 1
 	if data.size() != expected_size or not data.has_all(SCENE_LIFECYCLE_KEYS) or typeof(data.get("run_id")) != TYPE_STRING or data.run_id.is_empty() \

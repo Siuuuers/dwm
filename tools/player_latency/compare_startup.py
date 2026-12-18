@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 PROBE = Path(__file__).resolve().parents[2] / "tests/manual/benchmark_player_startup.gd"
-METRICS = ("title_us", "ready_us", "after_title_us")
+METRICS = ("title_us", "ready_us", "after_title_us", "longest_gap_us")
 
 
 def observe(engine, pack, directory):
@@ -33,9 +33,12 @@ def observe(engine, pack, directory):
         raise RuntimeError(f"Startup failed, inspect {log}")
     sample = json.loads(lines[0])
     title, ready = sample["title_ticks_us"], sample["engine_ticks_us"]
-    if sample["display"] != "headless" or not 0 < title <= ready:
+    gap = sample["longest_gap_us"]
+    if sample["display"] != "headless" or not 0 < title <= ready or not 0 <= gap <= ready - title:
         raise ValueError(f"Invalid startup observation in {log}")
-    return dict(title_us=title, ready_us=ready, after_title_us=ready - title)
+    return dict(title_us=title, ready_us=ready, after_title_us=ready - title,
+                longest_gap_us=gap, validation_at_title=sample["validation_at_title"],
+                validation_at_ready=sample["validation_at_ready"])
 
 
 def summarize(pairs):
