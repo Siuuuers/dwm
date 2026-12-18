@@ -13,6 +13,7 @@ signal reading_seek_finished(result: Dictionary)
 signal scene_audio_cues_requested(cues: Array, suppress_sfx: bool)
 signal scene_presentation_commands_requested(commands: Array)
 
+const TEXT_STATES := [DialogicGameHandler.States.IDLE, DialogicGameHandler.States.REVEALING_TEXT]
 const CLEAR_KEEP_VARIABLES := 1
 const SCENE_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 var _scene_caption_occurrence := ""
@@ -1399,7 +1400,7 @@ func capture_pause_frontier() -> Dictionary:
 		"generation": _runtime_generation, "event_index": index,
 		"request_id": _request_id, "paused": bool(_dialogic.paused),
 	}
-	if event is DialogicTextEvent and _dialogic.current_state in [DialogicGameHandler.States.IDLE, DialogicGameHandler.States.REVEALING_TEXT]:
+	if event is DialogicTextEvent and _dialogic.current_state in TEXT_STATES:
 		return {"ok": true, "code": &"ok", "value": frontier}
 	if not event is DialogicWaitEvent or _dialogic.current_state != DialogicGameHandler.States.WAITING:
 		return _fail(&"pause_frontier_unavailable", "the current event has no admitted silent hold")
@@ -1539,8 +1540,7 @@ func is_current_line_complete() -> bool:
 
 func _current_skip_text(allow_paused: bool = false) -> DialogicTextEvent:
 	if not _bound or _activity_phase != "live" or _dialogic.current_timeline == null \
-		or (_dialogic.paused and not allow_paused) or _dialogic.current_state not in [
-			DialogicGameHandler.States.IDLE, DialogicGameHandler.States.REVEALING_TEXT]:
+		or (_dialogic.paused and not allow_paused) or _dialogic.current_state not in TEXT_STATES:
 		return null
 	var index := int(_dialogic.current_event_idx)
 	if index < 0 or index >= _dialogic.current_timeline_events.size():

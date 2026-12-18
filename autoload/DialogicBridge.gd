@@ -22,6 +22,7 @@ signal scene_activation_failed(operation_id: String, result: Dictionary)
 signal hospital_reading_finished(command: Dictionary, result: Dictionary)
 signal next_request_finished(expected_frontier: Dictionary, result: Dictionary)
 
+const SCENE_BOUNDARIES := ["line", "control"]
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const MISSING_DIALOGIC_MESSAGE := "Dialogic 2 addon file does not exist."
 
@@ -1793,7 +1794,7 @@ func has_reading_session() -> bool:
 
 func _scene_checkpoint_source_matches() -> bool:
 	if _scene_stage_fatal or _progression_phase == ProgressionPhase.NEXT_ACTIVE or _pause_changing or not _reading_restore_pending.is_empty() \
-			or _reading_session.latest_entry.is_empty() or _reading_session.boundary not in ["line", "control"] \
+			or _reading_session.latest_entry.is_empty() or _reading_session.boundary not in SCENE_BOUNDARIES \
 			or _active_entry.get("entry_id") != _reading_session.latest_entry \
 			or _runtime_adapter == null or not _runtime_adapter.has_method("can_capture_reading_frontier"):
 		return false
@@ -1964,7 +1965,7 @@ func prepare_scene_reading_candidate(expanded: Dictionary, entry_contexts: Dicti
 		var restored: Dictionary = candidate.restore(checkpoint.reading_session, checkpoint.entry_id)
 		if not restored.ok: return restored
 	var saved: Dictionary = checkpoint.reading_session
-	if saved.boundary not in ["line", "control"]: return _command_failure(&"scene_restore_boundary_unsupported")
+	if saved.boundary not in SCENE_BOUNDARIES: return _command_failure(&"scene_restore_boundary_unsupported")
 	var frame := NarrativeCaptionLedger._scene_frame_view(saved.ledger.entry_contexts, saved.occurrence_id, checkpoint.entry_id)
 	if not frame.ok or not _READING_TRAVERSAL._same(frame.value, checkpoint.frozen_context) \
 			or checkpoint.transaction_id != frame.value.transaction_id \
@@ -2735,7 +2736,7 @@ func _admit_caption_challenge_on_open() -> Dictionary:
 	return _scene_event_context_provider.get_object().advance_scene_registered_marker(_scene_playable.get("event", {}))
 
 func _scene_caption_challenge_end() -> Dictionary:
-	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in ["line", "control"]:
+	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in SCENE_BOUNDARIES:
 		return _command_failure(&"scene_marker_unavailable")
 	var source: Dictionary = _runtime_adapter._scene_source_boundary(_reading_session)
 	if not source.get("ok", false): return source
@@ -2757,7 +2758,7 @@ static func _adjacent_challenge_end(nodes: Array, markers: Array, index: int, pl
 	return {"ok": false, "code": &"scene_marker_unavailable"}
 
 func capture_scene_pending_marker(include_control: bool = true) -> Dictionary:
-	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in ["line", "control"] \
+	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in SCENE_BOUNDARIES \
 			or is_computer_caption_held() or not _runtime_adapter.is_current_line_complete():
 		return _command_failure(&"scene_marker_unavailable")
 	if _reading_session.boundary == "control":
