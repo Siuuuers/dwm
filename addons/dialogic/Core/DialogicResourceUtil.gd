@@ -21,14 +21,15 @@ static func update() -> void:
 ################################################################################
 
 static func get_directory(extension:String) -> Dictionary:
-	extension = extension.trim_prefix('.')
-	if Engine.has_meta(extension+'_directory'):
-		return Engine.get_meta(extension+'_directory', {})
+	var key := extension.trim_prefix('.') + '_directory'
+	var cached: Variant = Engine.get_meta(key, false)
+	if cached is Dictionary:
+		return cached
 
 	# Runtime registrations must never insert live scripted Resources into the
 	# ProjectSettings dictionary. Keep its shipped path registry detached.
-	var directory: Dictionary = ProjectSettings.get_setting("dialogic/directories/"+extension+'_directory', {}).duplicate()
-	Engine.set_meta(extension+'_directory', directory)
+	var directory: Dictionary = ProjectSettings.get_setting("dialogic/directories/"+key, {}).duplicate()
+	Engine.set_meta(key, directory)
 	return directory
 
 

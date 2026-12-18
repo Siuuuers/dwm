@@ -32,6 +32,11 @@ before the editor saves it in project settings. This gives clean and incremental
 exports the same timeline ordering while preserving live registrations. The Windows
 package audit checks the order in the compiled settings.
 
+During playback, `get_directory` builds the metadata key once and fetches the
+current directory on each call. A missing key initializes a detached copy of
+the project paths. An empty live directory is valid. The forced text tests
+check that replacing the character directory takes effect on the next line.
+
 ## Editor undo history ownership
 
 The timeline visual editor and variable tree each create an independent

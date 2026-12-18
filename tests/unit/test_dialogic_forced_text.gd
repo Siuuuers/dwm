@@ -12,6 +12,23 @@ func test_timeline_uses_first_indented_line_and_resets_between_sources() -> void
 		assert_eq(timeline.indent_format, expected)
 		assert_eq(timeline.events, Array(source.split("\n")))
 
+func test_text_follows_live_character_directory_replacement() -> void:
+	var original := DialogicResourceUtil.get_directory("dch")
+	Engine.remove_meta("dch_directory")
+	var detached := DialogicResourceUtil.get_directory(".dch")
+	assert_true(is_same(detached, DialogicResourceUtil.get_directory("dch")))
+	var speaker := DialogicCharacter.new()
+	detached["DirectoryProbe"] = speaker
+	var line := DialogicTextEvent.new()
+	line.from_text("DirectoryProbe: First")
+	assert_true(is_same(line.character, speaker))
+	assert_false(ProjectSettings.get_setting("dialogic/directories/dch_directory", {}).has("DirectoryProbe"))
+	var replacement := DialogicCharacter.new()
+	DialogicResourceUtil.set_directory(".dch", {"DirectoryProbe": replacement})
+	line.from_text("DirectoryProbe: Second")
+	assert_true(is_same(line.character, replacement))
+	DialogicResourceUtil.set_directory("dch", original)
+
 func test_forced_text_matches_native_classification_and_parsing() -> void:
 	var cache := DialogicResourceUtil.get_event_cache()
 	for source: String in ["label opening", "return", "if true:", "# comment", "- choice",
