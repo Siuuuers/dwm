@@ -48,7 +48,7 @@ func test_attached_thought_cannot_start_a_checkpoint() -> void:
 	var result := HISTORY.project_blocks([{"checkpoint_id": "thought", "last_line_id": "b"}], _beats(), TABLES, _programme)
 	assert_eq(result, {"ok": false, "code": &"history_path_unavailable"})
 
-func test_cycle_across_passages_stops_when_the_same_position_is_revisited() -> void:
+func test_return_to_a_passage_can_reach_an_unvisited_prefix_before_stopping_at_a_cycle() -> void:
 	var tables := TABLES.duplicate(true)
 	tables.targets["back"] = {"target": {"entry_id": "selected"}}
 	tables.markers["return"] = {"marker": {"kind": "scene.transition", "payload": {"target_id": "back"}}}
@@ -59,6 +59,10 @@ func test_cycle_across_passages_stops_when_the_same_position_is_revisited() -> v
 		var result := _programme(entry_id)
 		if entry_id == "ending": result.value.nodes[1] = {"kind": "control", "marker_id": "return"}
 		return result
+	var prefix := HISTORY.project_blocks([{"checkpoint_id": "b", "last_line_id": "thought"}], _beats(), tables, programme)
+	assert_true(prefix.ok)
+	assert_eq(prefix.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["b", "c", "end", "a", "thought"])
+	calls.clear()
 	var result := HISTORY.project_blocks([{"checkpoint_id": "a", "last_line_id": "unread"}], _beats(), tables, programme)
 	assert_eq(result, {"ok": false, "code": &"history_path_unavailable"})
 	assert_eq(calls, ["selected", "ending", "selected"])
