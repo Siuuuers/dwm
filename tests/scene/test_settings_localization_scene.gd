@@ -360,6 +360,20 @@ func test_task9_discrete_volume_steps_and_failure_restore_committed_visible_valu
 	assert_almost_eq(fixture["content"].control_for(&"preferences.audio.music_volume").value, 0.85, 0.00001)
 	assert_almost_eq(fixture["volume"].effective, 0.85, 0.00001)
 
+func test_volume_steps_preserve_pointer_offsets_and_can_be_saved() -> void:
+	const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+	var fixture := _task9_fixture()
+	var controller: RefCounted = fixture.content.get_controller()
+	for path: StringName in [&"preferences.audio.master_volume", &"preferences.audio.music_volume",
+			&"preferences.audio.ambience_volume", &"preferences.audio.sfx_volume"]:
+		for example: Array in [[90, 1, 95], [100, -1, 95], [37, 1, 42], [37, -1, 32], [3, -1, 0], [98, 1, 100]]:
+			assert_true(fixture.profile.set_preference(path, example[0] / 100.0).ok)
+			var result: Dictionary = await controller.step_volume(path, example[1])
+			assert_true(result.ok)
+			var committed: float = fixture.profile.get_preference(path)
+			assert_eq(committed, example[2] / 100.0)
+			assert_true(WRITER.stringify({"volume": committed}).ok, String.num_scientific(committed))
+
 func test_task9_mute_and_output_mode_use_atomic_audio_sink() -> void:
 	var fixture: Dictionary = _task9_fixture()
 	var controller: Variant = fixture["content"].get_controller()
