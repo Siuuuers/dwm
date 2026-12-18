@@ -14,13 +14,18 @@ var _mono_effect: AudioEffectStereoEnhance
 
 
 func ensure_bus(bus_name: StringName) -> Dictionary:
+	_ensure_bus_index(bus_name)
+	return _ok({"bus": bus_name})
+
+
+func _ensure_bus_index(bus_name: StringName) -> int:
 	var index := AudioServer.get_bus_index(bus_name)
 	if index < 0:
 		AudioServer.add_bus()
 		index = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(index, bus_name)
 	if bus_name not in _bus_names: _bus_names.append(bus_name)
-	return _ok({"bus": bus_name})
+	return index
 
 
 func ensure_player(player_id: StringName, bus_name: StringName) -> Dictionary:
@@ -271,10 +276,7 @@ func _complete_tween(channel_id: StringName) -> void:
 
 
 func set_bus_state(bus_name: StringName, value_db: float, muted: bool) -> Dictionary:
-	var ensured := ensure_bus(bus_name)
-	if not ensured.get("ok", false):
-		return ensured
-	var index := AudioServer.get_bus_index(bus_name)
+	var index := _ensure_bus_index(bus_name)
 	AudioServer.set_bus_volume_db(index, value_db)
 	AudioServer.set_bus_mute(index, muted)
 	return _ok({})
@@ -282,9 +284,7 @@ func set_bus_state(bus_name: StringName, value_db: float, muted: bool) -> Dictio
 
 func set_output_mode(mode: String) -> Dictionary:
 	if mode not in ["stereo","mono"]: return _failure(&"invalid_audio_output_mode")
-	var ensured := ensure_bus(&"Master")
-	if not ensured.ok: return ensured
-	var bus := AudioServer.get_bus_index(&"Master")
+	var bus := _ensure_bus_index(&"Master")
 	var index := _mono_effect_index(bus)
 	if mode == "stereo" and index < 0: return _ok({"output_mode":mode})
 	if _mono_effect == null:
@@ -337,15 +337,16 @@ func _capture_bus_states(recreate_missing: bool) -> Dictionary:
 		var index := AudioServer.get_bus_index(bus_name)
 		if index < 0:
 			if not recreate_missing: return {}
-			ensure_bus(bus_name)
-			index = AudioServer.get_bus_index(bus_name)
-		buses[bus_name] = {"db": AudioServer.get_bus_volume_db(index), "muted": AudioServer.is_bus_mute(index)}
+			index = _ensure_bus_index(bus_name)
+		var db := AudioServer.get_bus_volume_db(index)
+		if not recreate_missing and not is_finite(db): return {}
+		buses[bus_name] = {"db": db, "muted": AudioServer.is_bus_mute(index)}
 	return buses
 
 
 func capture_output() -> Dictionary:
 	var buses := _capture_bus_states(false)
-	if not _valid_output_buses(buses) or not _owned_mono_is_valid(): return _failure(&"invalid_audio_runtime")
+	if buses.is_empty() or not _owned_mono_is_valid(): return _failure(&"invalid_audio_runtime")
 	return _ok({"bus_states": buses, "output_state": _capture_output_state()})
 
 
@@ -353,14 +354,11 @@ func restore_output(snapshot: Dictionary) -> Dictionary:
 	if snapshot.size() != 2 or not snapshot.has_all(["bus_states", "output_state"]) \
 			or typeof(snapshot.bus_states) != TYPE_DICTIONARY or typeof(snapshot.output_state) != TYPE_DICTIONARY:
 		return _failure(&"invalid_audio_runtime")
-	var current := capture_output()
-	if not current.get("ok", false): return current
-	if not _valid_output_buses(snapshot.bus_states) \
-			or snapshot.bus_states.size() != current.value.bus_states.size() \
-			or not _valid_output_capsule(snapshot.output_state):
+	if snapshot.bus_states.size() != _bus_names.size() \
+			or not snapshot.bus_states.has_all(_bus_names) \
+			or not _valid_output_buses(snapshot.bus_states, false) \
+			or not _owned_mono_is_valid() or not _valid_output_capsule(snapshot.output_state):
 		return _failure(&"invalid_audio_runtime")
-	for bus_name: Variant in current.value.bus_states:
-		if not snapshot.bus_states.has(bus_name): return _failure(&"invalid_audio_runtime")
 	var output_result := _restore_output_state(snapshot.output_state)
 	if not output_result.get("ok", false): return output_result
 	for bus_name: Variant in snapshot.bus_states:
@@ -374,28 +372,29 @@ func restore_output(snapshot: Dictionary) -> Dictionary:
 
 
 func output_matches(expected_bus_states: Dictionary, output_mode: String) -> bool:
-	if output_mode not in ["stereo", "mono"] or not _valid_output_buses(expected_bus_states) \
+	if output_mode not in ["stereo", "mono"] or not _valid_output_buses(expected_bus_states, true) \
 			or not _owned_mono_is_valid(): return false
-	for bus_name: Variant in expected_bus_states:
-		var index := AudioServer.get_bus_index(bus_name)
-		var state: Dictionary = expected_bus_states[bus_name]
-		if index < 0 or not is_equal_approx(AudioServer.get_bus_volume_db(index), state.db) \
-				or AudioServer.is_bus_mute(index) != state.muted: return false
 	var bus := AudioServer.get_bus_index(&"Master")
 	var effect_index := _mono_effect_index(bus)
 	var enabled := effect_index >= 0 and AudioServer.is_bus_effect_enabled(bus, effect_index)
 	return enabled == (output_mode == "mono")
 
 
-func _valid_output_buses(buses: Dictionary) -> bool:
+func _valid_output_buses(buses: Dictionary, compare: bool) -> bool:
 	if buses.is_empty(): return false
 	for name: Variant in buses:
-		if typeof(name) not in [TYPE_STRING, TYPE_STRING_NAME] \
-				or not _bus_names.has(name) \
-				or AudioServer.get_bus_index(name) < 0: return false
+		if typeof(name) not in [TYPE_STRING, TYPE_STRING_NAME] or not _bus_names.has(name):
+			return false
+		var index := AudioServer.get_bus_index(name)
+		if index < 0: return false
+		var db := AudioServer.get_bus_volume_db(index)
 		var state: Variant = buses[name]
-		if typeof(state) != TYPE_DICTIONARY or state.size() != 2 or not state.has_all(["db", "muted"]) \
-				or typeof(state.db) != TYPE_FLOAT or not is_finite(state.db) or typeof(state.muted) != TYPE_BOOL: return false
+		if not is_finite(db) or typeof(state) != TYPE_DICTIONARY or state.size() != 2 \
+				or typeof(state.get("db")) != TYPE_FLOAT or not is_finite(state.db) \
+				or typeof(state.get("muted")) != TYPE_BOOL:
+			return false
+		if compare and (not is_equal_approx(db, state.db) or AudioServer.is_bus_mute(index) != state.muted):
+			return false
 	return true
 
 
