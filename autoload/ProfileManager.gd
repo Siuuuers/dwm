@@ -612,10 +612,11 @@ func get_eligible_audio_memory_ids(surface_id: StringName) -> Array:
 
 
 func get_input_mappings() -> Dictionary:
-	if _profile.get("controls_import_pending", false): return {}
 	var result := {}
-	for action: String in _profile.get("controls_bindings", {}):
-		var slots: Dictionary = _profile.controls_bindings[action]
+	if _profile.is_empty() or _profile.controls_import_pending: return result
+	var bindings: Dictionary = _profile.controls_bindings
+	for action: String in bindings:
+		var slots: Dictionary = bindings[action]
 		result[action] = [slots.keyboard, slots.controller]
 	return result
 
@@ -624,9 +625,11 @@ func set_input_mapping(action_id: StringName, events: Array[Dictionary]) -> Dict
 	if events.size() != 1:
 		return _failure(&"invalid_binding_change", "Exactly one input slot is required")
 	var kind: Variant = events[0].get("kind")
-	var slot := "keyboard" if kind == "key" else ("controller" if kind == "joypad_button" else "")
+	var slot := ""
+	if kind in CONTROLS_RULES.KEY_KINDS: slot = "keyboard"
+	elif kind in CONTROLS_RULES.BUTTON_KINDS: slot = "controller"
 	var proposed := prepare_controls_change(String(action_id), slot, events[0])
-	if not proposed.get("ok", false): return proposed
+	if not proposed.ok: return proposed
 	if proposed.value.operation != &"rebind":
 		return _failure(&"binding_conflict", "A conflict requires explicit Swap consent")
 	return commit_controls_change(proposed.value)
@@ -664,7 +667,7 @@ func get_controls_import_review() -> Dictionary:
 func check_controls_import(bindings: Variant, expected_revision: Variant) -> Dictionary:
 	var pending := _check_controls_import_pending()
 	if not pending.ok: return pending
-	if typeof(expected_revision) != TYPE_INT or expected_revision < 0:
+	if not expected_revision is int or expected_revision < 0:
 		return _failure(&"invalid_profile_revision", "Import review requires an exact profile revision")
 	if expected_revision != _profile_revision:
 		return _failure(&"profile_revision_changed", "Import review no longer matches the profile")
@@ -691,18 +694,18 @@ func commit_controls_change(proposal: Dictionary) -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if _profile.controls_import_pending:
 		return _failure(&"controls_import_required", "Imported bindings require complete review or Restore Controls")
-	if typeof(proposal.get("revision")) != TYPE_INT or proposal.revision != _profile_revision:
+	if not is_same(proposal.get("revision"), _profile_revision):
 		return _failure(&"profile_revision_changed", "Binding proposal no longer matches the profile")
-	if proposal.get("before") != _profile.controls_bindings:
+	if not proposal.get("before") is Dictionary or proposal.before != _profile.controls_bindings:
 		return _failure(&"binding_source_changed", "Binding proposal no longer matches the input map")
-	if typeof(proposal.get("action")) != TYPE_STRING or typeof(proposal.get("slot")) != TYPE_STRING:
-		return _failure(&"invalid_binding_proposal", "Binding proposal is malformed")
 	var after: Variant = proposal.get("after")
-	if not after is Dictionary or not after.get(proposal.action) is Dictionary or not after[proposal.action].has(proposal.slot):
+	if not proposal.get("action") is String or not proposal.get("slot") is String \
+			or not after is Dictionary or not after.get(proposal.action) is Dictionary \
+			or not after[proposal.action].has(proposal.slot):
 		return _failure(&"invalid_binding_proposal", "Binding proposal is malformed")
 	var recomputed := CONTROLS_RULES.propose(_profile.controls_bindings, proposal.action, proposal.slot,
 		after[proposal.action][proposal.slot], _profile_revision)
-	if not recomputed.get("ok", false): return recomputed
+	if not recomputed.ok: return recomputed
 	if recomputed.value != proposal or not recomputed.value.can_commit:
 		return _failure(&"invalid_binding_proposal", "The complete binding proposal is not valid")
 	if proposal.before == proposal.after:

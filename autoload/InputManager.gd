@@ -191,41 +191,33 @@ func initialize(profile: Node) -> Dictionary:
 func apply_profile_mappings(_action_id: StringName = &"") -> Dictionary:
 	if _profile == null: return {"ok": false, "code": &"not_initialized"}
 	var mappings: Dictionary = _profile.get_input_mappings()
-	var actions: Array = _game_action_ids()
-	for action_value in actions:
-		var action := String(action_value)
+	for registered in ACTION_REGISTRY.records():
+		var action: StringName = registered.id
 		if not InputMap.has_action(action):
 			continue
 		InputMap.action_erase_events(action)
-		for record: Dictionary in mappings.get(action, []):
-			var event: InputEvent
-			if record["kind"] == "key":
+		if not mappings.has(action): continue
+		for record: Dictionary in mappings[action]:
+			if record.kind == "key":
 				var key_event := InputEventKey.new()
-				key_event.physical_keycode = record["physical_keycode"]
-				key_event.keycode = record["keycode"]
-				key_event.shift_pressed = record["shift"]
-				key_event.alt_pressed = record["alt"]
-				key_event.ctrl_pressed = record["ctrl"]
-				key_event.meta_pressed = record["meta"]
-				event = key_event
+				key_event.physical_keycode = record.physical_keycode
+				key_event.keycode = record.keycode
+				key_event.shift_pressed = record.shift
+				key_event.alt_pressed = record.alt
+				key_event.ctrl_pressed = record.ctrl
+				key_event.meta_pressed = record.meta
+				InputMap.action_add_event(action, key_event)
 			else:
 				var joy_event := InputEventJoypadButton.new()
-				joy_event.button_index = record["button_index"]
-				joy_event.device = record["device"]
-				event = joy_event
-			InputMap.action_add_event(action, event)
-	emit_signal("input_bindings_changed")
+				joy_event.button_index = record.button_index
+				joy_event.device = record.device
+				InputMap.action_add_event(action, joy_event)
+	input_bindings_changed.emit()
 	return {"ok": true}
 
 
 func _on_profile_restored(_snapshot: Dictionary) -> void:
 	apply_profile_mappings()
-
-
-func _game_action_ids() -> Array:
-	var actions: Array = []
-	for record in ACTION_REGISTRY.records(): actions.append(String(record.id))
-	return actions
 
 
 func ensure_default_input_map() -> void:
@@ -234,9 +226,9 @@ func ensure_default_input_map() -> void:
 			InputMap.add_action(action)
 	for action in _RETIRED_GAME_ACTIONS:
 		if InputMap.has_action(action): InputMap.erase_action(action)
-	for action in _game_action_ids():
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
+	for registered in ACTION_REGISTRY.records():
+		if not InputMap.has_action(registered.id):
+			InputMap.add_action(registered.id)
 
 
 func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
@@ -250,15 +242,14 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 func get_action_label(action_name: String) -> String:
 	if not InputMap.has_action(action_name):
 		return ""
-	var events := InputMap.action_get_events(action_name)
-	for ev in events:
+	for ev in InputMap.action_get_events(action_name):
 		if ev is InputEventKey:
-			var code: int = (ev as InputEventKey).physical_keycode
+			var code: int = ev.physical_keycode
 			if code == 0:
-				code = (ev as InputEventKey).keycode
+				code = ev.keycode
 			return OS.get_keycode_string(code)
 		if ev is InputEventJoypadButton:
-			return "Joy %d" % (ev as InputEventJoypadButton).button_index
+			return "Joy %d" % ev.button_index
 	return ""
 
 

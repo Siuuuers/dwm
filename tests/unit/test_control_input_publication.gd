@@ -124,3 +124,30 @@ func test_pending_import_removes_all_live_canonical_bindings_without_inventing_d
 	assert_true(f.profile.commit_prepared_profile(candidate).ok)
 	assert_eq(f.profile.get_input_mappings(),{})
 	for records: Array in _live_map().values(): assert_true(records.is_empty())
+
+func test_malformed_rebind_requests_preserve_profile_and_live_inputs() -> void:
+	var f := _fixture()
+	var revision: int = f.profile.get_profile_revision()
+	var snapshot: Dictionary = f.profile.get_profile_snapshot()
+	var live := _live_map()
+	watch_signals(f.input)
+	for invalid: Variant in [false, 1, [], {}, null]:
+		var events: Array[Dictionary] = [{"kind": invalid}]
+		var result: Dictionary = f.profile.set_input_mapping(&"game_quick_save", events)
+		assert_eq(result.code, &"invalid_binding_slot")
+		var commit: Dictionary = f.profile.commit_controls_change({"revision": revision, "before": invalid})
+		assert_eq(commit.code, &"binding_source_changed")
+	assert_eq(f.profile.get_profile_revision(), revision)
+	assert_same(f.profile.get_profile_snapshot(), snapshot)
+	assert_eq(_live_map(), live)
+	assert_signal_not_emitted(f.input, "input_bindings_changed")
+
+func test_action_label_tracks_rebind_and_reset() -> void:
+	var f := _fixture()
+	var action := "game_quick_save"
+	var original: String = f.input.get_action_label(action)
+	assert_eq(original, OS.get_keycode_string(KEY_F5))
+	assert_true(f.input.rebind_action(action, _key(KEY_F6)).ok)
+	assert_eq(f.input.get_action_label(action), OS.get_keycode_string(KEY_F6))
+	assert_true(f.profile.reset_controls(f.profile.get_profile_revision()).ok)
+	assert_eq(f.input.get_action_label(action), original)

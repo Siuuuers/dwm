@@ -10,6 +10,18 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.get_node("StartupLoader").set_process(false)
+	if OS.get_cmdline_user_args().has("--publish"):
+		var profile_owner := preload("res://autoload/ProfileManager.gd").new()
+		var input := preload("res://autoload/InputManager.gd").new()
+		var passed := _measure_publication(profile_owner, input)
+		input.free()
+		profile_owner.free()
+		if not passed:
+			push_error("Input publication failed")
+			quit(1)
+			return
+		await root.get_node("ApplicationBootstrap").request_quit()
+		return
 	if OS.get_cmdline_user_args().has("--profile"):
 		if not _measure_profile():
 			push_error("Profile validation failed")
@@ -73,4 +85,27 @@ func _measure_profile() -> bool:
 			if not SCHEMA.validate_input_mappings(mappings).ok: return false
 		print("sample=", sample, " default_us=", middle - start, " edited_us=", end - middle,
 			" mappings_us=", Time.get_ticks_usec() - end)
+	return true
+
+
+func _measure_publication(profile: Node, input: Node) -> bool:
+	profile._profile = SCHEMA.make_defaults()
+	if not input.initialize(profile).ok: return false
+	for sample in 19:
+		var durations := []
+		for pending in [false, true]:
+			profile._profile.controls_import_pending = pending
+			var start := Time.get_ticks_usec()
+			for i in 500:
+				if not input.apply_profile_mappings().ok: return false
+			durations.append(Time.get_ticks_usec() - start)
+			for action: String in profile._profile.controls_bindings:
+				var events := InputMap.action_get_events(action)
+				if pending:
+					if not events.is_empty(): return false
+					continue
+				var slots: Dictionary = profile._profile.controls_bindings[action]
+				if events.size() != 2 or events[0].physical_keycode != slots.keyboard.physical_keycode \
+						or events[1].button_index != slots.controller.button_index: return false
+		print("sample=", sample, " active_us=", durations[0], " pending_us=", durations[1])
 	return true
