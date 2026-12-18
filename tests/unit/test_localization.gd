@@ -11,6 +11,7 @@ class FakePresentationRoot:
 	var fail_apply := false
 	var on_prepare := Callable()
 	var on_capture := Callable()
+	var on_apply := Callable()
 
 	func prepare_presentation(profile: Dictionary) -> Dictionary:
 		call_log.append(&"prepare")
@@ -23,6 +24,7 @@ class FakePresentationRoot:
 		return {"ok": true, "value": {"profile": applied_profile.duplicate(true)}}
 	func apply_presentation_silent(plan: Dictionary) -> Dictionary:
 		call_log.append(&"apply")
+		if on_apply.is_valid(): on_apply.call()
 		if fail_apply: return {"ok": false, "code": &"root_apply_failed"}
 		applied_profile = (plan["profile"] as Dictionary).duplicate(true)
 		return {"ok": true}
@@ -195,6 +197,35 @@ func test_root_apply_failure_rolls_back_prior_root_and_preserves_profile() -> vo
 	assert_eq(first.applied_profile["locale_id"], "en")
 	assert_eq(_profile.get_profile_snapshot(), before)
 	assert_eq(_manager.get_locale(), "en")
+
+func test_freed_window_does_not_interrupt_rollback_of_earlier_windows() -> void:
+	assert_true(_initialize().ok)
+	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	var middle := FakePresentationRoot.new()
+	var last: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	for window in [first, middle, last]:
+		assert_true(_manager.register_presentation_root(window).ok)
+	last.on_apply = middle.free
+	last.fail_apply = true
+	assert_eq(_manager.set_locale("ja").code, &"root_apply_failed")
+	assert_eq(first.call_log.back(), &"rollback")
+	assert_eq(first.applied_profile.locale_id, "en")
+	assert_eq(_manager.get_locale(), "en")
+
+
+func test_freed_window_does_not_interrupt_finalization_of_later_windows() -> void:
+	assert_true(_initialize().ok)
+	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	var middle := FakePresentationRoot.new()
+	var last: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	for window in [first, middle, last]:
+		assert_true(_manager.register_presentation_root(window).ok)
+	last.on_apply = middle.free
+	assert_true(_manager.set_locale("ja").ok)
+	assert_eq(first.call_log.back(), &"finalize")
+	assert_eq(last.call_log.back(), &"finalize")
+	assert_eq(last.applied_profile.locale_id, "ja")
+
 
 func test_profile_write_failure_rolls_back_all_roots_and_manager() -> void:
 	assert_true(_initialize().get("ok", false))
