@@ -20,7 +20,7 @@ var _locale_id := ""
 const EMPTY_PRESENTATION := {}
 var _presentation_profile: Dictionary = EMPTY_PRESENTATION
 var _warned_missing: Dictionary = {}
-var _placeholders: Dictionary[String, PackedStringArray] = {}
+var _placeholders: Dictionary[String, Array] = {}
 var _roots: Dictionary = {}
 var _restore_applied: Array = []
 var _publishing_own_presentation := false
@@ -230,18 +230,17 @@ func t(key: String, params: Dictionary = {}) -> String:
 		return "[missing:%s]" % key
 	if params.is_empty() and not text.contains("{"):
 		return text
-	if not _placeholders.has(text):
-		_placeholders[text] = SCHEMA.extract_named_placeholders(text)
-	var expected: PackedStringArray = _placeholders[text]
-	var actual := PackedStringArray(params.keys())
-	actual.sort()
-	if expected != actual:
-		_warn_once(&"format", key)
-		return "[format_error:%s]" % key
-	var output: String = text
-	for param in params:
-		output = output.replace("{%s}" % param, str(params[param]))
-	return output
+	var expected: Variant = _placeholders.get(text)
+	if expected == null:
+		expected = Array(SCHEMA.extract_named_placeholders(text))
+		_placeholders[text] = expected
+	if params.size() != expected.size() or not params.has_all(expected):
+		var actual := PackedStringArray(params.keys())
+		actual.sort()
+		if actual != PackedStringArray(expected):
+			_warn_once(&"format", key)
+			return "[format_error:%s]" % key
+	return String(text).format(params)
 
 
 func register_presentation_root(root: Node) -> Dictionary:
@@ -488,10 +487,8 @@ func _lookup(key: String) -> Variant:
 
 
 func _resolve_locale_in_bundle(bundle: Dictionary, input: String) -> String:
-	for record in bundle.get("manifest", {}).get("locales", []):
-		if record["id"] == input:
-			return input
-	for alias in bundle.get("manifest", {}).get("aliases", []):
+	if bundle.catalogs.has(input): return input
+	for alias: Dictionary in bundle.manifest.aliases:
 		if alias["input"] == input:
 			return alias["locale"]
 	return ""

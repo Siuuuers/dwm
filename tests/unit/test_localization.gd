@@ -398,3 +398,17 @@ func test_format_reuses_placeholders_without_reusing_values_or_stale_text() -> v
 	assert_eq(_manager.t(key, {"count": 5}), "5 / 5")
 	assert_eq(_manager.t(key, {"remaining": 1, "max": 4}), "[format_error:hud.minesweeper_rounds]")
 	assert_push_warning_count(1)
+
+
+func test_format_keeps_parameter_order_and_string_compatible_keys() -> void:
+	assert_true(_initialize().ok)
+	var key := "hud.minesweeper_rounds"
+	var catalog: Dictionary = _manager.get("_catalog_store").catalogs.en
+	catalog[key] = "{left}/{right}/{left}"
+	assert_eq(_manager.t(key, {"left": "{right}", "right": 4}), "4/4/4")
+	assert_eq(_manager.t(key, {"right": 4, "left": "{right}"}), "{right}/4/{right}")
+	assert_eq(_manager.t(key, {&"left": true, &"right": "猫"}), "true/猫/true")
+	assert_eq(_manager.t(key, {NodePath("right"): 9, "left": 3}), "3/9/3")
+	assert_eq(_manager.t(key, {"left": 3, "wrong": 9}), "[format_error:hud.minesweeper_rounds]")
+	assert_eq(_manager.t(key, {"left": 3, "right": 9, "extra": 2}), "[format_error:hud.minesweeper_rounds]")
+	assert_push_warning_count(1)
