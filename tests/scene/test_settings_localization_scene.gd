@@ -496,12 +496,17 @@ func test_task9_old_recovery_wait_cannot_stop_a_newer_settings_source() -> void:
 	var new_source: String = tts.requests[1]["source"]
 	assert_ne(new_source, old_source)
 	assert_true(tts.is_speaking(new_source))
+	tts.delay_recovery = false
 	tts.recovery_completed.emit()
 	await get_tree().process_frame
 	assert_true(tts.is_speaking(new_source), "Old recovery completion cannot retire replacement speech")
 	assert_eq(tts.source_stops.size(), 1)
 	assert_eq(tts.stops, [])
 	assert_eq(fixture["audio"].sfx, [], "A stale Stop interaction cannot confirm over its successor")
+	await controller.depart()
+	assert_false(tts.is_speaking(new_source))
+	assert_eq(tts.source_stops.back(), {"source": new_source, "reason": &"settings_departure"})
+	assert_eq(tts.recovery_waits, 2)
 
 func test_task9_shared_settings_uses_real_speech_owner_and_projects_async_failure() -> void:
 	var path := "res://autoload/SystemTtsCoordinator.gd"
