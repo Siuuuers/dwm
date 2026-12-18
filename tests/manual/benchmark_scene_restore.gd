@@ -1,5 +1,7 @@
 extends SceneTree
 
+const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
+const ADAPTER := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd")
 const SESSION := preload("res://scripts/narrative/SoloReadingSession.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
@@ -11,16 +13,50 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var entries := OS.get_cmdline_user_args()
-	for entry: String in entries:
-		if not _measure(entry):
-			push_error("Scene restore failed for " + entry)
-			quit(1)
-			return
 	if entries.is_empty():
-		push_error("Pass scene entry IDs after --")
+		push_error("Pass scene entry IDs or --compile-all after --")
 		quit(1)
 		return
+	if entries == PackedStringArray(["--compile-all"]):
+		if not _compile_all():
+			push_error("Scene compilation or replay failed")
+			quit(1)
+			return
+	else:
+		for entry: String in entries:
+			if not _measure(entry):
+				push_error("Scene restore failed for " + entry)
+				quit(1)
+				return
 	await root.get_node("ApplicationBootstrap").request_quit()
+
+func _compile_all() -> bool:
+	var selected := MANIFEST.scene_contract_tables()
+	if not selected.ok: return false
+	var entries: Array = selected.bundle.entry_manifest.entries
+	if entries.is_empty(): return false
+	var compiled := {}
+	var before := OS.get_static_memory_usage()
+	var start := Time.get_ticks_usec()
+	for entry: Dictionary in entries:
+		var id: String = entry.entry_id
+		var result := ADAPTER.compile_runtime_scene_programme(entry.locators.en.path, id, selected.value.entries[id].markers)
+		if not result.ok: return false
+		compiled[id] = result
+	var elapsed := Time.get_ticks_usec() - start
+	var retained := OS.get_static_memory_usage() - before
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	for entry: Dictionary in entries:
+		var id: String = entry.entry_id
+		var replay := ADAPTER.compile_runtime_scene_programme(entry.locators.en.path, id, selected.value.entries[id].markers)
+		if not is_same(replay, compiled[id]): return false
+		var data: Dictionary = replay.value
+		hash.update(var_to_bytes([id, data.events, data.nodes, data.label_nodes, data.native_indices,
+			data.text_by_line, data.thoughts, data.content_sha256, data.program_sha256]))
+	print("entries=%d compile_us=%d retained_bytes=%d sha256=%s" % [
+		entries.size(), elapsed, retained, hash.finish().hex_encode()])
+	return true
 
 func _measure(entry: String) -> bool:
 	var session := SESSION.new()

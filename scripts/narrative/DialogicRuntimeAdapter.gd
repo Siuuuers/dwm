@@ -467,11 +467,16 @@ static func _compile_registered_programme(selected: Dictionary, path: String, en
 	var result := _compile_scene_programme_in_registration(path, entry_label, selected.value.entries.keys(), markers, parsed_sources)
 	if cacheable and parsed_sources.has(path):
 		_scene_runtime_parsed_sources[path] = parsed_sources[path]
-	if cacheable and result.ok:
-		_scene_runtime_programmes[entry_label] = result
 	if not result.ok:
 		return {"ok": false, "code": &"reading_content_error", "message": "Cannot read passage: " + entry_label,
 			"details": {"entry_id": entry_label, "path": path, "cause": str(result.get("code", ""))}}
+	if not cacheable: return result
+	_scene_runtime_programmes[entry_label] = result
+	if _scene_runtime_parsed_sources.has(path):
+		for entry: Dictionary in selected.bundle.entry_manifest.entries:
+			if entry.locators.en.path == path and not _scene_runtime_programmes.has(entry.entry_id):
+				return result
+		_scene_runtime_parsed_sources.erase(path)
 	return result
 
 static func _compile_scene_programme_in_registration(path: String, entry_label: String,
@@ -503,7 +508,7 @@ static func _compile_scene_programme_observed_body(path: String, entry_label: St
 			return {"ok": false, "code": &"scene_programme_unavailable"}
 		cached = {"bytes": bytes, "results": {}}
 		_scene_compile_cache[path] = cached
-	var key: String = arguments.value
+	var key: String = arguments.value.sha256_text() if cacheable else ""
 	if cacheable and cached.results.has(key):
 		return cached.results[key]
 	var parsed: Dictionary = parsed_sources.get(path, {}) if cacheable else {}

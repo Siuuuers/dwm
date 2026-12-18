@@ -484,10 +484,36 @@ func test_runtime_preparation_shares_one_native_parse_for_entries_in_one_dtl() -
 		assert_eq(compiled, ADAPTER.compile_scene_programme(PATH, programme.entry_id, labels, programme.markers),
 			"shared parsing preserves the strict compiler's exact semantic and native mapping")
 	assert_gt(bundle.scene_programme.entries.size(), 1, "fixture exercises several entries")
+	assert_false(ADAPTER._scene_runtime_parsed_sources.has(PATH))
+	assert_true(is_same(first_timeline, parsed_sources[PATH].timeline))
 	parsed_sources.clear()
 	var programme: Dictionary = bundle.scene_programme.entries[0]
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, programme.entry_id, programme.markers).ok,
 		"cached semantic mappings remain valid after local native resources are released")
+
+func test_lazy_parse_releases_only_after_the_last_successful_sibling() -> void:
+	var bundle := _install_reading_source()
+	ADAPTER._scene_compile_cache.erase(PATH)
+	var programmes: Array = bundle.scene_programme.entries
+	var compiled := {}
+	for index in range(programmes.size() - 1):
+		var row: Dictionary = programmes[index]
+		var result := ADAPTER.compile_runtime_scene_programme(PATH, row.entry_id, row.markers)
+		assert_true(result.ok)
+		compiled[row.entry_id] = result
+		assert_true(ADAPTER._scene_runtime_parsed_sources.has(PATH))
+	var last: Dictionary = programmes.back()
+	var invalid := ADAPTER.compile_runtime_scene_programme(PATH, last.entry_id, [{"label": "missing"}])
+	assert_false(invalid.ok)
+	assert_true(ADAPTER._scene_runtime_parsed_sources.has(PATH))
+	var final := ADAPTER.compile_runtime_scene_programme(PATH, last.entry_id, last.markers)
+	assert_true(final.ok)
+	compiled[last.entry_id] = final
+	assert_false(ADAPTER._scene_runtime_parsed_sources.has(PATH))
+	for row: Dictionary in programmes:
+		var reused := ADAPTER.compile_runtime_scene_programme(PATH, row.entry_id, row.markers)
+		assert_true(is_same(reused, compiled[row.entry_id]))
+	assert_false(ADAPTER._scene_runtime_parsed_sources.has(PATH))
 
 func test_initial_checkpoint_reuses_runtime_compilation_and_keeps_exact_first_caption() -> void:
 	var bundle := _install_reading_source()
