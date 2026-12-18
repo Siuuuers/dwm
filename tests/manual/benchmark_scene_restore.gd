@@ -14,10 +14,15 @@ func _initialize() -> void:
 func _run() -> void:
 	var entries := OS.get_cmdline_user_args()
 	if entries.is_empty():
-		push_error("Pass scene entry IDs or --compile-all after --")
+		push_error("Pass scene entry IDs, --parse-all or --compile-all after --")
 		quit(1)
 		return
-	if entries == PackedStringArray(["--compile-all"]):
+	if entries == PackedStringArray(["--parse-all"]):
+		if not _parse_all():
+			push_error("Scene parsing failed")
+			quit(1)
+			return
+	elif entries == PackedStringArray(["--compile-all"]):
 		if not _compile_all():
 			push_error("Scene compilation or replay failed")
 			quit(1)
@@ -29,6 +34,44 @@ func _run() -> void:
 				quit(1)
 				return
 	await root.get_node("ApplicationBootstrap").request_quit()
+
+func _parse_all() -> bool:
+	var selected := MANIFEST.scene_contract_tables()
+	if not selected.ok: return false
+	var sources := {}
+	for entry: Dictionary in selected.bundle.entry_manifest.entries:
+		var path: String = entry.locators.en.path
+		if sources.has(path): continue
+		var source := FileAccess.get_file_as_string(path)
+		if source.is_empty(): return false
+		sources[path] = source
+	if sources.is_empty(): return false
+	var inputs := sources.values()
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	var count := 0
+	for source: String in inputs:
+		var timeline := ADAPTER._parse_scene_programme_source(source)
+		if timeline.events.is_empty(): return false
+		hash.update(var_to_bytes([timeline.indent_format, timeline.text_lines_indexed]))
+		for event: DialogicEvent in timeline.events:
+			hash.update(var_to_bytes([event.get_script().resource_path, event.event_node_as_text,
+				event._store_as_string(), event._translation_id, event.empty_lines_above]))
+		count += timeline.events.size()
+	print("sources=%d events=%d sha256=%s" % [inputs.size(), count, hash.finish().hex_encode()])
+	for iteration in ITERATIONS:
+		var start := Time.get_ticks_usec()
+		var actual := _parse_sources(inputs)
+		var elapsed := Time.get_ticks_usec() - start
+		if actual != count: return false
+		print("sample=%d parse_us=%d" % [iteration, elapsed])
+	return true
+
+func _parse_sources(inputs: Array) -> int:
+	var count := 0
+	for source: String in inputs:
+		count += ADAPTER._parse_scene_programme_source(source).events.size()
+	return count
 
 func _compile_all() -> bool:
 	var selected := MANIFEST.scene_contract_tables()
