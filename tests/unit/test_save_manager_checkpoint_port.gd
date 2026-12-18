@@ -418,3 +418,31 @@ func test_checkpoint_and_manual_saves_flush_staged_caption_history() -> void:
 		var restarted: Node = autofree(load("res://autoload/ProfileManager.gd").new())
 		assert_true(restarted.initialize(load(STORAGE_PATH).new(wired.root)).ok)
 		assert_true(restarted.is_caption_variant_witnessed(beats[0]), variant)
+
+
+func test_autosave_commit_rechecks_a_replaced_snapshot_after_preparation() -> void:
+	var wired := _isolated_wired()
+	if wired.is_empty(): return
+	var snapshot := _completion_snapshot()
+	assert_true(wired.manager._journal.reset(snapshot.run_id).ok)
+	_commit_autosave(wired, snapshot, 101)
+	var before := _written_autosave(wired)
+	var lease: Dictionary = wired.gate.acquire(&"causal_transaction")
+	assert_true(lease.ok)
+	var prepared: Dictionary = wired.port.prepare(_checkpoint_inputs(snapshot), &"post_result",
+		{"kind": &"autosave", "reason": &"automatic"})
+	assert_true(prepared.ok)
+	if prepared.ok:
+		var candidate: Dictionary = prepared.value.candidate
+		var current: Dictionary = candidate.autosave_document.current_snapshot
+		assert_same(current.snapshot, candidate.journal_candidate.current.snapshot)
+		assert_true(current.snapshot.is_read_only())
+		var replacement := (current.snapshot as Dictionary).duplicate(true)
+		replacement.checkpoint_id = "unrelated"
+		current.snapshot = replacement
+		var committed: Dictionary = wired.port.commit(candidate)
+		assert_false(committed.ok)
+		assert_eq(committed.code, &"outgoing_validation_failed")
+		assert_true(committed.checkpoint_untouched)
+		assert_eq(_written_autosave(wired), before)
+	assert_true(wired.gate.release(&"causal_transaction", lease.value.token).ok)

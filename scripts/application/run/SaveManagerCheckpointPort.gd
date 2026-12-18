@@ -150,7 +150,7 @@ func prepare(checkpoint_inputs: Dictionary, checkpoint_kind: StringName, disk_wr
 		var sub_tick := Time.get_ticks_usec() if not profile.is_empty() else 0
 		var document: Dictionary = SAVE_DOCUMENT_SCHEMA.build(
 			&"autosave", null, StringName(reason), journal_candidate["current"], journal_candidate["earlier"],
-			{}, profile)
+			{}, profile, built.value.snapshot)
 		_profile_phase(profile, "document_schema_build_us", sub_tick)
 		tick = _profile_phase(profile, "document_build_us", tick)
 		if not document.get("ok", false):
