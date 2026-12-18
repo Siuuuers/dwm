@@ -55,6 +55,7 @@ var _board: Variant = null
 var _settlement: Variant = null
 var _read_view: Dictionary = {}
 var _command_receipts: Dictionary = {}
+var _pending_receipt_keys: Array = []
 var _terminal_receipts: Dictionary = {}
 var _settled_inspection := false
 var _round_paid := false
@@ -111,6 +112,7 @@ func reset() -> void:
 	_board = null
 	_settlement = null
 	_command_receipts = {}
+	_pending_receipt_keys = []
 	_terminal_receipts = {}
 	_settled_inspection = false
 	_round_paid = false
@@ -137,6 +139,7 @@ static func empty_snapshot(scene: bool = false) -> Dictionary:
 
 func read_state() -> Dictionary:
 	if _read_view.is_empty():
+		_command_receipts.make_read_only()
 		_read_view = _state_fields()
 		_READ_ONLY.freeze(_read_view)
 	return _read_view
@@ -477,6 +480,7 @@ func restore_snapshot(snapshot: Dictionary, player_save: bool = false) -> Dictio
 	_board = snapshot["board"]
 	_settlement = snapshot["settlement"]
 	_command_receipts = {} if player_save else snapshot["command_receipts"]
+	_pending_receipt_keys = _command_receipts.keys()
 	_terminal_receipts = snapshot.get("terminal_receipts", {})
 	_scene_snapshot_format = snapshot.has("settled_inspection")
 	_settled_inspection = is_settled_inspection(snapshot)
@@ -539,11 +543,12 @@ func _commit(candidate: Dictionary, owned_board: Variant) -> Dictionary:
 		_settled_inspection = is_settled_inspection({"phase": _phase, "identity": _identity,
 			"board": _board, "terminal_receipts": _terminal_receipts})
 
-	var result := _committed_state_view(candidate)
+	var result := _read_command_result(_committed_state_view(candidate))
 
 	if _command_receipts.is_read_only():
 		_command_receipts = _command_receipts.duplicate()
 	_compact_prior_command_results()
+	_pending_receipt_keys = [transaction_id] if transaction_id != "" else []
 	if transaction_id != "":
 		_command_receipts[transaction_id] = {
 			"request_fingerprint": request_fingerprint,
@@ -551,7 +556,8 @@ func _commit(candidate: Dictionary, owned_board: Variant) -> Dictionary:
 			"pre_revision": int(candidate["pre_revision"]), "post_revision": _revision,
 			"command_kind": String(kind), "result": result,
 		}
-	return _read_command_result(result)
+		_command_receipts[transaction_id].make_read_only()
+	return result
 
 
 func _read_command_result(result: Dictionary) -> Dictionary:
@@ -571,7 +577,7 @@ func lookup_command_receipt(transaction_id: String, fingerprint: String) -> Dict
 
 
 func _compact_prior_command_results() -> void:
-	for key: Variant in _command_receipts:
+	for key: Variant in _pending_receipt_keys:
 		var entry: Variant = _command_receipts[key]
 		if not entry is Dictionary or str(entry.get("command_kind", "")) not in ["board_command", "visibility"]: continue
 		if not entry.get("result") is Dictionary or not entry.get("post_revision") is int: continue
@@ -584,6 +590,7 @@ func _compact_prior_command_results() -> void:
 			_command_receipts[key] = {"request_fingerprint": entry.request_fingerprint, "result": result}
 		elif not is_same(result, entry.result):
 			_command_receipts[key] = entry.merged({"result": result}, true)
+		_READ_ONLY.freeze(_command_receipts[key])
 
 
 

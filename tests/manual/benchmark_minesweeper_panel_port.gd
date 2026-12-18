@@ -53,9 +53,17 @@ func test_mounted_active_panel_refresh() -> void:
 
 
 func test_mounted_active_panel_moves() -> void:
+	await _measure_moves(64)
+
+
+func test_long_active_panel_moves() -> void:
+	await _measure_moves(384)
+
+
+func _measure_moves(count: int) -> void:
 	var panel := await _mounted_panel()
 	var grid: Control = panel.worksheet.grid
-	for sample in 64:
+	for sample in count:
 		var action := &"flag" if sample % 2 == 0 else &"unflag"
 		var revision: int = grid.projection.revision
 		var start := Time.get_ticks_usec()
