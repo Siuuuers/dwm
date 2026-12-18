@@ -95,9 +95,15 @@ func process(event_lines: Variant = null, retain_source: bool = true) -> void:
 			event.event_node_ready = true
 		return
 
+	events = _process_lines(event_lines, retain_source, Callable())
+	events_processed = true
+
+
+func _process_lines(event_lines: Variant, retain_source: bool, collect_caption: Callable) -> Array:
 	var event_cache := DialogicResourceUtil.get_event_cache()
 	var end_event := DialogicEndBranchEvent.new()
 
+	var reusable: DialogicTextEvent
 	var prev_indent := 0
 	indent_format = ""
 	var processed_events := []
@@ -151,7 +157,17 @@ func process(event_lines: Variant = null, retain_source: bool = true) -> void:
 		## Now we process the event into a resource
 		## by checking on each event if it recognizes this string
 		var event_content: String = line_stripped
-		var event: DialogicEvent = event_from_string(event_content, event_cache)
+		var event: DialogicEvent
+		if reusable != null and event_content.begins_with("\\") and event_cache.back().get_script() == DialogicTextEvent \
+				and _uses_default_resource(event_cache.back()) \
+				and DialogicUtil.get_custom_event_defaults("Text").is_empty():
+			event = reusable
+			reusable = null
+			event.text = ""
+			event._translation_id = ""
+			event.event_node_ready = false
+		else:
+			event = event_from_string(event_content, event_cache)
 
 		event.empty_lines_above = empty_lines
 		# add the following lines until the event says it's full or there is an empty line
@@ -175,7 +191,13 @@ func process(event_lines: Variant = null, retain_source: bool = true) -> void:
 			event.event_node_as_text = event_content
 		event._load_from_string(event_content)
 
-		processed_events.append(event)
+		if collect_caption.is_valid() and event.get_script() == DialogicTextEvent \
+				and collect_caption.call(event, processed_events.size()):
+			processed_events.append(null)
+			if event.portrait.is_empty() and _uses_default_resource(event) and DialogicUtil.get_custom_event_defaults("Text").is_empty():
+				reusable = event
+		else:
+			processed_events.append(event)
 		prev_was_opener = event.can_contain_events
 		empty_lines = 0
 
@@ -183,11 +205,9 @@ func process(event_lines: Variant = null, retain_source: bool = true) -> void:
 		for i in range(prev_indent):
 			processed_events.append(end_event.duplicate())
 
-	events = processed_events
-	events_processed = true
-
 	if indent_format.is_empty():
 		indent_format = "\t"
+	return processed_events
 
 
 
@@ -220,9 +240,13 @@ static func event_from_string(event_content:String, event_cache:Array) -> Dialog
 	return DialogicTextEvent.new()
 
 
+static func _uses_default_resource(prototype: DialogicEvent) -> bool:
+	return not Engine.is_editor_hint() and not prototype.resource_local_to_scene \
+			and prototype.resource_name.is_empty() and prototype.get_meta_list().is_empty()
+
+
 static func _instantiate_event(prototype: DialogicEvent) -> DialogicEvent:
-	if not Engine.is_editor_hint() and not prototype.resource_local_to_scene \
-			and prototype.resource_name.is_empty() and prototype.get_meta_list().is_empty():
+	if _uses_default_resource(prototype):
 		var script: Script = prototype.get_script()
 		if script == DialogicTextEvent or script == DialogicCommentEvent \
 				or script == DialogicLabelEvent or script == DialogicReturnEvent:

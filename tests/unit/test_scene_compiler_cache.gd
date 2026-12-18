@@ -783,6 +783,31 @@ func test_compiler_index_keeps_source_lines_and_releases_redundant_caption_text(
 	assert_eq(indexed.line_ids[1], "line.one")
 	assert_eq(indexed.captions[1], "One\ntwo")
 
+func test_compiler_caption_parser_isolates_ids_speakers_and_multiline_text() -> void:
+	var source := "label first\n\\First #id:line.one\n\n\\Without ID\n\\Two\\\nlines #id:line.two\n\\{speaker}: Hello #id:line.three\n\\Last #id:line.four\nreturn\n"
+	var indexed := ADAPTER._index_scene_programme_source(source)
+	assert_eq(indexed.event_lines, PackedInt32Array([1, 2, 4, 5, 7, 8, 9]))
+	assert_eq(indexed.line_ids, PackedStringArray(["", "line.one", "", "line.two", "", "line.four", ""]))
+	assert_eq(indexed.captions, PackedStringArray(["", "First", "Without ID", "Two\nlines", "", "Last", ""]))
+	var speaker: DialogicTextEvent = indexed.source_events[4]
+	assert_not_null(speaker)
+	if speaker != null:
+		assert_eq(speaker.character_identifier, "{speaker}")
+		assert_eq(speaker.text, "Hello")
+		assert_eq(speaker._translation_id, "line.three")
+	var native := ADAPTER._parse_scene_programme_source(source)
+	assert_false(is_same(native.events[1], native.events[2]))
+	assert_eq(native.events[1].text, "First")
+	assert_eq(native.events[2]._translation_id, "")
+
+func test_compiler_respects_custom_text_defaults_for_missing_ids() -> void:
+	var loop := Engine.get_main_loop()
+	var previous: Variant = loop.get_meta("dialogic_event_defaults", {})
+	loop.set_meta("dialogic_event_defaults", {"Text": {"_translation_id": "default"}})
+	var indexed := ADAPTER._index_scene_programme_source("\\First #id:one\n\\Next\n")
+	loop.set_meta("dialogic_event_defaults", previous)
+	assert_eq(indexed.line_ids, PackedStringArray(["one", "default"]))
+
 func test_shared_compiler_comments_and_returns_keep_distinct_native_positions() -> void:
 	var source := "label first\n# repeated\nreturn\nlabel second\n# repeated\n# different\nreturn\n"
 	var indexed := ADAPTER._index_scene_programme_source(source)

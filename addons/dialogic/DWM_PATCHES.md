@@ -84,8 +84,8 @@ one, before or after the first read. Events start with an immutable empty
 field list. Reading the list for the first time gives each event a private
 writable array. An explicitly assigned array keeps its identity.
 
-Only the private scene compiler index passes `retain_source = false` to
-`DialogicTimeline.process`. It records event-to-line numbers directly and
+The private scene compiler index passes `retain_source = false` to
+`DialogicTimeline._process_lines`. It records event-to-line numbers directly and
 can omit the reverse editor map and the raw source of built-in text events.
 Keep raw input for custom event scripts. Ordinary timelines, authoring tools
 and playback keep the default source data. See the forced text and scene
@@ -98,6 +98,13 @@ positions for playback and diagnostics. The compiler keeps the event itself
 for custom text, speaker validation and translation-enabled reads. If the
 built-in text event gains new behavior, check that the two strings still
 capture everything needed to compile a speakerless untranslated caption.
+
+The compiler callback copies both strings during parsing. It must never
+retain the event. Only an unmodified built-in text resource with no speaker,
+portrait or custom defaults can be reused for the next escaped text line.
+Reset its text, translation ID and ready flag before loading. If Dialogic
+adds mutable fields to the parser, review their lifetime here. Playback
+calls `process` without a callback and always gets independent events.
 
 Within one compiler index, built-in comments with equal text share a single
 object, as do built-in return instructions. The compiler reads only comment

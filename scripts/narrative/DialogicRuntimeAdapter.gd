@@ -553,13 +553,25 @@ static func _parse_scene_programme_source(text: String, event_lines: Variant = n
 
 static func _index_scene_programme_source(text: String) -> Dictionary:
 	var mapped := {}
-	var timeline := _parse_scene_programme_source(text, mapped, false)
-	var source_events := timeline.events
+	var timeline := DialogicTimeline.new()
+	timeline.events = text.split("\n")
 	var line_ids := PackedStringArray()
 	var captions := PackedStringArray()
+	var collect := Callable()
+	if not ProjectSettings.get_setting("dialogic/translation/enabled", false):
+		line_ids.resize(timeline.events.size())
+		captions.resize(timeline.events.size())
+		collect = func(event: DialogicTextEvent, index: int) -> bool:
+			if event.character != null or not event.character_identifier.is_empty(): return false
+			if index >= captions.size():
+				line_ids.resize(index + 1)
+				captions.resize(index + 1)
+			line_ids[index] = _authored_line_id(event)
+			captions[index] = event.text
+			return true
+	var source_events := timeline._process_lines(mapped, false, collect)
 	line_ids.resize(source_events.size())
 	captions.resize(source_events.size())
-	var compact_captions: bool = not ProjectSettings.get_setting("dialogic/translation/enabled", false)
 	var event_lines := PackedInt32Array()
 	event_lines.resize(source_events.size())
 	var unique_label_indices := {}
@@ -570,6 +582,7 @@ static func _index_scene_programme_source(text: String) -> Dictionary:
 		last_line = mapped.get(index, last_line)
 		event_lines[index] = last_line
 		var event: DialogicEvent = source_events[index]
+		if event == null: continue
 		var script: Script = event.get_script()
 		if event is DialogicLabelEvent:
 			unique_label_indices[event.name] = -1 if unique_label_indices.has(event.name) else index
@@ -578,11 +591,6 @@ static func _index_scene_programme_source(text: String) -> Dictionary:
 		elif script == DialogicReturnEvent:
 			if completion == null: completion = event
 			else: source_events[index] = completion
-		elif compact_captions and script == DialogicTextEvent \
-				and event.character == null and event.character_identifier.is_empty():
-			line_ids[index] = _authored_line_id(event)
-			captions[index] = event.text
-			source_events[index] = null
 	return {"source_events": source_events, "line_ids": line_ids, "captions": captions,
 		"event_lines": event_lines, "unique_label_indices": unique_label_indices,
 		"content_sha256": text.sha256_text()}
