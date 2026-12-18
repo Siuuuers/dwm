@@ -22,10 +22,7 @@ static func _matches_operation_projection(reading: Dictionary, expected: Diction
 	return true
 
 static func _hash(value: Variant) -> bool:
-	if not value is String or value.length() != 64: return false
-	for character: String in value:
-		if character not in "0123456789abcdef": return false
-	return true
+	return JSON_WRITER.is_sha256(value)
 
 const SCENE_LEDGER := preload("res://scripts/narrative/NarrativeCaptionLedger.gd")
 const SCENE_READING_KEYS := ["schema_version", "registration_sha256", "entry_id", "occurrence_id",

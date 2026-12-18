@@ -1165,10 +1165,7 @@ static func _positive_int(value: Variant) -> bool:
 	return typeof(value) == TYPE_INT and value > 0
 
 static func _hash(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING or value.length() != 64: return false
-	for index in range(64):
-		if value[index] not in "0123456789abcdef": return false
-	return true
+	return WRITER.is_sha256(value)
 
 static func _sha(value: Variant) -> String:
 	var encoded: Dictionary = WRITER.stringify(value)

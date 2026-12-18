@@ -408,10 +408,7 @@ static func _s_id(value: Variant) -> bool:
 	return typeof(value) == TYPE_STRING and not value.strip_edges().is_empty()
 
 static func _s_digest(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING or value.length() != 64: return false
-	for i in range(64):
-		if value[i] not in "0123456789abcdef": return false
-	return true
+	return _CANONICAL_WRITER.is_sha256(value)
 
 static func _s_json(value: Variant, depth: int = 0) -> bool:
 	if depth > 128: return false

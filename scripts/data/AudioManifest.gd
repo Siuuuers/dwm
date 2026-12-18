@@ -373,12 +373,7 @@ static func _scene_id(value: Variant) -> bool:
 
 
 static func _scene_hash(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING or value.length() != 64:
-		return false
-	for character: String in value:
-		if character not in "0123456789abcdef":
-			return false
-	return true
+	return SCENE_WRITER.is_sha256(value)
 
 
 static func _scene_path(value: Variant, catalogue_version: int = 1) -> bool:

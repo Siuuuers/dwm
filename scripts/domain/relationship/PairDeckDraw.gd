@@ -170,7 +170,4 @@ static func _scene_nonce(value: Variant) -> bool:
 	return typeof(value) == TYPE_INT and value >= 0 and value < NONCE_RANGE
 
 static func _scene_hash(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING or value.length() != 64: return false
-	for character: String in value:
-		if character not in "0123456789abcdef": return false
-	return true
+	return CANON.is_sha256(value)

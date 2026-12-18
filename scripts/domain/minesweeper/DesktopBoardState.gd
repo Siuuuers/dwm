@@ -910,10 +910,7 @@ func _validate_current_scene_board(snapshot: Dictionary) -> Dictionary:
 
 
 static func _sha256(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING or value.length() != 64: return false
-	for character: String in value:
-		if not character in "0123456789abcdef": return false
-	return true
+	return _INSPECTION_JSON.is_sha256(value)
 
 
 static func _same_typed(left: Variant, right: Variant) -> bool:

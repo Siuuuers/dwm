@@ -578,10 +578,7 @@ func _scene_validate(entry: Dictionary, phase: String) -> bool:
 	return result is Dictionary and result.get("ok", false) == true
 
 func _scene_hash(value: Variant) -> bool:
-	if not value is String or value.length() != 64: return false
-	for character: String in value:
-		if character not in "0123456789abcdef": return false
-	return true
+	return CANONICAL_JSON.is_sha256(value)
 
 func _scene_reference_valid(value: Variant) -> bool:
 	return value is Dictionary and _exact_keys(value, ["checkpoint_id", "checkpoint_sequence", "snapshot_sha256"]) \

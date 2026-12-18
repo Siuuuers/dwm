@@ -31,10 +31,13 @@ static func validate(snapshot: Dictionary) -> Dictionary:
 	if snapshot.get("schema_version") != 9 or snapshot.get("route_id") != "scene" \
 			or not snapshot.get("scene") is Dictionary:
 		return _saved_run_failure(snapshot, "scene_envelope")
-	return derive_current_scene_frames(snapshot.scene, checkpoint.reading_session)
+	return _derive_validated_frames(snapshot.scene, checkpoint.reading_session)
 
 static func derive_current_scene_frames(scene: Dictionary, reading: Dictionary) -> Dictionary:
 	if not READING_NEXT.valid_scene_reading_shape(reading): return _fail(&"reading_session_invalid")
+	return _derive_validated_frames(scene, reading)
+
+static func _derive_validated_frames(scene: Dictionary, reading: Dictionary) -> Dictionary:
 	var occurrence: Variant = scene.get("active_occurrence_id")
 	var entry_id: Variant = scene.get("entry_id")
 	if not FROZEN._field(occurrence, "id") or not FROZEN._field(entry_id, "id") \

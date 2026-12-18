@@ -1,5 +1,6 @@
 extends RefCounted
 
+const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const CALENDAR := preload("res://scripts/domain/contact/SevenDayCalendar.gd")
 const CATALOG := preload("res://scripts/domain/minesweeper/MinesweeperBoardCatalog.gd")
 const BOARD := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
@@ -300,10 +301,7 @@ static func _id(value: Variant) -> bool:
 	return value is String and not value.strip_edges().is_empty()
 
 static func _hash(value: Variant) -> bool:
-	if not value is String or value.length() != 64: return false
-	for character: String in value:
-		if character not in "0123456789abcdef": return false
-	return true
+	return WRITER.is_sha256(value)
 
 static func _scene_json(value: Variant) -> bool:
 	if value is Dictionary:

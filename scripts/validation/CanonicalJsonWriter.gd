@@ -5,6 +5,11 @@ const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 static var _outside_plain_ascii := RegEx.create_from_string("[^\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]")
 static var _non_native_character := RegEx.create_from_string("[^\\x08-\\x0A\\x0C-\\x0D\\x20-\\x{D7FF}\\x{E000}-\\x{10FFFF}]")
 
+static var _hash_pattern := RegEx.create_from_string("\\A[0-9a-f]{64}\\z")
+
+static func is_sha256(value: Variant) -> bool:
+	return value is String and value.length() == 64 and _hash_pattern.search(value) != null
+
 static func sha256(value: Variant) -> String:
 	var emitted: Dictionary = stringify(value)
 	if not emitted.get("ok", false):

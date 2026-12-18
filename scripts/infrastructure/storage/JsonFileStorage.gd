@@ -6,8 +6,6 @@ const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const CANONICAL_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const VALIDATED_PATH_LIMIT := 16
 
-static var _hash_pattern := RegEx.create_from_string("\\A[0-9a-f]{64}\\z")
-
 var _root_dir: String
 var _file_ops: RefCounted
 var _validated_paths: Dictionary[String, String] = {}
@@ -750,7 +748,7 @@ func _has_exact_keys(value: Dictionary, expected: Array) -> bool:
 	return value.size() == expected.size() and value.has_all(expected)
 
 func _is_hash(value: Variant) -> bool:
-	return value is String and value.length() == 64 and _hash_pattern.search(value) != null
+	return CANONICAL_WRITER.is_sha256(value)
 
 func _failure(code: StringName, message: String, fatal: bool = false) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "fatal": fatal}
