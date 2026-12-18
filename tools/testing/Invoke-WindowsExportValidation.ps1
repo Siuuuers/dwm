@@ -581,7 +581,7 @@ func _audit() -> void:
         for message: Dictionary in authored_ui.messages:
             texts[message.id] = message.text
         var restored: Dictionary = ui.value.catalogs[record.id]
-        if not catalog.ok or catalog.value.schema_version not in [2, 3] or catalog.value.locale != record.id \
+        if not catalog.ok or catalog.value.schema_version not in [2, 3, 4] or catalog.value.locale != record.id \
                 or restored.schema_version != 2 or texts.is_empty() or var_to_bytes(restored.messages) != var_to_bytes(texts):
             push_error("Packed UI messages differ from source for " + record.id)
             await _fail_audit()

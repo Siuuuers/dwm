@@ -10,20 +10,34 @@ static func load_bundle() -> Dictionary:
 		var catalog_read := _read_object("res://localization/" + String(record["ui_file"]))
 		if not catalog_read.get("ok", false): return catalog_read
 		var catalog: Dictionary = catalog_read.value
-		if catalog.get("schema_version") == 3:
+		var version: Variant = catalog.get("schema_version")
+		if version == 3 or version == 4:
 			var source: Dictionary = catalogs.get(catalog.get("keys_from"), {})
-			var texts: Variant = catalog.get("messages")
-			if catalog.get("locale") != record.id or not source.get("messages") is Dictionary \
-					or not texts is Array or texts.size() != source.messages.size():
+			var messages: Variant = _expand_messages(source, catalog)
+			if catalog.get("locale") != record.id or messages == null:
 				return {"ok": false, "code": &"invalid_locale_file", "message": record.ui_file}
-			var messages := {}
-			var index := 0
-			for key: String in source.messages:
-				messages[key] = texts[index]
-				index += 1
 			catalog = {"locale": catalog.locale, "schema_version": 2.0, "messages": messages}
 		catalogs[record["id"]] = catalog
 	return {"ok": true, "value": {"manifest": manifest, "catalogs": catalogs}}
+
+static func _expand_messages(source: Dictionary, catalog: Dictionary) -> Variant:
+	var texts: Variant = catalog.get("messages")
+	if not source.get("messages") is Dictionary or not texts is Array: return null
+	var keys: Array = source.messages.keys()
+	if texts.size() != keys.size(): return null
+	var messages := {}
+	if catalog.schema_version == 3:
+		for index in keys.size():
+			messages[keys[index]] = texts[index]
+		return messages
+	var indices: Variant = catalog.get("key_indices")
+	if not indices is Array or indices.size() != keys.size(): return null
+	for index in keys.size():
+		var position: Variant = indices[index]
+		if not position is float or position < 0 or position >= keys.size() or position != floorf(position):
+			return null
+		messages[keys[int(position)]] = texts[index]
+	return messages if messages.size() == keys.size() else null
 
 static func _read_object(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path): return {"ok": false, "code": &"localization_file_missing", "message": path}

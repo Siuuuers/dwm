@@ -102,8 +102,19 @@ def stage_ui_catalog(source: bytes, shared_keys: dict) -> bytes:
     if keys in shared_keys:
         return encode_manifest({'locale': catalog['locale'], 'schema_version': 3,
                                 'keys_from': shared_keys[keys], 'messages': list(texts.values())})
+    packed = encode_manifest({'locale': catalog['locale'], 'schema_version': 2, 'messages': texts})
+    for previous, locale in shared_keys.items():
+        if texts.keys() != set(previous):
+            continue
+        positions = {key: index for index, key in enumerate(previous)}
+        indexed = encode_manifest({'locale': catalog['locale'], 'schema_version': 4,
+                                   'keys_from': locale, 'key_indices': [positions[key] for key in keys],
+                                   'messages': list(texts.values())})
+        if len(indexed) < len(packed):
+            packed = indexed
+        break
     shared_keys[keys] = catalog['locale']
-    return encode_manifest({'locale': catalog['locale'], 'schema_version': 2, 'messages': texts})
+    return packed
 
 
 def stage(root: Path, output: Path) -> None:

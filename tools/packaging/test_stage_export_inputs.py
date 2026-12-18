@@ -30,17 +30,20 @@ class ExportInputsTest(unittest.TestCase):
                 self.assertLess(len(packed), len(source))
                 table = json.loads(packed)
                 self.assertEqual(table['locale'], record['id'])
-                if table['schema_version'] == 3:
+                if table['schema_version'] in (3, 4):
                     keys = tables[table['keys_from']]
+                    if table['schema_version'] == 4:
+                        self.assertEqual(sorted(table['key_indices']), list(range(len(keys))))
+                        keys = [keys[i] for i in table['key_indices']]
                     items = list(zip(keys, table['messages'], strict=True))
                 else:
                     self.assertEqual(table['schema_version'], 2)
-                    tables[record['id']] = table['messages']
                     items = list(table['messages'].items())
+                tables[record['id']] = [key for key, _ in items]
                 self.assertEqual(items,
                                  [(row['id'], row['text']) for row in json.loads(source)['messages']])
 
-    def test_only_identical_message_orders_share_keys(self):
+    def test_small_reordered_tables_keep_inline_keys(self):
         shared = {}
 
         def pack(locale, keys):
@@ -53,6 +56,23 @@ class ExportInputsTest(unittest.TestCase):
         self.assertEqual(pack('c', 'xy')['keys_from'], 'a')
         self.assertEqual(pack('d', 'yx')['keys_from'], 'b')
         self.assertEqual(pack('e', 'x')['schema_version'], 2)
+
+    def test_reordered_catalog_can_supply_keys_to_the_next_locale(self):
+        shared = {}
+        keys = ['menu.accessibility.preference.' + str(i) for i in range(10)]
+
+        def pack(locale, order):
+            rows = [{'id': key, 'text': locale + key} for key in order]
+            source = json.dumps({'schema_version': 1, 'locale': locale, 'messages': rows})
+            return json.loads(stage_ui_catalog(source.encode(), shared))
+
+        self.assertEqual(pack('a', keys)['schema_version'], 2)
+        indexed = pack('b', reversed(keys))
+        self.assertEqual(indexed['schema_version'], 4)
+        self.assertEqual(indexed['keys_from'], 'a')
+        self.assertEqual(indexed['key_indices'], list(reversed(range(10))))
+        self.assertEqual(pack('c', reversed(keys))['keys_from'], 'b')
+        self.assertEqual(pack('d', keys[:-1] + ['different'])['schema_version'], 2)
 
     def test_ui_tables_reject_ambiguous_or_invalid_messages(self):
         row = b'{"id":"key","text":"hello"}'

@@ -20,6 +20,7 @@ var _locale_id := ""
 const EMPTY_PRESENTATION := {}
 var _presentation_profile: Dictionary = EMPTY_PRESENTATION
 var _warned_missing: Dictionary = {}
+var _placeholders: Dictionary[String, PackedStringArray] = {}
 var _roots: Dictionary = {}
 var _restore_applied: Array = []
 var _publishing_own_presentation := false
@@ -229,7 +230,9 @@ func t(key: String, params: Dictionary = {}) -> String:
 		return "[missing:%s]" % key
 	if params.is_empty() and not text.contains("{"):
 		return text
-	var expected := SCHEMA.extract_named_placeholders(text)
+	if not _placeholders.has(text):
+		_placeholders[text] = SCHEMA.extract_named_placeholders(text)
+	var expected: PackedStringArray = _placeholders[text]
 	var actual := PackedStringArray(params.keys())
 	actual.sort()
 	if expected != actual:
