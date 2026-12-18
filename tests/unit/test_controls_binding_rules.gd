@@ -169,3 +169,32 @@ func test_repeated_key_lookup_keeps_modifiers_and_context_checks_independent() -
 		assert_eq(var_to_bytes(RULES.validate(bindings)), var_to_bytes(expected))
 		bindings.game_quick_save.keyboard.shift = true
 		assert_eq(RULES.validate(bindings).code, &"modifier_arbitration_unavailable")
+
+
+func test_non_string_kinds_cannot_bypass_map_or_proposal_validation() -> void:
+	for slot: String in RULES.SLOTS:
+		var expected := &"invalid_keyboard_binding" if slot == "keyboard" else &"invalid_controller_binding"
+		for kind: Variant in [false, 42, [], {}, null]:
+			var map := RULES.defaults()
+			var binding: Dictionary = map.game_quick_save[slot]
+			binding.kind = kind
+			assert_eq(RULES.validate(map).code, expected)
+			assert_eq(RULES.propose(RULES.defaults(), "game_quick_save", slot, binding, 1).code, expected)
+
+
+func test_string_name_kinds_use_the_same_physical_control_for_conflicts_and_swaps() -> void:
+	for slot: String in RULES.SLOTS:
+		var map := RULES.defaults()
+		var binding: Dictionary = map.game_quick_load[slot].duplicate()
+		binding.kind = StringName(binding.kind)
+		var duplicate := map.duplicate(true)
+		duplicate.game_quick_save[slot] = binding
+		assert_eq(RULES.validate(duplicate), {"ok": false, "code": &"binding_conflict",
+			"action": "game_quick_save", "other_action": "game_quick_load", "slot": slot})
+		var proposal := RULES.propose(map, "game_quick_save", slot, binding, 1)
+		assert_true(proposal.ok)
+		assert_true(proposal.value.can_commit)
+		assert_eq(proposal.value.operation, &"swap")
+		assert_eq(proposal.value.conflicts, ["game_quick_load"])
+		assert_eq(proposal.value.after.game_quick_load[slot], map.game_quick_save[slot])
+		assert_true(RULES.validate(proposal.value.after).ok)

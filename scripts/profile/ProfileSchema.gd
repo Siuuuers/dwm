@@ -337,11 +337,6 @@ static func _validate_gallery_receipts(value: Variant) -> Dictionary:
 	return {"ok": true}
 
 
-const KEY_FIELDS := ["kind", "physical_keycode", "keycode", "shift", "alt", "ctrl", "meta"]
-const KEY_MODIFIERS := ["shift", "alt", "ctrl", "meta"]
-const JOYPAD_FIELDS := ["kind", "button_index", "device"]
-
-
 static func validate_input_mappings(value: Variant) -> Dictionary:
 	if not value is Dictionary:
 		return _invalid("input_mappings", "input_mappings must be an object")
@@ -356,15 +351,15 @@ static func validate_input_mappings(value: Variant) -> Dictionary:
 				return _invalid("input_mappings", "event must be an object")
 			match event.get("kind"):
 				"key":
-					var exact := _require_keys(event, KEY_FIELDS, "key event")
+					var exact := _require_keys(event, CONTROLS_RULES.KEY_FIELDS, "key event")
 					if not exact.ok: return exact
 					if not event.physical_keycode is int or not event.keycode is int:
 						return _invalid("input_mappings", "key codes must be integers")
-					for modifier: String in KEY_MODIFIERS:
+					for modifier: String in CONTROLS_RULES.KEY_MODIFIERS:
 						if not event[modifier] is bool:
 							return _invalid("input_mappings", "key modifiers must be booleans")
 				"joypad_button":
-					var exact := _require_keys(event, JOYPAD_FIELDS, "joypad event")
+					var exact := _require_keys(event, CONTROLS_RULES.BUTTON_FIELDS, "joypad event")
 					if not exact.ok: return exact
 					if not event.button_index is int or not event.device is int:
 						return _invalid("input_mappings", "joypad fields must be integers")
