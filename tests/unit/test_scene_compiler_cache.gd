@@ -730,3 +730,27 @@ func test_parser_maps_nonblank_source_lines_before_branch_and_continuation_expan
 			last = expected.get(index, last)
 			projected.append(last)
 		assert_eq(indexed.event_lines, projected)
+
+class CustomKey extends DialogicTextEvent:
+	func get_property_translation_key(property_name: String) -> String:
+		return "Text/custom/" + property_name
+
+func test_compiled_line_ids_match_the_dialogic_translation_key() -> void:
+	for event: DialogicTextEvent in [DialogicTextEvent.new(), CustomKey.new()]:
+		for id: String in ["", "line.猫", "part/id", "/id", "id/", "a\\b", "id\\", "a: b", ".", ".."]:
+			event._translation_id = id
+			var parts := event.get_property_translation_key("text").split("/")
+			var expected := parts[1] if parts.size() == 3 and parts[0] == "Text" and parts[2] == "text" else ""
+			assert_eq(ADAPTER._authored_line_id(event), expected, id)
+
+func test_event_encoding_matches_canonical_bytes_for_text_controls_and_cues() -> void:
+	var writer := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+	for text: String in ["plain", "“Title” 🌹", "line\nnext", "\t\\\"", "a\u0001b", "\u000b"]:
+		var events := [{"kind": "label", "label": "chapter"},
+			{"kind": "text", "line_id": "line.1", "text": text},
+			{"kind": "return"}]
+		assert_eq(ADAPTER._encode_scene_events(events), writer.stringify(events))
+		events.append({"kind": "audio", "cue": {"kind": "music", "id": "track", "fade_seconds": 0.25}})
+		assert_eq(ADAPTER._encode_scene_events(events), writer.stringify(events))
+		events[1].line_id = "id\u0002"
+		assert_eq(ADAPTER._encode_scene_events(events), writer.stringify(events))

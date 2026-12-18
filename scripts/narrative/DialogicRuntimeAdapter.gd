@@ -653,8 +653,7 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 		if thought_pending and not event is DialogicTextEvent:
 			return {"ok": false, "code": &"scene_self_talk_without_text", "line": source_line}
 		if event is DialogicTextEvent:
-			var parts := event.get_property_translation_key("text").split("/")
-			var line_id: String = parts[1] if parts.size() == 3 and parts[0] == "Text" and parts[2] == "text" else ""
+			var line_id := _authored_line_id(event)
 			var prose: String = event.get_property_translated("text")
 			if line_id.is_empty() or text_by_line.has(line_id) or prose.is_empty() or event.character != null \
 					or not event.character_identifier.is_empty() or "[" in prose or "{" in prose or "<" in prose:
@@ -738,12 +737,21 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 				if visited.has(cursor): return {"ok": false, "code": &"scene_control_cycle", "line": source_line}
 				visited[cursor] = true
 				cursor = int(nodes[cursor].next)
-	var encoded := SCENE_JSON.stringify(events)
+	var encoded := _encode_scene_events(events)
 	if not encoded.ok: return encoded
 	return {"ok": true, "value": {"events": events, "nodes": nodes, "label_nodes": label_nodes, "text_by_line": text_by_line,
 		"caption_nodes": caption_nodes, "control_nodes": control_nodes,
 		"native_indices": native_indices, "thoughts": thoughts, "content_sha256": parsed.content_sha256,
 		"program_sha256": str(encoded.value).sha256_text()}}
+
+static func _encode_scene_events(events: Array) -> Dictionary:
+	for row: Dictionary in events:
+		if row.kind == "text" and row.size() == 3 and SCENE_JSON._can_use_native_encoder(row.line_id, 2) \
+				and SCENE_JSON._can_use_native_encoder(row.text, 2):
+			continue
+		if not SCENE_JSON._can_use_native_encoder(row, 1):
+			return SCENE_JSON.stringify(events)
+	return {"ok": true, "value": JSON.stringify(events, "", true)}
 
 static func _parse_scene_presentation_command(comment: String) -> Dictionary:
 	var words := comment.replace("\t", " ").split(" ", false)
@@ -1554,9 +1562,12 @@ func current_line_id() -> String:
 	return _authored_line_id(_current_skip_text())
 
 
-func _authored_line_id(event: DialogicTextEvent) -> String:
+static func _authored_line_id(event: DialogicTextEvent) -> String:
 	if event == null:
 		return ""
+	if event.get_script() == DialogicTextEvent and event.event_name == "Text" \
+			and not event._translation_id.contains("/") and not event._translation_id.contains("\\"):
+		return event._translation_id
 	var key := event.get_property_translation_key("text")
 	if not key.begins_with("Text/") or not key.ends_with("/text") or key.get_slice_count("/") != 3:
 		return ""
