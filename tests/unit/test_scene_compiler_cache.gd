@@ -702,3 +702,31 @@ func test_callable_boundaries_follow_in_place_edits_and_return_to_cached_program
 	assert_same(ADAPTER.compile_scene_programme(PATH, "first", labels), first)
 	labels[1] = &"second"
 	assert_same(ADAPTER.compile_scene_programme(PATH, "first", labels), first)
+
+func test_parser_maps_nonblank_source_lines_before_branch_and_continuation_expansion() -> void:
+	for source: String in [
+		"", "\n \t\r\n", SHARED_SOURCE, "\n  \nlabel first\r\n\t# note\r\nreturn\r\n",
+		"if true:\n\tif true:\n\t\t\\Nested\n\n\\After\\\ncontinued\nreturn",
+		"if true:\n\\Next\\\ncontinued\\\nlast\n", "\\End\\", "\\End\\\n\nreturn",
+	]:
+		var lines := source.split("\n")
+		var native := DialogicTimeline.new()
+		native.from_text(source)
+		native.process()
+		var expected := {}
+		for line: int in native.text_lines_indexed:
+			var index: int = native.text_lines_indexed[line]
+			if line < lines.size() and not lines[line].strip_edges().is_empty() and not expected.has(index):
+				expected[index] = line + 1
+		var mapped := {}
+		var parsed := ADAPTER._parse_scene_programme_source(source, mapped)
+		assert_eq(parsed.text_lines_indexed, native.text_lines_indexed)
+		assert_eq(parsed.indent_format, native.indent_format)
+		assert_eq(mapped, expected)
+		var indexed := ADAPTER._index_scene_programme_source(source)
+		var projected := PackedInt32Array()
+		var last := 1
+		for index in native.events.size():
+			last = expected.get(index, last)
+			projected.append(last)
+		assert_eq(indexed.event_lines, projected)

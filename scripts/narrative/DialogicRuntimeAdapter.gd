@@ -545,27 +545,22 @@ static func _compile_scene_programme_source(text: String, entry_label: String,
 		callable_labels: Array, markers: Array) -> Dictionary:
 	return _compile_scene_programme_timeline(_index_scene_programme_source(text), entry_label, callable_labels, markers)
 
-static func _parse_scene_programme_source(text: String) -> DialogicTimeline:
+static func _parse_scene_programme_source(text: String, event_lines: Variant = null) -> DialogicTimeline:
 	var timeline := DialogicTimeline.new()
-	timeline.from_text(text)
-	timeline.process()
+	timeline.events = text.split("\n")
+	timeline.process(event_lines)
 	return timeline
 
 static func _index_scene_programme_source(text: String) -> Dictionary:
-	var timeline := _parse_scene_programme_source(text)
+	var mapped := {}
+	var timeline := _parse_scene_programme_source(text, mapped)
 	var event_lines := PackedInt32Array()
 	event_lines.resize(timeline.events.size())
-	var source_lines := text.split("\n")
-	for line: int in timeline.text_lines_indexed:
-		var index: int = timeline.text_lines_indexed[line]
-		if index < event_lines.size() and event_lines[index] == 0 and line < source_lines.size() \
-				and not source_lines[line].strip_edges().is_empty():
-			event_lines[index] = line + 1
 	var unique_label_indices := {}
 	var last_line := 1
 	for index in timeline.events.size():
-		if event_lines[index] != 0: last_line = event_lines[index]
-		else: event_lines[index] = last_line
+		last_line = mapped.get(index, last_line)
+		event_lines[index] = last_line
 		var event: DialogicEvent = timeline.events[index]
 		if event is DialogicLabelEvent:
 			unique_label_indices[event.name] = -1 if unique_label_indices.has(event.name) else index

@@ -82,7 +82,7 @@ func get_index_from_text_line(text:String, line) -> int:
 
 
 ## Method that loads all the event resources from the strings, if it wasn't done before
-func process() -> void:
+func process(event_lines: Variant = null) -> void:
 	if len(events) == 0:
 		return
 
@@ -98,7 +98,7 @@ func process() -> void:
 	var event_cache := DialogicResourceUtil.get_event_cache()
 	var end_event := DialogicEndBranchEvent.new()
 
-	var prev_indent := ""
+	var prev_indent := 0
 	indent_format = ""
 	var processed_events := []
 	text_lines_indexed = {}
@@ -109,9 +109,9 @@ func process() -> void:
 	var lines := events
 	var idx := -1
 	var empty_lines := 0
-	while idx < len(lines)-1:
+	while idx < lines.size()-1:
 		idx += 1
-		text_lines_indexed[idx] = len(processed_events)
+		text_lines_indexed[idx] = processed_events.size()
 
 		# make sure we are using the string version, in case this was already converted
 		var line := ""
@@ -126,20 +126,24 @@ func process() -> void:
 			empty_lines += 1
 			continue
 
+		if event_lines != null:
+			event_lines[processed_events.size()] = idx + 1
+
 		## Add an end event if the indent is smaller then previously
-		var indent: String = line.substr(0,len(line)-len(line_stripped))
-		if indent and ((not indent_format) or not (indent_format in indent)):
-			if not indent_format.is_empty():
-				printerr("Timeline contains varying indentation. Found {0} instead of expected {1}.".format([indent, indent_format]))
-			else:
-				indent_format = indent
-		if len(indent) < len(prev_indent):
+		var indent := line.length() - line_stripped.length()
+		if indent > 0:
+			var prefix := line.left(indent)
+			if indent_format.is_empty():
+				indent_format = prefix
+			elif indent_format not in prefix:
+				printerr("Timeline contains varying indentation. Found {0} instead of expected {1}.".format([prefix, indent_format]))
+		if indent < prev_indent:
 			@warning_ignore("integer_division")
-			for i in range(len(prev_indent)/len(indent_format)-len(indent)/len(indent_format)):
+			for i in range(prev_indent / indent_format.length() - indent / indent_format.length()):
 				processed_events.append(end_event.duplicate())
 		## Add an end event if the indent is the same but the previous was an opener
 		## (so for example choice that is empty)
-		if prev_was_opener and len(indent) <= len(prev_indent):
+		if prev_was_opener and indent <= prev_indent:
 			processed_events.append(end_event.duplicate())
 
 		prev_indent = indent
@@ -153,14 +157,17 @@ func process() -> void:
 		# add the following lines until the event says it's full or there is an empty line
 		while not event.is_string_full_event(event_content):
 			idx += 1
-			text_lines_indexed[idx] = len(processed_events)
-			if idx == len(lines):
+			text_lines_indexed[idx] = processed_events.size()
+			if idx == lines.size():
 				break
 
 			var following_line_stripped: String = lines[idx].strip_edges(true, false)
 
 			if following_line_stripped.is_empty():
 				break
+
+			if event_lines != null and not event_lines.has(processed_events.size()):
+				event_lines[processed_events.size()] = idx + 1
 
 			event_content += "\n"+following_line_stripped
 
@@ -171,8 +178,8 @@ func process() -> void:
 		prev_was_opener = event.can_contain_events
 		empty_lines = 0
 
-	if not prev_indent.is_empty():
-		for i in range(len(prev_indent)):
+	if prev_indent > 0:
+		for i in range(prev_indent):
 			processed_events.append(end_event.duplicate())
 
 	events = processed_events

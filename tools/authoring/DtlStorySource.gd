@@ -40,13 +40,8 @@ static func prepare_texts(source: Dictionary, texts: Dictionary) -> Dictionary:
 	paths.sort()
 	for path: String in paths:
 		var text: String = texts[path]
-		var timeline: DialogicTimeline = ADAPTER._parse_scene_programme_source(text)
-		var source_lines := text.split("\n")
 		var event_lines := {}
-		for source_index: int in timeline.text_lines_indexed:
-			if not source_lines[source_index].strip_edges().is_empty():
-				var event_index: int = timeline.text_lines_indexed[source_index]
-				if not event_lines.has(event_index): event_lines[event_index] = source_index + 1
+		var timeline: DialogicTimeline = ADAPTER._parse_scene_programme_source(text, event_lines)
 		var label := ""
 		var at_label := false
 		var entry: Dictionary = {}
