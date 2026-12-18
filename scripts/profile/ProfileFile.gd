@@ -48,8 +48,9 @@ static func _pack_witnesses(ledger: Dictionary, visits: Array, previous: Diction
 			extra.append([beat.line_id, beat.owning_entry_id, beat.beat_id, beat.presentation_signature])
 	var list_standard: bool = standard.size() * 2 < visits.size()
 	var listed := []
-	for line: String in visits:
-		if standard.has(line) == list_standard: listed.append(line)
+	if standard.size() != visits.size():
+		for line: String in visits:
+			if standard.has(line) == list_standard: listed.append(line)
 	var packed := {"extra": extra, "sha256": "".join(ids).sha256_text()}
 	packed["standard" if list_standard else "without_standard"] = listed
 	return packed
@@ -132,7 +133,7 @@ static func _decode_with_history(raw: Dictionary, previous: Dictionary) -> Dicti
 		var beat_id: String = "beat." + line
 		var beat := {"owning_entry_id": owner, "line_id": line, "beat_id": beat_id,
 			"presentation_signature": {"content_revision": "1", "variant_id": beat_id}}
-		var witness_id := LEDGER._revision_one_id(beat)
+		var witness_id := LEDGER._revision_one_id(beat, true)
 		if witness_id.is_empty(): return _invalid()
 		ledger[witness_id] = beat
 	if next_listed != listed.size(): return _invalid()

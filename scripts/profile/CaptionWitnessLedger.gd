@@ -27,11 +27,11 @@ static func witness_id(beat: Dictionary, lookup: CaptionWitnessLedger = null) ->
 	return id
 
 
-static func _revision_one_id(beat: Dictionary) -> String:
+static func _revision_one_id(beat: Dictionary, derived_from_line := false) -> String:
 	var id: String = beat.beat_id
 	var line: String = beat.line_id
 	var entry: String = beat.owning_entry_id
-	if WRITER._outside_plain_ascii.search(id + line + entry) != null: return WRITER.sha256(beat)
+	if WRITER._outside_plain_ascii.search(line if derived_from_line else id + line + entry) != null: return WRITER.sha256(beat)
 	return "".join(['{"beat_id":"', id, '","line_id":"', line, '","owning_entry_id":"', entry,
 		'","presentation_signature":{"content_revision":"1","variant_id":"', id, '"}}']).sha256_text()
 

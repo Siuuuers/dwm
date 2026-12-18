@@ -63,7 +63,7 @@ func test_complete_visits_preserve_sorted_checksum_and_extra_variants() -> void:
 
 func test_standard_witness_reload_matches_canonical_ids_for_ascii_and_unusual_lines() -> void:
 	var logical := SCHEMA.make_defaults()
-	for line: String in ["line.Day-1.A_03", "line.retired.句", "line.old.a\"b", "line.old.a\\b"]:
+	for line: String in ["line.Day-1.A_03", "line.古い.one", "line.a\"b.one", "line.old.\n", "line.retired.句", "line.old.a\"b", "line.old.a\\b"]:
 		var beat_id := "beat." + line
 		var beat := {"line_id": line, "beat_id": beat_id, "owning_entry_id": FILE._line_owner(line),
 			"presentation_signature": {"variant_id": beat_id, "content_revision": "1"}}
@@ -273,3 +273,20 @@ func test_packed_witnesses_require_the_same_frozen_visits_and_ledger() -> void:
 	var extended := FILE._encode_validated(profile, {}, cache)
 	assert_eq(extended.value.witnessed_caption_variants.extra.size(), 1)
 	assert_eq(FILE.decode(extended.value).value, profile)
+
+
+func test_historical_owner_requires_explicit_storage_only_after_v11() -> void:
+	var retired := STANDARD.merged({"owning_entry_id": "retired"}, true)
+	var profile := _profile([retired])
+	profile.visited_line_ids = [retired.line_id]
+	var encoded := FILE.encode(profile)
+	assert_true(encoded.ok)
+	var packed: Dictionary = encoded.value.witnessed_caption_variants
+	assert_eq(packed.standard, [])
+	assert_eq(packed.extra, [[retired.line_id, "retired", retired.beat_id, retired.presentation_signature]])
+	assert_eq(FILE.decode(encoded.value).value, profile)
+	var old := profile.merged({"schema_version": 11, "witnessed_caption_variants": {
+		"rows": [["retired", retired.line_id]], "sha256": packed.sha256}}, true)
+	assert_eq(FILE.decode(old).value, profile)
+	old.witnessed_caption_variants.rows[0].append_array([retired.beat_id, retired.presentation_signature])
+	assert_false(FILE.decode(old).ok)

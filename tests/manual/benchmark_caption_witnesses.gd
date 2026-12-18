@@ -41,6 +41,14 @@ func _measure() -> bool:
 			ledger[key] = beat
 			visits.append(line.line_id)
 	if ledger.is_empty(): return false
+	if OS.get_cmdline_user_args().has("--historical-tail"):
+		var last: String = ledger.keys().back()
+		var archived: Dictionary = ledger[last].duplicate(true)
+		ledger.erase(last)
+		archived.presentation_signature.content_revision = "archived"
+		var archived_id := WRITER.sha256(archived)
+		if archived_id.is_empty() or archived_id != LEDGER.witness_id(archived) or ledger.has(archived_id): return false
+		ledger[archived_id] = archived
 	print("captions=", ledger.size(), " digest=", "".join(ledger.keys()).sha256_text())
 	if OS.get_cmdline_user_args().has("--query"):
 		var reader := preload("res://autoload/ProfileManager.gd").new()
