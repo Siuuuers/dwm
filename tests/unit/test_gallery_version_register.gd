@@ -80,7 +80,9 @@ func test_plural_geometry_and_single_version_absence() -> void:
 	var added: Array[StringName] = []
 	_register.child_entered_tree.connect(func(child: Node): added.append(child.name))
 	var no_versions: Array[Dictionary] = []
+	watch_signals(_register)
 	_register.set_versions(no_versions, "", "en", "")
+	assert_signal_not_emitted(_register, "layout_changed")
 	_register.refresh_layout()
 	assert_eq(added.size(), 0, "An empty version list lays out without creating heading nodes")
 	assert_eq(_register.size, Vector2.ZERO)
@@ -152,7 +154,11 @@ func test_unchanged_selection_leaves_caption_theme_alone() -> void:
 	row.theme = _register.theme
 	_surface.add_child(row)
 	await _settle()
+	row.text = "Record"
+	row.refresh_caption()
 	watch_signals(row.caption)
+	row.refresh_caption()
+	assert_signal_not_emitted(row.caption, "resized")
 	row.selected = false
 	assert_signal_not_emitted(row.caption, "theme_changed")
 	row.selected = true

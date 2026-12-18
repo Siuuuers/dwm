@@ -19,7 +19,8 @@ func observe() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	var artwork := OS.get_cmdline_user_args().has("--artwork")
 	var scroll := OS.get_cmdline_user_args().has("--scroll")
-	var refresh := OS.get_cmdline_user_args().has("--refresh")
+	var records := OS.get_cmdline_user_args().has("--records")
+	var refresh := records or OS.get_cmdline_user_args().has("--refresh")
 	var title := 0
 	var gallery_press := 0
 	var gallery_visible := 0
@@ -51,12 +52,18 @@ func observe() -> void:
 			gallery_visible = Time.get_ticks_usec()
 		if refresh:
 			var panel: Control = current_scene._gallery_instance
+			if records: panel._focus_entry()
 			var samples: Array[int] = []
 			for trial in 13:
 				var start := Time.get_ticks_usec()
 				for index in 200: panel._refresh_tiles()
 				if trial > 0: samples.append(Time.get_ticks_usec() - start)
-				if panel._status_key != "gallery.empty" or not panel._return_button.has_focus():
+				if records:
+					if not _records_in_order(panel):
+						push_error("Expected all archived endings in focus order with the first focused")
+						quit(1)
+						return
+				elif panel._status_key != "gallery.empty" or not panel._return_button.has_focus():
 					push_error("Gallery refresh requires an empty profile and focused Return")
 					quit(1)
 					return
@@ -128,4 +135,17 @@ func _benchmark_scroll(panel: Control) -> bool:
 	if paper.has_overflow() or panel._return_button.get_node(panel._return_button.focus_previous) == paper:
 		return false
 	print("SCROLL ", JSON.stringify(samples))
+	return true
+
+func _records_in_order(panel: Control) -> bool:
+	var endings := preload("res://scripts/profile/ProfileSchema.gd").ENDING_IDS
+	var rows: Array = panel._ending_tile_grid.get_children()
+	if rows.size() != endings.size() or not rows[0].has_focus(): return false
+	for index in rows.size():
+		var row: Button = rows[index]
+		if row.get_meta(&"gallery_record_id") != endings[index]: return false
+		if index == 0: continue
+		var previous: Button = rows[index - 1]
+		if row.get_node(row.focus_previous) != previous or previous.get_node(previous.focus_next) != row:
+			return false
 	return true

@@ -17,6 +17,7 @@ func _ready() -> void:
 	refresh_layout()
 
 func set_versions(entries: Array[Dictionary], selected_id: String, locale: String, heading_copy: String) -> void:
+	if entries.size() < 2 and _rows.is_empty() and not visible: return
 	var retained: Dictionary = {}
 	for row: Control in _rows: retained[row.get_meta("gallery_signature_id")] = row
 	var next: Array[Control] = []

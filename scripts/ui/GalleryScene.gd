@@ -298,8 +298,6 @@ func _refresh_tiles() -> void:
 	_replay_button.hide()
 	_index_offset = 0
 	_selected_id = ""
-	_index_extent = 0
-	_update_scroll()
 	var snapshot: Variant
 	if is_instance_valid(_profile) and _profile.has_method("get_gallery_discovery_snapshot"):
 		snapshot = _profile.get_gallery_discovery_snapshot()
@@ -343,7 +341,6 @@ func _refresh_tiles() -> void:
 			else: _focus_return()
 	else:
 		_clear_replay_versions("gallery.empty")
-		_update_scroll()
 		_focus_return()
 	if retained_row == null and (not previous_version_focus.is_empty() or previous_focus in [_record_paper, _version_selector, _replay_button]):
 		_on_paper_focus_removed(hide_focus)
@@ -685,7 +682,6 @@ func _refresh_presentation() -> void:
 	_ensure_record_paper()
 	_record_paper.set_actions(_version_selector, _version_register)
 	_record_paper.set_interactive((_replay_owner == null or not _replay_owner.is_playing()) and _status_key != "gallery.record.unavailable")
-	refresh_return_navigation()
 	_canvas.queue_redraw()
 	queue_redraw()
 
@@ -709,12 +705,9 @@ func _relayout_rows() -> void:
 		extent += row.custom_minimum_size.y + (8 if i > 0 else 0)
 		row.focus_neighbor_top = rows[maxi(0, i - 1)].get_path()
 		row.focus_neighbor_bottom = rows[mini(rows.size() - 1, i + 1)].get_path()
-		row.focus_previous = rows[i - 1].get_path() if i > 0 else _return_button.get_path()
-		row.focus_next = rows[i + 1].get_path() if i + 1 < rows.size() else _return_button.get_path()
 	_index_extent = extent if not rows.is_empty() else 0.0
-	refresh_return_navigation()
 	_update_scroll()
-	_reveal_focused_row.call_deferred()
+	if not rows.is_empty(): _reveal_focused_row.call_deferred()
 
 func refresh_return_navigation() -> void:
 	if not is_node_ready() or not is_visible_in_tree() or not is_instance_valid(_return_button): return
