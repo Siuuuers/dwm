@@ -135,8 +135,8 @@ static func validate_scene_new_run_material(material: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 func prepare_profile_document(raw: Dictionary) -> Dictionary:
-	var prepared := SCHEMA.validate(raw)
-	if prepared.ok: _read_only(raw)
+	var prepared := _check_candidate(raw)
+	if prepared.ok: prepared.value = _read_only(raw)
 	return prepared
 
 
@@ -422,7 +422,8 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 		if _profile.witnessed_caption_variants.is_read_only():
 			_loaded_caption_witnesses = null
 			_profile.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
-		_profile.witnessed_caption_variants[witness_id] = _read_only(beat)
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(beat, true)
+		_profile.witnessed_caption_variants[witness_id] = beat
 		changes.append({"kind": &"caption_witness", "id": witness_id, "value": true})
 		var position := _visit_position(beat.line_id)
 		if position == _visited_lines.size() or _visited_lines[position] != beat.line_id:
@@ -815,22 +816,22 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 	var candidate: Variant = plan.get("profile", plan.get("candidate"))
 	if typeof(candidate) != TYPE_DICTIONARY:
 		return _failure(&"invalid_restore_plan", "Restore plan requires a profile")
-	var validation := SCHEMA.validate(candidate)
-	if not validation.get("ok", false):
+	var validation := _check_candidate(candidate)
+	if not validation.ok:
 		return validation
-	if not _preserves_dialogue_library(_profile.dialogue_library, validation.value.dialogue_library):
+	if not _preserves_dialogue_library(_profile.dialogue_library, candidate.dialogue_library):
 		return _failure(&"dialogue_library_rewind", "Run restoration cannot rewind library discoveries")
-	if not _preserves_receipts(_profile.witnessed_caption_variants, validation.value.witnessed_caption_variants):
+	if not _preserves_receipts(_profile.witnessed_caption_variants, candidate.witnessed_caption_variants):
 		return _failure(&"caption_witness_rewind", "Run restoration cannot rewind exact caption witnesses")
-	if not DATING_ATTEMPTS.preserves(_profile.dating_attempts, validation.value.dating_attempts):
+	if not DATING_ATTEMPTS.preserves(_profile.dating_attempts, candidate.dating_attempts):
 		return _failure(&"dating_history_rewind", "Run restoration cannot rewind Profile Dating commitments")
 	for key: String in ["observer_evidence", "pair_deck_draws", "reached_presentations"]:
-		if not _preserves_receipts(_profile[key], validation.value[key]):
+		if not _preserves_receipts(_profile[key], candidate[key]):
 			return _failure(&"profile_evidence_rewind", "Run restoration cannot rewind durable Profile evidence")
-	if not _preserves_presentation_chronology(_profile, validation.value):
+	if not _preserves_presentation_chronology(_profile, candidate):
 		return _failure(&"presentation_chronology_rewrite", "Run restoration cannot rewrite reached-presentation chronology")
 	_restore_backup = _profile
-	_profile = _read_only(validation["value"])
+	_profile = _read_only(candidate)
 	_profile_revision += 1
 	return {"ok": true, "code": &"ok"}
 
@@ -839,17 +840,17 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	var source: Variant = backup.get("profile", _restore_backup)
 	if typeof(source) != TYPE_DICTIONARY:
 		return _failure(&"invalid_restore_backup", "Restore backup requires a profile")
-	var validation := SCHEMA.validate(source)
-	if not validation.get("ok", false):
+	var validation := _check_candidate(source)
+	if not validation.ok:
 		return validation
-	_profile = _read_only(validation["value"])
+	_profile = _read_only(source)
 	_profile_revision += 1
 	_restore_backup = {}
 	return {"ok": true, "code": &"ok"}
 
 
 func validate_restore_ready() -> Dictionary:
-	return SCHEMA.check(_profile)
+	return _check_candidate(_profile)
 
 func publish_restore() -> void:
 	_restore_backup = {}

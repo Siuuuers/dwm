@@ -6,6 +6,15 @@ const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const MANIFEST := preload("res://scripts/narrative/DialogicEntryManifest.gd")
 
 
+class SavedProfile extends RefCounted:
+	var text: String
+
+	func reconcile(_path: String, validator: Callable) -> Dictionary:
+		var result: Dictionary = validator.call(text)
+		result.exists = true
+		return result
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -39,6 +48,11 @@ func _measure() -> bool:
 	var encoded := PROFILE.encode(profile)
 	if not encoded.ok: return false
 	print("packed=", WRITER.sha256(encoded.value))
+	if OS.get_cmdline_user_args().has("--restore"):
+		var manager := preload("res://autoload/ProfileManager.gd").new()
+		var passed := _restore(manager, encoded.value, profile)
+		manager.free()
+		return passed
 	for sample in 19:
 		var start := Time.get_ticks_usec()
 		var packed := PROFILE._encode_validated(profile)
@@ -47,4 +61,24 @@ func _measure() -> bool:
 		var end := Time.get_ticks_usec()
 		if packed != encoded or not restored.ok or restored.value != profile: return false
 		print("sample=", sample, " pack_us=", middle - start, " unpack_us=", end - middle)
+	return true
+
+
+func _restore(manager: Node, disk: Dictionary, expected: Dictionary) -> bool:
+	var storage := SavedProfile.new()
+	storage.text = WRITER.stringify(disk).value
+	if not manager.initialize(storage).ok or manager.get_profile_snapshot() != expected: return false
+	var participant := preload("res://scripts/application/restore/ProfileRestoreParticipant.gd").new(manager)
+	for sample in 19:
+		var start := Time.get_ticks_usec()
+		var ready := participant.prepare_current()
+		if not ready.ok: return false
+		var captured := participant.capture()
+		if not captured.ok: return false
+		var middle := Time.get_ticks_usec()
+		if not participant.apply_silent(ready.value.profile_plan).ok: return false
+		if not participant.rollback_silent(captured.value).ok: return false
+		var end := Time.get_ticks_usec()
+		if manager.get_profile_snapshot() != expected: return false
+		print("sample=", sample, " prepare_capture_us=", middle - start, " apply_rollback_us=", end - middle)
 	return true
