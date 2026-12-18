@@ -158,10 +158,11 @@ func prepare_preferences(changes: Dictionary) -> Dictionary:
 			return _failure(&"managed_preference", "Language and font style are managed by presentation preparation")
 		if not PREFERENCE_REGISTRY.is_player_writable(path):
 			return _failure(&"managed_preference", "Preference is capability-owned")
-		var parts := String(path).split(".")
-		if _profile.preferences[parts[1]][parts[2]] == validated.value: continue
-		if not groups.has(parts[1]): groups[parts[1]] = _profile.preferences[parts[1]].duplicate()
-		groups[parts[1]][parts[2]] = validated.value
+		var field: Dictionary = SCHEMA._preference_fields[path]
+		var group: Dictionary = _profile.preferences[field.group]
+		if group[field.leaf] == validated.value: continue
+		if not groups.has(field.group): groups[field.group] = group.duplicate()
+		groups[field.group][field.leaf] = validated.value
 		changed_paths.append(path)
 	var prepared := _validate_preference_groups(groups)
 	if prepared.ok:
@@ -338,9 +339,9 @@ func _check_profile_revision(expected_revision: int) -> Dictionary:
 
 
 func get_preference(path: StringName, default_value: Variant = null) -> Variant:
-	if not PREFERENCE_REGISTRY.has_path(path):
-		return default_value
-	return _get_profile_path(_profile, path, default_value)
+	var field: Variant = SCHEMA._preference_fields.get(path)
+	if field == null or _profile.is_empty(): return default_value
+	return _profile.preferences[field.group].get(field.leaf, default_value)
 
 
 func set_preference(path: StringName, value: Variant) -> Dictionary:
@@ -947,10 +948,10 @@ func _check_candidate(candidate: Dictionary, decoded := false) -> Dictionary:
 func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:
 	var changes: Array[Dictionary] = []
 	if old.preferences != current.preferences:
-		for record in PREFERENCE_REGISTRY.RECORDS:
-			var path: StringName = record["path"]
-			var before: Variant = _get_profile_path(old, path)
-			var after: Variant = _get_profile_path(current, path)
+		for path: StringName in SCHEMA._preference_fields:
+			var field: Dictionary = SCHEMA._preference_fields[path]
+			var before: Variant = old.preferences[field.group][field.leaf]
+			var after: Variant = current.preferences[field.group][field.leaf]
 			if before != after:
 				changes.append({"kind": &"preference", "id": path, "value": after})
 		changes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["id"]) < String(b["id"]))
@@ -1023,13 +1024,6 @@ func _guard(operation_id: StringName) -> Dictionary:
 	if _mutation_gate == null:
 		return {"ok": true, "code": &"ok"}
 	return _mutation_gate.call(&"guard_external", operation_id)
-
-
-func _get_profile_path(profile: Dictionary, path: StringName, default_value: Variant = null) -> Variant:
-	var segments := String(path).split(".")
-	if segments.size() != 3 or segments[0] != "preferences":
-		return default_value
-	return profile.get("preferences", {}).get(segments[1], {}).get(segments[2], default_value)
 
 
 func _canonical_locale_id(locale_id: String) -> String:

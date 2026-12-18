@@ -58,6 +58,7 @@ var _sample_labels: Array[Label] = []
 var _presentation_locale: String = ""
 var _presentation_font_style: String = ""
 var _presentation_large_targets := false
+var _rail_layout_dirty := true
 var _presentation_percent: int = 0
 var _presentation_palette: StringName = &""
 var _presentation_high_contrast: bool = false
@@ -460,6 +461,7 @@ func _clear_focus_perimeter(scroll: ScrollContainer, control: Control) -> void:
 
 
 func refresh_labels() -> void:
+	_rail_layout_dirty = true
 	var locale_names := {}
 	var localization: Variant = _services.get("localization")
 	if localization != null:
@@ -558,15 +560,17 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 		control.queue_redraw()
 		if control is CheckBox:
 			control.text = on_text if control.button_pressed else off_text
-	for button: Button in _rails.values():
-		var label := button.get_child(0) as Label
-		var advance := theme.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		var inset := 4.0 if advance > 172.0 and advance <= 184.0 else 10.0
-		label.offset_left = inset
-		label.offset_right = -inset
-		var breaks := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-		var text_height := theme.default_font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, 192.0 - inset * 2.0, font_size, -1, breaks).y
-		button.custom_minimum_size.y = maxf(64.0 if large_targets else 52.0, text_height + 16.0)
+	if _rail_layout_dirty or theme_changed or _presentation_large_targets != large_targets:
+		_rail_layout_dirty = false
+		for button: Button in _rails.values():
+			var label := button.get_child(0) as Label
+			var advance := theme.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			var inset := 4.0 if advance > 172.0 and advance <= 184.0 else 10.0
+			label.offset_left = inset
+			label.offset_right = -inset
+			var breaks := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+			var text_height := theme.default_font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, 192.0 - inset * 2.0, font_size, -1, breaks).y
+			button.custom_minimum_size.y = maxf(64.0 if large_targets else 52.0, text_height + 16.0)
 
 	queue_redraw()
 	_selected_extension.queue_redraw()
