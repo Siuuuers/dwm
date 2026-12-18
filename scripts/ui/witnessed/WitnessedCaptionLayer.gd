@@ -1372,21 +1372,23 @@ func _apply_story_fonts() -> void:
 	if _review_offset > 0 and not _paired_scrollback.is_empty():
 		row = _paired_scrollback[clampi(_paired_scrollback.size() - _review_offset, 0, _paired_scrollback.size() - 1)]
 	var primary: RichTextLabel = review_current if _review_offset > 0 else caption_text
-	var leaves := [{"leaf": primary, "locale": row.get("content_locale", _locale)},
-		{"leaf": secondary_caption, "locale": row.get("secondary_locale", _locale)}]
+	_apply_story_font(primary, row.get("content_locale", _locale))
+	_apply_story_font(secondary_caption, row.get("secondary_locale", _locale))
 	var end := _paired_scrollback.size() - _review_offset
 	for index: int in 2:
 		var source_index := end - 2 + index
 		var locale: String = _paired_scrollback[source_index].get("content_locale", _locale) if source_index >= 0 and source_index < _paired_scrollback.size() else _locale
-		leaves.append({"leaf": older if index == 0 else previous, "locale": locale})
-	for item: Dictionary in leaves:
-		var locale: String = item.locale if not str(item.locale).is_empty() else _locale
-		var font := CAPTION_THEME.TYPOGRAPHY.story_font(locale, _text_percent, _font_style)
-		item.leaf.language = locale.replace("_", "-")
-		for role: StringName in [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]:
-			if item.leaf.get_theme_font(role) != font: item.leaf.add_theme_font_override(role, font)
+		_apply_story_font(older if index == 0 else previous, locale)
 	var secondary_text: String = preload("res://scripts/localization/StoryLocalization.gd").display_markup(str(row.get("secondary_text", ""))) if _dual_enabled else ""
 	if secondary_caption.text != secondary_text: secondary_caption.text = secondary_text
+
+func _apply_story_font(leaf: RichTextLabel, locale: String) -> void:
+	const ROLES := [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]
+	if locale.is_empty(): locale = _locale
+	var font := CAPTION_THEME.TYPOGRAPHY.story_font(locale, _text_percent, _font_style)
+	leaf.language = locale.replace("_", "-")
+	for role: StringName in ROLES:
+		if leaf.get_theme_font(role) != font: leaf.add_theme_font_override(role, font)
 
 func _sync_secondary_reveal() -> void:
 	if not is_instance_valid(secondary_caption): return

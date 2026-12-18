@@ -2383,10 +2383,18 @@ func test_retained_caption_fonts_follow_actual_content_locale_and_retire_replace
 	assert_true(caption.reproject_retained_captions(["較早的測試", "English source fallback.", "日本語のテスト"], true))
 	assert_eq(caption.older.language, "en")
 	assert_eq(caption.previous.language, "ja")
-	assert_same(caption.older.get_theme_font("normal_font"), preload("res://scripts/ui/UiTypography.gd").story_font("en", 100))
+	const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
+	const ROLES := [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]
+	for role: StringName in ROLES:
+		assert_same(caption.older.get_theme_font(role), TYPOGRAPHY.story_font("en", 100))
+		assert_same(caption.previous.get_theme_font(role), TYPOGRAPHY.story_font("ja", 100))
 	caption.call("_set_review_offset", 1)
 	assert_eq(caption.review_current.language, "ja")
 	assert_eq(caption.older.language, "zh-HK")
 	assert_eq(caption.previous.language, "en")
+	for role: StringName in ROLES:
+		assert_same(caption.review_current.get_theme_font(role), TYPOGRAPHY.story_font("ja", 100))
+		assert_same(caption.older.get_theme_font(role), TYPOGRAPHY.story_font("zh_HK", 100))
+		assert_same(caption.previous.get_theme_font(role), TYPOGRAPHY.story_font("en", 100))
 	assert_true(caption.reproject_retained_captions(["Replacement transient text."], true))
 	assert_true(caption.get("_paired_scrollback").is_empty(), "Unrelated transient copies cannot borrow an old semantic translation")
