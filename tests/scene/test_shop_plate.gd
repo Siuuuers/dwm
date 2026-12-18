@@ -879,3 +879,21 @@ func test_shop_font_follows_catalog_text_and_quantity_symbols() -> void:
 	assert_true(f.shop.configure_shop(f.rows, "en", 100, false, &"after_hours", 1, false, "standard", "readable").ok)
 	var readable: FontVariation = f.shop.theme.default_font
 	assert_eq(readable.fallbacks, SHOP_THEME.build("en", 100, &"after_hours", 1, false, "standard", "readable").default_font.fallbacks)
+
+
+func test_dock_measures_wrapped_balances_and_rejects_status_outside_the_plate() -> void:
+	var f := _fixture()
+	await _settle()
+	var shop = f.shop
+	shop._balances = {"money": 1234567890, "coins": 1234567890}
+	shop._refresh_balances()
+	shop._verify_dock_fit()
+	assert_true(shop.last_result.ok)
+	assert_gt(shop._balance_label.get_line_count(), 1)
+	for card: Button in shop.cards.values():
+		for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+			assert_eq(card.get_focus_neighbor(side), card.get_path())
+	shop.status_label.show()
+	shop.status_label.position.y = shop._body.size.y
+	shop._verify_dock_fit()
+	assert_eq(shop.last_result.code, "shop_dock_does_not_fit")
