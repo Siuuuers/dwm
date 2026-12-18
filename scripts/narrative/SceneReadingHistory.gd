@@ -9,9 +9,9 @@ static func project_blocks(sections: Array, beats_by_line: Dictionary, scene_tab
 		var loaded: Dictionary = programme.call(entry_id)
 		if not loaded.ok: return loaded
 		var nodes: Array = loaded.value.nodes
-		var index := -1
-		for position: int in nodes.size():
-			if nodes[position].get("line_id") == section.checkpoint_id: index = position; break
+		var texts: Dictionary = loaded.value.text_by_line
+		var last_line_id: String = section.last_line_id
+		var index: int = loaded.value.caption_nodes.get(section.checkpoint_id, -1)
 		var visited := {}
 		var visits_by_entry := {entry_id: visited}
 		var reached := false
@@ -25,10 +25,10 @@ static func project_blocks(sections: Array, beats_by_line: Dictionary, scene_tab
 					var beat: Variant = beats_by_line.get(line_id)
 					if beat == null: continue
 					var caption := {"line_id": line_id, "entry_id": entry_id, "beat_id": beat.beat_id,
-						"text": loaded.value.text_by_line[line_id], "publication_id": "history:" + line_id}
+						"text": texts[line_id], "publication_id": "history:" + line_id}
 					if line_id != node.line_id: caption["self_talk"] = true
 					captions.append(caption)
-					if line_id == section.last_line_id: reached = true; break
+					if line_id == last_line_id: reached = true; break
 				if reached: break
 				index = node.next
 			elif node.kind == "jump": index = node.next
@@ -40,6 +40,7 @@ static func project_blocks(sections: Array, beats_by_line: Dictionary, scene_tab
 					if not loaded.ok: return loaded
 					visited = visits_by_entry.get_or_add(entry_id, {})
 					nodes = loaded.value.nodes
+					texts = loaded.value.text_by_line
 					index = 0
 				else: index += 1
 			else: break

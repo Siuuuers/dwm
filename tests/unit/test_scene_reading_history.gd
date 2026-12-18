@@ -22,7 +22,8 @@ func _programme(entry_id: String) -> Dictionary:
 			{"kind": "caption", "line_id": "c", "next": 3},
 			{"kind": "control", "marker_id": "leave"}]
 	var texts := {"end": "End"} if entry_id == "ending" else {"a": "A", "thought": "Thought", "b": "B", "c": "C"}
-	return {"ok": true, "value": {"nodes": nodes, "text_by_line": texts}}
+	var positions := {"end": 0} if entry_id == "ending" else {"a": 0, "b": 1, "c": 2}
+	return {"ok": true, "value": {"nodes": nodes, "text_by_line": texts, "caption_nodes": positions}}
 
 func test_mid_block_endpoint_reconstructs_only_the_selected_prefix() -> void:
 	var beats := _beats()
@@ -41,6 +42,11 @@ func test_block_can_cross_an_ordinary_passage_without_entering_another_branch() 
 	var result := HISTORY.project_blocks([{"checkpoint_id": "b", "last_line_id": "end"}], _beats(), TABLES, _programme)
 	assert_true(result.ok)
 	assert_eq(result.value.captions.map(func(row: Dictionary) -> String: return row.line_id), ["b", "c", "end"])
+	assert_eq(result.value.captions.back().text, "End")
+
+func test_attached_thought_cannot_start_a_checkpoint() -> void:
+	var result := HISTORY.project_blocks([{"checkpoint_id": "thought", "last_line_id": "b"}], _beats(), TABLES, _programme)
+	assert_eq(result, {"ok": false, "code": &"history_path_unavailable"})
 
 func test_cycle_across_passages_stops_when_the_same_position_is_revisited() -> void:
 	var tables := TABLES.duplicate(true)
