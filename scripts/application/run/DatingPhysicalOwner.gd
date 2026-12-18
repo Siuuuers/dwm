@@ -69,8 +69,8 @@ func pull_scene_panel(physical_token: String) -> Dictionary:
 	return view
 
 func dispatch_scene_panel_action(physical_token: String, action: String, cell_index: int,
-		expected_revision: int) -> Dictionary:
-	return _dispatch_scene(physical_token, action, cell_index, expected_revision, true)
+		expected_revision: int, include_board: bool = true) -> Dictionary:
+	return _dispatch_scene(physical_token, action, cell_index, expected_revision, true, include_board)
 
 func dispatch_physical(physical_token: String, action: String, cell_index: int,
 		expected_revision: int) -> Dictionary:
@@ -391,8 +391,8 @@ func _begin_scene(command: Dictionary) -> Dictionary:
 func _pull_scene(token: String) -> Dictionary:
 	return _include_public_board(_read_scene(token))
 
-func _include_public_board(view: Dictionary) -> Dictionary:
-	if view.ok and view.value.phase not in ["closed", "never_started"]:
+func _include_public_board(view: Dictionary, include_board: bool = true) -> Dictionary:
+	if include_board and view.ok and view.value.phase not in ["closed", "never_started"]:
 		view.value.board = _project_shell() if _record.board == null else _project_validated_board(_record.board)
 	return view
 
@@ -447,16 +447,17 @@ func _scene_unstarted_board(selected: Dictionary) -> Dictionary:
 		"mine_estimate": int(selected.base_mine_count) + int(inputs.value.effective_extra_mines),
 		"terminal": false, "custody": false, "cells": cells})
 
-func _dispatch_scene(token: String, action: String, index: int, revision: int, from_panel: bool = false) -> Dictionary:
+func _dispatch_scene(token: String, action: String, index: int, revision: int,
+		from_panel: bool = false, include_board: bool = true) -> Dictionary:
 	if not _scene_input_open(): return _fail(&"scene_challenge_command_refused")
 	var view := _read_scene(token)
 	if not view.ok: return view
 	if from_panel and action == "reveal" and revision == 0 and _pending_checkpoint.is_empty():
 		if _record.get("phase") == "preparing" and index == int(_record.envelope.forced_cell):
 			view.value.host = str(_record.spec.difficulty_id)
-			return _include_public_board(view)
+			return _include_public_board(view, include_board)
 		if index == _scene_first_reveal_cell and _record.get("board") is Dictionary:
-			return _include_public_board(view)
+			return _include_public_board(view, include_board)
 	if from_panel and view.value.phase == "never_started":
 		var profile := _scene_board_profile()
 		if not profile.ok: return profile
@@ -469,7 +470,7 @@ func _dispatch_scene(token: String, action: String, index: int, revision: int, f
 	var lease: Dictionary = _attempt_gate.acquire(&"causal_transaction")
 	if not lease.ok: return lease
 	_scene_lease = str(lease.value.token)
-	var result := _scene_action(action, index, allowed_actions)
+	var result := _include_public_board(_scene_action(action, index, allowed_actions), include_board)
 	_scene_lease = ""
 	var released: Dictionary = _attempt_gate.release(&"causal_transaction", str(lease.value.token))
 	return result if released.ok else released
@@ -565,7 +566,7 @@ func _scene_checkpoint() -> Dictionary:
 		_scene_fatal = true
 		return _fail(&"scene_checkpoint_unconfirmed")
 	_pending_checkpoint = {}
-	return _pull_scene(_record.physical_token)
+	return _read_scene(_record.physical_token)
 
 func _scene_publication_reference(reference: Variant) -> bool:
 	if not reference is Dictionary: return false
@@ -575,7 +576,7 @@ func _scene_publication_reference(reference: Variant) -> bool:
 		and reference.state_sha256.is_valid_hex_number(false) and reference.state_sha256 == reference.state_sha256.to_lower()
 
 func close_scene_challenge(token: String) -> Dictionary:
-	var view := _pull_scene(token)
+	var view := _read_scene(token)
 	if not view.ok: return view
 	if view.value.phase == "closed": return _fail(&"scene_challenge_closed")
 	var lease: Dictionary = _attempt_gate.acquire(&"causal_transaction")

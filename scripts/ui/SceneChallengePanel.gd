@@ -189,7 +189,8 @@ func _dispatch(action: StringName, index: int, revision: int) -> void:
 
 func _send_action(action: StringName, index: int, revision: int) -> void:
 	_dispatching = true
-	var result: Variant = _port.call("dispatch_scene_panel_action", _command, String(action), index, revision)
+	var submit := &"submit_scene_panel_action" if _port.has_method("submit_scene_panel_action") else &"dispatch_scene_panel_action"
+	var result: Variant = _port.call(submit, _command, String(action), index, revision)
 	_dispatching = false
 	if not result is Dictionary or not result.get("ok", false):
 		_fail(StringName(result.get("code", "scene_panel_action_refused")) if result is Dictionary else &"scene_panel_action_refused")

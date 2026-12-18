@@ -24,3 +24,21 @@ func test_challenge_panel_refresh() -> void:
 		assert_eq(panel.public_view.board, result.value.board)
 		assert_eq(panel.worksheet.grid.cell_nodes[0].public_cell.mark, "flag" if sample % 2 == 0 else "none")
 		print("sample=%d refresh_us=%d dispatch_us=%d sha256=%s" % [sample, elapsed, dispatched, JSON.stringify(panel.public_view.board).sha256_text()])
+
+func test_mounted_challenge_actions() -> void:
+	var panel := PANEL.new()
+	add_child_autofree(panel)
+	assert_true(panel.bind(_port, _command))
+	assert_true(panel.open_panel())
+	panel.worksheet.cell_action_requested.emit(&"reveal", 36, 0)
+	assert_eq(_fixture.authority.checkpoints.size(), 1)
+	for sample in 64:
+		var action := &"flag" if sample % 2 == 0 else &"unflag"
+		var revision: int = panel.public_view.board.revision
+		var start := Time.get_ticks_usec()
+		panel.worksheet.cell_action_requested.emit(action, 0, revision)
+		var elapsed := Time.get_ticks_usec() - start
+		assert_eq(_fixture.authority.checkpoints.size(), sample + 2)
+		assert_eq(panel.public_view.board.revision, revision + 1)
+		assert_eq(panel.worksheet.grid.cell_nodes[0].public_cell.mark, "flag" if sample % 2 == 0 else "none")
+		print("sample=%d action_us=%d sha256=%s" % [sample, elapsed, JSON.stringify(panel.public_view.board).sha256_text()])
