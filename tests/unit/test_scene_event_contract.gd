@@ -20,6 +20,19 @@ func test_scene_comparison_preserves_nested_values_types_and_container_order() -
 	assert_true(CONTRACT._equal({}, {}))
 	assert_true(CONTRACT._equal(null, null))
 
+func test_shared_scene_values_still_require_string_keys_at_every_depth() -> void:
+	var child := {"line": "one"}
+	var shared := [{"entries": [child]}]
+	assert_true(CONTRACT._equal(shared, shared))
+	assert_true(CONTRACT._equal({"state": shared}, {"state": shared}))
+	child[&"serial"] = 1
+	assert_false(CONTRACT._equal(shared, shared))
+	assert_false(CONTRACT._equal({"state": shared}, {"state": shared}))
+	child.erase(&"serial")
+	child[2] = null
+	assert_false(CONTRACT._equal(child, child))
+	assert_false(CONTRACT._equal(shared, shared))
+
 # These TEST-only nested registration placeholders exercise G's nonwired table
 # contract. A's nested validators/installed DTL and real disk custody are separate.
 func _scene_bundle() -> Dictionary:
