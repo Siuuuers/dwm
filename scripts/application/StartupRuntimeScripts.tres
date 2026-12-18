@@ -21,35 +21,48 @@
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Call/index.gd" id="Call_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Call/event_call.gd" id="Call_event_call"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Character/index.gd" id="Character_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Character/event_character.gd" id="Character_event_character"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Choice/index.gd" id="Choice_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Choice/event_choice.gd" id="Choice_event_choice"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Clear/index.gd" id="Clear_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Clear/event_clear.gd" id="Clear_event_clear"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Comment/index.gd" id="Comment_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Comment/event_comment.gd" id="Comment_event_comment"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Condition/index.gd" id="Condition_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Condition/event_condition.gd" id="Condition_event_condition"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Core/index.gd" id="Core_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Core/event_end_branch.gd" id="Core_event_end_branch"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/DefaultLayoutParts/index.gd" id="DefaultLayoutParts_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/End/index.gd" id="End_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/End/event_end.gd" id="End_event_end"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Glossary/index.gd" id="Glossary_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/HighlightPortrait/index.gd" id="HighlightPortrait_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/History/index.gd" id="History_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/History/event_history.gd" id="History_event_history"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Jump/index.gd" id="Jump_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Jump/event_jump.gd" id="Jump_event_jump"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Jump/event_label.gd" id="Jump_event_label"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Jump/event_return.gd" id="Jump_event_return"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/LayeredPortrait/index.gd" id="LayeredPortrait_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Save/index.gd" id="Save_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Save/event_save.gd" id="Save_event_save"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Settings/index.gd" id="Settings_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Settings/event_setting.gd" id="Settings_event_setting"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Signal/index.gd" id="Signal_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Signal/event_signal.gd" id="Signal_event_signal"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Style/index.gd" id="Style_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Style/event_style.gd" id="Style_event_style"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/StyleEditor/index.gd" id="StyleEditor_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Text/index.gd" id="Text_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Text/event_text.gd" id="Text_event_text"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/TextInput/index.gd" id="TextInput_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/TextInput/event_text_input.gd" id="TextInput_event_text_input"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Variable/index.gd" id="Variable_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Variable/event_variable.gd" id="Variable_event_variable"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Voice/index.gd" id="Voice_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Voice/event_voice.gd" id="Voice_event_voice"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Wait/index.gd" id="Wait_index"]
+[ext_resource type="Script" path="res://addons/dialogic/Modules/Wait/event_wait.gd" id="Wait_event_wait"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/WaitInput/index.gd" id="WaitInput_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/WaitInput/event_wait_input.gd" id="WaitInput_event_wait_input"]
 
@@ -62,35 +75,48 @@ ExtResource("Background_event_background"),
 ExtResource("Call_index"),
 ExtResource("Call_event_call"),
 ExtResource("Character_index"),
+ExtResource("Character_event_character"),
 ExtResource("Choice_index"),
+ExtResource("Choice_event_choice"),
 ExtResource("Clear_index"),
 ExtResource("Clear_event_clear"),
 ExtResource("Comment_index"),
+ExtResource("Comment_event_comment"),
 ExtResource("Condition_index"),
 ExtResource("Condition_event_condition"),
 ExtResource("Core_index"),
+ExtResource("Core_event_end_branch"),
 ExtResource("DefaultLayoutParts_index"),
 ExtResource("End_index"),
+ExtResource("End_event_end"),
 ExtResource("Glossary_index"),
 ExtResource("HighlightPortrait_index"),
 ExtResource("History_index"),
 ExtResource("History_event_history"),
 ExtResource("Jump_index"),
+ExtResource("Jump_event_jump"),
+ExtResource("Jump_event_label"),
+ExtResource("Jump_event_return"),
 ExtResource("LayeredPortrait_index"),
 ExtResource("Save_index"),
 ExtResource("Save_event_save"),
 ExtResource("Settings_index"),
 ExtResource("Settings_event_setting"),
 ExtResource("Signal_index"),
+ExtResource("Signal_event_signal"),
 ExtResource("Style_index"),
 ExtResource("Style_event_style"),
 ExtResource("StyleEditor_index"),
 ExtResource("Text_index"),
+ExtResource("Text_event_text"),
 ExtResource("TextInput_index"),
 ExtResource("TextInput_event_text_input"),
 ExtResource("Variable_index"),
+ExtResource("Variable_event_variable"),
 ExtResource("Voice_index"),
+ExtResource("Voice_event_voice"),
 ExtResource("Wait_index"),
+ExtResource("Wait_event_wait"),
 ExtResource("WaitInput_index"),
 ExtResource("WaitInput_event_wait_input"),
 ExtResource("DialogicBridge"),
