@@ -88,7 +88,7 @@ def read_observations(lines, log, app):
         if line.startswith("AUTHORED_WEEK_TIMING "):
             step = json.loads(line.split(" ", 1)[1])
             route.append([step["entry_id"], step["line_id"]])
-            elapsed_us.append(step["elapsed_ms"] * 1000)
+            elapsed_us.append(step["elapsed_us"] if "elapsed_us" in step else step["elapsed_ms"] * 1000)
         elif line.startswith("AGED_SCENE_ADVANCE "):
             observations.append(json.loads(line.split(" ", 1)[1]))
     if len(observations) != 1:

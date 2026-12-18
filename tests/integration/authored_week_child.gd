@@ -96,15 +96,16 @@ func _day_timings() -> Dictionary:
 
 func _walk_authored(first: int, last: int) -> bool:
 	for index: int in range(first, last + 1):
-		var started := Time.get_ticks_msec()
-		print("AUTHORED_WEEK_ADVANCE_BEGIN index=", index, " line=", _expected[index].line_id, " ticks_ms=", started)
+		var started_us := Time.get_ticks_usec()
+		print("AUTHORED_WEEK_ADVANCE_BEGIN index=", index, " line=", _expected[index].line_id, " ticks_ms=", started_us / 1000)
 		await _accept()
 		if not await _wait_line(_expected[index].line_id): return false
 		assert_eq(bridge._reading_session.latest_entry, _expected[index].entry_id, "shipped route entry")
 		# Record scalars only; copying the growing checkpoint per caption would
 		# distort the journey being measured. Boundary captures carry full state.
+		var ended_us := Time.get_ticks_usec()
 		_timings.append({"entry_id": _expected[index].entry_id, "line_id": _expected[index].line_id,
-			"elapsed_ms": Time.get_ticks_msec() - started})
+			"elapsed_ms": ended_us / 1000 - started_us / 1000, "elapsed_us": ended_us - started_us})
 		print("AUTHORED_WEEK_TIMING " + JSON.stringify(_timings.back()))
 		if index == _entry_starts[_expected[index].entry_id] and not "." in _expected[index].entry_id:
 			await _screenshot("authored-" + str(_expected[index].entry_id))
