@@ -55,9 +55,11 @@ static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictio
 	if not board_kind is String or not _BOARD_KINDS.has(String(board_kind)):
 		return _fail(&"spec_field_invalid", "board_kind must be one of the frozen kinds", {"field": "board_kind"})
 	for field: String in (_GENERATOR_BLANK_CHECK_FIELDS if generator_only else _BLANK_CHECK_FIELDS):
-		var nonblank := _nonblank_string(spec.get(field), field)
-		if not nonblank.get("ok", false):
-			return nonblank
+		var value: Variant = spec[field]
+		if not value is String:
+			return _fail(&"spec_field_invalid", "%s must be a string" % field, {"field": field})
+		if String(value).strip_edges().is_empty():
+			return _fail(&"spec_field_invalid", "%s must be nonblank" % field, {"field": field})
 
 	var width_v: Variant = spec["width"]
 	if not width_v is int or int(width_v) <= 0:
@@ -387,14 +389,6 @@ static func check_keys(value: Dictionary, expected: Array, code: StringName) -> 
 		for key: String in expected:
 			if not value.has(key):
 				return _fail(code, "missing member: %s" % key, {"missing": key})
-	return {"ok": true}
-
-
-static func _nonblank_string(value: Variant, field: String) -> Dictionary:
-	if not value is String:
-		return _fail(&"spec_field_invalid", "%s must be a string" % field, {"field": field})
-	if String(value).strip_edges().is_empty():
-		return _fail(&"spec_field_invalid", "%s must be nonblank" % field, {"field": field})
 	return {"ok": true}
 
 

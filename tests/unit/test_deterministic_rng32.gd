@@ -327,6 +327,11 @@ func test_prepare_restore_rejects_malformed_shape() -> void:
 	var missing_key: Dictionary = captured.duplicate(true)
 	missing_key.erase("draw_count")
 	assert_false(rng.prepare_restore(missing_key).get("ok", true), "missing member rejects")
+	missing_key["extra"] = 1
+	var replaced: Dictionary = rng.prepare_restore(missing_key)
+	assert_eq(replaced.code, &"rng_state_shape_invalid")
+	assert_eq(replaced.details, {"missing": "draw_count"})
+	assert_eq(rng.capture().value, captured)
 
 	var extra_key: Dictionary = captured.duplicate(true)
 	extra_key["extra"] = 1

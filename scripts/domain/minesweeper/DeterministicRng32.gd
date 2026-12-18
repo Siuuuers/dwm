@@ -25,7 +25,7 @@ func seed(stream_id: StringName, nonce: String) -> Dictionary:
 	_nonce = nonce
 	_state = word
 	_draw_count = 0
-	return {"ok": true, "code": &"ok", "value": capture()["value"], "receipt": {}}
+	return capture()
 
 
 func next_u32() -> Dictionary:
@@ -81,13 +81,16 @@ func prepare_restore(state: Dictionary) -> Dictionary:
 	return restore_stream(_stream_id, _nonce, state)
 
 
-# A saved stream already has its current word. Validate it before replacing any state.
 func restore_stream(stream_id: StringName, nonce: String, state: Dictionary) -> Dictionary:
 	if String(stream_id).strip_edges().is_empty():
 		return _fail(&"invalid_stream_id", "stream_id must be nonblank", {})
-	var shape := _exact_keys(state)
-	if not shape.get("ok", false):
-		return shape
+	if state.size() != _CAPTURE_KEYS.size():
+		return _fail(&"rng_state_shape_invalid",
+			"captured state must have exactly %d members" % _CAPTURE_KEYS.size(), {"size": state.size()})
+	if not state.has_all(_CAPTURE_KEYS):
+		for key: String in _CAPTURE_KEYS:
+			if not state.has(key):
+				return _fail(&"rng_state_shape_invalid", "missing member: %s" % key, {"missing": key})
 	if StringName(state["algorithm"]) != ALGORITHM:
 		return _fail(&"rng_state_algorithm_mismatch", "captured state algorithm does not match", {})
 	if StringName(state["stream_id"]) != stream_id:
@@ -107,7 +110,7 @@ func restore_stream(stream_id: StringName, nonce: String, state: Dictionary) -> 
 	_nonce = nonce
 	_state = int(word)
 	_draw_count = int(draw_count)
-	return {"ok": true, "code": &"ok", "value": capture()["value"], "receipt": {}}
+	return capture()
 
 
 static func _seed_word_from_hex8(hex8: String) -> int:
@@ -115,16 +118,6 @@ static func _seed_word_from_hex8(hex8: String) -> int:
 	if word == 0:
 		return _ZERO_REPLACEMENT
 	return word
-
-
-func _exact_keys(state: Dictionary) -> Dictionary:
-	if state.size() != _CAPTURE_KEYS.size():
-		return _fail(&"rng_state_shape_invalid",
-			"captured state must have exactly %d members" % _CAPTURE_KEYS.size(), {"size": state.size()})
-	for key: String in _CAPTURE_KEYS:
-		if not state.has(key):
-			return _fail(&"rng_state_shape_invalid", "missing member: %s" % key, {"missing": key})
-	return {"ok": true}
 
 
 func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:

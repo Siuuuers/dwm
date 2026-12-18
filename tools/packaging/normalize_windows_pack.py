@@ -151,7 +151,6 @@ def normalize(path):
 
     struct.pack_into('<Q', data, 32, len(data))
     data.extend(struct.pack('<I', len(records)))
-    # The exporter can enumerate paths independently of physical payload order.
     for name in sorted(records):
         data.extend(names[name])
         data.extend(records[name])
