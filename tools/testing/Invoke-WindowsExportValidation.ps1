@@ -421,6 +421,8 @@ try {
         $expected["res://$music"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $music) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     # The prebuilt pixel fonts ship verbatim. Imported WOFF2 files use Godot remaps.
+    $fallback = 'assets/ui/contacts/fonts/dejavu-sans-fallback.ttf'
+    $expected["res://$fallback"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $fallback) -Algorithm SHA256).Hash.ToLowerInvariant()
     $fontRoot = 'assets/ui/gallery/fonts'
     $fontSources = Get-Content -LiteralPath (Join-Path $repositoryRoot "$fontRoot/sources.json") -Raw | ConvertFrom-Json
     foreach ($font in $fontSources.selected_files) {
@@ -459,6 +461,14 @@ func _audit() -> void:
                 return
             if path == manifest.SCENE_STORY_BUNDLE_PATH: registration_text = text
             digest = text.sha256_text()
+        elif path.ends_with(".ttf"):
+            var font := ResourceLoader.load(path, "FontFile", ResourceLoader.CACHE_MODE_IGNORE) as FontFile
+            var hash_context := HashingContext.new()
+            if font == null or hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(font.data) != OK:
+                push_error("Cannot verify packed font: " + path)
+                await _fail_audit()
+                return
+            digest = hash_context.finish().hex_encode()
         elif path.begins_with("res://dialogic/timelines/authored_week/") and path.ends_with(".dtl"):
             var timeline_bytes := FileAccess.get_file_as_bytes(path)
             digest = timeline_loader.source_text(timeline_bytes).sha256_text()

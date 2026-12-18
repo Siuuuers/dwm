@@ -1,10 +1,13 @@
 """Canonicalize Godot 4.6.3 Windows pack layout and x86-64 D3D12 reflection padding."""
 
 import hashlib
+import os
 from pathlib import Path
 import re
 import struct
+import subprocess
 import sys
+import tempfile
 import zlib
 
 
@@ -137,6 +140,24 @@ def pack_timeline(data):
     return encoded if len(encoded) < len(data) else data
 
 
+FALLBACK_FONT = re.compile(rb'\.godot/imported/dejavu-sans-fallback\.ttf-[0-9a-f]{32}\.fontdata')
+
+
+def pack_fallback_font(data):
+    """Replace the importer's 4 KiB blocks with a single verified Godot Zstd block."""
+    if not data.startswith(struct.pack('<4sII', b'RSCC', 2, 4096)):
+        return data
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / 'project.godot').write_text('config_version=5\n[compression]\nformats/zstd/compression_level=19\n')
+        (root / 'input.bin').write_bytes(data)
+        script = Path(__file__).resolve().with_name('pack_fallback_font.gd')
+        subprocess.run([os.environ.get('GODOT_CONSOLE_PATH', 'godot'), '--headless', '--path', root,
+                        '--script', script], check=True, timeout=60)
+        packed = (root / 'output.bin').read_bytes()
+        return packed if len(packed) < len(data) else data
+
+
 def normalize(path):
     source = path.read_bytes()
     view = memoryview(source)
@@ -192,9 +213,12 @@ def normalize(path):
         original = view[start:start + size]
         payload = original
         timeline = name.startswith(b'dialogic/timelines/authored_week/') and name.endswith(b'.dtl')
-        if timeline or name in INDEX_BUILDERS or name.endswith(b'.remap'):
+        fallback = FALLBACK_FONT.fullmatch(name)
+        if timeline or fallback or name in INDEX_BUILDERS or name.endswith(b'.remap'):
             data = source[start:start + size]
-            if timeline:
+            if fallback:
+                payload = pack_fallback_font(data)
+            elif timeline:
                 payload = pack_timeline(data)
             elif name.endswith(b'.remap'):
                 match = re.fullmatch(rb'\[remap\]\r?\n\r?\n(path="res://[^"\r\n]+")\r?\n', data)

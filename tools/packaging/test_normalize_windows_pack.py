@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
 import unittest
 import zlib
@@ -39,6 +40,35 @@ class WindowsPackTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / 'test.pck'
+
+    def test_unrelated_fonts_and_existing_single_blocks_remain_untouched(self):
+        name = b'.godot/imported/dejavu-sans-fallback.ttf-' + b'0' * 32 + b'.fontdata'
+        header = struct.pack('<4sII', b'RSCC', 2, 4096)
+        original = pack([(name, header[:8] + struct.pack('<I', 761049)),
+                         (name.replace(b'fallback', b'other'), header),
+                         (name.replace(b'.godot/imported', b'assets'), header)])
+        self.path.write_bytes(original)
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), original)
+
+    @unittest.skipUnless(os.environ.get('GODOT_CONSOLE_PATH'), 'requires the Godot 4.6.3 editor')
+    def test_fallback_blocks_repack_once_and_bad_input_leaves_the_pack_intact(self):
+        name = b'.godot/imported/dejavu-sans-fallback.ttf-' + b'0' * 32 + b'.fontdata'
+        first = bytes.fromhex('28b52ffd60000f45000008780100fcf78110')
+        last = bytes.fromhex('28b52ffd201f450000107878010037c002')
+        combined = bytes.fromhex('28b52ffd601f0f450000087801001bd00321')
+        source = struct.pack('<4s5I', b'RSCC', 2, 4096, 4127, len(first), len(last)) + first + last + b'RSCC'
+        expected = struct.pack('<4s4I', b'RSCC', 2, 4128, 4127, len(combined)) + combined + b'RSCC'
+        self.path.write_bytes(pack([(name, source)], alignment=16))
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), pack([(name, expected)]))
+        for bad in (source[:-1], source + b'?', source[:20] + bytes(4) + source[24:]):
+            original = pack([(name, bad)])
+            self.path.write_bytes(original)
+            with self.assertRaises(subprocess.CalledProcessError):
+                normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), original)
 
     def test_only_single_path_remaps_lose_surrounding_whitespace(self):
         name = b'scripts/story.gd.remap'
