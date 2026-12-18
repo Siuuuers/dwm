@@ -497,21 +497,26 @@ func test_runtime_preparation_shares_one_native_parse_for_entries_in_one_dtl() -
 	# Strict fixture selection warmed its result cache; production startup does not.
 	ADAPTER._scene_compile_cache.erase(PATH)
 	var parsed_sources := {}
-	var first_timeline: DialogicTimeline
+	var first_index: Dictionary
+	var first_events: Array
 	for programme: Dictionary in bundle.scene_programme.entries:
 		var compiled := ADAPTER.compile_runtime_scene_programme(PATH, programme.entry_id,
 			programme.markers, parsed_sources)
 		assert_true(compiled.ok)
 		assert_eq(parsed_sources.size(), 1, "one physical DTL owns one invocation-local parse")
 		if parsed_sources.is_empty(): return
-		if first_timeline == null: first_timeline = parsed_sources[PATH].timeline
-		else: assert_true(is_same(first_timeline, parsed_sources[PATH].timeline),
-			"another entry must reuse the exact parsed timeline")
+		if first_index.is_empty():
+			first_index = parsed_sources[PATH]
+			first_events = first_index.source_events
+		else:
+			assert_true(is_same(first_index, parsed_sources[PATH]))
+			assert_true(is_same(first_events, parsed_sources[PATH].source_events),
+				"another entry must reuse the same indexed event sequence")
 		assert_eq(compiled, ADAPTER.compile_scene_programme(PATH, programme.entry_id, labels, programme.markers),
 			"shared parsing preserves the strict compiler's exact semantic and native mapping")
 	assert_gt(bundle.scene_programme.entries.size(), 1, "fixture exercises several entries")
 	assert_false(ADAPTER._scene_runtime_parsed_sources.has(PATH))
-	assert_true(is_same(first_timeline, parsed_sources[PATH].timeline))
+	assert_true(is_same(first_events, parsed_sources[PATH].source_events))
 	parsed_sources.clear()
 	var programme: Dictionary = bundle.scene_programme.entries[0]
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, programme.entry_id, programme.markers).ok,
@@ -627,9 +632,9 @@ func test_lazy_runtime_entries_share_parse_until_registration_changes_and_bypass
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, first.entry_id, first.markers).ok)
 	assert_true(ADAPTER._scene_runtime_parsed_sources.has(PATH))
 	if not ADAPTER._scene_runtime_parsed_sources.has(PATH): return
-	var parsed: DialogicTimeline = ADAPTER._scene_runtime_parsed_sources[PATH].timeline
+	var parsed: Dictionary = ADAPTER._scene_runtime_parsed_sources[PATH]
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, second.entry_id, second.markers).ok)
-	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH].timeline),
+	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH]),
 		"separate lazy calls reuse the same day parse")
 	ProjectSettings.set_setting("dialogic/translation/enabled", true)
 	_translation = Translation.new()
@@ -646,7 +651,7 @@ func test_lazy_runtime_entries_share_parse_until_registration_changes_and_bypass
 			return event.get("text") == "TEST newly translated lazy caption."),
 			"translation-enabled compilation cannot return stale canonical prose")
 	assert_true(local_parse.is_empty(), "translation neither reads nor populates shared parse scopes")
-	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH].timeline))
+	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH]))
 	assert_false(is_same(translated, ADAPTER._scene_runtime_programmes[first.entry_id]))
 	ProjectSettings.set_setting("dialogic/translation/enabled", false)
 	var inner := SCOPE.new()
@@ -654,8 +659,8 @@ func test_lazy_runtime_entries_share_parse_until_registration_changes_and_bypass
 	assert_true(MANIFEST.configure_test_scene_registration(bundle).ok)
 	ADAPTER._scene_compile_cache.erase(PATH)
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, first.entry_id, first.markers).ok)
-	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH].timeline),
-		"the same immutable registration retains its native parse")
+	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH]),
+		"the same immutable registration retains its indexed parse")
 	assert_true(ADAPTER._scene_runtime_programmes.has(first.entry_id))
 	assert_true(ADAPTER._scene_runtime_programmes.has(second.entry_id))
 	inner.restore()
@@ -761,7 +766,7 @@ func test_compiler_index_keeps_source_lines_and_releases_redundant_caption_text(
 	var text := "label sample\n\\One\\\ntwo #id:line.one\nreturn\n"
 	var native := ADAPTER._parse_scene_programme_source(text)
 	var indexed := ADAPTER._index_scene_programme_source(text)
-	var compact: DialogicTimeline = indexed.timeline
+	var compact := ADAPTER._parse_scene_programme_source(text, {}, false)
 	assert_eq(indexed.event_lines, PackedInt32Array([1, 2, 4]))
 	assert_eq(native.text_lines_indexed[2], 1)
 	assert_true(compact.text_lines_indexed.is_empty())
@@ -770,6 +775,32 @@ func test_compiler_index_keeps_source_lines_and_releases_redundant_caption_text(
 	assert_eq(compact.events[1].text, "One\ntwo")
 	assert_eq(compact.events[1]._translation_id, "line.one")
 	assert_eq(compact.events[2].event_node_as_text, "return")
+
+	assert_eq(indexed.source_events.size(), native.events.size())
+	assert_true(indexed.source_events[0] is DialogicLabelEvent)
+	assert_true(indexed.source_events[2] is DialogicReturnEvent)
+	assert_null(indexed.source_events[1])
+	assert_eq(indexed.line_ids[1], "line.one")
+	assert_eq(indexed.captions[1], "One\ntwo")
+
+func test_compiler_keeps_dynamic_caption_events_and_rejects_speakers() -> void:
+	var text := "label sample\n\\Hello #id:line.one\nreturn\n"
+	ProjectSettings.set_setting("dialogic/translation/enabled", true)
+	var translated := ADAPTER._index_scene_programme_source(text)
+	assert_true(translated.source_events[1] is DialogicTextEvent)
+	ProjectSettings.set_setting("dialogic/translation/enabled", false)
+	var original := DialogicResourceUtil.event_cache
+	var cache := DialogicResourceUtil.get_event_cache().duplicate()
+	cache[-1] = CustomKey.new()
+	DialogicResourceUtil.event_cache = cache
+	var custom := ADAPTER._index_scene_programme_source(text)
+	DialogicResourceUtil.event_cache = original
+	assert_true(custom.source_events[1] is CustomKey)
+	var result := ADAPTER._compile_scene_programme_timeline(custom, "sample", ["sample"], [])
+	assert_true(result.ok)
+	if result.ok: assert_eq(result.value.events[1].line_id, "custom")
+	var speaker := ADAPTER._compile_scene_programme_source(text.replace("Hello", "Rose: Hello"), "sample", ["sample"], [])
+	assert_eq(speaker, {"ok": false, "code": &"scene_text_invalid", "line": 2})
 
 class CustomKey extends DialogicTextEvent:
 	func get_property_translation_key(property_name: String) -> String:

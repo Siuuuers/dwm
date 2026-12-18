@@ -90,3 +90,11 @@ can omit the reverse editor map and the raw source of built-in text events.
 Keep raw input for custom event scripts. Ordinary timelines, authoring tools
 and playback keep the default source data. See the forced text and scene
 compiler cache tests for the two paths.
+
+The compiler indexes the events that Dialogic parsed. In that private index,
+a null slot in `source_events` means the caption's ID and prose occupy the
+same slot in `line_ids` and `captions`. Keeping the slot preserves native
+positions for playback and diagnostics. The compiler keeps the event itself
+for custom text, speaker validation and translation-enabled reads. If the
+built-in text event gains new behavior, check that the two strings still
+capture everything needed to compile a speakerless untranslated caption.

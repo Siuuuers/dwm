@@ -554,22 +554,34 @@ static func _parse_scene_programme_source(text: String, event_lines: Variant = n
 static func _index_scene_programme_source(text: String) -> Dictionary:
 	var mapped := {}
 	var timeline := _parse_scene_programme_source(text, mapped, false)
+	var source_events := timeline.events
+	var line_ids := PackedStringArray()
+	var captions := PackedStringArray()
+	line_ids.resize(source_events.size())
+	captions.resize(source_events.size())
+	var compact_captions: bool = not ProjectSettings.get_setting("dialogic/translation/enabled", false)
 	var event_lines := PackedInt32Array()
-	event_lines.resize(timeline.events.size())
+	event_lines.resize(source_events.size())
 	var unique_label_indices := {}
 	var last_line := 1
-	for index in timeline.events.size():
+	for index in source_events.size():
 		last_line = mapped.get(index, last_line)
 		event_lines[index] = last_line
-		var event: DialogicEvent = timeline.events[index]
+		var event: DialogicEvent = source_events[index]
 		if event is DialogicLabelEvent:
 			unique_label_indices[event.name] = -1 if unique_label_indices.has(event.name) else index
-	return {"timeline": timeline, "event_lines": event_lines, "unique_label_indices": unique_label_indices,
+		elif compact_captions and event.get_script() == DialogicTextEvent \
+				and event.character == null and event.character_identifier.is_empty():
+			line_ids[index] = _authored_line_id(event)
+			captions[index] = event.text
+			source_events[index] = null
+	return {"source_events": source_events, "line_ids": line_ids, "captions": captions,
+		"event_lines": event_lines, "unique_label_indices": unique_label_indices,
 		"content_sha256": text.sha256_text()}
 
 static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: String,
 		callable_labels: Array, markers: Array) -> Dictionary:
-	var timeline: DialogicTimeline = parsed.timeline
+	var source_events: Array = parsed.source_events
 	var event_lines: PackedInt32Array = parsed.event_lines
 	var source_line := 1
 	var selected := false
@@ -593,9 +605,9 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 			return {"ok": false, "code": &"scene_marker_invalid", "line": source_line}
 		marker_labels[marker.label] = marker
 	var unique_start: int = parsed.unique_label_indices.get(entry_label, -1)
-	for index: int in range(maxi(0, unique_start), timeline.events.size()):
+	for index: int in range(maxi(0, unique_start), source_events.size()):
 		source_line = event_lines[index]
-		var event: DialogicEvent = timeline.events[index]
+		var event: DialogicEvent = source_events[index]
 		if event is DialogicLabelEvent:
 			if not audio_pending.is_empty() or not presentation_pending.is_empty():
 				return {"ok": false, "code": &"scene_audio_before_label" if presentation_pending.is_empty() else &"scene_art_before_label", "line": source_line}
@@ -650,13 +662,15 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 				clear_pending = true
 				events.append({"kind": "self_talk_clear"})
 			continue
-		if thought_pending and not event is DialogicTextEvent:
+		var is_caption := event == null or event is DialogicTextEvent
+		if thought_pending and not is_caption:
 			return {"ok": false, "code": &"scene_self_talk_without_text", "line": source_line}
-		if event is DialogicTextEvent:
-			var line_id := _authored_line_id(event)
-			var prose: String = event.get_property_translated("text")
-			if line_id.is_empty() or text_by_line.has(line_id) or prose.is_empty() or event.character != null \
-					or not event.character_identifier.is_empty() or "[" in prose or "{" in prose or "<" in prose:
+		if is_caption:
+			var line_id: String = parsed.line_ids[index] if event == null else _authored_line_id(event)
+			var prose: String = parsed.captions[index] if event == null else event.get_property_translated("text")
+			if line_id.is_empty() or text_by_line.has(line_id) or prose.is_empty() \
+					or (event != null and (event.character != null or not event.character_identifier.is_empty())) \
+					or "[" in prose or "{" in prose or "<" in prose:
 				return {"ok": false, "code": &"scene_text_invalid", "line": source_line}
 			text_by_line[line_id] = prose
 			events.append({"kind": "text", "line_id": line_id, "text": prose})
