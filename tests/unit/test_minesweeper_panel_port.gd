@@ -272,6 +272,21 @@ func test_real_first_reveal_and_flag_unflag_refresh_the_whole_panel() -> void:
 	assert_eq(unflagged.value.actions, ACTIONS + ["new_board"])
 
 
+func test_unchanged_active_board_still_refreshes_claims_and_rounds() -> void:
+	var initial: Dictionary = port.pull()
+	var active: Dictionary = port.dispatch("reveal", 0, initial.value.board.revision)
+	assert_true(active.ok)
+	state.minesweeper_rounds_left = -2
+	state.minesweeper_task_rewards_claimed = {"complete_expert": true}
+	var refreshed: Dictionary = port.pull()
+	assert_true(refreshed.ok)
+	assert_true(is_same(refreshed.value.board, active.value.board))
+	assert_eq(refreshed.value.register.rounds, -2)
+	assert_true(refreshed.value.assignments[2])
+	assert_eq(active.value.register.rounds, 1)
+	assert_false(active.value.assignments[2])
+
+
 func test_current_active_cell_uses_one_public_read_and_a_same_revision_load_invalidates_it() -> void:
 	var counted := VersionedCountingOwner.new()
 	counted.owner = coordinator

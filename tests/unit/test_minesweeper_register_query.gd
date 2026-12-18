@@ -96,6 +96,37 @@ func test_active_derives_foresight_while_prepared_has_no_layout_and_difficulty_s
 		assert_false(JSON.stringify(result).contains("private"))
 
 
+func test_repeated_read_keeps_live_rounds_and_detaches_every_result() -> void:
+	var query := QUERY.new()
+	var state := StateFixture.new()
+	var snapshot := _snapshot([1], true)
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(snapshot, true)
+	for rounds: int in [2, -3, 1]:
+		state.minesweeper_rounds_left = rounds
+		var result := query.read(snapshot, state)
+		assert_eq(result, QUERY.desktop(snapshot, state))
+		result.value.foresight = -1
+		result.value.difficulty_enabled.append("expert")
+	state.minesweeper_rounds_left = "1"
+	assert_eq(query.read(snapshot, state), UNAVAILABLE)
+	assert_eq(query.read(snapshot, null), UNAVAILABLE)
+
+
+func test_read_rechecks_mutable_children_and_same_revision_replacements() -> void:
+	var query := QUERY.new()
+	var state := StateFixture.new()
+	var frozen := _snapshot()
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(frozen, true)
+	assert_true(query.read(frozen, state).ok)
+	var snapshot := frozen.duplicate(true)
+	var wrapper: Dictionary = snapshot.board
+	snapshot.make_read_only()
+	wrapper.board = REDUCER.set_flag(wrapper.board, 2, true, "flag").value.board
+	assert_eq(query.read(snapshot, state).value.no_flag, "lost")
+	wrapper.board = frozen.board.board
+	assert_eq(query.read(snapshot, state).value.no_flag, "intact")
+
+
 func test_committed_flag_then_unflag_keeps_no_flag_lost_and_estimate_signed() -> void:
 	var state := StateFixture.new()
 	var snapshot := _snapshot()

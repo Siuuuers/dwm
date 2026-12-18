@@ -15,7 +15,7 @@ const _SHOP_ROWS := [
 	{"id": "supportz", "secret": true},
 ]
 
-const _TASK_IDS := [
+const MINESWEEPER_TASK_IDS := [
 	"complete_beginner", "complete_intermediate", "complete_expert",
 	"no_flag_finish", "foresight_finish",
 	"perfect_beginner", "perfect_intermediate", "perfect_expert",
@@ -104,7 +104,7 @@ func _make_shop_item(row: Dictionary, facts: Dictionary) -> ShopItemData:
 
 func get_minesweeper_tasks() -> Array:
 	var out: Array = []
-	for id in _TASK_IDS:
+	for id in MINESWEEPER_TASK_IDS:
 		out.append(_make_task(id))
 	return out
 
