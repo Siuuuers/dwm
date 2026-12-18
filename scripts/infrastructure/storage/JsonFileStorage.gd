@@ -4,9 +4,13 @@ extends "res://scripts/infrastructure/storage/StorageAdapter.gd"
 const FILE_OPS := preload("res://scripts/infrastructure/storage/FileOps.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const CANONICAL_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+const VALIDATED_PATH_LIMIT := 16
+
+static var _hash_pattern := RegEx.create_from_string("\\A[0-9a-f]{64}\\z")
 
 var _root_dir: String
 var _file_ops: RefCounted
+var _validated_paths: Dictionary[String, String] = {}
 var _leases: Dictionary = {}
 var _reconciled: Dictionary = {}
 var _before_write: Callable = Callable()
@@ -702,6 +706,8 @@ func _validate_request(relative_path: String, validator: Callable) -> Dictionary
 	return {"ok": true}
 
 func _validate_relative_path(relative_path: String) -> Dictionary:
+	if _validated_paths.get(relative_path) == _root_dir:
+		return {"ok": true}
 	if relative_path.is_empty() or relative_path.is_absolute_path() or ":" in relative_path or "\\" in relative_path:
 		return _failure(&"invalid_relative_path", "Storage path must be a safe relative path")
 	for index: int in relative_path.length():
@@ -715,6 +721,8 @@ func _validate_relative_path(relative_path: String) -> Dictionary:
 	var root := _root_dir.simplify_path().trim_suffix("/")
 	if not full.begins_with(root + "/"):
 		return _failure(&"path_escape", "Storage path escapes its constructor root")
+	if _validated_paths.size() < VALIDATED_PATH_LIMIT:
+		_validated_paths[relative_path] = _root_dir
 	return {"ok": true}
 
 func _path(relative_path: String) -> String:
@@ -742,12 +750,7 @@ func _has_exact_keys(value: Dictionary, expected: Array) -> bool:
 	return value.size() == expected.size() and value.has_all(expected)
 
 func _is_hash(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING or (value as String).length() != 64:
-		return false
-	for codepoint in (value as String).to_ascii_buffer():
-		if not (codepoint >= 0x30 and codepoint <= 0x39) and not (codepoint >= 0x61 and codepoint <= 0x66):
-			return false
-	return true
+	return value is String and value.length() == 64 and _hash_pattern.search(value) != null
 
 func _failure(code: StringName, message: String, fatal: bool = false) -> Dictionary:
 	return {"ok": false, "code": code, "message": message, "fatal": fatal}
