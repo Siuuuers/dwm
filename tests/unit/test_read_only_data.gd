@@ -13,6 +13,7 @@ func test_freeze_preserves_nested_containers_and_scalar_arrays() -> void:
 	assert_true(records.is_read_only())
 	assert_true(records[0].is_read_only())
 	assert_true(counts.is_read_only())
+	assert_true(READ_ONLY.containers_are_read_only(root))
 	assert_eq(counts, [0, 2, 1])
 	assert_true(root.labels.is_read_only())
 
@@ -66,7 +67,9 @@ func test_deep_traversal_crosses_frozen_rows_in_typed_tables_without_replacing_t
 	READ_ONLY.freeze(root)
 	assert_true(root.is_read_only())
 	assert_false(payload.is_read_only())
+	assert_false(READ_ONLY.containers_are_read_only(root))
 	READ_ONLY.freeze(root, true)
+	assert_true(READ_ONLY.containers_are_read_only(root))
 	assert_same(root[0], table)
 	assert_same(table.first, table.second)
 	assert_same(table.first[0], payload)

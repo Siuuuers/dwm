@@ -127,7 +127,7 @@ static func _s_validate_state(state: Dictionary, _registration_sha256: String, i
 		by_prior[prior] = receipt
 	var candidate := make_scene_defaults()
 	var remaining: int = by_prior.size()
-	var native_receipts := remaining > 2 and _deep_read_only(state.transaction_receipts) \
+	var native_receipts := remaining > 2 and READ_ONLY.containers_are_read_only(state.transaction_receipts) \
 		and _CANONICAL_WRITER._can_use_native_encoder(state.transaction_receipts, 1)
 	var reuse_receipt_json := native_receipts and remaining >= 8
 	var encoded_receipts := {}
@@ -432,21 +432,10 @@ static func _s_hash(value: Variant) -> String:
 	if not _last_hash.is_empty() and is_same(value, _last_hash_input):
 		return _last_hash
 	var digest := _CANONICAL_WRITER.sha256(value)
-	if not digest.is_empty() and value is Dictionary and value.has("transaction_receipts") and _deep_read_only(value):
+	if not digest.is_empty() and value is Dictionary and value.has("transaction_receipts") and READ_ONLY.containers_are_read_only(value):
 		_last_hash_input = value
 		_last_hash = digest
 	return digest
-
-static func _deep_read_only(value: Variant) -> bool:
-	if value is Dictionary:
-		if not value.is_read_only(): return false
-		for key: Variant in value:
-			if not _deep_read_only(value[key]): return false
-	elif value is Array:
-		if not value.is_read_only(): return false
-		for item: Variant in value:
-			if not _deep_read_only(item): return false
-	return true
 
 static func _s_equal(a: Variant, b: Variant) -> bool:
 	return typeof(a) == typeof(b) and _s_json(a) and _s_json(b) and a == b

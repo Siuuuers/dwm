@@ -285,21 +285,10 @@ func _valid_record(value: Dictionary, command: Dictionary) -> bool:
 	if value.get("schema_version") != 4: return false
 	if not is_same(value, _validated_frozen_record):
 		if not ATTEMPTS.validate_record(value): return false
-		if _containers_are_read_only(value): _validated_frozen_record = value
+		if READ_ONLY.containers_are_read_only(value): _validated_frozen_record = value
 	return command.is_empty() or (value.context == command.get("context")
 		and value.completion_transaction_id == command.get("completion_transaction_id")
 		and value.command_sha256 == command.get("command_sha256"))
-
-func _containers_are_read_only(value: Variant) -> bool:
-	if value is Dictionary:
-		if not value.is_read_only(): return false
-		for key: String in value:
-			if not _containers_are_read_only(value[key]): return false
-	elif value is Array:
-		if not value.is_read_only(): return false
-		for child: Variant in value:
-			if not _containers_are_read_only(child): return false
-	return true
 
 func _ok(value: Variant) -> Dictionary:
 	return {"ok":true,"code":&"ok","value":value,"receipt":{}}
@@ -505,6 +494,7 @@ func _scene_action(action: String, index: int, allowed_actions: Array) -> Dictio
 	if changed.ok and _record.board != null:
 		_record.phase = "terminal" if _record.board.terminal else "active"
 		_record.state = ("lost" if str(_record.board.outcome) == "exploded" else "won") if _record.board.terminal else "in_progress"
+	if changed.ok: READ_ONLY.freeze(_record)
 	if not changed.ok or not _valid_record(_record, _admitted_command):
 		_record = prior
 		_first_cell_index = -1
@@ -560,7 +550,6 @@ func _scene_prepare() -> Dictionary:
 
 func _scene_checkpoint() -> Dictionary:
 	if _pending_checkpoint.is_empty():
-		READ_ONLY.freeze(_record)
 		_pending_checkpoint = _record
 	else:
 		_record = _pending_checkpoint

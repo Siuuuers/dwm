@@ -5,6 +5,14 @@ static func freeze(value: Variant, visit_read_only_children: bool = false) -> vo
 	if value is Dictionary: _freeze_dict(value, visit_read_only_children)
 	elif value is Array: _freeze_array(value, visit_read_only_children)
 
+static func containers_are_read_only(value: Variant) -> bool:
+	if not (value is Array or value is Dictionary): return true
+	if not value.is_read_only(): return false
+	var children: Array = value.values() if value is Dictionary else value
+	for child: Variant in children:
+		if (child is Array or child is Dictionary) and not containers_are_read_only(child): return false
+	return true
+
 static func _freeze_dict(fields: Dictionary, visit_read_only_children: bool) -> void:
 	var frozen := fields.is_read_only()
 	if frozen and not visit_read_only_children: return

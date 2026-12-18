@@ -11,7 +11,9 @@ func test_challenge_panel_refresh() -> void:
 	var revision: int = first.value.board.revision
 	for sample in 64:
 		var action := "flag" if sample % 2 == 0 else "unflag"
+		var dispatch_start := Time.get_ticks_usec()
 		var result: Dictionary = _port.dispatch_scene_panel_action(_command, action, 0, revision)
+		var dispatched := Time.get_ticks_usec() - dispatch_start
 		assert_true(result.ok)
 		if not result.ok: return
 		revision = result.value.revision
@@ -21,4 +23,4 @@ func test_challenge_panel_refresh() -> void:
 		assert_true(refreshed)
 		assert_eq(panel.public_view.board, result.value.board)
 		assert_eq(panel.worksheet.grid.cell_nodes[0].public_cell.mark, "flag" if sample % 2 == 0 else "none")
-		print("sample=%d refresh_us=%d sha256=%s" % [sample, elapsed, JSON.stringify(panel.public_view.board).sha256_text()])
+		print("sample=%d refresh_us=%d dispatch_us=%d sha256=%s" % [sample, elapsed, dispatched, JSON.stringify(panel.public_view.board).sha256_text()])
