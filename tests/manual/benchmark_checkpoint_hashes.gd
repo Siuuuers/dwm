@@ -47,5 +47,10 @@ func _measure(path: String) -> bool:
 		for i in count:
 			if not SNAPSHOT.validate_primitive_tree(snapshot).ok: return false
 		var primitive_us := Time.get_ticks_usec() - start
-		print("sample=%d state_us=%d bundle_us=%d primitive_us=%d" % [sample, state_us, bundle_us, primitive_us])
+		start = Time.get_ticks_usec()
+		for i in count:
+			SNAPSHOT._normalize_integral_floats(snapshot)
+		var normalize_us := Time.get_ticks_usec() - start
+		print("sample=%d state_us=%d bundle_us=%d primitive_us=%d normalize_us=%d" % [
+			sample, state_us, bundle_us, primitive_us, normalize_us])
 	return true

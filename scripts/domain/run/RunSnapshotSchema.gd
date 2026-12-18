@@ -122,37 +122,25 @@ static func _registered_narrative_variables() -> Array[String]:
 	return registered
 
 static func _normalize_integral_floats(value: Variant) -> Variant:
-	match typeof(value):
-		TYPE_FLOAT:
-			if is_finite(value) and value == floorf(value):
-				return int(value)
-		TYPE_ARRAY:
-			var result: Array
-			var changed := false
-			for index: int in value.size():
-				var member: Variant = value[index]
-				if not (member is Dictionary or member is Array or member is float): continue
-				var normalized: Variant = _normalize_integral_floats(member)
-				if not is_same(member, normalized):
-					if not changed:
-						result.assign(value)
-						changed = true
-					result[index] = normalized
-			return result if changed else value
-		TYPE_DICTIONARY:
-			var result: Dictionary
-			var changed := false
-			for key: Variant in value:
-				var member: Variant = value[key]
-				if not (member is Dictionary or member is Array or member is float): continue
-				var normalized: Variant = _normalize_integral_floats(member)
-				if not is_same(member, normalized):
-					if not changed:
-						result.merge(value)
-						changed = true
-					result[key] = normalized
-			return result if changed else value
-	return value
+	if value is float:
+		return int(value) if is_finite(value) and value == floorf(value) else value
+	var is_dictionary := value is Dictionary
+	if not is_dictionary and not value is Array: return value
+	var result: Variant = null
+	for key: Variant in (value if is_dictionary else value.size()):
+		var member: Variant = value[key]
+		if not (member is Dictionary or member is Array or member is float): continue
+		var normalized: Variant = _normalize_integral_floats(member)
+		if is_same(member, normalized): continue
+		if result == null:
+			if is_dictionary:
+				result = {}
+				result.merge(value)
+			else:
+				result = []
+				result.assign(value)
+		result[key] = normalized
+	return value if result == null else result
 
 static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message}
