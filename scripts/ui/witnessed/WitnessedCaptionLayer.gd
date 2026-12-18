@@ -1470,7 +1470,7 @@ func _layout_stack(publication: bool = false, desired_scroll: float = -1.0) -> v
 			leaves.append(leaf)
 	var width := 1248.0
 	var left_inset := 0.0
-	var total := _measure_leaves(leaves, width)
+	var total := _measure_leaves(leaves, width, scroll.size.y)
 	if total > scroll.size.y:
 		var gutter := get_scroll_bar().get_combined_minimum_size().x
 		left_inset = gutter if _dating_overlay else 0.0
@@ -1491,7 +1491,7 @@ func _layout_stack(publication: bool = false, desired_scroll: float = -1.0) -> v
 	_scroll_restore_retries = 3
 	call_deferred("_restore_scroll", _layout_generation, retained_scroll, publication)
 
-func _measure_leaves(leaves: Array[RichTextLabel], width: float) -> float:
+func _measure_leaves(leaves: Array[RichTextLabel], width: float, overflow_limit: float = INF) -> float:
 	var total := 0.0
 	var paired := secondary_caption in leaves
 	for leaf: RichTextLabel in leaves:
@@ -1501,6 +1501,7 @@ func _measure_leaves(leaves: Array[RichTextLabel], width: float) -> float:
 		var height := maxi(minimum, int(ceil((content_height + 32) / 2.0)) * 2)
 		if paired and leaf == secondary_caption:
 			height = int(ceil((content_height + leaf.get_theme_constant("line_separation")) / 2.0)) * 2
+		if total + height > overflow_limit: return total + height
 		if not leaf.has_theme_stylebox_override("normal"):
 			leaf.add_theme_stylebox_override("normal", CAPTION_THEME.caption_padding())
 		var material := leaf.get_theme_stylebox("normal")

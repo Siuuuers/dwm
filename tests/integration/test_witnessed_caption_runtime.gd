@@ -853,6 +853,34 @@ func test_retained_literal_markup_survives_relayout_without_rebuilding_the_label
 	assert_eq(leaf.get_parsed_text(), "")
 	assert_false(leaf.visible)
 
+func test_overflow_in_oldest_caption_reflows_all_labels_and_restores_full_width() -> void:
+	if not _mount(): return
+	runtime.start(_timeline("Current caption."))
+	await _settle()
+	caption.caption_text.finish_text()
+	assert_true(caption.configure_presentation("en", 125, "AfterHours"))
+	assert_true(caption.reproject_retained_captions(["Earlier.", "Second."]))
+	await _settle()
+	var bar: VScrollBar = caption.get_scroll_bar()
+	var baseline: Dictionary = caption.get_caption_projection()
+	assert_false(bar.visible)
+	assert_eq(baseline.leaf_rects.size(), 3)
+	assert_true(caption.reproject_retained_captions(["Earlier. ".repeat(120), "Second."]))
+	await _settle()
+	assert_true(bar.visible)
+	assert_gt(caption.older.size.y, caption.scroll.size.y)
+	var width: float = caption.scroll.size.x - bar.get_combined_minimum_size().x
+	for leaf: RichTextLabel in [caption.older, caption.previous, caption.caption_text]:
+		assert_eq(leaf.size.x, width)
+	assert_eq(caption.previous.position.y, caption.older.size.y)
+	assert_eq(caption.caption_text.position.y, caption.previous.position.y + caption.previous.size.y)
+	bar.value = bar.max_value
+	assert_true(caption.reproject_retained_captions(["Earlier.", "Second."]))
+	await _settle()
+	assert_false(bar.visible)
+	assert_eq(bar.value, 0.0)
+	assert_eq(caption.get_caption_projection().leaf_rects, baseline.leaf_rects)
+
 func test_silent_retained_reprojection_and_remeasurement_preserve_reveal_history_and_manual_scroll() -> void:
 	if not _mount(): return
 	runtime.start(_timeline("Current long caption remains under its native reveal owner. ".repeat(100)))
