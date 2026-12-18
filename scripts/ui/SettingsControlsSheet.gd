@@ -286,8 +286,6 @@ func set_presentation(source_theme: Theme, dialog_theme: Theme, font_size: int, 
 		return
 	for dialog: ConfirmationDialog in _dialogs:
 		dialog.theme = dialog_theme
-		dialog.get_label().add_theme_font_size_override("font_size", font_size)
-		dialog.get_label().add_theme_font_override("font", dialog.theme.default_font)
 	PRESENTATION.apply_scroll(_conflict_scroll, true)
 	for scroll: ScrollContainer in _review_scrolls:
 		PRESENTATION.apply_scroll(scroll, true)

@@ -584,7 +584,7 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 		_controls_sheet.set_presentation(theme, dialog_theme, font_size, large_targets)
 	var target_height := maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
 	for dialog: ConfirmationDialog in confirmations.values():
-		dialog.set_presentation(dialog_theme, font_size)
+		dialog.set_presentation(dialog_theme)
 		for button: Button in [dialog.get_ok_button(), dialog.get_cancel_button()]:
 			button.custom_minimum_size.y = target_height
 	var sample_copy: Array = PRESENTATION.SAMPLE_COPY.get(locale, PRESENTATION.SAMPLE_COPY.en)

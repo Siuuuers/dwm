@@ -114,10 +114,15 @@ func test_live_text_size_changes_reach_visible_and_hidden_settings() -> void:
 		content.find_child("BindingCaption", true, false),
 	]
 	targets.append_array(content.wrapping_labels())
+	for dialog: ConfirmationDialog in content.confirmations.values():
+		targets.append_array([dialog.get_label(), dialog.get_cancel_button(), dialog.get_ok_button()])
+	for dialog: ConfirmationDialog in content._controls_sheet._dialogs:
+		targets.append(dialog.get_label())
 	for percent: int in [150, 125, 100]:
 		assert_true(fixture.profile.set_preference(&"preferences.accessibility.text_size", percent).ok)
 		await _settle()
 		for target: Control in targets:
+			assert_same(target.get_theme_font("font"), content.theme.default_font, str(target.get_path()))
 			assert_eq(target.get_theme_font_size("font_size"), int(24 * percent / 100.0), str(target.get_path()))
 	content.free()
 
