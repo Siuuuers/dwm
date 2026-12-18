@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import struct
 import tempfile
@@ -188,6 +189,17 @@ class WindowsPackTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 normalize(self.path)
             self.assertEqual(self.path.read_bytes(), data)
+
+    def test_canonical_pack_is_not_rewritten(self):
+        files = [(b'a.bin', b'large' * 200000), (b'b.bin', b''), (b'c.res', b'end')]
+        self.path.write_bytes(pack(files, [2, 0, 1]))
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), pack(files))
+        os.utime(self.path, (1000000000, 1000000000))
+        modified = self.path.stat().st_mtime_ns
+        self.assertEqual(normalize(self.path), 0)
+        self.assertEqual(self.path.stat().st_mtime_ns, modified)
+        self.assertEqual(self.path.read_bytes(), pack(files))
 
     def test_invalid_packs_are_untouched(self):
         bad_digest = fixture(b'junk')

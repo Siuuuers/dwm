@@ -151,7 +151,9 @@ def normalize(path):
     if end != directory:
         raise ValueError('Unexpected gap before pack directory')
 
-    data = bytearray(source[:base])
+    payloads = []
+    offset = base
+    payloads_changed = False
     records = {}
     changed = 0
 
@@ -162,7 +164,8 @@ def normalize(path):
     for start, size, name, record in sorted(entries, key=archive_order):
         span = size + (-size % 16)
         checksum = source[record + 16:record + 32]
-        payload = view[start:start + span]
+        original = view[start:start + span]
+        payload = original
         if name in INDEX_BUILDERS:
             payload = INDEX_BUILDERS[name](source[start:start + size], names)
             size = len(payload)
@@ -178,16 +181,23 @@ def normalize(path):
             if updated != checksum:
                 checksum = updated
                 changed += 1
-        records[name] = struct.pack('<QQ16sI', len(data) - base, size, checksum, 0)
-        data.extend(payload)
+        records[name] = struct.pack('<QQ16sI', offset - base, size, checksum, 0)
+        if offset != start or (payload is not original and payload != original):
+            payloads_changed = True
+        payloads.append(payload)
+        offset += len(payload)
 
-    struct.pack_into('<Q', data, 32, len(data))
-    data.extend(struct.pack('<I', len(records)))
+    index = bytearray(struct.pack('<I', len(records)))
     for name in sorted(records):
-        data.extend(names[name])
-        data.extend(records[name])
-    if data != source:
-        path.write_bytes(data)
+        index.extend(names[name])
+        index.extend(records[name])
+    if payloads_changed or offset != directory or index != view[directory:]:
+        header = bytearray(view[:base])
+        struct.pack_into('<Q', header, 32, offset)
+        with path.open('wb') as output:
+            output.write(header)
+            output.writelines(payloads)
+            output.write(index)
     return changed
 
 
