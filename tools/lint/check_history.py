@@ -19,11 +19,27 @@ def violations(session, history):
     return errors
 
 
-def source(path):
-    local = ROOT / path
-    if local.is_file():
-        return local.read_text()
-    return subprocess.check_output(['git', 'show', 'HEAD:' + path], cwd=ROOT, text=True)
+def read_sources(paths):
+    result = {}
+    missing = []
+    for path in sorted(paths):
+        local = ROOT / path
+        if local.is_file():
+            result[path] = local.read_text()
+        else:
+            missing.append(path)
+    if len(missing) > 1:
+        # Diffing against the empty tree batches lazy fetches even for unchanged owners.
+        empty = subprocess.check_output(
+            ['git', 'hash-object', '-t', 'tree', '--stdin'], cwd=ROOT, input='', text=True,
+        ).strip()
+        subprocess.run(
+            ['git', 'diff', '--no-renames', '--no-ext-diff', '--no-textconv', '--numstat',
+             empty, 'HEAD', '--', *missing], cwd=ROOT, stdout=subprocess.DEVNULL, check=True,
+        )
+    for path in missing:
+        result[path] = subprocess.check_output(['git', 'show', 'HEAD:' + path], cwd=ROOT, text=True)
+    return result
 
 
 def selected_owners(owners, checker, base=None):
@@ -46,7 +62,10 @@ def comparison_base():
 
 if __name__ == '__main__':
     owners = selected_owners({SESSION, HISTORY}, 'check_history.py', comparison_base())
-    errors = violations(source(SESSION), source(HISTORY)) if owners else []
+    errors = []
+    if owners:
+        files = read_sources([SESSION, HISTORY])
+        errors = violations(files[SESSION], files[HISTORY])
     for error in errors:
         print(error)
     raise SystemExit(bool(errors))
