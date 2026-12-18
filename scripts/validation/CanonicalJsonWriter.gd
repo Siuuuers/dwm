@@ -25,35 +25,38 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 	if depth > 64:
 		return false
 	if value is String or value is StringName:
-		return _is_native_string(value)
+		var text: String = value
+		return text.is_valid_ascii_identifier() or _non_native_character.search(text) == null
 	if value is int or value is bool or typeof(value) == TYPE_NIL:
 		return true
 	if value is Array:
-		for item in value:
+		var items: Array = value
+		var element_type := items.get_typed_builtin()
+		if depth < 64 and (element_type == TYPE_INT or element_type == TYPE_BOOL):
+			return true
+		for item in items:
 			if not _can_use_native_encoder(item, depth + 1):
 				return false
 		return true
 	if value is Dictionary:
+		var members: Dictionary = value
 		var has_string_names := false
-		for key in value:
-			if key is StringName:
+		for key in members:
+			if not key is String:
+				if not key is StringName: return false
 				has_string_names = true
-			elif not key is String:
+			var name: String = key
+			if not name.is_valid_ascii_identifier() and _non_native_character.search(name) != null:
 				return false
-			if not _is_native_string(key):
-				return false
-			if not _can_use_native_encoder(value[key], depth + 1):
+			if not _can_use_native_encoder(members[key], depth + 1):
 				return false
 		if has_string_names:
 			var normalized_keys := {}
-			for key in value:
+			for key in members:
 				normalized_keys[str(key)] = true
-			return normalized_keys.size() == value.size()
+			return normalized_keys.size() == members.size()
 		return true
 	return false
-
-static func _is_native_string(text: String) -> bool:
-	return text.is_valid_ascii_identifier() or _non_native_character.search(text) == null
 
 static func _emit(value: Variant) -> Dictionary:
 	match typeof(value):
@@ -179,9 +182,14 @@ static func normalize_engine_values(value: Variant, integral_floats: bool = fals
 		return int(value)
 	if value is Array:
 		var source_array: Array = value
+		var element_type := source_array.get_typed_builtin()
+		if element_type == TYPE_INT or element_type == TYPE_BOOL or element_type == TYPE_STRING:
+			return source_array
 		var array: Variant = null
 		for index: int in source_array.size():
 			var element: Variant = source_array[index]
+			if array == null and (element is int or element is bool or element is String or element == null):
+				continue
 			var normalized_element: Variant = normalize_engine_values(element, integral_floats)
 			if array == null and not is_same(normalized_element, element):
 				array = []
@@ -194,8 +202,12 @@ static func normalize_engine_values(value: Variant, integral_floats: bool = fals
 		var dictionary: Variant = null
 		var visited := 0
 		for raw_key: Variant in source_dictionary:
-			var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
 			var member: Variant = source_dictionary[raw_key]
+			if dictionary == null and raw_key is String \
+					and (member is String or member is int or member is bool or member == null):
+				visited += 1
+				continue
+			var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
 			var normalized_member: Variant = normalize_engine_values(member, integral_floats)
 			if dictionary == null and (not is_same(key, raw_key) or not is_same(normalized_member, member)):
 				dictionary = {}

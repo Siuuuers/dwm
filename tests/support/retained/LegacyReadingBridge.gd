@@ -877,8 +877,8 @@ func _is_presentation_witnessed(identity: Dictionary) -> bool:
 	if identity.has("caption_variant"): return super._is_presentation_witnessed(identity)
 	return _skip_profile.is_line_visited(identity.line_id)
 
-func _capture_caption_identity(identity: Dictionary) -> Dictionary:
-	if _has_exact_caption_source(): return super._capture_caption_identity(identity)
+func _capture_caption_identity(identity: Dictionary, publication: Dictionary = {}) -> Dictionary:
+	if _has_exact_caption_source(): return super._capture_caption_identity(identity, publication)
 	if not _skip_line_owners.has(identity.line_id): return _command_failure(&"unregistered_line_id")
 	if _skip_line_owners[identity.line_id] != _active_entry.entry_id: return _command_failure(&"line_not_owned_by_current_entry")
 	return {"ok": true, "value": identity}

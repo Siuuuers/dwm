@@ -32,6 +32,22 @@ $result = [ordered]@{
     templates_sha256 = $expectedTemplateHash
 }
 
+function Write-ValidationZip {
+    param([string]$Root, [string]$Destination, [string[]]$Paths, [IO.Compression.CompressionLevel]$Level)
+    $zip = [IO.Compression.ZipFile]::Open($Destination, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($relative in $Paths) {
+            $entry = $zip.CreateEntry($relative, $Level)
+            $entry.LastWriteTime = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+            $source = [IO.File]::OpenRead((Join-Path $Root $relative))
+            try {
+                $target = $entry.Open()
+                try { $source.CopyTo($target) } finally { $target.Dispose() }
+            } finally { $source.Dispose() }
+        }
+    } finally { $zip.Dispose() }
+}
+
 function Invoke-CheckedProcess {
     param([string]$Executable, [string[]]$Arguments, [string]$Name,
         [string]$UserRoot, [int]$TimeoutSeconds = 300)
@@ -80,6 +96,7 @@ function Invoke-CheckedProcess {
         $engineLog = Join-Path $output "$Name.log"
         if (Test-Path -LiteralPath $engineLog) { $text += "`n" + (Get-Content -LiteralPath $engineLog -Raw) }
         $errorPattern = 'SCRIPT ERROR:|^\s*ERROR:|STARTUP_FAILED|Unicode parsing error|Unexpected NUL character'
+        if ($Name -eq 'smoke') { $errorPattern += '|Shader cache miss for (?:SceneForwardClustered|Fsr2\w+|Sky)ShaderRD/' }
         $engineErrors = @(($text -split '\r?\n') | Select-String -Pattern $errorPattern -Context 0,4)
         if ($timedOut -or $process.ExitCode -ne 0 -or $engineErrors.Count -ne 0) {
             Write-Host "WINDOWS_EXPORT_PROCESS_ERRORS_BEGIN: $Name exit=$($process.ExitCode) timeout=$timedOut"
@@ -177,11 +194,27 @@ try {
     $originalInputs = @{}
     $preset = Join-Path $repositoryRoot 'export_presets.cfg'
     $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)
+    $externalNotices = @(
+        'addons/gd_libvgm/LICENSE'
+        'addons/gd_libvgm/THIRD_PARTY_LICENSES.txt'
+        'addons/gd_libvgm/godot-cpp-LICENSE.txt'
+        'audio/bgm/FamiStudio-LICENSE.txt'
+    )
     $stories = @('data/manifests/scene_story_registration.json')
     $stories += Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'localization/story') -File -Filter '*.json' |
         Sort-Object Name | ForEach-Object { 'localization/story/' + $_.Name }
+    # Preset filters exclude files, but Godot also indexes editor-visible paths in
+    # uid_cache.bin and the global script class list. Skip those trees at scan time.
+    $editorOnly = @('tests', 'tools', 'docs', 'addons/gut')
+    $createdIgnores = [Collections.Generic.List[string]]::new()
     $createdStreams = [Collections.Generic.List[string]]::new()
     try {
+        foreach ($folder in $editorOnly) {
+            $marker = Join-Path $repositoryRoot "$folder/.gdignore"
+            if (Test-Path -LiteralPath $marker -PathType Leaf) { continue }
+            [IO.File]::Open($marker, [IO.FileMode]::CreateNew).Dispose()
+            $createdIgnores.Add($marker)
+        }
         foreach ($story in $stories) {
             $storyPath = Join-Path $repositoryRoot $story
             $storyImport = "$storyPath.br.import"
@@ -199,7 +232,7 @@ try {
         }
         $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
         $filters = $filters.Replace('include_filter="', 'include_filter="' + ($stories -join '.br,') + '.br,')
-        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + ($stories -join ',') + ',')
+        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + (($stories + $externalNotices) -join ',') + ',')
         [IO.File]::WriteAllText($preset, $filters, [Text.UTF8Encoding]::new($false))
         foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
             $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedInputs, $stagedFile.FullName))
@@ -211,6 +244,7 @@ try {
         $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--rendering-method', 'forward_plus', '--audio-driver', 'Dummy', '--path', $repositoryRoot,
             '--export-release', 'Windows Desktop', $executable, '--log-file', (Join-Path $output 'export.log')) 'export' $exportUser 600
     } finally {
+        foreach ($marker in $createdIgnores) { [IO.File]::Delete($marker) }
         foreach ($source in $originalInputs.Keys) {
             [IO.File]::WriteAllBytes($source, $originalInputs[$source])
         }
@@ -224,8 +258,8 @@ try {
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
         if (-not (Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Export did not produce $required." }
     }
-    & python (Join-Path $repositoryRoot "tools/packaging/normalize_shader_padding.py") (Join-Path $package "DWM.pck")
-    if ($LASTEXITCODE -ne 0) { throw "Failed to normalize shader padding." }
+    & python (Join-Path $repositoryRoot "tools/packaging/normalize_windows_pack.py") (Join-Path $package "DWM.pck")
+    if ($LASTEXITCODE -ne 0) { throw "Failed to normalize the Windows pack." }
     # Godot 4.6.3's Windows exporter copies sidecars only when the official
     # template supplies them. Auto D3D12 is active for this project's d3d12
     # Forward Plus renderer; multiarch puts the Agility DLLs under x86_64/.
@@ -252,7 +286,7 @@ try {
         $sourceDirectory = Join-Path $repositoryRoot $directory
         if (-not (Test-Path -LiteralPath $sourceDirectory -PathType Container)) { continue }
         Get-ChildItem -LiteralPath $sourceDirectory -Recurse -File |
-            Where-Object { $_.Name -match '(?i)(license|copying|notice|copyright|ofl)' } | ForEach-Object {
+            Where-Object { $_.Extension -ne '.import' -and $_.Name -match '(?i)(license|copying|notice|copyright|ofl)' } | ForEach-Object {
                 $relative = [IO.Path]::GetRelativePath($repositoryRoot, $_.FullName)
                 $destination = Join-Path $licenses $relative
                 New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($destination)) | Out-Null
@@ -261,6 +295,11 @@ try {
                     throw "Upstream notice copy changed: $relative"
                 }
             }
+    }
+    foreach ($notice in $externalNotices) {
+        if (-not (Test-Path -LiteralPath (Join-Path $licenses $notice) -PathType Leaf)) {
+            throw "Missing packaged licence notice: $notice"
+        }
     }
     $engineLicenses = Join-Path $licenses 'Godot'
     New-Item -ItemType Directory -Force -Path $engineLicenses | Out-Null
@@ -303,6 +342,7 @@ try {
         'data/schemas/desktop-continuation-operation-journal.schema.json'
         'data/schemas/desktop-contract.schema.json'
         'data/schemas/desktop-identity-issuer-boundary.schema.json'
+        'data/schemas/desktop-issuer-root.schema.json'
         'data/schemas/minesweeper-contract.schema.json'
         'data/schemas/minesweeper-shop.schema.json'
         'schemas/localization/manifest.schema.json'
@@ -338,6 +378,7 @@ try {
     foreach ($metadata in $rawImports) {
         if ($metadata -like 'addons/godot_state_charts/*') { continue }
         $relative = $metadata.Substring(0, $metadata.Length - '.import'.Length)
+        if ($relative -in $externalNotices) { continue }
         if ($relative -like 'addons/dialogic/Modules/DefaultLayoutParts/*/part_config.cfg') {
             $toolingFiles += $relative
             continue
@@ -356,7 +397,7 @@ try {
             $expected["res://$fontRoot/$($font.file)"] = $font.sha256
         }
     }
-    @{ hashes = $expected; excluded = $toolingFiles } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
+    @{ hashes = $expected; excluded = $toolingFiles + $externalNotices; editor_only = $editorOnly } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
 
@@ -368,6 +409,9 @@ func _audit() -> void:
     var expected: Variant = audit.hashes
     if not expected is Dictionary or expected.is_empty():
         push_error("Pack audit received no expected resources")
+        await _fail_audit()
+        return
+    if not _check_resource_indexes(audit.editor_only):
         await _fail_audit()
         return
     var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
@@ -397,7 +441,7 @@ func _audit() -> void:
             return
     for relative: String in audit.excluded:
         if FileAccess.file_exists("res://" + relative):
-            push_error("Tooling file included in pack: " + relative)
+            push_error("Excluded file included in pack: " + relative)
             await _fail_audit()
             return
     if DirAccess.dir_exists_absolute("res://schemas/evidence"):
@@ -417,6 +461,7 @@ func _audit() -> void:
     for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts",
             "addons/gut", "addons/godot_state_charts", "addons/dialogic/Editor/Common",
             "addons/dialogic/Editor/Events", "addons/dialogic/Editor/Images/Interactable",
+            "addons/dialogic/Editor/Images/Dropdown", "addons/dialogic/Editor/Images/Pieces",
             "addons/dialogic/Example Assets/backgrounds", "addons/dialogic/Example Assets/bbcode_transitions"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
             push_error("Development directory included in pack: " + forbidden)
@@ -453,10 +498,23 @@ func _audit() -> void:
             push_error("Dialogic authoring screen included in pack: " + screen)
             await _fail_audit()
             return
-    for icon: String in ["Unknown.png", "Pieces/add-folder.svg", "Pieces/close-icon.svg", "Pieces/expand-icon.svg",
-            "Pieces/open-icon.svg", "Pieces/variable_icon.png", "Pieces/warning.svg", "Resources/icon_character.png"]:
+    for icon: String in ["Unknown.png", "Resources/icon_character.png", "Resources/portrait.svg"]:
         if ResourceLoader.exists("res://addons/dialogic/Editor/Images/" + icon):
             push_error("Dialogic editor icon included in pack: " + icon)
+            await _fail_audit()
+            return
+    for icon: String in ["Audio/icon_music.png", "Audio/icon_sound.png", "Background/icon.png", "Call/icon.png",
+            "Character/icon.svg", "Character/icon_position.png", "Character/portrait_position.svg",
+            "Character/update_mirror.svg", "Character/update_portrait.svg", "Character/update_position.svg",
+            "Character/update_z_index.svg", "Choice/icon.svg", "Clear/clear_background.svg",
+            "Clear/clear_characters.svg", "Clear/clear_music.svg", "Clear/clear_positions.svg",
+            "Clear/clear_style.svg", "Clear/clear_textbox.svg", "Clear/icon.png", "Comment/icon.png",
+            "Condition/icon.svg", "Core/icon.png", "End/icon.png", "Glossary/icon.svg", "History/definition.svg",
+            "History/icon.svg", "Jump/icon_jump.png", "Jump/icon_label.png", "Jump/icon_return.svg", "Save/icon.svg",
+            "Settings/icon.svg", "Signal/icon.png", "Style/icon.png", "Text/icon.svg", "TextInput/icon.png",
+            "Variable/icon.png", "Variable/variable.svg", "Voice/icon.png", "Wait/icon.svg", "WaitInput/icon.svg"]:
+        if ResourceLoader.exists("res://addons/dialogic/Modules/" + icon):
+            push_error("Dialogic event editor icon included in pack: " + icon)
             await _fail_audit()
             return
     for sample: String in ["Modules/Character/preview_character.tres", "Editor/Images/preview_character.png",
@@ -498,15 +556,47 @@ func _audit() -> void:
     # Validate authored DTL against the registration inside the exact release pack.
     # Players reuse prepared tables; this build gate owns the full content check.
     var parser: Script = load("res://scripts/validation/StrictJson.gd")
+    var source_root := OS.get_cmdline_user_args()[2]
+    var art: Script = load("res://scripts/data/ArtManifest.gd")
+    var authored_art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_root.path_join("data/manifests/art_placements.json")))
+    if not art.reload_placements() or var_to_bytes(art._catalog()) != var_to_bytes(authored_art):
+        push_error("Packed art placements differ from source")
+        await _fail_audit()
+        return
     var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
     if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
         push_error("Pack UI localization manifest is invalid")
         await _fail_audit()
         return
+    var ui: Dictionary = load("res://scripts/localization/LocalizationCatalog.gd").load_bundle()
+    if not ui.ok:
+        push_error("Cannot load packed UI catalogs")
+        await _fail_audit()
+        return
     for record in ui_manifest.value.locales:
         var catalog: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/" + record.ui_file))
-        if not catalog.ok or catalog.value.schema_version != 2 or catalog.value.locale != record.id or not catalog.value.messages is Dictionary or catalog.value.messages.is_empty():
-            push_error("Expected indexed UI messages for " + record.id)
+        var source_path := source_root.path_join("localization").path_join(record.ui_file)
+        var authored_ui: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_path))
+        var texts := {}
+        for message: Dictionary in authored_ui.messages:
+            texts[message.id] = message.text
+        var restored: Dictionary = ui.value.catalogs[record.id]
+        if not catalog.ok or catalog.value.schema_version not in [2, 3] or catalog.value.locale != record.id \
+                or restored.schema_version != 2 or texts.is_empty() or var_to_bytes(restored.messages) != var_to_bytes(texts):
+            push_error("Packed UI messages differ from source for " + record.id)
+            await _fail_audit()
+            return
+    var presentation: Script = load("res://scripts/domain/narrative/PresentationSignature.gd")
+    var reference: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_root.path_join("data/manifests/dialogic_entries.json")))
+    for original: Dictionary in reference.entries:
+        var projected := original
+        if original.entry_id != "ending.alone.normal":
+            projected = {}
+            for field: String in ["entry_id", "day", "role", "ending_id", "allowed_ending_forms", "presentation_signature_schema"]:
+                projected[field] = original[field]
+        var located: Dictionary = presentation.entry_record_view(original.entry_id)
+        if not located.ok or var_to_bytes(located.value) != var_to_bytes(projected):
+            push_error("Packed presentation entry differs from source: " + original.entry_id)
             await _fail_audit()
             return
     var timelines: Dictionary = ProjectSettings.get_setting("dialogic/directories/dtl_directory", {})
@@ -563,6 +653,29 @@ func _audit() -> void:
     print("WINDOWS_PACK_DATA_VERIFIED count=" + str(expected.size()))
     await root.get_node("ApplicationBootstrap").request_quit()
 
+func _check_resource_indexes(excluded: Array) -> bool:
+    # Godot 4.6.3 writes a count followed by (uint64 UID, Pascal path) pairs.
+    var cache := FileAccess.open("res://.godot/uid_cache.bin", FileAccess.READ)
+    if cache == null:
+        push_error("Missing packed UID cache")
+        return false
+    var count := cache.get_32()
+    var paths := PackedStringArray()
+    for index in count:
+        cache.get_64()
+        paths.append(cache.get_pascal_string())
+    if count == 0 or cache.get_position() != cache.get_length():
+        push_error("Unexpected UID cache layout")
+        return false
+    for entry in ProjectSettings.get_global_class_list():
+        paths.append(entry.path)
+    for path in paths:
+        for folder: String in excluded:
+            if path.begins_with("res://" + folder + "/"):
+                push_error("Development path in packed resource index: " + path)
+                return false
+    return true
+
 func _fail_audit() -> void:
     await root.get_node("StartupLoader").shutdown()
     quit(1)
@@ -579,7 +692,7 @@ func _fail_audit() -> void:
         Copy-Item -LiteralPath (Join-Path $package $audioDll) -Destination $audioDirectory
         $auditLog = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--verbose', '--path', $auditRoot,
             '--main-pack', (Join-Path $package 'DWM.pck'), '--script', $probePath,
-            '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses) 'pack-audit' $exportUser
+            '--log-file', (Join-Path $output 'pack-audit.log'), '--', (Join-Path $work 'expected.json'), $engineLicenses, $repositoryRoot) 'pack-audit' $exportUser
         if ($auditLog -notmatch "WINDOWS_PACK_DATA_VERIFIED count=$($expected.Count)\b") { throw 'Pack audit did not report success.' }
         $result.pack_audit = [ordered]@{ ok = $true; runtime_data_files_verified = $expected.Count }
     } catch {
@@ -588,20 +701,26 @@ func _fail_audit() -> void:
     }
     if ($validationFailures.Count -ne 0) { throw ($validationFailures -join '; ') }
 
-    $files = @(Get-ChildItem -LiteralPath $package -Recurse -File | Sort-Object FullName | ForEach-Object {
-        [ordered]@{ path = [IO.Path]::GetRelativePath($package, $_.FullName).Replace('\', '/')
-            bytes = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+    [string[]]$paths = @(Get-ChildItem -LiteralPath $package -Recurse -File -Force | ForEach-Object {
+        [IO.Path]::GetRelativePath($package, $_.FullName).Replace('\', '/')
+    })
+    [Array]::Sort($paths, [StringComparer]::Ordinal)
+    $files = @(foreach ($relative in $paths) {
+        $file = Get-Item -LiteralPath (Join-Path $package $relative) -Force
+        [ordered]@{ path = $relative; bytes = $file.Length
+            sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
     })
     $result.runtime_data_files_verified = $expected.Count
     $result.files = $files
     $result.ok = $true
     $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'validation.json') -Encoding utf8
     $zipPath = Join-Path $output 'DWM-windows-x86_64-validation.zip'
+    $zipMembers = $paths + 'validation.json'
     $sevenZip = Get-Command 7z.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($sevenZip) {
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=5 -mtm=off $zipPath '*'
+            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=5 -mtm=off $zipPath @zipMembers
             if ($LASTEXITCODE -ne 0) { throw "7-Zip compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
@@ -612,11 +731,15 @@ func _fail_audit() -> void:
         if ([Enum]::IsDefined([IO.Compression.CompressionLevel], 'SmallestSize')) {
             $level = [IO.Compression.CompressionLevel]::SmallestSize
         }
-        [IO.Compression.ZipFile]::CreateFromDirectory($package, $zipPath, $level, $false)
+        Write-ValidationZip $package $zipPath $zipMembers $level
         $encoder = ".NET $level"
     }
     $archive = [IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
+        if ($archive.Entries.Count -ne $zipMembers.Count) { throw 'Unexpected validation ZIP member count.' }
+        foreach ($path in $zipMembers) {
+            if ($null -eq $archive.GetEntry($path)) { throw "Missing validation ZIP member: $path" }
+        }
         $exeBytes = $archive.GetEntry('DWM.exe').CompressedLength
         $pckBytes = $archive.GetEntry('DWM.pck').CompressedLength
     } finally {
@@ -624,7 +747,7 @@ func _fail_audit() -> void:
     }
     $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
     "$zipHash  $([IO.Path]::GetFileName($zipPath))" | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
-    $result.archive = @{ file = [IO.Path]::GetFileName($zipPath); bytes = (Get-Item -LiteralPath $zipPath).Length; sha256 = $zipHash }
+    $result.archive = [ordered]@{ file = [IO.Path]::GetFileName($zipPath); bytes = (Get-Item -LiteralPath $zipPath).Length; sha256 = $zipHash }
     $receipt = [ordered]@{
         ok = $true; commit = $result.commit; engine = $result.engine
         runtime_data_files_verified = $expected.Count
@@ -672,7 +795,7 @@ func _fail_audit() -> void:
         if ($remaining.Count) { throw "Missing compact package files: $($remaining.Keys -join ', ')" }
         $compactHash = (Get-FileHash -LiteralPath $compactPath).Hash.ToLowerInvariant()
         "$compactHash  $compactName" | Set-Content -LiteralPath (Join-Path $compactDir.FullName 'SHA256SUMS.txt') -Encoding ascii
-        $result.compact_archive = @{ file = $compactName; bytes = (Get-Item -LiteralPath $compactPath).Length
+        $result.compact_archive = [ordered]@{ file = $compactName; bytes = (Get-Item -LiteralPath $compactPath).Length
             sha256 = $compactHash; verified_files = $files.Count + 1 }
         $receipt.compact_archive = $result.compact_archive
     }

@@ -184,6 +184,16 @@ func test_a_namespace_source_failure_leaves_no_usable_root() -> void:
 # Clauses 28, 29, 31 -- root document shape
 # ---------------------------------------------------------------------------------------------
 
+func test_runtime_issuer_schema_matches_the_tooling_contract() -> void:
+	var parsed := StrictJson.parse_object(FileAccess.get_file_as_string("res://data/schemas/desktop-issuer-root.schema.json"))
+	assert_true(parsed.ok)
+	if not parsed.ok: return
+	var schema: Dictionary = parsed.value
+	assert_eq(schema.get("title"), "desktop-issuer-root")
+	schema.erase("title")
+	assert_eq(schema, ROOT_STORE._SCHEMA)
+
+
 func test_the_root_document_has_exactly_the_frozen_key_set() -> void:
 	var document := _opened_document()
 	if document.is_empty():

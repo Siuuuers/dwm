@@ -1782,9 +1782,7 @@ var _scene_presentation_checkpoint_pending := false
 
 func _scene_entry_node(scene: Dictionary, bundle: Dictionary, label: String) -> Dictionary:
 	var path := _SCENE_MANIFEST.scene_timeline_path(bundle.entry_manifest, scene.entry_id)
-	var markers: Array = []
-	for programme: Dictionary in bundle.scene_programme.entries:
-		if programme.entry_id == scene.entry_id: markers = programme.markers
+	var markers := _SCENE_MANIFEST.scene_markers(bundle, scene.entry_id)
 	if label.is_empty(): label = scene.entry_id
 	var compiled := preload("res://scripts/narrative/DialogicRuntimeAdapter.gd").compile_runtime_scene_programme(path, scene.entry_id, markers)
 	if not compiled.ok: return compiled

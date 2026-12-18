@@ -122,13 +122,28 @@ static func validate_receipts(receipts: Dictionary) -> Dictionary:
 static func _same_types(actual: Variant, expected: Variant) -> bool:
 	if typeof(actual) != typeof(expected): return false
 	if actual is Dictionary:
+		if is_same(actual, expected): return _has_only_string_keys(actual)
 		if actual.size() != expected.size(): return false
 		for key: Variant in actual:
 			if typeof(key) != TYPE_STRING or not expected.has(key) or not _same_types(actual[key], expected[key]): return false
 	elif actual is Array:
+		if is_same(actual, expected): return _has_only_string_keys(actual)
 		if actual.size() != expected.size(): return false
 		for index in range(actual.size()):
 			if not _same_types(actual[index], expected[index]): return false
+	return true
+
+static func _has_only_string_keys(value: Variant) -> bool:
+	if value is Dictionary:
+		var fields: Dictionary = value
+		for key: Variant in fields:
+			if not key is String: return false
+			var child: Variant = fields[key]
+			if (child is Dictionary or child is Array) and not _has_only_string_keys(child): return false
+	elif value is Array:
+		var items: Array = value
+		for child: Variant in items:
+			if (child is Dictionary or child is Array) and not _has_only_string_keys(child): return false
 	return true
 
 static func _valid_anchor(anchor: Dictionary, source: Dictionary) -> bool:

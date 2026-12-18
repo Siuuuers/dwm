@@ -1,0 +1,120 @@
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+
+from normalize_windows_pack import ADVANCED_3D, OPTIONAL_3D_CACHES, digest, normalize
+
+
+def fixture(padding, payload=b'code', version=1, extra=b'', reverse=False):
+    header = struct.pack('<4sI4sII', b'GRSC', 2, b'D3DC', version, 1)
+    variant = header + b'R' * 60 + padding + payload
+    record = struct.pack('<I', len(variant)) + variant
+    cache = struct.pack('<4sII', b'GDSC', 4, 3) + record + bytes(4) + record + extra
+    files = [(b'.godot/shader_cache/A/1.d3d12.cache', cache), (b'other', b'unchanged')]
+    return pack(files, [1, 0] if reverse else None)
+
+
+def pack(files, order=None):
+    data = bytearray(112)
+    offsets = {}
+    for index in (range(len(files)) if order is None else order):
+        name, content = files[index]
+        offsets[name] = len(data) - 112
+        data += content + bytes(-len(content) % 16)
+    directory = bytearray(struct.pack('<I', len(files)))
+    for name, content in files:
+        offset = offsets[name]
+        name += bytes(-len(name) % 4)
+        directory += struct.pack('<I', len(name)) + name
+        directory += struct.pack('<QQ16sI', offset, len(content), digest(content), 0)
+    struct.pack_into('<4s5IQQ', data, 0, b'GDPC', 3, 4, 6, 3, 2, 112, len(data))
+    return data + directory
+
+
+class WindowsPackTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / 'test.pck'
+
+    def test_only_padding_and_checksums_change(self):
+        for payload in (b'code', b'cOde'):
+            self.path.write_bytes(fixture(b'junk', payload))
+            self.assertEqual(normalize(self.path), 1)
+            self.assertEqual(normalize(self.path), 0)
+            self.assertEqual(self.path.read_bytes(), fixture(bytes(4), payload))
+
+    def test_payload_order_does_not_affect_normalized_bytes(self):
+        self.path.write_bytes(fixture(b'junk', reverse=True))
+        self.assertEqual(normalize(self.path), 1)
+        self.assertEqual(self.path.read_bytes(), fixture(bytes(4)))
+
+    def test_group_by_suffix_then_path_even_without_shaders(self):
+        files = [(b'a.txt', b'A' * 17), (b'b.bin', b'B' * 16), (b'c.bin', b'C')]
+        self.path.write_bytes(pack(files, [2, 1, 0]))
+        expected = pack(files, [1, 2, 0])
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), expected)
+
+    def test_only_advanced_3d_group_is_omitted(self):
+        cache = struct.pack('<4sII', b'GDSC', 4, 1) + bytes(4)
+        suffix = b'example.d3d12.cache'
+        other_group = ADVANCED_3D[:-2] + b'0/'
+        kept = [(other_group + suffix, cache), (b'z.txt', b'keep'), (ADVANCED_3D + b'other.zzz', b'raw')]
+        omitted = (ADVANCED_3D + suffix, cache)
+        for index in range(4):
+            files = kept.copy()
+            files.insert(index, omitted)
+            self.path.write_bytes(pack(files, [2, 0, 3, 1]))
+            for _ in range(2):
+                normalize(self.path)
+                self.assertEqual(self.path.read_bytes(), pack(kept))
+
+    def test_optional_shaders_match_only_known_versions(self):
+        cache = struct.pack('<4sII', b'GDSC', 4, 1) + bytes(4)
+        omitted = [(name, cache) for name in sorted(OPTIONAL_3D_CACHES)]
+        self.assertEqual(len(omitted), 9)
+        kept = [(name.rsplit(b'/', 1)[0] + b'/other.d3d12.cache', cache) for name, _ in omitted]
+        kept.append((b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/'
+                     b'de678811d1bad3cad4892a8db7b6ea0be197d51d.d3d12.cache', cache))
+        kept.sort()
+        self.path.write_bytes(pack(omitted + kept))
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), pack(kept))
+
+    def test_bad_advanced_cache_is_still_rejected(self):
+        data = pack([(ADVANCED_3D + b'bad.d3d12.cache', bytes(12))])
+        self.path.write_bytes(data)
+        with self.assertRaises(ValueError):
+            normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), data)
+
+    def test_invalid_layout_is_untouched(self):
+        original = pack([(b'a', b'x'), (b'b', b'x')])
+        overlap = original.copy()
+        directory, = struct.unpack_from('<Q', original, 32)
+        # Both entries have the same checksum. Point the second at the first.
+        struct.pack_into('<Q', overlap, directory + 4 + 44 + 8, 0)
+        padding = original.copy()
+        padding[113] = 1
+        corrupt = original.copy()
+        corrupt[112] = 0
+        for data in (overlap, padding, corrupt, original + b'unknown'):
+            self.path.write_bytes(data)
+            with self.assertRaises(ValueError):
+                normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), data)
+
+    def test_invalid_packs_are_untouched(self):
+        bad_digest = fixture(b'junk')
+        bad_digest[140] ^= 1
+        wrong_engine = fixture(b'junk')
+        wrong_engine[16] = 4
+        for data in (bad_digest, wrong_engine, fixture(b'junk', version=2),
+                     fixture(b'junk', extra=b'?'), fixture(b'junk')[:-1]):
+            self.path.write_bytes(data)
+            with self.assertRaises((ValueError, struct.error)):
+                normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), data)

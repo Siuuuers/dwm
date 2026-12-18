@@ -106,3 +106,23 @@ func test_failed_reload_clears_scene_and_asset_lookups_until_recovery() -> void:
 	assert_true(ART.reload_placements())
 	assert_eq(ART.get_scene_art(entry), scene)
 	assert_eq(ART.get_asset_path("picture1"), path)
+
+func test_packed_placements_restore_independent_rows_and_reject_bad_references() -> void:
+	var path := "user://packed-art-test.json"
+	var data := {"schema_version": 2, "assets": ["a", {"path": PORTRAIT}, "b", 0],
+		"scenes": ["first", {"portraits": ["a"]}, "second", 0]}
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	assert_true(ART.reload_placements(path))
+	assert_eq(ART.get_asset_path("b"), PORTRAIT)
+	ART._catalog().scenes.first.portraits.clear()
+	assert_eq(ART.get_scene_art("second").portraits, ["a"])
+	for invalid: Array in [["a"], ["a", 0], ["a", {}, "a", 0], ["a", {}, "b", 0.5], ["a", {}, "b", -1], ["a", {}, "b", 1]]:
+		data.scenes = invalid
+		file = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(JSON.stringify(data))
+		file.close()
+		assert_false(ART.reload_placements(path))
+		assert_true(ART.get_expected_art_paths().is_empty())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

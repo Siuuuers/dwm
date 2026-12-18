@@ -13,6 +13,7 @@ signal reading_seek_finished(result: Dictionary)
 signal scene_audio_cues_requested(cues: Array, suppress_sfx: bool)
 signal scene_presentation_commands_requested(commands: Array)
 
+const TEXT_STATES := [DialogicGameHandler.States.IDLE, DialogicGameHandler.States.REVEALING_TEXT]
 const CLEAR_KEEP_VARIABLES := 1
 const SCENE_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 var _scene_caption_occurrence := ""
@@ -780,6 +781,7 @@ var _caption_generation := 0
 var _caption_publication := ""
 var _caption_event: DialogicTextEvent
 var _caption_line := ""
+var _last_single_line_text := ""
 var _paired_next_index := -1
 var _scene_native_next: Dictionary = {}
 var _scene_native_audio: Dictionary = {}
@@ -969,6 +971,7 @@ func _retire_caption_binding() -> void:
 	_scene_activation_generation = -1
 	_scene_caption_occurrence = ""
 	_caption_line = ""
+	_last_single_line_text = ""
 	_paired_next_index = -1
 	_scene_native_next.clear()
 	_scene_native_audio.clear()
@@ -993,8 +996,8 @@ func _publication_matches_caption() -> bool:
 	if is_reading_frontier_restoring() or (not _scene_caption_occurrence.is_empty() and not _scene_activation_is_current()) \
 			or _authored_line_id(_caption_event) != _caption_line:
 		return false
-	return _caption_ledger.is_current_occurrence(_caption_token, _caption_entry,
-		{"line_id": _caption_line, "publication_id": _caption_publication}, _scene_caption_occurrence)
+	return _caption_ledger.matches_current_caption(_caption_token, _caption_entry,
+		_caption_line, _caption_publication, _scene_caption_occurrence)
 
 
 func capture_reading_frontier() -> Dictionary:
@@ -1207,8 +1210,8 @@ func _reading_seek_indices(entry_label: String, lines: Array, destination: Strin
 			return _fail(&"reading_seek_changed", "the native entry differs from the complete fixed catalogue")
 		if _marker_hold.is_empty():
 			if index == int(_dialogic.current_event_idx) and event == _caption_event: source_ordinal = ordinal
-		elif _authored_line_id(event) == _marker_hold.source_line: source_ordinal = ordinal
-		if _authored_line_id(event) == destination:
+		elif lines[ordinal].line_id == _marker_hold.source_line: source_ordinal = ordinal
+		if lines[ordinal].line_id == destination:
 			target_index = index
 			target_ordinal = ordinal
 		ordinal += 1
@@ -1384,6 +1387,11 @@ func is_bound_to_runtime(runtime: Node) -> bool:
 	return _bound and runtime == _dialogic
 
 
+func may_have_timed_hold() -> bool:
+	return _bound and _qualified_runtime and _activity_phase == "live" and is_instance_valid(_dialogic) \
+		and _dialogic.get("current_state") == DialogicGameHandler.States.WAITING
+
+
 func capture_pause_frontier() -> Dictionary:
 	if not _bound or not _qualified_runtime or _activity_phase != "live" \
 		or _request_id.is_empty() or _requested_path.is_empty() or _dialogic.current_timeline == null \
@@ -1397,7 +1405,7 @@ func capture_pause_frontier() -> Dictionary:
 		"generation": _runtime_generation, "event_index": index,
 		"request_id": _request_id, "paused": bool(_dialogic.paused),
 	}
-	if event is DialogicTextEvent and _dialogic.current_state in [DialogicGameHandler.States.IDLE, DialogicGameHandler.States.REVEALING_TEXT]:
+	if event is DialogicTextEvent and _dialogic.current_state in TEXT_STATES:
 		return {"ok": true, "code": &"ok", "value": frontier}
 	if not event is DialogicWaitEvent or _dialogic.current_state != DialogicGameHandler.States.WAITING:
 		return _fail(&"pause_frontier_unavailable", "the current event has no admitted silent hold")
@@ -1493,6 +1501,10 @@ func halt_with_error(result: Dictionary) -> void:
 		reading_seek_finished.emit(stopped)
 
 
+func is_playback_paused() -> bool:
+	return _bound and _dialogic.paused
+
+
 func set_paused(value: bool) -> Dictionary:
 	if not _bound:
 		return _fail(&"runtime_not_bound", "bind_runtime must be called first")
@@ -1524,8 +1536,10 @@ func current_line_id() -> String:
 func _authored_line_id(event: DialogicTextEvent) -> String:
 	if event == null:
 		return ""
-	var parts := event.get_property_translation_key("text").split("/")
-	return parts[1] if parts.size() == 3 and parts[0] == "Text" and parts[2] == "text" else ""
+	var key := event.get_property_translation_key("text")
+	if not key.begins_with("Text/") or not key.ends_with("/text") or key.get_slice_count("/") != 3:
+		return ""
+	return key.get_slice("/", 1)
 
 
 func is_current_line_complete() -> bool:
@@ -1535,8 +1549,7 @@ func is_current_line_complete() -> bool:
 
 func _current_skip_text(allow_paused: bool = false) -> DialogicTextEvent:
 	if not _bound or _activity_phase != "live" or _dialogic.current_timeline == null \
-		or (_dialogic.paused and not allow_paused) or _dialogic.current_state not in [
-			DialogicGameHandler.States.IDLE, DialogicGameHandler.States.REVEALING_TEXT]:
+		or (_dialogic.paused and not allow_paused) or _dialogic.current_state not in TEXT_STATES:
 		return null
 	var index := int(_dialogic.current_event_idx)
 	if index < 0 or index >= _dialogic.current_timeline_events.size():
@@ -1549,9 +1562,13 @@ func _current_skip_text(allow_paused: bool = false) -> DialogicTextEvent:
 
 func _is_single_skip_line(event: DialogicTextEvent) -> bool:
 	var prose := event.get_property_translated("text")
-	return not prose.strip_edges().is_empty() and not "[n]" in prose \
-		and not "[n+]" in prose and not ("\n" in prose \
-			and ProjectSettings.get_setting("dialogic/text/split_at_new_lines", false))
+	if prose.is_empty(): return false
+	if prose == _last_single_line_text: return true
+	if prose.strip_edges().is_empty() or ("[n" in prose and ("[n]" in prose or "[n+]" in prose)):
+		return false
+	if "\n" in prose: return not ProjectSettings.get_setting("dialogic/text/split_at_new_lines", false)
+	_last_single_line_text = prose
+	return true
 
 
 func _reading_next_native_index(fallback: int) -> int:

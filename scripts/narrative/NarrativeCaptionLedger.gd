@@ -1,6 +1,7 @@
 class_name NarrativeCaptionLedger
 extends RefCounted
 
+const FRONTIER_FIELDS := ["line_id", "publication_id"]
 const REGISTRY := preload("res://scripts/narrative/NarrativeCaptionRegistry.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
@@ -74,8 +75,10 @@ func admit_entry_context(session_token: String, entry_id: String, context: Dicti
 	if _session_token.is_empty(): return _fail(&"caption_session_uninitialized")
 	if session_token != _session_token: return _fail(&"caption_foreign_session")
 	if not _has_registered_entry(entry_id): return _fail(&"caption_entry_unregistered")
-	if not valid_scene_frame(context, occurrence_id, entry_id): return _fail(&"caption_entry_context_invalid")
-	return _retain_entry_frame(scene_frame_key(occurrence_id, entry_id), context)
+	var key := scene_frame_key(occurrence_id, entry_id)
+	if key.is_empty() or not _valid_frame_fields(context, occurrence_id, entry_id):
+		return _fail(&"caption_entry_context_invalid")
+	return _retain_entry_frame(key, context)
 
 func _retain_entry_frame(key: String, context: Dictionary) -> Dictionary:
 	if _entry_contexts.has(key):
@@ -133,7 +136,7 @@ func _publish(publication_id: String, beat: Dictionary, occurrence_id: String, a
 	var ordinal := _publication_ordinal(publication_id)
 	if ordinal >= 0:
 		var previous := _sequence[ordinal]
-		if previous.beat != beat or str(previous.get("occurrence_id", "")) != occurrence_id:
+		if previous.beat != beat or previous.get("occurrence_id", "") != occurrence_id:
 			return _fail(&"caption_publication_conflict")
 		return {"ok": true, "value": {"duplicate": true, "ordinal": ordinal}}
 	if not occurrence_id.is_empty() and not _sequence.is_empty() and publication_id.begins_with("caption:"):
@@ -164,14 +167,19 @@ func _record_caption(publication_id: String, beat: Dictionary, occurrence_id: St
 
 func is_current_occurrence(session_token: String, entry_id: String, frontier: Dictionary,
 		occurrence_id: String = "") -> bool:
+	if not _has_exact_fields(frontier, FRONTIER_FIELDS) \
+			or not frontier.line_id is String or not frontier.publication_id is String:
+		return false
+	return matches_current_caption(session_token, entry_id, frontier.line_id, frontier.publication_id, occurrence_id)
+
+func matches_current_caption(session_token: String, entry_id: String, line_id: String,
+		publication_id: String, occurrence_id: String) -> bool:
 	if _session_token.is_empty() or session_token != _session_token or _sequence.is_empty() \
-			or not _has_exact_fields(frontier, ["line_id", "publication_id"]) \
-			or not frontier.line_id is String or frontier.line_id.is_empty() \
-			or not frontier.publication_id is String or frontier.publication_id.is_empty():
+			or line_id.is_empty() or publication_id.is_empty():
 		return false
 	var last: Dictionary = _sequence.back()
-	return last.publication_id == frontier.publication_id and last.beat.line_id == frontier.line_id \
-		and last.beat.owning_entry_id == entry_id and str(last.get("occurrence_id", "")) == occurrence_id
+	return last.publication_id == publication_id and last.beat.line_id == line_id \
+		and last.beat.owning_entry_id == entry_id and last.get("occurrence_id", "") == occurrence_id
 
 func latest_frontier() -> Dictionary:
 	if _sequence.is_empty(): return {}
@@ -206,8 +214,10 @@ static func decode_scene_frame_key(key: String) -> Dictionary:
 	return {"ok": true, "value": {"occurrence_id": pair[0], "entry_id": pair[1]}}
 
 static func valid_scene_frame(frame: Dictionary, occurrence_id: String, entry_id: String) -> bool:
-	if scene_frame_key(occurrence_id, entry_id).is_empty() \
-			or not _has_exact_fields(frame, ["expected_stage", "playback_id", "role", "transaction_id", "presentation"]) \
+	return not scene_frame_key(occurrence_id, entry_id).is_empty() and _valid_frame_fields(frame, occurrence_id, entry_id)
+
+static func _valid_frame_fields(frame: Dictionary, occurrence_id: String, entry_id: String) -> bool:
+	if not _has_exact_fields(frame, ["expected_stage", "playback_id", "role", "transaction_id", "presentation"]) \
 			or frame.expected_stage != "scene" or frame.role != "scene" \
 			or frame.playback_id != occurrence_id or not frame.transaction_id is String \
 			or frame.transaction_id.strip_edges().is_empty() or not frame.presentation is Dictionary:
@@ -228,7 +238,7 @@ static func _scene_frame_view(frames: Dictionary, occurrence_id: String, entry_i
 	var key := scene_frame_key(occurrence_id, entry_id)
 	if key.is_empty() or not frames.has(key):
 		return {"ok": false, "code": &"caption_entry_context_missing"}
-	if not frames[key] is Dictionary or not valid_scene_frame(frames[key], occurrence_id, entry_id):
+	if not frames[key] is Dictionary or not _valid_frame_fields(frames[key], occurrence_id, entry_id):
 		return {"ok": false, "code": &"caption_entry_context_invalid"}
 	return {"ok": true, "value": frames[key]}
 

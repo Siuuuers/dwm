@@ -58,19 +58,19 @@ static func difficulty_of(snapshot: Dictionary, game_state: Object) -> Variant:
 		"NONE": difficulty = game_state.get("minesweeper_selected_difficulty")
 		"UNPAID_UNSTARTED":
 			var candidate: Variant = snapshot.get("candidate")
-			if not candidate is Dictionary: return _unavailable()
+			if not candidate is Dictionary: return null
 			difficulty = candidate.get("difficulty_id")
 		"PREPARING", "PREPARED_UNSTARTED", "PAID_UNSTARTED":
 			var candidate: Variant = snapshot.get("candidate")
-			if not candidate is Dictionary or not candidate.get("spec") is Dictionary: return _unavailable()
+			if not candidate is Dictionary or not candidate.get("spec") is Dictionary: return null
 			difficulty = candidate.spec.get("difficulty_id")
 		"ACTIVE_VISIBLE", "ACTIVE_SUSPENDED", "SETTLING":
 			var wrapper: Variant = snapshot.get("board")
-			if not wrapper is Dictionary: return _unavailable()
-			if snapshot.has("round_paid") and not wrapper.get("spec") is Dictionary: return _unavailable()
-			if not snapshot.has("round_paid") and not wrapper.get("paid_start_receipt") is Dictionary: return _unavailable()
+			if not wrapper is Dictionary: return null
+			if snapshot.has("round_paid") and not wrapper.get("spec") is Dictionary: return null
+			if not snapshot.has("round_paid") and not wrapper.get("paid_start_receipt") is Dictionary: return null
 			if wrapper.has("spec"):
-				if not wrapper.spec is Dictionary: return _unavailable()
+				if not wrapper.spec is Dictionary: return null
 				difficulty = wrapper.spec.get("difficulty_id")
 			else:
 				difficulty = wrapper.paid_start_receipt.get("difficulty_id")

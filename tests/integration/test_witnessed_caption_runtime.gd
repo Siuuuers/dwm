@@ -853,6 +853,34 @@ func test_retained_literal_markup_survives_relayout_without_rebuilding_the_label
 	assert_eq(leaf.get_parsed_text(), "")
 	assert_false(leaf.visible)
 
+func test_overflow_in_oldest_caption_reflows_all_labels_and_restores_full_width() -> void:
+	if not _mount(): return
+	runtime.start(_timeline("Current caption."))
+	await _settle()
+	caption.caption_text.finish_text()
+	assert_true(caption.configure_presentation("en", 125, "AfterHours"))
+	assert_true(caption.reproject_retained_captions(["Earlier.", "Second."]))
+	await _settle()
+	var bar: VScrollBar = caption.get_scroll_bar()
+	var baseline: Dictionary = caption.get_caption_projection()
+	assert_false(bar.visible)
+	assert_eq(baseline.leaf_rects.size(), 3)
+	assert_true(caption.reproject_retained_captions(["Earlier. ".repeat(120), "Second."]))
+	await _settle()
+	assert_true(bar.visible)
+	assert_gt(caption.older.size.y, caption.scroll.size.y)
+	var width: float = caption.scroll.size.x - bar.get_combined_minimum_size().x
+	for leaf: RichTextLabel in [caption.older, caption.previous, caption.caption_text]:
+		assert_eq(leaf.size.x, width)
+	assert_eq(caption.previous.position.y, caption.older.size.y)
+	assert_eq(caption.caption_text.position.y, caption.previous.position.y + caption.previous.size.y)
+	bar.value = bar.max_value
+	assert_true(caption.reproject_retained_captions(["Earlier.", "Second."]))
+	await _settle()
+	assert_false(bar.visible)
+	assert_eq(bar.value, 0.0)
+	assert_eq(caption.get_caption_projection().leaf_rects, baseline.leaf_rects)
+
 func test_silent_retained_reprojection_and_remeasurement_preserve_reveal_history_and_manual_scroll() -> void:
 	if not _mount(): return
 	runtime.start(_timeline("Current long caption remains under its native reveal owner. ".repeat(100)))
@@ -2383,10 +2411,18 @@ func test_retained_caption_fonts_follow_actual_content_locale_and_retire_replace
 	assert_true(caption.reproject_retained_captions(["較早的測試", "English source fallback.", "日本語のテスト"], true))
 	assert_eq(caption.older.language, "en")
 	assert_eq(caption.previous.language, "ja")
-	assert_same(caption.older.get_theme_font("normal_font"), preload("res://scripts/ui/UiTypography.gd").story_font("en", 100))
+	const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
+	const ROLES := [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]
+	for role: StringName in ROLES:
+		assert_same(caption.older.get_theme_font(role), TYPOGRAPHY.story_font("en", 100))
+		assert_same(caption.previous.get_theme_font(role), TYPOGRAPHY.story_font("ja", 100))
 	caption.call("_set_review_offset", 1)
 	assert_eq(caption.review_current.language, "ja")
 	assert_eq(caption.older.language, "zh-HK")
 	assert_eq(caption.previous.language, "en")
+	for role: StringName in ROLES:
+		assert_same(caption.review_current.get_theme_font(role), TYPOGRAPHY.story_font("ja", 100))
+		assert_same(caption.older.get_theme_font(role), TYPOGRAPHY.story_font("zh_HK", 100))
+		assert_same(caption.previous.get_theme_font(role), TYPOGRAPHY.story_font("en", 100))
 	assert_true(caption.reproject_retained_captions(["Replacement transient text."], true))
 	assert_true(caption.get("_paired_scrollback").is_empty(), "Unrelated transient copies cannot borrow an old semantic translation")

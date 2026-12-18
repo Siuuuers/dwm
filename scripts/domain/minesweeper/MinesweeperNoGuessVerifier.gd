@@ -37,16 +37,17 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 		return _fail(&"forced_cell_is_mine", "the forced cell must never be a mine", {"forced_cell": forced_cell})
 
 	var trace: Array = []
-	var clues := _VisibleClues.new()
-	var batch_adjacent := not record_proof and operation_budget >= total_cells
+	var batch := not record_proof and operation_budget >= total_cells
+	var clues := _VisibleClues.new(batch)
 
-	clues.reveal(forced_cell, _SCHEMA.neighbors(forced_cell, width, height), mine_set)
+	clues.resolved[forced_cell] = true
+	clues.add_clue(forced_cell, width, height, mine_set)
 
 	while true:
-		if clues.revealed.size() == total_cells - total_mines:
+		if clues.resolved.size() - clues.marked_mines == total_cells - total_mines:
 			return _certified_result(trace) if record_proof else {"ok": true, "code": &"ok"}
 
-		var deduction := clues.next_deduction(total_mines, width, height, batch_adjacent)
+		var deduction := clues.next_deduction(total_mines, width, height)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
@@ -59,16 +60,18 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 		operation_budget -= 1
 		if record_proof:
 			trace.append(deduction)
-		for idx: int in deduction.proven_safe:
-			if mine_set.has(idx):
-				return _fail(&"internal_deduction_unsound",
-					"a cell proven safe by an allowed rule was actually a mine", {"cell_index": idx})
-			clues.reveal(idx, _SCHEMA.neighbors(idx, width, height), mine_set)
 		for idx: int in deduction.proven_mine:
 			if not mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven mine by an allowed rule was actually safe", {"cell_index": idx})
 			clues.mark_mine(idx, _SCHEMA.neighbors(idx, width, height))
+		for idx: int in deduction.proven_safe:
+			if mine_set.has(idx):
+				return _fail(&"internal_deduction_unsound",
+					"a cell proven safe by an allowed rule was actually a mine", {"cell_index": idx})
+			clues.resolved[idx] = true
+		for idx: int in deduction.proven_safe:
+			clues.add_clue(idx, width, height, mine_set)
 	return _fail(&"unreachable", "the verification fixpoint loop must always return from within the loop")
 
 
@@ -82,32 +85,42 @@ static func _certified_result(trace: Array) -> Dictionary:
 
 
 class _VisibleClues:
-	var revealed := {}
-	var deduced_mines := {}
+	var resolved := {}
+	var marked_mines := 0
 	var _open := {}
 	var _dirty := {}
 	var _zero := {}
 	var _full := {}
+	var batch: bool
 
-	func reveal(index: int, neighbors: Array[int], mine_set: Dictionary) -> void:
-		revealed[index] = true
-		var hidden: Array[int] = []
+	func _init(batch_mode: bool) -> void:
+		batch = batch_mode
+
+	func add_clue(index: int, width: int, height: int, mine_set: Dictionary) -> void:
+		if batch: _zero.erase(index)
+		var neighbors := _SCHEMA.neighbors(index, width, height)
+		var hidden_count := 0
 		var remaining := 0
 		for neighbor in neighbors:
-			if revealed.has(neighbor):
-				_resolve(neighbor, index, false)
-			elif not deduced_mines.has(neighbor):
-				hidden.append(neighbor)
+			if resolved.has(neighbor):
+				if _open.has(neighbor): _resolve(neighbor, index, false)
+			else:
+				neighbors[hidden_count] = neighbor
+				hidden_count += 1
 				if mine_set.has(neighbor):
 					remaining += 1
-		if not hidden.is_empty():
-			_open[index] = {"cells": hidden, "count": remaining, "index": index}
-			_dirty[index] = true
+		if hidden_count > 0:
+			neighbors.resize(hidden_count)
+			if batch and _queue_ready(neighbors, remaining): return
+			_open[index] = {"cells": neighbors, "count": remaining, "index": index}
+			if not batch: _dirty[index] = true
 
 	func mark_mine(index: int, neighbors: Array[int]) -> void:
-		deduced_mines[index] = true
+		resolved[index] = true
+		marked_mines += 1
+		if batch: _full.erase(index)
 		for neighbor in neighbors:
-			if revealed.has(neighbor):
+			if _open.has(neighbor):
 				_resolve(neighbor, index, true)
 
 	func _resolve(clue: int, cell: int, mine: bool) -> void:
@@ -115,12 +128,21 @@ class _VisibleClues:
 		entry.cells.erase(cell)
 		if mine:
 			entry.count -= 1
-		_dirty[clue] = true
+		if batch:
+			if _queue_ready(entry.cells, entry.count): _open.erase(clue)
+		else:
+			_dirty[clue] = true
 
-	func next_deduction(total_mines: int, width: int, height: int, batch_adjacent: bool) -> Dictionary:
+	func _queue_ready(cells: Array[int], count: int) -> bool:
+		if count != 0 and count != cells.size(): return false
+		var ready := _zero if count == 0 else _full
+		for cell in cells: ready[cell] = true
+		return true
+
+	func next_deduction(total_mines: int, width: int, height: int) -> Dictionary:
 		for idx: int in _dirty:
 			var entry: Dictionary = _open[idx]
-			if not batch_adjacent and entry.has("key"):
+			if entry.has("key"):
 				_zero.erase(entry.key)
 				_full.erase(entry.key)
 			if entry.cells.is_empty():
@@ -129,28 +151,27 @@ class _VisibleClues:
 			if entry.count != 0 and entry.count != entry.cells.size():
 				continue
 			var ready := _zero if entry.count == 0 else _full
-			if batch_adjacent:
-				for cell: int in entry.cells:
-					ready[cell] = true
-			else:
-				entry.key = MinesweeperNoGuessVerifier._constraint_key(entry)
-				ready[entry.key] = entry
+			entry.key = MinesweeperNoGuessVerifier._constraint_key(entry)
+			ready[entry.key] = entry
 		_dirty.clear()
 		if not _zero.is_empty() or not _full.is_empty():
-			if batch_adjacent:
-				var batch := {"proven_safe": _zero.keys(), "proven_mine": _full.keys()}
+			if batch:
+				var result := {"proven_safe": _zero.keys(), "proven_mine": _full.keys()}
 				_zero.clear()
 				_full.clear()
-				return batch
+				return result
 			var safe := not _zero.is_empty()
 			var choices := _zero if safe else _full
-			var chosen: Dictionary = choices[choices.keys().min()]
-			var cells: Array = chosen.cells.duplicate()
+			var key: String = choices.keys().min()
+			var chosen: Dictionary = choices[key]
+			choices.erase(key)
+			_open.erase(chosen.index)
+			var cells: Array = chosen.cells
 			return {"rule": _RULE_ADJACENT_ZERO if safe else _RULE_ADJACENT_FULL,
 				"source_constraint_ids": ["cell:%d" % chosen.index],
 				"proven_safe": cells if safe else [], "proven_mine": [] if safe else cells}
 		return MinesweeperNoGuessVerifier._apply_subset_or_global(
-			_open, total_mines, width, height, revealed, deduced_mines)
+			_open, total_mines - marked_mines, width, height, resolved, batch)
 
 
 static func _constraint_key(entry: Dictionary) -> String:
@@ -163,11 +184,14 @@ static func _is_subset(cells: Array, other: Array) -> bool:
 	return true
 
 
-static func _apply_subset_or_global(constraints: Dictionary, total_mines: int,
-		width: int, height: int, revealed: Dictionary, deduced_mine: Dictionary) -> Dictionary:
+static func _apply_subset_or_global(constraints: Dictionary, remaining_mines: int,
+		width: int, height: int, resolved: Dictionary, batch: bool) -> Dictionary:
+	var safe_cells := {}
+	var mine_cells := {}
 	var first := {}
 	var second := {}
-	for a_entry: Dictionary in constraints.values():
+	for clue: int in constraints:
+		var a_entry: Dictionary = constraints[clue]
 		var a_cells: Array = a_entry.cells
 		for neighbor in _SCHEMA.neighbors(a_cells[0], width, height):
 			if not constraints.has(neighbor): continue
@@ -179,10 +203,18 @@ static func _apply_subset_or_global(constraints: Dictionary, total_mines: int,
 			if diff_count != 0 and diff_count != diff_size:
 				continue
 			if not _is_subset(a_cells, b_cells): continue
+			if batch:
+				var targets := safe_cells if diff_count == 0 else mine_cells
+				for cell: int in b_cells:
+					if not a_cells.has(cell):
+						targets[cell] = true
+				continue
 			if first.is_empty() or _constraint_key(a_entry) < _constraint_key(first) \
 					or (a_entry.index == first.index and _constraint_key(b_entry) < _constraint_key(second)):
 				first = a_entry
 				second = b_entry
+	if not safe_cells.is_empty() or not mine_cells.is_empty():
+		return {"proven_safe": safe_cells.keys(), "proven_mine": mine_cells.keys()}
 	if not first.is_empty():
 		var diff: Array = []
 		for cell: int in second.cells:
@@ -195,13 +227,12 @@ static func _apply_subset_or_global(constraints: Dictionary, total_mines: int,
 			"proven_safe": diff if safe else [], "proven_mine": [] if safe else diff}
 
 	var total_cells := width * height
-	var remaining_mines: int = total_mines - deduced_mine.size()
-	var undetermined_count := total_cells - revealed.size() - deduced_mine.size()
+	var undetermined_count := total_cells - resolved.size()
 	if undetermined_count == 0 or (remaining_mines != 0 and remaining_mines != undetermined_count):
 		return {}
 	var undetermined: Array[int] = []
 	for index in range(total_cells):
-		if not revealed.has(index) and not deduced_mine.has(index):
+		if not resolved.has(index):
 			undetermined.append(index)
 	return {"rule": _RULE_GLOBAL_REMAINING, "source_constraint_ids": ["global"],
 		"proven_safe": undetermined if remaining_mines == 0 else [],

@@ -151,6 +151,15 @@ static func scene_target(bundle: Dictionary, entry_id: String, kind: String) -> 
 			if row.target.entry_id == entry_id and row.target.kind == kind: selected = row.target
 	return selected
 
+static func scene_markers(bundle: Dictionary, entry_id: String) -> Array:
+	if is_same(bundle, _scene_bundle) and not _scene_bundle.is_empty():
+		var entry: Dictionary = _scene_contract_tables.entries.get(entry_id, {})
+		return entry.get("markers", [])
+	var markers: Array = []
+	for programme: Dictionary in bundle.scene_programme.entries:
+		if programme.entry_id == entry_id: markers = programme.markers
+	return markers
+
 static func scene_timeline_path(manifest: Dictionary, entry_id: String) -> String:
 	if is_same(manifest, _scene_bundle.get("entry_manifest")):
 		var entry: Dictionary = _scene_manifest_entries.get(entry_id, {})

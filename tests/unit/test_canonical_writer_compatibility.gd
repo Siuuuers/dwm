@@ -103,6 +103,20 @@ func test_native_document_preserves_nested_string_names_typed_arrays_and_shared_
     assert_eq(typeof(names[0]), TYPE_STRING_NAME)
     assert_eq(typeof(integers[2]), TYPE_INT)
 
+func test_typed_scalar_arrays_preserve_native_depth_and_exact_output() -> void:
+    var flags: Array[bool] = [true, false]
+    var indices: Array[int] = [0, 9, 9007199254740993]
+    var floats: Array[float] = [1.0]
+    var controls: Array[String] = [String.chr(0x0b)]
+    for items: Array in [flags, indices]:
+        items.make_read_only()
+        assert_true(WRITER._can_use_native_encoder(items, 63))
+        assert_false(WRITER._can_use_native_encoder(items, 64))
+        assert_eq(WRITER.stringify(items), WRITER._emit(items))
+    for items: Array in [floats, controls]:
+        assert_false(WRITER._can_use_native_encoder(items))
+        assert_eq(WRITER.stringify(items), WRITER._emit(items))
+
 func test_native_depth_limit_changes_only_encoder_selection_not_accepted_bytes() -> void:
     for depth: int in [64, 65]:
         var value: Variant = "end"

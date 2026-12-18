@@ -4,30 +4,62 @@ import re
 import tempfile
 import unittest
 
-from stage_export_inputs import stage, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
+from stage_export_inputs import stage, stage_art_placements, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
 
 
 class ExportInputsTest(unittest.TestCase):
+    def test_art_references_preserve_order_and_restart_for_each_table(self):
+        source = b'{"schema_version":1,"assets":{"a":{"x":1},"b":{"x":1},"c":{"x":2},"d":{"x":2}},"scenes":{"s":{"x":2},"t":{"x":2}}}'
+        packed = stage_art_placements(source)
+        self.assertEqual(packed, stage_art_placements(source))
+        self.assertEqual(json.loads(packed), {
+            'schema_version': 2, 'assets': ['a', {'x': 1}, 'b', 0, 'c', {'x': 2}, 'd', 1],
+            'scenes': ['s', {'x': 2}, 't', 0]})
+        with self.assertRaises(ValueError):
+            stage_art_placements(source.replace(b'"a":{"x":1}', b'"a":0'))
+
     def test_ui_tables_preserve_every_message_in_source_order(self):
         root = Path(__file__).resolve().parents[2] / 'localization'
+        shared_keys = {}
+        tables = {}
         for record in json.loads((root / 'manifest.json').read_bytes())['locales']:
             with self.subTest(locale=record['id']):
                 source = (root / record['ui_file']).read_bytes()
-                packed = stage_ui_catalog(source)
-                self.assertEqual(packed, stage_ui_catalog(source))
+                packed = stage_ui_catalog(source, shared_keys.copy())
+                self.assertEqual(packed, stage_ui_catalog(source, shared_keys))
                 self.assertLess(len(packed), len(source))
                 table = json.loads(packed)
                 self.assertEqual(table['locale'], record['id'])
-                self.assertEqual(table['schema_version'], 2)
-                self.assertEqual(list(table['messages'].items()),
+                if table['schema_version'] == 3:
+                    keys = tables[table['keys_from']]
+                    items = list(zip(keys, table['messages'], strict=True))
+                else:
+                    self.assertEqual(table['schema_version'], 2)
+                    tables[record['id']] = table['messages']
+                    items = list(table['messages'].items())
+                self.assertEqual(items,
                                  [(row['id'], row['text']) for row in json.loads(source)['messages']])
+
+    def test_only_identical_message_orders_share_keys(self):
+        shared = {}
+
+        def pack(locale, keys):
+            rows = [{'id': key, 'text': locale + key} for key in keys]
+            source = json.dumps({'schema_version': 1, 'locale': locale, 'messages': rows})
+            return json.loads(stage_ui_catalog(source.encode(), shared))
+
+        self.assertEqual(pack('a', 'xy')['schema_version'], 2)
+        self.assertEqual(pack('b', 'yx')['schema_version'], 2)
+        self.assertEqual(pack('c', 'xy')['keys_from'], 'a')
+        self.assertEqual(pack('d', 'yx')['keys_from'], 'b')
+        self.assertEqual(pack('e', 'x')['schema_version'], 2)
 
     def test_ui_tables_reject_ambiguous_or_invalid_messages(self):
         row = b'{"id":"key","text":"hello"}'
         for rows in (row + b',' + row, b'{"id":"x","id":"y","text":"hello"}',
                      b'{"id":"","text":"hello"}', b'{"id":"key","text":null}'):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
-                stage_ui_catalog(b'{"locale":"en","schema_version":1,"messages":[' + rows + b']}')
+                stage_ui_catalog(b'{"locale":"en","schema_version":1,"messages":[' + rows + b']}', {})
 
     def test_identity_survives_reordering_and_property_changes(self):
         name = 'scenes/Title.tscn'
@@ -63,6 +95,9 @@ class ExportInputsTest(unittest.TestCase):
             source = (Path(__file__).resolve().parents[2] / registry).read_bytes()
             (root / registry).parent.mkdir(parents=True)
             (root / registry).write_bytes(source)
+            art = registry.with_name('art_placements.json')
+            placements = (Path(__file__).resolve().parents[2] / art).read_bytes()
+            (root / art).write_bytes(placements)
             entries = registry.with_name('dialogic_entries.json')
             original = (Path(__file__).resolve().parents[2] / entries).read_bytes()
             (root / entries).write_bytes(original)
@@ -70,10 +105,13 @@ class ExportInputsTest(unittest.TestCase):
             (root / ui).parent.mkdir(parents=True)
             catalog = (Path(__file__).resolve().parents[2] / ui).read_bytes()
             (root / ui).write_bytes(catalog)
+            (root / 'localization/manifest.json').write_bytes(b'{"locales":[{"id":"en","ui_file":"ui/en.json"}]}')
             output = root / 'export'
             stage(root, output)
+            self.assertEqual((root / art).read_bytes(), placements)
+            self.assertEqual((output / art).read_bytes(), stage_art_placements(placements))
             self.assertEqual((root / ui).read_bytes(), catalog)
-            self.assertEqual((output / ui).read_bytes(), stage_ui_catalog(catalog))
+            self.assertEqual((output / ui).read_bytes(), stage_ui_catalog(catalog, {}))
             self.assertEqual((root / entries).read_bytes(), original)
             self.assertEqual((output / entries).read_bytes(), stage_presentation_entries(original))
             self.assertEqual((root / registry).read_bytes(), source)
@@ -107,4 +145,17 @@ class ExportInputsTest(unittest.TestCase):
             if original['entry_id'] == 'ending.alone.normal':
                 self.assertEqual(packed, original)
             else:
+                self.assertNotIn('presentation_signature_schema', packed)
+                packed['presentation_signature_schema'] = after['presentation_schemas'][packed['role']]
                 self.assertEqual(packed, {key: original[key] for key in fields})
+
+    def test_missing_or_conflicting_role_schemas_are_rejected(self):
+        path = Path(__file__).resolve().parents[2] / 'data/manifests/dialogic_entries.json'
+        row = json.loads(path.read_bytes())['entries'][0]
+        other = dict(row, entry_id='other')
+        other.pop('presentation_signature_schema')
+        with self.assertRaises(ValueError):
+            stage_presentation_entries(json.dumps({'entries': [row, other]}).encode())
+        other['presentation_signature_schema'] = {'schema_version': 1, 'fields': {}}
+        with self.assertRaises(ValueError):
+            stage_presentation_entries(json.dumps({'entries': [row, other]}).encode())

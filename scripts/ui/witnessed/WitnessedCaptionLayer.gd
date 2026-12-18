@@ -1016,6 +1016,7 @@ func _valid_pause_anchor(anchor: Dictionary) -> bool:
 func _capture_timed_hold_frontier() -> Dictionary:
 	if not is_inside_tree() or not is_node_ready() or not is_instance_valid(_transport_bridge) \
 			or not _transport_bridge.has_method("capture_pause_frontier"): return {}
+	if _transport_bridge.has_method("may_have_timed_hold") and not _transport_bridge.may_have_timed_hold(): return {}
 	var captured: Dictionary = _transport_bridge.capture_pause_frontier()
 	if not captured.get("ok", false) or not captured.get("value") is Dictionary \
 			or captured.value.get("kind", "") != "timed_hold": return {}
@@ -1372,21 +1373,23 @@ func _apply_story_fonts() -> void:
 	if _review_offset > 0 and not _paired_scrollback.is_empty():
 		row = _paired_scrollback[clampi(_paired_scrollback.size() - _review_offset, 0, _paired_scrollback.size() - 1)]
 	var primary: RichTextLabel = review_current if _review_offset > 0 else caption_text
-	var leaves := [{"leaf": primary, "locale": row.get("content_locale", _locale)},
-		{"leaf": secondary_caption, "locale": row.get("secondary_locale", _locale)}]
+	_apply_story_font(primary, row.get("content_locale", _locale))
+	_apply_story_font(secondary_caption, row.get("secondary_locale", _locale))
 	var end := _paired_scrollback.size() - _review_offset
 	for index: int in 2:
 		var source_index := end - 2 + index
 		var locale: String = _paired_scrollback[source_index].get("content_locale", _locale) if source_index >= 0 and source_index < _paired_scrollback.size() else _locale
-		leaves.append({"leaf": older if index == 0 else previous, "locale": locale})
-	for item: Dictionary in leaves:
-		var locale: String = item.locale if not str(item.locale).is_empty() else _locale
-		var font := CAPTION_THEME.TYPOGRAPHY.story_font(locale, _text_percent, _font_style)
-		item.leaf.language = locale.replace("_", "-")
-		for role: StringName in [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]:
-			if item.leaf.get_theme_font(role) != font: item.leaf.add_theme_font_override(role, font)
+		_apply_story_font(older if index == 0 else previous, locale)
 	var secondary_text: String = preload("res://scripts/localization/StoryLocalization.gd").display_markup(str(row.get("secondary_text", ""))) if _dual_enabled else ""
 	if secondary_caption.text != secondary_text: secondary_caption.text = secondary_text
+
+func _apply_story_font(leaf: RichTextLabel, locale: String) -> void:
+	const ROLES := [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]
+	if locale.is_empty(): locale = _locale
+	var font := CAPTION_THEME.TYPOGRAPHY.story_font(locale, _text_percent, _font_style)
+	leaf.language = locale.replace("_", "-")
+	for role: StringName in ROLES:
+		if leaf.get_theme_font(role) != font: leaf.add_theme_font_override(role, font)
 
 func _sync_secondary_reveal() -> void:
 	if not is_instance_valid(secondary_caption): return
@@ -1467,7 +1470,7 @@ func _layout_stack(publication: bool = false, desired_scroll: float = -1.0) -> v
 			leaves.append(leaf)
 	var width := 1248.0
 	var left_inset := 0.0
-	var total := _measure_leaves(leaves, width)
+	var total := _measure_leaves(leaves, width, scroll.size.y)
 	if total > scroll.size.y:
 		var gutter := get_scroll_bar().get_combined_minimum_size().x
 		left_inset = gutter if _dating_overlay else 0.0
@@ -1488,7 +1491,7 @@ func _layout_stack(publication: bool = false, desired_scroll: float = -1.0) -> v
 	_scroll_restore_retries = 3
 	call_deferred("_restore_scroll", _layout_generation, retained_scroll, publication)
 
-func _measure_leaves(leaves: Array[RichTextLabel], width: float) -> float:
+func _measure_leaves(leaves: Array[RichTextLabel], width: float, overflow_limit: float = INF) -> float:
 	var total := 0.0
 	var paired := secondary_caption in leaves
 	for leaf: RichTextLabel in leaves:
@@ -1498,6 +1501,7 @@ func _measure_leaves(leaves: Array[RichTextLabel], width: float) -> float:
 		var height := maxi(minimum, int(ceil((content_height + 32) / 2.0)) * 2)
 		if paired and leaf == secondary_caption:
 			height = int(ceil((content_height + leaf.get_theme_constant("line_separation")) / 2.0)) * 2
+		if total + height > overflow_limit: return total + height
 		if not leaf.has_theme_stylebox_override("normal"):
 			leaf.add_theme_stylebox_override("normal", CAPTION_THEME.caption_padding())
 		var material := leaf.get_theme_stylebox("normal")

@@ -83,15 +83,20 @@ func loaded_resource(path: String) -> Resource:
 func prioritize_destination(destination: String) -> void:
 	if destination != "settings": queue_resources(_runtime_paths, true)
 
+func _poll_active() -> void:
+	if _active.is_empty(): return
+	var status := ResourceLoader.load_threaded_get_status(_active)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		_loaded[_active] = ResourceLoader.load_threaded_get(_active)
+	else:
+		if status == ResourceLoader.THREAD_LOAD_FAILED:
+			ResourceLoader.load_threaded_get(_active)
+		_failed.append(_active)
+	_active = ""
+
 func _process(_delta: float) -> void:
-	if not _active.is_empty():
-		var status := ResourceLoader.load_threaded_get_status(_active)
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			_loaded[_active] = ResourceLoader.load_threaded_get(_active)
-			_active = ""
-		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			_failed.append(_active)
-			_active = ""
+	_poll_active()
 	while _active.is_empty() and not _pending.is_empty():
 		_active = _pending.pop_front()
 		if ResourceLoader.has_cached(_active):
@@ -146,12 +151,9 @@ func shutdown() -> void:
 	_pending.clear()
 	set_process(false)
 	# Finish the one outstanding request before the engine frees its resource owners.
-	if not _active.is_empty():
-		while ResourceLoader.load_threaded_get_status(_active) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await get_tree().process_frame
-		if ResourceLoader.load_threaded_get_status(_active) == ResourceLoader.THREAD_LOAD_LOADED:
-			_loaded[_active] = ResourceLoader.load_threaded_get(_active)
-		_active = ""
+	while not _active.is_empty():
+		_poll_active()
+		if not _active.is_empty(): await get_tree().process_frame
 
 
 func _begin_background_after_title_draw() -> void:

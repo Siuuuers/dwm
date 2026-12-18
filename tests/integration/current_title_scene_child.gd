@@ -270,7 +270,7 @@ func load_current_title_scene() -> void:
 	var menu: Node = await _title_menu()
 	if not is_instance_valid(menu): return
 	if not await _press(menu.get_node_or_null("%LogInButton")): return
-	var app: Control = menu._backup_app_instance
+	var app: Control = await _wait_for_title_backup(menu)
 	assert_not_null(app, "title LogIn mounts the actual Backup app")
 	if not is_instance_valid(app): return
 	if not await _press(app.drawer_buttons.get("slot:1")): return

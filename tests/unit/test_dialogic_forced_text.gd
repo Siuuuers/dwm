@@ -1,5 +1,17 @@
 extends "res://addons/gut/test.gd"
 
+func test_timeline_uses_first_indented_line_and_resets_between_sources() -> void:
+	var timeline := DialogicTimeline.new()
+	for source: String in ["title\n\n  \ttext\n    next", "plain\nno indent", "\t\t\n space", "",
+			"\u3000wide\n\tindented", "\r\nnext", " \n", "中文\n한국어\n  line"]:
+		var expected := ""
+		for line: String in source.split("\n"):
+			expected = line.left(line.length() - line.strip_edges(true, false).length())
+			if not expected.is_empty(): break
+		timeline.from_text(source)
+		assert_eq(timeline.indent_format, expected)
+		assert_eq(timeline.events, Array(source.split("\n")))
+
 func test_forced_text_matches_native_classification_and_parsing() -> void:
 	var cache := DialogicResourceUtil.get_event_cache()
 	for source: String in ["label opening", "return", "if true:", "# comment", "- choice",

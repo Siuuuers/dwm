@@ -34,6 +34,19 @@ func _click(control: Control) -> void:
 		await get_tree().process_frame
 	for frame: int in 3: await get_tree().process_frame
 
+func _wait_for_title_backup(menu: Node) -> Control:
+	# The click can finish while StartupLoader is still preparing Log In.
+	var deadline := Time.get_ticks_msec() + 20000
+	while is_instance_valid(menu) and menu == get_tree().current_scene and menu._title_transition:
+		if Time.get_ticks_msec() >= deadline:
+			fail_test("Timed out waiting for Title Log In")
+			return null
+		await get_tree().process_frame
+	if not is_instance_valid(menu) or menu != get_tree().current_scene:
+		fail_test("Left Title while opening Log In")
+		return null
+	return menu._backup_app_instance
+
 func _keyboard(key: Key, pressed: bool) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key

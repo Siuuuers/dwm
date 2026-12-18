@@ -166,6 +166,8 @@ func test_adjacent_clues_keep_canonical_order_after_reveals_and_marking() -> voi
 	# After cell 2 marks the mine, cells 4 and 5 both have only cell 0 hidden.
 	# Their IDs break the tie.
 	assert_eq(sources, ["cell:3", "cell:7", "cell:10", "cell:9", "cell:2", "cell:4"])
+	assert_eq(result.value.proof_trace[0].proven_safe, [2, 6, 7])
+	assert_eq(result.value.proof_trace[4].proven_mine, [1])
 	assert_eq(VERIFIER.verify(layout, 3, 5)["code"], &"generation_budget_exhausted")
 
 
@@ -272,3 +274,37 @@ func test_full_budget_candidates_match_ordered_proofs_with_overlapping_clues() -
 			var proof := VERIFIER.verify(layout, 0, 25)
 			var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
 			assert_eq(VERIFIER.check_candidate(layout, 0, 25), expected, str(layout.mine_indices))
+
+
+func test_competing_subsets_keep_candidate_results_at_the_batch_threshold() -> void:
+	var layout := {"width": 5, "height": 5, "mine_indices": [2, 16, 20, 24]}
+	for budget in [24, 25, 26]:
+		assert_eq(VERIFIER.check_candidate(layout, 0, budget), {"ok": true, "code": &"ok"})
+	for extra_mine in [3, 4, 8, 9, 13, 14, 18, 19, 23]:
+		var variant := {"width": 5, "height": 5, "mine_indices": [extra_mine, 24, 20, 16, 2]}
+		var proof := VERIFIER.verify(variant, 0, 25)
+		var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
+		assert_eq(VERIFIER.check_candidate(variant, 0, 25), expected, str(extra_mine))
+
+
+func test_batch_resolves_overlapping_neighbors_from_interior_starts() -> void:
+	for mask in 256:
+		var mines: Array[int] = []
+		for bit in 8:
+			if mask & (1 << bit):
+				mines.append(bit + 12)
+		var layout := {"width": 4, "height": 5, "mine_indices": mines}
+		var proof := VERIFIER.verify(layout, 5, 20)
+		var expected := {"ok": true, "code": &"ok"} if proof.ok else proof
+		assert_eq(VERIFIER.check_candidate(layout, 5, 20), expected, str(mines))
+
+
+func test_marked_mines_do_not_count_as_revealed_cells_beyond_a_solid_row() -> void:
+	var layout := _layout_from_case(_case("global_remaining_isolated_room"))
+	var cells: int = layout.width * layout.height
+	assert_eq(VERIFIER.check_candidate(layout, 0, cells), {"ok": true, "code": &"ok"})
+	layout.mine_indices.append(19)
+	layout.mine_count += 1
+	for budget in [cells - 1, cells]:
+		assert_eq(VERIFIER.check_candidate(layout, 0, budget).code, &"guess_required")
+		assert_eq(VERIFIER.verify(layout, 0, budget).code, &"guess_required")

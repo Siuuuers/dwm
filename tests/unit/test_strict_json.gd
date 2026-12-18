@@ -120,6 +120,24 @@ func test_mixed_json_whitespace_preserves_error_locations() -> void:
 		assert_eq(result.get("line"), sample.line)
 		assert_eq(result.get("column"), sample.column)
 
+func test_compact_members_mix_with_whitespace_and_keep_error_positions() -> void:
+	var text := '{"a":1,"b" : [true, null],\n "c":{},"d":2}'
+	var result: Dictionary = _strict.parse_object(text, true)
+	assert_eq(result.get("value"), {"a": 1, "b": [true, null], "c": {}, "d": 2})
+	var cases := [
+		['{"a":1,"a":2}', &"duplicate_key", 11],
+		['{"a":1,"b"', &"colon_required", 11],
+		['{"a":1,"b"\t!', &"colon_required", 12],
+		['{"a":1,"b":', &"unexpected_eof", 12],
+		['{"a":1,', &"object_key_required", 8],
+		['{"a":1', &"comma_or_end_required", 7],
+	]
+	for sample: Array in cases:
+		var failure: Dictionary = _strict.parse_object(sample[0])
+		assert_eq(failure.get("code"), sample[1], sample[0])
+		assert_eq(failure.get("line"), 1)
+		assert_eq(failure.get("column"), sample[2], sample[0])
+
 func test_only_json_whitespace_can_separate_values_from_delimiters() -> void:
 	for codepoint in range(1, 33):
 		var separator := String.chr(codepoint)
@@ -369,3 +387,18 @@ func test_literal_mismatch_still_reports_the_first_bad_character() -> void:
 		var result: Dictionary = _strict.call(&"parse_object", '{"x":' + token)
 		assert_eq(result.code, &"invalid_literal")
 		assert_eq(result.column, columns[token], token)
+
+func test_object_member_values_keep_whitespace_errors_and_read_only_state() -> void:
+	for space: String in ["", " ", "\t", "\r\n"]:
+		var text := '{"s":%s"猫","o":%s{"a":1},"a":%s[true,null],"n":%s-2}' % [space, space, space, space]
+		var result: Dictionary = _strict.parse_object(text, true)
+		assert_true(result.ok, str(result))
+		assert_eq(result.value, {"s": "猫", "o": {"a": 1}, "a": [true, null], "n": -2})
+		assert_true(result.value.o.is_read_only())
+		assert_true(result.value.a.is_read_only())
+	for suffix: String in ["", "}", String.chr(11), String.chr(160)]:
+		var result: Dictionary = _strict.parse_object('{"a":\r\n ' + suffix)
+		assert_false(result.ok)
+		assert_eq(result.code, &"unexpected_eof" if suffix.is_empty() else &"unexpected_token")
+		assert_eq(result.line, 2)
+		assert_eq(result.column, 2)

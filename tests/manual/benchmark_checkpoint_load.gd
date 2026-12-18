@@ -53,7 +53,7 @@ func _load_authored(slot: int, proof: Dictionary) -> bool:
 		var menu: Node = get_tree().current_scene
 		saves.live_session_ready.connect(_observe_load_ready)
 		if not await _press_authored(menu.get_node("%LogInButton")): return false
-		app = menu._backup_app_instance
+		app = await _wait_for_title_backup(menu)
 	else:
 		var pause: Node = get_node("/root/SceneRouter")._production_pause
 		var opened: Dictionary = await pause.open_scene_backup("load")

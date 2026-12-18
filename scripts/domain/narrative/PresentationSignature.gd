@@ -109,10 +109,18 @@ static func entry_record_view(entry_id: String) -> Dictionary:
 		var parsed: Variant = JSON.parse_string(file.get_as_text())
 		if not parsed is Dictionary or not parsed.get("entries") is Array:
 			return _fail("presentation_manifest_unavailable")
+		var schemas: Variant = parsed.get("presentation_schemas", {})
+		if not schemas is Dictionary: return _fail("presentation_manifest_unavailable")
+		var entries := {}
 		for row: Variant in parsed.entries:
 			if not row is Dictionary or not row.get("entry_id") is String:
 				return _fail("presentation_manifest_unavailable")
-			_entries[row.entry_id] = row
+			if not row.has("presentation_signature_schema") and not schemas.is_empty():
+				var schema: Variant = schemas.get(row.get("role"))
+				if not schema is Dictionary: return _fail("presentation_manifest_unavailable")
+				row["presentation_signature_schema"] = schema.duplicate(true)
+			entries[row.entry_id] = row
+		_entries = entries
 	if not _entries.has(entry_id): return _fail("unknown_presentation_entry")
 	return _ok(_entries[entry_id])
 

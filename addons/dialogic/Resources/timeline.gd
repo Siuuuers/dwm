@@ -36,10 +36,12 @@ func from_text(text:String) -> void:
 
 	## Take an initial guess about the indentation format
 	## because the text editor needs it but doesn't call _process()
-	for ev in events:
-		indent_format = ev.substr(0, len(ev) - len(ev.strip_edges(true, false)))
-		if indent_format:
-			break
+	indent_format = ""
+	for ev: String in events:
+		if ev.is_empty() or ev.unicode_at(0) > 32:
+			continue
+		indent_format = ev.substr(0, ev.length() - ev.strip_edges(true, false).length())
+		break
 
 
 ## Stores all events in their text format and returns them as a string

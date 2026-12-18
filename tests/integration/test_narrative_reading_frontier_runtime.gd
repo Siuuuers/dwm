@@ -280,8 +280,8 @@ func test_next_terminal_crosses_witnessed_tail_without_executing_or_publishing_i
 	var before := _ledger.snapshot()
 	var source := _adapter.capture_reading_frontier()
 	var event: DialogicTextEvent = _runtime.current_timeline_events[_runtime.current_event_idx]
-	var completed: Array[Resource] = []
-	event.event_finished.connect(func(resource: Resource) -> void: completed.append(resource))
+	var completed: Array[int] = []
+	event.event_finished.connect(func(resource: Resource) -> void: completed.append(resource.get_instance_id()))
 	var started: Array[String] = []
 	var shown: Array[String] = []
 	_runtime.Text.text_started.connect(func(info: Dictionary) -> void: started.append(info.text))
@@ -305,7 +305,7 @@ func test_next_terminal_crosses_witnessed_tail_without_executing_or_publishing_i
 	assert_true(applied.value.pending)
 	await _settle()
 	assert_false(_adapter.has_active_playback(), "proved Return runs the ordinary natural end")
-	assert_eq(completed.size(), 1, "the original text coroutine finishes exactly once")
+	assert_eq(completed, [event.get_instance_id()], "the original text coroutine finishes exactly once")
 	assert_false(event.event_finished.is_connected(Callable(_runtime, "handle_next_event")))
 	assert_false(_runtime.Inputs.dialogic_action.is_connected(Callable(event, "_on_dialogic_input_action")),
 		"native cleanup retires source input callbacks")

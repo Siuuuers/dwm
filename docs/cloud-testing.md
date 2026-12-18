@@ -197,6 +197,20 @@ Its manifest records file hashes and the startup receipt. This validates a
 headless package startup; it does not establish physical Windows window, GPU,
 screen-reader, audible-output, or distribution-signing acceptance.
 
+The validator keeps the four gd_libvgm and FamiStudio notices under
+`licenses/` beside the executable. It checks each copy against the source
+and excludes the duplicate files from the validated PCK. Distribute the
+whole package, including `licenses/`. Direct Godot exports still embed
+these notices.
+
+The Windows validator temporarily places `.gdignore` markers in `tests`,
+`tools`, `docs` and `addons/gut` during export. The preset already excludes the
+files. Skipping the editor scan also keeps their paths out of the packed UID
+cache and global script class list. Cleanup removes only the markers created
+by the validator. Use a disposable checkout because the editor updates its
+local indexes. The pack audit checks both indexes. Recheck the UID cache
+record layout when upgrading from Godot 4.6.3.
+
 For repeatable scene conversion, the Windows validator temporarily fills missing
 node IDs in the exported scenes and addons. Godot 4.6.3 otherwise assigns random
 IDs as it packs scenes. The staging tool derives positive 31-bit IDs from the
@@ -209,8 +223,20 @@ settings. Before startup and pack verification, the Windows validator clears
 four unused alignment bytes per nonempty D3D12 shader variant and updates the
 affected PCK checksums. This layout is specific to Godot 4.6.3 on x86-64.
 Recheck `RenderingShaderContainer::to_bytes` and the D3D12 container layout
-before upgrading. Receipts and shaders baked on different platforms can
-still vary.
+before upgrading. In the same pass, `normalize_windows_pack.py` validates
+all entry checksums and the 16-byte zero-padded layout. It groups payloads by
+file extension and then path to improve archive compression and make the
+physical order independent of the editor scan. The normalizer omits the D3D12 caches for
+the pinned Forward+ advanced 3D shader group (group 1 of
+`SceneForwardClusteredShaderRD`). The current 2D game loads the base group.
+The normalizer also skips the eight exact FSR2 caches and the procedural
+sky cache identified in Godot 4.6.3. These are optional 3D features. It
+retains the default sky and fog caches, preserves unknown group hashes
+and rewrites the directory in its original relative order with updated
+offsets. Windowed startup fails validation on a clustered, FSR2 or sky
+shader cache miss. Recheck the selection if the game gains 3D scenes,
+upscaling, motion vectors, lightmaps or advanced lighting. Receipts and
+shaders baked on different platforms can still vary.
 
 The compact Windows download includes the validated files, licences and
 `validation.json`. The exporter writes the receipt fields in a fixed order

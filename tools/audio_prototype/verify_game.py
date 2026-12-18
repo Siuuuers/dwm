@@ -33,7 +33,12 @@ def main():
     base = [godot, "--headless", "--audio-driver", "Dummy", "--path", ROOT]
     project = ROOT / "project.godot"
     original_project = project.read_bytes()
+    gut_plugin = b', "res://addons/gut/plugin.cfg"'
+    if original_project.count(gut_plugin) != 1:
+        raise RuntimeError("Expected one enabled GUT editor plugin in project.godot")
+    editor_project = original_project.replace(gut_plugin, b"")
     try:
+        project.write_bytes(editor_project)
         verify.run("import-workaround", [*base, "--editor", "--import", "--frame-delay", "800"], cwd=ROOT)
     finally:
         # The editor's Dialogic scan registers test timelines in the project settings.
@@ -63,7 +68,7 @@ def main():
     preset = ROOT / "export_presets.cfg"
     original_preset = preset.read_bytes()
     try:
-        original = original_project.decode()
+        original = editor_project.decode()
         assert original.count("[autoload]") == 1
         project.write_text(original.replace("[autoload]", '[autoload]\nNativeAudioVerify="*res://native_audio_verify/smoke.gd"'), encoding="utf-8")
         verify.run("game-smoke", base, "NATIVE_GAME_EXPORT_PASS", cwd=ROOT)

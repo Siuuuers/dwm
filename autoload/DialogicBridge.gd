@@ -22,6 +22,7 @@ signal scene_activation_failed(operation_id: String, result: Dictionary)
 signal hospital_reading_finished(command: Dictionary, result: Dictionary)
 signal next_request_finished(expected_frontier: Dictionary, result: Dictionary)
 
+const SCENE_BOUNDARIES := ["line", "control"]
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const MISSING_DIALOGIC_MESSAGE := "Dialogic 2 addon file does not exist."
 
@@ -179,9 +180,7 @@ static func _build_current_scene_initial_checkpoint(scene: Dictionary, bundle: D
 	if target.is_empty():
 		return {"ok": false, "code": &"scene_initial_target_invalid"}
 	var path := _ENTRY_MANIFEST.scene_timeline_path(bundle.entry_manifest, entry_id)
-	var markers: Array = []
-	for programme: Dictionary in bundle.scene_programme.entries:
-		if programme.entry_id == entry_id: markers = programme.markers
+	var markers := _ENTRY_MANIFEST.scene_markers(bundle, entry_id)
 	var compiled := DialogicRuntimeAdapter.compile_runtime_scene_programme(path, entry_id, markers)
 	if not compiled.ok: return compiled
 	if not compiled.value.label_nodes.has(target.label):
@@ -1520,13 +1519,13 @@ func _retain_line_presentation(identity: Dictionary) -> void:
 				"token": identity.token, "caption_publication": identity.caption_publication}}
 
 
-func _capture_caption_identity(identity: Dictionary) -> Dictionary:
+func _capture_caption_identity(identity: Dictionary, publication: Dictionary = {}) -> Dictionary:
 	if not _skip_profile.has_method("is_caption_variant_witnessed") \
 			or not _skip_profile.has_method("mark_caption_variant_witnessed"):
 		return _command_failure(&"invalid_caption_witness_provider")
 	if not _runtime_adapter.has_method("capture_reading_frontier"):
 		return _command_failure(&"reading_frontier_unavailable")
-	var publication: Dictionary = _runtime_adapter.capture_reading_frontier()
+	if publication.is_empty(): publication = _runtime_adapter.capture_reading_frontier()
 	if not publication.get("ok", false): return publication
 	if publication.value.get("line_id") != identity.line_id:
 		return _command_failure(&"presentation_frontier_changed")
@@ -1556,11 +1555,21 @@ func _line_presentation_context(expected_frontier: Dictionary = {}, guard_mutati
 	var token := str(_active_entry.get("token", ""))
 	if token.is_empty(): return _command_failure(&"stale_playback_token")
 	var stage := str(_active_entry.get("stage", ""))
-	if not _line_witness_stage_allowed(): return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
-	var line_id: String = str(_runtime_adapter.current_line_id())
+	var publication := {}
+	var line_id: String
+	if not guard_mutation and _runtime_adapter is DialogicRuntimeAdapter and has_reading_session() \
+			and _reading_session.family == "scene" and _reading_session.boundary == "line":
+		if stage != "scene" or not _has_exact_caption_source() or not _scene_checkpoint_source_matches():
+			return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
+		publication = _runtime_adapter.capture_reading_frontier()
+		if not publication.ok: return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
+		if not _runtime_adapter.is_playback_paused(): line_id = publication.value.line_id
+	else:
+		if not _line_witness_stage_allowed(): return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
+		line_id = str(_runtime_adapter.current_line_id())
 	if line_id.is_empty(): return _command_failure(&"no_current_line")
 	var captured := _capture_caption_identity({"token": token, "stage": stage,
-		"entry_id": _active_entry.entry_id, "line_id": line_id, "profile_id": _skip_profile.get_instance_id()})
+		"entry_id": _active_entry.entry_id, "line_id": line_id, "profile_id": _skip_profile.get_instance_id()}, publication)
 	if not captured.ok: return captured
 	var frontier: Dictionary = _runtime_adapter.capture_pause_frontier()
 	if not frontier.get("ok", false): return frontier
@@ -1787,7 +1796,7 @@ func has_reading_session() -> bool:
 
 func _scene_checkpoint_source_matches() -> bool:
 	if _scene_stage_fatal or _progression_phase == ProgressionPhase.NEXT_ACTIVE or _pause_changing or not _reading_restore_pending.is_empty() \
-			or _reading_session.latest_entry.is_empty() or _reading_session.boundary not in ["line", "control"] \
+			or _reading_session.latest_entry.is_empty() or _reading_session.boundary not in SCENE_BOUNDARIES \
 			or _active_entry.get("entry_id") != _reading_session.latest_entry \
 			or _runtime_adapter == null or not _runtime_adapter.has_method("can_capture_reading_frontier"):
 		return false
@@ -1958,7 +1967,7 @@ func prepare_scene_reading_candidate(expanded: Dictionary, entry_contexts: Dicti
 		var restored: Dictionary = candidate.restore(checkpoint.reading_session, checkpoint.entry_id)
 		if not restored.ok: return restored
 	var saved: Dictionary = checkpoint.reading_session
-	if saved.boundary not in ["line", "control"]: return _command_failure(&"scene_restore_boundary_unsupported")
+	if saved.boundary not in SCENE_BOUNDARIES: return _command_failure(&"scene_restore_boundary_unsupported")
 	var frame := NarrativeCaptionLedger._scene_frame_view(saved.ledger.entry_contexts, saved.occurrence_id, checkpoint.entry_id)
 	if not frame.ok or not _READING_TRAVERSAL._same(frame.value, checkpoint.frozen_context) \
 			or checkpoint.transaction_id != frame.value.transaction_id \
@@ -2214,6 +2223,10 @@ func _has_physical_playback() -> bool:
 	if _reached_replay.has("surface"): return true
 	return _start_in_progress or not (_ordinary_playback.is_empty() and _active_entry.is_empty()) \
 		or (_runtime_adapter != null and _runtime_adapter.has_method("has_active_playback") and _runtime_adapter.has_active_playback())
+
+
+func may_have_timed_hold() -> bool:
+	return not _runtime_adapter is DialogicRuntimeAdapter or _runtime_adapter.may_have_timed_hold()
 
 
 func capture_pause_frontier(timeline_id: String = "") -> Dictionary:
@@ -2729,7 +2742,7 @@ func _admit_caption_challenge_on_open() -> Dictionary:
 	return _scene_event_context_provider.get_object().advance_scene_registered_marker(_scene_playable.get("event", {}))
 
 func _scene_caption_challenge_end() -> Dictionary:
-	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in ["line", "control"]:
+	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in SCENE_BOUNDARIES:
 		return _command_failure(&"scene_marker_unavailable")
 	var source: Dictionary = _runtime_adapter._scene_source_boundary(_reading_session)
 	if not source.get("ok", false): return source
@@ -2751,7 +2764,7 @@ static func _adjacent_challenge_end(nodes: Array, markers: Array, index: int, pl
 	return {"ok": false, "code": &"scene_marker_unavailable"}
 
 func capture_scene_pending_marker(include_control: bool = true) -> Dictionary:
-	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in ["line", "control"] \
+	if not has_reading_session() or _reading_session.family != "scene" or _reading_session.boundary not in SCENE_BOUNDARIES \
 			or is_computer_caption_held() or not _runtime_adapter.is_current_line_complete():
 		return _command_failure(&"scene_marker_unavailable")
 	if _reading_session.boundary == "control":
