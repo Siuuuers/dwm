@@ -189,13 +189,15 @@ try {
     # Godot otherwise generates random node IDs when converting text scenes to binary.
     $stagedInputs = Join-Path $work 'inputs-for-export'
     $uiSource = Join-Path $work 'ui.json'
-    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs $uiSource
+    $presentationSource = Join-Path $work 'presentations.json'
+    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs $uiSource $presentationSource
     if ($LASTEXITCODE -ne 0) { throw 'Export input preparation failed.' }
     $artSource = 'data/manifests/art_placements.json'
     $uiManifest = Get-Content -LiteralPath (Join-Path $repositoryRoot 'localization/manifest.json') -Raw | ConvertFrom-Json
     $catalogSources = @($artSource) + @($uiManifest.locales | ForEach-Object { 'localization/' + $_.ui_file })
     $packedCatalogs = [ordered]@{
         'data/manifests/art_placements.bin' = Join-Path $work 'art_placements.bin'
+        'data/manifests/presentations.bin' = Join-Path $work 'presentations.bin'
         'localization/ui.bin' = Join-Path $work 'ui.bin'
     }
     [IO.File]::WriteAllLines((Join-Path $work 'project.godot'), [string[]]@(
@@ -204,6 +206,7 @@ try {
     $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--path', $work,
         '--script', (Join-Path $repositoryRoot 'tools/packaging/pack_catalogs.gd'), '--',
         (Join-Path $repositoryRoot $artSource), $packedCatalogs['data/manifests/art_placements.bin'],
+        $presentationSource, $packedCatalogs['data/manifests/presentations.bin'],
         $uiSource, $packedCatalogs['localization/ui.bin']) 'pack-catalogs' $exportUser
     $originalInputs = @{}
     $preset = Join-Path $repositoryRoot 'export_presets.cfg'

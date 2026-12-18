@@ -80,20 +80,20 @@ class ExportInputsTest(unittest.TestCase):
             (root / ui).write_bytes(catalog)
             (root / 'localization/manifest.json').write_bytes(b'{"locales":[{"id":"en","ui_file":"ui/en.json"}]}')
             output = root / 'export'
-            bundle = stage(root, output)
+            bundle, index = stage(root, output)
             self.assertEqual((root / art).read_bytes(), placements)
             self.assertFalse((output / art).exists())
             self.assertEqual((root / ui).read_bytes(), catalog)
             self.assertFalse((output / ui).exists())
             self.assertEqual(json.loads(bundle), {'en': stage_ui_catalog(catalog)})
-            self.assertEqual(stage(root, root / 'repeat'), bundle)
+            self.assertEqual(stage(root, root / 'repeat'), (bundle, index))
             for ids in (['en', 'en'], ['ja']):
                 manifest = {'locales': [{'id': locale, 'ui_file': 'ui/en.json'} for locale in ids]}
                 (root / 'localization/manifest.json').write_text(json.dumps(manifest))
                 with self.assertRaises(ValueError):
                     stage(root, root / '-'.join(ids))
             self.assertEqual((root / entries).read_bytes(), original)
-            self.assertEqual((output / entries).read_bytes(), stage_presentation_entries(original))
+            self.assertEqual(((output / entries).read_bytes(), index), stage_presentation_entries(original))
             self.assertEqual((root / registry).read_bytes(), source)
             expected = json.loads(source)
             ending, = [row for row in expected['schemas'] if row['entry_id'] == 'ending.alone.normal']
@@ -115,35 +115,37 @@ class ExportInputsTest(unittest.TestCase):
     def test_presentation_entries_preserve_profile_and_gallery_fields_and_the_ending_reference(self):
         path = Path(__file__).resolve().parents[2] / 'data/manifests/dialogic_entries.json'
         source = path.read_bytes()
-        staged = stage_presentation_entries(source)
-        before, after = json.loads(source), json.loads(staged)
-        self.assertLess(len(staged), len(source))
-        self.assertEqual(stage_presentation_entries(staged), staged)
-        fields = {'entry_id', 'role', 'day', 'ending_id', 'allowed_ending_forms', 'presentation_signature_schema'}
-        self.assertEqual(len(after['entries']), before['entry_count'])
-        for original, packed in zip(before['entries'], after['entries'], strict=True):
-            if original['entry_id'] == 'ending.alone.normal':
-                self.assertEqual(packed, original)
-            else:
-                self.assertNotIn('presentation_signature_schema', packed)
-                if original['ending_id'] is None and original['allowed_ending_forms'] == []:
-                    self.assertNotIn('ending_id', packed)
-                    self.assertNotIn('allowed_ending_forms', packed)
-                    packed.update(ending_id=None, allowed_ending_forms=[])
-                packed['presentation_signature_schema'] = after['presentation_schemas'][packed['role']]
-                self.assertEqual(packed, {key: original[key] for key in fields})
+        reference, packed = stage_presentation_entries(source)
+        self.assertEqual(stage_presentation_entries(source), (reference, packed))
+        self.assertLess(len(reference) + len(packed), len(source))
+        before, after = json.loads(source), json.loads(packed)
+        rows = after['entries']
+        self.assertEqual(list(rows), [item['entry_id'] for item in before['entries']])
+        self.assertEqual(json.loads(reference), {'entries': [rows['ending.alone.normal']]})
+        for original in before['entries']:
+            key = original['entry_id']
+            if key == 'ending.alone.normal':
+                self.assertEqual(rows[key], original)
+                continue
+            expected = [original['day'], original['role']]
+            if original['ending_id'] is not None or original['allowed_ending_forms'] != []:
+                expected.extend((original['ending_id'], original['allowed_ending_forms']))
+            self.assertEqual(rows[key], expected)
+            self.assertEqual(after['schemas'][original['role']], original['presentation_signature_schema'])
 
     def test_only_complete_empty_ending_pairs_are_omitted(self):
         row = dict(entry_id='entry', role='test', day=1, presentation_signature_schema={})
+        ending = {'entry_id': 'ending.alone.normal'}
         for fields in ({}, {'ending_id': None}, {'allowed_ending_forms': []}):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
-                stage_presentation_entries(json.dumps({'entries': [dict(row, **fields)]}).encode())
+                stage_presentation_entries(json.dumps({'entries': [ending, dict(row, **fields)]}).encode())
         for identity, forms in ((None, ['custom']), ('ending', []), (None, None)):
             row.update(ending_id=identity, allowed_ending_forms=forms)
-            staged = stage_presentation_entries(json.dumps({'entries': [row]}).encode())
-            packed = json.loads(staged)['entries'][0]
-            self.assertEqual((packed['ending_id'], packed['allowed_ending_forms']), (identity, forms))
-            self.assertEqual(stage_presentation_entries(staged), staged)
+            _, packed = stage_presentation_entries(json.dumps({'entries': [ending, row]}).encode())
+            self.assertEqual(json.loads(packed)['entries']['entry'], [1, 'test', identity, forms])
+        for entries in ([ending, ending], [row], [ending, row, row]):
+            with self.subTest(entries=entries), self.assertRaises(ValueError):
+                stage_presentation_entries(json.dumps({'entries': entries}).encode())
 
     def test_missing_or_conflicting_role_schemas_are_rejected(self):
         path = Path(__file__).resolve().parents[2] / 'data/manifests/dialogic_entries.json'
@@ -151,7 +153,7 @@ class ExportInputsTest(unittest.TestCase):
         other = dict(row, entry_id='other')
         other.pop('presentation_signature_schema')
         with self.assertRaises(ValueError):
-            stage_presentation_entries(json.dumps({'entries': [row, other]}).encode())
+            stage_presentation_entries(json.dumps({'entries': [{'entry_id': 'ending.alone.normal'}, row, other]}).encode())
         other['presentation_signature_schema'] = {'schema_version': 1, 'fields': {}}
         with self.assertRaises(ValueError):
-            stage_presentation_entries(json.dumps({'entries': [row, other]}).encode())
+            stage_presentation_entries(json.dumps({'entries': [{'entry_id': 'ending.alone.normal'}, row, other]}).encode())

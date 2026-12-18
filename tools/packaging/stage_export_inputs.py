@@ -49,29 +49,33 @@ def validate_art_placements(source: bytes) -> None:
                 raise ValueError(f'Invalid art placement: {key}')
 
 
-def stage_presentation_entries(source: bytes) -> bytes:
+def stage_presentation_entries(source: bytes) -> tuple[bytes, bytes]:
     manifest = json.loads(source, object_pairs_hook=unique_fields)
-    fields = ('entry_id', 'day', 'role')
-    ending = ('ending_id', 'allowed_ending_forms')
-    staged = 'presentation_schemas' in manifest
-    schemas = manifest.setdefault('presentation_schemas', {})
-    for index, row in enumerate(manifest['entries']):
-        if row['entry_id'] == 'ending.alone.normal':
+    schemas = {}
+    entries = {}
+    for row in manifest['entries']:
+        key = row['entry_id']
+        if not isinstance(key, str) or not key or key in entries:
+            raise ValueError(f'Invalid or duplicate presentation entry: {key}')
+        if key == 'ending.alone.normal':
+            entries[key] = row
             continue
         role = row['role']
-        schema = schemas.get(role) if staged else row.get('presentation_signature_schema')
-        if not isinstance(schema, dict) or (staged and 'presentation_signature_schema' in row):
+        schema = row.get('presentation_signature_schema')
+        if not isinstance(schema, dict):
             raise ValueError(f'Invalid presentation schema for {role}')
         if encode_manifest(schemas.setdefault(role, schema)) != encode_manifest(schema):
             raise ValueError(f'Conflicting presentation schema for {role}')
-        packed = {key: row[key] for key in fields}
-        if not staged or any(key in row for key in ending):
-            if not all(key in row for key in ending):
-                raise ValueError(f'Incomplete ending fields for {row["entry_id"]}')
-            if row['ending_id'] is not None or row['allowed_ending_forms'] != []:
-                packed.update((key, row[key]) for key in ending)
-        manifest['entries'][index] = packed
-    return encode_manifest(manifest)
+        if 'ending_id' not in row or 'allowed_ending_forms' not in row:
+            raise ValueError(f'Incomplete ending fields for {key}')
+        values = [row['day'], role]
+        if row['ending_id'] is not None or row['allowed_ending_forms'] != []:
+            values.extend((row['ending_id'], row['allowed_ending_forms']))
+        entries[key] = values
+    if 'ending.alone.normal' not in entries:
+        raise ValueError('Missing ending.alone.normal presentation')
+    reference = {'entries': [entries['ending.alone.normal']]}
+    return encode_manifest(reference), encode_manifest({'entries': entries, 'schemas': schemas})
 
 
 def stage_ending_context(source: bytes) -> bytes:
@@ -96,15 +100,16 @@ def stage_ui_catalog(source: bytes) -> dict:
     return {'locale': catalog['locale'], 'schema_version': 2, 'messages': texts}
 
 
-def stage(root: Path, output: Path) -> bytes:
+def stage(root: Path, output: Path) -> tuple[bytes, bytes]:
     output.mkdir()
     manifests = Path('data/manifests')
     (output / manifests).mkdir(parents=True)
     validate_art_placements((root / manifests / 'art_placements.json').read_bytes())
-    for name, prepare in (('dialogic_contexts.json', stage_ending_context),
-                          ('dialogic_entries.json', stage_presentation_entries)):
-        relative = manifests / name
-        (output / relative).write_bytes(prepare((root / relative).read_bytes()))
+    contexts = manifests / 'dialogic_contexts.json'
+    (output / contexts).write_bytes(stage_ending_context((root / contexts).read_bytes()))
+    entries = manifests / 'dialogic_entries.json'
+    reference, index = stage_presentation_entries((root / entries).read_bytes())
+    (output / entries).write_bytes(reference)
     localization = root / 'localization'
     catalogs = {path.relative_to(localization).as_posix(): path for path in (localization / 'ui').glob('*.json')}
     tables = {}
@@ -125,9 +130,10 @@ def stage(root: Path, output: Path) -> bytes:
                 destination = output / relative
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(prepared)
-    return encode_manifest(tables)
+    return encode_manifest(tables), index
 
 
 if __name__ == '__main__':
-    bundle = stage(Path(__file__).resolve().parents[2], Path(sys.argv[1]))
+    bundle, presentations = stage(Path(__file__).resolve().parents[2], Path(sys.argv[1]))
     Path(sys.argv[2]).write_bytes(bundle)
+    Path(sys.argv[3]).write_bytes(presentations)

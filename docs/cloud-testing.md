@@ -216,16 +216,26 @@ the generated GDScript records. The audit checks both indexes for excluded
 folders and asks Godot to resolve every retained class path. Recheck the UID
 record layout and global class cache format when upgrading from Godot 4.6.3.
 
-The Windows validator keeps authored art and UI JSON in the checkout.
-It runs `stage_export_inputs.py` with an export directory and a separate UI
-table output path. The pinned Godot editor runs `pack_catalogs.gd` once to
-encode that table and the art placements as gzip-compressed Variants. The
-exported player reads `localization/ui.bin.gz` and
-`data/manifests/art_placements.bin.gz` with object decoding disabled.
-The audit verifies both file hashes, checks that the individual source files
-are absent, and compares the decoded data with source, including message
-order. Rebuild the pack when changing Godot versions. Direct editor runs
-continue to read the source JSON.
+The Windows validator runs `stage_export_inputs.py` with three arguments.
+Supply the staging directory, the UI table output path and the presentation
+index output path, in that order. The pinned Godot editor runs
+`pack_catalogs.gd` once for those two tables and the authored art placements.
+Each file contains a 32-bit decoded length and one Zstandard-compressed
+Variant. The player limits decoding to 8 MiB per file and disables object
+decoding. Rebuild the pack when changing Godot versions.
+
+- `localization/ui.bin` contains the ordered UI messages by locale.
+- `data/manifests/art_placements.bin` contains the art catalog.
+- `data/manifests/presentations.bin` indexes presentation records by entry ID
+  and schemas by role. Rows store day and role, followed by ending ID and
+  allowed forms when either differs from the default pair of null and an
+  empty list. The player copies each schema on first use. The historical
+  `ending.alone.normal` record stays intact in the index and in the staged
+  `dialogic_entries.json` so scene registration can check it independently.
+
+The audit verifies all three file hashes, checks that the individual art
+and UI source files are absent and compares decoded records with source,
+including message order. Direct editor runs use the authored JSON.
 
 For repeatable scene conversion, the Windows validator temporarily fills missing
 node IDs in the exported scenes and addons. Godot 4.6.3 otherwise assigns random

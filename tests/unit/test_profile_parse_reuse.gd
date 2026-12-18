@@ -225,10 +225,9 @@ func test_committed_history_reuse_ends_when_a_new_variant_is_staged() -> void:
 
 func test_packed_records_expand_once_without_sharing_mutable_fields() -> void:
 	var schema := {"schema_version": 1, "fields": {"tier": "string"}}
-	SIGNATURE._entries = {
-		"first": [{"entry_id": "first"}, schema],
-		"second": [{"entry_id": "second"}, schema],
-		"ending": [{"entry_id": "ending", "ending_id": "last", "allowed_ending_forms": ["full"]}, schema]}
+	SIGNATURE._entries = SIGNATURE._packed_entries({"schemas": {"role": schema}, "entries": {
+		"ending.alone.normal": {"entry_id": "ending.alone.normal"},
+		"first": [1, "role"], "second": [2, "role"], "ending": [null, "role", "last", ["full"]]}})
 	var first: Dictionary = SIGNATURE.entry_record_view("first").value
 	assert_true(first.has("ending_id"))
 	assert_null(first.ending_id)
@@ -242,3 +241,12 @@ func test_packed_records_expand_once_without_sharing_mutable_fields() -> void:
 	assert_eq(ending.ending_id, "last")
 	assert_eq(ending.allowed_ending_forms, ["full"])
 	assert_false(SIGNATURE.entry_record_view("unknown").ok)
+
+func test_invalid_packed_entries_never_publish_an_incomplete_index() -> void:
+	for invalid: Variant in [null, {}, {"entries": {}, "schemas": {}}, {"entries": [], "schemas": {}}]:
+		assert_true(SIGNATURE._packed_entries(invalid).is_empty())
+	for value: Variant in [null, {}, [], [1], [1, "absent"], [1, "role", "partial"]]:
+		var index := {"schemas": {"role": {}}, "entries": {
+			"ending.alone.normal": {"entry_id": "ending.alone.normal"},
+			"first": [1, "role"], "invalid": value}}
+		assert_true(SIGNATURE._packed_entries(index).is_empty())
