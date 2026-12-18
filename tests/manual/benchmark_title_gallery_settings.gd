@@ -18,6 +18,7 @@ func observe() -> void:
 		return
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	var artwork := OS.get_cmdline_user_args().has("--artwork")
+	var scroll := OS.get_cmdline_user_args().has("--scroll")
 	var title := 0
 	var gallery_press := 0
 	var gallery_visible := 0
@@ -37,7 +38,7 @@ func observe() -> void:
 			title = Time.get_ticks_usec()
 			RenderingServer.frame_post_draw.connect(_count_draw)
 		if gallery_press == 0:
-			if artwork and ready == 0: continue
+			if (artwork or scroll) and ready == 0: continue
 			if Time.get_ticks_usec() - title < 150000: continue
 			if not gallery.is_visible_in_tree() or gallery.disabled: break
 			gallery_press = Time.get_ticks_usec()
@@ -47,6 +48,13 @@ func observe() -> void:
 			if not is_instance_valid(panel) or not panel.is_visible_in_tree(): continue
 			await _wait_for_draw()
 			gallery_visible = Time.get_ticks_usec()
+		if scroll:
+			if not _benchmark_scroll(current_scene._gallery_instance):
+				push_error("Gallery scroll did not preserve the offset or focus order")
+				quit(1)
+				return
+			bootstrap.request_quit()
+			return
 		if artwork:
 			if Time.get_ticks_usec() - gallery_visible < 200000: continue
 			var panel: Control = current_scene._gallery_instance
@@ -87,3 +95,22 @@ func observe() -> void:
 		bootstrap.request_quit()
 		return
 	quit(1)
+
+func _benchmark_scroll(panel: Control) -> bool:
+	var paper: Control = panel._record_paper
+	paper.set_copy("Record", "Long gallery record. ".repeat(100), "en")
+	if not paper.has_overflow() or panel._return_button.get_node(panel._return_button.focus_previous) != paper:
+		return false
+	paper.grab_focus()
+	var samples: Array[int] = []
+	for trial in 13:
+		var start := Time.get_ticks_usec()
+		for index in 2000:
+			paper.scroll_to(48 if index % 2 == 0 else 96)
+		if trial > 0: samples.append(Time.get_ticks_usec() - start)
+		if panel._canvas.paper_offset != 96 or not paper.has_focus(): return false
+	paper.set_copy("Record", "", "en")
+	if paper.has_overflow() or panel._return_button.get_node(panel._return_button.focus_previous) == paper:
+		return false
+	print("SCROLL ", JSON.stringify(samples))
+	return true

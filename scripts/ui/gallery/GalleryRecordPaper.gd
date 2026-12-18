@@ -2,6 +2,7 @@ extends Control
 class_name GalleryRecordPaper
 
 signal presentation_changed
+signal navigation_changed
 signal focus_target_removed(hide_focus: bool)
 
 const VIEW_SIZE := Vector2(520, 512)
@@ -208,6 +209,7 @@ func _sync_focus_mode() -> void:
 	var focused := has_focus()
 	var hide_focus := not has_focus(true)
 	focus_mode = next
+	navigation_changed.emit()
 	_retire_stick()
 	if focused and next == Control.FOCUS_NONE: focus_target_removed.emit(hide_focus)
 

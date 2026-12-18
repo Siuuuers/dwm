@@ -182,6 +182,7 @@ func _ensure_record_paper() -> void:
 	_canvas.add_child(_record_paper)
 	_record_title_label = _record_paper.title_label
 	_record_paper.presentation_changed.connect(_on_paper_changed)
+	_record_paper.navigation_changed.connect(refresh_return_navigation)
 	_record_paper.focus_target_removed.connect(_on_paper_focus_removed)
 
 func _refresh_record_copy() -> void:
@@ -206,7 +207,6 @@ func _on_paper_changed() -> void:
 	_canvas.paper_offset = _record_paper.scroll_offset
 	_canvas.paper_focus = _record_paper.has_focus(true)
 	_canvas.queue_redraw()
-	refresh_return_navigation()
 
 func _on_paper_focus_removed(hide_focus: bool) -> void:
 	if _replay_owner != null and _replay_owner.is_playing(): return
