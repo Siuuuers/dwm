@@ -43,6 +43,10 @@ func _measure() -> bool:
 	if ledger.is_empty(): return false
 	print("captions=", ledger.size(), " digest=", "".join(ledger.keys()).sha256_text())
 	var profile := preload("res://scripts/profile/ProfileSchema.gd").make_defaults()
+	if OS.get_cmdline_user_args().has("--stage"):
+		var beats: Array[Dictionary] = []
+		beats.assign(ledger.values().slice(0, 128))
+		return _measure_stage(beats, profile)
 	profile.visited_line_ids = visits
 	profile.witnessed_caption_variants = ledger
 	var encoded := PROFILE.encode(profile)
@@ -81,4 +85,44 @@ func _restore(manager: Node, disk: Dictionary, expected: Dictionary) -> bool:
 		var end := Time.get_ticks_usec()
 		if manager.get_profile_snapshot() != expected: return false
 		print("sample=", sample, " prepare_capture_us=", middle - start, " apply_rollback_us=", end - middle)
+	return true
+
+func _measure_stage(beats: Array[Dictionary], profile: Dictionary) -> bool:
+	var storage := SavedProfile.new()
+	storage.text = WRITER.stringify(PROFILE.encode(profile).value).value
+	var catalogue := preload("res://scripts/narrative/DialogueLibraryCatalogue.gd")
+	if not catalogue.ensure_loaded().ok: return false
+	var entries := []
+	for beat: Dictionary in beats:
+		entries.append({"kind": "caption", "beat": beat, "text": {"en": "test"}})
+	var passage := {"id": "TEST.stage", "title": {"en": "test"}, "entries": entries}
+	for populated in [false, true]:
+		if populated and not catalogue.configure([passage], beats, {passage.id: true}).ok: return false
+		for sample in 19:
+			var manager := preload("res://autoload/ProfileManager.gd").new()
+			var ok: bool = manager.initialize(storage).ok and _stage_sample(manager, beats, passage.id, populated, sample)
+			manager.free()
+			if not ok: return false
+	return true
+
+
+func _stage_sample(manager: Node, beats: Array[Dictionary], checkpoint: String, populated: bool, sample: int) -> bool:
+	var batch := beats.duplicate(true)
+	var single: Array[Dictionary] = [batch[0]]
+	var start := Time.get_ticks_usec()
+	if not manager.stage_caption_history(batch, checkpoint).ok: return false
+	var fresh := Time.get_ticks_usec() - start
+	var prior: Dictionary = manager.get_profile_snapshot()
+	if prior.witnessed_caption_variants.size() != batch.size(): return false
+	if prior.dialogue_library.witnesses.size() != (batch.size() if populated else 0): return false
+	start = Time.get_ticks_usec()
+	for i in 4:
+		if not manager.stage_caption_history(batch, checkpoint).unchanged: return false
+	var repeated := Time.get_ticks_usec() - start
+	start = Time.get_ticks_usec()
+	for i in 128:
+		if not manager.stage_caption_history(single, checkpoint).unchanged: return false
+	var one := Time.get_ticks_usec() - start
+	if prior != manager.get_profile_snapshot(): return false
+	print("sample=%d fresh=%d repeated=%d single=%d populated=%s" % [sample, fresh, repeated, one, populated])
 	return true

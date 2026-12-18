@@ -405,20 +405,28 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 		if id.is_empty(): return CAPTION_WITNESSES.invalid_witness()
 		witness_ids.append(id)
 	var changes: Array[Dictionary] = []
+	var membership: Variant = null if beats.is_empty() else DIALOGUE_LIBRARY.checkpoint_witnesses(checkpoint_id)
+	var new_checkpoint: bool = membership != null and checkpoint_id not in _profile.dialogue_library.checkpoints
 	var library_changed := false
 	for index in beats.size():
-		var beat: Dictionary = beats[index]
 		var witness_id := witness_ids[index]
-		var discovery := DIALOGUE_LIBRARY.discovery_for_witness(witness_id, checkpoint_id)
-		var discovered := _has_new_dialogue_discovery(_profile.dialogue_library, discovery)
+		var discover: bool = membership != null and membership.has(witness_id) and not _profile.dialogue_library.witnesses.has(witness_id)
 		var new_witness: bool = not _profile.witnessed_caption_variants.has(witness_id)
-		if not discovered and not new_witness: continue
+		if not new_checkpoint and not discover and not new_witness: continue
 		if _profile.is_read_only(): _profile = _profile.duplicate()
-		if discovered:
+		if new_checkpoint or discover:
 			if _profile.dialogue_library.is_read_only(): _profile.dialogue_library = _profile.dialogue_library.duplicate()
-			_discover_dialogue(_profile.dialogue_library, discovery)
+			var library: Dictionary = _profile.dialogue_library
+			if new_checkpoint:
+				if library.checkpoints.is_read_only(): library.checkpoints = library.checkpoints.duplicate()
+				library.checkpoints.append(checkpoint_id)
+				new_checkpoint = false
+			if discover:
+				if library.witnesses.is_read_only(): library.witnesses = library.witnesses.duplicate()
+				library.witnesses[witness_id] = true
 			library_changed = true
 		if not new_witness: continue
+		var beat: Dictionary = beats[index]
 		if _profile.witnessed_caption_variants.is_read_only():
 			_loaded_caption_witnesses = null
 			_profile.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
@@ -445,20 +453,6 @@ func flush_reading_history() -> Dictionary:
 	if persisted.ok: _durable_revision = _profile_revision
 	else: profile_write_failed.emit(_read_only(persisted))
 	return persisted
-
-
-static func _has_new_dialogue_discovery(library: Dictionary, discovery: Dictionary) -> bool:
-	return not discovery.is_empty() and (discovery.checkpoint_id not in library.checkpoints \
-		or (not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id)))
-
-
-static func _discover_dialogue(library: Dictionary, discovery: Dictionary) -> void:
-	if discovery.checkpoint_id not in library.checkpoints:
-		if library.checkpoints.is_read_only(): library.checkpoints = library.checkpoints.duplicate()
-		library.checkpoints.append(discovery.checkpoint_id)
-	if not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id):
-		if library.witnesses.is_read_only(): library.witnesses = library.witnesses.duplicate()
-		library.witnesses[discovery.witness_id] = true
 
 
 func prove_scene_assignment(run_id: String, receipt: Dictionary) -> Dictionary:

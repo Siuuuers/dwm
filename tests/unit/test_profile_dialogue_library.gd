@@ -92,6 +92,39 @@ func test_read_history_without_checkpoint_is_not_backfilled_and_restore_cannot_r
 	assert_false(f.profile.apply_restore_silent({"profile": older}).ok)
 	assert_eq(f.profile.get_dialogue_library(), FIXTURE.discovery())
 
+func test_mixed_batch_discovers_only_matching_variants_and_publishes_once() -> void:
+	var f := _fixture()
+	watch_signals(f.profile)
+	var checkpoint := FIXTURE.CHECKPOINT
+	var before: Dictionary = f.profile.get_profile_snapshot()
+	var beats: Array[Dictionary] = []
+	assert_true(f.profile.stage_caption_history(beats, checkpoint).unchanged)
+	beats.assign([FIXTURE.beat(), {}])
+	assert_false(f.profile.stage_caption_history(beats, checkpoint).ok)
+	assert_same(f.profile.get_profile_snapshot(), before)
+	beats.assign([FIXTURE.beat("unreached"), FIXTURE.beat(), FIXTURE.beat()])
+	assert_true(f.profile.stage_caption_history(beats, checkpoint).ok)
+	var discovered: Dictionary = f.profile.get_dialogue_library()
+	assert_eq(discovered, FIXTURE.discovery())
+	assert_eq(before.dialogue_library, {"checkpoints": [], "witnesses": {}})
+	assert_true(f.profile.stage_caption_history(beats, checkpoint).unchanged)
+	assert_signal_emit_count(f.profile, "dialogue_library_changed", 1)
+	assert_true(f.profile.stage_caption_history(beats, FIXTURE.UNREACHED).ok)
+	assert_eq(discovered, FIXTURE.discovery())
+	var current: Dictionary = f.profile.get_dialogue_library()
+	assert_eq(current.checkpoints, [checkpoint, FIXTURE.UNREACHED])
+	assert_eq(current.witnesses.size(), 2)
+	assert_true(current.witnesses.has(FIXTURE.key(beats[0])))
+	assert_signal_emit_count(f.profile, "dialogue_library_changed", 2)
+
+func test_registered_checkpoint_without_entries_is_still_reached() -> void:
+	var passage := {"id": "TEST.empty", "title": {"en": "empty"}, "entries": []}
+	assert_true(CATALOGUE.configure([passage], [], {passage.id: true}).ok)
+	assert_true(CATALOGUE.checkpoint_witnesses(passage.id).is_read_only())
+	var f := _fixture()
+	assert_true(FIXTURE.read_checkpoint(f.profile, FIXTURE.beat(), passage.id).ok)
+	assert_eq(f.profile.get_dialogue_library(), {"checkpoints": [passage.id], "witnesses": {}})
+
 func test_write_real_profile_for_fresh_process() -> void:
 	assert_false(OS.get_environment("DWM_TEST_ROOT").is_empty(), "isolated cloud root required")
 	var root := ProjectSettings.globalize_path("user://TEST.dialogue-library-process")
