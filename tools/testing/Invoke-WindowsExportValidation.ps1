@@ -188,14 +188,20 @@ try {
     $exportProjectText = $projectText.Remove($pluginMatch.Index, $pluginMatch.Length).Insert($pluginMatch.Index, $exportSetting)
     # Godot otherwise generates random node IDs when converting text scenes to binary.
     $stagedInputs = Join-Path $work 'inputs-for-export'
-    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs
+    $uiSource = Join-Path $work 'ui.json'
+    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs $uiSource
     if ($LASTEXITCODE -ne 0) { throw 'Export input preparation failed.' }
     $artSource = 'data/manifests/art_placements.json'
-    $artPacked = 'data/manifests/art_placements.bin.gz'
-    $artOutput = Join-Path $work 'art_placements.bin.gz'
+    $uiManifest = Get-Content -LiteralPath (Join-Path $repositoryRoot 'localization/manifest.json') -Raw | ConvertFrom-Json
+    $catalogSources = @($artSource) + @($uiManifest.locales | ForEach-Object { 'localization/' + $_.ui_file })
+    $packedCatalogs = [ordered]@{
+        'data/manifests/art_placements.bin.gz' = Join-Path $work 'art_placements.bin.gz'
+        'localization/ui.bin.gz' = Join-Path $work 'ui.bin.gz'
+    }
     $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--path', $work,
-        '--script', (Join-Path $repositoryRoot 'tools/packaging/pack_art.gd'), '--',
-        (Join-Path $repositoryRoot $artSource), $artOutput) 'pack-art' $exportUser
+        '--script', (Join-Path $repositoryRoot 'tools/packaging/pack_catalogs.gd'), '--',
+        (Join-Path $repositoryRoot $artSource), $packedCatalogs['data/manifests/art_placements.bin.gz'],
+        $uiSource, $packedCatalogs['localization/ui.bin.gz']) 'pack-catalogs' $exportUser
     $originalInputs = @{}
     $preset = Join-Path $repositoryRoot 'export_presets.cfg'
     $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)
@@ -220,11 +226,13 @@ try {
             [IO.File]::Open($marker, [IO.FileMode]::CreateNew).Dispose()
             $createdIgnores.Add($marker)
         }
-        $artPath = Join-Path $repositoryRoot $artPacked
-        if (Test-Path -LiteralPath "$artPath.import") { throw "Unexpected export metadata: $artPath.import" }
-        [IO.File]::Copy($artOutput, $artPath)
-        $createdStreams.Add($artPath)
-        [IO.File]::WriteAllLines("$artPath.import", [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
+        foreach ($relative in $packedCatalogs.Keys) {
+            $path = Join-Path $repositoryRoot $relative
+            if (Test-Path -LiteralPath "$path.import") { throw "Unexpected export metadata: $path.import" }
+            [IO.File]::Copy($packedCatalogs[$relative], $path)
+            $createdStreams.Add($path)
+            [IO.File]::WriteAllLines("$path.import", [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
+        }
         foreach ($story in $stories) {
             $storyPath = Join-Path $repositoryRoot $story
             $storyImport = "$storyPath.br.import"
@@ -241,8 +249,8 @@ try {
             [IO.File]::WriteAllLines($storyImport, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
         }
         $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
-        $filters = $filters.Replace('include_filter="', 'include_filter="' + $artPacked + ',' + ($stories -join '.br,') + '.br,')
-        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + (($stories + $externalNotices + $artSource) -join ',') + ',')
+        $filters = $filters.Replace('include_filter="', 'include_filter="' + ($packedCatalogs.Keys -join ',') + ',' + ($stories -join '.br,') + '.br,')
+        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + (($stories + $externalNotices + $catalogSources) -join ',') + ',')
         [IO.File]::WriteAllText($preset, $filters, [Text.UTF8Encoding]::new($false))
         foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
             $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedInputs, $stagedFile.FullName))
@@ -335,7 +343,7 @@ try {
     # Audit the actual PCK using the editor's pack reader from outside the source
     # tree. Hash every runtime JSON/DTL/DCH to prove filters retained its bytes.
     $toolingFiles = @(
-        $artSource
+        $catalogSources
         'art/asset-paths.csv'
         'data/manifests/dialogic_ids.json'
         'data/manifests/effects.json'
@@ -373,7 +381,9 @@ try {
         'schemas/save/desktop-publication-ledger.schema.json'
     )
     $expected = [ordered]@{}
-    $expected["res://$artPacked"] = (Get-FileHash -LiteralPath $artOutput).Hash.ToLowerInvariant()
+    foreach ($relative in $packedCatalogs.Keys) {
+        $expected["res://$relative"] = (Get-FileHash -LiteralPath $packedCatalogs[$relative]).Hash.ToLowerInvariant()
+    }
     foreach ($directory in @('data', 'localization', 'schemas', 'dialogic')) {
         Get-ChildItem -LiteralPath (Join-Path $repositoryRoot $directory) -Recurse -File |
             Where-Object { $_.Extension -in @('.json', '.dtl', '.dch') } | ForEach-Object {
@@ -587,15 +597,14 @@ func _audit() -> void:
         await _fail_audit()
         return
     for record in ui_manifest.value.locales:
-        var catalog: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/" + record.ui_file))
         var source_path := source_root.path_join("localization").path_join(record.ui_file)
         var authored_ui: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_path))
         var texts := {}
         for message: Dictionary in authored_ui.messages:
             texts[message.id] = message.text
         var restored: Dictionary = ui.value.catalogs[record.id]
-        if not catalog.ok or catalog.value.schema_version not in [2, 3, 4] or catalog.value.locale != record.id \
-                or restored.schema_version != 2 or texts.is_empty() or var_to_bytes(restored.messages) != var_to_bytes(texts):
+        if restored.locale != record.id or restored.schema_version != 2 or texts.is_empty() \
+                or var_to_bytes(restored.messages) != var_to_bytes(texts):
             push_error("Packed UI messages differ from source for " + record.id)
             await _fail_audit()
             return

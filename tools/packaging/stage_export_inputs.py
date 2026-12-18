@@ -76,7 +76,7 @@ def stage_ending_context(source: bytes) -> bytes:
     return encode_manifest(registry)
 
 
-def stage_ui_catalog(source: bytes, shared_keys: dict) -> bytes:
+def stage_ui_catalog(source: bytes) -> dict:
     catalog = json.loads(source, object_pairs_hook=unique_fields)
     if catalog['schema_version'] != 1 or not isinstance(catalog['messages'], list):
         raise ValueError('Expected a version 1 UI catalog')
@@ -86,26 +86,10 @@ def stage_ui_catalog(source: bytes, shared_keys: dict) -> bytes:
         if not isinstance(key, str) or not key or key in texts or not isinstance(row['text'], str):
             raise ValueError('Duplicate or invalid UI message')
         texts[key] = row['text']
-    keys = tuple(texts)
-    if keys in shared_keys:
-        return encode_manifest({'locale': catalog['locale'], 'schema_version': 3,
-                                'keys_from': shared_keys[keys], 'messages': list(texts.values())})
-    packed = encode_manifest({'locale': catalog['locale'], 'schema_version': 2, 'messages': texts})
-    for previous, locale in shared_keys.items():
-        if texts.keys() != set(previous):
-            continue
-        positions = {key: index for index, key in enumerate(previous)}
-        indexed = encode_manifest({'locale': catalog['locale'], 'schema_version': 4,
-                                   'keys_from': locale, 'key_indices': [positions[key] for key in keys],
-                                   'messages': list(texts.values())})
-        if len(indexed) < len(packed):
-            packed = indexed
-        break
-    shared_keys[keys] = catalog['locale']
-    return packed
+    return {'locale': catalog['locale'], 'schema_version': 2, 'messages': texts}
 
 
-def stage(root: Path, output: Path) -> None:
+def stage(root: Path, output: Path) -> bytes:
     output.mkdir()
     manifests = Path('data/manifests')
     (output / manifests).mkdir(parents=True)
@@ -116,12 +100,13 @@ def stage(root: Path, output: Path) -> None:
         (output / relative).write_bytes(prepare((root / relative).read_bytes()))
     localization = root / 'localization'
     catalogs = {path.relative_to(localization).as_posix(): path for path in (localization / 'ui').glob('*.json')}
-    shared_keys = {}
+    tables = {}
     for record in json.loads((localization / 'manifest.json').read_bytes(), object_pairs_hook=unique_fields)['locales']:
-        catalog = catalogs[record['ui_file']]
-        destination = output / catalog.relative_to(root)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(stage_ui_catalog(catalog.read_bytes(), shared_keys))
+        table = stage_ui_catalog(catalogs[record['ui_file']].read_bytes())
+        locale = record['id']
+        if locale in tables or table['locale'] != locale:
+            raise ValueError(f'Duplicate or mismatched UI locale: {locale}')
+        tables[locale] = table
     for folder in ('scenes', 'addons'):
         for scene in (root / folder).rglob('*.tscn'):
             relative = scene.relative_to(root)
@@ -133,7 +118,9 @@ def stage(root: Path, output: Path) -> None:
                 destination = output / relative
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(prepared)
+    return encode_manifest(tables)
 
 
 if __name__ == '__main__':
-    stage(Path(__file__).resolve().parents[2], Path(sys.argv[1]))
+    bundle = stage(Path(__file__).resolve().parents[2], Path(sys.argv[1]))
+    Path(sys.argv[2]).write_bytes(bundle)

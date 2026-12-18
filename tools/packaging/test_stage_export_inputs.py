@@ -18,66 +18,21 @@ class ExportInputsTest(unittest.TestCase):
 
     def test_ui_tables_preserve_every_message_in_source_order(self):
         root = Path(__file__).resolve().parents[2] / 'localization'
-        shared_keys = {}
-        tables = {}
         for record in json.loads((root / 'manifest.json').read_bytes())['locales']:
             with self.subTest(locale=record['id']):
                 source = (root / record['ui_file']).read_bytes()
-                packed = stage_ui_catalog(source, shared_keys.copy())
-                self.assertEqual(packed, stage_ui_catalog(source, shared_keys))
-                self.assertLess(len(packed), len(source))
-                table = json.loads(packed)
+                table = stage_ui_catalog(source)
                 self.assertEqual(table['locale'], record['id'])
-                if table['schema_version'] in (3, 4):
-                    keys = tables[table['keys_from']]
-                    if table['schema_version'] == 4:
-                        self.assertEqual(sorted(table['key_indices']), list(range(len(keys))))
-                        keys = [keys[i] for i in table['key_indices']]
-                    items = list(zip(keys, table['messages'], strict=True))
-                else:
-                    self.assertEqual(table['schema_version'], 2)
-                    items = list(table['messages'].items())
-                tables[record['id']] = [key for key, _ in items]
-                self.assertEqual(items,
+                self.assertEqual(table['schema_version'], 2)
+                self.assertEqual(list(table['messages'].items()),
                                  [(row['id'], row['text']) for row in json.loads(source)['messages']])
-
-    def test_small_reordered_tables_keep_inline_keys(self):
-        shared = {}
-
-        def pack(locale, keys):
-            rows = [{'id': key, 'text': locale + key} for key in keys]
-            source = json.dumps({'schema_version': 1, 'locale': locale, 'messages': rows})
-            return json.loads(stage_ui_catalog(source.encode(), shared))
-
-        self.assertEqual(pack('a', 'xy')['schema_version'], 2)
-        self.assertEqual(pack('b', 'yx')['schema_version'], 2)
-        self.assertEqual(pack('c', 'xy')['keys_from'], 'a')
-        self.assertEqual(pack('d', 'yx')['keys_from'], 'b')
-        self.assertEqual(pack('e', 'x')['schema_version'], 2)
-
-    def test_reordered_catalog_can_supply_keys_to_the_next_locale(self):
-        shared = {}
-        keys = ['menu.accessibility.preference.' + str(i) for i in range(10)]
-
-        def pack(locale, order):
-            rows = [{'id': key, 'text': locale + key} for key in order]
-            source = json.dumps({'schema_version': 1, 'locale': locale, 'messages': rows})
-            return json.loads(stage_ui_catalog(source.encode(), shared))
-
-        self.assertEqual(pack('a', keys)['schema_version'], 2)
-        indexed = pack('b', reversed(keys))
-        self.assertEqual(indexed['schema_version'], 4)
-        self.assertEqual(indexed['keys_from'], 'a')
-        self.assertEqual(indexed['key_indices'], list(reversed(range(10))))
-        self.assertEqual(pack('c', reversed(keys))['keys_from'], 'b')
-        self.assertEqual(pack('d', keys[:-1] + ['different'])['schema_version'], 2)
 
     def test_ui_tables_reject_ambiguous_or_invalid_messages(self):
         row = b'{"id":"key","text":"hello"}'
         for rows in (row + b',' + row, b'{"id":"x","id":"y","text":"hello"}',
                      b'{"id":"","text":"hello"}', b'{"id":"key","text":null}'):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
-                stage_ui_catalog(b'{"locale":"en","schema_version":1,"messages":[' + rows + b']}', {})
+                stage_ui_catalog(b'{"locale":"en","schema_version":1,"messages":[' + rows + b']}')
 
     def test_identity_survives_reordering_and_property_changes(self):
         name = 'scenes/Title.tscn'
@@ -125,11 +80,18 @@ class ExportInputsTest(unittest.TestCase):
             (root / ui).write_bytes(catalog)
             (root / 'localization/manifest.json').write_bytes(b'{"locales":[{"id":"en","ui_file":"ui/en.json"}]}')
             output = root / 'export'
-            stage(root, output)
+            bundle = stage(root, output)
             self.assertEqual((root / art).read_bytes(), placements)
             self.assertFalse((output / art).exists())
             self.assertEqual((root / ui).read_bytes(), catalog)
-            self.assertEqual((output / ui).read_bytes(), stage_ui_catalog(catalog, {}))
+            self.assertFalse((output / ui).exists())
+            self.assertEqual(json.loads(bundle), {'en': stage_ui_catalog(catalog)})
+            self.assertEqual(stage(root, root / 'repeat'), bundle)
+            for ids in (['en', 'en'], ['ja']):
+                manifest = {'locales': [{'id': locale, 'ui_file': 'ui/en.json'} for locale in ids]}
+                (root / 'localization/manifest.json').write_text(json.dumps(manifest))
+                with self.assertRaises(ValueError):
+                    stage(root, root / '-'.join(ids))
             self.assertEqual((root / entries).read_bytes(), original)
             self.assertEqual((output / entries).read_bytes(), stage_presentation_entries(original))
             self.assertEqual((root / registry).read_bytes(), source)

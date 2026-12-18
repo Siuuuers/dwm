@@ -1,43 +1,32 @@
 class_name LocalizationCatalog
 extends RefCounted
 
+const PACKED_PATH := "res://localization/ui.bin.gz"
+
 static func load_bundle() -> Dictionary:
 	var manifest_read := _read_object("res://localization/manifest.json")
 	if not manifest_read.get("ok", false): return manifest_read
 	var manifest: Dictionary = manifest_read["value"]
+	if FileAccess.file_exists(PACKED_PATH):
+		var packed := FileAccess.get_file_as_bytes(PACKED_PATH)
+		var tables: Variant = bytes_to_var(packed.decompress_dynamic(8 * 1024 * 1024, FileAccess.COMPRESSION_GZIP))
+		if not _valid_tables(manifest.locales, tables):
+			return {"ok": false, "code": &"invalid_locale_file", "message": PACKED_PATH}
+		return {"ok": true, "value": {"manifest": manifest, "catalogs": tables}}
 	var catalogs := {}
 	for record in manifest["locales"]:
 		var catalog_read := _read_object("res://localization/" + String(record["ui_file"]))
 		if not catalog_read.get("ok", false): return catalog_read
-		var catalog: Dictionary = catalog_read.value
-		var version: Variant = catalog.get("schema_version")
-		if version == 3 or version == 4:
-			var source: Dictionary = catalogs.get(catalog.get("keys_from"), {})
-			var messages: Variant = _expand_messages(source, catalog)
-			if catalog.get("locale") != record.id or messages == null:
-				return {"ok": false, "code": &"invalid_locale_file", "message": record.ui_file}
-			catalog = {"locale": catalog.locale, "schema_version": 2.0, "messages": messages}
-		catalogs[record["id"]] = catalog
+		catalogs[record["id"]] = catalog_read.value
 	return {"ok": true, "value": {"manifest": manifest, "catalogs": catalogs}}
 
-static func _expand_messages(source: Dictionary, catalog: Dictionary) -> Variant:
-	var texts: Variant = catalog.get("messages")
-	if not source.get("messages") is Dictionary or not texts is Array: return null
-	var keys: Array = source.messages.keys()
-	if texts.size() != keys.size(): return null
-	var messages := {}
-	if catalog.schema_version == 3:
-		for index in keys.size():
-			messages[keys[index]] = texts[index]
-		return messages
-	var indices: Variant = catalog.get("key_indices")
-	if not indices is Array or indices.size() != keys.size(): return null
-	for index in keys.size():
-		var position: Variant = indices[index]
-		if not position is float or position < 0 or position >= keys.size() or position != floorf(position):
-			return null
-		messages[keys[int(position)]] = texts[index]
-	return messages if messages.size() == keys.size() else null
+static func _valid_tables(locales: Array, tables: Variant) -> bool:
+	if not tables is Dictionary or tables.size() != locales.size(): return false
+	for record: Dictionary in locales:
+		var table: Variant = tables.get(record.id)
+		if not table is Dictionary or table.get("locale") != record.id or table.get("schema_version") != 2 \
+				or not table.get("messages") is Dictionary: return false
+	return true
 
 static func _read_object(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path): return {"ok": false, "code": &"localization_file_missing", "message": path}

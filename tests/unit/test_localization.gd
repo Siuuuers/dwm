@@ -362,18 +362,16 @@ func test_separate_profile_owners_do_not_share_selected_style() -> void:
 			assert_false(_manager.t(key).begins_with("[missing"))
 
 
-func test_packed_ui_order_requires_a_complete_permutation() -> void:
+func test_packed_ui_requires_one_message_table_per_declared_locale() -> void:
 	const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
-	var source := {"messages": {"a": "A", "b": "B"}}
-	var indexed := {"schema_version": 4.0, "messages": ["second", "first"], "key_indices": [1.0, 0.0]}
-	var restored: Dictionary = CATALOG._expand_messages(source, indexed)
-	assert_eq(restored.keys(), ["b", "a"])
-	assert_eq(restored, {"a": "first", "b": "second"})
-	for invalid in [null, [0.0], [0.0, 0.0], [1.0, 2.0], [-1.0, 0.0], [0.5, 1.0], ["0", 1.0]]:
-		indexed.key_indices = invalid
-		assert_null(CATALOG._expand_messages(source, indexed))
-	var next := {"schema_version": 3.0, "messages": ["other b", "other a"]}
-	assert_eq(CATALOG._expand_messages({"messages": restored}, next), {"a": "other a", "b": "other b"})
+	var locales := [{"id": "a"}, {"id": "b"}]
+	var a := {"locale": "a", "schema_version": 2.0, "messages": {"first": "A"}}
+	var b := {"locale": "b", "schema_version": 2.0, "messages": {"first": "B"}}
+	assert_true(CATALOG._valid_tables(locales, {"a": a, "b": b}))
+	for invalid in [null, [], {}, {"a": a}, {"a": a, "c": b}, {"a": b, "b": a}, {"a": a, "b": []}]:
+		assert_false(CATALOG._valid_tables(locales, invalid))
+	b.messages = []
+	assert_false(CATALOG._valid_tables(locales, {"a": a, "b": b}))
 
 
 func test_format_reuses_placeholders_without_reusing_values_or_stale_text() -> void:
