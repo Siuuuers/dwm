@@ -192,9 +192,15 @@ def normalize(path):
         original = view[start:start + span]
         payload = original
         timeline = name.startswith(b'dialogic/timelines/authored_week/') and name.endswith(b'.dtl')
-        if timeline or name in INDEX_BUILDERS:
+        if timeline or name in INDEX_BUILDERS or name.endswith(b'.remap'):
             data = source[start:start + size]
-            payload = pack_timeline(data) if timeline else INDEX_BUILDERS[name](data, names)
+            if timeline:
+                payload = pack_timeline(data)
+            elif name.endswith(b'.remap'):
+                match = re.fullmatch(rb'\[remap\]\r?\n\r?\n(path="res://[^"\r\n]+")\r?\n', data)
+                payload = b'[remap]\n' + match[1] if match else data
+            else:
+                payload = INDEX_BUILDERS[name](data, names)
             size = len(payload)
             checksum = digest(payload)
             payload += bytes(-size % 16)

@@ -40,6 +40,22 @@ class WindowsPackTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / 'test.pck'
 
+    def test_only_single_path_remaps_lose_surrounding_whitespace(self):
+        name = b'scripts/story.gd.remap'
+        target = 'path="res://scripts/Story  物語.gdc"'.encode()
+        expected = pack([(name, b'[remap]\n' + target)])
+        for newline in (b'\n', b'\r\n'):
+            data = newline.join([b'[remap]', b'', target, b''])
+            self.path.write_bytes(pack([(name, data)]))
+            for _ in range(2):
+                normalize(self.path)
+                self.assertEqual(self.path.read_bytes(), expected)
+            for path, content in [(b'story.import', data), (name, data + b'other=true\n')]:
+                original = pack([(path, content)])
+                self.path.write_bytes(original)
+                normalize(self.path)
+                self.assertEqual(self.path.read_bytes(), original)
+
     def test_authored_timelines_are_lossless_and_stable_at_their_original_paths(self):
         path = b'dialogic/timelines/authored_week/Day1.dtl'
         source = 'label Day1\n駅の前。 #id:line.one\nreturn\n'.encode() * 100
