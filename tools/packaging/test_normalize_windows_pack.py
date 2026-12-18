@@ -28,7 +28,8 @@ def pack(files, order=None, alignment=1):
     directory = bytearray(struct.pack('<I', len(files)))
     for index, (name, content) in enumerate(files):
         offset = offsets[index]
-        name += bytes(-len(name) % 4)
+        if alignment == 16:
+            name += bytes(-len(name) % 4)
         directory += struct.pack('<I', len(name)) + name
         directory += struct.pack('<QQ16sI', offset, len(content), digest(content), 0)
     struct.pack_into('<4s5IQQ', data, 0, b'GDPC', 3, 4, 6, 3, 2, 112, len(data))
@@ -250,16 +251,23 @@ class WindowsPackTest(unittest.TestCase):
         files = [(f'{n:02}.bin'.encode(), bytes(range(n))) for n in range(33)]
         original = pack(files, reversed(range(len(files))), alignment=16)
         expected = pack(files)
-        self.assertEqual(len(original) - len(expected), 240)
+        self.assertEqual(len(original) - len(expected), 240 + 2 * len(files))
         self.path.write_bytes(original)
         for _ in range(2):
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), expected)
 
+    def test_directory_lengths_use_utf8_bytes_without_export_padding(self):
+        files = [(name, bytes(16)) for name in (b'a', b'bb', b'ccc', b'dddd', '物語'.encode())]
+        self.path.write_bytes(pack(files, alignment=16))
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), pack(files))
+
     def test_compact_offsets_cannot_overlap_even_when_the_directory_size_matches(self):
         data = pack([(b'a', b'x'), (b'b', b'x')])
         directory, = struct.unpack_from('<Q', data, 32)
-        struct.pack_into('<Q', data, directory + 4 + 44 + 8, 0)
+        struct.pack_into('<Q', data, directory + 4 + 41 + 5, 0)
         self.path.write_bytes(data)
         with self.assertRaisesRegex(ValueError, 'overlap'):
             normalize(self.path)

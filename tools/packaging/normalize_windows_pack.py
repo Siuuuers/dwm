@@ -168,16 +168,15 @@ def normalize(path):
     count, = struct.unpack_from('<I', source, directory)
     pos = directory + 4
     entries = []
-    names = {}
+    names = set()
     for _ in range(count):
-        record_start = pos
         length, = struct.unpack_from('<I', source, pos)
         pos += 4
         name = source[pos:pos + length].rstrip(b'\0')
         pos += length
         if name in names:
             raise ValueError(f'Duplicate pack entry {name!r}')
-        names[name] = view[record_start:pos]
+        names.add(name)
         offset, size, checksum, flags = struct.unpack_from('<QQ16sI', source, pos)
         start = base + offset
         if flags or start + size > directory or digest(view[start:start + size]) != checksum:
@@ -244,7 +243,8 @@ def normalize(path):
 
     index = bytearray(struct.pack('<I', len(records)))
     for name in sorted(records):
-        index.extend(names[name])
+        index.extend(struct.pack('<I', len(name)))
+        index.extend(name)
         index.extend(records[name])
     if payloads_changed or offset != directory or index != view[directory:]:
         header = bytearray(view[:base])
