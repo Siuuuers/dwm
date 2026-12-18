@@ -55,12 +55,16 @@ static func localize_caption_rows(result: Dictionary, locale: String, secondary:
 	var secondary_lines: Dictionary
 	var catalogs_ready := false
 	for row: Dictionary in result.value.captions:
-		var line_id := str(row.get("line_id", ""))
-		var source := str(row.text)
-		row.text = source
+		var source: Variant = row.text
+		if not source is String:
+			source = str(source)
+			row.text = source
 		row["content_locale"] = "en"
 		row["secondary_text"] = ""
 		row["secondary_locale"] = ""
+		if english.is_empty(): continue
+		var line_id: Variant = row.get("line_id", "")
+		if not line_id is String: line_id = str(line_id)
 		if english.get(line_id) != source: continue
 		if not catalogs_ready:
 			primary_lines = english if locale == "en" else catalog(locale)
