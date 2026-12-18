@@ -618,3 +618,36 @@ func test_foreign_native_same_path_replacement_cannot_inherit_adapter_or_bridge_
 	assert_true(foreign_wait.get_wait_execution_state().is_empty())
 	assert_eq(_native_hold_state(), before, "invalid timer signals neither advance nor complete foreign playback")
 	assert_true(_completions.intents.is_empty())
+
+func test_native_hold_keeps_caption_hidden_until_the_first_text_after_resume() -> void:
+	FixtureCatalog.fixture_path = "res://tests/fixtures/dialogic/timed_hold_journey.dtl"
+	if await _start_wait("caption") == null: return
+	var caption: Node
+	for layer: Node in _fixture_layouts.front().get_layers():
+		if layer.has_method("get_caption_projection"): caption = layer
+	assert_not_null(caption)
+	if caption == null: return
+	assert_true(caption.configure_reading_transport(get_node("/root/ProfileManager"), _bridge))
+	var frontier: Dictionary = _bridge.capture_pause_frontier()
+	assert_true(frontier.ok)
+	var handle := {"generation": 1, "handle_id": "caption-hold", "holder": &"timed_hold_fixture", "reason": &"universal_pause"}
+	for stage: String in ["waiting", "paused", "resumed"]:
+		if stage == "paused": assert_true(_bridge.begin_suspend(handle).ok)
+		if stage == "resumed": assert_true(_bridge.resume(handle).ok)
+		for frame: int in 3: await get_tree().process_frame
+		assert_eq(_bridge.capture_pause_frontier(), frontier, stage)
+		var view: Dictionary = caption.get_caption_projection()
+		assert_true(view.timed_hold, stage)
+		assert_false(view.caption_visible, stage)
+		assert_eq(view.visible_leaf_rects, [], stage)
+		assert_true(caption.transport_rail.is_visible_in_tree(), stage)
+	var deadline := get_tree().create_timer(5.0)
+	while _native_text.is_empty() and deadline.time_left > 0.0:
+		await get_tree().process_frame
+	assert_eq(_native_text.size(), 1)
+	caption.caption_text.finish_text()
+	for frame: int in 3: await get_tree().process_frame
+	var published: Dictionary = caption.get_caption_projection()
+	assert_false(published.timed_hold)
+	assert_true(published.caption_visible)
+	assert_eq(published.visible_leaf_rects.size(), 1)
