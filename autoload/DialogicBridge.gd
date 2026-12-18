@@ -1556,15 +1556,17 @@ func _line_presentation_context(expected_frontier: Dictionary = {}, guard_mutati
 	if token.is_empty(): return _command_failure(&"stale_playback_token")
 	var stage := str(_active_entry.get("stage", ""))
 	var publication := {}
+	var line_id: String
 	if not guard_mutation and _runtime_adapter is DialogicRuntimeAdapter and has_reading_session() \
 			and _reading_session.family == "scene" and _reading_session.boundary == "line":
 		if stage != "scene" or not _has_exact_caption_source() or not _scene_checkpoint_source_matches():
 			return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
 		publication = _runtime_adapter.capture_reading_frontier()
 		if not publication.ok: return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
-	elif not _line_witness_stage_allowed():
-		return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
-	var line_id: String = str(_runtime_adapter.current_line_id())
+		if not _runtime_adapter.is_playback_paused(): line_id = publication.value.line_id
+	else:
+		if not _line_witness_stage_allowed(): return _command_failure(&"SIGNAL_STAGE_NOT_ALLOWED")
+		line_id = str(_runtime_adapter.current_line_id())
 	if line_id.is_empty(): return _command_failure(&"no_current_line")
 	var captured := _capture_caption_identity({"token": token, "stage": stage,
 		"entry_id": _active_entry.entry_id, "line_id": line_id, "profile_id": _skip_profile.get_instance_id()}, publication)

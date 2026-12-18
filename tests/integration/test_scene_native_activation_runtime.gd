@@ -24,6 +24,10 @@ class NativeBridge extends "res://autoload/DialogicBridge.gd":
 		return localization.get_locale()
 
 class CountingAdapter extends ADAPTER:
+	var line_reads := 0
+	func _current_skip_text(allow_paused: bool = false) -> DialogicTextEvent:
+		line_reads += 1
+		return super._current_skip_text(allow_paused)
 	var publication_checks := 0
 	func _current_caption_is_published() -> bool:
 		publication_checks += 1
@@ -303,15 +307,19 @@ func test_compact_later_caption_restores_current_publication_without_replay() ->
 	assert_true(presented.ok, str(presented))
 	if not presented.ok: return
 	assert_eq(presented, _bridge._line_presentation_context())
+	_adapter.line_reads = 0
 	_adapter.publication_checks = 0
 	assert_true(_bridge.project_line_controls(presented).current)
 	assert_eq(_adapter.publication_checks, 1)
+	assert_eq(_adapter.line_reads, 1)
 	var original: String = _adapter._caption_publication
 	_adapter._caption_publication = "stale"
 	assert_false(_bridge.project_line_controls(presented).current)
 	_adapter._caption_publication = original
 	assert_true(_adapter.set_paused(true).ok)
-	assert_false(_bridge.project_line_controls(presented).current)
+	assert_true(_adapter.capture_reading_frontier().ok)
+	assert_eq(_bridge.capture_current_line_presentation_frontier().get("code"), &"no_current_line")
+	assert_eq(_bridge.project_line_controls(presented), {"current": false, "skip": false})
 	assert_true(_adapter.set_paused(false).ok)
 	assert_true(_bridge.project_line_controls(presented).current)
 	assert_eq(restored.ledger.snapshot().captions, fixture.live.reading_session.ledger.captions)

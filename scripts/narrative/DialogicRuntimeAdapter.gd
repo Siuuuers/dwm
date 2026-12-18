@@ -1501,6 +1501,10 @@ func halt_with_error(result: Dictionary) -> void:
 		reading_seek_finished.emit(stopped)
 
 
+func is_playback_paused() -> bool:
+	return _bound and _dialogic.paused
+
+
 func set_paused(value: bool) -> Dictionary:
 	if not _bound:
 		return _fail(&"runtime_not_bound", "bind_runtime must be called first")
