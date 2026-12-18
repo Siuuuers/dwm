@@ -1,14 +1,19 @@
 """Reproduce the Godot 4.6.3 pixel font resources with zstandard==0.25.0.
 
 Run without arguments to check the committed resources. To rebuild, supply a
-directory containing the original compressed FontFile resources. Each rebuilt
+directory containing the original individual compressed FontFile resources.
+Use --build-collection to regenerate the shared 8px resource with fonttools[woff]
+4.61.1 and Godot 4.6.3 (GODOT_CONSOLE_PATH or godot). Each rebuilt
 file must match the registered SHA-256 before it can replace a project file.
 """
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import struct
+import subprocess
+import tempfile
 
 import zstandard as zstd
 
@@ -39,32 +44,64 @@ def unpack(raw: bytes) -> bytes:
     return bytes(data)
 
 
-def pack(data: bytes) -> bytes:
+def pack(data: bytes, block: int = BLOCK) -> bytes:
     encoder = zstd.ZstdCompressor(level=19)
-    chunks = [encoder.compress(data[i:i + BLOCK]) for i in range(0, len(data) + 1, BLOCK)]
+    chunks = [encoder.compress(data[i:i + block]) for i in range(0, len(data) + 1, block)]
     sizes = b"".join(struct.pack("<I", len(chunk)) for chunk in chunks)
-    return HEADER.pack(b"RSCC", 2, BLOCK, len(data)) + sizes + b"".join(chunks) + b"RSCC"
+    return HEADER.pack(b"RSCC", 2, block, len(data)) + sizes + b"".join(chunks) + b"RSCC"
+
+
+def build_collection(manifest: dict) -> bytes:
+    from fontTools.ttLib import TTCollection, TTFont
+
+    files = {item["file"]: item for item in manifest["selected_files"]}
+    collection = TTCollection()
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "project.godot").write_text("config_version=5\n")
+        for region in manifest["pixel_collection"]["face_order"]:
+            name = f"fusion-pixel-8px-proportional-{region}.otf.woff2"
+            path = FONTS / name
+            if hashlib.sha256(path.read_bytes()).hexdigest() != files[name]["sha256"]:
+                raise ValueError(f"Unexpected source font {name}")
+            face = TTFont(path, lazy=True, recalcBBoxes=False, recalcTimestamp=False)
+            face.flavor = None
+            collection.fonts.append(face)
+        collection.save(root / "faces.ttc")
+        collection.close()
+        script = Path(__file__).resolve().with_name("save_pixel_collection.gd")
+        subprocess.run([os.environ.get("GODOT_CONSOLE_PATH", "godot"), "--headless", "--path", root,
+                        "--script", script], check=True, timeout=60)
+        return (root / "faces.res").read_bytes()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rebuild-from", type=Path)
-    source = parser.parse_args().rebuild_from
+    parser.add_argument("--build-collection", action="store_true")
+    args = parser.parse_args()
+    source = args.rebuild_from
     if zstd.ZSTD_VERSION != (1, 5, 7):
         parser.error("Use libzstd 1.5.7 for byte-identical compression")
     manifest = json.loads((FONTS / "sources.json").read_text(encoding="utf-8"))
-    for entry in manifest["selected_files"]:
+    collection = manifest["pixel_collection"]
+    for entry in [collection, *manifest["selected_files"]]:
         name = entry["file"]
         if not name.endswith(".res"):
             continue
-        raw = ((source or FONTS) / name).read_bytes()
+        if entry is collection:
+            rebuild = args.build_collection
+            raw = build_collection(manifest) if rebuild else (FONTS / name).read_bytes()
+        else:
+            rebuild = source is not None
+            raw = ((source or FONTS) / name).read_bytes()
         payload = unpack(raw)
-        packed = pack(payload)
+        packed = pack(payload, len(payload) + 1 if entry is collection else BLOCK)
         if len(packed) != entry["bytes"] or hashlib.sha256(packed).hexdigest() != entry["sha256"]:
             raise ValueError(f"{name} does not reproduce the registered font")
         if unpack(packed) != payload:
             raise ValueError(f"{name} changed during compression")
-        if source is not None:
+        if rebuild:
             (FONTS / name).write_bytes(packed)
         elif packed != raw:
             raise ValueError(f"{name} differs from the reproducible output")

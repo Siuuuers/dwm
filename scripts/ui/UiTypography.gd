@@ -11,11 +11,11 @@ static var _readable_fonts := {
 
 static var _pixel_fonts := {
 	100: {
-		"en": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-latin.otf.woff2",
-		"zh-CN": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-zh_hans.otf.woff2",
-		"zh-HK": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-zh_hant.otf.woff2",
-		"ja": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-ja.otf.woff2",
-		"ko": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-ko.otf.woff2",
+		"en": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-latin.tres",
+		"zh-CN": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-zh_hans.tres",
+		"zh-HK": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-zh_hant.tres",
+		"ja": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-ja.tres",
+		"ko": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-ko.tres",
 	},
 	125: {
 		"en": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.res",
@@ -92,6 +92,7 @@ static func story_font(locale: String, percent: int, font_style: String = "pixel
 	if font_style == "pixel":
 		var variation := FontVariation.new()
 		variation.base_font = primary
+		variation.variation_face_index = primary.get_face_index(0)
 		face = variation
 	else:
 		var readable := primary.duplicate() as FontFile

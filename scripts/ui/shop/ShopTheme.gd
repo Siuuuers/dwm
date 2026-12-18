@@ -76,6 +76,7 @@ static func _catalog_font(locale: String, percent: int, font_style: String, cata
 		if primary != null and _covers_english_catalog(primary, catalog):
 			var variation := FontVariation.new()
 			variation.base_font = primary
+			variation.variation_face_index = (primary as FontFile).get_face_index(0)
 			return variation
 	return TYPOGRAPHY.multilingual_font(locale, percent, font_style)
 
