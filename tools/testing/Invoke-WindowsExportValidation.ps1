@@ -768,11 +768,14 @@ func _fail_audit() -> void:
     $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'validation.json') -Encoding utf8
     $zipPath = Join-Path $output 'DWM-windows-x86_64-validation.zip'
     $zipMembers = $paths + 'validation.json'
+    $memberHashes = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    foreach ($file in $files) { $memberHashes.Add($file.path, $file.sha256) }
+    $memberHashes.Add('validation.json', (Get-FileHash -LiteralPath (Join-Path $package 'validation.json')).Hash)
     $sevenZip = Get-Command 7z.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($sevenZip) {
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=5 -mtm=off $zipPath @zipMembers
+            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=128 -mpass=7 -mtm=off $zipPath @zipMembers
             if ($LASTEXITCODE -ne 0) { throw "7-Zip compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
@@ -790,7 +793,14 @@ func _fail_audit() -> void:
     try {
         if ($archive.Entries.Count -ne $zipMembers.Count) { throw 'Unexpected validation ZIP member count.' }
         foreach ($path in $zipMembers) {
-            if ($null -eq $archive.GetEntry($path)) { throw "Missing validation ZIP member: $path" }
+            $entry = $archive.GetEntry($path)
+            if ($null -eq $entry) { throw "Missing validation ZIP member: $path" }
+            $stream = $entry.Open()
+            try {
+                if ((Get-FileHash -Algorithm SHA256 -InputStream $stream).Hash -ine $memberHashes[$path]) {
+                    throw "Validation ZIP content changed: $path"
+                }
+            } finally { $stream.Dispose() }
         }
         $exeBytes = $archive.GetEntry('DWM.exe').CompressedLength
         $pckBytes = $archive.GetEntry('DWM.pck').CompressedLength
@@ -833,18 +843,15 @@ func _fail_audit() -> void:
         & $sevenZip.Source x -mmt=1 $compactPath "-o$unpacked"
         if ($LASTEXITCODE -ne 0) { throw "Compact extraction failed with exit code $LASTEXITCODE." }
 
-        $remaining = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
-        foreach ($file in $files) { $remaining.Add($file.path, $file.sha256) }
-        $remaining.Add('validation.json', (Get-FileHash -LiteralPath (Join-Path $package 'validation.json')).Hash)
         foreach ($entry in Get-ChildItem -LiteralPath $unpacked -Recurse -File -Force) {
             $relative = [IO.Path]::GetRelativePath($unpacked, $entry.FullName).Replace('\', '/')
-            if (-not $remaining.ContainsKey($relative) -or
-                (Get-FileHash -LiteralPath $entry.FullName).Hash -ine $remaining[$relative]) {
+            if (-not $memberHashes.ContainsKey($relative) -or
+                (Get-FileHash -LiteralPath $entry.FullName).Hash -ine $memberHashes[$relative]) {
                 throw "Unexpected compact package file or hash: $relative"
             }
-            $null = $remaining.Remove($relative)
+            $null = $memberHashes.Remove($relative)
         }
-        if ($remaining.Count) { throw "Missing compact package files: $($remaining.Keys -join ', ')" }
+        if ($memberHashes.Count) { throw "Missing compact package files: $($memberHashes.Keys -join ', ')" }
         $compactHash = (Get-FileHash -LiteralPath $compactPath).Hash.ToLowerInvariant()
         "$compactHash  $compactName" | Set-Content -LiteralPath (Join-Path $compactDir.FullName 'SHA256SUMS.txt') -Encoding ascii
         $result.compact_archive = [ordered]@{ file = $compactName; bytes = (Get-Item -LiteralPath $compactPath).Length
