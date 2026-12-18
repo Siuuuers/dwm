@@ -8,22 +8,22 @@ import zlib
 from normalize_windows_pack import ADVANCED_3D, OPTIONAL_3D_CACHES, digest, normalize
 
 
-def fixture(padding, payload=b'code', version=1, extra=b'', reverse=False):
+def fixture(padding, payload=b'code', version=1, extra=b'', reverse=False, alignment=1):
     header = struct.pack('<4sI4sII', b'GRSC', 2, b'D3DC', version, 1)
     variant = header + b'R' * 60 + padding + payload
     record = struct.pack('<I', len(variant)) + variant
     cache = struct.pack('<4sII', b'GDSC', 4, 3) + record + bytes(4) + record + extra
     files = [(b'.godot/shader_cache/A/1.d3d12.cache', cache), (b'other', b'unchanged')]
-    return pack(files, [1, 0] if reverse else None)
+    return pack(files, [1, 0] if reverse else None, alignment)
 
 
-def pack(files, order=None):
+def pack(files, order=None, alignment=1):
     data = bytearray(112)
     offsets = {}
     for index in (range(len(files)) if order is None else order):
         name, content = files[index]
         offsets[index] = len(data) - 112
-        data += content + bytes(-len(content) % 16)
+        data += content + bytes(-len(content) % alignment)
     directory = bytearray(struct.pack('<I', len(files)))
     for index, (name, content) in enumerate(files):
         offset = offsets[index]
@@ -61,7 +61,7 @@ class WindowsPackTest(unittest.TestCase):
         source = 'label Day1\n駅の前。 #id:line.one\nreturn\n'.encode() * 100
         encoded = b'\xffDTL' + struct.pack('<I', len(source)) + zlib.compress(source, 9)
         self.assertLess(len(encoded), len(source))
-        self.path.write_bytes(pack([(path, source)]))
+        self.path.write_bytes(pack([(path, source)], alignment=16))
         for _ in range(2):
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), pack([(path, encoded)]))
@@ -158,7 +158,7 @@ class WindowsPackTest(unittest.TestCase):
             self.assertEqual(self.path.read_bytes(), fixture(bytes(4), payload))
 
     def test_payload_order_does_not_affect_normalized_bytes(self):
-        self.path.write_bytes(fixture(b'junk', reverse=True))
+        self.path.write_bytes(fixture(b'junk', reverse=True, alignment=16))
         self.assertEqual(normalize(self.path), 1)
         self.assertEqual(self.path.read_bytes(), fixture(bytes(4)))
 
@@ -216,8 +216,37 @@ class WindowsPackTest(unittest.TestCase):
             normalize(self.path)
         self.assertEqual(self.path.read_bytes(), data)
 
+    def test_export_padding_removed_without_touching_payloads_or_empty_files(self):
+        files = [(f'{n:02}.bin'.encode(), bytes(range(n))) for n in range(33)]
+        original = pack(files, reversed(range(len(files))), alignment=16)
+        expected = pack(files)
+        self.assertEqual(len(original) - len(expected), 240)
+        self.path.write_bytes(original)
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), expected)
+
+    def test_compact_offsets_cannot_overlap_even_when_the_directory_size_matches(self):
+        data = pack([(b'a', b'x'), (b'b', b'x')])
+        directory, = struct.unpack_from('<Q', data, 32)
+        struct.pack_into('<Q', data, directory + 4 + 44 + 8, 0)
+        self.path.write_bytes(data)
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), data)
+
+    def test_mixed_alignment_is_not_a_valid_export_or_compact_pack(self):
+        data = pack([(b'a', b'x'), (b'b', b'y')], alignment=16)
+        directory, = struct.unpack_from('<Q', data, 32)
+        del data[directory - 15:directory]
+        struct.pack_into('<Q', data, 32, directory - 15)
+        self.path.write_bytes(data)
+        with self.assertRaises(ValueError):
+            normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), data)
+
     def test_invalid_layout_is_untouched(self):
-        original = pack([(b'a', b'x'), (b'b', b'x')])
+        original = pack([(b'a', b'x'), (b'b', b'x')], alignment=16)
         overlap = original.copy()
         directory, = struct.unpack_from('<Q', original, 32)
         # Both entries have the same checksum. Point the second at the first.

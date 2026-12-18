@@ -166,10 +166,11 @@ def normalize(path):
     if pos != len(source):
         raise ValueError('Unexpected trailing pack data')
 
-    # Require exactly the layout we can relocate, including zero alignment bytes.
+    # Accept only the exporter's zero-padded layout or our contiguous payloads.
+    alignment = 1 if sum(size for _, size, _, _ in entries) == directory - base else 16
     end = base
     for start, size, name, _ in sorted(entries):
-        end_aligned = start + size + (-size % 16)
+        end_aligned = start + size + (-size % alignment)
         if start != end or any(source[start + size:end_aligned]):
             raise ValueError(f'Unexpected alignment or overlap at {name!r}')
         end = end_aligned
@@ -187,9 +188,8 @@ def normalize(path):
         return name.rsplit(b'.', 1)[-1], name
 
     for start, size, name, record in sorted(entries, key=archive_order):
-        span = size + (-size % 16)
         checksum = source[record + 16:record + 32]
-        original = view[start:start + span]
+        original = view[start:start + size]
         payload = original
         timeline = name.startswith(b'dialogic/timelines/authored_week/') and name.endswith(b'.dtl')
         if timeline or name in INDEX_BUILDERS or name.endswith(b'.remap'):
@@ -203,14 +203,12 @@ def normalize(path):
                 payload = INDEX_BUILDERS[name](data, names)
             size = len(payload)
             checksum = digest(payload)
-            payload += bytes(-size % 16)
         elif name.startswith(b'.godot/shader_cache/') and name.endswith(b'.d3d12.cache'):
             payload = bytearray(payload)
-            cache = memoryview(payload)[:size]
-            clear_padding(cache)
+            clear_padding(payload)
             if name.startswith(ADVANCED_3D) or name in OPTIONAL_3D_CACHES:
                 continue
-            updated = digest(cache)
+            updated = digest(payload)
             if updated != checksum:
                 checksum = updated
                 changed += 1
