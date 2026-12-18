@@ -41,7 +41,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 	var clues := _VisibleClues.new(batch)
 
 	clues.resolved[forced_cell] = true
-	clues.add_clue(forced_cell, _SCHEMA.neighbors(forced_cell, width, height), mine_set)
+	clues.add_clue(forced_cell, width, height, mine_set)
 
 	while true:
 		if clues.resolved.size() - clues.marked_mines == total_cells - total_mines:
@@ -71,7 +71,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 					"a cell proven safe by an allowed rule was actually a mine", {"cell_index": idx})
 			clues.resolved[idx] = true
 		for idx: int in deduction.proven_safe:
-			clues.add_clue(idx, _SCHEMA.neighbors(idx, width, height), mine_set)
+			clues.add_clue(idx, width, height, mine_set)
 	return _fail(&"unreachable", "the verification fixpoint loop must always return from within the loop")
 
 
@@ -96,20 +96,23 @@ class _VisibleClues:
 	func _init(batch_mode: bool) -> void:
 		batch = batch_mode
 
-	func add_clue(index: int, neighbors: Array[int], mine_set: Dictionary) -> void:
+	func add_clue(index: int, width: int, height: int, mine_set: Dictionary) -> void:
 		if batch: _zero.erase(index)
-		var hidden: Array[int] = []
+		var neighbors := _SCHEMA.neighbors(index, width, height)
+		var hidden_count := 0
 		var remaining := 0
 		for neighbor in neighbors:
 			if resolved.has(neighbor):
 				if _open.has(neighbor): _resolve(neighbor, index, false)
 			else:
-				hidden.append(neighbor)
+				neighbors[hidden_count] = neighbor
+				hidden_count += 1
 				if mine_set.has(neighbor):
 					remaining += 1
-		if not hidden.is_empty():
-			if batch and _queue_ready(hidden, remaining): return
-			_open[index] = {"cells": hidden, "count": remaining, "index": index}
+		if hidden_count > 0:
+			neighbors.resize(hidden_count)
+			if batch and _queue_ready(neighbors, remaining): return
+			_open[index] = {"cells": neighbors, "count": remaining, "index": index}
 			if not batch: _dirty[index] = true
 
 	func mark_mine(index: int, neighbors: Array[int]) -> void:
