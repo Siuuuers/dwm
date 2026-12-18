@@ -564,12 +564,7 @@ func _adopt(value: Dictionary) -> void:
 	_identity = value.identity
 	_revision = value.revision
 	var projection: Dictionary = value.projection
-	var cells: Array = projection.cells
-	for cell: Dictionary in cells:
-		cell.actions.make_read_only()
-		cell.make_read_only()
-	cells.make_read_only()
-	projection.make_read_only()
+	QUERY.freeze_projection(projection)
 	_projection = projection
 	_configuration = value.configuration
 	_terminal_foresight = value.terminal_foresight

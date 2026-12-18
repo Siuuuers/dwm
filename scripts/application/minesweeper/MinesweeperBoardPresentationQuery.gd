@@ -11,6 +11,15 @@ const REVEAL_OR_FLAG := ["reveal", "flag"]
 const UNFLAG := ["unflag"]
 const CHORD := ["chord"]
 
+static func freeze_projection(projection: Dictionary) -> void:
+	var cells: Array = projection.cells
+	for cell: Dictionary in cells:
+		cell.actions.make_read_only()
+		cell.make_read_only()
+	cells.make_read_only()
+	projection.make_read_only()
+
+
 static func desktop(snapshot: Dictionary, difficulty: String, entry_eligible: bool = false) -> Dictionary:
 	return _desktop(snapshot, difficulty, entry_eligible, false)
 

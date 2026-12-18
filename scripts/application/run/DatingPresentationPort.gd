@@ -1,5 +1,6 @@
 extends RefCounted
 
+const QUERY := preload("res://scripts/application/minesweeper/MinesweeperBoardPresentationQuery.gd")
 const OWNER := preload("res://scripts/application/run/DatingPhysicalOwner.gd")
 const ATTEMPTS := preload("res://scripts/profile/DatingAttemptLedger.gd")
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
@@ -44,7 +45,7 @@ func pull_scene_panel(command: Dictionary) -> Dictionary:
 
 func pull_scene_panel_view(command: Dictionary) -> Dictionary:
 	var result := pull_scene_panel(command)
-	if result.ok: READ_ONLY.freeze(result.value.board)
+	if result.ok and result.value.board != null: QUERY.freeze_projection(result.value.board)
 	return result
 
 func dispatch_scene_panel_action(command: Dictionary, action: String, cell_index: int, expected_revision: int) -> Dictionary:
