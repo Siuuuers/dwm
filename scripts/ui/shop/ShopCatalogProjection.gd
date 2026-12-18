@@ -60,9 +60,8 @@ static func _validate_item(item: Dictionary) -> String:
 		"id", "name", "unit_price", "currency", "available", "batchable",
 		"legal_max", "card_art", "inspector_art",
 	]
-	for key: String in REQUIRED:
-		if not item.has(key):
-			return "missing_field"
+	if not item.has_all(REQUIRED):
+		return "missing_field"
 	if typeof(item["id"]) != TYPE_STRING:
 		return "invalid_id"
 	var item_id: String = item["id"]

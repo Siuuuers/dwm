@@ -22,13 +22,14 @@ const _PUBLIC_TO_SOURCE := {
 	"metronome_keepsake": "lavinia_gift",
 	"pocket_calculator_keepsake": "sylvia_gift",
 }
-const _BATCHABLE_IDS: Array[String] = []
+const _FIXED_CATALOG := preload("res://scripts/data/DataCatalog.gd")
 
 var _game_state: Object
 var _data_catalog: Object
 var _identity_issuer: Object
 var _mutation_gate: Object
-var _art: Dictionary = {}
+var _art: Dictionary = {28: {}, 56: {}}
+var _fixed_items: Array = []
 var _pending_purchase: Dictionary = {}
 var _session_handle: Dictionary = {}
 
@@ -74,37 +75,40 @@ func get_catalog(locale: String) -> Dictionary:
 	var locale_id := locale.replace("-", "_")
 	if locale_id not in ["en", "zh_CN", "zh_HK", "ja", "ko"]:
 		return _fail(&"invalid_shop_locale")
-	var source_items: Variant = _data_catalog.call(&"get_shop_items")
+	var source_items: Variant = _fixed_items
+	if _fixed_items.is_empty():
+		source_items = _data_catalog.call(&"get_shop_items")
 	if typeof(source_items) != TYPE_ARRAY or (source_items as Array).size() != _PUBLIC_ORDER.size() + 1:
 		return _fail(&"shop_catalog_unavailable")
 	var rows_by_id: Dictionary = {}
-	for item: Variant in source_items:
-		if not item is ShopItemData:
+	for value: Variant in source_items:
+		if not value is ShopItemData:
 			return _fail(&"shop_catalog_unavailable")
-		var source_id := str(item.get("id"))
+		var item: ShopItemData = value
+		var source_id := item.id
 		if source_id == "supportz":
 			continue
 		var public_id := str(_SOURCE_TO_PUBLIC.get(source_id, source_id))
 		var name := _COPY.item_name(locale_id, public_id)
 		if name.is_empty():
 			return _fail(&"shop_catalog_copy_unavailable")
-		var maximum := int(item.get("max_purchases"))
+		var maximum := item.max_purchases
 		var command_cap := 1 if maximum == 0 else maximum
 		var owned := _is_owned_nonrepeatable(maximum, item.effect_ids)
 		var row := {
 			"id": public_id,
 			"name": name,
-			"unit_price": int(item.get("price")),
-			"currency": str(item.get("currency")),
+			"unit_price": item.price,
+			"currency": item.currency,
 			"available": not owned,
-			"batchable": public_id in _BATCHABLE_IDS,
+			"batchable": false,
 			"legal_max": 0 if owned else command_cap,
 			"card_art": _texture(public_id, 28),
 			"inspector_art": _texture(public_id, 56),
 		}
 		var description := _COPY.item_description(locale_id, public_id)
 		if description.is_empty():
-			description = str(item.get("description"))
+			description = item.description
 		if not description.is_empty():
 			row["description"] = description
 		rows_by_id[public_id] = row
@@ -115,6 +119,8 @@ func get_catalog(locale: String) -> Dictionary:
 		if not rows_by_id.has(public_id):
 			return _fail(&"shop_catalog_unavailable")
 		rows.append(rows_by_id[public_id])
+	if _fixed_items.is_empty() and _data_catalog.get_script() == _FIXED_CATALOG:
+		_fixed_items = source_items
 	var result := _ok(rows)
 	result["balances"] = {"money": int(_game_state.get("money")), "coins": int(_game_state.get("coins"))}
 	return result
@@ -218,18 +224,16 @@ func _admit_session() -> Dictionary:
 
 
 func _texture(item_id: String, size: int) -> Texture2D:
-	var key := "%s:%d" % [item_id, size]
-	if _art.has(key):
-		return _art[key]
+	var textures: Dictionary = _art[size]
+	if textures.has(item_id):
+		return textures[item_id]
 	var role := "card" if size == 28 else "inspector"
 	var art_id: String = {"lucky_charm": "weighted_plush", "debug_key": "bandage_pack"}.get(item_id, item_id)
 	var placed := ART_MANIFEST.get_texture("shop.%s.%s" % [art_id, role], Vector2i(size, size))
-	if placed != null:
-		_art[key] = placed
-		return placed
-	var texture := ITEM_ART.texture(item_id, size)
-	_art[key] = texture
-	return texture
+	if placed == null:
+		placed = ITEM_ART.texture(item_id, size)
+	textures[item_id] = placed
+	return placed
 
 
 static func _owns(inventory_value: Variant, item_id: String) -> bool:
