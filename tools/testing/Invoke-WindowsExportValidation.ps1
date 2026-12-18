@@ -190,8 +190,8 @@ try {
     $stagedInputs = Join-Path $work 'inputs-for-export'
     $uiSource = Join-Path $work 'ui.json'
     $presentationSource = Join-Path $work 'presentations.json'
-    $englishSource = Join-Path $work 'english.json'
-    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs $uiSource $presentationSource $englishSource
+    $storySources = Join-Path $work 'story'
+    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs $uiSource $presentationSource $storySources
     if ($LASTEXITCODE -ne 0) { throw 'Export input preparation failed.' }
     $artSource = 'data/manifests/art_placements.json'
     $uiManifest = Get-Content -LiteralPath (Join-Path $repositoryRoot 'localization/manifest.json') -Raw | ConvertFrom-Json
@@ -249,7 +249,7 @@ try {
             try {
                 $storyEncoder = [IO.Compression.BrotliStream]::new($packedStory, [IO.Compression.CompressionLevel]::SmallestSize)
                 try {
-                    $inputPath = if ($story -eq 'localization/story/en.json') { $englishSource } else { $storyPath }
+                    $inputPath = if ($story -like 'localization/story/*') { Join-Path $storySources (Split-Path $story -Leaf) } else { $storyPath }
                     $raw = [IO.File]::ReadAllBytes($inputPath)
                     $storyEncoder.Write($raw, 0, $raw.Length)
                 } finally { $storyEncoder.Dispose() }
@@ -466,11 +466,11 @@ func _audit() -> void:
                 await _fail_audit()
                 return
             if path == manifest.SCENE_STORY_BUNDLE_PATH: registration_text = text
-            if path == "res://localization/story/en.json":
-                var english: Dictionary = story.catalog("en")
+            else:
+                var catalog: Dictionary = story.catalog(path.get_file().get_basename())
                 var lines := PackedStringArray()
-                for key: String in english:
-                    lines.append(JSON.stringify(key) + ":" + JSON.stringify(english[key]))
+                for key: String in catalog:
+                    lines.append(JSON.stringify(key) + ":" + JSON.stringify(catalog[key]))
                 text = "{\n" + ",\n".join(lines) + "\n}\n"
             digest = text.sha256_text()
         elif path.ends_with(".ttf"):

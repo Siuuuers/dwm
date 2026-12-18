@@ -4,7 +4,8 @@ import re
 import tempfile
 import unittest
 
-from stage_export_inputs import stage, stage_english_catalog, validate_art_placements, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
+from stage_export_inputs import (stage, stage_ending_context, stage_english_catalog, stage_presentation_entries,
+                                 stage_scene, stage_story_catalogs, stage_ui_catalog, validate_art_placements)
 
 
 class ExportInputsTest(unittest.TestCase):
@@ -18,6 +19,25 @@ class ExportInputsTest(unittest.TestCase):
                         english.replace(b'"a":"A","b":"B"', b'"b":"B","a":"A"')):
             with self.subTest(damaged=damaged), self.assertRaises(ValueError):
                 stage_english_catalog(registration, damaged)
+
+    def test_story_lines_share_ids_only_for_matching_single_line_catalogs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifests = root / 'data/manifests'
+            manifests.mkdir(parents=True)
+            source = root / 'localization/story'
+            source.mkdir(parents=True)
+            output = root / 'packed'
+            (manifests / 'scene_story_registration.json').write_bytes(
+                b'{"caption_registry":{"entries":[{"lines":[{"line_id":"a","text":"A"}]}]}}')
+            (source / 'en.json').write_bytes(b'{"a":"A","choice.x":"Yes"}')
+            (source / 'ja.json').write_text('{"a":"朝","choice.x":"はい"}', encoding='utf-8')
+            (source / 'ko.json').write_bytes(b'{"choice.x":"Y","a":"A"}')
+            (source / 'zh_CN.json').write_bytes(b'{"a":"A\\nB","choice.x":"Y"}')
+            stage_story_catalogs(root, output)
+            self.assertEqual((output / 'ja.json').read_bytes(), 'lines-v1\n朝\nはい'.encode())
+            for name in ('ko.json', 'zh_CN.json'):
+                self.assertEqual((output / name).read_bytes(), (source / name).read_bytes())
 
     def test_art_validation_rejects_duplicate_keys_and_invalid_rows_before_encoding(self):
         source = b'{"schema_version":1,"assets":{"a":{},"b":{}},"scenes":{}}'

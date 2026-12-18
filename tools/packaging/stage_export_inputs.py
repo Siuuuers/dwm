@@ -51,6 +51,23 @@ def stage_english_catalog(registration: bytes, source: bytes) -> bytes:
     return encode_manifest({'passages': order, 'choices': choices})
 
 
+def stage_story_catalogs(root: Path, output: Path) -> None:
+    source = root / 'localization/story'
+    english = (source / 'en.json').read_bytes()
+    registration = (root / 'data/manifests/scene_story_registration.json').read_bytes()
+    output.mkdir(parents=True, exist_ok=True)
+    (output / 'en.json').write_bytes(stage_english_catalog(registration, english))
+    keys = list(json.loads(english))
+    for path in sorted(source.glob('*.json')):
+        if path.name == 'en.json':
+            continue
+        raw = path.read_bytes()
+        table = json.loads(raw, object_pairs_hook=unique_fields)
+        if list(table) == keys and all(isinstance(text, str) and '\n' not in text for text in table.values()):
+            raw = ('lines-v1\n' + '\n'.join(table.values())).encode()
+        (output / path.name).write_bytes(raw)
+
+
 def validate_art_placements(source: bytes) -> None:
     manifest = json.loads(source, object_pairs_hook=unique_fields)
     if manifest['schema_version'] != 1:
@@ -150,6 +167,4 @@ if __name__ == '__main__':
     bundle, presentations = stage(root, Path(sys.argv[1]))
     Path(sys.argv[2]).write_bytes(bundle)
     Path(sys.argv[3]).write_bytes(presentations)
-    Path(sys.argv[4]).write_bytes(stage_english_catalog(
-        (root / 'data/manifests/scene_story_registration.json').read_bytes(),
-        (root / 'localization/story/en.json').read_bytes()))
+    stage_story_catalogs(root, Path(sys.argv[4]))

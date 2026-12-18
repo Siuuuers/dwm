@@ -4,12 +4,22 @@ const STORY_FILE := preload("res://scripts/data/StoryFile.gd")
 const LOCALES := ["en", "zh_HK", "zh_CN", "ja", "ko"]
 const _STRIKE_MARK := "\u0336"
 static var _catalogs: Dictionary = {}
+static var _packed_line_ids: Array = []
 
 static func catalog(locale: String) -> Dictionary:
 	var cached: Variant = _catalogs.get(locale)
 	if cached != null: return cached
 	if locale not in LOCALES: return {}
 	var source := STORY_FILE.read_text("res://localization/story/%s.json" % locale)
+	if locale != "en" and source.begins_with("lines-v1\n"):
+		if _packed_line_ids.is_empty(): catalog("en")
+		var values := source.split("\n")
+		if values.size() != _packed_line_ids.size() + 1: return {}
+		var translated := {}
+		for index in _packed_line_ids.size():
+			translated[_packed_line_ids[index]] = values[index + 1]
+		_catalogs[locale] = translated
+		return translated
 	var parsed: Variant = JSON.parse_string(source) if not source.is_empty() else {}
 	if locale == "en" and parsed is Dictionary and parsed.has("passages"):
 		var registration := DialogicEntryManifest.scene_registration()
@@ -21,6 +31,7 @@ static func catalog(locale: String) -> Dictionary:
 			for line: Dictionary in entries[int(index)].lines:
 				english[line.line_id] = line.text
 		english.merge(parsed.choices)
+		_packed_line_ids = english.keys()
 		parsed = english
 	_catalogs[locale] = parsed if parsed is Dictionary else {}
 	return _catalogs[locale]
