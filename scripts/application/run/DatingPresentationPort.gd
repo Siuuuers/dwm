@@ -42,6 +42,11 @@ func pull_scene_panel(command: Dictionary) -> Dictionary:
 	if not trusted.ok: return trusted
 	return _physical_owner.pull_scene_panel(str(command.physical_token))
 
+func pull_scene_panel_view(command: Dictionary) -> Dictionary:
+	var result := pull_scene_panel(command)
+	if result.ok: READ_ONLY.freeze(result.value.board)
+	return result
+
 func dispatch_scene_panel_action(command: Dictionary, action: String, cell_index: int, expected_revision: int) -> Dictionary:
 	var trusted := _trusted_command(command)
 	if not trusted.ok: return trusted
