@@ -75,10 +75,10 @@
   },
   "pixel_collection": {
     "file": "fusion-pixel-8px.res",
-    "bytes": 1104230,
-    "sha256": "e30fb2b6dd1108c6c7d5e4502a1584e01dcfa168f5a5681f095fb8e8b53003ae",
+    "bytes": 1067804,
+    "sha256": "d1233ad7b2e697c726da4949b1ad1c6dce31a6b76511e9520b3a642b84661003",
     "face_order": ["ja", "ko", "latin", "zh_hans", "zh_hant"],
-    "conversion": "tools/packaging/repack_pixel_fonts.py --build-collection combines the five 8px WOFF2 originals below. All OpenType tables match except head.checkSumAdjustment."
+    "conversion": "tools/packaging/repack_pixel_fonts.py --build-collection combines the five 8px WOFF2 originals below in one level 22 Zstandard block. All OpenType tables match except head.checkSumAdjustment."
   },
   "selected_files": [
     {

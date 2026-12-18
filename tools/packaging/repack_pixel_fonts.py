@@ -44,8 +44,8 @@ def unpack(raw: bytes) -> bytes:
     return bytes(data)
 
 
-def pack(data: bytes, block: int = BLOCK) -> bytes:
-    encoder = zstd.ZstdCompressor(level=19)
+def pack(data: bytes, block: int = BLOCK, level: int = 19) -> bytes:
+    encoder = zstd.ZstdCompressor(level=level)
     chunks = [encoder.compress(data[i:i + block]) for i in range(0, len(data) + 1, block)]
     sizes = b"".join(struct.pack("<I", len(chunk)) for chunk in chunks)
     return HEADER.pack(b"RSCC", 2, block, len(data)) + sizes + b"".join(chunks) + b"RSCC"
@@ -96,7 +96,7 @@ def main() -> None:
             rebuild = source is not None
             raw = ((source or FONTS) / name).read_bytes()
         payload = unpack(raw)
-        packed = pack(payload, len(payload) + 1 if entry is collection else BLOCK)
+        packed = pack(payload, len(payload) + 1, level=22) if entry is collection else pack(payload)
         if len(packed) != entry["bytes"] or hashlib.sha256(packed).hexdigest() != entry["sha256"]:
             raise ValueError(f"{name} does not reproduce the registered font")
         if unpack(packed) != payload:
