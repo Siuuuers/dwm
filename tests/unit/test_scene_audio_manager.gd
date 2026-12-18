@@ -468,3 +468,14 @@ func test_inline_load_during_fades_restores_selection_at_start_and_clears_transi
 	assert_true(_manager.apply_restore_silent(plan.value).ok)
 	_assert_long_lived_silence()
 	assert_true(_port.active_tweens.is_empty())
+
+
+func test_cached_stream_must_match_each_requested_duration() -> void:
+	var asset: Dictionary = _manager.registration.audio_catalogue.assets[0]
+	var first := _manager._prepare_scene_asset(asset)
+	assert_true(first.ok)
+	var calls := _port.operations.size()
+	var different := asset.merged({"duration_ms": 1000}, true)
+	assert_eq(_manager._prepare_scene_asset(different).code, &"scene_audio_duration_mismatch")
+	assert_same(_manager._prepare_scene_asset(asset).value.stream, first.value.stream)
+	assert_eq(_port.operations.size(), calls)

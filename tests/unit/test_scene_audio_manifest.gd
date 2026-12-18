@@ -333,3 +333,48 @@ func test_inline_catalogue_supports_story_assets_gain_and_music_start_on_load() 
 	assert_eq(resolved.value.record.gain_db, -4.0)
 	catalogue.assets[0].gain_db = "loud"
 	assert_false(_valid(catalogue), "manually edited gain must be numeric")
+
+
+func test_sorted_catalogue_resolves_edges_and_gaps_without_changing_order() -> void:
+	var registration := _registration()
+	var catalogue: Dictionary = registration.audio_catalogue
+	var template := _catalogue()
+	catalogue.assets.clear()
+	catalogue.plans.clear()
+	catalogue.bindings.clear()
+	registration.entry_manifest.entries.clear()
+	for i in 9:
+		var key := "scene.%02d" % (i * 2)
+		catalogue.assets.append(template.assets[0].merged({"asset_id": key}, true))
+		catalogue.plans.append(template.plans[0].merged({"plan_id": key, "ambience_asset_id": key}, true))
+		catalogue.bindings.append({"entry_id": key, "plan_id": key})
+		registration.entry_manifest.entries.append({"entry_id": key})
+	var before := registration.duplicate(true)
+	for binding in catalogue.bindings:
+		var made := MANIFEST.make_scene_context(registration, binding.entry_id, "receipt")
+		assert_true(made.ok)
+		assert_eq(made.value.selection.plan_id, binding.entry_id)
+		var resolved := MANIFEST.resolve_scene_context(made.value, registration)
+		assert_true(resolved.ok)
+		assert_eq(resolved.value.record.asset_id, binding.entry_id)
+	for missing in ["before", "scene.07", "scene.18"]:
+		assert_eq(MANIFEST.make_scene_context(registration, missing, "receipt").code, &"invalid_scene_audio_context")
+		assert_eq(MANIFEST.make_named_presentation_context(registration, missing, "receipt").code, &"reading_content_error")
+	assert_eq(registration, before)
+
+
+func test_music_fields_require_string_keys_and_the_authored_value_type() -> void:
+	var manifest := MANIFEST.new()
+	for pair in [
+		["main_desktop", {"pressure": 10, "health": 2}],
+		["dating", {"friend_id": "lavinia", "mood": "mad"}],
+		["ending", {"ending_id": "ending.alone"}],
+	]:
+		assert_true(manifest.resolve_music_context(pair[0], pair[1]).ok)
+		for field in pair[1]:
+			var wrong_key: Dictionary = {StringName(field): pair[1][field]}
+			assert_eq(manifest.resolve_music_context(pair[0], wrong_key).code, &"invalid_audio_context")
+			var wrong_value: Dictionary = {field: "1" if pair[0] == "main_desktop" else 1}
+			assert_eq(manifest.resolve_music_context(pair[0], wrong_value).code, &"invalid_audio_context")
+		assert_eq(manifest.resolve_music_context(pair[0], {"extra": true}).code, &"invalid_audio_context")
+		assert_eq(manifest.resolve_ambience_context("room", pair[1]).code, &"invalid_audio_context")

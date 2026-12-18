@@ -369,8 +369,7 @@ func prepare_semantic_restore(snapshot: Dictionary, prepared_profile: Dictionary
 
 
 func _installed_scene_registration() -> Dictionary:
-	var owner: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
-	var selected: Dictionary = owner.scene_contract_tables()
+	var selected := DialogicEntryManifest.scene_contract_tables()
 	return {"ok": true, "value": selected.bundle} if selected.ok else selected
 
 
@@ -383,31 +382,33 @@ func _resolve_scene_snapshot(snapshot: Dictionary) -> Dictionary:
 func _prepare_scene_output(prepared: Dictionary) -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized")
 	if _fatal: return _failure(&"audio_runtime_indeterminate")
-	prepared["stream"] = null
-	prepared["missing_media"] = false
-	if prepared.record == null: return {"ok": true, "value": prepared}
-	var media := _prepare_scene_asset(prepared.record)
-	if not media.ok: return media
-	prepared.merge(media.value, true)
+	if prepared.record == null:
+		prepared["stream"] = null
+		prepared["missing_media"] = false
+	else:
+		var media := _prepare_scene_asset(prepared.record)
+		if not media.ok: return media
+		prepared.merge(media.value, true)
 	return {"ok": true, "value": prepared}
 
 
 func _prepare_scene_asset(asset: Dictionary) -> Dictionary:
 	var key: String = asset.path + ":" + asset.sha256
-	if _scene_streams.has(key): return {"ok": true, "value": _scene_streams[key]}
-	if not FileAccess.file_exists(asset.path):
-		return {"ok": true, "value": {"stream": null, "missing_media": true}}
-	if FileAccess.get_sha256(asset.path) != asset.sha256:
-		return _failure(&"scene_audio_asset_digest_mismatch")
-	var loaded: Dictionary = _playback_port.call(&"load_stream", asset.path)
-	if not loaded.get("ok", false): return loaded
-	var stream: Variant = loaded.get("value")
-	if not stream is AudioStream: return _failure(&"invalid_scene_audio_stream")
+	var stream: Variant = _scene_streams.get(key)
+	if stream == null:
+		if not FileAccess.file_exists(asset.path):
+			return {"ok": true, "value": {"stream": null, "missing_media": true}}
+		if FileAccess.get_sha256(asset.path) != asset.sha256:
+			return _failure(&"scene_audio_asset_digest_mismatch")
+		var loaded: Dictionary = _playback_port.call(&"load_stream", asset.path)
+		if not loaded.get("ok", false): return loaded
+		stream = loaded.get("value")
+		if not stream is AudioStream: return _failure(&"invalid_scene_audio_stream")
 	var length: float = stream.get_length()
 	if not is_finite(length) or absf(length - float(asset.duration_ms) / 1000.0) > 0.001:
 		return _failure(&"scene_audio_duration_mismatch")
-	_scene_streams[key] = {"stream": stream, "missing_media": false}
-	return {"ok": true, "value": _scene_streams[key]}
+	_scene_streams[key] = stream
+	return {"ok": true, "value": {"stream": stream, "missing_media": false}}
 
 
 func play_scene_sfx(asset_id: String) -> Dictionary:

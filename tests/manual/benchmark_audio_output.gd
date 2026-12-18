@@ -15,7 +15,9 @@ func _run() -> void:
 		quit(1)
 		return
 	var ok: bool
-	if OS.get_cmdline_user_args().has("--cues"):
+	if OS.get_cmdline_user_args().has("--scene"):
+		ok = _measure_scene(manager)
+	elif OS.get_cmdline_user_args().has("--cues"):
 		ok = await _measure_cues(manager)
 	elif OS.get_cmdline_user_args().has("--restore"):
 		ok = _measure_restore(manager)
@@ -112,3 +114,30 @@ func _measure_cues(manager: Node) -> bool:
 				return false
 		print("sample=%d ui=%d sfx=%d" % [sample, ui_time, Time.get_ticks_usec() - start])
 	return true
+
+
+func _measure_scene(manager: Node) -> bool:
+	var installed := DialogicEntryManifest.scene_registration()
+	if not installed.ok: return false
+	var registration: Dictionary = installed.value
+	var bindings: Array = registration.audio_catalogue.bindings
+	var contexts: Array[Dictionary] = []
+	for binding: Dictionary in bindings:
+		var made := AudioManifest.make_scene_context(registration, binding.entry_id, binding.entry_id)
+		if not made.ok: return false
+		contexts.append(made.value)
+	if contexts.is_empty(): return false
+	print("entries=%d contexts=%s" % [contexts.size(), JSON.stringify(contexts).sha256_text()])
+	for sample in 19:
+		var start := Time.get_ticks_usec()
+		for binding: Dictionary in bindings:
+			var made := AudioManifest.make_scene_context(registration, binding.entry_id, binding.entry_id)
+			if not made.ok: return false
+		var select := Time.get_ticks_usec() - start
+		start = Time.get_ticks_usec()
+		for context in contexts:
+			var prepared: Dictionary = manager.prepare_scene_admission(context)
+			if not prepared.ok or not manager.apply_scene_admission(prepared.value).ok:
+				return false
+		print("sample=%d select=%d admit=%d" % [sample, select, Time.get_ticks_usec() - start])
+	return manager.get_semantic_audio_context() == contexts.back()
