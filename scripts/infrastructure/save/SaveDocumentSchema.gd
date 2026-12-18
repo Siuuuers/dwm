@@ -258,9 +258,10 @@ static func _scene_journal_error(current: Dictionary, journal: Array,
 static func _compose_proven_journal(journal: Array, proofs: Array, composed: Array) -> String:
 	if journal.size() != proofs.size(): return "scene journal proof count mismatch"
 	for index: int in journal.size():
-		var entry: Variant = CanonicalJsonWriter.normalize_engine_values(journal[index], true)
+		var entry: Variant = journal[index]
 		var proof: Variant = CanonicalJsonWriter.normalize_engine_values(proofs[index], true)
-		if not entry is Dictionary or not proof is Dictionary or entry != proof:
+		if not entry is Dictionary or not proof is Dictionary \
+				or (entry != proof and CanonicalJsonWriter.normalize_engine_values(entry, true) != proof):
 			return "scene journal proof does not match its bundle"
 		composed.append(proof)
 	return ""

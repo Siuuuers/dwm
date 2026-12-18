@@ -203,3 +203,25 @@ func test_inline_presentation_schema_restores_exact_saved_art_without_checkpoint
 			assert_eq(restored.value.audio_plan_id, "", "restore does not adopt the checkpoint's music default")
 		assert_eq(saved, before)
 	art.reload_placements()
+
+func test_journal_comparison_keeps_proof_identity_and_rejects_lossy_numbers() -> void:
+	var proof := {"step": 9007199254740993, "items": [{"line": "one", "index": 2}]}
+	var entry := proof.duplicate(true)
+	var composed := []
+	assert_eq(SAVE._compose_proven_journal([entry], [proof], composed), "")
+	assert_true(is_same(composed[0], proof))
+	assert_false(is_same(composed[0].items, entry.items))
+	entry.items[0] = {&"line": &"one", "index": 2.0}
+	composed.clear()
+	assert_eq(SAVE._compose_proven_journal([entry], [proof], composed), "")
+	assert_true(is_same(composed[0], proof))
+	assert_eq(typeof(entry.items[0].index), TYPE_FLOAT)
+	entry.step = float(proof.step)
+	assert_ne(SAVE._compose_proven_journal([entry], [proof], []), "")
+	entry.step = proof.step
+	entry.items[0].index = true
+	assert_ne(SAVE._compose_proven_journal([entry], [proof], []), "")
+	entry.items[0].index = 2
+	entry.items[0].line = "changed"
+	assert_ne(SAVE._compose_proven_journal([entry], [proof], []), "")
+	assert_eq(proof.items[0].line, "one")
