@@ -147,3 +147,30 @@ func test_packed_catalog_requires_a_bounded_exact_decoded_size() -> void:
 		else:
 			assert_null(reader.read(path))
 	assert_eq(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)), OK)
+
+func test_replacing_catalog_refreshes_art_references_and_path_indexes_together() -> void:
+	var commands := [{"kind": "scene", "id": "opening.day1"}]
+	assert_true(ART.validate_presentation_commands(commands).ok)
+	var title := ART.get_asset_path("ui.title")
+	assert_ne(ART.get_expected_size(title), Vector2i.ZERO)
+	var original := ART._catalog()
+	ART._placements = {"schema_version": 1, "assets": {"portrait": {"path": PORTRAIT, "size": [320, 448]}},
+		"scenes": {"opening.day1": {"background": "missing", "portraits": ["portrait"]}}}
+	assert_eq(ART.get_scene_art("opening.day1").portraits, ["portrait"])
+	assert_eq(ART.validate_presentation_commands(commands).reference, "missing")
+	assert_eq(ART.get_expected_size(title), Vector2i.ZERO)
+	assert_eq(ART.get_expected_size(PORTRAIT), Vector2i(320, 448))
+	ART.set_overlay_info("", "missing", PORTRAIT, Vector2i(320, 448), "preview")
+	assert_true(ART.validate_presentation_commands(commands).ok)
+	ART._placements = original
+	assert_true(ART.validate_presentation_commands(commands).ok)
+	assert_eq(ART.get_asset_path("missing"), "")
+	assert_ne(ART.get_expected_size(title), Vector2i.ZERO)
+
+func test_failed_reload_clears_scenes_and_allows_new_preview_assets() -> void:
+	assert_false(ART.reload_placements("user://nonexistent-placement-fixture.json"))
+	assert_eq(ART.get_scene_art("opening.day1").background, "")
+	assert_eq(ART.get_asset_path("ui.title"), "")
+	ART.set_overlay_info("", "portrait", PORTRAIT, Vector2i(320, 448), "preview")
+	assert_eq(ART.get_expected_art_paths(), {"portrait": PORTRAIT})
+	assert_eq(ART._catalog().assets.portrait.path, PORTRAIT)
