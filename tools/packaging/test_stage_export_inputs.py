@@ -4,19 +4,17 @@ import re
 import tempfile
 import unittest
 
-from stage_export_inputs import stage, stage_art_placements, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
+from stage_export_inputs import stage, validate_art_placements, stage_ending_context, stage_presentation_entries, stage_scene, stage_ui_catalog
 
 
 class ExportInputsTest(unittest.TestCase):
-    def test_art_references_preserve_order_and_restart_for_each_table(self):
-        source = b'{"schema_version":1,"assets":{"a":{"x":1},"b":{"x":1},"c":{"x":2},"d":{"x":2}},"scenes":{"s":{"x":2},"t":{"x":2}}}'
-        packed = stage_art_placements(source)
-        self.assertEqual(packed, stage_art_placements(source))
-        self.assertEqual(json.loads(packed), {
-            'schema_version': 2, 'assets': ['a', {'x': 1}, 'b', 0, 'c', {'x': 2}, 'd', 1],
-            'scenes': ['s', {'x': 2}, 't', 0]})
-        with self.assertRaises(ValueError):
-            stage_art_placements(source.replace(b'"a":{"x":1}', b'"a":0'))
+    def test_art_validation_rejects_duplicate_keys_and_invalid_rows_before_encoding(self):
+        source = b'{"schema_version":1,"assets":{"a":{},"b":{}},"scenes":{}}'
+        validate_art_placements(source)
+        for invalid in (source.replace(b'"a":{}', b'"a":0'), source.replace(b'"a"', b'"b"'),
+                        source.replace(b'version":1', b'version":2')):
+            with self.assertRaises(ValueError):
+                validate_art_placements(invalid)
 
     def test_ui_tables_preserve_every_message_in_source_order(self):
         root = Path(__file__).resolve().parents[2] / 'localization'
@@ -129,7 +127,7 @@ class ExportInputsTest(unittest.TestCase):
             output = root / 'export'
             stage(root, output)
             self.assertEqual((root / art).read_bytes(), placements)
-            self.assertEqual((output / art).read_bytes(), stage_art_placements(placements))
+            self.assertFalse((output / art).exists())
             self.assertEqual((root / ui).read_bytes(), catalog)
             self.assertEqual((output / ui).read_bytes(), stage_ui_catalog(catalog, {}))
             self.assertEqual((root / entries).read_bytes(), original)

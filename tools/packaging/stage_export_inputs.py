@@ -39,26 +39,14 @@ def encode_manifest(document: dict) -> bytes:
     return (json.dumps(document, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
 
 
-def stage_art_placements(source: bytes) -> bytes:
+def validate_art_placements(source: bytes) -> None:
     manifest = json.loads(source, object_pairs_hook=unique_fields)
     if manifest['schema_version'] != 1:
         raise ValueError('Expected version 1 art placements')
     for field in ('assets', 'scenes'):
-        indices = {}
-        items = []
         for key, row in manifest[field].items():
             if not isinstance(row, dict):
                 raise ValueError(f'Invalid art placement: {key}')
-            encoded = encode_manifest(row)
-            items.append(key)
-            if encoded in indices:
-                items.append(indices[encoded])
-            else:
-                indices[encoded] = len(indices)
-                items.append(row)
-        manifest[field] = items
-    manifest['schema_version'] = 2
-    return encode_manifest(manifest)
 
 
 def stage_presentation_entries(source: bytes) -> bytes:
@@ -121,8 +109,8 @@ def stage(root: Path, output: Path) -> None:
     output.mkdir()
     manifests = Path('data/manifests')
     (output / manifests).mkdir(parents=True)
-    for name, prepare in (('art_placements.json', stage_art_placements),
-                          ('dialogic_contexts.json', stage_ending_context),
+    validate_art_placements((root / manifests / 'art_placements.json').read_bytes())
+    for name, prepare in (('dialogic_contexts.json', stage_ending_context),
                           ('dialogic_entries.json', stage_presentation_entries)):
         relative = manifests / name
         (output / relative).write_bytes(prepare((root / relative).read_bytes()))

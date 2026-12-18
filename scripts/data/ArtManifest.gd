@@ -3,6 +3,7 @@ extends RefCounted
 const _EMPTY := {}
 const GALLERY_IDS := ["picture1", "picture2", "picture3", "picture4", "picture5"]
 const PLACEMENTS_PATH := "res://data/manifests/art_placements.json"
+const PACKED_PATH := "res://data/manifests/art_placements.bin.gz"
 const IMAGE_EXTENSIONS := ["png", "svg", "webp", "jpg", "jpeg"]
 static var _placements: Dictionary = {}
 static var _scenes: Dictionary = {}
@@ -18,12 +19,13 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	_dimensions_by_path.clear()
 	_missing_paths.clear()
 	_gallery_textures.clear()
-	if not FileAccess.file_exists(path):
-		return false
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var parsed: Variant
+	if FileAccess.file_exists(path):
+		parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	elif path == PLACEMENTS_PATH and FileAccess.file_exists(PACKED_PATH):
+		var packed := FileAccess.get_file_as_bytes(PACKED_PATH)
+		parsed = bytes_to_var(packed.decompress_dynamic(8 * 1024 * 1024, FileAccess.COMPRESSION_GZIP))
 	if not parsed is Dictionary: return false
-	if parsed.get("schema_version") == 2 and not _expand_placements(parsed):
-		return false
 	if parsed.get("schema_version") != 1 or not parsed.get("assets") is Dictionary or not parsed.get("scenes") is Dictionary:
 		return false
 	_placements = parsed
@@ -37,27 +39,6 @@ static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 					if component is float and is_finite(component) and component == floorf(component):
 						preset.rect[index] = int(component)
 				preset.rect.make_read_only()
-	return true
-
-static func _expand_placements(manifest: Dictionary) -> bool:
-	for field: String in ["assets", "scenes"]:
-		var items: Variant = manifest.get(field)
-		if not items is Array or items.size() % 2 != 0: return false
-		var table := {}
-		var unique_rows: Array[Dictionary] = []
-		for i in range(0, items.size(), 2):
-			var key: Variant = items[i]
-			var row: Variant = items[i + 1]
-			if not key is String or table.has(key): return false
-			if row is Dictionary:
-				unique_rows.append(row)
-				table[key] = row
-			elif row is float and row >= 0 and row < unique_rows.size() and row == floorf(row):
-				table[key] = unique_rows[int(row)].duplicate(true)
-			else:
-				return false
-		manifest[field] = table
-	manifest["schema_version"] = 1.0
 	return true
 
 static func _catalog() -> Dictionary:

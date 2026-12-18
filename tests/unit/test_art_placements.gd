@@ -107,20 +107,24 @@ func test_failed_reload_clears_scene_and_asset_lookups_until_recovery() -> void:
 	assert_eq(ART.get_scene_art(entry), scene)
 	assert_eq(ART.get_asset_path("picture1"), path)
 
-func test_packed_placements_restore_independent_rows_and_reject_bad_references() -> void:
+func test_repeated_placements_keep_independent_records() -> void:
+	var scenes: Dictionary = ART._catalog().scenes
+	var first := "dating.solo.priscilla.day1.pre_challenge"
+	var second := "dating.solo.priscilla.day1.post_challenge"
+	assert_eq(scenes[first], scenes[second])
+	scenes[first].portraits.clear()
+	assert_eq(ART.get_scene_art(second).portraits, ["character.priscilla"])
+
+func test_invalid_catalogs_fail_without_retaining_data() -> void:
 	var path := "user://packed-art-test.json"
-	var data := {"schema_version": 2, "assets": ["a", {"path": PORTRAIT}, "b", 0],
-		"scenes": ["first", {"portraits": ["a"]}, "second", 0]}
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(JSON.stringify(data))
-	file.close()
-	assert_true(ART.reload_placements(path))
-	assert_eq(ART.get_asset_path("b"), PORTRAIT)
-	ART._catalog().scenes.first.portraits.clear()
-	assert_eq(ART.get_scene_art("second").portraits, ["a"])
-	for invalid: Array in [["a"], ["a", 0], ["a", {}, "a", 0], ["a", {}, "b", 0.5], ["a", {}, "b", -1], ["a", {}, "b", 1]]:
-		data.scenes = invalid
-		file = FileAccess.open(path, FileAccess.WRITE)
+	for data: Dictionary in [
+		{"schema_version": 2, "assets": ["a", {"path": PORTRAIT}, "b", 0], "scenes": []},
+		{"schema_version": 1, "assets": [], "scenes": {}},
+		{"schema_version": 1, "assets": {}, "scenes": []},
+		{"schema_version": 2, "assets": {}, "scenes": {}},
+	]:
+		assert_true(ART.reload_placements())
+		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_string(JSON.stringify(data))
 		file.close()
 		assert_false(ART.reload_placements(path))
