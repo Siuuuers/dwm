@@ -292,3 +292,23 @@ func test_selected_debug_cell_preserves_the_draw_and_rejects_out_of_range_cells(
 	if selected.ok: assert_eq(selected.value.preparation, expected)
 	for outside: int in [-1, cell_count]:
 		assert_eq(GENERATOR.begin_debug_at_cell(spec, outside).code, &"cell_index_out_of_range")
+
+
+func test_candidate_mines_distinguish_exclusions_from_duplicate_draws() -> void:
+	var spec := {"capability_ids": ["first_cell_safe", "first_cell_zero"]}
+	var candidate := {"mine_count": 2, "mine_indices": [0, 24], "mine_dispositions": ["upset", "amused"]}
+	assert_true(PREPARATION._validate_candidate_state(candidate, spec, 12, 5, 5).ok)
+	for index in [-1, 6, 12, 18, 25]:
+		candidate.mine_indices[1] = index
+		var rejected := PREPARATION._validate_candidate_state(candidate, spec, 12, 5, 5)
+		assert_false(rejected.ok)
+		assert_eq(rejected.code, &"preparation_candidate_state_invalid")
+		assert_eq(rejected.details, {"cell_index": index})
+	candidate.mine_indices[1] = 0
+	var repeated := PREPARATION._validate_candidate_state(candidate, spec, 12, 5, 5)
+	assert_false(repeated.ok)
+	assert_eq(repeated.message, "mine_indices must not repeat")
+	assert_eq(repeated.details, {})
+	spec.capability_ids = ["first_cell_safe"]
+	candidate.mine_indices[1] = 6
+	assert_true(PREPARATION._validate_candidate_state(candidate, spec, 12, 5, 5).ok)

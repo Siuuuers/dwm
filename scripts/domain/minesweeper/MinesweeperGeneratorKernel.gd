@@ -207,21 +207,19 @@ static func _effective_max_extra(spec: Dictionary, available_cells: int) -> int:
 	return maxi(effective, 0)
 
 
-static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height: int) -> Dictionary:
-	var excluded: Dictionary = {forced_cell: true}
-	if zero_mode:
-		for neighbor: int in _SCHEMA.neighbors(forced_cell, width, height):
-			excluded[neighbor] = true
+static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height: int) -> Array[int]:
+	if not zero_mode: return [forced_cell]
+	var excluded := _SCHEMA.neighbors(forced_cell, width, height)
+	excluded.insert(excluded.bsearch(forced_cell), forced_cell)
 	return excluded
 
 
 static func placement_pool(forced_cell: int, zero_mode: bool, width: int, height: int) -> Array[int]:
 	var pool: Array[int] = []
 	pool.assign(range(width * height))
-	var excluded := excluded_cells(forced_cell, zero_mode, width, height).keys()
-	excluded.sort()
+	var excluded := excluded_cells(forced_cell, zero_mode, width, height)
 	excluded.reverse()
-	for index: int in excluded:
+	for index in excluded:
 		pool.remove_at(index)
 	return pool
 
@@ -236,20 +234,14 @@ static func sample_dispositions(count: int, rng: _RNG) -> Array[String]:
 static func sample_mine_indices(pool: Array[int], mine_count: int, rng: _RNG, restore_pool: bool = false) -> Array[int]:
 	var selected: Array[int] = []
 	selected.resize(mine_count)
-	var swaps: Array[int] = []
+	if restore_pool: pool = pool.duplicate()
 	var limit := mini(mine_count, maxi(0, pool.size() - 1))
-	if restore_pool:
-		swaps.resize(limit)
 	for i in range(limit):
-		var j: int = i + rng.draw_bounded(pool.size() - i)
+		var j := i + rng.draw_bounded(pool.size() - i)
 		selected[i] = pool[j]
 		pool[j] = pool[i]
-		if restore_pool:
-			swaps[i] = j
 	if limit < mine_count:
 		selected[limit] = pool[limit]
-	for i in range(swaps.size() - 1, -1, -1):
-		pool[swaps[i]] = selected[i]
 	return selected
 
 
