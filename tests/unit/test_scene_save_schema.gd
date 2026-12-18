@@ -30,6 +30,23 @@ func test_scene_recovery_requires_the_exact_proof_family() -> void:
 	assert_ne(SAVE._compose_proven_journal(raw, substituted, []), "")
 	assert_ne(SAVE._compose_proven_journal(raw, [], []), "")
 
+func test_journal_proofs_normalize_names_and_whole_numbers_without_rewriting_inputs() -> void:
+	var unchanged := {"id": "run:2"}
+	var proof := {&"kind": &"line", "step": 2.0, "position": unchanged}
+	proof.make_read_only()
+	var entry := {"kind": "line", "step": 2, "position": unchanged.duplicate()}
+	var composed := []
+	assert_eq(SAVE._compose_proven_journal([entry], [proof], composed), "")
+	assert_eq(composed, [entry])
+	assert_eq(typeof(composed[0].keys()[0]), TYPE_STRING)
+	assert_eq(typeof(composed[0].kind), TYPE_STRING)
+	assert_eq(typeof(composed[0].step), TYPE_INT)
+	assert_true(is_same(composed[0].position, unchanged))
+	assert_eq(typeof(proof.kind), TYPE_STRING_NAME)
+	assert_eq(typeof(proof.step), TYPE_FLOAT)
+	entry.step = 2.5
+	assert_ne(SAVE._compose_proven_journal([entry], [proof], []), "")
+
 func test_scene_admissions_do_not_claim_effect_or_variable_application() -> void:
 	var receipt := {"kind": "scene_admission"}
 	assert_eq(RUN._validate_receipt_partition({"admit": receipt}, [], []), "")

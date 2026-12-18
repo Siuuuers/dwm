@@ -1,5 +1,6 @@
 extends SceneTree
 
+const SAVE := preload("res://scripts/infrastructure/save/SaveDocumentSchema.gd")
 const JOURNAL := preload("res://scripts/infrastructure/save/CheckpointJournal.gd")
 const SNAPSHOT := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
 const STRICT := preload("res://scripts/validation/StrictJson.gd")
@@ -32,6 +33,9 @@ func _measure(path: String) -> bool:
 	var bundle_hash := WRITER.sha256(current)
 	if expected.is_empty() or bundle_hash.is_empty(): return false
 	var journal := JOURNAL.new()
+	var entries: Array = parsed.value.recovery_journal
+	var proofs := entries.duplicate(true)
+	print("journal_entries=", entries.size())
 	var count := maxi(1, 160000 / var_to_bytes(current).size())
 	print("input_sha256=", FileAccess.get_sha256(path), " iterations=", count)
 	for sample in 25:
@@ -51,6 +55,13 @@ func _measure(path: String) -> bool:
 		for i in count:
 			SNAPSHOT._normalize_integral_floats(snapshot)
 		var normalize_us := Time.get_ticks_usec() - start
-		print("sample=%d state_us=%d bundle_us=%d primitive_us=%d normalize_us=%d" % [
-			sample, state_us, bundle_us, primitive_us, normalize_us])
+		var proof_us := 0
+		if not entries.is_empty():
+			start = Time.get_ticks_usec()
+			var composed := []
+			if not SAVE._compose_proven_journal(entries, proofs, composed).is_empty(): return false
+			proof_us = Time.get_ticks_usec() - start
+			if composed != entries: return false
+		print("sample=%d state_us=%d bundle_us=%d primitive_us=%d normalize_us=%d proof_us=%d" % [
+			sample, state_us, bundle_us, primitive_us, normalize_us, proof_us])
 	return true
