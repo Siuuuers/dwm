@@ -10,14 +10,14 @@ static var _scenes: Dictionary = {}
 static var _placements_loaded := false
 static var _dimensions_by_path: Dictionary = {}
 static var _gallery_textures: Dictionary = {}
+static var _gallery_ids_by_path: Dictionary[String, Array] = {}
 static var _missing_paths: Dictionary = {}
 
 static func reload_placements(path: String = PLACEMENTS_PATH) -> bool:
 	_placements = {}
 	_scenes = {}
 	_placements_loaded = true
-	_dimensions_by_path.clear()
-	_missing_paths.clear()
+	_clear_path_indexes()
 	_gallery_textures.clear()
 	var parsed: Variant
 	if FileAccess.file_exists(path):
@@ -59,6 +59,20 @@ static func get_asset_path(asset_id: String) -> String:
 
 static func get_path(category: String, asset_id: String) -> String:
 	return get_asset_path(_key(category, asset_id))
+
+static func _clear_path_indexes() -> void:
+	_dimensions_by_path.clear()
+	_missing_paths.clear()
+	_gallery_ids_by_path.clear()
+
+static func gallery_ids_for_path(path: String) -> Array:
+	const NONE := []
+	if _gallery_ids_by_path.is_empty():
+		for id: String in GALLERY_IDS:
+			_gallery_ids_by_path.get_or_add(get_asset_path(id), []).append(id)
+		for ids: Array in _gallery_ids_by_path.values():
+			ids.make_read_only()
+	return _gallery_ids_by_path.get(path, NONE)
 
 static func get_texture(asset_id: String, expected_size: Vector2i = Vector2i.ZERO) -> Texture2D:
 	var texture: Texture2D = _gallery_textures.get(asset_id)
@@ -293,7 +307,6 @@ static func set_overlay_info(category: String, asset_id: String, path: String,
 	var assets: Dictionary = _catalog().get_or_add("assets", {})
 	var key := _key(category, asset_id)
 	_gallery_textures.erase(key)
-	_dimensions_by_path.clear()
-	_missing_paths.clear()
+	_clear_path_indexes()
 	assets[key] = {"path": path,
 		"size": [expected_size.x, expected_size.y], "status": status}
