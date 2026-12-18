@@ -194,6 +194,12 @@ try {
     $originalInputs = @{}
     $preset = Join-Path $repositoryRoot 'export_presets.cfg'
     $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)
+    $externalNotices = @(
+        'addons/gd_libvgm/LICENSE'
+        'addons/gd_libvgm/THIRD_PARTY_LICENSES.txt'
+        'addons/gd_libvgm/godot-cpp-LICENSE.txt'
+        'audio/bgm/FamiStudio-LICENSE.txt'
+    )
     $stories = @('data/manifests/scene_story_registration.json')
     $stories += Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'localization/story') -File -Filter '*.json' |
         Sort-Object Name | ForEach-Object { 'localization/story/' + $_.Name }
@@ -226,7 +232,7 @@ try {
         }
         $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
         $filters = $filters.Replace('include_filter="', 'include_filter="' + ($stories -join '.br,') + '.br,')
-        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + ($stories -join ',') + ',')
+        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + (($stories + $externalNotices) -join ',') + ',')
         [IO.File]::WriteAllText($preset, $filters, [Text.UTF8Encoding]::new($false))
         foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
             $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedInputs, $stagedFile.FullName))
@@ -289,6 +295,11 @@ try {
                     throw "Upstream notice copy changed: $relative"
                 }
             }
+    }
+    foreach ($notice in $externalNotices) {
+        if (-not (Test-Path -LiteralPath (Join-Path $licenses $notice) -PathType Leaf)) {
+            throw "Missing packaged licence notice: $notice"
+        }
     }
     $engineLicenses = Join-Path $licenses 'Godot'
     New-Item -ItemType Directory -Force -Path $engineLicenses | Out-Null
@@ -367,6 +378,7 @@ try {
     foreach ($metadata in $rawImports) {
         if ($metadata -like 'addons/godot_state_charts/*') { continue }
         $relative = $metadata.Substring(0, $metadata.Length - '.import'.Length)
+        if ($relative -in $externalNotices) { continue }
         if ($relative -like 'addons/dialogic/Modules/DefaultLayoutParts/*/part_config.cfg') {
             $toolingFiles += $relative
             continue
@@ -385,7 +397,7 @@ try {
             $expected["res://$fontRoot/$($font.file)"] = $font.sha256
         }
     }
-    @{ hashes = $expected; excluded = $toolingFiles; editor_only = $editorOnly } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
+    @{ hashes = $expected; excluded = $toolingFiles + $externalNotices; editor_only = $editorOnly } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'
 extends SceneTree
 
@@ -429,7 +441,7 @@ func _audit() -> void:
             return
     for relative: String in audit.excluded:
         if FileAccess.file_exists("res://" + relative):
-            push_error("Tooling file included in pack: " + relative)
+            push_error("Excluded file included in pack: " + relative)
             await _fail_audit()
             return
     if DirAccess.dir_exists_absolute("res://schemas/evidence"):

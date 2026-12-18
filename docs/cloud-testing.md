@@ -197,6 +197,12 @@ Its manifest records file hashes and the startup receipt. This validates a
 headless package startup; it does not establish physical Windows window, GPU,
 screen-reader, audible-output, or distribution-signing acceptance.
 
+The validator keeps the four gd_libvgm and FamiStudio notices under
+`licenses/` beside the executable. It checks each copy against the source
+and excludes the duplicate files from the validated PCK. Distribute the
+whole package, including `licenses/`. Direct Godot exports still embed
+these notices.
+
 The Windows validator temporarily places `.gdignore` markers in `tests`,
 `tools`, `docs` and `addons/gut` during export. The preset already excludes the
 files. Skipping the editor scan also keeps their paths out of the packed UID
