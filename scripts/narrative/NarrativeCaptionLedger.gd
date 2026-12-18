@@ -164,13 +164,18 @@ func _record_caption(publication_id: String, beat: Dictionary, occurrence_id: St
 
 func is_current_occurrence(session_token: String, entry_id: String, frontier: Dictionary,
 		occurrence_id: String = "") -> bool:
+	if not _has_exact_fields(frontier, ["line_id", "publication_id"]) \
+			or not frontier.line_id is String or not frontier.publication_id is String:
+		return false
+	return matches_current_caption(session_token, entry_id, frontier.line_id, frontier.publication_id, occurrence_id)
+
+func matches_current_caption(session_token: String, entry_id: String, line_id: String,
+		publication_id: String, occurrence_id: String) -> bool:
 	if _session_token.is_empty() or session_token != _session_token or _sequence.is_empty() \
-			or not _has_exact_fields(frontier, ["line_id", "publication_id"]) \
-			or not frontier.line_id is String or frontier.line_id.is_empty() \
-			or not frontier.publication_id is String or frontier.publication_id.is_empty():
+			or line_id.is_empty() or publication_id.is_empty():
 		return false
 	var last: Dictionary = _sequence.back()
-	return last.publication_id == frontier.publication_id and last.beat.line_id == frontier.line_id \
+	return last.publication_id == publication_id and last.beat.line_id == line_id \
 		and last.beat.owning_entry_id == entry_id and str(last.get("occurrence_id", "")) == occurrence_id
 
 func latest_frontier() -> Dictionary:

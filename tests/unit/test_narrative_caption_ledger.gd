@@ -78,6 +78,26 @@ func test_scene_revisit_and_loop_retain_publications_and_exact_live_duplicates()
 	assert_false(ledger.is_current_occurrence(TOKEN, ENTRY, frontier, "visit:1"))
 	assert_eq(ledger.snapshot(), saved)
 
+func test_direct_caption_check_tracks_republication_and_keeps_frontier_validation() -> void:
+	var ledger := _scene_ledger()
+	var line := "fixture.caption.alpha"
+	var visit := "visit:1"
+	assert_true(ledger.admit_entry_context(TOKEN, ENTRY, _scene_frame(visit), visit).ok)
+	assert_false(ledger.matches_current_caption(TOKEN, ENTRY, line, "first", visit))
+	assert_true(ledger.publish_line(TOKEN, "first", ENTRY, line, visit).ok)
+	assert_true(ledger.matches_current_caption(TOKEN, ENTRY, line, "first", visit))
+	assert_false(ledger.matches_current_caption("other", ENTRY, line, "first", visit))
+	assert_false(ledger.matches_current_caption(TOKEN, "other", line, "first", visit))
+	assert_false(ledger.matches_current_caption(TOKEN, ENTRY, "other", "first", visit))
+	assert_false(ledger.matches_current_caption(TOKEN, ENTRY, line, "first", "visit:2"))
+	for invalid in [{"line_id": line}, {"line_id": line, "publication_id": 1},
+			{"line_id": line, "publication_id": "first", "extra": true},
+			{&"line_id": line, "publication_id": "first"}]:
+		assert_false(ledger.is_current_occurrence(TOKEN, ENTRY, invalid, visit))
+	assert_true(ledger.publish_line(TOKEN, "second", ENTRY, line, visit).ok)
+	assert_false(ledger.matches_current_caption(TOKEN, ENTRY, line, "first", visit))
+	assert_true(ledger.matches_current_caption(TOKEN, ENTRY, line, "second", visit))
+
 func test_scene_requires_explicit_occurrence_and_immutable_exact_frame() -> void:
 	var ledger := _scene_ledger()
 	var empty := ledger.snapshot()

@@ -995,8 +995,8 @@ func _publication_matches_caption() -> bool:
 	if is_reading_frontier_restoring() or (not _scene_caption_occurrence.is_empty() and not _scene_activation_is_current()) \
 			or _authored_line_id(_caption_event) != _caption_line:
 		return false
-	return _caption_ledger.is_current_occurrence(_caption_token, _caption_entry,
-		{"line_id": _caption_line, "publication_id": _caption_publication}, _scene_caption_occurrence)
+	return _caption_ledger.matches_current_caption(_caption_token, _caption_entry,
+		_caption_line, _caption_publication, _scene_caption_occurrence)
 
 
 func capture_reading_frontier() -> Dictionary:
