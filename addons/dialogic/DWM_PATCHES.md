@@ -39,3 +39,15 @@ The timeline visual editor and variable tree each create an independent
 frees its history on `NOTIFICATION_PREDELETE` so removing and reattaching the
 control preserves its history. The lifecycle test in
 `tests/unit/test_dialogic_subsystem_lifecycle.gd` checks both owners.
+
+## Forced text event construction
+
+In player timelines, a leading backslash selects the text prototype directly.
+For the built-in text script with default resource properties and no metadata,
+construct a new event to avoid copying the resource for every caption. The
+timeline still loads custom defaults, prose and translation IDs on each event.
+The editor and customized prototypes retain the duplicate path.
+
+When updating Dialogic, check the storage properties of DialogicTextEvent.
+`tests/unit/test_dialogic_forced_text.gd` checks that list, customized prototypes,
+native parsing and independent caption state.

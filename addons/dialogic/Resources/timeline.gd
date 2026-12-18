@@ -205,7 +205,12 @@ func clean() -> void:
 static func event_from_string(event_content:String, event_cache:Array) -> DialogicEvent:
 	# Text serialization uses this escape to keep command-looking prose literal.
 	if event_content.begins_with("\\"):
-		return event_cache.back().duplicate()
+		var prototype: DialogicEvent = event_cache.back()
+		if not Engine.is_editor_hint() and prototype.get_script() == DialogicTextEvent \
+				and not prototype.resource_local_to_scene and prototype.resource_name.is_empty() \
+				and prototype.get_meta_list().is_empty():
+			return DialogicTextEvent.new()
+		return prototype.duplicate()
 	for i in event_cache:
 		if i._test_event_string(event_content):
 			return i.duplicate()

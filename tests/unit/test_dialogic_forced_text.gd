@@ -34,6 +34,39 @@ func test_forced_text_matches_native_classification_and_parsing() -> void:
 				assert_eq(actual.to_text(), expected.to_text(), content)
 				assert_eq(actual._translation_id, expected._translation_id)
 
+func test_forced_text_fast_path_covers_builtin_storage_properties() -> void:
+	var prototype := DialogicTextEvent.new()
+	var stored := []
+	for property: Dictionary in prototype.get_property_list():
+		if property.usage & PROPERTY_USAGE_STORAGE:
+			stored.append(str(property.name))
+	stored.sort()
+	assert_eq(stored, ["resource_local_to_scene", "resource_name", "script"])
+
+func test_forced_text_preserves_custom_prototypes() -> void:
+	var prototype := DialogicTextEvent.new()
+	var cache := [prototype]
+	prototype.resource_name = "Narration"
+	var named := DialogicTimeline.event_from_string("\\return", cache)
+	assert_eq(named.resource_name, "Narration")
+	prototype.resource_name = ""
+	prototype.resource_local_to_scene = true
+	var local := DialogicTimeline.event_from_string("\\return", cache)
+	assert_true(local.resource_local_to_scene)
+	prototype.resource_local_to_scene = false
+	prototype.set_meta("speaker", "Narrator")
+	var annotated := DialogicTimeline.event_from_string("\\return", cache)
+	assert_eq(annotated.get_meta("speaker"), "Narrator")
+	annotated.remove_meta("speaker")
+	assert_true(prototype.has_meta("speaker"))
+	var custom := CustomText.new()
+	var copied := DialogicTimeline.event_from_string("\\return", [custom])
+	assert_true(copied is CustomText)
+	assert_false(is_same(copied, custom))
+
+class CustomText extends DialogicTextEvent:
+	pass
+
 func test_forced_text_events_keep_independent_caption_state() -> void:
 	var cache := DialogicResourceUtil.get_event_cache()
 	var first: DialogicTextEvent = DialogicTimeline.event_from_string("\\First", cache)
