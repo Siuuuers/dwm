@@ -135,7 +135,7 @@ static func check(profile: Dictionary) -> Dictionary:
 
 
 static func _check(profile: Dictionary, witnessed_identities_checked: bool, verified_visits: Variant = null) -> Dictionary:
-	if not profile.has("schema_version") or typeof(profile["schema_version"]) != TYPE_INT:
+	if not profile.get("schema_version") is int:
 		return _invalid("schema_version", "schema_version must be an integer")
 	if profile["schema_version"] != SCHEMA_VERSION:
 		return _failure(&"unsupported_profile_schema", "schema_version", "profile schema version is unsupported")
@@ -144,31 +144,31 @@ static func _check(profile: Dictionary, witnessed_identities_checked: bool, veri
 	var artwork := _validate_unique_strings(profile.displayed_artwork_ids, "displayed_artwork_ids", preload("res://scripts/data/ArtManifest.gd").GALLERY_IDS)
 	if not artwork.ok: return artwork
 	var gallery := _validate_unique_strings(profile["gallery_unlocks"], "gallery_unlocks", ENDING_IDS)
-	if not gallery.get("ok", false): return gallery
+	if not gallery.ok: return gallery
 	var receipts := _validate_gallery_receipts(profile["gallery_transaction_receipts"])
-	if not receipts.get("ok", false): return receipts
+	if not receipts.ok: return receipts
 	var same_history := witnessed_identities_checked and verified_visits != null and is_same(profile.visited_line_ids, verified_visits)
 	var visited := {}
 	if not same_history:
 		visited = _validate_unique_strings(profile.visited_line_ids, "visited_line_ids")
 		if not visited.ok: return visited
 	var preferences := _validate_preferences(profile["preferences"])
-	if not preferences.get("ok", false): return preferences
+	if not preferences.ok: return preferences
 	var mappings := validate_input_mappings(profile["input_mappings"])
-	if not mappings.get("ok", false): return mappings
-	if typeof(profile["controls_import_pending"]) != TYPE_BOOL:
+	if not mappings.ok: return mappings
+	if not profile.controls_import_pending is bool:
 		return _invalid("controls_import_pending", "import status must be a boolean")
 	var bindings := CONTROLS_RULES.validate(profile["controls_bindings"])
 	if not bindings.get("ok", false):
 		return _invalid("controls_bindings", "invalid Controls map: " + str(bindings.get("code")))
 	var migrations := _validate_migration_receipts(profile["migration_receipts"])
-	if not migrations.get("ok", false): return migrations
+	if not migrations.ok: return migrations
 	var archive: Variant = profile["legacy_preferences_v1"]
-	if typeof(archive) != TYPE_DICTIONARY:
+	if not archive is Dictionary:
 		return _invalid("legacy_preferences_v1", "legacy preferences archive must be an object")
 	if not archive.is_empty():
 		var archived := _validate_v1_preferences(archive)
-		if not archived.get("ok", false):
+		if not archived.ok:
 			return _invalid("legacy_preferences_v1", "legacy preferences archive is invalid")
 	var witnessed: Variant = profile["pair_form_witness_receipts"]
 	if not witnessed is Dictionary:
@@ -245,21 +245,23 @@ static func validate_preference(path: StringName, value: Variant) -> Dictionary:
 
 
 static func _validate_preferences(value: Variant) -> Dictionary:
-	if typeof(value) != TYPE_DICTIONARY:
+	if not value is Dictionary:
 		return _invalid("preferences", "preferences must be an object")
 	var preferences: Dictionary = value
 	var exact := _require_keys(preferences, PREFERENCE_GROUPS, "preferences")
-	if not exact.get("ok", false): return exact
+	if not exact.ok: return exact
 	for group_name in PREFERENCE_GROUPS:
-		if typeof(preferences[group_name]) != TYPE_DICTIONARY:
+		if not preferences[group_name] is Dictionary:
 			return _invalid("preferences." + group_name, "preference group must be an object")
 		var leaves: Array = _preference_defaults[group_name].keys()
 		exact = _require_keys(preferences[group_name], leaves, "preferences." + group_name)
-		if not exact.get("ok", false): return exact
+		if not exact.ok: return exact
 	for path: StringName in _preference_fields:
 		var field: Dictionary = _preference_fields[path]
-		var leaf_result := PREFERENCE_REGISTRY.validate(path, preferences[field.group][field.leaf])
-		if not leaf_result.get("ok", false): return leaf_result
+		var setting: Variant = preferences[field.group][field.leaf]
+		if is_same(setting, _preference_defaults[field.group][field.leaf]): continue
+		var leaf_result := PREFERENCE_REGISTRY.validate(path, setting)
+		if not leaf_result.ok: return leaf_result
 	var language: Dictionary = preferences["language"]
 	if language["primary_locale_id"] == language["secondary_locale_id"] and PREFERENCE_REGISTRY.LOCALE_IDS.size() > 1:
 		return _invalid("preferences.language.secondary_locale_id", "secondary locale must differ from primary when possible")
@@ -267,10 +269,10 @@ static func _validate_preferences(value: Variant) -> Dictionary:
 
 
 static func _validate_v1_preferences(value: Variant) -> Dictionary:
-	if typeof(value) != TYPE_DICTIONARY: return _invalid("preferences", "preferences must be an object")
+	if not value is Dictionary: return _invalid("preferences", "preferences must be an object")
 	var preferences: Dictionary = value
 	var exact := _require_keys(preferences, ["language", "audio", "dialogue", "display", "accessibility"], "preferences")
-	if not exact.get("ok", false): return exact
+	if not exact.ok: return exact
 	var groups := {
 		"audio": ["music_volume", "music_muted", "ambience_volume", "ambience_muted", "sfx_volume", "sfx_muted", "voice_volume", "voice_muted", "mute_audio_on_focus_loss"],
 		"dialogue": ["text_speed", "auto_text_speed", "skip_mode", "auto_advance_dialogue"],
@@ -284,13 +286,13 @@ static func _validate_v1_preferences(value: Variant) -> Dictionary:
 				return _invalid("preferences.accessibility.tutorial_replay_available", "legacy tutorial capability must be a Boolean")
 			groups[group].append("tutorial_replay_available")
 		exact = _require_keys(preferences[group], groups[group], "preferences." + group)
-		if not exact.get("ok", false): return exact
+		if not exact.ok: return exact
 	for path_value: String in LEGACY_PREFERENCE_DEFAULTS:
 		var path := StringName(path_value)
 		var parts := path_value.split(".")
 		var leaf: Variant = preferences[parts[1]] if parts.size() == 2 else preferences[parts[1]][parts[2]]
 		var checked := _validate_v1_preference(path, leaf)
-		if not checked.get("ok", false): return checked
+		if not checked.ok: return checked
 	return {"ok": true, "code": &"ok"}
 
 
@@ -320,7 +322,7 @@ static func valid_gallery_id(value: Variant) -> bool:
 
 
 static func _validate_gallery_receipts(value: Variant) -> Dictionary:
-	if typeof(value) != TYPE_DICTIONARY:
+	if not value is Dictionary:
 		return _invalid("gallery_transaction_receipts", "receipt ledger must be an object")
 	for transaction_id in value:
 		if typeof(transaction_id) != TYPE_STRING or transaction_id.is_empty():
@@ -329,49 +331,55 @@ static func _validate_gallery_receipts(value: Variant) -> Dictionary:
 		if typeof(receipt) != TYPE_DICTIONARY:
 			return _invalid("gallery_transaction_receipts", "receipt must be an object")
 		var exact := _require_keys(receipt, ["ending_id", "unlocked"], "gallery receipt")
-		if not exact.get("ok", false): return exact
+		if not exact.ok: return exact
 		if typeof(receipt["ending_id"]) != TYPE_STRING or not valid_gallery_id(receipt["ending_id"]) or typeof(receipt["unlocked"]) != TYPE_BOOL:
 			return _invalid("gallery_transaction_receipts", "receipt values are invalid")
 	return {"ok": true}
 
 
+const KEY_FIELDS := ["kind", "physical_keycode", "keycode", "shift", "alt", "ctrl", "meta"]
+const KEY_MODIFIERS := ["shift", "alt", "ctrl", "meta"]
+const JOYPAD_FIELDS := ["kind", "button_index", "device"]
+
+
 static func validate_input_mappings(value: Variant) -> Dictionary:
-	if typeof(value) != TYPE_DICTIONARY:
+	if not value is Dictionary:
 		return _invalid("input_mappings", "input_mappings must be an object")
-	for action_id in value:
-		if typeof(action_id) != TYPE_STRING or action_id.is_empty():
+	for action_id: Variant in value:
+		if not action_id is String or action_id.is_empty():
 			return _invalid("input_mappings", "action IDs must be nonempty Strings")
-		if typeof(value[action_id]) != TYPE_ARRAY:
+		var events: Variant = value[action_id]
+		if not events is Array:
 			return _invalid("input_mappings", "action events must be arrays")
-		for event in value[action_id]:
-			if typeof(event) != TYPE_DICTIONARY:
+		for event: Variant in events:
+			if not event is Dictionary:
 				return _invalid("input_mappings", "event must be an object")
-			var kind: Variant = event.get("kind")
-			if kind == "key":
-				var key_exact := _require_keys(event, ["kind", "physical_keycode", "keycode", "shift", "alt", "ctrl", "meta"], "key event")
-				if not key_exact.get("ok", false): return key_exact
-				if typeof(event["physical_keycode"]) != TYPE_INT or typeof(event["keycode"]) != TYPE_INT:
-					return _invalid("input_mappings", "key codes must be integers")
-				for modifier in ["shift", "alt", "ctrl", "meta"]:
-					if typeof(event[modifier]) != TYPE_BOOL:
-						return _invalid("input_mappings", "key modifiers must be booleans")
-			elif kind == "joypad_button":
-				var joy_exact := _require_keys(event, ["kind", "button_index", "device"], "joypad event")
-				if not joy_exact.get("ok", false): return joy_exact
-				if typeof(event["button_index"]) != TYPE_INT or typeof(event["device"]) != TYPE_INT:
-					return _invalid("input_mappings", "joypad fields must be integers")
-			else:
-				return _invalid("input_mappings", "input event kind is invalid")
+			match event.get("kind"):
+				"key":
+					var exact := _require_keys(event, KEY_FIELDS, "key event")
+					if not exact.ok: return exact
+					if not event.physical_keycode is int or not event.keycode is int:
+						return _invalid("input_mappings", "key codes must be integers")
+					for modifier: String in KEY_MODIFIERS:
+						if not event[modifier] is bool:
+							return _invalid("input_mappings", "key modifiers must be booleans")
+				"joypad_button":
+					var exact := _require_keys(event, JOYPAD_FIELDS, "joypad event")
+					if not exact.ok: return exact
+					if not event.button_index is int or not event.device is int:
+						return _invalid("input_mappings", "joypad fields must be integers")
+				_:
+					return _invalid("input_mappings", "input event kind is invalid")
 	return {"ok": true}
 
 
 static func _validate_migration_receipts(value: Variant) -> Dictionary:
-	if typeof(value) != TYPE_DICTIONARY:
+	if not value is Dictionary:
 		return _invalid("migration_receipts", "migration receipts must be an object")
 	var exact := _require_keys(value, MIGRATION_RECEIPT_KEYS, "migration_receipts")
-	if not exact.get("ok", false): return exact
+	if not exact.ok: return exact
 	for key: String in MIGRATION_RECEIPT_KEYS:
-		if typeof(value[key]) != TYPE_BOOL:
+		if not value[key] is bool:
 			return _invalid("migration_receipts", "migration receipt values must be booleans")
 	return {"ok": true, "code": &"ok"}
 
@@ -386,11 +394,11 @@ static func _finite_float_range(path: String, value: Variant, minimum: float,
 
 
 static func _validate_unique_strings(value: Variant, path: String, allowlist: Array = []) -> Dictionary:
-	if typeof(value) != TYPE_ARRAY:
+	if not value is Array:
 		return _invalid(path, path + " must be an array")
 	var seen := {}
 	for item in value:
-		if typeof(item) != TYPE_STRING or item.is_empty():
+		if not item is String or item.is_empty():
 			return _invalid(path, path + " entries must be nonempty Strings")
 		if seen.has(item):
 			return _invalid(path, path + " entries must be unique")
