@@ -144,6 +144,13 @@ func test_multilingual_fallbacks_preserve_order_for_locale_aliases() -> void:
 				other.fallbacks = []
 				assert_same(variation.base_font, faces[index])
 				assert_eq(variation.fallbacks, expected)
+				var story := TYPOGRAPHY.story_font(LOCALES[index], percent, style)
+				assert_same(TYPOGRAPHY.story_font(alias, percent, style), story)
+				var standard := TYPOGRAPHY.story_font(LOCALES[index], 100, style)
+				if faces[index] == TYPOGRAPHY.font(LOCALES[index], 100, style):
+					assert_same(story, standard)
+				else:
+					assert_not_same(story, standard)
 
 func test_interleaved_styles_do_not_change_another_fixture_or_shared_fallbacks() -> void:
 	var pixel := SETTINGS.build("en", 150)
@@ -222,6 +229,9 @@ func test_story_fallbacks_preserve_shared_primary_faces() -> void:
 
 func test_invalid_font_tuple_is_refused_without_changing_default_selection() -> void:
 	var before: Font = TYPOGRAPHY.font("en", 100)
+	assert_null(TYPOGRAPHY.story_font("en", 100, "unknown"))
+	assert_null(TYPOGRAPHY.story_font("en", 110))
+	assert_null(TYPOGRAPHY.story_font("unknown", 100, "readable"))
 	assert_null(TYPOGRAPHY.font("en", 100, "unknown"))
 	assert_null(TYPOGRAPHY.font("en", 110, "pixel"))
 	assert_null(TYPOGRAPHY.font("unknown", 100, "readable"))

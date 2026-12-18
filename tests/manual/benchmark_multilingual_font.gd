@@ -21,4 +21,25 @@ func _initialize() -> void:
 				samples.append(Time.get_ticks_usec() - start)
 		samples.sort()
 		print("%s first_us=%d median_10000_us=%d" % [style, cold, samples[3]])
-	quit()
+	for style: String in ["readable", "pixel"]:
+		if not _measure_story_fonts(style):
+			quit(1)
+			return
+	_finish.call_deferred()
+
+
+func _finish() -> void:
+	await root.get_node("ApplicationBootstrap").request_quit()
+
+
+func _measure_story_fonts(style: String) -> bool:
+	const LOCALES := ["en", "zh_CN", "zh_HK", "ja", "ko", "zh-CN", "zh-HK"]
+	for locale: String in LOCALES:
+		for percent: int in [100, 125, 150]:
+			if TYPOGRAPHY.story_font(locale, percent, style) == null: return false
+	for sample in 12:
+		var start := Time.get_ticks_usec()
+		for i in 21000:
+			TYPOGRAPHY.story_font(LOCALES[i % LOCALES.size()], 100 + 25 * (i % 3), style)
+		print("%s story_sample=%d lookup_21000_us=%d" % [style, sample, Time.get_ticks_usec() - start])
+	return true

@@ -35,7 +35,7 @@ const _PIXEL_FONTS := {
 
 static var _loaded: Dictionary = {}
 static var _fallbacks: Dictionary[FontFile, Array] = {}
-static var _story_loaded: Dictionary = {}
+static var _story_loaded: Dictionary[FontFile, Font] = {}
 
 
 static func supports(locale: String) -> bool:
@@ -85,27 +85,26 @@ static func multilingual_font(locale: String, percent: int, font_style: String) 
 static func story_font(locale: String, percent: int, font_style: String = "pixel") -> Font:
 	var primary := font(locale, percent, font_style) as FontFile
 	if primary == null: return null
-	var key := primary.resource_path
-	if not _story_loaded.has(key):
-		var face: Font
-		if font_style == "pixel":
-			var variation := FontVariation.new()
-			variation.base_font = primary
-			face = variation
-		else:
-			var readable := primary.duplicate() as FontFile
-			readable.clear_cache()
-			readable.set_face_index(0, primary.get_face_index(0))
-			readable.allow_system_fallback = false
-			face = readable
-		var fallbacks: Array[Font] = [load("res://assets/ui/contacts/fonts/dejavu-sans-fallback.ttf") as FontFile]
-		if font_style == "pixel":
-			fallbacks.append(font(locale, percent, "readable"))
-		if _locale_key(locale) in ["ja", "ko"]:
-			fallbacks.append(font("zh-HK", percent, "readable"))
-		face.fallbacks = fallbacks
-		_story_loaded[key] = face
-	return _story_loaded[key] as Font
+	var face: Font = _story_loaded.get(primary)
+	if face != null: return face
+	if font_style == "pixel":
+		var variation := FontVariation.new()
+		variation.base_font = primary
+		face = variation
+	else:
+		var readable := primary.duplicate() as FontFile
+		readable.clear_cache()
+		readable.set_face_index(0, primary.get_face_index(0))
+		readable.allow_system_fallback = false
+		face = readable
+	var fallbacks: Array[Font] = [load("res://assets/ui/contacts/fonts/dejavu-sans-fallback.ttf") as FontFile]
+	if font_style == "pixel":
+		fallbacks.append(font(locale, percent, "readable"))
+	if _locale_key(locale) in ["ja", "ko"]:
+		fallbacks.append(font("zh-HK", percent, "readable"))
+	face.fallbacks = fallbacks
+	_story_loaded[primary] = face
+	return face
 
 
 static func font_size(locale: String, percent: int, existing_base_size: int = 24, font_style: String = "pixel") -> int:
