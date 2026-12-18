@@ -88,6 +88,8 @@ class _VisibleClues:
 	var resolved := {}
 	var marked_mines := 0
 	var _open := {}
+	# Only proof clues with all safe or all mined cells need a new sort key.
+	# Resolving more cells can only shrink such a clue or empty it.
 	var _dirty := {}
 	var _zero := {}
 	var _full := {}
@@ -111,9 +113,13 @@ class _VisibleClues:
 					remaining += 1
 		if hidden_count > 0:
 			neighbors.resize(hidden_count)
-			if batch and _queue_ready(neighbors, remaining): return
-			_open[index] = {"cells": neighbors, "count": remaining, "index": index}
-			if not batch: _dirty[index] = true
+			var ready := remaining == 0 or remaining == hidden_count
+			if batch and ready:
+				_queue_ready(neighbors, remaining)
+				return
+			_open[index] = {&"cells": neighbors, &"count": remaining, &"index": index}
+			if ready:
+				_dirty[index] = true
 
 	func mark_mine(index: int, neighbors: Array[int]) -> void:
 		resolved[index] = true
@@ -125,30 +131,30 @@ class _VisibleClues:
 
 	func _resolve(clue: int, cell: int, mine: bool) -> void:
 		var entry: Dictionary = _open[clue]
-		entry.cells.erase(cell)
+		var cells: Array[int] = entry.cells
+		cells.erase(cell)
 		if mine:
 			entry.count -= 1
+		var remaining: int = entry.count
+		if remaining != 0 and remaining != cells.size(): return
 		if batch:
-			if _queue_ready(entry.cells, entry.count): _open.erase(clue)
+			_queue_ready(cells, remaining)
+			_open.erase(clue)
 		else:
 			_dirty[clue] = true
 
-	func _queue_ready(cells: Array[int], count: int) -> bool:
-		if count != 0 and count != cells.size(): return false
+	func _queue_ready(cells: Array[int], count: int) -> void:
 		var ready := _zero if count == 0 else _full
 		for cell in cells: ready[cell] = true
-		return true
 
 	func next_deduction(total_mines: int, width: int, height: int) -> Dictionary:
 		for idx: int in _dirty:
 			var entry: Dictionary = _open[idx]
-			if entry.has("key"):
+			if entry.has(&"key"):
 				_zero.erase(entry.key)
 				_full.erase(entry.key)
 			if entry.cells.is_empty():
 				_open.erase(idx)
-				continue
-			if entry.count != 0 and entry.count != entry.cells.size():
 				continue
 			var ready := _zero if entry.count == 0 else _full
 			entry.key = MinesweeperNoGuessVerifier._constraint_key(entry)
@@ -192,14 +198,15 @@ static func _apply_subset_or_global(constraints: Dictionary, remaining_mines: in
 	var second := {}
 	for clue: int in constraints:
 		var a_entry: Dictionary = constraints[clue]
-		var a_cells: Array = a_entry.cells
+		var a_cells: Array[int] = a_entry.cells
+		var a_count: int = a_entry.count
 		for neighbor in _SCHEMA.neighbors(a_cells[0], width, height):
 			if not constraints.has(neighbor): continue
 			var b_entry: Dictionary = constraints[neighbor]
-			var b_cells: Array = b_entry["cells"]
+			var b_cells: Array[int] = b_entry.cells
 			var diff_size := b_cells.size() - a_cells.size()
 			if diff_size <= 0: continue
-			var diff_count: int = b_entry["count"] - a_entry["count"]
+			var diff_count: int = b_entry.count - a_count
 			if diff_count != 0 and diff_count != diff_size:
 				continue
 			if not _is_subset(a_cells, b_cells): continue
