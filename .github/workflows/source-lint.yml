@@ -28,6 +28,8 @@ jobs:
           fetch-depth: 2
           sparse-checkout: |
             tools/lint
+            autoload
+            scripts
             .github/workflows
           persist-credentials: true
       - name: Prepare disposable checkout for credential cleanup
