@@ -491,6 +491,15 @@ func _audit() -> void:
             push_error("Dialogic editor icon included in pack: " + icon)
             await _fail_audit()
             return
+    for icon: String in ["Character/icon", "Character/portrait_position", "Character/update_mirror",
+            "Character/update_portrait", "Character/update_position", "Character/update_z_index", "Choice/icon",
+            "Clear/clear_background", "Clear/clear_characters", "Clear/clear_music", "Clear/clear_positions",
+            "Clear/clear_style", "Clear/clear_textbox", "Condition/icon", "Glossary/icon", "History/definition",
+            "History/icon", "Jump/icon_return", "Save/icon", "Settings/icon", "Text/icon", "Wait/icon", "WaitInput/icon"]:
+        if ResourceLoader.exists("res://addons/dialogic/Modules/" + icon + ".svg"):
+            push_error("Dialogic event editor icon included in pack: " + icon)
+            await _fail_audit()
+            return
     for sample: String in ["Modules/Character/preview_character.tres", "Editor/Images/preview_character.png",
             "Editor/Images/preview_character_speaker.png", "Example Assets/already_read_indicator.gd", "Example Assets/default_event.gd",
             "Example Assets/next-indicator/next-indicator-dialogic-1.png", "Modules/DefaultLayoutParts/Layer_VN_Textbox/textbox_layer_icon.svg"]:
