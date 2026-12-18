@@ -214,3 +214,51 @@ func test_measuring_a_flag_change_matches_a_fresh_register_without_publishing_it
 			assert_true(fresh.present(changed))
 			assert_eq(height, int(fresh.size.y))
 			fresh.free()
+
+
+func test_same_numbers_refresh_hidden_facts_and_difficulty_controls() -> void:
+	var register := _register()
+	var expert: Button = register.difficulties.expert
+	expert.grab_focus()
+	var changed := _view()
+	changed.difficulty = "expert"
+	changed.difficulty_enabled = ["expert"]
+	changed.foresight = 77
+	changed.no_flag = "intact"
+	assert_eq(register.measure_height(changed), int(register.size.y))
+	assert_false(expert.selected)
+	assert_true(register.present(changed))
+	assert_same(register.public_view, changed)
+	assert_true(changed.is_read_only())
+	assert_true(changed.difficulty_enabled.is_read_only())
+	assert_true(expert.selected)
+	assert_true(expert.has_focus())
+	assert_false(expert.accessibility_description.is_empty())
+	assert_true(register.difficulties.beginner.disabled)
+	assert_eq(register.difficulties.beginner.accessibility_description, "")
+	var invalid := changed.duplicate(true)
+	invalid.rounds = -3.0
+	assert_false(register.present(invalid))
+	assert_same(register.public_view, changed)
+
+
+func test_prepared_metric_layout_does_not_survive_locale_and_scale_change() -> void:
+	var register := _register()
+	var changed := _view()
+	changed.mine_estimate = 12
+	assert_gt(register.measure_height(changed), 0)
+	assert_true(register.configure("desktop_app", "ja", 150, true))
+	assert_true(register.present(changed))
+	var fresh: Control = REGISTER.new()
+	add_child_autofree(fresh)
+	assert_true(fresh.configure("desktop_app", "ja", 150, true))
+	assert_true(fresh.present(changed))
+	assert_eq(register.size, fresh.size)
+	for key: String in fresh.metrics:
+		var metric: Control = register.metrics[key]
+		var expected: Control = fresh.metrics[key]
+		assert_same(metric.theme, register.theme)
+		assert_eq(metric.position, expected.position)
+		assert_eq(metric.size, expected.size)
+		assert_eq(metric.accessibility_name, expected.accessibility_name)
+		assert_eq(metric.value_copy, expected.value_copy)

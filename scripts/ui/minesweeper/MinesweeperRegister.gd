@@ -70,6 +70,7 @@ var _scene_presentation := false
 var difficulties: Dictionary = {}
 var metrics: Dictionary = {}
 var public_view: Dictionary = {}
+var _pending_layout: Dictionary = {}
 var _host := "desktop_app"
 var _locale := "en"
 var _large := false
@@ -108,18 +109,33 @@ func present(view: Dictionary) -> bool:
 	var measured := _prepare(view)
 	if measured.is_empty(): return false
 	public_view = view
-	_install(measured)
+	if measured.get("reuse", false):
+		for key: String in difficulties:
+			_present_difficulty(key, difficulties[key])
+	else:
+		_install(measured)
 	return true
 
 func measure_height(view: Dictionary) -> int:
 	var measured := _prepare(view)
 	if measured.is_empty(): return 0
-	_free_candidates(measured.buttons, measured.metrics)
+	if not measured.get("reuse", false):
+		var freed := _free_candidates(measured.buttons, measured.metrics)
+		if not freed:
+			measured["view"] = view
+			measured["theme"] = theme
+			_pending_layout = measured
 	return measured.height
 
 func _prepare(view: Dictionary) -> Dictionary:
 	if theme == null or not _valid(view): return {}
-	var measured := _compose(view,theme,_host,_locale,_large)
+	if is_same(view, _pending_layout.get("view")) and theme == _pending_layout.theme: return _pending_layout
+	var measured: Dictionary
+	if not public_view.is_empty() and metrics.mine_estimate.theme == theme \
+			and public_view.mine_estimate == view.mine_estimate and public_view.get("rounds") == view.get("rounds"):
+		measured = {"reuse": true, "height": int(custom_minimum_size.y)}
+	else:
+		measured = _compose(view,theme,_host,_locale,_large)
 	if not measured.is_empty():
 		if _host == "desktop_app": view.difficulty_enabled.make_read_only()
 		view.make_read_only()
@@ -211,9 +227,7 @@ func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String,
 					button.free()
 					_free_candidates(candidate_buttons,candidate_metrics)
 					return {}
-			candidate_buttons[key] = {"node":button,"x":left,
-				"enabled":key in view.difficulty_enabled,"selected":key == view.difficulty,
-				"description":copy.selected if key == view.difficulty else ""}
+			candidate_buttons[key] = {"node":button,"x":left}
 			left += widths[index]
 			height = maxi(height,int(button.custom_minimum_size.y)+8)
 	var status_y := height if stacked else 0
@@ -266,26 +280,41 @@ func _status_allocations(next_theme: Theme, host: String, locale: String, copy: 
 		return [["rounds",240,160-half_width],["mine_estimate",400-half_width,half_width]]
 	return [["mine_estimate",480-half_width,half_width]]
 
-func _free_candidates(buttons: Dictionary, fields: Dictionary) -> void:
+func _free_candidates(buttons: Dictionary, fields: Dictionary) -> bool:
+	var freed := false
 	for key: String in buttons:
-		if not is_same(difficulties.get(key),buttons[key].node): buttons[key].node.free()
+		if not is_same(difficulties.get(key),buttons[key].node):
+			buttons[key].node.free()
+			freed = true
 	for key: String in fields:
-		if not is_same(metrics.get(key),fields[key].node): fields[key].node.free()
+		if not is_same(metrics.get(key),fields[key].node):
+			fields[key].node.free()
+			freed = true
+	return freed
+
+func _present_difficulty(key: String, button: Button) -> void:
+	var selected: bool = key == public_view.difficulty
+	button.present_state(key in public_view.difficulty_enabled, selected)
+	button.accessibility_description = COPY.get_copy(_locale).selected if selected else ""
+
+func _replace_controls(current: Dictionary, plans: Dictionary) -> Dictionary:
+	var next := {}
+	for key: String in plans:
+		next[key] = plans[key].node
+	for key: String in current:
+		var child: Control = current[key]
+		if child == next.get(key): continue
+		remove_child(child)
+		child.queue_free()
+	return next
 
 func _install(measured: Dictionary) -> void:
+	_pending_layout = {}
 	var focused := ""
 	for key: String in difficulties:
 		if difficulties[key].has_focus(): focused = key
-	var buttons: Dictionary = {}
-	var fields: Dictionary = {}
-	for key: String in measured.buttons: buttons[key] = measured.buttons[key].node
-	for key: String in measured.metrics: fields[key] = measured.metrics[key].node
-	for child: Control in difficulties.values()+metrics.values():
-		if child in buttons.values() or child in fields.values(): continue
-		remove_child(child)
-		child.queue_free()
-	difficulties = buttons
-	metrics = fields
+	difficulties = _replace_controls(difficulties, measured.buttons)
+	metrics = _replace_controls(metrics, measured.metrics)
 	custom_minimum_size = Vector2(800 if _host == "desktop_app" else 960,measured.height)
 	size = custom_minimum_size
 	for key: String in measured.buttons:
@@ -293,8 +322,7 @@ func _install(measured: Dictionary) -> void:
 		var button: Button = plan.node
 		var button_band: float = measured.status_y if measured.status_y > 0 else size.y
 		button.position = Vector2(plan.x,floorf((button_band-button.custom_minimum_size.y)/4.0)*2.0)
-		button.present_state(plan.enabled,plan.selected)
-		button.accessibility_description = plan.description
+		_present_difficulty(key, button)
 		if button.get_parent() == null:
 			add_child(button)
 			button.pressed.connect(_request.bind(key))
