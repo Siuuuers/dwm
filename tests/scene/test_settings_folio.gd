@@ -134,11 +134,25 @@ func test_binding_focus_after_same_frame_layout_change() -> void:
 	assert_true(fixture.profile.set_preference(&"preferences.accessibility.text_size", 150).ok)
 	content.select_category("controls")
 	var binding: Button = content._controls_sheet.button_for("game_quick_save", "keyboard")
+	content.focus_sheet()
 	binding.grab_focus()
 	await _settle()
 	assert_true(binding.has_focus())
 	_assert_inside(binding.get_global_rect().grow(8), content.sheet_scroll.get_global_rect(), "Focus follows the resized binding")
 	content.free()
+
+
+func test_closing_settings_during_the_focus_frame_releases_the_callback() -> void:
+	var fixture := _fixture()
+	var content: Control = fixture.content
+	await _settle()
+	content.select_category("controls")
+	get_tree().process_frame.connect(content.free, CONNECT_ONE_SHOT)
+	var binding: Button = content._controls_sheet.button_for("game_quick_save", "keyboard")
+	binding.grab_focus()
+	assert_true(binding.has_focus())
+	await get_tree().process_frame
+	assert_false(is_instance_valid(content))
 
 
 func test_every_enabled_control_can_be_revealed_at_all_locales_and_sizes() -> void:

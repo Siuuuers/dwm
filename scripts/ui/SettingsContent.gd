@@ -441,8 +441,10 @@ func _label(key: String) -> Label:
 
 func _ensure_focus_visible(scroll: ScrollContainer, control: Control) -> void:
 	scroll.ensure_control_visible(control)
-	await get_tree().process_frame
-	_clear_focus_perimeter(scroll, control)
+	var frame := get_tree().process_frame
+	if frame.is_connected(_clear_focus_perimeter):
+		frame.disconnect(_clear_focus_perimeter)
+	frame.connect(_clear_focus_perimeter.bind(scroll, control), CONNECT_ONE_SHOT)
 
 
 func _clear_focus_perimeter(scroll: ScrollContainer, control: Control) -> void:
