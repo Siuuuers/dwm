@@ -104,6 +104,24 @@ func test_fixed_geometry_fonts_and_targets_in_all_eighteen_presentations() -> vo
 				content.free()
 
 
+func test_live_text_size_changes_reach_visible_and_hidden_settings() -> void:
+	var fixture := _fixture()
+	var content: Control = fixture.content
+	var targets: Array[Control] = [
+		content.get_node("Heading/CategoryHeading"),
+		content.get_node("Footer/ControlSample/Selected").caption,
+		content.control_for(&"preferences.language.primary_locale_id"),
+		content.find_child("BindingCaption", true, false),
+	]
+	targets.append_array(content.wrapping_labels())
+	for percent: int in [150, 125, 100]:
+		assert_true(fixture.profile.set_preference(&"preferences.accessibility.text_size", percent).ok)
+		await _settle()
+		for target: Control in targets:
+			assert_eq(target.get_theme_font_size("font_size"), int(24 * percent / 100.0), str(target.get_path()))
+	content.free()
+
+
 func test_every_enabled_control_can_be_revealed_at_all_locales_and_sizes() -> void:
 	for locale: String in LOCALES:
 		for percent: int in SIZES:

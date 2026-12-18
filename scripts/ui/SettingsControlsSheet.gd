@@ -301,7 +301,6 @@ func _style_button(button: Button, value: String, text_width: int, presentation_
 	var caption: Label = button.get_node("BindingCaption")
 	caption.text = value
 	caption.add_theme_color_override("font_color", PRESENTATION.color_for(button, &"paper_ink"))
-	caption.add_theme_font_size_override("font_size", _font_size)
 	var height := theme.default_font.get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, text_width, _font_size).y
 	button.custom_minimum_size.y = maxf(64 if _large_targets else 48, height + 16)
 

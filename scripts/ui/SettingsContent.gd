@@ -578,7 +578,6 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 	if not theme_changed and _presentation_large_targets == large_targets:
 		if _controls_sheet != null: _controls_sheet.refresh()
 		return
-	$Heading/CategoryHeading.add_theme_font_size_override("font_size", font_size)
 	_presentation_large_targets = large_targets
 	var dialog_theme := PRESENTATION.confirmation_theme(theme, font_size, large_targets)
 	if _controls_sheet != null:
@@ -591,12 +590,8 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 	var sample_copy: Array = PRESENTATION.SAMPLE_COPY.get(locale, PRESENTATION.SAMPLE_COPY.en)
 	for index: int in range(_sample_labels.size()):
 		_sample_labels[index].text = sample_copy[index]
-		_sample_labels[index].add_theme_font_size_override("font_size", font_size)
 		_sample_labels[index].get_parent().queue_redraw()
-	for label: Label in _wrapped:
-		label.add_theme_font_size_override("font_size", font_size)
 	for control: Control in all_controls:
-		control.add_theme_font_size_override("font_size", font_size)
 		control.custom_minimum_size.y = target_height
 	for path: StringName in controls:
 		var control: Control = controls[path]
