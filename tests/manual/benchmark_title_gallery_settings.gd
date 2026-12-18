@@ -19,6 +19,7 @@ func observe() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	var artwork := OS.get_cmdline_user_args().has("--artwork")
 	var scroll := OS.get_cmdline_user_args().has("--scroll")
+	var refresh := OS.get_cmdline_user_args().has("--refresh")
 	var title := 0
 	var gallery_press := 0
 	var gallery_visible := 0
@@ -38,7 +39,7 @@ func observe() -> void:
 			title = Time.get_ticks_usec()
 			RenderingServer.frame_post_draw.connect(_count_draw)
 		if gallery_press == 0:
-			if (artwork or scroll) and ready == 0: continue
+			if (artwork or scroll or refresh) and ready == 0: continue
 			if Time.get_ticks_usec() - title < 150000: continue
 			if not gallery.is_visible_in_tree() or gallery.disabled: break
 			gallery_press = Time.get_ticks_usec()
@@ -48,6 +49,20 @@ func observe() -> void:
 			if not is_instance_valid(panel) or not panel.is_visible_in_tree(): continue
 			await _wait_for_draw()
 			gallery_visible = Time.get_ticks_usec()
+		if refresh:
+			var panel: Control = current_scene._gallery_instance
+			var samples: Array[int] = []
+			for trial in 13:
+				var start := Time.get_ticks_usec()
+				for index in 200: panel._refresh_tiles()
+				if trial > 0: samples.append(Time.get_ticks_usec() - start)
+				if panel._status_key != "gallery.empty" or not panel._return_button.has_focus():
+					push_error("Gallery refresh requires an empty profile and focused Return")
+					quit(1)
+					return
+			print("REFRESH ", JSON.stringify(samples))
+			bootstrap.request_quit()
+			return
 		if scroll:
 			if not _benchmark_scroll(current_scene._gallery_instance):
 				push_error("Gallery scroll did not preserve the offset or focus order")

@@ -305,8 +305,7 @@ func _refresh_tiles() -> void:
 		snapshot = _profile.get_gallery_discovery_snapshot()
 	if not _valid_snapshot(snapshot):
 		_retain_matching_tiles([])
-		_clear_replay_versions()
-		_set_replay_status("gallery.archive.unavailable")
+		_clear_replay_versions("gallery.archive.unavailable")
 		_focus_return()
 		_relayout_rows()
 		return
@@ -315,7 +314,6 @@ func _refresh_tiles() -> void:
 		var dates: Array[String] = _replay_owner.get_reached_entry_ids()
 		if not dates.is_empty(): record_ids = record_ids + dates
 	_retain_matching_tiles(record_ids)
-	_set_replay_status("gallery.empty" if record_ids.is_empty() else "")
 	for index in record_ids.size():
 		var ending_id: String = record_ids[index]
 		var tile: Button
@@ -344,7 +342,7 @@ func _refresh_tiles() -> void:
 			if retained_row != null: retained_row.grab_focus(hide_focus)
 			else: _focus_return()
 	else:
-		_clear_replay_versions()
+		_clear_replay_versions("gallery.empty")
 		_update_scroll()
 		_focus_return()
 	if retained_row == null and (not previous_version_focus.is_empty() or previous_focus in [_record_paper, _version_selector, _replay_button]):
@@ -432,8 +430,7 @@ func _trusted_record_title(ending_id: String, versions: Array = []) -> String:
 func _refresh_replay_selection() -> void:
 	_ensure_version_selector()
 	if _selected_id.is_empty():
-		_clear_replay_versions()
-		_set_replay_status(_status_key)
+		_clear_replay_versions(_status_key)
 		return
 	var previous := str(_versions[_selected_version].signature_id) if _selected_version < _versions.size() else ""
 	_versions.clear()
@@ -463,7 +460,7 @@ func _refresh_replay_selection() -> void:
 		_retry_signature_id = ""
 		_set_replay_status("gallery.replay.playing" if _replay_owner.is_playing() else "")
 
-func _clear_replay_versions() -> void:
+func _clear_replay_versions(status: String) -> void:
 	_retry_signature_id = ""
 	_versions.clear()
 	_selected_version = 0
@@ -472,8 +469,7 @@ func _clear_replay_versions() -> void:
 	_version_selector.hide()
 	var no_versions: Array[Dictionary] = []
 	_version_register.set_versions(no_versions, "", "en", "")
-	_refresh_record_copy()
-	_sync_replay_controls()
+	_set_replay_status(status)
 
 func _sync_replay_controls() -> void:
 	var playing: bool = _replay_owner != null and _replay_owner.is_playing()
