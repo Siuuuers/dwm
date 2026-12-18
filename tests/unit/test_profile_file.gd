@@ -42,6 +42,25 @@ func test_exact_witnesses_round_trip_in_canonical_order_independent_of_content_r
 	assert_true(SCHEMA.check(restored.value).ok)
 
 
+func test_complete_visits_preserve_sorted_checksum_and_extra_variants() -> void:
+	var alternate := HISTORICAL.merged({"beat_id": "release-2"}, true)
+	var beats := [alternate, STANDARD, HISTORICAL]
+	var profile := _profile(beats)
+	profile.visited_line_ids = [STANDARD.line_id]
+	var keys: Array = profile.witnessed_caption_variants.keys()
+	keys.sort()
+	var disk: Dictionary = FILE.encode(profile).value
+	var packed: Dictionary = disk.witnessed_caption_variants
+	assert_eq(packed.sha256, "".join(keys).sha256_text())
+	assert_eq(packed.without_standard, [])
+	assert_eq(packed.extra.size(), 2)
+	assert_eq(FILE.decode(disk).value, profile)
+	beats.reverse()
+	var reversed := _profile(beats)
+	reversed.visited_line_ids = [STANDARD.line_id]
+	assert_eq(FILE.encode(reversed).value, disk)
+
+
 func test_standard_witness_reload_matches_canonical_ids_for_ascii_and_unusual_lines() -> void:
 	var logical := SCHEMA.make_defaults()
 	for line: String in ["line.Day-1.A_03", "line.retired.句", "line.old.a\"b", "line.old.a\\b"]:
