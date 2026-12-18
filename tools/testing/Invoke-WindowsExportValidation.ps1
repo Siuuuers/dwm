@@ -667,7 +667,14 @@ func _check_resource_indexes(excluded: Array) -> bool:
     if count == 0 or cache.get_position() != cache.get_length():
         push_error("Unexpected UID cache layout")
         return false
-    for entry in ProjectSettings.get_global_class_list():
+    var classes := ProjectSettings.get_global_class_list()
+    if classes.is_empty():
+        push_error("Missing packed global classes")
+        return false
+    for entry in classes:
+        if not ResourceLoader.exists(entry.path):
+            push_error("Missing packed class script: " + entry.path)
+            return false
         paths.append(entry.path)
     for path in paths:
         for folder: String in excluded:

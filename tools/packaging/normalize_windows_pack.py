@@ -2,6 +2,7 @@
 
 import hashlib
 from pathlib import Path
+import re
 import struct
 import sys
 
@@ -80,6 +81,35 @@ def player_uids(cache, files):
     return result
 
 
+def player_classes(cache, files):
+    """Keep Godot 4.6.3 global classes backed by scripts in this pack."""
+    cache = cache.replace(b'\r\n', b'\n')
+    if not cache.startswith(b'list=[') or not cache.endswith(b']\n'):
+        raise ValueError('Unexpected global class cache layout')
+    kept = []
+    for row in re.split(rb'(?<=\}), *(?=\{)', cache[6:-2]):
+        # The editor emits one flat dictionary per class. Preserve quoted spaces.
+        compact = row.replace(b'\n', b'').replace(b'": ', b'":')
+        match = re.fullmatch(
+            rb'\{"base":&"[^"\\]*","class":&"[^"\\]+","icon":"[^"\\]*",'
+            rb'"is_abstract":(?:true|false),"is_tool":(?:true|false),'
+            rb'"language":&"GDScript","path":"res://([^"\\]+\.gd)"\}', compact)
+        if not match:
+            raise ValueError('Unexpected global class cache entry')
+        name = match[1]
+        if name in files or name + b'.remap' in files:
+            kept.append(compact)
+    if not kept:
+        raise ValueError('No packed global classes')
+    return b'list=[' + b','.join(kept) + b']\n'
+
+
+INDEX_BUILDERS = {
+    b'.godot/uid_cache.bin': player_uids,
+    b'.godot/global_script_class_cache.cfg': player_classes,
+}
+
+
 def normalize(path):
     source = path.read_bytes()
     view = memoryview(source)
@@ -131,11 +161,11 @@ def normalize(path):
         span = size + (-size % 16)
         checksum = source[record + 16:record + 32]
         payload = view[start:start + span]
-        if name == b'.godot/uid_cache.bin':
-            payload = player_uids(source[start:start + size], names)
+        if name in INDEX_BUILDERS:
+            payload = INDEX_BUILDERS[name](source[start:start + size], names)
             size = len(payload)
             checksum = digest(payload)
-            payload.extend(bytes(-size % 16))
+            payload += bytes(-size % 16)
         elif name.startswith(b'.godot/shader_cache/') and name.endswith(b'.d3d12.cache'):
             payload = bytearray(payload)
             cache = memoryview(payload)[:size]

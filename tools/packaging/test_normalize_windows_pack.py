@@ -68,6 +68,32 @@ class WindowsPackTest(unittest.TestCase):
                 normalize(self.path)
             self.assertEqual(self.path.read_bytes(), data)
 
+    def test_global_classes_keep_source_and_remapped_scripts_in_order(self):
+        name = b'.godot/global_script_class_cache.cfg'
+        source = (b'{\n"base": &"Node",\n"class": &"Window",\n"icon": "res://my icon.svg",\n'
+                  b'"is_abstract": false,\n"is_tool": true,\n"language": &"GDScript",\n'
+                  b'"path": "res://my window.gd"\n}')
+        missing = source.replace(b'Window', b'Unused').replace(b'my window', b'unused')
+        compiled = source.replace(b'Window', b'Board').replace(b'my window', b'board')
+        files = [(b'board.gd.remap', b'remap'), (b'my window.gd', b'source')]
+        raw = b'list=[' + b', '.join([source, missing, compiled]) + b']\n'
+        expected = (b'list=[{"base":&"Node","class":&"Window","icon":"res://my icon.svg",'
+                    b'"is_abstract":false,"is_tool":true,"language":&"GDScript","path":"res://my window.gd"},'
+                    b'{"base":&"Node","class":&"Board","icon":"res://my icon.svg","is_abstract":false,'
+                    b'"is_tool":true,"language":&"GDScript","path":"res://board.gd"}]\n')
+        for cache in (raw, raw.replace(b'\n', b'\r\n'), expected):
+            self.path.write_bytes(pack([(name, cache)] + files))
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), pack([(name, expected)] + files, [0, 2, 1]))
+
+    def test_invalid_global_class_cache_does_not_rewrite_pack(self):
+        for cache in (b'list=[]\n', b'list=[{"path":"res://a.gd"}]\n', b'unknown'):
+            original = pack([(b'.godot/global_script_class_cache.cfg', cache)])
+            self.path.write_bytes(original)
+            with self.assertRaisesRegex(ValueError, 'global class'):
+                normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), original)
+
     def test_only_padding_and_checksums_change(self):
         for payload in (b'code', b'cOde'):
             self.path.write_bytes(fixture(b'junk', payload))

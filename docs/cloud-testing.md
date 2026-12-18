@@ -204,12 +204,17 @@ whole package, including `licenses/`. Direct Godot exports still embed
 these notices.
 
 The Windows validator temporarily places `.gdignore` markers in `tests`,
-`tools`, `docs` and `addons/gut` during export. The preset already excludes the
-files. Skipping the editor scan also keeps their paths out of the packed UID
-cache and global script class list. Cleanup removes only the markers created
-by the validator. Use a disposable checkout because the editor updates its
-local indexes. The pack audit checks both indexes. Recheck the UID cache
-record layout when upgrading from Godot 4.6.3.
+`tools`, `docs`, `addons/gut` and `addons/godot_state_charts` during export.
+The preset already excludes those files. Skipping the editor scan keeps
+their paths out of the UID cache and global script class list. Cleanup
+removes only the markers created by the validator. Use a disposable
+checkout because the editor updates its local indexes.
+
+The pack normalizer also removes global classes whose scripts have neither
+a source file nor a remap in the player. It retains class order and compacts
+the generated GDScript records. The audit checks both indexes for excluded
+folders and asks Godot to resolve every retained class path. Recheck the UID
+record layout and global class cache format when upgrading from Godot 4.6.3.
 
 For repeatable scene conversion, the Windows validator temporarily fills missing
 node IDs in the exported scenes and addons. Godot 4.6.3 otherwise assigns random
@@ -232,8 +237,8 @@ the pinned Forward+ advanced 3D shader group (group 1 of
 The normalizer also skips the eight exact FSR2 caches and the procedural
 sky cache identified in Godot 4.6.3. These are optional 3D features. It
 retains the default sky and fog caches, preserves unknown group hashes
-and rewrites the directory in its original relative order with updated
-offsets. Windowed startup fails validation on a clustered, FSR2 or sky
+and writes the directory in path order with updated offsets.
+Windowed startup fails validation on a clustered, FSR2 or sky
 shader cache miss. Recheck the selection if the game gains 3D scenes,
 upscaling, motion vectors, lightmaps or advanced lighting. Receipts and
 shaders baked on different platforms can still vary.
