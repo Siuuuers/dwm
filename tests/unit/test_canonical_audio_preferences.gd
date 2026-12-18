@@ -151,3 +151,20 @@ func test_native_mono_effect_and_master_rollback_preserve_foreign_effects_withou
 	assert_eq(port.capture_runtime().value,before)
 	for slot in range(AudioServer.get_bus_effect_count(bus)-1,-1,-1):
 		if AudioServer.get_bus_effect(bus,slot) == foreign: AudioServer.remove_bus_effect(bus,slot)
+
+
+func test_invalid_channel_settings_never_reach_output_capture() -> void:
+	var f := _fixture()
+	var settings: Dictionary = f.manager.capture_restore_state().value.settings
+	var operations: int = f.port.operations.size()
+	for patch in [
+		{&"music": null}, {&"music": {"volume": 0.1, "other": true}},
+		{&"music": {"volume": NAN, "muted": false}},
+		{&"music": {"volume": 1, "muted": false}},
+		{&"music": {"volume": 1.1, "muted": true}},
+		{&"music": {"volume": 0.3, "muted": 0}},
+		{&"mute_when_inactive": 1}, {&"output_mode": &"mono"}, {&"output_mode": "invalid"},
+	]:
+		var candidate := settings.merged(patch, true)
+		assert_eq(f.manager._apply_settings_output(candidate).code, &"invalid_audio_settings")
+		assert_eq(f.port.operations.size(), operations)

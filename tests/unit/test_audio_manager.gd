@@ -411,3 +411,24 @@ func test_runtime_audio_context_is_not_run_save_state() -> void:
 	var game: Node = autofree(preload("res://autoload/GameState.gd").new())
 	game.reset_game()
 	assert_false(game.capture_run_gameplay().has("audio_state"))
+
+
+func test_profile_defaults_and_invalid_updates_preserve_output() -> void:
+	var expected: Dictionary = _manager.initialize(_profile).value
+	_profile.values.clear()
+	var settings: Dictionary = _manager.apply_profile_preferences().value
+	assert_eq(settings, expected)
+	assert_true(settings.is_read_only())
+	for channel in MANAGER.CHANNELS:
+		assert_true(settings[channel].is_read_only())
+	var operations := _port.operations.size()
+	for patch in [
+		{&"preferences.audio.master_volume": INF},
+		{&"preferences.audio.ambience_volume": -0.1},
+		{&"preferences.audio.sfx_muted": 1},
+		{&"preferences.audio.output_mode": "surround"},
+		{&"preferences.audio.mute_when_inactive": null},
+	]:
+		_profile.values = patch
+		assert_eq(_manager.apply_profile_preferences().code, &"invalid_audio_settings")
+		assert_eq(_port.operations.size(), operations)

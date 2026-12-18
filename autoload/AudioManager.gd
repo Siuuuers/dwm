@@ -16,18 +16,16 @@ const CHANNELS := {
 	&"ambience": {"bus": &"Ambience", "volume": &"preferences.audio.ambience_volume", "muted": &"preferences.audio.ambience_muted"},
 	&"sfx": {"bus": &"SFX", "volume": &"preferences.audio.sfx_volume", "muted": &"preferences.audio.sfx_muted"},
 }
-const AUDIO_DEFAULTS := {
-	"master_volume":1.0,"master_muted":false,
-	"music_volume":0.8,"music_muted":false,
-	"ambience_volume":0.65,"ambience_muted":false,
-	"sfx_volume":0.8,"sfx_muted":false,
-	"mute_when_inactive":true,"output_mode":"stereo",
-}
 const MUSIC_PLAYERS: Array[StringName] = [&"MusicA", &"MusicB"]
 const AMBIENCE_PLAYERS: Array[StringName] = [&"AmbienceA", &"AmbienceB"]
 const SFX_PLAYERS: Array[StringName] = [&"SFX0", &"SFX1", &"SFX2", &"SFX3", &"SFX4", &"SFX5", &"SFX6", &"SFX7"]
 const UI_PLAYERS: Array[StringName] = [&"UI0", &"UI1", &"UI2", &"UI3"]
 const VOICE_PLAYERS: Array[StringName] = [&"Voice0", &"Voice1"]
+
+const PLAYER_GROUPS := {
+	&"Music": MUSIC_PLAYERS, &"Ambience": AMBIENCE_PLAYERS,
+	&"SFX": SFX_PLAYERS, &"UI": UI_PLAYERS, &"Voice": VOICE_PLAYERS,
+}
 
 signal music_context_changed(context_id: String, context: Dictionary)
 signal ambience_context_changed(context_id: String, context: Dictionary)
@@ -132,26 +130,11 @@ func initialize(profile: Node) -> Dictionary:
 		var bus_result: Dictionary = _playback_port.call(&"ensure_bus", bus_name)
 		if not bus_result.get("ok", false):
 			return bus_result
-	for player_id in MUSIC_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"Music")
-		if not result.get("ok", false):
-			return result
-	for player_id in AMBIENCE_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"Ambience")
-		if not result.get("ok", false):
-			return result
-	for player_id in SFX_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"SFX")
-		if not result.get("ok", false):
-			return result
-	for player_id in UI_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"UI")
-		if not result.get("ok", false):
-			return result
-	for player_id in VOICE_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"Voice")
-		if not result.get("ok", false):
-			return result
+	for bus: StringName in PLAYER_GROUPS:
+		for player_id: StringName in PLAYER_GROUPS[bus]:
+			var result: Dictionary = _playback_port.call(&"ensure_player", player_id, bus)
+			if not result.get("ok", false):
+				return result
 	var applied := apply_profile_preferences()
 	if not applied.get("ok", false):
 		_profile = null
@@ -341,9 +324,18 @@ func apply_profile_preferences(changed_path: StringName = &"") -> Dictionary:
 		changed_path = &""
 	if changed_path != &"" and not String(changed_path).begins_with("preferences.audio."):
 		return {"ok": true, "code": &"ok", "value": _settings, "receipt": {}, "unchanged": true}
-	var audio := {}
-	for key: String in AUDIO_DEFAULTS:
-		audio[key] = _profile.get_preference(StringName("preferences.audio."+key),AUDIO_DEFAULTS[key])
+	var audio := {
+		"master_volume": _profile.get_preference(CHANNELS.master.volume, 1.0),
+		"master_muted": _profile.get_preference(CHANNELS.master.muted, false),
+		"music_volume": _profile.get_preference(CHANNELS.music.volume, 0.8),
+		"music_muted": _profile.get_preference(CHANNELS.music.muted, false),
+		"ambience_volume": _profile.get_preference(CHANNELS.ambience.volume, 0.65),
+		"ambience_muted": _profile.get_preference(CHANNELS.ambience.muted, false),
+		"sfx_volume": _profile.get_preference(CHANNELS.sfx.volume, 0.8),
+		"sfx_muted": _profile.get_preference(CHANNELS.sfx.muted, false),
+		"mute_when_inactive": _profile.get_preference(&"preferences.audio.mute_when_inactive", true),
+		"output_mode": _profile.get_preference(&"preferences.audio.output_mode", "stereo"),
+	}
 	if not _valid_prepared_audio(audio): return _failure(&"invalid_audio_settings")
 	var candidate := _settings_from_audio(audio)
 	var applied := _apply_settings_silent(candidate)
@@ -814,32 +806,33 @@ func _apply_settings_silent(candidate: Dictionary) -> Dictionary:
 
 
 func _apply_settings_output(candidate: Dictionary) -> Dictionary:
-	var audio := {}
+	var mode: Variant = candidate.get(&"output_mode")
+	var inactive: Variant = candidate.get(&"mute_when_inactive")
+	if not _valid_output_options(mode, inactive):
+		return _failure(&"invalid_audio_settings")
+	var states := {}
 	for channel: StringName in CHANNELS:
 		var value: Variant = candidate.get(channel)
-		if typeof(value) != TYPE_DICTIONARY or value.size() != 2: return _failure(&"invalid_audio_settings")
-		audio[String(channel) + "_volume"] = value.get("volume")
-		audio[String(channel) + "_muted"] = value.get("muted")
-	audio["output_mode"] = candidate.get(&"output_mode")
-	audio["mute_when_inactive"] = candidate.get(&"mute_when_inactive")
-	if not _valid_prepared_audio(audio): return _failure(&"invalid_audio_settings")
+		if typeof(value) != TYPE_DICTIONARY or value.size() != 2 \
+				or not _valid_channel(value.get("volume"), value.get("muted")):
+			return _failure(&"invalid_audio_settings")
+		var linear: float = value.volume
+		var silent := linear <= VOLUME_SILENCE_THRESHOLD
+		states[CHANNELS[channel].bus] = {
+			"db": SILENCE_DB if silent else linear_to_db(linear),
+			"muted": value.muted or silent or (_focus_loss_mute and inactive),
+		}
+	states[&"UI"] = states[&"SFX"]
 	for method: StringName in [&"capture_output", &"restore_output", &"output_matches", &"set_output_mode"]:
 		if not _playback_port.has_method(method): return _failure(&"settings_audio_unavailable")
 	var captured: Dictionary = _playback_port.capture_output()
 	if not captured.get("ok", false): return captured
-	var states := {}
-	for channel: StringName in CHANNELS:
-		var linear: float = audio[String(channel) + "_volume"]
-		var muted: bool = audio[String(channel) + "_muted"] or linear <= VOLUME_SILENCE_THRESHOLD \
-			or (_focus_loss_mute and audio.mute_when_inactive)
-		states[CHANNELS[channel].bus] = {"db": SILENCE_DB if linear <= VOLUME_SILENCE_THRESHOLD else linear_to_db(linear), "muted": muted}
-	states[&"UI"] = states[&"SFX"]
-	var applied: Dictionary = _playback_port.set_output_mode(audio.output_mode)
+	var applied: Dictionary = _playback_port.set_output_mode(mode)
 	if applied.get("ok", false):
 		for bus: StringName in states:
 			applied = _playback_port.set_bus_state(bus, states[bus].db, states[bus].muted)
 			if not applied.get("ok", false): break
-	if applied.get("ok", false) and not _playback_port.output_matches(states, audio.output_mode):
+	if applied.get("ok", false) and not _playback_port.output_matches(states, mode):
 		applied = _failure(&"audio_output_unproven")
 	if not applied.get("ok", false):
 		var restored: Dictionary = _playback_port.restore_output(captured.value)
@@ -898,16 +891,20 @@ func _supports_output_mode(mode: String) -> bool:
 
 
 func _valid_prepared_audio(audio: Dictionary) -> bool:
-	if audio.size() != AUDIO_DEFAULTS.size(): return false
-	for key: String in AUDIO_DEFAULTS:
-		if not audio.has(key): return false
-	for channel_id in ["master","music","ambience","sfx"]:
-		var volume: Variant = audio[channel_id+"_volume"]
-		if typeof(volume) != TYPE_FLOAT or not is_finite(volume) or volume < 0.0 or volume > 1.0:
+	if audio.size() != CHANNELS.size() * 2 + 2: return false
+	for channel: String in ["master", "music", "ambience", "sfx"]:
+		if not _valid_channel(audio.get(channel + "_volume"), audio.get(channel + "_muted")):
 			return false
-		if typeof(audio[channel_id+"_muted"]) != TYPE_BOOL: return false
-	return (typeof(audio.mute_when_inactive) == TYPE_BOOL
-		and typeof(audio.output_mode) == TYPE_STRING and audio.output_mode in ["stereo","mono"])
+	return _valid_output_options(audio.get("output_mode"), audio.get("mute_when_inactive"))
+
+
+static func _valid_channel(volume: Variant, muted: Variant) -> bool:
+	return typeof(volume) == TYPE_FLOAT and is_finite(volume) and volume >= 0.0 \
+			and volume <= 1.0 and typeof(muted) == TYPE_BOOL
+
+
+static func _valid_output_options(mode: Variant, inactive: Variant) -> bool:
+	return typeof(inactive) == TYPE_BOOL and typeof(mode) == TYPE_STRING and mode in ["stereo", "mono"]
 
 
 func _warn_missing(semantic_id: String) -> Dictionary:
