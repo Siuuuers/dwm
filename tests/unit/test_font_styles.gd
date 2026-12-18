@@ -306,3 +306,16 @@ func test_shop_printable_ascii_shortcut_only_applies_to_registered_english_pixel
 	rows[0].name += "~"
 	assert_false(SHOP._covers_english_catalog(partial, rows))
 	assert_true(SHOP._covers_english_catalog(primary, rows))
+
+func test_completed_settings_and_confirmation_themes_publish_style_changes() -> void:
+	var settings := SETTINGS.build("en", 100)
+	var confirmation := SETTINGS.confirmation_theme(settings, 24, false)
+	for theme: Theme in [settings, confirmation]:
+		var face := theme.get_stylebox("normal", "Button") as StyleBoxFlat
+		assert_not_null(face)
+		assert_same(face, theme.get_stylebox("hover_pressed", "Button"))
+		watch_signals(theme)
+		face.bg_color = Color.MAGENTA
+		assert_signal_emitted(theme, "changed")
+	var next := SETTINGS.build("en", 100)
+	assert_ne((next.get_stylebox("normal", "Button") as StyleBoxFlat).bg_color, Color.MAGENTA)

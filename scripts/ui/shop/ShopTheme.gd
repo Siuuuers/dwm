@@ -56,18 +56,25 @@ static func build_scene(locale: String, percent: int, palette: StringName, high_
 static func build_from_roles(locale: String, percent: int, roles: Dictionary, font_style: String, catalog: Variant = null) -> Theme:
 	if roles.is_empty():
 		return null
+	var selected := _catalog_font(locale, percent, font_style, catalog)
+	if selected == null: return null
 	var result := Theme.new()
-	result.default_font = _catalog_font(locale, percent, font_style, catalog)
-	if result.default_font == null: return null
+	result.set_block_signals(true)
+	result.default_font = selected
 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 20, font_style)
 	var empty := StyleBoxEmpty.new()
-	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		result.set_stylebox(state, "Button", empty)
+	const BUTTON_STATES := [&"normal", &"hover", &"pressed", &"disabled", &"focus"]
+	for state: StringName in BUTTON_STATES:
+		result.set_stylebox(state, &"Button", empty)
 	for role: String in roles:
-		result.set_color(role, "Shop", roles[role])
-	result.set_color("font_color", "Label", roles.primary_ink)
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
-		result.set_color(state, "Button", roles.primary_dark_copy)
+		result.set_color(role, &"Shop", roles[role])
+	result.set_color(&"font_color", &"Label", roles.primary_ink)
+	const BUTTON_COLORS := [&"font_color", &"font_hover_color", &"font_pressed_color",
+		&"font_focus_color", &"font_disabled_color"]
+	var ink: Color = roles.primary_dark_copy
+	for state: StringName in BUTTON_COLORS:
+		result.set_color(state, &"Button", ink)
+	result.set_block_signals(false)
 	return result
 
 static func _catalog_font(locale: String, percent: int, font_style: String, catalog: Variant) -> Font:
