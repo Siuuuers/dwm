@@ -70,6 +70,17 @@ class TerminalSettlementOwner:
 		}
 		return {"ok": true, "code": &"action_consequence_accepted", "value": {}, "receipt": {}}
 
+class SharedSnapshotOwner extends TerminalSettlementOwner:
+	var can_replace := true
+	func get_configuration_context() -> Dictionary:
+		return {"ok": true, "value": {
+			"phase": _snapshot.phase, "identity": _snapshot.identity, "revision": _snapshot.revision,
+			"difficulty_id": "beginner", "difficulty_enabled": [],
+			"new_board_enabled": can_replace, "settled_inspection": false,
+		}}
+	func read_state() -> Dictionary:
+		return {"ok": true, "value": _snapshot}
+
 class PreparationOwner extends TerminalSettlementOwner:
 	var preparation_action := "begin"
 	var preparation_calls: Array[Dictionary] = []
@@ -131,6 +142,30 @@ func test_pull_exposes_only_public_projection_and_pre_reveal_flag_action() -> vo
 	var stale := (pulled.value as Dictionary).duplicate()
 	stale.revision += 1
 	assert_eq(port.get_configuration(stale).code, &"stale_minesweeper_presentation")
+
+
+func test_repeated_pull_requires_a_deeply_frozen_active_snapshot() -> void:
+	var owner := SharedSnapshotOwner.new()
+	var isolated := PORT.new()
+	assert_true(isolated.configure(owner, issuer).ok)
+	owner._snapshot = owner._snapshot.duplicate(true)
+	var board: Dictionary = owner._snapshot.board.board
+	owner._snapshot.make_read_only()
+	var first := isolated.pull("beginner")
+	assert_true(first.ok)
+	board.mine_count = -1
+	assert_false(isolated.pull("beginner").ok)
+	board.mine_count = 1
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(owner._snapshot, true)
+	var active := isolated.pull("beginner")
+	assert_true(active.ok)
+	assert_true(isolated.get_configuration(active.value).value.new_board_enabled)
+	owner.can_replace = false
+	assert_true(is_same(active.value, isolated.pull("beginner").value))
+	assert_false(isolated.get_configuration(active.value).value.new_board_enabled)
+	owner._snapshot = owner._snapshot.duplicate(true)
+	owner._snapshot.board.board.mine_count = -1
+	assert_false(isolated.pull("beginner").ok)
 
 
 func test_valid_first_reveal_and_active_flag_use_real_coordinator_and_issuer() -> void:
