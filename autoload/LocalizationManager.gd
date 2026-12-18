@@ -253,16 +253,15 @@ func register_presentation_root(root: Node) -> Dictionary:
 	var existing: WeakRef = _roots.get(root_id)
 	if existing != null and existing.get_ref() == root:
 		return _success({"root_instance_id": root_id}, &"already_registered")
+	_roots[root_id] = weakref(root)
 	if _readiness != &"ready":
-		_roots[root_id] = weakref(root)
 		return _success({"root_instance_id": root_id}, &"pending_registration")
 
-	_roots[root_id] = weakref(root)
-	var prepared := _prepare_one_root(root, _presentation_profile)
+	var prepared := _prepare_root_plans(_presentation_profile, [root_id])
 	if not prepared.get("ok", false):
 		_roots.erase(root_id)
 		return prepared
-	var applied := _apply_root_plans([prepared["value"]])
+	var applied := _apply_root_plans(prepared["value"])
 	if not applied.get("ok", false):
 		_roots.erase(root_id)
 		return applied
@@ -324,25 +323,16 @@ func finalize_restore() -> Dictionary:
 	return _success()
 
 
-func _prepare_root_plans(presentation: Dictionary) -> Dictionary:
+func _prepare_root_plans(presentation: Dictionary, ids: Array = _sorted_root_ids()) -> Dictionary:
 	var plans: Array = []
-	for root_id in _live_root_ids():
-		var root: Node = (_roots[root_id] as WeakRef).get_ref()
-		var prepared := _prepare_one_root(root, presentation)
-		if not prepared.get("ok", false):
-			return prepared
-		plans.append(prepared["value"])
+	for root_id: int in ids:
+		var root := _root_for_id(root_id)
+		if root == null: continue
+		var prepared: Variant = root.prepare_presentation(presentation)
+		if not prepared is Dictionary or not prepared.get("ok", false):
+			return prepared if prepared is Dictionary else _fail(&"invalid_root_prepare_result")
+		plans.append({"root_instance_id": root_id, "plan": prepared.get("value", {}) as Dictionary})
 	return _success(plans)
-
-
-func _prepare_one_root(root: Node, presentation: Dictionary) -> Dictionary:
-	var prepared: Variant = root.prepare_presentation(presentation)
-	if not prepared is Dictionary or not prepared.get("ok", false):
-		return prepared if prepared is Dictionary else _fail(&"invalid_root_prepare_result")
-	return _success({
-		"root_instance_id": root.get_instance_id(),
-		"plan": prepared.get("value", {}) as Dictionary,
-	})
 
 
 func _apply_root_plans(root_plans: Array) -> Dictionary:
@@ -386,8 +376,9 @@ func _finalize_roots(applied: Array) -> void:
 
 func _capture_root_states() -> Dictionary:
 	var states: Array = []
-	for root_id in _live_root_ids():
-		var root: Node = (_roots[root_id] as WeakRef).get_ref()
+	for root_id: int in _sorted_root_ids():
+		var root := _root_for_id(root_id)
+		if root == null: continue
 		var captured: Variant = root.capture_presentation_state()
 		if not captured is Dictionary or not captured.get("ok", false):
 			return captured if captured is Dictionary else _fail(&"invalid_root_capture_result")
@@ -403,24 +394,18 @@ func _rollback_root_states(states: Array) -> void:
 			root.rollback_presentation_silent(record["backup"])
 
 
-func _live_root_ids() -> Array:
-	var ids: Array = _roots.keys()
+func _sorted_root_ids() -> Array:
+	var ids := _roots.keys()
 	ids.sort()
-	var live: Array = []
-	for root_id in ids:
-		var reference: WeakRef = _roots[root_id]
-		if reference.get_ref() == null:
-			_roots.erase(root_id)
-		else:
-			live.append(root_id)
-	return live
+	return ids
 
 
 func _root_for_id(root_id: int) -> Node:
 	var reference: WeakRef = _roots.get(root_id)
-	if reference == null:
-		return null
-	return reference.get_ref()
+	if reference == null: return null
+	var root: Node = reference.get_ref()
+	if root == null: _roots.erase(root_id)
+	return root
 
 
 func _validate_root(root: Node) -> Dictionary:

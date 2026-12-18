@@ -9,13 +9,17 @@ class FakePresentationRoot:
 	var call_log: Array[StringName] = []
 	var fail_prepare := false
 	var fail_apply := false
+	var on_prepare := Callable()
+	var on_capture := Callable()
 
 	func prepare_presentation(profile: Dictionary) -> Dictionary:
 		call_log.append(&"prepare")
+		if on_prepare.is_valid(): on_prepare.call()
 		if fail_prepare: return {"ok": false, "code": &"root_prepare_failed"}
 		return {"ok": true, "value": {"profile": profile.duplicate(true)}}
 	func capture_presentation_state() -> Dictionary:
 		call_log.append(&"capture")
+		if on_capture.is_valid(): on_capture.call()
 		return {"ok": true, "value": {"profile": applied_profile.duplicate(true)}}
 	func apply_presentation_silent(plan: Dictionary) -> Dictionary:
 		call_log.append(&"apply")
@@ -145,6 +149,36 @@ func test_ready_registration_applies_current_presentation_without_stale_state() 
 	var calls_after_first: Array[StringName] = root.call_log.duplicate()
 	assert_eq(_manager.register_presentation_root(root).get("code"), &"already_registered")
 	assert_eq(root.call_log, calls_after_first)
+
+func test_preparation_skips_a_root_unregistered_by_an_earlier_root() -> void:
+	assert_true(_initialize().ok)
+	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	var second: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	assert_true(_manager.register_presentation_root(second).ok)
+	assert_true(_manager.register_presentation_root(first).ok)
+	second.call_log.clear()
+	first.on_prepare = _manager.unregister_presentation_root.bind(second)
+	var prepared: Dictionary = _manager.prepare_locale("ja")
+	assert_true(prepared.ok)
+	assert_eq(prepared.value.root_plans.size(), 1)
+	assert_eq(prepared.value.root_plans[0].root_instance_id, first.get_instance_id())
+	assert_true(second.call_log.is_empty())
+
+
+func test_capture_prunes_a_root_freed_during_the_same_pass() -> void:
+	assert_true(_initialize().ok)
+	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	var second := FakePresentationRoot.new()
+	var removed_id := second.get_instance_id()
+	assert_true(_manager.register_presentation_root(first).ok)
+	assert_true(_manager.register_presentation_root(second).ok)
+	first.on_capture = second.free
+	var state: Dictionary = _manager.capture_restore_state()
+	assert_true(state.ok)
+	assert_eq(state.value.root_states.size(), 1)
+	assert_eq(state.value.root_states[0].root_instance_id, first.get_instance_id())
+	assert_false(_manager._roots.has(removed_id))
+
 
 func test_root_apply_failure_rolls_back_prior_root_and_preserves_profile() -> void:
 	assert_true(_initialize().get("ok", false))
