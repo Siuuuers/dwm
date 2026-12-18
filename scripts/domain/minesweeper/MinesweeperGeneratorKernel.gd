@@ -61,7 +61,7 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 			"base_mine_count does not fit outside the forced cell and its exclusions",
 			{"base_mine_count": base_mine_count, "available_cells": available_cells})
 
-	var effective_max_extra := _effective_max_extra(spec, available_cells)
+	var effective_max_extra := mini(spec.requested_mine_count, available_cells) - base_mine_count
 
 	spec.capability_ids.make_read_only()
 	spec.make_read_only()
@@ -115,7 +115,7 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 	var available_cells: int = pool.size()
 	if base_mine_count > available_cells:
 		return _fail(&"base_mine_count_infeasible", "base_mine_count does not fit", {})
-	var effective_max_extra := _effective_max_extra(spec, available_cells)
+	var effective_max_extra := mini(spec.requested_mine_count, available_cells) - base_mine_count
 
 	var placement_rng := _RNG.new()
 	var placement_restored := placement_rng.restore_stream(
@@ -134,21 +134,18 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 	spec.make_read_only()
 	frontier.debug_rng_state.make_read_only()
 	frontier.explosion_rng_state.make_read_only()
-	var per_candidate_cost: int = total_cells
-	var operations_spent_this_call := 0
 
-	while operation_limit - operations_spent_this_call >= per_candidate_cost:
+	while operation_limit >= total_cells:
+		operation_limit -= total_cells
 		var mine_count: int = base_mine_count + extra_tier
-		var last_attempt := operation_limit - operations_spent_this_call < per_candidate_cost * 2
-		var mine_indices := sample_mine_indices(pool, mine_count, placement_rng, not last_attempt)
+		var mine_indices := sample_mine_indices(pool, mine_count, placement_rng, operation_limit >= total_cells)
 		var layout := {
 			"schema_version": 1, "width": width, "height": height,
 			"mine_indices": mine_indices, "mine_count": mine_indices.size(),
 		}
-		var verified: Dictionary = _VERIFIER.check_candidate(layout, forced_cell, per_candidate_cost)
+		var verified: Dictionary = _VERIFIER.check_candidate(layout, forced_cell, total_cells)
 		candidate_ordinal += 1
-		operations_spent_this_call += per_candidate_cost
-		operations_used += per_candidate_cost
+		operations_used += total_cells
 
 		if verified.get("ok", false):
 			mine_indices.sort()
@@ -199,14 +196,6 @@ static func is_legal_status(status: Variant) -> bool:
 
 
 
-static func _effective_max_extra(spec: Dictionary, available_cells: int) -> int:
-	var base_mine_count: int = int(spec["base_mine_count"])
-	var requested_extra: int = int(spec["requested_mine_count"]) - base_mine_count
-	var max_fit_extra: int = available_cells - base_mine_count
-	var effective: int = mini(requested_extra, max_fit_extra)
-	return maxi(effective, 0)
-
-
 static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height: int) -> Array[int]:
 	if not zero_mode: return [forced_cell]
 	var excluded := _SCHEMA.neighbors(forced_cell, width, height)
@@ -214,9 +203,10 @@ static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height
 	return excluded
 
 
-static func placement_pool(forced_cell: int, zero_mode: bool, width: int, height: int) -> Array[int]:
-	var pool: Array[int] = []
-	pool.assign(range(width * height))
+static func placement_pool(forced_cell: int, zero_mode: bool, width: int, height: int) -> PackedInt32Array:
+	var pool := PackedInt32Array()
+	pool.resize(width * height)
+	for index in pool.size(): pool[index] = index
 	var excluded := excluded_cells(forced_cell, zero_mode, width, height)
 	excluded.reverse()
 	for index in excluded:
@@ -231,7 +221,7 @@ static func sample_dispositions(count: int, rng: _RNG) -> Array[String]:
 	return dispositions
 
 
-static func sample_mine_indices(pool: Array[int], mine_count: int, rng: _RNG, restore_pool: bool = false) -> Array[int]:
+static func sample_mine_indices(pool: PackedInt32Array, mine_count: int, rng: _RNG, restore_pool: bool = false) -> Array[int]:
 	var selected: Array[int] = []
 	selected.resize(mine_count)
 	if restore_pool: pool = pool.duplicate()

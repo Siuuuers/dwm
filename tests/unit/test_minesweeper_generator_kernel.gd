@@ -355,27 +355,43 @@ func _run_to_conclusion(frontier: Dictionary, operation_limit: int, max_slices: 
 
 
 func test_retry_sampling_restores_pool_and_draws_the_same_indices_as_a_final_attempt() -> void:
-	var pool: Array[int] = [2, 6, 8, 9]
+	var pool := PackedInt32Array([2, 6, 8, 9])
 	for mine_count in [0, 1, 3, 4]:
-		var final_pool: Array[int] = [2, 6, 8, 9]
+		var final_pool := pool.duplicate()
 		var retry_rng := RNG.new()
 		var final_rng := RNG.new()
 		retry_rng.seed(&"minesweeper_placement_v1", "retry-sampling")
 		final_rng.seed(&"minesweeper_placement_v1", "retry-sampling")
 		var sampled := KERNEL.sample_mine_indices(pool, mine_count, retry_rng, true)
+		assert_eq(sampled.get_typed_builtin(), TYPE_INT)
 		assert_eq(sampled, KERNEL.sample_mine_indices(final_pool, mine_count, final_rng))
 		assert_eq(retry_rng.capture(), final_rng.capture())
-		assert_eq(pool, [2, 6, 8, 9])
+		assert_eq(pool, PackedInt32Array([2, 6, 8, 9]))
 
 
 func test_placement_pool_keeps_row_order_after_first_cell_exclusions() -> void:
 	for size: Vector2i in [Vector2i(1, 1), Vector2i(1, 5), Vector2i(6, 1), Vector2i(6, 5)]:
 		for forced in size.x * size.y:
 			for zero: bool in [false, true]:
-				var expected: Array[int] = []
+				var expected := PackedInt32Array()
 				for cell in size.x * size.y:
 					var dx := absi(cell % size.x - forced % size.x)
 					var dy := absi(cell / size.x - forced / size.x)
 					if maxi(dx, dy) > int(zero):
 						expected.append(cell)
 				assert_eq(KERNEL.placement_pool(forced, zero, size.x, size.y), expected)
+
+
+func test_partial_candidate_budget_preserves_the_next_draw() -> void:
+	var spec := _spec(4, 4, 6, 0, 6, ["first_cell_safe"], "partial-budget")
+	var start: Dictionary = _begin(spec, 0, KERNEL.MODE_CANDIDATE_SEARCH).value.preparation
+	var short: Dictionary = KERNEL.advance(start, 15).value.preparation
+	var expected := start.duplicate(true)
+	expected.slice_sequence += 1
+	assert_eq(short, expected)
+	var exact: Dictionary = KERNEL.advance(start, 16).value.preparation
+	assert_eq(exact.candidate_ordinal, 1)
+	assert_eq(exact.operations_used, 16)
+	assert_eq(KERNEL.advance(start, 31).value.preparation, exact)
+	exact.slice_sequence += 1
+	assert_eq(KERNEL.advance(short, 16).value.preparation, exact)
