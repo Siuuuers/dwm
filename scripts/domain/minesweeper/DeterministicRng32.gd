@@ -91,12 +91,15 @@ func restore_stream(stream_id: StringName, nonce: String, state: Dictionary) -> 
 		for key: String in _CAPTURE_KEYS:
 			if not state.has(key):
 				return _fail(&"rng_state_shape_invalid", "missing member: %s" % key, {"missing": key})
-	if StringName(state["algorithm"]) != ALGORITHM:
+	var saved_algorithm: Variant = state["algorithm"]
+	if not (saved_algorithm is StringName or saved_algorithm is String) or saved_algorithm != ALGORITHM:
 		return _fail(&"rng_state_algorithm_mismatch", "captured state algorithm does not match", {})
-	if StringName(state["stream_id"]) != stream_id:
+	var saved_stream_id: Variant = state["stream_id"]
+	if not (saved_stream_id is StringName or saved_stream_id is String) or saved_stream_id != stream_id:
 		return _fail(&"rng_state_stream_mismatch",
 			"captured state belongs to a different stream_id than this instance's own", {})
-	if String(state["nonce"]) != nonce:
+	var saved_nonce: Variant = state["nonce"]
+	if not (saved_nonce is StringName or saved_nonce is String) or saved_nonce != nonce:
 		return _fail(&"rng_state_nonce_mismatch",
 			"captured state belongs to a different nonce than this instance's own", {})
 	var word: Variant = state["state"]

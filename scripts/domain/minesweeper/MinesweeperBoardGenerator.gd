@@ -23,11 +23,7 @@ static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dicti
 
 	var capability_ids: Array = spec["capability_ids"]
 	var zero_mode: bool = capability_ids.has("first_cell_zero")
-	var excluded := _KERNEL.excluded_cells(first_cell, zero_mode, width, height)
-	var pool: Array[int] = []
-	for index in range(total_cells):
-		if not excluded.has(index):
-			pool.append(index)
+	var pool := _KERNEL.placement_pool(first_cell, zero_mode, width, height)
 	var base_mine_count: int = int(spec["base_mine_count"])
 	if base_mine_count > pool.size():
 		return _fail(&"base_mine_count_infeasible",

@@ -110,11 +110,7 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 
 	var capability_ids: Array = spec["capability_ids"]
 	var zero_mode: bool = capability_ids.has("first_cell_zero")
-	var excluded := excluded_cells(forced_cell, zero_mode, width, height)
-	var pool: Array[int] = []
-	for index in range(total_cells):
-		if not excluded.has(index):
-			pool.append(index)
+	var pool := placement_pool(forced_cell, zero_mode, width, height)
 	var base_mine_count: int = int(spec["base_mine_count"])
 	var available_cells: int = pool.size()
 	if base_mine_count > available_cells:
@@ -217,6 +213,17 @@ static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height
 		for neighbor: int in _SCHEMA.neighbors(forced_cell, width, height):
 			excluded[neighbor] = true
 	return excluded
+
+
+static func placement_pool(forced_cell: int, zero_mode: bool, width: int, height: int) -> Array[int]:
+	var pool: Array[int] = []
+	pool.assign(range(width * height))
+	var excluded := excluded_cells(forced_cell, zero_mode, width, height).keys()
+	excluded.sort()
+	excluded.reverse()
+	for index: int in excluded:
+		pool.remove_at(index)
+	return pool
 
 
 static func sample_dispositions(count: int, rng: _RNG) -> Array[String]:

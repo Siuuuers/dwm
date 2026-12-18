@@ -376,3 +376,27 @@ func test_restore_stream_resumes_without_reseeding_and_rejects_partial_changes()
 	invalid.draw_count = -1
 	assert_eq(resumed.restore_stream(&"debug", "board", invalid).code, &"rng_state_draw_count_invalid")
 	assert_eq(resumed.capture(), before)
+
+
+func test_restore_rejects_non_text_identity_without_advancing_stream() -> void:
+	var rng := _rng()
+	var saved: Dictionary = rng.seed(&"placement", "board").value
+	var control := _rng()
+	control.seed(&"placement", "board")
+	rng.next_u32()
+	control.next_u32()
+	var errors := {
+		"algorithm": &"rng_state_algorithm_mismatch",
+		"stream_id": &"rng_state_stream_mismatch",
+		"nonce": &"rng_state_nonce_mismatch",
+	}
+	for key: String in errors:
+		for value: Variant in [null, 42, [], {}]:
+			var forged := saved.duplicate()
+			forged[key] = value
+			assert_eq(rng.prepare_restore(forged).get("code"), errors[key])
+	assert_eq(rng.next_u32(), control.next_u32())
+	var text := saved.duplicate()
+	text.algorithm = String(text.algorithm)
+	text.stream_id = String(text.stream_id)
+	assert_true(rng.prepare_restore(text).ok)

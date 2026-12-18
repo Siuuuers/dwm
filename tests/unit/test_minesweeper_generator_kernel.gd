@@ -366,3 +366,16 @@ func test_retry_sampling_restores_pool_and_draws_the_same_indices_as_a_final_att
 		assert_eq(sampled, KERNEL.sample_mine_indices(final_pool, mine_count, final_rng))
 		assert_eq(retry_rng.capture(), final_rng.capture())
 		assert_eq(pool, [2, 6, 8, 9])
+
+
+func test_placement_pool_keeps_row_order_after_first_cell_exclusions() -> void:
+	for size: Vector2i in [Vector2i(1, 1), Vector2i(1, 5), Vector2i(6, 1), Vector2i(6, 5)]:
+		for forced in size.x * size.y:
+			for zero: bool in [false, true]:
+				var expected: Array[int] = []
+				for cell in size.x * size.y:
+					var dx := absi(cell % size.x - forced % size.x)
+					var dy := absi(cell / size.x - forced / size.x)
+					if maxi(dx, dy) > int(zero):
+						expected.append(cell)
+				assert_eq(KERNEL.placement_pool(forced, zero, size.x, size.y), expected)
