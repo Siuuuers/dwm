@@ -28,7 +28,7 @@ func _ready() -> void:
 func refresh() -> Dictionary:
 	if _localization == null or not _localization.has_method("t") or not _localization.has_method("has_key"):
 		return _fail(&"localization_not_available")
-	if _target == null or not is_instance_valid(_target):
+	if not is_instance_valid(_target):
 		_target = get_node_or_null(target_path)
 	if _target == null:
 		return _fail(&"invalid_target")
@@ -37,7 +37,7 @@ func refresh() -> Dictionary:
 	if key.is_empty() or not _localization.has_key(key):
 		return _fail(&"unknown_localization_key")
 	var translated: String = _localization.t(key, parameters)
-	if translated == "[format_error:%s]" % key:
+	if translated.begins_with("[format_error:") and translated == "[format_error:%s]" % key:
 		return _fail(&"parameter_mismatch")
 	_target.set(target_property, translated)
 	return {"ok": true, "code": &"ok", "value": {}, "receipt": {}}
@@ -54,6 +54,7 @@ func _refresh_after_bootstrap() -> void:
 
 func _has_property(target: Object, property_name: String) -> bool:
 	if property_name == "text" and (target is Button or target is Label): return true
+	if ClassDB.class_get_property_setter(target.get_class(), property_name) != &"": return true
 	for property in target.get_property_list():
 		if property["name"] == property_name:
 			return true
