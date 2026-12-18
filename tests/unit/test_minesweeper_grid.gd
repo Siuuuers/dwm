@@ -950,3 +950,40 @@ func test_board_replacement_refreshes_only_previous_and_repaired_focus() -> void
 	assert_eq(grid.refreshed, [0])
 	assert_true(grid.cell_nodes[0].focused)
 	assert_true(grid.accessibility_name.begins_with("Row 1, column 1"))
+
+func test_equal_frozen_cells_keep_current_identity_and_recheck_board_rules() -> void:
+	var grid := _grid()
+	var first := _projection([_cell(0), _cell(1)])
+	var next := _projection([_cell(0), _cell(1, {"mark":"flag", "actions":["unflag"]})])
+	for board: Dictionary in [first, next]:
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(board)
+		assert_true(grid.present(board))
+	assert_same(grid.cell_nodes[0].public_cell, next.cells[0])
+	assert_eq(grid.cell_nodes[1].accessibility_name, "Flag")
+	for change: Dictionary in [{"custody": true}, {"terminal": true}]:
+		assert_true(grid.can_present(next))
+		var invalid := next.merged(change, true)
+		invalid.make_read_only()
+		assert_false(grid.present(invalid))
+		assert_same(grid.projection, next)
+
+func test_equal_cells_require_exact_types_and_immutable_actions_for_reuse() -> void:
+	var grid := _grid()
+	var first := _projection([_cell(0), _cell(1)])
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(first)
+	assert_true(grid.present(first))
+	for change: Dictionary in [{"index": 1.0}, {"number": 0.0}, {"face": &"covered"}, {"actions": [&"reveal", "flag"]}]:
+		assert_true(grid.can_present(first))
+		var invalid := _projection([first.cells[0], _cell(1, change)])
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(invalid)
+		assert_false(grid.present(invalid))
+		assert_same(grid.projection, first)
+	assert_true(grid.can_present(first))
+	var shallow := _projection([first.cells[0], _cell(1)])
+	shallow.cells[1].make_read_only()
+	shallow.cells.make_read_only()
+	shallow.make_read_only()
+	assert_true(grid.can_present(shallow))
+	shallow.cells[1].actions.append("chord")
+	assert_false(grid.present(shallow))
+	assert_same(grid.projection, first)

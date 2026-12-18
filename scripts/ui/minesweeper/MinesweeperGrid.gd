@@ -135,6 +135,8 @@ func _configure_context(locale: String = "en", percent: int = 100, large: bool =
 	return true
 
 func can_present(value: Dictionary) -> bool:
+	if is_same(value, _validated_frozen_projection): return not value.is_empty()
+	var previous: Array = _validated_frozen_projection.get("cells", [])
 	_validated_frozen_projection = {}
 	if value.size() != TOP_KEYS.size() or not value.has_all(TOP_KEYS): return false
 	if not value.width is int or value.width <= 0 or not value.height is int or value.height <= 0: return false
@@ -149,7 +151,8 @@ func can_present(value: Dictionary) -> bool:
 	for index in cells.size():
 		if not cells[index] is Dictionary: return false
 		var public_cell: Dictionary = cells[index]
-		if not CELL.validate(public_cell) or public_cell.index != index: return false
+		if index >= previous.size() or previous[index] != public_cell:
+			if not CELL.validate(public_cell) or public_cell.index != index: return false
 		frozen = frozen and public_cell.is_read_only() and public_cell.actions.is_read_only()
 		if custody and (public_cell.inspectable or not public_cell.actions.is_empty()): return false
 		if terminal:
@@ -163,9 +166,8 @@ func can_present(value: Dictionary) -> bool:
 	return true
 
 func present(value: Dictionary) -> bool:
-	if not is_same(value, _validated_frozen_projection) and not can_present(value): return false
+	if not can_present(value): return false
 	var validated := _validated_frozen_projection
-	_validated_frozen_projection = {}
 	_cancel_for_projection()
 	projection = value
 	_rebuild(validated)
