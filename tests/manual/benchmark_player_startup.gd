@@ -13,6 +13,11 @@ func _cached_validation_scripts() -> Array[String]:
 		if ResourceLoader.has_cached(path): cached.append(path)
 	return cached
 
+var _draws := 0
+
+func _count_draw() -> void:
+	_draws += 1
+
 func _initialize() -> void:
 	observe.call_deferred()
 
@@ -41,6 +46,7 @@ func observe() -> void:
 				if title_tick == 0:
 					if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 					title_tick = Time.get_ticks_usec()
+					RenderingServer.frame_post_draw.connect(_count_draw)
 					last_tick = title_tick
 					at_title = _cached_validation_scripts()
 					print("PLAYER_TITLE " + JSON.stringify({"engine_ticks_us": title_tick}))
@@ -54,7 +60,7 @@ func observe() -> void:
 					continue
 				print("PLAYER_STARTUP " + JSON.stringify({"engine_ticks_us": Time.get_ticks_usec(), "title_ticks_us": title_tick,
 					"display": DisplayServer.get_name(), "revision": OS.get_environment("DWM_BENCHMARK_REVISION"),
-					"prefetched_us": prefetched_us, "longest_gap_us": longest_gap, "validation_at_title": at_title,
+					"draws_after_title": _draws, "prefetched_us": prefetched_us, "longest_gap_us": longest_gap, "validation_at_title": at_title,
 					"validation_at_ready": _cached_validation_scripts()}))
 				bootstrap.request_quit()
 				return

@@ -141,8 +141,6 @@ func _process(_delta: float) -> void:
 			if not result.get("ok", false):
 				_phase = &"idle"
 			elif result.ready:
-				if _started_from_main_scene and DisplayServer.get_name() != "headless":
-					OS.low_processor_usage_mode = true
 				_phase = &"idle"
 				queue_resources(_bootstrap.BACKGROUND_RESOURCES)
 
@@ -157,8 +155,10 @@ func shutdown() -> void:
 
 
 func _begin_background_after_title_draw() -> void:
-	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+	var rendered := DisplayServer.get_name() != "headless"
+	if rendered: await RenderingServer.frame_post_draw
 	else: await get_tree().process_frame
 	if _phase == &"closing": return
+	if rendered and _started_from_main_scene: OS.low_processor_usage_mode = true
 	queue_resources(_runtime_paths)
 	_phase = &"runtime"

@@ -1,5 +1,10 @@
 extends SceneTree
 
+var _draws := 0
+
+func _count_draw() -> void:
+	_draws += 1
+
 func _initialize() -> void:
 	observe.call_deferred()
 
@@ -29,6 +34,7 @@ func observe() -> void:
 		if title == 0:
 			await _wait_for_draw()
 			title = Time.get_ticks_usec()
+			RenderingServer.frame_post_draw.connect(_count_draw)
 		if gallery_press == 0:
 			if Time.get_ticks_usec() - title < 150000: continue
 			if not gallery.is_visible_in_tree() or gallery.disabled: break
@@ -52,6 +58,7 @@ func observe() -> void:
 			settings_visible = Time.get_ticks_usec()
 		if ready == 0: continue
 		print("TITLE_SWITCH " + JSON.stringify({
+			"draws_after_title": _draws,
 			"gallery_us": gallery_visible - gallery_press,
 			"settings_us": settings_visible - settings_press,
 			"runtime_after_title_us": ready - title,
