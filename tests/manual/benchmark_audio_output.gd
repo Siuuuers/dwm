@@ -14,7 +14,13 @@ func _run() -> void:
 		push_error(str(initial))
 		quit(1)
 		return
-	var ok := _measure_buses(port) if OS.get_cmdline_user_args().has("--buses") else _measure_settings(manager, initial.value)
+	var ok: bool
+	if OS.get_cmdline_user_args().has("--restore"):
+		ok = _measure_restore(manager)
+	elif OS.get_cmdline_user_args().has("--buses"):
+		ok = _measure_buses(port)
+	else:
+		ok = _measure_settings(manager, initial.value)
 	await manager.shutdown()
 	manager.free()
 	profile.free()
@@ -56,3 +62,23 @@ func _measure_buses(port: RefCounted) -> bool:
 		var restore := Time.get_ticks_usec() - start
 		print("sample=%d capture=%d restore=%d" % [sample, capture, restore])
 	return true
+
+
+func _measure_restore(manager: Node) -> bool:
+	var original: Dictionary = manager.capture_restore_state()
+	if not original.ok:
+		return false
+	var plan := {"snapshot": original.value.snapshot}
+	for sample in 19:
+		var start := Time.get_ticks_usec()
+		for i in 500:
+			if not manager.apply_restore_silent(plan).ok or not manager.finalize_restore().ok:
+				return false
+		var apply := Time.get_ticks_usec() - start
+		start = Time.get_ticks_usec()
+		for i in 500:
+			if not manager.apply_restore_silent(plan).ok or not manager.rollback_restore_silent({}).ok:
+				return false
+		var rollback := Time.get_ticks_usec() - start
+		print("sample=%d apply=%d rollback=%d" % [sample, apply, rollback])
+	return manager.rollback_restore_silent(original.value).ok and manager.capture_restore_state().value == original.value

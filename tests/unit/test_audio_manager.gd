@@ -432,3 +432,53 @@ func test_profile_defaults_and_invalid_updates_preserve_output() -> void:
 		_profile.values = patch
 		assert_eq(_manager.apply_profile_preferences().code, &"invalid_audio_settings")
 		assert_eq(_port.operations.size(), operations)
+
+
+func test_restore_shares_one_backup_and_compensates_once_on_second_channel_failure() -> void:
+	assert_true(_manager.initialize(_profile).ok)
+	assert_true(_manager.set_music_context("menu").ok)
+	assert_true(_manager.set_ambience_context("rain").ok)
+	var before: Dictionary = _manager.capture_restore_state().value
+	for clear in [false, true]:
+		var plan := {"snapshot": {
+			"music_context_id": "" if clear else "hospital", "music_context": {},
+			"ambience_context_id": "" if clear else "room", "ambience_context": {},
+		}}
+		_port.operations.clear()
+		_port.fail_next(&"stop_and_clear" if clear else &"assign_stream", &"AmbienceA")
+		assert_eq(_manager.apply_restore_silent(plan).code, &"injected_audio_failure")
+		var operations := _port.operations.map(func(entry: Dictionary): return entry.operation)
+		assert_eq(operations.count(&"capture_runtime"), 1)
+		assert_eq(operations.count(&"restore_runtime"), 1)
+		assert_eq(_manager.capture_restore_state().value, before)
+		_port.operations.clear()
+		assert_true(_manager.apply_restore_silent(plan).ok)
+		operations = _port.operations.map(func(entry: Dictionary): return entry.operation)
+		assert_eq(operations.count(&"capture_runtime"), 1)
+		assert_eq(operations.count(&"restore_runtime"), 0)
+		assert_true(_manager.rollback_restore_silent({}).ok)
+		assert_eq(_manager.capture_restore_state().value, before)
+
+
+class RefusingRollbackPort extends "res://tests/support/FakeAudioPlaybackPort.gd":
+	func restore_runtime(backup: Dictionary) -> Dictionary:
+		fail_next(&"restore_runtime")
+		return super.restore_runtime(backup)
+
+
+func test_failed_channel_compensation_mutes_the_affected_bus_and_latches_recovery() -> void:
+	var port := RefusingRollbackPort.new()
+	var manager := MANAGER.new(port)
+	add_child_autofree(manager)
+	var gate := FAKE_GATE.new()
+	assert_true(manager.configure_mutation_gate(gate).ok)
+	assert_true(manager.initialize(_profile).ok)
+	assert_true(manager.set_ambience_context("rain").ok)
+	port.fail_next(&"stop_and_clear", &"AmbienceA")
+	var result := manager.apply_restore_silent({"snapshot": MANAGER.EMPTY_SEMANTIC_CONTEXT})
+	assert_eq(result.code, &"audio_runtime_indeterminate")
+	assert_true(result.fatal)
+	assert_true(gate.is_fatal_latched())
+	assert_true(port.bus_states[&"Ambience"].muted)
+	for id in MANAGER.AMBIENCE_PLAYERS:
+		assert_false(port.players[id].playing)
