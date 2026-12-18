@@ -127,6 +127,20 @@ func test_live_text_size_changes_reach_visible_and_hidden_settings() -> void:
 	content.free()
 
 
+func test_binding_focus_after_same_frame_layout_change() -> void:
+	var fixture := _fixture()
+	var content: Control = fixture.content
+	await _settle()
+	assert_true(fixture.profile.set_preference(&"preferences.accessibility.text_size", 150).ok)
+	content.select_category("controls")
+	var binding: Button = content._controls_sheet.button_for("game_quick_save", "keyboard")
+	binding.grab_focus()
+	await _settle()
+	assert_true(binding.has_focus())
+	_assert_inside(binding.get_global_rect().grow(8), content.sheet_scroll.get_global_rect(), "Focus follows the resized binding")
+	content.free()
+
+
 func test_every_enabled_control_can_be_revealed_at_all_locales_and_sizes() -> void:
 	for locale: String in LOCALES:
 		for percent: int in SIZES:
