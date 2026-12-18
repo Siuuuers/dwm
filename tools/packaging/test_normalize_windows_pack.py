@@ -3,6 +3,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+import zlib
 
 from normalize_windows_pack import ADVANCED_3D, OPTIONAL_3D_CACHES, digest, normalize
 
@@ -38,6 +39,31 @@ class WindowsPackTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / 'test.pck'
+
+    def test_authored_timelines_are_lossless_and_stable_at_their_original_paths(self):
+        path = b'dialogic/timelines/authored_week/Day1.dtl'
+        source = 'label Day1\n駅の前。 #id:line.one\nreturn\n'.encode() * 100
+        encoded = b'\xffDTL' + struct.pack('<I', len(source)) + zlib.compress(source, 9)
+        self.assertLess(len(encoded), len(source))
+        self.path.write_bytes(pack([(path, source)]))
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), pack([(path, encoded)]))
+        for name, data in [(path, b'return'), (b'other/Day1.dtl', source), (path + b'.uid', source)]:
+            original = pack([(name, data)])
+            self.path.write_bytes(original)
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), original)
+
+    def test_invalid_timeline_stream_cannot_be_renormalized(self):
+        frame = b'\xffDTL' + struct.pack('<I', 8) + zlib.compress(b'12345678')
+        for data in [frame[:7], frame[:8] + b'bad', frame[:-1], frame + b'x', frame[:4] + struct.pack('<I', 7) + frame[8:],
+                     frame[:4] + struct.pack('<I', 8 * 1024 * 1024 + 1) + frame[8:]]:
+            original = pack([(b'dialogic/timelines/authored_week/Day1.dtl', data)])
+            self.path.write_bytes(original)
+            with self.assertRaises(ValueError):
+                normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), original)
 
     def test_uid_index_keeps_runtime_paths_in_stable_order(self):
         def index(rows):

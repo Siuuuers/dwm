@@ -42,7 +42,7 @@ func _parse_all() -> bool:
 	for entry: Dictionary in selected.bundle.entry_manifest.entries:
 		var path: String = entry.locators.en.path
 		if sources.has(path): continue
-		var source := FileAccess.get_file_as_string(path)
+		var source := DialogicTimelineFormatLoader.source_text(FileAccess.get_file_as_bytes(path))
 		if source.is_empty(): return false
 		sources[path] = source
 	if sources.is_empty(): return false
@@ -127,7 +127,7 @@ func _measure_indexed(entries: Array, programmes: Dictionary, compiled: Dictiona
 	for entry: Dictionary in entries:
 		var path: String = entry.locators.en.path
 		if not sources.has(path):
-			var text := FileAccess.get_file_as_string(path)
+			var text := DialogicTimelineFormatLoader.source_text(FileAccess.get_file_as_bytes(path))
 			if text.is_empty(): return false
 			sources[path] = ADAPTER._index_scene_programme_source(text)
 		var id: String = entry.entry_id

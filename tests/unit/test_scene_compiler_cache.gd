@@ -98,6 +98,32 @@ func test_resource_type_is_checked_once_per_physical_revision_across_entries() -
 	assert_eq(refused.code, &"scene_programme_unavailable")
 	assert_eq(_counting_loader.loads, 3, "a replacement of the wrong resource type is rejected")
 
+func test_packed_and_plain_timelines_compile_identically_and_detect_edits() -> void:
+	_write(SHARED_SOURCE)
+	var expected := ADAPTER.compile_scene_programme(PATH, "first", CALLABLES)
+	assert_true(expected.ok)
+	var raw := SHARED_SOURCE.to_utf8_buffer()
+	var packed := PackedByteArray([255, 68, 84, 76, 0, 0, 0, 0])
+	packed.encode_u32(4, raw.size())
+	packed.append_array(raw.compress(FileAccess.COMPRESSION_DEFLATE))
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_buffer(packed)
+	file.close()
+	var timeline := ResourceLoader.load(PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as DialogicTimeline
+	assert_not_null(timeline)
+	if timeline == null: return
+	assert_eq("\n".join(timeline.events), SHARED_SOURCE)
+	var compiled := ADAPTER.compile_scene_programme(PATH, "first", CALLABLES)
+	assert_eq(compiled, expected)
+	assert_false(is_same(compiled, expected))
+	_write(SHARED_SOURCE.replace("TEST first.", "TEST changed."))
+	var changed := ADAPTER.compile_scene_programme(PATH, "first", CALLABLES)
+	assert_true(changed.ok)
+	assert_ne(changed.value.content_sha256, compiled.value.content_sha256)
+	assert_eq(DialogicTimelineFormatLoader.source_text(packed.slice(0, 7)), "")
+	packed.encode_u32(4, 8 * 1024 * 1024 + 1)
+	assert_eq(DialogicTimelineFormatLoader.source_text(packed), "")
+
 func test_compiled_values_are_read_only_and_follow_physical_source_and_arguments() -> void:
 	var original := "label cache\n\\TEST first. #id:line.cache.one\nreturn\n"
 	_write(original)

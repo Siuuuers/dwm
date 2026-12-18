@@ -528,7 +528,7 @@ static func _compile_scene_programme_observed_body(path: String, entry_label: St
 		return cached.results[key]
 	var parsed: Dictionary = parsed_sources.get(path, {}) if cacheable else {}
 	if parsed.is_empty() or parsed.bytes != bytes:
-		parsed = _index_scene_programme_source(bytes.get_string_from_utf8())
+		parsed = _index_scene_programme_source(DialogicTimelineFormatLoader.source_text(bytes))
 		parsed["bytes"] = bytes
 		if cacheable: parsed_sources[path] = parsed
 	var result := _compile_scene_programme_timeline(parsed, entry_label, callable_labels, markers)

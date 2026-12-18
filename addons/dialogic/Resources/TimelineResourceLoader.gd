@@ -2,6 +2,8 @@
 class_name DialogicTimelineFormatLoader
 extends ResourceFormatLoader
 
+const PACKED_DTL_MAGIC := 0x4c5444ff
+
 
 ## Returns all excepted extenstions
 func _get_recognized_extensions() -> PackedStringArray:
@@ -31,6 +33,16 @@ func _handles_type(typename: StringName) -> bool:
 	return ClassDB.is_parent_class(typename, "Resource")
 
 
+static func source_text(bytes: PackedByteArray) -> String:
+	if bytes.size() < 4 or bytes.decode_u32(0) != PACKED_DTL_MAGIC:
+		return bytes.get_string_from_utf8()
+	if bytes.size() <= 8: return ""
+	var size := bytes.decode_u32(4)
+	if size == 0 or size > 8 * 1024 * 1024: return ""
+	var raw := bytes.slice(8).decompress(size, FileAccess.COMPRESSION_DEFLATE)
+	return raw.get_string_from_utf8() if raw.size() == size else ""
+
+
 ## Parse the file and return a resource
 func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_mode: int) -> Variant:
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -41,8 +53,10 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_
 		print("[Dialogic] Error opening file:", FileAccess.get_open_error())
 		return FileAccess.get_open_error()
 
+	var text := source_text(file.get_buffer(file.get_length()))
+	if text.is_empty() and file.get_length() > 0: return ERR_FILE_CORRUPT
 	var tml: Resource = load("res://addons/dialogic/Resources/timeline.gd").new()
-	tml.from_text(file.get_as_text())
+	tml.from_text(text)
 	return tml
 
 

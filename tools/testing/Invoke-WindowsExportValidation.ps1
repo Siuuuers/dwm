@@ -447,6 +447,7 @@ func _audit() -> void:
         return
     var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
     var story_file: Script = load("res://scripts/data/StoryFile.gd")
+    var timeline_loader: Script = load("res://addons/dialogic/Resources/TimelineResourceLoader.gd")
     var registration_text := ""
     for path: String in expected:
         var digest: String
@@ -458,6 +459,9 @@ func _audit() -> void:
                 return
             if path == manifest.SCENE_STORY_BUNDLE_PATH: registration_text = text
             digest = text.sha256_text()
+        elif path.begins_with("res://dialogic/timelines/authored_week/") and path.ends_with(".dtl"):
+            var timeline_bytes := FileAccess.get_file_as_bytes(path)
+            digest = timeline_loader.source_text(timeline_bytes).sha256_text()
         else:
             digest = FileAccess.get_sha256(path)
         if digest != expected[path]:

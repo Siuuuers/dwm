@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import zlib
 
 
 ADVANCED_3D = (b'.godot/shader_cache/SceneForwardClusteredShaderRD/'
@@ -112,6 +113,30 @@ INDEX_BUILDERS = {
 }
 
 
+TIMELINE_HEADER = b'\xffDTL'
+MAX_TIMELINE_BYTES = 8 * 1024 * 1024
+
+
+def pack_timeline(data):
+    if data.startswith(TIMELINE_HEADER):
+        if len(data) < 8:
+            raise ValueError('Truncated timeline header')
+        size, = struct.unpack_from('<I', data, 4)
+        if 0 < size <= MAX_TIMELINE_BYTES:
+            stream = zlib.decompressobj()
+            try:
+                raw = stream.decompress(data[8:], size + 1)
+            except zlib.error as error:
+                raise ValueError('Invalid timeline stream') from error
+            if len(raw) == size and stream.eof and not stream.unused_data:
+                return data
+        raise ValueError('Invalid compressed timeline')
+    if not data or len(data) > MAX_TIMELINE_BYTES:
+        return data
+    encoded = TIMELINE_HEADER + struct.pack('<I', len(data)) + zlib.compress(data, 9)
+    return encoded if len(encoded) < len(data) else data
+
+
 def normalize(path):
     source = path.read_bytes()
     view = memoryview(source)
@@ -166,8 +191,10 @@ def normalize(path):
         checksum = source[record + 16:record + 32]
         original = view[start:start + span]
         payload = original
-        if name in INDEX_BUILDERS:
-            payload = INDEX_BUILDERS[name](source[start:start + size], names)
+        timeline = name.startswith(b'dialogic/timelines/authored_week/') and name.endswith(b'.dtl')
+        if timeline or name in INDEX_BUILDERS:
+            data = source[start:start + size]
+            payload = pack_timeline(data) if timeline else INDEX_BUILDERS[name](data, names)
             size = len(payload)
             checksum = digest(payload)
             payload += bytes(-size % 16)

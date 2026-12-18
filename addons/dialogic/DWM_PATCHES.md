@@ -51,3 +51,14 @@ The editor and customized prototypes retain the duplicate path.
 When updating Dialogic, check the storage properties of DialogicTextEvent.
 `tests/unit/test_dialogic_forced_text.gd` checks that list, customized prototypes,
 native parsing and independent caption state.
+
+## Windows timeline storage
+
+The Windows pack normalizer compresses authored week timelines when doing so
+saves space. The original paths and editor UTF-8 files stay unchanged.
+`Resources/TimelineResourceLoader.gd` and the scene compiler share
+`source_text` to decode either plain text or a zlib stream prefixed by
+`FF 44 54 4C` and a little-endian 32-bit source length capped at 8 MiB.
+Keep the decoder in sync with `tools/packaging/normalize_windows_pack.py`.
+The Windows audit compares decoded text with source hashes. The compiler
+cache tests cover native loading, equivalent programmes and source edits.
