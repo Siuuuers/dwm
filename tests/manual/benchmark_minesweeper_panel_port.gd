@@ -38,3 +38,26 @@ func test_fresh_board_scores() -> void:
 			var elapsed := Time.get_ticks_usec() - start
 			assert_gt(score, 0)
 			print("width=%d mines=%d sample=%d us=%d score=%d" % [width, shape[1], sample, elapsed, score])
+
+
+func test_mounted_active_panel_refresh() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1024, 720)
+	add_child_autofree(viewport)
+	var panel: Control = PANEL.new()
+	viewport.add_child(panel)
+	assert_true(panel.configure("en", 100, false, &"after_hours"))
+	assert_true(panel.bind(port))
+	assert_true(panel.refresh())
+	await get_tree().process_frame
+	var grid: Control = panel.worksheet.grid
+	grid.cell_action_requested.emit(&"reveal", 0, grid.projection.revision)
+	assert_eq(grid.projection.revision, 1)
+	var view: Dictionary = panel.public_view
+	for sample in 64:
+		var start := Time.get_ticks_usec()
+		var refreshed: bool = panel.refresh()
+		var elapsed := Time.get_ticks_usec() - start
+		assert_true(refreshed)
+		assert_true(view == panel.public_view)
+		print("sample=%d us=%d sha256=%s" % [sample, elapsed, JSON.stringify(panel.public_view).sha256_text()])
