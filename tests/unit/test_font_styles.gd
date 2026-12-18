@@ -226,6 +226,13 @@ func test_story_fallbacks_preserve_shared_primary_faces() -> void:
 					assert_false(primary.allow_system_fallback)
 				else:
 					assert_true(story.data == primary.data)
+					assert_eq(story.get_face_index(0), primary.get_face_index(0))
+					for property: StringName in [&"antialiasing", &"generate_mipmaps", &"disable_embedded_bitmaps",
+							&"multichannel_signed_distance_field", &"msdf_pixel_range", &"msdf_size",
+							&"force_autohinter", &"modulate_color_glyphs", &"hinting", &"subpixel_positioning",
+							&"keep_rounding_remainders", &"oversampling", &"fixed_size", &"fixed_size_scale_mode",
+							&"opentype_feature_overrides", &"font_name", &"style_name", &"font_style", &"font_weight", &"font_stretch"]:
+						assert_eq(story.get(property), primary.get(property), "%s %s" % [locale, property])
 					assert_false(story.allow_system_fallback)
 				var previous := primary.duplicate() as FontFile
 				previous.clear_cache()

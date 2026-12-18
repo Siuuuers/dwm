@@ -95,10 +95,12 @@ static func story_font(locale: String, percent: int, font_style: String = "pixel
 		variation.variation_face_index = primary.get_face_index(0)
 		face = variation
 	else:
-		var readable := primary.duplicate() as FontFile
-		readable.clear_cache()
-		readable.set_face_index(0, primary.get_face_index(0))
+		var readable := FontFile.new()
 		readable.allow_system_fallback = false
+		readable.disable_embedded_bitmaps = primary.disable_embedded_bitmaps
+		readable.msdf_pixel_range = primary.msdf_pixel_range
+		readable.data = primary.data
+		readable.set_face_index(0, primary.get_face_index(0))
 		face = readable
 	var fallbacks: Array[Font] = [load("res://assets/ui/contacts/fonts/dejavu-sans-fallback.ttf") as FontFile]
 	if font_style == "pixel":
