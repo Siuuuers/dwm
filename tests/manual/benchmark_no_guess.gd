@@ -6,7 +6,11 @@ const VERIFIER := preload("res://scripts/domain/minesweeper/MinesweeperNoGuessVe
 
 func _initialize() -> void:
 	if OS.get_cmdline_user_args().has("--isolated-room"):
-		quit(0 if _measure_isolated_rooms() else 1)
+		if not _measure_isolated_rooms():
+			push_error("Isolated room failed certification")
+			quit(1)
+			return
+		_finish.call_deferred()
 		return
 	var layouts := []
 	for seed_value in 100:
@@ -38,7 +42,11 @@ func _initialize() -> void:
 			quit(1)
 			return
 		print("sample=%d us=%d certified=%d digest=%s" % [sample, elapsed, certified, current])
-	quit()
+	_finish.call_deferred()
+
+
+func _finish() -> void:
+	await root.get_node("ApplicationBootstrap").request_quit()
 
 
 func _measure_isolated_rooms() -> bool:
