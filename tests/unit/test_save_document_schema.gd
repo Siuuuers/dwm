@@ -80,6 +80,24 @@ func test_scene_journal_shares_the_validated_snapshot_and_supports_outgoing_vali
 	assert_true(SCHEMA.validate_outgoing(built.value, [first]).ok)
 	assert_true(is_same(built.value.recovery_journal[0].snapshot, first.snapshot))
 
+func test_build_normalizes_journal_names_and_whole_numbers_without_changing_the_source() -> void:
+	var first := _bundle(2)
+	first.checkpoint_kind = &"safe_marker"
+	first.snapshot.checkpoint_sequence = 2.0
+	var before := var_to_bytes(first)
+	var built: Dictionary = SCHEMA.build(&"slot", 1, &"manual", _bundle(3), [first])
+	assert_true(built.ok, str(built))
+	if not built.ok: return
+	var entry: Dictionary = built.value.recovery_journal[0]
+	assert_eq(typeof(entry.checkpoint_kind), TYPE_STRING)
+	assert_eq(typeof(entry.snapshot.checkpoint_sequence), TYPE_INT)
+	assert_true(is_same(entry.snapshot.gameplay, first.snapshot.gameplay))
+	assert_eq(var_to_bytes(first), before)
+	first.snapshot.checkpoint_sequence = INF
+	var rejected: Dictionary = SCHEMA.build(&"slot", 1, &"manual", _bundle(3), [first])
+	assert_eq(rejected.code, &"invalid_recovery_journal")
+	assert_eq(rejected.message, "non-finite number at $.recovery_journal[0].snapshot.checkpoint_sequence")
+
 func test_integral_float_normalization_forks_only_changed_paths_and_preserves_float_array_types() -> void:
 	var run := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
 	var decimals: Array[float] = [1.0, 2.5]

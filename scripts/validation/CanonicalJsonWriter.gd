@@ -193,37 +193,36 @@ static func normalize_engine_values(value: Variant, integral_floats: bool = fals
 		var array: Variant = null
 		for index: int in source_array.size():
 			var element: Variant = source_array[index]
-			if array == null and (element is int or element is bool or element is String or element == null):
-				continue
-			var normalized_element: Variant = normalize_engine_values(element, integral_floats)
-			if array == null and not is_same(normalized_element, element):
+			if element is int or element is String or element is bool or element == null: continue
+			var normalized: Variant = normalize_engine_values(element, integral_floats)
+			if is_same(normalized, element): continue
+			if array == null:
 				array = []
-				for prior: int in index:
-					array.append(source_array[prior])
-			if array != null: array.append(normalized_element)
+				array.assign(source_array)
+			array[index] = normalized
 		return source_array if array == null else array
 	if value is Dictionary:
-		var source_dictionary: Dictionary = value
-		var dictionary: Variant = null
+		var source: Dictionary = value
+		var result: Variant = null
 		var visited := 0
-		for raw_key: Variant in source_dictionary:
-			var member: Variant = source_dictionary[raw_key]
-			if dictionary == null and raw_key is String \
-					and (member is String or member is int or member is bool or member == null):
+		for raw_key: Variant in source:
+			var member: Variant = source[raw_key]
+			if raw_key is String and (member is String or member is int or member is bool or member == null):
+				if result != null: result[raw_key] = member
 				visited += 1
 				continue
-			var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
-			var normalized_member: Variant = normalize_engine_values(member, integral_floats)
-			if dictionary == null and (not is_same(key, raw_key) or not is_same(normalized_member, member)):
-				dictionary = {}
+			var key: Variant = String(raw_key) if raw_key is StringName else raw_key
+			var normalized: Variant = normalize_engine_values(member, integral_floats)
+			if result == null and (raw_key is StringName or not is_same(normalized, member)):
+				result = {}
 				var copied := 0
-				for prior_key: Variant in source_dictionary:
+				for prior: Variant in source:
 					if copied == visited: break
-					dictionary[prior_key] = source_dictionary[prior_key]
+					result[prior] = source[prior]
 					copied += 1
-			if dictionary != null: dictionary[key] = normalized_member
+			if result != null: result[key] = normalized
 			visited += 1
-		return source_dictionary if dictionary == null else dictionary
+		return source if result == null else result
 	return value
 
 static func _deep_same(left: Variant, right: Variant) -> bool:
