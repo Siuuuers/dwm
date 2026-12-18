@@ -680,3 +680,25 @@ func test_scene_markers_use_only_the_selected_bundles_index() -> void:
 	assert_same(MANIFEST.scene_markers(detached, READING.A), replacement)
 	assert_true(MANIFEST.scene_markers(detached, "missing").is_empty())
 	assert_same(MANIFEST.scene_markers(bundle, READING.A), MANIFEST.scene_contract_tables().value.entries[READING.A].markers)
+
+
+func test_callable_boundaries_follow_in_place_edits_and_return_to_cached_programme() -> void:
+	_write(SHARED_SOURCE)
+	var labels: Array = ["first", "second"]
+	var first := ADAPTER.compile_scene_programme(PATH, "first", labels)
+	assert_true(first.ok)
+	if not first.ok: return
+	assert_false(first.value.text_by_line.has("line.cache.two"))
+	labels[1] = "other"
+	var expanded := ADAPTER.compile_scene_programme(PATH, "first", labels)
+	assert_true(expanded.ok)
+	if not expanded.ok: return
+	assert_true(expanded.value.text_by_line.has("line.cache.two"))
+	labels[1] = "second"
+	assert_same(ADAPTER.compile_scene_programme(PATH, "first", labels), first)
+	labels.append(Vector2.ZERO)
+	assert_false(ADAPTER.compile_scene_programme(PATH, "first", labels).ok)
+	labels.pop_back()
+	assert_same(ADAPTER.compile_scene_programme(PATH, "first", labels), first)
+	labels[1] = &"second"
+	assert_same(ADAPTER.compile_scene_programme(PATH, "first", labels), first)

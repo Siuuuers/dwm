@@ -489,6 +489,21 @@ static func _compile_scene_programme_in_registration(path: String, entry_label: 
 	return result
 
 static var _scene_compile_cache: Dictionary = {}
+static var _last_callable_labels: Array = []
+static var _last_callable_digest := ""
+
+static func _scene_compile_arguments(entry_label: String, callable_labels: Array, markers: Array) -> Dictionary:
+	if callable_labels != _last_callable_labels or _last_callable_digest.is_empty():
+		for label: Variant in callable_labels:
+			if not (label is String or label is StringName):
+				return SCENE_JSON.stringify([entry_label, callable_labels, markers])
+		var digest := SCENE_JSON.sha256(callable_labels)
+		if digest.is_empty(): return SCENE_JSON.stringify([entry_label, callable_labels, markers])
+		_last_callable_labels = callable_labels.duplicate()
+		_last_callable_labels.make_read_only()
+		_last_callable_digest = digest
+	return SCENE_JSON.stringify([entry_label, _last_callable_digest, markers])
+
 
 static func _compile_scene_programme_observed_body(path: String, entry_label: String,
 		callable_labels: Array, markers: Array, parsed_sources: Dictionary) -> Dictionary:
@@ -498,7 +513,7 @@ static func _compile_scene_programme_observed_body(path: String, entry_label: St
 	if source == null: return {"ok": false, "code": &"scene_programme_unavailable"}
 	var bytes := source.get_buffer(source.get_length())
 	source.close()
-	var arguments := SCENE_JSON.stringify([entry_label, callable_labels, markers])
+	var arguments := _scene_compile_arguments(entry_label, callable_labels, markers)
 	if not arguments.ok: return arguments
 	var cacheable: bool = not ProjectSettings.get_setting("dialogic/translation/enabled", false)
 	var cached: Dictionary = _scene_compile_cache.get(path, {})

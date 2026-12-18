@@ -14,7 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var entries := OS.get_cmdline_user_args()
 	if entries.is_empty():
-		push_error("Pass scene entry IDs, --parse-all or --compile-all after --")
+		push_error("Pass scene entry IDs, --parse-all, --compile-all or --verify-all after --")
 		quit(1)
 		return
 	if entries == PackedStringArray(["--parse-all"]):
@@ -22,8 +22,8 @@ func _run() -> void:
 			push_error("Scene parsing failed")
 			quit(1)
 			return
-	elif entries == PackedStringArray(["--compile-all"]):
-		if not _compile_all():
+	elif entries.size() == 1 and entries[0] in ["--compile-all", "--verify-all"]:
+		if not _compile_all(entries[0] == "--verify-all"):
 			push_error("Scene compilation or replay failed")
 			quit(1)
 			return
@@ -73,7 +73,7 @@ func _parse_sources(inputs: Array) -> int:
 		count += ADAPTER._parse_scene_programme_source(source).events.size()
 	return count
 
-func _compile_all() -> bool:
+func _compile_all(verify: bool) -> bool:
 	var selected := MANIFEST.scene_contract_tables()
 	if not selected.ok: return false
 	var entries: Array = selected.bundle.entry_manifest.entries
@@ -99,6 +99,15 @@ func _compile_all() -> bool:
 			data.text_by_line, data.thoughts, data.content_sha256, data.program_sha256]))
 	print("entries=%d compile_us=%d retained_bytes=%d sha256=%s" % [
 		entries.size(), elapsed, retained, hash.finish().hex_encode()])
+	if not verify: return true
+	for sample in 12:
+		var begin := Time.get_ticks_usec()
+		for entry: Dictionary in entries:
+			var id: String = entry.entry_id
+			var again := ADAPTER.compile_scene_programme(entry.locators.en.path, id,
+				selected.value.entries.keys(), selected.value.entries[id].markers)
+			if not is_same(again, compiled[id]): return false
+		print("sample=%d verify_us=%d" % [sample, Time.get_ticks_usec() - begin])
 	return true
 
 func _measure(entry: String) -> bool:
