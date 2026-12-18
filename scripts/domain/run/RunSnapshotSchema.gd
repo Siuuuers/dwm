@@ -458,7 +458,12 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	phase_tick = SCENE_VALIDATION_TIMING.snapshot_phase(observation, "guard_prepare_us", phase_tick)
 	var semantic_owner: Object = _scene_authority
 	_scene_semantic_busy = true
-	var semantic: Variant = semantic_owner.call("validate_scene_snapshot_semantics", candidate, installed_bundle)
+	var semantic: Variant
+	if candidate.narrative_checkpoint.reading_session.schema_version == 7 \
+			and semantic_owner.has_method("_validate_scene_snapshot_with_expansion"):
+		semantic = semantic_owner.call("_validate_scene_snapshot_with_expansion", candidate, installed_bundle, reading.checkpoint)
+	else:
+		semantic = semantic_owner.call("validate_scene_snapshot_semantics", candidate, installed_bundle)
 	_scene_semantic_busy = false
 	phase_tick = SCENE_VALIDATION_TIMING.snapshot_phase(observation, "semantic_us", phase_tick)
 	SCENE_VALIDATION_TIMING.snapshot_phase(observation, "guard_verify_us", phase_tick)

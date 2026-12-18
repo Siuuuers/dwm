@@ -990,19 +990,19 @@ func apply_scene_new_run_silent(plan: Dictionary, creation_owner: Object) -> Dic
 	return installed
 
 func validate_scene_snapshot_semantics(snapshot: Dictionary, bundle: Dictionary) -> Dictionary:
-	return _prepare_scene_snapshot_semantics(snapshot, bundle)
+	return _validate_scene_snapshot_with_expansion(snapshot, bundle, {})
 
-func _prepare_scene_snapshot_semantics(snapshot: Dictionary, bundle: Dictionary,
-		_terminal_reading: Dictionary = {}) -> Dictionary:
+func _validate_scene_snapshot_with_expansion(snapshot: Dictionary, bundle: Dictionary,
+		expanded_checkpoint: Dictionary) -> Dictionary:
 	var current := _NARRATIVE_VARIABLE_SCHEMA.validate_current_scene(snapshot.get("scene"), bundle)
 	if not current.ok: return current
 	var physical := _validate_scene_physical_record(snapshot)
 	if not physical.ok: return physical
-	var frozen := _SCENE_FROZEN.validate(snapshot)
+	var frozen := _SCENE_FROZEN._validate_with_expansion(snapshot, expanded_checkpoint)
 	if not frozen.get("ok", false): return frozen
-	return _validate_scene_passage_completion(snapshot, bundle)
+	return _validate_scene_passage_completion(snapshot, bundle, expanded_checkpoint)
 
-func _validate_scene_passage_completion(snapshot: Dictionary, bundle: Dictionary) -> Dictionary:
+func _validate_scene_passage_completion(snapshot: Dictionary, bundle: Dictionary, checkpoint: Dictionary = {}) -> Dictionary:
 	if snapshot.lifecycle.get("state") != "COMPLETED" or snapshot.lifecycle.has("ending_plan"):
 		return {"ok": true}
 	if snapshot.scene.return_to != null:
@@ -1012,9 +1012,10 @@ func _validate_scene_passage_completion(snapshot: Dictionary, bundle: Dictionary
 		return {"ok": true}
 	var catalogue: Dictionary = preload("res://scripts/narrative/ScenePassageCatalog.gd").inspect(bundle)
 	if not catalogue.ok: return catalogue
-	var expanded: Dictionary = preload("res://scripts/narrative/SoloReadingSession.gd").expanded_checkpoint_view(snapshot.narrative_checkpoint)
-	if not expanded.ok: return expanded
-	var checkpoint: Dictionary = expanded.value
+	if checkpoint.is_empty():
+		var expanded: Dictionary = preload("res://scripts/narrative/SoloReadingSession.gd").expanded_checkpoint_view(snapshot.narrative_checkpoint)
+		if not expanded.ok: return expanded
+		checkpoint = expanded.value
 	for passage: Dictionary in catalogue.value.records.values():
 		if checkpoint.entry_id == passage.entry_id and checkpoint.reading_session.boundary == "line" \
 				and checkpoint.reading_session.frontier.line_id == passage.line_ids.back(): return {"ok": true}

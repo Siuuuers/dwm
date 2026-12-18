@@ -174,6 +174,28 @@ func test_frozen_commands_are_authenticated_detached_and_rechecked_on_next_call(
 	assert_true(FROZEN_RUN.validate(fixture.snapshot).ok)
 	assert_eq(fixture.observed_state(), before)
 
+func test_compact_semantics_match_independent_expansion_and_recheck_on_each_call() -> void:
+	if not _ready_fixture(): return
+	var snapshot: Dictionary = fixture.snapshot.duplicate(true)
+	var checkpoint: Dictionary = snapshot.narrative_checkpoint
+	assert_eq(checkpoint.reading_session.schema_version, 7)
+	assert_true(RUN.validate(snapshot).ok)
+	assert_true(fixture.game.validate_scene_snapshot_semantics(snapshot, fixture.bundle).ok)
+	var role: String = checkpoint.frozen_context.role
+	checkpoint.frozen_context.role = "TEST.other"
+	var direct: Dictionary = fixture.game.validate_scene_snapshot_semantics(snapshot, fixture.bundle)
+	assert_eq(direct.code, &"reading_entry_context_mismatch")
+	assert_eq(RUN.validate(snapshot).code, direct.code)
+	checkpoint.frozen_context.role = role
+	assert_true(RUN.validate(snapshot).ok)
+	var expanded := READING.expanded_checkpoint_view(checkpoint)
+	assert_true(expanded.ok, str(expanded))
+	if not expanded.ok: return
+	snapshot.narrative_checkpoint = expanded.value
+	assert_eq(snapshot.narrative_checkpoint.reading_session.schema_version, 5)
+	assert_true(RUN.validate(snapshot).ok)
+	assert_true(fixture.game.validate_scene_snapshot_semantics(snapshot, fixture.bundle).ok)
+
 func test_semantic_owner_does_not_reuse_another_issuers_frozen_proof() -> void:
 	if not _ready_fixture(): return
 	var foreign := preload("res://scripts/application/desktop/DesktopIdentityNonceIssuer.gd").new()
