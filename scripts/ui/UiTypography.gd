@@ -71,8 +71,6 @@ static func multilingual_font(locale: String, percent: int, font_style: String) 
 	var variation := FontVariation.new()
 	variation.base_font = primary
 	variation.variation_face_index = primary.get_face_index(0)
-	# Only the ordered companions are shared. Each theme can change its own
-	# variation without affecting other themes using the same primary face.
 	if not _fallbacks.has(primary):
 		var companions: Array[Font] = []
 		for companion_locale: String in _READABLE_FONTS:

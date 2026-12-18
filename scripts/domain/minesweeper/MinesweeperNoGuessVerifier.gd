@@ -88,8 +88,6 @@ class _VisibleClues:
 	var resolved := {}
 	var marked_mines := 0
 	var _open := {}
-	# Only proof clues with all safe or all mined cells need a new sort key.
-	# Resolving more cells can only shrink such a clue or empty it.
 	var _dirty := {}
 	var _zero := {}
 	var _full := {}
