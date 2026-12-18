@@ -21,7 +21,7 @@ var _next_sequence := 1
 var _current: Dictionary = {}
 var _earlier: Array[Dictionary] = []
 var _bundle_proofs: Dictionary = {}
-enum HashEligibility { UNCHECKED, MUTABLE, FROZEN }
+enum HashEligibility { UNCHECKED, FALLBACK, NATIVE }
 var _hash_eligibility := HashEligibility.UNCHECKED
 var _current_hash := ""
 var _state_hash := ""
@@ -243,37 +243,26 @@ func _clear_hashes() -> void:
 	_state_hash = ""
 	_hash_eligibility = HashEligibility.UNCHECKED
 
-func _can_cache_current() -> bool:
+func _can_cache_native_hashes() -> bool:
 	if _hash_eligibility == HashEligibility.UNCHECKED:
-		_hash_eligibility = HashEligibility.FROZEN if _is_frozen_json(_current) else HashEligibility.MUTABLE
-	return _hash_eligibility == HashEligibility.FROZEN
-
-func _is_frozen_json(value: Variant, depth: int = 0) -> bool:
-	if depth > 64: return false
-	if value is Dictionary:
-		if not value.is_read_only(): return false
-		for key: Variant in value:
-			if not (key is String or key is StringName) or not _is_frozen_json(value[key], depth + 1): return false
-	elif value is Array:
-		if not value.is_read_only(): return false
-		for child: Variant in value:
-			if not _is_frozen_json(child, depth + 1): return false
-	else:
-		return typeof(value) in [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING_NAME]
-	return true
+		var eligible := CANONICAL_JSON._can_use_native_encoder(_current, 1, true) \
+			and CANONICAL_JSON._can_use_native_encoder(_run_id, 1)
+		_hash_eligibility = HashEligibility.NATIVE if eligible else HashEligibility.FALLBACK
+	return _hash_eligibility == HashEligibility.NATIVE
 
 func current_bundle_hash() -> String:
 	if _current.is_empty(): return ""
-	if not _can_cache_current(): return CANONICAL_JSON.sha256(_current)
-	if _current_hash.is_empty(): _current_hash = CANONICAL_JSON.sha256(_current)
+	if not _can_cache_native_hashes(): return CANONICAL_JSON.sha256(_current)
+	if _current_hash.is_empty(): _current_hash = JSON.stringify(_current, "", true).sha256_text()
 	return _current_hash
 
 func _state_fields() -> Dictionary:
 	return {"run_id": _run_id, "next_sequence": _next_sequence, "current": _current, "earlier": _earlier}
 
 func state_hash() -> String:
-	if not _earlier.is_empty() or not _can_cache_current(): return CANONICAL_JSON.sha256(_state_fields())
-	if _state_hash.is_empty(): _state_hash = CANONICAL_JSON.sha256(_state_fields())
+	if not _earlier.is_empty() or not _can_cache_native_hashes(): return CANONICAL_JSON.sha256(_state_fields())
+	if _state_hash.is_empty():
+		_state_hash = JSON.stringify(_state_fields(), "", true).sha256_text()
 	return _state_hash
 
 func capture_state() -> Dictionary:

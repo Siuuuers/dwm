@@ -21,7 +21,7 @@ static func stringify(value: Variant) -> Dictionary:
 		return {"ok": false, "code": &"self_check_failed", "message": "Canonical JSON did not round-trip exactly"}
 	return _ok(emitted["value"])
 
-static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
+static func _can_use_native_encoder(value: Variant, depth := 0, require_frozen := false) -> bool:
 	if depth > 64:
 		return false
 	if value is String or value is StringName:
@@ -31,15 +31,17 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 		return true
 	if value is Array:
 		var items: Array = value
+		if require_frozen and not items.is_read_only(): return false
 		var element_type := items.get_typed_builtin()
 		if depth < 64 and (element_type == TYPE_INT or element_type == TYPE_BOOL):
 			return true
 		for item in items:
-			if not _can_use_native_encoder(item, depth + 1):
+			if not _can_use_native_encoder(item, depth + 1, require_frozen):
 				return false
 		return true
 	if value is Dictionary:
 		var members: Dictionary = value
+		if require_frozen and not members.is_read_only(): return false
 		var has_string_names := false
 		for key in members:
 			if not key is String:
@@ -48,7 +50,7 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 			var name: String = key
 			if not name.is_valid_ascii_identifier() and _non_native_character.search(name) != null:
 				return false
-			if not _can_use_native_encoder(members[key], depth + 1):
+			if not _can_use_native_encoder(members[key], depth + 1, require_frozen):
 				return false
 		if has_string_names:
 			var normalized_keys := {}

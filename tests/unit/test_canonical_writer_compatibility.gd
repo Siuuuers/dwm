@@ -336,3 +336,16 @@ func test_only_finite_whole_floats_are_converted_when_requested() -> void:
     assert_eq(converted[3], -INF)
     assert_true(is_nan(converted[4]))
     assert_eq(typeof(values[0]), TYPE_FLOAT)
+
+func test_frozen_native_check_requires_all_containers_and_preserves_depth_limit() -> void:
+    var flags: Array[bool] = [true]
+    var values := {"flags": flags}
+    var root := [values]
+    root.make_read_only()
+    assert_true(WRITER._can_use_native_encoder(root))
+    assert_false(WRITER._can_use_native_encoder(root, 0, true))
+    values.make_read_only()
+    assert_false(WRITER._can_use_native_encoder(root, 0, true))
+    flags.make_read_only()
+    assert_true(WRITER._can_use_native_encoder(root, 61, true))
+    assert_false(WRITER._can_use_native_encoder(root, 62, true))
