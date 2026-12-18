@@ -52,6 +52,8 @@ var _music_player := &"MusicA"
 var _ambience_player := &"AmbienceA"
 var _settings := EMPTY_SETTINGS
 var _scene_streams: Dictionary = {}
+var _resolved_registration: Dictionary = {}
+var _resolved_scene: Dictionary = {}
 var _pool_play_sequence := {&"SFX": {}, &"UI": {}, &"Voice": {}}
 var _play_sequence := 0
 var _restore_backup := {}
@@ -223,11 +225,16 @@ func get_state() -> Dictionary:
 	})
 
 
+func _output_block(require_active: bool) -> StringName:
+	if not _initialized: return &"not_initialized"
+	if _fatal: return &"audio_runtime_indeterminate"
+	if require_active and not _pause_handle.is_empty(): return &"audio_suspended"
+	return &""
+
+
 func play_sfx(cue_id: String, context: Dictionary = {}) -> Dictionary:
-	if not _initialized:
-		return _failure(&"not_initialized")
-	if _fatal:
-		return _failure(&"audio_runtime_indeterminate")
+	var blocked := _output_block(false)
+	if blocked != &"": return _failure(blocked)
 	if not context.is_empty():
 		return _failure(&"invalid_audio_context")
 	var resolved := _manifest.get_cue(cue_id)
@@ -369,19 +376,26 @@ func prepare_semantic_restore(snapshot: Dictionary, prepared_profile: Dictionary
 
 
 func _installed_scene_registration() -> Dictionary:
-	var selected := DialogicEntryManifest.scene_contract_tables()
-	return {"ok": true, "value": selected.bundle} if selected.ok else selected
+	return DialogicEntryManifest.scene_registration()
 
 
 func _resolve_scene_snapshot(snapshot: Dictionary) -> Dictionary:
 	var installed: Dictionary = _installed_scene_registration()
 	if not installed.get("ok", false): return installed
-	return AudioManifest.resolve_scene_context(snapshot, installed.value)
+	if is_same(installed.value, _resolved_registration) and not _resolved_scene.is_empty() \
+			and is_same(snapshot, _resolved_scene.value.snapshot):
+		return _resolved_scene
+	var resolved := AudioManifest.resolve_scene_context(snapshot, installed.value)
+	if resolved.ok and not DialogicEntryManifest.prepared_scene_contract(installed.value).is_empty():
+		_resolved_registration = installed.value
+		_resolved_scene = resolved
+	return resolved
 
 
-func _prepare_scene_output(prepared: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
+func _prepare_scene_output(resolution: Dictionary) -> Dictionary:
+	var blocked := _output_block(false)
+	if blocked != &"": return _failure(blocked)
+	var prepared := resolution.duplicate()
 	if prepared.record == null:
 		prepared["stream"] = null
 		prepared["missing_media"] = false
@@ -412,9 +426,8 @@ func _prepare_scene_asset(asset: Dictionary) -> Dictionary:
 
 
 func play_scene_sfx(asset_id: String) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
-	if not _pause_handle.is_empty(): return _failure(&"audio_suspended")
+	var blocked := _output_block(true)
+	if blocked != &"": return _failure(blocked)
 	var installed := _installed_scene_registration()
 	if not installed.ok: return installed
 	for asset: Dictionary in installed.value.audio_catalogue.assets:
@@ -429,8 +442,8 @@ func play_scene_sfx(asset_id: String) -> Dictionary:
 
 func prepare_scene_admission(context: Dictionary, fade_seconds: float = 0.0) -> Dictionary:
 	if not is_finite(fade_seconds) or fade_seconds < 0.0: return _failure(&"invalid_scene_audio_fade")
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
+	var blocked := _output_block(false)
+	if blocked != &"": return _failure(blocked)
 	var resolved := _resolve_scene_snapshot(context)
 	if not resolved.ok: return resolved
 	var prepared: Dictionary = _prepare_scene_output(resolved.value)
@@ -439,9 +452,8 @@ func prepare_scene_admission(context: Dictionary, fade_seconds: float = 0.0) -> 
 
 
 func apply_scene_admission(plan: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
-	if not _pause_handle.is_empty(): return _failure(&"audio_suspended")
+	var blocked := _output_block(true)
+	if blocked != &"": return _failure(blocked)
 	if not plan.get("snapshot") is Dictionary:
 		return _failure(&"invalid_scene_audio_plan")
 	var resolved: Dictionary = _resolve_scene_snapshot(plan.snapshot)
@@ -541,9 +553,8 @@ func capture_restore_state() -> Dictionary:
 
 
 func apply_restore_silent(plan: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
-	if not _pause_handle.is_empty(): return _failure(&"audio_suspended")
+	var blocked := _output_block(true)
+	if blocked != &"": return _failure(blocked)
 	var scene_audio_mode: Variant = plan.get("scene_audio_mode", "load")
 	if scene_audio_mode not in ["entry", "load"]: return _failure(&"invalid_restore_plan")
 	var snapshot: Variant = plan.get("snapshot")
@@ -639,12 +650,8 @@ func _notification(what: int) -> void:
 func _set_context(channel_id: StringName, context_id: String, context: Dictionary, restoring: bool = false) -> Dictionary:
 	if _semantic.get("kind") == "scene_audio":
 		return _failure(&"scene_audio_active")
-	if not _initialized:
-		return _failure(&"not_initialized")
-	if _fatal:
-		return _failure(&"audio_runtime_indeterminate")
-	if not _pause_handle.is_empty():
-		return _failure(&"audio_suspended")
+	var blocked := _output_block(true)
+	if blocked != &"": return _failure(blocked)
 	var id_key := "%s_context_id" % channel_id
 	var context_key := "%s_context" % channel_id
 	var record := {}

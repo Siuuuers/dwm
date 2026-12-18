@@ -17,7 +17,7 @@ class RegisteredManager extends "res://autoload/AudioManager.gd":
 	func _init(port: RefCounted) -> void:
 		super(port)
 	func _installed_scene_registration() -> Dictionary:
-		return {"ok": true, "value": registration.duplicate(true)}
+		return {"ok": true, "value": registration}
 
 class NativeCueProbe extends "res://scripts/audio/AudioPlaybackPort.gd":
 	var refuse_cue := true
@@ -177,6 +177,33 @@ func test_prepare_loads_registered_asset_without_changing_playback_or_semantics(
 	assert_eq(_manager.capture_restore_state().value, before)
 	context.selection.anchor_id = "tampered"
 	assert_eq(prepared.value.snapshot.selection.anchor_id, "load.01", "prepared input is detached")
+
+
+func test_admission_rechecks_mutable_registration_even_with_same_snapshot() -> void:
+	var prepared: Dictionary = _manager.prepare_scene_admission(_context())
+	assert_true(prepared.ok)
+	_manager.registration.audio_catalogue.plans[0].entrance_ms = 500
+	var result: Dictionary = _manager.apply_scene_admission(prepared.value)
+	assert_eq(result.code, &"scene_audio_registration_mismatch")
+
+
+func test_admission_rechecks_replaced_snapshot_and_registration() -> void:
+	var selected := DialogicEntryManifest.scene_registration()
+	assert_true(selected.ok)
+	if not selected.ok: return
+	_manager.registration = selected.value
+	var binding: Dictionary = selected.value.audio_catalogue.bindings[0]
+	var context := _context(binding.entry_id)
+	var prepared: Dictionary = _manager.prepare_scene_admission(context)
+	assert_true(prepared.ok)
+	if not prepared.ok: return
+	assert_same(prepared.value.snapshot, context)
+	var copy := context.duplicate(true)
+	copy.schema_version = 1.0
+	assert_eq(_manager.apply_scene_admission({"snapshot": copy}).code, &"invalid_scene_audio_context")
+	assert_true(_manager.apply_scene_admission(prepared.value).ok)
+	_manager.registration = _registration()
+	assert_eq(_manager.apply_scene_admission(prepared.value).code, &"scene_audio_registration_mismatch")
 
 
 func test_forward_zero_is_idempotent_but_restore_uses_authored_one_second() -> void:
