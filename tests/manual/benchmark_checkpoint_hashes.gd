@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var paths := OS.get_cmdline_user_args()
 	if paths.is_empty():
-		push_error("Supply one or more autosave paths after --")
+		push_error("Pass one or more save file paths after --")
 		quit(1)
 		return
 	for path: String in paths:
