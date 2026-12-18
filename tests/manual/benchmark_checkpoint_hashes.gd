@@ -1,6 +1,7 @@
 extends SceneTree
 
 const JOURNAL := preload("res://scripts/infrastructure/save/CheckpointJournal.gd")
+const SNAPSHOT := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
 const STRICT := preload("res://scripts/validation/StrictJson.gd")
 const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
@@ -24,8 +25,9 @@ func _measure(path: String) -> bool:
 	var parsed := STRICT.parse_object(FileAccess.get_file_as_string(path), true)
 	if not parsed.ok or not parsed.value.get("current_snapshot") is Dictionary: return false
 	var current: Dictionary = parsed.value.current_snapshot
-	var backup := {"current": current, "earlier": [], "next_sequence": current.snapshot.checkpoint_sequence + 1,
-		"run_id": current.snapshot.run_id}
+	var snapshot: Dictionary = current.snapshot
+	var backup := {"current": current, "earlier": [], "next_sequence": snapshot.checkpoint_sequence + 1,
+		"run_id": snapshot.run_id}
 	var expected := WRITER.sha256(backup)
 	var bundle_hash := WRITER.sha256(current)
 	if expected.is_empty() or bundle_hash.is_empty(): return false
@@ -40,5 +42,10 @@ func _measure(path: String) -> bool:
 		start = Time.get_ticks_usec()
 		for i in count:
 			if not journal.restore_state(backup).ok or journal.current_bundle_hash() != bundle_hash: return false
-		print("sample=%d state_us=%d bundle_us=%d" % [sample, state_us, Time.get_ticks_usec() - start])
+		var bundle_us := Time.get_ticks_usec() - start
+		start = Time.get_ticks_usec()
+		for i in count:
+			if not SNAPSHOT.validate_primitive_tree(snapshot).ok: return false
+		var primitive_us := Time.get_ticks_usec() - start
+		print("sample=%d state_us=%d bundle_us=%d primitive_us=%d" % [sample, state_us, bundle_us, primitive_us])
 	return true

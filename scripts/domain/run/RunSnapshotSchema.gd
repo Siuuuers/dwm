@@ -70,26 +70,19 @@ static func validate_primitive_tree(value: Variant, path: String = "$") -> Dicti
 	return _fail(&"invalid_primitive", problem + path + "".join(location))
 
 static func _primitive_error(value: Variant, location: Array[String]) -> String:
-	match typeof(value):
-		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
-			return ""
-		TYPE_FLOAT:
-			if not is_finite(value): return "non-finite number at "
-		TYPE_ARRAY:
-			for index: int in value.size():
-				var problem := _primitive_error(value[index], location)
-				if not problem.is_empty():
-					location.append("[%d]" % index)
-					return problem
-		TYPE_DICTIONARY:
-			for key: Variant in value:
-				if typeof(key) != TYPE_STRING: return "non-string key at "
-				var problem := _primitive_error(value[key], location)
-				if not problem.is_empty():
-					location.append("." + key)
-					return problem
-		_:
-			return "unsupported type at "
+	var is_dictionary := value is Dictionary
+	if not is_dictionary and not value is Array:
+		if value is float: return "" if is_finite(value) else "non-finite number at "
+		if value is String or value is int or value is bool or typeof(value) == TYPE_NIL: return ""
+		return "unsupported type at "
+	for key: Variant in (value if is_dictionary else value.size()):
+		if is_dictionary and not key is String: return "non-string key at "
+		var child: Variant = value[key]
+		if child is String or child is int or child is bool or typeof(child) == TYPE_NIL: continue
+		var problem := _primitive_error(child, location)
+		if not problem.is_empty():
+			location.append("." + key if is_dictionary else "[%d]" % key)
+			return problem
 	return ""
 
 static func prepare_candidate(snapshot: Dictionary) -> Dictionary:

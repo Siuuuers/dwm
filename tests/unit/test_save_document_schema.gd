@@ -147,3 +147,19 @@ func test_invalid_primitive_reports_first_failure_at_its_original_path() -> void
 	]:
 		assert_eq(schema.validate_primitive_tree(row[0], "save"),
 			{"ok": false, "code": &"invalid_primitive", "message": row[1]})
+
+func test_primitive_tree_checks_typed_and_nested_values_in_insertion_order() -> void:
+	var schema := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+	var names: Array[StringName] = [&"invalid"]
+	var readings: Array[float] = [1.5, NAN]
+	var counts: Array[int] = [0, -1]
+	var flags: Array[bool] = [true, false]
+	var labels: Array[String] = ["", "合計"]
+	var valid := [null, counts, flags, labels, -0.25, {"nested": [false]}]
+	assert_true(schema.validate_primitive_tree(valid).ok)
+	var input := {"before": valid, "readings": readings, "later": names}
+	assert_eq(schema.validate_primitive_tree(input).message, "non-finite number at $.readings[1]")
+	readings[1] = 0.0
+	assert_eq(schema.validate_primitive_tree(input).message, "unsupported type at $.later[0]")
+	input.later = [{"key": PackedInt32Array([1])}]
+	assert_eq(schema.validate_primitive_tree(input).message, "unsupported type at $.later[0].key")
