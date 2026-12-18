@@ -8,6 +8,8 @@ const TITLE := "res://scenes/menu/MenuScene.tscn"
 const RUNTIME_SCRIPTS := "res://scripts/application/StartupRuntimeScripts.tres"
 var _pending: Array[String] = []
 var _active := ""
+var _worker_id := -1
+var _worker_result: Array[Resource] = []
 var _loaded: Dictionary = {}
 var _failed: Array[String] = []
 var _bootstrap: Node
@@ -83,16 +85,27 @@ func loaded_resource(path: String) -> Resource:
 func prioritize_runtime() -> void:
 	queue_resources(_runtime_paths, true)
 
-func _poll_active() -> void:
+static func _load_one(path: String, result: Array[Resource]) -> void:
+	result.append(load(path))
+
+func _exit_tree() -> void:
+	if _worker_id != -1: _poll_active(true)
+
+func _poll_active(wait_for_worker: bool = false) -> void:
 	if _active.is_empty(): return
-	var status := ResourceLoader.load_threaded_get_status(_active)
-	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
-	if status == ResourceLoader.THREAD_LOAD_LOADED:
-		_loaded[_active] = ResourceLoader.load_threaded_get(_active)
+	var resource: Resource
+	if _worker_id != -1:
+		if not wait_for_worker and not WorkerThreadPool.is_task_completed(_worker_id): return
+		WorkerThreadPool.wait_for_task_completion(_worker_id)
+		_worker_id = -1
+		resource = _worker_result.pop_back()
 	else:
-		if status == ResourceLoader.THREAD_LOAD_FAILED:
-			ResourceLoader.load_threaded_get(_active)
-		_failed.append(_active)
+		var status := ResourceLoader.load_threaded_get_status(_active)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		if status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			resource = ResourceLoader.load_threaded_get(_active)
+	if resource == null: _failed.append(_active)
+	else: _loaded[_active] = resource
 	_active = ""
 
 func _process(_delta: float) -> void:
@@ -103,7 +116,9 @@ func _process(_delta: float) -> void:
 			_loaded[_active] = load(_active)
 			_active = ""
 			continue
-		if ResourceLoader.load_threaded_request(_active, "", _active == RUNTIME_SCRIPTS) != OK:
+		if _active != RUNTIME_SCRIPTS:
+			_worker_id = WorkerThreadPool.add_task(_load_one.bind(_active, _worker_result))
+		elif ResourceLoader.load_threaded_request(_active, "", true) != OK:
 			_failed.append(_active)
 			_active = ""
 	match _phase:
