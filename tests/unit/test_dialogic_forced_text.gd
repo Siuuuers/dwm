@@ -155,6 +155,7 @@ func test_editor_regexes_remain_independent_per_text_event() -> void:
 
 func test_plain_text_and_speaker_syntax_keep_their_native_meaning() -> void:
 	for example: Array in [
+		["\\“Time to go.”  ", "“Time to go.”"], ["\\“one\\\ntwo”", "“one\ntwo”"],
 		["  plain text  ", "plain text"], ["\\label opening", "label opening"],
 		["one\\\ntwo", "one\ntwo"], ["<Empty Text Event>", ""],
 		["\\前文[n]後文", "前文[n]後文"], ["time\\: evening", "time: evening"],
@@ -170,6 +171,11 @@ func test_plain_text_and_speaker_syntax_keep_their_native_meaning() -> void:
 	assert_eq(speaker.character_identifier, "Ms Rose")
 	assert_eq(speaker.portrait, "red")
 	assert_eq(speaker.text, "Hello")
+	var quoted := DialogicTextEvent.new()
+	quoted.from_text("“Rose” (red): Hello")
+	assert_eq(quoted.character_identifier, "“Rose”")
+	assert_eq(quoted.portrait, "red")
+	assert_eq(quoted.text, "Hello")
 
 func test_multiline_text_keeps_speaker_portrait_and_highlight_offsets() -> void:
 	for prefix: String in ["", '"Ms Rose" (red):', "_:", "Name:", "  "]:

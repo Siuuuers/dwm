@@ -62,3 +62,11 @@ saves space. The original paths and editor UTF-8 files stay unchanged.
 Keep the decoder in sync with `tools/packaging/normalize_windows_pack.py`.
 The Windows audit compares decoded text with source hashes. The compiler
 cache tests cover native loading, equivalent programmes and source edits.
+
+## Quoted prose
+
+In `Modules/Text/event_text.gd`, U+201C (left double quotation mark) is a
+common first character in the authored week. Like visible ASCII it cannot
+match leading whitespace. Without a colon there is no possible speaker,
+so the text can skip the speaker regex. Keep colon and multiline coverage
+in `tests/unit/test_dialogic_forced_text.gd` when updating Dialogic.
