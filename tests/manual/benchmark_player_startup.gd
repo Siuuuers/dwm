@@ -22,6 +22,8 @@ func observe() -> void:
 		return
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	var title_tick := 0
+	var loader := root.get_node("StartupLoader")
+	var prefetched_us := {}
 	var last_tick := 0
 	var longest_gap := 0
 	var at_title: Array[String] = []
@@ -43,12 +45,16 @@ func observe() -> void:
 					at_title = _cached_validation_scripts()
 					print("PLAYER_TITLE " + JSON.stringify({"engine_ticks_us": title_tick}))
 					state = bootstrap.get_startup_state()
+				var destinations: Dictionary = current_scene.TITLE_DESTINATIONS
+				for destination: String in destinations:
+					if not prefetched_us.has(destination) and loader.resources_ready(destinations[destination]):
+						prefetched_us[destination] = Time.get_ticks_usec() - title_tick
 				if not state.get("ready", false):
 					await process_frame
 					continue
 				print("PLAYER_STARTUP " + JSON.stringify({"engine_ticks_us": Time.get_ticks_usec(), "title_ticks_us": title_tick,
 					"display": DisplayServer.get_name(), "revision": OS.get_environment("DWM_BENCHMARK_REVISION"),
-					"longest_gap_us": longest_gap, "validation_at_title": at_title,
+					"prefetched_us": prefetched_us, "longest_gap_us": longest_gap, "validation_at_title": at_title,
 					"validation_at_ready": _cached_validation_scripts()}))
 				bootstrap.request_quit()
 				return

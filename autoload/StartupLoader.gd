@@ -80,8 +80,8 @@ func resources_failed(paths: Array) -> bool:
 func loaded_resource(path: String) -> Resource:
 	return _loaded.get(path)
 
-func prioritize_destination(destination: String) -> void:
-	if destination != "settings": queue_resources(_runtime_paths, true)
+func prioritize_runtime() -> void:
+	queue_resources(_runtime_paths, true)
 
 func _poll_active() -> void:
 	if _active.is_empty(): return

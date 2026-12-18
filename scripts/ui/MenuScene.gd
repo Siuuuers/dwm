@@ -173,7 +173,7 @@ func _prepare_title_destination(destination: String) -> bool:
 		for other: String in TITLE_DESTINATIONS:
 			if other != destination:
 				loader.drop_queued_resources(TITLE_DESTINATIONS[other])
-	loader.prioritize_destination(destination)
+	if not _destination_runtime_ready(destination): loader.prioritize_runtime()
 	loader.queue_resources(paths, true)
 	while true:
 		if loader.resources_ready(paths) and _destination_runtime_ready(destination): break

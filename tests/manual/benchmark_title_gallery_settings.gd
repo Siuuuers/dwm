@@ -1,0 +1,62 @@
+extends SceneTree
+
+func _initialize() -> void:
+	observe.call_deferred()
+
+func _wait_for_draw() -> void:
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+
+func observe() -> void:
+	if OS.get_environment("DWM_STARTUP_AUDIT") != "1" or OS.get_environment("XDG_DATA_HOME").is_empty():
+		quit(2)
+		return
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	var title := 0
+	var gallery_press := 0
+	var gallery_visible := 0
+	var settings_press := 0
+	var settings_visible := 0
+	var ready := 0
+	var deadline := Time.get_ticks_msec() + 120000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		var bootstrap := root.get_node_or_null("ApplicationBootstrap")
+		if bootstrap == null or current_scene == null or not bootstrap.title_ready: continue
+		if ready == 0 and bootstrap.runtime_ready: ready = Time.get_ticks_usec()
+		var gallery: Button = current_scene.get_node_or_null("%GalleryButton")
+		if gallery == null: continue
+		if title == 0:
+			await _wait_for_draw()
+			title = Time.get_ticks_usec()
+		if gallery_press == 0:
+			if Time.get_ticks_usec() - title < 150000: continue
+			if not gallery.is_visible_in_tree() or gallery.disabled: break
+			gallery_press = Time.get_ticks_usec()
+			gallery.pressed.emit()
+		if gallery_visible == 0:
+			var panel: Control = current_scene._gallery_instance
+			if not is_instance_valid(panel) or not panel.is_visible_in_tree(): continue
+			await _wait_for_draw()
+			gallery_visible = Time.get_ticks_usec()
+		if settings_press == 0:
+			if Time.get_ticks_usec() - gallery_visible < 350000: continue
+			var settings: Button = current_scene.get_node("%SettingButton")
+			if not settings.is_visible_in_tree() or settings.disabled: break
+			settings_press = Time.get_ticks_usec()
+			settings.pressed.emit()
+		if settings_visible == 0:
+			var panel: Control = current_scene._setting_instance
+			if not is_instance_valid(panel) or not panel.is_visible_in_tree(): continue
+			await _wait_for_draw()
+			settings_visible = Time.get_ticks_usec()
+		if ready == 0: continue
+		print("TITLE_SWITCH " + JSON.stringify({
+			"gallery_us": gallery_visible - gallery_press,
+			"settings_us": settings_visible - settings_press,
+			"runtime_after_title_us": ready - title,
+			"settings_before_runtime": settings_visible < ready,
+		}))
+		bootstrap.request_quit()
+		return
+	quit(1)

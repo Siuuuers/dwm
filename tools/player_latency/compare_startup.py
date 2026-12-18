@@ -13,7 +13,10 @@ import subprocess
 import sys
 
 PROBE = Path(__file__).resolve().parents[2] / "tests/manual/benchmark_player_startup.gd"
-METRICS = ("title_us", "ready_us", "after_title_us", "longest_gap_us")
+DESTINATIONS = ("new_acc", "gallery", "settings", "login")
+METRICS = ("title_us", "ready_us", "after_title_us", "longest_gap_us") + tuple(
+    f"{name}_prefetch_us" for name in DESTINATIONS
+)
 
 
 def observe(engine, pack, directory):
@@ -36,9 +39,12 @@ def observe(engine, pack, directory):
     gap = sample["longest_gap_us"]
     if sample["display"] != "headless" or not 0 < title <= ready or not 0 <= gap <= ready - title:
         raise ValueError(f"Invalid startup observation in {log}")
+    prefetch = {f"{name}_prefetch_us": sample["prefetched_us"][name] for name in DESTINATIONS}
+    if any(not 0 <= elapsed <= ready - title for elapsed in prefetch.values()):
+        raise ValueError(f"Invalid title prefetch timing in {log}")
     return dict(title_us=title, ready_us=ready, after_title_us=ready - title,
                 longest_gap_us=gap, validation_at_title=sample["validation_at_title"],
-                validation_at_ready=sample["validation_at_ready"])
+                validation_at_ready=sample["validation_at_ready"], **prefetch)
 
 
 def summarize(pairs):
