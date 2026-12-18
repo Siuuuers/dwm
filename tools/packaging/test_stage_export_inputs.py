@@ -4,7 +4,7 @@ import re
 import tempfile
 import unittest
 
-from stage_export_inputs import (stage, stage_ending_context, stage_english_catalog, stage_presentation_entries,
+from stage_export_inputs import (pack_ui_tables, stage, stage_ending_context, stage_english_catalog, stage_presentation_entries,
                                  stage_scene, stage_story_catalogs, stage_ui_catalog, validate_art_placements)
 
 
@@ -57,6 +57,16 @@ class ExportInputsTest(unittest.TestCase):
                 self.assertEqual(table['schema_version'], 2)
                 self.assertEqual(list(table['messages'].items()),
                                  [(row['id'], row['text']) for row in json.loads(source)['messages']])
+
+    def test_ui_tables_share_matching_orders_only_and_keep_separator_text(self):
+        tables = {'a': {'messages': {'x': 'X', 'y': 'Y'}},
+                  'b': {'messages': {'y': '2', 'x': '1'}},
+                  'c': {'messages': {'x': 'one', 'y': ''}}}
+        self.assertEqual(pack_ui_tables(tables), {
+            'orders': ['x\x1fy', 'y\x1fx'],
+            'rows': {'a': [0, 'X\x1fY'], 'b': [1, '2\x1f1'], 'c': [0, 'one\x1f']}})
+        tables['a']['messages']['x'] = 'x\x1fy'
+        self.assertEqual(pack_ui_tables(tables), tables)
 
     def test_ui_tables_reject_ambiguous_or_invalid_messages(self):
         row = b'{"id":"key","text":"hello"}'
@@ -116,7 +126,7 @@ class ExportInputsTest(unittest.TestCase):
             self.assertFalse((output / art).exists())
             self.assertEqual((root / ui).read_bytes(), catalog)
             self.assertFalse((output / ui).exists())
-            self.assertEqual(json.loads(bundle), {'en': stage_ui_catalog(catalog)})
+            self.assertEqual(json.loads(bundle), pack_ui_tables({'en': stage_ui_catalog(catalog)}))
             self.assertEqual(stage(root, root / 'repeat'), (bundle, index))
             for ids in (['en', 'en'], ['ja']):
                 manifest = {'locales': [{'id': locale, 'ui_file': 'ui/en.json'} for locale in ids]}

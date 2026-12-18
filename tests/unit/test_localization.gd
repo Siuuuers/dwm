@@ -374,6 +374,20 @@ func test_packed_ui_requires_one_message_table_per_declared_locale() -> void:
 	assert_false(CATALOG._valid_tables(locales, {"a": a, "b": b}))
 
 
+func test_shared_message_order_preserves_empty_values_and_independent_tables() -> void:
+	const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
+	var data := {"orders": ["x\u001fy", "y\u001fx"],
+		"rows": {"a": [0.0, "A\u001f"], "b": [1.0, "B\u001fC"], "c": [0.0, "X\u001fY"]}}
+	var tables := CATALOG._unpack_tables(data)
+	assert_eq(tables.a.messages, {"x": "A", "y": ""})
+	assert_eq(tables.b.messages.keys(), ["y", "x"])
+	assert_eq(tables.b.messages.x, "C")
+	assert_eq(tables.c.messages.x, "X")
+	for invalid in [[0.0, "A"], [-1.0, "A\u001fB"], [2.0, "A\u001fB"], [0.5, "A\u001fB"], [0.0, null]]:
+		data.rows.a = invalid
+		assert_true(CATALOG._unpack_tables(data).is_empty())
+
+
 func test_format_reuses_placeholders_without_reusing_values_or_stale_text() -> void:
 	assert_true(_initialize().ok)
 	var key := "hud.minesweeper_rounds"

@@ -9,6 +9,7 @@ static func load_bundle() -> Dictionary:
 	var manifest: Dictionary = manifest_read["value"]
 	if FileAccess.file_exists(PACKED_PATH):
 		var tables: Variant = preload("res://scripts/data/PackedCatalog.gd").read(PACKED_PATH)
+		if tables is Dictionary and tables.has("orders"): tables = _unpack_tables(tables)
 		if not _valid_tables(manifest.locales, tables):
 			return {"ok": false, "code": &"invalid_locale_file", "message": PACKED_PATH}
 		return {"ok": true, "value": {"manifest": manifest, "catalogs": tables}}
@@ -18,6 +19,27 @@ static func load_bundle() -> Dictionary:
 		if not catalog_read.get("ok", false): return catalog_read
 		catalogs[record["id"]] = catalog_read.value
 	return {"ok": true, "value": {"manifest": manifest, "catalogs": catalogs}}
+
+static func _unpack_tables(data: Dictionary) -> Dictionary:
+	if not data.orders is Array or not data.get("rows") is Dictionary: return {}
+	var orders: Array[PackedStringArray] = []
+	for order in data.orders:
+		if not order is String: return {}
+		orders.append(order.split("\u001f"))
+	var result := {}
+	for locale in data.rows:
+		var row: Variant = data.rows[locale]
+		if not row is Array or row.size() != 2 or not row[0] is float or not row[1] is String: return {}
+		var index := int(row[0])
+		if index != row[0] or index < 0 or index >= orders.size(): return {}
+		var keys := orders[index]
+		var texts: PackedStringArray = row[1].split("\u001f")
+		if texts.size() != keys.size(): return {}
+		var messages := {}
+		for i in keys.size(): messages[keys[i]] = texts[i]
+		if messages.size() != keys.size(): return {}
+		result[locale] = {"locale": locale, "schema_version": 2.0, "messages": messages}
+	return result
 
 static func _valid_tables(locales: Array, tables: Variant) -> bool:
 	if not tables is Dictionary or tables.size() != locales.size(): return false

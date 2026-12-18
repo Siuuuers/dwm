@@ -129,6 +129,20 @@ def stage_ui_catalog(source: bytes) -> dict:
     return {'locale': catalog['locale'], 'schema_version': 2, 'messages': texts}
 
 
+def pack_ui_tables(tables: dict) -> dict:
+    orders = []
+    rows = {}
+    for locale, table in tables.items():
+        messages = table['messages']
+        if not messages or any('\x1f' in key or '\x1f' in value for key, value in messages.items()):
+            return tables
+        keys = '\x1f'.join(messages)
+        if keys not in orders:
+            orders.append(keys)
+        rows[locale] = [orders.index(keys), '\x1f'.join(messages.values())]
+    return {'orders': orders, 'rows': rows}
+
+
 def stage(root: Path, output: Path) -> tuple[bytes, bytes]:
     output.mkdir()
     manifests = Path('data/manifests')
@@ -159,7 +173,7 @@ def stage(root: Path, output: Path) -> tuple[bytes, bytes]:
                 destination = output / relative
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(prepared)
-    return encode_manifest(tables), index
+    return encode_manifest(pack_ui_tables(tables)), index
 
 
 if __name__ == '__main__':
