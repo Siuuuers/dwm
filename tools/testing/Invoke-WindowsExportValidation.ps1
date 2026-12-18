@@ -170,10 +170,6 @@ try {
     }
 
     $executable = Join-Path $package 'DWM.exe'
-    # GUT is excluded from the release pack, but its editor plugin otherwise
-    # performs a network update check during export. A rate-limited check emits
-    # ERROR and correctly fails the strict scan. Disable only that editor plugin
-    # for this export; keep runtime plugins and all error checks intact.
     $projectPath = Join-Path $repositoryRoot 'project.godot'
     $projectBytes = [IO.File]::ReadAllBytes($projectPath)
     $projectText = [Text.Encoding]::UTF8.GetString($projectBytes)
@@ -181,10 +177,13 @@ try {
     $pluginMatches = [regex]::Matches($projectText, $pluginPattern)
     if ($pluginMatches.Count -ne 1) { throw 'Expected exactly one editor plugin setting.' }
     $pluginMatch = $pluginMatches[0]
-    $gutPlugin = '"res://addons/gut/plugin.cfg"'
+    $editorAddons = @('addons/gut', 'addons/godot_state_charts')
+    $editorPlugins = @($editorAddons | ForEach-Object { '"res://' + $_ + '/plugin.cfg"' })
     $plugins = @($pluginMatch.Groups[2].Value.Split(',') | ForEach-Object { $_.Trim() })
-    if (@($plugins | Where-Object { $_ -ceq $gutPlugin }).Count -ne 1) { throw 'Expected exactly one enabled GUT editor plugin.' }
-    $exportPlugins = @($plugins | Where-Object { $_ -cne $gutPlugin })
+    foreach ($plugin in $editorPlugins) {
+        if (@($plugins | Where-Object { $_ -ceq $plugin }).Count -ne 1) { throw "Expected exactly one enabled $plugin." }
+    }
+    $exportPlugins = @($plugins | Where-Object { $_ -cnotin $editorPlugins })
     $exportSetting = $pluginMatch.Groups[1].Value + ($exportPlugins -join ', ') + $pluginMatch.Groups[3].Value
     $exportProjectText = $projectText.Remove($pluginMatch.Index, $pluginMatch.Length).Insert($pluginMatch.Index, $exportSetting)
     # Godot otherwise generates random node IDs when converting text scenes to binary.
@@ -205,7 +204,7 @@ try {
         Sort-Object Name | ForEach-Object { 'localization/story/' + $_.Name }
     # Preset filters exclude files, but Godot also indexes editor-visible paths in
     # uid_cache.bin and the global script class list. Skip those trees at scan time.
-    $editorOnly = @('tests', 'tools', 'docs', 'addons/gut')
+    $editorOnly = @('tests', 'tools', 'docs') + $editorAddons
     $createdIgnores = [Collections.Generic.List[string]]::new()
     $createdStreams = [Collections.Generic.List[string]]::new()
     try {
@@ -255,6 +254,7 @@ try {
         }
     }
     $result.export_editor_plugin_exclusion = 'res://addons/gut/plugin.cfg'
+    $result.export_editor_plugin_exclusions = @($editorPlugins | ForEach-Object { $_.Trim('"') })
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
         if (-not (Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Export did not produce $required." }
     }
