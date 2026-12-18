@@ -276,6 +276,13 @@ func _assert_component_roles(content: Control, palette: StringName) -> void:
 		var icon: Texture2D = checkbox.get_theme_icon(state)
 		assert_eq(icon.get_image().get_pixel(2, 2), roles.paper_ink, String(palette) + ": checkbox border " + state)
 	assert_eq(option.get_theme_icon("arrow").get_image().get_pixel(2, 6), roles.paper_ink, "Arrow is painted from the instance palette")
+	var binding: Button = content._controls_sheet.button_for("game_quick_save", "keyboard")
+	for button: Button in [binding, content._controls_sheet.review_button]:
+		var caption: Label = button.get_node("BindingCaption")
+		assert_eq(caption.get_theme_color("font_color"), roles.paper_ink)
+		for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color",
+				&"font_hover_pressed_color", &"font_focus_color", &"font_disabled_color"]:
+			assert_eq(button.get_theme_color(state), Color.TRANSPARENT, String(state))
 	var selected: Button = content.get_node("RailScroll/Rail/LanguageCategory")
 	var selected_label: Label = selected.get_child(0)
 	assert_eq(selected_label.get_theme_color("font_color"), roles.paper_ink, "Selected directory ink")

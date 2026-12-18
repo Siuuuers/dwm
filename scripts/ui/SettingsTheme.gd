@@ -47,6 +47,9 @@ static func _build_context(locale: String, percent: int, palette_id: StringName 
 		result.set_stylebox("focus", type, empty)
 		result.set_color("icon_normal_color", type, ink)
 		result.set_color("icon_disabled_color", type, ink)
+	result.set_type_variation(&"SettingsBinding", &"Button")
+	for state: StringName in _BUTTON_COLORS:
+		result.set_color(state, &"SettingsBinding", Color.TRANSPARENT)
 	result.set_constant("h_separation", &"CheckBox", 12)
 	for state: String in ["checked", "unchecked"]:
 		var icon := check_icon(state == "checked", roles)

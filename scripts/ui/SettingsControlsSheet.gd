@@ -172,8 +172,7 @@ func _add_button(parent: Container, node_name: String, action: Callable) -> Butt
 	caption.offset_top = 8
 	caption.offset_bottom = -8
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
-		button.add_theme_color_override(state, Color.TRANSPARENT)
+	button.theme_type_variation = &"SettingsBinding"
 	button.add_child(caption)
 	parent.add_child(button)
 	PRESENTATION.attach_state(button)
@@ -278,8 +277,7 @@ func _refresh(presentation_changed: bool) -> void:
 		_render_original(_original_source)
 
 
-func set_presentation(source_theme: Theme, dialog_theme: Theme, font_size: int, large_targets: bool) -> void:
-	theme = source_theme
+func set_presentation(dialog_theme: Theme, font_size: int, large_targets: bool) -> void:
 	_font_size = font_size
 	_large_targets = large_targets
 	if _status == null or capture_dialog == null:
@@ -298,8 +296,7 @@ func _style_button(button: Button, value: String, text_width: int, presentation_
 	button.text = value
 	var caption: Label = button.get_node("BindingCaption")
 	caption.text = value
-	caption.add_theme_color_override("font_color", PRESENTATION.color_for(button, &"paper_ink"))
-	var height := theme.default_font.get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, text_width, _font_size).y
+	var height := caption.get_theme_font("font").get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, text_width, _font_size).y
 	button.custom_minimum_size.y = maxf(64 if _large_targets else 48, height + 16)
 
 
