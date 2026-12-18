@@ -20,11 +20,11 @@ def pack(files, order=None):
     offsets = {}
     for index in (range(len(files)) if order is None else order):
         name, content = files[index]
-        offsets[name] = len(data) - 112
+        offsets[index] = len(data) - 112
         data += content + bytes(-len(content) % 16)
     directory = bytearray(struct.pack('<I', len(files)))
-    for name, content in files:
-        offset = offsets[name]
+    for index, (name, content) in enumerate(files):
+        offset = offsets[index]
         name += bytes(-len(name) % 4)
         directory += struct.pack('<I', len(name)) + name
         directory += struct.pack('<QQ16sI', offset, len(content), digest(content), 0)
@@ -50,7 +50,8 @@ class WindowsPackTest(unittest.TestCase):
         rows = [(i, b'res://' + path) for i, path in enumerate(
             [b'addons/dialogic/a.gd', b'addons/dialogic/b.svg', b'addons/dialogic/c.tres',
              b'other.gd'], 1)]
-        original = rows[::-1] + [(5, b'res://addons/dialogic/Editor/unused.gd')]
+        original = rows[::-1] + [(5, b'res://addons/dialogic/Editor/unused.gd'),
+                                (6, b'res://scripts/unused.gd'), (7, b'res://assets/unused.otf')]
         self.path.write_bytes(pack([(name, index(original))] + files))
         expected = pack([(name, index(rows))] + files, [0, 2, 1, 3])
         for _ in range(2):
@@ -79,6 +80,19 @@ class WindowsPackTest(unittest.TestCase):
         self.assertEqual(normalize(self.path), 1)
         self.assertEqual(self.path.read_bytes(), fixture(bytes(4)))
 
+    def test_directory_order_does_not_affect_normalized_bytes(self):
+        files = [(b'a.txt', b'A'), (b'b.bin', b'B')]
+        self.path.write_bytes(pack(files[::-1]))
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), pack(files, [1, 0]))
+
+    def test_duplicate_path_is_rejected_before_writing(self):
+        data = pack([(b'a', b'A'), (b'a', b'B')])
+        self.path.write_bytes(data)
+        with self.assertRaisesRegex(ValueError, 'Duplicate pack entry'):
+            normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), data)
+
     def test_group_by_suffix_then_path_even_without_shaders(self):
         files = [(b'a.txt', b'A' * 17), (b'b.bin', b'B' * 16), (b'c.bin', b'C')]
         self.path.write_bytes(pack(files, [2, 1, 0]))
@@ -99,7 +113,7 @@ class WindowsPackTest(unittest.TestCase):
             self.path.write_bytes(pack(files, [2, 0, 3, 1]))
             for _ in range(2):
                 normalize(self.path)
-                self.assertEqual(self.path.read_bytes(), pack(kept))
+                self.assertEqual(self.path.read_bytes(), pack(sorted(kept), [0, 2, 1]))
 
     def test_optional_shaders_match_only_known_versions(self):
         cache = struct.pack('<4sII', b'GDSC', 4, 1) + bytes(4)

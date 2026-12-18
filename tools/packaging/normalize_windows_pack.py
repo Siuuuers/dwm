@@ -50,7 +50,7 @@ def clear_padding(cache):
 
 
 def player_uids(cache, files):
-    """Rebuild Godot 4.6.3's UID index in UID order, omitting excluded Dialogic assets."""
+    """Rebuild Godot 4.6.3's UID index in UID order, omitting excluded scripts and assets."""
     count, = struct.unpack_from('<I', cache)
     pos = 4
     rows = {}
@@ -70,7 +70,7 @@ def player_uids(cache, files):
     for uid, path in sorted(rows.items()):
         # Imported resources and compiled scripts retain their source UID.
         name = path[6:]
-        if name.startswith(b'addons/dialogic/') and not any(
+        if name.startswith((b'addons/dialogic/', b'scripts/', b'assets/')) and not any(
                 name + suffix in files for suffix in (b'', b'.import', b'.remap')):
             continue
         result.extend(struct.pack('<QI', uid, len(path)))
@@ -90,11 +90,16 @@ def normalize(path):
     count, = struct.unpack_from('<I', source, directory)
     pos = directory + 4
     entries = []
+    names = {}
     for _ in range(count):
+        record_start = pos
         length, = struct.unpack_from('<I', source, pos)
         pos += 4
         name = source[pos:pos + length].rstrip(b'\0')
         pos += length
+        if name in names:
+            raise ValueError(f'Duplicate pack entry {name!r}')
+        names[name] = view[record_start:pos]
         offset, size, checksum, flags = struct.unpack_from('<QQ16sI', source, pos)
         start = base + offset
         if flags or start + size > directory or digest(view[start:start + size]) != checksum:
@@ -127,7 +132,7 @@ def normalize(path):
         checksum = source[record + 16:record + 32]
         payload = view[start:start + span]
         if name == b'.godot/uid_cache.bin':
-            payload = player_uids(source[start:start + size], {entry[2] for entry in entries})
+            payload = player_uids(source[start:start + size], names)
             size = len(payload)
             checksum = digest(payload)
             payload.extend(bytes(-size % 16))
@@ -141,17 +146,15 @@ def normalize(path):
             if updated != checksum:
                 checksum = updated
                 changed += 1
-        records[record] = struct.pack('<QQ16sI', len(data) - base, size, checksum, 0)
+        records[name] = struct.pack('<QQ16sI', len(data) - base, size, checksum, 0)
         data.extend(payload)
 
     struct.pack_into('<Q', data, 32, len(data))
     data.extend(struct.pack('<I', len(records)))
-    pos = directory + 4
-    for _, _, _, record in entries:
-        if record in records:
-            data.extend(view[pos:record])
-            data.extend(records[record])
-        pos = record + 36
+    # The exporter can enumerate paths independently of physical payload order.
+    for name in sorted(records):
+        data.extend(names[name])
+        data.extend(records[name])
     if data != source:
         path.write_bytes(data)
     return changed
