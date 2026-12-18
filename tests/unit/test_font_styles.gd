@@ -140,6 +140,8 @@ func test_multilingual_fallbacks_preserve_order_for_locale_aliases() -> void:
 				var variation := TYPOGRAPHY.multilingual_font(alias, percent, style)
 				var expected := faces.duplicate()
 				expected.remove_at(index)
+				var other := TYPOGRAPHY.multilingual_font(LOCALES[index], percent, style)
+				other.fallbacks = []
 				assert_same(variation.base_font, faces[index])
 				assert_eq(variation.fallbacks, expected)
 

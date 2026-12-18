@@ -34,6 +34,7 @@ const _PIXEL_FONTS := {
 }
 
 static var _loaded: Dictionary = {}
+static var _fallbacks: Dictionary[FontFile, Array] = {}
 static var _story_loaded: Dictionary = {}
 
 
@@ -70,12 +71,16 @@ static func multilingual_font(locale: String, percent: int, font_style: String) 
 	var variation := FontVariation.new()
 	variation.base_font = primary
 	variation.variation_face_index = primary.get_face_index(0)
-	var fallbacks: Array[Font] = []
-	for companion_locale: String in _READABLE_FONTS:
-		var companion := font(companion_locale, percent, font_style)
-		if companion != primary:
-			fallbacks.append(companion)
-	variation.fallbacks = fallbacks
+	# Only the ordered companions are shared. Each theme can change its own
+	# variation without affecting other themes using the same primary face.
+	if not _fallbacks.has(primary):
+		var companions: Array[Font] = []
+		for companion_locale: String in _READABLE_FONTS:
+			var companion := font(companion_locale, percent, font_style)
+			if companion != primary:
+				companions.append(companion)
+		_fallbacks[primary] = companions
+	variation.fallbacks = _fallbacks[primary]
 	return variation
 
 
