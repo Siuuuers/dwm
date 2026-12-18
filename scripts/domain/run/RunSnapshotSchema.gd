@@ -8,7 +8,6 @@ const NARRATIVE_VARIABLE_REGISTRY_PATH := "res://data/manifests/narrative_variab
 const SCENE_VALIDATION_TIMING := preload("res://scripts/narrative/SceneValidationTiming.gd")
 
 const RUN_LIFECYCLE := preload("res://scripts/domain/run/RunLifecycle.gd")
-const DESKTOP_BOARD_STATE := preload("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 const DESKTOP_CONSEQUENCE_STATE := preload("res://scripts/domain/desktop/DesktopConsequenceState.gd")
 const NOTE_PURCHASE_RULES := preload("res://scripts/domain/shop/RunNotePurchaseRules.gd")
 const SCENE_EVENT_CONTRACT := preload("res://scripts/domain/narrative/SceneEventContract.gd")
@@ -16,6 +15,9 @@ const SCENE_EVENT_CONTRACT := preload("res://scripts/domain/narrative/SceneEvent
 const DESKTOP_KEYS: Array[String] = ["board", "consequence"]
 const LIFECYCLE_STATES: Array[String] = ["PLAYING", "ENDING", "COMPLETED", "TERMINAL_PENDING"]
 const PLAYBACK_SEQUENCE: Array[String] = ["PRIMARY_PENDING", "PRIMARY_PLAYED", "EPILOGUE_PLAYED", "GALLERY_RECORDED"]
+
+static func _desktop_board_state() -> Script:
+	return load("res://scripts/domain/minesweeper/DesktopBoardState.gd")
 
 static func build(
 		snapshot_input: Dictionary,
@@ -297,7 +299,7 @@ static func build_scene(snapshot_input: Dictionary, dialogic_checkpoint: Diction
 	if not selected.ok: return selected
 	var live := validate_scene_input_fields(snapshot_input, selected.bundle)
 	if not live.ok: return live
-	var player_board: Dictionary = DESKTOP_BOARD_STATE.project_player_state(snapshot_input.desktop.board)
+	var player_board: Dictionary = _desktop_board_state().project_player_state(snapshot_input.desktop.board)
 	if not player_board.ok: return player_board
 	var player_reading: Dictionary = SCENE_READING.player_checkpoint_view(dialogic_checkpoint)
 	if not player_reading.ok: return player_reading
@@ -362,7 +364,7 @@ static func validate_scene_new_run_candidate(candidate: Dictionary, allocation_c
 		"causal_day_instance": allocation_candidate.causal_day_instance,
 		"causal_day_instance_issuer_receipt": allocation_candidate.causal_day_instance_issuer_receipt})
 	if not consequence.ok: return consequence
-	var desktop := {"board": DESKTOP_BOARD_STATE.empty_snapshot(true), "consequence": consequence.value.state}
+	var desktop := {"board": _desktop_board_state().empty_snapshot(true), "consequence": consequence.value.state}
 	desktop.board.erase("command_receipts")
 	if not _scene_exact_value(candidate.desktop, desktop):
 		return _fail(&"scene_initial_state_invalid", "initial desktop cannot contain prior attempts or consequences")
@@ -460,7 +462,7 @@ static func _validate_scene_observed_body(snapshot: Dictionary, bundle: Dictiona
 	if not _scene_keys(candidate.desktop, DESKTOP_KEYS) or not candidate.desktop.board is Dictionary \
 			or not candidate.desktop.consequence is Dictionary:
 		return _fail(&"invalid_desktop_aggregate", "desktop requires its exact owners")
-	var board: Dictionary = DESKTOP_BOARD_STATE.new().prepare_player_restore_scene(candidate.desktop.board, _scene_issuer, true)
+	var board: Dictionary = _desktop_board_state().new().prepare_player_restore_scene(candidate.desktop.board, _scene_issuer, true)
 	if not board.ok: return board
 	var board_identity := _validate_scene_board_identity(candidate.desktop.board, candidate.lifecycle)
 	if not board_identity.ok: return board_identity
@@ -579,7 +581,7 @@ static func validate_scene_input_fields(input: Dictionary, bundle: Dictionary) -
 			return _fail(&"scene_contact_run_changed", "Contacts receipt belongs to another run")
 	if not _scene_keys(input.desktop, DESKTOP_KEYS) or not input.desktop.board is Dictionary \
 			or not input.desktop.consequence is Dictionary: return _fail(&"invalid_desktop_aggregate", "invalid desktop owners")
-	var board: Dictionary = DESKTOP_BOARD_STATE.new().prepare_restore_scene(input.desktop.board, _scene_issuer, true)
+	var board: Dictionary = _desktop_board_state().new().prepare_restore_scene(input.desktop.board, _scene_issuer, true)
 	if not board.ok: return board
 	var board_identity := _validate_scene_board_identity(input.desktop.board, input.lifecycle)
 	if not board_identity.ok: return board_identity

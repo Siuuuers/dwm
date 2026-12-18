@@ -13,9 +13,9 @@ func _initialize() -> void:
 
 func check() -> void:
 	for path in ["res://addons/dialogic/Resources/character.gd", "res://addons/dialogic/Resources/timeline.gd",
-			"res://scripts/narrative/DialogicRuntimeAdapter.gd"]:
+			"res://scripts/narrative/DialogicRuntimeAdapter.gd", "res://scripts/domain/minesweeper/DesktopBoardState.gd"]:
 		if ResourceLoader.has_cached(path):
-			push_error("Unexpected Dialogic dependency before title: " + path)
+			push_error("Unexpected runtime dependency before title: " + path)
 			await root.get_node("StartupLoader").shutdown()
 			quit(1)
 			return
