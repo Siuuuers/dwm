@@ -246,3 +246,17 @@ func _catalog_characters(locale: String) -> Dictionary:
 		for character: String in str(row.text):
 			if not character.strip_edges().is_empty(): characters[character.unicode_at(0)] = true
 	return characters
+
+func test_english_shop_glyph_check_matches_font_and_symbol_policy() -> void:
+	var primary := TYPOGRAPHY.font("en", 100)
+	assert_true(SHOP._covers_english_catalog(primary, []))
+	var rows := [{"name": "Bookend", "description": "Available. ".repeat(64)}, {"blank": true}]
+	for codepoint: int in range(1, 256) + [0x2212, 0x2013, 0x0301, 0x4E66, 0x1F680]:
+		rows[0].name = "Bookend" + String.chr(codepoint)
+		var allowed: bool = codepoint < 128 or codepoint in [0x2212, 0x00D7]
+		assert_eq(SHOP._covers_english_catalog(primary, rows), allowed and primary.has_char(codepoint), "U+%04X" % codepoint)
+	rows[0].name = "Bookend"
+	rows[0].description += "書"
+	assert_false(SHOP._covers_english_catalog(primary, rows))
+	rows[0].description = "−2 × 3"
+	assert_true(SHOP._covers_english_catalog(primary, rows))

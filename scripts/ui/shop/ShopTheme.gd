@@ -3,6 +3,8 @@ extends RefCounted
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const PALETTES := preload("res://scripts/ui/minesweeper/MinesweeperPaletteRegistry.gd")
 const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
+static var _english_labels := "".join(ShopCopy._TEXT.en.values()) + "0123456789 /:$+−×" + ShopCopy.price("en", 2, "minesweeper_coin")
+static var _outside_printable := RegEx.create_from_string("[^\\x20-\\x7E−×]")
 
 
 static func resolve(palette: StringName, day: int = 1, high_contrast: bool = false,
@@ -79,20 +81,16 @@ static func _catalog_font(locale: String, percent: int, font_style: String, cata
 
 
 static func _covers_english_catalog(primary: Font, catalog: Array) -> bool:
-	var strings := PackedStringArray(ShopCopy._TEXT.en.values())
-	strings.append("0123456789 /:$+−×")
-	strings.append(ShopCopy.price("en", 2, "minesweeper_coin"))
+	var strings := PackedStringArray([_english_labels])
 	for record: Dictionary in catalog:
 		strings.append(record.get("name", ""))
 		strings.append(record.get("description", ""))
-	var checked := PackedByteArray()
-	checked.resize(128)
-	for text in strings:
-		for index in text.length():
-			var codepoint := text.unicode_at(index)
-			if codepoint < 128:
-				if checked[codepoint]: continue
-				checked[codepoint] = 1
-			elif codepoint != 0x2212 and codepoint != 0x00D7: return false
-			if not primary.has_char(codepoint): return false
-	return true
+	var text := "".join(strings)
+	var unusual := _outside_printable.search(text)
+	while unusual != null:
+		var codepoint := text.unicode_at(unusual.get_start())
+		if codepoint >= 128 or not primary.has_char(codepoint): return false
+		unusual = _outside_printable.search(text, unusual.get_end())
+	for codepoint in range(32, 127):
+		if not primary.has_char(codepoint) and String.chr(codepoint) in text: return false
+	return primary.has_char(0x2212) and primary.has_char(0x00D7)
