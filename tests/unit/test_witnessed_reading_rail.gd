@@ -378,6 +378,25 @@ func test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_pre
 	assert_eq(separator.get_theme_stylebox("separator").bg_color, rule)
 	await get_tree().process_frame
 
+func test_history_keeps_the_mounted_pair_when_a_later_row_is_invalid() -> void:
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	assert_true(history.configure(THEME.build("en", 100, "AfterHours"), _localization, _input_owner, _admission.is_admitted))
+	var pair := {"text": "First", "content_locale": "en", "secondary_text": "一", "secondary_locale": "ja"}
+	assert_true(history.present([pair]))
+	var mounted := history.get_captions()
+	var translation := history._rows.get_node("Secondary0")
+	pair.text = "Changed"
+	pair.secondary_text = "二"
+	assert_false(history.present([pair, {}]))
+	assert_eq(history.get_captions(), ["First"])
+	assert_same(history._rows.get_node("Secondary0"), translation)
+	assert_eq(translation.get_parsed_text(), "一")
+	assert_true(history.present([pair]))
+	assert_eq(mounted, ["First"])
+	assert_eq(history.get_captions(), ["Changed"])
+	assert_eq(history._rows.get_node("Secondary0").get_parsed_text(), "二")
+
 func test_history_retains_only_the_unchanged_prefix_when_rows_grow_change_and_shrink() -> void:
 	var history := HISTORY.new()
 	add_child_autofree(history)

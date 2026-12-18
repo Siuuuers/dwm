@@ -1,5 +1,6 @@
 extends Control
 signal close_requested
+enum { TEXT, CONTENT_LOCALE, SECONDARY_TEXT, SECONDARY_LOCALE }
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 
 class HistoryClose extends Button:
@@ -45,7 +46,7 @@ var close_button: HistoryClose
 var _heading: Label
 var _rows: VBoxContainer
 var _captions: Array[String] = []
-var _mounted_rows: Array[Dictionary] = []
+var _mounted_rows: Array[Array] = []
 var _mounted_style: Array = []
 var _admission: Callable
 var _active := false
@@ -164,18 +165,18 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
 
 func present(captions: Array) -> bool:
 	if _roles.is_empty() or not _admission.is_valid() or _admission.call() != true or captions.is_empty(): return false
-	var rows: Array[Dictionary] = []
+	var rows: Array[Array] = []
 	for caption: Variant in captions:
 		if caption is String:
 			if caption.strip_edges().is_empty(): return false
-			rows.append({"text": caption, "content_locale": close_button.language, "secondary_text": "", "secondary_locale": ""})
+			rows.append([caption, close_button.language, "", ""])
 		elif caption is Dictionary and caption.has("text"):
-			rows.append({"text": caption.text, "content_locale": caption.get("content_locale", close_button.language),
-				"secondary_text": caption.get("secondary_text", ""), "secondary_locale": caption.get("secondary_locale", "")})
+			rows.append([caption.text, caption.get("content_locale", close_button.language),
+				caption.get("secondary_text", ""), caption.get("secondary_locale", "")])
 		else: return false
 	_captions = []
-	for row: Dictionary in rows:
-		_captions.append(row.text)
+	for row: Array in rows:
+		_captions.append(row[TEXT])
 	var style := [_text_percent, _font_style, _roles[&"text"], _roles[&"rule"]]
 	if rows != _mounted_rows or style != _mounted_style:
 		_refresh_rows(rows, style == _mounted_style)
@@ -189,30 +190,30 @@ func present(captions: Array) -> bool:
 	queue_accessibility_update()
 	return true
 
-func _refresh_rows(rows: Array[Dictionary], same_style: bool) -> void:
+func _refresh_rows(rows: Array[Array], same_style: bool) -> void:
 	var retained := 0
 	var controls := 0
 	if same_style:
 		for index in mini(rows.size(), _mounted_rows.size()):
 			if rows[index] != _mounted_rows[index]: break
 			if index > 0: controls += 1
-			controls += 1 if str(rows[index].secondary_text).is_empty() else 2
+			controls += 1 if str(rows[index][SECONDARY_TEXT]).is_empty() else 2
 			retained += 1
 	while _rows.get_child_count() > controls:
 		var child := _rows.get_child(-1)
 		_rows.remove_child(child)
 		child.queue_free()
 	for index: int in range(retained, rows.size()):
-		var row: Dictionary = rows[index]
+		var row: Array = rows[index]
 		if index > 0:
 			var separator := HSeparator.new()
 			separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			separator.add_theme_stylebox_override(&"separator", _plate(_roles[&"rule"], Color.TRANSPARENT))
 			separator.custom_minimum_size.y = 2
 			_rows.add_child(separator)
-		_add_caption(str(row.text), str(row.content_locale), "Caption%d" % index)
-		if not str(row.secondary_text).is_empty():
-			_add_caption(str(row.secondary_text), str(row.secondary_locale), "Secondary%d" % index)
+		_add_caption(str(row[TEXT]), str(row[CONTENT_LOCALE]), "Caption%d" % index)
+		if not str(row[SECONDARY_TEXT]).is_empty():
+			_add_caption(str(row[SECONDARY_TEXT]), str(row[SECONDARY_LOCALE]), "Secondary%d" % index)
 
 func _add_caption(text: String, locale: String, node_name: String) -> void:
 	var label := RichTextLabel.new()
