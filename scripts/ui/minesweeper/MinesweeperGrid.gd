@@ -235,21 +235,22 @@ func _update_long_press(now_usec: int) -> void:
 func _rebuild(validated: Dictionary) -> void:
 	if _cell_theme == null:
 		_cell_theme = MINESWEEPER_THEME.build("en", 100, &"after_hours")
-	var same_count: bool = cell_nodes.size() == projection.cells.size()
-	while cell_nodes.size() > projection.cells.size():
+	var cells: Array = projection.cells
+	var same_count: bool = cell_nodes.size() == cells.size()
+	while cell_nodes.size() > cells.size():
 		var removed: Control = cell_nodes.pop_back()
 		remove_child(removed)
 		removed.free()
-	while cell_nodes.size() < projection.cells.size():
+	while cell_nodes.size() < cells.size():
 		var cell: Control = CELL.new()
 		add_child(cell)
 		cell._apply_context(_cell_theme, _locale, _large, _scene_presentation)
 		cell_nodes.append(cell)
-	for index in projection.cells.size():
-		if is_same(projection, validated):
-			cell_nodes[index]._present_validated(projection.cells[index])
-		else:
-			cell_nodes[index].present(projection.cells[index])
+	var frozen := is_same(projection, validated)
+	for index in cells.size():
+		var cell: CELL = cell_nodes[index]
+		if frozen: cell._present_validated(cells[index])
+		else: cell.present(cells[index])
 	_reflow(same_count)
 	var previous := focused_index
 	focused_index = _repair_focus(previous)

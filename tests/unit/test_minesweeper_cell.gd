@@ -133,3 +133,20 @@ func test_equal_presentation_retains_the_new_cell_and_mutable_updates_refresh_it
 	replacement.actions = ["unflag"]
 	assert_true(cell.present(replacement))
 	assert_eq(cell.accessibility_name, "Flag")
+
+
+func test_equal_frozen_cell_keeps_contact_until_permissions_change() -> void:
+	var cell := _cell()
+	var original := _public()
+	original.make_read_only()
+	assert_true(cell.present(original))
+	cell.set_contact(true, false, true)
+	var replacement := _public()
+	replacement.make_read_only()
+	assert_true(cell.present(replacement))
+	assert_same(cell.public_cell, replacement)
+	assert_true(cell.focused)
+	assert_true(cell.pressed)
+	assert_true(cell.present(_public({"inspectable":false,"pressable":false,"actions":[]})))
+	assert_false(cell.focused)
+	assert_false(cell.pressed)
