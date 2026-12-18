@@ -6,7 +6,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	if not _measure_contracts():
+	var saved := OS.get_cmdline_user_args().has("--saved-frame")
+	if not (_measure_saved_frames() if saved else _measure_contracts()):
 		push_error("Scene validation failed")
 		quit(1)
 		return
@@ -36,4 +37,42 @@ func _measure_contracts() -> bool:
 		for i in 500:
 			if not RunSnapshotSchema._validate_scene_board_identity(board, identity).ok: return false
 		print("sample=%d bundle_us=%d receipts_us=%d board_us=%d" % [sample, lookup, receipt_time, Time.get_ticks_usec() - start])
+	return true
+
+func _measure_saved_frames() -> bool:
+	var selected := DialogicEntryManifest.scene_contract_tables()
+	if not selected.ok: return false
+	var snapshots: Array[Dictionary] = []
+	var contexts := []
+	var invalid := []
+	for binding: Dictionary in selected.bundle.audio_catalogue.bindings:
+		var frame := {"registration_sha256": selected.value.fingerprint,
+			"active_occurrence_id": binding.entry_id, "entry_id": binding.entry_id,
+			"notification": {}, "active_challenge": {}, "return_to": null}
+		var snapshot := {"scene": frame}
+		var audio := RunSnapshotSchema.derive_scene_audio_context(snapshot, selected.bundle)
+		if not audio.ok: return false
+		snapshots.append(snapshot)
+		contexts.append(audio.value)
+		invalid.append(frame.merged({"notification": {"unknown": true}}, true))
+	var outcomes := {}
+	for challenge: Dictionary in selected.bundle.challenges:
+		var id: String = challenge.challenge_id
+		outcomes[id.sha256_text()] = {"challenge_id": id, "outcome": "won",
+			"physical_slot": "scene.challenge." + id.sha256_text()}
+	if snapshots.is_empty() or outcomes.is_empty(): return false
+	print("entries=%d outcomes=%d audio=%s" % [snapshots.size(), outcomes.size(), JSON.stringify(contexts).sha256_text()])
+	for sample in ITERATIONS:
+		var start := Time.get_ticks_usec()
+		for snapshot: Dictionary in snapshots:
+			if not RunSnapshotSchema.derive_scene_audio_context(snapshot, selected.bundle).ok: return false
+		var audio_time := Time.get_ticks_usec() - start
+		start = Time.get_ticks_usec()
+		for frame: Dictionary in invalid:
+			if RunSnapshotSchema._validate_current_scene_frame(frame, selected.value).get("code") != &"scene_notification_invalid": return false
+		var reject_time := Time.get_ticks_usec() - start
+		start = Time.get_ticks_usec()
+		for i in 100:
+			if not RunSnapshotSchema._validate_scene_progress({}, outcomes).is_empty(): return false
+		print("sample=%d audio_us=%d reject_us=%d progress_us=%d" % [sample, audio_time, reject_time, Time.get_ticks_usec() - start])
 	return true

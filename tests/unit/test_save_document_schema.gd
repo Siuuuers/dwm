@@ -26,6 +26,14 @@ func _bundle(sequence: int = 2) -> Dictionary:
 	snapshot.checkpoint_id = "%s:%d" % [snapshot.run_id, sequence]
 	return {"checkpoint_kind": "safe_marker", "snapshot": snapshot}
 
+func test_signed_registration_is_not_a_previous_story_digest() -> void:
+	for sign_text: String in ["+", "-"]:
+		var snapshot: Dictionary = fixture.snapshot.duplicate(true)
+		var digest := sign_text + "0".repeat(63)
+		snapshot.scene.registration_sha256 = digest
+		snapshot.narrative_checkpoint.manifest_fingerprint = digest
+		assert_eq(RunSnapshotSchema.normalize_scene_content(snapshot).code, &"reading_context_invalid")
+
 func test_current_discriminators_round_trip_with_matching_scene_versions() -> void:
 	for row: Array in [[&"slot", 1, &"manual"], [&"quick", null, &"quick"],
 			[&"autosave", null, &"automatic"], [&"autosave", null, &"day_start"],

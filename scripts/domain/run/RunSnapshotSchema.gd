@@ -223,7 +223,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 	if not trusted:
 		var checkpoint: Dictionary = candidate.narrative_checkpoint
 		if not _scene_current_keys(candidate.scene) \
-				or not _scene_digest(candidate.scene.registration_sha256) \
+				or not SCENE_CANONICAL.is_sha256(candidate.scene.registration_sha256) \
 				or not _scene_id(candidate.scene.active_occurrence_id) or not _scene_id(candidate.scene.entry_id) \
 				or not candidate.scene.notification is Dictionary or not candidate.scene.active_challenge is Dictionary \
 				or checkpoint.get("entry_id") != candidate.scene.entry_id \
@@ -232,10 +232,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 				or checkpoint.get("content_version") != candidate.get("content_version") \
 				or not _scene_int(candidate.get("content_version"), 1):
 			return _fail(&"reading_context_invalid", "original Scene and reading wrapper must agree")
-		if not candidate.scene.active_challenge.is_empty() \
-				and (not _scene_keys(candidate.scene.active_challenge, ["challenge_id", "playable_command_id"]) \
-				or not _scene_id(candidate.scene.active_challenge.challenge_id) \
-				or not _scene_id(candidate.scene.active_challenge.playable_command_id)):
+		if not _valid_scene_challenge(candidate.scene.active_challenge):
 			return _fail(&"scene_challenge_state_invalid", "invalid saved Challenge binding")
 		if not candidate.scene.notification.is_empty() \
 				and not _scene_event_contract._scene_payload("notification.set", candidate.scene.notification):
@@ -664,16 +661,18 @@ static func _validate_current_scene_frame(frame: Dictionary, tables: Dictionary)
 		return _fail(&"scene_current_state_invalid", "current entry and controls are invalid")
 	if not frame.notification.is_empty():
 		var found := false
-		for bound: Dictionary in tables.markers.values():
-			if bound.entry_id == frame.entry_id and bound.marker.kind == "notification.set" \
-					and _scene_exact_value(bound.marker.payload, frame.notification): found = true
+		for marker: Dictionary in tables.entries[frame.entry_id].markers:
+			if marker.kind == "notification.set" and _scene_exact_value(marker.payload, frame.notification):
+				found = true
+				break
 		if not found: return _fail(&"scene_notification_invalid", "notification must match an authored control")
-	if not frame.active_challenge.is_empty():
-		var challenge: Dictionary = frame.active_challenge
-		if not _scene_keys(challenge, ["challenge_id", "playable_command_id"]) \
-				or not _scene_id(challenge.challenge_id) or not _scene_id(challenge.playable_command_id):
-			return _fail(&"scene_challenge_state_invalid", "active Challenge binding is malformed")
+	if not _valid_scene_challenge(frame.active_challenge):
+		return _fail(&"scene_challenge_state_invalid", "active Challenge binding is malformed")
 	return {"ok": true}
+
+static func _valid_scene_challenge(challenge: Dictionary) -> bool:
+	return challenge.is_empty() or (_scene_keys(challenge, ["challenge_id", "playable_command_id"]) \
+			and _scene_id(challenge.challenge_id) and _scene_id(challenge.playable_command_id))
 
 static func derive_scene_audio_context(snapshot: Dictionary, bundle: Dictionary = {},
 		use_saved_music: bool = true) -> Dictionary:
@@ -690,16 +689,13 @@ static func derive_scene_audio_context(snapshot: Dictionary, bundle: Dictionary 
 			"music_context": {}, "music_context_id": ""}}
 	var current := validate_current_scene(snapshot.get("scene"), bundle)
 	if not current.ok: return current
-	var owner: Script = load("res://scripts/data/AudioManifest.gd")
-	if owner == null or not owner.has_method("make_scene_context"):
-		return _fail(&"scene_audio_owner_unavailable", "canonical audio owner required")
 	if use_saved_music and snapshot.scene.has("music_plan_id"):
-		return owner.call("make_named_presentation_context", bundle, snapshot.scene.music_plan_id, snapshot.scene.active_occurrence_id)
+		return AudioManifest.make_named_presentation_context(bundle, snapshot.scene.music_plan_id, snapshot.scene.active_occurrence_id)
 	var inline_art: bool = bundle.get("audio_catalogue", {}).get("schema_version") == 3 and snapshot.scene.get("presentation", {}).has("background")
 	if not current.value.is_empty() and not inline_art:
-		return owner.call("make_named_presentation_context", bundle,
+		return AudioManifest.make_named_presentation_context(bundle,
 			current.value.audio_plan_id, snapshot.scene.active_occurrence_id)
-	return owner.call("make_scene_context", bundle, snapshot.scene.entry_id, snapshot.scene.active_occurrence_id)
+	return AudioManifest.make_scene_context(bundle, snapshot.scene.entry_id, snapshot.scene.active_occurrence_id)
 
 
 static func _scene_current_keys(scene: Variant) -> bool:
@@ -762,7 +758,7 @@ static func _validate_scene_progress(choices: Variant, outcomes: Variant) -> Str
 			return "invalid scene choice"
 	for occurrence: Variant in outcomes:
 		var outcome: Variant = outcomes[occurrence]
-		if not _scene_digest(occurrence) or not outcome is Dictionary:
+		if not SCENE_CANONICAL.is_sha256(occurrence) or not outcome is Dictionary:
 			return "invalid scene challenge outcome"
 		if not _scene_keys(outcome, ["challenge_id", "outcome", "physical_slot"]):
 			return "invalid scene challenge outcome"
@@ -771,7 +767,7 @@ static func _validate_scene_progress(choices: Variant, outcomes: Variant) -> Str
 			return "invalid scene challenge outcome"
 		var slot: Variant = outcome.get("physical_slot", "")
 		if not slot is String or (slot != "" and (not slot.begins_with("scene.challenge.") \
-				or not _scene_digest(slot.trim_prefix("scene.challenge.")))) \
+				or not SCENE_CANONICAL.is_sha256(slot.trim_prefix("scene.challenge.")))) \
 				or (outcome.outcome == "never_started" and slot != ""):
 			return "invalid scene challenge physical slot"
 	return ""
@@ -807,9 +803,6 @@ static func _scene_id(value: Variant) -> bool:
 
 static func _scene_int(value: Variant, minimum: int, maximum: int = 9223372036854775807) -> bool:
 	return typeof(value) == TYPE_INT and value >= minimum and value <= maximum
-
-static func _scene_digest(value: Variant) -> bool:
-	return value is String and value.length() == 64 and value.is_valid_hex_number(false) and value == value.to_lower()
 
 static func _validate_scene_board_identity(board: Dictionary, lifecycle: Dictionary) -> Dictionary:
 	if board.identity == null: return {"ok": true}

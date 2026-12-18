@@ -113,6 +113,35 @@ func test_scene_progress_refuses_malformed_required_facts() -> void:
 		gameplay.scene_challenge_outcomes = invalid
 		assert_ne(RUN._validate_scene_gameplay(gameplay), "", "invalid outcome fact: " + str(invalid))
 
+func test_scene_progress_rejects_signed_and_noncanonical_digests() -> void:
+	var valid := "a".repeat(64)
+	var outcome := {"challenge_id": "Day1.challenge", "outcome": "won", "physical_slot": ""}
+	for prefix: String in ["+", "-", "F", "g", " "]:
+		var invalid := prefix + "0".repeat(63)
+		outcome.physical_slot = ""
+		assert_eq(RUN._validate_scene_progress({}, {invalid: outcome}), "invalid scene challenge outcome")
+		outcome.physical_slot = "scene.challenge." + invalid
+		assert_eq(RUN._validate_scene_progress({}, {valid: outcome}), "invalid scene challenge physical slot")
+
+func test_saved_notification_must_belong_to_current_entry() -> void:
+	var payload := {"notification_id": "notice", "content_id": "content", "parameters": {"count": 1}}
+	var marker := {"kind": "notification.set", "payload": payload}
+	var entries := {"A": {"markers": [{"kind": "notification.clear"}, marker]}, "B": {"markers": []}}
+	var tables := {"entries": entries, "markers": {"event": {"entry_id": "A", "marker": marker}}}
+	var frame := {"active_occurrence_id": "event", "entry_id": "A", "notification": payload.duplicate(true),
+		"active_challenge": {}}
+	assert_true(RUN._validate_current_scene_frame(frame, tables).ok)
+	frame.entry_id = "B"
+	assert_eq(RUN._validate_current_scene_frame(frame, tables).code, &"scene_notification_invalid")
+	frame.entry_id = "A"
+	frame.notification.parameters.count = 1.0
+	assert_eq(RUN._validate_current_scene_frame(frame, tables).code, &"scene_notification_invalid")
+	frame.notification = {}
+	frame.active_challenge = {"challenge_id": "A.challenge", "playable_command_id": "command"}
+	assert_true(RUN._validate_current_scene_frame(frame, tables).ok)
+	frame.active_challenge.playable_command_id = " "
+	assert_eq(RUN._validate_current_scene_frame(frame, tables).code, &"scene_challenge_state_invalid")
+
 func test_retired_story_facts_survive_without_claiming_a_physical_attempt() -> void:
 	var occurrence := "a".repeat(64)
 	var outcomes := {occurrence: {"challenge_id": "retired.challenge", "outcome": "unfinished", "physical_slot": ""}}
