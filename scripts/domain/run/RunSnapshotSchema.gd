@@ -406,7 +406,11 @@ static func _lifecycle_types_preserved(value: Variant) -> bool:
 	return true
 
 static func _scene_exact_value(left: Variant, right: Variant) -> bool:
-	return _scene_event_contract._same_types(left, right) and _scene_equal(left, right)
+	if not _scene_event_contract._same_types(left, right): return false
+	if left is int: return left == right
+	if left is String: return left == right and SCENE_CANONICAL.stringify(left).ok
+	var digest := SCENE_CANONICAL.sha256(left)
+	return not digest.is_empty() and digest == SCENE_CANONICAL.sha256(right)
 
 static func validate_scene(snapshot: Dictionary, bundle: Dictionary, owned_normalized: bool = false) -> Dictionary:
 	var started_us: int = SCENE_VALIDATION_TIMING.start_sample()
@@ -807,19 +811,9 @@ static func _scene_int(value: Variant, minimum: int, maximum: int = 922337203685
 static func _scene_digest(value: Variant) -> bool:
 	return value is String and value.length() == 64 and value.is_valid_hex_number(false) and value == value.to_lower()
 
-static func _scene_hash(value: Variant) -> String:
-	var encoded: Dictionary = SCENE_CANONICAL.stringify(value)
-	return str(encoded.value).sha256_text() if encoded.ok else ""
-
 static func _validate_scene_board_identity(board: Dictionary, lifecycle: Dictionary) -> Dictionary:
 	if board.identity == null: return {"ok": true}
 	for member: String in ["run_id", "branch_id", "desktop_timeline_generation", "causal_day_instance"]:
 		if not _scene_exact_value(board.identity[member], lifecycle[member]):
 			return _fail(&"scene_board_identity_mismatch", "board and lifecycle differ: " + member)
 	return {"ok": true}
-
-
-static func _scene_equal(a: Variant, b: Variant) -> bool:
-	var hash := _scene_hash(a)
-	return not hash.is_empty() and hash == _scene_hash(b)
-

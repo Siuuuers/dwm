@@ -97,6 +97,28 @@ func test_selected_receipt_refusal_order_keeps_input_and_issuer_checks() -> void
 		&"scene_receipt_invalid")
 	assert_eq(CONTRACT.validate_selected_scene_receipts({}, null).code, &"scene_receipt_issuer_unbound")
 
+func test_explicit_receipt_bundle_never_defaults_to_installed_story() -> void:
+	var issuer := DesktopIdentityNonceIssuer.new()
+	var selected := DialogicEntryManifest.scene_contract_tables()
+	assert_true(selected.ok)
+	if not selected.ok: return
+	var result := CONTRACT.validate_selected_scene_receipts({}, issuer)
+	assert_true(result.ok)
+	assert_eq(CONTRACT.validate_scene_receipts({}, selected.bundle, issuer), result)
+	assert_eq(CONTRACT.validate_scene_receipts({}, {}, issuer).code, &"scene_bundle_invalid")
+	assert_eq(CONTRACT.validate_scene_receipts({}, {}, null).code, &"scene_receipt_issuer_unbound")
+	assert_eq(CONTRACT.validate_scene_receipts({"bad": Vector2.ZERO}, {}, null).code, &"scene_receipt_invalid")
+
+func test_scene_identity_comparison_preserves_canonical_equivalence_and_type() -> void:
+	var values := [null, true, 0, 1, 1.0, INF, 9007199254740992, 9007199254740993,
+		"", "run.01", &"run.01", "run.02", "葉\n", "é", "e\u0301", Vector2.ZERO,
+		{"id": 1, "day": "A"}, {"day": "A", "id": 1}, [1], [1.0]]
+	for left: Variant in values:
+		var digest := CanonicalJsonWriter.sha256(left)
+		for right: Variant in values:
+			var expected := CONTRACT._same_types(left, right) and not digest.is_empty() and digest == CanonicalJsonWriter.sha256(right)
+			assert_eq(RUN._scene_exact_value(left, right), expected)
+
 func test_compact_admission_needs_no_historical_publication_callback() -> void:
 	if not _ready_fixture(): return
 	var bridge: Object = fixture.game._scene_event_bridge
