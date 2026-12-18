@@ -5,6 +5,9 @@ extends SceneTree
 const VERIFIER := preload("res://scripts/domain/minesweeper/MinesweeperNoGuessVerifier.gd")
 
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("--isolated-room"):
+		quit(0 if _measure_isolated_rooms() else 1)
+		return
 	var layouts := []
 	for seed_value in 100:
 		var rng := RandomNumberGenerator.new()
@@ -36,3 +39,19 @@ func _initialize() -> void:
 			return
 		print("sample=%d us=%d certified=%d digest=%s" % [sample, elapsed, certified, current])
 	quit()
+
+
+func _measure_isolated_rooms() -> bool:
+	for shape in [Vector2i(5, 4), Vector2i(8, 8), Vector2i(16, 16), Vector2i(22, 22)]:
+		var width: int = shape.x
+		var cells: int = width * shape.y
+		var layout := {"width": width, "height": shape.y, "mine_indices": range(2 * width, 3 * width)}
+		var proof := VERIFIER.verify(layout, 0, cells)
+		if not proof.ok: return false
+		print("width=%d proof=%s" % [width, proof.value.proof_trace_sha256])
+		for sample in 26:
+			var start := Time.get_ticks_usec()
+			for i in 16:
+				if not VERIFIER.check_candidate(layout, 0, cells).ok: return false
+			print("width=%d sample=%d us=%d" % [width, sample, Time.get_ticks_usec() - start])
+	return true

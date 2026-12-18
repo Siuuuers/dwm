@@ -308,3 +308,18 @@ func test_marked_mines_do_not_count_as_revealed_cells_beyond_a_solid_row() -> vo
 	for budget in [cells - 1, cells]:
 		assert_eq(VERIFIER.check_candidate(layout, 0, budget).code, &"guess_required")
 		assert_eq(VERIFIER.verify(layout, 0, budget).code, &"guess_required")
+
+
+func test_last_safe_cell_and_empty_board_respect_the_proof_budget() -> void:
+	var layout := {"width": 4, "height": 1, "mine_indices": [1, 2, 3]}
+	var complete := VERIFIER.verify(layout, 0, 0)
+	assert_true(complete.ok)
+	assert_eq(complete.value.operation_count, 0)
+	assert_eq(complete.value.proof_trace, [])
+	layout.mine_indices = []
+	var proof := VERIFIER.verify(layout, 0, 3)
+	assert_true(proof.ok)
+	assert_eq(proof.value.operation_count, 3)
+	assert_eq(VERIFIER.check_candidate(layout, 0, 2).code, &"generation_budget_exhausted")
+	for budget in [3, 4]:
+		assert_eq(VERIFIER.check_candidate(layout, 0, budget), {"ok": true, "code": &"ok"})

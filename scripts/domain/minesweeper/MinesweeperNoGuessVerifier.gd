@@ -41,12 +41,11 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 	var clues := _VisibleClues.new(batch)
 
 	clues.resolved[forced_cell] = true
-	clues.add_clue(forced_cell, width, height, mine_set)
-
-	while true:
-		if clues.resolved.size() - clues.marked_mines == total_cells - total_mines:
-			return _certified_result(trace) if record_proof else {"ok": true, "code": &"ok"}
-
+	var pending: Array = [forced_cell]
+	while clues.resolved.size() - clues.marked_mines != total_cells - total_mines:
+		if batch and clues.marked_mines == total_mines: break
+		for idx: int in pending:
+			clues.add_clue(idx, width, height, mine_set)
 		var deduction := clues.next_deduction(total_mines, width, height)
 
 		if deduction.is_empty():
@@ -65,14 +64,13 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven mine by an allowed rule was actually safe", {"cell_index": idx})
 			clues.mark_mine(idx, _SCHEMA.neighbors(idx, width, height))
-		for idx: int in deduction.proven_safe:
+		pending = deduction.proven_safe
+		for idx: int in pending:
 			if mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven safe by an allowed rule was actually a mine", {"cell_index": idx})
 			clues.resolved[idx] = true
-		for idx: int in deduction.proven_safe:
-			clues.add_clue(idx, width, height, mine_set)
-	return _fail(&"unreachable", "the verification fixpoint loop must always return from within the loop")
+	return _certified_result(trace) if record_proof else {"ok": true, "code": &"ok"}
 
 
 static func _certified_result(trace: Array) -> Dictionary:
@@ -122,7 +120,6 @@ class _VisibleClues:
 	func mark_mine(index: int, neighbors: Array[int]) -> void:
 		resolved[index] = true
 		marked_mines += 1
-		if batch: _full.erase(index)
 		for neighbor in neighbors:
 			if _open.has(neighbor):
 				_resolve(neighbor, index, true)
