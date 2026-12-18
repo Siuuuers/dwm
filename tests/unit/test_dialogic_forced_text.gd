@@ -1,5 +1,35 @@
 extends "res://addons/gut/test.gd"
 
+func test_editor_fields_are_writable_and_private_to_each_event() -> void:
+	var first := DialogicTextEvent.new()
+	var second := DialogicTextEvent.new()
+	var fields := first.editor_list
+	assert_false(fields.is_read_only())
+	assert_true(is_same(fields, first.editor_list))
+	fields.append({"name": "caption"})
+	assert_eq(first.editor_list.size(), 1)
+	assert_true(second.editor_list.is_empty())
+	assert_false(is_same(fields, second.editor_list))
+	var assigned := []
+	var third := DialogicTextEvent.new()
+	third.editor_list = assigned
+	assert_true(is_same(assigned, third.editor_list))
+	third.add_header_label("Title")
+	assert_eq(assigned.size(), 1)
+
+func test_event_folder_uses_the_owning_script_and_keeps_explicit_overrides() -> void:
+	for event: DialogicEvent in [DialogicTextEvent.new(), DialogicCommentEvent.new(), CustomText.new()]:
+		var expected: String = event.get_script().resource_path.get_base_dir()
+		assert_eq(event.this_folder, expected)
+		assert_eq(event.this_folder, expected)
+		event.this_folder = "res://override"
+		assert_eq(event.this_folder, "res://override")
+		event.this_folder = ""
+		assert_eq(event.this_folder, "")
+	var overridden := DialogicTextEvent.new()
+	overridden.this_folder = "res://before_first_read"
+	assert_eq(overridden.this_folder, "res://before_first_read")
+
 func test_timeline_uses_first_indented_line_and_resets_between_sources() -> void:
 	var timeline := DialogicTimeline.new()
 	for source: String in ["title\n\n  \ttext\n    next", "plain\nno indent", "\t\t\n space", "",
@@ -103,6 +133,17 @@ func test_forced_text_preserves_custom_prototypes() -> void:
 
 class CustomText extends DialogicTextEvent:
 	pass
+
+func test_compiler_retains_raw_text_for_custom_text_events() -> void:
+	var original := DialogicResourceUtil.event_cache
+	DialogicResourceUtil.event_cache = [CustomText.new()]
+	var timeline := DialogicTimeline.new()
+	timeline.from_text("\\Caption #id:caption")
+	timeline.process({}, false)
+	DialogicResourceUtil.event_cache = original
+	assert_eq(timeline.events.size(), 1)
+	assert_true(timeline.events[0] is CustomText)
+	assert_eq(timeline.events[0].event_node_as_text, "\\Caption #id:caption")
 
 func test_forced_text_events_keep_independent_caption_state() -> void:
 	var cache := DialogicResourceUtil.get_event_cache()

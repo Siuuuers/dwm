@@ -75,3 +75,18 @@ common first character in the authored week. Like visible ASCII it cannot
 match leading whitespace. Without a colon there is no possible speaker,
 so the text can skip the speaker regex. Keep colon and multiline coverage
 in `tests/unit/test_dialogic_forced_text.gd` when updating Dialogic.
+
+## Memory retained between passages
+
+`Resources/event.gd` starts with the owning script path and derives the
+folder on first use. A caller can still assign a folder, including an empty
+one, before or after the first read. Events start with an immutable empty
+field list. Reading the list for the first time gives each event a private
+writable array. An explicitly assigned array keeps its identity.
+
+Only the private scene compiler index passes `retain_source = false` to
+`DialogicTimeline.process`. It records event-to-line numbers directly and
+can omit the reverse editor map and the raw source of built-in text events.
+Keep raw input for custom event scripts. Ordinary timelines, authoring tools
+and playback keep the default source data. See the forced text and scene
+compiler cache tests for the two paths.

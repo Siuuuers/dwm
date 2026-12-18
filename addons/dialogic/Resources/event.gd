@@ -102,10 +102,24 @@ enum ValueType {
 	# Other
 	CUSTOM, BUTTON, LABEL, COLOR, AUDIO_PREVIEW, IMAGE_PREVIEW
 }
+const _EMPTY_FIELDS: Array = []
 ## List that stores the fields for the editor
-var editor_list: Array = []
+var editor_list: Array = _EMPTY_FIELDS:
+	get:
+		if is_same(editor_list, _EMPTY_FIELDS):
+			editor_list = []
+		return editor_list
 
-var this_folder: String = get_script().resource_path.get_base_dir()
+var _folder_resolved := false
+var this_folder: String = get_script().resource_path:
+	get:
+		if not _folder_resolved:
+			this_folder = this_folder.get_base_dir()
+			_folder_resolved = true
+		return this_folder
+	set(value):
+		this_folder = value
+		_folder_resolved = true
 
 ## Singal that notifies the visual editor block to update
 @warning_ignore("unused_signal")

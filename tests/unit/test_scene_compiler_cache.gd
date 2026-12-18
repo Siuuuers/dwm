@@ -757,6 +757,20 @@ func test_parser_maps_nonblank_source_lines_before_branch_and_continuation_expan
 			projected.append(last)
 		assert_eq(indexed.event_lines, projected)
 
+func test_compiler_index_keeps_source_lines_and_releases_redundant_caption_text() -> void:
+	var text := "label sample\n\\One\\\ntwo #id:line.one\nreturn\n"
+	var native := ADAPTER._parse_scene_programme_source(text)
+	var indexed := ADAPTER._index_scene_programme_source(text)
+	var compact: DialogicTimeline = indexed.timeline
+	assert_eq(indexed.event_lines, PackedInt32Array([1, 2, 4]))
+	assert_eq(native.text_lines_indexed[2], 1)
+	assert_true(compact.text_lines_indexed.is_empty())
+	assert_eq(native.events[1].event_node_as_text, "\\One\\\ntwo #id:line.one")
+	assert_eq(compact.events[1].event_node_as_text, "")
+	assert_eq(compact.events[1].text, "One\ntwo")
+	assert_eq(compact.events[1]._translation_id, "line.one")
+	assert_eq(compact.events[2].event_node_as_text, "return")
+
 class CustomKey extends DialogicTextEvent:
 	func get_property_translation_key(property_name: String) -> String:
 		return "Text/custom/" + property_name

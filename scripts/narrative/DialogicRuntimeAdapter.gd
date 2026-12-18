@@ -545,15 +545,15 @@ static func _compile_scene_programme_source(text: String, entry_label: String,
 		callable_labels: Array, markers: Array) -> Dictionary:
 	return _compile_scene_programme_timeline(_index_scene_programme_source(text), entry_label, callable_labels, markers)
 
-static func _parse_scene_programme_source(text: String, event_lines: Variant = null) -> DialogicTimeline:
+static func _parse_scene_programme_source(text: String, event_lines: Variant = null, retain_source: bool = true) -> DialogicTimeline:
 	var timeline := DialogicTimeline.new()
 	timeline.events = text.split("\n")
-	timeline.process(event_lines)
+	timeline.process(event_lines, retain_source)
 	return timeline
 
 static func _index_scene_programme_source(text: String) -> Dictionary:
 	var mapped := {}
-	var timeline := _parse_scene_programme_source(text, mapped)
+	var timeline := _parse_scene_programme_source(text, mapped, false)
 	var event_lines := PackedInt32Array()
 	event_lines.resize(timeline.events.size())
 	var unique_label_indices := {}

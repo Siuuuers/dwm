@@ -82,7 +82,7 @@ func get_index_from_text_line(text:String, line) -> int:
 
 
 ## Method that loads all the event resources from the strings, if it wasn't done before
-func process(event_lines: Variant = null) -> void:
+func process(event_lines: Variant = null, retain_source: bool = true) -> void:
 	if len(events) == 0:
 		return
 
@@ -111,7 +111,7 @@ func process(event_lines: Variant = null) -> void:
 	var empty_lines := 0
 	while idx < lines.size()-1:
 		idx += 1
-		text_lines_indexed[idx] = processed_events.size()
+		if retain_source: text_lines_indexed[idx] = processed_events.size()
 
 		# make sure we are using the string version, in case this was already converted
 		var line := ""
@@ -157,7 +157,7 @@ func process(event_lines: Variant = null) -> void:
 		# add the following lines until the event says it's full or there is an empty line
 		while not event.is_string_full_event(event_content):
 			idx += 1
-			text_lines_indexed[idx] = processed_events.size()
+			if retain_source: text_lines_indexed[idx] = processed_events.size()
 			if idx == lines.size():
 				break
 
@@ -171,7 +171,8 @@ func process(event_lines: Variant = null) -> void:
 
 			event_content += "\n"+following_line_stripped
 
-		event.event_node_as_text = event_content
+		if retain_source or event.get_script() != DialogicTextEvent:
+			event.event_node_as_text = event_content
 		event._load_from_string(event_content)
 
 		processed_events.append(event)
