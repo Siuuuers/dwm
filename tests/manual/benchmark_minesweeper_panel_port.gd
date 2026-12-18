@@ -41,6 +41,32 @@ func test_fresh_board_scores() -> void:
 
 
 func test_mounted_active_panel_refresh() -> void:
+	var panel := await _mounted_panel()
+	var view: Dictionary = panel.public_view
+	for sample in 64:
+		var start := Time.get_ticks_usec()
+		var refreshed: bool = panel.refresh()
+		var elapsed := Time.get_ticks_usec() - start
+		assert_true(refreshed)
+		assert_true(view == panel.public_view)
+		print("sample=%d us=%d sha256=%s" % [sample, elapsed, JSON.stringify(panel.public_view).sha256_text()])
+
+
+func test_mounted_active_panel_moves() -> void:
+	var panel := await _mounted_panel()
+	var grid: Control = panel.worksheet.grid
+	for sample in 64:
+		var action := &"flag" if sample % 2 == 0 else &"unflag"
+		var revision: int = grid.projection.revision
+		var start := Time.get_ticks_usec()
+		grid.cell_action_requested.emit(action, 2, revision)
+		var elapsed := Time.get_ticks_usec() - start
+		assert_eq(grid.projection.revision, revision + 1)
+		assert_eq(grid.projection.cells[2].mark, "flag" if action == &"flag" else "none")
+		print("sample=%d us=%d sha256=%s" % [sample, elapsed, JSON.stringify(panel.public_view).sha256_text()])
+
+
+func _mounted_panel() -> Control:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1024, 720)
 	add_child_autofree(viewport)
@@ -53,11 +79,4 @@ func test_mounted_active_panel_refresh() -> void:
 	var grid: Control = panel.worksheet.grid
 	grid.cell_action_requested.emit(&"reveal", 0, grid.projection.revision)
 	assert_eq(grid.projection.revision, 1)
-	var view: Dictionary = panel.public_view
-	for sample in 64:
-		var start := Time.get_ticks_usec()
-		var refreshed: bool = panel.refresh()
-		var elapsed := Time.get_ticks_usec() - start
-		assert_true(refreshed)
-		assert_true(view == panel.public_view)
-		print("sample=%d us=%d sha256=%s" % [sample, elapsed, JSON.stringify(panel.public_view).sha256_text()])
+	return panel
