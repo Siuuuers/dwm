@@ -530,6 +530,7 @@ func test_only_live_eligible_hold_exposes_stable_pause_identity_without_save_or_
 	assert_true(bridge_frontier.get("ok", false), str(bridge_frontier))
 	if not native.get("ok", false) or not bridge_frontier.get("ok", false): return
 	assert_eq(native.value.kind, "timed_hold")
+	assert_true(_bridge.may_have_timed_hold())
 	assert_gt(int(native.value.execution_token), 0)
 	assert_eq(native.value.generation, _runtime.get_timeline_generation())
 	assert_eq(native.value.event_index, _runtime.current_event_idx)
@@ -545,6 +546,7 @@ func test_only_live_eligible_hold_exposes_stable_pause_identity_without_save_or_
 	var original_time: float = event.time
 	for invalid_duration: float in [0.0, -1.0, INF, NAN]:
 		event.time = invalid_duration
+		assert_true(_bridge.may_have_timed_hold(), "A pending wait still requires full Pause validation")
 		assert_false(_adapter.capture_pause_frontier().get("ok", true), "nonpositive/nonfinite authored duration refuses Pause")
 		assert_false(_bridge.capture_pause_frontier().get("ok", true))
 	event.time = original_time
@@ -559,6 +561,7 @@ func test_only_live_eligible_hold_exposes_stable_pause_identity_without_save_or_
 	assert_true(_bridge.begin_suspend(handle).ok)
 	assert_true(_runtime.paused)
 	assert_eq(_bridge.capture_pause_frontier(), bridge_frontier, "real Bridge suspension preserves exact hold identity")
+	assert_true(_bridge.may_have_timed_hold())
 	assert_true(_bridge.get_state().ok)
 	_assert_no_durable_hold_frontier()
 	assert_true(_bridge.resume(handle).ok)
@@ -568,6 +571,7 @@ func test_only_live_eligible_hold_exposes_stable_pause_identity_without_save_or_
 	for frame: int in 4: await get_tree().process_frame
 	assert_true(event.get_wait_execution_state().is_empty())
 	assert_false(_adapter.capture_pause_frontier().get("ok", true))
+	assert_false(_bridge.may_have_timed_hold())
 	assert_false(_bridge.capture_pause_frontier().get("ok", true))
 	assert_true(_completions.intents.is_empty(), "frontier inspection and cancellation cannot complete gameplay")
 

@@ -2223,6 +2223,10 @@ func _has_physical_playback() -> bool:
 		or (_runtime_adapter != null and _runtime_adapter.has_method("has_active_playback") and _runtime_adapter.has_active_playback())
 
 
+func may_have_timed_hold() -> bool:
+	return not _runtime_adapter is DialogicRuntimeAdapter or _runtime_adapter.may_have_timed_hold()
+
+
 func capture_pause_frontier(timeline_id: String = "") -> Dictionary:
 	if _ordinary_playback.is_empty() == _active_entry.is_empty() or _start_in_progress or not _active_transaction.is_empty() or _restore_playback_started \
 		or not _pending_resume_token.is_empty() or _runtime_adapter == null \

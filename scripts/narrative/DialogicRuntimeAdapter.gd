@@ -1387,6 +1387,11 @@ func is_bound_to_runtime(runtime: Node) -> bool:
 	return _bound and runtime == _dialogic
 
 
+func may_have_timed_hold() -> bool:
+	return _bound and _qualified_runtime and _activity_phase == "live" and is_instance_valid(_dialogic) \
+		and _dialogic.get("current_state") == DialogicGameHandler.States.WAITING
+
+
 func capture_pause_frontier() -> Dictionary:
 	if not _bound or not _qualified_runtime or _activity_phase != "live" \
 		or _request_id.is_empty() or _requested_path.is_empty() or _dialogic.current_timeline == null \

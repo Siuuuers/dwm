@@ -1016,6 +1016,7 @@ func _valid_pause_anchor(anchor: Dictionary) -> bool:
 func _capture_timed_hold_frontier() -> Dictionary:
 	if not is_inside_tree() or not is_node_ready() or not is_instance_valid(_transport_bridge) \
 			or not _transport_bridge.has_method("capture_pause_frontier"): return {}
+	if _transport_bridge.has_method("may_have_timed_hold") and not _transport_bridge.may_have_timed_hold(): return {}
 	var captured: Dictionary = _transport_bridge.capture_pause_frontier()
 	if not captured.get("ok", false) or not captured.get("value") is Dictionary \
 			or captured.value.get("kind", "") != "timed_hold": return {}

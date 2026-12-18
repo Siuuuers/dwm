@@ -320,6 +320,7 @@ func test_live_reveal_handle_is_exact_idempotent_and_resumes_without_completion(
 	if not await _start("Synthetic reading frontier remains on the original caption. ".repeat(20)): return
 	_caption.caption_text.active_speed = 10.0
 	assert_true(_caption.caption_text.revealing)
+	assert_false(_bridge.may_have_timed_hold())
 	var frontier: Dictionary = _bridge.capture_pause_frontier(TIMELINE_ID)
 	assert_true(frontier.ok)
 	assert_false(frontier.value.has("paused"), "the public source identity excludes mutable Pause state")
@@ -349,6 +350,7 @@ func test_idle_text_frontier_preserves_an_existing_runtime_pause() -> void:
 	_caption.caption_text.finish_text()
 	await _settle()
 	assert_eq(_runtime.current_state, DialogicGameHandler.States.IDLE)
+	assert_false(_bridge.may_have_timed_hold())
 	_runtime.paused = true
 	var before := _reading_state()
 	assert_true(_bridge.capture_pause_frontier(TIMELINE_ID).ok)
