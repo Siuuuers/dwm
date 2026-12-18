@@ -716,9 +716,14 @@ func test_hidden_prepare_validates_fresh_owner_before_open_without_home_custody_
 	assert_false(f.shop.visible)
 	assert_true(f.home.has_focus())
 	assert_eq(f.home.focus_next,home_next)
+	var previous_cards: Array = f.shop.cards.values()
+	assert_eq(previous_cards.size(), 8)
 	provider.rows.pop_back()
 	assert_false(f.shop.prepare_show_window().ok,"Cached reopening reads and validates again")
 	assert_false(f.shop.visible)
+	await _settle()
+	for card: Variant in previous_cards:
+		assert_false(is_instance_valid(card), "Rejected snapshots release their cards")
 
 
 func test_cached_validation_after_localized_hidden_change_preserves_quantity_without_catalog_event() -> void:
