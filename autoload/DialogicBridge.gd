@@ -227,7 +227,7 @@ func _prepare_scene_entry(entry_id: String, context: Dictionary) -> Dictionary:
 		return _command_failure(&"scene_staging_binding_invalid")
 	for field: String in ["operation_id", "target_id", "target_occurrence_id", "admission_receipt_id", "registration_sha256"]:
 		if not binding[field] is String or binding[field].strip_edges().is_empty(): return _command_failure(&"scene_staging_binding_invalid")
-	if not FrozenPresentationContext._primitive(binding) or not (_scene_checkpoint_ref(binding.source_checkpoint) or _scene_publication_ref(binding.source_checkpoint)):
+	if not FrozenPresentationContext._primitive(binding) or not SceneEventContract.valid_scene_source(binding.source_checkpoint):
 		return _command_failure(&"scene_staging_binding_invalid")
 	if has_reading_session():
 		if _reading_session.family != "scene" or binding.source_occurrence_id != _reading_session.scene_occurrence \
@@ -305,7 +305,7 @@ func _prepare_scene_entry(entry_id: String, context: Dictionary) -> Dictionary:
 	transport.make_read_only()
 	READ_ONLY.freeze(binding)
 	_scene_stage = {"candidate": candidate, "candidate_state": retained.value, "transport": transport, "binding": binding,
-		"target": target, "binding_sha256": _scene_digest(binding), "checkpoint_sha256": _scene_digest(checkpoint),
+		"target": target, "binding_sha256": _CANONICAL_JSON.sha256(binding), "checkpoint_sha256": _CANONICAL_JSON.sha256(checkpoint),
 		"source_session": source_session, "native_source": native_source,
 		"source_entry": source_entry, "runtime": _runtime_adapter, "path": path}
 	var accepted: Variant = _scene_stage_port.call("retain_scene_entry", self, capability, binding, checkpoint)
@@ -341,7 +341,7 @@ func _commit_scene_entry(candidate: Dictionary) -> Dictionary:
 		_scene_stage_fatal = true
 		return _command_failure(&"scene_staging_ack_invalid")
 	var target_ref: Variant = value.target_publication
-	if not _scene_publication_ref(target_ref) or target_ref.state_sha256 != _scene_stage.checkpoint_sha256:
+	if not SceneEventContract.valid_scene_publication(target_ref) or target_ref.state_sha256 != _scene_stage.checkpoint_sha256:
 		_scene_stage_fatal = true
 		return _command_failure(&"scene_staging_ack_invalid")
 	_scene_stage_fatal = true
@@ -407,7 +407,7 @@ func _adopt_scene_target() -> Dictionary:
 	_active_entry = {"entry_id": checkpoint.entry_id, "token": _scene_stage.transport.capability_id,
 		"stage": "scene", "execution_mode": &"canonical", "transaction_id": checkpoint.transaction_id,
 		"content_version": checkpoint.content_version, "frozen_context": checkpoint.frozen_context,
-		"context_fingerprint": _scene_digest(checkpoint.frozen_context), "path": _scene_stage.path,
+		"context_fingerprint": _CANONICAL_JSON.sha256(checkpoint.frozen_context), "path": _scene_stage.path,
 		"label": target.label, "used_fallback": false, "content_locale": "en", "suppress_first_speech": false}
 	_scene_stage.clear()
 	_scene_stage_fatal = false
@@ -415,20 +415,6 @@ func _adopt_scene_target() -> Dictionary:
 	reading_session_changed.emit()
 	if _scene_transition_active: _reveal_scene_transition.call_deferred(_scene_transition_generation)
 	return {"ok": true}
-
-static func _scene_checkpoint_ref(value: Variant) -> bool:
-	return value is Dictionary and _exact_keys(value, ["checkpoint_id", "checkpoint_sequence", "snapshot_sha256"]) \
-		and value.checkpoint_id is String and not value.checkpoint_id.is_empty() \
-		and typeof(value.checkpoint_sequence) == TYPE_INT and value.checkpoint_sequence >= 0 \
-		and _READING_TRAVERSAL._hash(value.snapshot_sha256)
-
-static func _scene_publication_ref(value: Variant) -> bool:
-	return value is Dictionary and _exact_keys(value, ["kind", "state_sha256"]) \
-		and value.kind == "live" and _READING_TRAVERSAL._hash(value.state_sha256)
-
-static func _scene_digest(value: Dictionary) -> String:
-	var encoded := _CANONICAL_JSON.stringify(value)
-	return str(encoded.value).sha256_text() if encoded.ok else ""
 
 const _SCENE_ART := preload("res://scripts/data/ArtManifest.gd")
 
@@ -2100,7 +2086,7 @@ func _confirm_scene_activation() -> void:
 	_active_entry = {"entry_id": checkpoint.entry_id, "token": "scene-restore:" + _scene_restore.operation_id,
 		"stage": "scene", "execution_mode": &"canonical", "transaction_id": checkpoint.transaction_id,
 		"content_version": checkpoint.content_version, "frozen_context": frame,
-		"context_fingerprint": _scene_digest(frame), "path": _scene_restore.path,
+		"context_fingerprint": _CANONICAL_JSON.sha256(frame), "path": _scene_restore.path,
 		"label": checkpoint.entry_id, "used_fallback": false, "content_locale": "en", "suppress_first_speech": true}
 	_reading_restore_pending = {}
 	_pause_restore.clear()

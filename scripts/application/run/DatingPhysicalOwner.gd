@@ -562,18 +562,11 @@ func _scene_checkpoint() -> Dictionary:
 	if not saved.get("ok", false):
 		_retain_scene_failure_custody(saved)
 		return saved
-	if not _scene_publication_reference(saved.get("value", {}).get("publication")):
+	if not SceneEventContract.valid_scene_publication(saved.get("value", {}).get("publication")):
 		_scene_fatal = true
 		return _fail(&"scene_checkpoint_unconfirmed")
 	_pending_checkpoint = {}
 	return _read_scene(_record.physical_token)
-
-func _scene_publication_reference(reference: Variant) -> bool:
-	if not reference is Dictionary: return false
-	var keys: Array = reference.keys(); keys.sort()
-	return keys == ["kind", "state_sha256"] and reference.kind == "live" \
-		and reference.state_sha256 is String and reference.state_sha256.length() == 64 \
-		and reference.state_sha256.is_valid_hex_number(false) and reference.state_sha256 == reference.state_sha256.to_lower()
 
 func close_scene_challenge(token: String) -> Dictionary:
 	var view := _read_scene(token)
@@ -615,7 +608,7 @@ func _close_scene_locked() -> Dictionary:
 		if not source.get("ok", false):
 			_retain_scene_failure_custody(source)
 			return source
-		if not _scene_publication_reference(source.get("value", {}).get("publication")):
+		if not SceneEventContract.valid_scene_publication(source.get("value", {}).get("publication")):
 			_scene_fatal = true
 			return _fail(&"scene_checkpoint_unconfirmed")
 		_pending_checkpoint = {}

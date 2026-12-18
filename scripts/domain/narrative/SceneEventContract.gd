@@ -626,8 +626,18 @@ static func _attempt_proof(proof: Variant, run_id: String) -> bool:
 			or not _hash(str(proof.slot_id).trim_prefix("scene.challenge.")): return false
 	return _id(proof.attempt_id) and _id(proof.branch_id) and _positive_int(proof.generation) \
 		and _positive_int(proof.revision) and _hash(proof.record_sha256) \
-		and _keys(proof.publication, ["kind", "state_sha256"]) \
-		and proof.publication.kind == "live" and _hash(proof.publication.state_sha256)
+		and valid_scene_publication(proof.publication)
+
+static func valid_scene_source(value: Variant) -> bool:
+	return valid_checkpoint_reference(value) or valid_scene_publication(value)
+
+static func valid_scene_publication(value: Variant) -> bool:
+	return _keys(value, ["kind", "state_sha256"]) and value.kind is String \
+		and value.kind == "live" and _hash(value.state_sha256)
+
+static func valid_checkpoint_reference(value: Variant) -> bool:
+	return _keys(value, CHECKPOINT_KEYS) and value.checkpoint_id is String and not value.checkpoint_id.is_empty() \
+		and typeof(value.checkpoint_sequence) == TYPE_INT and value.checkpoint_sequence >= 0 and _hash(value.snapshot_sha256)
 
 static func validate_scene_admission(result: Variant, bundle: Dictionary) -> Dictionary:
 	var checked := validate_bundle_structure(bundle)
@@ -1156,8 +1166,7 @@ static func _hash(value: Variant) -> bool:
 	return WRITER.is_sha256(value)
 
 static func _sha(value: Variant) -> String:
-	var encoded: Dictionary = WRITER.stringify(value)
-	return str(encoded.value).sha256_text() if encoded.get("ok", false) else ""
+	return WRITER.sha256(value)
 
 static func _equal(actual: Variant, expected: Variant) -> bool:
 	return _same_types(actual, expected) and actual == expected

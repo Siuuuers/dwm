@@ -6,8 +6,15 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var saved := OS.get_cmdline_user_args().has("--saved-frame")
-	if not (_measure_saved_frames() if saved else _measure_contracts()):
+	var args := OS.get_cmdline_user_args()
+	var passed: bool
+	if args.has("--checkpoint"):
+		passed = _measure_checkpoint()
+	elif args.has("--saved-frame"):
+		passed = _measure_saved_frames()
+	else:
+		passed = _measure_contracts()
+	if not passed:
 		push_error("Scene validation failed")
 		quit(1)
 		return
@@ -75,4 +82,29 @@ func _measure_saved_frames() -> bool:
 		for i in 100:
 			if not RunSnapshotSchema._validate_scene_progress({}, outcomes).is_empty(): return false
 		print("sample=%d audio_us=%d reject_us=%d progress_us=%d" % [sample, audio_time, reject_time, Time.get_ticks_usec() - start])
+	return true
+
+func _measure_checkpoint() -> bool:
+	var port := SaveManagerNarrativeCheckpointPort.new()
+	var value := {"checkpoint_id": "run:1", "checkpoint_sequence": 1, "route_id": "scene",
+		"flags": [true, false], "scene": {"entry_id": "Day1", "notification": {}, "active_challenge": {}}}
+	var copy := value.duplicate(true)
+	var changed := value.duplicate(true)
+	changed.scene.entry_id = "Day6"
+	var reference := port._scene_snapshot_reference(value)
+	if reference.is_empty(): return false
+	print("reference=", reference.snapshot_sha256)
+	for sample in ITERATIONS:
+		var start := Time.get_ticks_usec()
+		for i in 500:
+			if not port._same_checkpoint_value(value, copy): return false
+		var equal_time := Time.get_ticks_usec() - start
+		start = Time.get_ticks_usec()
+		for i in 500:
+			if port._same_checkpoint_value(value, changed): return false
+		var changed_time := Time.get_ticks_usec() - start
+		start = Time.get_ticks_usec()
+		for i in 500:
+			if port._scene_snapshot_reference(value) != reference: return false
+		print("sample=%d equal_us=%d changed_us=%d reference_us=%d" % [sample, equal_time, changed_time, Time.get_ticks_usec() - start])
 	return true

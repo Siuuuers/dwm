@@ -72,6 +72,28 @@ func _scene_input(f: Dictionary) -> Dictionary:
 			"entry_id": f.checkpoint.entry_id, "notification": null, "active_challenge": null, "return_to": null},
 		"applied_effect_transaction_ids": {}, "applied_variable_transaction_ids": {}, "command_receipts": {}}
 
+func test_publication_and_checkpoint_references_require_exact_json_shapes() -> void:
+	var digest := "a".repeat(64)
+	var publication := {"kind": "live", "state_sha256": digest}
+	var checkpoint := {"checkpoint_id": "run:0", "checkpoint_sequence": 0, "snapshot_sha256": digest}
+	assert_true(SceneEventContract.valid_scene_publication(publication))
+	assert_true(SceneEventContract.valid_checkpoint_reference(checkpoint))
+	for invalid: Variant in ["+" + digest.substr(1), "-" + digest.substr(1), digest.to_upper(), StringName(digest), null]:
+		assert_false(SceneEventContract.valid_scene_publication(publication.merged({"state_sha256": invalid}, true)))
+		assert_false(SceneEventContract.valid_checkpoint_reference(checkpoint.merged({"snapshot_sha256": invalid}, true)))
+	for invalid: Variant in [null, {}, {"kind": &"live", "state_sha256": digest},
+			{&"kind": "live", "state_sha256": digest}, publication.merged({"extra": true})]:
+		assert_false(SceneEventContract.valid_scene_publication(invalid))
+	for sequence: Variant in [-1, 0.0, "0"]:
+		assert_false(SceneEventContract.valid_checkpoint_reference(checkpoint.merged({"checkpoint_sequence": sequence}, true)))
+
+func test_checkpoint_comparison_does_not_equate_unencodable_values() -> void:
+	var port := PORT.new()
+	assert_true(port._same_checkpoint_value({"a": 1, "b": [2]}, {"b": [2], "a": 1}))
+	assert_false(port._same_checkpoint_value({"a": 1}, {"a": 1.0}))
+	assert_false(port._same_checkpoint_value({"a": INF}, {"b": NAN}))
+	assert_false(port._same_checkpoint_value(Vector2.ZERO, Vector2.ONE))
+
 func test_live_publication_binds_target_and_consumes_once_without_storage() -> void:
 	var f := _fixture()
 	var old_disk: Dictionary = f.real.current.duplicate(true)
