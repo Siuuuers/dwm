@@ -34,14 +34,34 @@ func test_forced_text_matches_native_classification_and_parsing() -> void:
 				assert_eq(actual.to_text(), expected.to_text(), content)
 				assert_eq(actual._translation_id, expected._translation_id)
 
-func test_forced_text_fast_path_covers_builtin_storage_properties() -> void:
-	var prototype := DialogicTextEvent.new()
-	var stored := []
-	for property: Dictionary in prototype.get_property_list():
-		if property.usage & PROPERTY_USAGE_STORAGE:
-			stored.append(str(property.name))
-	stored.sort()
-	assert_eq(stored, ["resource_local_to_scene", "resource_name", "script"])
+func test_builtin_event_fast_path_covers_storage_properties() -> void:
+	for prototype: DialogicEvent in [DialogicTextEvent.new(), DialogicCommentEvent.new(),
+			DialogicLabelEvent.new(), DialogicReturnEvent.new()]:
+		var stored := []
+		for property: Dictionary in prototype.get_property_list():
+			if property.usage & PROPERTY_USAGE_STORAGE:
+				stored.append(str(property.name))
+		stored.sort()
+		assert_eq(stored, ["resource_local_to_scene", "resource_name", "script"])
+
+func test_control_events_match_duplicates_and_keep_custom_storage() -> void:
+	var prototypes := {
+		"label first": DialogicLabelEvent.new(),
+		"# note": DialogicCommentEvent.new(),
+		"return": DialogicReturnEvent.new(),
+	}
+	for source: String in prototypes:
+		var prototype: DialogicEvent = prototypes[source]
+		var actual := DialogicTimeline.event_from_string(source, [prototype])
+		var expected: DialogicEvent = prototype.duplicate()
+		assert_same(actual.get_script(), expected.get_script())
+		assert_false(is_same(actual, prototype))
+		actual._load_from_string(source)
+		expected._load_from_string(source)
+		assert_eq(actual.to_text(), expected.to_text())
+		prototype.set_meta("note", source)
+		var copy := DialogicTimeline.event_from_string(source, [prototype])
+		assert_eq(copy.get_meta("note"), source)
 
 func test_forced_text_preserves_custom_prototypes() -> void:
 	var prototype := DialogicTextEvent.new()
