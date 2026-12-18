@@ -14,7 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var entries := OS.get_cmdline_user_args()
 	if entries.is_empty():
-		push_error("Pass scene entry IDs, --parse-all, --compile-first, --compile-all or --verify-all after --")
+		push_error("Pass scene entry IDs, --parse-all, --compile-first, --compile-all, --compile-indexed or --verify-all after --")
 		quit(1)
 		return
 	if entries == PackedStringArray(["--parse-all"]):
@@ -22,7 +22,7 @@ func _run() -> void:
 			push_error("Scene parsing failed")
 			quit(1)
 			return
-	elif entries.size() == 1 and entries[0] in ["--compile-first", "--compile-all", "--verify-all"]:
+	elif entries.size() == 1 and entries[0] in ["--compile-first", "--compile-all", "--compile-indexed", "--verify-all"]:
 		if not _compile_entries(entries[0]):
 			push_error("Scene compilation or replay failed")
 			quit(1)
@@ -106,6 +106,8 @@ func _compile_entries(mode: String) -> bool:
 			data.text_by_line, data.thoughts, data.content_sha256, data.program_sha256]))
 	print("entries=%d compile_us=%d retained_bytes=%d sha256=%s" % [
 		entries.size(), elapsed, retained, hash.finish().hex_encode()])
+	if mode == "--compile-indexed":
+		return _measure_indexed(entries, selected.value.entries, compiled)
 	if mode != "--verify-all": return true
 	for sample in 12:
 		var begin := Time.get_ticks_usec()
@@ -115,6 +117,30 @@ func _compile_entries(mode: String) -> bool:
 				selected.value.entries.keys(), selected.value.entries[id].markers)
 			if not is_same(again, compiled[id]): return false
 		print("sample=%d verify_us=%d" % [sample, Time.get_ticks_usec() - begin])
+	return true
+
+func _measure_indexed(entries: Array, programmes: Dictionary, compiled: Dictionary) -> bool:
+	var sources := {}
+	var labels := programmes.keys()
+	var inputs: Array[Array] = []
+	var expected := []
+	for entry: Dictionary in entries:
+		var path: String = entry.locators.en.path
+		if not sources.has(path):
+			var text := FileAccess.get_file_as_string(path)
+			if text.is_empty(): return false
+			sources[path] = ADAPTER._index_scene_programme_source(text)
+		var id: String = entry.entry_id
+		inputs.append([sources[path], id, programmes[id].markers])
+		expected.append(compiled[id])
+	for sample in ITERATIONS:
+		var results := []
+		var begin := Time.get_ticks_usec()
+		for row: Array in inputs:
+			results.append(ADAPTER._compile_scene_programme_timeline(row[0], row[1], labels, row[2]))
+		var elapsed := Time.get_ticks_usec() - begin
+		if results != expected: return false
+		print("sample=%d indexed_us=%d" % [sample, elapsed])
 	return true
 
 func _measure(entry: String) -> bool:
