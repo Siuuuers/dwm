@@ -563,6 +563,8 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 	var nodes: Array = []
 	var native_indices: Array = []
 	var label_nodes := {}
+	var caption_nodes := {}
+	var control_nodes := {}
 	var marker_labels := {}
 	var text_by_line := {}
 	var thoughts := {}
@@ -600,7 +602,9 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 			if marker_labels.has(event.name) and marker_labels[event.name].get("kind") != "passage.start":
 				if not marker_labels[event.name].get("marker_id") is String:
 					return {"ok": false, "code": &"scene_marker_invalid", "line": source_line}
-				nodes.append({"kind": "control", "marker_id": marker_labels[event.name].marker_id})
+				var marker_id: String = marker_labels[event.name].marker_id
+				control_nodes[marker_id] = null if control_nodes.has(marker_id) else nodes.size()
+				nodes.append({"kind": "control", "marker_id": marker_id})
 				native_indices.append(index)
 			continue
 		if not selected: continue
@@ -651,6 +655,7 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 				pair_caption_index = -1
 				continue
 			pair_caption_index = nodes.size()
+			caption_nodes[line_id] = pair_caption_index
 			nodes.append({"kind": "caption", "line_id": line_id, "next": nodes.size() + 1})
 			if clear_pending:
 				nodes.back()["self_talk_clear"] = true
@@ -721,6 +726,7 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 	var encoded := SCENE_JSON.stringify(events)
 	if not encoded.ok: return encoded
 	return {"ok": true, "value": {"events": events, "nodes": nodes, "label_nodes": label_nodes, "text_by_line": text_by_line,
+		"caption_nodes": caption_nodes, "control_nodes": control_nodes,
 		"native_indices": native_indices, "thoughts": thoughts, "content_sha256": parsed.content_sha256,
 		"program_sha256": str(encoded.value).sha256_text()}}
 

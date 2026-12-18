@@ -173,6 +173,18 @@ func test_shared_source_preserves_each_entry_graph_native_indices_hashes_and_det
 		assert_ne(wider.value.program_sha256, first.value.program_sha256)
 	assert_false(_registration_compile("first", scope, [], []).ok, "a prior parse cannot authorize a non-callable entry")
 
+func test_position_lookup_separates_captions_from_ambiguous_controls() -> void:
+	_write(SHARED_SOURCE.replace("label first.marker", "label first.marker\nlabel another.marker"))
+	var markers := [{"label": "first.marker", "marker_id": "line.cache.one"},
+		{"label": "another.marker", "marker_id": "line.cache.one"}]
+	var compiled := _registration_compile("first", {}, markers)
+	assert_true(compiled.ok, str(compiled))
+	if not compiled.ok: return
+	assert_eq(compiled.value.caption_nodes, {"line.cache.one": 0})
+	assert_eq(compiled.value.control_nodes, {"line.cache.one": null})
+	assert_true(compiled.value.caption_nodes.is_read_only())
+	assert_true(compiled.value.control_nodes.is_read_only())
+
 func test_invalid_sibling_is_refused_only_when_selected_from_shared_source() -> void:
 	_write(SHARED_SOURCE.replace("TEST second. #id:line.cache.two", "TEST missing stable ID."))
 	var scope := {}
@@ -300,6 +312,10 @@ func test_all_shipped_entries_match_independent_cold_compilation_exactly() -> vo
 			entry.entry_id, labels, row.markers)
 		assert_true(compiled.ok, entry.entry_id + ": independent compilation")
 		if compiled.ok:
+			for index: int in compiled.value.nodes.size():
+				var node: Dictionary = compiled.value.nodes[index]
+				if node.kind == "caption": assert_eq(compiled.value.caption_nodes.get(node.line_id), index)
+				if node.kind == "control": assert_eq(compiled.value.control_nodes.get(node.marker_id), index)
 			assert_eq(compiled.value.content_sha256, row.content_sha256, entry.entry_id + ": registered content hash")
 			assert_eq(compiled.value.program_sha256, row.program_sha256, entry.entry_id + ": registered programme hash")
 		independent[entry.entry_id] = compiled
