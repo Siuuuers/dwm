@@ -422,9 +422,11 @@ func load_from_shortcode_parameters(string:String) -> void:
 ## Has to return `true`, if the given string can be interpreted as this event.
 ## By default it uses the shortcode formta, but can be overridden.
 func is_valid_event(string: String) -> bool:
-	if string.strip_edges().begins_with('['+get_shortcode()+' ') or string.strip_edges().begins_with('['+get_shortcode()+']'):
-		return true
-	return false
+	var token := string.strip_edges()
+	if not token.begins_with("["):
+		return false
+	var prefix := "[" + get_shortcode()
+	return token.begins_with(prefix + " ") or token.begins_with(prefix + "]")
 
 
 ## has to return true if this string seems to be a full event of this kind

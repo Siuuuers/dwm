@@ -170,3 +170,25 @@ func test_plain_text_and_speaker_syntax_keep_their_native_meaning() -> void:
 	assert_eq(speaker.character_identifier, "Ms Rose")
 	assert_eq(speaker.portrait, "red")
 	assert_eq(speaker.text, "Hello")
+
+func test_multiline_text_keeps_speaker_portrait_and_highlight_offsets() -> void:
+	for prefix: String in ["", '"Ms Rose" (red):', "_:", "Name:", "  "]:
+		for body: String in ["", "\n", "“Hello”\nNext", "中文\r\nLast\n", "a\\: b", "🌹\n".repeat(512)]:
+			var line := prefix + body
+			var result := DialogicTextEvent.regex.search(line)
+			assert_not_null(result)
+			var expected := body if prefix.ends_with(":") else body.lstrip("\n")
+			assert_eq(result.get_string("text"), expected)
+			assert_eq(result.get_start("text"), line.length() - expected.length())
+			assert_eq(result.get_end("text"), line.length())
+			if prefix.begins_with('"'):
+				assert_eq(result.get_string("name"), "Ms Rose")
+				assert_eq(result.get_start("name"), 1)
+				assert_eq(result.get_string("portrait").strip_edges(), "(red)")
+
+func test_shortcode_requires_a_matching_name_and_delimiter() -> void:
+	var event := DialogicWaitEvent.new()
+	for line: String in ["[wait]", "  [wait time=1]  ", "[wait time=", "\n[wait]trailing"]:
+		assert_true(event.is_valid_event(line), line)
+	for line: String in ["", "wait", "[wait", "[wait ", "[wait_input]", "[wait\t]", "text [wait]", "[WAIT]"]:
+		assert_false(event.is_valid_event(line), line)
