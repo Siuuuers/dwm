@@ -66,9 +66,15 @@ class _Parser:
 			while true:
 				if token != 0x22:
 					return _error(&"object_key_required", "Expected an object member name")
-				var key: Variant = _parse_string()
-				if not _failure.is_empty():
-					return _failure
+				var key: Variant
+				var closing_quote := _text.find('"', _index + 1)
+				if closing_quote >= 0 and closing_quote < _next_escape_or_invalid_scalar:
+					key = _text.substr(_index + 1, closing_quote - _index - 1)
+					_index = closing_quote + 1
+				else:
+					key = _parse_string(closing_quote)
+					if not _failure.is_empty():
+						return _failure
 				if output.has(key):
 					return _error(&"duplicate_key", "Duplicate object member: %s" % key)
 				if _index >= _length or (_text.unicode_at(_index) != 0x3A and _next_non_whitespace() != 0x3A):
@@ -121,8 +127,7 @@ class _Parser:
 			output.make_read_only()
 		return output
 
-	func _parse_string() -> Variant:
-		var closing_quote := _text.find('"', _index + 1)
+	func _parse_string(closing_quote: int = _text.find('"', _index + 1)) -> Variant:
 		if closing_quote >= 0:
 			if _next_escape_or_invalid_scalar < _index:
 				var special := _escape_or_invalid_scalar.search(_text, _index)
