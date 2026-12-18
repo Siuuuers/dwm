@@ -219,3 +219,24 @@ func _record(operation: StringName, arguments: Dictionary, value: Variant) -> Di
 	if (_fail_ordinal > 0 and operations.size() == _fail_ordinal) or operations.size() in _fail_ordinals:
 		return {"ok": false, "code": &"injected_audio_failure", "details": {}, "receipt": {}}
 	return {"ok": true, "code": &"ok", "value": value, "receipt": {}}
+
+
+func is_player_playing(id: StringName) -> bool:
+	return players.has(id) and players[id].playing
+
+
+func capture_player(id: StringName) -> Dictionary:
+	var record: Dictionary = players.get(id, {}).duplicate()
+	if not record.is_empty():
+		record.volume_db = record.db
+		record.erase("db")
+	return record
+
+
+func restore_player(id: StringName, record: Dictionary) -> Dictionary:
+	var result := _record(&"restore_player", {"player_id": id}, {})
+	if result.ok:
+		players[id] = record.duplicate()
+		players[id].db = record.volume_db
+		players[id].erase("volume_db")
+	return result

@@ -187,7 +187,7 @@ func begin_suspend(handle: Dictionary) -> Dictionary:
 	)
 	if not _valid_port_pause_result(suspended, &"suspended") \
 			or _port_pause_state() != &"Suspended":
-		if not _prove_or_recover_port_active():
+		if not _recover_pause_state(&"Active"):
 			_latch_consumer_fatal(&"pause_begin", _failure(&"audio_runtime_indeterminate"))
 			return _lifecycle_failure(&"audio_runtime_indeterminate")
 		return _lifecycle_failure(_port_failure_code(suspended, &"audio_suspend_failed"))
@@ -206,7 +206,7 @@ func resume(handle: Dictionary) -> Dictionary:
 	var resumed: Variant = _playback_port.call(&"resume_pause_suspension")
 	if not _valid_port_pause_result(resumed, &"resumed") \
 			or _port_pause_state() != &"Active":
-		if not _prove_or_recover_port_suspended():
+		if not _recover_pause_state(&"Suspended"):
 			_latch_consumer_fatal(&"pause_resume", _failure(&"audio_runtime_indeterminate"))
 			return _lifecycle_failure(&"audio_runtime_indeterminate")
 		return _lifecycle_failure(_port_failure_code(resumed, &"audio_resume_failed"))
@@ -240,44 +240,43 @@ func play_sfx(cue_id: String, context: Dictionary = {}) -> Dictionary:
 func _play_cue(cue_id: String, record: Dictionary, stream: AudioStream = null) -> Dictionary:
 	if not _pause_handle.is_empty() and record["bus"] != &"UI":
 		return _failure(&"audio_suspended")
-	var loaded: Dictionary = {"ok": true, "value": stream} if stream != null else _playback_port.call(&"load_stream", record["path"])
-	if not loaded.get("ok", false):
-		return _warn_missing(cue_id)
-	var captured: Dictionary = _playback_port.call(&"capture_runtime")
-	if not captured.get("ok", false):
-		return captured
-	var bus: StringName = record["bus"]
+	if stream == null:
+		var loaded: Dictionary = _playback_port.load_stream(record.path)
+		if not loaded.get("ok", false):
+			return _warn_missing(cue_id)
+		stream = loaded.value
+	var bus: StringName = record.bus
 	var pool: Array[StringName] = UI_PLAYERS if bus == &"UI" else SFX_PLAYERS
 	var play_sequences: Dictionary = _pool_play_sequence[bus]
-	var cursor := -1
-	var captured_players: Dictionary = captured["value"].get("players", {})
-	for index in range(pool.size()):
-		if not bool(captured_players.get(pool[index], {}).get("playing", false)):
+	var cursor := 0
+	var oldest := _play_sequence
+	for index in pool.size():
+		var id := pool[index]
+		if not _playback_port.is_player_playing(id):
 			cursor = index
 			break
-	if cursor < 0:
-		var oldest_sequence := 9223372036854775807
-		for index in range(pool.size()):
-			var sequence := int(play_sequences.get(pool[index], 0))
-			if sequence < oldest_sequence:
-				oldest_sequence = sequence
-				cursor = index
+		var sequence := int(play_sequences.get(id, 0))
+		if sequence < oldest:
+			oldest = sequence
+			cursor = index
 	var player_id := pool[cursor]
-	for operation in [
-		[&"stop", [player_id]],
-		[&"assign_stream", [player_id, loaded["value"]]],
-		[&"set_player_db", [player_id, float(record.get("gain_db", 0.0))]],
-		[&"play", [player_id]],
-	]:
-		var result: Dictionary = _playback_port.callv(operation[0], operation[1])
-		if not result.get("ok", false):
-			var rollback: Dictionary = _playback_port.call(&"restore_runtime", captured["value"])
-			if not rollback.get("ok", false):
-				_latch_consumer_fatal(&"sfx_rollback", rollback)
-				var fatal := _failure(&"audio_runtime_indeterminate")
-				fatal["fatal"] = true
-				return fatal
-			return result
+	var backup: Dictionary = _playback_port.capture_player(player_id)
+	if backup.is_empty(): return _failure(&"invalid_audio_runtime")
+	var result: Dictionary = _playback_port.stop(player_id)
+	if result.get("ok", false):
+		result = _playback_port.assign_stream(player_id, stream)
+	if result.get("ok", false):
+		result = _playback_port.set_player_db(player_id, float(record.get("gain_db", 0.0)))
+	if result.get("ok", false):
+		result = _playback_port.play(player_id)
+	if not result.get("ok", false):
+		var rollback: Dictionary = _playback_port.restore_player(player_id, backup)
+		if not rollback.get("ok", false):
+			_latch_consumer_fatal(&"sfx_rollback", rollback)
+			var fatal := _failure(&"audio_runtime_indeterminate")
+			fatal["fatal"] = true
+			return fatal
+		return result
 	_play_sequence += 1
 	play_sequences[player_id] = _play_sequence
 	var receipt := {"cue_id": cue_id, "bus": bus, "player_slot": cursor}
@@ -927,13 +926,11 @@ func _latch_consumer_fatal(phase: StringName, result: Dictionary) -> void:
 
 
 func _valid_pause_handle(handle: Dictionary) -> bool:
-	var keys: Array = handle.keys()
-	keys.sort()
-	return keys == ["generation", "handle_id", "holder", "reason"] \
-			and typeof(handle.generation) == TYPE_INT and int(handle.generation) > 0 \
+	return handle.size() == 4 and handle.has_all(["generation", "handle_id", "holder", "reason"]) \
+			and typeof(handle.generation) == TYPE_INT and handle.generation > 0 \
 			and typeof(handle.handle_id) == TYPE_STRING \
-			and not str(handle.handle_id).is_empty() \
-			and str(handle.handle_id) == str(handle.handle_id).strip_edges() \
+			and not handle.handle_id.is_empty() \
+			and handle.handle_id == handle.handle_id.strip_edges() \
 			and typeof(handle.holder) == TYPE_STRING_NAME \
 			and not String(handle.holder).is_empty() \
 			and String(handle.holder) == String(handle.holder).strip_edges() \
@@ -941,27 +938,22 @@ func _valid_pause_handle(handle: Dictionary) -> bool:
 			and handle.reason == &"universal_pause"
 
 
+func _pause_member(result: Variant, key: StringName) -> Variant:
+	if typeof(result) != TYPE_DICTIONARY or typeof(result.get("ok")) != TYPE_BOOL or not result.ok \
+			or result.get("code") != &"ok" or typeof(result.get("value")) != TYPE_DICTIONARY \
+			or result.value.size() != 1:
+		return null
+	return result.value.get(key)
+
+
 func _valid_port_pause_result(result: Variant, member: StringName) -> bool:
-	var key := String(member)
-	return typeof(result) == TYPE_DICTIONARY \
-			and typeof(result.get("ok")) == TYPE_BOOL and result.ok \
-			and result.get("code") == &"ok" \
-			and typeof(result.get("value")) == TYPE_DICTIONARY \
-			and result.value.size() == 1 and typeof(result.value.get(key)) == TYPE_BOOL \
-			and bool(result.value[key])
+	var value: Variant = _pause_member(result, member)
+	return typeof(value) == TYPE_BOOL and value
 
 
 func _port_pause_state() -> StringName:
-	var state: Variant = _playback_port.call(&"get_pause_suspension_state")
-	if typeof(state) != TYPE_DICTIONARY \
-			or typeof(state.get("ok")) != TYPE_BOOL or not state.ok \
-			or state.get("code") != &"ok" \
-			or typeof(state.get("value")) != TYPE_DICTIONARY \
-			or state.value.size() != 1 \
-			or typeof(state.value.get("state")) != TYPE_STRING_NAME \
-			or state.value.state not in [&"Active", &"Suspended"]:
-		return &""
-	return state.value.state
+	var state: Variant = _pause_member(_playback_port.call(&"get_pause_suspension_state"), &"state")
+	return state if typeof(state) == TYPE_STRING_NAME and state in [&"Active", &"Suspended"] else &""
 
 
 func _port_failure_code(result: Variant, fallback: StringName) -> StringName:
@@ -972,29 +964,20 @@ func _port_failure_code(result: Variant, fallback: StringName) -> StringName:
 	return result.code
 
 
-func _prove_or_recover_port_active() -> bool:
+func _recover_pause_state(expected: StringName) -> bool:
 	var state := _port_pause_state()
-	if state == &"Active":
-		return true
-	if state != &"Suspended":
-		return false
-	var recovered: Variant = _playback_port.call(&"resume_pause_suspension")
-	return _valid_port_pause_result(recovered, &"resumed") \
-			and _port_pause_state() == &"Active"
-
-
-func _prove_or_recover_port_suspended() -> bool:
-	var state := _port_pause_state()
-	if state == &"Suspended":
-		return true
-	if state != &"Active":
-		return false
-	var recovered: Variant = _playback_port.call(
-		&"begin_pause_suspension", MUSIC_PLAYERS + AMBIENCE_PLAYERS,
-		SFX_PLAYERS + VOICE_PLAYERS
-	)
-	return _valid_port_pause_result(recovered, &"suspended") \
-			and _port_pause_state() == &"Suspended"
+	if state == expected: return true
+	if state == &"": return false
+	if expected == &"Active":
+		var resumed: Variant = _playback_port.call(&"resume_pause_suspension")
+		if not _valid_port_pause_result(resumed, &"resumed"): return false
+	else:
+		var suspended: Variant = _playback_port.call(
+			&"begin_pause_suspension", MUSIC_PLAYERS + AMBIENCE_PLAYERS,
+			SFX_PLAYERS + VOICE_PLAYERS
+		)
+		if not _valid_port_pause_result(suspended, &"suspended"): return false
+	return _port_pause_state() == expected
 
 
 func _lifecycle_success(value: Dictionary) -> Dictionary:

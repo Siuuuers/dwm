@@ -10,6 +10,7 @@ var _tween_specs: Dictionary = {}
 var _bus_names: Array[StringName] = [&"Master"]
 var _pause_capture: Dictionary = {}
 var _playback_refs: Array[WeakRef] = []
+var _next_sweep := 32
 var _mono_effect: AudioEffectStereoEnhance
 
 
@@ -74,7 +75,8 @@ func play(player_id: StringName, from_position: float = 0.0) -> Dictionary:
 	player.play(from_position)
 	if not player.has_stream_playback():
 		return _failure(&"audio_playback_failed")
-	_playback_refs = _playback_refs.filter(func(item: WeakRef) -> bool: return item.get_ref() != null)
+	if _playback_refs.size() >= _next_sweep:
+		_sweep_playbacks()
 	_playback_refs.append(weakref(player.get_stream_playback()))
 	return _ok({})
 
@@ -160,15 +162,14 @@ func begin_pause_suspension(
 			"stream_playback": player.get_stream_playback() if has_stream_playback else null,
 			"stream_paused": player.stream_paused,
 		}
-	for channel_value: Variant in _tweens.keys():
-		var channel_id: StringName = channel_value
+	for channel_id: StringName in _tweens:
 		var tween: Tween = _tweens[channel_id]
 		if tween != null and tween.is_valid() and tween.is_running():
 			(capture.running_tweens as Array).append(channel_id)
 
 	for player_id: StringName in freeze_player_ids:
 		var player: AudioStreamPlayer = _players[player_id]
-		if bool(capture.players[player_id].has_stream_playback):
+		if capture.players[player_id].has_stream_playback:
 			player.stream_paused = true
 			if not player.stream_paused:
 				_restore_pause_capture(capture)
@@ -199,20 +200,19 @@ func resume_pause_suspension() -> Dictionary:
 	var capture := _pause_capture
 	var resumed_players: Array[StringName] = []
 	var resumed_tweens: Array[StringName] = []
-	for player_value: Variant in capture.players.keys():
-		var player_id: StringName = player_value
+	for player_id: StringName in capture.players:
 		var player: AudioStreamPlayer = _players.get(player_id)
 		var prior: Dictionary = capture.players[player_id]
 		if player == null or not is_instance_valid(player) \
 				or player.get_instance_id() != int(prior.instance_id) \
 				or player.stream != prior.stream \
-				or player.has_stream_playback() != bool(prior.has_stream_playback) \
-				or (bool(prior.has_stream_playback) \
+				or player.has_stream_playback() != prior.has_stream_playback \
+				or (prior.has_stream_playback \
 						and player.get_stream_playback() != prior.stream_playback):
 			_resuspend_pause_capture(capture, resumed_players, resumed_tweens)
 			return _failure(&"invalid_audio_runtime")
-		player.stream_paused = bool(prior.stream_paused)
-		if player.stream_paused != bool(prior.stream_paused):
+		player.stream_paused = prior.stream_paused
+		if player.stream_paused != prior.stream_paused:
 			_resuspend_pause_capture(capture, resumed_players, resumed_tweens)
 			return _failure(&"invalid_audio_runtime")
 		resumed_players.append(player_id)
@@ -235,11 +235,10 @@ func get_pause_suspension_state() -> Dictionary:
 
 
 func _restore_pause_capture(capture: Dictionary) -> void:
-	for player_value: Variant in capture.players.keys():
-		var player_id: StringName = player_value
+	for player_id: StringName in capture.players:
 		var player: AudioStreamPlayer = _players.get(player_id)
 		if player != null and is_instance_valid(player):
-			player.stream_paused = bool(capture.players[player_id].stream_paused)
+			player.stream_paused = capture.players[player_id].stream_paused
 	for channel_id: StringName in capture.running_tweens:
 		var tween: Tween = _tweens.get(channel_id)
 		if tween != null and tween.is_valid() and not tween.is_running():
@@ -254,7 +253,7 @@ func _resuspend_pause_capture(
 	for player_id: StringName in resumed_players:
 		var player: AudioStreamPlayer = _players.get(player_id)
 		if player != null and is_instance_valid(player) \
-				and bool(capture.players[player_id].has_stream_playback):
+				and capture.players[player_id].has_stream_playback:
 			player.stream_paused = true
 	for channel_id: StringName in resumed_tweens:
 		var tween: Tween = _tweens.get(channel_id)
@@ -421,9 +420,19 @@ func _owned_mono_is_valid() -> bool:
 		and _mono_effect.surround == 0.0 and _mono_effect.time_pullout_ms == 0.0
 
 
-func capture_runtime() -> Dictionary:
+func is_player_playing(id: StringName) -> bool:
+	var player: AudioStreamPlayer = _players.get(id)
+	return player != null and player.playing
+
+
+func capture_player(id: StringName) -> Dictionary:
+	if not _players.has(id): return {}
+	return _capture_players([id])[id]
+
+
+func _capture_players(ids: Variant) -> Dictionary:
 	var players := {}
-	for id in _players:
+	for id in ids:
 		var player: AudioStreamPlayer = _players[id]
 		players[id] = {
 			"stream": player.stream,
@@ -433,6 +442,33 @@ func capture_runtime() -> Dictionary:
 			"stream_paused": player.stream_paused,
 			"bus": player.bus,
 		}
+	return players
+
+
+func restore_player(id: StringName, record: Dictionary) -> Dictionary:
+	if not _players.has(id): return _failure(&"invalid_audio_runtime")
+	return _restore_players({id: record})
+
+
+func _restore_players(players: Dictionary) -> Dictionary:
+	for id in players:
+		var player: AudioStreamPlayer = _players.get(id)
+		if player == null: continue
+		var record: Dictionary = players[id]
+		player.stream = record.get("stream")
+		player.volume_db = float(record.get("volume_db", 0.0))
+		player.bus = record.get("bus", player.bus)
+		if record.get("playing", false):
+			var started := play(id, float(record.get("playback_position", 0.0)))
+			if not started.ok: return started
+		else:
+			player.stop()
+		player.stream_paused = bool(record.get("stream_paused", false))
+	return _ok({})
+
+
+func capture_runtime() -> Dictionary:
+	var players := _capture_players(_players)
 	var transitions := {}
 	for channel_id in _tween_specs:
 		var tween: Tween = _tweens.get(channel_id)
@@ -450,20 +486,8 @@ func restore_runtime(backup: Dictionary) -> Dictionary:
 		if not output_result.ok: return output_result
 	for channel_id in _tweens.keys():
 		kill_tween(channel_id)
-	for id in backup.get("players", {}):
-		if not _players.has(id):
-			continue
-		var record: Dictionary = backup["players"][id]
-		var player: AudioStreamPlayer = _players[id]
-		player.stream = record.get("stream")
-		player.volume_db = float(record.get("volume_db", 0.0))
-		player.bus = record.get("bus", player.bus)
-		if record.get("playing", false):
-			var started := play(id, float(record.get("playback_position", 0.0)))
-			if not started.ok: return started
-		else:
-			player.stop()
-		player.stream_paused = bool(record.get("stream_paused", false))
+	var restored := _restore_players(backup.get("players", {}))
+	if not restored.ok: return restored
 	for bus_name in backup.get("bus_states", {}):
 		var state: Dictionary = backup["bus_states"][bus_name]
 		set_bus_state(bus_name, state["db"], state["muted"])
@@ -475,6 +499,11 @@ func restore_runtime(backup: Dictionary) -> Dictionary:
 	return _ok({})
 
 
+func _sweep_playbacks() -> void:
+	_playback_refs = _playback_refs.filter(func(item: WeakRef) -> bool: return item.get_ref() != null)
+	_next_sweep = maxi(32, _playback_refs.size() * 2)
+
+
 func shutdown() -> Dictionary:
 	for channel_id in _tweens.keys():
 		kill_tween(channel_id)
@@ -483,11 +512,11 @@ func shutdown() -> Dictionary:
 	_pause_capture.clear()
 	var tree := Engine.get_main_loop() as SceneTree
 	var deadline := Time.get_ticks_msec() + 2000
-	while _playback_refs.any(func(item: WeakRef) -> bool: return item.get_ref() != null) and Time.get_ticks_msec() < deadline:
+	while not _playback_refs.is_empty():
+		_sweep_playbacks()
+		if _playback_refs.is_empty(): break
+		if Time.get_ticks_msec() >= deadline: return _failure(&"audio_shutdown_pending")
 		await tree.create_timer(0.01, true).timeout
-	if _playback_refs.any(func(item: WeakRef) -> bool: return item.get_ref() != null):
-		return _failure(&"audio_shutdown_pending")
-	_playback_refs.clear()
 	_players.clear()
 	if is_instance_valid(_root): _root.queue_free()
 	_root = null

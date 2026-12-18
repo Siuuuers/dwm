@@ -19,6 +19,16 @@ class RegisteredManager extends "res://autoload/AudioManager.gd":
 	func _installed_scene_registration() -> Dictionary:
 		return {"ok": true, "value": registration.duplicate(true)}
 
+class NativeCueProbe extends "res://scripts/audio/AudioPlaybackPort.gd":
+	var refuse_cue := true
+
+	func play(player_id: StringName, from_position: float = 0.0) -> Dictionary:
+		if refuse_cue and player_id == &"SFX0":
+			refuse_cue = false
+			return {"ok": false, "code": &"injected_audio_failure"}
+		return super.play(player_id, from_position)
+
+
 class RestoreProbe extends "res://tests/support/FakeAudioPlaybackPort.gd":
 	var refuse_restore: bool = false
 	func restore_runtime(backup: Dictionary) -> Dictionary:
@@ -44,7 +54,7 @@ func test_native_scene_music_pause_sfx_and_shutdown_use_live_manager() -> void:
 	if not ClassDB.class_exists("VGMStream"):
 		pending("Native playback requires the shipped Linux or Windows x86_64 player")
 		return
-	var port := AudioPlaybackPort.new()
+	var port := NativeCueProbe.new()
 	var manager := RegisteredManager.new(port)
 	add_child_autofree(manager)
 	var profile := TestProfile.new()
@@ -85,6 +95,9 @@ func test_native_scene_music_pause_sfx_and_shutdown_use_live_manager() -> void:
 	assert_true(manager.resume(handle).ok)
 	assert_false(music.stream_paused)
 	assert_eq(music.get_stream_playback(), playback.get_ref())
+	assert_eq(manager.play_scene_sfx("TEST.audio.asset.02").code, &"injected_audio_failure")
+	assert_same(music.get_stream_playback(), playback.get_ref())
+	assert_null(port._players[&"SFX0"].stream)
 	assert_true(manager.play_scene_sfx("TEST.audio.asset.02").ok)
 	var cue: AudioStreamPlayer = port._players[&"SFX0"]
 	assert_true(cue.playing)
