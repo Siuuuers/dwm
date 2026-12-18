@@ -49,6 +49,37 @@ def clear_padding(cache):
         raise ValueError('Unexpected trailing shader data')
 
 
+def player_uids(cache, files):
+    """Rebuild Godot 4.6.3's UID index in UID order, omitting excluded Dialogic assets."""
+    count, = struct.unpack_from('<I', cache)
+    pos = 4
+    rows = {}
+    for _ in range(count):
+        uid, length = struct.unpack_from('<QI', cache, pos)
+        pos += 12
+        path = cache[pos:pos + length]
+        pos += length
+        if len(path) != length or not path.startswith(b'res://') or uid in rows:
+            raise ValueError('Invalid UID cache entry')
+        rows[uid] = path
+    if pos != len(cache):
+        raise ValueError('Unexpected trailing UID data')
+
+    result = bytearray(4)
+    kept = 0
+    for uid, path in sorted(rows.items()):
+        # Imported resources and compiled scripts retain their source UID.
+        name = path[6:]
+        if name.startswith(b'addons/dialogic/') and not any(
+                name + suffix in files for suffix in (b'', b'.import', b'.remap')):
+            continue
+        result.extend(struct.pack('<QI', uid, len(path)))
+        result.extend(path)
+        kept += 1
+    struct.pack_into('<I', result, 0, kept)
+    return result
+
+
 def normalize(path):
     source = path.read_bytes()
     view = memoryview(source)
@@ -95,7 +126,12 @@ def normalize(path):
         span = size + (-size % 16)
         checksum = source[record + 16:record + 32]
         payload = view[start:start + span]
-        if name.startswith(b'.godot/shader_cache/') and name.endswith(b'.d3d12.cache'):
+        if name == b'.godot/uid_cache.bin':
+            payload = player_uids(source[start:start + size], {entry[2] for entry in entries})
+            size = len(payload)
+            checksum = digest(payload)
+            payload.extend(bytes(-size % 16))
+        elif name.startswith(b'.godot/shader_cache/') and name.endswith(b'.d3d12.cache'):
             payload = bytearray(payload)
             cache = memoryview(payload)[:size]
             clear_padding(cache)

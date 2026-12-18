@@ -38,6 +38,35 @@ class WindowsPackTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / 'test.pck'
 
+    def test_uid_index_keeps_runtime_paths_in_stable_order(self):
+        def index(rows):
+            return struct.pack('<I', len(rows)) + b''.join(
+                struct.pack('<QI', uid, len(path)) + path for uid, path in rows)
+
+        name = b'.godot/uid_cache.bin'
+        files = [(b'addons/dialogic/a.gd.remap', b'script'),
+                 (b'addons/dialogic/b.svg.import', b'image'),
+                 (b'addons/dialogic/c.tres', b'raw')]
+        rows = [(i, b'res://' + path) for i, path in enumerate(
+            [b'addons/dialogic/a.gd', b'addons/dialogic/b.svg', b'addons/dialogic/c.tres',
+             b'other.gd'], 1)]
+        original = rows[::-1] + [(5, b'res://addons/dialogic/Editor/unused.gd')]
+        self.path.write_bytes(pack([(name, index(original))] + files))
+        expected = pack([(name, index(rows))] + files, [0, 2, 1, 3])
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), expected)
+
+    def test_invalid_uid_index_is_untouched(self):
+        row = struct.pack('<QI', 1, 7) + b'res://a'
+        for cache in (struct.pack('<I', 2) + row * 2, struct.pack('<I', 1) + row[:-1],
+                      struct.pack('<I', 0) + row):
+            data = pack([(b'.godot/uid_cache.bin', cache)])
+            self.path.write_bytes(data)
+            with self.assertRaises(ValueError):
+                normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), data)
+
     def test_only_padding_and_checksums_change(self):
         for payload in (b'code', b'cOde'):
             self.path.write_bytes(fixture(b'junk', payload))
