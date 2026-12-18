@@ -51,7 +51,8 @@ def validate_art_placements(source: bytes) -> None:
 
 def stage_presentation_entries(source: bytes) -> bytes:
     manifest = json.loads(source, object_pairs_hook=unique_fields)
-    fields = ('entry_id', 'day', 'role', 'ending_id', 'allowed_ending_forms')
+    fields = ('entry_id', 'day', 'role')
+    ending = ('ending_id', 'allowed_ending_forms')
     staged = 'presentation_schemas' in manifest
     schemas = manifest.setdefault('presentation_schemas', {})
     for index, row in enumerate(manifest['entries']):
@@ -63,7 +64,13 @@ def stage_presentation_entries(source: bytes) -> bytes:
             raise ValueError(f'Invalid presentation schema for {role}')
         if encode_manifest(schemas.setdefault(role, schema)) != encode_manifest(schema):
             raise ValueError(f'Conflicting presentation schema for {role}')
-        manifest['entries'][index] = {key: row[key] for key in fields}
+        packed = {key: row[key] for key in fields}
+        if not staged or any(key in row for key in ending):
+            if not all(key in row for key in ending):
+                raise ValueError(f'Incomplete ending fields for {row["entry_id"]}')
+            if row['ending_id'] is not None or row['allowed_ending_forms'] != []:
+                packed.update((key, row[key]) for key in ending)
+        manifest['entries'][index] = packed
     return encode_manifest(manifest)
 
 

@@ -118,11 +118,21 @@ static func entry_record_view(entry_id: String) -> Dictionary:
 			if not row.has("presentation_signature_schema") and not schemas.is_empty():
 				var schema: Variant = schemas.get(row.get("role"))
 				if not schema is Dictionary: return _fail("presentation_manifest_unavailable")
-				row["presentation_signature_schema"] = schema.duplicate(true)
-			entries[row.entry_id] = row
+				entries[row.entry_id] = [row, schema]
+			else:
+				entries[row.entry_id] = row
 		_entries = entries
-	if not _entries.has(entry_id): return _fail("unknown_presentation_entry")
-	return _ok(_entries[entry_id])
+	var entry: Variant = _entries.get(entry_id)
+	if entry == null: return _fail("unknown_presentation_entry")
+	if entry is Array:
+		var row: Dictionary = entry[0]
+		if not row.has("ending_id") and not row.has("allowed_ending_forms"):
+			row["ending_id"] = null
+			row["allowed_ending_forms"] = []
+		row["presentation_signature_schema"] = entry[1].duplicate(true)
+		_entries[entry_id] = row
+		return _ok(row)
+	return _ok(entry)
 
 static func validate(signature: Dictionary) -> Dictionary:
 	var identity := signature_id(signature)

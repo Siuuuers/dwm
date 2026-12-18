@@ -126,8 +126,24 @@ class ExportInputsTest(unittest.TestCase):
                 self.assertEqual(packed, original)
             else:
                 self.assertNotIn('presentation_signature_schema', packed)
+                if original['ending_id'] is None and original['allowed_ending_forms'] == []:
+                    self.assertNotIn('ending_id', packed)
+                    self.assertNotIn('allowed_ending_forms', packed)
+                    packed.update(ending_id=None, allowed_ending_forms=[])
                 packed['presentation_signature_schema'] = after['presentation_schemas'][packed['role']]
                 self.assertEqual(packed, {key: original[key] for key in fields})
+
+    def test_only_complete_empty_ending_pairs_are_omitted(self):
+        row = dict(entry_id='entry', role='test', day=1, presentation_signature_schema={})
+        for fields in ({}, {'ending_id': None}, {'allowed_ending_forms': []}):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                stage_presentation_entries(json.dumps({'entries': [dict(row, **fields)]}).encode())
+        for identity, forms in ((None, ['custom']), ('ending', []), (None, None)):
+            row.update(ending_id=identity, allowed_ending_forms=forms)
+            staged = stage_presentation_entries(json.dumps({'entries': [row]}).encode())
+            packed = json.loads(staged)['entries'][0]
+            self.assertEqual((packed['ending_id'], packed['allowed_ending_forms']), (identity, forms))
+            self.assertEqual(stage_presentation_entries(staged), staged)
 
     def test_missing_or_conflicting_role_schemas_are_rejected(self):
         path = Path(__file__).resolve().parents[2] / 'data/manifests/dialogic_entries.json'

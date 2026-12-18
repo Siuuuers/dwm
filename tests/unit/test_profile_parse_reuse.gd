@@ -222,3 +222,23 @@ func test_committed_history_reuse_ends_when_a_new_variant_is_staged() -> void:
 	assert_true(reopened.initialize(storage).ok)
 	assert_eq(reopened.get_profile_snapshot(), manager.get_profile_snapshot())
 	assert_eq(reopened.get_profile_snapshot().witnessed_caption_variants.size(), 2)
+
+func test_packed_records_expand_once_without_sharing_mutable_fields() -> void:
+	var schema := {"schema_version": 1, "fields": {"tier": "string"}}
+	SIGNATURE._entries = {
+		"first": [{"entry_id": "first"}, schema],
+		"second": [{"entry_id": "second"}, schema],
+		"ending": [{"entry_id": "ending", "ending_id": "last", "allowed_ending_forms": ["full"]}, schema]}
+	var first: Dictionary = SIGNATURE.entry_record_view("first").value
+	assert_true(first.has("ending_id"))
+	assert_null(first.ending_id)
+	first.allowed_ending_forms.append("changed")
+	first.presentation_signature_schema.fields.tier = "changed"
+	assert_same(first, SIGNATURE.entry_record_view("first").value)
+	var second: Dictionary = SIGNATURE.entry_record_view("second").value
+	assert_eq(second.allowed_ending_forms, [])
+	assert_eq(second.presentation_signature_schema.fields.tier, "string")
+	var ending: Dictionary = SIGNATURE.entry_record_view("ending").value
+	assert_eq(ending.ending_id, "last")
+	assert_eq(ending.allowed_ending_forms, ["full"])
+	assert_false(SIGNATURE.entry_record_view("unknown").ok)
