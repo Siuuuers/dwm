@@ -426,3 +426,19 @@ func test_object_keys_resume_after_escapes_and_keep_duplicate_diagnostics() -> v
 		var result: Dictionary = _strict.parse_object('{"first":1,' + sample[0] + ':0}')
 		assert_eq(result.get("code"), sample[1])
 		assert_eq(result.get("column"), sample[2])
+
+
+func test_only_empty_containers_can_close_where_the_first_item_is_expected() -> void:
+	for gap: String in ["", " ", "\t", "\r\n"]:
+		var parsed: Dictionary = _strict.parse_object('{"a":[%s],"b":{%s}}' % [gap, gap], true)
+		assert_true(parsed.ok)
+		if not parsed.ok: continue
+		assert_eq(parsed.value, {"a": [], "b": {}})
+		assert_true(parsed.value.a.is_read_only())
+		assert_true(parsed.value.b.is_read_only())
+		for sample: Array in [['{"a":1,', '}', &"object_key_required"], ['{"a":[1,', ']}', &"unexpected_token"]]:
+			var prefix: String = sample[0] + gap
+			var result: Dictionary = _strict.parse_object(prefix + sample[1])
+			assert_eq(result.get("code"), sample[2])
+			assert_eq(result.get("line"), 2 if gap == "\r\n" else 1)
+			assert_eq(result.get("column"), 1 if gap == "\r\n" else prefix.length() + 1)

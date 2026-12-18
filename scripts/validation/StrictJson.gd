@@ -51,6 +51,9 @@ class _Parser:
 		if codepoint == 0x7B: return _parse_object_value()
 		if codepoint == 0x5B: return _parse_array()
 		if codepoint == 0x2D or (codepoint >= 0x30 and codepoint <= 0x39): return _parse_number(codepoint)
+		return _parse_keyword(codepoint)
+
+	func _parse_keyword(codepoint: int) -> Variant:
 		if codepoint == 0x74: return _parse_literal("true", true)
 		if codepoint == 0x66: return _parse_literal("false", false)
 		if codepoint == 0x6E: return _parse_literal("null", null)
@@ -61,45 +64,50 @@ class _Parser:
 	func _parse_object_value() -> Variant:
 		_index += 1
 		var output := {}
-		var token := _next_non_whitespace()
-		if token != 0x7D:
-			while true:
-				if token != 0x22:
-					return _error(&"object_key_required", "Expected an object member name")
-				var key: Variant
-				var closing_quote := _text.find('"', _index + 1)
-				if closing_quote >= 0 and closing_quote < _next_escape_or_invalid_scalar:
-					key = _text.substr(_index + 1, closing_quote - _index - 1)
-					_index = closing_quote + 1
-				else:
-					key = _parse_string(closing_quote)
-					if not _failure.is_empty():
-						return _failure
-				if output.has(key):
-					return _error(&"duplicate_key", "Duplicate object member: %s" % key)
-				if _index >= _length or (_text.unicode_at(_index) != 0x3A and _next_non_whitespace() != 0x3A):
-					return _error(&"colon_required", "Expected ':' after object member name")
-				_index += 1
-				var codepoint := _text.unicode_at(_index) if _index < _length else -1
-				if codepoint <= 0x20: codepoint = _next_non_whitespace()
-				var value: Variant
-				if codepoint == 0x22: value = _parse_string()
-				elif codepoint == 0x7B: value = _parse_object_value()
-				elif codepoint == 0x5B: value = _parse_array()
-				else: value = _parse_value(codepoint)
+		while true:
+			var token := _text.unicode_at(_index) if _index < _length else -1
+			if token <= 0x20: token = _next_non_whitespace()
+			if token == 0x7D and output.is_empty(): break
+			if token != 0x22:
+				return _error(&"object_key_required", "Expected an object member name")
+			var key: Variant
+			var closing_quote := _text.find('"', _index + 1)
+			if closing_quote >= 0 and closing_quote < _next_escape_or_invalid_scalar:
+				key = _text.substr(_index + 1, closing_quote - _index - 1)
+				_index = closing_quote + 1
+			else:
+				key = _parse_string(closing_quote)
 				if not _failure.is_empty():
 					return _failure
-				output[key] = value
-				if _text.substr(_index, 2) == ',"':
-					_index += 1
-					continue
-				token = _next_non_whitespace()
-				if token == 0x7D:
-					break
-				if token != 0x2C:
-					return _error(&"comma_or_end_required", "Expected ',' or '}'")
-				_index += 1
-				token = _next_non_whitespace()
+			if output.has(key):
+				return _error(&"duplicate_key", "Duplicate object member: %s" % key)
+			if _index >= _length or (_text.unicode_at(_index) != 0x3A and _next_non_whitespace() != 0x3A):
+				return _error(&"colon_required", "Expected ':' after object member name")
+			_index += 1
+			var codepoint := _text.unicode_at(_index) if _index < _length else -1
+			if codepoint <= 0x20: codepoint = _next_non_whitespace()
+			var value: Variant
+			if codepoint == 0x22:
+				closing_quote = _text.find('"', _index + 1)
+				if closing_quote >= 0 and closing_quote < _next_escape_or_invalid_scalar:
+					value = _text.substr(_index + 1, closing_quote - _index - 1)
+					_index = closing_quote + 1
+				else:
+					value = _parse_string(closing_quote)
+			elif codepoint == 0x7B: value = _parse_object_value()
+			elif codepoint == 0x5B: value = _parse_array()
+			elif codepoint == 0x2D or (codepoint >= 0x30 and codepoint <= 0x39): value = _parse_number(codepoint)
+			else: value = _parse_keyword(codepoint)
+			if not _failure.is_empty():
+				return _failure
+			output[key] = value
+			token = _text.unicode_at(_index) if _index < _length else -1
+			if token <= 0x20: token = _next_non_whitespace()
+			if token == 0x7D:
+				break
+			if token != 0x2C:
+				return _error(&"comma_or_end_required", "Expected ',' or '}'")
+			_index += 1
 		_index += 1
 		if _read_only:
 			output.make_read_only()
@@ -108,20 +116,21 @@ class _Parser:
 	func _parse_array() -> Variant:
 		_index += 1
 		var output := []
-		var token := _next_non_whitespace()
-		if token != 0x5D:
-			while true:
-				var value: Variant = _parse_value(token)
-				if not _failure.is_empty():
-					return _failure
-				output.append(value)
-				token = _next_non_whitespace()
-				if token == 0x5D:
-					break
-				if token != 0x2C:
-					return _error(&"comma_or_end_required", "Expected ',' or ']'")
-				_index += 1
-				token = _next_non_whitespace()
+		while true:
+			var token := _text.unicode_at(_index) if _index < _length else -1
+			if token <= 0x20: token = _next_non_whitespace()
+			if token == 0x5D and output.is_empty(): break
+			var value: Variant = _parse_value(token)
+			if not _failure.is_empty():
+				return _failure
+			output.append(value)
+			token = _text.unicode_at(_index) if _index < _length else -1
+			if token <= 0x20: token = _next_non_whitespace()
+			if token == 0x5D:
+				break
+			if token != 0x2C:
+				return _error(&"comma_or_end_required", "Expected ',' or ']'")
+			_index += 1
 		_index += 1
 		if _read_only:
 			output.make_read_only()
