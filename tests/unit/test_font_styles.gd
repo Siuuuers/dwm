@@ -152,6 +152,20 @@ func test_multilingual_fallbacks_preserve_order_for_locale_aliases() -> void:
 				else:
 					assert_not_same(story, standard)
 
+func test_chinese_locale_spellings_share_faces_without_adding_fallbacks() -> void:
+	for style: String in STYLES:
+		for percent: int in PERCENTS:
+			for region: String in ["CN", "HK"]:
+				var face := TYPOGRAPHY.font("zh_" + region, percent, style)
+				assert_not_null(face)
+				for locale: String in ["zh-" + region, " Zh_" + region.to_lower() + " "]:
+					assert_same(TYPOGRAPHY.font(locale, percent, style), face)
+					assert_eq(TYPOGRAPHY.font_size(locale, percent, 20, style),
+						TYPOGRAPHY.font_size("zh_" + region, percent, 20, style))
+				assert_null(TYPOGRAPHY.font("zh_" + region, 110, style))
+			assert_null(TYPOGRAPHY.font("zh_TW", percent, style))
+			assert_eq(TYPOGRAPHY.multilingual_font("en", percent, style).fallbacks.size(), 4)
+
 func test_interleaved_styles_do_not_change_another_fixture_or_shared_fallbacks() -> void:
 	var pixel := SETTINGS.build("en", 150)
 	var readable := SETTINGS.build("ja", 100, &"after_hours", false, "standard", 1, "readable")
