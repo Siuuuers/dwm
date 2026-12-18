@@ -157,3 +157,39 @@ func test_preserved_early_late_and_ending_entry_defaults_resolve_exact_base_fiel
 		assert_eq(state.overlays, [])
 		assert_eq(state.checkpoint_id, "")
 		assert_eq(state.audio_plan_id, "")
+
+func test_scene_initialization_and_transitions_preserve_unrelated_state() -> void:
+	var commands := [{"kind": "scene", "id": "template.scene"}]
+	var fresh := ART.apply_presentation_commands(commands, {}, "another.entry")
+	assert_eq(fresh.value.state, ART.make_scene_presentation("template.scene"))
+	assert_false(fresh.value.autosave)
+	var prior: Dictionary = ART.apply_presentation_commands([
+		{"kind": "background", "id": "template.art"},
+		{"kind": "checkpoint", "id": "template.checkpoint"},
+		{"kind": "show", "id": "template.left", "slot": "portrait"}], {}).value.state
+	prior.audio_plan_id = "playing"
+	var before := prior.duplicate(true)
+	prior.make_read_only()
+	var changed := ART.apply_presentation_commands(commands, prior)
+	assert_false(changed.value.autosave)
+	assert_eq(changed.value.state, before.merged({"background": "template.background",
+		"scene_entry_id": "template.scene"}, true))
+	assert_same(ART.apply_presentation_commands([{"kind": "hide", "slot": "absent"}], prior).value.state, prior)
+	commands.append({"kind": "show", "slot": "portrait", "id": "unknown"})
+	assert_false(ART.apply_presentation_commands(commands, prior).ok)
+	assert_eq(prior, before)
+
+func test_scene_validation_checks_layers_then_first_two_string_portraits() -> void:
+	var scene: Dictionary = ART._placements.scenes["template.scene"]
+	scene.background = "missing.background"
+	scene.cg = "missing.cg"
+	scene.portraits = [false, "", 7, "missing.second", "ignored.third"]
+	var commands := [{"kind": "scene", "id": "template.scene"}]
+	assert_eq(ART.validate_presentation_commands(commands).reference, "missing.background")
+	scene.background = ""
+	assert_eq(ART.validate_presentation_commands(commands).reference, "missing.cg")
+	scene.cg = ""
+	assert_eq(ART.validate_presentation_commands(commands).reference, "missing.second")
+	scene.portraits[3] = "template.art"
+	assert_true(ART.validate_presentation_commands(commands).ok)
+	assert_eq(ART.get_scene_art("template.scene").portraits, ["", "template.art"])

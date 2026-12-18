@@ -115,15 +115,18 @@ static func get_scene_art(entry_id: String) -> Dictionary:
 static func _art(value: Variant) -> Dictionary:
 	if not value is Dictionary:
 		return {"background": "", "portraits": [], "cg": ""}
-	var portraits: Array[String] = []
+	return {"background": str(value.get("background", "")), "portraits": _append_portraits(value, []),
+		"cg": str(value.get("cg", ""))}
+
+static func _append_portraits(value: Dictionary, portraits: Array[String]) -> Array[String]:
+	var limit := portraits.size() + 2
 	var raw: Variant = value.get("portraits")
 	if raw is Array:
 		for portrait: Variant in raw:
 			if portrait is String:
 				portraits.append(portrait)
-				if portraits.size() == 2: break
-	return {"background": str(value.get("background", "")), "portraits": portraits,
-		"cg": str(value.get("cg", ""))}
+				if portraits.size() == limit: break
+	return portraits
 
 static func _valid_rect_values(rect: Array) -> bool:
 	for component: Variant in rect:
@@ -137,14 +140,16 @@ static func validate_presentation_commands(commands: Array) -> Dictionary:
 			var scenes := _scene_table()
 			if not scenes.has(command.id):
 				return _presentation_reference_error("scene preset", command.id)
-			var scene := _art(scenes[command.id])
-			for asset_id: String in [scene.background, scene.cg] + scene.portraits:
+			var scene: Variant = scenes[command.id]
+			if not scene is Dictionary: continue
+			var refs: Array[String] = [str(scene.get("background", "")), str(scene.get("cg", ""))]
+			for asset_id: String in _append_portraits(scene, refs):
 				if not asset_id.is_empty() and _asset(asset_id).is_empty():
 					return _presentation_reference_error("scene asset", asset_id)
 		if command.kind == "background" and _asset(command.id).is_empty():
 			return _presentation_reference_error("background", command.id)
 		if command.kind == "show":
-			var preset: Dictionary = _catalog().get("overlay_labels", {}).get(command.id, {})
+			var preset: Dictionary = _catalog().get("overlay_labels", _EMPTY).get(command.id, _EMPTY)
 			if preset.is_empty() or _asset(str(preset.get("asset_id", ""))).is_empty() \
 					or not preset.get("rect") is Array or preset.rect.size() != 4:
 				return _presentation_reference_error("overlay", command.id)
@@ -175,6 +180,8 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary, e
 	if commands.is_empty(): return {"ok": true, "value": {"state": previous, "autosave": false}}
 	var state := previous
 	if state.is_empty():
+		if not entry_id.is_empty() and commands.size() == 1 and commands[0].kind == "scene":
+			return {"ok": true, "value": {"state": make_scene_presentation(commands[0].id), "autosave": false}}
 		state = make_scene_presentation(entry_id) if not entry_id.is_empty() else {
 			"checkpoint_id": "", "scene_entry_id": "", "background": "", "portraits": [],
 			"cg": "", "split_panels": false, "audio_plan_id": "", "overlays": []}
@@ -184,19 +191,21 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary, e
 		state = resolved.value
 		for overlay: Dictionary in state.overlays:
 			if not overlay.has("slot"): overlay["slot"] = overlay.label
-	var changes := {}
+	const WRITES := ["scene", "background", "checkpoint"]
 	var slots: Variant = null
 	var autosave := false
 	for command: Dictionary in commands:
+		if is_same(state, previous) and command.kind in WRITES:
+			state = previous.duplicate()
 		match command.kind:
 			"scene":
 				var scene: Variant = _scene_table().get(command.id, _EMPTY)
-				changes.merge(_art(scene), true)
-				changes.scene_entry_id = command.id
-				changes.split_panels = _split(scene)
-			"background": changes.background = command.id
+				state.merge(_art(scene), true)
+				state.scene_entry_id = command.id
+				state.split_panels = _split(scene)
+			"background": state.background = command.id
 			"checkpoint":
-				changes.checkpoint_id = command.id
+				state.checkpoint_id = command.id
 				autosave = true
 			"show", "hide":
 				if slots == null:
@@ -205,16 +214,15 @@ static func apply_presentation_commands(commands: Array, previous: Dictionary, e
 				if command.kind == "hide":
 					slots.erase(command.slot)
 				else:
-					var preset: Dictionary = _catalog().get("overlay_labels", {}).get(command.id, {})
+					var preset: Dictionary = _catalog().get("overlay_labels", _EMPTY).get(command.id, _EMPTY)
 					if preset.is_empty(): return _presentation_reference_error("overlay", command.id)
 					slots[command.slot] = {"slot": command.slot, "label": command.id,
 						"asset_id": preset.asset_id, "rect": preset.rect}
 	if slots != null:
 		var overlays: Array = slots.values()
-		if overlays != state.overlays: changes["overlays"] = overlays
-	if not changes.is_empty():
-		if is_same(state, previous): state = state.merged(changes, true)
-		else: state.merge(changes, true)
+		if overlays != state.overlays:
+			if is_same(state, previous): state = previous.duplicate()
+			state.overlays = overlays
 	return {"ok": true, "value": {"state": state, "autosave": autosave}}
 
 static func resolve_saved_presentation_view(state: Dictionary) -> Dictionary:
