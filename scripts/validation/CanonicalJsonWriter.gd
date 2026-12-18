@@ -56,6 +56,9 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 				normalized_keys[str(key)] = true
 			return normalized_keys.size() == members.size()
 		return true
+	if value is float and depth > 0:
+		var encoded := _emit_float(value)
+		return encoded.ok and not encoded.get("round_trip_failed", false) and encoded.value == JSON.stringify(value)
 	return false
 
 static func _emit(value: Variant) -> Dictionary:

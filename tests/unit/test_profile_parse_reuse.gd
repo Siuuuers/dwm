@@ -64,6 +64,7 @@ func test_atomic_write_reuses_admitted_output_and_revalidates_persisted_text() -
 		assert_true(manager.set_preference(&"preferences.audio.music_volume", volume).ok)
 		var current: String = storage.read_text("profile.json").value
 		assert_ne(current, previous)
+		assert_eq(current, WRITER._emit(manager.get_profile_snapshot()).value)
 		assert_eq(manager.validated_texts.count(previous), 1)
 		assert_eq(manager.validated_texts.count(current), 0, "the canonical output is already schema-checked")
 		for text: String in manager.validated_texts:
