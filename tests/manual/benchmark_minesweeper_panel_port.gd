@@ -40,6 +40,31 @@ func test_fresh_board_scores() -> void:
 			print("width=%d mines=%d sample=%d us=%d score=%d" % [width, shape[1], sample, elapsed, score])
 
 
+func test_action_history_checks() -> void:
+	const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
+	const SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
+	const REGISTER := preload("res://scripts/application/minesweeper/MinesweeperRegisterQuery.gd")
+	var layout := {"schema_version": 1, "width": 4, "height": 4, "mine_indices": [2, 3, 10], "mine_count": 3}
+	var board: Dictionary = REDUCER.first_reveal(layout, 4).value.board
+	for sample in 384:
+		board = REDUCER.set_flag(board, 6, sample % 2 == 0, "move-%08d" % sample).value.board
+		var snapshot := {"board": {"board": board}}
+		var checked: Dictionary
+		var metrics: Dictionary
+		var start := Time.get_ticks_usec()
+		for repeat in 4:
+			checked = SCHEMA.check_board(board)
+		var validated := Time.get_ticks_usec()
+		for repeat in 4:
+			metrics = REGISTER.retained_metrics(snapshot)
+		var elapsed := Time.get_ticks_usec() - validated
+		assert_true(checked.ok)
+		assert_true(metrics.ok)
+		assert_eq(metrics.value.no_flag, "lost")
+		print("sample=%d validation_us=%d metrics_us=%d sha256=%s" % [
+			sample, validated - start, elapsed, JSON.stringify(metrics).sha256_text()])
+
+
 func test_mounted_active_panel_refresh() -> void:
 	var panel := await _mounted_panel()
 	var view: Dictionary = panel.public_view

@@ -59,9 +59,10 @@ static func retained_metrics(snapshot: Dictionary) -> Dictionary:
 	if not history.is_empty():
 		var flags := {}
 		for action: Dictionary in history.actions:
-			if StringName(action.kind) != &"set_flag": continue
-			if not action.get("flagged") is bool: return _unavailable()
-			if action.flagged:
+			if action.kind != "set_flag": continue
+			var flagged: Variant = action.get("flagged")
+			if not flagged is bool: return _unavailable()
+			if flagged:
 				flags[int(action.cell_index)] = true
 				no_flag = "lost"
 			else:

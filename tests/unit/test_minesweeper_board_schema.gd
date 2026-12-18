@@ -251,10 +251,17 @@ func test_saved_actions_accept_whole_numbers_and_reject_type_substitutions() -> 
 		action.revision = revision
 		assert_eq(SCHEMA.check_board(board).code, &"board_action_sequence_invalid")
 	action.revision = 1
-	for index: Variant in [6.5, false, "6", null]:
+	for index: Variant in [0, 0.0, 15, 15.0]:
+		action.cell_index = index
+		assert_true(SCHEMA.check_board(board).ok)
+	for index: Variant in [-1, -1.0, 16, 16.0, 6.5, false, "6", null, NAN, INF]:
 		action.cell_index = index
 		assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
 	action.cell_index = 6
+	for id: Variant in ["", "  ", &"tx-a", 1, null]:
+		action.transaction_id = id
+		assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
+	action.transaction_id = "tx-a"
 	action.kind = 0
 	assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
 

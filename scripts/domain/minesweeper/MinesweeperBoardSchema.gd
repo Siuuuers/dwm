@@ -49,56 +49,54 @@ static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictio
 	var shape := check_keys(spec, GENERATOR_SPEC_KEYS if generator_only else _SPEC_KEYS, &"spec_member_set_invalid")
 	if not shape.get("ok", false):
 		return shape
-	if not spec["schema_version"] is int or int(spec["schema_version"]) != 1:
+	if not spec["schema_version"] is int or spec["schema_version"] != 1:
 		return _fail(&"spec_field_invalid", "schema_version must be exactly 1", {"field": "schema_version"})
 	var board_kind: Variant = spec["board_kind"]
-	if not board_kind is String or not _BOARD_KINDS.has(String(board_kind)):
+	if not board_kind is String or not _BOARD_KINDS.has(board_kind):
 		return _fail(&"spec_field_invalid", "board_kind must be one of the frozen kinds", {"field": "board_kind"})
 	for field: String in (_GENERATOR_BLANK_CHECK_FIELDS if generator_only else _BLANK_CHECK_FIELDS):
 		var value: Variant = spec[field]
 		if not value is String:
 			return _fail(&"spec_field_invalid", "%s must be a string" % field, {"field": field})
-		if String(value).strip_edges().is_empty():
+		if value.strip_edges().is_empty():
 			return _fail(&"spec_field_invalid", "%s must be nonblank" % field, {"field": field})
 
-	var width_v: Variant = spec["width"]
-	if not width_v is int or int(width_v) <= 0:
+	var width: Variant = spec["width"]
+	if not width is int or width <= 0:
 		return _fail(&"spec_field_invalid", "width must be a positive integer", {"field": "width"})
-	var height_v: Variant = spec["height"]
-	if not height_v is int or int(height_v) <= 0:
+	var height: Variant = spec["height"]
+	if not height is int or height <= 0:
 		return _fail(&"spec_field_invalid", "height must be a positive integer", {"field": "height"})
-	var base_mine_count_v: Variant = spec["base_mine_count"]
-	if not base_mine_count_v is int or int(base_mine_count_v) < 0:
+	var base: Variant = spec["base_mine_count"]
+	if not base is int or base < 0:
 		return _fail(&"spec_field_invalid", "base_mine_count must be a nonnegative integer", {"field": "base_mine_count"})
-	var raw_extra_v: Variant = spec["raw_extra_mines"]
+	var raw_extra: Variant = spec["raw_extra_mines"]
 	if generator_only:
-		if not raw_extra_v is int or int(raw_extra_v) < 0:
+		if not raw_extra is int or raw_extra < 0:
 			return _fail(&"spec_field_invalid", "raw_extra_mines must be a nonnegative integer", {"field": "raw_extra_mines"})
 	else:
-		var pressure_v: Variant = spec["pressure"]
-		if not pressure_v is int or int(pressure_v) < 0:
+		var pressure: Variant = spec["pressure"]
+		if not pressure is int or pressure < 0:
 			return _fail(&"spec_field_invalid", "pressure must be a nonnegative integer", {"field": "pressure"})
-		var penalty_v: Variant = spec["penalty_points_today"]
-		if not penalty_v is int or int(penalty_v) < 0:
+		var penalty: Variant = spec["penalty_points_today"]
+		if not penalty is int or penalty < 0:
 			return _fail(&"spec_field_invalid", "penalty_points_today must be a nonnegative integer",
 				{"field": "penalty_points_today"})
 
-		var expected_raw_extra: int = floori(float(pressure_v) / 3.0) + int(penalty_v)
-		if not raw_extra_v is int or int(raw_extra_v) != expected_raw_extra:
+		var expected_raw_extra: int = floori(float(pressure) / 3.0) + penalty
+		if not raw_extra is int or raw_extra != expected_raw_extra:
 			return _fail(&"spec_field_invalid",
 				"raw_extra_mines must equal floor(pressure/3)+penalty_points_today",
-				{"field": "raw_extra_mines", "expected": expected_raw_extra, "actual": raw_extra_v})
+				{"field": "raw_extra_mines", "expected": expected_raw_extra, "actual": raw_extra})
 
-	var requested_v: Variant = spec["requested_mine_count"]
-	if not requested_v is int:
+	var requested: Variant = spec["requested_mine_count"]
+	if not requested is int:
 		return _fail(&"spec_field_invalid", "requested_mine_count must be an integer", {"field": "requested_mine_count"})
-	var requested: int = int(requested_v)
-	var base: int = int(base_mine_count_v)
-	if requested < base or requested > base + int(raw_extra_v):
+	if requested < base or requested > base + raw_extra:
 		return _fail(&"spec_field_invalid",
 			"requested_mine_count must be between base_mine_count and base_mine_count+raw_extra_mines",
 			{"field": "requested_mine_count"})
-	if requested > int(width_v) * int(height_v) - 1:
+	if requested > width * height - 1:
 		return _fail(&"spec_field_invalid", "requested_mine_count must leave at least one safe cell",
 			{"field": "requested_mine_count"})
 
@@ -268,7 +266,7 @@ static func check_board(board: Dictionary) -> Dictionary:
 		if not entry.has_all(_ACTION_KEYS):
 			return _fail(&"board_action_invalid", "action is missing required members", {"index": order})
 		var transaction_id: Variant = entry["transaction_id"]
-		if not transaction_id is String or String(transaction_id).strip_edges().is_empty():
+		if not transaction_id is String or transaction_id.strip_edges().is_empty():
 			return _fail(&"board_action_invalid", "transaction_id must be nonblank", {"index": order})
 		if seen_transactions.has(transaction_id):
 			return _fail(&"board_action_invalid", "duplicate transaction_id in the action ledger",
@@ -277,7 +275,7 @@ static func check_board(board: Dictionary) -> Dictionary:
 		if not _ACTION_KINDS.has(entry.kind):
 			return _fail(&"board_action_invalid", "unknown action kind", {"index": order})
 		var cell: Variant = entry.cell_index
-		if not _is_int_like(cell) or int(cell) < 0 or int(cell) >= total_cells:
+		if (not cell is int and not _is_int_like(cell)) or cell < 0 or cell >= total_cells:
 			return _fail(&"board_action_invalid", "action cell_index must be a valid cell index", {"index": order})
 		var revision: Variant = entry.revision
 		if (not revision is int and not revision is float) or revision != order + 1:
