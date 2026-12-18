@@ -26,6 +26,12 @@ func test_clear_belongs_to_next_caption_without_a_reading_step() -> void:
 	assert_true(result.value.nodes[1].self_talk_clear)
 	assert_false(result.value.nodes[0].has("self_talk_clear"))
 
+class WitnessProfile extends RefCounted:
+	var seen := {}
+	func is_caption_variant_witnessed(beat: Dictionary) -> bool:
+		return seen.has(beat.line_id)
+
+
 func test_pair_identity_does_not_replace_primary_identity() -> void:
 	var session := SESSION.new()
 	var caption := {"line_id": "a", "owning_entry_id": "fixture"}
@@ -33,6 +39,19 @@ func test_pair_identity_does_not_replace_primary_identity() -> void:
 	session._caption_variants_by_line = {"a": caption, "thought": thought}
 	session._scene_programmes = {"fixture": {"thoughts": {"a": {"line_id": "thought"}}}}
 	assert_eq(session.scene_pair_beats("a"), [caption, thought])
+	session.family = "scene"
+	var bridge: Node = autofree(load("res://autoload/DialogicBridge.gd").new())
+	var profile := WitnessProfile.new()
+	bridge._reading_session = session
+	bridge._skip_profile = profile
+	assert_false(bridge._is_presentation_witnessed({"line_id": "missing"}))
+	var identity := {"line_id": "a"}
+	profile.seen.a = true
+	assert_false(bridge._is_presentation_witnessed(identity))
+	profile.seen.thought = true
+	assert_true(bridge._is_presentation_witnessed(identity))
+	profile.seen.erase("a")
+	assert_false(bridge._is_presentation_witnessed(identity))
 
 func test_existing_passage_card_keeps_attached_thought_in_same_step() -> void:
 	var catalog := preload("res://scripts/narrative/ScenePassageCatalog.gd")

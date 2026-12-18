@@ -42,6 +42,13 @@ func _measure() -> bool:
 			visits.append(line.line_id)
 	if ledger.is_empty(): return false
 	print("captions=", ledger.size(), " digest=", "".join(ledger.keys()).sha256_text())
+	if OS.get_cmdline_user_args().has("--query"):
+		var reader := preload("res://autoload/ProfileManager.gd").new()
+		reader._profile = {"witnessed_caption_variants": ledger}
+		reader._initialized = true
+		var matched := _measure_query(reader, ledger)
+		reader.free()
+		return matched
 	var profile := preload("res://scripts/profile/ProfileSchema.gd").make_defaults()
 	if OS.get_cmdline_user_args().has("--stage"):
 		var beats: Array[Dictionary] = []
@@ -125,4 +132,24 @@ func _stage_sample(manager: Node, beats: Array[Dictionary], checkpoint: String, 
 	var one := Time.get_ticks_usec() - start
 	if prior != manager.get_profile_snapshot(): return false
 	print("sample=%d fresh=%d repeated=%d single=%d populated=%s" % [sample, fresh, repeated, one, populated])
+	return true
+
+
+func _measure_query(reader: Node, ledger: Dictionary) -> bool:
+	var beats: Array[Dictionary] = []
+	beats.assign(ledger.values().duplicate(true))
+	if beats.size() < 2: return false
+	preload("res://scripts/domain/ReadOnlyData.gd").freeze(beats)
+	for sample in 19:
+		var start := Time.get_ticks_usec()
+		for i in 1000:
+			if not reader.is_caption_variant_witnessed(beats[0]): return false
+		var middle := Time.get_ticks_usec()
+		for i in 1000:
+			if not reader.is_caption_variant_witnessed(beats[i % 2]): return false
+		var rotating := Time.get_ticks_usec()
+		for beat: Dictionary in beats:
+			if not reader.is_caption_variant_witnessed(beat): return false
+		print("sample=", sample, " single=", middle - start, " pair=", rotating - middle,
+			" rotating=", Time.get_ticks_usec() - rotating)
 	return true

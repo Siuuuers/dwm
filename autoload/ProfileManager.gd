@@ -34,6 +34,7 @@ const _AUDIO_MEMORY_SURFACES := [&"META_POST_ENDING_TITLE", &"META_BACKUP_LOAD",
 
 var _storage: RefCounted
 var _loaded_caption_witnesses: Variant = null
+var _caption_lookup := CAPTION_WITNESSES.new()
 var _visit_cache := {}
 var _visited_lines := PackedStringArray()
 var _profile: Dictionary = {}:
@@ -373,7 +374,7 @@ func _visit_position(line_id: String) -> int:
 
 
 func is_caption_variant_witnessed(beat: Dictionary) -> bool:
-	return _initialized and CAPTION_WITNESSES.contains(_profile.witnessed_caption_variants, beat)
+	return _initialized and _caption_lookup.contains(_profile.witnessed_caption_variants, beat)
 
 
 func mark_caption_variant_witnessed(beat: Dictionary) -> Dictionary:

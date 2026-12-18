@@ -85,7 +85,7 @@ func test_standard_witness_ids_match_the_canonical_writer_for_saved_identifiers(
 
 func test_invalid_caption_cannot_match_an_empty_id() -> void:
 	var ledger := {"": {}}
-	assert_false(LEDGER.contains(ledger, {}))
+	assert_false(LEDGER.new().contains(ledger, {}))
 	assert_eq(LEDGER.validate(ledger), {"ok": false, "code": &"invalid_caption_witness_ledger", "path": "witnessed_caption_variants"})
 
 
@@ -95,7 +95,7 @@ func test_non_string_signature_fields_keep_their_canonical_identity() -> void:
 		beat.presentation_signature = signature
 		var id := WRITER.sha256(beat)
 		assert_eq(_key(beat), id)
-		assert_true(LEDGER.contains({id: beat}, beat))
+		assert_true(LEDGER.new().contains({id: beat}, beat))
 		assert_true(LEDGER.validate({id: beat}).ok)
 
 
@@ -377,3 +377,32 @@ func test_staged_batch_rejects_an_invalid_tail_before_publishing_any_line() -> v
 	assert_true(f.manager.stage_caption_history(beats, "").ok)
 	assert_true(f.manager.stage_caption_history(beats, "").unchanged)
 	assert_eq(events, [_key(first), first.line_id, _key(second)])
+
+func test_repeated_pair_lookup_reads_the_live_ledger_and_exact_descriptor() -> void:
+	var lookup := LEDGER.new()
+	var ledger := {}
+	var pair := [_beat(), _beat()]
+	for i in pair.size():
+		var beat: Dictionary = pair[i]
+		beat.beat_id += str(i)
+		beat.presentation_signature = {"content_revision": "1", "variant_id": beat.beat_id}
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(beat)
+		ledger[_key(beat)] = beat.duplicate(true)
+		assert_true(lookup.contains(ledger, beat))
+	for beat: Dictionary in pair:
+		assert_false(lookup.contains({}, beat))
+		assert_false(lookup.contains({"another": beat}, beat))
+		assert_true(lookup.contains(ledger, beat))
+		ledger[_key(beat)].line_id = "changed"
+		assert_false(lookup.contains(ledger, beat))
+
+
+func test_shallow_freeze_cannot_hide_a_changed_signature() -> void:
+	var lookup := LEDGER.new()
+	var beat := _beat()
+	beat.presentation_signature = {"content_revision": "1", "variant_id": beat.beat_id}
+	beat.make_read_only()
+	var ledger := {_key(beat): beat}
+	assert_true(lookup.contains(ledger, beat))
+	beat.presentation_signature.content_revision = "2"
+	assert_false(lookup.contains(ledger, beat))

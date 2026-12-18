@@ -1489,9 +1489,10 @@ func _mark_presentation_witnessed(identity: Dictionary) -> Dictionary:
 
 func _is_presentation_witnessed(identity: Dictionary) -> bool:
 	if _reading_session.family == "scene":
-		for beat: Dictionary in _reading_session.scene_pair_beats(identity.line_id):
+		var beats: Array[Dictionary] = _reading_session.scene_pair_beats(identity.line_id)
+		for beat: Dictionary in beats:
 			if not _skip_profile.is_caption_variant_witnessed(beat): return false
-		return true
+		return not beats.is_empty()
 	return _skip_profile.is_caption_variant_witnessed(identity.caption_variant)
 
 

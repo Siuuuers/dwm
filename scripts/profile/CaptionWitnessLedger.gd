@@ -4,14 +4,27 @@ extends RefCounted
 const REGISTRY := preload("res://scripts/narrative/NarrativeCaptionRegistry.gd")
 const WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
+var _recent: Array[Dictionary] = [{}, {}]
+var _ids: Array[String] = ["", ""]
+var _next := 0
+
+
 static func invalid_witness() -> Dictionary:
 	return _fail(&"invalid_caption_witness")
 
 
-static func witness_id(beat: Dictionary) -> String:
+static func witness_id(beat: Dictionary, lookup: CaptionWitnessLedger = null) -> String:
 	if not REGISTRY.valid_beat(beat): return ""
-	var standard := {"content_revision": "1", "variant_id": beat.beat_id}
-	return _revision_one_id(beat) if beat.presentation_signature == standard else WRITER.sha256(beat)
+	var signature: Dictionary = beat.presentation_signature
+	if signature.size() != 2 or not is_same(signature.get("content_revision"), "1") \
+			or not is_same(signature.get("variant_id"), beat.beat_id):
+		return WRITER.sha256(beat)
+	var id := _revision_one_id(beat)
+	if lookup != null and beat.is_read_only() and signature.is_read_only() and not id.is_empty():
+		lookup._recent[lookup._next] = beat
+		lookup._ids[lookup._next] = id
+		lookup._next = 1 - lookup._next
+	return id
 
 
 static func _revision_one_id(beat: Dictionary) -> String:
@@ -30,9 +43,12 @@ static func validate(value: Variant) -> Dictionary:
 	return {"ok": true}
 
 
-static func contains(ledger: Dictionary, beat: Dictionary) -> bool:
-	var id := witness_id(beat)
-	return not id.is_empty() and ledger.has(id) and ledger[id] == beat
+func contains(ledger: Dictionary, beat: Dictionary) -> bool:
+	if ledger.is_empty(): return false
+	if is_same(_recent[0], beat): return ledger.get(_ids[0]) == beat
+	if is_same(_recent[1], beat): return ledger.get(_ids[1]) == beat
+	var id := witness_id(beat, self)
+	return not id.is_empty() and ledger.get(id) == beat
 
 
 static func _fail(code: StringName) -> Dictionary:
