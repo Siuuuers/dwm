@@ -48,6 +48,7 @@ var _rows: VBoxContainer
 var _captions: Array[String] = []
 var _mounted_rows: Array[Array] = []
 var _mounted_style: Array = []
+var _separator_style := _plate(Color.TRANSPARENT, Color.TRANSPARENT)
 var _admission: Callable
 var _active := false
 var _interactive := false
@@ -100,6 +101,7 @@ func _ready() -> void:
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override(&"separation", 16)
 	reading_scroll.add_child(_rows)
+	_rows.sort_children.connect(reading_scroll.queue_sort)
 	reading_scroll.get_v_scroll_bar().focus_mode = Control.FOCUS_NONE
 	reading_scroll.get_v_scroll_bar().theme_type_variation = &"WitnessedHistoryScrollBar"
 	for control: Control in [reading_scroll, close_button]:
@@ -147,6 +149,7 @@ func configure(presentation: Theme, localization: Object, input_owner: Node, adm
 	reading_scroll.accessibility_description = ""
 	if _active: set_interactive(_interactive)
 	if not palette_changed: return true
+	_separator_style.bg_color = _roles[&"rule"]
 	_heading.add_theme_color_override(&"font_color", _roles[&"text"])
 	for row: Node in _rows.get_children():
 		if row is RichTextLabel:
@@ -177,7 +180,7 @@ func present(captions: Array) -> bool:
 	_captions = []
 	for row: Array in rows:
 		_captions.append(row[TEXT])
-	var style := [_text_percent, _font_style, _roles[&"text"], _roles[&"rule"]]
+	var style := [_text_percent, _font_style]
 	if rows != _mounted_rows or style != _mounted_style:
 		_refresh_rows(rows, style == _mounted_style)
 		_mounted_rows = rows
@@ -208,7 +211,7 @@ func _refresh_rows(rows: Array[Array], same_style: bool) -> void:
 		if index > 0:
 			var separator := HSeparator.new()
 			separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			separator.add_theme_stylebox_override(&"separator", _plate(_roles[&"rule"], Color.TRANSPARENT))
+			separator.add_theme_stylebox_override(&"separator", _separator_style)
 			separator.custom_minimum_size.y = 2
 			_rows.add_child(separator)
 		_add_caption(str(row[TEXT]), str(row[CONTENT_LOCALE]), "Caption%d" % index)
