@@ -27,6 +27,7 @@ var _band := Vector2i.ZERO
 var _measured_key: Array = []
 var _measured_bands: Dictionary = {}
 var _measured_dock: Dictionary = {}
+var _assignment_sizes: Dictionary = {}
 var _failed := true
 var _sheet_source := ""
 var _previous_focus: WeakRef
@@ -184,14 +185,16 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 	if register_height <= 0: return {}
 	var reuse: bool = cached and register_height == _measured_bands[external].register_height
 	var sheet_band := Vector2i(400,layout_height/2-int(register_height/2)-int(plan.size.y/2))
+	var sizes := _assignment_sizes if cached else {}
 	if not reuse or claimed != _measured_key[2]:
-		if SHEET._compose(plan.theme,sheet_band,large,locale,"assignments",claimed).is_empty(): return {}
+		if SHEET._compose(plan.theme,sheet_band,large,locale,"assignments",claimed,sizes).is_empty(): return {}
 	if not reuse:
 		var internal_band := sheet_band - Vector2i(0, WORKSHEET.view_controls_height(locale, plan.theme, large) / 2)
 		var band := sheet_band if external else internal_band
 		if not LAYOUT.measure(1,1,band,large).ok: return {}
 		if SHEET._compose(plan.theme,sheet_band,large,locale,"rules",[]).is_empty(): return {}
 		_measured_dock = plan
+		_assignment_sizes = sizes
 		_measured_bands = {external:{"band":band,"register_height":register_height}}
 		var other_band := internal_band if external else sheet_band
 		if LAYOUT.measure(1,1,other_band,large).ok:

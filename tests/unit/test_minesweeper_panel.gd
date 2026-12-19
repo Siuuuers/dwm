@@ -769,3 +769,25 @@ func test_register_preflight_matches_published_height_without_changing_live_cont
 			assert_true(panel.configure(locale,percent,true,&"midnight"))
 			assert_eq(register.size.y,preview.register_height)
 			assert_not_same(register.theme,panel.dock.theme)
+
+func test_assignment_preflight_keeps_only_sizes_and_replaces_them_on_scale_change() -> void:
+	var panel := _panel(_port())
+	var view: Dictionary = panel.public_view
+	assert_true(panel.configure("ko",125,true,&"midnight"))
+	var sizes: Dictionary = panel._assignment_sizes
+	assert_eq(sizes.size(),2)
+	var changed: Dictionary = view.duplicate(true)
+	changed.assignments[3] = true
+	assert_false(panel._measure(changed,"ko",125,true,&"midnight").is_empty())
+	assert_same(panel._assignment_sizes,sizes)
+	assert_false(panel._measure(view,"ko",125,true,&"midnight").is_empty())
+	for rows: Dictionary in sizes.values():
+		assert_eq(rows.size(),10)
+		for row: Dictionary in rows.values():
+			assert_eq(row.keys(),["minimum"])
+			assert_eq(typeof(row.minimum),TYPE_VECTOR2)
+	assert_false(panel._measure(view,"ko",150,true,&"midnight").is_empty())
+	assert_not_same(panel._assignment_sizes,sizes)
+	assert_true(panel._measure(view,"ko",175,true,&"midnight").is_empty())
+	assert_true(panel.configure("ko",125,true,&"midnight"))
+	assert_not_same(panel._assignment_sizes,sizes)

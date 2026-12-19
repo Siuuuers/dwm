@@ -93,7 +93,7 @@ func _present(next_kind: String, claimed: Array) -> bool:
 	return true
 
 static func _compose(next_theme: Theme, band: Vector2i, large: bool, locale: String, next_kind: String,
-		claimed: Array) -> Dictionary:
+		claimed: Array, sizes: Variant = null) -> Dictionary:
 	var copy: Dictionary = COPY.get_copy(locale)
 	var target := 32 if large else 24
 	var button := RETURN.measure_button(copy["return"],next_theme,large,128)
@@ -113,7 +113,7 @@ static func _compose(next_theme: Theme, band: Vector2i, large: bool, locale: Str
 	var measured_rows: Array[Dictionary] = []
 	var extent := 0
 	for text_value: String in text_rows:
-		var row := ROW.measure_row(text_value,next_theme,row_width,target*2)
+		var row := _measure_row(text_value,next_theme,row_width,target*2,sizes)
 		if row.is_empty(): return {}
 		measured_rows.append(row)
 		extent += int(row.minimum.y/2)
@@ -122,12 +122,21 @@ static func _compose(next_theme: Theme, band: Vector2i, large: bool, locale: Str
 		row_width -= (24 if large else 12)*2
 		extent = 0
 		for index in text_rows.size():
-			var narrow := ROW.measure_row(text_rows[index],next_theme,row_width,target*2)
+			var narrow := _measure_row(text_rows[index],next_theme,row_width,target*2,sizes)
 			if not narrow.is_empty(): measured_rows[index] = narrow
 			if measured_rows[index].minimum.y > page*2: return {}
 			extent += int(measured_rows[index].minimum.y/2)
 	return {"rows":measured_rows,"button":button,"title":copy[next_kind],"heading":heading_height,
 		"body_top":body_top,"footer_top":footer_top,"page":page,"extent":extent,"row_width":row_width,"overflow":overflow}
+
+static func _measure_row(text: String, next_theme: Theme, width: int, minimum: int, sizes: Variant) -> Dictionary:
+	if sizes == null: return ROW.measure_row(text,next_theme,width,minimum)
+	if not sizes.has(width): sizes[width] = {}
+	var rows_by_text: Dictionary = sizes[width]
+	if not rows_by_text.has(text):
+		var row := ROW.measure_row(text,next_theme,width,minimum)
+		rows_by_text[text] = {} if row.is_empty() else {"minimum":row.minimum}
+	return rows_by_text[text]
 
 func _install(measured: Dictionary, reset: bool) -> void:
 	if _heading == null:
