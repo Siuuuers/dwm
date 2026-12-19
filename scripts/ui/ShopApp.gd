@@ -53,7 +53,6 @@ var _home: Button
 var _locale := "en"
 var _percent := 100
 var _large := false
-var _page_selection: Dictionary = {}
 var _measurement_revision := 0
 var _focus_after_layout := true
 var _palette: StringName = &"after_hours"
@@ -74,6 +73,7 @@ var _remembered_focus := "selected"
 var _focus_viewport: Viewport
 var _view_exiting := false
 var _catalog_layout_pending := false
+var _selection_layout_pending := false
 const PREFERENCE_KEYS := ["preferences.accessibility.text_size","preferences.accessibility.large_targets",
 	"preferences.accessibility.high_contrast","preferences.accessibility.colour_differentiation",
 	"preferences.accessibility.font_style"]
@@ -561,12 +561,15 @@ func _measure_catalog(revision: int) -> void:
 func _show_page(focus_selection: bool = true) -> void:
 	_cancel_contacts()
 	_total_label.show()
-	for control in [previous_button, next_button, page_label]: control.hide()
+	page_label.hide()
 	for button: Button in [previous_button, next_button]:
+		button.hide()
 		button.disabled = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for card in cards.values(): card.hide()
+	for card in cards.values():
+		card.hide()
+		card.selected = false
 	_supportz_button.hide()
 	var start := page_index * page_capacity
 	var end := mini(start + page_capacity, _records.size())
@@ -580,14 +583,11 @@ func _show_page(focus_selection: bool = true) -> void:
 		card.position = Vector2((slot % 3) * (_card_width + 8), (slot / 3) * (card.size.y + 8))
 		card.show()
 	if not cards.has(selected_id) or not cards[selected_id].visible:
-		selected_id = str(_page_selection.get(page_index, ""))
-		if not cards.has(selected_id) or not cards[selected_id].visible:
-			for index in range(start, end):
-				if not _records[index].blank:
-					selected_id = _records[index].id
-					break
+		for index in range(start, end):
+			if not _records[index].blank:
+				selected_id = _records[index].id
+				break
 		quantity = _item_quantity(selected_id)
-	_page_selection[page_index] = selected_id
 	previous_button.disabled = page_index == 0
 	next_button.disabled = page_index == page_count - 1
 	previous_button.focus_mode = Control.FOCUS_NONE if previous_button.disabled else Control.FOCUS_ALL
@@ -612,13 +612,13 @@ func _select_item(item_id: String) -> void:
 	_cancel_contacts()
 	quantity = _item_quantity(item_id)
 	info_scroll.scroll_vertical = 0
+	cards[selected_id].selected = false
 	selected_id = item_id
-	_page_selection[page_index] = item_id
 	_render_selection()
 
 func _render_selection() -> void:
+	cards[selected_id].selected = true
 	var record: Dictionary = _records[_index_of(selected_id)]
-	for item_id in cards: cards[item_id].selected = item_id == selected_id
 	info_scroll.show()
 	_information_overlay.show()
 	_meta_state.show()
@@ -658,8 +658,9 @@ func _render_selection() -> void:
 	elif record.available:
 		status_label.text = _t("unavailable")
 	_buy_button.visible = has_purchase and not _buy_button.disabled
-	_measure_information.call_deferred()
-	_verify_dock_fit.call_deferred()
+	if not _selection_layout_pending:
+		_selection_layout_pending = true
+		_measure_information.call_deferred()
 	_wire_focus()
 	if buy_had_focus and not _buy_button.visible: _focus_selected()
 
@@ -708,6 +709,7 @@ func _refresh_balances() -> void:
 		_information_overlay.size = info_scroll.size
 
 func _measure_information() -> void:
+	_selection_layout_pending = false
 	if not _view_is_current(): return
 	if not last_result.ok: return
 	_name_label.size = Vector2(272, 0)
@@ -725,6 +727,7 @@ func _measure_information() -> void:
 	if info_scroll.focus_mode != mode:
 		info_scroll.focus_mode = mode
 		_wire_focus()
+	_verify_dock_fit()
 
 func _quantity_action(key: String) -> void:
 	if not _has_host_custody() or not last_result.ok: return

@@ -242,6 +242,8 @@ func test_selection_is_single_purchase_on_one_page() -> void:
 	for item_id: String in shop.cards:
 		shop.cards[item_id].pressed.emit()
 		assert_eq(shop.selected_id, item_id)
+		for id: String in shop.cards:
+			assert_eq(shop.cards[id].selected, id == item_id)
 		assert_eq(shop.quantity, 1)
 		for button in shop.quantity_buttons.values(): assert_false(button.visible)
 	assert_true(shop.previous_button.disabled)
@@ -328,6 +330,25 @@ func test_only_overflowing_information_enters_traversal() -> void:
 	shop.cards.crystal_stutters.pressed.emit()
 	await _settle()
 	assert_same(last_card.get_node(last_card.focus_next), shop.info_scroll)
+
+func test_rapid_selections_measure_the_last_description_and_focus_links() -> void:
+	var f := _fixture()
+	f.rows[0].description = "A sealed vending cup. ".repeat(60)
+	assert_true(f.shop.configure_shop(f.rows).ok)
+	await _settle()
+	var last: Button = f.shop.cards.debug_key
+	for id: String in ["inked_silk_string", "crystal_stutters"]:
+		f.shop.cards.debug_key.pressed.emit()
+		f.shop.cards.crystal_stutters.pressed.emit()
+		f.shop.cards[id].pressed.emit()
+		await _settle()
+		assert_true(f.shop.last_result.ok)
+		assert_eq(f.shop.selected_id, id)
+		var overflow := id == "crystal_stutters"
+		assert_eq(f.shop.info_scroll.focus_mode, Control.FOCUS_ALL if overflow else Control.FOCUS_NONE)
+		assert_same(last.get_node(last.focus_next), f.shop.info_scroll if overflow else last)
+		assert_eq(f.shop._document.size.y > f.shop.info_scroll.size.y, overflow)
+
 
 func test_sold_out_and_unaffordable_products_keep_truthful_quantity_state() -> void:
 	var f := _fixture()
