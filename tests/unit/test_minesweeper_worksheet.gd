@@ -412,8 +412,13 @@ func test_information_overlay_blocks_native_pointer_touch_and_held_release_witho
 	assert_false(grid.has_held_touch(), "Opening information cancels the old cell contact.")
 	touch.pressed = false
 	viewport.push_input(touch, true)
+	var overlay_ids := {}
 	for kind: String in ["rules", "assignments"]:
 		if kind == "assignments": assert_true(worksheet.open_assignments([false,false,false,false,false,false,false,false,false]))
+		var sheet: Control = worksheet.information_sheet
+		overlay_ids[sheet.get_instance_id()] = true
+		for child: Node in sheet.find_children("*", "", true, false):
+			overlay_ids[child.get_instance_id()] = true
 		assert_true(worksheet.well.is_visible_in_tree())
 		assert_true(grid.is_visible_in_tree())
 		var click := InputEventMouseButton.new()
@@ -442,3 +447,8 @@ func test_information_overlay_blocks_native_pointer_touch_and_held_release_witho
 	click.pressed = false
 	viewport.push_input(click, true)
 	assert_signal_emitted_with_parameters(worksheet, "cell_action_requested", [&"reveal", 0, projection.revision])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_gt(overlay_ids.size(), 1)
+	for id: int in overlay_ids:
+		assert_false(is_instance_id_valid(id))
