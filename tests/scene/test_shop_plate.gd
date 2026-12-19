@@ -291,6 +291,20 @@ func test_missing_projection_recovers_without_partial_cards_then_reopens() -> vo
 	assert_true(shop.info_scroll.visible)
 	assert_false(shop.next_button.visible)
 
+func test_focus_traversal_connects_home_and_all_eight_cards_in_order() -> void:
+	var f := _fixture()
+	await _settle()
+	var previous: Control = f.home
+	for id: String in ORDER:
+		if id == "supportz": continue
+		var card: Control = f.shop.cards[id]
+		assert_same(previous.find_next_valid_focus(), card)
+		assert_same(card.find_prev_valid_focus(), previous)
+		previous = card
+	assert_same(f.home.get_node(f.home.focus_previous), f.home)
+	assert_same(previous.get_node(previous.focus_next), previous)
+
+
 func test_only_overflowing_information_enters_traversal() -> void:
 	var f := _fixture()
 	await _settle()

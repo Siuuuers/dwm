@@ -901,8 +901,8 @@ func _wire_focus() -> void:
 		if button.visible and not button.disabled: chain.append(button)
 	for index in chain.size():
 		var control := chain[index]
-		control.focus_previous = control.get_path_to(chain[maxi(0, index - 1)])
-		control.focus_next = control.get_path_to(chain[mini(chain.size() - 1, index + 1)])
+		control.focus_previous = chain[maxi(0, index - 1)].get_path()
+		control.focus_next = chain[mini(chain.size() - 1, index + 1)].get_path()
 		var path := control.get_path()
 		control.focus_neighbor_left = path
 		control.focus_neighbor_right = path
