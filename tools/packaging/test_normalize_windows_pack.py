@@ -93,6 +93,28 @@ class WindowsPackTest(unittest.TestCase):
         normalize(self.path)
         self.assertEqual(self.path.read_bytes(), original)
 
+    def test_compiled_scripts_use_sorted_internal_paths_only(self):
+        def files(a, b):
+            return [(a, b'first'), (b, b'second'),
+                    (b'scripts/FirstScript.gd.remap', b'[remap]\npath="res://' + a + b'"'),
+                    (b'scripts/SecondScript.gd.remap', b'[remap]\npath="res://' + b + b'"')]
+
+        original = files(b'scripts/FirstScript.gdc', b'scripts/SecondScript.gdc')
+        expected = pack(files(b'.godot/000.gdc', b'.godot/001.gdc'))
+        self.path.write_bytes(pack(original[::-1], [2, 0, 3, 1], alignment=16))
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), expected)
+
+    def test_literal_script_reference_disables_renaming(self):
+        target = b'scripts/FirstScript.gdc'
+        remap = b'[remap]\npath="res://' + target + b'"'
+        original = pack([(b'config.cfg', b'res://' + target), (b'scripts/FirstScript.gd.remap', remap),
+                         (target, b'code')], [0, 2, 1])
+        self.path.write_bytes(original)
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), original)
+
     def test_exported_path_collision_fails_before_writing(self):
         uid = b'a' * 32
         target = b'.godot/exported/123/export-' + uid + b'-Room.scn'

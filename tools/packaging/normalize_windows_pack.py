@@ -161,6 +161,7 @@ def pack_fallback_font(data):
 def compact_remaps(source, entries, names, base, directory):
     targets = {}
     aliases = {}
+    scripts = []
     exported = 0
     for start, size, name, _ in entries:
         if not name.endswith(b'.remap'):
@@ -174,8 +175,15 @@ def compact_remaps(source, entries, names, base, directory):
         if internal and target in names:
             exported += 1
             aliases[target] = b'.godot/' + internal[1] + internal[2]
+        elif target.endswith(b'.gdc') and target == name[:-6] + b'c' and target in names:
+            scripts.append(target)
     if aliases and source.count(b'.godot/exported/', base, directory) != exported:
         aliases.clear()
+    if scripts and source.count(b'.gdc', base, directory) == len(scripts):
+        for index, target in enumerate(sorted(scripts)):
+            short = b'.godot/%03d.gdc' % index
+            if len(short) < len(target):
+                aliases[target] = short
     if len(set(aliases.values())) != len(aliases) or names.intersection(aliases.values()):
         raise ValueError('Conflicting exported resource paths')
     return aliases, {name: b'[remap]\npath="res://' + aliases.get(target, target) + b'"'
