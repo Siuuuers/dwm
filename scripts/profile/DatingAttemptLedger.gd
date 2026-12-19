@@ -91,21 +91,8 @@ static func _validate_progress(progress: Dictionary, slot_id: String, attempt_id
 	if record.schema_version == 4:
 		if not _scene_json(entry): return _fail(&"invalid_dating_attempt")
 		return _validate_scene_attempt(progress)
-	var material: Variant = progress.materialization_receipt
-	if record.board == null:
-		if material != null: return _fail(&"invalid_dating_materialization")
-	else:
-		var material_keys: Array = ["first_cell_index", "layout", "mine_dispositions", "shell"]
-		if not material is Dictionary or not _keys(material, material_keys) \
-				or typeof(material.first_cell_index) != TYPE_INT or material.layout != _layout(record.board) \
-				or material.mine_dispositions != record.mine_dispositions: return _fail(&"invalid_dating_materialization")
-		if material.shell != record.envelope.shell: return _fail(&"invalid_dating_materialization")
-		var initial: Dictionary = REDUCER.first_reveal(material.layout, material.first_cell_index, material.shell)
-		if not initial.ok: return _fail(&"invalid_dating_materialization")
-		for cell: int in initial.value.board.revealed_indices:
-			if not record.board.revealed_indices.has(cell): return _fail(&"invalid_dating_materialization")
-		if record.board.actions.size() == material.shell.actions.size() and initial.value.board != record.board:
-			return _fail(&"invalid_dating_materialization")
+	if not _valid_materialization(record, progress.materialization_receipt):
+		return _fail(&"invalid_dating_materialization")
 	var clear: Variant = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons} \
 		if record.outcome in ["cleared", "perfect"] else null
 	var terminal: Variant = {"outcome": record.outcome, "perfect_reasons": record.perfect_reasons,
@@ -186,8 +173,16 @@ static func _board_advances(before: Variant, after: Variant) -> bool:
 	if after.actions.size() == before.actions.size(): return before == after
 	for index: int in before.actions.size():
 		if after.actions[index] != before.actions[index]: return false
-	for index: int in before.revealed_indices:
-		if not after.revealed_indices.has(index): return false
+	return _keeps_reveals(before.revealed_indices, after.revealed_indices)
+
+static func _keeps_reveals(previous: Array, current: Array) -> bool:
+	var start := 0
+	for cell: int in previous:
+		var found := current.find(cell, start)
+		if found == -1:
+			if start == 0 or not current.has(cell): return false
+		else:
+			start = found + 1
 	return true
 
 static func validate_record(record: Dictionary) -> bool:
@@ -288,21 +283,27 @@ static func _validate_scene_attempt(attempt: Dictionary) -> Dictionary:
 	var terminal: Variant = _scene_terminal(record)
 	if attempt.terminal_receipt != terminal or attempt.clear_receipt != (terminal if record.state == "won" else null) \
 			or attempt.effect_receipt != null or attempt.completion_receipt != null: return _fail(&"invalid_dating_receipt")
-	var material: Variant = attempt.materialization_receipt
-	if record.board == null:
-		return {"ok": true, "code": &"ok"} if material == null else _fail(&"invalid_dating_materialization")
-	if not material is Dictionary or not _keys(material, ["first_cell_index", "layout", "shell"]) \
-			or typeof(material.first_cell_index) != TYPE_INT or material.layout != _layout(record.board) \
-			or material.shell != record.envelope.shell: return _fail(&"invalid_dating_materialization")
-	if record.envelope.forced_cell >= 0 and material.first_cell_index != record.envelope.forced_cell:
-		return _fail(&"invalid_dating_materialization")
-	var initial: Dictionary = REDUCER.first_reveal(material.layout, material.first_cell_index, material.shell)
-	if not initial.ok: return _fail(&"invalid_dating_materialization")
-	for cell: int in initial.value.board.revealed_indices:
-		if cell not in record.board.revealed_indices: return _fail(&"invalid_dating_materialization")
-	if record.board.actions.size() == material.shell.actions.size() and initial.value.board != record.board:
+	if not _valid_materialization(record, attempt.materialization_receipt):
 		return _fail(&"invalid_dating_materialization")
 	return {"ok": true, "code": &"ok"}
+
+static func _valid_materialization(record: Dictionary, material: Variant) -> bool:
+	const LEGACY_KEYS := ["first_cell_index", "layout", "mine_dispositions", "shell"]
+	const SCENE_KEYS := ["first_cell_index", "layout", "shell"]
+	if record.board == null: return material == null
+	var board: Dictionary = record.board
+	var scene: bool = record.schema_version == 4
+	if not material is Dictionary or not _keys(material, SCENE_KEYS if scene else LEGACY_KEYS) \
+			or not material.first_cell_index is int \
+			or not material.layout is Dictionary or material.layout != _layout(board) \
+			or not material.shell is Dictionary or material.shell != record.envelope.shell: return false
+	if scene:
+		if record.envelope.forced_cell >= 0 and material.first_cell_index != record.envelope.forced_cell: return false
+	elif not material.mine_dispositions is Array or material.mine_dispositions != record.mine_dispositions: return false
+	var initial: Dictionary = REDUCER.first_reveal(material.layout, material.first_cell_index, material.shell)
+	if not initial.ok: return false
+	if board.actions.size() == material.shell.actions.size(): return initial.value.board == board
+	return _keeps_reveals(initial.value.board.revealed_indices, board.revealed_indices)
 
 static func _id(value: Variant) -> bool:
 	return value is String and not value.strip_edges().is_empty()
