@@ -210,6 +210,13 @@ func test_optional_resources_are_queued_only_after_runtime_ready() -> void:
 func test_runtime_preloads_dialogic_indexers_and_registered_events() -> void:
 	var expected: Array[String] = []
 	for indexer: DialogicIndexer in DialogicUtil.get_indexers():
+		if indexer.this_folder == "res://addons/dialogic/Modules/StyleEditor":
+			assert_true(indexer._get_events().is_empty())
+			assert_true(indexer._get_subsystems().is_empty())
+			assert_true(indexer._get_special_resources().is_empty())
+			assert_true(indexer._get_text_effects().is_empty())
+			assert_true(indexer._get_text_modifiers().is_empty())
+			continue
 		expected.append(indexer.get_script().resource_path)
 		for path: String in indexer._get_events():
 			expected.append(path)

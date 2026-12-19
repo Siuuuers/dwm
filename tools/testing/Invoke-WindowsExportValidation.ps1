@@ -517,6 +517,7 @@ func _audit() -> void:
     for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts",
             "addons/gut", "addons/godot_state_charts", "addons/dialogic/Editor/Common",
             "addons/dialogic/Editor/Events", "addons/dialogic/Editor/Images/Interactable",
+            "addons/dialogic/Modules/StyleEditor",
             "addons/dialogic/Editor/Images/Dropdown", "addons/dialogic/Editor/Images/Pieces",
             "addons/dialogic/Example Assets/backgrounds", "addons/dialogic/Example Assets/bbcode_transitions"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
@@ -580,12 +581,12 @@ func _audit() -> void:
             push_error("Dialogic editor sample included in pack: " + sample)
             await _fail_audit()
             return
-    for module: String in ["StyleEditor", "Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
+    for module: String in ["Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
         if not ResourceLoader.exists("res://addons/dialogic/Modules/" + module + "/index.gd"):
             push_error("Missing Dialogic module index: " + module)
             await _fail_audit()
             return
-    for screen: String in ["StyleEditor/style_editor", "Glossary/glossary_editor", "Variable/variables_editor/variables_editor",
+    for screen: String in ["Glossary/glossary_editor", "Variable/variables_editor/variables_editor",
             "Audio/settings_audio", "Choice/settings_choices", "History/settings_history", "Save/settings_save",
             "Text/settings_text", "Character/settings_portraits", "Style/character_settings_style", "Text/character_settings/character_moods_settings"]:
         if ResourceLoader.exists("res://addons/dialogic/Modules/" + screen + ".tscn"):
