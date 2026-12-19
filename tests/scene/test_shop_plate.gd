@@ -300,6 +300,9 @@ func test_only_overflowing_information_enters_traversal() -> void:
 	shop.configure_shop(f.rows)
 	await _settle()
 	assert_eq(shop.info_scroll.focus_mode, Control.FOCUS_ALL)
+	var last_card: Button = shop.cards.debug_key
+	assert_same(last_card.get_node(last_card.focus_next), shop.info_scroll)
+	assert_same(shop.info_scroll.get_node(shop.info_scroll.focus_previous), last_card)
 	shop.info_scroll.grab_focus()
 	await _key(KEY_END)
 	assert_gt(shop.info_scroll.scroll_vertical, 0)
@@ -307,6 +310,10 @@ func test_only_overflowing_information_enters_traversal() -> void:
 	await _settle()
 	assert_eq(shop.info_scroll.scroll_vertical, 0)
 	assert_eq(shop.info_scroll.focus_mode, Control.FOCUS_NONE)
+	assert_same(last_card.get_node(last_card.focus_next), last_card)
+	shop.cards.crystal_stutters.pressed.emit()
+	await _settle()
+	assert_same(last_card.get_node(last_card.focus_next), shop.info_scroll)
 
 func test_sold_out_and_unaffordable_products_keep_truthful_quantity_state() -> void:
 	var f := _fixture()

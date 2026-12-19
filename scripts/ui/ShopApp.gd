@@ -718,11 +718,12 @@ func _measure_information() -> void:
 	if not _description_label.text.is_empty(): bottom = _description_label.position.y + _description_label.size.y
 	_document.custom_minimum_size = Vector2(304, maxf(info_scroll.size.y, bottom + 16))
 	_document.size = _document.custom_minimum_size
-	var overflow := _document.size.y > info_scroll.size.y
-	info_scroll.focus_mode = Control.FOCUS_ALL if overflow else Control.FOCUS_NONE
+	var mode := Control.FOCUS_ALL if _document.size.y > info_scroll.size.y else Control.FOCUS_NONE
 	info_scroll.scroll_vertical = clampi(info_scroll.scroll_vertical, 0, int(_document.size.y - info_scroll.size.y))
 	_information_overlay.queue_redraw()
-	_wire_focus()
+	if info_scroll.focus_mode != mode:
+		info_scroll.focus_mode = mode
+		_wire_focus()
 
 func _quantity_action(key: String) -> void:
 	if not _has_host_custody() or not last_result.ok: return
@@ -956,9 +957,7 @@ func hide_window() -> void:
 	super.hide_window()
 
 func _index_of(item_id: String) -> int:
-	for index in _records.size():
-		if _records[index].id == item_id: return index
-	return 0
+	return maxi(0, PROJECTION._ORDER.find(item_id)) if not _records.is_empty() else 0
 
 func _t(key: String) -> String:
 	return COPY.text(_locale if _locale in LOCALES else "en", key)
