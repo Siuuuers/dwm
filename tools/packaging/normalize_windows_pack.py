@@ -170,7 +170,7 @@ def compact_remaps(source, entries, names, base, directory):
     aliases = {}
     scripts = []
     imports = {}
-    exported = 0
+    exported = []
     for start, size, name, _ in entries:
         if name.endswith(b'.import'):
             data = source[start:start + size]
@@ -185,14 +185,13 @@ def compact_remaps(source, entries, names, base, directory):
         if not match:
             continue
         target = targets[name] = match[1]
-        internal = re.fullmatch(rb'\.godot/exported/\d+/export-([0-9a-f]{32})-[^/]+(\.scn|\.res)', target)
+        internal = re.fullmatch(rb'\.godot/exported/\d+/export-[0-9a-f]{32}-[^/]+\.(?:scn|res)', target)
         if internal and target in names:
-            exported += 1
-            aliases[target] = b'.godot/' + internal[1] + internal[2]
+            exported.append(target)
         elif target.endswith(b'.gdc') and target == name[:-6] + b'c' and target in names:
             scripts.append(target)
-    if aliases and source.count(b'.godot/exported/', base, directory) != exported:
-        aliases.clear()
+    if exported and source.count(b'.godot/exported/', base, directory) == len(exported):
+        number_paths(aliases, set(exported))
     if scripts and source.count(b'.gdc', base, directory) == len(scripts):
         number_paths(aliases, scripts)
     if imports and source.count(b'.godot/imported/', base, directory) == len(imports):

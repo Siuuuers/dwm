@@ -94,16 +94,18 @@ class WindowsPackTest(unittest.TestCase):
         normalize(self.path)
         self.assertEqual(self.path.read_bytes(), original)
 
-    def test_exported_paths_keep_full_identifiers_and_public_remaps(self):
-        for ext in (b'.res', b'.scn'):
-            uid = b'f' * 32
-            long = b'.godot/exported/123/export-' + uid + b'-A name' + ext
-            short = b'.godot/' + uid + ext
-            public = b'scene.tscn.remap'
-            target = b'[remap]\npath="res://' + long + b'"'
-            expected = pack([(short, b'body'), (public, target.replace(long, short))],
-                            [1, 0])
-            self.path.write_bytes(pack([(public, target), (long, b'body')], alignment=16))
+    def test_exported_paths_are_numbered_once_per_target_in_sorted_order(self):
+        def files(scene, resource):
+            return [(scene, b'room'), (resource, b'item'),
+                    (b'A.tscn.remap', b'[remap]\npath="res://' + scene + b'"'),
+                    (b'B.tscn.remap', b'[remap]\npath="res://' + scene + b'"'),
+                    (b'C.tres.remap', b'[remap]\npath="res://' + resource + b'"')]
+
+        prefix = b'.godot/exported/123/export-'
+        original = files(prefix + b'a' * 32 + b'-Room name.scn', prefix + b'f' * 32 + b'-Item.res')
+        expected = pack(files(b'.godot/000.scn', b'.godot/001.res'), [2, 3, 4, 1, 0])
+        for entries in (original, original[::-1]):
+            self.path.write_bytes(pack(entries, alignment=16))
             for _ in range(2):
                 normalize(self.path)
                 self.assertEqual(self.path.read_bytes(), expected)
@@ -142,7 +144,7 @@ class WindowsPackTest(unittest.TestCase):
         uid = b'a' * 32
         target = b'.godot/exported/123/export-' + uid + b'-Room.scn'
         remap = b'[remap]\npath="res://' + target + b'"'
-        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'.godot/' + uid + b'.scn', b'other')])
+        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'.godot/000.scn', b'other')])
         self.path.write_bytes(original)
         with self.assertRaisesRegex(ValueError, 'Conflicting exported resource paths'):
             normalize(self.path)
