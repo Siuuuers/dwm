@@ -232,7 +232,7 @@ static func check_board(board: Dictionary) -> Dictionary:
 			{"field": "adjacency_counts"})
 	var expected_adjacency := adjacency_counts(mine_set, width, height)
 	var adjacency_array: Array = adjacency_v
-	if adjacency_array.get_typed_builtin() != TYPE_INT or adjacency_array != expected_adjacency:
+	if adjacency_array != expected_adjacency:
 		for index in range(total_cells):
 			var count: Variant = adjacency_array[index]
 			if (not count is int and not count is float) or count != expected_adjacency[index]:
@@ -250,9 +250,10 @@ static func check_board(board: Dictionary) -> Dictionary:
 	var expected_terminal := expected_outcome != &"active"
 	if not board["terminal"] is bool or bool(board["terminal"]) != expected_terminal:
 		return _fail(&"board_terminal_mismatch", "terminal does not match the recomputed truth", {})
-	if StringName(board["outcome"]) != expected_outcome:
+	var outcome: Variant = board["outcome"]
+	if not (outcome is String or outcome is StringName) or outcome != expected_outcome:
 		return _fail(&"board_outcome_mismatch", "outcome does not match the recomputed truth",
-			{"expected": expected_outcome, "actual": board["outcome"]})
+			{"expected": expected_outcome, "actual": outcome})
 
 	var actions_v: Variant = board["actions"]
 	if not actions_v is Array:
@@ -299,9 +300,9 @@ static func _index_set(value: Variant, total_cells: int) -> Dictionary:
 		return {"ok": false, "message": "must be an array"}
 	var seen: Dictionary = {}
 	for entry: Variant in (value as Array):
-		if not entry is int and not _is_int_like(entry):
+		if not entry is int and (not entry is float or entry != floorf(entry)):
 			return {"ok": false, "message": "must contain only integers"}
-		var index: int = int(entry)
+		var index: int = entry
 		if index < 0 or index >= total_cells:
 			return {"ok": false, "message": "index out of range: %d" % index}
 		if seen.has(index):

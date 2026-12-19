@@ -225,6 +225,36 @@ func test_saved_adjacency_accepts_whole_numbers_and_reports_first_bad_cell() -> 
 		assert_eq(result.details.cell_index, 1)
 
 
+func test_saved_cell_indices_accept_whole_numbers_and_reject_mixed_duplicates() -> void:
+	var board := _first_reveal_board().duplicate()
+	board.mine_indices = [2.0, 3, 10.0]
+	assert_true(SCHEMA.check_board(board).ok)
+	for invalid: Variant in [2, 2.0, 3.5, -1.0, 16.0, true, "3", null, NAN, INF]:
+		board.mine_indices[1] = invalid
+		var result := SCHEMA.check_board(board)
+		assert_eq(result.code, &"board_field_invalid")
+		assert_eq(result.details.field, "mine_indices")
+
+
+func test_saved_integer_clues_and_outcome_keep_their_types() -> void:
+	var saved := preload("res://scripts/validation/StrictJson.gd").parse_object(JSON.stringify(_first_reveal_board()))
+	assert_true(saved.ok)
+	var board: Dictionary = saved.value
+	assert_false(board.adjacency_counts.is_typed())
+	assert_true(board.adjacency_counts[1] is int)
+	assert_true(SCHEMA.check_board(board).ok)
+	for invalid: Variant in [null, true, 1, [], {}]:
+		board.outcome = invalid
+		var result := SCHEMA.check_board(board)
+		assert_eq(result.code, &"board_outcome_mismatch")
+		assert_eq(result.details.expected, &"active")
+		assert_eq(result.details.actual, invalid)
+	board.outcome = &"active"
+	assert_true(SCHEMA.check_board(board).ok)
+	board.adjacency_counts[1] = true
+	assert_eq(SCHEMA.check_board(board).details.cell_index, 1)
+
+
 func test_a_revealed_mine_cannot_substitute_for_a_missing_safe_cell() -> void:
 	var board := _first_reveal_board().duplicate()
 	board.revealed_indices = [0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14]
