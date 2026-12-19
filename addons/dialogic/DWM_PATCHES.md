@@ -117,3 +117,12 @@ Within one compiler index, built-in comments with equal text share a single
 object, as do built-in return instructions. The compiler reads only comment
 text and the return type. Source line and native position belong to the slot.
 Never execute these shared objects or use the compiler index for playback.
+
+Module discovery reuses loaded scripts and falls back to loading uncached
+extensions. A forced refresh still creates fresh indexers. Keep the built-in
+modules before custom ones and preserve event precedence.
+
+Use sorted public resource names for Dialogic special resources. The Windows
+pack relocates compiled scripts, so scanning physical filenames loses the
+background transitions and portrait animations. Compare the names, variations
+and loadable paths in the exported game with the source registry.

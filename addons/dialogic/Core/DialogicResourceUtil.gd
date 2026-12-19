@@ -261,10 +261,11 @@ static func update_event_cache() -> Array:
 	for indexer in DialogicUtil.get_indexers():
 		# build event cache
 		for event in indexer._get_events():
-			if not ResourceLoader.exists(event):
+			if 'event_end_branch.gd' in event or 'event_text.gd' in event:
 				continue
-			if not 'event_end_branch.gd' in event and not 'event_text.gd' in event:
-				event_cache.append(load(event).new())
+			var script := DialogicUtil.module_script(event)
+			if script != null:
+				event_cache.append(script.new())
 
 	# Events are checked in order while testing them. EndBranch needs to be first, Text needs to be last
 	event_cache.push_front(DialogicEndBranchEvent.new())
