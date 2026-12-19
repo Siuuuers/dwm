@@ -97,6 +97,10 @@ func test_validate_spec_rejects_frozen_stream_and_version_literals() -> void:
 		var bad: Dictionary = VALID_SPEC.duplicate(true)
 		bad[field] = "tampered"
 		assert_false(SCHEMA.check_spec(bad).get("ok", true), "%s is frozen and must reject a tampered value" % field)
+		bad[field] = {}
+		assert_eq(SCHEMA.check_spec(bad).code, &"spec_field_invalid", field)
+		bad[field] = StringName(VALID_SPEC[field])
+		assert_true(SCHEMA.check_spec(bad).ok, field)
 
 
 func test_validate_spec_rejects_unknown_board_kind() -> void:

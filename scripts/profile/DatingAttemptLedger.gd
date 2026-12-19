@@ -6,6 +6,7 @@ const CATALOG := preload("res://scripts/domain/minesweeper/MinesweeperBoardCatal
 const BOARD := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
 const RULES := preload("res://scripts/application/run/DatingChallengeRules.gd")
+const _TEXT_TYPES := [TYPE_STRING, TYPE_STRING_NAME]
 const PHASES := ["challenge", "cleared_awaiting_terminal_choice", "settlement_retry", "post_challenge", "completed"]
 const ENVELOPE := preload("res://scripts/application/run/DatingChallengeEnvelope.gd")
 const RECORD_KEYS := ["applied_result", "board", "command_sha256", "completion_transaction_id", "context", "envelope",
@@ -82,10 +83,10 @@ static func _preserves_progress(before: Dictionary, after: Dictionary) -> bool:
 
 static func _validate_progress(progress: Dictionary, slot_id: String, attempt_id: String, entry: Dictionary) -> Dictionary:
 	if slot_id.strip_edges().is_empty() or attempt_id.strip_edges().is_empty() \
-			or not progress.record is Dictionary or not _valid_record(progress.record): return _fail(&"invalid_dating_attempt")
+			or not progress.record is Dictionary or not _valid_record(progress.record, slot_id): return _fail(&"invalid_dating_attempt")
 	var record: Dictionary = progress.record
 	if typeof(progress.revision) != TYPE_INT or progress.revision < 1 \
-			or slot_id != semantic_slot(record.context) or attempt_id != record.spec.board_token \
+			or attempt_id != record.spec.board_token \
 			or entry != _entry(record): return _fail(&"invalid_dating_attempt")
 	if record.schema_version == 4:
 		if not _scene_json(entry): return _fail(&"invalid_dating_attempt")
@@ -148,7 +149,8 @@ static func physical_token(completion_id: String, command_hash: String) -> Strin
 	return "dating_challenge." + digest if not digest.is_empty() else ""
 
 static func semantic_slot(context: Dictionary) -> String:
-	if context.get("kind") == "scene_challenge":
+	if typeof(context.get("kind")) not in _TEXT_TYPES: return ""
+	if context.kind == "scene_challenge":
 		if not _keys(context, SCENE_CONTEXT_KEYS) or not _scene_json(context): return ""
 		for key: String in ["scene_occurrence", "challenge_id", "playable_command_id"]:
 			if not _id(context[key]): return ""
@@ -191,11 +193,15 @@ static func _board_advances(before: Variant, after: Variant) -> bool:
 static func validate_record(record: Dictionary) -> bool:
 	return _valid_record(record)
 
-static func _valid_record(record: Dictionary) -> bool:
-	if record.get("schema_version") == 4: return _valid_scene_record(record)
-	if not _keys(record, RECORD_KEYS) or typeof(record.schema_version) != TYPE_INT \
+static func _valid_record(record: Dictionary, expected_slot: String = "") -> bool:
+	if not record.get("schema_version") is int or not record.get("context") is Dictionary: return false
+	if typeof(record.get("host")) not in _TEXT_TYPES: return false
+	var slot := semantic_slot(record.context)
+	if slot.is_empty() or (not expected_slot.is_empty() and slot != expected_slot): return false
+	if record.schema_version == 4: return _valid_scene_record(record)
+	if not _keys(record, RECORD_KEYS) \
 			or record.schema_version != 3 or record.phase not in PHASES \
-			or not record.context is Dictionary or record.context.get("kind") == "scene_challenge" or semantic_slot(record.context).is_empty() \
+			or record.context.get("kind") == "scene_challenge" \
 			or not record.spec is Dictionary or not BOARD.check_spec(record.spec).ok \
 			or not record.applied_result is Dictionary or not record.mine_dispositions is Array \
 			or not record.perfect_reasons is Array: return false
@@ -208,14 +214,13 @@ static func _valid_record(record: Dictionary) -> bool:
 	var dimensions: Dictionary = CATALOG.lookup(host).value
 	if record.spec.width != dimensions.width or record.spec.height != dimensions.height \
 			or record.spec.base_mine_count != dimensions.base_mine_count: return false
-	if record.board != null and not record.board is Dictionary: return false
+	if record.board != null and (not record.board is Dictionary or not BOARD.check_board(record.board).ok): return false
 	if not ENVELOPE.validate(record): return false
-	if host == "canonical_solo" and record.pair_form != "": return false
+	if host == "canonical_solo" and (typeof(record.pair_form) not in _TEXT_TYPES or record.pair_form != ""): return false
 	if host == "canonical_pair" and record.pair_form not in ["ambiguous_sweet", "ambiguous_dark", "love_sweet", "love_dark"]: return false
 	if record.board == null:
 		return record.phase == "challenge" and record.outcome == null and record.relationship_outcome == null \
 			and record.mine_dispositions.is_empty() and record.perfect_reasons.is_empty() and record.applied_result.is_empty()
-	if not record.board is Dictionary or not BOARD.check_board(record.board).ok: return false
 	var board: Dictionary = record.board
 	if board.width != record.spec.width or board.height != record.spec.height \
 			or board.mine_count < record.spec.base_mine_count or board.mine_count > record.spec.requested_mine_count: return false
@@ -248,20 +253,20 @@ static func _fail(code: StringName) -> Dictionary:
 
 static func _valid_scene_record(record: Dictionary) -> bool:
 	if not _keys(record, SCENE_RECORD_KEYS) or not _scene_json(record) \
-			or typeof(record.schema_version) != TYPE_INT or record.schema_version != 4 \
-			or not record.context is Dictionary or record.context.get("kind") != "scene_challenge" \
-			or semantic_slot(record.context).is_empty() or record.host != "scene_challenge" \
-			or not record.spec is Dictionary or not BOARD.check_spec(record.spec).ok \
-			or record.applied_result != {} or record.state not in ["in_progress", "lost", "won"]: return false
+			or not record.phase is String \
+			or record.context.get("kind") != "scene_challenge" \
+			or record.host != "scene_challenge" \
+			or not record.applied_result is Dictionary or not record.applied_result.is_empty() \
+			or record.state not in ["in_progress", "lost", "won"]: return false
 	if not _id(record.completion_transaction_id) or not _hash(record.command_sha256) or not _id(record.physical_token): return false
 	if record.physical_token != physical_token(record.completion_transaction_id, record.command_sha256): return false
+	if not ENVELOPE.validate(record): return false
 	var board_host: String = {"solo_challenge": "canonical_solo", "pair_challenge": "canonical_pair"}.get(record.spec.board_kind, "")
 	var geometry: Dictionary = CATALOG.lookup(board_host)
 	var dimensions := {"width": record.spec.width, "height": record.spec.height, "base_mine_count": record.spec.base_mine_count}
 	var beginner: Dictionary = CATALOG.lookup("desktop_app", "beginner")
 	if not geometry.ok or record.spec.difficulty_id != board_host \
 			or (dimensions != geometry.value and dimensions != beginner.value): return false
-	if not ENVELOPE.validate(record): return false
 	if record.board == null:
 		return record.phase in ["preparing", "ready"] and record.state == "in_progress"
 	var board: Dictionary = record.board
@@ -276,7 +281,9 @@ static func _scene_terminal(record: Dictionary) -> Variant:
 		"perfect_reasons": RULES.perfect_reasons(record.board)}
 
 static func _validate_scene_attempt(attempt: Dictionary) -> Dictionary:
-	if not _scene_json(attempt): return _fail(&"invalid_dating_attempt")
+	for key: Variant in attempt:
+		if not key is String or (key != "record" and not _scene_json(attempt[key])):
+			return _fail(&"invalid_dating_attempt")
 	var record: Dictionary = attempt.record
 	var terminal: Variant = _scene_terminal(record)
 	if attempt.terminal_receipt != terminal or attempt.clear_receipt != (terminal if record.state == "won" else null) \
@@ -304,11 +311,12 @@ static func _hash(value: Variant) -> bool:
 	return WRITER.is_sha256(value)
 
 static func _scene_json(value: Variant) -> bool:
+	const SCALARS := [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING]
 	if value is Dictionary:
 		for key: Variant in value:
 			if not key is String or not _scene_json(value[key]): return false
 	elif value is Array:
 		for child: Variant in value:
 			if not _scene_json(child): return false
-	elif typeof(value) not in [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING]: return false
+	elif typeof(value) not in SCALARS: return false
 	return true

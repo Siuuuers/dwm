@@ -108,7 +108,8 @@ static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictio
 			return _fail(&"spec_field_invalid", "capability_ids must contain only strings", {"field": "capability_ids"})
 
 	for field: String in _FROZEN_SPEC:
-		if String(spec[field]) != _FROZEN_SPEC[field]:
+		var literal: Variant = spec[field]
+		if not (literal is String or literal is StringName) or literal != _FROZEN_SPEC[field]:
 			return _fail(&"spec_field_invalid", "%s is frozen" % field, {"field": field})
 
 	return {"ok": true}
