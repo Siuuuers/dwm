@@ -290,3 +290,25 @@ func test_portrait_lookup_keeps_type_defaults_separate_across_calls() -> void:
 	fallback.path = "temporary"
 	assert_true(DialogicResourceUtil.guess_special_resource("PortraitAnimation","").is_empty())
 	DialogicResourceUtil.special_resources = registry
+
+
+func test_default_fade_skips_discovery_and_tracks_replaced_transition_paths() -> void:
+	var registry := DialogicResourceUtil.special_resources
+	DialogicResourceUtil.special_resources = {}
+	var bg := preload("res://addons/dialogic/Modules/Background/subsystem_backgrounds.gd").new()
+	var fade := bg.default_transition
+	var push := fade.get_base_dir().path_join("push_left.gd")
+	var script := bg._transition_script(fade)
+	assert_eq(script.resource_path,fade)
+	assert_same(bg._transition_script(""),script)
+	assert_true(DialogicResourceUtil.special_resources.is_empty())
+	bg.default_transition = push
+	assert_eq(bg._transition_script("").resource_path,push)
+	assert_eq(bg._transition_script(push).resource_path,push)
+	assert_true(DialogicResourceUtil.special_resources.is_empty())
+	DialogicResourceUtil.special_resources = {"BackgroundTransition":{"custom":{"path":fade}}}
+	assert_same(bg._transition_script("custom"),script)
+	DialogicResourceUtil.special_resources.BackgroundTransition.custom.path = push
+	assert_eq(bg._transition_script("custom").resource_path,push)
+	DialogicResourceUtil.special_resources = registry
+	bg.free()
