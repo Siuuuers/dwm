@@ -2,6 +2,7 @@
 
 from collections import Counter
 import hashlib
+from itertools import product
 import os
 from pathlib import Path
 import re
@@ -160,8 +161,13 @@ def pack_fallback_font(data):
 
 
 def number_paths(aliases, paths):
-    for index, target in enumerate(sorted(paths)):
-        short = b'.godot/%03d.' % index + target.rsplit(b'.', 1)[1]
+    """Use the shortest fixed-width base-36 IDs that preserve sorted pack order."""
+    digits = b'0123456789abcdefghijklmnopqrstuvwxyz'
+    width = 1
+    while len(digits) ** width < len(paths):
+        width += 1
+    for target, code in zip(sorted(paths), product(digits, repeat=width)):
+        short = b'.godot/' + bytes(code) + b'.' + target.rsplit(b'.', 1)[1]
         if len(short) < len(target):
             aliases[target] = short
 

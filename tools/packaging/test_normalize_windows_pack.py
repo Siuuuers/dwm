@@ -81,7 +81,7 @@ class WindowsPackTest(unittest.TestCase):
                     (b'banner.png.import', b'[remap]\nuid="uid://abc"\npath="res://' + b + b'"\nmetadata={}\n\0')]
 
         self.path.write_bytes(pack(files(font, texture)[::-1], alignment=16))
-        expected = pack(files(b'.godot/000.fontdata', b'.godot/001.ctex'), [1, 0, 2, 3])
+        expected = pack(files(b'.godot/0.fontdata', b'.godot/1.ctex'), [1, 0, 2, 3])
         for _ in range(2):
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), expected)
@@ -103,7 +103,7 @@ class WindowsPackTest(unittest.TestCase):
 
         prefix = b'.godot/exported/123/export-'
         original = files(prefix + b'a' * 32 + b'-Room name.scn', prefix + b'f' * 32 + b'-Item.res')
-        expected = pack(files(b'.godot/000.scn', b'.godot/001.res'), [2, 3, 4, 1, 0])
+        expected = pack(files(b'.godot/0.scn', b'.godot/1.res'), [2, 3, 4, 1, 0])
         for entries in (original, original[::-1]):
             self.path.write_bytes(pack(entries, alignment=16))
             for _ in range(2):
@@ -125,11 +125,27 @@ class WindowsPackTest(unittest.TestCase):
                     (b'scripts/SecondScript.gd.remap', b'[remap]\npath="res://' + b + b'"')]
 
         original = files(b'scripts/FirstScript.gdc', b'scripts/SecondScript.gdc')
-        expected = pack(files(b'.godot/000.gdc', b'.godot/001.gdc'))
+        expected = pack(files(b'.godot/0.gdc', b'.godot/1.gdc'))
         self.path.write_bytes(pack(original[::-1], [2, 0, 3, 1], alignment=16))
         for _ in range(2):
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), expected)
+
+    def test_script_ids_widen_together_and_keep_remaps_in_source_order(self):
+        for count, last in [(36, b'z'), (37, b'10'), (1296, b'zz'), (1297, b'100')]:
+            with self.subTest(count=count):
+                sources = [b'scripts/Player%04d.gd' % i for i in range(count)]
+                files = []
+                for source in sources:
+                    files.append((source + b'c', source))
+                    files.append((source + b'.remap', b'[remap]\npath="res://' + source + b'c"'))
+                self.path.write_bytes(pack(files[::-1], alignment=16))
+                normalize(self.path)
+                result = self.path.read_bytes()
+                self.assertIn(b'path="res://.godot/' + last + b'.gdc"', result)
+                self.assertIn(b''.join(sources), result)
+                normalize(self.path)
+                self.assertEqual(self.path.read_bytes(), result)
 
     def test_literal_script_reference_disables_renaming(self):
         target = b'scripts/FirstScript.gdc'
@@ -152,13 +168,13 @@ class WindowsPackTest(unittest.TestCase):
 
         self.path.write_bytes(pack(files(script), alignment=16))
         normalize(self.path)
-        self.assertEqual(self.path.read_bytes(), pack(files(b'.godot/000.gdc'), [4, 0, 2, 3, 1]))
+        self.assertEqual(self.path.read_bytes(), pack(files(b'.godot/0.gdc'), [4, 0, 2, 3, 1]))
 
     def test_exported_path_collision_fails_before_writing(self):
         uid = b'a' * 32
         target = b'.godot/exported/123/export-' + uid + b'-Room.scn'
         remap = b'[remap]\npath="res://' + target + b'"'
-        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'.godot/000.scn', b'other')])
+        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'.godot/0.scn', b'other')])
         self.path.write_bytes(original)
         with self.assertRaisesRegex(ValueError, 'Conflicting exported resource paths'):
             normalize(self.path)
