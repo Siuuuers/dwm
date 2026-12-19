@@ -158,6 +158,30 @@ def pack_fallback_font(data):
         return packed if len(packed) < len(data) else data
 
 
+def compact_remaps(source, entries, names, base, directory):
+    targets = {}
+    aliases = {}
+    exported = 0
+    for start, size, name, _ in entries:
+        if not name.endswith(b'.remap'):
+            continue
+        match = re.fullmatch(rb'\[remap\]\r?\n(?:\r?\n)?path="res://([^"\r\n]+)"(?:\r?\n)?',
+                             source[start:start + size])
+        if not match:
+            continue
+        target = targets[name] = match[1]
+        internal = re.fullmatch(rb'\.godot/exported/\d+/export-([0-9a-f]{32})-[^/]+(\.scn|\.res)', target)
+        if internal and target in names:
+            exported += 1
+            aliases[target] = b'.godot/' + internal[1] + internal[2]
+    if aliases and source.count(b'.godot/exported/', base, directory) != exported:
+        aliases.clear()
+    if len(set(aliases.values())) != len(aliases) or names.intersection(aliases.values()):
+        raise ValueError('Conflicting exported resource paths')
+    return aliases, {name: b'[remap]\npath="res://' + aliases.get(target, target) + b'"'
+                     for name, target in targets.items()}
+
+
 def normalize(path):
     source = path.read_bytes()
     view = memoryview(source)
@@ -197,6 +221,8 @@ def normalize(path):
     if end != directory:
         raise ValueError('Unexpected gap before pack directory')
 
+    aliases, remaps = compact_remaps(source, entries, names, base, directory)
+    entries = [(start, size, aliases.get(name, name), pos) for start, size, name, pos in entries]
     payloads = []
     offset = base
     payloads_changed = False
@@ -213,15 +239,14 @@ def normalize(path):
         payload = original
         timeline = name.startswith(b'dialogic/timelines/authored_week/') and name.endswith(b'.dtl')
         fallback = FALLBACK_FONT.fullmatch(name)
-        if timeline or fallback or name in INDEX_BUILDERS or name.endswith(b'.remap'):
+        if timeline or fallback or name in INDEX_BUILDERS or name in remaps:
             data = source[start:start + size]
             if fallback:
                 payload = pack_fallback_font(data)
             elif timeline:
                 payload = pack_timeline(data)
-            elif name.endswith(b'.remap'):
-                match = re.fullmatch(rb'\[remap\]\r?\n\r?\n(path="res://[^"\r\n]+")\r?\n', data)
-                payload = b'[remap]\n' + match[1] if match else data
+            elif name in remaps:
+                payload = remaps[name]
             else:
                 payload = INDEX_BUILDERS[name](data, names)
             size = len(payload)

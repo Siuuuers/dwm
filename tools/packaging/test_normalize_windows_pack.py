@@ -71,6 +71,38 @@ class WindowsPackTest(unittest.TestCase):
                 normalize(self.path)
             self.assertEqual(self.path.read_bytes(), original)
 
+    def test_exported_paths_keep_full_identifiers_and_public_remaps(self):
+        for ext in (b'.res', b'.scn'):
+            uid = b'f' * 32
+            long = b'.godot/exported/123/export-' + uid + b'-A name' + ext
+            short = b'.godot/' + uid + ext
+            public = b'scene.tscn.remap'
+            target = b'[remap]\npath="res://' + long + b'"'
+            expected = pack([(short, b'body'), (public, target.replace(long, short))],
+                            [1, 0])
+            self.path.write_bytes(pack([(public, target), (long, b'body')], alignment=16))
+            for _ in range(2):
+                normalize(self.path)
+                self.assertEqual(self.path.read_bytes(), expected)
+
+    def test_exported_paths_with_additional_references_stay_intact(self):
+        target = b'.godot/exported/123/export-' + b'a' * 32 + b'-Room.scn'
+        remap = b'[remap]\npath="res://' + target + b'"'
+        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'other.res', target)], [1, 2, 0])
+        self.path.write_bytes(original)
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), original)
+
+    def test_exported_path_collision_fails_before_writing(self):
+        uid = b'a' * 32
+        target = b'.godot/exported/123/export-' + uid + b'-Room.scn'
+        remap = b'[remap]\npath="res://' + target + b'"'
+        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'.godot/' + uid + b'.scn', b'other')])
+        self.path.write_bytes(original)
+        with self.assertRaisesRegex(ValueError, 'Conflicting exported resource paths'):
+            normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), original)
+
     def test_only_single_path_remaps_lose_surrounding_whitespace(self):
         name = b'scripts/story.gd.remap'
         target = 'path="res://scripts/Story  物語.gdc"'.encode()

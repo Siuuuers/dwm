@@ -635,6 +635,13 @@ func _audit() -> void:
         push_error("Pack UI localization manifest is invalid")
         await _fail_audit()
         return
+    for profile: Dictionary in ui_manifest.value.font_profiles:
+        for file: String in profile.font_files:
+            var font_path := "res://localization/" + file
+            if not ResourceLoader.load(font_path) is Font:
+                push_error("Cannot load packed UI font: " + font_path)
+                await _fail_audit()
+                return
     var ui: Dictionary = load("res://scripts/localization/LocalizationCatalog.gd").load_bundle()
     if not ui.ok:
         push_error("Cannot load packed UI catalogs")
