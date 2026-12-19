@@ -484,13 +484,13 @@ class PurchaseAvailability extends CatalogProvider:
 		return {"ok": available}
 
 class BalanceProvider extends CatalogProvider:
-	var money := 0
+	var cash_balance := 0
 	func get_catalog(locale: String) -> Dictionary:
 		var snapshot := super.get_catalog(locale)
-		snapshot.balances = {"money": money, "coins": 0}
+		snapshot.balances = {"money": cash_balance, "coins": 0}
 		return snapshot
 	func can_purchase(item_id: String, _quantity: int) -> Dictionary:
-		return {"ok": item_id == "crystal_stutters" and money >= 15}
+		return {"ok": item_id == "crystal_stutters" and cash_balance >= 15}
 	func purchase(item_id: String, quantity: int) -> Dictionary:
 		return can_purchase(item_id, quantity)
 
@@ -504,18 +504,18 @@ func test_balance_only_refresh_updates_buy_and_restores_focus_without_rebuilding
 	var card: Button = f.shop.cards.crystal_stutters
 	var buy: Button = f.shop._buy_button
 	assert_false(buy.visible)
-	provider.money = 15
+	provider.cash_balance = 15
 	provider.catalog_changed.emit()
 	await _settle()
 	assert_true(buy.visible)
 	assert_false(buy.disabled)
 	assert_true(f.shop.status_label.text.is_empty())
 	buy.grab_focus()
-	provider.money = 16
+	provider.cash_balance = 16
 	provider.catalog_changed.emit()
 	await _settle()
 	assert_true(buy.has_focus())
-	provider.money = 14
+	provider.cash_balance = 14
 	provider.catalog_changed.emit()
 	await _settle()
 	assert_false(buy.visible)
