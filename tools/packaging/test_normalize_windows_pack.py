@@ -140,6 +140,20 @@ class WindowsPackTest(unittest.TestCase):
         normalize(self.path)
         self.assertEqual(self.path.read_bytes(), original)
 
+    def test_extra_references_only_block_their_own_group(self):
+        scene = b'.godot/exported/1/export-' + b'b' * 32 + b'-Menu.scn'
+        script = b'scripts/LongMenuName.gdc'
+
+        def files(target):
+            return [(target, b'code'), (scene, b'body'),
+                    (b'Menu.tscn.remap', b'[remap]\npath="res://' + scene + b'"'),
+                    (b'scripts/LongMenuName.gd.remap', b'[remap]\npath="res://' + target + b'"'),
+                    (b'settings.cfg', b'\x00res://' + scene)]
+
+        self.path.write_bytes(pack(files(script), alignment=16))
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), pack(files(b'.godot/000.gdc'), [4, 0, 2, 3, 1]))
+
     def test_exported_path_collision_fails_before_writing(self):
         uid = b'a' * 32
         target = b'.godot/exported/123/export-' + uid + b'-Room.scn'

@@ -1,5 +1,6 @@
 """Canonicalize Godot 4.6.3 Windows pack layout and x86-64 D3D12 reflection padding."""
 
+from collections import Counter
 import hashlib
 import os
 from pathlib import Path
@@ -165,6 +166,9 @@ def number_paths(aliases, paths):
             aliases[target] = short
 
 
+PRIVATE_REFERENCES = re.compile(rb'\.gdc|\.godot/imported/|\.godot/exported/')
+
+
 def compact_remaps(source, entries, names, base, directory):
     targets = {}
     aliases = {}
@@ -190,12 +194,14 @@ def compact_remaps(source, entries, names, base, directory):
             exported.append(target)
         elif target.endswith(b'.gdc') and target == name[:-6] + b'c' and target in names:
             scripts.append(target)
-    if exported and source.count(b'.godot/exported/', base, directory) == len(exported):
-        number_paths(aliases, set(exported))
-    if scripts and source.count(b'.gdc', base, directory) == len(scripts):
-        number_paths(aliases, scripts)
-    if imports and source.count(b'.godot/imported/', base, directory) == len(imports):
-        number_paths(aliases, {target for target, _ in imports.values()})
+    if exported or scripts or imports:
+        references = Counter(match[0] for match in PRIVATE_REFERENCES.finditer(source, base, directory))
+        if references[b'.godot/exported/'] == len(exported):
+            number_paths(aliases, set(exported))
+        if references[b'.gdc'] == len(scripts):
+            number_paths(aliases, scripts)
+        if references[b'.godot/imported/'] == len(imports):
+            number_paths(aliases, {target for target, _ in imports.values()})
     if len(set(aliases.values())) != len(aliases) or names.intersection(aliases.values()):
         raise ValueError('Conflicting exported resource paths')
     remaps = {name: b'[remap]\npath="res://' + aliases.get(target, target) + b'"'
