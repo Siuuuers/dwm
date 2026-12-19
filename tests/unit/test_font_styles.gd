@@ -250,6 +250,10 @@ func test_story_fallbacks_preserve_shared_primary_faces() -> void:
 
 func test_invalid_font_tuple_is_refused_without_changing_default_selection() -> void:
 	var before: Font = TYPOGRAPHY.font("en", 100)
+	var readable := TYPOGRAPHY.story_font("en", 100, "readable")
+	assert_not_null(readable)
+	assert_null(TYPOGRAPHY.story_font("en", 110, "readable"))
+	assert_same(TYPOGRAPHY.story_font("en", 150, "readable"), readable)
 	assert_null(TYPOGRAPHY.story_font("en", 100, "unknown"))
 	assert_null(TYPOGRAPHY.story_font("en", 110))
 	assert_null(TYPOGRAPHY.story_font("unknown", 100, "readable"))

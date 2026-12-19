@@ -34,7 +34,13 @@ static var _pixel_fonts := {
 }
 
 static var _fallbacks: Dictionary[FontFile, Array] = {}
-static var _story_loaded: Dictionary[FontFile, Font] = {}
+static var _story_pixel: Dictionary[int, Dictionary] = {}
+static var _story_readable: Dictionary[String, Font] = {}
+
+
+static func _static_init() -> void:
+	for percent: int in _pixel_fonts:
+		_story_pixel[percent] = {}
 
 
 static func supports(locale: String) -> bool:
@@ -85,10 +91,14 @@ static func multilingual_font(locale: String, percent: int, font_style: String) 
 
 
 static func story_font(locale: String, percent: int, font_style: String = "pixel") -> Font:
+	if not _pixel_fonts.has(percent) or font_style not in _STYLES: return null
+	var cache: Dictionary = _story_pixel[percent] if font_style == "pixel" else _story_readable
+	locale = _locale_key(locale)
+	if locale.is_empty(): return null
+	var face: Font = cache.get(locale)
+	if face != null: return face
 	var primary := font(locale, percent, font_style) as FontFile
 	if primary == null: return null
-	var face: Font = _story_loaded.get(primary)
-	if face != null: return face
 	if font_style == "pixel":
 		var variation := FontVariation.new()
 		variation.base_font = primary
@@ -105,10 +115,10 @@ static func story_font(locale: String, percent: int, font_style: String = "pixel
 	var fallbacks: Array[Font] = [load("res://assets/ui/contacts/fonts/dejavu-sans-fallback.ttf") as FontFile]
 	if font_style == "pixel":
 		fallbacks.append(font(locale, percent, "readable"))
-	if _locale_key(locale) in ["ja", "ko"]:
+	if locale in ["ja", "ko"]:
 		fallbacks.append(font("zh-HK", percent, "readable"))
 	face.fallbacks = fallbacks
-	_story_loaded[primary] = face
+	cache[locale] = face
 	return face
 
 
