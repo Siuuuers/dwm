@@ -71,6 +71,29 @@ class WindowsPackTest(unittest.TestCase):
                 normalize(self.path)
             self.assertEqual(self.path.read_bytes(), original)
 
+    def test_imports_keep_metadata_and_number_the_original_paths_in_order(self):
+        font = b'.godot/imported/Title.ttf-' + b'1' * 32 + b'.fontdata'
+        texture = b'.godot/imported/banner.png-' + b'2' * 32 + b'.ctex'
+
+        def files(a, b):
+            return [(a, b'font'), (b, b'image'),
+                    (b'Title.ttf.import', b'[remap]\n\ntype="FontFile"\npath="res://' + a + b'"\n\0'),
+                    (b'banner.png.import', b'[remap]\nuid="uid://abc"\npath="res://' + b + b'"\nmetadata={}\n\0')]
+
+        self.path.write_bytes(pack(files(font, texture)[::-1], alignment=16))
+        expected = pack(files(b'.godot/000.fontdata', b'.godot/001.ctex'), [1, 0, 2, 3])
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), expected)
+
+    def test_direct_import_reference_prevents_renaming(self):
+        target = b'.godot/imported/icon.svg-' + b'a' * 32 + b'.ctex'
+        data = b'[remap]\npath="res://' + target + b'"\n'
+        original = pack([(target, b'icon'), (b'icon.svg.import', data), (b'other.res', target)])
+        self.path.write_bytes(original)
+        normalize(self.path)
+        self.assertEqual(self.path.read_bytes(), original)
+
     def test_exported_paths_keep_full_identifiers_and_public_remaps(self):
         for ext in (b'.res', b'.scn'):
             uid = b'f' * 32

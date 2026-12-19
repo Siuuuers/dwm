@@ -158,12 +158,26 @@ def pack_fallback_font(data):
         return packed if len(packed) < len(data) else data
 
 
+def number_paths(aliases, paths):
+    for index, target in enumerate(sorted(paths)):
+        short = b'.godot/%03d.' % index + target.rsplit(b'.', 1)[1]
+        if len(short) < len(target):
+            aliases[target] = short
+
+
 def compact_remaps(source, entries, names, base, directory):
     targets = {}
     aliases = {}
     scripts = []
+    imports = {}
     exported = 0
     for start, size, name, _ in entries:
+        if name.endswith(b'.import'):
+            data = source[start:start + size]
+            match = re.search(rb'\npath="res://(\.godot/imported/[^/"\r\n]+-[a-f0-9]{32}\.(?:ctex|fontdata))"\r?\n', data)
+            if data.startswith(b'[remap]') and match and match[1] in names:
+                imports[name] = (match[1], data)
+            continue
         if not name.endswith(b'.remap'):
             continue
         match = re.fullmatch(rb'\[remap\]\r?\n(?:\r?\n)?path="res://([^"\r\n]+)"(?:\r?\n)?',
@@ -180,14 +194,17 @@ def compact_remaps(source, entries, names, base, directory):
     if aliases and source.count(b'.godot/exported/', base, directory) != exported:
         aliases.clear()
     if scripts and source.count(b'.gdc', base, directory) == len(scripts):
-        for index, target in enumerate(sorted(scripts)):
-            short = b'.godot/%03d.gdc' % index
-            if len(short) < len(target):
-                aliases[target] = short
+        number_paths(aliases, scripts)
+    if imports and source.count(b'.godot/imported/', base, directory) == len(imports):
+        number_paths(aliases, {target for target, _ in imports.values()})
     if len(set(aliases.values())) != len(aliases) or names.intersection(aliases.values()):
         raise ValueError('Conflicting exported resource paths')
-    return aliases, {name: b'[remap]\npath="res://' + aliases.get(target, target) + b'"'
-                     for name, target in targets.items()}
+    remaps = {name: b'[remap]\npath="res://' + aliases.get(target, target) + b'"'
+              for name, target in targets.items()}
+    for name, (target, data) in imports.items():
+        if target in aliases:
+            remaps[name] = data.replace(target, aliases[target])
+    return aliases, remaps
 
 
 def normalize(path):
@@ -230,7 +247,6 @@ def normalize(path):
         raise ValueError('Unexpected gap before pack directory')
 
     aliases, remaps = compact_remaps(source, entries, names, base, directory)
-    entries = [(start, size, aliases.get(name, name), pos) for start, size, name, pos in entries]
     payloads = []
     offset = base
     payloads_changed = False
@@ -238,7 +254,7 @@ def normalize(path):
     changed = 0
 
     def archive_order(entry):
-        name = entry[2]
+        name = aliases.get(entry[2], entry[2])
         return name.rsplit(b'.', 1)[-1], name
 
     for start, size, name, record in sorted(entries, key=archive_order):
@@ -268,7 +284,7 @@ def normalize(path):
             if updated != checksum:
                 checksum = updated
                 changed += 1
-        records[name] = struct.pack('<QQ16sI', offset - base, size, checksum, 0)
+        records[aliases.get(name, name)] = struct.pack('<QQ16sI', offset - base, size, checksum, 0)
         if offset != start or (payload is not original and payload != original):
             payloads_changed = True
         payloads.append(payload)
