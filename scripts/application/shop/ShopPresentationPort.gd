@@ -29,7 +29,7 @@ var _data_catalog: Object
 var _identity_issuer: Object
 var _mutation_gate: Object
 var _art: Dictionary = {28: {}, 56: {}}
-var _fixed_items: Array = []
+var _fixed_rows := {}
 var _pending_purchase: Dictionary = {}
 var _session_handle: Dictionary = {}
 
@@ -75,9 +75,9 @@ func get_catalog(locale: String) -> Dictionary:
 	var locale_id := locale.replace("-", "_")
 	if locale_id not in ["en", "zh_CN", "zh_HK", "ja", "ko"]:
 		return _fail(&"invalid_shop_locale")
-	var source_items: Variant = _fixed_items
-	if _fixed_items.is_empty():
-		source_items = _data_catalog.call(&"get_shop_items")
+	if _fixed_rows.has(locale_id):
+		return _current_catalog(_fixed_rows[locale_id])
+	var source_items: Variant = _data_catalog.call(&"get_shop_items")
 	if typeof(source_items) != TYPE_ARRAY or (source_items as Array).size() != _PUBLIC_ORDER.size() + 1:
 		return _fail(&"shop_catalog_unavailable")
 	var rows_by_id: Dictionary = {}
@@ -94,15 +94,14 @@ func get_catalog(locale: String) -> Dictionary:
 			return _fail(&"shop_catalog_copy_unavailable")
 		var maximum := item.max_purchases
 		var command_cap := 1 if maximum == 0 else maximum
-		var owned := _is_owned_nonrepeatable(maximum, item.effect_ids)
 		var row := {
 			"id": public_id,
 			"name": name,
 			"unit_price": item.price,
 			"currency": item.currency,
-			"available": not owned,
+			"available": true,
 			"batchable": false,
-			"legal_max": 0 if owned else command_cap,
+			"legal_max": command_cap,
 			"card_art": _texture(public_id, 28),
 			"inspector_art": _texture(public_id, 56),
 		}
@@ -111,16 +110,27 @@ func get_catalog(locale: String) -> Dictionary:
 			description = item.description
 		if not description.is_empty():
 			row["description"] = description
-		rows_by_id[public_id] = row
+		rows_by_id[public_id] = {"row": row, "ownership_key": _ownership_key(maximum, item.effect_ids)}
 	if rows_by_id.size() != _PUBLIC_ORDER.size():
 		return _fail(&"shop_catalog_unavailable")
-	var rows: Array = []
+	var templates := []
 	for public_id: String in _PUBLIC_ORDER:
 		if not rows_by_id.has(public_id):
 			return _fail(&"shop_catalog_unavailable")
-		rows.append(rows_by_id[public_id])
-	if _fixed_items.is_empty() and _data_catalog.get_script() == _FIXED_CATALOG:
-		_fixed_items = source_items
+		templates.append(rows_by_id[public_id])
+	if _data_catalog.get_script() == _FIXED_CATALOG:
+		_fixed_rows[locale_id] = templates
+	return _current_catalog(templates)
+
+
+func _current_catalog(templates: Array) -> Dictionary:
+	var rows := []
+	for template: Dictionary in templates:
+		var row: Dictionary = template.row.duplicate()
+		if template.ownership_key != null and _owns(_game_state.get("inventory"), template.ownership_key):
+			row.available = false
+			row.legal_max = 0
+		rows.append(row)
 	var result := _ok(rows)
 	result["balances"] = {"money": int(_game_state.get("money")), "coins": int(_game_state.get("coins"))}
 	return result
@@ -204,15 +214,13 @@ func _issue_transaction() -> Dictionary:
 	return _ok(receipt)
 
 
-func _is_owned_nonrepeatable(maximum: int, effects: Array) -> bool:
-	if maximum != 1:
-		return false
-	for value: Variant in effects:
-		var effect := str(value)
-		if effect.begins_with("inventory:add:"):
-			var inventory_id := effect.trim_prefix("inventory:add:")
-			return _owns(_game_state.get("inventory"), inventory_id)
-	return false
+static func _ownership_key(maximum: int, effects: Array) -> Variant:
+	if maximum == 1:
+		for value: Variant in effects:
+			var effect := str(value)
+			if effect.begins_with("inventory:add:"):
+				return effect.trim_prefix("inventory:add:")
+	return null
 
 
 func _admit_session() -> Dictionary:

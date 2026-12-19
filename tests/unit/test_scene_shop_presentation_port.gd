@@ -151,3 +151,28 @@ func test_catalog_projects_current_balances_with_session_admission() -> void:
 	assert_eq(owner.previews, [["priscilla_gift", 1]])
 	owner.generation += 1
 	assert_false(port.get_catalog("en").ok)
+
+
+func test_catalog_rows_are_detached_and_ownership_tracks_source_items_across_locales() -> void:
+	var gate := GATE.new()
+	var owner := SceneOwner.new(gate)
+	var port := PORT.new()
+	assert_true(port.configure_scene(owner, CATALOG.new(), Issuer.new(), gate).ok)
+	var first: Array = port.get_catalog("en").value
+	var original: Dictionary = first[5].duplicate()
+	assert_eq(original.id, "bookend_keepsake")
+	assert_true(original.available)
+	first[5].clear()
+	first.clear()
+	owner.inventory = {"priscilla_gift": 1}
+	var owned: Array = port.get_catalog("en").value
+	assert_eq(owned[5].name, original.name)
+	assert_false(owned[5].available)
+	assert_eq(owned[5].legal_max, 0)
+	var translated: Array = port.get_catalog("ja").value
+	assert_ne(translated[5].name, original.name)
+	assert_false(translated[5].available)
+	owner.inventory.clear()
+	assert_eq(port.get_catalog("en").value[5], original)
+	assert_true(port.get_catalog("ja").value[5].available)
+	assert_false(owned[5].available)
