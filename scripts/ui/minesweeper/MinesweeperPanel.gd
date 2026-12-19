@@ -169,20 +169,20 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 	var layout_facts := facts.duplicate()
 	layout_facts.erase("foresight")
 	if [settings,layout_facts,claimed] == _measured_key: return _measured_bands.get(external, {})
+	var cached: bool = _measured_bands.has(external) and settings == _measured_key[0]
+	var plan: Dictionary = _measured_dock if cached else dock._measure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
+	if plan.is_empty(): return {}
 	var register_height := 0.0
 	if register.theme != null and settings == [_locale,_percent,_large,_palette,
 			_high_contrast,_colour_preset,_font_style,_day,_scene_presentation,layout_height]:
 		register_height = register.measure_height(facts)
 	else:
-		var probe_register: Control = REGISTER.new()
-		if probe_register._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene):
-			register_height = probe_register.measure_height(facts)
-		probe_register.free()
+		var layout: Dictionary = register._compose(facts,plan.theme,"desktop_app",locale,large)
+		if layout.is_empty(): return {}
+		register._freeze(facts)
+		register_height = layout.height
 	if register_height <= 0: return {}
-	var reuse: bool = _measured_bands.has(external) and settings == _measured_key[0] \
-			and register_height == _measured_bands[external].register_height
-	var plan: Dictionary = _measured_dock if reuse else dock._measure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
-	if plan.is_empty(): return {}
+	var reuse: bool = cached and register_height == _measured_bands[external].register_height
 	var sheet_band := Vector2i(400,layout_height/2-int(register_height/2)-int(plan.size.y/2))
 	if not reuse or claimed != _measured_key[2]:
 		if SHEET._compose(plan.theme,sheet_band,large,locale,"assignments",claimed).is_empty(): return {}

@@ -751,3 +751,21 @@ func test_assignment_preflight_preserves_visible_sheet_and_last_valid_layout() -
 	assert_same(sheet._claims,previous)
 	assert_true(panel.present(changed))
 	assert_same(sheet._claims,changed.assignments)
+
+func test_register_preflight_matches_published_height_without_changing_live_controls() -> void:
+	var panel := _panel(_port())
+	for locale: String in ["en","zh_CN","zh_HK","ja","ko"]:
+		for percent: int in [100,125,150]:
+			var register: Control = panel.register
+			var previous: Theme = register.theme
+			var before: Vector2 = register.size
+			var view: Dictionary = panel.public_view.duplicate(true)
+			var preview: Dictionary = panel._measure(view,locale,percent,true,&"midnight")
+			assert_false(preview.is_empty())
+			assert_true(view.register.is_read_only())
+			assert_true(view.register.difficulty_enabled.is_read_only())
+			assert_same(register.theme,previous)
+			assert_eq(register.size,before)
+			assert_true(panel.configure(locale,percent,true,&"midnight"))
+			assert_eq(register.size.y,preview.register_height)
+			assert_not_same(register.theme,panel.dock.theme)

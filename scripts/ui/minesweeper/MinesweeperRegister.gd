@@ -135,10 +135,12 @@ func _prepare(view: Dictionary) -> Dictionary:
 		measured = {"reuse": true, "height": int(custom_minimum_size.y)}
 	else:
 		measured = _compose(view,theme,_host,_locale,_large)
-	if not measured.is_empty():
-		if _host == "desktop_app": view.difficulty_enabled.make_read_only()
-		view.make_read_only()
+	if not measured.is_empty(): _freeze(view)
 	return measured
+
+func _freeze(view: Dictionary) -> void:
+	if _host == "desktop_app": view.difficulty_enabled.make_read_only()
+	view.make_read_only()
 
 func _valid(view: Dictionary) -> bool:
 	var keys: Array = COMMON+DESKTOP if _host == "desktop_app" else COMMON
@@ -164,15 +166,25 @@ func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String,
 	var height := 72 if large else 56
 	var stacked := false
 	var tier_band := 480
-	var responsive_allocations: Array = []
+	var allocations: Array = []
 	if host == "desktop_app":
-		if metrics.has("rounds") and metrics.rounds.theme == next_theme:
+		var widths: Array[int] = []
+		if large == _large and metrics.has("rounds") and metrics.rounds.theme == next_theme:
+			for key: String in TIERS:
+				var button: Button = difficulties.get(key)
+				if button == null or button.theme != next_theme or button.public_copy != copy[key]:
+					widths.clear()
+					break
+				widths.append(int(button.custom_minimum_size.x))
+		if not widths.is_empty():
 			stacked = metrics.rounds.position.y > 0
-			tier_band = int(metrics.rounds.position.x) if not stacked else 800
 		else:
+			var minimums: Array[int] = []
 			var minimum_width := 0
 			for key: String in TIERS:
-				minimum_width += BUTTON.single_line_width(copy[key],next_theme,large)
+				var width := BUTTON.single_line_width(copy[key],next_theme,large)
+				minimums.append(width)
+				minimum_width += width
 			var status_widths: Array[int] = []
 			for key: String in ["rounds","mine_estimate"]:
 				var label: String = COPY.COMPACT_METRICS.get(locale.replace("_","-"),{}).get(key,copy[key])
@@ -184,37 +196,26 @@ func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String,
 			stacked = minimum_width > 800
 			if not stacked and status_widths[0]+status_widths[1] > 320:
 				tier_band = 800-status_widths[0]-status_widths[1]
-				responsive_allocations = [["rounds",tier_band/2,status_widths[0]/2],
+				allocations = [["rounds",tier_band/2,status_widths[0]/2],
 					["mine_estimate",(tier_band+status_widths[0])/2,status_widths[1]/2]]
-		var widths: Array[int] = []
-		if large == _large:
-			for key: String in TIERS:
-				var button: Button = difficulties.get(key)
-				if button == null or button.theme != next_theme or button.public_copy != copy[key]:
-					widths.clear()
-					break
-				widths.append(int(button.custom_minimum_size.x))
-		if stacked:
-			widths.assign([266,268,266])
-		elif widths.is_empty():
-			widths.assign([160,160,160])
-			var minimums: Array[int] = []
-			var excess := 480-tier_band
-			for index in TIERS.size():
-				var minimum := BUTTON.single_line_width(copy[TIERS[index]],next_theme,large)
-				if minimum == 0: return {}
-				minimums.append(minimum)
-				widths[index] = maxi(160,minimum)
-				excess += widths[index]-160
-			while excess > 0:
-				var reduced := false
+			if stacked:
+				widths.assign([266,268,266])
+			else:
+				widths.assign([160,160,160])
+				var excess := 480-tier_band
 				for index in TIERS.size():
-					if excess == 0: break
-					if widths[index]-2 >= minimums[index]:
-						widths[index] -= 2
-						excess -= 2
-						reduced = true
-				if not reduced: return {}
+					if minimums[index] == 0: return {}
+					widths[index] = maxi(160,minimums[index])
+					excess += widths[index]-160
+				while excess > 0:
+					var reduced := false
+					for index in TIERS.size():
+						if excess == 0: break
+						if widths[index]-2 >= minimums[index]:
+							widths[index] -= 2
+							excess -= 2
+							reduced = true
+					if not reduced: return {}
 		var left := 0
 		for index in TIERS.size():
 			var key: String = TIERS[index]
@@ -228,8 +229,8 @@ func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String,
 			left += widths[index]
 			height = maxi(height,int(button.custom_minimum_size.y if shape.is_empty() else shape.minimum.y)+8)
 	var status_y := height if stacked else 0
-	var allocations: Array = [["rounds",0,200],["mine_estimate",200,200]] if stacked else _status_allocations(next_theme,host,locale,copy)
-	if not responsive_allocations.is_empty(): allocations = responsive_allocations
+	if stacked: allocations = [["rounds",0,200],["mine_estimate",200,200]]
+	elif allocations.is_empty(): allocations = _status_allocations(next_theme,host,locale,copy)
 	for allocation: Array in allocations:
 		var key: String = allocation[0]
 		var value := ""
