@@ -89,7 +89,7 @@ static func _catalog_font(locale: String, percent: int, font_style: String, cata
 
 
 static func _covers_english_catalog(primary: Font, catalog: Array) -> bool:
-	var strings := PackedStringArray([_english_labels])
+	var strings := PackedStringArray()
 	for record: Dictionary in catalog:
 		strings.append(record.get("name", ""))
 		strings.append(record.get("description", ""))
@@ -99,7 +99,8 @@ static func _covers_english_catalog(primary: Font, catalog: Array) -> bool:
 		var codepoint := text.unicode_at(unusual.get_start())
 		if codepoint >= 128 or not primary.has_char(codepoint): return false
 		unusual = _outside_printable.search(text, unusual.get_end())
-	if primary != TYPOGRAPHY.font("en", 100):
-		for codepoint in range(32, 127):
-			if not primary.has_char(codepoint) and String.chr(codepoint) in text: return false
+	if primary == TYPOGRAPHY.font("en", 100): return true
+	text += _english_labels
+	for codepoint in range(32, 127):
+		if not primary.has_char(codepoint) and String.chr(codepoint) in text: return false
 	return primary.has_char(0x2212) and primary.has_char(0x00D7)

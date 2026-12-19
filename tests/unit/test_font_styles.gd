@@ -303,6 +303,13 @@ func test_pixel_collection_preserves_each_original_face_in_every_role() -> void:
 				assert_eq(server.font_get_glyph_index(rid, 24, code, 0),
 					server.font_get_glyph_index(original.get_rids()[0], 24, code, 0))
 
+func test_registered_shop_font_covers_fixed_english_labels_and_price_symbols() -> void:
+	var primary := TYPOGRAPHY.font("en", 100)
+	assert_null(SHOP._outside_printable.search(SHOP._english_labels))
+	for character: String in SHOP._english_labels:
+		assert_true(primary.has_char(character.unicode_at(0)), character)
+
+
 func test_shop_printable_ascii_shortcut_only_applies_to_registered_english_pixel_font() -> void:
 	var primary := TYPOGRAPHY.font("en", 100)
 	for codepoint: int in range(32, 127):
