@@ -121,18 +121,16 @@ func get_catalog(locale: String) -> Dictionary:
 
 func _current_catalog(templates: Array, locale_id: String) -> Dictionary:
 	var names: Dictionary = _COPY._ITEM_NAMES[locale_id]
-	var descriptions: Dictionary = _COPY._ITEM_DESCRIPTIONS[locale_id]
+	var description: String = _COPY.KEEPSAKE_DESCRIPTION[locale_id]
 	var inventory: Variant = _game_state.get("inventory")
 	var rows := templates.duplicate(true)
 	for row: Dictionary in rows:
-		var id: String = row.id
-		var name: String = names.get(id, "")
+		var name: String = names.get(row.id, "")
 		if name.is_empty():
 			return _fail(&"shop_catalog_copy_unavailable")
 		row.name = name
-		var description: String = descriptions.get(id, "")
-		if not description.is_empty():
-			row["description"] = description
+	for id: String in _COPY.KEEPSAKES:
+		rows[_PUBLIC_ORDER.find(id)]["description"] = description
 	if inventory is Dictionary and not inventory.is_empty():
 		for slot: int in _ownership:
 			var key: Variant = _ownership[slot]

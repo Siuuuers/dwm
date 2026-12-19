@@ -209,3 +209,22 @@ func test_custom_catalog_revalidates_slots_and_replaces_ownership_rules() -> voi
 	catalog.items[0] = crystal.duplicate()
 	catalog.items[0].max_purchases = 1
 	assert_true(port.get_catalog("en").value[0].available)
+
+
+func test_keepsake_copy_overrides_only_the_three_localized_descriptions() -> void:
+	var gate := GATE.new()
+	var port := PORT.new()
+	var catalog := MutableCatalog.new()
+	for item: Resource in catalog.items:
+		item.description = "custom " + item.id
+	assert_true(port.configure_scene(SceneOwner.new(gate), catalog, Issuer.new(), gate).ok)
+	for locale: String in ["en", "zh-CN", "zh_HK", "ja", "ko"]:
+		var rows: Array = port.get_catalog(locale).value
+		var description := ShopCopy.item_description(locale, "crystal_stutters")
+		assert_false(description.is_empty())
+		for index in 3:
+			assert_eq(rows[index].description, description)
+		assert_eq(rows[3].description, "custom lavinia_gift")
+		assert_eq(rows[7].description, "custom debug_key")
+		assert_eq(ShopCopy.item_description(locale, "debug_key"), "")
+	assert_eq(ShopCopy.item_description("fr", "crystal_stutters"), "")
