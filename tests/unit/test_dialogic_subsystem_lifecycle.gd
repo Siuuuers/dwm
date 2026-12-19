@@ -268,3 +268,25 @@ func test_special_lookup_preserves_filtered_name_alias_and_path_precedence() -> 
 	second.type = 1
 	assert_same(DialogicResourceUtil.guess_special_resource(kind,"fade left",{},filter,ignored),third)
 	DialogicResourceUtil.special_resources = registry
+
+
+func test_portrait_lookup_keeps_type_defaults_separate_across_calls() -> void:
+	var registry := DialogicResourceUtil.special_resources
+	DialogicResourceUtil.special_resources = {"PortraitAnimation":{
+		"fade in":{"type":1,"path":"enter"},
+		"fade out":{"type":2,"path":"leave"},
+		"fade cross":{"type":4,"path":"cross"},
+		"fade":{"type":3,"path":"action"},
+	}}
+	const Animation := DialogicPortraitAnimationUtil.AnimationType
+	for i in 2:
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade",Animation.IN),"enter")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade",Animation.OUT),"leave")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade",Animation.CROSSFADE),"cross")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade",Animation.ACTION),"action")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade"),"action")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("",Animation.OUT),"")
+	var fallback := DialogicResourceUtil.guess_special_resource("PortraitAnimation","")
+	fallback.path = "temporary"
+	assert_true(DialogicResourceUtil.guess_special_resource("PortraitAnimation","").is_empty())
+	DialogicResourceUtil.special_resources = registry

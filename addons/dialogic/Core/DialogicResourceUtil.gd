@@ -5,6 +5,9 @@ static var label_cache := {}
 static var event_cache: Array[DialogicEvent] = []
 static var channel_cache := {}
 
+const _NO_FILTER := {}
+const _NO_IGNORES: PackedStringArray = []
+
 static var special_resources := {}
 static var _runtime_resource_extensions: Array[String] = []
 
@@ -288,7 +291,7 @@ static func update_special_resources() -> void:
 			special_resources[resource_type].merge(additions[resource_type])
 
 
-static func list_special_resources(type:String, filter := {}) -> Dictionary:
+static func list_special_resources(type:String, filter := _NO_FILTER) -> Dictionary:
 	if special_resources.is_empty():
 		update_special_resources()
 	if type in special_resources:
@@ -316,7 +319,7 @@ static func match_resource_filter(dict:Dictionary, filter:Dictionary) -> bool:
 	return true
 
 
-static func guess_special_resource(type: String, string: String, default := {}, filter := {}, ignores:PackedStringArray=[]) -> Dictionary:
+static func guess_special_resource(type: String, string: String, default := {}, filter := _NO_FILTER, ignores := _NO_IGNORES) -> Dictionary:
 	if string.is_empty():
 		return default
 
