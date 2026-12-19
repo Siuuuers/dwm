@@ -176,3 +176,36 @@ func test_catalog_rows_are_detached_and_ownership_tracks_source_items_across_loc
 	assert_eq(port.get_catalog("en").value[5], original)
 	assert_true(port.get_catalog("ja").value[5].available)
 	assert_false(owned[5].available)
+
+
+class MutableCatalog extends RefCounted:
+	var items := CATALOG.new().get_shop_items()
+
+	func get_shop_items() -> Array:
+		return items
+
+
+func test_custom_catalog_revalidates_slots_and_replaces_ownership_rules() -> void:
+	var gate := GATE.new()
+	var owner := SceneOwner.new(gate)
+	owner.inventory = {"crystal_stutters": true}
+	var port := PORT.new()
+	var catalog := MutableCatalog.new()
+	assert_true(port.configure_scene(owner, catalog, Issuer.new(), gate).ok)
+	catalog.items.reverse()
+	var original: Array = port.get_catalog("zh-HK").value
+	assert_eq(original[0].id, "crystal_stutters")
+	assert_false(original[0].available)
+	var crystal: Resource = catalog.items.back()
+	catalog.items[-1] = catalog.items[-2]
+	assert_eq(port.get_catalog("zh_HK").code, &"shop_catalog_unavailable")
+	catalog.items[-1] = crystal
+	crystal.max_purchases = 0
+	var updated: Array = port.get_catalog("zh_HK").value
+	assert_eq(updated[0].name, original[0].name)
+	assert_true(updated[0].available)
+	assert_eq(updated[0].legal_max, 1)
+	assert_false(original[0].available)
+	catalog.items[0] = crystal.duplicate()
+	catalog.items[0].max_purchases = 1
+	assert_true(port.get_catalog("en").value[0].available)

@@ -29,7 +29,8 @@ var _data_catalog: Object
 var _identity_issuer: Object
 var _mutation_gate: Object
 var _art: Dictionary = {28: {}, 56: {}}
-var _fixed_rows := {}
+var _fixed_rows := []
+var _ownership := {}
 var _pending_purchase: Dictionary = {}
 var _session_handle: Dictionary = {}
 
@@ -72,15 +73,17 @@ func get_catalog(locale: String) -> Dictionary:
 	var admitted := _admit_session()
 	if not admitted.get("ok", false):
 		return admitted
-	var locale_id := locale.replace("-", "_")
-	if locale_id not in ["en", "zh_CN", "zh_HK", "ja", "ko"]:
+	var locale_id := _COPY._locale_id(locale)
+	if locale_id.is_empty():
 		return _fail(&"invalid_shop_locale")
-	if _fixed_rows.has(locale_id):
-		return _current_catalog(_fixed_rows[locale_id])
+	if not _fixed_rows.is_empty():
+		return _current_catalog(_fixed_rows, locale_id)
 	var source_items: Variant = _data_catalog.call(&"get_shop_items")
 	if typeof(source_items) != TYPE_ARRAY or (source_items as Array).size() != _PUBLIC_ORDER.size() + 1:
 		return _fail(&"shop_catalog_unavailable")
-	var rows_by_id: Dictionary = {}
+	var templates := []
+	templates.resize(_PUBLIC_ORDER.size())
+	_ownership.clear()
 	for value: Variant in source_items:
 		if not value is ShopItemData:
 			return _fail(&"shop_catalog_unavailable")
@@ -89,14 +92,14 @@ func get_catalog(locale: String) -> Dictionary:
 		if source_id == "supportz":
 			continue
 		var public_id := str(_SOURCE_TO_PUBLIC.get(source_id, source_id))
-		var name := _COPY.item_name(locale_id, public_id)
-		if name.is_empty():
+		var slot := _PUBLIC_ORDER.find(public_id)
+		if slot < 0:
 			return _fail(&"shop_catalog_copy_unavailable")
 		var maximum := item.max_purchases
 		var command_cap := 1 if maximum == 0 else maximum
 		var row := {
 			"id": public_id,
-			"name": name,
+			"name": "",
 			"unit_price": item.price,
 			"currency": item.currency,
 			"available": true,
@@ -105,32 +108,37 @@ func get_catalog(locale: String) -> Dictionary:
 			"card_art": _texture(public_id, 28),
 			"inspector_art": _texture(public_id, 56),
 		}
-		var description := _COPY.item_description(locale_id, public_id)
-		if description.is_empty():
-			description = item.description
+		if not item.description.is_empty():
+			row["description"] = item.description
+		templates[slot] = row
+		_ownership[slot] = _ownership_key(maximum, item.effect_ids)
+	if templates.has(null):
+		return _fail(&"shop_catalog_unavailable")
+	if _data_catalog.get_script() == _FIXED_CATALOG:
+		_fixed_rows = templates
+	return _current_catalog(templates, locale_id)
+
+
+func _current_catalog(templates: Array, locale_id: String) -> Dictionary:
+	var names: Dictionary = _COPY._ITEM_NAMES[locale_id]
+	var descriptions: Dictionary = _COPY._ITEM_DESCRIPTIONS[locale_id]
+	var inventory: Variant = _game_state.get("inventory")
+	var rows := templates.duplicate(true)
+	for row: Dictionary in rows:
+		var id: String = row.id
+		var name: String = names.get(id, "")
+		if name.is_empty():
+			return _fail(&"shop_catalog_copy_unavailable")
+		row.name = name
+		var description: String = descriptions.get(id, "")
 		if not description.is_empty():
 			row["description"] = description
-		rows_by_id[public_id] = {"row": row, "ownership_key": _ownership_key(maximum, item.effect_ids)}
-	if rows_by_id.size() != _PUBLIC_ORDER.size():
-		return _fail(&"shop_catalog_unavailable")
-	var templates := []
-	for public_id: String in _PUBLIC_ORDER:
-		if not rows_by_id.has(public_id):
-			return _fail(&"shop_catalog_unavailable")
-		templates.append(rows_by_id[public_id])
-	if _data_catalog.get_script() == _FIXED_CATALOG:
-		_fixed_rows[locale_id] = templates
-	return _current_catalog(templates)
-
-
-func _current_catalog(templates: Array) -> Dictionary:
-	var rows := []
-	for template: Dictionary in templates:
-		var row: Dictionary = template.row.duplicate()
-		if template.ownership_key != null and _owns(_game_state.get("inventory"), template.ownership_key):
-			row.available = false
-			row.legal_max = 0
-		rows.append(row)
+	if inventory is Dictionary and not inventory.is_empty():
+		for slot: int in _ownership:
+			var key: Variant = _ownership[slot]
+			if key != null and inventory.has(key) and _owns(inventory[key]):
+				rows[slot].available = false
+				rows[slot].legal_max = 0
 	var result := _ok(rows)
 	result["balances"] = {"money": int(_game_state.get("money")), "coins": int(_game_state.get("coins"))}
 	return result
@@ -244,10 +252,7 @@ func _texture(item_id: String, size: int) -> Texture2D:
 	return placed
 
 
-static func _owns(inventory_value: Variant, item_id: String) -> bool:
-	if typeof(inventory_value) != TYPE_DICTIONARY or not (inventory_value as Dictionary).has(item_id):
-		return false
-	var value: Variant = (inventory_value as Dictionary)[item_id]
+static func _owns(value: Variant) -> bool:
 	return bool(value) if typeof(value) == TYPE_BOOL else float(value) > 0.0 \
 		if typeof(value) in [TYPE_INT, TYPE_FLOAT] else false
 
