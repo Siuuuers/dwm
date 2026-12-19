@@ -322,33 +322,37 @@ static func guess_special_resource(type: String, string: String, default := {}, 
 
 	if special_resources.is_empty():
 		update_special_resources()
-	var resources := list_special_resources(type, filter)
-	if resources.is_empty():
+	var resources: Dictionary = special_resources[type] if type in special_resources else {}
+	var by_path := string.begins_with('res://')
+	if by_path:
+		for name in resources:
+			var candidate: Dictionary = resources[name]
+			if candidate.get("path") == string and (filter.is_empty() or match_resource_filter(candidate, filter)):
+				return candidate
+	else:
+		string = string.to_lower()
+		if string in resources:
+			var exact: Dictionary = resources[string]
+			if filter.is_empty() or match_resource_filter(exact, filter):
+				return exact
+		if not ignores.is_empty():
+			var regex := RegEx.create_from_string(r" ?\b(" + "|".join(ignores) + r")\b")
+			var target := regex.sub(string, "")
+			for name in resources:
+				if match_resource_filter(resources[name], filter) and regex.sub(name, "") == target:
+					return resources[name]
+
+	if list_special_resources(type, filter).is_empty():
 		printerr("[Dialogic] No ", type, "s found, but attempted to use one.")
 		return default
-
-	if string.begins_with('res://'):
-		for i in resources.values():
-			if i.path == string:
-				return i
+	if by_path:
 		printerr("[Dialogic] Unable to find ", type, " at path '", string, "'.")
 		return default
 
-	string = string.to_lower()
-
-	if string in resources:
-		return resources[string]
-
-	if not ignores.is_empty():
-		var regex := RegEx.create_from_string(r" ?\b(" + "|".join(ignores) + r")\b")
-		for name in resources:
-			if regex.sub(name, "") == regex.sub(string, ""):
-				return resources[name]
-
 	## As a last effort check against the unfiltered list
-	if string in special_resources[type]:
+	if string in resources:
 		push_warning("[Dialogic] Using ", type, " '", string,"' when not supposed to.")
-		return special_resources[type][string]
+		return resources[string]
 
 	printerr("[Dialogic] Unable to identify ", type, " based on string '", string, "'.")
 	return default

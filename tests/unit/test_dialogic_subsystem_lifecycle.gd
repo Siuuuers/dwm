@@ -248,3 +248,23 @@ func test_special_resources_expose_loadable_public_scripts_in_export_order() -> 
 	for resource in transitions.values() + animations.values():
 		assert_true(resource.path.ends_with(".gd"))
 		assert_not_null(UTIL.module_script(resource.path))
+	await get_tree().process_frame
+
+
+func test_special_lookup_preserves_filtered_name_alias_and_path_precedence() -> void:
+	var registry := DialogicResourceUtil.special_resources
+	var first := {"type":1,"path":"res://Shared.gd"}
+	var second := {"type":2,"path":"res://Shared.gd"}
+	var third := {"type":2,"path":"res://Other.gd"}
+	var kind := "TestTransition"
+	DialogicResourceUtil.special_resources = {kind:{"fade left":first,"fade left out":second,"fade out left":third}}
+	var filter := {"type":[2,3]}
+	var ignored := PackedStringArray(["out"])
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,"FADE LEFT",{},filter,ignored),second)
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,"FADE OUT LEFT",{},filter,ignored),third)
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,first.path,{},filter),second)
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,first.path),first)
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,"",third),third)
+	second.type = 1
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,"fade left",{},filter,ignored),third)
+	DialogicResourceUtil.special_resources = registry
