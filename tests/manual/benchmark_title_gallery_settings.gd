@@ -19,7 +19,8 @@ func observe() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	var artwork := OS.get_cmdline_user_args().has("--artwork")
 	var scroll := OS.get_cmdline_user_args().has("--scroll")
-	var records := OS.get_cmdline_user_args().has("--records")
+	var passage := OS.get_cmdline_user_args().has("--passage")
+	var records := passage or OS.get_cmdline_user_args().has("--records")
 	var refresh := records or OS.get_cmdline_user_args().has("--refresh")
 	var title := 0
 	var gallery_press := 0
@@ -59,8 +60,8 @@ func observe() -> void:
 				for index in 200: panel._refresh_tiles()
 				if trial > 0: samples.append(Time.get_ticks_usec() - start)
 				if records:
-					if not _records_in_order(panel):
-						push_error("Expected all archived endings in focus order with the first focused")
+					if not _records_in_order(panel, passage):
+						push_error("Unexpected Gallery records, replay availability or focus order")
 						quit(1)
 						return
 				elif panel._status_key != "gallery.empty" or not panel._return_button.has_focus():
@@ -137,8 +138,10 @@ func _benchmark_scroll(panel: Control) -> bool:
 	print("SCROLL ", JSON.stringify(samples))
 	return true
 
-func _records_in_order(panel: Control) -> bool:
-	var endings := preload("res://scripts/profile/ProfileSchema.gd").ENDING_IDS
+func _records_in_order(panel: Control, passage: bool) -> bool:
+	if passage and (panel._selected_signature_id() != "passage.umbrella" or not panel._replay_button.visible or panel._replay_button.disabled):
+		return false
+	var endings: Array = ["passage.umbrella"] if passage else preload("res://scripts/profile/ProfileSchema.gd").ENDING_IDS
 	var rows: Array = panel._ending_tile_grid.get_children()
 	if rows.size() != endings.size() or not rows[0].has_focus(): return false
 	for index in rows.size():
