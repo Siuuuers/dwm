@@ -78,24 +78,24 @@ func get_catalog(locale: String) -> Dictionary:
 		return _fail(&"invalid_shop_locale")
 	if not _fixed_rows.is_empty():
 		return _current_catalog(_fixed_rows, locale_id)
-	var source_items: Variant = _data_catalog.call(&"get_shop_items")
+	var fixed: bool = _data_catalog.get_script() == _FIXED_CATALOG
+	var source_items: Variant = (_data_catalog as DataCatalog).get_shop_records() if fixed else _data_catalog.call(&"get_shop_items")
 	if typeof(source_items) != TYPE_ARRAY or (source_items as Array).size() != _PUBLIC_ORDER.size() + 1:
 		return _fail(&"shop_catalog_unavailable")
 	var templates := []
 	templates.resize(_PUBLIC_ORDER.size())
 	_ownership.clear()
-	for value: Variant in source_items:
-		if not value is ShopItemData:
+	for item: Variant in source_items:
+		if not fixed and not item is ShopItemData:
 			return _fail(&"shop_catalog_unavailable")
-		var item: ShopItemData = value
-		var source_id := item.id
+		var source_id: String = item.id
 		if source_id == "supportz":
 			continue
 		var public_id := str(_SOURCE_TO_PUBLIC.get(source_id, source_id))
 		var slot := _PUBLIC_ORDER.find(public_id)
 		if slot < 0:
 			return _fail(&"shop_catalog_copy_unavailable")
-		var maximum := item.max_purchases
+		var maximum: int = item.max_purchases
 		var command_cap := 1 if maximum == 0 else maximum
 		var row := {
 			"id": public_id,
@@ -108,13 +108,13 @@ func get_catalog(locale: String) -> Dictionary:
 			"card_art": _texture(public_id, 28),
 			"inspector_art": _texture(public_id, 56),
 		}
-		if not item.description.is_empty():
+		if not fixed and not item.description.is_empty():
 			row["description"] = item.description
 		templates[slot] = row
 		_ownership[slot] = _ownership_key(maximum, item.effect_ids)
 	if templates.has(null):
 		return _fail(&"shop_catalog_unavailable")
-	if _data_catalog.get_script() == _FIXED_CATALOG:
+	if fixed:
 		_fixed_rows = templates
 	return _current_catalog(templates, locale_id)
 
