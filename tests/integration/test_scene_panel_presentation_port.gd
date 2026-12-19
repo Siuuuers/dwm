@@ -117,3 +117,75 @@ func test_selected_cell_dispatch_returns_complete_boards_and_refuses_unavailable
 	var unflagged: Dictionary = _port.dispatch_scene_panel_action(_command, "unflag", 0, flagged.value.revision)
 	assert_true(unflagged.ok)
 	if unflagged.ok: assert_eq(unflagged.value.board.cells[0].actions, ["reveal", "flag"])
+
+func test_panel_keeps_frozen_boards_and_updates_flag_accessibility() -> void:
+	var panel := PANEL.new()
+	add_child_autofree(panel)
+	assert_true(panel.bind(_port, _command))
+	assert_true(panel.open_panel())
+	var preview: Dictionary = panel.public_view.board
+	assert_true(preview.is_read_only())
+	assert_true(preview.cells.is_read_only())
+	assert_true(preview.cells[0].is_read_only())
+	assert_true(preview.cells[0].actions.is_read_only())
+	var started: Dictionary = _port.dispatch_scene_panel_action(_command, "reveal", 36, 0)
+	assert_true(started.ok)
+	if not started.ok: return
+	assert_true(panel.refresh())
+	var active: Dictionary = panel.public_view.board
+	assert_true(active.is_read_only())
+	assert_eq(preview.cells[0].actions, ["reveal"])
+	var cell: Control = panel.worksheet.grid.cell_nodes[0]
+	assert_eq(cell.accessibility_name, "")
+	for action: String in ["flag", "unflag"]:
+		var result: Dictionary = _port.dispatch_scene_panel_action(_command, action, 0, panel.public_view.board.revision)
+		assert_true(result.ok)
+		if not result.ok: return
+		assert_true(panel.refresh())
+		assert_eq(panel.public_view.board, result.value.board)
+		assert_same(cell.public_cell, panel.public_view.board.cells[0])
+		assert_true(cell.public_cell.actions.is_read_only())
+		assert_eq(cell.accessibility_name, "Flag" if action == "flag" else "")
+		assert_eq(active.cells[0].mark, "none")
+	var altered := _command.duplicate(true)
+	altered.physical_token += ".other"
+	assert_eq(_port.pull_scene_panel_view(altered).code, &"presentation_command_conflict")
+
+func test_submit_omits_cells_and_preserves_command_and_revision_checks() -> void:
+	var altered := _command.duplicate(true)
+	altered.physical_token += ".other"
+	assert_eq(_port.submit_scene_panel_action(altered, "reveal", 36, 0).code, &"presentation_command_conflict")
+	for attempt in 2:
+		var result: Dictionary = _port.submit_scene_panel_action(_command, "reveal", 36, 0)
+		assert_true(result.ok)
+		if not result.ok: return
+		assert_null(result.value.board)
+		assert_eq(_fixture.authority.checkpoints.size(), 1)
+	var view: Dictionary = _port.pull_scene_panel_view(_command)
+	assert_true(view.ok)
+	if not view.ok: return
+	assert_true(view.value.board.cells.is_read_only())
+	assert_false(_port.submit_scene_panel_action(_command, "flag", 0, view.value.revision + 1).ok)
+	assert_eq(_fixture.authority.checkpoints.size(), 1)
+	var flagged: Dictionary = _port.dispatch_scene_panel_action(_command, "flag", 0, view.value.revision)
+	assert_true(flagged.ok)
+	if flagged.ok: assert_eq(flagged.value.board.cells[0].mark, "flag")
+
+func test_mounted_action_rechecks_authority_after_transaction_release() -> void:
+	var panel := PANEL.new()
+	add_child_autofree(panel)
+	assert_true(panel.bind(_port, _command))
+	assert_true(panel.open_panel())
+	var preview: Dictionary = panel.public_view.board
+	watch_signals(panel)
+	_fixture.gate.transaction_released.connect(func(): _fixture.authority.presentation_held = true, CONNECT_ONE_SHOT)
+	panel.worksheet.cell_action_requested.emit(&"reveal", 36, 0)
+	assert_eq(_fixture.authority.checkpoints.size(), 1)
+	assert_signal_emitted_with_parameters(panel, "presentation_failed", [&"event_presentation_held"])
+	assert_same(panel.public_view.board, preview)
+	assert_true(panel.home_button.disabled)
+	_fixture.authority.presentation_held = false
+	assert_true(panel.refresh())
+	assert_eq(panel.public_view.phase, "active")
+	assert_eq(panel.public_view.board.cells[36].face, "revealed")
+	assert_eq(_fixture.authority.checkpoints.size(), 1)

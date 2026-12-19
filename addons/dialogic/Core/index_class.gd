@@ -72,7 +72,14 @@ func _get_portrait_scene_presets() -> Array[Dictionary]:
 ################################################################################
 
 func list_dir(subdir:='') -> Array:
-	return Array(DirAccess.get_files_at(this_folder.path_join(subdir))).map(func(file):return this_folder.path_join(subdir).path_join(file))
+	var folder := this_folder.path_join(subdir)
+	var files := ResourceLoader.list_directory(folder)
+	files.sort()
+	var paths := []
+	for file in files:
+		if not file.ends_with("/"):
+			paths.append(folder.path_join(file))
+	return paths
 
 
 func list_special_resources(subdir:='', extension:="") -> Dictionary:

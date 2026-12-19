@@ -1,6 +1,9 @@
 class_name SettingsTheme
 extends RefCounted
 
+const _BUTTON_STATES := [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]
+const _BUTTON_COLORS := [&"font_color", &"font_hover_color", &"font_pressed_color",
+	&"font_hover_pressed_color", &"font_focus_color", &"font_disabled_color"]
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const PALETTES := preload("res://scripts/settings/SettingsPaletteRegistry.gd")
 const ROLES := PALETTES.TUPLES["after_hours/standard/standard"]
@@ -23,44 +26,52 @@ static func _build_context(locale: String, percent: int, palette_id: StringName 
 	var roles: Dictionary = PALETTES.resolve(palette_id, high_contrast, colour_preset)
 	if roles.is_empty() or (not scene and (day < 1 or day > 7)):
 		return null
+	var selected := TYPOGRAPHY.multilingual_font(locale, percent, font_style)
+	if selected == null: return null
 	var result := Theme.new()
-	result.default_font = TYPOGRAPHY.multilingual_font(locale, percent, font_style)
-	if result.default_font == null: return null
+	result.set_block_signals(true)
+	result.default_font = selected
 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 24, font_style)
 	for role: String in roles:
-		result.set_color(role, "Settings", roles[role])
-	result.set_color("font_color", "Label", roles.paper_ink)
+		result.set_color(role, &"Settings", roles[role])
+	result.set_color("font_color", &"Label", roles.paper_ink)
 	var button_face := box(roles.paper, roles.paper_ink, 2)
 	var empty := StyleBoxEmpty.new()
-	for type: String in ["Button", "CheckBox", "OptionButton"]:
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+	const BUTTON_TYPES := [&"Button", &"CheckBox", &"OptionButton"]
+	var ink: Color = roles.paper_ink
+	for type: StringName in BUTTON_TYPES:
+		for state: StringName in _BUTTON_STATES:
 			result.set_stylebox(state, type, button_face)
-		for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
-			result.set_color(state, type, roles.paper_ink)
+		for state: StringName in _BUTTON_COLORS:
+			result.set_color(state, type, ink)
 		result.set_stylebox("focus", type, empty)
-		result.set_color("icon_normal_color", type, roles.paper_ink)
-		result.set_color("icon_disabled_color", type, roles.paper_ink)
-	result.set_constant("h_separation", "CheckBox", 12)
+		result.set_color("icon_normal_color", type, ink)
+		result.set_color("icon_disabled_color", type, ink)
+	result.set_type_variation(&"SettingsBinding", &"Button")
+	for state: StringName in _BUTTON_COLORS:
+		result.set_color(state, &"SettingsBinding", Color.TRANSPARENT)
+	result.set_constant("h_separation", &"CheckBox", 12)
 	for state: String in ["checked", "unchecked"]:
 		var icon := check_icon(state == "checked", roles)
-		result.set_icon(state, "CheckBox", icon)
-		result.set_icon(state + "_disabled", "CheckBox", icon)
-	result.set_icon("arrow", "OptionButton", arrow_icon(roles))
-	result.set_constant("arrow_margin", "OptionButton", 12)
-	result.set_constant("modulate_arrow", "OptionButton", 0)
-	result.set_stylebox("panel", "PopupMenu", box(roles.paper, roles.paper_ink, 2))
-	result.set_stylebox("hover", "PopupMenu", box(roles.filed))
+		result.set_icon(state, &"CheckBox", icon)
+		result.set_icon(state + "_disabled", &"CheckBox", icon)
+	result.set_icon("arrow", &"OptionButton", arrow_icon(roles))
+	result.set_constant("arrow_margin", &"OptionButton", 12)
+	result.set_constant("modulate_arrow", &"OptionButton", 0)
+	result.set_stylebox("panel", &"PopupMenu", box(roles.paper, roles.paper_ink, 2))
+	result.set_stylebox("hover", &"PopupMenu", box(roles.filed))
 	for state: String in ["font_color", "font_hover_color", "font_disabled_color"]:
-		result.set_color(state, "PopupMenu", roles.paper_ink)
-	result.set_constant("v_separation", "PopupMenu", 16)
+		result.set_color(state, &"PopupMenu", roles.paper_ink)
+	result.set_constant("v_separation", &"PopupMenu", 16)
 	for state: String in ["slider", "grabber_area", "grabber_area_highlight"]:
-		result.set_stylebox(state, "HSlider", empty)
+		result.set_stylebox(state, &"HSlider", empty)
 	var transparent := Image.create(24, 32, false, Image.FORMAT_RGBA8)
 	transparent.fill(Color.TRANSPARENT)
 	var grabber := ImageTexture.create_from_image(transparent)
 	for state: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
-		result.set_icon(state, "HSlider", grabber)
-	result.set_stylebox("focus", "HSlider", empty)
+		result.set_icon(state, &"HSlider", grabber)
+	result.set_stylebox("focus", &"HSlider", empty)
+	result.set_block_signals(false)
 	return result
 
 
@@ -89,6 +100,7 @@ static func confirmation_theme(source: Theme, font_size: int, large_targets: boo
 	var paper_ink_color := color_from_theme(source, &"paper_ink")
 	var ink_color := color_from_theme(source, &"ink")
 	var result := Theme.new()
+	result.set_block_signals(true)
 	result.default_font = source.default_font
 	result.default_font_size = font_size
 	var panel := box(paper_color, paper_ink_color, 2)
@@ -96,29 +108,29 @@ static func confirmation_theme(source: Theme, font_size: int, large_targets: boo
 	panel.content_margin_right = 24
 	panel.content_margin_top = 24
 	panel.content_margin_bottom = 24
-	result.set_stylebox("panel", "AcceptDialog", panel)
-	result.set_constant("buttons_separation", "AcceptDialog", 32)
-	result.set_constant("buttons_min_height", "AcceptDialog", maxi(64 if large_targets else 48, font_size * 2))
-	result.set_constant("buttons_min_width", "AcceptDialog", 96)
-	result.set_constant("separation", "HBoxContainer", 24)
+	result.set_stylebox("panel", &"AcceptDialog", panel)
+	result.set_constant("buttons_separation", &"AcceptDialog", 32)
+	result.set_constant("buttons_min_height", &"AcceptDialog", maxi(64 if large_targets else 48, font_size * 2))
+	result.set_constant("buttons_min_width", &"AcceptDialog", 96)
+	result.set_constant("separation", &"HBoxContainer", 24)
 	var button_face := box(color_from_theme(source, &"face"))
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		result.set_stylebox(state, "Button", button_face)
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
-		result.set_color(state, "Button", ink_color)
+	for state: StringName in _BUTTON_STATES:
+		result.set_stylebox(state, &"Button", button_face)
+	for state: StringName in _BUTTON_COLORS:
+		result.set_color(state, &"Button", ink_color)
 	var border := box(paper_color, paper_ink_color, 2)
 	border.expand_margin_left = 2
 	border.expand_margin_right = 2
 	border.expand_margin_top = font_size + 24
 	border.expand_margin_bottom = 2
-	result.set_stylebox("embedded_border", "Window", border)
-	result.set_stylebox("embedded_unfocused_border", "Window", border)
-	result.set_font("title_font", "Window", result.default_font)
-	result.set_font_size("title_font_size", "Window", font_size)
-	result.set_constant("title_height", "Window", font_size + 24)
-	result.set_color("title_color", "Window", paper_ink_color)
-	result.set_constant("close_h_offset", "Window", 24)
-	result.set_constant("close_v_offset", "Window", (font_size + 24) / 2 + 8)
+	result.set_stylebox("embedded_border", &"Window", border)
+	result.set_stylebox("embedded_unfocused_border", &"Window", border)
+	result.set_font("title_font", &"Window", result.default_font)
+	result.set_font_size("title_font_size", &"Window", font_size)
+	result.set_constant("title_height", &"Window", font_size + 24)
+	result.set_color("title_color", &"Window", paper_ink_color)
+	result.set_constant("close_h_offset", &"Window", 24)
+	result.set_constant("close_v_offset", &"Window", (font_size + 24) / 2 + 8)
 	var close_image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	close_image.fill(Color.TRANSPARENT)
 	for point: int in range(3, 13):
@@ -126,7 +138,8 @@ static func confirmation_theme(source: Theme, font_size: int, large_targets: boo
 		close_image.fill_rect(Rect2i(15 - point, point, 2, 2), paper_ink_color)
 	var close_icon := ImageTexture.create_from_image(close_image)
 	for icon: String in ["close", "close_pressed"]:
-		result.set_icon(icon, "Window", close_icon)
+		result.set_icon(icon, &"Window", close_icon)
+	result.set_block_signals(false)
 	return result
 
 

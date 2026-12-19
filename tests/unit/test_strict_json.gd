@@ -402,3 +402,43 @@ func test_object_member_values_keep_whitespace_errors_and_read_only_state() -> v
 		assert_eq(result.code, &"unexpected_eof" if suffix.is_empty() else &"unexpected_token")
 		assert_eq(result.line, 2)
 		assert_eq(result.column, 2)
+
+
+func test_object_keys_resume_after_escapes_and_keep_duplicate_diagnostics() -> void:
+	var text := '{"start":1,"台詞":2,"a\\"b":{"":0,"c":1},"\\u0064":3,"end":4}'
+	var parsed: Dictionary = _strict.parse_object(text, true)
+	assert_true(parsed.ok, str(parsed))
+	if not parsed.ok: return
+	assert_eq(parsed.value, {"start":1, "台詞":2, 'a"b':{"":0,"c":1}, "d":3, "end":4})
+	assert_true(parsed.value['a"b'].is_read_only())
+	for pair: Array in [['"a"', '"\\u0061"'], ['"\\u0061"', '"a"']]:
+		var prefix: String = '{"start":0,' + pair[0] + ':1,\n ' + pair[1]
+		var duplicate: Dictionary = _strict.parse_object(prefix + ':2}')
+		assert_eq(duplicate.get("code"), &"duplicate_key")
+		assert_eq(duplicate.get("line"), 2)
+		assert_eq(duplicate.get("column"), pair[1].length() + 2)
+	var cases := [
+		['"broken', &"unexpected_eof", 22],
+		['"x\ty"', &"invalid_string_character", 14],
+		['"a\\q"', &"invalid_escape", 16],
+	]
+	for sample: Array in cases:
+		var result: Dictionary = _strict.parse_object('{"first":1,' + sample[0] + ':0}')
+		assert_eq(result.get("code"), sample[1])
+		assert_eq(result.get("column"), sample[2])
+
+
+func test_only_empty_containers_can_close_where_the_first_item_is_expected() -> void:
+	for gap: String in ["", " ", "\t", "\r\n"]:
+		var parsed: Dictionary = _strict.parse_object('{"a":[%s],"b":{%s}}' % [gap, gap], true)
+		assert_true(parsed.ok)
+		if not parsed.ok: continue
+		assert_eq(parsed.value, {"a": [], "b": {}})
+		assert_true(parsed.value.a.is_read_only())
+		assert_true(parsed.value.b.is_read_only())
+		for sample: Array in [['{"a":1,', '}', &"object_key_required"], ['{"a":[1,', ']}', &"unexpected_token"]]:
+			var prefix: String = sample[0] + gap
+			var result: Dictionary = _strict.parse_object(prefix + sample[1])
+			assert_eq(result.get("code"), sample[2])
+			assert_eq(result.get("line"), 2 if gap == "\r\n" else 1)
+			assert_eq(result.get("column"), 1 if gap == "\r\n" else prefix.length() + 1)

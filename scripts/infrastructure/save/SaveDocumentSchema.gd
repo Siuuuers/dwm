@@ -88,7 +88,7 @@ static func build(
 		and is_same(current_bundle.get("snapshot"), owned_current_snapshot)
 	if not current_proven: current_bundle = _normalize_engine_text(current_bundle)
 	tick = _profile_phase(profile, "document_schema_normalize_current_us", tick)
-	journal = _normalize_engine_text(journal)
+	journal = CanonicalJsonWriter.normalize_engine_values(journal, true)
 	tick = _profile_phase(profile, "document_schema_normalize_journal_us", tick)
 	var bundle_error := _validate_bundle(current_bundle, owned_current_snapshot if current_proven else {})
 	tick = _profile_phase(profile, "document_schema_validate_current_us", tick)
@@ -107,7 +107,7 @@ static func build(
 			"checkpoint_kind": str(current_bundle["checkpoint_kind"]),
 			"snapshot": bundle_error["value"]["candidate"],
 		},
-		"recovery_journal": RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(journal),
+		"recovery_journal": journal,
 	}
 	tick = _profile_phase(profile, "document_schema_compose_us", tick)
 	var scene_error := _profile_scene_journal_error(document.current_snapshot, document.recovery_journal, profile, "document_schema")
@@ -258,9 +258,10 @@ static func _scene_journal_error(current: Dictionary, journal: Array,
 static func _compose_proven_journal(journal: Array, proofs: Array, composed: Array) -> String:
 	if journal.size() != proofs.size(): return "scene journal proof count mismatch"
 	for index: int in journal.size():
-		var entry: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(_normalize_engine_text(journal[index]))
-		var proof: Variant = RUN_SNAPSHOT_SCHEMA._normalize_integral_floats(_normalize_engine_text(proofs[index]))
-		if not entry is Dictionary or not proof is Dictionary or entry != proof:
+		var entry: Variant = journal[index]
+		var proof: Variant = CanonicalJsonWriter.normalize_engine_values(proofs[index], true)
+		if not entry is Dictionary or not proof is Dictionary \
+				or (entry != proof and CanonicalJsonWriter.normalize_engine_values(entry, true) != proof):
 			return "scene journal proof does not match its bundle"
 		composed.append(proof)
 	return ""

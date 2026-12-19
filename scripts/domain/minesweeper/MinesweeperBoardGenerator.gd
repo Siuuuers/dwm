@@ -23,20 +23,13 @@ static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dicti
 
 	var capability_ids: Array = spec["capability_ids"]
 	var zero_mode: bool = capability_ids.has("first_cell_zero")
-	var excluded := _KERNEL.excluded_cells(first_cell, zero_mode, width, height)
-	var pool: Array[int] = []
-	for index in range(total_cells):
-		if not excluded.has(index):
-			pool.append(index)
+	var pool := _KERNEL.placement_pool(first_cell, zero_mode, width, height)
 	var base_mine_count: int = int(spec["base_mine_count"])
 	if base_mine_count > pool.size():
 		return _fail(&"base_mine_count_infeasible",
 			"base_mine_count does not fit outside the first cell and its exclusions",
 			{"base_mine_count": base_mine_count, "available_cells": pool.size()})
-	var requested_extra: int = int(spec["requested_mine_count"]) - base_mine_count
-	var max_fit_extra: int = pool.size() - base_mine_count
-	var effective_extra: int = maxi(mini(requested_extra, max_fit_extra), 0)
-	var mine_count: int = base_mine_count + effective_extra
+	var mine_count := mini(spec.requested_mine_count, pool.size())
 
 	var placement_seeded := _seed(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]))
 	if not placement_seeded.get("ok", false):

@@ -89,7 +89,7 @@ func refresh_caption() -> void:
 	if not is_instance_valid(caption): return
 	caption.language = language
 	caption.text = text
-	caption.size = Vector2(caption_width, 0)
+	caption.size.x = caption_width
 	var height := ceilf(caption.get_minimum_size().y / 2) * 2
 	custom_minimum_size = Vector2(body_width, 16 + maxf(64, height))
 	caption.size = Vector2(caption_width, height)
@@ -97,8 +97,10 @@ func refresh_caption() -> void:
 	_sync_caption()
 
 func _sync_caption() -> void:
-	if is_instance_valid(caption):
-		caption.add_theme_color_override("font_color", get_theme_color("paper_ink" if selected or paper_context else "ink", "Gallery"))
+	if not is_instance_valid(caption): return
+	var ink := get_theme_color("paper_ink" if selected or paper_context else "ink", "Gallery")
+	if not caption.has_theme_color_override("font_color") or caption.get_theme_color("font_color") != ink:
+		caption.add_theme_color_override("font_color", ink)
 
 func _draw() -> void:
 	if not has_theme_color("face", "Gallery"): return

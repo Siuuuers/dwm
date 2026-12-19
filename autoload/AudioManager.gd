@@ -16,18 +16,16 @@ const CHANNELS := {
 	&"ambience": {"bus": &"Ambience", "volume": &"preferences.audio.ambience_volume", "muted": &"preferences.audio.ambience_muted"},
 	&"sfx": {"bus": &"SFX", "volume": &"preferences.audio.sfx_volume", "muted": &"preferences.audio.sfx_muted"},
 }
-const AUDIO_DEFAULTS := {
-	"master_volume":1.0,"master_muted":false,
-	"music_volume":0.8,"music_muted":false,
-	"ambience_volume":0.65,"ambience_muted":false,
-	"sfx_volume":0.8,"sfx_muted":false,
-	"mute_when_inactive":true,"output_mode":"stereo",
-}
 const MUSIC_PLAYERS: Array[StringName] = [&"MusicA", &"MusicB"]
 const AMBIENCE_PLAYERS: Array[StringName] = [&"AmbienceA", &"AmbienceB"]
 const SFX_PLAYERS: Array[StringName] = [&"SFX0", &"SFX1", &"SFX2", &"SFX3", &"SFX4", &"SFX5", &"SFX6", &"SFX7"]
 const UI_PLAYERS: Array[StringName] = [&"UI0", &"UI1", &"UI2", &"UI3"]
 const VOICE_PLAYERS: Array[StringName] = [&"Voice0", &"Voice1"]
+
+const PLAYER_GROUPS := {
+	&"Music": MUSIC_PLAYERS, &"Ambience": AMBIENCE_PLAYERS,
+	&"SFX": SFX_PLAYERS, &"UI": UI_PLAYERS, &"Voice": VOICE_PLAYERS,
+}
 
 signal music_context_changed(context_id: String, context: Dictionary)
 signal ambience_context_changed(context_id: String, context: Dictionary)
@@ -54,6 +52,8 @@ var _music_player := &"MusicA"
 var _ambience_player := &"AmbienceA"
 var _settings := EMPTY_SETTINGS
 var _scene_streams: Dictionary = {}
+var _resolved_registration: Dictionary = {}
+var _resolved_scene: Dictionary = {}
 var _pool_play_sequence := {&"SFX": {}, &"UI": {}, &"Voice": {}}
 var _play_sequence := 0
 var _restore_backup := {}
@@ -132,26 +132,11 @@ func initialize(profile: Node) -> Dictionary:
 		var bus_result: Dictionary = _playback_port.call(&"ensure_bus", bus_name)
 		if not bus_result.get("ok", false):
 			return bus_result
-	for player_id in MUSIC_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"Music")
-		if not result.get("ok", false):
-			return result
-	for player_id in AMBIENCE_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"Ambience")
-		if not result.get("ok", false):
-			return result
-	for player_id in SFX_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"SFX")
-		if not result.get("ok", false):
-			return result
-	for player_id in UI_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"UI")
-		if not result.get("ok", false):
-			return result
-	for player_id in VOICE_PLAYERS:
-		var result: Dictionary = _playback_port.call(&"ensure_player", player_id, &"Voice")
-		if not result.get("ok", false):
-			return result
+	for bus: StringName in PLAYER_GROUPS:
+		for player_id: StringName in PLAYER_GROUPS[bus]:
+			var result: Dictionary = _playback_port.call(&"ensure_player", player_id, bus)
+			if not result.get("ok", false):
+				return result
 	var applied := apply_profile_preferences()
 	if not applied.get("ok", false):
 		_profile = null
@@ -174,11 +159,11 @@ func play_title_music() -> Dictionary:
 
 
 func set_music_context(context_id: String, context: Dictionary = {}) -> Dictionary:
-	return _set_context(&"music", context_id, context, -1.0, false)
+	return _set_context(&"music", context_id, context)
 
 
 func set_ambience_context(context_id: String, context: Dictionary = {}) -> Dictionary:
-	return _set_context(&"ambience", context_id, context, -1.0, false)
+	return _set_context(&"ambience", context_id, context)
 
 
 func begin_suspend(handle: Dictionary) -> Dictionary:
@@ -204,7 +189,7 @@ func begin_suspend(handle: Dictionary) -> Dictionary:
 	)
 	if not _valid_port_pause_result(suspended, &"suspended") \
 			or _port_pause_state() != &"Suspended":
-		if not _prove_or_recover_port_active():
+		if not _recover_pause_state(&"Active"):
 			_latch_consumer_fatal(&"pause_begin", _failure(&"audio_runtime_indeterminate"))
 			return _lifecycle_failure(&"audio_runtime_indeterminate")
 		return _lifecycle_failure(_port_failure_code(suspended, &"audio_suspend_failed"))
@@ -223,7 +208,7 @@ func resume(handle: Dictionary) -> Dictionary:
 	var resumed: Variant = _playback_port.call(&"resume_pause_suspension")
 	if not _valid_port_pause_result(resumed, &"resumed") \
 			or _port_pause_state() != &"Active":
-		if not _prove_or_recover_port_suspended():
+		if not _recover_pause_state(&"Suspended"):
 			_latch_consumer_fatal(&"pause_resume", _failure(&"audio_runtime_indeterminate"))
 			return _lifecycle_failure(&"audio_runtime_indeterminate")
 		return _lifecycle_failure(_port_failure_code(resumed, &"audio_resume_failed"))
@@ -240,11 +225,16 @@ func get_state() -> Dictionary:
 	})
 
 
+func _output_block(require_active: bool) -> StringName:
+	if not _initialized: return &"not_initialized"
+	if _fatal: return &"audio_runtime_indeterminate"
+	if require_active and not _pause_handle.is_empty(): return &"audio_suspended"
+	return &""
+
+
 func play_sfx(cue_id: String, context: Dictionary = {}) -> Dictionary:
-	if not _initialized:
-		return _failure(&"not_initialized")
-	if _fatal:
-		return _failure(&"audio_runtime_indeterminate")
+	var blocked := _output_block(false)
+	if blocked != &"": return _failure(blocked)
 	if not context.is_empty():
 		return _failure(&"invalid_audio_context")
 	var resolved := _manifest.get_cue(cue_id)
@@ -257,44 +247,40 @@ func play_sfx(cue_id: String, context: Dictionary = {}) -> Dictionary:
 func _play_cue(cue_id: String, record: Dictionary, stream: AudioStream = null) -> Dictionary:
 	if not _pause_handle.is_empty() and record["bus"] != &"UI":
 		return _failure(&"audio_suspended")
-	var loaded: Dictionary = {"ok": true, "value": stream} if stream != null else _playback_port.call(&"load_stream", record["path"])
-	if not loaded.get("ok", false):
-		return _warn_missing(cue_id)
-	var captured: Dictionary = _playback_port.call(&"capture_runtime")
-	if not captured.get("ok", false):
-		return captured
-	var bus: StringName = record["bus"]
+	if stream == null:
+		var loaded: Dictionary = _playback_port.load_stream(record.path)
+		if not loaded.get("ok", false):
+			return _warn_missing(cue_id)
+		stream = loaded.value
+	var bus: StringName = record.bus
 	var pool: Array[StringName] = UI_PLAYERS if bus == &"UI" else SFX_PLAYERS
 	var play_sequences: Dictionary = _pool_play_sequence[bus]
-	var cursor := -1
-	var captured_players: Dictionary = captured["value"].get("players", {})
-	for index in range(pool.size()):
-		if not bool(captured_players.get(pool[index], {}).get("playing", false)):
+	var cursor := 0
+	var oldest := _play_sequence
+	for index in pool.size():
+		var id := pool[index]
+		if not _playback_port.is_player_playing(id):
 			cursor = index
 			break
-	if cursor < 0:
-		var oldest_sequence := 9223372036854775807
-		for index in range(pool.size()):
-			var sequence := int(play_sequences.get(pool[index], 0))
-			if sequence < oldest_sequence:
-				oldest_sequence = sequence
-				cursor = index
+		var sequence := int(play_sequences.get(id, 0))
+		if sequence < oldest:
+			oldest = sequence
+			cursor = index
 	var player_id := pool[cursor]
-	for operation in [
-		[&"stop", [player_id]],
-		[&"assign_stream", [player_id, loaded["value"]]],
-		[&"set_player_db", [player_id, float(record.get("gain_db", 0.0))]],
-		[&"play", [player_id]],
-	]:
-		var result: Dictionary = _playback_port.callv(operation[0], operation[1])
-		if not result.get("ok", false):
-			var rollback: Dictionary = _playback_port.call(&"restore_runtime", captured["value"])
-			if not rollback.get("ok", false):
-				_latch_consumer_fatal(&"sfx_rollback", rollback)
-				var fatal := _failure(&"audio_runtime_indeterminate")
-				fatal["fatal"] = true
-				return fatal
-			return result
+	var backup: Dictionary = _playback_port.capture_player(player_id)
+	if backup.is_empty(): return _failure(&"invalid_audio_runtime")
+	var result: Dictionary = _playback_port.stop(player_id)
+	if result.get("ok", false):
+		result = _playback_port.assign_stream(player_id, stream)
+	if result.get("ok", false):
+		result = _playback_port.set_player_db(player_id, float(record.get("gain_db", 0.0)))
+	if result.get("ok", false):
+		result = _playback_port.play(player_id)
+	if not result.get("ok", false):
+		var rollback: Dictionary = _playback_port.restore_player(player_id, backup)
+		if not rollback.get("ok", false):
+			return _rollback_failure(&"sfx_rollback", rollback)
+		return result
 	_play_sequence += 1
 	play_sequences[player_id] = _play_sequence
 	var receipt := {"cue_id": cue_id, "bus": bus, "player_slot": cursor}
@@ -341,9 +327,18 @@ func apply_profile_preferences(changed_path: StringName = &"") -> Dictionary:
 		changed_path = &""
 	if changed_path != &"" and not String(changed_path).begins_with("preferences.audio."):
 		return {"ok": true, "code": &"ok", "value": _settings, "receipt": {}, "unchanged": true}
-	var audio := {}
-	for key: String in AUDIO_DEFAULTS:
-		audio[key] = _profile.get_preference(StringName("preferences.audio."+key),AUDIO_DEFAULTS[key])
+	var audio := {
+		"master_volume": _profile.get_preference(CHANNELS.master.volume, 1.0),
+		"master_muted": _profile.get_preference(CHANNELS.master.muted, false),
+		"music_volume": _profile.get_preference(CHANNELS.music.volume, 0.8),
+		"music_muted": _profile.get_preference(CHANNELS.music.muted, false),
+		"ambience_volume": _profile.get_preference(CHANNELS.ambience.volume, 0.65),
+		"ambience_muted": _profile.get_preference(CHANNELS.ambience.muted, false),
+		"sfx_volume": _profile.get_preference(CHANNELS.sfx.volume, 0.8),
+		"sfx_muted": _profile.get_preference(CHANNELS.sfx.muted, false),
+		"mute_when_inactive": _profile.get_preference(&"preferences.audio.mute_when_inactive", true),
+		"output_mode": _profile.get_preference(&"preferences.audio.output_mode", "stereo"),
+	}
 	if not _valid_prepared_audio(audio): return _failure(&"invalid_audio_settings")
 	var candidate := _settings_from_audio(audio)
 	var applied := _apply_settings_silent(candidate)
@@ -361,9 +356,10 @@ func prepare_semantic_restore(snapshot: Dictionary, prepared_profile: Dictionary
 	var validated := _validate_snapshot(snapshot)
 	if not validated.get("ok", false):
 		return validated
-	var preferences: Dictionary = prepared_profile.get("preferences", prepared_profile)
-	var audio: Dictionary = preferences.get("audio", {})
-	if not _valid_prepared_audio(audio):
+	var preferences: Variant = prepared_profile.get("preferences", prepared_profile)
+	if not preferences is Dictionary: return _failure(&"invalid_restore_plan")
+	var audio: Variant = preferences.get("audio")
+	if not audio is Dictionary or not _valid_prepared_audio(audio):
 		return _failure(&"invalid_restore_plan")
 	if not _supports_output_mode(audio.output_mode): return _failure(&"unsupported_audio_output_mode")
 	var plan := {"audio": audio}
@@ -380,51 +376,58 @@ func prepare_semantic_restore(snapshot: Dictionary, prepared_profile: Dictionary
 
 
 func _installed_scene_registration() -> Dictionary:
-	var owner: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
-	var selected: Dictionary = owner.scene_contract_tables()
-	return {"ok": true, "value": selected.bundle} if selected.ok else selected
+	return DialogicEntryManifest.scene_registration()
 
 
 func _resolve_scene_snapshot(snapshot: Dictionary) -> Dictionary:
 	var installed: Dictionary = _installed_scene_registration()
 	if not installed.get("ok", false): return installed
-	return AudioManifest.resolve_scene_context(snapshot, installed.value)
+	if is_same(installed.value, _resolved_registration) and not _resolved_scene.is_empty() \
+			and is_same(snapshot, _resolved_scene.value.snapshot):
+		return _resolved_scene
+	var resolved := AudioManifest.resolve_scene_context(snapshot, installed.value)
+	if resolved.ok and not DialogicEntryManifest.prepared_scene_contract(installed.value).is_empty():
+		_resolved_registration = installed.value
+		_resolved_scene = resolved
+	return resolved
 
 
-func _prepare_scene_output(prepared: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
-	prepared["stream"] = null
-	prepared["missing_media"] = false
-	if prepared.record == null: return {"ok": true, "value": prepared}
-	var media := _prepare_scene_asset(prepared.record)
-	if not media.ok: return media
-	prepared.merge(media.value, true)
+func _prepare_scene_output(resolution: Dictionary) -> Dictionary:
+	var blocked := _output_block(false)
+	if blocked != &"": return _failure(blocked)
+	var prepared := resolution.duplicate()
+	if prepared.record == null:
+		prepared["stream"] = null
+		prepared["missing_media"] = false
+	else:
+		var media := _prepare_scene_asset(prepared.record)
+		if not media.ok: return media
+		prepared.merge(media.value, true)
 	return {"ok": true, "value": prepared}
 
 
 func _prepare_scene_asset(asset: Dictionary) -> Dictionary:
 	var key: String = asset.path + ":" + asset.sha256
-	if _scene_streams.has(key): return {"ok": true, "value": _scene_streams[key]}
-	if not FileAccess.file_exists(asset.path):
-		return {"ok": true, "value": {"stream": null, "missing_media": true}}
-	if FileAccess.get_sha256(asset.path) != asset.sha256:
-		return _failure(&"scene_audio_asset_digest_mismatch")
-	var loaded: Dictionary = _playback_port.call(&"load_stream", asset.path)
-	if not loaded.get("ok", false): return loaded
-	var stream: Variant = loaded.get("value")
-	if not stream is AudioStream: return _failure(&"invalid_scene_audio_stream")
+	var stream: Variant = _scene_streams.get(key)
+	if stream == null:
+		if not FileAccess.file_exists(asset.path):
+			return {"ok": true, "value": {"stream": null, "missing_media": true}}
+		if FileAccess.get_sha256(asset.path) != asset.sha256:
+			return _failure(&"scene_audio_asset_digest_mismatch")
+		var loaded: Dictionary = _playback_port.call(&"load_stream", asset.path)
+		if not loaded.get("ok", false): return loaded
+		stream = loaded.get("value")
+		if not stream is AudioStream: return _failure(&"invalid_scene_audio_stream")
 	var length: float = stream.get_length()
 	if not is_finite(length) or absf(length - float(asset.duration_ms) / 1000.0) > 0.001:
 		return _failure(&"scene_audio_duration_mismatch")
-	_scene_streams[key] = {"stream": stream, "missing_media": false}
-	return {"ok": true, "value": _scene_streams[key]}
+	_scene_streams[key] = stream
+	return {"ok": true, "value": {"stream": stream, "missing_media": false}}
 
 
 func play_scene_sfx(asset_id: String) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
-	if not _pause_handle.is_empty(): return _failure(&"audio_suspended")
+	var blocked := _output_block(true)
+	if blocked != &"": return _failure(blocked)
 	var installed := _installed_scene_registration()
 	if not installed.ok: return installed
 	for asset: Dictionary in installed.value.audio_catalogue.assets:
@@ -439,8 +442,8 @@ func play_scene_sfx(asset_id: String) -> Dictionary:
 
 func prepare_scene_admission(context: Dictionary, fade_seconds: float = 0.0) -> Dictionary:
 	if not is_finite(fade_seconds) or fade_seconds < 0.0: return _failure(&"invalid_scene_audio_fade")
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
+	var blocked := _output_block(false)
+	if blocked != &"": return _failure(blocked)
 	var resolved := _resolve_scene_snapshot(context)
 	if not resolved.ok: return resolved
 	var prepared: Dictionary = _prepare_scene_output(resolved.value)
@@ -449,9 +452,8 @@ func prepare_scene_admission(context: Dictionary, fade_seconds: float = 0.0) -> 
 
 
 func apply_scene_admission(plan: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
-	if not _pause_handle.is_empty(): return _failure(&"audio_suspended")
+	var blocked := _output_block(true)
+	if blocked != &"": return _failure(blocked)
 	if not plan.get("snapshot") is Dictionary:
 		return _failure(&"invalid_scene_audio_plan")
 	var resolved: Dictionary = _resolve_scene_snapshot(plan.snapshot)
@@ -491,9 +493,8 @@ func _install_scene_output(prepared: Dictionary, restoring: bool, fade_seconds: 
 		operations.append([&"assign_stream", [target_player, prepared.stream]])
 		operations.append([&"set_player_db", [target_player, prepared.record.gain_db]])
 		operations.append([&"play", [target_player, position]])
-	for operation: Array in operations:
-		var result: Dictionary = _playback_port.callv(operation[0], operation[1])
-		if not result.get("ok", false): return result
+	var result := _run_operations(operations)
+	if not result.get("ok", false): return result
 	_semantic = prepared.snapshot
 	_records = EMPTY_RECORDS if prepared.record == null else EMPTY_RECORDS.merged({channel: prepared.record}, true)
 	_music_player = MUSIC_PLAYERS[0]
@@ -525,9 +526,8 @@ func _transition_scene_music(prepared: Dictionary, fade_seconds: float) -> Dicti
 			if fade_seconds <= 0.0: operations.append([&"stop_and_clear", [player]])
 	if fade_seconds > 0.0:
 		operations.append([&"create_parallel_tween", [&"music", tracks, fade_seconds]])
-	for operation: Array in operations:
-		var result: Dictionary = _playback_port.callv(operation[0], operation[1])
-		if not result.ok: return result
+	var result := _run_operations(operations)
+	if not result.get("ok", false): return result
 	_semantic = prepared.snapshot
 	_records = EMPTY_RECORDS if prepared.record == null else EMPTY_RECORDS.merged({&"music": prepared.record}, true)
 	if prepared.stream != null: _music_player = new_player
@@ -553,9 +553,8 @@ func capture_restore_state() -> Dictionary:
 
 
 func apply_restore_silent(plan: Dictionary) -> Dictionary:
-	if not _initialized: return _failure(&"not_initialized")
-	if _fatal: return _failure(&"audio_runtime_indeterminate")
-	if not _pause_handle.is_empty(): return _failure(&"audio_suspended")
+	var blocked := _output_block(true)
+	if blocked != &"": return _failure(blocked)
 	var scene_audio_mode: Variant = plan.get("scene_audio_mode", "load")
 	if scene_audio_mode not in ["entry", "load"]: return _failure(&"invalid_restore_plan")
 	var snapshot: Variant = plan.get("snapshot")
@@ -585,10 +584,13 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 	else:
 		if _semantic.get("kind") == "scene_audio":
 			_semantic = EMPTY_SEMANTIC_CONTEXT
-		var music := _set_context(&"music", snapshot["music_context_id"], snapshot["music_context"], 0.0, true, true)
-		if not music.get("ok", false): return _compensate_restore_failure(music)
-		var ambience := _set_context(&"ambience", snapshot["ambience_context_id"], snapshot["ambience_context"], 0.0, true, true)
-		if not ambience.get("ok", false): return _compensate_restore_failure(ambience)
+		for channel: StringName in [&"music", &"ambience"]:
+			var result := _set_context(channel, snapshot["%s_context_id" % channel], snapshot["%s_context" % channel], true)
+			if not result.get("ok", false):
+				var failure := _compensate_restore_failure(result)
+				if failure.get("fatal", false):
+					_silence_failed_channel(channel)
+				return failure
 	if not audio.is_empty():
 		var candidate := _settings_from_audio(audio)
 		var settings_result := _apply_settings_silent(candidate)
@@ -607,10 +609,7 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 		return _failure(&"invalid_restore_backup")
 	var restored: Dictionary = _playback_port.call(&"restore_runtime", source["runtime"])
 	if not restored.get("ok", false):
-		_latch_consumer_fatal(&"restore_rollback", restored)
-		var failure := _failure(&"audio_runtime_indeterminate")
-		failure["fatal"] = true
-		return failure
+		return _rollback_failure(&"restore_rollback", restored)
 	_semantic = source["snapshot"]
 	_settings = source["settings"]
 	_records = source["records"]
@@ -632,141 +631,116 @@ func finalize_restore() -> Dictionary:
 
 func _notification(what: int) -> void:
 	if not _initialized: return
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_focus_loss_mute = true
-		if _settings_transactions.is_busy():
-			_settings_transactions.invalidate_preview()
-			return
+	var leaving := what == NOTIFICATION_APPLICATION_FOCUS_OUT
+	if not leaving and (what != NOTIFICATION_APPLICATION_FOCUS_IN or not _focus_loss_mute):
+		return
+	_focus_loss_mute = leaving
+	if _settings_transactions.is_busy():
+		_settings_transactions.invalidate_preview()
+		return
+	if leaving:
 		var settled: Dictionary = _settings_transactions.cancel_current_preview()
 		if not settled.get("ok", false):
 			_latch_consumer_fatal(&"settings_focus_cleanup", settled)
 			return
-		var applied := _apply_settings_silent(_settings)
-		if not applied.get("ok", false): _latch_consumer_fatal(&"focus_output_apply", applied)
-	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and _focus_loss_mute:
-		_focus_loss_mute = false
-		if _settings_transactions.is_busy():
-			_settings_transactions.invalidate_preview()
-			return
-		var applied := _apply_settings_silent(_settings)
-		if not applied.get("ok", false): _latch_consumer_fatal(&"focus_output_apply", applied)
+	var applied := _apply_settings_silent(_settings)
+	if not applied.get("ok", false): _latch_consumer_fatal(&"focus_output_apply", applied)
 
 
-func _set_context(channel_id: StringName, context_id: String, context: Dictionary, duration_override: float, silent: bool, force_restart: bool = false) -> Dictionary:
+func _set_context(channel_id: StringName, context_id: String, context: Dictionary, restoring: bool = false) -> Dictionary:
 	if _semantic.get("kind") == "scene_audio":
 		return _failure(&"scene_audio_active")
-	if not _initialized:
-		return _failure(&"not_initialized")
-	if _fatal:
-		return _failure(&"audio_runtime_indeterminate")
-	if not _pause_handle.is_empty():
-		return _failure(&"audio_suspended")
+	var blocked := _output_block(true)
+	if blocked != &"": return _failure(blocked)
+	var id_key := "%s_context_id" % channel_id
+	var context_key := "%s_context" % channel_id
+	var record := {}
+	var stream: AudioStream
 	if context_id.is_empty():
 		if not context.is_empty():
 			return _failure(&"invalid_audio_snapshot")
-		return _clear_channel(channel_id, silent)
-	var resolved: Dictionary = _manifest.resolve_music_context(context_id, context) if channel_id == &"music" else _manifest.resolve_ambience_context(context_id, context)
-	if not resolved.get("ok", false):
-		return resolved
-	var record: Dictionary = resolved["value"]
-	var id_key := "%s_context_id" % channel_id
-	var context_key := "%s_context" % channel_id
-	if not force_restart and _semantic[id_key] == context_id and _semantic[context_key] == context and _records[channel_id].get("path", "") == record["path"]:
-		return {"ok": true, "code": &"ok", "value": get_semantic_audio_context(), "receipt": {}, "unchanged": true}
-	var loaded: Dictionary = _playback_port.call(&"load_stream", record["path"])
-	if not loaded.get("ok", false):
-		return _warn_missing(context_id)
-	var captured: Dictionary = _playback_port.call(&"capture_runtime")
-	if not captured.get("ok", false):
-		return captured
-	var prior_record: Dictionary = _records[channel_id]
-	var old_player: StringName = _music_player if channel_id == &"music" else _ambience_player
+		context = {}
+	else:
+		var resolved: Dictionary = _manifest.resolve_music_context(context_id, context) if channel_id == &"music" else _manifest.resolve_ambience_context(context_id, context)
+		if not resolved.get("ok", false):
+			return resolved
+		record = resolved.value
+		if not restoring and _semantic[id_key] == context_id and _semantic[context_key] == context and _records[channel_id].get("path", "") == record.path:
+			return {"ok": true, "code": &"ok", "value": get_semantic_audio_context(), "receipt": {}, "unchanged": true}
+		var loaded: Dictionary = _playback_port.call(&"load_stream", record.path)
+		if not loaded.get("ok", false):
+			return _warn_missing(context_id)
+		stream = loaded.value
+	var backup := {}
+	if not restoring:
+		var captured: Dictionary = _playback_port.call(&"capture_runtime")
+		if not captured.get("ok", false): return captured
+		backup = captured.value
 	var players := MUSIC_PLAYERS if channel_id == &"music" else AMBIENCE_PLAYERS
+	var old_player := _music_player if channel_id == &"music" else _ambience_player
 	var new_player: StringName = players[1] if old_player == players[0] else players[0]
-	var target_db := 0.0
-	var duration := duration_override if duration_override >= 0.0 else maxf(float(prior_record.get("fade_out_seconds", 0.0)), float(record["fade_in_seconds"]))
-	var operations: Array = [
-		[&"kill_tween", [channel_id]],
-		[&"assign_stream", [new_player, loaded["value"]]],
-		[&"set_player_db", [new_player, SILENCE_DB]],
-		[&"play", [new_player]],
-	]
-	for operation in operations:
-		var result: Dictionary = _playback_port.callv(operation[0], operation[1])
-		if not result.get("ok", false):
-			return _rollback_failed_context(channel_id, captured["value"], result, not silent)
-	if duration <= 0.0:
-		for operation in [
-			[&"set_player_db", [new_player, target_db]],
-			[&"set_player_db", [old_player, SILENCE_DB]],
-			[&"stop_and_clear", [old_player]],
-		]:
-			var result: Dictionary = _playback_port.callv(operation[0], operation[1])
-			if not result.get("ok", false):
-				return _rollback_failed_context(channel_id, captured["value"], result, not silent)
-	else:
-		var captured_players: Dictionary = captured["value"].get("players", {})
-		var old_from_db := float(captured_players.get(old_player, {}).get("volume_db", target_db))
-		var tracks: Array[Dictionary] = [
-			{"player_id": new_player, "from_db": SILENCE_DB, "to_db": target_db},
-			{"player_id": old_player, "from_db": old_from_db, "to_db": SILENCE_DB, "stop_on_complete": true},
-		]
-		var tweened: Dictionary = _playback_port.call(&"create_parallel_tween", channel_id, tracks, duration)
-		if not tweened.get("ok", false):
-			return _rollback_failed_context(channel_id, captured["value"], tweened, not silent)
-	if channel_id == &"music": _music_player = new_player
-	else: _ambience_player = new_player
-	_records = _records.merged({channel_id: record}, true)
-	_semantic = _semantic.merged({id_key: context_id, context_key: context}, true)
-	if silent: return {"ok": true}
-	if channel_id == &"music":
-		music_context_changed.emit(context_id, context)
-	else:
-		ambience_context_changed.emit(context_id, context)
-	return {"ok": true, "code": &"ok", "value": get_semantic_audio_context(), "receipt": {}}
-
-
-func _clear_channel(channel_id: StringName, silent: bool) -> Dictionary:
-	var captured: Dictionary = _playback_port.call(&"capture_runtime")
-	if not captured.get("ok", false):
-		return captured
-	var players := MUSIC_PLAYERS if channel_id == &"music" else AMBIENCE_PLAYERS
 	var operations: Array = [[&"kill_tween", [channel_id]]]
-	for player_id in players:
-		operations.append([&"set_player_db", [player_id, SILENCE_DB]])
-		operations.append([&"stop_and_clear", [player_id]])
-	for operation in operations:
-		var result: Dictionary = _playback_port.callv(operation[0], operation[1])
-		if not result.get("ok", false):
-			return _rollback_failed_context(channel_id, captured["value"], result, not silent)
-	var id_key := "%s_context_id" % channel_id
-	var context_key := "%s_context" % channel_id
-	_semantic = _semantic.merged({id_key: "", context_key: {}}, true)
-	_records = _records.merged({channel_id: {}}, true)
-	if silent: return {"ok": true}
-	if channel_id == &"music":
-		music_context_changed.emit("", {})
+	if context_id.is_empty():
+		for player_id in players:
+			operations.append([&"set_player_db", [player_id, SILENCE_DB]])
+			operations.append([&"stop_and_clear", [player_id]])
 	else:
-		ambience_context_changed.emit("", {})
+		operations.append([&"assign_stream", [new_player, stream]])
+		operations.append([&"set_player_db", [new_player, SILENCE_DB]])
+		operations.append([&"play", [new_player]])
+		var duration := 0.0 if restoring else maxf(float(_records[channel_id].get("fade_out_seconds", 0.0)), float(record.fade_in_seconds))
+		if duration <= 0.0:
+			operations.append([&"set_player_db", [new_player, 0.0]])
+			operations.append([&"set_player_db", [old_player, SILENCE_DB]])
+			operations.append([&"stop_and_clear", [old_player]])
+		else:
+			var old_from_db := float(backup.get("players", {}).get(old_player, {}).get("volume_db", 0.0))
+			var tracks: Array[Dictionary] = [
+				{"player_id": new_player, "from_db": SILENCE_DB, "to_db": 0.0},
+				{"player_id": old_player, "from_db": old_from_db, "to_db": SILENCE_DB, "stop_on_complete": true},
+			]
+			operations.append([&"create_parallel_tween", [channel_id, tracks, duration]])
+	var result := _run_operations(operations)
+	if not result.get("ok", false):
+		return result if restoring else _rollback_failed_context(channel_id, backup, result)
+	if not context_id.is_empty():
+		if channel_id == &"music": _music_player = new_player
+		else: _ambience_player = new_player
+	if not context_id.is_empty() or not _semantic[id_key].is_empty() or not _records[channel_id].is_empty():
+		_records = _records.merged({channel_id: record}, true)
+		_semantic = _semantic.merged({id_key: context_id, context_key: context}, true)
+	if restoring: return {"ok": true}
+	if channel_id == &"music":
+		music_context_changed.emit(context_id, context if not context_id.is_empty() else {})
+	else:
+		ambience_context_changed.emit(context_id, context if not context_id.is_empty() else {})
 	return {"ok": true, "code": &"ok", "value": get_semantic_audio_context(), "receipt": {}}
 
 
-func _rollback_failed_context(channel_id: StringName, backup: Dictionary, cause: Dictionary, restart_music: bool) -> Dictionary:
-	if channel_id == &"music" and restart_music:
+func _run_operations(operations: Array) -> Dictionary:
+	for operation: Array in operations:
+		var result: Dictionary = _playback_port.callv(operation[0], operation[1])
+		if not result.get("ok", false): return result
+	return {"ok": true}
+
+
+func _rollback_failed_context(channel_id: StringName, backup: Dictionary, cause: Dictionary) -> Dictionary:
+	if channel_id == &"music":
 		_restart_music_in_backup(backup)
 	var rollback: Dictionary = _playback_port.call(&"restore_runtime", backup)
 	if not rollback.get("ok", false):
-		_playback_port.call(&"kill_tween", channel_id)
-		var players := MUSIC_PLAYERS if channel_id == &"music" else AMBIENCE_PLAYERS
-		for player_id in players:
-			_playback_port.call(&"stop", player_id)
-		var bus_name: StringName = CHANNELS[channel_id]["bus"]
-		_playback_port.call(&"set_bus_state", bus_name, SILENCE_DB, true)
-		_latch_consumer_fatal(&"context_rollback", rollback)
-		var fatal := _failure(&"audio_runtime_indeterminate")
-		fatal["fatal"] = true
-		return fatal
+		_silence_failed_channel(channel_id)
+		return _rollback_failure(&"context_rollback", rollback)
 	return cause
+
+
+func _silence_failed_channel(channel_id: StringName) -> void:
+	_playback_port.call(&"kill_tween", channel_id)
+	var players := MUSIC_PLAYERS if channel_id == &"music" else AMBIENCE_PLAYERS
+	for player_id in players:
+		_playback_port.call(&"stop", player_id)
+	var bus_name: StringName = CHANNELS[channel_id]["bus"]
+	_playback_port.call(&"set_bus_state", bus_name, SILENCE_DB, true)
 
 
 func _restart_music_in_backup(runtime: Dictionary) -> void:
@@ -814,32 +788,33 @@ func _apply_settings_silent(candidate: Dictionary) -> Dictionary:
 
 
 func _apply_settings_output(candidate: Dictionary) -> Dictionary:
-	var audio := {}
+	var mode: Variant = candidate.get(&"output_mode")
+	var inactive: Variant = candidate.get(&"mute_when_inactive")
+	if not _valid_output_options(mode, inactive):
+		return _failure(&"invalid_audio_settings")
+	var states := {}
 	for channel: StringName in CHANNELS:
 		var value: Variant = candidate.get(channel)
-		if typeof(value) != TYPE_DICTIONARY or value.size() != 2: return _failure(&"invalid_audio_settings")
-		audio[String(channel) + "_volume"] = value.get("volume")
-		audio[String(channel) + "_muted"] = value.get("muted")
-	audio["output_mode"] = candidate.get(&"output_mode")
-	audio["mute_when_inactive"] = candidate.get(&"mute_when_inactive")
-	if not _valid_prepared_audio(audio): return _failure(&"invalid_audio_settings")
+		if typeof(value) != TYPE_DICTIONARY or value.size() != 2 \
+				or not _valid_channel(value.get("volume"), value.get("muted")):
+			return _failure(&"invalid_audio_settings")
+		var linear: float = value.volume
+		var silent := linear <= VOLUME_SILENCE_THRESHOLD
+		states[CHANNELS[channel].bus] = {
+			"db": SILENCE_DB if silent else linear_to_db(linear),
+			"muted": value.muted or silent or (_focus_loss_mute and inactive),
+		}
+	states[&"UI"] = states[&"SFX"]
 	for method: StringName in [&"capture_output", &"restore_output", &"output_matches", &"set_output_mode"]:
 		if not _playback_port.has_method(method): return _failure(&"settings_audio_unavailable")
 	var captured: Dictionary = _playback_port.capture_output()
 	if not captured.get("ok", false): return captured
-	var states := {}
-	for channel: StringName in CHANNELS:
-		var linear: float = audio[String(channel) + "_volume"]
-		var muted: bool = audio[String(channel) + "_muted"] or linear <= VOLUME_SILENCE_THRESHOLD \
-			or (_focus_loss_mute and audio.mute_when_inactive)
-		states[CHANNELS[channel].bus] = {"db": SILENCE_DB if linear <= VOLUME_SILENCE_THRESHOLD else linear_to_db(linear), "muted": muted}
-	states[&"UI"] = states[&"SFX"]
-	var applied: Dictionary = _playback_port.set_output_mode(audio.output_mode)
+	var applied: Dictionary = _playback_port.set_output_mode(mode)
 	if applied.get("ok", false):
 		for bus: StringName in states:
 			applied = _playback_port.set_bus_state(bus, states[bus].db, states[bus].muted)
 			if not applied.get("ok", false): break
-	if applied.get("ok", false) and not _playback_port.output_matches(states, audio.output_mode):
+	if applied.get("ok", false) and not _playback_port.output_matches(states, mode):
 		applied = _failure(&"audio_output_unproven")
 	if not applied.get("ok", false):
 		var restored: Dictionary = _playback_port.restore_output(captured.value)
@@ -854,19 +829,14 @@ func _rollback_settings(backup: Dictionary, cause: Dictionary) -> Dictionary:
 	var rollback: Dictionary = _playback_port.call(&"restore_runtime", backup)
 	if rollback.get("ok", false):
 		return cause
-	_latch_consumer_fatal(&"settings_rollback", rollback)
-	var fatal := _failure(&"audio_runtime_indeterminate")
-	fatal["fatal"] = true
-	return fatal
+	return _rollback_failure(&"settings_rollback", rollback)
 
 
 func _validate_snapshot(snapshot: Dictionary) -> Dictionary:
 	if snapshot.get("kind") == "scene_audio":
 		return _resolve_scene_snapshot(snapshot)
 	var exact := ["ambience_context", "ambience_context_id", "music_context", "music_context_id"]
-	var keys: Array = snapshot.keys()
-	keys.sort()
-	if keys != exact:
+	if snapshot.size() != exact.size() or not snapshot.has_all(exact):
 		return _failure(&"invalid_audio_snapshot")
 	if typeof(snapshot["music_context_id"]) != TYPE_STRING or typeof(snapshot["ambience_context_id"]) != TYPE_STRING or typeof(snapshot["music_context"]) != TYPE_DICTIONARY or typeof(snapshot["ambience_context"]) != TYPE_DICTIONARY:
 		return _failure(&"invalid_audio_snapshot")
@@ -898,16 +868,20 @@ func _supports_output_mode(mode: String) -> bool:
 
 
 func _valid_prepared_audio(audio: Dictionary) -> bool:
-	if audio.size() != AUDIO_DEFAULTS.size(): return false
-	for key: String in AUDIO_DEFAULTS:
-		if not audio.has(key): return false
-	for channel_id in ["master","music","ambience","sfx"]:
-		var volume: Variant = audio[channel_id+"_volume"]
-		if typeof(volume) != TYPE_FLOAT or not is_finite(volume) or volume < 0.0 or volume > 1.0:
+	if audio.size() != CHANNELS.size() * 2 + 2: return false
+	for channel: String in ["master", "music", "ambience", "sfx"]:
+		if not _valid_channel(audio.get(channel + "_volume"), audio.get(channel + "_muted")):
 			return false
-		if typeof(audio[channel_id+"_muted"]) != TYPE_BOOL: return false
-	return (typeof(audio.mute_when_inactive) == TYPE_BOOL
-		and typeof(audio.output_mode) == TYPE_STRING and audio.output_mode in ["stereo","mono"])
+	return _valid_output_options(audio.get("output_mode"), audio.get("mute_when_inactive"))
+
+
+static func _valid_channel(volume: Variant, muted: Variant) -> bool:
+	return typeof(volume) == TYPE_FLOAT and is_finite(volume) and volume >= 0.0 \
+			and volume <= 1.0 and typeof(muted) == TYPE_BOOL
+
+
+static func _valid_output_options(mode: Variant, inactive: Variant) -> bool:
+	return typeof(inactive) == TYPE_BOOL and typeof(mode) == TYPE_STRING and mode in ["stereo", "mono"]
 
 
 func _warn_missing(semantic_id: String) -> Dictionary:
@@ -929,6 +903,13 @@ func _on_port_runtime_failure(channel_id: StringName, result: Dictionary) -> voi
 	_latch_consumer_fatal(&"playback_completion", {"code": result.get("code", &"audio_runtime_failure"), "channel_id": channel_id, "details": result})
 
 
+func _rollback_failure(phase: StringName, cause: Dictionary) -> Dictionary:
+	_latch_consumer_fatal(phase, cause)
+	var failure := _failure(&"audio_runtime_indeterminate")
+	failure["fatal"] = true
+	return failure
+
+
 func _latch_consumer_fatal(phase: StringName, result: Dictionary) -> void:
 	_fatal = true
 	var failure := {
@@ -948,13 +929,11 @@ func _latch_consumer_fatal(phase: StringName, result: Dictionary) -> void:
 
 
 func _valid_pause_handle(handle: Dictionary) -> bool:
-	var keys: Array = handle.keys()
-	keys.sort()
-	return keys == ["generation", "handle_id", "holder", "reason"] \
-			and typeof(handle.generation) == TYPE_INT and int(handle.generation) > 0 \
+	return handle.size() == 4 and handle.has_all(["generation", "handle_id", "holder", "reason"]) \
+			and typeof(handle.generation) == TYPE_INT and handle.generation > 0 \
 			and typeof(handle.handle_id) == TYPE_STRING \
-			and not str(handle.handle_id).is_empty() \
-			and str(handle.handle_id) == str(handle.handle_id).strip_edges() \
+			and not handle.handle_id.is_empty() \
+			and handle.handle_id == handle.handle_id.strip_edges() \
 			and typeof(handle.holder) == TYPE_STRING_NAME \
 			and not String(handle.holder).is_empty() \
 			and String(handle.holder) == String(handle.holder).strip_edges() \
@@ -962,27 +941,22 @@ func _valid_pause_handle(handle: Dictionary) -> bool:
 			and handle.reason == &"universal_pause"
 
 
+func _pause_member(result: Variant, key: StringName) -> Variant:
+	if typeof(result) != TYPE_DICTIONARY or typeof(result.get("ok")) != TYPE_BOOL or not result.ok \
+			or result.get("code") != &"ok" or typeof(result.get("value")) != TYPE_DICTIONARY \
+			or result.value.size() != 1:
+		return null
+	return result.value.get(key)
+
+
 func _valid_port_pause_result(result: Variant, member: StringName) -> bool:
-	var key := String(member)
-	return typeof(result) == TYPE_DICTIONARY \
-			and typeof(result.get("ok")) == TYPE_BOOL and result.ok \
-			and result.get("code") == &"ok" \
-			and typeof(result.get("value")) == TYPE_DICTIONARY \
-			and result.value.size() == 1 and typeof(result.value.get(key)) == TYPE_BOOL \
-			and bool(result.value[key])
+	var value: Variant = _pause_member(result, member)
+	return typeof(value) == TYPE_BOOL and value
 
 
 func _port_pause_state() -> StringName:
-	var state: Variant = _playback_port.call(&"get_pause_suspension_state")
-	if typeof(state) != TYPE_DICTIONARY \
-			or typeof(state.get("ok")) != TYPE_BOOL or not state.ok \
-			or state.get("code") != &"ok" \
-			or typeof(state.get("value")) != TYPE_DICTIONARY \
-			or state.value.size() != 1 \
-			or typeof(state.value.get("state")) != TYPE_STRING_NAME \
-			or state.value.state not in [&"Active", &"Suspended"]:
-		return &""
-	return state.value.state
+	var state: Variant = _pause_member(_playback_port.call(&"get_pause_suspension_state"), &"state")
+	return state if typeof(state) == TYPE_STRING_NAME and state in [&"Active", &"Suspended"] else &""
 
 
 func _port_failure_code(result: Variant, fallback: StringName) -> StringName:
@@ -993,29 +967,20 @@ func _port_failure_code(result: Variant, fallback: StringName) -> StringName:
 	return result.code
 
 
-func _prove_or_recover_port_active() -> bool:
+func _recover_pause_state(expected: StringName) -> bool:
 	var state := _port_pause_state()
-	if state == &"Active":
-		return true
-	if state != &"Suspended":
-		return false
-	var recovered: Variant = _playback_port.call(&"resume_pause_suspension")
-	return _valid_port_pause_result(recovered, &"resumed") \
-			and _port_pause_state() == &"Active"
-
-
-func _prove_or_recover_port_suspended() -> bool:
-	var state := _port_pause_state()
-	if state == &"Suspended":
-		return true
-	if state != &"Active":
-		return false
-	var recovered: Variant = _playback_port.call(
-		&"begin_pause_suspension", MUSIC_PLAYERS + AMBIENCE_PLAYERS,
-		SFX_PLAYERS + VOICE_PLAYERS
-	)
-	return _valid_port_pause_result(recovered, &"suspended") \
-			and _port_pause_state() == &"Suspended"
+	if state == expected: return true
+	if state == &"": return false
+	if expected == &"Active":
+		var resumed: Variant = _playback_port.call(&"resume_pause_suspension")
+		if not _valid_port_pause_result(resumed, &"resumed"): return false
+	else:
+		var suspended: Variant = _playback_port.call(
+			&"begin_pause_suspension", MUSIC_PLAYERS + AMBIENCE_PLAYERS,
+			SFX_PLAYERS + VOICE_PLAYERS
+		)
+		if not _valid_port_pause_result(suspended, &"suspended"): return false
+	return _port_pause_state() == expected
 
 
 func _lifecycle_success(value: Dictionary) -> Dictionary:

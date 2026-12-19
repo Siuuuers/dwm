@@ -239,3 +239,23 @@ func _assert_category_selection(category: String) -> void:
 		assert_eq(_content._sheets[id].visible, selected)
 		assert_eq(label.get_theme_color("font_color"),
 			button.get_theme_color(&"paper_ink" if selected else &"ink", &"Settings"))
+
+
+func test_category_layout_tracks_relabeling_and_target_size_between_refreshes() -> void:
+	var button: Button = _content._rails.language
+	var label: Label = button.get_child(0)
+	_content._localized_labels[label] = "Language"
+	_content.refresh_labels()
+	var compact := button.custom_minimum_size
+	_content.get_controller().refresh()
+	assert_eq(button.custom_minimum_size, compact)
+	_content._localized_labels[label] = "Language\nLanguage\nLanguage\nLanguage"
+	_content.refresh_labels()
+	assert_gt(button.custom_minimum_size.y, compact.y)
+	_content._localized_labels[label] = "Language"
+	_content.refresh_labels()
+	assert_eq(button.custom_minimum_size, compact)
+	_content.apply_text_size(125, true)
+	assert_gte(button.custom_minimum_size.y, 64.0)
+	_content.apply_text_size(125, false)
+	assert_eq(button.custom_minimum_size, compact)

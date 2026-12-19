@@ -1,5 +1,6 @@
 extends RefCounted
 
+const QUERY := preload("res://scripts/application/minesweeper/MinesweeperBoardPresentationQuery.gd")
 const OWNER := preload("res://scripts/application/run/DatingPhysicalOwner.gd")
 const ATTEMPTS := preload("res://scripts/profile/DatingAttemptLedger.gd")
 const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
@@ -42,10 +43,19 @@ func pull_scene_panel(command: Dictionary) -> Dictionary:
 	if not trusted.ok: return trusted
 	return _physical_owner.pull_scene_panel(str(command.physical_token))
 
-func dispatch_scene_panel_action(command: Dictionary, action: String, cell_index: int, expected_revision: int) -> Dictionary:
+func pull_scene_panel_view(command: Dictionary) -> Dictionary:
+	var result := pull_scene_panel(command)
+	if result.ok and result.value.board != null: QUERY.freeze_projection(result.value.board)
+	return result
+
+func dispatch_scene_panel_action(command: Dictionary, action: String, cell_index: int,
+		expected_revision: int, include_board: bool = true) -> Dictionary:
 	var trusted := _trusted_command(command)
 	if not trusted.ok: return trusted
-	return _physical_owner.dispatch_scene_panel_action(str(command.physical_token), action, cell_index, expected_revision)
+	return _physical_owner.dispatch_scene_panel_action(str(command.physical_token), action, cell_index, expected_revision, include_board)
+
+func submit_scene_panel_action(command: Dictionary, action: String, cell_index: int, expected_revision: int) -> Dictionary:
+	return dispatch_scene_panel_action(command, action, cell_index, expected_revision, false)
 
 func close_scene_challenge(command: Dictionary) -> Dictionary:
 	var trusted := _trusted_command(command)

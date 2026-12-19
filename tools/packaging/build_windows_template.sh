@@ -43,7 +43,7 @@ scons -j4 platform=windows arch=x86_64 target=template_release use_mingw=yes use
     linkflags=-Wl,--no-insert-timestamp,--gc-sections,--icf=safe,--threads=4 \
     disable_3d=yes disable_navigation_2d=yes disable_physics_2d=yes minizip=no builtin_certs=no \
     modules_enabled_by_default=no \
-    module_{freetype,gdscript,glslang,mbedtls,regex,svg,text_server_adv,webp}_enabled=yes \
+    module_{freetype,gdscript,glslang,jpg,mbedtls,regex,svg,text_server_adv,webp}_enabled=yes \
     d3d12=yes mesa_libs="$work/mesa" accesskit_sdk_path="$work/accesskit-c-0.21.2"
 llvm-strip -s -o "$output" bin/godot.windows.template_release.x86_64.llvm.exe
 sha256sum "$output"

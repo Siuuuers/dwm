@@ -21,6 +21,12 @@ func _board(width: int, revision: int) -> Dictionary:
 	return board
 
 func test_mounted_grid_updates() -> void:
+	_measure(false)
+
+func test_repeated_frozen_grid_updates() -> void:
+	_measure(true)
+
+func _measure(repeat_board: bool) -> void:
 	var grid := GRID.new()
 	add_child_autofree(grid)
 	assert_true(grid.configure())
@@ -31,7 +37,7 @@ func test_mounted_grid_updates() -> void:
 			var validation := 0
 			var presentation := 0
 			for iteration in 15:
-				var board: Dictionary = boards[iteration % 2]
+				var board: Dictionary = boards[0 if repeat_board else iteration % 2]
 				var start := Time.get_ticks_usec()
 				var valid := grid.can_present(board)
 				var mid := Time.get_ticks_usec()

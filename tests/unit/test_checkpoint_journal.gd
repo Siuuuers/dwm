@@ -261,3 +261,27 @@ func test_hashes_track_mutable_array_inside_a_read_only_snapshot() -> void:
 	assert_ne(journal.current_bundle_hash(), bundle_before)
 	assert_eq(journal.state_hash(), WRITER.sha256(backup))
 	assert_eq(journal.current_bundle_hash(), WRITER.sha256(current))
+
+func test_journal_hash_checks_nested_typed_arrays_before_caching() -> void:
+	var indices: Array[int] = [1]
+	var current := {"items": indices}
+	current.make_read_only()
+	var backup := {"current": current, "earlier": [], "next_sequence": 2, "run_id": run_id}
+	assert_true(journal.restore_state(backup).ok)
+	var before := journal.state_hash()
+	var bundle_before := journal.current_bundle_hash()
+	indices.append(2)
+	assert_ne(journal.state_hash(), before)
+	assert_ne(journal.current_bundle_hash(), bundle_before)
+	assert_eq(journal.state_hash(), WRITER.sha256(backup))
+	assert_eq(journal.current_bundle_hash(), WRITER.sha256(current))
+
+func test_journal_hash_keeps_canonical_fallback_and_preserves_hash_order() -> void:
+	for id: String in [run_id, "test" + String.chr(11)]:
+		for item: Variant in [0.95, -0.0, &"value", String.chr(11), 0.9500000000000001, Vector2.ZERO]:
+			var current := {"items": [item]}
+			var backup := {"current": current, "earlier": [], "next_sequence": 2, "run_id": id}
+			assert_true(journal.restore_state(backup).ok)
+			assert_eq(journal.current_bundle_hash(), WRITER.sha256(current))
+			assert_eq(journal.state_hash(), WRITER.sha256(backup))
+			assert_eq(journal.current_bundle_hash(), WRITER.sha256(current))

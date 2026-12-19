@@ -123,6 +123,9 @@ func _prepare_gallery_artwork() -> void:
 	if not _title_source_alive(): return
 	if _title_transition or is_instance_valid(_gallery_instance) or not _destination_runtime_ready("gallery"): return
 	if not _gallery_button.has_focus() and not _gallery_button.is_hovered(): return
+	_queue_gallery_artwork()
+
+func _queue_gallery_artwork() -> void:
 	if not is_instance_valid(_profile) or not _profile.has_method("has_displayed_artwork"): return
 	var paths: Array[String] = []
 	for id: String in ART_MANIFEST.GALLERY_IDS:
@@ -173,7 +176,7 @@ func _prepare_title_destination(destination: String) -> bool:
 		for other: String in TITLE_DESTINATIONS:
 			if other != destination:
 				loader.drop_queued_resources(TITLE_DESTINATIONS[other])
-	loader.prioritize_destination(destination)
+	if not _destination_runtime_ready(destination): loader.prioritize_runtime()
 	loader.queue_resources(paths, true)
 	while true:
 		if loader.resources_ready(paths) and _destination_runtime_ready(destination): break
@@ -440,6 +443,7 @@ func _on_gallery_pressed() -> void:
 			_gallery_instance.configure_replay(_gallery_replay_bridge)
 		_gallery_host.show()
 		_gallery_host.add_child(_gallery_instance)
+		_queue_gallery_artwork()
 	else:
 		_gallery_host.show()
 		_gallery_instance.open_in_title_host()

@@ -104,6 +104,57 @@ func test_fixed_geometry_fonts_and_targets_in_all_eighteen_presentations() -> vo
 				content.free()
 
 
+func test_live_text_size_changes_reach_visible_and_hidden_settings() -> void:
+	var fixture := _fixture()
+	var content: Control = fixture.content
+	var targets: Array[Control] = [
+		content.get_node("Heading/CategoryHeading"),
+		content.get_node("Footer/ControlSample/Selected").caption,
+		content.control_for(&"preferences.language.primary_locale_id"),
+		content.find_child("BindingCaption", true, false),
+	]
+	targets.append_array(content.wrapping_labels())
+	for dialog: ConfirmationDialog in content.confirmations.values():
+		targets.append_array([dialog.get_label(), dialog.get_cancel_button(), dialog.get_ok_button()])
+	for dialog: ConfirmationDialog in content._controls_sheet._dialogs:
+		targets.append(dialog.get_label())
+	for percent: int in [150, 125, 100]:
+		assert_true(fixture.profile.set_preference(&"preferences.accessibility.text_size", percent).ok)
+		await _settle()
+		for target: Control in targets:
+			assert_same(target.get_theme_font("font"), content.theme.default_font, str(target.get_path()))
+			assert_eq(target.get_theme_font_size("font_size"), int(24 * percent / 100.0), str(target.get_path()))
+	content.free()
+
+
+func test_binding_focus_after_same_frame_layout_change() -> void:
+	var fixture := _fixture()
+	var content: Control = fixture.content
+	await _settle()
+	assert_true(fixture.profile.set_preference(&"preferences.accessibility.text_size", 150).ok)
+	content.select_category("controls")
+	var binding: Button = content._controls_sheet.button_for("game_quick_save", "keyboard")
+	content.focus_sheet()
+	binding.grab_focus()
+	await _settle()
+	assert_true(binding.has_focus())
+	_assert_inside(binding.get_global_rect().grow(8), content.sheet_scroll.get_global_rect(), "Focus follows the resized binding")
+	content.free()
+
+
+func test_closing_settings_during_the_focus_frame_releases_the_callback() -> void:
+	var fixture := _fixture()
+	var content: Control = fixture.content
+	await _settle()
+	content.select_category("controls")
+	get_tree().process_frame.connect(content.free, CONNECT_ONE_SHOT)
+	var binding: Button = content._controls_sheet.button_for("game_quick_save", "keyboard")
+	binding.grab_focus()
+	assert_true(binding.has_focus())
+	await get_tree().process_frame
+	assert_false(is_instance_valid(content))
+
+
 func test_every_enabled_control_can_be_revealed_at_all_locales_and_sizes() -> void:
 	for locale: String in LOCALES:
 		for percent: int in SIZES:

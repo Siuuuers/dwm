@@ -242,6 +242,8 @@ func test_selection_is_single_purchase_on_one_page() -> void:
 	for item_id: String in shop.cards:
 		shop.cards[item_id].pressed.emit()
 		assert_eq(shop.selected_id, item_id)
+		for id: String in shop.cards:
+			assert_eq(shop.cards[id].selected, id == item_id)
 		assert_eq(shop.quantity, 1)
 		for button in shop.quantity_buttons.values(): assert_false(button.visible)
 	assert_true(shop.previous_button.disabled)
@@ -291,6 +293,20 @@ func test_missing_projection_recovers_without_partial_cards_then_reopens() -> vo
 	assert_true(shop.info_scroll.visible)
 	assert_false(shop.next_button.visible)
 
+func test_focus_traversal_connects_home_and_all_eight_cards_in_order() -> void:
+	var f := _fixture()
+	await _settle()
+	var previous: Control = f.home
+	for id: String in ORDER:
+		if id == "supportz": continue
+		var card: Control = f.shop.cards[id]
+		assert_same(previous.find_next_valid_focus(), card)
+		assert_same(card.find_prev_valid_focus(), previous)
+		previous = card
+	assert_same(f.home.get_node(f.home.focus_previous), f.home)
+	assert_same(previous.get_node(previous.focus_next), previous)
+
+
 func test_only_overflowing_information_enters_traversal() -> void:
 	var f := _fixture()
 	await _settle()
@@ -300,6 +316,9 @@ func test_only_overflowing_information_enters_traversal() -> void:
 	shop.configure_shop(f.rows)
 	await _settle()
 	assert_eq(shop.info_scroll.focus_mode, Control.FOCUS_ALL)
+	var last_card: Button = shop.cards.debug_key
+	assert_same(last_card.get_node(last_card.focus_next), shop.info_scroll)
+	assert_same(shop.info_scroll.get_node(shop.info_scroll.focus_previous), last_card)
 	shop.info_scroll.grab_focus()
 	await _key(KEY_END)
 	assert_gt(shop.info_scroll.scroll_vertical, 0)
@@ -307,6 +326,29 @@ func test_only_overflowing_information_enters_traversal() -> void:
 	await _settle()
 	assert_eq(shop.info_scroll.scroll_vertical, 0)
 	assert_eq(shop.info_scroll.focus_mode, Control.FOCUS_NONE)
+	assert_same(last_card.get_node(last_card.focus_next), last_card)
+	shop.cards.crystal_stutters.pressed.emit()
+	await _settle()
+	assert_same(last_card.get_node(last_card.focus_next), shop.info_scroll)
+
+func test_rapid_selections_measure_the_last_description_and_focus_links() -> void:
+	var f := _fixture()
+	f.rows[0].description = "A sealed vending cup. ".repeat(60)
+	assert_true(f.shop.configure_shop(f.rows).ok)
+	await _settle()
+	var last: Button = f.shop.cards.debug_key
+	for id: String in ["inked_silk_string", "crystal_stutters"]:
+		f.shop.cards.debug_key.pressed.emit()
+		f.shop.cards.crystal_stutters.pressed.emit()
+		f.shop.cards[id].pressed.emit()
+		await _settle()
+		assert_true(f.shop.last_result.ok)
+		assert_eq(f.shop.selected_id, id)
+		var overflow := id == "crystal_stutters"
+		assert_eq(f.shop.info_scroll.focus_mode, Control.FOCUS_ALL if overflow else Control.FOCUS_NONE)
+		assert_same(last.get_node(last.focus_next), f.shop.info_scroll if overflow else last)
+		assert_eq(f.shop._document.size.y > f.shop.info_scroll.size.y, overflow)
+
 
 func test_sold_out_and_unaffordable_products_keep_truthful_quantity_state() -> void:
 	var f := _fixture()
@@ -440,6 +482,77 @@ class PurchaseAvailability extends CatalogProvider:
 		return {"ok": available}
 	func purchase(_item_id: String, _quantity: int) -> Dictionary:
 		return {"ok": available}
+
+class BalanceProvider extends CatalogProvider:
+	var cash_balance := 0
+	func get_catalog(locale: String) -> Dictionary:
+		var snapshot := super.get_catalog(locale)
+		snapshot.balances = {"money": cash_balance, "coins": 0}
+		return snapshot
+	func can_purchase(item_id: String, _quantity: int) -> Dictionary:
+		return {"ok": item_id == "crystal_stutters" and cash_balance >= 15}
+	func purchase(item_id: String, quantity: int) -> Dictionary:
+		return can_purchase(item_id, quantity)
+
+
+func test_balance_only_refresh_updates_buy_and_restores_focus_without_rebuilding_cards() -> void:
+	var f := _fixture()
+	var provider := BalanceProvider.new()
+	provider.rows = f.rows
+	assert_true(f.shop.configure_catalog(provider).ok)
+	await _settle()
+	var card: Button = f.shop.cards.crystal_stutters
+	var buy: Button = f.shop._buy_button
+	assert_false(buy.visible)
+	provider.cash_balance = 15
+	provider.catalog_changed.emit()
+	await _settle()
+	assert_true(buy.visible)
+	assert_false(buy.disabled)
+	assert_true(f.shop.status_label.text.is_empty())
+	buy.grab_focus()
+	provider.cash_balance = 16
+	provider.catalog_changed.emit()
+	await _settle()
+	assert_true(buy.has_focus())
+	provider.cash_balance = 14
+	provider.catalog_changed.emit()
+	await _settle()
+	assert_false(buy.visible)
+	assert_true(buy.disabled)
+	assert_eq(f.shop.status_label.text, COPY.text("en", "unavailable"))
+	assert_same(f.shop.cards.crystal_stutters, card)
+	assert_true(card.has_focus())
+
+
+func test_cancelling_a_held_buy_blocks_release_without_disabling_the_next_purchase() -> void:
+	var f := _fixture()
+	var provider := PurchaseAvailability.new()
+	provider.rows = f.rows
+	provider.available = true
+	assert_true(f.shop.configure_catalog(provider).ok)
+	await _settle()
+	var buy: Button = f.shop._buy_button
+	watch_signals(buy)
+	buy.grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	get_viewport().push_input(key)
+	await _settle()
+	assert_true(buy.is_pressed())
+	assert_false(f.shop.can_return_home())
+	f.shop._cancel_contacts()
+	assert_false(buy.is_pressed())
+	assert_false(buy.disabled)
+	assert_true(f.shop.can_return_home())
+	key.pressed = false
+	get_viewport().push_input(key)
+	await _settle()
+	assert_signal_not_emitted(buy, "pressed")
+	await _key(KEY_ENTER)
+	assert_signal_emit_count(buy, "pressed", 1)
+
 
 func test_unavailable_purchase_status_fits_and_returns_focus_when_buy_disappears() -> void:
 	for font_style: String in ["pixel", "readable"]:
@@ -716,9 +829,14 @@ func test_hidden_prepare_validates_fresh_owner_before_open_without_home_custody_
 	assert_false(f.shop.visible)
 	assert_true(f.home.has_focus())
 	assert_eq(f.home.focus_next,home_next)
+	var previous_cards: Array = f.shop.cards.values()
+	assert_eq(previous_cards.size(), 8)
 	provider.rows.pop_back()
 	assert_false(f.shop.prepare_show_window().ok,"Cached reopening reads and validates again")
 	assert_false(f.shop.visible)
+	await _settle()
+	for card: Variant in previous_cards:
+		assert_false(is_instance_valid(card), "Rejected snapshots release their cards")
 
 
 func test_cached_validation_after_localized_hidden_change_preserves_quantity_without_catalog_event() -> void:
@@ -874,3 +992,21 @@ func test_shop_font_follows_catalog_text_and_quantity_symbols() -> void:
 	assert_true(f.shop.configure_shop(f.rows, "en", 100, false, &"after_hours", 1, false, "standard", "readable").ok)
 	var readable: FontVariation = f.shop.theme.default_font
 	assert_eq(readable.fallbacks, SHOP_THEME.build("en", 100, &"after_hours", 1, false, "standard", "readable").default_font.fallbacks)
+
+
+func test_dock_measures_wrapped_balances_and_rejects_status_outside_the_plate() -> void:
+	var f := _fixture()
+	await _settle()
+	var shop = f.shop
+	shop._balances = {"money": 1234567890, "coins": 1234567890}
+	shop._refresh_balances()
+	shop._verify_dock_fit()
+	assert_true(shop.last_result.ok)
+	assert_gt(shop._balance_label.get_line_count(), 1)
+	for card: Button in shop.cards.values():
+		for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+			assert_eq(card.get_focus_neighbor(side), card.get_path())
+	shop.status_label.show()
+	shop.status_label.position.y = shop._body.size.y
+	shop._verify_dock_fit()
+	assert_eq(shop.last_result.code, "shop_dock_does_not_fit")

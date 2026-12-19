@@ -2,10 +2,7 @@ extends RefCounted
 
 static func valid_id(value: Variant) -> bool:
 	if not value is String or not value.begins_with("passage.") or value.length() <= 8: return false
-	for character: String in value:
-		if not ((character >= "a" and character <= "z") or (character >= "A" and character <= "Z") \
-				or (character >= "0" and character <= "9") or character in [".", "_", "-"]): return false
-	return true
+	return value.replace(".", "_").replace("-", "_").is_valid_ascii_identifier()
 
 static var _display_by_programme: Dictionary = {}
 

@@ -112,6 +112,8 @@ func test_shutdown_refuses_retained_playback_then_allows_retry() -> void:
 	assert_true(_port.play(PLAYER).ok)
 	var player: AudioStreamPlayer = _port.get("_players")[PLAYER]
 	var retained: AudioStreamPlayback = player.get_stream_playback()
+	for i in 96:
+		assert_true(_port.play(PLAYER).ok)
 	var stopped: Dictionary = await _port.shutdown()
 	assert_false(stopped.ok)
 	assert_eq(stopped.code, &"audio_shutdown_pending")

@@ -1,9 +1,16 @@
 """Canonicalize Godot 4.6.3 Windows pack layout and x86-64 D3D12 reflection padding."""
 
+from collections import Counter
 import hashlib
+from itertools import product
+import os
 from pathlib import Path
+import re
 import struct
+import subprocess
 import sys
+import tempfile
+import zlib
 
 
 ADVANCED_3D = (b'.godot/shader_cache/SceneForwardClusteredShaderRD/'
@@ -50,7 +57,7 @@ def clear_padding(cache):
 
 
 def player_uids(cache, files):
-    """Rebuild Godot 4.6.3's UID index in UID order, omitting excluded Dialogic assets."""
+    """Rebuild Godot 4.6.3's UID index in UID order, omitting excluded scripts and assets."""
     count, = struct.unpack_from('<I', cache)
     pos = 4
     rows = {}
@@ -70,7 +77,9 @@ def player_uids(cache, files):
     for uid, path in sorted(rows.items()):
         # Imported resources and compiled scripts retain their source UID.
         name = path[6:]
-        if name.startswith(b'addons/dialogic/') and not any(
+        if name.startswith(b'art/environments/paintings/') and name.endswith(b'.jpg') and name + b'.import' not in files:
+            continue
+        if name.startswith((b'addons/dialogic/', b'scripts/', b'assets/')) and not any(
                 name + suffix in files for suffix in (b'', b'.import', b'.remap')):
             continue
         result.extend(struct.pack('<QI', uid, len(path)))
@@ -78,6 +87,135 @@ def player_uids(cache, files):
         kept += 1
     struct.pack_into('<I', result, 0, kept)
     return result
+
+
+def player_classes(cache, files):
+    """Keep Godot 4.6.3 global classes backed by scripts in this pack."""
+    cache = cache.replace(b'\r\n', b'\n')
+    if not cache.startswith(b'list=[') or not cache.endswith(b']\n'):
+        raise ValueError('Unexpected global class cache layout')
+    kept = []
+    for row in re.split(rb'(?<=\}), *(?=\{)', cache[6:-2]):
+        # The editor emits one flat dictionary per class. Preserve quoted spaces.
+        compact = row.replace(b'\n', b'').replace(b'": ', b'":')
+        match = re.fullmatch(
+            rb'\{"base":&"[^"\\]*","class":&"[^"\\]+","icon":"[^"\\]*",'
+            rb'"is_abstract":(?:true|false),"is_tool":(?:true|false),'
+            rb'"language":&"GDScript","path":"res://([^"\\]+\.gd)"\}', compact)
+        if not match:
+            raise ValueError('Unexpected global class cache entry')
+        name = match[1]
+        if name in files or name + b'.remap' in files:
+            kept.append(compact)
+    if not kept:
+        raise ValueError('No packed global classes')
+    return b'list=[' + b','.join(kept) + b']\n'
+
+
+INDEX_BUILDERS = {
+    b'.godot/uid_cache.bin': player_uids,
+    b'.godot/global_script_class_cache.cfg': player_classes,
+}
+
+
+TIMELINE_HEADER = b'\xffDTL'
+MAX_TIMELINE_BYTES = 8 * 1024 * 1024
+
+
+def pack_timeline(data):
+    if data.startswith(TIMELINE_HEADER):
+        if len(data) < 8:
+            raise ValueError('Truncated timeline header')
+        size, = struct.unpack_from('<I', data, 4)
+        if 0 < size <= MAX_TIMELINE_BYTES:
+            stream = zlib.decompressobj()
+            try:
+                raw = stream.decompress(data[8:], size + 1)
+            except zlib.error as error:
+                raise ValueError('Invalid timeline stream') from error
+            if len(raw) == size and stream.eof and not stream.unused_data:
+                return data
+        raise ValueError('Invalid compressed timeline')
+    if not data or len(data) > MAX_TIMELINE_BYTES:
+        return data
+    encoded = TIMELINE_HEADER + struct.pack('<I', len(data)) + zlib.compress(data, 9)
+    return encoded if len(encoded) < len(data) else data
+
+
+FALLBACK_FONT = re.compile(rb'\.godot/imported/dejavu-sans-fallback\.ttf-[0-9a-f]{32}\.fontdata')
+
+
+def pack_fallback_font(data):
+    """Replace the importer's 4 KiB blocks with a single verified Godot Zstd block."""
+    if not data.startswith(struct.pack('<4sII', b'RSCC', 2, 4096)):
+        return data
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / 'project.godot').write_text('config_version=5\n[compression]\nformats/zstd/compression_level=19\n')
+        (root / 'input.bin').write_bytes(data)
+        script = Path(__file__).resolve().with_name('pack_fallback_font.gd')
+        subprocess.run([os.environ.get('GODOT_CONSOLE_PATH', 'godot'), '--headless', '--path', root,
+                        '--script', script], check=True, timeout=60)
+        packed = (root / 'output.bin').read_bytes()
+        return packed if len(packed) < len(data) else data
+
+
+def number_paths(aliases, paths):
+    """Use the shortest fixed-width base-36 IDs that preserve sorted pack order."""
+    digits = b'0123456789abcdefghijklmnopqrstuvwxyz'
+    width = 1
+    while len(digits) ** width < len(paths):
+        width += 1
+    for target, code in zip(sorted(paths), product(digits, repeat=width)):
+        short = b'.godot/' + bytes(code) + b'.' + target.rsplit(b'.', 1)[1]
+        if len(short) < len(target):
+            aliases[target] = short
+
+
+PRIVATE_REFERENCES = re.compile(rb'\.gdc|\.godot/imported/|\.godot/exported/')
+
+
+def compact_remaps(source, entries, names, base, directory):
+    targets = {}
+    aliases = {}
+    scripts = []
+    imports = {}
+    exported = []
+    for start, size, name, _ in entries:
+        if name.endswith(b'.import'):
+            data = source[start:start + size]
+            match = re.search(rb'\npath="res://(\.godot/imported/[^/"\r\n]+-[a-f0-9]{32}\.(?:ctex|fontdata))"\r?\n', data)
+            if data.startswith(b'[remap]') and match and match[1] in names:
+                imports[name] = (match[1], data)
+            continue
+        if not name.endswith(b'.remap'):
+            continue
+        match = re.fullmatch(rb'\[remap\]\r?\n(?:\r?\n)?path="res://([^"\r\n]+)"(?:\r?\n)?',
+                             source[start:start + size])
+        if not match:
+            continue
+        target = targets[name] = match[1]
+        internal = re.fullmatch(rb'\.godot/exported/\d+/export-[0-9a-f]{32}-[^/]+\.(?:scn|res)', target)
+        if internal and target in names:
+            exported.append(target)
+        elif target.endswith(b'.gdc') and target == name[:-6] + b'c' and target in names:
+            scripts.append(target)
+    if exported or scripts or imports:
+        references = Counter(match[0] for match in PRIVATE_REFERENCES.finditer(source, base, directory))
+        if references[b'.godot/exported/'] == len(exported):
+            number_paths(aliases, set(exported))
+        if references[b'.gdc'] == len(scripts):
+            number_paths(aliases, scripts)
+        if references[b'.godot/imported/'] == len(imports):
+            number_paths(aliases, {target for target, _ in imports.values()})
+    if len(set(aliases.values())) != len(aliases) or names.intersection(aliases.values()):
+        raise ValueError('Conflicting exported resource paths')
+    remaps = {name: b'[remap]\npath="res://' + aliases.get(target, target) + b'"'
+              for name, target in targets.items()}
+    for name, (target, data) in imports.items():
+        if target in aliases:
+            remaps[name] = data.replace(target, aliases[target])
+    return aliases, remaps
 
 
 def normalize(path):
@@ -90,11 +228,15 @@ def normalize(path):
     count, = struct.unpack_from('<I', source, directory)
     pos = directory + 4
     entries = []
+    names = set()
     for _ in range(count):
         length, = struct.unpack_from('<I', source, pos)
         pos += 4
         name = source[pos:pos + length].rstrip(b'\0')
         pos += length
+        if name in names:
+            raise ValueError(f'Duplicate pack entry {name!r}')
+        names.add(name)
         offset, size, checksum, flags = struct.unpack_from('<QQ16sI', source, pos)
         start = base + offset
         if flags or start + size > directory or digest(view[start:start + size]) != checksum:
@@ -104,56 +246,73 @@ def normalize(path):
     if pos != len(source):
         raise ValueError('Unexpected trailing pack data')
 
-    # Require exactly the layout we can relocate, including zero alignment bytes.
+    # Accept only the exporter's zero-padded layout or our contiguous payloads.
+    alignment = 1 if sum(size for _, size, _, _ in entries) == directory - base else 16
     end = base
     for start, size, name, _ in sorted(entries):
-        end_aligned = start + size + (-size % 16)
+        end_aligned = start + size + (-size % alignment)
         if start != end or any(source[start + size:end_aligned]):
             raise ValueError(f'Unexpected alignment or overlap at {name!r}')
         end = end_aligned
     if end != directory:
         raise ValueError('Unexpected gap before pack directory')
 
-    data = bytearray(source[:base])
+    aliases, remaps = compact_remaps(source, entries, names, base, directory)
+    payloads = []
+    offset = base
+    payloads_changed = False
     records = {}
     changed = 0
 
     def archive_order(entry):
-        name = entry[2]
+        name = aliases.get(entry[2], entry[2])
         return name.rsplit(b'.', 1)[-1], name
 
     for start, size, name, record in sorted(entries, key=archive_order):
-        span = size + (-size % 16)
         checksum = source[record + 16:record + 32]
-        payload = view[start:start + span]
-        if name == b'.godot/uid_cache.bin':
-            payload = player_uids(source[start:start + size], {entry[2] for entry in entries})
+        original = view[start:start + size]
+        payload = original
+        timeline = name.startswith(b'dialogic/timelines/authored_week/') and name.endswith(b'.dtl')
+        fallback = FALLBACK_FONT.fullmatch(name)
+        if timeline or fallback or name in INDEX_BUILDERS or name in remaps:
+            data = source[start:start + size]
+            if fallback:
+                payload = pack_fallback_font(data)
+            elif timeline:
+                payload = pack_timeline(data)
+            elif name in remaps:
+                payload = remaps[name]
+            else:
+                payload = INDEX_BUILDERS[name](data, names)
             size = len(payload)
             checksum = digest(payload)
-            payload.extend(bytes(-size % 16))
         elif name.startswith(b'.godot/shader_cache/') and name.endswith(b'.d3d12.cache'):
             payload = bytearray(payload)
-            cache = memoryview(payload)[:size]
-            clear_padding(cache)
+            clear_padding(payload)
             if name.startswith(ADVANCED_3D) or name in OPTIONAL_3D_CACHES:
                 continue
-            updated = digest(cache)
+            updated = digest(payload)
             if updated != checksum:
                 checksum = updated
                 changed += 1
-        records[record] = struct.pack('<QQ16sI', len(data) - base, size, checksum, 0)
-        data.extend(payload)
+        records[aliases.get(name, name)] = struct.pack('<QQ16sI', offset - base, size, checksum, 0)
+        if offset != start or (payload is not original and payload != original):
+            payloads_changed = True
+        payloads.append(payload)
+        offset += len(payload)
 
-    struct.pack_into('<Q', data, 32, len(data))
-    data.extend(struct.pack('<I', len(records)))
-    pos = directory + 4
-    for _, _, _, record in entries:
-        if record in records:
-            data.extend(view[pos:record])
-            data.extend(records[record])
-        pos = record + 36
-    if data != source:
-        path.write_bytes(data)
+    index = bytearray(struct.pack('<I', len(records)))
+    for name in sorted(records):
+        index.extend(struct.pack('<I', len(name)))
+        index.extend(name)
+        index.extend(records[name])
+    if payloads_changed or offset != directory or index != view[directory:]:
+        header = bytearray(view[:base])
+        struct.pack_into('<Q', header, 32, offset)
+        with path.open('wb') as output:
+            output.write(header)
+            output.writelines(payloads)
+            output.write(index)
     return changed
 
 

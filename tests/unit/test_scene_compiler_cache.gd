@@ -98,6 +98,32 @@ func test_resource_type_is_checked_once_per_physical_revision_across_entries() -
 	assert_eq(refused.code, &"scene_programme_unavailable")
 	assert_eq(_counting_loader.loads, 3, "a replacement of the wrong resource type is rejected")
 
+func test_packed_and_plain_timelines_compile_identically_and_detect_edits() -> void:
+	_write(SHARED_SOURCE)
+	var expected := ADAPTER.compile_scene_programme(PATH, "first", CALLABLES)
+	assert_true(expected.ok)
+	var raw := SHARED_SOURCE.to_utf8_buffer()
+	var packed := PackedByteArray([255, 68, 84, 76, 0, 0, 0, 0])
+	packed.encode_u32(4, raw.size())
+	packed.append_array(raw.compress(FileAccess.COMPRESSION_DEFLATE))
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_buffer(packed)
+	file.close()
+	var timeline := ResourceLoader.load(PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as DialogicTimeline
+	assert_not_null(timeline)
+	if timeline == null: return
+	assert_eq("\n".join(timeline.events), SHARED_SOURCE)
+	var compiled := ADAPTER.compile_scene_programme(PATH, "first", CALLABLES)
+	assert_eq(compiled, expected)
+	assert_false(is_same(compiled, expected))
+	_write(SHARED_SOURCE.replace("TEST first.", "TEST changed."))
+	var changed := ADAPTER.compile_scene_programme(PATH, "first", CALLABLES)
+	assert_true(changed.ok)
+	assert_ne(changed.value.content_sha256, compiled.value.content_sha256)
+	assert_eq(DialogicTimelineFormatLoader.source_text(packed.slice(0, 7)), "")
+	packed.encode_u32(4, 8 * 1024 * 1024 + 1)
+	assert_eq(DialogicTimelineFormatLoader.source_text(packed), "")
+
 func test_compiled_values_are_read_only_and_follow_physical_source_and_arguments() -> void:
 	var original := "label cache\n\\TEST first. #id:line.cache.one\nreturn\n"
 	_write(original)
@@ -172,6 +198,18 @@ func test_shared_source_preserves_each_entry_graph_native_indices_hashes_and_det
 		assert_eq(wider.value.native_indices, [1, 3, 5, 6], "callable labels determine the selected entry boundary")
 		assert_ne(wider.value.program_sha256, first.value.program_sha256)
 	assert_false(_registration_compile("first", scope, [], []).ok, "a prior parse cannot authorize a non-callable entry")
+
+func test_position_lookup_separates_captions_from_ambiguous_controls() -> void:
+	_write(SHARED_SOURCE.replace("label first.marker", "label first.marker\nlabel another.marker"))
+	var markers := [{"label": "first.marker", "marker_id": "line.cache.one"},
+		{"label": "another.marker", "marker_id": "line.cache.one"}]
+	var compiled := _registration_compile("first", {}, markers)
+	assert_true(compiled.ok, str(compiled))
+	if not compiled.ok: return
+	assert_eq(compiled.value.caption_nodes, {"line.cache.one": 0})
+	assert_eq(compiled.value.control_nodes, {"line.cache.one": null})
+	assert_true(compiled.value.caption_nodes.is_read_only())
+	assert_true(compiled.value.control_nodes.is_read_only())
 
 func test_invalid_sibling_is_refused_only_when_selected_from_shared_source() -> void:
 	_write(SHARED_SOURCE.replace("TEST second. #id:line.cache.two", "TEST missing stable ID."))
@@ -300,6 +338,10 @@ func test_all_shipped_entries_match_independent_cold_compilation_exactly() -> vo
 			entry.entry_id, labels, row.markers)
 		assert_true(compiled.ok, entry.entry_id + ": independent compilation")
 		if compiled.ok:
+			for index: int in compiled.value.nodes.size():
+				var node: Dictionary = compiled.value.nodes[index]
+				if node.kind == "caption": assert_eq(compiled.value.caption_nodes.get(node.line_id), index)
+				if node.kind == "control": assert_eq(compiled.value.control_nodes.get(node.marker_id), index)
 			assert_eq(compiled.value.content_sha256, row.content_sha256, entry.entry_id + ": registered content hash")
 			assert_eq(compiled.value.program_sha256, row.program_sha256, entry.entry_id + ": registered programme hash")
 		independent[entry.entry_id] = compiled
@@ -455,23 +497,54 @@ func test_runtime_preparation_shares_one_native_parse_for_entries_in_one_dtl() -
 	# Strict fixture selection warmed its result cache; production startup does not.
 	ADAPTER._scene_compile_cache.erase(PATH)
 	var parsed_sources := {}
-	var first_timeline: DialogicTimeline
+	var first_index: Dictionary
+	var first_events: Array
 	for programme: Dictionary in bundle.scene_programme.entries:
 		var compiled := ADAPTER.compile_runtime_scene_programme(PATH, programme.entry_id,
 			programme.markers, parsed_sources)
 		assert_true(compiled.ok)
 		assert_eq(parsed_sources.size(), 1, "one physical DTL owns one invocation-local parse")
 		if parsed_sources.is_empty(): return
-		if first_timeline == null: first_timeline = parsed_sources[PATH].timeline
-		else: assert_true(is_same(first_timeline, parsed_sources[PATH].timeline),
-			"another entry must reuse the exact parsed timeline")
+		if first_index.is_empty():
+			first_index = parsed_sources[PATH]
+			first_events = first_index.source_events
+		else:
+			assert_true(is_same(first_index, parsed_sources[PATH]))
+			assert_true(is_same(first_events, parsed_sources[PATH].source_events),
+				"another entry must reuse the same indexed event sequence")
 		assert_eq(compiled, ADAPTER.compile_scene_programme(PATH, programme.entry_id, labels, programme.markers),
 			"shared parsing preserves the strict compiler's exact semantic and native mapping")
 	assert_gt(bundle.scene_programme.entries.size(), 1, "fixture exercises several entries")
+	assert_false(ADAPTER._scene_runtime_parsed_sources.has(PATH))
+	assert_true(is_same(first_events, parsed_sources[PATH].source_events))
 	parsed_sources.clear()
 	var programme: Dictionary = bundle.scene_programme.entries[0]
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, programme.entry_id, programme.markers).ok,
 		"cached semantic mappings remain valid after local native resources are released")
+
+func test_lazy_parse_releases_only_after_the_last_successful_sibling() -> void:
+	var bundle := _install_reading_source()
+	ADAPTER._scene_compile_cache.erase(PATH)
+	var programmes: Array = bundle.scene_programme.entries
+	var compiled := {}
+	for index in range(programmes.size() - 1):
+		var row: Dictionary = programmes[index]
+		var result := ADAPTER.compile_runtime_scene_programme(PATH, row.entry_id, row.markers)
+		assert_true(result.ok)
+		compiled[row.entry_id] = result
+		assert_true(ADAPTER._scene_runtime_parsed_sources.has(PATH))
+	var last: Dictionary = programmes.back()
+	var invalid := ADAPTER.compile_runtime_scene_programme(PATH, last.entry_id, [{"label": "missing"}])
+	assert_false(invalid.ok)
+	assert_true(ADAPTER._scene_runtime_parsed_sources.has(PATH))
+	var final := ADAPTER.compile_runtime_scene_programme(PATH, last.entry_id, last.markers)
+	assert_true(final.ok)
+	compiled[last.entry_id] = final
+	assert_false(ADAPTER._scene_runtime_parsed_sources.has(PATH))
+	for row: Dictionary in programmes:
+		var reused := ADAPTER.compile_runtime_scene_programme(PATH, row.entry_id, row.markers)
+		assert_true(is_same(reused, compiled[row.entry_id]))
+	assert_false(ADAPTER._scene_runtime_parsed_sources.has(PATH))
 
 func test_initial_checkpoint_reuses_runtime_compilation_and_keeps_exact_first_caption() -> void:
 	var bundle := _install_reading_source()
@@ -559,9 +632,9 @@ func test_lazy_runtime_entries_share_parse_until_registration_changes_and_bypass
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, first.entry_id, first.markers).ok)
 	assert_true(ADAPTER._scene_runtime_parsed_sources.has(PATH))
 	if not ADAPTER._scene_runtime_parsed_sources.has(PATH): return
-	var parsed: DialogicTimeline = ADAPTER._scene_runtime_parsed_sources[PATH].timeline
+	var parsed: Dictionary = ADAPTER._scene_runtime_parsed_sources[PATH]
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, second.entry_id, second.markers).ok)
-	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH].timeline),
+	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH]),
 		"separate lazy calls reuse the same day parse")
 	ProjectSettings.set_setting("dialogic/translation/enabled", true)
 	_translation = Translation.new()
@@ -578,7 +651,7 @@ func test_lazy_runtime_entries_share_parse_until_registration_changes_and_bypass
 			return event.get("text") == "TEST newly translated lazy caption."),
 			"translation-enabled compilation cannot return stale canonical prose")
 	assert_true(local_parse.is_empty(), "translation neither reads nor populates shared parse scopes")
-	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH].timeline))
+	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH]))
 	assert_false(is_same(translated, ADAPTER._scene_runtime_programmes[first.entry_id]))
 	ProjectSettings.set_setting("dialogic/translation/enabled", false)
 	var inner := SCOPE.new()
@@ -586,8 +659,8 @@ func test_lazy_runtime_entries_share_parse_until_registration_changes_and_bypass
 	assert_true(MANIFEST.configure_test_scene_registration(bundle).ok)
 	ADAPTER._scene_compile_cache.erase(PATH)
 	assert_true(ADAPTER.compile_runtime_scene_programme(PATH, first.entry_id, first.markers).ok)
-	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH].timeline),
-		"the same immutable registration retains its native parse")
+	assert_true(is_same(parsed, ADAPTER._scene_runtime_parsed_sources[PATH]),
+		"the same immutable registration retains its indexed parse")
 	assert_true(ADAPTER._scene_runtime_programmes.has(first.entry_id))
 	assert_true(ADAPTER._scene_runtime_programmes.has(second.entry_id))
 	inner.restore()
@@ -638,3 +711,162 @@ func test_scene_markers_use_only_the_selected_bundles_index() -> void:
 	assert_same(MANIFEST.scene_markers(detached, READING.A), replacement)
 	assert_true(MANIFEST.scene_markers(detached, "missing").is_empty())
 	assert_same(MANIFEST.scene_markers(bundle, READING.A), MANIFEST.scene_contract_tables().value.entries[READING.A].markers)
+
+
+func test_callable_boundaries_follow_in_place_edits_and_return_to_cached_programme() -> void:
+	_write(SHARED_SOURCE)
+	var labels: Array = ["first", "second"]
+	var first := ADAPTER.compile_scene_programme(PATH, "first", labels)
+	assert_true(first.ok)
+	if not first.ok: return
+	assert_false(first.value.text_by_line.has("line.cache.two"))
+	labels[1] = "other"
+	var expanded := ADAPTER.compile_scene_programme(PATH, "first", labels)
+	assert_true(expanded.ok)
+	if not expanded.ok: return
+	assert_true(expanded.value.text_by_line.has("line.cache.two"))
+	labels[1] = "second"
+	assert_same(ADAPTER.compile_scene_programme(PATH, "first", labels), first)
+	labels.append(Vector2.ZERO)
+	assert_false(ADAPTER.compile_scene_programme(PATH, "first", labels).ok)
+	labels.pop_back()
+	assert_same(ADAPTER.compile_scene_programme(PATH, "first", labels), first)
+	labels[1] = &"second"
+	assert_same(ADAPTER.compile_scene_programme(PATH, "first", labels), first)
+
+func test_parser_maps_nonblank_source_lines_before_branch_and_continuation_expansion() -> void:
+	for source: String in [
+		"", "\n \t\r\n", SHARED_SOURCE, "\n  \nlabel first\r\n\t# note\r\nreturn\r\n",
+		"if true:\n\tif true:\n\t\t\\Nested\n\n\\After\\\ncontinued\nreturn",
+		"if true:\n\\Next\\\ncontinued\\\nlast\n", "\\End\\", "\\End\\\n\nreturn",
+	]:
+		var lines := source.split("\n")
+		var native := DialogicTimeline.new()
+		native.from_text(source)
+		native.process()
+		var expected := {}
+		for line: int in native.text_lines_indexed:
+			var index: int = native.text_lines_indexed[line]
+			if line < lines.size() and not lines[line].strip_edges().is_empty() and not expected.has(index):
+				expected[index] = line + 1
+		var mapped := {}
+		var parsed := ADAPTER._parse_scene_programme_source(source, mapped)
+		assert_eq(parsed.text_lines_indexed, native.text_lines_indexed)
+		assert_eq(parsed.indent_format, native.indent_format)
+		assert_eq(mapped, expected)
+		var indexed := ADAPTER._index_scene_programme_source(source)
+		var projected := PackedInt32Array()
+		var last := 1
+		for index in native.events.size():
+			last = expected.get(index, last)
+			projected.append(last)
+		assert_eq(indexed.event_lines, projected)
+
+func test_compiler_index_keeps_source_lines_and_releases_redundant_caption_text() -> void:
+	var text := "label sample\n\\One\\\ntwo #id:line.one\nreturn\n"
+	var native := ADAPTER._parse_scene_programme_source(text)
+	var indexed := ADAPTER._index_scene_programme_source(text)
+	var compact := ADAPTER._parse_scene_programme_source(text, {}, false)
+	assert_eq(indexed.event_lines, PackedInt32Array([1, 2, 4]))
+	assert_eq(native.text_lines_indexed[2], 1)
+	assert_true(compact.text_lines_indexed.is_empty())
+	assert_eq(native.events[1].event_node_as_text, "\\One\\\ntwo #id:line.one")
+	assert_eq(compact.events[1].event_node_as_text, "")
+	assert_eq(compact.events[1].text, "One\ntwo")
+	assert_eq(compact.events[1]._translation_id, "line.one")
+	assert_eq(compact.events[2].event_node_as_text, "return")
+
+	assert_eq(indexed.source_events.size(), native.events.size())
+	assert_true(indexed.source_events[0] is DialogicLabelEvent)
+	assert_true(indexed.source_events[2] is DialogicReturnEvent)
+	assert_null(indexed.source_events[1])
+	assert_eq(indexed.line_ids[1], "line.one")
+	assert_eq(indexed.captions[1], "One\ntwo")
+
+func test_compiler_caption_parser_isolates_ids_speakers_and_multiline_text() -> void:
+	var source := "label first\n\\First #id:line.one\n\n\\Without ID\n\\Two\\\nlines #id:line.two\n\\{speaker}: Hello #id:line.three\n\\Last #id:line.four\nreturn\n"
+	var indexed := ADAPTER._index_scene_programme_source(source)
+	assert_eq(indexed.event_lines, PackedInt32Array([1, 2, 4, 5, 7, 8, 9]))
+	assert_eq(indexed.line_ids, PackedStringArray(["", "line.one", "", "line.two", "", "line.four", ""]))
+	assert_eq(indexed.captions, PackedStringArray(["", "First", "Without ID", "Two\nlines", "", "Last", ""]))
+	var speaker: DialogicTextEvent = indexed.source_events[4]
+	assert_not_null(speaker)
+	if speaker != null:
+		assert_eq(speaker.character_identifier, "{speaker}")
+		assert_eq(speaker.text, "Hello")
+		assert_eq(speaker._translation_id, "line.three")
+	var native := ADAPTER._parse_scene_programme_source(source)
+	assert_false(is_same(native.events[1], native.events[2]))
+	assert_eq(native.events[1].text, "First")
+	assert_eq(native.events[2]._translation_id, "")
+
+func test_compiler_respects_custom_text_defaults_for_missing_ids() -> void:
+	var loop := Engine.get_main_loop()
+	var previous: Variant = loop.get_meta("dialogic_event_defaults", {})
+	loop.set_meta("dialogic_event_defaults", {"Text": {"_translation_id": "default"}})
+	var indexed := ADAPTER._index_scene_programme_source("\\First #id:one\n\\Next\n")
+	loop.set_meta("dialogic_event_defaults", previous)
+	assert_eq(indexed.line_ids, PackedStringArray(["one", "default"]))
+
+func test_shared_compiler_comments_and_returns_keep_distinct_native_positions() -> void:
+	var source := "label first\n# repeated\nreturn\nlabel second\n# repeated\n# different\nreturn\n"
+	var indexed := ADAPTER._index_scene_programme_source(source)
+	var events: Array = indexed.source_events
+	assert_eq(events.size(), 7)
+	assert_true(is_same(events[1], events[4]))
+	assert_false(is_same(events[1], events[5]))
+	assert_true(is_same(events[2], events[6]))
+	assert_eq(indexed.event_lines, PackedInt32Array([1, 2, 3, 4, 5, 6, 7]))
+	var first := ADAPTER._compile_scene_programme_timeline(indexed, "first", CALLABLES, [])
+	var second := ADAPTER._compile_scene_programme_timeline(indexed, "second", CALLABLES, [])
+	assert_true(first.ok)
+	assert_true(second.ok)
+	if first.ok and second.ok:
+		assert_eq(first.value.native_indices, [2])
+		assert_eq(second.value.native_indices, [6])
+	var playback := ADAPTER._parse_scene_programme_source(source)
+	assert_false(is_same(playback.events[1], playback.events[4]))
+	assert_false(is_same(playback.events[2], playback.events[6]))
+
+func test_compiler_keeps_dynamic_caption_events_and_rejects_speakers() -> void:
+	var text := "label sample\n\\Hello #id:line.one\nreturn\n"
+	ProjectSettings.set_setting("dialogic/translation/enabled", true)
+	var translated := ADAPTER._index_scene_programme_source(text)
+	assert_true(translated.source_events[1] is DialogicTextEvent)
+	ProjectSettings.set_setting("dialogic/translation/enabled", false)
+	var original := DialogicResourceUtil.event_cache
+	var cache := DialogicResourceUtil.get_event_cache().duplicate()
+	cache[-1] = CustomKey.new()
+	DialogicResourceUtil.event_cache = cache
+	var custom := ADAPTER._index_scene_programme_source(text)
+	DialogicResourceUtil.event_cache = original
+	assert_true(custom.source_events[1] is CustomKey)
+	var result := ADAPTER._compile_scene_programme_timeline(custom, "sample", ["sample"], [])
+	assert_true(result.ok)
+	if result.ok: assert_eq(result.value.events[1].line_id, "custom")
+	var speaker := ADAPTER._compile_scene_programme_source(text.replace("Hello", "Rose: Hello"), "sample", ["sample"], [])
+	assert_eq(speaker, {"ok": false, "code": &"scene_text_invalid", "line": 2})
+
+class CustomKey extends DialogicTextEvent:
+	func get_property_translation_key(property_name: String) -> String:
+		return "Text/custom/" + property_name
+
+func test_compiled_line_ids_match_the_dialogic_translation_key() -> void:
+	for event: DialogicTextEvent in [DialogicTextEvent.new(), CustomKey.new()]:
+		for id: String in ["", "line.猫", "part/id", "/id", "id/", "a\\b", "id\\", "a: b", ".", ".."]:
+			event._translation_id = id
+			var parts := event.get_property_translation_key("text").split("/")
+			var expected := parts[1] if parts.size() == 3 and parts[0] == "Text" and parts[2] == "text" else ""
+			assert_eq(ADAPTER._authored_line_id(event), expected, id)
+
+func test_event_encoding_matches_canonical_bytes_for_text_controls_and_cues() -> void:
+	var writer := preload("res://scripts/validation/CanonicalJsonWriter.gd")
+	for text: String in ["plain", "“Title” 🌹", "line\nnext", "\t\\\"", "a\u0001b", "\u000b"]:
+		var events := [{"kind": "label", "label": "chapter"},
+			{"kind": "text", "line_id": "line.1", "text": text},
+			{"kind": "return"}]
+		assert_eq(ADAPTER._encode_scene_events(events), writer.stringify(events))
+		events.append({"kind": "audio", "cue": {"kind": "music", "id": "track", "fade_seconds": 0.25}})
+		assert_eq(ADAPTER._encode_scene_events(events), writer.stringify(events))
+		events[1].line_id = "id\u0002"
+		assert_eq(ADAPTER._encode_scene_events(events), writer.stringify(events))

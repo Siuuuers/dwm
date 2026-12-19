@@ -29,23 +29,36 @@ func _enter_tree() -> void:
 
 
 func configure(copy: String, next_theme: Theme, width_logical: int, minimum_height_logical: int) -> bool:
-	if width_logical <= 24 or width_logical % 2 != 0 or minimum_height_logical < 48 or minimum_height_logical % 2 != 0: return false
-	if next_theme == null: return false
-	for role: StringName in ROLES:
-		if not next_theme.has_color(role,&"Minesweeper"): return false
-	var measured: Dictionary = measure_copy(copy,next_theme,width_logical-24)
+	var measured := measure_row(copy,next_theme,width_logical,minimum_height_logical)
 	if measured.is_empty(): return false
-	public_copy = copy
-	theme = next_theme
+	apply_row(measured)
+	return true
+
+
+static func measure_row(copy: String, next_theme: Theme, width_logical: int, minimum_height_logical: int) -> Dictionary:
+	if width_logical <= 24 or width_logical % 2 != 0 or minimum_height_logical < 48 or minimum_height_logical % 2 != 0: return {}
+	if next_theme == null: return {}
+	for role: StringName in ROLES:
+		if not next_theme.has_color(role,&"Minesweeper"): return {}
+	var measured: Dictionary = measure_copy(copy,next_theme,width_logical-24)
+	if measured.is_empty(): return {}
+	measured.copy = copy
+	measured.theme = next_theme
+	measured.minimum = Vector2(width_logical,maxf(minimum_height_logical,measured.height+24))
+	return measured
+
+
+func apply_row(measured: Dictionary) -> void:
+	public_copy = measured.copy
+	theme = measured.theme
 	_paragraph = measured.paragraph
 	_baselines = measured.baselines
 	_text_height = measured.height
-	custom_minimum_size = Vector2(width_logical,maxf(minimum_height_logical,_text_height+24))
+	custom_minimum_size = measured.minimum
 	update_minimum_size()
 	size = custom_minimum_size
-	accessibility_name = copy
+	accessibility_name = public_copy
 	queue_redraw()
-	return true
 
 
 static func measure_copy(copy: String, next_theme: Theme, width_logical: int, font: Font = null) -> Dictionary:

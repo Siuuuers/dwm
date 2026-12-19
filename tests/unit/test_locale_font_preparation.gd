@@ -69,3 +69,14 @@ func test_rollback_restores_the_prior_theme_after_switching_fonts() -> void:
 		assert_eq(target.theme.default_font_size, 21)
 	root.free()
 	target.free()
+
+func test_manifest_variations_use_the_matching_collection_faces() -> void:
+	var typography := preload("res://scripts/ui/UiTypography.gd")
+	for locale: String in ["ja", "ko"]:
+		var variation := load("res://localization/fonts/" + locale + ".tres") as FontVariation
+		assert_not_null(variation)
+		if variation == null: continue
+		var face := typography.font(locale, 100) as FontFile
+		assert_eq(variation.variation_face_index, face.get_face_index(0))
+		assert_same(variation.base_font, face.get_meta(&"collection"))
+		assert_true(variation.has_char(("あ" if locale == "ja" else "한").unicode_at(0)))

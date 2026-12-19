@@ -151,3 +151,80 @@ func test_catalog_projects_current_balances_with_session_admission() -> void:
 	assert_eq(owner.previews, [["priscilla_gift", 1]])
 	owner.generation += 1
 	assert_false(port.get_catalog("en").ok)
+
+
+func test_catalog_rows_are_detached_and_ownership_tracks_source_items_across_locales() -> void:
+	var gate := GATE.new()
+	var owner := SceneOwner.new(gate)
+	var port := PORT.new()
+	assert_true(port.configure_scene(owner, CATALOG.new(), Issuer.new(), gate).ok)
+	var first: Array = port.get_catalog("en").value
+	var original: Dictionary = first[5].duplicate()
+	assert_eq(original.id, "bookend_keepsake")
+	assert_true(original.available)
+	first[5].clear()
+	first.clear()
+	owner.inventory = {"priscilla_gift": 1}
+	var owned: Array = port.get_catalog("en").value
+	assert_eq(owned[5].name, original.name)
+	assert_false(owned[5].available)
+	assert_eq(owned[5].legal_max, 0)
+	var translated: Array = port.get_catalog("ja").value
+	assert_ne(translated[5].name, original.name)
+	assert_false(translated[5].available)
+	owner.inventory.clear()
+	assert_eq(port.get_catalog("en").value[5], original)
+	assert_true(port.get_catalog("ja").value[5].available)
+	assert_false(owned[5].available)
+
+
+class MutableCatalog extends RefCounted:
+	var items := CATALOG.new().get_shop_items()
+
+	func get_shop_items() -> Array:
+		return items
+
+
+func test_custom_catalog_revalidates_slots_and_replaces_ownership_rules() -> void:
+	var gate := GATE.new()
+	var owner := SceneOwner.new(gate)
+	owner.inventory = {"crystal_stutters": true}
+	var port := PORT.new()
+	var catalog := MutableCatalog.new()
+	assert_true(port.configure_scene(owner, catalog, Issuer.new(), gate).ok)
+	catalog.items.reverse()
+	var original: Array = port.get_catalog("zh-HK").value
+	assert_eq(original[0].id, "crystal_stutters")
+	assert_false(original[0].available)
+	var crystal: Resource = catalog.items.back()
+	catalog.items[-1] = catalog.items[-2]
+	assert_eq(port.get_catalog("zh_HK").code, &"shop_catalog_unavailable")
+	catalog.items[-1] = crystal
+	crystal.max_purchases = 0
+	var updated: Array = port.get_catalog("zh_HK").value
+	assert_eq(updated[0].name, original[0].name)
+	assert_true(updated[0].available)
+	assert_eq(updated[0].legal_max, 1)
+	assert_false(original[0].available)
+	catalog.items[0] = crystal.duplicate()
+	catalog.items[0].max_purchases = 1
+	assert_true(port.get_catalog("en").value[0].available)
+
+
+func test_keepsake_copy_overrides_only_the_three_localized_descriptions() -> void:
+	var gate := GATE.new()
+	var port := PORT.new()
+	var catalog := MutableCatalog.new()
+	for item: Resource in catalog.items:
+		item.description = "custom " + item.id
+	assert_true(port.configure_scene(SceneOwner.new(gate), catalog, Issuer.new(), gate).ok)
+	for locale: String in ["en", "zh-CN", "zh_HK", "ja", "ko"]:
+		var rows: Array = port.get_catalog(locale).value
+		var description := ShopCopy.item_description(locale, "crystal_stutters")
+		assert_false(description.is_empty())
+		for index in 3:
+			assert_eq(rows[index].description, description)
+		assert_eq(rows[3].description, "custom lavinia_gift")
+		assert_eq(rows[7].description, "custom debug_key")
+		assert_eq(ShopCopy.item_description(locale, "debug_key"), "")
+	assert_eq(ShopCopy.item_description("fr", "crystal_stutters"), "")

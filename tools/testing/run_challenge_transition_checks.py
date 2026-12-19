@@ -19,6 +19,10 @@ GROUPS = (
     ('authored-end', 'authored-end', False, ('tests/integration/test_scene_challenge_transition_authored.gd',)),
     ('create', 'save-load', False, ('tests/integration/test_scene_first_reveal_connected_create.gd',)),
     ('load', 'save-load', False, ('tests/integration/test_scene_first_reveal_connected_load.gd',)),
+    ('refused-create', 'refused', False, ('tests/integration/test_scene_first_reveal_connected_ahead.gd',)),
+    ('refused-load', 'refused', False, ('tests/integration/test_scene_first_reveal_connected_load.gd',)),
+    ('selected-create', 'selected', False, ('tests/integration/test_scene_first_reveal_selected_create.gd',)),
+    ('selected-load', 'selected', False, ('tests/integration/test_scene_first_reveal_connected_load.gd',)),
 )
 
 

@@ -9,6 +9,13 @@ class StateFixture extends RefCounted:
 	var minesweeper_task_rewards_claimed: Variant = {}
 
 
+class ReorderedCatalog extends DataCatalog:
+	func get_minesweeper_tasks() -> Array:
+		var tasks := super.get_minesweeper_tasks()
+		tasks.reverse()
+		return tasks
+
+
 class CatalogFixture extends RefCounted:
 	var rows: Variant = []
 
@@ -73,6 +80,7 @@ func test_malformed_catalogs_fail_without_ids_or_partial_claims() -> void:
 	for malformed: Variant in [null, {}, [], "private catalog"]:
 		catalog.rows = malformed
 		assert_eq(QUERY.from_sources(state, catalog), UNAVAILABLE)
+	assert_eq(QUERY.from_sources(state, ReorderedCatalog.new()), UNAVAILABLE)
 	var real_catalog := CATALOG.new()
 	for corruption: String in ["missing", "extra", "reordered", "duplicate", "unknown", "null", "dictionary"]:
 		var rows: Array = real_catalog.get_minesweeper_tasks()
@@ -86,3 +94,21 @@ func test_malformed_catalogs_fail_without_ids_or_partial_claims() -> void:
 			"dictionary": rows[8] = {"id": "win_win_win"}
 		catalog.rows = rows
 		assert_eq(QUERY.from_sources(state, catalog), UNAVAILABLE, corruption)
+
+
+func test_each_task_claim_selects_only_its_public_position() -> void:
+	var state := StateFixture.new()
+	var catalog := CATALOG.new()
+	var ids := [
+		"complete_beginner", "complete_intermediate", "complete_expert",
+		"no_flag_finish", "foresight_finish",
+		"perfect_beginner", "perfect_intermediate", "perfect_expert", "win_win_win",
+	]
+	var tasks := catalog.get_minesweeper_tasks()
+	assert_eq(tasks.size(), ids.size())
+	for index in ids.size():
+		assert_eq(tasks[index].id, ids[index])
+		state.minesweeper_task_rewards_claimed = {ids[index]: true}
+		var statuses: Array = QUERY.from_sources(state, catalog).value
+		assert_eq(statuses.count(true), 1)
+		assert_true(statuses[index])

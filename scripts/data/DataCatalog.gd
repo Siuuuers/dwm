@@ -3,108 +3,98 @@ extends RefCounted
 
 const _SHOP_REGISTRY := preload("res://scripts/domain/shop/MinesweeperShopRegistry.gd")
 
-const _SHOP_ROWS := [
-	{"id": "crystal_stutters", "currency": "money", "price": 45, "effects": ["inventory:add:crystal_stutters"], "max": 1},
-	{"id": "inked_silk_string", "currency": "money", "price": 45, "effects": ["inventory:add:inked_silk_string"], "max": 1},
-	{"id": "letter_with_wax_seal", "currency": "money", "price": 45, "effects": ["inventory:add:letter_with_wax_seal"], "max": 1},
-	{"id": "lavinia_gift", "currency": "minesweeper_coin", "price": 3, "effects": ["inventory:add:lavinia_gift"], "max": 1, "gift": true, "special": true},
-	{"id": "sylvia_gift", "currency": "minesweeper_coin", "price": 3, "effects": ["inventory:add:sylvia_gift"], "max": 1, "gift": true, "special": true},
-	{"id": "priscilla_gift", "currency": "minesweeper_coin", "price": 3, "effects": ["inventory:add:priscilla_gift"], "max": 1, "gift": true, "special": true},
-	{"id": "lucky_charm"},
-	{"id": "debug_key"},
-	{"id": "supportz", "secret": true},
-]
+const _KEEPSAKE := {"currency": "money", "price": 45}
+const _GIFT := {"currency": "minesweeper_coin", "price": 3, "gift": true, "special": true}
+const _SHOP_ROWS := {
+	"crystal_stutters": _KEEPSAKE,
+	"inked_silk_string": _KEEPSAKE,
+	"letter_with_wax_seal": _KEEPSAKE,
+	"lavinia_gift": _GIFT,
+	"sylvia_gift": _GIFT,
+	"priscilla_gift": _GIFT,
+	"lucky_charm": {},
+	"debug_key": {},
+	"supportz": {"secret": true},
+}
 
-const _TASK_IDS := [
+const MINESWEEPER_TASK_IDS := [
 	"complete_beginner", "complete_intermediate", "complete_expert",
 	"no_flag_finish", "foresight_finish",
 	"perfect_beginner", "perfect_intermediate", "perfect_expert",
 	"win_win_win",
 ]
 
+func get_shop_records() -> Array[Dictionary]:
+	var records: Array[Dictionary] = []
+	for item_id: String in _SHOP_ROWS:
+		var row := get_shop_item(item_id)
+		if not row.is_empty():
+			records.append(row)
+	return records
+
+
 func get_shop_items() -> Array:
 	var out: Array = []
-	for row in _SHOP_ROWS:
-		var facts := _shop_facts(row)
-		if facts.is_empty():
-			continue
-		out.append(_make_shop_item(row, facts))
+	for row: Dictionary in get_shop_records():
+		var item_id: String = row.id
+		var item := ShopItemData.new()
+		item.id = item_id
+		item.display_name = item_id.capitalize()
+		item.localization_key = "shop.item." + item_id
+		item.price = row.price
+		item.currency = row.currency
+		item.effect_ids = row.effect_ids
+		item.max_purchases = row.max_purchases
+		item.icon_text = item_id.substr(0, 1).to_upper()
+		item.image_path = "res://art/shop/" + item_id + ".png"
+		item.is_gift = row.is_gift
+		item.is_special_gift = row.is_special_gift
+		item.is_visible_in_shop = row.is_visible_in_shop
+		item.is_secret_buy_button = row.is_secret_buy_button
+		item.secret_accessibility_label_key = row.secret_accessibility_label_key
+		out.append(item)
 	return out
 
 
 func get_shop_item(item_id: String) -> Dictionary:
-	for row in _SHOP_ROWS:
-		if row["id"] == item_id:
-			var facts := _shop_facts(row)
-			if facts.is_empty():
-				return {}
-			return _shop_row_to_dict(row, facts)
-	return {}
-
-
-func _shop_facts(row: Dictionary) -> Dictionary:
-	if row.has("currency"):
-		var local_effects: Array[String] = []
-		local_effects.assign(row["effects"])
-		return {
-			"currency": row["currency"],
-			"price": row["price"],
-			"effect_ids": local_effects,
-			"max_purchases": row["max"],
-		}
-	var fetched: Dictionary = _SHOP_REGISTRY.get_record(str(row["id"]))
-	if not fetched.get("ok", false):
+	if not _SHOP_ROWS.has(item_id):
 		return {}
-	var record: Dictionary = (fetched.get("value", {}) as Dictionary).get("record", {}) as Dictionary
-	var cap: Dictionary = record.get("cap", {}) as Dictionary
+	var row: Dictionary = _SHOP_ROWS[item_id]
+	var currency: String
+	var price: int
 	var effects: Array[String] = []
-	effects.assign(record.get("effect_ids", []) as Array)
+	var maximum := 1
+	if row.has("currency"):
+		currency = row.currency
+		price = row.price
+		effects.append("inventory:add:" + item_id)
+	else:
+		var fetched := _SHOP_REGISTRY.get_record(item_id)
+		if not fetched.ok:
+			return {}
+		var record: Dictionary = fetched.value.record
+		currency = record.currency
+		price = record.price
+		effects.assign(record.effect_ids)
+		maximum = record.cap.per_branch
+	var secret: bool = row.get("secret", false)
 	return {
-		"currency": str(record.get("currency", "")),
-		"price": int(record.get("price", 0)),
+		"id": item_id,
+		"currency": currency,
+		"price": price,
 		"effect_ids": effects,
-		"max_purchases": int(cap.get("per_branch", 0)),
-	}
-
-
-func _shop_row_to_dict(row: Dictionary, facts: Dictionary) -> Dictionary:
-	return {
-		"id": row["id"],
-		"currency": facts["currency"],
-		"price": facts["price"],
-		"effect_ids": facts["effect_ids"],
-		"max_purchases": facts["max_purchases"],
+		"max_purchases": maximum,
 		"is_gift": row.get("gift", false),
 		"is_special_gift": row.get("special", false),
-		"is_visible_in_shop": not row.get("secret", false),
-		"is_secret_buy_button": row.get("secret", false),
-		"secret_accessibility_label_key": ("shop.secret_supportz.accessible_name" if row.get("secret", false) else ""),
+		"is_visible_in_shop": not secret,
+		"is_secret_buy_button": secret,
+		"secret_accessibility_label_key": "shop.secret_supportz.accessible_name" if secret else "",
 	}
-
-
-func _make_shop_item(row: Dictionary, facts: Dictionary) -> ShopItemData:
-	var item := ShopItemData.new()
-	item.id = row["id"]
-	item.display_name = (row["id"] as String).capitalize()
-	item.localization_key = "shop.item.%s" % row["id"]
-	item.price = facts["price"]
-	item.currency = facts["currency"]
-	item.effect_ids = facts["effect_ids"]
-	item.max_purchases = facts["max_purchases"]
-	item.icon_text = (row["id"] as String).substr(0, 1).to_upper()
-	item.image_path = "res://art/shop/%s.png" % row["id"]
-	item.is_gift = row.get("gift", false)
-	item.is_special_gift = row.get("special", false)
-	item.is_visible_in_shop = not row.get("secret", false)
-	item.is_secret_buy_button = row.get("secret", false)
-	if row.get("secret", false):
-		item.secret_accessibility_label_key = "shop.secret_supportz.accessible_name"
-	return item
 
 
 func get_minesweeper_tasks() -> Array:
 	var out: Array = []
-	for id in _TASK_IDS:
+	for id in MINESWEEPER_TASK_IDS:
 		out.append(_make_task(id))
 	return out
 

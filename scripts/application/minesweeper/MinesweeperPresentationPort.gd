@@ -1,6 +1,7 @@
 class_name MinesweeperPresentationPort
 extends RefCounted
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const PERFORMANCE := preload("res://scripts/domain/minesweeper/BoardPerformance.gd")
 const QUERY := preload("res://scripts/application/minesweeper/MinesweeperBoardPresentationQuery.gd")
 const REGISTER := preload("res://scripts/application/minesweeper/MinesweeperRegisterQuery.gd")
@@ -13,6 +14,7 @@ var _phase := ""
 var _identity: Variant = null
 var _revision := -1
 var _active_board_token: RefCounted
+var _active_snapshot: Dictionary = {}
 var _projection: Dictionary = {}
 var _configuration: Dictionary = {}
 var _pending_configuration: Dictionary = {}
@@ -516,15 +518,21 @@ func _read_owner(difficulty: String, include_routine_context: bool = false) -> D
 		eligible = bool(context.get("eligible", false))
 		identity = context.get("identity")
 		if eligible and not identity is Dictionary: return {"ok": false}
-	var projected: Dictionary = QUERY.desktop(snapshot, difficulty, eligible)
-	if not projected.get("ok", false): return {"ok": false}
+	var active_snapshot := _active_snapshot
+	var projection := _projection
+	if not is_same(snapshot, active_snapshot) or difficulty != _difficulty:
+		var projected: Dictionary = QUERY.desktop(snapshot, difficulty, eligible)
+		if not projected.get("ok", false): return {"ok": false}
+		projection = projected.value
+		active_snapshot = snapshot if not include_routine_context and snapshot.phase == "ACTIVE_VISIBLE" \
+			and not projection.terminal and READ_ONLY.containers_are_read_only(snapshot) else {}
 	var configuration := _read_configuration(snapshot, difficulty)
 	if not configuration.get("ok", false): return {"ok": false}
 	var terminal_foresight: Variant = null
-	if projected.value.terminal:
+	if projection.terminal:
 		terminal_foresight = PERFORMANCE.display_percent(snapshot.board.board)
 	var routine_context: Dictionary = {}
-	if include_routine_context and snapshot.phase == "ACTIVE_VISIBLE" and not projected.value.terminal:
+	if include_routine_context and snapshot.phase == "ACTIVE_VISIBLE" and not projection.terminal:
 		var derived := _derive_routine_context(snapshot, difficulty, configuration.value)
 		if not derived.get("ok", false): return {"ok": false}
 		routine_context = derived.value
@@ -532,7 +540,8 @@ func _read_owner(difficulty: String, include_routine_context: bool = false) -> D
 	return {"ok": true, "value": {
 		"difficulty": difficulty, "phase": str(snapshot.phase), "active_board_token": active_board_token,
 		"identity": identity,
-		"revision": int(snapshot.revision), "projection": projected.value,
+		"revision": int(snapshot.revision), "projection": projection,
+		"active_snapshot": active_snapshot,
 		"terminal_foresight": terminal_foresight, "configuration": configuration.value,
 		"routine_context": routine_context,
 		"routine_snapshot": snapshot if not routine_context.is_empty() and active_board_token == null else {},
@@ -564,13 +573,10 @@ func _adopt(value: Dictionary) -> void:
 	_identity = value.identity
 	_revision = value.revision
 	var projection: Dictionary = value.projection
-	var cells: Array = projection.cells
-	for cell: Dictionary in cells:
-		cell.actions.make_read_only()
-		cell.make_read_only()
-	cells.make_read_only()
-	projection.make_read_only()
-	_projection = projection
+	if not is_same(projection, _projection):
+		QUERY.freeze_projection(projection)
+		_projection = projection
+	_active_snapshot = value.active_snapshot
 	_configuration = value.configuration
 	_terminal_foresight = value.terminal_foresight
 
@@ -582,6 +588,7 @@ func _clear() -> void:
 	_identity = null
 	_revision = -1
 	_projection = {}
+	_active_snapshot = {}
 	_configuration = {}
 	_terminal_foresight = null
 	_accepted_routine_context = {}

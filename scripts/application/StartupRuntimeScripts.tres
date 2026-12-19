@@ -52,7 +52,6 @@
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Signal/event_signal.gd" id="Signal_event_signal"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Style/index.gd" id="Style_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Style/event_style.gd" id="Style_event_style"]
-[ext_resource type="Script" path="res://addons/dialogic/Modules/StyleEditor/index.gd" id="StyleEditor_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Text/index.gd" id="Text_index"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/Text/event_text.gd" id="Text_event_text"]
 [ext_resource type="Script" path="res://addons/dialogic/Modules/TextInput/index.gd" id="TextInput_index"]
@@ -106,7 +105,6 @@ ExtResource("Signal_index"),
 ExtResource("Signal_event_signal"),
 ExtResource("Style_index"),
 ExtResource("Style_event_style"),
-ExtResource("StyleEditor_index"),
 ExtResource("Text_index"),
 ExtResource("Text_event_text"),
 ExtResource("TextInput_index"),

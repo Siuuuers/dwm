@@ -84,6 +84,20 @@ func test_history_batch_matches_individual_captions_for_all_language_pairs() -> 
 			STORY.localize_caption_rows({"ok": true, "value": {"captions": rows}}, primary, secondary)
 			assert_eq(rows, expected, primary + "/" + secondary)
 
+func test_history_normalizes_text_and_clears_stale_languages_in_place() -> void:
+	var row := {"line_id": &"line.sample.a", "text": &"A sample.", "publication_id": "first"}
+	var result := {"ok": true, "value": {"captions": [row]}}
+	assert_true(is_same(STORY.localize_caption_rows(result, "ja", "en"), result))
+	assert_eq(row.text, "例です。")
+	assert_eq(row.secondary_text, "A sample.")
+	row.text = 123
+	STORY.localize_caption_rows(result, "en")
+	assert_eq(row.text, "123")
+	assert_eq(row.content_locale, "en")
+	assert_eq(row.secondary_text, "")
+	assert_eq(row.secondary_locale, "")
+	assert_eq(row.publication_id, "first")
+
 func test_choices_use_the_same_projection_and_actual_content_locale() -> void:
 	assert_eq(STORY.pair("ko", "en", "choice.sample.left", "Choose left."), {
 		"text": "왼쪽 선택.", "content_locale": "ko", "secondary_text": "Choose left.", "secondary_locale": "en"})

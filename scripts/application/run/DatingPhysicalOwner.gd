@@ -69,8 +69,8 @@ func pull_scene_panel(physical_token: String) -> Dictionary:
 	return view
 
 func dispatch_scene_panel_action(physical_token: String, action: String, cell_index: int,
-		expected_revision: int) -> Dictionary:
-	return _dispatch_scene(physical_token, action, cell_index, expected_revision, true)
+		expected_revision: int, include_board: bool = true) -> Dictionary:
+	return _dispatch_scene(physical_token, action, cell_index, expected_revision, true, include_board)
 
 func dispatch_physical(physical_token: String, action: String, cell_index: int,
 		expected_revision: int) -> Dictionary:
@@ -285,21 +285,10 @@ func _valid_record(value: Dictionary, command: Dictionary) -> bool:
 	if value.get("schema_version") != 4: return false
 	if not is_same(value, _validated_frozen_record):
 		if not ATTEMPTS.validate_record(value): return false
-		if _containers_are_read_only(value): _validated_frozen_record = value
+		if READ_ONLY.containers_are_read_only(value): _validated_frozen_record = value
 	return command.is_empty() or (value.context == command.get("context")
 		and value.completion_transaction_id == command.get("completion_transaction_id")
 		and value.command_sha256 == command.get("command_sha256"))
-
-func _containers_are_read_only(value: Variant) -> bool:
-	if value is Dictionary:
-		if not value.is_read_only(): return false
-		for key: String in value:
-			if not _containers_are_read_only(value[key]): return false
-	elif value is Array:
-		if not value.is_read_only(): return false
-		for child: Variant in value:
-			if not _containers_are_read_only(child): return false
-	return true
 
 func _ok(value: Variant) -> Dictionary:
 	return {"ok":true,"code":&"ok","value":value,"receipt":{}}
@@ -402,8 +391,8 @@ func _begin_scene(command: Dictionary) -> Dictionary:
 func _pull_scene(token: String) -> Dictionary:
 	return _include_public_board(_read_scene(token))
 
-func _include_public_board(view: Dictionary) -> Dictionary:
-	if view.ok and view.value.phase not in ["closed", "never_started"]:
+func _include_public_board(view: Dictionary, include_board: bool = true) -> Dictionary:
+	if include_board and view.ok and view.value.phase not in ["closed", "never_started"]:
 		view.value.board = _project_shell() if _record.board == null else _project_validated_board(_record.board)
 	return view
 
@@ -458,16 +447,17 @@ func _scene_unstarted_board(selected: Dictionary) -> Dictionary:
 		"mine_estimate": int(selected.base_mine_count) + int(inputs.value.effective_extra_mines),
 		"terminal": false, "custody": false, "cells": cells})
 
-func _dispatch_scene(token: String, action: String, index: int, revision: int, from_panel: bool = false) -> Dictionary:
+func _dispatch_scene(token: String, action: String, index: int, revision: int,
+		from_panel: bool = false, include_board: bool = true) -> Dictionary:
 	if not _scene_input_open(): return _fail(&"scene_challenge_command_refused")
 	var view := _read_scene(token)
 	if not view.ok: return view
 	if from_panel and action == "reveal" and revision == 0 and _pending_checkpoint.is_empty():
 		if _record.get("phase") == "preparing" and index == int(_record.envelope.forced_cell):
 			view.value.host = str(_record.spec.difficulty_id)
-			return _include_public_board(view)
+			return _include_public_board(view, include_board)
 		if index == _scene_first_reveal_cell and _record.get("board") is Dictionary:
-			return _include_public_board(view)
+			return _include_public_board(view, include_board)
 	if from_panel and view.value.phase == "never_started":
 		var profile := _scene_board_profile()
 		if not profile.ok: return profile
@@ -480,7 +470,7 @@ func _dispatch_scene(token: String, action: String, index: int, revision: int, f
 	var lease: Dictionary = _attempt_gate.acquire(&"causal_transaction")
 	if not lease.ok: return lease
 	_scene_lease = str(lease.value.token)
-	var result := _scene_action(action, index, allowed_actions)
+	var result := _include_public_board(_scene_action(action, index, allowed_actions), include_board)
 	_scene_lease = ""
 	var released: Dictionary = _attempt_gate.release(&"causal_transaction", str(lease.value.token))
 	return result if released.ok else released
@@ -505,6 +495,7 @@ func _scene_action(action: String, index: int, allowed_actions: Array) -> Dictio
 	if changed.ok and _record.board != null:
 		_record.phase = "terminal" if _record.board.terminal else "active"
 		_record.state = ("lost" if str(_record.board.outcome) == "exploded" else "won") if _record.board.terminal else "in_progress"
+	if changed.ok: READ_ONLY.freeze(_record)
 	if not changed.ok or not _valid_record(_record, _admitted_command):
 		_record = prior
 		_first_cell_index = -1
@@ -560,7 +551,6 @@ func _scene_prepare() -> Dictionary:
 
 func _scene_checkpoint() -> Dictionary:
 	if _pending_checkpoint.is_empty():
-		READ_ONLY.freeze(_record)
 		_pending_checkpoint = _record
 	else:
 		_record = _pending_checkpoint
@@ -572,21 +562,14 @@ func _scene_checkpoint() -> Dictionary:
 	if not saved.get("ok", false):
 		_retain_scene_failure_custody(saved)
 		return saved
-	if not _scene_publication_reference(saved.get("value", {}).get("publication")):
+	if not SceneEventContract.valid_scene_publication(saved.get("value", {}).get("publication")):
 		_scene_fatal = true
 		return _fail(&"scene_checkpoint_unconfirmed")
 	_pending_checkpoint = {}
-	return _pull_scene(_record.physical_token)
-
-func _scene_publication_reference(reference: Variant) -> bool:
-	if not reference is Dictionary: return false
-	var keys: Array = reference.keys(); keys.sort()
-	return keys == ["kind", "state_sha256"] and reference.kind == "live" \
-		and reference.state_sha256 is String and reference.state_sha256.length() == 64 \
-		and reference.state_sha256.is_valid_hex_number(false) and reference.state_sha256 == reference.state_sha256.to_lower()
+	return _read_scene(_record.physical_token)
 
 func close_scene_challenge(token: String) -> Dictionary:
-	var view := _pull_scene(token)
+	var view := _read_scene(token)
 	if not view.ok: return view
 	if view.value.phase == "closed": return _fail(&"scene_challenge_closed")
 	var lease: Dictionary = _attempt_gate.acquire(&"causal_transaction")
@@ -625,7 +608,7 @@ func _close_scene_locked() -> Dictionary:
 		if not source.get("ok", false):
 			_retain_scene_failure_custody(source)
 			return source
-		if not _scene_publication_reference(source.get("value", {}).get("publication")):
+		if not SceneEventContract.valid_scene_publication(source.get("value", {}).get("publication")):
 			_scene_fatal = true
 			return _fail(&"scene_checkpoint_unconfirmed")
 		_pending_checkpoint = {}

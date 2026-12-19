@@ -230,7 +230,8 @@ func step_volume(path: StringName, direction: int) -> Dictionary:
 			await _cancel_volume_preview(handle)
 		if generation != _generation or not _interactive():
 			return _failure()
-	return await commit_preference(path, clampf(snappedf(float(_value(path)) + direction * 0.05, 0.05), 0.0, 1.0))
+	var percent := roundi(float(_value(path)) * 100.0)
+	return await commit_preference(path, clampi(percent + direction * 5, 0, 100) / 100.0)
 
 
 func begin_volume_drag(path: StringName) -> void:

@@ -13,6 +13,10 @@ const DIGESTS := {
 
 func _initialize() -> void:
 	var fixture := FIXTURE.new()
+	if not _measure_begin(fixture):
+		fixture.free()
+		quit(1)
+		return
 	for width: int in MINES:
 		if not _measure(fixture, width):
 			fixture.free()
@@ -20,6 +24,26 @@ func _initialize() -> void:
 			return
 	fixture.free()
 	quit()
+
+
+func _measure_begin(fixture: FIXTURE) -> bool:
+	const EXPECTED := "accd53a52902bd7decc9f5d0e9d23717f9ac63f74ccf220691d53a7d13d5b56e"
+	var spec := fixture._spec(16, 16, 40, 0, 40, ["first_cell_safe", "first_cell_zero"], "1")
+	var states := fixture._fresh_states(spec)
+	for sample in 8:
+		var start := Time.get_ticks_usec()
+		var result: Dictionary
+		for i in 3000:
+			result = KERNEL.begin(spec, 0, KERNEL.MODE_CANDIDATE_SEARCH,
+				states.placement, states.debug, states.explosion)
+			if not result.ok: return false
+		var elapsed := Time.get_ticks_usec() - start
+		var digest := JSON.stringify(result).sha256_text()
+		if digest != EXPECTED:
+			push_error("Unexpected initial frontier digest: " + digest)
+			return false
+		print("begin sample=%d us=%d digest=%s" % [sample, elapsed, digest])
+	return true
 
 
 func _measure(fixture: FIXTURE, width: int) -> bool:

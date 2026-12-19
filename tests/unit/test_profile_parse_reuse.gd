@@ -64,6 +64,7 @@ func test_atomic_write_reuses_admitted_output_and_revalidates_persisted_text() -
 		assert_true(manager.set_preference(&"preferences.audio.music_volume", volume).ok)
 		var current: String = storage.read_text("profile.json").value
 		assert_ne(current, previous)
+		assert_eq(current, WRITER._emit(manager.get_profile_snapshot()).value)
 		assert_eq(manager.validated_texts.count(previous), 1)
 		assert_eq(manager.validated_texts.count(current), 0, "the canonical output is already schema-checked")
 		for text: String in manager.validated_texts:
@@ -221,3 +222,83 @@ func test_committed_history_reuse_ends_when_a_new_variant_is_staged() -> void:
 	assert_true(reopened.initialize(storage).ok)
 	assert_eq(reopened.get_profile_snapshot(), manager.get_profile_snapshot())
 	assert_eq(reopened.get_profile_snapshot().witnessed_caption_variants.size(), 2)
+
+func test_packed_records_expand_once_without_sharing_mutable_fields() -> void:
+	var schema := {"schema_version": 1, "fields": {"tier": "string"}}
+	SIGNATURE._entries = SIGNATURE._packed_entries({"schemas": {"role": schema}, "entries": {
+		"ending.alone.normal": {"entry_id": "ending.alone.normal"},
+		"first": [1, "role"], "second": [2, "role"], "ending": [null, "role", "last", ["full"]]}})
+	var first: Dictionary = SIGNATURE.entry_record_view("first").value
+	assert_true(first.has("ending_id"))
+	assert_null(first.ending_id)
+	first.allowed_ending_forms.append("changed")
+	first.presentation_signature_schema.fields.tier = "changed"
+	assert_same(first, SIGNATURE.entry_record_view("first").value)
+	var second: Dictionary = SIGNATURE.entry_record_view("second").value
+	assert_eq(second.allowed_ending_forms, [])
+	assert_eq(second.presentation_signature_schema.fields.tier, "string")
+	var ending: Dictionary = SIGNATURE.entry_record_view("ending").value
+	assert_eq(ending.ending_id, "last")
+	assert_eq(ending.allowed_ending_forms, ["full"])
+	assert_false(SIGNATURE.entry_record_view("unknown").ok)
+
+func test_invalid_packed_entries_never_publish_an_incomplete_index() -> void:
+	for invalid: Variant in [null, {}, {"entries": {}, "schemas": {}}, {"entries": [], "schemas": {}}]:
+		assert_true(SIGNATURE._packed_entries(invalid).is_empty())
+	for value: Variant in [null, {}, [], [1], [1, "absent"], [1, "role", "partial"]]:
+		var index := {"schemas": {"role": {}}, "entries": {
+			"ending.alone.normal": {"entry_id": "ending.alone.normal"},
+			"first": [1, "role"], "invalid": value}}
+		assert_true(SIGNATURE._packed_entries(index).is_empty())
+
+
+func test_restore_rechecks_replaced_history_and_unrelated_fields_on_compact_profile() -> void:
+	var fixture := preload("res://tests/support/DialogueLibraryFixture.gd")
+	var beat := fixture.beat()
+	var logical := SCHEMA.make_defaults()
+	logical.visited_line_ids.append(beat.line_id)
+	logical.witnessed_caption_variants[fixture.key(beat)] = beat
+	var disk := preload("res://scripts/profile/ProfileFile.gd").encode(logical)
+	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new(
+		"restore-history", preload("res://tests/support/FakeFileOps.gd").new({
+			"restore-history/profile.json": _text(disk.value).to_utf8_buffer()}))
+	var manager: Node = autofree(MANAGER.new())
+	assert_true(manager.initialize(storage).ok)
+	var current: Dictionary = manager.get_profile_snapshot()
+	var altered := current.duplicate(true)
+	altered.witnessed_caption_variants[fixture.key(beat)].line_id = "changed"
+	for candidate: Dictionary in [altered, current.merged({"visited_line_ids": []}, true),
+			current.merged({"preferences": {}}, true)]:
+		var rejected := SCHEMA.check(candidate)
+		assert_false(rejected.ok)
+		assert_eq(manager.prepare_profile_document(candidate), rejected)
+		assert_eq(manager.apply_restore_silent({"profile": candidate}), rejected)
+		assert_eq(manager.rollback_restore_silent({"profile": candidate}), rejected)
+		assert_same(manager.get_profile_snapshot(), current)
+	var backup: Dictionary = manager.capture_restore_state().value
+	assert_true(manager.apply_restore_silent({"profile": current}).ok)
+	assert_true(manager.validate_restore_ready().ok)
+	assert_true(manager.rollback_restore_silent(backup).ok)
+	assert_eq(manager.get_profile_snapshot(), logical)
+
+
+func test_staging_freezes_children_inside_read_only_caption_signatures() -> void:
+	var manager: Node = autofree(MANAGER.new())
+	var storage := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd").new(
+		"staged-history", preload("res://tests/support/FakeFileOps.gd").new())
+	assert_true(manager.initialize(storage).ok)
+	var beat := preload("res://tests/support/DialogueLibraryFixture.gd").beat()
+	var tags := ["green"]
+	beat.presentation_signature["tags"] = tags
+	beat.presentation_signature.make_read_only()
+	beat.make_read_only()
+	var beats: Array[Dictionary] = [beat]
+	var staged: Dictionary = manager.stage_caption_history(beats, "")
+	assert_true(staged.ok, str(staged))
+	var snapshot: Dictionary = manager.get_profile_snapshot()
+	assert_true(tags.is_read_only())
+	assert_true(manager.validate_restore_ready().ok)
+	assert_true(manager.flush_reading_history().ok)
+	var reopened: Node = autofree(MANAGER.new())
+	assert_true(reopened.initialize(storage).ok)
+	assert_eq(reopened.get_profile_snapshot(), snapshot)

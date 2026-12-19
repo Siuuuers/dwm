@@ -106,7 +106,7 @@ func test_native_document_preserves_nested_string_names_typed_arrays_and_shared_
 func test_typed_scalar_arrays_preserve_native_depth_and_exact_output() -> void:
     var flags: Array[bool] = [true, false]
     var indices: Array[int] = [0, 9, 9007199254740993]
-    var floats: Array[float] = [1.0]
+    var floats: Array[float] = [1.0, 1.0e-200]
     var controls: Array[String] = [String.chr(0x0b)]
     for items: Array in [flags, indices]:
         items.make_read_only()
@@ -128,10 +128,23 @@ func test_native_depth_limit_changes_only_encoder_selection_not_accepted_bytes()
         assert_eq(WRITER.stringify(value), {"ok": true, "value": expected})
         assert_eq(WRITER.stringify(value), WRITER._emit(value))
 
+func test_native_float_members_require_exact_canonical_spelling() -> void:
+    var levels: Array[float] = [0.0, 0.1, 0.65, 0.8, 1.0]
+    var profile := {"levels": levels, "nested": [1.0, &"plain"]}
+    assert_true(WRITER._can_use_native_encoder(profile))
+    assert_eq(WRITER.stringify(profile), WRITER._emit(profile))
+    assert_eq(WRITER.stringify(profile).value, '{"levels":[0.0,0.1,0.65,0.8,1.0],"nested":[1.0,"plain"]}')
+    for number: float in [-0.0, 1.2345678901234567, 1.0e-200, 1.0e200, INF, -INF, NAN]:
+        var document := {"a": 0.65, "b": [number]}
+        var reference := WRITER._emit(document)
+        if not is_finite(number) or JSON.stringify(number) != WRITER._emit_float(number).value:
+            assert_false(WRITER._can_use_native_encoder(document))
+        assert_eq(WRITER.stringify(document), reference)
+
 func test_native_preflight_exclusions_retain_original_values_and_refusals() -> void:
     var valid_fallbacks: Array = [
         1.0, -0.0, 0.1,
-        {"nested": [1.0, &"plain"]},
+        {"nested": [1.2345678901234567, &"plain"]},
         String.chr(0x0b),
     ]
     for value: Variant in valid_fallbacks:
@@ -263,7 +276,7 @@ func test_multiline_autosave_payload_retains_exact_bytes_inside_float_profile_ma
     var expected := '{"new_run_materials":{"autosave":{"outgoing_text":' + outgoing_encoded \
         + '},"profile":{"candidate":{"preferences":{"font_scale":1.25,"volume":0.5}}}}}'
     assert_true(WRITER._can_use_native_encoder(outgoing), "The complete retained JSON string is eligible.")
-    assert_false(WRITER._can_use_native_encoder(value), "Float preferences preserve canonical float encoding.")
+    assert_true(WRITER._can_use_native_encoder(value), "Both preferences match the canonical float spelling.")
     assert_eq(WRITER.stringify(value), {"ok": true, "value": expected})
     var parsed := STRICT.parse_object(expected)
     assert_true(parsed.get("ok", false))
@@ -323,3 +336,16 @@ func test_only_finite_whole_floats_are_converted_when_requested() -> void:
     assert_eq(converted[3], -INF)
     assert_true(is_nan(converted[4]))
     assert_eq(typeof(values[0]), TYPE_FLOAT)
+
+func test_frozen_native_check_requires_all_containers_and_preserves_depth_limit() -> void:
+    var flags: Array[bool] = [true]
+    var values := {"flags": flags}
+    var root := [values]
+    root.make_read_only()
+    assert_true(WRITER._can_use_native_encoder(root))
+    assert_false(WRITER._can_use_native_encoder(root, 0, true))
+    values.make_read_only()
+    assert_false(WRITER._can_use_native_encoder(root, 0, true))
+    flags.make_read_only()
+    assert_true(WRITER._can_use_native_encoder(root, 61, true))
+    assert_false(WRITER._can_use_native_encoder(root, 62, true))

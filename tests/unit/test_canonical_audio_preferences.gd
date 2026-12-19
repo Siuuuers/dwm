@@ -151,3 +151,56 @@ func test_native_mono_effect_and_master_rollback_preserve_foreign_effects_withou
 	assert_eq(port.capture_runtime().value,before)
 	for slot in range(AudioServer.get_bus_effect_count(bus)-1,-1,-1):
 		if AudioServer.get_bus_effect(bus,slot) == foreign: AudioServer.remove_bus_effect(bus,slot)
+
+
+func test_invalid_channel_settings_never_reach_output_capture() -> void:
+	var f := _fixture()
+	var settings: Dictionary = f.manager.capture_restore_state().value.settings
+	var operations: int = f.port.operations.size()
+	for patch in [
+		{&"music": null}, {&"music": {"volume": 0.1, "other": true}},
+		{&"music": {"volume": NAN, "muted": false}},
+		{&"music": {"volume": 1, "muted": false}},
+		{&"music": {"volume": 1.1, "muted": true}},
+		{&"music": {"volume": 0.3, "muted": 0}},
+		{&"mute_when_inactive": 1}, {&"output_mode": &"mono"}, {&"output_mode": "invalid"},
+	]:
+		var candidate := settings.merged(patch, true)
+		assert_eq(f.manager._apply_settings_output(candidate).code, &"invalid_audio_settings")
+		assert_eq(f.port.operations.size(), operations)
+
+
+func test_malformed_restore_containers_are_rejected_before_capture() -> void:
+	var f := _fixture()
+	var operations: int = f.port.operations.size()
+	for invalid in [null, [], false, 0, "audio"]:
+		for profile in [{"preferences": invalid}, {"audio": invalid}, {"preferences": {"audio": invalid}}]:
+			var result: Dictionary = f.manager.prepare_semantic_restore(EMPTY, profile)
+			assert_eq(result.code, &"invalid_restore_plan")
+			assert_eq(f.port.operations.size(), operations)
+	var malformed := EMPTY.duplicate(true)
+	malformed.erase("music_context_id")
+	malformed[17] = "menu"
+	assert_eq(f.manager.apply_restore_silent({"snapshot": malformed}).code, &"invalid_audio_snapshot")
+	assert_eq(f.port.operations.size(), operations)
+
+
+func test_clearing_an_already_empty_context_still_resets_players_in_order() -> void:
+	var f := _fixture()
+	var port: RefCounted = f.port
+	port.players[&"MusicA"].playing = true
+	port.players[&"AmbienceB"].playing = true
+	port.operations.clear()
+	assert_true(f.manager.apply_restore_silent({"snapshot": EMPTY}).ok)
+	var operations: Array = port.operations.map(func(row: Dictionary): return row.operation)
+	assert_eq(operations, [
+		&"capture_runtime",
+		&"kill_tween", &"set_player_db", &"stop_and_clear", &"set_player_db", &"stop_and_clear",
+		&"kill_tween", &"set_player_db", &"stop_and_clear", &"set_player_db", &"stop_and_clear",
+	])
+	for id in MANAGER.MUSIC_PLAYERS + MANAGER.AMBIENCE_PLAYERS:
+		assert_false(port.players[id].playing)
+		assert_eq(port.players[id].db, MANAGER.SILENCE_DB)
+	assert_true(f.manager.rollback_restore_silent({}).ok)
+	assert_true(port.players[&"MusicA"].playing)
+	assert_true(port.players[&"AmbienceB"].playing)

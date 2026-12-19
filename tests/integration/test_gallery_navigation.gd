@@ -292,8 +292,10 @@ func test_same_record_refresh_and_locale_keep_paper_anchor_new_record_resets() -
 	var paper: Control = _gallery._record_paper
 	paper.scroll_to(180)
 	paper.grab_focus()
+	watch_signals(paper)
 	_profile.publish_restore()
 	await _settle()
+	assert_signal_not_emitted(paper, "focus_exited")
 	assert_eq(paper.scroll_offset, 180.0, "same identity publication preserves the exact anchor")
 	assert_true(paper.has_focus())
 	assert_true(_localization.set_locale("zh_HK").get("ok", false))

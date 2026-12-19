@@ -58,6 +58,7 @@ var _sample_labels: Array[Label] = []
 var _presentation_locale: String = ""
 var _presentation_font_style: String = ""
 var _presentation_large_targets := false
+var _rail_layout_dirty := true
 var _presentation_percent: int = 0
 var _presentation_palette: StringName = &""
 var _presentation_high_contrast: bool = false
@@ -440,7 +441,10 @@ func _label(key: String) -> Label:
 
 func _ensure_focus_visible(scroll: ScrollContainer, control: Control) -> void:
 	scroll.ensure_control_visible(control)
-	call_deferred("_clear_focus_perimeter", scroll, control)
+	var frame := get_tree().process_frame
+	if frame.is_connected(_clear_focus_perimeter):
+		frame.disconnect(_clear_focus_perimeter)
+	frame.connect(_clear_focus_perimeter.bind(scroll, control), CONNECT_ONE_SHOT)
 
 
 func _clear_focus_perimeter(scroll: ScrollContainer, control: Control) -> void:
@@ -460,6 +464,7 @@ func _clear_focus_perimeter(scroll: ScrollContainer, control: Control) -> void:
 
 
 func refresh_labels() -> void:
+	_rail_layout_dirty = true
 	var locale_names := {}
 	var localization: Variant = _services.get("localization")
 	if localization != null:
@@ -558,15 +563,17 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 		control.queue_redraw()
 		if control is CheckBox:
 			control.text = on_text if control.button_pressed else off_text
-	for button: Button in _rails.values():
-		var label := button.get_child(0) as Label
-		var advance := theme.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		var inset := 4.0 if advance > 172.0 and advance <= 184.0 else 10.0
-		label.offset_left = inset
-		label.offset_right = -inset
-		var breaks := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-		var text_height := theme.default_font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, 192.0 - inset * 2.0, font_size, -1, breaks).y
-		button.custom_minimum_size.y = maxf(64.0 if large_targets else 52.0, text_height + 16.0)
+	if _rail_layout_dirty or theme_changed or _presentation_large_targets != large_targets:
+		_rail_layout_dirty = false
+		for button: Button in _rails.values():
+			var label := button.get_child(0) as Label
+			var advance := theme.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			var inset := 4.0 if advance > 172.0 and advance <= 184.0 else 10.0
+			label.offset_left = inset
+			label.offset_right = -inset
+			var breaks := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+			var text_height := theme.default_font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, 192.0 - inset * 2.0, font_size, -1, breaks).y
+			button.custom_minimum_size.y = maxf(64.0 if large_targets else 52.0, text_height + 16.0)
 
 	queue_redraw()
 	_selected_extension.queue_redraw()
@@ -574,25 +581,20 @@ func apply_text_size(percent: int, large_targets: bool) -> void:
 	if not theme_changed and _presentation_large_targets == large_targets:
 		if _controls_sheet != null: _controls_sheet.refresh()
 		return
-	$Heading/CategoryHeading.add_theme_font_size_override("font_size", font_size)
 	_presentation_large_targets = large_targets
 	var dialog_theme := PRESENTATION.confirmation_theme(theme, font_size, large_targets)
 	if _controls_sheet != null:
-		_controls_sheet.set_presentation(theme, dialog_theme, font_size, large_targets)
+		_controls_sheet.set_presentation(dialog_theme, font_size, large_targets)
 	var target_height := maxf(64.0 if large_targets else 48.0, float(font_size) * 2.0)
 	for dialog: ConfirmationDialog in confirmations.values():
-		dialog.set_presentation(dialog_theme, font_size)
+		dialog.set_presentation(dialog_theme)
 		for button: Button in [dialog.get_ok_button(), dialog.get_cancel_button()]:
 			button.custom_minimum_size.y = target_height
 	var sample_copy: Array = PRESENTATION.SAMPLE_COPY.get(locale, PRESENTATION.SAMPLE_COPY.en)
 	for index: int in range(_sample_labels.size()):
 		_sample_labels[index].text = sample_copy[index]
-		_sample_labels[index].add_theme_font_size_override("font_size", font_size)
 		_sample_labels[index].get_parent().queue_redraw()
-	for label: Label in _wrapped:
-		label.add_theme_font_size_override("font_size", font_size)
 	for control: Control in all_controls:
-		control.add_theme_font_size_override("font_size", font_size)
 		control.custom_minimum_size.y = target_height
 	for path: StringName in controls:
 		var control: Control = controls[path]

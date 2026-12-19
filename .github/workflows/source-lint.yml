@@ -28,12 +28,16 @@ jobs:
           fetch-depth: 2
           sparse-checkout: |
             tools/lint
+            autoload
+            scripts
             .github/workflows
           persist-credentials: true
       - name: Prepare disposable checkout for credential cleanup
         run: |
           git update-index --force-remove -- .claude/skills/godot-prompter/1.10.0 .claude/skills/superpowers/6.1.1
           git submodule foreach --recursive 'true'
+      - name: Fetch changed source blobs together for the sparse checkout
+        run: git diff --no-ext-diff --no-textconv --no-renames --numstat HEAD^ HEAD -- '*.gd' '*.py' '.github/workflows/*.yml' 'docs/agent/*.md' > /dev/null
       - name: Validate changed UI catalogs
         run: |
           if ! git diff --quiet HEAD^ HEAD -- localization/manifest.json localization/ui tools/localization/validate_ui_catalogs.py; then

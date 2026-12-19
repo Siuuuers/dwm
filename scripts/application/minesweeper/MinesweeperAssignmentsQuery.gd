@@ -1,11 +1,8 @@
 class_name MinesweeperAssignmentsQuery
 extends RefCounted
 
-const _EXPECTED_IDS := [
-	"complete_beginner", "complete_intermediate", "complete_expert",
-	"no_flag_finish", "foresight_finish",
-	"perfect_beginner", "perfect_intermediate", "perfect_expert", "win_win_win",
-]
+const _FIXED_CATALOG := preload("res://scripts/data/DataCatalog.gd")
+const _EXPECTED_IDS := _FIXED_CATALOG.MINESWEEPER_TASK_IDS
 
 
 static func from_sources(game_state: Object, catalog: Object) -> Dictionary:
@@ -15,19 +12,25 @@ static func from_sources(game_state: Object, catalog: Object) -> Dictionary:
 	var claims: Variant = game_state.get("minesweeper_task_rewards_claimed")
 	if not claims is Dictionary:
 		return _unavailable()
-	var tasks: Variant = catalog.call(&"get_minesweeper_tasks")
-	if not tasks is Array or tasks.size() != _EXPECTED_IDS.size():
+	if catalog.get_script() != _FIXED_CATALOG and not _matches_catalog(catalog.call(&"get_minesweeper_tasks")):
 		return _unavailable()
 	var statuses: Array[bool] = []
+	for task_id: String in _EXPECTED_IDS:
+		statuses.append(claims.has(task_id))
+	return {"ok": true, "value": statuses}
+
+
+static func _matches_catalog(tasks: Variant) -> bool:
+	if not tasks is Array or tasks.size() != _EXPECTED_IDS.size():
+		return false
 	for index: int in _EXPECTED_IDS.size():
 		var task: Variant = tasks[index]
 		if not task is Object or not is_instance_valid(task):
-			return _unavailable()
+			return false
 		var task_id: Variant = task.get("id")
 		if not task_id is String or task_id != _EXPECTED_IDS[index]:
-			return _unavailable()
-		statuses.append(claims.has(task_id))
-	return {"ok": true, "value": statuses}
+			return false
+	return true
 
 
 static func _unavailable() -> Dictionary:

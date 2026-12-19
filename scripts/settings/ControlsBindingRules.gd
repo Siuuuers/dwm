@@ -1,10 +1,16 @@
 extends RefCounted
 const REGISTRY := preload("res://scripts/settings/ControlsActionRegistry.gd")
 const SLOTS := ["keyboard", "controller"]
+const POSITION := {"keyboard": "physical_keycode", "controller": "button_index"}
+const KEY_MODIFIERS := ["shift", "alt", "ctrl", "meta"]
+const KEY_KINDS := ["key", &"key"]
+const BUTTON_KINDS := ["joypad_button", &"joypad_button"]
 const KEY_FIELDS := ["kind", "physical_keycode", "keycode", "shift", "alt", "ctrl", "meta"]
 const BUTTON_FIELDS := ["kind", "button_index", "device"]
 const PROTECTED_KEYS := [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE, KEY_TAB, KEY_BACKTAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END, KEY_PAGEUP, KEY_PAGEDOWN, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]
 const PROTECTED_BUTTONS := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE]
+
+static var _key_names: Dictionary[int, String] = {}
 
 static func defaults() -> Dictionary:
 	var result := {}
@@ -40,16 +46,12 @@ static func prepare_import(legacy: Dictionary) -> Dictionary:
 				issues.append({"code": &"multiple_legacy_records", "action": action, "slot": slot, "count": slots[slot].size()})
 				continue
 			var record: Dictionary = slots[slot][0]
-			var supported := _validate_binding(record, slot, registered.contexts)
-			if not supported.ok:
-				supported.action = action
-				supported.slot = slot
-				issues.append(supported)
+			var code := _binding_error(record, slot, registered.contexts)
+			if code != &"":
+				issues.append(_failure(code, action, slot))
 				continue
-			if slot == "keyboard":
-				candidate[action].keyboard.physical_keycode = record.physical_keycode
-			else:
-				candidate[action].controller.button_index = record.button_index
+			var field: String = POSITION[slot]
+			candidate[action][slot][field] = record[field]
 	var complete := validate(candidate)
 	if not complete.ok:
 		issues.append(complete)
@@ -57,9 +59,7 @@ static func prepare_import(legacy: Dictionary) -> Dictionary:
 	return {"bindings": defaults() if pending else candidate, "pending": pending, "issues": issues}
 
 static func validate(bindings: Variant) -> Dictionary:
-	return _validate(bindings, REGISTRY.records())
-
-static func _validate(bindings: Variant, records: Array[Dictionary]) -> Dictionary:
+	var records := REGISTRY.records()
 	var ids: Array[String] = []
 	for record in records: ids.append(String(record.id))
 	if not _exact_fields(bindings, ids): return _failure(&"invalid_binding_inventory")
@@ -68,49 +68,47 @@ static func _validate(bindings: Variant, records: Array[Dictionary]) -> Dictiona
 		var slots: Variant = bindings[action]
 		if not _exact_fields(slots, SLOTS): return _failure(&"invalid_binding_slots", action)
 		for slot in SLOTS:
-			var checked := _validate_binding(slots[slot], slot, records[index].contexts)
-			if not checked.ok:
-				checked.action = action
-				checked.slot = slot
-				return checked
+			var code := _binding_error(slots[slot], slot, records[index].contexts)
+			if code != &"": return _failure(code, action, slot)
 	for left in records.size():
 		var first: Dictionary = bindings[ids[left]]
 		for right in range(left + 1, records.size()):
 			var second: Dictionary = bindings[ids[right]]
 			for slot in SLOTS:
-				if first[slot] == second[slot] and _contexts_overlap(records[left].contexts, records[right].contexts):
+				var field: String = POSITION[slot]
+				if first[slot][field] == second[slot][field] and _contexts_overlap(records[left].contexts, records[right].contexts):
 					return {"ok": false, "code": &"binding_conflict", "action": ids[left], "other_action": ids[right], "slot": slot}
 	return {"ok": true, "code": &"ok"}
 
 static func propose(bindings: Variant, action: String, slot: String, binding: Variant, revision: Variant) -> Dictionary:
 	var records := REGISTRY.records()
-	var checked := _validate(bindings, records)
+	var checked := validate(bindings)
 	if not checked.ok: return checked
-	if typeof(revision) != TYPE_INT or revision < 0: return _failure(&"invalid_profile_revision")
+	if not revision is int or revision < 0: return _failure(&"invalid_profile_revision")
 	if not bindings.has(action): return _failure(&"unknown_action", action)
 	if slot not in SLOTS: return _failure(&"invalid_binding_slot", action)
 	var source: Dictionary = {}
 	for record in records:
-		if record.id == action: source = record
-	checked = _validate_binding(binding, slot, source.contexts)
-	if not checked.ok:
-		checked.action = action
-		checked.slot = slot
-		return checked
+		if record.id == action:
+			source = record
+			break
+	var code := _binding_error(binding, slot, source.contexts)
+	if code != &"": return _failure(code, action, slot)
 	var after: Dictionary = bindings
 	var conflicts: Array[String] = []
-	if bindings[action][slot] != binding:
+	var field: String = POSITION[slot]
+	if bindings[action][slot][field] != binding[field]:
 		after = {}
 		for record in records:
 			var id := String(record.id)
 			var slots: Dictionary = bindings[id]
 			if id == action:
 				slots = slots.merged({slot: binding}, true)
-			elif slots[slot] == binding and _contexts_overlap(source.contexts, record.contexts):
+			elif slots[slot][field] == binding[field] and _contexts_overlap(source.contexts, record.contexts):
 				conflicts.append(id)
 				slots = slots.merged({slot: bindings[action][slot]}, true)
 			after[id] = slots
-		checked = _validate(after, records)
+		checked = validate(after)
 	var proposal := {
 		"action": action, "slot": slot, "revision": revision,
 		"before": bindings, "after": after, "conflicts": conflicts,
@@ -122,31 +120,34 @@ static func propose(bindings: Variant, action: String, slot: String, binding: Va
 
 static func key_name(code: int) -> String:
 	if code <= 0 or code & KEY_MODIFIER_MASK != 0: return ""
+	if _key_names.has(code): return _key_names[code]
 	var name := OS.get_keycode_string(code)
-	return name if OS.find_keycode_from_string(name) == code else ""
+	if OS.find_keycode_from_string(name) != code: return ""
+	_key_names[code] = name
+	return name
 
-static func _validate_binding(binding: Variant, slot: String, contexts: Array) -> Dictionary:
+static func _binding_error(binding: Variant, slot: String, contexts: Array) -> StringName:
 	if slot == "keyboard":
-		if not _exact_fields(binding, KEY_FIELDS): return _failure(&"invalid_keyboard_binding")
-		if binding.kind != "key" or typeof(binding.physical_keycode) != TYPE_INT or typeof(binding.keycode) != TYPE_INT or binding.keycode != 0:
-			return _failure(&"invalid_keyboard_binding")
+		if not _exact_fields(binding, KEY_FIELDS) or binding.kind not in KEY_KINDS \
+				or not binding.physical_keycode is int or not is_same(binding.keycode, 0):
+			return &"invalid_keyboard_binding"
 		var key: int = binding.physical_keycode
 		if key_name(key).is_empty():
-			return _failure(&"unsupported_key")
-		for modifier in ["shift", "alt", "ctrl", "meta"]:
-			if typeof(binding[modifier]) != TYPE_BOOL: return _failure(&"invalid_keyboard_binding")
-			if binding[modifier]: return _failure(&"modifier_arbitration_unavailable")
-		if key in PROTECTED_KEYS: return _failure(&"protected_binding")
+			return &"unsupported_key"
+		for modifier in KEY_MODIFIERS:
+			if not binding[modifier] is bool: return &"invalid_keyboard_binding"
+			if binding[modifier]: return &"modifier_arbitration_unavailable"
+		if key in PROTECTED_KEYS: return &"protected_binding"
 		if key == KEY_SPACE:
 			for context in contexts:
-				if context not in [&"run_desktop_grid", &"run_challenge_grid"]: return _failure(&"protected_binding")
+				if context not in [&"run_desktop_grid", &"run_challenge_grid"]: return &"protected_binding"
 	else:
-		if not _exact_fields(binding, BUTTON_FIELDS): return _failure(&"invalid_controller_binding")
-		if binding.kind != "joypad_button" or typeof(binding.button_index) != TYPE_INT or typeof(binding.device) != TYPE_INT or binding.device != -1:
-			return _failure(&"invalid_controller_binding")
-		if binding.button_index < 0 or binding.button_index >= JOY_BUTTON_SDL_MAX: return _failure(&"unsupported_button")
-		if binding.button_index in PROTECTED_BUTTONS: return _failure(&"protected_binding")
-	return {"ok": true, "code": &"ok"}
+		if not _exact_fields(binding, BUTTON_FIELDS) or binding.kind not in BUTTON_KINDS \
+				or not binding.button_index is int or not is_same(binding.device, -1):
+			return &"invalid_controller_binding"
+		if binding.button_index < 0 or binding.button_index >= JOY_BUTTON_SDL_MAX: return &"unsupported_button"
+		if binding.button_index in PROTECTED_BUTTONS: return &"protected_binding"
+	return &""
 
 static func _contexts_overlap(left: Array, right: Array) -> bool:
 	for context in left:
@@ -156,5 +157,7 @@ static func _contexts_overlap(left: Array, right: Array) -> bool:
 static func _exact_fields(value: Variant, fields: Array) -> bool:
 	return value is Dictionary and value.size() == fields.size() and value.has_all(fields)
 
-static func _failure(code: StringName, action := "") -> Dictionary:
-	return {"ok": false, "code": code, "action": action}
+static func _failure(code: StringName, action := "", slot := "") -> Dictionary:
+	var failure := {"ok": false, "code": code, "action": action}
+	if not slot.is_empty(): failure.slot = slot
+	return failure

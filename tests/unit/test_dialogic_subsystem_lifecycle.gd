@@ -200,3 +200,115 @@ func test_registered_formats_round_trip_characters_and_timelines_on_demand() -> 
 	if restored_character and restored_timeline:
 		assert_eq(restored_character.display_name, character.display_name)
 		assert_eq(restored_timeline.events, timeline.events)
+
+
+func test_indexer_reload_preserves_builtin_order_and_discovers_uncached_extensions() -> void:
+	var setting := "dialogic/extensions_folder"
+	var old_folder: Variant = ProjectSettings.get_setting(setting, null)
+	var previous := UTIL.get_indexers()
+	var folder := "user://dialogic_test_%d" % get_instance_id()
+	var custom := folder.path_join("Custom")
+	var path := custom.path_join("index.gd")
+	assert_eq(DirAccess.make_dir_recursive_absolute(custom),OK)
+	var source := FileAccess.open(path,FileAccess.WRITE)
+	assert_not_null(source)
+	if source == null: return
+	source.store_string("extends DialogicIndexer\n")
+	source.close()
+	ProjectSettings.set_setting(setting,folder)
+	var builtin := UTIL.get_indexers(false,true)
+	assert_false(ResourceLoader.has_cached(path))
+	var found := UTIL.get_indexers(true,true)
+	assert_same(UTIL.get_indexers(),found)
+	assert_eq(found.size(),builtin.size()+1)
+	assert_eq(found.back().this_folder,custom)
+	assert_same(UTIL.module_script(path),found.back().get_script())
+	assert_null(UTIL.module_script(custom.path_join("absent.gd")))
+	for i in builtin.size():
+		assert_same(found[i].get_script(),builtin[i].get_script())
+		assert_not_same(found[i],builtin[i])
+	ProjectSettings.set_setting(setting,old_folder)
+	get_tree().set_meta("dialogic_indexers",previous)
+	assert_eq(DirAccess.remove_absolute(path),OK)
+	assert_eq(DirAccess.remove_absolute(custom),OK)
+	assert_eq(DirAccess.remove_absolute(folder),OK)
+
+
+func test_special_resources_expose_loadable_public_scripts_in_export_order() -> void:
+	var background := preload("res://addons/dialogic/Modules/Background/index.gd").new()
+	var character := preload("res://addons/dialogic/Modules/Character/index.gd").new()
+	var transitions: Dictionary = background._get_special_resources().BackgroundTransition
+	var animations: Dictionary = character._get_special_resources().PortraitAnimation
+	assert_eq(transitions.size(),8)
+	assert_eq(animations.size(),28)
+	var names := transitions.keys()
+	var sorted := names.duplicate()
+	sorted.sort()
+	assert_eq(names,sorted)
+	for resource in transitions.values() + animations.values():
+		assert_true(resource.path.ends_with(".gd"))
+		assert_not_null(UTIL.module_script(resource.path))
+	await get_tree().process_frame
+
+
+func test_special_lookup_preserves_filtered_name_alias_and_path_precedence() -> void:
+	var registry := DialogicResourceUtil.special_resources
+	var first := {"type":1,"path":"res://Shared.gd"}
+	var second := {"type":2,"path":"res://Shared.gd"}
+	var third := {"type":2,"path":"res://Other.gd"}
+	var kind := "TestTransition"
+	DialogicResourceUtil.special_resources = {kind:{"fade left":first,"fade left out":second,"fade out left":third}}
+	var filter := {"type":[2,3]}
+	var ignored := PackedStringArray(["out"])
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,"FADE LEFT",{},filter,ignored),second)
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,"FADE OUT LEFT",{},filter,ignored),third)
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,first.path,{},filter),second)
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,first.path),first)
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,"",third),third)
+	second.type = 1
+	assert_same(DialogicResourceUtil.guess_special_resource(kind,"fade left",{},filter,ignored),third)
+	DialogicResourceUtil.special_resources = registry
+
+
+func test_portrait_lookup_keeps_type_defaults_separate_across_calls() -> void:
+	var registry := DialogicResourceUtil.special_resources
+	DialogicResourceUtil.special_resources = {"PortraitAnimation":{
+		"fade in":{"type":1,"path":"enter"},
+		"fade out":{"type":2,"path":"leave"},
+		"fade cross":{"type":4,"path":"cross"},
+		"fade":{"type":3,"path":"action"},
+	}}
+	const Animation := DialogicPortraitAnimationUtil.AnimationType
+	for i in 2:
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade",Animation.IN),"enter")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade",Animation.OUT),"leave")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade",Animation.CROSSFADE),"cross")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade",Animation.ACTION),"action")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("fade"),"action")
+		assert_eq(DialogicPortraitAnimationUtil.guess_animation("",Animation.OUT),"")
+	var fallback := DialogicResourceUtil.guess_special_resource("PortraitAnimation","")
+	fallback.path = "temporary"
+	assert_true(DialogicResourceUtil.guess_special_resource("PortraitAnimation","").is_empty())
+	DialogicResourceUtil.special_resources = registry
+
+
+func test_default_fade_skips_discovery_and_tracks_replaced_transition_paths() -> void:
+	var registry := DialogicResourceUtil.special_resources
+	DialogicResourceUtil.special_resources = {}
+	var bg := preload("res://addons/dialogic/Modules/Background/subsystem_backgrounds.gd").new()
+	var fade := bg.default_transition
+	var push := fade.get_base_dir().path_join("push_left.gd")
+	var script := bg._transition_script(fade)
+	assert_eq(script.resource_path,fade)
+	assert_same(bg._transition_script(""),script)
+	assert_true(DialogicResourceUtil.special_resources.is_empty())
+	bg.default_transition = push
+	assert_eq(bg._transition_script("").resource_path,push)
+	assert_eq(bg._transition_script(push).resource_path,push)
+	assert_true(DialogicResourceUtil.special_resources.is_empty())
+	DialogicResourceUtil.special_resources = {"BackgroundTransition":{"custom":{"path":fade}}}
+	assert_same(bg._transition_script("custom"),script)
+	DialogicResourceUtil.special_resources.BackgroundTransition.custom.path = push
+	assert_eq(bg._transition_script("custom").resource_path,push)
+	DialogicResourceUtil.special_resources = registry
+	bg.free()

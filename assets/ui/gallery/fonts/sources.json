@@ -73,6 +73,13 @@
     "ja": "ja",
     "ko": "ko"
   },
+  "pixel_collection": {
+    "file": "fusion-pixel-8px.res",
+    "bytes": 1067804,
+    "sha256": "d1233ad7b2e697c726da4949b1ad1c6dce31a6b76511e9520b3a642b84661003",
+    "face_order": ["ja", "ko", "latin", "zh_hans", "zh_hant"],
+    "conversion": "tools/packaging/repack_pixel_fonts.py --build-collection combines the five 8px WOFF2 originals below in one level 22 Zstandard block. All OpenType tables match except head.checkSumAdjustment."
+  },
   "selected_files": [
     {
       "file": "fusion-pixel-8px-proportional-latin.otf.woff2",

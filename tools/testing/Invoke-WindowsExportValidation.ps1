@@ -170,10 +170,6 @@ try {
     }
 
     $executable = Join-Path $package 'DWM.exe'
-    # GUT is excluded from the release pack, but its editor plugin otherwise
-    # performs a network update check during export. A rate-limited check emits
-    # ERROR and correctly fails the strict scan. Disable only that editor plugin
-    # for this export; keep runtime plugins and all error checks intact.
     $projectPath = Join-Path $repositoryRoot 'project.godot'
     $projectBytes = [IO.File]::ReadAllBytes($projectPath)
     $projectText = [Text.Encoding]::UTF8.GetString($projectBytes)
@@ -181,16 +177,38 @@ try {
     $pluginMatches = [regex]::Matches($projectText, $pluginPattern)
     if ($pluginMatches.Count -ne 1) { throw 'Expected exactly one editor plugin setting.' }
     $pluginMatch = $pluginMatches[0]
-    $gutPlugin = '"res://addons/gut/plugin.cfg"'
+    $editorAddons = @('addons/gut', 'addons/godot_state_charts')
+    $editorPlugins = @($editorAddons | ForEach-Object { '"res://' + $_ + '/plugin.cfg"' })
     $plugins = @($pluginMatch.Groups[2].Value.Split(',') | ForEach-Object { $_.Trim() })
-    if (@($plugins | Where-Object { $_ -ceq $gutPlugin }).Count -ne 1) { throw 'Expected exactly one enabled GUT editor plugin.' }
-    $exportPlugins = @($plugins | Where-Object { $_ -cne $gutPlugin })
+    foreach ($plugin in $editorPlugins) {
+        if (@($plugins | Where-Object { $_ -ceq $plugin }).Count -ne 1) { throw "Expected exactly one enabled $plugin." }
+    }
+    $exportPlugins = @($plugins | Where-Object { $_ -cnotin $editorPlugins })
     $exportSetting = $pluginMatch.Groups[1].Value + ($exportPlugins -join ', ') + $pluginMatch.Groups[3].Value
     $exportProjectText = $projectText.Remove($pluginMatch.Index, $pluginMatch.Length).Insert($pluginMatch.Index, $exportSetting)
     # Godot otherwise generates random node IDs when converting text scenes to binary.
     $stagedInputs = Join-Path $work 'inputs-for-export'
-    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs
+    $uiSource = Join-Path $work 'ui.json'
+    $presentationSource = Join-Path $work 'presentations.json'
+    $storySources = Join-Path $work 'story'
+    & python (Join-Path $repositoryRoot 'tools/packaging/stage_export_inputs.py') $stagedInputs $uiSource $presentationSource $storySources
     if ($LASTEXITCODE -ne 0) { throw 'Export input preparation failed.' }
+    $artSource = 'data/manifests/art_placements.json'
+    $uiManifest = Get-Content -LiteralPath (Join-Path $repositoryRoot 'localization/manifest.json') -Raw | ConvertFrom-Json
+    $catalogSources = @($artSource) + @($uiManifest.locales | ForEach-Object { 'localization/' + $_.ui_file })
+    $packedCatalogs = [ordered]@{
+        'data/manifests/art_placements.bin' = Join-Path $work 'art_placements.bin'
+        'data/manifests/presentations.bin' = Join-Path $work 'presentations.bin'
+        'localization/ui.bin' = Join-Path $work 'ui.bin'
+    }
+    [IO.File]::WriteAllLines((Join-Path $work 'project.godot'), [string[]]@(
+        'config_version=5', '[compression]', 'formats/zstd/compression_level=19'
+    ), [Text.UTF8Encoding]::new($false))
+    $null = Invoke-CheckedProcess $env:GODOT_CONSOLE_PATH @('--headless', '--path', $work,
+        '--script', (Join-Path $repositoryRoot 'tools/packaging/pack_catalogs.gd'), '--',
+        (Join-Path $repositoryRoot $artSource), $packedCatalogs['data/manifests/art_placements.bin'],
+        $presentationSource, $packedCatalogs['data/manifests/presentations.bin'],
+        $uiSource, $packedCatalogs['localization/ui.bin']) 'pack-catalogs' $exportUser
     $originalInputs = @{}
     $preset = Join-Path $repositoryRoot 'export_presets.cfg'
     $originalInputs[$preset] = [IO.File]::ReadAllBytes($preset)
@@ -205,7 +223,7 @@ try {
         Sort-Object Name | ForEach-Object { 'localization/story/' + $_.Name }
     # Preset filters exclude files, but Godot also indexes editor-visible paths in
     # uid_cache.bin and the global script class list. Skip those trees at scan time.
-    $editorOnly = @('tests', 'tools', 'docs', 'addons/gut')
+    $editorOnly = @('tests', 'tools', 'docs') + $editorAddons
     $createdIgnores = [Collections.Generic.List[string]]::new()
     $createdStreams = [Collections.Generic.List[string]]::new()
     try {
@@ -214,6 +232,13 @@ try {
             if (Test-Path -LiteralPath $marker -PathType Leaf) { continue }
             [IO.File]::Open($marker, [IO.FileMode]::CreateNew).Dispose()
             $createdIgnores.Add($marker)
+        }
+        foreach ($relative in $packedCatalogs.Keys) {
+            $path = Join-Path $repositoryRoot $relative
+            if (Test-Path -LiteralPath "$path.import") { throw "Unexpected export metadata: $path.import" }
+            [IO.File]::Copy($packedCatalogs[$relative], $path)
+            $createdStreams.Add($path)
+            [IO.File]::WriteAllLines("$path.import", [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
         }
         foreach ($story in $stories) {
             $storyPath = Join-Path $repositoryRoot $story
@@ -224,15 +249,21 @@ try {
             try {
                 $storyEncoder = [IO.Compression.BrotliStream]::new($packedStory, [IO.Compression.CompressionLevel]::SmallestSize)
                 try {
-                    $raw = [IO.File]::ReadAllBytes($storyPath)
+                    $inputPath = if ($story -like 'localization/story/*') { Join-Path $storySources (Split-Path $story -Leaf) } else { $storyPath }
+                    $raw = [IO.File]::ReadAllBytes($inputPath)
                     $storyEncoder.Write($raw, 0, $raw.Length)
                 } finally { $storyEncoder.Dispose() }
             } finally { $packedStory.Dispose() }
             [IO.File]::WriteAllLines($storyImport, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
         }
+        foreach ($painting in Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'art/environments/paintings') -Filter '*.jpg' -File) {
+            $metadata = $painting.FullName + '.import'
+            $originalInputs[$metadata] = [IO.File]::ReadAllBytes($metadata)
+            [IO.File]::WriteAllLines($metadata, [string[]]@('[remap]', 'importer="keep"'), [Text.UTF8Encoding]::new($false))
+        }
         $filters = [Text.Encoding]::UTF8.GetString($originalInputs[$preset])
-        $filters = $filters.Replace('include_filter="', 'include_filter="' + ($stories -join '.br,') + '.br,')
-        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + (($stories + $externalNotices) -join ',') + ',')
+        $filters = $filters.Replace('include_filter="', 'include_filter="art/environments/paintings/*.jpg,' + ($packedCatalogs.Keys -join ',') + ',' + ($stories -join '.br,') + '.br,')
+        $filters = $filters.Replace('exclude_filter="', 'exclude_filter="' + (($stories + $externalNotices + $catalogSources) -join ',') + ',')
         [IO.File]::WriteAllText($preset, $filters, [Text.UTF8Encoding]::new($false))
         foreach ($stagedFile in Get-ChildItem -LiteralPath $stagedInputs -File -Recurse) {
             $source = Join-Path $repositoryRoot ([IO.Path]::GetRelativePath($stagedInputs, $stagedFile.FullName))
@@ -255,6 +286,7 @@ try {
         }
     }
     $result.export_editor_plugin_exclusion = 'res://addons/gut/plugin.cfg'
+    $result.export_editor_plugin_exclusions = @($editorPlugins | ForEach-Object { $_.Trim('"') })
     foreach ($required in @('DWM.exe', 'DWM.pck')) {
         if (-not (Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Export did not produce $required." }
     }
@@ -324,6 +356,7 @@ try {
     # Audit the actual PCK using the editor's pack reader from outside the source
     # tree. Hash every runtime JSON/DTL/DCH to prove filters retained its bytes.
     $toolingFiles = @(
+        $catalogSources
         'art/asset-paths.csv'
         'data/manifests/dialogic_ids.json'
         'data/manifests/effects.json'
@@ -361,6 +394,9 @@ try {
         'schemas/save/desktop-publication-ledger.schema.json'
     )
     $expected = [ordered]@{}
+    foreach ($relative in $packedCatalogs.Keys) {
+        $expected["res://$relative"] = (Get-FileHash -LiteralPath $packedCatalogs[$relative]).Hash.ToLowerInvariant()
+    }
     foreach ($directory in @('data', 'localization', 'schemas', 'dialogic')) {
         Get-ChildItem -LiteralPath (Join-Path $repositoryRoot $directory) -Recurse -File |
             Where-Object { $_.Extension -in @('.json', '.dtl', '.dch') } | ForEach-Object {
@@ -373,7 +409,7 @@ try {
             }
     }
     # Godot's "keep" importer preserves these non-resource files during shader baking.
-    $rawImports = & git -C $repositoryRoot ls-files -- '*.cfg.import' '*.txt.import' '*LICENSE.import'
+    $rawImports = & git -C $repositoryRoot ls-files -- '*.cfg.import' '*.txt.import' '*LICENSE.import' 'art/environments/paintings/*.jpg.import'
     if ($LASTEXITCODE) { throw 'Cannot enumerate raw export files.' }
     foreach ($metadata in $rawImports) {
         if ($metadata -like 'addons/godot_state_charts/*') { continue }
@@ -390,6 +426,8 @@ try {
         $expected["res://$music"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $music) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     # The prebuilt pixel fonts ship verbatim. Imported WOFF2 files use Godot remaps.
+    $fallback = 'assets/ui/contacts/fonts/dejavu-sans-fallback.ttf'
+    $expected["res://$fallback"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $fallback) -Algorithm SHA256).Hash.ToLowerInvariant()
     $fontRoot = 'assets/ui/gallery/fonts'
     $fontSources = Get-Content -LiteralPath (Join-Path $repositoryRoot "$fontRoot/sources.json") -Raw | ConvertFrom-Json
     foreach ($font in $fontSources.selected_files) {
@@ -416,7 +454,9 @@ func _audit() -> void:
         return
     var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
     var story_file: Script = load("res://scripts/data/StoryFile.gd")
+    var timeline_loader: Script = load("res://addons/dialogic/Resources/TimelineResourceLoader.gd")
     var registration_text := ""
+    var story: Script = load("res://scripts/localization/StoryLocalization.gd")
     for path: String in expected:
         var digest: String
         if path == manifest.SCENE_STORY_BUNDLE_PATH or path.begins_with("res://localization/story/"):
@@ -426,14 +466,30 @@ func _audit() -> void:
                 await _fail_audit()
                 return
             if path == manifest.SCENE_STORY_BUNDLE_PATH: registration_text = text
+            else:
+                var catalog: Dictionary = story.catalog(path.get_file().get_basename())
+                var lines := PackedStringArray()
+                for key: String in catalog:
+                    lines.append(JSON.stringify(key) + ":" + JSON.stringify(catalog[key]))
+                text = "{\n" + ",\n".join(lines) + "\n}\n"
             digest = text.sha256_text()
+        elif path.ends_with(".ttf"):
+            var font := ResourceLoader.load(path, "FontFile", ResourceLoader.CACHE_MODE_IGNORE) as FontFile
+            var hash_context := HashingContext.new()
+            if font == null or hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(font.data) != OK:
+                push_error("Cannot verify packed font: " + path)
+                await _fail_audit()
+                return
+            digest = hash_context.finish().hex_encode()
+        elif path.begins_with("res://dialogic/timelines/authored_week/") and path.ends_with(".dtl"):
+            var timeline_bytes := FileAccess.get_file_as_bytes(path)
+            digest = timeline_loader.source_text(timeline_bytes).sha256_text()
         else:
             digest = FileAccess.get_sha256(path)
         if digest != expected[path]:
             push_error("Pack data missing or changed: " + path)
             await _fail_audit()
             return
-    var story: Script = load("res://scripts/localization/StoryLocalization.gd")
     for locale: String in story.LOCALES:
         if story.catalog(locale).is_empty():
             push_error("Missing packed story catalogue: " + locale)
@@ -461,6 +517,7 @@ func _audit() -> void:
     for forbidden: String in ["tests", "tools", "docs", "evidence", "prompt_docs", "art_source", "temp-artifacts",
             "addons/gut", "addons/godot_state_charts", "addons/dialogic/Editor/Common",
             "addons/dialogic/Editor/Events", "addons/dialogic/Editor/Images/Interactable",
+            "addons/dialogic/Modules/StyleEditor",
             "addons/dialogic/Editor/Images/Dropdown", "addons/dialogic/Editor/Images/Pieces",
             "addons/dialogic/Example Assets/backgrounds", "addons/dialogic/Example Assets/bbcode_transitions"]:
         if DirAccess.dir_exists_absolute("res://" + forbidden):
@@ -524,12 +581,12 @@ func _audit() -> void:
             push_error("Dialogic editor sample included in pack: " + sample)
             await _fail_audit()
             return
-    for module: String in ["StyleEditor", "Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
+    for module: String in ["Glossary", "Variable", "Text", "Character", "Audio", "Choice", "History", "Save", "Style"]:
         if not ResourceLoader.exists("res://addons/dialogic/Modules/" + module + "/index.gd"):
             push_error("Missing Dialogic module index: " + module)
             await _fail_audit()
             return
-    for screen: String in ["StyleEditor/style_editor", "Glossary/glossary_editor", "Variable/variables_editor/variables_editor",
+    for screen: String in ["Glossary/glossary_editor", "Variable/variables_editor/variables_editor",
             "Audio/settings_audio", "Choice/settings_choices", "History/settings_history", "Save/settings_save",
             "Text/settings_text", "Character/settings_portraits", "Style/character_settings_style", "Text/character_settings/character_moods_settings"]:
         if ResourceLoader.exists("res://addons/dialogic/Modules/" + screen + ".tscn"):
@@ -563,26 +620,43 @@ func _audit() -> void:
         push_error("Packed art placements differ from source")
         await _fail_audit()
         return
+    var paintings := {}
+    for id: String in authored_art.assets:
+        var path: String = authored_art.assets[id].get("path", "")
+        if not path.begins_with("res://art/environments/paintings/") or not path.ends_with(".jpg") or paintings.has(path):
+            continue
+        paintings[path] = true
+        var texture: Texture2D = art.get_texture(id, art.get_expected_size(path))
+        if not expected.has(path) or FileAccess.file_exists(path + ".import") or texture == null or texture.resource_path != path or not is_same(texture, art.get_texture(id)):
+            push_error("Invalid packed painting: " + path)
+            await _fail_audit()
+            return
     var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
     if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
         push_error("Pack UI localization manifest is invalid")
         await _fail_audit()
         return
+    for profile: Dictionary in ui_manifest.value.font_profiles:
+        for file: String in profile.font_files:
+            var font_path := "res://localization/" + file
+            if not ResourceLoader.load(font_path) is Font:
+                push_error("Cannot load packed UI font: " + font_path)
+                await _fail_audit()
+                return
     var ui: Dictionary = load("res://scripts/localization/LocalizationCatalog.gd").load_bundle()
     if not ui.ok:
         push_error("Cannot load packed UI catalogs")
         await _fail_audit()
         return
     for record in ui_manifest.value.locales:
-        var catalog: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/" + record.ui_file))
         var source_path := source_root.path_join("localization").path_join(record.ui_file)
         var authored_ui: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source_path))
         var texts := {}
         for message: Dictionary in authored_ui.messages:
             texts[message.id] = message.text
         var restored: Dictionary = ui.value.catalogs[record.id]
-        if not catalog.ok or catalog.value.schema_version not in [2, 3] or catalog.value.locale != record.id \
-                or restored.schema_version != 2 or texts.is_empty() or var_to_bytes(restored.messages) != var_to_bytes(texts):
+        if restored.locale != record.id or restored.schema_version != 2 or texts.is_empty() \
+                or var_to_bytes(restored.messages) != var_to_bytes(texts):
             push_error("Packed UI messages differ from source for " + record.id)
             await _fail_audit()
             return
@@ -667,7 +741,14 @@ func _check_resource_indexes(excluded: Array) -> bool:
     if count == 0 or cache.get_position() != cache.get_length():
         push_error("Unexpected UID cache layout")
         return false
-    for entry in ProjectSettings.get_global_class_list():
+    var classes := ProjectSettings.get_global_class_list()
+    if classes.is_empty():
+        push_error("Missing packed global classes")
+        return false
+    for entry in classes:
+        if not ResourceLoader.exists(entry.path):
+            push_error("Missing packed class script: " + entry.path)
+            return false
         paths.append(entry.path)
     for path in paths:
         for folder: String in excluded:
@@ -716,11 +797,14 @@ func _fail_audit() -> void:
     $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'validation.json') -Encoding utf8
     $zipPath = Join-Path $output 'DWM-windows-x86_64-validation.zip'
     $zipMembers = $paths + 'validation.json'
+    $memberHashes = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    foreach ($file in $files) { $memberHashes.Add($file.path, $file.sha256) }
+    $memberHashes.Add('validation.json', (Get-FileHash -LiteralPath (Join-Path $package 'validation.json')).Hash)
     $sevenZip = Get-Command 7z.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($sevenZip) {
         Push-Location -LiteralPath $package
         try {
-            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=5 -mtm=off $zipPath @zipMembers
+            & $sevenZip.Source a -tzip -mm=Deflate -mx=9 -mfb=128 -mpass=7 -mtm=off $zipPath @zipMembers
             if ($LASTEXITCODE -ne 0) { throw "7-Zip compression failed with exit code $LASTEXITCODE." }
         } finally {
             Pop-Location
@@ -738,7 +822,14 @@ func _fail_audit() -> void:
     try {
         if ($archive.Entries.Count -ne $zipMembers.Count) { throw 'Unexpected validation ZIP member count.' }
         foreach ($path in $zipMembers) {
-            if ($null -eq $archive.GetEntry($path)) { throw "Missing validation ZIP member: $path" }
+            $entry = $archive.GetEntry($path)
+            if ($null -eq $entry) { throw "Missing validation ZIP member: $path" }
+            $stream = $entry.Open()
+            try {
+                if ((Get-FileHash -Algorithm SHA256 -InputStream $stream).Hash -ine $memberHashes[$path]) {
+                    throw "Validation ZIP content changed: $path"
+                }
+            } finally { $stream.Dispose() }
         }
         $exeBytes = $archive.GetEntry('DWM.exe').CompressedLength
         $pckBytes = $archive.GetEntry('DWM.pck').CompressedLength
@@ -781,18 +872,15 @@ func _fail_audit() -> void:
         & $sevenZip.Source x -mmt=1 $compactPath "-o$unpacked"
         if ($LASTEXITCODE -ne 0) { throw "Compact extraction failed with exit code $LASTEXITCODE." }
 
-        $remaining = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
-        foreach ($file in $files) { $remaining.Add($file.path, $file.sha256) }
-        $remaining.Add('validation.json', (Get-FileHash -LiteralPath (Join-Path $package 'validation.json')).Hash)
         foreach ($entry in Get-ChildItem -LiteralPath $unpacked -Recurse -File -Force) {
             $relative = [IO.Path]::GetRelativePath($unpacked, $entry.FullName).Replace('\', '/')
-            if (-not $remaining.ContainsKey($relative) -or
-                (Get-FileHash -LiteralPath $entry.FullName).Hash -ine $remaining[$relative]) {
+            if (-not $memberHashes.ContainsKey($relative) -or
+                (Get-FileHash -LiteralPath $entry.FullName).Hash -ine $memberHashes[$relative]) {
                 throw "Unexpected compact package file or hash: $relative"
             }
-            $null = $remaining.Remove($relative)
+            $null = $memberHashes.Remove($relative)
         }
-        if ($remaining.Count) { throw "Missing compact package files: $($remaining.Keys -join ', ')" }
+        if ($memberHashes.Count) { throw "Missing compact package files: $($memberHashes.Keys -join ', ')" }
         $compactHash = (Get-FileHash -LiteralPath $compactPath).Hash.ToLowerInvariant()
         "$compactHash  $compactName" | Set-Content -LiteralPath (Join-Path $compactDir.FullName 'SHA256SUMS.txt') -Encoding ascii
         $result.compact_archive = [ordered]@{ file = $compactName; bytes = (Get-Item -LiteralPath $compactPath).Length

@@ -144,6 +144,27 @@ func test_multilingual_fallbacks_preserve_order_for_locale_aliases() -> void:
 				other.fallbacks = []
 				assert_same(variation.base_font, faces[index])
 				assert_eq(variation.fallbacks, expected)
+				var story := TYPOGRAPHY.story_font(LOCALES[index], percent, style)
+				assert_same(TYPOGRAPHY.story_font(alias, percent, style), story)
+				var standard := TYPOGRAPHY.story_font(LOCALES[index], 100, style)
+				if faces[index] == TYPOGRAPHY.font(LOCALES[index], 100, style):
+					assert_same(story, standard)
+				else:
+					assert_not_same(story, standard)
+
+func test_chinese_locale_spellings_share_faces_without_adding_fallbacks() -> void:
+	for style: String in STYLES:
+		for percent: int in PERCENTS:
+			for region: String in ["CN", "HK"]:
+				var face := TYPOGRAPHY.font("zh_" + region, percent, style)
+				assert_not_null(face)
+				for locale: String in ["zh-" + region, " Zh_" + region.to_lower() + " "]:
+					assert_same(TYPOGRAPHY.font(locale, percent, style), face)
+					assert_eq(TYPOGRAPHY.font_size(locale, percent, 20, style),
+						TYPOGRAPHY.font_size("zh_" + region, percent, 20, style))
+				assert_null(TYPOGRAPHY.font("zh_" + region, 110, style))
+			assert_null(TYPOGRAPHY.font("zh_TW", percent, style))
+			assert_eq(TYPOGRAPHY.multilingual_font("en", percent, style).fallbacks.size(), 4)
 
 func test_interleaved_styles_do_not_change_another_fixture_or_shared_fallbacks() -> void:
 	var pixel := SETTINGS.build("en", 150)
@@ -205,6 +226,13 @@ func test_story_fallbacks_preserve_shared_primary_faces() -> void:
 					assert_false(primary.allow_system_fallback)
 				else:
 					assert_true(story.data == primary.data)
+					assert_eq(story.get_face_index(0), primary.get_face_index(0))
+					for property: StringName in [&"antialiasing", &"generate_mipmaps", &"disable_embedded_bitmaps",
+							&"multichannel_signed_distance_field", &"msdf_pixel_range", &"msdf_size",
+							&"force_autohinter", &"modulate_color_glyphs", &"hinting", &"subpixel_positioning",
+							&"keep_rounding_remainders", &"oversampling", &"fixed_size", &"fixed_size_scale_mode",
+							&"opentype_feature_overrides", &"font_name", &"style_name", &"font_style", &"font_weight", &"font_stretch"]:
+						assert_eq(story.get(property), primary.get(property), "%s %s" % [locale, property])
 					assert_false(story.allow_system_fallback)
 				var previous := primary.duplicate() as FontFile
 				previous.clear_cache()
@@ -222,6 +250,13 @@ func test_story_fallbacks_preserve_shared_primary_faces() -> void:
 
 func test_invalid_font_tuple_is_refused_without_changing_default_selection() -> void:
 	var before: Font = TYPOGRAPHY.font("en", 100)
+	var readable := TYPOGRAPHY.story_font("en", 100, "readable")
+	assert_not_null(readable)
+	assert_null(TYPOGRAPHY.story_font("en", 110, "readable"))
+	assert_same(TYPOGRAPHY.story_font("en", 150, "readable"), readable)
+	assert_null(TYPOGRAPHY.story_font("en", 100, "unknown"))
+	assert_null(TYPOGRAPHY.story_font("en", 110))
+	assert_null(TYPOGRAPHY.story_font("unknown", 100, "readable"))
 	assert_null(TYPOGRAPHY.font("en", 100, "unknown"))
 	assert_null(TYPOGRAPHY.font("en", 110, "pixel"))
 	assert_null(TYPOGRAPHY.font("unknown", 100, "readable"))
@@ -236,3 +271,69 @@ func _catalog_characters(locale: String) -> Dictionary:
 		for character: String in str(row.text):
 			if not character.strip_edges().is_empty(): characters[character.unicode_at(0)] = true
 	return characters
+
+func test_english_shop_glyph_check_matches_font_and_symbol_policy() -> void:
+	var primary := TYPOGRAPHY.font("en", 100)
+	assert_true(SHOP._covers_english_catalog(primary, []))
+	var rows := [{"name": "Bookend", "description": "Available. ".repeat(64)}, {"blank": true}]
+	for codepoint: int in range(1, 256) + [0x2212, 0x2013, 0x0301, 0x4E66, 0x1F680]:
+		rows[0].name = "Bookend" + String.chr(codepoint)
+		var allowed: bool = codepoint < 128 or codepoint in [0x2212, 0x00D7]
+		assert_eq(SHOP._covers_english_catalog(primary, rows), allowed and primary.has_char(codepoint), "U+%04X" % codepoint)
+	rows[0].name = "Bookend"
+	rows[0].description += "書"
+	assert_false(SHOP._covers_english_catalog(primary, rows))
+	rows[0].description = "−2 × 3"
+	assert_true(SHOP._covers_english_catalog(primary, rows))
+
+func test_pixel_collection_preserves_each_original_face_in_every_role() -> void:
+	var server := TextServerManager.get_primary_interface()
+	for locale: String in LOCALES:
+		var primary := TYPOGRAPHY.font(locale, 100) as FontFile
+		var path := primary.resource_path.get_basename() + ".otf.woff2"
+		var original := load(path) as FontFile
+		var fonts := [primary, TYPOGRAPHY.multilingual_font(locale, 100, "pixel"),
+			TYPOGRAPHY.story_font(locale, 100), SHOP._catalog_font(locale, 100, "pixel", [])]
+		for font: Font in fonts:
+			assert_eq(font.get_font_name(), original.get_font_name())
+			var rid := font.get_rids()[0]
+			assert_eq(server.font_get_face_index(rid), primary.get_face_index(0))
+			for character in "Wi骨直令漢字かな한글":
+				var code := String(character).unicode_at(0)
+				assert_eq(server.font_get_glyph_index(rid, 24, code, 0),
+					server.font_get_glyph_index(original.get_rids()[0], 24, code, 0))
+
+func test_registered_shop_font_covers_fixed_english_labels_and_price_symbols() -> void:
+	var primary := TYPOGRAPHY.font("en", 100)
+	assert_null(SHOP._outside_printable.search(SHOP._english_labels))
+	for character: String in SHOP._english_labels:
+		assert_true(primary.has_char(character.unicode_at(0)), character)
+
+
+func test_shop_printable_ascii_shortcut_only_applies_to_registered_english_pixel_font() -> void:
+	var primary := TYPOGRAPHY.font("en", 100)
+	for codepoint: int in range(32, 127):
+		assert_true(primary.has_char(codepoint), String.chr(codepoint))
+	var partial := FontFile.new()
+	partial.fixed_size = 8
+	partial.allow_system_fallback = false
+	for codepoint: int in range(32, 126) + [0x2212, 0x00D7]:
+		partial.set_glyph_advance(0, 8, codepoint, Vector2(8, 8))
+	var rows := [{"name": "Bookend"}]
+	assert_true(SHOP._covers_english_catalog(partial, rows))
+	rows[0].name += "~"
+	assert_false(SHOP._covers_english_catalog(partial, rows))
+	assert_true(SHOP._covers_english_catalog(primary, rows))
+
+func test_completed_settings_and_confirmation_themes_publish_style_changes() -> void:
+	var settings := SETTINGS.build("en", 100)
+	var confirmation := SETTINGS.confirmation_theme(settings, 24, false)
+	for theme: Theme in [settings, confirmation]:
+		var face := theme.get_stylebox("normal", "Button") as StyleBoxFlat
+		assert_not_null(face)
+		assert_same(face, theme.get_stylebox("hover_pressed", "Button"))
+		watch_signals(theme)
+		face.bg_color = Color.MAGENTA
+		assert_signal_emitted(theme, "changed")
+	var next := SETTINGS.build("en", 100)
+	assert_ne((next.get_stylebox("normal", "Button") as StyleBoxFlat).bg_color, Color.MAGENTA)

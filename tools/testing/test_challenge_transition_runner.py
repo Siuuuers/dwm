@@ -80,14 +80,15 @@ class ChallengeTransitionRunnerTests(unittest.TestCase):
                     patch.dict(runner.os.environ, {'DWM_SCENE_READING_FIXTURE': 'inherited'}), \
                     patch.object(runner.subprocess, 'run', side_effect=launch):
                 runner.run('godot')
-                self.assertEqual(len(calls), 7)
+                self.assertEqual(len(calls), 11)
                 self.assertEqual(calls[0]['DWM_SCENE_READING_FIXTURE'], '1')
                 self.assertTrue(all('DWM_SCENE_READING_FIXTURE' not in env for env in calls[1:]))
                 roots = [env['DWM_TEST_ROOT'] for env in calls]
-                self.assertEqual(len(set(roots)), 6)
-                self.assertEqual(roots[-2], roots[-1])
+                self.assertEqual(len(set(roots)), 8)
+                for creator in (5, 7, 9):
+                    self.assertEqual(roots[creator], roots[creator + 1])
                 runner.run('godot')
-                self.assertNotEqual(calls[0]['DWM_TEST_ROOT'], calls[7]['DWM_TEST_ROOT'])
+                self.assertNotEqual(calls[0]['DWM_TEST_ROOT'], calls[11]['DWM_TEST_ROOT'])
 
 
 if __name__ == '__main__':

@@ -366,10 +366,7 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 		if not prepared.ok: return prepared
 		var nodes: Array = _scene_programmes[current.entry_id].nodes
 		var saved_line: String = current.captions[0].line_id
-		var saved_line_found := false
-		for node: Dictionary in nodes:
-			if node.kind == "caption" and node.line_id == saved_line: saved_line_found = true
-		if not saved_line_found:
+		if not _scene_programmes[current.entry_id].caption_nodes.has(saved_line):
 			return _content_error("Missing dialogue ID: " + saved_line,
 				{"entry_id": current.entry_id, "line_id": saved_line})
 		for index: int in nodes.size():
@@ -486,16 +483,14 @@ func restore_player(saved: Dictionary, entry_id: String) -> Dictionary:
 	if beat.owning_entry_id != entry_id:
 		return _content_error("Dialogue ID is not in this passage: " + caption.line_id,
 			{"entry_id": entry_id, "line_id": caption.line_id})
-	var nodes: Array = _scene_programmes[entry_id].nodes
-	var index := -1
-	for cursor: int in nodes.size():
-		var node: Dictionary = nodes[cursor]
-		if (saved.boundary == "control" and node.kind == "control" and node.marker_id == saved.position_id) \
-				or (saved.boundary != "control" and node.kind == "caption" and node.line_id == saved.position_id):
-			if index >= 0:
-				return _content_error("Ambiguous dialogue position: " + saved.position_id,
-					{"entry_id": entry_id, "position_id": saved.position_id})
-			index = cursor
+	var programme: Dictionary = _scene_programmes[entry_id]
+	var nodes: Array = programme.nodes
+	var positions: Dictionary = programme.control_nodes if saved.boundary == "control" else programme.caption_nodes
+	var position: Variant = positions.get(saved.position_id, -1)
+	if position == null:
+		return _content_error("Ambiguous dialogue position: " + saved.position_id,
+			{"entry_id": entry_id, "position_id": saved.position_id})
+	var index: int = position
 	if index < 0:
 		return _content_error("Missing dialogue position: " + saved.position_id, {"entry_id": entry_id, "position_id": saved.position_id})
 	if saved.boundary == "control":

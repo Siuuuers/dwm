@@ -113,7 +113,8 @@ func set_interaction_blocked(blocked: bool) -> void:
 
 func refresh() -> bool:
 	if not is_instance_valid(_port): return _fail(&"scene_panel_unbound")
-	var response: Variant = _port.call("pull_scene_panel", _command)
+	var pull := &"pull_scene_panel_view" if _port.has_method("pull_scene_panel_view") else &"pull_scene_panel"
+	var response: Variant = _port.call(pull, _command)
 	if not response is Dictionary or not response.get("ok", false):
 		return _fail(StringName(response.get("code", "scene_panel_unavailable")) if response is Dictionary else &"scene_panel_unavailable")
 	var value: Variant = response.get("value")
@@ -188,7 +189,8 @@ func _dispatch(action: StringName, index: int, revision: int) -> void:
 
 func _send_action(action: StringName, index: int, revision: int) -> void:
 	_dispatching = true
-	var result: Variant = _port.call("dispatch_scene_panel_action", _command, String(action), index, revision)
+	var submit := &"submit_scene_panel_action" if _port.has_method("submit_scene_panel_action") else &"dispatch_scene_panel_action"
+	var result: Variant = _port.call(submit, _command, String(action), index, revision)
 	_dispatching = false
 	if not result is Dictionary or not result.get("ok", false):
 		_fail(StringName(result.get("code", "scene_panel_action_refused")) if result is Dictionary else &"scene_panel_action_refused")

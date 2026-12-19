@@ -22,6 +22,8 @@ class FakeLocale extends Node:
 
 class FakeProfile extends Node:
 	signal preference_changed(path: StringName, value: Variant)
+	var completed := false
+	func has_completed_ending() -> bool: return completed
 	var scale := 1.0
 	var font_style := "pixel"
 	func get_preference(path: StringName, default: Variant = null) -> Variant:
@@ -36,6 +38,10 @@ class FakeProfile extends Node:
 
 class ResourceOwner extends Node:
 	var resources := {}
+	var runtime_requests := 0
+	func prioritize_runtime() -> void:
+		runtime_requests += 1
+		get_node("/root/ApplicationBootstrap").runtime_ready = true
 	func queue_resources(paths: Array, _priority: bool = false) -> void:
 		for path: String in paths:
 			resources[path] = load(path)
@@ -119,6 +125,15 @@ func _run() -> void:
 	menu.set_script(SAFE_MENU)
 	root.add_child(menu)
 	await settle()
+	var gallery_path: String = menu.TITLE_DESTINATIONS.gallery[0]
+	loader.resources.erase(gallery_path)
+	check(await menu._prepare_title_destination("gallery"), "Fresh Gallery opens before runtime readiness")
+	check(loader.runtime_requests == 0 and not startup.runtime_ready, "Fresh Gallery leaves Settings ahead of runtime")
+	profile.completed = true
+	check(await menu._prepare_title_destination("gallery"), "Replay Gallery waits for runtime services")
+	check(loader.runtime_requests == 1 and startup.runtime_ready, "Replay Gallery prioritizes runtime once")
+	profile.completed = false
+	startup.runtime_ready = false
 	var initial_theme: Theme = menu.theme
 	var initial_focus := root.gui_get_focus_owner()
 	startup.application_ready.emit()

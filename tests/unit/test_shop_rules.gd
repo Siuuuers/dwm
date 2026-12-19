@@ -127,3 +127,22 @@ func test_replaced_items_are_absent_and_cosmetics_use_inventory() -> void:
 		assert_eq(item.price, 45)
 		assert_eq(item.currency, "money")
 		assert_eq(item.max_purchases, 1)
+
+
+func test_shop_records_and_resources_agree_and_keep_effects_detached() -> void:
+	var records := _dc.get_shop_records()
+	var items := _dc.get_shop_items()
+	assert_eq(records.size(), 9)
+	assert_eq(items.size(), records.size())
+	for index in records.size():
+		var row: Dictionary = records[index]
+		var item: ShopItemData = items[index]
+		var original := _dc.get_shop_item(row.id)
+		assert_eq(row, original)
+		for key: String in row:
+			assert_eq(item.get(key), row[key], "%s %s" % [row.id, key])
+		row.effect_ids.clear()
+		assert_false(item.effect_ids.is_empty())
+		item.effect_ids.clear()
+		assert_false(original.effect_ids.is_empty())
+		assert_eq(_dc.get_shop_item(row.id), original)

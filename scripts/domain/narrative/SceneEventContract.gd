@@ -269,9 +269,7 @@ static func thought_result(envelope: Dictionary) -> Dictionary:
 		"choice": choice, "target_id": target_id}
 
 static func validate_bundle_structure(bundle: Variant) -> Dictionary:
-	var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
-	if manifest == null: return _fail(&"scene_bundle_invalid")
-	var prepared: Dictionary = manifest.prepared_scene_contract(bundle)
+	var prepared: Dictionary = DialogicEntryManifest.prepared_scene_contract(bundle)
 	if not prepared.is_empty(): return prepared
 	var started_us: int = _VALIDATION_TIMING.start_sample()
 	var result: Dictionary = _validate_bundle_structure_observed_body(bundle)
@@ -281,9 +279,7 @@ static func validate_bundle_structure(bundle: Variant) -> Dictionary:
 static func _validate_bundle_structure_observed_body(bundle: Variant) -> Dictionary:
 	if not _json_data(bundle):
 		return _fail(&"scene_bundle_invalid")
-	var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
-	if manifest == null: return _fail(&"scene_bundle_invalid")
-	var header: Dictionary = manifest.validate_scene_bundle_header(bundle)
+	var header: Dictionary = DialogicEntryManifest.validate_scene_bundle_header(bundle)
 	if not header.get("ok", false): return _fail(&"scene_bundle_invalid")
 	var nested_encodings := {}
 	for key: String in ["entry_manifest", "context_registry", "ids_registry", "caption_registry"]:
@@ -630,8 +626,18 @@ static func _attempt_proof(proof: Variant, run_id: String) -> bool:
 			or not _hash(str(proof.slot_id).trim_prefix("scene.challenge.")): return false
 	return _id(proof.attempt_id) and _id(proof.branch_id) and _positive_int(proof.generation) \
 		and _positive_int(proof.revision) and _hash(proof.record_sha256) \
-		and _keys(proof.publication, ["kind", "state_sha256"]) \
-		and proof.publication.kind == "live" and _hash(proof.publication.state_sha256)
+		and valid_scene_publication(proof.publication)
+
+static func valid_scene_source(value: Variant) -> bool:
+	return valid_checkpoint_reference(value) or valid_scene_publication(value)
+
+static func valid_scene_publication(value: Variant) -> bool:
+	return _keys(value, ["kind", "state_sha256"]) and value.kind is String \
+		and value.kind == "live" and _hash(value.state_sha256)
+
+static func valid_checkpoint_reference(value: Variant) -> bool:
+	return _keys(value, CHECKPOINT_KEYS) and value.checkpoint_id is String and not value.checkpoint_id.is_empty() \
+		and typeof(value.checkpoint_sequence) == TYPE_INT and value.checkpoint_sequence >= 0 and _hash(value.snapshot_sha256)
 
 static func validate_scene_admission(result: Variant, bundle: Dictionary) -> Dictionary:
 	var checked := validate_bundle_structure(bundle)
@@ -665,35 +671,27 @@ static func _checkpoint(value: Variant) -> bool:
 
 static func validate_scene_receipts(receipts: Dictionary, bundle: Dictionary, issuer: Object,
 		creation_owner: Object = null, contacts: Dictionary = {}) -> Dictionary:
-	var started_us: int = _VALIDATION_TIMING.start_sample()
-	var result: Dictionary = _validate_scene_receipts_observed_body(receipts, bundle, issuer, creation_owner, contacts)
-	_VALIDATION_TIMING.finish_sample("receipt_validation", started_us, bool(result.get("ok", false)))
-	return result
+	return _check_scene_receipts(receipts, bundle, issuer, creation_owner, contacts)
 
 static func validate_selected_scene_receipts(receipts: Dictionary, issuer: Object,
 		creation_owner: Object = null, contacts: Dictionary = {}) -> Dictionary:
-	var started_us: int = _VALIDATION_TIMING.start_sample()
-	var result := _validate_selected_scene_receipts(receipts, issuer, creation_owner, contacts)
+	return _check_scene_receipts(receipts, null, issuer, creation_owner, contacts)
+
+static func _check_scene_receipts(receipts: Dictionary, bundle: Variant, issuer: Object,
+		creation_owner: Object, contacts: Dictionary) -> Dictionary:
+	var started_us := _VALIDATION_TIMING.start_sample()
+	var result := _validate_scene_receipts_observed_body(receipts, bundle, issuer, creation_owner, contacts)
 	_VALIDATION_TIMING.finish_sample("receipt_validation", started_us, bool(result.get("ok", false)))
 	return result
 
-static func _validate_selected_scene_receipts(receipts: Dictionary, issuer: Object,
+static func _validate_scene_receipts_observed_body(receipts: Dictionary, bundle: Variant, issuer: Object,
 		creation_owner: Object, contacts: Dictionary) -> Dictionary:
 	if not _json_data(receipts): return _fail(&"scene_receipt_invalid")
 	if issuer == null or issuer.get_script() != SCENE_RECEIPT_ISSUER:
 		return _fail(&"scene_receipt_issuer_unbound")
-	var manifest: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
-	var registered: Dictionary = manifest.scene_contract_tables()
+	var registered := DialogicEntryManifest.scene_contract_tables() if bundle == null else validate_bundle_structure(bundle)
 	if not registered.ok: return registered
-	return _validate_scene_receipts_registered(receipts, registered.bundle, registered, issuer, creation_owner, contacts)
-
-static func _validate_scene_receipts_observed_body(receipts: Dictionary, bundle: Dictionary, issuer: Object,
-		creation_owner: Object = null, contacts: Dictionary = {}) -> Dictionary:
-	if not _json_data(receipts): return _fail(&"scene_receipt_invalid")
-	if issuer == null or issuer.get_script() != SCENE_RECEIPT_ISSUER:
-		return _fail(&"scene_receipt_issuer_unbound")
-	var registered := validate_bundle_structure(bundle)
-	if not registered.ok: return registered
+	if bundle == null: bundle = registered.bundle
 	return _validate_scene_receipts_registered(receipts, bundle, registered, issuer, creation_owner, contacts)
 
 static func _validate_scene_receipts_registered(receipts: Dictionary, bundle: Dictionary, registered: Dictionary, issuer: Object,
@@ -1165,14 +1163,10 @@ static func _positive_int(value: Variant) -> bool:
 	return typeof(value) == TYPE_INT and value > 0
 
 static func _hash(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING or value.length() != 64: return false
-	for index in range(64):
-		if value[index] not in "0123456789abcdef": return false
-	return true
+	return WRITER.is_sha256(value)
 
 static func _sha(value: Variant) -> String:
-	var encoded: Dictionary = WRITER.stringify(value)
-	return str(encoded.value).sha256_text() if encoded.get("ok", false) else ""
+	return WRITER.sha256(value)
 
 static func _equal(actual: Variant, expected: Variant) -> bool:
 	return _same_types(actual, expected) and actual == expected

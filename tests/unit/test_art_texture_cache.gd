@@ -64,3 +64,39 @@ func test_missing_path_accepts_late_texture_and_resets_with_placements() -> void
 	assert_null(ART.get_texture("preview"))
 	assert_false(ART.reload_placements("res://missing-placements.json"))
 	assert_true(ART._missing_paths.is_empty())
+
+func test_gallery_path_lookup_preserves_alias_order_and_tracks_replacements() -> void:
+	assert_true(ART.reload_placements())
+	var first := ART.get_asset_path("picture1")
+	var second := ART.get_asset_path("picture2")
+	assert_eq(ART.gallery_ids_for_path(first), ["picture1"])
+	assert_true(ART.gallery_ids_for_path(first).is_read_only())
+	assert_true(ART.gallery_ids_for_path("res://icon.svg").is_read_only())
+	ART.set_overlay_info("", "picture2", first, Vector2i.ZERO, "fixture")
+	assert_eq(ART.gallery_ids_for_path(first), ["picture1", "picture2"])
+	assert_eq(ART.gallery_ids_for_path(second), [])
+	assert_true(ART.reload_placements())
+	assert_eq(ART.gallery_ids_for_path(first), ["picture1"])
+	assert_eq(ART.gallery_ids_for_path(second), ["picture2"])
+	assert_false(ART.reload_placements("res://missing-placements.json"))
+	assert_eq(ART.gallery_ids_for_path(first), [])
+
+func test_painting_jpegs_match_imported_rgb_pixels() -> void:
+	assert_true(ART.reload_placements())
+	var paths := ART.get_expected_art_paths()
+	var seen := {}
+	for id: String in paths:
+		var path: String = paths[id]
+		if not path.begins_with("res://art/environments/paintings/") or not path.ends_with(".jpg") or seen.has(path): continue
+		seen[path] = true
+		var imported := ART.get_texture(id, ART.get_expected_size(path))
+		assert_not_null(imported, path)
+		if imported == null: continue
+		var source := Image.new()
+		assert_eq(source.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path)), OK, path)
+		var image := imported.get_image()
+		assert_eq(image.get_size(), source.get_size(), path)
+		assert_eq(image.get_format(), source.get_format(), path)
+		assert_false(image.has_mipmaps(), path)
+		assert_true(image.get_data() == source.get_data(), path)
+	assert_gt(seen.size(), 0)

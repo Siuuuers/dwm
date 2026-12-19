@@ -467,11 +467,16 @@ static func _compile_registered_programme(selected: Dictionary, path: String, en
 	var result := _compile_scene_programme_in_registration(path, entry_label, selected.value.entries.keys(), markers, parsed_sources)
 	if cacheable and parsed_sources.has(path):
 		_scene_runtime_parsed_sources[path] = parsed_sources[path]
-	if cacheable and result.ok:
-		_scene_runtime_programmes[entry_label] = result
 	if not result.ok:
 		return {"ok": false, "code": &"reading_content_error", "message": "Cannot read passage: " + entry_label,
 			"details": {"entry_id": entry_label, "path": path, "cause": str(result.get("code", ""))}}
+	if not cacheable: return result
+	_scene_runtime_programmes[entry_label] = result
+	if _scene_runtime_parsed_sources.has(path):
+		for entry: Dictionary in selected.bundle.entry_manifest.entries:
+			if entry.locators.en.path == path and not _scene_runtime_programmes.has(entry.entry_id):
+				return result
+		_scene_runtime_parsed_sources.erase(path)
 	return result
 
 static func _compile_scene_programme_in_registration(path: String, entry_label: String,
@@ -484,6 +489,21 @@ static func _compile_scene_programme_in_registration(path: String, entry_label: 
 	return result
 
 static var _scene_compile_cache: Dictionary = {}
+static var _last_callable_labels: Array = []
+static var _last_callable_digest := ""
+
+static func _scene_compile_arguments(entry_label: String, callable_labels: Array, markers: Array) -> Dictionary:
+	if callable_labels != _last_callable_labels or _last_callable_digest.is_empty():
+		for label: Variant in callable_labels:
+			if not (label is String or label is StringName):
+				return SCENE_JSON.stringify([entry_label, callable_labels, markers])
+		var digest := SCENE_JSON.sha256(callable_labels)
+		if digest.is_empty(): return SCENE_JSON.stringify([entry_label, callable_labels, markers])
+		_last_callable_labels = callable_labels.duplicate()
+		_last_callable_labels.make_read_only()
+		_last_callable_digest = digest
+	return SCENE_JSON.stringify([entry_label, _last_callable_digest, markers])
+
 
 static func _compile_scene_programme_observed_body(path: String, entry_label: String,
 		callable_labels: Array, markers: Array, parsed_sources: Dictionary) -> Dictionary:
@@ -493,7 +513,7 @@ static func _compile_scene_programme_observed_body(path: String, entry_label: St
 	if source == null: return {"ok": false, "code": &"scene_programme_unavailable"}
 	var bytes := source.get_buffer(source.get_length())
 	source.close()
-	var arguments := SCENE_JSON.stringify([entry_label, callable_labels, markers])
+	var arguments := _scene_compile_arguments(entry_label, callable_labels, markers)
 	if not arguments.ok: return arguments
 	var cacheable: bool = not ProjectSettings.get_setting("dialogic/translation/enabled", false)
 	var cached: Dictionary = _scene_compile_cache.get(path, {})
@@ -503,12 +523,12 @@ static func _compile_scene_programme_observed_body(path: String, entry_label: St
 			return {"ok": false, "code": &"scene_programme_unavailable"}
 		cached = {"bytes": bytes, "results": {}}
 		_scene_compile_cache[path] = cached
-	var key: String = arguments.value
+	var key: String = arguments.value.sha256_text() if cacheable else ""
 	if cacheable and cached.results.has(key):
 		return cached.results[key]
 	var parsed: Dictionary = parsed_sources.get(path, {}) if cacheable else {}
 	if parsed.is_empty() or parsed.bytes != bytes:
-		parsed = _index_scene_programme_source(bytes.get_string_from_utf8())
+		parsed = _index_scene_programme_source(DialogicTimelineFormatLoader.source_text(bytes))
 		parsed["bytes"] = bytes
 		if cacheable: parsed_sources[path] = parsed
 	var result := _compile_scene_programme_timeline(parsed, entry_label, callable_labels, markers)
@@ -525,36 +545,59 @@ static func _compile_scene_programme_source(text: String, entry_label: String,
 		callable_labels: Array, markers: Array) -> Dictionary:
 	return _compile_scene_programme_timeline(_index_scene_programme_source(text), entry_label, callable_labels, markers)
 
-static func _parse_scene_programme_source(text: String) -> DialogicTimeline:
+static func _parse_scene_programme_source(text: String, event_lines: Variant = null, retain_source: bool = true) -> DialogicTimeline:
 	var timeline := DialogicTimeline.new()
-	timeline.from_text(text)
-	timeline.process()
+	timeline.events = text.split("\n")
+	timeline.process(event_lines, retain_source)
 	return timeline
 
 static func _index_scene_programme_source(text: String) -> Dictionary:
-	var timeline := _parse_scene_programme_source(text)
+	var mapped := {}
+	var timeline := DialogicTimeline.new()
+	timeline.events = text.split("\n")
+	var line_ids := PackedStringArray()
+	var captions := PackedStringArray()
+	var collect := Callable()
+	if not ProjectSettings.get_setting("dialogic/translation/enabled", false):
+		line_ids.resize(timeline.events.size())
+		captions.resize(timeline.events.size())
+		collect = func(event: DialogicTextEvent, index: int) -> bool:
+			if event.character != null or not event.character_identifier.is_empty(): return false
+			if index >= captions.size():
+				line_ids.resize(index + 1)
+				captions.resize(index + 1)
+			line_ids[index] = _authored_line_id(event)
+			captions[index] = event.text
+			return true
+	var source_events := timeline._process_lines(mapped, false, collect)
+	line_ids.resize(source_events.size())
+	captions.resize(source_events.size())
 	var event_lines := PackedInt32Array()
-	event_lines.resize(timeline.events.size())
-	var source_lines := text.split("\n")
-	for line: int in timeline.text_lines_indexed:
-		var index: int = timeline.text_lines_indexed[line]
-		if index < event_lines.size() and event_lines[index] == 0 and line < source_lines.size() \
-				and not source_lines[line].strip_edges().is_empty():
-			event_lines[index] = line + 1
+	event_lines.resize(source_events.size())
 	var unique_label_indices := {}
+	var comments := {}
+	var completion: DialogicReturnEvent
 	var last_line := 1
-	for index in timeline.events.size():
-		if event_lines[index] != 0: last_line = event_lines[index]
-		else: event_lines[index] = last_line
-		var event: DialogicEvent = timeline.events[index]
+	for index in source_events.size():
+		last_line = mapped.get(index, last_line)
+		event_lines[index] = last_line
+		var event: DialogicEvent = source_events[index]
+		if event == null: continue
+		var script: Script = event.get_script()
 		if event is DialogicLabelEvent:
 			unique_label_indices[event.name] = -1 if unique_label_indices.has(event.name) else index
-	return {"timeline": timeline, "event_lines": event_lines, "unique_label_indices": unique_label_indices,
+		elif script == DialogicCommentEvent:
+			source_events[index] = comments.get_or_add(event.text, event)
+		elif script == DialogicReturnEvent:
+			if completion == null: completion = event
+			else: source_events[index] = completion
+	return {"source_events": source_events, "line_ids": line_ids, "captions": captions,
+		"event_lines": event_lines, "unique_label_indices": unique_label_indices,
 		"content_sha256": text.sha256_text()}
 
 static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: String,
 		callable_labels: Array, markers: Array) -> Dictionary:
-	var timeline: DialogicTimeline = parsed.timeline
+	var source_events: Array = parsed.source_events
 	var event_lines: PackedInt32Array = parsed.event_lines
 	var source_line := 1
 	var selected := false
@@ -563,6 +606,8 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 	var nodes: Array = []
 	var native_indices: Array = []
 	var label_nodes := {}
+	var caption_nodes := {}
+	var control_nodes := {}
 	var marker_labels := {}
 	var text_by_line := {}
 	var thoughts := {}
@@ -576,9 +621,9 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 			return {"ok": false, "code": &"scene_marker_invalid", "line": source_line}
 		marker_labels[marker.label] = marker
 	var unique_start: int = parsed.unique_label_indices.get(entry_label, -1)
-	for index: int in range(maxi(0, unique_start), timeline.events.size()):
+	for index: int in range(maxi(0, unique_start), source_events.size()):
 		source_line = event_lines[index]
-		var event: DialogicEvent = timeline.events[index]
+		var event: DialogicEvent = source_events[index]
 		if event is DialogicLabelEvent:
 			if not audio_pending.is_empty() or not presentation_pending.is_empty():
 				return {"ok": false, "code": &"scene_audio_before_label" if presentation_pending.is_empty() else &"scene_art_before_label", "line": source_line}
@@ -600,7 +645,9 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 			if marker_labels.has(event.name) and marker_labels[event.name].get("kind") != "passage.start":
 				if not marker_labels[event.name].get("marker_id") is String:
 					return {"ok": false, "code": &"scene_marker_invalid", "line": source_line}
-				nodes.append({"kind": "control", "marker_id": marker_labels[event.name].marker_id})
+				var marker_id: String = marker_labels[event.name].marker_id
+				control_nodes[marker_id] = null if control_nodes.has(marker_id) else nodes.size()
+				nodes.append({"kind": "control", "marker_id": marker_id})
 				native_indices.append(index)
 			continue
 		if not selected: continue
@@ -631,14 +678,15 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 				clear_pending = true
 				events.append({"kind": "self_talk_clear"})
 			continue
-		if thought_pending and not event is DialogicTextEvent:
+		var is_caption := event == null or event is DialogicTextEvent
+		if thought_pending and not is_caption:
 			return {"ok": false, "code": &"scene_self_talk_without_text", "line": source_line}
-		if event is DialogicTextEvent:
-			var parts := event.get_property_translation_key("text").split("/")
-			var line_id: String = parts[1] if parts.size() == 3 and parts[0] == "Text" and parts[2] == "text" else ""
-			var prose: String = event.get_property_translated("text")
-			if line_id.is_empty() or text_by_line.has(line_id) or prose.is_empty() or event.character != null \
-					or not event.character_identifier.is_empty() or "[" in prose or "{" in prose or "<" in prose:
+		if is_caption:
+			var line_id: String = parsed.line_ids[index] if event == null else _authored_line_id(event)
+			var prose: String = parsed.captions[index] if event == null else event.get_property_translated("text")
+			if line_id.is_empty() or text_by_line.has(line_id) or prose.is_empty() \
+					or (event != null and (event.character != null or not event.character_identifier.is_empty())) \
+					or "[" in prose or "{" in prose or "<" in prose:
 				return {"ok": false, "code": &"scene_text_invalid", "line": source_line}
 			text_by_line[line_id] = prose
 			events.append({"kind": "text", "line_id": line_id, "text": prose})
@@ -651,6 +699,7 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 				pair_caption_index = -1
 				continue
 			pair_caption_index = nodes.size()
+			caption_nodes[line_id] = pair_caption_index
 			nodes.append({"kind": "caption", "line_id": line_id, "next": nodes.size() + 1})
 			if clear_pending:
 				nodes.back()["self_talk_clear"] = true
@@ -718,11 +767,21 @@ static func _compile_scene_programme_timeline(parsed: Dictionary, entry_label: S
 				if visited.has(cursor): return {"ok": false, "code": &"scene_control_cycle", "line": source_line}
 				visited[cursor] = true
 				cursor = int(nodes[cursor].next)
-	var encoded := SCENE_JSON.stringify(events)
+	var encoded := _encode_scene_events(events)
 	if not encoded.ok: return encoded
 	return {"ok": true, "value": {"events": events, "nodes": nodes, "label_nodes": label_nodes, "text_by_line": text_by_line,
+		"caption_nodes": caption_nodes, "control_nodes": control_nodes,
 		"native_indices": native_indices, "thoughts": thoughts, "content_sha256": parsed.content_sha256,
 		"program_sha256": str(encoded.value).sha256_text()}}
+
+static func _encode_scene_events(events: Array) -> Dictionary:
+	for row: Dictionary in events:
+		if row.kind == "text" and row.size() == 3 and SCENE_JSON._can_use_native_encoder(row.line_id, 2) \
+				and SCENE_JSON._can_use_native_encoder(row.text, 2):
+			continue
+		if not SCENE_JSON._can_use_native_encoder(row, 1):
+			return SCENE_JSON.stringify(events)
+	return {"ok": true, "value": JSON.stringify(events, "", true)}
 
 static func _parse_scene_presentation_command(comment: String) -> Dictionary:
 	var words := comment.replace("\t", " ").split(" ", false)
@@ -1533,9 +1592,12 @@ func current_line_id() -> String:
 	return _authored_line_id(_current_skip_text())
 
 
-func _authored_line_id(event: DialogicTextEvent) -> String:
+static func _authored_line_id(event: DialogicTextEvent) -> String:
 	if event == null:
 		return ""
+	if event.get_script() == DialogicTextEvent and event.event_name == "Text" \
+			and not event._translation_id.contains("/") and not event._translation_id.contains("\\"):
+		return event._translation_id
 	var key := event.get_property_translation_key("text")
 	if not key.begins_with("Text/") or not key.ends_with("/text") or key.get_slice_count("/") != 3:
 		return ""

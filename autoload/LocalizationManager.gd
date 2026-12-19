@@ -2,6 +2,8 @@ extends Node
 
 signal locale_changed(locale_id: String)
 
+enum Applied { ROOT, BACKUP }
+
 const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
 const SCHEMA := preload("res://scripts/localization/LocalizationSchema.gd")
 const ROOT_METHODS: Array[StringName] = [
@@ -20,6 +22,7 @@ var _locale_id := ""
 const EMPTY_PRESENTATION := {}
 var _presentation_profile: Dictionary = EMPTY_PRESENTATION
 var _warned_missing: Dictionary = {}
+var _placeholders: Dictionary[String, Array] = {}
 var _roots: Dictionary = {}
 var _restore_applied: Array = []
 var _publishing_own_presentation := false
@@ -73,21 +76,21 @@ func initialize(profile: Node) -> Dictionary:
 	if not prepared_roots.get("ok", false):
 		_readiness = &"failed"
 		return prepared_roots
-	var applied := _apply_root_plans(prepared_roots["value"])
-	if not applied.get("ok", false):
+	var update := _apply_root_plans(prepared_roots["value"])
+	if not update.get("ok", false):
 		_readiness = &"failed"
-		return applied
+		return update
 
 	var publication_id := ""
 	if stored_locale != canonical_locale:
 		var profile_candidate: Dictionary = profile.prepare_locale_preference(canonical_locale)
 		if not profile_candidate.get("ok", false):
-			_rollback_applied_roots(applied.get("applied", []))
+			_rollback_applied_roots(update.applied)
 			_readiness = &"failed"
 			return profile_candidate
 		var committed: Dictionary = profile.commit_prepared_profile(profile_candidate["value"], true)
 		if not committed.get("ok", false):
-			_rollback_applied_roots(applied.get("applied", []))
+			_rollback_applied_roots(update.applied)
 			_readiness = &"failed"
 			return committed
 		publication_id = committed["value"]["publication_id"]
@@ -101,7 +104,7 @@ func initialize(profile: Node) -> Dictionary:
 		_publishing_own_presentation = true
 		profile.publish_deferred_profile_signals(publication_id)
 		_publishing_own_presentation = false
-	_finalize_roots(applied.get("applied", []))
+	_finalize_roots(update.applied)
 	return _success({"locale_id": canonical_locale})
 
 
@@ -199,12 +202,12 @@ func set_font_style(font_style: String) -> Dictionary:
 
 
 func _commit_presentation(plan: Dictionary, publish_locale: bool) -> Dictionary:
-	var applied := _apply_root_plans(plan["root_plans"])
-	if not applied.get("ok", false):
-		return applied
+	var update := _apply_root_plans(plan["root_plans"])
+	if not update.get("ok", false):
+		return update
 	var committed: Dictionary = _profile.commit_prepared_profile(plan["profile_candidate"], true)
 	if not committed.get("ok", false):
-		_rollback_applied_roots(applied.get("applied", []))
+		_rollback_applied_roots(update.applied)
 		return committed
 
 	_locale_id = plan["canonical_locale_id"]
@@ -214,7 +217,7 @@ func _commit_presentation(plan: Dictionary, publish_locale: bool) -> Dictionary:
 	_publishing_own_presentation = false
 	if publish_locale:
 		locale_changed.emit(_locale_id)
-	_finalize_roots(applied.get("applied", []))
+	_finalize_roots(update.applied)
 	return _success({"locale_id": _locale_id, "font_style": _presentation_profile["font_style"]})
 
 
@@ -229,16 +232,17 @@ func t(key: String, params: Dictionary = {}) -> String:
 		return "[missing:%s]" % key
 	if params.is_empty() and not text.contains("{"):
 		return text
-	var expected := SCHEMA.extract_named_placeholders(text)
-	var actual := PackedStringArray(params.keys())
-	actual.sort()
-	if expected != actual:
-		_warn_once(&"format", key)
-		return "[format_error:%s]" % key
-	var output: String = text
-	for param in params:
-		output = output.replace("{%s}" % param, str(params[param]))
-	return output
+	var expected: Variant = _placeholders.get(text)
+	if expected == null:
+		expected = Array(SCHEMA.extract_named_placeholders(text))
+		_placeholders[text] = expected
+	if params.size() != expected.size() or not params.has_all(expected):
+		var actual := PackedStringArray(params.keys())
+		actual.sort()
+		if actual != PackedStringArray(expected):
+			_warn_once(&"format", key)
+			return "[format_error:%s]" % key
+	return String(text).format(params)
 
 
 func register_presentation_root(root: Node) -> Dictionary:
@@ -251,20 +255,19 @@ func register_presentation_root(root: Node) -> Dictionary:
 	var existing: WeakRef = _roots.get(root_id)
 	if existing != null and existing.get_ref() == root:
 		return _success({"root_instance_id": root_id}, &"already_registered")
+	_roots[root_id] = weakref(root)
 	if _readiness != &"ready":
-		_roots[root_id] = weakref(root)
 		return _success({"root_instance_id": root_id}, &"pending_registration")
 
-	_roots[root_id] = weakref(root)
-	var prepared := _prepare_one_root(root, _presentation_profile)
+	var prepared := _prepare_root_plans(_presentation_profile, [root_id])
 	if not prepared.get("ok", false):
 		_roots.erase(root_id)
 		return prepared
-	var applied := _apply_root_plans([prepared["value"]])
-	if not applied.get("ok", false):
+	var update := _apply_root_plans(prepared["value"])
+	if not update.get("ok", false):
 		_roots.erase(root_id)
-		return applied
-	_finalize_roots(applied.get("applied", []))
+		return update
+	_finalize_roots(update.applied)
 	return _success({"root_instance_id": root_id})
 
 
@@ -292,10 +295,10 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 			or str(_profile.get_preference(&"preferences.accessibility.font_style", "pixel")) != str(plan["presentation_profile"].get("font_style", "pixel")) \
 			or int(_profile.get_preference(&"preferences.accessibility.text_size", 100)) != int(plan["presentation_profile"].get("text_size", 100)):
 		return _fail(&"localization_restore_profile_mismatch")
-	var applied := _apply_root_plans(plan["root_plans"])
-	if not applied.get("ok", false):
-		return applied
-	_restore_applied = applied["applied"]
+	var update := _apply_root_plans(plan["root_plans"])
+	if not update.get("ok", false):
+		return update
+	_restore_applied = update.applied
 	_locale_id = plan["canonical_locale_id"]
 	_presentation_profile = plan["presentation_profile"]
 	_presentation_profile.make_read_only()
@@ -322,31 +325,21 @@ func finalize_restore() -> Dictionary:
 	return _success()
 
 
-func _prepare_root_plans(presentation: Dictionary) -> Dictionary:
+func _prepare_root_plans(presentation: Dictionary, ids: Array = _sorted_root_ids()) -> Dictionary:
 	var plans: Array = []
-	for root_id in _live_root_ids():
-		var root: Node = (_roots[root_id] as WeakRef).get_ref()
-		var prepared := _prepare_one_root(root, presentation)
-		if not prepared.get("ok", false):
-			return prepared
-		plans.append(prepared["value"])
+	for root_id: int in ids:
+		var root := _root_for_id(root_id)
+		if root == null: continue
+		var prepared: Variant = root.prepare_presentation(presentation)
+		if not prepared is Dictionary or not prepared.get("ok", false):
+			return prepared if prepared is Dictionary else _fail(&"invalid_root_prepare_result")
+		plans.append({"root_instance_id": root_id, "plan": prepared.get("value", {}) as Dictionary})
 	return _success(plans)
-
-
-func _prepare_one_root(root: Node, presentation: Dictionary) -> Dictionary:
-	var prepared: Variant = root.prepare_presentation(presentation)
-	if not prepared is Dictionary or not prepared.get("ok", false):
-		return prepared if prepared is Dictionary else _fail(&"invalid_root_prepare_result")
-	return _success({
-		"root_instance_id": root.get_instance_id(),
-		"plan": prepared.get("value", {}) as Dictionary,
-	})
 
 
 func _apply_root_plans(root_plans: Array) -> Dictionary:
 	var applied: Array = []
-	for root_plan_value in root_plans:
-		var root_plan: Dictionary = root_plan_value
+	for root_plan: Dictionary in root_plans:
 		var root: Node = _root_for_id(root_plan.get("root_instance_id", -1))
 		if not is_instance_valid(root):
 			_rollback_applied_roots(applied)
@@ -355,37 +348,35 @@ func _apply_root_plans(root_plans: Array) -> Dictionary:
 		if not captured is Dictionary or not captured.get("ok", false):
 			_rollback_applied_roots(applied)
 			return captured if captured is Dictionary else _fail(&"invalid_root_capture_result")
-		var applied_record := {
-			"root": root,
-			"backup": captured.get("value", {}) as Dictionary,
-		}
+		var backup := captured.get("value", {}) as Dictionary
 		var result: Variant = root.apply_presentation_silent(root_plan["plan"])
 		if not result is Dictionary or not result.get("ok", false):
 			_rollback_applied_roots(applied)
 			return result if result is Dictionary else _fail(&"invalid_root_apply_result")
-		applied.append(applied_record)
+		applied.append([root, backup])
 	return {"ok": true, "code": &"ok", "value": {}, "applied": applied}
 
 
 func _rollback_applied_roots(applied: Array) -> void:
 	for index in range(applied.size() - 1, -1, -1):
-		var record: Dictionary = applied[index]
-		var root: Node = record.get("root")
+		var record: Array = applied[index]
+		var root: Variant = record[Applied.ROOT]
 		if is_instance_valid(root):
-			root.rollback_presentation_silent(record["backup"])
+			root.rollback_presentation_silent(record[Applied.BACKUP])
 
 
 func _finalize_roots(applied: Array) -> void:
-	for record_value in applied:
-		var root: Node = (record_value as Dictionary).get("root")
+	for record: Array in applied:
+		var root: Variant = record[Applied.ROOT]
 		if is_instance_valid(root):
 			root.finalize_presentation()
 
 
 func _capture_root_states() -> Dictionary:
 	var states: Array = []
-	for root_id in _live_root_ids():
-		var root: Node = (_roots[root_id] as WeakRef).get_ref()
+	for root_id: int in _sorted_root_ids():
+		var root := _root_for_id(root_id)
+		if root == null: continue
 		var captured: Variant = root.capture_presentation_state()
 		if not captured is Dictionary or not captured.get("ok", false):
 			return captured if captured is Dictionary else _fail(&"invalid_root_capture_result")
@@ -401,24 +392,18 @@ func _rollback_root_states(states: Array) -> void:
 			root.rollback_presentation_silent(record["backup"])
 
 
-func _live_root_ids() -> Array:
-	var ids: Array = _roots.keys()
+func _sorted_root_ids() -> Array:
+	var ids := _roots.keys()
 	ids.sort()
-	var live: Array = []
-	for root_id in ids:
-		var reference: WeakRef = _roots[root_id]
-		if reference.get_ref() == null:
-			_roots.erase(root_id)
-		else:
-			live.append(root_id)
-	return live
+	return ids
 
 
 func _root_for_id(root_id: int) -> Node:
 	var reference: WeakRef = _roots.get(root_id)
-	if reference == null:
-		return null
-	return reference.get_ref()
+	if reference == null: return null
+	var root: Node = reference.get_ref()
+	if root == null: _roots.erase(root_id)
+	return root
 
 
 func _validate_root(root: Node) -> Dictionary:
@@ -457,8 +442,8 @@ func _on_profile_preference_changed(path: StringName, _value: Variant) -> void:
 		_readiness = &"failed"
 		push_error("Could not prepare committed locale presentation")
 		return
-	var applied := _apply_root_plans(root_plans["value"])
-	if not applied.get("ok", false):
+	var update := _apply_root_plans(root_plans["value"])
+	if not update.get("ok", false):
 		_readiness = &"failed"
 		push_error("Could not apply committed locale presentation")
 		return
@@ -467,7 +452,7 @@ func _on_profile_preference_changed(path: StringName, _value: Variant) -> void:
 	_presentation_profile = presentation
 	if changed_locale:
 		locale_changed.emit(canonical)
-	_finalize_roots(applied.get("applied", []))
+	_finalize_roots(update.applied)
 
 
 func _warn_once(kind: StringName, key: String) -> void:
@@ -485,10 +470,8 @@ func _lookup(key: String) -> Variant:
 
 
 func _resolve_locale_in_bundle(bundle: Dictionary, input: String) -> String:
-	for record in bundle.get("manifest", {}).get("locales", []):
-		if record["id"] == input:
-			return input
-	for alias in bundle.get("manifest", {}).get("aliases", []):
+	if bundle.catalogs.has(input): return input
+	for alias: Dictionary in bundle.manifest.aliases:
 		if alias["input"] == input:
 			return alias["locale"]
 	return ""

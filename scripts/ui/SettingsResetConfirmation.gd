@@ -24,18 +24,14 @@ func configure(id: String) -> void:
 		PRESENTATION.attach_state(get_cancel_button(), true)
 		PRESENTATION.attach_state(get_ok_button(), true)
 		get_ok_button().draw.connect(_draw_final_risk)
+		for button: Button in [get_cancel_button(), get_ok_button()]:
+			button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		_wired = true
 	get_ok_button().queue_redraw()
 
 
-func set_presentation(dialog_theme: Theme, font_size: int) -> void:
+func set_presentation(dialog_theme: Theme) -> void:
 	theme = dialog_theme
-	get_label().add_theme_font_override("font", theme.default_font)
-	get_label().add_theme_font_size_override("font_size", font_size)
-	for button: Button in [get_cancel_button(), get_ok_button()]:
-		button.add_theme_font_override("font", theme.default_font)
-		button.add_theme_font_size_override("font_size", font_size)
-		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var final_style := PRESENTATION.box(PRESENTATION.color_for(get_ok_button(), &"face"))
 	final_style.content_margin_left = 40 if risk_class == "danger" else 16
 	final_style.content_margin_right = 16

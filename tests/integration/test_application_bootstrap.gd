@@ -210,6 +210,13 @@ func test_optional_resources_are_queued_only_after_runtime_ready() -> void:
 func test_runtime_preloads_dialogic_indexers_and_registered_events() -> void:
 	var expected: Array[String] = []
 	for indexer: DialogicIndexer in DialogicUtil.get_indexers():
+		if indexer.this_folder == "res://addons/dialogic/Modules/StyleEditor":
+			assert_true(indexer._get_events().is_empty())
+			assert_true(indexer._get_subsystems().is_empty())
+			assert_true(indexer._get_special_resources().is_empty())
+			assert_true(indexer._get_text_effects().is_empty())
+			assert_true(indexer._get_text_modifiers().is_empty())
+			continue
 		expected.append(indexer.get_script().resource_path)
 		for path: String in indexer._get_events():
 			expected.append(path)
@@ -260,6 +267,32 @@ func test_idle_loader_wakes_for_new_resources() -> void:
 	assert_false(loader.is_processing())
 	loader.queue_resources(paths, true)
 	assert_false(loader.is_processing())
+
+
+func test_leaving_tree_collects_the_active_resource_before_reuse() -> void:
+	var loader: BackgroundLoader = add_child_autofree(BackgroundLoader.new())
+	var paths := []
+	for index in 2:
+		var path := "user://background_%d_%d.tres" % [loader.get_instance_id(), index]
+		var resource := Resource.new()
+		resource.set_meta("index", index)
+		assert_eq(ResourceSaver.save(resource, path), OK)
+		paths.append(path)
+	loader.queue_resources(paths)
+	loader._process(0.0)
+	assert_eq(loader._active, paths[0])
+	remove_child(loader)
+	assert_true(loader.resources_ready([paths[0]]))
+	assert_eq(loader._active, "")
+	add_child(loader)
+	loader._process(0.0)
+	await loader.shutdown()
+	assert_true(loader.resources_ready(paths))
+	for index in paths.size():
+		var loaded := loader.loaded_resource(paths[index])
+		assert_not_null(loaded)
+		if loaded != null: assert_eq(loaded.get_meta("index"), index)
+		assert_eq(DirAccess.remove_absolute(paths[index]), OK)
 
 
 func test_failed_background_request_releases_path_for_another_loader() -> void:
