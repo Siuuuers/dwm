@@ -24,7 +24,8 @@ static func project(items: Array, supportz_eligible: bool = false) -> Dictionary
 	if items.size() != _CATALOG.size():
 		return _failure("invalid_item_count")
 
-	var by_id: Dictionary = {}
+	var value: Array = []
+	value.resize(_ORDER.size())
 	for candidate: Variant in items:
 		if typeof(candidate) != TYPE_DICTIONARY:
 			return _failure("invalid_item_type")
@@ -32,26 +33,16 @@ static func project(items: Array, supportz_eligible: bool = false) -> Dictionary
 		var validation_code := _validate_item(item)
 		if not validation_code.is_empty():
 			return _failure(validation_code)
-		var item_id: String = item["id"]
-		if by_id.has(item_id):
+		var slot := _ORDER.find(item["id"])
+		if value[slot] != null:
 			return _failure("duplicate_item_id")
-		by_id[item_id] = item
+		value[slot] = _public_item(item)
 
-	if by_id.size() != _CATALOG.size():
-		return _failure("invalid_catalog")
-
-	var value: Array = []
-	for item_id: String in _ORDER:
-		if item_id == "supportz":
-			value.append({
-				"id": "supportz",
-				"blank": true,
-				"actionable": supportz_eligible,
-			})
-			continue
-		if not by_id.has(item_id):
-			return _failure("missing_item_id")
-		value.append(_public_item(by_id[item_id]))
+	value[_ORDER.find("supportz")] = {
+		"id": "supportz",
+		"blank": true,
+		"actionable": supportz_eligible,
+	}
 	return {"ok": true, "code": "", "value": value}
 
 
@@ -64,8 +55,8 @@ static func _validate_item(item: Dictionary) -> String:
 		return "missing_field"
 	if typeof(item["id"]) != TYPE_STRING:
 		return "invalid_id"
-	var item_id: String = item["id"]
-	if not _CATALOG.has(item_id):
+	var expected: Variant = _CATALOG.get(item["id"])
+	if expected == null:
 		return "unknown_item_id"
 	if typeof(item["name"]) != TYPE_STRING or (item["name"] as String).is_empty():
 		return "invalid_name"
@@ -77,21 +68,21 @@ static func _validate_item(item: Dictionary) -> String:
 		return "invalid_available"
 	if typeof(item["batchable"]) != TYPE_BOOL:
 		return "invalid_batchable"
-	if typeof(item["legal_max"]) != TYPE_INT or int(item["legal_max"]) < 0:
+	var maximum: Variant = item["legal_max"]
+	if typeof(maximum) != TYPE_INT or maximum < 0:
 		return "invalid_legal_max"
-	if not item["available"] and item["legal_max"] != 0:
+	if not item["available"] and maximum != 0:
 		return "invalid_legal_max"
-	if not item["batchable"] and item["legal_max"] > 1:
+	if not item["batchable"] and maximum > 1:
 		return "invalid_legal_max"
 	if item.has("description") and typeof(item["description"]) != TYPE_STRING:
 		return "invalid_description"
 
-	var expected: Array = _CATALOG[item_id]
 	if item["unit_price"] != expected[0]:
 		return "invalid_unit_price"
 	@warning_ignore("integer_division")
 	var largest_quantity: int = 9223372036854775807 / int(item["unit_price"])
-	if item["legal_max"] > largest_quantity:
+	if maximum > largest_quantity:
 		return "invalid_legal_max"
 	if item["currency"] != expected[1]:
 		return "invalid_currency"
