@@ -284,3 +284,25 @@ func test_measure_before_first_presentation_creates_no_controls_and_respects_rec
 	assert_eq(register.get_child_count(), 5)
 	for button: Button in register.difficulties.values():
 		assert_gte(button.size.y, 64.0)
+
+func test_counter_changes_share_label_and_tabular_font_until_reconfigured() -> void:
+	var register := _register()
+	var metric: Control = register.metrics.mine_estimate
+	var label: TextParagraph = metric.label_shape.paragraph
+	var font: FontVariation = metric.value_font
+	for count: Variant in [null,0,12,-15,100]:
+		var changed := _view()
+		changed.mine_estimate = count
+		var before: TextParagraph = metric.value_shape.paragraph
+		assert_gt(register.measure_height(changed),0)
+		assert_same(metric.value_shape.paragraph,before)
+		assert_true(register.present(changed))
+		assert_not_same(metric.value_shape.paragraph,before)
+		assert_same(metric.label_shape.paragraph,label)
+		assert_same(metric.value_font,font)
+		assert_eq(metric.value_copy,"—" if count == null else str(count))
+		assert_eq(metric.accessibility_name,"Mine estimate: "+metric.value_copy)
+	assert_true(register.configure("desktop_app","ja",150,true))
+	assert_not_same(metric.label_shape.paragraph,label)
+	assert_not_same(metric.value_font,font)
+	assert_same(metric.value_font.base_font,register.theme.default_font)

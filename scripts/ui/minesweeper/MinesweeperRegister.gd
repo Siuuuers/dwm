@@ -13,6 +13,7 @@ const DESKTOP := ["difficulty","rounds","difficulty_enabled"]
 class Metric extends Control:
 	var label_shape: Dictionary
 	var value_shape: Dictionary
+	var value_font: FontVariation
 	var label_copy := ""
 	var value_copy := ""
 	var trailing_rule := false
@@ -21,30 +22,37 @@ class Metric extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		focus_mode = Control.FOCUS_NONE
 
-	static func measure(label: String, value: String, next_theme: Theme, width: int) -> Dictionary:
-		var label_result: Dictionary = TEXT.measure_copy(label,next_theme,width-16)
-		var font := FontVariation.new()
-		font.base_font = next_theme.default_font
-		if font.base_font is FontVariation:
-			font.variation_face_index = (font.base_font as FontVariation).variation_face_index
-		elif font.base_font is FontFile:
-			font.variation_face_index = (font.base_font as FontFile).get_face_index(0)
-		font.opentype_features = {"tnum":1}
+	static func measure(label: String, value: String, next_theme: Theme, width: int, previous: Metric) -> Dictionary:
+		var label_result: Dictionary
+		var font: FontVariation
+		if previous != null:
+			label_result = previous.label_shape
+			font = previous.value_font
+		else:
+			label_result = TEXT.measure_copy(label,next_theme,width-16)
+			if label_result.is_empty(): return {}
+			font = FontVariation.new()
+			font.base_font = next_theme.default_font
+			if font.base_font is FontVariation:
+				font.variation_face_index = (font.base_font as FontVariation).variation_face_index
+			elif font.base_font is FontFile:
+				font.variation_face_index = (font.base_font as FontFile).get_face_index(0)
+			font.opentype_features = {"tnum":1}
 		var value_result: Dictionary = TEXT.measure_copy(value,next_theme,width-16,font)
-		if label_result.is_empty() or value_result.is_empty(): return {}
+		if value_result.is_empty(): return {}
 		return {"label":label,"value":value,"theme":next_theme,"width":width,
-			"label_shape":label_result,"value_shape":value_result,
+			"font":font,"label_shape":label_result,"value_shape":value_result,
 			"height":label_result.height+value_result.height+16}
 
 	func apply(measured: Dictionary) -> void:
 		theme = measured.theme
+		value_font = measured.font
 		label_shape = measured.label_shape
 		value_shape = measured.value_shape
 		label_copy = measured.label
 		value_copy = measured.value
 		custom_minimum_size = Vector2(measured.width,measured.height)
 		size = custom_minimum_size
-		accessibility_name = label_copy+": "+value_copy
 		queue_redraw()
 
 	func content_height() -> float:
@@ -161,6 +169,7 @@ func _valid(view: Dictionary) -> bool:
 
 func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String, large: bool) -> Dictionary:
 	var copy := COPY.get_copy(locale)
+	var compact: Dictionary = COPY.COMPACT_METRICS.get(locale.replace("_","-"),{})
 	var candidate_buttons: Dictionary = {}
 	var candidate_metrics: Dictionary = {}
 	var height := 72 if large else 56
@@ -187,20 +196,22 @@ func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String,
 				minimum_width += width
 			var status_widths: Array[int] = []
 			for key: String in ["rounds","mine_estimate"]:
-				var label: String = COPY.COMPACT_METRICS.get(locale.replace("_","-"),{}).get(key,copy[key])
+				var label: String = compact.get(key,copy[key])
 				var measured := TEXT.measure_copy(label,next_theme,784)
 				if measured.is_empty() or measured.paragraph.get_line_count() != 1: return {}
 				var width := int(ceilf((measured.paragraph.get_line_width(0)+16)/2.0))*2
 				status_widths.append(width)
 				minimum_width += width
 			stacked = minimum_width > 800
-			if not stacked and status_widths[0]+status_widths[1] > 320:
-				tier_band = 800-status_widths[0]-status_widths[1]
-				allocations = [["rounds",tier_band/2,status_widths[0]/2],
-					["mine_estimate",(tier_band+status_widths[0])/2,status_widths[1]/2]]
 			if stacked:
 				widths.assign([266,268,266])
 			else:
+				var mines: int = status_widths[1]
+				if status_widths[0]+mines > 320:
+					tier_band = 800-status_widths[0]-mines
+				else:
+					mines = maxi(176,mines)
+				allocations = [["rounds",tier_band,800-tier_band-mines],["mine_estimate",800-mines,mines]]
 				widths.assign([160,160,160])
 				var excess := 480-tier_band
 				for index in TIERS.size():
@@ -229,50 +240,36 @@ func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String,
 			left += widths[index]
 			height = maxi(height,int(button.custom_minimum_size.y if shape.is_empty() else shape.minimum.y)+8)
 	var status_y := height if stacked else 0
-	if stacked: allocations = [["rounds",0,200],["mine_estimate",200,200]]
-	elif allocations.is_empty(): allocations = _status_allocations(next_theme,host,locale,copy)
+	if stacked:
+		allocations = [["rounds",0,400],["mine_estimate",400,400]]
+	elif allocations.is_empty():
+		if metrics.has("mine_estimate") and metrics.mine_estimate.theme == next_theme:
+			for key: String in metrics:
+				var metric: Metric = metrics[key]
+				allocations.append([key,int(metric.position.x),int(metric.custom_minimum_size.x)])
+		else:
+			var measured := TEXT.measure_copy(compact.get("mine_estimate",copy.mine_estimate),next_theme,304)
+			var width := 176
+			if not measured.is_empty() and measured.paragraph.get_line_count() == 1:
+				width = maxi(width,int(ceilf((measured.paragraph.get_line_width(0)+16)/2.0))*2)
+			allocations = [["mine_estimate",960-width,width]]
 	for allocation: Array in allocations:
 		var key: String = allocation[0]
 		var value := ""
 		match key:
 			"rounds": value = str(view.rounds)+"/2"
 			"mine_estimate": value = "—" if view.mine_estimate == null else str(view.mine_estimate)
-		var width: int = allocation[2]*2
-		var label: String = COPY.COMPACT_METRICS.get(locale.replace("_","-"),{}).get(key,copy[key])
+		var width: int = allocation[2]
+		var label: String = compact.get(key,copy[key])
 		var metric: Metric = metrics.get(key)
-		var retained: bool = metric != null and metric.theme == next_theme and metric.label_copy == label \
-			and metric.value_copy == value and int(metric.custom_minimum_size.x) == width
-		var measured: Dictionary = {} if retained else Metric.measure(label,value,next_theme,width)
+		if metric != null and (metric.theme != next_theme or metric.label_copy != label or int(metric.custom_minimum_size.x) != width):
+			metric = null
+		var retained := metric != null and metric.value_copy == value
+		var measured: Dictionary = {} if retained else Metric.measure(label,value,next_theme,width,metric)
 		if not retained and measured.is_empty(): return {}
-		candidate_metrics[key] = {"measured":measured,"x":allocation[1]*2,"trailing_rule":key != "mine_estimate", "accessible_name":copy[key]+": "+value}
+		candidate_metrics[key] = {"measured":measured,"x":allocation[1],"trailing_rule":key != "mine_estimate", "accessible_name":copy[key]+": "+value}
 		height = maxi(height,status_y+int(metric.content_height() if retained else measured.height))
 	return {"buttons":candidate_buttons,"metrics":candidate_metrics,"height":height,"status_y":status_y}
-
-func _status_allocations(next_theme: Theme, host: String, locale: String, copy: Dictionary) -> Array:
-	var allocations: Array = [["rounds",240,72],["mine_estimate",312,88]] if host == "desktop_app" else [["mine_estimate",392,88]]
-	var labels: Dictionary = {}
-	var retained := true
-	for allocation: Array in allocations:
-		var key: String = allocation[0]
-		labels[key] = COPY.COMPACT_METRICS.get(locale.replace("_","-"),{}).get(key,copy[key])
-		var metric: Metric = metrics.get(key)
-		if metric == null or metric.theme != next_theme or metric.label_copy != labels[key]: retained = false
-	if retained:
-		for allocation: Array in allocations:
-			var metric: Metric = metrics[allocation[0]]
-			allocation[1] = int(metric.position.x/2.0)
-			allocation[2] = int(metric.custom_minimum_size.x/2.0)
-		return allocations
-	var measured := TEXT.measure_copy(labels.mine_estimate,next_theme,304)
-	if measured.is_empty() or measured.paragraph.get_line_count() != 1: return allocations
-	var width := maxi(176,int(ceilf((measured.paragraph.get_line_width(0)+16)/2.0))*2)
-	if width == 176: return allocations
-	var half_width := int(width/2.0)
-	if host == "desktop_app":
-		var rounds := TEXT.measure_copy(labels.rounds,next_theme,320-width-16)
-		if rounds.is_empty() or rounds.paragraph.get_line_count() != 1: return allocations
-		return [["rounds",240,160-half_width],["mine_estimate",400-half_width,half_width]]
-	return [["mine_estimate",480-half_width,half_width]]
 
 func _present_difficulty(key: String, button: Button) -> void:
 	var selected: bool = key == public_view.difficulty
