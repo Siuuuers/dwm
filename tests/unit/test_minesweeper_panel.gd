@@ -704,3 +704,28 @@ func test_foresight_updates_keep_panel_geometry_and_reject_invalid_values() -> v
 		view.register.foresight = invalid
 		assert_false(panel.present(view))
 		assert_null(panel.register.public_view.foresight)
+
+func test_panel_applies_measured_dock_without_publishing_during_measurement() -> void:
+	var panel := _panel(_port())
+	var dock: Control = panel.dock
+	var before: Button = dock.buttons.rules
+	before.grab_focus()
+	var next: Dictionary = panel._measure(panel.public_view,"ja",125,true,&"midnight")
+	assert_false(next.is_empty())
+	var plan: Dictionary = panel._measured_dock
+	assert_same(dock.buttons.rules, before)
+	assert_true(before.has_focus())
+	assert_eq(dock.get_child_count(), 5)
+	assert_true(panel.configure("ja",125,true,&"midnight"))
+	assert_true(dock.buttons.rules.has_focus())
+	assert_eq(dock.size, plan.size)
+	for key: String in dock.buttons:
+		assert_same(dock.buttons[key]._paragraph, plan.shapes[key].paragraph)
+		assert_eq(dock.buttons[key].size.y, float(plan.height))
+	var current: Button = dock.buttons.rules
+	assert_false(panel.configure("ja", 175, true, &"midnight"))
+	assert_same(dock.buttons.rules, current)
+	assert_true(current.has_focus())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(is_instance_valid(before))

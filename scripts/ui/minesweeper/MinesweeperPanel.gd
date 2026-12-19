@@ -26,6 +26,7 @@ var _day: Variant = 1
 var _band := Vector2i.ZERO
 var _measured_key: Array = []
 var _measured_bands: Dictionary = {}
+var _measured_dock: Dictionary = {}
 var _failed := true
 var _sheet_source := ""
 var _previous_focus: WeakRef
@@ -66,7 +67,7 @@ func _configure_context(locale: String = "en", percent: int = 100, large: bool =
 	if measured.is_empty(): return false
 	if not worksheet._configure_context("desktop_app",locale,percent,large,palette,measured.band,high_contrast,colour_preset,font_style,day, scene): return false
 	register._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
-	dock._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
+	dock._install(_measured_dock)
 	_locale = locale
 	_percent = percent
 	_large = large
@@ -120,7 +121,7 @@ func present(accepted: Dictionary) -> bool:
 			return _fail(&"minesweeper_panel_invalid_view")
 		_band = measured.band
 	if register.theme == null: register._configure_context("desktop_app",_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
-	if dock.theme == null: dock._configure_context("desktop_app",_locale,_percent,_large,_palette,_high_contrast,_colour_preset,_font_style,_day, _scene_presentation)
+	if dock.theme == null: dock._install(_measured_dock)
 	var assignments_changed: bool = public_view.get("assignments") != accepted.assignments
 	register.present(accepted.register)
 	if not worksheet.set_view_scope("app_" + str(accepted.register.difficulty)): return _fail(&"minesweeper_view_preferences_unavailable")
@@ -187,13 +188,16 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 		for mode: bool in _measured_bands:
 			_measured_bands[mode] = _measured_bands[mode].duplicate()
 		return _measured_bands[external]
-	var probe_dock: Control = DOCK.new()
+	var dock_plan: Dictionary = {}
 	var probe_sheet: Control = SHEET.new()
-	if valid: valid = probe_dock._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
-	_measured_bands.clear()
 	if valid:
-		var sheet_band := Vector2i(400,layout_height/2-int(register_height/2)-int(probe_dock.size.y/2))
-		var internal_band := sheet_band - Vector2i(0, WORKSHEET.view_controls_height(locale, probe_dock.theme, large) / 2)
+		dock_plan = dock._measure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
+		valid = not dock_plan.is_empty()
+	_measured_bands.clear()
+	_measured_dock = dock_plan
+	if valid:
+		var sheet_band := Vector2i(400,layout_height/2-int(register_height/2)-int(dock_plan.size.y/2))
+		var internal_band := sheet_band - Vector2i(0, WORKSHEET.view_controls_height(locale, dock_plan.theme, large) / 2)
 		var band := sheet_band if external else internal_band
 		valid = LAYOUT.measure(1,1,band,large).ok
 		if valid: valid = probe_sheet._configure_context("desktop_app",locale,percent,large,palette,sheet_band,high_contrast,colour_preset,font_style,day, scene)
@@ -207,7 +211,6 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 		_measured_key = [settings,layout_facts,probe_sheet._claims]
 	else:
 		_measured_key = []
-	probe_dock.free()
 	probe_sheet.free()
 	return _measured_bands.get(external, {})
 

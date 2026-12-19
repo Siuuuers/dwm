@@ -27,57 +27,61 @@ func _init() -> void:
 func configure(host: String = "desktop_app", locale: String = "en", percent: int = 100,
 		large: bool = false, palette: StringName = &"after_hours",
 		high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: int = 1) -> bool:
-	return _configure_context(host, locale, percent, large, palette, high_contrast, colour_preset, font_style, day, false)
+	return _install(_measure_context(host, locale, percent, large, palette, high_contrast, colour_preset, font_style, day, false))
 
 func configure_scene(host: String = "desktop_app", locale: String = "en", percent: int = 100, large: bool = false, palette: StringName = &"after_hours", high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel") -> bool:
-	return _configure_context(host, locale, percent, large, palette, high_contrast, colour_preset, font_style, null, true)
+	return _install(_measure_context(host, locale, percent, large, palette, high_contrast, colour_preset, font_style, null, true))
 
-func _configure_context(host: String = "desktop_app", locale: String = "en", percent: int = 100, large: bool = false, palette: StringName = &"after_hours", high_contrast: bool = false, colour_preset: String = "standard", font_style: String = "pixel", day: Variant = 1, scene: bool = false) -> bool:
-	if _scene_presentation and not scene: return false
-	if host not in ["desktop_app","canonical_solo","canonical_pair"]: return false
+func _measure_context(host: String, locale: String, percent: int, large: bool, palette: StringName,
+		high_contrast: bool, colour_preset: String, font_style: String, day: Variant, scene: bool) -> Dictionary:
+	if _scene_presentation and not scene: return {}
+	if host not in ["desktop_app","canonical_solo","canonical_pair"]: return {}
 	var next_theme := MS_THEME._build_context(locale,percent,palette,high_contrast,colour_preset,font_style,day, scene)
-	if next_theme == null: return false
+	if next_theme == null: return {}
 	var copy := COPY.get_copy(locale)
 	var actions: Array = DESKTOP if host == "desktop_app" else CANONICAL
 	var dock_width := 800 if host == "desktop_app" else 960
-	var widths: Dictionary = {}
+	var shapes := {}
 	var group_width := (actions.size()-1)*GAP
-	for key: String in actions:
-		var width := 80 if key == "flag" else BUTTON.single_line_width(copy[key],next_theme,large)
-		if width == 0: return false
-		widths[key] = width
-		group_width += width
-	if group_width > dock_width: return false
-	var candidates: Dictionary = {}
 	var height := 64 if large else 48
 	for key: String in actions:
+		var width := 80 if key == "flag" else BUTTON.single_line_width(copy[key],next_theme,large)
+		var shape := BUTTON.measure_button(copy[key], next_theme, large, width, key == "flag")
+		if shape.is_empty(): return {}
+		shapes[key] = shape
+		group_width += width
+		height = maxi(height,int(shape.minimum.y))
+	if group_width > dock_width: return {}
+	var inset := 6 if large else 4
+	return {"shapes":shapes, "height":height, "inset":inset, "theme":next_theme, "host":host, "copy":copy,
+		"size":Vector2(dock_width,height+inset*2), "left":floorf((dock_width-group_width)/4.0)*2.0, "scene":scene}
+
+func _install(plan: Dictionary) -> bool:
+	if plan.is_empty() or (_scene_presentation and not plan.scene): return false
+	var candidates := {}
+	var left: float = plan.left
+	for key: String in plan.shapes:
 		var button: Button = BUTTON.new()
 		button.toggle_mode = key == "flag"
-		if not button.configure(copy[key],next_theme,large,widths[key]):
-			button.free()
-			for prior: Button in candidates.values(): prior.free()
-			return false
+		button.apply_button(plan.shapes[key])
+		button.custom_minimum_size.y = plan.height
+		button.position = Vector2(left,plan.inset)
+		left += button.custom_minimum_size.x+GAP
 		candidates[key] = button
-		height = maxi(height,int(button.custom_minimum_size.y))
 	var focused := ""
 	for key: String in buttons:
 		if buttons[key].has_focus(): focused = key
 		remove_child(buttons[key])
 		buttons[key].queue_free()
 	buttons = candidates
-	_host = host
-	_copy = copy
-	_scene_presentation = scene
-	theme = next_theme
-	var inset := 6 if large else 4
-	custom_minimum_size = Vector2(dock_width,height+inset*2)
+	_host = plan.host
+	_copy = plan.copy
+	_scene_presentation = plan.scene
+	theme = plan.theme
+	custom_minimum_size = plan.size
 	size = custom_minimum_size
-	var left := floorf((dock_width-group_width)/4.0)*2.0
-	for key: String in actions:
+	for key: String in buttons:
 		var button: Button = buttons[key]
-		button.custom_minimum_size.y = height
-		button.position = Vector2(left,inset)
-		left += widths[key]+GAP
 		add_child(button)
 		button.pressed.connect(_request.bind(key))
 	_apply_state()
