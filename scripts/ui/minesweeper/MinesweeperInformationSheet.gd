@@ -71,15 +71,16 @@ func present_rules() -> bool:
 	return _present("rules",[])
 
 func present_assignments(claimed: Array) -> bool:
-	return _assignments(claimed, true)
+	if _host != "desktop_app": return false
+	return _present("assignments",claimed)
 
-func _assignments(claimed: Array, install: bool) -> bool:
-	if _host != "desktop_app" or claimed.size() != 9: return false
+static func valid_claims(claimed: Array) -> bool:
+	if claimed.size() != 9: return false
 	for status: Variant in claimed:
 		if typeof(status) != TYPE_BOOL: return false
-	return _present("assignments",claimed,install)
+	return true
 
-func _present(next_kind: String, claimed: Array, install: bool = true) -> bool:
+func _present(next_kind: String, claimed: Array) -> bool:
 	if theme == null: return false
 	var measured := _pending_rules if next_kind == "rules" and not _pending_rules.is_empty() else _compose(theme,_band,_large,_locale,next_kind,claimed)
 	if measured.is_empty(): return false
@@ -88,7 +89,7 @@ func _present(next_kind: String, claimed: Array, install: bool = true) -> bool:
 	claimed.make_read_only()
 	_claims = claimed
 	_pending_rules = {}
-	if install: _install(measured,new_sheet)
+	_install(measured,new_sheet)
 	return true
 
 static func _compose(next_theme: Theme, band: Vector2i, large: bool, locale: String, next_kind: String,
@@ -105,6 +106,7 @@ static func _compose(next_theme: Theme, band: Vector2i, large: bool, locale: Str
 	var row_width := (band.x-16)*2
 	var text_rows: Array = copy.facts if next_kind == "rules" else []
 	if next_kind == "assignments":
+		if not valid_claims(claimed): return {}
 		for index in 9:
 			text_rows.append(copy.requirements[index]+" — "+copy.claimed if claimed[index] else copy.requirements[index]+" — "+copy.unclaimed)
 	if page < target: return {}

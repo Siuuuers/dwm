@@ -144,9 +144,7 @@ func _valid(value: Dictionary) -> bool:
 			or typeof(value.settled) != TYPE_BOOL: return false
 	if not worksheet.grid.can_present(value.board): return false
 	if value.register.get("custody") != value.board.custody or value.register.get("mine_estimate") != value.board.mine_estimate: return false
-	if value.assignments.size() != 9: return false
-	for claimed: Variant in value.assignments:
-		if typeof(claimed) != TYPE_BOOL: return false
+	if not SHEET.valid_claims(value.assignments): return false
 	for action: Variant in value.actions:
 		if typeof(action) != TYPE_STRING: return false
 	if value.settled:
@@ -180,38 +178,29 @@ func _measure(value: Dictionary, locale: String, percent: int, large: bool, pale
 		if probe_register._configure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene):
 			register_height = probe_register.measure_height(facts)
 		probe_register.free()
-	var valid := register_height > 0
-	if valid and _measured_bands.has(external) and settings == _measured_key[0] \
-			and claimed == _measured_key[2] and register_height == _measured_bands[external].register_height:
-		claimed.make_read_only()
-		_measured_key = [settings,layout_facts,claimed]
+	if register_height <= 0: return {}
+	var reuse: bool = _measured_bands.has(external) and settings == _measured_key[0] \
+			and register_height == _measured_bands[external].register_height
+	var plan: Dictionary = _measured_dock if reuse else dock._measure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
+	if plan.is_empty(): return {}
+	var sheet_band := Vector2i(400,layout_height/2-int(register_height/2)-int(plan.size.y/2))
+	if not reuse or claimed != _measured_key[2]:
+		if SHEET._compose(plan.theme,sheet_band,large,locale,"assignments",claimed).is_empty(): return {}
+	if not reuse:
+		var internal_band := sheet_band - Vector2i(0, WORKSHEET.view_controls_height(locale, plan.theme, large) / 2)
+		var band := sheet_band if external else internal_band
+		if not LAYOUT.measure(1,1,band,large).ok: return {}
+		if SHEET._compose(plan.theme,sheet_band,large,locale,"rules",[]).is_empty(): return {}
+		_measured_dock = plan
+		_measured_bands = {external:{"band":band,"register_height":register_height}}
+		var other_band := internal_band if external else sheet_band
+		if LAYOUT.measure(1,1,other_band,large).ok:
+			_measured_bands[not external] = {"band":other_band,"register_height":register_height}
+	else:
 		for mode: bool in _measured_bands:
 			_measured_bands[mode] = _measured_bands[mode].duplicate()
-		return _measured_bands[external]
-	var dock_plan: Dictionary = {}
-	var probe_sheet: Control = SHEET.new()
-	if valid:
-		dock_plan = dock._measure_context("desktop_app",locale,percent,large,palette,high_contrast,colour_preset,font_style,day, scene)
-		valid = not dock_plan.is_empty()
-	_measured_bands.clear()
-	_measured_dock = dock_plan
-	if valid:
-		var sheet_band := Vector2i(400,layout_height/2-int(register_height/2)-int(dock_plan.size.y/2))
-		var internal_band := sheet_band - Vector2i(0, WORKSHEET.view_controls_height(locale, dock_plan.theme, large) / 2)
-		var band := sheet_band if external else internal_band
-		valid = LAYOUT.measure(1,1,band,large).ok
-		if valid: valid = probe_sheet._configure_context("desktop_app",locale,percent,large,palette,sheet_band,high_contrast,colour_preset,font_style,day, scene)
-		if valid: valid = probe_sheet._assignments(claimed, false)
-		if valid:
-			_measured_bands[external] = {"band":band,"register_height":register_height}
-			var other_band := internal_band if external else sheet_band
-			if LAYOUT.measure(1,1,other_band,large).ok:
-				_measured_bands[not external] = {"band":other_band,"register_height":register_height}
-	if valid:
-		_measured_key = [settings,layout_facts,probe_sheet._claims]
-	else:
-		_measured_key = []
-	probe_sheet.free()
+	claimed.make_read_only()
+	_measured_key = [settings,layout_facts,claimed]
 	return _measured_bands.get(external, {})
 
 func _place(register_height: float) -> void:

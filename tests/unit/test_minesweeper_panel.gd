@@ -729,3 +729,25 @@ func test_panel_applies_measured_dock_without_publishing_during_measurement() ->
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_false(is_instance_valid(before))
+
+func test_assignment_preflight_preserves_visible_sheet_and_last_valid_layout() -> void:
+	var panel := _panel(_port())
+	panel.dock.buttons.assignments.pressed.emit()
+	var sheet: Control = panel.worksheet.information_sheet
+	var previous: Array = sheet._claims
+	var dock_plan: Dictionary = panel._measured_dock
+	var changed: Dictionary = panel.public_view.duplicate(true)
+	changed.assignments[3] = true
+	var measured: Dictionary = panel._measure(changed,"en",100,false,&"after_hours")
+	assert_false(measured.is_empty())
+	assert_true(changed.assignments.is_read_only())
+	assert_same(panel._measured_dock,dock_plan)
+	for invalid: Array in [[true],[true,false,false,1,false,false,false,false,false]]:
+		var rejected := {"assignments":invalid,"register":changed.register}
+		assert_true(panel._measure(rejected,"en",100,false,&"after_hours").is_empty())
+		assert_false(invalid.is_read_only())
+		assert_same(panel._measure(changed,"en",100,false,&"after_hours"),measured)
+		assert_false(sheet.present_assignments(invalid))
+	assert_same(sheet._claims,previous)
+	assert_true(panel.present(changed))
+	assert_same(sheet._claims,changed.assignments)
