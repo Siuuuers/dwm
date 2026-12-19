@@ -216,7 +216,7 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		_update_colours(preferences.value[3], preferences.value[4])
 		if is_node_ready():
 			_refresh_supportz()
-			_wire_focus()
+			_refresh_buy()
 		_refresh_pending = false
 		_source_pending = false
 		return {"ok":true,"code":"unchanged"}
@@ -646,23 +646,21 @@ func _render_selection() -> void:
 	_buy_button.tooltip_text = _buy_button.accessibility_name
 	status_label.position = Vector2(_inspector_x + 16, 576)
 	status_label.size = Vector2(272, 64)
-	var has_purchase := _provider != null and _provider.has_method("purchase")
-	var buy_had_focus := _buy_button.has_focus()
-	_buy_button.disabled = true
-	_buy_button.focus_mode = Control.FOCUS_NONE
-	status_label.text = ""
-	if has_purchase:
-		_buy_button.disabled = not _provider_can_purchase(selected_id, quantity)
-		_buy_button.focus_mode = Control.FOCUS_NONE if _buy_button.disabled else Control.FOCUS_ALL
-		if _buy_button.disabled: status_label.text = _t("unavailable")
-	elif record.available:
-		status_label.text = _t("unavailable")
-	_buy_button.visible = has_purchase and not _buy_button.disabled
 	if not _selection_layout_pending:
 		_selection_layout_pending = true
 		_measure_information.call_deferred()
+	_refresh_buy()
+
+func _refresh_buy() -> void:
+	var has_purchase := _provider != null and _provider.has_method("purchase")
+	var admitted := has_purchase and _provider_can_purchase(selected_id, quantity)
+	var restore_focus := not admitted and _buy_button.has_focus()
+	_buy_button.disabled = not admitted
+	_buy_button.focus_mode = Control.FOCUS_ALL if admitted else Control.FOCUS_NONE
+	_buy_button.visible = admitted
+	status_label.text = _t("unavailable") if not admitted and (has_purchase or _records[_index_of(selected_id)].available) else ""
 	_wire_focus()
-	if buy_had_focus and not _buy_button.visible: _focus_selected()
+	if restore_focus: _focus_selected()
 
 func _verify_dock_fit() -> void:
 	if not _view_is_current(): return
@@ -696,10 +694,9 @@ func _refresh_balances() -> void:
 	if not is_instance_valid(_balance_label): return
 	_balance_label.visible = not _balances.is_empty()
 	_balance_label.text = "" if _balances.is_empty() else "%s    %s" % [_price(int(_balances.money), "money"), _price(int(_balances.coins), "minesweeper_coin")]
-	_balance_label.size = Vector2(288, 0)
 	_balance_label.size.y = _balance_label.get_minimum_size().y
 	var top := 16.0 if _balances.is_empty() else 40.0 + _balance_label.size.y
-	_catalog.position.y = 16.0
+	if info_scroll.position.y == top: return
 	_body.queue_redraw()
 	var bottom := info_scroll.position.y + info_scroll.size.y
 	info_scroll.position.y = top

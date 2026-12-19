@@ -483,6 +483,48 @@ class PurchaseAvailability extends CatalogProvider:
 	func purchase(_item_id: String, _quantity: int) -> Dictionary:
 		return {"ok": available}
 
+class BalanceProvider extends CatalogProvider:
+	var money := 0
+	func get_catalog(locale: String) -> Dictionary:
+		var snapshot := super.get_catalog(locale)
+		snapshot.balances = {"money": money, "coins": 0}
+		return snapshot
+	func can_purchase(item_id: String, _quantity: int) -> Dictionary:
+		return {"ok": item_id == "crystal_stutters" and money >= 15}
+	func purchase(item_id: String, quantity: int) -> Dictionary:
+		return can_purchase(item_id, quantity)
+
+
+func test_balance_only_refresh_updates_buy_and_restores_focus_without_rebuilding_cards() -> void:
+	var f := _fixture()
+	var provider := BalanceProvider.new()
+	provider.rows = f.rows
+	assert_true(f.shop.configure_catalog(provider).ok)
+	await _settle()
+	var card: Button = f.shop.cards.crystal_stutters
+	var buy: Button = f.shop._buy_button
+	assert_false(buy.visible)
+	provider.money = 15
+	provider.catalog_changed.emit()
+	await _settle()
+	assert_true(buy.visible)
+	assert_false(buy.disabled)
+	assert_true(f.shop.status_label.text.is_empty())
+	buy.grab_focus()
+	provider.money = 16
+	provider.catalog_changed.emit()
+	await _settle()
+	assert_true(buy.has_focus())
+	provider.money = 14
+	provider.catalog_changed.emit()
+	await _settle()
+	assert_false(buy.visible)
+	assert_true(buy.disabled)
+	assert_eq(f.shop.status_label.text, COPY.text("en", "unavailable"))
+	assert_same(f.shop.cards.crystal_stutters, card)
+	assert_true(card.has_focus())
+
+
 func test_cancelling_a_held_buy_blocks_release_without_disabling_the_next_purchase() -> void:
 	var f := _fixture()
 	var provider := PurchaseAvailability.new()
