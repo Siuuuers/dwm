@@ -462,6 +462,35 @@ class PurchaseAvailability extends CatalogProvider:
 	func purchase(_item_id: String, _quantity: int) -> Dictionary:
 		return {"ok": available}
 
+func test_cancelling_a_held_buy_blocks_release_without_disabling_the_next_purchase() -> void:
+	var f := _fixture()
+	var provider := PurchaseAvailability.new()
+	provider.rows = f.rows
+	provider.available = true
+	assert_true(f.shop.configure_catalog(provider).ok)
+	await _settle()
+	var buy: Button = f.shop._buy_button
+	watch_signals(buy)
+	buy.grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	get_viewport().push_input(key)
+	await _settle()
+	assert_true(buy.is_pressed())
+	assert_false(f.shop.can_return_home())
+	f.shop._cancel_contacts()
+	assert_false(buy.is_pressed())
+	assert_false(buy.disabled)
+	assert_true(f.shop.can_return_home())
+	key.pressed = false
+	get_viewport().push_input(key)
+	await _settle()
+	assert_signal_not_emitted(buy, "pressed")
+	await _key(KEY_ENTER)
+	assert_signal_emit_count(buy, "pressed", 1)
+
+
 func test_unavailable_purchase_status_fits_and_returns_focus_when_buy_disappears() -> void:
 	for font_style: String in ["pixel", "readable"]:
 		for locale: String in ["en", "zh_CN", "zh_HK", "ja", "ko"]:

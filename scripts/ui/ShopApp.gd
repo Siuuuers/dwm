@@ -31,6 +31,7 @@ var page_label: Label
 var info_scroll: ScrollContainer
 var quantity_buttons: Dictionary = {}
 var status_label: Label
+var _action_buttons: Array[Button] = []
 var _buy_button: Button
 var _supportz_button: Button
 var _supportz_confirmation: Control
@@ -279,7 +280,7 @@ func can_return_home() -> bool:
 	if not _has_host_custody(false): return false
 	for card in cards.values():
 		if card._held or card.is_pressed(): return false
-	for button in quantity_buttons.values() + [previous_button,next_button,_buy_button,_supportz_button]:
+	for button in _action_buttons:
 		if is_instance_valid(button) and button.is_pressed(): return false
 	return true
 
@@ -443,6 +444,7 @@ func _ready() -> void:
 			_supportz_button.button_down, _supportz_button.button_up]:
 		event.connect(_supportz_button.queue_redraw)
 	_catalog.add_child(_supportz_button)
+	_action_buttons.append(_supportz_button)
 	_rebuild_catalog()
 	visibility_changed.connect(func():
 		if not is_visible_in_tree(): _cancel_contacts()
@@ -465,8 +467,7 @@ func _apply_colours() -> void:
 		card._apply_roles(_roles, _scene_presentation)
 	for label: Label in _label_roles:
 		label.add_theme_color_override("font_color", _role(_label_roles[label]))
-	for control: Control in [_body, _document, _information_overlay, _supportz_button, previous_button,
-			next_button, _buy_button] + quantity_buttons.values():
+	for control: Control in [_body, _document, _information_overlay] + _action_buttons:
 		if is_instance_valid(control): control.queue_redraw()
 
 func _rebuild_catalog(previous_records: Array = []) -> void:
@@ -922,16 +923,15 @@ func _focus_selected() -> void:
 
 func _cancel_contacts() -> void:
 	for card in cards.values(): card.cancel_contact()
-	for button in quantity_buttons.values() + [previous_button, next_button, _buy_button, _supportz_button]:
-		if not is_instance_valid(button): continue
-		var was_disabled: bool = button.disabled
+	for button in _action_buttons:
+		if not is_instance_valid(button) or button.disabled: continue
 		button.disabled = true
-		button.disabled = was_disabled
+		button.disabled = false
 
 func _show_recovery() -> void:
 	_catalog_layout_pending = false
 	for card in cards.values(): card.hide()
-	for control in [info_scroll, _information_overlay, _balance_label, _meta_state, previous_button, next_button, page_label, _quantity_label, _total_label, _buy_button, _supportz_button] + quantity_buttons.values(): control.hide()
+	for control in [info_scroll, _information_overlay, _balance_label, _meta_state, page_label, _quantity_label, _total_label] + _action_buttons: control.hide()
 	status_label.position = Vector2(32, 32)
 	status_label.size = Vector2(_plate_width - 64, 576)
 	status_label.text = _t("unavailable")
@@ -995,6 +995,7 @@ func _button(key: String, at: Vector2, measure: Vector2, action: Callable) -> Bu
 	button.focus_entered.connect(button.queue_redraw)
 	button.focus_exited.connect(button.queue_redraw)
 	_body.add_child(button)
+	_action_buttons.append(button)
 	return button
 
 func _draw_plate() -> void:
