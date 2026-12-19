@@ -62,6 +62,7 @@ func test_unknown_mines_use_dash_and_hidden_metrics_retain_authoritative_values(
 func test_all_font_scales_preserve_bay_order_and_do_not_shrink_copy() -> void:
 	var register := _register()
 	var status_start: float = register.metrics.rounds.position.x
+	var original: Dictionary = register.difficulties.duplicate()
 	for locale: String in ["en","zh-CN","zh-HK","ja","ko"]:
 		for percent: int in [100,125,150]:
 			for large: bool in [false,true]:
@@ -69,6 +70,8 @@ func test_all_font_scales_preserve_bay_order_and_do_not_shrink_copy() -> void:
 				var authored_theme: Theme = preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd").build(locale,percent,&"midnight")
 				register.difficulties.expert.grab_focus()
 				assert_true(register.configure("desktop_app",locale,percent,large,&"midnight"))
+				for tier: String in original:
+					assert_same(register.difficulties[tier],original[tier],context)
 				assert_true(register.difficulties.expert.has_focus(),context)
 				assert_true(register.difficulties.beginner.selected,context)
 				assert_eq(register.difficulties.keys(),["beginner","intermediate","expert"],context)
@@ -180,8 +183,12 @@ func test_retained_difficulty_button_keeps_its_focus_and_commitment_signal() -> 
 	assert_true(register.present(view))
 	assert_same(register.difficulties.expert,expert,"a published metric change cannot replace a focused bay")
 	assert_true(expert.has_focus())
+	assert_true(register.configure("desktop_app", "ja", 150, true))
+	assert_same(register.difficulties.expert, expert)
+	assert_true(expert.has_focus())
 	watch_signals(register)
 	expert.pressed.emit()
+	assert_signal_emit_count(register, "difficulty_requested", 1)
 	assert_signal_emitted_with_parameters(register,"difficulty_requested",[&"expert"])
 
 func test_measuring_a_flag_change_matches_a_fresh_register_without_publishing_it() -> void:
@@ -262,3 +269,18 @@ func test_prepared_metric_layout_does_not_survive_locale_and_scale_change() -> v
 		assert_eq(metric.size, expected.size)
 		assert_eq(metric.accessibility_name, expected.accessibility_name)
 		assert_eq(metric.value_copy, expected.value_copy)
+
+func test_measure_before_first_presentation_creates_no_controls_and_respects_reconfiguration() -> void:
+	var register: Control = REGISTER.new()
+	add_child_autofree(register)
+	assert_true(register.configure())
+	var view := _view()
+	assert_gt(register.measure_height(view), 0)
+	assert_eq(register.get_child_count(), 0)
+	assert_true(register.difficulties.is_empty())
+	assert_true(register.metrics.is_empty())
+	assert_true(register.configure("desktop_app", "en", 100, true))
+	assert_true(register.present(view))
+	assert_eq(register.get_child_count(), 5)
+	for button: Button in register.difficulties.values():
+		assert_gte(button.size.y, 64.0)

@@ -21,7 +21,7 @@ class Metric extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		focus_mode = Control.FOCUS_NONE
 
-	func measure(label: String, value: String, next_theme: Theme, width: int) -> Dictionary:
+	static func measure(label: String, value: String, next_theme: Theme, width: int) -> Dictionary:
 		var label_result: Dictionary = TEXT.measure_copy(label,next_theme,width-16)
 		var font := FontVariation.new()
 		font.base_font = next_theme.default_font
@@ -97,6 +97,7 @@ func _configure_context(host: String = "desktop_app", locale: String = "en", per
 	if not public_view.is_empty():
 		measured = _compose(public_view,next_theme,host,locale,large)
 		if measured.is_empty(): return false
+	_pending_layout = {}
 	_host = host
 	_locale = locale.replace("_","-")
 	_large = large
@@ -120,11 +121,9 @@ func measure_height(view: Dictionary) -> int:
 	var measured := _prepare(view)
 	if measured.is_empty(): return 0
 	if not measured.get("reuse", false):
-		var freed := _free_candidates(measured.buttons, measured.metrics)
-		if not freed:
-			measured["view"] = view
-			measured["theme"] = theme
-			_pending_layout = measured
+		measured["view"] = view
+		measured["theme"] = theme
+		_pending_layout = measured
 	return measured.height
 
 func _prepare(view: Dictionary) -> Dictionary:
@@ -220,16 +219,14 @@ func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String,
 		for index in TIERS.size():
 			var key: String = TIERS[index]
 			var button: Button = difficulties.get(key)
+			var shape: Dictionary = {}
 			if button == null or button.theme != next_theme or button.public_copy != copy[key] or large != _large \
 					or int(button.custom_minimum_size.x) != widths[index]:
-				button = BUTTON.new()
-				if not button.configure(copy[key],next_theme,large,widths[index]):
-					button.free()
-					_free_candidates(candidate_buttons,candidate_metrics)
-					return {}
-			candidate_buttons[key] = {"node":button,"x":left}
+				shape = BUTTON.measure_button(copy[key],next_theme,large,widths[index])
+				if shape.is_empty(): return {}
+			candidate_buttons[key] = {"measured":shape,"x":left}
 			left += widths[index]
-			height = maxi(height,int(button.custom_minimum_size.y)+8)
+			height = maxi(height,int(button.custom_minimum_size.y if shape.is_empty() else shape.minimum.y)+8)
 	var status_y := height if stacked else 0
 	var allocations: Array = [["rounds",0,200],["mine_estimate",200,200]] if stacked else _status_allocations(next_theme,host,locale,copy)
 	if not responsive_allocations.is_empty(): allocations = responsive_allocations
@@ -244,13 +241,9 @@ func _compose(view: Dictionary, next_theme: Theme, host: String, locale: String,
 		var metric: Metric = metrics.get(key)
 		var retained: bool = metric != null and metric.theme == next_theme and metric.label_copy == label \
 			and metric.value_copy == value and int(metric.custom_minimum_size.x) == width
-		if metric == null: metric = Metric.new()
-		var measured: Dictionary = {} if retained else metric.measure(label,value,next_theme,width)
-		if not retained and measured.is_empty():
-			if not metrics.has(key): metric.free()
-			_free_candidates(candidate_buttons,candidate_metrics)
-			return {}
-		candidate_metrics[key] = {"node":metric,"measured":measured,"x":allocation[1]*2,"trailing_rule":key != "mine_estimate", "accessible_name":copy[key]+": "+value}
+		var measured: Dictionary = {} if retained else Metric.measure(label,value,next_theme,width)
+		if not retained and measured.is_empty(): return {}
+		candidate_metrics[key] = {"measured":measured,"x":allocation[1]*2,"trailing_rule":key != "mine_estimate", "accessible_name":copy[key]+": "+value}
 		height = maxi(height,status_y+int(metric.content_height() if retained else measured.height))
 	return {"buttons":candidate_buttons,"metrics":candidate_metrics,"height":height,"status_y":status_y}
 
@@ -280,46 +273,22 @@ func _status_allocations(next_theme: Theme, host: String, locale: String, copy: 
 		return [["rounds",240,160-half_width],["mine_estimate",400-half_width,half_width]]
 	return [["mine_estimate",480-half_width,half_width]]
 
-func _free_candidates(buttons: Dictionary, fields: Dictionary) -> bool:
-	var freed := false
-	for key: String in buttons:
-		if not is_same(difficulties.get(key),buttons[key].node):
-			buttons[key].node.free()
-			freed = true
-	for key: String in fields:
-		if not is_same(metrics.get(key),fields[key].node):
-			fields[key].node.free()
-			freed = true
-	return freed
-
 func _present_difficulty(key: String, button: Button) -> void:
 	var selected: bool = key == public_view.difficulty
 	button.present_state(key in public_view.difficulty_enabled, selected)
 	button.accessibility_description = COPY.get_copy(_locale).selected if selected else ""
 
-func _replace_controls(current: Dictionary, plans: Dictionary) -> Dictionary:
-	var next := {}
-	for key: String in plans:
-		next[key] = plans[key].node
-	for key: String in current:
-		var child: Control = current[key]
-		if child == next.get(key): continue
-		remove_child(child)
-		child.queue_free()
-	return next
-
 func _install(measured: Dictionary) -> void:
 	_pending_layout = {}
-	var focused := ""
-	for key: String in difficulties:
-		if difficulties[key].has_focus(): focused = key
-	difficulties = _replace_controls(difficulties, measured.buttons)
-	metrics = _replace_controls(metrics, measured.metrics)
 	custom_minimum_size = Vector2(800 if _host == "desktop_app" else 960,measured.height)
 	size = custom_minimum_size
 	for key: String in measured.buttons:
 		var plan: Dictionary = measured.buttons[key]
-		var button: Button = plan.node
+		var button: Button = difficulties.get(key)
+		if button == null:
+			button = BUTTON.new()
+			difficulties[key] = button
+		if not plan.measured.is_empty(): button.apply_button(plan.measured)
 		var button_band: float = measured.status_y if measured.status_y > 0 else size.y
 		button.position = Vector2(plan.x,floorf((button_band-button.custom_minimum_size.y)/4.0)*2.0)
 		_present_difficulty(key, button)
@@ -328,7 +297,10 @@ func _install(measured: Dictionary) -> void:
 			button.pressed.connect(_request.bind(key))
 	for key: String in measured.metrics:
 		var plan: Dictionary = measured.metrics[key]
-		var metric: Metric = plan.node
+		var metric: Metric = metrics.get(key)
+		if metric == null:
+			metric = Metric.new()
+			metrics[key] = metric
 		if not plan.measured.is_empty(): metric.apply(plan.measured)
 		metric.accessibility_name = plan.accessible_name
 		metric.position = Vector2(plan.x,measured.status_y)
@@ -336,7 +308,6 @@ func _install(measured: Dictionary) -> void:
 		metric.custom_minimum_size.y = size.y-measured.status_y
 		metric.size = metric.custom_minimum_size
 		if metric.get_parent() == null: add_child(metric)
-	if difficulties.has(focused) and not difficulties[focused].disabled: difficulties[focused].grab_focus()
 	queue_redraw()
 
 func _request(tier: String) -> void:
