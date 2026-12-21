@@ -176,3 +176,19 @@ func test_machine_schema_closes_controls_slots_and_accepts_both_provenance_forms
 	var pending := SCHEMA.make_defaults()
 	pending.controls_import_pending = "false"
 	assert_false(JSON_RULES.check(pending, machine).ok)
+
+
+func test_invalid_event_kinds_report_a_profile_error() -> void:
+	var profile := _profile_with_mappings()
+	var event: Dictionary = profile.input_mappings.game_open_log[0]
+	for kind: Variant in [1, true, [], {}, null, "unknown"]:
+		event.kind = kind
+		var result := SCHEMA.check(profile)
+		assert_false(result.ok)
+		assert_eq(result.code, &"invalid_profile")
+		assert_eq(result.path, "input_mappings")
+	event.kind = &"key"
+	assert_true(SCHEMA.check(profile).ok)
+	var pad := _pad(1)
+	pad.kind = &"joypad_button"
+	assert_true(SCHEMA.validate_input_mappings({"action": [pad]}).ok)

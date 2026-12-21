@@ -24,9 +24,7 @@ func _exit_tree() -> void:
 
 
 func prepare_presentation(profile: Dictionary) -> Dictionary:
-	var target_result := _resolve_target()
-	if not target_result.get("ok", false):
-		return target_result
+	if not _resolve_target(): return _fail(&"invalid_presentation_target")
 	if not profile.has_all(["locale_id", "font_style", "layout_direction"]):
 		return _fail(&"invalid_presentation_profile")
 	var direction: String = profile["layout_direction"]
@@ -46,16 +44,12 @@ func prepare_presentation(profile: Dictionary) -> Dictionary:
 
 
 func capture_presentation_state() -> Dictionary:
-	var target_result := _resolve_target()
-	if not target_result.get("ok", false):
-		return target_result
+	if not _resolve_target(): return _fail(&"invalid_presentation_target")
 	return _success({"theme": _target.theme, "layout_direction": _target.layout_direction})
 
 
 func apply_presentation_silent(plan: Dictionary) -> Dictionary:
-	var target_result := _resolve_target()
-	if not target_result.get("ok", false):
-		return target_result
+	if not _resolve_target(): return _fail(&"invalid_presentation_target")
 	if not plan.has_all(["theme", "layout_direction"]) or not plan["theme"] is Theme:
 		return _fail(&"invalid_presentation_plan")
 	_target.theme = plan["theme"]
@@ -64,9 +58,7 @@ func apply_presentation_silent(plan: Dictionary) -> Dictionary:
 
 
 func rollback_presentation_silent(backup: Dictionary) -> Dictionary:
-	var target_result := _resolve_target()
-	if not target_result.get("ok", false):
-		return target_result
+	if not _resolve_target(): return _fail(&"invalid_presentation_target")
 	var value: Dictionary = backup.get("value", backup)
 	if not value.has_all(["theme", "layout_direction"]):
 		return _fail(&"invalid_presentation_backup")
@@ -79,12 +71,10 @@ func finalize_presentation() -> Dictionary:
 	return _success()
 
 
-func _resolve_target() -> Dictionary:
-	if _target == null or not is_instance_valid(_target):
+func _resolve_target() -> bool:
+	if not is_instance_valid(_target):
 		_target = get_node_or_null(target_path) as Control
-	if _target == null:
-		return _fail(&"invalid_presentation_target")
-	return _success()
+	return _target != null
 
 
 func _success(value: Variant = {}) -> Dictionary:

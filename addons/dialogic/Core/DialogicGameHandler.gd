@@ -499,7 +499,7 @@ func get_subsystem(subsystem_name:String) -> DialogicSubsystem:
 func add_subsystem(subsystem_name:String, script_path:String) -> DialogicSubsystem:
 	var node: Node = Node.new()
 	node.name = subsystem_name
-	node.set_script(load(script_path))
+	node.set_script(DialogicUtil.module_script(script_path))
 	node = node as DialogicSubsystem
 	node.dialogic = self
 	add_child(node)

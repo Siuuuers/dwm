@@ -97,6 +97,10 @@ func test_validate_spec_rejects_frozen_stream_and_version_literals() -> void:
 		var bad: Dictionary = VALID_SPEC.duplicate(true)
 		bad[field] = "tampered"
 		assert_false(SCHEMA.check_spec(bad).get("ok", true), "%s is frozen and must reject a tampered value" % field)
+		bad[field] = {}
+		assert_eq(SCHEMA.check_spec(bad).code, &"spec_field_invalid", field)
+		bad[field] = StringName(VALID_SPEC[field])
+		assert_true(SCHEMA.check_spec(bad).ok, field)
 
 
 func test_validate_spec_rejects_unknown_board_kind() -> void:
@@ -221,6 +225,36 @@ func test_saved_adjacency_accepts_whole_numbers_and_reports_first_bad_cell() -> 
 		assert_eq(result.details.cell_index, 1)
 
 
+func test_saved_cell_indices_accept_whole_numbers_and_reject_mixed_duplicates() -> void:
+	var board := _first_reveal_board().duplicate()
+	board.mine_indices = [2.0, 3, 10.0]
+	assert_true(SCHEMA.check_board(board).ok)
+	for invalid: Variant in [2, 2.0, 3.5, -1.0, 16.0, true, "3", null, NAN, INF]:
+		board.mine_indices[1] = invalid
+		var result := SCHEMA.check_board(board)
+		assert_eq(result.code, &"board_field_invalid")
+		assert_eq(result.details.field, "mine_indices")
+
+
+func test_saved_integer_clues_and_outcome_keep_their_types() -> void:
+	var saved := preload("res://scripts/validation/StrictJson.gd").parse_object(JSON.stringify(_first_reveal_board()))
+	assert_true(saved.ok)
+	var board: Dictionary = saved.value
+	assert_false(board.adjacency_counts.is_typed())
+	assert_true(board.adjacency_counts[1] is int)
+	assert_true(SCHEMA.check_board(board).ok)
+	for invalid: Variant in [null, true, 1, [], {}]:
+		board.outcome = invalid
+		var result := SCHEMA.check_board(board)
+		assert_eq(result.code, &"board_outcome_mismatch")
+		assert_eq(result.details.expected, &"active")
+		assert_eq(result.details.actual, invalid)
+	board.outcome = &"active"
+	assert_true(SCHEMA.check_board(board).ok)
+	board.adjacency_counts[1] = true
+	assert_eq(SCHEMA.check_board(board).details.cell_index, 1)
+
+
 func test_a_revealed_mine_cannot_substitute_for_a_missing_safe_cell() -> void:
 	var board := _first_reveal_board().duplicate()
 	board.revealed_indices = [0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14]
@@ -251,10 +285,17 @@ func test_saved_actions_accept_whole_numbers_and_reject_type_substitutions() -> 
 		action.revision = revision
 		assert_eq(SCHEMA.check_board(board).code, &"board_action_sequence_invalid")
 	action.revision = 1
-	for index: Variant in [6.5, false, "6", null]:
+	for index: Variant in [0, 0.0, 15, 15.0]:
+		action.cell_index = index
+		assert_true(SCHEMA.check_board(board).ok)
+	for index: Variant in [-1, -1.0, 16, 16.0, 6.5, false, "6", null, NAN, INF]:
 		action.cell_index = index
 		assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
 	action.cell_index = 6
+	for id: Variant in ["", "  ", &"tx-a", 1, null]:
+		action.transaction_id = id
+		assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
+	action.transaction_id = "tx-a"
 	action.kind = 0
 	assert_eq(SCHEMA.check_board(board).code, &"board_action_invalid")
 

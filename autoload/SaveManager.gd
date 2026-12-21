@@ -943,24 +943,13 @@ func _backup_capture_hash(inputs: Dictionary) -> String:
 		return CANONICAL_JSON.sha256(inputs)
 	if not is_same(receipts, _native_capture_receipts):
 		_native_capture_receipts = {}
-		if not CANONICAL_JSON._can_use_native_encoder(receipts, 2) or not _capture_tree_is_frozen(receipts):
+		if not CANONICAL_JSON._can_use_native_encoder(receipts, 2, true):
 			return CANONICAL_JSON.sha256(inputs)
 		_native_capture_receipts = receipts
 	var rest := inputs.merged({"snapshot_input": snapshot.merged({"command_receipts": {}}, true)}, true)
 	if CANONICAL_JSON._can_use_native_encoder(rest):
 		return JSON.stringify(inputs, "", true).sha256_text()
 	return CANONICAL_JSON.sha256(inputs)
-
-func _capture_tree_is_frozen(value: Variant) -> bool:
-	if value is Dictionary:
-		if not value.is_read_only(): return false
-		for key: Variant in value:
-			if not _capture_tree_is_frozen(value[key]): return false
-	elif value is Array:
-		if not value.is_read_only(): return false
-		for child: Variant in value:
-			if not _capture_tree_is_frozen(child): return false
-	return true
 
 func _backup_journal_hash() -> String:
 	return _journal.state_hash()

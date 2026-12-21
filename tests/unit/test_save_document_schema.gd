@@ -26,6 +26,14 @@ func _bundle(sequence: int = 2) -> Dictionary:
 	snapshot.checkpoint_id = "%s:%d" % [snapshot.run_id, sequence]
 	return {"checkpoint_kind": "safe_marker", "snapshot": snapshot}
 
+func test_signed_registration_is_not_a_previous_story_digest() -> void:
+	for sign_text: String in ["+", "-"]:
+		var snapshot: Dictionary = fixture.snapshot.duplicate(true)
+		var digest := sign_text + "0".repeat(63)
+		snapshot.scene.registration_sha256 = digest
+		snapshot.narrative_checkpoint.manifest_fingerprint = digest
+		assert_eq(RunSnapshotSchema.normalize_scene_content(snapshot).code, &"reading_context_invalid")
+
 func test_current_discriminators_round_trip_with_matching_scene_versions() -> void:
 	for row: Array in [[&"slot", 1, &"manual"], [&"quick", null, &"quick"],
 			[&"autosave", null, &"automatic"], [&"autosave", null, &"day_start"],
@@ -80,6 +88,24 @@ func test_scene_journal_shares_the_validated_snapshot_and_supports_outgoing_vali
 	assert_true(SCHEMA.validate_outgoing(built.value, [first]).ok)
 	assert_true(is_same(built.value.recovery_journal[0].snapshot, first.snapshot))
 
+func test_build_normalizes_journal_names_and_whole_numbers_without_changing_the_source() -> void:
+	var first := _bundle(2)
+	first.checkpoint_kind = &"safe_marker"
+	first.snapshot.checkpoint_sequence = 2.0
+	var before := var_to_bytes(first)
+	var built: Dictionary = SCHEMA.build(&"slot", 1, &"manual", _bundle(3), [first])
+	assert_true(built.ok, str(built))
+	if not built.ok: return
+	var entry: Dictionary = built.value.recovery_journal[0]
+	assert_eq(typeof(entry.checkpoint_kind), TYPE_STRING)
+	assert_eq(typeof(entry.snapshot.checkpoint_sequence), TYPE_INT)
+	assert_true(is_same(entry.snapshot.gameplay, first.snapshot.gameplay))
+	assert_eq(var_to_bytes(first), before)
+	first.snapshot.checkpoint_sequence = INF
+	var rejected: Dictionary = SCHEMA.build(&"slot", 1, &"manual", _bundle(3), [first])
+	assert_eq(rejected.code, &"invalid_recovery_journal")
+	assert_eq(rejected.message, "non-finite number at $.recovery_journal[0].snapshot.checkpoint_sequence")
+
 func test_integral_float_normalization_forks_only_changed_paths_and_preserves_float_array_types() -> void:
 	var run := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
 	var decimals: Array[float] = [1.0, 2.5]
@@ -91,6 +117,20 @@ func test_integral_float_normalization_forks_only_changed_paths_and_preserves_fl
 	assert_eq(typeof(result.dirty[0][0]), TYPE_INT)
 	assert_eq(typeof(result.dirty[0][1]), TYPE_FLOAT)
 	assert_eq(typeof(decimals[0]), TYPE_FLOAT)
+
+func test_integral_float_normalization_preserves_frozen_dictionary_input() -> void:
+	var run := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+	var values: Dictionary[String, float] = {"whole": -2.0, "fraction": 0.5, "limit": INF}
+	values.make_read_only()
+	var normalized: Dictionary = run._normalize_integral_floats(values)
+	assert_eq(normalized.keys(), values.keys())
+	assert_eq(typeof(normalized.whole), TYPE_INT)
+	assert_eq(normalized.whole, -2)
+	assert_eq(normalized.fraction, 0.5)
+	assert_eq(normalized.limit, INF)
+	assert_true(values.is_read_only())
+	assert_eq(typeof(values.whole), TYPE_FLOAT)
+	assert_true(is_same(run._normalize_integral_floats(normalized), normalized))
 
 func test_normalize_engine_text_returns_stringname_free_subtrees_by_identity() -> void:
 	# A3: _normalize_engine_text rebuilds the whole current bundle AND the whole recovery journal on
@@ -147,3 +187,19 @@ func test_invalid_primitive_reports_first_failure_at_its_original_path() -> void
 	]:
 		assert_eq(schema.validate_primitive_tree(row[0], "save"),
 			{"ok": false, "code": &"invalid_primitive", "message": row[1]})
+
+func test_primitive_tree_checks_typed_and_nested_values_in_insertion_order() -> void:
+	var schema := preload("res://scripts/domain/run/RunSnapshotSchema.gd")
+	var names: Array[StringName] = [&"invalid"]
+	var readings: Array[float] = [1.5, NAN]
+	var counts: Array[int] = [0, -1]
+	var flags: Array[bool] = [true, false]
+	var labels: Array[String] = ["", "合計"]
+	var valid := [null, counts, flags, labels, -0.25, {"nested": [false]}]
+	assert_true(schema.validate_primitive_tree(valid).ok)
+	var input := {"before": valid, "readings": readings, "later": names}
+	assert_eq(schema.validate_primitive_tree(input).message, "non-finite number at $.readings[1]")
+	readings[1] = 0.0
+	assert_eq(schema.validate_primitive_tree(input).message, "unsupported type at $.later[0]")
+	input.later = [{"key": PackedInt32Array([1])}]
+	assert_eq(schema.validate_primitive_tree(input).message, "unsupported type at $.later[0].key")

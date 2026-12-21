@@ -107,22 +107,70 @@ func test_failed_reload_clears_scene_and_asset_lookups_until_recovery() -> void:
 	assert_eq(ART.get_scene_art(entry), scene)
 	assert_eq(ART.get_asset_path("picture1"), path)
 
-func test_packed_placements_restore_independent_rows_and_reject_bad_references() -> void:
+func test_repeated_placements_keep_independent_records() -> void:
+	var scenes: Dictionary = ART._catalog().scenes
+	var first := "dating.solo.priscilla.day1.pre_challenge"
+	var second := "dating.solo.priscilla.day1.post_challenge"
+	assert_eq(scenes[first], scenes[second])
+	scenes[first].portraits.clear()
+	assert_eq(ART.get_scene_art(second).portraits, ["character.priscilla"])
+
+func test_invalid_catalogs_fail_without_retaining_data() -> void:
 	var path := "user://packed-art-test.json"
-	var data := {"schema_version": 2, "assets": ["a", {"path": PORTRAIT}, "b", 0],
-		"scenes": ["first", {"portraits": ["a"]}, "second", 0]}
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(JSON.stringify(data))
-	file.close()
-	assert_true(ART.reload_placements(path))
-	assert_eq(ART.get_asset_path("b"), PORTRAIT)
-	ART._catalog().scenes.first.portraits.clear()
-	assert_eq(ART.get_scene_art("second").portraits, ["a"])
-	for invalid: Array in [["a"], ["a", 0], ["a", {}, "a", 0], ["a", {}, "b", 0.5], ["a", {}, "b", -1], ["a", {}, "b", 1]]:
-		data.scenes = invalid
-		file = FileAccess.open(path, FileAccess.WRITE)
+	for data: Dictionary in [
+		{"schema_version": 2, "assets": ["a", {"path": PORTRAIT}, "b", 0], "scenes": []},
+		{"schema_version": 1, "assets": [], "scenes": {}},
+		{"schema_version": 1, "assets": {}, "scenes": []},
+		{"schema_version": 2, "assets": {}, "scenes": {}},
+	]:
+		assert_true(ART.reload_placements())
+		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_string(JSON.stringify(data))
 		file.close()
 		assert_false(ART.reload_placements(path))
 		assert_true(ART.get_expected_art_paths().is_empty())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func test_packed_catalog_requires_a_bounded_exact_decoded_size() -> void:
+	var reader := preload("res://scripts/data/PackedCatalog.gd")
+	var path := "user://packed-catalog-%d.bin" % get_instance_id()
+	var expected := {"schema_version": 1, "assets": {"picture1": "一"}, "scenes": {}}
+	var bytes := var_to_bytes(expected)
+	var packed := bytes.compress(FileAccess.COMPRESSION_ZSTD)
+	for size: int in [0, 8 * 1024 * 1024 + 1, bytes.size() + 1, bytes.size()]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		assert_true(file.store_32(size))
+		assert_true(file.store_buffer(packed))
+		file.close()
+		if size == bytes.size():
+			assert_eq(var_to_bytes(reader.read(path)), bytes)
+		else:
+			assert_null(reader.read(path))
+	assert_eq(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)), OK)
+
+func test_replacing_catalog_refreshes_art_references_and_path_indexes_together() -> void:
+	var commands := [{"kind": "scene", "id": "opening.day1"}]
+	assert_true(ART.validate_presentation_commands(commands).ok)
+	var title := ART.get_asset_path("ui.title")
+	assert_ne(ART.get_expected_size(title), Vector2i.ZERO)
+	var original := ART._catalog()
+	ART._placements = {"schema_version": 1, "assets": {"portrait": {"path": PORTRAIT, "size": [320, 448]}},
+		"scenes": {"opening.day1": {"background": "missing", "portraits": ["portrait"]}}}
+	assert_eq(ART.get_scene_art("opening.day1").portraits, ["portrait"])
+	assert_eq(ART.validate_presentation_commands(commands).reference, "missing")
+	assert_eq(ART.get_expected_size(title), Vector2i.ZERO)
+	assert_eq(ART.get_expected_size(PORTRAIT), Vector2i(320, 448))
+	ART.set_overlay_info("", "missing", PORTRAIT, Vector2i(320, 448), "preview")
+	assert_true(ART.validate_presentation_commands(commands).ok)
+	ART._placements = original
+	assert_true(ART.validate_presentation_commands(commands).ok)
+	assert_eq(ART.get_asset_path("missing"), "")
+	assert_ne(ART.get_expected_size(title), Vector2i.ZERO)
+
+func test_failed_reload_clears_scenes_and_allows_new_preview_assets() -> void:
+	assert_false(ART.reload_placements("user://nonexistent-placement-fixture.json"))
+	assert_eq(ART.get_scene_art("opening.day1").background, "")
+	assert_eq(ART.get_asset_path("ui.title"), "")
+	ART.set_overlay_info("", "portrait", PORTRAIT, Vector2i(320, 448), "preview")
+	assert_eq(ART.get_expected_art_paths(), {"portrait": PORTRAIT})
+	assert_eq(ART._catalog().assets.portrait.path, PORTRAIT)

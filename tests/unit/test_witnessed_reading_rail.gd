@@ -378,6 +378,77 @@ func test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_pre
 	assert_eq(separator.get_theme_stylebox("separator").bg_color, rule)
 	await get_tree().process_frame
 
+func test_history_scroll_range_matches_rewrapped_rows_before_the_first_scroll() -> void:
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	var theme := THEME.build("en", 100, "AfterHours")
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	var pair := {"text": "A long caption for testing text layout. ".repeat(3), "content_locale": "en",
+		"secondary_text": "一二三四五六七八九十".repeat(3), "secondary_locale": "ja"}
+	assert_true(history.present([pair]))
+	for i in 6: await get_tree().process_frame
+	history.dismiss()
+	var contrast := THEME.build("en", 100, "AfterHours", true)
+	assert_true(history.configure(contrast, _localization, _input_owner, _admission.is_admitted))
+	pair.text += "."
+	assert_true(history.present([pair]))
+	for frame in 6: await get_tree().process_frame
+	var bar := history.reading_scroll.get_v_scroll_bar()
+	assert_false(bar.visible)
+	var rows := []
+	for index in 18: rows.append(pair)
+	history.dismiss()
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	pair.text += "."
+	assert_true(history.present(rows))
+	for frame in 6: await get_tree().process_frame
+	assert_true(bar.visible)
+	assert_eq(bar.max_value, history._rows.get_child(-1).get_rect().end.y)
+	assert_eq(history.reading_scroll.scroll_vertical, 0)
+
+func test_history_recolors_mounted_labels_and_rules_without_replacing_them() -> void:
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	var theme := THEME.build("en", 100, "AfterHours")
+	var pair := {"text": "First", "secondary_text": "一", "secondary_locale": "ja"}
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	assert_true(history.present([pair, "Second", "Third"]))
+	var mounted := history._rows.get_children()
+	history.dismiss()
+	var changed := THEME.build("en", 100, "AfterHours", true)
+	changed.set_color(&"rule", &"WitnessedCaption", Color.DARK_ORANGE)
+	changed.set_color(&"text", &"WitnessedCaption", Color.LIGHT_CYAN)
+	assert_true(history.configure(changed, _localization, _input_owner, _admission.is_admitted))
+	assert_true(history.present([pair, "Second", "Third", "Fourth"]))
+	for index: int in mounted.size():
+		assert_same(history._rows.get_child(index), mounted[index])
+	for child: Node in history._rows.get_children():
+		if child is RichTextLabel:
+			assert_eq(child.get_theme_color("default_color"), Color.LIGHT_CYAN)
+		elif child is HSeparator:
+			assert_eq(child.get_theme_stylebox("separator").bg_color, Color.DARK_ORANGE)
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	assert_eq(history._rows.get_child(2).get_theme_stylebox("separator").bg_color, theme.get_color(&"rule", &"WitnessedCaption"))
+
+func test_history_keeps_the_mounted_pair_when_a_later_row_is_invalid() -> void:
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	assert_true(history.configure(THEME.build("en", 100, "AfterHours"), _localization, _input_owner, _admission.is_admitted))
+	var pair := {"text": "First", "content_locale": "en", "secondary_text": "一", "secondary_locale": "ja"}
+	assert_true(history.present([pair]))
+	var mounted := history.get_captions()
+	var translation := history._rows.get_node("Secondary0")
+	pair.text = "Changed"
+	pair.secondary_text = "二"
+	assert_false(history.present([pair, {}]))
+	assert_eq(history.get_captions(), ["First"])
+	assert_same(history._rows.get_node("Secondary0"), translation)
+	assert_eq(translation.get_parsed_text(), "一")
+	assert_true(history.present([pair]))
+	assert_eq(mounted, ["First"])
+	assert_eq(history.get_captions(), ["Changed"])
+	assert_eq(history._rows.get_node("Secondary0").get_parsed_text(), "二")
+
 func test_history_retains_only_the_unchanged_prefix_when_rows_grow_change_and_shrink() -> void:
 	var history := HISTORY.new()
 	add_child_autofree(history)

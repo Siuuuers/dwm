@@ -41,6 +41,19 @@ func test_shuffled_owner_rows_are_reordered_and_private_keys_are_removed() -> vo
 		assert_eq(keys, allowed)
 
 
+func test_every_catalog_rotation_preserves_slots_and_rejects_a_repeated_item() -> void:
+	var rows := _valid_rows()
+	var expected := CATALOG_PROJECTION.project(rows)
+	assert_true(expected.ok)
+	for index in rows.size():
+		rows.push_back(rows.pop_front())
+		var result := CATALOG_PROJECTION.project(rows)
+		assert_eq(result, expected)
+		var duplicate := rows.duplicate()
+		duplicate[-1] = rows[0]
+		assert_eq(CATALOG_PROJECTION.project(duplicate).code, "duplicate_item_id")
+
+
 func test_rejects_missing_duplicate_unknown_and_old_keepsake_ids() -> void:
 	var missing := _valid_rows()
 	missing.pop_back()

@@ -466,6 +466,27 @@ func test_scene_actions_and_closure_do_not_write_global_profile() -> void:
 	assert_eq(f.storage.read_text("profile.json"), before)
 	assert_eq(f.profile.get_profile_snapshot().dating_attempts, {})
 
+func test_pending_board_reuses_the_validated_snapshot_until_the_next_move() -> void:
+	assert_true(f.begin().ok)
+	assert_true(f.action("start").ok)
+	assert_true(f.action("reveal", 36).ok)
+	var previous: Dictionary = f.owner._record
+	f.authority.reject_checkpoint = true
+	assert_false(f.action("flag", 0).ok)
+	var pending: Dictionary = f.owner._pending_checkpoint
+	assert_same(f.owner._validated_frozen_record, pending)
+	assert_true(pending.board.flagged_indices.is_read_only())
+	assert_eq(pending.board.flagged_indices, [0])
+	assert_eq(previous.board.flagged_indices, [])
+	f.authority.reject_checkpoint = false
+	assert_true(f.action("retry").ok)
+	assert_same(f.owner._record, pending)
+	assert_eq(f.authority.checkpoints.back(), pending)
+	assert_true(f.action("unflag", 0).ok)
+	assert_same(f.owner._validated_frozen_record, f.owner._record)
+	assert_eq(f.owner._record.board.flagged_indices, [])
+	assert_eq(pending.board.flagged_indices, [0])
+
 func test_failed_run_checkpoint_retries_in_memory_and_restart_uses_saved_run() -> void:
 	assert_true(f.begin().ok)
 	assert_true(f.action("start").ok)

@@ -71,10 +71,10 @@ func present(cell: Dictionary) -> bool:
 func _present_validated(cell: Dictionary) -> void:
 	var unchanged := public_cell.is_read_only() and public_cell == cell
 	public_cell = cell
+	if unchanged: return
 	set_contact(focused,hovered,pressed)
-	if not unchanged:
-		_update_accessibility()
-		queue_redraw()
+	_update_accessibility()
+	queue_redraw()
 
 static func validate(cell: Dictionary) -> bool:
 	if cell.size() != KEYS.size(): return false

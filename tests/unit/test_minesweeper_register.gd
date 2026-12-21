@@ -62,6 +62,7 @@ func test_unknown_mines_use_dash_and_hidden_metrics_retain_authoritative_values(
 func test_all_font_scales_preserve_bay_order_and_do_not_shrink_copy() -> void:
 	var register := _register()
 	var status_start: float = register.metrics.rounds.position.x
+	var original: Dictionary = register.difficulties.duplicate()
 	for locale: String in ["en","zh-CN","zh-HK","ja","ko"]:
 		for percent: int in [100,125,150]:
 			for large: bool in [false,true]:
@@ -69,6 +70,8 @@ func test_all_font_scales_preserve_bay_order_and_do_not_shrink_copy() -> void:
 				var authored_theme: Theme = preload("res://scripts/ui/minesweeper/MinesweeperTheme.gd").build(locale,percent,&"midnight")
 				register.difficulties.expert.grab_focus()
 				assert_true(register.configure("desktop_app",locale,percent,large,&"midnight"))
+				for tier: String in original:
+					assert_same(register.difficulties[tier],original[tier],context)
 				assert_true(register.difficulties.expert.has_focus(),context)
 				assert_true(register.difficulties.beginner.selected,context)
 				assert_eq(register.difficulties.keys(),["beginner","intermediate","expert"],context)
@@ -180,8 +183,12 @@ func test_retained_difficulty_button_keeps_its_focus_and_commitment_signal() -> 
 	assert_true(register.present(view))
 	assert_same(register.difficulties.expert,expert,"a published metric change cannot replace a focused bay")
 	assert_true(expert.has_focus())
+	assert_true(register.configure("desktop_app", "ja", 150, true))
+	assert_same(register.difficulties.expert, expert)
+	assert_true(expert.has_focus())
 	watch_signals(register)
 	expert.pressed.emit()
+	assert_signal_emit_count(register, "difficulty_requested", 1)
 	assert_signal_emitted_with_parameters(register,"difficulty_requested",[&"expert"])
 
 func test_measuring_a_flag_change_matches_a_fresh_register_without_publishing_it() -> void:
@@ -214,3 +221,88 @@ func test_measuring_a_flag_change_matches_a_fresh_register_without_publishing_it
 			assert_true(fresh.present(changed))
 			assert_eq(height, int(fresh.size.y))
 			fresh.free()
+
+
+func test_same_numbers_refresh_hidden_facts_and_difficulty_controls() -> void:
+	var register := _register()
+	var expert: Button = register.difficulties.expert
+	expert.grab_focus()
+	var changed := _view()
+	changed.difficulty = "expert"
+	changed.difficulty_enabled = ["expert"]
+	changed.foresight = 77
+	changed.no_flag = "intact"
+	assert_eq(register.measure_height(changed), int(register.size.y))
+	assert_false(expert.selected)
+	assert_true(register.present(changed))
+	assert_same(register.public_view, changed)
+	assert_true(changed.is_read_only())
+	assert_true(changed.difficulty_enabled.is_read_only())
+	assert_true(expert.selected)
+	assert_true(expert.has_focus())
+	assert_false(expert.accessibility_description.is_empty())
+	assert_true(register.difficulties.beginner.disabled)
+	assert_eq(register.difficulties.beginner.accessibility_description, "")
+	var invalid := changed.duplicate(true)
+	invalid.rounds = -3.0
+	assert_false(register.present(invalid))
+	assert_same(register.public_view, changed)
+
+
+func test_prepared_metric_layout_does_not_survive_locale_and_scale_change() -> void:
+	var register := _register()
+	var changed := _view()
+	changed.mine_estimate = 12
+	assert_gt(register.measure_height(changed), 0)
+	assert_true(register.configure("desktop_app", "ja", 150, true))
+	assert_true(register.present(changed))
+	var fresh: Control = REGISTER.new()
+	add_child_autofree(fresh)
+	assert_true(fresh.configure("desktop_app", "ja", 150, true))
+	assert_true(fresh.present(changed))
+	assert_eq(register.size, fresh.size)
+	for key: String in fresh.metrics:
+		var metric: Control = register.metrics[key]
+		var expected: Control = fresh.metrics[key]
+		assert_same(metric.theme, register.theme)
+		assert_eq(metric.position, expected.position)
+		assert_eq(metric.size, expected.size)
+		assert_eq(metric.accessibility_name, expected.accessibility_name)
+		assert_eq(metric.value_copy, expected.value_copy)
+
+func test_measure_before_first_presentation_creates_no_controls_and_respects_reconfiguration() -> void:
+	var register: Control = REGISTER.new()
+	add_child_autofree(register)
+	assert_true(register.configure())
+	var view := _view()
+	assert_gt(register.measure_height(view), 0)
+	assert_eq(register.get_child_count(), 0)
+	assert_true(register.difficulties.is_empty())
+	assert_true(register.metrics.is_empty())
+	assert_true(register.configure("desktop_app", "en", 100, true))
+	assert_true(register.present(view))
+	assert_eq(register.get_child_count(), 5)
+	for button: Button in register.difficulties.values():
+		assert_gte(button.size.y, 64.0)
+
+func test_counter_changes_share_label_and_tabular_font_until_reconfigured() -> void:
+	var register := _register()
+	var metric: Control = register.metrics.mine_estimate
+	var label: TextParagraph = metric.label_shape.paragraph
+	var font: FontVariation = metric.value_font
+	for count: Variant in [null,0,12,-15,100]:
+		var changed := _view()
+		changed.mine_estimate = count
+		var before: TextParagraph = metric.value_shape.paragraph
+		assert_gt(register.measure_height(changed),0)
+		assert_same(metric.value_shape.paragraph,before)
+		assert_true(register.present(changed))
+		assert_not_same(metric.value_shape.paragraph,before)
+		assert_same(metric.label_shape.paragraph,label)
+		assert_same(metric.value_font,font)
+		assert_eq(metric.value_copy,"—" if count == null else str(count))
+		assert_eq(metric.accessibility_name,"Mine estimate: "+metric.value_copy)
+	assert_true(register.configure("desktop_app","ja",150,true))
+	assert_not_same(metric.label_shape.paragraph,label)
+	assert_not_same(metric.value_font,font)
+	assert_same(metric.value_font.base_font,register.theme.default_font)

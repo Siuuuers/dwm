@@ -401,3 +401,17 @@ func test_deferred_raw_mapping_publication_survives_as_inert_compatibility_signa
 	assert_true(manager.publish_deferred_profile_signals(committed.value.publication_id).get("ok", false))
 	assert_eq(input_events, [&"game_open_log"])
 	assert_eq(controls_events, [], "unchanged canonical Controls do not publish a false change")
+
+
+func test_registered_preference_paths_read_live_profile_with_fallbacks() -> void:
+	var fresh: Node = autofree(_manager_script.new())
+	assert_eq(fresh.get_preference(&"preferences.audio.music_volume", 0.3), 0.3)
+	var manager: Node = _new_manager().manager
+	var snapshot: Dictionary = manager.get_profile_snapshot()
+	for record in preload("res://scripts/settings/SettingsPreferenceRegistry.gd").RECORDS:
+		assert_eq(manager.get_preference(record.path), record.default_value, String(record.path))
+	for path: StringName in [&"audio.music_volume", &"preferences.audio", &"preferences.unknown.value"]:
+		assert_eq(manager.get_preference(path, "fallback"), "fallback")
+	assert_true(manager.set_preference(&"preferences.audio.music_volume", 0.4).ok)
+	assert_eq(manager.get_preference(&"preferences.audio.music_volume"), 0.4)
+	assert_eq(snapshot.preferences.audio.music_volume, 0.8)

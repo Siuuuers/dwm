@@ -30,6 +30,23 @@ func test_scene_recovery_requires_the_exact_proof_family() -> void:
 	assert_ne(SAVE._compose_proven_journal(raw, substituted, []), "")
 	assert_ne(SAVE._compose_proven_journal(raw, [], []), "")
 
+func test_journal_proofs_normalize_names_and_whole_numbers_without_rewriting_inputs() -> void:
+	var unchanged := {"id": "run:2"}
+	var proof := {&"kind": &"line", "step": 2.0, "position": unchanged}
+	proof.make_read_only()
+	var entry := {"kind": "line", "step": 2, "position": unchanged.duplicate()}
+	var composed := []
+	assert_eq(SAVE._compose_proven_journal([entry], [proof], composed), "")
+	assert_eq(composed, [entry])
+	assert_eq(typeof(composed[0].keys()[0]), TYPE_STRING)
+	assert_eq(typeof(composed[0].kind), TYPE_STRING)
+	assert_eq(typeof(composed[0].step), TYPE_INT)
+	assert_true(is_same(composed[0].position, unchanged))
+	assert_eq(typeof(proof.kind), TYPE_STRING_NAME)
+	assert_eq(typeof(proof.step), TYPE_FLOAT)
+	entry.step = 2.5
+	assert_ne(SAVE._compose_proven_journal([entry], [proof], []), "")
+
 func test_scene_admissions_do_not_claim_effect_or_variable_application() -> void:
 	var receipt := {"kind": "scene_admission"}
 	assert_eq(RUN._validate_receipt_partition({"admit": receipt}, [], []), "")
@@ -95,6 +112,35 @@ func test_scene_progress_refuses_malformed_required_facts() -> void:
 		var gameplay := initial.duplicate(true)
 		gameplay.scene_challenge_outcomes = invalid
 		assert_ne(RUN._validate_scene_gameplay(gameplay), "", "invalid outcome fact: " + str(invalid))
+
+func test_scene_progress_rejects_signed_and_noncanonical_digests() -> void:
+	var valid := "a".repeat(64)
+	var outcome := {"challenge_id": "Day1.challenge", "outcome": "won", "physical_slot": ""}
+	for prefix: String in ["+", "-", "F", "g", " "]:
+		var invalid := prefix + "0".repeat(63)
+		outcome.physical_slot = ""
+		assert_eq(RUN._validate_scene_progress({}, {invalid: outcome}), "invalid scene challenge outcome")
+		outcome.physical_slot = "scene.challenge." + invalid
+		assert_eq(RUN._validate_scene_progress({}, {valid: outcome}), "invalid scene challenge physical slot")
+
+func test_saved_notification_must_belong_to_current_entry() -> void:
+	var payload := {"notification_id": "notice", "content_id": "content", "parameters": {"count": 1}}
+	var marker := {"kind": "notification.set", "payload": payload}
+	var entries := {"A": {"markers": [{"kind": "notification.clear"}, marker]}, "B": {"markers": []}}
+	var tables := {"entries": entries, "markers": {"event": {"entry_id": "A", "marker": marker}}}
+	var frame := {"active_occurrence_id": "event", "entry_id": "A", "notification": payload.duplicate(true),
+		"active_challenge": {}}
+	assert_true(RUN._validate_current_scene_frame(frame, tables).ok)
+	frame.entry_id = "B"
+	assert_eq(RUN._validate_current_scene_frame(frame, tables).code, &"scene_notification_invalid")
+	frame.entry_id = "A"
+	frame.notification.parameters.count = 1.0
+	assert_eq(RUN._validate_current_scene_frame(frame, tables).code, &"scene_notification_invalid")
+	frame.notification = {}
+	frame.active_challenge = {"challenge_id": "A.challenge", "playable_command_id": "command"}
+	assert_true(RUN._validate_current_scene_frame(frame, tables).ok)
+	frame.active_challenge.playable_command_id = " "
+	assert_eq(RUN._validate_current_scene_frame(frame, tables).code, &"scene_challenge_state_invalid")
 
 func test_retired_story_facts_survive_without_claiming_a_physical_attempt() -> void:
 	var occurrence := "a".repeat(64)
@@ -186,3 +232,25 @@ func test_inline_presentation_schema_restores_exact_saved_art_without_checkpoint
 			assert_eq(restored.value.audio_plan_id, "", "restore does not adopt the checkpoint's music default")
 		assert_eq(saved, before)
 	art.reload_placements()
+
+func test_journal_comparison_keeps_proof_identity_and_rejects_lossy_numbers() -> void:
+	var proof := {"step": 9007199254740993, "items": [{"line": "one", "index": 2}]}
+	var entry := proof.duplicate(true)
+	var composed := []
+	assert_eq(SAVE._compose_proven_journal([entry], [proof], composed), "")
+	assert_true(is_same(composed[0], proof))
+	assert_false(is_same(composed[0].items, entry.items))
+	entry.items[0] = {&"line": &"one", "index": 2.0}
+	composed.clear()
+	assert_eq(SAVE._compose_proven_journal([entry], [proof], composed), "")
+	assert_true(is_same(composed[0], proof))
+	assert_eq(typeof(entry.items[0].index), TYPE_FLOAT)
+	entry.step = float(proof.step)
+	assert_ne(SAVE._compose_proven_journal([entry], [proof], []), "")
+	entry.step = proof.step
+	entry.items[0].index = true
+	assert_ne(SAVE._compose_proven_journal([entry], [proof], []), "")
+	entry.items[0].index = 2
+	entry.items[0].line = "changed"
+	assert_ne(SAVE._compose_proven_journal([entry], [proof], []), "")
+	assert_eq(proof.items[0].line, "one")

@@ -30,12 +30,12 @@ func get_variants(ending_id: String) -> Dictionary:
 	var canonical_id := SIGNATURE.semantic_ending_id(ending_id)
 	var discovered := false
 	for identity: String in discovery.value.ending_ids:
-		if SIGNATURE.semantic_ending_id(identity) == canonical_id: discovered = true
+		if SIGNATURE.semantic_ending_id(identity) == canonical_id:
+			discovered = true
+			break
 	if not discovered: return _fail(&"ending_not_discovered")
 	if PASSAGES.valid_id(canonical_id):
-		if _bridge == null or not _bridge.has_method("get_scene_passage"):
-			return _fail(&"gallery_record_unavailable")
-		var passage: Dictionary = _bridge.get_scene_passage(canonical_id)
+		var passage := _scene_passage(canonical_id)
 		if not passage.get("ok", false): return passage
 		return {"ok": true, "value": {"records": [{"signature_id": canonical_id}],
 			"chronology": {"first_witnessed": [canonical_id], "legacy_unordered": []}}}
@@ -52,16 +52,23 @@ func get_variants(ending_id: String) -> Dictionary:
 		variants.append(record)
 	return {"ok":true, "value":{"records":variants, "chronology": _variant_chronology(reached.value, variants)}}
 
+func _scene_passage(id: String) -> Dictionary:
+	if _bridge == null or not _bridge.has_method("get_scene_passage"):
+		return _fail(&"gallery_record_unavailable")
+	return _bridge.get_scene_passage(id)
+
 func passage_title(passage_id: String, locale: String) -> String:
-	if not PASSAGES.valid_id(passage_id) or not get_variants(passage_id).get("ok", false): return ""
+	if _profile == null or not PASSAGES.valid_id(passage_id): return ""
 	var discovery: Dictionary = _profile.get_gallery_discovery_snapshot()
 	if not discovery.get("ok", false): return ""
 	var number := 0
 	for identity: String in discovery.value.ending_ids:
 		if PASSAGES.valid_id(identity): number += 1
-		if identity == passage_id: break
-	var template: String = {"zh-CN": "结局 %d", "zh-HK": "結局 %d", "ja": "エンディング %d", "ko": "엔딩 %d"}.get(locale.replace("_", "-"), "Ending %d")
-	return template % number
+		if identity != passage_id: continue
+		if not _scene_passage(passage_id).get("ok", false): return ""
+		var template: String = {"zh-CN": "结局 %d", "zh-HK": "結局 %d", "ja": "エンディング %d", "ko": "엔딩 %d"}.get(locale.replace("_", "-"), "Ending %d")
+		return template % number
+	return ""
 
 func _reached_presentations(entry_id: String) -> Dictionary:
 	if _profile == null: return _fail(&"gallery_replay_unavailable")

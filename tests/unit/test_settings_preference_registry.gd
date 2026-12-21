@@ -199,3 +199,18 @@ func _sorted_strings(values: Array) -> Array:
 		strings.append(str(value))
 	strings.sort()
 	return strings
+
+
+func test_profile_defaults_are_valid_and_numeric_types_are_exact() -> void:
+	var schema := preload("res://scripts/profile/ProfileSchema.gd")
+	var preferences := schema.default_preferences()
+	for record: Dictionary in _records():
+		var path := StringName(record.path)
+		assert_true(_validate(path, record.default_value).ok, String(path))
+		var field: Dictionary = schema._preference_fields[path]
+		var group: Dictionary = preferences[field.group]
+		if record.default_value is int:
+			group[field.leaf] = float(record.default_value)
+			assert_false(schema._validate_preferences(preferences).ok, String(path))
+			group[field.leaf] = record.default_value
+	assert_true(schema._validate_preferences(preferences).ok)

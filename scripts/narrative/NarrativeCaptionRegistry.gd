@@ -21,11 +21,16 @@ static func check_document(document: Dictionary, entry_ids: Variant = null) -> D
 	return {"ok": true}
 
 static func valid_beat(value: Variant) -> bool:
-	if not value is Dictionary or not FROZEN._exact(value, FIELDS): return false
-	for field: String in ["beat_id", "line_id", "owning_entry_id"]:
-		if not value[field] is String or value[field].strip_edges().is_empty(): return false
-	return value.presentation_signature is Dictionary and not value.presentation_signature.is_empty() \
-		and FROZEN._primitive(value.presentation_signature)
+	if not value is Dictionary or value.size() != FIELDS.size(): return false
+	var beat: Dictionary = value
+	var id: Variant = beat.get("beat_id")
+	var line: Variant = beat.get("line_id")
+	var entry: Variant = beat.get("owning_entry_id")
+	var signature: Variant = beat.get("presentation_signature")
+	return id is String and not id.strip_edges().is_empty() \
+		and line is String and not line.strip_edges().is_empty() \
+		and entry is String and not entry.strip_edges().is_empty() \
+		and signature is Dictionary and not signature.is_empty() and FROZEN._primitive(signature)
 
 static func _fail(code: StringName) -> Dictionary:
 	return {"ok": false, "code": code}

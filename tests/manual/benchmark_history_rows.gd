@@ -1,0 +1,93 @@
+extends SceneTree
+
+const HISTORY := preload("res://scripts/ui/witnessed/WitnessedHistory.gd")
+const THEME := preload("res://scripts/ui/witnessed/WitnessedCaptionTheme.gd")
+const STORY := preload("res://scripts/localization/StoryLocalization.gd")
+
+
+class HistoryServices extends Node:
+	func has_key(_key: String) -> bool: return true
+	func get_locale() -> String: return "en"
+	func t(key: String) -> String: return "Close" if key == "button.close" else "History"
+	func get_contact_generation() -> int: return 0
+	func has_held_contact_through(_generation: int) -> bool: return false
+	func get_held_contact_count() -> int: return 0
+	func get_physical_contact_id(_event: InputEvent) -> String: return ""
+	func observe_physical_contact(_event: InputEvent) -> void: pass
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var screen := HISTORY.new()
+	root.add_child(screen)
+	var services := HistoryServices.new()
+	root.add_child(services)
+	var themes := [THEME.build("en", 100, "AfterHours"), THEME.build("en", 100, "AfterHours", true)]
+	var admitted := func(): return true
+	if not screen.configure(themes[0], services, services, admitted):
+		quit(1)
+		return
+	var en := STORY.catalog("en")
+	var ja := STORY.catalog("ja")
+	for size: int in [1, 18, 116]:
+		var rows: Array[Dictionary] = []
+		for id: String in en:
+			if not ja.has(id): continue
+			rows.append({"text": en[id], "content_locale": "en", "secondary_text": ja[id], "secondary_locale": "ja"})
+			if rows.size() == size: break
+		var valid := rows.size() == size
+		if valid and OS.get_cmdline_user_args().has("--palette"):
+			valid = await _measure_palette(screen, rows, themes, services, admitted)
+		elif valid:
+			valid = _measure(screen, rows)
+		if not valid:
+			push_error("History row benchmark failed")
+			screen.free()
+			quit(1)
+			return
+	screen.free()
+	services.free()
+	await root.get_node("ApplicationBootstrap").request_quit()
+
+
+func _measure(screen: Control, rows: Array[Dictionary]) -> bool:
+	var size := rows.size()
+	if not screen.present(rows) or screen._rows.get_child_count() != size * 3 - 1: return false
+	var info := []
+	for child: Node in screen._rows.get_children():
+		if child is RichTextLabel: info.append([child.name, child.language, child.get_parsed_text()])
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(var_to_bytes([info, screen.get_captions()]))
+	print("ROWS ", size, " ", hash.finish().hex_encode())
+	for reopen: bool in [false, true]:
+		var iterations: int = ([120, 16, 3] if reopen else [1000, 200, 32])[[1, 18, 116].find(size)]
+		for sample in 11:
+			var started := Time.get_ticks_usec()
+			for i in iterations:
+				if reopen: screen.dismiss()
+				if not screen.present(rows): return false
+			print("ROW_TIME ", size, " ", int(reopen), " ", sample, " ", iterations, " ", Time.get_ticks_usec() - started)
+	return true
+
+
+func _measure_palette(screen: Control, rows: Array[Dictionary], themes: Array, services: Node, admitted: Callable) -> bool:
+	if not screen.present(rows): return false
+	for sample in 14:
+		await process_frame
+		screen.dismiss()
+		var theme: Theme = themes[1 - sample % 2]
+		var started := Time.get_ticks_usec()
+		if not screen.configure(theme, services, services, admitted) or not screen.present(rows): return false
+		var elapsed := Time.get_ticks_usec() - started
+		if screen._rows.get_child_count() != rows.size() * 3 - 1: return false
+		for child: Node in screen._rows.get_children():
+			if child is RichTextLabel:
+				if child.get_theme_color("default_color") != theme.get_color("text", "WitnessedCaption"): return false
+			elif child.get_theme_stylebox("separator").bg_color != theme.get_color("rule", "WitnessedCaption"):
+				return false
+		print("PALETTE ", rows.size(), " ", sample, " ", elapsed)
+	return true

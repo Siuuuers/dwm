@@ -42,6 +42,18 @@ func test_two_openings_leave_two_numbers_to_reveal_individually() -> void:
 	assert_eq(PERFORMANCE.three_bv(board), 4)
 	assert_eq(board, original)
 
+func test_openings_connect_diagonally_and_stop_at_board_edges() -> void:
+	var diagonal := REDUCER.first_reveal({"width": 4, "height": 4, "mine_indices": [3, 12]}, 0)
+	assert_true(diagonal.ok)
+	assert_eq(PERFORMANCE.three_bv(diagonal.value.board), 1)
+	for size: Vector2i in [Vector2i(1, 5), Vector2i(5, 1)]:
+		var layout := {"width": size.x, "height": size.y, "mine_indices": [2]}
+		var first := REDUCER.first_reveal(layout, 0)
+		assert_true(first.ok)
+		var restored: Dictionary = JSON.parse_string(JSON.stringify(first.value.board))
+		assert_eq(PERFORMANCE.three_bv(first.value.board), 2)
+		assert_eq(PERFORMANCE.three_bv(restored), 2)
+
 func test_exact_one_hundred_qualifies() -> void:
 	var board := _chord_clear()
 	assert_eq(PERFORMANCE.three_bv(board), 8)

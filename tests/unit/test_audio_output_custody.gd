@@ -203,3 +203,37 @@ func test_fake_output_capsule_failure_ordinals_do_not_reconstruct_playback() -> 
 	assert_eq(restored.transitions, playback.transitions)
 	for operation: Dictionary in port.operations:
 		assert_false(operation.operation in [&"play", &"stop", &"assign_stream", &"kill_tween", &"create_parallel_tween", &"restore_runtime"])
+
+
+func test_missing_native_bus_rejects_output_until_runtime_recreates_it() -> void:
+	var port := _port(true)
+	var snapshot: Dictionary = port.capture_output().value
+	var calls: int = port.setter_calls
+	AudioServer.remove_bus(AudioServer.get_bus_index(BUS))
+	assert_false(port.capture_output().ok)
+	assert_false(port.restore_output(snapshot).ok)
+	assert_false(port.output_matches(snapshot.bus_states, "stereo"))
+	assert_eq(port.setter_calls, calls)
+	assert_eq(AudioServer.get_bus_index(BUS), -1)
+	var runtime: Dictionary = port.capture_runtime()
+	assert_true(runtime.ok)
+	assert_true(runtime.value.bus_states.has(BUS))
+	assert_true(port.restore_output(snapshot).ok)
+	assert_true(port.output_matches({BUS: snapshot.bus_states[BUS]}, "stereo"))
+
+
+func test_matching_allows_partial_output_but_restore_requires_all_registered_buses() -> void:
+	var port := _port(true)
+	var snapshot: Dictionary = port.capture_output().value
+	var calls: int = port.setter_calls
+	var partial := {BUS: snapshot.bus_states[BUS]}
+	assert_true(port.output_matches(partial, "stereo"))
+	for buses in [
+		partial, {}, {BUS: {"db": -3.0, "other": false}},
+		{BUS: {"db": -3.0, "muted": 0}}, {BUS: {"db": INF, "muted": false}},
+		{&"UnknownBus": snapshot.bus_states[BUS]}, {42: snapshot.bus_states[BUS]},
+	]:
+		if buses != partial:
+			assert_false(port.output_matches(buses, "stereo"))
+		assert_false(port.restore_output({"bus_states": buses, "output_state": snapshot.output_state}).ok)
+		assert_eq(port.setter_calls, calls)

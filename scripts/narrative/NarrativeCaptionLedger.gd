@@ -7,6 +7,7 @@ const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 
+static var _last_frame_key: Dictionary = {}
 
 var _session_token := ""
 var _frozen_context: Dictionary = {}
@@ -199,9 +200,13 @@ func snapshot() -> Dictionary:
 	return result
 
 static func scene_frame_key(occurrence_id: String, entry_id: String) -> String:
+	var last := _last_frame_key
+	if last.get("occurrence_id") == occurrence_id and last.entry_id == entry_id: return last.key
 	if occurrence_id.strip_edges().is_empty() or entry_id.strip_edges().is_empty(): return ""
 	var encoded := CANONICAL_JSON.stringify([occurrence_id, entry_id])
-	return str(encoded.value) if encoded.get("ok", false) else ""
+	if not encoded.get("ok", false): return ""
+	_last_frame_key = {"occurrence_id": occurrence_id, "entry_id": entry_id, "key": encoded.value}
+	return encoded.value
 
 static func decode_scene_frame_key(key: String) -> Dictionary:
 	var decoded := STRICT_JSON._parse_value_document(key)

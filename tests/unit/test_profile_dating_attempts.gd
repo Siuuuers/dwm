@@ -36,3 +36,76 @@ func test_physical_token_preserves_quoted_canonical_bytes() -> void:
 		var expected := legacy.canonical_sha256(completion_id + "|" + command_hash)
 		assert_true(expected.ok)
 		assert_eq(LEDGER.physical_token(completion_id, command_hash), "dating_challenge." + expected.value.sha256)
+
+
+func test_archived_progress_rejects_wrong_slots_and_non_json_values() -> void:
+	var history := preload("res://scripts/validation/StrictJson.gd").parse_object(
+		FileAccess.get_file_as_string("res://tests/fixtures/saves/archived_dating_attempts.json"))
+	assert_true(history.ok)
+	var slots: Dictionary = history.value["TEST.scene.run"]
+	assert_eq(slots.size(), 2)
+	for slot_id: String in slots.keys():
+		var slot: Dictionary = slots[slot_id]
+		var progress: Dictionary = slot.attempts[slot.first_attempt_id].progress_by_branch["TEST.scene.branch"]
+		assert_true(LEDGER.validate_record(progress.record))
+		slots.erase(slot_id)
+		slots["wrong_slot"] = slot
+		assert_eq(LEDGER.validate(history.value).code, &"invalid_dating_attempt")
+		slots.erase("wrong_slot")
+		slots[slot_id] = slot
+		for field: String in ["host", "schema_version", "phase", "board", "applied_result"]:
+			var malformed: Dictionary = progress.record.duplicate()
+			malformed[field] = {} if field == "board" else []
+			assert_false(LEDGER.validate_record(malformed), field)
+		if progress.record.schema_version == 4:
+			progress.terminal_receipt = {"nested": [1.5]}
+			assert_eq(LEDGER.validate(history.value).code, &"invalid_dating_attempt")
+			progress.terminal_receipt = null
+			var phase: String = progress.record.phase
+			progress.record.phase = StringName(phase)
+			assert_false(LEDGER.validate_record(progress.record))
+			assert_eq(LEDGER.validate(history.value).code, &"invalid_dating_attempt")
+			progress.record.phase = phase
+	assert_true(LEDGER.validate(history.value).ok)
+
+
+func test_saved_first_reveal_survives_flags_and_reordering_but_not_missing_cells() -> void:
+	var history: Dictionary = preload("res://scripts/validation/StrictJson.gd").parse_object(
+		FileAccess.get_file_as_string("res://tests/fixtures/saves/archived_dating_attempts.json")).value
+	var mines := []
+	for row in 18:
+		mines.append(row * 18 + 13)
+		mines.append(row * 18 + 14)
+	var layout := {"schema_version": 1, "width": 18, "height": 18, "mine_count": 36, "mine_indices": mines}
+	for slot: Dictionary in history["TEST.scene.run"].values():
+		var progress: Dictionary = slot.attempts[slot.first_attempt_id].progress_by_branch["TEST.scene.branch"]
+		var record: Dictionary = progress.record
+		var shell: Dictionary = record.envelope.shell
+		record.board = LEDGER.REDUCER.first_reveal(layout, 0, shell).value.board
+		record.envelope.special_cell = LEDGER.ENVELOPE.special_cell(record.spec, layout)
+		var material := {"first_cell_index": 0, "layout": layout, "shell": shell}
+		if record.schema_version == 4:
+			record.phase = "active"
+		else:
+			record.mine_dispositions = LEDGER.RULES.dispositions(record.spec, 36)
+			material.mine_dispositions = record.mine_dispositions
+		progress.materialization_receipt = material
+		assert_eq(record.board.revealed_indices.size(), 234)
+		assert_true(LEDGER.validate(history).ok)
+		for field: String in material.keys():
+			var original: Variant = material[field]
+			material[field] = 1 if field != "first_cell_index" else []
+			assert_eq(LEDGER.validate(history).code, &"invalid_dating_materialization", field)
+			material[field] = original
+		var initial: Dictionary = history.duplicate(true)
+		record.board = LEDGER.REDUCER.set_flag(record.board, 13, true, "test.flag").value.board.duplicate(true)
+		progress.revision += 1
+		assert_true(LEDGER.validate(history).ok)
+		assert_true(LEDGER.preserves(initial, history))
+		record.board.revealed_indices.reverse()
+		assert_true(LEDGER.validate(history).ok)
+		assert_true(LEDGER.preserves(initial, history))
+		record.board.revealed_indices.pop_back()
+		assert_eq(LEDGER.validate(history).code, &"invalid_dating_materialization")
+		assert_false(LEDGER.preserves(initial, history))
+		record.board.revealed_indices.append(0)

@@ -515,3 +515,17 @@ func test_prepared_registration_detaches_source_and_shares_only_immutable_indexe
 	assert_true(is_same(restored._registered, first._registered))
 	assert_eq(restored.allocate_publication(TOKEN, ENTRY, "visit:1").value, "caption:9")
 	assert_true(registration._entry_contexts.is_empty())
+
+func test_repeated_frame_keys_bind_both_ids_and_require_canonical_input() -> void:
+	var visit := 'visit:"雪"'
+	for pair: Array in [[visit, ENTRY], [visit, "another"], ["other", "another"], [visit, ENTRY]]:
+		var key := LEDGER.scene_frame_key(pair[0], pair[1])
+		assert_eq(key, JSON.stringify(pair))
+		assert_eq(LEDGER.scene_frame_key(pair[0], pair[1]), key)
+		assert_eq(LEDGER.decode_scene_frame_key(" " + key).code, &"caption_entry_context_invalid")
+		var decoded := LEDGER.decode_scene_frame_key(key)
+		assert_eq(decoded.value, {"occurrence_id": pair[0], "entry_id": pair[1]})
+		decoded.value.entry_id = "changed"
+		assert_eq(LEDGER.scene_frame_key(pair[0], pair[1]), key)
+	assert_eq(LEDGER.scene_frame_key(visit, " "), "")
+	assert_eq(LEDGER.scene_frame_key("", ENTRY), "")

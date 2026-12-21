@@ -186,6 +186,31 @@ func _open_settings() -> Control:
 	return app.settings_content if app != null else null
 
 
+func test_direct_gallery_open_prepares_unlocked_thumbnails_without_hover() -> void:
+	var displayed: Array[String] = ["picture1", "picture4"]
+	assert_true(_profile.record_displayed_artwork(displayed).ok)
+	var art := preload("res://scripts/data/ArtManifest.gd")
+	var loader := get_node("/root/StartupLoader")
+	var unlocked: Array[String] = [art.get_asset_path("picture4")]
+	var locked: Array[String] = [art.get_asset_path("picture5")]
+	var locked_was_ready: bool = loader.resources_ready(locked)
+	var before: Dictionary = _profile.get_profile_snapshot()
+	await _menu._on_gallery_pressed()
+	var gallery: Control = _menu._gallery_instance
+	assert_not_null(gallery)
+	if gallery == null: return
+	assert_false(gallery._artwork.visible)
+	var deadline := Time.get_ticks_msec() + 5000
+	while not loader.resources_ready(unlocked) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	assert_true(loader.resources_ready(unlocked))
+	assert_eq(loader.resources_ready(locked), locked_was_ready)
+	gallery._show_gallery_tab("artwork")
+	assert_not_null(gallery._artwork._rows[3].icon)
+	assert_null(gallery._artwork._rows[4].icon)
+	assert_eq(_profile.get_profile_snapshot(), before)
+
+
 func test_gallery_focus_prepares_only_discovered_art_without_opening_the_gallery() -> void:
 	var discovered: Array[String] = ["picture2"]
 	assert_true(_profile.record_displayed_artwork(discovered).ok)

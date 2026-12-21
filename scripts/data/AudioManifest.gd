@@ -54,22 +54,19 @@ const AMBIENCE_CONTEXTS := {
 }
 
 
+const CONTEXT_FIELDS := {
+	"main_desktop": ["pressure", "health"],
+	"dating": ["route_type", "friend_id", "mood", "attitude"],
+	"ending": ["ending_id"],
+}
+
+
 func resolve_music_context(context_id: String, context: Dictionary = {}) -> Dictionary:
-	if not _primitive_dictionary(context):
-		return _failure(&"invalid_audio_context")
-	var allowed: Array = {
-		"main_desktop": ["pressure", "health"], "dating": ["route_type", "friend_id", "mood", "attitude"],
-		"ending": ["ending_id"],
-	}.get(context_id, [])
-	if not _only_fields(context, allowed):
-		return _failure(&"invalid_audio_context")
-	if context_id == "main_desktop":
+	if not context.is_empty():
+		var allowed: Array = CONTEXT_FIELDS.get(context_id, [])
+		var expected := TYPE_INT if context_id == "main_desktop" else TYPE_STRING
 		for key in context:
-			if typeof(context[key]) != TYPE_INT:
-				return _failure(&"invalid_audio_context")
-	elif context_id in ["dating", "ending"]:
-		for key in context:
-			if typeof(context[key]) != TYPE_STRING:
+			if typeof(key) != TYPE_STRING or key not in allowed or typeof(context[key]) != expected:
 				return _failure(&"invalid_audio_context")
 	var track_id := str(SIMPLE_CONTEXTS.get(context_id, ""))
 	match context_id:
@@ -78,14 +75,14 @@ func resolve_music_context(context_id: String, context: Dictionary = {}) -> Dict
 		"dating":
 			track_id = _dating_track(context)
 		"ending":
-			track_id = _ending_track(str(context.get("ending_id", "")))
+			track_id = ENDING_TRACKS.get(context.get("ending_id", ""), "")
 	if track_id.is_empty() or track_id not in BGM_IDS:
 		return _failure(&"unknown_audio_context")
 	return {"ok": true, "value": _record(track_id, _bgm_path(track_id), &"Music", true, 0.25, 0.25)}
 
 
 func resolve_ambience_context(context_id: String, context: Dictionary = {}) -> Dictionary:
-	if not _primitive_dictionary(context) or not context.is_empty():
+	if not context.is_empty():
 		return _failure(&"invalid_audio_context")
 	var track_id := str(AMBIENCE_CONTEXTS.get(context_id, ""))
 	if track_id.is_empty():
@@ -135,10 +132,6 @@ func _dating_track(context: Dictionary) -> String:
 	return {"priscilla": "priscilla_warm", "lavinia": "lavinia_quiet", "sylvia": "sylvia_mystery"}.get(friend, "desktop_alone_day")
 
 
-func _ending_track(ending_id: String) -> String:
-	return str(ENDING_TRACKS.get(ending_id, ""))
-
-
 func _record(id: String, path: String, bus: StringName, looped: bool, fade_in: float, fade_out: float) -> Dictionary:
 	return {"id": id, "path": path, "bus": bus, "loop": looped, "fade_in_seconds": fade_in, "fade_out_seconds": fade_out}
 
@@ -147,41 +140,20 @@ func _bgm_path(id: String) -> String:
 	return BGM_DIR + id + ".nsf"
 
 
-func _only_fields(value: Dictionary, allowed: Array) -> bool:
-	for key in value:
-		if str(key) not in allowed:
-			return false
-	return true
-
-
-func _primitive_dictionary(value: Dictionary) -> bool:
-	for key in value:
-		if typeof(key) != TYPE_STRING:
-			return false
-		var item: Variant = value[key]
-		if typeof(item) not in [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING]:
-			return false
-	return true
-
-
-func _failure(code: StringName) -> Dictionary:
-	return {"ok": false, "code": code, "details": {}, "receipt": {}}
-
-
 const SCENE_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 
 static func scene_catalogue_view(catalogue: Variant, entry_ids: Array) -> Dictionary:
 	if not _scene_keys(catalogue, ["kind", "schema_version", "assets", "plans", "bindings"]):
-		return _scene_failure()
+		return _failure()
 	if typeof(catalogue.kind) != TYPE_STRING or catalogue.kind != "scene_audio_catalogue" or typeof(catalogue.schema_version) != TYPE_INT or catalogue.schema_version not in [1, 2, 3]:
-		return _scene_failure()
+		return _failure()
 	for field: String in ["assets", "plans", "bindings"]:
 		if typeof(catalogue[field]) != TYPE_ARRAY:
-			return _scene_failure()
+			return _failure()
 	var entries: Dictionary = {}
 	for entry: Variant in entry_ids:
 		if not _scene_id(entry) or entries.has(entry):
-			return _scene_failure()
+			return _failure()
 		entries[entry] = true
 	var assets: Dictionary = {}
 	var previous: String = ""
@@ -190,55 +162,55 @@ static func scene_catalogue_view(catalogue: Variant, entry_ids: Array) -> Dictio
 		if catalogue.schema_version == 3 and asset is Dictionary and asset.has("gain_db"):
 			asset_keys.append("gain_db")
 			if typeof(asset.gain_db) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(asset.gain_db)):
-				return _scene_failure()
+				return _failure()
 		if not _scene_keys(asset, asset_keys):
-			return _scene_failure()
-		if not _scene_id(asset.asset_id) or asset.asset_id <= previous or not _scene_hash(asset.sha256):
-			return _scene_failure()
+			return _failure()
+		if not _scene_id(asset.asset_id) or asset.asset_id <= previous or not SCENE_WRITER.is_sha256(asset.sha256):
+			return _failure()
 		if typeof(asset.duration_ms) != TYPE_INT or not _scene_path(asset.path, catalogue.schema_version):
-			return _scene_failure()
+			return _failure()
 		var unbounded_nsf: bool = asset.path.ends_with(".nsf")
 		if (unbounded_nsf and asset.duration_ms != 0) or (not unbounded_nsf and asset.duration_ms <= 0):
-			return _scene_failure()
+			return _failure()
 		previous = asset.asset_id
 		assets[asset.asset_id] = asset
 	var plans: Dictionary = {}
 	previous = ""
 	for plan: Variant in catalogue.plans:
 		if not _scene_keys(plan, ["plan_id", "revision", "variant_id", "ambience_asset_id", "entrance_ms", "load_anchor_id", "load_anchor_ms", "authorial", "essential", "missing_media", "music", "cues"]):
-			return _scene_failure()
+			return _failure()
 		var asset_id: Variant = plan.ambience_asset_id
 		if catalogue.schema_version >= 2 and plan.music != null:
-			if plan.ambience_asset_id != null: return _scene_failure()
+			if plan.ambience_asset_id != null: return _failure()
 			asset_id = plan.music
 		if not _scene_id(plan.plan_id) or plan.plan_id <= previous or not _scene_id(asset_id) or not assets.has(asset_id):
-			return _scene_failure()
+			return _failure()
 		if typeof(plan.revision) != TYPE_INT or plan.revision <= 0 or typeof(plan.variant_id) != TYPE_STRING or plan.variant_id != "base" or not _scene_id(plan.load_anchor_id):
-			return _scene_failure()
+			return _failure()
 		if typeof(plan.authorial) != TYPE_BOOL or not plan.authorial or typeof(plan.essential) != TYPE_BOOL or plan.essential:
-			return _scene_failure()
+			return _failure()
 		if typeof(plan.missing_media) != TYPE_STRING or plan.missing_media != "silence" or (catalogue.schema_version == 1 and plan.music != null) or typeof(plan.cues) != TYPE_ARRAY or not plan.cues.is_empty():
-			return _scene_failure()
+			return _failure()
 		var duration_ms: int = assets[asset_id].duration_ms
 		if assets[asset_id].path.ends_with(".nsfe"):
-			return _scene_failure()
+			return _failure()
 		if catalogue.schema_version == 3 and duration_ms == 0 and plan.music == null:
-			return _scene_failure()
+			return _failure()
 		for field: String in ["entrance_ms", "load_anchor_ms"]:
 			if typeof(plan[field]) != TYPE_INT or plan[field] < 0 or (duration_ms > 0 and plan[field] >= duration_ms):
-				return _scene_failure()
+				return _failure()
 		previous = plan.plan_id
 		plans[plan.plan_id] = plan
 	previous = ""
 	if catalogue.bindings.size() != entries.size():
-		return _scene_failure()
+		return _failure()
 	for binding: Variant in catalogue.bindings:
 		if not _scene_keys(binding, ["entry_id", "plan_id"]):
-			return _scene_failure()
+			return _failure()
 		if not _scene_id(binding.entry_id) or binding.entry_id <= previous or not entries.has(binding.entry_id):
-			return _scene_failure()
+			return _failure()
 		if binding.plan_id != null and (not _scene_id(binding.plan_id) or not plans.has(binding.plan_id)):
-			return _scene_failure()
+			return _failure()
 		previous = binding.entry_id
 	return {"ok": true, "value": catalogue}
 
@@ -248,19 +220,32 @@ static func make_scene_context(registration: Dictionary, entry_id: String, admis
 	if not checked.ok:
 		return checked
 	if not _scene_id(admission_receipt_id):
-		return _scene_failure(&"invalid_scene_audio_context")
-	for binding: Dictionary in checked.value.bindings:
-		if binding.entry_id == entry_id:
-			return _make_scene_selection_context(registration, checked, binding.plan_id, admission_receipt_id)
-	return _scene_failure(&"invalid_scene_audio_context")
+		return _failure(&"invalid_scene_audio_context")
+	var binding := _find_row(checked.value.bindings, "entry_id", entry_id)
+	if binding.is_empty(): return _failure(&"invalid_scene_audio_context")
+	return _make_scene_selection_context(registration, checked, binding.plan_id, admission_receipt_id)
 
+
+static func _find_row(rows: Array, field: String, id: String) -> Dictionary:
+	var low := 0
+	var high := rows.size()
+	while low < high:
+		var middle := (low + high) >> 1
+		var row: Dictionary = rows[middle]
+		var key: String = row[field]
+		if key == id: return row
+		if key < id:
+			low = middle + 1
+		else:
+			high = middle
+	return {}
 
 
 static func make_named_presentation_context(registration: Dictionary, plan_id: String,
 		admission_receipt_id: String) -> Dictionary:
 	var checked: Dictionary = _scene_registration(registration)
 	if not checked.ok: return checked
-	if not _scene_id(admission_receipt_id): return _scene_failure(&"invalid_scene_audio_context")
+	if not _scene_id(admission_receipt_id): return _failure(&"invalid_scene_audio_context")
 	return _make_scene_selection_context(registration, checked, plan_id, admission_receipt_id)
 
 
@@ -268,14 +253,12 @@ static func _make_scene_selection_context(registration: Dictionary, checked: Dic
 		plan_id: Variant, admission_receipt_id: String) -> Dictionary:
 	var selection: Variant = null
 	if plan_id != null and plan_id != "":
-		for plan: Dictionary in checked.value.plans:
-			if plan.plan_id == plan_id:
-				selection = _scene_selection(plan)
-				break
-		if selection == null:
+		var plan := _find_row(checked.value.plans, "plan_id", plan_id)
+		if plan.is_empty():
 			return {"ok": false, "code": &"reading_content_error",
 				"message": "Required presentation music plan is missing: " + plan_id,
 				"details": {"audio_plan_id": plan_id}}
+		selection = _scene_selection(plan)
 	var fingerprint: String = checked.get("fingerprint", "")
 	if fingerprint.is_empty():
 		var encoded: Dictionary = SCENE_WRITER.stringify(registration)
@@ -297,60 +280,58 @@ static func resolve_scene_context(context: Dictionary, registration: Dictionary)
 	if not checked.ok:
 		return checked
 	if not _scene_keys(context, ["kind", "schema_version", "registration_sha256", "admission_receipt_id", "selection"]):
-		return _scene_failure(&"invalid_scene_audio_context")
+		return _failure(&"invalid_scene_audio_context")
 	if typeof(context.kind) != TYPE_STRING or context.kind != "scene_audio" or typeof(context.schema_version) != TYPE_INT or context.schema_version != 1 or not _scene_id(context.admission_receipt_id) or typeof(context.registration_sha256) != TYPE_STRING:
-		return _scene_failure(&"invalid_scene_audio_context")
+		return _failure(&"invalid_scene_audio_context")
 	var fingerprint: String = checked.get("fingerprint", "")
-	if (fingerprint.is_empty() or context.registration_sha256 != fingerprint) and not _scene_hash(context.registration_sha256):
-		return _scene_failure(&"invalid_scene_audio_context")
+	if (fingerprint.is_empty() or context.registration_sha256 != fingerprint) and not SCENE_WRITER.is_sha256(context.registration_sha256):
+		return _failure(&"invalid_scene_audio_context")
 	if fingerprint.is_empty():
 		var encoded: Dictionary = SCENE_WRITER.stringify(registration)
 		if not encoded.ok: return encoded
 		fingerprint = str(encoded.value).sha256_text()
 	if context.registration_sha256 != fingerprint:
-		return _scene_failure(&"scene_audio_registration_mismatch")
+		return _failure(&"scene_audio_registration_mismatch")
 	var result: Dictionary = {"snapshot": context, "record": null, "entrance_seconds": 0.0, "load_seconds": 0.0, "inline_audio": checked.value.schema_version >= 3}
 	if context.selection == null:
 		if not context.is_read_only(): result.snapshot = _scene_snapshot(fingerprint, context.admission_receipt_id, null)
 		return {"ok": true, "value": result}
 	if not _scene_keys(context.selection, ["plan_id", "plan_revision", "variant_id", "anchor_id"]):
-		return _scene_failure(&"invalid_scene_audio_selection")
+		return _failure(&"invalid_scene_audio_selection")
 	if not _scene_id(context.selection.plan_id) or typeof(context.selection.plan_revision) != TYPE_INT or typeof(context.selection.variant_id) != TYPE_STRING or not _scene_id(context.selection.anchor_id):
-		return _scene_failure(&"invalid_scene_audio_selection")
-	for plan: Dictionary in checked.value.plans:
-		if plan.plan_id != context.selection.plan_id: continue
-		if context.selection.plan_revision != plan.revision or context.selection.variant_id != plan.variant_id or context.selection.anchor_id != plan.load_anchor_id:
-			continue
-		var asset_id: String = plan.music if plan.music != null else plan.ambience_asset_id
-		for asset: Dictionary in checked.value.assets:
-			if asset.asset_id == asset_id:
-				if not context.is_read_only() or not context.selection.is_read_only():
-					result.snapshot = _scene_snapshot(fingerprint, context.admission_receipt_id, _scene_selection(plan))
-				result.entrance_seconds = float(plan.entrance_ms) / 1000.0
-				result.record = {"asset_id": asset_id, "path": asset.path, "sha256": asset.sha256,
-					"duration_ms": asset.duration_ms, "gain_db": float(asset.get("gain_db", 0.0)),
-					"entrance_seconds": result.entrance_seconds}
-				result.record.make_read_only()
-				if plan.music != null: result["channel"] = &"music"
-				result.load_seconds = result.entrance_seconds if result.inline_audio else float(plan.load_anchor_ms) / 1000.0
-				return {"ok": true, "value": result}
-	return _scene_failure(&"invalid_scene_audio_selection")
+		return _failure(&"invalid_scene_audio_selection")
+	var plan := _find_row(checked.value.plans, "plan_id", context.selection.plan_id)
+	if plan.is_empty() or context.selection.plan_revision != plan.revision \
+			or context.selection.variant_id != plan.variant_id or context.selection.anchor_id != plan.load_anchor_id:
+		return _failure(&"invalid_scene_audio_selection")
+	var asset_id: String = plan.music if plan.music != null else plan.ambience_asset_id
+	var asset := _find_row(checked.value.assets, "asset_id", asset_id)
+	if asset.is_empty(): return _failure(&"invalid_scene_audio_selection")
+	if not context.is_read_only() or not context.selection.is_read_only():
+		result.snapshot = _scene_snapshot(fingerprint, context.admission_receipt_id, _scene_selection(plan))
+	result.entrance_seconds = float(plan.entrance_ms) / 1000.0
+	result.record = {"asset_id": asset_id, "path": asset.path, "sha256": asset.sha256,
+		"duration_ms": asset.duration_ms, "gain_db": float(asset.get("gain_db", 0.0)),
+		"entrance_seconds": result.entrance_seconds}
+	result.record.make_read_only()
+	if plan.music != null: result["channel"] = &"music"
+	result.load_seconds = result.entrance_seconds if result.inline_audio else float(plan.load_anchor_ms) / 1000.0
+	return {"ok": true, "value": result}
 
 
 static func _scene_registration(registration: Dictionary) -> Dictionary:
 	if registration.get("kind") != "scene_reading_registration" or typeof(registration.get("schema_version")) != TYPE_INT or registration.schema_version != 3:
-		return _scene_failure(&"invalid_scene_audio_registration")
-	var owner: Script = load("res://scripts/narrative/DialogicEntryManifest.gd")
-	var prepared: Dictionary = owner.prepared_scene_contract(registration)
+		return _failure(&"invalid_scene_audio_registration")
+	var prepared := DialogicEntryManifest.prepared_scene_contract(registration)
 	if not prepared.is_empty():
 		return {"ok": true, "value": registration.audio_catalogue, "fingerprint": prepared.value.fingerprint}
 	var manifest: Variant = registration.get("entry_manifest")
 	if typeof(manifest) != TYPE_DICTIONARY or typeof(manifest.get("entries")) != TYPE_ARRAY:
-		return _scene_failure(&"invalid_scene_audio_registration")
+		return _failure(&"invalid_scene_audio_registration")
 	var ids: Array = []
 	for entry: Variant in manifest.entries:
 		if typeof(entry) != TYPE_DICTIONARY or not _scene_id(entry.get("entry_id")):
-			return _scene_failure(&"invalid_scene_audio_registration")
+			return _failure(&"invalid_scene_audio_registration")
 		ids.append(entry.entry_id)
 	return scene_catalogue_view(registration.get("audio_catalogue"), ids)
 
@@ -372,15 +353,6 @@ static func _scene_id(value: Variant) -> bool:
 	return typeof(value) == TYPE_STRING and not value.strip_edges().is_empty()
 
 
-static func _scene_hash(value: Variant) -> bool:
-	if typeof(value) != TYPE_STRING or value.length() != 64:
-		return false
-	for character: String in value:
-		if character not in "0123456789abcdef":
-			return false
-	return true
-
-
 static func _scene_path(value: Variant, catalogue_version: int = 1) -> bool:
 	if typeof(value) != TYPE_STRING:
 		return false
@@ -399,5 +371,5 @@ static func _scene_path(value: Variant, catalogue_version: int = 1) -> bool:
 	return true
 
 
-static func _scene_failure(code: StringName = &"invalid_scene_audio_catalogue") -> Dictionary:
+static func _failure(code: StringName = &"invalid_scene_audio_catalogue") -> Dictionary:
 	return {"ok": false, "code": code, "details": {}, "receipt": {}}

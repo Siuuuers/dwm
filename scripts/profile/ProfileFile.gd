@@ -36,7 +36,7 @@ static func _pack_witnesses(ledger: Dictionary, visits: Array, previous: Diction
 		var prior: Dictionary = previous.disk.witnessed_caption_variants
 		if prior.extra.is_empty() and prior.has("standard") == (ledger.size() * 2 < visits.size()):
 			return prior
-	var ids: Array = ledger.keys()
+	var ids := PackedStringArray(ledger.keys())
 	ids.sort()
 	var standard := {}
 	var extra := []
@@ -48,8 +48,9 @@ static func _pack_witnesses(ledger: Dictionary, visits: Array, previous: Diction
 			extra.append([beat.line_id, beat.owning_entry_id, beat.beat_id, beat.presentation_signature])
 	var list_standard: bool = standard.size() * 2 < visits.size()
 	var listed := []
-	for line: String in visits:
-		if standard.has(line) == list_standard: listed.append(line)
+	if standard.size() != visits.size():
+		for line: String in visits:
+			if standard.has(line) == list_standard: listed.append(line)
 	var packed := {"extra": extra, "sha256": "".join(ids).sha256_text()}
 	packed["standard" if list_standard else "without_standard"] = listed
 	return packed
@@ -62,17 +63,18 @@ static func _group_visits(visits: Array, cache: Dictionary) -> Array:
 	var start := 0
 	while start < visits.size():
 		var first: String = visits[start]
-		var prefix := first.left(first.rfind(".") + 1)
+		var length := first.rfind(".") + 1
+		var prefix := first.left(length)
 		var end := start + 1
-		if not prefix.is_empty() and not first.contains("|"):
+		if length > 0 and not first.contains("|"):
 			while end < visits.size():
 				var line: String = visits[end]
-				if not line.begins_with(prefix) or line.rfind(".") != prefix.length() - 1 or line.contains("|"): break
+				if not line.begins_with(prefix) or line.rfind(".") != length - 1 or line.contains("|"): break
 				end += 1
-		if (end - start - 1) * prefix.length() > 5:
+		if (end - start - 1) * length > 5:
 			if result.is_empty() and start > 0: result = visits.slice(0, start)
 			var suffixes := PackedStringArray()
-			for i in range(start, end): suffixes.append(visits[i].substr(prefix.length()))
+			for i in range(start, end): suffixes.append(visits[i].substr(length))
 			result.append([prefix, "|".join(suffixes)])
 		elif not result.is_empty():
 			for i in range(start, end): result.append(visits[i])
@@ -131,7 +133,7 @@ static func _decode_with_history(raw: Dictionary, previous: Dictionary) -> Dicti
 		var beat_id: String = "beat." + line
 		var beat := {"owning_entry_id": owner, "line_id": line, "beat_id": beat_id,
 			"presentation_signature": {"content_revision": "1", "variant_id": beat_id}}
-		var witness_id := LEDGER._revision_one_id(beat)
+		var witness_id := LEDGER._revision_one_id(beat, true)
 		if witness_id.is_empty(): return _invalid()
 		ledger[witness_id] = beat
 	if next_listed != listed.size(): return _invalid()
@@ -140,11 +142,10 @@ static func _decode_with_history(raw: Dictionary, previous: Dictionary) -> Dicti
 		if not row is Array or row.size() != 4: return _invalid()
 		var beat := {"line_id": row[0], "owning_entry_id": row[1], "beat_id": row[2], "presentation_signature": row[3]}
 		var id := LEDGER.witness_id(beat)
-		if id.is_empty() or (_short_form(beat) and beat.owning_entry_id == _line_owner(beat.line_id)): return _invalid()
-		if id <= last_extra: return _invalid()
+		if id <= last_extra or (_short_form(beat) and beat.owning_entry_id == _line_owner(beat.line_id)): return _invalid()
 		last_extra = id
 		ledger[id] = beat
-	var ids := ledger.keys()
+	var ids := PackedStringArray(ledger.keys())
 	ids.sort()
 	if ledger.is_empty() or "".join(ids).sha256_text() != packed.sha256: return _invalid()
 	return _expanded(raw, visits, ledger)
@@ -168,8 +169,7 @@ static func _decode_v11(raw: Dictionary) -> Dictionary:
 		var signature: Variant = {"content_revision": "1", "variant_id": beat_id} if row.size() == 2 else row[3]
 		var beat := {"owning_entry_id": row[0], "line_id": row[1], "beat_id": beat_id, "presentation_signature": signature}
 		var id := LEDGER.witness_id(beat)
-		if id.is_empty() or (row.size() == 4 and _short_form(beat)): return _invalid()
-		if not ids.is_empty() and id <= ids[-1]: return _invalid()
+		if id.is_empty() or (row.size() == 4 and _short_form(beat)) or (not ids.is_empty() and id <= ids[-1]): return _invalid()
 		ledger[id] = beat
 		ids.append(id)
 	if "".join(ids).sha256_text() != packed.sha256: return _invalid()
@@ -177,9 +177,9 @@ static func _decode_v11(raw: Dictionary) -> Dictionary:
 
 
 static func _short_form(beat: Dictionary) -> bool:
-	return beat.beat_id == "beat." + str(beat.line_id) \
+	return beat.beat_id == "beat." + beat.line_id \
 		and beat.presentation_signature == {"content_revision": "1", "variant_id": beat.beat_id}
 
 
 static func _invalid() -> Dictionary:
-	return {"ok": false, "code": &"invalid_caption_witness_ledger", "path": "witnessed_caption_variants"}
+	return LEDGER._fail(&"invalid_caption_witness_ledger")

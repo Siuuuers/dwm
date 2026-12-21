@@ -82,7 +82,7 @@ func get_index_from_text_line(text:String, line) -> int:
 
 
 ## Method that loads all the event resources from the strings, if it wasn't done before
-func process() -> void:
+func process(event_lines: Variant = null, retain_source: bool = true) -> void:
 	if len(events) == 0:
 		return
 
@@ -95,10 +95,16 @@ func process() -> void:
 			event.event_node_ready = true
 		return
 
+	events = _process_lines(event_lines, retain_source, Callable())
+	events_processed = true
+
+
+func _process_lines(event_lines: Variant, retain_source: bool, collect_caption: Callable) -> Array:
 	var event_cache := DialogicResourceUtil.get_event_cache()
 	var end_event := DialogicEndBranchEvent.new()
 
-	var prev_indent := ""
+	var reusable: DialogicTextEvent
+	var prev_indent := 0
 	indent_format = ""
 	var processed_events := []
 	text_lines_indexed = {}
@@ -109,9 +115,9 @@ func process() -> void:
 	var lines := events
 	var idx := -1
 	var empty_lines := 0
-	while idx < len(lines)-1:
+	while idx < lines.size()-1:
 		idx += 1
-		text_lines_indexed[idx] = len(processed_events)
+		if retain_source: text_lines_indexed[idx] = processed_events.size()
 
 		# make sure we are using the string version, in case this was already converted
 		var line := ""
@@ -126,20 +132,24 @@ func process() -> void:
 			empty_lines += 1
 			continue
 
+		if event_lines != null:
+			event_lines[processed_events.size()] = idx + 1
+
 		## Add an end event if the indent is smaller then previously
-		var indent: String = line.substr(0,len(line)-len(line_stripped))
-		if indent and ((not indent_format) or not (indent_format in indent)):
-			if not indent_format.is_empty():
-				printerr("Timeline contains varying indentation. Found {0} instead of expected {1}.".format([indent, indent_format]))
-			else:
-				indent_format = indent
-		if len(indent) < len(prev_indent):
+		var indent := line.length() - line_stripped.length()
+		if indent > 0:
+			var prefix := line.left(indent)
+			if indent_format.is_empty():
+				indent_format = prefix
+			elif indent_format not in prefix:
+				printerr("Timeline contains varying indentation. Found {0} instead of expected {1}.".format([prefix, indent_format]))
+		if indent < prev_indent:
 			@warning_ignore("integer_division")
-			for i in range(len(prev_indent)/len(indent_format)-len(indent)/len(indent_format)):
+			for i in range(prev_indent / indent_format.length() - indent / indent_format.length()):
 				processed_events.append(end_event.duplicate())
 		## Add an end event if the indent is the same but the previous was an opener
 		## (so for example choice that is empty)
-		if prev_was_opener and len(indent) <= len(prev_indent):
+		if prev_was_opener and indent <= prev_indent:
 			processed_events.append(end_event.duplicate())
 
 		prev_indent = indent
@@ -147,14 +157,24 @@ func process() -> void:
 		## Now we process the event into a resource
 		## by checking on each event if it recognizes this string
 		var event_content: String = line_stripped
-		var event: DialogicEvent = event_from_string(event_content, event_cache)
+		var event: DialogicEvent
+		if reusable != null and event_content.begins_with("\\") and event_cache.back().get_script() == DialogicTextEvent \
+				and _uses_default_resource(event_cache.back()) \
+				and DialogicUtil.get_custom_event_defaults("Text").is_empty():
+			event = reusable
+			reusable = null
+			event.text = ""
+			event._translation_id = ""
+			event.event_node_ready = false
+		else:
+			event = event_from_string(event_content, event_cache)
 
 		event.empty_lines_above = empty_lines
 		# add the following lines until the event says it's full or there is an empty line
 		while not event.is_string_full_event(event_content):
 			idx += 1
-			text_lines_indexed[idx] = len(processed_events)
-			if idx == len(lines):
+			if retain_source: text_lines_indexed[idx] = processed_events.size()
+			if idx == lines.size():
 				break
 
 			var following_line_stripped: String = lines[idx].strip_edges(true, false)
@@ -162,24 +182,32 @@ func process() -> void:
 			if following_line_stripped.is_empty():
 				break
 
+			if event_lines != null and not event_lines.has(processed_events.size()):
+				event_lines[processed_events.size()] = idx + 1
+
 			event_content += "\n"+following_line_stripped
 
-		event.event_node_as_text = event_content
+		if retain_source or event.get_script() != DialogicTextEvent:
+			event.event_node_as_text = event_content
 		event._load_from_string(event_content)
 
-		processed_events.append(event)
+		if collect_caption.is_valid() and event.get_script() == DialogicTextEvent \
+				and collect_caption.call(event, processed_events.size()):
+			processed_events.append(null)
+			if event.portrait.is_empty() and _uses_default_resource(event) and DialogicUtil.get_custom_event_defaults("Text").is_empty():
+				reusable = event
+		else:
+			processed_events.append(event)
 		prev_was_opener = event.can_contain_events
 		empty_lines = 0
 
-	if not prev_indent.is_empty():
-		for i in range(len(prev_indent)):
+	if prev_indent > 0:
+		for i in range(prev_indent):
 			processed_events.append(end_event.duplicate())
-
-	events = processed_events
-	events_processed = true
 
 	if indent_format.is_empty():
 		indent_format = "\t"
+	return processed_events
 
 
 
@@ -205,8 +233,22 @@ func clean() -> void:
 static func event_from_string(event_content:String, event_cache:Array) -> DialogicEvent:
 	# Text serialization uses this escape to keep command-looking prose literal.
 	if event_content.begins_with("\\"):
-		return event_cache.back().duplicate()
-	for i in event_cache:
-		if i._test_event_string(event_content):
-			return i.duplicate()
+		return _instantiate_event(event_cache.back())
+	for prototype: DialogicEvent in event_cache:
+		if prototype._test_event_string(event_content):
+			return _instantiate_event(prototype)
 	return DialogicTextEvent.new()
+
+
+static func _uses_default_resource(prototype: DialogicEvent) -> bool:
+	return not Engine.is_editor_hint() and not prototype.resource_local_to_scene \
+			and prototype.resource_name.is_empty() and prototype.get_meta_list().is_empty()
+
+
+static func _instantiate_event(prototype: DialogicEvent) -> DialogicEvent:
+	if _uses_default_resource(prototype):
+		var script: Script = prototype.get_script()
+		if script == DialogicTextEvent or script == DialogicCommentEvent \
+				or script == DialogicLabelEvent or script == DialogicReturnEvent:
+			return script.new()
+	return prototype.duplicate()

@@ -11,4 +11,4 @@ Caller audit, ownership tests and matched measurements:
 
 ## UI catalogs
 
-All five shipped UI catalogs provide the full message set. Packaging verifies their keys and named placeholders. The game reads the bundled JSON and looks up each UI key in the selected locale. An unknown key reports the missing-key diagnostic, and formatting still checks the arguments supplied by the caller.
+All five shipped UI catalogs provide the full message set. Packaging verifies their keys and named placeholders. The game reads the [bundled message tables](art-placement-references.md#ui-catalog-key-references) and looks up each UI key in the selected locale. An unknown key reports the missing-key diagnostic, and formatting still checks the arguments supplied by the caller.

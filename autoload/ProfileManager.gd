@@ -34,6 +34,7 @@ const _AUDIO_MEMORY_SURFACES := [&"META_POST_ENDING_TITLE", &"META_BACKUP_LOAD",
 
 var _storage: RefCounted
 var _loaded_caption_witnesses: Variant = null
+var _caption_lookup := CAPTION_WITNESSES.new()
 var _visit_cache := {}
 var _visited_lines := PackedStringArray()
 var _profile: Dictionary = {}:
@@ -135,8 +136,8 @@ static func validate_scene_new_run_material(material: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok"}
 
 func prepare_profile_document(raw: Dictionary) -> Dictionary:
-	var prepared := SCHEMA.validate(raw)
-	if prepared.ok: _read_only(raw)
+	var prepared := _check_candidate(raw)
+	if prepared.ok: prepared.value = _read_only(raw)
 	return prepared
 
 
@@ -158,10 +159,11 @@ func prepare_preferences(changes: Dictionary) -> Dictionary:
 			return _failure(&"managed_preference", "Language and font style are managed by presentation preparation")
 		if not PREFERENCE_REGISTRY.is_player_writable(path):
 			return _failure(&"managed_preference", "Preference is capability-owned")
-		var parts := String(path).split(".")
-		if _profile.preferences[parts[1]][parts[2]] == validated.value: continue
-		if not groups.has(parts[1]): groups[parts[1]] = _profile.preferences[parts[1]].duplicate()
-		groups[parts[1]][parts[2]] = validated.value
+		var field: Dictionary = SCHEMA._preference_fields[path]
+		var group: Dictionary = _profile.preferences[field.group]
+		if group[field.leaf] == validated.value: continue
+		if not groups.has(field.group): groups[field.group] = group.duplicate()
+		groups[field.group][field.leaf] = validated.value
 		changed_paths.append(path)
 	var prepared := _validate_preference_groups(groups)
 	if prepared.ok:
@@ -338,9 +340,9 @@ func _check_profile_revision(expected_revision: int) -> Dictionary:
 
 
 func get_preference(path: StringName, default_value: Variant = null) -> Variant:
-	if not PREFERENCE_REGISTRY.has_path(path):
-		return default_value
-	return _get_profile_path(_profile, path, default_value)
+	var field: Variant = SCHEMA._preference_fields.get(path)
+	if field == null or _profile.is_empty(): return default_value
+	return _profile.preferences[field.group].get(field.leaf, default_value)
 
 
 func set_preference(path: StringName, value: Variant) -> Dictionary:
@@ -372,7 +374,7 @@ func _visit_position(line_id: String) -> int:
 
 
 func is_caption_variant_witnessed(beat: Dictionary) -> bool:
-	return _initialized and CAPTION_WITNESSES.contains(_profile.witnessed_caption_variants, beat)
+	return _initialized and _caption_lookup.contains(_profile.witnessed_caption_variants, beat)
 
 
 func mark_caption_variant_witnessed(beat: Dictionary) -> Dictionary:
@@ -404,24 +406,33 @@ func stage_caption_history(beats: Array[Dictionary], checkpoint_id: String) -> D
 		if id.is_empty(): return CAPTION_WITNESSES.invalid_witness()
 		witness_ids.append(id)
 	var changes: Array[Dictionary] = []
+	var membership: Variant = null if beats.is_empty() else DIALOGUE_LIBRARY.checkpoint_witnesses(checkpoint_id)
+	var new_checkpoint: bool = membership != null and checkpoint_id not in _profile.dialogue_library.checkpoints
 	var library_changed := false
 	for index in beats.size():
-		var beat: Dictionary = beats[index]
 		var witness_id := witness_ids[index]
-		var discovery := DIALOGUE_LIBRARY.discovery_for_witness(witness_id, checkpoint_id)
-		var discovered := _has_new_dialogue_discovery(_profile.dialogue_library, discovery)
+		var discover: bool = membership != null and membership.has(witness_id) and not _profile.dialogue_library.witnesses.has(witness_id)
 		var new_witness: bool = not _profile.witnessed_caption_variants.has(witness_id)
-		if not discovered and not new_witness: continue
+		if not new_checkpoint and not discover and not new_witness: continue
 		if _profile.is_read_only(): _profile = _profile.duplicate()
-		if discovered:
+		if new_checkpoint or discover:
 			if _profile.dialogue_library.is_read_only(): _profile.dialogue_library = _profile.dialogue_library.duplicate()
-			_discover_dialogue(_profile.dialogue_library, discovery)
+			var library: Dictionary = _profile.dialogue_library
+			if new_checkpoint:
+				if library.checkpoints.is_read_only(): library.checkpoints = library.checkpoints.duplicate()
+				library.checkpoints.append(checkpoint_id)
+				new_checkpoint = false
+			if discover:
+				if library.witnesses.is_read_only(): library.witnesses = library.witnesses.duplicate()
+				library.witnesses[witness_id] = true
 			library_changed = true
 		if not new_witness: continue
+		var beat: Dictionary = beats[index]
 		if _profile.witnessed_caption_variants.is_read_only():
 			_loaded_caption_witnesses = null
 			_profile.witnessed_caption_variants = _profile.witnessed_caption_variants.duplicate()
-		_profile.witnessed_caption_variants[witness_id] = _read_only(beat)
+		preload("res://scripts/domain/ReadOnlyData.gd").freeze(beat, true)
+		_profile.witnessed_caption_variants[witness_id] = beat
 		changes.append({"kind": &"caption_witness", "id": witness_id, "value": true})
 		var position := _visit_position(beat.line_id)
 		if position == _visited_lines.size() or _visited_lines[position] != beat.line_id:
@@ -443,20 +454,6 @@ func flush_reading_history() -> Dictionary:
 	if persisted.ok: _durable_revision = _profile_revision
 	else: profile_write_failed.emit(_read_only(persisted))
 	return persisted
-
-
-static func _has_new_dialogue_discovery(library: Dictionary, discovery: Dictionary) -> bool:
-	return not discovery.is_empty() and (discovery.checkpoint_id not in library.checkpoints \
-		or (not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id)))
-
-
-static func _discover_dialogue(library: Dictionary, discovery: Dictionary) -> void:
-	if discovery.checkpoint_id not in library.checkpoints:
-		if library.checkpoints.is_read_only(): library.checkpoints = library.checkpoints.duplicate()
-		library.checkpoints.append(discovery.checkpoint_id)
-	if not discovery.witness_id.is_empty() and not library.witnesses.has(discovery.witness_id):
-		if library.witnesses.is_read_only(): library.witnesses = library.witnesses.duplicate()
-		library.witnesses[discovery.witness_id] = true
 
 
 func prove_scene_assignment(run_id: String, receipt: Dictionary) -> Dictionary:
@@ -610,10 +607,11 @@ func get_eligible_audio_memory_ids(surface_id: StringName) -> Array:
 
 
 func get_input_mappings() -> Dictionary:
-	if _profile.get("controls_import_pending", false): return {}
 	var result := {}
-	for action: String in _profile.get("controls_bindings", {}):
-		var slots: Dictionary = _profile.controls_bindings[action]
+	if _profile.is_empty() or _profile.controls_import_pending: return result
+	var bindings: Dictionary = _profile.controls_bindings
+	for action: String in bindings:
+		var slots: Dictionary = bindings[action]
 		result[action] = [slots.keyboard, slots.controller]
 	return result
 
@@ -622,9 +620,11 @@ func set_input_mapping(action_id: StringName, events: Array[Dictionary]) -> Dict
 	if events.size() != 1:
 		return _failure(&"invalid_binding_change", "Exactly one input slot is required")
 	var kind: Variant = events[0].get("kind")
-	var slot := "keyboard" if kind == "key" else ("controller" if kind == "joypad_button" else "")
+	var slot := ""
+	if kind in CONTROLS_RULES.KEY_KINDS: slot = "keyboard"
+	elif kind in CONTROLS_RULES.BUTTON_KINDS: slot = "controller"
 	var proposed := prepare_controls_change(String(action_id), slot, events[0])
-	if not proposed.get("ok", false): return proposed
+	if not proposed.ok: return proposed
 	if proposed.value.operation != &"rebind":
 		return _failure(&"binding_conflict", "A conflict requires explicit Swap consent")
 	return commit_controls_change(proposed.value)
@@ -662,7 +662,7 @@ func get_controls_import_review() -> Dictionary:
 func check_controls_import(bindings: Variant, expected_revision: Variant) -> Dictionary:
 	var pending := _check_controls_import_pending()
 	if not pending.ok: return pending
-	if typeof(expected_revision) != TYPE_INT or expected_revision < 0:
+	if not expected_revision is int or expected_revision < 0:
 		return _failure(&"invalid_profile_revision", "Import review requires an exact profile revision")
 	if expected_revision != _profile_revision:
 		return _failure(&"profile_revision_changed", "Import review no longer matches the profile")
@@ -689,18 +689,18 @@ func commit_controls_change(proposal: Dictionary) -> Dictionary:
 	if not _initialized: return _failure(&"not_initialized", "ProfileManager is not initialized")
 	if _profile.controls_import_pending:
 		return _failure(&"controls_import_required", "Imported bindings require complete review or Restore Controls")
-	if typeof(proposal.get("revision")) != TYPE_INT or proposal.revision != _profile_revision:
+	if not is_same(proposal.get("revision"), _profile_revision):
 		return _failure(&"profile_revision_changed", "Binding proposal no longer matches the profile")
-	if proposal.get("before") != _profile.controls_bindings:
+	if not proposal.get("before") is Dictionary or proposal.before != _profile.controls_bindings:
 		return _failure(&"binding_source_changed", "Binding proposal no longer matches the input map")
-	if typeof(proposal.get("action")) != TYPE_STRING or typeof(proposal.get("slot")) != TYPE_STRING:
-		return _failure(&"invalid_binding_proposal", "Binding proposal is malformed")
 	var after: Variant = proposal.get("after")
-	if not after is Dictionary or not after.get(proposal.action) is Dictionary or not after[proposal.action].has(proposal.slot):
+	if not proposal.get("action") is String or not proposal.get("slot") is String \
+			or not after is Dictionary or not after.get(proposal.action) is Dictionary \
+			or not after[proposal.action].has(proposal.slot):
 		return _failure(&"invalid_binding_proposal", "Binding proposal is malformed")
 	var recomputed := CONTROLS_RULES.propose(_profile.controls_bindings, proposal.action, proposal.slot,
 		after[proposal.action][proposal.slot], _profile_revision)
-	if not recomputed.get("ok", false): return recomputed
+	if not recomputed.ok: return recomputed
 	if recomputed.value != proposal or not recomputed.value.can_commit:
 		return _failure(&"invalid_binding_proposal", "The complete binding proposal is not valid")
 	if proposal.before == proposal.after:
@@ -814,22 +814,22 @@ func apply_restore_silent(plan: Dictionary) -> Dictionary:
 	var candidate: Variant = plan.get("profile", plan.get("candidate"))
 	if typeof(candidate) != TYPE_DICTIONARY:
 		return _failure(&"invalid_restore_plan", "Restore plan requires a profile")
-	var validation := SCHEMA.validate(candidate)
-	if not validation.get("ok", false):
+	var validation := _check_candidate(candidate)
+	if not validation.ok:
 		return validation
-	if not _preserves_dialogue_library(_profile.dialogue_library, validation.value.dialogue_library):
+	if not _preserves_dialogue_library(_profile.dialogue_library, candidate.dialogue_library):
 		return _failure(&"dialogue_library_rewind", "Run restoration cannot rewind library discoveries")
-	if not _preserves_receipts(_profile.witnessed_caption_variants, validation.value.witnessed_caption_variants):
+	if not _preserves_receipts(_profile.witnessed_caption_variants, candidate.witnessed_caption_variants):
 		return _failure(&"caption_witness_rewind", "Run restoration cannot rewind exact caption witnesses")
-	if not DATING_ATTEMPTS.preserves(_profile.dating_attempts, validation.value.dating_attempts):
+	if not DATING_ATTEMPTS.preserves(_profile.dating_attempts, candidate.dating_attempts):
 		return _failure(&"dating_history_rewind", "Run restoration cannot rewind Profile Dating commitments")
 	for key: String in ["observer_evidence", "pair_deck_draws", "reached_presentations"]:
-		if not _preserves_receipts(_profile[key], validation.value[key]):
+		if not _preserves_receipts(_profile[key], candidate[key]):
 			return _failure(&"profile_evidence_rewind", "Run restoration cannot rewind durable Profile evidence")
-	if not _preserves_presentation_chronology(_profile, validation.value):
+	if not _preserves_presentation_chronology(_profile, candidate):
 		return _failure(&"presentation_chronology_rewrite", "Run restoration cannot rewrite reached-presentation chronology")
 	_restore_backup = _profile
-	_profile = _read_only(validation["value"])
+	_profile = _read_only(candidate)
 	_profile_revision += 1
 	return {"ok": true, "code": &"ok"}
 
@@ -838,17 +838,17 @@ func rollback_restore_silent(backup: Dictionary) -> Dictionary:
 	var source: Variant = backup.get("profile", _restore_backup)
 	if typeof(source) != TYPE_DICTIONARY:
 		return _failure(&"invalid_restore_backup", "Restore backup requires a profile")
-	var validation := SCHEMA.validate(source)
-	if not validation.get("ok", false):
+	var validation := _check_candidate(source)
+	if not validation.ok:
 		return validation
-	_profile = _read_only(validation["value"])
+	_profile = _read_only(source)
 	_profile_revision += 1
 	_restore_backup = {}
 	return {"ok": true, "code": &"ok"}
 
 
 func validate_restore_ready() -> Dictionary:
-	return SCHEMA.check(_profile)
+	return _check_candidate(_profile)
 
 func publish_restore() -> void:
 	_restore_backup = {}
@@ -947,10 +947,10 @@ func _check_candidate(candidate: Dictionary, decoded := false) -> Dictionary:
 func _build_publication(old: Dictionary, current: Dictionary) -> Dictionary:
 	var changes: Array[Dictionary] = []
 	if old.preferences != current.preferences:
-		for record in PREFERENCE_REGISTRY.RECORDS:
-			var path: StringName = record["path"]
-			var before: Variant = _get_profile_path(old, path)
-			var after: Variant = _get_profile_path(current, path)
+		for path: StringName in SCHEMA._preference_fields:
+			var field: Dictionary = SCHEMA._preference_fields[path]
+			var before: Variant = old.preferences[field.group][field.leaf]
+			var after: Variant = current.preferences[field.group][field.leaf]
 			if before != after:
 				changes.append({"kind": &"preference", "id": path, "value": after})
 		changes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["id"]) < String(b["id"]))
@@ -1023,13 +1023,6 @@ func _guard(operation_id: StringName) -> Dictionary:
 	if _mutation_gate == null:
 		return {"ok": true, "code": &"ok"}
 	return _mutation_gate.call(&"guard_external", operation_id)
-
-
-func _get_profile_path(profile: Dictionary, path: StringName, default_value: Variant = null) -> Variant:
-	var segments := String(path).split(".")
-	if segments.size() != 3 or segments[0] != "preferences":
-		return default_value
-	return profile.get("preferences", {}).get(segments[1], {}).get(segments[2], default_value)
 
 
 func _canonical_locale_id(locale_id: String) -> String:

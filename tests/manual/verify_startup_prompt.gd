@@ -19,6 +19,7 @@ func check() -> void:
 			await root.get_node("StartupLoader").shutdown()
 			quit(1)
 			return
+	var initial_mode := OS.low_processor_usage_mode
 	var rendered := DisplayServer.get_name() != "headless"
 	if rendered: RenderingServer.frame_post_draw.connect(_observe_prompt_draw)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
@@ -33,6 +34,12 @@ func check() -> void:
 	if rendered: RenderingServer.frame_post_draw.disconnect(_observe_prompt_draw)
 	if not saw_prompt or (rendered and not prompt_drawn) or current_scene == null or current_scene.get_node_or_null("%NewAccButton") == null:
 		push_error("Expected the startup prompt followed by the title")
+		quit(1)
+		return
+	for frame in 3: await process_frame
+	if OS.low_processor_usage_mode != (rendered or initial_mode):
+		push_error("Unexpected redraw mode after title handoff")
+		await root.get_node("StartupLoader").shutdown()
 		quit(1)
 		return
 	var style = root.get_node("ProfileManager").get_preference("preferences.accessibility.font_style", "pixel")

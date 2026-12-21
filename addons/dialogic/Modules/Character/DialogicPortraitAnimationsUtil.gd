@@ -4,25 +4,23 @@ class_name DialogicPortraitAnimationUtil
 enum AnimationType {ALL=-1, IN=1, OUT=2, ACTION=3, CROSSFADE=4}
 
 
+const _EMPTY := {}
+const _FILTERS := {
+	AnimationType.IN: {"type":AnimationType.IN},
+	AnimationType.OUT: {"type":AnimationType.OUT},
+	AnimationType.ACTION: {"type":AnimationType.ACTION},
+	AnimationType.CROSSFADE: {"type":AnimationType.CROSSFADE},
+}
+const _IN: PackedStringArray = ["in"]
+const _OUT: PackedStringArray = ["out"]
+const _CROSS: PackedStringArray = ["cross"]
+const _NONE: PackedStringArray = []
+const _IGNORES := {AnimationType.IN:_IN, AnimationType.OUT:_OUT, AnimationType.CROSSFADE:_CROSS}
+
+
 static func guess_animation(string:String, type := AnimationType.ALL) -> String:
-	var default := {}
-	var filter := {}
-	var ignores := []
-	match type:
-		AnimationType.ALL:
-			pass
-		AnimationType.IN:
-			filter = {"type":AnimationType.IN}
-			ignores = ["in"]
-		AnimationType.OUT:
-			filter = {"type":AnimationType.OUT}
-			ignores = ["out"]
-		AnimationType.ACTION:
-			filter = {"type":AnimationType.ACTION}
-		AnimationType.CROSSFADE:
-			filter = {"type":AnimationType.CROSSFADE}
-			ignores = ["cross"]
-	return DialogicResourceUtil.guess_special_resource(&"PortraitAnimation", string, default, filter, ignores).get("path", "")
+	return DialogicResourceUtil.guess_special_resource(&"PortraitAnimation", string, _EMPTY,
+		_FILTERS.get(type, _EMPTY), _IGNORES.get(type, _NONE)).get("path", "")
 
 
 static func get_portrait_animations_filtered(type := AnimationType.ALL) -> Dictionary:

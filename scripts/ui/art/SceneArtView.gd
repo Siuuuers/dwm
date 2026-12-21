@@ -188,9 +188,8 @@ func _queue_artwork_observation() -> void:
 	for rect: TextureRect in textures:
 		if rect.texture == null or not rect.is_visible_in_tree() or rect.modulate.a <= 0.0 \
 				or not rect.get_global_rect().intersects(get_viewport_rect()): continue
-		for asset_id: String in ART.GALLERY_IDS:
-			if rect.texture.resource_path == ART.get_asset_path(asset_id) \
-					and not _view_profile.has_displayed_artwork(asset_id) and asset_id not in displayed:
+		for asset_id: String in ART.gallery_ids_for_path(rect.texture.resource_path):
+			if not _view_profile.has_displayed_artwork(asset_id) and asset_id not in displayed:
 				displayed.append(asset_id)
 	if displayed.is_empty(): return
 	var recorded: Dictionary = _view_profile.record_displayed_artwork(displayed)

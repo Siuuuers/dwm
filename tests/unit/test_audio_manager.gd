@@ -411,3 +411,108 @@ func test_runtime_audio_context_is_not_run_save_state() -> void:
 	var game: Node = autofree(preload("res://autoload/GameState.gd").new())
 	game.reset_game()
 	assert_false(game.capture_run_gameplay().has("audio_state"))
+
+
+func test_profile_defaults_and_invalid_updates_preserve_output() -> void:
+	var expected: Dictionary = _manager.initialize(_profile).value
+	_profile.values.clear()
+	var settings: Dictionary = _manager.apply_profile_preferences().value
+	assert_eq(settings, expected)
+	assert_true(settings.is_read_only())
+	for channel in MANAGER.CHANNELS:
+		assert_true(settings[channel].is_read_only())
+	var operations := _port.operations.size()
+	for patch in [
+		{&"preferences.audio.master_volume": INF},
+		{&"preferences.audio.ambience_volume": -0.1},
+		{&"preferences.audio.sfx_muted": 1},
+		{&"preferences.audio.output_mode": "surround"},
+		{&"preferences.audio.mute_when_inactive": null},
+	]:
+		_profile.values = patch
+		assert_eq(_manager.apply_profile_preferences().code, &"invalid_audio_settings")
+		assert_eq(_port.operations.size(), operations)
+
+
+func test_restore_shares_one_backup_and_compensates_once_on_second_channel_failure() -> void:
+	assert_true(_manager.initialize(_profile).ok)
+	assert_true(_manager.set_music_context("menu").ok)
+	assert_true(_manager.set_ambience_context("rain").ok)
+	var before: Dictionary = _manager.capture_restore_state().value
+	for clear in [false, true]:
+		var plan := {"snapshot": {
+			"music_context_id": "" if clear else "hospital", "music_context": {},
+			"ambience_context_id": "" if clear else "room", "ambience_context": {},
+		}}
+		_port.operations.clear()
+		_port.fail_next(&"stop_and_clear" if clear else &"assign_stream", &"AmbienceA")
+		assert_eq(_manager.apply_restore_silent(plan).code, &"injected_audio_failure")
+		var operations := _port.operations.map(func(entry: Dictionary): return entry.operation)
+		assert_eq(operations.count(&"capture_runtime"), 1)
+		assert_eq(operations.count(&"restore_runtime"), 1)
+		assert_eq(_manager.capture_restore_state().value, before)
+		_port.operations.clear()
+		assert_true(_manager.apply_restore_silent(plan).ok)
+		operations = _port.operations.map(func(entry: Dictionary): return entry.operation)
+		assert_eq(operations.count(&"capture_runtime"), 1)
+		assert_eq(operations.count(&"restore_runtime"), 0)
+		assert_true(_manager.rollback_restore_silent({}).ok)
+		assert_eq(_manager.capture_restore_state().value, before)
+
+
+class RefusingRollbackPort extends "res://tests/support/FakeAudioPlaybackPort.gd":
+	func restore_runtime(backup: Dictionary) -> Dictionary:
+		fail_next(&"restore_runtime")
+		return super.restore_runtime(backup)
+
+
+func test_failed_channel_compensation_mutes_the_affected_bus_and_latches_recovery() -> void:
+	var port := RefusingRollbackPort.new()
+	var manager := MANAGER.new(port)
+	add_child_autofree(manager)
+	var gate := FAKE_GATE.new()
+	assert_true(manager.configure_mutation_gate(gate).ok)
+	assert_true(manager.initialize(_profile).ok)
+	assert_true(manager.set_ambience_context("rain").ok)
+	port.fail_next(&"stop_and_clear", &"AmbienceA")
+	var result := manager.apply_restore_silent({"snapshot": MANAGER.EMPTY_SEMANTIC_CONTEXT})
+	assert_eq(result.code, &"audio_runtime_indeterminate")
+	assert_true(result.fatal)
+	assert_true(gate.is_fatal_latched())
+	assert_true(port.bus_states[&"Ambience"].muted)
+	for id in MANAGER.AMBIENCE_PLAYERS:
+		assert_false(port.players[id].playing)
+
+
+func test_cue_failure_restores_only_the_oldest_slot_without_advancing_it() -> void:
+	assert_true(_manager.initialize(_profile).ok)
+	assert_true(_manager.set_music_context("menu").ok)
+	for i in MANAGER.UI_PLAYERS.size():
+		assert_eq(_manager.play_sfx("button_accept").value.player_slot, i)
+	_port.players[&"UI0"].playback_position = 0.25
+	var before := _port.players.duplicate(true)
+	var music: Dictionary = _port.players[&"MusicB"]
+	watch_signals(_manager)
+	for operation: StringName in [&"stop", &"assign_stream", &"set_player_db", &"play"]:
+		_port.operations.clear()
+		_port.fail_next(operation, &"UI0")
+		assert_eq(_manager.play_sfx("button_accept").code, &"injected_audio_failure")
+		assert_eq(_port.players, before)
+		assert_same(_port.players[&"MusicB"], music)
+		assert_eq(_port.operations[-1].operation, &"restore_player")
+		assert_eq(_port.operations[-1].arguments.player_id, &"UI0")
+		assert_signal_not_emitted(_manager, "sfx_requested")
+	assert_eq(_manager.play_sfx("button_accept").value.player_slot, 0)
+
+
+func test_cue_rollback_failure_latches_recovery() -> void:
+	var gate := FAKE_GATE.new()
+	assert_true(_manager.configure_mutation_gate(gate).ok)
+	assert_true(_manager.initialize(_profile).ok)
+	_port.operations.clear()
+	_port.fail_next(&"stop", &"UI0")
+	_port.fail_after(3)
+	var failed: Dictionary = _manager.play_sfx("button_accept")
+	assert_true(failed.fatal)
+	assert_eq(failed.code, &"audio_runtime_indeterminate")
+	assert_true(gate.is_fatal_latched())

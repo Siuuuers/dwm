@@ -21,6 +21,8 @@ signal background_changed(info: Dictionary)
 var default_background_scene: PackedScene = load(get_script().resource_path.get_base_dir().path_join('DefaultBackgroundScene/default_background.tscn'))
 ## The default transition Dialogic will use.
 var default_transition: String = get_script().resource_path.get_base_dir().path_join("Transitions/Defaults/simple_fade.gd")
+var _default_script: Script
+var _last_transition: Script
 
 
 #region STATE
@@ -105,10 +107,7 @@ func update_background(scene := "", argument := "", fade_time := 0.0, transition
 			node.queue_free()
 
 
-	var trans_script: Script = load(DialogicResourceUtil.guess_special_resource("BackgroundTransition", transition_path, {"path":default_transition}).path)
-	var trans_node := Node.new()
-	trans_node.set_script(trans_script)
-	trans_node = (trans_node as DialogicBackgroundTransition)
+	var trans_node: DialogicBackgroundTransition = _transition_script(transition_path).new()
 	trans_node.bg_holder = background_holder
 	trans_node.time = fade_time
 
@@ -141,6 +140,17 @@ func update_background(scene := "", argument := "", fade_time := 0.0, transition
 		trans_node._fade()
 
 	background_changed.emit(info)
+
+
+func _transition_script(path: String) -> Script:
+	if path.is_empty() or (path == default_transition and path.begins_with("res://")):
+		if _default_script == null or _default_script.resource_path != default_transition:
+			_default_script = load(default_transition)
+		return _default_script
+	var resolved: String = DialogicResourceUtil.guess_special_resource("BackgroundTransition", path, {"path":default_transition}).path
+	if _last_transition == null or _last_transition.resource_path != resolved:
+		_last_transition = load(resolved)
+	return _last_transition
 
 
 func _on_transition_finished(background_node:DialogicNode_BackgroundHolder, transition_node:DialogicBackgroundTransition) -> void:

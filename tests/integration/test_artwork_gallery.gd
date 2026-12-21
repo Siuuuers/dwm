@@ -234,7 +234,12 @@ func test_canonical_locales_refresh_artwork_tabs_preview_and_open_viewer_without
 	add_child_autofree(gallery)
 	assert_eq(gallery._artwork._rows[0].text, localization.t("gallery.artwork.title", {"number": "1"}))
 	assert_not_null(gallery._artwork._preview.texture_normal)
+	assert_eq(ART._gallery_textures.keys(), ["picture1"])
+	assert_null(gallery._artwork._rows[1].icon)
 	gallery._show_gallery_tab("artwork")
+	assert_eq(gallery._artwork._rows[0].icon, gallery._artwork._preview.texture_normal)
+	assert_not_null(gallery._artwork._rows[1].icon)
+	assert_null(gallery._artwork._rows[2].icon)
 	await get_tree().process_frame
 	var artwork: Control = gallery._artwork
 	artwork.select_picture("picture1")

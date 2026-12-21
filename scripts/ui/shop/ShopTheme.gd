@@ -3,6 +3,8 @@ extends RefCounted
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const PALETTES := preload("res://scripts/ui/minesweeper/MinesweeperPaletteRegistry.gd")
 const WEEK_TINT := preload("res://scripts/ui/theme/WeekTint.gd")
+static var _english_labels := "".join(ShopCopy._TEXT.en.values()) + "0123456789 /:$+−×" + ShopCopy.price("en", 2, "minesweeper_coin")
+static var _outside_printable := RegEx.create_from_string("[^\\x20-\\x7E−×]")
 
 
 static func resolve(palette: StringName, day: int = 1, high_contrast: bool = false,
@@ -54,18 +56,25 @@ static func build_scene(locale: String, percent: int, palette: StringName, high_
 static func build_from_roles(locale: String, percent: int, roles: Dictionary, font_style: String, catalog: Variant = null) -> Theme:
 	if roles.is_empty():
 		return null
+	var selected := _catalog_font(locale, percent, font_style, catalog)
+	if selected == null: return null
 	var result := Theme.new()
-	result.default_font = _catalog_font(locale, percent, font_style, catalog)
-	if result.default_font == null: return null
+	result.set_block_signals(true)
+	result.default_font = selected
 	result.default_font_size = TYPOGRAPHY.font_size(locale, percent, 20, font_style)
 	var empty := StyleBoxEmpty.new()
-	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		result.set_stylebox(state, "Button", empty)
+	const BUTTON_STATES := [&"normal", &"hover", &"pressed", &"disabled", &"focus"]
+	for state: StringName in BUTTON_STATES:
+		result.set_stylebox(state, &"Button", empty)
 	for role: String in roles:
-		result.set_color(role, "Shop", roles[role])
-	result.set_color("font_color", "Label", roles.primary_ink)
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
-		result.set_color(state, "Button", roles.primary_dark_copy)
+		result.set_color(role, &"Shop", roles[role])
+	result.set_color(&"font_color", &"Label", roles.primary_ink)
+	const BUTTON_COLORS := [&"font_color", &"font_hover_color", &"font_pressed_color",
+		&"font_focus_color", &"font_disabled_color"]
+	var ink: Color = roles.primary_dark_copy
+	for state: StringName in BUTTON_COLORS:
+		result.set_color(state, &"Button", ink)
+	result.set_block_signals(false)
 	return result
 
 static func _catalog_font(locale: String, percent: int, font_style: String, catalog: Variant) -> Font:
@@ -74,25 +83,24 @@ static func _catalog_font(locale: String, percent: int, font_style: String, cata
 		if primary != null and _covers_english_catalog(primary, catalog):
 			var variation := FontVariation.new()
 			variation.base_font = primary
+			variation.variation_face_index = (primary as FontFile).get_face_index(0)
 			return variation
 	return TYPOGRAPHY.multilingual_font(locale, percent, font_style)
 
 
 static func _covers_english_catalog(primary: Font, catalog: Array) -> bool:
-	var strings := PackedStringArray(ShopCopy._TEXT.en.values())
-	strings.append("0123456789 /:$+−×")
-	strings.append(ShopCopy.price("en", 2, "minesweeper_coin"))
+	var strings := PackedStringArray()
 	for record: Dictionary in catalog:
 		strings.append(record.get("name", ""))
 		strings.append(record.get("description", ""))
-	var checked := PackedByteArray()
-	checked.resize(128)
-	for text in strings:
-		for index in text.length():
-			var codepoint := text.unicode_at(index)
-			if codepoint < 128:
-				if checked[codepoint]: continue
-				checked[codepoint] = 1
-			elif codepoint != 0x2212 and codepoint != 0x00D7: return false
-			if not primary.has_char(codepoint): return false
-	return true
+	var text := "".join(strings)
+	var unusual := _outside_printable.search(text)
+	while unusual != null:
+		var codepoint := text.unicode_at(unusual.get_start())
+		if codepoint >= 128 or not primary.has_char(codepoint): return false
+		unusual = _outside_printable.search(text, unusual.get_end())
+	if primary == TYPOGRAPHY.font("en", 100): return true
+	text += _english_labels
+	for codepoint in range(32, 127):
+		if not primary.has_char(codepoint) and String.chr(codepoint) in text: return false
+	return primary.has_char(0x2212) and primary.has_char(0x00D7)

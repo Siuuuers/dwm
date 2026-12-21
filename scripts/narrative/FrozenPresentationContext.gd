@@ -201,15 +201,16 @@ static func _load_registry() -> Dictionary:
 
 static func _primitive(value: Variant, depth: int = 0) -> bool:
 	if depth > 32: return false
-	if value is Dictionary:
-		for key: Variant in value:
-			if not key is String or not _primitive(value[key], depth + 1): return false
-		return true
-	if value is Array:
-		for child: Variant in value:
-			if not _primitive(child, depth + 1): return false
-		return true
-	return value is String or value is int or value is bool or typeof(value) == TYPE_NIL
+	var is_dictionary := value is Dictionary
+	if not is_dictionary and not value is Array:
+		return value is String or value is int or value is bool or typeof(value) == TYPE_NIL
+	if depth == 32: return value.is_empty()
+	for key: Variant in (value if is_dictionary else value.size()):
+		if is_dictionary and not key is String: return false
+		var child: Variant = value[key]
+		if child is String or child is int or child is bool or typeof(child) == TYPE_NIL: continue
+		if not _primitive(child, depth + 1): return false
+	return true
 
 static func _freeze(value: Variant) -> void:
 	READ_ONLY.freeze(value, true)

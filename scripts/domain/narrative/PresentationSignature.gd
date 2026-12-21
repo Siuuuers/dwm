@@ -2,6 +2,7 @@ class_name PresentationSignature
 extends RefCounted
 
 const MANIFEST_PATH := "res://data/manifests/dialogic_entries.json"
+const PACKED_PATH := "res://data/manifests/presentations.bin"
 const JSON_WRITER := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const SOLO := {"tier":"string", "tone":"string", "attitude":"string", "echo_ids":"strings"}
 const ENDING_SOLO := {"tier":"string", "tone":"string", "attitude":"string", "echo_ids":"strings", "miss_reasons":"strings", "ending_role":"string", "ending_form":"string", "residue":"bool"}
@@ -102,27 +103,48 @@ static func _dating_signature(record: Dictionary, fields: Dictionary, post: bool
 	return validate({"entry_id": base + (".post_challenge" if post else ".pre_challenge"),
 		"schema_version": 1, "fields": projected})
 
+static func _packed_entries(index: Variant) -> Dictionary:
+	if not index is Dictionary or not index.get("entries") is Dictionary or not index.get("schemas") is Dictionary:
+		return {}
+	var entries: Dictionary = index.entries
+	var ending: Variant = entries.get("ending.alone.normal")
+	if not ending is Dictionary or ending.get("entry_id") != "ending.alone.normal": return {}
+	for key: Variant in entries:
+		if key == "ending.alone.normal": continue
+		var row: Variant = entries[key]
+		if not key is String or not row is Array or (row.size() != 2 and row.size() != 4): return {}
+		var schema: Variant = index.schemas.get(row[1])
+		if not schema is Dictionary: return {}
+		row.append(schema)
+	return entries
+
+static func _load_entries() -> Dictionary:
+	if FileAccess.file_exists(PACKED_PATH):
+		return _packed_entries(preload("res://scripts/data/PackedCatalog.gd").read(PACKED_PATH))
+	var file := FileAccess.open(MANIFEST_PATH, FileAccess.READ)
+	if file == null: return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not parsed is Dictionary or not parsed.get("entries") is Array: return {}
+	var entries := {}
+	for row: Variant in parsed.entries:
+		if not row is Dictionary or not row.get("entry_id") is String: return {}
+		entries[row.entry_id] = row
+	return entries
+
 static func entry_record_view(entry_id: String) -> Dictionary:
 	if _entries.is_empty():
-		var file := FileAccess.open(MANIFEST_PATH, FileAccess.READ)
-		if file == null: return _fail("presentation_manifest_unavailable")
-		var parsed: Variant = JSON.parse_string(file.get_as_text())
-		if not parsed is Dictionary or not parsed.get("entries") is Array:
-			return _fail("presentation_manifest_unavailable")
-		var schemas: Variant = parsed.get("presentation_schemas", {})
-		if not schemas is Dictionary: return _fail("presentation_manifest_unavailable")
-		var entries := {}
-		for row: Variant in parsed.entries:
-			if not row is Dictionary or not row.get("entry_id") is String:
-				return _fail("presentation_manifest_unavailable")
-			if not row.has("presentation_signature_schema") and not schemas.is_empty():
-				var schema: Variant = schemas.get(row.get("role"))
-				if not schema is Dictionary: return _fail("presentation_manifest_unavailable")
-				row["presentation_signature_schema"] = schema.duplicate(true)
-			entries[row.entry_id] = row
-		_entries = entries
-	if not _entries.has(entry_id): return _fail("unknown_presentation_entry")
-	return _ok(_entries[entry_id])
+		_entries = _load_entries()
+		if _entries.is_empty(): return _fail("presentation_manifest_unavailable")
+	var entry: Variant = _entries.get(entry_id)
+	if entry == null: return _fail("unknown_presentation_entry")
+	if entry is Array:
+		var row := {"entry_id": entry_id, "day": entry[0], "role": entry[1],
+			"ending_id": entry[2] if entry.size() == 5 else null,
+			"allowed_ending_forms": entry[3] if entry.size() == 5 else [],
+			"presentation_signature_schema": entry[-1].duplicate(true)}
+		_entries[entry_id] = row
+		return _ok(row)
+	return _ok(entry)
 
 static func validate(signature: Dictionary) -> Dictionary:
 	var identity := signature_id(signature)

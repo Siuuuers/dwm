@@ -113,3 +113,37 @@ func test_presentation_prepare_apply_rollback_and_manager_registration() -> void
 	assert_eq(target.layout_direction, Control.LAYOUT_DIRECTION_RTL)
 	assert_eq(target.theme.default_font_size, 19)
 	assert_true(root.finalize_presentation().get("ok", false))
+
+
+func test_binding_rejects_format_errors_without_overwriting_the_prior_text() -> void:
+	var pair := _make_binding(Label.new(), "text", "test.plain")
+	var binding: Node = pair[0]
+	binding.key = "test.greeting"
+	assert_eq(binding.refresh().code, &"parameter_mismatch")
+	assert_eq(binding.get_node("../Target").text, "Plain")
+	binding.parameters = {"name": "Iris"}
+	assert_true(binding.refresh().ok)
+	assert_eq(binding.get_node("../Target").text, "Hello, Iris")
+
+
+func test_missing_presentation_target_recovers_after_control_replacement() -> void:
+	var host: Node = autofree(Node.new())
+	add_child(host)
+	var root: Node = _presentation_script.new()
+	root.target_path = NodePath("../Target")
+	root.set("_localization", autofree(FakeLocalization.new()))
+	host.add_child(root)
+	var target := Control.new()
+	target.name = "Target"
+	host.add_child(target)
+	assert_true(root.capture_presentation_state().ok)
+	target.free()
+	assert_eq(root.capture_presentation_state().code, &"invalid_presentation_target")
+	assert_eq(root.prepare_presentation({}).code, &"invalid_presentation_target")
+	assert_eq(root.apply_presentation_silent({}).code, &"invalid_presentation_target")
+	assert_eq(root.rollback_presentation_silent({}).code, &"invalid_presentation_target")
+	var replacement := Control.new()
+	replacement.name = "Target"
+	replacement.theme = Theme.new()
+	host.add_child(replacement)
+	assert_same(root.capture_presentation_state().value.theme, replacement.theme)

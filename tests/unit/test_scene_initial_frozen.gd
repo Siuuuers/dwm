@@ -54,3 +54,24 @@ func test_current_scene_refuses_foreign_position_and_frame() -> void:
 	var frame_key: String = altered.ledger.entry_contexts.keys()[0]
 	altered.ledger.entry_contexts[frame_key].presentation.fields.admission_receipt_id = "TEST.foreign"
 	assert_false(FROZEN.derive_current_scene_frames(scene, altered).ok)
+
+func test_direct_frame_derivation_refuses_invalid_reading_before_scene_lookup() -> void:
+	var altered := reading.duplicate(true)
+	altered.registration_sha256 = "a".repeat(63) + "F"
+	assert_eq(FROZEN.derive_current_scene_frames({}, altered).code, &"reading_session_invalid")
+	altered.registration_sha256 = "a".repeat(63) + "\n"
+	assert_eq(FROZEN.derive_current_scene_frames({}, altered).code, &"reading_session_invalid")
+	altered.registration_sha256 = "a".repeat(64)
+	assert_eq(FROZEN.derive_current_scene_frames({}, altered).code, &"reading_scene_admission_invalid")
+
+func test_presentation_values_obey_the_depth_limit_even_for_scalar_leaves() -> void:
+	var tree: Variant = true
+	for i in 32:
+		tree = {"child": tree} if i % 2 else [tree]
+	assert_true(PRESENTATION._primitive(tree))
+	assert_false(PRESENTATION._primitive([tree]))
+	assert_true(PRESENTATION._primitive({}, 32))
+	assert_true(PRESENTATION._primitive([], 32))
+	assert_false(PRESENTATION._primitive({"child": null}, 32))
+	assert_false(PRESENTATION._primitive({"bad": 1.0}))
+	assert_false(PRESENTATION._primitive({&"key": 1}))

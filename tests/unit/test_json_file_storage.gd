@@ -398,3 +398,27 @@ func test_reconciled_write_failpoints_restart_to_exact_new_or_exact_previous() -
 			assert_true(restarted.get("hash") in [_hash(OLD_TEXT), _hash(NEW_TEXT)], "ordinal %d: %s" % [ordinal, restarted])
 		else:
 			assert_true(restarted.get("code") in [&"write_not_committed", &"indeterminate_commit", &"indeterminate_transaction"], "ordinal %d: %s" % [ordinal, restarted])
+
+func test_repeated_path_checks_still_observe_new_bytes_and_pending_transactions() -> void:
+	var ops: RefCounted = _fake_ops_script.new(_seed({FINAL_PATH: OLD_TEXT}))
+	var storage: RefCounted = _storage_script.new(ROOT, ops)
+	var first: Dictionary = storage.inspect_revision(RELATIVE_PATH)
+	assert_eq(first.value.revision, _hash(OLD_TEXT))
+	assert_null(storage.inspect_revision(RELATIVE_PATH, true, first.value.revision).value.text)
+	assert_true(ops.write_bytes(FINAL_PATH, NEW_TEXT.to_utf8_buffer()).ok)
+	assert_true(ops.flush_path(FINAL_PATH).ok)
+	var changed: Dictionary = storage.inspect_revision(RELATIVE_PATH, true, first.value.revision)
+	assert_eq(changed.value, {"exists": true, "revision": _hash(NEW_TEXT), "text": NEW_TEXT})
+	assert_eq(storage.inspect_revision("./" + RELATIVE_PATH).code, &"invalid_relative_path")
+	assert_true(ops.write_bytes(MARKER_PATH, "{}".to_utf8_buffer()).ok)
+	assert_true(ops.flush_path(MARKER_PATH).ok)
+	assert_eq(storage.inspect_revision(RELATIVE_PATH).code, &"reconcile_required")
+
+func test_malformed_revision_is_rejected_before_file_access() -> void:
+	var ops: RefCounted = _fake_ops_script.new(_seed({FINAL_PATH: OLD_TEXT}))
+	var storage: RefCounted = _storage_script.new(ROOT, ops)
+	var prefix := _hash(OLD_TEXT).left(63)
+	for suffix in ["", "00", "F", "g", "+", "\n", "１"]:
+		var result: Dictionary = storage.remove_if_revision(RELATIVE_PATH, prefix + suffix)
+		assert_eq(result.get("code"), &"invalid_revision")
+	assert_eq(ops.operation_trace(), [])

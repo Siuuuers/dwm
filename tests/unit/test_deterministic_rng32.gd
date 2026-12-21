@@ -327,6 +327,11 @@ func test_prepare_restore_rejects_malformed_shape() -> void:
 	var missing_key: Dictionary = captured.duplicate(true)
 	missing_key.erase("draw_count")
 	assert_false(rng.prepare_restore(missing_key).get("ok", true), "missing member rejects")
+	missing_key["extra"] = 1
+	var replaced: Dictionary = rng.prepare_restore(missing_key)
+	assert_eq(replaced.code, &"rng_state_shape_invalid")
+	assert_eq(replaced.details, {"missing": "draw_count"})
+	assert_eq(rng.capture().value, captured)
 
 	var extra_key: Dictionary = captured.duplicate(true)
 	extra_key["extra"] = 1
@@ -352,3 +357,46 @@ func test_seeding_twice_with_the_same_identity_is_fully_deterministic() -> void:
 	b.seed(&"minesweeper_placement_v1", "same-identity")
 	for _i in range(16):
 		assert_eq(a.next_u32()["value"]["word"], b.next_u32()["value"]["word"])
+
+
+func test_restore_stream_resumes_without_reseeding_and_rejects_partial_changes() -> void:
+	var source := RNG.new()
+	source.seed(&"placement", "board")
+	source.next_u32()
+	var saved: Dictionary = source.capture().value
+	var resumed := RNG.new()
+	var restored := resumed.restore_stream(&"placement", "board", saved)
+	assert_true(restored.ok)
+	assert_eq(restored.value, saved)
+	assert_true(restored.value.is_read_only())
+	assert_eq(resumed.next_u32(), source.next_u32())
+	var before := resumed.capture()
+	var invalid := saved.duplicate()
+	invalid.stream_id = &"debug"
+	invalid.draw_count = -1
+	assert_eq(resumed.restore_stream(&"debug", "board", invalid).code, &"rng_state_draw_count_invalid")
+	assert_eq(resumed.capture(), before)
+
+
+func test_restore_rejects_non_text_identity_without_advancing_stream() -> void:
+	var rng := _rng()
+	var saved: Dictionary = rng.seed(&"placement", "board").value
+	var control := _rng()
+	control.seed(&"placement", "board")
+	rng.next_u32()
+	control.next_u32()
+	var errors := {
+		"algorithm": &"rng_state_algorithm_mismatch",
+		"stream_id": &"rng_state_stream_mismatch",
+		"nonce": &"rng_state_nonce_mismatch",
+	}
+	for key: String in errors:
+		for value: Variant in [null, 42, [], {}]:
+			var forged := saved.duplicate()
+			forged[key] = value
+			assert_eq(rng.prepare_restore(forged).get("code"), errors[key])
+	assert_eq(rng.next_u32(), control.next_u32())
+	var text := saved.duplicate()
+	text.algorithm = String(text.algorithm)
+	text.stream_id = String(text.stream_id)
+	assert_true(rng.prepare_restore(text).ok)

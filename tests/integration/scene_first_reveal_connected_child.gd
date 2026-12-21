@@ -16,12 +16,14 @@ func before_all() -> void:
 func after_all() -> void:
 	if fixture != null: await fixture.close_restart()
 
-func create_connected(mode: String) -> void:
+func create_refused_save() -> void:
 	if not fixture_ready: return
 	assert_false(fixture.storage.exists("autosave.json"))
 	var started: Dictionary = await fixture.begin_playable_source()
 	if not _ok(started): return
 	if not _ok(fixture.dispatch()): return
+	if not _record_control(): return
+	if not _ok(fixture.manager.autosave_latest()): return
 	var original: Dictionary = fixture.storage.read_text("autosave.json")
 	if not _ok(original): return
 	if not _ok(fixture.admit_challenge()): return
@@ -40,45 +42,23 @@ func create_connected(mode: String) -> void:
 	assert_false(unauthorized.ok, "a held control dictionary alone is not save authority")
 	assert_eq(fixture.files.autosave_writes, writes)
 	assert_eq(fixture.challenge_record(), {})
-	fixture.files.refuse_on = writes + 1
-	var refused: Dictionary = fixture.reveal()
-	assert_false(refused.get("ok", false), str(refused))
-	assert_true(refused.get("rolled_back", false), str(refused))
-	assert_false(refused.get("committed", false), str(refused))
-	assert_eq(fixture.files.refused, 1)
-	if refused.get("ok", false) or not refused.get("rolled_back", false) or fixture.files.refused != 1: return
-	assert_eq(fixture.storage.read_text("autosave.json").value, original.value)
-	var pending: Dictionary = fixture.physical.capture_reconciliation_state()
-	if not _ok(pending): return
-	var attempt: Dictionary = {"record": pending.value.pending_checkpoint.duplicate(true)}
+	if not _ok(fixture.reveal()): return
+	assert_eq(fixture.files.autosave_writes, writes)
+	var attempt := {"record": fixture.challenge_record().duplicate(true)}
 	assert_eq(attempt.record.phase, "active")
 	assert_true(attempt.record.board.revealed_indices.has(323))
-	assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {}, "Run failure creates no global Challenge progress")
-	assert_eq(fixture.panel().value.phase, "checkpoint_retry")
-	if mode == "normal":
-		var retried: Dictionary = fixture.physical.dispatch_scene_panel_action(fixture.challenge_token,
-			"retry", -1, int(fixture.panel().value.revision))
-		if not _ok(retried): return
-		assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
-		assert_eq(fixture.challenge_record(), attempt.record)
-		var durable_before: String = fixture.storage.read_text("autosave.json").value
-		var profile_before: Dictionary = fixture.profile_bytes()
-		writes = fixture.files.autosave_writes
-		if not _ok(fixture.reveal()): return
-		assert_eq(fixture.files.autosave_writes, writes, "duplicate first Reveal is write-free")
-		assert_eq(fixture.profile_bytes(), profile_before)
-		assert_eq(fixture.storage.read_text("autosave.json").value, durable_before)
-		assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
-	elif mode != "profile_ahead":
-		fail_test("unknown connected mode")
-		return
+	if not _refuse_explicit_save(): return
+	assert_eq(fixture.challenge_record(), attempt.record)
+	assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
+	if not _reconcile_autosave(): return
+	assert_eq(fixture.storage.read_text("autosave.json").value, original.value)
 	var document: Dictionary = fixture.read_autosave()
 	if not _ok(document): return
 	if not _ok(SAVE_SCHEMA.validate(document.value)): return
 	var snapshot: Dictionary = document.value.current_snapshot.snapshot
 	var saved_record: Dictionary = snapshot.gameplay.route_context.get("active_dating_challenge", {})
-	assert_eq(saved_record, attempt.record if mode == "normal" else {})
-	var proof := {"phase": "create", "mode": mode, "process_id": OS.get_process_id(),
+	assert_eq(saved_record, {})
+	var proof := {"phase": "create", "mode": "refused_save", "process_id": OS.get_process_id(),
 		"storage_root": fixture.storage.describe_root(), "autosave_sha256": str(fixture.storage.read_text("autosave.json").value).sha256_text(),
 		"attempt": attempt, "saved_record": saved_record, "checkpoint": snapshot.narrative_checkpoint,
 		"profile_files": fixture.profile_bytes(), "source_branch": snapshot.lifecycle.branch_id,
@@ -95,7 +75,7 @@ func load_connected() -> void:
 	var witness: Dictionary = read.value
 	assert_ne(OS.get_process_id(), int(witness.process_id), "fresh OS process")
 	assert_eq(fixture.storage.describe_root(), witness.storage_root)
-	if not _ok(fixture.storage.reconcile("autosave.json", Callable(fixture.manager, "_document_text_validator"))): return
+	if not _reconcile_autosave(): return
 	var bytes: Dictionary = fixture.storage.read_text("autosave.json")
 	if not _ok(bytes): return
 	assert_eq(str(bytes.value).sha256_text(), witness.autosave_sha256)
@@ -118,10 +98,9 @@ func load_connected() -> void:
 	assert_eq(native.value, expanded.value.reading_session)
 	var admitted: Dictionary = fixture.admit_challenge()
 	if not _ok(admitted): return
-	if witness.mode == "profile_ahead": assert_eq(fixture.panel().value.phase, "never_started")
+	assert_eq(fixture.panel().value.phase, "never_started" if witness.mode == "refused_save" else "active")
 	assert_eq(fixture.challenge_record(), witness.saved_record, "selected snapshot imports no future progress")
 	assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
-	if witness.mode != "profile_ahead": assert_eq(fixture.panel().value.phase, "active")
 	assert_eq(fixture.profile_bytes(), witness.profile_files, "readmission is read-only")
 	assert_eq(fixture.files.autosave_writes, 0)
 	assert_eq(fixture.storage.read_text("autosave.json").value, bytes.value)
@@ -132,10 +111,36 @@ func load_connected() -> void:
 	proof.process_id = OS.get_process_id()
 	write_proof(proof, false)
 
+func _reconcile_autosave() -> bool:
+	return _ok(fixture.storage.reconcile("autosave.json", Callable(fixture.manager, "_document_text_validator")))
+
+func _refuse_explicit_save() -> bool:
+	if not _record_control(): return false
+	fixture.files.refuse_on = fixture.files.autosave_writes + 1
+	var refused: Dictionary = fixture.manager.autosave_latest()
+	assert_false(refused.ok, str(refused))
+	assert_false(refused.get("committed", false))
+	assert_eq(fixture.files.refused, 1)
+	assert_eq(fixture.panel().value.phase, "active")
+	return not refused.ok and fixture.files.refused == 1
+
+func _record_control() -> bool:
+	var checkpoint: Dictionary = fixture.bridge.capture_reading_checkpoint(false)
+	if not _ok(checkpoint): return false
+	var current: Dictionary = fixture.game.capture_run_snapshot_input()
+	var live_board := DesktopBoardState.new()
+	var plan := live_board.prepare_player_restore_scene(current.desktop.board, fixture.issuer)
+	if not _ok(plan) or not _ok(live_board.commit(plan.value.candidate)): return false
+	var desktop: Dictionary = current.desktop.merged({"board": live_board.read_state()}, true)
+	return _ok(fixture.manager.record_stable_checkpoint({"active_app_id": null,
+		"audio_context": {}, "content_version": 1, "dialogic_checkpoint": checkpoint.value,
+		"route_id": "scene", "snapshot_input": current.merged({"desktop": desktop}, true)}, &"manual_save"))
+
 func create_selected_recovery() -> void:
 	if not fixture_ready: return
 	if not _ok(await fixture.begin_playable_source()): return
 	if not _ok(fixture.dispatch()): return
+	if not _record_control(): return
 	if not _ok(fixture.manager.save_latest_to_slot(1)): return
 	var selected_bytes: Dictionary = fixture.storage.read_text("slot_1.json")
 	if not _ok(selected_bytes): return
@@ -159,6 +164,7 @@ func create_selected_recovery() -> void:
 	if not _ok(prepared): return
 	# Selection retains the old document. Replace its slot through the real save
 	# owner with the later source board before completing that selected restore.
+	if not _record_control(): return
 	if not _ok(fixture.manager.save_latest_to_slot(1)): return
 	assert_ne(fixture.storage.read_text("slot_1.json").value, selected_bytes.value)
 	# This persistence fixture cancels its source via the public Bridge API.
@@ -186,22 +192,15 @@ func create_selected_recovery() -> void:
 	assert_eq(fixture.profile_bytes(), profile_before)
 	# Profile writes are unavailable throughout this new Run-owned action.
 	fixture.files.refuse_profile = true
-	fixture.files.refuse_on = fixture.files.autosave_writes + 1
-	var refused: Dictionary = fixture.reveal()
-	assert_false(refused.get("ok", false), str(refused))
-	assert_true(refused.get("rolled_back", false), str(refused))
-	assert_eq(fixture.files.refused, 1)
-	assert_eq(fixture.files.profile_refusals, 0)
-	if refused.get("ok", false) or not refused.get("rolled_back", false): return
-	assert_eq(fixture.profile_bytes(), profile_before)
-	assert_eq(fixture.panel().value.phase, "checkpoint_retry")
-	var pending: Dictionary = fixture.physical.capture_reconciliation_state()
-	if not _ok(pending): return
-	var destination: Dictionary = pending.value.pending_checkpoint.duplicate(true)
+	if not _ok(fixture.reveal()): return
+	var destination: Dictionary = fixture.challenge_record().duplicate(true)
 	assert_ne(destination.spec.board_token, source.spec.board_token, "saved absence creates a new board")
 	assert_false(destination.board.flagged_indices.has(flag_cell))
-	if not _ok(fixture.physical.dispatch_scene_panel_action(fixture.challenge_token,
-		"retry", -1, int(fixture.panel().value.revision))): return
+	if not _refuse_explicit_save(): return
+	assert_eq(fixture.challenge_record(), destination)
+	assert_eq(fixture.files.profile_refusals, 0)
+	assert_eq(fixture.profile_bytes(), profile_before)
+	if not _ok(fixture.manager.autosave_latest()): return
 	assert_eq(fixture.challenge_record(), destination)
 	assert_eq(fixture.profile.get_profile_snapshot().dating_attempts, {})
 	assert_eq(fixture.profile_bytes(), profile_before)
@@ -216,7 +215,6 @@ func create_selected_recovery() -> void:
 		"autosave_sha256": str(fixture.storage.read_text("autosave.json").value).sha256_text(),
 		"attempt": destination, "saved_record": destination, "checkpoint": saved.narrative_checkpoint,
 		"profile_files": fixture.profile_bytes(), "source_branch": identity.branch_id,
-
 		"scope": "retained_selected_absence_after_slot_overwrite_Run_refusal_retry_without_Profile_write_then_fresh_Load"}
 	write_proof(proof, true)
 

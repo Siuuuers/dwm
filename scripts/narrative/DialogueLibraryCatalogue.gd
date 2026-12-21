@@ -99,11 +99,15 @@ static func configure_generated(document: Dictionary, registration: Dictionary) 
 	return configure(document.passages, beats, checkpoints, document.condition_labels)
 
 
+static func checkpoint_witnesses(checkpoint_id: String) -> Variant:
+	if not ensure_loaded().ok: return null
+	return _witnesses_by_checkpoint.get(checkpoint_id)
+
+
 static func discovery_for_witness(witness_id: String, checkpoint_id: String) -> Dictionary:
-	if not ensure_loaded().ok: return {}
-	if not _witnesses_by_checkpoint.has(checkpoint_id): return {}
-	if not _witnesses_by_checkpoint[checkpoint_id].has(witness_id): witness_id = ""
-	return {"checkpoint_id": checkpoint_id, "witness_id": witness_id}
+	var membership: Variant = checkpoint_witnesses(checkpoint_id)
+	if membership == null: return {}
+	return {"checkpoint_id": checkpoint_id, "witness_id": witness_id if membership.has(witness_id) else ""}
 
 
 static func reached_passages(discovery: Dictionary, locale: String = "en", secondary: String = "") -> Array[Dictionary]:

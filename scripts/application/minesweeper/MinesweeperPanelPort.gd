@@ -15,6 +15,7 @@ var _game_state: Object = null
 var _catalog: Object = null
 var _board_port: Object = null
 var _presented_revision := -1
+var _register_query := REGISTER.new()
 var _presented_register: Dictionary = {}
 var _presented_session: Dictionary = {}
 var _held_terminal: Dictionary = {}
@@ -61,7 +62,7 @@ func pull() -> Dictionary:
 			or not initial.get("value") is Dictionary:
 		return _unavailable()
 	var snapshot: Dictionary = initial.value
-	var register: Dictionary = REGISTER.desktop(snapshot, _game_state)
+	var register: Dictionary = _register_query.read(snapshot, _game_state)
 	if not register.get("ok", false): return _unavailable()
 	var board: Dictionary = _board_port.call(&"pull", register.value.difficulty)
 	var assignments: Dictionary = ASSIGNMENTS.from_sources(_game_state, _catalog)
@@ -311,6 +312,7 @@ func _clear_held_terminal() -> void:
 
 
 func _on_game_state_day_changed(_day: int = -1) -> void:
+	_register_query = REGISTER.new()
 	_clear_held_terminal()
 	_presented_revision = -1
 	_presented_register = {}

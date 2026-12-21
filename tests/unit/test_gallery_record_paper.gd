@@ -360,3 +360,17 @@ func test_exact_media_is_inert_and_its_absence_removes_the_entire_block() -> voi
 	assert_null(_paper._media.texture, "a frame-sized image is not an exact media export")
 	assert_eq(_paper.title_label.position, Vector2.ZERO)
 	assert_eq(_paper.content_extent, _paper.title_label.size.y)
+
+func test_navigation_changes_only_when_paper_enters_or_leaves_focus_order() -> void:
+	var modes: Array[int] = []
+	_paper.navigation_changed.connect(func(): modes.append(_paper.focus_mode))
+	_paper.set_copy(_long(), "", "en")
+	_paper.grab_focus()
+	_paper.scroll_to(96)
+	_paper.set_copy(_long("changed"), "", "en")
+	_other.grab_focus()
+	assert_eq(modes, [Control.FOCUS_ALL])
+	_paper.set_interactive(false)
+	_paper.set_interactive(true)
+	_paper.set_copy("Short", "", "en")
+	assert_eq(modes, [Control.FOCUS_ALL, Control.FOCUS_NONE, Control.FOCUS_ALL, Control.FOCUS_NONE])

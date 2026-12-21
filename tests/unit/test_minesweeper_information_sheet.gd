@@ -161,3 +161,44 @@ func test_rebuilding_focused_row_retains_manual_scroll_until_new_navigation() ->
 	assert_eq(sheet.get_scroll(),mini(retained_scroll,sheet._extent-sheet._page))
 	sheet.rows[1].grab_focus()
 	assert_lt(sheet.get_scroll(),retained_scroll,"A later focus navigation still reveals the requested row.")
+
+func test_switching_sheets_reuses_rows_and_releases_surplus_controls() -> void:
+	var sheet := _sheet()
+	assert_eq(sheet.get_child_count(), 0)
+	assert_true(sheet.present_rules())
+	var first: Control = sheet.rows[0]
+	var back: Button = sheet.return_button
+	var claims := [false,false,false,false,false,false,false,false,false]
+	assert_true(sheet.present_assignments(claims))
+	assert_same(sheet.rows[0], first)
+	assert_same(sheet.return_button, back)
+	assert_eq(first.accessibility_name, "Complete Beginner — Unclaimed")
+	var last: WeakRef = weakref(sheet.rows[8])
+	var rail: WeakRef = weakref(sheet.rail)
+	sheet.rows[8].grab_focus()
+	assert_true(sheet.present_rules())
+	assert_same(sheet.rows[0], first)
+	assert_same(sheet.return_button, back)
+	assert_true(first.has_focus())
+	assert_eq(sheet.get_scroll(), 0)
+	assert_eq(sheet.document.get_child_count(), 4)
+	assert_null(sheet.rail)
+	assert_eq(sheet.rows[3].focus_next, sheet.rows[3].get_path_to(back))
+	watch_signals(sheet)
+	back.pressed.emit()
+	assert_signal_emit_count(sheet, "return_requested", 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_null(last.get_ref())
+	assert_null(rail.get_ref())
+
+func test_narrow_rules_keep_full_measurement_when_rail_leaves_too_little_width() -> void:
+	var sheet: Control = SHEET.new()
+	autofree(sheet)
+	assert_true(sheet.configure("canonical_solo","zh-CN",100,true,&"after_hours",Vector2i(60,480)))
+	assert_true(sheet.present_rules())
+	assert_not_null(sheet.rail)
+	assert_eq(sheet.body.size.x, 40.0)
+	for row: Control in sheet.rows:
+		assert_eq(row.size.x, 88.0)
+		assert_eq(row.custom_minimum_size.x, 88.0)

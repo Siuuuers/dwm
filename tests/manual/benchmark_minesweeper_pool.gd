@@ -1,0 +1,31 @@
+extends SceneTree
+
+const KERNEL := preload("res://scripts/domain/minesweeper/MinesweeperGeneratorKernel.gd")
+
+
+func _initialize() -> void:
+	for width: int in [8, 16, 22]:
+		var pool := KERNEL.placement_pool(0, true, width, width)
+		var copies := []
+		copies.resize(200)
+		var before := OS.get_static_memory_usage()
+		for i in copies.size():
+			var retry := pool.duplicate()
+			retry[0] = i
+			copies[i] = retry
+		var retained := OS.get_static_memory_usage() - before
+		if pool.size() != width * width - 4 or pool[0] != 2 or retained <= 0:
+			push_error("Invalid placement pool or memory reading")
+			quit(1)
+			return
+		for i in copies.size():
+			if copies[i][0] != i:
+				push_error("Retry changed another pool")
+				quit(1)
+				return
+		print("width=%d cells=%d bytes_per_retry=%.2f" % [width, pool.size(), float(retained) / copies.size()])
+	_finish.call_deferred()
+
+
+func _finish() -> void:
+	await root.get_node("ApplicationBootstrap").request_quit()

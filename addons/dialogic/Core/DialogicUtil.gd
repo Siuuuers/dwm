@@ -105,22 +105,26 @@ static func _subsystem_access_declaration(subsystem: Dictionary) -> String:
 		+ '\tget: return get_subsystem("{name}")\n').format(subsystem)
 
 
+static func module_script(path: String) -> Script:
+	var cached := ResourceLoader.get_cached_ref(path) as Script
+	if cached != null:
+		return cached
+	return load(path) if ResourceLoader.exists(path) else null
+
+
 static func get_indexers(include_custom := true, force_reload := false) -> Array[DialogicIndexer]:
-	if Engine.get_main_loop().has_meta('dialogic_indexers') and not force_reload:
+	if not force_reload and Engine.get_main_loop().has_meta('dialogic_indexers'):
 		return Engine.get_main_loop().get_meta('dialogic_indexers')
 
 	var indexers: Array[DialogicIndexer] = []
-	for file in listdir(DialogicUtil.get_module_path(''), false):
-		var possible_script: String = DialogicUtil.get_module_path(file).path_join("index.gd")
-		if ResourceLoader.exists(possible_script):
-			indexers.append(load(possible_script).new())
-
+	var roots: Array[String] = [get_module_path('')]
 	if include_custom:
-		var extensions_folder: String = ProjectSettings.get_setting('dialogic/extensions_folder', "res://addons/dialogic_additions/")
-		for file in listdir(extensions_folder, false, false):
-			var possible_script: String = extensions_folder.path_join(file + "/index.gd")
-			if ResourceLoader.exists(possible_script):
-				indexers.append(load(possible_script).new())
+		roots.append(ProjectSettings.get_setting('dialogic/extensions_folder', "res://addons/dialogic_additions/"))
+	for folder in roots:
+		for file: String in listdir(folder, false):
+			var script := module_script(folder.path_join(file).path_join("index.gd"))
+			if script != null:
+				indexers.append(script.new())
 
 	Engine.get_main_loop().set_meta('dialogic_indexers', indexers)
 	return indexers

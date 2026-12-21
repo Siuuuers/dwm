@@ -5,6 +5,12 @@ const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 
 
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("--first-story"):
+		_measure_first_story()
+		return
+	if OS.get_cmdline_user_args().has("--fallback-only"):
+		_measure_fallback.call_deferred()
+		return
 	for style: String in ["readable", "pixel"]:
 		var start := Time.get_ticks_usec()
 		var first := TYPOGRAPHY.multilingual_font("ja", 100, style)
@@ -21,4 +27,60 @@ func _initialize() -> void:
 				samples.append(Time.get_ticks_usec() - start)
 		samples.sort()
 		print("%s first_us=%d median_10000_us=%d" % [style, cold, samples[3]])
-	quit()
+	for style: String in ["readable", "pixel"]:
+		if not _measure_story_fonts(style):
+			quit(1)
+			return
+	_finish.call_deferred()
+
+
+func _measure_first_story() -> void:
+	var theme := TYPOGRAPHY.multilingual_font("ja", 100, "readable")
+	if theme == null or theme.fallbacks.size() != 4:
+		quit(1)
+		return
+	var before := OS.get_static_memory_usage()
+	var start := Time.get_ticks_usec()
+	var height := 0.0
+	for locale: String in ["en", "zh_CN", "zh_HK", "ja", "ko"]:
+		var face := TYPOGRAPHY.story_font(locale, 100, "readable")
+		if face == null:
+			quit(1)
+			return
+		height += face.get_height(24)
+	print("story_first_us=%d bytes=%d height=%s" % [Time.get_ticks_usec() - start, OS.get_static_memory_usage() - before, height])
+	_finish.call_deferred()
+
+
+func _finish() -> void:
+	await root.get_node("ApplicationBootstrap").request_quit()
+
+
+func _measure_story_fonts(style: String) -> bool:
+	const LOCALES := ["en", "zh_CN", "zh_HK", "ja", "ko", "zh-CN", "zh-HK"]
+	for locale: String in LOCALES:
+		for percent: int in [100, 125, 150]:
+			if TYPOGRAPHY.story_font(locale, percent, style) == null: return false
+	for sample in 12:
+		var start := Time.get_ticks_usec()
+		for i in 21000:
+			TYPOGRAPHY.story_font(LOCALES[i % LOCALES.size()], 100 + 25 * (i % 3), style)
+		print("%s story_sample=%d lookup_21000_us=%d" % [style, sample, Time.get_ticks_usec() - start])
+	return true
+
+
+func _measure_fallback() -> void:
+	const PATH := "res://assets/ui/contacts/fonts/dejavu-sans-fallback.ttf"
+	var reference := ResourceLoader.load(PATH, "FontFile", ResourceLoader.CACHE_MODE_IGNORE) as FontFile
+	if reference == null:
+		quit(1)
+		return
+	for sample in 105:
+		var start := Time.get_ticks_usec()
+		var font := ResourceLoader.load(PATH, "FontFile", ResourceLoader.CACHE_MODE_IGNORE) as FontFile
+		var elapsed := Time.get_ticks_usec() - start
+		if font == null or font.data != reference.data:
+			quit(1)
+			return
+		print("fallback_sample=%d us=%d" % [sample, elapsed])
+	await _finish()

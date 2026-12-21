@@ -182,6 +182,7 @@ func _ensure_record_paper() -> void:
 	_canvas.add_child(_record_paper)
 	_record_title_label = _record_paper.title_label
 	_record_paper.presentation_changed.connect(_on_paper_changed)
+	_record_paper.navigation_changed.connect(refresh_return_navigation)
 	_record_paper.focus_target_removed.connect(_on_paper_focus_removed)
 
 func _refresh_record_copy() -> void:
@@ -206,7 +207,6 @@ func _on_paper_changed() -> void:
 	_canvas.paper_offset = _record_paper.scroll_offset
 	_canvas.paper_focus = _record_paper.has_focus(true)
 	_canvas.queue_redraw()
-	refresh_return_navigation()
 
 func _on_paper_focus_removed(hide_focus: bool) -> void:
 	if _replay_owner != null and _replay_owner.is_playing(): return
@@ -298,15 +298,12 @@ func _refresh_tiles() -> void:
 	_replay_button.hide()
 	_index_offset = 0
 	_selected_id = ""
-	_index_extent = 0
-	_update_scroll()
 	var snapshot: Variant
 	if is_instance_valid(_profile) and _profile.has_method("get_gallery_discovery_snapshot"):
 		snapshot = _profile.get_gallery_discovery_snapshot()
 	if not _valid_snapshot(snapshot):
 		_retain_matching_tiles([])
-		_clear_replay_versions()
-		_set_replay_status("gallery.archive.unavailable")
+		_clear_replay_versions("gallery.archive.unavailable")
 		_focus_return()
 		_relayout_rows()
 		return
@@ -315,7 +312,6 @@ func _refresh_tiles() -> void:
 		var dates: Array[String] = _replay_owner.get_reached_entry_ids()
 		if not dates.is_empty(): record_ids = record_ids + dates
 	_retain_matching_tiles(record_ids)
-	_set_replay_status("gallery.empty" if record_ids.is_empty() else "")
 	for index in record_ids.size():
 		var ending_id: String = record_ids[index]
 		var tile: Button
@@ -344,8 +340,7 @@ func _refresh_tiles() -> void:
 			if retained_row != null: retained_row.grab_focus(hide_focus)
 			else: _focus_return()
 	else:
-		_clear_replay_versions()
-		_update_scroll()
+		_clear_replay_versions("gallery.empty")
 		_focus_return()
 	if retained_row == null and (not previous_version_focus.is_empty() or previous_focus in [_record_paper, _version_selector, _replay_button]):
 		_on_paper_focus_removed(hide_focus)
@@ -430,50 +425,28 @@ func _trusted_record_title(ending_id: String, versions: Array = []) -> String:
 	return ""
 
 func _refresh_replay_selection() -> void:
-	_ensure_version_selector()
 	if _selected_id.is_empty():
-		_clear_replay_versions()
-		_set_replay_status(_status_key)
+		_clear_replay_versions(_status_key)
 		return
-	var previous := str(_versions[_selected_version].signature_id) if _selected_version < _versions.size() else ""
-	_versions.clear()
-	_selected_version = 0
-	_version_selector.clear()
-	var unavailable := _replay_owner == null
-	if _replay_owner != null:
-		var available: Dictionary = _replay_owner.get_reached_entry_variants(_selected_id) if _selected_id.begins_with("dating.") \
-			else _replay_owner.get_variants(_selected_id)
-		unavailable = not available.get("ok", false) or _trusted_record_title(_selected_id, available.value.records).is_empty()
-		if not unavailable:
-			_versions.assign(available.value.records)
-	for index: int in range(_versions.size()):
-		var locale := str(_localization.get_locale()) if _localization != null else "en"
-		_version_selector.add_item(("版本 %d" if locale.begins_with("zh") else {"ja": "バージョン %d", "ko": "버전 %d"}.get(locale, "Version %d")) % (index + 1))
-		_version_selector.get_popup().set_item_language(index, locale.replace("_", "-"))
-		if str(_versions[index].signature_id) == previous: _selected_version = index
-	if not _versions.is_empty(): _version_selector.select(_selected_version)
-	_refresh_version_register()
-	if unavailable:
-		_retry_signature_id = ""
-		_show_unavailable_record()
+	if _replay_owner == null:
+		_clear_replay_versions("gallery.record.unavailable")
 		return
+	var available: Dictionary = _replay_owner.get_reached_entry_variants(_selected_id) if _selected_id.begins_with("dating.") \
+		else _replay_owner.get_variants(_selected_id)
+	if not available.get("ok", false) or _trusted_record_title(_selected_id, available.value.records).is_empty():
+		_clear_replay_versions("gallery.record.unavailable")
+		return
+	_set_versions(available.value.records)
 	if not _retry_signature_id.is_empty() and _retry_signature_id == _selected_signature_id():
 		_set_replay_status("gallery.replay.start_failed")
 	else:
 		_retry_signature_id = ""
 		_set_replay_status("gallery.replay.playing" if _replay_owner.is_playing() else "")
 
-func _clear_replay_versions() -> void:
+func _clear_replay_versions(status: String) -> void:
 	_retry_signature_id = ""
-	_versions.clear()
-	_selected_version = 0
-	_ensure_version_selector()
-	_version_selector.clear()
-	_version_selector.hide()
-	var no_versions: Array[Dictionary] = []
-	_version_register.set_versions(no_versions, "", "en", "")
-	_refresh_record_copy()
-	_sync_replay_controls()
+	_set_versions([])
+	_set_replay_status(status)
 
 func _sync_replay_controls() -> void:
 	var playing: bool = _replay_owner != null and _replay_owner.is_playing()
@@ -495,22 +468,40 @@ func _on_version_selected(index: int) -> void:
 		return
 	_retry_signature_id = ""
 	_selected_version = index
-	_version_selector.select(index)
+	if _version_selector.visible: _version_selector.select(index)
 	_version_register.set_selected(_selected_signature_id())
 	_set_replay_status("")
 
-func _refresh_version_register() -> void:
-	var locale := str(_localization.get_locale()) if _localization != null else "en"
+func _set_versions(records: Array) -> void:
+	var previous := _selected_signature_id()
+	_versions.assign(records)
+	_selected_version = 0
+	if _version_selector.item_count > 0: _version_selector.clear()
 	var entries: Array[Dictionary] = []
-	if _versions.size() > 1:
-		for version: Dictionary in _versions:
-			var cue: String = _record_catalog.version_cue(_selected_id, str(version.signature_id), locale)
-			if cue.is_empty():
-				entries.clear()
-				break
-			entries.append({"signature_id": str(version.signature_id), "cue": cue})
+	if _versions.size() < 2:
+		_version_selector.hide()
+		_version_register.set_versions(entries, "", "en", "")
+		return
+	var locale := str(_localization.get_locale()) if _localization != null else "en"
+	for index in _versions.size():
+		if str(_versions[index].signature_id) == previous:
+			_selected_version = index
+			break
+	for version: Dictionary in _versions:
+		var id := str(version.signature_id)
+		var cue: String = _record_catalog.version_cue(_selected_id, id, locale)
+		if cue.is_empty():
+			entries.clear()
+			break
+		entries.append({"signature_id": id, "cue": cue})
 	_version_register.set_versions(entries, _selected_signature_id(), locale, _localized("gallery.versions.heading"))
-	_version_selector.visible = _versions.size() > 1 and entries.is_empty()
+	_version_selector.visible = entries.is_empty()
+	if not entries.is_empty(): return
+	var label: String = "版本 %d" if locale.begins_with("zh") else {"ja": "バージョン %d", "ko": "버전 %d"}.get(locale, "Version %d")
+	for index in _versions.size():
+		_version_selector.add_item(label % (index + 1))
+		_version_selector.get_popup().set_item_language(index, locale.replace("_", "-"))
+	_version_selector.select(_selected_version)
 
 func _selected_signature_id() -> String:
 	return str(_versions[_selected_version].signature_id) if _selected_version >= 0 and _selected_version < _versions.size() else ""
@@ -553,9 +544,6 @@ func _restore_replay_context(context: Dictionary) -> void:
 	_update_scroll()
 	_record_paper.scroll_to(float(context.paper))
 	if not _replay_button.disabled: _replay_button.grab_focus(_replay_return_hidden)
-
-func _show_unavailable_record() -> void:
-	_set_replay_status("gallery.record.unavailable")
 
 func _on_gallery_changed(_ending_id: String, _unlocked: bool) -> void:
 	if not is_visible_in_tree(): return
@@ -689,7 +677,6 @@ func _refresh_presentation() -> void:
 	_ensure_record_paper()
 	_record_paper.set_actions(_version_selector, _version_register)
 	_record_paper.set_interactive((_replay_owner == null or not _replay_owner.is_playing()) and _status_key != "gallery.record.unavailable")
-	refresh_return_navigation()
 	_canvas.queue_redraw()
 	queue_redraw()
 
@@ -713,12 +700,9 @@ func _relayout_rows() -> void:
 		extent += row.custom_minimum_size.y + (8 if i > 0 else 0)
 		row.focus_neighbor_top = rows[maxi(0, i - 1)].get_path()
 		row.focus_neighbor_bottom = rows[mini(rows.size() - 1, i + 1)].get_path()
-		row.focus_previous = rows[i - 1].get_path() if i > 0 else _return_button.get_path()
-		row.focus_next = rows[i + 1].get_path() if i + 1 < rows.size() else _return_button.get_path()
 	_index_extent = extent if not rows.is_empty() else 0.0
-	refresh_return_navigation()
 	_update_scroll()
-	_reveal_focused_row.call_deferred()
+	if not rows.is_empty(): _reveal_focused_row.call_deferred()
 
 func refresh_return_navigation() -> void:
 	if not is_node_ready() or not is_visible_in_tree() or not is_instance_valid(_return_button): return

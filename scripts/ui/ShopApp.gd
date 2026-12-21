@@ -3,6 +3,8 @@ class_name ShopApp
 
 signal recovery_requested(code: String)
 
+const LOCALES := ["en", "zh_CN", "zh_HK", "ja", "ko"]
+const QUANTITY_KEYS := ["minimum", "minus", "plus", "maximum"]
 const PROJECTION := preload("res://scripts/ui/shop/ShopCatalogProjection.gd")
 const COPY := preload("res://scripts/ui/shop/ShopCopy.gd")
 const CARD := preload("res://scenes/shared/ShopItemBox.tscn")
@@ -29,6 +31,7 @@ var page_label: Label
 var info_scroll: ScrollContainer
 var quantity_buttons: Dictionary = {}
 var status_label: Label
+var _action_buttons: Array[Button] = []
 var _buy_button: Button
 var _supportz_button: Button
 var _supportz_confirmation: Control
@@ -50,7 +53,6 @@ var _home: Button
 var _locale := "en"
 var _percent := 100
 var _large := false
-var _page_selection: Dictionary = {}
 var _measurement_revision := 0
 var _focus_after_layout := true
 var _palette: StringName = &"after_hours"
@@ -71,6 +73,7 @@ var _remembered_focus := "selected"
 var _focus_viewport: Viewport
 var _view_exiting := false
 var _catalog_layout_pending := false
+var _selection_layout_pending := false
 const PREFERENCE_KEYS := ["preferences.accessibility.text_size","preferences.accessibility.large_targets",
 	"preferences.accessibility.high_contrast","preferences.accessibility.colour_differentiation",
 	"preferences.accessibility.font_style"]
@@ -162,7 +165,7 @@ func _read_preferences(localization: Object, profile: Object) -> Dictionary:
 	var high_contrast: Variant = profile.get_preference(PREFERENCE_KEYS[2], false) if profile != null else _high_contrast
 	var colour_preset: Variant = profile.get_preference(PREFERENCE_KEYS[3], "standard") if profile != null else _colour_preset
 	var font_style: Variant = profile.get_preference(PREFERENCE_KEYS[4], "pixel") if profile != null else _font_style
-	if typeof(locale) != TYPE_STRING or locale.replace("-","_") not in ["en","zh_CN","zh_HK", "ja", "ko"] or typeof(percent) != TYPE_INT or percent not in [100,125,150] or typeof(large) != TYPE_BOOL \
+	if typeof(locale) != TYPE_STRING or locale.replace("-","_") not in LOCALES or typeof(percent) != TYPE_INT or percent not in [100,125,150] or typeof(large) != TYPE_BOOL \
 		or typeof(high_contrast) != TYPE_BOOL or typeof(colour_preset) != TYPE_STRING or colour_preset not in ["standard","protan","deutan","tritan"] or font_style not in ["pixel","readable"]:
 		return {"ok":false,"code":"invalid_shop_preferences"}
 	return {"ok":true,"value":[locale.replace("-","_"),percent,large,high_contrast,colour_preset,font_style]}
@@ -213,7 +216,7 @@ func refresh_view(on_open: bool = false, _presentation_only: bool = false, prepa
 		_update_colours(preferences.value[3], preferences.value[4])
 		if is_node_ready():
 			_refresh_supportz()
-			_wire_focus()
+			_refresh_buy()
 		_refresh_pending = false
 		_source_pending = false
 		return {"ok":true,"code":"unchanged"}
@@ -277,7 +280,7 @@ func can_return_home() -> bool:
 	if not _has_host_custody(false): return false
 	for card in cards.values():
 		if card._held or card.is_pressed(): return false
-	for button in quantity_buttons.values() + [previous_button,next_button,_buy_button,_supportz_button]:
+	for button in _action_buttons:
 		if is_instance_valid(button) and button.is_pressed(): return false
 	return true
 
@@ -322,7 +325,7 @@ func _configure_shop_context(projected: Dictionary, locale: String = "en", perce
 	if candidate_roles.is_empty():
 		return {"ok": false, "code": "invalid_shop_palette"}
 	var normalized_locale := locale.replace("-","_")
-	if normalized_locale not in ["en","zh_CN","zh_HK", "ja", "ko"] or percent not in [100,125,150] or font_style not in ["pixel","readable"]:
+	if normalized_locale not in LOCALES or percent not in [100,125,150] or font_style not in ["pixel","readable"]:
 		return {"ok":false,"code":"invalid_shop_presentation"}
 	if not projected.ok: return {"ok":false,"code":projected.code}
 	if is_node_ready():
@@ -423,7 +426,7 @@ func _ready() -> void:
 	_meta_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_quantity_label = _label(_body, Vector2(_inspector_x + 128, 456), Vector2(48, 48), &"primary_dark_copy")
 	_quantity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for key in ["minimum", "minus", "plus", "maximum"]:
+	for key in QUANTITY_KEYS:
 		quantity_buttons[key] = _button(key, Vector2.ZERO, Vector2(48, 48), _quantity_action.bind(key))
 	_total_label = _label(_body, Vector2(_inspector_x + 16, 512), Vector2(272, 64), &"primary_dark_copy")
 	status_label = _label(_body, Vector2(_inspector_x + 16, 576), Vector2(272, 64), &"primary_dark_copy")
@@ -441,6 +444,7 @@ func _ready() -> void:
 			_supportz_button.button_down, _supportz_button.button_up]:
 		event.connect(_supportz_button.queue_redraw)
 	_catalog.add_child(_supportz_button)
+	_action_buttons.append(_supportz_button)
 	_rebuild_catalog()
 	visibility_changed.connect(func():
 		if not is_visible_in_tree(): _cancel_contacts()
@@ -463,8 +467,7 @@ func _apply_colours() -> void:
 		card._apply_roles(_roles, _scene_presentation)
 	for label: Label in _label_roles:
 		label.add_theme_color_override("font_color", _role(_label_roles[label]))
-	for control: Control in [_body, _document, _information_overlay, _supportz_button, previous_button,
-			next_button, _buy_button] + quantity_buttons.values():
+	for control: Control in [_body, _document, _information_overlay] + _action_buttons:
 		if is_instance_valid(control): control.queue_redraw()
 
 func _rebuild_catalog(previous_records: Array = []) -> void:
@@ -518,9 +521,19 @@ func _refresh_catalog_presentation() -> void:
 	_buy_button.accessibility_name = _t("buy")
 	_supportz_button.accessibility_name = _supportz_accessible_name()
 	info_scroll.accessibility_name = _t("information")
-	for key in quantity_buttons:
-		quantity_buttons[key].text = {"minus": "−", "plus": "+"}.get(key, _t(key))
-		quantity_buttons[key].accessibility_name = _t(key)
+	_quantity_label.position = Vector2(_inspector_x + 156, 384) if _large else Vector2(_inspector_x + 128, 456)
+	_quantity_label.size = Vector2(64, 64) if _large else Vector2(48, 48)
+	const NORMAL := [Vector2(16, 456), Vector2(72, 456), Vector2(184, 456), Vector2(240, 456)]
+	const LARGE := [Vector2(12, 384), Vector2(84, 384), Vector2(228, 384), Vector2(228, 448)]
+	const SYMBOLS := {"minus": "−", "plus": "+"}
+	var positions := LARGE if _large else NORMAL
+	for index in QUANTITY_KEYS.size():
+		var key: String = QUANTITY_KEYS[index]
+		var button: Button = quantity_buttons[key]
+		button.position = Vector2(_inspector_x, 0) + positions[index]
+		button.size = _quantity_label.size
+		button.accessibility_name = _t(key)
+		button.text = SYMBOLS.get(key, button.accessibility_name)
 
 func _measure_catalog(revision: int) -> void:
 	if not _view_is_current(): return
@@ -548,12 +561,15 @@ func _measure_catalog(revision: int) -> void:
 func _show_page(focus_selection: bool = true) -> void:
 	_cancel_contacts()
 	_total_label.show()
-	for control in [previous_button, next_button, page_label]: control.hide()
+	page_label.hide()
 	for button: Button in [previous_button, next_button]:
+		button.hide()
 		button.disabled = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for card in cards.values(): card.hide()
+	for card in cards.values():
+		card.hide()
+		card.selected = false
 	_supportz_button.hide()
 	var start := page_index * page_capacity
 	var end := mini(start + page_capacity, _records.size())
@@ -567,14 +583,11 @@ func _show_page(focus_selection: bool = true) -> void:
 		card.position = Vector2((slot % 3) * (_card_width + 8), (slot / 3) * (card.size.y + 8))
 		card.show()
 	if not cards.has(selected_id) or not cards[selected_id].visible:
-		selected_id = str(_page_selection.get(page_index, ""))
-		if not cards.has(selected_id) or not cards[selected_id].visible:
-			for index in range(start, end):
-				if not _records[index].blank:
-					selected_id = _records[index].id
-					break
+		for index in range(start, end):
+			if not _records[index].blank:
+				selected_id = _records[index].id
+				break
 		quantity = _item_quantity(selected_id)
-	_page_selection[page_index] = selected_id
 	previous_button.disabled = page_index == 0
 	next_button.disabled = page_index == page_count - 1
 	previous_button.focus_mode = Control.FOCUS_NONE if previous_button.disabled else Control.FOCUS_ALL
@@ -599,14 +612,13 @@ func _select_item(item_id: String) -> void:
 	_cancel_contacts()
 	quantity = _item_quantity(item_id)
 	info_scroll.scroll_vertical = 0
+	cards[selected_id].selected = false
 	selected_id = item_id
-	_page_selection[page_index] = item_id
 	_render_selection()
 
 func _render_selection() -> void:
-	_refresh_balances()
+	cards[selected_id].selected = true
 	var record: Dictionary = _records[_index_of(selected_id)]
-	for item_id in cards: cards[item_id].selected = item_id == selected_id
 	info_scroll.show()
 	_information_overlay.show()
 	_meta_state.show()
@@ -622,18 +634,11 @@ func _render_selection() -> void:
 	_meta_state.position.y = meta_y
 	_information_overlay.position = info_scroll.position
 	_information_overlay.size = info_scroll.size
-	var positions := {"minimum": Vector2(_inspector_x + 16, 456), "minus": Vector2(_inspector_x + 72, 456), "plus": Vector2(_inspector_x + 184, 456), "maximum": Vector2(_inspector_x + 240, 456)}
-	if _large:
-		positions = {"minimum": Vector2(_inspector_x + 12, 384), "minus": Vector2(_inspector_x + 84, 384), "plus": Vector2(_inspector_x + 228, 384), "maximum": Vector2(_inspector_x + 228, 448)}
-	for key in quantity_buttons:
+	for key in QUANTITY_KEYS:
 		var button: Button = quantity_buttons[key]
-		button.position = positions[key]
-		button.size = Vector2(64, 64) if _large else Vector2(48, 48)
 		button.visible = record.batchable and record.available
 		button.disabled = record.legal_max == 0 or (quantity == 1 if key in ["minimum", "minus"] else quantity >= record.legal_max)
 		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
-	_quantity_label.position = Vector2(_inspector_x + 156, 384) if _large else Vector2(_inspector_x + 128, 456)
-	_quantity_label.size = Vector2(64, 64) if _large else Vector2(48, 48)
 	_quantity_label.visible = record.batchable and record.available
 	_quantity_label.text = str(quantity)
 	_total_label.text = _price(record.unit_price * quantity, record.currency)
@@ -641,35 +646,40 @@ func _render_selection() -> void:
 	_buy_button.tooltip_text = _buy_button.accessibility_name
 	status_label.position = Vector2(_inspector_x + 16, 576)
 	status_label.size = Vector2(272, 64)
+	if not _selection_layout_pending:
+		_selection_layout_pending = true
+		_measure_information.call_deferred()
+	_refresh_buy()
+
+func _refresh_buy() -> void:
 	var has_purchase := _provider != null and _provider.has_method("purchase")
-	var buy_had_focus := _buy_button.has_focus()
-	_buy_button.disabled = true
-	_buy_button.focus_mode = Control.FOCUS_NONE
-	status_label.text = ""
-	if has_purchase:
-		_buy_button.disabled = not _provider_can_purchase(selected_id, quantity)
-		_buy_button.focus_mode = Control.FOCUS_NONE if _buy_button.disabled else Control.FOCUS_ALL
-		if _buy_button.disabled: status_label.text = _t("unavailable")
-	elif record.available:
-		status_label.text = _t("unavailable")
-	_buy_button.visible = has_purchase and not _buy_button.disabled
-	_measure_information.call_deferred()
-	_verify_dock_fit.call_deferred()
+	var admitted := has_purchase and _provider_can_purchase(selected_id, quantity)
+	var restore_focus := not admitted and _buy_button.has_focus()
+	_buy_button.disabled = not admitted
+	_buy_button.focus_mode = Control.FOCUS_ALL if admitted else Control.FOCUS_NONE
+	_buy_button.visible = admitted
+	status_label.text = _t("unavailable") if not admitted and (has_purchase or _records[_index_of(selected_id)].available) else ""
 	_wire_focus()
-	if buy_had_focus and not _buy_button.visible: _focus_selected()
+	if restore_focus: _focus_selected()
 
 func _verify_dock_fit() -> void:
 	if not _view_is_current(): return
 	if _catalog_layout_pending or not last_result.ok: return
 	for label: Label in [_quantity_label, _total_label, _meta_state, _balance_label, status_label]:
 		if not label.visible: continue
-		var measure := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size"))
-		if label == _balance_label:
-			measure = label.get_theme_font("font").get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
-				label.size.x, label.get_theme_font_size("font_size"), -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
-		var fits := measure.x <= label.size.x and measure.y <= label.size.y
+		var fits: bool
 		if label == status_label:
 			fits = label.get_minimum_size().y <= label.size.y and Rect2(Vector2.ZERO, _body.size).encloses(label.get_rect())
+		else:
+			var font := label.get_theme_font("font")
+			var font_size := label.get_theme_font_size("font_size")
+			var measure: Vector2
+			if label == _balance_label:
+				measure = font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, label.size.x,
+					font_size, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+			else:
+				measure = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+			fits = measure.x <= label.size.x and measure.y <= label.size.y
 		if not fits:
 			last_result = {"ok": false, "code": "shop_dock_does_not_fit"}
 			_show_recovery()
@@ -684,10 +694,9 @@ func _refresh_balances() -> void:
 	if not is_instance_valid(_balance_label): return
 	_balance_label.visible = not _balances.is_empty()
 	_balance_label.text = "" if _balances.is_empty() else "%s    %s" % [_price(int(_balances.money), "money"), _price(int(_balances.coins), "minesweeper_coin")]
-	_balance_label.size = Vector2(288, 0)
 	_balance_label.size.y = _balance_label.get_minimum_size().y
 	var top := 16.0 if _balances.is_empty() else 40.0 + _balance_label.size.y
-	_catalog.position.y = 16.0
+	if info_scroll.position.y == top: return
 	_body.queue_redraw()
 	var bottom := info_scroll.position.y + info_scroll.size.y
 	info_scroll.position.y = top
@@ -697,6 +706,7 @@ func _refresh_balances() -> void:
 		_information_overlay.size = info_scroll.size
 
 func _measure_information() -> void:
+	_selection_layout_pending = false
 	if not _view_is_current(): return
 	if not last_result.ok: return
 	_name_label.size = Vector2(272, 0)
@@ -708,11 +718,13 @@ func _measure_information() -> void:
 	if not _description_label.text.is_empty(): bottom = _description_label.position.y + _description_label.size.y
 	_document.custom_minimum_size = Vector2(304, maxf(info_scroll.size.y, bottom + 16))
 	_document.size = _document.custom_minimum_size
-	var overflow := _document.size.y > info_scroll.size.y
-	info_scroll.focus_mode = Control.FOCUS_ALL if overflow else Control.FOCUS_NONE
+	var mode := Control.FOCUS_ALL if _document.size.y > info_scroll.size.y else Control.FOCUS_NONE
 	info_scroll.scroll_vertical = clampi(info_scroll.scroll_vertical, 0, int(_document.size.y - info_scroll.size.y))
 	_information_overlay.queue_redraw()
-	_wire_focus()
+	if info_scroll.focus_mode != mode:
+		info_scroll.focus_mode = mode
+		_wire_focus()
+	_verify_dock_fit()
 
 func _quantity_action(key: String) -> void:
 	if not _has_host_custody() or not last_result.ok: return
@@ -742,10 +754,11 @@ func _purchase_selected() -> void:
 
 func _refresh_supportz() -> void:
 	if not is_instance_valid(_supportz_button): return
-	var admitted: bool = page_index == int(_index_of("supportz") / page_capacity) and _provider != null and _provider.has_method("purchase") \
+	var index := _index_of("supportz")
+	var admitted: bool = page_index == int(index / page_capacity) and _provider != null and _provider.has_method("purchase") \
 		and _provider_can_purchase("supportz", 1)
 	var card_height: float = 176.0 if cards.is_empty() else (cards.values()[0] as Control).size.y
-	var slot := _index_of("supportz") % page_capacity
+	var slot := index % page_capacity
 	_supportz_button.position = Vector2((slot % 3) * (_card_width + 8), (slot / 3) * (card_height + 8))
 	_supportz_button.size = Vector2(_card_width, card_height)
 	_supportz_button.disabled = not admitted
@@ -881,7 +894,7 @@ func _wire_focus() -> void:
 		elif not record.blank and cards.has(record.id) and cards[record.id].visible:
 			chain.append(cards[record.id])
 	if info_scroll.visible and info_scroll.focus_mode == Control.FOCUS_ALL: chain.append(info_scroll)
-	for key in ["minimum", "minus", "plus", "maximum"]:
+	for key in QUANTITY_KEYS:
 		var button: Button = quantity_buttons[key]
 		if button.visible and not button.disabled: chain.append(button)
 	if _buy_button.visible and not _buy_button.disabled: chain.append(_buy_button)
@@ -889,13 +902,17 @@ func _wire_focus() -> void:
 		if button.visible and not button.disabled: chain.append(button)
 	for index in chain.size():
 		var control := chain[index]
-		control.focus_previous = control.get_path_to(chain[maxi(0, index - 1)])
-		control.focus_next = control.get_path_to(chain[mini(chain.size() - 1, index + 1)])
-		for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]: control.set_focus_neighbor(side, control.get_path())
+		control.focus_previous = chain[maxi(0, index - 1)].get_path()
+		control.focus_next = chain[mini(chain.size() - 1, index + 1)].get_path()
+		var path := control.get_path()
+		control.focus_neighbor_left = path
+		control.focus_neighbor_right = path
+		control.focus_neighbor_top = path
+		control.focus_neighbor_bottom = path
 
 func _focus_first_action() -> void:
 	if not _has_host_custody(): return
-	for key in ["minimum", "minus", "plus", "maximum"]:
+	for key in QUANTITY_KEYS:
 		var button: Button = quantity_buttons[key]
 		if button.visible and not button.disabled:
 			button.grab_focus()
@@ -906,16 +923,15 @@ func _focus_selected() -> void:
 
 func _cancel_contacts() -> void:
 	for card in cards.values(): card.cancel_contact()
-	for button in quantity_buttons.values() + [previous_button, next_button, _buy_button, _supportz_button]:
-		if not is_instance_valid(button): continue
-		var was_disabled: bool = button.disabled
+	for button in _action_buttons:
+		if not is_instance_valid(button) or button.disabled: continue
 		button.disabled = true
-		button.disabled = was_disabled
+		button.disabled = false
 
 func _show_recovery() -> void:
 	_catalog_layout_pending = false
 	for card in cards.values(): card.hide()
-	for control in [info_scroll, _information_overlay, _balance_label, _meta_state, previous_button, next_button, page_label, _quantity_label, _total_label, _buy_button, _supportz_button] + quantity_buttons.values(): control.hide()
+	for control in [info_scroll, _information_overlay, _balance_label, _meta_state, page_label, _quantity_label, _total_label] + _action_buttons: control.hide()
 	status_label.position = Vector2(32, 32)
 	status_label.size = Vector2(_plate_width - 64, 576)
 	status_label.text = _t("unavailable")
@@ -941,12 +957,10 @@ func hide_window() -> void:
 	super.hide_window()
 
 func _index_of(item_id: String) -> int:
-	for index in _records.size():
-		if _records[index].id == item_id: return index
-	return 0
+	return maxi(0, PROJECTION._ORDER.find(item_id)) if not _records.is_empty() else 0
 
 func _t(key: String) -> String:
-	return COPY.text(_locale if _locale in ["en", "zh_CN", "zh_HK", "ja", "ko"] else "en", key)
+	return COPY.text(_locale if _locale in LOCALES else "en", key)
 
 func _price(amount: int, currency: String) -> String:
 	return COPY.price(_locale, amount, currency)
@@ -981,6 +995,7 @@ func _button(key: String, at: Vector2, measure: Vector2, action: Callable) -> Bu
 	button.focus_entered.connect(button.queue_redraw)
 	button.focus_exited.connect(button.queue_redraw)
 	_body.add_child(button)
+	_action_buttons.append(button)
 	return button
 
 func _draw_plate() -> void:

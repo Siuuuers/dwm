@@ -1,5 +1,35 @@
 extends "res://addons/gut/test.gd"
 
+func test_editor_fields_are_writable_and_private_to_each_event() -> void:
+	var first := DialogicTextEvent.new()
+	var second := DialogicTextEvent.new()
+	var fields := first.editor_list
+	assert_false(fields.is_read_only())
+	assert_true(is_same(fields, first.editor_list))
+	fields.append({"name": "caption"})
+	assert_eq(first.editor_list.size(), 1)
+	assert_true(second.editor_list.is_empty())
+	assert_false(is_same(fields, second.editor_list))
+	var assigned := []
+	var third := DialogicTextEvent.new()
+	third.editor_list = assigned
+	assert_true(is_same(assigned, third.editor_list))
+	third.add_header_label("Title")
+	assert_eq(assigned.size(), 1)
+
+func test_event_folder_uses_the_owning_script_and_keeps_explicit_overrides() -> void:
+	for event: DialogicEvent in [DialogicTextEvent.new(), DialogicCommentEvent.new(), CustomText.new()]:
+		var expected: String = event.get_script().resource_path.get_base_dir()
+		assert_eq(event.this_folder, expected)
+		assert_eq(event.this_folder, expected)
+		event.this_folder = "res://override"
+		assert_eq(event.this_folder, "res://override")
+		event.this_folder = ""
+		assert_eq(event.this_folder, "")
+	var overridden := DialogicTextEvent.new()
+	overridden.this_folder = "res://before_first_read"
+	assert_eq(overridden.this_folder, "res://before_first_read")
+
 func test_timeline_uses_first_indented_line_and_resets_between_sources() -> void:
 	var timeline := DialogicTimeline.new()
 	for source: String in ["title\n\n  \ttext\n    next", "plain\nno indent", "\t\t\n space", "",
@@ -11,6 +41,39 @@ func test_timeline_uses_first_indented_line_and_resets_between_sources() -> void
 		timeline.from_text(source)
 		assert_eq(timeline.indent_format, expected)
 		assert_eq(timeline.events, Array(source.split("\n")))
+
+func test_text_follows_live_character_directory_replacement() -> void:
+	var original := DialogicResourceUtil.get_directory("dch")
+	Engine.remove_meta("dch_directory")
+	var detached := DialogicResourceUtil.get_directory(".dch")
+	assert_true(is_same(detached, DialogicResourceUtil.get_directory("dch")))
+	var speaker := DialogicCharacter.new()
+	detached["DirectoryProbe"] = speaker
+	var line := DialogicTextEvent.new()
+	line.from_text("DirectoryProbe: First")
+	assert_true(is_same(line.character, speaker))
+	assert_false(ProjectSettings.get_setting("dialogic/directories/dch_directory", {}).has("DirectoryProbe"))
+	var replacement := DialogicCharacter.new()
+	DialogicResourceUtil.set_directory(".dch", {"DirectoryProbe": replacement})
+	line.from_text("DirectoryProbe: Second")
+	assert_true(is_same(line.character, replacement))
+	DialogicResourceUtil.set_directory("dch", original)
+
+func test_label_parsing_preserves_names_display_text_and_unmatched_input() -> void:
+	var event := DialogicLabelEvent.new()
+	for row in [
+		["label title (Opening)", "title", "Opening"],
+		["  label   reading.chapter.1  ", "reading.chapter.1", ""],
+		["label  次の 場面 ( 次 )", "次の 場面", "次"],
+		["label\tignored", "次の 場面", "次"],
+		["label ", "次の 場面", "次"],
+		["label name)", "name)", ""],
+		["label next (open", "next", ""],
+		["prefix label final (A) (B)", "final", "A) (B"],
+	]:
+		event.from_text(row[0])
+		assert_eq(event.name, row[1], row[0])
+		assert_eq(event.display_name, row[2], row[0])
 
 func test_forced_text_matches_native_classification_and_parsing() -> void:
 	var cache := DialogicResourceUtil.get_event_cache()
@@ -33,6 +96,70 @@ func test_forced_text_matches_native_classification_and_parsing() -> void:
 				expected._load_from_string(content)
 				assert_eq(actual.to_text(), expected.to_text(), content)
 				assert_eq(actual._translation_id, expected._translation_id)
+
+func test_builtin_event_fast_path_covers_storage_properties() -> void:
+	for prototype: DialogicEvent in [DialogicTextEvent.new(), DialogicCommentEvent.new(),
+			DialogicLabelEvent.new(), DialogicReturnEvent.new()]:
+		var stored := []
+		for property: Dictionary in prototype.get_property_list():
+			if property.usage & PROPERTY_USAGE_STORAGE:
+				stored.append(str(property.name))
+		stored.sort()
+		assert_eq(stored, ["resource_local_to_scene", "resource_name", "script"])
+
+func test_control_events_match_duplicates_and_keep_custom_storage() -> void:
+	var prototypes := {
+		"label first": DialogicLabelEvent.new(),
+		"# note": DialogicCommentEvent.new(),
+		"return": DialogicReturnEvent.new(),
+	}
+	for source: String in prototypes:
+		var prototype: DialogicEvent = prototypes[source]
+		var actual := DialogicTimeline.event_from_string(source, [prototype])
+		var expected: DialogicEvent = prototype.duplicate()
+		assert_same(actual.get_script(), expected.get_script())
+		assert_false(is_same(actual, prototype))
+		actual._load_from_string(source)
+		expected._load_from_string(source)
+		assert_eq(actual.to_text(), expected.to_text())
+		prototype.set_meta("note", source)
+		var copy := DialogicTimeline.event_from_string(source, [prototype])
+		assert_eq(copy.get_meta("note"), source)
+
+func test_forced_text_preserves_custom_prototypes() -> void:
+	var prototype := DialogicTextEvent.new()
+	var cache := [prototype]
+	prototype.resource_name = "Narration"
+	var named := DialogicTimeline.event_from_string("\\return", cache)
+	assert_eq(named.resource_name, "Narration")
+	prototype.resource_name = ""
+	prototype.resource_local_to_scene = true
+	var local := DialogicTimeline.event_from_string("\\return", cache)
+	assert_true(local.resource_local_to_scene)
+	prototype.resource_local_to_scene = false
+	prototype.set_meta("speaker", "Narrator")
+	var annotated := DialogicTimeline.event_from_string("\\return", cache)
+	assert_eq(annotated.get_meta("speaker"), "Narrator")
+	annotated.remove_meta("speaker")
+	assert_true(prototype.has_meta("speaker"))
+	var custom := CustomText.new()
+	var copied := DialogicTimeline.event_from_string("\\return", [custom])
+	assert_true(copied is CustomText)
+	assert_false(is_same(copied, custom))
+
+class CustomText extends DialogicTextEvent:
+	pass
+
+func test_compiler_retains_raw_text_for_custom_text_events() -> void:
+	var original := DialogicResourceUtil.event_cache
+	DialogicResourceUtil.event_cache = [CustomText.new()]
+	var timeline := DialogicTimeline.new()
+	timeline.from_text("\\Caption #id:caption")
+	timeline.process({}, false)
+	DialogicResourceUtil.event_cache = original
+	assert_eq(timeline.events.size(), 1)
+	assert_true(timeline.events[0] is CustomText)
+	assert_eq(timeline.events[0].event_node_as_text, "\\Caption #id:caption")
 
 func test_forced_text_events_keep_independent_caption_state() -> void:
 	var cache := DialogicResourceUtil.get_event_cache()
@@ -102,6 +229,7 @@ func test_editor_regexes_remain_independent_per_text_event() -> void:
 
 func test_plain_text_and_speaker_syntax_keep_their_native_meaning() -> void:
 	for example: Array in [
+		["\\“Time to go.”  ", "“Time to go.”"], ["\\“one\\\ntwo”", "“one\ntwo”"],
 		["  plain text  ", "plain text"], ["\\label opening", "label opening"],
 		["one\\\ntwo", "one\ntwo"], ["<Empty Text Event>", ""],
 		["\\前文[n]後文", "前文[n]後文"], ["time\\: evening", "time: evening"],
@@ -117,3 +245,30 @@ func test_plain_text_and_speaker_syntax_keep_their_native_meaning() -> void:
 	assert_eq(speaker.character_identifier, "Ms Rose")
 	assert_eq(speaker.portrait, "red")
 	assert_eq(speaker.text, "Hello")
+	var quoted := DialogicTextEvent.new()
+	quoted.from_text("“Rose” (red): Hello")
+	assert_eq(quoted.character_identifier, "“Rose”")
+	assert_eq(quoted.portrait, "red")
+	assert_eq(quoted.text, "Hello")
+
+func test_multiline_text_keeps_speaker_portrait_and_highlight_offsets() -> void:
+	for prefix: String in ["", '"Ms Rose" (red):', "_:", "Name:", "  "]:
+		for body: String in ["", "\n", "“Hello”\nNext", "中文\r\nLast\n", "a\\: b", "🌹\n".repeat(512)]:
+			var line := prefix + body
+			var result := DialogicTextEvent.regex.search(line)
+			assert_not_null(result)
+			var expected := body if prefix.ends_with(":") else body.lstrip("\n")
+			assert_eq(result.get_string("text"), expected)
+			assert_eq(result.get_start("text"), line.length() - expected.length())
+			assert_eq(result.get_end("text"), line.length())
+			if prefix.begins_with('"'):
+				assert_eq(result.get_string("name"), "Ms Rose")
+				assert_eq(result.get_start("name"), 1)
+				assert_eq(result.get_string("portrait").strip_edges(), "(red)")
+
+func test_shortcode_requires_a_matching_name_and_delimiter() -> void:
+	var event := DialogicWaitEvent.new()
+	for line: String in ["[wait]", "  [wait time=1]  ", "[wait time=", "\n[wait]trailing"]:
+		assert_true(event.is_valid_event(line), line)
+	for line: String in ["", "wait", "[wait", "[wait ", "[wait_input]", "[wait\t]", "text [wait]", "[WAIT]"]:
+		assert_false(event.is_valid_event(line), line)

@@ -556,6 +556,8 @@ func test_capture_hash_preserves_canonical_fallback_for_mutable_children_and_oth
 	receipts.make_read_only()
 	var inputs := {"snapshot_input": {"command_receipts": receipts}}
 	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
+	amounts[0] = Vector2.ZERO
+	assert_eq(_manager._backup_capture_hash(inputs), "")
 	amounts[0] = 1.0
 	assert_eq(_manager._backup_capture_hash(inputs), CANONICAL.sha256(inputs))
 	amounts.make_read_only()

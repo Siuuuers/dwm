@@ -77,7 +77,7 @@ func commit_current_boundary(request: Dictionary) -> Dictionary:
 		return derived
 	if str(derived["value"]) != boundary_id:
 		return _fail(&"boundary_id_mismatch", "%s != %s" % [boundary_id, str(derived["value"])])
-	var fingerprint := _fingerprint({"boundary_id": boundary_id, "checkpoint_kind": kind, "narrative_checkpoint": checkpoint})
+	var fingerprint := CANONICAL_JSON.sha256({"boundary_id": boundary_id, "checkpoint_kind": kind, "narrative_checkpoint": checkpoint})
 	if fingerprint.is_empty():
 		return _fail(&"fingerprint_failed", "")
 	if _committed.has(boundary_id):
@@ -165,7 +165,7 @@ func commit_scene_event(snapshot_input: Dictionary, checkpoint: Dictionary, name
 	if scene_entry:
 		if result.get("ok", false):
 			var reference: Variant = result.get("value", {}).get("publication")
-			if not _scene_publication_valid(reference):
+			if not SceneEventContract.valid_scene_publication(reference):
 				_scene_entry.state = "uncertain"
 				result = {"ok": false, "code": &"scene_entry_commit_uncertain", "committed": true}
 			else:
@@ -320,7 +320,7 @@ func _publish_scene_event(snapshot_input: Dictionary, checkpoint: Dictionary) ->
 		return _fail(&"scene_event_input_invalid", "scene input differs from its reading owner")
 	var state_hash: String
 	if _scene_entry.is_empty():
-		state_hash = _fingerprint(checkpoint)
+		state_hash = CANONICAL_JSON.sha256(checkpoint)
 	else:
 		if not READING_NEXT._same(checkpoint, _scene_entry.checkpoint):
 			return _fail(&"scene_entry_custody_invalid", "target changed before publication")
@@ -363,15 +363,15 @@ func _save_named_presentation(snapshot_input: Dictionary, checkpoint: Dictionary
 	var prepared: Dictionary = _real_port.prepare(inputs, &"safe_marker", {"kind": &"autosave", "reason": &"automatic"})
 	if not prepared.get("ok", false): return prepared
 	var candidate: Dictionary = prepared.value.candidate
-	var candidate_hash := _fingerprint(candidate)
+	var candidate_hash := CANONICAL_JSON.sha256(candidate)
 	if not candidate.get("storage_backup") is Dictionary or candidate_hash.is_empty() \
 			or not _scene_route_candidate_valid(candidate, snapshot_input, checkpoint):
 		return _fail(&"scene_entry_candidate_invalid", "named checkpoint differs from its live target")
 	if not _scene_validate(_scene_entry, "commit") \
-			or _fingerprint(candidate) != candidate_hash:
+			or CANONICAL_JSON.sha256(candidate) != candidate_hash:
 		return _fail(&"scene_entry_custody_invalid", "source changed before the named checkpoint write")
 	var committed: Dictionary = _real_port.commit(candidate)
-	if _fingerprint(candidate) != candidate_hash:
+	if CANONICAL_JSON.sha256(candidate) != candidate_hash:
 		return {"ok": false, "code": &"scene_entry_commit_uncertain", "committed": true}
 	if not committed.get("ok", false):
 		if committed.get("checkpoint_untouched", false) or committed.get("committed", false) \
@@ -385,13 +385,9 @@ func _save_named_presentation(snapshot_input: Dictionary, checkpoint: Dictionary
 	var checkpoint_id: Variant = committed.get("value", {}).get("checkpoint_id")
 	if not checkpoint_id is String or checkpoint_id.is_empty() or checkpoint_id != candidate.get("checkpoint_id") \
 			or not _scene_validate(_scene_entry, "commit") \
-			or _fingerprint(candidate) != candidate_hash or _scene_committed_reference(candidate, checkpoint).is_empty():
+			or CANONICAL_JSON.sha256(candidate) != candidate_hash or _scene_committed_reference(candidate, checkpoint).is_empty():
 		return {"ok": false, "code": &"scene_entry_commit_uncertain", "committed": true}
 	return {"ok": true}
-
-func _scene_publication_valid(value: Variant) -> bool:
-	return value is Dictionary and _exact_keys(value, ["kind", "state_sha256"]) \
-		and value.kind == "live" and _scene_hash(value.state_sha256)
 
 func _commit_scene_event_autosave(snapshot_input: Dictionary, checkpoint: Dictionary) -> Dictionary:
 	var route := _call_provider("route_id", [])
@@ -417,11 +413,11 @@ func _commit_scene_event_autosave(snapshot_input: Dictionary, checkpoint: Dictio
 	var candidate: Dictionary = prepared.value.candidate
 	if not candidate.get("storage_backup") is Dictionary:
 		return _fail(&"scene_event_storage_backup_missing", "the real autosave preimage is required")
-	var candidate_hash := _fingerprint(candidate) if scene_route else ""
+	var candidate_hash := CANONICAL_JSON.sha256(candidate) if scene_route else ""
 	if scene_route and not _scene_route_candidate_valid(candidate, snapshot_input, checkpoint):
 		return _fail(&"scene_entry_candidate_invalid", "prepared scene family differs from admitted input")
 	var committed: Dictionary = _real_port.commit(candidate)
-	if scene_route and _fingerprint(candidate) != candidate_hash:
+	if scene_route and CANONICAL_JSON.sha256(candidate) != candidate_hash:
 		return {"ok": false, "code": &"scene_entry_commit_uncertain", "committed": true}
 
 	var value: Variant = committed.get("value")
@@ -457,7 +453,7 @@ func _scene_route_input_valid(input: Dictionary, checkpoint: Dictionary) -> bool
 	if input.scene.has("presentation"): scene_keys.append("presentation")
 	if input.scene.has("music_plan_id"): scene_keys.append("music_plan_id")
 	if not _exact_keys(input.scene, scene_keys): return false
-	if input.scene.registration_sha256 != checkpoint.get("manifest_fingerprint") or not _scene_hash(input.scene.registration_sha256): return false
+	if input.scene.registration_sha256 != checkpoint.get("manifest_fingerprint") or not CANONICAL_JSON.is_sha256(input.scene.registration_sha256): return false
 	var frame: Variant = checkpoint.get("frozen_context")
 	if not frame is Dictionary or not frame.get("presentation") is Dictionary \
 			or not frame.presentation.get("fields") is Dictionary: return false
@@ -526,12 +522,12 @@ func retain_scene_entry(authority: Object, capability_id: String, binding: Dicti
 		return _fail(&"scene_entry_custody_invalid", "")
 	if not _exact_keys(binding, ["operation_id", "source_checkpoint", "source_occurrence_id", "trigger_command_id",
 			"target_id", "target_occurrence_id", "admission_receipt_id", "registration_sha256"]) \
-			or not (_scene_reference_valid(binding.get("source_checkpoint")) or _scene_publication_valid(binding.get("source_checkpoint"))):
+			or not SceneEventContract.valid_scene_source(binding.get("source_checkpoint")):
 		return _fail(&"scene_entry_binding_invalid", "")
 	for field: String in ["operation_id", "target_id", "target_occurrence_id", "admission_receipt_id"]:
 		if not binding[field] is String or binding[field].strip_edges().is_empty():
 			return _fail(&"scene_entry_binding_invalid", field)
-	if not _scene_hash(binding.registration_sha256): return _fail(&"scene_entry_binding_invalid", "registration")
+	if not CANONICAL_JSON.is_sha256(binding.registration_sha256): return _fail(&"scene_entry_binding_invalid", "registration")
 	for field: String in ["source_occurrence_id", "trigger_command_id"]:
 		if binding[field] != null and (not binding[field] is String or binding[field].strip_edges().is_empty()):
 			return _fail(&"scene_entry_binding_invalid", field)
@@ -541,8 +537,8 @@ func retain_scene_entry(authority: Object, capability_id: String, binding: Dicti
 	if not frame is Dictionary or not frame.get("presentation") is Dictionary \
 			or not frame.presentation.get("fields") is Dictionary:
 		return _fail(&"scene_entry_binding_invalid", "target frame shape")
-	var binding_hash := _fingerprint(binding)
-	var checkpoint_hash := _fingerprint(checkpoint)
+	var binding_hash := CANONICAL_JSON.sha256(binding)
+	var checkpoint_hash := CANONICAL_JSON.sha256(checkpoint)
 	if binding_hash.is_empty() or checkpoint_hash.is_empty() or checkpoint.get("stage") != "scene" \
 			or checkpoint.get("manifest_fingerprint") != binding.registration_sha256 \
 			or frame.get("playback_id") != binding.target_occurrence_id \
@@ -577,25 +573,14 @@ func _scene_validate(entry: Dictionary, phase: String) -> bool:
 	_scene_callback_busy = false
 	return result is Dictionary and result.get("ok", false) == true
 
-func _scene_hash(value: Variant) -> bool:
-	if not value is String or value.length() != 64: return false
-	for character: String in value:
-		if character not in "0123456789abcdef": return false
-	return true
-
-func _scene_reference_valid(value: Variant) -> bool:
-	return value is Dictionary and _exact_keys(value, ["checkpoint_id", "checkpoint_sequence", "snapshot_sha256"]) \
-		and value.checkpoint_id is String and not value.checkpoint_id.is_empty() \
-		and typeof(value.checkpoint_sequence) == TYPE_INT and value.checkpoint_sequence >= 0 and _scene_hash(value.snapshot_sha256)
-
 func _scene_bundle_snapshot(bundle: Variant) -> Dictionary:
 	if not bundle is Dictionary or not bundle.get("snapshot") is Dictionary: return {}
 	return bundle.snapshot
 
 func _scene_snapshot_reference(snapshot: Dictionary) -> Dictionary:
 	var reference := {"checkpoint_id": snapshot.get("checkpoint_id"), "checkpoint_sequence": snapshot.get("checkpoint_sequence"),
-		"snapshot_sha256": _fingerprint(snapshot)}
-	return reference if _scene_reference_valid(reference) else {}
+		"snapshot_sha256": CANONICAL_JSON.sha256(snapshot)}
+	return reference if SceneEventContract.valid_checkpoint_reference(reference) else {}
 
 func _scene_candidate_reference(candidate: Dictionary, checkpoint: Dictionary) -> Dictionary:
 	if not candidate.get("journal_candidate") is Dictionary or not candidate.get("autosave_document") is Dictionary: return {}
@@ -611,12 +596,12 @@ func _scene_candidate_reference(candidate: Dictionary, checkpoint: Dictionary) -
 		if not retained is Dictionary: return {}
 		var retained_player: Dictionary = owner.player_checkpoint_view(retained)
 		if not retained_player.ok or not READING_NEXT._same(persisted_player.value, retained_player.value) \
-				or _fingerprint(retained) != _scene_entry.narrative_checkpoint_sha256:
+				or CANONICAL_JSON.sha256(retained) != _scene_entry.narrative_checkpoint_sha256:
 			return {}
 	if reference.is_empty() or reference.checkpoint_id != candidate.get("checkpoint_id"): return {}
 	var supplied_player: Dictionary = owner.player_checkpoint_view(checkpoint)
 	if not supplied_player.ok or not READING_NEXT._same(persisted_player.value, supplied_player.value) \
-			or _fingerprint(_scene_bundle_snapshot(candidate.get("autosave_document", {}).get("current_snapshot"))) != reference.snapshot_sha256:
+			or CANONICAL_JSON.sha256(_scene_bundle_snapshot(candidate.get("autosave_document", {}).get("current_snapshot"))) != reference.snapshot_sha256:
 		return {}
 	return reference
 
@@ -626,7 +611,7 @@ func _scene_committed_reference(candidate: Dictionary, checkpoint: Dictionary) -
 	var captured: Dictionary = _real_port.capture()
 	if not captured.get("ok", false): return {}
 	var current: Dictionary = _scene_bundle_snapshot(captured.get("value", {}).get("backup", {}).get("current"))
-	return reference if _fingerprint(current) == reference.snapshot_sha256 else {}
+	return reference if CANONICAL_JSON.sha256(current) == reference.snapshot_sha256 else {}
 
 
 func preview_checkpoint_id(run_id: String) -> Dictionary:
@@ -680,7 +665,7 @@ func prepare_candidate(owner_id: StringName, snapshot_input: Dictionary, transac
 		return _fail(&"checkpoint_id_mismatch", "%s != %s" % [checkpoint_id, expected_checkpoint_id])
 	var candidate: Variant = (prepared["value"] as Dictionary)["candidate"]
 	_active_owner = owner_id
-	_active_candidate = {"checkpoint_id": checkpoint_id, "hash": _fingerprint(candidate)}
+	_active_candidate = {"checkpoint_id": checkpoint_id, "hash": CANONICAL_JSON.sha256(candidate)}
 	return {"ok": true, "code": &"ok", "value": {"candidate": candidate, "checkpoint_id": checkpoint_id}, "receipt": {}}
 
 
@@ -689,7 +674,7 @@ func commit(owner_id: StringName, candidate: Dictionary) -> Dictionary:
 	if not _scene_mutation.is_empty() and _scene_mutation.kind in ["shop", "round"]: return _fail(&"transaction_in_progress", "Scene app mutation owns checkpoint publication")
 	if _active_owner == &"" or owner_id != _active_owner:
 		return _fail(&"invalid_owner", str(owner_id))
-	if _fingerprint(candidate) != str(_active_candidate.get("hash", "")):
+	if CANONICAL_JSON.sha256(candidate) != str(_active_candidate.get("hash", "")):
 		return _fail(&"candidate_altered", "candidate bytes changed since prepare")
 	var committed: Dictionary = _real_port.commit(candidate)
 	if not committed.get("ok", false):
@@ -778,14 +763,11 @@ func _call_narrative(transaction_id: String, source_id: String, checkpoint_kind:
 
 
 func _same_checkpoint_value(left: Variant, right: Variant) -> bool:
-	return is_same(left, right) or _fingerprint(left) == _fingerprint(right)
-
-
-func _fingerprint(value: Variant) -> String:
-	var emitted: Dictionary = CANONICAL_JSON.stringify(value)
-	if not emitted.get("ok", false):
-		return ""
-	return str(emitted["value"]).sha256_text()
+	if is_same(left, right): return true
+	var encoded := CANONICAL_JSON.stringify(left)
+	if not encoded.ok: return false
+	var other := CANONICAL_JSON.stringify(right)
+	return other.ok and encoded.value == other.value
 
 
 func _configured_result(already: bool) -> Dictionary:

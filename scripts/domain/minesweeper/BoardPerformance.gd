@@ -1,5 +1,6 @@
 extends RefCounted
 
+const VISITED := 255
 const SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 
 static func click_count(board: Dictionary) -> int:
@@ -28,26 +29,39 @@ static func perfect_reasons(board: Dictionary) -> Array:
 	return reasons
 
 static func three_bv(board: Dictionary) -> int:
-	var width: int = int(board.width)
-	var height: int = int(board.height)
-	var counts: Array = board.adjacency_counts
-	var seen := PackedByteArray()
-	seen.resize(width * height)
-	for mine: int in board.mine_indices:
-		seen[mine] = 1
-
+	var stride := int(board.width) + 2
+	var padded := _bordered_counts(board)
+	var steps: Array[int] = [-stride - 1, -stride, -stride + 1, -1, 1, stride - 1, stride, stride + 1]
 	var openings := 0
 	var stack: Array[int] = []
-	for index in seen.size():
-		if seen[index] or int(counts[index]) != 0: continue
+	var index := padded.find(0)
+	while index >= 0:
 		openings += 1
 		stack.append(index)
-		seen[index] = 1
+		padded[index] = VISITED
 		while not stack.is_empty():
 			var cell: int = stack.pop_back()
-			for neighbor: int in SCHEMA.neighbors(cell, width, height):
-				if seen[neighbor]: continue
-				seen[neighbor] = 1
-				if int(counts[neighbor]) == 0: stack.append(neighbor)
-	var isolated_numbers := seen.count(0)
+			for step: int in steps:
+				var neighbor := cell + step
+				if padded[neighbor] == 0: stack.append(neighbor)
+				padded[neighbor] = VISITED
+		index = padded.find(0, index + 1)
+	var isolated_numbers := padded.size() - padded.count(VISITED)
 	return openings + isolated_numbers
+
+static func _bordered_counts(board: Dictionary) -> PackedByteArray:
+	var width: int = int(board.width)
+	var height: int = int(board.height)
+	var cells := PackedByteArray(board.adjacency_counts)
+	for mine: int in board.mine_indices:
+		cells[mine] = VISITED
+	var border := PackedByteArray()
+	border.resize(width + 2)
+	border.fill(VISITED)
+	var padded := border.duplicate()
+	for row in height:
+		padded.append(VISITED)
+		padded.append_array(cells.slice(row * width, (row + 1) * width))
+		padded.append(VISITED)
+	padded.append_array(border)
+	return padded

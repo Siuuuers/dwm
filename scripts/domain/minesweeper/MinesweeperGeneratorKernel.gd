@@ -37,13 +37,17 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 	if typeof(forced_cell) != TYPE_INT or forced_cell < 0 or forced_cell >= total_cells:
 		return _fail(&"cell_index_out_of_range", "forced_cell is out of range", {"forced_cell": forced_cell})
 
-	var placement_restored := _restore_rng(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]), placement_rng_state)
+	var rng := _RNG.new()
+	var placement_restored := rng.restore_stream(
+		spec.placement_stream_id, spec.placement_nonce, placement_rng_state)
 	if not placement_restored.get("ok", false):
 		return placement_restored
-	var debug_restored := _restore_rng(StringName(spec["debug_stream_id"]), String(spec["debug_nonce"]), debug_rng_state)
+	var debug_restored := rng.restore_stream(
+		spec.debug_stream_id, spec.debug_nonce, debug_rng_state)
 	if not debug_restored.get("ok", false):
 		return debug_restored
-	var explosion_restored := _restore_rng(StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]), explosion_rng_state)
+	var explosion_restored := rng.restore_stream(
+		spec.explosion_stream_id, spec.explosion_nonce, explosion_rng_state)
 	if not explosion_restored.get("ok", false):
 		return explosion_restored
 
@@ -57,7 +61,7 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 			"base_mine_count does not fit outside the forced cell and its exclusions",
 			{"base_mine_count": base_mine_count, "available_cells": available_cells})
 
-	var effective_max_extra := _effective_max_extra(spec, available_cells)
+	var effective_max_extra := mini(spec.requested_mine_count, available_cells) - base_mine_count
 
 	spec.capability_ids.make_read_only()
 	spec.make_read_only()
@@ -66,9 +70,9 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 		"mode": mode,
 		"spec": spec,
 		"forced_cell": forced_cell,
-		"placement_rng_state": (placement_restored["value"] as Dictionary)["state"],
-		"debug_rng_state": (debug_restored["value"] as Dictionary)["state"],
-		"explosion_rng_state": (explosion_restored["value"] as Dictionary)["state"],
+		"placement_rng_state": placement_restored.value,
+		"debug_rng_state": debug_restored.value,
+		"explosion_rng_state": explosion_restored.value,
 		"extra_tier": effective_max_extra,
 		"candidate_ordinal": 0,
 		"candidate_state": null,
@@ -106,21 +110,18 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 
 	var capability_ids: Array = spec["capability_ids"]
 	var zero_mode: bool = capability_ids.has("first_cell_zero")
-	var excluded := excluded_cells(forced_cell, zero_mode, width, height)
-	var pool: Array[int] = []
-	for index in range(total_cells):
-		if not excluded.has(index):
-			pool.append(index)
+	var pool := placement_pool(forced_cell, zero_mode, width, height)
 	var base_mine_count: int = int(spec["base_mine_count"])
 	var available_cells: int = pool.size()
 	if base_mine_count > available_cells:
 		return _fail(&"base_mine_count_infeasible", "base_mine_count does not fit", {})
-	var effective_max_extra := _effective_max_extra(spec, available_cells)
+	var effective_max_extra := mini(spec.requested_mine_count, available_cells) - base_mine_count
 
-	var placement_restored := _restore_rng(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]), frontier["placement_rng_state"])
+	var placement_rng := _RNG.new()
+	var placement_restored := placement_rng.restore_stream(
+		spec.placement_stream_id, spec.placement_nonce, frontier["placement_rng_state"])
 	if not placement_restored.get("ok", false):
 		return placement_restored
-	var placement_rng: RefCounted = (placement_restored["value"] as Dictionary)["rng"]
 
 	var extra_tier: int = int(frontier["extra_tier"])
 	if extra_tier > effective_max_extra or extra_tier < 0:
@@ -133,28 +134,26 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 	spec.make_read_only()
 	frontier.debug_rng_state.make_read_only()
 	frontier.explosion_rng_state.make_read_only()
-	var per_candidate_cost: int = total_cells
-	var operations_spent_this_call := 0
 
-	while operation_limit - operations_spent_this_call >= per_candidate_cost:
+	while operation_limit >= total_cells:
+		operation_limit -= total_cells
 		var mine_count: int = base_mine_count + extra_tier
-		var last_attempt := operation_limit - operations_spent_this_call < per_candidate_cost * 2
-		var mine_indices := sample_mine_indices(pool, mine_count, placement_rng, not last_attempt)
+		var mine_indices := sample_mine_indices(pool, mine_count, placement_rng, operation_limit >= total_cells)
 		var layout := {
 			"schema_version": 1, "width": width, "height": height,
 			"mine_indices": mine_indices, "mine_count": mine_indices.size(),
 		}
-		var verified: Dictionary = _VERIFIER.check_candidate(layout, forced_cell, per_candidate_cost)
+		var verified: Dictionary = _VERIFIER.check_candidate(layout, forced_cell, total_cells)
 		candidate_ordinal += 1
-		operations_spent_this_call += per_candidate_cost
-		operations_used += per_candidate_cost
+		operations_used += total_cells
 
 		if verified.get("ok", false):
 			mine_indices.sort()
-			var explosion_restored := _restore_rng(StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]), frontier["explosion_rng_state"])
+			var explosion_rng := _RNG.new()
+			var explosion_restored := explosion_rng.restore_stream(
+				spec.explosion_stream_id, spec.explosion_nonce, frontier["explosion_rng_state"])
 			if not explosion_restored.get("ok", false):
 				return explosion_restored
-			var explosion_rng: RefCounted = (explosion_restored["value"] as Dictionary)["rng"]
 			var dispositions := sample_dispositions(mine_indices.size(), explosion_rng)
 			return {"ok": true, "code": &"ok", "value": {"preparation": {
 				"status": STATUS_CERTIFIED, "mode": mode, "spec": spec, "forced_cell": forced_cell,
@@ -197,33 +196,22 @@ static func is_legal_status(status: Variant) -> bool:
 
 
 
-static func _effective_max_extra(spec: Dictionary, available_cells: int) -> int:
-	var base_mine_count: int = int(spec["base_mine_count"])
-	var requested_extra: int = int(spec["requested_mine_count"]) - base_mine_count
-	var max_fit_extra: int = available_cells - base_mine_count
-	var effective: int = mini(requested_extra, max_fit_extra)
-	return maxi(effective, 0)
-
-
-static func _restore_rng(stream_id: StringName, nonce: String, state: Dictionary) -> Dictionary:
-	if typeof(state) != TYPE_DICTIONARY:
-		return _fail(&"rng_state_shape_invalid", "rng state must be a dictionary", {})
-	var rng: RefCounted = _RNG.new()
-	var seeded: Dictionary = rng.seed(stream_id, nonce)
-	if not seeded.get("ok", false):
-		return seeded
-	var restored: Dictionary = rng.prepare_restore(state)
-	if not restored.get("ok", false):
-		return restored
-	return {"ok": true, "code": &"ok", "value": {"rng": rng, "state": restored["value"]}, "receipt": {}}
-
-
-static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height: int) -> Dictionary:
-	var excluded: Dictionary = {forced_cell: true}
-	if zero_mode:
-		for neighbor: int in _SCHEMA.neighbors(forced_cell, width, height):
-			excluded[neighbor] = true
+static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height: int) -> Array[int]:
+	if not zero_mode: return [forced_cell]
+	var excluded := _SCHEMA.neighbors(forced_cell, width, height)
+	excluded.insert(excluded.bsearch(forced_cell), forced_cell)
 	return excluded
+
+
+static func placement_pool(forced_cell: int, zero_mode: bool, width: int, height: int) -> PackedInt32Array:
+	var pool := PackedInt32Array()
+	pool.resize(width * height)
+	for index in pool.size(): pool[index] = index
+	var excluded := excluded_cells(forced_cell, zero_mode, width, height)
+	excluded.reverse()
+	for index in excluded:
+		pool.remove_at(index)
+	return pool
 
 
 static func sample_dispositions(count: int, rng: _RNG) -> Array[String]:
@@ -233,23 +221,17 @@ static func sample_dispositions(count: int, rng: _RNG) -> Array[String]:
 	return dispositions
 
 
-static func sample_mine_indices(pool: Array[int], mine_count: int, rng: _RNG, restore_pool: bool = false) -> Array[int]:
+static func sample_mine_indices(pool: PackedInt32Array, mine_count: int, rng: _RNG, restore_pool: bool = false) -> Array[int]:
 	var selected: Array[int] = []
 	selected.resize(mine_count)
-	var swaps: Array[int] = []
+	if restore_pool: pool = pool.duplicate()
 	var limit := mini(mine_count, maxi(0, pool.size() - 1))
-	if restore_pool:
-		swaps.resize(limit)
 	for i in range(limit):
-		var j: int = i + rng.draw_bounded(pool.size() - i)
+		var j := i + rng.draw_bounded(pool.size() - i)
 		selected[i] = pool[j]
 		pool[j] = pool[i]
-		if restore_pool:
-			swaps[i] = j
 	if limit < mine_count:
 		selected[limit] = pool[limit]
-	for i in range(swaps.size() - 1, -1, -1):
-		pool[swaps[i]] = selected[i]
 	return selected
 
 

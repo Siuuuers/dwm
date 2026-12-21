@@ -432,6 +432,36 @@ func test_routine_receipts_keep_latest_retry_but_compact_older_boards_after_acce
 	assert_eq(fresh.read_state(), captured)
 
 
+func test_restored_receipts_compact_together_after_retries_then_track_each_new_command() -> void:
+	_first_reveal_from_none(_state, "start", IDENTITY_A, _spec_a(), 0)
+	var hidden := _suspend(_state, "hide", IDENTITY_A, 1)
+	var retry := _last_candidate.duplicate(true)
+	var legacy := _state.read_state().duplicate(true)
+	legacy.command_receipts.other = legacy.command_receipts.hide.duplicate(true)
+	var fresh := STATE.new()
+	assert_true(fresh.restore_snapshot(legacy).ok)
+	var held := fresh.read_state()
+	assert_eq(fresh.commit(retry), hidden)
+	retry.transaction_id = "stale"
+	assert_eq(fresh.commit(retry).code, &"stale_revision")
+	assert_eq(fresh.read_state(), legacy)
+	assert_true(_resume(fresh, "show", IDENTITY_A, 2).ok)
+	var latest := _suspend(fresh, "pause", IDENTITY_A, 3)
+	var receipts: Dictionary = fresh.read_state().command_receipts
+	assert_eq(held, legacy)
+	assert_eq(receipts.start, held.command_receipts.start)
+	for key in ["hide", "other", "show"]:
+		assert_eq(receipts[key].result.code, &"board_command_already_applied")
+		assert_true(receipts[key].is_read_only())
+		assert_true(receipts[key].result.value.is_read_only())
+	assert_eq(receipts.pause.result, latest)
+	assert_true(receipts.pause.is_read_only())
+	assert_true(receipts.pause.result.value.is_read_only())
+	fresh.reset()
+	assert_true(_first_reveal_from_none(fresh, "next", IDENTITY_A, _spec_a(), 0).ok)
+	assert_eq(fresh.read_state().command_receipts.keys(), ["next"])
+
+
 func test_legacy_compacted_board_receipt_sheds_metadata_only_after_new_acceptance() -> void:
 	assert_true(_begin_debug(_state, "debug", IDENTITY_A, _spec_a()).ok)
 	assert_true(_certify_debug(_state, "certify", IDENTITY_A, 1).ok)

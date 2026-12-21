@@ -9,16 +9,22 @@ class FakePresentationRoot:
 	var call_log: Array[StringName] = []
 	var fail_prepare := false
 	var fail_apply := false
+	var on_prepare := Callable()
+	var on_capture := Callable()
+	var on_apply := Callable()
 
 	func prepare_presentation(profile: Dictionary) -> Dictionary:
 		call_log.append(&"prepare")
+		if on_prepare.is_valid(): on_prepare.call()
 		if fail_prepare: return {"ok": false, "code": &"root_prepare_failed"}
 		return {"ok": true, "value": {"profile": profile.duplicate(true)}}
 	func capture_presentation_state() -> Dictionary:
 		call_log.append(&"capture")
+		if on_capture.is_valid(): on_capture.call()
 		return {"ok": true, "value": {"profile": applied_profile.duplicate(true)}}
 	func apply_presentation_silent(plan: Dictionary) -> Dictionary:
 		call_log.append(&"apply")
+		if on_apply.is_valid(): on_apply.call()
 		if fail_apply: return {"ok": false, "code": &"root_apply_failed"}
 		applied_profile = (plan["profile"] as Dictionary).duplicate(true)
 		return {"ok": true}
@@ -146,6 +152,36 @@ func test_ready_registration_applies_current_presentation_without_stale_state() 
 	assert_eq(_manager.register_presentation_root(root).get("code"), &"already_registered")
 	assert_eq(root.call_log, calls_after_first)
 
+func test_preparation_skips_a_root_unregistered_by_an_earlier_root() -> void:
+	assert_true(_initialize().ok)
+	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	var second: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	assert_true(_manager.register_presentation_root(second).ok)
+	assert_true(_manager.register_presentation_root(first).ok)
+	second.call_log.clear()
+	first.on_prepare = _manager.unregister_presentation_root.bind(second)
+	var prepared: Dictionary = _manager.prepare_locale("ja")
+	assert_true(prepared.ok)
+	assert_eq(prepared.value.root_plans.size(), 1)
+	assert_eq(prepared.value.root_plans[0].root_instance_id, first.get_instance_id())
+	assert_true(second.call_log.is_empty())
+
+
+func test_capture_prunes_a_root_freed_during_the_same_pass() -> void:
+	assert_true(_initialize().ok)
+	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	var second := FakePresentationRoot.new()
+	var removed_id := second.get_instance_id()
+	assert_true(_manager.register_presentation_root(first).ok)
+	assert_true(_manager.register_presentation_root(second).ok)
+	first.on_capture = second.free
+	var state: Dictionary = _manager.capture_restore_state()
+	assert_true(state.ok)
+	assert_eq(state.value.root_states.size(), 1)
+	assert_eq(state.value.root_states[0].root_instance_id, first.get_instance_id())
+	assert_false(_manager._roots.has(removed_id))
+
+
 func test_root_apply_failure_rolls_back_prior_root_and_preserves_profile() -> void:
 	assert_true(_initialize().get("ok", false))
 	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
@@ -161,6 +197,35 @@ func test_root_apply_failure_rolls_back_prior_root_and_preserves_profile() -> vo
 	assert_eq(first.applied_profile["locale_id"], "en")
 	assert_eq(_profile.get_profile_snapshot(), before)
 	assert_eq(_manager.get_locale(), "en")
+
+func test_freed_window_does_not_interrupt_rollback_of_earlier_windows() -> void:
+	assert_true(_initialize().ok)
+	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	var middle := FakePresentationRoot.new()
+	var last: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	for window in [first, middle, last]:
+		assert_true(_manager.register_presentation_root(window).ok)
+	last.on_apply = middle.free
+	last.fail_apply = true
+	assert_eq(_manager.set_locale("ja").code, &"root_apply_failed")
+	assert_eq(first.call_log.back(), &"rollback")
+	assert_eq(first.applied_profile.locale_id, "en")
+	assert_eq(_manager.get_locale(), "en")
+
+
+func test_freed_window_does_not_interrupt_finalization_of_later_windows() -> void:
+	assert_true(_initialize().ok)
+	var first: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	var middle := FakePresentationRoot.new()
+	var last: FakePresentationRoot = autofree(FakePresentationRoot.new())
+	for window in [first, middle, last]:
+		assert_true(_manager.register_presentation_root(window).ok)
+	last.on_apply = middle.free
+	assert_true(_manager.set_locale("ja").ok)
+	assert_eq(first.call_log.back(), &"finalize")
+	assert_eq(last.call_log.back(), &"finalize")
+	assert_eq(last.applied_profile.locale_id, "ja")
+
 
 func test_profile_write_failure_rolls_back_all_roots_and_manager() -> void:
 	assert_true(_initialize().get("ok", false))
@@ -360,3 +425,55 @@ func test_separate_profile_owners_do_not_share_selected_style() -> void:
 		for key: String in ["settings.accessibility_font_style", "settings.value.pixel", "settings.value.readable"]:
 			assert_true(_manager.has_key(key), locale + " " + key)
 			assert_false(_manager.t(key).begins_with("[missing"))
+
+
+func test_packed_ui_requires_one_message_table_per_declared_locale() -> void:
+	const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
+	var locales := [{"id": "a"}, {"id": "b"}]
+	var a := {"locale": "a", "schema_version": 2.0, "messages": {"first": "A"}}
+	var b := {"locale": "b", "schema_version": 2.0, "messages": {"first": "B"}}
+	assert_true(CATALOG._valid_tables(locales, {"a": a, "b": b}))
+	for invalid in [null, [], {}, {"a": a}, {"a": a, "c": b}, {"a": b, "b": a}, {"a": a, "b": []}]:
+		assert_false(CATALOG._valid_tables(locales, invalid))
+	b.messages = []
+	assert_false(CATALOG._valid_tables(locales, {"a": a, "b": b}))
+
+
+func test_shared_message_order_preserves_empty_values_and_independent_tables() -> void:
+	const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
+	var data := {"orders": ["x\u001fy", "y\u001fx"],
+		"rows": {"a": [0.0, "A\u001f"], "b": [1.0, "B\u001fC"], "c": [0.0, "X\u001fY"]}}
+	var tables := CATALOG._unpack_tables(data)
+	assert_eq(tables.a.messages, {"x": "A", "y": ""})
+	assert_eq(tables.b.messages.keys(), ["y", "x"])
+	assert_eq(tables.b.messages.x, "C")
+	assert_eq(tables.c.messages.x, "X")
+	for invalid in [[0.0, "A"], [-1.0, "A\u001fB"], [2.0, "A\u001fB"], [0.5, "A\u001fB"], [0.0, null]]:
+		data.rows.a = invalid
+		assert_true(CATALOG._unpack_tables(data).is_empty())
+
+
+func test_format_reuses_placeholders_without_reusing_values_or_stale_text() -> void:
+	assert_true(_initialize().ok)
+	var key := "hud.minesweeper_rounds"
+	assert_eq(_manager.t(key, {"remaining": 2, "max": 3}), "Minesweeper: 2/3")
+	assert_eq(_manager.t(key, {"max": 4, "remaining": 1}), "Minesweeper: 1/4")
+	var catalog: Dictionary = _manager.get("_catalog_store").catalogs.en
+	catalog[key] = "{count} / {count}"
+	assert_eq(_manager.t(key, {"count": 5}), "5 / 5")
+	assert_eq(_manager.t(key, {"remaining": 1, "max": 4}), "[format_error:hud.minesweeper_rounds]")
+	assert_push_warning_count(1)
+
+
+func test_format_keeps_parameter_order_and_string_compatible_keys() -> void:
+	assert_true(_initialize().ok)
+	var key := "hud.minesweeper_rounds"
+	var catalog: Dictionary = _manager.get("_catalog_store").catalogs.en
+	catalog[key] = "{left}/{right}/{left}"
+	assert_eq(_manager.t(key, {"left": "{right}", "right": 4}), "4/4/4")
+	assert_eq(_manager.t(key, {"right": 4, "left": "{right}"}), "{right}/4/{right}")
+	assert_eq(_manager.t(key, {&"left": true, &"right": "猫"}), "true/猫/true")
+	assert_eq(_manager.t(key, {NodePath("right"): 9, "left": 3}), "3/9/3")
+	assert_eq(_manager.t(key, {"left": 3, "wrong": 9}), "[format_error:hud.minesweeper_rounds]")
+	assert_eq(_manager.t(key, {"left": 3, "right": 9, "extra": 2}), "[format_error:hud.minesweeper_rounds]")
+	assert_push_warning_count(1)

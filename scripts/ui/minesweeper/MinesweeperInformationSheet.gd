@@ -24,7 +24,8 @@ var _band := Vector2i(400,246)
 var _scroll := 0
 var _extent := 0
 var _page := 0
-var _content: Control
+var _heading: Label
+var _pending_rules := {}
 var _restoring_focus := false
 
 func _init() -> void:
@@ -61,7 +62,7 @@ func _configure_context(host: String = "desktop_app", locale: String = "en", per
 	theme = next_theme
 	custom_minimum_size = Vector2(band*2)
 	size = custom_minimum_size
-	if kind.is_empty(): _free_measured(measured)
+	if kind.is_empty(): _pending_rules = measured
 	else: _install(measured,false)
 	queue_redraw()
 	return true
@@ -70,131 +71,131 @@ func present_rules() -> bool:
 	return _present("rules",[])
 
 func present_assignments(claimed: Array) -> bool:
-	return _assignments(claimed, true)
+	if _host != "desktop_app": return false
+	return _present("assignments",claimed)
 
-func _assignments(claimed: Array, install: bool) -> bool:
-	if _host != "desktop_app" or claimed.size() != 9: return false
+static func valid_claims(claimed: Array) -> bool:
+	if claimed.size() != 9: return false
 	for status: Variant in claimed:
 		if typeof(status) != TYPE_BOOL: return false
-	return _present("assignments",claimed,install)
+	return true
 
-func _present(next_kind: String, claimed: Array, install: bool = true) -> bool:
+func _present(next_kind: String, claimed: Array) -> bool:
 	if theme == null: return false
-	var measured := _compose(theme,_band,_large,_locale,next_kind,claimed)
+	var measured := _pending_rules if next_kind == "rules" and not _pending_rules.is_empty() else _compose(theme,_band,_large,_locale,next_kind,claimed)
 	if measured.is_empty(): return false
 	var new_sheet: bool = kind != next_kind
 	kind = next_kind
 	claimed.make_read_only()
 	_claims = claimed
-	if install:
-		_install(measured,new_sheet)
-	else:
-		_free_measured(measured)
+	_pending_rules = {}
+	_install(measured,new_sheet)
 	return true
 
 static func _compose(next_theme: Theme, band: Vector2i, large: bool, locale: String, next_kind: String,
-		claimed: Array) -> Dictionary:
+		claimed: Array, sizes: Variant = null) -> Dictionary:
 	var copy: Dictionary = COPY.get_copy(locale)
 	var target := 32 if large else 24
-	var button: Button = RETURN.new()
-	if not button.configure(copy["return"],next_theme,large):
-		button.free()
-		return {}
+	var button := RETURN.measure_button(copy["return"],next_theme,large,128)
+	if button.is_empty(): return {}
 	var heading_height := maxi(target,ceili((next_theme.default_font.get_height(next_theme.default_font_size)+8)/2.0))
-	var footer_height := int(button.custom_minimum_size.y/2)+8
+	var footer_height := int(button.minimum.y/2)+8
 	var body_top := 8+heading_height+4
 	var footer_top := band.y-8-footer_height
 	var page := footer_top-4-body_top
 	var row_width := (band.x-16)*2
 	var text_rows: Array = copy.facts if next_kind == "rules" else []
 	if next_kind == "assignments":
+		if not valid_claims(claimed): return {}
 		for index in 9:
 			text_rows.append(copy.requirements[index]+" — "+copy.claimed if claimed[index] else copy.requirements[index]+" — "+copy.unclaimed)
-	var measured_rows: Array[Control] = []
+	if page < target: return {}
+	var measured_rows: Array[Dictionary] = []
 	var extent := 0
 	for text_value: String in text_rows:
-		var row: Control = ROW.new()
-		if not row.configure(text_value,next_theme,row_width,target*2):
-			row.free()
-			for prior: Control in measured_rows: prior.free()
-			button.free()
-			return {}
+		var row := _measure_row(text_value,next_theme,row_width,target*2,sizes)
+		if row.is_empty(): return {}
 		measured_rows.append(row)
-		extent += int(row.custom_minimum_size.y/2)
+		extent += int(row.minimum.y/2)
 	var overflow := extent > page
 	if overflow:
 		row_width -= (24 if large else 12)*2
 		extent = 0
-		for index in measured_rows.size():
-			measured_rows[index].configure(text_rows[index],next_theme,row_width,target*2)
-			extent += int(measured_rows[index].custom_minimum_size.y/2)
-	var result := {"rows":measured_rows,"button":button,"title":copy[next_kind],"heading":heading_height,
+		for index in text_rows.size():
+			var narrow := _measure_row(text_rows[index],next_theme,row_width,target*2,sizes)
+			if not narrow.is_empty(): measured_rows[index] = narrow
+			if measured_rows[index].minimum.y > page*2: return {}
+			extent += int(measured_rows[index].minimum.y/2)
+	return {"rows":measured_rows,"button":button,"title":copy[next_kind],"heading":heading_height,
 		"body_top":body_top,"footer_top":footer_top,"page":page,"extent":extent,"row_width":row_width,"overflow":overflow}
-	for row: Control in measured_rows:
-		if page < target or row.custom_minimum_size.y > page*2:
-			_free_measured(result)
-			return {}
-	return result
 
-static func _free_measured(measured: Dictionary) -> void:
-	for row: Control in measured.rows: row.free()
-	measured.button.free()
+static func _measure_row(text: String, next_theme: Theme, width: int, minimum: int, sizes: Variant) -> Dictionary:
+	if sizes == null: return ROW.measure_row(text,next_theme,width,minimum)
+	if not sizes.has(width): sizes[width] = {}
+	var rows_by_text: Dictionary = sizes[width]
+	if not rows_by_text.has(text):
+		var row := ROW.measure_row(text,next_theme,width,minimum)
+		rows_by_text[text] = {} if row.is_empty() else {"minimum":row.minimum}
+	return rows_by_text[text]
 
 func _install(measured: Dictionary, reset: bool) -> void:
-	var prior_focus: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
-	var focus_index := rows.find(prior_focus)
-	var return_focused := return_button != null and prior_focus == return_button
-	var rail_focused := rail != null and prior_focus == rail
-	if _content != null:
-		remove_child(_content)
-		_content.queue_free()
-	_content = Control.new()
-	_content.mouse_filter = Control.MOUSE_FILTER_PASS
-	_content.size = size
-	add_child(_content)
-	var heading := Label.new()
-	heading.text = measured.title
-	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	heading.position = Vector2(16,16)
-	heading.size = Vector2((_band.x-16)*2,measured.heading*2)
-	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	heading.add_theme_color_override("font_color",theme.get_color(&"primary_paper_copy",&"Minesweeper"))
-	_content.add_child(heading)
+	if _heading == null:
+		_heading = Label.new()
+		_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_heading.position = Vector2(16,16)
+		_heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(_heading)
+		body = Control.new()
+		body.clip_contents = true
+		body.mouse_filter = Control.MOUSE_FILTER_PASS
+		add_child(body)
+		document = Control.new()
+		document.mouse_filter = Control.MOUSE_FILTER_PASS
+		body.add_child(document)
+		return_button = RETURN.new()
+		add_child(return_button)
+		return_button.pressed.connect(func(): return_requested.emit())
+	_heading.text = measured.title
+	_heading.size = Vector2((_band.x-16)*2,measured.heading*2)
+	_heading.add_theme_color_override("font_color",theme.get_color(&"primary_paper_copy",&"Minesweeper"))
 	accessibility_name = measured.title
-	body = Control.new()
 	body.position = Vector2(16,measured.body_top*2)
 	body.size = Vector2(measured.row_width,measured.page*2)
-	body.clip_contents = true
-	body.mouse_filter = Control.MOUSE_FILTER_PASS
-	_content.add_child(body)
-	document = Control.new()
-	document.mouse_filter = Control.MOUSE_FILTER_PASS
 	document.size = Vector2(measured.row_width,measured.extent*2)
-	body.add_child(document)
-	rows = measured.rows
+	while rows.size() > measured.rows.size():
+		var extra: Control = rows.pop_back()
+		document.remove_child(extra)
+		extra.queue_free()
 	var y := 0.0
-	for index in rows.size():
+	for index in measured.rows.size():
+		if index == rows.size():
+			var added: Control = ROW.new()
+			rows.append(added)
+			document.add_child(added)
+			added.focus_entered.connect(_reveal_row.bind(index))
 		var row := rows[index]
+		row.apply_row(measured.rows[index])
+		if not row.is_inside_tree(): row.size.x = (_band.x-16)*2
 		row.position = Vector2(0,y)
-		document.add_child(row)
 		y += row.custom_minimum_size.y
-		row.focus_entered.connect(_reveal_row.bind(index))
-	return_button = measured.button
+	return_button.apply_button(measured.button)
 	return_button.position = Vector2((_band.x-72)*2,(measured.footer_top+4)*2)
-	_content.add_child(return_button)
-	return_button.pressed.connect(func(): return_requested.emit())
 	_extent = measured.extent
 	_page = measured.page
 	_scroll = 0 if reset else clampi(_scroll,0,maxi(0,_extent-_page))
-	rail = null
 	if measured.overflow:
-		rail = RAIL.new()
-		_content.add_child(rail)
-		rail.theme_type_variation = &"Minesweeper"
+		if rail == null:
+			rail = RAIL.new()
+			add_child(rail)
+			rail.theme_type_variation = &"Minesweeper"
+			rail.scroll_requested.connect(set_scroll)
 		for pair: Array in [[&"controlled_face",&"paper"],[&"dark_registration",&"paper_structure"],[&"dark_scroll_thumb",&"paper_scroll_thumb"],[&"dark_separation",&"paper_structure"],[&"dark_focus_outer",&"paper_focus_outer"],[&"dark_focus_inner",&"paper_focus_inner"]]:
 			rail.add_theme_color_override(pair[0], theme.get_color(pair[1], &"Minesweeper"))
 		rail.configure(true,_locale,theme,_large)
-		rail.scroll_requested.connect(set_scroll)
+	elif rail != null:
+		remove_child(rail)
+		rail.queue_free()
+		rail = null
 	_update_scroll()
 	var previous: Control = return_button
 	for row in rows:
@@ -204,12 +205,12 @@ func _install(measured: Dictionary, reset: bool) -> void:
 		_link_focus(previous, rail)
 		previous = rail
 	_link_focus(previous, return_button)
-	if is_inside_tree() and is_visible_in_tree():
-		_restoring_focus = not reset
-		if not reset and return_focused: return_button.grab_focus()
-		elif not reset and rail_focused and rail != null: rail.grab_focus()
-		else: rows[maxi(0,focus_index) if not reset else 0].grab_focus()
-		_restoring_focus = false
+	if is_visible_in_tree():
+		var focused := get_viewport().gui_get_focus_owner()
+		if reset or focused == null or not is_ancestor_of(focused):
+			_restoring_focus = not reset
+			rows[0].grab_focus()
+			_restoring_focus = false
 	queue_redraw()
 
 static func _link_focus(previous: Control, next: Control) -> void:

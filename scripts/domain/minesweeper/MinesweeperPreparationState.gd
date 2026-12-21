@@ -146,16 +146,17 @@ static func _validate_candidate_state(candidate_state: Variant, spec: Dictionary
 	var seen: Dictionary = {}
 	var capability_ids: Array = spec["capability_ids"]
 	var zero_mode: bool = capability_ids.has("first_cell_zero")
-	var excluded := _KERNEL.excluded_cells(forced_cell, zero_mode, width, height)
+	for cell in _KERNEL.excluded_cells(forced_cell, zero_mode, width, height):
+		seen[cell] = false
 	for entry: Variant in (mine_indices_v as Array):
 		if typeof(entry) != TYPE_INT:
 			return _fail(&"preparation_candidate_state_invalid", "mine_indices must contain only integers", {})
 		var index: int = int(entry)
-		if index < 0 or index >= total_cells or excluded.has(index):
+		if index < 0 or index >= total_cells or seen.has(index):
+			if seen.get(index, false):
+				return _fail(&"preparation_candidate_state_invalid", "mine_indices must not repeat", {})
 			return _fail(&"preparation_candidate_state_invalid",
 				"mine_indices may never contain the forced cell or its exclusions", {"cell_index": index})
-		if seen.has(index):
-			return _fail(&"preparation_candidate_state_invalid", "mine_indices must not repeat", {})
 		seen[index] = true
 	if typeof(candidate["mine_count"]) != TYPE_INT or int(candidate["mine_count"]) != (mine_indices_v as Array).size():
 		return _fail(&"preparation_candidate_state_invalid", "mine_count must equal mine_indices.size()", {})

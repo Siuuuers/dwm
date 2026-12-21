@@ -60,8 +60,8 @@ func _catalogue_rows() -> Array:
 		var id: String = PRESENTATION._SOURCE_TO_PUBLIC.get(item.id, item.id)
 		rows.append({"id": id, "name": COPY.item_name("en", id), "unit_price": item.price,
 			"currency": item.currency, "available": true,
-			"batchable": id in PRESENTATION._BATCHABLE_IDS,
-			"legal_max": item.max_purchases if id in PRESENTATION._BATCHABLE_IDS else 1,
+			"batchable": false,
+			"legal_max": 1,
 			"card_art": presentation._texture(id, 28), "inspector_art": presentation._texture(id, 56)})
 	return rows
 

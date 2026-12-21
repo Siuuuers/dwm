@@ -704,3 +704,90 @@ func test_foresight_updates_keep_panel_geometry_and_reject_invalid_values() -> v
 		view.register.foresight = invalid
 		assert_false(panel.present(view))
 		assert_null(panel.register.public_view.foresight)
+
+func test_panel_applies_measured_dock_without_publishing_during_measurement() -> void:
+	var panel := _panel(_port())
+	var dock: Control = panel.dock
+	var before: Button = dock.buttons.rules
+	before.grab_focus()
+	var next: Dictionary = panel._measure(panel.public_view,"ja",125,true,&"midnight")
+	assert_false(next.is_empty())
+	var plan: Dictionary = panel._measured_dock
+	assert_same(dock.buttons.rules, before)
+	assert_true(before.has_focus())
+	assert_eq(dock.get_child_count(), 5)
+	assert_true(panel.configure("ja",125,true,&"midnight"))
+	assert_true(dock.buttons.rules.has_focus())
+	assert_eq(dock.size, plan.size)
+	for key: String in dock.buttons:
+		assert_same(dock.buttons[key]._paragraph, plan.shapes[key].paragraph)
+		assert_eq(dock.buttons[key].size.y, float(plan.height))
+	var current: Button = dock.buttons.rules
+	assert_false(panel.configure("ja", 175, true, &"midnight"))
+	assert_same(dock.buttons.rules, current)
+	assert_true(current.has_focus())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(is_instance_valid(before))
+
+func test_assignment_preflight_preserves_visible_sheet_and_last_valid_layout() -> void:
+	var panel := _panel(_port())
+	panel.dock.buttons.assignments.pressed.emit()
+	var sheet: Control = panel.worksheet.information_sheet
+	var previous: Array = sheet._claims
+	var dock_plan: Dictionary = panel._measured_dock
+	var changed: Dictionary = panel.public_view.duplicate(true)
+	changed.assignments[3] = true
+	var measured: Dictionary = panel._measure(changed,"en",100,false,&"after_hours")
+	assert_false(measured.is_empty())
+	assert_true(changed.assignments.is_read_only())
+	assert_same(panel._measured_dock,dock_plan)
+	for invalid: Array in [[true],[true,false,false,1,false,false,false,false,false]]:
+		var rejected := {"assignments":invalid,"register":changed.register}
+		assert_true(panel._measure(rejected,"en",100,false,&"after_hours").is_empty())
+		assert_false(invalid.is_read_only())
+		assert_same(panel._measure(changed,"en",100,false,&"after_hours"),measured)
+		assert_false(sheet.present_assignments(invalid))
+	assert_same(sheet._claims,previous)
+	assert_true(panel.present(changed))
+	assert_same(sheet._claims,changed.assignments)
+
+func test_register_preflight_matches_published_height_without_changing_live_controls() -> void:
+	var panel := _panel(_port())
+	for locale: String in ["en","zh_CN","zh_HK","ja","ko"]:
+		for percent: int in [100,125,150]:
+			var register: Control = panel.register
+			var previous: Theme = register.theme
+			var before: Vector2 = register.size
+			var view: Dictionary = panel.public_view.duplicate(true)
+			var preview: Dictionary = panel._measure(view,locale,percent,true,&"midnight")
+			assert_false(preview.is_empty())
+			assert_true(view.register.is_read_only())
+			assert_true(view.register.difficulty_enabled.is_read_only())
+			assert_same(register.theme,previous)
+			assert_eq(register.size,before)
+			assert_true(panel.configure(locale,percent,true,&"midnight"))
+			assert_eq(register.size.y,preview.register_height)
+			assert_not_same(register.theme,panel.dock.theme)
+
+func test_assignment_preflight_keeps_only_sizes_and_replaces_them_on_scale_change() -> void:
+	var panel := _panel(_port())
+	var view: Dictionary = panel.public_view
+	assert_true(panel.configure("ko",125,true,&"midnight"))
+	var sizes: Dictionary = panel._assignment_sizes
+	assert_eq(sizes.size(),2)
+	var changed: Dictionary = view.duplicate(true)
+	changed.assignments[3] = true
+	assert_false(panel._measure(changed,"ko",125,true,&"midnight").is_empty())
+	assert_same(panel._assignment_sizes,sizes)
+	assert_false(panel._measure(view,"ko",125,true,&"midnight").is_empty())
+	for rows: Dictionary in sizes.values():
+		assert_eq(rows.size(),10)
+		for row: Dictionary in rows.values():
+			assert_eq(row.keys(),["minimum"])
+			assert_eq(typeof(row.minimum),TYPE_VECTOR2)
+	assert_false(panel._measure(view,"ko",150,true,&"midnight").is_empty())
+	assert_not_same(panel._assignment_sizes,sizes)
+	assert_true(panel._measure(view,"ko",175,true,&"midnight").is_empty())
+	assert_true(panel.configure("ko",125,true,&"midnight"))
+	assert_not_same(panel._assignment_sizes,sizes)

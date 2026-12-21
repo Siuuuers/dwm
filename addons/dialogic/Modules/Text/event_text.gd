@@ -37,7 +37,7 @@ var character_identifier: String:
 			portrait = ""
 			ui_update_needed.emit()
 
-static var regex := RegEx.create_from_string(r'\s*((")?(?<name>(?(2)[^"\n]*|[^(: \n]*))(?(2)"|)(\W*(?<portrait>\(.*\)))?\s*(?<!\\):)?(?<text>(.|\n)*)')
+static var regex := RegEx.create_from_string(r'\s*((")?(?<name>(?(2)[^"\n]*|[^(: \n]*))(?(2)"|)(\W*(?<portrait>\(.*\)))?\s*(?<!\\):)?(?<text>(?s:.*))')
 static var split_regex := RegEx.create_from_string(r"((\[n\]|\[n\+\])?((?!(\[n\]|\[n\+\]))(.|\n))+)")
 
 enum States {REVEALING, IDLE, DONE}
@@ -379,7 +379,7 @@ func from_text(string:String) -> void:
 	# A speaker or portrait requires a colon. Let the parser handle leading
 	# whitespace as well, including Unicode whitespace in imported timelines.
 	var first := prose.unicode_at(0) if not prose.is_empty() else 0
-	if first < 33 or first > 126 or prose.contains(":"):
+	if first < 33 or (first > 126 and first != 0x201C) or prose.contains(":"):
 		var result := regex.search(prose)
 		if not result:
 			return

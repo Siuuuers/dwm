@@ -97,6 +97,28 @@ func test_selected_receipt_refusal_order_keeps_input_and_issuer_checks() -> void
 		&"scene_receipt_invalid")
 	assert_eq(CONTRACT.validate_selected_scene_receipts({}, null).code, &"scene_receipt_issuer_unbound")
 
+func test_explicit_receipt_bundle_never_defaults_to_installed_story() -> void:
+	var issuer := DesktopIdentityNonceIssuer.new()
+	var selected := DialogicEntryManifest.scene_contract_tables()
+	assert_true(selected.ok)
+	if not selected.ok: return
+	var result := CONTRACT.validate_selected_scene_receipts({}, issuer)
+	assert_true(result.ok)
+	assert_eq(CONTRACT.validate_scene_receipts({}, selected.bundle, issuer), result)
+	assert_eq(CONTRACT.validate_scene_receipts({}, {}, issuer).code, &"scene_bundle_invalid")
+	assert_eq(CONTRACT.validate_scene_receipts({}, {}, null).code, &"scene_receipt_issuer_unbound")
+	assert_eq(CONTRACT.validate_scene_receipts({"bad": Vector2.ZERO}, {}, null).code, &"scene_receipt_invalid")
+
+func test_scene_identity_comparison_preserves_canonical_equivalence_and_type() -> void:
+	var values := [null, true, 0, 1, 1.0, INF, 9007199254740992, 9007199254740993,
+		"", "run.01", &"run.01", "run.02", "葉\n", "é", "e\u0301", Vector2.ZERO,
+		{"id": 1, "day": "A"}, {"day": "A", "id": 1}, [1], [1.0]]
+	for left: Variant in values:
+		var digest := CanonicalJsonWriter.sha256(left)
+		for right: Variant in values:
+			var expected := CONTRACT._same_types(left, right) and not digest.is_empty() and digest == CanonicalJsonWriter.sha256(right)
+			assert_eq(RUN._scene_exact_value(left, right), expected)
+
 func test_compact_admission_needs_no_historical_publication_callback() -> void:
 	if not _ready_fixture(): return
 	var bridge: Object = fixture.game._scene_event_bridge
@@ -173,6 +195,28 @@ func test_frozen_commands_are_authenticated_detached_and_rechecked_on_next_call(
 	assert_false(RUN.validate(changed).ok)
 	assert_true(FROZEN_RUN.validate(fixture.snapshot).ok)
 	assert_eq(fixture.observed_state(), before)
+
+func test_compact_semantics_match_independent_expansion_and_recheck_on_each_call() -> void:
+	if not _ready_fixture(): return
+	var snapshot: Dictionary = fixture.snapshot.duplicate(true)
+	var checkpoint: Dictionary = snapshot.narrative_checkpoint
+	assert_eq(checkpoint.reading_session.schema_version, 7)
+	assert_true(RUN.validate(snapshot).ok)
+	assert_true(fixture.game.validate_scene_snapshot_semantics(snapshot, fixture.bundle).ok)
+	var role: String = checkpoint.frozen_context.role
+	checkpoint.frozen_context.role = "TEST.other"
+	var direct: Dictionary = fixture.game.validate_scene_snapshot_semantics(snapshot, fixture.bundle)
+	assert_eq(direct.code, &"reading_entry_context_mismatch")
+	assert_eq(RUN.validate(snapshot).code, direct.code)
+	checkpoint.frozen_context.role = role
+	assert_true(RUN.validate(snapshot).ok)
+	var expanded := READING.expanded_checkpoint_view(checkpoint)
+	assert_true(expanded.ok, str(expanded))
+	if not expanded.ok: return
+	snapshot.narrative_checkpoint = expanded.value
+	assert_eq(snapshot.narrative_checkpoint.reading_session.schema_version, 5)
+	assert_true(RUN.validate(snapshot).ok)
+	assert_true(fixture.game.validate_scene_snapshot_semantics(snapshot, fixture.bundle).ok)
 
 func test_semantic_owner_does_not_reuse_another_issuers_frozen_proof() -> void:
 	if not _ready_fixture(): return
@@ -354,3 +398,24 @@ func test_restored_lifecycle_keeps_issued_continuation_sources_after_input_chang
 	assert_true(retained.remap_receipt_provenance.source_ids.is_read_only())
 	assert_true(lifecycle.commit_restore(lifecycle.to_dict()).ok)
 	assert_same(lifecycle.to_dict().restore_provenance, retained)
+
+func test_snapshot_number_scan_preserves_input_and_exact_errors() -> void:
+	if not _ready_fixture(): return
+	var snapshot: Dictionary = fixture.snapshot.duplicate(true)
+	var clean := RUN.validate(snapshot)
+	assert_true(clean.ok)
+	if not clean.ok: return
+	assert_same(clean.value.candidate, snapshot)
+	snapshot.gameplay.money = 12.0
+	var normalized := RUN.validate(snapshot)
+	assert_true(normalized.ok, str(normalized))
+	if not normalized.ok: return
+	assert_eq(normalized.value.candidate.gameplay.money, 12)
+	assert_eq(typeof(snapshot.gameplay.money), TYPE_FLOAT)
+	assert_same(normalized.value.candidate.contacts, snapshot.contacts)
+	snapshot.gameplay["extra"] = [0.5, {"bad": INF}]
+	var refused := RUN.validate(snapshot)
+	assert_eq(refused.code, &"invalid_primitive")
+	assert_eq(refused.message, "non-finite number at $.gameplay.extra[1].bad")
+	snapshot.checkpoint_sequence = float(snapshot.checkpoint_sequence)
+	assert_eq(RUN.validate(snapshot).code, &"scene_initial_types_invalid")

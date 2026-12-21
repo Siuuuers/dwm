@@ -142,3 +142,39 @@ func test_forged_catalog_cannot_revive_retired_purchase() -> void:
 	assert_eq(_issuer.next, 0)
 	assert_true(_game_state.previews.is_empty())
 	assert_true(_game_state.commits.is_empty())
+
+
+class ChangingCatalog extends DataCatalog:
+	var price := 45
+
+	func get_shop_items() -> Array:
+		var items := super.get_shop_items()
+		items[0].price = price
+		return items
+
+
+func test_refresh_isolates_returned_rows_and_rechecks_owner_and_session() -> void:
+	var first: Dictionary = _port.get_catalog("en")
+	first.value[0].unit_price = 0
+	first.value[0].name = "changed"
+	first.value.pop_back()
+	_game_state.inventory["priscilla_gift"] = 1
+	_game_state.money = 17
+	_game_state.coins = 2
+	var next: Dictionary = _port.get_catalog("ja")
+	assert_eq(next.value.size(), 8)
+	assert_eq(next.value[0].unit_price, 45)
+	assert_eq(next.value[0].name, preload("res://scripts/ui/shop/ShopCopy.gd").item_name("ja", "crystal_stutters"))
+	assert_false(next.value[5].available)
+	assert_eq(next.balances, {"money": 17, "coins": 2})
+	_game_state.generation += 1
+	assert_eq(_port.get_catalog("en").code, &"stale_live_session")
+
+
+func test_injected_catalog_subclasses_can_change_between_refreshes() -> void:
+	var catalog := ChangingCatalog.new()
+	var port := PORT.new()
+	assert_true(port.configure_scene(_game_state, catalog, _issuer, _gate).ok)
+	assert_eq(port.get_catalog("en").value[0].unit_price, 45)
+	catalog.price = 46
+	assert_eq(port.get_catalog("en").value[0].unit_price, 46)

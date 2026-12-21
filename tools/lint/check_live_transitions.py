@@ -1,6 +1,6 @@
 import re
 
-from check_history import SESSION, comparison_base, selected_owners, source
+from check_history import SESSION, comparison_base, read_sources, selected_owners
 from gdscript_calls import code_only, function_body
 
 BOOTSTRAP = 'autoload/ApplicationBootstrap.gd'
@@ -145,7 +145,7 @@ def violations(sources):
 
 if __name__ == '__main__':
     owners = selected_owners({rule[0] for rule in (*RULES, *REWARDS)}, 'check_live_transitions.py', comparison_base())
-    errors = violations({path: source(path) for path in sorted(owners)})
+    errors = violations(read_sources(owners))
     for error in errors:
         print(error)
     print(f'Live transition lint: {len(owners)} owner(s), {len(errors)} violation(s)')

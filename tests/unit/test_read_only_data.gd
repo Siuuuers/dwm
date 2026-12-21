@@ -13,6 +13,7 @@ func test_freeze_preserves_nested_containers_and_scalar_arrays() -> void:
 	assert_true(records.is_read_only())
 	assert_true(records[0].is_read_only())
 	assert_true(counts.is_read_only())
+	assert_true(READ_ONLY.containers_are_read_only(root))
 	assert_eq(counts, [0, 2, 1])
 	assert_true(root.labels.is_read_only())
 
@@ -55,3 +56,23 @@ func test_mixed_children_preserve_identity_and_explicit_deep_freeze() -> void:
 	assert_true(shared.is_read_only())
 	assert_true(shared.counts.is_read_only())
 	assert_eq(nested, [null, true, {"counts": [1, 2]}, "label"])
+
+func test_deep_traversal_crosses_frozen_rows_in_typed_tables_without_replacing_them() -> void:
+	var payload := {"items": [1, 2]}
+	var row: Array[Dictionary] = [payload]
+	row.make_read_only()
+	var table: Dictionary[String, Array] = {"first": row, "second": row}
+	table.make_read_only()
+	var root: Array[Dictionary] = [table]
+	READ_ONLY.freeze(root)
+	assert_true(root.is_read_only())
+	assert_false(payload.is_read_only())
+	assert_false(READ_ONLY.containers_are_read_only(root))
+	READ_ONLY.freeze(root, true)
+	assert_true(READ_ONLY.containers_are_read_only(root))
+	assert_same(root[0], table)
+	assert_same(table.first, table.second)
+	assert_same(table.first[0], payload)
+	assert_true(payload.is_read_only())
+	assert_true(payload.items.is_read_only())
+	assert_eq(payload.items, [1, 2])

@@ -5,6 +5,11 @@ const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 static var _outside_plain_ascii := RegEx.create_from_string("[^\\x20-\\x21\\x23-\\x5B\\x5D-\\x7E]")
 static var _non_native_character := RegEx.create_from_string("[^\\x08-\\x0A\\x0C-\\x0D\\x20-\\x{D7FF}\\x{E000}-\\x{10FFFF}]")
 
+static var _hash_pattern := RegEx.create_from_string("\\A[0-9a-f]{64}\\z")
+
+static func is_sha256(value: Variant) -> bool:
+	return value is String and value.length() == 64 and _hash_pattern.search(value) != null
+
 static func sha256(value: Variant) -> String:
 	var emitted: Dictionary = stringify(value)
 	if not emitted.get("ok", false):
@@ -21,7 +26,7 @@ static func stringify(value: Variant) -> Dictionary:
 		return {"ok": false, "code": &"self_check_failed", "message": "Canonical JSON did not round-trip exactly"}
 	return _ok(emitted["value"])
 
-static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
+static func _can_use_native_encoder(value: Variant, depth := 0, require_frozen := false) -> bool:
 	if depth > 64:
 		return false
 	if value is String or value is StringName:
@@ -31,15 +36,17 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 		return true
 	if value is Array:
 		var items: Array = value
+		if require_frozen and not items.is_read_only(): return false
 		var element_type := items.get_typed_builtin()
 		if depth < 64 and (element_type == TYPE_INT or element_type == TYPE_BOOL):
 			return true
 		for item in items:
-			if not _can_use_native_encoder(item, depth + 1):
+			if not _can_use_native_encoder(item, depth + 1, require_frozen):
 				return false
 		return true
 	if value is Dictionary:
 		var members: Dictionary = value
+		if require_frozen and not members.is_read_only(): return false
 		var has_string_names := false
 		for key in members:
 			if not key is String:
@@ -48,7 +55,7 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 			var name: String = key
 			if not name.is_valid_ascii_identifier() and _non_native_character.search(name) != null:
 				return false
-			if not _can_use_native_encoder(members[key], depth + 1):
+			if not _can_use_native_encoder(members[key], depth + 1, require_frozen):
 				return false
 		if has_string_names:
 			var normalized_keys := {}
@@ -56,6 +63,9 @@ static func _can_use_native_encoder(value: Variant, depth := 0) -> bool:
 				normalized_keys[str(key)] = true
 			return normalized_keys.size() == members.size()
 		return true
+	if value is float and depth > 0:
+		var encoded := _emit_float(value)
+		return encoded.ok and not encoded.get("round_trip_failed", false) and encoded.value == JSON.stringify(value)
 	return false
 
 static func _emit(value: Variant) -> Dictionary:
@@ -188,37 +198,36 @@ static func normalize_engine_values(value: Variant, integral_floats: bool = fals
 		var array: Variant = null
 		for index: int in source_array.size():
 			var element: Variant = source_array[index]
-			if array == null and (element is int or element is bool or element is String or element == null):
-				continue
-			var normalized_element: Variant = normalize_engine_values(element, integral_floats)
-			if array == null and not is_same(normalized_element, element):
+			if element is int or element is String or element is bool or element == null: continue
+			var normalized: Variant = normalize_engine_values(element, integral_floats)
+			if is_same(normalized, element): continue
+			if array == null:
 				array = []
-				for prior: int in index:
-					array.append(source_array[prior])
-			if array != null: array.append(normalized_element)
+				array.assign(source_array)
+			array[index] = normalized
 		return source_array if array == null else array
 	if value is Dictionary:
-		var source_dictionary: Dictionary = value
-		var dictionary: Variant = null
+		var source: Dictionary = value
+		var result: Variant = null
 		var visited := 0
-		for raw_key: Variant in source_dictionary:
-			var member: Variant = source_dictionary[raw_key]
-			if dictionary == null and raw_key is String \
-					and (member is String or member is int or member is bool or member == null):
+		for raw_key: Variant in source:
+			var member: Variant = source[raw_key]
+			if raw_key is String and (member is String or member is int or member is bool or member == null):
+				if result != null: result[raw_key] = member
 				visited += 1
 				continue
-			var key: Variant = String(raw_key) if typeof(raw_key) == TYPE_STRING_NAME else raw_key
-			var normalized_member: Variant = normalize_engine_values(member, integral_floats)
-			if dictionary == null and (not is_same(key, raw_key) or not is_same(normalized_member, member)):
-				dictionary = {}
+			var key: Variant = String(raw_key) if raw_key is StringName else raw_key
+			var normalized: Variant = normalize_engine_values(member, integral_floats)
+			if result == null and (raw_key is StringName or not is_same(normalized, member)):
+				result = {}
 				var copied := 0
-				for prior_key: Variant in source_dictionary:
+				for prior: Variant in source:
 					if copied == visited: break
-					dictionary[prior_key] = source_dictionary[prior_key]
+					result[prior] = source[prior]
 					copied += 1
-			if dictionary != null: dictionary[key] = normalized_member
+			if result != null: result[key] = normalized
 			visited += 1
-		return source_dictionary if dictionary == null else dictionary
+		return source if result == null else result
 	return value
 
 static func _deep_same(left: Variant, right: Variant) -> bool:

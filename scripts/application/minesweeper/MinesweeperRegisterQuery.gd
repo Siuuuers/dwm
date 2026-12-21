@@ -1,15 +1,34 @@
 class_name MinesweeperRegisterQuery
 extends RefCounted
 
+const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const PERFORMANCE := preload("res://scripts/domain/minesweeper/BoardPerformance.gd")
 const BOARD_QUERY := preload("res://scripts/application/minesweeper/MinesweeperBoardPresentationQuery.gd")
 const IDENTITY := preload("res://scripts/domain/desktop/DesktopIdentity.gd")
 const DIFFICULTIES := ["beginner", "intermediate", "expert"]
 
+var _active_snapshot: Dictionary = {}
+var _active_register: Dictionary = {}
+
+
+func read(snapshot: Dictionary, game_state: Object) -> Dictionary:
+	if is_same(snapshot, _active_snapshot) and not _active_register.is_empty():
+		var register := _active_register.duplicate(true)
+		register.rounds = _rounds(game_state)
+		if not register.rounds is int: return _unavailable()
+		return {"ok": true, "value": register}
+	_active_snapshot = {}
+	_active_register = {}
+	var result := desktop(snapshot, game_state)
+	if result.ok and snapshot.phase == "ACTIVE_VISIBLE" and not result.value.custody \
+			and READ_ONLY.containers_are_read_only(snapshot):
+		_active_snapshot = snapshot
+		_active_register = result.value.duplicate(true)
+	return result
+
 
 static func desktop(snapshot: Dictionary, game_state: Object) -> Dictionary:
-	if not is_instance_valid(game_state): return _unavailable()
-	var rounds: Variant = game_state.get("minesweeper_rounds_left")
+	var rounds: Variant = _rounds(game_state)
 	if not rounds is int: return _unavailable()
 	var difficulty: Variant = difficulty_of(snapshot, game_state)
 	if difficulty == null: return _unavailable()
@@ -24,6 +43,10 @@ static func desktop(snapshot: Dictionary, game_state: Object) -> Dictionary:
 	}}
 
 
+static func _rounds(game_state: Object) -> Variant:
+	return game_state.get("minesweeper_rounds_left") if is_instance_valid(game_state) else null
+
+
 static func retained_metrics(snapshot: Dictionary) -> Dictionary:
 	var no_flag := "intact"
 	var foresight: Variant = null
@@ -36,9 +59,10 @@ static func retained_metrics(snapshot: Dictionary) -> Dictionary:
 	if not history.is_empty():
 		var flags := {}
 		for action: Dictionary in history.actions:
-			if StringName(action.kind) != &"set_flag": continue
-			if not action.get("flagged") is bool: return _unavailable()
-			if action.flagged:
+			if action.kind != "set_flag": continue
+			var flagged: Variant = action.get("flagged")
+			if not flagged is bool: return _unavailable()
+			if flagged:
 				flags[int(action.cell_index)] = true
 				no_flag = "lost"
 			else:

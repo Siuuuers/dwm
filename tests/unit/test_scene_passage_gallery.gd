@@ -140,11 +140,16 @@ func test_gallery_requires_finish_and_routes_bounded_replay_without_profile_writ
 	var replay := REPLAY.new()
 	assert_true(replay.configure(fixture.profile, bridge).ok)
 	assert_false(replay.get_variants(ID).ok)
+	assert_eq(replay.passage_title(ID, "en"), "")
 	assert_false(replay.begin(ID).ok)
 	assert_eq(bridge.starts, [])
 	assert_true(_finish(fixture).ok)
 	assert_eq(replay.get_variants(ID).value.records, [{"signature_id": ID}])
 	assert_eq(replay.passage_title(ID, "en"), "Ending 1")
+	bridge.catalogue = {}
+	assert_eq(replay.passage_title(ID, "en"), "")
+	assert_false(replay.get_variants(ID).ok)
+	bridge.catalogue = CATALOG.inspect(_bundle()).value.records
 	var before: Dictionary = fixture.profile.get_profile_snapshot()
 	var bytes: Dictionary = fixture.ops.snapshot_persisted()
 	assert_true(replay.begin(ID).ok)
@@ -191,3 +196,12 @@ func test_entry_start_marker_includes_first_caption_without_invented_preceding_t
 		assert_eq(result.value.records[ID].line_ids, ["TEST.before", "TEST.first", "TEST.last"])
 	bundle.scene_programme.entries[0].markers[1].after_line_id = ""
 	assert_false(CATALOG.inspect(bundle).ok, "Finish still requires an actual last caption")
+
+func test_passage_ids_keep_the_exact_ascii_alphabet_and_prefix() -> void:
+	for value: Variant in [null, 1, &"passage.id", "", "passage.", "Passage.test", "passage.月", "passage.é", "passage.０"]:
+		assert_false(CATALOG.valid_id(value), str(value))
+	assert_true(CATALOG.valid_id("passage.9-A_b.c"))
+	for code in range(1, 128):
+		var character := String.chr(code)
+		var allowed := character in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"
+		assert_eq(CATALOG.valid_id("passage." + character), allowed, str(code))

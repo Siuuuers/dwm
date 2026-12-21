@@ -97,37 +97,18 @@ const _ITEM_NAMES := {
 }
 
 
-const _ITEM_DESCRIPTIONS := {
-	"en": {
-		"crystal_stutters": "A keepsake stored in your inventory. No decorative effect.",
-		"inked_silk_string": "A keepsake stored in your inventory. No decorative effect.",
-		"letter_with_wax_seal": "A keepsake stored in your inventory. No decorative effect.",
-	},
-	"zh_CN": {
-		"crystal_stutters": "存放于物品栏的纪念品，不会产生装饰效果。",
-		"inked_silk_string": "存放于物品栏的纪念品，不会产生装饰效果。",
-		"letter_with_wax_seal": "存放于物品栏的纪念品，不会产生装饰效果。",
-	},
-	"zh_HK": {
-		"crystal_stutters": "存放於物品欄的紀念品，不會產生裝飾效果。",
-		"inked_silk_string": "存放於物品欄的紀念品，不會產生裝飾效果。",
-		"letter_with_wax_seal": "存放於物品欄的紀念品，不會產生裝飾效果。",
-	},
-	"ja": {
-		"crystal_stutters": "インベントリに保管する記念品です。装飾効果はありません。",
-		"inked_silk_string": "インベントリに保管する記念品です。装飾効果はありません。",
-		"letter_with_wax_seal": "インベントリに保管する記念品です。装飾効果はありません。",
-	},
-	"ko": {
-		"crystal_stutters": "인벤토리에 보관하는 기념품입니다. 장식 효과는 없습니다.",
-		"inked_silk_string": "인벤토리에 보관하는 기념품입니다. 장식 효과는 없습니다.",
-		"letter_with_wax_seal": "인벤토리에 보관하는 기념품입니다. 장식 효과는 없습니다.",
-	},
+const KEEPSAKES := ["crystal_stutters", "inked_silk_string", "letter_with_wax_seal"]
+const KEEPSAKE_DESCRIPTION := {
+	"en": "A keepsake stored in your inventory. No decorative effect.",
+	"zh_CN": "存放于物品栏的纪念品，不会产生装饰效果。",
+	"zh_HK": "存放於物品欄的紀念品，不會產生裝飾效果。",
+	"ja": "インベントリに保管する記念品です。装飾効果はありません。",
+	"ko": "인벤토리에 보관하는 기념품입니다. 장식 효과는 없습니다.",
 }
 
 
 static func item_description(locale: String, item_id: String) -> String:
-	return _ITEM_DESCRIPTIONS.get(_locale_id(locale), {}).get(item_id, "")
+	return KEEPSAKE_DESCRIPTION.get(_locale_id(locale), "") if item_id in KEEPSAKES else ""
 
 
 static func text(locale: String, key: String) -> String:
