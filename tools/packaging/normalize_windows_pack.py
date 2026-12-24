@@ -162,13 +162,13 @@ def pack_fallback_font(data):
 
 
 def number_paths(aliases, paths):
-    """Use the shortest fixed-width base-36 IDs that preserve sorted pack order."""
+    """Use hidden root files with fixed-width base-36 IDs to preserve sorted pack order."""
     digits = b'0123456789abcdefghijklmnopqrstuvwxyz'
     width = 1
     while len(digits) ** width < len(paths):
         width += 1
     for target, code in zip(sorted(paths), product(digits, repeat=width)):
-        short = b'.a/' + bytes(code) + b'.' + target.rsplit(b'.', 1)[1]
+        short = b'.' + bytes(code) + b'.' + target.rsplit(b'.', 1)[1]
         if len(short) < len(target):
             aliases[target] = short
 
