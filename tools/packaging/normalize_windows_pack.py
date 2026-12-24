@@ -211,7 +211,9 @@ def compact_remaps(source, entries, names, base, directory):
             number_paths(aliases, {target for target, _ in imports.values()})
     if len(set(aliases.values())) != len(aliases) or names.intersection(aliases.values()):
         raise ValueError('Conflicting exported resource paths')
-    remaps = {name: b'[remap]\npath="res://' + aliases.get(target, target) + b'"'
+    # Godot 4.6.3 ResourceLoader::_path_remap accepts the path assignment
+    # as its first token. Leave multi-field files and import metadata intact.
+    remaps = {name: b'path="res://' + aliases.get(target, target) + b'"'
               for name, target in targets.items()}
     for name, (target, data) in imports.items():
         if target in aliases:
