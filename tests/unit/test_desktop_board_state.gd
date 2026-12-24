@@ -1238,6 +1238,26 @@ func test_scene_first_reveal_rejects_a_board_from_a_different_materialized_layou
 	assert_eq(fixture.state.read_state(), before)
 
 
+func test_board_commands_reject_invalid_actions_without_freezing_or_adopting_them() -> void:
+	var fixture := _scene_fixture()
+	var previous := _scene_start(fixture)
+	if previous.is_empty(): return
+	var input := {"transaction_id": "flag", "request_fingerprint": "flag", "identity": previous.identity,
+		"expected_revision": previous.revision, "kind": &"set_flag"}
+	var invalid: Dictionary = REDUCER.set_flag(previous.board.board, 63, true, "flag").value.board.duplicate(true)
+	invalid.actions[0].revision = 2
+	for adopt: bool in [false, true]:
+		var refused: Dictionary = fixture.state.apply_board_command(input, invalid, adopt)
+		assert_eq(refused.code, &"board_action_sequence_invalid")
+		assert_false(invalid.is_read_only())
+		assert_eq(fixture.state.read_state(), previous)
+	input.identity = IDENTITY_B
+	input.expected_revision = 0
+	assert_eq(fixture.state.apply_board_command(input, invalid, true).code, &"stale_revision")
+	input.expected_revision = previous.revision
+	assert_eq(fixture.state.apply_board_command(input, invalid, true).code, &"identity_mismatch")
+
+
 func test_atomic_and_deferred_board_commands_reject_layouts_outside_the_live_spec() -> void:
 	var fixture := _scene_fixture()
 	var previous := _scene_start(fixture)

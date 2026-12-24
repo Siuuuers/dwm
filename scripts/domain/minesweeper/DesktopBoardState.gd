@@ -257,12 +257,8 @@ func prepare_debug_slice(input: Dictionary, generation: Dictionary) -> Dictionar
 	if _phase != _PHASE_PREPARING:
 		return _fail(&"debug_slice_requires_preparing_phase",
 			"a Debug slice may only run while the board is PREPARING", {"phase": _phase})
-	var revision_check := _check_revision(input)
-	if not revision_check.get("ok", false):
-		return revision_check
-	var identity_check := _check_identity_matches_live(input)
-	if not identity_check.get("ok", false):
-		return identity_check
+	var live := _check_live_attempt(input)
+	if not live.ok: return live
 
 	var spec: Dictionary = (_candidate as Dictionary)["spec"]
 	var done: Variant = generation.get("done")
@@ -404,18 +400,16 @@ func _prepare_board_command(input: Dictionary, reduced_board: Dictionary, adopt_
 	if _phase != _PHASE_ACTIVE_VISIBLE:
 		return _fail(&"board_command_requires_active_visible_phase",
 			"a board command may only run while the board is ACTIVE_VISIBLE", {"phase": _phase})
-	var revision_check := _check_revision(input)
-	if not revision_check.get("ok", false):
-		return revision_check
-	var identity_check := _check_identity_matches_live(input)
-	if not identity_check.get("ok", false):
-		return identity_check
+	var live := _check_live_attempt(input)
+	if not live.ok: return live
 	var kind: Variant = input.get("kind")
 	if not (kind is StringName) or not [&"reveal", &"set_flag", &"chord"].has(kind):
 		return _fail(&"invalid_board_command_kind", "input.kind must be reveal, set_flag, or chord", {})
-	var board_valid := _BOARD_SCHEMA.check_board(reduced_board)
-	if not board_valid.get("ok", false):
-		return board_valid
+	# The scene envelope checks the board before an atomic move can commit.
+	# Deferred moves must also reject invalid input before freezing it.
+	if not _scene_snapshot_format or not adopt_board:
+		var board_valid := _BOARD_SCHEMA.check_board(reduced_board)
+		if not board_valid.ok: return board_valid
 	var live_board: Dictionary = _board
 	var board_after := {"board": reduced_board}
 	if not _scene_snapshot_format: board_after["paid_start_receipt"] = live_board.paid_start_receipt
@@ -432,12 +426,8 @@ func prepare_visibility(input: Dictionary, visible: bool) -> Dictionary:
 		return _fail(&"visibility_requires_active_phase",
 			"visibility may only change while the board is ACTIVE_VISIBLE or ACTIVE_SUSPENDED",
 			{"phase": _phase})
-	var revision_check := _check_revision(input)
-	if not revision_check.get("ok", false):
-		return revision_check
-	var identity_check := _check_identity_matches_live(input)
-	if not identity_check.get("ok", false):
-		return identity_check
+	var live := _check_live_attempt(input)
+	if not live.ok: return live
 	var phase_after := _PHASE_ACTIVE_VISIBLE if visible else _PHASE_ACTIVE_SUSPENDED
 	return _envelope(input, &"visibility", phase_after, _identity, null, _board, null)
 
@@ -452,12 +442,8 @@ func prepare_settlement(input: Dictionary, settlement: Dictionary) -> Dictionary
 	var live_board: Dictionary = _board
 	if not bool((live_board["board"] as Dictionary)["terminal"]):
 		return _fail(&"settlement_requires_terminal_board", "the live board must be terminal", {})
-	var revision_check := _check_revision(input)
-	if not revision_check.get("ok", false):
-		return revision_check
-	var identity_check := _check_identity_matches_live(input)
-	if not identity_check.get("ok", false):
-		return identity_check
+	var live := _check_live_attempt(input)
+	if not live.ok: return live
 	if typeof(settlement) != TYPE_DICTIONARY or settlement.is_empty():
 		return _fail(&"invalid_settlement", "settlement must be a nonempty dictionary", {})
 	return _envelope(input, &"settlement", _PHASE_SETTLING, _identity, null, live_board, settlement)
@@ -605,6 +591,12 @@ func _validate_common(input: Dictionary, allow_null_identity: bool = false) -> D
 	return {"ok": true}
 
 
+func _check_live_attempt(input: Dictionary) -> Dictionary:
+	var revision := _check_revision(input)
+	if not revision.ok: return revision
+	return _check_identity_matches_live(input)
+
+
 func _check_revision(input: Dictionary) -> Dictionary:
 	if int(input["expected_revision"]) != _revision:
 		return _fail(&"stale_revision", "expected_revision no longer matches the live revision",
@@ -732,9 +724,7 @@ func prepare_shell_flag(input: Dictionary, shell: Dictionary) -> Dictionary:
 func _validate_shell_input(input: Dictionary) -> Dictionary:
 	var checked := _validate_common(input, true)
 	if not checked.ok: return checked
-	checked = _check_revision(input)
-	if not checked.ok: return checked
-	return _check_identity_matches_live(input)
+	return _check_live_attempt(input)
 
 
 func _validate_candidate_shell(candidate: Dictionary, phase: String, scene: bool = false) -> Dictionary:
@@ -823,10 +813,8 @@ static func _validate_scene_settlement(snapshot: Dictionary) -> Dictionary:
 func prepare_dismiss_inspection(input: Dictionary) -> Dictionary:
 	var common := _validate_common(input)
 	if not common.ok: return common
-	var revision := _check_revision(input)
-	if not revision.ok: return revision
-	var identity := _check_identity_matches_live(input)
-	if not identity.ok: return identity
+	var live := _check_live_attempt(input)
+	if not live.ok: return live
 	if not _settled_inspection: return _fail(&"settled_inspection_required", "", {})
 	return _envelope(input, &"dismiss_inspection", _PHASE_NONE, null, null, null, null)
 
