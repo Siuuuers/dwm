@@ -358,6 +358,7 @@ try {
     $toolingFiles = @(
         $catalogSources
         'art/asset-paths.csv'
+        'data/manifests/authored_week_source.json'
         'data/manifests/dialogic_ids.json'
         'data/manifests/effects.json'
         'data/manifests/schedule_actions.v1.json'

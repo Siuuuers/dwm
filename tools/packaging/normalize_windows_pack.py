@@ -79,8 +79,9 @@ def player_uids(cache, files):
         name = path[6:]
         if name.startswith(b'art/environments/paintings/') and name.endswith(b'.jpg') and name + b'.import' not in files:
             continue
-        if name.startswith((b'addons/dialogic/', b'scripts/', b'assets/')) and not any(
-                name + suffix in files for suffix in (b'', b'.import', b'.remap')):
+        # A pack exported after an editor scan may still index development files.
+        if (name.startswith((b'addons/', b'scripts/', b'assets/', b'tests/', b'tools/', b'docs/'))
+                and name not in files and name + b'.remap' not in files and name + b'.import' not in files):
             continue
         result.extend(struct.pack('<QI', uid, len(path)))
         result.extend(path)

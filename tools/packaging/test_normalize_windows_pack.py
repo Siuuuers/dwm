@@ -235,6 +235,10 @@ class WindowsPackTest(unittest.TestCase):
              b'other.gd'], 1)]
         original = rows[::-1] + [(5, b'res://addons/dialogic/Editor/unused.gd'),
                                 (6, b'res://scripts/unused.gd'), (7, b'res://assets/unused.otf')]
+        original.extend(enumerate([
+            b'res://addons/gut/gui/GutRunner.gd', b'res://addons/godot_state_charts/plugin.gd',
+            b'res://tests/example.gd', b'res://tools/example.gd', b'res://docs/example.gd',
+        ], 8))
         self.path.write_bytes(pack([(name, index(original))] + files))
         expected = pack([(name, index(rows))] + files, [0, 2, 1, 3])
         for _ in range(2):
