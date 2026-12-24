@@ -87,8 +87,20 @@ func test_registry_ids_are_the_closed_three_item_set_the_shop_purchase_participa
 	assert_eq(SHOP_REGISTRY.get_ids(), ["lucky_charm", "debug_key", "supportz"])
 
 
-# The only genuinely RED Shop assertion: get_record() answers not_implemented today, so this can go
-# green only once the registry works AND DataCatalog delegates to it (DECISION 11.9).
+func test_registry_lookups_keep_cached_records_frozen_and_results_detached() -> void:
+	var ids := SHOP_REGISTRY.get_ids()
+	ids.clear()
+	assert_eq(SHOP_REGISTRY.get_ids(), ["lucky_charm", "debug_key", "supportz"])
+	var fetched := SHOP_REGISTRY.get_record("lucky_charm")
+	assert_true(fetched.ok)
+	assert_true(fetched.value.record.is_read_only())
+	assert_true(fetched.value.record.capability_ids.is_read_only())
+	fetched.value.clear()
+	assert_eq(SHOP_REGISTRY.get_record("unknown").code, &"unregistered_shop_item")
+	assert_eq(SHOP_REGISTRY.get_record("lucky_charm").value.record.capability_ids, ["first_cell_zero"])
+	assert_eq(SHOP_REGISTRY.validate_all().value, {"record_count": 3})
+
+
 func test_shop_projection_equals_the_registry_records() -> void:
 	var initialized: Dictionary = SHOP_REGISTRY.initialize()
 	assert_true(initialized.get("ok", false),
