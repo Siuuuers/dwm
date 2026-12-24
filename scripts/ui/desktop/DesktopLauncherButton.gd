@@ -8,8 +8,7 @@ var _icon_texture: Texture2D
 func _ready() -> void:
 	custom_minimum_size = Vector2(176, 176)
 	focus_mode = Control.FOCUS_ALL
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	preload("res://scripts/ui/desktop/DesktopTheme.gd").configure_drawn_button(self)
 	caption = Label.new()
 	caption.name = "Caption"
 	caption.position = Vector2(12, 60)
@@ -19,8 +18,6 @@ func _ready() -> void:
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(caption)
-	for event in [focus_entered, focus_exited, mouse_entered, mouse_exited, button_down, button_up]:
-		event.connect(queue_redraw)
 
 func set_caption(value: String) -> void:
 	caption.text = value
