@@ -30,6 +30,7 @@ var _identity_issuer: Object
 var _mutation_gate: Object
 var _art: Dictionary = {28: {}, 56: {}}
 var _fixed_rows := []
+var _fixed_locale := ""
 var _ownership := {}
 var _pending_purchase: Dictionary = {}
 var _session_handle: Dictionary = {}
@@ -120,17 +121,23 @@ func get_catalog(locale: String) -> Dictionary:
 
 
 func _current_catalog(templates: Array, locale_id: String) -> Dictionary:
-	var names: Dictionary = _COPY._ITEM_NAMES[locale_id]
-	var description: String = _COPY.KEEPSAKE_DESCRIPTION[locale_id]
+	# Only the fixed catalog retains templates. Custom providers supply fresh rows.
+	if _fixed_locale != locale_id:
+		var names: Dictionary = _COPY._ITEM_NAMES[locale_id]
+		var description: String = _COPY.KEEPSAKE_DESCRIPTION[locale_id]
+		for row: Dictionary in templates:
+			var name: String = names.get(row.id, "")
+			if name.is_empty():
+				_fixed_locale = ""
+				return _fail(&"shop_catalog_copy_unavailable")
+			row.name = name
+		for id: String in _COPY.KEEPSAKES:
+			templates[_PUBLIC_ORDER.find(id)].description = description
+	var rows := templates
+	if not _fixed_rows.is_empty():
+		_fixed_locale = locale_id
+		rows = templates.duplicate(true)
 	var inventory: Variant = _game_state.get("inventory")
-	var rows := templates.duplicate(true)
-	for row: Dictionary in rows:
-		var name: String = names.get(row.id, "")
-		if name.is_empty():
-			return _fail(&"shop_catalog_copy_unavailable")
-		row.name = name
-	for id: String in _COPY.KEEPSAKES:
-		rows[_PUBLIC_ORDER.find(id)]["description"] = description
 	if inventory is Dictionary and not inventory.is_empty():
 		for slot: int in _ownership:
 			var key: Variant = _ownership[slot]
