@@ -302,16 +302,30 @@ func _initialize():
                   b'"path": "res://my window.gd"\n}')
         missing = source.replace(b'Window', b'Unused').replace(b'my window', b'unused')
         compiled = source.replace(b'Window', b'Board').replace(b'my window', b'board')
+        compiled = compiled.replace(b'res://my icon.svg', b'')
         files = [(b'board.gd.remap', b'remap'), (b'my window.gd', b'source')]
         raw = b'list=[' + b', '.join([source, missing, compiled]) + b']\n'
         expected = (b'list=[{"base":&"Node","class":&"Window","icon":"res://my icon.svg",'
                     b'"is_abstract":false,"is_tool":true,"language":&"GDScript","path":"res://my window.gd"},'
-                    b'{"base":&"Node","class":&"Board","icon":"res://my icon.svg","is_abstract":false,'
+                    b'{"base":&"Node","class":&"Board","is_abstract":false,'
                     b'"is_tool":true,"language":&"GDScript","path":"res://board.gd"}]\n')
         for cache in (raw, raw.replace(b'\n', b'\r\n'), expected):
             self.path.write_bytes(pack([(name, cache)] + files))
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), pack([(name, expected)] + files, [0, 2, 1]))
+
+    def test_only_the_editor_icon_is_optional_in_a_class_record(self):
+        name = b'.godot/global_script_class_cache.cfg'
+        cache = (b'list=[{"base":&"Node","class":&"Board","is_abstract":false,'
+                 b'"is_tool":false,"language":&"GDScript","path":"res://board.gd"}]\n')
+        for invalid in (cache.replace(b'"is_tool":false,', b''),
+                        cache.replace(b'"is_abstract":false,', b''),
+                        cache.replace(b'"is_abstract"', b'"icon":false,"is_abstract"')):
+            original = pack([(name, invalid), (b'board.gd.remap', b'remap')])
+            self.path.write_bytes(original)
+            with self.assertRaisesRegex(ValueError, 'global class'):
+                normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), original)
 
     def test_invalid_global_class_cache_does_not_rewrite_pack(self):
         for cache in (b'list=[]\n', b'list=[{"path":"res://a.gd"}]\n', b'unknown'):

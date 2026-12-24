@@ -100,14 +100,15 @@ def player_classes(cache, files):
         # The editor emits one flat dictionary per class. Preserve quoted spaces.
         compact = row.replace(b'\n', b'').replace(b'": ', b'":')
         match = re.fullmatch(
-            rb'\{"base":&"[^"\\]*","class":&"[^"\\]+","icon":"[^"\\]*",'
+            rb'\{"base":&"[^"\\]*","class":&"[^"\\]+",(?:"icon":"[^"\\]*",)?'
             rb'"is_abstract":(?:true|false),"is_tool":(?:true|false),'
             rb'"language":&"GDScript","path":"res://([^"\\]+\.gd)"\}', compact)
         if not match:
             raise ValueError('Unexpected global class cache entry')
         name = match[1]
         if name in files or name + b'.remap' in files:
-            kept.append(compact)
+            # Godot 4.6.3 registers classes without consulting the editor icon.
+            kept.append(compact.replace(b'"icon":"",', b''))
     if not kept:
         raise ValueError('No packed global classes')
     return b'list=[' + b','.join(kept) + b']\n'
