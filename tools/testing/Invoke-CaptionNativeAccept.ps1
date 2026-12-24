@@ -362,12 +362,12 @@ function Resolve-Caption([object]$Ready, [object]$Expected) {
                 throw 'CAPTION_PROVIDER_BOUND_WINDOW_CHANGED'
             }
             $snapshot = @($elements | ForEach-Object {
+                $bounds = $_.Current.BoundingRectangle
                 [ordered]@{ name = $_.Current.Name; type = $_.Current.ControlType.ProgrammaticName;
                     enabled = $_.Current.IsEnabled; offscreen = $_.Current.IsOffscreen;
                     focused = $_.Current.HasKeyboardFocus; pid = $_.Current.ProcessId;
                     automation_id = $_.Current.AutomationId; runtime_id = @($_.GetRuntimeId());
-                    physical_rectangle = @($_.Current.BoundingRectangle.X, $_.Current.BoundingRectangle.Y,
-                        $_.Current.BoundingRectangle.Width, $_.Current.BoundingRectangle.Height);
+                    physical_rectangle = @($bounds.X, $bounds.Y, $bounds.Width, $bounds.Height);
                     patterns = @($_.GetSupportedPatterns() | ForEach-Object { $_.ProgrammaticName }) }
             })
             [IO.File]::WriteAllText((Join-Path $output ($Ready.stage + '-tree.json')),
@@ -419,7 +419,7 @@ function Resolve-Caption([object]$Ready, [object]$Expected) {
         Start-Sleep -Milliseconds 100
     }
     if ($null -eq $target -or $null -eq $continueTarget -or $deadline.Elapsed.TotalSeconds -ge 10) {
-        throw "CAPTION_TEXT_OR_CONTINUE_NOT_FOUND_IN_DEADLINE: $($Ready.stage)"
+        throw "CAPTION_TEXT_OR_CONTINUE_NOT_FOUND_IN_DEADLINE: $($Ready.stage) elapsed_ms=$($deadline.ElapsedMilliseconds) matched=$($null -ne $target)"
     }
     $pattern = $null
     if (-not $continueTarget.Current.IsEnabled -or

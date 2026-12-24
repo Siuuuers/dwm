@@ -85,8 +85,8 @@ func bind_input_custody(owner: Node) -> bool:
 	if _input_custody != null:
 		return _input_custody == owner
 	_input_custody = owner
-	owner.connect("source_input_custody_changed", _on_input_custody_changed)
-	_on_input_custody_changed()
+	owner.connect("source_input_custody_changed", retire_input)
+	retire_input()
 	return true
 
 
@@ -99,9 +99,9 @@ func bind_presentation_admission(before_accept: Callable, automatic_admission: C
 
 func is_automatic_advance_admitted(runtime: Node) -> bool:
 	if runtime != _runtime: return true
-	return _admissible() and (not _automatic_admission.is_valid() or bool(_automatic_admission.call()))
+	return is_source_admitted() and (not _automatic_admission.is_valid() or bool(_automatic_admission.call()))
 
-func _on_input_custody_changed() -> void:
+func retire_input() -> void:
 	_cancel_candidate()
 	_fresh_key_event = 0
 	_await_initial_neutral = not _contacts.is_empty() or Input.is_action_pressed(_action())
@@ -115,9 +115,6 @@ func _source_has_custody() -> bool:
 func bind_local_admission(admission: Callable) -> void:
 	_local_admission = admission
 	retire_input()
-
-func retire_input() -> void:
-	_on_input_custody_changed()
 
 func _cancel_candidate() -> void:
 	_candidate.clear()
@@ -137,7 +134,7 @@ func capture_accessibility_accept(target: Control) -> Callable:
 	return _accessibility_accept.bind(target, _accessibility_generation, _caption.get_reveal_generation())
 
 func _accessibility_accept(_request: Variant, target: Control, generation: int, reveal_generation: int) -> void:
-	if generation != _accessibility_generation or not _admissible() \
+	if generation != _accessibility_generation or not is_source_admitted() \
 			or target != _focus_caption() or reveal_generation != _caption.get_reveal_generation() \
 			or not is_accessibility_input_neutral(): return
 	target.grab_focus()
@@ -149,17 +146,13 @@ func _accessibility_accept(_request: Variant, target: Control, generation: int, 
 func _action() -> StringName:
 	return StringName(ProjectSettings.get_setting(ACTION_SETTING, "dialogic_default_action"))
 
-func _admissible() -> bool:
+func is_source_admitted() -> bool:
 	return is_inside_tree() and _source_has_custody() and not get_tree().paused and _foreground and is_instance_valid(_runtime) and not bool(_runtime.get("paused")) \
 		and is_instance_valid(_caption) and _focus_caption().is_visible_in_tree() \
-		and not _caption.get_parsed_text().is_empty()
-
-
-func is_source_admitted() -> bool:
-	return _admissible()
+		and (_caption.get_total_character_count() > 0 or not _caption.get_parsed_text().is_empty())
 
 func _process(_delta: float) -> void:
-	if not _candidate.is_empty() and (not _admissible() \
+	if not _candidate.is_empty() and (not is_source_admitted() \
 			or _candidate.generation != _caption.get_reveal_generation()):
 		_candidate.clear()
 	if _candidate.is_empty(): set_process(false)
@@ -202,7 +195,7 @@ func _input(event: InputEvent) -> void:
 		var neutral := _contacts.is_empty()
 		_contacts[source] = true
 		_candidate.clear()
-		if not neutral or _await_initial_neutral or not _admissible() or _is_double_or_canceled(event):
+		if not neutral or _await_initial_neutral or not is_source_admitted() or _is_double_or_canceled(event):
 			return
 		set_process(true)
 		_candidate = {"source": source, "generation": _caption.get_reveal_generation(),
@@ -240,7 +233,7 @@ func handle_page_input(event: InputEvent) -> bool:
 		return false
 	if event.is_pressed() and not event.is_echo() and _fresh_page_source == _physical_source(event):
 		_fresh_page_source = ""
-		if _admissible():
+		if is_source_admitted():
 			cancel_pending_accept()
 			var bar := _viewport_control.get_v_scroll_bar()
 			if bar.max_value > bar.page and _paged_frame != Engine.get_process_frames():
@@ -256,7 +249,7 @@ func _track_page_contact(event: InputEvent) -> void:
 			return
 		var neutral := _page_contacts.is_empty()
 		_page_contacts[source] = true
-		if neutral and not _await_page_neutral and _admissible() and _focus_caption().has_focus():
+		if neutral and not _await_page_neutral and is_source_admitted() and _focus_caption().has_focus():
 			_fresh_page_source = source
 	else:
 		_page_contacts.erase(source)
@@ -317,16 +310,16 @@ func _submit(pointer: bool) -> void:
 		return
 	var generation: int = _candidate.generation
 	_candidate.clear()
-	if not _admissible() or generation != _caption.get_reveal_generation() \
+	if not is_source_admitted() or generation != _caption.get_reveal_generation() \
 			or _accepted_frame == Engine.get_process_frames():
 		return
 	_submitting = true
 	normal_accept_requested.emit()
-	if not _admissible() or generation != _caption.get_reveal_generation() \
+	if not is_source_admitted() or generation != _caption.get_reveal_generation() \
 			or (_before_accept.is_valid() and not bool(_before_accept.call())):
 		_submitting = false
 		return
-	if not _admissible() or generation != _caption.get_reveal_generation():
+	if not is_source_admitted() or generation != _caption.get_reveal_generation():
 		_submitting = false
 		return
 	_accepted_frame = Engine.get_process_frames()
@@ -350,7 +343,7 @@ func _release_hits_control(viewport_point: Vector2) -> bool:
 	return false
 
 func _inside_source(viewport_point: Vector2) -> bool:
-	if not _admissible(): return false
+	if not is_source_admitted(): return false
 	if is_instance_valid(_scene_input):
 		return _scene_input.is_visible_in_tree() and _contains_point(_scene_input, viewport_point)
 	return is_instance_valid(_viewport_control) and _contains_point(_caption, viewport_point) and _contains_point(_viewport_control, viewport_point)
