@@ -381,6 +381,27 @@ func test_exactly_nine_targets_retain_one_shared_gate_identity() -> void:
 		gate.get_instance_id())
 
 
+func test_incomplete_and_replacement_gates_leave_every_manager_bound_to_the_original() -> void:
+	var made := _make_graph("gate-replacement")
+	if made.is_empty(): return
+	var original: Object = made.bootstrap.get("_application_gate")
+	var incomplete := RefCounted.new()
+	incomplete.add_user_signal("capability_changed")
+	var replacement := FAKE_GATE.new()
+	for name: StringName in made.targets:
+		var manager: Node = made.targets[name]
+		if name == &"AccessibilityManager":
+			assert_true(manager.configure_mutation_gate(original).ok)
+		var refused: Dictionary = manager.configure_mutation_gate(incomplete)
+		assert_eq(refused.code, &"invalid_mutation_gate", name)
+		if name in [&"GameState", &"SaveManager"]:
+			assert_eq(refused.message, "missing method: acquire", name)
+		assert_eq(manager.configure_mutation_gate(replacement).code, &"mutation_gate_already_configured", name)
+		var rebound: Dictionary = manager.configure_mutation_gate(original)
+		assert_true(rebound.value.already_configured, name)
+		assert_eq(rebound.value.gate_instance_id, original.get_instance_id(), name)
+
+
 func test_one_desktop_host_is_shared_by_route_restore_and_the_direct_checkpoint_provider() -> void:
 	var made := _make_graph("desktop-host")
 	if made.is_empty():

@@ -438,7 +438,7 @@ func _construct_and_inject_mutation_gate(mode: StringName) -> Dictionary:
 		if typeof(produced) != TYPE_OBJECT or produced == null: return _failure(&"invalid_mutation_gate", "Factory did not return an Object")
 		gate = produced
 		targets = DEVELOPMENT_GATE_TARGETS[mode]
-	if not _is_compatible_gate(gate): return _failure(&"invalid_mutation_gate", "Factory returned an incompatible gate")
+	if not APPLICATION_MUTATION_GATE_SCRIPT.is_compatible(gate): return _failure(&"invalid_mutation_gate", "Factory returned an incompatible gate")
 	_application_gate = gate
 	return _inject_mutation_gate(targets, mode)
 
@@ -931,12 +931,6 @@ func _desktop_day_change_fatal(code: StringName, new_day: int, raw_diagnostics: 
 	_application_gate.latch_fatal(failure)
 	_application_gate.guard_external(&"desktop_day_change_dispatch")
 
-
-func _is_compatible_gate(gate: Object) -> bool:
-	if not gate.has_signal("capability_changed"): return false
-	for method in [&"acquire", &"release", &"guard_external", &"is_active", &"get_active_owner", &"is_internal_owner_active", &"latch_fatal", &"is_fatal_latched"]:
-		if not gate.has_method(method): return false
-	return true
 
 func _stage_target(stage_id: StringName) -> StringName:
 	return {

@@ -460,9 +460,9 @@ static func _startup_failure(code: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": ""}
 
 func configure_mutation_gate(gate: Object) -> Dictionary:
-	if gate == null or not gate.has_signal("capability_changed"):
+	if gate == null or not gate.has_signal(&"capability_changed"):
 		return {"ok": false, "code": &"invalid_mutation_gate", "message": "gate contract incomplete"}
-	for method in [&"acquire", &"release", &"guard_external", &"is_active", &"get_active_owner", &"is_internal_owner_active", &"latch_fatal", &"is_fatal_latched"]:
+	for method: StringName in ApplicationMutationGate.REQUIRED_METHODS:
 		if not gate.has_method(method):
 			return {"ok": false, "code": &"invalid_mutation_gate", "message": "missing method"}
 	if _mutation_gate != null and _mutation_gate.get_instance_id() != gate.get_instance_id():

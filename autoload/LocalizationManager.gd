@@ -28,11 +28,8 @@ var _publishing_own_presentation := false
 
 
 func configure_mutation_gate(gate: Object) -> Dictionary:
-	if gate == null or not gate.has_signal("capability_changed"):
+	if not ApplicationMutationGate.is_compatible(gate):
 		return _fail(&"invalid_mutation_gate")
-	for method in [&"acquire", &"release", &"guard_external", &"is_active", &"get_active_owner", &"is_internal_owner_active", &"latch_fatal", &"is_fatal_latched"]:
-		if not gate.has_method(method):
-			return _fail(&"invalid_mutation_gate")
 	if _mutation_gate != null and _mutation_gate.get_instance_id() != gate.get_instance_id():
 		return _fail(&"mutation_gate_already_configured")
 	var already_configured := _mutation_gate != null

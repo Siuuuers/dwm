@@ -5,6 +5,10 @@ extends RefCounted
 signal capability_changed(capability: Dictionary)
 signal transaction_released
 
+const REQUIRED_METHODS: Array[StringName] = [
+	&"acquire", &"release", &"guard_external", &"is_active", &"get_active_owner",
+	&"is_internal_owner_active", &"latch_fatal", &"is_fatal_latched",
+]
 const VALID_OWNERS: Array[StringName] = [&"restore", &"new_run", &"causal_transaction", &"session_abandonment"]
 const FAILURE_KEYS: Array[String] = ["code", "details", "phase", "source"]
 const DETAIL_DEPTH_BUDGET := 32
@@ -14,6 +18,12 @@ var _active_token := ""
 var _token_counter := 0
 var _fatal_latched := false
 var _fatal_failure: Dictionary = {}
+
+static func is_compatible(gate: Object) -> bool:
+	if not is_instance_valid(gate) or not gate.has_signal(&"capability_changed"): return false
+	for method: StringName in REQUIRED_METHODS:
+		if not gate.has_method(method): return false
+	return true
 
 func acquire(owner_id: StringName) -> Dictionary:
 	if _fatal_latched:
