@@ -311,6 +311,21 @@ in the optional template. To compare painting loads, run Godot 4.6.3 with
 `--headless --main-pack <pack> -s <absolute path to tests/manual/benchmark_paintings.gd>`.
 Compare the RGB digests and dimensions before comparing the ten uncached samples.
 
+The pixel UI uses one five-face collection per size. The individual WOFF2
+and FontFile inputs in `assets/ui/gallery/fonts/sources.json` stay in the
+checkout for rebuilding and comparison. Windows validation checks each
+packed collection against its registered digest and excludes the inputs.
+Use Godot 4.6.3, `zstandard==0.25.0` and `fonttools[woff]==4.61.1` with
+`python tools/packaging/repack_pixel_fonts.py --build-collection` to rebuild
+and compare OpenType tables. The collection changes the checksum adjustment
+in the head table. The builder checks all other table bytes.
+
+To compare first use at 125% and 150%, run in a fresh process per pack
+with `godot --headless --main-pack <pack> -s <absolute path to tests/manual/benchmark_multilingual_font.gd> -- --pixel-sizes`.
+The probe loads the Japanese theme and four fallback faces before measuring
+sample text across all five. The shaping time includes loading. The byte
+delta measures Godot static memory in that process.
+
 The optional template omits the multichannel signed distance field (MSDF)
 generator. Restore `msdfgen` before enabling MSDF rendering on any font.
 Regular glyph rasterization and advanced text shaping remain enabled.

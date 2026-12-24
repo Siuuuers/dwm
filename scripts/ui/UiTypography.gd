@@ -18,18 +18,18 @@ static var _pixel_fonts := {
 		"ko": "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-ko.tres",
 	},
 	125: {
-		"en": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.res",
-		"zh-CN": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hans.res",
-		"zh-HK": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hant.res",
-		"ja": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ja.res",
-		"ko": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ko.res",
+		"en": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.tres",
+		"zh-CN": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hans.tres",
+		"zh-HK": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hant.tres",
+		"ja": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ja.tres",
+		"ko": "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-ko.tres",
 	},
 	150: {
-		"en": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-latin.otf.woff2",
-		"zh-CN": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hans.res",
-		"zh-HK": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hant.res",
-		"ja": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-ja.res",
-		"ko": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-ko.res",
+		"en": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-latin.tres",
+		"zh-CN": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hans.tres",
+		"zh-HK": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hant.tres",
+		"ja": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-ja.tres",
+		"ko": "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-ko.tres",
 	},
 }
 
