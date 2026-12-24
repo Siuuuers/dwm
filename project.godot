@@ -27,7 +27,7 @@ StartupLoader="*res://autoload/StartupLoader.gd"
 
 [compression]
 
-formats/zstd/compression_level.editor=9
+formats/zstd/compression_level.editor=19
 
 [dialogic]
 

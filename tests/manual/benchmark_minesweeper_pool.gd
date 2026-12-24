@@ -5,6 +5,11 @@ const KERNEL := preload("res://scripts/domain/minesweeper/MinesweeperGeneratorKe
 
 func _initialize() -> void:
 	for width: int in [8, 16, 22]:
+		for sample in 7:
+			var start := Time.get_ticks_usec()
+			for i in 3000:
+				KERNEL.placement_pool(i % (width * width), true, width, width)
+			print("width=%d sample=%d us=%d" % [width, sample, Time.get_ticks_usec() - start])
 		var pool := KERNEL.placement_pool(0, true, width, width)
 		var copies := []
 		copies.resize(200)
