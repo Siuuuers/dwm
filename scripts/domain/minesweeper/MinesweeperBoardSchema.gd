@@ -171,7 +171,6 @@ static func validate_layout(layout: Dictionary, spec: Dictionary) -> Dictionary:
 	return {"ok": true, "code": &"ok", "value": {"layout": canonical}, "receipt": {}}
 
 
-# Shared by raw layouts and fully validated boards with a checked spec.
 static func check_layout_size(width: Variant, height: Variant, spec: Dictionary) -> Dictionary:
 	if not width is int or width != spec.width:
 		return _fail(&"layout_field_invalid", "width must match the spec", {"field": "width"})

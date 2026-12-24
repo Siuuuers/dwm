@@ -325,7 +325,6 @@ func _validate_candidate(candidate: Dictionary) -> String:
 static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message}
 
-# prepare_seed has already sorted the bundles by ascending sequence.
 static func _retained(earlier: Array[Dictionary]) -> Array[Dictionary]:
 	var retained: Array[Dictionary] = []
 	var lines := LINE_RETENTION

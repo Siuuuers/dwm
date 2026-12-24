@@ -182,7 +182,6 @@ func check_snapshot(snapshot: Dictionary, player_save: bool = false) -> Dictiona
 		if not payment_status.ok: return payment_status
 		var settled := _validate_scene_settlement(snapshot)
 		if not settled.ok: return settled
-		# Phase, shell and payment checks above preserve the restore error order.
 		if phase not in [_PHASE_NONE, _PHASE_UNPAID, _PHASE_PAID]:
 			var material := _validate_scene_material(snapshot)
 			if not material.ok: return material
@@ -389,8 +388,6 @@ func _prepare_board_command(input: Dictionary, reduced_board: Dictionary, adopt_
 	var kind: Variant = input.get("kind")
 	if not (kind is StringName) or not [&"reveal", &"set_flag", &"chord"].has(kind):
 		return _fail(&"invalid_board_command_kind", "input.kind must be reveal, set_flag, or chord", {})
-	# The scene envelope checks the board before an atomic move can commit.
-	# Deferred moves must also reject invalid input before freezing it.
 	if not _scene_snapshot_format or not adopt_board:
 		var board_valid := _BOARD_SCHEMA.check_board(reduced_board)
 		if not board_valid.ok: return board_valid
@@ -854,7 +851,6 @@ func _validate_scene_material(snapshot: Dictionary) -> Dictionary:
 		if not board.ok: return board
 		if phase == _PHASE_SETTLING and not slot.board.terminal:
 			return _fail(&"settlement_requires_terminal_board", "", {})
-		# check_board already verified the indices and count, including integral JSON floats.
 		var size := _BOARD_SCHEMA.check_layout_size(int(slot.board.width), int(slot.board.height), spec)
 		if not size.ok: return size
 		return _BOARD_SCHEMA.check_layout_mine_count(int(slot.board.mine_count), spec)
@@ -889,7 +885,6 @@ static func _sha256(value: Variant) -> bool:
 
 
 static func _same_typed(left: Variant, right: Variant) -> bool:
-	# Visibility changes reuse the live identity and board, including their action history.
 	if is_same(left, right): return true
 	if typeof(left) != typeof(right): return false
 	if left is Dictionary:

@@ -121,7 +121,6 @@ func get_catalog(locale: String) -> Dictionary:
 
 
 func _current_catalog(templates: Array, locale_id: String) -> Dictionary:
-	# Only the fixed catalog retains templates. Custom providers supply fresh rows.
 	if _fixed_locale != locale_id:
 		var names: Dictionary = _COPY._ITEM_NAMES[locale_id]
 		var description: String = _COPY.KEEPSAKE_DESCRIPTION[locale_id]

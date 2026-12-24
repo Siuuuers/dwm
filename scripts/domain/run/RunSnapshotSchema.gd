@@ -794,7 +794,6 @@ static func _validate_scene_route_context(context: Dictionary) -> String:
 
 static func _scene_keys(value: Variant, keys: Array) -> bool:
 	if not value is Dictionary or value.size() != keys.size() or not value.has_all(keys): return false
-	# Dictionary lookup treats StringName and String alike. Saves require String keys.
 	for key: Variant in value:
 		if not key is String: return false
 	return true

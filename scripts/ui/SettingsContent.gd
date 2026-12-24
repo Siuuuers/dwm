@@ -509,7 +509,6 @@ func refresh_labels() -> void:
 		dialog.get_ok_button().text = title
 	_comfort_note.text = FIRST_RUN_NOTES.get(current_locale(), "")
 	if _controller != null:
-		# The controller refreshes bindings with the current text size and theme.
 		_controller.refresh()
 
 
