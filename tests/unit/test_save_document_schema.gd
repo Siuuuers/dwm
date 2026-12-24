@@ -34,6 +34,24 @@ func test_signed_registration_is_not_a_previous_story_digest() -> void:
 		snapshot.narrative_checkpoint.manifest_fingerprint = digest
 		assert_eq(RunSnapshotSchema.normalize_scene_content(snapshot).code, &"reading_context_invalid")
 
+func test_bundle_keys_accept_reordered_strings_and_reject_engine_names() -> void:
+	var snapshot: Dictionary = _bundle().snapshot
+	var reordered := {"snapshot": snapshot, "checkpoint_kind": "safe_marker"}
+	assert_true(RunSnapshotSchema._scene_keys(reordered, SCHEMA.BUNDLE_KEYS))
+	var checked := SCHEMA._validate_bundle(reordered, snapshot)
+	assert_true(checked.ok)
+	assert_true(is_same(checked.value.candidate, snapshot))
+	for invalid in [
+		{&"snapshot": snapshot, "checkpoint_kind": "safe_marker"},
+		{"snapshot": snapshot, &"checkpoint_kind": "safe_marker"},
+		{&"snapshot": snapshot, &"checkpoint_kind": "safe_marker"},
+		{"snapshot": snapshot, "unexpected": "safe_marker"},
+	]:
+		assert_false(RunSnapshotSchema._scene_keys(invalid, SCHEMA.BUNDLE_KEYS))
+		var refused := SCHEMA._validate_bundle(invalid, snapshot)
+		assert_false(refused.ok)
+		assert_eq(refused.code, &"invalid_bundle_shape")
+
 func test_current_discriminators_round_trip_with_matching_scene_versions() -> void:
 	for row: Array in [[&"slot", 1, &"manual"], [&"quick", null, &"quick"],
 			[&"autosave", null, &"automatic"], [&"autosave", null, &"day_start"],
