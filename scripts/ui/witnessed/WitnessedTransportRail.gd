@@ -344,8 +344,9 @@ func _apply_button_material(button: Button, mode_on: bool) -> void:
 	button.begin_bulk_theme_override()
 	button.add_theme_stylebox_override(&"normal", _plate(face, Color.TRANSPARENT, 0))
 	button.add_theme_stylebox_override(&"hover", _plate(face, state_edge, 2))
-	button.add_theme_stylebox_override(&"pressed", _plate(face, state_edge, 4))
-	button.add_theme_stylebox_override(&"hover_pressed", _plate(face, state_edge, 4))
+	var pressed := _plate(face, state_edge, 4)
+	button.add_theme_stylebox_override(&"pressed", pressed)
+	button.add_theme_stylebox_override(&"hover_pressed", pressed)
 	var disabled := _plate(face, state_edge, 0)
 	disabled.border_width_bottom = 4
 	button.add_theme_stylebox_override(&"disabled", disabled)
@@ -353,11 +354,10 @@ func _apply_button_material(button: Button, mode_on: bool) -> void:
 	button.end_bulk_theme_override()
 	var padding := minf(8.0, floorf(maxf(0.0, button.custom_minimum_size.y - button.get_minimum_size().y) / 2.0))
 	button.begin_bulk_theme_override()
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
 		var plate := button.get_theme_stylebox(state)
 		plate.content_margin_top = padding
 		plate.content_margin_bottom = padding
-	button.begin_bulk_theme_override()
 	for state: StringName in [
 		&"font_color", &"font_hover_color", &"font_pressed_color",
 		&"font_hover_pressed_color", &"font_focus_color", &"font_disabled_color",
@@ -373,9 +373,10 @@ func _plate(fill: Color, edge: Color, edge_width: int) -> StyleBoxFlat:
 	result.bg_color = fill
 	result.border_color = edge
 	result.set_border_width_all(edge_width)
-	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		result.set_expand_margin(side, -PLATE_INSET)
-		result.set_content_margin(side, 0.0 if side in [SIDE_TOP, SIDE_BOTTOM] else 10.0)
+	result.set_expand_margin_all(-PLATE_INSET)
+	result.set_content_margin_all(0)
+	result.content_margin_left = 10
+	result.content_margin_right = 10
 	return result
 
 

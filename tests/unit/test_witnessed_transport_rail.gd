@@ -412,6 +412,8 @@ func test_disabled_bar_is_distinct_from_press_without_dimming_or_clearing_select
 					assert_gt(disabled.border_width_bottom, 0, "blocked action has a bar")
 					assert_eq(disabled.border_width_top, 0, "blocked action does not impersonate the pressed box")
 					assert_gt(pressed.border_width_top, disabled.border_width_top)
+					assert_same(button.get_theme_stylebox("hover_pressed"), pressed)
+					assert_eq(pressed.get_minimum_size(), normal.get_minimum_size(), "pressing preserves label padding")
 					assert_eq(button.theme_type_variation, &"WitnessedTransportMode" if name == "Auto" else &"WitnessedTransportButton")
 					assert_eq(button.focus_mode, Control.FOCUS_NONE)
 
