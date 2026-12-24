@@ -1,7 +1,7 @@
 class_name LocalizationSchema
 extends RefCounted
 
-static var _placeholder := RegEx.create_from_string("\\{([A-Za-z_][A-Za-z0-9_]*)\\}")
+const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
 
 static func validate_manifest(manifest: Dictionary) -> Dictionary:
 	if not _exact_keys(manifest, ["schema_version", "source_locale", "aliases", "font_profiles", "locales"]): return _fail("invalid_manifest_keys")
@@ -48,17 +48,8 @@ static func _message_placeholders(catalog: Dictionary, expected_locale: String) 
 	for message_value in catalog["messages"]:
 		if typeof(message_value) != TYPE_DICTIONARY or not _exact_keys(message_value, ["id", "text"]): return _fail("invalid_message")
 		if typeof(message_value["id"]) != TYPE_STRING or message_value["id"].is_empty() or messages.has(message_value["id"]) or typeof(message_value["text"]) != TYPE_STRING: return _fail("duplicate_or_invalid_message")
-		messages[message_value["id"]] = extract_named_placeholders(message_value["text"])
+		messages[message_value["id"]] = CATALOG.extract_named_placeholders(message_value["text"])
 	return {"ok": true, "value": messages}
-
-static func extract_named_placeholders(text: String) -> PackedStringArray:
-	var output := PackedStringArray()
-	if not text.contains("{"): return output
-	var seen := {}
-	for match in _placeholder.search_all(text):
-		var key := match.get_string(1)
-		if not seen.has(key): seen[key] = true; output.append(key)
-	output.sort(); return output
 
 static func validate_bundle(manifest: Dictionary, catalogs: Dictionary) -> Dictionary:
 	var manifest_result := validate_manifest(manifest)

@@ -5,7 +5,6 @@ signal locale_changed(locale_id: String)
 enum Applied { ROOT, BACKUP }
 
 const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
-const SCHEMA := preload("res://scripts/localization/LocalizationSchema.gd")
 const ROOT_METHODS: Array[StringName] = [
 	&"prepare_presentation",
 	&"capture_presentation_state",
@@ -234,7 +233,7 @@ func t(key: String, params: Dictionary = {}) -> String:
 		return text
 	var expected: Variant = _placeholders.get(text)
 	if expected == null:
-		expected = Array(SCHEMA.extract_named_placeholders(text))
+		expected = Array(CATALOG.extract_named_placeholders(text))
 		_placeholders[text] = expected
 	if params.size() != expected.size() or not params.has_all(expected):
 		var actual := PackedStringArray(params.keys())

@@ -368,6 +368,7 @@ try {
             'scripts/application/run/PresentationCompletionProvenance.gd'
             'scripts/domain/ending/DatingEndingRules.gd'
             'scripts/domain/minesweeper/MinesweeperRoundContract.gd'
+            'scripts/localization/LocalizationSchema.gd'
         )) {
             $scriptPath
             "$($scriptPath)c"
@@ -633,7 +634,8 @@ func _audit() -> void:
             await _fail_audit()
             return
     var ui_manifest: Dictionary = parser.parse_object(FileAccess.get_file_as_string("res://localization/manifest.json"))
-    if not ui_manifest.get("ok", false) or not load("res://scripts/localization/LocalizationSchema.gd").validate_manifest(ui_manifest.value).ok:
+    var schema: Script = load(source_root.path_join("scripts/localization/LocalizationSchema.gd"))
+    if schema == null or not ui_manifest.get("ok", false) or not schema.validate_manifest(ui_manifest.value).ok:
         push_error("Pack UI localization manifest is invalid")
         await _fail_audit()
         return
