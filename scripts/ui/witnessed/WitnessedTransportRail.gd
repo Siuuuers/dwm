@@ -46,9 +46,6 @@ var _history_admission: Callable
 var _save_admission: Callable
 var _next_admission: Callable
 var _settings_admission: Callable
-var _input_owner: Node
-var _auto_input_owner: Node
-var _load_input_owner: Node
 var _can_skip := false
 var _can_auto := false
 var _can_load := false
@@ -70,6 +67,8 @@ func _ready() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_NONE
 	_ensure_controls()
+	var loader := get_node_or_null("/root/StartupLoader")
+	if loader != null: _settings_button.mouse_entered.connect(loader.queue_settings_fonts)
 	visibility_changed.connect(retire_input)
 	_apply_projection()
 	queue_redraw()
@@ -140,7 +139,6 @@ func bind_admission(admission: Callable, input_owner: Node) -> bool:
 	if not _skip_button.bind_admission(admission, input_owner):
 		return false
 	_admission = admission
-	_input_owner = input_owner
 	return true
 
 
@@ -151,7 +149,6 @@ func bind_auto_admission(admission: Callable, input_owner: Node) -> bool:
 	if not _auto_button.bind_admission(admission, input_owner):
 		return false
 	_auto_admission = admission
-	_auto_input_owner = input_owner
 	return true
 
 
@@ -162,7 +159,6 @@ func bind_load_admission(admission: Callable, input_owner: Node) -> bool:
 	if not _load_button.bind_admission(admission, input_owner):
 		return false
 	_load_admission = admission
-	_load_input_owner = input_owner
 	return true
 
 
@@ -202,12 +198,12 @@ func project(can_skip: bool, skip_active: bool, auto_enabled: bool, can_auto: bo
 		can_load: bool = false, can_history: bool = false, can_save: bool = false, can_next: bool = false, can_settings: bool = false) -> bool:
 	if skip_active and auto_enabled:
 		return false
-	_ensure_controls()
 	if _projection_initialized and can_skip == _can_skip \
 			and skip_active == _skip_active and auto_enabled == _auto_enabled \
 			and can_auto == _can_auto and can_load == _can_load \
 			and can_history == _can_history and can_save == _can_save and can_next == _can_next and can_settings == _can_settings:
 		return true
+	_ensure_controls()
 	_retire_command(_skip_button, can_skip)
 	_retire_command(_auto_button, can_auto)
 	_retire_command(_load_button, can_load)
@@ -310,22 +306,25 @@ func _apply_projection(refresh_materials: bool = true) -> void:
 	for index: int in _buttons.size():
 		var id := CONTROL_IDS[index]
 		var button := _buttons[index]
-		button.language = _locale
 		var enabled_mode := (id == &"skip" and _skip_active) or (id == &"auto" and _auto_enabled)
-		button.text = String(_copy.get(id, ""))
-		button.accessibility_name = _full_label(id, enabled_mode)
-		button.tooltip_text = button.accessibility_name if button.text != button.accessibility_name else ""
-		if id == &"next":
-			button.accessibility_description = String(_copy.get("next_help", ""))
-			button.tooltip_text = button.accessibility_description
+		var variation := &"WitnessedTransportMode" if enabled_mode else &"WitnessedTransportButton"
+		var refresh := refresh_materials or button.theme_type_variation != variation
+		if refresh:
+			button.language = _locale
+			button.text = String(_copy.get(id, ""))
+			button.accessibility_name = _full_label(id, enabled_mode)
+			if id == &"next":
+				button.accessibility_description = String(_copy.get("next_help", ""))
+				button.tooltip_text = button.accessibility_description
+			else:
+				button.tooltip_text = button.accessibility_name if button.text != button.accessibility_name else ""
 		var command_available := (id == &"skip" and _can_skip) \
 			or (id == &"auto" and _can_auto) or (id == &"load" and _can_load) \
 			or (id == &"history" and _can_history) or (id == &"save" and _can_save) \
 			or (id == &"next" and _can_next) or (id == &"settings" and _can_settings)
 		button.disabled = not command_available or _copy.is_empty() or not is_instance_valid(_localization)
 		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
-		var variation := &"WitnessedTransportMode" if enabled_mode else &"WitnessedTransportButton"
-		if refresh_materials or button.theme_type_variation != variation:
+		if refresh:
 			button.theme_type_variation = variation
 			if not _roles.is_empty():
 				_apply_button_material(button, enabled_mode)
@@ -347,8 +346,9 @@ func _apply_button_material(button: Button, mode_on: bool) -> void:
 	button.begin_bulk_theme_override()
 	button.add_theme_stylebox_override(&"normal", _plate(face, Color.TRANSPARENT, 0))
 	button.add_theme_stylebox_override(&"hover", _plate(face, state_edge, 2))
-	button.add_theme_stylebox_override(&"pressed", _plate(face, state_edge, 4))
-	button.add_theme_stylebox_override(&"hover_pressed", _plate(face, state_edge, 4))
+	var pressed := _plate(face, state_edge, 4)
+	button.add_theme_stylebox_override(&"pressed", pressed)
+	button.add_theme_stylebox_override(&"hover_pressed", pressed)
 	var disabled := _plate(face, state_edge, 0)
 	disabled.border_width_bottom = 4
 	button.add_theme_stylebox_override(&"disabled", disabled)
@@ -356,11 +356,10 @@ func _apply_button_material(button: Button, mode_on: bool) -> void:
 	button.end_bulk_theme_override()
 	var padding := minf(8.0, floorf(maxf(0.0, button.custom_minimum_size.y - button.get_minimum_size().y) / 2.0))
 	button.begin_bulk_theme_override()
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
 		var plate := button.get_theme_stylebox(state)
 		plate.content_margin_top = padding
 		plate.content_margin_bottom = padding
-	button.begin_bulk_theme_override()
 	for state: StringName in [
 		&"font_color", &"font_hover_color", &"font_pressed_color",
 		&"font_hover_pressed_color", &"font_focus_color", &"font_disabled_color",
@@ -376,9 +375,10 @@ func _plate(fill: Color, edge: Color, edge_width: int) -> StyleBoxFlat:
 	result.bg_color = fill
 	result.border_color = edge
 	result.set_border_width_all(edge_width)
-	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		result.set_expand_margin(side, -PLATE_INSET)
-		result.set_content_margin(side, 0.0 if side in [SIDE_TOP, SIDE_BOTTOM] else 10.0)
+	result.set_expand_margin_all(-PLATE_INSET)
+	result.set_content_margin_all(0)
+	result.content_margin_left = 10
+	result.content_margin_right = 10
 	return result
 
 

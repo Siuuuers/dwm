@@ -105,9 +105,8 @@ static func _validate_progress(progress: Dictionary, slot_id: String, attempt_id
 				or effect.receipt_id != attempt_id + ":effect" or not effect.value is Dictionary \
 				or not _valid_effect(effect.value, record, slot_id):
 			return _fail(&"invalid_dating_effect_receipt")
-	if record.host == "canonical_solo" and record.phase in ["post_challenge", "completed"] \
-			and progress.effect_receipt == null: return _fail(&"dating_effect_receipt_required")
 	if record.host == "canonical_solo" and record.phase in ["post_challenge", "completed"]:
+		if progress.effect_receipt == null: return _fail(&"dating_effect_receipt_required")
 		if not _keys(record.applied_result, ["receipt", "replayed"]) \
 				or typeof(record.applied_result.replayed) != TYPE_BOOL \
 				or record.applied_result.receipt != progress.effect_receipt.value:
@@ -119,7 +118,7 @@ static func _validate_progress(progress: Dictionary, slot_id: String, attempt_id
 
 static func _valid_effect(effect: Dictionary, record: Dictionary, slot_id: String) -> bool:
 	if not (_keys(effect, EFFECT_KEYS) or _keys(effect, EFFECT_KEYS + ["promotion_applied"])) \
-			or not CanonicalJsonWriter.stringify(effect).ok \
+			or not WRITER.stringify(effect).ok \
 			or not effect.terminal_fact is Dictionary \
 			or not _keys(effect.terminal_fact, ["transaction_id", "outcome", "relationship_outcome", "perfect_reasons"]): return false
 	if effect.has("promotion_applied") and typeof(effect.promotion_applied) != TYPE_BOOL: return false
@@ -132,7 +131,7 @@ static func _valid_effect(effect: Dictionary, record: Dictionary, slot_id: Strin
 	return effect.terminal_fact.transaction_id is String and not effect.terminal_fact.transaction_id.is_empty()
 
 static func physical_token(completion_id: String, command_hash: String) -> String:
-	var digest := CanonicalJsonWriter.sha256(completion_id + "|" + command_hash)
+	var digest := WRITER.sha256(completion_id + "|" + command_hash)
 	return "dating_challenge." + digest if not digest.is_empty() else ""
 
 static func semantic_slot(context: Dictionary) -> String:
@@ -141,8 +140,8 @@ static func semantic_slot(context: Dictionary) -> String:
 		if not _keys(context, SCENE_CONTEXT_KEYS) or not _scene_json(context): return ""
 		for key: String in ["scene_occurrence", "challenge_id", "playable_command_id"]:
 			if not _id(context[key]): return ""
-		if not _hash(context.registration_sha256): return ""
-		var digest := CanonicalJsonWriter.sha256([context.scene_occurrence, context.challenge_id])
+		if not WRITER.is_sha256(context.registration_sha256): return ""
+		var digest := WRITER.sha256([context.scene_occurrence, context.challenge_id])
 		return "scene.challenge." + digest if not digest.is_empty() else ""
 	if typeof(context.get("day")) != TYPE_INT or not context.get("participants") is Array: return ""
 	var day: int = context.day
@@ -253,7 +252,7 @@ static func _valid_scene_record(record: Dictionary) -> bool:
 			or record.host != "scene_challenge" \
 			or not record.applied_result is Dictionary or not record.applied_result.is_empty() \
 			or record.state not in ["in_progress", "lost", "won"]: return false
-	if not _id(record.completion_transaction_id) or not _hash(record.command_sha256) or not _id(record.physical_token): return false
+	if not _id(record.completion_transaction_id) or not WRITER.is_sha256(record.command_sha256) or not _id(record.physical_token): return false
 	if record.physical_token != physical_token(record.completion_transaction_id, record.command_sha256): return false
 	if not ENVELOPE.validate(record): return false
 	var board_host: String = {"solo_challenge": "canonical_solo", "pair_challenge": "canonical_pair"}.get(record.spec.board_kind, "")
@@ -308,9 +307,6 @@ static func _valid_materialization(record: Dictionary, material: Variant) -> boo
 static func _id(value: Variant) -> bool:
 	return value is String and not value.strip_edges().is_empty()
 
-static func _hash(value: Variant) -> bool:
-	return WRITER.is_sha256(value)
-
 static func _scene_json(value: Variant) -> bool:
 	const SCALARS := [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING]
 	if value is Dictionary:
@@ -318,6 +314,6 @@ static func _scene_json(value: Variant) -> bool:
 			if not key is String or not _scene_json(value[key]): return false
 	elif value is Array:
 		for child: Variant in value:
-			if not _scene_json(child): return false
+			if not child is int and not _scene_json(child): return false
 	elif typeof(value) not in SCALARS: return false
 	return true

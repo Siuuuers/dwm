@@ -20,9 +20,8 @@ func _init(port: RefCounted = null) -> void:
 	_port = PORT.new() if port == null else port
 
 func configure_mutation_gate(gate: Object) -> Dictionary:
-	if not is_instance_valid(gate) or not gate.has_signal("capability_changed"): return _failure(&"invalid_mutation_gate")
-	for method: StringName in [&"acquire", &"release", &"guard_external", &"is_active", &"get_active_owner", &"is_internal_owner_active", &"latch_fatal", &"is_fatal_latched"]:
-		if not gate.has_method(method): return _failure(&"invalid_mutation_gate")
+	if not ApplicationMutationGate.is_compatible(gate):
+		return _failure(&"invalid_mutation_gate")
 	if _mutation_gate != null and _mutation_gate != gate: return _failure(&"mutation_gate_already_configured")
 	var already := _mutation_gate != null
 	_mutation_gate = gate

@@ -21,18 +21,19 @@ static func special_cell(spec: Dictionary, layout: Dictionary) -> int:
 	return int(layout.mine_indices[int(selected.value.result)])
 
 static func validate(record: Dictionary) -> bool:
-	if record.get("schema_version") == 4: return _validate_scene(record)
+	var scene: bool = record.get("schema_version") == 4
+	if not record.get("spec") is Dictionary or (scene and not BOARD.check_spec(record.spec).ok): return false
 	var envelope: Variant = record.get("envelope")
-	if not envelope is Dictionary: return false
-	var keys: Array = envelope.keys(); keys.sort()
-	if keys != KEYS or not envelope.shell is Dictionary \
+	if not envelope is Dictionary or envelope.size() != KEYS.size() or not envelope.has_all(KEYS) \
+			or not envelope.shell is Dictionary \
 			or typeof(envelope.forced_cell) != TYPE_INT or typeof(envelope.special_cell) != TYPE_INT: return false
 	var spec: Dictionary = record.spec
-	if not BOARD.validate_shell(envelope.shell, int(spec.width), int(spec.height), true).get("ok", false): return false
-	var policy: Dictionary = CAPABILITIES.build_spec_inputs({"capability_ids": spec.capability_ids}, int(spec.pressure), int(spec.penalty_points_today))
+	if not BOARD.validate_shell(envelope.shell, spec.width, spec.height, true).ok: return false
+	var policy: Dictionary = CAPABILITIES.build_spec_inputs({"capability_ids": spec.capability_ids}, spec.pressure, spec.penalty_points_today)
 	if not policy.ok or spec.raw_extra_mines != policy.value.raw_extra_mines \
 			or spec.requested_mine_count != spec.base_mine_count + policy.value.effective_extra_mines: return false
 	var debug: bool = spec.capability_ids.has("forced_no_guess")
+	if scene: return _validate_scene(record, spec, envelope, debug)
 	if envelope.preparation != null:
 		if not debug or record.phase != "preparing" or not envelope.preparation is Dictionary \
 				or not PREPARATION.check(envelope.preparation).get("ok", false): return false
@@ -85,19 +86,7 @@ static func _scene_frontier_matches(spec: Dictionary, frontier: Dictionary) -> b
 	rng.seed(StringName(spec.placement_stream_id), spec.placement_nonce)
 	return rng.prepare_restore(frontier.placement_rng_state).ok and frontier.placement_rng_state.state != 0
 
-static func _validate_scene(record: Dictionary) -> bool:
-	if not record.get("spec") is Dictionary or not BOARD.check_spec(record.spec).ok: return false
-	var envelope: Variant = record.get("envelope")
-	if not envelope is Dictionary: return false
-	var keys: Array = envelope.keys(); keys.sort()
-	if keys != KEYS or not envelope.shell is Dictionary \
-			or typeof(envelope.forced_cell) != TYPE_INT or typeof(envelope.special_cell) != TYPE_INT: return false
-	var spec: Dictionary = record.spec
-	if not BOARD.validate_shell(envelope.shell, spec.width, spec.height, true).ok: return false
-	var policy: Dictionary = CAPABILITIES.build_spec_inputs({"capability_ids": spec.capability_ids}, spec.pressure, spec.penalty_points_today)
-	if not policy.ok or spec.raw_extra_mines != policy.value.raw_extra_mines \
-			or spec.requested_mine_count != spec.base_mine_count + policy.value.effective_extra_mines: return false
-	var debug: bool = spec.capability_ids.has("forced_no_guess")
+static func _validate_scene(record: Dictionary, spec: Dictionary, envelope: Dictionary, debug: bool) -> bool:
 	if record.phase == "preparing":
 		if not debug or record.board != null or not envelope.preparation is Dictionary \
 				or not PREPARATION.check(envelope.preparation).ok \
@@ -131,7 +120,7 @@ static func _validate_scene(record: Dictionary) -> bool:
 	return record.phase in ["active", "terminal"] and envelope.special_cell == special_cell(spec, board)
 
 static func _scene_advances(before: Dictionary, after: Dictionary) -> bool:
-	if not _validate_scene(before) or not _validate_scene(after) or before.spec != after.spec: return false
+	if not validate(before) or not validate(after) or before.spec != after.spec: return false
 	for key: String in ["context", "host", "completion_transaction_id", "command_sha256", "physical_token"]:
 		if before[key] != after[key]: return false
 	if before.phase == "terminal": return before == after

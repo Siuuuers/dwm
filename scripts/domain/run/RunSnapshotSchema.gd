@@ -793,9 +793,9 @@ static func _validate_scene_route_context(context: Dictionary) -> String:
 	return ""
 
 static func _scene_keys(value: Variant, keys: Array) -> bool:
-	if not value is Dictionary or value.size() != keys.size(): return false
+	if not value is Dictionary or value.size() != keys.size() or not value.has_all(keys): return false
 	for key: Variant in value:
-		if not key is String or key not in keys: return false
+		if not key is String: return false
 	return true
 
 static func _scene_id(value: Variant) -> bool:

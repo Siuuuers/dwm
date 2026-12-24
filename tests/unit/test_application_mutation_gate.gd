@@ -31,6 +31,7 @@ func test_application_mutation_gate_exists_with_contract() -> void:
 	if not _gate_exists():
 		return
 	var gate := _fresh_gate()
+	assert_eq(PackedStringArray(ApplicationMutationGate.REQUIRED_METHODS), PackedStringArray(REQUIRED_METHODS))
 	for method: String in REQUIRED_METHODS:
 		assert_true(gate.has_method(method), "missing method: " + method)
 	assert_false(gate.has_method("unlatch"), "no unlatch API may exist")
@@ -190,13 +191,15 @@ func _count_class_declarations(root: String, needle: String) -> int:
 func test_release_event_observes_unlocked_state_and_does_not_reuse_fatal_signal() -> void:
 	var gate := _fresh_gate()
 	var observed: Array = []
-	gate.transaction_released.connect(func() -> void:
+	var on_release := func() -> void:
 		observed.append({"active": gate.is_active(), "owner": gate.get_active_owner(),
-			"can_resume": gate.guard_external(&"hospital_resume").get("ok", false)}))
+			"can_resume": gate.guard_external(&"hospital_resume").get("ok", false)})
+	gate.transaction_released.connect(on_release)
 	var acquired: Dictionary = gate.acquire(&"causal_transaction")
 	assert_true(acquired.get("ok", false))
 	assert_false(gate.release(&"causal_transaction", "wrong").get("ok", false))
 	assert_eq(observed.size(), 0, "a failed release cannot wake another transaction")
 	assert_true(gate.release(&"causal_transaction", str(acquired.value.token)).get("ok", false))
+	gate.transaction_released.disconnect(on_release)
 	assert_eq(observed, [{"active": false, "owner": &"", "can_resume": true}])
 	assert_eq(_signals.size(), 0, "capability_changed retains its fatal-only contract")

@@ -79,8 +79,9 @@ def player_uids(cache, files):
         name = path[6:]
         if name.startswith(b'art/environments/paintings/') and name.endswith(b'.jpg') and name + b'.import' not in files:
             continue
-        if name.startswith((b'addons/dialogic/', b'scripts/', b'assets/')) and not any(
-                name + suffix in files for suffix in (b'', b'.import', b'.remap')):
+        # A pack exported after an editor scan may still index development files.
+        if (name.startswith((b'addons/', b'scripts/', b'assets/', b'tests/', b'tools/', b'docs/'))
+                and name not in files and name + b'.remap' not in files and name + b'.import' not in files):
             continue
         result.extend(struct.pack('<QI', uid, len(path)))
         result.extend(path)
@@ -99,14 +100,15 @@ def player_classes(cache, files):
         # The editor emits one flat dictionary per class. Preserve quoted spaces.
         compact = row.replace(b'\n', b'').replace(b'": ', b'":')
         match = re.fullmatch(
-            rb'\{"base":&"[^"\\]*","class":&"[^"\\]+","icon":"[^"\\]*",'
+            rb'\{"base":&"[^"\\]*","class":&"[^"\\]+",(?:"icon":"[^"\\]*",)?'
             rb'"is_abstract":(?:true|false),"is_tool":(?:true|false),'
             rb'"language":&"GDScript","path":"res://([^"\\]+\.gd)"\}', compact)
         if not match:
             raise ValueError('Unexpected global class cache entry')
         name = match[1]
         if name in files or name + b'.remap' in files:
-            kept.append(compact)
+            # Godot 4.6.3 registers classes without consulting the editor icon.
+            kept.append(compact.replace(b'"icon":"",', b''))
     if not kept:
         raise ValueError('No packed global classes')
     return b'list=[' + b','.join(kept) + b']\n'
@@ -161,13 +163,13 @@ def pack_fallback_font(data):
 
 
 def number_paths(aliases, paths):
-    """Use the shortest fixed-width base-36 IDs that preserve sorted pack order."""
+    """Use hidden root files with fixed-width base-36 IDs to preserve sorted pack order."""
     digits = b'0123456789abcdefghijklmnopqrstuvwxyz'
     width = 1
     while len(digits) ** width < len(paths):
         width += 1
     for target, code in zip(sorted(paths), product(digits, repeat=width)):
-        short = b'.godot/' + bytes(code) + b'.' + target.rsplit(b'.', 1)[1]
+        short = b'.' + bytes(code) + b'.' + target.rsplit(b'.', 1)[1]
         if len(short) < len(target):
             aliases[target] = short
 
@@ -210,7 +212,9 @@ def compact_remaps(source, entries, names, base, directory):
             number_paths(aliases, {target for target, _ in imports.values()})
     if len(set(aliases.values())) != len(aliases) or names.intersection(aliases.values()):
         raise ValueError('Conflicting exported resource paths')
-    remaps = {name: b'[remap]\npath="res://' + aliases.get(target, target) + b'"'
+    # Godot 4.6.3 ResourceLoader::_path_remap accepts the path assignment
+    # as its first token. Leave multi-field files and import metadata intact.
+    remaps = {name: b'path="res://' + aliases.get(target, target) + b'"'
               for name, target in targets.items()}
     for name, (target, data) in imports.items():
         if target in aliases:

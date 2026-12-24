@@ -3,6 +3,17 @@ extends RefCounted
 
 const PACKED_PATH := "res://localization/ui.bin"
 
+static var _placeholder := RegEx.create_from_string("\\{([A-Za-z_][A-Za-z0-9_]*)\\}")
+
+static func extract_named_placeholders(text: String) -> PackedStringArray:
+	var output := PackedStringArray()
+	if not text.contains("{"): return output
+	var seen := {}
+	for match in _placeholder.search_all(text):
+		var key := match.get_string(1)
+		if not seen.has(key): seen[key] = true; output.append(key)
+	output.sort(); return output
+
 static func load_bundle() -> Dictionary:
 	var manifest_read := _read_object("res://localization/manifest.json")
 	if not manifest_read.get("ok", false): return manifest_read

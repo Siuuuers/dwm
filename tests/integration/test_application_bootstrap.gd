@@ -252,6 +252,23 @@ func test_queue_coalesces_repeated_paths_without_reordering_priority() -> void:
 	assert_eq(loader._pending, ["a", "c"])
 
 
+func test_settings_prefetch_skips_resolved_faces_and_unselected_sizes() -> void:
+	var fonts := GDScript.new()
+	fonts.source_code = FileAccess.get_file_as_string("res://scripts/ui/UiTypography.gd")
+	assert_eq(fonts.reload(), OK)
+	var paths: Array[String] = fonts.pending_font_paths(125, "pixel")
+	assert_eq(paths.size(), 5)
+	for path: String in paths:
+		assert_string_contains(path, "fusion-pixel-10px-")
+	var primary: FontFile = fonts.font("en", 125)
+	paths.erase(primary.resource_path)
+	assert_eq(paths.size(), 4)
+	assert_eq(fonts.pending_font_paths(125, "pixel"), paths)
+	assert_eq(fonts.pending_font_paths(150, "readable").size(), 5)
+	assert_eq(fonts.pending_font_paths(100, "pixel").size(), 5)
+	assert_true(fonts.pending_font_paths(80, "pixel").is_empty())
+
+
 func test_idle_loader_wakes_for_new_resources() -> void:
 	var loader: Node = add_child_autofree(BackgroundLoader.new())
 	await get_tree().process_frame
@@ -362,6 +379,27 @@ func test_exactly_nine_targets_retain_one_shared_gate_identity() -> void:
 	# GameState reports that same identity to its adapters, without exposing the fence.
 	assert_eq(int(made["targets"][&"GameState"].call(&"get_mutation_gate_instance_id")),
 		gate.get_instance_id())
+
+
+func test_incomplete_and_replacement_gates_leave_every_manager_bound_to_the_original() -> void:
+	var made := _make_graph("gate-replacement")
+	if made.is_empty(): return
+	var original: Object = made.bootstrap.get("_application_gate")
+	var incomplete := RefCounted.new()
+	incomplete.add_user_signal("capability_changed")
+	var replacement := FAKE_GATE.new()
+	for name: StringName in made.targets:
+		var manager: Node = made.targets[name]
+		if name == &"AccessibilityManager":
+			assert_true(manager.configure_mutation_gate(original).ok)
+		var refused: Dictionary = manager.configure_mutation_gate(incomplete)
+		assert_eq(refused.code, &"invalid_mutation_gate", name)
+		if name in [&"GameState", &"SaveManager"]:
+			assert_eq(refused.message, "missing method: acquire", name)
+		assert_eq(manager.configure_mutation_gate(replacement).code, &"mutation_gate_already_configured", name)
+		var rebound: Dictionary = manager.configure_mutation_gate(original)
+		assert_true(rebound.value.already_configured, name)
+		assert_eq(rebound.value.gate_instance_id, original.get_instance_id(), name)
 
 
 func test_one_desktop_host_is_shared_by_route_restore_and_the_direct_checkpoint_provider() -> void:

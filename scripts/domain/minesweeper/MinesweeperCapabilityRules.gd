@@ -23,13 +23,12 @@ static func resolve_owned(inventory: Dictionary) -> Dictionary:
 		if not _owns(inventory, item_id):
 			continue
 		var fetched: Dictionary = _SHOP_REGISTRY.get_record(item_id)
-		if not fetched.get("ok", false):
+		if not fetched.ok:
 			return _fail(&"capability_registry_unavailable",
 				"the shop registry could not resolve %s" % item_id,
 				{"item_id": item_id, "cause": fetched.get("code", &"")})
-		var record: Dictionary = (fetched.get("value", {}) as Dictionary).get("record", {}) as Dictionary
-		for cap_id: Variant in (record.get("capability_ids", []) as Array):
-			owned_ids[str(cap_id)] = true
+		for cap_id: String in fetched.value.record.capability_ids:
+			owned_ids[cap_id] = true
 	var capability_ids: Array[String] = []
 	for cap_id: String in _SHOP_REGISTRY.CAPABILITY_UNION:
 		if owned_ids.has(cap_id):
@@ -94,11 +93,10 @@ static func prepare_supportz_effect(state: Dictionary, causal_day_instance: Stri
 		return _fail(&"invalid_transaction_id", "transaction_id must be nonblank", {})
 
 	var fetched: Dictionary = _SHOP_REGISTRY.get_record("supportz")
-	if not fetched.get("ok", false):
+	if not fetched.ok:
 		return _fail(&"capability_registry_unavailable",
 			"the shop registry could not resolve supportz", {"cause": fetched.get("code", &"")})
-	var record: Dictionary = (fetched.get("value", {}) as Dictionary).get("record", {}) as Dictionary
-	var effect_ids: Array = record.get("effect_ids", [])
+	var effect_ids: Array = fetched.value.record.effect_ids
 	if effect_ids.size() != 1:
 		return _fail(&"invalid_supportz_effect_registration",
 			"the supportz registry record must declare exactly one effect id",

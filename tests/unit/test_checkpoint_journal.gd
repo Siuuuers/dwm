@@ -135,6 +135,7 @@ func test_loading_a_long_recovery_journal_bounds_lines_manual_saves_and_semantic
 	for i in 40:
 		for kind: String in ["line", "manual_save", "post_result"]:
 			earlier.append(_bundle(earlier.size() + 1, kind))
+	earlier.reverse()
 	var current := _bundle(121)
 	var prepared := journal.prepare_seed({"current_snapshot": current, "recovery_journal": earlier}, current)
 	assert_true(prepared.ok, str(prepared))
@@ -147,6 +148,7 @@ func test_loading_a_long_recovery_journal_bounds_lines_manual_saves_and_semantic
 		assert_gt(bundle.snapshot.checkpoint_sequence, last)
 		last = bundle.snapshot.checkpoint_sequence
 		by_kind[bundle.checkpoint_kind].append(last)
+	assert_eq(earlier.front().snapshot.checkpoint_sequence, 120)
 	assert_eq(by_kind.line.size(), 32)
 	assert_eq(by_kind.line.front(), 25)
 	assert_eq(by_kind.manual_save.size(), 32)
@@ -154,6 +156,18 @@ func test_loading_a_long_recovery_journal_bounds_lines_manual_saves_and_semantic
 	assert_eq(by_kind.post_result, [117, 120])
 	assert_eq(journal.get_bundles_for_disk(), [])
 	assert_eq(journal.current_bundle_for_save(), current)
+
+func test_recovery_keeps_sparse_anchors_and_the_newest_lines_without_manual_saves() -> void:
+	var earlier: Array[Dictionary] = [_bundle(1, "choice"), _bundle(2, "safe_marker")]
+	for sequence in range(3, 38):
+		earlier.append(_bundle(sequence))
+	var retained := JOURNAL._retained(earlier)
+	assert_eq(retained.size(), 34)
+	assert_same(retained[0], earlier[0])
+	assert_same(retained[1], earlier[1])
+	assert_same(retained[2], earlier[5])
+	assert_same(retained.back(), earlier.back())
+	assert_eq(earlier.size(), 37)
 
 func test_canonical_proofs_follow_exact_current_and_recovered_bundles() -> void:
 	var old := _bundle(1)

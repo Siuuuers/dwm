@@ -48,6 +48,13 @@ func test_archived_progress_rejects_wrong_slots_and_non_json_values() -> void:
 		var slot: Dictionary = slots[slot_id]
 		var progress: Dictionary = slot.attempts[slot.first_attempt_id].progress_by_branch["TEST.scene.branch"]
 		assert_true(LEDGER.validate_record(progress.record))
+		var altered: Dictionary = progress.record.duplicate(true)
+		altered.envelope.extra = null
+		assert_false(LEDGER.validate_record(altered), "Unexpected envelope field")
+		altered.envelope.erase("prepared_layout")
+		assert_false(LEDGER.validate_record(altered), "Substituted envelope field")
+		altered.envelope.erase("extra")
+		assert_false(LEDGER.validate_record(altered), "Missing envelope field")
 		slots.erase(slot_id)
 		slots["wrong_slot"] = slot
 		assert_eq(LEDGER.validate(history.value).code, &"invalid_dating_attempt")
@@ -67,6 +74,16 @@ func test_archived_progress_rejects_wrong_slots_and_non_json_values() -> void:
 			assert_eq(LEDGER.validate(history.value).code, &"invalid_dating_attempt")
 			progress.record.phase = phase
 	assert_true(LEDGER.validate(history.value).ok)
+
+
+func test_scene_arrays_accept_integer_cells_and_check_every_mixed_value() -> void:
+	var cells: Array[int] = [0, 13, 14, 323]
+	var names: Array[StringName] = [&"move"]
+	assert_true(LEDGER._scene_json({"indices": cells}))
+	assert_true(LEDGER._scene_json([0, 13, 14, 323, {"actions": [true, null, "flag"]}]))
+	assert_false(LEDGER._scene_json([0, 13, 14, 323.0]))
+	assert_false(LEDGER._scene_json([cells, {"actions": names}]))
+	assert_false(LEDGER._scene_json([cells, {&"indices": cells}]))
 
 
 func test_saved_first_reveal_survives_flags_and_reordering_but_not_missing_cells() -> void:

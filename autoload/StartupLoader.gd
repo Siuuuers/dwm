@@ -51,6 +51,12 @@ func _install() -> void:
 	queue_resources([TITLE])
 	_phase = &"title"
 
+func queue_settings_fonts() -> void:
+	var profile := get_node("/root/ProfileManager")
+	var percent := int(profile.get_preference(&"preferences.accessibility.text_size", 125))
+	var style := str(profile.get_preference(&"preferences.accessibility.font_style", "pixel"))
+	queue_resources(load("res://scripts/ui/UiTypography.gd").pending_font_paths(percent, style))
+
 func queue_resources(paths: Array, priority: bool = false) -> void:
 	if _phase == &"closing": return
 	var added: Array[String] = []

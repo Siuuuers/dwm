@@ -97,12 +97,13 @@ func _install_prepared(owned_candidate: Dictionary) -> Dictionary:
 	_current = owned_candidate["current"]
 	_clear_hashes()
 	_earlier = Array(owned_candidate["earlier"], TYPE_DICTIONARY, &"", null)
+	var checkpoint_id := str(_current["snapshot"]["checkpoint_id"])
 	if candidate_kind == "record":
-		_forget_unretained_bundle_proofs()
+		_forget_unretained_bundle_proofs(checkpoint_id)
 	else:
 		_bundle_proofs = {}
 	return {"ok": true, "code": &"ok",
-		"value": {"checkpoint_id": str(_current["snapshot"]["checkpoint_id"])}}
+		"value": {"checkpoint_id": checkpoint_id}}
 
 func remember_committed_bundle_text(checkpoint_id: String, text: String,
 		owned_document_bundle: Dictionary = {}) -> bool:
@@ -154,12 +155,13 @@ func get_retained_bundle(checkpoint_id: String) -> Dictionary:
 			return bundle
 	return {}
 
-func _forget_unretained_bundle_proofs() -> void:
+func _forget_unretained_bundle_proofs(current_id: String) -> void:
 	if _bundle_proofs.is_empty():
 		return
-	var retained := {}
-	if not _current.is_empty():
-		retained[str((_current["snapshot"] as Dictionary)["checkpoint_id"])] = true
+	if _earlier.is_empty() and not _bundle_proofs.has(current_id):
+		_bundle_proofs.clear()
+		return
+	var retained := {current_id: true}
 	for bundle: Dictionary in _earlier:
 		retained[str((bundle["snapshot"] as Dictionary)["checkpoint_id"])] = true
 	for checkpoint_id: String in _bundle_proofs.keys():
@@ -324,24 +326,23 @@ static func _fail(code: StringName, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message}
 
 static func _retained(earlier: Array[Dictionary]) -> Array[Dictionary]:
-	var anchors: Array[Dictionary] = []
-	var lines: Array[Dictionary] = []
-	var manual_saves: Array[Dictionary] = []
-	for bundle: Dictionary in earlier:
-		if str(bundle.get("checkpoint_kind", "")) == "line":
-			lines.append(bundle)
-		elif str(bundle.get("checkpoint_kind", "")) == "manual_save":
-			manual_saves.append(bundle)
-		else:
-			anchors.append(bundle)
-	if lines.size() > LINE_RETENTION:
-		lines = lines.slice(lines.size() - LINE_RETENTION)
-	if manual_saves.size() > MANUAL_SAVE_RETENTION:
-		manual_saves = manual_saves.slice(manual_saves.size() - MANUAL_SAVE_RETENTION)
-	if anchors.size() > SEMANTIC_RETENTION:
-		anchors = anchors.slice(anchors.size() - SEMANTIC_RETENTION)
-	var retained: Array[Dictionary] = anchors + lines + manual_saves
-	retained.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["snapshot"]["checkpoint_sequence"]) < int(b["snapshot"]["checkpoint_sequence"]))
+	var retained: Array[Dictionary] = []
+	var lines := LINE_RETENTION
+	var saves := MANUAL_SAVE_RETENTION
+	var anchors := SEMANTIC_RETENTION
+	for index in range(earlier.size() - 1, -1, -1):
+		var bundle := earlier[index]
+		match str(bundle.get("checkpoint_kind", "")):
+			"line":
+				if lines == 0: continue
+				lines -= 1
+			"manual_save":
+				if saves == 0: continue
+				saves -= 1
+			_:
+				if anchors == 0: continue
+				anchors -= 1
+		retained.append(bundle)
+		if lines + saves + anchors == 0: break
+	retained.reverse()
 	return retained
-

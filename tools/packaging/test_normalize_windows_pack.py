@@ -36,6 +36,11 @@ def pack(files, order=None, alignment=1):
     return data + directory
 
 
+def path_only_pack(files, order=None):
+    return pack([(name, data.removeprefix(b'[remap]\n') if name.endswith(b'.remap') else data)
+                 for name, data in files], order)
+
+
 class WindowsPackTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -81,7 +86,7 @@ class WindowsPackTest(unittest.TestCase):
                     (b'banner.png.import', b'[remap]\nuid="uid://abc"\npath="res://' + b + b'"\nmetadata={}\n\0')]
 
         self.path.write_bytes(pack(files(font, texture)[::-1], alignment=16))
-        expected = pack(files(b'.godot/0.fontdata', b'.godot/1.ctex'), [1, 0, 2, 3])
+        expected = pack(files(b'.0.fontdata', b'.1.ctex'), [1, 0, 2, 3])
         for _ in range(2):
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), expected)
@@ -103,7 +108,7 @@ class WindowsPackTest(unittest.TestCase):
 
         prefix = b'.godot/exported/123/export-'
         original = files(prefix + b'a' * 32 + b'-Room name.scn', prefix + b'f' * 32 + b'-Item.res')
-        expected = pack(files(b'.godot/0.scn', b'.godot/1.res'), [2, 3, 4, 1, 0])
+        expected = path_only_pack(files(b'.0.scn', b'.1.res'), [2, 3, 4, 1, 0])
         for entries in (original, original[::-1]):
             self.path.write_bytes(pack(entries, alignment=16))
             for _ in range(2):
@@ -113,10 +118,11 @@ class WindowsPackTest(unittest.TestCase):
     def test_exported_paths_with_additional_references_stay_intact(self):
         target = b'.godot/exported/123/export-' + b'a' * 32 + b'-Room.scn'
         remap = b'[remap]\npath="res://' + target + b'"'
-        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'other.res', target)], [1, 2, 0])
-        self.path.write_bytes(original)
+        files = [(target, b'body'), (b'Room.tscn.remap', remap), (b'other.res', target)]
+        order = [1, 2, 0]
+        self.path.write_bytes(pack(files, order))
         normalize(self.path)
-        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(self.path.read_bytes(), path_only_pack(files, order))
 
     def test_compiled_scripts_use_sorted_internal_paths_only(self):
         def files(a, b):
@@ -125,7 +131,7 @@ class WindowsPackTest(unittest.TestCase):
                     (b'scripts/SecondScript.gd.remap', b'[remap]\npath="res://' + b + b'"')]
 
         original = files(b'scripts/FirstScript.gdc', b'scripts/SecondScript.gdc')
-        expected = pack(files(b'.godot/0.gdc', b'.godot/1.gdc'))
+        expected = path_only_pack(files(b'.0.gdc', b'.1.gdc'))
         self.path.write_bytes(pack(original[::-1], [2, 0, 3, 1], alignment=16))
         for _ in range(2):
             normalize(self.path)
@@ -142,7 +148,7 @@ class WindowsPackTest(unittest.TestCase):
                 self.path.write_bytes(pack(files[::-1], alignment=16))
                 normalize(self.path)
                 result = self.path.read_bytes()
-                self.assertIn(b'path="res://.godot/' + last + b'.gdc"', result)
+                self.assertIn(b'path="res://.' + last + b'.gdc"', result)
                 self.assertIn(b''.join(sources), result)
                 normalize(self.path)
                 self.assertEqual(self.path.read_bytes(), result)
@@ -150,11 +156,12 @@ class WindowsPackTest(unittest.TestCase):
     def test_literal_script_reference_disables_renaming(self):
         target = b'scripts/FirstScript.gdc'
         remap = b'[remap]\npath="res://' + target + b'"'
-        original = pack([(b'config.cfg', b'res://' + target), (b'scripts/FirstScript.gd.remap', remap),
-                         (target, b'code')], [0, 2, 1])
-        self.path.write_bytes(original)
+        files = [(b'config.cfg', b'res://' + target), (b'scripts/FirstScript.gd.remap', remap),
+                 (target, b'code')]
+        order = [0, 2, 1]
+        self.path.write_bytes(pack(files, order))
         normalize(self.path)
-        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(self.path.read_bytes(), path_only_pack(files, order))
 
     def test_extra_references_only_block_their_own_group(self):
         scene = b'.godot/exported/1/export-' + b'b' * 32 + b'-Menu.scn'
@@ -168,22 +175,42 @@ class WindowsPackTest(unittest.TestCase):
 
         self.path.write_bytes(pack(files(script), alignment=16))
         normalize(self.path)
-        self.assertEqual(self.path.read_bytes(), pack(files(b'.godot/0.gdc'), [4, 0, 2, 3, 1]))
+        self.assertEqual(self.path.read_bytes(), path_only_pack(files(b'.0.gdc'), [4, 0, 2, 3, 1]))
 
     def test_exported_path_collision_fails_before_writing(self):
         uid = b'a' * 32
         target = b'.godot/exported/123/export-' + uid + b'-Room.scn'
         remap = b'[remap]\npath="res://' + target + b'"'
-        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'.godot/0.scn', b'other')])
+        original = pack([(target, b'body'), (b'Room.tscn.remap', remap), (b'.0.scn', b'other')])
         self.path.write_bytes(original)
         with self.assertRaisesRegex(ValueError, 'Conflicting exported resource paths'):
             normalize(self.path)
         self.assertEqual(self.path.read_bytes(), original)
 
-    def test_only_single_path_remaps_lose_surrounding_whitespace(self):
+    @unittest.skipUnless(os.environ.get('GODOT_CONSOLE_PATH'), 'requires the Godot 4.6.3 editor')
+    def test_godot_loads_a_normalized_single_path_remap(self):
+        self.path.write_bytes(pack([
+            (b'public.tres.remap', b'[remap]\n\npath="res://.0.tres"\n'),
+            (b'.0.tres', b'[gd_resource type="Resource" format=3]\n[resource]\nresource_name="fixture"\n'),
+        ], alignment=16))
+        normalize(self.path)
+        root = self.path.parent
+        (root / 'project.godot').write_text('config_version=5\n')
+        (root / 'check.gd').write_text("""extends SceneTree
+func _initialize():
+    if not ProjectSettings.load_resource_pack("res://test.pck"):
+        quit(1)
+        return
+    var item = load("res://public.tres")
+    quit(0 if item != null and item.resource_name == "fixture" else 1)
+""")
+        subprocess.run([os.environ['GODOT_CONSOLE_PATH'], '--headless', '--path', root,
+                        '--script', 'res://check.gd'], check=True, timeout=60)
+
+    def test_only_single_path_remaps_reduce_to_the_assignment(self):
         name = b'scripts/story.gd.remap'
         target = 'path="res://scripts/Story  物語.gdc"'.encode()
-        expected = pack([(name, b'[remap]\n' + target)])
+        expected = pack([(name, target)])
         for newline in (b'\n', b'\r\n'):
             data = newline.join([b'[remap]', b'', target, b''])
             self.path.write_bytes(pack([(name, data)]))
@@ -235,6 +262,10 @@ class WindowsPackTest(unittest.TestCase):
              b'other.gd'], 1)]
         original = rows[::-1] + [(5, b'res://addons/dialogic/Editor/unused.gd'),
                                 (6, b'res://scripts/unused.gd'), (7, b'res://assets/unused.otf')]
+        original.extend(enumerate([
+            b'res://addons/gut/gui/GutRunner.gd', b'res://addons/godot_state_charts/plugin.gd',
+            b'res://tests/example.gd', b'res://tools/example.gd', b'res://docs/example.gd',
+        ], 8))
         self.path.write_bytes(pack([(name, index(original))] + files))
         expected = pack([(name, index(rows))] + files, [0, 2, 1, 3])
         for _ in range(2):
@@ -271,16 +302,30 @@ class WindowsPackTest(unittest.TestCase):
                   b'"path": "res://my window.gd"\n}')
         missing = source.replace(b'Window', b'Unused').replace(b'my window', b'unused')
         compiled = source.replace(b'Window', b'Board').replace(b'my window', b'board')
+        compiled = compiled.replace(b'res://my icon.svg', b'')
         files = [(b'board.gd.remap', b'remap'), (b'my window.gd', b'source')]
         raw = b'list=[' + b', '.join([source, missing, compiled]) + b']\n'
         expected = (b'list=[{"base":&"Node","class":&"Window","icon":"res://my icon.svg",'
                     b'"is_abstract":false,"is_tool":true,"language":&"GDScript","path":"res://my window.gd"},'
-                    b'{"base":&"Node","class":&"Board","icon":"res://my icon.svg","is_abstract":false,'
+                    b'{"base":&"Node","class":&"Board","is_abstract":false,'
                     b'"is_tool":true,"language":&"GDScript","path":"res://board.gd"}]\n')
         for cache in (raw, raw.replace(b'\n', b'\r\n'), expected):
             self.path.write_bytes(pack([(name, cache)] + files))
             normalize(self.path)
             self.assertEqual(self.path.read_bytes(), pack([(name, expected)] + files, [0, 2, 1]))
+
+    def test_only_the_editor_icon_is_optional_in_a_class_record(self):
+        name = b'.godot/global_script_class_cache.cfg'
+        cache = (b'list=[{"base":&"Node","class":&"Board","is_abstract":false,'
+                 b'"is_tool":false,"language":&"GDScript","path":"res://board.gd"}]\n')
+        for invalid in (cache.replace(b'"is_tool":false,', b''),
+                        cache.replace(b'"is_abstract":false,', b''),
+                        cache.replace(b'"is_abstract"', b'"icon":false,"is_abstract"')):
+            original = pack([(name, invalid), (b'board.gd.remap', b'remap')])
+            self.path.write_bytes(original)
+            with self.assertRaisesRegex(ValueError, 'global class'):
+                normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), original)
 
     def test_invalid_global_class_cache_does_not_rewrite_pack(self):
         for cache in (b'list=[]\n', b'list=[{"path":"res://a.gd"}]\n', b'unknown'):

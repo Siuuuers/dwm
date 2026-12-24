@@ -1042,7 +1042,20 @@ func test_scene_settled_board_restores_without_terminal_history_and_preserves_vi
 		var changed := state.prepare_visibility(request, visible)
 		assert_true(changed.ok, str(changed))
 		if not changed.ok: return
-		assert_true(state.commit(changed.value.candidate).ok)
+		var candidate: Dictionary = changed.value.candidate
+		assert_true(is_same(candidate.board_after, live.board))
+		assert_true(state._scene_candidate_snapshot(candidate).settled_inspection)
+		var copy := candidate.duplicate(true)
+		assert_false(is_same(copy.board_after, live.board))
+		assert_true(state._scene_candidate_snapshot(copy).settled_inspection)
+		var action: Dictionary = copy.board_after.board.actions.back()
+		action.revision = float(action.revision)  # Numeric equality must not conceal a type change.
+		assert_false(state._scene_candidate_snapshot(copy).settled_inspection)
+		copy = candidate.duplicate(true)
+		copy.identity_after.branch_id = "another-branch"
+		assert_false(state._scene_candidate_snapshot(copy).settled_inspection)
+		assert_true(state.has_settled_inspection())
+		assert_true(state.commit(candidate).ok)
 		assert_true(state.read_state().settled_inspection)
 		assert_true(state.has_settled_inspection())
 	var remapped := state.read_state().duplicate(true)
@@ -1223,6 +1236,47 @@ func test_scene_first_reveal_rejects_a_board_from_a_different_materialized_layou
 	assert_false(prepared.ok)
 	assert_eq(prepared.code, &"materialized_board_layout_mismatch")
 	assert_eq(fixture.state.read_state(), before)
+
+
+func test_board_commands_reject_invalid_actions_without_freezing_or_adopting_them() -> void:
+	var fixture := _scene_fixture()
+	var previous := _scene_start(fixture)
+	if previous.is_empty(): return
+	var input := {"transaction_id": "flag", "request_fingerprint": "flag", "identity": previous.identity,
+		"expected_revision": previous.revision, "kind": &"set_flag"}
+	var invalid: Dictionary = REDUCER.set_flag(previous.board.board, 63, true, "flag").value.board.duplicate(true)
+	invalid.actions[0].revision = 2
+	for adopt: bool in [false, true]:
+		var refused: Dictionary = fixture.state.apply_board_command(input, invalid, adopt)
+		assert_eq(refused.code, &"board_action_sequence_invalid")
+		assert_false(invalid.is_read_only())
+		assert_eq(fixture.state.read_state(), previous)
+	input.identity = IDENTITY_B
+	input.expected_revision = 0
+	assert_eq(fixture.state.apply_board_command(input, invalid, true).code, &"stale_revision")
+	input.expected_revision = previous.revision
+	assert_eq(fixture.state.apply_board_command(input, invalid, true).code, &"identity_mismatch")
+
+
+func test_scene_restore_checks_mine_limits_after_board_validation() -> void:
+	var fixture := _scene_fixture()
+	var previous := _scene_start(fixture)
+	if previous.is_empty(): return
+	for mines in [9, 10, 11]:
+		var saved := previous.duplicate(true)
+		var spec: Dictionary = saved.board.spec.merged({"requested_mine_count": mines}, true)
+		var board: Dictionary = REDUCER.first_reveal(_layout_for(spec), 0).value.board.duplicate(true)
+		board.width = float(board.width)
+		board.height = float(board.height)
+		board.mine_count = float(mines)
+		assert_true(BOARD_SCHEMA.check_board(board).ok)
+		saved.board.board = board
+		var result: Dictionary = fixture.state.check_snapshot(saved)
+		assert_eq(result.ok, mines == 10)
+		if mines != 10:
+			assert_eq(result.code, &"layout_mine_count_mismatch")
+			assert_eq(result.details, {"expected": 10, "actual": mines})
+	assert_eq(fixture.state.read_state(), previous)
 
 
 func test_atomic_and_deferred_board_commands_reject_layouts_outside_the_live_spec() -> void:

@@ -313,6 +313,8 @@ func _build_shell() -> void:
 		button.icon_id = id
 		button.set_icon_texture(ART_MANIFEST.get_texture("launcher.%s" % String(id), Vector2i(48, 48)))
 		button.pressed.connect(_activate_launcher.bind(id))
+	var loader := get_node_or_null("/root/StartupLoader")
+	if loader != null: launcher_buttons[&"settings"].mouse_entered.connect(loader.queue_settings_fonts)
 	_update_launcher_navigation()
 	status_label = Label.new()
 	status_label.name = "DesktopStatus"

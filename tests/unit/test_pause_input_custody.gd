@@ -111,6 +111,18 @@ func _event(kind: String, pressed: bool) -> InputEvent:
 func _push(kind: String, pressed: bool) -> void:
 	_viewport.push_input(_event(kind, pressed), true)
 
+func test_caption_admission_tracks_parsed_content_before_reveal() -> void:
+	_mount_source()
+	_caption.bbcode_enabled = true
+	for markup in ["", "[b][/b]", " ", "Hello", "[b]雨[/b] and 🌹", "[indent][/indent]", "[dropcap]A[/dropcap]"]:
+		_caption.text = markup
+		_caption.visible_characters = 0
+		assert_eq(_policy.is_source_admitted(), not _caption.get_parsed_text().is_empty(), markup)
+	assert_eq(_caption.get_total_character_count(), 0)
+	assert_eq(_caption.get_parsed_text(), "A")
+	_caption.clear()
+	assert_false(_policy.is_source_admitted())
+
 func test_exact_handle_admission_idempotence_and_refusal_are_atomic() -> void:
 	assert_eq(_manager.get_state(), {"ok": true, "code": &"ok", "value": {"state": &"Active"}})
 	var expected := {"ok": true, "code": &"ok", "value": {"frontier_id": "input:pause-fixture-1"}}

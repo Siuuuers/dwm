@@ -111,25 +111,26 @@ static func initialize(path: String = MANIFEST_PATH) -> Dictionary:
 
 
 static func get_record(item_id: String) -> Dictionary:
-	var ready := initialize()
-	if not ready.get("ok", false):
-		return ready
-	if not _records.has(item_id):
+	if _records.is_empty():
+		var ready := initialize()
+		if not ready.ok: return ready
+	var record: Variant = _records.get(item_id)
+	if record == null:
 		return _fail(&"unregistered_shop_item", "the item is not in the registry",
 			{"item_id": item_id})
-	return _ok({"record": _records[item_id]})
+	return _ok({"record": record})
 
 
 static func get_ids() -> Array[String]:
-	if not initialize().get("ok", false):
+	if _records.is_empty() and not initialize().ok:
 		return []
 	return _records.keys()
 
 
 static func validate_all() -> Dictionary:
-	var ready := initialize()
-	if not ready.get("ok", false):
-		return ready
+	if _records.is_empty():
+		var ready := initialize()
+		if not ready.ok: return ready
 	return _ok({"record_count": _records.size()})
 
 

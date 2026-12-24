@@ -32,7 +32,7 @@ func _nonprimitive_details(kind: String) -> Dictionary:
 		"nonfinite":
 			return {"v": INF}
 		"object":
-			return {"o": Object.new()}
+			return {"o": autofree(Object.new())}
 		"callable":
 			return {"c": Callable(self, "_noop")}
 		"packed_bytes":

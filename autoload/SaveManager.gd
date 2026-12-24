@@ -20,10 +20,6 @@ const STRICT_JSON := preload("res://scripts/validation/StrictJson.gd")
 const CANONICAL_JSON := preload("res://scripts/validation/CanonicalJsonWriter.gd")
 const PROJECTOR := preload("res://scripts/application/transaction/FatalDiagnosticProjector.gd")
 
-const _GATE_CONTRACT_METHODS: Array[String] = [
-	"acquire", "release", "guard_external", "is_active", "get_active_owner",
-	"is_internal_owner_active", "latch_fatal", "is_fatal_latched",
-]
 const _LOCK_OWNERS: Array[StringName] = [&"minesweeper_board", &"scene_transition", &"restore"]
 const _CHECKPOINT_INPUT_KEYS: Array[String] = [
 	"active_app_id", "audio_context", "content_version", "dialogic_checkpoint",
@@ -110,11 +106,11 @@ func configure_identity_issuer(identity_issuer: Object) -> Dictionary:
 		"receipt": {}}
 
 func configure_mutation_gate(gate: Object) -> Dictionary:
-	if gate == null or not gate.has_signal("capability_changed"):
+	if gate == null or not gate.has_signal(&"capability_changed"):
 		return _fail(&"invalid_mutation_gate", "gate contract incomplete")
-	for method in _GATE_CONTRACT_METHODS:
+	for method: StringName in ApplicationMutationGate.REQUIRED_METHODS:
 		if not gate.has_method(method):
-			return _fail(&"invalid_mutation_gate", "missing method: " + method)
+			return _fail(&"invalid_mutation_gate", "missing method: " + String(method))
 	if _mutation_gate != null:
 		if gate == _mutation_gate:
 			return {"ok": true, "code": &"ok",

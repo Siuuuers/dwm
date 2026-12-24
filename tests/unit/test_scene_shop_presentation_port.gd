@@ -178,6 +178,29 @@ func test_catalog_rows_are_detached_and_ownership_tracks_source_items_across_loc
 	assert_false(owned[5].available)
 
 
+func test_fixed_catalog_refresh_keeps_copy_detached_and_reads_current_purchase_state() -> void:
+	var gate := GATE.new()
+	var owner := SceneOwner.new(gate)
+	var port := PORT.new()
+	assert_true(port.configure_scene(owner, CATALOG.new(), Issuer.new(), gate).ok)
+	var first: Dictionary = port.get_catalog("zh-HK")
+	var original: Dictionary = first.value[0].duplicate()
+	first.value[0].description = "edited"
+	first.value[0].name = "edited"
+	owner.inventory = {"crystal_stutters": 1}
+	owner.money -= original.unit_price
+	var refreshed: Dictionary = port.get_catalog("zh_HK")
+	assert_eq(refreshed.value[0].name, original.name)
+	assert_eq(refreshed.value[0].description, original.description)
+	assert_eq(refreshed.balances.money, owner.money)
+	assert_false(refreshed.value[0].available)
+	assert_eq(refreshed.value[0].legal_max, 0)
+	assert_ne(port.get_catalog("en").value[0].description, original.description)
+	owner.inventory.clear()
+	assert_eq(port.get_catalog("zh-HK").value[0], original)
+	assert_false(refreshed.value[0].available)
+
+
 class MutableCatalog extends RefCounted:
 	var items := CATALOG.new().get_shop_items()
 

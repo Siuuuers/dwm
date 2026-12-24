@@ -673,6 +673,14 @@ func test_task9_committed_primary_locale_refreshes_shared_rail_labels() -> void:
 	var result: Dictionary = localization.set_locale("zh_CN")
 	assert_true(result["ok"])
 	assert_eq(content.get_node("RailScroll/Rail/LanguageCategory").get_child(0).text, "语言")
+	assert_eq(content.get_node("Heading/CategoryHeading").text, "语言")
+	for category: Button in content._rails.values():
+		assert_eq(category.accessibility_name, category.get_child(0).text)
+	for path: StringName in content.controls:
+		assert_eq(content.controls[path].accessibility_name, content.rows[path].get_child(0).text, path)
+	var picker: OptionButton = content.control_for(&"preferences.language.primary_locale_id")
+	assert_eq(picker.get_item_metadata(picker.selected), "zh_CN")
+	assert_eq(picker.text, picker.get_item_text(picker.selected))
 	for slot: String in ["Keyboard", "Controller"]:
 		var button := content.find_child("GameQuickSave" + slot, true, false) as Button
 		assert_true(button.accessibility_name.begins_with("快速保存, "), slot)

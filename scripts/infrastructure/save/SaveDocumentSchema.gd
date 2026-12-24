@@ -10,6 +10,7 @@ const DOCUMENT_KEYS := SCENE_DOCUMENT_KEYS
 const SCENE_DOCUMENT_KEYS: Array[String] = [
 	"current_snapshot", "kind", "recovery_journal", "schema_version", "slot_id",
 ]
+const BUNDLE_KEYS := ["checkpoint_kind", "snapshot"]
 const CHECKPOINT_KINDS: Array[String] = [
 	"line", "day_start", "timeline_start", "timeline_complete", "choice",
 	"variable_transaction", "effect_transaction", "safe_marker", "scene_transition",
@@ -23,7 +24,7 @@ static func load_current_bundle(raw: Dictionary) -> Dictionary:
 	var version: Variant = raw.get("schema_version")
 	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != SCENE_DOCUMENT_VERSION:
 		return _fail(&"unsupported_save_format", "Only current Save9 files can be loaded")
-	if not _has_current_document_keys(raw) or not RUN_SNAPSHOT_SCHEMA._scene_keys(raw.current_snapshot, ["checkpoint_kind", "snapshot"]):
+	if not _has_current_document_keys(raw) or not RUN_SNAPSHOT_SCHEMA._scene_keys(raw.current_snapshot, BUNDLE_KEYS):
 		return _fail(&"unsupported_save_format", "Only the current Save9 envelope can be loaded")
 	var snapshot: Variant = raw.current_snapshot.snapshot
 	if not RUN_SNAPSHOT_SCHEMA._scene_keys(snapshot, RUN_SNAPSHOT_SCHEMA.SCENE_TOP_KEYS):
@@ -58,7 +59,7 @@ static func admit_document(raw: Dictionary, expected_locator: Dictionary) -> Dic
 			return _fail(&"invalid_document_shape", "snapshot bundle must contain a snapshot")
 		var normalized := RUN_SNAPSHOT_SCHEMA.normalize_scene_content(bundle.snapshot)
 		if not normalized.ok: return normalized
-		if not RUN_SNAPSHOT_SCHEMA._scene_keys(bundle, ["checkpoint_kind", "snapshot"]):
+		if not RUN_SNAPSHOT_SCHEMA._scene_keys(bundle, BUNDLE_KEYS):
 			return _fail(&"invalid_bundle_shape", "bundle must have exactly checkpoint_kind and snapshot")
 		if not is_same(bundle.snapshot, normalized.value):
 			bundles[index] = {"checkpoint_kind": bundle.checkpoint_kind, "snapshot": normalized.value}
@@ -126,7 +127,7 @@ static func validate_scene_new_run_candidate(document: Dictionary, allocation_ca
 			or not document.recovery_journal is Array or not document.recovery_journal.is_empty():
 		return _fail(&"invalid_document_shape", "initial Save9 requires Autosave and empty recovery")
 	var current: Variant = document.current_snapshot
-	if not RUN_SNAPSHOT_SCHEMA._scene_keys(current, ["checkpoint_kind", "snapshot"]) \
+	if not RUN_SNAPSHOT_SCHEMA._scene_keys(current, BUNDLE_KEYS) \
 			or current.checkpoint_kind != "day_start" or not current.snapshot is Dictionary:
 		return _fail(&"invalid_bundle_shape", "initial bundle must be day_start")
 	return RUN_SNAPSHOT_SCHEMA.validate_scene_new_run_candidate(current.snapshot,
@@ -370,20 +371,18 @@ static func _validate_discriminators(kind: String, slot_id: Variant, save_reason
 	return ""
 
 static func _validate_bundle(bundle: Dictionary, proven_snapshot: Dictionary = {}, owned_normalized: bool = false) -> Dictionary:
-	var keys: Array = bundle.keys()
+	var keys := bundle.keys()
 	keys.sort()
-	if keys != ["checkpoint_kind", "snapshot"]:
+	if keys != BUNDLE_KEYS:
 		return _fail(&"invalid_bundle_shape", "bundle must have exactly checkpoint_kind and snapshot")
-	if str(bundle["checkpoint_kind"]) not in CHECKPOINT_KINDS:
-		return _fail(&"invalid_bundle_shape", "unknown checkpoint_kind: " + str(bundle["checkpoint_kind"]))
-	if typeof(bundle["snapshot"]) != TYPE_DICTIONARY:
+	var kind := str(bundle.checkpoint_kind)
+	if kind not in CHECKPOINT_KINDS:
+		return _fail(&"invalid_bundle_shape", "unknown checkpoint_kind: " + kind)
+	if not bundle.snapshot is Dictionary:
 		return _fail(&"invalid_bundle_shape", "snapshot must be an object")
 	if not proven_snapshot.is_empty() and is_same(bundle.snapshot, proven_snapshot):
 		return {"ok": true, "code": &"ok", "value": {"candidate": proven_snapshot}}
-	var snapshot := RUN_SNAPSHOT_SCHEMA.validate(bundle["snapshot"], owned_normalized)
-	if not snapshot.get("ok", false):
-		return snapshot
-	return {"ok": true, "code": &"ok", "value": {"candidate": snapshot["value"]["candidate"]}}
+	return RUN_SNAPSHOT_SCHEMA.validate(bundle.snapshot, owned_normalized)
 
 static func _validate_journal(journal: Array) -> String:
 	for index: int in range(journal.size()):

@@ -94,6 +94,8 @@ func _ready() -> void:
 	_build_login_shell()
 	for button in _ledger_buttons():
 		button.gui_input.connect(_ledger_input.bind(button))
+	var loader := get_node_or_null("/root/StartupLoader")
+	if loader != null: _setting_button.mouse_entered.connect(loader.queue_settings_fonts)
 	_gallery_button.mouse_entered.connect(_on_gallery_hovered)
 	_gallery_button.focus_entered.connect(_prepare_gallery_artwork, CONNECT_DEFERRED)
 	_new_acc_button.call_deferred("grab_focus")

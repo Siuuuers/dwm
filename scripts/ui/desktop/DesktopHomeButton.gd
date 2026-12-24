@@ -6,10 +6,7 @@ var current_on_launcher := true:
 		queue_redraw()
 
 func _ready() -> void:
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	for event in [focus_entered, focus_exited, mouse_entered, mouse_exited, button_down, button_up]:
-		event.connect(queue_redraw)
+	preload("res://scripts/ui/desktop/DesktopTheme.gd").configure_drawn_button(self)
 
 func _draw() -> void:
 	if not has_theme_color("face", "Desktop"):

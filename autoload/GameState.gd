@@ -477,18 +477,12 @@ func _sorted_pair_key(a: String, b: String) -> String:
 	return "%s_%s" % [arr[0], arr[1]]
 
 
-const _GATE_CONTRACT_METHODS: Array[String] = [
-	"acquire", "release", "guard_external", "is_active", "get_active_owner",
-	"is_internal_owner_active", "latch_fatal", "is_fatal_latched",
-]
-
-
 func configure_mutation_gate(gate: Object) -> Dictionary:
-	if gate == null or not gate.has_signal("capability_changed"):
+	if gate == null or not gate.has_signal(&"capability_changed"):
 		return {"ok": false, "code": &"invalid_mutation_gate", "message": "gate contract incomplete"}
-	for method in _GATE_CONTRACT_METHODS:
+	for method: StringName in ApplicationMutationGate.REQUIRED_METHODS:
 		if not gate.has_method(method):
-			return {"ok": false, "code": &"invalid_mutation_gate", "message": "missing method: " + method}
+			return {"ok": false, "code": &"invalid_mutation_gate", "message": "missing method: " + String(method)}
 	if _mutation_gate != null:
 		if gate == _mutation_gate:
 			return {"ok": true, "code": &"ok",

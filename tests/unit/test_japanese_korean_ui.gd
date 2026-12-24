@@ -6,7 +6,6 @@ const PROFILE := preload("res://autoload/ProfileManager.gd")
 const STORAGE := preload("res://scripts/infrastructure/storage/JsonFileStorage.gd")
 const FILES := preload("res://tests/support/FakeFileOps.gd")
 const CATALOG := preload("res://scripts/localization/LocalizationCatalog.gd")
-const SCHEMA := preload("res://scripts/localization/LocalizationSchema.gd")
 const ROOT := preload("res://scripts/ui/LocalePresentationRoot.gd")
 const FIXTURES := preload("res://tests/unit/test_localization.gd")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
@@ -36,6 +35,12 @@ func test_real_registry_exposes_five_languages_with_two_selectable_drafts() -> v
 		assert_eq(manager.get_presentation_profile().font_profile, language + "_pixel")
 	assert_eq(manager.prepare_locale("xx-QA-unregistered").get("code"), &"unknown_locale")
 
+func test_named_placeholders_are_unique_and_sorted_across_translations() -> void:
+	var expected := PackedStringArray(["_max", "count2"])
+	for text in ["残り {count2} / {_max} ({count2})", "최대 {_max}, 남은 {count2}"]:
+		assert_eq(CATALOG.extract_named_placeholders(text), expected)
+	assert_eq(CATALOG.extract_named_placeholders("{0} {invalid-key}"), PackedStringArray())
+
 func test_both_catalogs_cover_all_source_ids_and_exact_placeholders() -> void:
 	var loaded: Dictionary = CATALOG.load_bundle()
 	assert_true(loaded.get("ok", false), str(loaded))
@@ -53,9 +58,9 @@ func test_both_catalogs_cover_all_source_ids_and_exact_placeholders() -> void:
 			assert_true(translated.has(id), language + ": " + id)
 			if not translated.has(id): continue
 			assert_false(str(translated[id]).strip_edges().is_empty(), language + ": " + id)
-			assert_eq(SCHEMA.extract_named_placeholders(translated[id]), SCHEMA.extract_named_placeholders(source[id]), id)
+			assert_eq(CATALOG.extract_named_placeholders(translated[id]), CATALOG.extract_named_placeholders(source[id]), id)
 			var parameters := {}
-			for key: String in SCHEMA.extract_named_placeholders(source[id]): parameters[key] = "7"
+			for key: String in CATALOG.extract_named_placeholders(source[id]): parameters[key] = "7"
 			var rendered: String = manager.t(id, parameters)
 			assert_false(rendered.begins_with("[missing:") or rendered.begins_with("[format_error:"), id)
 
