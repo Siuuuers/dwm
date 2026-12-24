@@ -12,6 +12,12 @@ const DIGESTS := {
 
 
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("--first-reveal"):
+		var boards := preload("res://tests/unit/test_minesweeper_board_generator.gd").new()
+		var passed := _measure_first_reveal(boards)
+		boards.free()
+		quit(0 if passed else 1)
+		return
 	var fixture := FIXTURE.new()
 	if not _measure_begin(fixture):
 		fixture.free()
@@ -68,4 +74,42 @@ func _measure(fixture: FIXTURE, width: int) -> bool:
 			push_error("Unexpected generator digest at width %d: %s" % [width, digest])
 			return false
 		print("width=%d sample=%d us=%d digest=%s" % [width, sample, elapsed, digest])
+	return true
+
+
+func _measure_first_reveal(fixture: Node) -> bool:
+	const PORT := preload("res://scripts/application/minesweeper/MinesweeperBoardGenerationPort.gd")
+	const REDUCER := preload("res://scripts/domain/minesweeper/MinesweeperBoardReducer.gd")
+	const EXPECTED_BOARDS := {
+		8: "8b73461af091298b303b927e6c71aeb510826a1a7e20f94a7ecab7c3dcbd7966",
+		16: "1aa394624758db2f0af47b91c4bca95489bdda52e1cdec9a973e1c415b98171e",
+		22: "65f5cef7c54540ae5948d47e8570534ac0ffafe5f5e41c75a15c4252a4c6ace1",
+	}
+	var port := PORT.new()
+	for width: int in MINES:
+		var specs: Array[Dictionary] = []
+		for i in 128:
+			var capabilities: Array[String] = ["first_cell_safe"]
+			if i % 2: capabilities.append("first_cell_zero")
+			specs.append(fixture._board_spec(width, width, MINES[width], 0, 0, capabilities, str(i), "desktop"))
+		for sample in 9:
+			var results := []
+			var start := Time.get_ticks_usec()
+			for i in specs.size():
+				var cell := (i * 37) % (width * width)
+				var generated := port.materialize(specs[i], cell)
+				if not generated.ok:
+					push_error(str(generated))
+					return false
+				var revealed := REDUCER.first_reveal(generated.value.layout, cell)
+				if not revealed.ok:
+					push_error(str(revealed))
+					return false
+				results.append(revealed.value.board)
+			var elapsed := Time.get_ticks_usec() - start
+			var digest := JSON.stringify(results).sha256_text()
+			if digest != EXPECTED_BOARDS[width]:
+				push_error("Unexpected first reveal digest: " + digest)
+				return false
+			print("width=%d sample=%d us=%d digest=%s" % [width, sample, elapsed, digest])
 	return true

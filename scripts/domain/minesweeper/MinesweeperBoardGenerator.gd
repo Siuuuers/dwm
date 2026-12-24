@@ -10,7 +10,11 @@ const _RNG := preload("res://scripts/domain/minesweeper/DeterministicRng32.gd")
 const SLICE_OPERATION_BUDGET := 1024
 
 
-static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dictionary:
+static func materialize_layout(spec: Dictionary, first_cell: int) -> Dictionary:
+	return _place_mines(spec, first_cell, _RNG.new())
+
+
+static func _place_mines(spec: Dictionary, first_cell: int, placement_rng: _RNG) -> Dictionary:
 	var spec_check: Dictionary = _BOARD_SCHEMA.check_spec(spec)
 	if not spec_check.get("ok", false):
 		return spec_check
@@ -31,21 +35,28 @@ static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dicti
 			{"base_mine_count": base_mine_count, "available_cells": pool.size()})
 	var mine_count := mini(spec.requested_mine_count, pool.size())
 
-	var placement_seeded := _seed(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]))
+	var placement_seeded := placement_rng.seed(StringName(spec["placement_stream_id"]), String(spec["placement_nonce"]))
 	if not placement_seeded.get("ok", false):
 		return placement_seeded
-	var placement_rng: RefCounted = placement_seeded["value"]
 	var mine_indices: Array[int] = _KERNEL.sample_mine_indices(pool, mine_count, placement_rng)
 	mine_indices.sort()
 
 	var layout := {"schema_version": 1, "width": width, "height": height,
 		"mine_indices": mine_indices, "mine_count": mine_indices.size()}
 
+	return {"ok": true, "code": &"ok", "value": {"layout": layout}, "receipt": {}}
+
+
+static func materialize_first_reveal(spec: Dictionary, first_cell: int) -> Dictionary:
+	var placement_rng := _RNG.new()
+	var placed := _place_mines(spec, first_cell, placement_rng)
+	if not placed.ok: return placed
+	var layout: Dictionary = placed.value.layout
 	var explosion_seeded := _seed(StringName(spec["explosion_stream_id"]), String(spec["explosion_nonce"]))
 	if not explosion_seeded.get("ok", false):
 		return explosion_seeded
 	var explosion_rng: RefCounted = explosion_seeded["value"]
-	var dispositions := _KERNEL.sample_dispositions(mine_indices.size(), explosion_rng)
+	var dispositions := _KERNEL.sample_dispositions(layout.mine_count, explosion_rng)
 
 	var revealed: Dictionary = _REDUCER.first_reveal(layout, first_cell)
 	if not revealed.get("ok", false):
