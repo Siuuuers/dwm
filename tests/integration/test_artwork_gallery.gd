@@ -60,6 +60,15 @@ func test_only_displayed_artwork_persists_and_gallery_owns_its_reset() -> void:
 	assert_true(ARTWORK.unlocked(profile, "picture1"))
 	assert_true(ARTWORK.unlocked(profile, "picture2"))
 	for id: String in ["picture3", "picture4", "picture5"]: assert_false(ARTWORK.unlocked(profile, id))
+	var scene := ART.make_scene_presentation("draft.reading.early")
+	scene.overlays = [{"label": "preview", "asset_id": "picture3", "rect": [0, 0, 1, 1]}]
+	view.configure_presentation(scene)
+	view.configure_entry("draft.reading.early")
+	await RenderingServer.frame_post_draw
+	assert_false(ARTWORK.unlocked(profile, "picture3"), "an overlay removed before draw stays locked")
+	view.configure_presentation(scene)
+	await RenderingServer.frame_post_draw
+	assert_true(ARTWORK.unlocked(profile, "picture3"), "a newly mounted overlay joins discovery")
 	var reopened := _profile(storage)
 	assert_true(ARTWORK.unlocked(reopened, "picture1"), "discovery survives a fresh Profile owner")
 	assert_true(ARTWORK.unlocked(reopened, "picture2"))

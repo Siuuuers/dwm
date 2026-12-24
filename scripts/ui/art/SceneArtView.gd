@@ -23,6 +23,7 @@ var _portrait_panel: Control
 var _scene_panel: Control
 var _split: PANEL_SPLIT
 var _overlays: Control
+var _artwork_layers: Array = []
 var _cg: TextureRect
 var _entry_id := ""
 var _dating_split := false
@@ -76,19 +77,10 @@ func _on_split_width_committed(width: float) -> void:
 
 func configure_entry(entry_id: String, text_percent: int = 100,
 		challenge: bool = false, show_portraits: bool = true, caption_overlay: bool = false) -> void:
-	_entry_id = entry_id
-	var placement: Dictionary = ART.get_scene_art(entry_id)
-	var split_panels: bool = ART.uses_split_panels(entry_id)
-	var portraits: Array[Texture2D] = []
-	if show_portraits or split_panels:
-		for asset_id: String in placement.get("portraits", []):
-			portraits.append(ART.get_texture(asset_id))
-	configure_textures(ART.get_texture(str(placement.get("background", ""))), portraits,
-		ART.get_texture(str(placement.get("cg", ""))), text_percent, challenge, entry_id.begins_with("dating.") or split_panels,
-		&"solo" if entry_id.begins_with("dating.solo.") else &"group", caption_overlay)
+	_configure_base(ART.make_scene_presentation(entry_id), text_percent, challenge, show_portraits, caption_overlay)
 
-func configure_presentation(presentation: Dictionary, text_percent: int = 100,
-		challenge: bool = false, show_portraits: bool = true, caption_overlay: bool = false) -> void:
+func _configure_base(presentation: Dictionary, text_percent: int, challenge: bool,
+		show_portraits: bool, caption_overlay: bool) -> void:
 	_entry_id = presentation.scene_entry_id
 	var portraits: Array[Texture2D] = []
 	if show_portraits or presentation.split_panels:
@@ -98,6 +90,10 @@ func configure_presentation(presentation: Dictionary, text_percent: int = 100,
 		ART.get_texture(presentation.cg), text_percent, challenge,
 		_entry_id.begins_with("dating.") or presentation.split_panels,
 		&"solo" if _entry_id.begins_with("dating.solo.") else &"group", caption_overlay)
+
+func configure_presentation(presentation: Dictionary, text_percent: int = 100,
+		challenge: bool = false, show_portraits: bool = true, caption_overlay: bool = false) -> void:
+	_configure_base(presentation, text_percent, challenge, show_portraits, caption_overlay)
 	_overlays.size = size
 	for overlay: Dictionary in presentation.overlays:
 		var texture := ART.get_texture(overlay.asset_id)
@@ -114,9 +110,10 @@ func configure_textures(background: Texture2D, portraits: Array[Texture2D], cg: 
 		text_percent: int = 100, challenge: bool = false, dating_overlay: bool = false,
 		preference_scope: StringName = &"", caption_overlay: bool = false) -> void:
 	_build()
-	for overlay: Node in _overlays.get_children():
-		_overlays.remove_child(overlay)
-		overlay.queue_free()
+	if _overlays.get_child_count() > 0:
+		for overlay: Node in _overlays.get_children():
+			_overlays.remove_child(overlay)
+			overlay.queue_free()
 	var previous_count := _portrait_count
 	var previous_split := _dating_split
 	var previous_scope := _preference_scope
@@ -184,7 +181,8 @@ func _queue_artwork_observation() -> void:
 	var bridge := get_node_or_null("/root/DialogicBridge")
 	if bridge != null and (bridge.is_scene_transition_active() or bridge.is_rehearsal_playback()): return
 	var displayed: Array[String] = []
-	var textures: Array = [_background, _cg] + _portraits + _overlays.get_children()
+	var textures := _artwork_layers
+	if _overlays.get_child_count() > 0: textures = textures + _overlays.get_children()
 	for rect: TextureRect in textures:
 		if rect.texture == null or not rect.is_visible_in_tree() or rect.modulate.a <= 0.0 \
 				or not rect.get_global_rect().intersects(get_viewport_rect()): continue
@@ -299,6 +297,7 @@ func _build() -> void:
 		_portrait_slots.append(slot)
 		_portraits.append(_texture_rect(self, "PortraitLeft" if index == 0 else "PortraitRight"))
 	_cg = _texture_rect(self, "EndingCG")
+	_artwork_layers = [_background, _cg] + _portraits
 	_overlays = Control.new()
 	_overlays.name = "Overlays"
 	_overlays.mouse_filter = Control.MOUSE_FILTER_IGNORE
