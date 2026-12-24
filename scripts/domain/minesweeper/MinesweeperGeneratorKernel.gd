@@ -20,7 +20,6 @@ const FRONTIER_KEYS := [
 	"slice_sequence", "last_failure_code",
 ]
 
-# Slice a private copy for each shuffle, up to the desktop expert board.
 static var _cell_order := PackedInt32Array(range(22 * 22))
 
 
