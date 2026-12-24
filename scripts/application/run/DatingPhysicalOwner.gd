@@ -223,11 +223,11 @@ func _shell_actions(index: int, flagged: bool, forced: int) -> Array:
 	return ["reveal"] if index == forced else ["reveal", "flag"]
 
 func _project_shell() -> Dictionary:
-	var shell: Dictionary = _record.envelope.shell
+	var flags := _cell_set(_record.envelope.shell.flagged_indices)
 	var forced: int = int(_record.envelope.forced_cell)
 	var cells: Array = []
 	for index in int(_record.spec.width) * int(_record.spec.height):
-		var flagged: bool = shell.flagged_indices.has(index)
+		var flagged := flags.has(index)
 		var actions := _shell_actions(index, flagged, forced)
 		cells.append({"index": index, "face": "covered", "mark": "flag" if flagged else "none", "number": 0,
 			"bracketed": index == forced, "inspectable": not actions.is_empty(), "pressable": not actions.is_empty(), "actions": actions})
@@ -249,16 +249,20 @@ func _cell_actions(index: int) -> Array:
 	var board: Dictionary = _record.board
 	return _board_actions(board.terminal, board.revealed_indices.has(index), board.flagged_indices.has(index), int(board.adjacency_counts[index]))
 
+static func _cell_set(indices: Array) -> Dictionary:
+	var cells := {}
+	for index: int in indices: cells[index] = true
+	return cells
+
 func _project_validated_board(board: Dictionary) -> Dictionary:
 	var cells: Array = []
-	var revealed_cells := {}
-	for cell_index: Variant in board.revealed_indices:
-		revealed_cells[cell_index] = true
-	var flags: Array = board.flagged_indices
-	var mines: Array = board.mine_indices
+	cells.resize(int(board.width) * int(board.height))
+	var revealed_cells := _cell_set(board.revealed_indices)
+	var flags := _cell_set(board.flagged_indices)
 	var clues: Array = board.adjacency_counts
 	var terminal: bool = board.terminal
-	for index in int(board.width) * int(board.height):
+	var mines := _cell_set(board.mine_indices) if terminal else {}
+	for index in cells.size():
 		var revealed := revealed_cells.has(index)
 		var flagged := flags.has(index)
 		var number := int(clues[index]) if revealed else 0
@@ -271,9 +275,9 @@ func _project_validated_board(board: Dictionary) -> Dictionary:
 				mark = "exploded" if index == board.exploded_index else ("correct_flag" if flagged else "mine")
 			elif flagged:
 				mark = "incorrect_flag"
-		cells.append({"index": index, "face": "revealed" if revealed else "covered", "mark": mark,
+		cells[index] = {"index": index, "face": "revealed" if revealed else "covered", "mark": mark,
 			"number": number, "bracketed": false, "inspectable": not terminal,
-			"pressable": not actions.is_empty(), "actions": actions})
+			"pressable": not actions.is_empty(), "actions": actions}
 	return {"width":board.width,"height":board.height,"revision":board.revision,
 		"mine_estimate":board.mine_count-board.flagged_indices.size(),"terminal":board.terminal,
 		"custody":board.terminal,"cells":cells}

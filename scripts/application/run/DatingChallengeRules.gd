@@ -1,16 +1,12 @@
 extends RefCounted
 const PERFORMANCE := preload("res://scripts/domain/minesweeper/BoardPerformance.gd")
 const RNG := preload("res://scripts/domain/minesweeper/DeterministicRng32.gd")
-const DISPOSITIONS := ["hatred", "upset", "amused"]
+const KERNEL := preload("res://scripts/domain/minesweeper/MinesweeperGeneratorKernel.gd")
 
 static func dispositions(spec: Dictionary, mine_count: int) -> Array:
-	var rng: RefCounted = RNG.new()
+	var rng := RNG.new()
 	rng.seed(StringName(spec.explosion_stream_id), str(spec.explosion_nonce))
-	var result: Array = []
-	for _index in mine_count:
-		var sampled: Dictionary = rng.sample_bounded(3)
-		result.append(DISPOSITIONS[int(sampled.value.result)])
-	return result
+	return KERNEL.sample_dispositions(mine_count, rng)
 
 static func perfect_reasons(board: Dictionary) -> Array:
 	return PERFORMANCE.perfect_reasons(board)

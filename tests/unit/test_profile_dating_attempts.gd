@@ -76,9 +76,26 @@ func test_archived_progress_rejects_wrong_slots_and_non_json_values() -> void:
 	assert_true(LEDGER.validate(history.value).ok)
 
 
+func test_legacy_dispositions_preserve_the_seeded_sequence() -> void:
+	var spec := {"explosion_stream_id": "minesweeper_explosion_v1", "explosion_nonce": "draw-0"}
+	assert_eq(LEDGER.RULES.dispositions(spec, 0), [])
+	assert_eq(LEDGER.RULES.dispositions(spec, 12), [
+		"amused", "amused", "hatred", "hatred", "hatred", "upset",
+		"amused", "upset", "upset", "upset", "amused", "upset",
+	])
+
+
 func test_scene_arrays_accept_integer_cells_and_check_every_mixed_value() -> void:
 	var cells: Array[int] = [0, 13, 14, 323]
 	var names: Array[StringName] = [&"move"]
+	var ids: Array[String] = ["first", "second"]
+	var flags: Array[bool] = [true, false]
+	var invalid: Array[float] = [1.0]
+	var actions: Array[Dictionary] = [{"revision": 1, "flags": flags, "ids": ids, "optional": null}]
+	assert_true(LEDGER._scene_json(actions))
+	actions[0].revision = 1.0
+	assert_false(LEDGER._scene_json(actions))
+	assert_false(LEDGER._scene_json({"indices": invalid}))
 	assert_true(LEDGER._scene_json({"indices": cells}))
 	assert_true(LEDGER._scene_json([0, 13, 14, 323, {"actions": [true, null, "flag"]}]))
 	assert_false(LEDGER._scene_json([0, 13, 14, 323.0]))

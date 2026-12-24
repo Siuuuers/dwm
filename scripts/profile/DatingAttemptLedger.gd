@@ -311,8 +311,11 @@ static func _scene_json(value: Variant) -> bool:
 	const SCALARS := [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING]
 	if value is Dictionary:
 		for key: Variant in value:
-			if not key is String or not _scene_json(value[key]): return false
+			if not key is String: return false
+			var item: Variant = value[key]
+			if typeof(item) not in SCALARS and not _scene_json(item): return false
 	elif value is Array:
+		if value.get_typed_builtin() in [TYPE_INT, TYPE_STRING, TYPE_BOOL]: return true
 		for child: Variant in value:
 			if not child is int and not _scene_json(child): return false
 	elif typeof(value) not in SCALARS: return false
