@@ -267,7 +267,7 @@ shaders baked on different platforms can still vary.
 The compact Windows download includes the validated files, licences and
 `validation.json`. The exporter writes the receipt fields in a fixed order
 and asks 7-Zip to omit file timestamps from both the validation ZIP and
-the compact 7z file. The ZIP uses five Deflate passes. The compact archive
+the compact 7z file. The ZIP uses seven Deflate passes. The compact archive
 stores data and licences together with a 16 MiB LZMA2 dictionary and
 appends the executable and DLLs with a 24 MiB dictionary. Verification
 extracts with one thread to reduce peak memory on the build runner.
@@ -276,8 +276,8 @@ When tuning compression, compare the same extracted package with the same
 the same checkout and CI event commit, tool versions and Windows file attributes
 in two fresh exports with `-CompactArchive`. Compare the SHA-256 values in
 `SHA256SUMS.txt` and `compact/SHA256SUMS.txt` for the inner ZIP and 7z
-files. The GitHub artifact wrapper and .NET ZIP fallback can still carry
-timestamps. Each compact export extracts
+files. The .NET ZIP fallback fixes timestamps at 1 January 1980. The GitHub
+artifact wrapper can still carry timestamps. Each compact export extracts
 the archive and checks every file against the original package.
 
 The **Focused Windows release smoke** workflow has an optional `small_engine`

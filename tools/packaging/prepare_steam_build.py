@@ -8,9 +8,16 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import shutil
+import struct
 import tempfile
 import zipfile
 
+
+ZIP_LOCAL = struct.Struct("<4s5H3I2H")
+ZIP_CENTRAL = struct.Struct("<4s6H3I5H2I")
+ZIP_END = struct.Struct("<4s4H2IH")
+DOS_EPOCH = 0x21
+UNIX_VERSION_20 = 0x0314
 
 RUNTIME_FILES = {
     "DWM.exe", "DWM.pck", "gd_libvgm.windows.template_release.x86_64.single.dll",
@@ -26,6 +33,45 @@ def digest(stream, destination=None):
         if destination is not None:
             destination.write(chunk)
     return result.hexdigest()
+
+
+def copy_export_deflate(source_path, entries, archive):
+    """Reuse only the exporter's fixed-date, plain Deflate ZIP32 records."""
+    if len(entries) >= 65535 or source_path.stat().st_size >= 0xffffffff:
+        return False
+    directory = bytearray()
+    spans = []
+    offset = 0
+    with source_path.open("rb") as source:
+        for entry in entries:
+            if (entry.compress_type != zipfile.ZIP_DEFLATED or entry.flag_bits or
+                    not entry.filename.isascii() or entry.file_size >= 0xffffffff):
+                return False
+            name = entry.filename.encode("ascii")
+            fields = (20, 0, zipfile.ZIP_DEFLATED, 0, DOS_EPOCH, entry.CRC,
+                      entry.compress_size, entry.file_size, len(name), 0)
+            header = ZIP_LOCAL.pack(b"PK\x03\x04", *fields) + name
+            source.seek(entry.header_offset)
+            if source.read(len(header)) != header:
+                return False
+            length = len(header) + entry.compress_size
+            spans.append((entry.header_offset, length))
+            directory.extend(ZIP_CENTRAL.pack(b"PK\x01\x02", UNIX_VERSION_20, *fields,
+                                              0, 0, 0, 0o100644 << 16, offset))
+            directory.extend(name)
+            offset += length
+        with archive.open("xb") as target:
+            for start, remaining in spans:
+                source.seek(start)
+                while remaining:
+                    chunk = source.read(min(remaining, 1024 * 1024))
+                    if not chunk:
+                        raise ValueError("Truncated export member")
+                    target.write(chunk)
+                    remaining -= len(chunk)
+            target.write(directory)
+            target.write(ZIP_END.pack(b"PK\x05\x06", 0, 0, len(entries), len(entries), len(directory), offset, 0))
+    return True
 
 
 def main():
@@ -68,17 +114,19 @@ def main():
                 verified.seek(0)
                 with destination.open("xb") as staged:
                     shutil.copyfileobj(verified, staged)
-    with zipfile.ZipFile(archive, "w") as target:
-        for name in sorted(expected):
-            entry = zipfile.ZipInfo(name)
-            entry.create_system = 3
-            entry.external_attr = 0o100644 << 16
-            entry.compress_type = zipfile.ZIP_DEFLATED
-            entry.file_size = expected[name]["bytes"]
-            with (game / name).open("rb") as staged, target.open(entry, "w") as member:
-                shutil.copyfileobj(staged, member)
+        entries = [source.getinfo(name) for name in sorted(expected)]
+    if not copy_export_deflate(args.validated_zip, entries, archive):
+        with zipfile.ZipFile(archive, "w") as target:
+            for name in sorted(expected):
+                entry = zipfile.ZipInfo(name)
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                entry.compress_type = zipfile.ZIP_DEFLATED
+                entry.file_size = expected[name]["bytes"]
+                with (game / name).open("rb") as staged, target.open(entry, "w") as member:
+                    shutil.copyfileobj(staged, member)
     with zipfile.ZipFile(archive) as check:
-        if set(check.namelist()) != set(expected):
+        if check.namelist() != sorted(expected):
             raise ValueError("Output member mismatch")
         for name, record in expected.items():
             with check.open(name) as member:

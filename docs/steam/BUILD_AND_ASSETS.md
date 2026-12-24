@@ -64,6 +64,14 @@ Actions ZIP and a new destination directory:
 It produces `game-build/`, a flat-root `game-build.zip`, and a separate packaging
 receipt. It does not upload to Steam or change game content.
 
+The helper verifies each file against the export receipt before staging it.
+For the exporter's fixed-date ZIP32 files it copies the existing Deflate streams
+in sorted path order and rebuilds the ZIP directory. Other formats supported
+by Python's ZIP reader use the standard compression path. Both paths recheck
+the output file list and every uncompressed hash. Compare ZIP hashes using
+the same input archive because different encoders can produce different
+compressed bytes for identical files.
+
 ## Steam graphics are separate from in-game images
 
 Steam's storefront/library artwork specifications do not set the format of our
