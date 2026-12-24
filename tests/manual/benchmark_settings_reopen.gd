@@ -3,6 +3,7 @@ extends "res://tests/integration/authored_week_child.gd"
 
 ## DWM_SETTINGS_TEXT_SIZE selects a registered percentage. DWM_SETTINGS_PREWARM=1
 ## waits for the normal optional resources before timing the first Settings click.
+## DWM_SETTINGS_HOVER_MS adds pointer dwell before the first click, outside the timer.
 func test_settings_reopen_latency() -> void:
 	_phase = "create"
 	if not _setup_authored(false, "Day1"): return
@@ -11,7 +12,14 @@ func test_settings_reopen_latency() -> void:
 		assert_true(size_override in ["100", "125", "150"])
 		if not _ok(profile.set_preference(&"preferences.accessibility.text_size", int(size_override))): return
 	var prewarm := OS.get_environment("DWM_SETTINGS_PREWARM") == "1"
+	var hover_ms := int(OS.get_environment("DWM_SETTINGS_HOVER_MS"))
+	var hover_bytes := 0
+	var hover_ready := false
+	var prewarm_us := 0
+	var prewarm_bytes := 0
 	if prewarm:
+		var start := Time.get_ticks_usec()
+		var before := OS.get_static_memory_usage()
 		var loader := get_node("/root/StartupLoader")
 		var paths := BOOTSTRAP.BACKGROUND_RESOURCES
 		loader.queue_resources(paths)
@@ -20,6 +28,8 @@ func test_settings_reopen_latency() -> void:
 			await get_tree().process_frame
 		assert_true(loader.resources_ready(paths), "Optional startup resources are ready")
 		if not loader.resources_ready(paths): return
+		prewarm_us = Time.get_ticks_usec() - start
+		prewarm_bytes = OS.get_static_memory_usage() - before
 	get_node("/root/SceneRouter").goto_menu()
 	if not await _new_from_title(1, _expected[0].line_id): return
 	var overlay := get_tree().root.find_child("GutLayer", true, false)
@@ -51,6 +61,16 @@ func test_settings_reopen_latency() -> void:
 			button.pressed = pressed
 			events.append(button)
 		await get_tree().process_frame
+		if attempt == 0 and hover_ms > 0:
+			var paths: Array[String] = load("res://scripts/ui/UiTypography.gd").pending_font_paths(
+				profile.get_preference(&"preferences.accessibility.text_size", 125),
+				profile.get_preference(&"preferences.accessibility.font_style", "pixel"))
+			var before := OS.get_static_memory_usage()
+			get_viewport().push_input(events[0], true)
+			await get_tree().create_timer(hover_ms / 1000.0).timeout
+			hover_bytes = OS.get_static_memory_usage() - before
+			hover_ready = get_node("/root/StartupLoader").resources_ready(paths)
+			assert_false(host.is_computer_open())
 		var started := Time.get_ticks_usec()
 		for event: InputEvent in events: get_viewport().push_input(event, true)
 		var dispatch_us := Time.get_ticks_usec() - started
@@ -89,6 +109,8 @@ func test_settings_reopen_latency() -> void:
 		assert_eq(bridge._runtime_adapter.current_line_id(), _expected[0].line_id)
 	var report := {"revision": OS.get_environment("DWM_BENCHMARK_REVISION"),
 		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(),
+		"hover_ms": hover_ms, "hover_bytes": hover_bytes, "hover_ready": hover_ready,
+		"prewarm_us": prewarm_us, "prewarm_bytes": prewarm_bytes,
 		"prewarmed": prewarm, "locale": "en", "reveal": "instant", "auto": false,
 		"text_size": profile.get_preference(&"preferences.accessibility.text_size", 0),
 		"window_size": [get_window().size.x, get_window().size.y], "samples": samples,

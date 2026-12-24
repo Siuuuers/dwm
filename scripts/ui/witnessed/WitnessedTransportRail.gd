@@ -67,6 +67,8 @@ func _ready() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_NONE
 	_ensure_controls()
+	var loader := get_node_or_null("/root/StartupLoader")
+	if loader != null: _settings_button.mouse_entered.connect(loader.queue_settings_fonts)
 	visibility_changed.connect(retire_input)
 	_apply_projection()
 	queue_redraw()

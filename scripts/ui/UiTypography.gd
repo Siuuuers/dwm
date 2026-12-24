@@ -47,6 +47,16 @@ static func supports(locale: String) -> bool:
 	return not _locale_key(locale).is_empty()
 
 
+# Resolved entries already own their FontFile. Leave face setup on the main thread.
+static func pending_font_paths(percent: int, font_style: String) -> Array[String]:
+	var paths: Array[String] = []
+	if not _pixel_fonts.has(percent) or font_style not in _STYLES: return paths
+	var fonts: Dictionary = _pixel_fonts[percent] if font_style == "pixel" else _readable_fonts
+	for entry: Variant in fonts.values():
+		if entry is String: paths.append(entry)
+	return paths
+
+
 static func font(locale: String, percent: int, font_style: String = "pixel") -> Font:
 	if not _pixel_fonts.has(percent) or font_style not in _STYLES:
 		return null

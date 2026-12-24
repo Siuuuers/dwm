@@ -252,6 +252,22 @@ func test_queue_coalesces_repeated_paths_without_reordering_priority() -> void:
 	assert_eq(loader._pending, ["a", "c"])
 
 
+func test_settings_prefetch_skips_resolved_faces_and_unselected_sizes() -> void:
+	# Isolate the font cache from prior tests without replacing global resources.
+	var fonts := ResourceLoader.load("res://scripts/ui/UiTypography.gd", "Script", ResourceLoader.CACHE_MODE_IGNORE) as Script
+	var paths: Array[String] = fonts.pending_font_paths(125, "pixel")
+	assert_eq(paths.size(), 5)
+	for path: String in paths:
+		assert_string_contains(path, "fusion-pixel-10px-")
+	var primary: FontFile = fonts.font("en", 125)
+	paths.erase(primary.resource_path)
+	assert_eq(paths.size(), 4)
+	assert_eq(fonts.pending_font_paths(125, "pixel"), paths)
+	assert_eq(fonts.pending_font_paths(150, "readable").size(), 5)
+	assert_eq(fonts.pending_font_paths(100, "pixel").size(), 5)
+	assert_true(fonts.pending_font_paths(80, "pixel").is_empty())
+
+
 func test_idle_loader_wakes_for_new_resources() -> void:
 	var loader: Node = add_child_autofree(BackgroundLoader.new())
 	await get_tree().process_frame
