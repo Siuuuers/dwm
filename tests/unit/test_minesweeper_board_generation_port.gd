@@ -19,6 +19,26 @@ func test_materialize_returns_the_coordinator_shape_deterministically_and_keeps_
 	assert_eq(replay.value.layout.mine_indices.size(), 10)
 
 
+func test_layout_matches_full_generation_with_exclusions_extra_mines_and_errors() -> void:
+	const GENERATOR := preload("res://scripts/domain/minesweeper/MinesweeperBoardGenerator.gd")
+	var port := PORT.new()
+	var spec := _board_spec("zero", ["first_cell_safe", "first_cell_zero"])
+	spec.pressure = 159
+	spec.raw_extra_mines = 53
+	spec.requested_mine_count = 63
+	for cell in [0, 1, 9, 63]:
+		var full := GENERATOR.materialize_first_reveal(spec, cell)
+		assert_true(full.ok)
+		if not full.ok: return
+		assert_eq(port.materialize(spec, cell), {
+			"ok": true, "code": &"ok", "value": {"layout": full.value.layout}, "receipt": {}})
+	assert_eq(port.materialize(spec, 64).code, &"cell_index_out_of_range")
+	spec.base_mine_count = 60
+	assert_eq(port.materialize(spec, 9).code, &"base_mine_count_infeasible")
+	spec.explosion_stream_id = ""
+	assert_eq(port.materialize(spec, 0).code, &"spec_field_invalid")
+
+
 func test_debug_search_projects_real_generator_progress_and_certification_into_exact_port_shapes() -> void:
 	var port := PORT.new()
 	var spec := _board_spec("debug", ["first_cell_safe", "forced_no_guess"])

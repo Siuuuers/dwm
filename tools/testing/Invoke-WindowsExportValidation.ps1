@@ -427,15 +427,16 @@ try {
     foreach ($music in @('audio/bgm/menu_theme.nsf', 'audio/bgm/story_theme.nsf')) {
         $expected["res://$music"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $music) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
-    # The prebuilt pixel fonts ship verbatim. Imported WOFF2 files use Godot remaps.
     $fallback = 'assets/ui/contacts/fonts/dejavu-sans-fallback.ttf'
     $expected["res://$fallback"] = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot $fallback) -Algorithm SHA256).Hash.ToLowerInvariant()
     $fontRoot = 'assets/ui/gallery/fonts'
     $fontSources = Get-Content -LiteralPath (Join-Path $repositoryRoot "$fontRoot/sources.json") -Raw | ConvertFrom-Json
+    foreach ($font in $fontSources.pixel_collections) {
+        $expected["res://$fontRoot/$($font.file)"] = $font.sha256
+    }
     foreach ($font in $fontSources.selected_files) {
-        if ($font.file -like '*.res') {
-            $expected["res://$fontRoot/$($font.file)"] = $font.sha256
-        }
+        $toolingFiles += "$fontRoot/$($font.file)"
+        $toolingFiles += "$fontRoot/$($font.file).import"
     }
     @{ hashes = $expected; excluded = $toolingFiles + $externalNotices; editor_only = $editorOnly } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $work 'expected.json') -Encoding utf8NoBOM
     $probe = @'

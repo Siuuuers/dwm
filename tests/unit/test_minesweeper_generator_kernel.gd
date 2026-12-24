@@ -382,6 +382,14 @@ func test_placement_pool_keeps_row_order_after_first_cell_exclusions() -> void:
 				assert_eq(KERNEL.placement_pool(forced, zero, size.x, size.y), expected)
 
 
+func test_pool_mutation_cannot_change_another_board_or_truncate_larger_layouts() -> void:
+	for width in [22, 23]:
+		var pool := KERNEL.placement_pool(0, false, width, 22)
+		pool.fill(-1)
+		assert_eq(KERNEL.placement_pool(0, false, width, 22), PackedInt32Array(range(1, width * 22)))
+		assert_eq(KERNEL.placement_pool(0, true, 3, 2), PackedInt32Array([2, 5]))
+
+
 func test_partial_candidate_budget_preserves_the_next_draw() -> void:
 	var spec := _spec(4, 4, 6, 0, 6, ["first_cell_safe"], "partial-budget")
 	var start: Dictionary = _begin(spec, 0, KERNEL.MODE_CANDIDATE_SEARCH).value.preparation

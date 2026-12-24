@@ -20,6 +20,8 @@ const FRONTIER_KEYS := [
 	"slice_sequence", "last_failure_code",
 ]
 
+static var _cell_order := PackedInt32Array(range(22 * 22))
+
 
 static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 		placement_rng_state: Dictionary, debug_rng_state: Dictionary,
@@ -204,9 +206,8 @@ static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height
 
 
 static func placement_pool(forced_cell: int, zero_mode: bool, width: int, height: int) -> PackedInt32Array:
-	var pool := PackedInt32Array()
-	pool.resize(width * height)
-	for index in pool.size(): pool[index] = index
+	var cells := width * height
+	var pool := _cell_order.slice(0, cells) if cells <= _cell_order.size() else PackedInt32Array(range(cells))
 	var excluded := excluded_cells(forced_cell, zero_mode, width, height)
 	excluded.reverse()
 	for index in excluded:

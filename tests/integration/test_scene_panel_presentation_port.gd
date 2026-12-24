@@ -189,3 +189,35 @@ func test_mounted_action_rechecks_authority_after_transaction_release() -> void:
 	assert_eq(panel.public_view.phase, "active")
 	assert_eq(panel.public_view.board.cells[36].face, "revealed")
 	assert_eq(_fixture.authority.checkpoints.size(), 1)
+
+
+func test_flags_hide_mines_until_the_terminal_projection() -> void:
+	var view: Dictionary = _port.dispatch_scene_panel_action(_command, "reveal", 36, 0)
+	assert_true(view.ok)
+	if not view.ok: return
+	var board: Dictionary = _fixture.record().board
+	var mines: Array = board.mine_indices
+	var safe := -1
+	for cell: Dictionary in view.value.board.cells:
+		if cell.face == "covered" and not mines.has(cell.index):
+			safe = cell.index
+			break
+	assert_gte(safe, 0)
+	if safe < 0: return
+	for index: int in [mines[0], safe]:
+		view = _port.dispatch_scene_panel_action(_command, "flag", index, view.value.revision)
+		assert_true(view.ok)
+		if not view.ok: return
+	var active: Array = view.value.board.cells
+	assert_eq(active[mines[0]].mark, "flag")
+	assert_eq(active[safe].mark, "flag")
+	assert_eq(active[mines[1]].face, "covered")
+	view = _port.dispatch_scene_panel_action(_command, "reveal", mines[1], view.value.revision)
+	assert_true(view.ok)
+	if not view.ok: return
+	var terminal: Array = view.value.board.cells
+	assert_eq(terminal[mines[0]].mark, "correct_flag")
+	assert_eq(terminal[safe].mark, "incorrect_flag")
+	assert_eq(terminal[mines[1]].mark, "exploded")
+	assert_eq(terminal[mines[2]].mark, "mine")
+	assert_eq(active[mines[0]].mark, "flag")

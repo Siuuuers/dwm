@@ -5,6 +5,13 @@ const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 
 
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("--pixel-sizes"):
+		for percent in [125, 150]:
+			if not _measure_pixel_size(percent):
+				quit(1)
+				return
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("--first-story"):
 		_measure_first_story()
 		return
@@ -32,6 +39,22 @@ func _initialize() -> void:
 			quit(1)
 			return
 	_finish.call_deferred()
+
+
+func _measure_pixel_size(percent: int) -> bool:
+	var before := OS.get_static_memory_usage()
+	var start := Time.get_ticks_usec()
+	var font := TYPOGRAPHY.multilingual_font("ja", percent, "pixel")
+	if font == null or font.fallbacks.size() != 4: return false
+	var loaded := Time.get_ticks_usec() - start
+	var extent := Vector2.ZERO
+	var size := TYPOGRAPHY.font_size("ja", percent)
+	for face: Font in [font] + font.fallbacks:
+		extent += face.get_string_size("Wi直令漢字かな한글", HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+	var elapsed := Time.get_ticks_usec() - start
+	print("percent=%d load_us=%d shaped_us=%d bytes=%d extent=%s" % [
+		percent, loaded, elapsed, OS.get_static_memory_usage() - before, extent])
+	return extent == (Vector2(1380, 210) if percent == 125 else Vector2(1650, 240))
 
 
 func _measure_first_story() -> void:

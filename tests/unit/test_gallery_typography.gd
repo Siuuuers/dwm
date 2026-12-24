@@ -20,18 +20,18 @@ const LINE_HEIGHTS := {100: 24, 125: 28, 150: 32}
 const FONT_PATHS := {
 	"en": {
 		100: "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-latin.tres",
-		125: "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.res",
-		150: "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-latin.otf.woff2",
+		125: "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-latin.tres",
+		150: "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-latin.tres",
 	},
 	"zh_CN": {
 		100: "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-zh_hans.tres",
-		125: "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hans.res",
-		150: "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hans.res",
+		125: "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hans.tres",
+		150: "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hans.tres",
 	},
 	"zh_HK": {
 		100: "res://assets/ui/gallery/fonts/fusion-pixel-8px-proportional-zh_hant.tres",
-		125: "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hant.res",
-		150: "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hant.res",
+		125: "res://assets/ui/gallery/fonts/fusion-pixel-10px-proportional-zh_hant.tres",
+		150: "res://assets/ui/gallery/fonts/fusion-pixel-12px-proportional-zh_hant.tres",
 	},
 }
 

@@ -236,6 +236,7 @@ func test_story_fallbacks_preserve_shared_primary_faces() -> void:
 					assert_false(story.allow_system_fallback)
 				var previous := primary.duplicate() as FontFile
 				previous.clear_cache()
+				previous.set_face_index(0, primary.get_face_index(0))
 				previous.fallbacks = story.fallbacks
 				previous.allow_system_fallback = false
 				var text := "Sylvia — café… 繁體 简体 日本語 한국어 ♡"
@@ -288,20 +289,24 @@ func test_english_shop_glyph_check_matches_font_and_symbol_policy() -> void:
 
 func test_pixel_collection_preserves_each_original_face_in_every_role() -> void:
 	var server := TextServerManager.get_primary_interface()
-	for locale: String in LOCALES:
-		var primary := TYPOGRAPHY.font(locale, 100) as FontFile
-		var path := primary.resource_path.get_basename() + ".otf.woff2"
-		var original := load(path) as FontFile
-		var fonts := [primary, TYPOGRAPHY.multilingual_font(locale, 100, "pixel"),
-			TYPOGRAPHY.story_font(locale, 100), SHOP._catalog_font(locale, 100, "pixel", [])]
-		for font: Font in fonts:
-			assert_eq(font.get_font_name(), original.get_font_name())
-			var rid := font.get_rids()[0]
-			assert_eq(server.font_get_face_index(rid), primary.get_face_index(0))
-			for character in "Wi骨直令漢字かな한글":
-				var code := String(character).unicode_at(0)
-				assert_eq(server.font_get_glyph_index(rid, 24, code, 0),
-					server.font_get_glyph_index(original.get_rids()[0], 24, code, 0))
+	for percent: int in PERCENTS:
+		for locale: String in LOCALES:
+			var primary := TYPOGRAPHY.font(locale, percent) as FontFile
+			var base := primary.resource_path.get_basename()
+			var path := base + (".res" if ResourceLoader.exists(base + ".res") else ".otf.woff2")
+			var original := load(path) as FontFile
+			var size := TYPOGRAPHY.font_size(locale, percent)
+			assert_eq(primary.get_height(size), original.get_height(size))
+			var fonts := [primary, TYPOGRAPHY.multilingual_font(locale, percent, "pixel"),
+				TYPOGRAPHY.story_font(locale, percent), SHOP._catalog_font(locale, percent, "pixel", [])]
+			for font: Font in fonts:
+				assert_eq(font.get_font_name(), original.get_font_name())
+				var rid := font.get_rids()[0]
+				assert_eq(server.font_get_face_index(rid), primary.get_face_index(0))
+				for character in "Wi骨直令漢字かな한글":
+					var code := String(character).unicode_at(0)
+					assert_eq(server.font_get_glyph_index(rid, size, code, 0),
+						server.font_get_glyph_index(original.get_rids()[0], size, code, 0))
 
 func test_registered_shop_font_covers_fixed_english_labels_and_price_symbols() -> void:
 	var primary := TYPOGRAPHY.font("en", 100)

@@ -73,13 +73,25 @@
     "ja": "ja",
     "ko": "ko"
   },
-  "pixel_collection": {
-    "file": "fusion-pixel-8px.res",
-    "bytes": 1067804,
-    "sha256": "d1233ad7b2e697c726da4949b1ad1c6dce31a6b76511e9520b3a642b84661003",
-    "face_order": ["ja", "ko", "latin", "zh_hans", "zh_hant"],
-    "conversion": "tools/packaging/repack_pixel_fonts.py --build-collection combines the five 8px WOFF2 originals below in one level 22 Zstandard block. All OpenType tables match except head.checkSumAdjustment."
-  },
+  "face_order": ["ja", "ko", "latin", "zh_hans", "zh_hant"],
+  "conversion": "tools/packaging/repack_pixel_fonts.py --build-collection combines the five selected faces per size in one level 22 Zstandard block. OpenType tables match except head.checkSumAdjustment.",
+  "pixel_collections": [
+    {
+      "file": "fusion-pixel-8px.res",
+      "bytes": 1067804,
+      "sha256": "d1233ad7b2e697c726da4949b1ad1c6dce31a6b76511e9520b3a642b84661003"
+    },
+    {
+      "file": "fusion-pixel-10px.res",
+      "bytes": 1026465,
+      "sha256": "68508e0045ea465f623e4aea05d5fc67bedaeb18f0c5732b6a717bb02db29527"
+    },
+    {
+      "file": "fusion-pixel-12px.res",
+      "bytes": 1562216,
+      "sha256": "608e06b2a9e93eca5f1166537a942c245ecbda0715e218c6c75da8617fd3b6ee"
+    }
+  ],
   "selected_files": [
     {
       "file": "fusion-pixel-8px-proportional-latin.otf.woff2",

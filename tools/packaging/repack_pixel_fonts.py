@@ -2,12 +2,13 @@
 
 Run without arguments to check the committed resources. To rebuild, supply a
 directory containing the original individual compressed FontFile resources.
-Use --build-collection to regenerate the shared 8px resource with fonttools[woff]
+Use --build-collection to regenerate the shared resources with fonttools[woff]
 4.61.1 and Godot 4.6.3 (GODOT_CONSOLE_PATH or godot). Each rebuilt
 file must match the registered SHA-256 before it can replace a project file.
 """
 import argparse
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -51,23 +52,46 @@ def pack(data: bytes, block: int = BLOCK, level: int = 19) -> bytes:
     return HEADER.pack(b"RSCC", 2, block, len(data)) + sizes + b"".join(chunks) + b"RSCC"
 
 
-def build_collection(manifest: dict) -> bytes:
+def font_source(entry: dict) -> io.BytesIO:
+    name = entry["file"]
+    data = (FONTS / name).read_bytes()
+    if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+        raise ValueError(f"Unexpected source font {name}")
+    if name.endswith(".res"):
+        payload = unpack(data)
+        offset = payload.index(b"OTTO")
+        size, = struct.unpack_from("<I", payload, offset - 4)
+        data = payload[offset:offset + size]
+        if len(data) != size:
+            raise ValueError(f"Truncated OpenType font in {name}")
+    return io.BytesIO(data)
+
+
+def build_collection(manifest: dict, filename: str) -> bytes:
     from fontTools.ttLib import TTCollection, TTFont
 
-    files = {item["file"]: item for item in manifest["selected_files"]}
+    files = {Path(item["file"]).name.split(".")[0]: item for item in manifest["selected_files"]}
     collection = TTCollection()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "project.godot").write_text("config_version=5\n")
-        for region in manifest["pixel_collection"]["face_order"]:
-            name = f"fusion-pixel-8px-proportional-{region}.otf.woff2"
-            path = FONTS / name
-            if hashlib.sha256(path.read_bytes()).hexdigest() != files[name]["sha256"]:
-                raise ValueError(f"Unexpected source font {name}")
-            face = TTFont(path, lazy=True, recalcBBoxes=False, recalcTimestamp=False)
+        for region in manifest["face_order"]:
+            entry = files[f"{Path(filename).stem}-proportional-{region}"]
+            face = TTFont(font_source(entry), lazy=True, recalcBBoxes=False, recalcTimestamp=False)
             face.flavor = None
             collection.fonts.append(face)
         collection.save(root / "faces.ttc")
+        with TTCollection(root / "faces.ttc", lazy=True) as result:
+            for original, rebuilt in zip(collection.fonts, result.fonts, strict=True):
+                if set(original.keys()) != set(rebuilt.keys()):
+                    raise ValueError(f"Changed table list in {filename}")
+                for tag in original.reader.keys():
+                    before, after = original.reader[tag], rebuilt.reader[tag]
+                    if tag == "head":
+                        before = before[:8] + before[12:]
+                        after = after[:8] + after[12:]
+                    if before != after:
+                        raise ValueError(f"Changed table {tag} in {filename}")
         collection.close()
         script = Path(__file__).resolve().with_name("save_pixel_collection.gd")
         subprocess.run([os.environ.get("GODOT_CONSOLE_PATH", "godot"), "--headless", "--path", root,
@@ -84,19 +108,19 @@ def main() -> None:
     if zstd.ZSTD_VERSION != (1, 5, 7):
         parser.error("Use libzstd 1.5.7 for byte-identical compression")
     manifest = json.loads((FONTS / "sources.json").read_text(encoding="utf-8"))
-    collection = manifest["pixel_collection"]
-    for entry in [collection, *manifest["selected_files"]]:
+    collections = manifest["pixel_collections"]
+    for entry in [*manifest["selected_files"], *collections]:
         name = entry["file"]
         if not name.endswith(".res"):
             continue
-        if entry is collection:
+        if entry in collections:
             rebuild = args.build_collection
-            raw = build_collection(manifest) if rebuild else (FONTS / name).read_bytes()
+            raw = build_collection(manifest, name) if rebuild else (FONTS / name).read_bytes()
         else:
             rebuild = source is not None
             raw = ((source or FONTS) / name).read_bytes()
         payload = unpack(raw)
-        packed = pack(payload, len(payload) + 1, level=22) if entry is collection else pack(payload)
+        packed = pack(payload, len(payload) + 1, level=22) if entry in collections else pack(payload)
         if len(packed) != entry["bytes"] or hashlib.sha256(packed).hexdigest() != entry["sha256"]:
             raise ValueError(f"{name} does not reproduce the registered font")
         if unpack(packed) != payload:
