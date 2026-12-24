@@ -168,7 +168,7 @@ def number_paths(aliases, paths):
     while len(digits) ** width < len(paths):
         width += 1
     for target, code in zip(sorted(paths), product(digits, repeat=width)):
-        short = b'.godot/' + bytes(code) + b'.' + target.rsplit(b'.', 1)[1]
+        short = b'.a/' + bytes(code) + b'.' + target.rsplit(b'.', 1)[1]
         if len(short) < len(target):
             aliases[target] = short
 
