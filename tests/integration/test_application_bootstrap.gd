@@ -253,8 +253,9 @@ func test_queue_coalesces_repeated_paths_without_reordering_priority() -> void:
 
 
 func test_settings_prefetch_skips_resolved_faces_and_unselected_sizes() -> void:
-	# Isolate the font cache from prior tests without replacing global resources.
-	var fonts := ResourceLoader.load("res://scripts/ui/UiTypography.gd", "Script", ResourceLoader.CACHE_MODE_IGNORE) as Script
+	var fonts := GDScript.new()
+	fonts.source_code = FileAccess.get_file_as_string("res://scripts/ui/UiTypography.gd")
+	assert_eq(fonts.reload(), OK)
 	var paths: Array[String] = fonts.pending_font_paths(125, "pixel")
 	assert_eq(paths.size(), 5)
 	for path: String in paths:
