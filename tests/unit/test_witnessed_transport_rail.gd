@@ -326,6 +326,11 @@ func test_mounted_locale_and_size_transitions_keep_the_selected_face_and_fixed_l
 						full += " · " + _localization.t("witnessed.transport.on" if enabled else "witnessed.transport.off")
 						mode_labels[id][enabled] = button.text
 					assert_eq(button.accessibility_name, full, detail + ": full accessible label")
+					var tooltip := full if id in ["skip", "auto"] else ""
+					if id == "next":
+						tooltip = _localization.t("witnessed.transport.next_help")
+						assert_eq(button.accessibility_description, tooltip, detail + ": next help")
+					assert_eq(button.tooltip_text, tooltip, detail + ": contextual tooltip")
 					assert_eq(button.text, _localization.t(key), detail + ": name-only visible label")
 			for id: String in mode_labels:
 				assert_eq(mode_labels[id][false], mode_labels[id][true], context + "/" + id + ": mode does not lengthen its name")
