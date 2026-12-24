@@ -89,10 +89,11 @@ func test_stale_exit_view_and_foreign_custody_do_not_prepare_or_save() -> void:
 func test_paused_custody_cleanup_failure_stays_forward_only_before_title_publication() -> void:
 	var f := _fixture()
 	var calls := [0]
+	var run: RunOwner = f.run
 	assert_true(f.exit.configure_retirement(func() -> Dictionary:
 		calls[0] += 1
-		assert_false(f.run.handle.active)
-		assert_true(f.gate.is_internal_owner_active(&"session_abandonment"))
+		assert_false(run.handle.active)
+		assert_true(run.gate.is_internal_owner_active(&"session_abandonment"))
 		return {"ok": calls[0] > 1}).ok)
 	assert_eq(f.exit.return_to_title().get("code"), &"exit_route_retry_required")
 	assert_eq(f.router.publications, 0)
@@ -101,3 +102,6 @@ func test_paused_custody_cleanup_failure_stays_forward_only_before_title_publica
 	assert_eq(f.run.retire_calls, 1)
 	assert_eq(f.router.publications, 1)
 	assert_eq(calls[0], 2)
+	var coordinator := weakref(f.exit) as WeakRef
+	f = {}
+	assert_null(coordinator.get_ref())
