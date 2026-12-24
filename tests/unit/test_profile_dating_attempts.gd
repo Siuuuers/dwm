@@ -48,6 +48,13 @@ func test_archived_progress_rejects_wrong_slots_and_non_json_values() -> void:
 		var slot: Dictionary = slots[slot_id]
 		var progress: Dictionary = slot.attempts[slot.first_attempt_id].progress_by_branch["TEST.scene.branch"]
 		assert_true(LEDGER.validate_record(progress.record))
+		var altered: Dictionary = progress.record.duplicate(true)
+		altered.envelope.extra = null
+		assert_false(LEDGER.validate_record(altered), "Unexpected envelope field")
+		altered.envelope.erase("prepared_layout")
+		assert_false(LEDGER.validate_record(altered), "Substituted envelope field")
+		altered.envelope.erase("extra")
+		assert_false(LEDGER.validate_record(altered), "Missing envelope field")
 		slots.erase(slot_id)
 		slots["wrong_slot"] = slot
 		assert_eq(LEDGER.validate(history.value).code, &"invalid_dating_attempt")

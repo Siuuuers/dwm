@@ -10,6 +10,12 @@ func _empty() -> Dictionary:
 func test_default_first_reveal_remains_byte_equal_to_explicit_empty_shell() -> void:
 	assert_eq(REDUCER.first_reveal(LAYOUT, 8), REDUCER.first_reveal(LAYOUT, 8, _empty()))
 
+func test_empty_shell_check_still_requires_valid_dimensions_and_no_unrecorded_flags() -> void:
+	assert_eq(SCHEMA.validate_shell(_empty(), 3, 3, true), {"ok": true})
+	assert_false(SCHEMA.validate_shell(_empty(), 0, 3, true).ok)
+	assert_false(SCHEMA.validate_shell({"actions": [], "flagged_indices": [0]}, 3, 3, true).ok)
+	assert_eq(SCHEMA.validate_shell(_empty(), 3, 3).value.shell, _empty())
+
 func test_shell_flags_are_detached_ordered_and_exact_duplicate_is_a_noop() -> void:
 	var source := _empty()
 	var first: Dictionary = REDUCER.set_shell_flag(source, 3, 3, 1, true, "flag")

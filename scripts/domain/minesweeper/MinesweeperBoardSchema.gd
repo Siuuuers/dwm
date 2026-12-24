@@ -400,6 +400,7 @@ static func validate_shell(shell: Dictionary, width: int, height: int, check_onl
 	if width <= 0 or height <= 0 or shell.size() != 2 or not shell.get("actions") is Array \
 			or not shell.get("flagged_indices") is Array:
 		return _fail(&"invalid_board_shell", "shell requires flags and actions", {})
+	if check_only and shell.actions.is_empty() and shell.flagged_indices.is_empty(): return {"ok": true}
 	var flags: Dictionary = {}
 	var transactions: Dictionary = {}
 	var actions: Array = []
