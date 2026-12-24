@@ -1258,6 +1258,27 @@ func test_board_commands_reject_invalid_actions_without_freezing_or_adopting_the
 	assert_eq(fixture.state.apply_board_command(input, invalid, true).code, &"identity_mismatch")
 
 
+func test_scene_restore_checks_mine_limits_after_board_validation() -> void:
+	var fixture := _scene_fixture()
+	var previous := _scene_start(fixture)
+	if previous.is_empty(): return
+	for mines in [9, 10, 11]:
+		var saved := previous.duplicate(true)
+		var spec: Dictionary = saved.board.spec.merged({"requested_mine_count": mines}, true)
+		var board: Dictionary = REDUCER.first_reveal(_layout_for(spec), 0).value.board.duplicate(true)
+		board.width = float(board.width)
+		board.height = float(board.height)
+		board.mine_count = float(mines)
+		assert_true(BOARD_SCHEMA.check_board(board).ok)
+		saved.board.board = board
+		var result: Dictionary = fixture.state.check_snapshot(saved)
+		assert_eq(result.ok, mines == 10)
+		if mines != 10:
+			assert_eq(result.code, &"layout_mine_count_mismatch")
+			assert_eq(result.details, {"expected": 10, "actual": mines})
+	assert_eq(fixture.state.read_state(), previous)
+
+
 func test_atomic_and_deferred_board_commands_reject_layouts_outside_the_live_spec() -> void:
 	var fixture := _scene_fixture()
 	var previous := _scene_start(fixture)

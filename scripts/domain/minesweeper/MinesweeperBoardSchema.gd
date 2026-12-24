@@ -47,11 +47,10 @@ const _ACTION_KINDS := [&"reveal", &"set_flag", &"chord"]
 
 static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictionary:
 	var shape := check_keys(spec, GENERATOR_SPEC_KEYS if generator_only else _SPEC_KEYS, &"spec_member_set_invalid")
-	if not shape.get("ok", false):
-		return shape
-	if not spec["schema_version"] is int or spec["schema_version"] != 1:
+	if not shape.ok: return shape
+	if not spec.schema_version is int or spec.schema_version != 1:
 		return _fail(&"spec_field_invalid", "schema_version must be exactly 1", {"field": "schema_version"})
-	var board_kind: Variant = spec["board_kind"]
+	var board_kind: Variant = spec.board_kind
 	if not board_kind is String or not _BOARD_KINDS.has(board_kind):
 		return _fail(&"spec_field_invalid", "board_kind must be one of the frozen kinds", {"field": "board_kind"})
 	for field: String in (_GENERATOR_BLANK_CHECK_FIELDS if generator_only else _BLANK_CHECK_FIELDS):
@@ -61,24 +60,24 @@ static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictio
 		if value.strip_edges().is_empty():
 			return _fail(&"spec_field_invalid", "%s must be nonblank" % field, {"field": field})
 
-	var width: Variant = spec["width"]
+	var width: Variant = spec.width
 	if not width is int or width <= 0:
 		return _fail(&"spec_field_invalid", "width must be a positive integer", {"field": "width"})
-	var height: Variant = spec["height"]
+	var height: Variant = spec.height
 	if not height is int or height <= 0:
 		return _fail(&"spec_field_invalid", "height must be a positive integer", {"field": "height"})
-	var base: Variant = spec["base_mine_count"]
+	var base: Variant = spec.base_mine_count
 	if not base is int or base < 0:
 		return _fail(&"spec_field_invalid", "base_mine_count must be a nonnegative integer", {"field": "base_mine_count"})
-	var raw_extra: Variant = spec["raw_extra_mines"]
+	var raw_extra: Variant = spec.raw_extra_mines
 	if generator_only:
 		if not raw_extra is int or raw_extra < 0:
 			return _fail(&"spec_field_invalid", "raw_extra_mines must be a nonnegative integer", {"field": "raw_extra_mines"})
 	else:
-		var pressure: Variant = spec["pressure"]
+		var pressure: Variant = spec.pressure
 		if not pressure is int or pressure < 0:
 			return _fail(&"spec_field_invalid", "pressure must be a nonnegative integer", {"field": "pressure"})
-		var penalty: Variant = spec["penalty_points_today"]
+		var penalty: Variant = spec.penalty_points_today
 		if not penalty is int or penalty < 0:
 			return _fail(&"spec_field_invalid", "penalty_points_today must be a nonnegative integer",
 				{"field": "penalty_points_today"})
@@ -89,7 +88,7 @@ static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictio
 				"raw_extra_mines must equal floor(pressure/3)+penalty_points_today",
 				{"field": "raw_extra_mines", "expected": expected_raw_extra, "actual": raw_extra})
 
-	var requested: Variant = spec["requested_mine_count"]
+	var requested: Variant = spec.requested_mine_count
 	if not requested is int:
 		return _fail(&"spec_field_invalid", "requested_mine_count must be an integer", {"field": "requested_mine_count"})
 	if requested < base or requested > base + raw_extra:
@@ -100,7 +99,7 @@ static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictio
 		return _fail(&"spec_field_invalid", "requested_mine_count must leave at least one safe cell",
 			{"field": "requested_mine_count"})
 
-	var capability_ids: Variant = spec["capability_ids"]
+	var capability_ids: Variant = spec.capability_ids
 	if not capability_ids is Array:
 		return _fail(&"spec_field_invalid", "capability_ids must be an array", {"field": "capability_ids"})
 	for entry: Variant in (capability_ids as Array):
@@ -141,58 +140,62 @@ static func parse_mine_set(layout: Dictionary) -> Dictionary:
 
 static func validate_layout(layout: Dictionary, spec: Dictionary) -> Dictionary:
 	var spec_check := check_spec(spec)
-	if not spec_check.get("ok", false):
-		return spec_check
+	if not spec_check.ok: return spec_check
 	var shape := check_keys(layout, _LAYOUT_KEYS, &"layout_member_set_invalid")
-	if not shape.get("ok", false):
-		return shape
-	if not layout["schema_version"] is int or int(layout["schema_version"]) != 1:
+	if not shape.ok: return shape
+	if not layout.schema_version is int or layout.schema_version != 1:
 		return _fail(&"layout_field_invalid", "schema_version must be exactly 1", {"field": "schema_version"})
 
-	var width_v: Variant = layout["width"]
-	var height_v: Variant = layout["height"]
-	if not width_v is int or int(width_v) != int(spec["width"]):
-		return _fail(&"layout_field_invalid", "width must match the spec", {"field": "width"})
-	if not height_v is int or int(height_v) != int(spec["height"]):
-		return _fail(&"layout_field_invalid", "height must match the spec", {"field": "height"})
-	var width: int = int(width_v)
-	var height: int = int(height_v)
-	var total_cells: int = width * height
-
-	var indices := _index_set(layout.get("mine_indices"), total_cells)
-	if not indices.get("ok", false):
-		return _fail(&"layout_field_invalid", "mine_indices invalid: %s" % indices.get("message", ""),
+	var size := check_layout_size(layout.width, layout.height, spec)
+	if not size.ok: return size
+	var indices := _index_set(layout.mine_indices, spec.width * spec.height)
+	if not indices.ok:
+		return _fail(&"layout_field_invalid", "mine_indices invalid: %s" % indices.message,
 			{"field": "mine_indices"})
 	var mine_indices: Array[int] = []
 	mine_indices.assign(indices.value.keys())
 	mine_indices.sort()
 	var actual_mine_count: int = mine_indices.size()
-	if actual_mine_count < int(spec["base_mine_count"]) or actual_mine_count > int(spec["requested_mine_count"]):
-		return _fail(&"layout_mine_count_mismatch",
-			"only requested extras may be reduced; the base mine count is retained",
-			{"expected": spec["requested_mine_count"], "actual": actual_mine_count})
+	var count := check_layout_mine_count(actual_mine_count, spec)
+	if not count.ok: return count
 
-	var claimed_mine_count: Variant = layout["mine_count"]
-	if not claimed_mine_count is int or int(claimed_mine_count) != actual_mine_count:
+	var claimed_mine_count: Variant = layout.mine_count
+	if not claimed_mine_count is int or claimed_mine_count != actual_mine_count:
 		return _fail(&"layout_mine_count_mismatch", "mine_count does not match mine_indices",
 			{"expected": actual_mine_count, "actual": claimed_mine_count})
 
 	var canonical: Dictionary = {
-		"schema_version": 1, "width": width, "height": height,
+		"schema_version": 1, "width": spec.width, "height": spec.height,
 		"mine_indices": mine_indices, "mine_count": actual_mine_count,
 	}
 	return {"ok": true, "code": &"ok", "value": {"layout": canonical}, "receipt": {}}
 
 
+# Shared by raw layouts and fully validated boards with a checked spec.
+static func check_layout_size(width: Variant, height: Variant, spec: Dictionary) -> Dictionary:
+	if not width is int or width != spec.width:
+		return _fail(&"layout_field_invalid", "width must match the spec", {"field": "width"})
+	if not height is int or height != spec.height:
+		return _fail(&"layout_field_invalid", "height must match the spec", {"field": "height"})
+	return {"ok": true}
+
+
+static func check_layout_mine_count(actual_mine_count: int, spec: Dictionary) -> Dictionary:
+	if actual_mine_count < spec.base_mine_count or actual_mine_count > spec.requested_mine_count:
+		return _fail(&"layout_mine_count_mismatch",
+			"only requested extras may be reduced; the base mine count is retained",
+			{"expected": spec.requested_mine_count, "actual": actual_mine_count})
+	return {"ok": true}
+
+
 static func check_board(board: Dictionary) -> Dictionary:
 	var shape := check_keys(board, _BOARD_KEYS, &"board_member_set_invalid")
-	if not shape.get("ok", false):
-		return shape
-	if not _is_int_like(board["schema_version"]) or int(board["schema_version"]) != 1:
+	if not shape.ok: return shape
+	if not _is_int_like(board.schema_version) or int(board.schema_version) != 1:
 		return _fail(&"board_field_invalid", "schema_version must be exactly 1", {"field": "schema_version"})
 
-	var width_v: Variant = board["width"]
-	var height_v: Variant = board["height"]
+	var width_v: Variant = board.width
+	var height_v: Variant = board.height
 	if not _is_int_like(width_v) or int(width_v) <= 0:
 		return _fail(&"board_field_invalid", "width must be a positive integer", {"field": "width"})
 	if not _is_int_like(height_v) or int(height_v) <= 0:
@@ -201,23 +204,23 @@ static func check_board(board: Dictionary) -> Dictionary:
 	var height: int = int(height_v)
 	var total_cells: int = width * height
 
-	var mine_check := _index_set(board.get("mine_indices"), total_cells)
-	if not mine_check.get("ok", false):
-		return _fail(&"board_field_invalid", "mine_indices invalid: %s" % mine_check.get("message", ""),
+	var mine_check := _index_set(board.mine_indices, total_cells)
+	if not mine_check.ok:
+		return _fail(&"board_field_invalid", "mine_indices invalid: %s" % mine_check.message,
 			{"field": "mine_indices"})
 	var mine_set: Dictionary = mine_check.value
-	if not _is_int_like(board["mine_count"]) or int(board["mine_count"]) != mine_set.size():
+	if not _is_int_like(board.mine_count) or int(board.mine_count) != mine_set.size():
 		return _fail(&"board_mine_count_mismatch", "mine_count does not match mine_indices", {})
 
-	var revealed_check := _index_set(board.get("revealed_indices"), total_cells)
-	if not revealed_check.get("ok", false):
-		return _fail(&"board_field_invalid", "revealed_indices invalid: %s" % revealed_check.get("message", ""),
+	var revealed_check := _index_set(board.revealed_indices, total_cells)
+	if not revealed_check.ok:
+		return _fail(&"board_field_invalid", "revealed_indices invalid: %s" % revealed_check.message,
 			{"field": "revealed_indices"})
 	var revealed_set: Dictionary = revealed_check.value
 
-	var flagged_check := _index_set(board.get("flagged_indices"), total_cells)
-	if not flagged_check.get("ok", false):
-		return _fail(&"board_field_invalid", "flagged_indices invalid: %s" % flagged_check.get("message", ""),
+	var flagged_check := _index_set(board.flagged_indices, total_cells)
+	if not flagged_check.ok:
+		return _fail(&"board_field_invalid", "flagged_indices invalid: %s" % flagged_check.message,
 			{"field": "flagged_indices"})
 	var overlap := total_cells
 	for f: int in flagged_check.value:
@@ -226,7 +229,7 @@ static func check_board(board: Dictionary) -> Dictionary:
 		return _fail(&"board_revealed_flagged_overlap",
 			"a cell cannot be both revealed and flagged", {"cell_index": overlap})
 
-	var adjacency_v: Variant = board["adjacency_counts"]
+	var adjacency_v: Variant = board.adjacency_counts
 	if not adjacency_v is Array or (adjacency_v as Array).size() != total_cells:
 		return _fail(&"board_field_invalid", "adjacency_counts must have width*height entries",
 			{"field": "adjacency_counts"})
@@ -239,7 +242,7 @@ static func check_board(board: Dictionary) -> Dictionary:
 				return _fail(&"board_adjacency_mismatch",
 					"adjacency_counts does not match the hidden mine layout", {"cell_index": index})
 
-	var exploded_v: Variant = board["exploded_index"]
+	var exploded_v: Variant = board.exploded_index
 	if not _is_int_like(exploded_v) or int(exploded_v) < -1 or int(exploded_v) >= total_cells:
 		return _fail(&"board_field_invalid", "exploded_index must be -1 or a valid cell index", {"field": "exploded_index"})
 	var exploded_index: int = int(exploded_v)
@@ -248,14 +251,14 @@ static func check_board(board: Dictionary) -> Dictionary:
 
 	var expected_outcome := StringName(board_outcome(total_cells, mine_set, revealed_set, exploded_index))
 	var expected_terminal := expected_outcome != &"active"
-	if not board["terminal"] is bool or bool(board["terminal"]) != expected_terminal:
+	if not board.terminal is bool or bool(board.terminal) != expected_terminal:
 		return _fail(&"board_terminal_mismatch", "terminal does not match the recomputed truth", {})
-	var outcome: Variant = board["outcome"]
+	var outcome: Variant = board.outcome
 	if not (outcome is String or outcome is StringName) or outcome != expected_outcome:
 		return _fail(&"board_outcome_mismatch", "outcome does not match the recomputed truth",
 			{"expected": expected_outcome, "actual": outcome})
 
-	var actions_v: Variant = board["actions"]
+	var actions_v: Variant = board.actions
 	if not actions_v is Array:
 		return _fail(&"board_field_invalid", "actions must be an array", {"field": "actions"})
 	var actions: Array = actions_v
@@ -284,7 +287,7 @@ static func check_board(board: Dictionary) -> Dictionary:
 			return _fail(&"board_action_sequence_invalid",
 				"action revisions must be sequential starting at 1", {"index": order})
 
-	if not _is_int_like(board["revision"]) or int(board["revision"]) != actions.size():
+	if not _is_int_like(board.revision) or int(board.revision) != actions.size():
 		return _fail(&"board_revision_mismatch", "revision must equal the number of applied actions", {})
 
 	return {"ok": true}

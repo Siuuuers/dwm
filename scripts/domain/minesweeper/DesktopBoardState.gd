@@ -156,8 +156,7 @@ func _state_fields() -> Dictionary:
 func check_snapshot(snapshot: Dictionary, player_save: bool = false) -> Dictionary:
 	var keys := _SCENE_CAPTURE_KEYS if _scene_payment_issuer != null or snapshot.has("settled_inspection") else _CAPTURE_KEYS
 	var shape := _BOARD_SCHEMA.check_keys(snapshot, _PLAYER_CAPTURE_KEYS if player_save else keys, &"snapshot_member_set_invalid")
-	if not shape.get("ok", false):
-		return shape
+	if not shape.ok: return shape
 	if typeof(snapshot["schema_version"]) != TYPE_INT or int(snapshot["schema_version"]) != 1:
 		return _fail(&"snapshot_field_invalid", "schema_version must be exactly 1", {"field": "schema_version"})
 	var phase: Variant = snapshot["phase"]
@@ -166,8 +165,7 @@ func check_snapshot(snapshot: Dictionary, player_save: bool = false) -> Dictiona
 	if typeof(snapshot["revision"]) != TYPE_INT or int(snapshot["revision"]) < 0:
 		return _fail(&"snapshot_field_invalid", "revision must be a nonnegative integer", {"field": "revision"})
 	var invariant_check := _validate_phase_invariants(snapshot)
-	if not invariant_check.get("ok", false):
-		return invariant_check
+	if not invariant_check.ok: return invariant_check
 	if String(phase) in [_PHASE_UNPAID, _PHASE_PAID]:
 		var shell_check := _validate_candidate_shell(snapshot["candidate"], String(phase), snapshot.has("settled_inspection"))
 		if not shell_check.get("ok", false): return shell_check
@@ -216,14 +214,12 @@ static func _read_only_restore_snapshot(snapshot: Dictionary) -> Dictionary:
 
 func prepare_debug_candidate(input: Dictionary, generation: Dictionary) -> Dictionary:
 	var basics := _validate_common(input)
-	if not basics.get("ok", false):
-		return basics
+	if not basics.ok: return basics
 	if _phase not in [_PHASE_NONE, _PHASE_UNPAID, _PHASE_PAID]:
 		return _fail(&"debug_candidate_requires_none_phase",
 			"a Debug candidate may only begin while the board is NONE", {"phase": _phase})
 	var revision_check := _check_revision(input)
-	if not revision_check.get("ok", false):
-		return revision_check
+	if not revision_check.ok: return revision_check
 	var identity: Dictionary = input["identity"]
 	var identity_valid := _IDENTITY.validate(identity)
 	if not identity_valid.get("ok", false):
@@ -231,8 +227,7 @@ func prepare_debug_candidate(input: Dictionary, generation: Dictionary) -> Dicti
 	if not input.has("spec") or typeof(input["spec"]) != TYPE_DICTIONARY:
 		return _fail(&"invalid_debug_input", "input.spec is required", {})
 	var spec_valid := _BOARD_SCHEMA.check_spec(input["spec"])
-	if not spec_valid.get("ok", false):
-		return spec_valid
+	if not spec_valid.ok: return spec_valid
 	var frontier_check := _BOARD_SCHEMA.check_keys(generation, ["frontier"], &"invalid_generation_frontier")
 	if not frontier_check.get("ok", false):
 		return frontier_check
@@ -252,8 +247,7 @@ func prepare_debug_candidate(input: Dictionary, generation: Dictionary) -> Dicti
 
 func prepare_debug_slice(input: Dictionary, generation: Dictionary) -> Dictionary:
 	var basics := _validate_common(input)
-	if not basics.get("ok", false):
-		return basics
+	if not basics.ok: return basics
 	if _phase != _PHASE_PREPARING:
 		return _fail(&"debug_slice_requires_preparing_phase",
 			"a Debug slice may only run while the board is PREPARING", {"phase": _phase})
@@ -266,8 +260,7 @@ func prepare_debug_slice(input: Dictionary, generation: Dictionary) -> Dictionar
 		return _fail(&"invalid_generation_progress", "generation.done must be a boolean", {})
 	if not done:
 		var progress_shape := _BOARD_SCHEMA.check_keys(generation, ["done", "frontier"], &"invalid_generation_progress")
-		if not progress_shape.get("ok", false):
-			return progress_shape
+		if not progress_shape.ok: return progress_shape
 		if typeof(generation["frontier"]) != TYPE_DICTIONARY:
 			return _fail(&"invalid_generation_progress", "generation.frontier must be a dictionary", {})
 		var candidate_after := {"spec": spec, "frontier": generation["frontier"]}
@@ -276,11 +269,9 @@ func prepare_debug_slice(input: Dictionary, generation: Dictionary) -> Dictionar
 
 	var certified_shape := _BOARD_SCHEMA.check_keys(generation, ["done", "layout", "forced_cell", "proof_sha256"],
 		&"invalid_generation_progress")
-	if not certified_shape.get("ok", false):
-		return certified_shape
+	if not certified_shape.ok: return certified_shape
 	var layout_valid := _BOARD_SCHEMA.validate_layout(generation["layout"], spec)
-	if not layout_valid.get("ok", false):
-		return layout_valid
+	if not layout_valid.ok: return layout_valid
 	var layout: Dictionary = (layout_valid["value"] as Dictionary)["layout"]
 	var forced_cell: Variant = generation["forced_cell"]
 	if typeof(forced_cell) != TYPE_INT:
@@ -309,21 +300,18 @@ func prepare_debug_slice(input: Dictionary, generation: Dictionary) -> Dictionar
 func prepare_first_reveal(input: Dictionary, materialized: Dictionary,
 		paid_start_receipt: Dictionary = {}) -> Dictionary:
 	var basics := _validate_common(input)
-	if not basics.get("ok", false):
-		return basics
+	if not basics.ok: return basics
 	if _phase not in [_PHASE_NONE, _PHASE_UNPAID, _PHASE_PAID, _PHASE_PREPARED_UNSTARTED]:
 		return _fail(&"first_reveal_requires_none_or_prepared_phase",
 			"first Reveal may only run from NONE or PREPARED_UNSTARTED", {"phase": _phase})
 	var revision_check := _check_revision(input)
-	if not revision_check.get("ok", false):
-		return revision_check
+	if not revision_check.ok: return revision_check
 	if not input.has("cell_index") or typeof(input["cell_index"]) != TYPE_INT:
 		return _fail(&"invalid_first_reveal_input", "input.cell_index is required", {})
 	if not input.has("spec") or typeof(input["spec"]) != TYPE_DICTIONARY:
 		return _fail(&"invalid_first_reveal_input", "input.spec is required", {})
 	var spec_valid := _BOARD_SCHEMA.check_spec(input["spec"])
-	if not spec_valid.get("ok", false):
-		return spec_valid
+	if not spec_valid.ok: return spec_valid
 	var spec: Dictionary = input["spec"]
 
 	var identity: Dictionary
@@ -338,8 +326,7 @@ func prepare_first_reveal(input: Dictionary, materialized: Dictionary,
 		identity = input["identity"]
 	else:
 		var identity_check := _check_identity_matches_live(input)
-		if not identity_check.get("ok", false):
-			return identity_check
+		if not identity_check.ok: return identity_check
 		identity = _identity
 		var live_candidate: Dictionary = _candidate
 		if spec != live_candidate["spec"]:
@@ -351,15 +338,13 @@ func prepare_first_reveal(input: Dictionary, materialized: Dictionary,
 	if typeof(materialized) != TYPE_DICTIONARY or not materialized.has("layout") or not materialized.has("board"):
 		return _fail(&"invalid_materialized_input", "materialized.layout and materialized.board are required", {})
 	var layout_valid := _BOARD_SCHEMA.validate_layout(materialized["layout"], spec)
-	if not layout_valid.get("ok", false):
-		return layout_valid
+	if not layout_valid.ok: return layout_valid
 	if _phase == _PHASE_PREPARED_UNSTARTED:
 		var live_candidate2: Dictionary = _candidate
 		if (layout_valid["value"] as Dictionary)["layout"] != live_candidate2["layout"]:
 			return _fail(&"layout_mismatch", "the materialized layout must match the certified candidate", {})
 	var board_valid := _BOARD_SCHEMA.check_board(materialized["board"])
-	if not board_valid.get("ok", false):
-		return board_valid
+	if not board_valid.ok: return board_valid
 	var board: Dictionary = materialized["board"]
 	if _scene_snapshot_format:
 		for key: String in ["width", "height", "mine_indices", "mine_count"]:
@@ -395,8 +380,7 @@ func prepare_board_command(input: Dictionary, reduced_board: Dictionary) -> Dict
 
 func _prepare_board_command(input: Dictionary, reduced_board: Dictionary, adopt_board: bool) -> Dictionary:
 	var basics := _validate_common(input)
-	if not basics.get("ok", false):
-		return basics
+	if not basics.ok: return basics
 	if _phase != _PHASE_ACTIVE_VISIBLE:
 		return _fail(&"board_command_requires_active_visible_phase",
 			"a board command may only run while the board is ACTIVE_VISIBLE", {"phase": _phase})
@@ -420,8 +404,7 @@ func _prepare_board_command(input: Dictionary, reduced_board: Dictionary, adopt_
 
 func prepare_visibility(input: Dictionary, visible: bool) -> Dictionary:
 	var basics := _validate_common(input)
-	if not basics.get("ok", false):
-		return basics
+	if not basics.ok: return basics
 	if _phase != _PHASE_ACTIVE_VISIBLE and _phase != _PHASE_ACTIVE_SUSPENDED:
 		return _fail(&"visibility_requires_active_phase",
 			"visibility may only change while the board is ACTIVE_VISIBLE or ACTIVE_SUSPENDED",
@@ -434,8 +417,7 @@ func prepare_visibility(input: Dictionary, visible: bool) -> Dictionary:
 
 func prepare_settlement(input: Dictionary, settlement: Dictionary) -> Dictionary:
 	var basics := _validate_common(input)
-	if not basics.get("ok", false):
-		return basics
+	if not basics.ok: return basics
 	if _phase != _PHASE_ACTIVE_VISIBLE:
 		return _fail(&"settlement_requires_active_visible_phase",
 			"settlement may only run while the board is ACTIVE_VISIBLE", {"phase": _phase})
@@ -872,9 +854,10 @@ func _validate_scene_material(snapshot: Dictionary) -> Dictionary:
 		if not board.ok: return board
 		if phase == _PHASE_SETTLING and not slot.board.terminal:
 			return _fail(&"settlement_requires_terminal_board", "", {})
-		var layout := {"schema_version": 1, "width": int(slot.board.width), "height": int(slot.board.height),
-			"mine_indices": slot.board.mine_indices, "mine_count": int(slot.board.mine_count)}
-		return _BOARD_SCHEMA.validate_layout(layout, spec)
+		# check_board already verified the indices and count, including integral JSON floats.
+		var size := _BOARD_SCHEMA.check_layout_size(int(slot.board.width), int(slot.board.height), spec)
+		if not size.ok: return size
+		return _BOARD_SCHEMA.check_layout_mine_count(int(slot.board.mine_count), spec)
 	var keys: Array = ["spec", "frontier"] if phase == _PHASE_PREPARING else ["spec", "layout", "forced_cell", "proof_sha256"]
 	if slot.has("flagged_indices") or slot.has("actions"):
 		keys.append_array(["flagged_indices", "actions"])
