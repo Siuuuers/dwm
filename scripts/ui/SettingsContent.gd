@@ -238,6 +238,7 @@ func _build_content() -> void:
 		sheet.name = category.to_pascal_case() + "Sheet"
 		sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sheet.add_theme_constant_override("separation", 16)
+		sheet.visible = category == _selected
 		$SheetScroll/Sheets.add_child(sheet)
 		_sheets[category] = sheet
 		for suffix: String in CATEGORY_FIELDS[category]:
@@ -288,7 +289,11 @@ func _add_preference(sheet: VBoxContainer, record: Dictionary) -> void:
 			slider.scrollable = false
 			control = slider
 		_:
-			control = OptionButton.new()
+			var option := OptionButton.new()
+			for value: Variant in record.allowed_values:
+				option.add_item("")
+				option.set_item_metadata(option.item_count - 1, value)
+			control = option
 	control.name = "LanguageOption" if path == &"preferences.language.primary_locale_id" else row.name + "Control"
 	control.focus_mode = Control.FOCUS_ALL
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -470,22 +475,21 @@ func refresh_labels() -> void:
 	if localization != null:
 		for record: Dictionary in localization.get_selectable_locales():
 			locale_names[record.id] = record.native_name
-	$Heading/CategoryHeading.text = text("settings.category." + _selected)
 	for label: Label in _localized_labels:
 		label.text = text(_localized_labels[label])
 	for category: String in _rails:
-		_rails[category].accessibility_name = text("settings.category." + category)
+		_rails[category].accessibility_name = _rails[category].get_child(0).text
+	$Heading/CategoryHeading.text = _rails[_selected].accessibility_name
 	for path: StringName in controls:
 		var control: Control = controls[path]
-		control.accessibility_name = text("settings." + String(path).trim_prefix("preferences.").replace(".", "_"))
+		control.accessibility_name = rows[path].get_child(0).text
 		if path == &"preferences.accessibility.steady_interface":
 			control.accessibility_description = text("settings.accessibility_steady_interface_description")
 		if path == &"preferences.accessibility.large_targets":
 			control.accessibility_description = text("settings.accessibility_large_targets_description")
 		if control is OptionButton:
-			var option := control as OptionButton
-			option.clear()
-			for value: Variant in REGISTRY.record_for(path).allowed_values:
+			for index in control.item_count:
+				var value: Variant = control.get_item_metadata(index)
 				var caption := ""
 				if path == &"preferences.display.window_size":
 					caption = str(value).replace("x", " × ")
@@ -493,8 +497,7 @@ func refresh_labels() -> void:
 					caption = locale_names.get(value, str(value))
 				else:
 					caption = text(("settings.rate." if path == &"preferences.reading.read_aloud_rate" else "settings.value.") + str(value))
-				option.add_item(caption)
-				option.set_item_metadata(option.item_count - 1, value)
+				control.set_item_text(index, caption)
 	var cancel := text("settings.cancel")
 	for id: String in _reset_buttons:
 		var title := text("settings.reset." + id)
@@ -506,7 +509,7 @@ func refresh_labels() -> void:
 		dialog.get_ok_button().text = title
 	_comfort_note.text = FIRST_RUN_NOTES.get(current_locale(), "")
 	if _controller != null:
-		refresh_binding_labels()
+		# The controller refreshes bindings with the current text size and theme.
 		_controller.refresh()
 
 
@@ -713,7 +716,7 @@ func select_category(category: String) -> void:
 			PRESENTATION.apply_category(_rails[id], id == category)
 		elif previous != category and (id == previous or id == category):
 			PRESENTATION.apply_category_selection(_rails[id], id == category)
-	$Heading/CategoryHeading.text = text("settings.category." + category)
+	$Heading/CategoryHeading.text = _rails[category].accessibility_name
 	$Footer.visible = category == "accessibility"
 	$Footer/ControlSample.visible = category == "accessibility"
 	sheet_scroll.offset_bottom = $Footer.offset_top if category == "accessibility" else $Footer.offset_bottom

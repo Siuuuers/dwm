@@ -108,10 +108,16 @@ func audit_title() -> void:
 	for attempt: int in 3:
 		var started := begin_sample()
 		await _click(menu.get_node("%GalleryButton"))
-		var gallery: Node = menu._gallery_instance
-		assert_not_null(gallery)
+		# Returning to Title can leave the Gallery scene loading in the background.
+		var deadline := Time.get_ticks_msec() + 20000
+		while menu._title_transition and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
+		var gallery: Control = menu._gallery_instance
+		if not is_instance_valid(gallery) or not gallery.is_visible_in_tree():
+			fail_test("Gallery did not open after the title click")
+			return
+		assert_false(menu._title_transition)
 		end_sample("gallery", started, str(attempt))
-		if not is_instance_valid(gallery): return
 		started = begin_sample()
 		await _click(gallery._gallery_tabs.get_child(2))
 		end_sample("dialogue_library", started, str(attempt))
