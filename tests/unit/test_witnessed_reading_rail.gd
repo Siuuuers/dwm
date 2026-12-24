@@ -406,6 +406,39 @@ func test_history_scroll_range_matches_rewrapped_rows_before_the_first_scroll() 
 	assert_eq(bar.max_value, history._rows.get_child(-1).get_rect().end.y)
 	assert_eq(history.reading_scroll.scroll_vertical, 0)
 
+func test_history_font_switch_retains_both_languages_and_reflows_the_scroll_range() -> void:
+	const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	var theme := THEME.build("en", 100, "AfterHours")
+	var pair := {"text": "A long caption for testing text layout. ".repeat(3), "content_locale": "en",
+		"secondary_text": "一二三四五六七八九十".repeat(3), "secondary_locale": "ja"}
+	var rows := []
+	for index in 18: rows.append(pair)
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	assert_true(history.present(rows))
+	var mounted := history._rows.get_children()
+	for style: String in ["readable", "pixel"]:
+		history.dismiss()
+		assert_true(_localization.set_font_style(style).ok)
+		assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+		assert_true(history.present(rows))
+		for frame in 6: await get_tree().process_frame
+		assert_eq(history._rows.get_child_count(), mounted.size())
+		for index in mounted.size():
+			var child: Node = history._rows.get_child(index)
+			assert_same(child, mounted[index])
+			if child is RichTextLabel:
+				var font := TYPOGRAPHY.story_font(child.language, 125, style)
+				assert_same(child.get_theme_font("normal_font"), font)
+				assert_same(child.get_theme_font("bold_font"), font)
+				assert_eq(child.get_parsed_text(), pair.text if child.language == "en" else pair.secondary_text)
+		var bar := history.reading_scroll.get_v_scroll_bar()
+		assert_true(bar.visible)
+		assert_eq(bar.max_value, history._rows.get_child(-1).get_rect().end.y)
+		assert_eq(history.reading_scroll.scroll_vertical, 0)
+
+
 func test_history_recolors_mounted_labels_and_rules_without_replacing_them() -> void:
 	var history := HISTORY.new()
 	add_child_autofree(history)

@@ -45,7 +45,6 @@ var reading_scroll: ReadingScroll
 var close_button: HistoryClose
 var _heading: Label
 var _rows: VBoxContainer
-var _captions: Array[String] = []
 var _mounted_rows: Array[Array] = []
 var _mounted_style: Array = []
 var _separator_style := _plate(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -177,9 +176,6 @@ func present(captions: Array) -> bool:
 			rows.append([caption.text, caption.get("content_locale", close_button.language),
 				caption.get("secondary_text", ""), caption.get("secondary_locale", "")])
 		else: return false
-	_captions = []
-	for row: Array in rows:
-		_captions.append(row[TEXT])
 	var style := [_text_percent, _font_style]
 	if rows != _mounted_rows or style != _mounted_style:
 		_refresh_rows(rows, style == _mounted_style)
@@ -196,12 +192,15 @@ func present(captions: Array) -> bool:
 func _refresh_rows(rows: Array[Array], same_style: bool) -> void:
 	var retained := 0
 	var controls := 0
-	if same_style:
-		for index in mini(rows.size(), _mounted_rows.size()):
-			if rows[index] != _mounted_rows[index]: break
-			if index > 0: controls += 1
-			controls += 1 if str(rows[index][SECONDARY_TEXT]).is_empty() else 2
-			retained += 1
+	for index in mini(rows.size(), _mounted_rows.size()):
+		if rows[index] != _mounted_rows[index]: break
+		if index > 0: controls += 1
+		controls += 1 if str(rows[index][SECONDARY_TEXT]).is_empty() else 2
+		retained += 1
+	if not same_style:
+		for index in controls:
+			var child := _rows.get_child(index)
+			if child is RichTextLabel: _apply_font(child)
 	while _rows.get_child_count() > controls:
 		var child := _rows.get_child(-1)
 		_rows.remove_child(child)
@@ -233,11 +232,16 @@ func _add_caption(text: String, locale: String, node_name: String) -> void:
 	label.add_theme_color_override(&"font_outline_color", Color.TRANSPARENT)
 	label.add_theme_constant_override(&"outline_size", 0)
 	label.language = locale.replace("_", "-")
-	var font := TYPOGRAPHY.story_font(locale, _text_percent, _font_style)
-	for role: StringName in [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]:
-		label.add_theme_font_override(role, font)
+	_apply_font(label)
 	_rows.add_child(label)
 	label.text = preload("res://scripts/localization/StoryLocalization.gd").display_markup(text)
+
+func _apply_font(label: RichTextLabel) -> void:
+	label.begin_bulk_theme_override()
+	var font := TYPOGRAPHY.story_font(label.language, _text_percent, _font_style)
+	for role: StringName in [&"normal_font", &"bold_font", &"italics_font", &"bold_italics_font", &"mono_font"]:
+		label.add_theme_font_override(role, font)
+	label.end_bulk_theme_override()
 
 func set_interactive(enabled: bool) -> void:
 	_interactive = enabled
@@ -258,12 +262,15 @@ func dismiss() -> void:
 	_active = false
 	set_interactive(false)
 	hide()
-	_captions = []
 	queue_accessibility_update()
 
 func get_captions() -> Array[String]:
-	_captions.make_read_only()
-	return _captions
+	var captions: Array[String] = []
+	if _active:
+		for row: Array in _mounted_rows:
+			captions.append(row[TEXT])
+	captions.make_read_only()
+	return captions
 
 func _is_admitted() -> bool:
 	return _active and _interactive and _foreground and _blocked_through == 0 and is_visible_in_tree() and _admission.is_valid() and _admission.call() == true

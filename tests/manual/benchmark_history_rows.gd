@@ -6,6 +6,8 @@ const STORY := preload("res://scripts/localization/StoryLocalization.gd")
 
 
 class HistoryServices extends Node:
+	var font_style := "pixel"
+	func get_presentation_profile() -> Dictionary: return {"font_style": font_style}
 	func has_key(_key: String) -> bool: return true
 	func get_locale() -> String: return "en"
 	func t(key: String) -> String: return "Close" if key == "button.close" else "History"
@@ -39,7 +41,9 @@ func _run() -> void:
 			rows.append({"text": en[id], "content_locale": "en", "secondary_text": ja[id], "secondary_locale": "ja"})
 			if rows.size() == size: break
 		var valid := rows.size() == size
-		if valid and OS.get_cmdline_user_args().has("--palette"):
+		if valid and OS.get_cmdline_user_args().has("--font"):
+			valid = await _measure_font(screen, rows, themes[0], services, admitted)
+		elif valid and OS.get_cmdline_user_args().has("--palette"):
 			valid = await _measure_palette(screen, rows, themes, services, admitted)
 		elif valid:
 			valid = _measure(screen, rows)
@@ -90,4 +94,23 @@ func _measure_palette(screen: Control, rows: Array[Dictionary], themes: Array, s
 			elif child.get_theme_stylebox("separator").bg_color != theme.get_color("rule", "WitnessedCaption"):
 				return false
 		print("PALETTE ", rows.size(), " ", sample, " ", elapsed)
+	return true
+
+
+func _measure_font(screen: Control, rows: Array[Dictionary], theme: Theme, services: HistoryServices, admitted: Callable) -> bool:
+	const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
+	if not screen.present(rows): return false
+	for sample in 14:
+		await process_frame
+		screen.dismiss()
+		services.font_style = "readable" if sample % 2 == 0 else "pixel"
+		var started := Time.get_ticks_usec()
+		if not screen.configure(theme, services, services, admitted) or not screen.present(rows): return false
+		var elapsed := Time.get_ticks_usec() - started
+		if screen._rows.get_child_count() != rows.size() * 3 - 1: return false
+		for child: Node in screen._rows.get_children():
+			if child is RichTextLabel:
+				var expected := TYPOGRAPHY.story_font(child.language, 100, services.font_style)
+				if not is_same(child.get_theme_font("normal_font"), expected): return false
+		print("FONT ", rows.size(), " ", sample, " ", elapsed)
 	return true
