@@ -38,7 +38,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 
 	var trace: Array = []
 	var batch := not record_proof and operation_budget >= total_cells
-	var clues := _VisibleClues.new(batch)
+	var clues := _VisibleClues.new(batch, width, height)
 
 	clues.resolved[forced_cell] = true
 	var pending: Array = [forced_cell]
@@ -63,7 +63,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 			if not mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven mine by an allowed rule was actually safe", {"cell_index": idx})
-			clues.mark_mine(idx, _SCHEMA.neighbors(idx, width, height))
+			clues.mark_mine(idx, _SCHEMA.neighbor_view(idx, width, height))
 		pending = deduction.proven_safe
 		for idx: int in pending:
 			if mine_set.has(idx):
@@ -90,26 +90,26 @@ class _VisibleClues:
 	var _zero := {}
 	var _full := {}
 	var batch: bool
+	var _rows: Array
 
-	func _init(batch_mode: bool) -> void:
+	func _init(batch_mode: bool, width: int, height: int) -> void:
+		_rows = _SCHEMA.neighbor_rows(width, height)
 		batch = batch_mode
 
 	func add_clue(index: int, width: int, height: int, mine_set: Dictionary) -> void:
 		if batch: _zero.erase(index)
-		var neighbors := _SCHEMA.neighbors(index, width, height)
-		var hidden_count := 0
+		var nearby: Array[int] = _rows[index] if not _rows.is_empty() else _SCHEMA.neighbors(index, width, height)
+		var neighbors: Array[int] = []
 		var remaining := 0
-		for neighbor in neighbors:
+		for neighbor in nearby:
 			if resolved.has(neighbor):
 				if _open.has(neighbor): _resolve(neighbor, index, false)
 			else:
-				neighbors[hidden_count] = neighbor
-				hidden_count += 1
+				neighbors.append(neighbor)
 				if mine_set.has(neighbor):
 					remaining += 1
-		if hidden_count > 0:
-			neighbors.resize(hidden_count)
-			var ready := remaining == 0 or remaining == hidden_count
+		if not neighbors.is_empty():
+			var ready := remaining == 0 or remaining == neighbors.size()
 			if batch and ready:
 				_queue_ready(neighbors, remaining)
 				return
@@ -195,7 +195,7 @@ static func _apply_subset_or_global(constraints: Dictionary, remaining_mines: in
 		var a_entry: Dictionary = constraints[clue]
 		var a_cells: Array[int] = a_entry.cells
 		var a_count: int = a_entry.count
-		for neighbor in _SCHEMA.neighbors(a_cells[0], width, height):
+		for neighbor in _SCHEMA.neighbor_view(a_cells[0], width, height):
 			if not constraints.has(neighbor): continue
 			var b_entry: Dictionary = constraints[neighbor]
 			var b_cells: Array[int] = b_entry.cells

@@ -76,3 +76,12 @@ func test_deep_traversal_crosses_frozen_rows_in_typed_tables_without_replacing_t
 	assert_true(payload.is_read_only())
 	assert_true(payload.items.is_read_only())
 	assert_eq(payload.items, [1, 2])
+
+func test_scalar_board_arrays_still_require_a_read_only_container() -> void:
+	var counts: Array[int] = []
+	counts.resize(484)
+	var board := {"adjacency_counts": counts}
+	board.make_read_only()
+	assert_false(READ_ONLY.containers_are_read_only(board))
+	counts.make_read_only()
+	assert_true(READ_ONLY.containers_are_read_only(board))

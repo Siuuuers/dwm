@@ -153,6 +153,22 @@ class WindowsPackTest(unittest.TestCase):
                 normalize(self.path)
                 self.assertEqual(self.path.read_bytes(), result)
 
+    def test_removed_editor_uids_do_not_block_compiled_script_aliases(self):
+        name = b'.godot/uid_cache.bin'
+        path = b'res://tests/unused.gd'
+        other = b'res://tests/other.gd'
+        # The next little-endian UID starts with "c", forming ".gdc" across records.
+        cache = (struct.pack('<IQI', 2, 1, len(path)) + path +
+                 struct.pack('<QI', 99, len(other)) + other)
+        script = b'scripts/Game.gdc'
+        remap = b'scripts/Game.gd.remap'
+        self.path.write_bytes(pack([(name, cache), (script, b'code'),
+                                    (remap, b'[remap]\npath="res://' + script + b'"')]))
+        expected = pack([(b'.0.gdc', b'code'), (name, bytes(4)), (remap, b'path="res://.0.gdc"')], [1, 0, 2])
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), expected)
+
     def test_literal_script_reference_disables_renaming(self):
         target = b'scripts/FirstScript.gdc'
         remap = b'[remap]\npath="res://' + target + b'"'

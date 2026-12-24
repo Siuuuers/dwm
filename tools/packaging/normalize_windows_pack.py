@@ -177,7 +177,7 @@ def number_paths(aliases, paths):
 PRIVATE_REFERENCES = re.compile(rb'\.gdc|\.godot/imported/|\.godot/exported/')
 
 
-def compact_remaps(source, entries, names, base, directory):
+def compact_remaps(source, entries, names, indexes):
     targets = {}
     aliases = {}
     scripts = []
@@ -203,7 +203,13 @@ def compact_remaps(source, entries, names, base, directory):
         elif target.endswith(b'.gdc') and target == name[:-6] + b'c' and target in names:
             scripts.append(target)
     if exported or scripts or imports:
-        references = Counter(match[0] for match in PRIVATE_REFERENCES.finditer(source, base, directory))
+        # Only references in retained file contents can require the original paths.
+        references = Counter()
+        for start, size, name, _ in entries:
+            payload = indexes.get(name)
+            if payload is None:
+                payload = memoryview(source)[start:start + size]
+            references.update(match[0] for match in PRIVATE_REFERENCES.finditer(payload))
         if references[b'.godot/exported/'] == len(exported):
             number_paths(aliases, set(exported))
         if references[b'.gdc'] == len(scripts):
@@ -261,7 +267,10 @@ def normalize(path):
     if end != directory:
         raise ValueError('Unexpected gap before pack directory')
 
-    aliases, remaps = compact_remaps(source, entries, names, base, directory)
+    indexes = {name: INDEX_BUILDERS[name](source[start:start + size], names)
+               for start, size, name, _ in entries if name in INDEX_BUILDERS}
+    aliases, remaps = compact_remaps(source, entries, names, indexes)
+    remaps.update(indexes)
     payloads = []
     offset = base
     payloads_changed = False
@@ -278,16 +287,14 @@ def normalize(path):
         payload = original
         timeline = name.startswith(b'dialogic/timelines/authored_week/') and name.endswith(b'.dtl')
         fallback = FALLBACK_FONT.fullmatch(name)
-        if timeline or fallback or name in INDEX_BUILDERS or name in remaps:
+        if timeline or fallback or name in remaps:
             data = source[start:start + size]
             if fallback:
                 payload = pack_fallback_font(data)
             elif timeline:
                 payload = pack_timeline(data)
-            elif name in remaps:
-                payload = remaps[name]
             else:
-                payload = INDEX_BUILDERS[name](data, names)
+                payload = remaps[name]
             size = len(payload)
             checksum = digest(payload)
         elif name.startswith(b'.godot/shader_cache/') and name.endswith(b'.d3d12.cache'):

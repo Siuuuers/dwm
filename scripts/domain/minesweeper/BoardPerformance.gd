@@ -29,39 +29,24 @@ static func perfect_reasons(board: Dictionary) -> Array:
 	return reasons
 
 static func three_bv(board: Dictionary) -> int:
-	var stride := int(board.width) + 2
-	var padded := _bordered_counts(board)
-	var steps: Array[int] = [-stride - 1, -stride, -stride + 1, -1, 1, stride - 1, stride, stride + 1]
-	var openings := 0
-	var stack: Array[int] = []
-	var index := padded.find(0)
-	while index >= 0:
-		openings += 1
-		stack.append(index)
-		padded[index] = VISITED
-		while not stack.is_empty():
-			var cell: int = stack.pop_back()
-			for step: int in steps:
-				var neighbor := cell + step
-				if padded[neighbor] == 0: stack.append(neighbor)
-				padded[neighbor] = VISITED
-		index = padded.find(0, index + 1)
-	var isolated_numbers := padded.size() - padded.count(VISITED)
-	return openings + isolated_numbers
-
-static func _bordered_counts(board: Dictionary) -> PackedByteArray:
-	var width: int = int(board.width)
-	var height: int = int(board.height)
+	var width := int(board.width)
+	var height := int(board.height)
 	var cells := PackedByteArray(board.adjacency_counts)
 	for mine: int in board.mine_indices:
 		cells[mine] = VISITED
-	var border := PackedByteArray()
-	border.resize(width + 2)
-	border.fill(VISITED)
-	var padded := border.duplicate()
-	for row in height:
-		padded.append(VISITED)
-		padded.append_array(cells.slice(row * width, (row + 1) * width))
-		padded.append(VISITED)
-	padded.append_array(border)
-	return padded
+	var rows := SCHEMA.neighbor_rows(width, height)
+	var openings := 0
+	var stack: Array[int] = []
+	var index := cells.find(0)
+	while index >= 0:
+		openings += 1
+		stack.append(index)
+		cells[index] = VISITED
+		while not stack.is_empty():
+			var cell: int = stack.pop_back()
+			var nearby: Array[int] = rows[cell] if not rows.is_empty() else SCHEMA.neighbors(cell, width, height)
+			for neighbor in nearby:
+				if cells[neighbor] == 0: stack.append(neighbor)
+				cells[neighbor] = VISITED
+		index = cells.find(0, index + 1)
+	return openings + cells.size() - cells.count(VISITED)

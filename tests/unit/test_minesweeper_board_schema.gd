@@ -555,3 +555,22 @@ func _as_int_array(source: Array) -> Array[int]:
 	for entry: Variant in source:
 		result.append(int(entry))
 	return result
+
+
+func test_shared_neighbor_rows_match_board_geometry_and_survive_mutation_of_copies() -> void:
+	for width: int in [8, 16, 18, 22]:
+		var rows := SCHEMA.neighbor_rows(width, width)
+		assert_true(rows.is_read_only())
+		assert_eq(rows.size(), width * width)
+		for cell in width * width:
+			var expected: Array[int] = []
+			for other in width * width:
+				if other == cell: continue
+				if absi(cell % width - other % width) <= 1 and absi(cell / width - other / width) <= 1:
+					expected.append(other)
+			var copy := SCHEMA.neighbors(cell, width, width)
+			assert_eq(copy, expected)
+			copy.clear()
+			assert_true(rows[cell].is_read_only())
+			assert_eq(SCHEMA.neighbor_view(cell, width, width), expected)
+		assert_eq(SCHEMA.neighbor_view(width - 1, width, 1), [width - 2])
