@@ -76,6 +76,16 @@ func test_archived_progress_rejects_wrong_slots_and_non_json_values() -> void:
 	assert_true(LEDGER.validate(history.value).ok)
 
 
+func test_scene_arrays_accept_integer_cells_and_check_every_mixed_value() -> void:
+	var cells: Array[int] = [0, 13, 14, 323]
+	var names: Array[StringName] = [&"move"]
+	assert_true(LEDGER._scene_json({"indices": cells}))
+	assert_true(LEDGER._scene_json([0, 13, 14, 323, {"actions": [true, null, "flag"]}]))
+	assert_false(LEDGER._scene_json([0, 13, 14, 323.0]))
+	assert_false(LEDGER._scene_json([cells, {"actions": names}]))
+	assert_false(LEDGER._scene_json([cells, {&"indices": cells}]))
+
+
 func test_saved_first_reveal_survives_flags_and_reordering_but_not_missing_cells() -> void:
 	var history: Dictionary = preload("res://scripts/validation/StrictJson.gd").parse_object(
 		FileAccess.get_file_as_string("res://tests/fixtures/saves/archived_dating_attempts.json")).value
