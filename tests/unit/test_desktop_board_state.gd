@@ -1042,7 +1042,20 @@ func test_scene_settled_board_restores_without_terminal_history_and_preserves_vi
 		var changed := state.prepare_visibility(request, visible)
 		assert_true(changed.ok, str(changed))
 		if not changed.ok: return
-		assert_true(state.commit(changed.value.candidate).ok)
+		var candidate: Dictionary = changed.value.candidate
+		assert_true(is_same(candidate.board_after, live.board))
+		assert_true(state._scene_candidate_snapshot(candidate).settled_inspection)
+		var copy := candidate.duplicate(true)
+		assert_false(is_same(copy.board_after, live.board))
+		assert_true(state._scene_candidate_snapshot(copy).settled_inspection)
+		var action: Dictionary = copy.board_after.board.actions.back()
+		action.revision = float(action.revision)  # Numeric equality must not conceal a type change.
+		assert_false(state._scene_candidate_snapshot(copy).settled_inspection)
+		copy = candidate.duplicate(true)
+		copy.identity_after.branch_id = "another-branch"
+		assert_false(state._scene_candidate_snapshot(copy).settled_inspection)
+		assert_true(state.has_settled_inspection())
+		assert_true(state.commit(candidate).ok)
 		assert_true(state.read_state().settled_inspection)
 		assert_true(state.has_settled_inspection())
 	var remapped := state.read_state().duplicate(true)

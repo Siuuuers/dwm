@@ -19,11 +19,6 @@ const _PHASE_ACTIVE_VISIBLE := "ACTIVE_VISIBLE"
 const _PHASE_ACTIVE_SUSPENDED := "ACTIVE_SUSPENDED"
 const _PHASE_SETTLING := "SETTLING"
 
-const _PHASES: Array[String] = [
-	_PHASE_NONE, _PHASE_UNPAID, _PHASE_PAID, _PHASE_PREPARING, _PHASE_PREPARED_UNSTARTED,
-	_PHASE_ACTIVE_VISIBLE, _PHASE_ACTIVE_SUSPENDED, _PHASE_SETTLING,
-]
-
 const _PHASE_INVARIANTS := {
 	_PHASE_UNPAID: {"identity": false, "candidate": true, "board": false, "settlement": false},
 	_PHASE_PAID: {"identity": true, "candidate": true, "board": false, "settlement": false},
@@ -166,12 +161,11 @@ func check_snapshot(snapshot: Dictionary, player_save: bool = false) -> Dictiona
 	if typeof(snapshot["schema_version"]) != TYPE_INT or int(snapshot["schema_version"]) != 1:
 		return _fail(&"snapshot_field_invalid", "schema_version must be exactly 1", {"field": "schema_version"})
 	var phase: Variant = snapshot["phase"]
-	if typeof(phase) != TYPE_STRING or not _PHASES.has(String(phase)):
+	if typeof(phase) != TYPE_STRING or not _PHASE_INVARIANTS.has(phase):
 		return _fail(&"snapshot_field_invalid", "phase must be one of the closed set", {"field": "phase"})
 	if typeof(snapshot["revision"]) != TYPE_INT or int(snapshot["revision"]) < 0:
 		return _fail(&"snapshot_field_invalid", "revision must be a nonnegative integer", {"field": "revision"})
-	var invariant_check := _validate_phase_invariants(String(phase), snapshot["identity"],
-		snapshot["candidate"], snapshot["board"], snapshot["settlement"])
+	var invariant_check := _validate_phase_invariants(snapshot)
 	if not invariant_check.get("ok", false):
 		return invariant_check
 	if String(phase) in [_PHASE_UNPAID, _PHASE_PAID]:
@@ -190,8 +184,10 @@ func check_snapshot(snapshot: Dictionary, player_save: bool = false) -> Dictiona
 		if not payment_status.ok: return payment_status
 		var settled := _validate_scene_settlement(snapshot)
 		if not settled.ok: return settled
-		var payments := _validate_current_scene_board(snapshot)
-		if not payments.ok: return payments
+		# Phase, shell and payment checks above preserve the restore error order.
+		if phase not in [_PHASE_NONE, _PHASE_UNPAID, _PHASE_PAID]:
+			var material := _validate_scene_material(snapshot)
+			if not material.ok: return material
 	if not snapshot.has("settled_inspection") and phase in [_PHASE_PREPARING, _PHASE_PREPARED_UNSTARTED] \
 			and (snapshot.candidate.has("flagged_indices") or snapshot.candidate.has("actions")):
 		var slot: Dictionary = snapshot.candidate
@@ -655,14 +651,11 @@ func _committed_state_view(candidate: Dictionary = {}) -> Dictionary:
 	}, "receipt": {}}
 
 
-func _validate_phase_invariants(phase: String, identity: Variant, candidate: Variant,
-		board: Variant, settlement: Variant) -> Dictionary:
+func _validate_phase_invariants(snapshot: Dictionary) -> Dictionary:
+	var phase: String = snapshot.phase
 	var expected: Dictionary = _PHASE_INVARIANTS[phase]
-	var slots: Dictionary = {
-		"identity": identity, "candidate": candidate, "board": board, "settlement": settlement,
-	}
-	for slot: String in slots.keys():
-		var value: Variant = slots[slot]
+	for slot: String in expected:
+		var value: Variant = snapshot.get(slot)
 		if value != null and typeof(value) != TYPE_DICTIONARY:
 			return _fail(&"snapshot_field_invalid", "%s must be a dictionary or null" % slot, {"field": slot})
 		if bool(expected[slot]) != (value != null):
@@ -862,10 +855,9 @@ static func _validate_current_payment_status(snapshot: Dictionary) -> Dictionary
 
 
 func _validate_current_scene_board(snapshot: Dictionary) -> Dictionary:
-	if not _PHASES.has(snapshot.get("phase")):
+	if not _PHASE_INVARIANTS.has(snapshot.get("phase")):
 		return _fail(&"invalid_scene_board_phase", "", {})
-	var slots := _validate_phase_invariants(snapshot.phase, snapshot.get("identity"),
-		snapshot.get("candidate"), snapshot.get("board"), snapshot.get("settlement"))
+	var slots := _validate_phase_invariants(snapshot)
 	if not slots.ok: return slots
 	var status := _validate_current_payment_status(snapshot)
 	if not status.ok: return status
@@ -873,6 +865,11 @@ func _validate_current_scene_board(snapshot: Dictionary) -> Dictionary:
 	if phase == _PHASE_NONE: return {"ok": true}
 	if phase in [_PHASE_UNPAID, _PHASE_PAID]:
 		return _validate_candidate_shell(snapshot.candidate, phase, true)
+	return _validate_scene_material(snapshot)
+
+
+func _validate_scene_material(snapshot: Dictionary) -> Dictionary:
+	var phase: String = snapshot.phase
 	var slot: Dictionary = snapshot.board if snapshot.board is Dictionary else snapshot.candidate
 	if not slot.get("spec") is Dictionary: return _fail(&"invalid_current_board_spec", "", {})
 	var valid_spec := _BOARD_SCHEMA.check_spec(slot.spec)
@@ -921,6 +918,8 @@ static func _sha256(value: Variant) -> bool:
 
 
 static func _same_typed(left: Variant, right: Variant) -> bool:
+	# Visibility changes reuse the live identity and board, including their action history.
+	if is_same(left, right): return true
 	if typeof(left) != typeof(right): return false
 	if left is Dictionary:
 		if left.size() != right.size(): return false

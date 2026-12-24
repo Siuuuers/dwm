@@ -91,6 +91,13 @@ func test_scene_player_restore_starts_empty_retry_session_and_rollback_recovers_
 	assert_true(player.ok, str(player))
 	if not player.ok: return
 	assert_false(player.value.snapshot.has("command_receipts"))
+	var invalid: Dictionary = player.value.snapshot.duplicate(true)
+	invalid.candidate.flagged_indices = [1]
+	invalid.round_paid = true
+	assert_eq(state.check_snapshot(invalid, true).code, &"invalid_board_shell",
+		"Flags without matching actions fail before the payment check")
+	invalid.candidate.flagged_indices = []
+	assert_eq(state.check_snapshot(invalid, true).code, &"invalid_round_paid")
 	assert_eq(state.read_state(), live, "player projection cannot clear live retry records")
 	assert_eq(backup.snapshot, live, "temporary backup retains genuine retry records")
 	assert_false(participant.prepare({"schema_version": 9, "state": live}).ok,
