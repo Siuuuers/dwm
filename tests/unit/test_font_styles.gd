@@ -221,9 +221,12 @@ func test_story_fallbacks_preserve_shared_primary_faces() -> void:
 				var metrics := Vector2(primary.get_ascent(size), primary.get_descent(size))
 				var story := TYPOGRAPHY.story_font(locale, percent, style)
 				assert_not_same(story, primary)
-				if style == "pixel":
+				if style == "pixel" or locale in ["ja", "ko"]:
+					assert_true(story is FontVariation)
 					assert_same(story.base_font, primary)
 					assert_false(primary.allow_system_fallback)
+					assert_eq(story.variation_face_index, primary.get_face_index(0))
+					assert_eq(story.get_rids()[0], primary.get_rids()[0])
 				else:
 					assert_true(story.data == primary.data)
 					assert_eq(story.get_face_index(0), primary.get_face_index(0))
@@ -234,6 +237,9 @@ func test_story_fallbacks_preserve_shared_primary_faces() -> void:
 							&"opentype_feature_overrides", &"font_name", &"style_name", &"font_style", &"font_weight", &"font_stretch"]:
 						assert_eq(story.get(property), primary.get(property), "%s %s" % [locale, property])
 					assert_false(story.allow_system_fallback)
+				if style == "readable" and locale in ["ja", "ko"]:
+					assert_eq(story.fallbacks, [load("res://assets/ui/contacts/fonts/dejavu-sans-fallback.ttf"),
+						TYPOGRAPHY.font("zh_HK", percent, "readable")])
 				var previous := primary.duplicate() as FontFile
 				previous.clear_cache()
 				previous.set_face_index(0, primary.get_face_index(0))

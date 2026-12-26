@@ -108,7 +108,7 @@ static func story_font(locale: String, percent: int, font_style: String = "pixel
 	if face != null: return face
 	var primary := font(locale, percent, font_style) as FontFile
 	if primary == null: return null
-	if font_style == "pixel":
+	if not primary.allow_system_fallback:
 		var variation := FontVariation.new()
 		variation.base_font = primary
 		variation.variation_face_index = primary.get_face_index(0)
