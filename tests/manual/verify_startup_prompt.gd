@@ -55,7 +55,9 @@ func check() -> void:
 	var line: Label = preview.get_node("Prompt")
 	var timer: Timer = line.get_node("Dots")
 	var initial := line.text
-	var ok := initial.begins_with("> ") and not initial.ends_with(".")
+	var seen: Dictionary = root.get_node("ProfileManager").get_profile_snapshot().get("witnessed_caption_variants", {})
+	var expected: String = root.get_node("LocalizationManager").t(line.PHRASES[seen.size() % line.PHRASES.size()])
+	var ok := initial == "> " + expected and not initial.ends_with(".")
 	if root.get_node("AccessibilityManager").should_reduce_motion():
 		ok = ok and timer.is_stopped()
 	else:

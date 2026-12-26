@@ -19,8 +19,8 @@ func _show_prompt() -> void:
 	var style: String = profile.get_preference("preferences.accessibility.font_style", "pixel")
 	add_theme_font_override("font", TYPOGRAPHY.font(locale, percent, style))
 	add_theme_font_size_override("font_size", TYPOGRAPHY.font_size(locale, percent, 24, style))
-	var rng := RandomNumberGenerator.new()
-	_line = "> " + localization.t(PHRASES[rng.randi_range(0, PHRASES.size() - 1)])
+	var seen: Dictionary = profile.get_profile_snapshot().get("witnessed_caption_variants", {})
+	_line = "> " + localization.t(PHRASES[seen.size() % PHRASES.size()])
 	text = _line
 	if not get_node("/root/AccessibilityManager").should_reduce_motion():
 		$Dots.start()

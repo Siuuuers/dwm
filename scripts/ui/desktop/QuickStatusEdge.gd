@@ -1,5 +1,6 @@
 extends Label
 signal status_announced(text: String)
+const TIMING := preload("res://scripts/ui/UiTiming.gd")
 const PRESENTATION := preload("res://scripts/ui/desktop/DesktopTheme.gd")
 const BACKUP := preload("res://scripts/ui/BackupApp.gd")
 const REASON_COPY_KEYS := {&"unreadable": "unreadable"}
@@ -10,7 +11,7 @@ const COPY := {
 	"ja": {"saving": "保存中…", "saved": "保存しました", "unavailable": "利用できません", "please_wait": "お待ちください", "no_quick_save": "クイックセーブがありません"},
 	"ko": {"saving": "저장 중…", "saved": "저장했어요", "unavailable": "이용할 수 없어요", "please_wait": "잠시 기다려 주세요", "no_quick_save": "빠른 저장이 없습니다"},
 }
-const VALIDATION_INTERVAL := 0.25
+const VALIDATION_INTERVAL := TIMING.VALIDATION_INTERVAL
 var key: StringName = &""
 var remaining_seconds := 0.0
 var _binding: Dictionary = {}
@@ -102,12 +103,12 @@ func advance_eligible_time(delta: float) -> void:
 	if not is_visible_in_tree(): return
 	var generation := _generation
 	_validation_elapsed += delta
-	if _validation_elapsed >= VALIDATION_INTERVAL:
-		_validation_elapsed = 0.0
+	if TIMING.periods(_validation_elapsed, VALIDATION_INTERVAL) > 0:
+		_validation_elapsed = TIMING.remainder(_validation_elapsed, VALIDATION_INTERVAL)
 		if not _validate_current(): return
 	if generation != _generation or not _eligible: return
 	if key != &"saving":
-		remaining_seconds = maxf(0.0,remaining_seconds-delta)
+		remaining_seconds = TIMING.remaining(remaining_seconds, delta)
 		if remaining_seconds == 0: clear_status()
 
 func _validate_current() -> bool:

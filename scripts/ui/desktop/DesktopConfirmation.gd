@@ -197,7 +197,7 @@ func _input(event: InputEvent) -> void:
 			if event is InputEventScreenTouch:
 				var button := _button_at(event.position)
 				if button != null:
-					_touch = {"source":source,"button":button,"started":Time.get_ticks_msec()}
+					_touch = {"source":source,"button":button,"origin":event.position,"started":Time.get_ticks_msec()}
 					button.grab_focus()
 					button.set_pressed_no_signal(true)
 				get_viewport().set_input_as_handled()
@@ -212,6 +212,7 @@ func _input(event: InputEvent) -> void:
 				var activate: bool = (not _touch.is_empty() and _touch.source == source
 					and not _double_or_canceled(event)
 					and Time.get_ticks_msec()-int(_touch.started) <= 500
+					and event.position.distance_to(_touch.origin) <= 8.0
 					and button == _button_at(event.position))
 				_cancel_touch()
 				get_viewport().set_input_as_handled()

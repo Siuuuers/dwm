@@ -584,3 +584,73 @@ func test_neighbor_rows_are_reused_only_for_supported_squares() -> void:
 		assert_true(SCHEMA.neighbor_rows(width, width - 1).is_empty())
 		assert_true(SCHEMA.neighbor_rows(width + 1, width + 1).is_empty())
 		assert_same(rows, SCHEMA.neighbor_rows(width, width))
+
+
+func test_json_resume_matches_uninterrupted_moves_and_keeps_integer_history() -> void:
+	var live := _first_reveal_board()
+	for move: Array in [["set_flag", 10, true], ["chord", 9, false], ["set_flag", 10, false], ["reveal", 10, false]]:
+		var loaded: Dictionary = JSON.parse_string(JSON.stringify(live))
+		assert_true(SCHEMA.check_board(loaded).ok)
+		var tx := "move-%d" % live.revision
+		var resumed := REDUCER.apply_move(loaded, move[0], move[1], tx, move[2])
+		assert_true(resumed.ok, str(resumed))
+		if not resumed.ok: return
+		live = REDUCER.apply_move(live, move[0], move[1], tx, move[2]).value.board
+		assert_eq(var_to_bytes(resumed.value.board), var_to_bytes(live))
+		assert_true(SCHEMA.check_board(resumed.value.board).ok)
+		for entry: Dictionary in resumed.value.board.actions:
+			assert_typeof(entry.cell_index, TYPE_INT)
+			assert_typeof(entry.revision, TYPE_INT)
+	assert_eq(live.exploded_index, 10)
+	assert_eq(live.revision, 4)
+
+
+func test_resume_refuses_fractional_and_duplicate_cell_indices() -> void:
+	for indices: Array in [[2.5, 3, 10], [2, 2.0, 10]]:
+		var loaded: Dictionary = JSON.parse_string(JSON.stringify(_first_reveal_board()))
+		loaded.mine_indices = indices
+		assert_false(SCHEMA.check_board(loaded).ok)
+		assert_false(REDUCER.reveal(loaded, 14, "move").ok)
+
+
+func test_simultaneous_chord_hits_keep_lowest_mine_across_layout_orders() -> void:
+	for mines: Array in [[8, 0], [0, 8]]:
+		var board: Dictionary = REDUCER.first_reveal({"width": 3, "height": 3, "mine_indices": mines}, 4).value.board
+		board = REDUCER.set_flag(board, 7, true, "a").value.board
+		board = REDUCER.set_flag(board, 1, true, "b").value.board
+		var result: Dictionary = REDUCER.chord(board, 4, "c").value.board
+		assert_eq(result.exploded_index, 0)
+		assert_eq(result.revealed_indices, [0, 2, 3, 4, 5, 6, 8])
+		assert_eq(result.flagged_indices, [1, 7])
+		assert_eq(result.outcome, "exploded")
+		assert_true(SCHEMA.check_board(result).ok)
+
+
+func test_clues_are_shared_only_for_the_same_geometry_and_mines() -> void:
+	var layout := {"width": 4, "height": 3, "mine_indices": [1, 8]}
+	var board: Dictionary = REDUCER.first_reveal(layout, 0).value.board
+	var marked: Dictionary = REDUCER.set_flag(board, 1, true, "mark").value.board
+	assert_same(marked.adjacency_counts, board.adjacency_counts)
+	assert_true(board.adjacency_counts.is_read_only())
+	layout.width = 3
+	layout.height = 4
+	var reshaped: Dictionary = REDUCER.first_reveal(layout, 0).value.board
+	assert_ne(reshaped.adjacency_counts, board.adjacency_counts)
+	layout.mine_indices[1] = 7
+	var moved: Dictionary = REDUCER.first_reveal(layout, 0).value.board
+	assert_ne(moved.adjacency_counts, reshaped.adjacency_counts)
+	for state: Dictionary in [board, marked, reshaped, moved]:
+		assert_true(SCHEMA.check_board(state).ok)
+
+
+func test_loaded_retry_preserves_bytes_without_freezing_the_input() -> void:
+	var board: Dictionary = REDUCER.set_flag(_first_reveal_board(), 10, true, "mark").value.board
+	var loaded: Dictionary = JSON.parse_string(JSON.stringify(board))
+	var retry := REDUCER.set_flag(loaded, 10, true, "mark")
+	assert_true(retry.ok)
+	assert_eq(var_to_bytes(retry.value.board), var_to_bytes(board))
+	assert_true(retry.value.board.actions.is_read_only())
+	assert_false(loaded.is_read_only())
+	assert_eq(REDUCER.set_flag(loaded, 10, false, "mark").code, &"transaction_id_reused")
+	loaded.actions[0].cell_index = 10.5
+	assert_eq(REDUCER.set_flag(loaded, 10, false, "clear").code, &"board_action_invalid")

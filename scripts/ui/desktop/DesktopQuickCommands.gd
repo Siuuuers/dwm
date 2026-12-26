@@ -1,4 +1,5 @@
 extends Node
+const TIMING := preload("res://scripts/ui/UiTiming.gd")
 const EDGE := preload("res://scripts/ui/desktop/QuickStatusEdge.gd")
 const BACKUP_THEME := preload("res://scripts/ui/backup/BackupTheme.gd")
 const ACTIONS := {&"game_quick_save": "save", &"game_quick_load": "load"}
@@ -136,6 +137,7 @@ func _request(action: String) -> void:
 		_publish(str(prepared.get("status_key", "unavailable")), prepared.get("condition", {}), _source)
 		return
 	var value: Dictionary = prepared.value
+	_pending_poll = 0.0
 	_pending_token = str(value.token)
 	value.condition.make_read_only()
 	_condition = value.condition
@@ -223,8 +225,8 @@ func _process(delta: float) -> void:
 	_pending_poll += delta
 	if not _pending_token.is_empty():
 		var stale := not _base_admitted() or _source_snapshot() != _source
-		if _pending_poll >= 0.25:
-			_pending_poll = 0.0
+		if TIMING.periods(_pending_poll, TIMING.VALIDATION_INTERVAL) > 0:
+			_pending_poll = TIMING.remainder(_pending_poll, TIMING.VALIDATION_INTERVAL)
 			stale = stale or not _port.is_quick_condition_current(_condition)
 		if stale:
 			_cancel_pending()

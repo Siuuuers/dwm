@@ -8,6 +8,21 @@ const _READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
 const _SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 
 
+static var _last_layout: Dictionary = {}
+
+
+static func _clues(parsed: Dictionary) -> Array[int]:
+	var last := _last_layout
+	if not last.is_empty() and last.width == parsed.width and last.height == parsed.height \
+			and last.mines == parsed.mine_set:
+		return last.counts
+	var counts := _SCHEMA.adjacency_counts(parsed.mine_set, parsed.width, parsed.height)
+	counts.make_read_only()
+	parsed.mine_set.make_read_only()
+	_last_layout = {"width": parsed.width, "height": parsed.height, "mines": parsed.mine_set, "counts": counts}
+	return counts
+
+
 static func first_reveal(layout: Dictionary, cell_index: int, shell: Dictionary = {}) -> Dictionary:
 	var parsed := _SCHEMA.parse_mine_set(layout)
 	if not parsed.get("ok", false):
@@ -30,7 +45,7 @@ static func first_reveal(layout: Dictionary, cell_index: int, shell: Dictionary 
 		return _fail(&"cell_is_flagged", "Unflag before the first Reveal", {})
 	var flagged_set: Dictionary = {}
 	for index: int in retained_shell.flagged_indices: flagged_set[index] = true
-	var adjacency := _SCHEMA.adjacency_counts(mine_set, width, height)
+	var adjacency := _clues(parsed)
 	var revealed_set := {}
 	_flood_reveal([cell_index], revealed_set, adjacency, width, height, flagged_set)
 
@@ -40,104 +55,109 @@ static func first_reveal(layout: Dictionary, cell_index: int, shell: Dictionary 
 
 
 static func reveal(board: Dictionary, cell_index: int, transaction_id: String) -> Dictionary:
-	var parsed := _parse_board(board)
-	if not parsed.get("ok", false):
-		return parsed
-	var gate := _check_transaction(parsed, transaction_id, &"reveal", cell_index, board)
-	if not gate.is_empty(): return gate
-
-	var width: int = parsed["width"]
-	var height: int = parsed["height"]
-	var total_cells: int = width * height
-	var mine_set: Dictionary = parsed["mine_set"]
-	var revealed_set: Dictionary = parsed["revealed_set"]
-	var flagged_set: Dictionary = parsed["flagged_set"]
-
-	if cell_index < 0 or cell_index >= total_cells:
-		return _fail(&"cell_index_out_of_range", "cell_index is out of range", {"cell_index": cell_index})
-	if flagged_set.has(cell_index):
-		return _fail(&"cell_is_flagged", "a flagged cell must be unflagged before it can be revealed",
-			{"cell_index": cell_index})
-	if revealed_set.has(cell_index):
-		return _fail(&"cell_already_revealed", "cell is already revealed", {"cell_index": cell_index})
-
-	var adjacency := _SCHEMA.adjacency_counts(mine_set, width, height)
-	var exploded_index: int = -1
-	if mine_set.has(cell_index):
-		revealed_set[cell_index] = true
-		exploded_index = cell_index
-	else:
-		_flood_reveal([cell_index], revealed_set, adjacency, width, height, flagged_set)
-
-	var actions := _append_action(parsed.actions, {"transaction_id": transaction_id, "kind": "reveal", "cell_index": cell_index,
-		"revision": parsed.actions.size() + 1})
-
-	var board_out := _build_board(parsed, revealed_set, flagged_set, adjacency,
-		exploded_index, actions)
-	return {"ok": true, "code": &"ok", "value": {"board": board_out}, "receipt": {}}
+	return apply_move(board, &"reveal", cell_index, transaction_id)
 
 
 static func set_flag(board: Dictionary, cell_index: int, flagged: bool,
 		transaction_id: String) -> Dictionary:
-	var parsed := _parse_board(board)
-	if not parsed.get("ok", false):
-		return parsed
-	var gate := _check_transaction(parsed, transaction_id, &"set_flag", cell_index, board, {"flagged": flagged})
-	if not gate.is_empty(): return gate
-
-	var width: int = parsed["width"]
-	var height: int = parsed["height"]
-	var total_cells: int = width * height
-	var revealed_set: Dictionary = parsed["revealed_set"]
-	var flagged_set: Dictionary = parsed["flagged_set"]
-
-	if cell_index < 0 or cell_index >= total_cells:
-		return _fail(&"cell_index_out_of_range", "cell_index is out of range", {"cell_index": cell_index})
-	if revealed_set.has(cell_index):
-		return _fail(&"cell_already_revealed", "a revealed cell cannot be flagged", {"cell_index": cell_index})
-
-	var adjacency := _SCHEMA.adjacency_counts(parsed.mine_set, width, height)
-	if flagged:
-		flagged_set[cell_index] = true
-	else:
-		flagged_set.erase(cell_index)
-
-	var actions := _append_action(parsed.actions, {"transaction_id": transaction_id, "kind": "set_flag", "cell_index": cell_index,
-		"flagged": flagged, "revision": parsed.actions.size() + 1})
-
-	var board_out := _build_board(parsed, revealed_set, flagged_set, adjacency,
-		int(parsed["exploded_index"]), actions)
-	return {"ok": true, "code": &"ok", "value": {"board": board_out}, "receipt": {}}
+	return apply_move(board, &"set_flag", cell_index, transaction_id, flagged)
 
 
 static func chord(board: Dictionary, cell_index: int, transaction_id: String) -> Dictionary:
-	var parsed := _parse_board(board)
-	if not parsed.get("ok", false):
-		return parsed
-	var gate := _check_transaction(parsed, transaction_id, &"chord", cell_index, board)
-	if not gate.is_empty(): return gate
+	return apply_move(board, &"chord", cell_index, transaction_id)
 
-	var width: int = parsed["width"]
-	var height: int = parsed["height"]
-	var total_cells: int = width * height
-	var mine_set: Dictionary = parsed["mine_set"]
-	var revealed_set: Dictionary = parsed["revealed_set"]
-	var flagged_set: Dictionary = parsed["flagged_set"]
 
+static func apply_move(board: Dictionary, kind: StringName, cell_index: int,
+		transaction_id: String, flagged: bool = false) -> Dictionary:
+	if not board.has_all(_BOARD_FIELDS):
+		for key: String in _BOARD_FIELDS:
+			if not board.has(key):
+				return _fail(&"board_field_invalid", "board is missing member: %s" % key, {"missing": key})
+	var parsed := _SCHEMA.parse_board_cells(board, false)
+	if not parsed.ok: return parsed
+	if not board.actions is Array:
+		return _fail(&"board_field_invalid", "actions must be an array", {})
+	if transaction_id.strip_edges().is_empty():
+		return _fail(&"invalid_transaction_id", "transaction_id must be nonblank", {})
+	var total_cells: int = parsed.width * parsed.height
+	var mines: Dictionary = parsed.mine_set
+	var revealed: Dictionary = parsed.revealed_set
+	var flags: Dictionary = parsed.flagged_set
+	if _SCHEMA.board_outcome(total_cells, mines, revealed, parsed.exploded_index) != "active":
+		return _fail(&"board_terminal", "no action may be applied to a terminal board", {})
+	var history: Array = board.actions
+	var loaded := not history.is_read_only() or board.width is float
+	if loaded and not history.is_empty():
+		var checked := _SCHEMA.check_actions(history, total_cells)
+		if not checked.ok: return checked
+	for entry: Dictionary in history:
+		if entry.transaction_id != transaction_id: continue
+		if entry.kind == kind and entry.cell_index == cell_index \
+				and (kind != &"set_flag" or entry.get("flagged") == flagged):
+			if loaded:
+				board = _build_board(parsed, revealed, flags, _clues(parsed), -1, _copy_history(history))
+			else:
+				_READ_ONLY.freeze(board)
+			return {"ok": true, "code": &"ok", "value": {"board": board}, "receipt": {}}
+		return _fail(&"transaction_id_reused",
+			"transaction_id was already used for a different action", {"transaction_id": transaction_id})
 	if cell_index < 0 or cell_index >= total_cells:
 		return _fail(&"cell_index_out_of_range", "cell_index is out of range", {"cell_index": cell_index})
+
+	var action := {"transaction_id": transaction_id, "kind": String(kind), "cell_index": cell_index}
+	var targets: Array[int] = []
+	match kind:
+		&"set_flag":
+			if revealed.has(cell_index):
+				return _fail(&"cell_already_revealed", "a revealed cell cannot be flagged", {"cell_index": cell_index})
+			if flagged: flags[cell_index] = true
+			else: flags.erase(cell_index)
+			action["flagged"] = flagged
+		&"reveal":
+			if flags.has(cell_index):
+				return _fail(&"cell_is_flagged", "a flagged cell must be unflagged before it can be revealed",
+					{"cell_index": cell_index})
+			if revealed.has(cell_index):
+				return _fail(&"cell_already_revealed", "cell is already revealed", {"cell_index": cell_index})
+			targets.append(cell_index)
+		&"chord":
+			var error := _chord_targets(parsed, cell_index, targets)
+			if not error.is_empty(): return error
+		_:
+			return _fail(&"invalid_board_command_kind", "", {})
+
+	action["revision"] = history.size() + 1
+	var adjacency := _clues(parsed)
+	var exploded := -1
+	for target in targets:
+		if mines.has(target) and (exploded == -1 or target < exploded): exploded = target
+	if exploded != -1:
+		for target in targets: revealed[target] = true
+	elif not targets.is_empty():
+		_flood_reveal(targets, revealed, adjacency, parsed.width, parsed.height, flags)
+	var actions := _copy_history(history) if loaded else history.duplicate()
+	action.make_read_only()
+	actions.append(action)
+	actions.make_read_only()
+	var result := _build_board(parsed, revealed, flags, adjacency, exploded, actions)
+	return {"ok": true, "code": &"ok", "value": {"board": result}, "receipt": {}}
+
+
+static func _chord_targets(parsed: Dictionary, cell_index: int, targets: Array[int]) -> Dictionary:
+	var revealed_set: Dictionary = parsed.revealed_set
+	var mine_set: Dictionary = parsed.mine_set
+	var flagged_set: Dictionary = parsed.flagged_set
 	if not revealed_set.has(cell_index):
 		return _fail(&"cell_not_revealed", "chord requires an already-revealed cell", {"cell_index": cell_index})
 	var count := 0
-	var neighbors := _SCHEMA.neighbor_view(cell_index, width, height)
+	var neighbors := _SCHEMA.neighbor_view(cell_index, parsed.width, parsed.height)
 	var flagged_neighbor_count := 0
-	var hidden_unflagged: Array[int] = []
 	for neighbor: int in neighbors:
 		if mine_set.has(neighbor): count += 1
 		if flagged_set.has(neighbor):
 			flagged_neighbor_count += 1
 		elif not revealed_set.has(neighbor):
-			hidden_unflagged.append(neighbor)
+			targets.append(neighbor)
 	if count == 0 or mine_set.has(cell_index):
 		return _fail(&"chord_not_applicable", "chord requires a revealed cell with a nonzero count",
 			{"cell_index": cell_index})
@@ -147,112 +167,18 @@ static func chord(board: Dictionary, cell_index: int, transaction_id: String) ->
 			"flagged neighbor count must exactly match the revealed cell's number",
 			{"cell_index": cell_index, "expected": count, "actual": flagged_neighbor_count})
 
-	var adjacency := _SCHEMA.adjacency_counts(mine_set, width, height)
-	var actions := _append_action(parsed.actions, {"transaction_id": transaction_id, "kind": "chord", "cell_index": cell_index,
-		"revision": parsed.actions.size() + 1})
-
-	var exploded_index := -1
-	for neighbor: int in hidden_unflagged:
-		if mine_set.has(neighbor) and (exploded_index == -1 or neighbor < exploded_index):
-			exploded_index = neighbor
-	if exploded_index == -1:
-		_flood_reveal(hidden_unflagged, revealed_set, adjacency, width, height, flagged_set)
-	else:
-		for neighbor: int in hidden_unflagged: revealed_set[neighbor] = true
-
-	var board_out := _build_board(parsed, revealed_set, flagged_set, adjacency,
-		exploded_index, actions)
-	return {"ok": true, "code": &"ok", "value": {"board": board_out}, "receipt": {}}
-
-
-
-static func _parse_board(board: Dictionary) -> Dictionary:
-	if not board.has_all(_BOARD_FIELDS):
-		for key: String in _BOARD_FIELDS:
-			if not board.has(key):
-				return _fail(&"board_field_invalid", "board is missing member: %s" % key, {"missing": key})
-	var layout_parsed := _SCHEMA.parse_mine_set(board)
-	if not layout_parsed.get("ok", false):
-		return layout_parsed
-	var width: int = layout_parsed["width"]
-	var height: int = layout_parsed["height"]
-	var total_cells: int = width * height
-	var mine_set: Dictionary = layout_parsed["mine_set"]
-
-	var revealed_indices := _index_set(board["revealed_indices"], total_cells)
-	if not revealed_indices.get("ok", false):
-		return _fail(&"board_field_invalid", "revealed_indices invalid", {})
-	var revealed_set: Dictionary = revealed_indices.value
-
-	var flagged_indices := _index_set(board["flagged_indices"], total_cells)
-	if not flagged_indices.get("ok", false):
-		return _fail(&"board_field_invalid", "flagged_indices invalid", {})
-	var flagged_set: Dictionary = flagged_indices.value
-	var overlap := total_cells
-	for f: int in flagged_set:
-		if revealed_set.has(f): overlap = mini(overlap, f)
-	if overlap < total_cells:
-		return _fail(&"board_revealed_flagged_overlap", "a cell cannot be both revealed and flagged", {"cell_index": overlap})
-
-	var exploded_v: Variant = board["exploded_index"]
-	if typeof(exploded_v) != TYPE_INT or int(exploded_v) < -1 or int(exploded_v) >= total_cells:
-		return _fail(&"board_field_invalid", "exploded_index invalid", {})
-	var exploded_index: int = int(exploded_v)
-	if exploded_index != -1 and not (revealed_set.has(exploded_index) and mine_set.has(exploded_index)):
-		return _fail(&"board_field_invalid", "exploded_index must be a revealed mine cell", {})
-
-	var terminal := _SCHEMA.board_outcome(total_cells, mine_set, revealed_set, exploded_index) != "active"
-
-	var actions_v: Variant = board["actions"]
-	if typeof(actions_v) != TYPE_ARRAY:
-		return _fail(&"board_field_invalid", "actions must be an array", {})
-
-	return {
-		"ok": true, "width": width, "height": height, "mine_set": mine_set,
-		"revealed_set": revealed_set, "flagged_set": flagged_set,
-		"exploded_index": exploded_index, "terminal": terminal, "actions": actions_v,
-	}
-
-
-static func _check_transaction(parsed: Dictionary, transaction_id: String, kind: StringName,
-		cell_index: int, original_board: Dictionary, extra_fields: Dictionary = {}) -> Dictionary:
-	if transaction_id.strip_edges().is_empty():
-		return _fail(&"invalid_transaction_id", "transaction_id must be nonblank", {})
-	if bool(parsed["terminal"]):
-		return _fail(&"board_terminal", "no action may be applied to a terminal board", {})
-	for entry: Dictionary in parsed.actions:
-		if String(entry.get("transaction_id", "")) != transaction_id:
-			continue
-		var matches: bool = StringName(entry.get("kind", &"")) == kind and int(entry.get("cell_index", -1)) == cell_index
-		if matches:
-			for key: String in extra_fields:
-				if entry.get(key) != extra_fields[key]:
-					matches = false
-					break
-		if matches:
-			_READ_ONLY.freeze(original_board)
-			return {"ok": true, "code": &"ok",
-				"value": {"board": original_board}, "receipt": {}}
-		return _fail(&"transaction_id_reused",
-			"transaction_id was already used for a different action", {"transaction_id": transaction_id})
 	return {}
 
 
-static func _append_action(history: Array, entry: Dictionary) -> Array:
-	var actions: Array
-	if history.is_read_only():
-		actions = history.duplicate()
-	else:
-		actions = []
-		for prior: Dictionary in history:
-			var owned := {"transaction_id": prior.transaction_id, "kind": str(prior.kind),
-				"cell_index": prior.cell_index, "revision": prior.revision}
-			if owned.kind == "set_flag" and prior.get("flagged") is bool: owned.flagged = prior.flagged
-			owned.make_read_only()
-			actions.append(owned)
-	entry.make_read_only()
-	actions.append(entry)
-	actions.make_read_only()
+static func _copy_history(history: Array) -> Array:
+	var actions := []
+	for prior: Dictionary in history:
+		var owned := {"transaction_id": prior.transaction_id, "kind": str(prior.kind),
+			"cell_index": int(prior.cell_index)}
+		if owned.kind == "set_flag" and prior.get("flagged") is bool: owned["flagged"] = prior.flagged
+		owned["revision"] = int(prior.revision)
+		owned.make_read_only()
+		actions.append(owned)
 	return actions
 
 
@@ -296,20 +222,6 @@ static func _flood_reveal(pending_safe_cells: Array[int], revealed: Dictionary, 
 			revealed[neighbor] = true
 			if adjacency[neighbor] == 0:
 				pending_safe_cells.append(neighbor)
-
-
-static func _index_set(value: Variant, total_cells: int) -> Dictionary:
-	if not value is Array:
-		return {"ok": false}
-	var seen: Dictionary = {}
-	for entry: Variant in (value as Array):
-		if not entry is int:
-			return {"ok": false}
-		var index: int = int(entry)
-		if index < 0 or index >= total_cells or seen.has(index):
-			return {"ok": false}
-		seen[index] = true
-	return {"ok": true, "value": seen}
 
 
 static func _fail(code: StringName, message: String, details: Dictionary) -> Dictionary:

@@ -30,7 +30,7 @@ REWARDS = (
     (ROUND, 'complete_round', '_board_state', '_reward_port.prepare_complete'),
 )
 RULES = (
-    (REDUCER, ('reveal', 'set_flag', 'chord', '_append_action'),
+    (REDUCER, ('reveal', 'set_flag', 'chord', 'apply_move', '_copy_history'),
      r'\bvar\s+actions\s*(?::\s*Array\s*)?:?=\s*[^\n]*\.duplicate\s*\(\s*true\s*\)',
      'Append the next action without deep-copying the entire move history'),
     (RUN_SNAPSHOT, ('normalize_scene_content',),

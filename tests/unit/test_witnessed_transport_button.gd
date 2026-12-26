@@ -269,3 +269,14 @@ func test_native_action_requires_neutral_physical_contacts() -> void:
 	await get_tree().process_frame
 	_button._on_accessibility_click(null, _button._generation)
 	assert_eq(_activated, 1)
+
+
+func test_release_position_applies_the_drag_limit_without_motion_packets() -> void:
+	_push(_touch(true))
+	_push(_touch(false, 3, Vector2(149, 132)))
+	_push(_mouse(true))
+	_push(_mouse(false, Vector2(149, 132)))
+	assert_eq(_activated, 0)
+	_push(_touch(true))
+	_push(_touch(false, 3, Vector2(148, 132)))
+	assert_eq(_activated, 1)

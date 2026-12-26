@@ -2,9 +2,10 @@ extends Node
 
 signal state_changed
 
+const TIMING := preload("res://scripts/ui/UiTiming.gd")
 const AUTO_ENABLED := &"preferences.reading.auto_enabled"
 const AUTO_DELAY := &"preferences.reading.auto_delay"
-const DELAYS := {"short": 1.0, "normal": 2.0, "long": 4.0}
+const DELAYS := TIMING.AUTO_DELAYS
 
 var _profile: Object
 var _bridge: Object
@@ -149,7 +150,7 @@ func _process(delta: float) -> void:
 			or not bool(_bridge.call("can_auto_advance_current_line")):
 		_retire_without_rearm()
 		return
-	_remaining = maxf(0.0, _remaining - maxf(delta, 0.0))
+	_remaining = TIMING.remaining(_remaining, delta)
 	if _remaining > 0.0:
 		return
 	if _completion_barrier.is_valid() and not bool(_completion_barrier.call(current)):

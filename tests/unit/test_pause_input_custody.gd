@@ -223,3 +223,18 @@ func test_pending_pointer_is_canceled_and_pause_always_button_still_operates() -
 	await get_tree().process_frame
 	_push("mouse", false)
 	assert_eq(_runtime.inputs.accepted, 0, "old caption press cannot finish after Pause")
+
+
+func test_caption_rejects_a_displaced_release_without_motion_packets() -> void:
+	_mount_source()
+	await get_tree().process_frame
+	for kind: String in ["mouse", "touch"]:
+		_push(kind, true)
+		var release := _event(kind, false)
+		release.position = Vector2(64, 40)
+		_viewport.push_input(release, true)
+		assert_eq(_runtime.inputs.accepted, 0)
+		await get_tree().process_frame
+	_push("touch", true)
+	_push("touch", false)
+	assert_eq(_runtime.inputs.accepted, 1)

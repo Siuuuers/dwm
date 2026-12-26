@@ -199,6 +199,9 @@ func verify_foundation(main: Control, desktop: Control) -> void:
 		desktop.configure_clock(func(): return {"hour": 9, "minute": 7, "second": 3})
 		desktop.refresh_clock()
 		check(desktop.clock_label.text == "09:07", "Clock displays supplied hour and minute with leading zeros")
+		desktop.configure_clock(func(): return {"hour": 0, "minute": 3})
+		check(desktop.clock_label.text == "00:03" and desktop._clock_timer.wait_time == 60,
+			"Desktop readers may omit seconds without changing the displayed minute")
 		desktop.configure_clock(func(): return {})
 		desktop.refresh_clock()
 		check(desktop.clock_label.text == "--:--", "Unavailable clock does not retain a misleading stale time")

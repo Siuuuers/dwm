@@ -196,41 +196,14 @@ static func check_board(board: Dictionary) -> Dictionary:
 	if not _is_int_like(board.schema_version) or int(board.schema_version) != 1:
 		return _fail(&"board_field_invalid", "schema_version must be exactly 1", {"field": "schema_version"})
 
-	var width_v: Variant = board.width
-	var height_v: Variant = board.height
-	if not _is_int_like(width_v) or int(width_v) <= 0:
-		return _fail(&"board_field_invalid", "width must be a positive integer", {"field": "width"})
-	if not _is_int_like(height_v) or int(height_v) <= 0:
-		return _fail(&"board_field_invalid", "height must be a positive integer", {"field": "height"})
-	var width: int = int(width_v)
-	var height: int = int(height_v)
-	var total_cells: int = width * height
-
-	var mine_check := _index_set(board.mine_indices, total_cells)
-	if not mine_check.ok:
-		return _fail(&"board_field_invalid", "mine_indices invalid: %s" % mine_check.message,
-			{"field": "mine_indices"})
-	var mine_set: Dictionary = mine_check.value
-	if not _is_int_like(board.mine_count) or int(board.mine_count) != mine_set.size():
-		return _fail(&"board_mine_count_mismatch", "mine_count does not match mine_indices", {})
-
-	var revealed_check := _index_set(board.revealed_indices, total_cells)
-	if not revealed_check.ok:
-		return _fail(&"board_field_invalid", "revealed_indices invalid: %s" % revealed_check.message,
-			{"field": "revealed_indices"})
-	var revealed_set: Dictionary = revealed_check.value
-
-	var flagged_check := _index_set(board.flagged_indices, total_cells)
-	if not flagged_check.ok:
-		return _fail(&"board_field_invalid", "flagged_indices invalid: %s" % flagged_check.message,
-			{"field": "flagged_indices"})
-	var overlap := total_cells
-	for f: int in flagged_check.value:
-		if revealed_set.has(f): overlap = mini(overlap, f)
-	if overlap < total_cells:
-		return _fail(&"board_revealed_flagged_overlap",
-			"a cell cannot be both revealed and flagged", {"cell_index": overlap})
-
+	var cells := parse_board_cells(board, true)
+	if not cells.ok: return cells
+	var width: int = cells.width
+	var height: int = cells.height
+	var total_cells := width * height
+	var mine_set: Dictionary = cells.mine_set
+	var revealed_set: Dictionary = cells.revealed_set
+	var exploded_index: int = cells.exploded_index
 	var adjacency_v: Variant = board.adjacency_counts
 	if not adjacency_v is Array or (adjacency_v as Array).size() != total_cells:
 		return _fail(&"board_field_invalid", "adjacency_counts must have width*height entries",
@@ -243,13 +216,6 @@ static func check_board(board: Dictionary) -> Dictionary:
 			if (not count is int and not count is float) or count != expected_adjacency[index]:
 				return _fail(&"board_adjacency_mismatch",
 					"adjacency_counts does not match the hidden mine layout", {"cell_index": index})
-
-	var exploded_v: Variant = board.exploded_index
-	if not _is_int_like(exploded_v) or int(exploded_v) < -1 or int(exploded_v) >= total_cells:
-		return _fail(&"board_field_invalid", "exploded_index must be -1 or a valid cell index", {"field": "exploded_index"})
-	var exploded_index: int = int(exploded_v)
-	if exploded_index != -1 and not (revealed_set.has(exploded_index) and mine_set.has(exploded_index)):
-		return _fail(&"board_field_invalid", "exploded_index must be a revealed mine cell", {"field": "exploded_index"})
 
 	var expected_outcome := StringName(board_outcome(total_cells, mine_set, revealed_set, exploded_index))
 	var expected_terminal := expected_outcome != &"active"
@@ -264,6 +230,15 @@ static func check_board(board: Dictionary) -> Dictionary:
 	if not actions_v is Array:
 		return _fail(&"board_field_invalid", "actions must be an array", {"field": "actions"})
 	var actions: Array = actions_v
+	var checked := check_actions(actions, total_cells)
+	if not checked.ok: return checked
+	if not _is_int_like(board.revision) or int(board.revision) != actions.size():
+		return _fail(&"board_revision_mismatch", "revision must equal the number of applied actions", {})
+
+	return {"ok": true}
+
+
+static func check_actions(actions: Array, total_cells: int) -> Dictionary:
 	var seen_transactions: Dictionary = {}
 	for order in range(actions.size()):
 		var action: Variant = actions[order]
@@ -289,11 +264,54 @@ static func check_board(board: Dictionary) -> Dictionary:
 			return _fail(&"board_action_sequence_invalid",
 				"action revisions must be sequential starting at 1", {"index": order})
 
-	if not _is_int_like(board.revision) or int(board.revision) != actions.size():
-		return _fail(&"board_revision_mismatch", "revision must equal the number of applied actions", {})
-
 	return {"ok": true}
 
+
+static func parse_board_cells(board: Dictionary, check_count: bool) -> Dictionary:
+	var width_v: Variant = board.width
+	var height_v: Variant = board.height
+	if not _is_int_like(width_v) or int(width_v) <= 0:
+		return _fail(&"board_field_invalid", "width must be a positive integer", {"field": "width"})
+	if not _is_int_like(height_v) or int(height_v) <= 0:
+		return _fail(&"board_field_invalid", "height must be a positive integer", {"field": "height"})
+	var width: int = int(width_v)
+	var height: int = int(height_v)
+	var total_cells: int = width * height
+
+	var mine_check := _index_set(board.mine_indices, total_cells)
+	if not mine_check.ok:
+		return _fail(&"board_field_invalid", "mine_indices invalid: %s" % mine_check.message,
+			{"field": "mine_indices"})
+	var mine_set: Dictionary = mine_check.value
+	if check_count and (not _is_int_like(board.mine_count) or int(board.mine_count) != mine_set.size()):
+		return _fail(&"board_mine_count_mismatch", "mine_count does not match mine_indices", {})
+
+	var revealed_check := _index_set(board.revealed_indices, total_cells)
+	if not revealed_check.ok:
+		return _fail(&"board_field_invalid", "revealed_indices invalid: %s" % revealed_check.message,
+			{"field": "revealed_indices"})
+	var revealed_set: Dictionary = revealed_check.value
+
+	var flagged_check := _index_set(board.flagged_indices, total_cells)
+	if not flagged_check.ok:
+		return _fail(&"board_field_invalid", "flagged_indices invalid: %s" % flagged_check.message,
+			{"field": "flagged_indices"})
+	var overlap := total_cells
+	for f: int in flagged_check.value:
+		if revealed_set.has(f): overlap = mini(overlap, f)
+	if overlap < total_cells:
+		return _fail(&"board_revealed_flagged_overlap",
+			"a cell cannot be both revealed and flagged", {"cell_index": overlap})
+
+	var exploded_v: Variant = board.exploded_index
+	if not _is_int_like(exploded_v) or int(exploded_v) < -1 or int(exploded_v) >= total_cells:
+		return _fail(&"board_field_invalid", "exploded_index must be -1 or a valid cell index", {"field": "exploded_index"})
+	var exploded_index: int = int(exploded_v)
+	if exploded_index != -1 and not (revealed_set.has(exploded_index) and mine_set.has(exploded_index)):
+		return _fail(&"board_field_invalid", "exploded_index must be a revealed mine cell", {"field": "exploded_index"})
+
+	return {"ok": true, "width": width, "height": height, "mine_set": mine_set,
+		"revealed_set": revealed_set, "flagged_set": flagged_check.value, "exploded_index": exploded_index}
 
 
 static func _is_int_like(value: Variant) -> bool:

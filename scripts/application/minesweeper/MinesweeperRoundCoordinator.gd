@@ -314,16 +314,8 @@ func _routine_command(request: Dictionary, kind: StringName) -> Dictionary:
 
 	var live_board: Dictionary = ((captured["board"] as Dictionary)["board"] as Dictionary)
 	var cell_index := int(request["cell_index"])
-	var reduced: Dictionary
-	match kind:
-		&"reveal":
-			reduced = _REDUCER.reveal(live_board, cell_index, transaction_id)
-		&"set_flag":
-			reduced = _REDUCER.set_flag(live_board, cell_index, bool(request["flagged"]), transaction_id)
-		&"chord":
-			reduced = _REDUCER.chord(live_board, cell_index, transaction_id)
-		_:
-			return _fail(&"invalid_board_command_kind", "", {})
+	var reduced := _REDUCER.apply_move(live_board, kind, cell_index, transaction_id,
+		bool(request["flagged"]) if kind == &"set_flag" else false)
 	if not reduced.get("ok", false):
 		return reduced
 	var reduced_board: Dictionary = (reduced["value"] as Dictionary)["board"]

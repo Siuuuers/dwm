@@ -1,6 +1,7 @@
 extends Control
 signal scene_controls_changed
 
+const TIMING := preload("res://scripts/ui/UiTiming.gd")
 const TRANSITION_SURFACE := preload("res://scripts/ui/witnessed/SceneTransitionOverlay.gd")
 const TRANSPORT_RAIL := preload("res://scripts/ui/witnessed/WitnessedTransportRail.gd")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
@@ -230,9 +231,11 @@ func get_thought_controls() -> Array[Control]:
 	return result
 
 func _process(delta: float) -> void:
-	_thought_poll -= delta
-	if _thought_poll > 0.0: return
-	_thought_poll = 0.1
+	if not is_finite(delta) or delta < 0.0: return
+	if TIMING.remaining(_thought_poll, delta) > 0.0:
+		_thought_poll -= delta
+		return
+	_thought_poll = 0.1 - TIMING.remainder(delta - _thought_poll, 0.1)
 	var bridge := get_node_or_null("/root/DialogicBridge")
 	var marker: Dictionary = bridge.capture_scene_pending_marker(false) if bridge != null and not _busy and not _computer_open else {}
 	var available: bool = marker.get("ok", false) \

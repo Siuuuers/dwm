@@ -754,6 +754,30 @@ class WindowsCoverageTests(unittest.TestCase):
         self.assertEqual(result['dtl_first'], 'true')
         self.assertEqual(result['dtl_content'], 'false')
 
+    def test_windows_suite_registration_matches_every_ci_route(self):
+        runner = (ROOT / 'tools/testing/Invoke-CloudTests.ps1').read_text()
+        names = re.findall(r"'([^']+)'", runner.split('[string]$Suite', 1)[0])
+        registered = set(names)
+        self.assertTrue(registered)
+        self.assertCountEqual(names, registered, 'Duplicate PowerShell suite registration')
+
+        # A suite can be scheduled by a matrix branch, include, or direct step.
+        scheduled = set(re.findall(r'Invoke-CloudTests\.ps1 -Suite ([\w-]+)', WORKFLOW))
+        matrix = WORKFLOW.split('  focused-tests:', 1)[1].split('      matrix:\n', 1)[1].split('\n    steps:', 1)[0]
+        for value in re.findall(r"'(\[[^']*\])'", matrix):
+            entries = [item['suite'] if isinstance(item, dict) else item for item in json.loads(value)]
+            self.assertCountEqual(entries, set(entries), 'Duplicate suite in a matrix branch')
+            scheduled.update(entries)
+        self.assertEqual(scheduled, registered, 'Windows workflow and ValidateSet disagree')
+
+        # Content updates share a dynamic entry and the terminal fixture exits early.
+        table = runner.split('$suites = @{', 1)[1].split('\n}', 1)[0]
+        keys = re.findall(r'^    ([\w-]+) = @\(', table, re.MULTILINE)
+        static = {name for name in registered if not name.startswith('scene_content_update_')}
+        self.assertCountEqual(keys, static - {'current_terminal_fixture'})
+        self.assertIn('if ($contentUpdate) { $suites[$Suite] = @(', runner)
+        self.assertIn("if ($Suite -eq 'current_terminal_fixture') {", runner)
+
     def test_content_matrix_retains_all_manual_edit_suites(self):
         # Read the actual matrix expansion and runner's accepted suite names.
         include = re.search(r"include: \$\{\{ fromJSON\(needs.test-scope.outputs.dtl_content == 'true' && '([^']+)'", WORKFLOW)
@@ -980,7 +1004,6 @@ class ReadabilityCoverageTests(unittest.TestCase):
         arrays = [json.loads(value) for value in re.findall(r"'(\[[^']*\])'", matrix)]
         self.assertIn('scene_current_frames', arrays[-1])
         for suites in arrays:
-            self.assertEqual(len(suites), len(set(suites)))
             if 'scene_current_frames' in suites:
                 self.assertNotIn('scene_current_creation', suites)
         for scope in ('dtl_first', 'inline_audio'):

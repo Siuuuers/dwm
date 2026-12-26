@@ -117,7 +117,8 @@ func _input(event: InputEvent) -> void:
 	if not event.pressed and not _touch.is_empty() and _touch.id == id:
 		_hold_timer.stop()
 		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
-		if not Rect2(Vector2.ZERO, size).has_point(point): _cancel_touch()
+		if point.distance_to(_touch.origin) > TOUCH_SLOP or not Rect2(Vector2.ZERO, size).has_point(point):
+			_cancel_touch()
 
 
 func _pointer_input(event: InputEvent) -> void:
@@ -134,7 +135,7 @@ func _pointer_input(event: InputEvent) -> void:
 				or not _touch_admitted() or not has_focus(): return
 		_touch = {"id": "touch:%s:%s" % [event.device, event.index],
 			"origin": event.position, "started": Time.get_ticks_msec()}
-		_hold_timer.start()
+		_hold_timer.start(INSPECT_SECONDS)
 	elif not _touch.is_empty() and _touch.id == "touch:%s:%s" % [event.device, event.index]:
 		var activate: bool = _touch_admitted() and has_focus() and not event.canceled \
 			and not _touch_inspecting and Time.get_ticks_msec() - int(_touch.started) < int(INSPECT_SECONDS * 1000)
