@@ -43,6 +43,8 @@ func _run() -> void:
 		var valid := rows.size() == size
 		if valid and OS.get_cmdline_user_args().has("--font"):
 			valid = await _measure_font(screen, rows, themes[0], services, admitted)
+		elif valid and OS.get_cmdline_user_args().has("--language"):
+			valid = await _measure_language(screen, rows)
 		elif valid and OS.get_cmdline_user_args().has("--palette"):
 			valid = await _measure_palette(screen, rows, themes, services, admitted)
 		elif valid:
@@ -113,4 +115,30 @@ func _measure_font(screen: Control, rows: Array[Dictionary], theme: Theme, servi
 				var expected := TYPOGRAPHY.story_font(child.language, 100, services.font_style)
 				if not is_same(child.get_theme_font("normal_font"), expected): return false
 		print("FONT ", rows.size(), " ", sample, " ", elapsed)
+	return true
+
+
+func _measure_language(screen: Control, rows: Array[Dictionary]) -> bool:
+	var swapped: Array[Dictionary] = []
+	for row in rows:
+		swapped.append({"text": row.secondary_text, "content_locale": "ja",
+			"secondary_text": row.text, "secondary_locale": "en"})
+	if not screen.present(rows): return false
+	for sample in 14:
+		await process_frame
+		screen.dismiss()
+		var next: Array[Dictionary] = swapped if sample % 2 == 0 else rows
+		var before := OS.get_static_memory_usage()
+		var started := Time.get_ticks_usec()
+		if not screen.present(next): return false
+		var elapsed := Time.get_ticks_usec() - started
+		var delta := OS.get_static_memory_usage() - before
+		if screen._rows.get_child_count() != rows.size() * 3 - 1: return false
+		for index in next.size():
+			var primary: RichTextLabel = screen._rows.get_child(3 * index)
+			var secondary: RichTextLabel = screen._rows.get_child(3 * index + 1)
+			if primary.language != next[index].content_locale or secondary.language != next[index].secondary_locale \
+					or primary.text != STORY.display_markup(next[index].text) \
+					or secondary.text != STORY.display_markup(next[index].secondary_text): return false
+		print("LANGUAGE ", rows.size(), " ", sample, " us=", elapsed, " delta_bytes=", delta)
 	return true

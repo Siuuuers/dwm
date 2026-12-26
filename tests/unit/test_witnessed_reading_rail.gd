@@ -356,11 +356,14 @@ func test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_pre
 	assert_same(history._rows.get_node("Caption0"), original)
 	assert_true(history.reading_scroll.has_focus())
 	assert_gt(history.close_button.generation, generation)
+	var secondary := history._rows.get_node("Secondary0")
 	source[0].secondary_text = "Updated"
 	assert_true(history.present(source))
 	assert_eq(history._rows.get_node("Secondary0").get_parsed_text(), "Updated")
 	source[0].secondary_locale = "ja"
 	assert_true(history.present(source))
+	assert_same(history._rows.get_node("Caption0"), original)
+	assert_same(history._rows.get_node("Secondary0"), secondary)
 	assert_eq(history._rows.get_node("Secondary0").language, "ja")
 	source[0].secondary_text = ""
 	assert_true(history.present(source))
@@ -437,6 +440,43 @@ func test_history_font_switch_retains_both_languages_and_reflows_the_scroll_rang
 		assert_true(bar.visible)
 		assert_eq(bar.max_value, history._rows.get_child(-1).get_rect().end.y)
 		assert_eq(history.reading_scroll.scroll_vertical, 0)
+
+
+func test_history_language_swap_keeps_controls_and_reflows_translated_rows() -> void:
+	const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	var theme := THEME.build("en", 100, "AfterHours")
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	var rows := []
+	for i in 18:
+		rows.append({"text": "First", "content_locale": "en", "secondary_text": "一", "secondary_locale": "ja"})
+	assert_true(history.present(rows))
+	var mounted := history._rows.get_children()
+	history.dismiss()
+	assert_true(_localization.set_font_style("readable").ok)
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	for row: Dictionary in rows:
+		row.content_locale = "ja"
+		row.text = "一二三四五六七八九十".repeat(6)
+		row.secondary_locale = "en"
+		row.secondary_text = "First [b]"
+	assert_true(history.present(rows))
+	for frame in 6: await get_tree().process_frame
+	assert_eq(history._rows.get_children(), mounted)
+	for index in rows.size():
+		var primary: RichTextLabel = mounted[index * 3]
+		var secondary: RichTextLabel = mounted[index * 3 + 1]
+		assert_eq(primary.language, "ja")
+		assert_eq(secondary.language, "en")
+		assert_eq(primary.get_parsed_text(), rows[index].text)
+		assert_eq(secondary.get_parsed_text(), rows[index].secondary_text)
+		assert_same(primary.get_theme_font("normal_font"), TYPOGRAPHY.story_font("ja", 125, "readable"))
+		assert_same(secondary.get_theme_font("normal_font"), TYPOGRAPHY.story_font("en", 125, "readable"))
+	var bar := history.reading_scroll.get_v_scroll_bar()
+	assert_true(bar.visible)
+	assert_eq(bar.max_value, history._rows.get_child(-1).get_rect().end.y)
+	assert_eq(history.reading_scroll.scroll_vertical, 0)
 
 
 func test_history_recolors_mounted_labels_and_rules_without_replacing_them() -> void:

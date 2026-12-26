@@ -193,14 +193,18 @@ func _refresh_rows(rows: Array[Array], same_style: bool) -> void:
 	var retained := 0
 	var controls := 0
 	for index in mini(rows.size(), _mounted_rows.size()):
-		if rows[index] != _mounted_rows[index]: break
+		var row := rows[index]
+		var prior := _mounted_rows[index]
+		var bilingual := not str(row[SECONDARY_TEXT]).is_empty()
+		var was_bilingual := not str(prior[SECONDARY_TEXT]).is_empty()
+		if bilingual != was_bilingual: break
+		if row[TEXT] != prior[TEXT] and row[CONTENT_LOCALE] == prior[CONTENT_LOCALE]: break
 		if index > 0: controls += 1
-		controls += 1 if str(rows[index][SECONDARY_TEXT]).is_empty() else 2
+		if not same_style or row != prior:
+			_update_caption(_rows.get_child(controls), row, prior, TEXT, same_style)
+			if bilingual: _update_caption(_rows.get_child(controls + 1), row, prior, SECONDARY_TEXT, same_style)
+		controls += 2 if bilingual else 1
 		retained += 1
-	if not same_style:
-		for index in controls:
-			var child := _rows.get_child(index)
-			if child is RichTextLabel: _apply_font(child)
 	while _rows.get_child_count() > controls:
 		var child := _rows.get_child(-1)
 		_rows.remove_child(child)
@@ -216,6 +220,14 @@ func _refresh_rows(rows: Array[Array], same_style: bool) -> void:
 		_add_caption(str(row[TEXT]), str(row[CONTENT_LOCALE]), "Caption%d" % index)
 		if not str(row[SECONDARY_TEXT]).is_empty():
 			_add_caption(str(row[SECONDARY_TEXT]), str(row[SECONDARY_LOCALE]), "Secondary%d" % index)
+
+func _update_caption(label: RichTextLabel, row: Array, prior: Array, field: int, same_style: bool) -> void:
+	var locale := CONTENT_LOCALE if field == TEXT else SECONDARY_LOCALE
+	if not same_style or row[locale] != prior[locale]:
+		label.language = str(row[locale]).replace("_", "-")
+		_apply_font(label)
+	if row[field] != prior[field]:
+		_set_caption_text(label, str(row[field]))
 
 func _add_caption(text: String, locale: String, node_name: String) -> void:
 	var label := RichTextLabel.new()
@@ -234,6 +246,9 @@ func _add_caption(text: String, locale: String, node_name: String) -> void:
 	label.language = locale.replace("_", "-")
 	_apply_font(label)
 	_rows.add_child(label)
+	_set_caption_text(label, text)
+
+func _set_caption_text(label: RichTextLabel, text: String) -> void:
 	label.text = preload("res://scripts/localization/StoryLocalization.gd").display_markup(text)
 
 func _apply_font(label: RichTextLabel) -> void:
