@@ -146,7 +146,8 @@ static func _validate_candidate_state(candidate_state: Variant, spec: Dictionary
 	var seen: Dictionary = {}
 	var capability_ids: Array = spec["capability_ids"]
 	var zero_mode: bool = capability_ids.has("first_cell_zero")
-	for cell in _KERNEL.excluded_cells(forced_cell, zero_mode, width, height):
+	seen[forced_cell] = false
+	for cell in _KERNEL.excluded_neighbors(forced_cell, zero_mode, width, height):
 		seen[cell] = false
 	for entry: Variant in (mine_indices_v as Array):
 		if typeof(entry) != TYPE_INT:

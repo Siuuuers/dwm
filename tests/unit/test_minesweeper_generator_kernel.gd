@@ -403,3 +403,16 @@ func test_partial_candidate_budget_preserves_the_next_draw() -> void:
 	assert_eq(KERNEL.advance(start, 31).value.preparation, exact)
 	exact.slice_sequence += 1
 	assert_eq(KERNEL.advance(short, 16).value.preparation, exact)
+
+
+func test_short_slice_keeps_zero_opening_capacity_and_rng_at_the_edge() -> void:
+	var spec := _spec(8, 8, 58, 5, 63, ["first_cell_safe", "first_cell_zero"], "zero-edge")
+	var start: Dictionary = _begin(spec, 0, KERNEL.MODE_CANDIDATE_SEARCH).value.preparation
+	assert_eq(start.extra_tier, 2)
+	assert_eq(_begin(spec, 9, KERNEL.MODE_CANDIDATE_SEARCH).code, &"base_mine_count_infeasible")
+	var short: Dictionary = KERNEL.advance(start, 63).value.preparation
+	var exact: Dictionary = KERNEL.advance(start, 64).value.preparation
+	assert_eq(exact.status, KERNEL.STATUS_CERTIFIED)
+	assert_eq(exact.candidate_state.mine_indices, Array(KERNEL.placement_pool(0, true, 8, 8)))
+	exact.slice_sequence += 1
+	assert_eq(KERNEL.advance(short, 64).value.preparation, exact)

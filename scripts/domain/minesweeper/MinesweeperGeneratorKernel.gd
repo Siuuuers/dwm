@@ -55,8 +55,8 @@ static func begin(kernel_spec: Dictionary, forced_cell: int, mode: StringName,
 
 	var capability_ids: Array = spec["capability_ids"]
 	var zero_mode: bool = capability_ids.has("first_cell_zero")
-	var excluded := excluded_cells(forced_cell, zero_mode, width, height)
-	var available_cells: int = total_cells - excluded.size()
+	var excluded := excluded_neighbors(forced_cell, zero_mode, width, height)
+	var available_cells := total_cells - 1 - excluded.size()
 	var base_mine_count: int = int(spec["base_mine_count"])
 	if base_mine_count > available_cells:
 		return _fail(&"base_mine_count_infeasible",
@@ -112,9 +112,9 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 
 	var capability_ids: Array = spec["capability_ids"]
 	var zero_mode: bool = capability_ids.has("first_cell_zero")
-	var pool := placement_pool(forced_cell, zero_mode, width, height)
+	var excluded := excluded_neighbors(forced_cell, zero_mode, width, height)
 	var base_mine_count: int = int(spec["base_mine_count"])
-	var available_cells: int = pool.size()
+	var available_cells := total_cells - 1 - excluded.size()
 	if base_mine_count > available_cells:
 		return _fail(&"base_mine_count_infeasible", "base_mine_count does not fit", {})
 	var effective_max_extra := mini(spec.requested_mine_count, available_cells) - base_mine_count
@@ -137,6 +137,9 @@ static func advance(frontier: Dictionary, operation_limit: int) -> Dictionary:
 	frontier.debug_rng_state.make_read_only()
 	frontier.explosion_rng_state.make_read_only()
 
+	var pool: PackedInt32Array
+	if operation_limit >= total_cells:
+		pool = _placement_pool(forced_cell, total_cells, excluded)
 	while operation_limit >= total_cells:
 		operation_limit -= total_cells
 		var mine_count: int = base_mine_count + extra_tier
@@ -197,21 +200,21 @@ static func is_legal_status(status: Variant) -> bool:
 	return STATUSES.has(StringName(status))
 
 
-
-static func excluded_cells(forced_cell: int, zero_mode: bool, width: int, height: int) -> Array[int]:
-	if not zero_mode: return [forced_cell]
-	var excluded := _SCHEMA.neighbors(forced_cell, width, height)
-	excluded.insert(excluded.bsearch(forced_cell), forced_cell)
-	return excluded
+static func excluded_neighbors(forced_cell: int, zero_mode: bool, width: int, height: int) -> Array[int]:
+	if not zero_mode: return []
+	return _SCHEMA.neighbor_view(forced_cell, width, height)
 
 
 static func placement_pool(forced_cell: int, zero_mode: bool, width: int, height: int) -> PackedInt32Array:
-	var cells := width * height
+	return _placement_pool(forced_cell, width * height, excluded_neighbors(forced_cell, zero_mode, width, height))
+
+
+static func _placement_pool(forced_cell: int, cells: int, excluded: Array[int]) -> PackedInt32Array:
 	var pool := _cell_order.slice(0, cells) if cells <= _cell_order.size() else PackedInt32Array(range(cells))
-	var excluded := excluded_cells(forced_cell, zero_mode, width, height)
-	excluded.reverse()
-	for index in excluded:
-		pool.remove_at(index)
+	# Removing neighbors in descending order shifts the forced cell left once per lower index.
+	for i in range(excluded.size() - 1, -1, -1):
+		pool.remove_at(excluded[i])
+	pool.remove_at(forced_cell - excluded.bsearch(forced_cell))
 	return pool
 
 
