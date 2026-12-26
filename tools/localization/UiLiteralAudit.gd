@@ -95,10 +95,8 @@ const SCRIPT_EXPRESSION_OWNERS := {
 	"res://scripts/ui/SceneHost.gd|accessibility_name|63ba9546beba1a05053429cb38304c066a977ff7b9fbd98a551cdd1e4cd929e1": {"key": "SceneHost.computer_toggle.inline", "reason": "exact conditional lookup of both registered computer-control catalogue keys"},
 	"res://scripts/ui/ComputerDesktop.gd|text|567dce303cc7221d63217020065864b73436623b13998a5acc2c07cb797159d2": {"key": "ComputerDesktop.launcher.inline", "reason": "exact current launcher title, configured home caption and complete five-locale unavailable fallback"},
 	"res://scripts/ui/ComputerDesktop.gd|text|8430a485cab6df7fed0e8ee884372956dad0bc4415f7aec12594bfe4acb58bd8": {"key": "ComputerDesktop.launcher.inline", "reason": "exact five-locale launcher label and unavailable fallback"},
-	"res://scripts/ui/ComputerDesktop.gd|accessibility_name|bb0b77d6035e06ce98e92d2a75870d80cfa834bbb4627b7df21c87e20b04e094": {"key": "ComputerDesktop.local_time.inline", "reason": "exact five-locale local-time label"},
 	"res://scripts/ui/ComputerDesktop.gd|text|a2bc83fc17b93b8751b921a8fbdcc62d5cb0f9232c546927b70b6228ac42cec9": {"key": "ComputerDesktop.unavailable.inline", "reason": "exact five-locale unavailable status"},
 	"res://scripts/ui/ComputerDesktop.gd|accessibility_name|2ecb3f5b2a47a0495a32a7956ce8f96444568b0791e93a04ab4bdcb9b6b71df1": {"key": "ComputerDesktop.unread.inline", "reason": "exact five-locale unread accessibility suffix"},
-	"res://scripts/ui/ComputerDesktop.gd|accessibility_description|b9b2ca4e48d3129f8fca4d0c31d20836e838fa19845b4ebe4c3307bd277c2aeb": {"key": "ComputerDesktop.time_unavailable.inline", "reason": "exact five-locale clock availability description"},
 	"res://scripts/ui/ContactListApp.gd|text|c2114cbca8b224c522d0d99c19be2f39ddaae51ceb12faa742ab426247443f78": {"key": "ContactListApp.title.inline", "reason": "exact five-locale Contacts title"},
 	"res://scripts/ui/ContactListApp.gd|accessibility_name|6ea3914762e2a8a2d489300ff8cd62f82a3594a8843e916eff381e6e37e9c7a3": {"key": "ContactListApp.back.inline", "reason": "exact five-locale back label"},
 	"res://scripts/ui/ContactListApp.gd|text|4f886814c95d889987571a7fa00139fcd0b29e1ea6d17a2b3dc1c81855a657d9": {"key": "ContactListApp.unavailable.inline", "reason": "exact five-locale unavailable status"},
@@ -119,7 +117,7 @@ const SCRIPT_EXPRESSION_OWNERS := {
 	"res://scripts/ui/minesweeper/MinesweeperScrollRail.gd|accessibility_name|989486ebcea4820f555bd3a9536945923d60035d5c0a8b829d806751b27f5aad": {"key": "MinesweeperScrollRail.name.inline", "reason": "exact Korean branch of the five-locale scroll projection", "group": "scroll"},
 	"res://scripts/ui/minesweeper/MinesweeperScrollRail.gd|accessibility_description|bb1cf70f65f0706e9509841e30cb2ee2572aa31caabbba2336436f1ba747afb4": {"key": "MinesweeperScrollRail.position.inline", "reason": "exact Korean branch of the five-locale scroll projection", "group": "scroll"},
 	"res://scripts/ui/ComputerDesktop.gd|text|9974a83b9a4c20ba322e8ad75441fa8eef97ddd72c4f8e129a75c6d7f032a037": {"key": "ComputerDesktop.delivered.inline", "reason": "exact English fallback and four translated locale projections"},
-	"res://scripts/ui/ComputerDesktop.gd|text|2a146a939d8a4e0f2441fa9611ceeda5da501781abc9c704a1c266021faf00e0": {"key": "ComputerDesktop.delivering.inline", "reason": "exact English fallback and four translated locale projections"},
+	"res://scripts/ui/ComputerDesktop.gd|text|667dd09dcfe5c6657bd3ead2ab87d3ee06c79034bfa98617c13ffed344052361": {"key": "ComputerDesktop.delivering.inline", "reason": "exact English fallback and four translated locale projections"},
 	"res://scripts/ui/desktop/TitleWelcome.gd|text|0787a2c453729d1fbad817a0290fcc59e7b60b09929788af61fda1df267a1eed": {"key": "TitleWelcome.welcome.inline", "reason": "exact English fallback and four translated locale projections"},
 }
 
