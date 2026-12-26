@@ -45,7 +45,7 @@ const _ACTION_KEYS := ["transaction_id", "kind", "cell_index", "revision"]
 const _ACTION_KINDS := [&"reveal", &"set_flag", &"chord"]
 
 
-static var _adjacency := _build_adjacency()
+static var _adjacency := {8: null, 16: null, 18: null, 22: null}
 
 
 static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictionary:
@@ -344,28 +344,24 @@ static func adjacency_counts(mine_set: Dictionary, width: int, height: int) -> A
 	return counts
 
 
-static func _build_adjacency() -> Dictionary:
-	var tables := {}
-	for width: int in [8, 16, 18, 22]:
-		var rows := []
-		for cell in width * width:
-			var row := _neighbor_indices(cell, width, width)
-			row.make_read_only()
-			rows.append(row)
-		rows.make_read_only()
-		tables[width] = rows
-	tables.make_read_only()
-	return tables
-
-
 static func neighbor_rows(width: int, height: int) -> Array:
-	return _adjacency.get(width, []) if width == height else []
+	if width != height or not _adjacency.has(width): return []
+	var cached: Variant = _adjacency[width]
+	if cached != null: return cached
+	var rows := []
+	rows.resize(width * width)
+	for cell in rows.size():
+		var row := _neighbor_indices(cell, width, width)
+		row.make_read_only()
+		rows[cell] = row
+	rows.make_read_only()
+	_adjacency[width] = rows
+	return rows
 
 
 static func neighbor_view(index: int, width: int, height: int) -> Array[int]:
-	if width == height and _adjacency.has(width):
-		return _adjacency[width][index]
-	return _neighbor_indices(index, width, height)
+	var rows := neighbor_rows(width, height)
+	return _neighbor_indices(index, width, height) if rows.is_empty() else rows[index]
 
 
 static func neighbors(index: int, width: int, height: int) -> Array[int]:
@@ -377,8 +373,10 @@ static func _neighbor_indices(index: int, width: int, height: int) -> Array[int]
 	var x := index % width
 	var y := index / width
 	var result: Array[int] = []
+	var left := maxi(0, x - 1)
+	var right := mini(width, x + 2)
 	for row in range(maxi(0, y - 1), mini(height, y + 2)):
-		for column in range(maxi(0, x - 1), mini(width, x + 2)):
+		for column in range(left, right):
 			var cell := row * width + column
 			if cell != index: result.append(cell)
 	return result

@@ -45,8 +45,8 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 	while clues.resolved.size() - clues.marked_mines != total_cells - total_mines:
 		if batch and clues.marked_mines == total_mines: break
 		for idx: int in pending:
-			clues.add_clue(idx, width, height, mine_set)
-		var deduction := clues.next_deduction(total_mines, width, height)
+			clues.add_clue(idx, mine_set)
+		var deduction := clues.next_deduction(total_mines)
 
 		if deduction.is_empty():
 			return _fail(&"guess_required",
@@ -63,7 +63,7 @@ static func _solve(layout: Dictionary, forced_cell: int, operation_budget: int, 
 			if not mine_set.has(idx):
 				return _fail(&"internal_deduction_unsound",
 					"a cell proven mine by an allowed rule was actually safe", {"cell_index": idx})
-			clues.mark_mine(idx, _SCHEMA.neighbor_view(idx, width, height))
+			clues.mark_mine(idx)
 		pending = deduction.proven_safe
 		for idx: int in pending:
 			if mine_set.has(idx):
@@ -91,17 +91,23 @@ class _VisibleClues:
 	var _full := {}
 	var batch: bool
 	var _rows: Array
+	var _width: int
+	var _height: int
 
 	func _init(batch_mode: bool, width: int, height: int) -> void:
+		_width = width
+		_height = height
 		_rows = _SCHEMA.neighbor_rows(width, height)
 		batch = batch_mode
 
-	func add_clue(index: int, width: int, height: int, mine_set: Dictionary) -> void:
+	func nearby_cells(index: int) -> Array[int]:
+		return _rows[index] if not _rows.is_empty() else _SCHEMA.neighbors(index, _width, _height)
+
+	func add_clue(index: int, mine_set: Dictionary) -> void:
 		if batch: _zero.erase(index)
-		var nearby: Array[int] = _rows[index] if not _rows.is_empty() else _SCHEMA.neighbors(index, width, height)
 		var neighbors: Array[int] = []
 		var remaining := 0
-		for neighbor in nearby:
+		for neighbor in nearby_cells(index):
 			if resolved.has(neighbor):
 				if _open.has(neighbor): _resolve(neighbor, index, false)
 			else:
@@ -117,10 +123,10 @@ class _VisibleClues:
 			if ready:
 				_dirty[index] = true
 
-	func mark_mine(index: int, neighbors: Array[int]) -> void:
+	func mark_mine(index: int) -> void:
 		resolved[index] = true
 		marked_mines += 1
-		for neighbor in neighbors:
+		for neighbor in nearby_cells(index):
 			if _open.has(neighbor):
 				_resolve(neighbor, index, true)
 
@@ -142,7 +148,7 @@ class _VisibleClues:
 		var ready := _zero if count == 0 else _full
 		for cell in cells: ready[cell] = true
 
-	func next_deduction(total_mines: int, width: int, height: int) -> Dictionary:
+	func next_deduction(total_mines: int) -> Dictionary:
 		for idx: int in _dirty:
 			var entry: Dictionary = _open[idx]
 			if entry.has(&"key"):
@@ -171,8 +177,7 @@ class _VisibleClues:
 			return {"rule": _RULE_ADJACENT_ZERO if safe else _RULE_ADJACENT_FULL,
 				"source_constraint_ids": ["cell:%d" % chosen.index],
 				"proven_safe": cells if safe else [], "proven_mine": [] if safe else cells}
-		return MinesweeperNoGuessVerifier._apply_subset_or_global(
-			_open, total_mines - marked_mines, width, height, resolved, batch)
+		return MinesweeperNoGuessVerifier._apply_subset_or_global(self, total_mines - marked_mines)
 
 
 static func _constraint_key(entry: Dictionary) -> String:
@@ -185,8 +190,8 @@ static func _is_subset(cells: Array, other: Array) -> bool:
 	return true
 
 
-static func _apply_subset_or_global(constraints: Dictionary, remaining_mines: int,
-		width: int, height: int, resolved: Dictionary, batch: bool) -> Dictionary:
+static func _apply_subset_or_global(clues: _VisibleClues, remaining_mines: int) -> Dictionary:
+	var constraints := clues._open
 	var safe_cells := {}
 	var mine_cells := {}
 	var first := {}
@@ -195,7 +200,7 @@ static func _apply_subset_or_global(constraints: Dictionary, remaining_mines: in
 		var a_entry: Dictionary = constraints[clue]
 		var a_cells: Array[int] = a_entry.cells
 		var a_count: int = a_entry.count
-		for neighbor in _SCHEMA.neighbor_view(a_cells[0], width, height):
+		for neighbor in clues.nearby_cells(a_cells[0]):
 			if not constraints.has(neighbor): continue
 			var b_entry: Dictionary = constraints[neighbor]
 			var b_cells: Array[int] = b_entry.cells
@@ -205,7 +210,7 @@ static func _apply_subset_or_global(constraints: Dictionary, remaining_mines: in
 			if diff_count != 0 and diff_count != diff_size:
 				continue
 			if not _is_subset(a_cells, b_cells): continue
-			if batch:
+			if clues.batch:
 				var targets := safe_cells if diff_count == 0 else mine_cells
 				for cell: int in b_cells:
 					if not a_cells.has(cell):
@@ -228,7 +233,8 @@ static func _apply_subset_or_global(constraints: Dictionary, remaining_mines: in
 		return {"rule": _RULE_SUBSET_DIFFERENCE, "source_constraint_ids": source_ids,
 			"proven_safe": diff if safe else [], "proven_mine": [] if safe else diff}
 
-	var total_cells := width * height
+	var total_cells := clues._width * clues._height
+	var resolved := clues.resolved
 	var undetermined_count := total_cells - resolved.size()
 	if undetermined_count == 0 or (remaining_mines != 0 and remaining_mines != undetermined_count):
 		return {}

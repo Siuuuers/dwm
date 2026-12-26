@@ -284,11 +284,13 @@ static func _flood_reveal(pending_safe_cells: Array[int], revealed: Dictionary, 
 		width: int, height: int, blocked: Dictionary) -> void:
 	for cell: int in pending_safe_cells:
 		revealed[cell] = true
+	var rows := _SCHEMA.neighbor_rows(width, height)
 	while not pending_safe_cells.is_empty():
 		var cell: int = pending_safe_cells.pop_back()
 		if adjacency[cell] != 0:
 			continue
-		for neighbor: int in _SCHEMA.neighbor_view(cell, width, height):
+		var nearby: Array[int] = rows[cell] if not rows.is_empty() else _SCHEMA.neighbors(cell, width, height)
+		for neighbor in nearby:
 			if revealed.has(neighbor) or blocked.has(neighbor):
 				continue
 			revealed[neighbor] = true

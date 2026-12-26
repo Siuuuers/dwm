@@ -574,3 +574,13 @@ func test_shared_neighbor_rows_match_board_geometry_and_survive_mutation_of_copi
 			assert_true(rows[cell].is_read_only())
 			assert_eq(SCHEMA.neighbor_view(cell, width, width), expected)
 		assert_eq(SCHEMA.neighbor_view(width - 1, width, 1), [width - 2])
+
+
+func test_neighbor_rows_are_reused_only_for_supported_squares() -> void:
+	for width: int in [22, 8, 18, 16]:
+		var corner := SCHEMA.neighbor_view(0, width, width)
+		var rows := SCHEMA.neighbor_rows(width, width)
+		assert_same(corner, rows[0])
+		assert_true(SCHEMA.neighbor_rows(width, width - 1).is_empty())
+		assert_true(SCHEMA.neighbor_rows(width + 1, width + 1).is_empty())
+		assert_same(rows, SCHEMA.neighbor_rows(width, width))
