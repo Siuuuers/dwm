@@ -137,6 +137,36 @@ func test_cold_and_warm_reads_share_the_strict_parse_and_preserve_types() -> voi
 	assert_true(is_same(parsed, manager._parsed_document_view(text)))
 	assert_true(parsed.value.nested.items.is_read_only())
 
+func test_restore_number_facts_follow_exact_text_across_cache_hits_and_disabled_reads() -> void:
+	var f := _fixture()
+	if f.is_empty(): return
+	var sequence := '"checkpoint_sequence":%d' % _snapshot.checkpoint_sequence
+	var decimal: String = f.text.replace(sequence, sequence + "e0")
+	assert_ne(decimal, f.text)
+	var facts := {}
+	for disabled: String in ["", "1"]:
+		OS.set_environment("DWM_SAVE_PARSE_CACHE_DISABLED", disabled)
+		for text: String in [f.text, decimal, f.text, decimal]:
+			var parsed: Dictionary = f.manager._parsed_document_view(text, facts)
+			assert_true(parsed.ok, str(parsed))
+			if not parsed.ok: return
+			assert_eq(facts.integral_float, text == decimal)
+			var loaded := SCHEMA.load_current_bundle(parsed.value, facts.integral_float)
+			assert_true(loaded.ok, str(loaded))
+			if not loaded.ok: return
+			assert_eq(typeof(loaded.value.snapshot.checkpoint_sequence), TYPE_INT)
+			assert_eq(loaded.value.snapshot.checkpoint_sequence, _snapshot.checkpoint_sequence)
+			assert_eq(typeof(parsed.value.current_snapshot.snapshot.checkpoint_sequence),
+				TYPE_FLOAT if text == decimal else TYPE_INT)
+
+func test_only_integral_floats_request_number_normalization() -> void:
+	var manager := _manager()
+	var facts := {}
+	for token: String in ["-0.0", "1E+2", "0.25", "42", '"3.0"']:
+		var parsed: Dictionary = manager._parsed_document_view('{"rows":[{"value":%s}]}' % token, facts)
+		assert_true(parsed.ok)
+		assert_eq(facts.integral_float, token in ["-0.0", "1E+2"], token)
+
 func test_metadata_reads_reuse_the_strictly_parsed_source() -> void:
 	var f := _fixture()
 	if f.is_empty(): return

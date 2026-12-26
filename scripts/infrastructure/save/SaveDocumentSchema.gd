@@ -20,7 +20,7 @@ const AUTOSAVE_REASONS: Array[String] = ["automatic", "day_start", "ending", "pr
 const MIN_SLOT := 1
 const MAX_SLOT := 7
 
-static func load_current_bundle(raw: Dictionary) -> Dictionary:
+static func load_current_bundle(raw: Dictionary, normalize_numbers: bool = true) -> Dictionary:
 	var version: Variant = raw.get("schema_version")
 	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != SCENE_DOCUMENT_VERSION:
 		return _fail(&"unsupported_save_format", "Only current Save9 files can be loaded")
@@ -29,7 +29,7 @@ static func load_current_bundle(raw: Dictionary) -> Dictionary:
 	var snapshot: Variant = raw.current_snapshot.snapshot
 	if not RUN_SNAPSHOT_SCHEMA._scene_keys(snapshot, RUN_SNAPSHOT_SCHEMA.SCENE_TOP_KEYS):
 		return _fail(&"unsupported_save_format", "Only the current Run9 fields can be loaded")
-	var normalized := RUN_SNAPSHOT_SCHEMA.normalize_scene_content(snapshot, true)
+	var normalized := RUN_SNAPSHOT_SCHEMA.normalize_scene_content(snapshot, true, normalize_numbers)
 	if not normalized.ok: return normalized
 	if is_same(normalized.value, snapshot): return {"ok": true, "value": raw.current_snapshot}
 	return {"ok": true, "value": {"checkpoint_kind": raw.current_snapshot.checkpoint_kind, "snapshot": normalized.value}}

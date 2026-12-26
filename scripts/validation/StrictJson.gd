@@ -1,8 +1,9 @@
 class_name StrictJson
 extends RefCounted
 
-static func parse_object(text: String, read_only: bool = false) -> Dictionary:
-	var result := _Parser.new(text, read_only).parse_document()
+static func parse_object(text: String, read_only: bool = false, facts: Dictionary = {}) -> Dictionary:
+	var parser := _Parser.new(text, read_only)
+	var result := parser.parse_document()
 	if not result.get("ok", false):
 		return result
 	if typeof(result["value"]) != TYPE_DICTIONARY:
@@ -13,6 +14,7 @@ static func parse_object(text: String, read_only: bool = false) -> Dictionary:
 			"line": 1,
 			"column": 1,
 		}
+	facts.integral_float = parser.has_integral_float
 	if read_only: result.make_read_only()
 	return result
 
@@ -29,6 +31,7 @@ class _Parser:
 
 	var _text: String
 	var _failure: Dictionary = {}
+	var has_integral_float := false
 	var _read_only: bool
 	var _length: int
 	var _objects_by_prefix: Dictionary[String, Dictionary] = {}
@@ -301,6 +304,7 @@ class _Parser:
 			var float_value := token.to_float()
 			if not is_finite(float_value):
 				return _error(&"non_finite_number", "JSON number is not finite")
+			if float_value == floorf(float_value): has_integral_float = true
 			return float_value
 		var maximum := "9223372036854775808" if negative else "9223372036854775807"
 		if digit_count > 19 or token.trim_prefix("-") > maximum:

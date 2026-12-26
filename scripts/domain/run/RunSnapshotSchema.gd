@@ -201,7 +201,7 @@ static func _current_lifecycle_shape(lifecycle: Variant) -> bool:
 	if not lifecycle is Dictionary: return false
 	return _scene_keys(lifecycle, SCENE_LIFECYCLE_KEYS + ["completed_registration_sha256"] if lifecycle.has("completed_registration_sha256") else SCENE_LIFECYCLE_KEYS)
 
-static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false) -> Dictionary:
+static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false, normalize_numbers: bool = true) -> Dictionary:
 	if snapshot.get("schema_version") != SCENE_SCHEMA_VERSION:
 		return _fail(&"unsupported_schema_version", str(snapshot.get("schema_version")))
 	var facts := {}
@@ -209,7 +209,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		var primitive := _scan_primitives(snapshot, "$", facts)
 		if not primitive.ok: return primitive
 	var candidate := snapshot
-	if trusted or facts.has("integral_float"):
+	if (trusted and normalize_numbers) or facts.has("integral_float"):
 		candidate = _normalize_integral_floats(snapshot)
 	if not _current_lifecycle_shape(candidate.get("lifecycle")):
 		return _fail(&"invalid_lifecycle", "current Run9 lifecycle is required")
