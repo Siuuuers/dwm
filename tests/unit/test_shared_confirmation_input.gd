@@ -173,6 +173,9 @@ func test_touch_drag_cancel_double_tap_and_emulated_mouse_do_not_duplicate_short
 	Input.emulate_mouse_from_touch = true
 	var point: Vector2 = modal.confirm_button.get_global_rect().get_center()
 	_touch(point,true)
+	_touch(point + Vector2(16, 0), false)
+	assert_true(results.is_empty(), "a displaced release alone cannot confirm")
+	_touch(point, true)
 	var drag := InputEventScreenDrag.new()
 	drag.index = 2
 	drag.position = point+Vector2(0,20)

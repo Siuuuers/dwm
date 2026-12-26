@@ -181,6 +181,10 @@ func test_pointer_cancellation_and_release_outside_do_not_activate_but_mouse_rel
 	target.grab_focus()
 	var outside := Vector2(12, 12)
 
+	_touch(_navigation.confirm_button, true, 6)
+	_touch(_navigation.confirm_button, false, 6, false, _point(_navigation.confirm_button) + Vector2(16, 0))
+	await get_tree().process_frame
+	assert_eq(accepted[0], 0, "a displaced release alone cannot confirm")
 	_touch(_navigation.confirm_button, true, 7)
 	_touch(_navigation.confirm_button, false, 7, false, outside)
 	await get_tree().process_frame

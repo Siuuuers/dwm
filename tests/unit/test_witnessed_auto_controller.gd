@@ -357,3 +357,17 @@ func test_empty_optional_barrier_preserves_existing_auto_timing() -> void:
 	f.controller._process(1.01)
 	assert_eq(f.bridge.requests, [f.bridge.frontier],
 		"no speech owner leaves the existing exact Auto timer unchanged")
+
+
+func test_auto_advances_once_at_the_same_deadline_for_each_frame_rate() -> void:
+	for delay: String in ["short", "normal", "long"]:
+		for fps: int in [30, 60, 144]:
+			var f := _fixture(true, delay)
+			_arm(f)
+			var frames: int = fps * {"short": 1, "normal": 2, "long": 4}[delay]
+			for frame in frames - 1: f.controller._process(1.0 / fps)
+			assert_true(f.bridge.requests.is_empty())
+			f.controller._process(1.0 / fps)
+			assert_eq(f.bridge.requests, [f.bridge.frontier], "%s at %d Hz" % [delay, fps])
+			f.controller._process(1.0)
+			assert_eq(f.bridge.requests.size(), 1)

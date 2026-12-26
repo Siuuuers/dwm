@@ -338,3 +338,17 @@ func test_native_auto_footer_preserves_the_art_card_reading_aperture_at_producti
 		assert_lt(body_rect.position.y, aperture.end.y, context)
 		surface.free()
 	ART.reload_placements()
+
+
+func test_auto_uses_the_same_deadline_across_frame_rates() -> void:
+	for fps: int in [30, 60, 144]:
+		var f := _mount(true, "normal")
+		await _witness(f)
+		for frame in 2 * fps - 1: f.surface._process(1.0 / fps)
+		assert_true(f.advances.is_empty())
+		f.surface._process(1.0 / fps)
+		assert_eq(f.advances, [f.surface._card.receipt], "%d Hz" % fps)
+		f.surface._process(1.0)
+		assert_eq(f.advances.size(), 1)
+		f.surface.queue_free()
+		await get_tree().process_frame

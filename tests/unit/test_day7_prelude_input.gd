@@ -166,6 +166,10 @@ func test_canceled_dragged_outside_and_multitouch_release_do_not_activate() -> v
 	assert_eq(_owner.advances.size(), 0, "canceled touch is not a click")
 	await _frames()
 	_push("touch", true)
+	_push("touch", false, 0, _surface._next.get_global_rect().get_center() + Vector2(9, 0))
+	assert_eq(_owner.advances.size(), 0, "a displaced release alone cannot advance")
+	await _frames()
+	_push("touch", true)
 	var drag := InputEventScreenDrag.new()
 	drag.index = 0
 	drag.position = _surface._next.get_global_rect().get_center() + Vector2(9, 0)

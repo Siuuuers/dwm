@@ -1,6 +1,8 @@
 extends Control
 class_name ComputerDesktop
 
+const CLOCK := preload("res://scripts/ui/desktop/RoutineClock.gd")
+const TIMING := preload("res://scripts/ui/UiTiming.gd")
 const APP_REGISTRY := preload("res://scripts/domain/desktop/DesktopAppRegistry.gd")
 const LAUNCHER_BUTTON := preload("res://scripts/ui/desktop/DesktopLauncherButton.gd")
 const ART_MANIFEST := preload("res://scripts/data/ArtManifest.gd")
@@ -901,7 +903,7 @@ func _refresh_launcher(refresh_contacts: bool = true) -> void:
 	if is_instance_valid(_confirmation) or is_instance_valid(foreground) and foreground.has_method("can_return_home") and not foreground.can_return_home():
 		home_button.focus_mode = Control.FOCUS_NONE
 	title_label.text = home if _active_id == &"" else (LABELS[_locale][_active_id] if _active_id in ids else {"en": "Unavailable", "zh-CN": "不可用", "zh-HK": "不可用", "ja": "利用できません", "ko": "이용할 수 없어요"}[_locale])
-	clock_label.accessibility_name = {"en": "Local time", "zh-CN": "本地时间", "zh-HK": "本地時間", "ja": "現地時刻", "ko": "현지 시간"}[_locale]
+	clock_label.accessibility_name = CLOCK.NAMES[_locale]
 	var navigation_copy: Array = {
 		"en": ["Previous control", "Next control", "Confirm focused control"],
 		"zh-CN": ["上一个控件", "下一个控件", "确认当前控件"],
@@ -987,14 +989,15 @@ func _show_delivery_notice(stage: StringName) -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_finite(delta) or delta < 0.0: return
 	var previous_elapsed := _delivery_elapsed
 	_delivery_elapsed += delta
 	if _delivery_stage == &"delivering":
-		if int(previous_elapsed / DELIVERY_DOT_SECONDS) != int(_delivery_elapsed / DELIVERY_DOT_SECONDS):
+		if TIMING.periods(previous_elapsed, DELIVERY_DOT_SECONDS) != TIMING.periods(_delivery_elapsed, DELIVERY_DOT_SECONDS):
 			_refresh_delivery_caption()
 	elif _delivery_stage == &"delivered" and _delivery_elapsed > 2.0:
 		delivery_notice.modulate.a = clampf(1.0 - (_delivery_elapsed - 2.0) / 0.5, 0.0, 1.0)
-		if _delivery_elapsed >= 2.5:
+		if TIMING.remaining(2.5, _delivery_elapsed) == 0.0:
 			_hide_delivery_notice()
 
 
@@ -1002,7 +1005,7 @@ func _refresh_delivery_caption() -> void:
 	if _delivery_stage == &"delivered":
 		delivery_caption.text = {"zh-CN": "已送达 :)", "zh-HK": "已送達 :)", "ja": "届きました :)", "ko": "전달했어요 :)"}.get(_locale, "delivered :)")
 	elif _delivery_stage == &"delivering":
-		delivery_caption.text = {"zh-CN": "发送中", "zh-HK": "傳送中", "ja": "お届け中", "ko": "전달 중"}.get(_locale, "delivering") + ".".repeat(1 + int(_delivery_elapsed / DELIVERY_DOT_SECONDS) % 3)
+		delivery_caption.text = {"zh-CN": "发送中", "zh-HK": "傳送中", "ja": "お届け中", "ko": "전달 중"}.get(_locale, "delivering") + ".".repeat(1 + TIMING.periods(_delivery_elapsed, DELIVERY_DOT_SECONDS) % 3)
 
 func _on_delivery_failed(_code: StringName) -> void:
 	if _delivery_pending and _delivery_stage != &"delivered": _hide_delivery_notice()
@@ -1084,18 +1087,14 @@ func configure_clock(reader: Callable) -> void:
 func refresh_clock() -> void:
 	if not _foreground_eligible:
 		return
-	var value: Variant = _clock_reader.call() if _clock_reader.is_valid() else {}
-	var valid := value is Dictionary and typeof(value.get("hour")) == TYPE_INT and typeof(value.get("minute")) == TYPE_INT
-	valid = valid and int(value.hour) >= 0 and int(value.hour) < 24 and int(value.minute) >= 0 and int(value.minute) < 60
-	var second: Variant = value.get("second", 0) if value is Dictionary else 0
-	valid = valid and typeof(second) == TYPE_INT and int(second) >= 0 and int(second) < 60
-	_clock_available = valid
-	clock_label.text = "%02d:%02d" % [value.hour, value.minute] if valid else "--:--"
+	var reading := CLOCK.read_clock(_clock_reader, 0)
+	_clock_available = reading.available
+	clock_label.text = reading.text
 	_refresh_clock_description()
-	_clock_timer.start(60 - int(second) if valid else 60)
+	_clock_timer.start(reading.wait_seconds)
 
 func _refresh_clock_description() -> void:
-	clock_label.accessibility_description = "" if _clock_available else {"en": "Time unavailable", "zh-CN": "时间不可用", "zh-HK": "時間不可用", "ja": "時刻を表示できません", "ko": "시간을 표시할 수 없어요"}[_locale]
+	clock_label.accessibility_description = "" if _clock_available else CLOCK.UNAVAILABLE[_locale]
 
 func _notification(what: int) -> void:
 	if not is_node_ready():

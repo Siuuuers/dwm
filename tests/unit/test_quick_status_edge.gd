@@ -201,3 +201,16 @@ func test_hidden_parent_defers_announcement_and_time() -> void:
 	edge.advance_eligible_time(0)
 	assert_signal_emit_count(edge,"status_announced",1)
 	assert_true(edge.is_visible_in_tree())
+
+
+func test_status_expiry_and_validation_preserve_fractional_frames() -> void:
+	var edge := _edge()
+	edge.set_eligible(true)
+	var checks := [0]
+	edge.publish_status(&"saved", {}, func(): checks[0] += 1; return true)
+	for frame in 59: edge.advance_eligible_time(1.0 / 30)
+	assert_true(edge.visible)
+	assert_eq(checks[0], 8)
+	edge.advance_eligible_time(1.0 / 30)
+	assert_eq(checks[0], 9)
+	assert_false(edge.visible)

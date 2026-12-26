@@ -21,10 +21,12 @@ class AccessibleNextButton extends Button:
 	func _on_accessibility_click(_data: Variant, generation: int) -> void:
 		accessibility_requested.emit(generation)
 
+const POINTER_SLOP := 8.0
+const TIMING := preload("res://scripts/ui/UiTiming.gd")
 const FROZEN := preload("res://scripts/narrative/FrozenPresentationContext.gd")
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const SCENE_ART := preload("res://scripts/ui/art/SceneArtView.gd")
-const AUTO_DELAYS := {"short": 1.0, "normal": 2.0, "long": 4.0}
+const AUTO_DELAYS := TIMING.AUTO_DELAYS
 const AUTO_COPY := {"ja": ["オート：オフ", "オート：オン"], "ko": ["자동: 꺼짐", "자동: 켜짐"], "en": ["Auto Off", "Auto On"],
 	"zh-CN": ["自动：关闭", "自动：开启"], "zh-HK": ["自動：關閉", "自動：開啟"]}
 const COPY := {
@@ -222,7 +224,7 @@ func _advance_auto(delta: float) -> void:
 	if _auto_fresh_tick:
 		_auto_fresh_tick = false
 		return
-	_auto_remaining = maxf(0.0, _auto_remaining - delta)
+	_auto_remaining = TIMING.remaining(_auto_remaining, delta)
 	if _auto_remaining <= 0.0: _request_advance()
 
 func _request_advance() -> void:
@@ -534,7 +536,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenDrag or event is InputEventMouseMotion:
 		if not _candidate.is_empty() and _candidate.has("origin"):
 			var point: Vector2 = _pointer.get_global_transform_with_canvas().affine_inverse() * event.position
-			if point.distance_to(_candidate.origin) > 8.0 or not Rect2(Vector2.ZERO, _pointer.size).has_point(point):
+			if point.distance_to(_candidate.origin) > POINTER_SLOP or not Rect2(Vector2.ZERO, _pointer.size).has_point(point):
 				_candidate.clear()
 		return
 	if event.is_canceled():
@@ -584,7 +586,8 @@ func _pointer_input(event: InputEvent) -> void:
 		if _fresh_contact != id or not _input_admitted() or not _next.has_focus(): return
 		_candidate = {"id": id, "generation": _input_generation, "origin": event.position}
 	elif _candidate.get("id") == id:
-		if event.is_canceled() or not Rect2(Vector2.ZERO, _pointer.size).has_point(event.position):
+		if event.is_canceled() or event.position.distance_to(_candidate.origin) > POINTER_SLOP \
+				or not Rect2(Vector2.ZERO, _pointer.size).has_point(event.position):
 			_candidate.clear()
 			return
 		_activate_candidate()

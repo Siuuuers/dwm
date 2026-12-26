@@ -139,7 +139,8 @@ func _handle_pointer(event: InputEvent) -> void:
 		_candidate = {"id": id, "generation": _generation, "origin": event.position,
 			"started": Time.get_ticks_msec(), "touch": event is InputEventScreenTouch}
 	elif _candidate.get("id") == id:
-		if _pointer_canceled(event) or not Rect2(Vector2.ZERO, size).has_point(event.position):
+		if _pointer_canceled(event) or event.position.distance_to(_candidate.origin) > POINTER_SLOP \
+				or not Rect2(Vector2.ZERO, size).has_point(event.position):
 			_candidate = {}
 			return
 		if bool(_candidate.get("touch", false)) \

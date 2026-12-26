@@ -8,6 +8,7 @@ var confirm_button: Button
 var _focus_scope_provider := Callable()
 var _input_admitted := Callable()
 var _held_source := ""
+var _held_origin := Vector2.ZERO
 var _held_button: Button
 var _held_canceled := false
 var _held_scope_id := 0
@@ -70,6 +71,7 @@ func _input(event: InputEvent) -> void:
 		if not _held_source.is_empty():
 			_held_canceled = true
 			return
+		_held_origin = event.position
 		_held_source = source
 		_held_button = button
 		_held_canceled = _pointer_canceled(event) or not _capture_pointer_context()
@@ -81,8 +83,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	var button := _held_button
-	var activate := not _held_canceled and _pointer_context_is_current() \
+	var activate: bool = not _held_canceled and _pointer_context_is_current() \
 		and not _pointer_canceled(event) \
+		and (not event is InputEventScreenTouch or event.position.distance_to(_held_origin) <= 8.0) \
 		and button == _button_at(event.position)
 	_cancel_pointer()
 	get_viewport().set_input_as_handled()

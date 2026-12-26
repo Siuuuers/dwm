@@ -257,3 +257,13 @@ func test_notice_has_no_modal_or_focus_and_mouse_reaches_control_beneath() -> vo
 	_viewport.push_input(mouse, true)
 	assert_eq(_port.commands, ["new_board", "reveal"], "cells still accept physical clicks while delivered remains visible")
 	assert_true(_desktop.delivery_notice.visible)
+
+
+func test_delivery_animation_uses_elapsed_time_across_frame_rates() -> void:
+	_publish_terminal()
+	for frame in 24: _desktop._process(1.0 / 60)
+	assert_eq(_desktop.delivery_caption.text, "delivering..")
+	_notice("this-round")
+	_publish_terminal(true)
+	for frame in 150: _desktop._process(1.0 / 60)
+	assert_false(_desktop.delivery_notice.visible)

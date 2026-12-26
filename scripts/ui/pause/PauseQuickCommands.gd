@@ -1,10 +1,10 @@
 extends Node
 signal load_cancelled
 signal load_finished
+const TIMING := preload("res://scripts/ui/UiTiming.gd")
 const EDGE := preload("res://scripts/ui/desktop/QuickStatusEdge.gd")
 const BACKUP_THEME := preload("res://scripts/ui/backup/BackupTheme.gd")
 const ACTIONS := {&"game_quick_save": "save", &"game_quick_load": "load"}
-const PENDING_POLL_SECONDS := 0.25
 
 class WindowContacts extends Node:
 	var _owner: Object
@@ -170,6 +170,7 @@ func _request(action: String) -> Dictionary:
 	if not prepared.get("ok", false):
 		_publish(str(prepared.get("status_key", "unavailable")), prepared.get("condition", {}), _source)
 		return prepared
+	_pending_poll = 0.0
 	_pending_token = str(prepared.value.token)
 	prepared.value.condition.make_read_only()
 	_condition = prepared.value.condition
@@ -271,8 +272,8 @@ func _process(delta: float) -> void:
 	_pending_poll += delta
 	if not _pending_token.is_empty():
 		var stale := not _base_admitted() or source != _source
-		if _pending_poll >= PENDING_POLL_SECONDS:
-			_pending_poll = 0.0
+		if TIMING.periods(_pending_poll, TIMING.VALIDATION_INTERVAL) > 0:
+			_pending_poll = TIMING.remainder(_pending_poll, TIMING.VALIDATION_INTERVAL)
 			stale = stale or not _port.is_quick_condition_current(_condition)
 		if stale:
 			_cancel_pending()
@@ -283,6 +284,6 @@ func _process(delta: float) -> void:
 		edge.set_presentation(presentation.locale, presentation.percent, presentation.font)
 		edge.theme = _surface.theme
 	edge.set_eligible(admitted)
-	if source.is_empty() and not _surface.is_visible_in_tree() and _pending_poll >= PENDING_POLL_SECONDS \
+	if source.is_empty() and not _surface.is_visible_in_tree() and TIMING.periods(_pending_poll, TIMING.VALIDATION_INTERVAL) > 0 \
 			and _pending_token.is_empty() and not _focus_restore_pending:
 		set_process(false)

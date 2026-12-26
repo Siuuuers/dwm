@@ -63,19 +63,22 @@ func set_foreground_eligible(eligible: bool) -> void:
 func refresh_clock() -> void:
 	if not is_node_ready() or not _foreground_eligible:
 		return
-	var value: Variant = _reader.call() if _reader.is_valid() else null
-	var valid := value is Dictionary
-	if valid:
-		for field: String in ["hour", "minute", "second"]:
-			if typeof(value.get(field)) != TYPE_INT:
-				valid = false
-				break
-	if valid:
-		valid = value.hour >= 0 and value.hour < 24 and value.minute >= 0 and value.minute < 60 and value.second >= 0 and value.second < 60
-	_available = valid
-	text = "%02d:%02d" % [value.hour, value.minute] if valid else "--:--"
+	var reading := read_clock(_reader)
+	_available = reading.available
+	text = reading.text
 	_refresh_description()
-	_timer.start(60 - int(value.second) if valid else 60)
+	_timer.start(reading.wait_seconds)
+
+
+static func read_clock(reader: Callable, default_second: Variant = null) -> Dictionary:
+	var value: Variant = reader.call() if reader.is_valid() else null
+	var second: Variant = value.get("second", default_second) if value is Dictionary else null
+	if not value is Dictionary or not value.get("hour") is int or not value.get("minute") is int \
+			or not second is int or value.hour < 0 or value.hour >= 24 or value.minute < 0 \
+			or value.minute >= 60 or second < 0 or second >= 60:
+		return {"available": false, "text": "--:--", "wait_seconds": 60}
+	return {"available": true, "text": "%02d:%02d" % [value.hour, value.minute], "wait_seconds": 60 - second}
+
 
 func _refresh_description() -> void:
 	accessibility_name = NAMES[_locale]

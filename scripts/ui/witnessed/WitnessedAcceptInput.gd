@@ -4,6 +4,7 @@ signal normal_accept_requested
 
 const ACTION_SETTING := "dialogic/text/input_action"
 const TAP_LIMIT_MSEC := 500
+const POINTER_SLOP := 12.0
 
 var _scene_input: Control
 var _accessible_continue: Control
@@ -182,7 +183,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		if not _inside_source(event.position) or (not _candidate.is_empty() and _candidate.has("origin") \
-				and event.position.distance_to(_candidate.origin) > 12.0):
+				and event.position.distance_to(_candidate.origin) > POINTER_SLOP):
 			_candidate.clear()
 		return
 	var source := _source(event)
@@ -209,7 +210,8 @@ func _input(event: InputEvent) -> void:
 		if _contacts.is_empty() and not Input.is_action_pressed(_action()):
 			_await_initial_neutral = false
 		if not _candidate.is_empty() and _candidate.source == source:
-			if _is_double_or_canceled(event) or (_is_pointer(event) and not _inside_source(event.position)):
+			if _is_double_or_canceled(event) or (_is_pointer(event) and (not _inside_source(event.position) \
+					or event.position.distance_to(_candidate.origin) > POINTER_SLOP)):
 				_candidate.clear()
 
 func _unhandled_input(event: InputEvent) -> void:
