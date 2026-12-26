@@ -54,8 +54,8 @@ class LiveTransitionDependencies(unittest.TestCase):
                     self.assertEqual(len(violations(self.sources)), expected)
 
     def test_current_save_and_debug_certification_are_allowed(self):
-        self.insert(REDUCER, '_append_action', 'var actions := history.duplicate()')
-        self.insert(REDUCER, '_append_action', 'var owned := prior.duplicate(true)')
+        self.insert(REDUCER, 'apply_move', 'var actions := history.duplicate()')
+        self.insert(REDUCER, 'apply_move', 'var owned := prior.duplicate(true)')
         self.insert(PROFILE, 'initialize', '_profile_text_validator(text)')
         self.insert(PROFILE, '_profile_text_validator', 'return SCHEMA.validate(parsed.value)')
         self.insert(RUN_SNAPSHOT, 'normalize_scene_content', 'if outcome.physical_slot == slot: return candidate')
@@ -67,7 +67,8 @@ class LiveTransitionDependencies(unittest.TestCase):
     def test_rejects_each_regression(self):
         cases = [
             (REDUCER, 'reveal', 'var actions: Array = (parsed["actions"] as Array).duplicate(true)'),
-            (REDUCER, '_append_action', 'var actions := history.duplicate(true)'),
+            (REDUCER, 'apply_move', 'var actions := history.duplicate(true)'),
+            (REDUCER, '_copy_history', 'var actions := history.duplicate(true)'),
             (PROFILE, 'initialize', 'MIGRATION.prepare_document(parsed.value)'),
             (PROFILE, 'initialize', '_import_legacy_input_mappings()'),
             (PROFILE, 'initialize', 'reconcile(path, _profile_migration_text_validator)'),
